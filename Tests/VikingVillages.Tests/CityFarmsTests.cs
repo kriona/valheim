@@ -262,7 +262,7 @@ namespace VikingVillages.Tests
 			float slope = (rises ? 1f : -1f) * CitySites.FarmRise / (CitySites.SiteReach - 70f);
 			System.Func<Vector2, float> sloping = (Vector2 point) => 30f + slope * Mathf.Max(0f, Mathf.Max(Mathf.Abs(point.x), Mathf.Abs(point.y)) - 70f);
 			bool stepped = false;
-			foreach (int seed in new[] { 1, 42 })
+			foreach (int seed in new[] { 1, 3, 42 })
 			{
 				CityPlan flat = CityPlanTests.Make(seed);
 				CityPlan plan = CityPlan.Make(CityPlanTests.Designs(), seed, CityPlanTests.IsDoor, (string crop) => CityPlanTests.Spacing, null, sloping);

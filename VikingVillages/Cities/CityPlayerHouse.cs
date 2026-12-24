@@ -242,8 +242,9 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Marks a piece just built in a Player House as its piece - a door as closed to the vikings, and a fire or light
-		/// as empty, to be filled when the house is sold (see StockFires)
+		/// Marks a piece just built in a Player House as its piece - a door as closed to the vikings, a fire or light as
+		/// empty, to be filled when the house is sold (see StockFires), and a portal with a random name, so it leads
+		/// nowhere (see CityPlayerHousePortals)
 		/// </summary>
 		/// <param name="instance">The piece</param>
 		/// <param name="zdo">Its ZDO</param>
@@ -259,6 +260,32 @@ namespace VikingVillages
 			{
 				zdo.Set(ZDOVars.s_fuel, 0f);
 			}
+			if (instance.GetComponent<TeleportWorld>() != null)
+			{
+				CityPlayerHousePortals.NameBuilt(zdo);
+			}
+		}
+
+		/// <summary>
+		/// Marks a portal just built back in a city's Player House as its piece again while the house is for sale (see
+		/// Mark), so no one can use it and it's joined to no other portal
+		/// </summary>
+		/// <param name="instance">The piece just built back, owned by this client</param>
+		/// <param name="village">Its village</param>
+		/// <returns>True when it was a portal of a house for sale</returns>
+		public static bool RestorePortal(GameObject instance, Village village)
+		{
+			ZNetView view = instance.GetComponent<ZNetView>();
+			if (village == null || !village.IsCity() || view == null || view.GetZDO() == null || instance.GetComponent<TeleportWorld>() == null)
+			{
+				return(false);
+			}
+			if (!Find(village, out VillagePaths.House house) || !Village.InHouse(house, instance.transform.position, PortalPadding) || OwnerOf(village, house) != 0L)
+			{
+				return(false);
+			}
+			Mark(instance, view.GetZDO());
+			return(true);
 		}
 
 		/// <summary>
@@ -655,6 +682,8 @@ namespace VikingVillages
 		{
 			List<ZDO> zdos = new List<ZDO>();
 			VillageRespawn.ZdosNear(house.Center, house.HalfSize + 2f, zdos);
+			// The game keeps portals apart from the zones' other ZDOs
+			zdos.AddRange(ZDOMan.instance.GetPortalList().FindAll((ZDO portal) => Village.InHouse(house, portal.GetPosition(), PortalPadding)));
 			return(zdos.FindAll((ZDO zdo) => IsPiece(zdo) && (Handed(zdo.GetPrefab()) || Lockable(PrefabOf(zdo)))));
 		}
 
@@ -897,7 +926,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Makes a Player House's doors and chests a player's, as if they had built them, noting the player's name on them,
-		/// and lets players use the pieces they couldn't while it was for sale (see Locked)
+		/// lets players use the pieces they couldn't while it was for sale (see Locked), and has the server name its
+		/// portals (see CityPlayerHousePortals)
 		/// </summary>
 		/// <param name="house">The house</param>
 		/// <param name="playerId">The player's ID</param>
@@ -911,6 +941,10 @@ namespace VikingVillages
 				ZNetView view = TakeOver(zdo);
 				zdo.Set(SoldKey, true);
 				zdo.Set(OwnerNameKey, name);
+				if (Game.instance.PortalPrefabHash.Contains(zdo.GetPrefab()))
+				{
+					CityPlayerHousePortals.AwaitName(zdo);
+				}
 				if (!Handed(zdo.GetPrefab()))
 				{
 					continue;

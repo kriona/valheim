@@ -91,6 +91,22 @@ namespace VikingVillages
 	}
 
 	/// <summary>
+	/// Names the portals of the Player Houses just sold as the server goes over the world's portals to join those of the
+	/// same name (see CityPlayerHousePortals.NameSold)
+	/// </summary>
+	[HarmonyPatch(typeof(Game), nameof(Game.ConnectPortals))]
+	public static class CityPlayerHousePortalNamePatch
+	{
+		/// <summary>
+		/// Names them
+		/// </summary>
+		private static void Prefix()
+		{
+			CityPlayerHousePortals.NameSold();
+		}
+	}
+
+	/// <summary>
 	/// Shows only the name of a piece of a city's Player House the player can't use until it's sold, with why in place of
 	/// its keys - ahead of the other hover text patches, so the debug lines still show
 	/// </summary>
