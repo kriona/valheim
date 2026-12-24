@@ -43,6 +43,12 @@ namespace VikingVillages
 		private float shopSpotYaw = float.NaN;
 
 		/// <summary>
+		/// Until when the viking keeps its spot in its shop, one a sign marks, before it moves on to another, in Time.time
+		/// seconds (see CityMarks.MovesOn)
+		/// </summary>
+		private float shopSpotUntil;
+
+		/// <summary>
 		/// The spot a sign marks in its shop that the viking last couldn't get to, and when, which it passes over for
 		/// IdleMissWait seconds
 		/// </summary>
@@ -101,7 +107,8 @@ namespace VikingVillages
 		/// Picks the viking's own spot in its shop - one of the spots signs mark in it that's free, at random (see
 		/// FreeIdleSpots), or else a spot on its floor (see FloorSpot) - kept for each time it minds it, and picked again
 		/// in another shop, once someone else stands on it, once it's off the navmesh, after the viking gave up on its way
-		/// there, or for a spot on the floor once one a sign marks is free (see RepickShopSpot)
+		/// there, for a spot on the floor once one a sign marks is free, or for one a sign marks once it has kept it long
+		/// enough and another is free (see RepickShopSpot)
 		/// </summary>
 		/// <param name="shop">The shop</param>
 		/// <returns>The spot</returns>
@@ -119,13 +126,20 @@ namespace VikingVillages
 			List<CityMarks.Spot> idle = FreeIdleSpots(shop, others);
 			bool unpicked = (shopSpotIn == Vector3.zero || Utils.DistanceXZ(shopSpotIn, shop.Center) > CityHomes.Match);
 			bool idleWaits = (float.IsNaN(shopSpotYaw) && idle.Count > 0);
-			if (RepickShopSpot(taken, unpicked, (!unpicked && ShopSpotLost(shopSpot)), idleWaits))
+			List<CityMarks.Spot> elsewhere = CityMarks.Elsewhere(idle, shopSpot, GatherClearance);
+			bool movesOn = (!unpicked && !float.IsNaN(shopSpotYaw) && CityMarks.MovesOn(elsewhere.Count, shopSpotUntil, Time.time));
+			if (movesOn)
+			{
+				idle = elsewhere;
+			}
+			if (RepickShopSpot(taken, unpicked, (!unpicked && ShopSpotLost(shopSpot)), idleWaits, movesOn))
 			{
 				if (idle.Count > 0)
 				{
 					CityMarks.Spot pick = idle[Random.Range(0, idle.Count)];
 					shopSpot = pick.Position;
 					shopSpotYaw = pick.Yaw;
+					shopSpotUntil = CityMarks.KeepUntil();
 					shopSpotIndoors = true;
 					shopSpotHow = "at one of the " + idle.Count + " free spots its signs mark";
 				}
@@ -182,17 +196,19 @@ namespace VikingVillages
 		/// <summary>
 		/// Works out whether a viking picks its spot in its shop again - when another viking minding it stands on it, when
 		/// it has none in this shop (never picked, picked in another shop, or let go after it gave up on its way there),
-		/// when the navmesh it was picked on has since been built again without it, or when it stands on the floor while
-		/// a spot a sign marks is free
+		/// when the navmesh it was picked on has since been built again without it, when it stands on the floor while a
+		/// spot a sign marks is free, or when it moves on to another spot a sign marks
 		/// </summary>
 		/// <param name="taken">Whether another viking minding it stands within GatherClearance of it</param>
 		/// <param name="unpicked">Whether it has no spot in this shop</param>
 		/// <param name="lost">Whether its spot is off the navmesh (see ShopSpotLost)</param>
 		/// <param name="idleWaits">Whether its spot is on the floor, no sign marking it, while one a sign marks is free</param>
+		/// <param name="movesOn">Whether it has kept a spot a sign marks long enough and another is free (see
+		/// CityMarks.MovesOn)</param>
 		/// <returns>True when it picks again</returns>
-		internal static bool RepickShopSpot(bool taken, bool unpicked, bool lost, bool idleWaits)
+		internal static bool RepickShopSpot(bool taken, bool unpicked, bool lost, bool idleWaits, bool movesOn)
 		{
-			return(taken || unpicked || lost || idleWaits);
+			return(taken || unpicked || lost || idleWaits || movesOn);
 		}
 
 		/// <summary>

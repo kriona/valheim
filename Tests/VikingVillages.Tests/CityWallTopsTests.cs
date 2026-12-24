@@ -137,6 +137,41 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that the spots a viking can move on to leave out the one it keeps, even a little off its mark, but not
+		/// one on the floor above it
+		/// </summary>
+		[Fact]
+		public void FindsIdleSpotsElsewhere()
+		{
+			List<CityMarks.Spot> spots = new List<CityMarks.Spot>
+			{
+				new CityMarks.Spot { Position = new Vector3(0f, 0f, 0f) },
+				new CityMarks.Spot { Position = new Vector3(0f, 4f, 0f) },
+				new CityMarks.Spot { Position = new Vector3(3f, 0f, 0f) }
+			};
+			List<CityMarks.Spot> elsewhere = CityMarks.Elsewhere(spots, new Vector3(0.4f, 0f, 0f), 1.25f);
+			Assert.Equal(2, elsewhere.Count);
+			Assert.Equal(new Vector3(0f, 4f, 0f), elsewhere[0].Position);
+			Assert.Equal(new Vector3(3f, 0f, 0f), elsewhere[1].Position);
+		}
+
+		/// <summary>
+		/// Checks that a viking moves on from its spot only once it has kept it long enough and has another to go to
+		/// </summary>
+		/// <param name="elsewhere">How many other spots it can take</param>
+		/// <param name="now">The time now, with its spot kept until 100</param>
+		/// <param name="expected">Whether it moves on</param>
+		[Theory]
+		[InlineData(1, 99f, false)]
+		[InlineData(1, 100f, true)]
+		[InlineData(3, 500f, true)]
+		[InlineData(0, 500f, false)]
+		public void MovesOnFromAnIdleSpot(int elsewhere, float now, bool expected)
+		{
+			Assert.Equal(expected, CityMarks.MovesOn(elsewhere, 100f, now));
+		}
+
+		/// <summary>
 		/// Checks that a tower-top post jutting out past the walls stays in a Watch Viking's range, and the moat doesn't
 		/// </summary>
 		[Fact]

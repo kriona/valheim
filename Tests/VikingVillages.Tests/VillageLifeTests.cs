@@ -2898,24 +2898,27 @@ namespace VikingVillages.Tests
 
 		/// <summary>
 		/// Checks that a shopkeeper keeps its spot in its shop only while no one else stands on it, it has one in this
-		/// shop, the spot is still on the navmesh and it isn't on the floor while a spot a sign marks is free - so a spot
-		/// it gave up on, one off the navmesh, or one on the floor with a marked spot free, is picked again
+		/// shop, the spot is still on the navmesh, it isn't on the floor while a spot a sign marks is free and it isn't
+		/// moving on to another - so a spot it gave up on, one off the navmesh, one on the floor with a marked spot free,
+		/// or one it has kept long enough, is picked again
 		/// </summary>
 		/// <param name="taken">Whether another viking minding the shop stands on it</param>
 		/// <param name="unpicked">Whether it has no spot in this shop</param>
 		/// <param name="lost">Whether its spot is off the navmesh</param>
 		/// <param name="idleWaits">Whether it's on the floor while a spot a sign marks is free</param>
+		/// <param name="movesOn">Whether it moves on to another spot a sign marks</param>
 		/// <param name="expected">Whether it picks again</param>
 		[Theory]
-		[InlineData(false, false, false, false, false)]
-		[InlineData(true, false, false, false, true)]
-		[InlineData(false, true, false, false, true)]
-		[InlineData(false, false, true, false, true)]
-		[InlineData(false, false, false, true, true)]
-		[InlineData(true, true, true, true, true)]
-		public void PicksAShopSpotAgainOnlyWhenItCantBeKept(bool taken, bool unpicked, bool lost, bool idleWaits, bool expected)
+		[InlineData(false, false, false, false, false, false)]
+		[InlineData(true, false, false, false, false, true)]
+		[InlineData(false, true, false, false, false, true)]
+		[InlineData(false, false, true, false, false, true)]
+		[InlineData(false, false, false, true, false, true)]
+		[InlineData(false, false, false, false, true, true)]
+		[InlineData(true, true, true, true, true, true)]
+		public void PicksAShopSpotAgainOnlyWhenItIsntKept(bool taken, bool unpicked, bool lost, bool idleWaits, bool movesOn, bool expected)
 		{
-			Assert.Equal(expected, VillageLife.RepickShopSpot(taken, unpicked, lost, idleWaits));
+			Assert.Equal(expected, VillageLife.RepickShopSpot(taken, unpicked, lost, idleWaits, movesOn));
 		}
 
 		/// <summary>

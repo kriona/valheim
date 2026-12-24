@@ -163,6 +163,47 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// How long a viking keeps one spot before it moves on to another its building, tower or gate marks, in seconds -
+		/// it moves as it next starts minding its shop or keeping watch after that
+		/// </summary>
+		private const float KeepTimeMin = 90f;
+		private const float KeepTimeMax = 150f;
+
+		/// <summary>
+		/// Picks until when a viking keeps a spot it just took (see MovesOn)
+		/// </summary>
+		/// <returns>The time, in Time.time seconds</returns>
+		internal static float KeepUntil()
+		{
+			return(Time.time + Random.Range(KeepTimeMin, KeepTimeMax));
+		}
+
+		/// <summary>
+		/// Lists the spots a viking can move on to from the one it keeps - those at least a clearance from it, up or down
+		/// counting too, so one on the floor above is another spot
+		/// </summary>
+		/// <param name="spots">The spots it can take</param>
+		/// <param name="kept">The spot it keeps</param>
+		/// <param name="clearance">How far from it another has to be, in meters</param>
+		/// <returns>The other spots</returns>
+		internal static List<Spot> Elsewhere(List<Spot> spots, Vector3 kept, float clearance)
+		{
+			return(spots.FindAll((Spot spot) => Vector3.Distance(spot.Position, kept) >= clearance));
+		}
+
+		/// <summary>
+		/// Checks whether a viking moves on from the spot it keeps - once it has kept it long enough, with another to go to
+		/// </summary>
+		/// <param name="elsewhere">How many other spots it can take (see Elsewhere)</param>
+		/// <param name="keepUntil">Until when it keeps its spot, in Time.time seconds (see KeepUntil)</param>
+		/// <param name="now">The time now, in Time.time seconds</param>
+		/// <returns>True when it does</returns>
+		internal static bool MovesOn(int elsewhere, float keepUntil, float now)
+		{
+			return(elsewhere > 0 && now >= keepUntil);
+		}
+
+		/// <summary>
 		/// Works out how far apart two points are across, leaving out the height
 		/// </summary>
 		/// <param name="a">One point</param>

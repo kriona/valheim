@@ -211,9 +211,11 @@ namespace VikingVillages
 		private float watchEndedAt = -1f;
 
 		/// <summary>
-		/// The spot a sign marks that the viking last picked to stand at as a lookout (see WatchIdleSpot)
+		/// The spot a sign marks that the viking last picked to stand at as a lookout (see WatchIdleSpot), and until when
+		/// it keeps it before it moves on to another, in Time.time seconds (see CityMarks.MovesOn)
 		/// </summary>
 		private Vector3 watchIdleSpot;
+		private float watchIdleUntil;
 
 		/// <summary>
 		/// How near a spot a sign marks a lookout with none picked yet has to stand to take it, seen from above and up or
@@ -387,8 +389,9 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Picks the spot a lookout stands at among those its tower or gate marks for its role to stand idle at (see
-		/// CityMarks.IdleFor) - the one it picked last while it's still among them, so it keeps one spot all shift, or
-		/// else one it stands at (see IdleSpotStandReach), or else one at random
+		/// CityMarks.IdleFor) - the one it picked last while it's still among them, until it has kept it long enough and
+		/// moves on to another at random (see CityMarks.MovesOn), or with none picked, one it stands at (see
+		/// IdleSpotStandReach), or else one at random
 		/// </summary>
 		/// <param name="plan">The city's plan</param>
 		/// <param name="role">Its role on watch</param>
@@ -401,14 +404,28 @@ namespace VikingVillages
 				return(null);
 			}
 			int kept = CityMarks.IndexOf(idle, watchIdleSpot);
-			if (kept < 0)
+			if (kept >= 0)
+			{
+				List<CityMarks.Spot> elsewhere = CityMarks.Elsewhere(idle, watchIdleSpot, GatherClearance);
+				if (!CityMarks.MovesOn(elsewhere.Count, watchIdleUntil, Time.time))
+				{
+					return(idle[kept]);
+				}
+				idle = elsewhere;
+			}
+			else
 			{
 				Vector3 here = transform.position;
 				kept = idle.FindIndex((CityMarks.Spot spot) => Utils.DistanceXZ(spot.Position, here) <= IdleSpotStandReach && Mathf.Abs(spot.Position.y - here.y) <= IdleSpotStandReach);
+				if (kept >= 0)
+				{
+					idle = new List<CityMarks.Spot> { idle[kept] };
+				}
 			}
-			int pick = ((kept >= 0) ? kept : Random.Range(0, idle.Count));
-			watchIdleSpot = idle[pick].Position;
-			return(idle[pick]);
+			CityMarks.Spot pick = idle[Random.Range(0, idle.Count)];
+			watchIdleSpot = pick.Position;
+			watchIdleUntil = CityMarks.KeepUntil();
+			return(pick);
 		}
 
 		/// <summary>

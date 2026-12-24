@@ -514,7 +514,7 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Finds where a Watch viking keeps watch, the spot its watch job takes it to (see VillageLife.FindWatchPost) - one
-		/// of the spots its tower or gate marks for its role to stand idle at, picked at random, which it keeps (see
+		/// of the spots its tower or gate marks for its role to stand idle at, picked at random, which it starts at (see
 		/// VillageLife.WatchIdleSpot), or else for a role that keeps watch up on the walls its post up there, or the first
 		/// corner of its round along the walkway (see CityWatch.TopPointsFor), and otherwise the ground of its post or
 		/// the first corner of its round (see CityWatch.PointsFor) on the navmesh - below the walls when no spot up there
