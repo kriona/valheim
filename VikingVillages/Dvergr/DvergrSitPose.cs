@@ -699,7 +699,7 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Holds the Dvergr on the seat, still, facing the way the chair does
+		/// Holds the Dvergr on the seat, facing the way the chair does - its body is kinematic, so it has no velocity to stop
 		/// </summary>
 		private void Hold()
 		{
@@ -713,7 +713,6 @@ namespace VikingVillages
 			{
 				body.position = seat.position;
 				body.rotation = facing;
-				body.linearVelocity = Vector3.zero;
 			}
 		}
 
