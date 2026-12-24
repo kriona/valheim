@@ -1310,7 +1310,7 @@ namespace VikingVillages
 					return(cook);
 				}
 			}
-			return((Time.time >= dumpAgainAt) ? new LootJob(this, null, true, false, false) : null);
+			return(MayPutLootAway() ? new LootJob(this, null, true, false, false) : null);
 		}
 
 		/// <summary>

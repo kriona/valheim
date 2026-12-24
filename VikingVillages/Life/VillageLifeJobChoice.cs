@@ -107,7 +107,7 @@ namespace VikingVillages
 			// slaughter has it
 			if (Peaceful() && !raidReady && StaysUp())
 			{
-				if (CarriedButcherKnife() != null && Time.time >= dumpAgainAt)
+				if (CarriedButcherKnife() != null && MayPutLootAway())
 				{
 					TestLog.Count("NPC vikings", "put the butcher knife away while staying up");
 					return(new LootJob(this, null, false, false, false));

@@ -1728,6 +1728,13 @@ namespace VikingVillages
 		private float dumpNowhereSince = -1f;
 
 		/// <summary>
+		/// Whether the viking holds on to loot until day, since it only carries it out of the village by day (see
+		/// CarriesOut) or its chest is outside its city's walls at night (see WaitsForMorning) - read through
+		/// HoldsUntilDay, which clears it once it's day
+		/// </summary>
+		private bool holdsUntilDay;
+
+		/// <summary>
 		/// Whether the viking is running back to its village's core for help in a fight, and why - set by a foraging
 		/// viking's job as an enemy comes near, with no reason given
 		/// </summary>
@@ -3700,6 +3707,16 @@ namespace VikingVillages
 				}
 			}
 			return(false);
+		}
+
+		/// <summary>
+		/// Checks whether the viking may carry what no chest takes out of the village now - by day, before dusk, while it
+		/// may leave the village (see MayLeave)
+		/// </summary>
+		/// <returns>True when it may</returns>
+		private bool CarriesOut()
+		{
+			return(!IsNight() && !IsDusk() && MayLeave());
 		}
 
 		/// <summary>

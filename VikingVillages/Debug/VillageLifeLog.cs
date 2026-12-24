@@ -1871,16 +1871,27 @@ namespace VikingVillages
 				reason = "outside, none may leave";
 				return("it lies outside the village while no viking may leave it");
 			}
+			bool carriesOut = lives.Exists((VillageLife life) => life.CarriesOut());
 			int coming = LootOnTheWay(lives[0].village, PrefabNames.Of(item));
-			if (!WantsLoot(item, chests, mayLeave, 0, coming) && !lives[0].NeededToRebuild(item))
+			if (!WantsLoot(item, chests, carriesOut, 0, coming) && !lives[0].NeededToRebuild(item))
 			{
-				if (coming > 0 && WantsLoot(item, chests, mayLeave, 0, 0))
+				if (coming > 0 && WantsLoot(item, chests, carriesOut, 0, 0))
 				{
 					reason = "chest room left to what others carry";
 					return("the chests have no room for it past the " + coming + " the village's vikings are carrying there");
 				}
+				if (mayLeave && !carriesOut && KindOf(item) == StoreKind.Other)
+				{
+					reason = "carried out by day";
+					return("no chest has room for it, and the vikings only carry it out of the village by day");
+				}
 				reason = "no chest room";
 				return("no chest has room for it");
+			}
+			if (lives[0].WaitsForMorning(item, false))
+			{
+				reason = "its chest is outside the walls at night";
+				return("only a chest outside the city's walls has room for it, where the vikings take nothing at night");
 			}
 			if (!lives.Exists((VillageLife life) => life.CarryRoom(item, CarryLoot) > 0))
 			{

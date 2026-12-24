@@ -175,7 +175,7 @@ namespace VikingVillages
 		/// <returns>The job, or null when it carries none, they aren't due, or it's holding on to its loot for now</returns>
 		private Job FindArrowTrip(bool craftingLeft)
 		{
-			if (!CityArrowsDue(craftingLeft) || (Time.time < dumpAgainAt && !CarriedLootHasChest()))
+			if (!CityArrowsDue(craftingLeft) || !MayPutLootAway())
 			{
 				return(null);
 			}

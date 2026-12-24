@@ -278,19 +278,21 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Finds the nearest of the village's chests with room for an item that the viking would use but for another
-		/// viking or a player having it open (see OpenByOther) - not one it's leaving alone after it couldn't get to it
+		/// viking or a player having it open (see OpenByOther) - not one it's leaving alone after it couldn't get to it, or
+		/// one outside its city's walls at night (see KeepsLootInside)
 		/// </summary>
 		/// <param name="item">The item</param>
 		/// <returns>The chest, or null when there's none</returns>
 		private Container BusyChestFor(ItemDrop.ItemData item)
 		{
+			bool inside = KeepsLootInside();
 			List<Container> usable = UsableChests();
 			Container best = null;
 			float bestDistance = float.MaxValue;
 			int villageStacks = -1;
 			foreach (Container chest in VillageChests(village))
 			{
-				if (Avoided(chest.m_nview.GetZDO().m_uid) || !OpenByOther(chest) || ChestRoom(chest, item, usable, ref villageStacks) <= 0)
+				if (Avoided(chest.m_nview.GetZDO().m_uid) || !OpenByOther(chest) || (inside && !CityBounds.Inside(village, chest.transform.position)) || ChestRoom(chest, item, usable, ref villageStacks) <= 0)
 				{
 					continue;
 				}
@@ -531,13 +533,43 @@ namespace VikingVillages
 		/// <summary>
 		/// Finds the chest to put an item in, among the village's chests the viking may use - the nearest of those ranked
 		/// first (see ChestRankFor), so a chest that takes all of it comes before one that takes part, and a part goes to
-		/// top up an unfinished stack of it first - only those it may put the item in (see MayPutIn)
+		/// top up an unfinished stack of it first - only those it may put the item in now (see PutInCheck)
 		/// </summary>
 		/// <param name="item">The item</param>
 		/// <returns>The chest, or null when none has room for any of it</returns>
 		private Container FindChestFor(ItemDrop.ItemData item)
 		{
-			return(FindChestFor(item, UsableChests(), transform.position, PutInCheck(item, PutsAnywhere())));
+			return(FindChestFor(item, PutsAnywhere()));
+		}
+
+		/// <summary>
+		/// Finds the chest to put an item in, as the best of the village's chests the viking may put it in now (see
+		/// ChestRankFor and PutInCheck), for a job that takes it anywhere or one that doesn't
+		/// </summary>
+		/// <param name="item">The item</param>
+		/// <param name="anywhere">True when it puts things away for a job that takes it anywhere</param>
+		/// <returns>The chest, or null when none has room for any of it</returns>
+		private Container FindChestFor(ItemDrop.ItemData item, bool anywhere)
+		{
+			return(FindChestFor(item, UsableChests(), transform.position, PutInCheck(item, anywhere)));
+		}
+
+		/// <summary>
+		/// Checks whether what the viking carries waits for the morning - at night inside its city's walls (see
+		/// KeepsLootInside), when no chest inside them takes any of it, one another has open included, and one outside
+		/// them does
+		/// </summary>
+		/// <param name="item">What it carries</param>
+		/// <param name="anywhere">True when it puts things away for a job that takes it anywhere</param>
+		/// <returns>True when it does</returns>
+		private bool WaitsForMorning(ItemDrop.ItemData item, bool anywhere)
+		{
+			if (!KeepsLootInside() || FindChestFor(item, anywhere) != null || BusyChestFor(item) != null)
+			{
+				return(false);
+			}
+			// One that's open just now, or that it couldn't get to, may well take it by morning
+			return(LootRoom(item, VillageChests(village), 1, PutInCheck(item, anywhere, true)) > 0);
 		}
 
 		/// <summary>
@@ -612,18 +644,21 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Gets which of the village's chests the viking may put an item in (see MayPutIn), for the room the chests have
-		/// for it as loot (see LootRoom)
+		/// for it as loot (see LootRoom) - at night inside its city's walls only those inside them (see KeepsLootInside)
 		/// </summary>
 		/// <param name="item">The item</param>
 		/// <param name="anywhere">True when it puts things away for a job that takes it anywhere</param>
+		/// <param name="byMorning">True to count the chests outside the walls at night too, for what it may hold on to
+		/// until the morning</param>
 		/// <returns>The check, or null when it may put the item in any of them</returns>
-		private System.Predicate<Container> PutInCheck(ItemDrop.ItemData item, bool anywhere)
+		private System.Predicate<Container> PutInCheck(ItemDrop.ItemData item, bool anywhere, bool byMorning = false)
 		{
-			if (anywhere || !KeptToCity())
+			bool inside = (!byMorning && KeepsLootInside());
+			if (!inside && (anywhere || !KeptToCity()))
 			{
 				return(null);
 			}
-			return((Container chest) => MayPutIn(chest, item, false));
+			return((Container chest) => (!inside || CityBounds.Inside(village, chest.transform.position)) && MayPutIn(chest, item, anywhere));
 		}
 
 		/// <summary>
@@ -751,19 +786,19 @@ namespace VikingVillages
 		/// <summary>
 		/// Checks whether a viking wants an item lying around the village - when the chests have room for any of it, since
 		/// it puts in as much as fits (see PutLoot), past what it and the village's other vikings already carry there - or
-		/// it's something the vikings don't use, which it drops outside the village when no chest takes it and it may leave
+		/// it's something the vikings don't use, which it carries out of the village when no chest takes it and it may
 		/// </summary>
 		/// <param name="item">The item</param>
 		/// <param name="chests">The village's chests the viking may use</param>
-		/// <param name="mayLeave">Whether it may leave the village (see MayLeave)</param>
+		/// <param name="carriesOut">Whether it may carry things out of the village now (see CarriesOut)</param>
 		/// <param name="carried">How many of the item the viking carries as loot (see CarriedLootOf)</param>
 		/// <param name="coming">How many of the item others bring to the chests (see LootWithOthers)</param>
 		/// <param name="mayPutIn">Which of the chests the viking may put the item in (see PutInCheck), or null for all of
 		/// them</param>
 		/// <returns>True when it wants it</returns>
-		private static bool WantsLoot(ItemDrop.ItemData item, List<Container> chests, bool mayLeave, int carried, int coming, System.Predicate<Container> mayPutIn = null)
+		private static bool WantsLoot(ItemDrop.ItemData item, List<Container> chests, bool carriesOut, int carried, int coming, System.Predicate<Container> mayPutIn = null)
 		{
-			if (mayLeave && KindOf(item) == StoreKind.Other)
+			if (carriesOut && KindOf(item) == StoreKind.Other)
 			{
 				return(true);
 			}
@@ -821,9 +856,9 @@ namespace VikingVillages
 		/// <summary>
 		/// Works out how many of a pile of loot a viking takes to put away - only what the chests have room for past what
 		/// it and the village's other vikings already carry there, so the rest is left lying for when they have room -
-		/// but of anything other than wood and food the whole pile when it may leave the village, since what no chest
-		/// takes it carries out - and from a kill only what the chests have room for, whatever it is, and at least one of
-		/// what it would put on
+		/// but of anything other than wood and food the whole pile when it may carry things out of the village now, since
+		/// it carries out what no chest takes - and from a kill only what the chests have room for, whatever it is, and at
+		/// least one of what it would put on
 		/// </summary>
 		/// <param name="kind">What kind of thing the loot is</param>
 		/// <param name="stack">How many lie in the pile</param>
@@ -832,11 +867,11 @@ namespace VikingVillages
 		/// <param name="fromKill">True for loot from a kill (see WantsKillLoot)</param>
 		/// <param name="putsOn">True for gear from a kill the viking would put on (see WouldPutOn)</param>
 		/// <param name="coming">How many of it others bring to the chests (see LootWithOthers)</param>
-		/// <param name="mayLeave">Whether the viking may leave the village (see MayLeave)</param>
+		/// <param name="carriesOut">Whether the viking may carry things out of the village now (see CarriesOut)</param>
 		/// <returns>How many it takes, from none to the whole pile</returns>
-		internal static int LootTake(StoreKind kind, int stack, int chestRoom, int carried, bool fromKill = false, bool putsOn = false, int coming = 0, bool mayLeave = true)
+		internal static int LootTake(StoreKind kind, int stack, int chestRoom, int carried, bool fromKill = false, bool putsOn = false, int coming = 0, bool carriesOut = true)
 		{
-			if (kind == StoreKind.Other && !fromKill && mayLeave)
+			if (kind == StoreKind.Other && !fromKill && carriesOut)
 			{
 				return(stack);
 			}
@@ -856,13 +891,15 @@ namespace VikingVillages
 		private int LootAmount(ItemDrop.ItemData item, int stack, bool anywhere, bool fromKill = false)
 		{
 			StoreKind kind = KindOf(item);
-			if ((kind == StoreKind.Other && !fromKill && MayLeave()) || NeededToRebuild(item))
+			if ((kind == StoreKind.Other && !fromKill && CarriesOut()) || NeededToRebuild(item))
 			{
 				return(stack);
 			}
 			int carried = CarriedLootOf(item);
 			int coming = LootWithOthers(PrefabNames.Of(item));
-			return(LootTake(kind, stack, LootRoom(item, UsableChests(), stack + carried + coming, PutInCheck(item, anywhere)), carried, fromKill, fromKill && WouldPutOn(item), coming, false));
+			// What a kill dropped it takes for a chest outside its city's walls at night too, holding on to it until the
+			// morning (see WaitsForMorning), as it's weighed when it goes for it (see FindKillLoot)
+			return(LootTake(kind, stack, LootRoom(item, UsableChests(), stack + carried + coming, PutInCheck(item, anywhere, fromKill)), carried, fromKill, fromKill && WouldPutOn(item), coming, false));
 		}
 
 		/// <summary>

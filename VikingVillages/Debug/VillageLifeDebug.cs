@@ -191,6 +191,7 @@ namespace VikingVillages
 		{
 			List<Container> chests = UsableChests();
 			bool mayLeave = MayLeave();
+			bool carriesOut = CarriesOut();
 			Dictionary<string, bool> wants = DebugWants(chests);
 			int lying = 0;
 			int settling = 0;
@@ -224,7 +225,7 @@ namespace VikingVillages
 				{
 					claimed++;
 				}
-				else if ((!DebugWantsLoot(drop.m_itemData, chests, mayLeave, wants) && !NeededToRebuild(drop.m_itemData)) || CarryRoom(drop.m_itemData, CarryLoot) <= 0)
+				else if ((!DebugWantsLoot(drop.m_itemData, chests, carriesOut, wants) && !NeededToRebuild(drop.m_itemData)) || CarryRoom(drop.m_itemData, CarryLoot) <= 0)
 				{
 					noRoom++;
 				}
@@ -284,35 +285,35 @@ namespace VikingVillages
 		/// </summary>
 		/// <param name="item">The item</param>
 		/// <param name="chests">The village's chests the viking may use</param>
-		/// <param name="mayLeave">Whether it may leave the village (see MayLeave)</param>
+		/// <param name="carriesOut">Whether it may carry things out of the village now (see CarriesOut)</param>
 		/// <param name="wants">The answers so far, by LootWantKey (see DebugWants)</param>
 		/// <returns>True when it wants it</returns>
-		private bool DebugWantsLoot(ItemDrop.ItemData item, List<Container> chests, bool mayLeave, Dictionary<string, bool> wants)
+		private bool DebugWantsLoot(ItemDrop.ItemData item, List<Container> chests, bool carriesOut, Dictionary<string, bool> wants)
 		{
 			string name = PrefabNames.Of(item);
-			string key = LootWantKey(name, item.m_shared.m_name, item.m_quality, item.m_worldLevel, mayLeave);
+			string key = LootWantKey(name, item.m_shared.m_name, item.m_quality, item.m_worldLevel, carriesOut);
 			if (!wants.TryGetValue(key, out bool want))
 			{
 				// What it carries itself counts among what's on its way, so the answer is the same for the whole village
-				want = WantsLoot(item, chests, mayLeave, 0, LootOnTheWay(village, name));
+				want = WantsLoot(item, chests, carriesOut, 0, LootOnTheWay(village, name));
 				wants[key] = want;
 			}
 			return(want);
 		}
 
 		/// <summary>
-		/// Names a kind of item lying around the village and whether the viking may leave it, for keeping WantsLoot's
+		/// Names a kind of item lying around the village and whether the viking may carry it out, for keeping WantsLoot's
 		/// answers by - what a chest takes of the item goes by its prefab, its name, quality and world level
 		/// </summary>
 		/// <param name="prefab">The item's prefab's name, or null when it has none</param>
 		/// <param name="name">The item's name</param>
 		/// <param name="quality">The item's quality</param>
 		/// <param name="worldLevel">The item's world level</param>
-		/// <param name="mayLeave">Whether the viking may leave the village (see MayLeave)</param>
+		/// <param name="carriesOut">Whether the viking may carry things out of the village now (see CarriesOut)</param>
 		/// <returns>The key</returns>
-		internal static string LootWantKey(string prefab, string name, int quality, int worldLevel, bool mayLeave)
+		internal static string LootWantKey(string prefab, string name, int quality, int worldLevel, bool carriesOut)
 		{
-			return((prefab ?? "") + "|" + name + "|" + quality + "|" + worldLevel + "|" + (mayLeave ? "leaves" : "stays"));
+			return((prefab ?? "") + "|" + name + "|" + quality + "|" + worldLevel + "|" + (carriesOut ? "leaves" : "stays"));
 		}
 	}
 }

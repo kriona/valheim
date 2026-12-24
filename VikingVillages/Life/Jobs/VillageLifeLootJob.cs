@@ -139,7 +139,7 @@ namespace VikingVillages
 			private ItemDrop.ItemData dumpItem;
 
 			/// <summary>
-			/// The stacks of loot the viking holds on to for now in this job - no chest takes them and it can't drop them
+			/// The stacks of loot the viking holds on to for now in this job - it can't put them in a chest or drop them
 			/// outside yet - so it goes on to put away the rest of what it carries (see HoldOn)
 			/// </summary>
 			private readonly HashSet<ItemDrop.ItemData> heldOn = new HashSet<ItemDrop.ItemData>();
@@ -262,7 +262,7 @@ namespace VikingVillages
 			}
 
 			/// <summary>
-			/// Holds on to a stack of loot no chest takes that the viking can't drop outside yet, for the next time it puts
+			/// Holds on to a stack of loot the viking can't put in a chest or drop outside yet, for the next time it puts
 			/// loot away, and goes on to the next stack it carries
 			/// </summary>
 			/// <param name="carried">The stack</param>
@@ -275,6 +275,26 @@ namespace VikingVillages
 				actAt = -1f;
 				nextRoomCheck = 0f;
 				return(NextCarried() == null);
+			}
+
+			/// <summary>
+			/// Holds on to a stack of loot until day (see HoldOn and HoldsUntilDay), so the viking goes on to bed or whatever
+			/// else it does at night rather than take up a job for it again
+			/// </summary>
+			/// <param name="carried">The stack</param>
+			/// <param name="why">Why, for the log and the totals</param>
+			/// <returns>True when it carries nothing else to put away</returns>
+			private bool HoldUntilDay(ItemDrop.ItemData carried, string why)
+			{
+				life.dumpAgainAt = Time.time + DumpRetryTime;
+				life.dumpNowhereSince = -1f;
+				life.holdsUntilDay = true;
+				TestLog.Count("Loot held on to until day, by why", why + " - " + TestLog.ItemName(carried), carried.m_stack);
+				if (TestLog.On || Player.m_debugMode)
+				{
+					Plugin.Log.LogInfo("Loot: " + TestLog.Name(life.humanoid, "F1") + " (" + Describe() + ") holds on to " + carried.m_stack + " " + TestLog.ItemName(carried) + " until day - " + why);
+				}
+				return(HoldOn(carried));
 			}
 
 			/// <summary>
@@ -563,12 +583,12 @@ namespace VikingVillages
 					return(false);
 				}
 				int carried = life.CarriedLootOf(item);
-				System.Predicate<Container> mayPutIn = life.PutInCheck(item, life.PutsAnywhere());
+				System.Predicate<Container> mayPutIn = life.PutInCheck(item, life.PutsAnywhere(), killLoot);
 				if (killLoot)
 				{
 					return(life.WantsKillLoot(item, chests, carried, mayPutIn));
 				}
-				return(WantsLoot(item, chests, life.MayLeave(), carried, life.LootWithOthers(PrefabNames.Of(item)), mayPutIn) || life.NeededToRebuild(item));
+				return(WantsLoot(item, chests, life.CarriesOut(), carried, life.LootWithOthers(PrefabNames.Of(item)), mayPutIn) || life.NeededToRebuild(item));
 			}
 
 			/// <summary>
@@ -624,10 +644,11 @@ namespace VikingVillages
 			/// to build the piece back (see KeepForRebuild), and ammo goes to the village's archers whose bows shoot it, as
 			/// spares (see GiveSpareAmmo). Something the vikings don't use that no chest takes - because the chests hold enough of
 			/// it, or have no slot left for it (see NoChestWhy) - it carries out of the village and drops on the
-			/// village's pile there instead (see FindDumpSpot). It holds on to it while it may not leave (see HoldOn), and
-			/// while there's nowhere to drop it, for up to DumpGiveUpTime seconds before it puts it down where it stands. A city viking
-			/// whose profession keeps it in the city puts it down where it stands, for one who may leave to carry out, as it
-			/// does wood or food no chest has room for
+			/// village's pile there instead (see FindDumpSpot). It holds on to it at dusk and at night (see HoldUntilDay),
+			/// while it may not leave (see HoldOn), and while there's nowhere to drop it, for up to DumpGiveUpTime seconds
+			/// before it puts it down where it stands. A city viking whose profession keeps it in the city puts it down where
+			/// it stands, for one who may leave to carry out, as it does wood or food no chest has room for. At night inside
+			/// its city's walls it holds on to what only a chest outside them takes until the morning (see WaitsForMorning)
 			/// </summary>
 			/// <param name="dt">Seconds since the AI's last update</param>
 			/// <param name="carried">The loot it carries</param>
@@ -653,11 +674,13 @@ namespace VikingVillages
 				{
 					nextRoomCheck = Time.time + RoomCheckInterval;
 					// A chest that takes only part of it stays the one it's at while it's still the best there is, and a
-					// stop-gap chest while no chest that keeps it takes any
-					if (chest == null || !life.Usable(chest) || stopGap || !HasRoom(chest, carried, life.UsableChests()))
+					// stop-gap chest while no chest that keeps it takes any. Night falling with it still inside its city's walls
+					// turns it back from one outside them
+					bool shutOff = (chest != null && life.KeepsLootInside() && !CityBounds.Inside(life.village, chest.transform.position));
+					if (chest == null || shutOff || !life.Usable(chest) || stopGap || !HasRoom(chest, carried, life.UsableChests()))
 					{
 						Container found = life.FindChestFor(carried);
-						if (found == null && stopGap && chest != null && life.Usable(chest) && StopGapRoom(chest, carried) > 0)
+						if (found == null && stopGap && !shutOff && chest != null && life.Usable(chest) && StopGapRoom(chest, carried) > 0)
 						{
 							found = chest;
 						}
@@ -690,6 +713,10 @@ namespace VikingVillages
 						{
 							return(NextCarried() == null);
 						}
+						if (life.WaitsForMorning(carried, life.PutsAnywhere()))
+						{
+							return(HoldUntilDay(carried, "its chest is outside the city's walls"));
+						}
 						if (KindOf(carried) != StoreKind.Other)
 						{
 							life.PutDownLoot(false, "no chest has room for it", life.DescribeKeepers(carried), carried);
@@ -706,6 +733,10 @@ namespace VikingVillages
 						{
 							life.PutDownLoot(false, "no chest has room for it, and its work keeps it in the city", life.DescribeKeepers(carried), carried);
 							return(NextCarried() == null);
+						}
+						if (IsNight() || IsDusk())
+						{
+							return(HoldUntilDay(carried, "no chest takes it, and it's only carried out by day"));
 						}
 						if (!life.MayLeave())
 						{
@@ -861,12 +892,22 @@ namespace VikingVillages
 
 			/// <summary>
 			/// Walks out of the village to where it drops what no chest takes, and drops it there, marked so no viking
-			/// stores it again - dropping it where it got to when it can't get there
+			/// stores it again - dropping it where it got to when it can't get there. When dusk falls with it still on the
+			/// village's ground, it turns back and holds on to it until day (see HoldUntilDay), and once past the village's
+			/// edge it goes on to drop it, then heads home as its job is done
 			/// </summary>
 			/// <param name="dt">Seconds since the AI's last update</param>
-			/// <returns>True once it's dropped it and carries nothing else to put away</returns>
+			/// <returns>True once it's dropped it, or turned back, and carries nothing else to put away</returns>
 			private bool Dump(float dt)
 			{
+				if ((IsNight() || IsDusk()) && life.village.Contains(life.transform.position))
+				{
+					ItemDrop.ItemData kept = dumpItem;
+					life.ai.StopMoving();
+					dumpItem = null;
+					dumping = false;
+					return(HoldUntilDay(kept, "dusk fell on its way out of the village with it"));
+				}
 				if (Utils.DistanceXZ(dumpSpot, life.transform.position) > DumpArrive && !life.Go(dt, dumpSpot, DumpArrive, false))
 				{
 					return(false);

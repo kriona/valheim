@@ -44,6 +44,40 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Checks whether the viking puts loot only in chests inside its city's walls just now, holding on to what goes in
+		/// one outside them until the night is over (see KeepsLootInside and WaitsForMorning)
+		/// </summary>
+		/// <returns>True when it does</returns>
+		private bool KeepsLootInside()
+		{
+			if (!CityNight())
+			{
+				return(false);
+			}
+			CityPlan plan = CityBuilder.PlanOf(village.Zdo);
+			if (plan == null)
+			{
+				return(false);
+			}
+			bool lateOutside = (workingLate && !CityLateWork.CooksLate(CityProfessions.Of(nview.GetZDO())));
+			return(KeepsLootInside(true, StandsOutsideWalls(plan), lateOutside));
+		}
+
+		/// <summary>
+		/// Works out whether a city's viking puts loot only in chests inside the walls - at night, outside a raid, while
+		/// it's inside them, unless it's working late in the fields. One still outside puts what it carries in a chest out
+		/// there as by day
+		/// </summary>
+		/// <param name="cityNight">Whether it's night at its city, outside a raid (see CityNight)</param>
+		/// <param name="outside">Whether it's outside the walls (see StandsOutsideWalls)</param>
+		/// <param name="lateOutside">Whether it's working late at work that takes it outside them</param>
+		/// <returns>True when it does</returns>
+		internal static bool KeepsLootInside(bool cityNight, bool outside, bool lateOutside)
+		{
+			return(cityNight && !outside && !lateOutside);
+		}
+
+		/// <summary>
 		/// The enemy that keeps the viking from coming in as last looked for, and when it next looks, every
 		/// GateLookInterval seconds (see KeptOutBy)
 		/// </summary>

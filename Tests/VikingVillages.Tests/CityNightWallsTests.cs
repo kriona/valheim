@@ -51,6 +51,26 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that a viking inside the walls at night takes loot only to chests inside them, while one still outside, one
+		/// working late in the fields, and any by day or in a raid take it to the chests outside too
+		/// </summary>
+		/// <param name="cityNight">Whether it's night at its city, outside a raid</param>
+		/// <param name="outside">Whether it's outside the walls</param>
+		/// <param name="lateOutside">Whether it's working late in the fields</param>
+		/// <param name="expected">True when it keeps to the chests inside</param>
+		[Theory]
+		[InlineData(true, false, false, true)]
+		[InlineData(true, true, false, false)]
+		[InlineData(true, false, true, false)]
+		[InlineData(true, true, true, false)]
+		[InlineData(false, false, false, false)]
+		[InlineData(false, true, false, false)]
+		public void KeepsLootInsideTheWallsAtNight(bool cityNight, bool outside, bool lateOutside, bool expected)
+		{
+			Assert.Equal(expected, VillageLife.KeepsLootInside(cityNight, outside, lateOutside));
+		}
+
+		/// <summary>
 		/// Checks that an enemy blocks a viking's way in while it's near the way to where the viking calls from, and not
 		/// off to the side of it, behind the viking or by another gate
 		/// </summary>

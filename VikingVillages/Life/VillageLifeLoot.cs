@@ -149,7 +149,7 @@ namespace VikingVillages
 				return;
 			}
 			List<Container> chests = null;
-			bool mayLeave = false;
+			bool carriesOut = false;
 			foreach (Lying lying in LoadedLyingNear(transform.position, GrabRange))
 			{
 				ZNetView view = lying.View;
@@ -167,9 +167,9 @@ namespace VikingVillages
 				if (chests == null)
 				{
 					chests = UsableChests();
-					mayLeave = MayLeave();
+					carriesOut = CarriesOut();
 				}
-				bool wanted = (CarryRoom(item, CarryLoot) > 0 && (WantsLoot(item, chests, mayLeave, CarriedLootOf(item), LootWithOthers(PrefabNames.Of(item)), PutInCheck(item, false)) || NeededToRebuild(item)));
+				bool wanted = (CarryRoom(item, CarryLoot) > 0 && (WantsLoot(item, chests, carriesOut, CarriedLootOf(item), LootWithOthers(PrefabNames.Of(item)), PutInCheck(item, false)) || NeededToRebuild(item)));
 				PerfLog.End(PerfLog.LifeGroup, "grabbing loot going by: weighing up", weighStart);
 				if (!wanted)
 				{
@@ -209,9 +209,9 @@ namespace VikingVillages
 					}
 				}
 				// The job puts the raw food away too rather than leaving it for a station, since no cooking work could be
-				// had for it. A viking holding on to something it can't drop outside yet doesn't pick up more, and puts away
-				// only the rest of what it carries, when a chest takes any of it
-				return((Time.time >= dumpAgainAt || CarriedLootHasChest()) ? new LootJob(this, null, fight, false, false) : null);
+				// had for it. A viking holding on to something for now doesn't pick up more, and puts away only the rest of
+				// what it carries, when a chest takes any of it
+				return(MayPutLootAway() ? new LootJob(this, null, fight, false, false) : null);
 			}
 			dumpNowhereSince = -1f;
 			ZNetView loot = FindLoot(out Vector3 stand, fight);
@@ -221,6 +221,30 @@ namespace VikingVillages
 				return(new LootJob(this, loot, fight, false, true, ReachFromStand(Utils.DistanceXZ(stand, loot.transform.position))));
 			}
 			return(null);
+		}
+
+		/// <summary>
+		/// Checks whether there's any use in a job putting away the loot the viking carries - when a chest takes any of
+		/// it, or else unless it's holding on to it for now, for DumpRetryTime or until day (see HoldsUntilDay)
+		/// </summary>
+		/// <returns>True when there is</returns>
+		private bool MayPutLootAway()
+		{
+			return((Time.time >= dumpAgainAt && !HoldsUntilDay()) || CarriedLootHasChest());
+		}
+
+		/// <summary>
+		/// Checks whether the viking holds on to loot until day (see LootJob.HoldUntilDay), so it doesn't take up a job
+		/// for it again and again through the night
+		/// </summary>
+		/// <returns>True while it does, at dusk and at night</returns>
+		private bool HoldsUntilDay()
+		{
+			if (holdsUntilDay && !IsNight() && !IsDusk())
+			{
+				holdsUntilDay = false;
+			}
+			return(holdsUntilDay);
 		}
 
 		/// <summary>
@@ -243,13 +267,15 @@ namespace VikingVillages
 		/// <summary>
 		/// Finds work putting away the loot the viking carries at dusk or at night when food is among it - like the food
 		/// a cook takes off the stations as the village gathers - so it's in a chest for the village to eat that night,
-		/// rather than carried until morning, when the rest of the day's loot is put away
+		/// rather than carried until morning, when the rest of the day's loot is put away. Food whose chest is outside its
+		/// city's walls it holds on to until then (see WaitsForMorning)
 		/// </summary>
 		/// <returns>The job, or null when it carries no food for a chest, or is holding on to what it carries for now</returns>
 		private Job FindCarriedFoodWork()
 		{
-			ItemDrop.ItemData food = humanoid.GetInventory().GetAllItems().Find((ItemDrop.ItemData item) => IsCarriedFor(item, CarryLoot) && VikingFood.IsFood(item));
-			if (food == null || Time.time < dumpAgainAt)
+			bool holding = (Time.time < dumpAgainAt);
+			ItemDrop.ItemData food = humanoid.GetInventory().GetAllItems().Find((ItemDrop.ItemData item) => IsCarriedFor(item, CarryLoot) && VikingFood.IsFood(item) && (holding ? (FindChestFor(item, true) != null) : !WaitsForMorning(item, true)));
+			if (food == null)
 			{
 				return(null);
 			}
@@ -376,11 +402,11 @@ namespace VikingVillages
 		/// <summary>
 		/// Finds the nearest loot lying around the village that no other viking is after and that the viking wants -
 		/// the village's chests have room for it past what it already carries of it and what the others carry there (see
-		/// LootWithOthers) or are going for, it's something the vikings don't use to drop outside the village (see
-		/// WantsLoot), or a missing piece takes it to build back (see NeededToRebuild) - only in the village while the viking
-		/// may not leave it (see MayLeave), in a city only where loot may take it (see LootRange), never with a monster near it
-		/// out of the village or outside a city's walls (see DangerNear), and never lying in a fire's flames or FlameStep
-		/// past them, lit or not, or down in a city's moat, where the vikings' paths don't go
+		/// LootWithOthers) or are going for, it's something the vikings don't use to drop outside the village by day (see
+		/// WantsLoot and CarriesOut), or a missing piece takes it to build back (see NeededToRebuild) - only in the village
+		/// while the viking may not leave it (see MayLeave), in a city only where loot may take it (see LootRange), never with
+		/// a monster near it out of the village or outside a city's walls (see DangerNear), and never lying in a fire's flames
+		/// or FlameStep past them, lit or not, or down in a city's moat, where the vikings' paths don't go
 		/// </summary>
 		/// <param name="stand">Given where the viking can stand to reach the loot - its own spot for loot in a pen</param>
 		/// <param name="anywhere">True when it puts the loot away for a job that takes it anywhere, so every chest's room
@@ -394,8 +420,8 @@ namespace VikingVillages
 			{
 				return(null);
 			}
-			bool mayLeave = MayLeave();
-			float reach = (mayLeave ? LootReach : 0f);
+			float reach = (MayLeave() ? LootReach : 0f);
+			bool carriesOut = CarriesOut();
 			// A city's ground reaches past its walls, so a city viking is kept to its range as well
 			bool city = (village.IsCity() && !Travelling());
 			CityRange.Range range = (city ? LootRange(CityRangeNow(), Peaceful(), RangeProfession()) : CityRange.Range.Anywhere);
@@ -434,7 +460,7 @@ namespace VikingVillages
 				// vikings going for the same thing would each leave it to the other
 				string name = PrefabNames.Of(item);
 				int coming = LootWithOthers(name) + ((name != null) ? CountOf(fetched, name) : 0);
-				if (CarryRoom(item, CarryLoot) > 0 && (WantsLoot(item, chests, mayLeave, CarriedLootOf(item), coming, PutInCheck(item, anywhere)) || NeededToRebuild(item)))
+				if (CarryRoom(item, CarryLoot) > 0 && (WantsLoot(item, chests, carriesOut, CarriedLootOf(item), coming, PutInCheck(item, anywhere)) || NeededToRebuild(item)))
 				{
 					found.Add(new KeyValuePair<float, ZNetView>(Vector3.Distance(view.transform.position, transform.position), view));
 					listed.Add(view);
