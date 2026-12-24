@@ -645,10 +645,11 @@ namespace VikingVillages
 			/// spares (see GiveSpareAmmo). Something the vikings don't use that no chest takes - because the chests hold enough of
 			/// it, or have no slot left for it (see NoChestWhy) - it carries out of the village and drops on the
 			/// village's pile there instead (see FindDumpSpot). It holds on to it at dusk and at night (see HoldUntilDay),
-			/// while it may not leave (see HoldOn), and while there's nowhere to drop it, for up to DumpGiveUpTime seconds
-			/// before it puts it down where it stands. A city viking whose profession keeps it in the city puts it down where
-			/// it stands, for one who may leave to carry out, as it does wood or food no chest has room for. At night inside
-			/// its city's walls it holds on to what only a chest outside them takes until the morning (see WaitsForMorning)
+			/// while it may not leave (see HoldOn), and while there's nowhere to drop it or still danger where it last turned
+			/// back (see DumpDangerStays), for up to DumpGiveUpTime seconds before it puts it down where it stands. A city
+			/// viking whose profession keeps it in the city puts it down where it stands, for one who may leave to carry out,
+			/// as it does wood or food no chest has room for. At night inside its city's walls it holds on to what only a
+			/// chest outside them takes until the morning (see WaitsForMorning)
 			/// </summary>
 			/// <param name="dt">Seconds since the AI's last update</param>
 			/// <param name="carried">The loot it carries</param>
@@ -744,7 +745,7 @@ namespace VikingVillages
 							return(HoldOn(carried));
 						}
 						dumpWhy = life.NoChestWhy(carried, out dumpDetail);
-						if (!life.FindDumpSpot(out dumpSpot))
+						if (life.DumpDangerStays() || !life.FindDumpSpot(out dumpSpot))
 						{
 							if (life.DumpLater())
 							{
@@ -894,12 +895,17 @@ namespace VikingVillages
 			/// Walks out of the village to where it drops what no chest takes, and drops it there, marked so no viking
 			/// stores it again - dropping it where it got to when it can't get there. When dusk falls with it still on the
 			/// village's ground, it turns back and holds on to it until day (see HoldUntilDay), and once past the village's
-			/// edge it goes on to drop it, then heads home as its job is done
+			/// edge it goes on to drop it, then heads home as its job is done. With danger near it outside, it heads home with
+			/// it at once (see TurnBackFromDanger)
 			/// </summary>
 			/// <param name="dt">Seconds since the AI's last update</param>
 			/// <returns>True once it's dropped it, or turned back, and carries nothing else to put away</returns>
 			private bool Dump(float dt)
 			{
+				if (!life.LootInVillage(life.transform.position) && life.DangerNear(life.transform.position))
+				{
+					return(TurnBackFromDanger());
+				}
 				if ((IsNight() || IsDusk()) && life.village.Contains(life.transform.position))
 				{
 					ItemDrop.ItemData kept = dumpItem;
@@ -920,6 +926,32 @@ namespace VikingVillages
 				dumping = false;
 				chest = null;
 				return(NextCarried() == null);
+			}
+
+			/// <summary>
+			/// Has the viking head home with what it's carrying out of the village, with danger near it (see DangerNear) -
+			/// holding on to it for DumpRetryTime (see DumpLater), or until day at dusk or at night, and noting where it
+			/// turned back, so it doesn't set out again while there's still danger near there (see DumpDangerStays)
+			/// </summary>
+			/// <returns>True when it carries nothing else to put away</returns>
+			private bool TurnBackFromDanger()
+			{
+				ItemDrop.ItemData kept = dumpItem;
+				dumpItem = null;
+				dumping = false;
+				life.dumpDangerAt = life.transform.position;
+				if (TestLog.On || Player.m_debugMode)
+				{
+					Plugin.Log.LogInfo("Loot: " + TestLog.Name(life.humanoid, "F1") + " heads home with the " + kept.m_stack + " " + TestLog.ItemName(kept) + " it was carrying out of the village, a monster near it, " + Utils.DistanceXZ(dumpSpot, life.transform.position).ToString("F1") + "m short of where it drops it");
+				}
+				TestLog.Count("Trips carrying loot out of the village turned back, a monster near", TestLog.ItemName(kept));
+				life.Flee(FleeReason.Forage);
+				if (IsNight() || IsDusk())
+				{
+					return(HoldUntilDay(kept, "a monster was near on its way out of the village with it"));
+				}
+				life.DumpLater();
+				return(HoldOn(kept));
 			}
 
 			/// <summary>

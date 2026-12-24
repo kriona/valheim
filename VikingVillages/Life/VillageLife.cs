@@ -1728,6 +1728,12 @@ namespace VikingVillages
 		private float dumpNowhereSince = -1f;
 
 		/// <summary>
+		/// Where the viking turned back from carrying an item out of the village with danger near it, or null - it doesn't
+		/// set out again while there's still danger near there (see DumpDangerStays)
+		/// </summary>
+		private Vector3? dumpDangerAt;
+
+		/// <summary>
 		/// Whether the viking holds on to loot until day, since it only carries it out of the village by day (see
 		/// CarriesOut) or its chest is outside its city's walls at night (see WaitsForMorning) - read through
 		/// HoldsUntilDay, which clears it once it's day

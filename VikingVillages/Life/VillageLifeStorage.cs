@@ -1589,8 +1589,24 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Notes the viking finding nowhere outside the village to drop an item no chest takes, so it holds
-		/// on to it and tries again in DumpRetryTime seconds - for DumpGiveUpTime seconds in all
+		/// Checks whether there's still danger where the viking last turned back from carrying an item out of the village
+		/// (see LootJob.TurnBackFromDanger and DangerNear), so it doesn't set out only to turn back again - forgetting the
+		/// spot once there's none
+		/// </summary>
+		/// <returns>True while there is</returns>
+		private bool DumpDangerStays()
+		{
+			if (dumpDangerAt.HasValue && !DangerNear(dumpDangerAt.Value))
+			{
+				dumpDangerAt = null;
+			}
+			return(dumpDangerAt.HasValue);
+		}
+
+		/// <summary>
+		/// Notes the viking finding nowhere outside the village to drop an item no chest takes, or turning back from danger
+		/// on its way there, so it holds on to it and tries again in DumpRetryTime seconds - for DumpGiveUpTime seconds in
+		/// all
 		/// </summary>
 		/// <returns>True while it keeps trying, false once it has tried for long enough</returns>
 		private bool DumpLater()
