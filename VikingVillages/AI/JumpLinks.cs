@@ -67,7 +67,8 @@ namespace VikingVillages
 		private const float BorderReach = 0.75f;
 
 		/// <summary>
-		/// How near both ends of two links have to be for the second to be left out as the same jump, in meters
+		/// How near both ends of two links going the same way have to be for the second to be left out as the same jump,
+		/// in meters (see Same)
 		/// </summary>
 		private const float SameLink = 1.5f;
 
@@ -812,7 +813,9 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Checks whether a jump is the same as one already noted - both its ends within SameLink of that one's
+		/// Checks whether a jump is the same as one already noted - both its ends within SameLink of that one's, and going
+		/// the same way, up or down included. The ends of a jump shorter than SameLink lie that near those of the jump
+		/// back over it, and of the jump down the far side of a low wall it goes up onto, which are jumps apart from it
 		/// </summary>
 		/// <param name="links">The jumps noted</param>
 		/// <param name="start">Where this one is taken from</param>
@@ -822,7 +825,7 @@ namespace VikingVillages
 		{
 			foreach (Link link in links)
 			{
-				if (Vector3.Distance(link.Start, start) <= SameLink && Vector3.Distance(link.End, end) <= SameLink)
+				if (Vector3.Distance(link.Start, start) <= SameLink && Vector3.Distance(link.End, end) <= SameLink && Vector3.Dot(link.End - link.Start, end - start) > 0f)
 				{
 					return(true);
 				}

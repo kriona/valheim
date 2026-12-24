@@ -76,6 +76,26 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that the jump back over a short one isn't the same jump, whether it goes up a ledge or across a gap, nor
+		/// is the jump down the far side of a low wall the short one goes up onto - while one beside it, going a little to
+		/// the side, still is
+		/// </summary>
+		[Fact]
+		public void KeepsTheWayBackOfAShortJump()
+		{
+			Vector3 ledge = Start + new Vector3(0f, 1f, 0.8f);
+			List<JumpLinks.Link> up = new List<JumpLinks.Link> { new JumpLinks.Link { Start = Start, End = ledge } };
+			Assert.False(JumpLinks.Same(up, ledge, Start));
+			Assert.False(JumpLinks.Same(up, ledge + new Vector3(0.4f, 0f, 0f), Start + new Vector3(0.4f, 0f, 0.1f)));
+			Assert.False(JumpLinks.Same(up, ledge + new Vector3(0f, 0f, 0.2f), Start + new Vector3(0f, 0f, 1.4f)));
+			Assert.True(JumpLinks.Same(up, Start + new Vector3(0.5f, 0f, 0f), ledge + new Vector3(0.9f, 0f, 0f)));
+			Vector3 across = Start + new Vector3(0f, 0f, 1f);
+			List<JumpLinks.Link> gap = new List<JumpLinks.Link> { new JumpLinks.Link { Start = Start, End = across } };
+			Assert.False(JumpLinks.Same(gap, across, Start));
+			Assert.True(JumpLinks.Same(gap, Start, across));
+		}
+
+		/// <summary>
 		/// Checks that a point counts as in a tile only within its sides, less the margin
 		/// </summary>
 		[Fact]
