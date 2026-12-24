@@ -38,6 +38,29 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that a farm's station is told as one before the viking's range, and its range before the gates
+		/// </summary>
+		[Fact]
+		public void AFarmsStationComesBeforeTheRangeAndTheGates()
+		{
+			Assert.Equal(GearRepairRules.Block.FarmStation, GearRepairRules.ForPlace(false, false, true));
+			Assert.Equal(GearRepairRules.Block.OutOfRange, GearRepairRules.ForPlace(true, false, true));
+			Assert.Equal(GearRepairRules.Block.PastGates, GearRepairRules.ForPlace(true, true, true));
+			Assert.Equal(GearRepairRules.Block.None, GearRepairRules.ForPlace(true, true, false));
+		}
+
+		/// <summary>
+		/// Checks that a station the viking could go to is told about before one it can't, even when its level is too low
+		/// </summary>
+		[Fact]
+		public void AStationItCanGoToIsToldFirst()
+		{
+			Assert.Equal(GearRepairRules.Block.LowLevel, GearRepairRules.Nearer(GearRepairRules.Block.LowLevel, GearRepairRules.Block.FarmStation));
+			Assert.Equal(GearRepairRules.Block.LowLevel, GearRepairRules.Nearer(GearRepairRules.Block.OutOfRange, GearRepairRules.Block.LowLevel));
+			Assert.Equal(GearRepairRules.Block.LowLevel, GearRepairRules.Nearer(GearRepairRules.Block.PastGates, GearRepairRules.Block.LowLevel));
+		}
+
+		/// <summary>
 		/// Checks that of two stations, the one nearer to repairing the piece is the one told about
 		/// </summary>
 		[Fact]

@@ -11,10 +11,9 @@ namespace VikingVillages
 	internal partial class VillageLife
 	{
 		/// <summary>
-		/// Finds gear for the viking to repair - a piece of it worn down to GearWornShare, at the nearest of the village's
-		/// stations that can repair that piece (see FindRepairStation), passing over a nearer one whose level is too low,
-		/// when no other viking is working at that station. The stations are only looked for once some of its gear has
-		/// worn that far
+		/// Finds gear for the viking to repair - a piece of it worn down to GearWornShare, at the village's station it
+		/// repairs that piece at (see FindRepairStation), when no other viking is working at that station. The stations
+		/// are only looked for once some of its gear has worn that far
 		/// </summary>
 		/// <returns>The job, or null when there's nothing to repair</returns>
 		private Job FindGearWork()
@@ -40,7 +39,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Finds a piece of the viking's own gear that a crafting station can repair and that has worn below a share of
-		/// its durability
+		/// its durability - at a city farm's station, only the tools it works the fields with (see
+		/// RepairStationRules.RepairsAt)
 		/// </summary>
 		/// <param name="bench">The station</param>
 		/// <param name="below">The share of its durability it has to be below - 1 for any wear</param>
@@ -49,9 +49,10 @@ namespace VikingVillages
 		{
 			ItemDrop.ItemData worst = null;
 			float worstShare = below;
+			bool onFarm = !CityRange.Allows(village, CityRange.Range.City, bench.transform.position);
 			foreach (ItemDrop.ItemData item in humanoid.GetInventory().GetAllItems())
 			{
-				if (!KeepsRepaired(item))
+				if (!KeepsRepaired(item) || (onFarm && !RepairStationRules.RepairsAt(RepairStationRules.Place.Farm, IsFarmTool(item))))
 				{
 					continue;
 				}
@@ -254,9 +255,10 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Finds the nearest of the village's stations the vikings repair at (see RepairStationHashes) that can repair an
-		/// item (see CanRepairAt) - a hoe at a workbench, say, and a cultivator at a forge - passing over a nearer one
-		/// whose level is too low for it, like a farm's level 1 forge for a scythe
+		/// Finds the village's station the viking repairs an item at, among those the vikings repair at (see
+		/// RepairStationHashes) that can repair it (see CanRepairAt) - a hoe at a workbench, say, and a cultivator at a
+		/// forge. It's the nearest, but in a city the Smithy's for gear and a farm's for a tool to work the fields with,
+		/// and never one the viking's profession keeps it from (see RepairStationRules.Pick)
 		/// </summary>
 		/// <param name="item">The item</param>
 		/// <param name="freeOnly">True to pass over a station another viking holds (see IsFree)</param>
@@ -268,8 +270,9 @@ namespace VikingVillages
 			{
 				return(null);
 			}
-			CraftingStation nearest = null;
-			float nearestDistance = float.MaxValue;
+			List<CraftingStation> benches = new List<CraftingStation>();
+			List<RepairStationRules.Station> stations = new List<RepairStationRules.Station>();
+			List<CityHomes.Place> places = null;
 			foreach (CraftingStation bench in CraftingStation.m_allStations)
 			{
 				ZNetView view = ((bench != null) ? bench.m_nview : null);
@@ -278,15 +281,38 @@ namespace VikingVillages
 				{
 					continue;
 				}
-				float distance = Vector3.Distance(bench.transform.position, transform.position);
-				if (distance >= nearestDistance || !CanRepairWith(item, recipe, bench) || !village.OwnsPiece(bench.transform.position) || Avoided(zdo.m_uid) || !StationUsable(bench, zdo.m_uid) || (freeOnly && !IsFree(view)))
+				Vector3 at = bench.transform.position;
+				if (!CanRepairWith(item, recipe, bench) || !village.OwnsPiece(at) || Avoided(zdo.m_uid) || !StationUsable(bench, zdo.m_uid) || (freeOnly && !IsFree(view)))
 				{
 					continue;
 				}
-				nearest = bench;
-				nearestDistance = distance;
+				places = (places ?? CityHomes.Places(village));
+				benches.Add(bench);
+				stations.Add(new RepairStationRules.Station { Place = RepairPlace(at, places), InRange = CityReaches(at), PastGates = PastGatesTonight(at), Distance = Vector3.Distance(at, transform.position) });
 			}
-			return(nearest);
+			int pick = RepairStationRules.Pick(stations, IsFarmTool(item));
+			return((pick >= 0) ? benches[pick] : null);
+		}
+
+		/// <summary>
+		/// Works out where a station of the viking's village stands, for which gear is repaired at it (see
+		/// RepairStationRules)
+		/// </summary>
+		/// <param name="point">Where the station stands</param>
+		/// <param name="places">The city's buildings, none in a village that isn't a city (see CityHomes.Places)</param>
+		/// <returns>Where</returns>
+		private RepairStationRules.Place RepairPlace(Vector3 point, List<CityHomes.Place> places)
+		{
+			if (!village.IsCity())
+			{
+				return(RepairStationRules.Place.Village);
+			}
+			if (!CityRange.Allows(village, CityRange.Range.City, point))
+			{
+				return(RepairStationRules.Place.Farm);
+			}
+			string design = CityHomes.DesignAt(places, point, 0.5f);
+			return((design != null && CityDesigns.Is(design, CityHomes.SmithName)) ? RepairStationRules.Place.Smithy : RepairStationRules.Place.InWalls);
 		}
 
 		/// <summary>

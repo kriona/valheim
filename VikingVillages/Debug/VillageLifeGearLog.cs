@@ -133,7 +133,7 @@ namespace VikingVillages
 					{
 						continue;
 					}
-					GearRepairRules.Block stationBlock = StationBlock(bench, instance.Value, instance.Key.m_uid, recipe.m_minStationLevel);
+					GearRepairRules.Block stationBlock = StationBlock(item, bench, instance.Value, instance.Key.m_uid, recipe.m_minStationLevel);
 					if (best == null || GearRepairRules.Nearer(bestBlock, stationBlock) != bestBlock)
 					{
 						best = bench;
@@ -161,15 +161,24 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Works out what keeps one of the village's stations from repairing a piece of the viking's gear
+		/// Works out what keeps one of the village's stations from repairing a piece of the viking's gear - where it
+		/// stands, then the station itself
 		/// </summary>
+		/// <param name="item">The piece</param>
 		/// <param name="bench">The station</param>
 		/// <param name="view">Its ZNetView</param>
 		/// <param name="id">Its ZDO</param>
 		/// <param name="level">The station level the piece's recipe needs</param>
 		/// <returns>What keeps it, or None when it could repair the piece now</returns>
-		private GearRepairRules.Block StationBlock(CraftingStation bench, ZNetView view, ZDOID id, int level)
+		private GearRepairRules.Block StationBlock(ItemDrop.ItemData item, CraftingStation bench, ZNetView view, ZDOID id, int level)
 		{
+			Vector3 at = bench.transform.position;
+			bool repairsAt = RepairStationRules.RepairsAt(RepairPlace(at, CityHomes.Places(village)), IsFarmTool(item));
+			GearRepairRules.Block place = GearRepairRules.ForPlace(repairsAt, CityReaches(at), PastGatesTonight(at));
+			if (place != GearRepairRules.Block.None)
+			{
+				return(place);
+			}
 			bool roofed = true;
 			if (bench.m_craftRequireRoof && bench.m_roofCheckPoint != null)
 			{
@@ -208,7 +217,7 @@ namespace VikingVillages
 				{
 					continue;
 				}
-				GearRepairRules.Block block = StationBlock(bench, view, zdo.m_uid, recipe.m_minStationLevel);
+				GearRepairRules.Block block = StationBlock(item, bench, view, zdo.m_uid, recipe.m_minStationLevel);
 				seen.Add(GearRepairRules.StationSeen(Utils.GetPrefabName(bench.gameObject), Coords.Of(bench.transform.position, "F1"), bench.GetLevel(), block));
 			}
 			return(GearRepairRules.StationMiss(needed, recipe.m_minStationLevel, seen));

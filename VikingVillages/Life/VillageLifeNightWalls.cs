@@ -78,6 +78,17 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Checks whether the gates stand between the viking and a spot for the night - it keeps inside its city's walls
+		/// just now (see KeepsLootInside) and the spot is outside them
+		/// </summary>
+		/// <param name="point">The spot</param>
+		/// <returns>True when they do</returns>
+		private bool PastGatesTonight(Vector3 point)
+		{
+			return(OutsideWallsAtNight(point) && KeepsLootInside());
+		}
+
+		/// <summary>
 		/// The enemy that keeps the viking from coming in as last looked for, and when it next looks, every
 		/// GateLookInterval seconds (see KeptOutBy)
 		/// </summary>

@@ -4,7 +4,7 @@ using UnityEngine;
 namespace VikingVillages
 {
 	/// <summary>
-	/// Repairing a tool partway through a job, at the nearest of the village's stations that can repair it (see ToolRepair)
+	/// Repairing a tool partway through a job, at one of the village's stations that can repair it (see ToolRepair)
 	/// </summary>
 	internal partial class VillageLife
 	{
@@ -44,7 +44,7 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// A viking repairing the tool it works with at the nearest of the village's stations that can repair it (see
+		/// A viking repairing the tool it works with at the village's station it repairs it at (see
 		/// FindRepairStation), a free one first - the way a player does: claiming the station, walking to it and working
 		/// at it with the player's crafting animation for GearRepairTime, then bringing the tool back to its full
 		/// durability and raising its Crafting skill by how worn it was. While another viking holds every station that
@@ -130,7 +130,8 @@ namespace VikingVillages
 					gaveUp = life.moveFailed;
 					if (gaveUp)
 					{
-						GaveUp("walk failed", "it couldn't get to the " + StationName() + " that repairs it");
+						WalkFailed();
+						Release();
 					}
 					return(false);
 				}
@@ -192,7 +193,7 @@ namespace VikingVillages
 					gaveUp = life.moveFailed;
 					if (gaveUp)
 					{
-						GaveUp("walk failed", "it couldn't get to the " + StationName() + " that repairs it");
+						WalkFailed();
 						EndHeldWait("couldn't get to it");
 						bench = null;
 					}
@@ -266,6 +267,21 @@ namespace VikingVillages
 					bench = null;
 					claimed = false;
 				}
+			}
+
+			/// <summary>
+			/// Notes that it gave up on the repair because its walk to the station failed, or was refused for lying outside
+			/// where the viking's profession keeps it (see CityRefuses). It leaves the station alone for a while (see
+			/// GoToStation), so its next try picks another that repairs the tool
+			/// </summary>
+			private void WalkFailed()
+			{
+				if (life.cityRefused)
+				{
+					GaveUp("walk refused", "the " + StationName() + " that repairs it is outside where its profession keeps it");
+					return;
+				}
+				GaveUp("walk failed", "it couldn't get to the " + StationName() + " that repairs it");
 			}
 
 			/// <summary>

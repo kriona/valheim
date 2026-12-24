@@ -534,8 +534,9 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Finds the nearest crafting station of a kind in the village that a viking can use (see StationUsable) and
-		/// isn't leaving alone after it couldn't get to it (see GoToStation)
+		/// Finds the nearest crafting station of a kind in the village that a viking can use (see StationUsable), that its
+		/// profession lets its jobs take it to (see CityReaches) and that it isn't leaving alone after it couldn't get to
+		/// it (see GoToStation)
 		/// </summary>
 		/// <param name="prefab">The station's prefab hash</param>
 		/// <returns>The station, or null when the village has none loaded it can use</returns>
@@ -552,7 +553,7 @@ namespace VikingVillages
 					continue;
 				}
 				float distance = Vector3.Distance(bench.transform.position, transform.position);
-				if (distance < nearestDistance && StationUsable(bench, zdo.m_uid))
+				if (distance < nearestDistance && CityReaches(bench.transform.position) && StationUsable(bench, zdo.m_uid))
 				{
 					nearest = bench;
 					nearestDistance = distance;
@@ -678,7 +679,8 @@ namespace VikingVillages
 		/// as it can on the way (see AtStation). A walk that stops by the spot with the viking still out of reach steps
 		/// on to the spot itself (see StepOnTo). The station is left alone (see Avoid) when the walk fails or ends out of
 		/// its reach, so a station it can't get to - in a house with no navmesh inside, say - isn't walked to again and
-		/// again by one viking after another (see FindStation)
+		/// again by one viking after another (see FindStation). A walk its profession refuses (see CityRefuses) has only
+		/// this viking leave it alone, since it says nothing about the station
 		/// </summary>
 		/// <param name="dt">Seconds since the AI's last update</param>
 		/// <param name="station">The station</param>
@@ -704,6 +706,12 @@ namespace VikingVillages
 				return(false);
 			}
 			stationWalk = null;
+			if (moveFailed && cityRefused)
+			{
+				Avoid(station.GetComponent<ZNetView>(), AvoidTime, WalkKeptInside);
+				LogStationRefused(station, front);
+				return(false);
+			}
 			bool near = station.InUseDistance(humanoid);
 			Reaches(station.gameObject);
 			NoteStandFailed(station.GetComponent<ZNetView>(), StandKind.Station);
@@ -817,6 +825,22 @@ namespace VikingVillages
 			bool first = (view != null && view.IsValid() && stationNavmeshLogged.Add(view.GetZDO().m_uid));
 			string navmesh = (first ? " - " + VillageFurnishing.DescribeStationNavmesh(village, station) : "");
 			Plugin.Log.LogInfo("Station navmesh: " + TestLog.Name(humanoid, "F1") + " (" + LogJobName() + ") couldn't get to the " + Utils.GetPrefabName(station.gameObject) + " at " + Coords.Of(station.transform.position, "F1") + " - " + how + ", " + Utils.DistanceXZ(transform.position, station.transform.position).ToString("F1") + "m from it" + navmesh);
+		}
+
+		/// <summary>
+		/// Counts a walk to a crafting station refused for lying outside where the viking's profession keeps it (see
+		/// CityRefuses), and writes it to the log in a test run or debug mode
+		/// </summary>
+		/// <param name="station">The station</param>
+		/// <param name="front">The spot it would have walked to</param>
+		private void LogStationRefused(CraftingStation station, Vector3 front)
+		{
+			string name = Utils.GetPrefabName(station.gameObject);
+			TestLog.Count("Stations walks were refused to, by job and station", LogJobName() + ": " + name);
+			if (TestLog.On || Player.m_debugMode)
+			{
+				Plugin.Log.LogInfo("Station refused: " + TestLog.Name(humanoid, "F1") + " (" + LogJobName() + ") was refused the walk to the " + name + " at " + Coords.Of(station.transform.position, "F1") + " - the spot to use it from at " + Coords.Of(front, "F1") + " is outside where its profession keeps it, " + CityRangeNow() + (VillageRaids.On(village) ? ", in a raid" : ""));
+			}
 		}
 
 		/// <summary>

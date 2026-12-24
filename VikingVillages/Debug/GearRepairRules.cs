@@ -18,6 +18,9 @@ namespace VikingVillages
 			NoRecipe,
 			OtherStation,
 			NoStation,
+			FarmStation,
+			OutOfRange,
+			PastGates,
 			LowLevel,
 			NoRoof,
 			NoFire,
@@ -50,6 +53,28 @@ namespace VikingVillages
 				return(Block.OtherStation);
 			}
 			return(found ? Block.None : Block.NoStation);
+		}
+
+		/// <summary>
+		/// Works out what keeps a viking from repairing a piece at a station by where the station stands (see
+		/// RepairStationRules) - before the station itself is looked at
+		/// </summary>
+		/// <param name="repairsAt">Whether it repairs the piece at a station standing there (see
+		/// RepairStationRules.RepairsAt)</param>
+		/// <param name="inRange">Whether its profession lets its jobs take it there</param>
+		/// <param name="pastGates">Whether the walls stand between it and the station for the night</param>
+		/// <returns>What keeps it, or None when it comes down to the station itself</returns>
+		internal static Block ForPlace(bool repairsAt, bool inRange, bool pastGates)
+		{
+			if (!repairsAt)
+			{
+				return(Block.FarmStation);
+			}
+			if (!inRange)
+			{
+				return(Block.OutOfRange);
+			}
+			return(pastGates ? Block.PastGates : Block.None);
 		}
 
 		/// <summary>
@@ -136,6 +161,12 @@ namespace VikingVillages
 					return("repaired at a station the vikings don't use");
 				case Block.NoStation:
 					return("no such station in the village");
+				case Block.FarmStation:
+					return("a farm's station, which repairs only farm tools");
+				case Block.OutOfRange:
+					return("station outside where its profession keeps it");
+				case Block.PastGates:
+					return("station outside the walls at night");
 				case Block.LowLevel:
 					return("station too low a level");
 				case Block.NoRoof:

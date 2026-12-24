@@ -849,6 +849,16 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Checks whether an item is a cultivator or a scythe, the tools a viking works the fields with
+		/// </summary>
+		/// <param name="item">The item</param>
+		/// <returns>True when it is</returns>
+		private static bool IsFarmTool(ItemDrop.ItemData item)
+		{
+			return(IsFieldTool(item, CultivatorPrefab) || IsFieldTool(item, ScythePrefab));
+		}
+
+		/// <summary>
 		/// Checks whether a city viking that doesn't keep a farm tool through its workday, like one farming for the day,
 		/// leaves the chests' scythes or cultivators to those they're set aside for - the Farmers and Farm Guards short of
 		/// one and the Weaver (see CityTools.HeldBackFor, Reserved and LeftToKeepers)

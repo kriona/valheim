@@ -395,8 +395,7 @@ namespace VikingVillages
 			}
 			float max = knife.GetMaxDurability();
 			bool worn = (knife.m_shared.m_useDurability && max > 0f && knife.m_durability < max * GearWornShare);
-			CraftingStation forge = (worn ? FindStation(ForgeHash) : null);
-			if (forge != null && CanRepairAt(knife, forge))
+			if (worn && FindRepairStation(knife) != null)
 			{
 				return;
 			}
