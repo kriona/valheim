@@ -213,7 +213,7 @@ The city has 68 Vikings, as many as its professions take.
 | Forager | NPC | 2 | A tavern, or a spouse's house |
 | Farmer | NPC | 4, 2 to each farm | A tavern, or a spouse's house |
 | Maintenance Worker | NPC | 1 | A tavern, or a spouse's house |
-| Tavernkeeper | NPC | 2 | Their tavern |
+| Tavernkeeper | NPC | 2, 1 to each tavern | Their tavern |
 | Baker, Brewer, Chef, Merchant, Smith, Weaver | NPC | 1 each | Their shop's house, married |
 
 That's 52 PC Vikings, 15 NPC Vikings and the Jarl. The Jarl a city starts with always has a surname (a leader's byname).

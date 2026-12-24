@@ -260,7 +260,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Finds the house a city's viking calls home by its profession - of a city with two taverns, the one the fewest
-		/// vikings call home
+		/// vikings call home, and for a Tavernkeeper, who works there, the one the fewest Tavernkeepers do first (see
+		/// PickHome), so each tavern has one to mind it and to sleep in its marked bed
 		/// </summary>
 		/// <param name="village">The city</param>
 		/// <param name="zdo">The viking's ZDO, with its profession</param>
@@ -280,19 +281,32 @@ namespace VikingVillages
 				return(For(village, profession, npc));
 			}
 			string design = DesignFor(profession, npc);
-			VillagePaths.House? best = null;
-			int fewest = int.MaxValue;
-			foreach (Place place in Places(village))
+			List<Place> places = Places(village).FindAll((Place place) => CityDesigns.Is(place.Design, design));
+			List<(int Workers, int Vikings)> claims = places.ConvertAll((Place place) =>
 			{
-				if (!CityDesigns.Is(place.Design, design))
+				List<ZDO> living = vikings.FindAll((ZDO other) => other != zdo && Utils.DistanceXZ(other.GetVec3(Village.HomeKey, Vector3.zero), place.House.Center) <= Match);
+				int workers = (WorksIn(profession, place.Design) ? living.FindAll((ZDO other) => WorksIn(other, place)).Count : 0);
+				return(workers, living.Count);
+			});
+			int best = PickHome(claims);
+			return((best >= 0) ? places[best].House : (VillagePaths.House?)null);
+		}
+
+		/// <summary>
+		/// Picks which of the buildings of its design a viking calls home - the one the fewest vikings who work there call
+		/// home, then the one the fewest vikings do, then the first
+		/// </summary>
+		/// <param name="claims">How many others call each building home - those who work there, 0 for a viking who doesn't
+		/// work in the building itself, and all of them</param>
+		/// <returns>The building's index, or -1 with none</returns>
+		internal static int PickHome(List<(int Workers, int Vikings)> claims)
+		{
+			int best = -1;
+			for (int i = 0; i < claims.Count; i++)
+			{
+				if (best < 0 || claims[i].Workers < claims[best].Workers || (claims[i].Workers == claims[best].Workers && claims[i].Vikings < claims[best].Vikings))
 				{
-					continue;
-				}
-				int claims = vikings.FindAll((ZDO other) => other != zdo && Utils.DistanceXZ(other.GetVec3(Village.HomeKey, Vector3.zero), place.House.Center) <= Match).Count;
-				if (claims < fewest)
-				{
-					best = place.House;
-					fewest = claims;
+					best = i;
 				}
 			}
 			return(best);

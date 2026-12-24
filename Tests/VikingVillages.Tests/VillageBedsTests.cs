@@ -75,6 +75,36 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks which of a city's two taverns a viking calls home - a Tavernkeeper the one with no Tavernkeeper, however
+		/// many others live there, and anyone who doesn't work in it, or a Tavernkeeper with as many in each, the one the
+		/// fewest call home
+		/// </summary>
+		/// <param name="firstWorkers">How many Tavernkeepers call the first tavern home, 0 for another viking</param>
+		/// <param name="firstVikings">How many vikings do in all</param>
+		/// <param name="secondWorkers">How many Tavernkeepers call the second tavern home, 0 for another viking</param>
+		/// <param name="secondVikings">How many vikings do in all</param>
+		/// <param name="expected">The tavern it calls home, 0 or 1</param>
+		[Theory]
+		[InlineData(1, 1, 0, 4, 1)]
+		[InlineData(0, 4, 1, 1, 0)]
+		[InlineData(0, 3, 0, 2, 1)]
+		[InlineData(1, 2, 1, 3, 0)]
+		[InlineData(0, 2, 0, 2, 0)]
+		public void HomeIsTheTavernWithTheFewestWorkersFirst(int firstWorkers, int firstVikings, int secondWorkers, int secondVikings, int expected)
+		{
+			Assert.Equal(expected, CityHomes.PickHome(new List<(int Workers, int Vikings)> { (firstWorkers, firstVikings), (secondWorkers, secondVikings) }));
+		}
+
+		/// <summary>
+		/// Checks that a viking whose building the city doesn't have gets none
+		/// </summary>
+		[Fact]
+		public void NoHomeWithNoBuilding()
+		{
+			Assert.Equal(-1, CityHomes.PickHome(new List<(int Workers, int Vikings)>()));
+		}
+
+		/// <summary>
 		/// Checks how many of a full city's Adventurers the barracks' 36 beds have room for through the night, by how many
 		/// of its Hunters married into houses - 3 with none, since the Watch asleep at once and the rest need 33 - and that
 		/// the count is the same whichever hour of the night an Adventurer goes to bed
