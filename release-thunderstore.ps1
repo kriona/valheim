@@ -91,8 +91,8 @@ Rewrites a mod's README.md for its Thunderstore package
 Leaves out the "# Title" line and the blank line after it, since the package page shows its name, and points relative
 images and links at GitHub, since Thunderstore doesn't render images inside the package. Links to headings (#...) point
 at the heading in the README on GitHub, since Thunderstore strips the id and name attributes that anchors need. The
-lines of fenced code blocks are left as they are. Ends with a link to every mod on Thunderstore, rather than a list
-that would go stale since a version's README can't be changed after upload, and a link to the source
+lines of fenced code blocks are left as they are. Ends with where to report issues, a link to the source and a link to
+every mod on Thunderstore, rather than a list that would go stale since a version's README can't be changed after upload
 
 .PARAMETER readmeFile
 Path to README.md
@@ -106,10 +106,16 @@ URL of the mod's folder on GitHub, used for relative links and the source link
 .PARAMETER teamUrl
 URL of the team's package list on Thunderstore
 
+.PARAMETER issuesUrl
+URL of the mod's issues on GitHub, from Get-ModIssuesUrl
+
+.PARAMETER nexusUrl
+URL of the mod's page on Nexus Mods, or an empty string when it has none
+
 .OUTPUTS
 The README's text with LF line endings
 #>
-function Convert-ThunderstoreReadme([string]$readmeFile, [string]$rawUrl, [string]$treeUrl, [string]$teamUrl)
+function Convert-ThunderstoreReadme([string]$readmeFile, [string]$rawUrl, [string]$treeUrl, [string]$teamUrl, [string]$issuesUrl, [string]$nexusUrl)
 {
 	$lines = @(Get-Content $readmeFile -Encoding UTF8)
 	$output = New-Object System.Collections.Generic.List[string]
@@ -160,13 +166,11 @@ function Convert-ThunderstoreReadme([string]$readmeFile, [string]$rawUrl, [strin
 		$output.RemoveAt($output.Count - 1)
 	}
 	$output.Add('')
+	$output.AddRange([string[]](Get-SupportSections $issuesUrl $treeUrl $nexusUrl))
+	$output.Add('')
 	$output.Add('## Other Mods By Me')
 	$output.Add('')
 	$output.Add('See [all my mods on Thunderstore](' + $teamUrl + ').')
-	$output.Add('')
-	$output.Add('## Source')
-	$output.Add('')
-	$output.Add('The source code is on [GitHub](' + $treeUrl + ').')
 	return(($output -join "`n") + "`n")
 }
 

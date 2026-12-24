@@ -3,8 +3,8 @@
 Functions shared by build-release.ps1, build-bbcode.ps1 and stats.ps1 - dot-source it rather than running it
 
 .DESCRIPTION
-Reads the root README's "## Mods" table, the GitHub repository from the origin remote and secrets from .env, and sends
-HTTP requests to the Thunderstore and Nexus Mods APIs
+Reads the root README's "## Mods" table, the GitHub repository from the origin remote and secrets from .env, builds the
+sections every mod's descriptions share, and sends HTTP requests to the Thunderstore and Nexus Mods APIs
 #>
 
 <#
@@ -102,6 +102,51 @@ function Get-GitHubRepo([string]$root)
 		throw ('The origin remote is not a GitHub repository: ' + $remote)
 	}
 	return([PSCustomObject]@{ Owner = $matches[1]; Repo = $matches[2] })
+}
+
+<#
+.SYNOPSIS
+Builds the URL of a mod's open issues on GitHub - those with its "Mod: <Mod>" label
+
+.PARAMETER gitHub
+The repository, from Get-GitHubRepo
+
+.PARAMETER mod
+The mod's folder name
+
+.OUTPUTS
+The URL
+#>
+function Get-ModIssuesUrl([object]$gitHub, [string]$mod)
+{
+	return('https://github.com/' + $gitHub.Owner + '/' + $gitHub.Repo + '/issues?q=is%3Aissue+state%3Aopen+label%3A%22Mod%3A+' + $mod + '%22')
+}
+
+<#
+.SYNOPSIS
+Builds the "Issues?" and "Source" sections added to every mod's Nexus Mods description and Thunderstore README
+
+.PARAMETER issuesUrl
+URL of the mod's issues on GitHub, from Get-ModIssuesUrl
+
+.PARAMETER treeUrl
+URL of the mod's folder on GitHub, used for the source link
+
+.PARAMETER nexusUrl
+URL of the mod's page on Nexus Mods - the line about its Posts tab is left out when empty
+
+.OUTPUTS
+The sections' Markdown lines
+#>
+function Get-SupportSections([string]$issuesUrl, [string]$treeUrl, [string]$nexusUrl)
+{
+	$lines = @('## Issues?', '', ('- Submit issues on [GitHub](' + $issuesUrl + ')'))
+	if ($nexusUrl -ne '')
+	{
+		$lines += ('- I try to keep on top of issues written on the [Nexus Mods forums](' + $nexusUrl + '?tab=posts)')
+	}
+	$lines += @('', '## Source', '', ('The source code is on [GitHub](' + $treeUrl + ').'))
+	return(,$lines)
 }
 
 <#

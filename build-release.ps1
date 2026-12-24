@@ -15,7 +15,8 @@ available, the manifest and icon are checked with Thunderstore's validators, unl
 
 -Publish then publishes the version everywhere, skipping any site that already has it so a failed run can be repeated:
 - GitHub - a release tagged <Mod>-v<Version> from the current commit with the zip and the DLL attached and that
-  version's section of CHANGELOG.md as the notes, then the mod's older releases are removed, keeping their tags
+  version's section of CHANGELOG.md as the notes, then the mod's older releases are removed, keeping their tags, and its
+  "Mod: <Mod>" issue label is created if there isn't one
 - Thunderstore - the Thunderstore zip, with the categories in <Mod>\thunderstore-categories.txt plus the shared ones below
 - Nexus Mods - the zip as a new version of the mod's main file, replacing the old one, with the changelog section added,
   then every mod's summary and description pushed when they've changed
@@ -66,6 +67,8 @@ $bepInExPack = 'denikson-BepInExPack_Valheim-5.4.2360'
 # Added to every mod's own categories - when a new game update comes out, change the update's category here and on the
 # packages already uploaded under "Manage Package"
 $sharedCategories = @('deep-north-update', 'ai-generated')
+# The color of every mod's "Mod: <Mod>" issue label
+$gitHubLabelColor = 'C49A6C'
 
 . (Join-Path $PSScriptRoot 'release-common.ps1')
 . (Join-Path $PSScriptRoot 'release-thunderstore.ps1')
@@ -187,6 +190,46 @@ function Test-GitHubRelease([string]$tag)
 	}
 }
 
+<#
+.SYNOPSIS
+Creates the mod's "Mod: <Mod>" label on GitHub, used to sort its issues, when the repo doesn't have it - a failure only
+warns, so it doesn't stop a release
+
+.PARAMETER mod
+The mod's folder name
+#>
+function Add-GitHubLabel([string]$mod)
+{
+	$label = 'Mod: ' + $mod
+	# gh writes to stderr when it fails, which Windows PowerShell turns into an error when it's redirected
+	$previousPreference = $ErrorActionPreference
+	$ErrorActionPreference = 'Continue'
+	try
+	{
+		$labels = gh label list --limit 1000 --json name --jq '.[].name' 2>$null
+		if ($LASTEXITCODE -ne 0)
+		{
+			Write-Warning ('Could not read the GitHub labels, so "' + $label + '" was not checked')
+			return
+		}
+		if (@($labels) -contains $label)
+		{
+			return
+		}
+		gh label create $label --color $gitHubLabelColor 2>$null | Out-Null
+		if ($LASTEXITCODE -ne 0)
+		{
+			Write-Warning ('Could not create the GitHub label "' + $label + '"')
+			return
+		}
+		Write-Host ('Created GitHub label "' + $label + '"')
+	}
+	finally
+	{
+		$ErrorActionPreference = $previousPreference
+	}
+}
+
 $onlyCount = @($gitHubOnly, $thunderstoreOnly, $nexusOnly | Where-Object { $_ }).Count
 if ($onlyCount -gt 1)
 {
@@ -292,7 +335,7 @@ $rawUrl = 'https://raw.githubusercontent.com/' + $gitHub.Owner + '/' + $gitHub.R
 $treeUrl = 'https://github.com/' + $gitHub.Owner + '/' + $gitHub.Repo + '/tree/main/' + $mod
 $teamUrl = 'https://thunderstore.io/c/' + $thunderstoreCommunity + '/p/' + $thunderstoreTeam + '/'
 $manifest = New-ThunderstoreManifest $mod $version $treeUrl $modEntry.Description @($bepInExPack)
-$readme = Convert-ThunderstoreReadme (Join-Path $modDir 'README.md') $rawUrl $treeUrl $teamUrl
+$readme = Convert-ThunderstoreReadme (Join-Path $modDir 'README.md') $rawUrl $treeUrl $teamUrl (Get-ModIssuesUrl $gitHub $mod) $modEntry.NexusUrl
 $thunderstoreDir = Join-Path $root 'release\thunderstore'
 New-Item -ItemType Directory -Force $thunderstoreDir | Out-Null
 $thunderstoreZipPath = Join-Path $thunderstoreDir ($thunderstoreTeam + '-' + $mod + '-' + $version + '.zip')
@@ -397,6 +440,8 @@ if ($toGitHub)
 			Write-Host ('Removed release ' + $oldTag + ', keeping its tag')
 		}
 	}
+
+	Add-GitHubLabel $mod
 }
 
 if ($toThunderstore)
