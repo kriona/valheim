@@ -89,6 +89,17 @@ namespace Subtitles.Tests
 			Assert.Null(texts.Compose(null, "caption_missing"));
 		}
 
+		[Theory]
+		[InlineData("German", "German")]
+		[InlineData("Chinese", "Chinese")]
+		[InlineData("Chinese_Trad", "Traditional Chinese")]
+		[InlineData("Portuguese_Brazilian", "Brazilian Portuguese")]
+		[InlineData("Portuguese_European", "European Portuguese")]
+		public void NamesLanguagesInEnglish(string language, string name)
+		{
+			Assert.Equal(name, TranslationFiles.LanguageName(language));
+		}
+
 		[Fact]
 		public void HiddenSubtitlesIgnoreCaseAndSpaces()
 		{
