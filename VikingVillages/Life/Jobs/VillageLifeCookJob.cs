@@ -29,15 +29,25 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// For the test log, says why a cook's job ended with nothing done, cooking or to put on its stations - dusk or
-		/// night, no lit station with room, or what went wrong on its last trip for raw food
+		/// For the test log, how a cook's job ended that couldn't get to any station with work for it
 		/// </summary>
+		internal const string NoStationReached = "couldn't get to a station";
+
+		/// <summary>
+		/// For the test log, says why a cook's job ended with nothing done, cooking or to put on its stations - a station
+		/// it couldn't get to, dusk or night, no lit station with room, or what went wrong on its last trip for raw food
+		/// </summary>
+		/// <param name="cutOff">Whether it gave up on a station and did nothing at any other</param>
 		/// <param name="evening">Whether it's dusk or night and it isn't working late</param>
 		/// <param name="room">Whether a lit station of its has room</param>
 		/// <param name="fetchMiss">What went wrong on its last trip for raw food, or null when nothing did</param>
 		/// <returns>Why</returns>
-		internal static string CookEnding(bool evening, bool room, string fetchMiss)
+		internal static string CookEnding(bool cutOff, bool evening, bool room, string fetchMiss)
 		{
+			if (cutOff)
+			{
+				return(NoStationReached);
+			}
 			if (evening)
 			{
 				return("its stations empty at dusk or night");
@@ -215,7 +225,18 @@ namespace VikingVillages
 			/// </summary>
 			private static int besideMask;
 
+			/// <summary>
+			/// The stations it cooks at, each claimed, and all of those at the fire it reaches past - the same ones and those
+			/// it leaves alone because it couldn't get to them, which can still stand between it and one it cooks at (see
+			/// InReach)
+			/// </summary>
 			private readonly List<CookingStation> stations = new List<CookingStation>();
+			private readonly List<CookingStation> reachedPast = new List<CookingStation>();
+
+			/// <summary>
+			/// Whether it has given up on getting to a station in this job (see DropStation)
+			/// </summary>
+			private bool droppedStation;
 			private Container chest;
 			private CookingStation fetchFor;
 			private bool chestTried;
@@ -304,13 +325,15 @@ namespace VikingVillages
 			public CookJob(VillageLife owner, CookingStation cooker, bool takeOff = false) : base(owner)
 			{
 				stations.Add(cooker);
+				reachedPast.Add(cooker);
 				nextRenew = Time.time + ClaimRenew;
 				takeOffOnly = takeOff;
 			}
 
 			/// <summary>
 			/// Claims the other stations at the same fire as the one it set out for (see CookTogether) that no other viking
-			/// is at, and in a city that are its own (see CooksAt), to cook at them too
+			/// is at, and in a city that are its own (see CooksAt), to cook at them too - but for one it couldn't get to
+			/// lately (see Avoided), which it only reaches past
 			/// </summary>
 			public override void Begin()
 			{
@@ -326,7 +349,12 @@ namespace VikingVillages
 					{
 						continue;
 					}
-					if (life.IsFree(view) && life.ClaimObject(view))
+					if (!life.IsFree(view))
+					{
+						continue;
+					}
+					reachedPast.Add(other);
+					if (!life.Avoided(view.GetZDO().m_uid) && life.ClaimObject(view))
 					{
 						stations.Add(other);
 					}
@@ -334,15 +362,68 @@ namespace VikingVillages
 			}
 
 			/// <summary>
+			/// Leaves a station it couldn't get to alone for a while and lets go of it, so another viking can see to the food
+			/// on it, and cooks on at its other stations - which the raw food it carries goes on, or into a chest once the
+			/// job ends when none of them cooks it (see FindLootWork)
+			/// </summary>
+			/// <param name="target">The station</param>
+			/// <param name="spot">Where it cooks at the station from (see CookStand)</param>
+			private void DropStation(CookingStation target, Vector3 spot)
+			{
+				LogGiveUp(target, spot);
+				NoteStandFailed(target.m_nview, StandKind.Cook);
+				life.Avoid(target.m_nview);
+				stations.Remove(target);
+				life.ReleaseObject(target.m_nview);
+				droppedStation = true;
+				// The spot for the next station can be the same one or beside it, so its walk counts from the start
+				life.ResetStuck();
+			}
+
+			/// <summary>
+			/// Claims the stations at its fire it left alone again, once it no longer does (see Avoided) and when no other
+			/// viking is at them - asked between rounds, since a city's cook can go on with one job all day. They come after
+			/// its others, which it fills first
+			/// </summary>
+			/// <returns>True when it took any back</returns>
+			private bool TakeBackStations()
+			{
+				bool took = false;
+				foreach (CookingStation cooker in reachedPast)
+				{
+					if (cooker == null || cooker.m_nview == null || !cooker.m_nview.IsValid() || stations.Contains(cooker) || life.Avoided(cooker.m_nview.GetZDO().m_uid))
+					{
+						continue;
+					}
+					if (life.ClaimObject(cooker.m_nview))
+					{
+						stations.Add(cooker);
+						took = true;
+					}
+				}
+				return(took);
+			}
+
+			/// <summary>
+			/// Checks whether it gave up on a station and did nothing at any other, for how the job ended (see CookEnding)
+			/// </summary>
+			/// <returns>True when it did</returns>
+			private bool CutOff()
+			{
+				return(droppedStation && putOn == 0 && takenOff == 0);
+			}
+
+			/// <summary>
 			/// Fetches raw food from a chest when it carries none and nothing on its stations is cooking (see FetchesRaw), as
 			/// much as its stations have room for, puts it on them a piece at a time, waits while it cooks and takes off
 			/// what's done - done food first, before it burns. A city's cook makes a meal while its food cooks (see
 			/// WorkOnSideMeal), and between rounds puts what it carries in a chest by its stations (see StartStow) and
-			/// lets a delivery, a fetch from the farm or an oven to fuel take over (see CookBreaksRound)
+			/// lets a delivery, a fetch from the farm or an oven to fuel take over (see CookBreaksRound). A station it can't
+			/// get to it leaves alone for a while, cooking on at the others (see DropStation)
 			/// </summary>
 			/// <param name="dt">Seconds since the AI's last update</param>
-			/// <returns>True once nothing is left to cook or take off and no meal is under way, or it can't get to a
-			/// station, which it then leaves alone for a while</returns>
+			/// <returns>True once nothing is left to cook or take off and no meal is under way, or it can't get to any of
+			/// its stations</returns>
 			public override bool Tick(float dt)
 			{
 				stations.RemoveAll((CookingStation cooker) => cooker == null || cooker.m_nview == null || !cooker.m_nview.IsValid());
@@ -387,7 +468,7 @@ namespace VikingVillages
 				CookingStation done = stations.Find((CookingStation cooker) => cooker.HaveDoneItem());
 				if (takeOffOnly && done == null)
 				{
-					ending = "took the done food off";
+					ending = (CutOff() ? NoStationReached : "took the done food off");
 					return(true);
 				}
 				int room = 0;
@@ -430,6 +511,10 @@ namespace VikingVillages
 							return(false);
 						}
 					}
+					if (TakeBackStations())
+					{
+						return(false);
+					}
 					EndRound();
 					roundPart = CookRoundPart.Fetch;
 					chestTried = true;
@@ -469,14 +554,14 @@ namespace VikingVillages
 				}
 				if (done == null && raw == null && cooking == null)
 				{
-					ending = CookEnding(life.KitchenDayOver(), roomy != null, fetchMiss);
+					ending = CookEnding(CutOff(), life.KitchenDayOver(), roomy != null, fetchMiss);
 					return(true);
 				}
 				PauseSideMeal((done != null) ? "done food" : "raw food to put on");
 				CookingStation target = done ?? ((raw != null) ? roomy : cooking);
 				if (!InReach(target))
 				{
-					life.CookStand(target.m_nview, CookReach, stations, out Vector3 spot, out float within);
+					life.CookStand(target.m_nview, CookReach, reachedPast, out Vector3 spot, out float within);
 					doing = "walking to a station, " + Utils.DistanceXZ(spot, life.transform.position).ToString("F1") + "m off";
 					roundPart = CookRoundPart.Walk;
 					bool there = life.Go(dt, spot, within, false);
@@ -493,14 +578,13 @@ namespace VikingVillages
 					}
 					if (life.moveFailed)
 					{
-						// The station is left alone for a while, so raw food the viking carries goes to a chest instead of it
-						// setting out for the same station again (see FindLootWork)
 						life.moveFailed = false;
-						LogGiveUp(target, spot);
-						NoteStandFailed(target.m_nview, StandKind.Cook);
-						life.Avoid(target.m_nview);
-						ending = "couldn't get to a station";
-						return(true);
+						DropStation(target, spot);
+						if (stations.Count == 0)
+						{
+							ending = NoStationReached;
+							return(true);
+						}
 					}
 					return(false);
 				}
@@ -752,14 +836,14 @@ namespace VikingVillages
 
 			/// <summary>
 			/// Checks whether the viking reaches a station to cook at it from where it stands, the way a player does (see
-			/// Reaches) - looking past its other stations, since two stations side by side on a hearth share one spot to
-			/// cook from, where the nearer stands between it and the farther
+			/// Reaches) - looking past its other stations and those it leaves alone, since two stations side by side on a
+			/// hearth share one spot to cook from, where the nearer stands between it and the farther
 			/// </summary>
 			/// <param name="cooker">The station</param>
 			/// <returns>True when it does</returns>
 			private bool InReach(CookingStation cooker)
 			{
-				return(life.Reaches(cooker.gameObject, stations));
+				return(life.Reaches(cooker.gameObject, reachedPast));
 			}
 
 			/// <summary>

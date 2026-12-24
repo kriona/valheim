@@ -2373,22 +2373,25 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
-		/// Checks that a cook's job ending with nothing left on its stations is put down to dusk first, then to having no
-		/// lit station with room, then to what went wrong on its last trip for raw food, and otherwise to nothing more to
-		/// cook
+		/// Checks that a cook's job ending with nothing left on its stations is put down to a station it couldn't get to
+		/// first, then to dusk, then to having no lit station with room, then to what went wrong on its last trip for raw
+		/// food, and otherwise to nothing more to cook
 		/// </summary>
+		/// <param name="cutOff">Whether it gave up on a station and did nothing at any other</param>
 		/// <param name="evening">Whether it's dusk or night</param>
 		/// <param name="room">Whether a lit station has room</param>
 		/// <param name="fetchMiss">What went wrong on its last trip, or null</param>
 		/// <param name="expected">Why the job ended</param>
 		[Theory]
-		[InlineData(true, true, "no chest held raw food it cooks", "its stations empty at dusk or night")]
-		[InlineData(false, false, "no chest held raw food it cooks", "no lit station with room")]
-		[InlineData(false, true, "no chest held raw food it cooks", "no chest held raw food it cooks")]
-		[InlineData(false, true, null, "nothing more to cook")]
-		public void CookEndingNamesTheFirstReason(bool evening, bool room, string fetchMiss, string expected)
+		[InlineData(true, true, false, "no chest held raw food it cooks", "couldn't get to a station")]
+		[InlineData(true, false, true, null, "couldn't get to a station")]
+		[InlineData(false, true, true, "no chest held raw food it cooks", "its stations empty at dusk or night")]
+		[InlineData(false, false, false, "no chest held raw food it cooks", "no lit station with room")]
+		[InlineData(false, false, true, "no chest held raw food it cooks", "no chest held raw food it cooks")]
+		[InlineData(false, false, true, null, "nothing more to cook")]
+		public void CookEndingNamesTheFirstReason(bool cutOff, bool evening, bool room, string fetchMiss, string expected)
 		{
-			Assert.Equal(expected, VillageLife.CookEnding(evening, room, fetchMiss));
+			Assert.Equal(expected, VillageLife.CookEnding(cutOff, evening, room, fetchMiss));
 		}
 
 		/// <summary>
