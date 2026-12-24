@@ -4,6 +4,7 @@
   <Project Path="CraftingSearch/CraftingSearch.csproj" />
   <Project Path="CreatureMarker/CreatureMarker.csproj" />
   <Project Path="LightColor/LightColor.csproj" />
+  <Project Path="Loadstone/Loadstone.csproj" />
   <Project Path="QuickFill/QuickFill.csproj" />
   <Project Path="SafeSneak/SafeSneak.csproj" />
   <Project Path="SkillProgress/SkillProgress.csproj" />
