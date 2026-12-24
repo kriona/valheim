@@ -145,6 +145,39 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that what the vikings tending the fields carry to plant with counts as on its way to the chests only past
+		/// what the spots left to plant take, added to the loot already on its way
+		/// </summary>
+		/// <param name="onTheWay">How many are on their way as loot</param>
+		/// <param name="spare">How many they carry to plant with</param>
+		/// <param name="toPlant">How many the spots left to plant take</param>
+		/// <param name="expected">How many are on their way in all</param>
+		[Theory]
+		[InlineData(0, 300, 400, 0)]
+		[InlineData(0, 300, 300, 0)]
+		[InlineData(0, 300, 100, 200)]
+		[InlineData(50, 300, 100, 250)]
+		[InlineData(50, 300, 400, 50)]
+		public void WhatIsLeftUnplantedComesBackToTheChests(int onTheWay, int spare, int toPlant, int expected)
+		{
+			Dictionary<string, int> total = new Dictionary<string, int> { { "OnionSeeds", onTheWay } };
+			VillageLife.AddComingBack(total, new Dictionary<string, int> { { "OnionSeeds", spare } }, new Dictionary<string, int> { { "OnionSeeds", toPlant }, { "Barley", 500 } });
+			Assert.Equal(expected, total["OnionSeeds"]);
+			Assert.Single(total);
+		}
+
+		/// <summary>
+		/// Checks that all of what no spot is left to plant with comes back, with none of it on its way as loot
+		/// </summary>
+		[Fact]
+		public void WithNoSpotLeftAllOfItComesBack()
+		{
+			Dictionary<string, int> total = new Dictionary<string, int>();
+			VillageLife.AddComingBack(total, new Dictionary<string, int> { { "Barley", 130 } }, new Dictionary<string, int>());
+			Assert.Equal(130, total["Barley"]);
+		}
+
+		/// <summary>
 		/// Checks that a viking takes only as much of a kill's loot as the chests have room for past what it carries of
 		/// it, whatever kind of thing it is
 		/// </summary>

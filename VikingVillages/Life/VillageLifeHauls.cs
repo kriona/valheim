@@ -8,13 +8,15 @@ namespace VikingVillages
 	/// <summary>
 	/// What a village's vikings are carrying to its chests, so the room for it is left to them - with room for 30 onions
 	/// and a viking on its way with 30, another leaves the onions lying about, and the ripe ones in the fields, until
-	/// there's room for more. It only decides what's picked up - what a viking already carries it always puts away
+	/// there's room for more. What the vikings tending the fields took to plant with counts too, past what the spots left
+	/// to plant take, since it comes back to the chests (see AddComingBack). It only decides what's picked up - what a
+	/// viking already carries it always puts away
 	/// </summary>
 	internal partial class VillageLife
 	{
 		/// <summary>
-		/// What was last seen on its way to a village's chests, by prefab name - in all, and with each viking - and when,
-		/// by Time.time
+		/// What was last seen on its way to a village's chests, by prefab name - in all, what comes back unplanted
+		/// included (see AddComingBack), and with each viking - and when, by Time.time
 		/// </summary>
 		private class HaulLook
 		{
@@ -42,7 +44,28 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Counts how many of an item the village's other vikings are carrying to its chests
+		/// Adds what the vikings tending the fields bring back to the chests unplanted to what's on its way there - what
+		/// they carry to plant with past what the spots left to plant take, the spots shared by all of them
+		/// </summary>
+		/// <param name="total">How many of each thing are on their way to the chests, by prefab name, added to</param>
+		/// <param name="spare">How many of each thing they carry to plant with, by prefab name, past what each is about to
+		/// plant</param>
+		/// <param name="toPlant">How many of each thing the spots left to plant take, by prefab name</param>
+		internal static void AddComingBack(Dictionary<string, int> total, Dictionary<string, int> spare, Dictionary<string, int> toPlant)
+		{
+			foreach (KeyValuePair<string, int> entry in spare)
+			{
+				int back = entry.Value - CountOf(toPlant, entry.Key);
+				if (back > 0)
+				{
+					total[entry.Key] = CountOf(total, entry.Key) + back;
+				}
+			}
+		}
+
+		/// <summary>
+		/// Counts how many of an item the village's other vikings are carrying to its chests, and how many come back
+		/// unplanted, its own included (see AddComingBack)
 		/// </summary>
 		/// <param name="name">The item's prefab name, or null</param>
 		/// <returns>How many</returns>
@@ -58,7 +81,8 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Counts how many of an item all of a village's vikings are carrying to its chests
+		/// Counts how many of an item all of a village's vikings are carrying to its chests, and how many come back
+		/// unplanted (see AddComingBack)
 		/// </summary>
 		/// <param name="village">The village</param>
 		/// <param name="name">The item's prefab name, or null</param>
@@ -70,7 +94,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Looks at what a village's loaded vikings are carrying to its chests, or gets what was seen in the last
-		/// CarrierLookInterval seconds, with what each has picked up or put away since (see NoteHaul)
+		/// CarrierLookInterval seconds, with what each has picked up or put away since (see NoteHaul). What comes back
+		/// unplanted is worked out only with the look
 		/// </summary>
 		/// <param name="village">The village</param>
 		/// <returns>What was seen</returns>
@@ -82,6 +107,7 @@ namespace VikingVillages
 			}
 			long start = PerfLog.Start();
 			HaulLook look = new HaulLook { At = Time.time };
+			Dictionary<string, int> spare = null;
 			foreach (VillageLife life in All)
 			{
 				if (life == null || life.nview == null || !life.nview.IsValid() || life.humanoid == null || life.humanoid.IsDead())
@@ -92,11 +118,88 @@ namespace VikingVillages
 				if (home != null && home.Zdo.m_uid == village.Zdo.m_uid)
 				{
 					AddHaul(look, life, HaulOf(life, village));
+					AddPlantSpare(life, village, ref spare);
 				}
+			}
+			if (spare != null)
+			{
+				AddComingBack(look.Total, spare, LeftToPlant(village));
 			}
 			haulLooks[village.Zdo.m_uid] = look;
 			PerfLog.End(PerfLog.FindGroup, "look at what's on its way to the chests", start);
 			return(look);
+		}
+
+		/// <summary>
+		/// Adds what a viking tending the fields carries to plant with, past what the spots it's about to plant take (see
+		/// FarmJob.StillPlants). For a viking another game runs, it's what its saved inventory holds (see StockOf)
+		/// </summary>
+		/// <param name="life">The viking</param>
+		/// <param name="village">Its village</param>
+		/// <param name="spare">How many of each thing, by prefab name, added to, or null while there's none</param>
+		private static void AddPlantSpare(VillageLife life, Village village, ref Dictionary<string, int> spare)
+		{
+			if (!life.nview.IsOwner())
+			{
+				CarriedStock stock = ((life.nview.GetZDO().GetLong(FarmingKey) > NetTime.Now()) ? StockOf(life, village) : null);
+				if (stock != null && stock.Craft.Count > 0)
+				{
+					spare = (spare ?? new Dictionary<string, int>());
+					foreach (KeyValuePair<string, int> entry in stock.Craft)
+					{
+						AddHeld(spare, entry.Key, entry.Value);
+					}
+				}
+				return;
+			}
+			if (!(life.job is FarmJob farm))
+			{
+				return;
+			}
+			Dictionary<string, int> carried = null;
+			foreach (ItemDrop.ItemData item in life.humanoid.GetInventory().GetAllItems())
+			{
+				if (item.m_dropPrefab != null && IsCarriedFor(item, CarryCraft))
+				{
+					carried = (carried ?? new Dictionary<string, int>());
+					AddHeld(carried, PrefabNames.Of(item.m_dropPrefab), item.m_stack);
+				}
+			}
+			if (carried == null)
+			{
+				return;
+			}
+			spare = (spare ?? new Dictionary<string, int>());
+			Dictionary<string, int> planting = farm.StillPlants();
+			foreach (KeyValuePair<string, int> entry in carried)
+			{
+				AddHeld(spare, entry.Key, Mathf.Max(0, entry.Value - CountOf(planting, entry.Key)));
+			}
+		}
+
+		/// <summary>
+		/// Counts what the spots of a village's fields with nothing growing take to plant, in a city those outside today's
+		/// quarter included (see LookAtFields) - none for a spot that only needs its ground tilled again
+		/// </summary>
+		/// <param name="village">The village</param>
+		/// <returns>How many of each thing, by prefab name</returns>
+		private static Dictionary<string, int> LeftToPlant(Village village)
+		{
+			FieldLook look = LookAtFields(village);
+			Dictionary<string, int> takes = new Dictionary<string, int>();
+			foreach (List<FarmPlots.Spot> spots in new[] { look.Empty, look.Other })
+			{
+				foreach (FarmPlots.Spot spot in spots)
+				{
+					if (look.Untilled.Count > 0 && look.Untilled.Contains(SpotKey(spot)))
+					{
+						continue;
+					}
+					string cost = PlantCost(spot, out int amount);
+					AddHeld(takes, cost, amount);
+				}
+			}
+			return(takes);
 		}
 
 		/// <summary>

@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Kriona.Vikings;
 using UnityEngine;
 
 namespace VikingVillages
@@ -285,6 +286,59 @@ namespace VikingVillages
 				}
 			}
 			return(ChestWithCraft(name));
+		}
+
+		/// <summary>
+		/// Counts how many of the village's loaded vikings share planting a farm's spots with something, so each takes only
+		/// its share of it from the chests (see SeedShare) - the viking itself, the others tending the fields there who
+		/// plant (see FarmJob.Plants), and the farm's own Farmers and Farm Guards in their work time, who come to it soon.
+		/// It looks at every viking, so it's only asked as a viking plans what it takes or takes it from a chest
+		/// </summary>
+		/// <param name="item">The prefab name of what the spots are planted with</param>
+		/// <param name="farm">The farm's index, or -1 for every spot of the fields</param>
+		/// <returns>How many, at least 1</returns>
+		private int SharesPlanting(string item, int farm)
+		{
+			int sharing = 1;
+			long now = NetTime.Now();
+			foreach (VillageLife life in All)
+			{
+				if (life == null || life == this || life.village == null || life.nview == null || !life.nview.IsValid() || life.humanoid == null || life.humanoid.IsDead() || life.village.Zdo.m_uid != village.Zdo.m_uid)
+				{
+					continue;
+				}
+				ZDO zdo = life.nview.GetZDO();
+				FarmJob farming = (life.job as FarmJob);
+				if ((farming != null) ? !farming.Plants() : (zdo.GetLong(FarmingKey) <= now && !AtFarmWork(zdo)))
+				{
+					continue;
+				}
+				if (!CityFieldWork.Takes(life.FieldWork(), item))
+				{
+					continue;
+				}
+				int theirs = ((farming != null) ? farming.FetchFarm() : life.HomeFarm());
+				if (farm < 0 || theirs < 0 || theirs == farm)
+				{
+					sharing++;
+				}
+			}
+			return(sharing);
+		}
+
+		/// <summary>
+		/// Checks whether a viking is a city's Farmer or Farm Guard in its work time (see CitySchedule.Now)
+		/// </summary>
+		/// <param name="zdo">The viking's ZDO</param>
+		/// <returns>True when it is</returns>
+		private static bool AtFarmWork(ZDO zdo)
+		{
+			CityProfessions.Profession profession = CityProfessions.Of(zdo);
+			if (profession != CityProfessions.Profession.Farmer && profession != CityProfessions.Profession.FarmGuard)
+			{
+				return(false);
+			}
+			return(CitySchedule.Now(zdo, out CitySchedule.Activity activity) && activity == CitySchedule.Activity.Work);
 		}
 	}
 }

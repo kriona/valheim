@@ -126,11 +126,54 @@ namespace VikingVillages.Tests
 		[Fact]
 		public void TakesOnlyTheSeedsTheHarvestDoesNotGive()
 		{
-			Assert.Equal(5, VillageLife.SeedsToTake(10, 3, 2));
-			Assert.Equal(10, VillageLife.SeedsToTake(10, 0, 0));
-			Assert.Equal(0, VillageLife.SeedsToTake(4, 0, 4));
-			Assert.Equal(0, VillageLife.SeedsToTake(2, 5, 0));
-			Assert.Equal(0, VillageLife.SeedsToTake(0, 0, 0));
+			Assert.Equal(5, VillageLife.SeedsToTake(10, 3, 2, 1));
+			Assert.Equal(10, VillageLife.SeedsToTake(10, 0, 0, 1));
+			Assert.Equal(300, VillageLife.SeedsToTake(300, 0, 0, 1));
+			Assert.Equal(0, VillageLife.SeedsToTake(4, 0, 4, 1));
+			Assert.Equal(0, VillageLife.SeedsToTake(2, 5, 0, 1));
+			Assert.Equal(0, VillageLife.SeedsToTake(0, 0, 0, 1));
+			Assert.Equal(70, VillageLife.SeedsToTake(360, 60, 30, 3));
+			Assert.Equal(0, VillageLife.SeedsToTake(360, 60, 150, 3));
+		}
+
+		/// <summary>
+		/// Checks that vikings planting the same spots split what they take evenly, rounded up, one on its own taking all
+		/// of it, and that no share is so small it's a walk to the chest for a spot or two
+		/// </summary>
+		/// <param name="wanted">How many the spots take</param>
+		/// <param name="sharing">How many vikings plant them</param>
+		/// <param name="expected">The share</param>
+		[Theory]
+		[InlineData(300, 1, 300)]
+		[InlineData(300, 3, 100)]
+		[InlineData(301, 3, 101)]
+		[InlineData(30, 3, VillageLife.SeedShareLeast)]
+		[InlineData(8, 3, 8)]
+		[InlineData(1, 6, 1)]
+		[InlineData(300, 0, 300)]
+		[InlineData(0, 3, 0)]
+		[InlineData(-5, 3, 0)]
+		public void SharesOutWhatTheSpotsTake(int wanted, int sharing, int expected)
+		{
+			Assert.Equal(expected, VillageLife.SeedShare(wanted, sharing));
+		}
+
+		/// <summary>
+		/// Checks that vikings coming back for a share of what's left each time plant every spot, even when only one of
+		/// those counted does any planting
+		/// </summary>
+		[Fact]
+		public void SharesPlantEverySpotInAFewTrips()
+		{
+			int left = 414;
+			int trips = 0;
+			while (left > 0)
+			{
+				left -= VillageLife.SeedShare(left, 3);
+				trips++;
+				Assert.True(trips <= 12);
+			}
+			Assert.Equal(0, left);
 		}
 
 		/// <summary>

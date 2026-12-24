@@ -95,15 +95,36 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Works out how many of something it plants with a viking takes from the chests as it sets out to tend the
-		/// fields - what the spots it means to plant take, less what the crops it harvests give and what it already carries
+		/// fields - its share (see SeedShare) of what the spots to plant take past what the crops to harvest give, less
+		/// what it already carries
 		/// </summary>
-		/// <param name="needed">How many the spots it means to plant take, those it harvests and plants again included</param>
-		/// <param name="harvestGives">How many the crops it means to harvest give</param>
+		/// <param name="needed">How many the spots to plant take, those harvested and planted again included</param>
+		/// <param name="harvestGives">How many the crops to harvest give</param>
 		/// <param name="carried">How many it carries for planting</param>
+		/// <param name="sharing">How many vikings plant those spots, itself included</param>
 		/// <returns>How many it takes, never less than none</returns>
-		internal static int SeedsToTake(int needed, int harvestGives, int carried)
+		internal static int SeedsToTake(int needed, int harvestGives, int carried, int sharing)
 		{
-			return(Mathf.Max(0, needed - harvestGives - carried));
+			return(Mathf.Max(0, SeedShare(needed - harvestGives, sharing) - carried));
+		}
+
+		/// <summary>
+		/// The least a viking sharing the planting takes from the chests at once while the spots take that many, so the
+		/// last few spots aren't a walk to the chest each
+		/// </summary>
+		internal const int SeedShareLeast = 20;
+
+		/// <summary>
+		/// Works out one viking's share of what some spots take to plant, when several plant them - an even part, rounded
+		/// up, but at least SeedShareLeast, and never more than the spots take
+		/// </summary>
+		/// <param name="wanted">How many the spots take</param>
+		/// <param name="sharing">How many vikings plant them, itself included</param>
+		/// <returns>Its share, never less than none</returns>
+		internal static int SeedShare(int wanted, int sharing)
+		{
+			int share = Mathf.CeilToInt(wanted / (float)Mathf.Max(1, sharing));
+			return(Mathf.Max(0, Mathf.Min(wanted, Mathf.Max(SeedShareLeast, share))));
 		}
 
 		/// <summary>
@@ -1465,9 +1486,9 @@ namespace VikingVillages
 			/// <summary>
 			/// Works out what it gets before it sets out (see GetReady) - whether it harvests a crop a scythe harvests,
 			/// whether it plants any spot, those of the crops it harvests included (see ReplantSpot) and in a city those
-			/// outside today's quarter (see PlantsAnyQuarter), and how many of each thing those spots take that the
-			/// crops it harvests don't give and it doesn't carry (see SeedsToTake) - only on its own farm, when it has one
-			/// with work left (see WorkFarm)
+			/// outside today's quarter (see PlantsAnyQuarter), and its share of how many of each thing those spots take
+			/// that the crops it harvests don't give, less what it carries (see SeedsToTake and SharesPlanting) - only on
+			/// its own farm, when it has one with work left (see WorkFarm)
 			/// </summary>
 			private void PlanReady()
 			{
@@ -1526,7 +1547,7 @@ namespace VikingVillages
 						}
 						gives.TryGetValue(entry.Key, out int given);
 						int carried = life.CarriedCraft(entry.Key);
-						int take = SeedsToTake(entry.Value, given, carried);
+						int take = SeedsToTake(entry.Value, given, carried, life.SharesPlanting(entry.Key, farm));
 						if (take > 0)
 						{
 							startSeeds.Add(new KeyValuePair<string, int>(entry.Key, carried + take));
@@ -1572,9 +1593,20 @@ namespace VikingVillages
 			/// Works out which farm it takes what it plants with for - the one the spot it's planting is on, or else its own
 			/// </summary>
 			/// <returns>The farm's index, or -1 for none</returns>
-			private int FetchFarm()
+			public int FetchFarm()
 			{
 				return((planting != null) ? life.FarmOf(planting.Value.Position) : homeFarm);
+			}
+
+			/// <summary>
+			/// Checks whether it plants in this job, so it shares what the spots take with the others planting them (see
+			/// SharesPlanting) - until it's finishing, and not when it only harvests, with nothing to plant or no
+			/// cultivator it can get
+			/// </summary>
+			/// <returns>True when it does, or before it has looked at what it needs</returns>
+			public bool Plants()
+			{
+				return(!finishing && !noCultivator && (!planned || wantsCultivator || planting != null));
 			}
 
 			/// <summary>
@@ -2640,10 +2672,18 @@ namespace VikingVillages
 					return(false);
 				}
 				// It takes enough for several spots at once, so it isn't back and forth for each
-				int took = life.TakeCraft(chest, item, Mathf.Max(needed, FetchMore(item)));
+				int took = life.TakeCraft(chest, item, Mathf.Max(needed, FetchMore(item, out int wanted, out int sharing)));
 				if (took <= 0)
 				{
 					life.Avoid(chest.m_nview);
+				}
+				else
+				{
+					TestLog.Count("Taken to plant with", item, took);
+					if (TestLog.On || Player.m_debugMode)
+					{
+						Plugin.Log.LogInfo("Farm: " + TestLog.Name(life.humanoid, "F1") + " takes " + took + " " + item + " to plant with from the chest at " + Coords.Of(chest.transform.position, "F1") + ", needing " + needed + " more - the spots with nothing growing take " + wanted + ", " + ((sharing > 1) ? "shared by " + sharing + " vikings" : "all left to it"));
+					}
 				}
 				chest = null;
 				actAt = -1f;
@@ -2651,22 +2691,26 @@ namespace VikingVillages
 			}
 
 			/// <summary>
-			/// Works out how many of what it plants with it takes from a chest at once - as many as the spots with
-			/// nothing growing that take it, those outside a city's quarter for today included (see PlantsAnyQuarter), on
-			/// the farm it's planting (see FetchFarm), as much of it as fits in its pack (see TakeCraft)
+			/// Works out how many of what it plants with it takes from a chest at once - its share (see SeedShare) of what
+			/// the spots with nothing growing take, those outside a city's quarter for today included (see
+			/// PlantsAnyQuarter), on the farm it's planting (see FetchFarm), as much of it as fits in its pack (see
+			/// TakeCraft). Once it has planted its share it comes back for one of what's left
 			/// </summary>
 			/// <param name="item">The item's prefab name</param>
+			/// <param name="wanted">Set to how many the spots take in all</param>
+			/// <param name="sharing">Set to how many vikings plant them, itself included (see SharesPlanting)</param>
 			/// <returns>How many</returns>
-			private int FetchMore(string item)
+			private int FetchMore(string item, out int wanted, out int sharing)
 			{
 				FieldLook look = LookAtFields(life.village);
 				int farm = FetchFarm();
-				int wanted = WantedFor(look.Empty, item, farm);
+				wanted = WantedFor(look.Empty, item, farm);
 				if (life.PlantsAnyQuarter())
 				{
 					wanted += WantedFor(look.Other, item, farm);
 				}
-				return(wanted);
+				sharing = life.SharesPlanting(item, farm);
+				return(SeedShare(wanted, sharing));
 			}
 
 			/// <summary>
