@@ -248,6 +248,19 @@ namespace VikingVillages
 						nearest[kind] = Mathf.Min(nearest[kind], Utils.DistanceXZ(blueprintHouses[blueprintHouses.Count - 1].Center, middle));
 					}
 				}
+				// Past the Meadows, a farm short of houses gets those it was planned and is missing on moved ground, while
+				// the fields, pens and fence haven't taken their room yet
+				if (kind == FarmhouseKind && plan != null && !BlueprintPlan.BuildsGameFarmhouses(biomeIndex) && placed[kind] < picked[kind])
+				{
+					int before = blueprintHouses.Count;
+					int built = BuildMissingHouses(generator, picked[kind] - placed[kind], middle, far, reach, mode, biomeIndex);
+					blueprintsBuilt += built;
+					placed[kind] += built;
+					for (int i = before; i < blueprintHouses.Count; i++)
+					{
+						nearest[kind] = Mathf.Min(nearest[kind], Utils.DistanceXZ(blueprintHouses[i].Center, middle));
+					}
+				}
 			}
 			// A walled village's stake wall stands where its fence would, built along with its paths
 			ZDO zdo = ((generator.m_nview != null) ? generator.m_nview.GetZDO() : null);
@@ -266,6 +279,38 @@ namespace VikingVillages
 			}
 			summary += ", " + blueprintsBuilt + " of the farmhouses built from " + ((plan != null) ? plan.Count : 0) + " planned blueprints, kept clear of " + VillageOaks.FarmOakCount + " oaks and " + FarmNearbyLocations.FarmSpotCount + " locations";
 			Plugin.Log.LogInfo(summary);
+		}
+
+		/// <summary>
+		/// Builds the houses a farm is short of (see VillageFarmhouses.ShortOf) from its biome's tier A designs, smallest
+		/// first, each where the ground is raised or dug to suit it when none fits as it is, the way a required building
+		/// is (see BuildBlueprint). A farm with enough houses rolls no random numbers here, so the rest of it comes out the
+		/// same
+		/// </summary>
+		/// <param name="generator">The farm's generator, with its farmhouses just placed</param>
+		/// <param name="leftOut">How many of its planned farmhouses found no room, the most it builds</param>
+		/// <param name="middle">The farm's middle</param>
+		/// <param name="far">How far from the middle a farmhouse can stand, in meters</param>
+		/// <param name="reach">How far from the middle the farm's rooms can stand, in meters</param>
+		/// <param name="mode">How the farm is being placed</param>
+		/// <param name="biome">The village's biome's index into VikingGear.Biomes</param>
+		/// <returns>How many it built</returns>
+		private static int BuildMissingHouses(DungeonGenerator generator, int leftOut, Vector3 middle, float far, float reach, ZoneSystem.SpawnMode mode, int biome)
+		{
+			int missing = VillageFarmhouses.ShortOf(generator, out int _, out int houses);
+			if (missing == 0 || !VillageBlueprints.ForBiome(VillageCooking.GameBiomeAt(middle), out List<List<VillageBlueprints.Design>> stationFolders, out List<VillageBlueprints.Design> designs))
+			{
+				return(0);
+			}
+			List<VillageBlueprints.Design> order = BlueprintPlan.Fallbacks(null, stationFolders, designs);
+			int wanted = Mathf.Min(missing, leftOut);
+			int built = 0;
+			while (built < wanted && order.Exists((VillageBlueprints.Design design) => BuildBlueprint(generator, design, middle, far, reach, mode, biome, true)))
+			{
+				built++;
+			}
+			Plugin.Log.LogInfo("Built " + built + " of the " + missing + " houses the farm at " + Coords.Of(middle) + " was short of, with " + houses + " of the " + (houses + missing) + " it needs, letting the ground be moved to suit them");
+			return(built);
 		}
 
 		/// <summary>
@@ -580,9 +625,10 @@ namespace VikingVillages
 		/// facing the middle as near as a player could turn it (see FacingYaw) - built mirrored half the time (see
 		/// BlueprintMirror) - and noting it as a farmhouse for vikings to live in. It takes the first spot that fits, but
 		/// for a Swamp design whose fire stands on the ground, which takes the best ground of BestGroundTries times as many
-		/// (see BlueprintPlan.GroundScore). A required building, like the cookhouse, that finds no ground fitting it as it
-		/// is can stand at the spot refused for its ground that moves the ground least to suit it, up to
-		/// BlueprintPlan.RequiredGroundMove (see NoteRaising). With the test log on, it writes why a design found no room
+		/// (see BlueprintPlan.GroundScore). A required building, like the cookhouse, or a house its farm is short of (see
+		/// BuildMissingHouses), that finds no ground fitting it as it is can stand at the spot refused for its ground that
+		/// moves the ground least to suit it, up to BlueprintPlan.RequiredGroundMove (see NoteRaising). With the test log
+		/// on, it writes why a design found no room
 		/// </summary>
 		/// <param name="generator">The farm's generator</param>
 		/// <param name="design">The design</param>
@@ -591,8 +637,8 @@ namespace VikingVillages
 		/// <param name="reach">How far from the middle the farm's rooms can stand, in meters</param>
 		/// <param name="mode">How the farm is being placed</param>
 		/// <param name="biome">The village's biome's index into VikingGear.Biomes</param>
-		/// <param name="moveGround">True for a required building, to let it stand where the ground has to be raised or dug
-		/// to suit it, when no spot fits it as it is</param>
+		/// <param name="moveGround">True for a required building or a house its farm is short of, to let it stand where the
+		/// ground has to be raised or dug to suit it, when no spot fits it as it is</param>
 		/// <returns>True when it found room and was built</returns>
 		private static bool BuildBlueprint(DungeonGenerator generator, VillageBlueprints.Design design, Vector3 middle, float far, float reach, ZoneSystem.SpawnMode mode, int biome, bool moveGround)
 		{
@@ -626,8 +672,8 @@ namespace VikingVillages
 			float bestScore = float.MinValue;
 			Footprint best = new Footprint();
 			VillageBlueprints.Design bestBuilt = null;
-			// A required building, like the cookhouse, notes the spot refused for its ground that moves the ground least to
-			// suit it, for when no spot fits as it is
+			// A building that can move the ground notes the spot refused for its ground that moves it least to suit the
+			// building, for when no spot fits as it is
 			float leastMove = float.MaxValue;
 			Footprint raisedTo = new Footprint();
 			for (int tries = 0; tries < allSpots; tries++)
@@ -711,13 +757,14 @@ namespace VikingVillages
 				BuildAt(generator, design, design, raisedTo, mode, biome, ", on ground moved up to " + leastMove.ToString("F1") + "m to suit it, with no ground fitting it as it is" + refused);
 				return(true);
 			}
-			if (moveGround)
+			string moving = (moveGround ? ", even moving the ground up to " + BlueprintPlan.RequiredGroundMove.ToString("F0") + "m to suit it" : "");
+			if (moveGround && BlueprintPlan.IsRequired(design.Kind))
 			{
-				Plugin.Log.LogWarning("Found no room for the required blueprint " + design.Name + " in the farm at " + Coords.Of(middle) + ", even moving the ground up to " + BlueprintPlan.RequiredGroundMove.ToString("F0") + "m to suit it" + refused);
+				Plugin.Log.LogWarning("Found no room for the required blueprint " + design.Name + " in the farm at " + Coords.Of(middle) + moving + refused);
 			}
 			else if (logging)
 			{
-				Plugin.Log.LogInfo("Blueprint room: no room for the house blueprint " + design.Name + " in the farm at " + Coords.Of(middle) + refused);
+				Plugin.Log.LogInfo("Blueprint room: no room for the house blueprint " + design.Name + " in the farm at " + Coords.Of(middle) + moving + refused);
 			}
 			return(false);
 		}

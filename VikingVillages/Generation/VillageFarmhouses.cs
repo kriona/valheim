@@ -336,10 +336,54 @@ namespace VikingVillages
 		private const float GeneratorReach = 16f;
 
 		/// <summary>
-		/// Notes how far a farm just generated has its fence from its middle, and places more farmhouses in it when it
-		/// and the houses near it come to fewer than MinHouses - or HardMinHouses in or by a biome harder than the Meadows.
-		/// They're the game's farmhouses in the Meadows, and past it houses built from the biome's tier A designs (see
-		/// BlueprintPlan.BuildsGameFarmhouses)
+		/// Counts the houses of a farm being generated that its vikings live in - its farmhouses placed so far and the
+		/// empty houses close by them - against the fewest its village has, MinHouses, or HardMinHouses in or by a biome
+		/// harder than the Meadows
+		/// </summary>
+		/// <param name="generator">The farm's generator</param>
+		/// <param name="farmhouses">Set to how many farmhouses it has</param>
+		/// <param name="houses">Set to how many houses it has, farmhouses included</param>
+		/// <returns>How many houses it's short of, or 0 when it has enough</returns>
+		internal static int ShortOf(DungeonGenerator generator, out int farmhouses, out int houses)
+		{
+			List<VillagePaths.House> farmhouseList = new List<VillagePaths.House>();
+			foreach (Room room in DungeonGenerator.m_placedRooms)
+			{
+				if (room != null && IsFarmhouse(room))
+				{
+					farmhouseList.Add(new VillagePaths.House { Center = room.transform.position, HalfSize = Mathf.Max(room.m_size.x, room.m_size.z) / 2f, Half = new Vector2(room.m_size.x / 2f, room.m_size.z / 2f), Yaw = room.transform.rotation.eulerAngles.y });
+				}
+			}
+			farmhouseList.AddRange(VillageLayout.BlueprintHouses());
+			farmhouses = farmhouseList.Count;
+			houses = LivedIn(farmhouseList, FarmSpawns.PlannedHouses(generator.transform.position, GeneratorReach));
+			int least = (NearHarderBiome(generator.transform.position) ? HardMinHouses : MinHouses);
+			return(Mathf.Max(0, least - houses));
+		}
+
+		/// <summary>
+		/// Counts the houses a farm's vikings live in - its farmhouses and the empty houses close by them, not the
+		/// outposts (see Village.Core). A farm with no farmhouses has none, since its vikings live in them
+		/// </summary>
+		/// <param name="farmhouses">The farm's farmhouses</param>
+		/// <param name="empty">The empty houses its vikings take in</param>
+		/// <returns>The number of houses</returns>
+		internal static int LivedIn(List<VillagePaths.House> farmhouses, List<VillagePaths.House> empty)
+		{
+			if (farmhouses.Count == 0)
+			{
+				return(0);
+			}
+			List<VillagePaths.House> all = new List<VillagePaths.House>(farmhouses);
+			all.AddRange(empty);
+			return(Village.Core(farmhouses, all).Count);
+		}
+
+		/// <summary>
+		/// Notes how far a farm just generated has its fence from its middle, and places more farmhouses in it when it's
+		/// short of houses (see ShortOf). They're the game's farmhouses in the Meadows, and past it houses built from the
+		/// biome's tier A designs (see BlueprintPlan.BuildsGameFarmhouses), for those that found no room even on moved
+		/// ground as the farm was laid out (see VillageLayout.BuildMissingHouses)
 		/// </summary>
 		/// <param name="generator">The farm's generator, with its rooms just placed</param>
 		/// <param name="mode">How the farm is being placed</param>
@@ -355,26 +399,12 @@ namespace VikingVillages
 			{
 				zdo.Set(FenceKey, fence);
 			}
-			List<VillagePaths.House> farmhouseList = new List<VillagePaths.House>();
-			foreach (Room room in DungeonGenerator.m_placedRooms)
-			{
-				if (room != null && IsFarmhouse(room))
-				{
-					farmhouseList.Add(new VillagePaths.House { Center = room.transform.position, HalfSize = Mathf.Max(room.m_size.x, room.m_size.z) / 2f, Half = new Vector2(room.m_size.x / 2f, room.m_size.z / 2f), Yaw = room.transform.rotation.eulerAngles.y });
-				}
-			}
-			farmhouseList.AddRange(VillageLayout.BlueprintHouses());
-			int farmhouses = farmhouseList.Count;
-			// Only the houses the vikings live in count - the farmhouses and the houses close by them, not the outposts. A
-			// farm with no farmhouses has no core, since its vikings live in them
-			List<VillagePaths.House> all = new List<VillagePaths.House>(farmhouseList);
-			all.AddRange(FarmSpawns.PlannedHouses(generator.transform.position, GeneratorReach));
-			int houses = ((farmhouses > 0) ? Village.Core(farmhouseList, all).Count : 0);
-			int least = (NearHarderBiome(generator.transform.position) ? HardMinHouses : MinHouses);
-			if (houses >= least)
+			int missing = ShortOf(generator, out int farmhouses, out int houses);
+			if (missing == 0)
 			{
 				return;
 			}
+			int least = houses + missing;
 			// Past the Meadows the game's farmhouses are never built, so the houses it's short of are built from the
 			// biome's tier A designs, inside the fence
 			if (!BlueprintPlan.BuildsGameFarmhouses(VillageCooking.BiomeAt(generator.transform.position)))

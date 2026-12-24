@@ -130,6 +130,40 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Makes a house 10 meters across
+		/// </summary>
+		/// <param name="x">How far east it stands, in meters</param>
+		/// <returns>The house</returns>
+		private static VillagePaths.House House(float x)
+		{
+			return(new VillagePaths.House { Center = new Vector3(x, 0f, 0f), HalfSize = 5f });
+		}
+
+		/// <summary>
+		/// Checks that a farm's farmhouses count toward the houses its village needs along with an empty house close by
+		/// them, but not one standing off on its own
+		/// </summary>
+		[Fact]
+		public void CountsFarmhousesAndEmptyHousesCloseBy()
+		{
+			List<VillagePaths.House> farmhouses = new List<VillagePaths.House> { House(0f), House(20f), House(40f) };
+			Assert.Equal(3, VillageFarmhouses.LivedIn(farmhouses, new List<VillagePaths.House>()));
+			Assert.Equal(4, VillageFarmhouses.LivedIn(farmhouses, new List<VillagePaths.House> { House(60f) }));
+			Assert.Equal(3, VillageFarmhouses.LivedIn(farmhouses, new List<VillagePaths.House> { House(100f) }));
+			Assert.Equal(4, VillageFarmhouses.LivedIn(farmhouses, new List<VillagePaths.House> { House(100f), House(60f) }));
+			Assert.Equal(3, farmhouses.Count);
+		}
+
+		/// <summary>
+		/// Checks that a farm with no farmhouses has no houses its vikings live in, however many empty ones are near it
+		/// </summary>
+		[Fact]
+		public void CountsNoHousesWithoutAFarmhouse()
+		{
+			Assert.Equal(0, VillageFarmhouses.LivedIn(new List<VillagePaths.House>(), new List<VillagePaths.House> { House(0f), House(20f) }));
+		}
+
+		/// <summary>
 		/// Checks that a farm gets more rooms for the more ground it takes in than the game's own, but never fewer than
 		/// the game's own or more than three times as many
 		/// </summary>

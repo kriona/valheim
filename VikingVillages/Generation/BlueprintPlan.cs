@@ -340,9 +340,10 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// The most the ground under a required building can be raised or dug to suit it when it finds no ground that fits
-		/// as it is (see RequiredFloor and RequiredRaisedBase), in meters - the most the game lets terrain move from where
-		/// the world made it (see TerrainComp.LevelTerrain)
+		/// The most the ground under a required building, or a house its farm is short of (see
+		/// VillageLayout.BuildMissingHouses), can be raised or dug to suit it when it finds no ground that fits as it is
+		/// (see RequiredFloor and RequiredRaisedBase), in meters - the most the game lets terrain move from where the world
+		/// made it (see TerrainComp.LevelTerrain)
 		/// </summary>
 		internal const float RequiredGroundMove = 8f;
 
