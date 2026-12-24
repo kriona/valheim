@@ -274,6 +274,7 @@ namespace VikingVillages
 					}
 				}
 				PerfLog.Report();
+				PieceGone.WriteSum();
 				WriteTotals("as the run ended " + how);
 				Plugin.Log.LogInfo("Test run ended " + how + ", saved to " + runFile);
 			}

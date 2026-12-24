@@ -141,6 +141,7 @@ namespace VikingVillages
 			VillageRespawn.Update();
 			start = PerfLog.Next(PerfLog.ModGroup, "VillageRespawn", start);
 			VillageRecords.UpdateScans();
+			PieceGone.Update();
 			start = PerfLog.Next(PerfLog.ModGroup, "VillageRecords", start);
 			VillageSpawnCommand.Update();
 			start = PerfLog.Next(PerfLog.ModGroup, "VillageSpawnCommand", start);

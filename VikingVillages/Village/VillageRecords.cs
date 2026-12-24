@@ -843,7 +843,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Writes to the log, in test or debug mode, a noted piece found missing the first time it's found so - its prefab,
-		/// where it was noted and how high that is above the ground - counting it by prefab
+		/// where it was noted, how high that is above the ground and whether this client didn't see it go (see
+		/// PieceGone) - counting it by prefab
 		/// </summary>
 		/// <param name="village">The village, with its generator's ZDO</param>
 		/// <param name="record">The piece</param>
@@ -864,7 +865,7 @@ namespace VikingVillages
 			if ((TestLog.On || Player.m_debugMode) && ZoneSystem.instance != null)
 			{
 				float above = record.Position.y - ZoneSystem.instance.GetGroundHeight(record.Position);
-				Plugin.Log.LogInfo("Missing: the village at " + Coords.Of(village.Farm) + " has lost its " + name + " noted at " + Coords.Of(record.Position, "F1") + ", " + above.ToString("F2") + "m above the ground there");
+				Plugin.Log.LogInfo("Missing: the village at " + Coords.Of(village.Farm) + " has lost its " + name + " noted at " + Coords.Of(record.Position, "F1") + ", " + above.ToString("F2") + "m above the ground there" + (PieceGone.Seen(record) ? "" : " - gone, not seen here"));
 			}
 		}
 
@@ -894,18 +895,44 @@ namespace VikingVillages
 			string name = Utils.GetPrefabName(wear.gameObject);
 			int prefab = name.GetStableHashCode();
 			Vector3 position = wear.transform.position;
+			if (!FindNoted(prefab, position, out Village village, out PieceRecord _))
+			{
+				return;
+			}
+			TestLog.Count("Noted pieces hit", name);
+			TestLog.Count("Noted pieces hit, by who hit them", Utils.GetPrefabName(attacker.gameObject));
+			string health = " from " + before.ToString("F0") + " to " + after.ToString("F0") + " of " + wear.m_health.ToString("F0") + " health" + ((after > 0f) ? "" : ", destroying it");
+			Plugin.Log.LogInfo("Piece hit: " + TestLog.Name(attacker, "F1") + " (" + HitAim(attacker, wear) + ") hits the " + name + " at " + Coords.Of(position, "F1") + " of the village at " + Coords.Of(village.Farm) + " for " + (before - after).ToString("F0") + " (" + hit.m_hitType + ")," + health);
+		}
+
+		/// <summary>
+		/// Finds the loaded village that has a piece standing somewhere among its noted pieces (see Matches)
+		/// </summary>
+		/// <param name="prefab">The piece's prefab hash</param>
+		/// <param name="position">Where it stands</param>
+		/// <param name="owner">The village, or null when there's none</param>
+		/// <param name="noted">The piece as it was noted</param>
+		/// <returns>False when no loaded village has noted it</returns>
+		internal static bool FindNoted(int prefab, Vector3 position, out Village owner, out PieceRecord noted)
+		{
 			foreach (Village village in Village.Loaded())
 			{
-				if (village.Zdo == null || !village.OwnsPiece(position) || !IsNotedAt(Read(village.Zdo), prefab, position))
+				if (village.Zdo == null || !village.OwnsPiece(position))
 				{
 					continue;
 				}
-				TestLog.Count("Noted pieces hit", name);
-				TestLog.Count("Noted pieces hit, by who hit them", Utils.GetPrefabName(attacker.gameObject));
-				string health = " from " + before.ToString("F0") + " to " + after.ToString("F0") + " of " + wear.m_health.ToString("F0") + " health" + ((after > 0f) ? "" : ", destroying it");
-				Plugin.Log.LogInfo("Piece hit: " + TestLog.Name(attacker, "F1") + " (" + HitAim(attacker, wear) + ") hits the " + name + " at " + Coords.Of(position, "F1") + " of the village at " + Coords.Of(village.Farm) + " for " + (before - after).ToString("F0") + " (" + hit.m_hitType + ")," + health);
-				return;
+				List<PieceRecord> records = Read(village.Zdo);
+				int index = records.FindIndex((PieceRecord record) => record.Prefab == prefab && Matches(prefab, record.Position, position));
+				if (index >= 0)
+				{
+					owner = village;
+					noted = records[index];
+					return(true);
+				}
 			}
+			owner = null;
+			noted = default(PieceRecord);
+			return(false);
 		}
 
 		/// <summary>
@@ -1242,6 +1269,7 @@ namespace VikingVillages
 			{
 				VillageSigns.Restore(instance, village, record.Position);
 			}
+			PieceGone.BuiltBack(record);
 			ForgetMissing(village, record);
 			return(true);
 		}
@@ -1352,10 +1380,11 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Forgets the pieces, the houses they lie in, the pieces found standing, standing houses and missing pieces worked
-		/// out or being worked out in the world being left, and the missing pieces written to the log
+		/// out or being worked out in the world being left, and the pieces written to the log as missing or gone
 		/// </summary>
 		public static void Forget()
 		{
+			PieceGone.Forget();
 			cache.Clear();
 			standingCache.Clear();
 			missingCache.Clear();
