@@ -354,6 +354,12 @@ namespace Kriona.Vikings
 		private bool enemyWasAttacking;
 
 		/// <summary>
+		/// What the viking did about the last attack it saw coming, and whose attack that was (see WhyUnblocked)
+		/// </summary>
+		private BlockReaction blockReaction;
+		private Character blockReactedTo;
+
+		/// <summary>
 		/// Checks whether a creature is a zombie viking
 		/// </summary>
 		/// <param name="character">The creature</param>

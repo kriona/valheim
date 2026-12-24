@@ -349,6 +349,41 @@ namespace Kriona.Vikings.Tests
 		}
 
 		/// <summary>
+		/// Checks that a shield that's up blocks a hit from the front, and not one from behind or one nothing blocks
+		/// </summary>
+		[Fact]
+		public void ShieldUpBlocksFromTheFront()
+		{
+			Assert.Null(VikingCore.WhyUnblocked(true, true, false, false, true, true, true, false, VikingCore.BlockReaction.Raised));
+			Assert.Contains("behind", VikingCore.WhyUnblocked(true, true, true, false, true, true, true, false, VikingCore.BlockReaction.Raised));
+			Assert.Contains("can't be blocked", VikingCore.WhyUnblocked(false, true, false, false, true, true, true, false, VikingCore.BlockReaction.Raised));
+		}
+
+		/// <summary>
+		/// Checks that a hit past a lowered shield is put down to the first thing that kept it down
+		/// </summary>
+		/// <param name="staggering">Whether the viking is staggering</param>
+		/// <param name="up">Whether it holds its shield up without the game counting it</param>
+		/// <param name="watching">Whether the attacker is the enemy it's after</param>
+		/// <param name="seen">Whether it saw the attack start</param>
+		/// <param name="raising">Whether it's about to raise its shield</param>
+		/// <param name="reaction">What it did about the attack, as BlockReaction's number</param>
+		/// <param name="expected">Part of the reason</param>
+		[Theory]
+		[InlineData(true, true, false, false, false, 2, "staggering")]
+		[InlineData(false, true, false, false, false, 1, "busy with a swing")]
+		[InlineData(false, false, false, true, false, 2, "another enemy")]
+		[InlineData(false, false, true, false, false, 2, "didn't see")]
+		[InlineData(false, false, true, true, true, 0, "too slow")]
+		[InlineData(false, false, true, true, false, 1, "middle of a swing")]
+		[InlineData(false, false, true, true, false, 2, "missed the chance")]
+		[InlineData(false, false, true, true, false, 0, "lowered the shield")]
+		public void LoweredShieldSaysWhy(bool staggering, bool up, bool watching, bool seen, bool raising, int reaction, string expected)
+		{
+			Assert.Contains(expected, VikingCore.WhyUnblocked(true, false, false, staggering, up, watching, seen, raising, (VikingCore.BlockReaction)reaction));
+		}
+
+		/// <summary>
 		/// Checks that a monster that isn't tough takes one viking, and one just past an even fight takes two
 		/// </summary>
 		[Fact]

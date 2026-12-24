@@ -76,6 +76,13 @@ namespace VikingVillages
 		private static FightTally.Ending blocked;
 
 		/// <summary>
+		/// Whether the hit being worked out reaches a Viking holding a shield, and why the shield doesn't block it, or
+		/// null when it's up to
+		/// </summary>
+		private static bool shielded;
+		private static string unblocked;
+
+		/// <summary>
 		/// Forgets the fighting so far, as a run begins
 		/// </summary>
 		public static void Clear()
@@ -180,9 +187,7 @@ namespace VikingVillages
 			{
 				return(null);
 			}
-			ItemDrop.ItemData left = ((target is Humanoid body) ? body.m_leftItem : null);
-			bool shield = (left != null && left.m_shared.m_itemType == ItemDrop.ItemData.ItemType.Shield);
-			return(tally.Enemy(Utils.GetPrefabName(attacker.gameObject), KindOf(target) + (shield ? " with a shield" : " with no shield")));
+			return(tally.Enemy(Utils.GetPrefabName(attacker.gameObject), KindOf(target) + (HoldsShield(target) ? " with a shield" : " with no shield")));
 		}
 
 		/// <summary>
@@ -277,8 +282,9 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Checks whether a hit about to reach a creature counts - on the client running it, while it's alive and not
-		/// dodging, between a Viking and an enemy - and forgets the last block when it does. It's checked before the hit,
-		/// since a creature it kills can't be asked about after
+		/// dodging, between a Viking and an enemy - and forgets the last block when it does, noting what a Viking's shield
+		/// is up to instead. It's checked before the hit, since a creature it kills can't be asked about after and one it
+		/// staggers lowers its shield
 		/// </summary>
 		/// <param name="victim">The creature</param>
 		/// <param name="hit">The hit</param>
@@ -298,7 +304,43 @@ namespace VikingVillages
 				return(false);
 			}
 			blocker = null;
+			shielded = false;
+			unblocked = null;
+			if (VikingCore.IsPlayerLikeViking(victim) && HoldsShield(victim) && victim.TryGetComponent(out VikingCore core))
+			{
+				shielded = true;
+				unblocked = core.WhyUnblocked(hit, attacker);
+			}
 			return(true);
+		}
+
+		/// <summary>
+		/// Checks whether a creature has a shield in hand
+		/// </summary>
+		/// <param name="creature">The creature</param>
+		/// <returns>True when it does</returns>
+		private static bool HoldsShield(Character creature)
+		{
+			ItemDrop.ItemData left = ((creature is Humanoid body) ? body.m_leftItem : null);
+			return(left != null && left.m_shared.m_itemType == ItemDrop.ItemData.ItemType.Shield);
+		}
+
+		/// <summary>
+		/// Counts how a hit on a Viking holding a shield went, for the totals, and writes a line for one it didn't block
+		/// saying why (see VikingCore.WhyUnblocked)
+		/// </summary>
+		/// <param name="victim">The Viking</param>
+		/// <param name="attacker">Whose hit it was</param>
+		/// <param name="ending">How the hit went</param>
+		private static void NoteShield(Character victim, Character attacker, FightTally.Ending ending)
+		{
+			string how = FightTally.EndingName(ending);
+			if (ending == FightTally.Ending.Hit)
+			{
+				how = (unblocked ?? "shield up in front, yet no block");
+				TestLog.WriteInfo("Unblocked: " + TestLog.Name(victim) + ", holding a shield, was hit by " + TestLog.Name(attacker) + " - " + how);
+			}
+			TestLog.Count("Hits on Vikings holding a shield, by how they went", how);
 		}
 
 		/// <summary>
@@ -326,7 +368,13 @@ namespace VikingVillages
 		{
 			FightTally.Ending ending = ((blocker == victim) ? blocked : FightTally.Ending.Hit);
 			blocker = null;
-			Swing swing = ((hit.GetAttacker() is Humanoid attacker) ? SwingFor(attacker, hit.m_ranged) : null);
+			Humanoid attacker = hit.GetAttacker() as Humanoid;
+			if (shielded)
+			{
+				shielded = false;
+				NoteShield(victim, attacker, ending);
+			}
+			Swing swing = ((attacker != null) ? SwingFor(attacker, hit.m_ranged) : null);
 			if (swing == null)
 			{
 				return;

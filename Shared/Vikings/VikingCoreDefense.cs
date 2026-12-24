@@ -55,16 +55,115 @@ namespace Kriona.Vikings
 				SparringTarget(ref enemy);
 			}
 			bool attacking = (enemy != null && enemy.InAttack() && Vector3.Distance(enemy.transform.position, transform.position) <= ReactRange(enemy));
-			if (attacking && !enemyWasAttacking && blockAt < 0f && blockUntil < 0f && !humanoid.InAttack())
+			if (attacking && !enemyWasAttacking)
 			{
-				float skill = Mathf.Clamp01(SkillLevel(Skills.SkillType.Blocking) / 100f);
-				if (Random.value < Mathf.Lerp(BlockChanceMin, BlockChanceMax, skill))
+				blockReactedTo = enemy;
+				if (blockAt >= 0f || blockUntil >= 0f)
 				{
-					float delay = Mathf.Lerp(BlockDelayMin, BlockDelayMax, skill) + Random.Range(-BlockDelayJitter, BlockDelayJitter);
-					blockAt = now + Mathf.Max(0.05f, delay);
+					blockReaction = BlockReaction.Raised;
+				}
+				else if (humanoid.InAttack())
+				{
+					blockReaction = BlockReaction.Swinging;
+				}
+				else
+				{
+					blockReaction = BlockReaction.Missed;
+					float skill = Mathf.Clamp01(SkillLevel(Skills.SkillType.Blocking) / 100f);
+					if (Random.value < Mathf.Lerp(BlockChanceMin, BlockChanceMax, skill))
+					{
+						float delay = Mathf.Lerp(BlockDelayMin, BlockDelayMax, skill) + Random.Range(-BlockDelayJitter, BlockDelayJitter);
+						blockAt = now + Mathf.Max(0.05f, delay);
+						blockReaction = BlockReaction.Raised;
+					}
 				}
 			}
 			enemyWasAttacking = attacking;
+		}
+
+		/// <summary>
+		/// What a viking does about an attack it sees coming - raises its shield, or has it up already, is in the middle
+		/// of a swing, or misses its chance (see BlockChanceMin)
+		/// </summary>
+		internal enum BlockReaction
+		{
+			Raised,
+			Swinging,
+			Missed
+		}
+
+		/// <summary>
+		/// Says why a hit about to reach the viking gets past the shield it holds, for the test log
+		/// </summary>
+		/// <param name="hit">The hit</param>
+		/// <param name="attacker">Whose hit it is</param>
+		/// <returns>Why, in a few words, or null when its shield is up to block it or it holds none</returns>
+		internal string WhyUnblocked(HitData hit, Character attacker)
+		{
+			ItemDrop.ItemData left = humanoid.m_leftItem;
+			if (left == null || left.m_shared.m_itemType != ItemDrop.ItemData.ItemType.Shield)
+			{
+				return(null);
+			}
+			bool behind = (Vector3.Dot(hit.m_dir, transform.forward) > 0f);
+			bool watching = (attacker != null && ai != null && ai.m_targetCreature == attacker);
+			return(WhyUnblocked(hit.m_blockable, humanoid.IsBlocking(), behind, humanoid.IsStaggering(), humanoid.m_blocking, watching, blockReactedTo == attacker, blockAt >= 0f, blockReaction));
+		}
+
+		/// <summary>
+		/// Says why a hit gets past a viking's shield - the first of the reasons that holds, those the game has for not
+		/// counting a shield that's up (see Humanoid.IsBlocking and BlockAttack) before those it isn't up for (see
+		/// UpdateBlock)
+		/// </summary>
+		/// <param name="blockable">Whether the hit can be blocked at all</param>
+		/// <param name="blocking">Whether the game counts the shield as up</param>
+		/// <param name="behind">Whether the hit comes from behind</param>
+		/// <param name="staggering">Whether the viking is staggering</param>
+		/// <param name="up">Whether the viking holds its shield up, counted by the game or not</param>
+		/// <param name="watching">Whether the attacker is the enemy the viking is after, whose attacks it watches for</param>
+		/// <param name="seen">Whether the last attack the viking saw coming was the attacker's</param>
+		/// <param name="raising">Whether the viking is about to raise its shield</param>
+		/// <param name="reaction">What it did about the last attack it saw coming</param>
+		/// <returns>Why, in a few words, or null when the shield blocks it</returns>
+		internal static string WhyUnblocked(bool blockable, bool blocking, bool behind, bool staggering, bool up, bool watching, bool seen, bool raising, BlockReaction reaction)
+		{
+			if (!blockable)
+			{
+				return("the hit can't be blocked");
+			}
+			if (blocking)
+			{
+				return(behind ? "hit from behind, shield up" : null);
+			}
+			if (staggering)
+			{
+				return("staggering");
+			}
+			if (up)
+			{
+				return("shield up, but busy with a swing or something else");
+			}
+			if (!watching)
+			{
+				return("fighting another enemy");
+			}
+			if (!seen)
+			{
+				return("didn't see the attack start");
+			}
+			if (raising)
+			{
+				return("too slow to raise the shield");
+			}
+			if (reaction == BlockReaction.Swinging)
+			{
+				return("in the middle of a swing as the attack started");
+			}
+			if (reaction == BlockReaction.Missed)
+			{
+				return("missed the chance, by Blocking skill");
+			}
+			return("lowered the shield before the hit landed");
 		}
 
 		/// <summary>

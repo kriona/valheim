@@ -206,16 +206,26 @@ namespace VikingVillages
 		/// <returns>The list, like "12 hit, 3 blocked", or "none ended"</returns>
 		private static string Endings(Side side)
 		{
-			string[] names = { "hit", "broke the block", "blocked", "parried", "missed", "cut short" };
 			List<string> parts = new List<string>();
 			for (int i = 0; i < side.Ended.Length; i++)
 			{
 				if (side.Ended[i] > 0)
 				{
-					parts.Add(side.Ended[i] + " " + names[i]);
+					parts.Add(side.Ended[i] + " " + EndingName((Ending)i));
 				}
 			}
 			return((parts.Count > 0) ? string.Join(", ", parts) : "none ended");
+		}
+
+		/// <summary>
+		/// Names a way an attack ends
+		/// </summary>
+		/// <param name="ending">The way</param>
+		/// <returns>The name, like "broke the block"</returns>
+		internal static string EndingName(Ending ending)
+		{
+			string[] names = { "hit", "broke the block", "blocked", "parried", "missed", "cut short" };
+			return(names[(int)ending]);
 		}
 
 		/// <summary>
