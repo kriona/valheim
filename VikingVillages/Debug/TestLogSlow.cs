@@ -228,12 +228,19 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Runs an object's fixed update in place of the game's call in MonoUpdatersExtra.CustomFixedUpdate, adding it to
-		/// the run's PerfLog by its kind and writing it when it takes SlowObjectTime or longer
+		/// the run's PerfLog by its kind and writing it when it takes SlowObjectTime or longer - except an EffectArea,
+		/// which is only timed with its whole list (see EndList), since a village or city has hundreds and most do next
+		/// to nothing, so timing each would cost more than they do
 		/// </summary>
 		/// <param name="item">The object</param>
 		/// <param name="deltaTime">Seconds since the last fixed update</param>
 		public static void FixedUpdate(IMonoUpdater item, float deltaTime)
 		{
+			if (item is EffectArea)
+			{
+				item.CustomFixedUpdate(deltaTime);
+				return;
+			}
 			long start = Start();
 			int collections = ((start > 0L) ? System.GC.CollectionCount(0) : 0);
 			if (start > 0L)

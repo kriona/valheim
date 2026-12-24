@@ -80,7 +80,8 @@ namespace VikingVillages
 	/// Character.CustomFixedUpdate (see TestLogSlow)
 	/// </summary>
 	/// <remarks>
-	/// Each object is timed where the list calls it, as TestLogAIListPatch does for the AIs
+	/// Each object but an EffectArea is timed where the list calls it, as TestLogAIListPatch does for the AIs (see
+	/// TestLogSlow.FixedUpdate)
 	/// </remarks>
 	[HarmonyPatch(typeof(MonoUpdatersExtra), nameof(MonoUpdatersExtra.CustomFixedUpdate))]
 	public static class TestLogFixedListPatch
