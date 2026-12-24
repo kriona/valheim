@@ -78,15 +78,17 @@ namespace Kriona.Vikings
 		}
 
 		/// <summary>
-		/// How many times as many vikings as would bring a tough monster down just before it brings one of them down
-		/// gather before they charge it together, so a few to spare are in on it
+		/// How many times as many vikings as an even fight takes gather before they charge a tough monster together, so a
+		/// few to spare are in on it - of a group sharing the monster's hits, and of one taking them all on one viking,
+		/// which only comes out lower against a monster barely tougher than a viking (see FightersNeeded)
 		/// </summary>
-		private const float GroupMargin = 1.5f;
+		private const float GroupMargin = 2f;
+		private const float LoneMargin = 1.5f;
 
 		/// <summary>
 		/// Works out how many vikings it takes to fight a monster hand to hand together - 1 for one that isn't tough
-		/// (see IsTough), and otherwise enough like this viking, GroupMargin over, that their hits bring it down from
-		/// the health it has left before it could bring the first of them down
+		/// (see IsTough), and otherwise enough like this viking, with some to spare, to bring it down from the health it
+		/// has left (see FightersNeeded(float, float, float, float, float, float))
 		/// </summary>
 		/// <param name="monster">The monster</param>
 		/// <returns>How many vikings, this one among them</returns>
@@ -101,7 +103,10 @@ namespace Kriona.Vikings
 
 		/// <summary>
 		/// Works out how many vikings alike it takes to fight a monster hand to hand together - 1 when it doesn't
-		/// outlast one of them (see Odds), and otherwise as many times as it does, GroupMargin over, rounded up
+		/// outlast one of them (see Odds), and otherwise the square root of how many times over it does, GroupMargin
+		/// over, rounded up. It's the square root since each viking in a group both adds its swings and takes its share
+		/// of the hits, so twice as many stand up to a monster four times as tough. No more than LoneMargin times the
+		/// odds, for a monster barely tougher than a viking
 		/// </summary>
 		/// <param name="monsterHealth">The monster's health</param>
 		/// <param name="monsterHit">The monster's hardest hit, before armor</param>
@@ -113,7 +118,7 @@ namespace Kriona.Vikings
 		internal static int FightersNeeded(float monsterHealth, float monsterHit, float monsterArmor, float vikingHealth, float vikingArmor, float vikingStrike)
 		{
 			float odds = Odds(monsterHealth, monsterHit, monsterArmor, vikingHealth, vikingArmor, vikingStrike);
-			return((odds <= 1f) ? 1 : Mathf.CeilToInt(odds * GroupMargin));
+			return((odds <= 1f) ? 1 : Mathf.CeilToInt(Mathf.Min(Mathf.Sqrt(odds) * GroupMargin, odds * LoneMargin)));
 		}
 
 		/// <summary>

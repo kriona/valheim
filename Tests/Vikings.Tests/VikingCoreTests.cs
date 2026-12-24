@@ -219,15 +219,26 @@ namespace Kriona.Vikings.Tests
 		}
 
 		/// <summary>
-		/// Checks that a zombie viking of the Mountains at one star is tough enough for more vikings than a village of
-		/// 8 has - 600 health in half-strength Fenris armor against vikings in Fenris whose best swing is a frost arrow's
-		/// 37, counted at the bow's pace, ahead of a Fang Spear's 26 against a zombie's pierce resistance
+		/// Checks that a zombie viking of the Mountains at one star takes most of a village of 8 - 600 health in
+		/// half-strength Fenris armor against vikings in Fenris whose best swing is a frost arrow's 37, counted at the
+		/// bow's pace, ahead of a Fang Spear's 26 against a zombie's pierce resistance
 		/// </summary>
 		[Fact]
-		public void StarredMountainZombieTakesMoreThanAVillage()
+		public void StarredMountainZombieTakesMostOfAVillage()
 		{
 			// 37 through 15.5 armor is 21.5 a swing, 28 swings, against 2.9 of its 91.5 through 31 armor
-			Assert.True(VikingCore.FightersNeeded(600f, 91.5f, 15.5f, 175f, 31f, 37f) > 8);
+			Assert.Equal(7, VikingCore.FightersNeeded(600f, 91.5f, 15.5f, 175f, 31f, 37f));
+		}
+
+		/// <summary>
+		/// Checks that a troll takes 8 of a Black Forest village's vikings - 600 health and a hit of 70, against 77
+		/// health, 22 armor and 30 a swing - and still no more than 10 of them with a weaker swing of 20
+		/// </summary>
+		[Fact]
+		public void TrollTakesHalfAVillage()
+		{
+			Assert.Equal(8, VikingCore.FightersNeeded(600f, 70f, 0f, 77f, 22f, 30f));
+			Assert.InRange(VikingCore.FightersNeeded(600f, 70f, 0f, 77f, 22f, 20f), 9, 10);
 		}
 
 		/// <summary>
@@ -395,15 +406,15 @@ namespace Kriona.Vikings.Tests
 		}
 
 		/// <summary>
-		/// Checks that a monster outlasting a viking several times over takes that many vikings and half again, rounded
-		/// up - 4 times over takes 6, and 3 times over takes 5
+		/// Checks that a monster outlasting a viking several times over takes twice the square root of that many vikings,
+		/// rounded up - 4 times over takes 4, and 16 times over takes 8
 		/// </summary>
 		[Fact]
 		public void ToughMonsterTakesAGroup()
 		{
 			// 400 health at 10 a hit is 40 hits, against 10 hits of 10 the viking can take
-			Assert.Equal(6, VikingCore.FightersNeeded(400f, 10f, 0f, 100f, 0f, 10f));
-			Assert.Equal(5, VikingCore.FightersNeeded(300f, 10f, 0f, 100f, 0f, 10f));
+			Assert.Equal(4, VikingCore.FightersNeeded(400f, 10f, 0f, 100f, 0f, 10f));
+			Assert.Equal(8, VikingCore.FightersNeeded(1600f, 10f, 0f, 100f, 0f, 10f));
 		}
 
 		/// <summary>

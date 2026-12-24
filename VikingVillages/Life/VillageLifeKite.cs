@@ -153,6 +153,12 @@ namespace VikingVillages
 		private Character chargingAt;
 
 		/// <summary>
+		/// The monster that shoots or throws the viking is shooting with its fellows, which it keeps shooting while the
+		/// archers near it are no more than one short of those it takes (see VolleyDecision)
+		/// </summary>
+		private Character volleyAt;
+
+		/// <summary>
 		/// The tough monster the viking is taking cover from (see UpdateCover), and when it last did, in Time.time seconds
 		/// </summary>
 		private Character coverFrom;
@@ -217,13 +223,14 @@ namespace VikingVillages
 
 		/// <summary>
 		/// What a viking does about a tough monster (see ToughDecision) - charges it with its fellows, holds it off
-		/// behind its shield, keeps clear while they gather, keeps clear while it's shot, takes cover, or fights it
-		/// anyway
+		/// behind its shield, keeps clear while they gather, keeps clear while it's shot, shoots one that shoots back
+		/// together with the other archers, takes cover, or fights it anyway
 		/// </summary>
 		internal const string ChargeDecision = "charges it together";
 		internal const string HoldOffDecision = "holds it off behind its shield";
 		internal const string GatherDecision = "keeps clear while the rest gather";
 		internal const string ShotDecision = "keeps clear while it's shot";
+		internal const string VolleyDecision = "shoots it together from out of its reach";
 		internal const string CoverDecision = "takes cover";
 		internal const string FightDecision = "fights it anyway, with too few and no one to shoot it";
 
@@ -275,6 +282,7 @@ namespace VikingVillages
 					toughShoots = false;
 					toughFlings = false;
 					chargingAt = null;
+					volleyAt = null;
 					toughResult = true;
 				}
 				// One that throws vikings far but isn't tough is fought like any other by a viking that can block it
@@ -290,6 +298,7 @@ namespace VikingVillages
 					toughShoots = false;
 					toughFlings = false;
 					chargingAt = null;
+					volleyAt = null;
 					toughResult = false;
 				}
 			}
@@ -440,7 +449,10 @@ namespace VikingVillages
 			// then
 			bool shotAt = (flings || heldOff || (!Charges(needed, gathered, charging) && needed <= fighters && called < needed));
 			bool shooters = (shotAt && (kitable || heldOff) && ShootersNear(monster));
-			string decision = ToughDecision(needed, gathered, called, shooters, kitable, fighters, charging, flings, holder, heldOff);
+			// An archer it's faster than couldn't keep away from it to shoot
+			int archers = ((shoots && !faster && HasBow(humanoid)) ? ArchersNear(monster) : 0);
+			bool volleys = (archers > 0 && Charges(needed, archers, volleyAt == monster));
+			string decision = ToughDecision(needed, gathered, called, shooters, kitable, fighters, charging, flings, holder, heldOff, volleys);
 			decision = CoverByDistance(decision, Utils.DistanceXZ(monster.transform.position, transform.position), AfterViking(monster));
 			// Only checked when it would take cover, since it goes through all of the village's vikings
 			if (decision == CoverDecision)
@@ -453,9 +465,14 @@ namespace VikingVillages
 			toughShoots = shoots;
 			toughFlings = flings;
 			chargingAt = ((decision == ChargeDecision) ? monster : null);
+			volleyAt = ((decision == VolleyDecision) ? monster : null);
 			if (TestLog.On || Player.m_debugMode)
 			{
 				string block = (blocks ? ", blocks it with " + TestLog.ItemName(blockShield) : ", can't block it - " + cantBlock);
+				if (archers > 0)
+				{
+					block += ", " + archers + " archers near it";
+				}
 				LogTough(monster, needed, own, gathered, weak, called, fighters, shooters, shoots, faster, (flings ? fling : 0f), charging, block, decision);
 			}
 			if (decision == AfarDecision || GivesUpOn(monster, decision, gathered))
@@ -550,7 +567,7 @@ namespace VikingVillages
 		/// <returns>True when it waits</returns>
 		internal static bool WaitsOn(string decision)
 		{
-			return(decision == GatherDecision || decision == ShotDecision || decision == CoverDecision);
+			return(decision == GatherDecision || decision == ShotDecision || decision == VolleyDecision || decision == CoverDecision);
 		}
 
 		/// <summary>
@@ -624,6 +641,7 @@ namespace VikingVillages
 			takingCover = false;
 			holdingOff = false;
 			chargingAt = null;
+			volleyAt = null;
 			if (grudge == monster)
 			{
 				grudge = null;
@@ -966,7 +984,8 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Says what a viking does about a tough monster - one that throws vikings far (see Flings) is never charged.
+		/// Says what a viking does about a tough monster - an archer shoots one that shoots or throws, like a troll, from
+		/// out of its reach once enough archers can. One that throws vikings far (see Flings) is never charged.
 		/// Any other it charges once enough have gathered (see Charges). Short of that, the viking that blocks its hits
 		/// best holds it off behind its shield, and while a fellow does, the rest keep clear while it's shot when someone
 		/// can shoot it. Otherwise one that throws vikings far is kept clear of while it's shot, when it can be kited and
@@ -985,9 +1004,15 @@ namespace VikingVillages
 		/// <param name="flings">Whether the monster throws vikings far</param>
 		/// <param name="holder">Whether the viking can block its hits, and no fellow within call blocks them better</param>
 		/// <param name="heldOff">Whether a fellow is holding it off behind its shield</param>
+		/// <param name="volleys">Whether the viking is an archer, the monster shoots or throws without outrunning it, and
+		/// as many archers can shoot it as it takes to fight it</param>
 		/// <returns>What it does, in a few words</returns>
-		internal static string ToughDecision(int needed, int gathered, int called, bool shooters, bool kitable, int fighters, bool charging, bool flings, bool holder, bool heldOff)
+		internal static string ToughDecision(int needed, int gathered, int called, bool shooters, bool kitable, int fighters, bool charging, bool flings, bool holder, bool heldOff, bool volleys = false)
 		{
+			if (volleys)
+			{
+				return(VolleyDecision);
+			}
 			if (!flings && Charges(needed, gathered, charging))
 			{
 				return(ChargeDecision);
@@ -1288,18 +1313,52 @@ namespace VikingVillages
 			Character.GetCharactersInRange(monster.transform.position, ShooterRange, near);
 			foreach (Character other in near)
 			{
-				if (other.IsDead() || (other != humanoid && !VikingCore.IsPCViking(other)))
-				{
-					continue;
-				}
-				VillageLife life = ((other == humanoid) ? this : other.GetComponent<VillageLife>());
-				bool blocked = (life != null && life.ShotBlockedAt(monster));
-				if (CountsAsShooter(HasBow(other), Vector3.Distance(other.transform.position, monster.transform.position), blocked, false))
+				if (ShootsAt(other, monster))
 				{
 					return(true);
 				}
 			}
 			return(false);
+		}
+
+		/// <summary>
+		/// Counts the archers that can shoot a monster together - the viking and each of its PC fellows that can come (see
+		/// Answers) and shoot it (see ShootsAt)
+		/// </summary>
+		/// <param name="monster">The monster</param>
+		/// <returns>How many</returns>
+		private int ArchersNear(Character monster)
+		{
+			List<Character> near = shooterSearch;
+			near.Clear();
+			Character.GetCharactersInRange(monster.transform.position, ShooterRange, near);
+			int archers = 0;
+			foreach (Character other in near)
+			{
+				if (ShootsAt(other, monster) && Answers(other))
+				{
+					archers++;
+				}
+			}
+			return(archers);
+		}
+
+		/// <summary>
+		/// Checks whether a creature near a monster is the viking or one of its PC fellows and can shoot the monster (see
+		/// CountsAsShooter)
+		/// </summary>
+		/// <param name="other">The creature</param>
+		/// <param name="monster">The monster</param>
+		/// <returns>True when it can</returns>
+		private bool ShootsAt(Character other, Character monster)
+		{
+			if (other.IsDead() || (other != humanoid && !VikingCore.IsPCViking(other)))
+			{
+				return(false);
+			}
+			VillageLife life = ((other == humanoid) ? this : other.GetComponent<VillageLife>());
+			bool blocked = (life != null && life.ShotBlockedAt(monster));
+			return(CountsAsShooter(HasBow(other), Vector3.Distance(other.transform.position, monster.transform.position), blocked, false));
 		}
 
 		/// <summary>

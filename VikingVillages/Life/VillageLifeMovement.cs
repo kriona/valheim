@@ -213,7 +213,7 @@ namespace VikingVillages
 				return;
 			}
 			loggedStuckFrom = monster;
-			string waiting = (takingCover ? CoverDecision : (gathering ? GatherDecision : ShotDecision));
+			string waiting = (takingCover ? CoverDecision : (gathering ? GatherDecision : ((volleyAt == monster) ? VolleyDecision : ShotDecision)));
 			TestLog.Count("Troubles", "stuck keeping clear of a tough monster");
 			Plugin.Log.LogWarning("Stuck: " + LogName() + " of the village at " + ((village != null) ? Coords.Of(village.Farm) : "none") + " has stood still for " + still.ToString("F0") + "s with no job, keeping clear of " + TestLog.Name(monster) + ", " + Utils.DistanceXZ(monster.transform.position, transform.position).ToString("F0") + "m off - it " + waiting + ", getting nowhere against it for " + (Time.time - keptClearSince).ToString("F0") + "s - moved by " + mover + (AfterSomeone(monster) ? ", the monster after someone" : "") + (IsNight() ? ", at night" : ""));
 		}

@@ -648,12 +648,12 @@ namespace VikingVillages
 		private const int HelpLeast = 2;
 
 		/// <summary>
-		/// Checks whether the viking leaves an enemy to the fellows this client runs that are already after it - once
-		/// there are as many as HelpWanted gives for the most that the viking or any of them counts on to fight it (see
-		/// VikingCore.FightersNeeded and NeededAgainst), so a lone fuling doesn't draw the whole village - a fellow's prey
-		/// (see LeftToHunter), in a city, one outside the walls enough of its gate guards can take on (see
-		/// LeavesToGateGuards), and a tough monster it let go while that's after no one (see LetsGoOf). Never an enemy
-		/// that's after the viking itself or one it's already after
+		/// Checks whether the viking leaves an enemy to the fellows this client runs that are already after it, those
+		/// taking cover from it aside - once there are as many as HelpWanted gives for the most that the viking or any of
+		/// them counts on to fight it (see VikingCore.FightersNeeded and NeededAgainst), so a lone fuling doesn't draw the
+		/// whole village - a fellow's prey (see LeftToHunter), in a city, one outside the walls enough of its gate guards
+		/// can take on (see LeavesToGateGuards), and a tough monster it let go while that's after no one (see LetsGoOf).
+		/// Never an enemy that's after the viking itself or one it's already after
 		/// </summary>
 		/// <remarks>
 		/// Only the vikings this client runs are known to be after an enemy, by the enemy their AI is after - those near
@@ -684,8 +684,12 @@ namespace VikingVillages
 				{
 					continue;
 				}
-				after++;
 				most = Mathf.Max(most, other.NeededAgainst(enemy));
+				// One taking cover from it isn't fighting it
+				if (!other.CoversFrom(enemy))
+				{
+					after++;
+				}
 			}
 			// Weighing the enemy up is the costly part, and too few to leave it to need no weighing
 			if (after < HelpLeast)

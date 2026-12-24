@@ -1367,6 +1367,21 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that an archer shoots a monster that shoots back, like a troll, once enough archers can, whether or not
+		/// it throws vikings far - and that one with no bow, or with too few archers, still takes cover from it
+		/// </summary>
+		/// <param name="flings">Whether it throws vikings far</param>
+		[Theory]
+		[InlineData(false)]
+		[InlineData(true)]
+		public void EnoughArchersShootATroll(bool flings)
+		{
+			Assert.Equal(VillageLife.VolleyDecision, VillageLife.ToughDecision(8, 6, 7, false, false, 15, false, flings, false, false, true));
+			Assert.True(VillageLife.KeepsClear(VillageLife.VolleyDecision));
+			Assert.Equal(VillageLife.CoverDecision, VillageLife.ToughDecision(8, 6, 7, false, false, 15, false, flings, false, false, false));
+		}
+
+		/// <summary>
 		/// Checks that a viking takes cover from a tough monster that takes more vikings than its village has loaded,
 		/// even one it could kite and with fellows enough within call - the 1-star zombie viking needing 48 of a village
 		/// with 4 loaded
@@ -1428,6 +1443,7 @@ namespace VikingVillages.Tests
 		{
 			Assert.True(VillageLife.WaitsOn(VillageLife.GatherDecision));
 			Assert.True(VillageLife.WaitsOn(VillageLife.ShotDecision));
+			Assert.True(VillageLife.WaitsOn(VillageLife.VolleyDecision));
 			Assert.True(VillageLife.WaitsOn(VillageLife.CoverDecision));
 			Assert.False(VillageLife.WaitsOn(VillageLife.ChargeDecision));
 			Assert.False(VillageLife.WaitsOn(VillageLife.HoldOffDecision));
