@@ -6,7 +6,7 @@ Press F5 to open the console. The commands need the game's `devcommands` on.
 
 To use the commands on a server you join, you need to be an admin and have Server Devcommands ([Thunderstore](https://thunderstore.io/c/valheim/p/JereKuusela/Server_devcommands/), [Nexus Mods](https://www.nexusmods.com/valheim/mods/1308)) installed.
 
-## Commands
+## Functionality
 
 - `zz_dev` - turns on god mode, ghost mode, debug mode and no build cost, heals you, repairs your gear and clears the weather. Run it again to turn it all off
 	- With Recent Logins ([Thunderstore](https://thunderstore.io/c/valheim/p/Kriona/RecentLogins/), [Nexus Mods](https://www.nexusmods.com/valheim/mods/5155)), if you leave a world with it on, logging back in runs `zz_dev` again
