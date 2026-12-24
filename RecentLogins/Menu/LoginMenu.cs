@@ -243,15 +243,15 @@ namespace RecentLogins.Menu
 		}
 
 		/// <summary>
-		/// Checks whether Kriona Dev Tools' settings changed which cards' characters can use dev mode since the cards'
-		/// text was last written
+		/// Checks whether Kriona Dev Tools' settings changed which cards' characters can use it since the cards' text was
+		/// last written
 		/// </summary>
-		/// <returns>True when a card of a login in dev mode has to be written again</returns>
+		/// <returns>True when a card of a login in dev mode or with natural spawning off has to be written again</returns>
 		private bool DevAllowedChanged()
 		{
 			for (int i = 0; i < cardDevAllowed.Count; i++)
 			{
-				if (cardLogins[i].DevMode && DevTools.Allows(cardLogins[i].CharacterName) != cardDevAllowed[i])
+				if ((cardLogins[i].DevMode || cardLogins[i].NoSpawn) && DevTools.Allows(cardLogins[i].CharacterName) != cardDevAllowed[i])
 				{
 					return(true);
 				}

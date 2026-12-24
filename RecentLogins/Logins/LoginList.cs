@@ -13,8 +13,9 @@ namespace RecentLogins.Logins
 	/// <remarks>
 	/// The JSON is an object whose "logins" array holds an object per login: characterFile, characterName, worldFile,
 	/// worldName, serverKey, serverName, lastPlayed - in UTC as an ISO 8601 round-trip time, or null when it isn't
-	/// known - boss, the latest boss the character has killed or empty for none, and devMode, true when the character
-	/// was in Viking Villages' dev mode. A field that's missing or of another type reads as empty, not known or false
+	/// known - boss, the latest boss the character has killed or empty for none, devMode, true when the character was in
+	/// Kriona Dev Tools' dev mode, and noSpawn, true when they had natural spawning off. A field that's missing or of
+	/// another type reads as empty, not known or false
 	/// </remarks>
 	internal static class LoginList
 	{
@@ -41,6 +42,7 @@ namespace RecentLogins.Logins
 		private const string LastPlayedName = "lastPlayed";
 		private const string BossName = "boss";
 		private const string DevModeName = "devMode";
+		private const string NoSpawnName = "noSpawn";
 
 		/// <summary>
 		/// Puts a login first, taking out an earlier one of the same character and world, and drops the oldest past
@@ -110,6 +112,36 @@ namespace RecentLogins.Logins
 		{
 			Login listed = logins.Find(l => l.SameAs(login));
 			return(listed != null && listed.DevMode);
+		}
+
+		/// <summary>
+		/// Sets whether a login had natural spawning off, leaving its place in the list
+		/// </summary>
+		/// <param name="logins">The list</param>
+		/// <param name="login">The login, or one of the same character and world</param>
+		/// <param name="noSpawn">Whether it had natural spawning off</param>
+		/// <returns>True when the list holds the login and its no spawn changed</returns>
+		public static bool SetNoSpawn(List<Login> logins, Login login, bool noSpawn)
+		{
+			Login listed = logins.Find(l => l.SameAs(login));
+			if (listed == null || listed.NoSpawn == noSpawn)
+			{
+				return(false);
+			}
+			listed.NoSpawn = noSpawn;
+			return(true);
+		}
+
+		/// <summary>
+		/// Checks whether the list's login of a character and world had natural spawning off
+		/// </summary>
+		/// <param name="logins">The list</param>
+		/// <param name="login">A login of the same character and world</param>
+		/// <returns>True when the list holds it and it had</returns>
+		public static bool WasNoSpawn(List<Login> logins, Login login)
+		{
+			Login listed = logins.Find(l => l.SameAs(login));
+			return(listed != null && listed.NoSpawn);
 		}
 
 		/// <summary>
@@ -252,7 +284,8 @@ namespace RecentLogins.Logins
 					ServerName = Text(entry, ServerNameName),
 					LastPlayed = ParseTime(Text(entry, LastPlayedName)),
 					Boss = Text(entry, BossName),
-					DevMode = (entry[DevModeName] != null && entry[DevModeName].Type == JTokenType.Boolean && (bool)entry[DevModeName])
+					DevMode = Flag(entry, DevModeName),
+					NoSpawn = Flag(entry, NoSpawnName)
 				};
 				// A login repeating an earlier one is older, and the earlier one is kept
 				if (login.CharacterFile.Length > 0 && logins.Count < MaxKept && !logins.Exists(l => l.SameAs(login)))
@@ -284,7 +317,8 @@ namespace RecentLogins.Logins
 					[ServerNameName] = login.ServerName ?? "",
 					[LastPlayedName] = ((time.Length > 0) ? new JValue(time) : JValue.CreateNull()),
 					[BossName] = login.Boss ?? "",
-					[DevModeName] = login.DevMode
+					[DevModeName] = login.DevMode,
+					[NoSpawnName] = login.NoSpawn
 				});
 			}
 			return(new JObject { [LoginsName] = entries }.ToString(Formatting.Indented) + "\n");
@@ -301,6 +335,18 @@ namespace RecentLogins.Logins
 		{
 			JToken value = entry[name];
 			return((value != null && value.Type == JTokenType.String) ? (string)value : "");
+		}
+
+		/// <summary>
+		/// Reads a true or false field of a login's JSON
+		/// </summary>
+		/// <param name="entry">The login's JSON object</param>
+		/// <param name="name">The field's name</param>
+		/// <returns>The field's value, or false when it's missing or isn't true or false</returns>
+		private static bool Flag(JObject entry, string name)
+		{
+			JToken value = entry[name];
+			return(value != null && value.Type == JTokenType.Boolean && (bool)value);
 		}
 
 		/// <summary>

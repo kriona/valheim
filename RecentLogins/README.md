@@ -7,6 +7,7 @@ Lists your most recent logins in the top-right corner of the main menu. Click a 
 - A border around each card shows how far the character has progressed (by the latest boss they've killed)
 - You can give a character, world or server its own border color (see [Name Colors](#name-colors))
 - With Kriona Dev Tools ([Thunderstore](https://thunderstore.io/c/valheim/p/Kriona/KrionaDevTools/), [Hexium](https://valheim.hexium.gg/mods/Kriona/KrionaDevTools), [Nexus Mods](https://www.nexusmods.com/valheim/mods/5244)), if you run `zz_dev`, the card will say "(Dev Mode)", and logging in runs `zz_dev` again
+	- The game's `nospawn` is remembered the same way, as "(No Spawn)"
 
 The list is kept in `RecentLogins.json` in Valheim's save folder, beside the folders holding your characters and worlds, so every mod manager profile shares it.
 

@@ -56,6 +56,12 @@ namespace RecentLogins.Logins
 		public bool DevMode;
 
 		/// <summary>
+		/// Whether natural spawning was off, by the game's nospawn command, when the character last played the world with
+		/// Kriona Dev Tools (see DevMode)
+		/// </summary>
+		public bool NoSpawn;
+
+		/// <summary>
 		/// Whether the world is the player's own rather than on a server
 		/// </summary>
 		public bool IsLocal => string.IsNullOrEmpty(ServerKey);

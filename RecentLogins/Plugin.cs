@@ -63,8 +63,8 @@ namespace RecentLogins
 		}
 
 		/// <summary>
-		/// Reads the config file again once it has been saved, and starts Viking Villages' dev mode again once cheats are
-		/// allowed for a login that was in it (see DevMode)
+		/// Reads the config file again once it has been saved, and starts dev mode and no spawn again once cheats are
+		/// allowed for a login that had them on (see DevMode)
 		/// </summary>
 		private void Update()
 		{

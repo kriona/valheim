@@ -22,10 +22,11 @@ namespace RecentLogins.Menu
 		public const string LastPlayedLabel = "Last played: ";
 
 		/// <summary>
-		/// The line under when a login was last played when its character was in Kriona Dev Tools' dev mode (see
-		/// DevMode)
+		/// What the line under when a login was last played says when its character was in Kriona Dev Tools' dev mode, and
+		/// when they had natural spawning off, in parentheses and split by a comma when it says both (see DevMode)
 		/// </summary>
-		public const string DevModeLine = "(Dev Mode)";
+		public const string DevModeLine = "Dev Mode";
+		public const string NoSpawnLine = "No Spawn";
 
 		/// <summary>
 		/// Name of the game's server icon in the cards' sprite asset (see ServerIcon), and the tag that shows it before a
@@ -51,9 +52,10 @@ namespace RecentLogins.Menu
 		/// <summary>
 		/// The card's rich text - the character, then the world for one of the player's own or the server's name for one
 		/// on a server, then when it was last played when that's known - each line led by its label in a darker gray and
-		/// its value in bold, with the names kept from being read as tags - and DevModeLine in yellow under them all when
-		/// the character was in Kriona Dev Tools' dev mode and can still use it. A server's name is led by the game's server icon when the
-		/// card's text has it
+		/// its value in bold, with the names kept from being read as tags - and a line in yellow under them all with
+		/// DevModeLine when the character was in Kriona Dev Tools' dev mode and NoSpawnLine when they had natural spawning
+		/// off, while they can still use Kriona Dev Tools. A server's name is led by the game's server icon when the card's
+		/// text has it
 		/// </summary>
 		/// <remarks>
 		/// A server's world is left out, as dedicated servers mostly keep the name they're given by default, "Dedicated"
@@ -61,7 +63,7 @@ namespace RecentLogins.Menu
 		/// <param name="login">The login</param>
 		/// <param name="now">The time now, in UTC</param>
 		/// <param name="serverIcon">Whether the card's text has the server icon (see ServerIcon)</param>
-		/// <param name="devAllowed">Whether the character can use dev mode (see DevTools)</param>
+		/// <param name="devAllowed">Whether the character can use Kriona Dev Tools (see DevTools)</param>
 		/// <returns>The card's text</returns>
 		public static string Card(Login login, DateTime now, bool serverIcon, bool devAllowed = true)
 		{
@@ -78,9 +80,10 @@ namespace RecentLogins.Menu
 			{
 				text += "\n" + Label(LastPlayedLabel) + Detail(Ago(login.LastPlayed, now));
 			}
-			if (login.DevMode && devAllowed)
+			if (devAllowed && (login.DevMode || login.NoSpawn))
 			{
-				text += "\n<color=" + DevModeColor + "><b>" + DevModeLine + "</b></color>";
+				string modes = (login.DevMode ? DevModeLine : "") + ((login.DevMode && login.NoSpawn) ? ", " : "") + (login.NoSpawn ? NoSpawnLine : "");
+				text += "\n<color=" + DevModeColor + "><b>(" + modes + ")</b></color>";
 			}
 			return(text + "</size>");
 		}

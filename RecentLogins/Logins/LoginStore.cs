@@ -99,7 +99,7 @@ namespace RecentLogins.Logins
 		/// <summary>
 		/// Puts a login first in the list, played now, and saves it, noting it as the login being played - with the
 		/// latest boss the character has killed in any login, that boss on every other login of theirs, and the dev
-		/// mode its earlier login was in, until the game saves the character again (see StillPlaying)
+		/// mode and no spawn its earlier login had, until the game saves the character again (see StillPlaying)
 		/// </summary>
 		/// <param name="login">The login, with the latest boss the character has killed</param>
 		public static void Record(Login login)
@@ -110,6 +110,7 @@ namespace RecentLogins.Logins
 				login.LastPlayed = DateTime.UtcNow;
 				login.Boss = Bosses.Strongest(login.Boss, LoginList.CharacterBoss(logins, login.CharacterFile));
 				login.DevMode = LoginList.WasDevMode(logins, login);
+				login.NoSpawn = LoginList.WasNoSpawn(logins, login);
 				playing = login;
 				bool added = LoginList.Add(logins, login);
 				if (LoginList.RaiseBoss(logins, login.CharacterFile, login.Boss) || added)
@@ -121,12 +122,13 @@ namespace RecentLogins.Logins
 
 		/// <summary>
 		/// Marks the login being played as played now, raises its character's boss to the latest they've killed, notes
-		/// whether it's in Viking Villages' dev mode, and saves the list
+		/// whether it's in Kriona Dev Tools' dev mode and has natural spawning off, and saves the list
 		/// </summary>
 		/// <param name="ended">Whether the game is shutting down, so no login is being played after this</param>
 		/// <param name="boss">The latest boss the character has killed, or empty for none</param>
 		/// <param name="devMode">Whether the character is in dev mode (see DevMode)</param>
-		public static void StillPlaying(bool ended, string boss, bool devMode)
+		/// <param name="noSpawn">Whether natural spawning is off (see DevMode)</param>
+		public static void StillPlaying(bool ended, string boss, bool devMode, bool noSpawn)
 		{
 			lock (sync)
 			{
@@ -137,7 +139,8 @@ namespace RecentLogins.Logins
 				Load();
 				bool raised = LoginList.RaiseBoss(logins, playing.CharacterFile, boss);
 				bool dev = LoginList.SetDevMode(logins, playing, devMode);
-				if (LoginList.Played(logins, playing, DateTime.UtcNow) || raised || dev)
+				bool spawn = LoginList.SetNoSpawn(logins, playing, noSpawn);
+				if (LoginList.Played(logins, playing, DateTime.UtcNow) || raised || dev || spawn)
 				{
 					Save();
 				}

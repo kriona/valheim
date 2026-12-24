@@ -191,6 +191,7 @@ namespace RecentLogins.Tests
 			Assert.Contains("\"lastPlayed\": null", json);
 			Assert.Contains("\"boss\": \"" + Bosses.Moder + "\"", json);
 			Assert.Contains("\"devMode\": true", json);
+			Assert.Contains("\"noSpawn\": false", json);
 		}
 
 		/// <summary>
@@ -367,6 +368,38 @@ namespace RecentLogins.Tests
 			Assert.True(LoginList.WasDevMode(logins, Local("Kriona", "Midgard")));
 			Assert.False(LoginList.WasDevMode(logins, Local("Kriona", "Asgard")));
 			Assert.False(LoginList.WasDevMode(logins, Local("Hagen", "Midgard")));
+		}
+
+		/// <summary>
+		/// Checks that a login's no spawn is written and read back apart from its dev mode
+		/// </summary>
+		[Fact]
+		public void NoSpawnParsesBack()
+		{
+			Login login = Local("Kriona", "Midgard");
+			login.NoSpawn = true;
+			List<Login> parsed = LoginList.Parse(LoginList.Write(new List<Login> { login, Local("Hagen", "Midgard") }));
+			Assert.True(parsed[0].NoSpawn);
+			Assert.False(parsed[0].DevMode);
+			Assert.False(parsed[1].NoSpawn);
+		}
+
+		/// <summary>
+		/// Checks that setting a login's no spawn changes only that login, and that its no spawn is found by its
+		/// character and world
+		/// </summary>
+		[Fact]
+		public void SetNoSpawnChangesOnlyThatLogin()
+		{
+			List<Login> logins = new List<Login>();
+			LoginList.Add(logins, Local("Kriona", "Midgard"));
+			LoginList.Add(logins, Local("Kriona", "Asgard"));
+			Assert.True(LoginList.SetNoSpawn(logins, Local("kriona", "midgard"), true));
+			Assert.False(LoginList.SetNoSpawn(logins, Local("Kriona", "Midgard"), true));
+			Assert.False(LoginList.SetNoSpawn(logins, Local("Hagen", "Midgard"), true));
+			Assert.True(LoginList.WasNoSpawn(logins, Local("Kriona", "Midgard")));
+			Assert.False(LoginList.WasNoSpawn(logins, Local("Kriona", "Asgard")));
+			Assert.False(LoginList.WasDevMode(logins, Local("Kriona", "Midgard")));
 		}
 
 		/// <summary>

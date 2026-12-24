@@ -84,18 +84,19 @@ namespace RecentLogins.Logins
 	/// <summary>
 	/// Marks the login being played as played now each time the game saves the character, so a game that crashes
 	/// still shows about when it was last played, and notes a later boss they've killed since and whether they're in
-	/// dev mode
+	/// dev mode or have natural spawning off
 	/// </summary>
 	[HarmonyPatch(typeof(Game), nameof(Game.SavePlayerProfile))]
 	internal static class SavePlayerProfilePatch
 	{
 		/// <summary>
-		/// Marks the login played now, with the latest boss the character has killed and whether they're in dev mode
+		/// Marks the login played now, with the latest boss the character has killed and whether they're in dev mode or
+		/// have natural spawning off
 		/// </summary>
 		/// <param name="__instance">The game</param>
 		private static void Postfix(Game __instance)
 		{
-			LoginStore.StillPlaying(false, BossReader.Killed(__instance.GetPlayerProfile()), DevMode.On);
+			LoginStore.StillPlaying(false, BossReader.Killed(__instance.GetPlayerProfile()), DevMode.On, DevMode.NoSpawn);
 		}
 	}
 
@@ -107,15 +108,15 @@ namespace RecentLogins.Logins
 	internal static class ShutdownPatch
 	{
 		/// <summary>
-		/// Marks the login played now, with the latest boss the character has killed and whether they're in dev mode,
-		/// and ends it, the first time the game shuts down
+		/// Marks the login played now, with the latest boss the character has killed and whether they're in dev mode or
+		/// have natural spawning off, and ends it, the first time the game shuts down
 		/// </summary>
 		/// <param name="__instance">The game</param>
 		private static void Prefix(Game __instance)
 		{
 			if (!__instance.m_shuttingDown)
 			{
-				LoginStore.StillPlaying(true, BossReader.Killed(__instance.GetPlayerProfile()), DevMode.On);
+				LoginStore.StillPlaying(true, BossReader.Killed(__instance.GetPlayerProfile()), DevMode.On, DevMode.NoSpawn);
 				DevMode.Ended();
 			}
 		}

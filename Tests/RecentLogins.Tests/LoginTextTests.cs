@@ -127,7 +127,7 @@ namespace RecentLogins.Tests
 			string[] lines = LoginText.Card(login, Now, false).Split('\n');
 			Assert.Equal(4, lines.Length);
 			Assert.Contains(LoginText.LastPlayedLabel, lines[2]);
-			Assert.Contains(LoginText.DevModeLine, lines[3]);
+			Assert.Contains("<b>(Dev Mode)</b>", lines[3]);
 			login.DevMode = false;
 			Assert.DoesNotContain(LoginText.DevModeLine, LoginText.Card(login, Now, false));
 		}
@@ -140,6 +140,24 @@ namespace RecentLogins.Tests
 		{
 			Login login = new Login { CharacterFile = "alice", CharacterName = "Alice", WorldFile = "midgard", WorldName = "Midgard", LastPlayed = Now.AddHours(-3), DevMode = true };
 			Assert.DoesNotContain(LoginText.DevModeLine, LoginText.Card(login, Now, false, false));
+		}
+
+		/// <summary>
+		/// Checks that a login with natural spawning off says so, on the same line as dev mode when it has both, and not
+		/// while its character can't use Kriona Dev Tools
+		/// </summary>
+		[Fact]
+		public void NoSpawnSharesTheDevModeLine()
+		{
+			Login login = new Login { CharacterFile = "alice", CharacterName = "Alice", WorldFile = "midgard", WorldName = "Midgard", LastPlayed = Now.AddHours(-3), NoSpawn = true };
+			string[] lines = LoginText.Card(login, Now, false).Split('\n');
+			Assert.Equal(4, lines.Length);
+			Assert.Contains("<b>(No Spawn)</b>", lines[3]);
+			Assert.DoesNotContain(LoginText.NoSpawnLine, LoginText.Card(login, Now, false, false));
+			login.DevMode = true;
+			lines = LoginText.Card(login, Now, false).Split('\n');
+			Assert.Equal(4, lines.Length);
+			Assert.Contains("<b>(Dev Mode, No Spawn)</b>", lines[3]);
 		}
 
 		/// <summary>
