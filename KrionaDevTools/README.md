@@ -22,6 +22,7 @@ To use the commands on a server you join, you need to be an admin and have Serve
 	- The hammer, hoe, cultivator and other building tools don't wear down
 	- The hammer shows every build piece in color, since you can place it without its materials
 	- Crafting station upgrades can be placed anywhere, even if the location is invalid or no station is within range
+	- The hammer can take down boats, as long as nobody is aboard
 
 ## Undo and Redo
 
