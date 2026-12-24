@@ -231,8 +231,31 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Works out where a walk's end counts as being for its way along the roads (see Route) - a spot up on the walls
+		/// or in a tower, where they jut out past the walls' line, counts as the nearest spot CityGates.GatewayIn inside
+		/// the line, clear of the gateways, since the way down from it and up to it is inside the walls. Any other spot
+		/// counts as where it is
+		/// </summary>
+		/// <param name="line">The walls' line</param>
+		/// <param name="moatFrom">How far out from the line the moat's near bank is, in meters</param>
+		/// <param name="point">The spot, in the city's coordinates</param>
+		/// <param name="rise">How far above the city's ground it is, in meters</param>
+		/// <returns>Where it counts as being, in the city's coordinates</returns>
+		internal static Vector2 WalkEnd(CityLayout.Box line, float moatFrom, Vector2 point, float rise)
+		{
+			if (line.Contains(point) || CityGates.ShutOut(line, moatFrom, point, rise))
+			{
+				return(point);
+			}
+			CityLayout.Box inner = line.Grow(-CityGates.GatewayIn);
+			return(Vector2.Max(inner.Min, Vector2.Min(inner.Max, point)));
+		}
+
+		/// <summary>
 		/// Works out the way along the roads from one spot to another, at least one of them inside the walls - out of a
-		/// building by its door and path, along the roads by the shortest way, and in by the other's path and door
+		/// building by its door and path, along the roads by the shortest way, and in by the other's path and door. A
+		/// spot past the walls' line counts as outside them, so one up on the walls or in a tower goes through WalkEnd
+		/// first
 		/// </summary>
 		/// <param name="from">Where the walk starts</param>
 		/// <param name="to">Where it ends</param>

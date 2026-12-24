@@ -1092,7 +1092,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Works out the points along the city's roads the viking walks through on its way to a spot, leaving out the spot
-		/// itself, which it walks straight to from the last of them
+		/// itself, which it walks straight to from the last of them - up on the walls or in a tower, the viking and the
+		/// spot count as inside the walls (see CityRoads.WalkEnd)
 		/// </summary>
 		/// <param name="target">The spot</param>
 		/// <returns>The points, none when it walks straight there</returns>
@@ -1110,7 +1111,10 @@ namespace VikingVillages
 				roadNetworks[plan] = roads;
 			}
 			Vector3 anchor = village.Zdo.GetPosition();
-			List<Vector2> route = roads.Route(new Vector2(transform.position.x - anchor.x, transform.position.z - anchor.z), new Vector2(target.x - anchor.x, target.z - anchor.z));
+			float level = village.Zdo.GetFloat(CityAnchor.LevelKey, anchor.y);
+			Vector2 from = CityRoads.WalkEnd(plan.Walls.Line, plan.MoatFrom, new Vector2(transform.position.x - anchor.x, transform.position.z - anchor.z), transform.position.y - level);
+			Vector2 to = CityRoads.WalkEnd(plan.Walls.Line, plan.MoatFrom, new Vector2(target.x - anchor.x, target.z - anchor.z), target.y - level);
+			List<Vector2> route = roads.Route(from, to);
 			if (route == null)
 			{
 				return(points);

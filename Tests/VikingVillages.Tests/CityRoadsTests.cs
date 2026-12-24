@@ -157,6 +157,79 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that a walk's end up on the walls or in a tower, past the walls' line, counts as inside them, clear of
+		/// the gateways, while one on the ground outside or anywhere inside the line stays where it is
+		/// </summary>
+		[Fact]
+		public void CountsTheWallsAndTowersAsInside()
+		{
+			CityLayout.Box line = CityLayout.Box.Of(new Vector2(-50f, -40f), new Vector2(50f, 40f));
+			float inner = CityGates.GatewayIn;
+			Assert.Equal(new Vector2(10f, 40f - inner), CityRoads.WalkEnd(line, 3f, new Vector2(10f, 41.3f), 5f));
+			Assert.Equal(new Vector2(-50f + inner, -7f), CityRoads.WalkEnd(line, 3f, new Vector2(-51.2f, -7f), 5f));
+			Assert.Equal(new Vector2(50f - inner, 40f - inner), CityRoads.WalkEnd(line, 3f, new Vector2(51.3f, 41.3f), 5f));
+			Assert.Equal(new Vector2(50f - inner, 40f - inner), CityRoads.WalkEnd(line, 3f, new Vector2(51.3f, 41.3f), 2.1f));
+			foreach (Vector2 outside in new[] { new Vector2(10f, 41.3f), new Vector2(51.3f, 41.3f), new Vector2(90f, 0f) })
+			{
+				Assert.Equal(outside, CityRoads.WalkEnd(line, 3f, outside, 0f));
+			}
+			foreach (Vector2 inside in new[] { new Vector2(10f, 39.5f), new Vector2(0f, 0f) })
+			{
+				Assert.Equal(inside, CityRoads.WalkEnd(line, 3f, inside, 0f));
+				Assert.Equal(inside, CityRoads.WalkEnd(line, 3f, inside, 5f));
+			}
+		}
+
+		/// <summary>
+		/// Checks that a walk down from the walls beside a gate or from a tower to a building, and one back up, keeps
+		/// clear of the gates, and that one from up there to a farm still goes out by its gate
+		/// </summary>
+		/// <param name="seed">The city's seed</param>
+		[Theory]
+		[InlineData(1)]
+		[InlineData(2)]
+		[InlineData(3)]
+		public void KeepsInsideFromTheWalls(int seed)
+		{
+			const float rise = 5f;
+			CityPlan plan = CityPlanTests.Make(seed);
+			CityRoads roads = CityRoads.Of(plan);
+			CityLayout.Box line = plan.Walls.Line;
+			List<Vector2> middles = BuildingsWithPaths(plan);
+			List<Vector2> upTop = new List<Vector2> { line.Min - Vector2.one * 1.5f, line.Max + Vector2.one * 1.5f };
+			foreach (Vector2 gate in plan.Walls.Gates)
+			{
+				int side = CityMoat.SideOf(line, gate);
+				foreach (float along in new[] { -11f, -3f, 3f, 11f })
+				{
+					upTop.Add(gate + CityLayout.Sides[side] * 1.3f + CityWalls.AxisOf(side) * along);
+				}
+			}
+			foreach (Vector2 spot in upTop)
+			{
+				Assert.False(line.Contains(spot));
+				Vector2 end = CityRoads.WalkEnd(line, plan.MoatFrom, spot, rise);
+				foreach (Vector2 building in middles)
+				{
+					foreach (List<Vector2> route in new[] { roads.Route(end, building), roads.Route(building, end) })
+					{
+						Assert.NotNull(route);
+						foreach (Vector2 point in route)
+						{
+							Assert.True(line.Grow(-CityGates.GatewayIn + 0.01f).Contains(point), "Seed " + seed + ": the walk between " + spot + " up top and " + building + " goes by " + point + ", in or past a gateway");
+						}
+					}
+				}
+				foreach (CityFarms.Farm farm in plan.Farms)
+				{
+					List<Vector2> route = roads.Route(end, farm.Box.Center);
+					Assert.NotNull(route);
+					Assert.Contains(route, (Vector2 point) => Vector2.Distance(point, farm.Gate) < 1f);
+				}
+			}
+		}
+
+		/// <summary>
 		/// Checks where a city's vikings' jobs may take them - inside the walls for all, the farms and their farmhouses'
 		/// chests only for those that go out to them, and anywhere for the Hunters
 		/// </summary>
