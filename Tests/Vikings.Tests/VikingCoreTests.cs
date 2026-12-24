@@ -375,23 +375,56 @@ namespace Kriona.Vikings.Tests
 		/// </summary>
 		/// <param name="staggering">Whether the viking is staggering</param>
 		/// <param name="up">Whether it holds its shield up without the game counting it</param>
-		/// <param name="watching">Whether the attacker is the enemy it's after</param>
+		/// <param name="behind">Whether the hit comes from behind</param>
+		/// <param name="target">Whether the attacker is the enemy it's after</param>
 		/// <param name="seen">Whether it saw the attack start</param>
 		/// <param name="raising">Whether it's about to raise its shield</param>
 		/// <param name="reaction">What it did about the attack, as BlockReaction's number</param>
 		/// <param name="expected">Part of the reason</param>
 		[Theory]
-		[InlineData(true, true, false, false, false, 2, "staggering")]
-		[InlineData(false, true, false, false, false, 1, "busy with a swing")]
-		[InlineData(false, false, false, true, false, 2, "another enemy")]
-		[InlineData(false, false, true, false, false, 2, "didn't see")]
-		[InlineData(false, false, true, true, true, 0, "too slow")]
-		[InlineData(false, false, true, true, false, 1, "middle of a swing")]
-		[InlineData(false, false, true, true, false, 2, "missed the chance")]
-		[InlineData(false, false, true, true, false, 0, "lowered the shield")]
-		public void LoweredShieldSaysWhy(bool staggering, bool up, bool watching, bool seen, bool raising, int reaction, string expected)
+		[InlineData(true, true, false, false, false, false, 2, "staggering")]
+		[InlineData(false, true, false, false, false, false, 1, "busy with a swing")]
+		[InlineData(false, false, true, false, false, false, 2, "from behind")]
+		[InlineData(false, false, false, false, false, false, 2, "another enemy")]
+		[InlineData(false, false, false, true, false, false, 2, "didn't see")]
+		[InlineData(false, false, false, true, true, true, 0, "too slow")]
+		[InlineData(false, false, false, true, true, false, 1, "middle of a swing")]
+		[InlineData(false, false, false, true, true, false, 2, "missed the chance")]
+		[InlineData(false, false, false, false, true, false, 2, "missed the chance")]
+		[InlineData(false, false, false, true, true, false, 0, "lowered the shield")]
+		public void LoweredShieldSaysWhy(bool staggering, bool up, bool behind, bool target, bool seen, bool raising, int reaction, string expected)
 		{
-			Assert.Contains(expected, VikingCore.WhyUnblocked(true, false, false, staggering, up, watching, seen, raising, (VikingCore.BlockReaction)reaction));
+			Assert.Contains(expected, VikingCore.WhyUnblocked(true, false, behind, staggering, up, target, seen, raising, (VikingCore.BlockReaction)reaction));
+		}
+
+		/// <summary>
+		/// Checks which attacks a viking facing north watches for, from an attacker facing south unless it's turned away -
+		/// its own enemy's from any side, and another's only from in front, when it's after the viking or its blow would
+		/// catch it
+		/// </summary>
+		/// <param name="east">How far east of the viking the attacker is, in meters</param>
+		/// <param name="north">How far north of the viking it is, in meters</param>
+		/// <param name="turned">Whether the attacker faces north instead</param>
+		/// <param name="ranged">Whether it's a shot, from up to 30 m rather than 5</param>
+		/// <param name="target">Whether the attacker is the viking's own enemy</param>
+		/// <param name="aimed">Whether the attacker is after the viking</param>
+		/// <param name="expected">Whether the viking watches for it</param>
+		[Theory]
+		[InlineData(0f, -2f, true, false, true, false, true)]
+		[InlineData(0f, 6f, false, false, true, true, false)]
+		[InlineData(0f, 2f, false, false, false, false, true)]
+		[InlineData(1f, 2f, false, false, false, false, true)]
+		[InlineData(0f, 2f, true, false, false, false, false)]
+		[InlineData(0f, 2f, true, false, false, true, true)]
+		[InlineData(0f, -2f, true, false, false, true, false)]
+		[InlineData(0f, 6f, false, false, false, true, false)]
+		[InlineData(0f, 20f, false, true, false, true, true)]
+		[InlineData(0f, 20f, false, true, false, false, false)]
+		[InlineData(0f, 31f, false, true, false, true, false)]
+		public void WatchesForAttacksComingAtIt(float east, float north, bool turned, bool ranged, bool target, bool aimed, bool expected)
+		{
+			Vector3 attackerFacing = new Vector3(0f, 0f, (turned ? 1f : -1f));
+			Assert.Equal(expected, VikingCore.WatchesFor(new Vector3(east, 0f, north), new Vector3(0f, 0f, 1f), attackerFacing, (ranged ? 30f : 5f), ranged, target, aimed));
 		}
 
 		/// <summary>

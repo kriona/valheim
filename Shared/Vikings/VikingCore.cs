@@ -214,6 +214,15 @@ namespace Kriona.Vikings
 		private const float BlockHoldMax = 1.1f;
 
 		/// <summary>
+		/// How a living viking watches for the attacks of enemies other than the one it's after - how often it looks for
+		/// them, in seconds, and how squarely one has to face it for a blow to be coming its way, as the cosine of the
+		/// angle between them (see WatchesFor) - and how long it remembers an attack it saw, in seconds
+		/// </summary>
+		private const float BlockLookInterval = 0.1f;
+		internal const float BlockFacing = 0.5f;
+		private const float SeenAttackTime = 2f;
+
+		/// <summary>
 		/// How likely a viking's block is a parry, from no Blocking skill to full skill, and how soon after the shield goes
 		/// up a block has to land for the game to count it as a parry, in seconds (see Humanoid.BlockAttack)
 		/// </summary>
@@ -349,15 +358,11 @@ namespace Kriona.Vikings
 		private float blockUntil = -1f;
 
 		/// <summary>
-		/// Whether the viking's enemy was attacking last frame, so a new attack is reacted to once
+		/// The last attack the viking saw coming from each enemy, so each is reacted to once, and when it next looks for
+		/// enemies other than the one it's after (see WatchAttacks)
 		/// </summary>
-		private bool enemyWasAttacking;
-
-		/// <summary>
-		/// What the viking did about the last attack it saw coming, and whose attack that was (see WhyUnblocked)
-		/// </summary>
-		private BlockReaction blockReaction;
-		private Character blockReactedTo;
+		private readonly Dictionary<Character, SeenAttack> seenAttacks = new Dictionary<Character, SeenAttack>();
+		private float nextBlockLook;
 
 		/// <summary>
 		/// Checks whether a creature is a zombie viking

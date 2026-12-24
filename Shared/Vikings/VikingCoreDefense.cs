@@ -17,9 +17,9 @@ namespace Kriona.Vikings
 		partial void SparringTarget(ref Character target);
 
 		/// <summary>
-		/// Raises the viking's shield against an enemy's attack it sees starting - or a training dummy's it spars with
-		/// (see SparringTarget) - more often and closer to the moment of the hit the more skilled it is, but never every
-		/// time or perfectly - and lowers it again after a moment
+		/// Raises the viking's shield against an enemy's attack it sees starting (see WatchAttacks) - or a training
+		/// dummy's it spars with (see SparringTarget) - more often and closer to the moment of the hit the more skilled it
+		/// is, but never every time or perfectly - and lowers it again after a moment
 		/// </summary>
 		private void UpdateBlock()
 		{
@@ -28,7 +28,7 @@ namespace Kriona.Vikings
 			if (!hasShield || ai == null || humanoid.IsDead())
 			{
 				StopBlocking();
-				enemyWasAttacking = false;
+				seenAttacks.Clear();
 				return;
 			}
 			// Guarding against a deathsquito's dive, it holds the shield up until the sting is spent (see Guard), and
@@ -54,31 +54,182 @@ namespace Kriona.Vikings
 			{
 				SparringTarget(ref enemy);
 			}
-			bool attacking = (enemy != null && enemy.InAttack() && Vector3.Distance(enemy.transform.position, transform.position) <= ReactRange(enemy));
-			if (attacking && !enemyWasAttacking)
+			WatchAttacks(enemy);
+		}
+
+		/// <summary>
+		/// An attack the viking saw coming - whether it's still under way, when it last was, in Time.time seconds, and
+		/// what the viking did about it
+		/// </summary>
+		private class SeenAttack
+		{
+			public bool Attacking;
+			public float LastAt;
+			public BlockReaction Reaction;
+		}
+
+		/// <summary>
+		/// Creatures being looked through, and enemies whose attacks are being forgotten, kept to save making a list each
+		/// time
+		/// </summary>
+		private static readonly List<Character> looked = new List<Character>();
+		private static readonly List<Character> forgotten = new List<Character>();
+
+		/// <summary>
+		/// Watches for attacks on the viking and reacts to each as it starts - its own enemy's, and for a living viking,
+		/// those of any other enemy whose blow or shot is coming at it from in front (see SeesAttack)
+		/// </summary>
+		/// <param name="enemy">The enemy it's after or the dummy it spars with, or null for none</param>
+		private void WatchAttacks(Character enemy)
+		{
+			float now = Time.time;
+			forgotten.Clear();
+			foreach (KeyValuePair<Character, SeenAttack> seen in seenAttacks)
 			{
-				blockReactedTo = enemy;
-				if (blockAt >= 0f || blockUntil >= 0f)
+				if (seen.Key == null || now - seen.Value.LastAt > SeenAttackTime)
 				{
-					blockReaction = BlockReaction.Raised;
+					forgotten.Add(seen.Key);
 				}
-				else if (humanoid.InAttack())
+				else if (seen.Key != enemy)
 				{
-					blockReaction = BlockReaction.Swinging;
-				}
-				else
-				{
-					blockReaction = BlockReaction.Missed;
-					float skill = Mathf.Clamp01(SkillLevel(Skills.SkillType.Blocking) / 100f);
-					if (Random.value < Mathf.Lerp(BlockChanceMin, BlockChanceMax, skill))
-					{
-						float delay = Mathf.Lerp(BlockDelayMin, BlockDelayMax, skill) + Random.Range(-BlockDelayJitter, BlockDelayJitter);
-						blockAt = now + Mathf.Max(0.05f, delay);
-						blockReaction = BlockReaction.Raised;
-					}
+					NoteAttack(seen.Value, SeesAttack(seen.Key, false));
 				}
 			}
-			enemyWasAttacking = attacking;
+			foreach (Character gone in forgotten)
+			{
+				seenAttacks.Remove(gone);
+			}
+			if (enemy != null)
+			{
+				WatchAttack(enemy, true);
+			}
+			if (now < nextBlockLook || !IsLivingViking(humanoid))
+			{
+				return;
+			}
+			nextBlockLook = now + BlockLookInterval;
+			looked.Clear();
+			Character.GetCharactersInRange(transform.position, BlockRangedRange, looked);
+			foreach (Character other in looked)
+			{
+				if (other != enemy && other != humanoid && !seenAttacks.ContainsKey(other))
+				{
+					WatchAttack(other, false);
+				}
+			}
+		}
+
+		/// <summary>
+		/// Watches an enemy for an attack, remembering it from its first
+		/// </summary>
+		/// <param name="attacker">The enemy</param>
+		/// <param name="target">Whether it's the one the viking is after</param>
+		private void WatchAttack(Character attacker, bool target)
+		{
+			bool attacking = SeesAttack(attacker, target);
+			if (!seenAttacks.TryGetValue(attacker, out SeenAttack seen))
+			{
+				if (!attacking)
+				{
+					return;
+				}
+				seen = new SeenAttack();
+				seenAttacks[attacker] = seen;
+			}
+			NoteAttack(seen, attacking);
+		}
+
+		/// <summary>
+		/// Notes whether an enemy's attack is under way, and has the viking react to it as it starts
+		/// </summary>
+		/// <param name="seen">What the viking remembers of the enemy's attacks</param>
+		/// <param name="attacking">Whether it's attacking now</param>
+		private void NoteAttack(SeenAttack seen, bool attacking)
+		{
+			if (attacking)
+			{
+				seen.LastAt = Time.time;
+				if (!seen.Attacking)
+				{
+					seen.Reaction = ReactToAttack();
+				}
+			}
+			seen.Attacking = attacking;
+		}
+
+		/// <summary>
+		/// Has the viking react to an attack that has just started, by its Blocking skill - unless its shield is up or
+		/// about to be, or it's in the middle of a swing
+		/// </summary>
+		/// <returns>What it did</returns>
+		private BlockReaction ReactToAttack()
+		{
+			if (blockAt >= 0f || blockUntil >= 0f)
+			{
+				return(BlockReaction.Raised);
+			}
+			if (humanoid.InAttack())
+			{
+				return(BlockReaction.Swinging);
+			}
+			float skill = Mathf.Clamp01(SkillLevel(Skills.SkillType.Blocking) / 100f);
+			if (Random.value >= Mathf.Lerp(BlockChanceMin, BlockChanceMax, skill))
+			{
+				return(BlockReaction.Missed);
+			}
+			float delay = Mathf.Lerp(BlockDelayMin, BlockDelayMax, skill) + Random.Range(-BlockDelayJitter, BlockDelayJitter);
+			blockAt = Time.time + Mathf.Max(0.05f, delay);
+			return(BlockReaction.Raised);
+		}
+
+		/// <summary>
+		/// Checks whether the viking sees an attack coming at it from a creature now (see WatchesFor)
+		/// </summary>
+		/// <param name="attacker">The creature</param>
+		/// <param name="target">Whether it's the one the viking is after</param>
+		/// <returns>True when it does</returns>
+		private bool SeesAttack(Character attacker, bool target)
+		{
+			if (!attacker.InAttack() || (!target && (attacker.IsDead() || !BaseAI.IsEnemy(humanoid, attacker))))
+			{
+				return(false);
+			}
+			Vector3 toward = attacker.transform.position - transform.position;
+			float range = ReactRange(attacker);
+			BaseAI attackerAI = attacker.GetBaseAI();
+			bool aimed = (attackerAI != null && attackerAI.GetTargetCreature() == humanoid);
+			return(WatchesFor(toward, transform.forward, attacker.transform.forward, range, range > BlockMeleeRange, target, aimed));
+		}
+
+		/// <summary>
+		/// Works out whether a viking watches for an attack - within reach of it, and from its own enemy, or from another
+		/// in front of it, since a shield stops nothing from behind (see Humanoid.BlockAttack), that's after it or, for a
+		/// blow, faces it closely enough to catch it too
+		/// </summary>
+		/// <param name="toward">The way from the viking to the attacker</param>
+		/// <param name="facing">The way the viking faces</param>
+		/// <param name="attackerFacing">The way the attacker faces</param>
+		/// <param name="range">How near the attack has to start, in meters (see ReactRange)</param>
+		/// <param name="ranged">Whether it's a shot rather than a blow</param>
+		/// <param name="target">Whether the attacker is the viking's own enemy</param>
+		/// <param name="aimed">Whether the attacker is after the viking</param>
+		/// <returns>True when it does</returns>
+		internal static bool WatchesFor(Vector3 toward, Vector3 facing, Vector3 attackerFacing, float range, bool ranged, bool target, bool aimed)
+		{
+			if (toward.magnitude > range)
+			{
+				return(false);
+			}
+			if (target)
+			{
+				return(true);
+			}
+			toward.y = 0f;
+			if (Vector3.Dot(toward, facing) <= 0f)
+			{
+				return(false);
+			}
+			return(aimed || (!ranged && Vector3.Dot(-toward.normalized, attackerFacing) >= BlockFacing));
 		}
 
 		/// <summary>
@@ -106,8 +257,10 @@ namespace Kriona.Vikings
 				return(null);
 			}
 			bool behind = (Vector3.Dot(hit.m_dir, transform.forward) > 0f);
-			bool watching = (attacker != null && ai != null && ai.m_targetCreature == attacker);
-			return(WhyUnblocked(hit.m_blockable, humanoid.IsBlocking(), behind, humanoid.IsStaggering(), humanoid.m_blocking, watching, blockReactedTo == attacker, blockAt >= 0f, blockReaction));
+			bool target = (attacker != null && ai != null && ai.m_targetCreature == attacker);
+			SeenAttack attack = null;
+			bool seen = (attacker != null && seenAttacks.TryGetValue(attacker, out attack));
+			return(WhyUnblocked(hit.m_blockable, humanoid.IsBlocking(), behind, humanoid.IsStaggering(), humanoid.m_blocking, target, seen, blockAt >= 0f, (seen ? attack.Reaction : BlockReaction.Missed)));
 		}
 
 		/// <summary>
@@ -120,12 +273,12 @@ namespace Kriona.Vikings
 		/// <param name="behind">Whether the hit comes from behind</param>
 		/// <param name="staggering">Whether the viking is staggering</param>
 		/// <param name="up">Whether the viking holds its shield up, counted by the game or not</param>
-		/// <param name="watching">Whether the attacker is the enemy the viking is after, whose attacks it watches for</param>
-		/// <param name="seen">Whether the last attack the viking saw coming was the attacker's</param>
+		/// <param name="target">Whether the attacker is the enemy the viking is after</param>
+		/// <param name="seen">Whether the viking saw the attack coming (see WatchAttacks)</param>
 		/// <param name="raising">Whether the viking is about to raise its shield</param>
-		/// <param name="reaction">What it did about the last attack it saw coming</param>
+		/// <param name="reaction">What it did about the attack, when it saw it</param>
 		/// <returns>Why, in a few words, or null when the shield blocks it</returns>
-		internal static string WhyUnblocked(bool blockable, bool blocking, bool behind, bool staggering, bool up, bool watching, bool seen, bool raising, BlockReaction reaction)
+		internal static string WhyUnblocked(bool blockable, bool blocking, bool behind, bool staggering, bool up, bool target, bool seen, bool raising, BlockReaction reaction)
 		{
 			if (!blockable)
 			{
@@ -143,13 +296,13 @@ namespace Kriona.Vikings
 			{
 				return("shield up, but busy with a swing or something else");
 			}
-			if (!watching)
-			{
-				return("fighting another enemy");
-			}
 			if (!seen)
 			{
-				return("didn't see the attack start");
+				if (behind)
+				{
+					return("hit from behind");
+				}
+				return(target ? "didn't see the attack start" : "didn't see it coming, fighting another enemy");
 			}
 			if (raising)
 			{
