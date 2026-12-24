@@ -13,7 +13,8 @@ namespace VikingVillages
 	/// the ledge, and a viking jumps it as its path reaches it (see VillageLife.StartLinkJump). Each navmesh tile near a
 	/// viking is looked through a meter at a time for the navmesh's edges, and from each edge out across it for where
 	/// a jump lands. A jump is linked when it lands where a short walk doesn't reach already, on ground the viking can
-	/// stand on, never onto or off a roof, into water, by a fire's flames, or into or out of a pen or field
+	/// stand on, never onto or off a roof, onto a stone fence, into water, by a fire's flames, or into or out of a pen
+	/// or field
 	/// </summary>
 	/// <remarks>
 	/// The links are in a navmesh area of their own, which the humanoids' area masks leave out, so the other creatures

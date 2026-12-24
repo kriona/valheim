@@ -178,11 +178,7 @@ namespace VikingVillages
 				{
 					continue;
 				}
-				JumpArc.FindFace(feet, landing, out Vector3 face, out float top);
-				Vector3 direction = landing - feet;
-				direction.y = 0f;
-				direction.Normalize();
-				StartAimedJump(feet, direction, face, Mathf.Clamp(top, 0.4f, HopHeight), "ledge", LedgeJumps, landing);
+				Vector3 face = StartLedgeJump(feet, landing);
 				TestLog.Count(LedgeJumps, "started, held up");
 				if (TestLog.On || Player.m_debugMode)
 				{
@@ -192,6 +188,157 @@ namespace VikingVillages
 			}
 			TestLog.Count("Ledge jumps refused", (walkable ? "a short walk there already" : "no landing with a way on"));
 			return(false);
+		}
+
+		/// <summary>
+		/// Starts a held-up viking's jump to a spot it lands on (see StartAimedJump), from what it meets on its way there
+		/// (see JumpArc.FindFace)
+		/// </summary>
+		/// <param name="feet">Where it stands</param>
+		/// <param name="landing">The spot it lands on</param>
+		/// <returns>Where it meets the edge or face of what it jumps</returns>
+		private Vector3 StartLedgeJump(Vector3 feet, Vector3 landing)
+		{
+			JumpArc.FindFace(feet, landing, out Vector3 face, out float top);
+			Vector3 direction = landing - feet;
+			direction.y = 0f;
+			direction.Normalize();
+			StartAimedJump(feet, direction, face, Mathf.Clamp(top, 0.4f, HopHeight), "ledge", LedgeJumps, landing);
+			return(face);
+		}
+
+		/// <summary>
+		/// Whether the viking has looked since it last got anywhere (see CheckStuck) for a way down off a stone fence it's
+		/// held up on top of (see JumpOffFence), so the searches for a way on from each side are made once each time it's
+		/// held up
+		/// </summary>
+		private bool fenceDownTried;
+
+		/// <summary>
+		/// How many ways around it a viking held up on top of a stone fence looks for a spot to jump down to
+		/// </summary>
+		private const int FenceDownWays = 8;
+
+		/// <summary>
+		/// Jumps a held-up viking down off the top of a stone fence, looking all around it for a spot to land (see
+		/// JumpArc.FindLanding) and taking the one that ranks best (see FenceDownRank), or of those that rank the same,
+		/// the nearest to where it's going. The navmesh along a fence's top joins nothing, so its path can end up there,
+		/// and TryLedgeJump finds no way down when the way on is behind a shut gate. Encumbered, it can't jump
+		/// </summary>
+		/// <param name="target">Where it's going</param>
+		/// <returns>True when it started a jump</returns>
+		private bool JumpOffFence(Vector3 target)
+		{
+			if (!humanoid.IsOnGround() || humanoid.InWater() || humanoid.IsAttached() || attachPoint != null || humanoid.IsEncumbered() || Pathfinding.instance == null || ZoneSystem.instance == null)
+			{
+				return(false);
+			}
+			Vector3 feet = transform.position;
+			WearNTear fence = JumpArc.StoneFence(humanoid.m_lastGroundCollider);
+			if (fence == null || !FurnitureTops.OnTop(feet.y, fence.transform.position.y))
+			{
+				return(false);
+			}
+			Pathfinding.AgentSettings settings = Pathfinding.instance.GetSettings(ai.m_pathAgentType);
+			if (settings == null)
+			{
+				return(false);
+			}
+			NavMeshQueryFilter filter = new NavMeshQueryFilter { agentTypeID = settings.m_build.agentTypeID, areaMask = settings.m_areaMask };
+			bool onMesh = NavMesh.SamplePosition(feet, out NavMeshHit under, LedgeFeetSnap, filter);
+			Vector3 from = (onMesh ? under.position : feet);
+			Vector3 toTarget = target - feet;
+			toTarget.y = 0f;
+			if (toTarget.sqrMagnitude < 0.01f)
+			{
+				toTarget = transform.forward;
+			}
+			bool found = false;
+			Vector3 best = feet;
+			int bestRank = int.MaxValue;
+			float bestDistance = float.MaxValue;
+			for (int i = 0; i < FenceDownWays; i++)
+			{
+				if (!JumpArc.FindLanding(feet, from, onMesh, Ledges.Turn(toTarget, i * 360f / FenceDownWays), filter, out Vector3 landing) || landing.y > feet.y - JumpArc.LeastRise || !SafeLanding(landing))
+				{
+					continue;
+				}
+				bool leads = PathSearch.HavePath(landing, target, ai.m_pathAgentType);
+				bool open = (!leads && village != null && WayToOpenGround(landing, village.RallyPoint()));
+				bool fenced = ((Village.FencedIn(landing) || Village.InFarmPlot(landing)) && !(GoesIntoPens() && SameFencedArea(landing, target)));
+				int rank = FenceDownRank(leads, open, fenced);
+				float distance = Vector3.Distance(landing, target);
+				if (rank < bestRank || (rank == bestRank && distance < bestDistance))
+				{
+					found = true;
+					best = landing;
+					bestRank = rank;
+					bestDistance = distance;
+				}
+			}
+			string who = null;
+			if (TestLog.On || Player.m_debugMode)
+			{
+				who = "Hop: " + TestLog.Name(humanoid, "F1") + " (" + ((job != null) ? job.Describe() : "no job") + "), held up for " + (Time.time - stuckSince).ToString("F0") + "s on top of a " + Utils.GetPrefabName(fence.gameObject) + " on its way to " + Coords.Of(target, "F1");
+			}
+			if (!found)
+			{
+				TestLog.Count("Troubles", "stuck on top of a stone fence with nowhere to jump down to");
+				if (who != null)
+				{
+					Plugin.Log.LogInfo(who + ", finds nowhere to jump down to");
+				}
+				return(false);
+			}
+			StartLedgeJump(feet, best);
+			TestLog.Count(LedgeJumps, "started, down off a fence");
+			if (who != null)
+			{
+				Plugin.Log.LogInfo(who + ", jumps down to " + Coords.Of(best, "F1") + " on the " + GroundUnderName(best) + ", " + FenceDownRankName(bestRank));
+			}
+			return(true);
+		}
+
+		/// <summary>
+		/// Ranks a spot a viking could jump down to off a stone fence, by where it leads from there - to where it's going,
+		/// then to the village's open ground, then nowhere, as in a lane between two fields with its gates shut, and last
+		/// into a field or pen it isn't going to, which it would only have to get out of
+		/// </summary>
+		/// <param name="leads">Whether there's a whole path from the spot to where it's going</param>
+		/// <param name="open">Whether there's a way from the spot to the village's open ground</param>
+		/// <param name="fenced">Whether the spot is in a field or pen it isn't going to</param>
+		/// <returns>The rank, 0 for the best</returns>
+		internal static int FenceDownRank(bool leads, bool open, bool fenced)
+		{
+			if (leads)
+			{
+				return(0);
+			}
+			if (open)
+			{
+				return(1);
+			}
+			return(fenced ? 3 : 2);
+		}
+
+		/// <summary>
+		/// Puts where a spot jumped down to off a stone fence leads into words for the log
+		/// </summary>
+		/// <param name="rank">The spot's rank (see FenceDownRank)</param>
+		/// <returns>The words</returns>
+		private static string FenceDownRankName(int rank)
+		{
+			switch (rank)
+			{
+				case 0:
+					return("with a whole path on from there");
+				case 1:
+					return("with a way to the open ground from there");
+				case 2:
+					return("with no whole path on from there");
+				default:
+					return("in a field or pen it isn't going to, with nowhere better");
+			}
 		}
 
 		/// <summary>
@@ -225,15 +372,7 @@ namespace VikingVillages
 		/// <returns>True when it does</returns>
 		private bool LedgeJumpLeads(Vector3 feet, Vector3 landing, Vector3 target)
 		{
-			if (landing.y < ZoneSystem.instance.m_waterLevel || NavmeshRoofs.OnRoof(landing))
-			{
-				return(false);
-			}
-			if (Vector3.Distance(landing, target) > Vector3.Distance(feet, target) - LedgeJumpGain)
-			{
-				return(false);
-			}
-			if (FireSafety.FlamesNear(landing + Vector3.up * 0.5f, FireSafety.Body(humanoid) + LedgeFlameClear, out Vector3 _, out float _))
+			if (Vector3.Distance(landing, target) > Vector3.Distance(feet, target) - LedgeJumpGain || !SafeLanding(landing))
 			{
 				return(false);
 			}
@@ -242,6 +381,21 @@ namespace VikingVillages
 				return(false);
 			}
 			return(PathSearch.HavePath(landing, target, ai.m_pathAgentType));
+		}
+
+		/// <summary>
+		/// Checks whether a spot a held-up viking could jump to is safe to land on - out of water, off a roof and clear of
+		/// a fire's flames
+		/// </summary>
+		/// <param name="landing">Where it would land</param>
+		/// <returns>True when it is</returns>
+		private bool SafeLanding(Vector3 landing)
+		{
+			if (landing.y < ZoneSystem.instance.m_waterLevel || NavmeshRoofs.OnRoof(landing))
+			{
+				return(false);
+			}
+			return(!FireSafety.FlamesNear(landing + Vector3.up * 0.5f, FireSafety.Body(humanoid) + LedgeFlameClear, out Vector3 _, out float _));
 		}
 
 		/// <summary>

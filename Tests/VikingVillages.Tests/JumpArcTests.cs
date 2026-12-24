@@ -40,6 +40,38 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that only the stone fence counts as one a jump never lands on top of, not a wood fence or a stone wall
+		/// </summary>
+		/// <param name="name">The piece's prefab name</param>
+		/// <param name="expected">Whether it's the stone fence</param>
+		[Theory]
+		[InlineData("stone_fence", true)]
+		[InlineData("wood_fence", false)]
+		[InlineData("stone_wall_1x1", false)]
+		[InlineData("stone_floor_2x2", false)]
+		public void KnowsAStoneFence(string name, bool expected)
+		{
+			Assert.Equal(expected, JumpArc.StoneFenceName(name));
+		}
+
+		/// <summary>
+		/// Checks that a viking on top of a stone fence jumps down toward where it's going first, then the village's open
+		/// ground, then a spot that leads nowhere, and last into a field or pen it isn't going to - though a field with a
+		/// way on through it still comes before a spot that leads nowhere
+		/// </summary>
+		[Fact]
+		public void RanksTheWaysDownOffAFence()
+		{
+			int[] ranks = { VillageLife.FenceDownRank(true, false, false), VillageLife.FenceDownRank(false, true, false), VillageLife.FenceDownRank(false, false, false), VillageLife.FenceDownRank(false, false, true) };
+			for (int i = 1; i < ranks.Length; i++)
+			{
+				Assert.True(ranks[i - 1] < ranks[i]);
+			}
+			Assert.Equal(ranks[0], VillageLife.FenceDownRank(true, false, true));
+			Assert.Equal(ranks[1], VillageLife.FenceDownRank(false, true, true));
+		}
+
+		/// <summary>
 		/// Checks that a spot takes a jump when it lies a step's rise or more above or below, or can't be walked to
 		/// straight across the navmesh, and not when it's level and can
 		/// </summary>

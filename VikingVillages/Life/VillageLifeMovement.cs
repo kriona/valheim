@@ -1709,7 +1709,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Notes whether the viking is getting anywhere on its way to a spot - nearer it, or at least moving, since the
-		/// way can lead away from the spot first, like around a house to its door - stepping aside off something it's
+		/// way can lead away from the spot first, like around a house to its door - jumping down off a stone fence it
+		/// stands on top of (see JumpOffFence), stepping aside off something it's
 		/// wedged against (see TrySidestep), climbing down off furniture it's stuck on top of (see ClimbOffFurniture),
 		/// jumping out of a cart it stands in (see JumpOutOfCart) or climbing down a ladder it's held up at the head of
 		/// (see ClimbDownLadder), then jumping whatever low thing is in its way, or up onto, down off or across a ledge
@@ -1794,6 +1795,7 @@ namespace VikingVillages
 				stuckBest = distance;
 				stuckFrom = transform.position;
 				stuckSince = Time.time;
+				fenceDownTried = false;
 				doorTried = false;
 				sidestepTried = false;
 				furnitureTried = false;
@@ -1803,6 +1805,18 @@ namespace VikingVillages
 			}
 			// Held up by a ladder, on its way up it or down, what holds it there is written to the log once a hold-up
 			LogLadderStuck(target, climbing);
+			// On top of a stone fence, it jumps down before it tries a gate beside it, which it can't go through from up
+			// there
+			if (!fenceDownTried && !climbing && Time.time - stuckSince >= HopAfter)
+			{
+				fenceDownTried = true;
+				if (JumpOffFence(target))
+				{
+					stuckSince = Time.time;
+					stuckRestart = StuckRestart.TriedWayOut;
+					return(false);
+				}
+			}
 			// A door beside it, standing open across its way or shut in front of it, is opened or closed once before it
 			// tries jumping anything
 			if (!doorTried && Time.time - stuckSince >= HopAfter && VikingDoors.Unstick(humanoid))
@@ -1930,6 +1944,7 @@ namespace VikingVillages
 			stuckSince = Time.time;
 			stuckRestart = StuckRestart.WalkStarted;
 			hops = 0;
+			fenceDownTried = false;
 			doorTried = false;
 			sidestepTried = false;
 			furnitureTried = false;

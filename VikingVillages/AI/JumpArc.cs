@@ -103,10 +103,10 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Finds the nearest spot on the navmesh a viking can jump to from where it stands, the way it faces - one it
-		/// can't walk to straight across the navmesh, on ground it can stand on (see Standable) that isn't too steep,
+		/// can't walk to straight across the navmesh, on ground it can land on (see Landable) that isn't too steep,
 		/// within UpMost above and DropMost below its feet, from NearestReach to FarthestReach out, with room for its
 		/// body all along the jump (see Clear). The navmesh spot found near the ground is checked too (see
-		/// StandableUnder), since the navmesh on top of a bed lies within SnapReach of the floor beside it
+		/// LandableUnder), since the navmesh on top of a bed lies within SnapReach of the floor beside it
 		/// </summary>
 		/// <param name="feet">Where it takes off</param>
 		/// <param name="from">The navmesh under it, to tell whether it could walk there instead</param>
@@ -135,7 +135,7 @@ namespace VikingVillages
 				for (int i = 0; i < count; i++)
 				{
 					RaycastHit hit = hits[i];
-					if (!InReach(hit.point.y - feet.y) || !FlatEnough(hit.normal.y) || !Standable(hit.collider))
+					if (!InReach(hit.point.y - feet.y) || !FlatEnough(hit.normal.y) || !Landable(hit.collider))
 					{
 						continue;
 					}
@@ -144,7 +144,7 @@ namespace VikingVillages
 						continue;
 					}
 					Vector3 point = spot.position;
-					if (!InReach(point.y - feet.y) || !Ahead(feet, direction, point) || !StandableUnder(point))
+					if (!InReach(point.y - feet.y) || !Ahead(feet, direction, point) || !LandableUnder(point))
 					{
 						continue;
 					}
@@ -233,7 +233,63 @@ namespace VikingVillages
 		/// <returns>True when it can</returns>
 		internal static bool StandableUnder(Vector3 spot)
 		{
-			return(Physics.Raycast(spot + Vector3.up * SnapReach, Vector3.down, out RaycastHit hit, SnapReach * 2f, SolidMask(), QueryTriggerInteraction.Ignore) && Standable(hit.collider));
+			return(SolidUnder(spot, out Collider found) && Standable(found));
+		}
+
+		/// <summary>
+		/// Finds what's solid under a spot on the ground, within SnapReach of it
+		/// </summary>
+		/// <param name="spot">The spot</param>
+		/// <param name="found">Set to the collider under it, or null with none</param>
+		/// <returns>True when there's something</returns>
+		private static bool SolidUnder(Vector3 spot, out Collider found)
+		{
+			bool solid = Physics.Raycast(spot + Vector3.up * SnapReach, Vector3.down, out RaycastHit hit, SnapReach * 2f, SolidMask(), QueryTriggerInteraction.Ignore);
+			found = (solid ? hit.collider : null);
+			return(solid);
+		}
+
+		/// <summary>
+		/// Checks whether a viking's jump can land on something - anything it can stand on (see Standable) but the top of a
+		/// stone fence, a strip of navmesh with no way on from it
+		/// </summary>
+		/// <param name="collider">What it would land on</param>
+		/// <returns>True when it can</returns>
+		private static bool Landable(Collider collider)
+		{
+			return(Standable(collider) && StoneFence(collider) == null);
+		}
+
+		/// <summary>
+		/// Checks whether a viking's jump can land on what's under a spot (see Landable)
+		/// </summary>
+		/// <param name="spot">The spot, on the navmesh</param>
+		/// <returns>True when it can</returns>
+		private static bool LandableUnder(Vector3 spot)
+		{
+			return(SolidUnder(spot, out Collider found) && Landable(found));
+		}
+
+		/// <summary>
+		/// Finds the stone fence a collider is part of (see StoneFenceName)
+		/// </summary>
+		/// <param name="collider">The collider, or null</param>
+		/// <returns>The fence, or null when it's part of none</returns>
+		internal static WearNTear StoneFence(Collider collider)
+		{
+			WearNTear piece = ((collider != null) ? collider.GetComponentInParent<WearNTear>() : null);
+			return((piece != null && StoneFenceName(Utils.GetPrefabName(piece.gameObject))) ? piece : null);
+		}
+
+		/// <summary>
+		/// Checks whether a building piece's name is the stone fence's, which stands around fields and some pens - thick
+		/// enough for navmesh along its top, which a viking up there can't step down off
+		/// </summary>
+		/// <param name="name">The piece's prefab name</param>
+		/// <returns>True when it is</returns>
+		internal static bool StoneFenceName(string name)
+		{
+			return(name == FarmFields.FencePrefab);
 		}
 
 		/// <summary>
