@@ -1555,22 +1555,34 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Takes back on the server a group a client couldn't bring in, due again at once
+		/// Takes back on the server a group a client couldn't bring in, due again at once - its trip is over, so none is
+		/// planned for it
 		/// </summary>
 		/// <param name="sender">The client</param>
 		/// <param name="pkg">The group</param>
 		private static void OnHandBack(long sender, ZPackage pkg)
 		{
-			OnQueue(sender, pkg);
+			TakeIn(pkg, false);
 		}
 
 		/// <summary>
-		/// Takes a group onto the road on the server - a viking leaving on a quest joining the others of its quest that
-		/// left before it, so they come back together
+		/// Takes a group setting out onto the road on the server, planning its trip when it's out on a quest
 		/// </summary>
 		/// <param name="sender">The client that handed it over</param>
 		/// <param name="pkg">The group</param>
 		private static void OnQueue(long sender, ZPackage pkg)
+		{
+			TakeIn(pkg, true);
+		}
+
+		/// <summary>
+		/// Adds a group to the ones the server keeps - a viking leaving on a quest joining the others of its quest that
+		/// left before it, so they come back together
+		/// </summary>
+		/// <param name="pkg">The group</param>
+		/// <param name="settingOut">Whether it's just setting out, so a quest's trip is planned (see PlanQuest), rather
+		/// than handed back once it was due</param>
+		private static void TakeIn(ZPackage pkg, bool settingOut)
 		{
 			if (ZNet.instance == null || !ZNet.instance.IsServer())
 			{
@@ -1595,7 +1607,7 @@ namespace VikingVillages
 			else
 			{
 				queue.Add(entry);
-				if (entry.OnQuest && entry.Journey == null && !entry.Returning)
+				if (settingOut && entry.OnQuest && entry.Journey == null && !entry.Returning)
 				{
 					PlanQuest(entry);
 				}
