@@ -270,16 +270,17 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Describes for the log how covered a hive is and what covers it - the share of the game's cover rays blocked
-		/// against the most its bees allow, whether it's under a roof, and what the rays hit, the most first
+		/// against the most its bees allow, how far out they reach, from the shortest to the longest (see
+		/// CoverRays.Reach), whether it's under a roof, and what the rays hit, the most first
 		/// </summary>
 		/// <param name="hive">The beehive</param>
-		/// <returns>The words, like "62% blocked around it within 30m, more than the 25% its bees allow, under a roof -
+		/// <returns>The words, like "62% blocked around it within 30-52m, more than the 25% its bees allow, under a roof -
 		/// by wood_roof 9, the ground 4, stone_wall_4x2 3"</returns>
 		private static string CoverNote(Beehive hive)
 		{
 			Vector3 point = hive.m_coverPoint.position;
 			Cover.GetCoverForPoint(point, out float cover, out bool roof, CoverRays.StartOut);
-			return(cover.ToString("P0") + " blocked around it within " + CoverRays.Reach.ToString("F0") + "m, more than the " + hive.m_maxCover.ToString("P0") + " its bees allow, " + (roof ? "under a roof" : "open above") + " - by " + CoverRays.ListHits(CoverRays.CountHits(CoverRays.Cast(point)), CoverListed));
+			return(cover.ToString("P0") + " blocked around it within " + CoverRays.Reach.ToString("F0") + "-" + CoverRays.FarReach.ToString("F0") + "m, more than the " + hive.m_maxCover.ToString("P0") + " its bees allow, " + (roof ? "under a roof" : "open above") + " - by " + CoverRays.ListHits(CoverRays.CountHits(CoverRays.Cast(point)), CoverListed));
 		}
 
 		/// <summary>

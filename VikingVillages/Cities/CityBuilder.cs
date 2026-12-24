@@ -1316,8 +1316,8 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// How far from a tree a beehive is checked for, in meters - the 30 the game's cover rays reach (see
-		/// Cover.GetCoverForPoint), with room for the tree's crown
+		/// How far from a tree a beehive is checked for, in meters - the 30 the game's cover rays reach to each
+		/// side, those slanting between two reaching farther (see Cover.GetCoverForPoint), with room for the tree's crown
 		/// </summary>
 		private const float TreeHiveReach = 40f;
 

@@ -12,15 +12,18 @@ namespace Kriona.Ground
 	internal static class CoverRays
 	{
 		/// <summary>
-		/// How far the game looks around a point for what covers it, and how far out from the point it starts, in meters
-		/// (see Cover.GetCoverForPoint)
+		/// How far the game looks around a point for what covers it along a ray of length 1, and how far out along it the
+		/// ray starts, in meters (see Cover.GetCoverForPoint). Both grow with the ray's length, since the game's rays
+		/// aren't normalized - one along an axis reaches Reach from the point, one slanting along two axes 1.4 times
+		/// that, and one along all three FarReach
 		/// </summary>
 		internal const float Reach = 30f;
 		internal const float StartOut = 0.5f;
+		internal const float FarReach = Reach * 1.7320508f;
 
 		/// <summary>
-		/// One of the game's cover rays cast from a point - where it starts, the way it goes, and whether it's blocked,
-		/// with where and by what (see Cast)
+		/// One of the game's cover rays cast from a point - where it starts, the way it goes, not normalized since its
+		/// length sets how far the ray reaches (see Reach), and whether it's blocked, with where and by what (see Cast)
 		/// </summary>
 		internal struct Ray
 		{
@@ -73,13 +76,14 @@ namespace Kriona.Ground
 		}
 
 		/// <summary>
-		/// Finds where a cover ray that isn't blocked ends, as far out as the game looks (see Reach)
+		/// Finds where a cover ray that isn't blocked ends, as far out as the game looks along it - farther the more axes
+		/// it slants along (see Reach)
 		/// </summary>
 		/// <param name="ray">The ray</param>
 		/// <returns>Where it ends</returns>
 		internal static Vector3 ClearEnd(Ray ray)
 		{
-			return(ray.Start + ray.Direction.normalized * (Reach - StartOut));
+			return(ray.Start + ray.Direction * (Reach - StartOut));
 		}
 
 		/// <summary>

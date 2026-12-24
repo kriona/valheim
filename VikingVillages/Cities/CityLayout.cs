@@ -551,7 +551,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// How far past a building with beehives the ground on their side is looked over for other buildings, in meters -
-		/// the 30 the game's cover rays reach (see Cover.GetCoverForPoint)
+		/// the 30 the game's cover rays reach to each side, those slanting between two reaching farther (see
+		/// Cover.GetCoverForPoint)
 		/// </summary>
 		internal const float HiveReach = 30f;
 
