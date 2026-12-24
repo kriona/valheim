@@ -1,12 +1,12 @@
 """
-Writes a daily summary of a Viking Villages test run as a Markdown document, for the kri-vv-triage-testlog skill - an
+Writes a daily summary of a Viking Villages test run as a Markdown document, for the vv-triage-testlog skill - an
 table of each village's progress toward its goals, an overview of each city profession across every game day, from the
 Workday lines, with the quests its vikings went on, then an overview of each game day as a whole: whether each village
 fed itself, each city's work orders against what got done, the quests picked and who went, its workdays by profession,
 the deaths and newcomers, the warnings, how the game ran, what the village's resources did and what the totals grew by
 
 Usage:
-	python -P .claude/skills/kri-vv-triage-testlog/scripts/daily.py [log] > daily.md
+	python -P .claude/skills/vv-triage-testlog/scripts/daily.py [log] > daily.md
 
 The log is found as overview.py finds it - a path, the name of a run's file in BepInEx\\VikingVillagesTestLog like
 Swamp or Swamp-2.log, or with none given, the newest file there

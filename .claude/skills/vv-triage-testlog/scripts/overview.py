@@ -1,5 +1,5 @@
 """
-Prints an overview of a Viking Villages test run's file, for the kri-vv-triage-testlog skill to start from - how the run
+Prints an overview of a Viking Villages test run's file, for the vv-triage-testlog skill to start from - how the run
 went, the build of the mod it ran and the commits since, how many of each kind of line it wrote and where in the file,
 the exceptions, who and where each kind of line was about most, each viking's lives, the snapshots' numbers and hitches,
 how the game ran - the costliest sections and those climbing, what allocated the most, the slow updates and the longest
@@ -8,7 +8,7 @@ day, whether each village kept itself fed each game day, each city profession's 
 stretches and the totals it ended with
 
 Usage:
-	python -P .claude/skills/kri-vv-triage-testlog/scripts/overview.py [log]
+	python -P .claude/skills/vv-triage-testlog/scripts/overview.py [log]
 
 The log is a path, or the name of a run's file in BepInEx\\VikingVillagesTestLog like Swamp or Swamp-2.log, or with
 none given, the newest file there. The game is found from the ValheimPath environment variable, or --valheim, or the

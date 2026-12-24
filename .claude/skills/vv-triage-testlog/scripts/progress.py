@@ -1,9 +1,9 @@
 """
-Draws a village's progress over a Viking Villages test run as an SVG, for the kri-vv-triage-testlog skill - a small chart
+Draws a village's progress over a Viking Villages test run as an SVG, for the vv-triage-testlog skill - a small chart
 for each of its goals, its food and coins, and the resources that matter or moved the most, each over the run's game days
 
 Usage:
-	python -P .claude/skills/kri-vv-triage-testlog/scripts/progress.py [log] [--village <text>] > progress.svg
+	python -P .claude/skills/vv-triage-testlog/scripts/progress.py [log] [--village <text>] > progress.svg
 
 The log is found as overview.py finds it - a path, the name of a run's file in BepInEx\\VikingVillagesTestLog like
 Swamp or Swamp-2.log, or with none given, the newest file there. The village is the one counted on the most game days,
