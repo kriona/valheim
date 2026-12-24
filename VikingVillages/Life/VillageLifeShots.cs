@@ -604,6 +604,12 @@ namespace VikingVillages
 		private readonly Dictionary<string, int> tallyStruck = new Dictionary<string, int>();
 
 		/// <summary>
+		/// The arrows that have left the archer's bow at the enemy it tallies its shots at, so one still flying when a
+		/// tally ends isn't counted in the next enemy's
+		/// </summary>
+		private readonly HashSet<Projectile> tallyArrows = new HashSet<Projectile>();
+
+		/// <summary>
 		/// Notes a weighing of the archer's shot at an enemy for the log, writing the last enemy's tally and starting
 		/// another when it's a different one (see LogShotTally)
 		/// </summary>
@@ -643,13 +649,28 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Notes where an arrow of the archer's landed, while it tallies its shots at an enemy it's still after (see
-		/// TallyWeighing) - in the enemy, or on what it struck first - counted by which
+		/// Notes an arrow leaving the archer's bow, when it's one of those it loosed at the enemy whose shots it tallies
+		/// (see NoteArrowLoosed) and it's still after that enemy
 		/// </summary>
-		/// <param name="collider">The collider the arrow struck, or null</param>
-		public void NoteArrowLanded(Collider collider)
+		/// <param name="arrow">The arrow</param>
+		public void NoteArrowFlying(Projectile arrow)
 		{
-			if (!tallying || tallyLoosed <= 0 || ai == null || ai.m_targetCreature != tallyTarget)
+			if (!tallying || tallyArrows.Count >= tallyLoosed || tallyTarget == null || ai == null || ai.m_targetCreature != tallyTarget)
+			{
+				return;
+			}
+			tallyArrows.Add(arrow);
+		}
+
+		/// <summary>
+		/// Notes where an arrow the archer loosed at the enemy whose shots it tallies (see NoteArrowFlying) landed - in the
+		/// enemy, or on what it struck first - counted by which, whatever the archer has gone after or drawn since
+		/// </summary>
+		/// <param name="arrow">The arrow</param>
+		/// <param name="collider">The collider that stopped the arrow, or null</param>
+		public void NoteArrowLanded(Projectile arrow, Collider collider)
+		{
+			if (!tallyArrows.Contains(arrow))
 			{
 				return;
 			}
@@ -697,6 +718,7 @@ namespace VikingVillages
 			tallyLoosed = 0;
 			tallyHit = 0;
 			tallyStruck.Clear();
+			tallyArrows.Clear();
 		}
 
 		/// <summary>

@@ -496,6 +496,29 @@ namespace VikingVillages
 	}
 
 	/// <summary>
+	/// Tells an archer of each arrow as it leaves its bow, in test or debug mode, for the tally of its shots at an enemy
+	/// (see VillageLife.NoteArrowFlying)
+	/// </summary>
+	[HarmonyPatch(typeof(Projectile), nameof(Projectile.Setup))]
+	public static class ArrowFlyingPatch
+	{
+		/// <summary>
+		/// Hands the arrow to the viking that loosed it
+		/// </summary>
+		/// <param name="__instance">The projectile</param>
+		/// <param name="owner">Who loosed it, or null</param>
+		/// <param name="item">The weapon it was loosed from, or null</param>
+		private static void Postfix(Projectile __instance, Character owner, ItemDrop.ItemData item)
+		{
+			if (!(TestLog.On || Player.m_debugMode) || owner == null || !VikingCore.IsRanged(item) || !owner.TryGetComponent(out VillageLife life))
+			{
+				return;
+			}
+			life.NoteArrowFlying(__instance);
+		}
+	}
+
+	/// <summary>
 	/// Tells an archer where its arrow landed, in test or debug mode, for the tally of its shots at an enemy (see
 	/// VillageLife.NoteArrowLanded)
 	/// </summary>
@@ -503,17 +526,18 @@ namespace VikingVillages
 	public static class ArrowLandedPatch
 	{
 		/// <summary>
-		/// Hands the collider the arrow struck to the viking that loosed it
+		/// Hands the arrow and the collider that stopped it to the viking that loosed it. The game calls OnHit for
+		/// everyone an arrow meets, and only sets m_didHit when it stops there rather than flying on through a friend
 		/// </summary>
 		/// <param name="__instance">The projectile</param>
-		/// <param name="collider">The collider it struck, or null</param>
-		private static void Prefix(Projectile __instance, Collider collider)
+		/// <param name="collider">The collider it met, or null</param>
+		private static void Postfix(Projectile __instance, Collider collider)
 		{
-			if (!(TestLog.On || Player.m_debugMode) || __instance.m_owner == null || !__instance.m_owner.TryGetComponent(out VillageLife life))
+			if (!(TestLog.On || Player.m_debugMode) || !__instance.m_didHit || __instance.m_owner == null || !__instance.m_owner.TryGetComponent(out VillageLife life))
 			{
 				return;
 			}
-			life.NoteArrowLanded(collider);
+			life.NoteArrowLanded(__instance, collider);
 		}
 	}
 }
