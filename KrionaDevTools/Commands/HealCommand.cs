@@ -39,6 +39,7 @@ namespace KrionaDevTools
 			}
 			game = found;
 			new Terminal.ConsoleCommand(Command, "[" + TameWord + "|" + FriendlyWord + "|" + AllWord + "] - heals you to full health, stamina and eitr. " + TameWord + " also heals every tamed creature loaded to full health, " + FriendlyWord + " every creature that isn't your enemy, other players included, and " + AllWord + " every creature", Run, isCheat: true, allowInDevBuild: true, optionsFetcher: () => new List<string> { TameWord, FriendlyWord, AllWord }, onlyAdmin: true);
+			ServerDevcommandsHints.UseWordsOf(Command);
 		}
 
 		/// <summary>
