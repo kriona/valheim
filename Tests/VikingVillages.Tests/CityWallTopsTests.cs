@@ -27,6 +27,26 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that everyone up top leaves their post at night for a clear shot but a gate's while the guard below is
+		/// away, a gate's staying nearer than a tower's, and nobody on the ground does
+		/// </summary>
+		[Fact]
+		public void PicksWhoMovesForAShotAtNight()
+		{
+			CityWatch.Role tower = new CityWatch.Role(CityWatch.Kind.Tower, 2);
+			CityWatch.Role walls = new CityWatch.Role(CityWatch.Kind.Walls, 0);
+			CityWatch.Role gate = new CityWatch.Role(CityWatch.Kind.Gate, 1);
+			Assert.True(CityWatch.MovesForShot(tower, false));
+			Assert.True(CityWatch.MovesForShot(walls, false));
+			Assert.True(CityWatch.MovesForShot(gate, false));
+			Assert.False(CityWatch.MovesForShot(gate, true));
+			Assert.False(CityWatch.MovesForShot(new CityWatch.Role(CityWatch.Kind.Gate, 2), false));
+			Assert.False(CityWatch.MovesForShot(new CityWatch.Role(CityWatch.Kind.Streets, 1), false));
+			Assert.True(CityWatch.RoamFor(gate) < CityWatch.RoamFor(tower));
+			Assert.Equal(float.PositiveInfinity, CityWatch.RoamFor(walls));
+		}
+
+		/// <summary>
 		/// Checks that a tower's lookout stands at its corner of the walls, a gate's on the walls' line by its gate, and
 		/// the walls' patrol goes from corner to corner, while those on the ground have no spot up top
 		/// </summary>

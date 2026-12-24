@@ -4,9 +4,9 @@ using UnityEngine;
 namespace VikingVillages
 {
 	/// <summary>
-	/// The spots archers shoot from up on a city's walls through a raid (see CityRaid) - in a row along the walkway's
-	/// outer edge, each taken by one at a time, with its inner side left free for those moving along it - and which one an
-	/// archer with no shot from where it stands moves to
+	/// The spots archers shoot from up on a city's walls through a raid (see CityRaid), and those on watch up there at
+	/// night move to for a clear shot - in a row along the walkway's outer edge, each taken by one at a time, with its
+	/// inner side left free for those moving along it - and which one an archer with no shot from where it stands moves to
 	/// </summary>
 	internal static class CityWallSpots
 	{
@@ -63,8 +63,13 @@ namespace VikingVillages
 		internal const int TriesPerLook = 6;
 
 		/// <summary>
-		/// The ZDO key of the spot a Viking or Dvergr has taken up on the walls through a raid, so no other heads for it,
-		/// whichever client runs them
+		/// How long after one on watch at night looks for a spot the next one does, in seconds
+		/// </summary>
+		internal const float NightLookGap = 0.5f;
+
+		/// <summary>
+		/// The ZDO key of the spot a Viking or Dvergr has taken up on the walls, so no other heads for it, whichever client
+		/// runs them
 		/// </summary>
 		public static readonly int SpotKey = "kriona.VikingVillages.cityWallSpot".GetStableHashCode();
 
@@ -202,7 +207,7 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Lists the spots an archer with no shot tries for one - the free ones along its side in bowshot of its target,
-		/// nearest the archer first, leaving out the one it stands at
+		/// nearest the archer first, leaving out the one it stands at and those too far from its post
 		/// </summary>
 		/// <param name="line">The walls' line</param>
 		/// <param name="gates">Where each gate stands on the line</param>
@@ -211,10 +216,12 @@ namespace VikingVillages
 		/// <param name="target">Where its target stands, in the city's coordinates</param>
 		/// <param name="reach">How far from the target, across the ground, it can shoot it from, in meters</param>
 		/// <param name="taken">The spots the others have taken</param>
+		/// <param name="post">Its post, in the city's coordinates</param>
+		/// <param name="roam">How far from its post a spot can be, in meters</param>
 		/// <returns>The spots, at most TriesPerLook of them</returns>
-		internal static List<Vector2> ToTry(CityLayout.Box line, Vector2[] gates, int side, Vector2 here, Vector2 target, float reach, List<Vector2> taken)
+		internal static List<Vector2> ToTry(CityLayout.Box line, Vector2[] gates, int side, Vector2 here, Vector2 target, float reach, List<Vector2> taken, Vector2 post = default(Vector2), float roam = float.PositiveInfinity)
 		{
-			List<Vector2> spots = All(line, gates, side).FindAll((Vector2 spot) => Vector2.Distance(spot, target) <= reach && Vector2.Distance(spot, here) >= Room && Free(spot, taken));
+			List<Vector2> spots = All(line, gates, side).FindAll((Vector2 spot) => Vector2.Distance(spot, target) <= reach && Vector2.Distance(spot, here) >= Room && Vector2.Distance(spot, post) <= roam && Free(spot, taken));
 			spots.Sort((Vector2 a, Vector2 b) => Vector2.Distance(a, here).CompareTo(Vector2.Distance(b, here)));
 			if (spots.Count > TriesPerLook)
 			{
@@ -246,6 +253,34 @@ namespace VikingVillages
 		internal static bool LooksAgain(float now, float blockedSince, float cameAt, float lookedAt)
 		{
 			return(now - blockedSince >= BlockedTime && now - cameAt >= MoveRest && now - lookedAt >= LookInterval);
+		}
+
+		/// <summary>
+		/// Checks whether one on watch at night whose turn it is to look for another spot (see LooksAgain) does - with its
+		/// enemy in bowshot, no walk to a spot just failed, and no other on watch having just looked
+		/// </summary>
+		/// <param name="inRange">Whether its enemy is in bowshot from where it stands</param>
+		/// <param name="now">The time now, in seconds</param>
+		/// <param name="stayUntil">Until when it stays where it is after a failed walk, in seconds</param>
+		/// <param name="nextLook">The soonest anyone on watch looks, in seconds</param>
+		/// <returns>True when it does</returns>
+		internal static bool LooksAtNight(bool inRange, float now, float stayUntil, float nextLook)
+		{
+			return(inRange && now >= stayUntil && now >= nextLook);
+		}
+
+		/// <summary>
+		/// Picks the side whose spots an archer on watch at night looks along - the one its target is off while the archer
+		/// stands on that side's walkway, like up at a corner, where two sides meet, and otherwise the side it stands on
+		/// </summary>
+		/// <param name="line">The walls' line</param>
+		/// <param name="here">Where the archer stands, in the city's coordinates</param>
+		/// <param name="target">Where its target stands, in the city's coordinates</param>
+		/// <returns>The side, an index into CityLayout.Sides</returns>
+		internal static int SideToward(CityLayout.Box line, Vector2 here, Vector2 target)
+		{
+			int facing = CityRaid.SideFacing(line, target);
+			return(OnWalkway(line, facing, here) ? facing : CityRaid.SideFacing(line, here));
 		}
 
 		/// <summary>

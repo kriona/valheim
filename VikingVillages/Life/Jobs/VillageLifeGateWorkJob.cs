@@ -130,21 +130,25 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// How often a gate guard keeping clear of a tough monster looks for the gates waiting for it, in seconds
+		/// How often a gate guard in a fight looks for the gates waiting for it, and how long one up on the walls whose way
+		/// down to them failed waits before it looks again, in seconds
 		/// </summary>
 		private const float FightGateWorkInterval = 1f;
+		private const float FightGateWorkRest = 10f;
 
 		/// <summary>
-		/// The gates the gate guard is opening or closing while it keeps clear of a tough monster (see
-		/// UpdateFightGateWork), and when it next looks for them waiting, in Time.time seconds
+		/// The gates the gate guard is opening or closing in a fight (see UpdateFightGateWork), whether it broke off
+		/// shooting from up on the walls for it, and when it next looks for them waiting, in Time.time seconds
 		/// </summary>
 		private GateWorkJob fightGateWork;
+		private bool fightGateWorkOffWalls;
 		private float nextFightGateWork;
 
 		/// <summary>
-		/// Has a city's gate guard on the ground at its gate open or close the gates waiting for it (see FindGateWork)
-		/// while it keeps clear of a tough monster or takes cover from it, so gates opened at night don't stand open
-		/// through a fight (see WorksGatesInFight)
+		/// Has a city's gate guard open or close the gates waiting for it (see FindGateWork) in a fight, so gates opened at
+		/// night don't stand open through it - the one on the ground at its gate while it keeps clear of a tough monster or
+		/// takes cover from it (see WorksGatesInFight), and the one up on the wall while it shoots an enemy outside the
+		/// walls at night (see NightWallGuard), coming down for it and leaving the enemy to the others up there
 		/// </summary>
 		/// <param name="dt">Seconds since the AI's last update</param>
 		/// <param name="target">The enemy it fights</param>
@@ -164,10 +168,18 @@ namespace VikingVillages
 				fightGateWork = null;
 				return(false);
 			}
-			GateWorkJob work = (fightGateWork ?? FindGateWork(true));
+			if (fightGateWork == null)
+			{
+				fightGateWorkOffWalls = (!VillageRaids.On(village) && ShootsFromWalls(target));
+			}
+			GateWorkJob work = (fightGateWork ?? FindGateWork(!fightGateWorkOffWalls));
 			if (work == null)
 			{
 				return(false);
+			}
+			if (fightGateWorkOffWalls && OutsideWallsAtNight(target.transform.position))
+			{
+				return(WorksGateOffWalls(dt, target, work));
 			}
 			BaseAI theirs = target.GetBaseAI();
 			bool afterIt = (theirs != null && theirs.GetTargetCreature() == humanoid);
@@ -195,6 +207,42 @@ namespace VikingVillages
 				return(false);
 			}
 			return(true);
+		}
+
+		/// <summary>
+		/// Has a gate guard shooting from up on the walls at night break off, give up its spot there and go down to open or
+		/// close the gates waiting for it (see UpdateFightGateWork)
+		/// </summary>
+		/// <param name="dt">Seconds since the AI's last update</param>
+		/// <param name="target">The enemy it was shooting</param>
+		/// <param name="work">The gates' work</param>
+		/// <returns>True while it works the gates, so the rest of its fighting is skipped</returns>
+		private bool WorksGateOffWalls(float dt, Character target, GateWorkJob work)
+		{
+			if (fightGateWork == null)
+			{
+				fightGateWork = work;
+				CityWallSpots.LetGo(nview);
+				ResetStuck();
+				if (TestLog.On || Player.m_debugMode)
+				{
+					Plugin.Log.LogInfo("City: " + LogName() + " breaks off shooting " + TestLog.Name(target) + " from the walls to " + (work.Opens ? "open" : "close") + " the gates, going down to " + Coords.Of(work.Spot, "F1"));
+				}
+				TestLog.Count("City", "Night guards breaking off shooting from the walls to work the gates");
+			}
+			mover = "working the gates in a fight";
+			moveFailed = false;
+			if (!fightGateWork.Tick(dt))
+			{
+				return(true);
+			}
+			if (moveFailed)
+			{
+				nextFightGateWork = Time.time + FightGateWorkRest;
+				moveFailed = false;
+			}
+			fightGateWork = null;
+			return(false);
 		}
 
 		/// <summary>

@@ -2603,7 +2603,7 @@ namespace VikingVillages
 				returning = false;
 				cityReturning = false;
 				partStart = PerfLog.Next(PerfLog.BeforeGroup, "fight: stopping its job", partStart);
-				// An archer up on the city's walls through a raid keeps to them rather than jump down after its enemy
+				// An archer shooting from up on the city's walls keeps to them rather than jump down after its enemy
 				bool chasing = (!ShootsFromWalls(target) && UpdateChase(dt, target));
 				partStart = PerfLog.Next(PerfLog.BeforeGroup, "fight: chase", partStart);
 				if (chasing)

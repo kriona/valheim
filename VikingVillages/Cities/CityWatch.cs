@@ -181,6 +181,43 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// How far from its gate or its tower's corner a lookout up on the walls goes at night for a clear shot, in meters -
+		/// a gate's staying near enough to come down and work it
+		/// </summary>
+		internal const float GateRoam = 15f;
+		internal const float TowerRoam = 25f;
+
+		/// <summary>
+		/// Gets how far from its post a role that keeps watch up on the walls goes at night for a clear shot
+		/// </summary>
+		/// <param name="role">The role</param>
+		/// <returns>The distance, in meters - without end for the walls' patrol, which has no one post</returns>
+		internal static float RoamFor(Role role)
+		{
+			switch (role.Kind)
+			{
+				case Kind.Gate:
+					return(GateRoam);
+				case Kind.Tower:
+					return(TowerRoam);
+				default:
+					return(float.PositiveInfinity);
+			}
+		}
+
+		/// <summary>
+		/// Checks whether a role leaves its post at night for a clear shot - one up on the walls (see UpTop), but not a
+		/// gate's while the guard on the ground there is away, as it's the only one left to work the gate
+		/// </summary>
+		/// <param name="role">The role</param>
+		/// <param name="groundGuardAway">Whether the guard on the ground at its gate is away</param>
+		/// <returns>True when it does</returns>
+		internal static bool MovesForShot(Role role, bool groundGuardAway)
+		{
+			return(UpTop(role) && !(role.Kind == Kind.Gate && groundGuardAway));
+		}
+
+		/// <summary>
 		/// Works out where a role that keeps watch up on the walls stands or walks, seen from above, in the city's
 		/// coordinates - a tower's lookout on its tower, a gate's on its gate beside the way through, and the patrol of
 		/// the walls from tower to tower, the two going opposite ways (see Loop)

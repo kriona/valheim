@@ -108,6 +108,60 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that the spots tried at night are none past how far from its post an archer goes, however far along the
+		/// walls it already stands
+		/// </summary>
+		[Fact]
+		public void TriesNoSpotFarFromItsPost()
+		{
+			Vector2 post = Gates[0];
+			Vector2 here = CityWallSpots.At(Line, North, 12f, CityWallSpots.OuterLane);
+			Vector2 target = new Vector2(20f, 50f);
+			List<Vector2> spots = CityWallSpots.ToTry(Line, Gates, North, here, target, 18f, None, post, CityWatch.GateRoam);
+			Assert.NotEmpty(spots);
+			foreach (Vector2 spot in spots)
+			{
+				Assert.True(Vector2.Distance(spot, post) <= CityWatch.GateRoam);
+			}
+			Assert.Contains(CityWallSpots.ToTry(Line, Gates, North, here, target, 18f, None), (Vector2 spot) => Vector2.Distance(spot, post) > CityWatch.GateRoam);
+		}
+
+		/// <summary>
+		/// Checks that a lookout up at a corner looks along whichever of its two sides the enemy is off, and one along a
+		/// side looks along that side wherever the enemy is
+		/// </summary>
+		[Fact]
+		public void LooksAlongTheSideTheEnemyIsOff()
+		{
+			int east = CityRaid.SideFacing(Line, new Vector2(100f, 0f));
+			Vector2 corner = new Vector2(50f, 40f);
+			Assert.Equal(North, CityWallSpots.SideToward(Line, corner, new Vector2(35f, 55f)));
+			Assert.Equal(east, CityWallSpots.SideToward(Line, corner, new Vector2(65f, 25f)));
+			Vector2 along = CityWallSpots.At(Line, North, 30f, CityWallSpots.OuterLane);
+			Assert.Equal(North, CityWallSpots.SideToward(Line, along, new Vector2(35f, 55f)));
+			Assert.Equal(North, CityWallSpots.SideToward(Line, along, new Vector2(65f, 25f)));
+		}
+
+		/// <summary>
+		/// Checks that one on watch at night looks for a spot only for an enemy in bowshot, with no walk just failed, and
+		/// once another's look is NightLookGap ago
+		/// </summary>
+		/// <param name="inRange">Whether its enemy is in bowshot</param>
+		/// <param name="stayUntil">Until when it stays where it is</param>
+		/// <param name="nextLook">The soonest anyone looks</param>
+		/// <param name="expected">True when it looks</param>
+		[Theory]
+		[InlineData(true, 0f, 0f, true)]
+		[InlineData(true, 100f, 100f, true)]
+		[InlineData(false, 0f, 0f, false)]
+		[InlineData(true, 104f, 0f, false)]
+		[InlineData(true, 0f, 100f + CityWallSpots.NightLookGap, false)]
+		public void LooksAtNightOneAtATime(bool inRange, float stayUntil, float nextLook, bool expected)
+		{
+			Assert.Equal(expected, CityWallSpots.LooksAtNight(inRange, 100f, stayUntil, nextLook));
+		}
+
+		/// <summary>
 		/// Checks that height takes from how far across the ground a shot reaches
 		/// </summary>
 		[Fact]

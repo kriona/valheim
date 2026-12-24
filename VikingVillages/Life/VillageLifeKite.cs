@@ -246,7 +246,7 @@ namespace VikingVillages
 		/// fellows (see KeepsClear) - holding one off behind its shield counts too (see UpdateHoldOff). A hunting party's
 		/// prey is kited only by the one it's after (see HuntParty), and one of the village's livestock the viking is
 		/// slaughtering never is, however big or hard it hits, since a tamed animal doesn't fight back (see Tough) - nor
-		/// is one an archer shoots from up on its city's walls through a raid (see ShootsFromWalls), out of its reach there
+		/// is one an archer shoots from up on its city's walls (see ShootsFromWalls), out of its reach there
 		/// </summary>
 		/// <param name="monster">The monster</param>
 		/// <returns>True when it does</returns>
