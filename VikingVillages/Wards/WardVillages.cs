@@ -25,6 +25,13 @@ namespace VikingVillages
 		private const float ZoneInset = 0.5f;
 
 		/// <summary>
+		/// How far past a village it takes in the circle of a city run whole reaches (see WholeCities), in meters - the two
+		/// circles would only touch at the village's farthest point otherwise, and rounding can put a point checked there
+		/// just past the city's, which would leave the whole city out as partly run (see PartlyRun)
+		/// </summary>
+		internal const float WholeSlack = 1f;
+
+		/// <summary>
 		/// Lists the points a village's circle is checked at - its middle, points FillStep apart across it, and points
 		/// EdgeStep apart around its edge
 		/// </summary>
@@ -161,7 +168,7 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Lists the circles of the cities whose wards a player reaches, which the wards run whole, since a city reaches
-		/// past the areas around its wards - each widened to take in a village whose middle stands in it, so the
+		/// past the areas around its wards - each widened to WholeSlack past a village whose middle stands in it, so the
 		/// village a city is set up as is run whole with it
 		/// </summary>
 		/// <param name="groupsReached">The groups of the wards reached (see AreaChain.Reached)</param>
@@ -183,7 +190,7 @@ namespace VikingVillages
 					float distance = DistanceXZ(cities[i].Key, village.Key);
 					if (distance <= cities[i].Value)
 					{
-						radius = Mathf.Max(radius, distance + village.Value);
+						radius = Mathf.Max(radius, distance + village.Value + WholeSlack);
 					}
 				}
 				whole.Add(new KeyValuePair<Vector3, float>(cities[i].Key, radius));

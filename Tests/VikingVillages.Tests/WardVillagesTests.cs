@@ -162,12 +162,36 @@ namespace VikingVillages.Tests
 		[Fact]
 		public void ACityRunWholeTakesInItsVillage()
 		{
-			// The city's village reaches 10 meters past its circle, and the village outside it is left be
+			// The city's village reaches 10 meters past its circle, which is widened to WholeSlack past that, and the
+			// village outside it is left be
 			List<KeyValuePair<Vector3, float>> cities = new List<KeyValuePair<Vector3, float>> { Circle(0f, 0f, 180f) };
 			List<KeyValuePair<Vector3, float>> villages = new List<KeyValuePair<Vector3, float>> { Circle(20f, 0f, 170f), Circle(300f, 0f, 60f) };
 			List<KeyValuePair<Vector3, float>> whole = WardVillages.WholeCities(new HashSet<int> { 0 }, cities, villages);
 			Assert.Single(whole);
-			Assert.Equal(190f, whole[0].Value, 3);
+			Assert.Equal(190f + WardVillages.WholeSlack, whole[0].Value, 3);
+		}
+
+		/// <summary>
+		/// Checks that a city whose village's middle stands a few meters off its anchor is never left out as partly run,
+		/// wherever rounding puts the points around the village's edge - far from the world's middle, where positions
+		/// round the most
+		/// </summary>
+		[Fact]
+		public void ACityIsntLeftOutByRounding()
+		{
+			List<KeyValuePair<Vector3, float>> cities = new List<KeyValuePair<Vector3, float>> { Circle(-2650f, 5000f, 160f) };
+			for (int x = -5; x <= 5; x++)
+			{
+				for (int z = -5; z <= 5; z++)
+				{
+					for (int grown = 0; grown < 5; grown++)
+					{
+						List<KeyValuePair<Vector3, float>> villages = new List<KeyValuePair<Vector3, float>> { Circle(-2655f + x * 0.1f, 5003f + z * 0.1f, 159.6f + grown * 0.2f) };
+						List<KeyValuePair<Vector3, float>> whole = WardVillages.WholeCities(new HashSet<int> { 0 }, cities, villages);
+						Assert.Empty(WardVillages.PartlyRun(villages, (Vector3 point) => AreaCircles.InAny(whole, point), Nowhere));
+					}
+				}
+			}
 		}
 
 		[Fact]

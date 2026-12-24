@@ -531,15 +531,17 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
-		/// Checks that points tried in a zone that hadn't settled or where the navmesh was never built leave whether there's
-		/// an open spot not known yet, while points that were judged and weren't open don't
+		/// Checks that points tried in a zone that hadn't settled, where the navmesh was never built or where nothing is
+		/// kept loaded leave whether there's an open spot not known yet, while points that were judged and weren't open
+		/// don't
 		/// </summary>
 		[Fact]
-		public void UnsettledOrUnbuiltPointsAreNotKnownYet()
+		public void UnsettledUnbuiltOrUnkeptPointsAreNotKnownYet()
 		{
 			Assert.False(new Village.OpenMisses { InHouse = 3, Water = 2, OffNavmesh = 5, NoWay = 20, Inside = 1 }.NotKnownYet());
 			Assert.True(new Village.OpenMisses { NoWay = 29, Unsettled = 1 }.NotKnownYet());
 			Assert.True(new Village.OpenMisses { OffNavmesh = 10, Unbuilt = 4 }.NotKnownYet());
+			Assert.True(new Village.OpenMisses { NoWay = 29, Unkept = 1 }.NotKnownYet());
 		}
 
 		/// <summary>
@@ -552,8 +554,10 @@ namespace VikingVillages.Tests
 			string usual = new Village.OpenMisses { NoWay = 2 }.Describe();
 			Assert.DoesNotContain("settled", usual);
 			Assert.DoesNotContain("never built", usual);
+			Assert.DoesNotContain("kept loaded", usual);
 			Assert.DoesNotContain("inside the fence", usual);
-			string described = new Village.OpenMisses { Unsettled = 7, Unbuilt = 3, Inside = 2 }.Describe();
+			string described = new Village.OpenMisses { Unsettled = 7, Unbuilt = 3, Unkept = 4, Inside = 2 }.Describe();
+			Assert.Contains("4 where nothing is kept loaded", described);
 			Assert.Contains("7 in a zone that hasn't settled", described);
 			Assert.Contains("3 where the navmesh was never built", described);
 			Assert.Contains("2 whose spot on the navmesh lay inside the fence", described);

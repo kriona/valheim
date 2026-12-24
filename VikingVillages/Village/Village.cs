@@ -1590,11 +1590,13 @@ namespace VikingVillages
 
 			/// <summary>
 			/// Points that couldn't be judged yet - in a zone that hasn't loaded long enough for everything in it to have
-			/// arrived (see VillageRespawn.ZoneSettled), or off the navmesh where its tile has never been built - and
+			/// arrived (see VillageRespawn.ZoneSettled), off the navmesh where its tile has never been built, or outside
+			/// the fence where this game doesn't keep what stands there loaded (see VillageSimulation.KeptHere) - and
 			/// points outside the fence whose spot on the navmesh lay back inside it (see ArrivalSpot)
 			/// </summary>
 			public int Unsettled;
 			public int Unbuilt;
+			public int Unkept;
 			public int Inside;
 
 			/// <summary>
@@ -1605,13 +1607,13 @@ namespace VikingVillages
 			public string Core = "";
 
 			/// <summary>
-			/// Checks whether any point tried couldn't be judged yet, as its zone hadn't settled or its navmesh wasn't
-			/// built, so finding no open spot doesn't yet say there's none
+			/// Checks whether any point tried couldn't be judged yet, as its zone hadn't settled, its navmesh wasn't built or
+			/// what stands there isn't kept loaded, so finding no open spot doesn't yet say there's none
 			/// </summary>
 			/// <returns>True when one couldn't</returns>
 			public bool NotKnownYet()
 			{
-				return(Unsettled + Unbuilt > 0);
+				return(Unsettled + Unbuilt + Unkept > 0);
 			}
 
 			/// <summary>
@@ -1620,7 +1622,7 @@ namespace VikingVillages
 			/// <returns>The description</returns>
 			public string Describe()
 			{
-				return("points picked " + Core + ": " + InHouse + " in a house, " + Water + " in the water, " + Penned + " fenced in, " + OffNavmesh + " off the navmesh, in a house or on a roof where a viking stands, " + Fire + " by a fire, " + NoWay + " with no way to the anchor at " + Anchor + ((Unsettled > 0) ? ", " + Unsettled + " in a zone that hasn't settled" : "") + ((Unbuilt > 0) ? ", " + Unbuilt + " where the navmesh was never built" : "") + ((Inside > 0) ? ", " + Inside + " whose spot on the navmesh lay inside the fence" : ""));
+				return("points picked " + Core + ": " + InHouse + " in a house, " + Water + " in the water, " + Penned + " fenced in, " + OffNavmesh + " off the navmesh, in a house or on a roof where a viking stands, " + Fire + " by a fire, " + NoWay + " with no way to the anchor at " + Anchor + ((Unsettled > 0) ? ", " + Unsettled + " in a zone that hasn't settled" : "") + ((Unbuilt > 0) ? ", " + Unbuilt + " where the navmesh was never built" : "") + ((Unkept > 0) ? ", " + Unkept + " where nothing is kept loaded" : "") + ((Inside > 0) ? ", " + Inside + " whose spot on the navmesh lay inside the fence" : ""));
 			}
 		}
 
@@ -1658,7 +1660,9 @@ namespace VikingVillages
 		/// <summary>
 		/// Finds a random spot on open ground outside the farm's fence - or the edge of a village a player started, which
 		/// has none - ArrivalMin to ArrivalMax past it, for a viking coming to the village to start from and walk in - out
-		/// of the water, outside any pen, where its zone has finished loading and with a way into the village
+		/// of the water, outside any pen, where its zone has finished loading and with a way into the village. This game
+		/// has to keep what stands at the spot loaded too (see VillageSimulation.KeptHere) - around a village the wards
+		/// leave out, the ground can stay loaded where a viking would be unloaded as soon as it came
 		/// </summary>
 		/// <param name="spot">The spot</param>
 		/// <param name="misses">Why points tried weren't open, added to, or null</param>
@@ -1686,6 +1690,14 @@ namespace VikingVillages
 				}
 				if (!OpenSpotAt(point, hasAnchor, anchor, out spot, misses))
 				{
+					continue;
+				}
+				if (!VillageSimulation.KeptHere(spot))
+				{
+					if (misses != null)
+					{
+						misses.Unkept++;
+					}
 					continue;
 				}
 				if (Utils.DistanceXZ(spot, Farm) > fence)

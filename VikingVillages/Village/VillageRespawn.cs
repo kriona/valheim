@@ -2193,7 +2193,7 @@ namespace VikingVillages
 			{
 				NeighborNews.Report(NeighborEvent.Newcomer, village.Farm, VillageNames.Get(village), VikingNames.Get(zdo));
 			}
-			Plugin.Log.LogInfo(TestLog.Name(zdo) + (questHome ? " came home from a quest to the village at " : " arrived from the road at the village at ") + Coords.Of(village.Farm) + ", calling the house at " + Coords.Of(zdo.GetVec3(Village.HomeKey, home.Center)) + " home");
+			Plugin.Log.LogInfo(TestLog.Name(zdo) + (questHome ? " came home from a quest to the village at " : " arrived from the road at the village at ") + Coords.Of(village.Farm) + ", coming in at " + Coords.Of(spot) + ", calling the house at " + Coords.Of(zdo.GetVec3(Village.HomeKey, home.Center)) + " home");
 			return(zdo);
 		}
 
