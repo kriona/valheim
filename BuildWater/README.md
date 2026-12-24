@@ -7,6 +7,7 @@ Allows admins to build water for pools, ponds and moats that players can swim in
 - Water you've placed doesn't drain while you hold your hammer with `nocost` on, so you can fill a whole pool before it does.
 - Only a player with build costs turned off (through `nocost`) can build or remove water.
 - PlanBuild copies it like any other piece.
+- The curved pieces are made to fit the curved walls from Dvergr Build Pieces ([Thunderstore](https://thunderstore.io/c/valheim/p/Kriona/DvergrBuildPieces/), [Nexus Mods](https://www.nexusmods.com/valheim/mods/5194)) - in case you were wondering why there was curved water.
 
 <img src="images/swimming-pool.jpg" alt="Let's go swimming!" width="1000">
 
