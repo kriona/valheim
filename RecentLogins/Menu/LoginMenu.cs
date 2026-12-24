@@ -15,9 +15,9 @@ namespace RecentLogins.Menu
 	/// time the menu shows. It only shows while the menu's buttons do, and can't be clicked while a popup is open.
 	/// The title takes the font
 	/// and size of the menu's buttons, and the cards the font of the world list. The menu fades in through the alpha
-	/// of the canvas groups above its buttons, which the list copies, and the list sits just after the menu among the
-	/// canvas's children, so the black screen the menu fades in from and the loading screen that fades in over it
-	/// when joining a server cover the list as they cover the menu
+	/// of the canvas groups above its buttons, which the list copies, and the list sits just after the menu in the
+	/// menu's own parent, so the black screen the menu fades in from and the loading screen that fades in over it
+	/// when joining a server, which come later in that parent, cover the list as they cover the menu
 	/// </remarks>
 	internal class LoginMenu
 	{
@@ -250,7 +250,7 @@ namespace RecentLogins.Menu
 		}
 
 		/// <summary>
-		/// Makes the list's column and title on the main menu's canvas, first giving the servers in the list the names
+		/// Makes the list's column and title just after the main menu, first giving the servers in the list the names
 		/// the Join menu has for them
 		/// </summary>
 		/// <param name="menu">The main menu</param>
@@ -258,15 +258,10 @@ namespace RecentLogins.Menu
 		{
 			ClearCards();
 			LoginStore.NameServers();
-			Canvas canvas = menu.m_mainMenu.GetComponentInParent<Canvas>();
-			Transform parent = (canvas != null ? canvas.rootCanvas.transform : menu.m_mainMenu.transform.parent);
+			Transform mainMenu = menu.m_mainMenu.transform;
 			GameObject go = new GameObject("RecentLogins", typeof(RectTransform));
-			go.transform.SetParent(parent, false);
-			Transform menuChild = ChildHolding(parent, menu.m_mainMenu.transform);
-			if (menuChild != null)
-			{
-				go.transform.SetSiblingIndex(menuChild.GetSiblingIndex() + 1);
-			}
+			go.transform.SetParent(mainMenu.parent, false);
+			go.transform.SetSiblingIndex(mainMenu.GetSiblingIndex() + 1);
 			root = (RectTransform)go.transform;
 			fade = go.AddComponent<CanvasGroup>();
 			menuGroups = menu.m_menuList.GetComponentsInParent<CanvasGroup>(true);
@@ -284,22 +279,6 @@ namespace RecentLogins.Menu
 			menuSounds = menu.m_menuList.GetComponentInChildren<ButtonSfx>(true);
 			shownVersion = -1;
 			shownFontSize = -1;
-		}
-
-		/// <summary>
-		/// The child of a parent that holds an object somewhere beneath it
-		/// </summary>
-		/// <param name="parent">The parent</param>
-		/// <param name="item">The object</param>
-		/// <returns>The parent's child that is or holds the object, or null when the parent doesn't hold it</returns>
-		private static Transform ChildHolding(Transform parent, Transform item)
-		{
-			Transform current = item;
-			while (current != null && current.parent != parent)
-			{
-				current = current.parent;
-			}
-			return(current);
 		}
 
 		/// <summary>
