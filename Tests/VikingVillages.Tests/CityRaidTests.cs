@@ -54,8 +54,8 @@ namespace VikingVillages.Tests
 			Assert.True(CityRaid.AllOutOfArrows(4, 4));
 			Assert.False(CityRaid.AllOutOfArrows(4, 3));
 			Assert.False(CityRaid.AllOutOfArrows(0, 0));
-			Assert.Equal(3, CityGates.ShouldBeOpen(2, false, true, 0, false, true));
-			Assert.Equal(0, CityGates.ShouldBeOpen(2, false, false, 0, false, true));
+			Assert.Equal(3, CityGates.ShouldBeOpen(2, false, true, 0, 0, true));
+			Assert.Equal(0, CityGates.ShouldBeOpen(2, false, false, 0, 0, true));
 			Vector2 outside = CityRaid.SallyPoint(Line, Gates[0], 8.5f);
 			Assert.Equal(0f, outside.x, 3);
 			Assert.Equal(40f + 8.5f + CityRaid.SallyPast, outside.y, 3);

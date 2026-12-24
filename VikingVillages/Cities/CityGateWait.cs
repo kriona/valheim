@@ -209,5 +209,18 @@ namespace VikingVillages
 			}
 			return(best);
 		}
+
+		/// <summary>
+		/// Picks the gate kept open through a raid for a viking outside - the nearest, guarded or not, keeping to the one it
+		/// had unless another is GateSwitchBy nearer
+		/// </summary>
+		/// <param name="gates">Where the city's gates stand</param>
+		/// <param name="from">Where the viking is</param>
+		/// <param name="was">The index of the gate it had, or -1 for none</param>
+		/// <returns>The gate's index, or -1 with no gates</returns>
+		internal static int NearestGate(Vector2[] gates, Vector2 from, int was)
+		{
+			return(PickGate(gates, from, new bool[gates.Length], (int gate) => false, was));
+		}
 	}
 }

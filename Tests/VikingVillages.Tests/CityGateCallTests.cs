@@ -77,6 +77,20 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that the gate nearest a Viking outside is the one kept open for them through a raid, staying theirs while
+		/// another is only a little nearer
+		/// </summary>
+		[Fact]
+		public void KeepsTheNearestGateOpenInARaid()
+		{
+			Assert.Equal(0, CityGateWait.NearestGate(Gates, new Vector2(0f, 60f), -1));
+			Assert.Equal(1, CityGateWait.NearestGate(Gates, new Vector2(55f, 45f), -1));
+			Assert.Equal(0, CityGateWait.NearestGate(Gates, new Vector2(55f, 45f), 0));
+			Assert.Equal(1, CityGateWait.NearestGate(Gates, new Vector2(70f, 0f), 0));
+			Assert.Equal(-1, CityGateWait.NearestGate(new Vector2[0], Vector2.zero, -1));
+		}
+
+		/// <summary>
 		/// Checks that a gate opens at night for any Viking passing through with no enemy near it, and with an enemy near
 		/// it, only for a Viking coming in who is nearer it than the enemy is
 		/// </summary>

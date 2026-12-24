@@ -51,19 +51,21 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
-		/// Checks that a guard shouts the lines for what it's doing - opening by day or night, going out to fight a
-		/// raid, and closing for the night or a raid
+		/// Checks that a guard shouts the lines for what it's doing - opening by day or night, in a raid too for someone
+		/// outside, going out to fight a raid, and closing for the night or a raid
 		/// </summary>
 		[Fact]
 		public void ShoutsWhatItDoes()
 		{
-			Assert.Same(CityGates.OpenLines, CityGates.WorkLines(true, false, false));
-			Assert.Same(CityGates.NightOpenLines, CityGates.WorkLines(true, false, true));
-			Assert.Same(CityGates.SallyLines, CityGates.WorkLines(true, true, false));
-			Assert.Same(CityGates.SallyLines, CityGates.WorkLines(true, true, true));
-			Assert.Same(CityGates.CloseLines, CityGates.WorkLines(false, false, true));
-			Assert.Same(CityGates.RaidCloseLines, CityGates.WorkLines(false, true, false));
-			Assert.Same(CityGates.RaidCloseLines, CityGates.WorkLines(false, true, true));
+			Assert.Same(CityGates.OpenLines, CityGates.WorkLines(true, false, false, false));
+			Assert.Same(CityGates.NightOpenLines, CityGates.WorkLines(true, false, true, false));
+			Assert.Same(CityGates.OpenLines, CityGates.WorkLines(true, true, false, false));
+			Assert.Same(CityGates.NightOpenLines, CityGates.WorkLines(true, true, true, false));
+			Assert.Same(CityGates.SallyLines, CityGates.WorkLines(true, true, false, true));
+			Assert.Same(CityGates.SallyLines, CityGates.WorkLines(true, true, true, true));
+			Assert.Same(CityGates.CloseLines, CityGates.WorkLines(false, false, true, false));
+			Assert.Same(CityGates.RaidCloseLines, CityGates.WorkLines(false, true, false, false));
+			Assert.Same(CityGates.RaidCloseLines, CityGates.WorkLines(false, true, true, false));
 		}
 
 		/// <summary>

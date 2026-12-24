@@ -34,9 +34,9 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Finds a city's gate waiting for this viking to open or close it - one of the Watch on watch at a gate's place,
-		/// the one on the ground at once and the one on the wall once it has waited a while, or at once at night while the
-		/// one on the ground is away (see GroundGuardAway). While each gate's guards see to their own, one of another gate
-		/// neither of its own has seen to for longer comes after its own (see CityGates.WorksGates)
+		/// the one on the ground at once and the one on the wall once it has waited a while. While each gate's guards see to
+		/// their own, the one on the wall does at once with the one on the ground away (see GroundGuardAway), and one of
+		/// another gate neither of its own has seen to for longer comes after its own (see CityGates.WorksGates)
 		/// </summary>
 		/// <param name="groundOnly">True to find it only for the guard of a gate's place on the ground</param>
 		/// <returns>The job, or null when there's none for it</returns>
@@ -391,7 +391,7 @@ namespace VikingVillages
 					if (!spoke)
 					{
 						spoke = true;
-						string[] lines = CityGates.WorkLines(open, VillageRaids.On(life.village), EnvMan.IsNight());
+						string[] lines = CityGates.WorkLines(open, VillageRaids.On(life.village), EnvMan.IsNight(), life.village.Zdo.GetBool(CityRaid.SallyKey));
 						VikingSpeech.Say(life.humanoid, LineMemory.ChooseFor(life.humanoid, lines), VikingSpeech.CallTime, VikingSpeech.CallCull);
 					}
 					workAt = Time.time + GateWorkDelay;

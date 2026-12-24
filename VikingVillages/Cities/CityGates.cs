@@ -8,18 +8,19 @@ namespace VikingVillages
 {
 	/// <summary>
 	/// Works out when a city's gates should be open - from 6:00 until night falls, at night each only while it's held for
-	/// someone who waved at it (see CityGateHolds), and shut for a raid once its vikings are all in (see CITIES.md's
-	/// Gates) - on the client that owns the city's anchor, noting it on the anchor (see WantOpenKey). A city just built
-	/// starts with them as they should be, and after that a gate guard on watch opens or closes them (see
-	/// VillageLife.FindGateWork and Work) - the gates never move on their own. By day, through a raid and as they close
-	/// at nightfall, every piece of every gate moves together (see TogetherKey), each gate's two Darkwood Gates swinging
-	/// inward side by side. At night the guards of a gate open only that one, for a player or viking who waves from
-	/// outside, a Farmer working late or their guard waving inside to go out, or a player who asks one of them, closing
-	/// it again behind them. While an enemy outside the walls is near a gate at night, it opens only for players and a
-	/// viking coming in who is nearer it than the enemy is (see CountsPassing). The gates are held as they are while a
-	/// player or viking stands on a lowered drawbridge, or at night in the gateway of one closing, and shut while one
-	/// stands where a raised drawbridge would come down (see HeldBy). Players can't move a gate's piece (see
-	/// CityGateUsePatch), and the vikings only move them through a guard working the gates (see KeptFromVikings)
+	/// someone who waved at it (see CityGateHolds), and shut for a raid but for the gate nearest each of its vikings
+	/// still outside (see CITIES.md's Gates) - on the client that owns the city's anchor, noting it on the anchor (see
+	/// WantOpenKey). A city just built starts with them as they should be, and after that a gate guard on watch opens or
+	/// closes them (see VillageLife.FindGateWork and Work) - the gates never move on their own. By day, as they close at
+	/// nightfall, and through a raid while they should all be open or all shut, every piece of every gate moves together
+	/// (see TogetherKey), each gate's two Darkwood Gates swinging inward side by side. Through a raid with only some to
+	/// be open, each gate's guards see to their own. At night the guards of a gate open only that one, for a player or
+	/// viking who waves from outside, a Farmer working late or their guard waving inside to go out, or a player who asks
+	/// one of them, closing it again behind them. While an enemy outside the walls is near a gate at night, it opens only
+	/// for players and a viking coming in who is nearer it than the enemy is (see CountsPassing). The gates are held as
+	/// they are while a player or viking stands on a lowered drawbridge, or at night in the gateway of one closing, and
+	/// shut while one stands where a raised drawbridge would come down (see HeldBy). Players can't move a gate's piece
+	/// (see CityGateUsePatch), and the vikings only move them through a guard working the gates (see KeptFromVikings)
 	/// </summary>
 	internal static class CityGates
 	{
@@ -197,10 +198,10 @@ namespace VikingVillages
 		private static float nextCheck;
 
 		/// <summary>
-		/// The viking each city's gates were last kept open for through a raid, by its anchor, so it's written to the log
-		/// once
+		/// The index of the gate kept open through a raid for each of a city's vikings outside its walls, by the city's
+		/// anchor and then the viking (see KeptOpen)
 		/// </summary>
-		private static readonly Dictionary<ZDOID, ZDOID> keptOpenFor = new Dictionary<ZDOID, ZDOID>();
+		private static readonly Dictionary<ZDOID, Dictionary<ZDOID, int>> keptOpenFor = new Dictionary<ZDOID, Dictionary<ZDOID, int>>();
 
 		/// <summary>
 		/// Which of each city's gates have a guard near as last looked for, by its anchor, with when they're looked for
@@ -455,40 +456,45 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Works out which of a city's gates should be open - all of them by day, from 6:00 until night falls, unless a raid
-		/// is on, and through a raid while one of its vikings is outside, any gate is held open for a player, or every
-		/// archer has run out of arrows, so its vikings go out to fight (see CityRaid) - and at night outside a raid, only
-		/// those held open for someone who waved (see CityGateHolds)
+		/// is on. Through a raid only those its vikings outside come in through (see KeptOpen) and those held open for a
+		/// player are, or all of them once every archer has run out of arrows, so its vikings go out to fight (see
+		/// CityRaid). At night outside a raid, only those held open for someone who waved are (see CityGateHolds)
 		/// </summary>
 		/// <param name="gates">How many gates it has</param>
 		/// <param name="day">Whether it's day</param>
 		/// <param name="raid">Whether a raid is on the city</param>
 		/// <param name="held">The gates held open, a bit for each</param>
-		/// <param name="anyoneOut">Whether one of its vikings is outside</param>
+		/// <param name="wayIn">The gates its vikings outside come in through in a raid, a bit for each</param>
 		/// <param name="sally">Whether its vikings go out to fight the raid</param>
 		/// <returns>The gates that should, a bit for each</returns>
-		internal static int ShouldBeOpen(int gates, bool day, bool raid, int held, bool anyoneOut = false, bool sally = false)
+		internal static int ShouldBeOpen(int gates, bool day, bool raid, int held, int wayIn = 0, bool sally = false)
 		{
-			if (!day && !raid)
+			int all = (1 << gates) - 1;
+			if (raid)
 			{
-				return(held);
+				return(sally ? all : (held | wayIn));
 			}
-			bool all = (raid ? (anyoneOut || held != 0 || sally) : true);
-			return(all ? (1 << gates) - 1 : 0);
+			return(day ? all : held);
 		}
 
 		/// <summary>
-		/// Works out whether a city's gates all move together - by day, through a raid, and afterward until they've all shut
-		/// for the night, unless one of them is to open for someone first
+		/// Works out whether a city's gates all move together - by day, through a raid while they should all be open or all
+		/// shut, and afterward until they've all shut for the night, unless one of them is to open for someone first
 		/// </summary>
+		/// <param name="gates">How many gates it has</param>
 		/// <param name="day">Whether it's day</param>
 		/// <param name="raid">Whether a raid is on the city</param>
 		/// <param name="was">Whether they moved together at the last look</param>
 		/// <param name="allShut">Whether every piece of them is shut</param>
 		/// <param name="open">The gates that should be open, a bit for each</param>
 		/// <returns>True when they do, false when each gate's guards see to their own</returns>
-		internal static bool MovesTogether(bool day, bool raid, bool was, bool allShut, int open)
+		internal static bool MovesTogether(int gates, bool day, bool raid, bool was, bool allShut, int open)
 		{
-			return(day || raid || (was && !allShut && open == 0));
+			if (raid)
+			{
+				return(open == 0 || open == (1 << gates) - 1);
+			}
+			return(day || (was && !allShut && open == 0));
 		}
 
 		/// <summary>
@@ -617,22 +623,23 @@ namespace VikingVillages
 			Vector3 anchor = zdo.GetPosition();
 			bool day = !EnvMan.IsNight();
 			bool raid = VillageRaids.On(village);
-			bool anyoneOut = false;
+			int wayIn = 0;
 			bool sally = false;
-			ZDO outside = null;
 			if (raid)
 			{
 				List<ZDO> zdos = new List<ZDO>();
 				VillageRespawn.ZdosNear(anchor, village.Radius + VillagePortals.FarmMatch, zdos);
 				float level = zdo.GetFloat(CityAnchor.LevelKey, anchor.y);
-				// They stay open until everyone is in
-				outside = zdos.Find((ZDO other) => CityFolk.IsTownsfolk(other) && ShutOut(plan.Walls.Line, plan.MoatFrom, new Vector2(other.GetPosition().x - anchor.x, other.GetPosition().z - anchor.z), other.GetPosition().y - level));
-				anyoneOut = (outside != null);
+				// Each one outside has a gate kept open until it's in
+				wayIn = KeptOpen(zdo.m_uid, anchor, plan, zdos.FindAll((ZDO other) => CityFolk.IsTownsfolk(other) && ShutOut(plan.Walls.Line, plan.MoatFrom, new Vector2(other.GetPosition().x - anchor.x, other.GetPosition().z - anchor.z), other.GetPosition().y - level)));
 				// Once every archer has run out of arrows, the gates open and the city's vikings go out to fight
 				List<ZDO> archers = zdos.FindAll((ZDO other) => CityFolk.IsTownsfolk(other) && other.GetBool(CityRaid.BowKey));
 				sally = CityRaid.AllOutOfArrows(archers.Count, archers.FindAll((ZDO other) => other.GetBool(CityRaid.NoArrowsKey)).Count);
 			}
-			NoteKeptOpen(zdo.m_uid, anchor, outside);
+			else
+			{
+				keptOpenFor.Remove(zdo.m_uid);
+			}
 			if (zdo.GetBool(CityRaid.SallyKey) != sally)
 			{
 				zdo.Set(CityRaid.SallyKey, sally);
@@ -647,9 +654,9 @@ namespace VikingVillages
 			}
 			else
 			{
-				held = CityGateHolds.Wanted(village, plan, raid, (int gate) => pieces != null && AllAre((raid ? pieces.All : pieces.ByGate[gate]), true));
+				held = CityGateHolds.Wanted(village, plan, raid, (int gate) => pieces != null && AllAre(pieces.ByGate[gate], true));
 			}
-			int open = ShouldBeOpen(gates, day, raid, held, anyoneOut, sally);
+			int open = ShouldBeOpen(gates, day, raid, held, wayIn, sally);
 			bool first = (WantedAt(zdo, gates) == 0L);
 			// A city just built starts with its gates as they should be, before its guards have taken their posts
 			if (first && pieces == null)
@@ -657,7 +664,7 @@ namespace VikingVillages
 				return;
 			}
 			bool was = zdo.GetBool(TogetherKey);
-			bool together = MovesTogether(day, raid, was, pieces != null && AllAre(pieces.All, false), open);
+			bool together = MovesTogether(gates, day, raid, was, pieces != null && AllAre(pieces.All, false), open);
 			if (together != was)
 			{
 				zdo.Set(TogetherKey, together);
@@ -676,7 +683,7 @@ namespace VikingVillages
 					if (!first && !together)
 					{
 						string work = (WantsOpen(open, gate) ? "open" : "close");
-						Plugin.Log.LogInfo("City: the gate at " + Coords.Of(GateAt(village, plan, gate)) + " of the city at " + Coords.Of(anchor) + " should " + work + " at night, for its guard to " + work + " it");
+						Plugin.Log.LogInfo("City: the gate at " + Coords.Of(GateAt(village, plan, gate)) + " of the city at " + Coords.Of(anchor) + " should " + work + (raid ? " through a raid" : " at night") + ", for its guard to " + work + " it");
 					}
 				}
 			}
@@ -793,12 +800,13 @@ namespace VikingVillages
 		/// <param name="open">True when it opens them</param>
 		/// <param name="raid">Whether a raid is on the city</param>
 		/// <param name="night">Whether it's night</param>
+		/// <param name="sally">Whether the city's vikings go out to fight the raid</param>
 		/// <returns>The lines</returns>
-		internal static string[] WorkLines(bool open, bool raid, bool night)
+		internal static string[] WorkLines(bool open, bool raid, bool night, bool sally)
 		{
 			if (open)
 			{
-				if (raid)
+				if (raid && sally)
 				{
 					return(SallyLines);
 				}
@@ -1055,7 +1063,7 @@ namespace VikingVillages
 			int moved = SetAll(doors, open, zdo.GetPosition());
 			string which = (Together(city) ? "the gates" : "the gate at " + Coords.Of(GateAt(city, plan, gate)));
 			Plugin.Log.LogInfo("City: " + TestLog.Name(guard) + " " + (open ? "opened " : "closed ") + which + " of the city at " + Coords.Of(zdo.GetPosition()) + ", moving " + moved + " of " + doors.Count + " pieces");
-			TestLog.Count("City", "Gate guards " + (open ? "opened " : "closed ") + (Together(city) ? "the gates" : "their gate at night"));
+			TestLog.Count("City", "Gate guards " + (open ? "opened " : "closed ") + (Together(city) ? "the gates" : (VillageRaids.On(city) ? "their gate through a raid" : "their gate at night")));
 			return(null);
 		}
 
@@ -1074,25 +1082,39 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Writes in the log which of a city's vikings its gates are kept open for through a raid, once each time that
-		/// changes
+		/// Works out which of a city's gates are kept open through a raid for its vikings outside the walls - the one
+		/// nearest each, keeping to the gate it had until another is much nearer (see CityGateWait.NearestGate) - writing
+		/// it in the log each time a viking's gate changes
 		/// </summary>
 		/// <param name="city">The city's anchor</param>
 		/// <param name="anchor">Where its anchor stands</param>
-		/// <param name="outside">The viking outside the walls through a raid, or null when there's none</param>
-		private static void NoteKeptOpen(ZDOID city, Vector3 anchor, ZDO outside)
+		/// <param name="plan">Its plan</param>
+		/// <param name="outside">The vikings outside the walls</param>
+		/// <returns>The gates, a bit for each</returns>
+		private static int KeptOpen(ZDOID city, Vector3 anchor, CityPlan plan, List<ZDO> outside)
 		{
-			if (outside == null)
+			keptOpenFor.TryGetValue(city, out Dictionary<ZDOID, int> were);
+			Dictionary<ZDOID, int> kept = new Dictionary<ZDOID, int>();
+			int open = 0;
+			foreach (ZDO viking in outside)
 			{
-				keptOpenFor.Remove(city);
-				return;
+				int was = ((were != null && were.TryGetValue(viking.m_uid, out int before)) ? before : -1);
+				Vector3 at = viking.GetPosition();
+				int gate = CityGateWait.NearestGate(plan.Walls.Gates, new Vector2(at.x - anchor.x, at.z - anchor.z), was);
+				if (gate < 0)
+				{
+					continue;
+				}
+				kept[viking.m_uid] = gate;
+				open |= (1 << gate);
+				if (gate != was)
+				{
+					Vector2 stands = plan.Walls.Gates[gate];
+					Plugin.Log.LogInfo("City: keeps the gate at " + Coords.Of(new Vector3(anchor.x + stands.x, anchor.y, anchor.z + stands.y)) + " of the city at " + Coords.Of(anchor) + " open through a raid for " + TestLog.Name(viking) + " at " + Coords.Of(at, "F1") + ", outside the walls");
+				}
 			}
-			if (keptOpenFor.TryGetValue(city, out ZDOID kept) && kept == outside.m_uid)
-			{
-				return;
-			}
-			keptOpenFor[city] = outside.m_uid;
-			Plugin.Log.LogInfo("City: keeps the gates of the city at " + Coords.Of(anchor) + " open through a raid for " + TestLog.Name(outside) + " at " + Coords.Of(outside.GetPosition(), "F1") + ", outside the walls");
+			keptOpenFor[city] = kept;
+			return(open);
 		}
 
 		/// <summary>

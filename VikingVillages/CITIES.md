@@ -63,7 +63,7 @@ What the design takes for granted unless you say otherwise:
 - ✅Vikings on quests are still the city's, as in villages, and come home through the portal they left by
 - ✅A Viking who joins a city from the road, or one you spawn, only takes the place of a dead Viking it's waiting to replace, taking that profession - otherwise it moves on to another village
 - A bed you build in a city brings no new Viking, since the city's population is fixed - ✅this is correct for now and may change after testing
-- ✅All the gates open and close together, except at night, when only the one someone waves at opens, and the gate guards at each gate handle their own gate - a third gate's guards are one of the Vikings patrolling the walls and one patrolling the streets, and a fourth's the other two
+- ✅All the gates open and close together, except at night, when only the one someone waves at opens, and in a raid, when only the one nearest each Viking still outside stays open, and the gate guards at each gate handle their own gate - a third gate's guards are one of the Vikings patrolling the walls and one patrolling the streets, and a fourth's the other two
 - ✅The gates go on the sides the ground suits best (see [Layout](#layout)), picked at random among sides that suit it as well
 - ✅A village's borders, for quests through its portals, are its rings, and any portal joined to another counts - yours, the city's hub or an Ashlands or Deep North village's portal home - but not one inside a Player House (see [Player House](#player-house))
 - ✅Staying downstairs holds for houses. The taverns' and barracks' upstairs, where their shared beds are, are open to whoever sleeps there
@@ -684,7 +684,7 @@ Whatever their profession - still kept to PC or NPC Vikings as today:
 
 ## Gates
 
-"Open the gates" means lowering the Timber Drawbridge and opening the 2 Darkwood Gates; "close the gates" means closing the 2 Darkwood Gates and raising the drawbridge. The city has 2 to 4 gates, and they all open and close together - except at night outside a raid, when only the gate someone waves at opens.
+"Open the gates" means lowering the Timber Drawbridge and opening the 2 Darkwood Gates; "close the gates" means closing the 2 Darkwood Gates and raising the drawbridge. The city has 2 to 4 gates, and they all open and close together - except at night outside a raid, when only the gate someone waves at opens, and in a raid, when only the gate nearest each Viking still outside stays open.
 
 - ✅Every piece of a gate opens and closes together, its 2 Darkwood Gates swinging into the city side by side (see [Gates](LOGIC.md#gates) in LOGIC.md)
 - ✅A city starts with its gates open by day or shut at night once it's built. After that, the gates never open or close on their own - a gate guard walks to their gate and reaches out to it: for all the gates at 6:00, at nightfall and for a raid, and at night for only their own when someone waves or asks. No other Viking touches the gates, and a closed gate is a wall to them (see [Gates](LOGIC.md#gates) in LOGIC.md and [Keep the City's Watch](JOBS.md#keep-the-citys-watch) in JOBS.md)
@@ -716,7 +716,7 @@ Whatever their profession - still kept to PC or NPC Vikings as today:
 ### Raids
 
 - ✅A raid that reaches any of a city's ground grows to cover all of it, walls, moat and farms. You're in the raid anywhere in the city, and the map's circle shows it. Villages near the city are caught in it only as far as it reached before it grew (see [Raids](LOGIC.md#raids) in LOGIC.md)
-- ✅All Vikings outside the city drop their work and run inside. The last one in has the gate guards raise the drawbridge and close the gates. The PC Vikings shout, and every Viking wakes up
+- ✅All Vikings outside the city drop their work and run inside. The gate guards close every gate but the one nearest each Viking still outside, and that one once they're in (see [Gates](LOGIC.md#gates) in LOGIC.md). The PC Vikings shout, and every Viking wakes up
 - No monster spawns inside the walls
 - ✅The gate guards, 3 Adventurers and any Dvergr support mages hold the gate (see [Defend the City](JOBS.md#defend-the-city) in JOBS.md, and [In a City](EVENTS.md#in-a-city-2) in EVENTS.md for the Dvergr). Everyone else who fights - PC Vikings, Dvergr mages and rogues, Dvergr Vikings, traveling Vikings and the Wandering Trader's guard - goes up on the walls to shoot: shooting from the side nearest the outside, moving along the side nearest the city, and never standing in the way of those moving. Valkyries fight from the air, out of reach of everything but fliers, and once badly hurt rest on a roof inside the walls until they're healed, fighting only what comes in through the gates (see [Defending a City](LOGIC.md#defending-a-city) in LOGIC.md)
 - ✅An NPC Viking named Elsa goes up on the walls and casts Icebolt at the enemy
