@@ -166,11 +166,11 @@ Typing one of these colors instead of `default` or blank gets you the same light
 
 ## Installation
 
-With a mod manager, install Light Color from [Thunderstore](https://thunderstore.io/c/valheim/p/Kriona/LightColor/) using r2modman or the Thunderstore Mod Manager (which install BepInExPack for Valheim), or from [Nexus Mods](https://www.nexusmods.com/valheim/mods/4352) using Vortex.
+With a mod manager, install Light Color from [Thunderstore](https://thunderstore.io/c/valheim/p/Kriona/LightColor/) using r2modman or the Thunderstore Mod Manager (which install BepInExPack for Valheim), from [Hexium](https://valheim.hexium.gg/mods/Kriona/LightColor) using Gale, or from [Nexus Mods](https://www.nexusmods.com/valheim/mods/4352) using Vortex.
 
 By hand:
 
-1. Install BepInExPack for Valheim from [Thunderstore](https://thunderstore.io/c/valheim/p/denikson/BepInExPack_Valheim/) or [Nexus Mods](https://www.nexusmods.com/valheim/mods/3605)
+1. Install BepInExPack for Valheim from [Thunderstore](https://thunderstore.io/c/valheim/p/denikson/BepInExPack_Valheim/), [Hexium](https://valheim.hexium.gg/mods/denikson/BepInExPack_Valheim) or [Nexus Mods](https://www.nexusmods.com/valheim/mods/3605)
 2. Extract the zip into your Valheim folder, or copy `LightColor.dll` into `BepInEx\plugins`
 
 Client-side - the server only needs it to let only admins change colors. Other players only need it to see the colors.

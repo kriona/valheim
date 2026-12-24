@@ -21,11 +21,11 @@ Look at an armor stand and press Y to swap what you're wearing with what's on th
 
 ## Installation
 
-With a mod manager, install Swap Gear from [Thunderstore](https://thunderstore.io/c/valheim/p/Kriona/SwapGear/) using r2modman or the Thunderstore Mod Manager (which install BepInExPack for Valheim), or from [Nexus Mods](https://www.nexusmods.com/valheim/mods/4344) using Vortex.
+With a mod manager, install Swap Gear from [Thunderstore](https://thunderstore.io/c/valheim/p/Kriona/SwapGear/) using r2modman or the Thunderstore Mod Manager (which install BepInExPack for Valheim), from [Hexium](https://valheim.hexium.gg/mods/Kriona/SwapGear) using Gale, or from [Nexus Mods](https://www.nexusmods.com/valheim/mods/4344) using Vortex.
 
 By hand:
 
-1. Install BepInExPack for Valheim from [Thunderstore](https://thunderstore.io/c/valheim/p/denikson/BepInExPack_Valheim/) or [Nexus Mods](https://www.nexusmods.com/valheim/mods/3605)
+1. Install BepInExPack for Valheim from [Thunderstore](https://thunderstore.io/c/valheim/p/denikson/BepInExPack_Valheim/), [Hexium](https://valheim.hexium.gg/mods/denikson/BepInExPack_Valheim) or [Nexus Mods](https://www.nexusmods.com/valheim/mods/3605)
 2. Extract the zip into your Valheim folder, or copy `SwapGear.dll` into `BepInEx\plugins`
 
 Client-side only - other players and the server don't need it.
