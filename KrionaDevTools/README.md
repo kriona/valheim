@@ -21,6 +21,7 @@ To use the commands on a server you join, you need to be an admin and have Serve
 - With `nocost` on:
 	- The hammer, hoe, cultivator and other building tools don't wear down
 	- The hammer shows every build piece in color, since you can place it without its materials
+	- Crafting station upgrades can be placed anywhere, even if the location is invalid or no station is within range
 
 ## Undo and Redo
 
