@@ -490,7 +490,7 @@ namespace VikingVillages
 		/// Places a farmhouse at a random spot between two distances from a farm's middle, on ground that isn't too steep
 		/// or low, clear of the rooms already placed and the oaks and locations around, and inside the generator's area -
 		/// the same checks the generator makes for its own rooms, with the oaks and locations added (see FarmOakPatch and
-		/// FarmLocationPatch)
+		/// FarmLocationPatch). With the test log on, it writes why a farmhouse found no room
 		/// </summary>
 		/// <param name="generator">The farm's generator</param>
 		/// <param name="room">The farmhouse room</param>
@@ -501,21 +501,67 @@ namespace VikingVillages
 		private static bool PlaceFarmhouse(DungeonGenerator generator, DungeonDB.RoomData room, float nearest, float farthest, ZoneSystem.SpawnMode mode)
 		{
 			float steepest = Mathf.Cos(Mathf.Deg2Rad * generator.m_maxTilt);
+			int houses = 0;
+			int plots = 0;
+			int past = 0;
+			int oaks = 0;
+			int locations = 0;
+			int rooms = 0;
+			int steep = 0;
+			int low = 0;
 			for (int i = 0; i < TriesPerHouse; i++)
 			{
 				float distance = Random.Range(nearest, Mathf.Max(nearest, farthest));
 				Vector3 point = generator.transform.position + Quaternion.Euler(0f, Random.Range(0, 360), 0f) * Vector3.forward * distance;
 				VillageLayout.GroundData(ref point, out Vector3 normal);
-				if (normal.y < steepest || point.y - 30f < generator.m_minAltitude)
+				if (normal.y < steepest)
 				{
+					steep++;
+					continue;
+				}
+				if (point.y - 30f < generator.m_minAltitude)
+				{
+					low++;
 					continue;
 				}
 				Quaternion rotation = generator.GetCampRoomRotation(room, point);
-				if (!VillageLayout.OverlapsReserved(room.RoomInPrefab, point, rotation) && !generator.TestCollision(room.RoomInPrefab, point, rotation))
+				VillageLayout.Footprint footprint = VillageLayout.RoomFootprint(room.RoomInPrefab, point, rotation);
+				if (VillageLayout.OverlapsHouse(footprint))
+				{
+					houses++;
+					continue;
+				}
+				if (FarmPlots.OverlapsPlanned(footprint))
+				{
+					plots++;
+					continue;
+				}
+				if (!generator.TestCollision(room.RoomInPrefab, point, rotation))
 				{
 					generator.PlaceRoom(room, point, rotation, null, mode);
 					return(true);
 				}
+				// The test only says the spot is refused, so which of its checks refused it is worked out for the log
+				if (!generator.IsInsideDungeon(room.RoomInPrefab, point, rotation))
+				{
+					past++;
+				}
+				else if (VillageOaks.Crowds(room.RoomInPrefab, point, rotation))
+				{
+					oaks++;
+				}
+				else if (FarmNearbyLocations.Crowds(room.RoomInPrefab, point, rotation))
+				{
+					locations++;
+				}
+				else
+				{
+					rooms++;
+				}
+			}
+			if (TestLog.On || Player.m_debugMode)
+			{
+				Plugin.Log.LogInfo("Farmhouse room: no room for the farmhouse " + room.RoomInPrefab.gameObject.name + " in the farm at " + Coords.Of(generator.transform.position) + " in " + TriesPerHouse + " spots " + nearest.ToString("F1") + "-" + Mathf.Max(nearest, farthest).ToString("F1") + "m out - " + houses + " crowding a house, " + plots + " a field, pen or windmill, " + past + " past the farm's area, " + oaks + " an oak, " + locations + " a location, " + rooms + " a room or the fence, " + steep + " on steep ground, " + low + " too low");
 			}
 			return(false);
 		}
