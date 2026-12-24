@@ -992,7 +992,7 @@ Your notes for the blueprints. The rules in them the code depends on - beds, che
 - **Bakery**
 - **Barracks** (2 plots) - by the gate the tavern isn't by. 36 shared beds (see [Homes and Beds](#homes-and-beds)), 4 T.W.I.G.s, and chests: extra weapons and trinkets; arrows (ironhead, fire and every better kind); practice arrows (wood, flinthead and bronzehead); and 5 of food and mead, delivered, holding 3 days of it for the Vikings living there - onion soup; cooked lox meat; cooked deer meat; medium stamina and healing meads; and the rest of the onion soup and meads with the Dvergr foods
 - **Smithy** - 2 beds, 2 charcoal kilns, a smelter, a blast furnace, a forge and workbench at the right levels, chests
-- **Brewery / Meadery** - 2 beds, a mead ketill, a hearth, 4 fermenters, 6 beehives
+- **Brewery / Meadery** - 2 beds, a mead ketill, a hearth, 4 fermenters, 8 beehives
 - **Cookhouse**
 - **City walls**
 - **Gates**
