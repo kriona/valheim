@@ -1281,6 +1281,32 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that a viking crossing a doorway lines up again once it's drifted well to either side of its way
+		/// through, but not while it's a little off it, once its body is in the doorway or past the door - and that one
+		/// that has drifted is never still lined up, so it steps in front rather than walking on
+		/// </summary>
+		/// <param name="side">The side of the door it comes from</param>
+		/// <param name="lateral">How far to the side of the doorway's middle it stands</param>
+		/// <param name="along">How far out from the door it stands on that side</param>
+		/// <param name="lane">How far to the side its way through runs</param>
+		/// <param name="drifted">Whether it lines up again</param>
+		[Theory]
+		[InlineData(1, 0.77f, 0.62f, 0f, true)]
+		[InlineData(-1, -0.79f, 0.8f, 0f, true)]
+		[InlineData(1, -0.4f, 0.8f, 0.3f, true)]
+		[InlineData(1, 0.5f, 0.8f, 0f, false)]
+		[InlineData(1, 0.8f, 0.8f, 0.3f, false)]
+		[InlineData(1, 0.77f, 0.3f, 0f, false)]
+		[InlineData(-1, 0.77f, -0.8f, 0f, false)]
+		public void LinesUpAgainOnceDriftedAside(int side, float lateral, float along, float lane, bool drifted)
+		{
+			// Lateral counts toward +x for a door facing +z
+			VikingDoors.DoorInfo door = new VikingDoors.DoorInfo { Floor = Vector3.zero, Facing = new Vector3(0f, 0f, 1f) };
+			Assert.Equal(drifted, DoorGeometry.DriftedAside(door, side, new Vector3(lateral, 0f, along * side), lane));
+			Assert.False(drifted && DoorGeometry.LinedUp(lateral, lane));
+		}
+
+		/// <summary>
 		/// Checks that two doors pair as a double door's wings only facing opposite ways, beside each other in one
 		/// plane and at one height, 1.6 to 2.4 meters apart, each to the other's left as it faces - the pairs of wooden
 		/// gates in the Meadows Workbench 1C and House 1C blueprints, either way around, and not two gates facing the

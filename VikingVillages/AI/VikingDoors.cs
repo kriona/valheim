@@ -677,6 +677,13 @@ namespace VikingVillages
 		internal const float LineUpOuter = 0.15f;
 
 		/// <summary>
+		/// How far to either side of its way through a doorway a viking that lined up with it can drift before it steps in
+		/// front of the doorway again, in meters - wider than LineUpWidth, so it doesn't turn back and forth between
+		/// stepping in front and walking on (see DoorGeometry.DriftedAside)
+		/// </summary>
+		internal const float LineUpDrift = 0.6f;
+
+		/// <summary>
 		/// How long a viking can go without waiting at a door before its wait there starts over, in seconds
 		/// </summary>
 		internal const float WaitGap = 3f;
@@ -1212,6 +1219,16 @@ namespace VikingVillages
 					// From beside the doorway it steps in front of it first, so it walks through rather than into the wall
 					// beside it, and opens the door as it comes at it
 					DoorInfo crossing = GetInfo(state.CrossDoor);
+					// Pushed aside before it got to the doorway, it lines up again, within the time the crossing has left
+					if (state.LinedUp && DoorGeometry.DriftedAside(crossing, -state.CrossSide, position, state.CrossLane))
+					{
+						state.LinedUp = false;
+						TestLog.Count("Doorways lined up with again", "drifted aside short of the doorway");
+						if (TestLog.On || Player.m_debugMode)
+						{
+							Plugin.Log.LogInfo("Door: " + TestLog.Name(viking, "F1") + " lines up again with " + DoorName(state.CrossDoor) + ", " + Mathf.Abs(DoorGeometry.Lateral(crossing, position) - state.CrossLane).ToString("F1") + "m to the side of its way through and " + DoorGeometry.Along(crossing, -state.CrossSide, position).ToString("F1") + "m short of it (" + (state.CrossUntil - Time.time).ToString("F0") + "s left)");
+						}
+					}
 					if (!state.LinedUp && !DoorGeometry.LinedUp(DoorGeometry.Lateral(crossing, position), state.CrossLane) && DoorGeometry.Along(crossing, -state.CrossSide, position) > 0f)
 					{
 						waypoint = DoorGeometry.LanePoint(crossing, -state.CrossSide, state.CrossLane);
@@ -6524,6 +6541,20 @@ namespace VikingVillages
 		{
 			float widest = Mathf.Max(VikingDoors.LineUpWidth, Mathf.Abs(lane) + VikingDoors.LineUpOuter);
 			return(Mathf.Abs(lateral - lane) <= VikingDoors.LineUpWidth && Mathf.Abs(lateral) <= widest);
+		}
+
+		/// <summary>
+		/// Checks whether a viking crossing a doorway has drifted aside short of it, where walking on would take it into
+		/// the door frame - more than LineUpDrift to the side of its way through, with its body not yet in the doorway
+		/// </summary>
+		/// <param name="info">The door</param>
+		/// <param name="side">The side of the door the viking comes from</param>
+		/// <param name="position">Where the viking stands</param>
+		/// <param name="lane">How far to the side of the doorway's middle its way through runs</param>
+		/// <returns>True when it has</returns>
+		internal static bool DriftedAside(VikingDoors.DoorInfo info, int side, Vector3 position, float lane)
+		{
+			return(Along(info, side, position) > VikingDoors.BodyRadius && Mathf.Abs(Lateral(info, position) - lane) > VikingDoors.LineUpDrift);
 		}
 
 		/// <summary>
