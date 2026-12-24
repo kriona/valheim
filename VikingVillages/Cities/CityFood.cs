@@ -93,6 +93,24 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Works out how much deer meat a city's Hunters keep it stocked with (see CityNeeds.HuntDeer) - on the deer diet
+		/// the raw deer meat its pantry keeps, and on the feast diet its emergency stockpile, raw or cooked, whatever its
+		/// food level, so one eaten from while food is very low is filled again
+		/// </summary>
+		/// <param name="diet">The city's diet</param>
+		/// <param name="pantry">The raw deer meat the pantry keeps, or 0 when it isn't loaded</param>
+		/// <param name="pcs">How many of its vikings are on the PC vikings' diet (see CountDiets)</param>
+		/// <returns>How much, or 0 with no pantry to keep it in</returns>
+		internal static int DeerMeatWanted(Diet diet, int pantry, int pcs)
+		{
+			if (pantry <= 0)
+			{
+				return(0);
+			}
+			return((diet == Diet.Feast) ? DeerMeatEach * pcs : pantry);
+		}
+
+		/// <summary>
 		/// The NPC vikings' meals, which the city's food is counted in - their diet but the cloudberries, whose 24-slot
 		/// chest in the Bakery would hold far more days of them than the kitchens' chests hold of the meals
 		/// </summary>

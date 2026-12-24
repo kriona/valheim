@@ -164,6 +164,9 @@ namespace VikingVillages.Tests
 			b.Stored["Bread"] = 31;
 			b.LoxMeatShort = 4;
 			Assert.Empty(CityLedger.Differences(a, b));
+			b.Kept[CityFood.DeerMeat] = 200;
+			Assert.Equal(new[] { "deer meat needed" }, CityLedger.Differences(a, b));
+			b.Kept.Remove(CityFood.DeerMeat);
 			b.Food = CityFood.Level.VeryLow;
 			b.LoxMeatShort = 0;
 			b.Lying["Cloudberry"] = 100;

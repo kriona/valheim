@@ -91,6 +91,59 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Works out how much deer meat a city's Hunters go on a hunt for - how much less it has than they keep it stocked
+		/// with (see CityFood.DeerMeatWanted), what its quests are bringing home included (see DeerMeatHeld)
+		/// </summary>
+		/// <param name="ledger">The city's ledger (see CityLedger), or null</param>
+		/// <returns>How much, or 0 when it needs none</returns>
+		internal static int HuntDeer(CityLedger ledger)
+		{
+			return((ledger != null) ? System.Math.Max(0, CityLedger.Get(ledger.Kept, CityFood.DeerMeat) - DeerMeatHeld(ledger)) : 0);
+		}
+
+		/// <summary>
+		/// Counts the deer meat that goes toward what a city's Hunters keep it stocked with - the raw meat it has or will
+		/// soon, and on the feast diet the cooked meat of its stockpile too
+		/// </summary>
+		/// <param name="ledger">The city's ledger</param>
+		/// <returns>How much</returns>
+		private static int DeerMeatHeld(CityLedger ledger)
+		{
+			int raw = ledger.Usable(CityFood.DeerMeat) + CityLedger.Get(ledger.OnTheWay, CityFood.DeerMeat);
+			return(raw + ((ledger.Diet == CityFood.Diet.Feast) ? ledger.Usable(CityFood.CookedDeerMeat) : 0));
+		}
+
+		/// <summary>
+		/// Works out how much meat a city's Hunters go on hunts for in all, lox and deer (see Hunt and HuntDeer)
+		/// </summary>
+		/// <param name="ledger">The city's ledger (see CityLedger), or null</param>
+		/// <returns>How much, or 0 when it needs no hunt</returns>
+		internal static int HuntMeat(CityLedger ledger)
+		{
+			return(Hunt(ledger) + HuntDeer(ledger));
+		}
+
+		/// <summary>
+		/// Works out the share of the lox meat a city wants that it has, what its quests are bringing home included
+		/// </summary>
+		/// <param name="ledger">The city's ledger (see CityLedger), or null</param>
+		/// <returns>The share, from 0 to 1, and 1 with no ledger</returns>
+		internal static float LoxMeatShare(CityLedger ledger)
+		{
+			return((ledger != null) ? ShareHeld(ledger.Usable(CityFood.LoxMeat) + CityLedger.Get(ledger.OnTheWay, CityFood.LoxMeat), Hunt(ledger)) : 1f);
+		}
+
+		/// <summary>
+		/// Works out the share of the deer meat a city wants that it has, what its quests are bringing home included
+		/// </summary>
+		/// <param name="ledger">The city's ledger (see CityLedger), or null</param>
+		/// <returns>The share, from 0 to 1, and 1 with no ledger</returns>
+		internal static float DeerMeatShare(CityLedger ledger)
+		{
+			return((ledger != null) ? ShareHeld(DeerMeatHeld(ledger), HuntDeer(ledger)) : 1f);
+		}
+
+		/// <summary>
 		/// The wood a city's Woodcutters go on quests for until every chest keeping it is full (see WantsWood)
 		/// </summary>
 		internal const string Wood = "Wood";
@@ -140,25 +193,25 @@ namespace VikingVillages
 		private const string Onion = "Onion";
 
 		/// <summary>
-		/// Checks whether a city is shorter of onions or barley than of lox meat, so an Adventurer putting food first
-		/// tries Farmer ahead of Hunter - each going by the share of what the city wants of it that it has, what its quests
-		/// are bringing home included (see ShareHeld). It wants the Cookhouse's chests of lox meat and onions full, the
-		/// onions the farm can spare counting toward theirs, and barley enough to replant its fields with
+		/// Checks whether a city is shorter of onions or barley than of lox or deer meat, so an Adventurer putting food
+		/// first tries Farmer ahead of Hunter - each going by the share of what the city wants of it that it has, what its
+		/// quests are bringing home included (see ShareHeld). It wants the Cookhouse's chests of lox meat and onions full,
+		/// the onions the farm can spare counting toward theirs, the deer meat its Hunters keep it stocked with (see
+		/// CityFood.DeerMeatWanted), and barley enough to replant its fields with
 		/// </summary>
 		/// <param name="ledger">The city's ledger (see CityLedger), or null</param>
-		/// <returns>True when it is, false when it's as short of lox meat</returns>
+		/// <returns>True when it is, false when it's as short of either meat</returns>
 		internal static bool FarmFirst(CityLedger ledger)
 		{
 			if (ledger == null)
 			{
 				return(false);
 			}
-			int loxMeat = ledger.Usable(CityFood.LoxMeat) + CityLedger.Get(ledger.OnTheWay, CityFood.LoxMeat);
 			int onions = ledger.Usable(Onion) + CityLedger.Get(ledger.OnTheWay, Onion);
 			int onionsShort = CityLedger.Get(ledger.FetchRoom, Onion) - CityLedger.Get(ledger.FarmSpare, Onion) - CityLedger.Get(ledger.OnTheWay, Onion);
 			int barley = ledger.Usable(FoodTrade.Barley) + CityLedger.Get(ledger.OnTheWay, FoodTrade.Barley);
 			int barleyShort = CityLedger.Get(ledger.HeldBack, FoodTrade.Barley) - barley;
-			return(System.Math.Min(ShareHeld(onions, onionsShort), ShareHeld(barley, barleyShort)) < ShareHeld(loxMeat, Hunt(ledger)));
+			return(System.Math.Min(ShareHeld(onions, onionsShort), ShareHeld(barley, barleyShort)) < System.Math.Min(LoxMeatShare(ledger), DeerMeatShare(ledger)));
 		}
 
 		/// <summary>
@@ -199,7 +252,7 @@ namespace VikingVillages
 			}
 			if (profession == CityProfessions.Profession.Hunter)
 			{
-				return(Hunt(ledger) > 0);
+				return(HuntMeat(ledger) > 0);
 			}
 			return(profession == CityProfessions.Profession.Forager && Forage(ledger).Count > 0);
 		}

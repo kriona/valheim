@@ -112,6 +112,51 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that on the deer diet the Hunters go for the raw deer meat the pantry has room for, less what's on the
+		/// way, however much is cooked
+		/// </summary>
+		[Fact]
+		public void HuntsDeerForThePantry()
+		{
+			CityLedger ledger = new CityLedger { Diet = CityFood.Diet.Deer };
+			Assert.Equal(0, CityNeeds.HuntDeer(ledger));
+			ledger.Kept[CityFood.DeerMeat] = CityFood.DeerMeatWanted(CityFood.Diet.Deer, 200, 52);
+			ledger.Stored[CityFood.CookedDeerMeat] = 300;
+			ledger.Stored[CityFood.DeerMeat] = 50;
+			Assert.Equal(150, CityNeeds.HuntDeer(ledger));
+			Assert.Equal(0.25f, CityNeeds.DeerMeatShare(ledger));
+			ledger.LoxMeatShort = 40;
+			Assert.Equal(190, CityNeeds.HuntMeat(ledger));
+			ledger.OnTheWay[CityFood.DeerMeat] = 160;
+			Assert.Equal(0, CityNeeds.HuntDeer(ledger));
+			Assert.Equal(1f, CityNeeds.DeerMeatShare(ledger));
+			Assert.Equal(0, CityNeeds.HuntDeer(null));
+			Assert.Equal(0, CityNeeds.HuntMeat(null));
+			Assert.Equal(1f, CityNeeds.DeerMeatShare(null));
+			Assert.Equal(1f, CityNeeds.LoxMeatShare(null));
+		}
+
+		/// <summary>
+		/// Checks that on the feast diet the Hunters go for deer only while the emergency stockpile is short, the raw deer
+		/// meat waiting to be cooked counting toward it
+		/// </summary>
+		[Fact]
+		public void HuntsDeerForTheStockpileOnTheFeastDiet()
+		{
+			CityLedger ledger = new CityLedger { Diet = CityFood.Diet.Feast };
+			ledger.Kept[CityFood.DeerMeat] = CityFood.DeerMeatWanted(CityFood.Diet.Feast, 200, 52);
+			ledger.Stored[CityFood.CookedDeerMeat] = 260;
+			Assert.Equal(0, CityNeeds.HuntDeer(ledger));
+			ledger.Stored[CityFood.CookedDeerMeat] = 160;
+			Assert.Equal(100, CityNeeds.HuntDeer(ledger));
+			ledger.Stored[CityFood.DeerMeat] = 70;
+			Assert.Equal(30, CityNeeds.HuntDeer(ledger));
+			ledger.OnTheWay[CityFood.DeerMeat] = 30;
+			Assert.Equal(0, CityNeeds.HuntDeer(ledger));
+			Assert.Equal(0, CityFood.DeerMeatWanted(CityFood.Diet.Feast, 0, 52));
+		}
+
+		/// <summary>
 		/// Checks that the Woodcutters go for wood while the chests have room for a trip's worth, and while food is low only
 		/// once wood is low too
 		/// </summary>
@@ -174,6 +219,11 @@ namespace VikingVillages.Tests
 			Assert.True(CityNeeds.FarmFirst(ledger));
 			ledger.FarmSpare["Onion"] = 900;
 			Assert.False(CityNeeds.FarmFirst(ledger));
+			ledger.OnTheWay["Barley"] = 0;
+			Assert.True(CityNeeds.FarmFirst(ledger));
+			ledger.Kept[CityFood.DeerMeat] = 200;
+			ledger.Stored[CityFood.DeerMeat] = 20;
+			Assert.False(CityNeeds.FarmFirst(ledger));
 		}
 
 		/// <summary>
@@ -203,6 +253,10 @@ namespace VikingVillages.Tests
 			Assert.False(CityNeeds.QuestWork(ledger, CityProfessions.Profession.Hunter));
 			ledger.Food = CityFood.Level.Low;
 			Assert.True(CityNeeds.FoodFirst(ledger));
+			Assert.True(CityNeeds.QuestWork(ledger, CityProfessions.Profession.Hunter));
+			ledger.LoxMeatShort = 0;
+			Assert.False(CityNeeds.QuestWork(ledger, CityProfessions.Profession.Hunter));
+			ledger.Kept[CityFood.DeerMeat] = 200;
 			Assert.True(CityNeeds.QuestWork(ledger, CityProfessions.Profession.Hunter));
 			Assert.False(CityNeeds.QuestWork(ledger, CityProfessions.Profession.Forager));
 			Assert.False(CityNeeds.QuestWork(ledger, CityProfessions.Profession.Woodcutter));

@@ -116,7 +116,7 @@ namespace VikingVillages
 		/// <param name="own">The viking's own profession</param>
 		/// <param name="profession">The profession</param>
 		/// <param name="veryLow">True when the city's food is very low</param>
-		/// <param name="hunt">How much lox meat the city needs a hunt for (see CityNeeds.Hunt)</param>
+		/// <param name="hunt">How much meat the city needs hunts for (see CityNeeds.HuntMeat)</param>
 		/// <returns>True when it does</returns>
 		internal static bool TakesUpHunt(CityProfessions.Profession own, CityProfessions.Profession profession, bool veryLow, int hunt)
 		{

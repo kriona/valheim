@@ -1576,11 +1576,12 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Finds a quest for a city's Hunters or Foragers - a hunt while it needs lox meat past what its quests are
-		/// bringing home (see CityNeeds.Hunt), then a forage for the first plant its chests have room for (see
-		/// CityNeeds.Forage). These quests are the only way they get either, since a city's Hunters hunt nothing past its
-		/// ground and its Foragers pick nothing wild at home. Each goes only with its profession (see CityQuests), so
-		/// neither takes anyone from the city's other quests
+		/// Finds a quest for a city's Hunters or Foragers - a hunt while it needs lox or deer meat past what its quests
+		/// are bringing home (see CityNeeds.Hunt and CityNeeds.HuntDeer), for the one it has the smaller share of first
+		/// and leaving Hunters for the other (see CityQuests.HuntParty), then a forage for the first plant its chests have
+		/// room for (see CityNeeds.Forage). These quests are the only way they get either, since a city's Hunters hunt
+		/// nothing past its ground and its Foragers pick nothing wild at home. Each goes only with its profession (see
+		/// CityQuests), so neither takes anyone from the city's other quests
 		/// </summary>
 		/// <param name="village">The city</param>
 		/// <param name="book">Every way to get each item</param>
@@ -1589,9 +1590,20 @@ namespace VikingVillages
 		private static Choice CityGatherChoice(Village village, ResourceBook book, VillageHoldings holdings)
 		{
 			CityLedger ledger = CityLedger.Of(village);
+			int deerMeat = CityNeeds.HuntDeer(ledger);
+			List<Choice> hunts = new List<Choice>();
 			if (CityNeeds.Hunt(ledger) > 0)
 			{
-				Choice hunt = Spared(village, Possible(book, holdings, QuestKind.Hunt, "", 0));
+				hunts.Add(Possible(book, holdings, QuestKind.Hunt, "", 0));
+			}
+			if (deerMeat > 0)
+			{
+				bool first = (CityNeeds.DeerMeatShare(ledger) <= CityNeeds.LoxMeatShare(ledger));
+				hunts.Insert((first ? 0 : hunts.Count), Possible(book, holdings, QuestKind.Hunt, CityFood.DeerMeat, deerMeat));
+			}
+			foreach (Choice possible in hunts)
+			{
+				Choice hunt = Spared(village, possible);
 				if (hunt != null)
 				{
 					return(hunt);
@@ -2348,7 +2360,8 @@ namespace VikingVillages
 		/// that lack it first (see Lacks), then the ones with a tool good enough for it, then the toughest by their
 		/// health, armor and weapon (see QuestToughness), or on a foraging or trading trip the healthiest - and the tool
 		/// each takes, as many as the village can spare (see QuestRules.GroupSize), as few as one
-		/// on a city's forage to the Meadows (see CityQuests.ForageParty), and on a trip for pockets, every viking it buys them for (see
+		/// on a city's forage to the Meadows (see CityQuests.ForageParty), on a city's hunt leaving Hunters for its other
+		/// hunt (see CityQuests.HuntParty), and on a trip for pockets, every viking it buys them for (see
 		/// QuestRules.PocketsGroup), in a city by its order (see CityGearOrder), with one of the Watch or Farm Guards at
 		/// most (see CityGuardRelief.InLine). A city's Merchant takes their spouse
 		/// along ahead of the other Adventurers (see CityQuests.SpouseFirst). Who goes of NPC and PC vikings is picked by
@@ -2417,8 +2430,9 @@ namespace VikingVillages
 			int questBiome = QuestGame.QuestBiomeOf(kind, (item ?? ""), biome, RouteBiome(village, kind, (item ?? "")), Mathf.Max(rule.MinBiome, source.MinBiome));
 			List<Humanoid> fit = new List<Humanoid>();
 			bool cityVeryLow = (village.IsCity() && CityFood.Of(village) == CityFood.Level.VeryLow);
-			// While its food is very low, a city's Adventurers join its hunts for lox meat (see CityQuests.JoinsFoodHunt)
-			bool foodHunt = (cityVeryLow && kind == QuestKind.Hunt && string.IsNullOrEmpty(item));
+			// While its food is very low, a city's Adventurers join its hunts for lox and deer meat (see
+			// CityQuests.JoinsFoodHunt)
+			bool foodHunt = (cityVeryLow && kind == QuestKind.Hunt && (string.IsNullOrEmpty(item) || item == CityFood.DeerMeat));
 			bool farmFirst = (foodHunt && CityNeeds.FarmFirst(CityLedger.Of(village)));
 			foreach (Character character in vikings)
 			{
@@ -2546,7 +2560,14 @@ namespace VikingVillages
 				int spare = Mathf.Min(fit.Count, vikings.Count - QuestRules.MinHome);
 				needed = Mathf.Min(needed, CityQuests.ForageParty(questBiome, rule.VikingsFor(biome), spare, CityQuests.CloudberriesWait((item ?? ""), wanted, gone)));
 			}
-			int size = QuestRules.GroupSize(rule, biome, ((source.Tool != ToolKind.None) ? carried + chestTools.Count : 0), fit.Count, vikings.Count, village.IsCity(), needed, taken.Count);
+			int available = fit.Count;
+			if (village.IsCity() && kind == QuestKind.Hunt)
+			{
+				// A hunt leaves Hunters for the city's other hunt, so its hunts for lox and for deer can be out together
+				List<string> gone = others.FindAll((QuestRecord other) => other.Kind == QuestKind.Hunt).ConvertAll((QuestRecord other) => other.Item);
+				available = CityQuests.HuntParty((item ?? ""), CityLedger.Of(village), rule.VikingsFor(biome), Mathf.Min(fit.Count, vikings.Count - QuestRules.MinHome), gone);
+			}
+			int size = QuestRules.GroupSize(rule, biome, ((source.Tool != ToolKind.None) ? carried + chestTools.Count : 0), available, vikings.Count, village.IsCity(), needed, taken.Count);
 			if (size <= 0)
 			{
 				why = "it can't spare the vikings for it, with " + fit.Count + " of its " + vikings.Count + " fit to go";

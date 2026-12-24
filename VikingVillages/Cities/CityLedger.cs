@@ -497,8 +497,8 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Lists the ways two ledgers differ that a city's rules go by - the food level, whether it needs lox meat,
-		/// whether its Foragers would go for each plant and whether its Woodcutters would go for wood
+		/// Lists the ways two ledgers differ that a city's rules go by - the food level, whether it needs lox meat
+		/// or a hunt for deer, whether its Foragers would go for each plant and whether its Woodcutters would go for wood
 		/// </summary>
 		/// <param name="a">One ledger</param>
 		/// <param name="b">The other</param>
@@ -513,6 +513,10 @@ namespace VikingVillages
 			if ((a.LoxMeatShort > 0) != (b.LoxMeatShort > 0))
 			{
 				differs.Add("lox meat needed");
+			}
+			if ((CityNeeds.HuntDeer(a) > 0) != (CityNeeds.HuntDeer(b) > 0))
+			{
+				differs.Add("deer meat needed");
 			}
 			foreach (string plant in CityNeeds.Foraged)
 			{

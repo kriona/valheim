@@ -297,7 +297,7 @@ namespace VikingVillages
 		/// Finds the nearest prey within HuntReach of the village that no other viking is after and with no enemy near it
 		/// but what a hunter doesn't mind (see IgnoredByHunter), so dangerous prey is only hunted alone - only in the
 		/// village while the viking may not leave it (see MayLeave), wild prey only on a city's own ground, whose Hunters
-		/// go on quests for it (see CityNeeds.Hunt), and out in deep water only for an archer. For resin it's the prey
+		/// go on quests for it (see CityNeeds.HuntMeat), and out in deep water only for an archer. For resin it's the prey
 		/// expected to drop the most of it, and the nearest of those expected to drop as much (see HuntPrey.Compare)
 		/// </summary>
 		/// <param name="archer">Whether the viking is an archer, which also hunts the prey only archers hunt (see

@@ -80,7 +80,7 @@ namespace VikingVillages
 			}
 			foreach (CityProfessions.Profession profession in candidates)
 			{
-				bool hunts = CityDayWork.TakesUpHunt(own, profession, veryLow, CityNeeds.Hunt(ledger));
+				bool hunts = CityDayWork.TakesUpHunt(own, profession, veryLow, CityNeeds.HuntMeat(ledger));
 				Job work = (hunts ? null : TryDayWork(profession));
 				if (hunts || work != null)
 				{

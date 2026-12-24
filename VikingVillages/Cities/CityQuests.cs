@@ -122,14 +122,14 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Checks whether a Viking joins a city's hunt for lox meat before taking up Hunter for the day - an Adventurer
+		/// Checks whether a Viking joins a city's hunt for meat before taking up Hunter for the day - an Adventurer
 		/// who has taken up nothing that day, while the city's food is very low and it isn't shorter of what the fields
 		/// grow. Hunts are picked overnight and set out before the Adventurers' work time starts
 		/// </summary>
 		/// <param name="own">Their own profession</param>
 		/// <param name="day">The profession they took up for the day, or None</param>
 		/// <param name="veryLow">True when the city's food is very low</param>
-		/// <param name="farmFirst">True when the city is shorter of onions or barley than of lox meat (see
+		/// <param name="farmFirst">True when the city is shorter of onions or barley than of lox or deer meat (see
 		/// CityNeeds.FarmFirst)</param>
 		/// <returns>True when they do</returns>
 		internal static bool JoinsFoodHunt(CityProfessions.Profession own, CityProfessions.Profession day, bool veryLow, bool farmFirst)
@@ -254,6 +254,60 @@ namespace VikingVillages
 			}
 			int free = (cloudberriesWait ? spare - party : spare);
 			return(System.Math.Max(1, System.Math.Min(party, free)));
+		}
+
+		/// <summary>
+		/// About how much deer meat one Hunter brings home from a deer hunt
+		/// </summary>
+		internal const int DeerMeatHaul = 25;
+
+		/// <summary>
+		/// Works out how many Vikings a city's hunt takes of those it can spare, leaving the rest for its other hunt while
+		/// that has yet to go, even when the last of it has only just come back (see SplitHunters) - its hunts for lox meat
+		/// and for deer meat leaving Vikings for each other, and a hunt for anything else, like lox pelts, leaving them for
+		/// the deer hunt. A deer hunt takes no more than bring home the deer meat the city needs, at DeerMeatHaul each
+		/// </summary>
+		/// <param name="item">The prefab name of what the hunt is for, or "" for lox meat</param>
+		/// <param name="ledger">The city's ledger, or null</param>
+		/// <param name="party">The fewest Vikings a hunt takes (see QuestRule.VikingsFor)</param>
+		/// <param name="spare">How many Vikings fit to go the city can spare</param>
+		/// <param name="gone">What the city's other hunts, out or waiting to set out, are for</param>
+		/// <returns>How many</returns>
+		internal static int HuntParty(string item, CityLedger ledger, int party, int spare, List<string> gone)
+		{
+			bool deer = (item == CityFood.DeerMeat);
+			float loxLacking = 1f - CityNeeds.LoxMeatShare(ledger);
+			float deerLacking = 1f - CityNeeds.DeerMeatShare(ledger);
+			int deerMost = System.Math.Max(party, (CityNeeds.HuntDeer(ledger) + DeerMeatHaul - 1) / DeerMeatHaul);
+			if (deer)
+			{
+				return(SplitHunters(party, spare, deerLacking, (gone.Contains("") ? 0f : loxLacking), deerMost, int.MaxValue));
+			}
+			return(SplitHunters(party, spare, ((item.Length == 0) ? loxLacking : 1f), (gone.Contains(CityFood.DeerMeat) ? 0f : deerLacking), int.MaxValue, deerMost));
+		}
+
+		/// <summary>
+		/// Splits the Vikings a city can spare between two hunts by how short it is of what each is for - at least a
+		/// party to each, and what one has no use for to the other. With too few for a party each, this hunt takes all it
+		/// has use for
+		/// </summary>
+		/// <param name="party">The fewest Vikings a hunt takes</param>
+		/// <param name="spare">How many Vikings the city can spare</param>
+		/// <param name="lacking">The share the city lacks of what this hunt is for, from 0 to 1</param>
+		/// <param name="otherLacking">The share it lacks of what the other is for, or 0 when that needs no Vikings</param>
+		/// <param name="most">The most Vikings this hunt has use for</param>
+		/// <param name="otherMost">The most the other has use for</param>
+		/// <returns>How many go on this hunt</returns>
+		internal static int SplitHunters(int party, int spare, float lacking, float otherLacking, int most, int otherMost)
+		{
+			if (otherLacking <= 0f || spare < party * 2)
+			{
+				return(System.Math.Min(spare, most));
+			}
+			int share = (int)System.Math.Round(spare * lacking / (lacking + otherLacking));
+			share = System.Math.Max(party, System.Math.Min(spare - party, share));
+			share = System.Math.Max(share, spare - otherMost);
+			return(System.Math.Min(share, most));
 		}
 
 		/// <summary>

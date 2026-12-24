@@ -220,6 +220,60 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks how the Vikings a city can spare split between two hunts - by how short it is of each, at least a party
+		/// of 3 to each, and what one has no use for to the other
+		/// </summary>
+		/// <param name="spare">How many it can spare</param>
+		/// <param name="lacking">The share it lacks of what the hunt is for</param>
+		/// <param name="otherLacking">The share it lacks of what the other is for</param>
+		/// <param name="most">The most the hunt has use for</param>
+		/// <param name="otherMost">The most the other has use for</param>
+		/// <param name="expected">How many go</param>
+		[Theory]
+		[InlineData(12, 0.5f, 0.5f, 100, 100, 6)]
+		[InlineData(12, 0.75f, 0.25f, 100, 100, 9)]
+		[InlineData(12, 1f, 0.01f, 100, 100, 9)]
+		[InlineData(12, 0.01f, 1f, 100, 100, 3)]
+		[InlineData(12, 0.5f, 0.5f, 4, 100, 4)]
+		[InlineData(12, 0.5f, 0.5f, 100, 4, 8)]
+		[InlineData(12, 0.5f, 0f, 100, 100, 12)]
+		[InlineData(12, 0.5f, 0f, 5, 100, 5)]
+		[InlineData(6, 0.9f, 0.1f, 100, 100, 3)]
+		[InlineData(5, 0.5f, 0.5f, 100, 100, 5)]
+		[InlineData(5, 0.5f, 0.5f, 4, 100, 4)]
+		[InlineData(2, 0.5f, 0.5f, 100, 100, 2)]
+		public void SplitsHuntersByWhatsShort(int spare, float lacking, float otherLacking, int most, int otherMost, int expected)
+		{
+			Assert.Equal(expected, CityQuests.SplitHunters(3, spare, lacking, otherLacking, most, otherMost));
+		}
+
+		/// <summary>
+		/// Checks that a city's hunts for lox and for deer share all its Hunters whichever is picked first, that the one
+		/// picked once the other is out takes those left, and that a hunt for something else leaves Hunters for the deer
+		/// </summary>
+		[Fact]
+		public void HuntsLoxAndDeerTogether()
+		{
+			List<string> none = new List<string>();
+			CityLedger ledger = new CityLedger { LoxMeatShort = 800 };
+			ledger.Stored[CityFood.LoxMeat] = 800;
+			ledger.Kept[CityFood.DeerMeat] = 200;
+			ledger.Stored[CityFood.DeerMeat] = 70;
+			int deer = CityQuests.HuntParty(CityFood.DeerMeat, ledger, 3, 12, none);
+			Assert.Equal(6, deer);
+			Assert.Equal(6, CityQuests.HuntParty("", ledger, 3, 12, none));
+			Assert.Equal(6, CityQuests.HuntParty("", ledger, 3, 12 - deer, new List<string> { CityFood.DeerMeat }));
+			// 130 deer meat takes 6 Hunters, so the lox hunt has the rest of a full 17
+			Assert.Equal(6, CityQuests.HuntParty(CityFood.DeerMeat, ledger, 3, 17, none));
+			Assert.Equal(11, CityQuests.HuntParty("", ledger, 3, 17, none));
+			Assert.Equal(11, CityQuests.HuntParty("LoxPelt", ledger, 3, 17, none));
+			ledger.Stored[CityFood.DeerMeat] = 200;
+			Assert.Equal(17, CityQuests.HuntParty("", ledger, 3, 17, none));
+			Assert.Equal(17, CityQuests.HuntParty("LoxPelt", ledger, 3, 17, none));
+			Assert.Equal(17, CityQuests.HuntParty("", null, 3, 17, none));
+		}
+
+		/// <summary>
 		/// A Viking fit to go on a quest - their name, profession and spouse's name, or "" for none
 		/// </summary>
 		private class Candidate

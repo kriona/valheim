@@ -69,7 +69,8 @@ The food level, lox meat needed and forage room are read from the city's ledger 
 | A cook's source chest room (`SourceRoom`, `CityWorkOrders.MakeRoom`) | Room in that one chest, less what's on the way | Anything above 0 | Whether the Chef or Baker makes a food. Their only "enough" |
 | The planting hold-back (`FieldHeld`, the city's from `CountReserve`) | What every spot of the fields takes to plant, whatever is growing on it | Onions or barley in usable chests (`Stored`) and other vikings' packs | Whether the Chef makes onion soup, and whether barley goes to the windmills |
 | Lox meat needed (`CityFood.LoxMeatNeeded`, counted by `CityFood.LoxMeatShort`) | Raw lox meat in loaded chests | All of Cookhouse:3's room, about 1,600 | Slaughter |
-| Hunt need (`CityNeeds.Hunt`) | Raw lox meat in loaded chests, plus what quests out bring home | All of Cookhouse:3's room, about 1,600 | Hunt quests |
+| Lox hunt need (`CityNeeds.Hunt`) | Raw lox meat in loaded chests, plus what quests out bring home | All of Cookhouse:3's room, about 1,600 | Hunt quests for lox |
+| Deer hunt need (`CityNeeds.HuntDeer`) | Raw deer meat in chests, carried and lying in the city, plus what quests out bring home. On the feast diet, the cooked deer meat too, but not what's been delivered | The pantry's 200 raw, or on the feast diet, the emergency stockpile of 5 for each viking on the PC diet (`CityFood.DeerMeatWanted`) | Hunt quests for deer |
 | Forage room (`CityNeeds.Forage`) | Chests, carried and lying in the city, less what the delivery chests hold, plus what quests out bring home | The room of the chests keeping it, leaving out the delivery chests (`CityNeeds.KeptLimit`) | Forage quests |
 | Barley to buy (`FoodTrade.BarleyToBuy`, from `VillageQuests.BarleyChoice`) | Barley in chests, carried and lying in the city, plus what quests out bring home | The planting hold-back's barley, short by at least 50, up to what the coins pay for at 2 each and, as they set out, what the two going can carry | Buy barley quests (see [Buying Barley](QUESTS.md#buying-barley) in QUESTS.md) |
 | Meals to trade for (`CityWorkOrders.MealsToBuy`, from `VillageQuests.MealsChoice`) | The food level's meals, plus those quests out bring home | 3 days of meals while food is low, short by at least 10, up to what the coins and spare treasure pay for and, as they set out, what the Merchant can carry | Trade for food quests (see [Trading at a Village](#trading-at-a-village)) |
@@ -250,13 +251,14 @@ There is no Baker fetch and no handoff from the Chef. The Baker's lox meat is th
 ## Hunters
 
 - At home, a city's Hunters hunt only prey that wanders onto the city's own ground, which is rare (`FindPrey`)
-- They bring in meat on hunt quests, picked while lox meat is needed (`VillageQuests.CityGatherChoice`)
-- One food hunt can be out at a time. It takes 3 Hunters or more, and every fit one goes as long as 2 Vikings stay home (`QuestRules.GroupSize`)
+- They bring in meat on hunt quests, one for lox and one for deer, each picked while that meat is needed (`VillageQuests.CityGatherChoice`)
+- Both can be out at once, but never two for the same meat. Each takes 3 Hunters or more, and 2 Vikings always stay home (`QuestRules.GroupSize`)
+- The fit Hunters are split by the share the city lacks of each meat (`CityQuests.HuntParty`). The deer hunt takes no more than the city needs, at 25 deer meat each, and the lox hunt gets the rest. A hunt leaves the other's share home even while the other rests
 - A Hunter holding an urgent work order stays home (`CityWorkOrders.KeepsHome`)
 - While food is very low, Adventurers who took up Hunter go along (`CityQuests.JoinsFoodHunt`). One stays home when a trip for barley or meals needs an Adventurer
 - A hunt rests a quarter of a day after it comes home before another can go (`QuestRules.RestOf`)
 - A hunt has no limit on its haul. Plains-22's brought home about 65 lox meat each, 1,037 in all
-- Meat goes into Cookhouse:3, or Farmhouse:9 when that's full
+- Lox meat goes into Cookhouse:3, or Farmhouse:9 when that's full. Deer meat goes into the pantry, Cookhouse:2, or Storage_Hall:10 and 11 when that's full
 
 A city picks its quests at any hour, and they set out until 14:24 (`VillageQuests.CanSetOutNow`). Quests going by road set out from 6:00, once the gates are fully open (`VillageQuests.WaitsForGates`). Quests going through a portal can set out from 5:00, once everyone going is up (`CityQuests.SetsOutByPortal`). Either way, each Viking starts getting ready to leave as soon as their wake-up is done (`FindWakeUpWork`). For one through a portal picked before 5:00, everyone going gets up at 5:00 that morning (`CityEarlyRise`). One picked later waits for the last of them, up between 6:00 and 6:30. Hunts and forages also need enough daylight left to be home before night.
 
@@ -303,7 +305,7 @@ While food is low, the Merchant and an Adventurer go to a Plains village to trad
 PC Adventurers, Hunters, Woodcutters and the Forager can take up another profession when their own has nothing to do (`FindDayWork`, `CityDayWork.Candidates`):
 - It's tried once their own work finds nothing, every 60s
 - The candidates are Hunter, Forager, Farmer, Woodcutter and Maintenance Worker, in a shuffled order. While food is low, Hunter comes first when the city needs a hunt and Forager when it needs a forage (`CityNeeds.QuestWork`), then the others with work orders open, then the rest (`CityDayWork.OrdersFirst`)
-- When food is very low, an Adventurer tries only Hunter and Farmer. Farmer comes first when the city has a smaller share of the onions or barley it wants than of the lox meat (`CityNeeds.FarmFirst`). It wants the Cookhouse's chests of lox meat and onions full, and the barley its fields hold back
+- When food is very low, an Adventurer tries only Hunter and Farmer. Farmer comes first when the city has a smaller share of the onions or barley it wants than of the lox or deer meat (`CityNeeds.FarmFirst`). It wants the Cookhouse's chests of lox meat and onions full, the deer meat its hunts go by, and the barley its fields hold back
 - When food is very low, a Forager or Woodcutter puts Hunter and Farmer ahead of the shuffled rest, though a needed profession or one with work orders still comes first
 - The first that finds any chore at that moment is kept for the day
 - A Woodcutter takes up none until 14:24 while the city wants wood (`CityDayWork.WaitsForTrees`)
@@ -414,7 +416,7 @@ Marked **(guess)** where the code reading doesn't settle the effect, **Fixed** w
 
 15. **The Chef's regular farm fetch is nearly always onions.** Partly fixed: the fetch goes for lox meat when the onions can't be fetched, as when Cookhouse:0 is full, the farm has none to spare or the Maintenance Worker holds the onion order (`FindFetchWork`). The Maintenance Worker fetches lox meat too. Onions still come first otherwise. Plains-22 fetched 1,395 onions and no lox meat. Little lox meat sits in Farmhouse:9 anyway, so the effect is small **(guess)**
 
-16. **One hunt at a time.** Partly fixed: every fit Hunter goes on the hunt (`QuestRules.GroupSize`). Only one food hunt can still be out, it rests a quarter day after coming home, and it sets out by 14:24. In Plains-22 at most 5 Hunters went, about one hunt a day, around 65 lox meat, while the others did something else
+16. **One hunt at a time.** Partly fixed: every fit Hunter goes on a hunt (`QuestRules.GroupSize`), split between one for lox and one for deer (`CityQuests.HuntParty`). Only one of each can be out, it rests a quarter day after coming home, and it sets out by 14:24. In Plains-22 at most 5 Hunters went, about one hunt a day, around 65 lox meat, while the others did something else
 
 ### Cooking
 
