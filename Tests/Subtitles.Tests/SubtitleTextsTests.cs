@@ -101,6 +101,39 @@ namespace Subtitles.Tests
 		}
 
 		[Fact]
+		public void ListsEnglishFirstThenEachTranslation()
+		{
+			List<string> languages = TranslationFiles.Languages();
+			Assert.Equal("English", languages[0]);
+			foreach (string language in languages.GetRange(1, languages.Count - 1))
+			{
+				Assert.NotEqual("", TranslationFiles.ReadEmbedded("Translations/" + language + ".po"));
+			}
+		}
+
+		[Fact]
+		public void ReadsALanguagesColumnOfTheGamesTexts()
+		{
+			List<List<string>> rows = new List<List<string>>
+			{
+				new List<string> { "", "English", "Swedish", "German\r" },
+				new List<string> { "enemy_wolf", "Wolf", "Varg", "Der Wolf\r" },
+				new List<string> { "enemy_troll", "Troll", "Troll", "\r" },
+				new List<string> { "//comment", "a", "b", "c" },
+				new List<string> { "enemy_short", "Short" },
+				new List<string> { "" }
+			};
+			Dictionary<string, string> texts = new Dictionary<string, string> { { "enemy_wolf", "earlier" } };
+			GameTexts.AddRows(texts, rows, "German");
+			Assert.Equal(2, texts.Count);
+			Assert.Equal("Der Wolf", texts["enemy_wolf"]);
+			Assert.Equal("Troll", texts["enemy_troll"]);
+			Dictionary<string, string> unknown = new Dictionary<string, string>();
+			GameTexts.AddRows(unknown, rows, "Klingon");
+			Assert.Empty(unknown);
+		}
+
+		[Fact]
 		public void HiddenSubtitlesIgnoreCaseAndSpaces()
 		{
 			HashSet<string> hidden = Settings.ParseHidden(" Distant thunder, ,raven flapping");

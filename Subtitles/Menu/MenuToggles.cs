@@ -90,7 +90,8 @@ namespace Subtitles
 		}
 
 		/// <summary>
-		/// Puts the option's label into words, with a line below it when the subtitles aren't in the game's language
+		/// Puts the option's label into words, with a line below it when the game's language has no translation and
+		/// the player hasn't chosen another
 		/// </summary>
 		/// <remarks>
 		/// The line is always in English, since it only shows for languages without a translation. Its smaller text fits
@@ -99,7 +100,7 @@ namespace Subtitles
 		/// <returns>The label</returns>
 		private string Label()
 		{
-			string label = translations.Texts.Compose(null, LabelToken);
+			string label = translations.MenuText(LabelToken);
 			string language = translations.UnsupportedLanguage;
 			return((language == null) ? label : label + "\n<size=85%>(English - " + language + " is not supported)</size>");
 		}

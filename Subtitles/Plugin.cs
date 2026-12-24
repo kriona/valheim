@@ -34,15 +34,16 @@ namespace Subtitles
 		private void Awake()
 		{
 			ModSwitch.Bind(Config);
-			settings = new Settings(Config);
+			settings = new Settings(Config, TranslationFiles.Languages());
 			SubtitleList list = new SubtitleList();
-			translations = new TranslationFiles(() => Listener.ForgetTexts());
+			translations = new TranslationFiles(() => settings.ForcedLanguage, () => Listener.ForgetTexts());
 			alerts = new CreatureAlerts();
 			Listener = new SoundListener(settings, list, translations, new SoundRules(TranslationFiles.ReadEmbedded("Sounds.txt")), alerts);
 			panel = new SubtitlePanel(settings, list);
 			watcher = new ConfigWatcher(Config, Logger, PluginName);
 			Toggles = new MenuToggles(translations, () => settings.ShowSubtitles.Value, SetShown);
 			settings.ShowSubtitles.SettingChanged += (sender, args) => OnSwitched(IsShowing());
+			settings.ForceLanguage.SettingChanged += (sender, args) => translations.Forget();
 			ModSwitch.Start(PluginGuid, OnSwitched);
 			Logger.LogInfo(PluginName + " " + PluginVersion + " loaded");
 		}
