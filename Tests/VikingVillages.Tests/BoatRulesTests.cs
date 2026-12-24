@@ -61,21 +61,21 @@ namespace VikingVillages.Tests
 		[Fact]
 		public void SwimmingLastsAsLongAsAPlayersStamina()
 		{
-			// 75 base stamina at 5 a second with no skill
-			Assert.Equal(15f, BoatRules.SwimSeconds(0f, 0f, 1f), 3);
+			// 50 base stamina at 6 a second with no skill
+			Assert.Equal(50f / 6f, BoatRules.SwimSeconds(0f, 0f, 1f), 3);
 			// More with food and skill
-			Assert.Equal(125f / 2f, BoatRules.SwimSeconds(50f, 1f, 1f), 3);
+			Assert.Equal(100f / 3f, BoatRules.SwimSeconds(50f, 1f, 1f), 3);
 			// A world that uses stamina at double the rate halves it
-			Assert.Equal(7.5f, BoatRules.SwimSeconds(0f, 0f, 2f), 3);
+			Assert.Equal(25f / 6f, BoatRules.SwimSeconds(0f, 0f, 2f), 3);
 		}
 
 		[Fact]
 		public void SwimmingDrainsLessStaminaWithMoreSkill()
 		{
-			Assert.Equal(5f, BoatRules.SwimDrain(0f), 3);
-			Assert.Equal(3.5f, BoatRules.SwimDrain(0.5f), 3);
-			Assert.Equal(2f, BoatRules.SwimDrain(1f), 3);
-			Assert.Equal(2f, BoatRules.SwimDrain(2f), 3);
+			Assert.Equal(6f, BoatRules.SwimDrain(0f), 3);
+			Assert.Equal(4.5f, BoatRules.SwimDrain(0.5f), 3);
+			Assert.Equal(3f, BoatRules.SwimDrain(1f), 3);
+			Assert.Equal(3f, BoatRules.SwimDrain(2f), 3);
 		}
 
 		[Fact]
@@ -91,9 +91,9 @@ namespace VikingVillages.Tests
 		[Fact]
 		public void SwimDistanceIsSwimTimeAtSwimSpeed()
 		{
-			// 15 seconds at 2 meters a second
-			Assert.Equal(30f, BoatRules.SwimMeters(0f, 0f, 1f, 2f), 3);
-			Assert.Equal(125f / 2f * 2.5f, BoatRules.SwimMeters(50f, 1f, 1f, 2.5f), 3);
+			// A little over 8 seconds at 2 meters a second
+			Assert.Equal(50f / 6f * 2f, BoatRules.SwimMeters(0f, 0f, 1f, 2f), 3);
+			Assert.Equal(100f / 3f * 2.5f, BoatRules.SwimMeters(50f, 1f, 1f, 2.5f), 3);
 		}
 
 		[Theory]
@@ -212,8 +212,8 @@ namespace VikingVillages.Tests
 		[Fact]
 		public void SwimLeftGoesByTheStaminaLeft()
 		{
-			// Unskilled, a second takes 5 stamina, so 50 lasts 10 seconds - 20 meters at 2 a second
-			Assert.Equal(20f, BoatRules.SwimMetersLeft(50f, 0f, 1f, 2f), 3);
+			// Unskilled, a second takes 6 stamina, so 60 lasts 10 seconds - 20 meters at 2 a second
+			Assert.Equal(20f, BoatRules.SwimMetersLeft(60f, 0f, 1f, 2f), 3);
 			Assert.Equal(0f, BoatRules.SwimMetersLeft(0f, 0f, 1f, 2f), 3);
 			Assert.True(BoatRules.SwimMetersLeft(50f, 1f, 1f, 2f) > BoatRules.SwimMetersLeft(50f, 0f, 1f, 2f));
 		}

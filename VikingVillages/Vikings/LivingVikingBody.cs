@@ -249,6 +249,36 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Adds up what the gear the viking wears and holds does to the stamina swimming takes it, the way the game adds
+		/// up a player's
+		/// </summary>
+		/// <returns>The modifier - 0.1 for 10% more stamina, -0.1 for 10% less</returns>
+		public override float GetEquipmentSwimStaminaModifier()
+		{
+			return(SwimStamina(m_rightItem) + SwimStamina(m_leftItem) + SwimStamina(m_chestItem) + SwimStamina(m_legItem) + SwimStamina(m_helmetItem) + SwimStamina(m_shoulderItem) + SwimStamina(m_utilityItem) + SwimStamina(m_trinketItem));
+		}
+
+		/// <summary>
+		/// Gets what an equipped piece does to the stamina swimming takes its wearer
+		/// </summary>
+		/// <param name="item">The piece, or null for an empty slot</param>
+		/// <returns>Its swim stamina modifier, or 0 for an empty slot</returns>
+		private static float SwimStamina(ItemDrop.ItemData item)
+		{
+			return((item != null) ? item.m_shared.m_swimStaminaModifier : 0f);
+		}
+
+		/// <summary>
+		/// Gets the world's rate of stamina use swimming, the way a player's goes by it - its rate for moving (see
+		/// Player.OnSwimming) times its rate for all stamina use (see Player.UseStamina)
+		/// </summary>
+		/// <returns>The rate, 1 in a world with neither changed</returns>
+		public static float SwimStaminaRate()
+		{
+			return(Game.m_moveStaminaRate * Game.m_staminaRate);
+		}
+
+		/// <summary>
 		/// Checks whether the viking takes fall damage the way a player does
 		/// </summary>
 		/// <returns>True when it does</returns>
@@ -408,8 +438,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Uses the viking's stamina as it swims and drowns it once it has none left, the way the game does a player's
-		/// (see Player.OnSwimming) - stamina drains only while it swims somewhere, by its Swim skill and effects at the
-		/// world's stamina rate, and with none left it loses a share of its max health every second (see
+		/// (see Player.OnSwimming) - stamina drains only while it swims somewhere, by its Swim skill, gear and effects at
+		/// the world's stamina rate, and with none left it loses a share of its max health every second (see
 		/// BoatRules.DrownDamage) - unless it never tires swimming (see TiresSwimming). Just before its stamina runs out,
 		/// it drinks a stamina mead when it has one (see VikingMeads.DrinkForStamina)
 		/// </summary>
@@ -426,8 +456,9 @@ namespace VikingVillages
 			if (targetVel.magnitude > 0.1f)
 			{
 				drain = BoatRules.SwimDrain(GetSkillFactor(Skills.SkillType.Swim));
+				drain += drain * GetEquipmentSwimStaminaModifier();
 				m_seman.ModifySwimStaminaUsage(drain, ref drain);
-				drain *= Game.m_moveStaminaRate;
+				drain *= SwimStaminaRate();
 				stamina = Mathf.Max(0f, Stamina() - dt * drain);
 				staminaUsedAt = Time.time;
 			}

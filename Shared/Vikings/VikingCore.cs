@@ -174,13 +174,11 @@ namespace Kriona.Vikings
 
 		/// <summary>
 		/// How long a PC viking runs or swims for each rise of its Run or Swim skill, in seconds, the same as a
-		/// player, how much faster it runs and harder it jumps at full Run and Jump skill, the same as a player, and how
-		/// much faster it swims at full Swim skill - a player's Swim only eases their stamina, which a viking has none of
+		/// player, and how much faster it runs and harder it jumps at full Run and Jump skill, the same as a player
 		/// </summary>
 		private const float RunSkillInterval = 1f;
 		public const float RunSkillBonus = 0.25f;
 		public const float JumpSkillBonus = 0.4f;
-		private const float SwimSkillBonus = 0.25f;
 
 		/// <summary>
 		/// How long after it's hurt a PC viking still counts itself in danger, in seconds
@@ -308,12 +306,10 @@ namespace Kriona.Vikings
 		private float climbUntil;
 
 		/// <summary>
-		/// How long a PC viking has been running and swimming since its Run and Swim skills last rose, and how fast
-		/// it swims before its Swim skill, or a negative number before that's read
+		/// How long a PC viking has been running and swimming since its Run and Swim skills last rose
 		/// </summary>
 		private float runSkillTimer;
 		private float swimSkillTimer;
-		private float baseSwimSpeed = -1f;
 
 		/// <summary>
 		/// Where the viking is strolling to, and when it next strolls, or 0 before its first wait has started

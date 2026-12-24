@@ -1646,7 +1646,7 @@ namespace VikingVillages
 				ladder = otherLadder;
 				distance = otherDistance;
 			}
-			float left = ((body != null) ? BoatRules.SwimMetersLeft(body.Stamina(), humanoid.GetSkillFactor(Skills.SkillType.Swim), Game.m_moveStaminaRate, humanoid.m_swimSpeed) : float.MaxValue);
+			float left = ((body != null) ? BoatRules.SwimMetersLeft(body.Stamina(), humanoid.GetSkillFactor(Skills.SkillType.Swim), LivingVikingBody.SwimStaminaRate(), humanoid.m_swimSpeed) : float.MaxValue);
 			if (!humanoid.InWater() || BoatRules.SwimsForBoat(left, distance))
 			{
 				mover = (toOther ? "swimming for the nearest boat" : "swimming back to its boat");

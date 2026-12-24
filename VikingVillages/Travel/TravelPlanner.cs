@@ -301,7 +301,7 @@ namespace VikingVillages
 			party.Count(VikingCore.IsNPCViking(viking));
 			PlayerLikeVikingBody body = viking as PlayerLikeVikingBody;
 			float food = ((body != null && body.Food != null) ? body.Food.FoodStamina() : 0f);
-			party.AddSwimmer(BoatRules.SwimMeters(food, viking.GetSkillFactor(Skills.SkillType.Swim), Game.m_moveStaminaRate, viking.m_swimSpeed), first);
+			party.AddSwimmer(BoatRules.SwimMeters(food, viking.GetSkillFactor(Skills.SkillType.Swim), LivingVikingBody.SwimStaminaRate(), viking.m_swimSpeed), first);
 		}
 
 		/// <summary>

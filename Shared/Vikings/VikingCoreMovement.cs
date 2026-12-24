@@ -30,7 +30,7 @@ namespace Kriona.Vikings
 
 		/// <summary>
 		/// Raises a living viking's Run and Swim skills for every RunSkillInterval seconds it spends running or
-		/// swimming, the way a player's rise, and speeds its swimming by its Swim skill (see SwimSkillBonus)
+		/// swimming, the way a player's rise
 		/// </summary>
 		private void UpdateRunSkill()
 		{
@@ -38,12 +38,6 @@ namespace Kriona.Vikings
 			{
 				return;
 			}
-			if (baseSwimSpeed < 0f)
-			{
-				baseSwimSpeed = humanoid.m_swimSpeed;
-			}
-			float swim = SkillLevel(Skills.SkillType.Swim);
-			humanoid.m_swimSpeed = baseSwimSpeed * SkillBoost(swim, SwimSkillBonus);
 			bool moving = (humanoid.m_moveDir.sqrMagnitude >= 0.01f);
 			if (moving && humanoid.IsSwimming())
 			{

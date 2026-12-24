@@ -18,11 +18,12 @@ namespace VikingVillages
 		/// <summary>
 		/// The stamina a viking has before any food, the same as a player's base stamina (see Player.m_baseStamina), and
 		/// how much stamina a second swimming takes at no Swim skill and at full Swim skill (see
-		/// Player.m_swimStaminaDrainMinSkill and Player.m_swimStaminaDrainMaxSkill)
+		/// Player.m_swimStaminaDrainMinSkill and Player.m_swimStaminaDrainMaxSkill) - the numbers on the game's Player
+		/// prefab, which differ from the defaults in its code
 		/// </summary>
-		internal const float BaseStamina = 75f;
-		internal const float SwimDrainUnskilled = 5f;
-		internal const float SwimDrainSkilled = 2f;
+		internal const float BaseStamina = 50f;
+		internal const float SwimDrainUnskilled = 6f;
+		internal const float SwimDrainSkilled = 3f;
 
 		/// <summary>
 		/// How much of its max health a viking loses each second it swims with no stamina left, as a player drowning
