@@ -77,7 +77,7 @@ What it says in the console is also written to `BepInEx\LogOutput.log`, so you c
 
 - `Enabled` - `false` disables this mod (default `true`)
 - `CloseMapAfterTeleport` - closes the map after Ctrl + middle-click on it teleports you (default `true`)
-- `ReloadPlanBuildBlueprints` - with PlanBuild installed, adds, updates and removes its blueprints as you change the files in its blueprints folder, without restarting the game (default `false`)
+- `ReloadPlanBuildBlueprints` - with PlanBuild installed, adds, updates and removes its blueprints as you change the files in its blueprints folder, without restarting the game (default `true`)
 
 ## Installation
 
