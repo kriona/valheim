@@ -2631,6 +2631,7 @@ namespace VikingVillages.Tests
 		/// </summary>
 		[Theory]
 		[InlineData("wood_fence", true)]
+		[InlineData("stone_fence", true)]
 		[InlineData("stone_wall_1x1", true)]
 		[InlineData("wood_roof_45", false)]
 		[InlineData("wood_roof_top_45", false)]

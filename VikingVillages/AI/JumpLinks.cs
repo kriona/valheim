@@ -683,10 +683,6 @@ namespace VikingVillages
 			{
 				return(null);
 			}
-			if (path == null)
-			{
-				path = new NavMeshPath();
-			}
 			// The look finds the jumps taken out that have come back by now, so the tile needs no other look for them
 			if (tiles.TryGetValue(key, out TileLinks linked))
 			{
@@ -753,7 +749,7 @@ namespace VikingVillages
 			{
 				return;
 			}
-			if (Joined(look, start, end))
+			if (Joined(start, end, look.Filter))
 			{
 				TestLog.Count("Jump links left out", "a short walk there already");
 				return;
@@ -798,17 +794,21 @@ namespace VikingVillages
 		/// Checks whether the two ends of a jump are joined already by a walk no longer than JoinedWalk - a search that
 		/// runs past JoinedPolygons counts as no such walk
 		/// </summary>
-		/// <param name="look">The look through the tile</param>
-		/// <param name="start">Where the jump is taken from</param>
-		/// <param name="end">Where it lands</param>
+		/// <param name="start">Where the jump is taken from, on the navmesh</param>
+		/// <param name="end">Where it lands, on the navmesh</param>
+		/// <param name="filter">The navmesh the walk is on and the areas it crosses</param>
 		/// <returns>True when they are</returns>
-		private static bool Joined(Look look, Vector3 start, Vector3 end)
+		internal static bool Joined(Vector3 start, Vector3 end, NavMeshQueryFilter filter)
 		{
-			if (PathSearch.WayWithin(start, end, look.Filter.agentTypeID, look.Filter.areaMask, JoinedPolygons) != PathSearch.Way.Whole)
+			if (PathSearch.WayWithin(start, end, filter.agentTypeID, filter.areaMask, JoinedPolygons) != PathSearch.Way.Whole)
 			{
 				return(false);
 			}
-			return(NavMesh.CalculatePath(start, end, look.Filter, path) && path.status == NavMeshPathStatus.PathComplete && NavmeshPoints.PathLength(path.corners) <= JoinedWalk);
+			if (path == null)
+			{
+				path = new NavMeshPath();
+			}
+			return(NavMesh.CalculatePath(start, end, filter, path) && path.status == NavMeshPathStatus.PathComplete && NavmeshPoints.PathLength(path.corners) <= JoinedWalk);
 		}
 
 		/// <summary>

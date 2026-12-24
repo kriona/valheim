@@ -245,7 +245,8 @@ namespace VikingVillages
 		/// <summary>
 		/// Checks whether something in the viking's way is a building piece it jumps when there's no way around it - like
 		/// a fence or a low wall, but never a crafting station or its extension, a chest, bed, chair, fire or other
-		/// furniture, or a roof or beam, any of which would only leave it stuck on top
+		/// furniture, a feast or anything else set out on furniture (see FurnitureTops.SetOut), or a roof or beam, any of
+		/// which would only leave it stuck on top
 		/// </summary>
 		/// <param name="collider">What's in its way</param>
 		/// <returns>True when it jumps it</returns>
@@ -257,6 +258,10 @@ namespace VikingVillages
 				return(false);
 			}
 			if (piece.GetComponentInChildren<Container>() != null || piece.GetComponentInChildren<CraftingStation>() != null || piece.GetComponentInChildren<StationExtension>() != null || piece.GetComponentInChildren<Bed>() != null || piece.GetComponentInChildren<Chair>() != null || piece.GetComponentInChildren<Fireplace>() != null)
+			{
+				return(false);
+			}
+			if (FurnitureTops.SetOut(piece))
 			{
 				return(false);
 			}

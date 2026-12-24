@@ -1,9 +1,11 @@
+using UnityEngine;
+
 namespace VikingVillages
 {
 	/// <summary>
-	/// Works out whether a viking stands on top of a bed, chair, bench or table - whose top stands above the floor by
-	/// more than a step, so a viking up there can't step down off it, and the navmesh on it is an island of its own
-	/// with no way from it to anywhere
+	/// Works out whether a viking stands on top of a bed, chair, bench or table, or on something set out on one, like a
+	/// feast - whose top stands above the floor by more than a step, so a viking up there can't step down off it, and
+	/// the navmesh on it is an island of its own with no way from it to anywhere
 	/// </summary>
 	internal static class FurnitureTops
 	{
@@ -13,6 +15,18 @@ namespace VikingVillages
 		/// stand above the bed's own floor (see VillageLife.FloorBeside)
 		/// </summary>
 		internal const float Least = 0.3f;
+
+		/// <summary>
+		/// How far above where something is set out, and how far below it, the furniture it stands on is looked for, in
+		/// meters
+		/// </summary>
+		private const float SetLookAbove = 0.3f;
+		private const float SetLookBelow = 0.3f;
+
+		/// <summary>
+		/// The surfaces found under something set out on furniture, reused from one look to the next
+		/// </summary>
+		private static readonly RaycastHit[] beneath = new RaycastHit[16];
 
 		/// <summary>
 		/// Checks whether a viking's feet stand on top of a piece of furniture rather than on the floor it stands on
@@ -58,6 +72,50 @@ namespace VikingVillages
 				return(true);
 			}
 			return(TableName(Utils.GetPrefabName(piece.gameObject)));
+		}
+
+		/// <summary>
+		/// Checks whether a building piece is one set out on a table or other furniture - a feast, food or a mead put
+		/// down, or an item stand
+		/// </summary>
+		/// <param name="piece">The piece</param>
+		/// <returns>True when it is</returns>
+		internal static bool SetOut(WearNTear piece)
+		{
+			return(piece != null && (piece.GetComponent<Feast>() != null || piece.GetComponent<ItemDrop>() != null || piece.GetComponent<ItemStand>() != null));
+		}
+
+		/// <summary>
+		/// Finds the furniture a viking standing on a piece is on top of - the piece itself, or for one set out on
+		/// furniture (see SetOut), the furniture under it
+		/// </summary>
+		/// <param name="piece">The piece it stands on</param>
+		/// <returns>The furniture, or null when there's none</returns>
+		internal static WearNTear Under(WearNTear piece)
+		{
+			if (Furniture(piece))
+			{
+				return(piece);
+			}
+			if (!SetOut(piece))
+			{
+				return(null);
+			}
+			// Looked for from the piece rather than from the viking, since a feast reaches out past its table's edge
+			Vector3 from = piece.transform.position + Vector3.up * SetLookAbove;
+			int count = Physics.RaycastNonAlloc(from, Vector3.down, beneath, SetLookAbove + SetLookBelow, JumpArc.SolidMask(), QueryTriggerInteraction.Ignore);
+			WearNTear nearest = null;
+			float distance = float.MaxValue;
+			for (int i = 0; i < count; i++)
+			{
+				WearNTear under = beneath[i].collider.GetComponentInParent<WearNTear>();
+				if (beneath[i].distance < distance && Furniture(under))
+				{
+					nearest = under;
+					distance = beneath[i].distance;
+				}
+			}
+			return(nearest);
 		}
 	}
 }

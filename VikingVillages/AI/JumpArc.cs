@@ -209,7 +209,7 @@ namespace VikingVillages
 		/// <summary>
 		/// Checks whether a viking can stand on what's under it after a jump - the terrain, a rock or a building piece it
 		/// would jump over (see VillageLife.Hoppable), never a roof, a beam, a chest, a bed, a crafting station or other
-		/// furniture, which would leave it stuck on top
+		/// furniture, or a feast set out on a table, which would leave it stuck on top
 		/// </summary>
 		/// <param name="collider">What it would stand on</param>
 		/// <returns>True when it can</returns>

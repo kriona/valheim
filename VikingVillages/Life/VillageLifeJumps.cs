@@ -132,7 +132,8 @@ namespace VikingVillages
 		/// Jumps a held-up viking up onto a ledge, down off one or across a gap in its way, like against a rock or at
 		/// the foot of a bank - looking the way its path goes on, toward where it's going and LedgeJumpTurn either side
 		/// of that for a spot to land (see JumpArc.FindLanding) with a way on from there to where it's going, nearer to
-		/// it (see LedgeJumpLeads). It never jumps while on a ladder or crossing a doorway
+		/// it (see LedgeJumpLeads), leaving out one a short walk gets to (see ShortWalkTo). It never jumps while on a
+		/// ladder or crossing a doorway
 		/// </summary>
 		/// <param name="target">Where it's going</param>
 		/// <returns>True when it started a jump</returns>
@@ -161,9 +162,19 @@ namespace VikingVillages
 			ledgeWays.Add(toTarget);
 			ledgeWays.Add(Ledges.Turn(toTarget, LedgeJumpTurn));
 			ledgeWays.Add(Ledges.Turn(toTarget, -LedgeJumpTurn));
+			bool walkable = false;
 			foreach (Vector3 way in ledgeWays)
 			{
-				if (!JumpArc.FindLanding(feet, from, onMesh, way, filter, out Vector3 landing) || !LedgeJumpLeads(feet, landing, target))
+				if (!JumpArc.FindLanding(feet, from, onMesh, way, filter, out Vector3 landing))
+				{
+					continue;
+				}
+				if (onMesh && ShortWalkTo(feet, from, landing, filter))
+				{
+					walkable = true;
+					continue;
+				}
+				if (!LedgeJumpLeads(feet, landing, target))
 				{
 					continue;
 				}
@@ -179,8 +190,28 @@ namespace VikingVillages
 				}
 				return(true);
 			}
-			TestLog.Count("Ledge jumps refused", "no landing with a way on");
+			TestLog.Count("Ledge jumps refused", (walkable ? "a short walk there already" : "no landing with a way on"));
 			return(false);
+		}
+
+		/// <summary>
+		/// Checks whether a spot a held-up viking could jump to lies level with its feet with a short walk there (see
+		/// JumpLinks.Joined), like across the corner of a stair's foot, so it walks there instead
+		/// </summary>
+		/// <param name="feet">Where it stands</param>
+		/// <param name="from">The navmesh under it</param>
+		/// <param name="landing">Where it would land, on the navmesh</param>
+		/// <param name="filter">The navmesh it walks on and the areas it crosses</param>
+		/// <returns>True when it does</returns>
+		private static bool ShortWalkTo(Vector3 feet, Vector3 from, Vector3 landing, NavMeshQueryFilter filter)
+		{
+			if (Mathf.Abs(landing.y - feet.y) >= JumpArc.LeastRise)
+			{
+				return(false);
+			}
+			// The viking's own areas take in the jump links, which would count a jump as the walk
+			filter.areaMask &= ~JumpLinks.AreaMask;
+			return(JumpLinks.Joined(from, landing, filter));
 		}
 
 		/// <summary>

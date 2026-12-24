@@ -859,9 +859,10 @@ namespace VikingVillages
 		private bool furnitureTried;
 
 		/// <summary>
-		/// Climbs a held-up viking down off the top of a bed, chair, bench or table it stands on (see FurnitureTops) onto
-		/// the navmesh on the floor beside it (see FloorBeside), when the spot it stands on has no way to the village's
-		/// open ground (see WayToOpenGround) - the top stands too little above the floor for ClimbDown to take it for one
+		/// Climbs a held-up viking down off the top of a bed, chair, bench or table it stands on, or off a feast or
+		/// anything else set out on one (see FurnitureTops.Under), onto the navmesh on the floor beside it (see
+		/// FloorBeside), when the spot it stands on has no way to the village's open ground (see WayToOpenGround) - the
+		/// top stands too little above the floor for ClimbDown to take it for one
 		/// it's stranded on, but too far to step down off, and the jumps that would get it down are kept for fences and
 		/// low walls, so it would turn back and forth up there until its walk is given up
 		/// </summary>
@@ -873,9 +874,10 @@ namespace VikingVillages
 				return(false);
 			}
 			Collider under = humanoid.m_lastGroundCollider;
-			WearNTear piece = ((under != null) ? under.GetComponentInParent<WearNTear>() : null);
+			WearNTear stoodOn = ((under != null) ? under.GetComponentInParent<WearNTear>() : null);
+			WearNTear piece = FurnitureTops.Under(stoodOn);
 			Vector3 feet = transform.position;
-			if (!FurnitureTops.Furniture(piece) || !FurnitureTops.OnTop(feet.y, piece.transform.position.y))
+			if (piece == null || !FurnitureTops.OnTop(feet.y, piece.transform.position.y))
 			{
 				return(false);
 			}
@@ -884,12 +886,13 @@ namespace VikingVillages
 				return(false);
 			}
 			float above = feet.y - piece.transform.position.y;
+			string top = DescribeCollider(under) + ((piece != stoodOn) ? " set out on a " + Utils.GetPrefabName(piece.gameObject) : "");
 			if (!FloorBeside(piece, out Vector3 floor, out int _))
 			{
 				TestLog.Count("Troubles", "stuck on top of furniture with no floor beside it to climb down to");
 				if (TestLog.On || Player.m_debugMode)
 				{
-					Plugin.Log.LogInfo("Climb: " + TestLog.Name(humanoid, "F1") + " is stuck on top of " + DescribeCollider(under) + ", " + above.ToString("F2") + "m above its floor, with " + own + ", but there's no navmesh on the floor beside it to climb down to");
+					Plugin.Log.LogInfo("Climb: " + TestLog.Name(humanoid, "F1") + " is stuck on top of " + top + ", " + above.ToString("F2") + "m above its floor, with " + own + ", but there's no navmesh on the floor beside it to climb down to");
 				}
 				return(false);
 			}
@@ -897,7 +900,7 @@ namespace VikingVillages
 			TestLog.Count("Troubles", "climbed down off furniture it was stuck on top of");
 			if (TestLog.On || Player.m_debugMode)
 			{
-				Plugin.Log.LogInfo("Climb: " + TestLog.Name(humanoid, "F1") + " was stuck on top of " + DescribeCollider(under) + ", " + above.ToString("F2") + "m above its floor, with " + own + ", so it climbs down to the floor beside it at " + Coords.Of(down, "F1") + " - job: " + ((job != null) ? job.Describe() : "none"));
+				Plugin.Log.LogInfo("Climb: " + TestLog.Name(humanoid, "F1") + " was stuck on top of " + top + ", " + above.ToString("F2") + "m above its floor, with " + own + ", so it climbs down to the floor beside it at " + Coords.Of(down, "F1") + " - job: " + ((job != null) ? job.Describe() : "none"));
 			}
 			return(true);
 		}
