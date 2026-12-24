@@ -4960,8 +4960,8 @@ namespace VikingVillages
 		/// Opens or closes the usable door nearest a viking that's stood stuck on its way somewhere, within UnstickReach
 		/// of it, at most every UnstickWait seconds - closing an open one, whose door may be what stands in its way as it
 		/// walks past, unless someone else stands in the doorway or is crossing it, its own way goes through it or it's
-		/// walking into it, or opening a closed one - a double door with either wing shut - which may be what it's walking
-		/// into
+		/// walking into it, or it's a wall's gate whose leaf would sweep the viking along as it shuts (see SweepsShut), or
+		/// opening a closed one - a double door with either wing shut - which may be what it's walking into
 		/// </summary>
 		/// <param name="viking">The viking, on its owner</param>
 		/// <returns>True when it opened or closed one</returns>
@@ -5013,6 +5013,12 @@ namespace VikingVillages
 			{
 				return(false);
 			}
+			// Shut on a viking standing in its leaf's swing, a wall's gate would sweep them back through the gateway
+			if (open && VillageStakeWall.IsWallGate(nearest) && SweepsShut(nearest, position, viking.GetRadius()))
+			{
+				TestLog.Count("Wall gates left open beside a stuck viking", "in the leaf's swing");
+				return(false);
+			}
 			state.UnstickAt = Time.time + UnstickWait;
 			if (open)
 			{
@@ -5028,6 +5034,55 @@ namespace VikingVillages
 				Plugin.Log.LogInfo("Door: " + DebugName(viking) + " was stuck, so it " + (open ? "closes " : "opens ") + DoorName(nearest));
 			}
 			return(true);
+		}
+
+		/// <summary>
+		/// Checks whether an open door's leaf, or either wing's of a double door, would swing through someone as it shuts
+		/// (see DoorGeometry.InSwing)
+		/// </summary>
+		/// <param name="door">The door</param>
+		/// <param name="position">Where they stand</param>
+		/// <param name="body">Their body's radius, in meters</param>
+		/// <returns>True when one would</returns>
+		private static bool SweepsShut(Door door, Vector3 position, float body)
+		{
+			Vector3 middle = GetInfo(door).Floor;
+			return(WingSweeps(door, middle, position, body) || WingSweeps(OtherWing(door), middle, position, body));
+		}
+
+		/// <summary>
+		/// Checks whether one wing's open leaf would swing through someone as it shuts (see DoorGeometry.InSwing)
+		/// </summary>
+		/// <param name="wing">The door or wing, or null</param>
+		/// <param name="middle">The middle of the doorway, which the leaf swings toward</param>
+		/// <param name="position">Where they stand</param>
+		/// <param name="body">Their body's radius, in meters</param>
+		/// <returns>True when it would, false when there's no wing or it has no leaf that swings</returns>
+		private static bool WingSweeps(Door wing, Vector3 middle, Vector3 position, float body)
+		{
+			if (wing == null)
+			{
+				return(false);
+			}
+			foreach (Collider collider in wing.GetComponentsInChildren<Collider>())
+			{
+				Rigidbody leaf = collider.attachedRigidbody;
+				if (!collider.isTrigger && leaf != null)
+				{
+					return(DoorGeometry.InSwing(leaf.position, VillageLife.LeafTip(leaf), middle, position, body));
+				}
+			}
+			return(false);
+		}
+
+		/// <summary>
+		/// Checks whether a door is swinging, or was asked to open or close moments ago
+		/// </summary>
+		/// <param name="door">The door</param>
+		/// <returns>True while it is</returns>
+		internal static bool IsSwinging(Door door)
+		{
+			return(IsWaiting(door) || !CanSwing(door));
 		}
 
 		/// <summary>
@@ -6762,6 +6817,31 @@ namespace VikingVillages
 				return(0);
 			}
 			return((leafLateral > 0f) ? -1 : 1);
+		}
+
+		/// <summary>
+		/// Checks whether someone stands where an open door's leaf swings through as it shuts - between the leaf and the
+		/// doorway's middle, seen from its hinge, and no farther from the hinge than its free end and their body reach
+		/// </summary>
+		/// <param name="hinge">Where the leaf swings from</param>
+		/// <param name="tip">The open leaf's free end</param>
+		/// <param name="middle">The middle of the doorway, which the leaf lies toward once shut</param>
+		/// <param name="position">Where they stand</param>
+		/// <param name="body">Their body's radius, in meters</param>
+		/// <returns>True when they do</returns>
+		internal static bool InSwing(Vector3 hinge, Vector3 tip, Vector3 middle, Vector3 position, float body)
+		{
+			Vector2 open = new Vector2(tip.x - hinge.x, tip.z - hinge.z);
+			Vector2 shut = new Vector2(middle.x - hinge.x, middle.z - hinge.z);
+			Vector2 stands = new Vector2(position.x - hinge.x, position.z - hinge.z);
+			if (stands.magnitude > open.magnitude + body)
+			{
+				return(false);
+			}
+			// The leaf swings less than half way around, so what's on its doorway side and short of its shut line is in
+			// between
+			float turn = Mathf.Sign(open.x * shut.y - open.y * shut.x);
+			return((open.x * stands.y - open.y * stands.x) * turn >= 0f && (stands.x * shut.y - stands.y * shut.x) * turn >= 0f);
 		}
 
 		/// <summary>

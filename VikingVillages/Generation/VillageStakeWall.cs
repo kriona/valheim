@@ -142,6 +142,29 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Checks whether a point is near the ring of a loaded village's stake wall
+		/// </summary>
+		/// <param name="point">The point</param>
+		/// <param name="reach">How far from the ring counts as near, in meters</param>
+		/// <returns>True when it is</returns>
+		internal static bool NearWall(Vector3 point, float reach)
+		{
+			foreach (Village village in Village.Loaded())
+			{
+				if (village.Zdo == null || village.IsCity())
+				{
+					continue;
+				}
+				float radius = village.Zdo.GetFloat(VillageFarmhouses.FenceKey, 0f);
+				if (radius > 0f && Mathf.Abs(Utils.DistanceXZ(point, village.Farm) - radius) <= reach + RingSlack && GetsWall(VillageCooking.BiomeAt(village.Farm)))
+				{
+					return(true);
+				}
+			}
+			return(false);
+		}
+
+		/// <summary>
 		/// Checks whether something standing a distance from a village's middle stands on its wall's ring
 		/// </summary>
 		/// <param name="distance">How far it stands from the middle, across the ground, in meters</param>

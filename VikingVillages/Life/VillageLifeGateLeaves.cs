@@ -6,10 +6,10 @@ using UnityEngine;
 namespace VikingVillages
 {
 	/// <summary>
-	/// How a viking gets past the open leaf of a gate in its village's stake wall that stands between it and the enemy
-	/// it fights. The gates' leaves are left out of the navmesh the vikings walk on, so their paths run through a gate
-	/// whether it's shut or open (see WallGatePaths) - and a leaf swung open would have a viking walk into it and stand
-	/// there with the enemy on its other side, so the viking walks around the leaf's free end instead
+	/// How a viking gets past the open leaf of a gate in a village's stake wall that stands between it and the enemy
+	/// it fights, or across its path on a walk. The gates' leaves are left out of the navmesh the vikings walk on, so
+	/// their paths run through a gate whether it's shut or open (see WallGatePaths) - and a leaf swung open would have a
+	/// viking walk into it and stand there, so the viking walks around the leaf's free end instead
 	/// </summary>
 	internal partial class VillageLife
 	{
@@ -41,6 +41,28 @@ namespace VikingVillages
 		private Vector3 gateLeafSpot;
 		private float gateLeafUntil;
 		private float nextGateLeafCheck;
+
+		/// <summary>
+		/// The spot past a leaf's free end the viking walks to on a walk outside a fight, where that walk is going, how
+		/// long it keeps trying, in Time.time seconds, or below 0 while it isn't going around one, and when it next looks
+		/// for a leaf across its path
+		/// </summary>
+		private Vector3 walkLeafSpot;
+		private Vector3 walkLeafFor;
+		private float walkLeafUntil = -1f;
+		private float nextWalkLeafCheck;
+
+		/// <summary>
+		/// How far where the walk is going can move before the viking stops going around a leaf for it, in meters, and how
+		/// long after going around one it looks for another, in seconds, so it's on its way before it looks again
+		/// </summary>
+		private const float WalkLeafTargetMove = 2f;
+		private const float WalkLeafAgain = 2f;
+
+		/// <summary>
+		/// The stretch of a viking's path looked along for a leaf, reused from one look to the next
+		/// </summary>
+		private static readonly List<Vector3> walkLeafLine = new List<Vector3>();
 
 		/// <summary>
 		/// The layers that block the viking's sight of its enemy across a gate - the ground and what's built or stands on
@@ -117,12 +139,23 @@ namespace VikingVillages
 		{
 			leaf = null;
 			gate = null;
+			return(FirstAcross(transform.position + Vector3.up * GateLeafSightHeight, target.GetCenterPoint(), out RaycastHit hit) && hit.distance <= GateLeafReach && IsOpenLeaf(hit.collider, out leaf, out gate));
+		}
+
+		/// <summary>
+		/// Finds the first thing across a line on the layers that block a viking's sight across a gate
+		/// </summary>
+		/// <param name="from">The start of the line</param>
+		/// <param name="to">The end of the line</param>
+		/// <param name="first">Set to the hit nearest the start</param>
+		/// <returns>True when something is across it</returns>
+		private static bool FirstAcross(Vector3 from, Vector3 to, out RaycastHit first)
+		{
+			first = default(RaycastHit);
 			if (gateLeafMask == 0)
 			{
 				gateLeafMask = LayerMask.GetMask("Default", "static_solid", "Default_small", "piece", "terrain", "vehicle");
 			}
-			Vector3 from = transform.position + Vector3.up * GateLeafSightHeight;
-			Vector3 to = target.GetCenterPoint();
 			Vector3 line = to - from;
 			float length = line.magnitude;
 			if (length < 0.01f)
@@ -138,16 +171,148 @@ namespace VikingVillages
 					nearest = i;
 				}
 			}
-			if (nearest < 0 || gateLeafHits[nearest].distance > GateLeafReach || !VillageStakeWall.IsWallGateLeaf(gateLeafHits[nearest].collider, out gate))
+			if (nearest < 0)
 			{
 				return(false);
 			}
-			if (gate.m_nview == null || !gate.m_nview.IsValid() || gate.m_nview.GetZDO().GetInt(ZDOVars.s_state) == 0)
-			{
-				return(false);
-			}
-			leaf = gateLeafHits[nearest].collider.attachedRigidbody;
+			first = gateLeafHits[nearest];
 			return(true);
+		}
+
+		/// <summary>
+		/// Checks whether a collider is the leaf of a village's wall gate standing open
+		/// </summary>
+		/// <param name="collider">The collider</param>
+		/// <param name="leaf">Set to the leaf's rigidbody, which it swings on, or null when it isn't one</param>
+		/// <param name="gate">Set to the gate, or null when it's no wall gate's leaf</param>
+		/// <returns>True when it is</returns>
+		private static bool IsOpenLeaf(Collider collider, out Rigidbody leaf, out Door gate)
+		{
+			leaf = null;
+			if (!VillageStakeWall.IsWallGateLeaf(collider, out gate) || gate.m_nview == null || !gate.m_nview.IsValid() || gate.m_nview.GetZDO().GetInt(ZDOVars.s_state) == 0)
+			{
+				return(false);
+			}
+			leaf = collider.attachedRigidbody;
+			return(true);
+		}
+
+		/// <summary>
+		/// Walks a viking around the open leaf of a wall gate standing across its path, within GateLeafReach of it - to a
+		/// spot just past the leaf's free end (see GateLeafSpot) - then has its path found afresh from there. It looks
+		/// only while it walks near a village's wall, along the path its AI last found for this walk
+		/// </summary>
+		/// <param name="dt">Seconds since the AI's last update</param>
+		/// <param name="waypoint">Where it's walking, which its AI's path leads to</param>
+		/// <returns>True while it walks around the leaf, so it doesn't walk on along its path yet</returns>
+		private bool WalkAroundGateLeaf(float dt, Vector3 waypoint)
+		{
+			if (walkLeafUntil >= 0f && (Time.time >= walkLeafUntil || Vector3.Distance(waypoint, walkLeafFor) > WalkLeafTargetMove))
+			{
+				EndWalkAroundGateLeaf((Time.time >= walkLeafUntil) ? "ran out of time" : "walked somewhere else");
+			}
+			if (walkLeafUntil < 0f)
+			{
+				if (Time.time < nextWalkLeafCheck || !LeafAcrossPath(waypoint, out Rigidbody leaf, out Door gate))
+				{
+					return(false);
+				}
+				Vector3 spot = GateLeafSpot(leaf.position, LeafTip(leaf), humanoid.GetRadius() + GateLeafClearance);
+				spot.y = transform.position.y;
+				if (Utils.DistanceXZ(spot, transform.position) <= GateLeafSpotReach)
+				{
+					return(false);
+				}
+				walkLeafSpot = spot;
+				walkLeafFor = waypoint;
+				walkLeafUntil = Time.time + GateLeafTime;
+				// The game finds a path again no sooner than a second after the last, so this clears the wait
+				ai.m_lastFindPathTime = 0f;
+				if (TestLog.On || Player.m_debugMode)
+				{
+					Plugin.Log.LogInfo("Gate: " + TestLog.Name(humanoid, "F1") + " (" + ((job != null) ? job.Describe() : "no job") + ") has the open leaf of the gate at " + Coords.Of(gate.transform.position, "F1") + " across its path to " + Coords.Of(waypoint, "F1") + ", so it goes around the leaf's end to " + Coords.Of(spot, "F1"));
+				}
+				TestLog.Count("Open gate leaves gone around on a walk", "started");
+			}
+			mover = MoverFor("going around a gate's leaf");
+			// Walking rather than running, as the game stops a running viking a meter short of the spot, which can be short
+			// of the leaf's end
+			if (ai.MoveTo(dt, walkLeafSpot, GateLeafSpotReach, false))
+			{
+				EndWalkAroundGateLeaf((Utils.DistanceXZ(transform.position, walkLeafSpot) <= GateLeafSpotReach) ? "got around" : "found no way");
+				return(false);
+			}
+			return(true);
+		}
+
+		/// <summary>
+		/// Ends the viking's walk around a gate's leaf, having its path found afresh from where it stands, and counts how
+		/// it ended
+		/// </summary>
+		/// <param name="how">How it ended, for the totals</param>
+		private void EndWalkAroundGateLeaf(string how)
+		{
+			walkLeafUntil = -1f;
+			nextWalkLeafCheck = Time.time + WalkLeafAgain;
+			ai.m_lastFindPathTime = 0f;
+			TestLog.Count("Open gate leaves gone around on a walk", how);
+		}
+
+		/// <summary>
+		/// Checks whether the first thing across the next GateLeafReach of a viking's path is the leaf of a wall gate
+		/// standing open, no sooner than GateLeafCheckInterval after the last look - only near a village's wall, along a
+		/// path found for this walk, and not while the gate swings, when its leaf's free end isn't where it comes to rest
+		/// </summary>
+		/// <param name="waypoint">Where the viking's walking</param>
+		/// <param name="leaf">Set to the leaf's rigidbody, which it swings on, or null</param>
+		/// <param name="gate">Set to the gate, or null</param>
+		/// <returns>True when it is</returns>
+		private bool LeafAcrossPath(Vector3 waypoint, out Rigidbody leaf, out Door gate)
+		{
+			leaf = null;
+			gate = null;
+			nextWalkLeafCheck = Time.time + GateLeafCheckInterval;
+			if (ai.m_path == null || ai.m_path.Count == 0 || Vector3.Distance(waypoint, ai.m_lastFindPathTarget) >= 1f || !VillageStakeWall.NearWall(transform.position, GateLeafReach))
+			{
+				return(false);
+			}
+			PathAhead(transform.position, ai.m_path, GateLeafReach, walkLeafLine);
+			Vector3 up = Vector3.up * GateLeafSightHeight;
+			for (int i = 1; i < walkLeafLine.Count; i++)
+			{
+				if (FirstAcross(walkLeafLine[i - 1] + up, walkLeafLine[i] + up, out RaycastHit hit))
+				{
+					return(IsOpenLeaf(hit.collider, out leaf, out gate) && !VikingDoors.IsSwinging(gate));
+				}
+			}
+			return(false);
+		}
+
+		/// <summary>
+		/// Works out the stretch of a path ahead of a viking, corner by corner and cut off a distance along it across the
+		/// ground - on past its next corner, which can lie right at a gate's leaf
+		/// </summary>
+		/// <param name="from">Where the viking stands</param>
+		/// <param name="path">The path, its next corner first</param>
+		/// <param name="reach">How far along it to go, in meters</param>
+		/// <param name="line">Given the stretch's points, starting where the viking stands</param>
+		internal static void PathAhead(Vector3 from, IList<Vector3> path, float reach, List<Vector3> line)
+		{
+			line.Clear();
+			line.Add(from);
+			float left = reach;
+			foreach (Vector3 corner in path)
+			{
+				Vector3 last = line[line.Count - 1];
+				float length = Utils.DistanceXZ(last, corner);
+				if (length >= left)
+				{
+					line.Add(Vector3.Lerp(last, corner, left / length));
+					return;
+				}
+				line.Add(corner);
+				left -= length;
+			}
 		}
 
 		/// <summary>
@@ -156,7 +321,7 @@ namespace VikingVillages
 		/// </summary>
 		/// <param name="leaf">The leaf's rigidbody</param>
 		/// <returns>The corner</returns>
-		private static Vector3 LeafTip(Rigidbody leaf)
+		internal static Vector3 LeafTip(Rigidbody leaf)
 		{
 			List<Vector3> corners = new List<Vector3>();
 			foreach (Collider collider in leaf.GetComponentsInChildren<Collider>())

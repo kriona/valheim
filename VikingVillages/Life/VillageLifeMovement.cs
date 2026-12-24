@@ -1349,8 +1349,17 @@ namespace VikingVillages
 				return(gaveUp);
 			}
 			straightAt = -1f;
+			long leafStart = PerfLog.Start();
+			bool aroundLeaf = WalkAroundGateLeaf(dt, waypoint);
+			long moveStart = PerfLog.Next(PerfLog.LifeGroup, "walk straight: around a gate's leaf", leafStart);
+			if (aroundLeaf)
+			{
+				walkedThisUpdate = true;
+				bool heldUp = CheckStuck(target);
+				PerfLog.End(PerfLog.LifeGroup, "walk straight: stuck checks", moveStart);
+				return(heldUp);
+			}
 			// MoveTo also stops when it finds no way there, which CheckStuck gives up on once no progress is made
-			long moveStart = PerfLog.Start();
 			ai.MoveTo(dt, waypoint, (viaDoor ? 0.5f : reach), run);
 			PerfLog.End(PerfLog.LifeGroup, "walk straight: move", moveStart);
 			if (!viaDoor && Utils.DistanceXZ(transform.position, target) <= Mathf.Max(reach, ArriveReach))

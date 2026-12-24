@@ -5,7 +5,8 @@ using Xunit;
 namespace VikingVillages.Tests
 {
 	/// <summary>
-	/// Tests of how a viking in a fight walks around the open leaf of a wall gate between it and its enemy
+	/// Tests of how a viking walks around the open leaf of a wall gate in its way, and who a leaf swings through as it
+	/// shuts
 	/// </summary>
 	public class GateLeafTests
 	{
@@ -44,6 +45,69 @@ namespace VikingVillages.Tests
 			List<Vector3> corners = new List<Vector3> { new Vector3(0f, 0f, 0.1f), new Vector3(-1.67f, 0f, 0.1f), new Vector3(-0.5f, 9f, 0f) };
 			Assert.Equal(new Vector3(-1.67f, 0f, 0.1f), VillageLife.FarthestFrom(Vector3.zero, corners));
 			Assert.Equal(new Vector3(4f, 5f, 6f), VillageLife.FarthestFrom(new Vector3(4f, 5f, 6f), new List<Vector3>()));
+		}
+
+		/// <summary>
+		/// Checks who a leaf hinged at the origin, open along z and shutting toward x, swings through - someone between it
+		/// and the doorway, but not behind it, past its end or through the gateway - and the same for a leaf hinged on the
+		/// other side
+		/// </summary>
+		/// <param name="x">How far toward the doorway's middle they stand from the hinge, in meters</param>
+		/// <param name="z">How far out they stand, in meters</param>
+		/// <param name="swept">Whether the leaf swings through them</param>
+		[Theory]
+		[InlineData(1f, 1f, true)]
+		[InlineData(0.5f, 1.8f, true)]
+		[InlineData(-0.5f, 1f, false)]
+		[InlineData(1f, -0.5f, false)]
+		[InlineData(0.5f, 3f, false)]
+		public void SweepsThoseBetweenLeafAndDoorway(float x, float z, bool swept)
+		{
+			Vector3 tip = new Vector3(0f, 0f, 2f);
+			Assert.Equal(swept, DoorGeometry.InSwing(Vector3.zero, tip, new Vector3(2f, 0f, 0f), new Vector3(x, 0f, z), 0.5f));
+			Assert.Equal(swept, DoorGeometry.InSwing(Vector3.zero, tip, new Vector3(-2f, 0f, 0f), new Vector3(-x, 0f, z), 0.5f));
+		}
+
+		/// <summary>
+		/// Checks a real village gate, whose open leaf stands across the way along the wall - it shuts through a viking
+		/// held up on its doorway side, and away from one on its other side
+		/// </summary>
+		[Fact]
+		public void SweepsAVikingHeldUpAtAVillagesGate()
+		{
+			Vector3 hinge = new Vector3(-4892.6f, 41f, 5775.9f);
+			Vector3 tip = new Vector3(-4890.7f, 41f, 5775.25f);
+			Vector3 middle = new Vector3(-4891.6f, 41f, 5777.7f);
+			Assert.True(DoorGeometry.InSwing(hinge, tip, middle, new Vector3(-4891.7f, 40.8f, 5776.5f), 0.5f));
+			Assert.False(DoorGeometry.InSwing(hinge, tip, middle, new Vector3(-4891.9f, 40.8f, 5775.1f), 0.5f));
+		}
+
+		/// <summary>
+		/// Checks that the stretch of path looked along goes on past a corner right by the viking and is cut off at its
+		/// reach, measured across the ground
+		/// </summary>
+		[Fact]
+		public void LooksPastTheNextCornerUpToItsReach()
+		{
+			List<Vector3> line = new List<Vector3> { Vector3.one };
+			VillageLife.PathAhead(Vector3.zero, new List<Vector3> { new Vector3(1f, 5f, 0f), new Vector3(1f, 5f, 10f), new Vector3(9f, 5f, 10f) }, 4f, line);
+			Assert.Equal(3, line.Count);
+			Assert.Equal(Vector3.zero, line[0]);
+			Assert.Equal(new Vector3(1f, 5f, 0f), line[1]);
+			Assert.Equal(3f, line[2].z, 3);
+		}
+
+		/// <summary>
+		/// Checks that a path shorter than the reach is looked along to its end, and one with no corners not at all
+		/// </summary>
+		[Fact]
+		public void LooksToTheEndOfAShortPath()
+		{
+			List<Vector3> line = new List<Vector3>();
+			VillageLife.PathAhead(Vector3.zero, new List<Vector3> { new Vector3(1f, 0f, 0f) }, 4f, line);
+			Assert.Equal(new List<Vector3> { Vector3.zero, new Vector3(1f, 0f, 0f) }, line);
+			VillageLife.PathAhead(Vector3.zero, new List<Vector3>(), 4f, line);
+			Assert.Single(line);
 		}
 	}
 }
