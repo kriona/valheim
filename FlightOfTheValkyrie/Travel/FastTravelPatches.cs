@@ -28,6 +28,27 @@ namespace FlightOfTheValkyrie
 	}
 
 	/// <summary>
+	/// Has the valkyrie count as teleporting on a fast trip, as her rider does, so the game keeps her from harm too - on
+	/// the rider's client, which owns her and so takes the damage done to her
+	/// </summary>
+	[HarmonyPatch(typeof(Character), nameof(Character.IsTeleporting))]
+	internal static class FastTravelImmunePatch
+	{
+		/// <summary>
+		/// Finds her teleporting
+		/// </summary>
+		/// <param name="__instance">The creature</param>
+		/// <param name="__result">Whether it's teleporting</param>
+		private static void Postfix(Character __instance, ref bool __result)
+		{
+			if (!__result && FastTravel.Carries(__instance))
+			{
+				__result = true;
+			}
+		}
+	}
+
+	/// <summary>
 	/// Shows the valkyrie flying off and in during a fast trip, rather than the game's black screen
 	/// </summary>
 	[HarmonyPatch(typeof(Hud), nameof(Hud.UpdateBlackScreen))]

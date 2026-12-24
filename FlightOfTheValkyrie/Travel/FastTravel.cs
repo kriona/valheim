@@ -104,6 +104,16 @@ namespace FlightOfTheValkyrie
 		}
 
 		/// <summary>
+		/// Checks whether a creature is the valkyrie the local player is on a fast trip on
+		/// </summary>
+		/// <param name="character">The creature</param>
+		/// <returns>True when she is</returns>
+		public static bool Carries(Character character)
+		{
+			return(Active(Player.m_localPlayer) && character == valkyrie);
+		}
+
+		/// <summary>
 		/// Sets off for a destination, when the local player can (see CanTravel)
 		/// </summary>
 		/// <param name="spot">The destination - its height doesn't matter</param>

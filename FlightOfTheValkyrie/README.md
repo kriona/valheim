@@ -112,7 +112,7 @@ Flying on her, Ctrl + middle-click takes you both anywhere in the world - on the
 
 - She flies off toward it, and after a moment of black flies in at the other end, leaving you in the air 30 meters above it
 - It takes at least 8 seconds, as long as a portal, however near you're going
-- Nothing can hurt you on the way
+- Nothing can hurt either of you on the way
 - What you carry comes along, even what a portal won't take
 
 ## On the Ground
