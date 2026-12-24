@@ -127,7 +127,7 @@ namespace VikingVillages
 		/// Works out the world's time in game hours, 24 to a game day, without the clock's rescaling for the sun
 		/// </summary>
 		/// <returns>The hours. Needs EnvMan.instance and ZNet.instance</returns>
-		private static double WorldHours()
+		internal static double WorldHours()
 		{
 			return(ZNet.instance.GetTimeSeconds() / Math.Max(1L, EnvMan.instance.m_dayLengthSec) * 24.0);
 		}

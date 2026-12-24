@@ -1326,6 +1326,7 @@ namespace VikingVillages
 		/// <param name="why">Why the village can't go on it, like the vikings it can't spare (see Plan)</param>
 		private static void NotePassedOver(Village village, Choice choice, string why)
 		{
+			GoalLedger.PassedOver(village, choice.Kind, why);
 			(ZDOID, string) key = (village.Zdo.m_uid, choice.Kind + " " + choice.Item);
 			long now = NetTime.Now();
 			if (passedOver.TryGetValue(key, out long last) && now - last < NetTime.Ticks((float)EnvMan.instance.m_dayLengthSec))
@@ -2261,34 +2262,58 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Checks whether a viking lacks what a quest to Haldor buys - a Dverger circlet of its own, which only PC vikings
-		/// and a city's Jarl ever have (see CityGear.WantsCirclet), a strength belt of its own, or the wider or deeper
-		/// pockets it could be sewn (see VikingUpgrades.CanTakePockets), in a city only for those of the professions that
-		/// go to Haldor for their own (see CityQuests.Goes)
+		/// Checks whether a viking lacks what a quest to Haldor buys and is meant to have it (see MeantFor) - a Dverger
+		/// circlet or a strength belt of its own, or the wider or deeper pockets it could be sewn (see
+		/// VikingUpgrades.CanTakePockets)
 		/// </summary>
 		/// <param name="kind">The quest</param>
 		/// <param name="humanoid">The viking</param>
 		/// <returns>True when it lacks it, false for a quest that buys nothing</returns>
 		internal static bool Lacks(QuestKind kind, Humanoid humanoid)
 		{
+			if (!MeantFor(kind, humanoid))
+			{
+				return(false);
+			}
+			return(ResourceBook.BuysPockets(kind) ? VikingUpgrades.CanTakePockets(kind, humanoid.GetComponent<VikingCore>().InventoryRows()) : !HasBought(kind, humanoid));
+		}
+
+		/// <summary>
+		/// Checks whether a viking is meant to have what a quest to Haldor buys, whether or not it has it - a Dverger
+		/// circlet only for PC vikings and a city's Jarl (see CityGear.WantsCirclet), a strength belt for every viking, and
+		/// wider or deeper pockets in a city only for those of the professions that go to Haldor for their own (see
+		/// CityQuests.Goes)
+		/// </summary>
+		/// <param name="kind">The quest</param>
+		/// <param name="humanoid">The viking</param>
+		/// <returns>True when it is, false for a quest that buys nothing for a viking</returns>
+		internal static bool MeantFor(QuestKind kind, Humanoid humanoid)
+		{
 			switch (kind)
 			{
 				case QuestKind.BuyCirclet:
-					return(CityGear.WantsCirclet(VikingCore.IsNPCViking(humanoid), OwnProfession(humanoid)) && !HasOwn(humanoid, ResourceBook.Circlet));
+					return(CityGear.WantsCirclet(VikingCore.IsNPCViking(humanoid), OwnProfession(humanoid)));
 				case QuestKind.BuyBelt:
-					return(!HasOwn(humanoid, ResourceBook.Bought(kind)));
+					return(true);
 				case QuestKind.BuyWiderPockets:
 				case QuestKind.BuyDeeperPockets:
 					CityProfessions.Profession profession = OwnProfession(humanoid);
-					if (profession != CityProfessions.Profession.None && !CityQuests.Goes(kind, profession))
-					{
-						return(false);
-					}
-					VikingCore core = humanoid.GetComponent<VikingCore>();
-					return(core != null && VikingUpgrades.CanTakePockets(kind, core.InventoryRows()));
+					return((profession == CityProfessions.Profession.None || CityQuests.Goes(kind, profession)) && humanoid.GetComponent<VikingCore>() != null);
 				default:
 					return(false);
 			}
+		}
+
+		/// <summary>
+		/// Checks whether a viking has what a quest to Haldor buys - a circlet or belt of its own, or pockets at least as
+		/// big as those it buys (see VikingUpgrades.HasPockets)
+		/// </summary>
+		/// <param name="kind">The quest, one MeantFor finds the viking meant for</param>
+		/// <param name="humanoid">The viking</param>
+		/// <returns>True when it has</returns>
+		internal static bool HasBought(QuestKind kind, Humanoid humanoid)
+		{
+			return(ResourceBook.BuysPockets(kind) ? VikingUpgrades.HasPockets(kind, humanoid.GetComponent<VikingCore>().InventoryRows()) : HasOwn(humanoid, ResourceBook.Bought(kind)));
 		}
 
 		/// <summary>

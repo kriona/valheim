@@ -1,9 +1,9 @@
 """
 Writes a daily summary of a Viking Villages test run as a Markdown document, for the kri-vv-triage-testlog skill - an
-overview of each city profession across every game day, from the Workday lines, with the quests its vikings went on,
-then an overview of each game day as a whole: whether each village fed itself, each city's work orders against what
-got done, the quests picked and who went, its workdays by profession, the deaths and newcomers, the warnings, how the
-game ran, what the village's resources did and what the totals grew by
+table of each village's progress toward its goals, an overview of each city profession across every game day, from the
+Workday lines, with the quests its vikings went on, then an overview of each game day as a whole: whether each village
+fed itself, each city's work orders against what got done, the quests picked and who went, its workdays by profession,
+the deaths and newcomers, the warnings, how the game ran, what the village's resources did and what the totals grew by
 
 Usage:
 	python -P .claude/skills/kri-vv-triage-testlog/scripts/daily.py [log] > daily.md
@@ -687,6 +687,30 @@ def writeHeader(path, header, entries, ended, workdays, foodDays):
 	print()
 
 
+def writeGoals(entries):
+	"""
+	Writes each village's progress toward its goals, a row per game day (see overview.goalRows)
+
+	@param entries The entries
+	"""
+	print('## Goals')
+	print()
+	villages = overview.readGoals(entries)
+	if not villages:
+		print('None written - the build may be from before the Goals lines')
+		print()
+		return
+	for label, lines in villages.items():
+		print('### ' + label)
+		print()
+		headings, rows = overview.goalRows(lines)
+		print(' | '.join(headings))
+		print(' | '.join('---' for _ in headings))
+		for row in rows:
+			print(' | '.join(cell(text) for text in row))
+		print()
+
+
 def writeProfessions(workdays, partialDay, orderDays, watchDays, quests):
 	"""
 	Writes an overview of each profession across every game day - a row per day with its workdays, time at work, jobs,
@@ -942,6 +966,7 @@ def main():
 	firstDay = next(iter(bounds.items()), None)
 	partialDay = (firstDay[0] if firstDay is not None and firstDay[1][0] != '00:00' else None)
 	writeHeader(path, header, entries, ended, workdays, foodDays)
+	writeGoals(entries)
 	writeProfessions(workdays, partialDay, orderDays, watchDays, quests)
 	writeDays(entries, workdays, foodDays, partialDay, goldDays, orderDays, watchDays, quests)
 

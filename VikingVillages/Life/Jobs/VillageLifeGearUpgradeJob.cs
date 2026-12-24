@@ -119,6 +119,7 @@ namespace VikingVillages
 			item.m_worldLevel = (byte)Game.m_worldLevel;
 			humanoid.GetInventory().Changed();
 			TestLog.Count("Gear upgraded", TestLog.ItemName(item));
+			GoalLedger.Upgraded(village);
 			Plugin.Log.LogInfo(LogName() + " upgraded its " + Localization.instance.Localize(item.m_shared.m_name) + " to quality " + item.m_quality);
 			return(item);
 		}

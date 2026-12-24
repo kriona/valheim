@@ -235,6 +235,7 @@ namespace VikingVillages
 			CityOrderLog.Clear();
 			CityWatchLog.Clear();
 			ResourceLedger.Clear();
+			GoalLedger.Clear();
 			VillageLife.ForgetFoodLow();
 			nextTick = 0f;
 			nextSnapshot = Time.time + SnapshotInterval;
@@ -663,6 +664,7 @@ namespace VikingVillages
 			Guarded(CityOrderLog.Check);
 			Guarded(CityWatchLog.Check);
 			Guarded(ResourceLedger.CheckDay);
+			Guarded(GoalLedger.Check);
 			foreach (VillageLife life in new List<VillageLife>(VillageLife.All))
 			{
 				if (life != null)

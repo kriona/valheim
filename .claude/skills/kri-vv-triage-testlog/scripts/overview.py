@@ -3,8 +3,9 @@ Prints an overview of a Viking Villages test run's file, for the kri-vv-triage-t
 went, the build of the mod it ran and the commits since, how many of each kind of line it wrote and where in the file,
 the exceptions, who and where each kind of line was about most, each viking's lives, the snapshots' numbers and hitches,
 how the game ran - the costliest sections and those climbing, what allocated the most, the slow updates and the longest
-hitches - the villages and the totals through the run, each village's resources by game day, whether each village kept itself fed
-each game day, each city profession's workdays by game day, the longest quiet stretches and the totals it ended with
+hitches - the villages and the totals through the run, each village's resources and its progress toward its goals by game
+day, whether each village kept itself fed each game day, each city profession's workdays by game day, the longest quiet
+stretches and the totals it ended with
 
 Usage:
 	python -P .claude/skills/kri-vv-triage-testlog/scripts/overview.py [log]
@@ -119,6 +120,21 @@ goldCountPattern = re.compile(r'^coins now (\d+)(?:, ([+-]?\d+) since the last c
 # 31, 1639): in 1200 - sold to traders 800 (Ruby 600, Amber 200); out 300 - bought from traders 300 (Bread 300); net +900"
 goldFlowPattern = re.compile(r'^Gold flow on day (\d+) at (.+?): (in .*)$')
 
+# A village's progress toward its goals as a game day begins, like "Goals: Hvitstad at (5238 1639 31) on day 42 00:00 -
+# wood 1796 of 3900; gear at full quality 12 of 310, by quality q1 280, q2 18, q3 12; upgraded 2; belts 66 of 66; coins
+# to spend 18245; Vikings 62, away 4; goal ArmorLoxChest q2 for 26 hours, next Ready; waiting: BuyWiderPockets as ..."
+goalsPattern = re.compile(r'^Goals: (.+?) on day (\d+) (\d\d:\d\d) - (.*)$')
+
+# A part of that line counting something against how much of it is wanted, like "belts 66 of 66", or "wood 40" in a
+# village that has no amount to keep
+goalSharePattern = re.compile(r'^(.+?) (\d+)(?: of (\d+))?(?:, by quality (.*))?$')
+
+# The part of that line naming what the village works toward
+goalPattern = re.compile(r'^goal (.+) for (\d+) hours, next (.*)$')
+
+# What Haldor sells the vikings, as that line names it, in the order the tables list it
+goalPurchases = ('belts', 'circlets', 'wider pockets', 'deeper pockets')
+
 # The vikings' AI in a snapshot's Perf lines, which starts the snapshot's block of them, like "Perf: the vikings' AI
 # took 16.24ms a frame on average and 86.62ms at most, over 305 frames, 140.50ms a second" - a run from an older build
 # leaves out the milliseconds a second
@@ -198,7 +214,7 @@ samplesShown = 6
 levelOrder = {'Fatal': 0, 'Error': 1, 'Warning': 2, 'Message': 3, 'Info': 4, 'Debug': 5}
 
 # Kinds whose subjects and places aren't listed - they're summaries, or about the whole village
-unplacedKinds = ('Totals', 'Snapshot', 'Snapshot of a village', 'Snapshot of a viking', 'Snapshot of an exception', 'Snapshot of travel', 'Snapshot of neighbor news', 'Exception', 'Hitch', 'Watch', 'Resources', 'Workday', 'Food day', 'Gold day', 'Perf', 'Slow')
+unplacedKinds = ('Totals', 'Snapshot', 'Snapshot of a village', 'Snapshot of a viking', 'Snapshot of an exception', 'Snapshot of travel', 'Snapshot of neighbor news', 'Exception', 'Hitch', 'Watch', 'Resources', 'Workday', 'Food day', 'Gold day', 'Goals', 'Perf', 'Slow')
 
 # How big a place is when lines are grouped by where they happened, in meters
 placeSize = 4
@@ -1443,6 +1459,86 @@ def printGoldDays(entries):
 		print()
 
 
+def readGoals(entries):
+	"""
+	Reads each village's progress toward its goals through the run (see GoalLedger in the mod)
+
+	@param entries The entries
+	@return For each village, by its label, its lines in order - each a dict of the entry, the day and clock, each share
+		as how many it has and how many are wanted, or None, by its name like "wood" or "belts", how many pieces of gear
+		are at each quality as text, the pieces upgraded, the coins to spend, the vikings counted and away, the goal, the
+		hours it has been the goal, the next step and why trips for gear waited
+	"""
+	villages = collections.OrderedDict()
+	for entry in entries:
+		match = goalsPattern.match(entry.text)
+		if match is None:
+			continue
+		label, day, clock, rest = match.groups()
+		found = {'entry': entry, 'day': int(day), 'clock': clock, 'shares': {}, 'qualities': '', 'upgraded': 0, 'budget': 0, 'vikings': '', 'goal': 'none', 'hours': 0, 'step': '', 'waiting': ''}
+		for part in rest.split('; '):
+			goal = goalPattern.match(part)
+			if part.startswith('waiting: '):
+				found['waiting'] = part[len('waiting: '):]
+			elif part.startswith('Vikings '):
+				found['vikings'] = part[len('Vikings '):]
+			elif goal is not None:
+				found['goal'], found['hours'], found['step'] = goal.group(1), int(goal.group(2)), goal.group(3)
+			else:
+				share = goalSharePattern.match(part)
+				if share is None:
+					continue
+				name, has, of, qualities = share.groups()
+				if name == 'upgraded':
+					found['upgraded'] = int(has)
+				elif name == 'coins to spend':
+					found['budget'] = int(has)
+				else:
+					found['shares'][name] = (int(has), (int(of) if of is not None else None))
+					found['qualities'] = (qualities or found['qualities'])
+		villages.setdefault(label, []).append(found)
+	return(villages)
+
+
+def goalRows(lines):
+	"""
+	Lays out a village's progress toward its goals as a table - a row per day, with a column for each thing Haldor sells
+	only when a village in its biome can buy it
+
+	@param lines The village's lines (see readGoals)
+	@return The headings, and each row's cells
+	"""
+	sold = [name for name in goalPurchases if any(name in line['shares'] for line in lines)]
+	headings = ['day', 'wood', 'gear at full quality', 'by quality', 'upgraded since'] + sold + ['coins to spend', 'Vikings', 'goal', 'hours', 'next', 'trips waiting']
+	rows = []
+	for line in lines:
+		shares = {name: (str(has) + ((' of ' + str(of)) if of is not None else '')) for name, (has, of) in line['shares'].items()}
+		rows.append([str(line['day']) + ' ' + line['clock'], shares.get('wood', '-'), shares.get('gear at full quality', '-'), (line['qualities'] or '-'), str(line['upgraded'])] + [shares.get(name, '-') for name in sold] + [str(line['budget']), line['vikings'], line['goal'], str(line['hours']), (line['step'] or '-'), (line['waiting'].replace(' | ', '; ') or '-')])
+	return(headings, rows)
+
+
+def printGoals(entries):
+	"""
+	Prints each village's progress toward its goals as each game day began - its wood, its PC vikings' gear at full
+	quality, who has what Haldor sells, the coins for it, how long it has worked toward its goal and why trips for gear
+	waited - so progress that stalls shows
+
+	@param entries The entries
+	"""
+	print('# Goals, by village and game day')
+	villages = readGoals(entries)
+	if not villages:
+		print('None - the build may be from before the Goals lines')
+		print()
+		return
+	for label, lines in villages.items():
+		print(label)
+		headings, rows = goalRows(lines)
+		for row in [headings] + rows:
+			print(' | '.join(row))
+		print()
+
+
 def printTotalsOverTime(entries):
 	"""
 	Prints each total's count at points spread through the run, so a count that stops growing, or grows faster than it
@@ -1534,6 +1630,7 @@ def main():
 	printResources(entries)
 	printFoodDays(entries)
 	printGoldDays(entries)
+	printGoals(entries)
 	printWorkdays(entries)
 	printGaps(entries)
 	printTotalsOverTime(entries)
