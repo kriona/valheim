@@ -31,7 +31,7 @@ namespace VikingVillages
 		/// its Farmers waiting at a gate (see GateWaitJob.HeldBy) or holding back one of its quests (see QuestHold.HeldBy).
 		/// Who goes is worked out by ClearsFarmersWay and ClearsQuestsWay: every Farm Guard in its work time or working
 		/// late and every viking that took up Farmer for the day, in its work time, for the Farmers, and every Adventurer at home and every viking picked for a quest still
-		/// waiting to set out, in their work or free time (see DefendsCityAt), for either. Each goes after the nearest such
+		/// waiting to set out or held at home, in their work or free time (see DefendsCityAt), for either. Each goes after the nearest such
 		/// enemy it can - leaving alone one out of reach (see OutOfReach), outside the walls at night (see
 		/// LeftOutsideAtNight), farther past the city's edge than it follows it (see FollowsPastEdge), already fought by
 		/// enough of them (see LeavesToOthers) or one it let go (see LetsGoOf), and one that throws vikings far (see
@@ -61,8 +61,8 @@ namespace VikingVillages
 			bool adventurer = (CityProfessions.Of(nview.GetZDO()) == CityProfessions.Profession.Adventurer);
 			QuestRecord quest = VillageQuests.ReadFor(village, VikingIdentity.Get(nview.GetZDO()));
 			// One of the Watch or a Farm Guard waiting to leave for pockets keeps to its post or farm
-			bool waiting = (quest != null && quest.Phase == QuestPhase.Waiting && !CityGuardRelief.IsGuard(CityProfessions.Of(nview.GetZDO())));
-			bool leaving = (quest != null && quest.Phase != QuestPhase.Waiting);
+			bool waiting = (quest != null && quest.StaysHome && !CityGuardRelief.IsGuard(CityProfessions.Of(nview.GetZDO())));
+			bool leaving = (quest != null && !quest.StaysHome);
 			bool defends = DefendsCityAt(activity);
 			bool archer = HasBow(humanoid);
 			Character enemy = null;

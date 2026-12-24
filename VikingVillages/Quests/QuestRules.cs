@@ -51,6 +51,39 @@ namespace VikingVillages
 		public const float SailOffSeconds = 90f;
 
 		/// <summary>
+		/// How long enemies can hold a quest that's setting out at home before it's called off, in seconds, when none of
+		/// its vikings has left yet (see CalledOff)
+		/// </summary>
+		public const float HoldMost = 90f;
+
+		/// <summary>
+		/// Whether a quest enemies hold at home as it sets out is called off - only while none of its vikings has left, once
+		/// it's held longer than HoldMost, or at once when one of a city's Watch or Farm Guards is on it, whose place is at
+		/// home
+		/// </summary>
+		/// <param name="anyLeft">Whether any of its vikings has left</param>
+		/// <param name="heldFor">How long it has been held, in seconds</param>
+		/// <param name="withGuard">Whether one of the Watch or a Farm Guard is on it</param>
+		/// <returns>True when it is</returns>
+		public static bool CalledOff(bool anyLeft, double heldFor, bool withGuard)
+		{
+			return(!anyLeft && (withGuard || heldFor > HoldMost));
+		}
+
+		/// <summary>
+		/// Whether those of a quest's vikings still held at home are too late to follow the others - once the trip is half
+		/// over
+		/// </summary>
+		/// <param name="setOutAt">When the quest set out, in ticks</param>
+		/// <param name="due">When it's due back, in ticks</param>
+		/// <param name="now">The time now, in ticks</param>
+		/// <returns>True when they are</returns>
+		public static bool TooLateToFollow(long setOutAt, long due, long now)
+		{
+			return(now - setOutAt >= (due - setOutAt) / 2);
+		}
+
+		/// <summary>
 		/// How long after a village's last quest came back it waits before it sends out another, as a share of a day
 		/// </summary>
 		public const float RestBetween = 0.25f;

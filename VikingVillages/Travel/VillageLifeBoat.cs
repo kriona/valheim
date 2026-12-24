@@ -639,7 +639,7 @@ namespace VikingVillages
 		/// </summary>
 		/// <param name="zdo">Its ZDO</param>
 		/// <returns>True when it is</returns>
-		private static bool RidingOutOnQuest(ZDO zdo)
+		internal static bool RidingOutOnQuest(ZDO zdo)
 		{
 			byte[] ride = zdo.GetByteArray(QuestRideKey);
 			return(ride != null && ride.Length > 0);

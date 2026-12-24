@@ -891,12 +891,13 @@ namespace VikingVillages
 		/// <summary>
 		/// Finds the viking's part in a quest setting out from its village that it's on
 		/// </summary>
-		/// <returns>The job, or null when it isn't on one setting out</returns>
+		/// <returns>The job, or null when it isn't on one setting out, or enemies hold it at home (see
+		/// QuestRecord.Leaves)</returns>
 		private Job FindQuestWork()
 		{
 			string me = VikingIdentity.Get(nview.GetZDO());
 			QuestRecord record = VillageQuests.ReadFor(village, me);
-			if (record == null || record.Phase != QuestPhase.Leaving)
+			if (record == null || !record.Leaves)
 			{
 				return(null);
 			}
@@ -1279,6 +1280,32 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Has a viking that packed for a quest it isn't going on - called off, or gone without it - put what it packed
+		/// away in the chests, the way it does what it brings home (see FindQuestLootWork)
+		/// </summary>
+		private void UnpackQuest()
+		{
+			ZDO zdo = nview.GetZDO();
+			List<ItemDrop.ItemData> packed = humanoid.GetInventory().GetAllItems().FindAll((ItemDrop.ItemData item) => IsCarriedFor(item, CarryQuest));
+			if (packed.Count == 0 || zdo.GetBool(VillageQuests.QuestGoneKey) || VillageQuests.ReadFor(village, VikingIdentity.Get(zdo)) != null)
+			{
+				return;
+			}
+			foreach (ItemDrop.ItemData item in packed)
+			{
+				item.m_customData[VikingItems.CarryKey] = CarryLoot;
+			}
+			humanoid.GetInventory().Changed();
+			zdo.Set(QuestLootKey, true);
+			NoteChestCheck(village);
+			TestLog.Count("Quests", "vikings unpacking for one they didn't go on");
+			if (TestLog.On || Player.m_debugMode)
+			{
+				Plugin.Log.LogInfo("Quest: " + LogName() + " puts away what it packed for a quest it isn't going on - " + string.Join(", ", packed.ConvertAll((ItemDrop.ItemData item) => item.m_stack + " " + PrefabNames.Of(item.m_dropPrefab))));
+			}
+		}
+
+		/// <summary>
 		/// Finds the job putting away what the viking brought home from a quest, which goes on through dusk and night -
 		/// cooking the raw food it brought first by day, when a cooking station has room for it, since this is picked
 		/// ahead of the cooking work it would otherwise leave the raw food for. One that came home pulling the village's
@@ -1292,6 +1319,7 @@ namespace VikingVillages
 			{
 				return(cart);
 			}
+			UnpackQuest();
 			ZDO zdo = nview.GetZDO();
 			if (!zdo.GetBool(QuestLootKey))
 			{
@@ -1506,11 +1534,11 @@ namespace VikingVillages
 			/// and leaves
 			/// </summary>
 			/// <param name="dt">Seconds since the AI's last update</param>
-			/// <returns>True once it has left, or the quest is no longer setting out</returns>
+			/// <returns>True once it has left, or it's not to leave on the quest now (see MayLeave)</returns>
 			public override bool Tick(float dt)
 			{
 				QuestRecord record = Quest(false);
-				if (record == null || record.Phase == QuestPhase.Waiting)
+				if (!MayLeave(record))
 				{
 					return(true);
 				}
@@ -1576,13 +1604,24 @@ namespace VikingVillages
 			}
 
 			/// <summary>
-			/// Takes the viking out of the world on the quest as it is now, unless the village no longer has it or it's
-			/// waiting again
+			/// Checks whether the viking is to leave on the quest now - the village still has it setting out with the viking
+			/// on it, and no enemy holds them at home (see QuestRecord.Leaves)
+			/// </summary>
+			/// <param name="record">The quest, or null when the village no longer has it</param>
+			/// <returns>True when it is</returns>
+			private bool MayLeave(QuestRecord record)
+			{
+				return(record != null && record.Leaves && record.Members.Contains(self));
+			}
+
+			/// <summary>
+			/// Takes the viking out of the world on the quest as it is now, unless it's not to leave on it now (see
+			/// MayLeave)
 			/// </summary>
 			private void LeaveNow()
 			{
 				QuestRecord record = Quest(true);
-				if (record != null && record.Phase != QuestPhase.Waiting)
+				if (MayLeave(record))
 				{
 					life.LeaveOnQuest(record);
 				}
@@ -1619,12 +1658,13 @@ namespace VikingVillages
 					wantsCart = false;
 					return(false);
 				}
-				QuestRecord record = VillageQuests.Read(life.village, questId);
-				cartPull = null;
-				if (record != null)
+				QuestRecord record = Quest(true);
+				if (!MayLeave(record))
 				{
-					life.LeaveOnQuest(record);
+					return(true);
 				}
+				cartPull = null;
+				life.LeaveOnQuest(record);
 				return(true);
 			}
 

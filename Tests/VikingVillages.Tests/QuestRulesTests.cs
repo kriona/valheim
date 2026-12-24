@@ -557,6 +557,118 @@ namespace VikingVillages.Tests
 			Assert.Equal(record.Jarl, read.Jarl);
 			Assert.Equal(record.Guard, read.Guard);
 			Assert.Equal(record.GuardShift, read.GuardShift);
+			Assert.Equal(0L, read.HeldSince);
+			Assert.Empty(read.Gone);
+		}
+
+		/// <summary>
+		/// Checks that a quest held at home is still held, with the same vikings gone, once it's read back
+		/// </summary>
+		[Fact]
+		public void AHeldQuestSurvivesBeingWrittenAndRead()
+		{
+			QuestRecord record = FullRecord();
+			record.Phase = QuestPhase.Leaving;
+			record.HeldSince = 1234L;
+			record.Gone.Add("a");
+			QuestRecord read = QuestRecord.Decode(record.Encode());
+			Assert.Equal(1234L, read.HeldSince);
+			Assert.Equal(new List<string> { "a" }, read.Gone);
+			Assert.True(read.StaysHome);
+			Assert.False(read.Leaves);
+		}
+
+		/// <summary>
+		/// Checks that a quest's vikings leave only while it sets out with no enemy holding them, and stay home while it
+		/// waits or they're held
+		/// </summary>
+		/// <param name="phase">Where the quest is at, as its QuestPhase's number</param>
+		/// <param name="held">Since when it's held, or 0</param>
+		/// <param name="leaves">Whether its vikings leave</param>
+		/// <param name="staysHome">Whether they stay home for now</param>
+		[Theory]
+		[InlineData((int)QuestPhase.Waiting, 0L, false, true)]
+		[InlineData((int)QuestPhase.Leaving, 0L, true, false)]
+		[InlineData((int)QuestPhase.Leaving, 5L, false, true)]
+		[InlineData((int)QuestPhase.Away, 0L, false, false)]
+		public void HeldVikingsStayHome(int phase, long held, bool leaves, bool staysHome)
+		{
+			QuestRecord record = new QuestRecord { Phase = (QuestPhase)phase, HeldSince = held };
+			Assert.Equal(leaves, record.Leaves);
+			Assert.Equal(staysHome, record.StaysHome);
+		}
+
+		/// <summary>
+		/// Checks that a viking taken off a quest leaves nothing of itself on it, and the others keep what's theirs
+		/// </summary>
+		[Fact]
+		public void AVikingTakenOffLeavesTheOthersTheirs()
+		{
+			QuestRecord record = FullRecord();
+			record.Plans.Clear();
+			record.Plans.Add(new MemberPlan { Kills = 1 });
+			record.Plans.Add(new MemberPlan { Kills = 2 });
+			record.Boats.Clear();
+			record.Boats.Add(new QuestBoat { Prefab = "Karve", Crew = new List<string> { "a", "b" } });
+			record.Gone.Add("b");
+			Assert.Equal("Ragna", record.TakeOff("a"));
+			Assert.Equal(new List<string> { "b" }, record.Members);
+			Assert.Equal(new List<string> { "" }, record.Names);
+			Assert.Equal(new List<string> { "" }, record.Tools);
+			Assert.Equal((CityProfessions.Profession.Forager, true), Assert.Single(record.Professions));
+			Assert.Equal(2, record.PlanOf("b").Kills);
+			Assert.Equal(new List<string> { "b" }, record.Boats[0].Crew);
+			Assert.Equal(new List<string> { "b" }, record.Gone);
+			Assert.Equal("", record.Jarl);
+			Assert.Equal("b", record.Guard);
+			Assert.Equal("", record.TakeOff("z"));
+			Assert.Single(record.Members);
+		}
+
+		/// <summary>
+		/// Checks that a quest held at home is called off only while no one has left, past HoldMost, or at once with a
+		/// guard on it
+		/// </summary>
+		/// <param name="anyLeft">Whether any of its vikings has left</param>
+		/// <param name="heldFor">How long it has been held, in seconds</param>
+		/// <param name="withGuard">Whether a guard is on it</param>
+		/// <param name="expected">Whether it's called off</param>
+		[Theory]
+		[InlineData(false, 0.0, false, false)]
+		[InlineData(false, 90.0, false, false)]
+		[InlineData(false, 90.5, false, true)]
+		[InlineData(true, 500.0, false, false)]
+		[InlineData(false, 0.0, true, true)]
+		[InlineData(true, 500.0, true, false)]
+		public void AHeldQuestIsCalledOffWithNoOneGone(bool anyLeft, double heldFor, bool withGuard, bool expected)
+		{
+			Assert.Equal(expected, QuestRules.CalledOff(anyLeft, heldFor, withGuard));
+		}
+
+		/// <summary>
+		/// Checks that vikings held at home can follow the others until the trip is half over
+		/// </summary>
+		/// <param name="now">The time, on a trip from 1000 to 2000</param>
+		/// <param name="expected">Whether they're too late</param>
+		[Theory]
+		[InlineData(1000L, false)]
+		[InlineData(1499L, false)]
+		[InlineData(1500L, true)]
+		[InlineData(2500L, true)]
+		public void HeldVikingsFollowUntilTheTripIsHalfOver(long now, bool expected)
+		{
+			Assert.Equal(expected, QuestRules.TooLateToFollow(1000L, 2000L, now));
+		}
+
+		/// <summary>
+		/// Checks that a viking forgets only the companions who never came along
+		/// </summary>
+		[Fact]
+		public void CompanionsLeftBehindAreForgotten()
+		{
+			QuestOutcome outcome = new QuestOutcome { Companions = new List<string> { "Alice", "Jane" } };
+			outcome.ForgetCompanions(new List<string> { "Jane", "", "Ragna" });
+			Assert.Equal(new List<string> { "Alice" }, outcome.Companions);
 		}
 
 		/// <summary>

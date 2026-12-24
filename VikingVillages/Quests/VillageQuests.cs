@@ -53,6 +53,18 @@ namespace VikingVillages
 		private const float LookInterval = 10f;
 
 		/// <summary>
+		/// Seconds between looks at a village's quests while they set out, so an enemy that comes holds their vikings at
+		/// home before they've left (see LookAtLeaving)
+		/// </summary>
+		private const float LeavingInterval = 2f;
+
+		/// <summary>
+		/// How long this client has to have run a village before it takes a viking on a quest setting out that isn't there
+		/// for gone, or no enemy near for none, in seconds - time for the vikings and creatures around it to load
+		/// </summary>
+		private const float SettleTime = 30f;
+
+		/// <summary>
 		/// How long whether a village is trapped is kept before it's looked at again, in seconds, and how many spots
 		/// outside it are tried
 		/// </summary>
@@ -68,6 +80,11 @@ namespace VikingVillages
 		/// When this client next looks at each village's quest, by its ZDO, in Time.time seconds
 		/// </summary>
 		private static readonly Dictionary<ZDOID, float> nextLook = new Dictionary<ZDOID, float>();
+
+		/// <summary>
+		/// When this client next looks at each village's quests setting out, by its ZDO, in Time.time seconds
+		/// </summary>
+		private static readonly Dictionary<ZDOID, float> nextLeavingLook = new Dictionary<ZDOID, float>();
 
 		/// <summary>
 		/// Since when this client has run each village without a break, by its ZDO, in Time.time seconds
@@ -482,6 +499,7 @@ namespace VikingVillages
 				bool looked = nextLook.TryGetValue(id, out float next);
 				if (looked && Time.time < next)
 				{
+					LookLeaving(village);
 					continue;
 				}
 				// A look missed by a whole interval means the village wasn't loaded or run here in between
@@ -490,7 +508,33 @@ namespace VikingVillages
 					runSince[id] = Time.time;
 				}
 				nextLook[id] = Time.time + LookInterval;
+				nextLeavingLook[id] = Time.time + LeavingInterval;
 				Look(village, Time.time - runSince[id]);
+			}
+		}
+
+		/// <summary>
+		/// Looks at a village's quests setting out between its looks at them all, every LeavingInterval seconds (see
+		/// LookAtLeaving)
+		/// </summary>
+		/// <param name="village">The village, run by this client</param>
+		private static void LookLeaving(Village village)
+		{
+			ZDOID id = village.Zdo.m_uid;
+			if ((nextLeavingLook.TryGetValue(id, out float next) && Time.time < next) || !runSince.TryGetValue(id, out float since))
+			{
+				return;
+			}
+			nextLeavingLook[id] = Time.time + LeavingInterval;
+			List<QuestRecord> leaving = ReadAll(village).FindAll((QuestRecord record) => record.Phase == QuestPhase.Leaving);
+			if (leaving.Count == 0)
+			{
+				return;
+			}
+			List<Character> enemies = QuestHold.Look(village);
+			foreach (QuestRecord record in leaving)
+			{
+				LookAtLeaving(village, record, Time.time - since, enemies);
 			}
 		}
 
@@ -500,6 +544,7 @@ namespace VikingVillages
 		public static void Forget()
 		{
 			nextLook.Clear();
+			nextLeavingLook.Clear();
 			runSince.Clear();
 			exits.Clear();
 			exitUnknown.Clear();
@@ -582,7 +627,7 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Moves one of a village's quests along - setting it out when it's waiting for the morning and no enemy holds it
-		/// back by the way it leaves (see QuestHold.HoldingBack), noting it gone once its vikings have all left, or giving
+		/// back by the way it leaves (see QuestHold.HoldingBack), looking after it while it sets out (see LookAtLeaving), or giving
 		/// up on it when it's long overdue (see QuestRules.GiveUpOnQuest), one of the Watch or a Farm Guard waiting to
 		/// leave on it has to stay home (see GuardMayGo), or the city can't buy the gear it's for now (see GearWaits)
 		/// </summary>
@@ -618,7 +663,7 @@ namespace VikingVillages
 					}
 					break;
 				case QuestPhase.Leaving:
-					LookAtLeaving(village, record);
+					LookAtLeaving(village, record, runFor, enemies);
 					break;
 				case QuestPhase.Away:
 					if (EnvMan.instance != null && QuestRules.GiveUpOnQuest((now - record.Due) / (double)NetTime.Ticks(1f), EnvMan.instance.m_dayLengthSec, runFor))
@@ -677,11 +722,12 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Gives up on a trip to Haldor that's still waiting to set out, leaving what it was to buy as never bought so it's
-		/// next in turn (see GearTrips.PocketsNext), and writes why to the log
+		/// Gives up on a quest none of whose vikings has left - a trip to Haldor still waiting to set out, or any quest
+		/// enemies hold at home (see LookAtLeaving) - leaving what a trip was to buy as never bought so it's next in turn
+		/// (see GearTrips.PocketsNext), and writes why to the log
 		/// </summary>
 		/// <param name="village">The village, run by this client</param>
-		/// <param name="record">The trip</param>
+		/// <param name="record">The quest</param>
 		/// <param name="why">Why, for the log</param>
 		/// <param name="count">Why, as it's counted under "Quests" in the test log</param>
 		private static void GiveUpWaiting(Village village, QuestRecord record, string why, string count)
@@ -735,24 +781,68 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Notes a quest that's leaving gone once none of its vikings is still in the village to leave. One standing frozen
-		/// out of every player's simulated area can't walk out, so it's left behind (see VillageLife.RunByNobody), and a
-		/// quest none of whose vikings left, all of them frozen like that, is given up on
+		/// Looks after a quest that's setting out - holding those of its vikings still at home there while enemies hold the
+		/// village's quests back (see QuestHold.HoldingBack), and noting it gone once none of them is still there to leave.
+		/// Held too long with none gone, it's called off (see QuestRules.CalledOff), and with the others too far along, those
+		/// held are left behind (see QuestRules.TooLateToFollow). Those on board its boats sail on. One standing frozen out
+		/// of every player's simulated area can't walk out, so it's left behind (see VillageLife.RunByNobody), and a quest
+		/// none of whose vikings left, all of them frozen like that, is given up on
 		/// </summary>
 		/// <param name="village">The village, run by this client</param>
 		/// <param name="record">The quest, leaving</param>
-		private static void LookAtLeaving(Village village, QuestRecord record)
+		/// <param name="runFor">How long this client has run the village without a break, in seconds</param>
+		/// <param name="enemies">The enemies near the village that hold its quests back (see QuestHold.Look)</param>
+		private static void LookAtLeaving(Village village, QuestRecord record, float runFor, List<Character> enemies)
 		{
 			List<Character> found = new List<Character>();
+			List<string> missing = new List<string>();
+			bool aboard = false;
 			foreach (string member in record.Members)
 			{
 				Character viking = FindMember(village, member);
-				if (viking != null)
+				if (viking == null)
+				{
+					if (!record.Gone.Contains(member))
+					{
+						missing.Add(member);
+					}
+				}
+				else if (!VillageLife.RunByNobody(viking) && VillageLife.RidingOutOnQuest(viking.m_nview.GetZDO()))
+				{
+					aboard = true;
+				}
+				else
 				{
 					found.Add(viking);
 				}
 			}
-			if (found.Exists((Character viking) => !VillageLife.RunByNobody(viking)))
+			List<Character> holding = QuestHold.HoldingBack(village, enemies, LeavesCityByPortal(village, record.Kind, record.Item));
+			if (holding.Count > 0 && found.Count > 0)
+			{
+				QuestHold.Held(village);
+				if (record.HeldSince == 0L)
+				{
+					record.HeldSince = NetTime.Now();
+					Write(village, record);
+					Plugin.Log.LogInfo("Quest: " + record.Kind + " from the village at " + Coords.Of(village.Farm) + " is held at home as it sets out - " + EnemyPhrase(village, holding[0]) + " - with " + string.Join(", ", found.ConvertAll((Character viking) => TestLog.Name(viking))) + " still there");
+					TestLog.Count("Quests", "held at home by an enemy near while setting out");
+				}
+			}
+			if (runFor < SettleTime && (record.HeldSince != 0L || missing.Count > 0))
+			{
+				return;
+			}
+			// One out on a boat can be too far off to be loaded here, so only those of a quest on foot are taken for dead
+			if (missing.Count > 0 && !record.BySea)
+			{
+				VillageTravel.AskQuestGone(village.Farm, record.Id, missing);
+				return;
+			}
+			if (record.HeldSince != 0L && !LookAtHeld(village, record, found, aboard || missing.Count > 0 || record.Gone.Count > 0, holding.Count > 0))
+			{
+				return;
+			}
+			if (aboard || found.Exists((Character viking) => !VillageLife.RunByNobody(viking)))
 			{
 				return;
 			}
@@ -764,6 +854,7 @@ namespace VikingVillages
 				return;
 			}
 			record.Phase = QuestPhase.Away;
+			TakeOff(record, found.ConvertAll((Character viking) => VikingIdentity.Get(viking.m_nview.GetZDO())));
 			Write(village, record);
 			string behind = ((found.Count > 0) ? ", leaving behind " + string.Join(", ", found.ConvertAll((Character viking) => TestLog.Name(viking))) + ", standing frozen out of every player's simulated area" : "");
 			Plugin.Log.LogInfo("Quest: " + record.Kind + " from the village at " + Coords.Of(village.Farm) + " has set out, due back " + DuePhrase(record) + behind);
@@ -771,6 +862,123 @@ namespace VikingVillages
 			{
 				TestLog.Count("Quests", "vikings left behind frozen", found.Count);
 			}
+		}
+
+		/// <summary>
+		/// Looks after those of a quest's vikings enemies held at home as it set out - calling the quest off when none left
+		/// and they're held too long, leaving them behind when it's too late to follow the others, and letting them go once
+		/// no enemy holds them back
+		/// </summary>
+		/// <param name="village">The village, run by this client</param>
+		/// <param name="record">The quest, held</param>
+		/// <param name="home">Those of its vikings still at home, emptied when they're left behind</param>
+		/// <param name="anyLeft">Whether any of the others has left</param>
+		/// <param name="holds">Whether an enemy still holds them back</param>
+		/// <returns>False when the quest was called off</returns>
+		private static bool LookAtHeld(Village village, QuestRecord record, List<Character> home, bool anyLeft, bool holds)
+		{
+			long now = NetTime.Now();
+			double heldFor = (now - record.HeldSince) / (double)NetTime.Ticks(1f);
+			if (holds && QuestRules.CalledOff(anyLeft, heldFor, record.Guard.Length > 0))
+			{
+				GiveUpWaiting(village, record, "enemies held all its vikings at home for " + heldFor.ToString("F0") + "s as it set out", "held at home by enemies");
+				return(false);
+			}
+			bool late = (anyLeft && home.Count > 0 && QuestRules.TooLateToFollow(record.SetOutAt, record.Due, now));
+			if (holds && home.Count > 0 && !late)
+			{
+				return(true);
+			}
+			record.HeldSince = 0L;
+			if (late)
+			{
+				string names = string.Join(", ", home.ConvertAll((Character viking) => TestLog.Name(viking)));
+				TakeOff(record, home.ConvertAll((Character viking) => VikingIdentity.Get(viking.m_nview.GetZDO())));
+				Plugin.Log.LogInfo("Quest: " + record.Kind + " from the village at " + Coords.Of(village.Farm) + " goes on without " + names + " - held at home by enemies for " + heldFor.ToString("F0") + "s, until the trip was half over");
+				TestLog.Count("Quests", "vikings left behind, held at home by enemies", home.Count);
+				home.Clear();
+			}
+			Write(village, record);
+			if (home.Count > 0)
+			{
+				Plugin.Log.LogInfo("Quest: " + record.Kind + " from the village at " + Coords.Of(village.Farm) + " sets out again after " + heldFor.ToString("F0") + "s held at home by enemies, with " + string.Join(", ", home.ConvertAll((Character viking) => TestLog.Name(viking))));
+				VillageLife.CallToQuest(village, record);
+			}
+			return(true);
+		}
+
+		/// <summary>
+		/// Takes vikings that never left off a quest for good, telling the server, so those who did come home without
+		/// waiting for them
+		/// </summary>
+		/// <param name="record">The quest, for the caller to write</param>
+		/// <param name="members">Their GUIDs</param>
+		/// <returns>Their names, "" for one without</returns>
+		private static List<string> TakeOff(QuestRecord record, List<string> members)
+		{
+			List<string> names = members.ConvertAll(record.TakeOff);
+			if (names.Count > 0)
+			{
+				VillageTravel.QuestStayed(record.Id, names);
+			}
+			return(names);
+		}
+
+		/// <summary>
+		/// Notes which of a quest's vikings no longer in the village left on it, as the server answers LookAtLeaving, and
+		/// takes the others off it, as they died before they left - giving up on it when none of its vikings is left
+		/// </summary>
+		/// <param name="farm">Where the village stands</param>
+		/// <param name="questId">The quest's ID</param>
+		/// <param name="gone">The GUIDs of those that left</param>
+		/// <param name="lost">The GUIDs of those that didn't</param>
+		public static void NoteGone(Vector3 farm, string questId, List<string> gone, List<string> lost)
+		{
+			Village village = Village.ForFarm(farm);
+			QuestRecord record = ((village != null && village.IsOwner()) ? Read(village, questId) : null);
+			if (record == null || record.Phase != QuestPhase.Leaving)
+			{
+				return;
+			}
+			List<string> left = gone.FindAll((string member) => record.Members.Contains(member) && !record.Gone.Contains(member));
+			List<string> died = lost.FindAll((string member) => record.Members.Contains(member) && !record.Gone.Contains(member) && FindMember(village, member) == null);
+			if (left.Count == 0 && died.Count == 0)
+			{
+				return;
+			}
+			record.Gone.AddRange(left);
+			List<string> names = TakeOff(record, died);
+			if (died.Count > 0)
+			{
+				Plugin.Log.LogInfo("Quest: " + record.Kind + " from the village at " + Coords.Of(village.Farm) + " goes on without " + string.Join(", ", names) + " - gone from the village without leaving on it");
+				TestLog.Count("Quests", "vikings lost before they left", died.Count);
+			}
+			if (record.Members.Count == 0)
+			{
+				GiveUpWaiting(village, record, "none of its vikings lived to leave on it", "its vikings dead before they left");
+				return;
+			}
+			Write(village, record);
+		}
+
+		/// <summary>
+		/// Takes vikings who never came along out of what one out on a quest remembers of it (see QuestOutcome.Companions)
+		/// </summary>
+		/// <param name="snapshot">The viking's values (see VillageDeparted.SnapshotOf)</param>
+		/// <param name="names">The names of those who never came along</param>
+		/// <returns>The values without them</returns>
+		internal static byte[] WithoutCompanions(byte[] snapshot, List<string> names)
+		{
+			VillageDeparted.VikingValues values = VillageDeparted.Decode(snapshot);
+			int at = ((values != null) ? values.Bytes.FindIndex((KeyValuePair<int, byte[]> entry) => entry.Key == QuestOutcomeKey) : -1);
+			QuestOutcome outcome = ((at >= 0) ? QuestOutcome.Decode(values.Bytes[at].Value) : null);
+			if (outcome == null)
+			{
+				return(snapshot);
+			}
+			outcome.ForgetCompanions(names);
+			values.Bytes[at] = new KeyValuePair<int, byte[]>(QuestOutcomeKey, outcome.Encode());
+			return(VillageDeparted.Encode(values, new HashSet<int>()));
 		}
 
 		/// <summary>
@@ -3950,7 +4158,7 @@ namespace VikingVillages
 			{
 				due = "due back " + VillageArrivals.Countdown(record.Due, now) + ((gameTime.Length > 0 && gameTime != "now") ? " (game time: " + gameTime + ")" : "");
 			}
-			return("Quest: " + record.Kind + ((record.Item.Length > 0) ? " for " + record.Item : "") + ", " + record.Phase.ToString().ToLowerInvariant() + ", " + due + (record.Trapped ? ", trapped" : ""));
+			return("Quest: " + record.Kind + ((record.Item.Length > 0) ? " for " + record.Item : "") + ", " + record.Phase.ToString().ToLowerInvariant() + ((record.HeldSince != 0L) ? " (held at home by enemies)" : "") + ", " + due + (record.Trapped ? ", trapped" : ""));
 		}
 
 		/// <summary>

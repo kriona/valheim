@@ -148,6 +148,18 @@ namespace VikingVillages
 		public int Wanted;
 
 		/// <summary>
+		/// While enemies hold those of its vikings still at home there as it sets out, since when, in ZNet time ticks, and
+		/// otherwise 0 (see VillageQuests.LookAtLeaving)
+		/// </summary>
+		public long HeldSince;
+
+		/// <summary>
+		/// The GUIDs of those of its vikings known to have left the village while it sets out (see
+		/// VillageQuests.NoteGone)
+		/// </summary>
+		public List<string> Gone = new List<string>();
+
+		/// <summary>
 		/// The GUID of the city's Jarl when the Jarl set out on the quest, or "" (see JarlName)
 		/// </summary>
 		public string Jarl = "";
@@ -224,6 +236,71 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Checks whether the quest is setting out with no enemy holding its vikings at home, so they get ready and leave
+		/// </summary>
+		public bool Leaves
+		{
+			get
+			{
+				return(Phase == QuestPhase.Leaving && HeldSince == 0L);
+			}
+		}
+
+		/// <summary>
+		/// Checks whether the quest keeps its vikings at home for now - waiting to set out, or held there by enemies as it
+		/// sets out
+		/// </summary>
+		public bool StaysHome
+		{
+			get
+			{
+				return(Phase == QuestPhase.Waiting || (Phase == QuestPhase.Leaving && HeldSince != 0L));
+			}
+		}
+
+		/// <summary>
+		/// Takes a viking off the quest for good, with its share of the work and its place on the quest's boats
+		/// </summary>
+		/// <param name="member">The viking's GUID</param>
+		/// <returns>Its name, or "" when it has none or isn't on the quest</returns>
+		public string TakeOff(string member)
+		{
+			int index = Members.IndexOf(member);
+			if (index < 0)
+			{
+				return("");
+			}
+			string name = ((index < Names.Count) ? Names[index] : "");
+			Members.RemoveAt(index);
+			RemoveAt(Names, index);
+			RemoveAt(Tools, index);
+			RemoveAt(Professions, index);
+			RemoveAt(Plans, index);
+			Gone.Remove(member);
+			foreach (QuestBoat boat in Boats)
+			{
+				boat.Crew.Remove(member);
+			}
+			Jarl = ((Jarl == member) ? "" : Jarl);
+			Guard = ((Guard == member) ? "" : Guard);
+			return(name);
+		}
+
+		/// <summary>
+		/// Removes what a list holds for a viking, when it holds anything for it
+		/// </summary>
+		/// <typeparam name="T">What the list holds</typeparam>
+		/// <param name="list">The list, by the same index as Members</param>
+		/// <param name="index">The viking's index</param>
+		private static void RemoveAt<T>(List<T> list, int index)
+		{
+			if (index < list.Count)
+			{
+				list.RemoveAt(index);
+			}
+		}
+
+		/// <summary>
 		/// Finds the boat a viking on the quest sails in
 		/// </summary>
 		/// <param name="member">The viking's GUID</param>
@@ -236,7 +313,7 @@ namespace VikingVillages
 		/// <summary>
 		/// The version of how a record is written, which a reader skips a record written another way by
 		/// </summary>
-		private const int FormatVersion = 11;
+		private const int FormatVersion = 12;
 
 		/// <summary>
 		/// Gets the tool a viking on the quest takes from a chest
@@ -432,6 +509,12 @@ namespace VikingVillages
 			pkg.Write(Jarl);
 			pkg.Write(Guard);
 			pkg.Write((int)GuardShift);
+			pkg.Write(HeldSince);
+			pkg.Write(Gone.Count);
+			foreach (string member in Gone)
+			{
+				pkg.Write(member);
+			}
 			return(pkg.GetArray());
 		}
 
@@ -500,6 +583,12 @@ namespace VikingVillages
 				record.Jarl = pkg.ReadString();
 				record.Guard = pkg.ReadString();
 				record.GuardShift = (CityProfessions.Shift)pkg.ReadInt();
+				record.HeldSince = pkg.ReadLong();
+				int gone = pkg.ReadInt();
+				for (int i = 0; i < gone; i++)
+				{
+					record.Gone.Add(pkg.ReadString());
+				}
 				return(record);
 			}
 			catch (System.Exception)
@@ -594,6 +683,18 @@ namespace VikingVillages
 			get
 			{
 				return(HealthShare <= 0f);
+			}
+		}
+
+		/// <summary>
+		/// Forgets companions who never came along on the quest after all
+		/// </summary>
+		/// <param name="names">Their names</param>
+		public void ForgetCompanions(List<string> names)
+		{
+			foreach (string name in names)
+			{
+				Companions.Remove(name);
 			}
 		}
 

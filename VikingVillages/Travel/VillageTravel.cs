@@ -82,6 +82,20 @@ namespace VikingVillages
 		private const string QuestDueRpc = Plugin.PluginGuid + ".TravelQuestDue";
 
 		/// <summary>
+		/// The routed RPCs that ask the server which of some vikings of a quest setting out are on its road, that answer,
+		/// and that tell the server some of its vikings never go
+		/// </summary>
+		private const string QuestAskGoneRpc = Plugin.PluginGuid + ".TravelQuestAskGone";
+		private const string QuestGoneRpc = Plugin.PluginGuid + ".TravelQuestGone";
+		private const string QuestStayedRpc = Plugin.PluginGuid + ".TravelQuestStayed";
+
+		/// <summary>
+		/// How far around a village's farm the server looks for vikings of its quest that aren't on the road, in meters -
+		/// past the edge of a city
+		/// </summary>
+		private const float QuestAskReach = 300f;
+
+		/// <summary>
 		/// Seconds between the server's looks at whether the portals on the roads of the groups it keeps still stand
 		/// </summary>
 		private const float RoadCheckInterval = 30f;
@@ -192,6 +206,9 @@ namespace VikingVillages
 			ZRoutedRpc.instance.Register<ZPackage>(QuestsDisbandedRpc, OnQuestsDisbanded);
 			ZRoutedRpc.instance.Register<long, ZPackage>(EmergeRpc, OnEmerge);
 			ZRoutedRpc.instance.Register<Vector3, string, long>(QuestDueRpc, OnQuestDue);
+			ZRoutedRpc.instance.Register<Vector3, string, ZPackage>(QuestAskGoneRpc, OnQuestAskGone);
+			ZRoutedRpc.instance.Register<Vector3, string, ZPackage>(QuestGoneRpc, OnQuestGone);
+			ZRoutedRpc.instance.Register<string, ZPackage>(QuestStayedRpc, OnQuestStayed);
 			// Each hands over the only copy of the vikings in it, so it's taken in while the mod is turned off too
 			SwitchRpcs.Keep(DeliverRpc, HandBackRpc, QueueRpc, EmergeRpc);
 			TravelHandOvers.Register();
@@ -1816,6 +1833,137 @@ namespace VikingVillages
 		private static void OnQuestDue(long sender, Vector3 farm, string questId, long due)
 		{
 			VillageQuests.DueChanged(farm, questId, due);
+		}
+
+		/// <summary>
+		/// Asks the server which of a quest's vikings no longer in the village left on it, rather than died, for
+		/// VillageQuests.NoteGone
+		/// </summary>
+		/// <param name="farm">Where the village stands</param>
+		/// <param name="questId">The quest's ID</param>
+		/// <param name="missing">The GUIDs of the vikings no longer in the village</param>
+		public static void AskQuestGone(Vector3 farm, string questId, List<string> missing)
+		{
+			ZPackage pkg = new ZPackage();
+			WriteStrings(pkg, missing);
+			ZRoutedRpc.instance.InvokeRoutedRPC(ZRoutedRpc.instance.GetServerPeerID(), QuestAskGoneRpc, farm, questId, pkg);
+		}
+
+		/// <summary>
+		/// Answers on the server which of some of a quest's vikings are in the group it keeps, and which are neither there
+		/// nor by the village, where one can stand without being loaded for the client asking - not while it hasn't read the
+		/// groups it keeps yet
+		/// </summary>
+		/// <param name="sender">The client asking</param>
+		/// <param name="farm">Where the village stands</param>
+		/// <param name="questId">The quest's ID</param>
+		/// <param name="pkg">The vikings' GUIDs</param>
+		private static void OnQuestAskGone(long sender, Vector3 farm, string questId, ZPackage pkg)
+		{
+			if (ZNet.instance == null || !ZNet.instance.IsServer() || record == null)
+			{
+				return;
+			}
+			TravelEntry group = queue.Find((TravelEntry entry) => entry.QuestId == questId);
+			HashSet<string> left = ((group != null) ? new HashSet<string>(group.Vikings.ConvertAll(VikingIdentity.OfSnapshot)) : new HashSet<string>());
+			List<ZDO> near = new List<ZDO>();
+			VillageRespawn.ZdosNear(farm, QuestAskReach, near);
+			HashSet<string> there = new HashSet<string>(near.FindAll((ZDO zdo) => zdo.GetPrefab() == VikingCore.PCPrefabHash || zdo.GetPrefab() == VikingCore.NPCPrefabHash).ConvertAll(VikingIdentity.Get));
+			List<string> asked = ReadStrings(pkg);
+			ZPackage answer = new ZPackage();
+			WriteStrings(answer, asked.FindAll((string member) => left.Contains(member)));
+			WriteStrings(answer, asked.FindAll((string member) => !left.Contains(member) && !there.Contains(member)));
+			ZRoutedRpc.instance.InvokeRoutedRPC(sender, QuestGoneRpc, farm, questId, answer);
+		}
+
+		/// <summary>
+		/// Passes on the server's answer to AskQuestGone, counting those in a group handed to this client to bring home
+		/// as gone too
+		/// </summary>
+		/// <param name="sender">The server</param>
+		/// <param name="farm">Where the village stands</param>
+		/// <param name="questId">The quest's ID</param>
+		/// <param name="pkg">The GUIDs of the vikings on its road, and of those neither there nor by the village</param>
+		private static void OnQuestGone(long sender, Vector3 farm, string questId, ZPackage pkg)
+		{
+			List<string> gone = ReadStrings(pkg);
+			List<string> lost = ReadStrings(pkg);
+			foreach (KeyValuePair<TravelEntry, float> group in held)
+			{
+				if (group.Key.QuestId == questId)
+				{
+					List<string> here = group.Key.Vikings.ConvertAll(VikingIdentity.OfSnapshot);
+					gone.AddRange(lost.FindAll((string member) => here.Contains(member)));
+					lost.RemoveAll((string member) => here.Contains(member));
+				}
+			}
+			VillageQuests.NoteGone(farm, questId, gone, lost);
+		}
+
+		/// <summary>
+		/// Tells the server some of a quest's vikings never go on it, so those who left don't wait for them or remember
+		/// them as companions
+		/// </summary>
+		/// <param name="questId">The quest's ID</param>
+		/// <param name="names">Their names, "" for one without</param>
+		public static void QuestStayed(string questId, List<string> names)
+		{
+			ZPackage pkg = new ZPackage();
+			WriteStrings(pkg, names);
+			ZRoutedRpc.instance.InvokeRoutedRPC(ZRoutedRpc.instance.GetServerPeerID(), QuestStayedRpc, questId, pkg);
+		}
+
+		/// <summary>
+		/// Takes vikings that never go on a quest off the group the server keeps for it (see QuestStayed)
+		/// </summary>
+		/// <param name="sender">The client running their village</param>
+		/// <param name="questId">The quest's ID</param>
+		/// <param name="pkg">Their names</param>
+		private static void OnQuestStayed(long sender, string questId, ZPackage pkg)
+		{
+			if (ZNet.instance == null || !ZNet.instance.IsServer())
+			{
+				return;
+			}
+			TravelEntry group = queue.Find((TravelEntry entry) => entry.QuestId == questId);
+			if (group == null)
+			{
+				return;
+			}
+			List<string> names = ReadStrings(pkg);
+			group.QuestMembers = Mathf.Max(group.Vikings.Count, group.QuestMembers - names.Count);
+			group.Vikings = group.Vikings.ConvertAll((byte[] snapshot) => VillageQuests.WithoutCompanions(snapshot, names));
+			Save();
+		}
+
+		/// <summary>
+		/// Writes a list of strings to a package
+		/// </summary>
+		/// <param name="pkg">The package</param>
+		/// <param name="strings">The strings</param>
+		private static void WriteStrings(ZPackage pkg, List<string> strings)
+		{
+			pkg.Write(strings.Count);
+			foreach (string text in strings)
+			{
+				pkg.Write(text);
+			}
+		}
+
+		/// <summary>
+		/// Reads a list of strings from a package
+		/// </summary>
+		/// <param name="pkg">The package</param>
+		/// <returns>The strings</returns>
+		private static List<string> ReadStrings(ZPackage pkg)
+		{
+			List<string> strings = new List<string>();
+			int count = pkg.ReadInt();
+			for (int i = 0; i < count; i++)
+			{
+				strings.Add(pkg.ReadString());
+			}
+			return(strings);
 		}
 
 		/// <summary>
