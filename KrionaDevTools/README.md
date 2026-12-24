@@ -77,6 +77,7 @@ What it says in the console is also written to `BepInEx\LogOutput.log`, so you c
 `BepInEx\config\kriona.KrionaDevTools.cfg` is created on first run, and changes take effect as soon as the file is saved. You do not need to restart Valheim or rejoin the world.
 
 - `Enabled` - `false` disables this mod (default `true`)
+- `AllowedCharacters` - the names of the characters that can use this mod, separated by commas, like `Alice, Jane` (default empty - allows everyone)
 - `CloseMapAfterTeleport` - closes the map after Ctrl + middle-click on it teleports you (default `true`)
 - `ReloadPlanBuildBlueprints` - with PlanBuild installed, adds, updates and removes its blueprints as you change the files in its blueprints folder, without restarting the game (default `true`)
 

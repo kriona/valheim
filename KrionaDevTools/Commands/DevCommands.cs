@@ -35,6 +35,11 @@ namespace KrionaDevTools
 			{
 				if (!ModSwitch.IsOn)
 				{
+					if (AllowedCharacters.IsHoldingBack)
+					{
+						args.Context.AddString("This character can't use " + name + " - add their name to " + AllowedCharacters.SettingName + " in " + Plugin.PluginName + "' config file");
+						return;
+					}
 					args.Context.AddString(Plugin.PluginName + " is turned off - set Enabled = true in its config file to use " + name);
 					return;
 				}
