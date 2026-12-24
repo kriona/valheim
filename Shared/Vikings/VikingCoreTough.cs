@@ -82,7 +82,7 @@ namespace Kriona.Vikings
 		/// few to spare are in on it - of a group sharing the monster's hits, and of one taking them all on one viking,
 		/// which only comes out lower against a monster barely tougher than a viking (see FightersNeeded)
 		/// </summary>
-		private const float GroupMargin = 2f;
+		private const float GroupMargin = 1.25f;
 		private const float LoneMargin = 1.5f;
 
 		/// <summary>
