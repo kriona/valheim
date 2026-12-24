@@ -314,6 +314,16 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Lists the vikings still to come back to a village
+		/// </summary>
+		/// <param name="village">The village's ZDO, loaded or not</param>
+		/// <returns>Their GUIDs, "" for one with none (see VikingIdentity)</returns>
+		public static List<string> ReturningIds(ZDO village)
+		{
+			return(Read(village, ReturningKey).ConvertAll(VikingIdentity.OfSnapshot));
+		}
+
+		/// <summary>
 		/// Writes every value in a viking's ZDO but the ones it's kept without (see Skipped), by type, and the prefab it
 		/// is (see PrefabValueKey)
 		/// </summary>

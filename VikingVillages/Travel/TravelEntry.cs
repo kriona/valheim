@@ -121,6 +121,12 @@ namespace VikingVillages
 		public int Events;
 
 		/// <summary>
+		/// On the client it was handed to, the number the server knows the hand-over by, or 0 on the server's own session -
+		/// sent beside the group rather than written with it (see TravelHandOvers)
+		/// </summary>
+		public long HandOver;
+
+		/// <summary>
 		/// The flags of Events - the group went the long way round a broken portal, turned around for home, or found the
 		/// village it was going to gone
 		/// </summary>

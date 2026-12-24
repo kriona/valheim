@@ -184,16 +184,17 @@ namespace VikingVillages
 		/// </summary>
 		public static void Register()
 		{
-			ZRoutedRpc.instance.Register<ZPackage>(DeliverRpc, OnDeliver);
-			ZRoutedRpc.instance.Register<ZPackage>(HandBackRpc, OnHandBack);
+			ZRoutedRpc.instance.Register<long, ZPackage>(DeliverRpc, OnDeliver);
+			ZRoutedRpc.instance.Register<long, ZPackage>(HandBackRpc, OnHandBack);
 			ZRoutedRpc.instance.Register<ZPackage>(QueueRpc, OnQueue);
 			ZRoutedRpc.instance.Register<Vector3, Vector3>(RecallRpc, OnRecall);
 			ZRoutedRpc.instance.Register<int, long>(RecalledRpc, OnRecalled);
 			ZRoutedRpc.instance.Register<ZPackage>(QuestsDisbandedRpc, OnQuestsDisbanded);
-			ZRoutedRpc.instance.Register<ZPackage>(EmergeRpc, OnEmerge);
+			ZRoutedRpc.instance.Register<long, ZPackage>(EmergeRpc, OnEmerge);
 			ZRoutedRpc.instance.Register<Vector3, string, long>(QuestDueRpc, OnQuestDue);
 			// Each hands over the only copy of the vikings in it, so it's taken in while the mod is turned off too
 			SwitchRpcs.Keep(DeliverRpc, HandBackRpc, QueueRpc, EmergeRpc);
+			TravelHandOvers.Register();
 			QuestVisits.Register();
 			TravelPlanner.Register();
 			VillageArrivals.Register();
@@ -444,6 +445,7 @@ namespace VikingVillages
 				if (entry.Returning)
 				{
 					VillageDeparted.AddReturning(village, entry.Vikings);
+					TravelHandOvers.NoteReturning(entry, village.Zdo);
 					Plugin.Log.LogInfo(entry.Vikings.Count + " vikings that left came back to the village at " + Coords.Of(village.Farm) + "'s beds");
 					held.RemoveAt(i);
 					heldWhy.Remove(entry);
@@ -455,6 +457,8 @@ namespace VikingVillages
 					NoteWait(village, entry, "the places of the city's dead aren't settled yet");
 					continue;
 				}
+				List<byte[]> before = new List<byte[]>(entry.Vikings);
+				int there = vikings.Count;
 				if (entry.OnQuest && entry.Vikings.Count > 0)
 				{
 					ArriveTogether(village, vikings, entry, out why);
@@ -468,6 +472,7 @@ namespace VikingVillages
 					}
 					entry.Vikings.RemoveAt(0);
 				}
+				TravelHandOvers.NoteArrived(entry, before, vikings.GetRange(there, vikings.Count - there));
 				if (entry.Vikings.Count == 0)
 				{
 					held.RemoveAt(i);
@@ -512,7 +517,7 @@ namespace VikingVillages
 			onward.QuestMembers = 0;
 			onward.Excluded.Add(entry.Destination);
 			entry.Vikings.RemoveAll((byte[] snapshot) => turned.Contains(snapshot));
-			ZRoutedRpc.instance.InvokeRoutedRPC(ZRoutedRpc.instance.GetServerPeerID(), HandBackRpc, new ZPackage(onward.Encode()));
+			ZRoutedRpc.instance.InvokeRoutedRPC(ZRoutedRpc.instance.GetServerPeerID(), HandBackRpc, entry.HandOver, new ZPackage(onward.Encode()));
 			Plugin.Log.LogInfo("Travel: the city at " + Coords.Of(village.Farm) + " has no place for " + turned.Count + " of " + newcomers.Count + " vikings from the road, who look for another village");
 			TestLog.Count("Travel", "vikings turned away by a full city", turned.Count);
 			return(true);
@@ -625,6 +630,7 @@ namespace VikingVillages
 				return;
 			}
 			UpdateHeld();
+			TravelHandOvers.Update();
 			// A world closing takes its players away first, which would take every group off the road and its boats
 			// with it, so a player who logs out on a vikings' boat finds it there again
 			if (!ZNet.instance.IsServer() || WorldGenerator.instance == null || (Game.instance != null && Game.instance.IsShuttingDown()))
@@ -639,9 +645,40 @@ namespace VikingVillages
 				}
 				Load();
 			}
+			TakeBackLeft();
 			TravelPlanner.Update();
 			UpdateSweep();
 			QuestVisits.Update(queue);
+		}
+
+		/// <summary>
+		/// Puts the vikings handed to a player who has left the server since, and who didn't bring them in, back on the
+		/// road, due again at once (see TravelHandOvers)
+		/// </summary>
+		private static void TakeBackLeft()
+		{
+			if (!TravelHandOvers.AnyLeft())
+			{
+				return;
+			}
+			TravelHandOvers.Settle(Kept());
+			foreach (TravelEntry entry in TravelHandOvers.TakeLeft())
+			{
+				Plugin.Log.LogInfo("Travel: " + entry.Vikings.Count + " vikings on their way to the village at " + Coords.Of(entry.Destination) + ((entry.Name.Length > 0) ? " (" + entry.Name + ")" : "") + " are back on the road, as the player whose game was bringing them in left");
+				TestLog.Count("Travel", "groups taken back from a player who left");
+				TakeIn(entry, false);
+			}
+		}
+
+		/// <summary>
+		/// Lists the groups this session keeps - those on the road and those handed to it to bring in
+		/// </summary>
+		/// <returns>The groups</returns>
+		private static List<TravelEntry> Kept()
+		{
+			List<TravelEntry> kept = new List<TravelEntry>(queue);
+			kept.AddRange(held.ConvertAll((KeyValuePair<TravelEntry, float> pair) => pair.Key));
+			return(kept);
 		}
 
 		/// <summary>
@@ -660,7 +697,7 @@ namespace VikingVillages
 					held[i] = new KeyValuePair<TravelEntry, float>(held[i].Key, Time.time);
 					continue;
 				}
-				ZRoutedRpc.instance.InvokeRoutedRPC(ZRoutedRpc.instance.GetServerPeerID(), HandBackRpc, new ZPackage(held[i].Key.Encode()));
+				ZRoutedRpc.instance.InvokeRoutedRPC(ZRoutedRpc.instance.GetServerPeerID(), HandBackRpc, held[i].Key.HandOver, new ZPackage(held[i].Key.Encode()));
 				heldWhy.Remove(held[i].Key);
 				held.RemoveAt(i);
 			}
@@ -731,9 +768,9 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Writes the groups on the road to the record as the world saves, along with those handed to the server's own
-		/// session that haven't come into their village yet, so they're back on the road when the world loads. It runs on
-		/// every save, so a group that has come in since the last one is out of the record in the same save its vikings
-		/// are in the world
+		/// session or another player's game that haven't come into their village yet, so they're back on the road when the
+		/// world loads. It runs on every save, so a group that has come in since the last one is out of the record in the
+		/// same save its vikings are in the world
 		/// </summary>
 		internal static void SaveWithWorld()
 		{
@@ -741,7 +778,9 @@ namespace VikingVillages
 			{
 				return;
 			}
+			TravelHandOvers.Settle(Kept());
 			List<TravelEntry> waiting = held.ConvertAll((KeyValuePair<TravelEntry, float> pair) => pair.Key);
+			waiting.AddRange(TravelHandOvers.Owed());
 			record.Set(QueueKey, TravelEntry.EncodeAll(TravelEntry.ToSave(queue, waiting)));
 		}
 
@@ -948,7 +987,7 @@ namespace VikingVillages
 			entry.Journey.Stages.Add(through);
 			NoteTrip(entry, null, 0L);
 			entry.Journey = stepped;
-			ZRoutedRpc.instance.InvokeRoutedRPC(peer, EmergeRpc, new ZPackage(entry.Encode()));
+			ZRoutedRpc.instance.InvokeRoutedRPC(peer, EmergeRpc, TravelHandOvers.Keep(entry, peer), new ZPackage(entry.Encode()));
 			return(true);
 		}
 
@@ -979,8 +1018,9 @@ namespace VikingVillages
 		/// while the mod is turned off
 		/// </summary>
 		/// <param name="sender">The server</param>
+		/// <param name="number">The hand-over's number (see TravelHandOvers)</param>
 		/// <param name="pkg">The group</param>
-		private static void OnEmerge(long sender, ZPackage pkg)
+		private static void OnEmerge(long sender, long number, ZPackage pkg)
 		{
 			TravelEntry entry = TravelEntry.Decode(pkg.GetArray());
 			GameObject prefab = ((ZNetScene.instance != null && ModSwitch.IsOn) ? ZNetScene.instance.GetPrefab(VikingCore.PCPrefabHash) : null);
@@ -989,9 +1029,10 @@ namespace VikingVillages
 			{
 				return;
 			}
+			entry.HandOver = number;
 			if (prefab == null)
 			{
-				ZRoutedRpc.instance.InvokeRoutedRPC(ZRoutedRpc.instance.GetServerPeerID(), HandBackRpc, new ZPackage(entry.Encode()));
+				ZRoutedRpc.instance.InvokeRoutedRPC(ZRoutedRpc.instance.GetServerPeerID(), HandBackRpc, entry.HandOver, new ZPackage(entry.Encode()));
 				return;
 			}
 			TravelRoad rest = new TravelRoad();
@@ -1003,6 +1044,7 @@ namespace VikingVillages
 			TravelParty party = new TravelParty { Easiest = entry.Biome, Hardest = entry.BoatBiome, Unteleportable = entry.Unteleportable };
 			string group = ((entry.Vikings.Count > 1) ? "portal" + NetTime.Now() : "");
 			List<ZDOID> through = new List<ZDOID>();
+			List<ZDO> brought = new List<ZDO>();
 			foreach (byte[] snapshot in entry.Vikings)
 			{
 				Vector3 spot = road.Points[1] + Quaternion.Euler(0f, Random.Range(0f, 360f), 0f) * Vector3.forward * Random.Range(0.5f, 2f);
@@ -1019,9 +1061,13 @@ namespace VikingVillages
 				zdo.Set(FromNameKey, entry.FromName);
 				VillageDeparted.NoteFirePosition(zdo, entry.OriginFire);
 				through.Add(zdo.m_uid);
+				brought.Add(zdo);
 			}
 			PortalArrivals.ExpectVikings(road.Points[1], through);
 			Plugin.Log.LogInfo("Travel: " + entry.Vikings.Count + " vikings came out of the portal at " + Coords.Of(road.Points[1]) + " on their way to the village at " + Coords.Of(entry.Destination));
+			List<byte[]> before = entry.Vikings;
+			entry.Vikings = new List<byte[]>();
+			TravelHandOvers.NoteArrived(entry, before, brought);
 		}
 
 		/// <summary>
@@ -1332,7 +1378,7 @@ namespace VikingVillages
 				}
 				Plugin.Log.LogInfo("Travel: " + entry.Vikings.Count + " vikings " + (entry.OnQuest ? "out on a quest " + (QuestKind)entry.QuestKind + " " : "") + "are due at the village at " + Coords.Of(entry.Destination) + ((entry.Name.Length > 0) ? " (" + entry.Name + ")" : "") + ", " + ((now - entry.Due) / (float)NetTime.Ticks(1f)).ToString("F0") + "s late, after " + (entry.Spent + entry.Remaining).ToString("F0") + "s on the road");
 				TestLog.Count("Travel", (entry.OnQuest ? "quest groups due home" : (entry.Returning ? "groups due back at a village started again" : "groups due at a village")));
-				ZRoutedRpc.instance.InvokeRoutedRPC(owner, DeliverRpc, new ZPackage(entry.Encode()));
+				ZRoutedRpc.instance.InvokeRoutedRPC(owner, DeliverRpc, TravelHandOvers.Keep(entry, owner), new ZPackage(entry.Encode()));
 			}
 			if (changed)
 			{
@@ -1578,12 +1624,14 @@ namespace VikingVillages
 		/// Takes a group handed to this client to bring into the village it runs
 		/// </summary>
 		/// <param name="sender">The server</param>
+		/// <param name="number">The hand-over's number (see TravelHandOvers)</param>
 		/// <param name="pkg">The group</param>
-		private static void OnDeliver(long sender, ZPackage pkg)
+		private static void OnDeliver(long sender, long number, ZPackage pkg)
 		{
 			TravelEntry entry = TravelEntry.Decode(pkg.GetArray());
 			if (entry != null)
 			{
+				entry.HandOver = number;
 				held.Add(new KeyValuePair<TravelEntry, float>(entry, Time.time));
 				VillageRespawn.CheckSoon();
 			}
@@ -1591,13 +1639,23 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Takes back on the server a group a client couldn't bring in, due again at once - its trip is over, so none is
-		/// planned for it
+		/// planned for it. Any of its vikings already accounted for are left out (see TravelHandOvers)
 		/// </summary>
 		/// <param name="sender">The client</param>
+		/// <param name="number">The hand-over's number, or 0 from the server's own session</param>
 		/// <param name="pkg">The group</param>
-		private static void OnHandBack(long sender, ZPackage pkg)
+		private static void OnHandBack(long sender, long number, ZPackage pkg)
 		{
-			TakeIn(pkg, false);
+			TravelEntry entry = TravelEntry.Decode(pkg.GetArray());
+			if (entry == null)
+			{
+				return;
+			}
+			TravelHandOvers.TakeBack(sender, number, entry);
+			if (entry.Vikings.Count > 0)
+			{
+				TakeIn(entry, false);
+			}
 		}
 
 		/// <summary>
@@ -1607,24 +1665,23 @@ namespace VikingVillages
 		/// <param name="pkg">The group</param>
 		private static void OnQueue(long sender, ZPackage pkg)
 		{
-			TakeIn(pkg, true);
+			TravelEntry entry = TravelEntry.Decode(pkg.GetArray());
+			if (entry != null)
+			{
+				TakeIn(entry, true);
+			}
 		}
 
 		/// <summary>
 		/// Adds a group to the ones the server keeps - a viking leaving on a quest joining the others of its quest that
 		/// left before it, so they come back together
 		/// </summary>
-		/// <param name="pkg">The group</param>
+		/// <param name="entry">The group</param>
 		/// <param name="settingOut">Whether it's just setting out, so a quest's trip is planned (see PlanQuest), rather
 		/// than handed back once it was due</param>
-		private static void TakeIn(ZPackage pkg, bool settingOut)
+		private static void TakeIn(TravelEntry entry, bool settingOut)
 		{
 			if (ZNet.instance == null || !ZNet.instance.IsServer())
-			{
-				return;
-			}
-			TravelEntry entry = TravelEntry.Decode(pkg.GetArray());
-			if (entry == null)
 			{
 				return;
 			}
