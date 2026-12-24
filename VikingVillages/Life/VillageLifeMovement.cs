@@ -1328,7 +1328,7 @@ namespace VikingVillages
 			{
 				return(GoIntoPen(dt, target, wayIn, run));
 			}
-			bool viaDoor = VikingDoors.Steer(humanoid, target, out Vector3 waypoint, out bool direct);
+			bool viaDoor = VikingDoors.Steer(humanoid, target, out Vector3 waypoint, out bool direct, true);
 			PerfLog.End(PerfLog.LifeGroup, "walk straight: doors", partStart);
 			if (VikingDoors.GivesUpCutOff(humanoid, target, out string loopDoor))
 			{
@@ -1338,6 +1338,10 @@ namespace VikingVillages
 			mover = MoverFor(direct ? "straight through a door" : (viaDoor ? "path to a door" : "path"));
 			if (direct)
 			{
+				if (walkLeafUntil >= 0f)
+				{
+					EndWalkAroundGateLeaf("started through the door");
+				}
 				walkedThisUpdate = true;
 				straightTo = waypoint;
 				straightAt = Time.time;

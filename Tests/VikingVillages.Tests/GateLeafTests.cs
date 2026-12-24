@@ -83,6 +83,53 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks when a house gate's open leaf, hinged 0.69m to the side of its doorway and reaching 1.67m out, stands
+		/// between someone and the point 1.2m out in front of the doorway - for one behind it, even level with its end, but
+		/// not for one in front of the doorway, out past its end or on the doorway's other side
+		/// </summary>
+		/// <param name="x">How far to the hinge's side of the doorway's middle they stand, in meters</param>
+		/// <param name="z">How far out they stand, in meters</param>
+		/// <param name="between">Whether the leaf is between them</param>
+		[Theory]
+		[InlineData(1.22f, 1.93f, true)]
+		[InlineData(1.3f, 0.8f, true)]
+		[InlineData(0f, 2f, false)]
+		[InlineData(0.69f, 2.92f, false)]
+		[InlineData(1.2f, 3f, false)]
+		[InlineData(-1.22f, 1.93f, false)]
+		public void StandsBetweenTheDoorAndThoseBehindTheLeaf(float x, float z, bool between)
+		{
+			Assert.Equal(between, DoorGeometry.LeafBetween(new Vector3(0.69f, 5f, 0f), new Vector3(0.69f, 5.5f, 1.67f), 0.49f, new Vector3(x, 4f, z), new Vector3(0f, 5f, 1.2f)));
+			Assert.Equal(between, DoorGeometry.LeafBetween(new Vector3(-0.69f, 5f, 0f), new Vector3(-0.69f, 5.5f, 1.67f), 0.49f, new Vector3(-x, 4f, z), new Vector3(0f, 5f, 1.2f)));
+		}
+
+		/// <summary>
+		/// Checks that only a single house door swung toward the side that isn't its room has its leaf outside, not a shut
+		/// one, a pen's gate, a double door, or one with a room on both sides or neither
+		/// </summary>
+		/// <param name="frontRoom">Whether the side the door faces is a room</param>
+		/// <param name="backRoom">Whether the side behind it is</param>
+		/// <param name="gate">Whether it's a pen's gate</param>
+		/// <param name="halfWidth">Half the doorway's width</param>
+		/// <param name="doorState">The door's state</param>
+		/// <param name="outside">Whether its leaf is outside</param>
+		[Theory]
+		[InlineData(false, true, false, VikingDoors.DoorwayHalfWidth, 1, true)]
+		[InlineData(true, false, false, VikingDoors.DoorwayHalfWidth, -1, true)]
+		[InlineData(false, true, false, VikingDoors.DoorwayHalfWidth, -1, false)]
+		[InlineData(true, false, false, VikingDoors.DoorwayHalfWidth, 1, false)]
+		[InlineData(false, true, false, VikingDoors.DoorwayHalfWidth, 0, false)]
+		[InlineData(false, true, true, VikingDoors.DoorwayHalfWidth, 1, false)]
+		[InlineData(false, true, false, 1.9f, 1, false)]
+		[InlineData(true, true, false, VikingDoors.DoorwayHalfWidth, 1, false)]
+		[InlineData(false, false, false, VikingDoors.DoorwayHalfWidth, 1, false)]
+		public void SwingsOutsideAwayFromItsRoom(bool frontRoom, bool backRoom, bool gate, float halfWidth, int doorState, bool outside)
+		{
+			VikingDoors.DoorInfo door = new VikingDoors.DoorInfo { Floor = Vector3.zero, Facing = new Vector3(0f, 0f, 1f), FrontRoom = frontRoom, BackRoom = backRoom, Gate = gate, HalfWidth = halfWidth };
+			Assert.Equal(outside, DoorGeometry.LeafOutside(door, doorState));
+		}
+
+		/// <summary>
 		/// Checks that the stretch of path looked along goes on past a corner right by the viking and is cut off at its
 		/// reach, measured across the ground
 		/// </summary>

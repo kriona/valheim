@@ -537,6 +537,14 @@ namespace VikingVillages
 			public bool LinedUp;
 
 			/// <summary>
+			/// The door whose open leaf keeps it from starting through, since when, in Time.time seconds, or -1 before one
+			/// has, and when the leaf last did (see HeldByLeaf)
+			/// </summary>
+			public Door LeafDoor;
+			public float LeafSince = -1f;
+			public float LeafLast;
+
+			/// <summary>
 			/// When it can next open or close a door to get itself unstuck (see Unstick), in Time.time seconds
 			/// </summary>
 			public float UnstickAt;
@@ -1181,8 +1189,11 @@ namespace VikingVillages
 		/// <param name="waypoint">Where it walks next - the target when it needs no door</param>
 		/// <param name="direct">Whether it walks straight at the waypoint instead of pathfinding, while crossing a
 		/// doorway</param>
+		/// <param name="roundsLeaves">Whether its walk goes around an open door's leaf across its path (see
+		/// VillageLife.WalkAroundGateLeaf), so it keeps pathfinding to the point before the door while the door's leaf
+		/// stands between them (see HeldByLeaf)</param>
 		/// <returns>True when its way goes through a door</returns>
-		public static bool Steer(Character viking, Vector3 target, out Vector3 waypoint, out bool direct)
+		public static bool Steer(Character viking, Vector3 target, out Vector3 waypoint, out bool direct, bool roundsLeaves = false)
 		{
 			waypoint = target;
 			direct = false;
@@ -1204,6 +1215,14 @@ namespace VikingVillages
 					if (!state.LinedUp && !DoorGeometry.LinedUp(DoorGeometry.Lateral(crossing, position), state.CrossLane) && DoorGeometry.Along(crossing, -state.CrossSide, position) > 0f)
 					{
 						waypoint = DoorGeometry.LanePoint(crossing, -state.CrossSide, state.CrossLane);
+						// With the door's leaf swung open between them, it lets the others through while it goes around
+						if (roundsLeaves && HeldByLeaf(state, viking, state.CrossDoor, crossing, -state.CrossSide, position, waypoint))
+						{
+							ReleaseCrossing(state.CrossDoor, viking);
+							state.CrossDoor = null;
+							state.RouteUntil = 0f;
+							return(true);
+						}
 						direct = true;
 						return(true);
 					}
@@ -1286,6 +1305,11 @@ namespace VikingVillages
 					// beside the doorway, in the lanes of those coming through
 					bool wide = DoorGeometry.WideDoorway(info.ClearHalf, body);
 					waypoint = (wide ? DoorGeometry.WaitBehind(info, state.RouteSide, lane) : DoorGeometry.WaitSpot(info, state.RouteSide, position));
+					return(true);
+				}
+				if (roundsLeaves && HeldByLeaf(state, viking, state.RouteDoor, info, state.RouteSide, position, near))
+				{
+					waypoint = near;
 					return(true);
 				}
 				if (Player.m_debugMode && state.BlockerKey != 0)
@@ -2277,6 +2301,85 @@ namespace VikingVillages
 			bool waited = DoorGeometry.WaitedEnough(ref state.WaitSince, ref state.LastWaited, state.WaitDoor == state.RouteDoor, Time.time);
 			state.WaitDoor = state.RouteDoor;
 			return(waited);
+		}
+
+		/// <summary>
+		/// Checks whether a viking holds off walking straight at the point before a house's door, as the door's leaf stands
+		/// open between them, so its walk takes it around the leaf's end first. It holds off for WaitMax at most, then
+		/// starts through anyway, in case it finds no way around
+		/// </summary>
+		/// <param name="state">The viking's state, given how long it's held off</param>
+		/// <param name="viking">The viking</param>
+		/// <param name="door">The door</param>
+		/// <param name="info">What's either side of it</param>
+		/// <param name="side">The side of the door the viking comes from</param>
+		/// <param name="position">Where the viking stands</param>
+		/// <param name="near">The point before the door on that side</param>
+		/// <returns>True while it holds off</returns>
+		private static bool HeldByLeaf(VikingState state, Character viking, Door door, DoorInfo info, int side, Vector3 position, Vector3 near)
+		{
+			int open = door.m_nview.GetZDO().GetInt(ZDOVars.s_state);
+			if (open * side <= 0 || !DoorGeometry.LeafOutside(info, open))
+			{
+				return(false);
+			}
+			Rigidbody leaf = null;
+			foreach (Collider collider in door.GetComponentsInChildren<Collider>())
+			{
+				if (!collider.isTrigger && collider.attachedRigidbody != null)
+				{
+					leaf = collider.attachedRigidbody;
+					break;
+				}
+			}
+			if (leaf == null || !DoorGeometry.LeafBetween(leaf.position, VillageLife.LeafTip(leaf), viking.GetRadius(), position, near))
+			{
+				return(false);
+			}
+			float since = state.LeafSince;
+			bool waited = DoorGeometry.WaitedEnough(ref state.LeafSince, ref state.LeafLast, state.LeafDoor == door, Time.time);
+			state.LeafDoor = door;
+			if (state.LeafSince != since)
+			{
+				TestLog.Count("Crossings held off for a door's open leaf", "started");
+				if (TestLog.On || Player.m_debugMode)
+				{
+					Plugin.Log.LogInfo("Gate: " + TestLog.Name(viking, "F1") + " has the open leaf of " + DoorName(door) + " between it and the point before the door at " + Coords.Of(near, "F1") + ", so it goes around the leaf before it starts through");
+				}
+			}
+			return(!waited);
+		}
+
+		/// <summary>
+		/// Checks whether a door is a house's door standing open with its leaf outside the house (see
+		/// DoorGeometry.LeafOutside), one the vikings use
+		/// </summary>
+		/// <param name="door">The door</param>
+		/// <returns>True when it is</returns>
+		internal static bool OpensOutside(Door door)
+		{
+			return(IsUsable(door) && WingOpen(door) && DoorGeometry.LeafOutside(GetInfo(door), door.m_nview.GetZDO().GetInt(ZDOVars.s_state)));
+		}
+
+		/// <summary>
+		/// Checks whether a house's door standing open with its leaf outside the house is near a point (see OpensOutside)
+		/// </summary>
+		/// <param name="point">The point</param>
+		/// <param name="reach">How far from the door counts as near, in meters</param>
+		/// <returns>True when one is</returns>
+		internal static bool NearLeafOutside(Vector3 point, float reach)
+		{
+			// Working out what's either side of a door can drop doors that are gone from the list, so it's gone through from
+			// its end
+			for (int i = doors.Count - 1; i >= 0; i--)
+			{
+				Door door = ((i < doors.Count) ? doors[i] : null);
+				if (door && Vector3.Distance(point, door.transform.position) <= reach && OpensOutside(door))
+				{
+					return(true);
+				}
+			}
+			return(false);
 		}
 
 		/// <summary>
@@ -6843,6 +6946,50 @@ namespace VikingVillages
 			// between
 			float turn = Mathf.Sign(open.x * shut.y - open.y * shut.x);
 			return((open.x * stands.y - open.y * stands.x) * turn >= 0f && (stands.x * shut.y - stands.y * shut.x) * turn >= 0f);
+		}
+
+		/// <summary>
+		/// Checks whether an open door's leaf stands outside the house it leads into - a door of one wing with a room on one
+		/// side only, other than a pen's or field's gate, swung toward the side that isn't the room
+		/// </summary>
+		/// <param name="info">The door</param>
+		/// <param name="doorState">The door's state - above 0 when it's open toward the side it faces, below 0 toward
+		/// behind it, or 0 when it's shut</param>
+		/// <returns>True when it does</returns>
+		internal static bool LeafOutside(VikingDoors.DoorInfo info, int doorState)
+		{
+			if (doorState == 0 || info.Gate || info.HalfWidth > VikingDoors.DoorwayHalfWidth || info.FrontRoom == info.BackRoom)
+			{
+				return(false);
+			}
+			return((doorState > 0) ? info.BackRoom : info.FrontRoom);
+		}
+
+		/// <summary>
+		/// Checks whether an open door's leaf stands across the straight way between two points, seen from above - the leaf
+		/// taken as a line from its hinge to its free end and on by the width a body needs to get past it
+		/// </summary>
+		/// <param name="hinge">Where the leaf swings from</param>
+		/// <param name="tip">The leaf's free end</param>
+		/// <param name="body">The body's radius, in meters</param>
+		/// <param name="from">Where the way starts</param>
+		/// <param name="to">Where it ends</param>
+		/// <returns>True when it does</returns>
+		internal static bool LeafBetween(Vector3 hinge, Vector3 tip, float body, Vector3 from, Vector3 to)
+		{
+			Vector2 along = new Vector2(tip.x - hinge.x, tip.z - hinge.z);
+			along += along.normalized * body;
+			Vector2 way = new Vector2(to.x - from.x, to.z - from.z);
+			Vector2 start = new Vector2(from.x - hinge.x, from.z - hinge.z);
+			float cross = way.x * along.y - way.y * along.x;
+			if (Mathf.Abs(cross) < 0.0001f)
+			{
+				return(false);
+			}
+			// How far along the way and along the leaf the two lines meet, from 0 to 1 when it's within them
+			float onWay = (start.y * along.x - start.x * along.y) / cross;
+			float onLeaf = (start.y * way.x - start.x * way.y) / cross;
+			return(onWay >= 0f && onWay <= 1f && onLeaf >= 0f && onLeaf <= 1f);
 		}
 
 		/// <summary>

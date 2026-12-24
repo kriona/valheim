@@ -9,7 +9,9 @@ namespace VikingVillages
 	/// How a viking gets past the open leaf of a gate in a village's stake wall that stands between it and the enemy
 	/// it fights, or across its path on a walk. The gates' leaves are left out of the navmesh the vikings walk on, so
 	/// their paths run through a gate whether it's shut or open (see WallGatePaths) - and a leaf swung open would have a
-	/// viking walk into it and stand there, so the viking walks around the leaf's free end instead
+	/// viking walk into it and stand there, so the viking walks around the leaf's free end instead. On a walk it goes
+	/// around the leaf of a house's door swung open outside the same way, which a path found over navmesh built while the
+	/// door was shut runs through
 	/// </summary>
 	internal partial class VillageLife
 	{
@@ -198,9 +200,32 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Walks a viking around the open leaf of a wall gate standing across its path, within GateLeafReach of it - to a
-		/// spot just past the leaf's free end (see GateLeafSpot) - then has its path found afresh from there. It looks
-		/// only while it walks near a village's wall, along the path its AI last found for this walk
+		/// Checks whether a collider is an open leaf a viking goes around on a walk - a village's wall gate's (see
+		/// IsOpenLeaf), or a house's door's swung open outside (see VikingDoors.OpensOutside)
+		/// </summary>
+		/// <param name="collider">The collider</param>
+		/// <param name="leaf">Set to the leaf's rigidbody, which it swings on, or null when it isn't one</param>
+		/// <param name="door">Set to the gate or door, or null when it's no door's leaf</param>
+		/// <returns>True when it is</returns>
+		private static bool IsOpenLeafOnWalk(Collider collider, out Rigidbody leaf, out Door door)
+		{
+			if (IsOpenLeaf(collider, out leaf, out door))
+			{
+				return(true);
+			}
+			if (door == null || !VikingDoors.OpensOutside(door))
+			{
+				return(false);
+			}
+			leaf = collider.attachedRigidbody;
+			return(true);
+		}
+
+		/// <summary>
+		/// Walks a viking around the open leaf of a wall gate or a house's door standing across its path, within
+		/// GateLeafReach of it - to a spot just past the leaf's free end (see GateLeafSpot) - then has its path found afresh
+		/// from there. It looks only while it walks near a village's wall or a door open outside its house, along the path
+		/// its AI last found for this walk
 		/// </summary>
 		/// <param name="dt">Seconds since the AI's last update</param>
 		/// <param name="waypoint">Where it's walking, which its AI's path leads to</param>
@@ -259,9 +284,10 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Checks whether the first thing across the next GateLeafReach of a viking's path is the leaf of a wall gate
-		/// standing open, no sooner than GateLeafCheckInterval after the last look - only near a village's wall, along a
-		/// path found for this walk, and not while the gate swings, when its leaf's free end isn't where it comes to rest
+		/// Checks whether the first thing across the next GateLeafReach of a viking's path is the open leaf of a wall gate
+		/// or a house's door (see IsOpenLeafOnWalk), no sooner than GateLeafCheckInterval after the last look - only near a
+		/// village's wall or such a door, along a path found for this walk, and not while the gate swings, when its leaf's
+		/// free end isn't where it comes to rest
 		/// </summary>
 		/// <param name="waypoint">Where the viking's walking</param>
 		/// <param name="leaf">Set to the leaf's rigidbody, which it swings on, or null</param>
@@ -272,7 +298,12 @@ namespace VikingVillages
 			leaf = null;
 			gate = null;
 			nextWalkLeafCheck = Time.time + GateLeafCheckInterval;
-			if (ai.m_path == null || ai.m_path.Count == 0 || Vector3.Distance(waypoint, ai.m_lastFindPathTarget) >= 1f || !VillageStakeWall.NearWall(transform.position, GateLeafReach))
+			if (ai.m_path == null || ai.m_path.Count == 0 || Vector3.Distance(waypoint, ai.m_lastFindPathTarget) >= 1f)
+			{
+				return(false);
+			}
+			// A door stands up to its leaf's length farther off than the leaf
+			if (!VillageStakeWall.NearWall(transform.position, GateLeafReach) && !VikingDoors.NearLeafOutside(transform.position, GateLeafReach + 2f))
 			{
 				return(false);
 			}
@@ -282,7 +313,7 @@ namespace VikingVillages
 			{
 				if (FirstAcross(walkLeafLine[i - 1] + up, walkLeafLine[i] + up, out RaycastHit hit))
 				{
-					return(IsOpenLeaf(hit.collider, out leaf, out gate) && !VikingDoors.IsSwinging(gate));
+					return(IsOpenLeafOnWalk(hit.collider, out leaf, out gate) && !VikingDoors.IsSwinging(gate));
 				}
 			}
 			return(false);
