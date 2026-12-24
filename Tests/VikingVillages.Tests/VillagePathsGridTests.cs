@@ -372,6 +372,104 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that the open ground inside a turned building's footprint lies where the ground meets its floors, not at
+		/// the top of a thick stone floor, and that no point of the ground around it stands up from the next like a spike
+		/// </summary>
+		/// <param name="yaw">Which way the building's turned</param>
+		[Theory]
+		[InlineData(0f)]
+		[InlineData(22.5f)]
+		[InlineData(45f)]
+		[InlineData(67.5f)]
+		public void LeavesNoSpikesAroundAStoneFlooredBuilding(float yaw)
+		{
+			System.Func<float, float, float> height = (float x, float z) => 10f + (x - 30f) * 0.2f;
+			VillagePaths.Grid grid = Ground(60, height);
+			VillagePaths.House house = new VillagePaths.House { Center = new Vector3(30f, 10f, 30f), Half = new Vector2(6f, 5f), Yaw = yaw };
+			VillagePaths.GroundFloor floor = new VillagePaths.GroundFloor { Bounds = new Bounds(new Vector3(30f, 10.4f, 30f), new Vector3(2f, 1f, 2f)), House = house, Level = 10f };
+			grid.FitToFloors(new List<VillagePaths.GroundFloor> { floor }, new List<VillagePaths.FloorDoor>(), new List<VillagePaths.Blocker>());
+			for (int x = 15; x <= 45; x++)
+			{
+				for (int z = 15; z <= 45; z++)
+				{
+					if (Village.InHouse(house, new Vector3(x, 0f, z), 0f))
+					{
+						Assert.Equal(10f, height(x, z) + Change(grid, x, z), 3);
+					}
+				}
+			}
+			Assert.InRange(SteepestStep(grid, height), 0f, VillagePaths.FloorBankSlope * 1.5f);
+		}
+
+		/// <summary>
+		/// Checks that the ground of a field turned at an angle on a hillside is level all across, and banks back to the
+		/// hillside past its edges rather than ending in a jagged step
+		/// </summary>
+		/// <param name="yaw">Which way the field's turned</param>
+		[Theory]
+		[InlineData(0f)]
+		[InlineData(22.5f)]
+		[InlineData(45f)]
+		[InlineData(100f)]
+		public void BanksTheGroundAroundAField(float yaw)
+		{
+			System.Func<float, float, float> height = (float x, float z) => 20f + (x - 40f) * 0.25f;
+			VillagePaths.Grid grid = Ground(80, height);
+			VillagePaths.House field = FarmFields.LeveledGround(new Vector3(40f, 20f, 40f), yaw, new Vector2(4f, 8f));
+			Assert.True(grid.FitToPlots(new List<VillagePaths.House> { field }, new List<VillagePaths.Blocker>()) > 0);
+			float level = height(40f, 40f) + Change(grid, 40f, 40f);
+			Assert.InRange(level, 19.8f, 20.2f);
+			for (int x = 25; x <= 55; x++)
+			{
+				for (int z = 25; z <= 55; z++)
+				{
+					if (Village.InHouse(field, new Vector3(x, 0f, z), 0f))
+					{
+						Assert.Equal(level, height(x, z) + Change(grid, x, z), 3);
+					}
+				}
+			}
+			Assert.InRange(SteepestStep(grid, height), 0f, VillagePaths.FloorBankSlope * 1.5f);
+			// The hillside well past the banks stays as it was
+			Assert.Equal(0f, Change(grid, 5f, 5f), 4);
+		}
+
+		/// <summary>
+		/// Checks that banking the ground to a field beside a building leaves the building's ground where its floors set it
+		/// </summary>
+		[Fact]
+		public void KeepsABuildingsGroundBesideAField()
+		{
+			VillagePaths.Grid grid = Ground(60, (float x, float z) => 10f);
+			VillagePaths.House house = new VillagePaths.House { Center = new Vector3(20f, 11f, 30f), Half = new Vector2(4f, 4f) };
+			VillagePaths.GroundFloor floor = new VillagePaths.GroundFloor { Bounds = new Bounds(new Vector3(20f, 11f, 30f), new Vector3(2f, 0.1f, 2f)), House = house, Level = 11f };
+			grid.FitToFloors(new List<VillagePaths.GroundFloor> { floor }, new List<VillagePaths.FloorDoor>(), new List<VillagePaths.Blocker>());
+			grid.FitToPlots(new List<VillagePaths.House> { FarmFields.LeveledGround(new Vector3(31f, 10f, 30f), 0f, new Vector2(4f, 4f)) }, new List<VillagePaths.Blocker>());
+			Assert.Equal(1f, Change(grid, 24f, 30f), 4);
+			Assert.Equal(0f, Change(grid, 27f, 30f), 4);
+		}
+
+		/// <summary>
+		/// Finds the most the ground rises or drops from one point to the next, east or north, once it's fitted
+		/// </summary>
+		/// <param name="grid">The grid, over 15 to 60 meters each way</param>
+		/// <param name="height">The ground's height before it was fitted</param>
+		/// <returns>The step, in meters</returns>
+		private static float SteepestStep(VillagePaths.Grid grid, System.Func<float, float, float> height)
+		{
+			float most = 0f;
+			for (int x = 10; x < 59; x++)
+			{
+				for (int z = 10; z < 59; z++)
+				{
+					float here = height(x, z) + Change(grid, x, z);
+					most = Mathf.Max(most, Mathf.Abs(height(x + 1, z) + Change(grid, x + 1, z) - here), Mathf.Abs(height(x, z + 1) + Change(grid, x, z + 1) - here));
+				}
+			}
+			return(most);
+		}
+
+		/// <summary>
 		/// Gets how far the ground at a spot was moved
 		/// </summary>
 		/// <param name="grid">The grid</param>

@@ -43,6 +43,13 @@ namespace VikingVillages
 			private readonly float[] changes;
 
 			/// <summary>
+			/// The cells under the blueprint buildings' ground floors, and the cells whose height the blueprint buildings
+			/// set, under and right around them, which the ground around anything else is fitted without moving
+			/// </summary>
+			private readonly bool[] underFloor;
+			private readonly bool[] settled;
+
+			/// <summary>
 			/// The widest water a bridge crosses, from bank to bank, in meters
 			/// </summary>
 			private readonly float spanMax;
@@ -98,6 +105,8 @@ namespace VikingVillages
 				onPath = new bool[width * depth];
 				kept = new bool[width * depth];
 				changes = new float[width * depth];
+				underFloor = new bool[width * depth];
+				settled = new bool[width * depth];
 				for (int z = 0; z < depth; z++)
 				{
 					for (int x = 0; x < width; x++)
@@ -489,9 +498,9 @@ namespace VikingVillages
 			/// <summary>
 			/// Fits the ground around a village's blueprint buildings to their ground floors - level with where the ground
 			/// meets a floor (see GroundFloor.Level) out to FloorLevelMargin past its edge, the lowest floor's where two
-			/// meet, and anywhere else inside a building's walls level with its nearest ground floor's top (see
+			/// meet, and anywhere else inside a building's footprint level with where it meets its nearest ground floor (see
 			/// InsideLevel), in front of each door to the outside climbing or dropping to its floor no steeper than
-			/// DoorRampSlope (see FittedToDoor), and past those banking
+			/// DoorRampSlope (see FittedToDoor), and past those and the footprints banking
 			/// back to the ground no steeper than FloorBankSlope (see FittedToFloor), with the creases where those start and
 			/// stop rounded off (see SoftenCreases). The ground under the floors is left to
 			/// be leveled to them once the ground is reshaped (see LevelUnderFloors), and the ground right around any other
@@ -514,7 +523,14 @@ namespace VikingVillages
 				float[] outside = new float[floors.Count];
 				float[] fitted = (float[])heights.Clone();
 				bool[] sloped = new bool[heights.Length];
-				bool[] underFloor = new bool[heights.Length];
+				List<House> buildings = new List<House>();
+				foreach (GroundFloor floor in floors)
+				{
+					if (!buildings.Exists((House building) => building.Center == floor.House.Center))
+					{
+						buildings.Add(floor.House);
+					}
+				}
 				for (int i = 0; i < heights.Length; i++)
 				{
 					if (near[i] <= StructureKeep)
@@ -536,16 +552,18 @@ namespace VikingVillages
 					if (under)
 					{
 						underFloor[i] = true;
+						settled[i] = true;
 						continue;
 					}
 					if (level == float.MaxValue)
 					{
-						level = InsideLevel(floors, point);
+						level = InsideLevel(floors, outside, buildings, point);
 					}
 					float height = heights[i];
 					if (level < float.MaxValue)
 					{
 						height = level;
+						settled[i] = true;
 					}
 					else
 					{
@@ -568,10 +586,100 @@ namespace VikingVillages
 								height = FittedToFloor(height, floors[f].Level, outside[f]);
 							}
 						}
+						// The ground inside a footprint is level, so it banks from the footprint's edge as well
+						foreach (House building in buildings)
+						{
+							float beyond = -Village.HouseDepth(building, point) + FloorLevelMargin;
+							if (beyond < bankReach)
+							{
+								height = FittedToFloor(height, BuildingLevel(floors, outside, building), beyond);
+							}
+						}
 					}
 					fitted[i] = height;
 				}
 				SoftenCreases(fitted, SlopesMoved(heights, fitted, sloped, width, depth), underFloor, width, depth, CreasePasses);
+				return(MoveTo(fitted));
+			}
+
+			/// <summary>
+			/// Fits the ground around a village's fields, pens and windmill to the flat ground each is leveled to (see
+			/// FarmFields.Level) - level across each, at the height it'll be leveled at (see FarmFields.MiddleHeight), and
+			/// past its edges banking back to the ground no steeper than FloorBankSlope, with the creases rounded off (see
+			/// SoftenCreases). The ground of the blueprint buildings and right around any other building piece is left as it
+			/// is
+			/// </summary>
+			/// <param name="plots">The ground leveled for each, as a house's footprint is noted</param>
+			/// <param name="others">The objects around the village that aren't part of its blueprint buildings</param>
+			/// <returns>How many cells it moved</returns>
+			public int FitToPlots(List<House> plots, List<Blocker> others)
+			{
+				if (plots.Count == 0)
+				{
+					return(0);
+				}
+				float[] levels = new float[plots.Count];
+				for (int p = 0; p < plots.Count; p++)
+				{
+					levels[p] = PlotLevel(plots[p]);
+				}
+				float[] near = StructureDistance(others);
+				float[] fitted = (float[])heights.Clone();
+				bool[] sloped = new bool[heights.Length];
+				for (int i = 0; i < heights.Length; i++)
+				{
+					Vector3 point = Position(i % width, i / width, 0f);
+					float height = heights[i];
+					bool inside = false;
+					for (int p = 0; p < plots.Count && !inside; p++)
+					{
+						float beyond = -Village.HouseDepth(plots[p], point);
+						inside = (beyond <= 0f);
+						height = (inside ? levels[p] : FittedToFloor(height, levels[p], beyond + FloorLevelMargin));
+					}
+					if (!inside)
+					{
+						if (settled[i] || near[i] <= StructureKeep)
+						{
+							continue;
+						}
+						sloped[i] = true;
+					}
+					fitted[i] = height;
+				}
+				SoftenCreases(fitted, SlopesMoved(heights, fitted, sloped, width, depth), underFloor, width, depth, CreasePasses);
+				return(MoveTo(fitted));
+			}
+
+			/// <summary>
+			/// Works out the height a field, pen or windmill is leveled at, from the ground at its middle, its sides and its
+			/// corners inside its fence, as FarmFields.LevelHeight does
+			/// </summary>
+			/// <param name="plot">The ground leveled for it, out past its fence</param>
+			/// <returns>The height</returns>
+			private float PlotLevel(House plot)
+			{
+				Vector2 half = plot.Half - new Vector2(FarmFields.LevelReach, FarmFields.LevelReach);
+				List<float> found = new List<float>();
+				for (int x = -1; x <= 1; x++)
+				{
+					for (int z = -1; z <= 1; z++)
+					{
+						int cell = Cell(VillageBarrels.HouseWorld(plot, new Vector2(x * half.x, z * half.y)));
+						found.Add((cell >= 0) ? heights[cell] : plot.Center.y);
+					}
+				}
+				return(FarmFields.MiddleHeight(found, waterLevel));
+			}
+
+			/// <summary>
+			/// Moves the ground to the heights it was fitted to, leaving cells that would move less than MinFlatten. Ground
+			/// raised out of the water is no longer water for the paths, and ground lowered into it is
+			/// </summary>
+			/// <param name="fitted">Each cell's height once fitted</param>
+			/// <returns>How many cells it moved</returns>
+			private int MoveTo(float[] fitted)
+			{
 				int moved = 0;
 				for (int i = 0; i < heights.Length; i++)
 				{
@@ -599,31 +707,47 @@ namespace VikingVillages
 			}
 
 			/// <summary>
-			/// Works out the height of open ground inside a blueprint building's walls - where a piece like a hearth stands
-			/// on the ground in a gap in its floors - as the top of the building's ground floor nearest it, so the ground
-			/// comes up over nothing standing in the building
+			/// Works out the height of open ground inside a blueprint building's footprint - under its eaves, or where a
+			/// piece like a hearth stands on the ground in a gap in its floors - as where the ground meets the building's
+			/// nearest ground floor, the lowest building's where two footprints meet, so it lies even with the ground around
+			/// the floors and comes up over nothing standing in the building
 			/// </summary>
 			/// <param name="floors">The ground floors</param>
+			/// <param name="outside">How far outside each floor the spot is</param>
+			/// <param name="buildings">The buildings the floors are in</param>
 			/// <param name="point">The spot</param>
 			/// <returns>The height, or float.MaxValue outside every building with a ground floor</returns>
-			private static float InsideLevel(List<GroundFloor> floors, Vector3 point)
+			private static float InsideLevel(List<GroundFloor> floors, float[] outside, List<House> buildings, Vector3 point)
 			{
 				float level = float.MaxValue;
-				float nearest = float.MaxValue;
-				foreach (GroundFloor floor in floors)
+				foreach (House building in buildings)
 				{
-					if (!Village.InHouse(floor.House, point, 0f))
+					if (Village.InHouse(building, point, 0f))
 					{
-						continue;
-					}
-					float outside = floor.Outside(point);
-					if (outside < nearest)
-					{
-						nearest = outside;
-						level = floor.Bounds.max.y;
+						level = Mathf.Min(level, BuildingLevel(floors, outside, building));
 					}
 				}
 				return(level);
+			}
+
+			/// <summary>
+			/// Gets the height the ground meets a building's ground floor nearest a spot at (see GroundFloor.Level)
+			/// </summary>
+			/// <param name="floors">The ground floors of every building</param>
+			/// <param name="outside">How far outside each floor the spot is</param>
+			/// <param name="building">The building</param>
+			/// <returns>The height, or float.MaxValue when the building has no ground floor</returns>
+			private static float BuildingLevel(List<GroundFloor> floors, float[] outside, House building)
+			{
+				int nearest = -1;
+				for (int f = 0; f < floors.Count; f++)
+				{
+					if (floors[f].House.Center == building.Center && (nearest < 0 || outside[f] < outside[nearest]))
+					{
+						nearest = f;
+					}
+				}
+				return((nearest >= 0) ? floors[nearest].Level : float.MaxValue);
 			}
 
 			/// <summary>
@@ -786,6 +910,7 @@ namespace VikingVillages
 					if (under >= 0)
 					{
 						height = Mathf.Clamp(height, raised[under].Low, raised[under].High);
+						settled[i] = true;
 					}
 					else
 					{

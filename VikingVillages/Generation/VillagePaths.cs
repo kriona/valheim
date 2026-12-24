@@ -852,6 +852,22 @@ namespace VikingVillages
 			{
 				Plugin.Log.LogInfo("Fitted " + fitted + " cells of the ground of the village at " + Coords.Of(farm) + " to the " + groundFloors.Count + " ground floors and " + floorDoors.Count + " doors of its blueprint buildings");
 			}
+			// The fields, pens and windmill are leveled flat as they're built, so the ground around them is banked to them
+			// first, with the rest of the village's ground
+			List<FarmPlots.Plot> plots = FarmPlots.Of(zdo);
+			List<FarmPens.Pen> pens = FarmPens.Of(zdo);
+			List<House> leveled = plots.ConvertAll((FarmPlots.Plot plot) => FarmFields.LeveledGround(plot.Center, plot.Yaw, FarmPlots.FenceHalf(plot.Beds.Count)));
+			leveled.AddRange(pens.ConvertAll((FarmPens.Pen pen) => FarmFields.LeveledGround(pen.Center, pen.Yaw, FarmPens.Half(pen.Animal))));
+			if (FarmMill.Planned(zdo, out Vector3 millSpot, out float millYaw))
+			{
+				leveled.Add(FarmFields.LeveledGround(millSpot, millYaw, FarmMill.GroundHalf(VillageCooking.BiomeAt(zdo.GetPosition()))));
+			}
+			int banked = grid.FitToPlots(leveled, outsideBlueprints);
+			layingParts?.Lap("fitting it to the fields and pens");
+			if (banked > 0)
+			{
+				Plugin.Log.LogInfo("Fitted " + banked + " cells of the ground of the village at " + Coords.Of(farm) + " to its " + leveled.Count + " fields, pens and windmills");
+			}
 			// The dock was planned over the ground as it stood, so it's fitted again to the ground as it'll be
 			if (dock != null)
 			{
@@ -865,9 +881,7 @@ namespace VikingVillages
 			grid.Mark(blockers);
 			// The fields, pens and windmill planned as the farm was generated are kept clear of the paths and what's put up
 			// along them
-			List<FarmPlots.Plot> plots = FarmPlots.Of(zdo);
 			FarmFields.Keep(grid, plots);
-			List<FarmPens.Pen> pens = FarmPens.Of(zdo);
 			FarmPens.Keep(grid, pens);
 			FarmMill.Keep(grid, zdo);
 			// The boardwalks out to the ladders of the raised houses standing in the water come before the paths, which

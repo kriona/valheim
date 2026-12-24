@@ -73,6 +73,11 @@ namespace VikingVillages
 		private const float TillRadius = 1.25f;
 
 		/// <summary>
+		/// How far past the inside of a fence the ground is leveled, in meters
+		/// </summary>
+		internal const float LevelReach = FarmPlots.FenceReach + LevelMargin;
+
+		/// <summary>
 		/// How steeply the ground in front of a field's or pen's gate climbs or drops to its leveled ground, as the rise
 		/// over the run, how far out past the leveled ground it's sloped - far enough for the most a plot's ground rises
 		/// or falls (see FarmPlots.MaxUnevenness) - and how far either side of the gate's middle, in meters, and how far
@@ -278,8 +283,32 @@ namespace VikingVillages
 					heights.Add(ZoneSystem.instance.GetGroundHeight(center + FarmPlots.Turn(new Vector3(x * half.x, 0f, z * half.y), yaw)));
 				}
 			}
+			return(MiddleHeight(heights, ZoneSystem.instance.m_waterLevel));
+		}
+
+		/// <summary>
+		/// Picks the middle of some heights of the ground, though no lower than FarmPlots.WaterClearance above the water
+		/// </summary>
+		/// <param name="heights">The heights, sorted in place</param>
+		/// <param name="water">The water's height</param>
+		/// <returns>The height</returns>
+		internal static float MiddleHeight(List<float> heights, float water)
+		{
 			heights.Sort();
-			return(Mathf.Max(heights[heights.Count / 2], ZoneSystem.instance.m_waterLevel + FarmPlots.WaterClearance));
+			return(Mathf.Max(heights[heights.Count / 2], water + FarmPlots.WaterClearance));
+		}
+
+		/// <summary>
+		/// Notes the ground leveled for a field, pen or windmill, out past its fence, the way a house's footprint is
+		/// noted, for the village's ground to be fitted to (see VillagePaths.Grid.FitToPlots)
+		/// </summary>
+		/// <param name="center">Its middle</param>
+		/// <param name="yaw">Which way it's turned, in degrees</param>
+		/// <param name="half">Half its size inside its fence, across and along it, in meters</param>
+		/// <returns>The ground</returns>
+		internal static VillagePaths.House LeveledGround(Vector3 center, float yaw, Vector2 half)
+		{
+			return(new VillagePaths.House { Center = center, Yaw = yaw, Half = half + new Vector2(LevelReach, LevelReach) });
 		}
 
 		/// <summary>
@@ -298,7 +327,7 @@ namespace VikingVillages
 		/// <param name="till">True to till the ground once it's leveled</param>
 		internal static void Level(Vector3 center, float yaw, Vector2 half, bool till)
 		{
-			Vector2 reach = half + new Vector2(FarmPlots.FenceReach + LevelMargin, FarmPlots.FenceReach + LevelMargin);
+			Vector2 reach = half + new Vector2(LevelReach, LevelReach);
 			SetHeight(center, yaw, reach, center.y);
 			if (!till || wideTillOp == null)
 			{

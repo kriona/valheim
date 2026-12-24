@@ -59,7 +59,7 @@ namespace VikingVillages
 		internal class GroundFloor
 		{
 			public Bounds Bounds;
-			public List<Collider> Colliders;
+			public List<Collider> Colliders = new List<Collider>();
 			public House House;
 			public float Level;
 			public bool RoomUnder;
