@@ -1,4 +1,10 @@
 <Solution>
+  <Folder Name="/Tests/">
+    <Project Path="Tests/CraftingSearch.Tests/CraftingSearch.Tests.csproj" />
+    <Project Path="Tests/Loadstone.Tests/Loadstone.Tests.csproj" />
+    <Project Path="Tests/LockSigns.Tests/LockSigns.Tests.csproj" />
+    <Project Path="Tests/TorchChores.Tests/TorchChores.Tests.csproj" />
+  </Folder>
   <Project Path="ChestPeek/ChestPeek.csproj" />
   <Project Path="CraftMore/CraftMore.csproj" />
   <Project Path="CraftingSearch/CraftingSearch.csproj" />
