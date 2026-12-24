@@ -16,6 +16,7 @@ To use the commands on a server you join, you need to be an admin and have Serve
 - `zz_mist [on|off]` - turns fog and mist off or on for you, including the Mistlands'
 - `zz_navmesh [once|path|edge] [meters]` - shows where creatures can walk (see [Navmesh](#navmesh))
 - `heal tame`, `heal friendly` and `heal all` - the game's `heal`, for more than just you: every tamed creature, every creature that isn't your enemy, or every creature
+- With `debugmode` on, Ctrl + middle-click teleports you to where you're looking, like it does on the map
 - With `nocost` on:
 	- The hammer, hoe, cultivator and other building tools don't wear down
 	- The hammer shows every build piece in color, since you can place it without its materials

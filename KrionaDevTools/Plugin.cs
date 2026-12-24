@@ -30,14 +30,15 @@ namespace KrionaDevTools
 			ModSwitch.Bind(Config);
 			PlanBuildReload.Enabled = Config.Bind("PlanBuild", PlanBuildReload.SettingName, false, "With PlanBuild installed, keeps its blueprints in step with the files in its search directory while the game runs - a blueprint file added there is loaded onto the Blueprint Rune, one changed, or whose thumbnail changed, is loaded again and one deleted is removed");
 			watcher = new ConfigWatcher(Config, Logger, PluginName);
+			LookTeleport.ClaimKeys();
 			ModSwitch.Start(PluginGuid, OnSwitched);
 			Logger.LogInfo(PluginName + " " + PluginVersion + " loaded");
 		}
 
 		/// <summary>
-		/// Reads the config file again once it has been saved, and while the mod is on, draws the navmesh around the player
-		/// when it's shown (see NavmeshView) and loads PlanBuild's blueprints again as their files change when that's turned
-		/// on (see PlanBuildReload)
+		/// Reads the config file again once it has been saved, and while the mod is on, teleports the player to where they
+		/// look when they ask (see LookTeleport), draws the navmesh around them when it's shown (see NavmeshView) and loads
+		/// PlanBuild's blueprints again as their files change when that's turned on (see PlanBuildReload)
 		/// </summary>
 		private void Update()
 		{
@@ -46,6 +47,7 @@ namespace KrionaDevTools
 			{
 				return;
 			}
+			LookTeleport.Update();
 			NavmeshView.Update();
 			PlanBuildReload.Update();
 		}
