@@ -520,17 +520,13 @@ namespace VikingVillages
 				float[] near = StructureDistance(others);
 				float bankReach = FloorLevelMargin + TerrainChangeMost / FloorBankSlope;
 				float doorReach = FloorLevelMargin + TerrainChangeMost / DoorRampSlope;
-				float[] outside = new float[floors.Count];
 				float[] fitted = (float[])heights.Clone();
 				bool[] sloped = new bool[heights.Length];
-				List<House> buildings = new List<House>();
-				foreach (GroundFloor floor in floors)
-				{
-					if (!buildings.Exists((House building) => building.Center == floor.House.Center))
-					{
-						buildings.Add(floor.House);
-					}
-				}
+				List<FlooredBuilding> buildings = FlooredBuilding.Group(floors);
+				float[] depths = new float[buildings.Count];
+				// Most cells already lie within the slope of every bank, so a floor is only measured to where its box is close
+				// enough for the distance to change the cell's height
+				FloorDistances distances = new FloorDistances(floors, buildings, bankReach);
 				for (int i = 0; i < heights.Length; i++)
 				{
 					if (near[i] <= StructureKeep)
@@ -538,13 +534,17 @@ namespace VikingVillages
 						continue;
 					}
 					Vector3 point = Position(i % width, i / width, 0f);
+					bool reached = distances.MoveTo(point);
 					bool under = false;
 					float level = float.MaxValue;
-					for (int f = 0; f < floors.Count && !under; f++)
+					for (int f = 0; reached && f < floors.Count && !under; f++)
 					{
-						outside[f] = (floors[f].Near(point, bankReach) ? floors[f].Outside(point) : float.MaxValue);
-						under = (outside[f] <= UnderTolerance);
-						if (outside[f] <= FloorLevelMargin)
+						if (distances.Least(f) > FloorLevelMargin)
+						{
+							continue;
+						}
+						under = (distances.Outside(f) <= UnderTolerance);
+						if (distances.Outside(f) <= FloorLevelMargin)
 						{
 							level = Mathf.Min(level, floors[f].Level);
 						}
@@ -557,7 +557,11 @@ namespace VikingVillages
 					}
 					if (level == float.MaxValue)
 					{
-						level = InsideLevel(floors, outside, buildings, point);
+						for (int b = 0; b < buildings.Count; b++)
+						{
+							depths[b] = Village.HouseDepth(buildings[b].House, point);
+						}
+						level = InsideLevel(floors, distances, buildings, depths);
 					}
 					float height = heights[i];
 					if (level < float.MaxValue)
@@ -579,20 +583,20 @@ namespace VikingVillages
 						}
 						// The banks come last, so a door's ramp crossing another building's bank never leaves a step at the
 						// edge of that building's leveled ground
-						for (int f = 0; f < floors.Count; f++)
+						for (int f = 0; reached && f < floors.Count; f++)
 						{
-							if (outside[f] < bankReach)
+							if (distances.Least(f) < bankReach && !WithinBank(height, floors[f].Level, floors[f].Level, distances.Least(f)) && distances.Outside(f) < bankReach)
 							{
-								height = FittedToFloor(height, floors[f].Level, outside[f]);
+								height = FittedToFloor(height, floors[f].Level, distances.Outside(f));
 							}
 						}
 						// The ground inside a footprint is level, so it banks from the footprint's edge as well
-						foreach (House building in buildings)
+						for (int b = 0; b < buildings.Count; b++)
 						{
-							float beyond = -Village.HouseDepth(building, point) + FloorLevelMargin;
-							if (beyond < bankReach)
+							float beyond = -depths[b] + FloorLevelMargin;
+							if (beyond < bankReach && !WithinBank(height, buildings[b].Low, buildings[b].High, beyond))
 							{
-								height = FittedToFloor(height, BuildingLevel(floors, outside, building), beyond);
+								height = FittedToFloor(height, BuildingLevel(floors, distances, buildings[b]), beyond);
 							}
 						}
 					}
@@ -713,18 +717,18 @@ namespace VikingVillages
 			/// the floors and comes up over nothing standing in the building
 			/// </summary>
 			/// <param name="floors">The ground floors</param>
-			/// <param name="outside">How far outside each floor the spot is</param>
+			/// <param name="distances">How far outside each floor the spot is</param>
 			/// <param name="buildings">The buildings the floors are in</param>
-			/// <param name="point">The spot</param>
+			/// <param name="depths">How far inside each building's footprint the spot is (see Village.HouseDepth)</param>
 			/// <returns>The height, or float.MaxValue outside every building with a ground floor</returns>
-			private static float InsideLevel(List<GroundFloor> floors, float[] outside, List<House> buildings, Vector3 point)
+			private static float InsideLevel(List<GroundFloor> floors, FloorDistances distances, List<FlooredBuilding> buildings, float[] depths)
 			{
 				float level = float.MaxValue;
-				foreach (House building in buildings)
+				for (int b = 0; b < buildings.Count; b++)
 				{
-					if (Village.InHouse(building, point, 0f))
+					if (depths[b] >= 0f)
 					{
-						level = Mathf.Min(level, BuildingLevel(floors, outside, building));
+						level = Mathf.Min(level, BuildingLevel(floors, distances, buildings[b]));
 					}
 				}
 				return(level);
@@ -734,20 +738,41 @@ namespace VikingVillages
 			/// Gets the height the ground meets a building's ground floor nearest a spot at (see GroundFloor.Level)
 			/// </summary>
 			/// <param name="floors">The ground floors of every building</param>
-			/// <param name="outside">How far outside each floor the spot is</param>
+			/// <param name="distances">How far outside each floor the spot is</param>
 			/// <param name="building">The building</param>
-			/// <returns>The height, or float.MaxValue when the building has no ground floor</returns>
-			private static float BuildingLevel(List<GroundFloor> floors, float[] outside, House building)
+			/// <returns>The height</returns>
+			private static float BuildingLevel(List<GroundFloor> floors, FloorDistances distances, FlooredBuilding building)
 			{
-				int nearest = -1;
-				for (int f = 0; f < floors.Count; f++)
+				if (building.Low == building.High)
 				{
-					if (floors[f].House.Center == building.Center && (nearest < 0 || outside[f] < outside[nearest]))
+					return(building.Low);
+				}
+				int nearest = building.Floors[0];
+				foreach (int f in building.Floors)
+				{
+					// A floor whose box is farther off than the nearest so far can't be nearer
+					if (distances.Least(f) <= distances.Outside(nearest) && distances.Outside(f) < distances.Outside(nearest))
 					{
 						nearest = f;
 					}
 				}
-				return((nearest >= 0) ? floors[nearest].Level : float.MaxValue);
+				return(floors[nearest].Level);
+			}
+
+			/// <summary>
+			/// Checks whether the ground a distance out from a floor already lies within FloorBankSlope of its top, whichever
+			/// height from a lowest to a highest the top is at, so fitting it to the floor leaves it where it stands (see
+			/// FittedToFloor)
+			/// </summary>
+			/// <param name="ground">The ground's height there</param>
+			/// <param name="low">The lowest the floor's top can be</param>
+			/// <param name="high">The highest the floor's top can be</param>
+			/// <param name="outside">The least it can be out from the floor's edge, in meters</param>
+			/// <returns>True when it does</returns>
+			private static bool WithinBank(float ground, float low, float high, float outside)
+			{
+				float rise = FloorBankSlope * Mathf.Max(0f, outside - FloorLevelMargin);
+				return(ground >= high - rise && ground <= low + rise);
 			}
 
 			/// <summary>

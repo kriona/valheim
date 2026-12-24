@@ -48,7 +48,7 @@ namespace VikingVillages
 		/// <summary>
 		/// How close to a ground floor, seen from above, a spot is to count as under it, in meters
 		/// </summary>
-		private const float UnderTolerance = 0.01f;
+		internal const float UnderTolerance = 0.01f;
 
 		/// <summary>
 		/// A ground floor of a village's blueprint building - the space its solid colliders take up, the colliders, the
@@ -70,12 +70,16 @@ namespace VikingVillages
 			/// turned at an angle counts only the ground it covers
 			/// </summary>
 			/// <param name="point">The spot</param>
-			/// <returns>The distance, in meters, or 0 under the floor</returns>
-			public float Outside(Vector3 point)
+			/// <returns>The distance, in meters, 0 under the floor, or float.MaxValue once the floor is gone</returns>
+			public virtual float Outside(Vector3 point)
 			{
 				float least = float.MaxValue;
 				foreach (Collider collider in Colliders)
 				{
+					if (collider == null)
+					{
+						continue;
+					}
 					Bounds bounds = collider.bounds;
 					Vector3 probe = new Vector3(point.x, bounds.center.y, point.z);
 					// Only a convex mesh can be measured to, so a concave one goes by its box
@@ -95,6 +99,162 @@ namespace VikingVillages
 			public bool Near(Vector3 point, float reach)
 			{
 				return(point.x >= Bounds.min.x - reach && point.x <= Bounds.max.x + reach && point.z >= Bounds.min.z - reach && point.z <= Bounds.max.z + reach);
+			}
+
+			/// <summary>
+			/// Gets how far a spot lies outside the floor's box, seen from above, which is never farther than it lies
+			/// outside the floor itself (see Outside)
+			/// </summary>
+			/// <param name="point">The spot</param>
+			/// <returns>The distance, in meters, or 0 inside the box</returns>
+			public float OutsideBox(Vector3 point)
+			{
+				Vector3 min = Bounds.min;
+				Vector3 max = Bounds.max;
+				float x = Mathf.Max(0f, Mathf.Max(min.x - point.x, point.x - max.x));
+				float z = Mathf.Max(0f, Mathf.Max(min.z - point.z, point.z - max.z));
+				return(Mathf.Sqrt(x * x + z * z));
+			}
+		}
+
+		/// <summary>
+		/// A village's blueprint building with its ground floors - their places in the village's list of floors, in
+		/// order, the box they all lie in, seen from above, and the lowest and highest the ground meets any of them at
+		/// (see GroundFloor.Level)
+		/// </summary>
+		internal class FlooredBuilding
+		{
+			public House House;
+			public List<int> Floors = new List<int>();
+			public Vector2 Min = new Vector2(float.MaxValue, float.MaxValue);
+			public Vector2 Max = new Vector2(float.MinValue, float.MinValue);
+			public float Low = float.MaxValue;
+			public float High = float.MinValue;
+
+			/// <summary>
+			/// Groups a village's ground floors by the building they're in
+			/// </summary>
+			/// <param name="floors">The floors</param>
+			/// <returns>The buildings, in the order their first floors come</returns>
+			public static List<FlooredBuilding> Group(List<GroundFloor> floors)
+			{
+				List<FlooredBuilding> buildings = new List<FlooredBuilding>();
+				for (int f = 0; f < floors.Count; f++)
+				{
+					GroundFloor floor = floors[f];
+					FlooredBuilding building = buildings.Find((FlooredBuilding known) => known.House.Center == floor.House.Center);
+					if (building == null)
+					{
+						building = new FlooredBuilding { House = floor.House };
+						buildings.Add(building);
+					}
+					building.Floors.Add(f);
+					building.Min = Vector2.Min(building.Min, new Vector2(floor.Bounds.min.x, floor.Bounds.min.z));
+					building.Max = Vector2.Max(building.Max, new Vector2(floor.Bounds.max.x, floor.Bounds.max.z));
+					building.Low = Mathf.Min(building.Low, floor.Level);
+					building.High = Mathf.Max(building.High, floor.Level);
+				}
+				return(buildings);
+			}
+
+			/// <summary>
+			/// Checks whether a spot lies within a reach of the box the floors lie in, seen from above
+			/// </summary>
+			/// <param name="point">The spot</param>
+			/// <param name="reach">The reach, in meters</param>
+			/// <returns>True when it does</returns>
+			public bool Near(Vector3 point, float reach)
+			{
+				return(point.x >= Min.x - reach && point.x <= Max.x + reach && point.z >= Min.y - reach && point.z <= Max.y + reach);
+			}
+		}
+
+		/// <summary>
+		/// How far a spot lies outside each of a village's ground floors, for a spot at a time. Measuring to a floor's
+		/// colliders is slow, so each is only measured when it's asked for, and Least tells whether it needs to be
+		/// </summary>
+		internal class FloorDistances
+		{
+			/// <summary>
+			/// How much closer than its box a floor is taken to be, in meters, so rounding never puts the box farther off
+			/// than the floor
+			/// </summary>
+			private const float BoxSlack = 0.05f;
+
+			private readonly List<GroundFloor> floors;
+			private readonly List<FlooredBuilding> buildings;
+			private readonly float reach;
+			private readonly float[] least;
+			private readonly float[] outside;
+			private Vector3 point;
+
+			/// <summary>
+			/// Makes the distances, for no spot yet (see MoveTo)
+			/// </summary>
+			/// <param name="floors">The village's ground floors</param>
+			/// <param name="buildings">The buildings they're in</param>
+			/// <param name="reach">How far from a floor's box a spot can be and still be measured to it, in meters</param>
+			public FloorDistances(List<GroundFloor> floors, List<FlooredBuilding> buildings, float reach)
+			{
+				this.floors = floors;
+				this.buildings = buildings;
+				this.reach = reach;
+				least = new float[floors.Count];
+				outside = new float[floors.Count];
+			}
+
+			/// <summary>
+			/// Takes up another spot
+			/// </summary>
+			/// <param name="spot">The spot</param>
+			/// <returns>True when any floor is within reach of it</returns>
+			public bool MoveTo(Vector3 spot)
+			{
+				point = spot;
+				bool any = false;
+				foreach (FlooredBuilding building in buildings)
+				{
+					bool near = building.Near(spot, reach + BoxSlack);
+					foreach (int f in building.Floors)
+					{
+						if (near && floors[f].Near(spot, reach))
+						{
+							least[f] = floors[f].OutsideBox(spot) - BoxSlack;
+							outside[f] = -1f;
+							any = true;
+						}
+						else
+						{
+							least[f] = float.MaxValue;
+							outside[f] = float.MaxValue;
+						}
+					}
+				}
+				return(any);
+			}
+
+			/// <summary>
+			/// Gets the least the spot can lie outside a floor, by the floor's box, without measuring to it
+			/// </summary>
+			/// <param name="f">The floor's place in the list</param>
+			/// <returns>The distance, in meters - below 0 in the box, or float.MaxValue out of reach of it</returns>
+			public float Least(int f)
+			{
+				return(least[f]);
+			}
+
+			/// <summary>
+			/// Gets how far the spot lies outside a floor (see GroundFloor.Outside), measured the first time it's asked for
+			/// </summary>
+			/// <param name="f">The floor's place in the list</param>
+			/// <returns>The distance, in meters, or float.MaxValue out of reach of it</returns>
+			public float Outside(int f)
+			{
+				if (outside[f] < 0f)
+				{
+					outside[f] = floors[f].Outside(point);
+				}
+				return(outside[f]);
 			}
 		}
 

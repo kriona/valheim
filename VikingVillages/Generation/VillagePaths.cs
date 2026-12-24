@@ -210,7 +210,7 @@ namespace VikingVillages
 		/// The most the game lets terrain move from where the world made it, up or down, in meters (see
 		/// TerrainComp.LevelTerrain)
 		/// </summary>
-		private const float TerrainChangeMost = 8f;
+		internal const float TerrainChangeMost = 8f;
 
 		/// <summary>
 		/// The ground within StructureKeep of a building piece is left as it is, so nothing built is left floating or
@@ -229,7 +229,7 @@ namespace VikingVillages
 		/// <summary>
 		/// The least a spot moves for the ground there to be changed and what stands on it moved with it, in meters
 		/// </summary>
-		private const float MinFlatten = 0.02f;
+		internal const float MinFlatten = 0.02f;
 		private const float MinMove = 0.05f;
 
 		/// <summary>
@@ -687,9 +687,10 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Lays a village's paths when everything around it has loaded, a step a frame - clearing around the farm, shaping
-		/// the grid of its ground, finding the paths and fire, finding the sites and lights along them, reshaping the
-		/// ground, and building - each step after the first going on only while the paths can still be laid (see
+		/// Lays a village's paths when everything around it has loaded, a step a frame - clearing around the farm, finding
+		/// what stands on its ground, flattening the grid of the ground, fitting it to the buildings, fitting it to the
+		/// fields and pens, finding the paths and fire, finding the sites and lights along them, reshaping the ground
+		/// itself, and building - each step after the first going on only while the paths can still be laid (see
 		/// StillLaying). Everything is built in the last step, so a laying that stops short builds nothing - what the
 		/// first step clears and rebuilds and the ground the step before the last reshapes stay as they are, and a laying
 		/// started again works from them
@@ -794,7 +795,24 @@ namespace VikingVillages
 			List<Hollow> tar = ClearTar(farm, clearRadius);
 			layingParts?.Lap("clearing the tar");
 			yield return(true);
-			layingStep = "shaping the ground";
+			layingStep = "finding what stands on the ground";
+			if (!StillLaying(view, min, max))
+			{
+				yield break;
+			}
+			layingParts = (TestLog.On ? new StepTimer() : null);
+			List<Blocker> blockers = FindBlockers(min, max);
+			VillagePortals.LeaveOut(blockers, portal);
+			layingParts?.Lap("finding the objects");
+			// A small group of pieces on its own, like a signpost, rides the ground rather than keeping a patch of its own
+			LooseRiders(blockers);
+			layingParts?.Lap("picking out the loose pieces");
+			// The doors are found first, since the ground in front of them is eased to their doorsteps as it's flattened
+			FindDoors(houses, blockers);
+			FindDoors(neighborHouses, blockers);
+			layingParts?.Lap("finding the doors");
+			yield return(true);
+			layingStep = "flattening the ground";
 			if (!StillLaying(view, min, max))
 			{
 				yield break;
@@ -802,14 +820,6 @@ namespace VikingVillages
 			layingParts = (TestLog.On ? new StepTimer() : null);
 			Grid grid = new Grid(min, max, farm);
 			layingParts?.Lap("making the grid");
-			List<Blocker> blockers = FindBlockers(min, max);
-			VillagePortals.LeaveOut(blockers, portal);
-			// A small group of pieces on its own, like a signpost, rides the ground rather than keeping a patch of its own
-			LooseRiders(blockers);
-			// The doors are found first, since the ground in front of them is eased to their doorsteps as it's flattened
-			FindDoors(houses, blockers);
-			FindDoors(neighborHouses, blockers);
-			layingParts?.Lap("finding what stands on it");
 			grid.Flatten(farm, houses, blockers);
 			layingParts?.Lap("flattening it");
 			// A village of the Swamp, or the Plains by the sea, can stand in the water, so its ground is raised out of it
@@ -832,9 +842,17 @@ namespace VikingVillages
 				layingParts?.Lap("filling the tar's hollows");
 				Plugin.Log.LogInfo("Cleared " + tar.Count + " pools of tar from the ground of the village at " + Coords.Of(farm) + ", raising " + filled + " cells of the hollows they lay in");
 			}
+			yield return(true);
+			layingStep = "fitting the ground to the buildings";
+			if (!StillLaying(view, min, max))
+			{
+				yield break;
+			}
+			layingParts = (TestLog.On ? new StepTimer() : null);
 			// The ground around the blueprint buildings is fitted to their ground floors and doors, and under the raised
 			// ones to their stilts, before the paths are found, so they go by it, and what stands on it moves with it - the
-			// raised ones first, so a ground floor's banks win where the two meet
+			// raised ones first, so a ground floor's banks win where the two meet. The floors are found in the same step
+			// they're fitted in, so all of them still stand
 			List<RaisedGround> raisedGrounds = FindRaisedGrounds(zdo, houses, blockers);
 			List<GroundFloor> groundFloors = FindGroundFloors(zdo, houses, blockers);
 			List<FloorDoor> floorDoors = FindFloorDoors(zdo, houses, blockers, groundFloors);
@@ -852,6 +870,13 @@ namespace VikingVillages
 			{
 				Plugin.Log.LogInfo("Fitted " + fitted + " cells of the ground of the village at " + Coords.Of(farm) + " to the " + groundFloors.Count + " ground floors and " + floorDoors.Count + " doors of its blueprint buildings");
 			}
+			yield return(true);
+			layingStep = "fitting the ground to the fields and pens";
+			if (!StillLaying(view, min, max))
+			{
+				yield break;
+			}
+			layingParts = (TestLog.On ? new StepTimer() : null);
 			// The fields, pens and windmill are leveled flat as they're built, so the ground around them is banked to them
 			// first, with the rest of the village's ground
 			List<FarmPlots.Plot> plots = FarmPlots.Of(zdo);

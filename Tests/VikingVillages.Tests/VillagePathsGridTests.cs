@@ -450,6 +450,244 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// A square floor 2 meters across turned at an angle, which measures how far a spot is from it by its own shape
+		/// rather than by colliders, and counts how often it's measured
+		/// </summary>
+		private class TurnedFloor : VillagePaths.GroundFloor
+		{
+			/// <summary>
+			/// The floor as a house's footprint, and how many times it's been measured to
+			/// </summary>
+			private readonly VillagePaths.House shape;
+			public int Measured;
+
+			/// <summary>
+			/// Lays a floor in a building
+			/// </summary>
+			/// <param name="house">The building, which the floor's turned with</param>
+			/// <param name="across">How far across the building the floor's middle is, in meters</param>
+			/// <param name="along">How far along it the floor's middle is, in meters</param>
+			/// <param name="level">The height the ground meets it at</param>
+			public TurnedFloor(VillagePaths.House house, float across, float along, float level)
+			{
+				Vector3 center = VillageBarrels.HouseWorld(house, new Vector2(across, along));
+				float yaw = house.Yaw * Mathf.Deg2Rad;
+				float size = 2f * (Mathf.Abs(Mathf.Cos(yaw)) + Mathf.Abs(Mathf.Sin(yaw)));
+				shape = new VillagePaths.House { Center = center, Half = new Vector2(1f, 1f), Yaw = house.Yaw };
+				Bounds = new Bounds(new Vector3(center.x, level, center.z), new Vector3(size, 0.1f, size));
+				House = house;
+				Level = level;
+			}
+
+			/// <summary>
+			/// Gets how far a spot lies outside the floor, counting the measurement
+			/// </summary>
+			/// <param name="point">The spot</param>
+			/// <returns>The distance, in meters, or 0 under the floor</returns>
+			public override float Outside(Vector3 point)
+			{
+				Measured++;
+				Vector2 local = Village.HouseLocal(shape, point);
+				float x = Mathf.Max(0f, Mathf.Abs(local.x) - shape.Half.x);
+				float y = Mathf.Max(0f, Mathf.Abs(local.y) - shape.Half.y);
+				return(Mathf.Sqrt(x * x + y * y));
+			}
+		}
+
+		/// <summary>
+		/// Checks that fitting the ground to a village's buildings moves every cell exactly as far as measuring every
+		/// floor within reach of it does (see FittedByEveryFloor), while measuring far fewer
+		/// </summary>
+		/// <param name="seed">Which layout of buildings, floors and ground</param>
+		/// <param name="hills">How far the ground rises and falls, in meters</param>
+		/// <param name="mixed">True for the buildings' floors to come in a mixed order rather than building by building</param>
+		[Theory]
+		[InlineData(1, 0.3f, false)]
+		[InlineData(2, 1f, false)]
+		[InlineData(3, 2.5f, false)]
+		[InlineData(4, 5f, false)]
+		[InlineData(5, 1f, true)]
+		[InlineData(6, 5f, true)]
+		public void FitsTheGroundAsMeasuringEveryFloorDoes(int seed, float hills, bool mixed)
+		{
+			const int size = 88;
+			System.Random random = new System.Random(seed);
+			// As far out as a village can stand, where positions are rounded the most
+			Vector3 corner = new Vector3(-9400f, 0f, 3700f);
+			float phase = (float)random.NextDouble() * 6f;
+			System.Func<Vector3, float> height = (Vector3 point) => 40f + hills * (Mathf.Sin((point.x - corner.x) / 11f + phase) + Mathf.Cos((point.z - corner.z) / 9f));
+			float[] yaws = { 0f, 22.5f, 45f, 100f, 187f };
+			List<TurnedFloor> floors = new List<TurnedFloor>();
+			List<VillagePaths.FloorDoor> doors = new List<VillagePaths.FloorDoor>();
+			foreach (Vector2 middle in new[] { new Vector2(31f, 28f), new Vector2(58f, 30f), new Vector2(55f, 57f), new Vector2(30f, 60f) })
+			{
+				float level = 40f + ((float)random.NextDouble() - 0.5f) * 3f;
+				VillagePaths.House house = new VillagePaths.House { Center = corner + new Vector3(middle.x, level, middle.y), Half = new Vector2(5.5f, 7.5f), Yaw = yaws[random.Next(yaws.Length)] };
+				for (int across = -3; across <= 3; across += 2)
+				{
+					for (int along = -5; along <= 5; along += 2)
+					{
+						// Some floors lie a little higher than the rest, as a stone floor beside wooden ones does
+						floors.Add(new TurnedFloor(house, across, along, level + ((random.Next(4) == 0) ? 0.05f : 0f)));
+					}
+				}
+				Vector3 doorway = VillageBarrels.HouseWorld(house, new Vector2(1f, 6f));
+				doors.Add(new VillagePaths.FloorDoor { Position = new Vector3(doorway.x, level, doorway.z), Out = (VillageBarrels.HouseWorld(house, new Vector2(1f, 7f)) - doorway).normalized });
+			}
+			if (mixed)
+			{
+				for (int i = floors.Count - 1; i > 0; i--)
+				{
+					int other = random.Next(i + 1);
+					(floors[i], floors[other]) = (floors[other], floors[i]);
+				}
+			}
+			float[] expected = FittedByEveryFloor(corner, size, height, floors, doors);
+			int every = 0;
+			foreach (TurnedFloor floor in floors)
+			{
+				every += floor.Measured;
+				floor.Measured = 0;
+			}
+			VillagePaths.Grid grid = new VillagePaths.Grid(corner, corner + new Vector3(size - 1, 0f, size - 1), Water, height);
+			int moved = grid.FitToFloors(floors.ConvertAll((TurnedFloor floor) => (VillagePaths.GroundFloor)floor), doors, new List<VillagePaths.Blocker>());
+			int measured = 0;
+			foreach (TurnedFloor floor in floors)
+			{
+				measured += floor.Measured;
+			}
+			int expectedMoved = 0;
+			for (int i = 0; i < expected.Length; i++)
+			{
+				Assert.True(grid.TryGetChange(corner + new Vector3(i % size, 0f, i / size), out float change));
+				Assert.True(expected[i] == change, "Cell " + (i % size) + ", " + (i / size) + " moved " + change.ToString("R") + " rather than " + expected[i].ToString("R"));
+				expectedMoved += ((expected[i] != 0f) ? 1 : 0);
+			}
+			Assert.True(expectedMoved > 100, "Only " + expectedMoved + " cells moved");
+			Assert.Equal(expectedMoved, moved);
+			Assert.True(measured * 5 < every, "Measured " + measured + " times, against " + every + " measuring every floor");
+		}
+
+		/// <summary>
+		/// Works out how far fitting the ground to a village's buildings moves each cell (see Grid.FitToFloors) by
+		/// measuring every floor within reach of it, with no other building pieces around
+		/// </summary>
+		/// <param name="corner">The ground's lowest corner</param>
+		/// <param name="size">How many cells it has each way</param>
+		/// <param name="ground">The ground's height at a point</param>
+		/// <param name="floors">The buildings' ground floors</param>
+		/// <param name="doors">Their doors to the outside</param>
+		/// <returns>How far each cell moves, in meters</returns>
+		private static float[] FittedByEveryFloor(Vector3 corner, int size, System.Func<Vector3, float> ground, List<TurnedFloor> floors, List<VillagePaths.FloorDoor> doors)
+		{
+			float bankReach = VillagePaths.FloorLevelMargin + VillagePaths.TerrainChangeMost / VillagePaths.FloorBankSlope;
+			float doorReach = VillagePaths.FloorLevelMargin + VillagePaths.TerrainChangeMost / VillagePaths.DoorRampSlope;
+			List<VillagePaths.House> buildings = new List<VillagePaths.House>();
+			foreach (TurnedFloor floor in floors)
+			{
+				if (!buildings.Exists((VillagePaths.House building) => building.Center == floor.House.Center))
+				{
+					buildings.Add(floor.House);
+				}
+			}
+			float[] heights = new float[size * size];
+			float[] fitted = new float[size * size];
+			bool[] sloped = new bool[size * size];
+			bool[] underFloor = new bool[size * size];
+			float[] outside = new float[floors.Count];
+			for (int i = 0; i < heights.Length; i++)
+			{
+				Vector3 point = corner + new Vector3(i % size, 0f, i / size);
+				heights[i] = ground(point);
+				fitted[i] = heights[i];
+				float level = float.MaxValue;
+				for (int f = 0; f < floors.Count && !underFloor[i]; f++)
+				{
+					outside[f] = (floors[f].Near(point, bankReach) ? floors[f].Outside(point) : float.MaxValue);
+					underFloor[i] = (outside[f] <= VillagePaths.UnderTolerance);
+					if (outside[f] <= VillagePaths.FloorLevelMargin)
+					{
+						level = Mathf.Min(level, floors[f].Level);
+					}
+				}
+				if (underFloor[i])
+				{
+					continue;
+				}
+				if (level == float.MaxValue)
+				{
+					foreach (VillagePaths.House building in buildings)
+					{
+						if (Village.InHouse(building, point, 0f))
+						{
+							level = Mathf.Min(level, NearestLevel(floors, outside, building));
+						}
+					}
+				}
+				if (level < float.MaxValue)
+				{
+					fitted[i] = level;
+					continue;
+				}
+				sloped[i] = true;
+				float height = heights[i];
+				foreach (VillagePaths.FloorDoor door in doors)
+				{
+					Vector3 offset = point - door.Position;
+					float forward = offset.x * door.Out.x + offset.z * door.Out.z;
+					if (forward >= 0f && forward <= doorReach)
+					{
+						height = VillagePaths.Grid.FittedToDoor(height, door.Position.y, forward, Mathf.Abs(offset.z * door.Out.x - offset.x * door.Out.z));
+					}
+				}
+				for (int f = 0; f < floors.Count; f++)
+				{
+					if (outside[f] < bankReach)
+					{
+						height = VillagePaths.Grid.FittedToFloor(height, floors[f].Level, outside[f]);
+					}
+				}
+				foreach (VillagePaths.House building in buildings)
+				{
+					float beyond = -Village.HouseDepth(building, point) + VillagePaths.FloorLevelMargin;
+					if (beyond < bankReach)
+					{
+						height = VillagePaths.Grid.FittedToFloor(height, NearestLevel(floors, outside, building), beyond);
+					}
+				}
+				fitted[i] = height;
+			}
+			VillagePaths.Grid.SoftenCreases(fitted, VillagePaths.Grid.SlopesMoved(heights, fitted, sloped, size, size), underFloor, size, size, VillagePaths.CreasePasses);
+			float[] changes = new float[heights.Length];
+			for (int i = 0; i < heights.Length; i++)
+			{
+				float change = fitted[i] - heights[i];
+				changes[i] = ((Mathf.Abs(change) < VillagePaths.MinFlatten) ? 0f : change);
+			}
+			return(changes);
+		}
+
+		/// <summary>
+		/// Gets the height the ground meets the floor of a building nearest a spot at, the first when several are as near
+		/// </summary>
+		/// <param name="floors">The floors of every building</param>
+		/// <param name="outside">How far outside each floor the spot is</param>
+		/// <param name="building">The building</param>
+		/// <returns>The height</returns>
+		private static float NearestLevel(List<TurnedFloor> floors, float[] outside, VillagePaths.House building)
+		{
+			int nearest = -1;
+			for (int f = 0; f < floors.Count; f++)
+			{
+				if (floors[f].House.Center == building.Center && (nearest < 0 || outside[f] < outside[nearest]))
+				{
+					nearest = f;
+				}
+			}
+			return(floors[nearest].Level);
+		}
+
+		/// <summary>
 		/// Finds the most the ground rises or drops from one point to the next, east or north, once it's fitted
 		/// </summary>
 		/// <param name="grid">The grid, over 15 to 60 meters each way</param>
