@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Runtime.CompilerServices;
+using Kriona.Ground;
 using Kriona.Shared;
 using UnityEngine;
 using UnityEngine.AI;
@@ -248,6 +249,25 @@ namespace VikingVillages
 			public bool ShutBackRoom;
 
 			/// <summary>
+			/// Whether the side the door faces is a dead end, and whether the side behind it is - a part of its house left
+			/// only back through this door, like a closed-in balcony (see FindDeadEnds). Worked out with the door shut and
+			/// kept while it stands open, so they only hold while SidesFoundShut does
+			/// </summary>
+			public bool FrontDeadEnd;
+			public bool BackDeadEnd;
+
+			/// <summary>
+			/// Whether each side was found cut off from every other door of the house, or null before it's known (see
+			/// CutOffFromDoors), with the house's middle and its other doors then, and when it's looked at again even with
+			/// those the same, in Time.time seconds
+			/// </summary>
+			public bool? FrontCutOff;
+			public bool? BackCutOff;
+			public Vector3 CutOffHouse;
+			public List<Door> CutOffDoors = new List<Door>();
+			public float CutOffUntil;
+
+			/// <summary>
 			/// Whether the rooms found with the door shut come from the way to the open ground, which made them other than
 			/// the scores did (see DoorGeometry.RoomSides)
 			/// </summary>
@@ -413,6 +433,12 @@ namespace VikingVillages
 			/// written to the log and counted once for each target rather than each time its route is worked out
 			/// </summary>
 			public readonly LoggedGates PenPastGates = new LoggedGates();
+
+			/// <summary>
+			/// The doors its route left out for going through them into a dead end its target isn't in (see GoesIntoDeadEnd),
+			/// written to the log and counted once for each target rather than each time its route is worked out
+			/// </summary>
+			public readonly LoggedGates DeadEndDoors = new LoggedGates();
 
 			/// <summary>
 			/// The doors into its target's rooms it was found to have no way to the point before (see NoWayToDoor), and
@@ -650,6 +676,15 @@ namespace VikingVillages
 		internal const float NoBackPathLife = 2f;
 
 		/// <summary>
+		/// How long a door has to have been shut before its sides are looked at for dead ends (see FindDeadEnds), since the
+		/// ground the vikings walk on can take a moment to close up at a door that was just shut, and how long what's
+		/// found is kept while its house's doors stay the same, for a wall or stairs built or broken between them, in
+		/// seconds
+		/// </summary>
+		private const float DeadEndSettle = 2f;
+		private const float DeadEndLife = 600f;
+
+		/// <summary>
 		/// A stamp of each door's state looked at for the paths through its doorway (see DoorStamp), and when it was first
 		/// seen with it, in Time.time seconds
 		/// </summary>
@@ -884,10 +919,12 @@ namespace VikingVillages
 		private static readonly List<float> lanes = new List<float>();
 		private static readonly List<bool> lanesTaken = new List<bool>();
 		private static readonly List<Vector3> openPath = new List<Vector3>();
+		private static readonly List<Vector3> deadEndPath = new List<Vector3>();
 
 		/// <summary>
 		/// What's either side of a wing of another door that a path to the open ground is checked against (see
-		/// ReachesOpenGround) - its middle and facing, worked out from the wing alone
+		/// ReachesOpenGround) or a way to is looked for (see CutOffFromDoors) - its middle and facing, worked out from the
+		/// wing alone
 		/// </summary>
 		private static readonly DoorInfo wingProbe = new DoorInfo();
 
@@ -2216,7 +2253,8 @@ namespace VikingVillages
 		/// the way its path goes rather than crossing back and forth, and an open door its own path leaves the room without going
 		/// through (see PathLeavesAnotherWay), as from the room under a barracks' bunks, whose passage under the stairs
 		/// leads to their foot. Nor does it leave through a gate into a pen its target isn't in (see GoesIntoPen), as for
-		/// a viking upstairs or on the landing below heading down past the gate onto a balcony.
+		/// a viking upstairs or on the landing below heading down past the gate onto a balcony, or through a door into a
+		/// dead end its target isn't in (see GoesIntoDeadEnd), as for a tavern's door onto its closed-in balcony.
 		/// A room with its own door inside a house, like a bedroom upstairs, is walked to through its door by a viking in
 		/// the same house rather than out of the house (see DoorInHouse), and by a viking outside through the house's
 		/// outer door first while the house's floors are cut off from the ground outside (see FindHouseRooms). Going in,
@@ -2499,7 +2537,8 @@ namespace VikingVillages
 		/// Takes out of a viking's way the doors of the rooms it would go through that it can't use (see FindRoute) - the
 		/// door it went back and forth through on its way to the same target (see NoteCrossing), only while it's a gate or
 		/// stands open, joining the ground either side of it; leaving, a gate it would go through into a pen its target
-		/// isn't in (see GoesIntoPen), or a door other than a gate whose room's floor has no way down from the viking (see
+		/// isn't in (see GoesIntoPen), a door other than a gate into a dead end its target isn't in (see GoesIntoDeadEnd),
+		/// or a door other than a gate whose room's floor has no way down from the viking (see
 		/// NoWayDown), whose walk on leads back in, or with no path to the target found its walk on to the open ground
 		/// does (see PathBackIn), or that the viking's own path leaves the room without
 		/// going through (see PathLeavesAnotherWay); going in, a gate it would come through
@@ -2525,6 +2564,7 @@ namespace VikingVillages
 			if (leaving)
 			{
 				rooms.RemoveAll((Room room) => LeftOut(room, "it goes through it into a pen its target isn't in", GoesIntoPen(room, walker, viking, target)));
+				rooms.RemoveAll((Room room) => !room.Info.Gate && LeftOut(room, "it goes through it into a dead end its target isn't in", GoesIntoDeadEnd(room, walker, viking, target)));
 				rooms.RemoveAll((Room room) => !room.Info.Gate && (LeftOut(room, "its room's floor has no way down from it", NoWayDown(room, position, walker)) || LeftOut(room, "its walk on leads back in", PathBackIn(room, target)) || LeftOut(room, "its own path leaves the room another way", PathLeavesAnotherWay(room, position, target, walker, viking))));
 			}
 			else
@@ -2652,6 +2692,46 @@ namespace VikingVillages
 				if (TestLog.On || Player.m_debugMode)
 				{
 					Plugin.Log.LogInfo("Door: " + TestLog.Name(viking, "F1") + " walking to " + Coords.Of(target, "F1") + " leaves out " + DoorName(door) + " - its way out would go through it to side " + penSide + ", a pen its target isn't in, so it goes another way");
+				}
+			}
+			return(true);
+		}
+
+		/// <summary>
+		/// Checks whether a door is left out of a viking's way out of a room for leading into a dead end its target isn't in
+		/// (see DoorGeometry.LeavesIntoDeadEnd and FindDeadEnds) - as for a tavern's door onto its closed-in balcony, the
+		/// nearest way out by sight for a viking upstairs, which would have it step out, shut the door and come back in
+		/// over and over. A target in the room past the door, or one a short walk from past the door reaches without
+		/// coming back in through its doorway, is in the dead end. Writes to the log and counts it the first time it's
+		/// left out of a viking's way to each target (see LoggedGates). The walk is timed for the test log's PerfLog
+		/// </summary>
+		/// <param name="room">The viking's room</param>
+		/// <param name="walker">The viking's state, or null for a spot looked at for no viking of its own</param>
+		/// <param name="viking">The viking, for the log</param>
+		/// <param name="target">Where it's heading, with its rooms in targetRooms</param>
+		/// <returns>True when it's left out</returns>
+		private static bool GoesIntoDeadEnd(Room room, VikingState walker, Character viking, Vector3 target)
+		{
+			Door door = room.Door;
+			DoorInfo info = room.Info;
+			int pastSide = -room.Side;
+			if (!info.SidesFoundShut || !DoorGeometry.LeavesIntoDeadEnd(info.FrontDeadEnd, info.BackDeadEnd, room.Side) || targetRooms.Exists((Room theirs) => theirs.Door == door && theirs.Side == pastSide))
+			{
+				return(false);
+			}
+			long start = PerfLog.Start();
+			bool targetPast = (PathSearch.ShortWay(DoorGeometry.SidePoint(info, pastSide), target, deadEndPath) && !DoorGeometry.LeadsBackOut(info, pastSide, deadEndPath));
+			PerfLog.End(PerfLog.LifeGroup, "doors: target in a dead end", start);
+			if (targetPast)
+			{
+				return(false);
+			}
+			if (walker != null && walker.DeadEndDoors.First(door, target))
+			{
+				TestLog.Count("Doors left out of the way, by why", "going out into a dead end its target isn't in");
+				if (TestLog.On || Player.m_debugMode)
+				{
+					Plugin.Log.LogInfo("Door: " + TestLog.Name(viking, "F1") + " walking to " + Coords.Of(target, "F1") + " leaves out " + DoorName(door) + " - its way out would go through it to side " + pastSide + ", a dead end its target isn't in, so it goes another way");
 				}
 			}
 			return(true);
@@ -5150,9 +5230,10 @@ namespace VikingVillages
 		/// goes by its scores until it's been shut. The way to the open ground first making the rooms other than the
 		/// scores do is written to the log and counted, and so is a door going back to its scores once it's shut again,
 		/// with how each side reached the open ground then (see OpenWayNote). A barracks' door's rooms are written to the
-		/// log however they were worked out, whenever that changes (see LogBarracksSides)
+		/// log however they were worked out, whenever that changes (see LogBarracksSides). Its sides that are dead ends are
+		/// found while it's shut too (see FindDeadEnds)
 		/// </summary>
-		/// <param name="info">The door, with its floor, facing and scores, given its rooms</param>
+		/// <param name="info">The door, with its floor, facing and scores, given its rooms and dead ends</param>
 		private static void FindRoomSides(DoorInfo info)
 		{
 			bool shut = !WingOpen(info.Door) && (info.Partner == null || !WingOpen(info.Partner));
@@ -5200,10 +5281,149 @@ namespace VikingVillages
 			info.SidesFoundShut = true;
 			info.ShutFrontRoom = info.FrontRoom;
 			info.ShutBackRoom = info.BackRoom;
+			FindDeadEnds(village, info, frontOpen || frontThrough, backOpen || backThrough);
 			if (info.Barracks != null && (TestLog.On || Player.m_debugMode))
 			{
 				LogBarracksSides(info, "shut, by the way to the open ground", "shut, the side it faces reaching the open ground by " + OpenWayNote(frontOpen, frontThrough, frontLong) + " and the side behind it by " + OpenWayNote(backOpen, backThrough, backLong));
 			}
+		}
+
+		/// <summary>
+		/// Works out which sides of a shut door are dead ends - a part of its house with no way to the open ground and none
+		/// to any other of the house's doors, like a tavern's closed-in balcony, so a viking who goes in can only come
+		/// back out through this door. The ways to the other doors are only searched for once, and again when the house or
+		/// its doors change, or after DeadEndLife (see CutOffFromDoors). A door shut for less than DeadEndSettle keeps the
+		/// dead ends it had and is looked at again once it has been. Finding a dead end, or that a side isn't one anymore,
+		/// is written to the log and counted, and working it out is timed for the test log's PerfLog
+		/// </summary>
+		/// <param name="village">The village the door stands in, or null</param>
+		/// <param name="info">The door, shut, with its floor and facing, given its dead ends</param>
+		/// <param name="frontReaches">Whether the side it faces has a way to the open ground, through another door or
+		/// not</param>
+		/// <param name="backReaches">Whether the side behind it has</param>
+		private static void FindDeadEnds(Village village, DoorInfo info, bool frontReaches, bool backReaches)
+		{
+			if ((frontReaches && backReaches) || village == null || !village.HouseAround(info.Floor, HouseDoorPadding, out VillagePaths.House house))
+			{
+				SetDeadEnds(info, false, false);
+				return;
+			}
+			List<Door> others = new List<Door>();
+			foreach (ZNetView view in Village.DoorPieces(house))
+			{
+				Door other = view.GetComponent<Door>();
+				if (other != null && other != info.Door && other != info.Partner)
+				{
+					others.Add(other);
+				}
+			}
+			if (info.CutOffHouse != house.Center || Time.time >= info.CutOffUntil || !DoorGeometry.SameDoors(info.CutOffDoors, others))
+			{
+				info.CutOffHouse = house.Center;
+				info.CutOffDoors = others;
+				info.CutOffUntil = Time.time + DeadEndLife;
+				info.FrontCutOff = null;
+				info.BackCutOff = null;
+			}
+			bool searchFront = (!frontReaches && info.FrontCutOff == null);
+			bool searchBack = (!backReaches && info.BackCutOff == null);
+			if (searchFront || searchBack)
+			{
+				DoorStamp(info.Door, out float age);
+				if (age < DeadEndSettle)
+				{
+					info.Until = Mathf.Min(info.Until, Time.time + DeadEndSettle);
+					return;
+				}
+				long start = PerfLog.Start();
+				if (searchFront)
+				{
+					info.FrontCutOff = CutOffFromDoors(DoorGeometry.SidePoint(info, 1), others);
+				}
+				if (searchBack)
+				{
+					info.BackCutOff = CutOffFromDoors(DoorGeometry.SidePoint(info, -1), others);
+				}
+				PerfLog.End(PerfLog.LifeGroup, "doors: dead ends", start);
+			}
+			SetDeadEnds(info, !frontReaches && info.FrontCutOff == true, !backReaches && info.BackCutOff == true);
+		}
+
+		/// <summary>
+		/// Sets which sides of a door are dead ends, writing to the log and counting each side that changes
+		/// </summary>
+		/// <param name="info">The door</param>
+		/// <param name="front">Whether the side it faces is one</param>
+		/// <param name="back">Whether the side behind it is</param>
+		private static void SetDeadEnds(DoorInfo info, bool front, bool back)
+		{
+			for (int side = 1; side >= -1; side -= 2)
+			{
+				bool was = ((side > 0) ? info.FrontDeadEnd : info.BackDeadEnd);
+				bool now = ((side > 0) ? front : back);
+				if (was == now)
+				{
+					continue;
+				}
+				TestLog.Count("Door sides found to be dead ends, or not to be anymore", (now ? "a dead end" : "not a dead end anymore"));
+				if (TestLog.On || Player.m_debugMode)
+				{
+					string found = (now ? "a dead end, with no way to the open ground or to any of its house's " + info.CutOffDoors.Count + " other doors while it's shut" : "not a dead end anymore");
+					Plugin.Log.LogInfo("Door: " + DoorName(info.Door) + " has the side " + ((side > 0) ? "it faces" : "behind it") + " at " + Coords.Of(DoorGeometry.SidePoint(info, side), "F1") + " as " + found);
+				}
+			}
+			info.FrontDeadEnd = front;
+			info.BackDeadEnd = back;
+		}
+
+		/// <summary>
+		/// Checks whether a point beside a shut door is cut off from every other door of its house, having no whole path
+		/// from either side of any of them - told by their wings alone, like in ReachesOpenGround. A house with no other
+		/// doors has nothing to be cut off from. Each path is searched from the point (see PathSearch.HavePath), so a
+		/// small part of the house costs little to search
+		/// </summary>
+		/// <param name="point">The point</param>
+		/// <param name="others">The house's other doors</param>
+		/// <returns>True when it is, or null when it can't be told, with no navmesh at the point or on either side of one of
+		/// the doors</returns>
+		private static bool? CutOffFromDoors(Vector3 point, List<Door> others)
+		{
+			if (others.Count == 0)
+			{
+				return(false);
+			}
+			if (!NavmeshPoints.FindValidPoint(out Vector3 _, point, PathSnap, Pathfinding.AgentType.Humanoid))
+			{
+				return(null);
+			}
+			bool allFound = true;
+			foreach (Door other in others)
+			{
+				Vector3 facing = other.transform.forward;
+				facing.y = 0f;
+				if (facing.sqrMagnitude < 0.0001f)
+				{
+					continue;
+				}
+				wingProbe.Floor = FindFloor(DoorwayMiddle(other));
+				wingProbe.Facing = facing.normalized;
+				bool found = false;
+				for (int side = 1; side >= -1; side -= 2)
+				{
+					Vector3 beside = DoorGeometry.SidePoint(wingProbe, side);
+					if (!NavmeshPoints.FindValidPoint(out Vector3 _, beside, PathSnap, Pathfinding.AgentType.Humanoid))
+					{
+						continue;
+					}
+					found = true;
+					if (PathSearch.HavePath(beside, point))
+					{
+						return(false);
+					}
+				}
+				allFound &= found;
+			}
+			return(allFound ? true : (bool?)null);
 		}
 
 		/// <summary>
@@ -6051,6 +6271,34 @@ namespace VikingVillages
 		{
 			bool penPast = ((roomSide > 0) ? backPen : frontPen);
 			return(penPast && !targetInPen);
+		}
+
+		/// <summary>
+		/// Checks whether a viking's way out of a room beside a door goes through it into a dead end (see
+		/// VikingDoors.FindDeadEnds) - unless the room it's in is one too, when the door is its only way out
+		/// </summary>
+		/// <param name="frontDeadEnd">Whether the side the door faces is a dead end</param>
+		/// <param name="backDeadEnd">Whether the side behind it is</param>
+		/// <param name="roomSide">The side of the door the viking's room is on, 1 for the side it faces or -1 for behind
+		/// it</param>
+		/// <returns>True when it does</returns>
+		internal static bool LeavesIntoDeadEnd(bool frontDeadEnd, bool backDeadEnd, int roomSide)
+		{
+			bool here = ((roomSide > 0) ? frontDeadEnd : backDeadEnd);
+			bool past = ((roomSide > 0) ? backDeadEnd : frontDeadEnd);
+			return(past && !here);
+		}
+
+		/// <summary>
+		/// Checks whether two lists hold the same doors, in any order, each listed once
+		/// </summary>
+		/// <typeparam name="T">What stands for a door</typeparam>
+		/// <param name="was">The doors before</param>
+		/// <param name="now">The doors now</param>
+		/// <returns>True when they do</returns>
+		internal static bool SameDoors<T>(List<T> was, List<T> now)
+		{
+			return(was.Count == now.Count && now.TrueForAll((T each) => was.Contains(each)));
 		}
 
 		/// <summary>

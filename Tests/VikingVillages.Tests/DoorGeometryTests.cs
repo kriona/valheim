@@ -1412,6 +1412,43 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that a way out of a room through a door into a dead end is left out, so a viking upstairs in a tavern
+		/// doesn't go out onto its closed-in balcony, while one standing in the dead end can come back in, and one in a
+		/// room that's a dead end too can still try the door
+		/// </summary>
+		/// <param name="frontDeadEnd">Whether the side the door faces is a dead end</param>
+		/// <param name="backDeadEnd">Whether the side behind it is</param>
+		/// <param name="roomSide">The side of the door the viking's room is on</param>
+		/// <param name="expected">Whether the way out is left out</param>
+		[Theory]
+		[InlineData(true, false, -1, true)]
+		[InlineData(false, true, 1, true)]
+		[InlineData(true, false, 1, false)]
+		[InlineData(false, true, -1, false)]
+		[InlineData(true, true, 1, false)]
+		[InlineData(true, true, -1, false)]
+		[InlineData(false, false, 1, false)]
+		[InlineData(false, false, -1, false)]
+		public void LeavesIntoDeadEndOnlyFromARoomWithAnotherWay(bool frontDeadEnd, bool backDeadEnd, int roomSide, bool expected)
+		{
+			Assert.Equal(expected, DoorGeometry.LeavesIntoDeadEnd(frontDeadEnd, backDeadEnd, roomSide));
+		}
+
+		/// <summary>
+		/// Checks that a house's doors count as the same in any order, and as changed once one is added, gone or replaced
+		/// </summary>
+		[Fact]
+		public void SameDoorsInAnyOrder()
+		{
+			List<int> doors = new List<int> { 1, 2, 3 };
+			Assert.True(DoorGeometry.SameDoors(doors, new List<int> { 3, 1, 2 }));
+			Assert.True(DoorGeometry.SameDoors(new List<int>(), new List<int>()));
+			Assert.False(DoorGeometry.SameDoors(doors, new List<int> { 1, 2, 3, 4 }));
+			Assert.False(DoorGeometry.SameDoors(doors, new List<int> { 1, 2 }));
+			Assert.False(DoorGeometry.SameDoors(doors, new List<int> { 1, 2, 4 }));
+		}
+
+		/// <summary>
 		/// Checks that only a doorway with room for a lane LaneSpacing to either side of its middle is wide - a pair of
 		/// wooden gates, but not a wooden door or a gate merely wide enough to keep right through
 		/// </summary>
