@@ -586,7 +586,7 @@ namespace VikingVillages
 			{
 				return(nearest);
 			}
-			List<string> names = VillageNames.ForBiome(VillageNames.AutoNames, biome == ResourceBook.Mistlands);
+			List<string> names = VillageNames.ForBiome(VillageNames.AutoNames, biome);
 			int pick = Mathf.Abs((Mathf.RoundToInt(village.Farm.x) * 31 + Mathf.RoundToInt(village.Farm.z)) % names.Count);
 			return(names[pick]);
 		}

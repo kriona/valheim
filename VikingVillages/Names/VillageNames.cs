@@ -51,9 +51,15 @@ namespace VikingVillages
 		private const string GenericName = "Village";
 
 		/// <summary>
-		/// The ending of the names kept for the villages of the Mistlands (see IsMistlandsName)
+		/// The endings of the names kept for the villages of one biome, with the biome, by VikingGear's order (see
+		/// KeptBiome)
 		/// </summary>
-		private const string MistlandsEnding = "ness";
+		private static readonly KeyValuePair<string, int>[] KeptEndings =
+		{
+			new KeyValuePair<string, int>("ness", ResourceBook.Mistlands),
+			new KeyValuePair<string, int>("borg", ResourceBook.AshLands),
+			new KeyValuePair<string, int>("berg", ResourceBook.AshLands)
+		};
 
 		/// <summary>
 		/// The names a city no player has named is given, picked at random among those no other village or city in the
@@ -74,8 +80,9 @@ namespace VikingVillages
 		/// The names a village no player has named is given, picked at random among those no other village in the world
 		/// has (see TryAutoName) - Norse towns, farms and places of the Viking age, ones of the game's world, and Old Norse
 		/// words with the endings of the Norse settlers' villages: -by (a farm or village), -thorp (an outlying farm),
-		/// -toft (a homestead), -thwaite (a clearing), -kirk (a church) and -ness (a headland), and the towns of Skyrim.
-		/// Those ending in -ness are only for villages of the Mistlands (see ForBiome)
+		/// -toft (a homestead), -thwaite (a clearing), -kirk (a church), -ness (a headland) and -borg (a stronghold), and
+		/// the towns of Skyrim. Those ending in -ness are only for villages of the Mistlands, and those ending in -borg or
+		/// -berg for villages of the Ashlands (see ForBiome)
 		/// </summary>
 		internal static readonly string[] AutoNames =
 		{
@@ -112,6 +119,10 @@ namespace VikingVillages
 			"Arnarness", "Skarfness", "Lundaness", "Thernaness", "Aedarness", "Mavaness", "Drangness", "Skerness",
 			"Brimness", "Rifness", "Bodaness", "Myrkness", "Isaness", "Hrimness", "Graenaness", "Horgness", "Vardaness",
 			"Skipaness", "Naustaness", "Kirkness", "Skegness", "Flokaness", "Hjalmarsness",
+			"Askborg", "Eikborg", "Lindborg", "Holmborg", "Strandborg", "Hvitborg", "Svartborg", "Krakaborg", "Jarlsborg",
+			"Karlsborg", "Thingborg", "Skogborg", "Ivarsborg", "Ketilsborg", "Gunnarsborg", "Asgeirsborg", "Einarsborg",
+			"Rolfsborg", "Eldborg", "Raudborg", "Ulfborg", "Steinborg", "Hamarborg", "Brennborg", "Haraldsborg",
+			"Sigurdsborg", "Ormsborg", "Grimsborg", "Hrafnborg", "Kolborg",
 			"Dawnstar", "Falkreath", "Morthal", "Winterhold"
 		};
 
@@ -197,41 +208,47 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Checks whether a name is kept for the villages of the Mistlands - one ending in -ness
+		/// Finds the biome whose villages a name is kept for, by its ending (see KeptEndings) - a name that's only the
+		/// ending, like Borg, is kept for none
 		/// </summary>
 		/// <param name="name">The name</param>
-		/// <returns>True when it is</returns>
-		internal static bool IsMistlandsName(string name)
+		/// <returns>The biome, by VikingGear's order, or -1 when it's kept for none</returns>
+		internal static int KeptBiome(string name)
 		{
-			return(name.EndsWith(MistlandsEnding, System.StringComparison.OrdinalIgnoreCase));
+			foreach (KeyValuePair<string, int> kept in KeptEndings)
+			{
+				if (name.Length > kept.Key.Length && name.EndsWith(kept.Key, System.StringComparison.OrdinalIgnoreCase))
+				{
+					return(kept.Value);
+				}
+			}
+			return(-1);
 		}
 
 		/// <summary>
-		/// Checks whether the village of a farm is one of the Mistlands, which takes the names kept for them
-		/// </summary>
-		/// <param name="farm">Where the village's farm stands</param>
-		/// <returns>True when it is</returns>
-		internal static bool InMistlands(Vector3 farm)
-		{
-			return(VillageCooking.BiomeAt(farm) == ResourceBook.Mistlands);
-		}
-
-		/// <summary>
-		/// Lists the names a village can take out of those free - in the Mistlands only the ones kept for it (see
-		/// IsMistlandsName) while any is left, then the others, and elsewhere only the others
+		/// Lists the names a village can take out of those free - only the ones kept for its biome (see KeptBiome) while
+		/// any is left, then the ones kept for none
 		/// </summary>
 		/// <param name="free">The free names</param>
-		/// <param name="mistlands">Whether the village is one of the Mistlands (see InMistlands)</param>
+		/// <param name="biome">The village's biome, by VikingGear's order</param>
 		/// <returns>The names it can take, in the same order</returns>
-		internal static List<string> ForBiome(IEnumerable<string> free, bool mistlands)
+		internal static List<string> ForBiome(IEnumerable<string> free, int biome)
 		{
-			List<string> kept = new List<string>();
+			List<string> own = new List<string>();
 			List<string> others = new List<string>();
 			foreach (string name in free)
 			{
-				(IsMistlandsName(name) ? kept : others).Add(name);
+				int kept = KeptBiome(name);
+				if (kept == biome)
+				{
+					own.Add(name);
+				}
+				else if (kept < 0)
+				{
+					others.Add(name);
+				}
 			}
-			return((mistlands && kept.Count > 0) ? kept : others);
+			return((own.Count > 0) ? own : others);
 		}
 
 		/// <summary>
@@ -249,7 +266,7 @@ namespace VikingVillages
 				return(picked);
 			}
 			// A village with none settled, like one a player started, takes one no farm has settled
-			return(PickRandom(ForBiome(ListFree(AutoNames, taken), InMistlands(farm))));
+			return(PickRandom(ForBiome(ListFree(AutoNames, taken), VillageCooking.BiomeAt(farm))));
 		}
 
 		/// <summary>

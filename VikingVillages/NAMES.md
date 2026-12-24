@@ -53,12 +53,11 @@ the Young
 
 ### Places of the Viking Age
 
-Aalborg, Aarhus, Aggersborg, Aldeigjuborg, Avaldsnes, Bergthorshvoll, Birka, Birsay, Bjørgvin, Borg, Borre,
-Brattahlid, Dyflin, Fyrkat, Gamla Uppsala, Gardar, Hafrsfjord, Haukadal, Hedeby, Helgafell, Helgö,
-Hjardarholt, Hladir, Hlidarendi, Hlymrek, Hólar, Holmgard, Hvalsey, Jelling, Jomsborg, Jórvík, Kalmar, Kaupang,
-Kirkwall, Leifsbudir, Leirvik, Lejre, Lindholm, Lödöse, Lund, Mosfell, Nidaros, Njardarheimr, Oddi, Odense,
-Oseberg, Reykholt, Ribe, Roskilde, Sigtuna, Skálholt, Skara, Skiringssal, Sliesthorp, Thingvellir,
-Tingwall, Tønsberg, Trelleborg, Truso, Uppåkra, Uppsala, Valsgärde, Vedrafjord, Vendel, Viborg, Visby
+Aarhus, Avaldsnes, Bergthorshvoll, Birka, Birsay, Bjørgvin, Borg, Borre, Brattahlid, Dyflin, Fyrkat,
+Gamla Uppsala, Gardar, Hafrsfjord, Haukadal, Hedeby, Helgafell, Helgö, Hjardarholt, Hladir, Hlidarendi, Hlymrek,
+Hólar, Holmgard, Hvalsey, Jelling, Jórvík, Kalmar, Kaupang, Kirkwall, Leifsbudir, Leirvik, Lejre, Lindholm, Lödöse,
+Lund, Mosfell, Nidaros, Njardarheimr, Oddi, Odense, Reykholt, Ribe, Roskilde, Sigtuna, Skálholt, Skara,
+Skiringssal, Sliesthorp, Thingvellir, Tingwall, Truso, Uppåkra, Uppsala, Valsgärde, Vedrafjord, Vendel, Visby
 
 ### Others
 
@@ -117,6 +116,14 @@ Steinkirk, Sudkirk, Vestkirk
 Aedarness, Arnarness, Bodaness, Brimness, Drangness, Flokaness, Graenaness, Hjalmarsness, Horgness, Hrimness,
 Isaness, Kirkness, Lundaness, Mavaness, Myrkness, Naustaness, Rifness, Skarfness, Skegness, Skerness,
 Skipaness, Thernaness, Vardaness
+
+### -borg and -berg
+*(stronghold, and hill or mountain - only for villages in the Ashlands)*
+
+Aalborg, Aggersborg, Aldeigjuborg, Asgeirsborg, Askborg, Brennborg, Eikborg, Einarsborg, Eldborg, Grimsborg,
+Gunnarsborg, Hamarborg, Haraldsborg, Holmborg, Hrafnborg, Hvitborg, Ivarsborg, Jarlsborg, Jomsborg, Karlsborg,
+Ketilsborg, Kolborg, Krakaborg, Lindborg, Ormsborg, Oseberg, Raudborg, Rolfsborg, Sigurdsborg, Skogborg, Steinborg,
+Strandborg, Svartborg, Thingborg, Tønsberg, Trelleborg, Ulfborg, Viborg
 
 ## City Names
 

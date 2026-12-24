@@ -3,8 +3,8 @@ using System.Collections.Generic;
 namespace VikingVillages.Tests
 {
 	/// <summary>
-	/// Tests the names a village's vikings turn down for it - just Village, and a legend's - and the names kept for the
-	/// Mistlands
+	/// Tests the names a village's vikings turn down for it - just Village, and a legend's - and the names kept for
+	/// the villages of one biome
 	/// </summary>
 	public class VillageNamesTests
 	{
@@ -55,39 +55,64 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
-		/// Checks that a village in the Mistlands can take only names ending in -ness while any is free, then the others,
-		/// and that one elsewhere never can
+		/// Checks which biome's villages a name is kept for, by its ending
 		/// </summary>
-		[Fact]
-		public void NessNamesAreForTheMistlands()
+		/// <param name="name">The name</param>
+		/// <param name="expected">The biome, or -1 for none</param>
+		[Theory]
+		[InlineData("Skegness", ResourceBook.Mistlands)]
+		[InlineData("Aalborg", ResourceBook.AshLands)]
+		[InlineData("Askborg", ResourceBook.AshLands)]
+		[InlineData("Oseberg", ResourceBook.AshLands)]
+		[InlineData("Tønsberg", ResourceBook.AshLands)]
+		[InlineData("Borg", -1)]
+		[InlineData("Avaldsnes", -1)]
+		[InlineData("Gråbergsby", -1)]
+		[InlineData("Hedeby", -1)]
+		public void TellsKeptNames(string name, int expected)
 		{
-			string[] free = { "Hedeby", "Skegness", "Avaldsnes", "Kirkness" };
-			Assert.Equal(new List<string> { "Skegness", "Kirkness" }, VillageNames.ForBiome(free, true));
-			Assert.Equal(new List<string> { "Hedeby", "Avaldsnes" }, VillageNames.ForBiome(free, false));
-			Assert.Equal(new List<string> { "Hedeby" }, VillageNames.ForBiome(new[] { "Hedeby" }, true));
-			Assert.Empty(VillageNames.ForBiome(new[] { "Skegness" }, false));
+			Assert.Equal(expected, VillageNames.KeptBiome(name));
 		}
 
 		/// <summary>
-		/// Checks that farms are dealt names in order, those of the Mistlands the -ness ones until they run out, and that
-		/// a farm elsewhere goes without rather than taking one
+		/// Checks that a village in the Mistlands or the Ashlands can take only the names kept for its biome while any is
+		/// free, then those kept for none, and that no village can take another biome's
 		/// </summary>
 		[Fact]
-		public void DealsNessNamesToTheMistlands()
+		public void KeptNamesAreForTheirBiome()
 		{
-			List<string> names = new List<string> { "Skegness", "Hedeby", "Ribe", "Kirkness", "Borg" };
-			List<bool> mistlands = new List<bool> { false, true, true, true, false, false };
-			Assert.Equal(new List<string> { "Hedeby", "Skegness", "Kirkness", "Ribe", "Borg", null }, VillagePlannedNames.Deal(names, mistlands));
-			Assert.Equal(new List<string> { null, "Skegness" }, VillagePlannedNames.Deal(new List<string> { "Skegness" }, new List<bool> { false, true }));
+			string[] free = { "Hedeby", "Skegness", "Jomsborg", "Avaldsnes", "Kirkness", "Oseberg" };
+			Assert.Equal(new List<string> { "Skegness", "Kirkness" }, VillageNames.ForBiome(free, ResourceBook.Mistlands));
+			Assert.Equal(new List<string> { "Jomsborg", "Oseberg" }, VillageNames.ForBiome(free, ResourceBook.AshLands));
+			Assert.Equal(new List<string> { "Hedeby", "Avaldsnes" }, VillageNames.ForBiome(free, ResourceBook.Meadows));
+			Assert.Equal(new List<string> { "Hedeby", "Avaldsnes" }, VillageNames.ForBiome(free, ResourceBook.DeepNorth));
+			Assert.Equal(new List<string> { "Hedeby" }, VillageNames.ForBiome(new[] { "Hedeby", "Skegness" }, ResourceBook.AshLands));
+			Assert.Empty(VillageNames.ForBiome(new[] { "Skegness", "Jomsborg" }, ResourceBook.Plains));
 		}
 
 		/// <summary>
-		/// Checks that no city's name is one kept for the villages of the Mistlands
+		/// Checks that farms are dealt names in order, those of the Mistlands and the Ashlands the ones kept for them
+		/// until they run out, and that a farm goes without rather than taking another biome's
 		/// </summary>
 		[Fact]
-		public void NoCityHasAMistlandsName()
+		public void DealsKeptNamesToTheirBiome()
 		{
-			Assert.DoesNotContain(VillageNames.CityNames, VillageNames.IsMistlandsName);
+			List<string> names = new List<string> { "Skegness", "Hedeby", "Jomsborg", "Ribe", "Kirkness", "Lund" };
+			List<int> biomes = new List<int>
+			{
+				ResourceBook.Meadows, ResourceBook.Mistlands, ResourceBook.AshLands, ResourceBook.AshLands, ResourceBook.Plains, ResourceBook.Swamp,
+				ResourceBook.Mistlands
+			};
+			Assert.Equal(new List<string> { "Hedeby", "Skegness", "Jomsborg", "Ribe", "Lund", null, "Kirkness" }, VillagePlannedNames.Deal(names, biomes));
+		}
+
+		/// <summary>
+		/// Checks that no city's name is one kept for a biome's villages
+		/// </summary>
+		[Fact]
+		public void NoCityHasAKeptName()
+		{
+			Assert.DoesNotContain(VillageNames.CityNames, (string name) => VillageNames.KeptBiome(name) >= 0);
 		}
 	}
 }

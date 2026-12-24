@@ -46,9 +46,9 @@ namespace VikingVillages
 		private static float nextAsk;
 
 		/// <summary>
-		/// Whether each planned farm looked at so far is one of the Mistlands, on the server (see InMistlands)
+		/// The biome of each planned farm looked at so far, by VikingGear's order, on the server (see BiomeOf)
 		/// </summary>
-		private static readonly Dictionary<Vector3, bool> mistlandsFarms = new Dictionary<Vector3, bool>();
+		private static readonly Dictionary<Vector3, int> farmBiomes = new Dictionary<Vector3, int>();
 
 		/// <summary>
 		/// Whether the names are known on this client yet, so a village waits to be named until they are
@@ -69,7 +69,7 @@ namespace VikingVillages
 			ZRoutedRpc.instance.Register<ZPackage>(PlanRpc, OnPlan);
 			ZRoutedRpc.instance.Register(AskRpc, OnAsk);
 			plan.Clear();
-			mistlandsFarms.Clear();
+			farmBiomes.Clear();
 			ready = false;
 			nextPlan = 0f;
 			nextAsk = 0f;
@@ -205,7 +205,7 @@ namespace VikingVillages
 				}
 				unnamed.Add(farm);
 			}
-			List<string> dealt = Deal(names, unnamed.ConvertAll(InMistlands));
+			List<string> dealt = Deal(names, unnamed.ConvertAll(BiomeOf));
 			List<KeyValuePair<Vector3, string>> planned = new List<KeyValuePair<Vector3, string>>();
 			for (int i = 0; i < unnamed.Count; i++)
 			{
@@ -218,40 +218,40 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Deals names out to farms in order, each once - to a farm of the Mistlands the next of those kept for it (see
-		/// VillageNames.IsMistlandsName), then the next of the others once they run out, and to any other farm the next of
-		/// the others
+		/// Deals names out to farms in order, each once - the next of those the farm's biome can take (see
+		/// VillageNames.ForBiome)
 		/// </summary>
 		/// <param name="names">The names, none taken</param>
-		/// <param name="mistlands">For each farm, whether it's one of the Mistlands</param>
+		/// <param name="biomes">Each farm's biome, by VikingGear's order</param>
 		/// <returns>Each farm's name, or null for one with none left for it</returns>
-		internal static List<string> Deal(List<string> names, List<bool> mistlands)
+		internal static List<string> Deal(List<string> names, List<int> biomes)
 		{
-			Queue<string> kept = new Queue<string>(names.FindAll(VillageNames.IsMistlandsName));
-			Queue<string> others = new Queue<string>(names.FindAll((string name) => !VillageNames.IsMistlandsName(name)));
+			List<string> left = new List<string>(names);
 			List<string> dealt = new List<string>();
-			foreach (bool inMistlands in mistlands)
+			foreach (int biome in biomes)
 			{
-				Queue<string> from = ((inMistlands && kept.Count > 0) ? kept : others);
-				dealt.Add((from.Count > 0) ? from.Dequeue() : null);
+				List<string> choices = VillageNames.ForBiome(left, biome);
+				string name = ((choices.Count > 0) ? choices[0] : null);
+				left.Remove(name);
+				dealt.Add(name);
 			}
 			return(dealt);
 		}
 
 		/// <summary>
-		/// Checks whether a planned farm is one of the Mistlands, looking at the ground around each farm only once a
-		/// world (see VillageNames.InMistlands)
+		/// Gets a planned farm's biome, looking at the ground around each farm only once a world (see
+		/// VillageCooking.BiomeAt)
 		/// </summary>
 		/// <param name="farm">The farm's planned spot</param>
-		/// <returns>True when it is</returns>
-		private static bool InMistlands(Vector3 farm)
+		/// <returns>The biome, by VikingGear's order</returns>
+		private static int BiomeOf(Vector3 farm)
 		{
-			if (!mistlandsFarms.TryGetValue(farm, out bool inMistlands))
+			if (!farmBiomes.TryGetValue(farm, out int biome))
 			{
-				inMistlands = VillageNames.InMistlands(farm);
-				mistlandsFarms[farm] = inMistlands;
+				biome = VillageCooking.BiomeAt(farm);
+				farmBiomes[farm] = biome;
 			}
-			return(inMistlands);
+			return(biome);
 		}
 
 		/// <summary>

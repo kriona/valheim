@@ -12,10 +12,9 @@ namespace VikingVillages
 	/// <remarks>
 	/// The far-off villages are the last of VillageNames.AutoNames shuffled by the world's seed, the same shuffle the
 	/// farms' settled names take theirs from the start of, leaving out every name a village goes by or has settled for
-	/// it and those kept for the Mistlands (see VillageNames.IsMistlandsName) - so they stay the same in a world, and one
-	/// that comes to be a village's name is replaced by the next. A client only has the ZDOs of the places
-	/// it's been near, so the server finds the vikings of the two villages, and sends their names back to the client that
-	/// asked
+	/// it and those kept for one biome's villages (see VillageNames.KeptBiome) - so they stay the same in a world, and
+	/// one that comes to be a village's name is replaced by the next. A client only has the ZDOs of the places it's been
+	/// near, so the server finds the vikings of the two villages, and sends their names back to the client that asked
 	/// </remarks>
 	internal static class TravelerPlaces
 	{
@@ -73,7 +72,7 @@ namespace VikingVillages
 			}
 			int seed = ((WorldGenerator.instance != null) ? WorldGenerator.instance.GetSeed() : 0);
 			List<string> shuffled = VillagePlannedNames.Shuffled(VillageNames.AutoNames, seed);
-			foreach (string name in Extras(shuffled, taken, ExtraCount, (string extra) => VikingNames.IsPlace(extra) || VillageNames.IsMistlandsName(extra)))
+			foreach (string name in Extras(shuffled, taken, ExtraCount, (string extra) => VikingNames.IsPlace(extra) || VillageNames.KeptBiome(extra) >= 0))
 			{
 				AddName(names, taken, name);
 			}
