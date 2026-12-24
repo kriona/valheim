@@ -544,6 +544,14 @@ namespace VikingVillages
 			public float CutOffAt = -1f;
 
 			/// <summary>
+			/// The target it kept walking to though it was found cut off, since a shut door leads in to it (see
+			/// NoteCrossing), and until when, in Time.time seconds, going back and forth through a door toward it again
+			/// gives up on it
+			/// </summary>
+			public Vector3 KeptOnTarget;
+			public float KeptOnUntil;
+
+			/// <summary>
 			/// For the log of its route's door changing while it's on a ladder run's rungs (see LogLadderRoute) - when a
 			/// "Door route:" line was last written for each door it turned to, by the door's name, and how many times its
 			/// route's door changed there since the last line
@@ -646,6 +654,13 @@ namespace VikingVillages
 		/// </summary>
 		internal const int LoopCrossings = 3;
 		internal const float LoopWindow = 60f;
+
+		/// <summary>
+		/// How long after a viking keeps walking to a target found cut off, for a shut door that leads in to it, going
+		/// back and forth through a door toward it again gives up on it, in seconds - longer than a viking going back and
+		/// forth for good takes to be noted again (see DoorGeometry.CountCrossing), so its walk always ends
+		/// </summary>
+		internal const float KeepOnLife = LoopWindow * 3f;
 
 		/// <summary>
 		/// How far a target can be from the one a viking went back and forth through a gate for and still be that
@@ -921,6 +936,7 @@ namespace VikingVillages
 		private static readonly List<Room> vikingRooms = new List<Room>();
 		private static readonly List<Room> targetRooms = new List<Room>();
 		private static readonly List<Room> houseRooms = new List<Room>();
+		private static readonly List<Room> cutOffRooms = new List<Room>();
 		private static readonly RaycastHit[] hits = new RaycastHit[32];
 		private static readonly RaycastHit[] clearHits = new RaycastHit[32];
 		private static readonly List<float> lanes = new List<float>();
@@ -1905,7 +1921,9 @@ namespace VikingVillages
 		/// ground the vikings walk on either side of it, its way to that target leaves the door out for LoopWindow (see
 		/// FindRoute), following its path instead. A shut door is never left out, since its path may only lead through it
 		/// once it's open. A target found cut off from where the viking stands then (see PathSearch.CutOffFrom) is noted,
-		/// so its walk there gives up (see GivesUpCutOff)
+		/// so its walk there gives up (see GivesUpCutOff) - unless another door, shut now, leads in to it (see
+		/// ShutWayIn), when the viking walks on, giving up once it goes back and forth through a door toward the target
+		/// again within KeepOnLife
 		/// </summary>
 		/// <param name="viking">The viking</param>
 		/// <param name="state">The viking's state, with the door it has just crossed</param>
@@ -1932,14 +1950,29 @@ namespace VikingVillages
 			{
 				return;
 			}
-			// A target cut off from where the viking stands, like a spot behind a pen's shut gate, has no way to it through
-			// any door, so its walk there gives up rather than going on back and forth
+			// The walk to a target cut off from where the viking stands gives up rather than going on back and forth. One
+			// only behind another shut door, like a forge in a farmhouse, is walked on to once, since the navmesh stops at
+			// the door until the viking opens it
 			if (PathSearch.CutOffFrom(viking.transform.position, target))
 			{
-				state.CutOffTarget = target;
-				state.CutOffDoor = state.CrossDoor;
-				state.CutOffAt = Time.time;
-				LogCutOff(viking, info, target);
+				bool again = DoorGeometry.LoopsAgain(Vector3.Distance(target, state.KeptOnTarget) <= LoopTargetMove, state.KeptOnUntil, Time.time);
+				Door wayIn = (again ? null : ShutWayIn(viking.transform.position, target, state.CrossDoor));
+				if (again || wayIn != null)
+				{
+					state.KeptOnTarget = target;
+					state.KeptOnUntil = Time.time + KeepOnLife;
+				}
+				if (wayIn != null)
+				{
+					LogKeptOn(viking, info, target, wayIn);
+				}
+				else
+				{
+					state.CutOffTarget = target;
+					state.CutOffDoor = state.CrossDoor;
+					state.CutOffAt = Time.time;
+					LogCutOff(viking, info, target);
+				}
 			}
 			bool skip = (info.Gate || AnyWingOpen(state.CrossDoor));
 			if (skip)
@@ -1964,6 +1997,63 @@ namespace VikingVillages
 			}
 			Vector3 position = viking.transform.position;
 			Plugin.Log.LogInfo("Door: " + DebugName(viking) + " crosses " + DoorName(state.CrossDoor) + " " + way + " for the " + LoopCrossings + "rd time in " + (Time.time - state.LoopSince).ToString("F0") + "s, heading for " + Coords.Of(target, "F1") + " (each time: " + string.Join(", ", targets) + ") - the viking and its target " + DescribeRooms(position, target) + "; the target against the rooms' doors: " + DescribeTargetRooms(target) + "; " + DescribePath(state, info, target) + (skip ? " - so its way there leaves the " + (info.Gate ? "gate" : "door, standing open,") + " out for " + LoopWindow.ToString("F0") + "s" : " - the door shut, so its way there still goes through it"));
+		}
+
+		/// <summary>
+		/// Finds a shut door or gate a viking can go in by to a target the navmesh cuts off from it - one into a room or
+		/// pen the target is in, by sight (see FindRooms) or by its house's outer doors (see FindHouseRooms), with a path
+		/// to the target from just inside, whose other side isn't cut off from the viking, or for a door inside a house,
+		/// is reached in through one of the house's outer doors that isn't. The door it went back and forth through isn't
+		/// one, since going through that didn't get it there
+		/// </summary>
+		/// <param name="position">Where the viking stands</param>
+		/// <param name="target">Where it's heading</param>
+		/// <param name="crossed">The door it went back and forth through</param>
+		/// <returns>The door, or null when there's none</returns>
+		private static Door ShutWayIn(Vector3 position, Vector3 target, Door crossed)
+		{
+			FindDoors(target, DoorRange);
+			FindRooms(target, cutOffRooms);
+			cutOffRooms.RemoveAll((Room room) => !WholeWay(DoorGeometry.SidePoint(room.Info, room.Side), target, null));
+			FindHouseRooms(target, cutOffRooms, null);
+			foreach (Room room in cutOffRooms)
+			{
+				if (room.Door == crossed || AllWingsOpen(room.Door))
+				{
+					continue;
+				}
+				Vector3 before = DoorGeometry.SidePoint(room.Info, -room.Side);
+				if (!PathSearch.CutOffFrom(position, before))
+				{
+					return(room.Door);
+				}
+				Door inner = room.Door;
+				houseRooms.Clear();
+				FindHouseRooms(before, houseRooms, null);
+				if (houseRooms.Exists((Room outer) => outer.Door != inner && outer.Door != crossed && !PathSearch.CutOffFrom(position, DoorGeometry.SidePoint(outer.Info, -outer.Side))))
+				{
+					return(room.Door);
+				}
+			}
+			return(null);
+		}
+
+		/// <summary>
+		/// Writes to the log, and counts, a viking walking on to a target found cut off from it after it went back and
+		/// forth through a door toward it, since a shut door leads in to the target (see NoteCrossing)
+		/// </summary>
+		/// <param name="viking">The viking</param>
+		/// <param name="info">What's either side of the door it went back and forth through</param>
+		/// <param name="target">Where the viking is heading</param>
+		/// <param name="wayIn">The shut door that leads in to the target</param>
+		private static void LogKeptOn(Character viking, DoorInfo info, Vector3 target, Door wayIn)
+		{
+			bool gate = GetInfo(wayIn).Gate;
+			TestLog.Count("Targets cut off past a door walked on to, by the shut door that leads in", (gate ? "a gate" : "not a gate"));
+			if (TestLog.On || Player.m_debugMode)
+			{
+				Plugin.Log.LogInfo("Cut off: " + TestLog.Name(viking, "F1") + " walks on to " + Coords.Of(target, "F1") + ", " + Utils.DistanceXZ(viking.transform.position, target).ToString("F1") + "m off, after going back and forth through " + DoorName(info.Door) + " - it's cut off only by " + DoorName(wayIn) + ", " + (gate ? "a gate" : "not a gate") + ", shut, which leads in to it");
+			}
 		}
 
 		/// <summary>
@@ -6742,6 +6832,21 @@ namespace VikingVillages
 			count++;
 			counted = true;
 			return(count == VikingDoors.LoopCrossings);
+		}
+
+		/// <summary>
+		/// Checks whether a viking noted going back and forth through a door toward a target cut off from it has been
+		/// before, and walked on since a shut door leads in to the target (see VikingDoors.NoteCrossing) - so that door
+		/// didn't get it there, and its walk gives up
+		/// </summary>
+		/// <param name="sameTarget">Whether it's the target it walked on to</param>
+		/// <param name="until">Until when going back and forth again counts, in seconds (see VikingDoors.KeepOnLife)
+		/// </param>
+		/// <param name="now">The time, in seconds</param>
+		/// <returns>True when it has</returns>
+		internal static bool LoopsAgain(bool sameTarget, float until, float now)
+		{
+			return(sameTarget && now < until);
 		}
 
 		/// <summary>

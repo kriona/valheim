@@ -903,6 +903,58 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that a viking that walked on to a target once is only given up on for the same target, and only until
+		/// that has run out
+		/// </summary>
+		[Fact]
+		public void LoopsAgainOnlyTowardTheSameTargetInTime()
+		{
+			Assert.True(DoorGeometry.LoopsAgain(true, 200f, 199f));
+			Assert.False(DoorGeometry.LoopsAgain(false, 200f, 199f));
+			Assert.False(DoorGeometry.LoopsAgain(true, 200f, 200f));
+			Assert.False(DoorGeometry.LoopsAgain(true, 0f, 0f));
+		}
+
+		/// <summary>
+		/// Checks that a viking going back and forth through a door for good, however fast, is noted a second time while
+		/// having walked on the first time still counts, even with the door left out of its way for a while in between -
+		/// so its walk to a target a shut door doesn't get it to always ends
+		/// </summary>
+		/// <param name="step">How long there is between one crossing and the next back the other way, in seconds</param>
+		/// <param name="pause">How long the door is left out of its way after it's first noted, in seconds</param>
+		[Theory]
+		[InlineData(2f, 0f)]
+		[InlineData(8f, 0f)]
+		[InlineData(15f, 0f)]
+		[InlineData(2f, VikingDoors.LoopWindow)]
+		[InlineData(15f, VikingDoors.LoopWindow)]
+		public void NotesGoingBackAndForthAgainInTime(float step, float pause)
+		{
+			int count = 0;
+			float since = 0f;
+			int side = 0;
+			float now = 10f;
+			float first = -1f;
+			float second = -1f;
+			for (int i = 0; i < 1000 && second < 0f; i++)
+			{
+				bool loop = DoorGeometry.CountCrossing(ref count, ref since, ref side, i > 0, ((i % 2 == 0) ? 1 : -1), now, out bool _);
+				if (loop && first < 0f)
+				{
+					first = now;
+					now += pause;
+				}
+				else if (loop)
+				{
+					second = now;
+				}
+				now += step;
+			}
+			Assert.True(first > 0f && second > 0f);
+			Assert.True(DoorGeometry.LoopsAgain(true, first + VikingDoors.KeepOnLife, second));
+		}
+
+		/// <summary>
 		/// Checks that the count starts over once more than 60 seconds have passed since it started, but not at exactly
 		/// 60, so a viking going back and forth for good is noted about once a minute
 		/// </summary>
