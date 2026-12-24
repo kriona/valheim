@@ -610,6 +610,12 @@ namespace VikingVillages
 		private readonly HashSet<Projectile> tallyArrows = new HashSet<Projectile>();
 
 		/// <summary>
+		/// Whether the last attack the archer started was a practice shot at a training dummy (see SparringWithBow). Its
+		/// arrow can leave the bow after the training has ended, like when an alarm breaks it off
+		/// </summary>
+		private bool practiceShot;
+
+		/// <summary>
 		/// Notes a weighing of the archer's shot at an enemy for the log, writing the last enemy's tally and starting
 		/// another when it's a different one (see LogShotTally)
 		/// </summary>
@@ -636,12 +642,14 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Notes an arrow the archer loosed at the enemy whose shots it tallies (see TallyWeighing)
+		/// Notes an arrow the archer loosed at the enemy whose shots it tallies (see TallyWeighing), leaving out a practice
+		/// shot at a training dummy
 		/// </summary>
 		/// <param name="target">What its attack was at</param>
 		private void NoteArrowLoosed(Character target)
 		{
-			if (!tallying || target == null || target != tallyTarget || !VikingCore.IsRanged(humanoid.GetCurrentWeapon()))
+			practiceShot = SparringWithBow();
+			if (practiceShot || !tallying || target == null || target != tallyTarget || !VikingCore.IsRanged(humanoid.GetCurrentWeapon()))
 			{
 				return;
 			}
@@ -655,7 +663,7 @@ namespace VikingVillages
 		/// <param name="arrow">The arrow</param>
 		public void NoteArrowFlying(Projectile arrow)
 		{
-			if (!tallying || tallyArrows.Count >= tallyLoosed || tallyTarget == null || ai == null || ai.m_targetCreature != tallyTarget)
+			if (practiceShot || !tallying || tallyArrows.Count >= tallyLoosed || tallyTarget == null || ai == null || ai.m_targetCreature != tallyTarget)
 			{
 				return;
 			}
