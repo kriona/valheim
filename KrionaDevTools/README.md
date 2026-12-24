@@ -89,3 +89,16 @@ By hand:
 2. Extract the zip into your Valheim folder, or copy `KrionaDevTools.dll` into `BepInEx\plugins`
 
 Client-side only - other players and the server don't need it.
+
+## Extra: Publishing Mods
+
+The scripts in [my mods' repository](https://github.com/kriona/valheim#releasing) publish a mod to GitHub, Thunderstore, Hexium and Nexus Mods with one command. They aren't part of this mod's download.
+
+1. Raise the version in the mod's `Plugin.cs` and describe the changes in its `CHANGELOG.md`
+2. Run `.\build-release.ps1 ModName` to build and package it
+3. Commit, push and merge into main
+4. Run `.\build-release.ps1 ModName -Publish` to release it everywhere
+
+To update only the Nexus Mods descriptions, run `.\build-bbcode.ps1 -Publish`.
+
+The [repository's README](https://github.com/kriona/valheim/blob/main/README.md#releasing) covers the API keys you need and the extra steps for a mod's first release.
