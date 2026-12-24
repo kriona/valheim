@@ -5,8 +5,9 @@ namespace VikingVillages
 {
 	/// <summary>
 	/// The signs a city building's design names its chests' jobs with - each reads Chest, a colon and the job, like
-	/// "Chest: Pantry", and goes with the chest nearest it. None is built. A building with no chest signs, or with a
-	/// mistake in them, gives its chests their jobs in the order they stand (see CityStock.ChestsOf)
+	/// "Chest: Pantry", and goes with the chest nearest it. None is built. The jobs no sign names go to the chests with no
+	/// sign, in the order they stand. A building with no chest signs, or with a mistake in them, gives all its chests
+	/// their jobs that way (see CityStock.ChestsOf)
 	/// </summary>
 	internal static class ChestSigns
 	{
@@ -32,16 +33,16 @@ namespace VikingVillages
 		/// </summary>
 		internal static readonly Dictionary<string, string[]> Names = new Dictionary<string, string[]>(System.StringComparer.OrdinalIgnoreCase)
 		{
-			{ "Bakery", new[] { "Cloudberries", "Barley Flour", "Feasts", "Bread", "Wood", "Misc" } },
+			{ "Bakery", new[] { "Cloudberries", "Barley Flour", "Feasts", "Bread", "Wood", "Misc", "Raw Lox Meat" } },
 			{ "Cookhouse", new[] { "Onions", "Onion Soup", "Pantry", "Raw Lox Meat", "Cooked Lox Meat", "Wood", "Misc" } },
 			{ CityDesigns.FarmhouseName, new[] { "Onions", "Onions", "Onion Seeds", "Onion Seeds", "Barley", "Barley", "Flax", "Flax", "Tools", "Meat and Pelts" } },
 			{ "Storage_Hall", new[] { "Wood", "Stone", "Feathers", "Resin", "Fine Wood", "Core Wood", "Trophies", "Parts", "Extra Resources", "Extra Resources", "Anything Else", "Anything Else" } },
 			{ "Jarl", new[] { "Misc" } },
 			{ "Brewery", new[] { "Honey", "Mead Ingredients", "Mead Bases", "Meads", "Wood", "Misc" } },
 			{ CityHomes.SmithName, new[] { "Ore", "Metal", "Wood", "Hides", "Misc" } },
-			{ "Shop", new[] { "Treasure", "Coins", "Treasure", "Coins", "Misc" } },
-			{ CityHomes.WeaverName, new[] { "Linen Thread", "Clothes", "Caps", "Caps", "Misc" } },
-			{ CityDesigns.BarracksName, new[] { "Weapons", "Arrows", "Basic Arrows", "Onion Soup", "Soup and Lox Meat", "Cooked Deer Meat", "Meads", "Mixed Food" } },
+			{ "Shop", new[] { "Treasure", "Treasure", "Coins", "Coins", "Coins", "Misc" } },
+			{ CityHomes.WeaverName, new[] { "Linen Thread", "Linen Thread", "Clothes", "Caps", "Caps", "Misc" } },
+			{ CityDesigns.BarracksName, new[] { "Weapons", "Arrows", "Basic Arrows", "Onion Soup", "Cooked Lox Meat", "Cooked Deer Meat", "Meads", "Mixed Food" } },
 			{ CityDesigns.TavernName, new[] { "Food", "Tankards" } }
 		};
 
@@ -77,13 +78,14 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Works out which role each of a building's chests has from its design's chest signs
+		/// Works out which role each of a building's chests has from its design's chest signs - the one its sign names, or
+		/// with no sign, the next in order that no sign names
 		/// </summary>
 		/// <param name="building">The building, as Names has it</param>
 		/// <param name="chests">Its chests, in the order they stand</param>
 		/// <param name="parts">The design's pieces</param>
 		/// <param name="errors">What's wrong with the signs, added to</param>
-		/// <returns>Each chest's place in the building's roles, or -1 for one with no sign - or null when there are no
+		/// <returns>Each chest's place in the building's roles, or -1 for one past them - or null when there are no
 		/// chest signs or something is wrong with them</returns>
 		internal static int[] Roles(string building, List<VillageBlueprints.Part> chests, List<VillageBlueprints.Part> parts, List<string> errors)
 		{
@@ -136,16 +138,31 @@ namespace VikingVillages
 					taken[roles[i]] = true;
 				}
 			}
+			int unsigned = System.Array.FindAll(jobs, (string job) => job == null).Length;
+			bool enough = (System.Array.FindAll(taken, (bool named) => !named).Length <= unsigned);
 			foreach (string name in new HashSet<string>(names))
 			{
 				int wanted = System.Array.FindAll(names, (string other) => other == name).Length;
 				int found = System.Array.FindAll(jobs, (string job) => job == name).Length;
-				if (found != wanted)
+				if (found > wanted || (found < wanted && !enough))
 				{
 					errors.Add("it has " + found + " \"" + Start + ": " + name + "\" signs and needs " + wanted);
 				}
 			}
-			return((errors.Count > before) ? null : roles);
+			if (errors.Count > before)
+			{
+				return(null);
+			}
+			for (int i = 0; i < roles.Length; i++)
+			{
+				int open = ((jobs[i] == null) ? System.Array.IndexOf(taken, false) : -1);
+				if (open >= 0)
+				{
+					roles[i] = open;
+					taken[open] = true;
+				}
+			}
+			return(roles);
 		}
 
 		/// <summary>
@@ -174,7 +191,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Lists what's wrong with a design's chest signs - one naming no job, with no chest near it or sharing a chest with
-		/// another, a job with too many or too few, or signs in a building whose chests have no jobs
+		/// another, a job with too many, jobs with no sign and no chest left for them, or signs in a building whose chests
+		/// have no jobs
 		/// </summary>
 		/// <param name="design">The design</param>
 		/// <returns>Each mistake, starting with the blueprint's name</returns>

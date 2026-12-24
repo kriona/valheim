@@ -1216,7 +1216,7 @@ namespace VikingVillages.Tests
 		/// <param name="stocked">How many of its chests start with something</param>
 		/// <param name="first">What its first chest that starts with something starts with</param>
 		[Theory]
-		[InlineData("Bakery", 6, "Cloudberry")]
+		[InlineData("Bakery", 7, "Cloudberry")]
 		[InlineData("Cookhouse", 6, "Onion")]
 		[InlineData("Farmhouse", 8, "Onion")]
 		[InlineData("Storage_Hall", 6, "Wood")]
@@ -1277,7 +1277,7 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
-		/// Checks that the Shop's 2 coin chests, and no other chest, are the city's treasury
+		/// Checks that the Shop's 3 coin chests, and no other chest, are the city's treasury
 		/// </summary>
 		[Fact]
 		public void KeepsTreasuryInShop()
@@ -1286,7 +1286,7 @@ namespace VikingVillages.Tests
 			{
 				List<CityStock.Chest> chests = new List<CityStock.Chest>(CityStock.ChestsOf(CityLayoutTests.Design(name)).Values);
 				List<CityStock.Chest> treasury = chests.FindAll((CityStock.Chest chest) => chest.Treasury);
-				Assert.Equal(((name == "Shop") ? 2 : 0), treasury.Count);
+				Assert.Equal(((name == "Shop") ? 3 : 0), treasury.Count);
 				Assert.All(treasury, (CityStock.Chest chest) => Assert.True(chest.Entries.Count == 0 || chest.Entries[0].Item == "Coins"));
 			}
 		}

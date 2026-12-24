@@ -215,17 +215,13 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// The slots of the barracks' food chests past its first chest of onion soup, its chest of lox meat pies and its
-		/// first chest of meads, holding 3 days of food and mead for its PC vikings between them (see CityStock) - the
-		/// onion soup and cooked lox meat sharing a chest, and the rest of each mead, onion soup and cooked lox meat in
-		/// the last food chest
+		/// The slots of the barracks' chest of meads and its chest of mixed food, which with its chests of onion soup,
+		/// cooked lox meat and lox meat pies hold 3 days of food and mead for its PC vikings (see CityStock) - each mead
+		/// filling half its chest, and the rest of each mead and of the onion soup in the mixed food
 		/// </summary>
-		internal const int BarracksSoupSlots = 8;
-		internal const int BarracksLoxSlots = 16;
 		internal const int BarracksMeadSlots = 12;
 		internal const int BarracksMoreMeadSlots = 2;
-		internal const int BarracksMoreSoupSlots = 3;
-		internal const int BarracksMoreLoxSlots = 2;
+		internal const int BarracksMoreSoupSlots = 11;
 
 		/// <summary>
 		/// A building's misc chest - 2 Celebratory Caps, 2 Tankards, the food delivered to it (see Served) and anything
@@ -248,14 +244,14 @@ namespace VikingVillages
 		internal const int BakeWaitSlots = 10;
 
 		/// <summary>
-		/// The lox meat the Bakery's misc chest keeps for the Baker's lox meat pies - two batches of 10 pies at 2 lox meat
+		/// The lox meat the Bakery's lox meat chest keeps for the Baker's lox meat pies - two batches of 10 pies at 2 lox meat
 		/// each - which the Maintenance Worker brings over from the Cookhouse (see VillageLife.FindStockWork) and the
 		/// Chef leaves alone
 		/// </summary>
 		internal const int BakeryLoxMeat = 40;
 
 		/// <summary>
-		/// The lox meat the Bakery's misc chest holds below which stocking it comes ahead of the Maintenance Worker's loot -
+		/// The lox meat the Bakery's lox meat chest holds below which stocking it comes ahead of the Maintenance Worker's loot -
 		/// one batch of 10 pies at 2 lox meat each
 		/// </summary>
 		internal const int BakeryLoxMeatUrgent = 20;
@@ -297,7 +293,8 @@ namespace VikingVillages
 					All("Bread"),
 					// The dough and unbaked pies waiting for the ovens, kept beside the wood, which fills only 4 of the slots
 					new[] { N("Wood", 200), S("BreadDough", BakeWaitSlots), S("LoxPieUncooked", BakeWaitSlots) },
-					Misc(N(CityFood.LoxMeat, BakeryLoxMeat))
+					Misc(),
+					new[] { N(CityFood.LoxMeat, BakeryLoxMeat) }
 				}
 			},
 			{
@@ -378,10 +375,10 @@ namespace VikingVillages
 			{
 				"Shop", new[]
 				{
-					// The coins in the black metal chests, which stand beside the treasure chests on each level
+					All("Ruby", "Amber", "AmberPearl", "SilverNecklace", "Upgrader*", "SurtlingCore", "GoblinTotem"),
 					All("Ruby", "Amber", "AmberPearl", "SilverNecklace", "Upgrader*", "SurtlingCore", "GoblinTotem"),
 					All("Coins"),
-					All("Ruby", "Amber", "AmberPearl", "SilverNecklace", "Upgrader*", "SurtlingCore", "GoblinTotem"),
+					All("Coins"),
 					All("Coins"),
 					Misc(All("Fireworks*", "Thunderstone"))
 				}
@@ -389,6 +386,7 @@ namespace VikingVillages
 			{
 				CityHomes.WeaverName, new[]
 				{
+					All("LinenThread"),
 					All("LinenThread"),
 					new[] { N(CityCrafts.LoxCape, CityCrafts.Target(CityCrafts.LoxCape)), K(CityCrafts.LinenCape), K("ArmorHarvester1"), K("ArmorHarvester2"), G(Group.Clothes) },
 					All(Cap),
@@ -403,10 +401,10 @@ namespace VikingVillages
 					All("ArrowNeedle", "ArrowPoison", "ArrowObsidian", "ArrowIron", "ArrowSilver", "ArrowFire", "ArrowFrost", "ArrowCarapace", "ArrowCharred"),
 					All("ArrowFlint", "ArrowWood", "ArrowBronze"),
 					All("OnionSoup").Concat(new[] { BackupServed() }).ToArray(),
-					new[] { S("OnionSoup", BarracksSoupSlots), S("CookedLoxMeat", BarracksLoxSlots), BackupServed() },
+					All("CookedLoxMeat").Concat(new[] { BackupServed() }).ToArray(),
 					All("LoxPie").Concat(new[] { BackupServed() }).ToArray(),
 					new[] { S("MeadStaminaMedium", BarracksMeadSlots), S("MeadHealthMedium", BarracksMeadSlots) },
-					new[] { S("MeadStaminaMedium", BarracksMoreMeadSlots), S("MeadHealthMedium", BarracksMoreMeadSlots), S("OnionSoup", BarracksMoreSoupSlots), S("CookedLoxMeat", BarracksMoreLoxSlots) }.Concat(DvergrFood()).ToArray()
+					new[] { S("MeadStaminaMedium", BarracksMoreMeadSlots), S("MeadHealthMedium", BarracksMoreMeadSlots), S("OnionSoup", BarracksMoreSoupSlots) }.Concat(DvergrFood()).ToArray()
 				}
 			},
 			{

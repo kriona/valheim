@@ -102,18 +102,18 @@ Saving a design again rewrites its first 4 lines, its name, creator, description
 - A sign on a pole reading Idle, in any case, marks a spot to stand at the pole's foot, facing the way the sign's text does. Neither is built. In a shop or tavern, the shopkeeper or Tavernkeeper minding it stands at one that's free, picked at random, ahead of a spot on its floor. In `Tower` and `Gate`, a lookout keeps watch at one of them - a tower's lookout at one up on the walls, a gate's guard on the walls at one up there and the guard by the gate at one on the ground - so mark spots at both heights in a gate. Elsewhere, like `Wall_Segment`, they mark nothing for now
 - A sign on a pole reading Bed, in any case, marks the bed nearest the pole's foot, in the same building, as the bed of the Viking who works there - the Tavernkeeper in a tavern, the shopkeeper in a shop, the Jarl in the Jarl's house. Neither is built. In a building no one works in, like `Barracks`, it marks nothing
 - A sign on a pole reading Music, a colon and a kind of music, like `Music: Tavern`, in any case, marks where that music plays from, at the pole's foot. Neither is built. Players hear it at full volume within 15 meters, fading out by 30. Walls, floors, roofs and closed doors between a player and the spot 1.2 meters above the pole's foot muffle it, but poles, beams and pillars don't. Each kind is a folder of tracks in `Cities\Music`, and each sign plays one of its kind's tracks, picked at random. A new track goes in its kind's folder as a mono Ogg Vorbis file. `Music: Tavern` plays only while at least 4 Vikings are on the ground floor of the building it's in (see [Tavern Music](../LOGIC.md#tavern-music))
-- A sign reading Chest, a colon and a job, like `Chest: Pantry`, in any case, gives the chest nearest it that job, within 1.5 meters of the chest's middle, so put it on the chest's front. It needs no pole, and isn't built. A building with any needs one for every job, as many as listed here. With none, its chests take their jobs in this order, from the bottom up. A mistake in the signs fails the unit tests, naming the blueprint and the sign, and shows as an error in the game's log
-  - `Bakery`: Cloudberries, Barley Flour, Feasts (the lox meat pies), Bread, Wood, Misc
-  - `Barracks`: Weapons, Arrows, Basic Arrows, Onion Soup, Soup and Lox Meat, Cooked Deer Meat (the lox meat pies), Meads, Mixed Food
+- A sign reading Chest, a colon and a job, like `Chest: Pantry`, in any case, gives the chest nearest it that job, within 1.5 meters of the chest's middle, so put it on the chest's front. It needs no pole, and isn't built. Chests with no sign take the jobs no sign names, in this order, from the bottom up. A mistake in the signs fails the unit tests, naming the blueprint and the sign, and shows as an error in the game's log
+  - `Bakery`: Cloudberries, Barley Flour, Feasts (the lox meat pies), Bread, Wood, Misc, Raw Lox Meat
+  - `Barracks`: Weapons, Arrows, Basic Arrows, Onion Soup, Cooked Lox Meat, Cooked Deer Meat (the lox meat pies), Meads, Mixed Food
   - `Brewery`: Honey, Mead Ingredients, Mead Bases, Meads, Wood, Misc
   - `Cookhouse`: Onions, Onion Soup, Pantry, Raw Lox Meat, Cooked Lox Meat, Wood, Misc
   - `Farmhouse`: Onions x2, Onion Seeds x2, Barley x2, Flax x2, Tools, Meat and Pelts
   - `Jarl`: Misc
-  - `Shop`: Treasure, Coins, Treasure, Coins, Misc
+  - `Shop`: Treasure x2, Coins x3, Misc
   - `Smithy`: Ore, Metal, Wood, Hides, Misc
   - `Storage_Hall`: Wood, Stone, Feathers, Resin, Fine Wood, Core Wood, Trophies, Parts, Extra Resources x2, Anything Else x2
   - `Tavern`: Food, Tankards (black metal)
-  - `Weaver`: Linen Thread, Clothes, Caps x2 (black metal), Misc
+  - `Weaver`: Linen Thread x2, Clothes, Caps x2 (black metal), Misc
 - Any other sign is built with its text
 - An item stand is built with the item the design shows on it, which PlanBuild saves with the stand, like a trophy on the wall or bread on a shelf
 - An armor stand is built with the gear and pose the design shows on it, which PlanBuild saves the same way, any linen cape on it swapped for the city's colors

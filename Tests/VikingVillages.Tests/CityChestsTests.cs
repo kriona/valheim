@@ -22,25 +22,26 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
-		/// Checks that the Shop's coin chests, the city's treasury, are its blueprint's black metal chests, whose 32 slots
+		/// Checks that the Shop's coin chests, the city's treasury, are reinforced chests, whose 24 slots
 		/// CityTreasury.CoinChestHolds counts on, and that only they are its treasury
 		/// </summary>
 		[Fact]
-		public void KeepsCoinsInBlackMetalChests()
+		public void KeepsCoinsInReinforcedChests()
 		{
 			VillageBlueprints.Design design = CityLayoutTests.Design(CityTreasury.Building);
 			Dictionary<VillageBlueprints.Part, CityStock.Chest> chests = CityStock.ChestsOf(design);
 			foreach (KeyValuePair<VillageBlueprints.Part, CityStock.Chest> chest in chests)
 			{
 				bool coins = System.Array.Exists(CityTreasury.CoinChests, (int index) => chest.Value.Role == CityChests.RoleName(CityTreasury.Building, index));
-				Assert.Equal(coins, chest.Key.Prefab == "piece_chest_blackmetal");
+				Assert.True(!coins || chest.Key.Prefab == "piece_chest");
 				Assert.Equal(coins, chest.Value.Treasury);
 			}
+			Assert.Equal(CityTreasury.CoinChests.Length, new List<CityStock.Chest>(chests.Values).FindAll((CityStock.Chest chest) => chest.Treasury).Count);
 		}
 
 		/// <summary>
 		/// Checks that each chest a city is built with is found again by its prefab and where it stands, as one built back
-		/// is, a few centimeters off - with its role, the Shop's 2 coin chests as the treasury and the Player House's as
+		/// is, a few centimeters off - with its role, the Shop's 3 coin chests as the treasury and the Player House's as
 		/// the house's
 		/// </summary>
 		/// <param name="seed">The city's seed</param>
@@ -143,7 +144,7 @@ namespace VikingVillages.Tests
 		{
 			CityChests.Kept[] cloudberries = CityChests.RoleFrom("Bakery:0");
 			CityChests.Kept[] weapons = CityChests.RoleFrom(CityDesigns.BarracksName + ":0");
-			CityChests.Kept[] clothes = CityChests.RoleFrom(CityHomes.WeaverName + ":1");
+			CityChests.Kept[] clothes = CityChests.RoleFrom(CityHomes.WeaverName + ":2");
 			CityChests.Kept[] anything = CityChests.RoleFrom("Storage_Hall:10");
 			CityChests.Kept[] trophies = CityChests.RoleFrom("Storage_Hall:6");
 			Assert.NotNull(CityChests.KeptBy(cloudberries, Item("Cloudberry")));
@@ -311,7 +312,7 @@ namespace VikingVillages.Tests
 			Assert.True(CityChests.Misplaced(passing, Item("LoxPelt")));
 			Assert.True(CityChests.Misplaced(passing, Item("TrophyLox")));
 			Assert.False(CityChests.Misplaced(CityChests.RoleFrom(CityHomes.SmithName + ":3"), Item("LoxPelt")));
-			Assert.False(CityChests.Misplaced(CityChests.RoleFrom("Shop:4"), Item("FireworksRocket_White")));
+			Assert.False(CityChests.Misplaced(CityChests.RoleFrom("Shop:5"), Item("FireworksRocket_White")));
 		}
 
 		/// <summary>
@@ -334,24 +335,24 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
-		/// Checks that the Bakery's misc chest keeps lox meat for the Baker's pies, short by what it's missing of
+		/// Checks that the Bakery's lox meat chest keeps lox meat for the Baker's pies, short by what it's missing of
 		/// BakeryLoxMeat, stocked from the Cookhouse's lox meat chest and never from the Farmhouse's, which only passes it
 		/// through - and that no cook takes it from the Bakery
 		/// </summary>
 		[Fact]
 		public void StocksBakeryLoxMeat()
 		{
-			CityChests.Kept[] misc = CityChests.RoleFrom("Bakery:5");
-			Assert.Equal(CityChests.BakeryLoxMeat, CityChests.CountShort(misc, CityFood.LoxMeat, 0));
-			Assert.Equal(CityChests.BakeryLoxMeat - 15, CityChests.CountShort(misc, CityFood.LoxMeat, 15));
-			Assert.Equal(0, CityChests.CountShort(misc, CityFood.LoxMeat, CityChests.BakeryLoxMeat + 5));
-			Assert.True(CityChests.KeepsCount(misc, CityFood.LoxMeat));
-			Assert.False(CityChests.Misplaced(misc, Item(CityFood.LoxMeat)));
+			CityChests.Kept[] bakery = CityChests.RoleFrom("Bakery:6");
+			Assert.Equal(CityChests.BakeryLoxMeat, CityChests.CountShort(bakery, CityFood.LoxMeat, 0));
+			Assert.Equal(CityChests.BakeryLoxMeat - 15, CityChests.CountShort(bakery, CityFood.LoxMeat, 15));
+			Assert.Equal(0, CityChests.CountShort(bakery, CityFood.LoxMeat, CityChests.BakeryLoxMeat + 5));
+			Assert.True(CityChests.KeepsCount(bakery, CityFood.LoxMeat));
+			Assert.False(CityChests.Misplaced(bakery, Item(CityFood.LoxMeat)));
 			CityChests.Kept[] cookhouse = CityChests.RoleFrom("Cookhouse:3");
 			Assert.Equal(0, CityChests.CountShort(cookhouse, CityFood.LoxMeat, 0));
 			Assert.False(CityChests.KeepsCount(cookhouse, CityFood.LoxMeat));
 			Assert.True(CityChests.StoreOf(cookhouse, CityFood.LoxMeat));
-			Assert.False(CityChests.StoreOf(misc, CityFood.LoxMeat));
+			Assert.False(CityChests.StoreOf(bakery, CityFood.LoxMeat));
 			Assert.False(CityChests.StoreOf(CityChests.RoleFrom(CityDesigns.FarmhouseName + ":9"), CityFood.LoxMeat));
 		}
 
@@ -381,7 +382,7 @@ namespace VikingVillages.Tests
 			Assert.False(CityChests.KeptBy(CityChests.RoleFrom("Storage_Hall:0"), Item("Wood")).Overflow);
 			Assert.Null(CityChests.RoleFrom(null));
 			Assert.Null(CityChests.RoleFrom("Bakery"));
-			Assert.Null(CityChests.RoleFrom("Bakery:6"));
+			Assert.Null(CityChests.RoleFrom("Bakery:7"));
 			Assert.Null(CityChests.RoleFrom("Nowhere:0"));
 			Assert.Null(CityChests.RoleFrom(""));
 			Assert.Equal("Bakery:2", CityChests.RoleName("Bakery", 2));
@@ -396,8 +397,8 @@ namespace VikingVillages.Tests
 			Assert.Same(CityChests.Roles["Bakery"][0], CityChests.RoleFrom("Bakery:0"));
 			Assert.Same(CityChests.RoleFrom("Bakery:0"), CityChests.RoleFrom("Bakery:0"));
 			Assert.Same(CityChests.Roles["Bakery"][0], CityChests.RoleFrom("bakery:0"));
-			Assert.Null(CityChests.RoleFrom("Bakery:6"));
-			Assert.Null(CityChests.RoleFrom("Bakery:6"));
+			Assert.Null(CityChests.RoleFrom("Bakery:7"));
+			Assert.Null(CityChests.RoleFrom("Bakery:7"));
 		}
 
 		/// <summary>

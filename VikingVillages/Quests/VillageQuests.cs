@@ -1905,7 +1905,7 @@ namespace VikingVillages
 				}
 			}
 			// A city sells its excess (see CityExcess.Kept), to a wandering merchant when one is in town and on a quest
-			// through the hub otherwise, one at a time and a day apart at most (see QuestRules.ExcessRest), until both its
+			// through the hub otherwise, one at a time and a day apart at most (see QuestRules.ExcessRest), until all its
 			// coin chests are full (see CityTreasury.GoesToSell)
 			bool excessOut = ReadAll(village).Exists((QuestRecord record) => record.Kind == QuestKind.SellExcess);
 			if (village.IsCity() && CityTreasury.GoesToSell(holdings.Count(ResourceBook.Coins)) && !excessOut && !VillageLife.MerchantIn(village) && Rested(village, QuestKind.SellExcess) && CityExcess.Of(village).Count > 0)

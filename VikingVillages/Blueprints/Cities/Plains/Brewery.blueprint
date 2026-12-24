@@ -39,8 +39,8 @@ wood_floor;BuildingWorkbench;8;0;11;0;0;0;1;"";1;1;1
 wood_floor;BuildingWorkbench;8;0;13;0;0;0;1;"";1;1;1
 wood_floor;BuildingWorkbench;8;0;15;0;0;0;1;"";1;1;1
 wood_floor;BuildingWorkbench;8;0;17;0;0;0;1;"";1;1;1
-stone_stair;BuildingStonecutter;8;0;19;0;0;0;1;"";1;1;1
 wood_floor;BuildingWorkbench;8;0;19;0;0;0;1;"";1;1;1
+stone_stair;BuildingStonecutter;8;0;19;0;0;0;1;"";1;1;1
 wood_floor;BuildingWorkbench;10;0;1;0;0;0;1;"";1;1;1
 wood_floor;BuildingWorkbench;10;0;3;0;0;0;1;"";1;1;1
 wood_floor;BuildingWorkbench;10;0;5;0;0;0;1;"";1;1;1
@@ -50,10 +50,10 @@ wood_floor;BuildingWorkbench;10;0;11;0;0;0;1;"";1;1;1
 wood_floor;BuildingWorkbench;10;0;13;0;0;0;1;"";1;1;1
 wood_floor;BuildingWorkbench;10;0;15;0;0;0;1;"";1;1;1
 wood_floor;BuildingWorkbench;10;0;17;0;0;0;1;"";1;1;1
-stone_stair;BuildingStonecutter;10;0;19;0;0;0;1;"";1;1;1
 wood_floor;BuildingWorkbench;10;0;19;0;0;0;1;"";1;1;1
-stone_stair;BuildingStonecutter;12;0;5;0;0.7071068;0;0.7071068;"";1;1;1
+stone_stair;BuildingStonecutter;10;0;19;0;0;0;1;"";1;1;1
 wood_floor;BuildingWorkbench;12;0;5;0;0;0;1;"";1;1;1
+stone_stair;BuildingStonecutter;12;0;5;0;0.7071068;0;0.7071068;"";1;1;1
 wood_floor;BuildingWorkbench;12;0;11;0;0;0;1;"";1;1;1
 wood_floor;BuildingWorkbench;12;0;13;0;0;0;1;"";1;1;1
 wood_floor;BuildingWorkbench;12;0;15;0;0;0;1;"";1;1;1
@@ -247,6 +247,10 @@ piece_chest;Furniture;13.75555;1.002098;10.52634;0;0;0;1;"";1;1;1
 piece_chest;Furniture;13.91852;1.002098;17.52145;0;1;0;-4.371139E-08;"";1;1;1
 piece_MeadCauldron;Crafting;3.919327;1.082996;11.16821;0;0.7071068;0;-0.7071068;"";1;1;1
 piece_cauldron;Crafting;5.182625;1.082996;10.51389;0;0.8314696;0;0.5555702;"";1;1;1
+sign;Furniture;11.87133;1.275002;17.03983;0;1;0;-4.371139E-08;"Chest: Wood";1;1;1
+sign;Furniture;11.91425;1.275002;11.00266;0;0;0;1;"Chest: Honey";1;1;1
+sign;Furniture;13.78622;1.275002;11.02121;0;0;0;1;"Chest: Mead Bases";1;1;1
+sign;Furniture;13.9837;1.275002;17.02481;0;1;0;-4.371139E-08;"Chest: Misc";1;1;1
 stone_wall_2x1;BuildingStonecutter;0.5;1.5;11;0;0.7071068;0;-0.7071068;"";1;1;1
 stone_wall_2x1;BuildingStonecutter;0.5;1.5;13;0;0.7071068;0;-0.7071068;"";1;1;1
 stone_wall_2x1;BuildingStonecutter;0.5;1.5;15;0;0.7071068;0;-0.7071068;"";1;1;1
@@ -351,11 +355,15 @@ itemstandh;Furniture;12.60658;2.166576;17.52628;0;1;0;-4.371139E-08;"MeadBugRepe
 itemstandh;Furniture;13.11208;2.166576;17.53738;0;1;0;-4.371139E-08;"BarleyWine:0:1:0";1;1;1
 itemstandh;Furniture;13.61404;2.166576;17.52255;0;1;0;-4.371139E-08;"MeadStrength:0:1:0";1;1;1
 piece_beehive;Crafting;1.032692;2.199764;3.055267;0;0.3826835;0;0.9238795;"";1;1;1
+piece_beehive;Crafting;1.075264;2.199764;4.734528;0;1;0;-4.371139E-08;"";1;1;1
 piece_beehive;Crafting;1.151581;2.199764;1.228241;0;0.3826835;0;0.9238795;"";1;1;1
 piece_beehive;Crafting;3.123199;2.199764;1.038879;0;0.3826835;0;0.9238795;"";1;1;1
 piece_beehive;Crafting;4.976563;2.199764;1.022705;0;0.3826835;0;0.9238795;"";1;1;1
+piece_beehive;Crafting;6.726974;2.199764;4.808197;0;1;0;-4.371139E-08;"";1;1;1
 piece_beehive;Crafting;6.795341;2.199764;1.134705;0;0;0;1;"";1;1;1
 piece_beehive;Crafting;6.994606;2.199764;3.030792;0;0;0;1;"";1;1;1
+sign;Furniture;11.89365;2.441174;11.00275;0;0;0;1;"Chest: Mead Ingredients";1;1;1
+sign;Furniture;13.7281;2.441174;11.00522;0;0;0;1;"Chest: Meads";1;1;1
 stone_wall_2x1;BuildingStonecutter;0.5;2.5;10;0;0.7071068;0;-0.7071068;"";1;1;1
 stone_wall_2x1;BuildingStonecutter;0.5;2.5;12;0;0.7071068;0;-0.7071068;"";1;1;1
 stone_wall_2x1;BuildingStonecutter;0.5;2.5;14;0;0.7071068;0;-0.7071068;"";1;1;1
@@ -380,11 +388,11 @@ stone_wall_2x1;BuildingStonecutter;17.5;2.5;16;0;0.7071068;0;0.7071068;"";1;1;1
 stone_wall_2x1;BuildingStonecutter;17.5;2.5;18;0;0.7071068;0;0.7071068;"";1;1;1
 sign;Furniture;4.676453;2.741085;13.32178;0;0.7071068;0;0.7071068;"Idle";1;1;1
 sign;Furniture;13.40781;2.79668;14.05127;0;0.7071068;0;-0.7071068;"Idle";1;1;1
-piece_dvergr_lantern_pole;Furniture;6.153427;2.991043;20.00687;0;0.7071068;0;0.7071068;"";1;1;1
+piece_dvergr_lantern_pole;13;6.153427;2.991043;20.00687;0;0.7071068;0;0.7071068;"";1;1;1
 wood_beam;BuildingWorkbench;2;3;11;0;0.7071068;0;-0.7071068;"";1;1;1
 wood_stair;BuildingWorkbench;2;3;13;0;0;0;1;"";1;1;1
-wood_wall_quarter;BuildingWorkbench;2.5;3;12;0;0;0;1;"";1;1;1
 wood_beam_1;BuildingWorkbench;2.5;3;12;0;0;0;1;"";1;1;1
+wood_wall_quarter;BuildingWorkbench;2.5;3;12;0;0;0;1;"";1;1;1
 wood_wall_roof_top;BuildingWorkbench;4;3;12;0;0;0;1;"";1;1;1
 wood_pole2;BuildingWorkbench;4;3;18;0;1;0;-4.371139E-08;"";1;1;1
 crystal_wall_1x1;BuildingStonecutter;4.5;3;19;0;0;0;1;"";1;1;1
@@ -484,8 +492,8 @@ piece_table;Furniture;6.224998;4.976997;14.60999;0;0;0;1;"";1;1;1
 darkwood_roof_top;BuildingWorkbench;1;5;8;0;1;0;-4.371139E-08;"";1;1;1
 darkwood_roof_top;BuildingWorkbench;3;5;8;0;1;0;-4.371139E-08;"";1;1;1
 darkwood_roof_top;BuildingWorkbench;5;5;8;0;1;0;-4.371139E-08;"";1;1;1
-wood_beam;BuildingWorkbench;5;5;13;0;0.7071068;0;0.7071068;"";1;1;1
 wood_beam_26;BuildingWorkbench;5;5;13;0;0.7071068;0;-0.7071068;"";1;1;1
+wood_beam;BuildingWorkbench;5;5;13;0;0.7071068;0;0.7071068;"";1;1;1
 wood_beam;BuildingWorkbench;5;5;15;0;0.7071068;0;0.7071068;"";1;1;1
 wood_beam;BuildingWorkbench;5;5;17;0;0.7071068;0;0.7071068;"";1;1;1
 wood_floor;BuildingWorkbench;6;5;11;0;0.7071068;0;-0.7071068;"";1;1;1
@@ -661,14 +669,14 @@ wood_wall_half;BuildingWorkbench;8;8.5;18;0;0;0;1;"";1;1;1
 wood_wall_half;BuildingWorkbench;10;8.5;10;0;1;0;-4.371139E-08;"";1;1;1
 wood_wall_roof_a;BuildingWorkbench;6;8.999996;10;0;0;0;1;"";1;1;1
 wood_wall_roof_a;BuildingWorkbench;6;8.999996;18;0;0;0;1;"";1;1;1
-wood_wall_roof_top;BuildingWorkbench;8;8.999996;10;0;1;0;-4.371139E-08;"";1;1;1
 wood_beam;BuildingWorkbench;8;8.999996;10;0;1;0;-4.371139E-08;"";1;1;1
+wood_wall_roof_top;BuildingWorkbench;8;8.999996;10;0;1;0;-4.371139E-08;"";1;1;1
 wood_beam;BuildingWorkbench;8;8.999996;18;0;1;0;-4.371139E-08;"";1;1;1
 wood_wall_roof_top;BuildingWorkbench;8;8.999996;18;0;1;0;-4.371139E-08;"";1;1;1
 wood_wall_roof_top;BuildingWorkbench;10;8.999996;10;0;1;0;-4.371139E-08;"";1;1;1
 wood_beam;BuildingWorkbench;10;8.999996;10;0;1;0;-4.371139E-08;"";1;1;1
-wood_wall_roof_top;BuildingWorkbench;10;8.999996;18;0;1;0;-4.371139E-08;"";1;1;1
 wood_beam;BuildingWorkbench;10;8.999996;18;0;1;0;-4.371139E-08;"";1;1;1
+wood_wall_roof_top;BuildingWorkbench;10;8.999996;18;0;1;0;-4.371139E-08;"";1;1;1
 wood_wall_roof_a;BuildingWorkbench;12;8.999996;10;0;1;0;-4.371139E-08;"";1;1;1
 wood_wall_roof_a;BuildingWorkbench;12;8.999996;18;0;1;0;-4.371139E-08;"";1;1;1
 darkwood_roof;BuildingWorkbench;6;9;9;0;0.7071068;0;-0.7071068;"";1;1;1
@@ -694,8 +702,8 @@ darkwood_roof;BuildingWorkbench;8;9.999996;11;0;0.7071068;0;-0.7071068;"";1;1;1
 darkwood_roof;BuildingWorkbench;8;9.999996;13;0;0.7071068;0;-0.7071068;"";1;1;1
 darkwood_roof;BuildingWorkbench;8;9.999996;15;0;0.7071068;0;-0.7071068;"";1;1;1
 darkwood_roof;BuildingWorkbench;8;9.999996;17;0;0.7071068;0;-0.7071068;"";1;1;1
-wood_wall_roof_a;BuildingWorkbench;8;9.999996;18;0;0;0;1;"";1;1;1
 wood_beam;BuildingWorkbench;8;9.999996;18;0;1;0;-4.371139E-08;"";1;1;1
+wood_wall_roof_a;BuildingWorkbench;8;9.999996;18;0;0;0;1;"";1;1;1
 darkwood_roof;BuildingWorkbench;8;9.999996;19;0;0.7071068;0;-0.7071068;"";1;1;1
 darkwood_roof;BuildingWorkbench;10;9.999996;9;0;0.7071068;0;0.7071068;"";1;1;1
 wood_wall_roof_a;BuildingWorkbench;10;9.999996;10;0;1;0;-4.371139E-08;"";1;1;1

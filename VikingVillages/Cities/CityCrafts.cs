@@ -53,10 +53,10 @@ namespace VikingVillages
 			switch (item)
 			{
 				case Cap:
-					return(new[] { CityHomes.WeaverName + ":2", CityHomes.WeaverName + ":3" });
+					return(new[] { CityHomes.WeaverName + ":3", CityHomes.WeaverName + ":4" });
 				case LoxCape:
 				case LinenCape:
-					return(new[] { CityHomes.WeaverName + ":1" });
+					return(new[] { CityHomes.WeaverName + ":2" });
 				case Crown:
 				case Horn:
 					return(new[] { "Jarl:0" });

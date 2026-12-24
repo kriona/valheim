@@ -271,7 +271,7 @@ namespace VikingVillages.Tests
 		public void StartsShortOfLoxCapes()
 		{
 			Assert.Equal(3, Stocked(CityHomes.WeaverName, CityCrafts.LoxCape, 1, 0f));
-			Assert.Equal(CityCrafts.Target(CityCrafts.LoxCape) - CityStock.CapesShort, CityStock.Buildings[CityHomes.WeaverName][1][0].Count);
+			Assert.Equal(CityCrafts.Target(CityCrafts.LoxCape) - CityStock.CapesShort, CityStock.Buildings[CityHomes.WeaverName][2][0].Count);
 			Assert.True(CityStock.StartingCapes < CityCrafts.Target(CityCrafts.LoxCape));
 		}
 

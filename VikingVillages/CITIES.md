@@ -430,10 +430,11 @@ NPC. Stays in the city and farm, is married, sleeps in the Bakery's house.
 - Bakery chests:
   - 1 chest of cloudberries, from the Foragers - starts with 2 stacks
   - 1 chest of barley flour (from barley) - starts with 2 stacks
-  - 1 chest of lox meat pies (lox meat, cloudberries, barley flour) - starts with 3 days of them for the Vikings outside the barracks
-  - 1 chest of bread (barley flour) - starts with 3 days of it for the Vikings outside the barracks
+  - 1 black metal chest (32 slots) of lox meat pies (lox meat, cloudberries, barley flour) - starts with 3 days of them for the Vikings outside the barracks
+  - 1 black metal chest (32 slots) of bread (barley flour) - starts with 3 days of it for the Vikings outside the barracks
   - 1 chest with up to 200 wood, and 10 stacks each of the bread dough and unbaked lox meat pies waiting for the ovens - starts with 50 wood
-  - 1 chest for misc: 2 Celebratory Caps, 2 Tankards, delivered food, and 40 lox meat for the pies, which the Maintenance Worker brings over from the Cookhouse and the Chef leaves alone - starts with the 40 lox meat
+  - 1 chest for misc: 2 Celebratory Caps, 2 Tankards, delivered food
+  - 1 chest with up to 40 lox meat for the pies, which the Maintenance Worker brings over from the Cookhouse and the Chef leaves alone - starts with 40
 
 ### Brewer
 
@@ -473,10 +474,10 @@ NPC. Stays in the city and farm, is married, sleeps in the Cookhouse's house.
 - However much food is made, its ingredients are gathered until their own chests are full - onions, barley, cloudberries and lox meat
 - Cookhouse chests:
   - 1 chest of onions, from the Farmers - starts with 2 stacks
-  - 1 chest of onion soup - starts with 3 days of it for the Vikings outside the barracks
-  - ✅1 pantry chest of the city's backup food - any food without a chest of its own, which those on the PC Vikings' diet eat while the city is low on food (see [Food](#food))
-  - 1 chest of lox meat, from the Hunters - starts with 2 stacks
-  - 1 chest of cooked lox meat - starts with 3 days of it for the Vikings outside the barracks
+  - 1 black metal chest (32 slots) of onion soup - starts with 3 days of it for the Vikings outside the barracks
+  - ✅1 black metal pantry chest (32 slots) of the city's backup food - any food without a chest of its own, which those on the PC Vikings' diet eat while the city is low on food (see [Food](#food))
+  - 1 black metal chest (32 slots) of lox meat, from the Hunters - starts with 2 stacks
+  - 1 black metal chest (32 slots) of cooked lox meat - starts with 3 days of it for the Vikings outside the barracks
   - 1 chest with up to 200 wood - starts with 50
   - 1 chest for misc: 2 Celebratory Caps, 2 Tankards, delivered food
 
@@ -531,7 +532,7 @@ NPC. Goes wherever their work takes them, can be married, sleeps in a tavern or 
 - ✅**Deliver Food** ([Deliver Food and Mead](JOBS.md#deliver-food-and-mead) in JOBS.md) - after the farm fetch and stocking the Bakery's lox meat, delivers for the Chef or Baker, whichever has more of their orders undone, at the end of their shift or when a place is out of a food. The cooks leave those deliveries to them, so they spend that time cooking
 - **Sort the Chests** ([Sort the Chests](JOBS.md#sort-the-chests) in JOBS.md) - once the fires, lights and repairs are seen to, goes through the city's chests and moves anything in the wrong one to the chest it belongs in (see [Who Keeps Each Item Stocked](#who-keeps-each-item-stocked)), carrying as much as they can at a time, until each chest holds only its own things. Something with no chest of its own goes to the chest for its kind - weapons, shields and trinkets to the barracks' chest of extra weapons, worn gear to the Weaver Shop's chest of spare clothes and food to the Cookhouse's pantry - or else to the Storage Hall's chest for everything with no home, and something whose chest is full stays where it is until there's room. The pelts and trophies in the Farmhouse's chests they leave to the Farmers, who take them in at the end of their shift
 - Stocks wood in the Cookhouse, Bakery, Brewery and Smithy when they're below their ideal (200 wood, 400 at the Smithy) - urgently below 20
-- ✅Keeps 40 lox meat in the Bakery's misc chest for the Baker's pies, brought over from the Cookhouse's lox meat chest (see [Sort the Chests](JOBS.md#sort-the-chests) in JOBS.md)
+- ✅Keeps 40 lox meat in the Bakery's lox meat chest for the Baker's pies, brought over from the Cookhouse's lox meat chest (see [Sort the Chests](JOBS.md#sort-the-chests) in JOBS.md)
 - Fuels the lights, going into people's homes to fuel theirs too - the only Viking whose work takes them up into another Viking's upstairs (see [Homes and Beds](#homes-and-beds)). Coal comes from the Smith. The resin candles in the buildings get resin, which the game doesn't let you give one without Torch Chores' Refill Candles setting. With Torch Chores installed, the lights fill themselves and the Maintenance Worker finds no work there but the candles, which Torch Chores fills only with that setting on
 - Neither the Vikings nor Torch Chores ever fuel a light or fire with fine wood or core wood. The game's fires only burn plain wood, and the Vikings already keep both for the recipes that ask for them, so this holds as long as a fire from another mod doesn't take them
 - Storage Hall chests:
@@ -542,7 +543,7 @@ NPC. Goes wherever their work takes them, can be married, sleeps in a tavern or 
   - 1 chest of fine wood - full means no more fine wood is needed - starts with 2 stacks
   - 1 chest of core wood - full means no more core wood is needed - starts with 2 stacks
   - ✅1 chest of trophies - those not needed are sold to any Wandering Trader who buys them (see [Trade With the Trader](JOBS.md#trade-with-the-trader) in JOBS.md)
-  - 1 chest of loot from frost caves, sunken crypts and burial chambers: obsidian, crystals, wolf fangs, red jute, leather scraps, ancient bark, entrails, ooze, chains, withered bones, flinthead arrows (which can be used for archery training), bone fragments and ectoplasm - and up to 400 tar, which a Plains city gathers when there's nothing else to go on and sells past 200 (see [Selling a City's Excess](QUESTS.md#selling-a-citys-excess) in QUESTS.md), and up to 100 each of black marble and Yggdrasil wood, bought from a Dvergr envoy and stocked without being used (see [Dvergr Envoys in a City](TRADER.md#dvergr-envoys-in-a-city) in TRADER.md)
+  - 1 black metal chest (32 slots) of loot from frost caves, sunken crypts and burial chambers: obsidian, crystals, wolf fangs, red jute, leather scraps, ancient bark, entrails, ooze, chains, withered bones, flinthead arrows (which can be used for archery training), bone fragments and ectoplasm - and up to 400 tar, which a Plains city gathers when there's nothing else to go on and sells past 200 (see [Selling a City's Excess](QUESTS.md#selling-a-citys-excess) in QUESTS.md), and up to 100 each of black marble and Yggdrasil wood, bought from a Dvergr envoy and stocked without being used (see [Dvergr Envoys in a City](TRADER.md#dvergr-envoys-in-a-city) in TRADER.md)
   - ✅2 chests of resources beyond what their own chests hold, sold to the Wandering Trader, fine wood and core wood included (see [Trade With the Trader](JOBS.md#trade-with-the-trader) in JOBS.md)
   - 1 chest for everything with no home of its own (see [Items](#items)), and the backup food the Cookhouse's pantry has no room for
 
@@ -562,7 +563,7 @@ NPC. Stays in the city, is married, sleeps in the Shop's house.
   - Go on Sell and Buy quests
 - Shop chests:
   - 2 chests of treasure: rubies, amber, amber pearls and silver necklaces (keeping 10 of each, selling the rest), and ✅protection and battle idols, surtling cores and fuling totems, sold to any Wandering Trader who buys them (a Plains trader buys fuling totems, for 100 coins) but for 5 surtling cores, kept for a celebration's finale and for building back a smelter, kiln or blast furnace. Full, with the coin chests full too, no more quests go out only for treasure (burial chamber raids still go for yellow mushrooms). Full with the coin chests not full, the Merchant goes on a Sell quest
-  - 2 black metal chests (32 slots) of coins - starting with 1 stack. Once 1 chest is full, about 32,000 coins, no more quests go out to gather coins; once both are full, no more Sell quests go out either
+  - 3 chests of coins - starting with 1 stack. Once 1 chest is full, about 24,000 coins, no more quests go out to gather coins; once all 3 are full, no more Sell quests go out either
   - 1 chest for misc: 2 Celebratory Caps, 2 Tankards, delivered food, and the fireworks and a finale's thunderstone until they're needed
 
 ### Smith
@@ -600,7 +601,7 @@ NPC. Stays in the city, sleeps in their tavern.
 - They don't gather at the tavern with the others - they're minding it
 - **Craft Horn of Celebration** - when the Jarl's wardrobe has none, from its recipe's ingredients, fetching or sending for whichever are missing
 - Tavern chests:
-  - 1 chest of food, delivered - starts with 3 days of food and mead for the Vikings who sleep there
+  - 1 black metal chest (32 slots) of food, delivered - starts with 3 days of food and mead for the Vikings who sleep there
   - 1 black metal chest of Tankards - starting with enough for every Viking living in the taverns and barracks, and only ever stocked up to that many, however empty the chests
 
 ### Weaver
@@ -614,7 +615,7 @@ NPC. Stays in the city and farm, is married, sleeps in the Weaver Shop's house.
 - ✅**Craft linen capes** - when the Weaver Shop has fewer than 2, after everything else they craft and only from what the city's goal leaves. Every Viking arrives in one, so the spares are for one who has lost theirs (see [Swap Capes](JOBS.md#swap-capes) in JOBS.md)
 - ✅**Craft Midsummer Crowns** - when the Jarl's wardrobe has fewer than 2, or fewer than 3 while the Jarl has no crown, so the 2 for a wedding stay there. The Vikings can craft them though the game has turned off the recipe: 10 dandelions at a workbench, from the Brewery's dandelions
 - Weaver Shop chests:
-  - 1 chest of linen thread - starts with 1 stack
+  - 2 chests of linen thread - starts with 1 stack
   - 1 chest of spare clothes, 2 linen capes, and a lox cape for every Adventurer, for quests to freezing biomes - starts with no linen capes and with 4 fewer lox capes than there are Adventurers, so the Weaver has capes to craft from the start
   - 2 black metal chests of Celebratory Caps - starting with enough for every Viking living in the taverns and barracks, and only ever stocked up to that many, however empty the chests
   - 1 chest for misc: 2 Celebratory Caps, 2 Tankards, delivered food
@@ -762,7 +763,7 @@ Whatever their profession - still kept to PC or NPC Vikings as today:
 - ✅Sell excess - goes with the Merchant. A very short quest, through one of the hub's portals picked at random, once a day at most, while no Wandering Trader is in town to sell it to (see [Selling a City's Excess](QUESTS.md#selling-a-citys-excess) in QUESTS.md)
 - ✅Trade for food - goes with the Merchant. While the city is low on food, they go to a Plains village for the meals the city is shortest of (see [A City's Meals](QUESTS.md#a-citys-meals) in QUESTS.md)
 - ✅Buy wider pockets, buy deeper pockets - of the NPC Vikings, only the Foragers go (and the Jarl, for their own wider pockets), and of the PC Vikings, everyone. The Watch and the Farm Guards go one at a time, with an Adventurer taking over their work until they're back (see [Who Goes](QUESTS.md#who-goes) in QUESTS.md)
-- ✅Quests for coins stop once 1 coin chest is full, about 32,000 coins, and Sell quests once both are (see [Merchant](#merchant), and [How a Quest Is Picked](QUESTS.md#how-a-quest-is-picked) and [Going for Coins](QUESTS.md#going-for-coins) in QUESTS.md)
+- ✅Quests for coins stop once 1 coin chest is full, about 24,000 coins, and Sell quests once all 3 are (see [Merchant](#merchant), and [How a Quest Is Picked](QUESTS.md#how-a-quest-is-picked) and [Going for Coins](QUESTS.md#going-for-coins) in QUESTS.md)
 
 ### Keeping Warm
 
@@ -986,7 +987,7 @@ Your notes for the blueprints. The rules in them the code depends on - beds, che
 - **Jarl's house** - 2 beds, a meeting area
 - **Farm** - see [The Farms](#the-farms)
 - **Bakery**
-- **Barracks** (2 plots) - by the gate the tavern isn't by. 36 shared beds (see [Homes and Beds](#homes-and-beds)), 4 T.W.I.G.s, and chests: extra weapons and trinkets; arrows (ironhead, fire and every better kind); practice arrows (wood, flinthead and bronzehead); and 5 of food and mead, delivered, holding 3 days of it for the Vikings living there - onion soup; onion soup and cooked lox meat; lox meat pies; medium stamina and healing meads; and the rest of the meads with the Dvergr foods
+- **Barracks** (2 plots) - by the gate the tavern isn't by. 36 shared beds (see [Homes and Beds](#homes-and-beds)), 4 T.W.I.G.s, and chests: extra weapons and trinkets; arrows (ironhead, fire and every better kind); practice arrows (wood, flinthead and bronzehead); and 5 of food and mead, delivered, holding 3 days of it for the Vikings living there - onion soup; cooked lox meat; lox meat pies; medium stamina and healing meads; and the rest of the onion soup and meads with the Dvergr foods
 - **Smithy** - 2 beds, 2 charcoal kilns, a smelter, a blast furnace, a forge and workbench at the right levels, chests
 - **Brewery / Meadery** - 2 beds, a mead ketill, a hearth, 4 fermenters, 6 beehives
 - **Cookhouse**

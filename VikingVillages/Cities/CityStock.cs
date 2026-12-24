@@ -5,13 +5,13 @@ namespace VikingVillages
 {
 	/// <summary>
 	/// What a new city's chests start with, by building - each building's chests given the roles CITIES.md lists for them
-	/// by the signs in its design (see ChestSigns), or with no signs, in the order they stand in it, from the bottom up
-	/// and then along its x and z. A building with more chests than roles leaves the rest empty
+	/// by the signs in its design (see ChestSigns), or for those with no signs, in the order they stand in it, from the
+	/// bottom up and then along its x and z. A building with more chests than roles leaves the rest empty
 	/// </summary>
 	/// <remarks>
-	/// Only reinforced chests (24 slots) and the Farmhouse's wood chests (10 slots) take a role - the houses' private
-	/// chests and the barrels stay as they're built. The Jarl's wardrobe holds the Midsummer Crowns and the Horn of
-	/// Celebration
+	/// Only reinforced chests (24 slots), black metal chests (32 slots), wardrobes and the Farmhouse's wood chests (10
+	/// slots) take a role - the houses' private chests and the barrels stay as they're built. The Jarl's wardrobe holds
+	/// the Midsummer Crowns and the Horn of Celebration
 	/// </remarks>
 	internal static class CityStock
 	{
@@ -54,10 +54,10 @@ namespace VikingVillages
 
 		/// <summary>
 		/// The building whose chests hold the city's treasury, and which of its chests, by their place in its roles - the
-		/// Shop's 2 chests of coins (see CityTreasury.CoinChests)
+		/// Shop's 3 chests of coins (see CityTreasury.CoinChests)
 		/// </summary>
 		internal const string TreasuryBuilding = "Shop";
-		internal static readonly int[] TreasuryChests = { 1, 3 };
+		internal static readonly int[] TreasuryChests = CityTreasury.CoinChests;
 
 		/// <summary>
 		/// On a city's chest, what it's for (see Chest.Label), shown on its hover in debug mode
@@ -216,7 +216,8 @@ namespace VikingVillages
 					new[] { F("LoxPie", OthersPCs, OthersNPCs) },
 					new[] { F("Bread", OthersPCs, OthersNPCs) },
 					new[] { N("Wood", 50) },
-					WithHouseFood(N(CapPrefab, 2), N(TankardPrefab, 2), N(CityFood.LoxMeat, CityChests.BakeryLoxMeat))
+					Misc(),
+					new[] { N(CityFood.LoxMeat, CityChests.BakeryLoxMeat) }
 				}
 			},
 			{
@@ -289,6 +290,7 @@ namespace VikingVillages
 				"Shop", new[]
 				{
 					new Entry[0],
+					new Entry[0],
 					new[] { S("Coins", 1) },
 					new Entry[0],
 					new Entry[0],
@@ -299,6 +301,7 @@ namespace VikingVillages
 				CityHomes.WeaverName, new[]
 				{
 					new[] { S("LinenThread", 1) },
+					new Entry[0],
 					new[] { N(CityCrafts.LoxCape, StartingCapes) },
 					new[] { N(CapPrefab, Share(SharedSleepers, CapChests, 0)) },
 					new[] { N(CapPrefab, Share(SharedSleepers, CapChests, 1)) },
@@ -312,10 +315,10 @@ namespace VikingVillages
 					new[] { S("ArrowNeedle", 2) },
 					new[] { S("ArrowFlint", 2) },
 					new[] { F("OnionSoup", BarracksPCs, 0, 0, Slots) },
-					new[] { F("OnionSoup", BarracksPCs, 0, Slots, CityChests.BarracksSoupSlots), F("CookedLoxMeat", BarracksPCs, 0, 0, CityChests.BarracksLoxSlots) },
+					new[] { F("CookedLoxMeat", BarracksPCs, 0, 0, Slots) },
 					new[] { F("LoxPie", BarracksPCs, 0, 0, Slots) },
 					new[] { F("MeadStaminaMedium", BarracksPCs, 0, 0, CityChests.BarracksMeadSlots), F("MeadHealthMedium", BarracksPCs, 0, 0, CityChests.BarracksMeadSlots) },
-					new[] { F("MeadStaminaMedium", BarracksPCs, 0, CityChests.BarracksMeadSlots, CityChests.BarracksMoreMeadSlots), F("MeadHealthMedium", BarracksPCs, 0, CityChests.BarracksMeadSlots, CityChests.BarracksMoreMeadSlots), F("OnionSoup", BarracksPCs, 0, Slots + CityChests.BarracksSoupSlots, CityChests.BarracksMoreSoupSlots), F("CookedLoxMeat", BarracksPCs, 0, CityChests.BarracksLoxSlots, CityChests.BarracksMoreLoxSlots) }
+					new[] { F("MeadStaminaMedium", BarracksPCs, 0, CityChests.BarracksMeadSlots, CityChests.BarracksMoreMeadSlots), F("MeadHealthMedium", BarracksPCs, 0, CityChests.BarracksMeadSlots, CityChests.BarracksMoreMeadSlots), F("OnionSoup", BarracksPCs, 0, Slots, CityChests.BarracksMoreSoupSlots) }
 				}
 			},
 			{

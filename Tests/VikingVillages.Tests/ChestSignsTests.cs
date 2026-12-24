@@ -135,8 +135,8 @@ namespace VikingVillages.Tests
 		[Fact]
 		public void SignsGiveJobs()
 		{
-			VillageBlueprints.Design shop = Stack("Shop", 6);
-			string[] jobs = { "Misc", "coins", "Treasure", "COINS", null, "Treasure" };
+			VillageBlueprints.Design shop = Stack("Shop", 7);
+			string[] jobs = { "Misc", "coins", "Treasure", "COINS", null, "Treasure", "Coins" };
 			for (int i = 0; i < jobs.Length; i++)
 			{
 				if (jobs[i] != null)
@@ -145,18 +145,37 @@ namespace VikingVillages.Tests
 				}
 			}
 			Assert.Empty(ChestSigns.Errors(shop));
-			string[] roles = { "Shop:4", "Shop:1", "Shop:0", "Shop:3", null, "Shop:2" };
+			string[] roles = { "Shop:5", "Shop:2", "Shop:0", "Shop:3", null, "Shop:1", "Shop:4" };
 			Dictionary<VillageBlueprints.Part, CityStock.Chest> chests = CityStock.ChestsOf(shop);
 			for (int i = 0; i < roles.Length; i++)
 			{
 				CityStock.Chest chest = chests[shop.Parts[i]];
 				Assert.Equal(roles[i], chest.Role);
-				Assert.Equal(roles[i] == "Shop:1" || roles[i] == "Shop:3", chest.Treasury);
+				Assert.Equal(roles[i] == "Shop:2" || roles[i] == "Shop:3" || roles[i] == "Shop:4", chest.Treasury);
 			}
 			Assert.Empty(chests[shop.Parts[4]].Entries);
 			foreach (KeyValuePair<VillageBlueprints.Part, CityStock.Chest> chest in CityStock.ChestsOf(BlueprintMirror.Mirrored(shop)))
 			{
 				Assert.Equal(chests[BlueprintMirror.DrawnOf(chest.Key)].Role, chest.Value.Role);
+			}
+		}
+
+		/// <summary>
+		/// Checks that the jobs no sign names go to the chests with no sign, in the order they stand, and any chests past
+		/// the jobs get none
+		/// </summary>
+		[Fact]
+		public void UnsignedChestsTakeTheOtherJobs()
+		{
+			VillageBlueprints.Design weaver = Stack("Weaver", 8);
+			Label(weaver, 1, "Misc");
+			Label(weaver, 4, "Linen Thread");
+			Assert.Empty(ChestSigns.Errors(weaver));
+			string[] roles = { "Weaver:1", "Weaver:5", "Weaver:2", "Weaver:3", "Weaver:0", "Weaver:4", null, null };
+			Dictionary<VillageBlueprints.Part, CityStock.Chest> chests = CityStock.ChestsOf(weaver);
+			for (int i = 0; i < roles.Length; i++)
+			{
+				Assert.Equal(roles[i], chests[weaver.Parts[i]].Role);
 			}
 		}
 
@@ -197,8 +216,8 @@ namespace VikingVillages.Tests
 			VillageBlueprints.Design repeated = Stack("Jarl", 2);
 			Label(repeated, 0, "Misc");
 			Label(repeated, 1, "Misc");
-			VillageBlueprints.Design missing = Stack("Tavern", 4);
-			Label(missing, 1, "Food");
+			VillageBlueprints.Design missing = Stack("Tavern", 1);
+			Label(missing, 0, "Food");
 			VillageBlueprints.Design jobless = Stack("Player_House", 1);
 			Label(jobless, 0, "Misc");
 			KeyValuePair<VillageBlueprints.Design, string>[] mistakes =

@@ -50,7 +50,7 @@ Something a chest keeps by name goes only into the chests that name it, never in
 | Bakery:2 | Lox Meat Pie |
 | Bakery:3 | Bread |
 | Bakery:4 | Wood, bread dough and unbaked pies |
-| Bakery:5 | 40 lox meat for the pies, and anything with no named home |
+| Bakery:6 | 40 lox meat for the pies |
 
 The last two chests of the Storage Hall take the backup food the pantry has no room for.
 
@@ -66,8 +66,8 @@ The food level, lox meat needed and forage room are read from the city's ledger 
 | A Harvest Festival's food (`CityFestival.HasFood`) | Each food of the two diets on its own, in the city's chests, carried and lying in it, from the ledger | 2 days of that food for all 68 Vikings (`CityFood.CountDiets`) | Whether the city can prepare for a Harvest Festival |
 | A cook's source chest room (`SourceRoom`, `CityWorkOrders.MakeRoom`) | Room in that one chest, less what's on the way | Anything above 0 | Whether the Chef or Baker makes a food. Their only "enough" |
 | The planting hold-back (`FieldHeld`, the city's from `CountReserve`) | What every spot of the fields takes to plant, whatever is growing on it | Onions or barley in usable chests (`Stored`) and other vikings' packs | Whether the Chef makes onion soup, and whether barley goes to the windmills |
-| Lox meat needed (`CityFood.LoxMeatNeeded`, counted by `CityFood.LoxMeatShort`) | Raw lox meat in loaded chests | All of Cookhouse:3's room, about 1,200 | Slaughter |
-| Hunt need (`CityNeeds.Hunt`) | Raw lox meat in loaded chests, plus what quests out bring home | All of Cookhouse:3's room, about 1,200 | Hunt quests |
+| Lox meat needed (`CityFood.LoxMeatNeeded`, counted by `CityFood.LoxMeatShort`) | Raw lox meat in loaded chests | All of Cookhouse:3's room, about 1,600 | Slaughter |
+| Hunt need (`CityNeeds.Hunt`) | Raw lox meat in loaded chests, plus what quests out bring home | All of Cookhouse:3's room, about 1,600 | Hunt quests |
 | Forage room (`CityNeeds.Forage`) | Chests, carried and lying in the city, less what the delivery chests hold, plus what quests out bring home | The room of the chests keeping it, leaving out the delivery chests (`CityNeeds.KeptLimit`) | Forage quests |
 | Barley to buy (`FoodTrade.BarleyToBuy`, from `VillageQuests.BarleyChoice`) | Barley in chests, carried and lying in the city, plus what quests out bring home | The planting hold-back's barley, short by at least 50, up to what the coins pay for at 2 each and, as they set out, what the two going can carry | Buy barley quests (see [Buying Barley](QUESTS.md#buying-barley) in QUESTS.md) |
 | Meals to trade for (`CityWorkOrders.MealsToBuy`, from `VillageQuests.MealsChoice`) | The food level's meals, plus those quests out bring home | 3 days of meals while food is low, short by at least 10, up to what the coins and spare treasure pay for and, as they set out, what the Merchant can carry | Trade for food quests (see [Trading at a Village](#trading-at-a-village)) |
