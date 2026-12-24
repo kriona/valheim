@@ -45,11 +45,12 @@ namespace VikingVillages
 		internal static readonly int TrainArrows = Mathf.CeilToInt(TrainSeconds / TrainShotInterval);
 
 		/// <summary>
-		/// The training dummy the viking spars with while it trains, or null, and whether it shoots at it with its bow
-		/// rather than fighting it hand to hand
+		/// The training dummy the viking spars with while it trains, or null, whether it shoots at it with its bow
+		/// rather than fighting it hand to hand, and the weapon or bow it trains with
 		/// </summary>
 		private Character sparring;
 		private bool sparringBow;
+		private ItemDrop.ItemData sparringWeapon;
 
 		/// <summary>
 		/// When the viking may next train, in Time.time, and whether a viking with both a bow and a melee weapon trains
@@ -148,15 +149,74 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Gets the weapon or bow the viking trains with, which it keeps to all session (see TrainJob)
+		/// </summary>
+		/// <returns>The weapon, or null while it isn't training</returns>
+		public ItemDrop.ItemData SparringWeapon()
+		{
+			return(sparringWeapon);
+		}
+
+		/// <summary>
+		/// Checks whether a weapon is fit to train with by its wear - its next swing doesn't take it under its reserve
+		/// (see RepairsBeforeSwing), and it hasn't worn below GearWornShare while a station can repair it, which comes
+		/// first. One no station can repair is trained with down to its reserve, and then not until it's repaired
+		/// </summary>
+		/// <param name="spent">Whether its next swing would take it under its reserve</param>
+		/// <param name="share">The share of its durability left (see DurabilityShare)</param>
+		/// <param name="repairable">Whether a station can repair it</param>
+		/// <returns>True when it is</returns>
+		internal static bool FitToTrain(bool spent, float share, bool repairable)
+		{
+			return(!spent && (share >= GearWornShare || !repairable));
+		}
+
+		/// <summary>
+		/// Checks whether one of the viking's weapons is fit to train with (see FitToTrain above), looking for a station
+		/// only once it has worn below GearWornShare
+		/// </summary>
+		/// <param name="weapon">The weapon</param>
+		/// <returns>True when it is</returns>
+		private bool FitToTrain(ItemDrop.ItemData weapon)
+		{
+			float share = (weapon.m_shared.m_useDurability ? DurabilityShare(weapon.m_durability, weapon.GetMaxDurability()) : 1f);
+			return(FitToTrain(RepairsBeforeSwing(weapon), share, share < GearWornShare && FindRepairStation(weapon) != null));
+		}
+
+		/// <summary>
+		/// Finds the weapon the viking would train with - the best fit for it (see FitToTrain)
+		/// </summary>
+		/// <param name="bow">Whether it trains its archery rather than hand to hand</param>
+		/// <param name="dummy">The dummy it trains on, or null before it has one</param>
+		/// <returns>The weapon, or null when it has none fit to train with</returns>
+		private ItemDrop.ItemData TrainingWeapon(bool bow, Character dummy)
+		{
+			if (viking == null)
+			{
+				return(null);
+			}
+			return(bow ? viking.TrainingBow(FitToTrain) : viking.TrainingMelee(dummy, FitToTrain));
+		}
+
+		/// <summary>
+		/// Checks whether the viking has anything fit to train with on a training dummy - a melee weapon, or a bow
+		/// </summary>
+		/// <returns>True when it has</returns>
+		private bool HasTrainingWeapon()
+		{
+			return(TrainingWeapon(false, null) != null || TrainingWeapon(true, null) != null);
+		}
+
+		/// <summary>
 		/// Finds one of the village's training dummies for a PC viking to train on in its free time - when it isn't a
-		/// peaceful NPC viking or a visitor, isn't wounded, has a melee weapon or a bow to train with (see
-		/// VikingCore.HasSparringWeapon), hasn't trained in the last TrainRest seconds and no other viking of the village
-		/// is training on the dummy (see FreeDummy)
+		/// peaceful NPC viking or a visitor, isn't wounded, has a melee weapon or a bow fit to train with (see
+		/// HasTrainingWeapon), hasn't trained in the last TrainRest seconds and no other viking of the village is training
+		/// on the dummy (see FreeDummy)
 		/// </summary>
 		/// <returns>The dummy, or null when it doesn't train now</returns>
 		private VillageTraining.Stand? FindTrainingDummy()
 		{
-			if (Peaceful() || IsTraveler() || Wounded() || Time.time < trainAgainAt || viking == null || !viking.HasSparringWeapon())
+			if (Peaceful() || IsTraveler() || Wounded() || Time.time < trainAgainAt || !HasTrainingWeapon())
 			{
 				return(null);
 			}
@@ -374,7 +434,9 @@ namespace VikingVillages
 		///   TrainBowStand in front of the dummy and shoots only wooden arrows at it, every TrainShotInterval, holding its
 		///   fire in a city while someone is in the way, until the time's up or they run out. Those left over it puts away
 		///   for the next archer, unless it has no better arrows
-		/// Each hit raises the weapon's skill and each block its Blocking. Knocked from its spot, it walks back in front of
+		/// It keeps to the one weapon all session, one fit to train with (see FitToTrain), and stops before a swing or shot
+		/// that would take it under its reserve (see SparesWeapon). Each hit raises the weapon's skill and each block its
+		/// Blocking. Knocked from its spot, it walks back in front of
 		/// the dummy, which never turns, or as near as it gets in TrainCloseIn (see Approach). One viking trains on each
 		/// dummy at a time, keeping it until it's done, by day, stopping at dusk - except in a city, which is lit through
 		/// the night (see DayOver) - once it's wounded or when the dummy is gone
@@ -385,6 +447,7 @@ namespace VikingVillages
 			private readonly Vector3 spot;
 			private readonly bool both;
 			private readonly bool bow;
+			private ItemDrop.ItemData weapon;
 			private ArrowJob craft;
 			private bool crafted;
 			private Container arrowChest;
@@ -406,7 +469,8 @@ namespace VikingVillages
 			private string stopped;
 
 			/// <summary>
-			/// Makes the job, training archery when the viking has only a bow, or its turn has come round with both
+			/// Makes the job, training archery when the viking has only a bow fit to train with, or its turn has come round
+			/// with both
 			/// </summary>
 			/// <param name="owner">The viking's life</param>
 			/// <param name="target">The dummy it trains on</param>
@@ -414,8 +478,8 @@ namespace VikingVillages
 			{
 				dummy = target.Dummy;
 				spot = target.Spot.Position;
-				bool hasBow = (owner.viking != null && owner.viking.TrainingBow() != null);
-				bool hasMelee = (owner.viking != null && owner.viking.HasMeleeWeapon());
+				bool hasBow = (owner.TrainingWeapon(true, dummy) != null);
+				bool hasMelee = (owner.TrainingWeapon(false, dummy) != null);
 				both = (hasBow && hasMelee);
 				bow = (hasBow && (!hasMelee || owner.trainBowNext));
 			}
@@ -475,6 +539,10 @@ namespace VikingVillages
 				if (bow && until < 0f && !crafted && !CraftArrows(dt, out bool gaveUp))
 				{
 					return(gaveUp);
+				}
+				if (!HasWeapon())
+				{
+					return(Stop("it has no " + (bow ? "bow" : "melee weapon") + " fit to train with"));
 				}
 				// The dummy never turns, so the viking spars from in front of it, where its blows land
 				Vector3 at = dummy.transform.position;
@@ -635,6 +703,44 @@ namespace VikingVillages
 			}
 
 			/// <summary>
+			/// Checks whether the viking still has the weapon it trains with, picking one when it hasn't yet or the one it
+			/// had is gone, like one given up for a better one from a player
+			/// </summary>
+			/// <returns>False when it has none fit to train with</returns>
+			private bool HasWeapon()
+			{
+				if (weapon != null && life.humanoid.GetInventory().ContainsItem(weapon))
+				{
+					return(true);
+				}
+				weapon = life.TrainingWeapon(bow, dummy);
+				life.sparringWeapon = weapon;
+				if (weapon != null && until >= 0f)
+				{
+					life.viking.EquipWeapon();
+				}
+				return(weapon != null);
+			}
+
+			/// <summary>
+			/// Stops training when the next swing or shot would take the weapon under its reserve (see RepairsBeforeSwing),
+			/// so it never breaks on the dummy, whether its swings or its blocks wore it down. The viking repairs it next
+			/// when a station can (see FindGearWork)
+			/// </summary>
+			/// <returns>True when it stops</returns>
+			private bool SparesWeapon()
+			{
+				if (!RepairsBeforeSwing(weapon))
+				{
+					return(false);
+				}
+				bool repairable = (life.FindRepairStation(weapon) != null);
+				TestLog.Count("Training sessions cut short to spare a worn weapon, by whether a station can repair it", (repairable ? "one can" : "none can"));
+				string why = ((!repairable && (TestLog.On || Player.m_debugMode)) ? " - " + life.RepairMissWhy(weapon) : "");
+				return(Stop("its " + Localization.instance.Localize(weapon.m_shared.m_name) + " is worn down to " + Mathf.RoundToInt(DurabilityShare(weapon.m_durability, weapon.GetMaxDurability()) * 100f) + "%" + why));
+			}
+
+			/// <summary>
 			/// Starts sparring - noting the dummy as the one it spars with, so it draws the weapon or bow it trains with
 			/// </summary>
 			/// <param name="at">Where the dummy stands</param>
@@ -661,12 +767,16 @@ namespace VikingVillages
 			/// Swings at the dummy whenever its last swing is done and SwingGapMin to SwingGapMax has passed, noting each
 			/// swing as the job's work (see Job.WorkedAt)
 			/// </summary>
-			/// <returns>False, as it keeps sparring</returns>
+			/// <returns>True once its weapon is too worn for another swing (see SparesWeapon)</returns>
 			private bool Swing()
 			{
 				life.ai.LookAt(dummy.GetCenterPoint());
 				if (Time.time >= nextSwing && !life.humanoid.InAttack())
 				{
+					if (SparesWeapon())
+					{
+						return(true);
+					}
 					tried++;
 					if (life.humanoid.StartAttack(dummy, false))
 					{
@@ -683,7 +793,8 @@ namespace VikingVillages
 			/// Shoots a wooden arrow at the dummy every TrainShotInterval, aiming over it for the arrow's drop, noting each
 			/// shot as the job's work (see Job.WorkedAt) - and waiting for one while someone is in the way too
 			/// </summary>
-			/// <returns>True once its wooden arrows have run out</returns>
+			/// <returns>True once its wooden arrows have run out, or its bow is too worn for another shot (see
+			/// SparesWeapon)</returns>
 			private bool Shoot()
 			{
 				if (!ReadyArrows())
@@ -695,6 +806,10 @@ namespace VikingVillages
 				life.ai.LookAt(aim);
 				if (Time.time >= nextSwing && !life.humanoid.InAttack())
 				{
+					if (SparesWeapon())
+					{
+						return(true);
+					}
 					if (life.TrainingShotBlocked(dummy))
 					{
 						Worked();
@@ -860,6 +975,7 @@ namespace VikingVillages
 				VillageTraining.StopSparring(dummy, life.humanoid);
 				life.sparring = null;
 				life.sparringBow = false;
+				life.sparringWeapon = null;
 				life.SetDoing(TrainingKey, false);
 				life.trainAgainAt = Time.time + TrainRest;
 				if (bow)

@@ -416,14 +416,15 @@ namespace Kriona.Vikings
 		/// <param name="melee">True to leave out bows and crossbows</param>
 		/// <param name="resistances">The resistances of the creature it's for, which the damage goes through - so a
 		/// weapon of what it's weak to over one of what it resists - or null</param>
+		/// <param name="fit">Checks whether a weapon will do, or null when any it can fight with does</param>
 		/// <returns>The weapon, or null when it has none</returns>
-		private ItemDrop.ItemData BestWeapon(bool melee, HitData.DamageModifiers? resistances = null)
+		private ItemDrop.ItemData BestWeapon(bool melee, HitData.DamageModifiers? resistances = null, System.Predicate<ItemDrop.ItemData> fit = null)
 		{
 			ItemDrop.ItemData best = null;
 			float bestDamage = 0f;
 			foreach (ItemDrop.ItemData item in humanoid.GetInventory().GetAllItems())
 			{
-				if (!CanUse(item) || (melee && IsRanged(item)))
+				if (!CanUse(item) || (melee && IsRanged(item)) || (fit != null && !fit(item)))
 				{
 					continue;
 				}

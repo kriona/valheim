@@ -3071,6 +3071,27 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that a worn weapon is repaired before it's trained with when a station can repair it, trained with on
+		/// when none can, and never trained with once its next swing would take it under its reserve
+		/// </summary>
+		/// <param name="spent">Whether its next swing would take it under its reserve</param>
+		/// <param name="share">The share of its durability left</param>
+		/// <param name="repairable">Whether a station can repair it</param>
+		/// <param name="expected">Whether it's fit to train with</param>
+		[Theory]
+		[InlineData(false, 1f, true, true)]
+		[InlineData(false, 0.75f, true, true)]
+		[InlineData(false, 0.74f, true, false)]
+		[InlineData(false, 0.74f, false, true)]
+		[InlineData(false, 0.11f, false, true)]
+		[InlineData(true, 0.1f, false, false)]
+		[InlineData(true, 0.1f, true, false)]
+		public void AWornWeaponIsRepairedBeforeItsTrainedWith(bool spent, float share, bool repairable, bool expected)
+		{
+			Assert.Equal(expected, VillageLife.FitToTrain(spent, share, repairable));
+		}
+
+		/// <summary>
 		/// Checks that a viking that reached a tool chest and took nothing is told which check failed, in the order the
 		/// tool is taken - the chest free to use, a tool left in it, an empty slot, then room in what it can carry
 		/// </summary>

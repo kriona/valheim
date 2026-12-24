@@ -68,12 +68,24 @@ namespace VikingVillages
 		private const float CropOnSpot = 0.5f;
 
 		/// <summary>
-		/// The share of a cultivator's or scythe's durability a viking keeps in hand, going to the forge before a swing
-		/// would take it under that (see RepairsBeforeSwing), so the tool never breaks while a forge is busy, and how long
-		/// it works on before trying again when it couldn't repair it, in seconds
+		/// The share of its durability a viking keeps in hand in a cultivator or scythe, going to the forge before a swing
+		/// would take it under that (see RepairsBeforeSwing), and in a weapon it trains with, stopping before one would -
+		/// so neither breaks in its hands - and how long it works on with a tool before trying again when it couldn't
+		/// repair it, in seconds
 		/// </summary>
 		internal const float ToolRepairReserve = 0.1f;
 		private const float ToolRepairRetry = 30f;
+
+		/// <summary>
+		/// Checks whether a tool or weapon is due a repair before its next swing (see RepairsBeforeSwing below), as the
+		/// swing wears it down in this world
+		/// </summary>
+		/// <param name="item">The tool or weapon</param>
+		/// <returns>True when it is</returns>
+		private static bool RepairsBeforeSwing(ItemDrop.ItemData item)
+		{
+			return(RepairsBeforeSwing(item.m_shared.m_useDurability, item.m_durability, item.GetMaxDurability(), item.m_shared.m_useDurabilityDrain * Game.m_durabilityRate));
+		}
 
 		/// <summary>
 		/// Checks whether a viking repairs a tool before its next swing - when the swing would leave it under
@@ -1771,8 +1783,7 @@ namespace VikingVillages
 			{
 				brokenGaveUp = false;
 				bool broken = (tool.m_shared.m_useDurability && tool.m_durability <= 0f);
-				float wear = tool.m_shared.m_useDurabilityDrain * Game.m_durabilityRate;
-				if (!broken && (Time.time < retryAt || !RepairsBeforeSwing(tool.m_shared.m_useDurability, tool.m_durability, tool.GetMaxDurability(), wear)))
+				if (!broken && (Time.time < retryAt || !RepairsBeforeSwing(tool)))
 				{
 					return(false);
 				}
