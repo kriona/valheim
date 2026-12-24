@@ -216,11 +216,13 @@ namespace Kriona.Vikings
 		/// <summary>
 		/// How a living viking watches for the attacks of enemies other than the one it's after - how often it looks for
 		/// them, in seconds, and how squarely one has to face it for a blow to be coming its way, as the cosine of the
-		/// angle between them (see WatchesFor) - and how long it remembers an attack it saw, in seconds
+		/// angle between them (see WatchesFor) - how long it remembers an attack it saw, in seconds, and how long after
+		/// an attack starts its hit is taken to be still to come, in seconds
 		/// </summary>
 		private const float BlockLookInterval = 0.1f;
 		internal const float BlockFacing = 0.5f;
 		private const float SeenAttackTime = 2f;
+		private const float HitToComeTime = 1f;
 
 		/// <summary>
 		/// How likely a viking's block is a parry, from no Blocking skill to full skill, and how soon after the shield goes
@@ -363,6 +365,13 @@ namespace Kriona.Vikings
 		/// </summary>
 		private readonly Dictionary<Character, SeenAttack> seenAttacks = new Dictionary<Character, SeenAttack>();
 		private float nextBlockLook;
+
+		/// <summary>
+		/// The attack the viking raises its shield against as the swing it's in the middle of ends, or null for none, and
+		/// until when it's worth it, in Time.time seconds (see ReactToAttack)
+		/// </summary>
+		private SeenAttack raiseFor;
+		private float raiseForUntil;
 
 		/// <summary>
 		/// Checks whether a creature is a zombie viking

@@ -863,14 +863,14 @@ namespace VikingVillages
 			}
 
 			/// <summary>
-			/// Swings at the dummy whenever its last swing is done and SwingGapMin to SwingGapMax has passed, noting each
-			/// swing as the job's work (see Job.WorkedAt)
+			/// Swings at the dummy whenever its last swing is done, it isn't blocking and SwingGapMin to SwingGapMax has
+			/// passed, noting each swing as the job's work (see Job.WorkedAt)
 			/// </summary>
 			/// <returns>True once its weapon is too worn for another swing (see SparesWeapon)</returns>
 			private bool Swing()
 			{
 				life.ai.LookAt(dummy.GetCenterPoint());
-				if (Time.time >= nextSwing && !life.humanoid.InAttack())
+				if (Time.time >= nextSwing && !life.humanoid.InAttack() && !life.viking.HoldsSwing(dummy))
 				{
 					if (SparesWeapon())
 					{

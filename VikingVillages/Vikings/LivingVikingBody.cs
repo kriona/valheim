@@ -414,15 +414,15 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Keeps the viking from attacking while it swims with nothing under its feet, as players are kept from it,
-		/// unless a mod lets players use their gear in water (see WaterTools)
+		/// Keeps the viking from attacking while it blocks (see VikingCore.HoldsSwing), and while it swims with nothing
+		/// under its feet, as players are kept from it, unless a mod lets players use their gear in water (see WaterTools)
 		/// </summary>
 		/// <param name="target">What it attacks, or null</param>
 		/// <param name="secondaryAttack">Whether it's the weapon's secondary attack</param>
 		/// <returns>Whether the attack started</returns>
 		public override bool StartAttack(Character target, bool secondaryAttack)
 		{
-			if (!WaterTools.MayUseGear(this))
+			if (!WaterTools.MayUseGear(this) || (viking != null && viking.HoldsSwing(target)))
 			{
 				return(false);
 			}

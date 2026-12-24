@@ -39,6 +39,7 @@ namespace Kriona.Vikings
 				return;
 			}
 			float now = Time.time;
+			RaiseAfterSwing(now);
 			if (blockAt >= 0f && now >= blockAt)
 			{
 				blockAt = -1f;
@@ -55,6 +56,56 @@ namespace Kriona.Vikings
 				SparringTarget(ref enemy);
 			}
 			WatchAttacks(enemy);
+		}
+
+		/// <summary>
+		/// Has the viking raise its shield at once as its swing ends, against an attack that started in the middle of it
+		/// (see ReactToAttack) - unless the attack is over or its hit has likely landed by then
+		/// </summary>
+		/// <param name="now">The time, in Time.time seconds</param>
+		private void RaiseAfterSwing(float now)
+		{
+			if (raiseFor == null)
+			{
+				return;
+			}
+			if (!raiseFor.Attacking || now > raiseForUntil)
+			{
+				raiseFor = null;
+			}
+			else if (!humanoid.InAttack())
+			{
+				blockAt = now;
+				raiseFor.Reaction = BlockReaction.Raised;
+				raiseFor = null;
+			}
+		}
+
+		/// <summary>
+		/// Checks whether the viking holds back its next swing because it's blocking (see
+		/// HoldsSwing(bool, bool, bool, bool))
+		/// </summary>
+		/// <param name="target">What it would swing at, or null</param>
+		/// <returns>True while it does</returns>
+		public bool HoldsSwing(Character target)
+		{
+			bool waiting = (raiseFor != null && raiseFor.Attacking && Time.time <= raiseForUntil);
+			return(HoldsSwing(blockAt >= 0f, blockUntil >= 0f, waiting, target != null && target.IsStaggering()));
+		}
+
+		/// <summary>
+		/// Works out whether a viking holds back its next swing - while it blocks, since the game counts no shield during
+		/// a swing (see Humanoid.IsBlocking) - but never at a staggering enemy, which takes double damage and can't hit
+		/// back
+		/// </summary>
+		/// <param name="raising">Whether it's about to raise its shield</param>
+		/// <param name="up">Whether it holds its shield up</param>
+		/// <param name="waiting">Whether it raises its shield as soon as the swing it's in ends</param>
+		/// <param name="staggering">Whether the enemy it would swing at is staggering</param>
+		/// <returns>True when it does</returns>
+		internal static bool HoldsSwing(bool raising, bool up, bool waiting, bool staggering)
+		{
+			return(!staggering && (raising || up || waiting));
 		}
 
 		/// <summary>
@@ -151,24 +202,27 @@ namespace Kriona.Vikings
 				seen.LastAt = Time.time;
 				if (!seen.Attacking)
 				{
-					seen.Reaction = ReactToAttack();
+					seen.Reaction = ReactToAttack(seen);
 				}
 			}
 			seen.Attacking = attacking;
 		}
 
 		/// <summary>
-		/// Has the viking react to an attack that has just started, by its Blocking skill - unless its shield is up or
-		/// about to be, or it's in the middle of a swing
+		/// Has the viking react to an attack that has just started, by its Blocking skill, unless its shield is up or
+		/// about to be - in the middle of a swing, a living viking raises it once the swing ends (see RaiseAfterSwing),
+		/// and a zombie viking doesn't react
 		/// </summary>
+		/// <param name="seen">The attack</param>
 		/// <returns>What it did</returns>
-		private BlockReaction ReactToAttack()
+		private BlockReaction ReactToAttack(SeenAttack seen)
 		{
 			if (blockAt >= 0f || blockUntil >= 0f)
 			{
 				return(BlockReaction.Raised);
 			}
-			if (humanoid.InAttack())
+			bool swinging = humanoid.InAttack();
+			if (swinging && !IsLivingViking(humanoid))
 			{
 				return(BlockReaction.Swinging);
 			}
@@ -176,6 +230,12 @@ namespace Kriona.Vikings
 			if (Random.value >= Mathf.Lerp(BlockChanceMin, BlockChanceMax, skill))
 			{
 				return(BlockReaction.Missed);
+			}
+			if (swinging)
+			{
+				raiseFor = seen;
+				raiseForUntil = Time.time + HitToComeTime;
+				return(BlockReaction.Swinging);
 			}
 			float delay = Mathf.Lerp(BlockDelayMin, BlockDelayMax, skill) + Random.Range(-BlockDelayJitter, BlockDelayJitter);
 			blockAt = Time.time + Mathf.Max(0.05f, delay);
@@ -366,6 +426,7 @@ namespace Kriona.Vikings
 			humanoid.m_blocking = false;
 			blockAt = -1f;
 			blockUntil = -1f;
+			raiseFor = null;
 		}
 
 		/// <summary>

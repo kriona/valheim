@@ -398,6 +398,25 @@ namespace Kriona.Vikings.Tests
 		}
 
 		/// <summary>
+		/// Checks that a viking holds its swing back while its shield is up, about to go up or waiting for its last swing
+		/// to end, and swings all the same at a staggering enemy
+		/// </summary>
+		/// <param name="raising">Whether it's about to raise its shield</param>
+		/// <param name="up">Whether it holds its shield up</param>
+		/// <param name="waiting">Whether it raises its shield once its swing ends</param>
+		/// <param name="expected">Whether it holds its swing back</param>
+		[Theory]
+		[InlineData(false, false, false, false)]
+		[InlineData(true, false, false, true)]
+		[InlineData(false, true, false, true)]
+		[InlineData(false, false, true, true)]
+		public void HoldsItsSwingWhileBlocking(bool raising, bool up, bool waiting, bool expected)
+		{
+			Assert.Equal(expected, VikingCore.HoldsSwing(raising, up, waiting, false));
+			Assert.False(VikingCore.HoldsSwing(raising, up, waiting, true));
+		}
+
+		/// <summary>
 		/// Checks which attacks a viking facing north watches for, from an attacker facing south unless it's turned away -
 		/// its own enemy's from any side, and another's only from in front, when it's after the viking or its blow would
 		/// catch it
