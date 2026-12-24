@@ -46,7 +46,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// How long after it strikes an attack may still land, in seconds - a blow, and an arrow or anything else in
-		/// flight, which the game gives 4 seconds (see Projectile.m_ttl)
+		/// flight. The game's arrows can fly for 20 seconds (see Projectile.m_ttl), but one shot from within bow range
+		/// lands well before ShotSettles is up
 		/// </summary>
 		private const float BlowSettles = 0.5f;
 		private const float ShotSettles = 5f;
