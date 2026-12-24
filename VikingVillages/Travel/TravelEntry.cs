@@ -357,6 +357,19 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Lists every group a world save has to hold - those on the road, and those handed over but not brought in yet
+		/// </summary>
+		/// <param name="queue">The groups on the road</param>
+		/// <param name="held">The groups handed over, each with only the vikings still to be brought in</param>
+		/// <returns>The groups, leaving out any handed over with no vikings left</returns>
+		internal static List<TravelEntry> ToSave(List<TravelEntry> queue, List<TravelEntry> held)
+		{
+			List<TravelEntry> all = new List<TravelEntry>(queue);
+			all.AddRange(held.FindAll((TravelEntry entry) => entry.Vikings.Count > 0));
+			return(all);
+		}
+
+		/// <summary>
 		/// Writes a list of entries as bytes, each in a package of its own so one written another way can be skipped
 		/// </summary>
 		/// <param name="entries">The entries</param>

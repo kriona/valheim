@@ -655,8 +655,7 @@ namespace VikingVillages
 				{
 					continue;
 				}
-				Village village = Village.ForFarm(held[i].Key.Destination);
-				if (village != null && village.IsOwner())
+				if (RunsHere(held[i].Key.Destination))
 				{
 					held[i] = new KeyValuePair<TravelEntry, float>(held[i].Key, Time.time);
 					continue;
@@ -665,6 +664,17 @@ namespace VikingVillages
 				heldWhy.Remove(held[i].Key);
 				held.RemoveAt(i);
 			}
+		}
+
+		/// <summary>
+		/// Checks whether a village is loaded on this client, which runs it, so a group can come into it here
+		/// </summary>
+		/// <param name="farm">Where the village stands - its farm's planned spot or its anchor</param>
+		/// <returns>True when it is</returns>
+		private static bool RunsHere(Vector3 farm)
+		{
+			Village village = Village.ForFarm(farm);
+			return(village != null && village.IsOwner());
 		}
 
 		/// <summary>
@@ -717,6 +727,22 @@ namespace VikingVillages
 				Load();
 			}
 			record.Set(QueueKey, TravelEntry.EncodeAll(queue));
+		}
+
+		/// <summary>
+		/// Writes the groups on the road to the record as the world saves, along with those handed to the server's own
+		/// session that haven't come into their village yet, so they're back on the road when the world loads. It runs on
+		/// every save, so a group that has come in since the last one is out of the record in the same save its vikings
+		/// are in the world
+		/// </summary>
+		internal static void SaveWithWorld()
+		{
+			if (record == null)
+			{
+				return;
+			}
+			List<TravelEntry> waiting = held.ConvertAll((KeyValuePair<TravelEntry, float> pair) => pair.Key);
+			record.Set(QueueKey, TravelEntry.EncodeAll(TravelEntry.ToSave(queue, waiting)));
 		}
 
 		/// <summary>
@@ -1241,7 +1267,8 @@ namespace VikingVillages
 		/// disbanded, one picked at random for the vikings of a disbanded village. The vikings of a disbanded village
 		/// whose village was started again at its bonfire meanwhile turn around for home once they've got where they were
 		/// going. One a city handed back with no place for it (see TurnAway) goes on to another village. A group due at a
-		/// farm not generated or loaded yet waits for it, and a group out on a quest waits for the rest of its vikings to
+		/// farm not generated or loaded yet waits for it, one due at a village the server's own session last ran waits
+		/// until it's loaded there again, and a group out on a quest waits for the rest of its vikings to
 		/// leave the village and join it, so they all come home together (see TravelEntry.QuestWaiting). Each group is
 		/// given what it picked along its road as it's due (see TripForage), and fed for the road (see TripFood)
 		/// </summary>
@@ -1279,6 +1306,11 @@ namespace VikingVillages
 				}
 				bool ready = (VillageFounding.IsAnchor(village.GetPrefab()) || village.GetBool(VillageRespawn.PopulatedKey) || entry.Returning);
 				if (!ready || !village.HasOwner())
+				{
+					continue;
+				}
+				// The game leaves a village's owner as it was once its player is far away, so owning it doesn't mean it's loaded
+				if (village.GetOwner() == ZDOMan.GetSessionID() && !RunsHere(entry.Destination))
 				{
 					continue;
 				}

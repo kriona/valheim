@@ -233,6 +233,24 @@ namespace VikingVillages.Tests
 			AssertSame(entries[1], read[1]);
 		}
 
+		/// <summary>
+		/// A world save holds the groups on the road and those handed over, but not one whose vikings have all come in
+		/// </summary>
+		[Fact]
+		public void GroupsHandedOverAreSavedWithThoseOnTheRoad()
+		{
+			TravelEntry onRoad = Full();
+			TravelEntry waiting = Full();
+			waiting.QuestId = "def456";
+			waiting.Vikings.RemoveAt(0);
+			List<TravelEntry> queue = new List<TravelEntry> { onRoad };
+			List<TravelEntry> read = TravelEntry.DecodeAll(TravelEntry.EncodeAll(TravelEntry.ToSave(queue, new List<TravelEntry> { waiting, new TravelEntry() })));
+			Assert.Equal(2, read.Count);
+			AssertSame(onRoad, read[0]);
+			AssertSame(waiting, read[1]);
+			Assert.Single(queue);
+		}
+
 		[Fact]
 		public void UnreadableBytesGiveNoEntries()
 		{
