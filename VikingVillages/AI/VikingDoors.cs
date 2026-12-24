@@ -64,6 +64,13 @@ namespace VikingVillages
 		internal const float DoorwayRadius = 1.5f;
 
 		/// <summary>
+		/// How far from the middle of a pen's or field's gate a viking has to be before it closes the gate, in meters - a
+		/// little less than it gets across the 2 meters of ground between two of a city farm's fences (see CityFarms.Gap),
+		/// where the open gate's leaf bars its way along the lane, and out past where the leaf swings
+		/// </summary>
+		internal const float GateClearance = 1.9f;
+
+		/// <summary>
 		/// How long a viking waits to get through a door they opened before closing it wherever they are, in seconds,
 		/// unless their way still goes through the door
 		/// </summary>
@@ -617,7 +624,7 @@ namespace VikingVillages
 		/// <summary>
 		/// A viking's body radius when it has no body collider, in meters - a player's, which vikings are made from
 		/// </summary>
-		private const float BodyRadius = 0.49f;
+		internal const float BodyRadius = 0.49f;
 
 		/// <summary>
 		/// How far to either side of its way through a doorway a viking can start crossing straight through it from, and
@@ -4502,11 +4509,12 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Closes each door a viking opened with nobody in the doorway (see IsOccupied) - once they're on the far side and
-		/// CloseClearance from the door, or for a pen's gate CloseClearance from it on either side with their way no
-		/// longer going through it, so the animals don't walk out behind one that steps in and back out, once the door is
-		/// past its timeout and their way no longer goes through it, or at once when they're dead - and forgets doors that
-		/// are gone or closed already. While they leave doors open, only a dead viking's are closed, and a city's barracks'
-		/// doors are left open until a raid is on the city (see KeptOpen), kept in the list so they're closed then
+		/// CloseClearance from the door, or for a pen's gate clear of it on either side (see DoorGeometry.ClearOfDoorway)
+		/// with their way no longer going through it, so the animals don't walk out behind one that steps in and back
+		/// out, once the door is past its timeout and their way no longer goes through it, or at once when they're dead -
+		/// and forgets doors that are gone or closed already. While they leave doors open, only a dead viking's are
+		/// closed, and a city's barracks' doors are left open until a raid is on the city (see KeptOpen), kept in the
+		/// list so they're closed then
 		/// </summary>
 		/// <param name="state">The viking's state</param>
 		/// <param name="position">Where the viking stands</param>
@@ -6489,15 +6497,17 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Checks whether a viking is clear of a doorway - CloseClearance from its middle, on either side - which is
-		/// when it closes a pen's gate it opened, whichever side it ends up on
+		/// Checks whether a viking is clear of a pen's gate - GateClearance from its doorway's middle, on either side, or
+		/// CloseClearance for a double gate, whose doorway reaches as far out to the sides as GateClearance - which is
+		/// when it closes one it opened, whichever side it ends up on
 		/// </summary>
-		/// <param name="info">The door</param>
+		/// <param name="info">The gate</param>
 		/// <param name="position">Where the viking stands</param>
 		/// <returns>True when it's clear</returns>
 		internal static bool ClearOfDoorway(VikingDoors.DoorInfo info, Vector3 position)
 		{
-			return(Utils.DistanceXZ(position, info.Floor) >= VikingDoors.CloseClearance);
+			float clearance = ((info.HalfWidth > VikingDoors.DoorwayHalfWidth) ? VikingDoors.CloseClearance : VikingDoors.GateClearance);
+			return(Utils.DistanceXZ(position, info.Floor) >= clearance);
 		}
 
 		/// <summary>

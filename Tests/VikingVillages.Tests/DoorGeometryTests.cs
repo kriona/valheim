@@ -600,23 +600,53 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
-		/// Checks that a viking is clear of a doorway 2.5 meters or more from its middle on either side, and to the side
-		/// of it, whichever side it opened the door from
+		/// Checks that a viking is clear of a pen's gate 1.9 meters or more from its middle on either side, and to the side
+		/// of it, whichever side it opened the gate from
 		/// </summary>
 		/// <param name="x">Where the viking stands, to the right</param>
-		/// <param name="z">Where it stands, toward the door's front</param>
+		/// <param name="z">Where it stands, toward the gate's front</param>
 		/// <param name="expected">Whether it's clear</param>
 		[Theory]
-		[InlineData(0f, 2.5f, true)]
-		[InlineData(0f, -2.5f, true)]
-		[InlineData(0f, 2.4f, false)]
-		[InlineData(0f, -2.4f, false)]
-		[InlineData(1.5f, 2f, true)]
+		[InlineData(0f, 1.95f, true)]
+		[InlineData(0f, -1.95f, true)]
+		[InlineData(0f, 1.8f, false)]
+		[InlineData(0f, -1.8f, false)]
+		[InlineData(1.5f, 1.5f, true)]
 		[InlineData(3f, 0f, true)]
 		[InlineData(1f, -1f, false)]
 		public void ClearOfDoorwayOnEitherSide(float x, float z, bool expected)
 		{
 			Assert.Equal(expected, DoorGeometry.ClearOfDoorway(NorthDoor(), new Vector3(x, 0f, z)));
+		}
+
+		/// <summary>
+		/// Checks that a viking is clear of a double gate only 2.5 meters or more from its middle, past where its doorway
+		/// ends to the sides
+		/// </summary>
+		/// <param name="x">Where the viking stands, to the right</param>
+		/// <param name="z">Where it stands, toward the gates' front</param>
+		/// <param name="expected">Whether it's clear</param>
+		[Theory]
+		[InlineData(1.9f, 0f, false)]
+		[InlineData(0f, 2f, false)]
+		[InlineData(0f, -2.5f, true)]
+		[InlineData(2.6f, 0f, true)]
+		public void ClearOfADoubleGateFartherOut(float x, float z, bool expected)
+		{
+			VikingDoors.DoorInfo gates = new VikingDoors.DoorInfo { Floor = Vector3.zero, Facing = new Vector3(0f, 0f, 1f), HalfWidth = 1.9f };
+			Assert.Equal(expected, DoorGeometry.ClearOfDoorway(gates, new Vector3(x, 0f, z)));
+		}
+
+		/// <summary>
+		/// Checks that a viking against the far fence of the narrowest lane between two of a city farm's fields is clear
+		/// of the gate it came out of, whose doorway stands in the middle of its own fence, and no longer holds it open
+		/// </summary>
+		[Fact]
+		public void ClearOfAGateAcrossAFarmLane()
+		{
+			Vector3 across = new Vector3(0f, 0f, FarmPlots.FenceReach + CityFarms.Gap - VikingDoors.BodyRadius);
+			Assert.True(DoorGeometry.ClearOfDoorway(NorthDoor(), across));
+			Assert.False(DoorGeometry.HoldsDoorway(NorthDoor(), across, false));
 		}
 
 		/// <summary>
