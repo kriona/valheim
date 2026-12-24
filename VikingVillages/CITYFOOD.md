@@ -65,7 +65,7 @@ The food level, lox meat needed and forage room are read from the city's ledger 
 | Check | What it counts | Against | Decides |
 | --- | --- | --- | --- |
 | The food level (`CityFood.Of`, counted by `CityFood.CountFood`) | Every meal in every loaded city chest, plus meals carried by loaded vikings. All diets pooled, the Dvergr foods included, and cloudberries and backup food left out | Meals a day for the loaded vikings only. Low under 3 days, very low under 2 and until back to 3 | Traders' and the envoy's gifts, the Merchant's food buying and trips for meals, hunts and forages going first (`CityNeeds.FoodFirst`), other shopping trips waiting (`CityQuests.WaitsForFood`), the cooks working late, who eats what, and Adventurers hunting and farming |
-| A Harvest Festival's food (`CityFestival.HasFood`) | Each food of the two diets on its own, in the city's chests, carried and lying in it, from the ledger | 2 days of that food for all 68 Vikings (`CityFood.CountDiets`) | Whether the city can prepare for a Harvest Festival |
+| A Harvest Festival's food (`CityFestival.HasFood`) | Each food of the two diets on its own, in the city's chests, carried and lying in it, from the ledger | 2 days of that food for all 63 Vikings (`CityFood.CountDiets`) | Whether the city can prepare for a Harvest Festival |
 | A cook's source chest room (`SourceRoom`, `CityWorkOrders.MakeRoom`) | Room in that one chest, less what's on the way | Anything above 0 | Whether the Chef or Baker makes a food. Their only "enough" |
 | The planting hold-back (`FieldHeld`, the city's from `CountReserve`) | What every spot of the fields takes to plant, whatever is growing on it | Onions or barley in usable chests (`Stored`) and other vikings' packs | Whether the Chef makes onion soup, and whether barley goes to the windmills |
 | Lox meat needed (`CityFood.LoxMeatNeeded`, counted by `CityFood.LoxMeatShort`) | Raw lox meat in loaded chests | All of Cookhouse:3's room, about 1,600 | Slaughter |
@@ -105,7 +105,7 @@ Carried items and items on the ground are never in them.
 | Weaver | Flax only | Flax only | No | No | 6:00-17:00 |
 | Took up Farmer for the day | From 11:30 | Yes | Yes | Fills them | Its own work time |
 
-At most a quarter of the city's vikings farm at once, 16 of 64 (`AllowedDoing`).
+At most a quarter of the city's vikings farm at once, 16 of 63 (`AllowedDoing`).
 
 A Farmer's chores come in this order (`FindOwnWork`):
 1. Eat
@@ -448,7 +448,7 @@ Marked **(guess)** where the code reading doesn't settle the effect, **Fixed** w
 
 ### Eating
 
-29. **The Watch doesn't eat on duty.** Partly fixed: they eat carried food in a raid (`UpdateRaidEating`), and before taking their post when their wake-up was cut short (`WatchWakeUpEat`). Otherwise the watch post is picked before every eating path (`FindWatchPost`), and the periodic look never lets a WatchPost job eat. 24 of the 48 PCs are Watch, on duty 12 hours
+29. **The Watch doesn't eat on duty.** Partly fixed: they eat carried food in a raid (`UpdateRaidEating`), and before taking their post when their wake-up was cut short (`WatchWakeUpEat`). Otherwise the watch post is picked before every eating path (`FindWatchPost`), and the periodic look never lets a WatchPost job eat. 24 of the 47 PCs are Watch, on duty 12 hours
 
 30. **The afternoon watch has no wake-up.** Its schedule is sleep 0-8, free 8-12, work 12-24 (`CitySchedule`). It never gets the wake-up meal or restock, and can only eat in 8:00-12:00. Plains-22: Embla the Quiet had 74 health at 09:50 on day 43 and 37 at 18:57, with only bread left. She died at 04:31 on day 44 with 25 max health and nothing eaten (`Plains-22.log`)
 

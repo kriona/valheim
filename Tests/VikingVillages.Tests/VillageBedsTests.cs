@@ -105,25 +105,35 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
-		/// Checks how many of a full city's Adventurers the barracks' 36 beds have room for through the night, by how many
-		/// of its Hunters married into houses - 3 with none, since the Watch asleep at once and the rest need 33 - and that
-		/// the count is the same whichever hour of the night an Adventurer goes to bed
+		/// Checks how many of a full city's Adventurers a barracks has room for through the night, by its beds and how many
+		/// of the city's Hunters married into houses - all 7 in the city's 36 beds, and 3 in 31 with no Hunter married,
+		/// since the Watch asleep at once and the rest need 28 - and that the count is the same whichever hour of the night
+		/// an Adventurer goes to bed
 		/// </summary>
+		/// <param name="beds">How many beds the barracks has</param>
 		/// <param name="married">How many Hunters live in a spouse's house</param>
 		/// <param name="hour">The hour the Adventurers go to bed</param>
 		/// <param name="expected">How many of the 7 get a bed in the barracks</param>
 		[Theory]
-		[InlineData(0, 22f, 3)]
-		[InlineData(0, 23.75f, 3)]
-		[InlineData(0, 3f, 3)]
-		[InlineData(2, 22f, 5)]
-		[InlineData(4, 22f, 7)]
-		public void AdventurersTakeBarracksBedsLast(int married, float hour, int expected)
+		[InlineData(BarracksBeds, 0, 22f, 7)]
+		[InlineData(BarracksBeds, 0, 23.75f, 7)]
+		[InlineData(BarracksBeds, 0, 3f, 7)]
+		[InlineData(31, 0, 22f, 3)]
+		[InlineData(31, 0, 23.75f, 3)]
+		[InlineData(31, 0, 3f, 3)]
+		[InlineData(31, 2, 22f, 5)]
+		[InlineData(31, 4, 22f, 7)]
+		public void AdventurersTakeBarracksBedsLast(int beds, int married, float hour, int expected)
 		{
 			CityProfessions.Profession[] spouses = new CityProfessions.Profession[married];
 			System.Array.Fill(spouses, CityProfessions.Profession.Hunter);
-			Assert.Equal(expected, AdventurersInBarracks(spouses, 7, hour));
+			Assert.Equal(expected, AdventurersInBarracks(beds, spouses, 7, hour));
 		}
+
+		/// <summary>
+		/// How many beds the city's barracks has
+		/// </summary>
+		private const int BarracksBeds = 36;
 
 		/// <summary>
 		/// Checks that whoever a new city's Jarl and shopkeepers marry, the taverns' 12 shared beds hold the NPC vikings not
@@ -148,23 +158,24 @@ namespace VikingVillages.Tests
 					npcs += (slot.NPC ? unmarried : 0);
 					adventurers += ((slot.Profession == CityProfessions.Profession.Adventurer) ? unmarried : 0);
 				}
-				Assert.InRange(npcs + adventurers - AdventurersInBarracks(spouses, adventurers, 22f) + 3, 0, 10);
+				Assert.InRange(npcs + adventurers - AdventurersInBarracks(BarracksBeds, spouses, adventurers, 22f) + 3, 0, 10);
 			}
 		}
 
 		/// <summary>
-		/// Counts the Adventurers a full city's barracks, with its 36 beds, has room for through the night
+		/// Counts the Adventurers a full city's barracks has room for through the night
 		/// </summary>
+		/// <param name="beds">How many beds the barracks has</param>
 		/// <param name="spouses">The professions of those who live in a spouse's house instead</param>
 		/// <param name="adventurers">How many Adventurers live in the barracks</param>
 		/// <param name="hour">The hour the Adventurers go to bed</param>
 		/// <returns>How many of them get a bed there</returns>
-		private static int AdventurersInBarracks(CityProfessions.Profession[] spouses, int adventurers, float hour)
+		private static int AdventurersInBarracks(int beds, CityProfessions.Profession[] spouses, int adventurers, float hour)
 		{
 			List<KeyValuePair<CityProfessions.Profession, CityProfessions.Shift>> others = BarracksVikings(spouses);
 			float hours = CitySchedule.UntilPartEnd(CityProfessions.Profession.Adventurer, CityProfessions.Shift.Morning, hour);
 			int held = 0;
-			while (held < adventurers && CityHomes.SparesBarracksBed(36, held, others, hour, hours))
+			while (held < adventurers && CityHomes.SparesBarracksBed(beds, held, others, hour, hours))
 			{
 				held++;
 			}

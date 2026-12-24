@@ -199,8 +199,8 @@ namespace VikingVillages.Tests
 			{
 				Assert.Equal(CityDeliveries.Target(food, 0, CityStock.TavernNPCs, DayLength, BurnTimes[food], CityFood.Diet.Deer), Stocked(CityDesigns.TavernName, food, StackSizes[food], BurnTimes[food]));
 			}
-			// 45 PC vikings in the barracks and 5 NPC vikings to a tavern
-			Assert.Equal(45, CityStock.BarracksPCs);
+			// 40 PC vikings in the barracks and 5 NPC vikings to a tavern
+			Assert.Equal(40, CityStock.BarracksPCs);
 			Assert.Equal(5, CityStock.TavernNPCs);
 			// 3 days of onion soup for the 7 PC and 17 NPC vikings outside the barracks, of the Cookhouse chest's 320
 			Assert.Equal(180, CityStock.CountOf(CityStock.Buildings["Cookhouse"][1][0], StackSizes["OnionSoup"], DayLength, BurnTimes["OnionSoup"]));
@@ -322,7 +322,7 @@ namespace VikingVillages.Tests
 			Assert.Equal(CityStock.SharedSleepers + 2, caps);
 			Assert.Equal(CityDesigns.Taverns * CityStock.TavernTankards, tankards);
 			Assert.True(tankards >= CityStock.SharedSleepers);
-			Assert.Equal(54, CityStock.SharedSleepers);
+			Assert.Equal(49, CityStock.SharedSleepers);
 		}
 
 		/// <summary>
