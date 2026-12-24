@@ -104,6 +104,9 @@ namespace VikingVillages
 				hangingBack = false;
 				hangBackLogged = null;
 				badlyHurtLine = BadlyHurtShare;
+				// The next fight's enemies set the line it has to recover to (see WeighFight), so between fights it only
+				// counts as recovered once it's above the highest that can be
+				badlyHurt = (badlyHurt && IsBadlyHurt(humanoid.GetHealthPercentage(), BadlyHurtCap, true, RecoveredMargin));
 				TryJoinFight();
 				PerfLog.End(PerfLog.BeforeGroup, "fleeing: joining a fight", part);
 				return(false);
@@ -544,6 +547,8 @@ namespace VikingVillages
 			float taken = ((hardest > 0f) ? HitData.DamageTypes.ApplyArmor(hardest, armor) : 0f);
 			badlyHurtLine = BadlyHurtLine(humanoid.GetMaxHealth(), taken, BadlyHurtShare, NextHitMargin, BadlyHurtCap);
 			float health = humanoid.GetHealthPercentage();
+			bool recovering = badlyHurt;
+			badlyHurt = IsBadlyHurt(health, badlyHurtLine, recovering, RecoveredMargin);
 			fleeTo = null;
 			// Running in from outside its city's walls at night, it keeps running until it's inside them (see UpdateFlee)
 			if (fleeing && fleeReason == FleeReason.Night)
@@ -566,9 +571,8 @@ namespace VikingVillages
 					}
 				}
 				StopFleeing();
-				bool low = IsBadlyHurt(health, badlyHurtLine, hangingBack, RecoveredMargin);
-				hangingBack = HangsBack(health, badlyHurtLine, hangingBack, enemies, healthyAllies);
-				LogHangBack(low, enemies, healthyAllies);
+				hangingBack = HangsBack(health, badlyHurtLine, recovering, enemies, healthyAllies);
+				LogHangBack(badlyHurt, enemies, healthyAllies);
 				return;
 			}
 			hangingBack = false;
@@ -630,20 +634,20 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Checks whether a viking at home hangs back from a fight - when it's badly hurt, or still not recovered once
-		/// hanging back (see IsBadlyHurt), and its fellows can take the fight without it, with at least one healthy
+		/// Checks whether a viking at home hangs back from a fight - when it's badly hurt, or was and hasn't
+		/// recovered yet (see IsBadlyHurt), and its fellows can take the fight without it, with at least one healthy
 		/// ally and no more enemies than healthy allies
 		/// </summary>
 		/// <param name="health">Its share of its health</param>
 		/// <param name="line">The share of its health below which it's badly hurt (see BadlyHurtLine)</param>
-		/// <param name="hangingBack">Whether it's hanging back already</param>
+		/// <param name="recovering">Whether it already counts as badly hurt</param>
 		/// <param name="enemies">How many enemies are near it</param>
 		/// <param name="healthyAllies">How many of the vikings beside it have at least HealthyShare of their
 		/// health</param>
 		/// <returns>True when it hangs back</returns>
-		internal static bool HangsBack(float health, float line, bool hangingBack, int enemies, int healthyAllies)
+		internal static bool HangsBack(float health, float line, bool recovering, int enemies, int healthyAllies)
 		{
-			bool low = IsBadlyHurt(health, line, hangingBack, RecoveredMargin);
+			bool low = IsBadlyHurt(health, line, recovering, RecoveredMargin);
 			bool needed = (enemies > healthyAllies || healthyAllies == 0);
 			return(low && !needed);
 		}

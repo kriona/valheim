@@ -1773,6 +1773,12 @@ namespace VikingVillages
 		private float nextTactics;
 
 		/// <summary>
+		/// Whether the viking counts as badly hurt - from when its health falls below its badly hurt line until it's back
+		/// RecoveredMargin above it (see IsBadlyHurt), through a pause in the fight and while it fights on as it's needed
+		/// </summary>
+		private bool badlyHurt;
+
+		/// <summary>
 		/// The enemy a viking hanging back is working its way behind to strike, until when it keeps running from an
 		/// enemy that came after it, and when it next shouts for help
 		/// </summary>

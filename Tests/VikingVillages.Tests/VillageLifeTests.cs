@@ -515,6 +515,19 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that a viking recovering at 32% of its health, above its line of 25%, still counts as badly hurt while
+		/// it fights on outnumbered, and hangs back again once its fellows can take the fight
+		/// </summary>
+		[Fact]
+		public void HangsBackAgainOnceNoLongerOutnumbered()
+		{
+			bool badlyHurt = VillageLife.IsBadlyHurt(0.14f, 0.25f, false, 0.15f);
+			Assert.False(VillageLife.HangsBack(0.32f, 0.25f, badlyHurt, 3, 2));
+			badlyHurt = VillageLife.IsBadlyHurt(0.32f, 0.25f, badlyHurt, 0.15f);
+			Assert.True(VillageLife.HangsBack(0.32f, 0.25f, badlyHurt, 1, 2));
+		}
+
+		/// <summary>
 		/// Checks how far a badly hurt viking hanging back keeps from an enemy - an archer 8 meters, 11 once it's backing
 		/// away, and 20 only from a shooter after it, and one without a bow 5 meters, or 20 from any shooter
 		/// </summary>
