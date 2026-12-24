@@ -104,7 +104,7 @@ namespace Kriona.Vikings
 			{
 				VikingItems.DropCarried(carried, position);
 			}
-			SpawnGrave(position, rotation, carried, data, vikings);
+			SpawnGrave(position, rotation, carried, data, (vikings ? corpse : null));
 		}
 
 		/// <summary>
@@ -115,10 +115,12 @@ namespace Kriona.Vikings
 		/// <param name="position">Where the tombstone goes</param>
 		/// <param name="rotation">Which way it faces</param>
 		/// <param name="items">The items</param>
-		/// <param name="data">The viking's data, naming it and the player</param>
-		/// <param name="vikings">True for the viking's own tombstone</param>
-		private static void SpawnGrave(Vector3 position, Quaternion rotation, Inventory items, VikingData data, bool vikings)
+		/// <param name="data">The viking's data, naming the player for a tombstone viking</param>
+		/// <param name="own">For the viking's own tombstone, the ZDO of the viking or its corpse, which holds its name (see
+		/// VikingName), or null for the player's</param>
+		private static void SpawnGrave(Vector3 position, Quaternion rotation, Inventory items, VikingData data, ZDO own)
 		{
+			bool vikings = (own != null);
 			Inventory dropped = new Inventory(ZombiePrefabName, null, data.Width, data.Height);
 			foreach (ItemDrop.ItemData item in items.GetAllItems())
 			{
@@ -143,7 +145,8 @@ namespace Kriona.Vikings
 				instance.GetComponent<ZNetView>().GetZDO().Set(GraveKey, true);
 			}
 			instance.GetComponent<Container>().GetInventory().MoveInventoryToGrave(dropped);
-			instance.GetComponent<TombStone>().Setup(data.Name, (vikings ? 0L : data.PlayerId));
+			string name = (vikings ? VikingName.OnGrave(own.GetString(VikingName.NameKey)) : data.Name);
+			instance.GetComponent<TombStone>().Setup(name, (vikings ? 0L : data.PlayerId));
 		}
 
 		/// <summary>
@@ -191,11 +194,11 @@ namespace Kriona.Vikings
 			if (data.Tombstone)
 			{
 				VikingItems.DropCarried(humanoid.GetInventory(), spot);
-				SpawnGrave(spot, transform.rotation, humanoid.GetInventory(), data, false);
+				SpawnGrave(spot, transform.rotation, humanoid.GetInventory(), data, null);
 			}
 			else if (IsPlayerLikeViking(humanoid) || nview.GetZDO().GetBool(LeavesGraveKey))
 			{
-				SpawnGrave(spot, transform.rotation, humanoid.GetInventory(), data, true);
+				SpawnGrave(spot, transform.rotation, humanoid.GetInventory(), data, nview.GetZDO());
 				// A zombie's coins and remains still drop, with none of its gear, which is all in the tombstone
 				humanoid.GetInventory().m_inventory.Clear();
 				DropLoot();

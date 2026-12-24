@@ -58,6 +58,18 @@ namespace Kriona.Vikings
 		}
 
 		/// <summary>
+		/// Works out the name on a viking's tombstone - without rich text, and not filtered, since the game filters a
+		/// tombstone's name for each player who sees it
+		/// </summary>
+		/// <param name="name">The viking's name, as its ZDO has it under NameKey</param>
+		/// <returns>The name, or "Viking" when it has none</returns>
+		public static string OnGrave(string name)
+		{
+			string plain = Plain(name).RemoveRichTextTags().Trim();
+			return((plain.Length > 0) ? plain : "Viking");
+		}
+
+		/// <summary>
 		/// Gets a viking's name as a player may see it - only once the viking knows them
 		/// </summary>
 		/// <param name="zdo">The viking's ZDO</param>

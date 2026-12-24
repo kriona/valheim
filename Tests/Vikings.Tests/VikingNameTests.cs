@@ -5,7 +5,7 @@ namespace Kriona.Vikings.Tests
 {
 	/// <summary>
 	/// Tests the players a viking knows, saved on its ZDO and carried over to its zombie - reading back what's written,
-	/// and reading nothing as knowing no one
+	/// and reading nothing as knowing no one - and its name, as it's kept and as its tombstone has it
 	/// </summary>
 	public class VikingNameTests
 	{
@@ -36,6 +36,21 @@ namespace Kriona.Vikings.Tests
 		public void PlainTakesOutDollarSigns()
 		{
 			Assert.Equal("Ragnar", VikingName.Plain(" $Rag$nar "));
+		}
+
+		/// <summary>
+		/// Checks that a tombstone has the viking's name without markup, and is never left blank
+		/// </summary>
+		/// <param name="name">The viking's name</param>
+		/// <param name="expected">The name on its tombstone</param>
+		[Theory]
+		[InlineData("Rolf the Red", "Rolf the Red")]
+		[InlineData("<color=red>$Rolf</color> ", "Rolf")]
+		[InlineData("", "Viking")]
+		[InlineData("<b></b>", "Viking")]
+		public void GraveIsNeverBlank(string name, string expected)
+		{
+			Assert.Equal(expected, VikingName.OnGrave(name));
 		}
 	}
 }

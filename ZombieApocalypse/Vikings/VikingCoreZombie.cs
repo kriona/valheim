@@ -224,7 +224,7 @@ namespace Kriona.Vikings
 			Character viking = Zombies.Raise(rise, Zombies.GroundUnder(death.Player.GetCenterPoint()), facing, riseNow, riseNow);
 			if (viking == null)
 			{
-				SpawnGrave(death.Player.GetCenterPoint(), facing, carried, data, false);
+				SpawnGrave(death.Player.GetCenterPoint(), facing, carried, data, null);
 				return;
 			}
 			HandOver(dataBytes, inventoryBytes, viking);
