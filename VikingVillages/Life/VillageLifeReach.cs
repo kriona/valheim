@@ -168,12 +168,42 @@ namespace VikingVillages
 			reachThing = thing;
 			reachThingPast = past;
 			reachPast = past;
-			reachResult = FindReach(thing);
+			reachResult = FindReach(thing, humanoid.GetEyePoint());
 			reachPast = null;
 			reachThingEye = reachEyeDistance;
 			reachThingBlocker = reachBlocker;
 			reachThingLaterBlockers = reachLaterBlockers;
 			return(reachResult);
+		}
+
+		/// <summary>
+		/// Checks whether the viking would reach something to use it with its eyes somewhere else, the way Reaches checks
+		/// it from where they are - for a spot it hasn't walked to yet. What its last reach check found stays as it was
+		/// for the log (see DescribeReach)
+		/// </summary>
+		/// <param name="eye">Where its eyes would be</param>
+		/// <param name="thing">The thing</param>
+		/// <param name="past">Cooking stations the rays look past as if they weren't there, or null</param>
+		/// <param name="describe">Whether to describe a miss for the log</param>
+		/// <param name="miss">Set to what stood in the way (see DescribeReach), or null when it reaches the thing or
+		/// describe is false</param>
+		/// <returns>True when it would</returns>
+		private bool ReachesFrom(Vector3 eye, GameObject thing, List<CookingStation> past, bool describe, out string miss)
+		{
+			float limit = reachLimit;
+			float distance = reachEyeDistance;
+			Collider blocker = reachBlocker;
+			LaterBlockers later = reachLaterBlockers;
+			reachLimit = InteractReach;
+			reachPast = past;
+			bool reaches = FindReach(thing, eye);
+			reachPast = null;
+			miss = ((describe && !reaches) ? DescribeReach() : null);
+			reachLimit = limit;
+			reachEyeDistance = distance;
+			reachBlocker = blocker;
+			reachLaterBlockers = later;
+			return(reaches);
 		}
 
 		/// <summary>
@@ -312,11 +342,13 @@ namespace VikingVillages
 		/// <summary>
 		/// Walks the viking toward a spot until it reaches something to use there (see Reaches) - stopping to use it as
 		/// soon as it reaches it on the way, and giving up, setting moveFailed, when its walk ends without reaching it,
-		/// as one that stops by it with something in the way does
+		/// as one that stops by it with something in the way does. A piece in one of the village's houses is walked to at
+		/// the spot in the house to use it from, when there's one (see ThingStand), rather than at the floor or ground
+		/// nearest it, which can be past the wall it stands against
 		/// </summary>
 		/// <param name="dt">Seconds since the AI's last update</param>
 		/// <param name="thing">What it uses</param>
-		/// <param name="spot">Where it walks to use it</param>
+		/// <param name="spot">Where on it it uses it, like a smelter's opening, or where it walks to use it</param>
 		/// <param name="near">How near the spot it walks, in meters</param>
 		/// <returns>True once it reaches the thing, false while it walks there or once it gave up</returns>
 		internal bool WalkToReach(float dt, GameObject thing, Vector3 spot, float near)
@@ -326,11 +358,25 @@ namespace VikingVillages
 				ai.StopMoving();
 				return(true);
 			}
+			StandLook look = ThingStand(thing, spot);
+			if (look != null)
+			{
+				spot = look.Spot;
+				near = look.Within;
+			}
 			if (Go(dt, spot, near, false) && !moveFailed)
 			{
+				if (look != null && StepOnTo(thing, spot))
+				{
+					return(false);
+				}
 				ai.StopMoving();
 				moveFailed = true;
 				NoteReachMiss(thing, spot);
+			}
+			if (look != null && moveFailed)
+			{
+				look.WalkFailed = true;
 			}
 			return(false);
 		}
@@ -510,16 +556,16 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Works out whether the viking reaches something, for Reaches, noting how far its eyes are from it and what
-		/// stood in the way
+		/// Works out whether the viking reaches something, for Reaches and ReachesFrom, noting how far its eyes are from it
+		/// and what stood in the way
 		/// </summary>
 		/// <param name="thing">The thing</param>
+		/// <param name="eye">Where its eyes are</param>
 		/// <returns>True when it reaches it</returns>
-		private bool FindReach(GameObject thing)
+		private bool FindReach(GameObject thing, Vector3 eye)
 		{
 			reachBlocker = null;
 			reachLaterBlockers = default(LaterBlockers);
-			Vector3 eye = humanoid.GetEyePoint();
 			float toPosition = Vector3.Distance(thing.transform.position, eye);
 			if (!MayReach(toPosition))
 			{

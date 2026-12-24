@@ -3728,6 +3728,39 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Lists the points just inside the rooms of a house's doors - on each side of a door the vikings use that's a
+		/// room and not a pen, so a room behind a door between two rooms has one too
+		/// </summary>
+		/// <param name="house">The house</param>
+		/// <returns>The points, none for a house with no doors</returns>
+		internal static List<Vector3> RoomPoints(VillagePaths.House house)
+		{
+			List<Vector3> points = new List<Vector3>();
+			FindDoors(house.Center, house.HalfSize + HouseDoorReach);
+			foreach (Door door in nearby)
+			{
+				if (!IsUsable(door))
+				{
+					continue;
+				}
+				DoorInfo info = GetInfo(door);
+				if (!Village.InHouse(house, info.Floor, HouseDoorPadding))
+				{
+					continue;
+				}
+				if (info.FrontRoom && !info.FrontPen)
+				{
+					points.Add(DoorGeometry.SidePoint(info, 1));
+				}
+				if (info.BackRoom && !info.BackPen)
+				{
+					points.Add(DoorGeometry.SidePoint(info, -1));
+				}
+			}
+			return(points);
+		}
+
+		/// <summary>
 		/// Checks whether any of a house's outer doors leads to a spot inside it - the path from just inside the door
 		/// reaching it (see ReachesNear), over any area, its ladders included, the way DescribeHouseDoors finds the doors
 		/// and their paths. The door being shut doesn't matter, since a viking walking out opens it

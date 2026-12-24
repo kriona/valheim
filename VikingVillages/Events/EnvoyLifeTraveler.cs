@@ -600,7 +600,9 @@ namespace VikingVillages
 				}
 				return;
 			}
-			if (!Walk(dt, tradeChest.transform.position, ChestReach))
+			Vector3 chestAt = tradeChest.transform.position;
+			float reach = (VillageLife.KnownChestStand(tradeChest, out Vector3 stand) ? VillageLife.StandReach(Utils.DistanceXZ(stand, chestAt), ChestReach) : ChestReach);
+			if (!Walk(dt, stand, reach))
 			{
 				return;
 			}

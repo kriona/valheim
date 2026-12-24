@@ -2347,7 +2347,8 @@ namespace VikingVillages
 		/// BedSideProbe of it and no more than BedSideRise above or below the floor the piece stands on, which is where
 		/// the piece itself stands, and in sight of the piece's middle on that floor (see VikingDoors.InSight). A piece
 		/// against a wall has a point past the wall, which can have navmesh at the same height, like a balcony outside
-		/// an upstairs room
+		/// an upstairs room. The first that joins the floor of the house the piece is in is taken (see JoinsFloorOf), or
+		/// with none that does, the first of them
 		/// </summary>
 		/// <param name="piece">The bed or other piece</param>
 		/// <param name="point">Given the point, or the piece's position when there's none</param>
@@ -2393,11 +2394,18 @@ namespace VikingVillages
 				{
 					continue;
 				}
-				point = valid;
-				side = i + first;
-				return(true);
+				bool joins = JoinsFloorOf(valid, piece.transform.position);
+				if (joins || side < 0)
+				{
+					point = valid;
+					side = i + first;
+				}
+				if (joins)
+				{
+					return(true);
+				}
 			}
-			return(false);
+			return(side >= 0);
 		}
 
 		/// <summary>

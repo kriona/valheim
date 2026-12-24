@@ -339,6 +339,33 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Finds a whole path for a humanoid between two points near each other, like two spots in one house, looking
+		/// through no more than CutOffPolygons - so it costs little even when there's none, or only one that goes a long
+		/// way round, which counts as none
+		/// </summary>
+		/// <param name="from">Where the path starts - the point more likely to be cut off, since a search from it runs out
+		/// at once</param>
+		/// <param name="to">Where it goes</param>
+		/// <param name="path">Given the path's corners, or left empty when there's none</param>
+		/// <returns>True when it finds one</returns>
+		public static bool ShortWay(Vector3 from, Vector3 to, List<Vector3> path)
+		{
+			path.Clear();
+			Pathfinding pathfinding = Pathfinding.instance;
+			Pathfinding.AgentSettings settings = ((pathfinding != null) ? pathfinding.GetSettings(Pathfinding.AgentType.Humanoid) : null);
+			if (settings == null || !NavmeshPoints.FindValidPoint(out Vector3 start, from, SnapReach, Pathfinding.AgentType.Humanoid) || !NavmeshPoints.FindValidPoint(out Vector3 end, to, SnapReach, Pathfinding.AgentType.Humanoid))
+			{
+				return(false);
+			}
+			// Where the bounded search doesn't work at all, the game's answers alone
+			if (WayWithin(start, end, settings.m_build.agentTypeID, settings.m_areaMask, CutOffPolygons) != Way.Whole && !broken)
+			{
+				return(false);
+			}
+			return(pathfinding.GetPath(start, end, path, Pathfinding.AgentType.Humanoid, true, false, true));
+		}
+
+		/// <summary>
 		/// Searches for a path between two points on the navmesh within a number of polygons, saying whether it found a
 		/// whole path, found there's none, or didn't settle it - still going, out of room in its pool, or unable to
 		/// start, as on a version of the game whose Unity has no NavMeshQuery

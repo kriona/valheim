@@ -1187,29 +1187,10 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Where the vikings stand to use each chest, by its ZDO, and when that was looked for, by Time.time - the
-		/// nearest a viking can stand to it, which can be a little way off when what's around it, like a bed or the wall
-		/// it stands against, keeps the floor right beside it out of reach - or that there's no spot
-		/// </summary>
-		private static readonly Dictionary<ZDOID, ChestStandSpot> chestStands = new Dictionary<ZDOID, ChestStandSpot>();
-
-		/// <summary>
-		/// The spot found to stand at to use a chest - when it was looked for, by Time.time, whether there's one, and
-		/// where it is (see ChestStand)
-		/// </summary>
-		private struct ChestStandSpot
-		{
-			public float LookedAt;
-			public bool Found;
-			public Vector3 Spot;
-		}
-
-		/// <summary>
-		/// How far from a chest the spot to stand at to use it is looked for, in meters, and how long a spot found is
-		/// kept before it's looked for again, in seconds, since what stands around the chest can change
+		/// How far from a chest, or anything else with no front to use it from, the floor nearest it is looked for, in
+		/// meters (see StandCandidates)
 		/// </summary>
 		private const float ChestStandSearch = 2.5f;
-		private const float ChestStandLife = 30f;
 
 		/// <summary>
 		/// How far above or below the spot to stand at to use a chest a viking walking there can be and still take itself
@@ -1270,6 +1251,10 @@ namespace VikingVillages
 			{
 				there = GoUp(dt, stand, StandReach(Utils.DistanceXZ(stand, chest.transform.position), ChestReach), run, ChestStandHeight);
 			}
+			if (moveFailed)
+			{
+				NoteStandFailed(chest.m_nview, StandKind.Chest);
+			}
 			if (!there || moveFailed || AtChest(chest))
 			{
 				return;
@@ -1280,49 +1265,35 @@ namespace VikingVillages
 			}
 			ai.StopMoving();
 			moveFailed = true;
+			NoteStandFailed(chest.m_nview, StandKind.Chest);
 			TestLog.Count("Troubles", "chest walk ended out of the chest's reach");
 			TestLog.Count("Walks given up, by job", LogJobName());
 		}
 
 		/// <summary>
-		/// Finds the spot to stand at to use a chest (see FindChestStand) - looked for again every ChestStandLife, or at
-		/// once when the spot found is farther than ChestStandSearch from it, as it is from a cart that was pulled away
+		/// Finds the spot to stand at to use a chest (see FindStand) - near the nearest a viking can stand to it, which can
+		/// be a little way off when what's around it, like a bed or the wall it stands against, keeps the floor right
+		/// beside it out of reach
 		/// </summary>
 		/// <param name="chest">The chest</param>
-		/// <param name="stand">The spot</param>
+		/// <param name="stand">The spot, or where the chest stands when there's none</param>
 		/// <returns>False when there's none</returns>
-		private static bool ChestStand(Container chest, out Vector3 stand)
+		private bool ChestStand(Container chest, out Vector3 stand)
 		{
-			stand = chest.transform.position;
-			if (chest.m_nview == null || !chest.m_nview.IsValid())
-			{
-				return(false);
-			}
-			ZDOID id = chest.m_nview.GetZDO().m_uid;
-			if (chestStands.TryGetValue(id, out ChestStandSpot known) && Time.time - known.LookedAt < ChestStandLife && (!known.Found || Utils.DistanceXZ(known.Spot, chest.transform.position) <= ChestStandSearch))
-			{
-				if (known.Found)
-				{
-					stand = known.Spot;
-				}
-				return(known.Found);
-			}
-			bool found = FindChestStand(chest.transform.position, out Vector3 valid, out Vector3 _);
-			chestStands[id] = new ChestStandSpot { LookedAt = Time.time, Found = found, Spot = valid };
-			if (found)
-			{
-				stand = valid;
-			}
+			StandLook look = FindStand(chest.m_nview, chest.gameObject, StandKind.Chest, chest.transform.position, ChestReach);
+			bool found = (look != null && look.Found);
+			stand = (found ? look.Spot : chest.transform.position);
 			return(found);
 		}
 
 		/// <summary>
-		/// Looks for the spot to stand at to use a chest - the nearest point a viking can stand within ChestStandSearch of
-		/// the chest, or of a point ChestStandDrops below it, the first of those on the chest's floor or the floor under
-		/// it (see StandFitsChest) that's in the chest's room or in sight of it rather than past the wall it stands
-		/// against (see VikingDoors.Together). The chest is looked at from the spot as if at the spot's height (see
-		/// ChestAtStand), so the view runs across the room above the floor, never up into a shelf over a chest stacked on
-		/// others - and a chest high on a shelf is used from the floor in front, never from a floor over it
+		/// Looks for the spot to walk to to use a chest that no spot around it passed the tests for (see FallBackStand) -
+		/// the nearest point a viking can stand within ChestStandSearch of the chest, or of a point ChestStandDrops below
+		/// it, the first of those on the chest's floor or the floor under it (see StandFitsChest) that's in the chest's
+		/// room or in sight of it rather than past the wall it stands against (see VikingDoors.Together). The chest is
+		/// looked at from the spot as if at the spot's height (see ChestAtStand), so the view runs across the room above
+		/// the floor, never up into a shelf over a chest stacked on others - and a chest high on a shelf is used from the
+		/// floor in front, never from a floor over it
 		/// </summary>
 		/// <param name="chest">Where the chest stands</param>
 		/// <param name="stand">Given the spot, or the chest's position when there's none</param>

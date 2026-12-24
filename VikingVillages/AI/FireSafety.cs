@@ -23,6 +23,17 @@ namespace Kriona.Ground
 		private const float LookHeight = 0.5f;
 
 		/// <summary>
+		/// Checks whether a spot keeps as clear of the flames of every fire loaded on this client, lit or not, as a
+		/// viking's path does - PathMargin past them (see ByFire)
+		/// </summary>
+		/// <param name="point">The spot, at its feet</param>
+		/// <returns>True when it does</returns>
+		public static bool ClearOfFires(Vector3 point)
+		{
+			return(!ByFire(point, PathMargin));
+		}
+
+		/// <summary>
 		/// Works out how near a fire's middle a viking can walk - outside its flames and where paths bend around them,
 		/// with room to spare
 		/// </summary>
@@ -111,37 +122,72 @@ namespace Kriona.Ground
 		private const float OpenLook = 1f;
 
 		/// <summary>
-		/// Finds where a viking stands to cook at a cooking station - within reach of it, or when it stands over a fire,
-		/// outside the fire's flames on the station's side, since a station over a fire is out of reach from outside its
-		/// flames. When something solid stands between the fire and that side, like the back of a hearth set in a wall, it
-		/// stands on the nearest side with nothing in the way (see SpotSides), or on the station's side when every side
-		/// has something
+		/// Finds the fire a cooking station or cauldron stands over - of the fires loaded on this client, lit or not, whose
+		/// flames come within a distance of it, the one whose middle is nearest, so a station between two hearths is
+		/// cooked at from its own. With none, any other flames that near count
+		/// </summary>
+		/// <param name="station">Where the station stands</param>
+		/// <param name="reach">How far from it the flames can be, in meters</param>
+		/// <param name="middle">Set to the fire's middle</param>
+		/// <param name="flames">Set to how far the fire's flames reach from its middle, in meters</param>
+		/// <returns>False when it stands over none</returns>
+		public static bool FireUnder(Vector3 station, float reach, out Vector3 middle, out float flames)
+		{
+			middle = station;
+			flames = 0f;
+			bool found = false;
+			foreach (NotedFire entry in fires)
+			{
+				if (entry.Fire == null)
+				{
+					continue;
+				}
+				Vector3 at = entry.Fire.transform.position;
+				if (WithinFlames(station, at, entry.Reach, entry.Top, reach) && (!found || NearerFire(station, at, middle)))
+				{
+					found = true;
+					middle = at;
+					flames = entry.Reach;
+				}
+			}
+			return(found || FlamesNear(station + Vector3.up * LookHeight, reach, out middle, out flames));
+		}
+
+		/// <summary>
+		/// Checks whether one fire's middle is nearer a cooking station than another's, seen from above
+		/// </summary>
+		/// <param name="station">Where the station stands</param>
+		/// <param name="middle">The fire's middle</param>
+		/// <param name="other">The other's</param>
+		/// <returns>True when it is</returns>
+		internal static bool NearerFire(Vector3 station, Vector3 middle, Vector3 other)
+		{
+			return(Utils.DistanceXZ(station, middle) < Utils.DistanceXZ(station, other));
+		}
+
+		/// <summary>
+		/// Finds where a viking walks to cook over a fire when it could reach the station from no spot around it (see
+		/// VillageLife.FindStand) - outside the flames on the station's side, or when something solid stands between the
+		/// fire and that side, like the back of a hearth set in a wall, on the nearest side with nothing in the way (see
+		/// SpotSides), or on the station's side when every side has something
 		/// </summary>
 		/// <param name="station">Where the station stands</param>
 		/// <param name="from">Where the viking stands, the side it goes to when the station is right over the fire's middle</param>
-		/// <param name="reach">How near the station a viking cooks from when there's no fire under it, in meters</param>
-		/// <param name="spot">Where to stand</param>
-		/// <param name="within">How near the spot is near enough, in meters</param>
-		public static void CookSpot(Vector3 station, Vector3 from, float reach, out Vector3 spot, out float within)
+		/// <param name="middle">The fire's middle</param>
+		/// <param name="flames">How far the fire's flames reach from its middle, in meters</param>
+		/// <returns>Where to stand</returns>
+		public static Vector3 CookSpot(Vector3 station, Vector3 from, Vector3 middle, float flames)
 		{
-			spot = station;
-			within = reach;
-			if (!FlamesNear(station + Vector3.up * LookHeight, reach, out Vector3 middle, out float flames))
-			{
-				return;
-			}
-			within = 0.5f;
 			Vector3 side = StationSide(station, from, middle);
-			spot = SpotOn(side, station, middle, flames);
 			foreach (Vector3 turned in SpotSides(side))
 			{
 				Vector3 candidate = SpotOn(turned, station, middle, flames);
 				if (OpenTo(middle, candidate, flames))
 				{
-					spot = candidate;
-					return;
+					return(candidate);
 				}
 			}
+			return(SpotOn(side, station, middle, flames));
 		}
 
 		/// <summary>

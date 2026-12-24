@@ -1004,7 +1004,8 @@ namespace VikingVillages
 				}
 				// A cauldron over a fire is worked from outside the fire's flames, the way a cooking station is, which can be
 				// past its use distance
-				FireSafety.CookSpot(cauldron.transform.position, life.transform.position, CraftReach, out Vector3 spot, out float within);
+				ZNetView cauldronView = cauldron.GetComponent<ZNetView>();
+				life.CookStand(cauldronView, CraftReach, null, out Vector3 spot, out float within);
 				bool atSpot = (Utils.DistanceXZ(spot, life.transform.position) <= Mathf.Max(within, ArriveReach));
 				if (!(atSpot || cauldron.InUseDistance(life.humanoid)) || !life.Reaches(cauldron.gameObject))
 				{
@@ -1020,6 +1021,7 @@ namespace VikingVillages
 					}
 					if (life.moveFailed)
 					{
+						NoteStandFailed(cauldronView, StandKind.Cook);
 						ending = "couldn't get to its station";
 					}
 					return(life.moveFailed);

@@ -233,7 +233,7 @@ namespace VikingVillages
 					}
 					// One standing under its bed or chair on the floor below, like in a barracks' training room under its bunks,
 					// climbs its path to the stairs rather than taking itself as there (see GoUp)
-					else if (!life.GoUp(dt, ((bed != null) ? walkTo : spot), reach, false))
+					else if (!life.GoUp(dt, ((bed != null) ? walkTo : ((chair != null) ? life.SeatFloor(chair) : spot)), reach, false))
 					{
 						return(false);
 					}

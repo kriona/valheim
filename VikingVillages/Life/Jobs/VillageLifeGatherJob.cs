@@ -1184,7 +1184,7 @@ namespace VikingVillages
 				}
 				if (!settled)
 				{
-					if (!life.Go(dt, spot, reach, false))
+					if (!life.Go(dt, ((seat != null) ? life.SeatFloor(seat) : spot), reach, false))
 					{
 						return(false);
 					}

@@ -392,8 +392,9 @@ namespace VikingVillages
 							life.Face(escorted.transform.position);
 							return(false);
 						}
-						life.Go(dt, spot, HostReach * 0.8f, false);
-						if (!life.moveFailed)
+						bool there = life.Go(dt, ((chair != null) ? life.SeatFloor(chair) : spot), HostReach * 0.8f, false);
+						// On the floor beside its chair it can still stand farther than HostReach from the seat itself
+						if (!life.moveFailed && !(there && chair != null))
 						{
 							return(false);
 						}

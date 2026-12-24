@@ -215,30 +215,6 @@ namespace VikingVillages
 			/// </summary>
 			private static int besideMask;
 
-			/// <summary>
-			/// How far above or below a station with no fire under it the floor nearest it can lie and still be where the
-			/// cook stands to use it, in meters, and how long before a station with no such floor is looked at again, in
-			/// seconds, as when the navmesh there isn't built yet (see StandFor)
-			/// </summary>
-			private const float StandRise = 0.5f;
-			private const float StandRetry = 5f;
-
-			/// <summary>
-			/// Where a cook stands to use a station with no fire under it - the floor nearest its middle, whether there is
-			/// any within CookReach, and when to look again when there isn't (see StandFor)
-			/// </summary>
-			private struct CookStand
-			{
-				public bool Found;
-				public Vector3 Point;
-				public float RetryAt;
-			}
-
-			/// <summary>
-			/// Where the cook stands to use each of its stations with no fire under it, kept since stations don't move
-			/// </summary>
-			private readonly Dictionary<CookingStation, CookStand> stands = new Dictionary<CookingStation, CookStand>();
-
 			private readonly List<CookingStation> stations = new List<CookingStation>();
 			private Container chest;
 			private CookingStation fetchFor;
@@ -500,11 +476,11 @@ namespace VikingVillages
 				CookingStation target = done ?? ((raw != null) ? roomy : cooking);
 				if (!InReach(target))
 				{
-					FireSafety.CookSpot(target.transform.position, life.transform.position, CookReach, out Vector3 spot, out float within);
+					life.CookStand(target.m_nview, CookReach, stations, out Vector3 spot, out float within);
 					doing = "walking to a station, " + Utils.DistanceXZ(spot, life.transform.position).ToString("F1") + "m off";
 					roundPart = CookRoundPart.Walk;
-					bool there = (StandFor(target, spot, out Vector3 stand) ? life.Go(dt, stand, ArriveReach, false) : life.Go(dt, spot, within, false));
-					if (there && !life.moveFailed && life.StepOnTo(target.gameObject, stand))
+					bool there = life.Go(dt, spot, within, false);
+					if (there && !life.moveFailed && life.StepOnTo(target.gameObject, spot))
 					{
 						return(false);
 					}
@@ -521,6 +497,7 @@ namespace VikingVillages
 						// setting out for the same station again (see FindLootWork)
 						life.moveFailed = false;
 						LogGiveUp(target, spot);
+						NoteStandFailed(target.m_nview, StandKind.Cook);
 						life.Avoid(target.m_nview);
 						ending = "couldn't get to a station";
 						return(true);
@@ -786,44 +763,6 @@ namespace VikingVillages
 			}
 
 			/// <summary>
-			/// Finds where the cook stands to use a station with no fire under it - the navmesh nearest the station's middle,
-			/// within CookReach of it and StandRise above or below it - since the middle itself lies inside the station, off
-			/// the navmesh, and the game ends a walk there up to a meter short of the navmesh's edge, which can leave the
-			/// cook out of reach of the middle. A station over a fire has its spot outside the flames, on the floor already
-			/// </summary>
-			/// <param name="cooker">The station</param>
-			/// <param name="spot">Where it cooks at the station from (see FireSafety.CookSpot)</param>
-			/// <param name="stand">Given where it stands, or the spot when it has nowhere</param>
-			/// <returns>False for a station over a fire, or one with no floor near enough</returns>
-			private bool StandFor(CookingStation cooker, Vector3 spot, out Vector3 stand)
-			{
-				stand = spot;
-				if ((spot - cooker.transform.position).sqrMagnitude > 0.0001f)
-				{
-					return(false);
-				}
-				if (!stands.TryGetValue(cooker, out CookStand known) || (!known.Found && Time.time >= known.RetryAt))
-				{
-					known = new CookStand();
-					if (NavmeshPoints.FindValidPoint(out Vector3 point, spot, CookReach, Pathfinding.AgentType.Humanoid) && Utils.DistanceXZ(point, spot) <= CookReach && Mathf.Abs(point.y - spot.y) <= StandRise)
-					{
-						known.Found = true;
-						known.Point = point;
-					}
-					else
-					{
-						known.RetryAt = Time.time + StandRetry;
-					}
-					stands[cooker] = known;
-				}
-				if (known.Found)
-				{
-					stand = known.Point;
-				}
-				return(known.Found);
-			}
-
-			/// <summary>
 			/// Keeps done food on the viking's stations from burning while a player holds it - with its inventory open, or
 			/// naming it - taking it off a station within its reach where it stands
 			/// </summary>
@@ -856,7 +795,7 @@ namespace VikingVillages
 			/// ray met first (see DescribeReach)
 			/// </summary>
 			/// <param name="target">The station</param>
-			/// <param name="spot">Where it cooks at the station from (see FireSafety.CookSpot)</param>
+			/// <param name="spot">Where it cooks at the station from (see CookStand)</param>
 			private void LogGiveUp(CookingStation target, Vector3 spot)
 			{
 				float off = Utils.DistanceXZ(spot, life.transform.position);
