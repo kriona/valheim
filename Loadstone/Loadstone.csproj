@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+	<!-- Running the world around points a player reaches, as the game runs it around the player, shared with Viking
+	Villages, which runs it around its Viking wards -->
+	<ItemGroup>
+		<Compile Include="$(MSBuildThisFileDirectory)..\Shared\Areas\*.cs" Link="Shared\Areas\%(Filename)%(Extension)" />
+	</ItemGroup>
+
+</Project>
