@@ -19,7 +19,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Names the cities with no name yet whose anchors no other game has, every CheckInterval seconds on the server -
-		/// call it from the plugin's Update
+		/// call it from the plugin's Update. A city the server's look through the world hasn't found yet waits until it
+		/// has (see WardSimulation.CityAnchors)
 		/// </summary>
 		public static void Update()
 		{
@@ -32,7 +33,7 @@ namespace VikingVillages
 			{
 				return;
 			}
-			foreach (ZDO anchor in CitySites.All())
+			foreach (ZDO anchor in WardSimulation.CityAnchors())
 			{
 				if (VillageNames.EverNamed(anchor) || (anchor.HasOwner() && !anchor.IsOwner()))
 				{
