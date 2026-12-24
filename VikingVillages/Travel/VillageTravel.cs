@@ -1268,9 +1268,10 @@ namespace VikingVillages
 		/// whose village was started again at its bonfire meanwhile turn around for home once they've got where they were
 		/// going. One a city handed back with no place for it (see TurnAway) goes on to another village. A group due at a
 		/// farm not generated or loaded yet waits for it, one due at a village the server's own session last ran waits
-		/// until it's loaded there again, and a group out on a quest waits for the rest of its vikings to
-		/// leave the village and join it, so they all come home together (see TravelEntry.QuestWaiting). Each group is
-		/// given what it picked along its road as it's due (see TripForage), and fed for the road (see TripFood)
+		/// until it's loaded there again, one due at a village last run by a player who left the server waits until someone
+		/// connected runs it, and a group out on a quest waits for the rest of its vikings to leave the village and join
+		/// it, so they all come home together (see TravelEntry.QuestWaiting). Each group is given what it picked along its
+		/// road as it's due (see TripForage), and fed for the road (see TripFood)
 		/// </summary>
 		private static void Deliver()
 		{
@@ -1309,8 +1310,10 @@ namespace VikingVillages
 				{
 					continue;
 				}
-				// The game leaves a village's owner as it was once its player is far away, so owning it doesn't mean it's loaded
-				if (village.GetOwner() == ZDOMan.GetSessionID() && !RunsHere(entry.Destination))
+				// The game leaves a village's owner as it was once its player is far away or has left the server, so having one
+				// doesn't mean it's loaded, and a group sent to a player who isn't connected is lost
+				long owner = village.GetOwner();
+				if ((owner == ZDOMan.GetSessionID()) ? !RunsHere(entry.Destination) : (ZNet.instance.GetPeer(owner) == null))
 				{
 					continue;
 				}
@@ -1329,7 +1332,7 @@ namespace VikingVillages
 				}
 				Plugin.Log.LogInfo("Travel: " + entry.Vikings.Count + " vikings " + (entry.OnQuest ? "out on a quest " + (QuestKind)entry.QuestKind + " " : "") + "are due at the village at " + Coords.Of(entry.Destination) + ((entry.Name.Length > 0) ? " (" + entry.Name + ")" : "") + ", " + ((now - entry.Due) / (float)NetTime.Ticks(1f)).ToString("F0") + "s late, after " + (entry.Spent + entry.Remaining).ToString("F0") + "s on the road");
 				TestLog.Count("Travel", (entry.OnQuest ? "quest groups due home" : (entry.Returning ? "groups due back at a village started again" : "groups due at a village")));
-				ZRoutedRpc.instance.InvokeRoutedRPC(village.GetOwner(), DeliverRpc, new ZPackage(entry.Encode()));
+				ZRoutedRpc.instance.InvokeRoutedRPC(owner, DeliverRpc, new ZPackage(entry.Encode()));
 			}
 			if (changed)
 			{
