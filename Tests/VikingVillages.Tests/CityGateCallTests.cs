@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+using Kriona.Vikings;
 using UnityEngine;
 using Xunit;
 
@@ -161,6 +163,57 @@ namespace VikingVillages.Tests
 			Assert.Equal(120f, VillageLife.GateRetryAfter(2), 3);
 			Assert.Equal(240f, VillageLife.GateRetryAfter(3), 3);
 			Assert.Equal(240f, VillageLife.GateRetryAfter(9), 3);
+		}
+
+		/// <summary>
+		/// Checks that the rest of a party stay quiet after one of them calls at a gate until that one has had time to call
+		/// again, and call themselves once it has stopped
+		/// </summary>
+		[Fact]
+		public void OnePartyMemberCallsForAll()
+		{
+			long now = NetTime.Ticks(1000f);
+			Assert.False(CityGateParty.Quiet(now, 0L));
+			Assert.True(CityGateParty.Quiet(now, now));
+			Assert.True(CityGateParty.Quiet(now, now - NetTime.Ticks(VillageLife.GateCallAgain + CityGateParty.HearAgain)));
+			Assert.False(CityGateParty.Quiet(now, now - NetTime.Ticks(CityGateParty.QuietFor)));
+		}
+
+		/// <summary>
+		/// Checks that each of a party getting to a gate together first calls after the one before them, whatever their
+		/// rolls, so the later ones hear the first
+		/// </summary>
+		[Fact]
+		public void PartyMembersDontCallAtOnce()
+		{
+			Assert.Equal(VillageLife.GateFirstCallMin, CityGateParty.FirstCallAfter(0, 0f), 3);
+			Assert.Equal(VillageLife.GateFirstCallMax, CityGateParty.FirstCallAfter(0, 1f), 3);
+			for (int ahead = 0; ahead < 4; ahead++)
+			{
+				Assert.True(CityGateParty.FirstCallAfter(ahead + 1, 0f) > CityGateParty.FirstCallAfter(ahead, 1f) + VillageLife.GateLookInterval);
+			}
+		}
+
+		/// <summary>
+		/// Checks that guests never call at a gate in the vikings' words, and that the Ambassador and an envoy's Dvergr
+		/// vikings each have their own
+		/// </summary>
+		[Fact]
+		public void GuestsCallInTheirOwnWords()
+		{
+			Dictionary<string, string> values = EnvoySpeech.Values("", "Grenvik", "", "", false);
+			values[EnvoySpeech.JarlToken] = "Sigrid";
+			foreach (string[] lines in new[] { EnvoySpeech.DvergrGateCalls, EnvoySpeech.AmbassadorGateCalls, EnvoySpeech.VikingGateCalls })
+			{
+				foreach (string line in lines)
+				{
+					Assert.True(EnvoySpeech.Fits(line, values));
+					Assert.DoesNotContain(line, CityGates.LetMeIn);
+				}
+			}
+			Assert.Same(EnvoySpeech.DvergrGateCalls, EnvoySpeech.GateCalls(false, false));
+			Assert.Same(EnvoySpeech.VikingGateCalls, EnvoySpeech.GateCalls(true, false));
+			Assert.Same(EnvoySpeech.AmbassadorGateCalls, EnvoySpeech.GateCalls(false, true));
 		}
 
 		/// <summary>

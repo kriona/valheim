@@ -986,7 +986,24 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Finds a player or living viking in the gateway of one of a city's gates, or of any of them (see InGateway)
+		/// Checks whether a creature is one a city's gates and drawbridges never move on - a player, a living viking, one of
+		/// the game's Dvergr visiting (see EnvoyLife), or a traveler's animal, until it's left to the village
+		/// </summary>
+		/// <param name="character">The creature</param>
+		/// <returns>True when it is</returns>
+		private static bool HoldsGates(Character character)
+		{
+			if (character is Player || VikingCore.IsLivingViking(character) || EnvoyLife.Of(character) != null)
+			{
+				return(true);
+			}
+			TravelerPet pet = character.GetComponent<TravelerPet>();
+			return(pet != null && !pet.Orphaned());
+		}
+
+		/// <summary>
+		/// Finds a player, viking or guest in the gateway of one of a city's gates, or of any of them (see InGateway and
+		/// HoldsGates)
 		/// </summary>
 		/// <param name="city">The city</param>
 		/// <param name="plan">Its plan</param>
@@ -999,7 +1016,7 @@ namespace VikingVillages
 			float level = city.Zdo.GetFloat(CityAnchor.LevelKey, anchor.y);
 			foreach (Character character in Character.GetAllCharacters())
 			{
-				if (character == null || character == guard || character.IsDead() || !(character is Player || VikingCore.IsLivingViking(character)))
+				if (character == null || character == guard || character.IsDead() || !HoldsGates(character))
 				{
 					continue;
 				}
@@ -1107,8 +1124,8 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Finds a player or living viking standing where a gate's piece that's a raised drawbridge would come down -
-		/// in the box its crush hits as it's lowered, the way the game's Aoe looks for what it hits
+		/// Finds a player, viking or guest (see HoldsGates) standing where a gate's piece that's a raised drawbridge would
+		/// come down - in the box its crush hits as it's lowered, the way the game's Aoe looks for what it hits
 		/// </summary>
 		/// <param name="door">The gate's piece</param>
 		/// <returns>The one standing there, or null when there's none or the piece isn't a raised drawbridge</returns>
@@ -1133,7 +1150,7 @@ namespace VikingVillages
 			for (int i = 0; i < count; i++)
 			{
 				Character character = crushHits[i].GetComponentInParent<Character>();
-				if (character != null && !character.IsDead() && (character is Player || VikingCore.IsLivingViking(character)))
+				if (character != null && !character.IsDead() && HoldsGates(character))
 				{
 					return(character);
 				}
@@ -1142,8 +1159,8 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Finds a player or living viking standing on a gate's piece while it's a lowered drawbridge - within its bounds,
-		/// from a little below its deck to a player's height above it - a player first
+		/// Finds a player, viking or guest (see HoldsGates) standing on a gate's piece while it's a lowered drawbridge -
+		/// within its bounds, from a little below its deck to a player's height above it - a player first
 		/// </summary>
 		/// <param name="door">The gate's piece</param>
 		/// <returns>The one standing there, or null when there's none or the piece isn't a lowered drawbridge</returns>
@@ -1179,7 +1196,7 @@ namespace VikingVillages
 			}
 			foreach (Character character in Character.GetAllCharacters())
 			{
-				if (character != null && !character.IsDead() && VikingCore.IsLivingViking(character) && OnDeck(deck.Value, character.transform.position))
+				if (character != null && !character.IsDead() && OnDeck(deck.Value, character.transform.position) && HoldsGates(character))
 				{
 					return(character);
 				}
@@ -1672,8 +1689,8 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Has the guards let one of a city's vikings through a gate at night, waving at it the way a player does (see
-		/// Waved) - from outside, or from inside on its way out - unless an enemy near the gate keeps it shut for it (see
+		/// Has the guards let one of a city's vikings or guests through a gate at night, waving at it the way a player does
+		/// (see Waved) - from outside, or from inside on its way out - unless an enemy near the gate keeps it shut for it (see
 		/// KeepsGateShut)
 		/// </summary>
 		/// <param name="city">The city</param>

@@ -192,7 +192,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Walks after its escort, keeping within EscortFollowReach of them and running when it falls more than
-		/// EscortRunGap behind, facing them once it's near
+		/// EscortRunGap behind, facing them once it's near - or shut out of the city at night, calling at a gate to be let
+		/// in to them (see CallAtCityGate)
 		/// </summary>
 		/// <param name="dt">Seconds since the last update</param>
 		/// <param name="escort">The escort's life</param>
@@ -203,6 +204,10 @@ namespace VikingVillages
 			if (distance <= EscortFollowReach)
 			{
 				Face(at);
+				return;
+			}
+			if (CallAtCityGate(dt, at))
+			{
 				return;
 			}
 			ai.MoveTo(dt, at, EscortFollowReach - 0.5f, distance > EscortRunGap);

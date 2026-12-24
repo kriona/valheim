@@ -21,11 +21,11 @@ namespace VikingVillages
 		/// How often the viking looks whether it's shut out, how near its spot it calls from, how long after getting
 		/// there it first calls and how long before it calls again, in seconds and meters
 		/// </summary>
-		private const float GateLookInterval = 1f;
-		private const float GateCallReach = 1.5f;
-		private const float GateFirstCallMin = 1f;
-		private const float GateFirstCallMax = 3f;
-		private const float GateCallAgain = 20f;
+		internal const float GateLookInterval = 1f;
+		internal const float GateCallReach = 1.5f;
+		internal const float GateFirstCallMin = 1f;
+		internal const float GateFirstCallMax = 3f;
+		internal const float GateCallAgain = 20f;
 
 		/// <summary>
 		/// How near a closed gate a viking shut in walks before stopping to wait inside it, in meters - near enough that
@@ -40,16 +40,16 @@ namespace VikingVillages
 		/// with none left walks its own way, so its job and the stuck checks see the walk fail
 		/// </summary>
 		private const float GateCallRetry = 60f;
-		private const float GateCallRetryMost = 240f;
+		internal const float GateCallRetryMost = 240f;
 
 		/// <summary>
 		/// How long after its first wave with the gate still shut a viking gives up on it for another, how long it's held
 		/// open for one that doesn't get through before it gives up on it, and how often one on its way through an open
 		/// gate waves so it stays open, in seconds
 		/// </summary>
-		private const float GateCallMost = 90f;
-		private const float GateThroughMost = 60f;
-		private const float GateHoldAgain = 10f;
+		internal const float GateCallMost = 90f;
+		internal const float GateThroughMost = 60f;
+		internal const float GateHoldAgain = 10f;
 
 		/// <summary>
 		/// When the viking next looks whether it's shut out, whether it was, where it calls from and the gate it calls at,
@@ -211,7 +211,7 @@ namespace VikingVillages
 				atGateCall = true;
 				if (Time.time >= nextGateCall)
 				{
-					nextGateCall = Time.time + Random.Range(GateFirstCallMin, GateFirstCallMax);
+					nextGateCall = Time.time + CityGateParty.FirstCallAfter(CityGateParty.CallsAhead(village, humanoid, gateCallAt), Random.value);
 				}
 				Plugin.Log.LogInfo("City: " + LogName() + " is shut out at night, and calls at the gate at " + Coords.Of(gateCallAt));
 			}
@@ -226,6 +226,16 @@ namespace VikingVillages
 					nextGateLook = 0f;
 					return(true);
 				}
+				if (CityGateParty.CalledFor(village, humanoid, gateCallAt))
+				{
+					// The other of its trader's party calls for them both
+					nextGateCall = Time.time + CityGateParty.HearAgain;
+					if (gateCallSince < 0f)
+					{
+						gateCallSince = Time.time;
+					}
+					return(true);
+				}
 				WaveAtGate();
 			}
 			return(true);
@@ -237,6 +247,7 @@ namespace VikingVillages
 		/// </summary>
 		private void WaveAtGate()
 		{
+			CityGateParty.NoteCall(humanoid);
 			nextGateCall = Time.time + GateCallAgain;
 			gateWavedAt = Time.time;
 			if (gateCallSince < 0f)
@@ -275,6 +286,13 @@ namespace VikingVillages
 			if (Time.time - gateWavedAt >= GateHoldAgain)
 			{
 				gateWavedAt = Time.time;
+				if (!headingOut && CityGateParty.CalledFor(village, humanoid, gateCallAt))
+				{
+					// The other of its trader's party waves for them both
+					CityGates.Open(village, gateBy, humanoid, false);
+					return;
+				}
+				CityGateParty.NoteCall(humanoid);
 				VikingPoses.Emote(humanoid, "wave");
 				CityGates.VikingWaved(village, gateBy, humanoid, headingOut);
 			}

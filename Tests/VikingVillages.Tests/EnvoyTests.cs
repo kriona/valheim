@@ -293,6 +293,9 @@ namespace VikingVillages.Tests
 			lines.AddRange(EnvoySpeech.VisitingAnswers);
 			lines.AddRange(EnvoySpeech.VisitedAnswers);
 			lines.AddRange(EnvoySpeech.JarlAwaits);
+			lines.AddRange(EnvoySpeech.DvergrGateCalls);
+			lines.AddRange(EnvoySpeech.AmbassadorGateCalls);
+			lines.AddRange(EnvoySpeech.VikingGateCalls);
 			lines.AddRange(GameDvergrSpeech.Introductions);
 			lines.AddRange(GameDvergrSpeech.AmbassadorIntroductions);
 			lines.AddRange(GameDvergrSpeech.Answers);
@@ -321,6 +324,7 @@ namespace VikingVillages.Tests
 			ambassador.AddRange(EnvoySpeech.AmbassadorAnswers);
 			ambassador.AddRange(EnvoySpeech.AmbassadorIdleTalk);
 			ambassador.AddRange(EnvoySpeech.AmbassadorFarewells);
+			ambassador.AddRange(EnvoySpeech.AmbassadorGateCalls);
 			foreach (string[] talk in EnvoySpeech.VillagerAmbassadorTalks)
 			{
 				ambassador.AddRange(talk);
@@ -464,7 +468,7 @@ namespace VikingVillages.Tests
 			List<string[][]> talks = new List<string[][]> { EnvoySpeech.DvergrTalks, EnvoySpeech.VillagerDvergrTalks, EnvoySpeech.VillagerAmbassadorTalks, EnvoySpeech.VikingGiftTalks, EnvoySpeech.DvergrGiftTalks, EnvoySpeech.VisitingTalks, EnvoySpeech.VisitedTalks };
 			talks.AddRange(EnvoySpeech.VikingTalks);
 			talks.AddRange(EnvoySpeech.VillagerVikingTalks);
-			List<string[]> lists = new List<string[]> { EnvoySpeech.Greetings, EnvoySpeech.VikingFarewells, EnvoySpeech.DvergrFarewells, EnvoySpeech.DvergrAnswers, EnvoySpeech.DvergrBusy, EnvoySpeech.DvergrIdleTalk, EnvoySpeech.DvergrGreets, EnvoySpeech.DvergrGoodbyes, EnvoySpeech.AmbassadorFarewells, EnvoySpeech.AmbassadorAnswers, EnvoySpeech.AmbassadorBusy, EnvoySpeech.AmbassadorIdleTalk, EnvoySpeech.AmbassadorGreets, EnvoySpeech.AmbassadorGoodbyes, EnvoySpeech.LostLines, EnvoySpeech.VisitingAnswers, EnvoySpeech.VisitedAnswers };
+			List<string[]> lists = new List<string[]> { EnvoySpeech.Greetings, EnvoySpeech.VikingFarewells, EnvoySpeech.DvergrFarewells, EnvoySpeech.DvergrAnswers, EnvoySpeech.DvergrBusy, EnvoySpeech.DvergrIdleTalk, EnvoySpeech.DvergrGreets, EnvoySpeech.DvergrGoodbyes, EnvoySpeech.AmbassadorFarewells, EnvoySpeech.AmbassadorAnswers, EnvoySpeech.AmbassadorBusy, EnvoySpeech.AmbassadorIdleTalk, EnvoySpeech.AmbassadorGreets, EnvoySpeech.AmbassadorGoodbyes, EnvoySpeech.LostLines, EnvoySpeech.VisitingAnswers, EnvoySpeech.VisitedAnswers, EnvoySpeech.DvergrGateCalls, EnvoySpeech.AmbassadorGateCalls, EnvoySpeech.VikingGateCalls };
 			lists.AddRange(EnvoySpeech.FirstGreetings);
 			lists.AddRange(EnvoySpeech.Answers);
 			foreach (bool ashlands in new[] { false, true })

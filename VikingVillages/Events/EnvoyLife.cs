@@ -1060,7 +1060,7 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Walks toward a spot
+		/// Walks toward a spot - shut out of a city at night, calling at a gate to be let in first (see CallAtCityGate)
 		/// </summary>
 		/// <param name="dt">Seconds since the last update</param>
 		/// <param name="to">The spot</param>
@@ -1073,7 +1073,15 @@ namespace VikingVillages
 				ai.StopMoving();
 				return(true);
 			}
+			if (CallAtCityGate(dt, to))
+			{
+				return(false);
+			}
 			bool done = ai.MoveTo(dt, to, reach, false);
+			if (GoingInByGate())
+			{
+				return(false);
+			}
 			// The game's AI stops and calls it done when it finds no path there
 			if ((done && Utils.DistanceXZ(transform.position, to) > reach + 1f) || Time.time - doingSince > WalkTimeout)
 			{

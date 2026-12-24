@@ -335,6 +335,31 @@ namespace VikingVillages
 		};
 
 		/// <summary>
+		/// What one of the game's Dvergr shut out of a city at night - an envoy's, a traveler, or a wandering trader or
+		/// their guard - calls up to the guards as it waves, what the Ambassador does, and what a Dvergr viking of the
+		/// envoy does (see GateCalls)
+		/// </summary>
+		internal static readonly string[] DvergrGateCalls =
+		{
+			"Åtett, up on the wall! Any chance of opening this gate?",
+			"Hello up there! My knees won't wait all night.",
+			"Shut? Already? Open up, would you?",
+			"It's cold, it's dark, and I was promised a fire. Hello?"
+		};
+		internal static readonly string[] AmbassadorGateCalls =
+		{
+			"Good evening, guards of {village}. I ask you to open your gate.",
+			"I speak for the Dvergr. Jarl {jarl} will vouch for us.",
+			"The Dvergr stand at your gate as friends. Please, let us in."
+		};
+		internal static readonly string[] VikingGateCalls =
+		{
+			"I'm with the Dvergr envoy! Lower the bridge, would you?",
+			"Don't leave the Dvergr standing out here! They'll grumble all night.",
+			"Friends at the gate! Would you let us in?"
+		};
+
+		/// <summary>
 		/// What one of the envoy's Dvergr says to a player talking to it, and when it's in a fight
 		/// </summary>
 		internal static readonly string[] DvergrAnswers =
@@ -622,6 +647,17 @@ namespace VikingVillages
 		{
 			List<string> fitting = new List<string>(lines).FindAll((string line) => Fits(line, values));
 			return((fitting.Count > 0) ? Fill(LineMemory.Choose(fitting), values) : null);
+		}
+
+		/// <summary>
+		/// Gets the lines a guest shut out of a city at night calls up to the guards
+		/// </summary>
+		/// <param name="viking">Whether it's a Dvergr viking of an envoy</param>
+		/// <param name="ambassador">Whether it's the envoy's Ambassador</param>
+		/// <returns>The lines</returns>
+		internal static string[] GateCalls(bool viking, bool ambassador)
+		{
+			return(ambassador ? AmbassadorGateCalls : (viking ? VikingGateCalls : DvergrGateCalls));
 		}
 
 		/// <summary>

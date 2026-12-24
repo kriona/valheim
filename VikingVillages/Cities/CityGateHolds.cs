@@ -6,9 +6,9 @@ namespace VikingVillages
 {
 	/// <summary>
 	/// Who each of a city's gates is held open for, on the client that owns the city's anchor (see CityGates.Check) - the
-	/// players and vikings who waved at it at night, or a player who asked its guard. A gate is held from the wave until
-	/// the one it opened for is through, or for HoldOpen once it's open, so at night outside a raid no gate opens without
-	/// a wave, and only the one waved at does
+	/// players, vikings and guests who waved at it at night, the rest of a waving guest's party (see CityGateParty), or a
+	/// player who asked its guard. A gate is held from the wave until the one it opened for is through, or for HoldOpen
+	/// once it's open, so at night outside a raid no gate opens without a wave, and only the one waved at does
 	/// </summary>
 	internal static class CityGateHolds
 	{
@@ -26,7 +26,7 @@ namespace VikingVillages
 		internal const float ThroughIn = 8f;
 
 		/// <summary>
-		/// One gate held open for one player or viking - the gate's index, who, whether they're a player, whether they
+		/// One gate held open for one player, viking or guest - the gate's index, who, whether they're a player, whether they
 		/// head out rather than in, whether their ZDO has been found, and when they last waved and when the gate was first
 		/// seen open for them, in Time.time seconds, the last below 0 until it is
 		/// </summary>
