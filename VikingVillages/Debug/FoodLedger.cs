@@ -118,7 +118,7 @@ namespace VikingVillages
 				return;
 			}
 			bool city = village.IsCity();
-			if (!Sort(VikingFood.IsFood(item), VillageCooking.IsRaw(item), city, (city && CityFood.CityMeal(PrefabNames.Of(item.m_dropPrefab))), out bool food))
+			if (!Sort(VikingFood.IsFood(item), VillageCooking.IsRaw(item), city, (city && CityFood.CityMeal(PrefabNames.Of(item.m_dropPrefab), CityFood.DietOf(village))), out bool food))
 			{
 				return;
 			}

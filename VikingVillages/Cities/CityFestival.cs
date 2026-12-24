@@ -39,11 +39,11 @@ namespace VikingVillages
 		/// <returns>True when it does</returns>
 		internal static bool HasFood(CityLedger ledger, int pcs, int npcs, float dayLength, System.Func<string, float> burnTime)
 		{
-			foreach (string[] diet in new[] { CityFood.PCDiet, CityFood.NPCDiet })
+			foreach (string[] diet in new[] { CityFood.PCDiet(ledger.Diet), CityFood.NPCDiet })
 			{
 				foreach (string food in diet)
 				{
-					if (ledger.Total(food) < CityFood.Eaten(food, FoodDays, pcs, npcs, dayLength, burnTime(food)))
+					if (ledger.Total(food) < CityFood.Eaten(food, FoodDays, pcs, npcs, dayLength, burnTime(food), ledger.Diet))
 					{
 						return(false);
 					}

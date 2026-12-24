@@ -20,7 +20,7 @@ namespace VikingVillages
 		/// <summary>
 		/// The version of how a ledger is written, which a reader skips a ledger written another way by
 		/// </summary>
-		internal const int Version = 4;
+		internal const int Version = 5;
 
 		/// <summary>
 		/// How often the anchor's game counts the city, how often it writes the ledger even with nothing changed, and how
@@ -52,7 +52,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// What the city keeps back from being used or delivered, by prefab name - what its fields still take to plant,
-		/// and the cloudberries the Bakery keeps for its pies (see CityDeliveries.KeptBack)
+		/// the cloudberries the Bakery keeps for its pies and the cooked deer meat it stockpiles (see
+		/// CityDeliveries.KeptBack)
 		/// </summary>
 		public readonly Dictionary<string, int> HeldBack = new Dictionary<string, int>();
 
@@ -140,6 +141,11 @@ namespace VikingVillages
 		public bool PCFoodLeft = true;
 
 		/// <summary>
+		/// What those on the PC vikings' diet eat, passed on from count to count (see CityFood.Diet)
+		/// </summary>
+		public CityFood.Diet Diet = CityFood.StartingDiet;
+
+		/// <summary>
 		/// Gets how many of an item a table holds
 		/// </summary>
 		/// <param name="table">The table</param>
@@ -209,6 +215,7 @@ namespace VikingVillages
 			pkg.Write(FoodCount.NPCs);
 			pkg.Write(FoodCount.PerDay);
 			pkg.Write(PCFoodLeft);
+			pkg.Write((int)Diet);
 			return(pkg.GetArray());
 		}
 
@@ -242,6 +249,7 @@ namespace VikingVillages
 				ledger.Food = (CityFood.Level)pkg.ReadInt();
 				ledger.FoodCount = new CityFood.Count { Food = pkg.ReadInt(), Days = pkg.ReadSingle(), PCs = pkg.ReadInt(), NPCs = pkg.ReadInt(), PerDay = pkg.ReadSingle() };
 				ledger.PCFoodLeft = pkg.ReadBool();
+				ledger.Diet = (CityFood.Diet)pkg.ReadInt();
 				return(ledger);
 			}
 			catch (System.Exception)

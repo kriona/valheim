@@ -15,9 +15,10 @@ namespace VikingVillages
 	internal static class CityFoodTrips
 	{
 		/// <summary>
-		/// The meals a trip goes for - the city's own, which its Vikings keep up (see CityFood)
+		/// The meals a trip goes for - the city's own, which its Vikings keep up (see CityFood), each only on a diet that
+		/// has it (see BasketFor)
 		/// </summary>
-		internal static readonly string[] Meals = { "OnionSoup", "CookedLoxMeat", "LoxPie", "Bread" };
+		internal static readonly string[] Meals = { "OnionSoup", "CookedLoxMeat", CityFood.CookedDeerMeat, "Bread" };
 
 		/// <summary>
 		/// The fewest meals a trip is worth, a stack of onion soup
@@ -161,7 +162,7 @@ namespace VikingVillages
 			List<Meal> meals = new List<Meal>();
 			foreach (string meal in Meals)
 			{
-				int eaters = (CityFood.InDiet(meal, false) ? ledger.FoodCount.PCs : 0) + (CityFood.InDiet(meal, true) ? ledger.FoodCount.NPCs : 0);
+				int eaters = (CityFood.InDiet(meal, false, ledger.Diet) ? ledger.FoodCount.PCs : 0) + (CityFood.InDiet(meal, true, ledger.Diet) ? ledger.FoodCount.NPCs : 0);
 				float perDay = eaters * CityFood.MealsPerDay(dayLength, new[] { CityFood.BurnTime(meal) });
 				meals.Add(new Meal { Prefab = meal, PerDay = perDay, Held = ledger.Total(meal) + CityLedger.Get(ledger.OnTheWay, meal), Price = FoodTrade.PriceOf(meal) });
 			}

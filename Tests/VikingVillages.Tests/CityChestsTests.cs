@@ -190,7 +190,7 @@ namespace VikingVillages.Tests
 			Assert.NotNull(CityChests.KeptBy(pantry, sausages));
 			Assert.False(CityChests.KeptBy(pantry, sausages).Overflow);
 			Assert.True(CityChests.KeptBy(anything, sausages).Overflow);
-			Assert.Equal(24 * 20, CityChests.Room(pantry, sausages, 24, 0, 0, 0));
+			Assert.Equal(CityChests.PantryBackupSlots * 20, CityChests.Room(pantry, sausages, 32, 0, 0, 0));
 			Assert.True(CityChests.StoresBackupFood(pantry));
 			Assert.True(CityChests.StoresBackupFood(anything));
 			Assert.False(CityChests.StoresBackupFood(barracks));
@@ -202,6 +202,51 @@ namespace VikingVillages.Tests
 			}
 			Assert.Null(CityChests.KeptBy(pantry, Item("Bread", CityChests.Group.Food, 20)));
 			Assert.NotNull(CityChests.KeptBy(anything, Item("SomethingNew")));
+		}
+
+		/// <summary>
+		/// Checks that the pantry's shares fill its 32 slots - 320 cooked deer meat, 200 raw and 6 slots of backup food
+		/// between all of it, whatever else the chest has free - and that the raw meat past its share waits in the Storage
+		/// Hall
+		/// </summary>
+		[Fact]
+		public void SharesOutThePantry()
+		{
+			CityChests.Kept[] pantry = CityChests.RoleFrom("Cookhouse:2");
+			CityChests.Facts cooked = Item(CityFood.CookedDeerMeat, CityChests.Group.Food, 20);
+			CityChests.Facts raw = Item(CityFood.DeerMeat, CityChests.Group.None, 20);
+			CityChests.Facts sausages = Item("Sausages", CityChests.Group.Food, 20);
+			Assert.Equal(32, CityChests.PantryCookedDeerSlots + CityChests.PantryDeerSlots + CityChests.PantryBackupSlots);
+			Assert.Equal(320, CityChests.Room(pantry, cooked, 32, 0, 0, 0));
+			Assert.Equal(200, CityChests.Room(pantry, raw, 32, 0, 0, 0));
+			// 4 slots of other backup food leave 2 for the sausages, and 6 leave only what fits on their own stacks
+			Assert.Equal(2 * 20, CityChests.Room(pantry, sausages, 32, 4, 0, 0, false, 4));
+			Assert.Equal(5, CityChests.Room(pantry, sausages, 32, 6, 15, 5, false, 6));
+			// A chest fuller than its shares takes only what its free slots hold
+			Assert.Equal(20, CityChests.Room(pantry, sausages, 32, 31, 0, 0, false, 0));
+			CityChests.Kept[] anything = CityChests.RoleFrom("Storage_Hall:10");
+			Assert.True(CityChests.Room(anything, raw, 24, 0, 0, 0) > 0);
+			Assert.True(CityChests.Misplaced(anything, raw));
+			Assert.Null(CityChests.KeptBy(anything, cooked));
+		}
+
+		/// <summary>
+		/// Checks that a building's chests whose shares are worked out from 32 slots are black metal in its blueprint
+		/// </summary>
+		/// <param name="name">The design's file name</param>
+		/// <param name="labels">The chests' roles that are black metal</param>
+		[Theory]
+		[InlineData("Cookhouse", new[] { 1, 2, 4 })]
+		[InlineData("Bakery", new[] { 2 })]
+		[InlineData("Tavern", new[] { 1 })]
+		public void BigStoresAreBlackMetal(string name, int[] labels)
+		{
+			Dictionary<VillageBlueprints.Part, CityStock.Chest> chests = CityStock.ChestsOf(CityLayoutTests.Design(name));
+			foreach (int index in labels)
+			{
+				KeyValuePair<VillageBlueprints.Part, CityStock.Chest> chest = Assert.Single(chests, (KeyValuePair<VillageBlueprints.Part, CityStock.Chest> found) => found.Value.Role == CityChests.RoleName(name, index));
+				Assert.Equal("piece_chest_blackmetal", chest.Key.Prefab);
+			}
 		}
 
 		/// <summary>

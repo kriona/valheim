@@ -162,6 +162,23 @@ namespace VikingVillages
 		internal const int OthersNPCs = Houses * HouseNPCs + CityDesigns.Taverns * TavernNPCs;
 
 		/// <summary>
+		/// The cooked deer meat the Cookhouse's pantry starts with - the city's whole emergency stockpile of it (see
+		/// CityFood.DeerMeatEach), so it's covered from its first day. Declared ahead of Buildings, whose initializer reads
+		/// it
+		/// </summary>
+		internal static readonly int StartingDeerMeat = CountStartingDeerMeat();
+
+		/// <summary>
+		/// Works out the cooked deer meat the Cookhouse's pantry starts with (see StartingDeerMeat), for a PC Jarl
+		/// </summary>
+		/// <returns>How much</returns>
+		private static int CountStartingDeerMeat()
+		{
+			CityFood.CountDiets(false, out int pcs, out int _);
+			return(CityFood.DeerMeatEach * pcs);
+		}
+
+		/// <summary>
 		/// How many lox capes the Weaver Shop's chest of spare clothes starts short of one for every Adventurer, so the
 		/// Weaver has capes to craft from the start (see CityCrafts.Target)
 		/// </summary>
@@ -183,7 +200,7 @@ namespace VikingVillages
 		private static Entry[] WithHouseFood(params Entry[] entries)
 		{
 			List<Entry> all = new List<Entry>(entries);
-			foreach (string item in new[] { "OnionSoup", "CookedLoxMeat", "LoxPie", "Bread", CityFood.Cloudberry, "MeadStaminaMedium", "MeadHealthMedium" })
+			foreach (string item in new[] { "OnionSoup", "CookedLoxMeat", CityFood.CookedDeerMeat, "Bread", CityFood.Cloudberry, "MeadStaminaMedium", "MeadHealthMedium" })
 			{
 				all.Add(F(item, HousePCs, HouseNPCs));
 			}
@@ -203,7 +220,7 @@ namespace VikingVillages
 		/// <summary>
 		/// Each building's chests' starting items in order, by its design's file name. The barracks, taverns and houses
 		/// start with 3 days of food and mead for those who live there, and the Cookhouse's and Bakery's chests of food
-		/// with 3 days more for those outside the barracks, far short of full, so the Chef and Baker have cooking to do
+		/// with 3 days more for those outside the barracks, and the deer meat stockpile (see StartingDeerMeat), far short of full, so the Chef and Baker have cooking to do
 		/// from the start - about 4 days of meals in all, past the 3 a city needs for enough food (see CityFood)
 		/// </summary>
 		internal static readonly Dictionary<string, Entry[][]> Buildings = new Dictionary<string, Entry[][]>(System.StringComparer.OrdinalIgnoreCase)
@@ -213,7 +230,7 @@ namespace VikingVillages
 				{
 					new[] { S("Cloudberry", 2) },
 					new[] { S("BarleyFlour", 2) },
-					new[] { F("LoxPie", OthersPCs, OthersNPCs) },
+					new Entry[0],
 					new[] { F("Bread", OthersPCs, OthersNPCs) },
 					new[] { N("Wood", 50) },
 					Misc(),
@@ -225,7 +242,7 @@ namespace VikingVillages
 				{
 					new[] { S("Onion", 2) },
 					new[] { F("OnionSoup", OthersPCs, OthersNPCs) },
-					new Entry[0],
+					new[] { N(CityFood.CookedDeerMeat, StartingDeerMeat) },
 					new[] { S("LoxMeat", 2) },
 					new[] { F("CookedLoxMeat", OthersPCs, OthersNPCs) },
 					new[] { N("Wood", 50) },
@@ -316,7 +333,7 @@ namespace VikingVillages
 					new[] { S("ArrowFlint", 2) },
 					new[] { F("OnionSoup", BarracksPCs, 0, 0, Slots) },
 					new[] { F("CookedLoxMeat", BarracksPCs, 0, 0, Slots) },
-					new[] { F("LoxPie", BarracksPCs, 0, 0, Slots) },
+					new[] { F(CityFood.CookedDeerMeat, BarracksPCs, 0, 0, Slots) },
 					new[] { F("MeadStaminaMedium", BarracksPCs, 0, 0, CityChests.BarracksMeadSlots), F("MeadHealthMedium", BarracksPCs, 0, 0, CityChests.BarracksMeadSlots) },
 					new[] { F("MeadStaminaMedium", BarracksPCs, 0, CityChests.BarracksMeadSlots, CityChests.BarracksMoreMeadSlots), F("MeadHealthMedium", BarracksPCs, 0, CityChests.BarracksMeadSlots, CityChests.BarracksMoreMeadSlots), F("OnionSoup", BarracksPCs, 0, Slots, CityChests.BarracksMoreSoupSlots) }
 				}
@@ -469,7 +486,7 @@ namespace VikingVillages
 			if (entry.Household)
 			{
 				int size = Mathf.Max(1, stackSize);
-				int left = Mathf.Max(0, CityDeliveries.Target(entry.Item, entry.PCs, entry.NPCs, dayLength, burnTime) - entry.SkipSlots * size);
+				int left = Mathf.Max(0, CityDeliveries.Target(entry.Item, entry.PCs, entry.NPCs, dayLength, burnTime, CityFood.StartingDiet) - entry.SkipSlots * size);
 				return(((entry.Slots > 0) ? Mathf.Min(left, entry.Slots * size) : left));
 			}
 			return((entry.Stacks ? entry.Count * stackSize : entry.Count));

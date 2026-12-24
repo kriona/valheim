@@ -390,6 +390,26 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Finds the chests a cook may fetch raw food for a cooking station from (see FetchesRawFrom) - in a city, only
+		/// those whose raw food cooks into the food the city has the least of (see CityFood.Scarcest), so the Chef cooks
+		/// lox and deer meat evenly
+		/// </summary>
+		/// <param name="station">The station</param>
+		/// <param name="chests">The village's chests the viking may use</param>
+		/// <returns>The chests</returns>
+		private List<Container> RawChests(CookingStation station, List<Container> chests)
+		{
+			List<Container> found = chests.FindAll((Container candidate) => FetchesRawFrom(candidate, station, chests));
+			CityLedger ledger = CityLedger.Of(village);
+			if (ledger == null || found.Count < 2)
+			{
+				return(found);
+			}
+			List<int> held = found.ConvertAll((Container chest) => ledger.Total(station.GetItemConversion(PrefabNames.Of(RawIn(chest, station, chests).m_dropPrefab)).m_to.gameObject.name));
+			return(CityFood.Scarcest(held).ConvertAll((int place) => found[place]));
+		}
+
+		/// <summary>
 		/// Counts how much of a raw food the village's chests hold beyond what they hold back for meals at the cauldron
 		/// (see MealHeld)
 		/// </summary>
@@ -682,11 +702,12 @@ namespace VikingVillages
 			}
 			bool npc = NPCDiet();
 			CityFood.Level level = CityFood.Of(village);
-			if (!CityFood.Eats(PrefabNames.Of(item.m_dropPrefab), npc, ownFoodGone, level != CityFood.Level.Enough))
+			CityFood.Diet diet = CityFood.DietOf(village);
+			if (!CityFood.Eats(PrefabNames.Of(item.m_dropPrefab), npc, ownFoodGone, level, diet))
 			{
 				return(true);
 			}
-			return(npc && CityFood.LeftForPC(PrefabNames.Of(item.m_dropPrefab), level, CityFood.PCFoodLeft(village)));
+			return(npc && CityFood.LeftForPC(PrefabNames.Of(item.m_dropPrefab), level, CityFood.PCFoodLeft(village), diet));
 		}
 
 		/// <summary>

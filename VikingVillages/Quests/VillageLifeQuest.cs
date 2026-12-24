@@ -2046,9 +2046,10 @@ namespace VikingVillages
 				List<ItemDrop.ItemData> stacks = life.humanoid.GetInventory().GetAllItems().FindAll((ItemDrop.ItemData item) => IsCarriedFor(item, CarryQuest));
 				bool city = (life.village != null && life.village.IsCity());
 				bool npc = life.NPCDiet();
+				CityFood.Diet diet = CityFood.DietOf(life.village);
 				foreach (Container candidate in chests)
 				{
-					stacks.AddRange(candidate.GetInventory().GetAllItems().FindAll((ItemDrop.ItemData item) => item.m_dropPrefab != null && !VikingItems.IsCarried(item) && (!city || !VikingFood.IsFood(item) || CityFood.InDiet(PrefabNames.Of(item.m_dropPrefab), npc))));
+					stacks.AddRange(candidate.GetInventory().GetAllItems().FindAll((ItemDrop.ItemData item) => item.m_dropPrefab != null && !VikingItems.IsCarried(item) && (!city || !VikingFood.IsFood(item) || CityFood.InDiet(PrefabNames.Of(item.m_dropPrefab), npc, diet))));
 				}
 				List<QuestFood> foods = QuestGame.FoodsOf(stacks, (ItemDrop.ItemData item) => (IsCarriedFor(item, CarryQuest) ? item.m_stack : Mathf.Max(1, item.m_stack / 2)));
 				QuestSim.Rank(foods, fights, life.DvergrFoodsFirst());

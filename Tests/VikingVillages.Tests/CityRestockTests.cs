@@ -14,13 +14,14 @@ namespace VikingVillages.Tests
 		public void KeepsTheDaysFoodAndMead()
 		{
 			// A day of 1800 seconds and a food lasting 1200, eaten again once 60% worn off, is 2.5 meals, so 3
-			Assert.Equal(3, CityRestock.Kept("CookedLoxMeat", false, 1800f, 1200f));
-			Assert.Equal(1, CityRestock.Kept("LoxPie", false, 1800f, 3000f));
-			Assert.Equal(0, CityRestock.Kept("CookedLoxMeat", true, 1800f, 1200f));
-			Assert.Equal(3, CityRestock.Kept("Bread", true, 1800f, 1200f));
-			Assert.Equal(0, CityRestock.Kept("Bread", false, 1800f, 1200f));
-			Assert.Equal(CityRestock.MeadKept, CityRestock.Kept(CityRestock.Mead, true, 1800f, 0f));
-			Assert.Equal(0, CityRestock.Kept("MeadStaminaMedium", false, 1800f, 0f));
+			Assert.Equal(3, CityRestock.Kept("CookedLoxMeat", false, 1800f, 1200f, CityFood.Diet.Deer));
+			Assert.Equal(1, CityRestock.Kept(CityFood.CookedDeerMeat, false, 1800f, 3000f, CityFood.Diet.Deer));
+			Assert.Equal(0, CityRestock.Kept(CityFood.CookedDeerMeat, false, 1800f, 3000f, CityFood.Diet.Feast));
+			Assert.Equal(0, CityRestock.Kept("CookedLoxMeat", true, 1800f, 1200f, CityFood.Diet.Deer));
+			Assert.Equal(3, CityRestock.Kept("Bread", true, 1800f, 1200f, CityFood.Diet.Deer));
+			Assert.Equal(0, CityRestock.Kept("Bread", false, 1800f, 1200f, CityFood.Diet.Deer));
+			Assert.Equal(CityRestock.MeadKept, CityRestock.Kept(CityRestock.Mead, true, 1800f, 0f, CityFood.Diet.Deer));
+			Assert.Equal(0, CityRestock.Kept("MeadStaminaMedium", false, 1800f, 0f, CityFood.Diet.Deer));
 		}
 
 		/// <summary>
@@ -29,11 +30,11 @@ namespace VikingVillages.Tests
 		[Fact]
 		public void TakesWhatItsShortOf()
 		{
-			Assert.Equal(2, CityRestock.Wanted(CityRestock.Mead, false, 1800f, 0f, 0, 10));
-			Assert.Equal(1, CityRestock.Wanted(CityRestock.Mead, false, 1800f, 0f, 1, 10));
-			Assert.Equal(0, CityRestock.Wanted(CityRestock.Mead, false, 1800f, 0f, 3, 10));
-			Assert.Equal(2, CityRestock.Wanted("OnionSoup", false, 1800f, 1200f, 1, 10));
-			Assert.Equal(1, CityRestock.Wanted("OnionSoup", false, 1800f, 1200f, 0, 1));
+			Assert.Equal(2, CityRestock.Wanted(CityRestock.Mead, false, 1800f, 0f, 0, 10, CityFood.Diet.Deer));
+			Assert.Equal(1, CityRestock.Wanted(CityRestock.Mead, false, 1800f, 0f, 1, 10, CityFood.Diet.Deer));
+			Assert.Equal(0, CityRestock.Wanted(CityRestock.Mead, false, 1800f, 0f, 3, 10, CityFood.Diet.Deer));
+			Assert.Equal(2, CityRestock.Wanted("OnionSoup", false, 1800f, 1200f, 1, 10, CityFood.Diet.Deer));
+			Assert.Equal(1, CityRestock.Wanted("OnionSoup", false, 1800f, 1200f, 0, 1, CityFood.Diet.Deer));
 		}
 
 		/// <summary>
@@ -58,7 +59,7 @@ namespace VikingVillages.Tests
 		[Fact]
 		public void BarracksChestsKeepWhatsRestocked()
 		{
-			foreach (string item in new[] { CityRestock.Mead, "OnionSoup", "CookedLoxMeat", "LoxPie" })
+			foreach (string item in new[] { CityRestock.Mead, "OnionSoup", "CookedLoxMeat", CityFood.CookedDeerMeat })
 			{
 				bool kept = false;
 				for (int i = 3; i <= 7; i++)

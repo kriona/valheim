@@ -84,7 +84,7 @@ namespace VikingVillages.Tests
 		[Fact]
 		public void CityVikingsStartWithTheirDiet()
 		{
-			Assert.Same(CityFood.PCDiet, VikingStartFood.StartFoods(4, true, false));
+			Assert.Same(CityFood.DeerDiet, VikingStartFood.StartFoods(4, true, false));
 			Assert.Same(CityFood.NPCDiet, VikingStartFood.StartFoods(4, true, true));
 			Assert.Same(VikingStartFood.FoodsFor(4), VikingStartFood.StartFoods(4, false, false));
 			Assert.Same(VikingStartFood.FoodsFor(4), VikingStartFood.StartFoods(4, false, true));
@@ -94,7 +94,7 @@ namespace VikingVillages.Tests
 			Assert.Equal(new KeyValuePair<string, int>("Bread", 2), carried[1]);
 			Assert.Equal(new KeyValuePair<string, int>(CityFood.Cloudberry, 2), carried[2]);
 			Assert.Equal(3, carried.Count);
-			Assert.True(VikingStartFood.EatenCount >= CityFood.PCDiet.Length);
+			Assert.True(VikingStartFood.EatenCount >= CityFood.DeerDiet.Length);
 		}
 	}
 }

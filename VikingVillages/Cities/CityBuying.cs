@@ -45,10 +45,9 @@ namespace VikingVillages
 
 		/// <summary>
 		/// What the city's cooks make its meals from, besides the cloudberries its vikings eat as they are (see
-		/// CityFood.DietFood) - onions for the soup, lox meat to cook and bake into pies, and the barley and its flour for
-		/// the bread and pies
+		/// CityFood.DietFood) - onions for the soup, lox and deer meat to cook, and the barley and its flour for the bread
 		/// </summary>
-		internal static readonly string[] CookedFrom = { "Onion", "LoxMeat", "Barley", "BarleyFlour" };
+		internal static readonly string[] CookedFrom = { "Onion", "LoxMeat", CityFood.DeerMeat, "Barley", "BarleyFlour" };
 
 		/// <summary>
 		/// Checks whether an item feeds the city - a food its vikings eat (see CityFood.DietFood) or what its cooks make

@@ -157,9 +157,9 @@ namespace VikingVillages.Tests
 		[Fact]
 		public void PCVikingsEatTheDvergrFoods()
 		{
-			Assert.True(CityFood.InDiet("MeatPlatter", false));
-			Assert.False(CityFood.InDiet("MeatPlatter", true));
-			Assert.True(CityFood.CityMeal("HoneyGlazedChicken"));
+			Assert.True(CityFood.InDiet("MeatPlatter", false, CityFood.Diet.Deer));
+			Assert.False(CityFood.InDiet("MeatPlatter", true, CityFood.Diet.Deer));
+			Assert.True(CityFood.CityMeal("HoneyGlazedChicken", CityFood.Diet.Deer));
 			CityChests.Kept[] tavern = CityChests.RoleFrom(CityChests.RoleName(CityDesigns.TavernName, 0));
 			CityChests.Kept kept = CityChests.KeptBy(tavern, new CityChests.Facts { Prefab = "MisthareSupreme", MaxStack = 10 });
 			Assert.NotNull(kept);

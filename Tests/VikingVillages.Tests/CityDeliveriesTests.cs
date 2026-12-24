@@ -74,7 +74,7 @@ namespace VikingVillages.Tests
 			Assert.NotNull(kept);
 			int limit = CityChests.Limit(keeps, kept, 24, 50);
 			Assert.Equal(CityChests.ServedCloudberries, limit);
-			Assert.True(CityDeliveries.Target(CityFood.Cloudberry, 0, CityStock.TavernNPCs, 1800f, 900f) <= limit);
+			Assert.True(CityDeliveries.Target(CityFood.Cloudberry, 0, CityStock.TavernNPCs, 1800f, 900f, CityFood.Diet.Deer) <= limit);
 		}
 
 		/// <summary>
@@ -154,12 +154,27 @@ namespace VikingVillages.Tests
 		public void StocksThreeDays()
 		{
 			// Eaten every 600 seconds of a 1800-second day - 3 a day each
-			Assert.Equal(3 * 3 * 4, CityDeliveries.Target("CookedLoxMeat", 4, 2, 1800f, 1000f));
-			Assert.Equal(3 * 3 * 6, CityDeliveries.Target("OnionSoup", 4, 2, 1800f, 1000f));
-			Assert.Equal(3 * 3 * 2, CityDeliveries.Target("Bread", 4, 2, 1800f, 1000f));
-			Assert.Equal(3 * 3 * 2, CityDeliveries.Target(CityFood.Cloudberry, 4, 2, 1800f, 1000f));
-			Assert.Equal(3 * 6, CityDeliveries.Target("MeadHealthMedium", 4, 2, 1800f, 0f));
-			Assert.Equal(0, CityDeliveries.Target("LoxPie", 0, 2, 1800f, 1000f));
+			Assert.Equal(3 * 3 * 4, CityDeliveries.Target("CookedLoxMeat", 4, 2, 1800f, 1000f, CityFood.Diet.Deer));
+			Assert.Equal(3 * 3 * 6, CityDeliveries.Target("OnionSoup", 4, 2, 1800f, 1000f, CityFood.Diet.Deer));
+			Assert.Equal(3 * 3 * 2, CityDeliveries.Target("Bread", 4, 2, 1800f, 1000f, CityFood.Diet.Deer));
+			Assert.Equal(3 * 3 * 2, CityDeliveries.Target(CityFood.Cloudberry, 4, 2, 1800f, 1000f, CityFood.Diet.Deer));
+			Assert.Equal(3 * 6, CityDeliveries.Target("MeadHealthMedium", 4, 2, 1800f, 0f, CityFood.Diet.Deer));
+			Assert.Equal(0, CityDeliveries.Target(CityFood.CookedDeerMeat, 0, 2, 1800f, 1000f, CityFood.Diet.Deer));
+		}
+
+		/// <summary>
+		/// Checks that the Chef delivers the cooked deer meat on the deer diet, and on the feast diet it stays in the
+		/// pantry with no household short of it
+		/// </summary>
+		[Fact]
+		public void DeliversDeerMeatOnTheDeerDiet()
+		{
+			Assert.Contains(CityFood.CookedDeerMeat, CityDeliveries.Delivers(CityProfessions.Profession.Chef));
+			Assert.True(CityDeliveries.GoesOut(CityFood.CookedDeerMeat, CityFood.Diet.Deer));
+			Assert.False(CityDeliveries.GoesOut(CityFood.CookedDeerMeat, CityFood.Diet.Feast));
+			Assert.True(CityDeliveries.GoesOut("CookedLoxMeat", CityFood.Diet.Feast));
+			Assert.Equal(3 * 3 * 4, CityDeliveries.Target(CityFood.CookedDeerMeat, 4, 2, 1800f, 1000f, CityFood.Diet.Deer));
+			Assert.Equal(0, CityDeliveries.Target(CityFood.CookedDeerMeat, 4, 2, 1800f, 1000f, CityFood.Diet.Feast));
 		}
 
 		/// <summary>

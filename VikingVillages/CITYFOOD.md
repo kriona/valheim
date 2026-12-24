@@ -9,17 +9,19 @@ A chest is named `Building:index`, in the order `CityChests.Roles` lists them.
 1. Farmers and Farm Guards grow onions, barley and flax on the two farms outside the gates. The harvest goes to the Farmhouse chests
 2. Farmers put barley in the farms' 10 windmills. The Baker empties them, and the flour goes to the Bakery's flour chest
 3. Lox come from the farms' pens, slaughtered by Farmers and Farm Guards, and from hunt quests. The meat goes to the Cookhouse's lox meat chest
-4. Cloudberries come from forage quests and go to the Bakery, for the lox meat pies and the NPC Vikings
-5. The Chef fetches onions from the Farmhouse, cooks lox meat and makes onion soup
-6. The Baker makes bread and lox meat pies
+4. Cloudberries come from forage quests and go to the Bakery, for the NPC Vikings
+5. The Chef fetches onions from the Farmhouse, cooks lox and deer meat, whichever the city has less of cooked first (`RawChests`), and makes onion soup
+6. The Baker makes bread
 7. The Chef and Baker deliver meals to the barracks, taverns and houses
 8. Vikings eat from the chests at home, or from any chest when home has nothing
 9. A Wandering Trader or Dvergr envoy gives the city their food when food is low, and the Merchant trades for meals at a Plains village
 
 | Diet | Foods |
 | --- | --- |
-| PC: PC Vikings and Farmers (`CityFood.OnPCDiet`) | Onion Soup, Cooked Lox Meat, Lox Meat Pie - and the Dvergr foods ahead of these while there are any |
+| PC: PC Vikings and Farmers (`CityFood.OnPCDiet`) | Onion Soup, Cooked Lox Meat, Cooked Deer Meat - and the Dvergr foods ahead of these while there are any |
 | NPC: the other NPC Vikings | Onion Soup, Bread, Cloudberries |
+
+The PC diet's third food goes by the city's diet, kept in its ledger (`CityFood.Diet`). Every city is on the deer diet, and nothing switches one to the feast diet yet. On the feast diet the third food is the Plains feast. The city then keeps 5 cooked deer meat for each viking on the PC diet, not counted as food and eaten only while food is very low (`CityFood.DeerMeatKept`).
 
 A viking on the PC diet eats cloudberries only to fill a free place when none of its own food can (`FindFoodChest`).
 
@@ -41,18 +43,18 @@ Something a chest keeps by name goes only into the chests that name it, never in
 | Farmhouse:9 | Lox meat, pelts and trophies passing through |
 | Cookhouse:0 | Onion |
 | Cookhouse:1 | Onion Soup |
-| Cookhouse:2 | The pantry: backup food |
+| Cookhouse:2 | The pantry: 16 slots of cooked deer meat, 10 of raw deer meat and 6 of backup food, all of it together |
 | Cookhouse:3 | Lox Meat |
 | Cookhouse:4 | Cooked Lox Meat |
 | Cookhouse:5 | Wood |
 | Bakery:0 | Cloudberries |
 | Bakery:1 | Barley Flour - the only chest that takes flour |
-| Bakery:2 | Lox Meat Pie |
+| Bakery:2 | Lox Meat Pie - signed for the feasts, and empty since no one makes pies |
 | Bakery:3 | Bread |
 | Bakery:4 | Wood, bread dough and unbaked pies |
 | Bakery:6 | 40 lox meat for the pies |
 
-The last two chests of the Storage Hall take the backup food the pantry has no room for.
+The last two chests of the Storage Hall take the backup food and raw deer meat the pantry has no room for. The Maintenance Worker moves the deer meat to the pantry once it has room.
 
 ## How the City Judges "Enough"
 
@@ -186,7 +188,7 @@ Farmers and the Baker fill windmills, every 20s by day (`FindMillWork`):
 - Below 50, the flour stays inside until someone uses its empty switch
 - The Baker and the Maintenance Worker empty windmills. They use the switch and pick up flour within 4m of the output (`EmptyOut`, `PickUpMade`)
 - The Baker goes to a windmill only when the load plus the flour inside reaches half a windmill (`MillTripWorth`), or for any flour inside while Bakery:1 is short (`MillLeast`)
-- Bakery:1 is short while it holds less than a day's baking or less than a stack (`MillLeast`, `DayBakingFlour`). A day's baking is the flour for a day of the bread and lox pies the city's vikings eat
+- Bakery:1 is short while it holds less than a day's baking or less than a stack (`MillLeast`, `DayBakingFlour`). A day's baking is the flour for a day of the bread the city's vikings eat
 - The Maintenance Worker goes to the windmill with the most flour inside and lying at its output, once that's half a windmill, or any while Bakery:1 is short, up to Bakery:1's room (`FindFlourWork`). While it's short, they go on to the next windmill holding flour as soon as they're done, each windmill once a round. Their test-log total of round sizes is "Windmill rounds by the Maintenance Worker, by trips". It's their chore after the fires, lights and repairs, ahead of sorting the chests. They skip a windmill with an enemy within 20m. Their test-log total is "Windmills emptied by the Maintenance Worker"
 
 ### When the Baker Goes
@@ -264,7 +266,7 @@ A city picks its quests at any hour, and they set out until 14:24 (`VillageQuest
 - A trip takes 2 Foragers, or 1 to the Meadows when no more can be spared (`CityQuests.ForageParty`). They pick as many plants as the chests have room for, up to 12 each - about 400 cloudberries between 2. Between trips for the same plant they rest a quarter of a day
 - With 3 Foragers, 2 can be out for cloudberries while the third is out alone for raspberries or dandelions
 - In Plains-27 and Plains-28, a cloudberry trip about every other day took the city from 270 cloudberries to over 1,100 within a week and then held it between 850 and 1,400, with about 160 used a day
-- Every viking eating their whole diet would use about 230 a day (95 lox meat pies at 2 each and 40 eaten), more than the 200 or so a trip every other day brings
+- The NPC Vikings eat about 40 a day, well under the 200 or so a trip every other day brings
 - A city's Foragers pick nothing wild on its ground (`CityChores.PicksWild`)
 - At home they leave the honey to the Brewer. Only with no one working as Brewer do they take a beehive's honey first once it holds 3 (`FindRipeHoneyWork`). Otherwise the PC Forager takes up another profession for the day and still goes on the forage quests, unless they took up Hunter or Farmer while food is very low. The NPC Foragers have free time
 - The PC Forager goes first for cloudberries, and the NPC Foragers for raspberries and dandelions. PC vikings who took up Forager for the day come next, then whoever is left (`CityQuests.ForageOrder`)
@@ -275,16 +277,16 @@ A city picks its quests at any hour, and they set out until 14:24 (`VillageQuest
 
 When a Wandering Trader is in town, the Merchant buys anything a chest keeps by name that has under 2 stacks, then under a quarter full, up to half full, with the coins past 500 (`CityTradeWants`). They never buy the meals the cooks deliver or the treasure the city sells.
 
-- While food is low, the Merchant buys only what the cooks make food from: onions, lox meat, barley and barley flour (`CityBuying.BuysWhileLow`). A trader gives the city all their other food (`FoodGiftJob`, or `EnvoyLife.RunPartyGift` for a Dvergr trader)
+- While food is low, the Merchant buys only what the cooks make food from: onions, lox meat, deer meat, barley and barley flour (`CityBuying.BuysWhileLow`). A trader gives the city all their other food (`FoodGiftJob`, or `EnvoyLife.RunPartyGift` for a Dvergr trader)
 - While food is low, the Merchant's shop buys Bread, Cooked Lox Meat and Onion Soup from players, the cheapest a meal first, as many as bring the city back to 3 days less the meals on the way (`CityWorkOrders.MealsToBuy`), spending the 500 coins kept back for food
-- The Merchant sells the trader barley and onions past half of what their chests can hold, or past what the fields hold back to plant with when that's more (`CityTraderDeal.FoodSale`). They sell onion soup, cooked lox meat, lox meat pie and bread by the same rule, but only while food is enough
+- The Merchant sells the trader barley and onions past half of what their chests can hold, or past what the fields hold back to plant with when that's more (`CityTraderDeal.FoodSale`). They sell onion soup, cooked lox meat and bread by the same rule, but only while food is enough. They never sell cooked deer meat
 - A trader sells one whole stack at a time. Plains traders sell Bread at 25 and Cooked Lox Meat at 20, Mountains traders Onion Soup at 18 (`TraderStock`)
 
 ### Trading at a Village
 
 While food is low, the Merchant and an Adventurer go to a Plains village to trade for meals (`CityFoodTrips`, see [A City's Meals](QUESTS.md#a-citys-meals) in QUESTS.md).
 
-- They go for onion soup, cooked lox meat, lox meat pies and bread, a meal at a time of the one the city has the fewest days of (`Basket`). The count takes in every chest, what's carried and lying about, and what quests out bring home
+- They go for onion soup, cooked lox meat, cooked deer meat and bread, a meal at a time of the one the city has the fewest days of (`Basket`). The count takes in every chest, what's carried and lying about, and what quests out bring home
 - A meal costs a coin for every 5 of its health and stamina (`FoodTrade.PriceOf`). They pay with any coins, the 500 kept back included, then with the treasure the city sells (`Payment`)
 - The village gives nothing up, as on any trip to trade at a village
 - The hunts and forages are picked first. Then the trip for meals or the one for barley, whichever brings home more food for the time it takes (`BarleyFirst`), 5 barley counting as a meal. Neither is picked while the other is out (`VillageQuests.FoodTrips`)
@@ -311,7 +313,7 @@ A Hunter's own chores hardly ever find work in a city, so a Hunter nearly always
 
 ## Deliveries
 
-- The Chef delivers Onion Soup and Cooked Lox Meat. The Baker delivers Bread, Lox Meat Pies and Cloudberries (`CityDeliveries`)
+- The Chef delivers Onion Soup, Cooked Lox Meat and Cooked Deer Meat. The Baker delivers Bread and Cloudberries (`CityDeliveries`)
 - While food is low, the Chef's trip also carries backup food from the pantry, a day of meals for those on the PC diet at each place (`CityDeliveries.CarriesBackup`)
 - The Baker keeps back 100 cloudberries for the pies, a hold-back in the city's ledger (`KeptBack`)
 - The Brewer leaves the Bakery the cloudberries for a day of the pies the city's Vikings eat, and at least those 100, and takes none of those delivered (`BrewerLeaves`)

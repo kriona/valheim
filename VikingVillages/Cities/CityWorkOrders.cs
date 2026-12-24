@@ -125,7 +125,7 @@ namespace VikingVillages
 			int onTheWay = 0;
 			foreach (KeyValuePair<string, int> item in ledger.OnTheWay)
 			{
-				onTheWay += (CityFood.CityMeal(item.Key) ? item.Value : 0);
+				onTheWay += (CityFood.CityMeal(item.Key, ledger.Diet) ? item.Value : 0);
 			}
 			int wanted = (int)System.Math.Ceiling(days * ledger.FoodCount.PerDay);
 			return(System.Math.Max(0, wanted - ledger.FoodCount.Food - onTheWay));

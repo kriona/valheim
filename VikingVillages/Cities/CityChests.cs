@@ -70,7 +70,7 @@ namespace VikingVillages
 		/// Served), and the barracks' food chests all but the bread, which its PC vikings don't eat. The cloudberries the
 		/// Baker delivers too are kept as a count instead (see ServedCloudberries)
 		/// </summary>
-		internal static readonly string[] DeliveredFood = { "Bread", "OnionSoup", "CookedLoxMeat", "LoxPie", "MeadStaminaMedium", "MeadHealthMedium" };
+		internal static readonly string[] DeliveredFood = { "Bread", "OnionSoup", "CookedLoxMeat", CityFood.CookedDeerMeat, "MeadStaminaMedium", "MeadHealthMedium" };
 
 		/// <summary>
 		/// The most cloudberries for the NPC vikings who live there a misc chest or tavern keeps - 2 stacks, past the 3
@@ -165,6 +165,17 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Keeps a group of items with no home of their own in up to a number of slots between them
+		/// </summary>
+		/// <param name="group">The group</param>
+		/// <param name="slots">The most slots they all fill together</param>
+		/// <returns>What's kept</returns>
+		private static Kept GS(Group group, int slots)
+		{
+			return(new Kept { Group = group, Slots = slots });
+		}
+
+		/// <summary>
 		/// Keeps a group of items with no home of their own only past what its main chests take
 		/// </summary>
 		/// <param name="group">The group</param>
@@ -215,8 +226,21 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// The slots of the Cookhouse's pantry, a black metal chest of 32, that the cooked deer meat, the raw deer meat and
+		/// the backup food each fill at most, so none takes another's
+		/// </summary>
+		internal const int PantryCookedDeerSlots = 16;
+		internal const int PantryDeerSlots = 10;
+		internal const int PantryBackupSlots = 6;
+
+		/// <summary>
+		/// The raw deer meat each of the Storage Hall's chests for anything keeps until the pantry has room for it
+		/// </summary>
+		private const int DeerMeatPassing = 100;
+
+		/// <summary>
 		/// The slots of the barracks' chest of meads and its chest of mixed food, which with its chests of onion soup,
-		/// cooked lox meat and lox meat pies hold 3 days of food and mead for its PC vikings (see CityStock) - each mead
+		/// cooked lox meat and cooked deer meat hold 3 days of food and mead for its PC vikings (see CityStock) - each mead
 		/// filling half its chest, and the rest of each mead and of the onion soup in the mixed food
 		/// </summary>
 		internal const int BarracksMeadSlots = 12;
@@ -302,9 +326,8 @@ namespace VikingVillages
 				{
 					All("Onion"),
 					All("OnionSoup"),
-					// The pantry, keeping the city's backup food (see CityFood.BackupFood) - on the ground floor beside the
-					// lowest of the stacked chests, so it comes third
-					new[] { G(Group.Food) },
+					// The pantry, keeping the deer meat and the city's backup food (see CityFood.BackupFood)
+					new[] { S(CityFood.CookedDeerMeat, PantryCookedDeerSlots), S(CityFood.DeerMeat, PantryDeerSlots), GS(Group.Food, PantryBackupSlots) },
 					All("LoxMeat"),
 					All("CookedLoxMeat"),
 					new[] { N("Wood", 200) },
@@ -339,9 +362,9 @@ namespace VikingVillages
 					All("Obsidian", "Crystal", "WolfFang", "JuteRed", "LeatherScraps", "ElderBark", "Entrails", "Ooze", "Chain", "WitheredBone", "ArrowFlint", "BoneFragments", "Ectoplasm").Concat(new[] { N(CityExcess.TarPrefab, CityExcess.TarWanted), N(CityEnvoyTrade.MarblePrefab, CityEnvoyTrade.StockKept), N(CityEnvoyTrade.YggdrasilPrefab, CityEnvoyTrade.StockKept) }).ToArray(),
 					System.Array.ConvertAll(Resources, O),
 					System.Array.ConvertAll(Resources, O),
-					// The backup food the pantry has no room for
-					new[] { G(Group.Anything), GO(Group.Food) },
-					new[] { G(Group.Anything), GO(Group.Food) }
+					// The deer meat and backup food the pantry has no room for
+					new[] { G(Group.Anything), GO(Group.Food), PN(CityFood.DeerMeat, DeerMeatPassing) },
+					new[] { G(Group.Anything), GO(Group.Food), PN(CityFood.DeerMeat, DeerMeatPassing) }
 				}
 			},
 			{
@@ -402,7 +425,7 @@ namespace VikingVillages
 					All("ArrowFlint", "ArrowWood", "ArrowBronze"),
 					All("OnionSoup").Concat(new[] { BackupServed() }).ToArray(),
 					All("CookedLoxMeat").Concat(new[] { BackupServed() }).ToArray(),
-					All("LoxPie").Concat(new[] { BackupServed() }).ToArray(),
+					All(CityFood.CookedDeerMeat).Concat(new[] { BackupServed() }).ToArray(),
 					new[] { S("MeadStaminaMedium", BarracksMeadSlots), S("MeadHealthMedium", BarracksMeadSlots) },
 					new[] { S("MeadStaminaMedium", BarracksMoreMeadSlots), S("MeadHealthMedium", BarracksMoreMeadSlots), S("OnionSoup", BarracksMoreSoupSlots) }.Concat(DvergrFood()).ToArray()
 				}
@@ -630,7 +653,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Works out how many of an item a chest with a role takes - none when it doesn't keep it, or keeps it only as
-		/// it's delivered and it isn't, otherwise what fits on its stacks and in its empty slots, up to the most it keeps
+		/// it's delivered and it isn't, otherwise what fits on its stacks and in its empty slots, up to the most it keeps,
+		/// a group kept in so many slots counting all its items' together
 		/// </summary>
 		/// <param name="keeps">The chest's role</param>
 		/// <param name="item">The item</param>
@@ -639,16 +663,28 @@ namespace VikingVillages
 		/// <param name="held">How many of the item it holds</param>
 		/// <param name="stackRoom">How many more its unfinished stacks of the item take</param>
 		/// <param name="delivering">Whether the item is being delivered to the chest</param>
+		/// <param name="groupUsed">How many of its slots hold items of the group the item is kept by</param>
 		/// <returns>How many fit</returns>
-		internal static int Room(Kept[] keeps, Facts item, int slots, int used, int held, int stackRoom, bool delivering = false)
+		internal static int Room(Kept[] keeps, Facts item, int slots, int used, int held, int stackRoom, bool delivering = false, int groupUsed = 0)
 		{
 			Kept kept = KeptBy(keeps, item);
 			if (kept == null || (kept.Delivered && !delivering))
 			{
 				return(0);
 			}
-			int fits = stackRoom + Mathf.Max(0, slots - used) * Mathf.Max(1, item.MaxStack);
+			int free = (LimitsGroup(kept) ? Mathf.Min(slots - used, kept.Slots - groupUsed) : slots - used);
+			int fits = stackRoom + Mathf.Max(0, free) * Mathf.Max(1, item.MaxStack);
 			return(Mathf.Max(0, Mathf.Min(fits, Limit(keeps, kept, slots, item.MaxStack) - held)));
+		}
+
+		/// <summary>
+		/// Checks whether an entry keeps a group in a number of slots its items share, like the pantry's backup food
+		/// </summary>
+		/// <param name="kept">The entry</param>
+		/// <returns>True when it does</returns>
+		private static bool LimitsGroup(Kept kept)
+		{
+			return(kept.Item == null && kept.Slots > 0);
 		}
 
 		/// <summary>
@@ -1032,8 +1068,10 @@ namespace VikingVillages
 			string prefab = ((item.m_dropPrefab != null) ? PrefabNames.Of(item.m_dropPrefab) : null);
 			int held = 0;
 			int stackRoom = 0;
+			int groupUsed = 0;
 			foreach (ItemDrop.ItemData stored in store.GetAllItems())
 			{
+				groupUsed += ((LimitsGroup(kept) && KeptBy(keeps, FactsOf(stored)) == kept) ? 1 : 0);
 				if (StackMerge.SameStack(stored, item))
 				{
 					held += stored.m_stack;
@@ -1044,7 +1082,7 @@ namespace VikingVillages
 					held += stored.m_stack;
 				}
 			}
-			return(Room(keeps, facts, store.m_width * store.m_height, store.m_inventory.Count, held, stackRoom, delivering));
+			return(Room(keeps, facts, store.m_width * store.m_height, store.m_inventory.Count, held, stackRoom, delivering, groupUsed));
 		}
 
 		/// <summary>

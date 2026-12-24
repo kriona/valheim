@@ -458,7 +458,7 @@ namespace VikingVillages
 					chestTried = true;
 					fetchMiss = null;
 					List<Container> chests = life.UsableChests();
-					chest = life.Nearest(chests.FindAll((Container candidate) => life.FetchesRawFrom(candidate, roomy, chests)));
+					chest = life.Nearest(life.RawChests(roomy, chests));
 					if (chest == null)
 					{
 						// With no chest holding any, another viking of the village who carries some may hand it over

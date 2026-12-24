@@ -446,7 +446,7 @@ namespace VikingVillages
 			}
 			Inventory store = chest.GetInventory();
 			int took = 0;
-			foreach (string prefab in CityRespawnAid.Items)
+			foreach (string prefab in CityRespawnAid.Items(CityFood.DietOf(village)))
 			{
 				int wanted = CityRespawnAid.Short(AidHas(prefab));
 				ItemDrop.ItemData stored;
@@ -625,16 +625,17 @@ namespace VikingVillages
 			bool shortOf = false;
 			bool ownGiven = false;
 			int thrown = 0;
-			for (int i = 0; i < CityRespawnAid.Items.Length; i++)
+			string[] items = CityRespawnAid.Items(CityFood.DietOf(village));
+			for (int i = 0; i < items.Length; i++)
 			{
-				string prefab = CityRespawnAid.Items[i];
+				string prefab = items[i];
 				CityRespawnAid.Split(AidCarried(prefab), OwnCount(prefab), out int fromCarried, out int fromOwn);
 				int given = RemoveAid(prefab, fromCarried, true) + RemoveAid(prefab, fromOwn, false);
 				shortOf |= (given < CityRespawnAid.Each);
 				ownGiven |= (fromOwn > 0);
 				if (given > 0)
 				{
-					ThrowAid(prefab, given, from, player, i);
+					ThrowAid(prefab, given, from, player, i - (items.Length - 1) * 0.5f);
 					thrown += given;
 				}
 			}
@@ -690,8 +691,8 @@ namespace VikingVillages
 		/// <param name="count">How many</param>
 		/// <param name="from">Where they leave the viking's hand</param>
 		/// <param name="player">The player</param>
-		/// <param name="index">Which of the items they are</param>
-		private void ThrowAid(string prefab, int count, Vector3 from, Player player, int index)
+		/// <param name="place">Their place in the row the items land in, from its middle</param>
+		private void ThrowAid(string prefab, int count, Vector3 from, Player player, float place)
 		{
 			ItemDrop.ItemData item = ItemOf(prefab);
 			if (item == null)
@@ -702,7 +703,7 @@ namespace VikingVillages
 			toward.y = 0f;
 			toward = ((toward.sqrMagnitude > 0.01f) ? toward.normalized : player.transform.forward);
 			Vector3 side = Vector3.Cross(Vector3.up, toward);
-			float spread = (index - (CityRespawnAid.Items.Length - 1) * 0.5f) * AidLandApart;
+			float spread = place * AidLandApart;
 			Vector3 land = player.transform.position + toward * AidLandAhead + side * spread + Vector3.up * 0.2f;
 			ItemDrop drop = ItemDrop.DropItem(item, count, from, Quaternion.Euler(0f, Random.Range(0f, 360f), 0f));
 			if (drop == null)
@@ -883,7 +884,7 @@ namespace VikingVillages
 				}
 				int has = 0;
 				List<string> shortOf = new List<string>();
-				foreach (string prefab in CityRespawnAid.Items)
+				foreach (string prefab in CityRespawnAid.Items(CityFood.DietOf(life.village)))
 				{
 					has += Mathf.Min(life.AidHas(prefab), CityRespawnAid.Each);
 					if (CityRespawnAid.Short(life.AidHas(prefab)) > 0)

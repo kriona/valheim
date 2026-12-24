@@ -449,16 +449,17 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
-		/// Checks that the city's food covers the meals it makes and what they're made from, but not the Dvergr foods, and
-		/// has a line for each
+		/// Checks that the city's food covers the meals it makes and what they're made from, but not the deer meat it
+		/// stockpiles or the Dvergr foods, and has a line for each
 		/// </summary>
 		[Fact]
 		public void CityFoodCoversTheMeals()
 		{
-			foreach (string meal in CityFood.PCDiet.Concat(CityFood.NPCMeals).Concat(new[] { "Barley", "Onion" }))
+			foreach (string meal in CityFood.DeerDiet.Where((string food) => food != CityFood.CookedDeerMeat).Concat(CityFood.NPCMeals).Concat(new[] { "Barley", "Onion" }))
 			{
 				Assert.Contains(meal, TraderStock.CityFoodBought);
 			}
+			Assert.DoesNotContain(CityFood.CookedDeerMeat, TraderStock.CityFoodBought);
 			foreach (string dvergr in CityFood.DvergrFoods)
 			{
 				Assert.DoesNotContain(dvergr, TraderStock.CityFoodBought);

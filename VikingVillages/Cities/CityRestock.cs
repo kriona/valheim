@@ -35,14 +35,15 @@ namespace VikingVillages
 		/// <param name="npc">Whether it's an NPC viking</param>
 		/// <param name="dayLength">How long a day lasts, in seconds</param>
 		/// <param name="burnTime">How long the item lasts as a food, in seconds, or 0 for one that isn't a food</param>
+		/// <param name="diet">The city's diet</param>
 		/// <returns>How many, 0 for anything it doesn't keep</returns>
-		internal static int Kept(string prefab, bool npc, float dayLength, float burnTime)
+		internal static int Kept(string prefab, bool npc, float dayLength, float burnTime, CityFood.Diet diet)
 		{
 			if (prefab == Mead)
 			{
 				return(MeadKept);
 			}
-			return(CityFood.InDiet(prefab, npc) ? UnityEngine.Mathf.CeilToInt(CityFood.MealsPerDay(dayLength, new[] { burnTime })) : 0);
+			return(CityFood.InDiet(prefab, npc, diet) ? UnityEngine.Mathf.CeilToInt(CityFood.MealsPerDay(dayLength, new[] { burnTime })) : 0);
 		}
 
 		/// <summary>
@@ -54,10 +55,11 @@ namespace VikingVillages
 		/// <param name="burnTime">How long the item lasts as a food, in seconds, or 0 for one that isn't a food</param>
 		/// <param name="carried">How many of it the viking has of its own</param>
 		/// <param name="inChest">How many the chest holds</param>
+		/// <param name="diet">The city's diet</param>
 		/// <returns>How many it takes</returns>
-		internal static int Wanted(string prefab, bool npc, float dayLength, float burnTime, int carried, int inChest)
+		internal static int Wanted(string prefab, bool npc, float dayLength, float burnTime, int carried, int inChest, CityFood.Diet diet)
 		{
-			return(UnityEngine.Mathf.Clamp(Kept(prefab, npc, dayLength, burnTime) - carried, 0, inChest));
+			return(UnityEngine.Mathf.Clamp(Kept(prefab, npc, dayLength, burnTime, diet) - carried, 0, inChest));
 		}
 	}
 }

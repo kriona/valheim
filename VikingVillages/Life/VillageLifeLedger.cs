@@ -15,7 +15,7 @@ namespace VikingVillages
 		/// <returns>The ledger</returns>
 		internal static CityLedger CountLedger(Village village, CityLedger previous)
 		{
-			CityLedger ledger = new CityLedger { At = NetTime.Now() };
+			CityLedger ledger = new CityLedger { At = NetTime.Now(), Diet = ((previous != null) ? previous.Diet : CityFood.StartingDiet) };
 			List<Container> chests = VillageChests(village);
 			foreach (Container chest in chests)
 			{
@@ -75,6 +75,8 @@ namespace VikingVillages
 				CityLedger.Add(ledger.HeldBack, held.Key, held.Value);
 			}
 			CityLedger.Add(ledger.HeldBack, CityFood.Cloudberry, CityChests.BakeryCloudberries);
+			CityFood.CountDiets(village.Zdo.GetInt(CityAnchor.NPCsKey, CityBuilder.NPCs) > CityBuilder.NPCs, out int dietPCs, out int _);
+			CityLedger.Add(ledger.HeldBack, CityFood.CookedDeerMeat, CityFood.DeerMeatKept(ledger.Diet, ((previous != null) ? previous.Food : CityFood.Level.Enough), dietPCs));
 			foreach (string plant in CityNeeds.Foraged)
 			{
 				ledger.Kept[plant] = CityNeeds.KeptLimit(chests, plant);
@@ -83,7 +85,7 @@ namespace VikingVillages
 			ledger.LoxMeatShort = CityFood.LoxMeatShort(chests);
 			CountOrderNeeds(village, chests, ledger);
 			bool known = (previous != null && previous.FoodCounted);
-			ledger.FoodCounted = CityFood.CountFood(village, chests, ledger.Carried, known, (known ? previous.Food : CityFood.Level.Enough), out ledger.Food, out ledger.FoodCount, out ledger.PCFoodLeft);
+			ledger.FoodCounted = CityFood.CountFood(village, chests, ledger.Carried, ledger.Diet, known, (known ? previous.Food : CityFood.Level.Enough), out ledger.Food, out ledger.FoodCount, out ledger.PCFoodLeft);
 			if (!ledger.FoodCounted && known)
 			{
 				ledger.FoodCounted = true;
@@ -214,7 +216,7 @@ namespace VikingVillages
 					{
 						continue;
 					}
-					int target = CityDeliveries.Target(item, pcs, npcs, dayLength, (CityFood.DietFood(item) ? CityFood.BurnTime(item) : 0f));
+					int target = CityDeliveries.Target(item, pcs, npcs, dayLength, (CityFood.DietFood(item) ? CityFood.BurnTime(item) : 0f), ledger.Diet);
 					int held = 0;
 					foreach (Container chest in inHouse)
 					{

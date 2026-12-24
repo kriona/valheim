@@ -7,7 +7,7 @@ namespace VikingVillages
 {
 	/// <summary>
 	/// What a city's vikings eat and how much food it has (see CITIES.md's Food) - PC vikings and the Farmers keep up
-	/// onion soup, cooked lox meat and lox meat pies, the other NPC vikings onion soup, bread and cloudberries, each eaten
+	/// the foods of the city's diet (see Diet), the other NPC vikings onion soup, bread and cloudberries, each eaten
 	/// again once it's 60% worn off (see VikingFood.CityTopUpShare). A PC viking eats cloudberries only with none of its
 	/// own food to eat. A city is low on food when its chests hold less than 3 days of its meals for every viking - the
 	/// cooked food, without the cloudberries - and very low below 2 days, staying very low until it has 3 days again, so
@@ -24,10 +24,73 @@ namespace VikingVillages
 		internal const string Cloudberry = "Cloudberry";
 
 		/// <summary>
-		/// The foods PC and NPC vikings keep up
+		/// What a city has those on the PC vikings' diet eat, kept in its ledger so every game reads the same one (see
+		/// CityLedger.Diet) - onion soup and cooked lox meat with cooked deer meat, or with the Plains feast, which leaves
+		/// the cooked deer meat as the city's emergency stockpile (see DeerMeatKept)
 		/// </summary>
-		internal static readonly string[] PCDiet = { "OnionSoup", "CookedLoxMeat", "LoxPie" };
+		internal enum Diet
+		{
+			Deer,
+			Feast
+		}
+
+		/// <summary>
+		/// The diet a new city starts on, and one goes by until it's counted
+		/// </summary>
+		internal const Diet StartingDiet = Diet.Deer;
+
+		/// <summary>
+		/// The deer meat the Chef cooks, cooked and raw, and the Plains feast's servings
+		/// </summary>
+		internal const string CookedDeerMeat = "CookedDeerMeat";
+		internal const string DeerMeat = "DeerMeat";
+		internal const string PlainsFeast = "FeastPlains";
+
+		/// <summary>
+		/// The foods those on the PC vikings' diet keep up on each of a city's diets, and the other NPC vikings on either
+		/// </summary>
+		internal static readonly string[] DeerDiet = { "OnionSoup", "CookedLoxMeat", CookedDeerMeat };
+		internal static readonly string[] FeastDiet = { "OnionSoup", "CookedLoxMeat", PlainsFeast };
 		internal static readonly string[] NPCDiet = { "OnionSoup", "Bread", Cloudberry };
+
+		/// <summary>
+		/// Gets the foods those on the PC vikings' diet keep up
+		/// </summary>
+		/// <param name="diet">The city's diet</param>
+		/// <returns>The foods' prefab names, only read</returns>
+		internal static string[] PCDiet(Diet diet)
+		{
+			return((diet == Diet.Feast) ? FeastDiet : DeerDiet);
+		}
+
+		/// <summary>
+		/// Gets the diet a city is on, from its ledger
+		/// </summary>
+		/// <param name="village">The city</param>
+		/// <returns>Its diet, or StartingDiet before it's counted</returns>
+		internal static Diet DietOf(Village village)
+		{
+			CityLedger ledger = CityLedger.LastCounted(village);
+			return((ledger != null) ? ledger.Diet : StartingDiet);
+		}
+
+		/// <summary>
+		/// The cooked deer meat a city stockpiles for each viking on the PC vikings' diet - 2 days of it, at 2.5 a day
+		/// </summary>
+		internal const int DeerMeatEach = 5;
+
+		/// <summary>
+		/// Works out the cooked deer meat a city keeps for an emergency - DeerMeatEach for each viking on the PC vikings'
+		/// diet while it's on the feast diet, and none while its food is very low or on the deer diet, which eats it
+		/// </summary>
+		/// <param name="diet">The city's diet</param>
+		/// <param name="level">Its food level</param>
+		/// <param name="pcs">How many of its vikings are on the PC vikings' diet (see CountDiets)</param>
+		/// <returns>How much</returns>
+		internal static int DeerMeatKept(Diet diet, Level level, int pcs)
+		{
+			return((diet == Diet.Feast && level != Level.VeryLow) ? DeerMeatEach * pcs : 0);
+		}
 
 		/// <summary>
 		/// The NPC vikings' meals, which the city's food is counted in - their diet but the cloudberries, whose 24-slot
@@ -136,20 +199,22 @@ namespace VikingVillages
 		/// of city viking keeps up but the cloudberries (see NPCMeals)
 		/// </summary>
 		/// <param name="prefab">The food's prefab</param>
+		/// <param name="diet">The city's diet</param>
 		/// <returns>True when it is</returns>
-		internal static bool CityMeal(string prefab)
+		internal static bool CityMeal(string prefab, Diet diet)
 		{
-			return(System.Array.IndexOf(PCDiet, prefab) >= 0 || System.Array.IndexOf(NPCMeals, prefab) >= 0 || System.Array.IndexOf(DvergrFoods, prefab) >= 0);
+			return(System.Array.IndexOf(PCDiet(diet), prefab) >= 0 || System.Array.IndexOf(NPCMeals, prefab) >= 0 || System.Array.IndexOf(DvergrFoods, prefab) >= 0);
 		}
 
 		/// <summary>
-		/// Checks whether a food is one either kind of city viking keeps up - the city's meals and the cloudberries
+		/// Checks whether a food is one either kind of city viking keeps up on any of a city's diets - its meals and the
+		/// cloudberries
 		/// </summary>
 		/// <param name="prefab">The food's prefab</param>
 		/// <returns>True when it is</returns>
 		internal static bool DietFood(string prefab)
 		{
-			return(CityMeal(prefab) || InDiet(prefab, true));
+			return(CityMeal(prefab, Diet.Deer) || CityMeal(prefab, Diet.Feast) || prefab == Cloudberry);
 		}
 
 		/// <summary>
@@ -254,21 +319,23 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Checks whether a city viking keeping its foods up eats a food - its diet's (see InDiet), for one on the PC
-		/// vikings' diet with none of its own food to eat the cloudberries, and for one on the PC vikings' diet while the
-		/// city is low on food, its backup food (see BackupFood)
+		/// vikings' diet with none of its own food to eat the cloudberries, and for one on the PC vikings' diet, the city's
+		/// backup food while it's low on food (see BackupFood) and its stockpiled deer meat while it's very low (see
+		/// DeerMeatKept)
 		/// </summary>
 		/// <param name="prefab">The food's prefab</param>
 		/// <param name="npc">Whether the viking eats the NPC vikings' diet (see OnNPCDiet)</param>
 		/// <param name="ownFoodGone">Whether a viking on the PC vikings' diet has none of its own food to eat</param>
-		/// <param name="low">Whether the city is low on food</param>
+		/// <param name="level">The city's food level</param>
+		/// <param name="diet">The city's diet</param>
 		/// <returns>True when it does</returns>
-		internal static bool Eats(string prefab, bool npc, bool ownFoodGone, bool low)
+		internal static bool Eats(string prefab, bool npc, bool ownFoodGone, Level level, Diet diet)
 		{
-			if (InDiet(prefab, npc))
+			if (InDiet(prefab, npc, diet))
 			{
 				return(true);
 			}
-			return(!npc && ((ownFoodGone && prefab == Cloudberry) || (low && BackupFood(prefab))));
+			return(!npc && ((ownFoodGone && prefab == Cloudberry) || (level != Level.Enough && BackupFood(prefab)) || (level == Level.VeryLow && prefab == CookedDeerMeat)));
 		}
 
 		/// <summary>
@@ -276,10 +343,11 @@ namespace VikingVillages
 		/// </summary>
 		/// <param name="prefab">The food's prefab</param>
 		/// <param name="npc">Whether the viking is an NPC viking</param>
+		/// <param name="diet">The city's diet</param>
 		/// <returns>True when it is</returns>
-		internal static bool InDiet(string prefab, bool npc)
+		internal static bool InDiet(string prefab, bool npc, Diet diet)
 		{
-			return(System.Array.IndexOf((npc ? NPCDiet : PCDiet), prefab) >= 0 || (!npc && System.Array.IndexOf(DvergrFoods, prefab) >= 0));
+			return(System.Array.IndexOf((npc ? NPCDiet : PCDiet(diet)), prefab) >= 0 || (!npc && System.Array.IndexOf(DvergrFoods, prefab) >= 0));
 		}
 
 		/// <summary>
@@ -311,10 +379,11 @@ namespace VikingVillages
 		/// <param name="npcs">How many of them eat the NPC vikings' diet</param>
 		/// <param name="dayLength">How long a day lasts, in seconds</param>
 		/// <param name="burnTime">How long the food lasts, in seconds</param>
+		/// <param name="diet">The city's diet</param>
 		/// <returns>How many, rounded up</returns>
-		internal static int Eaten(string food, float days, int pcs, int npcs, float dayLength, float burnTime)
+		internal static int Eaten(string food, float days, int pcs, int npcs, float dayLength, float burnTime, Diet diet)
 		{
-			int eaters = (InDiet(food, false) ? pcs : 0) + (InDiet(food, true) ? npcs : 0);
+			int eaters = (InDiet(food, false, diet) ? pcs : 0) + (InDiet(food, true, diet) ? npcs : 0);
 			return(Mathf.CeilToInt(days * eaters * MealsPerDay(dayLength, new[] { burnTime })));
 		}
 
@@ -418,13 +487,14 @@ namespace VikingVillages
 		/// <param name="village">The city</param>
 		/// <param name="chests">The city's chests</param>
 		/// <param name="carried">What its loaded vikings carry, by prefab name</param>
+		/// <param name="diet">The city's diet</param>
 		/// <param name="known">Whether its level was counted before</param>
 		/// <param name="was">Its level when it was last counted</param>
 		/// <param name="level">Given its level</param>
 		/// <param name="count">Given its count</param>
 		/// <param name="pcFoodLeftNow">Given whether its chests hold any of the PC vikings' food, counted either way</param>
 		/// <returns>False when none of its vikings are loaded to count against</returns>
-		internal static bool CountFood(Village village, List<Container> chests, Dictionary<string, int> carried, bool known, Level was, out Level level, out Count count, out bool pcFoodLeftNow)
+		internal static bool CountFood(Village village, List<Container> chests, Dictionary<string, int> carried, Diet diet, bool known, Level was, out Level level, out Count count, out bool pcFoodLeftNow)
 		{
 			level = KeptLevel(known, was);
 			count = default;
@@ -435,12 +505,12 @@ namespace VikingVillages
 				foreach (ItemDrop.ItemData item in chest.GetInventory().GetAllItems())
 				{
 					string name = PrefabNames.Of(item.m_dropPrefab);
-					if (name != null && CityMeal(name))
+					if (name != null && CityMeal(name, diet))
 					{
 						food += item.m_stack;
-						pcFood += (InDiet(name, false) ? item.m_stack : 0);
+						pcFood += (InDiet(name, false, diet) ? item.m_stack : 0);
 					}
-					else if (name != null && VikingFood.IsFood(item) && BackupFood(name))
+					else if (name != null && VikingFood.IsFood(item) && (BackupFood(name) || (name == CookedDeerMeat && known && was == Level.VeryLow)))
 					{
 						pcFood += item.m_stack;
 					}
@@ -448,7 +518,7 @@ namespace VikingVillages
 			}
 			pcFoodLeftNow = (pcFood > 0);
 			float dayLength = ((EnvMan.instance != null) ? EnvMan.instance.m_dayLengthSec : 1800f);
-			float pcMeals = MealsPerDay(dayLength, System.Array.ConvertAll(PCDiet, BurnTime));
+			float pcMeals = MealsPerDay(dayLength, System.Array.ConvertAll(PCDiet(diet), BurnTime));
 			float npcMeals = MealsPerDay(dayLength, System.Array.ConvertAll(NPCMeals, BurnTime));
 			int pcs = 0;
 			int npcs = 0;
@@ -467,7 +537,7 @@ namespace VikingVillages
 			// The day's food each carries is the city's too (see CityRestock)
 			foreach (KeyValuePair<string, int> item in carried)
 			{
-				if (CityMeal(item.Key))
+				if (CityMeal(item.Key, diet))
 				{
 					food += item.Value;
 				}
@@ -511,26 +581,50 @@ namespace VikingVillages
 		/// <param name="prefab">The food's prefab</param>
 		/// <param name="level">The city's food level</param>
 		/// <param name="pcFoodLeft">Whether the chests hold any of the PC vikings' food</param>
+		/// <param name="diet">The city's diet</param>
 		/// <returns>True when it leaves it</returns>
-		internal static bool LeftForPC(string prefab, Level level, bool pcFoodLeft)
+		internal static bool LeftForPC(string prefab, Level level, bool pcFoodLeft, Diet diet)
 		{
 			if (level == Level.Enough)
 			{
 				return(false);
 			}
-			return(!pcFoodLeft || System.Array.IndexOf(PCDiet, prefab) >= 0);
+			return(!pcFoodLeft || System.Array.IndexOf(PCDiet(diet), prefab) >= 0);
+		}
+
+		/// <summary>
+		/// Finds which of some foods a city has the least of, for a cook choosing what to cook next, so none of them waits
+		/// for another's chest to fill
+		/// </summary>
+		/// <param name="held">How many of each food the city has</param>
+		/// <returns>The places in the list of those it has the least of, none for an empty list</returns>
+		internal static List<int> Scarcest(List<int> held)
+		{
+			List<int> places = new List<int>();
+			for (int i = 0; i < held.Count; i++)
+			{
+				if (places.Count > 0 && held[i] < held[places[0]])
+				{
+					places.Clear();
+				}
+				if (places.Count == 0 || held[i] == held[places[0]])
+				{
+					places.Add(i);
+				}
+			}
+			return(places);
 		}
 
 		/// <summary>
 		/// The foods the Chef and Baker make (see Makes), and none for the other professions
 		/// </summary>
-		private static readonly string[] ChefFoods = { "CookedLoxMeat", "OnionSoup" };
-		private static readonly string[] BakerFoods = { "Bread", "LoxPie" };
+		private static readonly string[] ChefFoods = { "CookedLoxMeat", CookedDeerMeat, "OnionSoup" };
+		private static readonly string[] BakerFoods = { "Bread" };
 		private static readonly string[] NoFoods = new string[0];
 
 		/// <summary>
-		/// Lists the foods a profession makes (see CITIES.md's Chef and Baker) - the Chef cooking lox meat and making
-		/// onion soup, the Baker baking bread and lox meat pies. The list is shared, so it's only read
+		/// Lists the foods a profession makes (see CITIES.md's Chef and Baker) - the Chef cooking lox and deer meat and
+		/// making onion soup, the Baker baking bread. The list is shared, so it's only read
 		/// </summary>
 		/// <param name="profession">The profession</param>
 		/// <returns>The foods' prefab names, none for a profession that makes none</returns>

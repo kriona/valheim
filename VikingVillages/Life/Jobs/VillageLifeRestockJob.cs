@@ -56,7 +56,7 @@ namespace VikingVillages
 			}
 			string prefab = item.m_dropPrefab.name;
 			float dayLength = ((EnvMan.instance != null) ? EnvMan.instance.m_dayLengthSec : 1800f);
-			return(CityRestock.Wanted(prefab, npc, dayLength, item.m_shared.m_foodBurnTime, OwnCount(prefab), chest.GetInventory().CountItems(item.m_shared.m_name)));
+			return(CityRestock.Wanted(prefab, npc, dayLength, item.m_shared.m_foodBurnTime, OwnCount(prefab), chest.GetInventory().CountItems(item.m_shared.m_name), CityFood.DietOf(village)));
 		}
 
 		/// <summary>

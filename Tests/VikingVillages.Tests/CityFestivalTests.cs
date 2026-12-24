@@ -22,11 +22,11 @@ namespace VikingVillages.Tests
 			ledger.Delivered["OnionSoup"] = 6;
 			ledger.Stored["CookedLoxMeat"] = 20;
 			ledger.Carried["CookedLoxMeat"] = 4;
-			ledger.Stored["LoxPie"] = 24;
+			ledger.Stored[CityFood.CookedDeerMeat] = 24;
 			ledger.Stored["Bread"] = 12;
 			ledger.Stored["Cloudberry"] = 12;
 			Assert.True(CityFestival.HasFood(ledger, 4, 2, 1800f, (string food) => 1000f));
-			ledger.Stored["LoxPie"] = 23;
+			ledger.Stored[CityFood.CookedDeerMeat] = 23;
 			ledger.Stored["Bread"] = 500;
 			ledger.Stored["LoxMeat"] = 500;
 			Assert.False(CityFestival.HasFood(ledger, 4, 2, 1800f, (string food) => 1000f));

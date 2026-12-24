@@ -198,7 +198,8 @@ namespace VikingVillages
 		/// <returns>The job, or null when nothing is due to go out or every place has its food and mead</returns>
 		private Job DeliveryFor(CityProfessions.Profession profession, bool helping, bool window, bool leftToHelpers, List<Container> chests, List<CityWorkOrders.Order> orders)
 		{
-			string[] items = CityDeliveries.Delivers(profession);
+			CityFood.Diet diet = CityFood.DietOf(village);
+			string[] items = System.Array.FindAll(CityDeliveries.Delivers(profession), (string item) => CityDeliveries.GoesOut(item, diet));
 			bool[] due = new bool[items.Length];
 			bool anyDue = false;
 			bool urgent = false;
@@ -334,7 +335,7 @@ namespace VikingVillages
 						living = new Vector2Int(pcs, npcs);
 						residents[to] = living;
 					}
-					int shortBy = CityDeliveries.Target(item, living.x, living.y, dayLength, burnTime) - HeldInBuilding(chests, to, item) - PlannedInBuilding(drops, to, item);
+					int shortBy = CityDeliveries.Target(item, living.x, living.y, dayLength, burnTime, CityFood.DietOf(village)) - HeldInBuilding(chests, to, item) - PlannedInBuilding(drops, to, item);
 					shortBy = Mathf.Min(shortBy, CityChests.RoomIn(CityChests.KeepsOf(to), to, sample));
 					int take = DeliveryTake(shortBy, sourceHeld - planned, weightLeft, sample.m_shared.m_weight, planned, maxStack, slotsLeft);
 					if (take <= 0)
@@ -394,7 +395,7 @@ namespace VikingVillages
 			}
 			// Each building's need counts once, at its first chest taking backup food
 			List<Container> takers = destinations.FindAll((Container chest) => CityChests.KeepsOf(chest) is CityChests.Kept[] keeps && CityChests.TakesBackupFood(keeps));
-			float mealsPerDay = CityFood.MealsPerDay(dayLength, System.Array.ConvertAll(CityFood.PCDiet, CityFood.BurnTime));
+			float mealsPerDay = CityFood.MealsPerDay(dayLength, System.Array.ConvertAll(CityFood.PCDiet(CityFood.DietOf(village)), CityFood.BurnTime));
 			List<Container> places = new List<Container>();
 			List<int> needs = new List<int>();
 			foreach (Container to in takers)
@@ -563,9 +564,9 @@ namespace VikingVillages
 		/// </summary>
 		/// <param name="prefab">The food's prefab</param>
 		/// <returns>True when it is</returns>
-		private static bool PCFood(string prefab)
+		private bool PCFood(string prefab)
 		{
-			return(prefab != null && (CityFood.InDiet(prefab, false) || CityFood.BackupFood(prefab)));
+			return(prefab != null && (CityFood.InDiet(prefab, false, CityFood.DietOf(village)) || CityFood.BackupFood(prefab)));
 		}
 
 		/// <summary>

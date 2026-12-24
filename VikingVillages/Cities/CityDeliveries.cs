@@ -5,8 +5,8 @@ namespace VikingVillages
 {
 	/// <summary>
 	/// What a city's Chef, Baker and Brewer deliver at the end of their work, and whenever the chest one is delivered
-	/// from fills (see CITIES.md's Jobs) - the Chef the onion soup and cooked lox meat, the Baker the bread, lox meat
-	/// pies and cloudberries and the Brewer the medium stamina and healing meads - from their own building's chests to
+	/// from fills (see CITIES.md's Jobs) - the Chef the onion soup and the cooked lox and deer meat, the Baker the bread
+	/// and cloudberries and the Brewer the medium stamina and healing meads - from their own building's chests to
 	/// the barracks' and taverns' food chests and every house's misc chest, 3 days of it for those who live there. The
 	/// Chef and Baker leave out their own house, where their food is already kept, and the Baker keeps back the
 	/// cloudberries for their lox meat pies (see KeptBack)
@@ -105,7 +105,7 @@ namespace VikingVillages
 		{
 			{ "OnionSoup", "Cookhouse:1" },
 			{ "CookedLoxMeat", "Cookhouse:4" },
-			{ "LoxPie", "Bakery:2" },
+			{ CityFood.CookedDeerMeat, "Cookhouse:2" },
 			{ "Bread", "Bakery:3" },
 			{ CityFood.Cloudberry, "Bakery:0" },
 			{ "MeadStaminaMedium", "Brewery:3" },
@@ -143,13 +143,25 @@ namespace VikingVillages
 			switch (profession)
 			{
 				case CityProfessions.Profession.Chef:
-					return(new[] { "OnionSoup", "CookedLoxMeat" });
+					return(new[] { "OnionSoup", "CookedLoxMeat", CityFood.CookedDeerMeat });
 				case CityProfessions.Profession.Baker:
-					return(new[] { "LoxPie", "Bread", CityFood.Cloudberry });
+					return(new[] { "Bread", CityFood.Cloudberry });
 				case CityProfessions.Profession.Brewer:
 					return(new[] { "MeadStaminaMedium", "MeadHealthMedium" });
 			}
 			return(new string[0]);
+		}
+
+		/// <summary>
+		/// Checks whether an item a profession delivers goes out on the city's diet - all of them but the cooked deer meat
+		/// on the feast diet, which stays in the pantry as the city's stockpile (see CityFood.DeerMeatKept)
+		/// </summary>
+		/// <param name="item">The item's prefab</param>
+		/// <param name="diet">The city's diet</param>
+		/// <returns>True when it does</returns>
+		internal static bool GoesOut(string item, CityFood.Diet diet)
+		{
+			return(item != CityFood.CookedDeerMeat || diet == CityFood.Diet.Deer);
 		}
 
 		/// <summary>
@@ -185,7 +197,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Gets how many of an item the chest it's delivered from keeps back from deliveries, by the city's ledger (see
-		/// CityLedger.HeldBack) - the cloudberries the Baker bakes their lox meat pies with, and none of anything else.
+		/// CityLedger.HeldBack) - the cloudberries the Baker bakes their lox meat pies with, the cooked deer meat the city
+		/// stockpiles (see CityFood.DeerMeatKept), and none of anything else.
 		/// Before the city is counted, it's what the ledger would hold (see CityChests.BakeryCloudberries)
 		/// </summary>
 		/// <param name="ledger">The city's ledger, or null before it's counted</param>
@@ -268,14 +281,15 @@ namespace VikingVillages
 		/// <param name="npcs">How many on the NPC vikings' diet live there</param>
 		/// <param name="dayLength">How long a day lasts, in seconds</param>
 		/// <param name="burnTime">How long the food lasts, in seconds, or 0 for a mead</param>
+		/// <param name="diet">The city's diet</param>
 		/// <returns>How many</returns>
-		internal static int Target(string item, int pcs, int npcs, float dayLength, float burnTime)
+		internal static int Target(string item, int pcs, int npcs, float dayLength, float burnTime, CityFood.Diet diet)
 		{
 			if (!CityFood.DietFood(item))
 			{
 				return(Mathf.CeilToInt(Days * MeadPerDay * (pcs + npcs)));
 			}
-			return(CityFood.Eaten(item, Days, pcs, npcs, dayLength, burnTime));
+			return(CityFood.Eaten(item, Days, pcs, npcs, dayLength, burnTime, diet));
 		}
 
 		/// <summary>

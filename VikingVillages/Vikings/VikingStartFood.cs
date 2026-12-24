@@ -79,8 +79,8 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Gets the foods a PC or NPC viking starts out with - a city's viking its own diet (see CityFood), which is all
-		/// it keeps its foods up with in the city, and any other viking its biome's
+		/// Gets the foods a PC or NPC viking starts out with - a city's viking the NPC vikings' diet or the deer diet (see
+		/// CityFood), whichever diet the city is on, since a feast can't be carried, and any other viking its biome's
 		/// </summary>
 		/// <param name="biome">The biome's index in VikingGear's tables</param>
 		/// <param name="townsfolk">Whether the viking is one of a city's (see CityFolk.IsTownsfolk)</param>
@@ -90,7 +90,7 @@ namespace VikingVillages
 		{
 			if (townsfolk)
 			{
-				return((npc ? CityFood.NPCDiet : CityFood.PCDiet));
+				return((npc ? CityFood.NPCDiet : CityFood.DeerDiet));
 			}
 			return(FoodsFor(biome));
 		}

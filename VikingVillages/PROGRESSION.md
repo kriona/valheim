@@ -212,7 +212,7 @@ A PC or NPC Viking's max health is what their food gives them, the way yours is 
 
 ### Starting Food
 
-A PC or NPC Viking starts out having just eaten their biome's three foods, each with 60-100% of its time left, and carrying 5-6 more, each one of the three at random. A city's Viking has the foods of their own diet in place of the Plains' - onion soup, cooked lox meat and lox meat pie for a PC Viking or a Farmer, onion soup, bread and cloudberries for any other NPC Viking (see [Food](CITIES.md#food)). A Dvergr Viking carries 0-2 of the Mistlands' or the Ashlands', by the biome the Dvergr hired them in, which they never eat. The first two are their village's starter food (see [Starter Food and Pickaxes](#starter-food-and-pickaxes)).
+A PC or NPC Viking starts out having just eaten their biome's three foods, each with 60-100% of its time left, and carrying 5-6 more, each one of the three at random. A city's Viking has the foods of their own diet in place of the Plains' - onion soup, cooked lox meat and cooked deer meat for a PC Viking or a Farmer, onion soup, bread and cloudberries for any other NPC Viking (see [Food](CITIES.md#food)). A Dvergr Viking carries 0-2 of the Mistlands' or the Ashlands', by the biome the Dvergr hired them in, which they never eat. The first two are their village's starter food (see [Starter Food and Pickaxes](#starter-food-and-pickaxes)).
 
 | Biome | Foods |
 | --- | --- |

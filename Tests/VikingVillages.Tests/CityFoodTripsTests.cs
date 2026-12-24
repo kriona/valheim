@@ -138,9 +138,9 @@ namespace VikingVillages.Tests
 		{
 			foreach (string meal in CityFoodTrips.Meals)
 			{
-				Assert.True(CityFood.CityMeal(meal));
+				Assert.True(CityFood.CityMeal(meal, CityFood.Diet.Deer));
 			}
-			foreach (string meal in CityFood.PCDiet)
+			foreach (string meal in CityFood.DeerDiet)
 			{
 				Assert.Contains(meal, CityFoodTrips.Meals);
 			}

@@ -90,12 +90,61 @@ namespace VikingVillages.Tests
 			Assert.False(CityFood.BackupFood("Bread"));
 			Assert.False(CityFood.BackupFood("Onion"));
 			Assert.False(CityFood.BackupFood(CityFood.Cloudberry));
-			Assert.True(CityFood.Eats("CookedMeat", false, false, true));
-			Assert.False(CityFood.Eats("CookedMeat", false, false, false));
-			Assert.False(CityFood.Eats("CookedMeat", true, false, true));
-			Assert.False(CityFood.Eats("Onion", false, false, true));
-			Assert.False(CityFood.Eats("Bread", false, false, true));
-			Assert.True(CityFood.Eats("LoxPie", false, false, true));
+			Assert.True(CityFood.Eats("CookedMeat", false, false, CityFood.Level.Low, CityFood.Diet.Deer));
+			Assert.False(CityFood.Eats("CookedMeat", false, false, CityFood.Level.Enough, CityFood.Diet.Deer));
+			Assert.False(CityFood.Eats("CookedMeat", true, false, CityFood.Level.Low, CityFood.Diet.Deer));
+			Assert.False(CityFood.Eats("Onion", false, false, CityFood.Level.Low, CityFood.Diet.Deer));
+			Assert.False(CityFood.Eats("Bread", false, false, CityFood.Level.Low, CityFood.Diet.Deer));
+			Assert.True(CityFood.Eats(CityFood.CookedDeerMeat, false, false, CityFood.Level.Low, CityFood.Diet.Deer));
+		}
+
+		/// <summary>
+		/// Checks that the deer diet eats the cooked deer meat as a meal, that the feast diet eats the Plains feast in its
+		/// place and stockpiles it, and that neither has lox meat pies as a meal
+		/// </summary>
+		[Fact]
+		public void EachDietHasItsThirdFood()
+		{
+			Assert.Equal(new[] { "OnionSoup", "CookedLoxMeat", CityFood.CookedDeerMeat }, CityFood.PCDiet(CityFood.Diet.Deer));
+			Assert.Equal(new[] { "OnionSoup", "CookedLoxMeat", CityFood.PlainsFeast }, CityFood.PCDiet(CityFood.Diet.Feast));
+			Assert.Equal(CityFood.Diet.Deer, CityFood.StartingDiet);
+			Assert.True(CityFood.CityMeal(CityFood.CookedDeerMeat, CityFood.Diet.Deer));
+			Assert.False(CityFood.CityMeal(CityFood.CookedDeerMeat, CityFood.Diet.Feast));
+			Assert.False(CityFood.BackupFood(CityFood.CookedDeerMeat));
+			Assert.Equal(0, CityFood.Eaten(CityFood.CookedDeerMeat, 1f, 52, 16, 1800f, 1200f, CityFood.Diet.Feast));
+			Assert.Equal(130, CityFood.Eaten(CityFood.CookedDeerMeat, 1f, 52, 16, 1800f, 1200f, CityFood.Diet.Deer));
+			foreach (CityFood.Diet diet in new[] { CityFood.Diet.Deer, CityFood.Diet.Feast })
+			{
+				Assert.False(CityFood.CityMeal("LoxPie", diet));
+				Assert.True(CityFood.InDiet("Bread", true, diet));
+			}
+		}
+
+		/// <summary>
+		/// Checks that a city on the feast diet keeps 5 cooked deer meat for each viking on the PC vikings' diet, eaten
+		/// only once its food is very low, and that the deer diet keeps none back
+		/// </summary>
+		[Fact]
+		public void StockpilesDeerMeatOnTheFeastDiet()
+		{
+			Assert.Equal(260, CityFood.DeerMeatKept(CityFood.Diet.Feast, CityFood.Level.Enough, 52));
+			Assert.Equal(260, CityFood.DeerMeatKept(CityFood.Diet.Feast, CityFood.Level.Low, 52));
+			Assert.Equal(0, CityFood.DeerMeatKept(CityFood.Diet.Feast, CityFood.Level.VeryLow, 52));
+			Assert.Equal(0, CityFood.DeerMeatKept(CityFood.Diet.Deer, CityFood.Level.Enough, 52));
+			Assert.False(CityFood.Eats(CityFood.CookedDeerMeat, false, false, CityFood.Level.Low, CityFood.Diet.Feast));
+			Assert.True(CityFood.Eats(CityFood.CookedDeerMeat, false, false, CityFood.Level.VeryLow, CityFood.Diet.Feast));
+			Assert.False(CityFood.Eats(CityFood.CookedDeerMeat, true, false, CityFood.Level.VeryLow, CityFood.Diet.Feast));
+		}
+
+		/// <summary>
+		/// Checks that a cook picks the foods the city has the least of, all of them when they're even
+		/// </summary>
+		[Fact]
+		public void PicksTheScarcestFoods()
+		{
+			Assert.Equal(new List<int> { 1 }, CityFood.Scarcest(new List<int> { 200, 50, 120 }));
+			Assert.Equal(new List<int> { 0, 2 }, CityFood.Scarcest(new List<int> { 50, 120, 50 }));
+			Assert.Empty(CityFood.Scarcest(new List<int>()));
 		}
 
 		/// <summary>
@@ -105,16 +154,16 @@ namespace VikingVillages.Tests
 		[Fact]
 		public void CloudberriesForNPCsAndPCsWithout()
 		{
-			Assert.True(CityFood.InDiet(CityFood.Cloudberry, true));
-			Assert.False(CityFood.InDiet(CityFood.Cloudberry, false));
-			Assert.True(CityFood.Eats(CityFood.Cloudberry, true, false, false));
-			Assert.False(CityFood.Eats(CityFood.Cloudberry, false, false, false));
-			Assert.True(CityFood.Eats(CityFood.Cloudberry, false, true, false));
-			Assert.False(CityFood.Eats("Bread", false, true, false));
-			Assert.True(CityFood.Eats("LoxPie", false, false, false));
-			Assert.False(CityFood.CityMeal(CityFood.Cloudberry));
+			Assert.True(CityFood.InDiet(CityFood.Cloudberry, true, CityFood.Diet.Deer));
+			Assert.False(CityFood.InDiet(CityFood.Cloudberry, false, CityFood.Diet.Deer));
+			Assert.True(CityFood.Eats(CityFood.Cloudberry, true, false, CityFood.Level.Enough, CityFood.Diet.Deer));
+			Assert.False(CityFood.Eats(CityFood.Cloudberry, false, false, CityFood.Level.Enough, CityFood.Diet.Deer));
+			Assert.True(CityFood.Eats(CityFood.Cloudberry, false, true, CityFood.Level.Enough, CityFood.Diet.Deer));
+			Assert.False(CityFood.Eats("Bread", false, true, CityFood.Level.Enough, CityFood.Diet.Deer));
+			Assert.True(CityFood.Eats(CityFood.CookedDeerMeat, false, false, CityFood.Level.Enough, CityFood.Diet.Deer));
+			Assert.False(CityFood.CityMeal(CityFood.Cloudberry, CityFood.Diet.Deer));
 			Assert.True(CityFood.DietFood(CityFood.Cloudberry));
-			Assert.True(CityFood.DietFood("LoxPie"));
+			Assert.True(CityFood.DietFood(CityFood.CookedDeerMeat));
 			Assert.False(CityFood.DietFood("MeadHealthMedium"));
 			Assert.Equal(3, CityFood.NPCDiet.Length);
 			Assert.DoesNotContain(CityFood.Cloudberry, CityFood.NPCMeals);
@@ -127,16 +176,16 @@ namespace VikingVillages.Tests
 		[Fact]
 		public void PutsPCFirst()
 		{
-			Assert.True(CityFood.InDiet("LoxPie", false));
-			Assert.False(CityFood.InDiet("LoxPie", true));
-			Assert.True(CityFood.InDiet("Bread", true));
-			Assert.False(CityFood.InDiet("Bread", false));
-			Assert.True(CityFood.CityMeal("Bread"));
-			Assert.False(CityFood.CityMeal("Raspberry"));
-			Assert.False(CityFood.LeftForPC("OnionSoup", CityFood.Level.Enough, true));
-			Assert.True(CityFood.LeftForPC("OnionSoup", CityFood.Level.Low, true));
-			Assert.False(CityFood.LeftForPC("Bread", CityFood.Level.Low, true));
-			Assert.True(CityFood.LeftForPC("Bread", CityFood.Level.VeryLow, false));
+			Assert.True(CityFood.InDiet(CityFood.CookedDeerMeat, false, CityFood.Diet.Deer));
+			Assert.False(CityFood.InDiet(CityFood.CookedDeerMeat, true, CityFood.Diet.Deer));
+			Assert.True(CityFood.InDiet("Bread", true, CityFood.Diet.Deer));
+			Assert.False(CityFood.InDiet("Bread", false, CityFood.Diet.Deer));
+			Assert.True(CityFood.CityMeal("Bread", CityFood.Diet.Deer));
+			Assert.False(CityFood.CityMeal("Raspberry", CityFood.Diet.Deer));
+			Assert.False(CityFood.LeftForPC("OnionSoup", CityFood.Level.Enough, true, CityFood.Diet.Deer));
+			Assert.True(CityFood.LeftForPC("OnionSoup", CityFood.Level.Low, true, CityFood.Diet.Deer));
+			Assert.False(CityFood.LeftForPC("Bread", CityFood.Level.Low, true, CityFood.Diet.Deer));
+			Assert.True(CityFood.LeftForPC("Bread", CityFood.Level.VeryLow, false, CityFood.Diet.Deer));
 		}
 
 		/// <summary>
@@ -241,8 +290,8 @@ namespace VikingVillages.Tests
 		[Fact]
 		public void ChefAndBakerMakeOwnFoods()
 		{
-			Assert.Equal(new[] { "CookedLoxMeat", "OnionSoup" }, CityFood.Makes(CityProfessions.Profession.Chef));
-			Assert.Equal(new[] { "Bread", "LoxPie" }, CityFood.Makes(CityProfessions.Profession.Baker));
+			Assert.Equal(new[] { "CookedLoxMeat", CityFood.CookedDeerMeat, "OnionSoup" }, CityFood.Makes(CityProfessions.Profession.Chef));
+			Assert.Equal(new[] { "Bread" }, CityFood.Makes(CityProfessions.Profession.Baker));
 			Assert.Empty(CityFood.Makes(CityProfessions.Profession.Farmer));
 			foreach (CityProfessions.Profession profession in new[] { CityProfessions.Profession.Chef, CityProfessions.Profession.Baker })
 			{
@@ -264,7 +313,8 @@ namespace VikingVillages.Tests
 			Assert.False(CityFood.Makes(CityProfessions.Profession.Chef, "CookedMeat"));
 			Assert.False(CityFood.Makes(CityProfessions.Profession.Chef, "Bread"));
 			Assert.True(CityFood.Makes(CityProfessions.Profession.Baker, "Bread"));
-			Assert.True(CityFood.Makes(CityProfessions.Profession.Baker, "LoxPie"));
+			Assert.True(CityFood.Makes(CityProfessions.Profession.Chef, CityFood.CookedDeerMeat));
+			Assert.False(CityFood.Makes(CityProfessions.Profession.Baker, "LoxPie"));
 			Assert.False(CityFood.Makes(CityProfessions.Profession.Baker, "CookedLoxMeat"));
 			Assert.False(CityFood.Makes(CityProfessions.Profession.Farmer, "CookedLoxMeat"));
 			Assert.False(CityFood.Makes(CityProfessions.Profession.Chef, null));
@@ -281,7 +331,7 @@ namespace VikingVillages.Tests
 			Assert.True(CityFood.AnyMakes("Bread"));
 			Assert.False(CityFood.AnyMakes("FishAndBread"));
 			Assert.False(CityFood.AnyMakes(null));
-			Assert.True(CityFood.HoldsBackFor(true, "LoxPie"));
+			Assert.False(CityFood.HoldsBackFor(true, "LoxPie"));
 			Assert.True(CityFood.HoldsBackFor(true, "Bread"));
 			Assert.False(CityFood.HoldsBackFor(true, "FishAndBread"));
 			Assert.False(CityFood.HoldsBackFor(true, "Sausages"));

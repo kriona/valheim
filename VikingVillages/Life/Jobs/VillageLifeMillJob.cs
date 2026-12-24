@@ -477,7 +477,7 @@ namespace VikingVillages
 				{
 					continue;
 				}
-				float perDay = CityDeliveries.Target(food, count.PCs, count.NPCs, dayLength, CityFood.BurnTime(food)) / CityDeliveries.Days;
+				float perDay = CityDeliveries.Target(food, count.PCs, count.NPCs, dayLength, CityFood.BurnTime(food), CityFood.DietOf(village)) / CityDeliveries.Days;
 				total += Mathf.CeilToInt(perDay / Mathf.Max(1, recipe.m_amount)) * perCraft;
 			}
 			return(total);

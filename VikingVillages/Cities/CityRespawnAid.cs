@@ -45,11 +45,23 @@ namespace VikingVillages
 		public static readonly int GiftKey = "kriona.VikingVillages.respawnAidGift".GetStableHashCode();
 
 		/// <summary>
-		/// What's brought, Each of every one - lox meat pies, cooked lox meat, bread, and the city's medium healing and
-		/// stamina meads
+		/// What's brought, Each of every one - cooked lox meat, cooked deer meat, bread, and the city's medium healing and
+		/// stamina meads - and on the feast diet, whose deer meat is the city's stockpile, onion soup in place of the deer
+		/// meat
 		/// </summary>
-		internal static readonly string[] Items = { "LoxPie", "CookedLoxMeat", "Bread", "MeadHealthMedium", "MeadStaminaMedium" };
+		private static readonly string[] DeerItems = { "CookedLoxMeat", CityFood.CookedDeerMeat, "Bread", "MeadHealthMedium", "MeadStaminaMedium" };
+		private static readonly string[] FeastItems = { "CookedLoxMeat", "OnionSoup", "Bread", "MeadHealthMedium", "MeadStaminaMedium" };
 		internal const int Each = 2;
+
+		/// <summary>
+		/// Lists what's brought on a city's diet
+		/// </summary>
+		/// <param name="diet">The city's diet</param>
+		/// <returns>The items' prefab names, only read</returns>
+		internal static string[] Items(CityFood.Diet diet)
+		{
+			return((diet == CityFood.Diet.Feast) ? FeastItems : DeerItems);
+		}
 
 		/// <summary>
 		/// The most game hours an ask waits for a Viking to take it up, and a helper waits at the door for the player

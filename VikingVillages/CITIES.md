@@ -416,13 +416,12 @@ PC. Sleeps in the barracks.
 NPC. Stays in the city and farm, is married, sleeps in the Bakery's house.
 
 - Wakes up at 5:00 (fixed)
-- With the bread and lox meat pie chests full, counting what's on its way to them, or without what it takes (barley, lox meat, cloudberries), their work time is free time (see [Free Time](#free-time)), or minding the shop while the city prepares for a celebration. The food is still delivered at the end of the shift
+- With the bread chest full, counting what's on its way to it, or without the barley it takes, their work time is free time (see [Free Time](#free-time)), or minding the shop while the city prepares for a celebration. The food is still delivered at the end of the shift
 - Work:
   - Grind the barley at the farm's windmills and carry the flour to the barley flour chest - right after cooking when there's too little flour for a bread dough (see [Grind and Spin](JOBS.md#grind-and-spin) in JOBS.md)
   - Bake bread, making the dough up to 10 at a time, also while the oven bakes (see [Cook a Meal](JOBS.md#cook-a-meal) in JOBS.md) - putting nothing in the oven near the end of the shift that wouldn't be done before it ends
   - Get lox meat from the Chef - the Chef cooks lox meat first, so gets first pick of it
-  - Make lox meat pies, up to 10 at a time
-  - End of shift, and whenever the bread or lox meat pie chest fills: deliver food, leaving the end of shift to the Maintenance Worker while they're at work
+  - End of shift, and whenever the bread chest fills: deliver food, leaving the end of shift to the Maintenance Worker while they're at work
   - ✅Deliver cloudberries with the food, keeping back 100 for the lox meat pies (see [Deliver Food and Mead](JOBS.md#deliver-food-and-mead) in JOBS.md)
 - ✅Works late while the city is low on food and there's still baking to do, skipping free time, the tavern and sleep (see [The People](LOGIC.md#the-people) in LOGIC.md)
 - Jobs: Mind the Shop, Cook, Cook a Meal, Fuel the Oven, Grind and Spin, Deliver Food
@@ -430,7 +429,7 @@ NPC. Stays in the city and farm, is married, sleeps in the Bakery's house.
 - Bakery chests:
   - 1 chest of cloudberries, from the Foragers - starts with 2 stacks
   - 1 chest of barley flour (from barley) - starts with 2 stacks
-  - 1 black metal chest (32 slots) of lox meat pies (lox meat, cloudberries, barley flour) - starts with 3 days of them for the Vikings outside the barracks
+  - 1 black metal chest (32 slots) for the feasts, empty until the Baker makes them
   - 1 black metal chest (32 slots) of bread (barley flour) - starts with 3 days of it for the Vikings outside the barracks
   - 1 chest with up to 200 wood, and 10 stacks each of the bread dough and unbaked lox meat pies waiting for the ovens - starts with 50 wood
   - 1 chest for misc: 2 Celebratory Caps, 2 Tankards, delivered food
@@ -463,19 +462,22 @@ NPC. Stays in the city and farm, is married, sleeps in the Brewery's house.
 NPC. Stays in the city and farm, is married, sleeps in the Cookhouse's house.
 
 - Wakes up at 5:00 (fixed)
-- With the onion soup and cooked lox meat chests full, counting what's on its way to them, or without what it takes (onions, lox meat), their work time is free time (see [Free Time](#free-time)), or minding the shop while the city prepares for a celebration. The food is still delivered at the end of the shift
+- With the onion soup, cooked lox meat and cooked deer meat chests full, counting what's on its way to them, or without what it takes (onions, lox meat, deer meat), their work time is free time (see [Free Time](#free-time)), or minding the shop while the city prepares for a celebration. The food is still delivered at the end of the shift
 - Work:
-  - Cook lox meat, putting on none near the end of the shift that wouldn't be done before it ends
+  - Cook lox and deer meat, whichever the city has less of cooked first, putting on none near the end of the shift that wouldn't be done before it ends
   - Go to the farm for onions and lox meat - ahead of the cooking once the Cookhouse runs short of either
-  - Make onion soup, up to 10 at a time, while the lox meat cooks (see [Cook a Meal](JOBS.md#cook-a-meal) in JOBS.md)
-  - End of shift, and whenever the onion soup or cooked lox meat chest fills: deliver food, leaving the end of shift to the Maintenance Worker while they're at work. ✅While the city is low on food, the pantry's backup food goes along
+  - Make onion soup, up to 10 at a time, while the meat cooks (see [Cook a Meal](JOBS.md#cook-a-meal) in JOBS.md)
+  - End of shift, and whenever the onion soup, cooked lox meat or cooked deer meat fills its chest: deliver food, leaving the end of shift to the Maintenance Worker while they're at work. ✅While the city is low on food, the pantry's backup food goes along
 - ✅Works late while the city is low on food and there's still cooking to do, skipping free time, the tavern and sleep (see [The People](LOGIC.md#the-people) in LOGIC.md)
 - With the food chests full, they still go to the farm for onions and lox meat, until the onion and lox meat chests are full too - then they stop going
 - However much food is made, its ingredients are gathered until their own chests are full - onions, barley, cloudberries and lox meat
 - Cookhouse chests:
   - 1 chest of onions, from the Farmers - starts with 2 stacks
   - 1 black metal chest (32 slots) of onion soup - starts with 3 days of it for the Vikings outside the barracks
-  - ✅1 black metal pantry chest (32 slots) of the city's backup food - any food without a chest of its own, which those on the PC Vikings' diet eat while the city is low on food (see [Food](#food))
+  - ✅1 black metal pantry chest (32 slots):
+    - 16 slots of cooked deer meat - starts with 5 for each Viking on the PC Vikings' diet
+    - 10 slots of raw deer meat, from the Hunters
+    - 6 slots of the city's backup food - any food no chest is for, which those on the PC Vikings' diet eat while the city is low on food (see [Food](#food))
   - 1 black metal chest (32 slots) of lox meat, from the Hunters - starts with 2 stacks
   - 1 black metal chest (32 slots) of cooked lox meat - starts with 3 days of it for the Vikings outside the barracks
   - 1 chest with up to 200 wood - starts with 50
@@ -545,7 +547,7 @@ NPC. Goes wherever their work takes them, can be married, sleeps in a tavern or 
   - ✅1 chest of trophies - those not needed are sold to any Wandering Trader who buys them (see [Trade With the Trader](JOBS.md#trade-with-the-trader) in JOBS.md)
   - 1 black metal chest (32 slots) of loot from frost caves, sunken crypts and burial chambers: obsidian, crystals, wolf fangs, red jute, leather scraps, ancient bark, entrails, ooze, chains, withered bones, flinthead arrows (which can be used for archery training), bone fragments and ectoplasm - and up to 400 tar, which a Plains city gathers when there's nothing else to go on and sells past 200 (see [Selling a City's Excess](QUESTS.md#selling-a-citys-excess) in QUESTS.md), and up to 100 each of black marble and Yggdrasil wood, bought from a Dvergr envoy and stocked without being used (see [Dvergr Envoys in a City](TRADER.md#dvergr-envoys-in-a-city) in TRADER.md)
   - ✅2 chests of resources beyond what their own chests hold, sold to the Wandering Trader, fine wood and core wood included (see [Trade With the Trader](JOBS.md#trade-with-the-trader) in JOBS.md)
-  - 1 chest for everything with no home of its own (see [Items](#items)), and the backup food the Cookhouse's pantry has no room for
+  - 1 chest for everything with no home of its own (see [Items](#items)), and the backup food and raw deer meat the Cookhouse's pantry has no room for
 
 ### Merchant
 
@@ -667,7 +669,7 @@ Whatever their profession - still kept to PC or NPC Vikings as today:
 
 [Keep Their Foods Up](JOBS.md#keep-their-foods-up) in JOBS.md has the diets and food levels as built.
 
-- PC Vikings eat 3 foods in the morning - onion soup, cooked lox meat and lox meat pie - and each again once it's 60% worn off (40% left)
+- PC Vikings eat 3 foods in the morning - onion soup, cooked lox meat and cooked deer meat - and each again once it's 60% worn off (40% left)
 - ✅PC Vikings also eat the Misthare Supreme, Honey Glazed Chicken and Meat Platters the city buys from a Dvergr envoy, ahead of their own foods while there are any, however much food the city has - the taverns, the barracks and every misc chest keep up to 20 of each (see [Dvergr Envoys in a City](TRADER.md#dvergr-envoys-in-a-city) in TRADER.md)
 - ✅NPC Vikings eat 3 - onion soup, bread and cloudberries - the same way. The Farmers eat the PC Vikings' diet, since they work out in the fields among the dangers there
 - ✅PC Vikings eat cloudberries only to fill a place none of their own foods can fill
@@ -676,7 +678,7 @@ Whatever their profession - still kept to PC or NPC Vikings as today:
 - ✅While the city is low on food, those on the PC Vikings' diet also eat its backup food - any food without a chest of its own, like cooked boar meat or a trader's sausages - the most health first. The Cookhouse's pantry keeps it, and the Chef's deliveries carry it to the households (see [Deliver Food and Mead](JOBS.md#deliver-food-and-mead) in JOBS.md)
 - ✅When the city holds less barley than its fields need to replant every barley spot, every grain goes back into the fields and the windmills grind none. Then the Merchant and an Adventurer buy the rest at a Plains village, even while food is low (see [Buying Barley](QUESTS.md#buying-barley) in QUESTS.md)
 - When the city is low on food, NPC Vikings whose profession keeps them in the city put the PC Vikings first: they leave the onion soup for them. With no food left for the PC Vikings, they skip their meals
-- Each Viking starts out having just eaten their own diet's foods - a PC Viking or a Farmer onion soup, cooked lox meat and lox meat pie, any other NPC Viking onion soup, bread and cloudberries - and carrying 5-6 more of them, in place of the Plains Vikings' starting food (see [Starting Food](PROGRESSION.md#starting-food) in PROGRESSION.md)
+- Each Viking starts out having just eaten their own diet's foods - a PC Viking or a Farmer onion soup, cooked lox meat and cooked deer meat, any other NPC Viking onion soup, bread and cloudberries - and carrying 5-6 more of them, in place of the Plains Vikings' starting food (see [Starting Food](PROGRESSION.md#starting-food) in PROGRESSION.md)
 - ✅The barracks' 5 food chests, each tavern's food chest and each house's misc chest start with 3 days of food and mead for the Vikings who live there, and the Cookhouse's and Bakery's chests of food with 3 days more for everyone outside the barracks - far short of full, so the Chef and Baker have cooking to do from the start. A new city starts with about 4 days of meals, enough food
 
 ## Gates
@@ -940,7 +942,7 @@ Every line goes in `DIALOG.md` as it's written, with who says it. Lines about th
 | Yellow mushrooms | Brewery | Adventurers (raid burial chambers) |
 | Lox meat | Cookhouse | Hunters, Farm Guards (slaughter) |
 | Cooked lox meat, onion soup | Cookhouse | Chef |
-| Bread, lox meat pies | Bakery | Baker |
+| Bread | Bakery | Baker |
 | Mead bases, medium healing and stamina meads | Brewery, barracks, houses | Brewer |
 | Arrows | Barracks | Smith |
 | Needles | Smithy | Hunters (the deathsquitos at lox hunts) |
@@ -987,7 +989,7 @@ Your notes for the blueprints. The rules in them the code depends on - beds, che
 - **Jarl's house** - 2 beds, a meeting area
 - **Farm** - see [The Farms](#the-farms)
 - **Bakery**
-- **Barracks** (2 plots) - by the gate the tavern isn't by. 36 shared beds (see [Homes and Beds](#homes-and-beds)), 4 T.W.I.G.s, and chests: extra weapons and trinkets; arrows (ironhead, fire and every better kind); practice arrows (wood, flinthead and bronzehead); and 5 of food and mead, delivered, holding 3 days of it for the Vikings living there - onion soup; cooked lox meat; lox meat pies; medium stamina and healing meads; and the rest of the onion soup and meads with the Dvergr foods
+- **Barracks** (2 plots) - by the gate the tavern isn't by. 36 shared beds (see [Homes and Beds](#homes-and-beds)), 4 T.W.I.G.s, and chests: extra weapons and trinkets; arrows (ironhead, fire and every better kind); practice arrows (wood, flinthead and bronzehead); and 5 of food and mead, delivered, holding 3 days of it for the Vikings living there - onion soup; cooked lox meat; cooked deer meat; medium stamina and healing meads; and the rest of the onion soup and meads with the Dvergr foods
 - **Smithy** - 2 beds, 2 charcoal kilns, a smelter, a blast furnace, a forge and workbench at the right levels, chests
 - **Brewery / Meadery** - 2 beds, a mead ketill, a hearth, 4 fermenters, 6 beehives
 - **Cookhouse**
@@ -1013,4 +1015,4 @@ Your notes for the blueprints. The rules in them the code depends on - beds, che
 - ✅Until it's sold, no one can use its chests, beds, fires and lights, portals or workstations. Its fires and lights are built empty, and buying it fills them from the city's chests - the Vikings never fuel them
 - ✅No other door or chest in a city can be closed to the Vikings
 - ✅Once it's sold, the Vikings never build back any of its pieces - what its owner takes down or what's destroyed stays gone, as with a piece a player built
-- ✅Respawning in its beds after a death that drained your skills brings a Viking with 2 each of lox meat pies, cooked lox meat, bread, healing and stamina meads - the Jarl when near and not busy, else a PC Viking with free time, else a Watch Viking patrolling the streets, and no one during a raid - who waits at the door for you to take them, then puts back what's left and restocks their own (see [The Player House](LOGIC.md#the-player-house) in LOGIC.md and [Bring Food After a Respawn](JOBS.md#bring-food-after-a-respawn) in JOBS.md)
+- ✅Respawning in its beds after a death that drained your skills brings a Viking with 2 each of cooked lox meat, cooked deer meat, bread, healing and stamina meads - the Jarl when near and not busy, else a PC Viking with free time, else a Watch Viking patrolling the streets, and no one during a raid - who waits at the door for you to take them, then puts back what's left and restocks their own (see [The Player House](LOGIC.md#the-player-house) in LOGIC.md and [Bring Food After a Respawn](JOBS.md#bring-food-after-a-respawn) in JOBS.md)

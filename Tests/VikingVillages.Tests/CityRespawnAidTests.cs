@@ -115,7 +115,8 @@ namespace VikingVillages.Tests
 		public void BringsTwoOfEachItem()
 		{
 			Assert.Equal(2, CityRespawnAid.Each);
-			Assert.Equal(new[] { "LoxPie", "CookedLoxMeat", "Bread", "MeadHealthMedium", "MeadStaminaMedium" }, CityRespawnAid.Items);
+			Assert.Equal(new[] { "CookedLoxMeat", CityFood.CookedDeerMeat, "Bread", "MeadHealthMedium", "MeadStaminaMedium" }, CityRespawnAid.Items(CityFood.Diet.Deer));
+			Assert.Equal(new[] { "CookedLoxMeat", "OnionSoup", "Bread", "MeadHealthMedium", "MeadStaminaMedium" }, CityRespawnAid.Items(CityFood.Diet.Feast));
 		}
 
 		/// <summary>
