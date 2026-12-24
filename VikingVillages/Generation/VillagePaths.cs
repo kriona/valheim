@@ -1056,7 +1056,6 @@ namespace VikingVillages
 			Reshape(grid, min, max, blockers);
 			// The blueprint buildings' ground floors are set on the ground the reshaping leaves around them
 			LevelBlueprintFloors(groundFloors);
-			layingParts?.Lap("leveling the blueprint floors");
 			yield return(true);
 			layingStep = "building";
 			if (!StillLaying(view, min, max))

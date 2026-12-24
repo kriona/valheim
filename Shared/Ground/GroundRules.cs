@@ -71,6 +71,55 @@ namespace Kriona.Ground
 		}
 
 		/// <summary>
+		/// Gets how far east or north of a zone's middle the points of its ground at a column or row stand
+		/// </summary>
+		/// <param name="point">The points' column or row</param>
+		/// <param name="half">Half the zone's columns of ground (see Heightmap.m_width)</param>
+		/// <param name="scale">The zone's meters a column</param>
+		/// <returns>The offset, in meters</returns>
+		internal static float PointOffset(int point, int half, float scale)
+		{
+			return((point - half) * scale);
+		}
+
+		/// <summary>
+		/// Finds the columns or rows of a zone's ground whose points stand (see PointOffset) from one coordinate up to
+		/// and including another. The points along a zone's edge are the next zone's too, so both zones take them in
+		/// </summary>
+		/// <param name="from">The lowest east or north coordinate taken in, in meters</param>
+		/// <param name="to">The highest one taken in, in meters</param>
+		/// <param name="middle">The zone's middle along the same direction, in meters</param>
+		/// <param name="half">Half the zone's columns of ground (see Heightmap.m_width)</param>
+		/// <param name="scale">The zone's meters a column</param>
+		/// <param name="count">How many columns or rows of points the zone has</param>
+		/// <param name="first">Set to the first column or row taken in</param>
+		/// <param name="last">Set to the last column or row taken in, below first when there's none</param>
+		/// <returns>True when any column or row is taken in</returns>
+		internal static bool PointSpan(float from, float to, float middle, int half, float scale, int count, out int first, out int last)
+		{
+			// Nudged past float rounding the way MaskCellSpan is
+			first = Mathf.Clamp(Mathf.CeilToInt((from - middle) / scale + half), 0, count);
+			while (first > 0 && middle + PointOffset(first - 1, half, scale) >= from)
+			{
+				first--;
+			}
+			while (first < count && middle + PointOffset(first, half, scale) < from)
+			{
+				first++;
+			}
+			last = Mathf.Clamp(Mathf.FloorToInt((to - middle) / scale + half), -1, count - 1);
+			while (last < count - 1 && middle + PointOffset(last + 1, half, scale) <= to)
+			{
+				last++;
+			}
+			while (last >= 0 && middle + PointOffset(last, half, scale) > to)
+			{
+				last--;
+			}
+			return(first <= last);
+		}
+
+		/// <summary>
 		/// Works out a spot's new level change for it to stand at a height, the way the game's level operation does -
 		/// folding its smoothing into the change and keeping it within MostDelta of the ground the world made (see
 		/// TerrainComp.LevelTerrain)

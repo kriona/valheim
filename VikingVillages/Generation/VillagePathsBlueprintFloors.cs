@@ -295,7 +295,7 @@ namespace VikingVillages
 		/// How far up into a ground floor's underside the ground is raised, so it holds the floor up, in meters - at most
 		/// half the floor's thickness, so no dirt shows through it
 		/// </summary>
-		private const float GroundIntoFloor = 0.1f;
+		internal const float GroundIntoFloor = 0.1f;
 
 		/// <summary>
 		/// How far past a ground floor's edge, and how far below and above it, what stands under it is cleared, in meters
@@ -496,6 +496,7 @@ namespace VikingVillages
 				return(0);
 			}
 			ClearUnderFloors(floors.ConvertAll((GroundFloor floor) => floor.Bounds));
+			layingParts?.Lap("clearing under the blueprint floors");
 			LevelUnderFloors(floors);
 			return(floors.Count);
 		}
@@ -641,6 +642,7 @@ namespace VikingVillages
 			List<Heightmap> maps = new List<Heightmap>();
 			Heightmap.FindHeightmap(all.center, radius, maps);
 			int changed = 0;
+			List<Heightmap> leveled = new List<Heightmap>();
 			foreach (Heightmap map in maps)
 			{
 				TerrainComp terrain = map.GetAndCreateTerrainCompiler();
@@ -649,25 +651,7 @@ namespace VikingVillages
 					continue;
 				}
 				int size = terrain.m_width + 1;
-				int half = map.m_width / 2;
-				Dictionary<int, float> targets = new Dictionary<int, float>();
-				for (int i = 0; i < size; i++)
-				{
-					for (int j = 0; j < size; j++)
-					{
-						Vector3 vertex = map.transform.position + new Vector3((j - half) * map.m_scale, 0f, (i - half) * map.m_scale);
-						foreach (GroundFloor floor in floors)
-						{
-							if (!floor.Near(vertex, UnderTolerance) || floor.Outside(vertex) > UnderTolerance)
-							{
-								continue;
-							}
-							float target = (floor.RoomUnder ? floor.Under : floor.Bounds.min.y + Mathf.Min(GroundIntoFloor, floor.Bounds.size.y / 2f)) - map.transform.position.y;
-							int index = i * size + j;
-							targets[index] = (targets.TryGetValue(index, out float had) ? Mathf.Min(had, target) : target);
-						}
-					}
-				}
+				Dictionary<int, float> targets = UnderFloorTargets(floors, map.transform.position, map.m_width / 2, map.m_scale, size);
 				if (targets.Count == 0)
 				{
 					continue;
@@ -683,13 +667,57 @@ namespace VikingVillages
 					changed++;
 				}
 				terrain.Save();
+				leveled.Add(map);
+			}
+			layingParts?.Lap("leveling under the blueprint floors");
+			foreach (Heightmap map in leveled)
+			{
 				map.Poke(0, false);
 			}
 			if (ClutterSystem.instance != null)
 			{
 				ClutterSystem.instance.ResetGrass(all.center, radius);
 			}
+			layingParts?.Lap("rebuilding the leveled ground");
 			Plugin.Log.LogInfo("Leveled " + changed + " ground points under " + floors.Count + " ground floors of the village's blueprint buildings");
+		}
+
+		/// <summary>
+		/// Works out the heights the points of a zone's ground under the ground floors are leveled to (see
+		/// LevelUnderFloors), going over only the points in each floor's box
+		/// </summary>
+		/// <param name="floors">The floors</param>
+		/// <param name="zone">The zone's middle, which the heights are measured from</param>
+		/// <param name="half">Half the zone's columns of ground (see Heightmap.m_width)</param>
+		/// <param name="scale">The zone's meters a column</param>
+		/// <param name="size">How many points the zone has each way</param>
+		/// <returns>Each point's height, by its place in the zone, row by row</returns>
+		internal static Dictionary<int, float> UnderFloorTargets(List<GroundFloor> floors, Vector3 zone, int half, float scale, int size)
+		{
+			Dictionary<int, float> targets = new Dictionary<int, float>();
+			foreach (GroundFloor floor in floors)
+			{
+				Vector3 min = floor.Bounds.min;
+				Vector3 max = floor.Bounds.max;
+				if (!GroundRules.PointSpan(min.x - UnderTolerance, max.x + UnderTolerance, zone.x, half, scale, size, out int firstColumn, out int lastColumn) || !GroundRules.PointSpan(min.z - UnderTolerance, max.z + UnderTolerance, zone.z, half, scale, size, out int firstRow, out int lastRow))
+				{
+					continue;
+				}
+				float target = (floor.RoomUnder ? floor.Under : min.y + Mathf.Min(GroundIntoFloor, floor.Bounds.size.y / 2f)) - zone.y;
+				for (int i = firstRow; i <= lastRow; i++)
+				{
+					for (int j = firstColumn; j <= lastColumn; j++)
+					{
+						if (floor.Outside(zone + new Vector3(GroundRules.PointOffset(j, half, scale), 0f, GroundRules.PointOffset(i, half, scale))) > UnderTolerance)
+						{
+							continue;
+						}
+						int index = i * size + j;
+						targets[index] = (targets.TryGetValue(index, out float had) ? Mathf.Min(had, target) : target);
+					}
+				}
+			}
+			return(targets);
 		}
 	}
 }

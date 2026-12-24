@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Kriona.Ground;
 using UnityEngine;
 
 namespace VikingVillages.Tests
@@ -685,6 +686,123 @@ namespace VikingVillages.Tests
 				}
 			}
 			return(floors[nearest].Level);
+		}
+
+		/// <summary>
+		/// Checks that the columns of ground points found between two coordinates are the ones checking each point finds,
+		/// across edges on, just past and between the points, in zones either side of the world's middle
+		/// </summary>
+		/// <param name="middle">The zone's middle, in meters</param>
+		[Theory]
+		[InlineData(0f)]
+		[InlineData(64f)]
+		[InlineData(-64f)]
+		[InlineData(9408f)]
+		[InlineData(-9408f)]
+		public void FindsThePointsBetweenTwoCoordinates(float middle)
+		{
+			for (float from = -40f; from <= 40f; from += 0.25f)
+			{
+				foreach (float width in new[] { 0f, 0.5f, 1f, 2.75f, 6f, 90f })
+				{
+					float low = middle + from - VillagePaths.UnderTolerance;
+					float high = middle + from + width + VillagePaths.UnderTolerance;
+					List<int> expected = new List<int>();
+					for (int i = 0; i < 65; i++)
+					{
+						float point = middle + (i - 32) * 1f;
+						if (point >= low && point <= high)
+						{
+							expected.Add(i);
+						}
+					}
+					Assert.Equal(expected.Count > 0, GroundRules.PointSpan(low, high, middle, 32, 1f, 65, out int first, out int last));
+					List<int> found = new List<int>();
+					for (int i = first; i <= last; i++)
+					{
+						found.Add(i);
+					}
+					Assert.Equal(expected, found);
+				}
+			}
+		}
+
+		/// <summary>
+		/// Checks that the ground under floors is leveled to exactly the heights checking every floor at every point of
+		/// each zone finds, for overlapping floors of several turned buildings standing across the corner where four zones
+		/// meet, while measuring far fewer
+		/// </summary>
+		/// <param name="cornerX">Where the zones' corner is east, in meters</param>
+		/// <param name="cornerZ">Where it is north, in meters</param>
+		[Theory]
+		[InlineData(32f, 32f)]
+		[InlineData(-32f, -32f)]
+		[InlineData(-9376f, 3744f)]
+		public void LevelsUnderFloorsAsCheckingEveryPointDoes(float cornerX, float cornerZ)
+		{
+			System.Random random = new System.Random(7);
+			List<TurnedFloor> floors = new List<TurnedFloor>();
+			foreach (float yaw in new[] { 0f, 22.5f, 45f, 100f })
+			{
+				float level = 40f + (float)random.NextDouble() * 2f;
+				// The first building stands on the corner and lined up with the world, so its floors' edges lie on points
+				Vector3 center = new Vector3(cornerX, level, cornerZ) + ((yaw == 0f) ? Vector3.zero : new Vector3(random.Next(-6, 7), 0f, random.Next(-6, 7)));
+				VillagePaths.House house = new VillagePaths.House { Center = center, Half = new Vector2(5.5f, 7.5f), Yaw = yaw };
+				for (int across = -3; across <= 3; across += 2)
+				{
+					for (int along = -5; along <= 5; along += 2)
+					{
+						floors.Add(new TurnedFloor(house, across, along, level + ((random.Next(4) == 0) ? 0.05f : 0f)) { RoomUnder = (yaw == 45f), Under = level - 1f });
+					}
+				}
+			}
+			List<VillagePaths.GroundFloor> grounds = floors.ConvertAll((TurnedFloor floor) => (VillagePaths.GroundFloor)floor);
+			int measured = 0;
+			int points = 0;
+			// The heights at each point of the world, from every zone it's in
+			Dictionary<Vector2, float> shared = new Dictionary<Vector2, float>();
+			int seams = 0;
+			foreach (Vector2 side in new[] { new Vector2(-32f, -32f), new Vector2(32f, -32f), new Vector2(-32f, 32f), new Vector2(32f, 32f) })
+			{
+				Vector3 zone = new Vector3(cornerX + side.x, 0f, cornerZ + side.y);
+				floors.ForEach((TurnedFloor floor) => floor.Measured = 0);
+				Dictionary<int, float> targets = VillagePaths.UnderFloorTargets(grounds, zone, 32, 1f, 65);
+				floors.ForEach((TurnedFloor floor) => measured += floor.Measured);
+				Dictionary<int, float> expected = new Dictionary<int, float>();
+				for (int i = 0; i < 65; i++)
+				{
+					for (int j = 0; j < 65; j++)
+					{
+						Vector3 vertex = zone + new Vector3((j - 32) * 1f, 0f, (i - 32) * 1f);
+						foreach (TurnedFloor floor in floors)
+						{
+							if (!floor.Near(vertex, VillagePaths.UnderTolerance) || floor.Outside(vertex) > VillagePaths.UnderTolerance)
+							{
+								continue;
+							}
+							float target = (floor.RoomUnder ? floor.Under : floor.Bounds.min.y + Mathf.Min(VillagePaths.GroundIntoFloor, floor.Bounds.size.y / 2f)) - zone.y;
+							int index = i * 65 + j;
+							expected[index] = (expected.TryGetValue(index, out float had) ? Mathf.Min(had, target) : target);
+						}
+					}
+				}
+				Assert.NotEmpty(expected);
+				Assert.Equal(expected.Count, targets.Count);
+				foreach (KeyValuePair<int, float> point in expected)
+				{
+					Assert.True(targets.TryGetValue(point.Key, out float target) && target == point.Value, "Point " + point.Key + " isn't leveled to " + point.Value.ToString("R"));
+					Vector2 spot = new Vector2(zone.x + point.Key % 65 - 32f, zone.z + point.Key / 65 - 32f);
+					if (shared.TryGetValue(spot, out float other))
+					{
+						Assert.Equal(other, target);
+						seams++;
+					}
+					shared[spot] = target;
+				}
+				points += 65 * 65;
+			}
+			Assert.True(seams > 0, "No points on the zones' shared edges");
+			Assert.True(measured * 5 < points, "Measured " + measured + " times for " + points + " points");
 		}
 
 		/// <summary>
