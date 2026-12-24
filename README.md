@@ -102,9 +102,9 @@ Images in the mod's `README.md` only show on Nexus Mods, Thunderstore and Hexium
 
 ## Other Mods I Use
 
-- [Build Camera](https://old.thunderstore.io/c/valheim/p/Azumatt/Build_Camera_Custom_Hammers_Edition/) by Azumatt ([Hexium](https://valheim.hexium.gg/mods/Azumatt/Build_Camera_Custom_Hammers_Edition))
-- [Clock](https://www.nexusmods.com/valheim/mods/85) by aedenthorn
-- [Portal Preview](https://www.nexusmods.com/valheim/mods/3977) by Ivvty ([Hexium](https://valheim.hexium.gg/mods/Ivvty/PortalPreview))
-- [Quiet Portals](https://www.nexusmods.com/valheim/mods/1981) by Neobotics ([Hexium](https://valheim.hexium.gg/mods/Neobotics/QuietPortals))
-- [Remember Server Password](https://old.thunderstore.io/c/valheim/p/MagiCorp/RememberServerPassword/) by MagiCorp
-- [Tools in Water](https://www.nexusmods.com/valheim/mods/3771) by Lilizzll
+- Build Camera ([Thunderstore](https://old.thunderstore.io/c/valheim/p/Azumatt/Build_Camera_Custom_Hammers_Edition/), [Hexium](https://valheim.hexium.gg/mods/Azumatt/Build_Camera_Custom_Hammers_Edition)) by Azumatt
+- Clock ([Nexus](https://www.nexusmods.com/valheim/mods/85)) by aedenthorn
+- Portal Preview ([Nexus](https://www.nexusmods.com/valheim/mods/3977), [Thunderstore](https://thunderstore.io/c/valheim/p/Ivvty/PortalPreview/), [Hexium](https://valheim.hexium.gg/mods/Ivvty/PortalPreview)) by Ivvty
+- Quiet Portals ([Nexus](https://www.nexusmods.com/valheim/mods/1981), [Thunderstore](https://thunderstore.io/c/valheim/p/Neobotics/QuietPortals/), [Hexium](https://valheim.hexium.gg/mods/Neobotics/QuietPortals)) by Neobotics
+- Remember Server Password ([Thunderstore](https://old.thunderstore.io/c/valheim/p/MagiCorp/RememberServerPassword/)) by MagiCorp
+- Tools in Water ([Nexus](https://www.nexusmods.com/valheim/mods/3771)) by Lilizzll
