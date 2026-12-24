@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Kriona.Ground;
 using UnityEngine;
 
 namespace VikingVillages
@@ -516,7 +517,7 @@ namespace VikingVillages
 				{
 					int index = target.Key;
 					float height = map.GetHeight(index % size, index / size);
-					terrain.m_levelDelta[index] = LevelGroundRules.LevelDelta(terrain.m_levelDelta[index], terrain.m_smoothDelta[index], height, target.Value, out bool _);
+					terrain.m_levelDelta[index] = GroundRules.LevelDelta(terrain.m_levelDelta[index], terrain.m_smoothDelta[index], height, target.Value, out bool _);
 					terrain.m_smoothDelta[index] = 0f;
 					terrain.m_modifiedHeight[index] = true;
 					changed++;

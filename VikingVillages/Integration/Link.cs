@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Kriona.Shared;
 using Kriona.Vikings;
 using UnityEngine;
@@ -6,8 +7,9 @@ namespace VikingVillages
 {
 	/// <summary>
 	/// What Viking Villages tells Zombie Apocalypse and Flight of the Valkyrie about the world's villages (see
-	/// VillageLink there), Chest Peek about the chests its vikings couldn't get to (see VillageReach there), and Creature
-	/// Marker about its vikings and cities (see CityVikings there)
+	/// VillageLink there), Chest Peek about the chests its vikings couldn't get to (see VillageReach there), Creature
+	/// Marker about its vikings and cities (see CityVikings there), and Kriona Dev Tools about the navmesh its vikings
+	/// walk on (see VikingNavmesh there)
 	/// </summary>
 	/// <remarks>
 	/// The other mods find these methods by name and parameters, so each is kept for as long as the mod is released -
@@ -178,6 +180,57 @@ namespace VikingVillages
 		public static GameObject TakeMenuViking()
 		{
 			return((ModSwitch.IsOn ? VikingVillages.MenuViking.Take() : null));
+		}
+
+		/// <summary>
+		/// Gets the ends of the links the vikings climb ladders by, for Kriona Dev Tools to draw (see LadderLinks.Links)
+		/// </summary>
+		/// <returns>Each link's foot followed by its head, empty when there are none</returns>
+		public static Vector3[] LadderEnds()
+		{
+			List<Vector3> ends = new List<Vector3>();
+			if (ModSwitch.IsOn)
+			{
+				foreach (LadderRuns.Ladder ladder in LadderLinks.Links())
+				{
+					ends.Add(ladder.Foot);
+					ends.Add(ladder.Head);
+				}
+			}
+			return(ends.ToArray());
+		}
+
+		/// <summary>
+		/// Gets the navmesh areas the vikings' paths can cross that no other creature's do - the links up ladders and those
+		/// over jumps - for Kriona Dev Tools to work out the way a viking would take
+		/// </summary>
+		/// <returns>The areas, as a mask, or 0 while the mod is turned off</returns>
+		public static int PathAreas()
+		{
+			return((ModSwitch.IsOn ? LadderLinks.AreaMask | JumpLinks.AreaMask : 0));
+		}
+
+		/// <summary>
+		/// Describes the ladders within a radius of a spot and whether the vikings can climb them, for Kriona Dev Tools'
+		/// navmesh command (see LadderReport)
+		/// </summary>
+		/// <param name="at">The spot</param>
+		/// <param name="radius">How far out from it to look, in meters</param>
+		/// <returns>The description, or empty while the mod is turned off or no world is loaded</returns>
+		public static string DescribeLadders(Vector3 at, float radius)
+		{
+			return((ModSwitch.IsOn && Pathfinding.instance != null) ? LadderReport.Describe(at, radius) : "");
+		}
+
+		/// <summary>
+		/// Describes the floors joined along the navmesh tile edge nearest a spot, for Kriona Dev Tools' navmesh command
+		/// (see NavmeshEdgeCheck)
+		/// </summary>
+		/// <param name="at">The spot</param>
+		/// <returns>The description, or empty while the mod is turned off or no world is loaded</returns>
+		public static string DescribeTileEdge(Vector3 at)
+		{
+			return((ModSwitch.IsOn && Pathfinding.instance != null) ? NavmeshEdgeCheck.Describe(at) : "");
 		}
 	}
 }

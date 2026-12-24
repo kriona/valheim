@@ -65,7 +65,7 @@ namespace RecentLogins.Logins
 	}
 
 	/// <summary>
-	/// Notes each command run in the console or chat, so a game where Viking Villages' vv_dev was run is known (see
+	/// Notes each command run in the console or chat, so a game where Kriona Dev Tools' zz_dev was run is known (see
 	/// DevMode)
 	/// </summary>
 	[HarmonyPatch(typeof(Terminal), nameof(Terminal.TryRunCommand))]

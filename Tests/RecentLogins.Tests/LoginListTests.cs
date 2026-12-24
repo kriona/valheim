@@ -370,15 +370,15 @@ namespace RecentLogins.Tests
 		}
 
 		/// <summary>
-		/// Checks that only a command line whose first word is vv_dev counts as running it
+		/// Checks that only a command line whose first word is zz_dev counts as running it
 		/// </summary>
 		[Fact]
 		public void FindsTheDevCommand()
 		{
-			Assert.True(DevMode.IsCommand("vv_dev"));
-			Assert.True(DevMode.IsCommand(" VV_Dev "));
+			Assert.True(DevMode.IsCommand("zz_dev"));
+			Assert.True(DevMode.IsCommand(" ZZ_Dev "));
 			Assert.False(DevMode.IsCommand("god on"));
-			Assert.False(DevMode.IsCommand("vv_devices"));
+			Assert.False(DevMode.IsCommand("zz_devices"));
 			Assert.False(DevMode.IsCommand(""));
 			Assert.False(DevMode.IsCommand(null));
 		}

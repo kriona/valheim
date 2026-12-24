@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Kriona.Ground;
 
 namespace VikingVillages.Tests
 {
@@ -43,9 +44,9 @@ namespace VikingVillages.Tests
 				{ "wood_beam", 1 },
 				{ "wood_pole", 2 }
 			};
-			Assert.Equal("wood_roof 9, stone_wall_4x2 4, the ground 4, 3 more", HiveWatch.ListHits(hits, 3));
-			Assert.Equal("wood_roof 9", HiveWatch.ListHits(new Dictionary<string, int> { { "wood_roof", 9 } }, 3));
-			Assert.Equal("nothing", HiveWatch.ListHits(new Dictionary<string, int>(), 3));
+			Assert.Equal("wood_roof 9, stone_wall_4x2 4, the ground 4, 3 more", CoverRays.ListHits(hits, 3));
+			Assert.Equal("wood_roof 9", CoverRays.ListHits(new Dictionary<string, int> { { "wood_roof", 9 } }, 3));
+			Assert.Equal("nothing", CoverRays.ListHits(new Dictionary<string, int>(), 3));
 		}
 
 		/// <summary>

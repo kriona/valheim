@@ -6,6 +6,7 @@
     <Project Path="Tests/CreatureMarker.Tests/CreatureMarker.Tests.csproj" />
     <Project Path="Tests/DvergrBuildPieces.Tests/DvergrBuildPieces.Tests.csproj" />
     <Project Path="Tests/FlightOfTheValkyrie.Tests/FlightOfTheValkyrie.Tests.csproj" />
+    <Project Path="Tests/KrionaDevTools.Tests/KrionaDevTools.Tests.csproj" />
     <Project Path="Tests/LightColor.Tests/LightColor.Tests.csproj" />
     <Project Path="Tests/Loadstone.Tests/Loadstone.Tests.csproj" />
     <Project Path="Tests/LockSigns.Tests/LockSigns.Tests.csproj" />
@@ -25,6 +26,7 @@
   <Project Path="CreatureMarker/CreatureMarker.csproj" />
   <Project Path="DvergrBuildPieces/DvergrBuildPieces.csproj" />
   <Project Path="FlightOfTheValkyrie/FlightOfTheValkyrie.csproj" />
+  <Project Path="KrionaDevTools/KrionaDevTools.csproj" />
   <Project Path="LightColor/LightColor.csproj" />
   <Project Path="Loadstone/Loadstone.csproj" />
   <Project Path="LockSigns/LockSigns.csproj" />

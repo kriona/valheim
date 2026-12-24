@@ -1,7 +1,6 @@
 using System.Collections.Generic;
-using HarmonyLib;
+using Kriona.Ground;
 using Kriona.Shared;
-using Unity.Collections;
 using UnityEngine;
 
 namespace VikingVillages
@@ -32,13 +31,6 @@ namespace VikingVillages
 		/// How many of the things blocking a covered hive's bees in are named, the most first
 		/// </summary>
 		private const int CoverListed = 3;
-
-		/// <summary>
-		/// How far the game looks around a hive for what covers it, and how far out from its cover point it starts, in
-		/// meters (see Cover.GetCoverForPoint)
-		/// </summary>
-		private const float CoverReach = 30f;
-		private const float CoverStart = 0.5f;
 
 		/// <summary>
 		/// What's known of a hive from the last check - its honey, how far its next honey had got, when it was checked,
@@ -286,160 +278,8 @@ namespace VikingVillages
 		private static string CoverNote(Beehive hive)
 		{
 			Vector3 point = hive.m_coverPoint.position;
-			Cover.GetCoverForPoint(point, out float cover, out bool roof, CoverStart);
-			return(cover.ToString("P0") + " blocked around it within " + CoverReach.ToString("F0") + "m, more than the " + hive.m_maxCover.ToString("P0") + " its bees allow, " + (roof ? "under a roof" : "open above") + " - by " + ListHits(CoverHits(point), CoverListed));
-		}
-
-		/// <summary>
-		/// One of the game's cover rays cast from a point - where it starts, the way it goes, and whether it's blocked,
-		/// with where and by what (see CastCoverRays)
-		/// </summary>
-		internal struct CoverRay
-		{
-			public Vector3 Start;
-			public Vector3 Direction;
-			public bool Blocked;
-			public Vector3 HitPoint;
-			public Collider HitCollider;
-		}
-
-		/// <summary>
-		/// Casts the game's cover rays from a point the way Cover.GetCoverForPoint casts them - a batch of raycast
-		/// commands with its own query parameters, a ray blocked when its hit lies past where it starts - so the share
-		/// blocked is the share it finds. Its rays aren't normalized (its Normalize turns copies), so they're cast as
-		/// they are
-		/// </summary>
-		/// <param name="point">The point, like a hive's cover point</param>
-		/// <returns>The rays, none when the game hasn't set them up</returns>
-		internal static List<CoverRay> CastCoverRays(Vector3 point)
-		{
-			List<CoverRay> cast = new List<CoverRay>();
-			Traverse cover = Traverse.Create(typeof(Cover));
-			Vector3[] rays = cover.Field<Vector3[]>("m_coverRays").Value;
-			if (rays == null)
-			{
-				return(cast);
-			}
-			QueryParameters query = cover.Field<QueryParameters>("m_queryParameters").Value;
-			NativeArray<RaycastCommand> commands = new NativeArray<RaycastCommand>(rays.Length, Allocator.TempJob);
-			NativeArray<RaycastHit> results = new NativeArray<RaycastHit>(rays.Length, Allocator.TempJob);
-			try
-			{
-				for (int i = 0; i < rays.Length; i++)
-				{
-					commands[i] = new RaycastCommand(point + rays[i] * CoverStart, rays[i], query, CoverReach - CoverStart);
-				}
-				RaycastCommand.ScheduleBatch(commands, results, 1).Complete();
-				for (int i = 0; i < results.Length; i++)
-				{
-					bool blocked = (results[i].distance > 0f);
-					cast.Add(new CoverRay { Start = point + rays[i] * CoverStart, Direction = rays[i], Blocked = blocked, HitPoint = (blocked ? results[i].point : Vector3.zero), HitCollider = (blocked ? results[i].collider : null) });
-				}
-			}
-			finally
-			{
-				commands.Dispose();
-				results.Dispose();
-			}
-			return(cast);
-		}
-
-		/// <summary>
-		/// Finds where a cover ray that isn't blocked ends, as far out as the game looks (see CoverReach)
-		/// </summary>
-		/// <param name="ray">The ray</param>
-		/// <returns>Where it ends</returns>
-		internal static Vector3 ClearEnd(CoverRay ray)
-		{
-			return(ray.Start + ray.Direction.normalized * (CoverReach - CoverStart));
-		}
-
-		/// <summary>
-		/// Counts what the game's cover rays hit from a point (see CastCoverRays), so the hits add up to the share of rays
-		/// it finds blocked
-		/// </summary>
-		/// <param name="point">The point, like a hive's cover point</param>
-		/// <returns>How many rays hit each thing, by name (see HitName)</returns>
-		internal static Dictionary<string, int> CoverHits(Vector3 point)
-		{
-			return(CountHits(CastCoverRays(point)));
-		}
-
-		/// <summary>
-		/// Counts what cover rays hit
-		/// </summary>
-		/// <param name="rays">The rays (see CastCoverRays)</param>
-		/// <returns>How many rays hit each thing, by name (see HitName)</returns>
-		internal static Dictionary<string, int> CountHits(List<CoverRay> rays)
-		{
-			Dictionary<string, int> hits = new Dictionary<string, int>();
-			foreach (CoverRay ray in rays)
-			{
-				if (ray.Blocked)
-				{
-					string name = HitName(ray.HitCollider);
-					hits.TryGetValue(name, out int count);
-					hits[name] = count + 1;
-				}
-			}
-			return(hits);
-		}
-
-		/// <summary>
-		/// Names what a cover ray hit - the prefab of the object it's part of, the ground, or the collider's own name
-		/// </summary>
-		/// <param name="collider">What it hit, or null when its collider is gone</param>
-		/// <returns>The name</returns>
-		internal static string HitName(Collider collider)
-		{
-			if (collider == null)
-			{
-				return("a collider that's gone");
-			}
-			ZNetView view = collider.GetComponentInParent<ZNetView>();
-			if (view != null)
-			{
-				return(Utils.GetPrefabName(view.gameObject));
-			}
-			if (collider.GetComponentInParent<Heightmap>() != null)
-			{
-				return("the ground");
-			}
-			return(collider.name);
-		}
-
-		/// <summary>
-		/// Lists what the cover rays hit with how many each, the most first, then by name
-		/// </summary>
-		/// <param name="hits">How many rays hit each thing, by name</param>
-		/// <param name="listed">How many to name, the rest counted together</param>
-		/// <returns>The list, like "wood_roof 9, the ground 4, 2 more", or "nothing"</returns>
-		internal static string ListHits(Dictionary<string, int> hits, int listed)
-		{
-			List<KeyValuePair<string, int>> sorted = new List<KeyValuePair<string, int>>(hits);
-			sorted.Sort((KeyValuePair<string, int> a, KeyValuePair<string, int> b) => ((a.Value != b.Value) ? b.Value.CompareTo(a.Value) : string.CompareOrdinal(a.Key, b.Key)));
-			if (sorted.Count == 0)
-			{
-				return("nothing");
-			}
-			List<string> parts = new List<string>();
-			int rest = 0;
-			for (int i = 0; i < sorted.Count; i++)
-			{
-				if (i < listed)
-				{
-					parts.Add(sorted[i].Key + " " + sorted[i].Value);
-				}
-				else
-				{
-					rest += sorted[i].Value;
-				}
-			}
-			if (rest > 0)
-			{
-				parts.Add(rest + " more");
-			}
-			return(string.Join(", ", parts));
+			Cover.GetCoverForPoint(point, out float cover, out bool roof, CoverRays.StartOut);
+			return(cover.ToString("P0") + " blocked around it within " + CoverRays.Reach.ToString("F0") + "m, more than the " + hive.m_maxCover.ToString("P0") + " its bees allow, " + (roof ? "under a roof" : "open above") + " - by " + CoverRays.ListHits(CoverRays.CountHits(CoverRays.Cast(point)), CoverListed));
 		}
 
 		/// <summary>

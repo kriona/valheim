@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Kriona.Ground;
 using Kriona.Shared;
 using UnityEngine;
 
@@ -447,7 +448,7 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Paints patches of ground the game's dirt, which no grass grows on - each square meter of a zone's ground paint
-		/// a patch covers, written into the paint whole the way vv_levelground paints, so the patch is solid to its edge
+		/// a patch covers, written into the paint whole, so the patch is solid to its edge
 		/// rather than fading out like a hoe's stroke
 		/// </summary>
 		/// <param name="patches">The patches</param>
@@ -484,7 +485,7 @@ namespace VikingVillages
 				bool changed = false;
 				foreach (DirtPatch patch in patches)
 				{
-					if (!LevelGroundRules.MaskCellSpan(patch.Low.x, patch.High.x, zone.x, half, map.m_scale, size, out int firstColumn, out int lastColumn) || !LevelGroundRules.MaskCellSpan(patch.Low.y, patch.High.y, zone.z, half, map.m_scale, size, out int firstRow, out int lastRow))
+					if (!GroundRules.MaskCellSpan(patch.Low.x, patch.High.x, zone.x, half, map.m_scale, size, out int firstColumn, out int lastColumn) || !GroundRules.MaskCellSpan(patch.Low.y, patch.High.y, zone.z, half, map.m_scale, size, out int firstRow, out int lastRow))
 					{
 						continue;
 					}
@@ -492,7 +493,7 @@ namespace VikingVillages
 					{
 						for (int j = firstColumn; j <= lastColumn; j++)
 						{
-							Vector2 cell = new Vector2(zone.x + LevelGroundRules.MaskCellOffset(j, half, map.m_scale), zone.z + LevelGroundRules.MaskCellOffset(i, half, map.m_scale));
+							Vector2 cell = new Vector2(zone.x + GroundRules.MaskCellOffset(j, half, map.m_scale), zone.z + GroundRules.MaskCellOffset(i, half, map.m_scale));
 							if (!patch.Covers(cell))
 							{
 								continue;

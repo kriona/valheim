@@ -1,0 +1,43 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+	<ItemGroup>
+		<Reference Include="UnityEngine.AIModule">
+			<HintPath>$(ManagedPath)\UnityEngine.AIModule.dll</HintPath>
+			<Private>false</Private>
+		</Reference>
+		<Reference Include="UnityEngine.ParticleSystemModule">
+			<HintPath>$(ManagedPath)\UnityEngine.ParticleSystemModule.dll</HintPath>
+			<Private>false</Private>
+		</Reference>
+		<Reference Include="UnityEngine.PhysicsModule">
+			<HintPath>$(ManagedPath)\UnityEngine.PhysicsModule.dll</HintPath>
+			<Private>false</Private>
+		</Reference>
+		<Reference Include="UnityEngine.ImageConversionModule">
+			<HintPath>$(ManagedPath)\UnityEngine.ImageConversionModule.dll</HintPath>
+			<Private>false</Private>
+		</Reference>
+		<Reference Include="UnityEngine.UI">
+			<HintPath>$(ManagedPath)\UnityEngine.UI.dll</HintPath>
+			<Private>false</Private>
+		</Reference>
+		<Reference Include="Splatform">
+			<HintPath>$(ManagedPath)\Splatform.dll</HintPath>
+			<Private>false</Private>
+		</Reference>
+	</ItemGroup>
+
+	<!-- How the game keeps its ground and navmesh, and the rays it casts for cover, which Viking Villages shares -->
+	<ItemGroup>
+		<Compile Include="$(MSBuildThisFileDirectory)..\Shared\Ground\CoverRays.cs" Link="Shared\Ground\CoverRays.cs" />
+		<Compile Include="$(MSBuildThisFileDirectory)..\Shared\Ground\GroundRules.cs" Link="Shared\Ground\GroundRules.cs" />
+		<Compile Include="$(MSBuildThisFileDirectory)..\Shared\Ground\NavmeshTiles.cs" Link="Shared\Ground\NavmeshTiles.cs" />
+	</ItemGroup>
+
+	<!-- Asking Viking Villages about the navmesh its Vikings walk on, so it isn't needed -->
+	<ItemGroup>
+		<Compile Include="$(MSBuildThisFileDirectory)..\Shared\Vikings\ModLink.cs" Link="Shared\Vikings\ModLink.cs" />
+		<Compile Include="$(MSBuildThisFileDirectory)..\Shared\Vikings\VikingMod.cs" Link="Shared\Vikings\VikingMod.cs" />
+	</ItemGroup>
+
+</Project>

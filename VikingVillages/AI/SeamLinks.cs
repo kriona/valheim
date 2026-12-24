@@ -499,7 +499,7 @@ namespace VikingVillages
 		/// <returns>True when they are</returns>
 		private static bool Joined(Vector3 from, Vector3 to, NavMeshQueryFilter filter)
 		{
-			return(NavMesh.CalculatePath(from, to, filter, path) && path.status == NavMeshPathStatus.PathComplete && NavmeshGrid.PathLength(path.corners) <= JoinedWalk);
+			return(NavMesh.CalculatePath(from, to, filter, path) && path.status == NavMeshPathStatus.PathComplete && Kriona.Ground.NavmeshPoints.PathLength(path.corners) <= JoinedWalk);
 		}
 
 		/// <summary>

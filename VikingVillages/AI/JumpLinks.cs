@@ -808,7 +808,7 @@ namespace VikingVillages
 			{
 				return(false);
 			}
-			return(NavMesh.CalculatePath(start, end, look.Filter, path) && path.status == NavMeshPathStatus.PathComplete && NavmeshGrid.PathLength(path.corners) <= JoinedWalk);
+			return(NavMesh.CalculatePath(start, end, look.Filter, path) && path.status == NavMeshPathStatus.PathComplete && NavmeshPoints.PathLength(path.corners) <= JoinedWalk);
 		}
 
 		/// <summary>

@@ -50,7 +50,7 @@ namespace RecentLogins.Logins
 		public string Boss = "";
 
 		/// <summary>
-		/// Whether the character was in Viking Villages' dev mode when they last played the world - they ran its vv_dev
+		/// Whether the character was in Kriona Dev Tools' dev mode when they last played the world - they ran its zz_dev
 		/// command and god mode was still on (see DevMode)
 		/// </summary>
 		public bool DevMode;

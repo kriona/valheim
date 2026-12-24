@@ -5,14 +5,15 @@ using UnityEngine;
 namespace VikingVillages
 {
 	/// <summary>
-	/// vv_navmesh edge - lists, at each meter along the navmesh tile edge nearest the player, the floors the
-	/// humanoids' navmesh tiles are joined at there now, the floors the game would keep going through what it hits in the
-	/// physics engine's order, and those it keeps from the top down (see NavmeshStitch), so a floor left unjoined shows
+	/// Lists, for Kriona Dev Tools' navmesh command (see Link.DescribeTileEdge), the floors at each meter along the
+	/// navmesh tile edge nearest a spot - those the humanoids' navmesh tiles are joined at there now, those the game would
+	/// keep going through what it hits in the physics engine's order, and those it keeps from the top down (see
+	/// NavmeshStitch), so a floor left unjoined shows
 	/// </summary>
 	internal static class NavmeshEdgeCheck
 	{
 		/// <summary>
-		/// How far from the player the edge can be, and how far along it either side of them it's listed, in meters
+		/// How far from the spot the edge can be, and how far along it either side of the spot it's listed, in meters
 		/// </summary>
 		private const float EdgeReach = 8f;
 		private const float Span = 6f;
@@ -34,18 +35,18 @@ namespace VikingVillages
 		private static readonly RaycastHit[] found = new RaycastHit[255];
 
 		/// <summary>
-		/// Lists the floors along the tile edge nearest the player on the console
+		/// Lists the floors along the tile edge nearest a spot, for the console
 		/// </summary>
-		/// <param name="context">The console</param>
-		public static void Run(Terminal context)
+		/// <param name="at">The spot, where the player stands</param>
+		/// <returns>The list, a line for each meter along the edge</returns>
+		public static string Describe(Vector3 at)
 		{
 			Pathfinding pathfinding = Pathfinding.instance;
-			Vector3 at = Player.m_localPlayer.transform.position;
 			float tileSize = pathfinding.m_tileSize;
 			bool alongZ = false;
 			float edge = 0f;
 			float nearest = float.MaxValue;
-			foreach (float x in NavmeshGrid.TileEdges(at.x - EdgeReach, at.x + EdgeReach, tileSize))
+			foreach (float x in NavmeshPoints.TileEdges(at.x - EdgeReach, at.x + EdgeReach, tileSize))
 			{
 				if (Mathf.Abs(x - at.x) < nearest)
 				{
@@ -54,7 +55,7 @@ namespace VikingVillages
 					alongZ = true;
 				}
 			}
-			foreach (float z in NavmeshGrid.TileEdges(at.z - EdgeReach, at.z + EdgeReach, tileSize))
+			foreach (float z in NavmeshPoints.TileEdges(at.z - EdgeReach, at.z + EdgeReach, tileSize))
 			{
 				if (Mathf.Abs(z - at.z) < nearest)
 				{
@@ -65,15 +66,15 @@ namespace VikingVillages
 			}
 			if (nearest == float.MaxValue)
 			{
-				context.AddString("No navmesh tile edge within " + EdgeReach.ToString("F0") + " meters of you");
-				return;
+				return("No navmesh tile edge within " + EdgeReach.ToString("F0") + " meters of you");
 			}
 			Pathfinding.AgentSettings settings = pathfinding.GetSettings(Pathfinding.AgentType.Humanoid);
 			float agentHeight = settings.m_build.agentHeight;
 			int layers = (settings.m_canSwim ? (pathfinding.m_layers.value | pathfinding.m_waterLayers.value) : pathfinding.m_layers.value);
 			string axis = (alongZ ? "x" : "z");
 			string other = (alongZ ? "z" : "x");
-			context.AddString("The navmesh tile edge at " + axis + " " + edge.ToString("F0") + ", " + nearest.ToString("F1") + "m from you - at each meter along it, the floors the tiles are joined at now, those the game keeps going through what it hits in the physics engine's order, and those kept from the top down:");
+			List<string> lines = new List<string>();
+			lines.Add("The navmesh tile edge at " + axis + " " + edge.ToString("F0") + ", " + nearest.ToString("F1") + "m from you - at each meter along it, the floors the tiles are joined at now, those the game keeps going through what it hits in the physics engine's order, and those kept from the top down:");
 			float along = (alongZ ? at.z : at.x);
 			int missed = 0;
 			for (float spot = Mathf.Floor(along - Span) + 0.5f; spot <= along + Span; spot += 1f)
@@ -90,9 +91,10 @@ namespace VikingVillages
 				List<float> joined = JoinedAt(pathfinding, point, alongZ, edge, tileSize);
 				bool differs = !SameFloors(gameWay, topDown);
 				missed += (differs ? 1 : 0);
-				context.AddString("  " + other + " " + spot.ToString("F1") + ": joined at " + Heights(joined) + " - the game's way " + Heights(gameWay) + ", from the top " + Heights(topDown) + (differs ? " - DIFFERS" : ""));
+				lines.Add("  " + other + " " + spot.ToString("F1") + ": joined at " + Heights(joined) + " - the game's way " + Heights(gameWay) + ", from the top " + Heights(topDown) + (differs ? " - DIFFERS" : ""));
 			}
-			context.AddString((missed > 0) ? ("The game's way leaves out a floor at " + missed + " of these points") : "The game's way keeps the same floors as from the top at every point");
+			lines.Add((missed > 0) ? ("The game's way leaves out a floor at " + missed + " of these points") : "The game's way keeps the same floors as from the top at every point");
+			return(string.Join("\n", lines));
 		}
 
 		/// <summary>

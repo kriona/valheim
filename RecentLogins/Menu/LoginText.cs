@@ -22,10 +22,10 @@ namespace RecentLogins.Menu
 		public const string LastPlayedLabel = "Last played: ";
 
 		/// <summary>
-		/// The line under when a login was last played when its character was in Viking Villages' dev mode (see
+		/// The line under when a login was last played when its character was in Kriona Dev Tools' dev mode (see
 		/// DevMode)
 		/// </summary>
-		public const string DevModeLine = "(VV Dev Mode)";
+		public const string DevModeLine = "(Dev Mode)";
 
 		/// <summary>
 		/// Name of the game's server icon in the cards' sprite asset (see ServerIcon), and the tag that shows it before a
@@ -52,7 +52,7 @@ namespace RecentLogins.Menu
 		/// The card's rich text - the character, then the world for one of the player's own or the server's name for one
 		/// on a server, then when it was last played when that's known - each line led by its label in a darker gray and
 		/// its value in bold, with the names kept from being read as tags - and DevModeLine in yellow under them all when
-		/// the character was in Viking Villages' dev mode. A server's name is led by the game's server icon when the
+		/// the character was in Kriona Dev Tools' dev mode. A server's name is led by the game's server icon when the
 		/// card's text has it
 		/// </summary>
 		/// <remarks>

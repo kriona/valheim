@@ -10,7 +10,6 @@ namespace VikingVillages
 {
 	[BepInPlugin(PluginGuid, PluginName, PluginVersion)]
 	[BepInDependency(VillageNameHud.ClockGuid, BepInDependency.DependencyFlags.SoftDependency)]
-	[BepInDependency(PlanBuildReload.Guid, BepInDependency.DependencyFlags.SoftDependency)]
 	[BepInDependency(DvergrPiecesNotBuildableGuid, BepInDependency.DependencyFlags.SoftDependency)]
 	public class Plugin : BaseUnityPlugin
 	{
@@ -62,13 +61,12 @@ namespace VikingVillages
 			ChairStand.StandBeside = Config.Bind(ControlsSection, ChairStand.SettingName, true, "Getting up from a chair, you stand beside it when there's room, rather than on the seat or the table in front of it - false leaves it to the game");
 			VikingSkillBars.Enabled = Config.Bind(DisplaySection, VikingSkillBars.SettingName, true, "With Skill Progress installed and turned on, shows a bar with the skill's icon under the health bar of a Viking you know while they train a skill");
 			StampedLog.Debug = Config.Bind(DebugSection, StampedLog.SettingName, false, "Writes what the villages and Vikings are doing to the BepInEx console and LogOutput.log, for tracking down bugs - warnings and errors are written either way, and a test run (vv_testlog) saves every line to its own file");
-			PlanBuildReload.Enabled = Config.Bind(DebugSection, PlanBuildReload.SettingName, false, "With PlanBuild installed, keeps its blueprints in step with the files in its search directory while the game runs - a blueprint file added there is loaded onto the Blueprint Rune, one changed, or whose thumbnail changed, is loaded again and one deleted is removed, for designing the village buildings");
 			SpeechBubbles.NameOf = VikingSpeech.BubbleName;
 			NavmeshPoints.PassedUnderGround = NavmeshPoints.CountPassedUnderGround;
 			FlameEscape.Logged = FireDodge.Log;
 			watcher = new ConfigWatcher(Config, Logger, PluginName);
 			// Each player's keys, what they see and what their log gets are their own, so a server's don't replace them
-			ConfigSync.Init(Config, AltKey.SettingName, LockKey.SettingName, ChairStand.SettingName, VikingSkillBars.SettingName, StampedLog.SettingName, PlanBuildReload.SettingName);
+			ConfigSync.Init(Config, AltKey.SettingName, LockKey.SettingName, ChairStand.SettingName, VikingSkillBars.SettingName, StampedLog.SettingName);
 			KeyClaims.Add(VillageArea.AreaKey, VillageArea.KeyTaken);
 			KeyClaims.Add(VillageNames.NameKey, VillageArea.NameKeyTaken);
 			KeyClaims.Add(VillageStock.StockKey, VillageStock.KeyTaken);
@@ -102,9 +100,7 @@ namespace VikingVillages
 		/// VikingNewsWatch) and the news the villages hear of each other (see NeighborNews), has the dvergr's outposts hire their vikings (see DvergrVikingSpawns), links the ladders for the vikings to climb (see LadderLinks), shows the
 		/// name of the village the player is in at the top of the screen (see VillageNameHud) and its debug summary
 		/// in the sidebar when it's turned on (see VillageDebugPanel), copies a bonfire's or viking's debug summary (see
-		/// DebugCopy), runs the test log's checks (see TestLog), seats a Viking by the main menu's fire (see MenuViking)
-		/// and loads PlanBuild's blueprints again as their files
-		/// change when that's turned on (see PlanBuildReload)
+		/// DebugCopy), runs the test log's checks (see TestLog) and seats a Viking by the main menu's fire (see MenuViking)
 		/// </summary>
 		private void Update()
 		{
@@ -254,8 +250,6 @@ namespace VikingVillages
 			start = PerfLog.Next(PerfLog.ModGroup, "SeamLinks", start);
 			JumpLinks.Update();
 			start = PerfLog.Next(PerfLog.ModGroup, "JumpLinks", start);
-			NavmeshView.Update();
-			start = PerfLog.Next(PerfLog.ModGroup, "NavmeshView", start);
 			VillageNameHud.Update();
 			start = PerfLog.Next(PerfLog.ModGroup, "VillageNameHud", start);
 			VillageDebugPanel.Update();
@@ -267,19 +261,16 @@ namespace VikingVillages
 			HiveWatch.Update();
 			start = PerfLog.Next(PerfLog.ModGroup, "HiveWatch", start);
 			MenuViking.Update();
-			start = PerfLog.Next(PerfLog.ModGroup, "MenuViking", start);
-			PlanBuildReload.Update();
-			PerfLog.End(PerfLog.ModGroup, "PlanBuildReload", start);
+			PerfLog.End(PerfLog.ModGroup, "MenuViking", start);
 		}
 
 		/// <summary>
-		/// Stops watching the config file and PlanBuild's blueprints, ends a test run and stops watching Unity's exceptions, and removes the patches
+		/// Stops watching the config file, ends a test run and stops watching Unity's exceptions, and removes the patches
 		/// when the plugin unloads
 		/// </summary>
 		private void OnDestroy()
 		{
 			watcher?.Dispose();
-			PlanBuildReload.Stop();
 			TestLog.Stop();
 			ModSwitch.Stop();
 			HiddenPrefabs.Stop();

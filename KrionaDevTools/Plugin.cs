@@ -1,0 +1,78 @@
+using BepInEx;
+using BepInEx.Logging;
+using Kriona.Shared;
+using Kriona.Vikings;
+
+namespace KrionaDevTools
+{
+	[BepInPlugin(PluginGuid, PluginName, PluginVersion)]
+	[BepInDependency(PlanBuildReload.Guid, BepInDependency.DependencyFlags.SoftDependency)]
+	public class Plugin : BaseUnityPlugin
+	{
+		public const string PluginGuid = "kriona.KrionaDevTools";
+		public const string PluginName = "Kriona Dev Tools";
+		public const string PluginVersion = "1.0.0";
+
+		/// <summary>
+		/// The plugin's log
+		/// </summary>
+		internal static ManualLogSource Log;
+
+		private ConfigWatcher watcher;
+
+		/// <summary>
+		/// Binds the settings, watches the config file for changes and applies the patches
+		/// </summary>
+		private void Awake()
+		{
+			Log = Logger;
+			VikingMod.Init(PluginGuid, PluginName, PluginVersion, Logger);
+			ModSwitch.Bind(Config);
+			PlanBuildReload.Enabled = Config.Bind("PlanBuild", PlanBuildReload.SettingName, false, "With PlanBuild installed, keeps its blueprints in step with the files in its search directory while the game runs - a blueprint file added there is loaded onto the Blueprint Rune, one changed, or whose thumbnail changed, is loaded again and one deleted is removed");
+			watcher = new ConfigWatcher(Config, Logger, PluginName);
+			ModSwitch.Start(PluginGuid, OnSwitched);
+			Logger.LogInfo(PluginName + " " + PluginVersion + " loaded");
+		}
+
+		/// <summary>
+		/// Reads the config file again once it has been saved, and while the mod is on, draws the navmesh around the player
+		/// when it's shown (see NavmeshView) and loads PlanBuild's blueprints again as their files change when that's turned
+		/// on (see PlanBuildReload)
+		/// </summary>
+		private void Update()
+		{
+			watcher.Update();
+			if (!ModSwitch.IsOn)
+			{
+				return;
+			}
+			NavmeshView.Update();
+			PlanBuildReload.Update();
+		}
+
+		/// <summary>
+		/// As the mod is turned off, takes the navmesh away, shows the fog and mist again and stops watching PlanBuild's
+		/// blueprints
+		/// </summary>
+		/// <param name="on">Whether the mod is on</param>
+		private static void OnSwitched(bool on)
+		{
+			if (!on)
+			{
+				NavmeshView.Stop();
+				MistCommand.Show();
+				PlanBuildReload.Stop();
+			}
+		}
+
+		/// <summary>
+		/// Stops watching the config file and PlanBuild's blueprints and removes the patches when the plugin unloads
+		/// </summary>
+		private void OnDestroy()
+		{
+			watcher?.Dispose();
+			PlanBuildReload.Stop();
+			ModSwitch.Stop();
+		}
+	}
+}

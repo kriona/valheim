@@ -107,10 +107,9 @@ namespace VikingVillages
 		/// over for a trade still waiting on its answer given back, everything it shows on screen and on the map, the
 		/// trader camps it kept off the map shown again (see CampIcons), its
 		/// villages' player base areas, its parts on the game's players, animals, portals, boats and carts, its lines in
-		/// the traders' and Dvergr's talk and Hugin's tips, and what it changed on the farms' livestock, fires, the hover
-		/// text and the fog and mist (see MistCommand), the raid's range (see CityRaidArea), and the Viking by the main
-		/// menu's fire (see MenuViking) - stops
-		/// watching PlanBuild's blueprints and forgets what it noted of the world
+		/// the traders' and Dvergr's talk and Hugin's tips, and what it changed on the farms' livestock, fires and the hover
+		/// text, the raid's range (see CityRaidArea), and the Viking by the main menu's fire (see MenuViking) - and forgets
+		/// what it noted of the world
 		/// </summary>
 		private static void TurnOff()
 		{
@@ -126,8 +125,6 @@ namespace VikingVillages
 			CityRaidArea.PutBack();
 			VillageNameTags.RemoveAll();
 			VillageDebugPanel.Hide();
-			NavmeshView.Stop();
-			MistCommand.Show();
 			DebugHoverLayoutPatch.PutBack();
 			SpeechBubbles.Clear();
 			VillageArea.RemoveAll();
@@ -156,7 +153,6 @@ namespace VikingVillages
 			VillageCarts.ForgetLoaded();
 			NeighborNews.AskAgain();
 			VikingNewsStore.AskAgain();
-			PlanBuildReload.Stop();
 		}
 
 		/// <summary>

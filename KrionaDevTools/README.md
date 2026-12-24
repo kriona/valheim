@@ -1,0 +1,75 @@
+# Kriona Dev Tools
+
+Console commands and building tweaks I made while building other mods.
+
+Press F5 to open the console. The commands need the game's `devcommands` on.
+
+To use the commands on a server you join, you need to be an admin and have Server Devcommands ([Thunderstore](https://thunderstore.io/c/valheim/p/JereKuusela/Server_devcommands/), [Nexus Mods](https://www.nexusmods.com/valheim/mods/1308)) installed.
+
+## Commands
+
+- `zz_dev` - turns on god mode, ghost mode, debug mode and no build cost, heals you, repairs your gear and clears the weather. Run it again to turn it all off
+- `zz_undo` - undoes the last piece you placed or took down, or the last ground you leveled. Run it again to go further back, up to 20
+- `zz_redo` - redoes what you undid
+- `zz_levelground <meters> [floor] [confirm]` - levels the ground around you (see [Leveling Ground](#leveling-ground))
+- `zz_repairbuild [meters]` - repairs every damaged building piece around you, or only those within that many meters
+- `zz_mist [on|off]` - turns fog and mist off or on for you, including the Mistlands'
+- `zz_navmesh [once|path|edge] [meters]` - shows where creatures can walk (see [Navmesh](#navmesh))
+- `heal tame`, `heal friendly` and `heal all` - the game's `heal`, for more than just you: every tamed creature, every creature that isn't your enemy, or every creature
+- With `nocost` on:
+	- The hammer, hoe, cultivator and other building tools don't wear down
+	- The hammer shows every build piece in color, since you can place it without its materials
+
+## Undo and Redo
+
+- Only what you did is undone, not pieces destroyed by monsters, other players, or lack of support
+- A chest you took down comes back with what was in it
+- Redoing or undoing a piece costs or returns its materials, unless `nocost` is on
+- Works with PlanBuild's Blueprint Rune, for blueprints you place, things you delete and ground you shape
+- The history lasts until you leave the world
+
+## Leveling Ground
+
+`zz_levelground 10` levels a square reaching 10 meters out from you in each direction, up to 64, to the height you're standing at. Trees, rocks, bushes and plants in it are removed, and no grass grows on it.
+
+- `floor` covers the square with stone floors
+- `confirm` is needed when there are building pieces in the square. It destroys them, along with what's in any chests
+- The game only lets ground be raised or dug 8 meters
+- `zz_undo` puts everything back, including destroyed pieces and chests
+
+## Navmesh
+
+`zz_navmesh` draws the navmesh, which is where the game lets humanoid creatures walk, for 12 meters around you or as many as you give, up to 32. Run it again to hide it.
+
+- Green - can be walked to from where you stand
+- Yellow - can't be walked to from where you stand
+- Pink - the way across the edges of the navmesh's tiles, which are 32 meters wide. A floor the pink doesn't cross is cut off there
+- Blue - ladders the Vikings of Viking Villages ([Thunderstore](https://thunderstore.io/c/valheim/p/Kriona/VikingVillages/), [Nexus Mods](https://www.nexusmods.com/valheim/mods/5075)) can climb
+
+The words after it show other things:
+
+- `once` - draws it only where you stand, rather than following you
+- `path` - draws the way a creature would walk to the spot you're looking at, and says why it stops short
+- `edge` - lists the floors joined along the nearest tile edge (needs Viking Villages)
+
+While it's shown, press E on a beehive to see what's blocking its bees. Red lines are blocked and green ones are clear.
+
+What it says in the console is also written to `BepInEx\LogOutput.log`, so you can copy it.
+
+## Configuration
+
+`BepInEx\config\kriona.KrionaDevTools.cfg` is created on first run, and changes take effect as soon as the file is saved. You do not need to restart Valheim or rejoin the world.
+
+- `Enabled` - `false` disables this mod (default `true`)
+- `ReloadPlanBuildBlueprints` - with PlanBuild installed, adds, updates and removes its blueprints as you change the files in its blueprints folder, without restarting the game (default `false`)
+
+## Installation
+
+With a mod manager, install Kriona Dev Tools from [Thunderstore](https://thunderstore.io/c/valheim/p/Kriona/KrionaDevTools/) using r2modman or the Thunderstore Mod Manager (which install BepInExPack for Valheim), or from [Nexus Mods](https://www.nexusmods.com/valheim/mods/5244) using Vortex.
+
+By hand:
+
+1. Install BepInExPack for Valheim from [Thunderstore](https://thunderstore.io/c/valheim/p/denikson/BepInExPack_Valheim/) or [Nexus Mods](https://www.nexusmods.com/valheim/mods/3605)
+2. Extract the zip into your Valheim folder, or copy `KrionaDevTools.dll` into `BepInEx\plugins`
+
+Client-side only - other players and the server don't need it.

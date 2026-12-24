@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Kriona.Ground;
 using Kriona.Shared;
 using Kriona.Vikings;
 using UnityEngine;
@@ -1026,7 +1027,7 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Marks the paint cells of a heightmap whose middles lie under any of the rects seen from above, the way
-		/// Rect.Contains takes in a point, walking each rect's own cells (see LevelGroundRules.MaskCellSpan)
+		/// Rect.Contains takes in a point, walking each rect's own cells (see GroundRules.MaskCellSpan)
 		/// </summary>
 		/// <param name="map">The heightmap</param>
 		/// <param name="under">The rects, in world coordinates</param>
@@ -1039,7 +1040,7 @@ namespace VikingVillages
 			bool[] marked = null;
 			foreach (Rect rect in under)
 			{
-				if (!LevelGroundRules.MaskCellSpan(rect.xMin, rect.xMax, origin.x, half, map.m_scale, size, out int west, out int east) || !LevelGroundRules.MaskCellSpan(rect.yMin, rect.yMax, origin.z, half, map.m_scale, size, out int south, out int north))
+				if (!GroundRules.MaskCellSpan(rect.xMin, rect.xMax, origin.x, half, map.m_scale, size, out int west, out int east) || !GroundRules.MaskCellSpan(rect.yMin, rect.yMax, origin.z, half, map.m_scale, size, out int south, out int north))
 				{
 					continue;
 				}

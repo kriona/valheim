@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Kriona.Ground;
 using UnityEngine;
 
 namespace VikingVillages
@@ -2161,7 +2162,7 @@ namespace VikingVillages
 		/// <returns>The cells marked, made when the first is, or null when none is</returns>
 		private static bool[] MarkCells(bool[] marked, Vector2 min, Vector2 max, Vector3 origin, Vector3 anchor, int half, float scale, int size, System.Predicate<Vector2> check)
 		{
-			if (!LevelGroundRules.MaskCellSpan(anchor.x + min.x - scale, anchor.x + max.x + scale, origin.x, half, scale, size, out int west, out int east) || !LevelGroundRules.MaskCellSpan(anchor.z + min.y - scale, anchor.z + max.y + scale, origin.z, half, scale, size, out int south, out int north))
+			if (!GroundRules.MaskCellSpan(anchor.x + min.x - scale, anchor.x + max.x + scale, origin.x, half, scale, size, out int west, out int east) || !GroundRules.MaskCellSpan(anchor.z + min.y - scale, anchor.z + max.y + scale, origin.z, half, scale, size, out int south, out int north))
 			{
 				return(marked);
 			}
@@ -2180,7 +2181,7 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Gets the middle of a zone's paint cell in the city's coordinates (see LevelGroundRules.MaskCellOffset)
+		/// Gets the middle of a zone's paint cell in the city's coordinates (see GroundRules.MaskCellOffset)
 		/// </summary>
 		/// <param name="origin">The zone's middle</param>
 		/// <param name="anchor">Where the city's anchor stands</param>
@@ -2191,7 +2192,7 @@ namespace VikingVillages
 		/// <returns>The spot</returns>
 		internal static Vector2 CellSpot(Vector3 origin, Vector3 anchor, int half, float scale, int row, int column)
 		{
-			Vector3 cell = origin + new Vector3(LevelGroundRules.MaskCellOffset(column, half, scale), 0f, LevelGroundRules.MaskCellOffset(row, half, scale));
+			Vector3 cell = origin + new Vector3(GroundRules.MaskCellOffset(column, half, scale), 0f, GroundRules.MaskCellOffset(row, half, scale));
 			return(new Vector2(cell.x - anchor.x, cell.z - anchor.z));
 		}
 

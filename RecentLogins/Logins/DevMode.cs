@@ -3,21 +3,21 @@ using UnityEngine;
 namespace RecentLogins.Logins
 {
 	/// <summary>
-	/// Viking Villages' dev mode - its vv_dev command, which turns on god mode, ghost mode, debug mode and no build cost
+	/// Kriona Dev Tools' dev mode - its zz_dev command, which turns on god mode, ghost mode, debug mode and no build cost
 	/// for testing, and turns them off again when given with god mode on. A login played in it starts it again when the
 	/// character first spawns
 	/// </summary>
 	/// <remarks>
-	/// The command is found by its name in the game's console, so this needs nothing from Viking Villages and does
+	/// The command is found by its name in the game's console, so this needs nothing from Kriona Dev Tools and does
 	/// nothing without it. The game allows cheats only in a world the player hosts, but a mod like Server Devcommands
 	/// allows them to a server's admins, so on a server dev mode is started once cheats are allowed
 	/// </remarks>
 	internal static class DevMode
 	{
 		/// <summary>
-		/// Viking Villages' command, and the game's command that turns on the cheats it needs
+		/// Kriona Dev Tools' command, and the game's command that turns on the cheats it needs
 		/// </summary>
-		private const string Command = "vv_dev";
+		private const string Command = "zz_dev";
 		private const string CheatsCommand = "devcommands";
 
 		/// <summary>
@@ -27,7 +27,7 @@ namespace RecentLogins.Logins
 		private const float CheatsWait = 10f;
 
 		/// <summary>
-		/// Whether vv_dev has been run in this game, and whether the character has spawned in it yet
+		/// Whether zz_dev has been run in this game, and whether the character has spawned in it yet
 		/// </summary>
 		private static bool ran;
 		private static bool spawned;
@@ -39,12 +39,12 @@ namespace RecentLogins.Logins
 		private static float pendingUntil;
 
 		/// <summary>
-		/// Whether the character is in dev mode - vv_dev was run in this game and god mode is on
+		/// Whether the character is in dev mode - zz_dev was run in this game and god mode is on
 		/// </summary>
 		public static bool On => (ran && Player.m_localPlayer != null && Player.m_localPlayer.InGodMode());
 
 		/// <summary>
-		/// Notes a command run in the console or chat, so a game where vv_dev was run is known
+		/// Notes a command run in the console or chat, so a game where zz_dev was run is known
 		/// </summary>
 		/// <param name="text">The command line</param>
 		public static void Noted(string text)
@@ -56,10 +56,10 @@ namespace RecentLogins.Logins
 		}
 
 		/// <summary>
-		/// Checks whether a command line runs vv_dev
+		/// Checks whether a command line runs zz_dev
 		/// </summary>
 		/// <param name="text">The command line, or null</param>
-		/// <returns>True when its first word is vv_dev, in any case</returns>
+		/// <returns>True when its first word is zz_dev, in any case</returns>
 		internal static bool IsCommand(string text)
 		{
 			if (string.IsNullOrEmpty(text))
@@ -72,7 +72,7 @@ namespace RecentLogins.Logins
 
 		/// <summary>
 		/// Starts dev mode again the first time the character spawns in a game, when their login was in it - turning on
-		/// the game's dev commands first when they're off, as the player did before running vv_dev, then running it as
+		/// the game's dev commands first when they're off, as the player did before running zz_dev, then running it as
 		/// soon as cheats are allowed (see Update). Respawning after dying leaves it as it is
 		/// </summary>
 		/// <param name="login">The login just recorded</param>
@@ -97,7 +97,7 @@ namespace RecentLogins.Logins
 		}
 
 		/// <summary>
-		/// Runs vv_dev once cheats are allowed, while dev mode is waiting to start again, giving up after CheatsWait
+		/// Runs zz_dev once cheats are allowed, while dev mode is waiting to start again, giving up after CheatsWait
 		/// seconds - when the player isn't a server's admin, or no mod allows a server's admins cheats
 		/// </summary>
 		public static void Update()
@@ -120,12 +120,12 @@ namespace RecentLogins.Logins
 			if (Time.unscaledTime > pendingUntil)
 			{
 				pending = false;
-				Plugin.Log.LogWarning("Couldn't start Viking Villages' dev mode again, since cheats aren't allowed here");
+				Plugin.Log.LogWarning("Couldn't start Kriona Dev Tools' dev mode again, since cheats aren't allowed here");
 			}
 		}
 
 		/// <summary>
-		/// Forgets the game being left, so the next starts with vv_dev not run, the character not spawned and dev mode not
+		/// Forgets the game being left, so the next starts with zz_dev not run, the character not spawned and dev mode not
 		/// waiting to start
 		/// </summary>
 		public static void Ended()
