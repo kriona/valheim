@@ -144,20 +144,70 @@ namespace VikingVillages.Tests
 		[Fact]
 		public void SellsFoodPastHalfItsChests()
 		{
-			Assert.Equal(0, CityTraderDeal.FoodSale(240, 480, 0, false, 1));
-			Assert.Equal(60, CityTraderDeal.FoodSale(300, 480, 0, false, 1));
-			Assert.Equal(60, CityTraderDeal.FoodSale(305, 480, 200, false, 10));
-			Assert.Equal(10, CityTraderDeal.FoodSale(300, 480, 290, false, 1));
+			Assert.Equal(0, CityTraderDeal.FoodSale("Bread", 240, 480, 0, false, 1));
+			Assert.Equal(60, CityTraderDeal.FoodSale("Bread", 300, 480, 0, false, 1));
+			Assert.Equal(60, CityTraderDeal.FoodSale("Barley", 305, 480, 200, false, 10));
+			Assert.Equal(10, CityTraderDeal.FoodSale("Barley", 300, 480, 290, false, 1));
 		}
 
 		/// <summary>
-		/// Checks that no food is sold while the city is low on food, or when no chest keeps it by name
+		/// Checks that none of the city's meals are sold while it's low on food
 		/// </summary>
-		[Fact]
-		public void KeepsFoodWhileLowOrUnkept()
+		/// <param name="meal">The meal's prefab name</param>
+		[Theory]
+		[InlineData("OnionSoup")]
+		[InlineData("CookedLoxMeat")]
+		[InlineData("LoxPie")]
+		[InlineData("Bread")]
+		public void KeepsMealsWhileLow(string meal)
 		{
-			Assert.Equal(0, CityTraderDeal.FoodSale(480, 480, 0, true, 1));
-			Assert.Equal(0, CityTraderDeal.FoodSale(100, 0, 0, false, 1));
+			Assert.Equal(0, CityTraderDeal.FoodSale(meal, 480, 480, 0, true, 1));
+		}
+
+		/// <summary>
+		/// Checks that onions and barley sell the same while the city is low on food as when it isn't, and never when no
+		/// chest keeps them by name
+		/// </summary>
+		/// <param name="crop">The crop's prefab name</param>
+		[Theory]
+		[InlineData("Onion")]
+		[InlineData("Barley")]
+		public void SellsCropsWhileLow(string crop)
+		{
+			foreach (bool foodLow in new[] { false, true })
+			{
+				Assert.Equal(0, CityTraderDeal.FoodSale(crop, 240, 480, 0, foodLow, 1));
+				Assert.Equal(60, CityTraderDeal.FoodSale(crop, 305, 480, 200, foodLow, 10));
+				Assert.Equal(10, CityTraderDeal.FoodSale(crop, 300, 480, 290, foodLow, 1));
+				Assert.Equal(0, CityTraderDeal.FoodSale(crop, 100, 0, 0, foodLow, 1));
+			}
+		}
+
+		/// <summary>
+		/// Checks that however much of a crop the city holds and its fields hold back, what's left after a sale is too much
+		/// for the Merchant to buy more of it, and for a quest to go for barley
+		/// </summary>
+		/// <param name="capacity">How many the chests keep at most</param>
+		/// <param name="reserve">How many the fields hold back</param>
+		[Theory]
+		[InlineData(2400, 0)]
+		[InlineData(2400, 1058)]
+		[InlineData(2400, 2116)]
+		[InlineData(1200, 2116)]
+		[InlineData(101, 0)]
+		public void NeverBuysBackTheCropsItSells(int capacity, int reserve)
+		{
+			for (int held = 0; held <= 3000; held += 7)
+			{
+				int sold = CityTraderDeal.FoodSale("Barley", held, capacity, reserve, true, 1);
+				if (sold > 0)
+				{
+					int left = held - sold;
+					Assert.Equal(0, CityBuying.RoundOf("Barley", left, capacity, 50));
+					Assert.Equal(0, CityBuying.Wanted(left, capacity));
+					Assert.Equal(0, FoodTrade.BarleyToBuy(left, reserve, 0, 10000));
+				}
+			}
 		}
 
 		/// <summary>

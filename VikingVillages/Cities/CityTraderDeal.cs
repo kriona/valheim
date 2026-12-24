@@ -4,8 +4,8 @@ namespace VikingVillages
 	/// What a city's Merchant sells a wandering trader in their deal (see VillageLife.SettleCityDeal) - its treasure but
 	/// what its treasury keeps (see CityTreasury.ToSell), the idols, surtling cores and fuling totems kept with it (see
 	/// LootSale), its excess (see CityExcess.Excess), its fine wood and core wood past half their chests (see WoodSale),
-	/// the trophies it has no use for (see TrophySale) and the food past half its chests while it has food enough (see
-	/// FoodSale), in whole sets
+	/// the trophies it has no use for (see TrophySale) and the food past half its chests, its meals only while it has
+	/// food enough (see FoodSale), in whole sets
 	/// </summary>
 	internal static class CityTraderDeal
 	{
@@ -72,8 +72,13 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Checks whether an item is food the city sells only while it has food enough - its meals, and the barley and
-		/// onions they're made from (see TraderStock.CityFoodBought)
+		/// The crops the city sells even while it's low on food (see FoodSale)
+		/// </summary>
+		private static readonly string[] Crops = { "Barley", "Onion" };
+
+		/// <summary>
+		/// Checks whether an item is food the city sells - its meals, and the barley and onions they're made from (see
+		/// TraderStock.CityFoodBought)
 		/// </summary>
 		/// <param name="prefab">The item's prefab name</param>
 		/// <returns>True when it is</returns>
@@ -83,19 +88,22 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Works out how many of its meals, barley or onions the city sells (see FoodStock) - none while it's low on food,
-		/// and otherwise what its chests hold past half of what the chests that keep it by name keep, or past what its
-		/// fields hold back to plant with when that's more, in whole sets. It sells none of what no chest keeps by name
+		/// Works out how many of its meals, barley or onions the city sells (see FoodStock) - what its chests hold past
+		/// half of what the chests that keep it by name keep, or past what its fields hold back to plant with when that's
+		/// more, in whole sets. It sells none of what no chest keeps by name, and no meals while it's low on food. What's
+		/// left of its crops is never under what the Merchant buys them up to (see CityBuying.Wanted), nor under what a
+		/// quest buys barley up to (see FoodTrade.BarleyToBuy)
 		/// </summary>
+		/// <param name="prefab">The food's prefab name</param>
 		/// <param name="held">How many the city's chests hold</param>
 		/// <param name="capacity">How many the chests that keep it by name keep at most</param>
 		/// <param name="reserve">How many its fields hold back to plant with (see VillageLife.FieldHeld)</param>
 		/// <param name="foodLow">Whether the city is low on food (see CityFood.Of)</param>
 		/// <param name="set">How many make a set</param>
 		/// <returns>How many</returns>
-		internal static int FoodSale(int held, int capacity, int reserve, bool foodLow, int set)
+		internal static int FoodSale(string prefab, int held, int capacity, int reserve, bool foodLow, int set)
 		{
-			if (foodLow || capacity <= 0)
+			if (capacity <= 0 || (foodLow && System.Array.IndexOf(Crops, prefab) < 0))
 			{
 				return(0);
 			}

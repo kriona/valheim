@@ -277,7 +277,7 @@ When a Wandering Trader is in town, the Merchant buys anything a chest keeps by 
 
 - While food is low, the Merchant buys only what the cooks make food from: onions, lox meat, barley and barley flour (`CityBuying.BuysWhileLow`). A trader gives the city all their other food (`FoodGiftJob`, or `EnvoyLife.RunPartyGift` for a Dvergr trader)
 - While food is low, the Merchant's shop buys Bread, Cooked Lox Meat and Onion Soup from players, the cheapest a meal first, as many as bring the city back to 3 days less the meals on the way (`CityWorkOrders.MealsToBuy`), spending the 500 coins kept back for food
-- While food is enough, the Merchant sells the trader its onion soup, cooked lox meat, lox meat pie, bread, barley and onions past half of what their chests can hold, or past what the fields hold back to plant with when that's more (`CityTraderDeal.FoodSale`)
+- The Merchant sells the trader barley and onions past half of what their chests can hold, or past what the fields hold back to plant with when that's more (`CityTraderDeal.FoodSale`). They sell onion soup, cooked lox meat, lox meat pie and bread by the same rule, but only while food is enough
 - A trader sells one whole stack at a time. Plains traders sell Bread at 25 and Cooked Lox Meat at 20, Mountains traders Onion Soup at 18 (`TraderStock`)
 
 ### Trading at a Village
@@ -292,9 +292,9 @@ While food is low, the Merchant and an Adventurer go to a Plains village to trad
 
 ### The Dvergr Envoy
 
-- While food is low, the envoy gives the city 10 each of three Dvergr foods (`CityEnvoyTrade.Donations`). The city buys none and sells no food
+- While food is low, the envoy gives the city 10 each of three Dvergr foods (`CityEnvoyTrade.Donations`). The city buys none
 - While food is enough, the city buys up to 10 of each with any coins, the 500 kept back included, until it holds 2 stacks (`CityEnvoyTrade.Purchases`)
-- While food is enough, the envoy buys the same food as a Wandering Trader, by the same rule (`CityEnvoyTrade.Excess`)
+- The envoy buys the same food as a Wandering Trader, by the same rule (`CityEnvoyTrade.Excess`)
 
 ## Taking Up a Profession for the Day
 
