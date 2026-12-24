@@ -71,6 +71,24 @@ namespace VikingVillages
 		internal const float GateClearance = 1.9f;
 
 		/// <summary>
+		/// Where a viking that's come through a single pen's or field's gate steps to before going on its way, so the gate
+		/// can shut without its leaf sweeping them back into the gateway - how far to the side of the gateway's middle,
+		/// away from the hinge, and how far out from it, in meters - and how far out it steps instead where there's no
+		/// ground to walk on that way
+		/// </summary>
+		internal const float StepClearAside = 2.5f;
+		internal const float StepClearOut = 1.5f;
+		internal const float StepClearAhead = 2.3f;
+
+		/// <summary>
+		/// The longest a viking steps clear of a gate for, in seconds, how close to the point it steps to it stops, and how
+		/// far to the side an open gate's leaf has to hang to tell which side its hinge is on, in meters
+		/// </summary>
+		private const float StepClearTimeout = 3f;
+		private const float StepClearReach = 0.4f;
+		internal const float LeafAside = 0.2f;
+
+		/// <summary>
 		/// How long a viking waits to get through a door they opened before closing it wherever they are, in seconds,
 		/// unless their way still goes through the door
 		/// </summary>
@@ -376,6 +394,14 @@ namespace VikingVillages
 			public int CrossSide;
 			public float CrossLane;
 			public float CrossUntil;
+
+			/// <summary>
+			/// The gate it's stepping clear of after coming through it, or null, the point it steps to, and when it stops
+			/// even if the gate still stands open, in Time.time seconds
+			/// </summary>
+			public Door ClearDoor;
+			public Vector3 ClearTo;
+			public float ClearUntil;
 
 			/// <summary>
 			/// The door its route goes through next, or null when it needs none, the side of the door it's coming
@@ -1191,9 +1217,23 @@ namespace VikingVillages
 				if (state.CrossDoor && DoorGeometry.CrossedThrough(GetInfo(state.CrossDoor), state.CrossSide, position))
 				{
 					NoteCrossing(viking, state, GetInfo(state.CrossDoor), target);
+					StepClear(viking, state, target);
 				}
 				ReleaseCrossing(state.CrossDoor, viking);
 				state.CrossDoor = null;
+				state.RouteUntil = 0f;
+			}
+			if (state.ClearDoor != null)
+			{
+				if (StillSteppingClear(state, position))
+				{
+					// Its way no longer goes through the gate, so Update shuts it as soon as it's clear
+					state.RouteDoor = null;
+					waypoint = state.ClearTo;
+					direct = true;
+					return(true);
+				}
+				state.ClearDoor = null;
 				state.RouteUntil = 0f;
 			}
 			if (Time.time >= state.RouteUntil || Vector3.Distance(target, state.RouteTarget) > RouteTargetMove || Vector3.Distance(position, state.RouteFrom) > QuietRouteMove)
@@ -1760,6 +1800,10 @@ namespace VikingVillages
 				string lineUp = (state.LinedUp ? "" : ", lining up at " + Coords.Of(DoorGeometry.SidePoint(GetInfo(state.CrossDoor), -state.CrossSide), "F1") + " first");
 				return("Door: crossing " + DoorName(state.CrossDoor) + " to " + Coords.Of(state.CrossTo, "F1") + lineUp + ", " + (state.CrossUntil - Time.time).ToString("F0") + "s left, on its way to " + Coords.Of(state.RouteTarget, "F1") + "\n");
 			}
+			if (state.ClearDoor != null)
+			{
+				return("Door: stepping clear of " + DoorName(state.ClearDoor) + " to " + Coords.Of(state.ClearTo, "F1") + "\n");
+			}
 			if (state.RouteDoor == null)
 			{
 				return("");
@@ -2278,6 +2322,7 @@ namespace VikingVillages
 			{
 				ReleaseCrossing(state.CrossDoor, viking);
 				state.CrossDoor = null;
+				state.ClearDoor = null;
 				state.RouteDoor = null;
 				CloseBehind(state, viking.transform.position, true, false);
 				state.Opened.Clear();
@@ -2324,6 +2369,91 @@ namespace VikingVillages
 			}
 			DoorInfo info = GetInfo(state.CrossDoor);
 			return(DoorGeometry.Along(info, state.CrossSide, position) < StepOut - 0.3f && Utils.DistanceXZ(position, state.CrossTo) > 0.4f);
+		}
+
+		/// <summary>
+		/// Starts a viking that's come through a single pen's or field's gate stepping clear of it, when the gate stands
+		/// open toward the side it came out on, where its leaf can bar the way on and sweeps through as it shuts - unless
+		/// where it's heading is right by the gate
+		/// </summary>
+		/// <param name="viking">The viking</param>
+		/// <param name="state">The viking's state, with the door it's crossed</param>
+		/// <param name="target">Where it's heading</param>
+		private static void StepClear(Character viking, VikingState state, Vector3 target)
+		{
+			Door door = state.CrossDoor;
+			DoorInfo info = GetInfo(door);
+			if (!DoorGeometry.StepsClear(info, state.CrossSide, door.m_nview.GetZDO().GetInt(ZDOVars.s_state), target))
+			{
+				return;
+			}
+			int away = DoorGeometry.AwayFromLeaf(LeafLateral(door, info));
+			if (away == 0)
+			{
+				return;
+			}
+			Vector3 from = DoorGeometry.SidePoint(info, state.CrossSide);
+			Vector3 to = DoorGeometry.StepClearPoint(info, state.CrossSide, away);
+			if (PathCorners.LeavesNavmesh(viking.GetBaseAI(), from, to, out float _))
+			{
+				to = info.Floor + info.Facing * (state.CrossSide * StepClearAhead);
+			}
+			state.ClearDoor = door;
+			state.ClearTo = to;
+			state.ClearUntil = Time.time + StepClearTimeout;
+		}
+
+		/// <summary>
+		/// Checks whether a viking stepping clear of a gate is still at it - until the gate has swung shut, it's reached the
+		/// point it steps to or it's been at it too long - counting for the test log how it ended
+		/// </summary>
+		/// <param name="state">The viking's state, with the gate it's stepping clear of</param>
+		/// <param name="position">Where the viking stands</param>
+		/// <returns>True while it is</returns>
+		private static bool StillSteppingClear(VikingState state, Vector3 position)
+		{
+			string end = null;
+			if (!IsUsable(state.ClearDoor))
+			{
+				end = "gate gone";
+			}
+			else if (!AnyWingOpen(state.ClearDoor) && !IsWaiting(state.ClearDoor) && CanSwing(state.ClearDoor))
+			{
+				end = "gate shut";
+			}
+			else if (Utils.DistanceXZ(position, state.ClearTo) <= StepClearReach)
+			{
+				end = "got there with the gate still open or swinging";
+			}
+			else if (Time.time >= state.ClearUntil)
+			{
+				end = "ran out of time";
+			}
+			if (end == null)
+			{
+				return(true);
+			}
+			TestLog.Count("Stepping clear of gates, by how it ended", end);
+			return(false);
+		}
+
+		/// <summary>
+		/// Measures how far to the side of a doorway's middle a door's leaf hangs - the part of it with a Rigidbody, which
+		/// the game's doors swing
+		/// </summary>
+		/// <param name="door">The door</param>
+		/// <param name="info">The door, with its floor and facing</param>
+		/// <returns>The distance in meters (see DoorGeometry.Lateral), or 0 when it has no such part</returns>
+		private static float LeafLateral(Door door, DoorInfo info)
+		{
+			foreach (Collider collider in door.GetComponentsInChildren<Collider>())
+			{
+				if (!collider.isTrigger && collider.attachedRigidbody != null)
+				{
+					return(DoorGeometry.Lateral(info, collider.bounds.center));
+				}
+			}
+			return(0f);
 		}
 
 		/// <summary>
@@ -6598,6 +6728,53 @@ namespace VikingVillages
 		{
 			float clearance = ((info.HalfWidth > VikingDoors.DoorwayHalfWidth) ? VikingDoors.CloseClearance : VikingDoors.GateClearance);
 			return(Utils.DistanceXZ(position, info.Floor) >= clearance);
+		}
+
+		/// <summary>
+		/// Checks whether a viking that's come through a door steps clear of it before going on its way - a single pen's or
+		/// field's gate, standing open toward the side the viking came out on, with where it's heading at least
+		/// CloseClearance from the gateway's middle
+		/// </summary>
+		/// <param name="info">The door</param>
+		/// <param name="crossSide">The side of the door the viking came out on</param>
+		/// <param name="doorState">The door's state - above 0 when it's open toward the side it faces, below 0 toward
+		/// behind it, or 0 when it's shut</param>
+		/// <param name="target">Where the viking is heading</param>
+		/// <returns>True when it does</returns>
+		internal static bool StepsClear(VikingDoors.DoorInfo info, int crossSide, int doorState, Vector3 target)
+		{
+			if (!info.Gate || info.HalfWidth > VikingDoors.DoorwayHalfWidth || doorState * crossSide <= 0)
+			{
+				return(false);
+			}
+			return(Utils.DistanceXZ(target, info.Floor) >= VikingDoors.CloseClearance);
+		}
+
+		/// <summary>
+		/// Works out which side of a doorway is away from its door's open leaf, which hangs at its hinge
+		/// </summary>
+		/// <param name="leafLateral">How far to the side of the doorway's middle the leaf hangs (see Lateral)</param>
+		/// <returns>1 or -1, the way Lateral measures it, or 0 when the leaf hangs too near the middle to tell</returns>
+		internal static int AwayFromLeaf(float leafLateral)
+		{
+			if (Mathf.Abs(leafLateral) < VikingDoors.LeafAside)
+			{
+				return(0);
+			}
+			return((leafLateral > 0f) ? -1 : 1);
+		}
+
+		/// <summary>
+		/// The point a viking that's come through a gate steps to, clear of the leaf's swing - StepClearOut from the gate
+		/// and StepClearAside to the side of its middle
+		/// </summary>
+		/// <param name="info">The gate</param>
+		/// <param name="side">The side of the gate the viking came out on</param>
+		/// <param name="away">Which way is away from the hinge (see AwayFromLeaf)</param>
+		/// <returns>The point</returns>
+		internal static Vector3 StepClearPoint(VikingDoors.DoorInfo info, int side, int away)
+		{
+			return(info.Floor + info.Facing * (side * VikingDoors.StepClearOut) + Vector3.Cross(Vector3.up, info.Facing) * (away * VikingDoors.StepClearAside));
 		}
 
 		/// <summary>

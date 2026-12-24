@@ -650,6 +650,82 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that a viking steps clear only of a single gate standing open toward the side it came out on
+		/// </summary>
+		/// <param name="gate">Whether the door is a pen's or field's gate</param>
+		/// <param name="halfWidth">Half the doorway's width</param>
+		/// <param name="crossSide">The side the viking came out on</param>
+		/// <param name="doorState">The door's state</param>
+		/// <param name="expected">Whether it steps clear</param>
+		[Theory]
+		[InlineData(true, VikingDoors.DoorwayHalfWidth, 1, 1, true)]
+		[InlineData(true, VikingDoors.DoorwayHalfWidth, -1, -1, true)]
+		[InlineData(true, VikingDoors.DoorwayHalfWidth, 1, -1, false)]
+		[InlineData(true, VikingDoors.DoorwayHalfWidth, 1, 0, false)]
+		[InlineData(true, 1.9f, 1, 1, false)]
+		[InlineData(false, VikingDoors.DoorwayHalfWidth, 1, 1, false)]
+		public void StepsClearOfASingleGateOpenTowardIt(bool gate, float halfWidth, int crossSide, int doorState, bool expected)
+		{
+			VikingDoors.DoorInfo door = new VikingDoors.DoorInfo { Floor = Vector3.zero, Facing = new Vector3(0f, 0f, 1f), Gate = gate, HalfWidth = halfWidth };
+			Assert.Equal(expected, DoorGeometry.StepsClear(door, crossSide, doorState, new Vector3(-8f, 0f, crossSide * 1.5f)));
+		}
+
+		/// <summary>
+		/// Checks that a viking heading for a spot right by the gate goes on to it without stepping clear first
+		/// </summary>
+		[Fact]
+		public void StaysByTheGateForASpotBesideIt()
+		{
+			VikingDoors.DoorInfo door = new VikingDoors.DoorInfo { Floor = Vector3.zero, Facing = new Vector3(0f, 0f, 1f), Gate = true };
+			Assert.False(DoorGeometry.StepsClear(door, 1, 1, new Vector3(1.5f, 0f, 1.5f)));
+		}
+
+		/// <summary>
+		/// Checks that the side away from an open gate's leaf is the one it doesn't hang on, and neither when it hangs in
+		/// the middle
+		/// </summary>
+		/// <param name="leaf">How far to the side the leaf hangs</param>
+		/// <param name="expected">The side away from it</param>
+		[Theory]
+		[InlineData(-0.8f, 1)]
+		[InlineData(0.8f, -1)]
+		[InlineData(0.05f, 0)]
+		public void AwayFromTheSideTheLeafHangsOn(float leaf, int expected)
+		{
+			Assert.Equal(expected, DoorGeometry.AwayFromLeaf(leaf));
+		}
+
+		/// <summary>
+		/// Checks that a viking stepping clear of a gate, whose leaf is hinged a meter to the side of its middle and 2
+		/// meters long, keeps between the fences of a city farm's lane, and is out of the leaf's reach by the time it's far
+		/// enough from the gateway for the gate to shut
+		/// </summary>
+		/// <param name="side">The side of the gate it came out on</param>
+		/// <param name="away">Which way is away from the hinge</param>
+		[Theory]
+		[InlineData(1, 1)]
+		[InlineData(1, -1)]
+		[InlineData(-1, 1)]
+		[InlineData(-1, -1)]
+		public void StepsClearOutOfTheLeafsReach(int side, int away)
+		{
+			VikingDoors.DoorInfo door = NorthDoor();
+			Vector3 from = new Vector3(0f, 0f, side * (VikingDoors.StepOut - 0.3f));
+			Vector3 to = DoorGeometry.StepClearPoint(door, side, away);
+			Vector3 hinge = new Vector3(-away, 0f, 0f);
+			Assert.True(Mathf.Abs(to.z) <= FarmPlots.FenceReach + CityFarms.Gap - VikingDoors.BodyRadius);
+			Assert.True(DoorGeometry.ClearOfDoorway(door, to));
+			for (int step = 0; step <= 100; step++)
+			{
+				Vector3 position = Vector3.Lerp(from, to, step / 100f);
+				if (DoorGeometry.ClearOfDoorway(door, position))
+				{
+					Assert.True(Vector3.Distance(position, hinge) > 2f + VikingDoors.BodyRadius);
+				}
+			}
+		}
+
+		/// <summary>
 		/// Checks that a point is in a doorway itself within 0.6 meters of the door's plane and 0.9 meters of its middle
 		/// </summary>
 		/// <param name="x">Where the point is, to the right</param>
