@@ -2,6 +2,7 @@ using BepInEx;
 using BepInEx.Configuration;
 using BepInEx.Logging;
 using Kriona.Shared;
+using Kriona.Vikings;
 using RecentLogins.Logins;
 using RecentLogins.Menu;
 using RecentLogins.Settings;
@@ -35,6 +36,7 @@ namespace RecentLogins
 		private void Awake()
 		{
 			Log = Logger;
+			VikingMod.Init(PluginGuid, PluginName, PluginVersion, Logger);
 			SettingsFile.Prepare(Config);
 			ModSwitch.Bind(Config);
 			count = Config.Bind("General", "Count", 4, new ConfigDescription("Number of recent logins to show - each is a character and the world they played, on a server or your own", new AcceptableValueRange<int>(1, 20)));

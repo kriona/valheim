@@ -52,7 +52,7 @@ namespace RecentLogins.Menu
 		/// The card's rich text - the character, then the world for one of the player's own or the server's name for one
 		/// on a server, then when it was last played when that's known - each line led by its label in a darker gray and
 		/// its value in bold, with the names kept from being read as tags - and DevModeLine in yellow under them all when
-		/// the character was in Kriona Dev Tools' dev mode. A server's name is led by the game's server icon when the
+		/// the character was in Kriona Dev Tools' dev mode and can still use it. A server's name is led by the game's server icon when the
 		/// card's text has it
 		/// </summary>
 		/// <remarks>
@@ -61,8 +61,9 @@ namespace RecentLogins.Menu
 		/// <param name="login">The login</param>
 		/// <param name="now">The time now, in UTC</param>
 		/// <param name="serverIcon">Whether the card's text has the server icon (see ServerIcon)</param>
+		/// <param name="devAllowed">Whether the character can use dev mode (see DevTools)</param>
 		/// <returns>The card's text</returns>
-		public static string Card(Login login, DateTime now, bool serverIcon)
+		public static string Card(Login login, DateTime now, bool serverIcon, bool devAllowed = true)
 		{
 			string text = Label(PlayerLabel) + "<b>" + Plain(login.CharacterName) + "</b>\n<size=" + DetailSize + ">";
 			if (login.IsLocal)
@@ -77,7 +78,7 @@ namespace RecentLogins.Menu
 			{
 				text += "\n" + Label(LastPlayedLabel) + Detail(Ago(login.LastPlayed, now));
 			}
-			if (login.DevMode)
+			if (login.DevMode && devAllowed)
 			{
 				text += "\n<color=" + DevModeColor + "><b>" + DevModeLine + "</b></color>";
 			}

@@ -133,6 +133,16 @@ namespace RecentLogins.Tests
 		}
 
 		/// <summary>
+		/// Checks that a login in dev mode doesn't get its line while its character can't use dev mode
+		/// </summary>
+		[Fact]
+		public void DevModeLineIsLeftOutWhenNotAllowed()
+		{
+			Login login = new Login { CharacterFile = "alice", CharacterName = "Alice", WorldFile = "midgard", WorldName = "Midgard", LastPlayed = Now.AddHours(-3), DevMode = true };
+			Assert.DoesNotContain(LoginText.DevModeLine, LoginText.Card(login, Now, false, false));
+		}
+
+		/// <summary>
 		/// Checks that a name's tabs and line breaks show as spaces, so it keeps to its line on the card
 		/// </summary>
 		[Fact]

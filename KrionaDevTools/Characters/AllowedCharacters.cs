@@ -67,6 +67,16 @@ namespace KrionaDevTools
 		}
 
 		/// <summary>
+		/// Checks whether a character can use the mod by its settings as they are now, whether or not they're being played
+		/// </summary>
+		/// <param name="character">The character's name</param>
+		/// <returns>True when the mod is enabled and the names allow them</returns>
+		public static bool CanUse(string character)
+		{
+			return(enabled.Value && Allows(names.Value, character ?? ""));
+		}
+
+		/// <summary>
 		/// Checks whether a list of names lets a character use the mod, in any case
 		/// </summary>
 		/// <param name="list">The names, separated by commas</param>

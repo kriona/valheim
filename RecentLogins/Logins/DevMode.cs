@@ -8,8 +8,8 @@ namespace RecentLogins.Logins
 	/// character first spawns
 	/// </summary>
 	/// <remarks>
-	/// The command is found by its name in the game's console, so this needs nothing from Kriona Dev Tools and does
-	/// nothing without it. The game allows cheats only in a world the player hosts, but a mod like Server Devcommands
+	/// The command is found by its name in the game's console, so this does nothing without Kriona Dev Tools, and it's
+	/// left alone for a character Kriona Dev Tools doesn't let use it (see DevTools). The game allows cheats only in a world the player hosts, but a mod like Server Devcommands
 	/// allows them to a server's admins, so on a server dev mode is started once cheats are allowed
 	/// </remarks>
 	internal static class DevMode
@@ -44,12 +44,13 @@ namespace RecentLogins.Logins
 		public static bool On => (ran && Player.m_localPlayer != null && Player.m_localPlayer.InGodMode());
 
 		/// <summary>
-		/// Notes a command run in the console or chat, so a game where zz_dev was run is known
+		/// Notes a command run in the console or chat, so a game where zz_dev was run by a character who can use it is
+		/// known
 		/// </summary>
 		/// <param name="text">The command line</param>
 		public static void Noted(string text)
 		{
-			if (IsCommand(text))
+			if (IsCommand(text) && Game.instance != null && DevTools.Allows(Game.instance.GetPlayerProfile()?.GetName()))
 			{
 				ran = true;
 			}
@@ -71,7 +72,8 @@ namespace RecentLogins.Logins
 		}
 
 		/// <summary>
-		/// Starts dev mode again the first time the character spawns in a game, when their login was in it - turning on
+		/// Starts dev mode again the first time the character spawns in a game, when their login was in it and Kriona Dev
+		/// Tools lets them use it - turning on
 		/// the game's dev commands first when they're off, as the player did before running zz_dev, then running it as
 		/// soon as cheats are allowed (see Update). Respawning after dying leaves it as it is
 		/// </summary>
@@ -83,7 +85,7 @@ namespace RecentLogins.Logins
 				return;
 			}
 			spawned = true;
-			if (!login.DevMode || Console.instance == null || !Terminal.commands.ContainsKey(Command) || Player.m_localPlayer == null || Player.m_localPlayer.InGodMode())
+			if (!login.DevMode || !DevTools.Allows(login.CharacterName) || Console.instance == null || !Terminal.commands.ContainsKey(Command) || Player.m_localPlayer == null || Player.m_localPlayer.InGodMode())
 			{
 				return;
 			}

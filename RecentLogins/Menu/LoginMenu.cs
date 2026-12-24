@@ -94,6 +94,11 @@ namespace RecentLogins.Menu
 		private readonly List<Login> cardLogins = new List<Login>();
 
 		/// <summary>
+		/// Whether each card's character could use dev mode when the cards' text was last written, in the cards' order
+		/// </summary>
+		private readonly List<bool> cardDevAllowed = new List<bool>();
+
+		/// <summary>
 		/// Each card's border, its top, bottom, left and right edges, in the cards' order
 		/// </summary>
 		private readonly List<Image[]> cardBorders = new List<Image[]>();
@@ -175,7 +180,7 @@ namespace RecentLogins.Menu
 				}
 			}
 			Place(corner, margin);
-			if (Time.unscaledTime >= nextTextRefresh)
+			if (Time.unscaledTime >= nextTextRefresh || DevAllowedChanged())
 			{
 				WriteCardTexts();
 			}
@@ -202,6 +207,7 @@ namespace RecentLogins.Menu
 			cards.Clear();
 			cardTexts.Clear();
 			cardLogins.Clear();
+			cardDevAllowed.Clear();
 			cardBorders.Clear();
 			cardRemoves.Clear();
 		}
@@ -237,14 +243,34 @@ namespace RecentLogins.Menu
 		}
 
 		/// <summary>
+		/// Checks whether Kriona Dev Tools' settings changed which cards' characters can use dev mode since the cards'
+		/// text was last written
+		/// </summary>
+		/// <returns>True when a card of a login in dev mode has to be written again</returns>
+		private bool DevAllowedChanged()
+		{
+			for (int i = 0; i < cardDevAllowed.Count; i++)
+			{
+				if (cardLogins[i].DevMode && DevTools.Allows(cardLogins[i].CharacterName) != cardDevAllowed[i])
+				{
+					return(true);
+				}
+			}
+			return(false);
+		}
+
+		/// <summary>
 		/// Writes each card's text as it stands now, and when to write it again
 		/// </summary>
 		private void WriteCardTexts()
 		{
 			System.DateTime now = System.DateTime.UtcNow;
+			cardDevAllowed.Clear();
 			for (int i = 0; i < cardTexts.Count; i++)
 			{
-				cardTexts[i].text = LoginText.Card(cardLogins[i], now, cardTexts[i].spriteAsset != null);
+				bool devAllowed = DevTools.Allows(cardLogins[i].CharacterName);
+				cardDevAllowed.Add(devAllowed);
+				cardTexts[i].text = LoginText.Card(cardLogins[i], now, cardTexts[i].spriteAsset != null, devAllowed);
 			}
 			nextTextRefresh = Time.unscaledTime + TextRefreshSeconds;
 		}

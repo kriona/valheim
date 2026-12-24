@@ -35,4 +35,10 @@
 		</Reference>
 	</ItemGroup>
 
+	<!-- Asking Kriona Dev Tools which characters can use it, so it isn't needed -->
+	<ItemGroup>
+		<Compile Include="$(MSBuildThisFileDirectory)..\Shared\Vikings\ModLink.cs" Link="Shared\Vikings\ModLink.cs" />
+		<Compile Include="$(MSBuildThisFileDirectory)..\Shared\Vikings\VikingMod.cs" Link="Shared\Vikings\VikingMod.cs" />
+	</ItemGroup>
+
 </Project>
