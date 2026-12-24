@@ -85,14 +85,15 @@ function New-ThunderstoreManifest([string]$name, [string]$version, [string]$webs
 
 <#
 .SYNOPSIS
-Rewrites a mod's README.md for its Thunderstore package
+Rewrites a mod's README.md for its Thunderstore or Hexium package
 
 .DESCRIPTION
 Leaves out the "# Title" line and the blank line after it, since the package page shows its name, and points relative
 images and links at GitHub, since Thunderstore doesn't render images inside the package. Links to headings (#...) point
 at the heading in the README on GitHub, since Thunderstore strips the id and name attributes that anchors need. The
 lines of fenced code blocks are left as they are. Ends with where to report issues, a link to the source and a link to
-every mod on Thunderstore, rather than a list that would go stale since a version's README can't be changed after upload
+every mod on the site, rather than a list that would go stale since a version's README on Thunderstore can't be changed
+after upload
 
 .PARAMETER readmeFile
 Path to README.md
@@ -103,8 +104,11 @@ URL of the mod's folder for raw file downloads, used for images
 .PARAMETER treeUrl
 URL of the mod's folder on GitHub, used for relative links and the source link
 
+.PARAMETER siteName
+The name of the site the package is for - Thunderstore or Hexium
+
 .PARAMETER teamUrl
-URL of the team's package list on Thunderstore
+URL of the team's package list on that site
 
 .PARAMETER issuesUrl
 URL of the mod's issues on GitHub, from Get-ModIssuesUrl
@@ -115,7 +119,7 @@ URL of the mod's page on Nexus Mods, or an empty string when it has none
 .OUTPUTS
 The README's text with LF line endings
 #>
-function Convert-ThunderstoreReadme([string]$readmeFile, [string]$rawUrl, [string]$treeUrl, [string]$teamUrl, [string]$issuesUrl, [string]$nexusUrl)
+function Convert-PackageReadme([string]$readmeFile, [string]$rawUrl, [string]$treeUrl, [string]$siteName, [string]$teamUrl, [string]$issuesUrl, [string]$nexusUrl)
 {
 	$lines = @(Get-Content $readmeFile -Encoding UTF8)
 	$output = New-Object System.Collections.Generic.List[string]
@@ -170,7 +174,7 @@ function Convert-ThunderstoreReadme([string]$readmeFile, [string]$rawUrl, [strin
 	$output.Add('')
 	$output.Add('## Other Mods By Me')
 	$output.Add('')
-	$output.Add('See [all my mods on Thunderstore](' + $teamUrl + ').')
+	$output.Add('See [all my mods on ' + $siteName + '](' + $teamUrl + ').')
 	return(($output -join "`n") + "`n")
 }
 
@@ -293,11 +297,7 @@ function Test-ThunderstoreVersion([string]$team, [string]$name, [string]$version
 
 <#
 .SYNOPSIS
-Uploads a package zip to Thunderstore and submits it
-
-.DESCRIPTION
-Starts an upload, PUTs each part the server asks for to its presigned URL with its MD5, finishes the upload and submits
-it to the community with the given categories. The upload is aborted when a part or the finish fails
+Uploads a package zip to Thunderstore and submits it to the community with the given categories
 
 .PARAMETER token
 The Thunderstore service account token
@@ -319,37 +319,7 @@ The new version's download URL
 #>
 function Publish-ThunderstorePackage([string]$token, [string]$zipPath, [string]$team, [string]$community, [string[]]$categories)
 {
-	$headers = @{ Authorization = ('Bearer ' + $token) }
-	$bytes = [IO.File]::ReadAllBytes($zipPath)
-	$initiate = Invoke-JsonApi 'POST' ($thunderstoreApi + 'usermedia/initiate-upload/') $headers ([ordered]@{ filename = [IO.Path]::GetFileName($zipPath); file_size_bytes = $bytes.Length })
-	$uuid = $initiate.user_media.uuid
-	try
-	{
-		$parts = New-Object System.Collections.Generic.List[object]
-		foreach ($part in $initiate.upload_urls)
-		{
-			$chunk = New-Object byte[] ([int]$part.length)
-			[Array]::Copy($bytes, [long]$part.offset, $chunk, 0, [int]$part.length)
-			$contentHeaders = @{ 'Content-MD5' = [Convert]::ToBase64String((Get-Md5 $chunk)) }
-			$response = Invoke-Http 'PUT' $part.url $null $chunk $null $contentHeaders
-			if (-not $response.Success)
-			{
-				throw ('Uploading part ' + $part.part_number + ' to Thunderstore returned ' + $response.StatusCode + ': ' + $response.Text)
-			}
-			if ($response.ETag -eq '')
-			{
-				throw ('Thunderstore returned no ETag for part ' + $part.part_number)
-			}
-			$parts.Add([ordered]@{ ETag = $response.ETag; PartNumber = [int]$part.part_number })
-		}
-		Invoke-JsonApi 'POST' ($thunderstoreApi + 'usermedia/' + $uuid + '/finish-upload/') $headers ([ordered]@{ parts = @($parts.ToArray()) }) | Out-Null
-	}
-	catch
-	{
-		Invoke-Http 'POST' ($thunderstoreApi + 'usermedia/' + $uuid + '/abort-upload/') $headers $null $null $null | Out-Null
-		throw
-	}
-
+	$uuid = Send-PackageZip $thunderstoreApi 'Thunderstore' $token $zipPath
 	$submission = [ordered]@{
 		author_name = $team
 		communities = @($community)
@@ -357,6 +327,6 @@ function Publish-ThunderstorePackage([string]$token, [string]$zipPath, [string]$
 		has_nsfw_content = $false
 		upload_uuid = $uuid
 	}
-	$result = Invoke-JsonApi 'POST' ($thunderstoreApi + 'submission/submit/') $headers $submission
+	$result = Invoke-JsonApi 'POST' ($thunderstoreApi + 'submission/submit/') @{ Authorization = ('Bearer ' + $token) } $submission
 	return($result.package_version.download_url)
 }

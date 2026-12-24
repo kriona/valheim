@@ -4,7 +4,7 @@ Functions shared by build-release.ps1, build-bbcode.ps1 and stats.ps1 - dot-sour
 
 .DESCRIPTION
 Reads the root README's "## Mods" table, the GitHub repository from the origin remote and secrets from .env, builds the
-sections every mod's descriptions share, and sends HTTP requests to the Thunderstore and Nexus Mods APIs
+sections every mod's descriptions share, and sends HTTP requests to the Thunderstore, Hexium and Nexus Mods APIs
 #>
 
 <#
@@ -124,7 +124,7 @@ function Get-ModIssuesUrl([object]$gitHub, [string]$mod)
 
 <#
 .SYNOPSIS
-Builds the "Issues?" and "Source" sections added to every mod's Nexus Mods description and Thunderstore README
+Builds the "Issues?" and "Source" sections added to every mod's Nexus Mods description and package READMEs
 
 .PARAMETER issuesUrl
 URL of the mod's issues on GitHub, from Get-ModIssuesUrl
@@ -263,9 +263,15 @@ function Invoke-Http([string]$method, [string]$url, [hashtable]$headers, [object
 	{
 		$text = $response.Content.ReadAsStringAsync().GetAwaiter().GetResult()
 		$etag = ''
+		$etagValues = $null
 		if ($response.Headers.ETag)
 		{
 			$etag = $response.Headers.ETag.Tag
+		}
+		# HttpClient only parses an ETag in quotes
+		elseif ($response.Headers.TryGetValues('ETag', [ref]$etagValues))
+		{
+			$etag = @($etagValues)[0]
 		}
 		return([PSCustomObject]@{ StatusCode = [int]$response.StatusCode; Success = $response.IsSuccessStatusCode; Text = $text; ETag = $etag })
 	}
@@ -335,4 +341,62 @@ function Get-Md5([byte[]]$bytes)
 	{
 		$md5.Dispose()
 	}
+}
+
+<#
+.SYNOPSIS
+Uploads a package zip through Thunderstore's upload API, which Hexium shares, ready to be submitted
+
+.DESCRIPTION
+Starts an upload, PUTs each part the server asks for to its presigned URL with its MD5 and finishes the upload. The
+upload is aborted when a part or the finish fails
+
+.PARAMETER api
+The base URL of the site's experimental API
+
+.PARAMETER siteName
+The site's name, for error messages
+
+.PARAMETER token
+The site's API token
+
+.PARAMETER zipPath
+Path to the package zip
+
+.OUTPUTS
+The upload's UUID, which the submission takes
+#>
+function Send-PackageZip([string]$api, [string]$siteName, [string]$token, [string]$zipPath)
+{
+	$headers = @{ Authorization = ('Bearer ' + $token) }
+	$bytes = [IO.File]::ReadAllBytes($zipPath)
+	$initiate = Invoke-JsonApi 'POST' ($api + 'usermedia/initiate-upload/') $headers ([ordered]@{ filename = [IO.Path]::GetFileName($zipPath); file_size_bytes = $bytes.Length })
+	$uuid = $initiate.user_media.uuid
+	try
+	{
+		$parts = New-Object System.Collections.Generic.List[object]
+		foreach ($part in $initiate.upload_urls)
+		{
+			$chunk = New-Object byte[] ([int]$part.length)
+			[Array]::Copy($bytes, [long]$part.offset, $chunk, 0, [int]$part.length)
+			$contentHeaders = @{ 'Content-MD5' = [Convert]::ToBase64String((Get-Md5 $chunk)) }
+			$response = Invoke-Http 'PUT' $part.url $null $chunk $null $contentHeaders
+			if (-not $response.Success)
+			{
+				throw ('Uploading part ' + $part.part_number + ' to ' + $siteName + ' returned ' + $response.StatusCode + ': ' + $response.Text)
+			}
+			if ($response.ETag -eq '')
+			{
+				throw ($siteName + ' returned no ETag for part ' + $part.part_number)
+			}
+			$parts.Add([ordered]@{ ETag = $response.ETag; PartNumber = [int]$part.part_number })
+		}
+		Invoke-JsonApi 'POST' ($api + 'usermedia/' + $uuid + '/finish-upload/') $headers ([ordered]@{ parts = @($parts.ToArray()) }) | Out-Null
+	}
+	catch
+	{
+		Invoke-Http 'POST' ($api + 'usermedia/' + $uuid + '/abort-upload/') $headers $null $null $null | Out-Null
+		throw
+	}
+	return($uuid)
 }

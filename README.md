@@ -50,27 +50,32 @@ Each DLL is written to `<Mod>\bin\Release\netstandard2.1\`.
 .\build-release.ps1 ModName -Publish
 .\build-release.ps1 ModName -GitHubOnly
 .\build-release.ps1 ModName -ThunderstoreOnly
+.\build-release.ps1 ModName -HexiumOnly
 .\build-release.ps1 ModName -NexusOnly
 ```
 
-Builds the mod, with the version read from its `Plugin.cs`, and writes two zips:
+Builds the mod, with the version read from its `Plugin.cs`, and writes three zips:
 
 - `release\packages\<Mod>-<Version>.zip` - for GitHub, Nexus Mods and installing by hand
 - `release\thunderstore\Kriona-<Mod>-<Version>.zip` - the Thunderstore package, with a `manifest.json` (its description from the table above, and a dependency on BepInExPack for Valheim), the mod's `icon.png`, its `README.md` with images and links pointing at GitHub, and its `CHANGELOG.md`. When a Thunderstore token is set, the manifest and icon are checked with Thunderstore's validators
+- `release\hexium\Kriona-<Mod>-<Version>.zip` - the same package for Hexium, with its `README.md` linking to my mods there
 
 `-Publish` then publishes the version to every site - commit and push first:
 
 - GitHub - a release tagged `<Mod>-v<Version>` from the current commit with the zip and the DLL attached, using that version's section of the mod's `CHANGELOG.md` as the notes. The mod's older releases are removed, keeping their tags, so the Releases page only lists the newest version of each mod - older downloads stay on Nexus Mods and Thunderstore
 - Thunderstore - the Thunderstore zip, with the categories in `<Mod>\thunderstore-categories.txt` (one slug per line) plus the current game update's and `ai-generated`, which are set in `build-release.ps1`
+- Hexium - the Hexium zip, with the tags in `<Mod>\hexium-tags.txt` plus `Open Source` and the current game version's, which are set in `build-release.ps1`. The file has one tag per line as [Hexium](https://valheim.hexium.gg/) shows it, and exactly one of them says where the mod is installed: `Client-only`, `Server-only`, `Client & Server`, or `Client (& Server)` when the server is optional
 - Nexus Mods - the zip as a new version of the mod's main file, moving the old version to Old Files, with the changelog section added. Every mod's summary (its description in the table above) and description are then pushed if they've changed since the last push
 
-`-GitHubOnly`, `-ThunderstoreOnly` and `-NexusOnly` publish to just that site - e.g. to release on GitHub while another site's API is down, then catch that site up later. A site that already has the version is skipped, so a failed run can be repeated, and secrets, changelog, categories and Nexus Mods IDs are all checked before anything is published.
+`-GitHubOnly`, `-ThunderstoreOnly`, `-HexiumOnly` and `-NexusOnly` publish to just that site - e.g. to release on GitHub while another site's API is down, then catch that site up later. A site that already has the version is skipped, so a failed run can be repeated, and secrets, changelog, categories, tags and Nexus Mods IDs are all checked before anything is published. Running `-HexiumOnly` again also updates the mod's tags on Hexium.
 
 Publishing needs `gh` signed in and these in the environment or a `.env` file in this folder (it's gitignored):
 
 ```
 # A service account token from the Kriona team's settings on Thunderstore
 THUNDERSTORE_TOKEN=...
+# An API token from the bottom of the Kriona team's settings on Hexium
+HEXIUM_TOKEN=...
 # A personal API key from https://www.nexusmods.com/settings/api-keys
 NEXUS_API_KEY=...
 ```
@@ -86,14 +91,14 @@ Converts every mod's `README.md` to `release\bbcode\<Mod>.bbcode` for its Nexus 
 
 A mod's first release needs a Nexus Mods page, which only the website can create, and `-Publish` can't release the mod until that page exists:
 
-1. Check the mod has its `README.md`, a `CHANGELOG.md` section for the version in `Plugin.cs`, a 256x256 `icon.png`, a `thunderstore-categories.txt` and a row in the table above
+1. Check the mod has its `README.md`, a `CHANGELOG.md` section for the version in `Plugin.cs`, a 256x256 `icon.png`, a `thunderstore-categories.txt`, a `hexium-tags.txt` and a row in the table above
 2. Run `.\build-release.ps1 ModName` without `-Publish` to write `release\packages\<Mod>-<Version>.zip`
 3. Create the mod's page on Nexus Mods by hand, uploading that zip as its main file with the version from `Plugin.cs` and that version's `CHANGELOG.md` section. Releases add a version to the mod's one active file, so `-Publish` fails on a page with no file
 4. Add `[Mod <ID>](https://www.nexusmods.com/valheim/mods/<ID>)` and the Thunderstore link (`https://thunderstore.io/c/valheim/p/Kriona/<Mod>/`) to the mod's row in the table above, and a Nexus Mods link to the Installation section of the mod's `README.md`
 5. Merge the branch into main - `-Publish` releases on GitHub from the current commit and fails until it's on main, and the branch shouldn't be merged before it has its Nexus Mods link
-6. Run `.\build-release.ps1 ModName -Publish`. It creates the GitHub release and the mod's `Mod: <Mod>` issue label, creates the Thunderstore package with its first upload, skips the Nexus Mods upload since that version is already there, and pushes every mod's Nexus Mods summary and description, which adds the new mod to their "Other Mods By Me" lists
+6. Run `.\build-release.ps1 ModName -Publish`. It creates the GitHub release and the mod's `Mod: <Mod>` issue label, creates the Thunderstore and Hexium packages with their first uploads, skips the Nexus Mods upload since that version is already there, and pushes every mod's Nexus Mods summary and description, which adds the new mod to their "Other Mods By Me" lists
 
-Images in the mod's `README.md` only show on Nexus Mods and Thunderstore once it's merged into main, since they point at the files on GitHub's main branch - a description pasted into Nexus Mods by hand in step 3 shows broken images until step 6 pushes it again.
+Images in the mod's `README.md` only show on Nexus Mods, Thunderstore and Hexium once it's merged into main, since they point at the files on GitHub's main branch - a description pasted into Nexus Mods by hand in step 3 shows broken images until step 6 pushes it again.
 
 ## Other Mods I Use
 
