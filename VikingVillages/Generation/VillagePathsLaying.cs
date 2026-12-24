@@ -52,6 +52,106 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// How long each village has waited for the objects around it to load, by its generator
+		/// </summary>
+		private static readonly Dictionary<ZDOID, AreaWait> areaWaits = new Dictionary<ZDOID, AreaWait>();
+
+		/// <summary>
+		/// Checks whether every zone across an area has loaded along with the objects in it, which the game makes a few
+		/// at a time once their zones have loaded - or none more of them have loaded for a while (see AreaWait). It goes
+		/// through every object there, so it's for a look every WaitingInterval rather than every frame
+		/// </summary>
+		/// <param name="generator">The generator of the village that's waiting</param>
+		/// <param name="min">The area's lowest corner</param>
+		/// <param name="max">The area's highest corner</param>
+		/// <returns>True when the village can go on</returns>
+		private static bool AreaReady(ZDO generator, Vector3 min, Vector3 max)
+		{
+			if (!AreaLoaded(min, max))
+			{
+				areaWaits.Remove(generator.m_uid);
+				return(false);
+			}
+			List<ZDO> missing = FindUnloaded(min, max);
+			if (missing.Count == 0)
+			{
+				areaWaits.Remove(generator.m_uid);
+				return(true);
+			}
+			if (!areaWaits.TryGetValue(generator.m_uid, out AreaWait wait))
+			{
+				wait = new AreaWait();
+				areaWaits[generator.m_uid] = wait;
+			}
+			bool gaveUp = wait.GaveUp;
+			bool ready = wait.Look(missing.Count, ZoneSystem.instance.IsActiveAreaLoaded(), Time.time);
+			if (ready && !gaveUp && (TestLog.On || Player.m_debugMode))
+			{
+				TestLog.Count("Troubles", "village went on with objects around it never loaded");
+				Plugin.Log.LogInfo("The village at " + Coords.Of(generator.GetPosition()) + " went on with its paths with " + missing.Count + " objects around it never loaded, none more having loaded for " + AreaWait.StallMax.ToString("F0") + "s: " + DescribeUnloaded(missing));
+			}
+			return(ready);
+		}
+
+		/// <summary>
+		/// Finds the objects across an area that the game has yet to make - leaving out those it never will, whose
+		/// prefab is missing or kept out of the world while its mod is off (see HiddenPrefabs)
+		/// </summary>
+		/// <param name="min">The area's lowest corner</param>
+		/// <param name="max">The area's highest corner</param>
+		/// <returns>The objects</returns>
+		private static List<ZDO> FindUnloaded(Vector3 min, Vector3 max)
+		{
+			List<ZDO> objects = new List<ZDO>();
+			HashSet<ZoneSystem.SectorIndex> visited = new HashSet<ZoneSystem.SectorIndex>();
+			Vector2s first = ZoneSystem.GetZone(min);
+			Vector2s last = ZoneSystem.GetZone(max);
+			for (int x = first.x; x <= last.x; x++)
+			{
+				for (int y = first.y; y <= last.y; y++)
+				{
+					ZDOMan.instance.FindObjects(new Vector2s(x, y), objects, visited);
+				}
+			}
+			return(objects.FindAll((ZDO zdo) =>
+			{
+				if (ZNetScene.instance.HaveInstance(zdo))
+				{
+					return(false);
+				}
+				Vector3 position = zdo.GetPosition();
+				bool inside = (position.x >= min.x && position.x <= max.x && position.z >= min.z && position.z <= max.z);
+				return(inside && ZNetScene.instance.IsPrefabZDOValid(zdo));
+			}));
+		}
+
+		/// <summary>
+		/// Describes objects that haven't loaded for the log - how many of each prefab there are and where the first of
+		/// each is
+		/// </summary>
+		/// <param name="missing">The objects</param>
+		/// <returns>The description, like "2 Beech1 (first at 120, 340), 1 bed (first at 131, 352)"</returns>
+		private static string DescribeUnloaded(List<ZDO> missing)
+		{
+			Dictionary<int, List<ZDO>> kinds = new Dictionary<int, List<ZDO>>();
+			foreach (ZDO zdo in missing)
+			{
+				if (!kinds.TryGetValue(zdo.GetPrefab(), out List<ZDO> kind))
+				{
+					kind = new List<ZDO>();
+					kinds[zdo.GetPrefab()] = kind;
+				}
+				kind.Add(zdo);
+			}
+			List<string> parts = new List<string>();
+			foreach (KeyValuePair<int, List<ZDO>> kind in kinds)
+			{
+				parts.Add(kind.Value.Count + " " + ZNetScene.instance.GetPrefab(kind.Key).name + " (first at " + Coords.Of(kind.Value[0].GetPosition()) + ")");
+			}
+			return(string.Join(", ", parts));
+		}
+
+		/// <summary>
 		/// Lists the straight lines a village's paths run between its houses, for how far the village reaches (see
 		/// Village.Zones) until its paths have been traced on the ground (see VillageGroundPaths) - the houses with a
 		/// path joined the way the paths are laid between them (see SpanningTree): a

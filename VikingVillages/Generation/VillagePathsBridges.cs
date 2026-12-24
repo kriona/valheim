@@ -35,7 +35,7 @@ namespace VikingVillages
 			}
 			min -= new Vector3(Margin, 0f, Margin);
 			max += new Vector3(Margin, 0f, Margin);
-			if (!AreaLoaded(min, max))
+			if (!AreaReady(zdo, min, max))
 			{
 				return;
 			}

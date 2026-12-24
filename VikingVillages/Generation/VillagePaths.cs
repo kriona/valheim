@@ -770,7 +770,7 @@ namespace VikingVillages
 			min = Vector3.Min(min, farm - new Vector3(clearRadius, 0f, clearRadius));
 			max = Vector3.Max(max, farm + new Vector3(clearRadius, 0f, clearRadius));
 			layingParts?.Lap("finding the neighbors' houses and the dock");
-			bool loaded = AreaLoaded(min, max);
+			bool loaded = AreaReady(zdo, min, max);
 			layingParts?.Lap("checking the area has loaded");
 			if (!loaded)
 			{
