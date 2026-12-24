@@ -14,9 +14,9 @@ namespace VikingVillages
 	/// finders a job is picked by and what they work out, like the village's missing and damaged pieces, and the parts of
 	/// a Dvergr envoy's day - and writes it
 	/// with each snapshot as a table, the costliest first, then the sections that allocated the most on the managed
-	/// heap (see AllocatedSince) and the costliest of the frame's steps (see FrameLog), along with how much of each frame
-	/// went on the vikings' AI, how many garbage collections there were and how much the managed heap grew (see TestLog.Snapshot and
-	/// TestLog.TimeFrame)
+	/// heap (see AllocatedSince), the costliest of the frame's steps (see FrameLog) and the scripts' own updates (see
+	/// ScriptLog), along with how much of each frame went on the vikings' AI, how many garbage collections there were and
+	/// how much the managed heap grew (see TestLog.Snapshot and TestLog.TimeFrame)
 	/// </summary>
 	/// <remarks>
 	/// A section can sit inside another - a job's tick inside the viking's village life, inside its AI update, inside the
@@ -41,6 +41,11 @@ namespace VikingVillages
 		internal const string ModGroup = "Mod update";
 		internal const string EnvoyGroup = "Envoy";
 		internal const string FrameGroup = "Frame";
+
+		/// <summary>
+		/// The section of the game's list of creatures' AI, which it goes through at a fixed rate (see MonoUpdaters)
+		/// </summary>
+		internal const string AIList = "MonoUpdaters.FixedUpdate.BaseAI";
 
 		/// <summary>
 		/// How many sections a snapshot writes at most, the costliest - and those of BeforeGroup, the parts of a viking's
@@ -461,8 +466,9 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Writes the time since the last snapshot - how much of each frame and each second went on the vikings' AI, then
-		/// the costliest sections, those that allocated the most and the costliest of the frame's steps (see FrameLog) - to
-		/// the run's file alone (see TestLog.WriteInfo), and starts adding up from nothing again
+		/// the costliest sections, those that allocated the most, the costliest of the frame's steps (see FrameLog), the
+		/// scripts' own updates (see ScriptLog), the creatures loaded and the Mod update sections in all - to the run's
+		/// file alone (see TestLog.WriteInfo), and starts adding up from nothing again
 		/// </summary>
 		public static void Report()
 		{
@@ -478,12 +484,105 @@ namespace VikingVillages
 			{
 				TestLog.WriteInfo("Perf: allocated by " + line);
 			}
-			foreach (string line in Lines(FrameLog.Take(), seconds, Stopwatch.Frequency, ReportFrameMost))
+			Dictionary<(string Group, string Name), Section> steps = FrameLog.Take();
+			foreach (string line in Lines(steps, seconds, Stopwatch.Frequency, ReportFrameMost))
 			{
 				TestLog.WriteInfo("Perf: " + line);
 			}
+			foreach (string line in ScriptLog.Take(steps, seconds, vikingFrames))
+			{
+				TestLog.WriteInfo("Perf: " + line);
+			}
+			TestLog.WriteInfo("Perf: " + LoadedLine(sections));
+			TestLog.WriteInfo("Perf: " + ModUpdateLine(sections, seconds, vikingFrames, Stopwatch.Frequency));
 			Clear();
 			since = now;
+			ScriptLog.FindLoaded();
+		}
+
+		/// <summary>
+		/// Leaves a time out of what the sections are added up over, like the time taking the scripts' timing off takes as
+		/// a run ends (see ScriptLog.Stop)
+		/// </summary>
+		/// <param name="ticks">The time, in Stopwatch ticks</param>
+		public static void LeaveOut(long ticks)
+		{
+			since += ticks;
+		}
+
+		/// <summary>
+		/// Describes how many vikings of each kind and other creatures were loaded on average - how many of each kind of AI
+		/// was updated each time the game went through its list of them
+		/// </summary>
+		/// <param name="all">The sections, by group and name</param>
+		/// <returns>The line, without its "Perf: "</returns>
+		internal static string LoadedLine(Dictionary<(string Group, string Name), Section> all)
+		{
+			int passes = (all.TryGetValue((ListGroup, AIList), out Section list) ? list.Calls : 0);
+			int pc = 0;
+			int npc = 0;
+			int dvergr = 0;
+			int others = 0;
+			foreach (KeyValuePair<(string Group, string Name), Section> entry in all)
+			{
+				if (entry.Key.Group != AIGroup)
+				{
+					continue;
+				}
+				if (entry.Key.Name == nameof(PCVikingAI))
+				{
+					pc += entry.Value.Calls;
+				}
+				else if (entry.Key.Name == nameof(NPCVikingAI))
+				{
+					npc += entry.Value.Calls;
+				}
+				else if (entry.Key.Name == nameof(DvergrVikingAI))
+				{
+					dvergr += entry.Value.Calls;
+				}
+				else
+				{
+					others += entry.Value.Calls;
+				}
+			}
+			return("loaded on average: " + Average(pc, passes) + " PC Vikings, " + Average(npc, passes) + " NPC Vikings, " + Average(dvergr, passes) + " Dvergr Vikings and " + Average(others, passes) + " other creatures");
+		}
+
+		/// <summary>
+		/// Writes a count over a number of times as an average, to a tenth
+		/// </summary>
+		/// <param name="count">The count</param>
+		/// <param name="times">How many times it's over</param>
+		/// <returns>The average, or 0.0 over none</returns>
+		private static string Average(int count, int times)
+		{
+			return(((times > 0) ? (double)count / times : 0.0).ToString("F1", System.Globalization.CultureInfo.InvariantCulture));
+		}
+
+		/// <summary>
+		/// Describes what the sections of ModGroup, most of them the parts of the plugin's own update, took in all, since
+		/// each can be too cheap to be among the sections written - a section inside another counts in both
+		/// </summary>
+		/// <param name="all">The sections, by group and name</param>
+		/// <param name="seconds">How long they were added up over, in seconds</param>
+		/// <param name="frames">How many frames that was</param>
+		/// <param name="frequency">Stopwatch ticks a second</param>
+		/// <returns>The line, without its "Perf: "</returns>
+		internal static string ModUpdateLine(Dictionary<(string Group, string Name), Section> all, double seconds, int frames, double frequency)
+		{
+			long ticks = 0L;
+			int parts = 0;
+			foreach (KeyValuePair<(string Group, string Name), Section> entry in all)
+			{
+				if (entry.Key.Group == ModGroup)
+				{
+					ticks += entry.Value.Ticks;
+					parts++;
+				}
+			}
+			double total = ticks / frequency;
+			return("the " + parts + " " + ModGroup + " sections took " + Milliseconds((seconds > 0.0) ? total / seconds : 0.0) + "ms a second in all, " + Milliseconds((frames > 0) ? total / frames : 0.0) + "ms a frame");
 		}
 
 		/// <summary>

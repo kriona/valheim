@@ -142,6 +142,19 @@ perfLeftOutPattern = re.compile(r'^Perf: \d+ more sections, each ([\d.]+)ms a se
 # The group of the steps of a frame, which don't nest and add up to the whole of it (see FrameLog in the mod)
 frameGroup = 'Frame'
 
+# A script's own update in a snapshot's Perf lines, or a part of one that's timed too, like "Perf: Scripts: VikingVillages
+# VikingPoses.LateUpdate - 12.34ms a second, 28112 calls, 5.10us on average, 0.50ms at most" (see ScriptLog in the mod)
+perfScriptPattern = re.compile(r'^Perf: (Scripts|Script part): (.+) - ([\d.]+)ms a second, (\d+) calls, ([\d.]+)us on average, ([\d.]+)ms at most$')
+
+# The lines after the scripts in a snapshot's Perf lines, like "Perf: scripts' Update, ms a frame: the game 5.20,
+# VikingVillages 3.10 - 1.35 left of the step's 9.65", what timing them cost, the vikings and creatures loaded and the
+# Mod update sections in all
+perfScriptTotalPattern = re.compile(r'^Perf: ((?:scripts\' |timing the scripts took |loaded on average: |the \d+ Mod update sections took ).+)$')
+
+# How many scripts' updates are timed and what isn't, written as the run starts and once more are found, like "Perf:
+# timing 312 updates of the game's and the mods' scripts, patched in 640.00ms, at 0.05us a call or more - not timed: ..."
+perfTimedPattern = re.compile(r'^Perf: timing \d+ ')
+
 # The groups of sections the mod times inside the game's own lists and updates (see PerfLog in the mod)
 modGroups = ('Viking', 'Before the AI', 'Pick job', 'Begin job', 'Job tick', 'Find work', 'Mod update', 'Envoy')
 
@@ -623,8 +636,9 @@ def readPerfBlocks(entries):
 		perfCollectionsPattern, or None), its sections by group and name, each milliseconds a second, calls,
 		average and longest milliseconds a call and megabytes allocated a second, the most milliseconds a second a
 		section left out of them took (0 when none was), the steps of its frames by name (none from an older build),
-		with the same numbers as the sections, and its allocations by group and name, each megabytes a second and
-		kilobytes a call
+		with the same numbers as the sections, its scripts' own updates by group and name, each milliseconds a second,
+		calls, average microseconds and longest milliseconds a call, the lines adding them up (none of either from an
+		older build), and its allocations by group and name, each megabytes a second and kilobytes a call
 	"""
 	blocks = []
 	snapshot = None
@@ -648,6 +662,8 @@ def readPerfBlocks(entries):
 				'sections': {},
 				'leftOut': 0.0,
 				'steps': {},
+				'scripts': {},
+				'scriptTotals': [],
 				'allocations': {}
 			})
 			previous = entry.elapsed
@@ -674,6 +690,14 @@ def readPerfBlocks(entries):
 			# The frame's steps, written after the sections, end with a line like it for the steps left out
 			if not block['steps']:
 				block['leftOut'] = float(match.group(1))
+			continue
+		match = perfScriptPattern.match(entry.text)
+		if match is not None:
+			block['scripts'][(match.group(1), match.group(2))] = (float(match.group(3)), int(match.group(4)), float(match.group(5)), float(match.group(6)))
+			continue
+		match = perfScriptTotalPattern.match(entry.text)
+		if match is not None:
+			block['scriptTotals'].append(match.group(1))
 			continue
 		match = perfAllocationPattern.match(entry.text)
 		if match is not None:
@@ -857,6 +881,47 @@ def printFrameSteps(blocks):
 	print()
 
 
+def printScripts(blocks):
+	"""
+	Prints the costliest of the scripts' own updates, the game's and every mod's, by their milliseconds a frame at points
+	through the run, and the lines adding them up at its start and end - so whose scripts grow as the frame rate falls
+	shows. Prints nothing for a run from a build that doesn't time them
+
+	@param blocks The blocks of Perf lines (see readPerfBlocks)
+	"""
+	timed = [block for block in blocks if block['scripts'] and block['period'] > 0]
+	if not timed:
+		return
+
+	def perFrame(block, key):
+		"""
+		Works out how long a script's update took a frame
+
+		@param block The snapshot's block
+		@param key The script's group and name
+		@return The milliseconds a frame, or 0 when it wasn't listed
+		"""
+		return(block['scripts'].get(key, (0.0,))[0] * block['period'] / block['frames'])
+
+	picked = spread(timed, samplesShown)
+	print('## Scripts\' own updates, ms a frame')
+	print('Each is the mod\'s name, then the class and its Update, LateUpdate or FixedUpdate. The scripts don\'t overlap and are inside the frame\'s ScriptRunBehaviour steps, and a script part is inside one of them or a game list. Each snapshot lists only its 30 costliest, so a "-" was below them. What the game\'s update lists run, the vikings\' AI too, is in the game\'s MonoUpdaters')
+	print('script | at ' + ', '.join(block['entry'].gameTime() for block in picked) + ' | calls a frame, first -> last | us a call, first -> last | worst ms')
+	for key in sorted(set(key for block in timed for key in block['scripts']), key=lambda key: -sum(perFrame(block, key) for block in timed))[:perfSectionsListed]:
+		listed = [block for block in timed if key in block['scripts']]
+		cells = [('part: ' if key[0] == 'Script part' else '') + key[1]]
+		cells.append(', '.join((str(round(perFrame(block, key), 2)) if key in block['scripts'] else '-') for block in picked))
+		cells.append(' -> '.join(str(round(block['scripts'][key][1] / block['frames'], 1)) for block in (listed[0], listed[-1])))
+		cells.append(' -> '.join(str(block['scripts'][key][2]) for block in (listed[0], listed[-1])))
+		cells.append(amountText(max(block['scripts'][key][3] for block in listed)))
+		print(' | '.join(cells))
+	for block in (timed[0], timed[-1]):
+		print('At ' + block['entry'].gameTime() + ':')
+		for line in block['scriptTotals']:
+			print('    ' + line)
+	print()
+
+
 def printPerfAllocations(blocks):
 	"""
 	Prints the sections that allocated the most on the managed heap, averaged over every snapshot, with the most in one
@@ -1006,7 +1071,7 @@ def printPerf(entries):
 	"""
 	print('# Performance')
 	for entry in entries:
-		if entry.text.startswith('Perf: the game collects garbage'):
+		if entry.text.startswith('Perf: the game collects garbage') or perfTimedPattern.match(entry.text) is not None:
 			print(entry.when() + ': ' + entry.text[len('Perf: '):])
 	blocks = readPerfBlocks(entries)
 	if blocks:
@@ -1014,6 +1079,7 @@ def printPerf(entries):
 		printPerfSections(blocks)
 		printPerfClimbing(blocks)
 		printFrameSteps(blocks)
+		printScripts(blocks)
 		printPerfAllocations(blocks)
 	else:
 		print('No Perf lines')

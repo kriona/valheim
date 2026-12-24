@@ -224,6 +224,45 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that the vikings of each kind and the other creatures loaded are averaged over the times the game went
+		/// through its list of them, and are none when it never did
+		/// </summary>
+		[Fact]
+		public void DescribesLoaded()
+		{
+			PerfLog.Sections.Clear();
+			Assert.Equal("loaded on average: 0.0 PC Vikings, 0.0 NPC Vikings, 0.0 Dvergr Vikings and 0.0 other creatures", PerfLog.LoadedLine(PerfLog.Sections));
+			for (int pass = 0; pass < 2; pass++)
+			{
+				PerfLog.Add(PerfLog.ListGroup, PerfLog.AIList, 100L, 0L);
+				PerfLog.Add(PerfLog.AIGroup, nameof(PCVikingAI), 10L, 0L);
+				PerfLog.Add(PerfLog.AIGroup, nameof(PCVikingAI), 10L, 0L);
+				PerfLog.Add(PerfLog.AIGroup, "MonsterAI", 10L, 0L);
+				PerfLog.Add(PerfLog.AIGroup, "AnimalAI", 10L, 0L);
+			}
+			PerfLog.Add(PerfLog.AIGroup, nameof(NPCVikingAI), 10L, 0L);
+			PerfLog.Add(PerfLog.FixedGroup, "Character", 10L, 0L);
+			Assert.Equal("loaded on average: 2.0 PC Vikings, 0.5 NPC Vikings, 0.0 Dvergr Vikings and 2.0 other creatures", PerfLog.LoadedLine(PerfLog.Sections));
+			PerfLog.Sections.Clear();
+		}
+
+		/// <summary>
+		/// Checks that the Mod update sections are added up a second and a frame, and no other group's
+		/// </summary>
+		[Fact]
+		public void DescribesModUpdate()
+		{
+			PerfLog.Sections.Clear();
+			Assert.Equal("the 0 Mod update sections took 0.00ms a second in all, 0.00ms a frame", PerfLog.ModUpdateLine(PerfLog.Sections, 0.0, 0, 1000.0));
+			PerfLog.Add(PerfLog.ModGroup, "CityGates", 30L, 0L);
+			PerfLog.Add(PerfLog.ModGroup, "CityGates", 30L, 0L);
+			PerfLog.Add(PerfLog.ModGroup, "CityHub", 40L, 0L);
+			PerfLog.Add(PerfLog.LifeGroup, "walk", 500L, 0L);
+			Assert.Equal("the 2 Mod update sections took 50.00ms a second in all, 5.00ms a frame", PerfLog.ModUpdateLine(PerfLog.Sections, 2.0, 20, 1000.0));
+			PerfLog.Sections.Clear();
+		}
+
+		/// <summary>
 		/// Checks that the managed heap is described in whole megabytes, in use of its size
 		/// </summary>
 		[Fact]

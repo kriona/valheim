@@ -222,6 +222,7 @@ namespace VikingVillages
 			hitches = 0;
 			hitchesUnlogged = 0;
 			frameEndedAt = 0L;
+			ScriptLog.Start();
 			PerfLog.Clear();
 			FrameLog.Start();
 			exceptionRepeats.Clear();
@@ -246,6 +247,7 @@ namespace VikingVillages
 			}
 			Plugin.Log.LogInfo("Test run started in " + runVillage + ", in the " + runBiome + ", saving to " + runFile);
 			PerfLog.ReportCollector();
+			ScriptLog.ReportStart();
 			Snapshot();
 			return(runFile);
 		}
@@ -256,8 +258,9 @@ namespace VikingVillages
 		/// <param name="how">How it ended, for the log</param>
 		public static void EndRun(string how)
 		{
-			// First, so the game's player loop is clear of the markers whatever goes wrong after
+			// First, so the game's player loop and the scripts are clear of the run's timing whatever goes wrong after
 			FrameLog.Stop();
+			ScriptLog.Stop();
 			if (running)
 			{
 				TestLogSlow.WriteKept(true);
