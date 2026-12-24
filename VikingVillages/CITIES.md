@@ -286,7 +286,7 @@ Unless the profession says otherwise:
 ### Free Time
 
 - Free time comes in the schedule, and in place of work that isn't needed that day. In it, Vikings idle, stroll and talk
-- The Merchant, Smith, Weaver and Tavernkeepers never have free time in their work time: with nothing to do, they mind their shop or tavern until their shift ends. The Baker, Brewer and Chef do too while the city prepares for a celebration, and otherwise have free time when there's nothing to do
+- The Baker, Brewer, Chef, Merchant, Smith, Weaver and Tavernkeepers never have free time in their work time: with nothing to do, they mind their shop or tavern until their shift ends
 - An Adventurer, Hunter, Woodcutter or the PC Forager with nothing to do for their profession that day (an Adventurer with no quest, a Hunter with enough lox and deer meat in the city, a Woodcutter with enough wood, say) takes up a needed profession for the day: Hunter, Forager, Farmer, Woodcutter or Maintenance Worker, other than their own. They try them in an order of their own each day, Hunter and Forager first while food is low and the city needs a hunt or a forage, then those it has work orders open for (see [CITYPLANNER.md](CITYPLANNER.md#work-orders)), and keep the first with work for them until the day ends, going on that profession's quests that day as well as their own. Only with nothing needed in any of them is their work time free time. The Watch and the Farm Guards, whose work doesn't come and go, never take one up. When food is very low, Adventurers take up Hunter or Farmer ahead of their own quests (see [Adventurer](#adventurer)), and Foragers and Woodcutters try what the city needs most first, then those two
 - ✅PC Vikings also train on the barracks' T.W.I.G.s, up to 4 at once, whenever they have free time, after dark too, since the city is lit ([Train](JOBS.md#train) in JOBS.md), and teach forsaken powers whatever the hour, in their free time or at work with nothing to do, finding the Viking who lacks one wherever they are inside the walls, since shifts keep some from the tavern ([Teach a Forsaken Power](JOBS.md#teach-a-forsaken-power) in JOBS.md)
 
@@ -416,7 +416,7 @@ PC. Sleeps in the barracks.
 NPC. Stays in the city and farm, is married, sleeps in the Bakery's house.
 
 - Wakes up at 5:00 (fixed)
-- With the bread chest full, counting what's on its way to it, or without the barley it takes, their work time is free time (see [Free Time](#free-time)), or minding the shop while the city prepares for a celebration. The food is still delivered at the end of the shift
+- With the bread chest full, counting what's on its way to it, or without the barley it takes, they mind the shop (see [Free Time](#free-time)). The food is still delivered at the end of the shift
 - Work:
   - Grind the barley at the farm's windmills and carry the flour to the barley flour chest - right after cooking when there's too little flour for a bread dough (see [Grind and Spin](JOBS.md#grind-and-spin) in JOBS.md)
   - Bake bread, making the dough up to 10 at a time, also while the oven bakes (see [Cook a Meal](JOBS.md#cook-a-meal) in JOBS.md) - putting nothing in the oven near the end of the shift that wouldn't be done before it ends
@@ -439,7 +439,7 @@ NPC. Stays in the city and farm, is married, sleeps in the Bakery's house.
 
 NPC. Stays in the city and farm, is married, sleeps in the Brewery's house.
 
-- With enough mead (the Brewery's mead chest full, counting what's brewing), or without what it takes (honey, say), their work time is free time (see [Free Time](#free-time)), or minding the shop while the city prepares for a celebration
+- With enough mead (the Brewery's mead chest full, counting what's brewing), or without what it takes (honey, say), they mind the shop (see [Free Time](#free-time))
 - Work:
   - ✅Get cloudberries from the Bakery - only what the Baker can spare, leaving a day of the lox meat pies' cloudberries (see [Brew](JOBS.md#brew) in JOBS.md)
   - Brew meads
@@ -462,7 +462,7 @@ NPC. Stays in the city and farm, is married, sleeps in the Brewery's house.
 NPC. Stays in the city and farm, is married, sleeps in the Cookhouse's house.
 
 - Wakes up at 5:00 (fixed)
-- With the onion soup, cooked lox meat and cooked deer meat chests full, counting what's on its way to them, or without what it takes (onions, lox meat, deer meat), their work time is free time (see [Free Time](#free-time)), or minding the shop while the city prepares for a celebration. The food is still delivered at the end of the shift
+- With the onion soup, cooked lox meat and cooked deer meat chests full, counting what's on its way to them, or without what it takes (onions, lox meat, deer meat), they mind the shop (see [Free Time](#free-time)). The food is still delivered at the end of the shift
 - Work:
   - Cook lox and deer meat, whichever the city has less of cooked first, putting on none near the end of the shift that wouldn't be done before it ends
   - Go to the farm for onions and lox meat - ahead of the cooking once the Cookhouse runs short of either

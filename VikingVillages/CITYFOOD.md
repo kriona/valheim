@@ -209,7 +209,7 @@ There are two ways the Baker reaches the windmills:
 
 ## The Chef
 
-The Chef wakes at 5:00 and works 6:00-17:00 (`CitySchedule`). With nothing to do in work time, the Chef has free time, since cooks can't take up another profession.
+The Chef wakes at 5:00 and works 6:00-17:00 (`CitySchedule`). With nothing to do in work time, the Chef minds the Cookhouse, since cooks can't take up another profession.
 
 Its chores, in order:
 1. **Deliver** meals in the last 1.5 hours of work or for a household out of a food, or at once when a source chest has room for less than a stack (`FindDeliveryWork`). While a Maintenance Worker or a Viking who took it up for the day is at work, only the source chest sends the Chef out (`DeliveryHelperAtWork`, `CityDeliveries.Due`)

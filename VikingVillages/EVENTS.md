@@ -262,7 +262,6 @@ Only a [city](CITIES.md#prepare-for-harvest-festival) has it. The city prepares 
 - The show ends with a finale of 2 fireworks in the city's color and a thunderstone or a surtling core, which a fire sets off as a firework too - a surtling core from the city's own chests half the time when they hold one, and otherwise a thunderstone, picked as the city starts preparing
 - The Merchant and an Adventurer - the Merchant's spouse when they're one - go to Hildir for the fireworks the Merchant's shop is short of, the finale's 2 in the city's color and half the rest, and for a thunderstone finale the shop has none for, on to Haldor's for one, staying half their time at each (see [Traders](QUESTS.md#traders) in QUESTS.md)
 - While it prepares, quests only set out when they'll be home before nightfall - hunting, foraging and chopping trees with daylight enough for them - besides the trip for fireworks. A quest planned before then waits until the festival is over
-- The Brewer, the Baker and the Chef stay in their shops through their work time, even with no work to do (see [Mind the Shop](JOBS.md#mind-the-shop) in JOBS.md)
 - The Vikings of the taverns and barracks fetch a Celebratory Cap from the Weaver Shop and a Tankard from a tavern, in their free time and the tavern's gathering, spread out (see [Fetch Celebration Gear](JOBS.md#fetch-celebration-gear) in JOBS.md)
 - 2 or more of the city's Vikings dying calls it off, and the Clean Up Celebration comes the next day
 

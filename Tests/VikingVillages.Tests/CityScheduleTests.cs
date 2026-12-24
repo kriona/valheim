@@ -260,27 +260,23 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
-		/// Checks which shopkeepers mind their shop in their work time with nothing to do - the Merchant, Smith and Weaver
-		/// always, the Baker, Brewer and Chef only while their city prepares for a celebration, and no one else
+		/// Checks which professions keep a shop they mind when there's no work for them - the Baker, Brewer, Chef,
+		/// Merchant, Smith and Weaver, and no one else
 		/// </summary>
 		/// <param name="profession">The profession</param>
-		/// <param name="preparing">Whether the city prepares for a celebration</param>
-		/// <param name="expected">Whether it minds its shop</param>
+		/// <param name="expected">Whether it keeps a shop</param>
 		[Theory]
-		[InlineData(Profession.Merchant, false, true)]
-		[InlineData(Profession.Smith, false, true)]
-		[InlineData(Profession.Weaver, false, true)]
-		[InlineData(Profession.Baker, false, false)]
-		[InlineData(Profession.Brewer, false, false)]
-		[InlineData(Profession.Chef, false, false)]
-		[InlineData(Profession.Baker, true, true)]
-		[InlineData(Profession.Brewer, true, true)]
-		[InlineData(Profession.Chef, true, true)]
-		[InlineData(Profession.Tavernkeeper, false, false)]
-		[InlineData(Profession.Hunter, true, false)]
-		public void MindsShopAtWork(object profession, bool preparing, bool expected)
+		[InlineData(Profession.Baker, true)]
+		[InlineData(Profession.Brewer, true)]
+		[InlineData(Profession.Chef, true)]
+		[InlineData(Profession.Merchant, true)]
+		[InlineData(Profession.Smith, true)]
+		[InlineData(Profession.Weaver, true)]
+		[InlineData(Profession.Tavernkeeper, false)]
+		[InlineData(Profession.Hunter, false)]
+		public void KeepsShop(object profession, bool expected)
 		{
-			Assert.Equal(expected, CitySchedule.MindsShopAtWork((Profession)profession, preparing));
+			Assert.Equal(expected, CityProfessions.KeepsShop((Profession)profession));
 		}
 
 		/// <summary>

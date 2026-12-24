@@ -531,33 +531,5 @@ namespace VikingVillages
 			float late = Late(zdo.m_uid.GetHashCode(), EnvMan.instance.GetDay(), LateMostOf(profession));
 			return(RunsLate(profession, CityProfessions.ShiftOf(zdo), DayClock.Now() * 24f, late));
 		}
-
-		/// <summary>
-		/// Checks whether a shopkeeper stays in its shop through its work time with no work for it only while its city
-		/// prepares for a celebration - the Brewer, the Baker and the Chef, who make what it eats and drinks
-		/// </summary>
-		/// <param name="profession">Its profession</param>
-		/// <returns>True when it does</returns>
-		internal static bool StaysToPrepare(CityProfessions.Profession profession)
-		{
-			return(profession == CityProfessions.Profession.Brewer || profession == CityProfessions.Profession.Baker || profession == CityProfessions.Profession.Chef);
-		}
-
-		/// <summary>
-		/// Checks whether a shopkeeper minds its shop in its work time when there's no work for it - the Merchant, the
-		/// Smith and the Weaver always, and those who stay to prepare (see StaysToPrepare) only while their city prepares
-		/// for a celebration, their work time otherwise being free time
-		/// </summary>
-		/// <param name="profession">Its profession</param>
-		/// <param name="preparing">Whether its city prepares for a celebration today</param>
-		/// <returns>True when it does</returns>
-		internal static bool MindsShopAtWork(CityProfessions.Profession profession, bool preparing)
-		{
-			if (!CityProfessions.KeepsShop(profession))
-			{
-				return(false);
-			}
-			return(preparing || !StaysToPrepare(profession));
-		}
 	}
 }
