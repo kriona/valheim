@@ -353,6 +353,27 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// On the server, lists the anchors of the world's cities as of the last look through the world, leaving out
+		/// layouts and those gone since - none until the first look is through (see ScanAge), and one saved since the last
+		/// look began only once the next is through. CitySites.All finds every one at once, by going through every object
+		/// in the world
+		/// </summary>
+		/// <returns>Their ZDOs</returns>
+		internal static List<ZDO> CityAnchors()
+		{
+			List<ZDO> anchors = new List<ZDO>();
+			foreach (ZDOID id in cityAnchors)
+			{
+				ZDO zdo = ZDOMan.instance.GetZDO(id);
+				if (zdo != null)
+				{
+					anchors.Add(zdo);
+				}
+			}
+			return(anchors);
+		}
+
+		/// <summary>
 		/// Works out the wards a player reaches (see AreaChain.Reached), each within the game's own area around the
 		/// player or a ward already reached, with all the wards of a city and the points a city not built yet loads
 		/// around once one of them is, or once the game's area around the player or a ward reached comes within a zone of

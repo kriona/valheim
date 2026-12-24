@@ -128,7 +128,8 @@ namespace VikingVillages
 		/// Works on the cities wanted, on the server - keeping the one being built running in its player's game until
 		/// it's built and its vikings have come (see Done), its player leaves or it has run RunMax seconds, then starting
 		/// on the next one not built that no other player's game runs, in the game of a player whose game is quiet and
-		/// isn't setting up a portal's village (see PortalVillageQueue.QuietPlayer)
+		/// isn't setting up a portal's village (see PortalVillageQueue.QuietPlayer). A wanted city the server's look
+		/// through the world hasn't found yet waits until it has (see WardSimulation.CityAnchors)
 		/// </summary>
 		private static void Work()
 		{
@@ -158,7 +159,7 @@ namespace VikingVillages
 				}
 				return;
 			}
-			ZDO next = CitySites.All().Find((ZDO anchor) => anchor.GetBool(CityAnchor.WantedKey) && !Done(anchor) && (!anchor.HasOwner() || anchor.IsOwner()));
+			ZDO next = WardSimulation.CityAnchors().Find((ZDO anchor) => anchor.GetBool(CityAnchor.WantedKey) && !Done(anchor) && (!anchor.HasOwner() || anchor.IsOwner()));
 			if (next == null)
 			{
 				return;
