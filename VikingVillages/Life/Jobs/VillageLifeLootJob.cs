@@ -399,12 +399,12 @@ namespace VikingVillages
 
 			/// <summary>
 			/// Walks to the loot and picks it up, while the viking still wants it and has room to carry it (see Wants)
-			/// and it isn't lying in a fire's flames or FlameStep past them - checked every RoomCheckInterval on the way, and
-			/// the room again once it's there, when it takes only what the chests take of wood, food or what an enemy dropped
-			/// (see LootAmount) - then goes for the next lying near it, as it does when the loot is
-			/// gone before it got there, grabbed going by or taken by another. It picks it up once it reaches it (see
-			/// Reaches), and when its walk there gets stuck or ends without reaching it within GrabRange of it, it pulls it
-			/// in instead (see Pull)
+			/// and it isn't lying in a fire's flames or FlameStep past them, or past a city's gates at night unless an enemy
+			/// dropped it (see PastGatesTonight) - checked every RoomCheckInterval on the way, and the room again once it's
+			/// there, when it takes only what the chests take of wood, food or what an enemy dropped (see LootAmount) - then
+			/// goes for the next lying near it, as it does when the loot is gone before it got there, grabbed going by or taken
+			/// by another. It picks it up once it reaches it (see Reaches), and when its walk there gets stuck or ends without
+			/// reaching it within GrabRange of it, it pulls it in instead (see Pull)
 			/// </summary>
 			/// <param name="dt">Seconds since the AI's last update</param>
 			/// <returns>True when it's gone with no more lying near it, there's no room for it, or there's no way to it,
@@ -453,8 +453,9 @@ namespace VikingVillages
 				{
 					nextRoomCheck = Time.time + RoomCheckInterval;
 					ItemDrop.ItemData item = WantedItem();
-					// Loot that has come to rest in a fire's flames since it was picked is left there, where paths don't go
-					if (item == null || !Wants(item, life.UsableChests()) || (!reached && !pulling && FireSafety.ByFire(loot.transform.position, FlameStep)))
+					// Loot that has come to rest in a fire's flames since it was picked is left there, where paths don't go, and
+					// so is loot outside the walls once night falls before the viking is out of them
+					if (item == null || !Wants(item, life.UsableChests()) || (!reached && !pulling && (FireSafety.ByFire(loot.transform.position, FlameStep) || (!killLoot && life.PastGatesTonight(loot.transform.position)))))
 					{
 						Release();
 						loot = null;

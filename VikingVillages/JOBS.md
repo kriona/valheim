@@ -664,7 +664,7 @@ Loot comes ahead of cooking, so it doesn't lie about while the cooks are busy. D
 
 An item that's come to rest within 10 meters past the village's edge - and lain there 2 seconds, or 30 for one a player dropped - is picked up when a chest has room for any of it, it's something the Vikings don't use and they can carry it out, by day, or it's a barrel hoop while one of the village's barrels is down. Arrows and bolts that dropped where they landed are picked up too, and put away for the village's archers - not fish, food set out as a piece, what a Viking dropped outside, or what lies in a fire's flames or half a meter past them, lit or not, where their paths never go. They take as much as they can carry, then the next within 15 meters, then put it away - going on to the next the same way when the one they were after is gone before they reach it, grabbed as they came near or taken by another Viking. Of wood or food, they take only what the chests have room for, less what they and the village's other Vikings are already carrying there, and leave the rest lying until there's room. So does a Viking who can't leave the village with anything else, and everyone at dusk and at night. They don't set out for loot whose room is already taken by what others are on their way to pick up. What others carry for a quest, a delivery, a cooking station or the spots they're about to plant doesn't count. One Viking gathers a pile: loot within 6 meters of what another Viking is on their way to pick up is left to them, until they've headed off to the chests (see [Loot and Chests](LOGIC.md#loot-and-chests)).
 
-In a city, whose ground reaches past its walls, an NPC Viking only picks up loot inside the walls, out to the moat's near bank - but for the Farmers, Baker and Maintenance Worker, who pick it up out on the farms too - and a PC Viking only where their profession's jobs take them (see [Schedules](CITIES.md#schedules)) - only what an enemy they fought dropped takes them anywhere (see [Pick up kill loot](#pick-up-kill-loot)). No Viking picks up what lies more than a meter down in a city's moat, which despawns an hour after it dropped (see [The Moat](CITIES.md#the-moat)).
+In a city, whose ground reaches past its walls, an NPC Viking only picks up loot inside the walls, out to the moat's near bank - but for the Farmers, Baker and Maintenance Worker, who pick it up out on the farms too - and a PC Viking only where their profession's jobs take them (see [Schedules](CITIES.md#schedules)) - only what an enemy they fought dropped takes them anywhere (see [Pick up kill loot](#pick-up-kill-loot)). At night, a Viking inside the walls leaves other loot outside them until morning, with the same exceptions as for [the chests out there](#put-away-loot). No Viking picks up what lies more than a meter down in a city's moat, which despawns an hour after it dropped (see [The Moat](CITIES.md#the-moat)).
 
 When they can't get any nearer to an item they're after, or can't reach it once they're there - up on a roof, behind a fence or tucked in a corner - and it's within 2 meters of them, they pull it in the way your autopickup does and take it once it reaches them. One further off they leave alone for a while and try the next.
 
@@ -1139,7 +1139,7 @@ A city's married or engaged couple have a couple's chat whenever the two of them
 
 ### Pet Animals
 
-One of the village's livestock - the animals of its farm's pens, so a village you started has none - picked at random inside the village, or an animal a traveling Viking brought, or left to the village, in it or within 25 meters past its edge (see [EVENTS.md](EVENTS.md#their-animals)). In a city, only an animal where their profession goes is picked, so the Vikings who stay inside the walls leave the farms' pens alone. They walk to it, jumping into its pen, reach out, and stand facing it for 2.5 seconds as the hearts show.
+One of the village's livestock - the animals of its farm's pens, so a village you started has none - picked at random inside the village, or an animal a traveling Viking brought, or left to the village, in it or within 25 meters past its edge (see [EVENTS.md](EVENTS.md#their-animals)). In a city, only an animal where their profession goes is picked, so the Vikings who stay inside the walls leave the farms' pens alone. At night, a Viking inside the walls only pets an animal inside them. They walk to it, jumping into its pen, reach out, and stand facing it for 2.5 seconds as the hearts show.
 
 ### Stock the Chests With Wood
 
@@ -1238,7 +1238,7 @@ A farm can have the game's lookout tower among its rooms, a wooden floor up on p
 
 ### Stroll
 
-They walk to an open spot in the village's core - outside its houses and pens, out of the water and away from the fire. By day, a Viking who'd stand about inside a house strolls out instead, out of the way of its chests and door.
+They walk to an open spot in the village's core - outside its houses and pens, out of the water and away from the fire. In a [city](CITIES.md) at night, a Viking inside the walls only strolls inside them. By day, a Viking who'd stand about inside a house strolls out instead, out of the way of its chests and door.
 
 ### Stand About
 

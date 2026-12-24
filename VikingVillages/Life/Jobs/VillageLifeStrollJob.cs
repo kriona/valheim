@@ -16,6 +16,11 @@ namespace VikingVillages
 			private bool hasTarget;
 
 			/// <summary>
+			/// How many spots it picks at most to find one that isn't past a city's gates at night (see PastGatesTonight)
+			/// </summary>
+			private const int StrollTries = 6;
+
+			/// <summary>
 			/// Makes the job
 			/// </summary>
 			/// <param name="owner">The viking's life</param>
@@ -24,12 +29,20 @@ namespace VikingVillages
 			}
 
 			/// <summary>
-			/// Picks where it strolls to
+			/// Picks where it strolls to - not past a city's gates at night (see PastGatesTonight)
 			/// </summary>
 			public override void Begin()
 			{
 				long start = PerfLog.Start();
-				hasTarget = life.village.RandomOpenSpot(out target);
+				hasTarget = false;
+				for (int i = 0; i < StrollTries && !hasTarget; i++)
+				{
+					if (!life.village.RandomOpenSpot(out target))
+					{
+						break;
+					}
+					hasTarget = !life.PastGatesTonight(target);
+				}
 				PerfLog.End(PerfLog.FindGroup, "stroll: an open spot", start);
 			}
 

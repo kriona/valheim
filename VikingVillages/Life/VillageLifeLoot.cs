@@ -404,9 +404,10 @@ namespace VikingVillages
 		/// the village's chests have room for it past what it already carries of it and what the others carry there (see
 		/// LootWithOthers) or are going for, it's something the vikings don't use to drop outside the village by day (see
 		/// WantsLoot and CarriesOut), or a missing piece takes it to build back (see NeededToRebuild) - only in the village
-		/// while the viking may not leave it (see MayLeave), in a city only where loot may take it (see LootRange), never with
-		/// a monster near it out of the village or outside a city's walls (see DangerNear), and never lying in a fire's flames
-		/// or FlameStep past them, lit or not, or down in a city's moat, where the vikings' paths don't go
+		/// while the viking may not leave it (see MayLeave), in a city only where loot may take it (see LootRange) and not past
+		/// the gates at night (see PastGatesTonight), never with a monster near it out of the village or outside a city's walls
+		/// (see DangerNear), and never lying in a fire's flames or FlameStep past them, lit or not, or down in a city's moat,
+		/// where the vikings' paths don't go
 		/// </summary>
 		/// <param name="stand">Given where the viking can stand to reach the loot - its own spot for loot in a pen</param>
 		/// <param name="anywhere">True when it puts the loot away for a job that takes it anywhere, so every chest's room
@@ -437,7 +438,7 @@ namespace VikingVillages
 				{
 					continue;
 				}
-				if (range != CityRange.Range.Anywhere && !CityRange.Allows(village, range, view.transform.position))
+				if ((range != CityRange.Range.Anywhere && !CityRange.Allows(village, range, view.transform.position)) || PastGatesTonight(view.transform.position))
 				{
 					continue;
 				}

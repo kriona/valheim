@@ -12,7 +12,7 @@ namespace VikingVillages
 		/// Finds one of the village's livestock to pet - in a pen or out of one, since petting is one of the few things
 		/// a viking goes into a pen for - or an animal a traveler brought, or left to the village, in it or waiting at
 		/// its edge (see TravelerPets.PettableIn) - in a city only where the viking's profession lets it walk (see
-		/// CityReaches)
+		/// CityReaches), and not past the gates at night (see PastGatesTonight)
 		/// </summary>
 		/// <returns>The animal, or null</returns>
 		private Character FindPetAnimal()
@@ -25,7 +25,7 @@ namespace VikingVillages
 				{
 					continue;
 				}
-				if (!CityReaches(character.transform.position))
+				if (!CityReaches(character.transform.position) || PastGatesTonight(character.transform.position))
 				{
 					continue;
 				}
