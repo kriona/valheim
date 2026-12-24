@@ -55,6 +55,14 @@ namespace VikingVillages
 			/// Whether a walk to the spot failed, so the next viking has it looked for again
 			/// </summary>
 			public bool WalkFailed;
+
+			/// <summary>
+			/// For a crafting station, the spots found so far that vikings work at it from side by side, Spot the first of
+			/// them, none when no spot tried passed the tests - and which of those StandRules.StationSpots lists is tried
+			/// next once they're all taken (see FindNextStationSpot)
+			/// </summary>
+			public readonly List<Vector3> Spots = new List<Vector3>();
+			public int Next;
 		}
 
 		/// <summary>
@@ -257,10 +265,11 @@ namespace VikingVillages
 			List<string> misses = ((TestLog.On || Player.m_debugMode) ? new List<string>() : null);
 			bool overFire = StandsOverFire(thing, key.Kind, at, reach, out Vector3 middle, out float flames);
 			List<Vector3> tried = new List<Vector3>();
+			int candidates = 0;
 			foreach (Vector3 candidate in StandCandidates(thing, key.Kind, at, overFire, middle, flames))
 			{
-				float rise = (overFire ? StandFireRise : StandRise);
-				if (!NavmeshPoints.FindValidPoint(out Vector3 spot, candidate, StandRules.Snap + rise, Pathfinding.AgentType.Humanoid) || !StandRules.OnFloor(candidate, spot, rise))
+				candidates++;
+				if (!StandFloor(candidate, (overFire ? StandFireRise : StandRise), out Vector3 spot))
 				{
 					misses?.Add(Coords.Of(candidate, "F1") + " no floor");
 					continue;
@@ -288,6 +297,13 @@ namespace VikingVillages
 			{
 				FallBackStand(look, thing, key.Kind, overFire, middle, flames);
 			}
+			else if (key.Kind == StandKind.Station)
+			{
+				look.Spots.Add(look.Spot);
+				// With no good spot, every one was tried only for a better one than the best before it, so any of them can
+				// still be as good as the best
+				look.Next = ((look.Rank == StandRules.Rank.Good) ? candidates : 0);
+			}
 			TestLog.Count("Spots to use things from, by how good", key.Kind + ", " + (look.AnyFloor ? StandName(look.Rank) : "no floor by it"));
 			if (look.Rank != StandRules.Rank.Good && look.AnyFloor)
 			{
@@ -299,6 +315,61 @@ namespace VikingVillages
 				LogStationBack(key.Id, thing, look.Spot, misses);
 			}
 			return(look);
+		}
+
+		/// <summary>
+		/// Finds the floor at a spot tried to use a thing from
+		/// </summary>
+		/// <param name="candidate">The spot tried</param>
+		/// <param name="rise">How far above or below it its floor can lie, in meters</param>
+		/// <param name="spot">Set to the navmesh nearest it</param>
+		/// <returns>False when it has no floor</returns>
+		private static bool StandFloor(Vector3 candidate, float rise, out Vector3 spot)
+		{
+			return(NavmeshPoints.FindValidPoint(out spot, candidate, StandRules.Snap + rise, Pathfinding.AgentType.Humanoid) && StandRules.OnFloor(candidate, spot, rise));
+		}
+
+		/// <summary>
+		/// Finds one more spot to work at a crafting station from, once every one found so far is taken - carrying on
+		/// through the spots around it from where the last look stopped, for one as good as the first that leaves room
+		/// for the vikings at the others (see StandRules.Clear). Each spot is tried once until the station's look is
+		/// made again (see StandRules.LooksAgain), so a crowded station isn't searched around for every viking
+		/// </summary>
+		/// <param name="look">What was found for the station, given the spot</param>
+		/// <param name="station">The station</param>
+		/// <returns>False when there's no other</returns>
+		private bool FindNextStationSpot(StandLook look, CraftingStation station)
+		{
+			if (look.Spots.Count == 0)
+			{
+				return(false);
+			}
+			List<Vector3> candidates = StandRules.StationSpots(look.At, Flat(station.transform.forward));
+			if (look.Next >= candidates.Count)
+			{
+				return(false);
+			}
+			long start = PerfLog.Start();
+			VillagePaths.House house = new VillagePaths.House();
+			bool hasHouse = (village != null && village.HouseAround(look.At, 0f, out house));
+			bool found = false;
+			while (!found && look.Next < candidates.Count)
+			{
+				Vector3 candidate = candidates[look.Next];
+				look.Next++;
+				if (!StandFloor(candidate, StandRise, out Vector3 spot) || !StandRules.Clear(spot, look.Spots))
+				{
+					continue;
+				}
+				// RankStand gives None for a spot no better than the best it's told of, so it's told of one rank lower
+				if (RankStand(spot, station.gameObject, StandKind.Station, look.At, null, hasHouse, house, look.Rank - 1, null) >= look.Rank)
+				{
+					look.Spots.Add(spot);
+					found = true;
+				}
+			}
+			PerfLog.End(PerfLog.LifeGroup, "stand spots: another by a station", start);
+			return(found);
 		}
 
 		/// <summary>

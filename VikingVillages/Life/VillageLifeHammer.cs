@@ -95,7 +95,7 @@ namespace VikingVillages
 			CraftingStation bench = ((broken != null) ? FindRepairStation(broken) : null);
 			if (bench != null)
 			{
-				return(ClaimObject(bench.GetComponent<ZNetView>()) ? new GearJob(this, bench) : null);
+				return(new GearJob(this, bench));
 			}
 			Container chest = Nearest(UsableChests().FindAll((Container candidate) => !Avoided(candidate.m_nview.GetZDO().m_uid) && candidate.GetInventory().GetAllItems().Exists((ItemDrop.ItemData item) => VikingHammers.IsHammer(item) && Works(item) && !VikingItems.IsCarried(item))));
 			if (chest != null)
@@ -108,11 +108,7 @@ namespace VikingVillages
 				return(GatherFor(missing));
 			}
 			bool woodLeft = (Time.time >= noWoodUntil || CarriedWood() >= plan.Wood || FindWoodChest() != null);
-			if (!woodLeft || (plan.Station != null && !ClaimObject(plan.Station.GetComponent<ZNetView>())))
-			{
-				return(null);
-			}
-			return(new HammerJob(this, null, plan, "Crafting a hammer"));
+			return(woodLeft ? new HammerJob(this, null, plan, "Crafting a hammer") : null);
 		}
 
 		/// <summary>
@@ -145,7 +141,7 @@ namespace VikingVillages
 			private float nextRenew;
 
 			/// <summary>
-			/// Makes the job, with the station the hammer is crafted at already claimed when it's crafted
+			/// Makes the job
 			/// </summary>
 			/// <param name="owner">The viking's life</param>
 			/// <param name="chest">The chest it takes the hammer from, or null to craft one</param>
@@ -202,7 +198,7 @@ namespace VikingVillages
 			}
 
 			/// <summary>
-			/// Lets go of the station and the wood it was after, and carries what it carries for crafting back to a chest
+			/// Lets go of the hammer and the wood it was after, and carries what it carries for crafting back to a chest
 			/// </summary>
 			public override void End()
 			{

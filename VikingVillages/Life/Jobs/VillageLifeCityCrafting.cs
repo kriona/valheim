@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Kriona.Vikings;
 using UnityEngine;
 
 namespace VikingVillages
@@ -15,6 +16,47 @@ namespace VikingVillages
 		/// </summary>
 		private const float CityCraftInterval = 15f;
 		private float nextCityCraft;
+
+		/// <summary>
+		/// On a city's Smith, Weaver or Tavernkeeper, until when in ZNet time ticks it's crafting for the city, renewed as
+		/// it goes, and the hash of the prefab it's crafting, so the city doesn't craft more of it than it keeps
+		/// </summary>
+		private static readonly int CityCraftKey = "kriona.VikingVillages.vikingCityCraft".GetStableHashCode();
+		private static readonly int CityCraftPrefabKey = "kriona.VikingVillages.vikingCityCraftPrefab".GetStableHashCode();
+
+		/// <summary>
+		/// Notes on the viking what it's crafting for its city for the next ClaimTime seconds, or that it's done
+		/// </summary>
+		/// <param name="prefab">The item's prefab name, or null once it's done</param>
+		private void NoteCityCraft(string prefab)
+		{
+			if (nview != null && nview.IsValid() && nview.IsOwner())
+			{
+				nview.GetZDO().Set(CityCraftPrefabKey, ((prefab != null) ? prefab.GetStableHashCode() : 0));
+			}
+			SetDoing(CityCraftKey, prefab != null);
+		}
+
+		/// <summary>
+		/// Counts the city's other vikings crafting an item for it now, on any client (see NoteCityCraft)
+		/// </summary>
+		/// <param name="prefab">The item's prefab name</param>
+		/// <returns>How many are</returns>
+		private int OthersCraftingForCity(string prefab)
+		{
+			int hash = prefab.GetStableHashCode();
+			long now = NetTime.Now();
+			int crafting = 0;
+			foreach (Character other in village.Vikings())
+			{
+				ZDO zdo = ((other != humanoid && other.m_nview != null && other.m_nview.IsValid()) ? other.m_nview.GetZDO() : null);
+				if (zdo != null && zdo.GetLong(CityCraftKey) > now && zdo.GetInt(CityCraftPrefabKey) == hash)
+				{
+					crafting++;
+				}
+			}
+			return(crafting);
+		}
 
 		/// <summary>
 		/// Finds arrows for a city's Smith to craft for the barracks - the best the city can make (see PlanCityArrows),
@@ -34,11 +76,7 @@ namespace VikingVillages
 				return(null);
 			}
 			bool woodLeft = (Time.time >= noWoodUntil || CarriedWood() >= plan.Wood || FindWoodChest() != null);
-			if (!woodLeft || !ClaimObject(plan.Station.GetComponent<ZNetView>()))
-			{
-				return(null);
-			}
-			return(new ArrowJob(this, plan));
+			return(woodLeft ? new ArrowJob(this, plan) : null);
 		}
 
 		/// <summary>
@@ -63,7 +101,8 @@ namespace VikingVillages
 		/// <summary>
 		/// Checks whether the viking crafts another batch of some arrows for the barracks - in its work time, while the
 		/// arrows it carries aren't due there (see CityArrowsDue), and while the barracks' chest for them has room for the
-		/// batch past the arrows the city's vikings already carry for it
+		/// batch past the arrows the city's vikings already carry for it and the batches others are crafting (see
+		/// OthersCraftingForCity)
 		/// </summary>
 		/// <param name="prefab">The arrows' prefab name</param>
 		/// <param name="batch">How many a craft makes</param>
@@ -75,7 +114,7 @@ namespace VikingVillages
 			{
 				return(false);
 			}
-			int waiting = 0;
+			int waiting = OthersCraftingForCity(prefab) * batch;
 			foreach (ItemDrop.ItemData item in humanoid.GetInventory().GetAllItems())
 			{
 				if (IsCityArrows(item) && CityArrows.ChestFor(PrefabNames.Of(item.m_dropPrefab)) == role)
@@ -209,10 +248,10 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Finds something for a city's Weaver or Tavernkeeper to craft (see CityCrafts) - the first of their profession's
-		/// items the city holds fewer of than it keeps, counting what the viking carries, that the city's stations and
-		/// chests can make. The Midsummer Crown, whose recipe the game has turned off, is crafted from dandelions at a
-		/// workbench, and the Horn of Celebration from its recipe even though it's turned off. A linen cape takes only what
-		/// the city's goal leaves (see HasSpare), so its linen thread goes to better gear first
+		/// items the city holds fewer of than it keeps (see CityCraftWanted), that the city's stations and chests can make.
+		/// The Midsummer Crown, whose recipe the game has turned off, is crafted from dandelions at a workbench, and the
+		/// Horn of Celebration from its recipe even though it's turned off. A linen cape takes only what the city's goal
+		/// leaves (see HasSpare), so its linen thread goes to better gear first
 		/// </summary>
 		/// <returns>The job, or null when nothing's wanted or nothing wanted can be made</returns>
 		private Job FindCityCraftWork()
@@ -246,7 +285,7 @@ namespace VikingVillages
 				plan.ForCity = true;
 				plan.CityWanted = () => CityCraftWanted(wanted);
 				bool woodLeft = (plan.Wood <= 0 || Time.time >= noWoodUntil || CarriedWood() >= plan.Wood || FindWoodChest() != null);
-				if (woodLeft && ClaimObject(plan.Station.GetComponent<ZNetView>()))
+				if (woodLeft)
 				{
 					return(new ArrowJob(this, plan));
 				}
@@ -285,10 +324,10 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Checks whether the city wants another of an item a Weaver or Tavernkeeper crafts - its chests of it (see
-		/// CityCrafts.Chests), what the viking carries of it and what the vikings of the taverns and barracks hold of it
-		/// for a celebration (see CityFestiveGear.Lent) hold fewer than it keeps - and those chests have room for another
-		/// past what the viking carries, so it never crafts one no chest takes. A Jarl with no crown has the city want one
-		/// more (see CityCrafts.CrownsWanted)
+		/// CityCrafts.Chests), what the viking carries of it, those others are crafting (see OthersCraftingForCity) and what
+		/// the vikings of the taverns and barracks hold of it for a celebration (see CityFestiveGear.Lent) come to fewer
+		/// than it keeps - and those chests have room for another past what the viking carries and the others craft, so it
+		/// never crafts one no chest takes. A Jarl with no crown has the city want one more (see CityCrafts.CrownsWanted)
 		/// </summary>
 		/// <param name="item">The item's prefab name</param>
 		/// <returns>True when it does</returns>
@@ -309,17 +348,17 @@ namespace VikingVillages
 					}
 				}
 			}
-			int carriedCount = 0;
+			int coming = OthersCraftingForCity(item);
 			foreach (ItemDrop.ItemData carried in humanoid.GetInventory().GetAllItems())
 			{
 				if (IsCarriedFor(carried, CarryLoot) && carried.m_dropPrefab != null && PrefabNames.Of(carried.m_dropPrefab) == item)
 				{
-					carriedCount += carried.m_stack;
+					coming += carried.m_stack;
 				}
 			}
-			held += carriedCount + CityFestiveGear.Lent(village, item);
+			held += coming + CityFestiveGear.Lent(village, item);
 			int target = ((item == CityCrafts.Crown) ? CityCrafts.CrownsWanted(CityJarlLacksCrown()) : CityCrafts.Target(item));
-			return(held < target && room - carriedCount >= 1);
+			return(held < target && room - coming >= 1);
 		}
 	}
 }

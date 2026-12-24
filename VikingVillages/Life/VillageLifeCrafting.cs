@@ -576,6 +576,21 @@ namespace VikingVillages
 		private float stationWalkAt = -1f;
 
 		/// <summary>
+		/// The spot the viking works at a crafting station from (see PickStationSpot) - what was found of the station's
+		/// spots when it picked one, whether it shares the station's front with others since every spot was taken, and the
+		/// station it's working at from the spot, or null while it's on its way there
+		/// </summary>
+		private Vector3 stationSpot;
+		private StandLook stationLook;
+		private bool sharesStationFront;
+		private CraftingStation stationWorked;
+
+		/// <summary>
+		/// Where the others at a crafting station stand, reused by every look (see FindOthersAtStation)
+		/// </summary>
+		private static readonly List<Vector3> stationOthers = new List<Vector3>();
+
+		/// <summary>
 		/// How far out in front of a crafting station a viking walks to use it, in meters - its front being the way it
 		/// faces, which furnishing keeps clear (see VillageFurnishing.StationFrontClear), or its back when only that has
 		/// floor to stand on, when no spot around it passed the tests for one to use it from (see StationSpot)
@@ -596,16 +611,101 @@ namespace VikingVillages
 		private static readonly HashSet<ZDOID> stationBackLogged = new HashSet<ZDOID>();
 
 		/// <summary>
-		/// Finds the spot a viking walks to to work at a crafting station - in front of it, the way it faces, or behind
-		/// it when it can only be used from there (see FindStand), like a forge in a mirrored city building, which is
-		/// turned half round to stand as its mirror image (see BlueprintMirror) and so faces the wall behind it
+		/// Picks the spot a viking walks to to work at a crafting station - the station's front, the way it faces, or
+		/// behind it when it can only be used from there (see FindStand), like a forge in a mirrored city building, which
+		/// is turned half round to stand as its mirror image (see BlueprintMirror) and so faces the wall behind it. With
+		/// someone at the front, it's the next spot around the station with room for it, and with every one taken, the
+		/// front, which it shares
 		/// </summary>
 		/// <param name="station">The station</param>
-		/// <returns>The spot</returns>
-		private Vector3 StationFront(CraftingStation station)
+		/// <param name="look">What was found of its spots, or null for a station no longer in the world</param>
+		private void PickStationSpot(CraftingStation station, StandLook look)
 		{
-			StandLook look = FindStand(station.GetComponent<ZNetView>(), station.gameObject, StandKind.Station, station.transform.position, ArriveReach);
-			return((look != null) ? look.Spot : StationSpot(station.transform));
+			stationLook = look;
+			stationSpot = ((look != null) ? look.Spot : StationSpot(station.transform));
+			sharesStationFront = true;
+			if (look == null || look.Spots.Count == 0)
+			{
+				return;
+			}
+			FindOthersAtStation(station);
+			int free = StandRules.FreeSpot(look.Spots, stationOthers);
+			while (free < 0 && FindNextStationSpot(look, station))
+			{
+				free = StandRules.FreeSpot(look.Spots, stationOthers);
+			}
+			if (free >= 0)
+			{
+				sharesStationFront = false;
+				stationSpot = look.Spots[free];
+			}
+			LogStationSpot(station, stationSpot == look.Spot, stationOthers.Count);
+		}
+
+		/// <summary>
+		/// Finds where the others at a crafting station stand (see stationOthers) - every other viking of the village and
+		/// player near enough to it to be in the way, whichever client runs them, and the spots this client's vikings are
+		/// walking to to work at it
+		/// </summary>
+		/// <param name="station">The station</param>
+		private void FindOthersAtStation(CraftingStation station)
+		{
+			stationOthers.Clear();
+			Vector3 at = station.transform.position;
+			float near = station.m_useDistance + StandRules.StandApart;
+			if (village != null)
+			{
+				foreach (Character other in village.Vikings())
+				{
+					if (other != humanoid && Vector3.Distance(other.transform.position, at) < near)
+					{
+						stationOthers.Add(other.transform.position);
+					}
+				}
+			}
+			foreach (Player player in Player.GetAllPlayers())
+			{
+				if (player != null && !player.IsDead() && Vector3.Distance(player.transform.position, at) < near)
+				{
+					stationOthers.Add(player.transform.position);
+				}
+			}
+			foreach (VillageLife other in All)
+			{
+				if (other != null && other != this && other.stationWalk == station && Time.time - other.stationWalkAt <= StationWalkRecent)
+				{
+					stationOthers.Add(other.stationSpot);
+				}
+			}
+		}
+
+		/// <summary>
+		/// Checks whether the viking is in the way of others at a crafting station where it stands (see
+		/// StandRules.Clear)
+		/// </summary>
+		/// <param name="station">The station</param>
+		/// <returns>True when it is</returns>
+		private bool CrowdsStation(CraftingStation station)
+		{
+			FindOthersAtStation(station);
+			return(!StandRules.Clear(transform.position, stationOthers));
+		}
+
+		/// <summary>
+		/// Counts which of a crafting station's spots a viking picked to work at it from, and in a test run or debug mode
+		/// writes one other than its front, or a front it shares, to the log
+		/// </summary>
+		/// <param name="station">The station</param>
+		/// <param name="front">Whether it's the station's front</param>
+		/// <param name="others">How many others are at the station or on their way there</param>
+		private void LogStationSpot(CraftingStation station, bool front, int others)
+		{
+			string which = (sharesStationFront ? "the front, shared" : (front ? "the front" : "another"));
+			TestLog.Count("Spots picked to work at crafting stations from, by which", which);
+			if ((TestLog.On || Player.m_debugMode) && (sharesStationFront || !front))
+			{
+				Plugin.Log.LogInfo("Station spot: " + TestLog.Name(humanoid, "F1") + " (" + LogJobName() + ") goes to the " + Utils.GetPrefabName(station.gameObject) + " at " + Coords.Of(station.transform.position, "F1") + ", others there or on their way: " + others + ", to " + (sharesStationFront ? "share its front" : "a spot beside them") + " at " + Coords.Of(stationSpot, "F1"));
+			}
 		}
 
 		/// <summary>
@@ -675,12 +775,15 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Walks the viking to the front of a crafting station to work at it (see StationFront), working at it as soon
-		/// as it can on the way (see AtStation). A walk that stops by the spot with the viking still out of reach steps
-		/// on to the spot itself (see StepOnTo). The station is left alone (see Avoid) when the walk fails or ends out of
-		/// its reach, so a station it can't get to - in a house with no navmesh inside, say - isn't walked to again and
-		/// again by one viking after another (see FindStation). A walk its profession refuses (see CityRefuses) has only
-		/// this viking leave it alone, since it says nothing about the station
+		/// Walks the viking to its spot at a crafting station to work at it (see PickStationSpot), working at it as soon
+		/// as it can on the way (see AtStation) where it isn't in the way of anyone there (see CrowdsStation). It keeps
+		/// where it works until it leaves the station. A walk that stops by the spot with the viking still out of reach or
+		/// in the way steps on to the spot itself (see StepOnTo). When it can't work from a spot other than the station's
+		/// front, no viking takes that spot until the station's are looked for again, and it shares the front instead. The
+		/// station is left alone (see Avoid) when the walk to its front fails or ends out of its reach, so a station it
+		/// can't get to - in a house with no navmesh inside, say - isn't walked to again and again by one viking after
+		/// another (see FindStation). A walk its profession refuses (see CityRefuses) has only this viking leave it alone,
+		/// since it says nothing about the station
 		/// </summary>
 		/// <param name="dt">Seconds since the AI's last update</param>
 		/// <param name="station">The station</param>
@@ -688,24 +791,51 @@ namespace VikingVillages
 		/// moveFailed</returns>
 		private bool GoToStation(float dt, CraftingStation station)
 		{
-			if (AtStation(station))
+			bool reaches = AtStation(station);
+			if (!reaches)
 			{
-				stationWalk = null;
-				return(true);
+				stationWorked = null;
 			}
-			Vector3 front = StationFront(station);
+			else if ((stationWorked == station && Utils.DistanceXZ(transform.position, stationSpot) < StandRules.StandApart) || !CrowdsStation(station))
+			{
+				return(WorksAtStation(station));
+			}
+			StandLook look = FindStand(station.GetComponent<ZNetView>(), station.gameObject, StandKind.Station, station.transform.position, ArriveReach);
+			if (stationWalk != station || Time.time - stationWalkAt > StationWalkRecent || look != stationLook)
+			{
+				PickStationSpot(station, look);
+			}
+			if (reaches && sharesStationFront)
+			{
+				return(WorksAtStation(station));
+			}
 			stationWalk = station;
 			stationWalkAt = Time.time;
 			// Go counts the viking there within ArriveReach of the spot, whatever reach it's given
-			if (!Go(dt, front, ArriveReach, false))
+			if (!Go(dt, stationSpot, ArriveReach, false))
 			{
 				return(false);
 			}
-			if (!moveFailed && StepOnTo(station.gameObject, front))
+			if (!moveFailed && StepOnTo(station.gameObject, stationSpot))
 			{
+				return(false);
+			}
+			if (reaches)
+			{
+				moveFailed = false;
+				return(WorksAtStation(station));
+			}
+			if (!sharesStationFront && stationSpot != look.Spot)
+			{
+				LogStationSpotFailed(station);
+				look.Spots.Remove(stationSpot);
+				stationSpot = look.Spot;
+				sharesStationFront = true;
+				moveFailed = false;
 				return(false);
 			}
 			stationWalk = null;
+			Vector3 front = stationSpot;
 			if (moveFailed && cityRefused)
 			{
 				Avoid(station.GetComponent<ZNetView>(), AvoidTime, WalkKeptInside);
@@ -719,6 +849,34 @@ namespace VikingVillages
 			LogStationNavmesh(station, StationMissWhy(moveFailed, near, reachBlocker), StationMissHow(station, front, moveFailed, near));
 			moveFailed = true;
 			return(false);
+		}
+
+		/// <summary>
+		/// Notes that the viking works at a crafting station from where it stands, which is its spot until it leaves
+		/// </summary>
+		/// <param name="station">The station</param>
+		/// <returns>True, as it's at the station (see GoToStation)</returns>
+		private bool WorksAtStation(CraftingStation station)
+		{
+			stationWalk = null;
+			stationWorked = station;
+			stationSpot = transform.position;
+			return(true);
+		}
+
+		/// <summary>
+		/// Counts a spot beside others at a crafting station the viking couldn't work from, and in a test run or debug mode
+		/// writes it to the log (see GoToStation)
+		/// </summary>
+		/// <param name="station">The station</param>
+		private void LogStationSpotFailed(CraftingStation station)
+		{
+			string why = (moveFailed ? (cityRefused ? "walk refused" : "walk gave up") : "stopped out of its reach");
+			TestLog.Count("Spots beside others at crafting stations given up for the front, by why", why);
+			if (TestLog.On || Player.m_debugMode)
+			{
+				Plugin.Log.LogInfo("Station spot: " + TestLog.Name(humanoid, "F1") + " (" + LogJobName() + ") couldn't work at the " + Utils.GetPrefabName(station.gameObject) + " at " + Coords.Of(station.transform.position, "F1") + " from the spot at " + Coords.Of(stationSpot, "F1") + " - " + why + ", " + Utils.DistanceXZ(transform.position, stationSpot).ToString("F1") + "m from it - so it goes to share its front");
+			}
 		}
 
 		/// <summary>

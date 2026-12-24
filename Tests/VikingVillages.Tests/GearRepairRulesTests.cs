@@ -23,18 +23,16 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
-		/// Checks that a station's level comes first, then its roof, its fire, the viking leaving it alone and another
-		/// viking holding it
+		/// Checks that a station's level comes first, then its roof, its fire and the viking leaving it alone
 		/// </summary>
 		[Fact]
 		public void AStationsLevelComesFirst()
 		{
-			Assert.Equal(GearRepairRules.Block.LowLevel, GearRepairRules.ForStation(false, false, false, true, true));
-			Assert.Equal(GearRepairRules.Block.NoRoof, GearRepairRules.ForStation(true, false, false, true, true));
-			Assert.Equal(GearRepairRules.Block.NoFire, GearRepairRules.ForStation(true, true, false, true, true));
-			Assert.Equal(GearRepairRules.Block.Avoided, GearRepairRules.ForStation(true, true, true, true, true));
-			Assert.Equal(GearRepairRules.Block.Claimed, GearRepairRules.ForStation(true, true, true, false, true));
-			Assert.Equal(GearRepairRules.Block.None, GearRepairRules.ForStation(true, true, true, false, false));
+			Assert.Equal(GearRepairRules.Block.LowLevel, GearRepairRules.ForStation(false, false, false, true));
+			Assert.Equal(GearRepairRules.Block.NoRoof, GearRepairRules.ForStation(true, false, false, true));
+			Assert.Equal(GearRepairRules.Block.NoFire, GearRepairRules.ForStation(true, true, false, true));
+			Assert.Equal(GearRepairRules.Block.Avoided, GearRepairRules.ForStation(true, true, true, true));
+			Assert.Equal(GearRepairRules.Block.None, GearRepairRules.ForStation(true, true, true, false));
 		}
 
 		/// <summary>
@@ -66,7 +64,7 @@ namespace VikingVillages.Tests
 		[Fact]
 		public void TheStationNearestARepairIsTold()
 		{
-			Assert.Equal(GearRepairRules.Block.Claimed, GearRepairRules.Nearer(GearRepairRules.Block.LowLevel, GearRepairRules.Block.Claimed));
+			Assert.Equal(GearRepairRules.Block.Avoided, GearRepairRules.Nearer(GearRepairRules.Block.LowLevel, GearRepairRules.Block.Avoided));
 			Assert.Equal(GearRepairRules.Block.None, GearRepairRules.Nearer(GearRepairRules.Block.None, GearRepairRules.Block.NoRoof));
 			Assert.Equal(GearRepairRules.Block.NoStation, GearRepairRules.Nearer(GearRepairRules.Block.NoStation, GearRepairRules.Block.NoStation));
 		}

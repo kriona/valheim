@@ -12,8 +12,8 @@ namespace VikingVillages
 	{
 		/// <summary>
 		/// Finds gear for the viking to repair - a piece of it worn down to GearWornShare, at the village's station it
-		/// repairs that piece at (see FindRepairStation), when no other viking is working at that station. The stations
-		/// are only looked for once some of its gear has worn that far
+		/// repairs that piece at (see FindRepairStation). The stations are only looked for once some of its gear has worn
+		/// that far
 		/// </summary>
 		/// <returns>The job, or null when there's nothing to repair</returns>
 		private Job FindGearWork()
@@ -29,7 +29,7 @@ namespace VikingVillages
 					continue;
 				}
 				CraftingStation bench = FindRepairStation(item);
-				if (bench != null && ClaimObject(bench.GetComponent<ZNetView>()))
+				if (bench != null)
 				{
 					return(new GearJob(this, bench));
 				}
@@ -261,9 +261,8 @@ namespace VikingVillages
 		/// and never one the viking's profession keeps it from (see RepairStationRules.Pick)
 		/// </summary>
 		/// <param name="item">The item</param>
-		/// <param name="freeOnly">True to pass over a station another viking holds (see IsFree)</param>
 		/// <returns>The station, or null when the village has none loaded it can use that can repair it</returns>
-		private CraftingStation FindRepairStation(ItemDrop.ItemData item, bool freeOnly = false)
+		private CraftingStation FindRepairStation(ItemDrop.ItemData item)
 		{
 			Recipe recipe = RepairRecipe(item);
 			if (recipe == null)
@@ -282,7 +281,7 @@ namespace VikingVillages
 					continue;
 				}
 				Vector3 at = bench.transform.position;
-				if (!CanRepairWith(item, recipe, bench) || !village.OwnsPiece(at) || Avoided(zdo.m_uid) || !StationUsable(bench, zdo.m_uid) || (freeOnly && !IsFree(view)))
+				if (!CanRepairWith(item, recipe, bench) || !village.OwnsPiece(at) || Avoided(zdo.m_uid) || !StationUsable(bench, zdo.m_uid))
 				{
 					continue;
 				}
@@ -384,10 +383,6 @@ namespace VikingVillages
 					continue;
 				}
 				ArrowPlan plan = pick.Value;
-				if (plan.Station != null && !ClaimObject(plan.Station.GetComponent<ZNetView>()))
-				{
-					continue;
-				}
 				string name = Localization.instance.Localize(ItemOf(plan.Prefab).m_shared.m_name);
 				return(new WeaponJob(this, plan, plan.Prefab, "Crafting " + name, false, true));
 			}
@@ -427,17 +422,15 @@ namespace VikingVillages
 		{
 			private readonly CraftingStation bench;
 			private float workUntil = -1f;
-			private float nextRenew;
 
 			/// <summary>
-			/// Makes the job, with the workbench already claimed
+			/// Makes the job
 			/// </summary>
 			/// <param name="owner">The viking's life</param>
 			/// <param name="workbench">The workbench</param>
 			public GearJob(VillageLife owner, CraftingStation workbench) : base(owner)
 			{
 				bench = workbench;
-				nextRenew = Time.time + ClaimRenew;
 			}
 
 			/// <summary>
@@ -450,11 +443,6 @@ namespace VikingVillages
 				if (bench == null)
 				{
 					return(true);
-				}
-				if (Time.time >= nextRenew)
-				{
-					nextRenew = Time.time + ClaimRenew;
-					life.ClaimObject(bench.GetComponent<ZNetView>());
 				}
 				ItemDrop.ItemData worn = life.WornGear(bench, 1f);
 				if (workUntil >= 0f)
@@ -491,16 +479,12 @@ namespace VikingVillages
 			}
 
 			/// <summary>
-			/// Stops working at the workbench and lets go of it, putting away the village's butcher knife when the viking
-			/// kept it for repairing (see PutButcherKnifeAway)
+			/// Stops working at the workbench, putting away the village's butcher knife when the viking kept it for
+			/// repairing (see PutButcherKnifeAway)
 			/// </summary>
 			public override void End()
 			{
 				life.SetCrafting(0);
-				if (bench != null)
-				{
-					life.ReleaseObject(bench.GetComponent<ZNetView>());
-				}
 				life.PutButcherKnifeAway();
 			}
 		}

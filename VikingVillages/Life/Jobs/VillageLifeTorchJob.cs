@@ -27,11 +27,7 @@ namespace VikingVillages
 				return(GatherFor(missing));
 			}
 			bool woodLeft = (Time.time >= noWoodUntil || CarriedWood() >= plan.Wood || FindWoodChest() != null);
-			if (!woodLeft || (plan.Station != null && !ClaimObject(plan.Station.GetComponent<ZNetView>())))
-			{
-				return(null);
-			}
-			return(new TorchJob(this, plan));
+			return(woodLeft ? new TorchJob(this, plan) : null);
 		}
 
 		/// <summary>
@@ -111,7 +107,7 @@ namespace VikingVillages
 				return(null);
 			}
 			ArrowPlan plan = PlanCraft(TorchPrefab, out string _);
-			if (plan == null || VillageWood() < plan.Wood || (plan.Station != null && !ClaimObject(plan.Station.GetComponent<ZNetView>())))
+			if (plan == null || VillageWood() < plan.Wood)
 			{
 				nightTorchAgainAt = Time.time + NightTorchRetry;
 				return(null);
@@ -135,7 +131,6 @@ namespace VikingVillages
 			private Container chest;
 			private float actAt = -1f;
 			private float craftUntil = -1f;
-			private float nextRenew;
 
 			/// <summary>
 			/// For a torch crafted before leaving on a quest, how long the viking holds one out on it, in seconds, or -1
@@ -143,7 +138,7 @@ namespace VikingVillages
 			private readonly float questBurn;
 
 			/// <summary>
-			/// Makes the job, with the station already claimed when the torch needs one
+			/// Makes the job
 			/// </summary>
 			/// <param name="owner">The viking's life</param>
 			/// <param name="torch">What the torch takes</param>
@@ -156,7 +151,6 @@ namespace VikingVillages
 				bench = torch.Station;
 				night = dark;
 				questBurn = quest;
-				nextRenew = Time.time + ClaimRenew;
 			}
 
 			/// <summary>
@@ -181,11 +175,6 @@ namespace VikingVillages
 			/// carried or in the chests, in the dark or before a quest - or it can't get to the station</returns>
 			public override bool Tick(float dt)
 			{
-				if (bench != null && Time.time >= nextRenew)
-				{
-					nextRenew = Time.time + ClaimRenew;
-					life.ClaimObject(bench.GetComponent<ZNetView>());
-				}
 				if (craftUntil >= 0f)
 				{
 					if (bench != null)
@@ -313,8 +302,7 @@ namespace VikingVillages
 			}
 
 			/// <summary>
-			/// Stops working and lets go of the station and the wood it was after, carrying what it carries for crafting
-			/// back to a chest
+			/// Stops working and lets go of the wood it was after, carrying what it carries for crafting back to a chest
 			/// </summary>
 			public override void End()
 			{
@@ -322,10 +310,6 @@ namespace VikingVillages
 				if (run != null)
 				{
 					run.Release();
-				}
-				if (bench != null)
-				{
-					life.ReleaseObject(bench.GetComponent<ZNetView>());
 				}
 				life.ReturnCraft();
 			}

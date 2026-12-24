@@ -120,6 +120,65 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that a crafting station with floor all around it has room for six side by side, three in front of it
+		/// before three behind
+		/// </summary>
+		[Fact]
+		public void SixWorkAtAnOpenStationSideBySide()
+		{
+			Vector3 at = new Vector3(20f, 31f, -7f);
+			Vector3 forward = new Vector3(0.6f, 0f, 0.8f);
+			List<Vector3> taken = new List<Vector3>();
+			foreach (Vector3 spot in StandRules.StationSpots(at, forward))
+			{
+				if (StandRules.Clear(spot, taken))
+				{
+					taken.Add(spot);
+				}
+			}
+			Assert.Equal(6, taken.Count);
+			Assert.Equal(0f, Vector3.Distance(at + forward, taken[0]), 3);
+			for (int i = 0; i < taken.Count; i++)
+			{
+				Assert.Equal(i < 3, Vector3.Dot(taken[i] - at, forward) > 0f);
+			}
+		}
+
+		/// <summary>
+		/// Checks that a spot is taken by someone near it on its floor, and not by one farther off or on the floor above
+		/// </summary>
+		/// <param name="across">How far across the ground the other stands, in meters</param>
+		/// <param name="up">How far above the spot the other stands, in meters</param>
+		/// <param name="expected">Whether the spot leaves room for the other</param>
+		[Theory]
+		[InlineData(0f, 0f, false)]
+		[InlineData(0.8f, 0f, false)]
+		[InlineData(0.8f, 0.5f, false)]
+		[InlineData(1f, 0f, true)]
+		[InlineData(0f, 2f, true)]
+		[InlineData(0f, -2f, true)]
+		public void ASpotLeavesRoomForThoseNearIt(float across, float up, bool expected)
+		{
+			Vector3 spot = new Vector3(3f, 40f, -2f);
+			Assert.Equal(expected, StandRules.Clear(spot, new List<Vector3> { spot + new Vector3(across, up, 0f) }));
+		}
+
+		/// <summary>
+		/// Checks that a viking takes the first spot no one is at, and none when they're all taken or there are none
+		/// </summary>
+		[Fact]
+		public void TheFirstSpotNoOneIsAtIsTaken()
+		{
+			List<Vector3> spots = new List<Vector3> { new Vector3(0f, 0f, 1f), new Vector3(1f, 0f, 0.5f), new Vector3(-1f, 0f, 0.5f) };
+			Assert.Equal(0, StandRules.FreeSpot(spots, new List<Vector3>()));
+			Assert.Equal(0, StandRules.FreeSpot(spots, new List<Vector3> { spots[1] }));
+			Assert.Equal(1, StandRules.FreeSpot(spots, new List<Vector3> { spots[0] }));
+			Assert.Equal(2, StandRules.FreeSpot(spots, new List<Vector3> { spots[1], spots[0] }));
+			Assert.Equal(-1, StandRules.FreeSpot(spots, spots));
+			Assert.Equal(-1, StandRules.FreeSpot(new List<Vector3>(), new List<Vector3>()));
+		}
+
+		/// <summary>
 		/// Checks that the spots around a chest start in front of it and run all the way around, RingOut from it on the
 		/// floor under it
 		/// </summary>

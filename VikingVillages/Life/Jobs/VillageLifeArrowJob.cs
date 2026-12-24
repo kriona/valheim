@@ -11,9 +11,9 @@ namespace VikingVillages
 	{
 		/// <summary>
 		/// Finds arrows for the viking to craft - when it has a bow and wants a batch of the best arrows the village can
-		/// make (see MissingArrows and PlanArrows), no other viking is working at the station that makes them, and there's
-		/// wood it can get. While it still has arrows to shoot, it first gets what the best arrows its station allows are
-		/// short of, like flint or feathers, when there's a way to (see GatherFor)
+		/// make (see MissingArrows and PlanArrows), and there's wood it can get. While it still has arrows to shoot, it
+		/// first gets what the best arrows its station allows are short of, like flint or feathers, when there's a way to
+		/// (see GatherFor)
 		/// </summary>
 		/// <returns>The job, or null when there's nothing to craft</returns>
 		private Job FindArrowWork()
@@ -35,11 +35,7 @@ namespace VikingVillages
 				}
 			}
 			bool woodLeft = (Time.time >= noWoodUntil || CarriedWood() >= plan.Wood || FindWoodChest() != null);
-			if (!woodLeft || !ClaimObject(plan.Station.GetComponent<ZNetView>()))
-			{
-				return(null);
-			}
-			return(new ArrowJob(this, plan));
+			return(woodLeft ? new ArrowJob(this, plan) : null);
 		}
 
 		/// <summary>
@@ -623,7 +619,7 @@ namespace VikingVillages
 			private float nextRenew;
 
 			/// <summary>
-			/// Makes the job, with the station already claimed
+			/// Makes the job
 			/// </summary>
 			/// <param name="owner">The viking's life</param>
 			/// <param name="arrows">The arrows it crafts</param>
@@ -631,7 +627,26 @@ namespace VikingVillages
 			{
 				plan = arrows;
 				bench = arrows.Station;
-				nextRenew = Time.time + ClaimRenew;
+			}
+
+			/// <summary>
+			/// Notes what the viking crafts for its city, so another viking of the city counts it (see NoteCityCraft)
+			/// </summary>
+			public override void Begin()
+			{
+				NoteForCity();
+			}
+
+			/// <summary>
+			/// Notes what the viking crafts for its city for the next ClaimTime seconds, when it crafts for the city
+			/// </summary>
+			private void NoteForCity()
+			{
+				if (plan.ForCity)
+				{
+					nextRenew = Time.time + ClaimRenew;
+					life.NoteCityCraft(plan.Prefab);
+				}
 			}
 
 			/// <summary>
@@ -657,8 +672,7 @@ namespace VikingVillages
 				}
 				if (Time.time >= nextRenew)
 				{
-					nextRenew = Time.time + ClaimRenew;
-					life.ClaimObject(bench.GetComponent<ZNetView>());
+					NoteForCity();
 				}
 				if (craftUntil >= 0f)
 				{
@@ -701,6 +715,7 @@ namespace VikingVillages
 						return(true);
 					}
 					plan = next;
+					NoteForCity();
 					return(false);
 				}
 				if (plan.ForCity ? !((plan.CityWanted != null) ? plan.CityWanted() : life.CityArrowsWanted(plan.Prefab, plan.Batch)) :(plan.Training ? life.TrainingArrows() >= TrainArrows : !(plan.Silver ? life.MissingSilverArrows(plan.Batch) : life.MissingArrows(plan.Batch, plan.Wood))))
@@ -788,8 +803,8 @@ namespace VikingVillages
 			}
 
 			/// <summary>
-			/// Stops working at the station and lets go of it and the wood it was after, carrying what it carries for
-			/// crafting back to a chest
+			/// Stops working at the station and lets go of the wood it was after, carrying what it carries for crafting back
+			/// to a chest, and notes it's no longer crafting for its city
 			/// </summary>
 			public override void End()
 			{
@@ -798,9 +813,9 @@ namespace VikingVillages
 				{
 					run.Release();
 				}
-				if (bench != null)
+				if (plan.ForCity)
 				{
-					life.ReleaseObject(bench.GetComponent<ZNetView>());
+					life.NoteCityCraft(null);
 				}
 				life.ReturnCraft();
 			}

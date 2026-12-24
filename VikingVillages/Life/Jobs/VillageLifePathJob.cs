@@ -144,10 +144,6 @@ namespace VikingVillages
 			{
 				return(null);
 			}
-			if (craft != null && craft.Station != null && !ClaimObject(craft.Station.GetComponent<ZNetView>()))
-			{
-				return(null);
-			}
 			return(new PathJob(this, started, hoeChest, craft));
 		}
 
@@ -180,7 +176,7 @@ namespace VikingVillages
 			private float nextRenew;
 
 			/// <summary>
-			/// Makes the job, with the station the hoe is crafted at already claimed when it's crafted
+			/// Makes the job
 			/// </summary>
 			/// <param name="owner">The viking's life</param>
 			/// <param name="path">The path it makes, carried on from where it was left</param>
@@ -239,7 +235,6 @@ namespace VikingVillages
 					nextRenew = Time.time + ClaimRenew;
 					life.SetDoing(PathingKey, true);
 					hoeRun.Renew();
-					repair.Renew();
 				}
 				ItemDrop.ItemData hoe = life.OwnTool(HoePrefab);
 				if (hoe == null)
@@ -427,8 +422,8 @@ namespace VikingVillages
 			}
 
 			/// <summary>
-			/// Stops working, lets go of the stations and the wood it was after, carries what it carries for crafting
-			/// back to a chest, puts the hoe away in a chest and notes it's no longer making paths
+			/// Stops working, lets go of the wood it was after, carries what it carries for crafting back to a chest, puts
+			/// the hoe away in a chest and notes it's no longer making paths
 			/// </summary>
 			public override void End()
 			{

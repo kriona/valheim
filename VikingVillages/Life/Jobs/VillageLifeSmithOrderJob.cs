@@ -309,7 +309,7 @@ namespace VikingVillages
 			{
 				plan = ((kind == CityOrders.Kind.Line) ? PlanLining(piece) : PlanUpgrade(piece));
 			}
-			if (plan == null || plan.Station == null || plan.Wood > VillageWood() || !ClaimObject(plan.Station.GetComponent<ZNetView>()))
+			if (plan == null || plan.Station == null || plan.Wood > VillageWood())
 			{
 				return(null);
 			}

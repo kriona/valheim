@@ -3054,23 +3054,6 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
-		/// Checks that a viking whose repair station another holds claims it once it's free, goes to a free station that
-		/// repairs the tool when there is one, and otherwise waits by it until it has waited ToolBusyWait seconds
-		/// </summary>
-		[Fact]
-		public void AHeldRepairStationIsWaitedForOrSwitched()
-		{
-			Assert.Equal(VillageLife.HeldStationStep.Wait, VillageLife.RepairStationStep(false, false, 0f));
-			Assert.Equal(VillageLife.HeldStationStep.Wait, VillageLife.RepairStationStep(false, false, VillageLife.ToolBusyWait - 0.1f));
-			Assert.Equal(VillageLife.HeldStationStep.GiveUp, VillageLife.RepairStationStep(false, false, VillageLife.ToolBusyWait));
-			Assert.Equal(VillageLife.HeldStationStep.Switch, VillageLife.RepairStationStep(false, true, 0f));
-			Assert.Equal(VillageLife.HeldStationStep.Switch, VillageLife.RepairStationStep(false, true, VillageLife.ToolBusyWait));
-			// The station it waits by coming free comes first, even after the wait
-			Assert.Equal(VillageLife.HeldStationStep.Claim, VillageLife.RepairStationStep(true, true, 0f));
-			Assert.Equal(VillageLife.HeldStationStep.Claim, VillageLife.RepairStationStep(true, false, VillageLife.ToolBusyWait));
-		}
-
-		/// <summary>
 		/// Checks that a cultivator or scythe goes to the forge before the swing that would take it under its reserve, or
 		/// once broken, and never when it doesn't wear down
 		/// </summary>

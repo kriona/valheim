@@ -1392,8 +1392,6 @@ namespace VikingVillages
 					{
 						scytheRun.Renew();
 					}
-					repair.Renew();
-					scytheRepair.Renew();
 				}
 				bool festivalOver = (life.FestivalCropsOnly() && EnvMan.instance.GetDayFraction() * 24f >= CityFestival.FieldsEndHour);
 				if (!finishing && ((IsDusk() && !late) || festivalOver))
@@ -1758,8 +1756,8 @@ namespace VikingVillages
 			/// <summary>
 			/// Repairs a tool at the forge before its next swing when the swing would wear it under its reserve, or it's
 			/// broken (see RepairsBeforeSwing), so it never breaks in the viking's hands. A worn one it couldn't repair -
-			/// another viking held the forge past the wait, say - it works on with, trying again after ToolRepairRetry
-			/// seconds, writing to the log why and counting it
+			/// its walk to the forge failed, say - it works on with, trying again after ToolRepairRetry seconds, writing to
+			/// the log why and counting it
 			/// </summary>
 			/// <param name="dt">Seconds since the AI's last update</param>
 			/// <param name="tool">The tool</param>

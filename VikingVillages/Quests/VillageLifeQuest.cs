@@ -1663,7 +1663,7 @@ namespace VikingVillages
 						return(true);
 					}
 					ArrowPlan plan = life.PlanCraft(TorchPrefab, out string _);
-					if (plan == null || life.VillageWood() < plan.Wood || (plan.Station != null && !life.ClaimObject(plan.Station.GetComponent<ZNetView>())))
+					if (plan == null || life.VillageWood() < plan.Wood)
 					{
 						torchDone = true;
 						return(true);
@@ -1680,9 +1680,8 @@ namespace VikingVillages
 			}
 
 			/// <summary>
-			/// Stops crafting a torch, letting go of the station and what the viking carried for it, and clearing a walk to
-			/// the station given up, as ending a job does (see StopJob), so its walk out of the village isn't taken for
-			/// failed
+			/// Stops crafting a torch, letting go of what the viking carried for it, and clearing a walk to the station
+			/// given up, as ending a job does (see StopJob), so its walk out of the village isn't taken for failed
 			/// </summary>
 			private void StopTorch()
 			{

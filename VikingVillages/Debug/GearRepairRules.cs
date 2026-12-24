@@ -9,8 +9,8 @@ namespace VikingVillages
 	internal static class GearRepairRules
 	{
 		/// <summary>
-		/// What keeps a piece from being repaired, from the piece itself down to a station that's busy - the later, the
-		/// nearer the village is to repairing it, with None when a station could repair it now
+		/// What keeps a piece from being repaired, from the piece itself down to a station the viking leaves alone - the
+		/// later, the nearer the village is to repairing it, with None when a station could repair it now
 		/// </summary>
 		internal enum Block
 		{
@@ -25,7 +25,6 @@ namespace VikingVillages
 			NoRoof,
 			NoFire,
 			Avoided,
-			Claimed,
 			None
 		}
 
@@ -84,9 +83,8 @@ namespace VikingVillages
 		/// <param name="roofed">Whether it's under a roof, or doesn't need one</param>
 		/// <param name="lit">Whether it has a fire going, or doesn't need one</param>
 		/// <param name="avoided">Whether the viking is leaving it alone after it couldn't get to it</param>
-		/// <param name="claimed">Whether another viking is working at it</param>
 		/// <returns>What keeps it, or None when it could repair the piece now</returns>
-		internal static Block ForStation(bool levelEnough, bool roofed, bool lit, bool avoided, bool claimed)
+		internal static Block ForStation(bool levelEnough, bool roofed, bool lit, bool avoided)
 		{
 			if (!levelEnough)
 			{
@@ -100,11 +98,7 @@ namespace VikingVillages
 			{
 				return(Block.NoFire);
 			}
-			if (avoided)
-			{
-				return(Block.Avoided);
-			}
-			return(claimed ? Block.Claimed : Block.None);
+			return(avoided ? Block.Avoided : Block.None);
 		}
 
 		/// <summary>
@@ -175,8 +169,6 @@ namespace VikingVillages
 					return("station has no fire");
 				case Block.Avoided:
 					return("station left alone after a failed walk");
-				case Block.Claimed:
-					return("station held by another viking");
 				default:
 					return("a station could repair it");
 			}

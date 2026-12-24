@@ -46,7 +46,7 @@ namespace VikingVillages
 			foreach (ItemDrop.ItemData item in LineableWeapons(viking, humanoid))
 			{
 				ArrowPlan plan = PlanLining(item);
-				if (plan != null && ClaimObject(plan.Station.GetComponent<ZNetView>()))
+				if (plan != null)
 				{
 					return(new GearUpgradeJob(this, plan));
 				}
@@ -135,11 +135,7 @@ namespace VikingVillages
 				return(null);
 			}
 			bool woodLeft = (Time.time >= noWoodUntil || CarriedWood() >= plan.Wood || FindWoodChest() != null);
-			if (!woodLeft || (plan.Station != null && !ClaimObject(plan.Station.GetComponent<ZNetView>())))
-			{
-				return(null);
-			}
-			return(new ArrowJob(this, plan));
+			return(woodLeft ? new ArrowJob(this, plan) : null);
 		}
 
 		/// <summary>

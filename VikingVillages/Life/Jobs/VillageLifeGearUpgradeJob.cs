@@ -25,7 +25,7 @@ namespace VikingVillages
 			foreach (ItemDrop.ItemData item in gear)
 			{
 				ArrowPlan plan = PlanUpgrade(item);
-				if (plan != null && ClaimObject(plan.Station.GetComponent<ZNetView>()))
+				if (plan != null)
 				{
 					return(new GearUpgradeJob(this, plan));
 				}
@@ -137,7 +137,7 @@ namespace VikingVillages
 			private float nextRenew;
 
 			/// <summary>
-			/// Makes the job, with the station the piece is upgraded at already claimed
+			/// Makes the job
 			/// </summary>
 			/// <param name="owner">The viking's life</param>
 			/// <param name="upgrade">What upgrading the piece takes</param>
@@ -190,14 +190,13 @@ namespace VikingVillages
 				{
 					nextRenew = Time.time + ClaimRenew;
 					life.SetDoing(UpgradingKey, true);
-					upgradeRun.Renew();
 				}
 				return(upgradeRun.Tick(dt, out ItemDrop.ItemData _));
 			}
 
 			/// <summary>
-			/// Lets go of the station and the wood it was after, carries what it carries for crafting back to a chest, and
-			/// notes it's no longer upgrading
+			/// Lets go of the wood it was after, carries what it carries for crafting back to a chest, and notes it's no
+			/// longer upgrading
 			/// </summary>
 			public override void End()
 			{

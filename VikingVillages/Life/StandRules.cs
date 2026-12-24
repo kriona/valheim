@@ -52,6 +52,14 @@ namespace VikingVillages
 		private static readonly float[] StationTurns = { 0f, 30f, -30f, 60f, -60f };
 
 		/// <summary>
+		/// How far apart vikings and players working at one crafting station stand, in meters - just under the 1 meter
+		/// between two spots 1 meter out from it and 60 degrees apart - and how far above or below a spot someone on
+		/// another floor stands without being in its way
+		/// </summary>
+		internal const float StandApart = 0.9f;
+		private const float OtherFloor = 1.5f;
+
+		/// <summary>
 		/// How far out from a chest, oven or other thing with no front to use it from the spots around it are, in meters
 		/// </summary>
 		internal const float RingOut = 1.25f;
@@ -146,6 +154,29 @@ namespace VikingVillages
 				}
 			}
 			return(spots);
+		}
+
+		/// <summary>
+		/// Checks whether a spot leaves room for others - none of them within StandApart of it on its floor
+		/// </summary>
+		/// <param name="spot">The spot</param>
+		/// <param name="others">Where the others stand, or are on their way to stand</param>
+		/// <returns>True when it does</returns>
+		internal static bool Clear(Vector3 spot, List<Vector3> others)
+		{
+			return(!others.Exists((Vector3 other) => Utils.DistanceXZ(spot, other) < StandApart && Mathf.Abs(spot.y - other.y) < OtherFloor));
+		}
+
+		/// <summary>
+		/// Picks the spot a viking works at a crafting station from - the first with room for it beside the others there
+		/// (see Clear)
+		/// </summary>
+		/// <param name="spots">The spots found, the station's front first</param>
+		/// <param name="others">Where the others stand, or are on their way to stand</param>
+		/// <returns>The spot's index, or -1 when they're all taken</returns>
+		internal static int FreeSpot(List<Vector3> spots, List<Vector3> others)
+		{
+			return(spots.FindIndex((Vector3 spot) => Clear(spot, others)));
 		}
 
 		/// <summary>

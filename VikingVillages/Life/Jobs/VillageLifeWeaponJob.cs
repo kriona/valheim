@@ -83,11 +83,7 @@ namespace VikingVillages
 				return(GatherFor(missing));
 			}
 			bool woodLeft = (Time.time >= noWoodUntil || CarriedWood() >= plan.Wood || FindWoodChest() != null);
-			if (!woodLeft || (plan.Station != null && !ClaimObject(plan.Station.GetComponent<ZNetView>())))
-			{
-				return(null);
-			}
-			return(new WeaponJob(this, plan, prefab, label, store));
+			return(woodLeft ? new WeaponJob(this, plan, prefab, label, store) : null);
 		}
 
 		/// <summary>
@@ -145,7 +141,7 @@ namespace VikingVillages
 			private float nextRenew;
 
 			/// <summary>
-			/// Makes the job, with the station the weapon is crafted at already claimed
+			/// Makes the job
 			/// </summary>
 			/// <param name="owner">The viking's life</param>
 			/// <param name="weapon">What the weapon takes to craft</param>
@@ -206,7 +202,6 @@ namespace VikingVillages
 				{
 					nextRenew = Time.time + ClaimRenew;
 					life.SetDoing(ArmingKey, true);
-					weaponRun.Renew();
 				}
 				if (!weaponRun.Tick(dt, out ItemDrop.ItemData weapon))
 				{
@@ -225,8 +220,8 @@ namespace VikingVillages
 			}
 
 			/// <summary>
-			/// Lets go of the station and the wood it was after, carries what it carries for crafting back to a chest, and
-			/// notes it's no longer arming itself
+			/// Lets go of the wood it was after, carries what it carries for crafting back to a chest, and notes it's no
+			/// longer arming itself
 			/// </summary>
 			public override void End()
 			{

@@ -384,7 +384,7 @@ namespace VikingVillages
 			private readonly Character dummy;
 			private readonly Vector3 spot;
 			private readonly bool both;
-			private bool bow;
+			private readonly bool bow;
 			private ArrowJob craft;
 			private bool crafted;
 			private Container arrowChest;
@@ -523,8 +523,8 @@ namespace VikingVillages
 			/// <summary>
 			/// Gets the wooden arrows the viking trains with until it has TrainArrows of them - first those in the
 			/// village's chests, nearest chest first, then crafting the rest at their station, the way it crafts any
-			/// arrows (see ArrowJob). With no station or another viking at it (see TrainsWithoutBench), or crafting that ends
-			/// short of TrainArrows, as when it can't get to the workbench, it trains with the arrows it has
+			/// arrows (see ArrowJob). With no station, or crafting that ends short of TrainArrows, as when it can't get to the
+			/// workbench, it trains with the arrows it has
 			/// </summary>
 			/// <param name="dt">Seconds since the AI's last update</param>
 			/// <param name="gaveUp">Set to true when it gives up training for want of arrows</param>
@@ -549,15 +549,14 @@ namespace VikingVillages
 						return(true);
 					}
 					ArrowPlan plan = life.TrainingArrowPlan();
-					bool benchTaken = (plan != null && !life.ClaimObject(plan.Station.GetComponent<ZNetView>()));
-					if (plan == null || benchTaken)
+					if (plan == null)
 					{
-						if (TrainsWithoutBench(benchTaken))
+						if (life.TrainingArrows() > 0)
 						{
 							crafted = true;
 							return(true);
 						}
-						gaveUp = Stop(benchTaken ? "another viking is at the workbench" : "the village has no workbench to craft wooden arrows at");
+						gaveUp = Stop("the village has no workbench to craft wooden arrows at");
 						return(false);
 					}
 					craft = new ArrowJob(life, plan);
@@ -580,24 +579,6 @@ namespace VikingVillages
 					return(false);
 				}
 				return(true);
-			}
-
-			/// <summary>
-			/// Works out whether an archer who can't craft arrows, with no workbench or another viking at it, trains all the
-			/// same - with the wooden arrows it has, or in a city with another viking at the workbench, hand to hand when it
-			/// has a melee weapon too, putting its wooden arrows away and keeping its turn with the bow for next time
-			/// </summary>
-			/// <param name="benchTaken">Whether another viking is at the workbench, rather than there being none</param>
-			/// <returns>False when it has nothing to train with</returns>
-			private bool TrainsWithoutBench(bool benchTaken)
-			{
-				if (benchTaken && both && life.village.IsCity())
-				{
-					bow = false;
-					life.StoreTrainingArrows();
-					return(true);
-				}
-				return(life.TrainingArrows() > 0);
 			}
 
 			/// <summary>

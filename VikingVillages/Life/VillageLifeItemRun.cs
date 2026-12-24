@@ -121,7 +121,7 @@ namespace VikingVillages
 			private int heldAtPick;
 
 			/// <summary>
-			/// Starts getting the item, with the station it's crafted at already claimed when it's crafted
+			/// Starts getting the item
 			/// </summary>
 			/// <param name="owner">The viking's life</param>
 			/// <param name="fromChest">The chest it takes the item from, or null to craft it</param>
@@ -219,10 +219,6 @@ namespace VikingVillages
 				source = null;
 				ToolClaims.Release(this);
 				craft = (mayCraft ? life.PlanCraft(prefab, out string _) : null);
-				if (craft != null && craft.Station != null && !life.ClaimObject(craft.Station.GetComponent<ZNetView>()))
-				{
-					craft = null;
-				}
 			}
 
 			/// <summary>
@@ -494,20 +490,16 @@ namespace VikingVillages
 			}
 
 			/// <summary>
-			/// Renews the viking's claim on the station it crafts at, and on the item in the chest it's on its way to
+			/// Renews the viking's claim on the item in the chest it's on its way to
 			/// </summary>
 			public void Renew()
 			{
-				if (craft != null && craft.Station != null)
-				{
-					life.ClaimObject(craft.Station.GetComponent<ZNetView>());
-				}
 				ToolClaims.Renew(this, Time.time);
 			}
 
 			/// <summary>
-			/// Stops working at the station and lets go of it, the item in the chest it was on its way to and the wood it
-			/// was after, carrying what it carries for crafting back to a chest
+			/// Stops working at the station and lets go of the item in the chest it was on its way to and the wood it was
+			/// after, carrying what it carries for crafting back to a chest
 			/// </summary>
 			public void Release()
 			{
@@ -517,10 +509,6 @@ namespace VikingVillages
 				if (run != null)
 				{
 					run.Release();
-				}
-				if (craft != null && craft.Station != null)
-				{
-					life.ReleaseObject(craft.Station.GetComponent<ZNetView>());
 				}
 				life.ReturnCraft();
 			}
