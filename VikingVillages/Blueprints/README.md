@@ -67,7 +67,7 @@ Saving a design again rewrites its first 4 lines, its name, creator, description
 - Within 2 meters of its ground floors, trees, logs, bushes and pickables are cleared away too, leaving the rocks and the grass
 - Around its ground floors, the ground is leveled for a meter out and everywhere under its eaves - with the floors' tops, or just above the underside of 2x2 stone floors - banking back to the ground no steeper than about 27 degrees, and in front of each door from a ground floor to the outside it slopes to the floor no steeper than about 14 degrees, 1.5 meters either side of the door's middle
 - A design whose lowest floors are stone floors sits on them the way you built it, with the ground at their feet rather than their tops, so steps up to its door stand on the ground
-- A campfire or bonfire not standing on one of its floors, like a campfire out front, is set on the ground where it lands, which is left as it is. Every other piece that burns, like a hearth, standing torch, sconce or brazier, stands exactly where the design puts it
+- A campfire or bonfire not standing on one of its floors, like a campfire out front, is set on the ground where it lands, once the ground is leveled. Every other piece that burns, like a hearth, standing torch, sconce or brazier, stands exactly where the design puts it
 
 ## How a Village Is Built
 

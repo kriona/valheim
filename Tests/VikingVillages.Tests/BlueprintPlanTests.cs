@@ -603,6 +603,34 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that a cookhouse's fire set on ground leveled with its floor's top is neither buried, which would put it
+		/// out, nor too far under the cauldron over it to hold it up
+		/// </summary>
+		/// <param name="name">The cookhouse's design</param>
+		[Theory]
+		[InlineData("Black_Forest_Cookhouse_A_1")]
+		[InlineData("Black_Forest_Cookhouse_A_2")]
+		[InlineData("Black_Forest_Cookhouse_A_3")]
+		[InlineData("Black_Forest_Cookhouse_A_4")]
+		[InlineData("Swamp_Cookhouse_A_1")]
+		public void GroundFireHoldsUpItsCauldron(string name)
+		{
+			// From the game's prefabs, in meters: how far a wood floor's top is over its spot, how far a campfire's
+			// collider reaches over its spot, and how far under a cauldron's spot the game finds what holds it up
+			const float floorTop = 0.097f;
+			const float fireTop = 0.2f;
+			const float cauldronReach = 0.056f;
+			VillageBlueprints.Design design = VillageDesign(name);
+			Vector3 cauldron = design.Parts.Single((VillageBlueprints.Part part) => part.Prefab == "piece_cauldron").Position;
+			Vector3 built = design.Parts.Where((VillageBlueprints.Part part) => part.Prefab == "fire_pit").OrderBy((VillageBlueprints.Part part) => Vector3.Distance(part.Position, cauldron)).First().Position;
+			float floor = design.Parts.Where((VillageBlueprints.Part part) => BlueprintPlan.IsFloor(part.Prefab)).OrderBy((VillageBlueprints.Part part) => Vector3.Distance(part.Position, built)).First().Position.y;
+			float ground = floor + floorTop;
+			float fire = BlueprintPlan.FireHeight(ground);
+			Assert.True(fire < ground && ground < fire + fireTop, name + "'s fire stands at " + fire + " in ground at " + ground);
+			Assert.True(fire + fireTop >= cauldron.y - cauldronReach, name + "'s fire stands at " + fire + " under a cauldron at " + cauldron.y);
+		}
+
+		/// <summary>
 		/// Checks that the floors within half a meter of the lowest count as on the ground, and higher ones don't
 		/// </summary>
 		[Fact]

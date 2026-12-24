@@ -10,7 +10,8 @@ namespace VikingVillages
 	/// under it,
 	/// a house's floor, wall, stair or pole that reaches neither the ground nor a piece under it gets a column of stone
 	/// under it, down into the ground, but for a raised blueprint house's, which stands on its stilts, a wall torch the ground around its house comes up over is raised out of it (see
-	/// Raise), a standing torch is moved up or down onto the ground (see VillageLighting.SettleTorches), and a piece
+	/// Raise), a standing torch is moved up or down onto the ground (see VillageLighting.SettleTorches),
+	/// a blueprint house's fire that stands on the ground is set on it as it's laid out (see SettleFires), and a piece
 	/// wholly under the ground, which nothing can hold up, is taken away (see Buried) - and a piece
 	/// of the farm's that burns fuel, like a torch in one of its houses,
 	/// starts out full of it, the way the mod's own pieces do (see VillageRecords.StartFull)
@@ -68,6 +69,11 @@ namespace VikingVillages
 		/// (see WearNTear.SetupColliders)
 		/// </summary>
 		private const float GameReach = 0.15f;
+
+		/// <summary>
+		/// How far off its height on the ground a fire can stand and be left there, in meters (see SettleFires)
+		/// </summary>
+		private const float FireTolerance = 0.01f;
 
 		/// <summary>
 		/// The stone piece a column is stacked of, a meter on each side with its pivot in its middle
@@ -214,6 +220,8 @@ namespace VikingVillages
 			// A standing torch the ground came up over is raised out of it before it could count as buried, and one left
 			// floating is lowered onto it before the pieces wear again
 			int settled = VillageLighting.SettleTorches(village);
+			// The same goes for a blueprint house's fire on the ground, which can hold up the cauldron over it
+			int fires = SettleFires(village, pieces);
 			// A raised blueprint house, like a Swamp house on stilts, is held up by its stilts, which reach the ground
 			// fitted under them as the paths were laid (see VillagePaths.Grid.FitToRaised), and one that keeps room under
 			// its floors, like a Mountains house clear of the snow, by the ground at their edges and its stair - their
@@ -281,7 +289,52 @@ namespace VikingVillages
 			Physics.SyncTransforms();
 			// The stone blocks are noted among the village's pieces with the rest as it's set up, so they're built back too
 			Release(village.Farm);
-			Plugin.Log.LogInfo("Supported the pieces of the village at " + Coords.Of(village.Farm) + ": " + pieces.Count + " looked at, " + lowered + " fence sections and " + hives + " beehives lowered onto the ground, " + raised + " wall torches raised out of it, " + settled + " standing torches settled onto it, " + removed + " taken away over ground that falls too far, " + buried + " taken away wholly under the ground, " + columns + " stone blocks under " + columned + " house pieces, " + filled + " pieces that burn fuel filled, and the snow cleared off " + unsnowed + " pieces in the Deep North");
+			Plugin.Log.LogInfo("Supported the pieces of the village at " + Coords.Of(village.Farm) + ": " + pieces.Count + " looked at, " + lowered + " fence sections and " + hives + " beehives lowered onto the ground, " + raised + " wall torches raised out of it, " + settled + " standing torches and " + fires + " fires settled onto it, " + removed + " taken away over ground that falls too far, " + buried + " taken away wholly under the ground, " + columns + " stone blocks under " + columned + " house pieces, " + filled + " pieces that burn fuel filled, and the snow cleared off " + unsnowed + " pieces in the Deep North");
+		}
+
+		/// <summary>
+		/// Sets each fire of a village's blueprint houses that stands on the ground rather than a floor (see
+		/// VillageBlueprints.GroundFireKey) on the ground as the village's paths laid it out, which can be well over or
+		/// under where the fire was built - it would be buried or left floating, and break along with a cauldron it
+		/// holds up
+		/// </summary>
+		/// <param name="village">The village, whose generator this client owns</param>
+		/// <param name="pieces">The village's pieces</param>
+		/// <returns>How many fires were moved</returns>
+		private static int SettleFires(Village village, List<WearNTear> pieces)
+		{
+			List<ZNetView> moved = new List<ZNetView>();
+			foreach (WearNTear piece in pieces)
+			{
+				if (piece == null || piece.m_nview == null || !piece.m_nview.IsValid() || !piece.m_nview.GetZDO().GetBool(VillageBlueprints.GroundFireKey))
+				{
+					continue;
+				}
+				Vector3 from = piece.transform.position;
+				if (!ZoneSystem.instance.GetGroundHeight(from, out float ground))
+				{
+					continue;
+				}
+				Vector3 to = new Vector3(from.x, BlueprintPlan.FireHeight(ground), from.z);
+				float change = to.y - from.y;
+				if (Mathf.Abs(change) <= FireTolerance)
+				{
+					continue;
+				}
+				piece.m_nview.ClaimOwnership();
+				piece.transform.position = to;
+				piece.m_nview.GetZDO().SetPosition(to);
+				// It works out what holds it up again from where it stands now
+				piece.m_colliders = null;
+				moved.Add(piece.m_nview);
+				Plugin.Log.LogInfo("Moved a " + Utils.GetPrefabName(piece.gameObject) + " of the village at " + Coords.Of(village.Farm) + " " + ((change > 0f) ? "up out of" : "down onto") + " the ground by " + Mathf.Abs(change).ToString("F2") + "m, to " + Coords.Of(to, "F1"));
+			}
+			if (moved.Count > 0)
+			{
+				Physics.SyncTransforms();
+				VillagePaths.SendMoved(moved);
+			}
+			return(moved.Count);
 		}
 
 		/// <summary>

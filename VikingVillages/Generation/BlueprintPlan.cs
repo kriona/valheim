@@ -448,6 +448,22 @@ namespace VikingVillages
 		private const float FireAboveFloor = 0.6f;
 
 		/// <summary>
+		/// How far a fire not on a floor is sunk into the ground, so it touches the ground it needs for support without
+		/// being buried, in meters
+		/// </summary>
+		private const float FireSink = 0.1f;
+
+		/// <summary>
+		/// Works out how high a fire that stands on the ground rather than a floor stands (see FireSink)
+		/// </summary>
+		/// <param name="ground">How high the ground is under it</param>
+		/// <returns>How high it stands</returns>
+		internal static float FireHeight(float ground)
+		{
+			return(ground - FireSink);
+		}
+
+		/// <summary>
 		/// The name every floor piece's prefab has in it, like wood_floor and stone_floor_2x2
 		/// </summary>
 		private const string FloorName = "floor";

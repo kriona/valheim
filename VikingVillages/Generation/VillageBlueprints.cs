@@ -59,10 +59,10 @@ namespace VikingVillages
 		public static readonly int LeftOutKey = "kriona.VikingVillages.villageBlueprintLeftOut".GetStableHashCode();
 
 		/// <summary>
-		/// How far a fire not on a floor is sunk into the ground, so it touches the ground it needs for support without
-		/// being buried, in meters
+		/// On a design's fire that stands on the ground rather than a floor, that it does, so it's set on the ground again
+		/// once the village's ground is laid out (see VillageSupport.SettleFires)
 		/// </summary>
-		private const float FireSink = 0.1f;
+		internal static readonly int GroundFireKey = "kriona.VikingVillages.villageGroundFire".GetStableHashCode();
 
 		/// <summary>
 		/// The starts of the names of the fireplaces that are a design's fires - set on the ground when they aren't on a
@@ -929,8 +929,8 @@ namespace VikingVillages
 		/// <summary>
 		/// Builds a design, as the farm it's in is generated - every piece made new, so at full health, and filled with
 		/// fuel when it burns any (see VillageRecords.MarkBuilt), each fire not on a floor set on the ground where it
-		/// stands, and each station's upgrades from a biome before the village's, and each of the rest only one time in
-		/// three (see BlueprintPlan.BuiltUpgrades) - but for a cauldron's, which are all built - and its Wood Dragon
+		/// stands and marked with GroundFireKey, and each station's upgrades from a biome before the village's, and each of
+		/// the rest only one time in three (see BlueprintPlan.BuiltUpgrades) - but for a cauldron's, which are all built - and its Wood Dragon
 		/// Adornments as a random adornment (see BlueprintPlan.RandomAdornment)
 		/// </summary>
 		/// <param name="design">The design</param>
@@ -990,12 +990,18 @@ namespace VikingVillages
 					continue;
 				}
 				Vector3 spot = position + rotation * part.Position;
-				if (part.IsFire && !part.OnFloor)
+				bool groundFire = (part.IsFire && !part.OnFloor);
+				if (groundFire)
 				{
-					spot.y = VillageLayout.GroundHeight(spot) - FireSink;
+					spot.y = BlueprintPlan.FireHeight(VillageLayout.GroundHeight(spot));
 				}
 				GameObject prefab = ((part.Prefab == BlueprintPlan.RandomAdornment && adornment != null) ? adornment : part.Resolved);
 				GameObject piece = Place(prefab, spot, rotation * part.Rotation, mode);
+				ZNetView view = piece.GetComponent<ZNetView>();
+				if (groundFire && view != null && view.GetZDO() != null)
+				{
+					view.GetZDO().Set(GroundFireKey, true);
+				}
 				// The generation is in its ghost window, so the piece's ZDO is saved and the object can go, the same as
 				// the generator's own rooms
 				if (mode == ZoneSystem.SpawnMode.Ghost)
