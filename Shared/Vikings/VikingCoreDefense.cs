@@ -44,9 +44,10 @@ namespace Kriona.Vikings
 			{
 				blockAt = -1f;
 				humanoid.m_blocking = true;
+				blockRaisedAt = now;
 				blockUntil = now + Random.Range(BlockHoldMin, BlockHoldMax);
 			}
-			if (blockUntil >= 0f && now >= blockUntil)
+			if (blockUntil >= 0f && now >= blockUntil && !KeepsShieldUp(now - blockRaisedAt, HitToCome()))
 			{
 				StopBlocking();
 			}
@@ -56,6 +57,52 @@ namespace Kriona.Vikings
 				SparringTarget(ref enemy);
 			}
 			WatchAttacks(enemy);
+		}
+
+		/// <summary>
+		/// Checks whether a hit the viking holds its shield up against may still be coming - an attack it raised it for is
+		/// under way, and it hasn't blocked it yet. A zombie viking doesn't wait for one
+		/// </summary>
+		/// <returns>True when one may</returns>
+		private bool HitToCome()
+		{
+			if (!IsLivingViking(humanoid))
+			{
+				return(false);
+			}
+			foreach (SeenAttack seen in seenAttacks.Values)
+			{
+				if (seen.Attacking && !seen.Blocked && seen.Reaction == BlockReaction.Raised)
+				{
+					return(true);
+				}
+			}
+			return(false);
+		}
+
+		/// <summary>
+		/// Works out whether a viking keeps its shield up past the time it would lower it - while a hit may still be
+		/// coming, but no longer than BlockHoldLongest, so enemies attacking one after another don't keep it from
+		/// swinging
+		/// </summary>
+		/// <param name="held">How long it has held the shield up, in seconds</param>
+		/// <param name="hitToCome">Whether a hit may still be coming (see HitToCome)</param>
+		/// <returns>True when it does</returns>
+		internal static bool KeepsShieldUp(float held, bool hitToCome)
+		{
+			return(hitToCome && held < BlockHoldLongest);
+		}
+
+		/// <summary>
+		/// Notes that the viking is blocking a creature's attack, so it doesn't keep its shield up for the rest of it
+		/// </summary>
+		/// <param name="attacker">The creature, or null when nobody is known to have attacked</param>
+		public void NoteBlocked(Character attacker)
+		{
+			if (attacker != null && seenAttacks.TryGetValue(attacker, out SeenAttack seen))
+			{
+				seen.Blocked = true;
+			}
 		}
 
 		/// <summary>
@@ -109,12 +156,13 @@ namespace Kriona.Vikings
 		}
 
 		/// <summary>
-		/// An attack the viking saw coming - whether it's still under way, when it last was, in Time.time seconds, and
-		/// what the viking did about it
+		/// An attack the viking saw coming - whether it's still under way, whether the viking has blocked it, when it last
+		/// was under way, in Time.time seconds, and what the viking did about it
 		/// </summary>
 		private class SeenAttack
 		{
 			public bool Attacking;
+			public bool Blocked;
 			public float LastAt;
 			public BlockReaction Reaction;
 		}
@@ -202,6 +250,7 @@ namespace Kriona.Vikings
 				seen.LastAt = Time.time;
 				if (!seen.Attacking)
 				{
+					seen.Blocked = false;
 					seen.Reaction = ReactToAttack(seen);
 				}
 			}

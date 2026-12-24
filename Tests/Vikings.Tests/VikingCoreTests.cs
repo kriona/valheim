@@ -417,6 +417,18 @@ namespace Kriona.Vikings.Tests
 		}
 
 		/// <summary>
+		/// Checks that a viking keeps its shield up while a hit may still be coming, and lowers it once none is or it has
+		/// held it up as long as it ever does
+		/// </summary>
+		[Fact]
+		public void KeepsItsShieldUpForAHitToCome()
+		{
+			Assert.True(VikingCore.KeepsShieldUp(1.1f, true));
+			Assert.False(VikingCore.KeepsShieldUp(1.1f, false));
+			Assert.False(VikingCore.KeepsShieldUp(VikingCore.BlockHoldLongest, true));
+		}
+
+		/// <summary>
 		/// Checks which attacks a viking facing north watches for, from an attacker facing south unless it's turned away -
 		/// its own enemy's from any side, and another's only from in front, when it's after the viking or its blow would
 		/// catch it

@@ -214,6 +214,12 @@ namespace Kriona.Vikings
 		private const float BlockHoldMax = 1.1f;
 
 		/// <summary>
+		/// How long a living viking holds its shield up at most, in seconds, while an attack it raised it against is still
+		/// under way (see KeepsShieldUp)
+		/// </summary>
+		internal const float BlockHoldLongest = 2.5f;
+
+		/// <summary>
 		/// How a living viking watches for the attacks of enemies other than the one it's after - how often it looks for
 		/// them, in seconds, and how squarely one has to face it for a blow to be coming its way, as the cosine of the
 		/// angle between them (see WatchesFor) - how long it remembers an attack it saw, in seconds, and how long after
@@ -353,11 +359,12 @@ namespace Kriona.Vikings
 		private float baseSpeed;
 
 		/// <summary>
-		/// When the viking raises its shield against the attack it saw coming, and until when it holds it up, or negative
-		/// numbers while it isn't
+		/// When the viking raises its shield against the attack it saw coming, and until when it holds it up at least, or
+		/// negative numbers while it isn't, and when it last raised it
 		/// </summary>
 		private float blockAt = -1f;
 		private float blockUntil = -1f;
+		private float blockRaisedAt;
 
 		/// <summary>
 		/// The last attack the viking saw coming from each enemy, so each is reacted to once, and when it next looks for

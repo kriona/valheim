@@ -485,19 +485,21 @@ namespace Kriona.Vikings
 
 	/// <summary>
 	/// Makes a viking's block a parry by its chance of one (see VikingCore.TimeBlock), as the game works out whether a
-	/// block is a parry
+	/// block is a parry, and notes whose attack it blocks (see VikingCore.NoteBlocked)
 	/// </summary>
 	[HarmonyPatch(typeof(Humanoid), nameof(Humanoid.BlockAttack))]
 	internal static class VikingParryPatch
 	{
 		/// <summary>
-		/// Times the viking's block in or out of the game's parry window
+		/// Times the viking's block in or out of the game's parry window, and notes the attack it's blocking
 		/// </summary>
 		/// <param name="__instance">The creature blocking</param>
-		private static void Prefix(Humanoid __instance)
+		/// <param name="attacker">Whose attack it is, or null</param>
+		private static void Prefix(Humanoid __instance, Character attacker)
 		{
 			if (__instance is VikingBody && __instance.TryGetComponent(out VikingCore viking))
 			{
+				viking.NoteBlocked(attacker);
 				viking.TimeBlock(__instance);
 			}
 		}
