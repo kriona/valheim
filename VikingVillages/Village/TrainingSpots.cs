@@ -5,7 +5,8 @@ namespace VikingVillages
 {
 	/// <summary>
 	/// The rules for several vikings training side by side, each on their own dummy, like in a city's barracks (see
-	/// VillageTraining) - which dummy stands at which spot, which one a viking takes, and when an archer holds its fire
+	/// VillageTraining) - which dummy stands at which spot, which one a viking takes, how far from it an archer stands,
+	/// and when it holds its fire
 	/// </summary>
 	internal static class TrainingSpots
 	{
@@ -106,6 +107,35 @@ namespace VikingVillages
 				}
 			}
 			return(best);
+		}
+
+		/// <summary>
+		/// How much nearer the dummy each spot an archer could stand at is than the last, in meters
+		/// </summary>
+		internal const float StandStep = 0.5f;
+
+		/// <summary>
+		/// Finds how far from its dummy an archer stands - the farthest clear distance along any of the ways out from it,
+		/// tried StandStep at a time, on the first of the ways that has it. The spot it stands at is the last one checked
+		/// </summary>
+		/// <param name="ways">The ways out from the dummy, flat and of length 1, the best first</param>
+		/// <param name="farthest">The farthest it stands, in meters</param>
+		/// <param name="nearest">The nearest a shot is worth shooting from, in meters</param>
+		/// <param name="clear">Checks whether the archer has a clear shot from a distance along a way</param>
+		/// <returns>The distance, in meters, or -1 when no spot is clear</returns>
+		internal static float FarthestClear(List<Vector3> ways, float farthest, float nearest, System.Func<Vector3, float, bool> clear)
+		{
+			for (float distance = farthest; distance >= nearest; distance -= StandStep)
+			{
+				foreach (Vector3 each in ways)
+				{
+					if (clear(each, distance))
+					{
+						return(distance);
+					}
+				}
+			}
+			return(-1f);
 		}
 
 		/// <summary>

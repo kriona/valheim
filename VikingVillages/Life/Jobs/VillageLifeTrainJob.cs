@@ -35,12 +35,15 @@ namespace VikingVillages
 		private const float SwingGapMax = 1.5f;
 
 		/// <summary>
-		/// Training its archery - how far in front of the dummy the viking stands, how much farther or nearer it can be
-		/// knocked before it walks back, in meters, how often it shoots, in seconds, and how many wooden arrows it gets
-		/// to train with first, from the chests or crafting them - enough for a whole session
+		/// Training its archery - how far from the dummy the viking stands at most (see FindBowStand), how far from that
+		/// spot it can be knocked before it walks back, how high above its feet its shot is checked from for walls, how far
+		/// above or below the dummy's feet its ground is looked for, in meters, how often it shoots, in seconds, and how
+		/// many wooden arrows it gets to train with first, from the chests or crafting them - enough for a whole session
 		/// </summary>
 		internal const float TrainBowStand = 8f;
 		private const float TrainBowSlack = 3f;
+		private const float TrainBowHeight = 1.5f;
+		private const float TrainBowRise = 1f;
 		private const float TrainShotInterval = 2.5f;
 		internal static readonly int TrainArrows = Mathf.CeilToInt(TrainSeconds / TrainShotInterval);
 
@@ -211,7 +214,8 @@ namespace VikingVillages
 		/// Finds one of the village's training dummies for a PC viking to train on in its free time - when it isn't a
 		/// peaceful NPC viking or a visitor, isn't wounded, has a melee weapon or a bow fit to train with (see
 		/// HasTrainingWeapon), hasn't trained in the last TrainRest seconds and no other viking of the village is training
-		/// on the dummy (see FreeDummy)
+		/// on the dummy (see FreeDummy). When none of the dummies has anywhere it could train at (see TrainableDummies), it
+		/// waits TrainRest before it looks again
 		/// </summary>
 		/// <returns>The dummy, or null when it doesn't train now</returns>
 		private VillageTraining.Stand? FindTrainingDummy()
@@ -220,7 +224,90 @@ namespace VikingVillages
 			{
 				return(null);
 			}
-			return(FreeDummy(VillageTraining.Standing(village)));
+			List<VillageTraining.Stand> standing = VillageTraining.Standing(village);
+			List<VillageTraining.Stand> trainable = TrainableDummies(standing);
+			if (standing.Count > 0 && trainable.Count == 0)
+			{
+				trainAgainAt = Time.time + TrainRest;
+				TestLog.Count("Training put off", "only a bow, and no clear spot to shoot from at any dummy");
+				return(null);
+			}
+			return(FreeDummy(trainable));
+		}
+
+		/// <summary>
+		/// Picks out the training dummies the viking can train on with the weapons it has fit for it - all of them with a
+		/// melee weapon, or with only a bow, those with a clear spot to shoot from (see FindBowStand)
+		/// </summary>
+		/// <param name="standing">The village's dummies standing</param>
+		/// <returns>The dummies it can train on</returns>
+		private List<VillageTraining.Stand> TrainableDummies(List<VillageTraining.Stand> standing)
+		{
+			if (TrainingWeapon(false, null) != null)
+			{
+				return(standing);
+			}
+			return(standing.FindAll((VillageTraining.Stand stand) => FindBowStand(stand, out Vector3 _)));
+		}
+
+		/// <summary>
+		/// Finds where the viking stands to shoot at a training dummy - as far from it as it has a clear shot, up to
+		/// TrainBowStand and no nearer than ShotRules.SpotMinRange (see TrainingSpots.FarthestClear), out the way the dummy
+		/// was put up facing, or else the way it faces now, since it turns as it spars
+		/// </summary>
+		/// <param name="target">The dummy, with the spot it was put up at</param>
+		/// <param name="stand">Set to the spot, on the ground, or to where the dummy stands when there's none</param>
+		/// <returns>False when there's no clear spot far enough from it</returns>
+		private static bool FindBowStand(VillageTraining.Stand target, out Vector3 stand)
+		{
+			Vector3 at = target.Dummy.transform.position;
+			Vector3 center = target.Dummy.GetCenterPoint();
+			Vector3 facing = target.Dummy.transform.forward;
+			facing.y = 0f;
+			List<Vector3> ways = new List<Vector3> { CityPlan.Yaw(target.Spot.Yaw) * Vector3.forward, facing.normalized };
+			Vector3 ground = at;
+			float distance = TrainingSpots.FarthestClear(ways, TrainBowStand, ShotRules.SpotMinRange, (Vector3 way, float along) =>
+			{
+				ground = at + way * along;
+				ground.y = JumpArc.GroundUnder(ground, at.y + TrainBowRise, TrainBowRise * 2f, out Collider under);
+				return(under != null && RoomToStand(ground) && !SolidInTheWay(ground + Vector3.up * TrainBowHeight, center, target.Dummy));
+			});
+			stand = ((distance > 0f) ? ground : at);
+			return(distance > 0f);
+		}
+
+		/// <summary>
+		/// Checks whether an archer's body has room at a spot, clear of walls and furniture
+		/// </summary>
+		/// <param name="ground">The spot, on the ground</param>
+		/// <returns>True when it has</returns>
+		private static bool RoomToStand(Vector3 ground)
+		{
+			return(!Physics.CheckCapsule(ground + Vector3.up * (JumpArc.StepClearance + JumpArc.BodyRadius), ground + Vector3.up * (JumpArc.BodyHeight - JumpArc.BodyRadius), JumpArc.BodyRadius, JumpArc.SolidMask(), QueryTriggerInteraction.Ignore));
+		}
+
+		/// <summary>
+		/// Checks whether a wall, another training dummy or anything else solid an arrow would hit stands between an
+		/// archer's spot and its dummy - players, vikings and creatures aside, since they move on (see TrainingShotBlocked)
+		/// </summary>
+		/// <param name="from">Where it's shot from</param>
+		/// <param name="to">The dummy's middle</param>
+		/// <param name="dummy">The dummy, which the look stops short of</param>
+		/// <returns>True when something does</returns>
+		private static bool SolidInTheWay(Vector3 from, Vector3 to, Character dummy)
+		{
+			Vector3 line = to - from;
+			float length = line.magnitude;
+			int count = Physics.SphereCastNonAlloc(from, JumpArc.BodyRadius, line / length, shotHits, Mathf.Max(0f, length - dummy.GetRadius() - JumpArc.BodyRadius), ShotMask(), QueryTriggerInteraction.Ignore);
+			for (int i = 0; i < count; i++)
+			{
+				Character hit = shotHits[i].collider.GetComponentInParent<Character>();
+				if (hit == null || (hit != dummy && VillageTraining.IsDummy(hit)))
+				{
+					return(true);
+				}
+			}
+			return(false);
 		}
 
 		/// <summary>
@@ -430,16 +517,17 @@ namespace VikingVillages
 		///   the melee weapon it would fight it with, swinging whenever it's within TrainReach and its last swing is done,
 		///   and raising its shield against the dummy's blows
 		/// - Training its archery, it first gets TrainArrows wooden arrows, enough for the whole session - those in the
-		///   village's chests, then crafting the rest at the workbench the way it crafts any arrows - then stands
-		///   TrainBowStand in front of the dummy and shoots only wooden arrows at it, every TrainShotInterval, holding its
-		///   fire in a city while someone is in the way, until the time's up or they run out. Those left over it puts away
-		///   for the next archer, unless it has no better arrows
+		///   village's chests, then crafting the rest at the workbench the way it crafts any arrows - then stands up to
+		///   TrainBowStand from the dummy, as far as no wall is in the way (see FindBowStand), and shoots only wooden arrows
+		///   at it, every TrainShotInterval, holding its fire in a city while someone is in the way, until the time's up or
+		///   they run out. Those left over it puts away for the next archer, unless it has no better arrows. With no clear
+		///   spot to shoot from, it trains hand to hand instead
 		/// It keeps to the one weapon all session, one fit to train with (see FitToTrain), and stops before a swing or shot
 		/// that would take it under its reserve (see SparesWeapon). Each hit raises the weapon's skill and each block its
-		/// Blocking. Knocked from its spot, it walks back in front of
-		/// the dummy, which never turns, or as near as it gets in TrainCloseIn (see Approach). One viking trains on each
-		/// dummy at a time, keeping it until it's done, by day, stopping at dusk - except in a city, which is lit through
-		/// the night (see DayOver) - once it's wounded or when the dummy is gone
+		/// Blocking. Knocked from its spot, it walks back in front of the dummy, or to its spot to shoot from, or as near
+		/// as it gets in TrainCloseIn (see Approach). One viking trains on each dummy at a time, keeping it until it's done,
+		/// by day, stopping at dusk - except in a city, which is lit through the night (see DayOver) - once it's wounded or
+		/// when the dummy is gone
 		/// </summary>
 		private class TrainJob : Job
 		{
@@ -447,6 +535,7 @@ namespace VikingVillages
 			private readonly Vector3 spot;
 			private readonly bool both;
 			private readonly bool bow;
+			private readonly Vector3 bowStand;
 			private ItemDrop.ItemData weapon;
 			private ArrowJob craft;
 			private bool crafted;
@@ -470,7 +559,8 @@ namespace VikingVillages
 
 			/// <summary>
 			/// Makes the job, training archery when the viking has only a bow fit to train with, or its turn has come round
-			/// with both
+			/// with both - from a spot settled here for the whole session (see FindBowStand), or hand to hand when no spot
+			/// is clear
 			/// </summary>
 			/// <param name="owner">The viking's life</param>
 			/// <param name="target">The dummy it trains on</param>
@@ -481,7 +571,18 @@ namespace VikingVillages
 				bool hasBow = (owner.TrainingWeapon(true, dummy) != null);
 				bool hasMelee = (owner.TrainingWeapon(false, dummy) != null);
 				both = (hasBow && hasMelee);
-				bow = (hasBow && (!hasMelee || owner.trainBowNext));
+				bool archery = (hasBow && (!hasMelee || owner.trainBowNext));
+				bow = (archery && FindBowStand(target, out bowStand));
+				if (!archery)
+				{
+					return;
+				}
+				string clear = (bow ? Utils.DistanceXZ(bowStand, dummy.transform.position).ToString("F1") + "m from the dummy" : "none clear, so hand to hand");
+				TestLog.Count("Spots to train archery from", clear);
+				if (!bow)
+				{
+					Plugin.Log.LogInfo("Training: " + owner.LogName() + " has no clear spot to shoot from within " + TrainBowStand.ToString("F0") + "m of the dummy at " + Coords.Of(dummy.transform.position, "F1") + ", so it trains hand to hand");
+				}
 			}
 
 			/// <summary>
@@ -544,12 +645,10 @@ namespace VikingVillages
 				{
 					return(Stop("it has no " + (bow ? "bow" : "melee weapon") + " fit to train with"));
 				}
-				// The dummy never turns, so the viking spars from in front of it, where its blows land
+				// Hand to hand, the viking spars from in front of the dummy, where its blows land
 				Vector3 at = dummy.transform.position;
-				float stand = (bow ? TrainBowStand : TrainStand);
-				Vector3 front = at + dummy.transform.forward * stand;
-				float distance = Utils.DistanceXZ(at, life.transform.position);
-				bool away = ((until < 0f) || (bow ? Mathf.Abs(distance - stand) > TrainBowSlack : distance > holdReach));
+				Vector3 front = (bow ? bowStand : at + dummy.transform.forward * TrainStand);
+				bool away = ((until < 0f) || (bow ? Utils.DistanceXZ(bowStand, life.transform.position) > TrainBowSlack : Utils.DistanceXZ(at, life.transform.position) > holdReach));
 				if (away && !Approach(dt, front, at))
 				{
 					return(life.moveFailed && Stop("it couldn't get in front of the dummy"));
@@ -936,7 +1035,8 @@ namespace VikingVillages
 			/// Stops crafting and sparring, so the viking sheathes its weapon again and readies its best arrows, putting
 			/// away its wooden ones left over when it has better (see StoreTrainingArrows), has the dummy stop sparring
 			/// with it (see VillageTraining.StopSparring), lets go of the dummy for the next viking, takes the other turn
-			/// next time when it has both a bow and a melee weapon, and waits TrainRest before it trains again
+			/// next time when it has both a bow and a melee weapon - still its archery's when it trained hand to hand for want
+			/// of a clear spot to shoot from - and waits TrainRest before it trains again
 			/// </summary>
 			public override void End()
 			{

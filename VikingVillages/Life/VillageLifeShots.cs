@@ -89,6 +89,19 @@ namespace VikingVillages
 		private static readonly RaycastHit[] shotHits = new RaycastHit[32];
 
 		/// <summary>
+		/// Gets the layers an arrow hits, looked up on first use
+		/// </summary>
+		/// <returns>The layers, as a mask</returns>
+		private static int ShotMask()
+		{
+			if (shotMask == 0)
+			{
+				shotMask = LayerMask.GetMask("Default", "static_solid", "Default_small", "piece", "piece_nonsolid", "terrain", "character", "character_net", "character_ghost", "hitbox", "character_noenv", "vehicle");
+			}
+			return(shotMask);
+		}
+
+		/// <summary>
 		/// Weighs the archer's shot at the enemy it fights before its AI looses one - while its bow is in its hands and the
 		/// enemy is in bowshot, every ShotCheckInterval seconds - and lets the AI shoot when it's worth it (see
 		/// ShotRules.WorthShooting). When it isn't, it holds its fire and moves to the nearest spot with a clear shot it can
@@ -337,10 +350,7 @@ namespace VikingVillages
 		/// <returns>True when it hits the enemy</returns>
 		private bool ArrowHits(Vector3 start, Vector3 direction, ShotSetup setup, Character target)
 		{
-			if (shotMask == 0)
-			{
-				shotMask = LayerMask.GetMask("Default", "static_solid", "Default_small", "piece", "piece_nonsolid", "terrain", "character", "character_net", "character_ghost", "hitbox", "character_noenv", "vehicle");
-			}
+			int layers = ShotMask();
 			Vector3 position = start;
 			Vector3 velocity = direction * setup.Speed;
 			float toTarget = Utils.DistanceXZ(start, target.GetCenterPoint());
@@ -355,7 +365,7 @@ namespace VikingVillages
 				if (length > 0.0001f)
 				{
 					Vector3 way = segment / length;
-					int count = ((setup.Radius > 0f) ? Physics.SphereCastNonAlloc(from, setup.Radius, way, shotHits, length, shotMask) : Physics.RaycastNonAlloc(from, way, shotHits, length, shotMask));
+					int count = ((setup.Radius > 0f) ? Physics.SphereCastNonAlloc(from, setup.Radius, way, shotHits, length, layers) : Physics.RaycastNonAlloc(from, way, shotHits, length, layers));
 					bool struck = false;
 					bool hitTarget = false;
 					float nearest = float.MaxValue;

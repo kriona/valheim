@@ -205,14 +205,15 @@ namespace VikingVillages
 		/// melee weapon or a bow fit to train with - a free one (see FreeDummy), or the first when others train on them all
 		/// </summary>
 		/// <returns>The job, or its gear to repair first when it has nothing fit to train with (see FitToTrain) - or null
-		/// when that has no station either, or the village has no dummy standing</returns>
+		/// when that has no station either, or the village has no dummy standing that it can train on (see
+		/// TrainableDummies)</returns>
 		private Job ForcedTrain()
 		{
 			if (!HasTrainingWeapon())
 			{
 				return(FindGearWork());
 			}
-			List<VillageTraining.Stand> standing = VillageTraining.Standing(village);
+			List<VillageTraining.Stand> standing = TrainableDummies(VillageTraining.Standing(village));
 			if (standing.Count == 0)
 			{
 				return(null);
