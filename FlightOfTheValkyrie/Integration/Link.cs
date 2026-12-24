@@ -4,8 +4,9 @@ using UnityEngine;
 namespace FlightOfTheValkyrie
 {
 	/// <summary>
-	/// What Flight of the Valkyrie tells Viking Villages and Zombie Apocalypse about its valkyries (see ValkyrieLink
-	/// there) - Viking Villages' travelers from the Mistlands fly in on them, and Zombie Apocalypse raises them
+	/// What Flight of the Valkyrie tells Viking Villages, Zombie Apocalypse and Kriona Dev Tools about its valkyries (see
+	/// ValkyrieLink and ValkyrieTravel there) - Viking Villages' travelers from the Mistlands fly in on them, Zombie
+	/// Apocalypse raises them, and Kriona Dev Tools leaves them their fast travel
 	/// </summary>
 	/// <remarks>
 	/// The other mods find these methods by name and parameters, so each is kept for as long as the mod is released - a
@@ -120,6 +121,16 @@ namespace FlightOfTheValkyrie
 		public static string Name(Character valkyrie)
 		{
 			return(((ModSwitch.IsOn && valkyrie != null && valkyrie.TryGetComponent(out ValkyrieTalk talk)) ? talk.Name() : ""));
+		}
+
+		/// <summary>
+		/// Checks whether the local player can fast travel now, so Ctrl + middle-click is the valkyrie's (see
+		/// FastTravel.CanTravel)
+		/// </summary>
+		/// <returns>True when they can</returns>
+		public static bool CanFastTravel()
+		{
+			return(FastTravel.CanTravel());
 		}
 
 		/// <summary>

@@ -7,10 +7,11 @@ namespace FlightOfTheValkyrie
 {
 	/// <summary>
 	/// What turning the mod off and on does beyond its patches (see ModSwitch). Off, the valkyries and what they leave
-	/// are hidden, kept in the world where they were (see HiddenPrefabs), so before they go the local player is set down
-	/// on the ground from one they ride, anyone this client holds in a valkyrie's talons is set down too, her pack's
-	/// window closes and her speech bubbles are taken down. On, every creature and player loaded can be grabbed again,
-	/// and every fire loaded is noted again for her to keep out of (see FireSafety.RegisterLoaded)
+	/// are hidden, kept in the world where they were (see HiddenPrefabs), so before they go the local player's fast trip
+	/// ends (see FastTravel.Stop), they're set down on the ground from one they ride, anyone this client holds in a
+	/// valkyrie's talons is set down too, her pack's window closes and her speech bubbles are taken down. On, every
+	/// creature and player loaded can be grabbed again, and every fire loaded is noted again for her to keep out of (see
+	/// FireSafety.RegisterLoaded)
 	/// </summary>
 	/// <remarks>
 	/// Everything that makes her who she is - befriended, named, fed, her pack and her color - is kept in her ZDO, which
@@ -57,6 +58,7 @@ namespace FlightOfTheValkyrie
 			FlameEscape.Forget();
 			ValkyriePackWindow.Close();
 			MenuFlyover.Stop();
+			FastTravel.Stop();
 			DismountLocalPlayer();
 			ValkyrieCarried.SetDownAll();
 			foreach (Character character in Character.GetAllCharacters())

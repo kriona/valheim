@@ -8,7 +8,7 @@ A valkyrie is the one who brings you to the world, and once you've befriended he
 - [Talking](#talking)
 - [Feeding](#feeding)
 - [Riding](#riding)
-- [Flying](#flying)
+- [Flying](#flying) and [fast travel](#fast-travel)
 - [On the Ground](#on-the-ground)
 - [Fighting](#fighting), with what she does [in the air](#in-the-air), [hit and run](#hit-and-run), [her banish](#banish) and [her grab](#the-grab)
 - [What She Says](#what-she-says) and [her names](#names)
@@ -21,7 +21,7 @@ If you have a GitHub account, please write up issues on [GitHub](https://github.
 
 ## Controls
 
-Every control is one of the game's own, so it follows however you've bound it - the keys here are the game's defaults.
+Every control but I and fast travel is one of the game's own, so it follows however you've bound it - the keys here are the game's defaults.
 
 Getting on and off:
 
@@ -45,6 +45,7 @@ Riding her:
 | Block, held | Right mouse | Turns her on the spot to face where you look | Climbs or comes down the way you look, at full speed from about 30 degrees up or down - jump and crouch win over it |
 | Attack | Left mouse | Strikes with her claws | Swoops, raking with her claws as she flies past |
 | Secondary attack | Middle mouse | Spins - but not while she's friendly where it would hit buildings | The same |
+| Fast travel | Left Ctrl + middle mouse | - | Flies you to where you look, or to the spot you click on the map (see [Fast Travel](#fast-travel)) |
 
 Let go of everything in the air and she hovers. Jump and attacking never get you off her, as they would any other mount.
 
@@ -104,6 +105,15 @@ She's somewhere between a mount and a monster - a whole creature with her own mi
 - However she's flown - by you or her AI - she climbs over what's in her way. She looks ahead for anything solid her body would fly into, farther the faster she's flying (3 to 12 meters), and rises over it at full climbing speed, keeping a little of her way forward, or none once it's within 1.5 meters. She doesn't while she's coming down, so you can still bring her down onto a slope
 - Flying somewhere on her own - when you wave her over, or carrying a Viking Villages traveler or flying in its flights - she also looks 48 meters ahead for the tops of what's under her way, like one of the Plains' huge standing stones, and rises over them in time rather than flying up to them first: just steeply enough for her feet to be 3 meters over each one 4 meters before she reaches it, and never coming down so steeply that she couldn't
 - However she's flown, she keeps out of water and tar: she comes down no nearer than 1.5 meters above the surface, waves and all, and nearer than that she's pushed back up, at full climbing speed once her feet touch it. She can't land on deep water. Should she end up in it while flying, she flies straight up out of it rather than swimming
+
+### Fast Travel
+
+Flying on her, Ctrl + middle-click takes you both anywhere in the world - on the map, or at what you're looking at with the map closed. It isn't a cheat, and needs no `devcommands`.
+
+- She flies off toward it, and after a moment of black flies in at the other end, leaving you in the air 30 meters above it
+- It takes at least 8 seconds, as long as a portal, however near you're going
+- Nothing can hurt you on the way
+- What you carry comes along, even what a portal won't take
 
 ## On the Ground
 
@@ -253,6 +263,7 @@ Any version of Flight of the Valkyrie works with any version of Zombie Apocalyps
 `BepInEx\config\kriona.FlightOfTheValkyrie.cfg` is created on first run. In multiplayer, every player uses the server's settings while connected to it.
 
 - `Enabled` - `false` disables this mod. The valkyries are kept hidden in the world until the mod is re-enabled. On a server, everyone uses the server's setting. Joining a server that has it on while you have it off asks whether to turn it on - **Yes** sets `Enabled = true` in your file, **Only For This Connection** turns it on until you leave the server and leaves your file as it is, and **No** goes back to the main menu - and turning it off while you're on that server takes you back to the main menu (default `true`)
+- `FastTravel` - lets you [fast travel](#fast-travel) while flying on a valkyrie (default `true`)
 
 ## Installation
 

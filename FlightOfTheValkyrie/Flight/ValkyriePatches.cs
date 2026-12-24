@@ -13,7 +13,8 @@ namespace FlightOfTheValkyrie
 	{
 		/// <summary>
 		/// Notes whether the local player holds jump and crouch on the valkyrie they ride, has her attack when they
-		/// attack (see ValkyrieCombat.RiderAttack), and keeps jump and attacking from getting them off her
+		/// attack (see ValkyrieCombat.RiderAttack) other than on a fast trip, and keeps jump and attacking from getting
+		/// them off her
 		/// </summary>
 		/// <param name="__instance">The player</param>
 		/// <param name="attack">Whether attack was just pressed, which gets a rider off their mount</param>
@@ -27,7 +28,7 @@ namespace FlightOfTheValkyrie
 			}
 			bool input = __instance.TakeInput();
 			flight.SetRiderInput(input && (ZInput.GetButton("Jump") || ZInput.GetButton("JoyJump")), input && (ZInput.GetButton("Crouch") || ZInput.GetButton("JoyCrouch")));
-			if ((attack || secondaryAttack) && saddle.m_character is Humanoid body && saddle.m_character.IsOwner())
+			if ((attack || secondaryAttack) && !FastTravel.Active(__instance) && saddle.m_character is Humanoid body && saddle.m_character.IsOwner())
 			{
 				ValkyrieCombat.RiderAttack(body, secondaryAttack, __instance.GetLookDir());
 			}

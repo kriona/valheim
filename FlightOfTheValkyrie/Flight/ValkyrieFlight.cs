@@ -505,7 +505,7 @@ namespace FlightOfTheValkyrie
 		/// <summary>
 		/// Flies her at a velocity, for code steering her rather than a player or her AI - like Viking Villages' Vikings
 		/// flying her in formation (see Link.FlyAt). Call it each update on the client that owns her, without anyone in
-		/// her saddle: she takes off if she isn't flying - at once without climbing first when she's in the air already -
+		/// her saddle but on a fast trip, where it wins over her rider's keys (see FastTravel): she takes off if she isn't flying - at once without climbing first when she's in the air already -
 		/// faces the way she flies across the ground and flies that way, as near that speed as her fast flying allows,
 		/// never landing - but for rising over what's under her way ahead in time (see RiseAhead). She still climbs over
 		/// what's in her way and keeps above water (see Steer), and her AI leaves her be as it does for Pilot

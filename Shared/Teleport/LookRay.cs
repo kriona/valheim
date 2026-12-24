@@ -1,7 +1,7 @@
 using System;
 using UnityEngine;
 
-namespace KrionaDevTools
+namespace Kriona.Teleport
 {
 	/// <summary>
 	/// Finds where a look meets ground too far off to be loaded, whose height is known only by asking for it a spot at a
