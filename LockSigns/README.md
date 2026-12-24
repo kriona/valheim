@@ -6,7 +6,7 @@ Press K while looking at a sign to lock it, so pressing the use key (E) on it no
 - Locks are saved with your character, for each world separately
 - Works on any sign you can edit under the game's ward rules
 
-<img src="images/locked-sign.jpg" alt="A locked sign" width="500">
+<img src="icon.png" alt="A locked sign" width="256">
 
 ## Configuration
 
