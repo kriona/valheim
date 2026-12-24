@@ -432,7 +432,7 @@ namespace Subtitles
 		/// </summary>
 		/// <param name="caption">The caption, a token or a mod's plain words</param>
 		/// <returns>The token without its $, plain words marked as such, or null for none</returns>
-		private static string Token(string caption)
+		internal static string Token(string caption)
 		{
 			if (string.IsNullOrEmpty(caption))
 			{

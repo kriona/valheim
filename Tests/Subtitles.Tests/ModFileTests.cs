@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.IO;
 
 namespace Subtitles.Tests
 {
@@ -21,6 +22,38 @@ namespace Subtitles.Tests
 		public void FindsTheFilesOfASubtitlesFolder(string resource, string name)
 		{
 			Assert.Equal(name, ModFile.NameOf(resource));
+		}
+
+		[Fact]
+		public void ReadsOnlyTheSubtitleFilesOfAFolder()
+		{
+			string folder = Directory.CreateTempSubdirectory("SubtitlesTests").FullName;
+			try
+			{
+				File.WriteAllText(Path.Combine(folder, "Sounds.txt"), "sfx_a = general $a");
+				File.WriteAllText(Path.Combine(folder, "German.po"), "msgctxt \"a\"");
+				File.WriteAllText(Path.Combine(folder, "notes.md"), "Not a subtitle file");
+				List<ModFile> files = new List<ModFile>();
+				ModFiles.AddFolder(files, "My Mod", folder);
+				Assert.Equal(2, files.Count);
+				Assert.All(files, (ModFile file) => Assert.Equal("My Mod", file.Mod));
+				Assert.Equal("sfx_a = general $a", files.Find((ModFile file) => file.Name == "Sounds.txt").Contents);
+				Assert.Equal("msgctxt \"a\"", files.Find((ModFile file) => file.Name == "German.po").Contents);
+			}
+			finally
+			{
+				Directory.Delete(folder, true);
+			}
+		}
+
+		[Theory]
+		[InlineData("$enemy_deer", "enemy_deer")]
+		[InlineData("Big Troll", SubtitleTexts.Plain + "Big Troll")]
+		[InlineData("", null)]
+		[InlineData(null, null)]
+		public void ReadsACaptionAsATokenOrPlainWords(string caption, string token)
+		{
+			Assert.Equal(token, SoundListener.Token(caption));
 		}
 
 		[Fact]

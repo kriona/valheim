@@ -93,7 +93,7 @@ namespace Subtitles
 		/// <param name="files">The files to add to</param>
 		/// <param name="mod">The mod's name</param>
 		/// <param name="folder">The folder's path</param>
-		private static void AddFolder(List<ModFile> files, string mod, string folder)
+		internal static void AddFolder(List<ModFile> files, string mod, string folder)
 		{
 			foreach (string path in Directory.GetFiles(folder))
 			{

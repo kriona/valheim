@@ -40,6 +40,12 @@ namespace Subtitles.Tests
 		}
 
 		[Fact]
+		public void TheLastOfTwoLinesWithAKeyWins()
+		{
+			Assert.Equal("second", Assert.Single(TextLines.Parse("key = first\nKEY = second")).Value);
+		}
+
+		[Fact]
 		public void JoinsNameAndPhrase()
 		{
 			SubtitleTexts texts = new SubtitleTexts(none, english, Game, null);
