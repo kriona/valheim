@@ -85,7 +85,7 @@ namespace Subtitles
 			// The copy comes with the game's listeners, which change the option it's a copy of
 			toggle.onValueChanged = new Toggle.ToggleEvent();
 			toggle.SetIsOnWithoutNotify(isShown());
-			toggle.GetComponentInChildren<TMP_Text>(true).text = Label();
+			toggle.GetComponentInChildren<TMP_Text>(true).text = Label(translations.MenuText(LabelToken), translations.UnsupportedLanguage);
 			return(toggle);
 		}
 
@@ -97,12 +97,12 @@ namespace Subtitles
 		/// The line is always in English, since it only shows for languages without a translation. Its smaller text fits
 		/// the longest language names in the label's width
 		/// </remarks>
+		/// <param name="name">The option's name</param>
+		/// <param name="unsupported">The English name of the language without a translation, or null for no line</param>
 		/// <returns>The label</returns>
-		private string Label()
+		internal static string Label(string name, string unsupported)
 		{
-			string label = translations.MenuText(LabelToken);
-			string language = translations.UnsupportedLanguage;
-			return((language == null) ? label : label + "\n<size=85%>(English - " + language + " is not supported)</size>");
+			return((unsupported == null) ? name : name + "\n<size=85%>(English - " + unsupported + " is not supported)</size>");
 		}
 
 		/// <summary>

@@ -44,6 +44,25 @@ namespace Subtitles.Tests
 		}
 
 		[Fact]
+		public void SoundsWithoutADirectionShareALineOnlyWithEachOther()
+		{
+			SubtitleList list = new SubtitleList();
+			list.Add(new Subtitle("Eating", SubtitleKind.General, player, false, 1f), player, 0f, 6);
+			list.Add(new Subtitle("Eating", SubtitleKind.General, player + Vector3.left, false, 0.5f), player, 1f, 6);
+			Assert.Equal(0.5f, Assert.Single(list.Lines).Volume);
+			list.Add(Line("Eating", new Vector3(20f, 0f, 0f), SubtitleKind.General), player, 2f, 6);
+			Assert.Equal(2, list.Lines.Count);
+		}
+
+		[Fact]
+		public void KeepsALineEvenWhenToldToKeepNone()
+		{
+			SubtitleList list = new SubtitleList();
+			list.Add(Line("Wolf", Vector3.forward), player, 0f, 0);
+			Assert.Single(list.Lines);
+		}
+
+		[Fact]
 		public void WildlifeMakesWayFirstThenTheOldest()
 		{
 			SubtitleList list = new SubtitleList();
@@ -96,6 +115,19 @@ namespace Subtitles.Tests
 			Vector2 direction = Bearing.OnScreen(player, player + new Vector3(0f, 0f, 10f), Vector3.back);
 			Assert.Equal(-1f, direction.x, 3);
 			Assert.Equal(0f, direction.y, 3);
+		}
+
+		[Fact]
+		public void ArrowsPointUpAtASoundRightAboveThePlayer()
+		{
+			Assert.Equal(Vector2.up, Bearing.OnScreen(player, player + new Vector3(0f, 5f, 0f), Vector3.right));
+		}
+
+		[Fact]
+		public void ACustomFadeWithoutItsCurveOrRangeIsSilent()
+		{
+			Assert.Equal(0f, SoundVolume.AtDistance(AudioRolloffMode.Custom, 1f, 50f, null, 10f));
+			Assert.Equal(0f, SoundVolume.AtDistance(AudioRolloffMode.Custom, 1f, 0f, null, 0f));
 		}
 
 		[Fact]

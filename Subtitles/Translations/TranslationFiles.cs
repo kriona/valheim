@@ -40,15 +40,7 @@ namespace Subtitles
 		/// <summary>
 		/// The English name of the subtitles' language when the plugin has no translation for it, or null when it has one
 		/// </summary>
-		public string UnsupportedLanguage
-		{
-			get
-			{
-				string language = Language;
-				bool supported = (language == English || ReadTranslated(language).Count > 0);
-				return(supported ? null : LanguageName(language));
-			}
-		}
+		public string UnsupportedLanguage => Unsupported(Language);
 
 		/// <summary>
 		/// The words in the subtitles' language, loaded the first time they're needed, since the game sets up its languages
@@ -180,6 +172,17 @@ namespace Subtitles
 					return(reader.ReadToEnd());
 				}
 			}
+		}
+
+		/// <summary>
+		/// Gets the English name of a language the plugin has no translation for
+		/// </summary>
+		/// <param name="language">The language as the game names it</param>
+		/// <returns>The name, or null for English and languages with a translation</returns>
+		internal static string Unsupported(string language)
+		{
+			bool supported = (language == English || ReadTranslated(language).Count > 0);
+			return(supported ? null : LanguageName(language));
 		}
 
 		/// <summary>
