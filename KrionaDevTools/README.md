@@ -39,6 +39,17 @@ To use the commands on a server you join, you need to be an admin and have Serve
 - The game only lets ground be raised or dug 8 meters
 - `zz_undo` puts everything back, including destroyed pieces and chests
 
+### Dev Ground
+
+The game has its own `location` command can also level ground, as a circle of dirt in front of you:
+
+- `location DevGround1 SAVE` - levels 8 meters out from its center
+- `location DevGround2 SAVE` - levels 20 meters out from its center
+
+Without `SAVE`, the game stops saving the world until you restart it - handy if you don't want the changes to be permanent.
+
+The downside: it only works in a world you're hosting. On a server, it does nothing - even for an admin with Server Devcommands. Also, you can't customize the distance.
+
 ## Navmesh
 
 `zz_navmesh` draws the navmesh, which is where the game lets humanoid creatures walk, for 12 meters around you or as many as you give, up to 32. Run it again to hide it.
