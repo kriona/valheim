@@ -51,6 +51,11 @@ namespace VikingVillages
 		private const string GenericName = "Village";
 
 		/// <summary>
+		/// The ending of the names kept for the villages of the Mistlands (see IsMistlandsName)
+		/// </summary>
+		private const string MistlandsEnding = "ness";
+
+		/// <summary>
 		/// The names a city no player has named is given, picked at random among those no other village or city in the
 		/// world has (see TryAutoName) - Norse towns ending in -stad (a town or homestead), Old Norse words of the villages'
 		/// names with that ending, Arendelle and the cities of Skyrim's holds
@@ -69,7 +74,8 @@ namespace VikingVillages
 		/// The names a village no player has named is given, picked at random among those no other village in the world
 		/// has (see TryAutoName) - Norse towns, farms and places of the Viking age, ones of the game's world, and Old Norse
 		/// words with the endings of the Norse settlers' villages: -by (a farm or village), -thorp (an outlying farm),
-		/// -toft (a homestead), -thwaite (a clearing), -kirk (a church) and -ness (a headland), and the towns of Skyrim
+		/// -toft (a homestead), -thwaite (a clearing), -kirk (a church) and -ness (a headland), and the towns of Skyrim.
+		/// Those ending in -ness are only for villages of the Mistlands (see ForBiome)
 		/// </summary>
 		internal static readonly string[] AutoNames =
 		{
@@ -191,12 +197,50 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Checks whether a name is kept for the villages of the Mistlands - one ending in -ness
+		/// </summary>
+		/// <param name="name">The name</param>
+		/// <returns>True when it is</returns>
+		internal static bool IsMistlandsName(string name)
+		{
+			return(name.EndsWith(MistlandsEnding, System.StringComparison.OrdinalIgnoreCase));
+		}
+
+		/// <summary>
+		/// Checks whether the village of a farm is one of the Mistlands, which takes the names kept for them
+		/// </summary>
+		/// <param name="farm">Where the village's farm stands</param>
+		/// <returns>True when it is</returns>
+		internal static bool InMistlands(Vector3 farm)
+		{
+			return(VillageCooking.BiomeAt(farm) == ResourceBook.Mistlands);
+		}
+
+		/// <summary>
+		/// Lists the names a village can take out of those free - in the Mistlands only the ones kept for it (see
+		/// IsMistlandsName) while any is left, then the others, and elsewhere only the others
+		/// </summary>
+		/// <param name="free">The free names</param>
+		/// <param name="mistlands">Whether the village is one of the Mistlands (see InMistlands)</param>
+		/// <returns>The names it can take, in the same order</returns>
+		internal static List<string> ForBiome(IEnumerable<string> free, bool mistlands)
+		{
+			List<string> kept = new List<string>();
+			List<string> others = new List<string>();
+			foreach (string name in free)
+			{
+				(IsMistlandsName(name) ? kept : others).Add(name);
+			}
+			return((mistlands && kept.Count > 0) ? kept : others);
+		}
+
+		/// <summary>
 		/// Picks a name for a village - the one settled for its farm in advance, or with none settled or that one taken,
-		/// one of AutoNames that isn't taken, isn't a place's name and no farm has settled
+		/// one of AutoNames for its biome (see ForBiome) that isn't taken, isn't a place's name and no farm has settled
 		/// </summary>
 		/// <param name="farm">Where the village's farm stands</param>
 		/// <param name="taken">The names other villages go by, in lower case (see TakenNames)</param>
-		/// <returns>The name, or null when every name is taken</returns>
+		/// <returns>The name, or null when every name it can take is taken</returns>
 		internal static string PickName(Vector3 farm, HashSet<string> taken)
 		{
 			string picked = VillagePlannedNames.For(farm);
@@ -205,7 +249,7 @@ namespace VikingVillages
 				return(picked);
 			}
 			// A village with none settled, like one a player started, takes one no farm has settled
-			return(PickFree(AutoNames, taken));
+			return(PickRandom(ForBiome(ListFree(AutoNames, taken), InMistlands(farm))));
 		}
 
 		/// <summary>
@@ -215,16 +259,26 @@ namespace VikingVillages
 		/// <returns>The name, or null when every name is taken</returns>
 		internal static string PickCityName(HashSet<string> taken)
 		{
-			return(PickFree(CityNames, taken));
+			return(PickRandom(ListFree(CityNames, taken)));
 		}
 
 		/// <summary>
-		/// Picks one of a list of names at random that isn't taken, isn't a place's name and no farm has settled
+		/// Picks one of a list of names at random
+		/// </summary>
+		/// <param name="names">The names</param>
+		/// <returns>The name, or null when there are none</returns>
+		private static string PickRandom(List<string> names)
+		{
+			return((names.Count > 0) ? names[Random.Range(0, names.Count)] : null);
+		}
+
+		/// <summary>
+		/// Lists the names of a list that aren't taken, aren't a place's name and no farm has settled
 		/// </summary>
 		/// <param name="names">The names</param>
 		/// <param name="taken">The names other villages and cities go by, in lower case (see TakenNames)</param>
-		/// <returns>The name, or null when every name is taken</returns>
-		private static string PickFree(string[] names, HashSet<string> taken)
+		/// <returns>The free names</returns>
+		private static List<string> ListFree(string[] names, HashSet<string> taken)
 		{
 			List<string> free = new List<string>();
 			foreach (string name in names)
@@ -234,7 +288,7 @@ namespace VikingVillages
 					free.Add(name);
 				}
 			}
-			return((free.Count > 0) ? free[Random.Range(0, free.Count)] : null);
+			return(free);
 		}
 
 		/// <summary>

@@ -1,7 +1,10 @@
+using System.Collections.Generic;
+
 namespace VikingVillages.Tests
 {
 	/// <summary>
-	/// Tests the names a village's vikings turn down for it - just Village, and a legend's
+	/// Tests the names a village's vikings turn down for it - just Village, and a legend's - and the names kept for the
+	/// Mistlands
 	/// </summary>
 	public class VillageNamesTests
 	{
@@ -49,6 +52,42 @@ namespace VikingVillages.Tests
 		public void TellsLegendsNames(string name, bool expected)
 		{
 			Assert.Equal(expected, VikingNames.IsLegend(name));
+		}
+
+		/// <summary>
+		/// Checks that a village in the Mistlands can take only names ending in -ness while any is free, then the others,
+		/// and that one elsewhere never can
+		/// </summary>
+		[Fact]
+		public void NessNamesAreForTheMistlands()
+		{
+			string[] free = { "Hedeby", "Skegness", "Avaldsnes", "Kirkness" };
+			Assert.Equal(new List<string> { "Skegness", "Kirkness" }, VillageNames.ForBiome(free, true));
+			Assert.Equal(new List<string> { "Hedeby", "Avaldsnes" }, VillageNames.ForBiome(free, false));
+			Assert.Equal(new List<string> { "Hedeby" }, VillageNames.ForBiome(new[] { "Hedeby" }, true));
+			Assert.Empty(VillageNames.ForBiome(new[] { "Skegness" }, false));
+		}
+
+		/// <summary>
+		/// Checks that farms are dealt names in order, those of the Mistlands the -ness ones until they run out, and that
+		/// a farm elsewhere goes without rather than taking one
+		/// </summary>
+		[Fact]
+		public void DealsNessNamesToTheMistlands()
+		{
+			List<string> names = new List<string> { "Skegness", "Hedeby", "Ribe", "Kirkness", "Borg" };
+			List<bool> mistlands = new List<bool> { false, true, true, true, false, false };
+			Assert.Equal(new List<string> { "Hedeby", "Skegness", "Kirkness", "Ribe", "Borg", null }, VillagePlannedNames.Deal(names, mistlands));
+			Assert.Equal(new List<string> { null, "Skegness" }, VillagePlannedNames.Deal(new List<string> { "Skegness" }, new List<bool> { false, true }));
+		}
+
+		/// <summary>
+		/// Checks that no city's name is one kept for the villages of the Mistlands
+		/// </summary>
+		[Fact]
+		public void NoCityHasAMistlandsName()
+		{
+			Assert.DoesNotContain(VillageNames.CityNames, VillageNames.IsMistlandsName);
 		}
 	}
 }

@@ -564,6 +564,7 @@ What a village of each biome is built and stocked with. Every village has a work
 
 ### Mistlands Village
 
+- Has a name ending in -ness (see [Names](#names))
 - Its houses are built from the Meadows blueprints (see [Houses, Core and Outposts](LOGIC.md#houses-core-and-outposts))
 - A level 3 workbench and a level 4 forge
 - Starts with 10 cooked hare meat, 10 cooked bug meat, 3 black metal pickaxes, 2 black metal axes and a butcher knife
@@ -630,6 +631,15 @@ What a village of each biome is built and stocked with. Every village has a work
 - 10% chance a day of a wandering trader (see [Events](#events))
 
 ## Village Features
+
+### Names
+
+The names a village can come with (see [Village Names](LOGIC.md#village-names)).
+
+| Biome | Names |
+| --- | --- |
+| Mistlands | Those ending in -ness, then any other once they run out |
+| Every other | Any but those ending in -ness |
 
 ### Added Villages
 

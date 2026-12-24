@@ -112,7 +112,7 @@ Klukkukirk, Knudskirk, Ljosakirk, Magnuskirk, Mjollkirk, Nordkirk, Olafskirk, Or
 Steinkirk, Sudkirk, Vestkirk
 
 ### -ness
-*(headland, cape, promontory)*
+*(headland, cape, promontory - only for villages in the Mistlands)*
 
 Aedarness, Arnarness, Bodaness, Brimness, Drangness, Flokaness, Graenaness, Hjalmarsness, Horgness, Hrimness,
 Isaness, Kirkness, Lundaness, Mavaness, Myrkness, Naustaness, Rifness, Skarfness, Skegness, Skerness,

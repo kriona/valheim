@@ -46,6 +46,11 @@ namespace VikingVillages
 		private static float nextAsk;
 
 		/// <summary>
+		/// Whether each planned farm looked at so far is one of the Mistlands, on the server (see InMistlands)
+		/// </summary>
+		private static readonly Dictionary<Vector3, bool> mistlandsFarms = new Dictionary<Vector3, bool>();
+
+		/// <summary>
 		/// Whether the names are known on this client yet, so a village waits to be named until they are
 		/// </summary>
 		public static bool Ready
@@ -64,6 +69,7 @@ namespace VikingVillages
 			ZRoutedRpc.instance.Register<ZPackage>(PlanRpc, OnPlan);
 			ZRoutedRpc.instance.Register(AskRpc, OnAsk);
 			plan.Clear();
+			mistlandsFarms.Clear();
 			ready = false;
 			nextPlan = 0f;
 			nextAsk = 0f;
@@ -173,22 +179,22 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Works out the names on the server - for each of the world's planned farms in order of where they stand whose
-		/// village has never been named, the next of VillageNames.AutoNames, shuffled by the world's seed, that no village
-		/// goes by and no farm before it got
+		/// village has never been named, the next of VillageNames.AutoNames for its biome, shuffled by the world's seed,
+		/// that no village goes by and no farm before it got (see Deal)
 		/// </summary>
 		/// <returns>The farms' planned spots and their names</returns>
 		private static List<KeyValuePair<Vector3, string>> Plan()
 		{
 			List<Vector3> farms = FarmSpawns.PlannedFarms();
 			farms.Sort((Vector3 a, Vector3 b) => ((a.x != b.x) ? a.x.CompareTo(b.x) : a.z.CompareTo(b.z)));
-			List<string> names = Shuffled(VillageNames.AutoNames, WorldGenerator.instance.GetSeed());
 			HashSet<string> taken = new HashSet<string>();
 			foreach (VillageNameList.Entry entry in VillageNameList.Others(""))
 			{
 				taken.Add(entry.Name.ToLowerInvariant());
 			}
-			List<KeyValuePair<Vector3, string>> planned = new List<KeyValuePair<Vector3, string>>();
-			int next = 0;
+			List<string> names = Shuffled(VillageNames.AutoNames, WorldGenerator.instance.GetSeed());
+			names.RemoveAll((string name) => taken.Contains(name.ToLowerInvariant()) || VikingNames.IsPlace(name));
+			List<Vector3> unnamed = new List<Vector3>();
 			foreach (Vector3 farm in farms)
 			{
 				// A farm already generated keeps the name it was given, or none when a player took it away
@@ -197,18 +203,55 @@ namespace VikingVillages
 				{
 					continue;
 				}
-				while (next < names.Count && (taken.Contains(names[next].ToLowerInvariant()) || VikingNames.IsPlace(names[next])))
+				unnamed.Add(farm);
+			}
+			List<string> dealt = Deal(names, unnamed.ConvertAll(InMistlands));
+			List<KeyValuePair<Vector3, string>> planned = new List<KeyValuePair<Vector3, string>>();
+			for (int i = 0; i < unnamed.Count; i++)
+			{
+				if (dealt[i] != null)
 				{
-					next++;
+					planned.Add(new KeyValuePair<Vector3, string>(unnamed[i], dealt[i]));
 				}
-				if (next >= names.Count)
-				{
-					break;
-				}
-				planned.Add(new KeyValuePair<Vector3, string>(farm, names[next]));
-				next++;
 			}
 			return(planned);
+		}
+
+		/// <summary>
+		/// Deals names out to farms in order, each once - to a farm of the Mistlands the next of those kept for it (see
+		/// VillageNames.IsMistlandsName), then the next of the others once they run out, and to any other farm the next of
+		/// the others
+		/// </summary>
+		/// <param name="names">The names, none taken</param>
+		/// <param name="mistlands">For each farm, whether it's one of the Mistlands</param>
+		/// <returns>Each farm's name, or null for one with none left for it</returns>
+		internal static List<string> Deal(List<string> names, List<bool> mistlands)
+		{
+			Queue<string> kept = new Queue<string>(names.FindAll(VillageNames.IsMistlandsName));
+			Queue<string> others = new Queue<string>(names.FindAll((string name) => !VillageNames.IsMistlandsName(name)));
+			List<string> dealt = new List<string>();
+			foreach (bool inMistlands in mistlands)
+			{
+				Queue<string> from = ((inMistlands && kept.Count > 0) ? kept : others);
+				dealt.Add((from.Count > 0) ? from.Dequeue() : null);
+			}
+			return(dealt);
+		}
+
+		/// <summary>
+		/// Checks whether a planned farm is one of the Mistlands, looking at the ground around each farm only once a
+		/// world (see VillageNames.InMistlands)
+		/// </summary>
+		/// <param name="farm">The farm's planned spot</param>
+		/// <returns>True when it is</returns>
+		private static bool InMistlands(Vector3 farm)
+		{
+			if (!mistlandsFarms.TryGetValue(farm, out bool inMistlands))
+			{
+				inMistlands = VillageNames.InMistlands(farm);
+				mistlandsFarms[farm] = inMistlands;
+			}
+			return(inMistlands);
 		}
 
 		/// <summary>
