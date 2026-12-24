@@ -31,7 +31,7 @@ A Swamp design whose fire stands on the ground, like a cookhouse with its fire i
 1. Install PlanBuild (it needs Jötunn) for a test world - a client with PlanBuild can't join a server without it
 2. In `BepInEx\config\marcopogo.PlanBuild.cfg`, turn off "Add player prefix to file name", so a design saves as `Meadows_House_A_1.blueprint` rather than `<Player>_Meadows_House_A_1.blueprint`
 3. Copy the blueprints from `BepInEx\config\PlanBuild\blueprints` to their folder here
-4. To edit a design from here in game, install [Kriona Dev Tools](https://www.nexusmods.com/valheim/mods/5244) and leave its `ReloadPlanBuildBlueprints` setting on. A blueprint copied into `BepInEx\config\PlanBuild\blueprints` then shows up on the Blueprint Rune within a second, and one copied over, or whose `.png` was, is loaded again. Without it, PlanBuild only finds new files when the game starts or from the refresh button on the Local tab of its blueprint list
+4. To edit a design from here in game, install Kriona Dev Tools ([Thunderstore](https://thunderstore.io/c/valheim/p/Kriona/KrionaDevTools/), [Nexus Mods](https://www.nexusmods.com/valheim/mods/5244)) and leave its `ReloadPlanBuildBlueprints` setting on. A blueprint copied into `BepInEx\config\PlanBuild\blueprints` then shows up on the Blueprint Rune within a second, and one copied over, or whose `.png` was, is loaded again. Without it, PlanBuild only finds new files when the game starts or from the refresh button on the Local tab of its blueprint list
 
 ## Seeing What's Made
 
