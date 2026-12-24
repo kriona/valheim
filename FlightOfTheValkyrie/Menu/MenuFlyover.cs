@@ -8,12 +8,12 @@ namespace FlightOfTheValkyrie
 	/// <summary>
 	/// A valkyrie flying across the main menu's scene once it has shown for Delay seconds, and again each time Interval
 	/// seconds after the last one has flown out of view - the model of the valkyrie that brings players to the world,
-	/// which a valkyrie wears (see ValkyriePrefab), in one of her colors at random (see ValkyrieColors), flapping as she
-	/// flies past in front of the menu's camera, first from right to left, then back the other way each time (see
-	/// LeftToRight). With Viking Villages installed, the fourth time she swoops down on the Viking it seats by the fire
-	/// instead, grabs them in her talon and carries them off, and carries them on every pass after (see
-	/// VillageLink.MenuViking). The world's prefabs a
-	/// valkyrie is built from aren't loaded on the main menu, so she's the model alone
+	/// which a valkyrie wears (see ValkyriePrefab), in one of her colors, picked at random the first time and kept until
+	/// the player starts a game (see ValkyrieColors), flapping as she flies past in front of the menu's camera, first
+	/// from right to left, then back the other way each time (see LeftToRight). With Viking Villages installed, the
+	/// fourth time she swoops down on the Viking it seats by the fire instead, grabs them in her talon and carries them
+	/// off, and carries them on every pass after (see VillageLink.MenuViking). The world's prefabs a valkyrie is built
+	/// from aren't loaded on the main menu, so she's the model alone
 	/// </summary>
 	internal static class MenuFlyover
 	{
@@ -98,6 +98,11 @@ namespace FlightOfTheValkyrie
 		private static float hang;
 
 		/// <summary>
+		/// Her color's index in ValkyrieColors, or -1 until she first flies and while the player is in a world
+		/// </summary>
+		private static int color = -1;
+
+		/// <summary>
 		/// Her renderers' own materials, for coloring her
 		/// </summary>
 		private static readonly Dictionary<Renderer, Material[]> originals = new Dictionary<Renderer, Material[]>();
@@ -110,6 +115,10 @@ namespace FlightOfTheValkyrie
 		{
 			Fly();
 			FejdStartup menu = FejdStartup.instance;
+			if (menu == null)
+			{
+				color = -1;
+			}
 			if (menu == null || menu.m_mainMenu == null || !menu.m_mainMenu.activeInHierarchy)
 			{
 				nextAt = -1f;
@@ -216,7 +225,11 @@ namespace FlightOfTheValkyrie
 			flier = new GameObject("MenuValkyrie");
 			flier.transform.localScale = intro.Asset.transform.localScale;
 			Object.Instantiate(model.gameObject, flier.transform, false);
-			ValkyrieColors.Apply(flier.transform, originals, Random.Range(0, ValkyrieColors.Names.Length));
+			if (color < 0)
+			{
+				color = Random.Range(0, ValkyrieColors.Names.Length);
+			}
+			ValkyrieColors.Apply(flier.transform, originals, color);
 			Transform found = Utils.FindChild(flier.transform, TalonName);
 			talon = ((found != null) ? found : flier.transform);
 			GameObject viking = (swoop ? VillageLink.MenuViking() : null);
