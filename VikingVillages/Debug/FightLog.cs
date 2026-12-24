@@ -1,0 +1,389 @@
+using System.Collections.Generic;
+using Kriona.Vikings;
+using UnityEngine;
+
+namespace VikingVillages
+{
+	/// <summary>
+	/// For the test log, follows every attack in the fights between Vikings and their enemies, from its start to how it
+	/// ends, and how long both sides fight (see FightTally) - written with the totals, so the shares QuestFight works
+	/// quests' fights out by can be set by fights in the world
+	/// </summary>
+	/// <remarks>
+	/// Only creatures that fight back count as enemies, so training on T.W.I.G., slaughtering livestock and hunting prey
+	/// that runs are left out. It sees only attacks by and on creatures this client runs
+	/// </remarks>
+	internal static class FightLog
+	{
+		/// <summary>
+		/// An attack that hasn't ended yet - whose it is, the numbers it counts toward, when it started and when it
+		/// struck, in Time.time seconds, or below 0 before it has, whom it landed on first, and how it ended for them
+		/// </summary>
+		private class Swing
+		{
+			public Humanoid Attacker;
+			public Attack Attack;
+			public FightTally.Side Side;
+			public float Started;
+			public float Struck = -1f;
+			public Character Victim;
+			public FightTally.Ending Ending = FightTally.Ending.Missed;
+		}
+
+		/// <summary>
+		/// How often the fighters are looked over, in seconds, and the longest a look counts for, so a hitch or a pause
+		/// doesn't count as fighting
+		/// </summary>
+		private const float LookInterval = 0.25f;
+		private const float LookMost = 1f;
+
+		/// <summary>
+		/// How near its target a fighter counts as fighting, in meters, and how long after its last attack began it does
+		/// wherever its target is, in seconds
+		/// </summary>
+		private const float FightReach = 10f;
+		private const float FightLinger = 5f;
+
+		/// <summary>
+		/// How long after it strikes an attack may still land, in seconds - a blow, and an arrow or anything else in
+		/// flight, which the game gives 4 seconds (see Projectile.m_ttl)
+		/// </summary>
+		private const float BlowSettles = 0.5f;
+		private const float ShotSettles = 5f;
+
+		/// <summary>
+		/// How long an attack that never strikes is waited for, in seconds
+		/// </summary>
+		private const float SwingMost = 15f;
+
+		private static FightTally tally = new FightTally();
+		private static readonly List<Swing> swings = new List<Swing>();
+
+		/// <summary>
+		/// When each fighter's last attack began, in Time.time seconds
+		/// </summary>
+		private static readonly Dictionary<Character, float> lastSwings = new Dictionary<Character, float>();
+
+		/// <summary>
+		/// When the fighters were last looked over, in Time.time seconds
+		/// </summary>
+		private static float lookedAt;
+
+		/// <summary>
+		/// Who last blocked a hit, and how the block went, until the hit is done
+		/// </summary>
+		private static Character blocker;
+		private static FightTally.Ending blocked;
+
+		/// <summary>
+		/// Forgets the fighting so far, as a run begins
+		/// </summary>
+		public static void Clear()
+		{
+			tally = new FightTally();
+			swings.Clear();
+			lastSwings.Clear();
+			lookedAt = Time.time;
+			blocker = null;
+		}
+
+		/// <summary>
+		/// Writes the fighting so far to the run's file, a line for each kind of fighter
+		/// </summary>
+		public static void Write()
+		{
+			foreach (string line in tally.Lines())
+			{
+				TestLog.WriteInfo("Fights - " + line);
+			}
+		}
+
+		/// <summary>
+		/// Ends the attacks that are over, and every LookInterval adds to the time each fighter has fought
+		/// </summary>
+		public static void Update()
+		{
+			for (int i = swings.Count - 1; i >= 0; i--)
+			{
+				if (Over(swings[i], out FightTally.Ending ending))
+				{
+					swings[i].Side.Ended[(int)ending]++;
+					swings.RemoveAt(i);
+				}
+			}
+			float passed = Time.time - lookedAt;
+			if (passed < LookInterval)
+			{
+				return;
+			}
+			lookedAt = Time.time;
+			passed = Mathf.Min(passed, LookMost);
+			foreach (Character character in Character.GetAllCharacters())
+			{
+				if (character is Humanoid fighter && !fighter.IsDead() && fighter.m_nview != null && fighter.m_nview.IsValid() && fighter.m_nview.IsOwner())
+				{
+					AddTime(fighter, passed);
+				}
+			}
+		}
+
+		/// <summary>
+		/// Adds to the time a creature has fought, when it's fighting now
+		/// </summary>
+		/// <param name="fighter">The creature</param>
+		/// <param name="seconds">How long since the last look, in seconds</param>
+		private static void AddTime(Humanoid fighter, float seconds)
+		{
+			BaseAI ai = fighter.GetBaseAI();
+			Character target = ((ai != null) ? ai.GetTargetCreature() : null);
+			if (target == null || target.IsDead())
+			{
+				return;
+			}
+			bool swung = (lastSwings.TryGetValue(fighter, out float at) && Time.time - at < FightLinger);
+			if (!swung && Vector3.Distance(fighter.transform.position, target.transform.position) > FightReach)
+			{
+				return;
+			}
+			FightTally.Side side = SideOf(fighter, target);
+			if (side == null)
+			{
+				return;
+			}
+			side.Seconds += seconds;
+			if (!VikingCore.IsLivingViking(fighter))
+			{
+				side.Expected += seconds * QuestFightGame.AttackRate(Utils.GetPrefabName(fighter.gameObject));
+			}
+		}
+
+		/// <summary>
+		/// Finds the numbers a creature's fight with another counts toward
+		/// </summary>
+		/// <param name="attacker">The creature</param>
+		/// <param name="target">The one it's after</param>
+		/// <returns>The numbers, or null when it isn't a fight between a PC or NPC Viking and an enemy that fights
+		/// back</returns>
+		private static FightTally.Side SideOf(Humanoid attacker, Character target)
+		{
+			if (VikingCore.IsPlayerLikeViking(attacker))
+			{
+				if (!IsFoe(attacker, target))
+				{
+					return(null);
+				}
+				ItemDrop.ItemData weapon = attacker.GetCurrentWeapon();
+				string with = ((weapon != null && weapon.m_dropPrefab != null) ? weapon.m_dropPrefab.name : "their fists");
+				return(tally.Vikings(KindOf(attacker) + " with " + with));
+			}
+			if (!VikingCore.IsPlayerLikeViking(target) || !IsFoe(target, attacker))
+			{
+				return(null);
+			}
+			ItemDrop.ItemData left = ((target is Humanoid body) ? body.m_leftItem : null);
+			bool shield = (left != null && left.m_shared.m_itemType == ItemDrop.ItemData.ItemType.Shield);
+			return(tally.Enemy(Utils.GetPrefabName(attacker.gameObject), KindOf(target) + (shield ? " with a shield" : " with no shield")));
+		}
+
+		/// <summary>
+		/// Checks whether a creature is an enemy that gives a Viking a fight - not a player, a living Viking, a training
+		/// dummy, the villages' livestock or prey that only runs
+		/// </summary>
+		/// <param name="viking">The Viking</param>
+		/// <param name="creature">The creature</param>
+		/// <returns>True when it is</returns>
+		private static bool IsFoe(Character viking, Character creature)
+		{
+			if (creature.IsPlayer() || VikingCore.IsLivingViking(creature) || VillageTraining.IsDummy(creature) || FarmSpawns.IsLivestock(creature))
+			{
+				return(false);
+			}
+			return(BaseAI.IsEnemy(viking, creature) && VillageLife.FightsBack(creature));
+		}
+
+		/// <summary>
+		/// Names a Viking's kind - a PC Viking's with the biome of their gear
+		/// </summary>
+		/// <param name="viking">The Viking</param>
+		/// <returns>The name, like "Plains PC Vikings"</returns>
+		private static string KindOf(Character viking)
+		{
+			if (!VikingCore.IsPCViking(viking))
+			{
+				return("NPC Vikings");
+			}
+			VikingCore core = viking.GetComponent<VikingCore>();
+			int biome = ((core != null) ? core.BiomeIndex() : -1);
+			return(((biome >= 0 && biome < TraderMaps.BiomeNames.Length) ? TraderMaps.BiomeNames[biome] + " " : "") + "PC Vikings");
+		}
+
+		/// <summary>
+		/// Follows an attack that has started, when it's part of a fight
+		/// </summary>
+		/// <param name="attacker">Whose attack it is</param>
+		/// <param name="target">Whom it's aimed at, or null to go by whom their AI is after</param>
+		public static void Begin(Humanoid attacker, Character target)
+		{
+			Attack attack = attacker.m_currentAttack;
+			if (attacker.IsPlayer() || attack == null || attack.m_attackType == Attack.AttackType.None || !Harms(attack))
+			{
+				return;
+			}
+			if (target == null)
+			{
+				BaseAI ai = attacker.GetBaseAI();
+				target = ((ai != null) ? ai.GetTargetCreature() : null);
+			}
+			FightTally.Side side = ((target != null) ? SideOf(attacker, target) : null);
+			if (side == null)
+			{
+				return;
+			}
+			side.Begun++;
+			lastSwings[attacker] = Time.time;
+			swings.Add(new Swing { Attacker = attacker, Attack = attack, Side = side, Started = Time.time });
+		}
+
+		/// <summary>
+		/// Checks whether an attack is one meant to harm, the way QuestFight reads a creature's attacks (see
+		/// QuestFightGame.AddAttacks) - not a taunt or something aimed at friends
+		/// </summary>
+		/// <param name="attack">The attack</param>
+		/// <returns>True when it is</returns>
+		private static bool Harms(Attack attack)
+		{
+			ItemDrop.ItemData weapon = attack.m_weapon;
+			return(weapon != null && weapon.m_shared.m_aiTargetType == ItemDrop.ItemData.AiTarget.Enemy && MonsterThreat.SwingHit(weapon.GetDamage(), attack.m_damageMultiplier) > 0f);
+		}
+
+		/// <summary>
+		/// Notes that an attack strikes, so whatever it hits from now on is its
+		/// </summary>
+		/// <param name="attack">The attack</param>
+		public static void Strike(Attack attack)
+		{
+			if (attack.m_character == null || attack.m_character.IsStaggering())
+			{
+				return;
+			}
+			foreach (Swing swing in swings)
+			{
+				if (swing.Attack == attack && swing.Struck < 0f)
+				{
+					swing.Struck = Time.time;
+				}
+			}
+		}
+
+		/// <summary>
+		/// Checks whether a hit about to reach a creature counts - on the client running it, while it's alive and not
+		/// dodging, between a Viking and an enemy - and forgets the last block when it does. It's checked before the hit,
+		/// since a creature it kills can't be asked about after
+		/// </summary>
+		/// <param name="victim">The creature</param>
+		/// <param name="hit">The hit</param>
+		/// <returns>True when it does</returns>
+		public static bool HitComes(Character victim, HitData hit)
+		{
+			if (swings.Count == 0 || !hit.HaveAttacker() || hit.GetTotalDamage() <= 0f || victim.m_nview == null || !victim.m_nview.IsValid() || !victim.m_nview.IsOwner())
+			{
+				return(false);
+			}
+			if (victim.IsDead() || victim.GetHealth() <= 0f || (hit.m_dodgeable && victim.IsDodgeInvincible()) || !(hit.GetAttacker() is Humanoid attacker))
+			{
+				return(false);
+			}
+			if (VikingCore.IsPlayerLikeViking(attacker) ? !IsFoe(attacker, victim) : !VikingCore.IsPlayerLikeViking(victim))
+			{
+				return(false);
+			}
+			blocker = null;
+			return(true);
+		}
+
+		/// <summary>
+		/// Notes how a creature's block of a hit went, once the game has worked it out (see Humanoid.BlockAttack) - a
+		/// block that filled its stagger bar broke, and one inside the game's window is a parry with anything that can
+		/// parry
+		/// </summary>
+		/// <param name="body">The creature</param>
+		public static void Block(Humanoid body)
+		{
+			blocker = body;
+			ItemDrop.ItemData with = body.GetCurrentBlocker();
+			bool parry = (with != null && with.m_shared.m_timedBlockBonus > 1f && body.m_blockTimer >= 0f && body.m_blockTimer < VikingCore.ParryWindow);
+			bool broke = (body.m_staggerDamageFactor > 0f && body.m_staggerDamage >= body.GetStaggerTreshold());
+			blocked = (broke ? FightTally.Ending.Broke : (parry ? FightTally.Ending.Parried : FightTally.Ending.Blocked));
+		}
+
+		/// <summary>
+		/// Notes a hit that counts (see HitComes), once the game has worked out any block of it, for the attack it came
+		/// from
+		/// </summary>
+		/// <param name="victim">The creature</param>
+		/// <param name="hit">The hit</param>
+		public static void Land(Character victim, HitData hit)
+		{
+			FightTally.Ending ending = ((blocker == victim) ? blocked : FightTally.Ending.Hit);
+			blocker = null;
+			Swing swing = ((hit.GetAttacker() is Humanoid attacker) ? SwingFor(attacker, hit.m_ranged) : null);
+			if (swing == null)
+			{
+				return;
+			}
+			if (swing.Victim == null)
+			{
+				swing.Victim = victim;
+				swing.Ending = ending;
+			}
+			else if (swing.Victim != victim)
+			{
+				swing.Side.Others++;
+			}
+		}
+
+		/// <summary>
+		/// Finds the attack a hit came from - for a blow, its attacker's last to strike, and for a shot, the first still
+		/// in flight
+		/// </summary>
+		/// <param name="attacker">Whose hit it is</param>
+		/// <param name="ranged">Whether it was shot or thrown</param>
+		/// <returns>The attack, or null when it isn't followed</returns>
+		private static Swing SwingFor(Humanoid attacker, bool ranged)
+		{
+			Swing found = null;
+			foreach (Swing swing in swings)
+			{
+				if (swing.Attacker != attacker || swing.Struck < 0f || (swing.Attack.m_attackType == Attack.AttackType.Projectile) != ranged)
+				{
+					continue;
+				}
+				if (ranged && swing.Victim == null)
+				{
+					return(swing);
+				}
+				found = swing;
+			}
+			return(found);
+		}
+
+		/// <summary>
+		/// Checks whether an attack is over - one that struck once nothing more of it can land, and one that hasn't once
+		/// its attacker is gone or it has stopped
+		/// </summary>
+		/// <param name="swing">The attack</param>
+		/// <param name="ending">Set to how it ended</param>
+		/// <returns>True when it is</returns>
+		private static bool Over(Swing swing, out FightTally.Ending ending)
+		{
+			ending = swing.Ending;
+			if (swing.Struck >= 0f)
+			{
+				float settles = ((swing.Attack.m_attackType == Attack.AttackType.Projectile && swing.Victim == null) ? ShotSettles : BlowSettles);
+				return(Time.time - swing.Struck >= settles);
+			}
+			ending = FightTally.Ending.CutShort;
+			return(swing.Attacker == null || swing.Attacker.IsDead() || swing.Attack.IsDone() || swing.Attacker.m_currentAttack != swing.Attack || Time.time - swing.Started >= SwingMost);
+		}
+	}
+}

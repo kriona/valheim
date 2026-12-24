@@ -500,6 +500,26 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Works out how many attacks a second a quest's fight has a creature make while it's up (see QuestFight.Uses),
+		/// before the share of them that lands
+		/// </summary>
+		/// <param name="name">The creature's prefab name</param>
+		/// <returns>The attacks a second, 0 when its prefab can't be read</returns>
+		public static float AttackRate(string name)
+		{
+			Foe foe = FoeOf(name);
+			float rate = 0f;
+			if (foe != null)
+			{
+				foreach (float uses in QuestFight.Uses(foe.Enemy.Attacks, foe.Enemy.MinInterval, 1f))
+				{
+					rate += uses;
+				}
+			}
+			return(rate);
+		}
+
+		/// <summary>
 		/// Gets a creature, read from its prefab the first time - its health, resistances and the attacks of the
 		/// weapons it spawns with: those it always has, and those it may have, each by the chance it does - one of its
 		/// random weapons, and the weapons of one of its random sets

@@ -228,6 +228,7 @@ namespace VikingVillages
 			exceptionRepeats.Clear();
 			raids.Clear();
 			zombiesSeen.Clear();
+			FightLog.Clear();
 			PenWatch.Clear();
 			HiveWatch.Clear();
 			FoodLedger.Clear();
@@ -645,6 +646,7 @@ namespace VikingVillages
 			}
 			TimeFrame();
 			TestLogSlow.WriteKept(false);
+			Guarded(FightLog.Update);
 			if (Time.time < nextTick)
 			{
 				return;
@@ -763,7 +765,8 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Writes the totals, a line for each category, to the run's file alone (see WriteInfo)
+		/// Writes the totals, a line for each category, and how the fights went (see FightLog), to the run's file alone
+		/// (see WriteInfo)
 		/// </summary>
 		/// <param name="when">When they're written, for the first line</param>
 		private static void WriteTotals(string when)
@@ -774,6 +777,7 @@ namespace VikingVillages
 			{
 				WriteInfo("Totals - " + line);
 			}
+			FightLog.Write();
 		}
 
 		/// <summary>
