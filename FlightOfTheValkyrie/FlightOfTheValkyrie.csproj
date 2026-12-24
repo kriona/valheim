@@ -68,11 +68,6 @@
 		<Compile Include="$(MSBuildThisFileDirectory)..\Shared\Vikings\ZombieState.cs" Link="Shared\Vikings\ZombieState.cs" />
 	</ItemGroup>
 
-	<!-- Ctrl + middle-click at what the player looks at, which Kriona Dev Tools shares -->
-	<ItemGroup>
-		<Compile Include="$(MSBuildThisFileDirectory)..\Shared\Teleport\*.cs" Link="Shared\Teleport\%(Filename)%(Extension)" />
-	</ItemGroup>
-
 	<!-- The speech bubbles and emote aiming Viking Villages shares, so a valkyrie speaks as its vikings do -->
 	<ItemGroup>
 		<Compile Include="$(MSBuildThisFileDirectory)..\Shared\Talk\*.cs" Link="Shared\Talk\%(Filename)%(Extension)" />

@@ -1,13 +1,12 @@
 using BepInEx.Configuration;
 using Kriona.Shared;
-using Kriona.Teleport;
 using UnityEngine;
 
 namespace FlightOfTheValkyrie
 {
 	/// <summary>
-	/// Fast travel for the local player on the back of a flying valkyrie - Ctrl + middle-click on the map or at what they
-	/// look at flies them off toward it, and once the world there has loaded, flies them in high above it
+	/// Fast travel for the local player on the back of a flying valkyrie - Ctrl + middle-click on the map flies them off
+	/// toward the spot, and once the world there has loaded, flies them in high above it
 	/// </summary>
 	/// <remarks>
 	/// The game's own teleport moves only the player, and leaves them on the ground, so this takes its place (see
@@ -56,30 +55,12 @@ namespace FlightOfTheValkyrie
 		private static Vector3 end;
 
 		/// <summary>
-		/// Binds the setting and claims the clicks that fast travel. Call it before ModSwitch.Start
+		/// Binds the setting
 		/// </summary>
 		/// <param name="config">The plugin's config</param>
 		public static void Init(ConfigFile config)
 		{
-			enabled = config.Bind("Flying", "FastTravel", true, "Ctrl + middle-click on the map, or at what you're looking at, fast travels there while you're flying on a valkyrie");
-			TeleportClick.Claim((Player player) => CanTravel());
-		}
-
-		/// <summary>
-		/// Sets off to where the player looks when they've just clicked - call it from the plugin's Update
-		/// </summary>
-		public static void Update()
-		{
-			if (Player.m_localPlayer == null || !TeleportClick.Pressed())
-			{
-				return;
-			}
-			if (!LookSpot.Find(Player.m_localPlayer, out Vector3 spot))
-			{
-				Player.m_localPlayer.Message(MessageHud.MessageType.TopLeft, "Nothing to fly to there");
-				return;
-			}
-			Begin(spot);
+			enabled = config.Bind("Flying", "FastTravel", true, "Ctrl + middle-click on the map fast travels there while you're flying on a valkyrie");
 		}
 
 		/// <summary>
@@ -187,7 +168,9 @@ namespace FlightOfTheValkyrie
 					flight.FlyAt(Vector3.zero);
 					Place();
 					EnvMan.instance.ForceInstantEnvironmentSwitch();
-					if (elapsed >= FastTravelRules.DarkTime && ZNetScene.instance.IsAreaReady(start) && ZNetScene.instance.IsAreaReady(end))
+					// Only the area around where she is can be waited for - the game may load just the zones next to hers, so
+					// the area around where she arrives might never be ready. That spot itself is in one of those zones
+					if (elapsed >= FastTravelRules.DarkTime && ZNetScene.instance.IsAreaReady(start))
 					{
 						// What's built or grown there is only known now it's loaded
 						PlanArrival();

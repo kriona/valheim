@@ -1,4 +1,3 @@
-using Kriona.Teleport;
 using UnityEngine;
 
 namespace KrionaDevTools
@@ -43,14 +42,14 @@ namespace KrionaDevTools
 		}
 
 		/// <summary>
-		/// Checks whether the player can teleport - they're in debug mode with cheats allowed, and the click isn't Flight
-		/// of the Valkyrie's fast travel (see ValkyrieTravel)
+		/// Checks whether the player can teleport - they're in debug mode with cheats allowed, and aren't flying on a
+		/// valkyrie they can fast travel on, which it would take them off (see ValkyrieTravel)
 		/// </summary>
 		/// <param name="player">The local player</param>
 		/// <returns>True when they can</returns>
 		private static bool CanTeleport(Player player)
 		{
-			return(Player.m_debugMode && Console.instance != null && Console.instance.IsCheatsEnabled() && !ValkyrieTravel.TakesClick());
+			return(Player.m_debugMode && Console.instance != null && Console.instance.IsCheatsEnabled() && !ValkyrieTravel.CanTravel());
 		}
 
 		/// <summary>

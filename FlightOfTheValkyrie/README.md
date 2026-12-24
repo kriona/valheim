@@ -45,7 +45,7 @@ Riding her:
 | Block, held | Right mouse | Turns her on the spot to face where you look | Climbs or comes down the way you look, at full speed from about 30 degrees up or down - jump and crouch win over it |
 | Attack | Left mouse | Strikes with her claws | Swoops, raking with her claws as she flies past |
 | Secondary attack | Middle mouse | Spins - but not while she's friendly where it would hit buildings | The same |
-| Fast travel | Left Ctrl + middle mouse | - | Flies you to where you look, or to the spot you click on the map (see [Fast Travel](#fast-travel)) |
+| Fast travel, on the map | Left Ctrl + middle mouse | - | Flies you to the spot you click (see [Fast Travel](#fast-travel)) |
 
 Let go of everything in the air and she hovers. Jump and attacking never get you off her, as they would any other mount.
 
@@ -109,7 +109,7 @@ She's somewhere between a mount and a monster - a whole creature with her own mi
 
 ### Fast Travel
 
-Flying on her, Ctrl + middle-click takes you both anywhere in the world - on the map, or at what you're looking at with the map closed. It isn't a cheat, and needs no `devcommands`.
+Flying on her, Ctrl + middle-click on the map takes you both anywhere in the world. It isn't a cheat, and needs no `devcommands`.
 
 - She flies off toward it, and after a moment of black flies in at the other end, leaving you in the air 30 meters above it
 - It takes at least 8 seconds, as long as a portal, however near you're going

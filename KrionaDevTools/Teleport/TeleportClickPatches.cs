@@ -1,6 +1,6 @@
 using HarmonyLib;
 
-namespace Kriona.Teleport
+namespace KrionaDevTools
 {
 	/// <summary>
 	/// Keeps a middle-click that teleports from the game while the button is held, so it doesn't also do the secondary

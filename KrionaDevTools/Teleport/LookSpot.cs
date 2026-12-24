@@ -1,6 +1,6 @@
 using UnityEngine;
 
-namespace Kriona.Teleport
+namespace KrionaDevTools
 {
 	/// <summary>
 	/// Finds the spot the local player looks at, as far off as the ground can be seen, loaded or not

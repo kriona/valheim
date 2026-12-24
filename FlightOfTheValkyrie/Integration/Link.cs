@@ -6,7 +6,7 @@ namespace FlightOfTheValkyrie
 	/// <summary>
 	/// What Flight of the Valkyrie tells Viking Villages, Zombie Apocalypse and Kriona Dev Tools about its valkyries (see
 	/// ValkyrieLink and ValkyrieTravel there) - Viking Villages' travelers from the Mistlands fly in on them, Zombie
-	/// Apocalypse raises them, and Kriona Dev Tools leaves them their fast travel
+	/// Apocalypse raises them, and Kriona Dev Tools' teleport leaves their riders on them
 	/// </summary>
 	/// <remarks>
 	/// The other mods find these methods by name and parameters, so each is kept for as long as the mod is released - a
@@ -124,8 +124,8 @@ namespace FlightOfTheValkyrie
 		}
 
 		/// <summary>
-		/// Checks whether the local player can fast travel now, so Ctrl + middle-click is the valkyrie's (see
-		/// FastTravel.CanTravel)
+		/// Checks whether the local player can fast travel now, so Kriona Dev Tools' teleport leaves them on the
+		/// valkyrie (see FastTravel.CanTravel)
 		/// </summary>
 		/// <returns>True when they can</returns>
 		public static bool CanFastTravel()

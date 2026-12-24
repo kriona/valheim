@@ -2,7 +2,7 @@ using System;
 using Kriona.Shared;
 using UnityEngine;
 
-namespace Kriona.Teleport
+namespace KrionaDevTools
 {
 	/// <summary>
 	/// The Ctrl + middle-click that takes the local player to where they look with the map closed, as it does on the map

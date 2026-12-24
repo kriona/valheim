@@ -34,11 +34,6 @@
 		<Compile Include="$(MSBuildThisFileDirectory)..\Shared\Ground\NavmeshTiles.cs" Link="Shared\Ground\NavmeshTiles.cs" />
 	</ItemGroup>
 
-	<!-- Ctrl + middle-click at what the player looks at, which Flight of the Valkyrie shares -->
-	<ItemGroup>
-		<Compile Include="$(MSBuildThisFileDirectory)..\Shared\Teleport\*.cs" Link="Shared\Teleport\%(Filename)%(Extension)" />
-	</ItemGroup>
-
 	<!-- Asking Viking Villages about the navmesh its Vikings walk on, and Flight of the Valkyrie about its fast travel, so
 	neither is needed -->
 	<ItemGroup>

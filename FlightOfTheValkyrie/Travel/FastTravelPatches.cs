@@ -1,5 +1,5 @@
 using HarmonyLib;
-using Kriona.Teleport;
+using UnityEngine;
 
 namespace FlightOfTheValkyrie
 {
@@ -86,7 +86,7 @@ namespace FlightOfTheValkyrie
 		[HarmonyPriority(Priority.First)]
 		private static bool Prefix(Minimap __instance)
 		{
-			if (!ZInput.GetKey(TeleportClick.Modifier, false) || !FastTravel.CanTravel())
+			if (!ZInput.GetKey(KeyCode.LeftControl, false) || !FastTravel.CanTravel())
 			{
 				return(true);
 			}
