@@ -7,19 +7,19 @@ using UnityEngine;
 namespace VikingVillages
 {
 	/// <summary>
-	/// Works out when a city's gates should be open - from 6:00 until night falls, at night only while one of its
-	/// vikings is within PassReach of a gate on its way through them (see PassingKey), and shut for a raid once they're
-	/// all in (see CITIES.md's Gates) - on the client that owns the city's anchor, noting it on the anchor (see
-	/// WantOpenKey). A city just built starts with them as they should be, and after that a gate guard on watch opens or
-	/// closes them (see VillageLife.FindGateWork and Work) - the gates never move on their own. Every piece of every gate moves together, each gate's two Darkwood Gates swinging
-	/// inward side by side, and at night the guards open the gates for a player or one of the city's vikings who waves
-	/// from outside, a Farmer working late or their guard waiting inside to go out, or a player who asks one of them,
-	/// closing them again once HoldOpen has passed and no viking near is on its way through. While an enemy outside the
-	/// walls is near one of the gates at night, they open only for players and a viking coming in who is nearer a gate
-	/// than the enemy is (see CountsPassing). They're held as they are while a player or viking
-	/// stands on a lowered drawbridge, and shut while one stands where a raised one would come down. Players can't move
-	/// a gate's piece (see CityGateUsePatch), and the vikings only move them all through a guard working the gates (see
-	/// KeptFromVikings)
+	/// Works out when a city's gates should be open - from 6:00 until night falls, at night each only while it's held for
+	/// someone who waved at it (see CityGateHolds), and shut for a raid once its vikings are all in (see CITIES.md's
+	/// Gates) - on the client that owns the city's anchor, noting it on the anchor (see WantOpenKey). A city just built
+	/// starts with them as they should be, and after that a gate guard on watch opens or closes them (see
+	/// VillageLife.FindGateWork and Work) - the gates never move on their own. By day, through a raid and as they close
+	/// at nightfall, every piece of every gate moves together (see TogetherKey), each gate's two Darkwood Gates swinging
+	/// inward side by side. At night the guards of a gate open only that one, for a player or viking who waves from
+	/// outside, a Farmer working late or their guard waving inside to go out, or a player who asks one of them, closing
+	/// it again behind them. While an enemy outside the walls is near a gate at night, it opens only for players and a
+	/// viking coming in who is nearer it than the enemy is (see CountsPassing). The gates are held as they are while a
+	/// player or viking stands on a lowered drawbridge, or at night in the gateway of one closing, and shut while one
+	/// stands where a raised drawbridge would come down (see HeldBy). Players can't move a gate's piece (see
+	/// CityGateUsePatch), and the vikings only move them through a guard working the gates (see KeptFromVikings)
 	/// </summary>
 	internal static class CityGates
 	{
@@ -43,17 +43,33 @@ namespace VikingVillages
 		internal static readonly int GateKey = "kriona.VikingVillages.cityGatePiece".GetStableHashCode();
 
 		/// <summary>
-		/// On a city's anchor, whether its gates should be open, and when that was last set, in ZNet time ticks - 0 before
-		/// it ever was
+		/// On a city's anchor, which of its gates should be open, as a bit for each, when that was last set for each of
+		/// them, in ZNet time ticks - 0 before it ever was - and whether they all move together (see MovesTogether)
 		/// </summary>
 		private static readonly int WantOpenKey = "kriona.VikingVillages.cityGatesWantOpen".GetStableHashCode();
-		private static readonly int WantedAtKey = "kriona.VikingVillages.cityGatesWantedAt".GetStableHashCode();
+		private static readonly int[] WantedAtKeys =
+		{
+			"kriona.VikingVillages.cityGateWantedAt0".GetStableHashCode(),
+			"kriona.VikingVillages.cityGateWantedAt1".GetStableHashCode(),
+			"kriona.VikingVillages.cityGateWantedAt2".GetStableHashCode(),
+			"kriona.VikingVillages.cityGateWantedAt3".GetStableHashCode()
+		};
+		private static readonly int TogetherKey = "kriona.VikingVillages.cityGatesTogether".GetStableHashCode();
 
 		/// <summary>
 		/// How long the gates wait for the guard of a gate's first place - the one on the ground - to open or close them
-		/// before the one on the wall comes down to, in seconds (see WorksGates)
+		/// before the one on the wall comes down to, and how long a gate waits at night for its own guards before those of
+		/// another see to it, in seconds (see WorksGates)
 		/// </summary>
 		internal const float BackupAfter = 15f;
+		internal const float OthersAfter = 30f;
+
+		/// <summary>
+		/// How far in from the walls' line a gateway reaches, short of where the guards stand to work the gates, and how
+		/// far above the city's ground, below the walkway over it, in meters (see InGateway)
+		/// </summary>
+		internal const float GatewayIn = 3f;
+		internal const float GatewayRise = 3f;
 
 		/// <summary>
 		/// How far below a lowered drawbridge's deck and above it a player still stands on it, in meters
@@ -72,33 +88,18 @@ namespace VikingVillages
 		private const float RemarkChance = 0.5f;
 
 		/// <summary>
-		/// The RPC asking the client that owns a city's anchor to hold its gates open
+		/// The RPCs asking the client that owns a city's anchor to hold one of its gates open for someone, and to let go of
+		/// the gates held for them
 		/// </summary>
 		private const string OpenRpc = "kriona.VikingVillages.CityGateOpen";
+		private const string LetGoRpc = "kriona.VikingVillages.CityGateLetGo";
 
 		/// <summary>
-		/// Seconds between looks at the gates, how near where the plan puts a gate's piece the built one has to be, in
-		/// meters, and how long the gates stay open for a player let through, in seconds
+		/// Seconds between looks at the gates, and how near where the plan puts a gate's piece the built one has to be, in
+		/// meters
 		/// </summary>
 		private const float CheckInterval = 5f;
 		private const float PieceMatch = 0.5f;
-		private const float HoldOpen = 20f;
-
-		/// <summary>
-		/// On a city's viking, when it last found itself at night within PassReach of a gate on its way through the gates
-		/// - outside the walls heading in, or a Farmer working late or the gate guard going out with them inside heading
-		/// out - in ZNet time ticks (see VillageLife.CallAtGate). The gates stay open, or open, for it while that's within
-		/// PassFresh, unless an enemy near a gate keeps it from counting (see CountsPassing)
-		/// </summary>
-		internal static readonly int PassingKey = "kriona.VikingVillages.cityGatePassing".GetStableHashCode();
-
-		/// <summary>
-		/// How near a gate one of the city's vikings has to be at night, on its way through the gates, for them to stay
-		/// open for it, in meters, and how long its note that it's passing through counts, in seconds - longer than the
-		/// gates' CheckInterval and the viking's look, so a note sent from another client is still fresh as it arrives
-		/// </summary>
-		internal const float PassReach = 50f;
-		internal const double PassFresh = 10.0;
 
 		/// <summary>
 		/// How near a city's gate an enemy outside its walls holds back the way in and out through it, and how near the
@@ -130,6 +131,17 @@ namespace VikingVillages
 		};
 
 		/// <summary>
+		/// What a city's viking on its way out at night calls to the guards from inside the gate as it waves
+		/// </summary>
+		internal static readonly string[] LetMeOut =
+		{
+			"Let me out, will you?",
+			"Heading out! Open the gate!",
+			"I still have work out there. Open up!",
+			"Open the gate, I won't be long!"
+		};
+
+		/// <summary>
 		/// How near a gate a player's wave is written to the log with what came of it, in meters
 		/// </summary>
 		private const float WaveLogReach = 60f;
@@ -140,7 +152,7 @@ namespace VikingVillages
 		/// </summary>
 		internal const float WaveReach = 30f;
 		private const float GreetReach = 20f;
-		private const float GuardReach = 25f;
+		internal const float GuardReach = 25f;
 		private const float GreetAgain = 300f;
 
 		/// <summary>
@@ -174,28 +186,27 @@ namespace VikingVillages
 		internal static readonly string[] RaidCloseLines = { "Shut the gates! Raise the drawbridge!", "Bar the gates - they're coming!", "Gates closing! Let them come!" };
 
 		/// <summary>
-		/// Until when each city's gates are held open for a player, by its anchor, when each city's guards last called out
-		/// to the local player and to a player on a drawbridge, the guards' remarks waiting to be said and when, the
-		/// cities whose gates are held as they are for someone on or under a drawbridge, and when the gates are next
-		/// looked at
+		/// When each city's guards last called out to the local player and to a player on a drawbridge, by its anchor, the
+		/// guards' remarks waiting to be said and when, the gates held as they are for someone in the way, by the anchor
+		/// and the gate's index, or -1 for all of them moving together, and when the gates are next looked at
 		/// </summary>
-		private static readonly Dictionary<ZDOID, float> heldUntil = new Dictionary<ZDOID, float>();
 		private static readonly Dictionary<ZDOID, float> greetedAt = new Dictionary<ZDOID, float>();
 		private static readonly Dictionary<ZDOID, float> grumbledAt = new Dictionary<ZDOID, float>();
 		private static readonly List<KeyValuePair<Character, float>> remarks = new List<KeyValuePair<Character, float>>();
-		private static readonly HashSet<ZDOID> heldBack = new HashSet<ZDOID>();
+		private static readonly HashSet<KeyValuePair<ZDOID, int>> heldBack = new HashSet<KeyValuePair<ZDOID, int>>();
 		private static float nextCheck;
 
 		/// <summary>
-		/// The viking each city's gates were last kept open at night for, by its anchor, so it's written to the log once
+		/// The viking each city's gates were last kept open for through a raid, by its anchor, so it's written to the log
+		/// once
 		/// </summary>
 		private static readonly Dictionary<ZDOID, ZDOID> keptOpenFor = new Dictionary<ZDOID, ZDOID>();
 
 		/// <summary>
-		/// The viking and the enemy near a gate that each city's gates last weren't kept open at night over, by its anchor,
-		/// so it's written to the log once
+		/// Which of each city's gates have a guard near as last looked for, by its anchor, with when they're looked for
+		/// again, in Time.time seconds (see Guarded)
 		/// </summary>
-		private static readonly Dictionary<ZDOID, KeyValuePair<ZDOID, ZDOID>> keptShutOver = new Dictionary<ZDOID, KeyValuePair<ZDOID, ZDOID>>();
+		private static readonly Dictionary<ZDOID, KeyValuePair<float, bool[]>> guardedGates = new Dictionary<ZDOID, KeyValuePair<float, bool[]>>();
 
 		/// <summary>
 		/// The enemies outside each city's walls near one of its gates as last looked for, by its anchor, with when they're
@@ -205,14 +216,23 @@ namespace VikingVillages
 		private const float EnemyLookInterval = 1f;
 
 		/// <summary>
-		/// Each city's gate pieces as last found, by its anchor, kept while every one is still loaded (see DoorsOf)
+		/// A city's gate pieces, all of them and those of each gate, by its index
 		/// </summary>
-		private static readonly Dictionary<ZDOID, List<Door>> doorsKept = new Dictionary<ZDOID, List<Door>>();
+		private class Pieces
+		{
+			public List<Door> All = new List<Door>();
+			public List<List<Door>> ByGate = new List<List<Door>>();
+		}
 
 		/// <summary>
-		/// For each city whose gates this client has seen all open, by its anchor, when the anchor last said whether they
-		/// should be open (see WantedAtKey), in ZNet time ticks, and when this client first saw them all open after that,
-		/// in Time.time seconds (see ReadyForQuests)
+		/// Each city's gate pieces as last found, by its anchor, kept while every one is still loaded (see PiecesOf)
+		/// </summary>
+		private static readonly Dictionary<ZDOID, Pieces> piecesKept = new Dictionary<ZDOID, Pieces>();
+
+		/// <summary>
+		/// For each city whose gates this client has seen all open, by its anchor, when the anchor last said whether any
+		/// of them should be open (see WantedAt), in ZNet time ticks, and when this client first saw them all open after
+		/// that, in Time.time seconds (see ReadyForQuests)
 		/// </summary>
 		private static readonly Dictionary<ZDOID, KeyValuePair<long, float>> openSince = new Dictionary<ZDOID, KeyValuePair<long, float>>();
 
@@ -239,7 +259,8 @@ namespace VikingVillages
 			{
 				return;
 			}
-			ZRoutedRpc.instance.Register<ZDOID>(OpenRpc, OnOpen);
+			ZRoutedRpc.instance.Register<ZDOID, int, ZDOID, bool, bool>(OpenRpc, OnOpen);
+			ZRoutedRpc.instance.Register<ZDOID, ZDOID>(LetGoRpc, OnLetGo);
 		}
 
 		/// <summary>
@@ -247,60 +268,31 @@ namespace VikingVillages
 		/// </summary>
 		public static void Forget()
 		{
-			heldUntil.Clear();
+			CityGateHolds.Forget();
 			greetedAt.Clear();
 			grumbledAt.Clear();
 			remarks.Clear();
 			heldBack.Clear();
 			keptOpenFor.Clear();
-			keptShutOver.Clear();
+			guardedGates.Clear();
 			enemiesByGates.Clear();
-			doorsKept.Clear();
+			piecesKept.Clear();
 			openSince.Clear();
 			CityGateNavmesh.Forget();
 		}
 
 		/// <summary>
-		/// Checks whether one of a city's vikings still counts as passing through the gates at night, from when it last
-		/// noted it was (see PassingKey)
+		/// Works out whether a gate opens at night for one of a city's vikings passing through it - any with no enemy
+		/// outside the walls near that gate, and otherwise only one outside that's nearer the gate than the enemy is, so
+		/// it's in before the enemy is
 		/// </summary>
-		/// <param name="at">When it last noted it, in ZNet time ticks - 0 when it never has</param>
-		/// <param name="now">The time now, in ZNet time ticks</param>
-		/// <returns>True while it does</returns>
-		internal static bool StillPassing(long at, long now)
-		{
-			return(at != 0L && now - at < System.TimeSpan.FromSeconds(PassFresh).Ticks);
-		}
-
-		/// <summary>
-		/// Works out whether one of a city's vikings passing through the gates at night has them open for it - any with no
-		/// enemy outside the walls near a gate, and otherwise only one coming in that's nearer its gate than the enemy is
-		/// to the gate it's by, so it's in before the enemy is. The gates all open together, so an enemy by any of them
-		/// counts
-		/// </summary>
-		/// <param name="outside">Whether the viking is outside the walls, coming in, rather than heading out</param>
-		/// <param name="fromGate">How far the viking is from the gate nearest it, in meters</param>
-		/// <param name="enemyFromGate">How far the enemy nearest a gate is from it, in meters, or null with none near one</param>
-		/// <returns>True when it has</returns>
+		/// <param name="outside">Whether the viking is outside the walls</param>
+		/// <param name="fromGate">How far the viking is from the gate, in meters</param>
+		/// <param name="enemyFromGate">How far the enemy nearest the gate is from it, in meters, or null with none near it</param>
+		/// <returns>True when it does</returns>
 		internal static bool CountsPassing(bool outside, float fromGate, float? enemyFromGate)
 		{
 			return(!enemyFromGate.HasValue || (outside && fromGate < enemyFromGate.Value));
-		}
-
-		/// <summary>
-		/// Works out how far a point is from the nearest of a city's gates
-		/// </summary>
-		/// <param name="gates">Where the gates stand, in the city's coordinates</param>
-		/// <param name="point">The point, in the city's coordinates</param>
-		/// <returns>The distance, in meters</returns>
-		internal static float FromNearestGate(Vector2[] gates, Vector2 point)
-		{
-			float nearest = float.MaxValue;
-			foreach (Vector2 gate in gates)
-			{
-				nearest = Mathf.Min(nearest, Vector2.Distance(gate, point));
-			}
-			return(nearest);
 		}
 
 		/// <summary>
@@ -330,19 +322,17 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Finds which of the enemies near a city's gates (see EnemiesByGates) is nearest one
+		/// Finds which of the enemies near a city's gates (see EnemiesByGates) is nearest one of the gates, within
+		/// WayGateReach of it
 		/// </summary>
 		/// <param name="city">The city</param>
-		/// <param name="fromGate">Set to how far it is from that gate, in meters, or null with no enemy</param>
+		/// <param name="plan">Its plan</param>
+		/// <param name="gate">The gate's index</param>
+		/// <param name="fromGate">Set to how far it is from the gate, in meters, or null with no enemy</param>
 		/// <returns>The enemy, or null when there's none</returns>
-		internal static Character EnemyNearestGate(Village city, out float? fromGate)
+		internal static Character EnemyNearGate(Village city, CityPlan plan, int gate, out float? fromGate)
 		{
 			fromGate = null;
-			CityPlan plan = CityBuilder.PlanOf(city.Zdo);
-			if (plan == null)
-			{
-				return(null);
-			}
 			Vector3 anchor = city.Zdo.GetPosition();
 			Character nearest = null;
 			foreach (Character enemy in EnemiesByGates(city))
@@ -352,8 +342,8 @@ namespace VikingVillages
 					continue;
 				}
 				Vector3 at = enemy.transform.position;
-				float distance = FromNearestGate(plan.Walls.Gates, new Vector2(at.x - anchor.x, at.z - anchor.z));
-				if (!fromGate.HasValue || distance < fromGate.Value)
+				float distance = Vector2.Distance(plan.Walls.Gates[gate], new Vector2(at.x - anchor.x, at.z - anchor.z));
+				if (distance <= WayGateReach && (!fromGate.HasValue || distance < fromGate.Value))
 				{
 					nearest = enemy;
 					fromGate = distance;
@@ -363,40 +353,62 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Finds the enemy that keeps a city's gates from opening at night for one of its vikings outside the walls coming
-		/// in (see CountsPassing)
+		/// Finds the enemy that keeps one of a city's gates from opening at night for one of its vikings (see
+		/// CountsPassing)
 		/// </summary>
 		/// <param name="city">The city</param>
+		/// <param name="plan">Its plan</param>
+		/// <param name="gate">The gate's index</param>
 		/// <param name="position">Where the viking stands</param>
-		/// <returns>The enemy, or null when the gates open for the viking</returns>
-		internal static Character KeepsGatesShut(Village city, Vector3 position)
+		/// <param name="outside">Whether the viking is outside the walls</param>
+		/// <returns>The enemy, or null when the gate opens for the viking</returns>
+		internal static Character KeepsGateShut(Village city, CityPlan plan, int gate, Vector3 position, bool outside)
 		{
-			Character enemy = EnemyNearestGate(city, out float? enemyFromGate);
+			Character enemy = EnemyNearGate(city, plan, gate, out float? enemyFromGate);
 			if (enemy == null)
 			{
 				return(null);
 			}
 			Vector3 anchor = city.Zdo.GetPosition();
-			float fromGate = FromNearestGate(CityBuilder.PlanOf(city.Zdo).Walls.Gates, new Vector2(position.x - anchor.x, position.z - anchor.z));
-			return((CountsPassing(true, fromGate, enemyFromGate) ? null : enemy));
+			float fromGate = Vector2.Distance(plan.Walls.Gates[gate], new Vector2(position.x - anchor.x, position.z - anchor.z));
+			return((CountsPassing(outside, fromGate, enemyFromGate) ? null : enemy));
 		}
 
 		/// <summary>
-		/// Checks whether a point is within PassReach of any of a city's gates
+		/// Gets where one of a city's gates stands, in world space on the city's level ground
 		/// </summary>
-		/// <param name="gates">Where the gates stand, in the city's coordinates</param>
-		/// <param name="point">The point, in the city's coordinates</param>
-		/// <returns>True when it is</returns>
-		internal static bool NearGate(Vector2[] gates, Vector2 point)
+		/// <param name="city">The city</param>
+		/// <param name="plan">Its plan</param>
+		/// <param name="gate">The gate's index</param>
+		/// <returns>The gate's opening</returns>
+		internal static Vector3 GateAt(Village city, CityPlan plan, int gate)
 		{
-			foreach (Vector2 gate in gates)
+			Vector3 anchor = city.Zdo.GetPosition();
+			Vector2 at = plan.Walls.Gates[gate];
+			return(new Vector3(anchor.x + at.x, city.Zdo.GetFloat(CityAnchor.LevelKey, anchor.y), anchor.z + at.y));
+		}
+
+		/// <summary>
+		/// Finds which of a city's gates have a guard near to see a wave (see Guards), looking every EnemyLookInterval
+		/// seconds
+		/// </summary>
+		/// <param name="city">The city</param>
+		/// <param name="plan">Its plan</param>
+		/// <returns>Whether each gate has one, by its index</returns>
+		internal static bool[] Guarded(Village city, CityPlan plan)
+		{
+			ZDOID id = city.Zdo.m_uid;
+			if (guardedGates.TryGetValue(id, out KeyValuePair<float, bool[]> kept) && Time.time < kept.Key && kept.Value.Length == plan.Walls.Gates.Length)
 			{
-				if ((gate - point).sqrMagnitude <= PassReach * PassReach)
-				{
-					return(true);
-				}
+				return(kept.Value);
 			}
-			return(false);
+			bool[] guarded = new bool[plan.Walls.Gates.Length];
+			for (int gate = 0; gate < guarded.Length; gate++)
+			{
+				guarded[gate] = (Guards(city, GateAt(city, plan, gate)).Count > 0);
+			}
+			guardedGates[id] = new KeyValuePair<float, bool[]>(Time.time + EnemyLookInterval, guarded);
+			return(guarded);
 		}
 
 		/// <summary>
@@ -442,20 +454,63 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Works out whether a city's gates should be open - by day, from 6:00 until night falls, unless a raid is on,
-		/// while one of its vikings is near a gate on its way through them at night, or is outside at all through a raid,
-		/// while they're held open for a player, and through a raid once every archer has run out of arrows, so its
-		/// vikings go out to fight (see CityRaid)
+		/// Works out which of a city's gates should be open - all of them by day, from 6:00 until night falls, unless a raid
+		/// is on, and through a raid while one of its vikings is outside, any gate is held open for a player, or every
+		/// archer has run out of arrows, so its vikings go out to fight (see CityRaid) - and at night outside a raid, only
+		/// those held open for someone who waved (see CityGateHolds)
+		/// </summary>
+		/// <param name="gates">How many gates it has</param>
+		/// <param name="day">Whether it's day</param>
+		/// <param name="raid">Whether a raid is on the city</param>
+		/// <param name="held">The gates held open, a bit for each</param>
+		/// <param name="anyoneOut">Whether one of its vikings is outside</param>
+		/// <param name="sally">Whether its vikings go out to fight the raid</param>
+		/// <returns>The gates that should, a bit for each</returns>
+		internal static int ShouldBeOpen(int gates, bool day, bool raid, int held, bool anyoneOut = false, bool sally = false)
+		{
+			if (!day && !raid)
+			{
+				return(held);
+			}
+			bool all = (raid ? (anyoneOut || held != 0 || sally) : true);
+			return(all ? (1 << gates) - 1 : 0);
+		}
+
+		/// <summary>
+		/// Works out whether a city's gates all move together - by day, through a raid, and afterward until they've all shut
+		/// for the night, unless one of them is to open for someone first
 		/// </summary>
 		/// <param name="day">Whether it's day</param>
 		/// <param name="raid">Whether a raid is on the city</param>
-		/// <param name="anyoneOut">Whether one of its vikings is kept the gates open for</param>
-		/// <param name="held">Whether they're held open for a player</param>
-		/// <param name="sally">Whether its vikings go out to fight the raid</param>
-		/// <returns>True when they should</returns>
-		internal static bool ShouldBeOpen(bool day, bool raid, bool anyoneOut, bool held, bool sally = false)
+		/// <param name="was">Whether they moved together at the last look</param>
+		/// <param name="allShut">Whether every piece of them is shut</param>
+		/// <param name="open">The gates that should be open, a bit for each</param>
+		/// <returns>True when they do, false when each gate's guards see to their own</returns>
+		internal static bool MovesTogether(bool day, bool raid, bool was, bool allShut, int open)
 		{
-			return((day && !raid) || anyoneOut || held || (raid && sally));
+			return(day || raid || (was && !allShut && open == 0));
+		}
+
+		/// <summary>
+		/// Checks whether a point is in a gate's gateway - between the ends of its drawbridge's sides, from GatewayIn inside
+		/// the walls' line, past where its Darkwood Gates' ends swing, out to the moat, and under the walkway
+		/// </summary>
+		/// <param name="line">The walls' line</param>
+		/// <param name="gate">Where the gate stands on the line</param>
+		/// <param name="moatFrom">How far out from the line the moat's near bank is, in meters</param>
+		/// <param name="point">The point, in the city's coordinates</param>
+		/// <param name="rise">How far above the city's ground it is, in meters</param>
+		/// <returns>True when it is</returns>
+		internal static bool InGateway(CityLayout.Box line, Vector2 gate, float moatFrom, Vector2 point, float rise)
+		{
+			int side = CityMoat.SideOf(line, gate);
+			if (side < 0 || rise > GatewayRise)
+			{
+				return(false);
+			}
+			Vector2 offset = point - gate;
+			float outward = Vector2.Dot(offset, CityLayout.Sides[side]);
+			return(outward >= -GatewayIn && outward <= moatFrom && Mathf.Abs(Vector2.Dot(offset, CityWalls.AxisOf(side))) <= CityPlan.DrawbridgeHalf);
 		}
 
 		/// <summary>
@@ -546,10 +601,9 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Works out whether a city's gates should be open, noting it on its anchor for a gate guard to open or close them
+		/// Works out which of a city's gates should be open, noting it on its anchor for a gate guard to open or close them
 		/// (see WantOpenKey), or the first time, once every gate piece is loaded, opening or closing them itself unless
-		/// someone on or under a drawbridge holds them - and holds them open for a player who asked until HoldOpen after
-		/// they've opened
+		/// someone on or under a drawbridge holds them
 		/// </summary>
 		/// <param name="zdo">The city's anchor's ZDO</param>
 		private static void Check(ZDO zdo)
@@ -566,73 +620,104 @@ namespace VikingVillages
 			bool anyoneOut = false;
 			bool sally = false;
 			ZDO outside = null;
-			if (!day || raid)
+			if (raid)
 			{
 				List<ZDO> zdos = new List<ZDO>();
 				VillageRespawn.ZdosNear(anchor, village.Radius + VillagePortals.FarmMatch, zdos);
 				float level = zdo.GetFloat(CityAnchor.LevelKey, anchor.y);
-				long now = ZNet.instance.GetTime().Ticks;
-				System.Predicate<ZDO> pastWalls = (ZDO other) => ShutOut(plan.Walls.Line, plan.MoatFrom, new Vector2(other.GetPosition().x - anchor.x, other.GetPosition().z - anchor.z), other.GetPosition().y - level);
-				if (!raid)
-				{
-					// At night they stay open only for one near a gate on its way through, and any farther off waves to be let
-					// in once it gets there - and with an enemy near a gate, only for one coming in ahead of it
-					Character enemy = EnemyNearestGate(village, out float? enemyFromGate);
-					System.Predicate<ZDO> counts = (ZDO other) => CountsPassing(pastWalls(other), FromNearestGate(plan.Walls.Gates, new Vector2(other.GetPosition().x - anchor.x, other.GetPosition().z - anchor.z)), enemyFromGate);
-					List<ZDO> passing = zdos.FindAll((ZDO other) => CityFolk.IsTownsfolk(other) && StillPassing(other.GetLong(PassingKey), now));
-					outside = passing.Find(counts);
-					NoteKeptShut(zdo.m_uid, anchor, passing.Find((ZDO other) => !counts(other)), enemy, enemyFromGate);
-				}
-				else
-				{
-					// Through a raid they stay open until everyone is in
-					outside = zdos.Find((ZDO other) => CityFolk.IsTownsfolk(other) && pastWalls(other));
-				}
+				// They stay open until everyone is in
+				outside = zdos.Find((ZDO other) => CityFolk.IsTownsfolk(other) && ShutOut(plan.Walls.Line, plan.MoatFrom, new Vector2(other.GetPosition().x - anchor.x, other.GetPosition().z - anchor.z), other.GetPosition().y - level));
 				anyoneOut = (outside != null);
-				if (raid)
-				{
-					// Once every archer has run out of arrows, the gates open and the city's vikings go out to fight
-					List<ZDO> archers = zdos.FindAll((ZDO other) => CityFolk.IsTownsfolk(other) && other.GetBool(CityRaid.BowKey));
-					sally = CityRaid.AllOutOfArrows(archers.Count, archers.FindAll((ZDO other) => other.GetBool(CityRaid.NoArrowsKey)).Count);
-				}
+				// Once every archer has run out of arrows, the gates open and the city's vikings go out to fight
+				List<ZDO> archers = zdos.FindAll((ZDO other) => CityFolk.IsTownsfolk(other) && other.GetBool(CityRaid.BowKey));
+				sally = CityRaid.AllOutOfArrows(archers.Count, archers.FindAll((ZDO other) => other.GetBool(CityRaid.NoArrowsKey)).Count);
 			}
-			NoteKeptOpen(zdo.m_uid, anchor, outside, raid);
+			NoteKeptOpen(zdo.m_uid, anchor, outside);
 			if (zdo.GetBool(CityRaid.SallyKey) != sally)
 			{
 				zdo.Set(CityRaid.SallyKey, sally);
 				Plugin.Log.LogInfo("City: the vikings of the city at " + Coords.Of(anchor) + (sally ? " go out to fight the raid, out of arrows" : " stay inside the walls"));
 			}
-			bool held = (heldUntil.TryGetValue(zdo.m_uid, out float until) && Time.time < until);
-			// The gates are held open for a player from when they've opened, however long a guard took to get to them
-			if (held)
+			int gates = plan.Walls.Gates.Length;
+			Pieces pieces = PiecesOf(zdo, plan);
+			int held = 0;
+			if (day && !raid)
 			{
-				List<Door> doors = DoorsOf(zdo, plan);
-				if (doors == null || !AllAre(doors, true))
-				{
-					heldUntil[zdo.m_uid] = Time.time + HoldOpen;
-				}
+				CityGateHolds.Clear(zdo.m_uid);
 			}
-			bool open = ShouldBeOpen(day, raid, anyoneOut, held, sally);
-			bool first = (zdo.GetLong(WantedAtKey) == 0L);
-			if (!first && zdo.GetBool(WantOpenKey) == open)
+			else
+			{
+				held = CityGateHolds.Wanted(village, plan, raid, (int gate) => pieces != null && AllAre((raid ? pieces.All : pieces.ByGate[gate]), true));
+			}
+			int open = ShouldBeOpen(gates, day, raid, held, anyoneOut, sally);
+			bool first = (WantedAt(zdo, gates) == 0L);
+			// A city just built starts with its gates as they should be, before its guards have taken their posts
+			if (first && pieces == null)
 			{
 				return;
 			}
-			// A city just built starts with its gates as they should be, before its guards have taken their posts
-			List<Door> startDoors = (first ? DoorsOf(zdo, plan) : null);
-			if (first && startDoors == null)
+			bool was = zdo.GetBool(TogetherKey);
+			bool together = MovesTogether(day, raid, was, pieces != null && AllAre(pieces.All, false), open);
+			if (together != was)
+			{
+				zdo.Set(TogetherKey, together);
+			}
+			int wanted = zdo.GetInt(WantOpenKey);
+			if (!first && wanted == open)
 			{
 				return;
 			}
 			zdo.Set(WantOpenKey, open);
-			zdo.Set(WantedAtKey, ZNet.instance.GetTime().Ticks);
-			if (first && HeldBy(village, open) == null)
+			for (int gate = 0; gate < gates; gate++)
 			{
-				int moved = SetAll(startDoors, open, anchor);
-				Plugin.Log.LogInfo("City: the gates of the city at " + Coords.Of(anchor) + " start " + (open ? "open" : "shut") + ", moving " + moved + " of their " + startDoors.Count + " pieces");
+				if (first || WantsOpen(wanted, gate) != WantsOpen(open, gate))
+				{
+					zdo.Set(WantedAtKeys[gate], ZNet.instance.GetTime().Ticks);
+					if (!first && !together)
+					{
+						string work = (WantsOpen(open, gate) ? "open" : "close");
+						Plugin.Log.LogInfo("City: the gate at " + Coords.Of(GateAt(village, plan, gate)) + " of the city at " + Coords.Of(anchor) + " should " + work + " at night, for its guard to " + work + " it");
+					}
+				}
+			}
+			if (first && HeldBy(village, plan, pieces.All, -1, open != 0, null) == null)
+			{
+				int moved = SetAll(pieces.All, open != 0, anchor);
+				Plugin.Log.LogInfo("City: the gates of the city at " + Coords.Of(anchor) + " start " + ((open != 0) ? "open" : "shut") + ", moving " + moved + " of their " + pieces.All.Count + " pieces");
 				return;
 			}
-			Plugin.Log.LogInfo("City: the gates of the city at " + Coords.Of(anchor) + " should " + (open ? "open" : "close") + (raid ? " for a raid" : "") + (held ? " for a player" : "") + ", for a gate guard to " + (open ? "open" : "close") + " them");
+			if (first || together)
+			{
+				string work = ((open != 0) ? "open" : "close");
+				Plugin.Log.LogInfo("City: the gates of the city at " + Coords.Of(anchor) + " should " + work + (raid ? " for a raid" : "") + ((held != 0) ? " for a player" : "") + ", for a gate guard to " + work + " them");
+			}
+		}
+
+		/// <summary>
+		/// Checks whether a gate should be open, by the gates that should (see WantOpenKey)
+		/// </summary>
+		/// <param name="open">The gates that should, a bit for each</param>
+		/// <param name="gate">The gate's index</param>
+		/// <returns>True when it should</returns>
+		internal static bool WantsOpen(int open, int gate)
+		{
+			return((open & (1 << gate)) != 0);
+		}
+
+		/// <summary>
+		/// Gets when it was last set whether any of a city's gates should be open
+		/// </summary>
+		/// <param name="zdo">The city's anchor's ZDO</param>
+		/// <param name="gates">How many gates it has</param>
+		/// <returns>The time, in ZNet time ticks, or 0 before it ever was</returns>
+		private static long WantedAt(ZDO zdo, int gates)
+		{
+			long latest = 0L;
+			for (int gate = 0; gate < gates; gate++)
+			{
+				latest = System.Math.Max(latest, zdo.GetLong(WantedAtKeys[gate]));
+			}
+			return(latest);
 		}
 
 		/// <summary>
@@ -648,37 +733,58 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Finds a city's gate pieces, kept from the last time while every one is still loaded, so a piece built back
-		/// after it broke is found again
+		/// after it broke is found again, each with the gate it stands nearest
 		/// </summary>
 		/// <param name="anchorZdo">The city's anchor's ZDO</param>
 		/// <param name="plan">The city's plan</param>
 		/// <returns>The pieces, or null while not all of them are loaded</returns>
-		private static List<Door> DoorsOf(ZDO anchorZdo, CityPlan plan)
+		private static Pieces PiecesOf(ZDO anchorZdo, CityPlan plan)
 		{
-			if (doorsKept.TryGetValue(anchorZdo.m_uid, out List<Door> kept) && kept.TrueForAll((Door door) => door != null && door.m_nview != null && door.m_nview.IsValid()))
+			if (piecesKept.TryGetValue(anchorZdo.m_uid, out Pieces kept) && kept.All.TrueForAll((Door door) => door != null && door.m_nview != null && door.m_nview.IsValid()))
 			{
 				return(kept);
 			}
-			List<Door> doors = Doors(plan, anchorZdo.GetPosition());
+			Vector3 anchor = anchorZdo.GetPosition();
+			List<Door> doors = Doors(plan, anchor);
 			if (doors == null)
 			{
-				doorsKept.Remove(anchorZdo.m_uid);
+				piecesKept.Remove(anchorZdo.m_uid);
 				return(null);
 			}
-			doorsKept[anchorZdo.m_uid] = doors;
-			return(doors);
+			Pieces pieces = new Pieces { All = doors };
+			Vector2[] gates = plan.Walls.Gates;
+			for (int gate = 0; gate < gates.Length; gate++)
+			{
+				int index = gate;
+				pieces.ByGate.Add(doors.FindAll((Door door) => CityGateWait.GateFor(gates, gates.Length, new Vector2(door.transform.position.x - anchor.x, door.transform.position.z - anchor.z)) == index));
+			}
+			piecesKept[anchorZdo.m_uid] = pieces;
+			return(pieces);
 		}
 
 		/// <summary>
-		/// Checks whether the guard of a gate's place opens or closes the gates - the one on the ground at once, and the
-		/// one on the wall once they've waited BackupAfter for that one
+		/// Checks whether a gate guard opens or closes a gate waiting for it - the one on the ground at the gate at once,
+		/// and the one on the wall once it has waited BackupAfter for that one, or at once while that one is away. A guard
+		/// of another gate only does once it has waited OthersAfter for both
 		/// </summary>
+		/// <param name="own">Whether it's the guard's own gate, or all the gates move together</param>
 		/// <param name="place">The guard's place at its gate, 0 on the ground or 1 on the wall</param>
-		/// <param name="waited">How long the gates have waited to be opened or closed, in seconds</param>
+		/// <param name="waited">How long the gate has waited to be opened or closed, in seconds</param>
+		/// <param name="groundAway">Whether the guard on the ground is away from the gate</param>
 		/// <returns>True when it does</returns>
-		internal static bool WorksGates(int place, double waited)
+		internal static bool WorksGates(bool own, int place, double waited, bool groundAway)
 		{
-			return(place == 0 || waited >= BackupAfter);
+			return(own ? (place == 0 || groundAway || waited >= BackupAfter) : (waited >= OthersAfter));
+		}
+
+		/// <summary>
+		/// Checks whether a city's gates all move together now (see MovesTogether)
+		/// </summary>
+		/// <param name="city">The city</param>
+		/// <returns>True when they do, false when each gate's guards see to their own</returns>
+		internal static bool Together(Village city)
+		{
+			return(city.Zdo.GetBool(TogetherKey));
 		}
 
 		/// <summary>
@@ -702,33 +808,47 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Checks whether a city's gates are waiting for a guard to open or close them - any of their pieces isn't as
-		/// the city's anchor says they should be (see WantOpenKey), one built back after it broke among them, which comes
-		/// back shut
+		/// Checks whether one of a city's gates is waiting for a guard to open or close it, or any of them while they all
+		/// move together (see Together) - any of its pieces isn't as the city's anchor says it should be (see
+		/// WantOpenKey), one built back after it broke among them, which comes back shut
 		/// </summary>
 		/// <param name="city">The city</param>
-		/// <param name="open">Set to whether they should be open</param>
+		/// <param name="gate">The gate's index</param>
+		/// <param name="open">Set to whether it should be open</param>
 		/// <param name="waited">Set to how long since that was set, in seconds</param>
-		/// <returns>True when they are, false too while not all the pieces are loaded</returns>
-		internal static bool NeedsWorking(Village city, out bool open, out double waited)
+		/// <returns>True when it is, false too while not all the pieces are loaded</returns>
+		internal static bool NeedsWorking(Village city, int gate, out bool open, out double waited)
 		{
 			open = false;
 			waited = 0.0;
 			ZDO zdo = ((city != null) ? city.Zdo : null);
-			if (zdo == null || ZNet.instance == null)
+			CityPlan plan = ((zdo != null) ? CityBuilder.PlanOf(zdo) : null);
+			if (plan == null || ZNet.instance == null)
 			{
 				return(false);
 			}
-			long at = zdo.GetLong(WantedAtKey);
-			CityPlan plan = CityBuilder.PlanOf(zdo);
-			if (at == 0L || plan == null)
+			long at = (Together(city) ? WantedAt(zdo, plan.Walls.Gates.Length) : zdo.GetLong(WantedAtKeys[gate]));
+			if (at == 0L)
 			{
 				return(false);
 			}
-			open = zdo.GetBool(WantOpenKey);
+			open = WantsOpen(zdo.GetInt(WantOpenKey), gate);
 			waited = (ZNet.instance.GetTime() - new System.DateTime(at)).TotalSeconds;
-			List<Door> doors = DoorsOf(zdo, plan);
-			return(doors != null && !AllAre(doors, open));
+			Pieces pieces = PiecesOf(zdo, plan);
+			return(pieces != null && !AllAre(Worked(city, pieces, gate), open));
+		}
+
+		/// <summary>
+		/// Gets the pieces a guard working a gate moves - the gate's own, or every gate's while they all move together
+		/// (see Together)
+		/// </summary>
+		/// <param name="city">The city</param>
+		/// <param name="pieces">Its gate pieces</param>
+		/// <param name="gate">The gate's index</param>
+		/// <returns>The pieces</returns>
+		private static List<Door> Worked(Village city, Pieces pieces, int gate)
+		{
+			return(Together(city) ? pieces.All : pieces.ByGate[gate]);
 		}
 
 		/// <summary>
@@ -745,11 +865,12 @@ namespace VikingVillages
 			why = null;
 			ZDO zdo = ((city != null) ? city.Zdo : null);
 			CityPlan plan = ((zdo != null) ? CityBuilder.PlanOf(zdo) : null);
-			List<Door> doors = ((plan != null) ? DoorsOf(zdo, plan) : null);
-			if (doors == null)
+			Pieces pieces = ((plan != null) ? PiecesOf(zdo, plan) : null);
+			if (pieces == null)
 			{
 				return(true);
 			}
+			List<Door> doors = pieces.All;
 			if (!AllAre(doors, true))
 			{
 				openSince.Remove(zdo.m_uid);
@@ -758,7 +879,7 @@ namespace VikingVillages
 			}
 			// The anchor notes a new time whenever the gates are to close or open, so with a new one they may have closed and
 			// opened again unseen, and count as opened when they're first seen open after it
-			long wantedAt = zdo.GetLong(WantedAtKey);
+			long wantedAt = WantedAt(zdo, plan.Walls.Gates.Length);
 			if (!openSince.TryGetValue(zdo.m_uid, out KeyValuePair<long, float> seen) || seen.Key != wantedAt)
 			{
 				seen = new KeyValuePair<long, float>(wantedAt, Time.time);
@@ -781,22 +902,43 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Finds why a city's gates can't open or close now - someone stands on a lowered drawbridge, which holds them as
-		/// they are until they step off, with the guards shouting at a player, or, for opening, someone stands where a
-		/// raised one would come down and crush them - writing it in the log once each time they're held
+		/// Finds why a guard working a gate can't open or close it now, or all of them while they move together (see
+		/// Worked)
 		/// </summary>
 		/// <param name="city">The city</param>
-		/// <param name="open">True when they're to open</param>
+		/// <param name="gate">The gate's index</param>
+		/// <param name="open">True when it's to open</param>
+		/// <param name="guard">The guard working it</param>
 		/// <returns>Why, or null when they can</returns>
-		internal static string HeldBy(Village city, bool open)
+		internal static string HeldBy(Village city, int gate, bool open, Character guard)
 		{
 			ZDO zdo = ((city != null) ? city.Zdo : null);
 			CityPlan plan = ((zdo != null) ? CityBuilder.PlanOf(zdo) : null);
-			List<Door> doors = ((plan != null) ? DoorsOf(zdo, plan) : null);
-			if (doors == null)
+			Pieces pieces = ((plan != null) ? PiecesOf(zdo, plan) : null);
+			if (pieces == null)
 			{
 				return("not all of their pieces are loaded");
 			}
+			return(HeldBy(city, plan, Worked(city, pieces, gate), (Together(city) ? -1 : gate), open, guard));
+		}
+
+		/// <summary>
+		/// Finds why some of a city's gate pieces can't open or close now - someone stands on a lowered drawbridge, which
+		/// holds them as they are until they step off, with the guards shouting at a player, for opening, someone stands
+		/// where a raised one would come down and crush them, or for closing at night outside a raid, someone is in the
+		/// gateway - writing it in the log once each time they're held
+		/// </summary>
+		/// <param name="city">The city</param>
+		/// <param name="plan">Its plan</param>
+		/// <param name="doors">The pieces</param>
+		/// <param name="gate">The index of the gate they're of, or -1 for every gate's</param>
+		/// <param name="open">True when they're to open</param>
+		/// <param name="guard">The guard working them, who may stand in the gateway, or null for none</param>
+		/// <returns>Why, or null when they can</returns>
+		private static string HeldBy(Village city, CityPlan plan, List<Door> doors, int gate, bool open, Character guard)
+		{
+			ZDO zdo = city.Zdo;
+			KeyValuePair<ZDOID, int> held = new KeyValuePair<ZDOID, int>(zdo.m_uid, gate);
 			Vector3 anchor = zdo.GetPosition();
 			foreach (Door door in doors)
 			{
@@ -804,10 +946,10 @@ namespace VikingVillages
 				if (standing != null)
 				{
 					string why = TestLog.Name(standing, "F1") + " stands on the drawbridge at " + Coords.Of(door.transform.position, "F1");
-					HoldBack(zdo.m_uid, anchor, "as they are - " + why);
+					HoldBack(held, anchor, "as they are - " + why);
 					if (standing is Player)
 					{
-						Grumble(zdo.m_uid, door.transform.position);
+						Grumble(city, door.transform.position);
 					}
 					return(why);
 				}
@@ -824,63 +966,104 @@ namespace VikingVillages
 					if (under != null)
 					{
 						string why = TestLog.Name(under, "F1") + " stands where the drawbridge at " + Coords.Of(door.transform.position, "F1") + " comes down";
-						HoldBack(zdo.m_uid, anchor, "shut - " + why);
+						HoldBack(held, anchor, "shut - " + why);
 						return(why);
 					}
 				}
 			}
-			heldBack.Remove(zdo.m_uid);
+			else if (EnvMan.IsNight() && !VillageRaids.On(city))
+			{
+				Character crossing = InGateways(city, plan, gate, guard);
+				if (crossing != null)
+				{
+					string why = TestLog.Name(crossing, "F1") + " is in the gateway";
+					HoldBack(held, anchor, "open - " + why);
+					return(why);
+				}
+			}
+			heldBack.Remove(held);
 			return(null);
 		}
 
 		/// <summary>
-		/// Has a gate guard open or close every piece of a city's gates together, as it works one of them - unless
-		/// they're held as they are (see HeldBy)
+		/// Finds a player or living viking in the gateway of one of a city's gates, or of any of them (see InGateway)
 		/// </summary>
 		/// <param name="city">The city</param>
-		/// <param name="open">True to open them</param>
-		/// <param name="guard">The guard working them</param>
-		/// <returns>Why they didn't move, or null when they did</returns>
-		internal static string Work(Village city, bool open, Character guard)
+		/// <param name="plan">Its plan</param>
+		/// <param name="gate">The gate's index, or -1 for any</param>
+		/// <param name="guard">The guard working the gate, who doesn't count</param>
+		/// <returns>The one there, or null when there's none</returns>
+		private static Character InGateways(Village city, CityPlan plan, int gate, Character guard)
 		{
-			string why = HeldBy(city, open);
+			Vector3 anchor = city.Zdo.GetPosition();
+			float level = city.Zdo.GetFloat(CityAnchor.LevelKey, anchor.y);
+			foreach (Character character in Character.GetAllCharacters())
+			{
+				if (character == null || character == guard || character.IsDead() || !(character is Player || VikingCore.IsLivingViking(character)))
+				{
+					continue;
+				}
+				Vector3 at = character.transform.position;
+				Vector2 here = new Vector2(at.x - anchor.x, at.z - anchor.z);
+				for (int i = 0; i < plan.Walls.Gates.Length; i++)
+				{
+					if ((gate < 0 || i == gate) && InGateway(plan.Walls.Line, plan.Walls.Gates[i], plan.MoatFrom, here, at.y - level))
+					{
+						return(character);
+					}
+				}
+			}
+			return(null);
+		}
+
+		/// <summary>
+		/// Has a gate guard open or close every piece of a gate together, or of all the city's gates while they move
+		/// together (see Worked) - unless they're held as they are (see HeldBy)
+		/// </summary>
+		/// <param name="city">The city</param>
+		/// <param name="gate">The gate's index</param>
+		/// <param name="open">True to open it</param>
+		/// <param name="guard">The guard working it</param>
+		/// <returns>Why it didn't move, or null when it did</returns>
+		internal static string Work(Village city, int gate, bool open, Character guard)
+		{
+			string why = HeldBy(city, gate, open, guard);
 			if (why != null)
 			{
 				return(why);
 			}
 			ZDO zdo = city.Zdo;
-			List<Door> doors = DoorsOf(zdo, CityBuilder.PlanOf(zdo));
+			CityPlan plan = CityBuilder.PlanOf(zdo);
+			List<Door> doors = Worked(city, PiecesOf(zdo, plan), gate);
 			int moved = SetAll(doors, open, zdo.GetPosition());
-			Plugin.Log.LogInfo("City: " + TestLog.Name(guard) + " " + (open ? "opened" : "closed") + " the gates of the city at " + Coords.Of(zdo.GetPosition()) + ", moving " + moved + " of their " + doors.Count + " pieces");
-			TestLog.Count("City", "Gate guards " + (open ? "opened" : "closed") + " the gates");
+			string which = (Together(city) ? "the gates" : "the gate at " + Coords.Of(GateAt(city, plan, gate)));
+			Plugin.Log.LogInfo("City: " + TestLog.Name(guard) + " " + (open ? "opened " : "closed ") + which + " of the city at " + Coords.Of(zdo.GetPosition()) + ", moving " + moved + " of " + doors.Count + " pieces");
+			TestLog.Count("City", "Gate guards " + (open ? "opened " : "closed ") + (Together(city) ? "the gates" : "their gate at night"));
 			return(null);
 		}
 
 		/// <summary>
-		/// Writes in the log that a city's gates are held for someone on or under a drawbridge, once each time they're
-		/// held
+		/// Writes in the log that a gate, or all of a city's, are held for someone in the way, once each time they're held
 		/// </summary>
-		/// <param name="city">The city's anchor</param>
-		/// <param name="anchor">Where its anchor stands</param>
+		/// <param name="held">The city's anchor and the gate's index, or -1 for all of them</param>
+		/// <param name="anchor">Where the anchor stands</param>
 		/// <param name="why">How they're held and for whom, like "shut - Ylva at (...) stands where ..."</param>
-		private static void HoldBack(ZDOID city, Vector3 anchor, string why)
+		private static void HoldBack(KeyValuePair<ZDOID, int> held, Vector3 anchor, string why)
 		{
-			if (heldBack.Add(city))
+			if (heldBack.Add(held))
 			{
 				Plugin.Log.LogInfo("City: holds the gates of the city at " + Coords.Of(anchor) + " " + why);
 			}
 		}
 
 		/// <summary>
-		/// Writes in the log which of a city's vikings its gates are kept open for at night or through a raid, once each
-		/// time that changes
+		/// Writes in the log which of a city's vikings its gates are kept open for through a raid, once each time that
+		/// changes
 		/// </summary>
 		/// <param name="city">The city's anchor</param>
 		/// <param name="anchor">Where its anchor stands</param>
-		/// <param name="outside">The viking outside the walls through a raid or passing through the gates at night, or null
-		/// when there's none</param>
-		/// <param name="raid">Whether a raid is on the city</param>
-		private static void NoteKeptOpen(ZDOID city, Vector3 anchor, ZDO outside, bool raid)
+		/// <param name="outside">The viking outside the walls through a raid, or null when there's none</param>
+		private static void NoteKeptOpen(ZDOID city, Vector3 anchor, ZDO outside)
 		{
 			if (outside == null)
 			{
@@ -892,42 +1075,12 @@ namespace VikingVillages
 				return;
 			}
 			keptOpenFor[city] = outside.m_uid;
-			string why = (raid ? "outside the walls" : "on their way through" + (outside.GetBool(CityLateWork.WorkingLateKey) ? ", working late" : ""));
-			Plugin.Log.LogInfo("City: keeps the gates of the city at " + Coords.Of(anchor) + " open " + (raid ? "through a raid" : "at night") + " for " + TestLog.Name(outside) + " at " + Coords.Of(outside.GetPosition(), "F1") + ", " + why);
-		}
-
-		/// <summary>
-		/// Writes in the log which of a city's vikings passing through its gates at night they aren't kept open for, and
-		/// the enemy near a gate they're kept shut over (see CountsPassing), once each time either changes
-		/// </summary>
-		/// <param name="city">The city's anchor</param>
-		/// <param name="anchor">Where its anchor stands</param>
-		/// <param name="passing">The viking, or null when there's none</param>
-		/// <param name="enemy">The enemy nearest a gate, or null when there's none</param>
-		/// <param name="enemyFromGate">How far the enemy is from that gate, in meters, or null with none</param>
-		private static void NoteKeptShut(ZDOID city, Vector3 anchor, ZDO passing, Character enemy, float? enemyFromGate)
-		{
-			if (passing == null || enemy == null)
-			{
-				keptShutOver.Remove(city);
-				return;
-			}
-			KeyValuePair<ZDOID, ZDOID> over = new KeyValuePair<ZDOID, ZDOID>(passing.m_uid, enemy.GetZDOID());
-			if (keptShutOver.TryGetValue(city, out KeyValuePair<ZDOID, ZDOID> kept) && kept.Equals(over))
-			{
-				return;
-			}
-			keptShutOver[city] = over;
-			if (TestLog.On || Player.m_debugMode)
-			{
-				Plugin.Log.LogInfo("City: doesn't keep the gates of the city at " + Coords.Of(anchor) + " open at night for " + TestLog.Name(passing) + " at " + Coords.Of(passing.GetPosition(), "F1") + ", with " + TestLog.Name(enemy) + ", " + enemyFromGate.GetValueOrDefault().ToString("F0") + "m from a gate");
-			}
-			TestLog.Count("City", "Vikings passing at night the gates weren't kept open for, an enemy near one");
+			Plugin.Log.LogInfo("City: keeps the gates of the city at " + Coords.Of(anchor) + " open through a raid for " + TestLog.Name(outside) + " at " + Coords.Of(outside.GetPosition(), "F1") + ", outside the walls");
 		}
 
 		/// <summary>
 		/// Checks whether a door is one the vikings leave alone - any drawbridge, which crushes whoever stands where its
-		/// deck comes down, and every piece of a city's gates, which move only all together (see CityGates)
+		/// deck comes down, and every piece of a city's gates, which only a guard working them moves (see CityGates)
 		/// </summary>
 		/// <param name="door">The door</param>
 		/// <returns>True when it is</returns>
@@ -1050,15 +1203,16 @@ namespace VikingVillages
 		/// Has the guard nearest a drawbridge a player stands on shout at them, at most every GrumbleAgain for each city -
 		/// and now and then the next guard remark on it a moment later
 		/// </summary>
-		/// <param name="anchor">The city's anchor</param>
+		/// <param name="city">The city</param>
 		/// <param name="bridge">Where the drawbridge stands</param>
-		private static void Grumble(ZDOID anchor, Vector3 bridge)
+		private static void Grumble(Village city, Vector3 bridge)
 		{
+			ZDOID anchor = city.Zdo.m_uid;
 			if (grumbledAt.TryGetValue(anchor, out float at) && Time.time - at < GrumbleAgain)
 			{
 				return;
 			}
-			List<Character> guards = Guards(bridge);
+			List<Character> guards = Guards(city, bridge);
 			if (guards.Count == 0)
 			{
 				return;
@@ -1402,18 +1556,37 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Finds the Watch vikings of a city near a gate, nearest first
+		/// Finds the Watch vikings of a city near a gate, nearest first - inside the walls or up on them, not out past them
+		/// with a Farmer
 		/// </summary>
+		/// <param name="city">The city</param>
 		/// <param name="gate">The gate's opening</param>
+		/// <param name="waver">One waving at the gate, who doesn't see to it themselves, or null for none</param>
 		/// <returns>The guards</returns>
-		private static List<Character> Guards(Vector3 gate)
+		private static List<Character> Guards(Village city, Vector3 gate, Character waver = null)
 		{
 			List<Character> guards = new List<Character>();
+			CityPlan plan = CityBuilder.PlanOf(city.Zdo);
+			if (plan == null)
+			{
+				return(guards);
+			}
+			Vector3 anchor = city.Zdo.GetPosition();
+			float level = city.Zdo.GetFloat(CityAnchor.LevelKey, anchor.y);
 			foreach (Character character in Character.GetAllCharacters())
 			{
+				if (character == null || character == waver || Utils.DistanceXZ(character.transform.position, gate) > GuardReach)
+				{
+					continue;
+				}
 				ZNetView view = character.GetComponent<ZNetView>();
 				ZDO zdo = ((view != null && view.IsValid()) ? view.GetZDO() : null);
-				if (zdo != null && !character.IsDead() && CityFolk.IsTownsfolk(zdo) && CityProfessions.Of(zdo) == CityProfessions.Profession.Watch && Utils.DistanceXZ(character.transform.position, gate) <= GuardReach)
+				if (zdo == null || character.IsDead() || !CityFolk.IsTownsfolk(zdo) || CityProfessions.Of(zdo) != CityProfessions.Profession.Watch)
+				{
+					continue;
+				}
+				Vector3 at = character.transform.position;
+				if (!ShutOut(plan.Walls.Line, plan.MoatFrom, new Vector2(at.x - anchor.x, at.z - anchor.z), at.y - level))
 				{
 					guards.Add(character);
 				}
@@ -1465,7 +1638,7 @@ namespace VikingVillages
 			{
 				return;
 			}
-			List<Character> guards = Guards(gate);
+			List<Character> guards = Guards(city, gate);
 			if (guards.Count == 0)
 			{
 				return;
@@ -1477,9 +1650,9 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Has the guards let in the local player waving outside a city's closed gate at night - the nearest guard calls to
-		/// the next one to open the gates, and they're held open for a while. A wave within WaveLogReach of a city's gate
-		/// is written to the log with what came of it (see WaveRefusal)
+		/// Has the guards let in the local player waving outside a city's gate at night - the nearest guard calls to the
+		/// next one to open that gate, and it's held open for them (see CityGateHolds). A wave within WaveLogReach of a
+		/// city's gate is written to the log with what came of it (see WaveRefusal)
 		/// </summary>
 		/// <param name="player">The local player</param>
 		/// <returns>True when a guard saw it</returns>
@@ -1490,7 +1663,7 @@ namespace VikingVillages
 				return(false);
 			}
 			float distance = Utils.DistanceXZ(gate, player.transform.position);
-			string why = LetIn(city, gate, player.transform.position, player.GetPlayerName());
+			string why = LetThrough(city, GateNear(city, gate), gate, player, player.GetPlayerName(), false);
 			if (why != null && distance <= WaveLogReach)
 			{
 				Plugin.Log.LogInfo("City: " + player.GetPlayerName() + " waved " + distance.ToString("F0") + "m from the gate at " + Coords.Of(gate) + " of the city at " + Coords.Of(city.Zdo.GetPosition()) + ", but " + why);
@@ -1499,47 +1672,71 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Has the guards let in one of a city's vikings shut out at night, waving outside a closed gate the way a player
-		/// does (see Waved), unless an enemy near a gate keeps them shut for it (see KeepsGatesShut)
+		/// Has the guards let one of a city's vikings through a gate at night, waving at it the way a player does (see
+		/// Waved) - from outside, or from inside on its way out - unless an enemy near the gate keeps it shut for it (see
+		/// KeepsGateShut)
 		/// </summary>
+		/// <param name="city">The city</param>
+		/// <param name="gate">The index of the gate it waves at</param>
 		/// <param name="viking">The viking</param>
-		/// <returns>Why the guards didn't open the gates, or null when they did</returns>
-		public static string VikingWaved(Character viking)
+		/// <param name="leaving">Whether it's inside heading out</param>
+		/// <returns>Why the guards don't open the gate for it, or null when they do</returns>
+		internal static string VikingWaved(Village city, int gate, Character viking, bool leaving)
 		{
-			if (viking == null || !NearestCityGate(viking.transform.position, out Village city, out Vector3 gate))
+			CityPlan plan = CityBuilder.PlanOf(city.Zdo);
+			if (plan == null || gate < 0 || gate >= plan.Walls.Gates.Length)
 			{
-				return("no city is loaded");
+				return("the city has no such gate");
 			}
-			Character enemy = KeepsGatesShut(city, viking.transform.position);
+			Character enemy = KeepsGateShut(city, plan, gate, viking.transform.position, !leaving);
 			if (enemy != null)
 			{
-				return(TestLog.Label(enemy) + " is nearer a gate than they are");
+				return(TestLog.Label(enemy) + " is " + (leaving ? "near it" : "nearer it than they are"));
 			}
-			return(LetIn(city, gate, viking.transform.position, TestLog.Name(viking)));
+			return(LetThrough(city, gate, GateAt(city, plan, gate), viking, TestLog.Name(viking), leaving));
 		}
 
 		/// <summary>
-		/// Has the guards let in someone waving outside a city's closed gate at night - the nearest guard calls to the next
-		/// one to open the gates, or opens them itself with no other there, and they're held open for a while (see
-		/// WaveRefusal)
+		/// Has the guards let someone waving at a city's gate at night through it - the nearest guard calls to the next one
+		/// to open the gate, or opens it itself with no other there, and it's held open for them (see CityGateHolds). A
+		/// wave at a gate that's open already only holds it open for them too (see WaveRefusal)
 		/// </summary>
 		/// <param name="city">The city</param>
-		/// <param name="gate">The gate's opening</param>
-		/// <param name="position">Where the one waving stands</param>
+		/// <param name="gate">The gate's index</param>
+		/// <param name="gateAt">The gate's opening</param>
+		/// <param name="waver">The one waving</param>
 		/// <param name="who">Who waved, for the log</param>
-		/// <returns>Why the guards didn't open the gates, or null when they did</returns>
-		private static string LetIn(Village city, Vector3 gate, Vector3 position, string who)
+		/// <param name="leaving">Whether they're inside heading out</param>
+		/// <returns>Why the guards don't open the gate, or null when they do</returns>
+		private static string LetThrough(Village city, int gate, Vector3 gateAt, Character waver, string who, bool leaving)
 		{
-			string why = WaveRefusal(city, gate, position, out List<Character> guards);
+			Vector3 position = waver.transform.position;
+			string why = WaveRefusal(city, gateAt, waver, leaving, out List<Character> guards);
 			if (why != null)
 			{
 				return(why);
 			}
-			string line = ((guards.Count > 1) ? VikingSpeech.Address(CallDown, VikingNames.CallName(guards[1]), "", "", "", "") : OpenAlone);
-			VikingSpeech.Say(guards[0], line, VikingSpeech.TalkTime, VikingSpeech.TalkCull);
-			Plugin.Log.LogInfo("City: " + who + " waved " + Utils.DistanceXZ(gate, position).ToString("F0") + "m from the gate at " + Coords.Of(gate) + " of the city at " + Coords.Of(city.Zdo.GetPosition()) + ", and " + TestLog.Name(guards[0]) + " has the gates opened");
-			Open(city);
+			if (Closed(gateAt))
+			{
+				string line = ((guards.Count > 1) ? VikingSpeech.Address(CallDown, VikingNames.CallName(guards[1]), "", "", "", "") : OpenAlone);
+				VikingSpeech.Say(guards[0], line, VikingSpeech.TalkTime, VikingSpeech.TalkCull);
+				Plugin.Log.LogInfo("City: " + who + " waved " + Utils.DistanceXZ(gateAt, position).ToString("F0") + "m from the gate at " + Coords.Of(gateAt) + " of the city at " + Coords.Of(city.Zdo.GetPosition()) + (leaving ? " to go out" : "") + ", and " + TestLog.Name(guards[0]) + " has it opened");
+			}
+			Open(city, gate, waver, leaving);
 			return(null);
+		}
+
+		/// <summary>
+		/// Finds which of a city's gates is nearest a point
+		/// </summary>
+		/// <param name="city">The city</param>
+		/// <param name="point">The point</param>
+		/// <returns>The gate's index, or -1 when the city's plan can't be made</returns>
+		private static int GateNear(Village city, Vector3 point)
+		{
+			CityPlan plan = CityBuilder.PlanOf(city.Zdo);
+			Vector3 anchor = city.Zdo.GetPosition();
+			return((plan != null) ? CityGateWait.GateFor(plan.Walls.Gates, plan.Walls.Gates.Length, new Vector2(point.x - anchor.x, point.z - anchor.z)) : -1);
 		}
 
 		/// <summary>
@@ -1567,23 +1764,25 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Works out why the guards don't open a city's gates for a player waving near one - it's day, the player is
-		/// inside the walls or farther than WaveReach from the gate, the gate isn't closed, or no guard is within GuardReach
-		/// of it, naming the nearest of the city's Watch
+		/// Works out why the guards don't open a city's gate for someone waving near it - it's day, they're inside the walls
+		/// without heading out or farther than WaveReach from the gate, or no guard but them is within GuardReach of it,
+		/// naming the nearest of the city's Watch
 		/// </summary>
 		/// <param name="city">The city</param>
 		/// <param name="gate">The gate's opening</param>
-		/// <param name="position">Where the player stands</param>
+		/// <param name="waver">The one waving</param>
+		/// <param name="leaving">Whether they're inside heading out</param>
 		/// <param name="guards">Set to the guards near the gate, nearest first</param>
-		/// <returns>Why, or null when they open them</returns>
-		private static string WaveRefusal(Village city, Vector3 gate, Vector3 position, out List<Character> guards)
+		/// <returns>Why, or null when they open it</returns>
+		private static string WaveRefusal(Village city, Vector3 gate, Character waver, bool leaving, out List<Character> guards)
 		{
 			guards = new List<Character>();
+			Vector3 position = waver.transform.position;
 			if (!EnvMan.IsNight())
 			{
 				return("it's day, and the guards only open the gates for a wave at night");
 			}
-			if (CityBounds.Inside(city, position))
+			if (!leaving && CityBounds.Inside(city, position))
 			{
 				return("they're inside the walls");
 			}
@@ -1591,11 +1790,11 @@ namespace VikingVillages
 			{
 				return("they're farther than " + WaveReach.ToString("F0") + "m from it for the guards to see");
 			}
-			if (!Closed(gate))
+			if (VillageRaids.On(city) && !Closed(gate))
 			{
-				return("the gate isn't closed, or none of its pieces is loaded");
+				return("the gates are open through a raid already, or none of the gate's pieces is loaded");
 			}
-			guards = Guards(gate);
+			guards = Guards(city, gate, waver);
 			if (guards.Count > 0)
 			{
 				return(null);
@@ -1614,43 +1813,82 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Checks whether a city's gates are closed at night where one of its guards stands, for asking the guard to open
-		/// them
+		/// Checks whether one of a city's gates is closed at night with one of its guards by it, for asking the guard to open
+		/// it
 		/// </summary>
 		/// <param name="city">The city</param>
+		/// <param name="gate">The gate's index</param>
 		/// <param name="guard">Where the guard stands</param>
-		/// <returns>True when they are</returns>
-		public static bool ClosedNear(Village city, Vector3 guard)
+		/// <returns>True when it is</returns>
+		public static bool ClosedNear(Village city, int gate, Vector3 guard)
 		{
-			return(EnvMan.IsNight() && NearestGate(city, guard, out Vector3 gate) && Utils.DistanceXZ(gate, guard) <= GuardReach && Closed(gate));
+			CityPlan plan = CityBuilder.PlanOf(city.Zdo);
+			if (!EnvMan.IsNight() || plan == null || gate >= plan.Walls.Gates.Length)
+			{
+				return(false);
+			}
+			Vector3 at = GateAt(city, plan, gate);
+			return(Utils.DistanceXZ(at, guard) <= GuardReach && Closed(at));
 		}
 
 		/// <summary>
-		/// Asks the client that owns a city's anchor to hold its gates open for a player for a while
+		/// Asks the client that owns a city's anchor to hold one of its gates open for someone (see CityGateHolds)
 		/// </summary>
 		/// <param name="city">The city</param>
-		public static void Open(Village city)
+		/// <param name="gate">The gate's index</param>
+		/// <param name="who">Who it's opened for</param>
+		/// <param name="leaving">Whether they head out rather than in</param>
+		public static void Open(Village city, int gate, Character who, bool leaving)
 		{
 			if (ZRoutedRpc.instance != null && city != null && city.Zdo != null)
 			{
-				ZRoutedRpc.instance.InvokeRoutedRPC(ZRoutedRpc.Everybody, OpenRpc, city.Zdo.m_uid);
+				ZRoutedRpc.instance.InvokeRoutedRPC(ZRoutedRpc.Everybody, OpenRpc, city.Zdo.m_uid, gate, who.GetZDOID(), who is Player, leaving);
 			}
 		}
 
 		/// <summary>
-		/// Holds a city's gates open for a while on the client that owns its anchor, and has a gate guard open them now
+		/// Holds one of a city's gates open for someone on the client that owns its anchor, and has a gate guard open it now
 		/// </summary>
 		/// <param name="sender">Who asked</param>
 		/// <param name="anchor">The city's anchor</param>
-		private static void OnOpen(long sender, ZDOID anchor)
+		/// <param name="gate">The gate's index</param>
+		/// <param name="who">Who it's opened for</param>
+		/// <param name="player">Whether they're a player</param>
+		/// <param name="leaving">Whether they head out rather than in</param>
+		private static void OnOpen(long sender, ZDOID anchor, int gate, ZDOID who, bool player, bool leaving)
 		{
 			ZDO zdo = ((ZDOMan.instance != null) ? ZDOMan.instance.GetZDO(anchor) : null);
-			if (zdo == null || !zdo.IsOwner())
+			CityPlan plan = ((zdo != null && zdo.IsOwner()) ? CityBuilder.PlanOf(zdo) : null);
+			if (plan == null || gate < 0 || gate >= plan.Walls.Gates.Length)
 			{
 				return;
 			}
-			heldUntil[anchor] = Time.time + HoldOpen;
+			CityGateHolds.Add(anchor, gate, who, player, leaving);
 			Check(zdo);
+		}
+
+		/// <summary>
+		/// Asks the client that owns a city's anchor to let go of the gates held open for someone who is through
+		/// </summary>
+		/// <param name="city">The city</param>
+		/// <param name="who">Who they're held for</param>
+		public static void LetGo(Village city, Character who)
+		{
+			if (ZRoutedRpc.instance != null && city != null && city.Zdo != null)
+			{
+				ZRoutedRpc.instance.InvokeRoutedRPC(ZRoutedRpc.Everybody, LetGoRpc, city.Zdo.m_uid, who.GetZDOID());
+			}
+		}
+
+		/// <summary>
+		/// Lets go of the gates of a city held open for someone, on the client that owns its anchor
+		/// </summary>
+		/// <param name="sender">Who asked</param>
+		/// <param name="anchor">The city's anchor</param>
+		/// <param name="who">Who they're held for</param>
+		private static void OnLetGo(long sender, ZDOID anchor, ZDOID who)
+		{
+			CityGateHolds.LetGo(anchor, who);
 		}
 	}
 }

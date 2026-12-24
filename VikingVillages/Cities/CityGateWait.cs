@@ -1,4 +1,3 @@
-using System.Collections.Generic;
 using UnityEngine;
 
 namespace VikingVillages
@@ -172,23 +171,43 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Checks whether a point is within a reach of any of a city's gates or the farms outside them (see NearFarm)
+		/// How much nearer another gate has to be for a viking outside to go to it instead of the one it was going to, in
+		/// meters, so it doesn't turn back and forth between two (see PickGate)
 		/// </summary>
-		/// <param name="farms">The farms, in the order of the gates they're outside</param>
-		/// <param name="gates">Where the gates stand, in the city's coordinates</param>
-		/// <param name="point">The point, in the city's coordinates</param>
-		/// <param name="reach">How far counts, in meters</param>
-		/// <returns>True when it is</returns>
-		internal static bool NearAnyFarm(List<CityFarms.Farm> farms, Vector2[] gates, Vector2 point, float reach)
+		internal const float GateSwitchBy = 30f;
+
+		/// <summary>
+		/// Picks the gate a viking shut out at night goes in through - the nearest with a guard near to see it wave, or with
+		/// none guarded, the nearest, leaving out those it has given up on - keeping to the one it was going to unless
+		/// another as good is GateSwitchBy nearer
+		/// </summary>
+		/// <param name="gates">Where the city's gates stand</param>
+		/// <param name="from">Where the viking is</param>
+		/// <param name="guarded">Whether each gate has a guard near</param>
+		/// <param name="leftBe">Checks whether it has given up on the gate of an index</param>
+		/// <param name="was">The index of the gate it was going to, or -1 for none</param>
+		/// <returns>The gate's index, or -1 when it has given up on them all</returns>
+		internal static int PickGate(Vector2[] gates, Vector2 from, bool[] guarded, System.Predicate<int> leftBe, int was)
 		{
+			int best = -1;
 			for (int i = 0; i < gates.Length; i++)
 			{
-				if ((i < farms.Count) ? NearFarm(farms[i], gates[i], point, reach) : (Vector2.Distance(point, gates[i]) <= reach))
+				if (leftBe(i))
 				{
-					return(true);
+					continue;
+				}
+				bool better = (best < 0 || (guarded[i] && !guarded[best]));
+				bool asGood = (best < 0 || guarded[i] == guarded[best]);
+				if (better || (asGood && Vector2.Distance(gates[i], from) < Vector2.Distance(gates[best], from)))
+				{
+					best = i;
 				}
 			}
-			return(false);
+			if (best >= 0 && was >= 0 && was < gates.Length && !leftBe(was) && guarded[was] == guarded[best] && Vector2.Distance(gates[was], from) - Vector2.Distance(gates[best], from) < GateSwitchBy)
+			{
+				return(was);
+			}
+			return(best);
 		}
 	}
 }

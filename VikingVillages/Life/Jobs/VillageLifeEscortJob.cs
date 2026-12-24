@@ -43,7 +43,7 @@ namespace VikingVillages
 			{
 				ZDO zdo = ((escorting != null && escorting.m_nview != null && escorting.m_nview.IsValid() && !escorting.IsDead()) ? escorting.m_nview.GetZDO() : null);
 				bool inside = (zdo != null && village != null && CityBounds.Inside(village, escorting.transform.position));
-				string why = EscortEndWhy(onWatch, zdo == null, (zdo != null && zdo.GetBool(CityLateWork.WorkingLateKey)), IsNight(), inside);
+				string why = EscortEndWhy(onWatch, zdo == null, (zdo != null && zdo.GetBool(CityLateWork.WorkingLateKey)), IsNight(), inside, farmer != null);
 				if (TestLog.On || Player.m_debugMode)
 				{
 					Plugin.Log.LogInfo("Escort: " + TestLog.Name(humanoid, "F1") + " stops going out with " + escortingName + " - " + why);
@@ -66,8 +66,9 @@ namespace VikingVillages
 		/// <param name="late">Whether the Farmer still works late</param>
 		/// <param name="night">Whether it's still night</param>
 		/// <param name="inside">Whether the Farmer is inside the walls</param>
+		/// <param name="another">Whether the guard goes out with another Farmer next</param>
 		/// <returns>Why, for the log and the count</returns>
-		internal static string EscortEndWhy(bool onWatch, bool gone, bool late, bool night, bool inside)
+		internal static string EscortEndWhy(bool onWatch, bool gone, bool late, bool night, bool inside, bool another)
 		{
 			if (!onWatch)
 			{
@@ -89,7 +90,7 @@ namespace VikingVillages
 			{
 				return("the Farmer came back in");
 			}
-			return("the Farmer is another guard's now");
+			return(another ? "it goes over to another Farmer" : "the Farmer is nearer another gate");
 		}
 
 		/// <summary>
@@ -137,16 +138,16 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Finds a Farmer working late outside the walls at night for a gate guard on watch to go out with - one nearest
-		/// its own gate, one guard to a Farmer, so with one Farmer out the gate's first guard
-		/// goes and the other stays on watch at the gate
+		/// Finds a Farmer working late outside the walls at night for a gate's first guard on watch to go out with - one
+		/// nearest its own gate, going over to the next of them each time it looks when there are more (see EscortTurn).
+		/// The gate's second guard always stays on watch there, to let them back in
 		/// </summary>
 		/// <param name="plan">The city's plan</param>
 		/// <param name="role">The guard's role on watch</param>
-		/// <returns>The Farmer, or null when there's none for it - for the gate's second guard, unless 2 are out</returns>
+		/// <returns>The Farmer, or null when there's none for it, always for the gate's second guard</returns>
 		private Character LateFarmerFor(CityPlan plan, CityWatch.Role role)
 		{
-			if (role.Kind != CityWatch.Kind.Gate || !IsNight())
+			if (role.Kind != CityWatch.Kind.Gate || role.Index % 2 != 0 || !IsNight())
 			{
 				return(null);
 			}
@@ -189,8 +190,18 @@ namespace VikingVillages
 				return(null);
 			}
 			farmers.Sort((Character a, Character b) => a.m_nview.GetZDO().m_uid.CompareTo(b.m_nview.GetZDO().m_uid));
-			int place = role.Index % 2;
-			return(((place < farmers.Count) ? farmers[place] : null));
+			return(farmers[EscortTurn(farmers.Count, farmers.IndexOf(escorting))]);
+		}
+
+		/// <summary>
+		/// Picks which of the Farmers working late outside its gate a guard goes out with next - each in turn
+		/// </summary>
+		/// <param name="farmers">How many there are, at least 1</param>
+		/// <param name="last">The place among them of the one it was last out with, or -1 when it isn't among them</param>
+		/// <returns>The place of the one it goes out with</returns>
+		internal static int EscortTurn(int farmers, int last)
+		{
+			return((last + 1) % farmers);
 		}
 
 		/// <summary>

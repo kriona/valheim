@@ -134,11 +134,10 @@ namespace VikingVillages
 				mover = "running home";
 				// Running from a fight it won't take on alone, it shouts for the others, whatever it's running for
 				ShoutForHelp(target);
-				// Outside its city's walls at night, it runs in through the gates, which the guards open as it comes, and
-				// calls at a gate still closed when it gets there, or keeps off an enemy on its way there
+				// Outside its city's walls at night, it runs to a gate, waving for the guards to open it as it comes, and calls
+				// at one still closed when it gets there, or keeps off an enemy on its way there
 				if (shutOut)
 				{
-					NotePassingIn();
 					if (CallAtGate(dt, village.RallyPoint(), out bool gateCallGaveUp))
 					{
 						if (gateCallGaveUp)

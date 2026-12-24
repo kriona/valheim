@@ -497,8 +497,8 @@ namespace VikingVillages
 				return;
 			}
 			playerLastNear[player.GetZDOID()] = Time.time;
-			// A city's gate guard opens the closed gates at night for any player who asks, known or not
-			string gateAnswer = CityGateAnswer(player.GetPlayerName());
+			// A city's gate guard opens their closed gate at night for any player who asks, known or not
+			string gateAnswer = CityGateAnswer(player);
 			if (gateAnswer != null)
 			{
 				VikingSpeech.Say(humanoid, gateAnswer, VikingSpeech.TalkTime, VikingSpeech.TalkCull);

@@ -435,19 +435,19 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Has a city's Watch viking on watch at a gate open the gates for a player who talks to it at night while they're
-		/// closed (see CityGates)
+		/// Has a city's Watch viking on watch at a gate have that gate opened for a player who talks to it at night while
+		/// it's closed (see CityGates)
 		/// </summary>
-		/// <param name="player">The player's name</param>
-		/// <returns>What it says, or null when it doesn't open them</returns>
-		private string CityGateAnswer(string player)
+		/// <param name="player">The player</param>
+		/// <returns>What it says, or null when it doesn't open it</returns>
+		private string CityGateAnswer(Player player)
 		{
-			if (village == null || !village.IsCity() || CityActivity() != CitySchedule.Activity.Work || !CityWatch.RoleOf(village, nview.GetZDO(), out CityWatch.Role role) || role.Kind != CityWatch.Kind.Gate || !CityGates.ClosedNear(village, transform.position))
+			if (village == null || !village.IsCity() || CityActivity() != CitySchedule.Activity.Work || !CityWatch.RoleOf(village, nview.GetZDO(), out CityWatch.Role role) || role.Kind != CityWatch.Kind.Gate || !CityGates.ClosedNear(village, CityLateWork.GateOf(role.Index), transform.position))
 			{
 				return(null);
 			}
-			CityGates.Open(village);
-			return(string.Format(LineMemory.ChooseFor(humanoid, CityGates.OpenAnswers), player));
+			CityGates.Open(village, CityLateWork.GateOf(role.Index), player, CityBounds.Inside(village, player.transform.position));
+			return(string.Format(LineMemory.ChooseFor(humanoid, CityGates.OpenAnswers), player.GetPlayerName()));
 		}
 
 		/// <summary>

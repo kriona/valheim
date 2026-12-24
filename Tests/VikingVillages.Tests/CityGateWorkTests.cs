@@ -16,16 +16,38 @@ namespace VikingVillages.Tests
 		private static readonly Vector2 Gate = new Vector2(0f, 40f);
 
 		/// <summary>
-		/// Checks that the guard on the ground works the gates at once, and the one on the wall only once they've waited
-		/// for the other a while
+		/// Checks that the guard on the ground works their gate at once, and the one on the wall only once it has waited for
+		/// the other a while, or at once while the other is away - and another gate's guards only once it has waited longer
 		/// </summary>
 		[Fact]
 		public void WallGuardBacksUp()
 		{
-			Assert.True(CityGates.WorksGates(0, 0.0));
-			Assert.False(CityGates.WorksGates(1, 0.0));
-			Assert.False(CityGates.WorksGates(1, CityGates.BackupAfter - 0.1));
-			Assert.True(CityGates.WorksGates(1, CityGates.BackupAfter));
+			Assert.True(CityGates.WorksGates(true, 0, 0.0, false));
+			Assert.False(CityGates.WorksGates(true, 1, 0.0, false));
+			Assert.False(CityGates.WorksGates(true, 1, CityGates.BackupAfter - 0.1, false));
+			Assert.True(CityGates.WorksGates(true, 1, CityGates.BackupAfter, false));
+			Assert.True(CityGates.WorksGates(true, 1, 0.0, true));
+			Assert.False(CityGates.WorksGates(false, 0, CityGates.BackupAfter, false));
+			Assert.False(CityGates.WorksGates(false, 0, CityGates.OthersAfter - 0.1, false));
+			Assert.True(CityGates.WorksGates(false, 0, CityGates.OthersAfter, false));
+			Assert.True(CityGates.WorksGates(false, 1, CityGates.OthersAfter, false));
+		}
+
+		/// <summary>
+		/// Checks that someone on the ground in a gate's gateway, from just inside the gate out to the moat, is in it, and
+		/// not one farther in, beside it, out past the moat's near bank, at another side's gate or up on the walkway
+		/// </summary>
+		[Fact]
+		public void FindsWhoIsInTheGateway()
+		{
+			Assert.True(CityGates.InGateway(Line, Gate, 4f, new Vector2(0f, 40f), 0f));
+			Assert.True(CityGates.InGateway(Line, Gate, 4f, new Vector2(2f, 43.5f), 0.5f));
+			Assert.True(CityGates.InGateway(Line, Gate, 4f, new Vector2(-1f, 40f - CityGates.GatewayIn), 0f));
+			Assert.False(CityGates.InGateway(Line, Gate, 4f, new Vector2(0f, 40f - CityGates.GatewayIn - 0.1f), 0f));
+			Assert.False(CityGates.InGateway(Line, Gate, 4f, new Vector2(3f, 40f), 0f));
+			Assert.False(CityGates.InGateway(Line, Gate, 4f, new Vector2(0f, 44.5f), 0f));
+			Assert.False(CityGates.InGateway(Line, Gate, 4f, new Vector2(50f, 0f), 0f));
+			Assert.False(CityGates.InGateway(Line, Gate, 4f, new Vector2(0f, 41f), CityGates.GatewayRise + 0.1f));
 		}
 
 		/// <summary>

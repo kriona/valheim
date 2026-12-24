@@ -5,16 +5,15 @@ using UnityEngine;
 namespace VikingVillages
 {
 	/// <summary>
-	/// A city's viking passing through the gates at night (see CITIES.md's Gates), whatever job takes it there. Outside
-	/// the walls heading somewhere inside them, while the gates are open and it's near one, it notes it's passing
-	/// through, so they stay open for it (see CityGates.PassingKey), and while the nearest gate is closed, it
-	/// goes to stand outside the gate, past the moat - or beside the drawbridge when it's on the stakes' strip between
-	/// the walls and the moat (see CityGates.CallPoint) - and shouts and waves until the guards open it (see
-	/// CityGates.VikingWaved). A Farmer working late, or the gate guard going out with them, inside heading out notes
-	/// it's passing through near a gate whether it's open or closed, and waits inside a closed one until the guards open
-	/// it. While an enemy outside the walls is near a gate, any viking heading out waits inside, open gate or not (see
-	/// HeldInside), and one outside with such an enemy on its way in keeps off it rather than walk past it to a shut gate
-	/// (see KeptOutBy)
+	/// A city's viking passing through a gate at night (see CITIES.md's Gates), whatever job takes it there. Outside the
+	/// walls heading somewhere inside them, it goes to the nearest gate with guards (see GateToEnter), and while that's
+	/// closed, stands outside it, past the moat - or beside the drawbridge when it's on the stakes' strip between the
+	/// walls and the moat (see CityGates.CallPoint) - and shouts and waves until the guards open it (see
+	/// CityGates.VikingWaved). A Farmer working late, or the gate guard going out with them, inside heading out waves
+	/// from inside a closed gate the same way. One finding the gate open waves too as it goes through, so it's held open
+	/// for them (see HoldGateOpen). While an enemy outside the walls is near a gate, any viking heading out through it
+	/// waits inside, open gate or not (see HeldInside), and one outside with such an enemy on its way in keeps off it
+	/// rather than walk past it to a shut gate (see KeptOutBy)
 	/// </summary>
 	internal partial class VillageLife
 	{
@@ -35,16 +34,22 @@ namespace VikingVillages
 		private const float GateWaitFrom = 20f;
 
 		/// <summary>
-		/// How long a viking that gave up its walk to call at a gate, too far from it for the guards to see, leaves that
-		/// gate be before calling at it again, in seconds - walking its own way meanwhile, so its job and the stuck checks
-		/// see the walk fail rather than it heading back to the same call spot every look (see GateCallHeldOff)
+		/// How long a viking that gave up on a gate - its walk to call there failed too far from it for the guards to see,
+		/// they didn't open it, or it didn't get through it - leaves that gate be before trying it again, in seconds, and
+		/// the longest it does after giving up time after time (see GateRetryAfter). It goes to another gate meanwhile, or
+		/// with none left walks its own way, so its job and the stuck checks see the walk fail
 		/// </summary>
 		private const float GateCallRetry = 60f;
+		private const float GateCallRetryMost = 240f;
 
 		/// <summary>
-		/// How near a gate counts as the same gate for GateCallHeldOff, in meters
+		/// How long after its first wave with the gate still shut a viking gives up on it for another, how long it's held
+		/// open for one that doesn't get through before it gives up on it, and how often one on its way through an open
+		/// gate waves so it stays open, in seconds
 		/// </summary>
-		private const float SameGateReach = 1f;
+		private const float GateCallMost = 90f;
+		private const float GateThroughMost = 60f;
+		private const float GateHoldAgain = 10f;
 
 		/// <summary>
 		/// When the viking next looks whether it's shut out, whether it was, where it calls from and the gate it calls at,
@@ -60,21 +65,41 @@ namespace VikingVillages
 		private string lastGateRefusal;
 
 		/// <summary>
-		/// Whether the viking was outside the walls at night heading in at its last look, whether an enemy near a gate kept
-		/// the gates shut for it then (see CityGates.KeepsGatesShut), the enemy near the gates it watches as it waits
-		/// outside, or null with none near it, and the enemy it last noted keeping off, so that's written to the log once
+		/// Whether the viking was outside the walls at night heading in at its last look, or inside heading out through a
+		/// gate it's near, whether an enemy near the gate kept it shut for it then (see CityGates.KeepsGateShut), the enemy
+		/// near the gates it watches as it waits outside, or null with none near it, and the enemy it last noted keeping
+		/// off, so that's written to the log once
 		/// </summary>
 		private bool headingIn;
-		private bool gatesKeptShut;
+		private bool headingOut;
+		private bool gateKeptShut;
 		private Character gateEnemy;
 		private Character keptOffNoted;
 
 		/// <summary>
-		/// The gate the viking last gave up calling at, and until when it leaves that gate be, in Time.time seconds (see
-		/// GateCallRetry)
+		/// The index of the gate the viking goes in through (see GateToEnter), or -1 for none, and of the one it's by on
+		/// its way in or out, and whether that one stood open near it at its last look
 		/// </summary>
-		private Vector3 gateCallGivenUp;
-		private float gateCallHeldUntil = -1f;
+		private int gateIn = -1;
+		private int gateBy = -1;
+		private bool gateOpenAhead;
+
+		/// <summary>
+		/// When the viking last waved at a gate, since when it has waved at a shut one, and since when the one it's by has
+		/// stood open for it, in Time.time seconds, the last two below 0 when they haven't
+		/// </summary>
+		private float gateWavedAt = float.NegativeInfinity;
+		private float gateCallSince = -1f;
+		private float gateOpenSince = -1f;
+
+		/// <summary>
+		/// Until when the viking leaves each gate be after giving up on it, by its index, in Time.time seconds, and how many
+		/// times it has given up on one lately and when it last did (see LeaveGateBe) - counted from 0 again once it's been
+		/// GateCallRetryMost since, when it isn't on its way in or out
+		/// </summary>
+		private readonly float[] gateLeftUntil = new float[CityLayout.MostGates];
+		private int gateGiveUps;
+		private float gateGaveUpAt = float.NegativeInfinity;
 
 		/// <summary>
 		/// Whether the viking was shut in, heading out at night through a closed gate or with an enemy near one (see
@@ -88,11 +113,12 @@ namespace VikingVillages
 		/// <summary>
 		/// Has a city's viking shut out at night call at the gate rather than walk toward a spot inside the walls (see
 		/// ShutOutFrom) - walking to where it calls from, then standing there facing the gate, or an enemy near it, shouting
-		/// up and waving every GateCallAgain seconds until the gate opens, and at once when an enemy stops keeping the gates
-		/// shut for it - or keep off an enemy on its way there (see KeepOffEnemy), or one shut in wait inside
-		/// the gate rather than walk toward a spot outside them (see ShutInFrom), noting it's passing through near a gate either way (see
-		/// CityGates.PassingKey). One whose walk to where it calls from fails too far from the gate for the guards to see
-		/// gives up calling there, its walk failing, and leaves that gate be for GateCallRetry
+		/// up and waving every GateCallAgain seconds until the gate opens, and at once when an enemy stops keeping it shut
+		/// for it - or keep off an enemy on its way there (see KeepOffEnemy), or one shut in wait and wave inside the gate
+		/// rather than walk toward a spot outside them (see ShutInFrom). One running from a fight waves as it runs, as soon
+		/// as the guards can see it. One whose walk to where it calls from fails too far from the gate for the guards to
+		/// see gives up on that gate, its walk failing, and one the guards don't open it for goes to another (see
+		/// LeaveGateBe)
 		/// </summary>
 		/// <param name="dt">Seconds since the AI's last update</param>
 		/// <param name="target">The spot it's walking to</param>
@@ -106,18 +132,41 @@ namespace VikingVillages
 			if (Time.time >= nextGateLook)
 			{
 				nextGateLook = Time.time + GateLookInterval;
-				gateShut = (ShutOutFrom(target, out bool comingIn) && !GateCallHeldOff(gateCallAt, gateCallGivenUp, Time.time, gateCallHeldUntil));
-				gateShutIn = ShutInFrom(target, out bool goingOut);
-				if ((comingIn || goingOut) && ZNet.instance != null)
+				int gateWas = gateBy;
+				gateOpenAhead = false;
+				gateBy = -1;
+				gateShut = ShutOutFrom(target);
+				gateShutIn = ShutInFrom(target);
+				if (gateBy != gateWas)
 				{
-					nview.GetZDO().Set(CityGates.PassingKey, ZNet.instance.GetTime().Ticks);
+					atGateCall = false;
+					atGateWait = false;
+					nextGateCall = 0f;
+					gateCallSince = -1f;
+					gateOpenSince = -1f;
 				}
-				bool keptShut = (headingIn && CityGates.KeepsGatesShut(village, transform.position) != null);
-				if (gatesKeptShut && !keptShut)
+				if (!headingIn && !headingOut && Time.time - gateGaveUpAt >= GateCallRetryMost)
+				{
+					gateGiveUps = 0;
+				}
+				bool keptShut = (gateBy >= 0 && CityGates.KeepsGateShut(village, CityBuilder.PlanOf(village.Zdo), gateBy, transform.position, headingIn) != null);
+				if (gateKeptShut && !keptShut && lastGateRefusal != null)
 				{
 					nextGateCall = Time.time;
 				}
-				gatesKeptShut = keptShut;
+				gateKeptShut = keptShut;
+				if (keptShut)
+				{
+					gateCallSince = -1f;
+				}
+				if (gateOpenAhead && !keptShut)
+				{
+					HoldGateOpen();
+				}
+				else
+				{
+					gateOpenSince = -1f;
+				}
 				gateEnemy = (headingIn ? NearestOf(CityGates.EnemiesByGates(village), (Vector3 at) => Utils.DistanceXZ(at, transform.position) <= CityGates.WayGateReach) : null);
 			}
 			if (gateShutIn)
@@ -142,6 +191,10 @@ namespace VikingVillages
 				if (!GoStraight(dt, gateCallSpot, GateCallReach, OutsideCity()))
 				{
 					mover = MoverFor("walking to call at the gate");
+					if (fleeing && Time.time >= nextGateCall && Utils.DistanceXZ(transform.position, gateCallAt) <= CityGates.WaveReach)
+					{
+						WaveAtGate();
+					}
 					return(true);
 				}
 				float fromGate = Utils.DistanceXZ(transform.position, gateCallAt);
@@ -149,17 +202,17 @@ namespace VikingVillages
 				{
 					ai.StopMoving();
 					gateShut = false;
-					gateCallGivenUp = gateCallAt;
-					gateCallHeldUntil = Time.time + GateCallRetry;
-					Plugin.Log.LogInfo("City: " + LogName() + " is shut out at night, but gives up its walk to call at the gate at " + Coords.Of(gateCallAt) + ", stopping " + fromGate.ToString("F0") + "m from it, too far for the guards to see, so it leaves that gate be for " + GateCallRetry.ToString("F0") + "s");
-					TestLog.Count("City", "Vikings shut out giving up their walk to call at a gate");
+					LeaveGateBe("its walk to call there stopped " + fromGate.ToString("F0") + "m from it, too far for the guards to see", "Vikings shut out giving up their walk to call at a gate");
 					gaveUp = true;
 					return(true);
 				}
 				// It calls from where it got to, within sight of the guards
 				moveFailed = false;
 				atGateCall = true;
-				nextGateCall = Time.time + Random.Range(GateFirstCallMin, GateFirstCallMax);
+				if (Time.time >= nextGateCall)
+				{
+					nextGateCall = Time.time + Random.Range(GateFirstCallMin, GateFirstCallMax);
+				}
 				Plugin.Log.LogInfo("City: " + LogName() + " is shut out at night, and calls at the gate at " + Coords.Of(gateCallAt));
 			}
 			mover = MoverFor("calling at the gate");
@@ -167,18 +220,121 @@ namespace VikingVillages
 			Face((gateEnemy != null && !gateEnemy.IsDead()) ? gateEnemy.transform.position : gateCallAt);
 			if (Time.time >= nextGateCall)
 			{
-				nextGateCall = Time.time + GateCallAgain;
-				VikingSpeech.Say(humanoid, LineMemory.ChooseFor(humanoid, CityGates.LetMeIn), VikingSpeech.CallTime, VikingSpeech.CallCull);
-				VikingPoses.Emote(humanoid, "wave");
-				string why = CityGates.VikingWaved(humanoid);
-				TestLog.Count("City", ((why == null) ? "Vikings shut out let in at a gate" : "Vikings shut out calling at a gate unanswered"));
-				if (why != null && why != lastGateRefusal)
+				if (gateCallSince >= 0f && Time.time - gateCallSince >= GateCallMost && gateGiveUps < CityBuilder.PlanOf(village.Zdo).Walls.Gates.Length - 1)
 				{
-					Plugin.Log.LogInfo("City: " + LogName() + " calls at the gate at " + Coords.Of(gateCallAt) + ", but " + why);
+					LeaveGateBe("the guards haven't opened it", "Vikings shut out leaving a gate that didn't open for another");
+					nextGateLook = 0f;
+					return(true);
 				}
-				lastGateRefusal = why;
+				WaveAtGate();
 			}
 			return(true);
+		}
+
+		/// <summary>
+		/// Has the viking wave at the closed gate it's by and shout to the guards to let it in, or out, for them to open it
+		/// (see CityGates.VikingWaved)
+		/// </summary>
+		private void WaveAtGate()
+		{
+			nextGateCall = Time.time + GateCallAgain;
+			gateWavedAt = Time.time;
+			if (gateCallSince < 0f)
+			{
+				gateCallSince = Time.time;
+			}
+			VikingSpeech.Say(humanoid, LineMemory.ChooseFor(humanoid, (headingOut ? CityGates.LetMeOut : CityGates.LetMeIn)), VikingSpeech.CallTime, VikingSpeech.CallCull);
+			VikingPoses.Emote(humanoid, "wave");
+			string why = CityGates.VikingWaved(village, gateBy, humanoid, headingOut);
+			string shut = (headingOut ? "Vikings shut in" : "Vikings shut out");
+			TestLog.Count("City", shut + ((why == null) ? (headingOut ? " let out at a gate" : " let in at a gate") : " calling at a gate unanswered"));
+			if (why != null && why != lastGateRefusal)
+			{
+				Plugin.Log.LogInfo("City: " + LogName() + " calls at the gate at " + Coords.Of(gateCallAt) + (headingOut ? " to go out" : "") + ", but " + why);
+			}
+			lastGateRefusal = why;
+		}
+
+		/// <summary>
+		/// Has the viking on its way through an open gate wave every GateHoldAgain seconds, so the gate is held open until
+		/// it's through - giving up on the gate once it has stood open GateThroughMost without the viking getting through
+		/// </summary>
+		private void HoldGateOpen()
+		{
+			gateCallSince = -1f;
+			if (gateOpenSince < 0f)
+			{
+				gateOpenSince = Time.time;
+			}
+			if (Time.time - gateOpenSince >= GateThroughMost)
+			{
+				LeaveGateBe("it hasn't got through it in " + GateThroughMost.ToString("F0") + "s", "Vikings giving up on an open gate they didn't get through at night");
+				CityGates.LetGo(village, humanoid);
+				return;
+			}
+			if (Time.time - gateWavedAt >= GateHoldAgain)
+			{
+				gateWavedAt = Time.time;
+				VikingPoses.Emote(humanoid, "wave");
+				CityGates.VikingWaved(village, gateBy, humanoid, headingOut);
+			}
+		}
+
+		/// <summary>
+		/// Has the viking give up on the gate it's by, leaving it be for a while (see GateRetryAfter)
+		/// </summary>
+		/// <param name="why">Why, for the log</param>
+		/// <param name="count">What it's counted as in the log</param>
+		private void LeaveGateBe(string why, string count)
+		{
+			gateGiveUps++;
+			gateGaveUpAt = Time.time;
+			float wait = GateRetryAfter(gateGiveUps);
+			if (gateBy >= 0)
+			{
+				gateLeftUntil[gateBy] = Time.time + wait;
+			}
+			gateCallSince = -1f;
+			gateOpenSince = -1f;
+			if (TestLog.On || Player.m_debugMode)
+			{
+				Plugin.Log.LogInfo("City: " + LogName() + ", heading " + (headingOut ? "out" : "in") + " at night, gives up on the gate at " + Coords.Of(gateCallAt) + " for " + wait.ToString("F0") + "s - " + why);
+			}
+			TestLog.Count("City", count);
+		}
+
+		/// <summary>
+		/// Works out how long a viking leaves a gate it gave up on be - GateCallRetry, and twice as long each time more it
+		/// gives up, up to GateCallRetryMost, so a gate doesn't open and close over and over for one
+		/// that doesn't get through
+		/// </summary>
+		/// <param name="giveUps">How many times it has given up, this one included</param>
+		/// <returns>How long, in seconds</returns>
+		internal static float GateRetryAfter(int giveUps)
+		{
+			return(Mathf.Min(GateCallRetry * Mathf.Pow(2f, Mathf.Max(0, giveUps - 1)), GateCallRetryMost));
+		}
+
+		/// <summary>
+		/// Picks the gate the viking goes in through at night, noting it so it keeps to it (see CityGateWait.PickGate)
+		/// </summary>
+		/// <param name="plan">The city's plan</param>
+		/// <param name="here">Where it stands, in the city's coordinates</param>
+		/// <returns>The gate's index, or -1 while it leaves them all be</returns>
+		private int GateToEnter(CityPlan plan, Vector2 here)
+		{
+			gateIn = CityGateWait.PickGate(plan.Walls.Gates, here, CityGates.Guarded(village, plan), GateLeftBe, gateIn);
+			return(gateIn);
+		}
+
+		/// <summary>
+		/// Checks whether the viking leaves a gate be, having given up on it lately (see LeaveGateBe)
+		/// </summary>
+		/// <param name="gate">The gate's index</param>
+		/// <returns>True when it does</returns>
+		private bool GateLeftBe(int gate)
+		{
+			return(Time.time < gateLeftUntil[gate]);
 		}
 
 		/// <summary>
@@ -235,33 +391,17 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Checks whether a viking leaves a gate be rather than calling at it, having given up calling there lately (see
-		/// GateCallRetry)
-		/// </summary>
-		/// <param name="gate">The gate it would call at</param>
-		/// <param name="givenUp">The gate it last gave up calling at</param>
-		/// <param name="now">The time now, in Time.time seconds</param>
-		/// <param name="heldUntil">Until when it leaves that gate be, in Time.time seconds</param>
-		/// <returns>True when it does</returns>
-		internal static bool GateCallHeldOff(Vector3 gate, Vector3 givenUp, float now, float heldUntil)
-		{
-			return(now < heldUntil && new Vector2(gate.x - givenUp.x, gate.z - givenUp.z).magnitude <= SameGateReach);
-		}
-
-		/// <summary>
-		/// Checks whether a city's viking is shut out of its city at night, outside a raid - outside the walls, heading for
-		/// a spot inside them, with the nearest gate closed - and notes
-		/// where it calls from (see CityGates.CallPoint), and whether it's heading in at all (see headingIn)
+		/// Checks whether a city's viking, or a traveler or trader visiting it, is shut out of the city at night, outside a
+		/// raid - outside the walls, heading for a spot inside them, with the gate it goes in through (see GateToEnter)
+		/// closed, or too far off for the guards to see it wave - and notes where it calls from (see
+		/// CityGates.CallPoint), whether it's heading in at all (see headingIn), and whether that gate stands open near it
 		/// </summary>
 		/// <param name="target">The spot it's walking to</param>
-		/// <param name="comingIn">Set to whether it's heading in with that gate open, within CityGates.PassReach of one
-		/// of the gates, so the gates stay open for it</param>
 		/// <returns>True when it is</returns>
-		private bool ShutOutFrom(Vector3 target, out bool comingIn)
+		private bool ShutOutFrom(Vector3 target)
 		{
-			comingIn = false;
 			headingIn = false;
-			if (village == null || !village.IsCity() || !EnvMan.IsNight() || VillageRaids.On(village) || !CityFolk.IsTownsfolk(nview.GetZDO()))
+			if (village == null || !village.IsCity() || !EnvMan.IsNight() || VillageRaids.On(village) || !(CityFolk.IsTownsfolk(nview.GetZDO()) || IsTraveler()))
 			{
 				return(false);
 			}
@@ -278,21 +418,22 @@ namespace VikingVillages
 			{
 				return(false);
 			}
-			int gate = CityGateWait.GateFor(plan.Walls.Gates, plan.Walls.Gates.Length, here);
+			headingIn = true;
+			int gate = GateToEnter(plan, here);
 			if (gate < 0)
 			{
 				return(false);
 			}
-			headingIn = true;
-			Vector3 at = new Vector3(anchor.x + plan.Walls.Gates[gate].x, level, anchor.z + plan.Walls.Gates[gate].y);
-			if (!CityGates.Closed(at))
+			gateBy = gate;
+			gateCallAt = CityGates.GateAt(village, plan, gate);
+			// An open gate farther off may close before it gets there, and isn't always the one its own way leads to
+			if (!CityGates.Closed(gateCallAt) && Utils.DistanceXZ(transform.position, gateCallAt) <= CityGates.WaveReach)
 			{
-				comingIn = CityGates.NearGate(plan.Walls.Gates, here);
+				gateOpenAhead = true;
 				return(false);
 			}
 			Vector2 call = CityGates.CallPoint(plan.Walls.Line, plan.Walls.Gates[gate], plan.StakesFrom, plan.MoatFrom, plan.MoatTo, here);
 			gateCallSpot = new Vector3(anchor.x + call.x, level, anchor.z + call.y);
-			gateCallAt = at;
 			return(true);
 		}
 
@@ -338,17 +479,16 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Checks whether a city's viking is shut in at night, outside a raid - inside the walls within GateWaitFrom of the
-		/// nearest gate that has guards, heading for a spot outside them, with an enemy near a gate keeping it in (see
-		/// HeldInside), or for one that may go out at night - a Farmer working late, or the gate guard going out with one
-		/// (see EscortJob) - with that gate closed - and notes where it waits (see CityGateWait.Spot)
+		/// nearest gate, heading for a spot outside them, with an enemy near that gate keeping it in (see HeldInside), or
+		/// for one that may go out at night - a Farmer working late, or the gate guard going out with one (see EscortJob) -
+		/// with that gate closed - and notes where it waits (see CityGateWait.Spot), whether it's heading out through it
+		/// (see headingOut), and whether the gate stands open near it
 		/// </summary>
 		/// <param name="target">The spot it's walking to</param>
-		/// <param name="goingOut">Set to whether it may go out at night and is heading out within CityGates.PassReach of one
-		/// of the gates, open or closed, so the gates open or stay open for it</param>
 		/// <returns>True when it is</returns>
-		private bool ShutInFrom(Vector3 target, out bool goingOut)
+		private bool ShutInFrom(Vector3 target)
 		{
-			goingOut = false;
+			headingOut = false;
 			bool goesOut = (workingLate || job is EscortJob);
 			if (village == null || !village.IsCity() || !EnvMan.IsNight() || VillageRaids.On(village) || (!goesOut && !CityFolk.IsTownsfolk(nview.GetZDO())))
 			{
@@ -368,40 +508,49 @@ namespace VikingVillages
 			{
 				return(false);
 			}
-			gateHeldIn = HeldInside();
-			if (!goesOut && !gateHeldIn)
-			{
-				return(false);
-			}
-			goingOut = (goesOut && CityGates.NearGate(plan.Walls.Gates, here));
 			int gate = CityGateWait.GateFor(plan.Walls.Gates, plan.Walls.Gates.Length, here);
 			if (gate < 0)
 			{
 				return(false);
 			}
-			Vector3 at = new Vector3(anchor.x + plan.Walls.Gates[gate].x, level, anchor.z + plan.Walls.Gates[gate].y);
-			// Farther in, it walks the roads on toward the gate, which open for it meanwhile
-			if (Utils.DistanceXZ(transform.position, at) > GateWaitFrom || (!gateHeldIn && !CityGates.Closed(at)))
+			Vector3 at = CityGates.GateAt(village, plan, gate);
+			// Farther in, it walks the roads on toward the gate
+			if (Utils.DistanceXZ(transform.position, at) > GateWaitFrom)
 			{
+				return(false);
+			}
+			gateHeldIn = HeldInside(plan, gate);
+			if (!goesOut && !gateHeldIn)
+			{
+				return(false);
+			}
+			headingOut = goesOut;
+			gateBy = gate;
+			gateCallAt = at;
+			if (!gateHeldIn && GateLeftBe(gate))
+			{
+				return(false);
+			}
+			if (!gateHeldIn && !CityGates.Closed(at))
+			{
+				gateOpenAhead = true;
 				return(false);
 			}
 			Vector2 wait = CityGateWait.Spot(plan.Walls.Gates[gate], CityWatch.Inward(plan.Walls.Line, plan.Walls.Gates[gate]), nview.GetZDO().m_uid.GetHashCode());
 			gateWaitSpot = new Vector3(anchor.x + wait.x, level, anchor.z + wait.y);
-			gateCallAt = at;
 			return(true);
 		}
 
 		/// <summary>
 		/// Has a city's viking shut in at night wait inside the gate rather than walk toward a spot outside the walls (see
-		/// ShutInFrom) - walking to where it waits, then standing there facing the gate until no enemy near a gate keeps it
-		/// in and the guards open it, which they do for one passing through near a gate (see CityGates.PassingKey)
+		/// ShutInFrom) - walking to where it waits, then standing there facing the gate until no enemy near it keeps it in,
+		/// waving and calling every GateCallAgain seconds for the guards to open it when it may go out at night
 		/// </summary>
 		/// <param name="dt">Seconds since the AI's last update</param>
 		/// <returns>True, as it's waiting at the gate rather than walking to the spot</returns>
 		private bool WaitToGoOut(float dt)
 		{
 			atGateCall = false;
-			lastGateRefusal = null;
 			if (!atGateWait)
 			{
 				if (!GoStraight(dt, gateWaitSpot, GateCallReach, false))
@@ -412,12 +561,20 @@ namespace VikingVillages
 				// It waits where it got to
 				moveFailed = false;
 				atGateWait = true;
-				Plugin.Log.LogInfo("City: " + LogName() + " is shut in at night, and waits at the gate at " + Coords.Of(gateCallAt) + " to go out" + (gateHeldIn ? ", with " + TestLog.Name(CityGates.EnemyNearestGate(village, out float? _)) + " near a gate" : ""));
+				if (Time.time >= nextGateCall)
+				{
+					nextGateCall = Time.time + Random.Range(GateFirstCallMin, GateFirstCallMax);
+				}
+				Plugin.Log.LogInfo("City: " + LogName() + " is shut in at night, and waits at the gate at " + Coords.Of(gateCallAt) + " to go out" + (gateHeldIn ? ", with " + TestLog.Name(CityGates.EnemyNearGate(village, CityBuilder.PlanOf(village.Zdo), gateBy, out float? _)) + " near it" : ""));
 				TestLog.Count("City", (gateHeldIn ? "Vikings waiting inside at a gate to go out, an enemy near one" : "Vikings shut in waiting at a gate to go out"));
 			}
 			mover = MoverFor("waiting at the gate to go out");
 			ai.StopMoving();
 			Face(gateCallAt);
+			if (headingOut && !gateHeldIn && !gateKeptShut && Time.time >= nextGateCall)
+			{
+				WaveAtGate();
+			}
 			return(true);
 		}
 	}

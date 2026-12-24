@@ -245,24 +245,39 @@ namespace VikingVillages.Tests
 
 		/// <summary>
 		/// Checks that a gate guard's escort ending is put down to the first reason that holds - its watch, the Farmer
-		/// gone, done working late, the day, the Farmer back in - and otherwise to the Farmer being another guard's
+		/// gone, done working late, the day, the Farmer back in, another Farmer's turn - and otherwise to the Farmer being
+		/// nearer another gate
 		/// </summary>
 		/// <param name="onWatch">Whether the guard is still on watch</param>
 		/// <param name="gone">Whether the Farmer is gone</param>
 		/// <param name="late">Whether the Farmer still works late</param>
 		/// <param name="night">Whether it's still night</param>
 		/// <param name="inside">Whether the Farmer is inside the walls</param>
+		/// <param name="another">Whether the guard goes out with another Farmer next</param>
 		/// <param name="expected">The reason</param>
 		[Theory]
-		[InlineData(false, true, false, false, true, "its watch ended")]
-		[InlineData(true, true, false, false, true, "the Farmer died or unloaded")]
-		[InlineData(true, false, false, false, true, "the Farmer stopped working late")]
-		[InlineData(true, false, true, false, true, "day came")]
-		[InlineData(true, false, true, true, true, "the Farmer came back in")]
-		[InlineData(true, false, true, true, false, "the Farmer is another guard's now")]
-		public void NamesWhyAnEscortEnded(bool onWatch, bool gone, bool late, bool night, bool inside, string expected)
+		[InlineData(false, true, false, false, true, true, "its watch ended")]
+		[InlineData(true, true, false, false, true, true, "the Farmer died or unloaded")]
+		[InlineData(true, false, false, false, true, true, "the Farmer stopped working late")]
+		[InlineData(true, false, true, false, true, true, "day came")]
+		[InlineData(true, false, true, true, true, true, "the Farmer came back in")]
+		[InlineData(true, false, true, true, false, true, "it goes over to another Farmer")]
+		[InlineData(true, false, true, true, false, false, "the Farmer is nearer another gate")]
+		public void NamesWhyAnEscortEnded(bool onWatch, bool gone, bool late, bool night, bool inside, bool another, string expected)
 		{
-			Assert.Equal(expected, VillageLife.EscortEndWhy(onWatch, gone, late, night, inside));
+			Assert.Equal(expected, VillageLife.EscortEndWhy(onWatch, gone, late, night, inside, another));
+		}
+
+		/// <summary>
+		/// Checks that a gate guard goes out with each Farmer in turn, starting with the first, and keeps to the only one
+		/// </summary>
+		[Fact]
+		public void GoesOutWithEachFarmerInTurn()
+		{
+			Assert.Equal(0, VillageLife.EscortTurn(2, -1));
+			Assert.Equal(1, VillageLife.EscortTurn(2, 0));
+			Assert.Equal(0, VillageLife.EscortTurn(2, 1));
+			Assert.Equal(0, VillageLife.EscortTurn(1, 0));
 		}
 	}
 }

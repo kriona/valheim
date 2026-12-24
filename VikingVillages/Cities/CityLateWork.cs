@@ -6,8 +6,8 @@ namespace VikingVillages
 	/// <summary>
 	/// A city's Farmers and Farm Guards working late to finish the day's plots, and its Chef and Baker working late to
 	/// cook while the city is low on food (see CITIES.md's Farmer and Chef) - one whose work time ends with work left
-	/// keeps at work, skipping free time, the tavern and sleep, until it's done. At night the gates open for them only
-	/// as they pass through, as for any viking (see CityGates.PassingKey), and a guard of the gate nearest a Farmer goes
+	/// keeps at work, skipping free time, the tavern and sleep, until it's done. At night a gate opens for them only when
+	/// they wave at it, as for any viking (see CityGateHolds), and a guard of the gate nearest a Farmer goes
 	/// out and keeps guard by them until they're back in. A Farm Guard works late while the Farmers of its farm do,
 	/// keeping near them and fighting what comes near them (see GuardKeepsLate)
 	/// </summary>

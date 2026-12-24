@@ -1076,18 +1076,37 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
-		/// Checks that the gates stand open by day but not in a raid, and at night only for someone outside or a player let
-		/// through
+		/// Checks that the gates all stand open by day, in a raid only while someone is outside or one is held open, and at
+		/// night only those held open, whoever is outside
 		/// </summary>
 		[Fact]
 		public void OpensGates()
 		{
-			Assert.True(CityGates.ShouldBeOpen(true, false, false, false));
-			Assert.False(CityGates.ShouldBeOpen(true, true, false, false));
-			Assert.True(CityGates.ShouldBeOpen(true, true, true, false));
-			Assert.False(CityGates.ShouldBeOpen(false, false, false, false));
-			Assert.True(CityGates.ShouldBeOpen(false, false, true, false));
-			Assert.True(CityGates.ShouldBeOpen(false, false, false, true));
+			Assert.Equal(7, CityGates.ShouldBeOpen(3, true, false, 0));
+			Assert.Equal(0, CityGates.ShouldBeOpen(3, true, true, 0));
+			Assert.Equal(7, CityGates.ShouldBeOpen(3, true, true, 0, true));
+			Assert.Equal(7, CityGates.ShouldBeOpen(3, false, true, 2));
+			Assert.Equal(0, CityGates.ShouldBeOpen(3, false, false, 0));
+			Assert.Equal(0, CityGates.ShouldBeOpen(3, false, false, 0, true));
+			Assert.Equal(2, CityGates.ShouldBeOpen(3, false, false, 2));
+			Assert.True(CityGates.WantsOpen(2, 1));
+			Assert.False(CityGates.WantsOpen(2, 0));
+			Assert.False(CityGates.WantsOpen(2, 2));
+		}
+
+		/// <summary>
+		/// Checks that the gates move together by day, through a raid and as they close for the night, and each on its own
+		/// once they've all shut or one is to open for someone
+		/// </summary>
+		[Fact]
+		public void MovesGatesTogether()
+		{
+			Assert.True(CityGates.MovesTogether(true, false, false, true, 7));
+			Assert.True(CityGates.MovesTogether(false, true, false, true, 0));
+			Assert.True(CityGates.MovesTogether(false, false, true, false, 0));
+			Assert.False(CityGates.MovesTogether(false, false, true, true, 0));
+			Assert.False(CityGates.MovesTogether(false, false, true, false, 1));
+			Assert.False(CityGates.MovesTogether(false, false, false, false, 0));
 		}
 
 		/// <summary>

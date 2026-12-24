@@ -5,8 +5,9 @@ using UnityEngine;
 namespace VikingVillages
 {
 	/// <summary>
-	/// A city's gate guard opening or closing the gates (see CityGates.NeedsWorking) - it walks to just inside its own
-	/// gate and reaches out to it, and every piece of all the gates moves together
+	/// A city's gate guard opening or closing its gate (see CityGates.NeedsWorking) - it walks to just inside it and
+	/// reaches out to it, and every piece of it moves together, or of all the gates while they move together (see
+	/// CityGates.Together)
 	/// </summary>
 	internal partial class VillageLife
 	{
@@ -32,9 +33,10 @@ namespace VikingVillages
 		private const float GateWorkRise = 1f;
 
 		/// <summary>
-		/// Finds a city's gates waiting for this viking to open or close them - one of the Watch on watch at a gate's
-		/// place, the one on the ground at once and the one on the wall once they've waited a while (see
-		/// CityGates.WorksGates)
+		/// Finds a city's gate waiting for this viking to open or close it - one of the Watch on watch at a gate's place,
+		/// the one on the ground at once and the one on the wall once it has waited a while, or at once at night while the
+		/// one on the ground is away (see GroundGuardAway). While each gate's guards see to their own, one of another gate
+		/// neither of its own has seen to for longer comes after its own (see CityGates.WorksGates)
 		/// </summary>
 		/// <param name="groundOnly">True to find it only for the guard of a gate's place on the ground</param>
 		/// <returns>The job, or null when there's none for it</returns>
@@ -46,7 +48,32 @@ namespace VikingVillages
 			}
 			CityPlan plan = CityBuilder.PlanOf(village.Zdo);
 			int gate = role.Index / 2;
-			if (plan == null || gate >= plan.Walls.Gates.Length || !CityGates.NeedsWorking(village, out bool open, out double waited) || !CityGates.WorksGates(role.Index % 2, waited))
+			if (plan == null || gate >= plan.Walls.Gates.Length)
+			{
+				return(null);
+			}
+			bool together = CityGates.Together(village);
+			// Out past the walls with a Farmer working late, it leaves the gates to the guards inside
+			if (!together && !CityBounds.Inside(village, transform.position))
+			{
+				return(null);
+			}
+			int worked = -1;
+			bool open = false;
+			for (int i = 0; i < plan.Walls.Gates.Length && worked < 0; i++)
+			{
+				// Its own gate first, and with the gates all moving together, only that one, which stands for them all
+				int looked = (gate + i) % plan.Walls.Gates.Length;
+				if (together && looked != gate)
+				{
+					break;
+				}
+				if (CityGates.NeedsWorking(village, looked, out open, out double waited) && CityGates.WorksGates(looked == gate, role.Index % 2, waited, (looked == gate && !together && role.Index % 2 != 0 && GroundGuardAway(plan, gate))))
+				{
+					worked = looked;
+				}
+			}
+			if (worked < 0)
 			{
 				return(null);
 			}
@@ -54,7 +81,35 @@ namespace VikingVillages
 			float level = village.Zdo.GetFloat(CityAnchor.LevelKey, anchor.y);
 			Vector2 at = plan.Walls.Gates[gate];
 			Vector2 spot = CityWatch.GatePoint(plan.Walls.Line, at, role.Index % 2, CityWatch.GateWorkIn);
-			return(new GateWorkJob(this, new Vector3(anchor.x + spot.x, level, anchor.z + spot.y), new Vector3(anchor.x + at.x, level, anchor.z + at.y), CityWatch.Inward(plan.Walls.Line, at), open));
+			return(new GateWorkJob(this, new Vector3(anchor.x + spot.x, level, anchor.z + spot.y), new Vector3(anchor.x + at.x, level, anchor.z + at.y), CityWatch.Inward(plan.Walls.Line, at), open, worked));
+		}
+
+		/// <summary>
+		/// Checks whether the guard on the ground at a gate is away from it, so the one on the wall sees to the gate at once
+		/// - out with a Farmer working late or about to go, or none on watch in that place within CityGates.GuardReach of
+		/// the gate inside the walls
+		/// </summary>
+		/// <param name="plan">The city's plan</param>
+		/// <param name="gate">The gate's index</param>
+		/// <returns>True when it is</returns>
+		private bool GroundGuardAway(CityPlan plan, int gate)
+		{
+			Vector3 gateAt = CityGates.GateAt(village, plan, gate);
+			foreach (Character other in village.Vikings())
+			{
+				ZDO zdo = ((other != null && other.m_nview != null && other.m_nview.IsValid()) ? other.m_nview.GetZDO() : null);
+				if (zdo == null || other.IsDead() || CityProfessions.Of(zdo) != CityProfessions.Profession.Watch || Utils.DistanceXZ(other.transform.position, gateAt) > CityGates.GuardReach || !CityBounds.Inside(village, other.transform.position))
+				{
+					continue;
+				}
+				if (!CitySchedule.Now(zdo, out CitySchedule.Activity activity) || activity != CitySchedule.Activity.Work || !CityWatch.RoleOf(village, zdo, out CityWatch.Role role) || role.Kind != CityWatch.Kind.Gate || role.Index != gate * 2)
+				{
+					continue;
+				}
+				VillageLife life = other.GetComponent<VillageLife>();
+				return(life != null && life.job is EscortJob);
+			}
+			return(true);
 		}
 
 		/// <summary>
@@ -169,6 +224,7 @@ namespace VikingVillages
 			private readonly Vector3 spot;
 			private readonly Vector3 gate;
 			private readonly Vector2 inward;
+			private readonly int worked;
 			private bool open;
 			private float workAt = -1f;
 			private float nextTry;
@@ -182,9 +238,11 @@ namespace VikingVillages
 			/// <param name="spot">Where it stands to work the gate, just inside it</param>
 			/// <param name="gate">The gate's opening</param>
 			/// <param name="inward">The way into the city from the gate</param>
-			/// <param name="open">True to open the gates</param>
-			public GateWorkJob(VillageLife owner, Vector3 spot, Vector3 gate, Vector2 inward, bool open) : base(owner)
+			/// <param name="open">True to open the gate</param>
+			/// <param name="worked">The index of the gate it opens or closes, its own or another that no guard has seen to</param>
+			public GateWorkJob(VillageLife owner, Vector3 spot, Vector3 gate, Vector2 inward, bool open, int worked) : base(owner)
 			{
+				this.worked = worked;
 				this.spot = spot;
 				this.gate = gate;
 				this.inward = inward;
@@ -225,7 +283,7 @@ namespace VikingVillages
 			/// <summary>
 			/// Walks to its spot inside the gate, running from afar, then faces it and reaches out, shouting that the
 			/// gates are opening or closing (see CityGates.WorkLines), the gates moving a moment later - waiting there
-			/// while someone on or under a drawbridge holds them (see CityGates.HeldBy), and reaching out again once
+			/// while someone in the way holds them (see CityGates.HeldBy), and reaching out again once
 			/// they're clear. Held up on the way for GateWorkHeldFor near enough the spot to reach the gates, like by a
 			/// crowd at the gate, it works them from where it stands (see WorksGatesFrom)
 			/// </summary>
@@ -234,7 +292,7 @@ namespace VikingVillages
 			/// up</returns>
 			public override bool Tick(float dt)
 			{
-				if (life.CityActivity() != CitySchedule.Activity.Work || Time.time - StartedAt >= GateWorkTimeout || !CityGates.NeedsWorking(life.village, out bool wanted, out _))
+				if (life.CityActivity() != CitySchedule.Activity.Work || Time.time - StartedAt >= GateWorkTimeout || !CityGates.NeedsWorking(life.village, worked, out bool wanted, out _))
 				{
 					return(true);
 				}
@@ -276,7 +334,7 @@ namespace VikingVillages
 				}
 				if (workAt < 0f)
 				{
-					if (CityGates.HeldBy(life.village, open) != null)
+					if (CityGates.HeldBy(life.village, worked, open, life.humanoid) != null)
 					{
 						nextTry = Time.time + GateWorkRetry;
 						return(false);
@@ -296,7 +354,7 @@ namespace VikingVillages
 					return(false);
 				}
 				workAt = -1f;
-				if (CityGates.Work(life.village, open, life.humanoid) == null)
+				if (CityGates.Work(life.village, worked, open, life.humanoid) == null)
 				{
 					return(true);
 				}

@@ -4,8 +4,8 @@ using Xunit;
 namespace VikingVillages.Tests
 {
 	/// <summary>
-	/// Tests a city's gates staying open at night for its Vikings coming in, and those shut out calling at a gate (see
-	/// CityGates)
+	/// Tests a city's gates held open at night for those who wave at them, and its Vikings picking a gate and calling at
+	/// it (see CityGates and CityGateHolds)
 	/// </summary>
 	public class CityGateCallTests
 	{
@@ -16,28 +16,72 @@ namespace VikingVillages.Tests
 		private static readonly Vector2[] Gates = { new Vector2(0f, 40f), new Vector2(50f, 0f) };
 
 		/// <summary>
-		/// Checks that a Viking's note that it's passing through the gates counts for PassFresh seconds and no longer, and
-		/// never before it's noted
+		/// Checks that a gate is held for someone until a while after it opened or they last waved, whichever is later, and
+		/// longer while no guard has opened it
 		/// </summary>
 		[Fact]
-		public void PassingLastsAWhile()
+		public void HoldsAGateAWhile()
 		{
-			long noted = new System.DateTime(2026, 12, 9, 22, 0, 0).Ticks;
-			long second = System.TimeSpan.TicksPerSecond;
-			Assert.True(CityGates.StillPassing(noted, noted));
-			Assert.True(CityGates.StillPassing(noted, noted + (long)(CityGates.PassFresh * second) - 1L));
-			Assert.False(CityGates.StillPassing(noted, noted + (long)(CityGates.PassFresh * second)));
-			Assert.False(CityGates.StillPassing(0L, noted));
+			Assert.True(CityGateHolds.TimeLeft(0f, null));
+			Assert.True(CityGateHolds.TimeLeft(CityGateHolds.OpenWait - 1f, null));
+			Assert.False(CityGateHolds.TimeLeft(CityGateHolds.OpenWait, null));
+			Assert.True(CityGateHolds.TimeLeft(60f, CityGateHolds.HoldOpen - 1f));
+			Assert.True(CityGateHolds.TimeLeft(5f, 60f));
+			Assert.False(CityGateHolds.TimeLeft(60f, CityGateHolds.HoldOpen));
 		}
 
 		/// <summary>
-		/// Checks that the gates open at night for any Viking passing through with no enemy near one, and with an enemy
-		/// near one, only for a Viking coming in who is nearer their gate than the enemy is to its own
+		/// Checks that someone coming in is through a gate only well inside the walls, and someone heading out only past
+		/// the moat, where those shut out call from
+		/// </summary>
+		[Fact]
+		public void ThroughOnlyClearOfTheGate()
+		{
+			Assert.False(CityGateHolds.Through(Line, 8.5f, new Vector2(0f, 60f), false));
+			Assert.False(CityGateHolds.Through(Line, 8.5f, new Vector2(0f, 40f - CityGateHolds.ThroughIn + 0.5f), false));
+			Assert.True(CityGateHolds.Through(Line, 8.5f, new Vector2(0f, 40f - CityGateHolds.ThroughIn - 0.5f), false));
+			Assert.False(CityGateHolds.Through(Line, 8.5f, new Vector2(0f, 20f), true));
+			Assert.False(CityGateHolds.Through(Line, 8.5f, new Vector2(0f, 40f + 8.5f), true));
+			Assert.True(CityGateHolds.Through(Line, 8.5f, new Vector2(0f, 40f + 8.5f + CityGates.CallPast + 0.5f), true));
+		}
+
+		/// <summary>
+		/// Checks that a Viking goes to the nearest gate with guards, to the nearest when none has any, and to none once
+		/// they've given up on them all
+		/// </summary>
+		[Fact]
+		public void PicksTheNearestGuardedGate()
+		{
+			Vector2 north = new Vector2(0f, 60f);
+			Assert.Equal(0, CityGateWait.PickGate(Gates, north, new bool[] { true, true }, (int gate) => false, -1));
+			Assert.Equal(1, CityGateWait.PickGate(Gates, north, new bool[] { false, true }, (int gate) => false, -1));
+			Assert.Equal(0, CityGateWait.PickGate(Gates, north, new bool[] { false, false }, (int gate) => false, -1));
+			Assert.Equal(1, CityGateWait.PickGate(Gates, north, new bool[] { true, true }, (int gate) => gate == 0, 0));
+			Assert.Equal(-1, CityGateWait.PickGate(Gates, north, new bool[] { true, true }, (int gate) => true, 0));
+		}
+
+		/// <summary>
+		/// Checks that a Viking keeps to the gate they were going to while another is only a little nearer, but not once
+		/// it's much nearer or theirs has no guards left
+		/// </summary>
+		[Fact]
+		public void KeepsToItsGate()
+		{
+			bool[] guarded = { true, true };
+			// The gates are 55 m and 45 m off, then 81 m and 20 m
+			Assert.Equal(0, CityGateWait.PickGate(Gates, new Vector2(55f, 45f), guarded, (int gate) => false, 0));
+			Assert.Equal(1, CityGateWait.PickGate(Gates, new Vector2(70f, 0f), guarded, (int gate) => false, 0));
+			Assert.Equal(1, CityGateWait.PickGate(Gates, new Vector2(55f, 45f), new bool[] { false, true }, (int gate) => false, 0));
+		}
+
+		/// <summary>
+		/// Checks that a gate opens at night for any Viking passing through with no enemy near it, and with an enemy near
+		/// it, only for a Viking coming in who is nearer it than the enemy is
 		/// </summary>
 		/// <param name="outside">Whether the Viking is outside the walls, coming in</param>
-		/// <param name="fromGate">How far the Viking is from their gate, in meters</param>
-		/// <param name="enemyFromGate">How far the enemy is from its gate, in meters, or null with none</param>
-		/// <param name="expected">True when the gates open for the Viking</param>
+		/// <param name="fromGate">How far the Viking is from the gate, in meters</param>
+		/// <param name="enemyFromGate">How far the enemy is from the gate, in meters, or null with none</param>
+		/// <param name="expected">True when the gate opens for the Viking</param>
 		[Theory]
 		[InlineData(true, 40f, null, true)]
 		[InlineData(false, 40f, null, true)]
@@ -48,30 +92,6 @@ namespace VikingVillages.Tests
 		public void CountsOnlyAheadOfAnEnemy(bool outside, float fromGate, float? enemyFromGate, bool expected)
 		{
 			Assert.Equal(expected, CityGates.CountsPassing(outside, fromGate, enemyFromGate));
-		}
-
-		/// <summary>
-		/// Checks that the distance from the gates is to the nearest of them
-		/// </summary>
-		[Fact]
-		public void MeasuresFromTheNearestGate()
-		{
-			Assert.Equal(10f, CityGates.FromNearestGate(Gates, new Vector2(0f, 50f)), 3);
-			Assert.Equal(5f, CityGates.FromNearestGate(Gates, new Vector2(53f, 4f)), 3);
-		}
-
-		/// <summary>
-		/// Checks that only a Viking within PassReach of a gate counts as near one, inside the walls or out, whichever
-		/// gate it is
-		/// </summary>
-		[Fact]
-		public void NearOnlyWithinReach()
-		{
-			Assert.True(CityGates.NearGate(Gates, new Vector2(0f, 40f + CityGates.PassReach)));
-			Assert.True(CityGates.NearGate(Gates, new Vector2(0f, 40f - 30f)));
-			Assert.True(CityGates.NearGate(Gates, new Vector2(50f + 20f, 10f)));
-			Assert.False(CityGates.NearGate(Gates, new Vector2(0f, 40f + CityGates.PassReach + 1f)));
-			Assert.False(CityGates.NearGate(Gates, new Vector2(-50f - 60f, -40f - 60f)));
 		}
 
 		/// <summary>
@@ -132,19 +152,15 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
-		/// Checks that a Viking leaves the gate it gave up calling at be until its time is up, and calls at any other gate
-		/// meanwhile
+		/// Checks that a Viking leaves a gate they gave up on be longer each time they give up, up to a most
 		/// </summary>
 		[Fact]
-		public void LeavesAGivenUpGateBeAWhile()
+		public void LeavesAGivenUpGateBeLongerEachTime()
 		{
-			Vector3 north = new Vector3(0f, 39.5f, 40f);
-			Vector3 east = new Vector3(50f, 39.5f, 0f);
-			Assert.True(VillageLife.GateCallHeldOff(north, north, 100f, 160f));
-			Assert.True(VillageLife.GateCallHeldOff(new Vector3(0.5f, 41f, 40f), north, 159.9f, 160f));
-			Assert.False(VillageLife.GateCallHeldOff(north, north, 160f, 160f));
-			Assert.False(VillageLife.GateCallHeldOff(east, north, 100f, 160f));
-			Assert.False(VillageLife.GateCallHeldOff(north, Vector3.zero, 100f, -1f));
+			Assert.Equal(60f, VillageLife.GateRetryAfter(1), 3);
+			Assert.Equal(120f, VillageLife.GateRetryAfter(2), 3);
+			Assert.Equal(240f, VillageLife.GateRetryAfter(3), 3);
+			Assert.Equal(240f, VillageLife.GateRetryAfter(9), 3);
 		}
 
 		/// <summary>
