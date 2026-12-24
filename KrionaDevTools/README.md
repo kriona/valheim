@@ -4,12 +4,12 @@ Console commands and building tweaks I made while building other mods.
 
 Press F5 to open the console. The commands need the game's `devcommands` on.
 
-To use the commands on a server you join, you need to be an admin and have Server Devcommands ([Thunderstore](https://thunderstore.io/c/valheim/p/JereKuusela/Server_devcommands/), [Nexus Mods](https://www.nexusmods.com/valheim/mods/1308)) installed.
+To use the commands on a server you join, you need to be an admin and have Server Devcommands ([Thunderstore](https://thunderstore.io/c/valheim/p/JereKuusela/Server_devcommands/), [Hexium](https://valheim.hexium.gg/mods/JereKuusela/Server_devcommands), [Nexus Mods](https://www.nexusmods.com/valheim/mods/1308)) installed.
 
 ## Functionality
 
 - `zz_dev` - turns on god mode, ghost mode, debug mode and no build cost, heals you, repairs your gear and clears the weather. Run it again to turn it all off
-	- With Recent Logins ([Thunderstore](https://thunderstore.io/c/valheim/p/Kriona/RecentLogins/), [Nexus Mods](https://www.nexusmods.com/valheim/mods/5155)), if you leave a world with it on, logging back in runs `zz_dev` again
+	- With Recent Logins ([Thunderstore](https://thunderstore.io/c/valheim/p/Kriona/RecentLogins/), [Hexium](https://valheim.hexium.gg/mods/Kriona/RecentLogins), [Nexus Mods](https://www.nexusmods.com/valheim/mods/5155)), if you leave a world with it on, logging back in runs `zz_dev` again
 - `zz_undo` - undoes the last piece you placed or took down, or the last ground you leveled. Run it again to go further back, up to 20
 - `zz_redo` - redoes what you undid
 - `zz_levelground <meters> [circle] [floor] [confirm]` - levels the ground around you (see [Leveling Ground](#leveling-ground))
@@ -60,7 +60,7 @@ The downside: it only works in a world you're hosting. On a server, it does noth
 - Green - can be walked to from where you stand
 - Yellow - can't be walked to from where you stand
 - Pink - the way across the edges of the navmesh's tiles, which are 32 meters wide. A floor the pink doesn't cross is cut off there
-- Blue - ladders the Vikings of Viking Villages ([Thunderstore](https://thunderstore.io/c/valheim/p/Kriona/VikingVillages/), [Nexus Mods](https://www.nexusmods.com/valheim/mods/5075)) can climb
+- Blue - ladders the Vikings of Viking Villages ([Thunderstore](https://thunderstore.io/c/valheim/p/Kriona/VikingVillages/), [Hexium](https://valheim.hexium.gg/mods/Kriona/VikingVillages), [Nexus Mods](https://www.nexusmods.com/valheim/mods/5075)) can climb
 
 The words after it show other things:
 
@@ -82,11 +82,11 @@ What it says in the console is also written to `BepInEx\LogOutput.log`, so you c
 
 ## Installation
 
-With a mod manager, install Kriona Dev Tools from [Thunderstore](https://thunderstore.io/c/valheim/p/Kriona/KrionaDevTools/) using r2modman or the Thunderstore Mod Manager (which install BepInExPack for Valheim), or from [Nexus Mods](https://www.nexusmods.com/valheim/mods/5244) using Vortex.
+With a mod manager, install Kriona Dev Tools from [Thunderstore](https://thunderstore.io/c/valheim/p/Kriona/KrionaDevTools/) using r2modman or the Thunderstore Mod Manager (which install BepInExPack for Valheim), from [Hexium](https://valheim.hexium.gg/mods/Kriona/KrionaDevTools) using Gale, or from [Nexus Mods](https://www.nexusmods.com/valheim/mods/5244) using Vortex.
 
 By hand:
 
-1. Install BepInExPack for Valheim from [Thunderstore](https://thunderstore.io/c/valheim/p/denikson/BepInExPack_Valheim/) or [Nexus Mods](https://www.nexusmods.com/valheim/mods/3605)
+1. Install BepInExPack for Valheim from [Thunderstore](https://thunderstore.io/c/valheim/p/denikson/BepInExPack_Valheim/), [Hexium](https://valheim.hexium.gg/mods/denikson/BepInExPack_Valheim) or [Nexus Mods](https://www.nexusmods.com/valheim/mods/3605)
 2. Extract the zip into your Valheim folder, or copy `KrionaDevTools.dll` into `BepInEx\plugins`
 
 Client-side only - other players and the server don't need it.

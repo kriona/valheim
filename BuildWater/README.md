@@ -7,7 +7,7 @@ Allows admins to build water for pools, ponds and moats that players can swim in
 - Water you've placed doesn't drain while you hold your hammer with `nocost` on, so you can fill a whole pool before it does.
 - Only a player with build costs turned off (through `nocost`) can build or remove water.
 - PlanBuild copies it like any other piece.
-- The curved pieces are made to fit the curved walls from Dvergr Build Pieces ([Thunderstore](https://thunderstore.io/c/valheim/p/Kriona/DvergrBuildPieces/), [Nexus Mods](https://www.nexusmods.com/valheim/mods/5194)) - in case you were wondering why there was curved water.
+- The curved pieces are made to fit the curved walls from Dvergr Build Pieces ([Thunderstore](https://thunderstore.io/c/valheim/p/Kriona/DvergrBuildPieces/), [Hexium](https://valheim.hexium.gg/mods/Kriona/DvergrBuildPieces), [Nexus Mods](https://www.nexusmods.com/valheim/mods/5194)) - in case you were wondering why there was curved water.
 
 <img src="images/swimming-pool.jpg" alt="Let's go swimming!" width="1000">
 
@@ -19,11 +19,11 @@ Allows admins to build water for pools, ponds and moats that players can swim in
 
 ## Installation
 
-With a mod manager, install Build Water from [Thunderstore](https://thunderstore.io/c/valheim/p/Kriona/BuildWater/) using r2modman or the Thunderstore Mod Manager (which install BepInExPack for Valheim).
+With a mod manager, install Build Water from [Thunderstore](https://thunderstore.io/c/valheim/p/Kriona/BuildWater/) using r2modman or the Thunderstore Mod Manager (which install BepInExPack for Valheim), or from [Hexium](https://valheim.hexium.gg/mods/Kriona/BuildWater) using Gale.
 
 By hand:
 
-1. Install BepInExPack for Valheim from [Thunderstore](https://thunderstore.io/c/valheim/p/denikson/BepInExPack_Valheim/) or [Nexus Mods](https://www.nexusmods.com/valheim/mods/3605)
+1. Install BepInExPack for Valheim from [Thunderstore](https://thunderstore.io/c/valheim/p/denikson/BepInExPack_Valheim/), [Hexium](https://valheim.hexium.gg/mods/denikson/BepInExPack_Valheim) or [Nexus Mods](https://www.nexusmods.com/valheim/mods/3605)
 2. Extract the zip into your Valheim folder, or copy `BuildWater.dll` into `BepInEx\plugins`
 
 In multiplayer, the server and every player need the same version of the mod. A server with it turns away a player without it, or with another version, and says why. On a server without it, the water pieces aren't on the hammer, since the server would delete the water.

@@ -132,7 +132,7 @@ Creatures that do not turn into zombies:
 
 ## With Viking Villages
 
-With Viking Villages ([Thunderstore](https://thunderstore.io/c/valheim/p/Kriona/VikingVillages/), [Nexus Mods](https://www.nexusmods.com/valheim/mods/5075)) installed, the PC and NPC Vikings of its villages live through the apocalypse:
+With Viking Villages ([Thunderstore](https://thunderstore.io/c/valheim/p/Kriona/VikingVillages/), [Hexium](https://valheim.hexium.gg/mods/Kriona/VikingVillages), [Nexus Mods](https://www.nexusmods.com/valheim/mods/5075)) installed, the PC and NPC Vikings of its villages live through the apocalypse:
 
 - A PC Viking who dies rises as a zombie Viking with their looks, name, gear and skills - Zombie Ragnar to the players they knew, and plain Zombie Viking to anyone else - by the same rules as any slain creature - `RiseChance`, `FireStaysDead` and spirit damage - and drops coins like any zombie Viking when killed in turn, leaving everything the Viking had in a tombstone with their name that any player can open. So does an NPC Viking, one of the villages' peaceful villagers, rising in their clothes and fighting with their knife. A Dvergr Viking, one of the Vikings the Dvergr hire in the Mistlands, rises too, and their zombie drops their gear like any zombie Viking, along with the wood and loot they carried for their village
 - They stand ready over corpses about to rise and keep clear of poison clouds
@@ -145,7 +145,7 @@ Any version of Zombie Apocalypse works with any version of Viking Villages - wha
 
 ## With Flight of the Valkyrie
 
-With Flight of the Valkyrie ([Thunderstore](https://thunderstore.io/c/valheim/p/Kriona/FlightOfTheValkyrie/), [Nexus Mods](https://www.nexusmods.com/valheim/mods/5080)) installed, a valkyrie who dies rises from her body as a Zombie Valkyrie, with a Fallen Valkyrie's body and fighting, by the same rules as any slain creature.
+With Flight of the Valkyrie ([Thunderstore](https://thunderstore.io/c/valheim/p/Kriona/FlightOfTheValkyrie/), [Hexium](https://valheim.hexium.gg/mods/Kriona/FlightOfTheValkyrie), [Nexus Mods](https://www.nexusmods.com/valheim/mods/5080)) installed, a valkyrie who dies rises from her body as a Zombie Valkyrie, with a Fallen Valkyrie's body and fighting, by the same rules as any slain creature.
 
 Any version of Zombie Apocalypse works with any version of Flight of the Valkyrie.
 
@@ -223,11 +223,11 @@ Forsaken Powers:
 
 ## Installation
 
-With a mod manager, install Zombie Apocalypse from [Thunderstore](https://thunderstore.io/c/valheim/p/Kriona/ZombieApocalypse/) using r2modman or the Thunderstore Mod Manager (which install BepInExPack for Valheim), or from [Nexus Mods](https://www.nexusmods.com/valheim/mods/5076) using Vortex.
+With a mod manager, install Zombie Apocalypse from [Thunderstore](https://thunderstore.io/c/valheim/p/Kriona/ZombieApocalypse/) using r2modman or the Thunderstore Mod Manager (which install BepInExPack for Valheim), from [Hexium](https://valheim.hexium.gg/mods/Kriona/ZombieApocalypse) using Gale, or from [Nexus Mods](https://www.nexusmods.com/valheim/mods/5076) using Vortex.
 
 By hand:
 
-1. Install BepInExPack for Valheim from [Thunderstore](https://thunderstore.io/c/valheim/p/denikson/BepInExPack_Valheim/) or [Nexus Mods](https://www.nexusmods.com/valheim/mods/3605)
+1. Install BepInExPack for Valheim from [Thunderstore](https://thunderstore.io/c/valheim/p/denikson/BepInExPack_Valheim/), [Hexium](https://valheim.hexium.gg/mods/denikson/BepInExPack_Valheim) or [Nexus Mods](https://www.nexusmods.com/valheim/mods/3605)
 2. Extract the zip into your Valheim folder, or copy `ZombieApocalypse.dll` into `BepInEx\plugins`
 
 ## Multiplayer

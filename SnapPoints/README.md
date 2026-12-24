@@ -52,17 +52,17 @@ piece_chest_private = false ## Personal chest
 - `false` - takes away all of the piece's snap points
 - `inherit` - leaves the piece's snap points as the game's default
 
-Every chest, the resource stacks and piles, the tables, the benches, the banners, the armor stands, the item stands, the portals and the large Dvergr Wood Beam start as `true`, and everything else starts as `inherit`. This includes the Dvergr chests, crate, table, banner and beam from Dvergr Build Pieces ([Thunderstore](https://thunderstore.io/c/valheim/p/Kriona/DvergrBuildPieces/), [Nexus Mods](https://www.nexusmods.com/valheim/mods/5194)) and More Vanilla Build Prefabs ([Thunderstore](https://thunderstore.io/c/valheim/p/Searica/More_Vanilla_Build_Prefabs/), [Nexus Mods](https://www.nexusmods.com/valheim/mods/4905)).
+Every chest, the resource stacks and piles, the tables, the benches, the banners, the armor stands, the item stands, the portals and the large Dvergr Wood Beam start as `true`, and everything else starts as `inherit`. This includes the Dvergr chests, crate, table, banner and beam from Dvergr Build Pieces ([Thunderstore](https://thunderstore.io/c/valheim/p/Kriona/DvergrBuildPieces/), [Hexium](https://valheim.hexium.gg/mods/Kriona/DvergrBuildPieces), [Nexus Mods](https://www.nexusmods.com/valheim/mods/5194)) and More Vanilla Build Prefabs ([Thunderstore](https://thunderstore.io/c/valheim/p/Searica/More_Vanilla_Build_Prefabs/), [Nexus Mods](https://www.nexusmods.com/valheim/mods/4905)).
 
 Build pieces added by other mods are added to the file when a world loads. The line of a piece from Dvergr Build Pieces also decides the snap points of the pieces you've built with it.
 
 ## Installation
 
-With a mod manager, install Snap Points from [Thunderstore](https://thunderstore.io/c/valheim/p/Kriona/SnapPoints/) using r2modman or the Thunderstore Mod Manager (which install BepInExPack for Valheim), or from [Nexus Mods](https://www.nexusmods.com/valheim/mods/4370) using Vortex.
+With a mod manager, install Snap Points from [Thunderstore](https://thunderstore.io/c/valheim/p/Kriona/SnapPoints/) using r2modman or the Thunderstore Mod Manager (which install BepInExPack for Valheim), from [Hexium](https://valheim.hexium.gg/mods/Kriona/SnapPoints) using Gale, or from [Nexus Mods](https://www.nexusmods.com/valheim/mods/4370) using Vortex.
 
 By hand:
 
-1. Install BepInExPack for Valheim from [Thunderstore](https://thunderstore.io/c/valheim/p/denikson/BepInExPack_Valheim/) or [Nexus Mods](https://www.nexusmods.com/valheim/mods/3605)
+1. Install BepInExPack for Valheim from [Thunderstore](https://thunderstore.io/c/valheim/p/denikson/BepInExPack_Valheim/), [Hexium](https://valheim.hexium.gg/mods/denikson/BepInExPack_Valheim) or [Nexus Mods](https://www.nexusmods.com/valheim/mods/3605)
 2. Extract the zip into your Valheim folder, or copy `SnapPoints.dll` into `BepInEx\plugins`
 
 Client-side only - other players and the server don't need it.

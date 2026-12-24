@@ -2,7 +2,7 @@
 
 Every console command Viking Villages adds, mostly for trying things out and testing - press F5 to open the console. Those that need `devcommands` only run with it on. On a server without the mod none of them work, since no one else there would have what they make (see Multiplayer in the [README](README.md)). The [README](README.md) has the mod itself, and [QUESTS.md](QUESTS.md) the quests the quest command starts.
 
-For leveling ground, undoing what you built, showing where the Vikings can walk and other tools that aren't about Vikings, install Kriona Dev Tools ([Thunderstore](https://thunderstore.io/c/valheim/p/Kriona/KrionaDevTools/), [Nexus Mods](https://www.nexusmods.com/valheim/mods/5244)).
+For leveling ground, undoing what you built, showing where the Vikings can walk and other tools that aren't about Vikings, install Kriona Dev Tools ([Thunderstore](https://thunderstore.io/c/valheim/p/Kriona/KrionaDevTools/), [Hexium](https://valheim.hexium.gg/mods/Kriona/KrionaDevTools), [Nexus Mods](https://www.nexusmods.com/valheim/mods/5244)).
 
 ## Villages
 

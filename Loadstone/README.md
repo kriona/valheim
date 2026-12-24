@@ -29,11 +29,11 @@ A ward you build lets in the players of the wards around it. A base shared by a 
 
 ## Installation
 
-With a mod manager, install Loadstone from [Thunderstore](https://thunderstore.io/c/valheim/p/Kriona/Loadstone/) using r2modman or the Thunderstore Mod Manager (which install BepInExPack for Valheim), or from [Nexus Mods](https://www.nexusmods.com/valheim/mods/5120) using Vortex.
+With a mod manager, install Loadstone from [Thunderstore](https://thunderstore.io/c/valheim/p/Kriona/Loadstone/) using r2modman or the Thunderstore Mod Manager (which install BepInExPack for Valheim), from [Hexium](https://valheim.hexium.gg/mods/Kriona/Loadstone) using Gale, or from [Nexus Mods](https://www.nexusmods.com/valheim/mods/5120) using Vortex.
 
 By hand:
 
-1. Install BepInExPack for Valheim from [Thunderstore](https://thunderstore.io/c/valheim/p/denikson/BepInExPack_Valheim/) or [Nexus Mods](https://www.nexusmods.com/valheim/mods/3605)
+1. Install BepInExPack for Valheim from [Thunderstore](https://thunderstore.io/c/valheim/p/denikson/BepInExPack_Valheim/), [Hexium](https://valheim.hexium.gg/mods/denikson/BepInExPack_Valheim) or [Nexus Mods](https://www.nexusmods.com/valheim/mods/3605)
 2. Extract the zip into your Valheim folder, or copy `Loadstone.dll` into `BepInEx\plugins`
 
 On a server, the server needs it for any ward to be kept loaded, and so does every player who sets wards. A ward lets in the players of the wards around it when the player who builds it has the mod, whether the server or anyone else does. A ward kept loaded when a player is near only runs for the players who have it, while one kept always loaded runs on the server for everyone.

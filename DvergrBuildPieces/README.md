@@ -47,11 +47,11 @@ Build pieces no longer flicker where they overlap, like a beam snapped to a pole
 
 ## Installation
 
-With a mod manager, install Dvergr Build Pieces from [Thunderstore](https://thunderstore.io/c/valheim/p/Kriona/DvergrBuildPieces/) using r2modman or the Thunderstore Mod Manager (which install BepInExPack for Valheim), or from [Nexus Mods](https://www.nexusmods.com/valheim/mods/5194) using Vortex.
+With a mod manager, install Dvergr Build Pieces from [Thunderstore](https://thunderstore.io/c/valheim/p/Kriona/DvergrBuildPieces/) using r2modman or the Thunderstore Mod Manager (which install BepInExPack for Valheim), from [Hexium](https://valheim.hexium.gg/mods/Kriona/DvergrBuildPieces) using Gale, or from [Nexus Mods](https://www.nexusmods.com/valheim/mods/5194) using Vortex.
 
 By hand:
 
-1. Install BepInExPack for Valheim from [Thunderstore](https://thunderstore.io/c/valheim/p/denikson/BepInExPack_Valheim/) or [Nexus Mods](https://www.nexusmods.com/valheim/mods/3605)
+1. Install BepInExPack for Valheim from [Thunderstore](https://thunderstore.io/c/valheim/p/denikson/BepInExPack_Valheim/), [Hexium](https://valheim.hexium.gg/mods/denikson/BepInExPack_Valheim) or [Nexus Mods](https://www.nexusmods.com/valheim/mods/3605)
 2. Extract the zip into your Valheim folder, or copy `DvergrBuildPieces.dll` into `BepInEx\plugins`
 
 In multiplayer, the server and every player need the same version of the mod. A server with it turns away a player without it, or with another version, and says why. On a server without it, you can still build the pieces, but players without the mod see them as wood pieces.

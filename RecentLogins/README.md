@@ -6,7 +6,7 @@ Lists your most recent logins in the top-right corner of the main menu. Click a 
 - A red X allows you to remove a login from the list
 - A border around each card shows how far the character has progressed (by the latest boss they've killed)
 - You can give a character, world or server its own border color (see [Name Colors](#name-colors))
-- With Kriona Dev Tools ([Thunderstore](https://thunderstore.io/c/valheim/p/Kriona/KrionaDevTools/), [Nexus Mods](https://www.nexusmods.com/valheim/mods/5244)), if you run `zz_dev`, the card will say "(Dev Mode)", and logging in runs `zz_dev` again
+- With Kriona Dev Tools ([Thunderstore](https://thunderstore.io/c/valheim/p/Kriona/KrionaDevTools/), [Hexium](https://valheim.hexium.gg/mods/Kriona/KrionaDevTools), [Nexus Mods](https://www.nexusmods.com/valheim/mods/5244)), if you run `zz_dev`, the card will say "(Dev Mode)", and logging in runs `zz_dev` again
 
 The list is kept in `RecentLogins.json` in Valheim's save folder, beside the folders holding your characters and worlds, so every mod manager profile shares it.
 
@@ -52,11 +52,11 @@ Color = Kriona, 127.0.0.1:2456 #C896FF
 
 ## Installation
 
-With a mod manager, install Recent Logins from [Thunderstore](https://thunderstore.io/c/valheim/p/Kriona/RecentLogins/) using r2modman or the Thunderstore Mod Manager (which install BepInExPack for Valheim), or from [Nexus Mods](https://www.nexusmods.com/valheim/mods/5155) using Vortex.
+With a mod manager, install Recent Logins from [Thunderstore](https://thunderstore.io/c/valheim/p/Kriona/RecentLogins/) using r2modman or the Thunderstore Mod Manager (which install BepInExPack for Valheim), from [Hexium](https://valheim.hexium.gg/mods/Kriona/RecentLogins) using Gale, or from [Nexus Mods](https://www.nexusmods.com/valheim/mods/5155) using Vortex.
 
 By hand:
 
-1. Install BepInExPack for Valheim from [Thunderstore](https://thunderstore.io/c/valheim/p/denikson/BepInExPack_Valheim/) or [Nexus Mods](https://www.nexusmods.com/valheim/mods/3605)
+1. Install BepInExPack for Valheim from [Thunderstore](https://thunderstore.io/c/valheim/p/denikson/BepInExPack_Valheim/), [Hexium](https://valheim.hexium.gg/mods/denikson/BepInExPack_Valheim) or [Nexus Mods](https://www.nexusmods.com/valheim/mods/3605)
 2. Extract the zip into your Valheim folder, or copy `RecentLogins.dll` into `BepInEx\plugins`
 
 Client-side only - other players and the server don't need it.

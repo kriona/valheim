@@ -42,7 +42,7 @@ Note: this mod can help a lot if you have anxiety while playing the game, as mon
 
 <img src="images/portal-preview.jpg" alt="Portal Preview by Ivvty" width="750">
 
-Support for Portal Preview ([Nexus](https://www.nexusmods.com/valheim/mods/3977), [Thunderstore](https://thunderstore.io/c/valheim/p/Ivvty/PortalPreview/)) by Ivvty
+Support for Portal Preview ([Nexus](https://www.nexusmods.com/valheim/mods/3977), [Thunderstore](https://thunderstore.io/c/valheim/p/Ivvty/PortalPreview/), [Hexium](https://valheim.hexium.gg/mods/Ivvty/PortalPreview)) by Ivvty
 
 ## Configuration
 
@@ -134,11 +134,11 @@ A portal showing a preview also hides the markers of whatever is behind it, sinc
 
 ## Installation
 
-With a mod manager, install Creature Marker from [Thunderstore](https://thunderstore.io/c/valheim/p/Kriona/CreatureMarker/) using r2modman or the Thunderstore Mod Manager (which install BepInExPack for Valheim), or from [Nexus Mods](https://www.nexusmods.com/valheim/mods/4342) using Vortex.
+With a mod manager, install Creature Marker from [Thunderstore](https://thunderstore.io/c/valheim/p/Kriona/CreatureMarker/) using r2modman or the Thunderstore Mod Manager (which install BepInExPack for Valheim), from [Hexium](https://valheim.hexium.gg/mods/Kriona/CreatureMarker) using Gale, or from [Nexus Mods](https://www.nexusmods.com/valheim/mods/4342) using Vortex.
 
 By hand:
 
-1. Install BepInExPack for Valheim from [Thunderstore](https://thunderstore.io/c/valheim/p/denikson/BepInExPack_Valheim/) or [Nexus Mods](https://www.nexusmods.com/valheim/mods/3605)
+1. Install BepInExPack for Valheim from [Thunderstore](https://thunderstore.io/c/valheim/p/denikson/BepInExPack_Valheim/), [Hexium](https://valheim.hexium.gg/mods/denikson/BepInExPack_Valheim) or [Nexus Mods](https://www.nexusmods.com/valheim/mods/3605)
 2. Extract the zip into your Valheim folder, or copy `CreatureMarker.dll` into `BepInEx\plugins`
 
 Client-side only - other players and the server don't need it, though Angry Color is only exact for creatures run by players who have it (see [Multiplayer](#multiplayer)).

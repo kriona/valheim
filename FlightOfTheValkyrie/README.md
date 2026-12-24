@@ -233,13 +233,13 @@ Alruna, Brynhildr, Eir, Galdrar, Geirajödr, Geiravör, Geirdriful, Geirölul, G
 
 ## With Viking Villages
 
-With Viking Villages ([Thunderstore](https://thunderstore.io/c/valheim/p/Kriona/VikingVillages/), [Nexus Mods](https://www.nexusmods.com/valheim/mods/5075)) installed, travelers from the Mistlands sometimes fly in on a valkyrie, flights of its Vikings on valkyries now and then pass over you in a V, two of them sometimes fly in to help against a drake raid, and she roosts on its villages' roofs, answers its Vikings' calls for help, and has them shout as she flies over. Defending one of its cities, she fights from the air out of her enemies' reach, and badly hurt, rests on a roof inside the walls until she's healed. On the main menu, the fourth valkyrie to fly across swoops down and carries off the Viking sitting by the fire, and every one after carries them across. Viking Villages' [LOGIC.md](../VikingVillages/LOGIC.md#with-flight-of-the-valkyrie) has the details.
+With Viking Villages ([Thunderstore](https://thunderstore.io/c/valheim/p/Kriona/VikingVillages/), [Hexium](https://valheim.hexium.gg/mods/Kriona/VikingVillages), [Nexus Mods](https://www.nexusmods.com/valheim/mods/5075)) installed, travelers from the Mistlands sometimes fly in on a valkyrie, flights of its Vikings on valkyries now and then pass over you in a V, two of them sometimes fly in to help against a drake raid, and she roosts on its villages' roofs, answers its Vikings' calls for help, and has them shout as she flies over. Defending one of its cities, she fights from the air out of her enemies' reach, and badly hurt, rests on a roof inside the walls until she's healed. On the main menu, the fourth valkyrie to fly across swoops down and carries off the Viking sitting by the fire, and every one after carries them across. Viking Villages' [LOGIC.md](../VikingVillages/LOGIC.md#with-flight-of-the-valkyrie) has the details.
 
 Viking Villages comes with Flight of the Valkyrie, so there's no need to install it as well. With both installed anyway, only the newer copy of Flight of the Valkyrie runs, and any version of Flight of the Valkyrie works with any version of Viking Villages - what one has that the other doesn't know about yet is left out.
 
 ## With Zombie Apocalypse
 
-With Zombie Apocalypse ([Thunderstore](https://thunderstore.io/c/valheim/p/Kriona/ZombieApocalypse/), [Nexus Mods](https://www.nexusmods.com/valheim/mods/5076)) installed, a valkyrie who rises from her body comes back as a Zombie Valkyrie - a zombie Fallen Valkyrie, with its body, its fighting and its attacks - by Zombie Apocalypse's rules for any slain creature. Her body stays until she's up, never vanishing in smoke, and a tamed valkyrie rises only with its `TamedCreaturesRise` on.
+With Zombie Apocalypse ([Thunderstore](https://thunderstore.io/c/valheim/p/Kriona/ZombieApocalypse/), [Hexium](https://valheim.hexium.gg/mods/Kriona/ZombieApocalypse), [Nexus Mods](https://www.nexusmods.com/valheim/mods/5076)) installed, a valkyrie who rises from her body comes back as a Zombie Valkyrie - a zombie Fallen Valkyrie, with its body, its fighting and its attacks - by Zombie Apocalypse's rules for any slain creature. Her body stays until she's up, never vanishing in smoke, and a tamed valkyrie rises only with its `TamedCreaturesRise` on.
 
 Any version of Flight of the Valkyrie works with any version of Zombie Apocalypse.
 
@@ -256,11 +256,11 @@ Any version of Flight of the Valkyrie works with any version of Zombie Apocalyps
 
 ## Installation
 
-With a mod manager, install Flight of the Valkyrie from [Thunderstore](https://thunderstore.io/c/valheim/p/Kriona/FlightOfTheValkyrie/) using r2modman or the Thunderstore Mod Manager (which install BepInExPack for Valheim), or from [Nexus Mods](https://www.nexusmods.com/valheim/mods/5080) using Vortex.
+With a mod manager, install Flight of the Valkyrie from [Thunderstore](https://thunderstore.io/c/valheim/p/Kriona/FlightOfTheValkyrie/) using r2modman or the Thunderstore Mod Manager (which install BepInExPack for Valheim), from [Hexium](https://valheim.hexium.gg/mods/Kriona/FlightOfTheValkyrie) using Gale, or from [Nexus Mods](https://www.nexusmods.com/valheim/mods/5080) using Vortex.
 
 By hand:
 
-1. Install BepInExPack for Valheim from [Thunderstore](https://thunderstore.io/c/valheim/p/denikson/BepInExPack_Valheim/) or [Nexus Mods](https://www.nexusmods.com/valheim/mods/3605)
+1. Install BepInExPack for Valheim from [Thunderstore](https://thunderstore.io/c/valheim/p/denikson/BepInExPack_Valheim/), [Hexium](https://valheim.hexium.gg/mods/denikson/BepInExPack_Valheim) or [Nexus Mods](https://www.nexusmods.com/valheim/mods/3605)
 2. Extract the zip into your Valheim folder, or copy `FlightOfTheValkyrie.dll` into `BepInEx\plugins`
 
 ## Multiplayer
