@@ -28,15 +28,15 @@ function Split-TableRow([string]$line)
 Reads the table under the "## Mods" heading in the root README.md
 
 .DESCRIPTION
-Each row is "| [Name](Folder) | Description | Nexus Mods link | Thunderstore link |", where the link cells can be empty
-for a mod that has no page yet
+Each row is "| [Name](Folder) | Description | Nexus Mods link | Thunderstore link | Hexium link |", where the link cells
+can be empty for a mod that has no page yet
 
 .PARAMETER readmeFile
 Path to the root README.md
 
 .OUTPUTS
-An object per mod with Folder, Name, Description, NexusUrl and ThunderstoreUrl, where a URL is an empty string when its
-cell has no link
+An object per mod with Folder, Name, Description, NexusUrl, ThunderstoreUrl and HexiumUrl, where a URL is an empty string
+when its cell has no link
 #>
 function Get-ModList([string]$readmeFile)
 {
@@ -71,15 +71,15 @@ function Get-ModList([string]$readmeFile)
 		}
 		$name = $matches[1]
 		$folder = $matches[2].Trim('/')
-		$urls = @('', '')
-		for ($i = 0; $i -lt 2; $i++)
+		$urls = @('', '', '')
+		for ($i = 0; $i -lt $urls.Count; $i++)
 		{
 			if ($cells.Count -gt ($i + 2) -and $cells[$i + 2] -match 'https?://[^)\s]+')
 			{
 				$urls[$i] = $matches[0]
 			}
 		}
-		$mods += [PSCustomObject]@{ Folder = $folder; Name = $name; Description = $cells[1]; NexusUrl = $urls[0]; ThunderstoreUrl = $urls[1] }
+		$mods += [PSCustomObject]@{ Folder = $folder; Name = $name; Description = $cells[1]; NexusUrl = $urls[0]; ThunderstoreUrl = $urls[1]; HexiumUrl = $urls[2] }
 	}
 	return(,$mods)
 }
