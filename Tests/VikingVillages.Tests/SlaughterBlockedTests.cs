@@ -3,7 +3,8 @@ using Xunit;
 namespace VikingVillages.Tests
 {
 	/// <summary>
-	/// Tests when a viking gives up the livestock it's slaughtering because its swings haven't hurt it
+	/// Tests when a viking gives up the livestock it's slaughtering because its swings haven't hurt it or it
+	/// has nowhere to shoot it from
 	/// </summary>
 	public class SlaughterBlockedTests
 	{
@@ -34,6 +35,25 @@ namespace VikingVillages.Tests
 		{
 			Assert.False(VillageLife.SwingsBlocked(50f, 50f));
 			Assert.True(VillageLife.SwingsBlocked(50f, 50f + VillageLife.SlaughterBlockedTime));
+		}
+
+		/// <summary>
+		/// Checks that the time an archer has had nowhere to shoot an animal from runs on only while it has none, and
+		/// starts over once it has had a clear shot or a spot for one
+		/// </summary>
+		/// <param name="since">Since when it had none at the last look, or -1 when it had one</param>
+		/// <param name="noSpot">Whether it has none now</param>
+		/// <param name="now">The time now</param>
+		/// <param name="expected">Since when it has had none, or -1 when it has one</param>
+		[Theory]
+		[InlineData(-1f, false, 100f, -1f)]
+		[InlineData(-1f, true, 100f, 100f)]
+		[InlineData(95f, true, 100f, 95f)]
+		[InlineData(0f, true, 5f, 0f)]
+		[InlineData(95f, false, 100f, -1f)]
+		public void NoShotCountsOnlyWithNoSpot(float since, bool noSpot, float now, float expected)
+		{
+			Assert.Equal(expected, VillageLife.NoShotSince(since, noSpot, now));
 		}
 	}
 }

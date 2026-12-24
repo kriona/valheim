@@ -145,6 +145,30 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that an archer beside livestock it slaughters has a spot one ring off to step back to, and that its arrow
+		/// starts outside the animal from there - with the sizes of the game's deer and lox, whose radius the game counts
+		/// as their collider's times the length of their scale, and its bows, whose arrows start 1m ahead
+		/// </summary>
+		/// <param name="collider">The radius of the animal's collider, in meters</param>
+		/// <param name="standing">How far from the animal the archer stands, in meters</param>
+		[Theory]
+		[InlineData(0.8f, 1.3f)]
+		[InlineData(1.5f, 2f)]
+		[InlineData(1.5f, 2.4f)]
+		public void StepsBackFromLivestock(float collider, float standing)
+		{
+			const float ahead = 1f;
+			float nearest = ShotRules.NearestToLivestock(collider * Vector3.one.magnitude, ahead);
+			Assert.True(standing - ahead < collider);
+			Assert.True(nearest - ahead > collider);
+			Vector3 target = new Vector3(0f, 0f, standing);
+			List<Vector3> spots = ShotRules.Spots(Vector3.zero, target, nearest, 18f);
+			Assert.NotEmpty(spots);
+			Assert.Equal(ShotRules.SpotRingStep, spots[0].magnitude, 3);
+			Assert.True(Vector3.Distance(spots[0], target) >= nearest);
+		}
+
+		/// <summary>
 		/// Checks that an archer keeping clear of a monster only shoots from nearer it than it stands when the monster is
 		/// shut away from the spot
 		/// </summary>

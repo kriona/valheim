@@ -47,6 +47,11 @@ namespace VikingVillages
 		public const float SpotMinRange = 4f;
 
 		/// <summary>
+		/// How much farther than its arrow needs an archer stands from livestock it slaughters, in meters
+		/// </summary>
+		public const float LivestockMargin = 0.25f;
+
+		/// <summary>
 		/// The farthest an archer stands from its target for a clear shot, as a share of its bow's range in a fight
 		/// </summary>
 		public const float SpotRangeShare = 0.9f;
@@ -149,6 +154,19 @@ namespace VikingVillages
 		public static bool WorthShooting(float chance)
 		{
 			return(chance >= MinChance);
+		}
+
+		/// <summary>
+		/// Works out the nearest an archer stands to livestock it slaughters, from its middle - just far enough for its
+		/// arrow to start outside the animal, since one that starts inside it flies on through. The animal doesn't fight
+		/// back, so there's no need to keep SpotMinRange from it, which a pen seldom has the room for
+		/// </summary>
+		/// <param name="targetRadius">The animal's radius, in meters</param>
+		/// <param name="ahead">How far ahead of the archer its arrow starts, in meters</param>
+		/// <returns>The distance, in meters</returns>
+		public static float NearestToLivestock(float targetRadius, float ahead)
+		{
+			return(targetRadius + Mathf.Max(0f, ahead) + LivestockMargin);
 		}
 
 		/// <summary>

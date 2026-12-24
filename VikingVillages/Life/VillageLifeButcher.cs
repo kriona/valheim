@@ -9,7 +9,8 @@ namespace VikingVillages
 	/// livestock with - taken out for each slaughter and put back after, repaired at the forge first when it's worn,
 	/// and crafted again as the village's goal when it's lost (see LookAtGoal) - the silver weapon that takes its place
 	/// while the dead rise, the critical hit a viking's blow on its own village's livestock always lands as, and the
-	/// animal it gives up when its swings stop hurting it or it can't strike without the animal rising
+	/// animal it gives up when its swings stop hurting it, it has nowhere to shoot it from or it can't strike without
+	/// the animal rising
 	/// </summary>
 	internal partial class VillageLife
 	{
@@ -71,7 +72,8 @@ namespace VikingVillages
 		/// <summary>
 		/// How long a viking's swings at the livestock it's slaughtering can go on without the animal losing any health
 		/// before it gives the animal up, in seconds - one standing up on its pen's wall, say, which every swing meets
-		/// first, or one its swings keep missing (see SlaughterSwingsBlocked)
+		/// first, or one its swings keep missing (see SlaughterSwingsBlocked) - and how long an archer holds its fire at one
+		/// with nowhere to shoot it from before it does (see SlaughterShotBlocked)
 		/// </summary>
 		internal const float SlaughterBlockedTime = 10f;
 
@@ -151,6 +153,53 @@ namespace VikingVillages
 				Plugin.Log.LogInfo("Slaughter: " + LogName() + " gives up on " + TestLog.Name(animal) + " - its swings haven't hurt it for " + SlaughterBlockedTime.ToString("F0") + "s - " + LogSlaughterSwings(animal));
 			}
 			swungSince = -1f;
+			return(true);
+		}
+
+		/// <summary>
+		/// Since when the archer has held its fire at the livestock it's slaughtering with nowhere to shoot it from, or -1
+		/// while it hasn't
+		/// </summary>
+		private float noShotSince = -1f;
+
+		/// <summary>
+		/// Works out since when an archer has had nowhere to shoot an animal from, starting the count over whenever it has
+		/// a clear shot or a spot for one
+		/// </summary>
+		/// <param name="since">Since when it had none at the last look, or -1 when it had one</param>
+		/// <param name="noSpot">Whether it has none now</param>
+		/// <param name="now">The time now</param>
+		/// <returns>Since when it has had none, or -1 when it has one</returns>
+		internal static float NoShotSince(float since, bool noSpot, float now)
+		{
+			if (!noSpot)
+			{
+				return(-1f);
+			}
+			return((since >= 0f) ? since : now);
+		}
+
+		/// <summary>
+		/// Checks whether the archer has held its fire at the livestock it's slaughtering for SlaughterBlockedTime seconds
+		/// with nowhere to shoot it from (see HoldsFireAt), like in a pen too small to step back in - never counting the
+		/// time it's on its way to a spot with a clear shot
+		/// </summary>
+		/// <param name="animal">The livestock it's slaughtering</param>
+		/// <param name="fresh">True when the viking has just gone after it</param>
+		/// <returns>True when it has</returns>
+		private bool SlaughterShotBlocked(Character animal, bool fresh)
+		{
+			noShotSince = NoShotSince((fresh ? -1f : noShotSince), HoldsFireAt(animal), Time.time);
+			if (noShotSince < 0f || Time.time - noShotSince < SlaughterBlockedTime)
+			{
+				return(false);
+			}
+			TestLog.Count("Slaughters given up", "nowhere to shoot it from");
+			if (TestLog.On || Player.m_debugMode)
+			{
+				Plugin.Log.LogInfo("Slaughter: " + LogName() + " gives up on " + TestLog.Name(animal) + " - it has had nowhere to shoot it from for " + SlaughterBlockedTime.ToString("F0") + "s - " + LogSlaughterSwings(animal));
+			}
+			noShotSince = -1f;
 			return(true);
 		}
 

@@ -172,7 +172,7 @@ namespace VikingVillages
 				return(true);
 			}
 			mover = "closing in for a clear shot at " + target.GetHoverName();
-			if (HoldsOffFrom(target) || Go(dt, target.transform.position, ShotNearest(target), true) || moveFailed)
+			if (HoldsOffFrom(target) || Go(dt, target.transform.position, ShotNearest(target, setup), true) || moveFailed)
 			{
 				moveFailed = false;
 				mover = "holding its fire at " + target.GetHoverName();
@@ -216,6 +216,17 @@ namespace VikingVillages
 		internal bool ShotBlockedAt(Character enemy)
 		{
 			return(enemy != null && shotTarget == enemy && shotBlocked && shotNoSpot);
+		}
+
+		/// <summary>
+		/// Checks whether the archer is holding its fire at an animal right now with nowhere to shoot it from (see
+		/// ShotBlockedAt) - not while something else, like getting over a fence, has kept it from weighing its shot again
+		/// </summary>
+		/// <param name="animal">The animal</param>
+		/// <returns>True when it is</returns>
+		private bool HoldsFireAt(Character animal)
+		{
+			return(ShotBlockedAt(animal) && Time.time < nextShotCheck + ShotCheckInterval);
 		}
 
 		/// <summary>
@@ -401,9 +412,9 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Finds the nearest spot the archer can get to with a clear shot at an enemy - of those it tries around it (see
-		/// ShotRules.Spots), on ground it walks on, out of deep water and in bowshot, no nearer the enemy than
-		/// ShotRules.SpotMinRange past its size, than RootKeepAway from a root, or than the archer already is from a
-		/// monster it's keeping away from (see Kites), unless that monster is shut away from the spot (see ShutAway)
+		/// ShotRules.Spots), on ground it walks on, out of deep water and in bowshot, no nearer the enemy than ShotNearest,
+		/// or than the archer already is from a monster it's keeping away from (see Kites), unless that monster is shut
+		/// away from the spot (see ShutAway). Livestock in a pen is shot from a spot in the pen with it
 		/// </summary>
 		/// <param name="target">The enemy</param>
 		/// <param name="setup">How the archer's shots fly</param>
@@ -420,7 +431,8 @@ namespace VikingVillages
 			float standing = Utils.DistanceXZ(target.transform.position, transform.position);
 			// Only a monster in a pen can be shut away from a spot, so the paths are looked at for no other
 			bool penned = (keepsClear && Village.Penned(target.transform.position));
-			float minRange = ShotNearest(target);
+			bool staysInPen = (Slaughtering(target) && Village.Penned(target.transform.position));
+			float minRange = ShotNearest(target, setup);
 			if (keepsClear && !penned)
 			{
 				minRange = Mathf.Max(minRange, standing);
@@ -437,6 +449,11 @@ namespace VikingVillages
 					continue;
 				}
 				if (!ShotRules.WorthShooting(ShotChance(ground, target, setup, true)) || !ai.HavePath(ground))
+				{
+					continue;
+				}
+				// A spot just outside a pen can count as fenced in too, so a piece between them means it's outside
+				if (staysInPen && (!Village.FencedIn(ground) || PieceAcross(ground, target.transform.position)))
 				{
 					continue;
 				}
@@ -501,12 +518,18 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Gets the nearest an archer goes to an enemy for a clear shot, from its middle - ShotRules.SpotMinRange past its
-		/// size, or RootKeepAway past a root's, out of its reach
+		/// size, or RootKeepAway past a root's, out of its reach, or for livestock it slaughters, only as far as its arrow
+		/// needs (see ShotRules.NearestToLivestock)
 		/// </summary>
 		/// <param name="target">The enemy</param>
+		/// <param name="setup">How the archer's shots fly</param>
 		/// <returns>The distance, in meters</returns>
-		private float ShotNearest(Character target)
+		private float ShotNearest(Character target, ShotSetup setup)
 		{
+			if (Slaughtering(target))
+			{
+				return(ShotRules.NearestToLivestock(target.GetRadius(), setup.Ahead));
+			}
 			return(target.GetRadius() + (MonsterThreat.IsRoot(target) ? RootKeepAway : ShotRules.SpotMinRange));
 		}
 
