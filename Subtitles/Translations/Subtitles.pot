@@ -51,6 +51,26 @@ msgctxt "caption_barking"
 msgid "{name} barking"
 msgstr ""
 
+#. A creature's bite or charge connecting with someone - "Lox landing a hit"
+msgctxt "caption_landinghit"
+msgid "{name} landing a hit"
+msgstr ""
+
+#. A hit on a staggered creature, which does more damage
+msgctxt "caption_criticalhit"
+msgid "Critical hit"
+msgstr ""
+
+#. A hit on a creature that hasn't noticed its attacker, which does more damage
+msgctxt "caption_sneakattack"
+msgid "Sneak attack"
+msgstr ""
+
+#. A huge creature's slam or thrown boulder hitting the ground
+msgctxt "caption_heavyimpact"
+msgid "Heavy impact"
+msgstr ""
+
 #. A creature biting someone - "Lox biting"
 msgctxt "caption_biting"
 msgid "{name} biting"

@@ -163,6 +163,14 @@ fx_GoblinShieldBreak/sfx = general $caption_shieldbreaking
 fx_StaffShield_Hit/sfx = general $caption_shieldhit
 fx_StaffShield_Break/sfx = general $caption_shieldbreaking
 
+# Hits
+fx_crit/sfx_crit = general own $caption_criticalhit
+fx_backstab/sfx_backstab = general own $caption_sneakattack
+# Shared by the bites and charges of many animals, so it goes by the one that's near
+sfx_wolf_attack_hit = enemy $enemy_wolf $caption_landinghit
+# Shared by the ground slams and thrown boulders of many creatures
+sfx_troll_rock_destroyed = general $caption_heavyimpact
+
 # Projectiles hitting something
 fx_shaman_fireball_expl/sfx = enemy $enemy_goblinshaman $caption_projexploding
 fx_DvergerMage_Fire_hit/sfx = enemy $enemy_dvergr_mage $caption_projexploding
