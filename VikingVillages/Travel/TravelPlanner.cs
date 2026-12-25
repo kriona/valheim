@@ -407,10 +407,11 @@ namespace VikingVillages
 		/// <param name="party">What they can do on the road</param>
 		/// <param name="targets">The places</param>
 		/// <param name="label">Who they are, for the log</param>
+		/// <param name="quest">Whether it's a quest's road, which never goes through a portal in a city's Player House</param>
 		/// <param name="done">What to do with the answer</param>
-		public static void PlanTo(Vector3 from, TravelParty party, List<Vector3> targets, string label, System.Action<Answer> done)
+		public static void PlanTo(Vector3 from, TravelParty party, List<Vector3> targets, string label, bool quest, System.Action<Answer> done)
 		{
-			searches.Enqueue(new Search { From = from, Party = party, Targets = new List<Vector3>(targets), Label = label, Local = done });
+			searches.Enqueue(new Search { From = from, Party = party, Targets = new List<Vector3>(targets), Label = label, Quest = quest, Local = done });
 		}
 
 		/// <summary>
@@ -666,7 +667,8 @@ namespace VikingVillages
 		/// <summary>
 		/// Lists the portals a party may use, one way each - every portal joined to another, none at all in a world with
 		/// portals turned off, and for a party carrying something a portal won't take, only the portals that take
-		/// everything, or every portal in a world that lets them - and for a quest, none in a city's Player House
+		/// everything, or every portal in a world that lets them - and for a quest, none in a city's Player House or leading
+		/// into one
 		/// </summary>
 		/// <param name="party">The party</param>
 		/// <param name="quest">Whether it's for a quest's road</param>
@@ -688,7 +690,7 @@ namespace VikingVillages
 				{
 					continue;
 				}
-				if (playerHouses.Exists((VillagePaths.House house) => Village.InHouse(house, portal.GetPosition(), CityPlayerHouse.PortalPadding)))
+				if (CityPlayerHouse.HasPortal(playerHouses, portal.GetPosition(), other.GetPosition()))
 				{
 					continue;
 				}

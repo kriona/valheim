@@ -178,6 +178,18 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Checks whether the group's road is its quest's, which never goes through a Player House's portals, rather than
+		/// the road back to a village started again
+		/// </summary>
+		public bool OnQuestRoad
+		{
+			get
+			{
+				return(OnQuest && !Returning);
+			}
+		}
+
+		/// <summary>
 		/// Gets where a group out on a quest starts its road there from - where it left from, ashore past the sea when it
 		/// sailed there in the world, or else where it comes home to
 		/// </summary>

@@ -412,7 +412,7 @@ namespace VikingVillages
 				return;
 			}
 			string label = "a trader's map to the " + VikingGear.BiomeName(biome + 1);
-			TravelPlanner.PlanTo(village, TravelParty.Of(biome), spots, label, (TravelPlanner.Answer answer) =>
+			TravelPlanner.PlanTo(village, TravelParty.Of(biome), spots, label, false, (TravelPlanner.Answer answer) =>
 			{
 				done(new List<Vector3> { (answer.Found ? answer.Destination : spots[0]) });
 			});

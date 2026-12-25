@@ -1272,7 +1272,7 @@ namespace VikingVillages
 			float before = entry.Remaining - entry.Elapsed(NetTime.Now(), NetTime.Ticks(1f));
 			replanning.Add(entry);
 			string label = entry.Vikings.Count + " vikings whose road has a broken portal";
-			TravelPlanner.PlanTo(from, party, new List<Vector3> { to }, label, (TravelPlanner.Answer answer) =>
+			TravelPlanner.PlanTo(from, party, new List<Vector3> { to }, label, entry.OnQuestRoad, (TravelPlanner.Answer answer) =>
 			{
 				replanning.Remove(entry);
 				if (!queue.Contains(entry) || entry.Journey == null)
@@ -1467,7 +1467,7 @@ namespace VikingVillages
 		{
 			entry.Due = long.MaxValue;
 			Vector3 from = entry.Destination;
-			TravelPlanner.PlanTo(from, PartyOf(entry), new List<Vector3> { anchor }, entry.Vikings.Count + " vikings turning home", (TravelPlanner.Answer answer) =>
+			TravelPlanner.PlanTo(from, PartyOf(entry), new List<Vector3> { anchor }, entry.Vikings.Count + " vikings turning home", false, (TravelPlanner.Answer answer) =>
 			{
 				long now = NetTime.Now();
 				entry.Events |= TravelEntry.TurnedHomeEvent;
@@ -1750,7 +1750,7 @@ namespace VikingVillages
 			string label = "the quest " + kind + " from the village at " + Coords.Of(home) + ((entry.QuestStart != Vector3.zero) ? ", leaving from " + Coords.Of(entry.QuestStart) : "");
 			TravelParty outward = PartyOf(entry);
 			outward.Unteleportable = false;
-			TravelPlanner.PlanTo(entry.QuestRoadStart, outward, places.Spots, label, (TravelPlanner.Answer there) =>
+			TravelPlanner.PlanTo(entry.QuestRoadStart, outward, places.Spots, label, true, (TravelPlanner.Answer there) =>
 			{
 				if (!there.Found)
 				{
@@ -1763,7 +1763,7 @@ namespace VikingVillages
 					PlanQuestHome(entry, label, outward, there, null);
 					return;
 				}
-				TravelPlanner.PlanTo(there.Destination, outward, onward, label + " going on", (TravelPlanner.Answer next) =>
+				TravelPlanner.PlanTo(there.Destination, outward, onward, label + " going on", true, (TravelPlanner.Answer next) =>
 				{
 					PlanQuestHome(entry, label, outward, there, (next.Found ? next : null));
 				});
@@ -1786,7 +1786,7 @@ namespace VikingVillages
 			Vector3 last = ((next != null) ? next.Destination : there.Destination);
 			TravelParty homeward = PartyOf(entry);
 			homeward.Unteleportable = !TravelPlanner.Teleportable(entry.QuestItem);
-			TravelPlanner.PlanTo(last, homeward, new List<Vector3> { entry.From }, label + " coming home", (TravelPlanner.Answer back) =>
+			TravelPlanner.PlanTo(last, homeward, new List<Vector3> { entry.From }, label + " coming home", true, (TravelPlanner.Answer back) =>
 			{
 				if (!back.Found || entry.Journey != null || !queue.Contains(entry))
 				{

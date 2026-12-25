@@ -10,6 +10,22 @@ namespace VikingVillages.Tests
 	public class TravelEntryTests
 	{
 		/// <summary>
+		/// Checks that a group's road is a quest's while it's out on one, and not once it's going back to a village started
+		/// again or when it was only ever traveling
+		/// </summary>
+		/// <param name="quest">The quest's ID, or ""</param>
+		/// <param name="returning">Whether it's going back to a village started again</param>
+		/// <param name="expected">Whether its road is a quest's</param>
+		[Theory]
+		[InlineData("abc123", false, true)]
+		[InlineData("abc123", true, false)]
+		[InlineData("", false, false)]
+		public void KnowsAQuestsRoad(string quest, bool returning, bool expected)
+		{
+			Assert.Equal(expected, new TravelEntry { QuestId = quest, Returning = returning }.OnQuestRoad);
+		}
+
+		/// <summary>
 		/// Makes a group with every value set
 		/// </summary>
 		/// <returns>The group</returns>

@@ -634,6 +634,18 @@ namespace VikingVillages
 		internal const float PortalPadding = 2f;
 
 		/// <summary>
+		/// Checks whether either of two joined portals is in a Player House
+		/// </summary>
+		/// <param name="houses">The Player Houses' footprints (see AllInWorld)</param>
+		/// <param name="portal">Where one portal stands</param>
+		/// <param name="other">Where the one it leads to stands</param>
+		/// <returns>True when one is</returns>
+		internal static bool HasPortal(List<VillagePaths.House> houses, Vector3 portal, Vector3 other)
+		{
+			return(houses.Exists((VillagePaths.House house) => Village.InHouse(house, portal, PortalPadding) || Village.InHouse(house, other, PortalPadding)));
+		}
+
+		/// <summary>
 		/// Lists the Player Houses of every city in the world, from the cities' anchors and plans - on the server, which
 		/// has every ZDO, so quests' roads leave out the portals in them (see TravelPlanner.UsablePortals)
 		/// </summary>
