@@ -1742,20 +1742,21 @@ namespace VikingVillages
 		{
 			QuestKind kind = (QuestKind)entry.QuestKind;
 			Vector3 home = entry.Destination;
-			List<Vector3> targets = QuestTargets.FindAll(kind, entry.QuestItem, home, entry.Biome);
-			if (targets.Count == 0)
+			QuestPlaces places = QuestTargets.FindAll(kind, entry.QuestItem, home, entry.Biome);
+			if (places.Spots.Count == 0)
 			{
 				return;
 			}
 			string label = "the quest " + kind + " from the village at " + Coords.Of(home) + ((entry.QuestStart != Vector3.zero) ? ", leaving from " + Coords.Of(entry.QuestStart) : "");
 			TravelParty outward = PartyOf(entry);
 			outward.Unteleportable = false;
-			TravelPlanner.PlanTo(entry.QuestRoadStart, outward, targets, label, (TravelPlanner.Answer there) =>
+			TravelPlanner.PlanTo(entry.QuestRoadStart, outward, places.Spots, label, (TravelPlanner.Answer there) =>
 			{
 				if (!there.Found)
 				{
 					return;
 				}
+				places.NoteFound(label + (string.IsNullOrEmpty(entry.QuestItem) ? "" : " for " + entry.QuestItem), there, true);
 				List<Vector3> onward = QuestTargets.SecondStops(kind, entry.QuestItem, there.Destination);
 				if (onward.Count == 0)
 				{

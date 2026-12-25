@@ -56,7 +56,7 @@ What the design takes for granted unless you say otherwise:
 - ✅The Jarl, PC or NPC, has a circlet; an NPC Jarl never fights, so only a PC Jarl switches to a helmet for a fight
 - ✅Honeymaren, Elsa's wife in Arendelle, has a marriage candidate's profession picked at random like any Jarl's spouse
 - ✅The Weaver crafts lox capes and Midsummer Crowns, and the Tavernkeepers the Horn of Celebration, since they already craft the city's caps and Tankards
-- ✅Wolf hunts go to the Mountains through the hub's portal, with the Hunters
+- ✅Wolf hunts go to the Mountains with the Hunters, through the hub's portal when that's the soonest way
 - ✅The Woodcutters' trees are the Plains' own when they give the wood the city wants
 - ✅"Wake up" counts as part of a Viking's schedule, and a Viking woken early (by a fight or alarm) has their wake-up jobs done for them, eating straight away
 - ✅The kiss is a pose built from bone rotations, like the yawn and stretch, since the mod can't add new animations
@@ -757,7 +757,7 @@ Whatever their profession - still kept to PC or NPC Vikings as today:
 
 ## Quests
 
-- ✅Every village with a portal inside its borders, not only a city, uses it for quests: a quest whose road starts through that portal runs to it, stands in front of it, and is gone on the quest, with no time on the road before it, and comes home out of it. In a city that's the portal hub - finding bees goes through the Meadows portal. Coming home with what the portal won't take, like ore, they come by the road planned without it (see [Coming Home](QUESTS.md#coming-home) in QUESTS.md)
+- ✅Every village with a portal inside its borders, not only a city, uses it for quests: a quest whose road starts through that portal runs to it, stands in front of it, and is gone on the quest, with no time on the road before it, and comes home out of it. A city's quests look for places near its portals' far ends too, and go whichever way is soonest, but foragers going to the Meadows use the portal to a Meadows village whenever there's ground to forage by it (see [Where They Go and How Long They're Gone](QUESTS.md#where-they-go-and-how-long-theyre-gone) in QUESTS.md). Coming home with what the portal won't take, like ore, they come by the road planned without it (see [Coming Home](QUESTS.md#coming-home) in QUESTS.md)
 - ✅Several quests can be out at once, foraging and hunting especially - as many as the city can spare the Vikings for, each for something else, with no Viking on two (see [How a Quest Is Picked](QUESTS.md#how-a-quest-is-picked) in QUESTS.md)
 - ✅Using a portal can cut a quest's time on the road a great deal - a portal to the right biome skips the walk there and back
 - ✅A quest to a freezing biome takes lox capes from the Weaver, leaving their linen capes there (see [Swap Capes](JOBS.md#swap-capes) in JOBS.md)

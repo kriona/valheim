@@ -98,6 +98,7 @@ namespace VikingVillages
 			{
 				return;
 			}
+			farEnds.Clear();
 			ZRoutedRpc.instance.Register<ZDOID, Vector3, string, int>(AskRpc, OnAsk);
 			ZRoutedRpc.instance.Register<ZDOID, int, ZPackage>(AnswerRpc, OnAnswer);
 		}
@@ -111,6 +112,7 @@ namespace VikingVillages
 			askedAt.Clear();
 			failures.Clear();
 			retryAt.Clear();
+			farEnds.Clear();
 		}
 
 		/// <summary>
@@ -403,6 +405,113 @@ namespace VikingVillages
 				villages.Add((village != null) ? village.GetPosition() : other.GetPosition());
 			}
 			return(villages);
+		}
+
+		/// <summary>
+		/// The far end of one of a city's joined portals - the spots in front of the portal in the city and of the one it
+		/// leads to, and whether it leads to a Meadows village
+		/// </summary>
+		internal struct FarEnd
+		{
+			public Vector3 Entry;
+			public Vector3 Exit;
+			public bool Meadows;
+		}
+
+		/// <summary>
+		/// How near a city's anchor a quest's village has to stand to be the city, how many of its portals' far ends its
+		/// quests look for places from at the most, how far apart those have to be, how near the exit a portal back has to
+		/// stand to be the same one, in meters, and how long the list of them is kept, in seconds
+		/// </summary>
+		private const float AnchorReach = 5f;
+		internal const int MostFarEnds = 6;
+		internal const float FarEndsApart = 100f;
+		private const float SamePortal = 0.5f;
+		private const float FarEndsKeep = 60f;
+
+		/// <summary>
+		/// The far ends listed for each spot a quest was planned from, null where no city stands, and until when each list
+		/// is kept, by the spot and whether the quest brings home what most portals won't take (see FarEnds)
+		/// </summary>
+		private static readonly Dictionary<(Vector3, bool), KeyValuePair<float, List<FarEnd>>> farEnds = new Dictionary<(Vector3, bool), KeyValuePair<float, List<FarEnd>>>();
+
+		/// <summary>
+		/// Lists the far ends of the portals inside a city's walls that its quests can go out and come home through, from
+		/// the server's ZDOs, so only on the server - its hub's portals first, then those nearest its middle. Leaves out
+		/// portals in a Player House or leading to one, all of them in a world with portals turned off, and for a quest
+		/// bringing home what portals won't take, those that don't take it (see TravelPlanner.UsablePortals). Kept for
+		/// FarEndsKeep seconds
+		/// </summary>
+		/// <param name="from">Where the village stands</param>
+		/// <param name="unteleportable">Whether the quest brings home what most portals won't take</param>
+		/// <returns>The far ends, or null when no city stands there - not to be changed</returns>
+		internal static List<FarEnd> FarEnds(Vector3 from, bool unteleportable)
+		{
+			if (farEnds.TryGetValue((from, unteleportable), out KeyValuePair<float, List<FarEnd>> kept) && Time.time < kept.Key)
+			{
+				return(kept.Value);
+			}
+			ZDO anchor = ((ZDOMan.instance != null) ? NearestZdo(CityAnchor.PrefabName, from, AnchorReach) : null);
+			CityPlan plan = ((anchor != null) ? CityBuilder.PlanOf(anchor) : null);
+			List<FarEnd> ends = null;
+			if (plan != null)
+			{
+				Vector3 middle = anchor.GetPosition();
+				TravelParty party = new TravelParty { Unteleportable = unteleportable };
+				List<TravelRoute.Portal> usable = TravelPlanner.UsablePortals(party, true);
+				List<TravelRoute.Portal> inside = usable.FindAll((TravelRoute.Portal portal) => plan.Walls.Line.Contains(new Vector2(portal.Entry.x - middle.x, portal.Entry.z - middle.z)));
+				// They come home through it too, so the way back has to be usable
+				inside.RemoveAll((TravelRoute.Portal portal) => !usable.Exists((TravelRoute.Portal back) => TravelRoad.Flat(back.Entry, portal.Exit) <= SamePortal && TravelRoad.Flat(back.Exit, portal.Entry) <= SamePortal));
+				List<Vector3> hub = PortalSpots(plan).ConvertAll((Vector3 spot) => middle + spot);
+				ends = PickFarEnds(inside, hub, middle);
+				List<KeyValuePair<Vector3, ZDO>> villages = ((ends.Count > 0) ? TravelPlanner.VillageSpots() : new List<KeyValuePair<Vector3, ZDO>>());
+				ends = ends.ConvertAll((FarEnd end) => new FarEnd { Entry = end.Entry, Exit = end.Exit, Meadows = villages.Exists((KeyValuePair<Vector3, ZDO> village) => TravelRoad.Flat(village.Key, end.Exit) <= VillageReach && VillageCooking.BiomeAt(village.Key) == ResourceBook.Meadows) });
+			}
+			farEnds[(from, unteleportable)] = new KeyValuePair<float, List<FarEnd>>(Time.time + FarEndsKeep, ends);
+			return(ends);
+		}
+
+		/// <summary>
+		/// Picks which of a city's portals its quests look for places from the far ends of - the hub's first, then those
+		/// nearest the city's middle, up to MostFarEnds, leaving out those leading inside FarEndsApart of one picked already
+		/// or of the city itself
+		/// </summary>
+		/// <param name="portals">The portals</param>
+		/// <param name="hub">Where the hub's portals stand</param>
+		/// <param name="middle">The city's middle</param>
+		/// <returns>The far ends</returns>
+		internal static List<FarEnd> PickFarEnds(List<TravelRoute.Portal> portals, List<Vector3> hub, Vector3 middle)
+		{
+			List<TravelRoute.Portal> sorted = new List<TravelRoute.Portal>(portals);
+			sorted.Sort((TravelRoute.Portal a, TravelRoute.Portal b) =>
+			{
+				int byHub = InHub(b, hub).CompareTo(InHub(a, hub));
+				return((byHub != 0) ? byHub : TravelRoad.Flat(a.Entry, middle).CompareTo(TravelRoad.Flat(b.Entry, middle)));
+			});
+			List<FarEnd> ends = new List<FarEnd>();
+			foreach (TravelRoute.Portal portal in sorted)
+			{
+				if (ends.Count >= MostFarEnds)
+				{
+					break;
+				}
+				if (TravelRoad.Flat(portal.Exit, middle) >= FarEndsApart && !ends.Exists((FarEnd end) => TravelRoad.Flat(end.Exit, portal.Exit) < FarEndsApart))
+				{
+					ends.Add(new FarEnd { Entry = portal.Entry, Exit = portal.Exit });
+				}
+			}
+			return(ends);
+		}
+
+		/// <summary>
+		/// Checks whether a portal is one of a city's hub portals, by the spot in front of it
+		/// </summary>
+		/// <param name="portal">The portal</param>
+		/// <param name="hub">Where the hub's portals stand</param>
+		/// <returns>True when it is</returns>
+		private static bool InHub(TravelRoute.Portal portal, List<Vector3> hub)
+		{
+			return(hub.Exists((Vector3 spot) => TravelRoad.Flat(spot, portal.Entry) <= FrontReach + PortalMatch));
 		}
 
 		/// <summary>

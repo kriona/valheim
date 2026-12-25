@@ -230,6 +230,12 @@ namespace VikingVillages
 		private static readonly Dictionary<Vector3, int> biomes = new Dictionary<Vector3, int>();
 
 		/// <summary>
+		/// On the server, where every village stands and when that was listed (see VillageSpots)
+		/// </summary>
+		private static List<KeyValuePair<Vector3, ZDO>> villageSpots;
+		private static float villageSpotsAt;
+
+		/// <summary>
 		/// On a client, what to do with the server's answer to each search it asked for, and to each quest's road, by the
 		/// question's ID
 		/// </summary>
@@ -262,6 +268,8 @@ namespace VikingVillages
 			searches.Clear();
 			running = null;
 			candidates = null;
+			villageSpots = null;
+			QuestTargets.Forget();
 			biomes.Clear();
 			asked.Clear();
 			askedRoutes.Clear();
@@ -844,6 +852,35 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Lists where every village in the world stands, for quests to keep out of their yards and fields - those a viking
+		/// could go to (see Candidates), and farms outside the world's plan, like one made for a portal to lead to - kept
+		/// for CandidateKeep seconds
+		/// </summary>
+		/// <returns>Where each stands, with its anchor's ZDO for a city, or null - not to be changed</returns>
+		internal static List<KeyValuePair<Vector3, ZDO>> VillageSpots()
+		{
+			if (villageSpots != null && Time.time - villageSpotsAt < CandidateKeep)
+			{
+				return(villageSpots);
+			}
+			List<KeyValuePair<Vector3, ZDO>> spots = Candidates().ConvertAll((Candidate candidate) => new KeyValuePair<Vector3, ZDO>(candidate.Position, candidate.City));
+			foreach (ZDO generator in AllWithPrefab(VillagePaths.GeneratorPrefab))
+			{
+				if (!generator.GetBool(VillagePaths.AbandonedKey))
+				{
+					Vector3 farm = generator.GetPosition();
+					if (!spots.Exists((KeyValuePair<Vector3, ZDO> spot) => Utils.DistanceXZ(spot.Key, farm) <= FarmMatch))
+					{
+						spots.Add(new KeyValuePair<Vector3, ZDO>(farm, null));
+					}
+				}
+			}
+			villageSpots = spots;
+			villageSpotsAt = Time.time;
+			return(villageSpots);
+		}
+
+		/// <summary>
 		/// Works out the biome of the village whose farm stands at a spot once (see VillageCooking.BiomeAt)
 		/// </summary>
 		/// <param name="spot">The spot</param>
@@ -938,7 +975,8 @@ namespace VikingVillages
 			int biome = pkg.ReadInt();
 			QuestKind kind = (QuestKind)pkg.ReadInt();
 			string item = pkg.ReadString();
-			List<Vector3> targets = QuestTargets.FindAll(kind, item, from, biome);
+			QuestPlaces places = QuestTargets.FindAll(kind, item, from, biome);
+			List<Vector3> targets = places.Spots;
 			if (targets.Count == 0)
 			{
 				Plugin.Log.LogInfo("Travel: a quest " + kind + " from the village at " + Coords.Of(from) + " has nowhere to go, so it takes " + QuestRules.DefaultTravel.ToString("F0") + "s each way");
@@ -949,6 +987,7 @@ namespace VikingVillages
 			Search there = new Search { From = from, Party = TravelParty.Of(biome), Targets = targets, Label = label, Quest = true };
 			there.Local = (Answer outward) =>
 			{
+				places.NoteFound(label + " at " + Coords.Of(from) + (string.IsNullOrEmpty(item) ? "" : " for " + item), outward, false);
 				Vector3 target = (outward.Found ? outward.Destination : targets[0]);
 				float seconds = (outward.Found ? outward.Seconds : TravelTime.Seconds(Utils.DistanceXZ(from, target)));
 				int reached = ((WorldGenerator.instance != null) ? VikingGear.IndexOf(WorldGenerator.instance.GetBiome(target)) : -1);

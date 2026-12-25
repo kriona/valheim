@@ -78,6 +78,87 @@ namespace VikingVillages.Tests
 			Assert.Empty(QuestTargets.Nearest(new List<Vector3>(), Vector3.zero, 3));
 		}
 
+		/// <summary>
+		/// Makes a place a quest could go
+		/// </summary>
+		/// <param name="x">Its x</param>
+		/// <param name="biome">The biome it's ground of</param>
+		/// <param name="end">The far end it was found from, or -1 for the city</param>
+		/// <returns>The place</returns>
+		private static QuestPlaces.Place PlaceAt(float x, int biome, int end)
+		{
+			return(new QuestPlaces.Place { Spot = new Vector3(x, 0f, 0f), Biome = biome, End = end });
+		}
+
+		/// <summary>
+		/// Makes the far end of a portal standing in a city at the middle of the world
+		/// </summary>
+		/// <param name="x">The far end's x</param>
+		/// <param name="meadows">Whether it leads to a Meadows village</param>
+		/// <returns>The far end</returns>
+		private static CityHub.FarEnd EndAt(float x, bool meadows)
+		{
+			return(new CityHub.FarEnd { Entry = new Vector3(20f, 0f, 0f), Exit = new Vector3(x, 0f, 0f), Meadows = meadows });
+		}
+
+		/// <summary>
+		/// Checks that a place found from two ends is kept once, for the first
+		/// </summary>
+		[Fact]
+		public void PlacesFoundTwiceAreKeptOnce()
+		{
+			List<QuestPlaces.Place> places = new List<QuestPlaces.Place> { PlaceAt(500f, 0, -1), PlaceAt(510f, 0, 0), PlaceAt(500f + QuestPlaces.SamePlace, 0, 1) };
+			Assert.Equal(new List<QuestPlaces.Place> { places[0], places[2] }, QuestPlaces.WithoutDoubles(places));
+		}
+
+		/// <summary>
+		/// Checks that Meadows foragers keep only the ground by the Meadows portal's far end, and other biomes' ground
+		/// </summary>
+		[Fact]
+		public void MeadowsForagersUseTheMeadowsPortal()
+		{
+			List<CityHub.FarEnd> ends = new List<CityHub.FarEnd> { EndAt(3000f, true), EndAt(-3000f, false) };
+			List<QuestPlaces.Place> places = new List<QuestPlaces.Place> { PlaceAt(100f, ResourceBook.Meadows, -1), PlaceAt(-200f, ResourceBook.BlackForest, -1), PlaceAt(3200f, ResourceBook.Meadows, 0), PlaceAt(-3200f, ResourceBook.Meadows, 1) };
+			Assert.Equal(new List<QuestPlaces.Place> { places[1], places[2] }, QuestPlaces.PreferMeadowsPortal(places, ends, Vector3.zero, 7.5f));
+		}
+
+		/// <summary>
+		/// Checks that Meadows foragers go to any Meadows ground with none by such a portal's far end, or no portals
+		/// </summary>
+		[Fact]
+		public void MeadowsForagersGoAnywhereWithNoGroundByThePortal()
+		{
+			List<QuestPlaces.Place> places = new List<QuestPlaces.Place> { PlaceAt(800f, ResourceBook.Meadows, -1), PlaceAt(-3200f, ResourceBook.Meadows, 0) };
+			Assert.Equal(places, QuestPlaces.PreferMeadowsPortal(places, new List<CityHub.FarEnd> { EndAt(-3000f, false) }, Vector3.zero, 7.5f));
+			List<QuestPlaces.Place> own = new List<QuestPlaces.Place> { places[0] };
+			Assert.Equal(own, QuestPlaces.PreferMeadowsPortal(own, new List<CityHub.FarEnd>(), Vector3.zero, 7.5f));
+		}
+
+		/// <summary>
+		/// Checks that ground by the portal's far end that's sooner without the portal is left out, unless it's all there is
+		/// </summary>
+		[Fact]
+		public void MeadowsGroundSoonerWithoutThePortalIsLeftOut()
+		{
+			List<CityHub.FarEnd> ends = new List<CityHub.FarEnd> { EndAt(1500f, true) };
+			QuestPlaces.Place near = PlaceAt(300f, ResourceBook.Meadows, 0);
+			QuestPlaces.Place far = PlaceAt(1700f, ResourceBook.Meadows, 0);
+			Assert.Equal(new List<QuestPlaces.Place> { far }, QuestPlaces.PreferMeadowsPortal(new List<QuestPlaces.Place> { near, far }, ends, Vector3.zero, 7.5f));
+			Assert.Equal(new List<QuestPlaces.Place> { near }, QuestPlaces.PreferMeadowsPortal(new List<QuestPlaces.Place> { near }, ends, Vector3.zero, 7.5f));
+		}
+
+		/// <summary>
+		/// Checks that quests' ground keeps clear of every village
+		/// </summary>
+		[Fact]
+		public void QuestGroundKeepsOutOfVillages()
+		{
+			List<KeyValuePair<Vector3, ZDO>> villages = new List<KeyValuePair<Vector3, ZDO>> { new KeyValuePair<Vector3, ZDO>(new Vector3(1000f, 0f, 0f), null), new KeyValuePair<Vector3, ZDO>(new Vector3(1300f, 0f, 0f), null) };
+			Assert.False(QuestTargets.OutsideVillages(new Vector3(1000f, 50f, 100f), villages));
+			Assert.False(QuestTargets.OutsideVillages(new Vector3(1200f, 0f, 0f), villages));
+			Assert.True(QuestTargets.OutsideVillages(new Vector3(1000f, 0f, 200f), villages));
+		}
+
 		[Theory]
 		[InlineData(0, 16, 8, 0)]
 		[InlineData(1, 16, 8, 0)]
