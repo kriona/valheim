@@ -177,6 +177,67 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that a village keeps its lists of houses when the same houses are read again, from the same arrays or
+		/// from new ones holding the same bytes
+		/// </summary>
+		[Fact]
+		public void KeepsItsHouseListsWhileTheHousesAreTheSame()
+		{
+			byte[] farmhouses = Village.WriteHouses(new List<VillagePaths.House> { House(0f, 0f, 5f) });
+			byte[] all = Village.WriteHouses(new List<VillagePaths.House> { House(0f, 0f, 5f), House(20f, 0f, 5f), House(300f, 0f, 5f) });
+			Village village = new Village();
+			village.ReadHouseLists(farmhouses, all);
+			List<VillagePaths.House> houses = village.Houses;
+			List<VillagePaths.House> core = village.CoreHouses;
+			Assert.Equal(3, houses.Count);
+			Assert.Equal(2, core.Count);
+			village.ReadHouseLists(farmhouses, all);
+			village.ReadHouseLists((byte[])farmhouses.Clone(), (byte[])all.Clone());
+			Assert.Same(houses, village.Houses);
+			Assert.Same(core, village.CoreHouses);
+		}
+
+		/// <summary>
+		/// Checks that a house added, changed or removed, and a change to the farmhouses alone, show in a village's lists
+		/// of houses the next time they're read
+		/// </summary>
+		[Fact]
+		public void ReadsItsHousesAgainOnceTheyChange()
+		{
+			byte[] farmhouses = Village.WriteHouses(new List<VillagePaths.House> { House(0f, 0f, 5f) });
+			Village village = new Village();
+			village.ReadHouseLists(farmhouses, farmhouses);
+			Assert.Single(village.Houses);
+			village.ReadHouseLists(farmhouses, Village.WriteHouses(new List<VillagePaths.House> { House(0f, 0f, 5f), House(300f, 0f, 5f) }));
+			Assert.Equal(2, village.Houses.Count);
+			Assert.Single(village.CoreHouses);
+			byte[] moved = Village.WriteHouses(new List<VillagePaths.House> { House(0f, 0f, 5f), House(310f, 0f, 5f) });
+			village.ReadHouseLists(farmhouses, moved);
+			Assert.Equal(310f, village.Houses[1].Center.x);
+			village.ReadHouseLists(Village.WriteHouses(new List<VillagePaths.House> { House(310f, 0f, 5f) }), moved);
+			Assert.Equal(310f, Assert.Single(village.CoreHouses).Center.x);
+			village.ReadHouseLists(farmhouses, farmhouses);
+			Assert.Single(village.Houses);
+			village.ReadHouseLists(null, null);
+			Assert.Empty(village.Houses);
+			Assert.Empty(village.CoreHouses);
+		}
+
+		/// <summary>
+		/// Checks that arrays are the same by the bytes in them, and that no array is only the same as no array
+		/// </summary>
+		[Fact]
+		public void ComparesArraysByTheirBytes()
+		{
+			Assert.True(Village.SameBytes(null, null));
+			Assert.True(Village.SameBytes(new byte[] { 1, 2 }, new byte[] { 1, 2 }));
+			Assert.False(Village.SameBytes(new byte[] { 1, 2 }, new byte[] { 1, 3 }));
+			Assert.False(Village.SameBytes(new byte[] { 1, 2 }, new byte[] { 1, 2, 3 }));
+			Assert.False(Village.SameBytes(null, new byte[0]));
+			Assert.False(Village.SameBytes(new byte[0], null));
+		}
+
+		/// <summary>
 		/// Checks that a point on a zone's edge is 0 outside the village and inside it, however high it is, and a point
 		/// past the edge is as far outside as it is past it
 		/// </summary>

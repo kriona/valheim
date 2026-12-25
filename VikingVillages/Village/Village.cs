@@ -194,9 +194,17 @@ namespace VikingVillages
 		public Vector3 Farm;
 
 		/// <summary>
-		/// The village's houses
+		/// The village's houses - the same list until the houses its generator notes change (see ReadHouseLists), so copy
+		/// it before changing it
 		/// </summary>
 		public List<VillagePaths.House> Houses = new List<VillagePaths.House>();
+
+		/// <summary>
+		/// The bytes Houses and CoreHouses were last read from - every house's, and the farmhouses' - or null before
+		/// they've been read
+		/// </summary>
+		private byte[] housesOf;
+		private byte[] farmhousesOf;
 
 		/// <summary>
 		/// The village's pens, as its farm planned them (see FarmPens.Of)
@@ -245,7 +253,7 @@ namespace VikingVillages
 		/// <summary>
 		/// The houses of the village's core, where its vikings live and keep to at night - its farmhouses and the houses
 		/// close by them, leaving out the outposts standing off on their own - with their middle and how far from it
-		/// they reach
+		/// they reach. The list is kept the way Houses is, so copy it before changing it
 		/// </summary>
 		public List<VillagePaths.House> CoreHouses = new List<VillagePaths.House>();
 		public Vector3 CoreMiddle;
@@ -546,8 +554,7 @@ namespace VikingVillages
 			long start = PerfLog.Start();
 			byte[] farmhouses = Zdo.GetByteArray(VillagePaths.HousesKey);
 			byte[] bytes = Zdo.GetByteArray(AllHousesKey) ?? farmhouses;
-			Houses = VillagePaths.ReadHouses(bytes);
-			CoreHouses = Core(VillagePaths.ReadHouses(farmhouses), Houses);
+			ReadHouseLists(farmhouses, bytes);
 			Pens = FarmPens.Of(Zdo);
 			// A village a player started reaches over its fire, where its anchor stands, as well as its houses - which
 			// may stand off to one side of it, or not be built yet
@@ -568,6 +575,41 @@ namespace VikingVillages
 				Radius = Mathf.Max(Radius, Utils.DistanceXZ(zone.Center, Middle) + zone.Radius);
 			}
 			PerfLog.End(PerfLog.FindGroup, "the village's houses and zones", start);
+		}
+
+		/// <summary>
+		/// Reads the village's houses and its core's, keeping the lists it has while the houses noted are the same -
+		/// what's worked out from a list, like which noted pieces are in each house (see VillageRecords.HouseMembers), is
+		/// kept for as long as the list is, and the generator's data changes far more often than its houses do
+		/// </summary>
+		/// <param name="farmhouses">The farmhouses, as the generator notes them</param>
+		/// <param name="houses">Every house of the village, as the generator notes them</param>
+		internal void ReadHouseLists(byte[] farmhouses, byte[] houses)
+		{
+			if (SameBytes(farmhouses, farmhousesOf) && SameBytes(houses, housesOf))
+			{
+				return;
+			}
+			farmhousesOf = farmhouses;
+			housesOf = houses;
+			Houses = VillagePaths.ReadHouses(houses);
+			CoreHouses = Core(VillagePaths.ReadHouses(farmhouses), Houses);
+		}
+
+		/// <summary>
+		/// Checks whether two arrays hold the same bytes - by what's in them, since a ZDO sent by another player comes
+		/// with new arrays even for what hasn't changed
+		/// </summary>
+		/// <param name="first">One array, or null</param>
+		/// <param name="second">The other, or null</param>
+		/// <returns>True when both hold the same bytes, or both are null</returns>
+		internal static bool SameBytes(byte[] first, byte[] second)
+		{
+			if (first == second)
+			{
+				return(true);
+			}
+			return(first != null && second != null && System.Linq.Enumerable.SequenceEqual(first, second));
 		}
 
 		/// <summary>
