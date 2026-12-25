@@ -1230,6 +1230,27 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that bedtime ends any city viking's training and a watch ends the Watch's, while free time, the evening
+		/// at the tavern and other professions' work time don't, nor does a viking not on a city's schedule stop
+		/// </summary>
+		/// <param name="activity">What its schedule has it doing, or below 0 for none</param>
+		/// <param name="watch">Whether it's one of the Watch</param>
+		/// <param name="expected">Whether its training ends</param>
+		[Theory]
+		[InlineData((int)Activity.Work, true, true)]
+		[InlineData((int)Activity.Sleep, true, true)]
+		[InlineData((int)Activity.Free, true, false)]
+		[InlineData((int)Activity.Work, false, false)]
+		[InlineData((int)Activity.Sleep, false, true)]
+		[InlineData((int)Activity.Tavern, false, false)]
+		[InlineData(-1, true, false)]
+		[InlineData(-1, false, false)]
+		public void BedAndTheWatchEndTraining(int activity, bool watch, bool expected)
+		{
+			Assert.Equal(expected, CitySchedule.EndsTraining(((activity >= 0) ? (Activity)activity : (Activity?)null), watch));
+		}
+
+		/// <summary>
 		/// Checks that a viking would rather gather in the tavern it has a reason to be in, then the one with the fewest
 		/// gathered, then the nearest
 		/// </summary>

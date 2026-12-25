@@ -526,8 +526,8 @@ namespace VikingVillages
 		/// that would take it under its reserve (see SparesWeapon). Each hit raises the weapon's skill and each block its
 		/// Blocking. Knocked from its spot, it walks back in front of the dummy, or to its spot to shoot from, or as near
 		/// as it gets in TrainCloseIn (see Approach). One viking trains on each dummy at a time, keeping it until it's done,
-		/// by day, stopping at dusk - except in a city, which is lit through the night (see DayOver) - once it's wounded or
-		/// when the dummy is gone
+		/// by day, stopping at dusk - or in a city, which is lit through the night (see DayOver), once its schedule has it in
+		/// bed or on watch (see CitySchedule.EndsTraining) - once it's wounded or when the dummy is gone
 		/// </summary>
 		private class TrainJob : Job
 		{
@@ -627,6 +627,19 @@ namespace VikingVillages
 				if (life.DayOver())
 				{
 					return(Stop("it's dusk"));
+				}
+				CitySchedule.Activity? activity = life.CityActivity();
+				if (CitySchedule.EndsTraining(activity, CityProfessions.Of(life.nview.GetZDO()) == CityProfessions.Profession.Watch))
+				{
+					string due = ((activity == CitySchedule.Activity.Sleep) ? "bed" : "its watch");
+					TestLog.Count("Training ended by a city's schedule, by what it's time for", due + ((until >= 0f) ? ", sparring" : ", before it got to the dummy"));
+					// Getting arrows can take up all its free time, so a turn with the bow that ran out before it shot counts as
+					// taken, or it would never train hand to hand
+					if (bow && until < 0f)
+					{
+						life.trainBowNext = false;
+					}
+					return(Stop("it's time for " + due));
 				}
 				if (life.Wounded())
 				{
@@ -1036,7 +1049,8 @@ namespace VikingVillages
 			/// away its wooden ones left over when it has better (see StoreTrainingArrows), has the dummy stop sparring
 			/// with it (see VillageTraining.StopSparring), lets go of the dummy for the next viking, takes the other turn
 			/// next time when it has both a bow and a melee weapon - still its archery's when it trained hand to hand for want
-			/// of a clear spot to shoot from - and waits TrainRest before it trains again
+			/// of a clear spot to shoot from - and waits TrainRest before it trains again. A session that ends before it
+			/// spars leaves the turn as it is, except one with its bow ended by a city's schedule (see Tick)
 			/// </summary>
 			public override void End()
 			{

@@ -386,6 +386,18 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Checks whether what a city viking's schedule has it doing ends its training on a dummy - its bedtime, or for one
+		/// of the Watch, its watch. Any other viking trains in its work time too, when there's no work for it
+		/// </summary>
+		/// <param name="activity">What its schedule has it doing, or null for a viking not on a city's schedule</param>
+		/// <param name="watch">Whether it's one of the Watch</param>
+		/// <returns>True when it does</returns>
+		internal static bool EndsTraining(Activity? activity, bool watch)
+		{
+			return(activity == Activity.Sleep || (watch && activity == Activity.Work));
+		}
+
+		/// <summary>
 		/// Works out the most of some vikings asleep at once, on time, at any point of a stretch of the day - so the Watch's
 		/// shifts, which sleep in turn, count together only while their sleep overlaps
 		/// </summary>
