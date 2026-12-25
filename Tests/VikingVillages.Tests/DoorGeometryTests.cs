@@ -327,6 +327,32 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that a shut door with both sides reaching the open ground isn't settled, keeping the rooms found while it
+		/// was shut before or going by its scores without any, while one with a side cut off is settled by that whatever
+		/// was found before - as for a barracks' front door whose yard scores as walled in and whose hall doesn't
+		/// </summary>
+		/// <param name="frontReachesOpen">Whether the side it faces reaches the open ground</param>
+		/// <param name="backReachesOpen">Whether the side behind it does</param>
+		/// <param name="foundBefore">Whether rooms were found before, the side it faces the room</param>
+		/// <param name="expectedSettled">Whether its rooms are settled</param>
+		/// <param name="expectedFront">Whether the side it faces is a room</param>
+		/// <param name="expectedBack">Whether the side behind it is a room</param>
+		[Theory]
+		[InlineData(true, true, true, false, true, false)]
+		[InlineData(true, true, false, false, false, true)]
+		[InlineData(false, true, false, true, true, false)]
+		[InlineData(true, false, true, true, false, true)]
+		[InlineData(false, false, false, true, false, true)]
+		[InlineData(false, false, true, true, false, true)]
+		public void ShutRoomSidesSettlesNothingWhenBothSidesReachTheOpenGround(bool frontReachesOpen, bool backReachesOpen, bool foundBefore, bool expectedSettled, bool expectedFront, bool expectedBack)
+		{
+			bool settled = DoorGeometry.ShutRoomSides(6, 8, frontReachesOpen, backReachesOpen, foundBefore, foundBefore, false, out bool frontRoom, out bool backRoom);
+			Assert.Equal(expectedSettled, settled);
+			Assert.Equal(expectedFront, frontRoom);
+			Assert.Equal(expectedBack, backRoom);
+		}
+
+		/// <summary>
 		/// Checks which side of a door is its house when it's a house's outer door - the one side that's a room, unless
 		/// that side is a pen - and that a door with rooms on both sides or neither, or a pen's gate, is no outer door
 		/// </summary>
@@ -412,21 +438,22 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
-		/// Checks how a door's side reaching the open ground is named - a long search or a whole path when it reached it,
-		/// and a path only through another door or no way when it didn't
+		/// Checks how a door's side reaching the open ground is named, and that only a whole path or a long search counts
+		/// as reaching it, not a path through a doorway
 		/// </summary>
-		/// <param name="open">Whether it reached it</param>
-		/// <param name="throughOther">Whether its only path went through another door</param>
-		/// <param name="longSearch">Whether it was taken to be out in the open from a long search</param>
-		/// <param name="expected">The name</param>
-		[Theory]
-		[InlineData(true, false, true, "a long search")]
-		[InlineData(true, false, false, "a whole path")]
-		[InlineData(false, true, false, "a path only through another door")]
-		[InlineData(false, false, false, "no way")]
-		public void OpenWayNoteNamesHowASideReachedTheOpenGround(bool open, bool throughOther, bool longSearch, string expected)
+		[Fact]
+		public void OpenWayNamesHowASideReachedTheOpenGround()
 		{
-			Assert.Equal(expected, VikingDoors.OpenWayNote(open, throughOther, longSearch));
+			Assert.Equal("a long search", VikingDoors.OpenWayNote(VikingDoors.OpenWay.LongSearch));
+			Assert.Equal("a whole path", VikingDoors.OpenWayNote(VikingDoors.OpenWay.WholePath));
+			Assert.Equal("a path only through another door", VikingDoors.OpenWayNote(VikingDoors.OpenWay.ThroughOther));
+			Assert.Equal("a path only through its own doorway", VikingDoors.OpenWayNote(VikingDoors.OpenWay.ThroughOwn));
+			Assert.Equal("no way", VikingDoors.OpenWayNote(VikingDoors.OpenWay.None));
+			Assert.True(VikingDoors.IsOpen(VikingDoors.OpenWay.LongSearch));
+			Assert.True(VikingDoors.IsOpen(VikingDoors.OpenWay.WholePath));
+			Assert.False(VikingDoors.IsOpen(VikingDoors.OpenWay.ThroughOther));
+			Assert.False(VikingDoors.IsOpen(VikingDoors.OpenWay.ThroughOwn));
+			Assert.False(VikingDoors.IsOpen(VikingDoors.OpenWay.None));
 		}
 
 		/// <summary>
@@ -1750,6 +1777,21 @@ namespace VikingVillages.Tests
 			Assert.False(DoorGeometry.CrossesDoorway(door, new List<Vector3> { new Vector3(3f, 0f, 2f), new Vector3(3f, 0f, -2f) }));
 			Assert.False(DoorGeometry.CrossesDoorway(door, new List<Vector3> { new Vector3(0f, 4f, 2f), new Vector3(0f, 4f, -2f) }));
 			Assert.False(DoorGeometry.CrossesDoorway(door, new List<Vector3> { new Vector3(-4f, 0f, 1f), new Vector3(4f, 0f, 0.5f) }));
+		}
+
+		/// <summary>
+		/// Checks that a path from the point just inside a door goes through its doorway when it leads out through it, and
+		/// not when it leads off through the house, and that one from the point just outside leading away doesn't
+		/// </summary>
+		[Fact]
+		public void CrossesDoorwayTellsAPathOutFromJustInsideTheDoor()
+		{
+			VikingDoors.DoorInfo door = NorthDoor();
+			Vector3 inside = DoorGeometry.SidePoint(door, 1);
+			Vector3 outside = DoorGeometry.SidePoint(door, -1);
+			Assert.True(DoorGeometry.CrossesDoorway(door, new List<Vector3> { inside, outside, outside + new Vector3(8f, 0f, -8f) }));
+			Assert.False(DoorGeometry.CrossesDoorway(door, new List<Vector3> { inside, inside + new Vector3(6f, 0f, 1f), inside + new Vector3(6f, 0f, -10f) }));
+			Assert.False(DoorGeometry.CrossesDoorway(door, new List<Vector3> { outside, outside + new Vector3(8f, 0f, -8f) }));
 		}
 	}
 }
