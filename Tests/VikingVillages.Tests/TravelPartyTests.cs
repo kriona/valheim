@@ -148,6 +148,62 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that a city's trips look among the nearest places to it, then the nearest to each far end, so a camp by
+		/// a far end is found however many stand nearer the city
+		/// </summary>
+		[Fact]
+		public void PlacesAreTheNearestToEachEnd()
+		{
+			List<Vector3> camps = new List<Vector3> { new Vector3(3100f, 0f, 0f), new Vector3(200f, 0f, 0f), new Vector3(100f, 0f, 0f), new Vector3(300f, 0f, 0f) };
+			List<List<Vector3>> found = new List<List<Vector3>> { camps };
+			List<QuestPlaces.Place> places = QuestTargets.NearestPlaces(found, 2, Vector3.zero, new List<CityHub.FarEnd> { EndAt(3000f, false) });
+			Assert.Equal(new List<QuestPlaces.Place> { PlaceAt(100f, -1, -1), PlaceAt(200f, -1, -1), PlaceAt(3100f, -1, 0), PlaceAt(300f, -1, 0) }, places);
+			List<QuestPlaces.Place> own = new List<QuestPlaces.Place> { PlaceAt(100f, -1, -1), PlaceAt(200f, -1, -1) };
+			Assert.Equal(own, QuestTargets.NearestPlaces(found, 2, Vector3.zero, null));
+			Assert.Equal(own, QuestTargets.NearestPlaces(found, 2, Vector3.zero, new List<CityHub.FarEnd>()));
+		}
+
+		/// <summary>
+		/// Checks that a place near both the city and a far end is offered once
+		/// </summary>
+		[Fact]
+		public void PlacesNearBothEndsAreOfferedOnce()
+		{
+			List<List<Vector3>> found = new List<List<Vector3>> { new List<Vector3> { new Vector3(100f, 0f, 0f), new Vector3(3100f, 0f, 0f) } };
+			List<QuestPlaces.Place> places = QuestTargets.NearestPlaces(found, 6, Vector3.zero, new List<CityHub.FarEnd> { EndAt(3000f, false) });
+			Assert.Equal(new List<QuestPlaces.Place> { PlaceAt(100f, -1, -1), PlaceAt(3100f, -1, -1) }, QuestPlaces.WithoutDoubles(places));
+		}
+
+		/// <summary>
+		/// Checks that treasure is sold only at the camps of traders the village can sell to, and which other quests go to
+		/// locations
+		/// </summary>
+		[Fact]
+		public void QuestsGoToTheirOwnSites()
+		{
+			Assert.Equal(new List<string> { "hildir_camp" }, QuestTargets.SitesOf(QuestKind.SellTreasure, ResourceBook.Meadows));
+			Assert.Equal(QuestTargets.TraderCamps, QuestTargets.SitesOf(QuestKind.SellTreasure, ResourceBook.Plains));
+			Assert.Equal(new List<string> { "vendor_blackforest" }, QuestTargets.SitesOf(QuestKind.BuyBelt, ResourceBook.Plains));
+			Assert.Equal(QuestTargets.RuinSites, QuestTargets.SitesOf(QuestKind.RaidDeepNorthRuins, ResourceBook.DeepNorth));
+			Assert.Empty(QuestTargets.SitesOf(QuestKind.Forage, ResourceBook.Plains));
+		}
+
+		/// <summary>
+		/// Checks that a trade's coins, treasure and what it buys all count toward what its portals have to take
+		/// </summary>
+		[Fact]
+		public void TradesCarryWhatTheyPayAndBuy()
+		{
+			List<string> hoops = QuestTargets.Carried(QuestKind.BuyBarrelHoops, ResourceBook.BarrelHoops);
+			Assert.Single(hoops, ResourceBook.BarrelHoops);
+			Assert.Contains(ResourceBook.Coins, hoops);
+			Assert.Contains(ResourceBook.Treasure[0], hoops);
+			Assert.Contains(FoodTrade.Barley, QuestTargets.Carried(QuestKind.BuyBarley, ""));
+			Assert.Equal(new List<string> { "CopperOre" }, QuestTargets.Carried(QuestKind.MineCopper, "CopperOre"));
+			Assert.Empty(QuestTargets.Carried(QuestKind.Hunt, ""));
+		}
+
+		/// <summary>
 		/// Checks that quests' ground keeps clear of every village
 		/// </summary>
 		[Fact]

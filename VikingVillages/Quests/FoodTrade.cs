@@ -20,10 +20,11 @@ namespace VikingVillages
 	internal static class FoodTrade
 	{
 		/// <summary>
-		/// How many of the villages near it a trading trip looks among, how far from a village another has to be to be one
-		/// to go to, in meters, and how much of each meal and ingredient a trip goes for at the most
+		/// How many of the villages near it, and near the far end of each of a city's portals, a trading trip looks among,
+		/// how far from a village another has to be to be one to go to, in meters, and how much of each meal and ingredient
+		/// a trip goes for at the most
 		/// </summary>
-		private const int VillageChoices = 6;
+		internal const int VillageChoices = 6;
 		private const float OwnFarmReach = 100f;
 		private const int EachMost = 10;
 
@@ -524,8 +525,7 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Lists the villages a village trades for food with, or buys barley from - those of a biome there are, that have
-		/// fields or pens of their own, or only fields for barley, nearest first and the nearest VillageChoices of them -
-		/// from the server's ZDOs, so only on the server
+		/// fields or pens of their own, or only fields for barley - from the server's ZDOs, so only on the server
 		/// </summary>
 		/// <param name="from">Where the trading village stands</param>
 		/// <param name="biome">The biome they're of, by VikingGear's order (see TradeBiome)</param>
@@ -556,8 +556,7 @@ namespace VikingVillages
 					found.Add(farm);
 				}
 			}
-			found.Sort((Vector3 a, Vector3 b) => Utils.DistanceXZ(from, a).CompareTo(Utils.DistanceXZ(from, b)));
-			return(found.Take(VillageChoices).ToList());
+			return(found);
 		}
 
 		/// <summary>

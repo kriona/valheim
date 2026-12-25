@@ -996,7 +996,7 @@ namespace VikingVillages
 				TravelParty home = TravelParty.Of(biome);
 				home.Unteleportable = !Teleportable(item);
 				QuestPortal portal = StartPortalOf(outward, home.Unteleportable);
-				List<Vector3> onward = QuestTargets.SecondStops(kind, item, target);
+				List<Vector3> onward = QuestTargets.SecondStops(kind, item, from, target);
 				if (onward.Count > 0)
 				{
 					GoOnTo(sender, id, label, from, target, seconds, reached, sea, portal, onward, home);

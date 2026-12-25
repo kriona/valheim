@@ -1757,7 +1757,7 @@ namespace VikingVillages
 					return;
 				}
 				places.NoteFound(label + (string.IsNullOrEmpty(entry.QuestItem) ? "" : " for " + entry.QuestItem), there, true);
-				List<Vector3> onward = QuestTargets.SecondStops(kind, entry.QuestItem, there.Destination);
+				List<Vector3> onward = QuestTargets.SecondStops(kind, entry.QuestItem, home, there.Destination);
 				if (onward.Count == 0)
 				{
 					PlanQuestHome(entry, label, outward, there, null);

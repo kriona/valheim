@@ -8,8 +8,8 @@ namespace VikingVillages
 	/// Where a village's vikings could go on a quest - the nearest few places of the kind the quest goes to, from the
 	/// world's locations, like a burial chamber or Haldor, or else the nearest ground of the quest's biome each way out
 	/// from the village - for the road search to pick the one it gets to soonest (see TravelPlanner), on the server,
-	/// which has the world's locations. A city's quests but those that buy or sell look around the far ends of its joined
-	/// portals too (see CityHub.FarEnds)
+	/// which has the world's locations. A city's quests look around the far ends of its joined portals too (see
+	/// CityHub.FarEnds)
 	/// </summary>
 	internal static class QuestTargets
 	{
@@ -113,9 +113,9 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Finds the places a quest could go - around the village, and for a city's quest that doesn't buy or sell, around
-		/// the far ends of its joined portals. A city's foragers going to the Meadows use its portal to a Meadows village
-		/// when they can (see QuestPlaces.PreferMeadowsPortal)
+		/// Finds the places a quest could go - around the village, and for a city, around the far ends of its joined
+		/// portals. A city's foragers going to the Meadows use its portal to a Meadows village when they can (see
+		/// QuestPlaces.PreferMeadowsPortal), and selling its excess goes to a village through one of its hub's portals
 		/// </summary>
 		/// <param name="kind">The quest</param>
 		/// <param name="item">What it's for, or ""</param>
@@ -124,15 +124,31 @@ namespace VikingVillages
 		/// <returns>The places, those around the village first, nearest first, or none when there are none</returns>
 		public static QuestPlaces FindAll(QuestKind kind, string item, Vector3 from, int villageBiome)
 		{
-			if (ResourceBook.IsTrade(kind))
+			if (kind == QuestKind.SellExcess)
 			{
-				return(new QuestPlaces(TradePlaces(kind, item, from, villageBiome).ConvertAll((Vector3 spot) => new QuestPlaces.Place { Spot = spot, Biome = -1, End = -1 }), null));
+				// One of the villages through the hub's portals, picked at random
+				List<Vector3> through = CityHub.VillagesThrough(from);
+				List<QuestPlaces.Place> picked = new List<QuestPlaces.Place>();
+				if (through.Count > 0)
+				{
+					picked.Add(new QuestPlaces.Place { Spot = through[Random.Range(0, through.Count)], Biome = -1, End = -1 });
+				}
+				return(new QuestPlaces(picked, null));
 			}
-			long start = PerfLog.Start();
-			List<CityHub.FarEnd> ends = CityHub.FarEnds(from, !TravelPlanner.Teleportable(item));
-			PerfLog.End(PerfLog.FindGroup, "a city quest's joined portals", start);
-			List<QuestPlaces.Place> places = LocationPlaces(kind, from, ends);
-			if (places.Count == 0)
+			List<CityHub.FarEnd> ends = FarEndsFor(kind, item, from);
+			List<QuestPlaces.Place> places;
+			if (ResourceBook.BuysAtVillage(kind))
+			{
+				// Trading for food and buying barley go only to villages there are, or else to one made up, with no place to
+				// go to - barley only to a Plains village with fields
+				List<Vector3> villages = FoodTrade.Villages(from, FoodTrade.TradeBiome(kind, villageBiome), kind == QuestKind.BuyBarley);
+				places = NearestPlaces(new List<List<Vector3>> { villages }, FoodTrade.VillageChoices, from, ends);
+			}
+			else
+			{
+				places = NearestPlaces(SitesOf(kind, villageBiome).ConvertAll((string site) => Locations(site)), LocationChoices, from, ends);
+			}
+			if (places.Count == 0 && !ResourceBook.BuysAtVillage(kind))
 			{
 				places = GroundPlaces(kind, item, from, villageBiome, ends);
 			}
@@ -148,43 +164,99 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Finds the world's locations of the kinds a quest goes to, nearest the village and nearest each far end of a
-		/// city's portals
+		/// Lists the far ends of the portals a city's quest can use, carrying what it does (see CityHub.FarEnds)
 		/// </summary>
 		/// <param name="kind">The quest</param>
+		/// <param name="item">What it's for, or ""</param>
 		/// <param name="from">Where the village stands</param>
+		/// <returns>The far ends, or null for a village that isn't a city</returns>
+		private static List<CityHub.FarEnd> FarEndsFor(QuestKind kind, string item, Vector3 from)
+		{
+			long start = PerfLog.Start();
+			List<CityHub.FarEnd> ends = CityHub.FarEnds(from, Carried(kind, item).Exists((string carried) => !TravelPlanner.Teleportable(carried)));
+			PerfLog.End(PerfLog.FindGroup, "a city quest's joined portals", start);
+			return(ends);
+		}
+
+		/// <summary>
+		/// Lists what a city's quest carries that a portal on its road has to take - what it's for or buys, and for one
+		/// that trades, the coins and treasure it takes along
+		/// </summary>
+		/// <param name="kind">The quest</param>
+		/// <param name="item">What it's for, or ""</param>
+		/// <returns>The items' prefab names</returns>
+		internal static List<string> Carried(QuestKind kind, string item)
+		{
+			List<string> carried = new List<string>();
+			if (!string.IsNullOrEmpty(item))
+			{
+				carried.Add(item);
+			}
+			if (ResourceBook.IsTrade(kind))
+			{
+				string bought = ((kind == QuestKind.BuyBarley) ? FoodTrade.Barley : ResourceBook.BoughtItem(kind));
+				if (bought != null && bought != item)
+				{
+					carried.Add(bought);
+				}
+				carried.Add(ResourceBook.Coins);
+				carried.AddRange(ResourceBook.Treasure);
+			}
+			return(carried);
+		}
+
+		/// <summary>
+		/// Lists the kinds of location a quest goes to, for the road search to pick the one it gets to soonest - the camps
+		/// of every trader the village can sell treasure to, every kind of the Deep North's ruins, or the one it goes to
+		/// </summary>
+		/// <param name="kind">The quest</param>
+		/// <param name="villageBiome">The village's biome, by VikingGear's order</param>
+		/// <returns>The kinds, as part of their lowercase names, none for a quest that goes to ground of a biome</returns>
+		internal static List<string> SitesOf(QuestKind kind, int villageBiome)
+		{
+			if (kind == QuestKind.SellTreasure)
+			{
+				return(TradersFor(villageBiome));
+			}
+			if (kind == QuestKind.RaidDeepNorthRuins)
+			{
+				return(new List<string>(RuinSites));
+			}
+			string location = LocationOf(kind);
+			return((location != null) ? new List<string> { location } : new List<string>());
+		}
+
+		/// <summary>
+		/// Picks the places a quest could go, nearest where it leaves from and nearest each far end of a city's portals
+		/// </summary>
+		/// <param name="found">Where every place stands, a list for each kind</param>
+		/// <param name="choices">How many of each kind to pick from each of those</param>
+		/// <param name="from">Where it leaves from</param>
 		/// <param name="ends">The far ends, or null for a village that isn't a city</param>
-		/// <returns>The places, none for a quest that goes to ground of a biome or when the world has none of them</returns>
-		private static List<QuestPlaces.Place> LocationPlaces(QuestKind kind, Vector3 from, List<CityHub.FarEnd> ends)
+		/// <returns>The places, those nearest where it leaves from first</returns>
+		internal static List<QuestPlaces.Place> NearestPlaces(List<List<Vector3>> found, int choices, Vector3 from, List<CityHub.FarEnd> ends)
 		{
 			List<QuestPlaces.Place> places = new List<QuestPlaces.Place>();
-			// Every kind of ruin, for the road search to pick the one it gets to soonest
-			string location = LocationOf(kind);
-			string[] sites = ((kind == QuestKind.RaidDeepNorthRuins) ? RuinSites : ((location != null) ? new string[] { location } : new string[0]));
-			List<List<Vector3>> found = new List<List<Vector3>>();
-			foreach (string site in sites)
+			AddPlaces(places, found.ConvertAll((List<Vector3> spots) => Nearest(spots, from, choices)), from, -1);
+			if (ends == null || ends.Count == 0 || found.Count == 0)
 			{
-				found.Add(Locations(site));
+				return(places);
 			}
-			AddPlaces(places, found.ConvertAll((List<Vector3> spots) => Nearest(spots, from, LocationChoices)), from, -1);
 			long start = PerfLog.Start();
-			for (int i = 0; ends != null && i < ends.Count; i++)
+			for (int i = 0; i < ends.Count; i++)
 			{
 				Vector3 exit = ends[i].Exit;
-				AddPlaces(places, found.ConvertAll((List<Vector3> spots) => Nearest(spots, exit, LocationChoices)), exit, i);
+				AddPlaces(places, found.ConvertAll((List<Vector3> spots) => Nearest(spots, exit, choices)), exit, i);
 			}
-			if (ends != null && ends.Count > 0 && sites.Length > 0)
-			{
-				PerfLog.End(PerfLog.FindGroup, "quest locations by portals' far ends", start);
-			}
+			PerfLog.End(PerfLog.FindGroup, "quest locations by portals' far ends", start);
 			return(places);
 		}
 
 		/// <summary>
-		/// Adds the locations found from one spot to a quest's places, nearest it first
+		/// Adds the places found from one spot to a quest's places, nearest it first
 		/// </summary>
 		/// <param name="places">The places</param>
-		/// <param name="found">Where the locations stand, a list for each kind</param>
+		/// <param name="found">Where those found stand, a list for each kind</param>
 		/// <param name="from">Where they were looked for from</param>
 		/// <param name="end">The index of the far end that is, or -1 for the village</param>
 		private static void AddPlaces(List<QuestPlaces.Place> places, List<List<Vector3>> found, Vector3 from, int end)
@@ -305,67 +377,21 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Finds the places a quest that buys or sells could go
+		/// Finds where a quest goes on to after the place it goes to - Haldor's camps, nearest that place and nearest the
+		/// far ends of the city's portals, for a city's trip to Hildir for fireworks that also buys a thunderstone for its
+		/// show's finale
 		/// </summary>
 		/// <param name="kind">The quest</param>
 		/// <param name="item">What it's for, or ""</param>
-		/// <param name="from">Where the village stands</param>
-		/// <param name="villageBiome">The village's biome, by VikingGear's order</param>
-		/// <returns>The spots, nearest first, or none when there are none</returns>
-		private static List<Vector3> TradePlaces(QuestKind kind, string item, Vector3 from, int villageBiome)
-		{
-			// Trading for food and buying barley go only to villages there are, or else to one made up, with no place to go
-			// to - barley only to a Plains village with fields
-			if (ResourceBook.BuysAtVillage(kind))
-			{
-				return(FoodTrade.Villages(from, FoodTrade.TradeBiome(kind, villageBiome), kind == QuestKind.BuyBarley));
-			}
-			// Selling a city's excess goes to the village through one of its hub's portals, picked at random
-			if (kind == QuestKind.SellExcess)
-			{
-				List<Vector3> through = CityHub.VillagesThrough(from);
-				return((through.Count > 0) ? new List<Vector3> { through[Random.Range(0, through.Count)] } : through);
-			}
-			if (kind == QuestKind.SellTreasure)
-			{
-				// The camps of every trader the village can sell to, for the road search to pick the one it gets to soonest
-				List<Vector3> camps = new List<Vector3>();
-				foreach (string camp in TradersFor(villageBiome))
-				{
-					camps.AddRange(NearestLocations(camp, from));
-				}
-				if (camps.Count > 0)
-				{
-					camps.Sort((Vector3 a, Vector3 b) => Utils.DistanceXZ(from, a).CompareTo(Utils.DistanceXZ(from, b)));
-					return(camps);
-				}
-			}
-			string location = LocationOf(kind);
-			if (location != null)
-			{
-				List<Vector3> locations = NearestLocations(location, from);
-				if (locations.Count > 0)
-				{
-					return(locations);
-				}
-			}
-			int biome = BiomeOf(kind, item, villageBiome);
-			return(NearestBiome(VikingGear.Get(biome).Biome, from, ((biome == villageBiome) ? OwnBiomeMin : 0f)));
-		}
-
-		/// <summary>
-		/// Finds where a quest goes on to after the place it goes to - Haldor's camps, nearest that place, for a city's
-		/// trip to Hildir for fireworks that also buys a thunderstone for its show's finale
-		/// </summary>
-		/// <param name="kind">The quest</param>
-		/// <param name="item">What it's for, or ""</param>
+		/// <param name="home">Where the village stands</param>
 		/// <param name="from">The place it goes to first</param>
-		/// <returns>The spots, nearest first, or none for a quest that goes nowhere after</returns>
-		public static List<Vector3> SecondStops(QuestKind kind, string item, Vector3 from)
+		/// <returns>The spots, those nearest that place first, or none for a quest that goes nowhere after</returns>
+		public static List<Vector3> SecondStops(QuestKind kind, string item, Vector3 home, Vector3 from)
 		{
 			if (kind == QuestKind.BuyFireworks && item == CityFireworks.Thunderstone)
 			{
-				return(NearestLocations(TraderCamps[1], from));
+				List<QuestPlaces.Place> camps = NearestPlaces(new List<List<Vector3>> { Locations(TraderCamps[1]) }, LocationChoices, from, FarEndsFor(kind, item, home));
+				return(QuestPlaces.WithoutDoubles(camps).ConvertAll((QuestPlaces.Place camp) => camp.Spot));
 			}
 			return(new List<Vector3>());
 		}
@@ -618,21 +644,10 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Finds the nearest LocationChoices of the world's locations of a kind
+		/// Lists every one of the world's locations of a kind
 		/// </summary>
 		/// <param name="kind">Part of the location's lowercase name - at its start for "crypt", so a sunken crypt isn't
 		/// taken for a burial chamber</param>
-		/// <param name="from">Where to look from</param>
-		/// <returns>Where they stand, nearest first</returns>
-		private static List<Vector3> NearestLocations(string kind, Vector3 from)
-		{
-			return(Nearest(Locations(kind), from, LocationChoices));
-		}
-
-		/// <summary>
-		/// Lists every one of the world's locations of a kind
-		/// </summary>
-		/// <param name="kind">Part of the location's lowercase name (see Matches)</param>
 		/// <returns>Where they stand</returns>
 		private static List<Vector3> Locations(string kind)
 		{
