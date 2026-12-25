@@ -277,7 +277,8 @@ namespace VikingVillages
 			{
 				Health = humanoid.GetMaxHealth(),
 				Armor = humanoid.GetBodyArmor(),
-				BlockPower = ((core != null) ? core.BlockPower() : 0f)
+				BlockPower = ((core != null) ? core.BlockPower() : 0f),
+				BlockShare = ((core != null) ? QuestFight.BlockShare(core.SkillLevel(Skills.SkillType.Blocking)) : 0f)
 			};
 			HitData.DamageModifiers resistances = humanoid.GetDamageModifiers();
 			float spellScale = SpellScale(humanoid, core);

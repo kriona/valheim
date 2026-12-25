@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Kriona.Vikings;
 
 namespace VikingVillages
 {
@@ -36,18 +37,20 @@ namespace VikingVillages
 	}
 
 	/// <summary>
-	/// A viking in a quest's fight - its most health, its armor and its shield's block power, 0 without one, and for
-	/// each kind of enemy, by the same index as the fight's enemies, what a swing of its deals that enemy through its
-	/// resistances, what a hit of each of that enemy's attacks deals it, in the order of the attacks, and for an Elsa,
-	/// what a hit of her Icebolt and of her Nova deals that enemy through its resistances (see IceSpells), 0 for one
-	/// she doesn't cast at and for every other viking, and the healing meads it takes along - how many, how much the
-	/// best of them heals and how long it waits after drinking one to drink another, in seconds
+	/// A viking in a quest's fight - its most health, its armor, its shield's block power, 0 without one, and the share
+	/// of the hits landing on it that it blocks with it (see QuestFight.BlockShare), and for each kind of enemy, by the
+	/// same index as the fight's enemies, what a swing of its deals that enemy through its resistances, what a hit of
+	/// each of that enemy's attacks deals it, in the order of the attacks, and for an Elsa, what a hit of her Icebolt
+	/// and of her Nova deals that enemy through its resistances (see IceSpells), 0 for one she doesn't cast at and for
+	/// every other viking, and the healing meads it takes along - how many, how much the best of them heals and how
+	/// long it waits after drinking one to drink another, in seconds
 	/// </summary>
 	internal class Fighter
 	{
 		public float Health;
 		public float Armor;
 		public float BlockPower;
+		public float BlockShare;
 		public List<float> Swings = new List<float>();
 		public List<List<Blow>> Blows = new List<List<Blow>>();
 		public List<float> Bolts = new List<float>();
@@ -79,8 +82,8 @@ namespace VikingVillages
 	/// It goes by averages rather than playing out each blow: the vikings all swing at one enemy at a time, each
 	/// every QuestSim.SwingSeconds, an Elsa casting between her swings (see PerSecond), every enemy of a pack attacks
 	/// until it's down, using each attack as often as its interval lets it, and LandShare, EnemyLandShare, BlockShare
-	/// and BoltShare stand in for what the numbers can't show - missed swings, dodging, enemies turning between
-	/// vikings, shields raised in time and enemies too close for Icebolt. A blocked hit goes through the
+	/// and BoltShare stand in for what the numbers can't show - missed swings, enemies staggered or turning
+	/// between vikings, shields raised in time and enemies too close for Icebolt. A blocked hit goes through the
 	/// shield's block power the way the game's does, as if it were armor (see Humanoid.BlockAttack), and every hit
 	/// then through the viking's armor (see HitData.DamageTypes.ApplyArmor). Poison, fire and spirit damage are dealt
 	/// over time, and a new dose only takes the place of the last rather than adding to it (see SE_Poison.AddDamage),
@@ -94,14 +97,17 @@ namespace VikingVillages
 		public const float LandShare = 0.75f;
 
 		/// <summary>
-		/// The share of the enemies' attacks that land on the vikings they're aimed at
+		/// The share of the attacks the enemies' intervals would let them make that land on the vikings they're aimed at,
+		/// blocked or not, as fights in the world have it (see FightTally)
 		/// </summary>
-		public const float EnemyLandShare = 0.6f;
+		public const float EnemyLandShare = 0.3f;
 
 		/// <summary>
-		/// The share of the hits landing on a viking with a shield that it blocks
+		/// The share of the attacks a viking would raise its shield against by its Blocking skill (see
+		/// VikingCore.BlockChance) that it blocks, as fights in the world have it - the rest come from behind, or as its
+		/// shield goes down
 		/// </summary>
-		public const float BlockShare = 0.5f;
+		public const float RaisedBlockShare = 0.56f;
 
 		/// <summary>
 		/// The share of the times an Elsa's Icebolt is ready that she casts it - with her enemy far enough off for it
@@ -175,7 +181,7 @@ namespace VikingVillages
 					int k = foes[i];
 					List<Blow> blows = ((k < fighter.Blows.Count) ? fighter.Blows[k] : new List<Blow>());
 					List<float> shares = draws[k].ConvertAll((List<float> attack) => attack[f]);
-					harm += HarmFrom(kinds[k], blows, alive[i], shares, fighter.Armor, fighter.BlockPower);
+					harm += HarmFrom(kinds[k], blows, alive[i], shares, fighter);
 				}
 				float healed = MeadHealing(harm, fighter.Health, seconds, fighter.Meads, fighter.MeadHeal, fighter.MeadCooldown, out int _);
 				result.Harms.Add(harm);
@@ -246,7 +252,7 @@ namespace VikingVillages
 			{
 				Blow blow = ((kind < fighter.Blows.Count && attack < fighter.Blows[kind].Count) ? fighter.Blows[kind][attack] : null);
 				float hit = ((blow != null) ? System.Math.Max(0f, blow.Direct) + System.Math.Max(0f, blow.OverTime) : 0f);
-				float taken = Taken(hit, fighter.Armor, fighter.BlockPower);
+				float taken = Taken(hit, fighter);
 				if (taken <= 0f)
 				{
 					unhurt++;
@@ -317,10 +323,9 @@ namespace VikingVillages
 		/// <param name="seconds">How long it attacks, in seconds</param>
 		/// <param name="shares">The viking's share of each of its attacks that strike one viking, in the order of its
 		/// attacks</param>
-		/// <param name="armor">The viking's armor</param>
-		/// <param name="blockPower">The viking's shield's block power, or 0 without one</param>
+		/// <param name="fighter">The viking</param>
 		/// <returns>The harm, in health</returns>
-		internal static float HarmFrom(Enemy enemy, List<Blow> blows, float seconds, List<float> shares, float armor, float blockPower)
+		internal static float HarmFrom(Enemy enemy, List<Blow> blows, float seconds, List<float> shares, Fighter fighter)
 		{
 			List<float> uses = Uses(enemy.Attacks, enemy.MinInterval, seconds);
 			float harm = 0f;
@@ -334,7 +339,7 @@ namespace VikingVillages
 				}
 				float share = ((a < shares.Count) ? System.Math.Max(0f, shares[a]) : 0f);
 				float landed = uses[a] * EnemyLandShare * (enemy.Attacks[a].Area ? 1f : share);
-				float taken = Taken(hit, armor, blockPower);
+				float taken = Taken(hit, fighter);
 				harm += landed * taken * System.Math.Max(0f, blow.Direct) / hit;
 				harm += System.Math.Min(landed, 1f) * taken * System.Math.Max(0f, blow.OverTime) / hit;
 			}
@@ -478,26 +483,35 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Works out the share of the hits landing on a viking with a shield that it blocks, by its Blocking skill
+		/// </summary>
+		/// <param name="level">The skill's level, from 0 to 100</param>
+		/// <returns>The share, from 0 to 1</returns>
+		internal static float BlockShare(float level)
+		{
+			return(RaisedBlockShare * VikingCore.BlockChance(level));
+		}
+
+		/// <summary>
 		/// Works out what a hit that lands deals a viking, on average - through its armor, and for a viking with a
-		/// shield, BlockShare of the time through the shield's block power first
+		/// shield, for the share of them it blocks, through the shield's block power first
 		/// </summary>
 		/// <param name="hit">The hit, through the viking's resistances</param>
-		/// <param name="armor">The viking's armor</param>
-		/// <param name="blockPower">Its shield's block power, or 0 without one</param>
+		/// <param name="fighter">The viking</param>
 		/// <returns>The damage it takes</returns>
-		internal static float Taken(float hit, float armor, float blockPower)
+		internal static float Taken(float hit, Fighter fighter)
 		{
 			if (hit <= 0f)
 			{
 				return(0f);
 			}
-			float open = HitData.DamageTypes.ApplyArmor(hit, armor);
-			if (blockPower <= 0f)
+			float open = HitData.DamageTypes.ApplyArmor(hit, fighter.Armor);
+			if (fighter.BlockPower <= 0f)
 			{
 				return(open);
 			}
-			float blocked = HitData.DamageTypes.ApplyArmor(HitData.DamageTypes.ApplyArmor(hit, blockPower), armor);
-			return(BlockShare * blocked + (1f - BlockShare) * open);
+			float blocked = HitData.DamageTypes.ApplyArmor(HitData.DamageTypes.ApplyArmor(hit, fighter.BlockPower), fighter.Armor);
+			return(fighter.BlockShare * blocked + (1f - fighter.BlockShare) * open);
 		}
 
 		/// <summary>

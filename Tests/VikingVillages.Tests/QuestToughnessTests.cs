@@ -23,7 +23,7 @@ namespace VikingVillages.Tests
 		{
 			Enemy enemy = new Enemy { Health = 200f };
 			enemy.Attacks.Add(new EnemyAttack { Interval = 4f });
-			Fighter fighter = new Fighter { Health = health, Armor = armor, BlockPower = blockPower };
+			Fighter fighter = new Fighter { Health = health, Armor = armor, BlockPower = blockPower, BlockShare = 0.25f };
 			fighter.Swings.Add(swing);
 			fighter.Blows.Add(new List<Blow> { new Blow { Direct = hit } });
 			return(QuestToughness.Of(new List<Enemy> { enemy }, new List<int> { 0 }, 1, fighter, 2));

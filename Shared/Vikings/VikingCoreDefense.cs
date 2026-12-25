@@ -275,8 +275,8 @@ namespace Kriona.Vikings
 			{
 				return(BlockReaction.Swinging);
 			}
-			float skill = Mathf.Clamp01(SkillLevel(Skills.SkillType.Blocking) / 100f);
-			if (Random.value >= Mathf.Lerp(BlockChanceMin, BlockChanceMax, skill))
+			float level = SkillLevel(Skills.SkillType.Blocking);
+			if (Random.value >= BlockChance(level))
 			{
 				return(BlockReaction.Missed);
 			}
@@ -286,9 +286,19 @@ namespace Kriona.Vikings
 				raiseForUntil = Time.time + HitToComeTime;
 				return(BlockReaction.Swinging);
 			}
-			float delay = Mathf.Lerp(BlockDelayMin, BlockDelayMax, skill) + Random.Range(-BlockDelayJitter, BlockDelayJitter);
+			float delay = Mathf.Lerp(BlockDelayMin, BlockDelayMax, Mathf.Clamp01(level / 100f)) + Random.Range(-BlockDelayJitter, BlockDelayJitter);
 			blockAt = Time.time + Mathf.Max(0.05f, delay);
 			return(BlockReaction.Raised);
+		}
+
+		/// <summary>
+		/// Works out the chance a viking reacts to an attack it sees coming by raising its shield
+		/// </summary>
+		/// <param name="level">Its Blocking skill's level, from 0 to 100</param>
+		/// <returns>The chance, from 0 to 1</returns>
+		internal static float BlockChance(float level)
+		{
+			return(Mathf.Lerp(BlockChanceMin, BlockChanceMax, Mathf.Clamp01(level / 100f)));
 		}
 
 		/// <summary>
@@ -343,7 +353,7 @@ namespace Kriona.Vikings
 
 		/// <summary>
 		/// What a viking does about an attack it sees coming - raises its shield, or has it up already, is in the middle
-		/// of a swing, or misses its chance (see BlockChanceMin)
+		/// of a swing, or misses its chance (see BlockChance)
 		/// </summary>
 		internal enum BlockReaction
 		{

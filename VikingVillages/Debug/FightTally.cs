@@ -153,7 +153,7 @@ namespace VikingVillages
 		/// <summary>
 		/// Describes an enemy's fighting - how its attacks ended, the share of the attacks QuestFight would give it that
 		/// landed, which QuestFight takes as EnemyLandShare, and the share of those landing that were blocked, which it
-		/// takes as BlockShare for a Viking with a shield
+		/// takes from BlockShare for a Viking with a shield
 		/// </summary>
 		/// <param name="enemy">The enemy</param>
 		/// <param name="against">The kind of Vikings it fought</param>

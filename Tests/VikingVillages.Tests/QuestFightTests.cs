@@ -10,7 +10,8 @@ namespace VikingVillages.Tests
 	public class QuestFightTests
 	{
 		/// <summary>
-		/// Makes a viking for a fight against one kind of enemy
+		/// Makes a viking for a fight against one kind of enemy, who blocks a quarter of the hits landing on it with a
+		/// shield
 		/// </summary>
 		/// <param name="swing">What a swing of its deals the enemy</param>
 		/// <param name="health">Its most health</param>
@@ -20,7 +21,7 @@ namespace VikingVillages.Tests
 		/// <returns>The viking</returns>
 		private static Fighter Viking(float swing, float health, float armor, float blockPower, params float[] hits)
 		{
-			Fighter fighter = new Fighter { Health = health, Armor = armor, BlockPower = blockPower };
+			Fighter fighter = new Fighter { Health = health, Armor = armor, BlockPower = blockPower, BlockShare = 0.25f };
 			fighter.Swings.Add(swing);
 			fighter.Blows.Add(new List<float>(hits).ConvertAll((float hit) => new Blow { Direct = hit }));
 			return(fighter);
@@ -130,19 +131,52 @@ namespace VikingVillages.Tests
 		[Fact]
 		public void ArmorTakesOffHitsTheWayTheGamesDoes()
 		{
-			Assert.Equal(12f, QuestFight.Taken(20f, 8f, 0f), 3);
-			Assert.Equal(5f, QuestFight.Taken(20f, 20f, 0f), 3);
-			Assert.Equal(20f, QuestFight.Taken(20f, 0f, 0f), 3);
-			Assert.Equal(0f, QuestFight.Taken(0f, 8f, 0f), 3);
+			Assert.Equal(12f, QuestFight.Taken(20f, Viking(0f, 100f, 8f, 0f)), 3);
+			Assert.Equal(5f, QuestFight.Taken(20f, Viking(0f, 100f, 20f, 0f)), 3);
+			Assert.Equal(20f, QuestFight.Taken(20f, Viking(0f, 100f, 0f, 0f)), 3);
+			Assert.Equal(0f, QuestFight.Taken(0f, Viking(0f, 100f, 8f, 0f)), 3);
 		}
 
 		[Fact]
 		public void AShieldBlocksSomeOfTheHitsLikeArmorFirst()
 		{
-			// Blocked, 20 through a block power of 10 leaves 10, and unblocked it's all 20
-			float expected = QuestFight.BlockShare * 10f + (1f - QuestFight.BlockShare) * 20f;
-			Assert.Equal(expected, QuestFight.Taken(20f, 0f, 10f), 3);
-			Assert.True(QuestFight.Taken(20f, 6f, 10f) < QuestFight.Taken(20f, 6f, 0f));
+			// Blocked, a quarter of the time, 20 through a block power of 10 leaves 10, and unblocked it's all 20
+			Assert.Equal(17.5f, QuestFight.Taken(20f, Viking(0f, 100f, 0f, 10f)), 3);
+			Assert.True(QuestFight.Taken(20f, Viking(0f, 100f, 6f, 10f)) < QuestFight.Taken(20f, Viking(0f, 100f, 6f, 0f)));
+		}
+
+		/// <summary>
+		/// Checks the share of the hits a viking blocks at the middle of the skills of the Meadows, the Black Forest, the
+		/// Swamp, the Mountains and the Plains, and at the least and most a skill can be
+		/// </summary>
+		/// <param name="level">Its Blocking skill's level</param>
+		/// <param name="expected">The share</param>
+		[Theory]
+		[InlineData(0f, 0.112f)]
+		[InlineData(6.5f, 0.132f)]
+		[InlineData(19f, 0.171f)]
+		[InlineData(31f, 0.207f)]
+		[InlineData(44f, 0.248f)]
+		[InlineData(56f, 0.284f)]
+		[InlineData(100f, 0.42f)]
+		[InlineData(150f, 0.42f)]
+		public void ABetterBlockerBlocksMoreOfTheHits(float level, float expected)
+		{
+			Assert.Equal(expected, QuestFight.BlockShare(level), 3);
+		}
+
+		/// <summary>
+		/// Checks that of two vikings alike with the same shield, the one with the better Blocking skill is harmed less
+		/// </summary>
+		[Fact]
+		public void ABetterBlockerIsHarmedLess()
+		{
+			Fighter novice = Viking(10f, 100f, 0f, 10f, 20f);
+			novice.BlockShare = QuestFight.BlockShare(6.5f);
+			Fighter master = Viking(10f, 100f, 0f, 10f, 20f);
+			master.BlockShare = QuestFight.BlockShare(56f);
+			Enemy enemy = OneAttack(500f, 5f, false);
+			Assert.True(FightOne(enemy, new List<Fighter> { master }).Harms[0] < FightOne(enemy, new List<Fighter> { novice }).Harms[0]);
 		}
 
 		[Fact]
@@ -156,15 +190,16 @@ namespace VikingVillages.Tests
 		[Fact]
 		public void PoisonFromOneAttackOfAnEnemyCountsOnceAtMost()
 		{
-			// Attacking every 2 seconds for 60, 18 of its 30 attacks land, but its poison only takes once
+			// Attacking every 2 seconds for 60, 9 of its 30 attacks land, but its poison only takes once
 			Enemy blob = OneAttack(50f, 2f, true);
 			List<Blow> poison = new List<Blow> { new Blow { OverTime = 90f } };
 			List<Blow> direct = new List<Blow> { new Blow { Direct = 90f } };
 			List<float> third = new List<float> { 1f / 3f };
-			Assert.Equal(90f, QuestFight.HarmFrom(blob, poison, 60f, third, 0f, 0f), 3);
-			Assert.Equal(90f * 18f, QuestFight.HarmFrom(blob, direct, 60f, third, 0f, 0f), 3);
+			Fighter bare = Viking(0f, 100f, 0f, 0f);
+			Assert.Equal(90f, QuestFight.HarmFrom(blob, poison, 60f, third, bare), 3);
+			Assert.Equal(90f * 9f, QuestFight.HarmFrom(blob, direct, 60f, third, bare), 2);
 			// Barely attacking, the poison counts for as much of a dose as lands
-			Assert.Equal(90f * 0.6f * 0.5f, QuestFight.HarmFrom(blob, poison, 1f, third, 0f, 0f), 3);
+			Assert.Equal(90f * 0.3f * 0.5f, QuestFight.HarmFrom(blob, poison, 1f, third, bare), 3);
 		}
 
 		[Fact]
@@ -231,13 +266,13 @@ namespace VikingVillages.Tests
 		public void TwoVikingsAgainstEikthyr()
 		{
 			// Two vikings each swinging for 16, with 6 armor and 60 health, bring 500 health down in 33.3 seconds, in
-			// which each takes 2 gores of 20 through its armor - 14 - 0.4 charges and 0.5 stomps of 15 - 9 - for 36.1
+			// which each takes 1 gore of 20 through its armor - 14 - 0.2 charges and 0.25 stomps of 15 - 9 - for 18.05
 			FightResult result = FightOne(Eikthyr(), Alike(2, () => Viking(16f, 60f, 6f, 0f, 20f, 15f, 15f)));
 			Assert.Equal(33.33f, result.Seconds, 1);
-			Assert.Equal(0.6f, result.HarmShares[0], 3);
-			Assert.Equal(0.6f, result.HarmShares[1], 3);
-			Assert.Equal(36.1f, result.Harms[0], 0);
-			Assert.Equal(36.1f, result.Harms[1], 0);
+			Assert.Equal(0.3f, result.HarmShares[0], 3);
+			Assert.Equal(0.3f, result.HarmShares[1], 3);
+			Assert.Equal(18.05f, result.Harms[0], 1);
+			Assert.Equal(18.05f, result.Harms[1], 1);
 		}
 
 		/// <summary>
@@ -247,11 +282,11 @@ namespace VikingVillages.Tests
 		[Fact]
 		public void AMeadDrunkInTheFightLeavesLessHarm()
 		{
-			Fighter withMead = Viking(16f, 60f, 6f, 0f, 20f, 15f, 15f);
+			Fighter withMead = Viking(8f, 60f, 6f, 0f, 20f, 15f, 15f);
 			withMead.Meads = 1;
 			withMead.MeadHeal = 50f;
 			withMead.MeadCooldown = 120f;
-			FightResult result = FightOne(Eikthyr(), new List<Fighter> { withMead, Viking(16f, 60f, 6f, 0f, 20f, 15f, 15f) });
+			FightResult result = FightOne(Eikthyr(), new List<Fighter> { withMead, Viking(8f, 60f, 6f, 0f, 20f, 15f, 15f) });
 			Assert.Equal(result.Harms[1], result.Harms[0], 3);
 			Assert.True(result.Healed[0] > 0f);
 			Assert.Equal(0f, result.Healed[1]);
