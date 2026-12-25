@@ -21,9 +21,10 @@ namespace VikingVillages
 		/// <summary>
 		/// Finds work at the Brewery's fermenters for a city's Brewer - tapping one whose mead is ready, or setting an
 		/// empty one on a day it's set on (see CityBrewing.SetsOn) with the mead base, of those a chest holds, whose mead
-		/// has the most room left in its chest, counting what's already fermenting and on its way there. With no room left
-		/// for all a base makes, nothing is set. A base already made is set whether or not the city's Make order for its
-		/// mead is open, since the order leaves out what the bases made turn into (see CityWorkOrders.MakeAmount)
+		/// has the largest share of its place in the chest left to fill (see CityBrewing.BrewNext), counting what's already
+		/// fermenting and on its way there. With no room left for all a base makes, nothing is set. A base already made is
+		/// set whether or not the city's Make order for its mead is open, since the order leaves out what the bases made
+		/// turn into (see CityWorkOrders.MakeAmount)
 		/// </summary>
 		/// <returns>The job, or null when there's nothing to tap or set</returns>
 		private Job FindBrewWork()
@@ -47,7 +48,8 @@ namespace VikingVillages
 			List<Container> chests = UsableChests();
 			CityLedger ledger = CityLedger.Of(village);
 			int[] room = System.Array.ConvertAll(CityBrewing.Meads, (string each) => CityWorkOrders.FillRoom(ledger, each, SourceRoom(each, chests)));
-			int brew = CityBrewing.BrewNext(room, CityBrewing.Fermenting(fermenters), BasesHeld(chests), CityBrewing.PerBase());
+			int[] kept = System.Array.ConvertAll(CityBrewing.Meads, (string each) => CityNeeds.KeptLimit(chests, each));
+			int brew = CityBrewing.BrewNext(room, kept, CityBrewing.Fermenting(fermenters), BasesHeld(chests), CityBrewing.PerBase());
 			if (brew < 0)
 			{
 				return(null);
@@ -103,7 +105,7 @@ namespace VikingVillages
 		/// <summary>
 		/// Finds a mead base for a city's Brewer to make at its station, the way a meal is made (see MealJob) - one the
 		/// chests hold fewer than CityBrewing.BasesKept of, while the city's Make order for its mead asks for all a base
-		/// makes (see CityBrewing.BaseWanted), healing and stamina in turn as each is wanted, from what the city's chests
+		/// makes (see CityBrewing.BaseWanted), in the order of CityBrewing.Bases as each is wanted, from what the city's chests
 		/// hold past what the Brewer leaves for the Baker and the households (see BrewerLeaves). What's fermenting and
 		/// the bases made are counted now as well as by the order, which misses a base made since the ledger was counted
 		/// </summary>
@@ -250,8 +252,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// A city's Brewer at one of the Brewery's fermenters - tapping it the way a player does, then picking up the meads
-		/// that pour out and putting them in the chest they're delivered from (see CityDeliveries.Sources), or taking a
-		/// mead base from a chest and setting the fermenter fermenting it
+		/// that pour out and putting them in the Brewery's mead chest (see CityDeliveries.MadeInto), or taking a mead base
+		/// from a chest and setting the fermenter fermenting it
 		/// </summary>
 		private class BrewJob : Job
 		{
@@ -438,7 +440,8 @@ namespace VikingVillages
 				{
 					return(true);
 				}
-				Container chest = ((CityDeliveries.Sources.TryGetValue(meads.m_dropPrefab.name, out string role)) ? life.UsableChests().Find((Container found) => CityChests.RoleNameOf(found) == role) : null);
+				string role = CityDeliveries.MadeInto(meads.m_dropPrefab.name);
+				Container chest = ((role != null) ? life.UsableChests().Find((Container found) => CityChests.RoleNameOf(found) == role) : null);
 				if (chest == null || !life.Usable(chest))
 				{
 					return(true);

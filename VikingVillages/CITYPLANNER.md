@@ -102,7 +102,7 @@ A Viking run by the anchor's game claims an order directly (`Cities\CityOrderCla
 
 ### What Goes Without an Order
 
-- Tapping the fermenters, and setting them with the mead bases already made, which the Make orders have counted. The base set is the one whose mead has the most room left, and only with room for all 6 meads (`CityBrewing.BrewNext`)
+- Tapping the fermenters, and setting them with the mead bases already made, which the Make orders have counted. The base set is the one whose mead has the largest share of its place in the chest left to fill, and only with room for all 6 meads (`CityBrewing.BrewNext`)
 - The deliveries a household isn't out of, which go out in the last hour and a half of work or once the chest they come from fills (`CityDeliveries.Due`). They still claim their Deliver orders
 - The backup food, which goes along on the Chef's deliveries while food is low (`CityDeliveries.CarriesBackup`)
 - The Maintenance Worker's flour runs, the shops' wood and sorting the chests (`FindFlourWork` and `FindSortWork`)

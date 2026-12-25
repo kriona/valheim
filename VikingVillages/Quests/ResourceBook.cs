@@ -284,6 +284,11 @@ namespace VikingVillages
 		public const string Spice = "SpicePlains";
 
 		/// <summary>
+		/// The neck tails a city's poison resistance mead base takes
+		/// </summary>
+		public const string NeckTail = "NeckTail";
+
+		/// <summary>
 		/// The Eternal Pyre every village of the Deep North has (see VillagePyre), the embers it draws to it, which the
 		/// vikings pick, the ember charges crafted from them, which blow petrified gammeltrolls apart where no pickaxe
 		/// can break them, and the petrified tissue they give
@@ -642,6 +647,8 @@ namespace VikingVillages
 			Brings("LoxPelt", QuestKind.Hunt, Plains);
 			// The bloodbags a city's Brewer makes the medium healing mead base with, dropped by the Swamp hunt's leeches
 			Brings("Bloodbag", QuestKind.Hunt, Swamp);
+			// The neck tails its poison resistance mead base takes
+			Brings(NeckTail, QuestKind.Hunt, Meadows);
 			Brings("Raspberry", QuestKind.Forage, Meadows);
 			Brings("Mushroom", QuestKind.Forage, Meadows);
 			Brings("Dandelion", QuestKind.Forage, Meadows);

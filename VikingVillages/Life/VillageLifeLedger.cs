@@ -126,7 +126,7 @@ namespace VikingVillages
 			{
 				foreach (string made in CityWorkOrders.Makes(maker))
 				{
-					int room = ((CityDeliveries.Sources.TryGetValue(made, out string source) && byRole.ContainsKey(source)) ? RoleRoom(source, made, chests) : int.MaxValue);
+					int room = SourceRoom(made, chests);
 					if (room != int.MaxValue)
 					{
 						ledger.Room[made] = room;

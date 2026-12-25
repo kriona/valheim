@@ -262,7 +262,8 @@ namespace VikingVillages.Tests
 
 		/// <summary>
 		/// Checks that a city's hunts for lox and for deer share all its Hunters whichever is picked first, that the one
-		/// picked once the other is out takes those left, and that a hunt for something else leaves Hunters for the deer
+		/// picked once the other is out takes those left, that a hunt for something else leaves Hunters for the deer, and
+		/// that one for neck tails takes only a party
 		/// </summary>
 		[Fact]
 		public void HuntsLoxAndDeerTogether()
@@ -284,6 +285,8 @@ namespace VikingVillages.Tests
 			Assert.Equal(17, CityQuests.HuntParty("", ledger, 3, 17, none));
 			Assert.Equal(17, CityQuests.HuntParty("LoxPelt", ledger, 3, 17, none));
 			Assert.Equal(17, CityQuests.HuntParty("", null, 3, 17, none));
+			Assert.Equal(3, CityQuests.HuntParty(ResourceBook.NeckTail, ledger, 3, 17, none));
+			Assert.Equal(2, CityQuests.HuntParty(ResourceBook.NeckTail, ledger, 3, 2, none));
 		}
 
 		/// <summary>

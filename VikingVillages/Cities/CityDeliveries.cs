@@ -113,6 +113,30 @@ namespace VikingVillages
 		};
 
 		/// <summary>
+		/// The chest of each item the city makes but delivers nowhere, by its role's name - the poison resistance mead,
+		/// which the Vikings going on a quest take from the Brewery
+		/// </summary>
+		private static readonly Dictionary<string, string> Undelivered = new Dictionary<string, string>
+		{
+			{ CityBrewing.PoisonMead, "Brewery:3" }
+		};
+
+		/// <summary>
+		/// Finds the chest a food or mead the city makes is put in, whether it's delivered from there (see Sources) or
+		/// kept there (see Undelivered)
+		/// </summary>
+		/// <param name="item">The item's prefab</param>
+		/// <returns>The chest's role's name, or null for anything the city doesn't make</returns>
+		internal static string MadeInto(string item)
+		{
+			if (Sources.TryGetValue(item, out string role) || Undelivered.TryGetValue(item, out role))
+			{
+				return(role);
+			}
+			return(null);
+		}
+
+		/// <summary>
 		/// The chests food and mead are delivered to, by their roles' names - the barracks' 5 food chests holding its 3
 		/// days between them
 		/// </summary>

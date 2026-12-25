@@ -22,8 +22,20 @@ namespace VikingVillages
 		/// <summary>
 		/// The mead bases the Brewer ferments, and the meads they turn into, in the same order
 		/// </summary>
-		internal static readonly string[] Bases = { "MeadBaseHealthMedium", "MeadBaseStaminaMedium" };
-		internal static readonly string[] Meads = { "MeadHealthMedium", "MeadStaminaMedium" };
+		internal static readonly string[] Bases = { "MeadBaseHealthMedium", "MeadBaseStaminaMedium", "MeadBasePoisonResist" };
+		internal static readonly string[] Meads = { "MeadHealthMedium", "MeadStaminaMedium", PoisonMead };
+
+		/// <summary>
+		/// The poison resistance mead, kept in the Brewery for the city's Vikings to take on quests (see
+		/// QuestFightGame), and the most of it kept
+		/// </summary>
+		internal const string PoisonMead = "MeadPoisonResist";
+		internal const int PoisonMeadKept = 20;
+
+		/// <summary>
+		/// How many of the Bases a new city's fermenters start with, from the first - healing and stamina
+		/// </summary>
+		private const int StartBases = 2;
 
 		/// <summary>
 		/// How long the game's day is, in seconds, which the second pair of a new city's fermenters is set before the
@@ -44,7 +56,7 @@ namespace VikingVillages
 		/// <returns>The mead base's prefab name</returns>
 		internal static string StartBase(int index)
 		{
-			return(Bases[index % Bases.Length]);
+			return(Bases[index % StartBases]);
 		}
 
 		/// <summary>
@@ -94,25 +106,28 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Picks the mead base to ferment next - of those a chest holds, the one whose mead has the most room left in its
-		/// chest once what's already fermenting is counted, with room for all a base makes
+		/// Picks the mead base to ferment next - of those a chest holds, the one whose mead has the largest share of its
+		/// place in the chest left to fill once what's already fermenting is counted, with room for all a base makes. By
+		/// the share, a mead kept in small numbers has its turn too
 		/// </summary>
 		/// <param name="room">How many more of each mead its chest takes, in the order of Meads</param>
+		/// <param name="kept">The most of each mead its chest keeps, in the order of Meads</param>
 		/// <param name="fermenting">How many of each mead are fermenting, counting what each fermenter makes</param>
 		/// <param name="held">Whether a chest holds each mead base, in the order of Bases</param>
 		/// <param name="perBase">How many meads each base makes, in the order of Bases</param>
 		/// <returns>The index into Bases, or -1 when no mead whose base is held has the room</returns>
-		internal static int BrewNext(int[] room, int[] fermenting, bool[] held, int[] perBase)
+		internal static int BrewNext(int[] room, int[] kept, int[] fermenting, bool[] held, int[] perBase)
 		{
 			int best = -1;
-			int bestRoom = 0;
-			for (int i = 0; i < Meads.Length; i++)
+			float bestShare = 0f;
+			for (int i = 0; i < room.Length; i++)
 			{
 				int left = room[i] - fermenting[i];
-				if (held[i] && left >= perBase[i] && left > bestRoom)
+				float share = left / (float)Mathf.Max(1, kept[i]);
+				if (held[i] && left >= perBase[i] && share > bestShare)
 				{
 					best = i;
-					bestRoom = left;
+					bestShare = share;
 				}
 			}
 			return(best);

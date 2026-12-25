@@ -644,18 +644,15 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Works out how many more of a food or mead the chest it's delivered from takes (see CityDeliveries.Sources)
+		/// Works out how many more of a food or mead the chest it's put in once made takes (see CityDeliveries.MadeInto)
 		/// </summary>
 		/// <param name="item">The item's prefab name</param>
 		/// <param name="chests">The village's chests the viking may use</param>
 		/// <returns>How many, or int.MaxValue when it has no such chest, or the chest isn't loaded</returns>
 		private static int SourceRoom(string item, List<Container> chests)
 		{
-			if (!CityDeliveries.Sources.TryGetValue(item, out string role))
-			{
-				return(int.MaxValue);
-			}
-			return(RoleRoom(role, item, chests));
+			string role = CityDeliveries.MadeInto(item);
+			return((role != null) ? RoleRoom(role, item, chests) : int.MaxValue);
 		}
 
 		/// <summary>

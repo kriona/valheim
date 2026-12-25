@@ -70,8 +70,9 @@ namespace VikingVillages.Tests
 
 		/// <summary>
 		/// Checks that a quest a city can go on brings home every ingredient of the Brewer's mead bases - the medium
-		/// healing base's honey, bloodbags, raspberries and dandelions, and the medium stamina base's honey, cloudberries
-		/// and yellow mushrooms - so the city's quests can go for whatever the Brewer runs out of
+		/// healing base's honey, bloodbags, raspberries and dandelions, the medium stamina base's honey, cloudberries and
+		/// yellow mushrooms, and the poison resistance base's honey, thistle and neck tails, past the Smith's coal - so the
+		/// city's quests can go for whatever the Brewer runs out of
 		/// </summary>
 		/// <param name="ingredient">The ingredient's prefab name</param>
 		[Theory]
@@ -81,6 +82,8 @@ namespace VikingVillages.Tests
 		[InlineData("Dandelion")]
 		[InlineData("Cloudberry")]
 		[InlineData("MushroomYellow")]
+		[InlineData("Thistle")]
+		[InlineData(ResourceBook.NeckTail)]
 		public void QuestsBringMeadBaseIngredients(string ingredient)
 		{
 			ResourceBook book = new ResourceBook();

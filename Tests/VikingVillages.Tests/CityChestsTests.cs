@@ -319,6 +319,32 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that the Brewery keeps the poison resistance mead and its ingredients in the chest the Brewer puts its
+		/// meads in and the one beside it, whose slots all fit in a reinforced chest, and delivers none of the mead
+		/// </summary>
+		[Fact]
+		public void KeepsPoisonMeadAtTheBrewery()
+		{
+			CityChests.Kept[] meads = CityChests.RoleFrom(CityDeliveries.MadeInto(CityBrewing.PoisonMead));
+			Assert.Equal(CityBrewing.PoisonMeadKept, CityChests.Limit(meads, CityChests.KeptBy(meads, Item(CityBrewing.PoisonMead)), 24, 10));
+			int slots = CityBrewing.PoisonMeadKept / 10;
+			foreach (string mead in new[] { "MeadHealthMedium", "MeadStaminaMedium" })
+			{
+				slots += CityChests.Limit(meads, CityChests.KeptBy(meads, Item(mead)), 24, 10) / 10;
+			}
+			Assert.Equal(24, slots);
+			CityChests.Kept[] ingredients = CityChests.RoleFrom("Brewery:1");
+			slots = 0;
+			foreach (string ingredient in new[] { "Bloodbag", "Dandelion", "MushroomYellow", "Thistle", ResourceBook.NeckTail })
+			{
+				slots += CityChests.Limit(ingredients, CityChests.KeptBy(ingredients, Item(ingredient)), 24, 50) / 50;
+			}
+			Assert.Equal(24, slots);
+			Assert.Equal(CityProfessions.Profession.None, CityWorkOrders.Deliverer(CityBrewing.PoisonMead));
+			Assert.Null(CityDeliveries.MadeInto("Coal"));
+		}
+
+		/// <summary>
 		/// Checks that the Bakery's wood chest keeps the bread dough and unbaked lox meat pies waiting for the ovens
 		/// beside its 200 wood, so the Baker puts them away in the Bakery
 		/// </summary>

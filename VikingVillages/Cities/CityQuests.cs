@@ -266,7 +266,8 @@ namespace VikingVillages
 		/// Works out how many Vikings a city's hunt takes of those it can spare, leaving the rest for its other hunt while
 		/// that has yet to go, even when the last of it has only just come back (see SplitHunters) - its hunts for lox meat
 		/// and for deer meat leaving Vikings for each other, and a hunt for anything else, like lox pelts, leaving them for
-		/// the deer hunt. A deer hunt takes no more than bring home the deer meat the city needs, at DeerMeatHaul each
+		/// the deer hunt. A deer hunt takes no more than bring home the deer meat the city needs, at DeerMeatHaul each, and
+		/// a hunt for neck tails takes only a party, since one brings home enough for dozens of mead bases
 		/// </summary>
 		/// <param name="item">The prefab name of what the hunt is for, or "" for lox meat</param>
 		/// <param name="ledger">The city's ledger, or null</param>
@@ -276,6 +277,10 @@ namespace VikingVillages
 		/// <returns>How many</returns>
 		internal static int HuntParty(string item, CityLedger ledger, int party, int spare, List<string> gone)
 		{
+			if (item == ResourceBook.NeckTail)
+			{
+				return(System.Math.Min(party, spare));
+			}
 			bool deer = (item == CityFood.DeerMeat);
 			float loxLacking = 1f - CityNeeds.LoxMeatShare(ledger);
 			float deerLacking = 1f - CityNeeds.DeerMeatShare(ledger);

@@ -288,7 +288,7 @@ namespace VikingVillages
 					new[] { S("Honey", 1), S("Raspberry", 1) },
 					new[] { S("Bloodbag", 1), S("Dandelion", 1), S("MushroomYellow", 1) },
 					new Entry[0],
-					new[] { S("MeadStaminaMedium", 1), S("MeadHealthMedium", 1) },
+					new[] { S("MeadStaminaMedium", 1), S("MeadHealthMedium", 1), S(CityBrewing.PoisonMead, 1) },
 					new[] { N("Wood", 50) },
 					Misc()
 				}

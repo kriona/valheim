@@ -68,24 +68,42 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
-		/// Checks that the next mead base is the one a chest holds whose mead has the most room left once what's
-		/// fermenting is counted - the other when the roomiest's base isn't held - and none when neither has room for all
-		/// a base makes or neither is held
+		/// Checks that the next mead base is the one a chest holds whose mead has the largest share of its place left to
+		/// fill once what's fermenting is counted - the other when that one's base isn't held - and none when neither has
+		/// room for all a base makes or neither is held
 		/// </summary>
 		[Fact]
 		public void BrewsMeadWithMostRoom()
 		{
 			bool[] both = { true, true };
 			int[] six = { 6, 6 };
-			Assert.Equal(0, CityBrewing.BrewNext(new[] { 60, 40 }, new[] { 0, 0 }, both, six));
-			Assert.Equal(1, CityBrewing.BrewNext(new[] { 60, 40 }, new[] { 30, 0 }, both, six));
-			Assert.Equal(-1, CityBrewing.BrewNext(new[] { 6, 6 }, new[] { 6, 6 }, both, six));
-			Assert.Equal(1, CityBrewing.BrewNext(new[] { 60, 40 }, new[] { 0, 0 }, new[] { false, true }, six));
-			Assert.Equal(-1, CityBrewing.BrewNext(new[] { 60, 6 }, new[] { 0, 6 }, new[] { false, true }, six));
-			Assert.Equal(-1, CityBrewing.BrewNext(new[] { 60, 40 }, new[] { 0, 0 }, new[] { false, false }, six));
-			Assert.Equal(-1, CityBrewing.BrewNext(new[] { 5, 11 }, new[] { 0, 6 }, both, six));
-			Assert.Equal(1, CityBrewing.BrewNext(new[] { 5, 12 }, new[] { 0, 6 }, both, six));
-			Assert.Equal(0, CityBrewing.BrewNext(new[] { int.MaxValue, 40 }, new[] { 6, 0 }, both, six));
+			int[] kept = { 110, 110 };
+			Assert.Equal(0, CityBrewing.BrewNext(new[] { 60, 40 }, kept, new[] { 0, 0 }, both, six));
+			Assert.Equal(1, CityBrewing.BrewNext(new[] { 60, 40 }, kept, new[] { 30, 0 }, both, six));
+			Assert.Equal(-1, CityBrewing.BrewNext(new[] { 6, 6 }, kept, new[] { 6, 6 }, both, six));
+			Assert.Equal(1, CityBrewing.BrewNext(new[] { 60, 40 }, kept, new[] { 0, 0 }, new[] { false, true }, six));
+			Assert.Equal(-1, CityBrewing.BrewNext(new[] { 60, 6 }, kept, new[] { 0, 6 }, new[] { false, true }, six));
+			Assert.Equal(-1, CityBrewing.BrewNext(new[] { 60, 40 }, kept, new[] { 0, 0 }, new[] { false, false }, six));
+			Assert.Equal(-1, CityBrewing.BrewNext(new[] { 5, 11 }, kept, new[] { 0, 6 }, both, six));
+			Assert.Equal(1, CityBrewing.BrewNext(new[] { 5, 12 }, kept, new[] { 0, 6 }, both, six));
+			Assert.Equal(0, CityBrewing.BrewNext(new[] { int.MaxValue, 40 }, kept, new[] { 6, 0 }, both, six));
+		}
+
+		/// <summary>
+		/// Checks that the poison resistance mead, kept in small numbers, has its turn by its share left to fill - ahead of
+		/// meads with more room but fuller chests, and after them once it's the fuller
+		/// </summary>
+		[Fact]
+		public void BrewsPoisonMeadByItsShare()
+		{
+			bool[] all = { true, true, true };
+			int[] six = { 6, 6, 6 };
+			int[] kept = { 110, 110, CityBrewing.PoisonMeadKept };
+			Assert.Equal(2, CityBrewing.BrewNext(new[] { 40, 50, 10 }, kept, new[] { 0, 0, 0 }, all, six));
+			Assert.Equal(1, CityBrewing.BrewNext(new[] { 40, 50, 8 }, kept, new[] { 0, 0, 0 }, all, six));
+			Assert.Equal(1, CityBrewing.BrewNext(new[] { 40, 50, 10 }, kept, new[] { 0, 0, 6 }, all, six));
+			Assert.Equal(CityBrewing.Bases.Length, CityBrewing.Meads.Length);
+			Assert.Equal(CityBrewing.PoisonMead, CityBrewing.Meads[2]);
 		}
 
 		/// <summary>
@@ -127,7 +145,7 @@ namespace VikingVillages.Tests
 			ledger.Stored["MeadHealthMedium"] = 40;
 			ledger.Carried["MeadHealthMedium"] = 130;
 			ledger.Lying["MeadHealthMedium"] = 2;
-			CityBrewing.CountUnderWay(ledger, new[] { 12, 0 }, new[] { 4, 0 }, new[] { 6, 6 });
+			CityBrewing.CountUnderWay(ledger, new[] { 12, 0, 0 }, new[] { 4, 0, 0 }, new[] { 6, 6, 6 });
 			Assert.Equal(24, CityLedger.Get(ledger.Brewing, "MeadHealthMedium"));
 			Assert.Equal(6, CityLedger.Get(ledger.Coming, "MeadHealthMedium"));
 			Assert.Empty(ledger.OnTheWay);
@@ -142,13 +160,13 @@ namespace VikingVillages.Tests
 		[Fact]
 		public void BrewsUntilTheChestIsFull()
 		{
-			const int size = 120;
-			int[] perBase = { 6, 6 };
-			int[] stored = { 10, 10 };
-			int[] fermenting = { 6, 6 };
-			int[] bases = { 0, 0 };
-			int[] onTheWay = { 7, 0 };
-			int[] room = new int[2];
+			int[] size = { 110, 110, CityBrewing.PoisonMeadKept };
+			int[] perBase = { 6, 6, 6 };
+			int[] stored = { 10, 10, 10 };
+			int[] fermenting = { 6, 6, 0 };
+			int[] bases = { 0, 0, 0 };
+			int[] onTheWay = { 7, 0, 0 };
+			int[] room = new int[3];
 			for (int day = 0; day < 60; day++)
 			{
 				if (day == 30)
@@ -158,39 +176,41 @@ namespace VikingVillages.Tests
 				for (int step = 0; step < 4; step++)
 				{
 					CityLedger ledger = new CityLedger();
-					for (int i = 0; i < 2; i++)
+					for (int i = 0; i < 3; i++)
 					{
-						ledger.Room[CityBrewing.Meads[i]] = size - stored[i];
+						ledger.Room[CityBrewing.Meads[i]] = size[i] - stored[i];
 						ledger.Stored[CityBrewing.Bases[i]] = bases[i];
 						ledger.OnTheWay[CityBrewing.Meads[i]] = onTheWay[i];
 					}
-					CityBrewing.CountUnderWay(ledger, fermenting, new[] { 0, 0 }, perBase);
-					for (int i = 0; i < 2; i++)
+					CityBrewing.CountUnderWay(ledger, fermenting, new[] { 0, 0, 0 }, perBase);
+					for (int i = 0; i < 3; i++)
 					{
-						room[i] = CityWorkOrders.FillRoom(ledger, CityBrewing.Meads[i], size - stored[i]);
+						room[i] = CityWorkOrders.FillRoom(ledger, CityBrewing.Meads[i], size[i] - stored[i]);
 						int left = CityBrewing.RoomLeft(room[i], fermenting[i], bases[i], 6);
 						if (CityBrewing.BaseWanted(bases[i], CityWorkOrders.MakeRoom(ledger, CityBrewing.Meads[i], left), 6))
 						{
 							bases[i]++;
 						}
 					}
-					int brew = ((step < 2) ? CityBrewing.BrewNext(room, fermenting, new[] { bases[0] > 0, bases[1] > 0 }, perBase) : -1);
+					int brew = ((step < 2) ? CityBrewing.BrewNext(room, size, fermenting, new[] { bases[0] > 0, bases[1] > 0, bases[2] > 0 }, perBase) : -1);
 					if (brew >= 0)
 					{
 						bases[brew]--;
 						fermenting[brew] += 6;
 					}
 				}
-				for (int i = 0; i < 2; i++)
+				for (int i = 0; i < 3; i++)
 				{
-					Assert.True(stored[i] + fermenting[i] + bases[i] * 6 + onTheWay[i] <= size);
+					Assert.True(stored[i] + fermenting[i] + bases[i] * 6 + onTheWay[i] <= size[i]);
 					stored[i] += fermenting[i] + ((day == 5) ? onTheWay[i] : 0);
 					fermenting[i] = 0;
 					onTheWay[i] = ((day >= 5) ? 0 : onTheWay[i]);
 				}
 			}
-			Assert.InRange(stored[0], size - 5, size);
-			Assert.InRange(stored[1], size - 5, size);
+			for (int i = 0; i < 3; i++)
+			{
+				Assert.InRange(stored[i], size[i] - 5, size[i]);
+			}
 		}
 
 		/// <summary>

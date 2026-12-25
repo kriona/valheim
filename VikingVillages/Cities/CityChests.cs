@@ -379,9 +379,11 @@ namespace VikingVillages
 				"Brewery", new[]
 				{
 					All("Honey", "Raspberry"),
-					All("Bloodbag", "Dandelion", "MushroomYellow"),
+					// The poison mead's thistle and neck tails, which a base takes few of, in the slots the rest leave
+					new[] { S("Bloodbag", 7), S("Dandelion", 7), S("MushroomYellow", 7), S("Thistle", 2), S(ResourceBook.NeckTail, 1) },
 					All("MeadBase*"),
-					All("MeadStaminaMedium", "MeadHealthMedium"),
+					// The poison mead has the 2 slots the others leave
+					new[] { S("MeadStaminaMedium", 11), S("MeadHealthMedium", 11), N(CityBrewing.PoisonMead, CityBrewing.PoisonMeadKept) },
 					new[] { N("Wood", 200) },
 					Misc(K("QueenBee"))
 				}

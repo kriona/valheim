@@ -388,6 +388,7 @@ PC. Sleeps in the barracks, or their spouse's house.
 - A hunt quest comes home after the last kill. A Plains hunt brings home feathers too
 - When the Weaver is short of lox pelts for lox capes, hunters go on a quest to hunt lox in the Plains
 - When the Brewer is short of bloodbags for medium healing mead bases, hunters go on a quest to hunt leeches in the Swamp
+- When the Brewer is short of neck tails for poison resistance mead bases, 3 hunters go on a quest to hunt necks in the Meadows
 - They stock the chests when they're back
 
 ### Woodcutter
@@ -406,6 +407,7 @@ PC. Sleeps in the barracks.
 
 - ✅The PC Forager goes to the Plains for cloudberries first, and the NPC Foragers to the Meadows for dandelions and raspberries (see [Who Goes](QUESTS.md#who-goes) in QUESTS.md)
 - ✅Each fills in on the other's trips when they're short of someone. When nothing is needed, the PC Forager takes up another needed profession for the day (see [Free Time](#free-time)), and the NPC Foragers' work time is free time
+- When the Brewer is short of thistle for poison resistance mead bases, 2 Foragers go on a quest to the Black Forest for it
 - With the Bakery's cloudberry chest full, the PC Forager needn't forage for cloudberries
 - They leave the beehives to the Brewer. While the Brewer is dead or standing in for another profession, they take the honey ahead of their other work, as soon as a hive holds 3, one short of full (see [Forage](JOBS.md#forage) in JOBS.md)
 - ✅They go on a quest to find bees when a beehive was destroyed and needs building back
@@ -444,16 +446,16 @@ NPC. Stays in the city and farm, is married, sleeps in the Brewery's house.
   - ✅Get cloudberries from the Bakery - only what the Baker can spare, leaving a day of the lox meat pies' cloudberries (see [Brew](JOBS.md#brew) in JOBS.md)
   - Brew meads
   - Take the honey from the Brewery's beehives and the farms' apiaries about once a day, once they hold a honey each on average or the honey runs low, and ahead of the rest of their work once a hive holds 3, one short of full (see [Brew](JOBS.md#brew) in JOBS.md)
-  - End of shift, and whenever the mead chest fills: deliver mead
+  - End of shift, and whenever the mead chest fills: deliver mead - all but the poison resistance mead, which stays in the Brewery for Vikings going on quests
 - Fermenters: mead takes 1.33 days to mature, so it's brewed on a 2-day rotation - set to ferment on day 1, taken out on day 2. The Brewery has 4 fermenters; a new city starts with 2 brewing medium healing mead and 2 medium stamina mead, one of each at 0 seconds and the other at 1,800 seconds
 - The Brewer keeps the fermenters alternating - 2 done one day, the other 2 the next - and waits to use a free fermenter when starting it then would break the pattern
 - The Brewer only uses the Brewery's fermenters - the taverns' are for decoration
 - A full chest means its ingredients aren't gathered - with the honey chest full, no one takes the hives' honey
 - Brewery chests:
   - 1 chest of honey and raspberries - starts with 1 stack each
-  - 1 chest of bloodbags, dandelions and yellow mushrooms - starts with 1 stack each
+  - 1 chest of bloodbags, dandelions and yellow mushrooms, 7 slots each, thistle, 2 slots, and neck tails, 1 slot - starts with 1 stack each of the first three
   - 1 chest of mead bases
-  - 1 chest, half medium stamina mead (honey, cloudberries, yellow mushrooms) and half medium healing mead (honey, bloodbags, raspberries, dandelions) - starts with 1 stack each
+  - 1 chest of medium stamina mead (honey, cloudberries, yellow mushrooms) and medium healing mead (honey, bloodbags, raspberries, dandelions), 11 slots each, and up to 20 poison resistance mead (honey, thistle, neck tails, coal from the Smithy) - starts with 1 stack each
   - 1 chest with up to 200 wood - starts with 50
   - 1 chest for misc: 2 Celebratory Caps, 2 Tankards, delivered food, queen bees
 
@@ -941,10 +943,13 @@ Every line goes in `DIALOG.md` as it's written, with who says it. Lines about th
 | Honey | Brewery | Brewer, from the Brewery's and the farms' hives |
 | Bloodbags | Brewery | Hunters (hunt leeches) |
 | Yellow mushrooms | Brewery | Adventurers (raid burial chambers) |
+| Thistle | Brewery | Foragers (Black Forest) |
+| Neck tails | Brewery | Hunters (hunt necks) |
 | Lox meat | Cookhouse | Hunters, Farm Guards (slaughter) |
 | Cooked lox meat, onion soup | Cookhouse | Chef |
 | Bread | Bakery | Baker |
 | Mead bases, medium healing and stamina meads | Brewery, barracks, houses | Brewer |
+| Poison resistance mead, up to 20 | Brewery | Brewer |
 | Arrows | Barracks | Smith |
 | Needles | Smithy | Hunters (the deathsquitos at lox hunts) |
 | Ore, black metal scrap, iron scrap | Smithy | Adventurers |
@@ -981,7 +986,7 @@ Every line goes in `DIALOG.md` as it's written, with who says it. Lines about th
 
 Everything the city's work brings home now has a chest of its own. Wood and stone from foraging trips go to their Storage Hall chests, and the barley from fuling raids to the Farmhouse. Anything new, like a drop no one planned for, goes in the Storage Hall's chest for everything else - but a new food goes to the Cookhouse's pantry first.
 
-The healing potions a quest takes along are the Brewer's medium healing meads, delivered to the barracks, taverns and houses and kept in the Brewery's mead chest, which stores them once every place they're delivered to is full, so they need no chest of their own.
+The healing potions a quest takes along are the Brewer's medium healing meads, delivered to the barracks, taverns and houses and kept in the Brewery's mead chest, which stores them once every place they're delivered to is full, so they need no chest of their own. The poison resistance meads for a quest that fights creatures that poison come from the same chest.
 
 ## Buildings
 
