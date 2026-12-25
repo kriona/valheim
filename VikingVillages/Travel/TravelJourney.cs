@@ -83,6 +83,16 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Has a quest's vikings stay out for a while before they start for home, or where they are when they're on their
+		/// way home already - a stay that counts as part of the way home, which tells it from their work
+		/// </summary>
+		/// <param name="seconds">How long they stay, in seconds</param>
+		public void StayOut(float seconds)
+		{
+			Stages.Insert(FirstHomeward(), new Stage { Stay = Mathf.Max(0f, seconds), Homeward = true });
+		}
+
+		/// <summary>
 		/// Works out how long a stage takes
 		/// </summary>
 		/// <param name="index">The stage's index</param>

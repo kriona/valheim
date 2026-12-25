@@ -91,6 +91,15 @@ namespace VikingVillages
 		public float QuestActive;
 
 		/// <summary>
+		/// For a group out on a quest, whether it has to be home before night falls (see QuestRules.BoundByNight), the
+		/// share of its work it gets done to be, and how long it stays out for the morning when it can't be, in seconds -
+		/// which the server has changed how the quest goes for the group's vikings by (see VillageQuests.WithTrip)
+		/// </summary>
+		public bool QuestByNight;
+		public float QuestShare = 1f;
+		public float QuestStayed;
+
+		/// <summary>
 		/// For a group out on a quest, the share of the road's time the road there and the road back take it with Moder's
 		/// power, as the village worked out (see QuestGame.Prepare and TravelJourney.Stage.Pace)
 		/// </summary>
@@ -138,7 +147,7 @@ namespace VikingVillages
 		/// The version of how an entry is written, which a reader skips entries written another way by, and the earliest
 		/// version it still reads, which has no quest
 		/// </summary>
-		private const int FormatVersion = 9;
+		private const int FormatVersion = 10;
 		private const int OldestVersion = 2;
 
 		/// <summary>
@@ -287,6 +296,9 @@ namespace VikingVillages
 			pkg.Write(QuestPaceThere);
 			pkg.Write(QuestPaceBack);
 			pkg.Write(QuestStart);
+			pkg.Write(QuestByNight);
+			pkg.Write(QuestShare);
+			pkg.Write(QuestStayed);
 		}
 
 		/// <summary>
@@ -358,6 +370,12 @@ namespace VikingVillages
 			if (version >= 9)
 			{
 				entry.QuestStart = pkg.ReadVector3();
+			}
+			if (version >= 10)
+			{
+				entry.QuestByNight = pkg.ReadBool();
+				entry.QuestShare = pkg.ReadSingle();
+				entry.QuestStayed = pkg.ReadSingle();
 			}
 			return(entry);
 		}

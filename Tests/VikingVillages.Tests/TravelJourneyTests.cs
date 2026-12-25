@@ -151,6 +151,26 @@ namespace VikingVillages.Tests
 			Assert.Empty(Quest().From(100000f).Stages);
 		}
 
+		/// <summary>
+		/// Checks that vikings staying out do so where they worked, before they start for home, and that the rest of a
+		/// trip keeps the stay
+		/// </summary>
+		[Fact]
+		public void StayingOutComesBeforeTheWayHome()
+		{
+			TravelJourney journey = Quest();
+			journey.StayOut(600f);
+			Assert.Equal(Quest().TotalSeconds() + 600f, journey.TotalSeconds(), 3);
+			float worked = 100f / TravelTime.Speed + 60f;
+			TravelJourney.Place place = journey.At(worked + 100f, Vector3.zero);
+			Assert.Equal(2, place.Stage);
+			Assert.Equal(new Vector3(100f, 0f, 0f), place.Position);
+			TravelJourney rest = TravelJourney.Decode(journey.Encode()).From(worked + 100f);
+			Assert.Equal(500f, rest.Stages[0].Stay, 2);
+			Assert.True(rest.Stages[0].Homeward);
+			Assert.Equal(new Vector3(100f, 0f, 50f), journey.End(Vector3.zero));
+		}
+
 		[Fact]
 		public void FirstHomewardStageIsFound()
 		{

@@ -535,6 +535,7 @@ namespace VikingVillages.Tests
 			outcome.Kills = 2;
 			outcome.SetOutAt = 99L;
 			outcome.Village = "Eikvik";
+			outcome.Worked = 0.75f;
 			QuestOutcome read = QuestOutcome.Decode(outcome.Encode());
 			Assert.Equal(outcome.Kind, read.Kind);
 			Assert.Equal(outcome.Item, read.Item);
@@ -549,7 +550,58 @@ namespace VikingVillages.Tests
 			Assert.Equal(outcome.Kills, read.Kills);
 			Assert.Equal(outcome.SetOutAt, read.SetOutAt);
 			Assert.Equal(outcome.Village, read.Village);
+			Assert.Equal(outcome.Worked, read.Worked);
 			Assert.Null(QuestOutcome.Decode(new byte[0]));
+		}
+
+		/// <summary>
+		/// Checks that a viking on a quest that works for a share of its time brings home, kills and learns that share, but
+		/// always at least one of what the quest is for, with its tool worn by that share
+		/// </summary>
+		[Fact]
+		public void AQuestCutShortBringsBackLess()
+		{
+			QuestOutcome outcome = new QuestOutcome { Item = "Dandelion", Kills = 10, Tool = "AxeBronze", ToolLeft = 20f };
+			outcome.Loot.Add(new KeyValuePair<string, int>("Raspberry", 20));
+			outcome.Loot.Add(new KeyValuePair<string, int>("Dandelion", 1));
+			outcome.Loot.Add(new KeyValuePair<string, int>("Thistle", 1));
+			outcome.CartLoot.Add(new KeyValuePair<string, int>("Raspberry", 40));
+			outcome.Skills.Add(new KeyValuePair<int, float>(7, 12f));
+			outcome.Cut(1f);
+			Assert.Equal(20, outcome.Loot[0].Value);
+			Assert.Equal(20f, outcome.WornTo(100f));
+			outcome.Cut(0.25f);
+			Assert.Equal(new List<KeyValuePair<string, int>> { new KeyValuePair<string, int>("Raspberry", 5), new KeyValuePair<string, int>("Dandelion", 1) }, outcome.Loot);
+			Assert.Equal(new List<KeyValuePair<string, int>> { new KeyValuePair<string, int>("Raspberry", 10) }, outcome.CartLoot);
+			Assert.Equal(2, outcome.Kills);
+			Assert.Equal(3f, outcome.Skills[0].Value, 3);
+			Assert.Equal(80f, outcome.WornTo(100f), 3);
+			Assert.Equal(10f, outcome.WornTo(10f));
+		}
+
+		/// <summary>
+		/// Checks that a cart cut to nothing still holds one thing, since it only comes home with something in it
+		/// </summary>
+		[Fact]
+		public void ACartCutShortStillComesHome()
+		{
+			QuestOutcome outcome = new QuestOutcome { Item = "Wood" };
+			outcome.CartLoot.Add(new KeyValuePair<string, int>("RoundLog", 1));
+			outcome.Cut(0.3f);
+			Assert.Equal(new List<KeyValuePair<string, int>> { new KeyValuePair<string, int>("RoundLog", 1) }, outcome.CartLoot);
+			Assert.Empty(outcome.Loot);
+		}
+
+		/// <summary>
+		/// Checks that staying out for the morning runs down the viking's cooldown and Moder's power
+		/// </summary>
+		[Fact]
+		public void StayingOutRunsPowersDown()
+		{
+			QuestOutcome outcome = new QuestOutcome { UsedPower = true, PowerReady = 900f, ModerLeft = 100f };
+			outcome.StayOut(600f);
+			Assert.Equal(300f, outcome.PowerReady, 3);
+			Assert.True(outcome.ModerLeft <= 0f);
 		}
 
 		[Fact]

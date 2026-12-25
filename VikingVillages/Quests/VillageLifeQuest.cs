@@ -995,6 +995,7 @@ namespace VikingVillages
 			entry.QuestId = record.Id;
 			entry.QuestItem = record.Item;
 			entry.QuestActive = record.ActiveSeconds;
+			entry.QuestByNight = record.ByNight;
 			entry.QuestPaceThere = record.PaceThere;
 			entry.QuestPaceBack = record.PaceBack;
 			entry.QuestKind = (int)record.Kind;
@@ -1114,7 +1115,7 @@ namespace VikingVillages
 				tools.Sort((ItemDrop.ItemData a, ItemDrop.ItemData b) => IsCarriedFor(b, CarryQuest).CompareTo(IsCarriedFor(a, CarryQuest)));
 				if (tools.Count > 0)
 				{
-					tools[0].m_durability = Mathf.Min(tools[0].m_durability, outcome.ToolLeft);
+					tools[0].m_durability = outcome.WornTo(tools[0].m_durability);
 				}
 			}
 			BurnQuestTorches(outcome.TorchSeconds);

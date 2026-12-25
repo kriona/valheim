@@ -152,6 +152,11 @@ namespace VikingVillages
 		public int Wanted;
 
 		/// <summary>
+		/// Whether it has to be home before night falls, worked out as it sets out (see QuestRules.BoundByNight)
+		/// </summary>
+		public bool ByNight;
+
+		/// <summary>
 		/// While enemies hold those of its vikings still at home there as it sets out, since when, in ZNet time ticks, and
 		/// otherwise 0 (see VillageQuests.LookAtLeaving)
 		/// </summary>
@@ -317,7 +322,7 @@ namespace VikingVillages
 		/// <summary>
 		/// The version of how a record is written, which a reader skips a record written another way by
 		/// </summary>
-		private const int FormatVersion = 13;
+		private const int FormatVersion = 14;
 
 		/// <summary>
 		/// Gets the tool a viking on the quest takes from a chest
@@ -519,6 +524,7 @@ namespace VikingVillages
 			{
 				pkg.Write(member);
 			}
+			pkg.Write(ByNight);
 			return(pkg.GetArray());
 		}
 
@@ -593,6 +599,7 @@ namespace VikingVillages
 				{
 					record.Gone.Add(pkg.ReadString());
 				}
+				record.ByNight = pkg.ReadBool();
 				return(record);
 			}
 			catch (System.Exception)
@@ -708,6 +715,86 @@ namespace VikingVillages
 		public string Village = "";
 
 		/// <summary>
+		/// The share of its work the viking got done, less than 1 when the quest worked for less time to be home before
+		/// night (see QuestRules.WorkOnRoad)
+		/// </summary>
+		public float Worked = 1f;
+
+		/// <summary>
+		/// Leaves out what the viking didn't get to when the quest works for only a share of its time - of what it and the
+		/// cart bring home, keeping at least one of what the quest is for, of the enemies it killed and of how much its
+		/// skills rose
+		/// </summary>
+		/// <param name="share">The share of its work the quest gets done, from 0 to 1</param>
+		public void Cut(float share)
+		{
+			if (share >= 1f)
+			{
+				return;
+			}
+			Worked *= share;
+			Loot = CutItems(Loot, share);
+			CartLoot = CutItems(CartLoot, share);
+			Kills = ((Kills > 0) ? Mathf.Max(1, Mathf.RoundToInt(Kills * share)) : 0);
+			Skills = Skills.ConvertAll((KeyValuePair<int, float> skill) => new KeyValuePair<int, float>(skill.Key, skill.Value * share));
+		}
+
+		/// <summary>
+		/// Takes a share of each of some items, leaving out those there's none left of and keeping at least one of what
+		/// the quest is for, or of the first of them when there would be nothing left
+		/// </summary>
+		/// <param name="items">The items</param>
+		/// <param name="share">The share, from 0 to 1</param>
+		/// <returns>What's left of them</returns>
+		private List<KeyValuePair<string, int>> CutItems(List<KeyValuePair<string, int>> items, float share)
+		{
+			List<KeyValuePair<string, int>> left = new List<KeyValuePair<string, int>>();
+			foreach (KeyValuePair<string, int> item in items)
+			{
+				int count = Mathf.RoundToInt(item.Value * share);
+				if (item.Key == Item && item.Value > 0)
+				{
+					count = Mathf.Max(1, count);
+				}
+				if (count > 0)
+				{
+					left.Add(new KeyValuePair<string, int>(item.Key, count));
+				}
+			}
+			// The village's cart only comes home with something in it (see VillageLife.ReturnFromQuest)
+			if (left.Count == 0 && items.Count > 0)
+			{
+				left.Add(new KeyValuePair<string, int>(items[0].Key, 1));
+			}
+			return(left);
+		}
+
+		/// <summary>
+		/// Counts the time the quest's vikings stayed out for the morning toward the viking's cooldown and the end of
+		/// Moder's power on it
+		/// </summary>
+		/// <param name="seconds">How long they stayed out, in seconds</param>
+		public void StayOut(float seconds)
+		{
+			PowerReady -= seconds;
+			ModerLeft -= seconds;
+		}
+
+		/// <summary>
+		/// Works out the durability the viking's tool has left, worn by the share of the work it got done
+		/// </summary>
+		/// <param name="durability">The tool's durability as the viking left</param>
+		/// <returns>Its durability now</returns>
+		public float WornTo(float durability)
+		{
+			if (ToolLeft >= durability)
+			{
+				return(durability);
+			}
+			return((Worked < 1f) ? Mathf.Lerp(durability, ToolLeft, Worked) : ToolLeft);
+		}
+
+		/// <summary>
 		/// The forsaken powers on the quest (see QuestPowers) - whether the viking used one, and when its cooldown ends if
 		/// it did, in seconds from when it's back, every power it was under, one bit for each in the order of
 		/// VikingPowers.Names, and how long Moder's power has left on it as it's back, in seconds, 0 or less when it has
@@ -721,7 +808,7 @@ namespace VikingVillages
 		/// <summary>
 		/// The version of how an outcome is written, which a reader skips one written another way by
 		/// </summary>
-		private const int FormatVersion = 4;
+		private const int FormatVersion = 5;
 
 		/// <summary>
 		/// Writes the outcome as bytes
@@ -758,6 +845,7 @@ namespace VikingVillages
 			pkg.Write(PowerReady);
 			pkg.Write(PowersFelt);
 			pkg.Write(ModerLeft);
+			pkg.Write(Worked);
 			return(pkg.GetArray());
 		}
 
@@ -807,6 +895,7 @@ namespace VikingVillages
 				outcome.PowerReady = pkg.ReadSingle();
 				outcome.PowersFelt = pkg.ReadInt();
 				outcome.ModerLeft = pkg.ReadSingle();
+				outcome.Worked = pkg.ReadSingle();
 				return(outcome);
 			}
 			catch (System.Exception)

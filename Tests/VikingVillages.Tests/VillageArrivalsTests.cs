@@ -180,6 +180,15 @@ namespace VikingVillages.Tests
 		}
 
 		[Fact]
+		public void QuestGroupStaysOutUntilMorning()
+		{
+			TravelEntry entry = QuestGroup(30f);
+			entry.Journey.StayOut(600f);
+			entry.Remaining = entry.Journey.TotalSeconds();
+			Assert.StartsWith("out of the world, staying out until morning at about", VillageArrivals.Where(entry, (long)((100f / TravelTime.Speed + 100f) * 10f), 10.0));
+		}
+
+		[Fact]
 		public void GroupOnTheRoadSaysHowItCrossesTheLegItsOn()
 		{
 			TravelRoad road = new TravelRoad();

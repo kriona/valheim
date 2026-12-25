@@ -288,7 +288,7 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Says what a group the server keeps out of the world is doing at a place on its trip - and for a quest, whether
-		/// it's on its way there, at work or on its way home
+		/// it's on its way there, at work, staying out until morning or on its way home
 		/// </summary>
 		/// <param name="entry">The group, with a journey</param>
 		/// <param name="place">Where it is on its journey</param>
@@ -300,8 +300,12 @@ namespace VikingVillages
 				return("there and waiting to be brought in");
 			}
 			TravelJourney.Stage stage = entry.Journey.Stages[place.Stage];
+			if (stage.Road == null)
+			{
+				return(stage.Homeward ? "staying out until morning" : "at work");
+			}
 			string way = (entry.OnQuest ? (stage.Homeward ? "on the way home " : "on the way there ") : "");
-			return((stage.Road == null) ? "at work" : way + Leg(place.Leg));
+			return(way + Leg(place.Leg));
 		}
 
 		/// <summary>

@@ -47,6 +47,9 @@ namespace VikingVillages.Tests
 			entry.QuestPaceThere = 0.8f;
 			entry.QuestPaceBack = 0.9f;
 			entry.QuestStart = new Vector3(400f, 25f, -60f);
+			entry.QuestByNight = true;
+			entry.QuestShare = 0.75f;
+			entry.QuestStayed = 650f;
 			return(entry);
 		}
 
@@ -83,6 +86,9 @@ namespace VikingVillages.Tests
 			Assert.Equal(expected.QuestPaceThere, actual.QuestPaceThere);
 			Assert.Equal(expected.QuestPaceBack, actual.QuestPaceBack);
 			Assert.Equal(expected.QuestStart, actual.QuestStart);
+			Assert.Equal(expected.QuestByNight, actual.QuestByNight);
+			Assert.Equal(expected.QuestShare, actual.QuestShare);
+			Assert.Equal(expected.QuestStayed, actual.QuestStayed);
 			Assert.Equal(expected.Journey == null, actual.Journey == null);
 			if (expected.Journey != null)
 			{
@@ -199,8 +205,8 @@ namespace VikingVillages.Tests
 		{
 			TravelEntry full = Full();
 			byte[] bytes = full.Encode();
-			// The same entry as version 8 wrote it - its version first, and without the start written last
-			byte[] trimmed = new byte[bytes.Length - 12];
+			// The same entry as version 8 wrote it - its version first, and without the start and what's written after it
+			byte[] trimmed = new byte[bytes.Length - 21];
 			System.Array.Copy(bytes, trimmed, trimmed.Length);
 			trimmed[0] = 8;
 			TravelEntry read = TravelEntry.Decode(trimmed);

@@ -884,7 +884,10 @@ namespace VikingVillages
 				GiveUpWaiting(village, record, "enemies held all its vikings at home for " + heldFor.ToString("F0") + "s as it set out", "held at home by enemies");
 				return(false);
 			}
-			bool late = (anyLeft && home.Count > 0 && QuestRules.TooLateToFollow(record.SetOutAt, record.Due, now));
+			// Those on a quest that has to be home by night don't follow it out into the dark, even when it stays out until
+			// morning
+			bool dark = (record.ByNight && DayClock.Now() >= QuestRules.NightFalls);
+			bool late = (anyLeft && home.Count > 0 && (dark || QuestRules.TooLateToFollow(record.SetOutAt, record.Due, now)));
 			if (holds && home.Count > 0 && !late)
 			{
 				return(true);
@@ -894,7 +897,7 @@ namespace VikingVillages
 			{
 				string names = string.Join(", ", home.ConvertAll((Character viking) => TestLog.Name(viking)));
 				TakeOff(record, home.ConvertAll((Character viking) => VikingIdentity.Get(viking.m_nview.GetZDO())));
-				Plugin.Log.LogInfo("Quest: " + record.Kind + " from the village at " + Coords.Of(village.Farm) + " goes on without " + names + " - held at home by enemies for " + heldFor.ToString("F0") + "s, until the trip was half over");
+				Plugin.Log.LogInfo("Quest: " + record.Kind + " from the village at " + Coords.Of(village.Farm) + " goes on without " + names + " - held at home by enemies for " + heldFor.ToString("F0") + "s, until " + (dark ? "night fell" : "the trip was half over"));
 				TestLog.Count("Quests", "vikings left behind, held at home by enemies", home.Count);
 				home.Clear();
 			}
@@ -969,6 +972,38 @@ namespace VikingVillages
 		/// <returns>The values without them</returns>
 		internal static byte[] WithoutCompanions(byte[] snapshot, List<string> names)
 		{
+			return(WithOutcome(snapshot, (QuestOutcome outcome) => outcome.ForgetCompanions(names)));
+		}
+
+		/// <summary>
+		/// Changes how a quest goes for a viking out on it once the server knows its trip - bringing home only what the
+		/// quest had time for (see QuestOutcome.Cut), and having stayed out for the morning (see QuestOutcome.StayOut)
+		/// </summary>
+		/// <param name="snapshot">The viking's values (see VillageDeparted.SnapshotOf)</param>
+		/// <param name="share">The share of its work the quest gets done, from 0 to 1</param>
+		/// <param name="stayed">How long its vikings stay out for the morning, in seconds</param>
+		/// <returns>The values with the outcome changed</returns>
+		internal static byte[] WithTrip(byte[] snapshot, float share, float stayed)
+		{
+			if (share >= 1f && stayed <= 0f)
+			{
+				return(snapshot);
+			}
+			return(WithOutcome(snapshot, (QuestOutcome outcome) =>
+			{
+				outcome.Cut(share);
+				outcome.StayOut(stayed);
+			}));
+		}
+
+		/// <summary>
+		/// Changes the outcome noted on a viking out on a quest (see QuestOutcome)
+		/// </summary>
+		/// <param name="snapshot">The viking's values (see VillageDeparted.SnapshotOf)</param>
+		/// <param name="change">Changes the outcome</param>
+		/// <returns>The values with the outcome changed, or as they were when it has none</returns>
+		private static byte[] WithOutcome(byte[] snapshot, System.Action<QuestOutcome> change)
+		{
 			VillageDeparted.VikingValues values = VillageDeparted.Decode(snapshot);
 			int at = ((values != null) ? values.Bytes.FindIndex((KeyValuePair<int, byte[]> entry) => entry.Key == QuestOutcomeKey) : -1);
 			QuestOutcome outcome = ((at >= 0) ? QuestOutcome.Decode(values.Bytes[at].Value) : null);
@@ -976,7 +1011,7 @@ namespace VikingVillages
 			{
 				return(snapshot);
 			}
-			outcome.ForgetCompanions(names);
+			change(outcome);
 			values.Bytes[at] = new KeyValuePair<int, byte[]>(QuestOutcomeKey, outcome.Encode());
 			return(VillageDeparted.Encode(values, new HashSet<int>()));
 		}

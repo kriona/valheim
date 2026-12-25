@@ -241,6 +241,7 @@ namespace VikingVillages
 			float dayLength = ((EnvMan.instance != null) ? EnvMan.instance.m_dayLengthSec : 0f);
 			float daylight = ((EnvMan.instance != null) ? QuestRules.Daylight(EnvMan.instance.GetDayFraction(), dayLength, sails) : float.MaxValue);
 			bool byNight = (EnvMan.instance != null && QuestRules.BoundByNight(record.Kind, there, back, dayLength, sails));
+			record.ByNight = byNight;
 			float backMost = back;
 			if (byNight && cartSlots > 0)
 			{

@@ -1297,6 +1297,7 @@ namespace VikingVillages
 				}
 				current.Stages[at] = new TravelJourney.Stage { Road = replaced, Unteleportable = current.Stages[at].Unteleportable, Homeward = current.Stages[at].Homeward, Pace = current.Stages[at].Pace };
 				entry.Events |= TravelEntry.ReroutedEvent;
+				StayOutAtNight(entry, label, current, now);
 				entry.Restart(current, now, ticksPerSecond, entry.OnQuest);
 				Plugin.Log.LogInfo("Travel: " + label + " at " + Coords.Of(from) + " take " + (answer.Found ? "another road, by " + TravelPlanner.DescribeRoad(replaced) : "the long way straight there, finding no road") + " to " + Coords.Of(to) + " - " + entry.Remaining.ToString("F0") + "s left, " + (entry.Remaining - before).ToString("+0;-0") + "s from before");
 				TestLog.Count("Travel", "groups rerouted past a broken portal");
@@ -1705,7 +1706,9 @@ namespace VikingVillages
 			TravelEntry group = (entry.OnQuest ? queue.Find((TravelEntry other) => other.QuestId == entry.QuestId) : null);
 			if (group != null)
 			{
-				group.Vikings.AddRange(entry.Vikings);
+				// One just leaving comes with how the quest goes as the village planned it, so it's changed for the trip the
+				// group makes, as it was for the others
+				group.Vikings.AddRange(settingOut ? entry.Vikings.ConvertAll((byte[] snapshot) => VillageQuests.WithTrip(snapshot, group.QuestShare, group.QuestStayed)) : entry.Vikings);
 				group.QuestMembers = Mathf.Max(group.QuestMembers, entry.QuestMembers);
 				// A group whose trip is planned is due when its trip is over, not when the village guessed
 				if (group.Journey == null)
@@ -1768,7 +1771,9 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Plans the rest of a quest's trip on the server, once the road there is known (see PlanQuest) - the road home
-		/// from the last place it goes to, and the trip with the work at each place, split evenly between two
+		/// from the last place it goes to, and the trip with the work at each place, split evenly between two. One that has
+		/// to be home by night works less when it left too late for all of it (see FitWork), or stays out until morning
+		/// (see StayOutAtNight)
 		/// </summary>
 		/// <param name="entry">The group, kept in the queue meanwhile</param>
 		/// <param name="label">What the trip is, for the log</param>
@@ -1786,20 +1791,12 @@ namespace VikingVillages
 				{
 					return;
 				}
-				TravelJourney journey = new TravelJourney { BoatSpeed = TravelTime.BoatSpeed(entry.BoatBiome) };
-				// Moder's power gets them along the roads as much faster as the village worked out
-				journey.AddRoad(there.Road, outward.Unteleportable, false, entry.QuestPaceThere);
-				if (next != null)
+				TravelJourney journey = QuestTrip(entry, outward, homeward, there, next, back);
+				if (FitWork(entry, label, journey.TotalSeconds() - entry.QuestActive))
 				{
-					journey.AddStay(entry.QuestActive * 0.5f);
-					journey.AddRoad(next.Road, outward.Unteleportable, false, entry.QuestPaceThere);
-					journey.AddStay(entry.QuestActive * 0.5f);
+					journey = QuestTrip(entry, outward, homeward, there, next, back);
 				}
-				else
-				{
-					journey.AddStay(entry.QuestActive);
-				}
-				journey.AddRoad(back.Road, homeward.Unteleportable, true, entry.QuestPaceBack);
+				StayOutAtNight(entry, label, journey, entry.Unloaded);
 				long guessed = entry.Due;
 				entry.Restart(journey, entry.Unloaded, NetTime.Ticks(1f), true);
 				string onTo = ((next != null) ? " and on to " + Coords.Of(next.Destination) + ", " + next.Seconds.ToString("F0") + "s by " + TravelPlanner.DescribeRoad(next.Road) : "");
@@ -1808,6 +1805,92 @@ namespace VikingVillages
 				NoteQuestDue(entry);
 				Save();
 			});
+		}
+
+		/// <summary>
+		/// Makes the trip of a group out on a quest from its roads and its work (see PlanQuestHome)
+		/// </summary>
+		/// <param name="entry">The group</param>
+		/// <param name="outward">What the group can do on the road there</param>
+		/// <param name="homeward">What the group can do on the road home</param>
+		/// <param name="there">The road to the first place</param>
+		/// <param name="next">The road on to the second place, or null for a quest that goes to one</param>
+		/// <param name="back">The road home</param>
+		/// <returns>The trip</returns>
+		private static TravelJourney QuestTrip(TravelEntry entry, TravelParty outward, TravelParty homeward, TravelPlanner.Answer there, TravelPlanner.Answer next, TravelPlanner.Answer back)
+		{
+			TravelJourney journey = new TravelJourney { BoatSpeed = TravelTime.BoatSpeed(entry.BoatBiome) };
+			// Moder's power gets them along the roads as much faster as the village worked out
+			journey.AddRoad(there.Road, outward.Unteleportable, false, entry.QuestPaceThere);
+			if (next != null)
+			{
+				journey.AddStay(entry.QuestActive * 0.5f);
+				journey.AddRoad(next.Road, outward.Unteleportable, false, entry.QuestPaceThere);
+				journey.AddStay(entry.QuestActive * 0.5f);
+			}
+			else
+			{
+				journey.AddStay(entry.QuestActive);
+			}
+			journey.AddRoad(back.Road, homeward.Unteleportable, true, entry.QuestPaceBack);
+			return(journey);
+		}
+
+		/// <summary>
+		/// Has a group on a quest that has to be home by night work only as long as the daylight left as it set out allows
+		/// once its road is taken off (see QuestRules.WorkOnRoad), and each of its vikings bring back only what it had time
+		/// for (see VillageQuests.WithTrip) - or all its work when that would be too little, as it then stays out until
+		/// morning (see StayOutAtNight)
+		/// </summary>
+		/// <param name="entry">The group, its trip not started yet</param>
+		/// <param name="label">What the trip is, for the log</param>
+		/// <param name="road">How long the road there and back takes, in seconds</param>
+		/// <returns>True when it works for less time</returns>
+		private static bool FitWork(TravelEntry entry, string label, float road)
+		{
+			if (!entry.QuestByNight || EnvMan.instance == null)
+			{
+				return(false);
+			}
+			QuestKind kind = (QuestKind)entry.QuestKind;
+			float active = entry.QuestActive;
+			float work = QuestRules.WorkOnRoad(kind, active, entry.Unloaded / (double)NetTime.Ticks(1f), road, EnvMan.instance.m_dayLengthSec);
+			if (work <= 0f || work >= active)
+			{
+				return(false);
+			}
+			entry.QuestActive = work;
+			entry.QuestShare = QuestRules.WorkShare(kind, active, work);
+			entry.Vikings = entry.Vikings.ConvertAll((byte[] snapshot) => VillageQuests.WithTrip(snapshot, entry.QuestShare, 0f));
+			Plugin.Log.LogInfo("Travel: " + label + " works " + work.ToString("F0") + "s rather than " + active.ToString("F0") + "s to be home before night, bringing back " + (entry.QuestShare * 100f).ToString("F0") + "% of what it would have");
+			TestLog.Count("Travel", "quests working less to be home before night");
+			return(true);
+		}
+
+		/// <summary>
+		/// Has a group on a quest that has to be home by night stay out until morning when its trip would bring it home in
+		/// the dark, where a city's gates are shut and enemies are about (see QuestRules.UntilMorning)
+		/// </summary>
+		/// <param name="entry">The group</param>
+		/// <param name="label">What the trip is, for the log</param>
+		/// <param name="journey">Its trip, given the stay</param>
+		/// <param name="from">When the trip starts, in ZNet time ticks</param>
+		private static void StayOutAtNight(TravelEntry entry, string label, TravelJourney journey, long from)
+		{
+			if (!entry.QuestByNight || EnvMan.instance == null)
+			{
+				return;
+			}
+			float stay = QuestRules.UntilMorning(from / (double)NetTime.Ticks(1f) + journey.TotalSeconds(), EnvMan.instance.m_dayLengthSec);
+			if (stay <= 0f)
+			{
+				return;
+			}
+			journey.StayOut(stay);
+			entry.QuestStayed += stay;
+			entry.Vikings = entry.Vikings.ConvertAll((byte[] snapshot) => VillageQuests.WithTrip(snapshot, 1f, stay));
+			Plugin.Log.LogInfo("Travel: " + label + " stays out " + stay.ToString("F0") + "s longer, until morning, rather than come home at night");
+			TestLog.Count("Travel", "quests staying out until morning");
 		}
 
 		/// <summary>
@@ -1988,7 +2071,7 @@ namespace VikingVillages
 				if (entry.Journey != null && entry.Due != long.MaxValue)
 				{
 					TravelJourney.Place place = entry.Journey.At(entry.Elapsed(now, tick), entry.From);
-					where = ", at about " + Coords.Of(place.Position) + ((place.Stage < entry.Journey.Stages.Count) ? " on stage " + (place.Stage + 1) + " of " + entry.Journey.Stages.Count + ((entry.Journey.Stages[place.Stage].Road == null) ? " (at work)" : " (" + place.Leg.ToString().ToLowerInvariant() + ")") : "");
+					where = ", at about " + Coords.Of(place.Position) + ((place.Stage < entry.Journey.Stages.Count) ? " on stage " + (place.Stage + 1) + " of " + entry.Journey.Stages.Count + " (" + ((entry.Journey.Stages[place.Stage].Road == null) ? VillageArrivals.Doing(entry, place) : place.Leg.ToString().ToLowerInvariant()) + ")" : "");
 				}
 				lines.Add(entry.Vikings.Count + " vikings " + what + " to " + Coords.Of(entry.Destination) + ((entry.Name.Length > 0) ? " (" + entry.Name + ")" : "") + ", " + due + where + ", " + PartyOf(entry).Describe() + ((entry.FromName.Length > 0) ? ", from " + entry.FromName : "") + ((entry.OriginFire != Vector3.zero) ? ", left the bonfire at " + Coords.Of(entry.OriginFire) : "") + ((entry.Excluded.Count > 0) ? ", " + entry.Excluded.Count + " villages found empty" : "") + (replanning.Contains(entry) ? ", planning its road again" : ""));
 			}

@@ -371,6 +371,76 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// How long before night falls a quest that's home by night is due back where it left the village, in seconds, so
+		/// its vikings walk in while it's still light
+		/// </summary>
+		public const float HomeMargin = 60f;
+
+		/// <summary>
+		/// Works out how much of its work a quest that has to be home by night gets done once its vikings have left and
+		/// their road is known - all of it when there's daylight for it, or else as much as there's daylight for, in
+		/// whole prey or plants
+		/// </summary>
+		/// <param name="kind">The quest</param>
+		/// <param name="active">How long all its work takes, in seconds</param>
+		/// <param name="left">When its vikings left, in the world's seconds</param>
+		/// <param name="road">How long the road there and back takes, in seconds</param>
+		/// <param name="dayLength">How long a game day is, in seconds</param>
+		/// <returns>How long it works, in seconds, or 0 when that's less than the least it's worth (see LeastWork)</returns>
+		public static float WorkOnRoad(QuestKind kind, float active, double left, float road, long dayLength)
+		{
+			float room = SecondsToNight(DayClock.Scaled(DayClock.Fraction(left, dayLength)), dayLength) - HomeMargin - System.Math.Max(0f, road);
+			if (room >= active)
+			{
+				return(active);
+			}
+			float each = ((kind == QuestKind.Hunt) ? HuntKillSeconds : ((kind == QuestKind.Forage) ? ForagePickSeconds : 0f));
+			float work = ((each > 0f) ? (float)System.Math.Floor(room / each) * each : room);
+			return((work > 0f && work >= System.Math.Min(active, LeastWork(kind))) ? work : 0f);
+		}
+
+		/// <summary>
+		/// Works out the share of what a quest was to bring home that it brings when it works for less time - leaving out
+		/// the time chopping trees takes to find them, which brings nothing
+		/// </summary>
+		/// <param name="kind">The quest</param>
+		/// <param name="active">How long all its work takes, in seconds</param>
+		/// <param name="work">How long it works, in seconds</param>
+		/// <returns>The share, from 0 to 1</returns>
+		public static float WorkShare(QuestKind kind, float active, float work)
+		{
+			float finding = ((kind == QuestKind.ChopTrees) ? ActiveSeconds(kind) : 0f);
+			if (work >= active || active <= finding)
+			{
+				return(1f);
+			}
+			return(System.Math.Max(0f, (work - finding) / (active - finding)));
+		}
+
+		/// <summary>
+		/// Works out how much longer a quest's vikings stay out so they aren't back at night - until MorningStart, once a
+		/// city's gates are open
+		/// </summary>
+		/// <param name="due">When they'd be back, in the world's seconds</param>
+		/// <param name="dayLength">How long a game day is, in seconds</param>
+		/// <returns>How long, in seconds, or 0 when they'd be back by day, at least HomeMargin before night falls</returns>
+		public static float UntilMorning(double due, long dayLength)
+		{
+			if (dayLength <= 0L)
+			{
+				return(0f);
+			}
+			float at = DayClock.Fraction(due, dayLength);
+			float morning = DayClock.Unscaled(MorningStart);
+			if (at < morning)
+			{
+				return((morning - at) * dayLength);
+			}
+			// A second's slack keeps one that works right up to HomeMargin before night (see WorkOnRoad) from counting as late
+			return((at > DayClock.Unscaled(NightFalls) - (HomeMargin - 1f) / dayLength) ? (1f + morning - at) * dayLength : 0f);
+		}
+
+		/// <summary>
 		/// Works out how many of something each viking can do in the time it has, at so long each, no more than a most
 		/// </summary>
 		/// <param name="work">How long it has, in seconds</param>

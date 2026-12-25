@@ -333,6 +333,88 @@ namespace VikingVillages.Tests
 			}
 		}
 
+		/// <summary>
+		/// Checks how long a quest that has to be home by night works once its vikings have left at a time of day on a road
+		/// - all its work with daylight for it, whole prey or plants when it left late, and nothing when what's left is
+		/// under the least it's worth - and that one that works is back at least HomeMargin before night
+		/// </summary>
+		/// <param name="kind">The quest, as its QuestKind's number</param>
+		/// <param name="hour">The hour on the clock they left at</param>
+		/// <param name="road">How long the road there and back takes, in seconds</param>
+		/// <param name="active">How long all the work takes, in seconds</param>
+		/// <param name="expected">How long they work, in seconds</param>
+		[Theory]
+		[InlineData((int)QuestKind.Forage, 10.4f, 273f, 375f, 375f)]
+		[InlineData((int)QuestKind.Forage, 13.28f, 273f, 375f, 0f)]
+		[InlineData((int)QuestKind.Forage, 7.88f, 353f, 825f, 600f)]
+		[InlineData((int)QuestKind.Hunt, 7.88f, 353f, 900f, 630f)]
+		[InlineData((int)QuestKind.Hunt, 16f, 20f, 90f, 90f)]
+		[InlineData((int)QuestKind.Hunt, 17f, 20f, 90f, 0f)]
+		[InlineData((int)QuestKind.ChopTrees, 12f, 270f, 500f, 300f)]
+		[InlineData((int)QuestKind.Forage, 20f, 20f, 300f, 0f)]
+		public void WorkFitsTheDaylightLeft(int kind, float hour, float road, float active, float expected)
+		{
+			double left = (3f + DayClock.Unscaled(hour / 24f)) * 1800.0;
+			float work = QuestRules.WorkOnRoad((QuestKind)kind, active, left, road, 1800L);
+			Assert.Equal(expected, work, 1);
+			if (work > 0f)
+			{
+				Assert.True(left + road + work <= (3f + DayClock.Unscaled(QuestRules.NightFalls)) * 1800.0 - QuestRules.HomeMargin + 0.1);
+				Assert.Equal(0f, QuestRules.UntilMorning(left + road + work, 1800L));
+			}
+		}
+
+		/// <summary>
+		/// Checks the share of what it was to bring home that a quest brings when it works less, with finding the trees
+		/// left out of chopping them
+		/// </summary>
+		[Fact]
+		public void LessWorkBringsAShare()
+		{
+			Assert.Equal(1f, QuestRules.WorkShare(QuestKind.Forage, 600f, 600f));
+			Assert.Equal(0.5f, QuestRules.WorkShare(QuestKind.Forage, 600f, 300f), 3);
+			Assert.Equal(0.25f, QuestRules.WorkShare(QuestKind.ChopTrees, 520f, 220f), 3);
+		}
+
+		/// <summary>
+		/// Checks that a quest that would be back at night stays out until 6:30 the next morning, and one back by day
+		/// doesn't stay out
+		/// </summary>
+		/// <param name="hour">The hour on the clock it would be back at</param>
+		/// <param name="stays">Whether it stays out</param>
+		[Theory]
+		[InlineData(6.6f, false)]
+		[InlineData(12f, false)]
+		[InlineData(17.3f, false)]
+		[InlineData(17.6f, true)]
+		[InlineData(18.6f, true)]
+		[InlineData(23.9f, true)]
+		[InlineData(0f, true)]
+		[InlineData(6.2f, true)]
+		public void AQuestBackAtNightStaysOutUntilMorning(float hour, bool stays)
+		{
+			double due = (5f + DayClock.Unscaled(hour / 24f)) * 1800.0;
+			float stay = QuestRules.UntilMorning(due, 1800L);
+			Assert.Equal(stays, stay > 0f);
+			if (stays)
+			{
+				Assert.Equal(QuestRules.MorningStart, DayClock.Scaled(DayClock.Fraction(due + stay, 1800L)), 3);
+				Assert.True(stay < 1800f);
+			}
+		}
+
+		/// <summary>
+		/// Checks that whether a quest has to be home by night is written and read back
+		/// </summary>
+		[Fact]
+		public void ByNightSurvivesBeingWrittenAndRead()
+		{
+			QuestRecord record = FullRecord();
+			Assert.False(QuestRecord.Decode(record.Encode()).ByNight);
+			record.ByNight = true;
+			Assert.True(QuestRecord.Decode(record.Encode()).ByNight);
+		}
+
 		[Theory]
 		[InlineData(900f, 60f, 60f, 8)]
 		[InlineData(5000f, 60f, 60f, 10)]
