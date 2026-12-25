@@ -71,11 +71,34 @@ namespace VikingVillages.Tests
 			List<int> roles = Envoy.CityRoles(2);
 			foreach (float roll in new[] { 0f, 0.3f, 0.6f, 0.99f })
 			{
-				Assert.Equal("DvergerMageIce", Envoy.CityMagePrefab(roles, 4, roll, "DvergerMageIce"));
+				Assert.Equal("DvergerMageIce", Envoy.CityMagePrefab(roles, 4, roll, "DvergerMageIce", false));
 			}
-			Assert.Equal("DvergerMage", Envoy.CityMagePrefab(roles, 2, 0f, "DvergerMageIce"));
-			Assert.Equal("DvergerMageIce", Envoy.CityMagePrefab(roles, 5, 0.6f, "DvergerMageSupport"));
-			Assert.Equal("DvergerMageSupport", Envoy.CityMagePrefab(roles, 3, 0.99f, "DvergerMageFire"));
+			Assert.Equal("DvergerMage", Envoy.CityMagePrefab(roles, 2, 0f, "DvergerMageIce", false));
+			Assert.Equal("DvergerMageIce", Envoy.CityMagePrefab(roles, 5, 0.6f, "DvergerMageSupport", false));
+			Assert.Equal("DvergerMageSupport", Envoy.CityMagePrefab(roles, 3, 0.99f, "DvergerMageFire", false));
+		}
+
+		/// <summary>
+		/// Checks that every mage of a city's envoy from the Ashlands, its Ambassador included, is the Ashlands' mage,
+		/// whatever the roll and whatever kind the city kept
+		/// </summary>
+		[Fact]
+		public void AnAshlandsEnvoysMagesAreTheAshlandsOwn()
+		{
+			List<int> roles = Envoy.CityRoles(2);
+			foreach (float roll in new[] { 0f, 0.5f, 0.99f })
+			{
+				string ambassador = EnvoyAmbassador.PrefabOf("DvergerMageIce", roll, true);
+				for (int i = 0; i < roles.Count; i++)
+				{
+					if (roles[i] == Envoy.MageRole)
+					{
+						Assert.Equal(AshlandsMage.PrefabName, Envoy.CityMagePrefab(roles, i, roll, ambassador, true));
+					}
+				}
+			}
+			Assert.True(DvergrNames.IsMagePrefab(AshlandsMage.PrefabName));
+			Assert.True(DvergrVikingSpawnRules.IsDvergrName(AshlandsMage.PrefabName));
 		}
 
 		/// <summary>
@@ -89,13 +112,13 @@ namespace VikingVillages.Tests
 			{
 				foreach (float roll in new[] { 0f, 0.5f, 0.99f })
 				{
-					Assert.Equal(kept, EnvoyAmbassador.PrefabOf(kept, roll));
+					Assert.Equal(kept, EnvoyAmbassador.PrefabOf(kept, roll, false));
 				}
 			}
-			Assert.Equal("DvergerMageFire", EnvoyAmbassador.PrefabOf("", 0f));
-			Assert.Equal("DvergerMageIce", EnvoyAmbassador.PrefabOf("", 0.5f));
-			Assert.Equal("DvergerMageSupport", EnvoyAmbassador.PrefabOf("", 0.99f));
-			Assert.Equal("DvergerMageFire", EnvoyAmbassador.PrefabOf("DvergerMage", 0.1f));
+			Assert.Equal("DvergerMageFire", EnvoyAmbassador.PrefabOf("", 0f, false));
+			Assert.Equal("DvergerMageIce", EnvoyAmbassador.PrefabOf("", 0.5f, false));
+			Assert.Equal("DvergerMageSupport", EnvoyAmbassador.PrefabOf("", 0.99f, false));
+			Assert.Equal("DvergerMageFire", EnvoyAmbassador.PrefabOf("DvergerMage", 0.1f, false));
 			Assert.DoesNotContain("DvergerMage", EnvoyAmbassador.Prefabs);
 		}
 
@@ -137,6 +160,22 @@ namespace VikingVillages.Tests
 			Assert.Equal(ashlands, Envoy.HomeIndex(ashlands));
 			Assert.Equal(mistlands, Envoy.HomeIndex(mistlands));
 			Assert.Equal(mistlands, Envoy.HomeIndex(0));
+		}
+
+		/// <summary>
+		/// Checks that a Mistlands city has an envoy from the Ashlands, a Plains city one from the Mistlands, and a village
+		/// the same as by its biome alone
+		/// </summary>
+		[Fact]
+		public void AMistlandsCityHasAnEnvoyFromTheAshlands()
+		{
+			int mistlands = Kriona.Vikings.VikingGear.IndexOf(Heightmap.Biome.Mistlands);
+			int ashlands = Kriona.Vikings.VikingGear.IndexOf(Heightmap.Biome.AshLands);
+			int plains = Kriona.Vikings.VikingGear.IndexOf(Heightmap.Biome.Plains);
+			Assert.Equal(ashlands, Envoy.HomeIndex(mistlands, true));
+			Assert.Equal(mistlands, Envoy.HomeIndex(plains, true));
+			Assert.Equal(mistlands, Envoy.HomeIndex(mistlands, false));
+			Assert.Equal(ashlands, Envoy.HomeIndex(ashlands, false));
 		}
 
 		/// <summary>

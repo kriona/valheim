@@ -30,8 +30,8 @@ namespace VikingVillages
 		public static readonly int ScriptKey = "kriona.VikingVillages.ambassadorScript".GetStableHashCode();
 
 		/// <summary>
-		/// The prefabs an Ambassador can be - a fire, ice or support mage, one picked for a city's first Ambassador and
-		/// each after one dies
+		/// The prefabs an Ambassador from the Mistlands can be - a fire, ice or support mage, one picked for a city's first
+		/// Ambassador and each after one dies
 		/// </summary>
 		internal static readonly string[] Prefabs = { "DvergerMageFire", "DvergerMageIce", "DvergerMageSupport" };
 
@@ -63,13 +63,19 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Works out the prefab of a city's Ambassador - the one kept on the city, or one of Prefabs picked when none is
+		/// Works out the prefab of a city's Ambassador - the Ashlands' mage from the Ashlands, and from the Mistlands the one
+		/// kept on the city, or one of Prefabs picked when none is
 		/// </summary>
 		/// <param name="kept">The prefab kept on the city, or ""</param>
 		/// <param name="roll">A random number from 0 to 1</param>
+		/// <param name="ashlands">Whether the envoy comes from the Ashlands</param>
 		/// <returns>The prefab's name</returns>
-		internal static string PrefabOf(string kept, float roll)
+		internal static string PrefabOf(string kept, float roll, bool ashlands)
 		{
+			if (ashlands)
+			{
+				return(AshlandsMage.PrefabName);
+			}
 			return((System.Array.IndexOf(Prefabs, kept) >= 0) ? kept : Prefabs[Envoy.PickIndex(Prefabs.Length, roll)]);
 		}
 
@@ -79,11 +85,12 @@ namespace VikingVillages
 		/// </summary>
 		/// <param name="city">The city, owned by this client</param>
 		/// <param name="roll">A random number from 0 to 1</param>
+		/// <param name="ashlands">Whether the envoy comes from the Ashlands</param>
 		/// <returns>The prefab's name</returns>
-		public static string Prefab(Village city, float roll)
+		public static string Prefab(Village city, float roll, bool ashlands)
 		{
 			string kept = city.Zdo.GetString(PrefabKey);
-			string prefab = PrefabOf(kept, roll);
+			string prefab = PrefabOf(kept, roll, ashlands);
 			if (prefab != kept && city.IsOwner())
 			{
 				city.Zdo.Set(PrefabKey, prefab);

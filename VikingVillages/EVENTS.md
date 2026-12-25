@@ -79,7 +79,7 @@ A traveler waits where they are while no player is near, like the village's own 
 
 #### Dvergr Travelers
 
-A traveler from the Mistlands or the Ashlands is one of the game's own Dvergr from there 20% of the time, rather than a PC Viking - from the Mistlands a rogue or a mage at even odds, each kind of mage as likely, and from the Ashlands always their rogue, since the Ashlands have no Dvergr mages. They visit the way a Viking traveler does, with these differences:
+A traveler from the Mistlands or the Ashlands is one of the game's own Dvergr from there 20% of the time, rather than a PC Viking - from the Mistlands a rogue or a mage at even odds, each kind of mage as likely, and from the Ashlands always their rogue. They visit the way a Viking traveler does, with these differences:
 
 - They come from one village and go on to another, and bring their biome's animal half the time, the same as a Viking traveler - an Ashlands asksvin or, with Flight of the Valkyrie, a Mistlands valkyrie, which they ride and fly in and out on, sitting in its saddle with their legs bent around it, and getting off where a Viking would. On the ground they walk in to a spot by the village's fire, as a [Dvergr envoy](#dvergr-envoy) does
 - They have a Dvergr's name, which they tell you the first time you talk to them (see [The Game's Dvergr](LOGIC.md#the-games-dvergr) in LOGIC.md), and once they know you, "(Traveler)" after it in pink - with `debugmode` on, always
@@ -187,7 +187,7 @@ A [city](CITIES.md#wandering-trader) has its own edition of the event:
 | --- | --- | --- | --- | --- |
 | 10% | 6 days | The Mistlands and the Ashlands | Between just after dawn (0.27) and about 8 in the morning (0.33) | In the afternoon (0.65), or 3 game hours after arriving when that's later |
 
-The Dvergr send an envoy to a Mistlands village - two Dvergr rogues, a Dvergr mage and two Dvergr Vikings - or to an Ashlands village, from the Ashlands' Dvergr - three of their rogues and two Dvergr Vikings, since the Ashlands' Dvergr have no mage (see [Dvergr Vikings](LOGIC.md#dvergr-vikings)). They don't come while a raid is on the village or an enemy holds back its newcomers (see [Coming Back and Joining](LOGIC.md#coming-back-and-joining) in LOGIC.md), and come together from outside the fence, out of your sight, walking in the way a newcomer does.
+The Dvergr send an envoy to a Mistlands village - two Dvergr rogues, a Dvergr mage and two Dvergr Vikings - or to an Ashlands village, from the Ashlands' Dvergr - three of their rogues and two Dvergr Vikings (see [Dvergr Vikings](LOGIC.md#dvergr-vikings)). They don't come while a raid is on the village or an enemy holds back its newcomers (see [Coming Back and Joining](LOGIC.md#coming-back-and-joining) in LOGIC.md), and come together from outside the fence, out of your sight, walking in the way a newcomer does.
 
 **Who they are**
 
@@ -228,6 +228,7 @@ A [city](CITIES.md#dvergr-envoy-city-edition) has its own edition of the event:
 | 10% | 6 days | As in a village, at least half a game hour after the last guest of the day | In the afternoon, as in a village, at least half a game hour apart from the city's other guests |
 
 - The envoy comes from the Mistlands: two Dvergr rogues, four Dvergr mages, each of a kind picked for them - but the Ambassador, the 2-star mage - and two Dvergr Vikings
+- One to a Mistlands city comes from the Ashlands instead, with the Ashlands' rogues, [mages](LOGIC.md#ashlands-mages) and Dvergr Vikings, the Ambassador an Ashlands mage too. There are no Mistlands cities yet
 - The same Ambassador comes with each envoy to a city: a fire, ice or support mage, picked for the city's first envoy, with a name of their own (see [The Game's Dvergr](LOGIC.md#the-games-dvergr) in LOGIC.md). The city keeps their name, their kind of mage and the players they've told their name to, so a player who met them still sees their name on the next visit, and they talk to them as someone they know. Once the Ambassador dies, the city forgets them, and the next envoy brings a new Ambassador, of a kind picked again, whom no one knows
 - While they're in the city, each of them shows "(Envoy)" after their name in purple, and the 2-star mage, who keeps with the Jarl, "(Ambassador)" - on their hover text and over their health bar
 - They don't come on the day of a [Harvest Festival](#harvest-festival) or a wedding

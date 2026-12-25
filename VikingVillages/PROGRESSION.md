@@ -160,7 +160,7 @@ One in every five of a village's Vikings is an NPC Viking - a peaceful villager,
 
 ### Dvergr Vikings
 
-Rolled as Vikings of the biome the Dvergr hired them in - Ashlands Vikings at the Dvergr's tower in the Ashlands, with an Ashlands Dvergr patrol or with an envoy to an Ashlands village, and Mistlands Vikings anywhere else:
+Rolled as Vikings of the biome the Dvergr hired them in - Ashlands Vikings at the Dvergr's tower in the Ashlands, with an Ashlands Dvergr patrol or with an envoy to an Ashlands village or a Mistlands city, and Mistlands Vikings anywhere else:
 
 | Hired in | Rolled as |
 | --- | --- |

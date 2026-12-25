@@ -75,8 +75,8 @@ namespace VikingVillages
 		public const string LostRpc = "vv_EnvoyLost";
 
 		/// <summary>
-		/// The Dvergr rogue's prefab, the Ashlands' Dvergr rogue's, and the Dvergr mage's, one picked at random - the
-		/// Ashlands have no mage of their own
+		/// The Dvergr rogue's prefab, the Ashlands' Dvergr rogue's, and the Mistlands' Dvergr mages', one picked at random -
+		/// the Ashlands' mage is AshlandsMage's, who comes only to a city
 		/// </summary>
 		internal const string RoguePrefab = "Dverger";
 		internal const string AshlandsRoguePrefab = "DvergerAshlands";
@@ -195,6 +195,22 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Works out the biome an envoy to a village or city comes from - a Mistlands city's from the Ashlands, and any
+		/// other's by its biome alone
+		/// </summary>
+		/// <param name="villageBiome">The index of the village's biome (see VikingGear.Biomes)</param>
+		/// <param name="city">Whether it's a city</param>
+		/// <returns>The index of the envoy's biome</returns>
+		internal static int HomeIndex(int villageBiome, bool city)
+		{
+			if (city && villageBiome == VikingGear.IndexOf(Heightmap.Biome.Mistlands))
+			{
+				return(VikingGear.IndexOf(Heightmap.Biome.AshLands));
+			}
+			return(HomeIndex(villageBiome));
+		}
+
+		/// <summary>
 		/// Checks whether one of an envoy comes from the Ashlands
 		/// </summary>
 		/// <param name="zdo">Its ZDO</param>
@@ -212,7 +228,7 @@ namespace VikingVillages
 		/// <returns>True when it does</returns>
 		public static bool FromAshlands(Village village)
 		{
-			return(village != null && HomeIndex(VillageCooking.BiomeAt(village.Farm)) == VikingGear.IndexOf(Heightmap.Biome.AshLands));
+			return(village != null && HomeIndex(VillageCooking.BiomeAt(village.Farm), village.IsCity()) == VikingGear.IndexOf(Heightmap.Biome.AshLands));
 		}
 
 		/// <summary>
@@ -300,8 +316,8 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Lists what the envoy is made of as it's sent, in its order - the Dvergr vikings first, then the mage, then the
-		/// rogues, Rogues of them with a mage and AshlandsRogues from the Ashlands, which has none
+		/// Lists what the envoy to a village is made of as it's sent, in its order - the Dvergr vikings first, then the mage,
+		/// then the rogues, Rogues of them with a mage and AshlandsRogues without one from the Ashlands
 		/// </summary>
 		/// <param name="vikings">How many Dvergr vikings come</param>
 		/// <param name="ashlands">Whether it comes from the Ashlands</param>
@@ -379,16 +395,22 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Picks the prefab of one of a city's envoy's mages - the city's own for the Ambassador (see CityTwoStar and
-		/// EnvoyAmbassador.Prefab), and one of MagePrefabs, each as likely, for the rest
+		/// EnvoyAmbassador.Prefab), and for the rest the Ashlands' mage from the Ashlands, or one of MagePrefabs, each as
+		/// likely
 		/// </summary>
 		/// <param name="roles">Each one's role, in the envoy's order</param>
 		/// <param name="index">The mage's place in the envoy</param>
 		/// <param name="roll">A random number from 0 to 1</param>
 		/// <param name="ambassador">The prefab of the city's Ambassador</param>
+		/// <param name="ashlands">Whether the envoy comes from the Ashlands</param>
 		/// <returns>The prefab's name</returns>
-		internal static string CityMagePrefab(List<int> roles, int index, float roll, string ambassador)
+		internal static string CityMagePrefab(List<int> roles, int index, float roll, string ambassador, bool ashlands)
 		{
-			return(CityTwoStar(roles, index) ? ambassador : MagePrefabs[PickIndex(MagePrefabs.Length, roll)]);
+			if (CityTwoStar(roles, index))
+			{
+				return(ambassador);
+			}
+			return(ashlands ? AshlandsMage.PrefabName : MagePrefabs[PickIndex(MagePrefabs.Length, roll)]);
 		}
 
 		/// <summary>

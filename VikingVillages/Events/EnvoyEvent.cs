@@ -62,7 +62,8 @@ namespace VikingVillages
 		/// for it, the Jarl's first one at 2 stars and the city's Ambassador, of the kind they were last time, with their
 		/// name and the players who know them (see EnvoyAmbassador) - each marked with what it does there (see
 		/// Envoy.CityTaskOf), coming from the end of the first gate's farm path, in sight or not (see EnvoyRoad), and
-		/// leaving apart from the city's other guests (see Traveler.StaggeredLeave)
+		/// leaving apart from the city's other guests (see Traveler.StaggeredLeave). A Mistlands city's all come from the
+		/// Ashlands, their mages the Ashlands' own (see AshlandsMage)
 		/// </summary>
 		/// <param name="village">The village, run by this client</param>
 		/// <returns>False when none could come yet - with an enemy near or no spot to come from</returns>
@@ -105,12 +106,15 @@ namespace VikingVillages
 				}
 				return(false);
 			}
-			int home = Envoy.HomeIndex(VillageCooking.BiomeAt(village.Farm));
+			bool city = village.IsCity();
+			int home = Envoy.HomeIndex(VillageCooking.BiomeAt(village.Farm), city);
 			bool ashlands = (home == VikingGear.IndexOf(Heightmap.Biome.AshLands));
+			// The Ashlands send mages only to a city
+			bool mages = (city || !ashlands);
 			GameObject vikingPrefab = ZNetScene.instance.GetPrefab(VikingCore.DvergrPrefabHash);
 			GameObject roguePrefab = ZNetScene.instance.GetPrefab(ashlands ? Envoy.AshlandsRoguePrefab : Envoy.RoguePrefab);
-			GameObject magePrefab = (ashlands ? null : ZNetScene.instance.GetPrefab(Envoy.MagePrefabs[Envoy.PickIndex(Envoy.MagePrefabs.Length, Random.value)]));
-			if (vikingPrefab == null || roguePrefab == null || (magePrefab == null && !ashlands))
+			GameObject magePrefab = (mages ? ZNetScene.instance.GetPrefab(ashlands ? AshlandsMage.PrefabName : Envoy.MagePrefabs[Envoy.PickIndex(Envoy.MagePrefabs.Length, Random.value)]) : null);
+			if (vikingPrefab == null || roguePrefab == null || (magePrefab == null && mages))
 			{
 				Plugin.Log.LogWarning("A Dvergr envoy can't come to " + VillageNames.Get(village) + " - the game is missing one of its prefabs");
 				return(false);
@@ -121,14 +125,13 @@ namespace VikingVillages
 			Quaternion facing = Quaternion.LookRotation(inward);
 			// A city's envoy leaves apart from its other guests, as they arrive
 			long leaveAt = Traveler.StaggeredLeave(village, (long)(Envoy.LeaveAt(ZNet.instance.GetTimeSeconds(), EnvMan.instance.m_dayLengthSec) * System.TimeSpan.TicksPerSecond));
-			bool city = village.IsCity();
 			List<int> roles = (city ? Envoy.CityRoles(Envoy.Vikings) : Envoy.Roles(Envoy.Vikings, ashlands));
-			string ambassadorPrefab = (city ? EnvoyAmbassador.Prefab(village, Random.value) : "");
+			string ambassadorPrefab = (city ? EnvoyAmbassador.Prefab(village, Random.value, ashlands) : "");
 			string ambassadorName = "";
 			for (int i = 0; i < roles.Count; i++)
 			{
 				// A city's mages are each of a kind picked for them, its Ambassador of the kind kept on the city
-				GameObject mage = ((city && roles[i] == Envoy.MageRole) ? ZNetScene.instance.GetPrefab(Envoy.CityMagePrefab(roles, i, Random.value, ambassadorPrefab)) : magePrefab);
+				GameObject mage = ((city && roles[i] == Envoy.MageRole) ? ZNetScene.instance.GetPrefab(Envoy.CityMagePrefab(roles, i, Random.value, ambassadorPrefab, ashlands)) : magePrefab);
 				GameObject prefab = ((roles[i] == Envoy.VikingRole) ? vikingPrefab : ((roles[i] == Envoy.MageRole) ? (mage ?? magePrefab) : roguePrefab));
 				Character member = Spawn(prefab, Near(spot, i, roles.Count), facing, village, roles[i], i, leaveAt, spot, home);
 				if (city && member != null)

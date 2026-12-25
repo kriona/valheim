@@ -305,8 +305,8 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Picks the prefab of a Dvergr traveler - from the Ashlands, their rogue, the only Dvergr they have, and from the
-		/// Mistlands a rogue or, DvergrMageChance of the time, a mage of a kind picked from Envoy.MagePrefabs, each as likely
+		/// Picks the prefab of a Dvergr traveler - from the Ashlands, their rogue, and from the Mistlands a rogue
+		/// or, DvergrMageChance of the time, a mage of a kind picked from Envoy.MagePrefabs, each as likely
 		/// </summary>
 		/// <param name="origin">The biome it comes from, by its index in VikingGear's tables</param>
 		/// <param name="mageRoll">A random number from 0 to 1, for whether it's a mage</param>

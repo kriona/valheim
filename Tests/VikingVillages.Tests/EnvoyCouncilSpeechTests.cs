@@ -104,7 +104,7 @@ namespace VikingVillages.Tests
 			{
 				foreach (bool elsa in new[] { false, true })
 				{
-					foreach (string prefab in EnvoyAmbassador.Prefabs)
+					foreach (string prefab in new List<string>(EnvoyAmbassador.Prefabs) { AshlandsMage.PrefabName })
 					{
 						foreach (bool spouse in new[] { false, true })
 						{
