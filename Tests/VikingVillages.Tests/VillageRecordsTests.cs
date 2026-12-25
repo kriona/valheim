@@ -478,6 +478,60 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that a house is judged by its own noted pieces alone, whatever stands or is gone in the rest of the
+		/// village - standing with half of them, fallen with fewer, and standing again once enough are built back
+		/// </summary>
+		[Fact]
+		public void HouseStandsByItsOwnPieces()
+		{
+			List<PieceRecord> records = new List<PieceRecord>();
+			for (int i = 0; i < 6; i++)
+			{
+				records.Add(new PieceRecord { Prefab = 444, Position = new Vector3(i * 2f, 2f, 5f) });
+			}
+			List<int> inHouse = new List<int> { 0, 1, 2, 3 };
+			List<int> next = new List<int> { 4, 5 };
+			StandingPieces standing = Standing(444, records[0].Position, records[4].Position, records[5].Position);
+			Assert.False(VillageRecords.HouseStands(standing, records, inHouse, (Vector3 point) => true));
+			Assert.True(VillageRecords.HouseStands(standing, records, next, (Vector3 point) => true));
+			standing.Add(444, records[3].Position);
+			Assert.True(VillageRecords.HouseStands(standing, records, inHouse, (Vector3 point) => true));
+			Assert.True(VillageRecords.HouseStands(standing, records, new List<int>(), (Vector3 point) => true));
+		}
+
+		/// <summary>
+		/// Checks that a house with none of its pieces found counts as standing while any of them lies in a zone still
+		/// loading
+		/// </summary>
+		[Fact]
+		public void HouseStandsWhileAPieceIsLoading()
+		{
+			List<PieceRecord> records = new List<PieceRecord>
+			{
+				new PieceRecord { Prefab = 444, Position = new Vector3(0f, 2f, 5f) },
+				new PieceRecord { Prefab = 444, Position = new Vector3(2f, 2f, 5f) }
+			};
+			List<int> inHouse = new List<int> { 0, 1 };
+			StandingPieces standing = new StandingPieces();
+			Assert.True(VillageRecords.HouseStands(standing, records, inHouse, (Vector3 point) => point.x < 1f));
+			Assert.False(VillageRecords.HouseStands(standing, records, inHouse, (Vector3 point) => true));
+		}
+
+		/// <summary>
+		/// Checks that a village's standing houses are used until StandingMaxAge seconds have gone by, and not once its
+		/// core's houses have been read again
+		/// </summary>
+		[Fact]
+		public void StandingHousesAreOutdatedByAgeOrNewHouses()
+		{
+			List<VillagePaths.House> core = new List<VillagePaths.House>();
+			Assert.False(VillageRecords.StandingOutdated(core, core, 0f));
+			Assert.False(VillageRecords.StandingOutdated(core, core, VillageRecords.StandingMaxAge - 0.1f));
+			Assert.True(VillageRecords.StandingOutdated(core, core, VillageRecords.StandingMaxAge));
+			Assert.True(VillageRecords.StandingOutdated(core, new List<VillagePaths.House>(), 0f));
+		}
+
+		/// <summary>
 		/// Checks that a damaged piece is left while the wet wears it above the rain's floor, and repaired when it's dry
 		/// or below the floor
 		/// </summary>

@@ -76,9 +76,20 @@ namespace VikingVillages
 		private static readonly Dictionary<int, int> woodByPrefab = new Dictionary<int, int>();
 
 		/// <summary>
-		/// Each generator's pieces as last read, with the bytes they were read from
+		/// A generator's pieces as last read - the bytes they were read from, and the array last seen to hold the same
+		/// bytes, which is another one each time the ZDO comes from another player (see NotedBytes)
 		/// </summary>
-		private static readonly Dictionary<ZDOID, KeyValuePair<byte[], List<PieceRecord>>> cache = new Dictionary<ZDOID, KeyValuePair<byte[], List<PieceRecord>>>();
+		private class ReadPieces
+		{
+			public byte[] Bytes;
+			public byte[] Seen;
+			public List<PieceRecord> Records;
+		}
+
+		/// <summary>
+		/// Each generator's pieces as last read
+		/// </summary>
+		private static readonly Dictionary<ZDOID, ReadPieces> cache = new Dictionary<ZDOID, ReadPieces>();
 
 		/// <summary>
 		/// The share of a house's noted pieces that have to stand for it to stand, for the vikings to call it home
@@ -86,18 +97,16 @@ namespace VikingVillages
 		private const float StandingShare = 0.5f;
 
 		/// <summary>
-		/// Seconds each village's standing houses are kept before they're worked out again
+		/// The oldest a village's standing houses may be when they're asked for, in seconds, before they're worked out again
+		/// at once (see StandingOutdated) - they're mostly far newer, worked out again over a run of frames with its
+		/// missing pieces, but a piece built back starts that over, and it waits while no one asks
 		/// </summary>
-		private const float StandingInterval = 5f;
+		internal const float StandingMaxAge = 30f;
 
 		/// <summary>
-		/// Each village's standing houses and when they were worked out, by its generator's ZDO
-		/// </summary>
-		private static readonly Dictionary<ZDOID, KeyValuePair<float, List<VillagePaths.House>>> standingCache = new Dictionary<ZDOID, KeyValuePair<float, List<VillagePaths.House>>>();
-
-		/// <summary>
-		/// Seconds each village's missing pieces are kept before they're worked out again - every viking looking for work
-		/// asks for them, and working them out goes through every noted piece and every piece standing across the village
+		/// Seconds each village's missing pieces and standing houses are kept before they're worked out again - every
+		/// viking looking for work asks for them, and working them out goes through every noted piece and every piece
+		/// standing across the village
 		/// </summary>
 		private const float MissingInterval = 3f;
 
@@ -120,7 +129,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// A village's missing pieces as last worked out - when, from which of its noted pieces, when they were last asked
-		/// for, and those missing outside its ruins (see Missing) and in them (see MissingInRuins)
+		/// for, and those missing outside its ruins (see Missing) and in them (see MissingInRuins) - with the houses of its
+		/// core they were worked out for, and those of them that stand (see StandingCore)
 		/// </summary>
 		private class MissingPieces
 		{
@@ -129,6 +139,8 @@ namespace VikingVillages
 			public float Asked;
 			public List<PieceRecord> Missing = new List<PieceRecord>();
 			public List<PieceRecord> InRuins = new List<PieceRecord>();
+			public List<VillagePaths.House> Core;
+			public List<VillagePaths.House> StandingCore = new List<VillagePaths.House>();
 		}
 
 		/// <summary>
@@ -137,9 +149,11 @@ namespace VikingVillages
 		private static readonly Dictionary<ZDOID, MissingPieces> missingCache = new Dictionary<ZDOID, MissingPieces>();
 
 		/// <summary>
-		/// A village's missing pieces being worked out again over a run of frames (see UpdateScans) - the village and the
-		/// noted pieces it started from, when it started, where it's got to in the zones across the village and in the
-		/// noted pieces, and what it has found so far
+		/// A village's missing pieces and standing houses being worked out again over a run of frames (see UpdateScans) -
+		/// the village, the noted pieces and the core's houses it started from, when it started, where it's got to in the
+		/// zones across the village, in the noted pieces and in the core's houses, and what it has found so far. Loading
+		/// holds the zones that hadn't finished loading when their pieces were gathered, since one that finishes while the
+		/// scan runs would have its houses taken for fallen
 		/// </summary>
 		private class MissingScan
 		{
@@ -157,6 +171,10 @@ namespace VikingVillages
 			public bool[] InRuins;
 			public int Next;
 			public SettledZones Settled;
+			public List<VillagePaths.House> Core;
+			public HashSet<Vector2s> Loading = new HashSet<Vector2s>();
+			public SettledZones HousesSettled;
+			public int NextHouse;
 			public MissingPieces Found;
 		}
 
@@ -499,9 +517,8 @@ namespace VikingVillages
 		/// <returns>The missing pieces, kept for the village's callers to copy</returns>
 		private static MissingPieces KeptMissing(Village village)
 		{
-			ZDOID id = village.Zdo.m_uid;
-			byte[] noted = village.Zdo.GetByteArray(RecordsKey);
-			if (missingCache.TryGetValue(id, out MissingPieces kept) && ReferenceEquals(kept.Noted, noted))
+			byte[] noted = NotedBytes(village.Zdo);
+			if (missingCache.TryGetValue(village.Zdo.m_uid, out MissingPieces kept) && ReferenceEquals(kept.Noted, noted))
 			{
 				kept.Asked = Time.time;
 				if (Time.time - kept.At >= MissingInterval)
@@ -510,10 +527,21 @@ namespace VikingVillages
 				}
 				return(kept);
 			}
+			return(ScanNow(village, noted));
+		}
+
+		/// <summary>
+		/// Works out a village's missing pieces and standing houses at once, starting over any scan for them under way
+		/// </summary>
+		/// <param name="village">The village, with its generator's ZDO</param>
+		/// <param name="noted">Its noted pieces' bytes (see NotedBytes)</param>
+		/// <returns>What was found, kept for the village's callers</returns>
+		private static MissingPieces ScanNow(Village village, byte[] noted)
+		{
 			long start = PerfLog.Start();
 			MissingScan scan = StartScan(village, noted, true);
 			ScanStep(scan, System.Diagnostics.Stopwatch.GetTimestamp(), double.MaxValue, false);
-			kept = FinishScan(scan);
+			MissingPieces kept = FinishScan(scan);
 			kept.Asked = Time.time;
 			PerfLog.End(PerfLog.FindGroup, "missing pieces", start);
 			return(kept);
@@ -521,10 +549,10 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Starts working out a village's missing pieces again (see ScanStep), unless they're already being worked out from
-		/// the same noted pieces
+		/// the same noted pieces and houses
 		/// </summary>
 		/// <param name="village">The village, with its generator's ZDO</param>
-		/// <param name="noted">Its noted pieces' bytes</param>
+		/// <param name="noted">Its noted pieces' bytes (see NotedBytes)</param>
 		/// <param name="over">Whether to start over when they're already being worked out</param>
 		/// <returns>The scan</returns>
 		private static MissingScan StartScan(Village village, byte[] noted, bool over)
@@ -535,7 +563,7 @@ namespace VikingVillages
 				scan = new MissingScan();
 				missingScans[id] = scan;
 			}
-			else if (!over && scan.Running && ReferenceEquals(scan.Village, village) && ReferenceEquals(scan.Noted, noted))
+			else if (!over && scan.Running && ReferenceEquals(scan.Village, village) && ReferenceEquals(scan.Noted, noted) && ReferenceEquals(scan.Core, village.CoreHouses))
 			{
 				return(scan);
 			}
@@ -553,15 +581,20 @@ namespace VikingVillages
 			scan.Zone = 0;
 			scan.InRuins = null;
 			scan.Next = 0;
-			scan.Settled = new SettledZones();
+			scan.Settled = new SettledZones(null);
+			scan.Core = village.CoreHouses;
+			scan.Loading.Clear();
+			scan.HousesSettled = new SettledZones(scan.Loading);
+			scan.NextHouse = 0;
 			scan.Found = new MissingPieces();
 			return(scan);
 		}
 
 		/// <summary>
-		/// Carries on working out villages' missing pieces that are being worked out again, for up to ScanBudget
-		/// milliseconds of the frame, keeping each once it's done - dropping a scan whose village has unloaded, whose noted
-		/// pieces have changed or that no one has asked about for MissingWantedFor seconds. Call it every frame
+		/// Carries on working out villages' missing pieces and standing houses that are being worked out again, for up to
+		/// ScanBudget milliseconds of the frame, keeping each once it's done - dropping a scan whose village has unloaded,
+		/// whose noted pieces or houses have changed or that no one has asked about for MissingWantedFor seconds. Call it
+		/// every frame
 		/// </summary>
 		public static void UpdateScans()
 		{
@@ -605,7 +638,7 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Checks whether a village's missing pieces being worked out again are still wanted - its village loaded, with
-		/// the same noted pieces, and asked about in the last MissingWantedFor seconds
+		/// the same noted pieces and houses, and asked about in the last MissingWantedFor seconds
 		/// </summary>
 		/// <param name="scan">The scan</param>
 		/// <returns>True when they are</returns>
@@ -616,7 +649,7 @@ namespace VikingVillages
 				return(false);
 			}
 			Village village = scan.Village;
-			if (village.Zdo == null || village.Zdo.m_uid != scan.Id || !ReferenceEquals(village.Zdo.GetByteArray(RecordsKey), scan.Noted))
+			if (village.Zdo == null || village.Zdo.m_uid != scan.Id || !ReferenceEquals(NotedBytes(village.Zdo), scan.Noted) || !ReferenceEquals(village.CoreHouses, scan.Core))
 			{
 				return(false);
 			}
@@ -631,6 +664,60 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Carries on working out a village's missing pieces (see ScanPieces), then which houses of its core stand (see
+		/// ScanHouses)
+		/// </summary>
+		/// <param name="scan">The scan</param>
+		/// <param name="frameStart">When the frame's work on the scans started, as a Stopwatch timestamp</param>
+		/// <param name="budget">How long the frame's work on them may take, in milliseconds</param>
+		/// <param name="background">Whether it's spread over frames, timed as a part of the plugin's update, rather than
+		/// for a viking looking for work</param>
+		/// <returns>True once it's done, false when the time ran out first</returns>
+		private static bool ScanStep(MissingScan scan, long frameStart, double budget, bool background)
+		{
+			return(ScanPieces(scan, frameStart, budget, background) && ScanHouses(scan, frameStart, budget, background));
+		}
+
+		/// <summary>
+		/// Carries on working out which houses of a village's core stand (see HouseStands), a house at a time, from the
+		/// pieces its scan found standing
+		/// </summary>
+		/// <param name="scan">The scan, done with its pieces</param>
+		/// <param name="frameStart">When the frame's work on the scans started, as a Stopwatch timestamp</param>
+		/// <param name="budget">How long the frame's work on them may take, in milliseconds</param>
+		/// <param name="background">Whether it's spread over frames, timed as a part of the plugin's update, rather than
+		/// for a viking looking for work</param>
+		/// <returns>True once it's done, false when the time ran out first</returns>
+		private static bool ScanHouses(MissingScan scan, long frameStart, double budget, bool background)
+		{
+			if (scan.NextHouse >= scan.Core.Count)
+			{
+				return(true);
+			}
+			if (OverBudget(frameStart, budget))
+			{
+				return(false);
+			}
+			long start = PerfLog.Start();
+			List<int>[] members = HouseMembers(scan.Village, scan.Records, scan.Core, coreHouseIndex);
+			while (scan.NextHouse < scan.Core.Count)
+			{
+				int h = scan.NextHouse;
+				scan.NextHouse++;
+				if (HouseStands(scan.Standing, scan.Records, members[h], scan.HousesSettled.Settled))
+				{
+					scan.Found.StandingCore.Add(scan.Core[h]);
+				}
+				if (OverBudget(frameStart, budget))
+				{
+					break;
+				}
+			}
+			PerfLog.End((background ? PerfLog.ModGroup : PerfLog.FindGroup), (background ? "VillageRecords standing houses" : "standing houses"), start);
+			return(scan.NextHouse >= scan.Core.Count);
+		}
+
+		/// <summary>
 		/// Carries on working out a village's noted pieces that no longer stand, among those in zones that have finished
 		/// loading - first finding the pieces standing a zone at a time across the village, then which of its houses are in
 		/// ruins, then going through its noted pieces, the pieces of its houses in ruins kept apart from the rest, leaving
@@ -642,7 +729,7 @@ namespace VikingVillages
 		/// <param name="background">Whether it's spread over frames, timed as a part of the plugin's update, rather than
 		/// for a viking looking for work</param>
 		/// <returns>True once it's done, false when the time ran out first</returns>
-		private static bool ScanStep(MissingScan scan, long frameStart, double budget, bool background)
+		private static bool ScanPieces(MissingScan scan, long frameStart, double budget, bool background)
 		{
 			List<PieceRecord> records = scan.Records;
 			if (records.Count == 0)
@@ -656,8 +743,15 @@ namespace VikingVillages
 				List<ZDO> zdos = standingZdos;
 				while (scan.Zone < scan.Zones)
 				{
+					int x = scan.Min.x + scan.Zone / scan.Rows;
+					int y = scan.Min.y + scan.Zone % scan.Rows;
+					Vector2s zone = new Vector2s(x, y);
+					if (!VillageRespawn.ZoneSettled(zone))
+					{
+						scan.Loading.Add(zone);
+					}
 					zdos.Clear();
-					VillageRespawn.ZdosInZone(scan.Min.x + scan.Zone / scan.Rows, scan.Min.y + scan.Zone % scan.Rows, zdos);
+					VillageRespawn.ZdosInZone(x, y, zdos);
 					AddStanding(scan.Standing, zdos);
 					zdos.Clear();
 					scan.Zone++;
@@ -720,9 +814,9 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Keeps a village's missing pieces once they're worked out - forgetting which of the pieces written to the log as
-		/// missing stand again (see DropStanding), and leaving out the village's portal and the sign on top of it while
-		/// they can't be built back (see VillagePortals.HoldBack)
+		/// Keeps a village's missing pieces and standing houses once they're worked out - forgetting which of the pieces
+		/// written to the log as missing stand again (see DropStanding), and leaving out the village's portal and the sign
+		/// on top of it while they can't be built back (see VillagePortals.HoldBack)
 		/// </summary>
 		/// <param name="scan">The scan, done</param>
 		/// <returns>The missing pieces, kept for the village's callers to copy</returns>
@@ -737,6 +831,7 @@ namespace VikingVillages
 			VillagePortals.HoldBack(scan.Village, found.Missing);
 			found.At = scan.StartedAt;
 			found.Noted = scan.Noted;
+			found.Core = scan.Core;
 			found.Asked = (missingCache.TryGetValue(scan.Id, out MissingPieces kept) ? kept.Asked : Time.time);
 			missingCache[scan.Id] = found;
 			return(found);
@@ -771,9 +866,19 @@ namespace VikingVillages
 		/// </summary>
 		private class SettledZones
 		{
+			private readonly HashSet<Vector2s> loading;
 			private bool known;
 			private Vector2s zone;
 			private bool settled;
+
+			/// <summary>
+			/// Starts with no zone asked about
+			/// </summary>
+			/// <param name="loading">Zones taken for still loading even once they've finished, or null for none</param>
+			public SettledZones(HashSet<Vector2s> loading)
+			{
+				this.loading = loading;
+			}
 
 			/// <summary>
 			/// Checks whether the zone a point is in has finished loading, asking again only when it's another zone than
@@ -788,7 +893,7 @@ namespace VikingVillages
 				{
 					known = true;
 					zone = at;
-					settled = VillageRespawn.ZoneSettled(at);
+					settled = ((loading == null || !loading.Contains(at)) && VillageRespawn.ZoneSettled(at));
 				}
 				return(settled);
 			}
@@ -808,7 +913,7 @@ namespace VikingVillages
 			}
 			RemoveRecord(kept.Missing, built);
 			RemoveRecord(kept.InRuins, built);
-			if (ReferenceEquals(kept.Noted, village.Zdo.GetByteArray(RecordsKey)))
+			if (ReferenceEquals(kept.Noted, NotedBytes(village.Zdo)))
 			{
 				StartScan(village, kept.Noted, true);
 			}
@@ -981,48 +1086,57 @@ namespace VikingVillages
 		/// <summary>
 		/// Lists the houses of a village's core that still stand - with at least StandingShare of their noted pieces
 		/// standing, or none noted, or not all of them in zones that have finished loading - which the vikings can call
-		/// home, kept for StandingInterval seconds
+		/// home, worked out along with its missing pieces (see KeptMissing), or at once when what's kept is outdated (see
+		/// StandingOutdated)
 		/// </summary>
 		/// <param name="village">The village</param>
-		/// <returns>The standing houses</returns>
+		/// <returns>The standing houses, a list shared with other callers, which isn't to be changed</returns>
 		public static List<VillagePaths.House> StandingCore(Village village)
 		{
-			ZDOID id = village.Zdo.m_uid;
-			if (standingCache.TryGetValue(id, out KeyValuePair<float, List<VillagePaths.House>> kept) && Time.time - kept.Key < StandingInterval)
+			MissingPieces kept = KeptMissing(village);
+			if (StandingOutdated(kept.Core, village.CoreHouses, Time.time - kept.At))
 			{
-				return(kept.Value);
+				kept = ScanNow(village, kept.Noted);
 			}
-			List<VillagePaths.House> houses = new List<VillagePaths.House>();
-			List<PieceRecord> records = Read(village.Zdo);
-			StandingPieces standing = ((records.Count > 0) ? Standing(village) : null);
-			List<VillagePaths.House> core = village.CoreHouses;
-			List<int>[] members = HouseMembers(village, records, core, coreHouseIndex);
-			SettledZones zones = new SettledZones();
-			for (int h = 0; h < core.Count; h++)
+			return(kept.StandingCore);
+		}
+
+		/// <summary>
+		/// Checks whether a village's standing houses as last worked out have to be worked out again before they're used -
+		/// its core's houses read again since, or StandingMaxAge seconds gone by
+		/// </summary>
+		/// <param name="workedOutFor">The list of the core's houses they were worked out for</param>
+		/// <param name="core">The list of the core's houses now, the same one while its houses are the same</param>
+		/// <param name="age">How long ago they were worked out, in seconds</param>
+		/// <returns>True when they do</returns>
+		internal static bool StandingOutdated(List<VillagePaths.House> workedOutFor, List<VillagePaths.House> core, float age)
+		{
+			return(!ReferenceEquals(workedOutFor, core) || age >= StandingMaxAge);
+		}
+
+		/// <summary>
+		/// Checks whether a house still stands, going by its noted pieces
+		/// </summary>
+		/// <param name="standing">Where the pieces found stand</param>
+		/// <param name="records">The village's noted pieces</param>
+		/// <param name="inHouse">The places among them of those in the house</param>
+		/// <param name="settled">Whether the zone a point lies in has finished loading</param>
+		/// <returns>True when it stands</returns>
+		internal static bool HouseStands(StandingPieces standing, List<PieceRecord> records, List<int> inHouse, System.Predicate<Vector3> settled)
+		{
+			int stands = 0;
+			foreach (int index in inHouse)
 			{
-				int noted = 0;
-				int stands = 0;
-				bool settled = true;
-				foreach (int index in members[h])
+				if (!settled(records[index].Position))
 				{
-					noted++;
-					if (!zones.Settled(records[index].Position))
-					{
-						settled = false;
-						break;
-					}
-					if (Stands(standing, records[index]))
-					{
-						stands++;
-					}
+					return(HouseStands(inHouse.Count, stands, false));
 				}
-				if (HouseStands(noted, stands, settled))
+				if (Stands(standing, records[index]))
 				{
-					houses.Add(core[h]);
+					stands++;
 				}
 			}
-			standingCache[id] = new KeyValuePair<float, List<VillagePaths.House>>(Time.time, houses);
-			return(houses);
+			return(HouseStands(inHouse.Count, stands, true));
 		}
 
 		/// <summary>
@@ -1052,32 +1166,6 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Finds where the building pieces standing across a village are, by prefab and the square of the ground each
-		/// stands over (see StandingPieces)
-		/// </summary>
-		/// <param name="village">The village, with its generator's ZDO</param>
-		/// <returns>Where the pieces stand, kept for the village and filled again at the next call for it (see
-		/// standingKept)</returns>
-		private static StandingPieces Standing(Village village)
-		{
-			List<ZDO> zdos = standingZdos;
-			zdos.Clear();
-			VillageRespawn.ZdosNear(village.Middle, village.Radius + Village.PieceMargin, zdos);
-			if (standingKept.TryGetValue(village.Zdo.m_uid, out StandingPieces standing))
-			{
-				standing.Clear();
-			}
-			else
-			{
-				standing = new StandingPieces();
-				standingKept[village.Zdo.m_uid] = standing;
-			}
-			AddStanding(standing, zdos);
-			zdos.Clear();
-			return(standing);
-		}
-
-		/// <summary>
 		/// Notes the building pieces among a list of objects as standing (see WoodCost)
 		/// </summary>
 		/// <param name="standing">Where the pieces found stand, added to</param>
@@ -1095,15 +1183,9 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// The objects near a village as Standing gathers them, or in a zone of it as ScanStep does, kept to fill again
+		/// The objects in a zone of a village as ScanPieces gathers them, kept to fill again
 		/// </summary>
 		private static readonly List<ZDO> standingZdos = new List<ZDO>();
-
-		/// <summary>
-		/// Each village's pieces as Standing last found them, by its generator's ZDO - filled again each time it's
-		/// called, so what it returns holds only until the next call for the village
-		/// </summary>
-		private static readonly Dictionary<ZDOID, StandingPieces> standingKept = new Dictionary<ZDOID, StandingPieces>();
 
 		/// <summary>
 		/// Marks a village's noted pieces that lie in its houses in ruins - houses with noted pieces, all of them in zones
@@ -1160,7 +1242,7 @@ namespace VikingVillages
 		private static List<int>[] HouseMembers(Village village, List<PieceRecord> records, List<VillagePaths.House> houses, Dictionary<ZDOID, HouseIndex> kept)
 		{
 			ZDOID id = village.Zdo.m_uid;
-			byte[] noted = village.Zdo.GetByteArray(RecordsKey);
+			byte[] noted = NotedBytes(village.Zdo);
 			if (kept.TryGetValue(id, out HouseIndex index) && ReferenceEquals(index.Noted, noted) && ReferenceEquals(index.Houses, houses) && index.Members.Length == houses.Count)
 			{
 				return(index.Members);
@@ -1379,20 +1461,18 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Forgets the pieces, the houses they lie in, the pieces found standing, standing houses and missing pieces worked
-		/// out or being worked out in the world being left, and the pieces written to the log as missing or gone
+		/// Forgets the pieces, the houses they lie in, the standing houses and missing pieces worked out or being worked
+		/// out in the world being left, and the pieces written to the log as missing or gone
 		/// </summary>
 		public static void Forget()
 		{
 			PieceGone.Forget();
 			cache.Clear();
-			standingCache.Clear();
 			missingCache.Clear();
 			missingScans.Clear();
 			runningScans.Clear();
 			houseIndex.Clear();
 			coreHouseIndex.Clear();
-			standingKept.Clear();
 			damagedCache.Clear();
 			worn.Clear();
 			wornFound = float.MinValue;
@@ -1824,20 +1904,45 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Gets the bytes a village's pieces are noted in - the array they were last read from while the generator holds
+		/// the same bytes, so what's worked out from them is told to be up to date by the array. A generator another
+		/// player owns gets a new array each time anything on it changes
+		/// </summary>
+		/// <param name="generator">The generator's ZDO</param>
+		/// <returns>The bytes, or null when the pieces haven't been noted</returns>
+		private static byte[] NotedBytes(ZDO generator)
+		{
+			byte[] bytes = generator.GetByteArray(RecordsKey);
+			if (bytes == null || !cache.TryGetValue(generator.m_uid, out ReadPieces read))
+			{
+				return(bytes);
+			}
+			if (!ReferenceEquals(read.Seen, bytes))
+			{
+				if (!Village.SameBytes(read.Bytes, bytes))
+				{
+					return(bytes);
+				}
+				read.Seen = bytes;
+			}
+			return(read.Bytes);
+		}
+
+		/// <summary>
 		/// Reads a village's pieces from its generator, reusing what was read last while they haven't changed
 		/// </summary>
 		/// <param name="generator">The generator's ZDO</param>
 		/// <returns>The pieces, or none when they haven't been noted</returns>
 		private static List<PieceRecord> Read(ZDO generator)
 		{
-			byte[] bytes = generator.GetByteArray(RecordsKey);
+			byte[] bytes = NotedBytes(generator);
 			if (bytes == null)
 			{
 				return(new List<PieceRecord>());
 			}
-			if (cache.TryGetValue(generator.m_uid, out KeyValuePair<byte[], List<PieceRecord>> cached) && ReferenceEquals(cached.Key, bytes))
+			if (cache.TryGetValue(generator.m_uid, out ReadPieces cached) && ReferenceEquals(cached.Bytes, bytes))
 			{
-				return(cached.Value);
+				return(cached.Records);
 			}
 			List<PieceRecord> records = new List<PieceRecord>();
 			try
@@ -1857,7 +1962,7 @@ namespace VikingVillages
 				Plugin.Log.LogWarning("Couldn't read the building pieces noted for the village at " + Coords.Of(generator.GetPosition()) + ": " + exception.Message);
 				records.Clear();
 			}
-			cache[generator.m_uid] = new KeyValuePair<byte[], List<PieceRecord>>(bytes, records);
+			cache[generator.m_uid] = new ReadPieces { Bytes = bytes, Seen = bytes, Records = records };
 			return(records);
 		}
 

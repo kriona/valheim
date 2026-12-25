@@ -609,7 +609,19 @@ namespace VikingVillages
 			{
 				return(true);
 			}
-			return(first != null && second != null && System.Linq.Enumerable.SequenceEqual(first, second));
+			if (first == null || second == null || first.Length != second.Length)
+			{
+				return(false);
+			}
+			// A city's noted pieces take many thousands of bytes, which a loop goes through far faster than SequenceEqual
+			for (int i = 0; i < first.Length; i++)
+			{
+				if (first[i] != second[i])
+				{
+					return(false);
+				}
+			}
+			return(true);
 		}
 
 		/// <summary>
