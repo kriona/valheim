@@ -395,7 +395,7 @@ namespace VikingVillages
 					All("Copper", "Tin", "Bronze", "Iron", "Silver", "BlackMetal"),
 					new[] { N("Wood", 400), N("FineWood", 100), N("RoundLog", 100) },
 					new[] { S("DeerHide", 4), S("LeatherScraps", 4), S("TrollHide", 4), S("WolfPelt", 4), S("LoxPelt", 4), S("Needle", 4) },
-					Misc(N(VikingHammers.Prefab, CityTools.HammersKept), N(VillageLife.HoePrefab, CityTools.HoesKept), N("AxeBlackMetal", 2), N("PickaxeIron", 4), PN(VillageLife.ButcherKnifePrefab, 1), PN(VillageLife.CultivatorPrefab, 1), PN(VillageLife.ScythePrefab, 1))
+					Misc(N(VikingHammers.Prefab, CityTools.HammersKept), N(VillageLife.HoePrefab, CityTools.HoesKept), N(CityTools.AxePrefab, 2), N(CityTools.PickaxePrefab, 4), PN(VillageLife.ButcherKnifePrefab, 1), PN(VillageLife.CultivatorPrefab, 1), PN(VillageLife.ScythePrefab, 1))
 				}
 			},
 			{

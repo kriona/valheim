@@ -186,7 +186,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Lists the gear waiting for a viking of a city to take it up - what its chests hold, and what its vikings are on
-		/// their way to put in one, like a piece the Smith has just crafted
+		/// their way to put in one, like a piece the Smith has just crafted - leaving out the tools the Smithy's chest
+		/// keeps, and those on their way to it, which no viking takes up (see CityTools.KeptAsTool)
 		/// </summary>
 		/// <param name="village">The village</param>
 		/// <returns>The gear, none outside a city</returns>
@@ -199,13 +200,14 @@ namespace VikingVillages
 			}
 			foreach (Container chest in VillageChests(village))
 			{
-				waiting.AddRange(chest.GetInventory().GetAllItems().FindAll((ItemDrop.ItemData item) => CraftedGearKind(item) != null && !VikingItems.IsCarried(item)));
+				string role = CityChests.RoleNameOf(chest);
+				waiting.AddRange(chest.GetInventory().GetAllItems().FindAll((ItemDrop.ItemData item) => CraftedGearKind(item) != null && !VikingItems.IsCarried(item) && !CityTools.KeptAsTool(role, PrefabNames.Of(item))));
 			}
 			foreach (Character character in village.Vikings())
 			{
 				if (character is Humanoid humanoid)
 				{
-					waiting.AddRange(humanoid.GetInventory().GetAllItems().FindAll((ItemDrop.ItemData item) => CraftedGearKind(item) != null && IsCarriedFor(item, CarryLoot)));
+					waiting.AddRange(humanoid.GetInventory().GetAllItems().FindAll((ItemDrop.ItemData item) => CraftedGearKind(item) != null && IsCarriedFor(item, CarryLoot) && !CityTools.KeptAsTool(CityTools.SmithyChest, PrefabNames.Of(item))));
 				}
 			}
 			return(waiting);
@@ -243,14 +245,15 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Checks whether one of a city's chests that keeps a piece of gear for good has room for it, so a new one can be
-		/// put where a viking finds it
+		/// put where a viking finds it - not one that keeps it as a tool, which no viking takes up (see
+		/// CityTools.KeptAsTool)
 		/// </summary>
 		/// <param name="village">The city</param>
 		/// <param name="piece">The piece</param>
 		/// <returns>True when one has</returns>
 		private static bool CityKeepsGear(Village village, ItemDrop.ItemData piece)
 		{
-			return(VillageChests(village).Exists((Container chest) => CityChests.KeepsOf(chest) is CityChests.Kept[] keeps && !CityChests.Misplaced(keeps, CityChests.FactsOf(piece)) && CityChests.RoomIn(keeps, chest, piece) > 0));
+			return(VillageChests(village).Exists((Container chest) => CityChests.KeepsOf(chest) is CityChests.Kept[] keeps && !CityChests.Misplaced(keeps, CityChests.FactsOf(piece)) && !CityTools.KeptAsTool(CityChests.RoleNameOf(chest), PrefabNames.Of(piece)) && CityChests.RoomIn(keeps, chest, piece) > 0));
 		}
 
 		/// <summary>
@@ -300,7 +303,7 @@ namespace VikingVillages
 			}
 			if (CarriedLoot() == null)
 			{
-				Container armory = Nearest(UsableChests().FindAll((Container chest) => chest.GetInventory().GetAllItems().Exists((ItemDrop.ItemData item) => item.IsWeapon() && WantsFromChest(item))));
+				Container armory = Nearest(UsableChests().FindAll((Container chest) => UpgradeIn(chest, true) != null));
 				if (armory != null)
 				{
 					return(new UpgradeJob(this, armory));

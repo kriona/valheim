@@ -41,6 +41,30 @@ namespace VikingVillages
 		internal static readonly string[] SmithyTools = { VikingHammers.Prefab, VillageLife.HoePrefab };
 
 		/// <summary>
+		/// The axe and pickaxe the Smithy's chest keeps for quests
+		/// </summary>
+		internal const string AxePrefab = "AxeBlackMetal";
+		internal const string PickaxePrefab = "PickaxeIron";
+
+		/// <summary>
+		/// Every tool the Smithy's chest keeps by name, in no order (see KeptAsTool)
+		/// </summary>
+		private static readonly HashSet<string> smithyChestTools = new HashSet<string> { VikingHammers.Prefab, VillageLife.HoePrefab, AxePrefab, PickaxePrefab, VillageLife.ScythePrefab, VillageLife.CultivatorPrefab, VillageLife.ButcherKnifePrefab };
+
+		/// <summary>
+		/// Checks whether a chest keeps an item as a tool for the city to work with, which its vikings borrow for quests and
+		/// work but never take up as their own gear - only the Smithy's chest does, so the same axe in another chest is a
+		/// weapon like any other
+		/// </summary>
+		/// <param name="role">The name of the chest's role (see CityChests.RoleNameOf), "" for none</param>
+		/// <param name="prefab">The item's prefab name, or null</param>
+		/// <returns>True when it does</returns>
+		internal static bool KeptAsTool(string role, string prefab)
+		{
+			return(role == SmithyChest && prefab != null && smithyChestTools.Contains(prefab));
+		}
+
+		/// <summary>
 		/// Gets how many of a tool the Smithy keeps for the city
 		/// </summary>
 		/// <param name="prefab">The tool's prefab name</param>

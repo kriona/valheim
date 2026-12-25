@@ -231,6 +231,47 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that the Smithy's chest keeps its tools from being taken up as gear, while the same axe in another chest
+		/// and other gear in the Smithy's can be
+		/// </summary>
+		/// <param name="role">The name of the chest's role</param>
+		/// <param name="prefab">The item's prefab name</param>
+		/// <param name="expected">Whether the chest keeps it as a tool</param>
+		[Theory]
+		[InlineData(CityTools.SmithyChest, CityTools.AxePrefab, true)]
+		[InlineData(CityTools.SmithyChest, CityTools.PickaxePrefab, true)]
+		[InlineData(CityTools.SmithyChest, VillageLife.ButcherKnifePrefab, true)]
+		[InlineData(CityTools.SmithyChest, "SwordBlackmetal", false)]
+		[InlineData(CityTools.SmithyChest, "HelmetCelebration", false)]
+		[InlineData(CityTools.SmithyChest, null, false)]
+		[InlineData(CityHomes.SmithName + ":1", CityTools.AxePrefab, false)]
+		[InlineData("", CityTools.AxePrefab, false)]
+		public void KeepsTheSmithysToolsFromBeingTakenUp(string role, string prefab, bool expected)
+		{
+			Assert.Equal(expected, CityTools.KeptAsTool(role, prefab));
+		}
+
+		/// <summary>
+		/// Checks that everything the Smithy's chest keeps by name past what the Weaver Shop's misc chest does - caps,
+		/// tankards and food - counts as a tool, so one added to the chest is kept from being taken up too
+		/// </summary>
+		[Fact]
+		public void EveryToolTheSmithysChestNamesIsKept()
+		{
+			CityChests.Kept[] misc = CityChests.RoleFrom(CityHomes.WeaverName + ":5");
+			List<string> tools = new List<string>();
+			foreach (CityChests.Kept kept in CityChests.RoleFrom(CityTools.SmithyChest))
+			{
+				if (kept.Item != null && !System.Array.Exists(misc, (CityChests.Kept other) => other.Item == kept.Item))
+				{
+					tools.Add(kept.Item);
+				}
+			}
+			Assert.Equal(7, tools.Count);
+			Assert.All(tools, (string tool) => Assert.True(CityTools.KeptAsTool(CityTools.SmithyChest, tool), tool));
+		}
+
+		/// <summary>
 		/// Checks that the Smithy's chest takes each hammer and hoe it keeps and no more
 		/// </summary>
 		[Fact]

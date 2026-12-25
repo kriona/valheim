@@ -821,6 +821,8 @@ A chest holding gear better than their own - never broken - they put on, carryin
 - A Dverger circlet, when a PC Viking or a city's Jarl has none
 - The trinket they prefer, by their gear and skills as they are now, when they don't wear it already (see [Trinkets and Adrenaline](LOGIC.md#trinkets-and-adrenaline)) - their old one going in a chest for whoever prefers it
 
+In a city, the tools in the Smithy's chest, like its black metal axes, are only borrowed for quests and work, never taken up as gear.
+
 ### Fill Their Quiver
 
 An archer missing at least a batch of their 100 arrows - 20 for wood arrows - with arrows for their bow in a chest, or with arrows in a chest better than their best, takes the 100 best of their own and the chest's, putting back their own that don't make the cut while the chest has room, and shoots their best first. One who already has better arrows leaves the chests' wooden ones for [training](#train).
@@ -1006,7 +1008,7 @@ In a [city](CITIES.md#smith), only the Smith crafts new gear, in their work time
 - **The goal's piece:** when the city's [goal](#work-toward-the-goal) is a new piece and the city has everything it takes, ahead of the tools and the smelting
 - **Spare gear:** with the tools stocked, nothing left to smelt and the arrows taken to the barracks, every 30 seconds they look for gear to craft from what the chests hold past what the goal needs and what the city [keeps for tools and arrows](#upgrade-their-gear) - for the PC Viking with the weakest gear who'd take some up, the best of the first kind they want, in the order above
 
-They make only what a PC Viking would take up, never a second piece of a kind while one that Viking would take up waits in a chest, and only while a chest that keeps it has room. Weapons, shields and trinkets go to the barracks, armor to the Weaver Shop, and black metal axes to the Smithy.
+They make only what a PC Viking would take up, never a second piece of a kind while one that Viking would take up waits in a chest, and only while a chest that keeps it has room. Weapons, shields and trinkets go to the barracks, and armor to the Weaver Shop. They never make a black metal axe as gear, since the Smithy keeps those as [tools](#stock-tools).
 
 ### Upgrade Their Gear
 

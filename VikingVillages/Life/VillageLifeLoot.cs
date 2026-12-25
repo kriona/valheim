@@ -840,13 +840,16 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Finds gear in a chest the viking would take up over its own (see WantsFromChest)
+		/// Finds gear in a chest the viking would take up over its own (see WantsFromChest), leaving a city's tools in the
+		/// Smithy's chest (see CityTools.KeptAsTool)
 		/// </summary>
 		/// <param name="chest">The chest</param>
+		/// <param name="weapon">True for only a weapon</param>
 		/// <returns>The gear, or null when there's none</returns>
-		private ItemDrop.ItemData UpgradeIn(Container chest)
+		private ItemDrop.ItemData UpgradeIn(Container chest, bool weapon = false)
 		{
-			return(chest.GetInventory().GetAllItems().Find(WantsFromChest));
+			string role = CityChests.RoleNameOf(chest);
+			return(chest.GetInventory().GetAllItems().Find((ItemDrop.ItemData item) => (!weapon || item.IsWeapon()) && !CityTools.KeptAsTool(role, PrefabNames.Of(item)) && WantsFromChest(item)));
 		}
 
 		/// <summary>
