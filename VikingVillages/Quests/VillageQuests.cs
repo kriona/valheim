@@ -1234,7 +1234,8 @@ namespace VikingVillages
 		/// destroyed barrels or going for the coins to pay for them (see HoopsChoice), selling its treasure to Haldor,
 		/// buying from him, while it has food enough, a Dverger circlet for a viking still using torches, a strength belt
 		/// for one without, or wider or deeper pockets for one without (see HaldorChoice), and going for coins when it
-		/// can't pay for one of those (see ShortOfCoins) - setting out at once by day, or waiting for the
+		/// can't pay for one of those (see ShortOfCoins) - a city buying the spice it's short of ahead of all of these, and
+		/// more to stockpile near the last (see SpiceChoice) - setting out at once by day, or waiting for the
 		/// morning or for the village's way out to be known, like a city's gates to open (see SetOut), and writing to the
 		/// log why it picks none when an enemy holds it back (see QuestHold) or it finds none it can go on (see NoteNoPick).
 		/// While enemies hold every gate of a city, but none is inside its walls, it picks only a quest leaving through a
@@ -1832,7 +1833,8 @@ namespace VikingVillages
 		/// <summary>
 		/// Finds a city's trip to a Plains village to buy barley, when its barley is short of what its fields hold back to
 		/// replant every barley spot with, so its windmills grind none - as much as it's short of, less what its quests are
-		/// bringing home, that its coins pay for (see FoodTrade.BarleyToBuy) - unless a trip for it is already out
+		/// bringing home, that its coins past those kept for spice pay for (see FoodTrade.BarleyToBuy) - unless a trip for
+		/// it is already out
 		/// </summary>
 		/// <param name="village">The city</param>
 		/// <param name="book">Every way to get each item</param>
@@ -1845,7 +1847,7 @@ namespace VikingVillages
 			{
 				return(null);
 			}
-			int count = FoodTrade.BarleyToBuy(ledger.Usable(FoodTrade.Barley), CityLedger.Get(ledger.HeldBack, FoodTrade.Barley), CityLedger.Get(ledger.OnTheWay, FoodTrade.Barley), holdings.Count(ResourceBook.Coins));
+			int count = FoodTrade.BarleyToBuy(ledger.Usable(FoodTrade.Barley), CityLedger.Get(ledger.HeldBack, FoodTrade.Barley), CityLedger.Get(ledger.OnTheWay, FoodTrade.Barley), CitySpice.PastReserve(holdings.Count(ResourceBook.Coins)));
 			if (count <= 0)
 			{
 				return(null);
@@ -1859,9 +1861,39 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Finds a city's trip to the Bog Witch for the spice its Plains feasts take - while it's short of it, for as much as
+		/// brings it up to a week's (see CitySpice.SetsNeeded), or with plenty of coins, for its stockpile (see
+		/// CitySpice.SetsToStockpile) - unless one is already out
+		/// </summary>
+		/// <param name="village">The village</param>
+		/// <param name="book">Every way to get each item</param>
+		/// <param name="holdings">What it has</param>
+		/// <param name="stockpile">Whether it's for the stockpile rather than for want of spice</param>
+		/// <returns>The quest, or null when it buys none or isn't a city</returns>
+		private static Choice SpiceChoice(Village village, ResourceBook book, VillageHoldings holdings, bool stockpile)
+		{
+			QuestRule rule = book.RuleOf(QuestKind.BuySpice);
+			if (rule == null || !village.IsCity() || ReadAll(village).Exists((QuestRecord record) => record.Kind == QuestKind.BuySpice))
+			{
+				return(null);
+			}
+			int held = holdings.Count(ResourceBook.Spice);
+			int purse = CityFoodTrips.PurseOf(holdings);
+			int sets = (stockpile ? CitySpice.SetsToStockpile(held, rule.Stack, rule.Coins, holdings.Count(ResourceBook.Coins), purse) : CitySpice.SetsNeeded(held, rule.Stack, rule.Coins, purse));
+			// What it costs is checked here, since the coins the rest of the quests go by leave out those kept for spice
+			Choice choice = ((sets > 0) ? Possible(book, holdings, QuestKind.BuySpice, ResourceBook.Spice, sets * rule.Stack, false) : null);
+			if (choice != null)
+			{
+				choice.Buys = new List<KeyValuePair<string, int>> { new KeyValuePair<string, int>(ResourceBook.Spice, sets) };
+				choice.Why = "for " + sets + " sets of " + rule.Stack + " at " + rule.Coins + " coins, with " + held + " held" + (stockpile ? ", to stockpile" : "");
+			}
+			return(choice);
+		}
+
+		/// <summary>
 		/// Finds a city's trip to a Plains village to trade for food while it's low on food - for as many of its own meals
-		/// as bring it back to 3 days of them, less those on their way home, that its coins and spare treasure pay for (see
-		/// CityFoodTrips) - when that's enough to be worth the trip
+		/// as bring it back to 3 days of them, less those on their way home, that its coins and spare treasure past those
+		/// kept for spice pay for (see CityFoodTrips) - when that's enough to be worth the trip
 		/// </summary>
 		/// <param name="book">Every way to get each item</param>
 		/// <param name="holdings">What the city has</param>
@@ -1869,7 +1901,7 @@ namespace VikingVillages
 		/// <returns>The quest, or null when it trades for none</returns>
 		private static Choice MealsChoice(ResourceBook book, VillageHoldings holdings, CityLedger ledger)
 		{
-			List<KeyValuePair<string, int>> basket = CityFoodTrips.BasketFor(ledger, CityWorkOrders.MealsToBuy(ledger), CityFoodTrips.PurseOf(holdings));
+			List<KeyValuePair<string, int>> basket = CityFoodTrips.BasketFor(ledger, CityWorkOrders.MealsToBuy(ledger), CitySpice.PastReserve(CityFoodTrips.PurseOf(holdings)));
 			int count = FoodTrade.Count(basket);
 			Choice choice = ((count >= CityFoodTrips.MealsLeast) ? Possible(book, holdings, QuestKind.TradeFood, "", count) : null);
 			if (choice != null)
@@ -1926,8 +1958,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Checks whether a city has a quest for its Adventurers that it puts ahead of its goal (see Choose) - buying the
-		/// barley it's short of, a celebration's fireworks, or what keeping warm takes - whether or not it can spare the
-		/// vikings for it now
+		/// spice or barley it's short of, a celebration's fireworks, or what keeping warm takes - whether or not it can
+		/// spare the vikings for it now
 		/// </summary>
 		/// <param name="village">The city, run by this client</param>
 		/// <returns>True when it has</returns>
@@ -1939,7 +1971,7 @@ namespace VikingVillages
 				return(false);
 			}
 			VillageHoldings holdings = VillageLife.HoldingsOf(village);
-			if (TakesAdventurers(BarleyChoice(village, book, holdings)) || TakesAdventurers(FireworksChoice(village, book, holdings)))
+			if (TakesAdventurers(SpiceChoice(village, book, holdings, false)) || TakesAdventurers(BarleyChoice(village, book, holdings)) || TakesAdventurers(FireworksChoice(village, book, holdings)))
 			{
 				return(true);
 			}
@@ -1971,6 +2003,12 @@ namespace VikingVillages
 				return(null);
 			}
 			VillageHoldings holdings = VillageLife.HoldingsOf(village);
+			// A city short of the spice its feasts take goes for it ahead of everything, however low its food is
+			Choice spice = Spared(village, SpiceChoice(village, book, holdings, false));
+			if (spice != null)
+			{
+				return(spice);
+			}
 			// A village nearly out of food goes for more ahead of its goal, so its wounded have something to heal on
 			if (VillageLife.FoodScarce(village))
 			{
@@ -2154,7 +2192,7 @@ namespace VikingVillages
 					return(coins);
 				}
 			}
-			return(Spared(village, TarChoice(village, book, holdings)) ?? CityWoodChoice(village, book, holdings));
+			return(Spared(village, SpiceChoice(village, book, holdings, true)) ?? Spared(village, TarChoice(village, book, holdings)) ?? CityWoodChoice(village, book, holdings));
 		}
 
 		/// <summary>
@@ -2348,7 +2386,7 @@ namespace VikingVillages
 		/// <returns>The coins</returns>
 		private static int TreasureValue(VillageHoldings holdings)
 		{
-			return(holdings.Coins - holdings.Count(ResourceBook.Coins));
+			return(holdings.TreasureWorth);
 		}
 
 		/// <summary>
@@ -2756,9 +2794,9 @@ namespace VikingVillages
 			{
 				System.Func<Humanoid, CityProfessions.Profession> professionOf = (Humanoid viking) => CityProfessions.Of(viking.m_nview.GetZDO());
 				System.Func<Humanoid, Humanoid, bool> married = (Humanoid one, Humanoid other) => CityMarriage.IsSpouse(one.m_nview.GetZDO(), other.m_nview.GetZDO());
-				// A hunt leaves an Adventurer home for the trip for barley or meals the city is about to go on, which takes
-				// one along with the Merchant, who never hunts and so is looked for among all the city's vikings
-				if (foodHunt && FoodTrips(village, book, VillageLife.HoldingsOf(village)).Count > 0)
+				// A hunt leaves an Adventurer home for the trip for barley, meals or spice the city is about to go on, which
+				// takes one along with the Merchant, who never hunts and so is looked for among all the city's vikings
+				if (foodHunt && (FoodTrips(village, book, VillageLife.HoldingsOf(village)).Count > 0 || SpiceChoice(village, book, VillageLife.HoldingsOf(village), false) != null))
 				{
 					Humanoid merchant = vikings.Find((Character viking) => viking is Humanoid humanoid && professionOf(humanoid) == CityProfessions.Profession.Merchant) as Humanoid;
 					fit.Remove(CityQuests.KeptForMerchant(merchant, fit, professionOf, married));
@@ -4011,8 +4049,16 @@ namespace VikingVillages
 			}
 			else if (choice.Kind == QuestKind.TradeFood && village.IsCity())
 			{
-				choice.Buys = CityFoodTrips.BasketFor(CityLedger.Of(village), ForcedAmount, CityFoodTrips.PurseOf(holdings));
+				choice.Buys = CityFoodTrips.BasketFor(CityLedger.Of(village), ForcedAmount, CitySpice.PastReserve(CityFoodTrips.PurseOf(holdings)));
 				choice.Amount = FoodTrade.Count(choice.Buys);
+			}
+			else if (choice.Kind == QuestKind.BuySpice)
+			{
+				// A week of it as if the city had none, or as much as it can pay for
+				QuestRule spice = book.RuleOf(QuestKind.BuySpice);
+				int sets = Mathf.Max(1, CitySpice.SetsNeeded(0, spice.Stack, spice.Coins, CityFoodTrips.PurseOf(holdings)));
+				choice.Buys = new List<KeyValuePair<string, int>> { new KeyValuePair<string, int>(ResourceBook.Spice, sets) };
+				choice.Amount = sets * spice.Stack;
 			}
 			QuestRecord record = Plan(village, choice.Kind, choice.Item, choice.Amount, choice.Source, choice.Buys);
 			if (record == null)

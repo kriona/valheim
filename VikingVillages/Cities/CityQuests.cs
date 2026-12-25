@@ -44,6 +44,7 @@ namespace VikingVillages
 				case QuestKind.BuyFireworks:
 				case QuestKind.TradeFood:
 				case QuestKind.BuyBarley:
+				case QuestKind.BuySpice:
 				case QuestKind.SellExcess:
 					return(Traders);
 				case QuestKind.BuyWiderPockets:
@@ -57,8 +58,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Checks whether a city's quest waits while its food is low (see CityFood), keeping the coins it would spend for
-		/// food - buying pockets, circlets, belts, barrel hoops or Ymir flesh from Haldor. A celebration's fireworks still
-		/// go
+		/// food - buying pockets, circlets, belts, barrel hoops or Ymir flesh from Haldor. The trips for a celebration's
+		/// fireworks and for the feasts' spice still go
 		/// </summary>
 		/// <param name="kind">The quest</param>
 		/// <returns>True when it waits</returns>
@@ -105,7 +106,7 @@ namespace VikingVillages
 		/// <summary>
 		/// Checks whether a Viking goes on a city's quest (see Goes) - while its food is very low, one who took up Hunter
 		/// or Farmer for the day goes only on that profession's quests, so the food work keeps them - and one who took up
-		/// Hunter also on their own profession's trips for barley and meals, which are food work too
+		/// Hunter also on their own profession's trips for barley, meals and spice, which are food work too
 		/// </summary>
 		/// <param name="kind">The quest</param>
 		/// <param name="own">Their own profession</param>
@@ -116,7 +117,7 @@ namespace VikingVillages
 		{
 			if (veryLow && (day == CityProfessions.Profession.Hunter || day == CityProfessions.Profession.Farmer))
 			{
-				return(Goes(kind, day) || (day == CityProfessions.Profession.Hunter && ResourceBook.BuysAtVillage(kind) && Goes(kind, own)));
+				return(Goes(kind, day) || (day == CityProfessions.Profession.Hunter && (ResourceBook.BuysAtVillage(kind) || kind == QuestKind.BuySpice) && Goes(kind, own)));
 			}
 			return(Goes(kind, own, day));
 		}
@@ -184,7 +185,7 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Picks the Adventurer a hunt leaves home to go along with the Merchant for barley or meals - the Merchant's
+		/// Picks the Adventurer a hunt leaves home to go along with the Merchant for barley, meals or spice - the Merchant's
 		/// spouse when they're one, and otherwise the last Adventurer in line for the hunt
 		/// </summary>
 		/// <typeparam name="T">The Vikings</typeparam>

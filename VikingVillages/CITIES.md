@@ -562,6 +562,7 @@ NPC. Stays in the city, is married, sleeps in the Shop's house.
   - Within each step, the Merchant buys a set of each thing in turn rather than all of one before the next, so the coins are spread across everything that's short instead of going on wood alone
   - While the city is low on food, both steps buy only what its cooks make food from - onions, lox meat, barley and barley flour. A Wandering Trader gives the city the rest of their food then (see [In a City](EVENTS.md#in-a-city-1) in EVENTS.md), and the Merchant buys nothing from a Dvergr envoy, who gives theirs too (see [Dvergr Envoys in a City](TRADER.md#dvergr-envoys-in-a-city) in TRADER.md)
   - The city keeps 500 coins back for food: its trips to buy barley and trade for food, the Dvergr envoy's food, and the bread, cooked lox meat and onion soup the shop buys from players while the city is low on food. Everything else is bought only with the coins past them
+  - ✅It keeps 480 more back that only spice may spend, for the feasts (see [Buying Spice](QUESTS.md#buying-spice) in QUESTS.md)
   - Go on Sell and Buy quests
 - Shop chests:
   - 2 chests of treasure: rubies, amber, amber pearls and silver necklaces (keeping 10 of each, selling the rest), and ✅protection and battle idols, surtling cores and fuling totems, sold to any Wandering Trader who buys them (a Plains trader buys fuling totems, for 100 coins) but for 5 surtling cores, kept for a celebration's finale and for building back a smelter, kiln or blast furnace. Full, with the coin chests full too, no more quests go out only for treasure (burial chamber raids still go for yellow mushrooms). Full with the coin chests not full, the Merchant goes on a Sell quest
@@ -770,7 +771,7 @@ Whatever their profession - still kept to PC or NPC Vikings as today:
 ### Keeping Warm
 
 - ✅While the city has fewer lox capes than Adventurers, counting the capes worn on quests, the Weaver sends the Hunters on a lox hunt for the pelts, so the Weaver can make lox capes (see [Mind the Shop](JOBS.md#mind-the-shop) in JOBS.md and [How a Quest Is Picked](QUESTS.md#how-a-quest-is-picked) in QUESTS.md)
-- ✅The quests for lox capes go ahead of others, like frost cave raids. Only buying barley, a celebration's fireworks and, while the city is low on food, the quests that bring food home go before them
+- ✅The quests for lox capes go ahead of others, like frost cave raids. Only buying spice or barley, a celebration's fireworks and, while the city is low on food, the quests that bring food home go before them
 - ✅Until the city can keep warm, the Adventurers raid for coins anywhere but the frost caves
 - ✅Inside the walls, weather that's only cold or freezing at night doesn't make anyone cold or freeze them, you or the city's Vikings - only weather that's cold or freezing all day still does (see [Weather](LOGIC.md#weather) in LOGIC.md). Its farms, outside the walls, still get cold and freeze
 
@@ -966,6 +967,7 @@ Every line goes in `DIALOG.md` as it's written, with who says it. Lines about th
 | Dverger circlets, strength belts | On the Vikings | Merchant (Haldor) |
 | Wider and deeper pockets | On the Vikings | Each Viking goes to Haldor |
 | Fireworks | Shop | Merchant (Hildir) |
+| Spice, up to 100 | Bakery | Merchant (the Bog Witch) |
 | Thunderstone, for a show's finale | Shop | Merchant (Haldor, on the trip to Hildir) |
 | Celebratory Caps | Weaver Shop, every house | Weaver |
 | Tankards | Taverns, every house | Tavernkeepers |

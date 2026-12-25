@@ -131,6 +131,19 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that the Merchant and an Adventurer buy spice, low food or not
+		/// </summary>
+		[Fact]
+		public void MerchantBuysSpice()
+		{
+			Assert.True(CityQuests.Goes(QuestKind.BuySpice, CityProfessions.Profession.Merchant));
+			Assert.True(CityQuests.Goes(QuestKind.BuySpice, CityProfessions.Profession.Adventurer));
+			Assert.False(CityQuests.Goes(QuestKind.BuySpice, CityProfessions.Profession.Hunter));
+			Assert.False(CityQuests.Goes(QuestKind.BuySpice, CityProfessions.Profession.Baker));
+			Assert.False(CityQuests.WaitsForFood(QuestKind.BuySpice));
+		}
+
+		/// <summary>
 		/// Checks that the Adventurers go on the rest, and that the professions kept at home never go
 		/// </summary>
 		[Fact]

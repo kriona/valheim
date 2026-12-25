@@ -220,6 +220,8 @@ namespace VikingVillages
 					return("vendor_blackforest");
 				case QuestKind.BuyFireworks:
 					return("hildir_camp");
+				case QuestKind.BuySpice:
+					return("bogwitch_camp");
 				case QuestKind.KillEikthyr:
 					return("eikthyrnir");
 				case QuestKind.KillElder:
@@ -302,6 +304,7 @@ namespace VikingVillages
 				case QuestKind.HuntAbominations:
 				case QuestKind.HuntWrithans:
 				case QuestKind.KillBonemass:
+				case QuestKind.BuySpice:
 					return(ResourceBook.Swamp);
 				case QuestKind.HuntGoblins:
 				case QuestKind.HuntViles:

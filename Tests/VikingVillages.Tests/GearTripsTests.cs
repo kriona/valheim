@@ -26,22 +26,22 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
-		/// Checks that what a city keeps back covers the food reserve and a Harvest Festival's fireworks, and that it
-		/// spends only coins and treasure past it
+		/// Checks that what a city keeps back covers the spice reserve on top of the food reserve and a Harvest Festival's
+		/// fireworks, and that it spends only coins and treasure past it
 		/// </summary>
 		[Fact]
 		public void ACityKeepsCoinsBack()
 		{
-			Assert.Equal(770, GearTrips.Reserve(true));
-			Assert.True(GearTrips.Reserve(true) >= CityBuying.CoinReserve);
-			Assert.True(CityCelebration.CanPrepareHarvest(CityCelebration.Stage.None, true, true, false, GearTrips.Reserve(true)));
-			Assert.Equal(0, GearTrips.Budget(true, 770, 0));
-			Assert.Equal(999, GearTrips.Budget(true, 1769, 0));
-			Assert.Equal(1000, GearTrips.Budget(true, 1770, 0));
-			Assert.Equal(1000, GearTrips.Budget(true, 770, 1000));
-			Assert.Equal(230, GearTrips.Budget(true, 0, 1000));
+			Assert.Equal(1250, GearTrips.Reserve(true));
+			Assert.True(CitySpice.PastReserve(GearTrips.Reserve(true)) >= CityBuying.CoinReserve);
+			Assert.True(CityCelebration.CanPrepareHarvest(CityCelebration.Stage.None, true, true, false, CitySpice.PastReserve(GearTrips.Reserve(true))));
+			Assert.Equal(0, GearTrips.Budget(true, 1250, 0));
+			Assert.Equal(999, GearTrips.Budget(true, 2249, 0));
+			Assert.Equal(1000, GearTrips.Budget(true, 2250, 0));
+			Assert.Equal(1000, GearTrips.Budget(true, 1250, 1000));
+			Assert.Equal(230, GearTrips.Budget(true, 0, 1480));
 			Assert.Equal(0, GearTrips.CoinsToTake(true, 500));
-			Assert.Equal(1230, GearTrips.CoinsToTake(true, 2000));
+			Assert.Equal(750, GearTrips.CoinsToTake(true, 2000));
 		}
 
 		/// <summary>
@@ -63,7 +63,7 @@ namespace VikingVillages.Tests
 		[Fact]
 		public void PaysWithTreasureRatherThanTheCoinsKeptBack()
 		{
-			Dictionary<string, int> purse = new Dictionary<string, int> { { "Coins", GearTrips.CoinsToTake(true, 1070) }, { "Ruby", 100 } };
+			Dictionary<string, int> purse = new Dictionary<string, int> { { "Coins", GearTrips.CoinsToTake(true, 1550) }, { "Ruby", 100 } };
 			List<KeyValuePair<string, int>> payment = HaldorTrade.Payment(1000, purse, (string treasure) => ((treasure == "Ruby") ? 20 : 0));
 			Assert.Equal(new List<KeyValuePair<string, int>> { new KeyValuePair<string, int>("Coins", 300), new KeyValuePair<string, int>("Ruby", 35) }, payment);
 		}
@@ -120,7 +120,7 @@ namespace VikingVillages.Tests
 
 		/// <summary>
 		/// Checks that a city goes for coins one quest at a time, resting between them, never ahead of what it puts first,
-		/// and while low on food only below what it keeps back for food
+		/// and while low on food only below what it keeps back for food and spice
 		/// </summary>
 		[Fact]
 		public void ACityGoesForCoinsOneQuestAtATime()
@@ -129,8 +129,8 @@ namespace VikingVillages.Tests
 			Assert.False(GearTrips.GoesForCoins(true, false, false, 1000, true, true));
 			Assert.False(GearTrips.GoesForCoins(true, false, false, 1000, false, false));
 			Assert.False(GearTrips.GoesForCoins(true, false, true, 0, false, true));
-			Assert.False(GearTrips.GoesForCoins(true, true, false, CityBuying.CoinReserve, false, true));
-			Assert.True(GearTrips.GoesForCoins(true, true, false, CityBuying.CoinReserve - 1, false, true));
+			Assert.False(GearTrips.GoesForCoins(true, true, false, CityBuying.CoinReserve + CitySpice.CoinReserve, false, true));
+			Assert.True(GearTrips.GoesForCoins(true, true, false, CityBuying.CoinReserve + CitySpice.CoinReserve - 1, false, true));
 		}
 
 		/// <summary>

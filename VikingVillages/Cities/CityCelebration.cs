@@ -240,7 +240,7 @@ namespace VikingVillages
 		/// <param name="settled">Whether it has waited NewCityDays (see Settled)</param>
 		/// <param name="hasFood">Whether it has the food (see CityFestival.HasFood)</param>
 		/// <param name="lowOnFood">Whether it's low on food, so its show is smaller (see ShowSize)</param>
-		/// <param name="coins">The coins in its chests</param>
+		/// <param name="coins">The coins in its chests past those kept for spice (see CitySpice.PastReserve)</param>
 		/// <returns>True when it can</returns>
 		internal static bool CanPrepareHarvest(Stage stage, bool settled, bool hasFood, bool lowOnFood, int coins)
 		{
@@ -255,7 +255,7 @@ namespace VikingVillages
 		/// <param name="day">The day noted with it - the day the last celebration ended, for none</param>
 		/// <param name="today">The day</param>
 		/// <param name="engagedDay">The day the couple were engaged</param>
-		/// <param name="coins">The coins in its chests</param>
+		/// <param name="coins">The coins in its chests past those kept for spice (see CitySpice.PastReserve)</param>
 		/// <returns>True when it can</returns>
 		internal static bool CanPrepareWedding(Stage stage, long day, long today, long engagedDay, int coins)
 		{
@@ -344,7 +344,7 @@ namespace VikingVillages
 				return;
 			}
 			long engaged = System.Math.Max(first.GetLong(CitySuccession.EngagedDayKey, 0L), second.GetLong(CitySuccession.EngagedDayKey, 0L));
-			if (CanPrepareWedding(noted.Stage, noted.Day, today, engaged, CoinsOf(village)))
+			if (CanPrepareWedding(noted.Stage, noted.Day, today, engaged, CitySpice.PastReserve(CoinsOf(village))))
 			{
 				PrepareWedding(village, first, second);
 			}
@@ -601,7 +601,7 @@ namespace VikingVillages
 			CityLedger ledger = CityLedger.Of(village);
 			CityFood.CountDiets(village.Zdo.GetInt(CityAnchor.NPCsKey, CityBuilder.NPCs) > CityBuilder.NPCs, out int pcs, out int npcs);
 			bool hasFood = (ledger != null && CityFestival.HasFood(ledger, pcs, npcs, EnvMan.instance.m_dayLengthSec, CityFood.BurnTime));
-			return(CanPrepareHarvest(noted.Stage, settled, hasFood, LowOnFood(village), CoinsOf(village)));
+			return(CanPrepareHarvest(noted.Stage, settled, hasFood, LowOnFood(village), CitySpice.PastReserve(CoinsOf(village))));
 		}
 
 		/// <summary>

@@ -50,15 +50,16 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
-		/// Checks that the city may spend all its coins on food, and on anything else only those past the coins it keeps
-		/// back
+		/// Checks that the city may spend the coins past those kept for spice on food, and on anything else only those past
+		/// the coins it keeps back for food too
 		/// </summary>
 		[Fact]
-		public void KeepsCoinsBackForFood()
+		public void KeepsCoinsBackForFoodAndSpice()
 		{
-			Assert.Equal(999, CityBuying.Spendable(999, true));
-			Assert.Equal(999 - CityBuying.CoinReserve, CityBuying.Spendable(999, false));
-			Assert.Equal(0, CityBuying.Spendable(CityBuying.CoinReserve - 1, false));
+			Assert.Equal(519, CityBuying.Spendable(999, true));
+			Assert.Equal(19, CityBuying.Spendable(999, false));
+			Assert.Equal(0, CityBuying.Spendable(979, false));
+			Assert.Equal(0, CityBuying.Spendable(CitySpice.CoinReserve, true));
 			Assert.Equal(0, CityBuying.Spendable(-5, true));
 		}
 

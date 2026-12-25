@@ -94,7 +94,7 @@ namespace VikingVillages
 				}
 			}
 			List<KeyValuePair<string, int>> bought = new List<KeyValuePair<string, int>>();
-			foreach (KeyValuePair<string, int> purchase in CityEnvoyTrade.Purchases(held, stacks, coins, CityBuying.CoinReserve, foodLow))
+			foreach (KeyValuePair<string, int> purchase in CityEnvoyTrade.Purchases(held, stacks, CitySpice.PastReserve(coins), CityBuying.CoinReserve, foodLow))
 			{
 				int put = PutInCity(chests, purchase.Key, purchase.Value);
 				if (put > 0)
@@ -109,7 +109,7 @@ namespace VikingVillages
 			{
 				GoldLedger.Out(village, "bought from the Dvergr envoy", purchase.Key, CityEnvoyTrade.Worth(new List<KeyValuePair<string, int>> { purchase }, CityEnvoyTrade.Sold));
 			}
-			Plugin.Log.LogInfo("City: " + LogName() + " strikes a deal with the Dvergr envoy, who brought " + budget + " coins - selling " + DescribeDeal(sold) + " for " + earned + " coins" + ((stored < earned) ? " (" + stored + " fit in the chests)" : "") + ", and buying " + DescribeDeal(bought) + " for " + paid + " coins, with " + coins + " coins, keeping " + CityBuying.CoinReserve + " back for food" + (foodLow ? ", the city low on food, given " + DescribeDeal(given) : ""));
+			Plugin.Log.LogInfo("City: " + LogName() + " strikes a deal with the Dvergr envoy, who brought " + budget + " coins - selling " + DescribeDeal(sold) + " for " + earned + " coins" + ((stored < earned) ? " (" + stored + " fit in the chests)" : "") + ", and buying " + DescribeDeal(bought) + " for " + paid + " coins, with " + coins + " coins, keeping " + CityBuying.CoinReserve + " back for food and " + CitySpice.CoinReserve + " for spice" + (foodLow ? ", the city low on food, given " + DescribeDeal(given) : ""));
 			TestLog.Count("City", "Merchant struck a deal with the Dvergr envoy");
 			if (given.Count > 0)
 			{

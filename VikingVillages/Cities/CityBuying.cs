@@ -32,15 +32,16 @@ namespace VikingVillages
 		internal const int CoinReserve = 500;
 
 		/// <summary>
-		/// Works out the coins a city may spend on something - all of them on food, and on anything else only those past
-		/// CoinReserve
+		/// Works out the coins a city may spend on something but spice - on food all those past what it keeps for spice (see
+		/// CitySpice.CoinReserve), and on anything else only those past CoinReserve too
 		/// </summary>
 		/// <param name="coins">The coins it has</param>
 		/// <param name="food">Whether it's food</param>
 		/// <returns>The coins it may spend</returns>
 		internal static int Spendable(int coins, bool food)
 		{
-			return(food ? System.Math.Max(0, coins) : System.Math.Max(0, coins - CoinReserve));
+			int spendable = CitySpice.PastReserve(coins);
+			return(food ? spendable : System.Math.Max(0, spendable - CoinReserve));
 		}
 
 		/// <summary>

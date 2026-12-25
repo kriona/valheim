@@ -27,9 +27,10 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Gets the coins kept back from the trips for gear. A city keeps back those it keeps for food (see
-		/// CityBuying.CoinReserve), or what a Harvest Festival's fireworks cost at the most when that's more, since it only
-		/// holds one once its chests have the coins for them (see CityCelebration.CanPrepareHarvest). A village keeps back
+		/// Gets the coins kept back from the trips for gear. A city keeps back those it keeps for spice (see
+		/// CitySpice.CoinReserve) and those it keeps for food (see CityBuying.CoinReserve), or in place of the food's what a
+		/// Harvest Festival's fireworks cost at the most when that's more, since it only holds one once its chests have the
+		/// coins for them past the spice's (see CityCelebration.CanPrepareHarvest). A village keeps back
 		/// none - what else it buys, its goal's Ymir flesh and its barrels' hoops, costs less than any gear and is picked
 		/// ahead of it, and it pays for food with its goods to spare too (see FoodTrade.GoodsToSpend)
 		/// </summary>
@@ -37,7 +38,7 @@ namespace VikingVillages
 		/// <returns>The coins</returns>
 		internal static int Reserve(bool city)
 		{
-			return(city ? System.Math.Max(CityBuying.CoinReserve, CityCelebration.MostCost(CityCelebration.ShowSize(false))) : 0);
+			return(city ? CitySpice.CoinReserve + System.Math.Max(CityBuying.CoinReserve, CityCelebration.MostCost(CityCelebration.ShowSize(false))) : 0);
 		}
 
 		/// <summary>
@@ -144,7 +145,7 @@ namespace VikingVillages
 			}
 			if (firstWaits)
 			{
-				return("a quest the city puts first, like buying barley or fireworks, waits for its Adventurers");
+				return("a quest the city puts first, like buying spice, barley or fireworks, waits for its Adventurers");
 			}
 			return(spending ? "another trip hasn't left with its coins or treasure yet" : "");
 		}
@@ -163,7 +164,7 @@ namespace VikingVillages
 		/// <summary>
 		/// Checks whether a city or village goes on a quest for coins now, short of them for gear - one at a time, resting
 		/// after the last (see CoinRest), never while a quest a city puts ahead of its goal waits for its Adventurers, and
-		/// never while it's low on food, but for a city with fewer coins than it keeps back for food
+		/// never while it's low on food, but for a city with fewer coins than it keeps back for food and spice
 		/// </summary>
 		/// <param name="city">Whether it's a city</param>
 		/// <param name="foodLow">Whether it's low on food</param>
@@ -178,7 +179,7 @@ namespace VikingVillages
 			{
 				return(false);
 			}
-			return(!foodLow || (city && coins < CityBuying.CoinReserve));
+			return(!foodLow || (city && CitySpice.PastReserve(coins) < CityBuying.CoinReserve));
 		}
 	}
 }

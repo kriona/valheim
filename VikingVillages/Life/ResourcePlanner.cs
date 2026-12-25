@@ -5,7 +5,7 @@ namespace VikingVillages
 	/// <summary>
 	/// What a village has to work with - the items in its chests and carried by its vikings, by prefab name, its
 	/// stations and their levels, by prefab name, its biome by VikingGear's order, its beehives, and its coins counting
-	/// what its treasure would sell for
+	/// what its treasure would sell for, less those a city keeps for spice (see CitySpice.CoinReserve)
 	/// </summary>
 	internal class VillageHoldings
 	{
@@ -14,6 +14,11 @@ namespace VikingVillages
 		public int Biome;
 		public int Hives;
 		public int Coins;
+
+		/// <summary>
+		/// What its treasure would sell for, in coins (see ResourceBook.Treasure)
+		/// </summary>
+		public int TreasureWorth;
 
 		/// <summary>
 		/// What the village's chests can pay for its vikings' circlets, belts and pockets (see GearTrips.BudgetOf)
@@ -70,7 +75,7 @@ namespace VikingVillages
 		/// <returns>The copy</returns>
 		public VillageHoldings Copy()
 		{
-			VillageHoldings copy = new VillageHoldings { Biome = Biome, Hives = Hives, Coins = Coins, GearBudget = GearBudget };
+			VillageHoldings copy = new VillageHoldings { Biome = Biome, Hives = Hives, Coins = Coins, TreasureWorth = TreasureWorth, GearBudget = GearBudget };
 			foreach (KeyValuePair<string, int> item in Stock)
 			{
 				copy.Stock[item.Key] = item.Value;

@@ -917,14 +917,18 @@ namespace VikingVillages
 			}
 			holdings.Biome = VillageCooking.VillageBiome(village);
 			holdings.Hives = VillageHives.Count(village);
-			holdings.Coins = holdings.Count(ResourceBook.Coins);
 			foreach (string treasure in ResourceBook.Treasure)
 			{
 				ItemDrop.ItemData item = ItemOf(treasure);
 				if (item != null)
 				{
-					holdings.Coins += holdings.Count(treasure) * item.m_shared.m_value;
+					holdings.TreasureWorth += holdings.Count(treasure) * item.m_shared.m_value;
 				}
+			}
+			holdings.Coins = holdings.Count(ResourceBook.Coins) + holdings.TreasureWorth;
+			if (village.IsCity())
+			{
+				holdings.Coins = CitySpice.PastReserve(holdings.Coins);
 			}
 			return(holdings);
 		}

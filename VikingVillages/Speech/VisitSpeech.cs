@@ -26,6 +26,7 @@ namespace VikingVillages
 			{ QuestKind.BuyFireworks, new[] { "We've come for fireworks, Hildir.", "Hildir! The city's celebrating, and we need fireworks." } },
 			{ QuestKind.TradeFood, new[] { "Hail, {trader}! We've come to trade for food.", "We've goods to trade for food, {trader}, if you have any to spare." } },
 			{ QuestKind.BuyBarley, new[] { "Hail, {trader}! We've come to buy barley.", "We've coins for barley, {trader}, if you have any to spare." } },
+			{ QuestKind.BuySpice, new[] { "We've come for spice, Bog Witch. The kind for a feast.", "Bog Witch! Our kitchens need your spice." } },
 			{ QuestKind.SellExcess, new[] { "Hail, {trader}! We've wood and stone to sell.", "We've brought what the city can spare, {trader}, if you have the coins for it." } }
 		};
 
@@ -44,6 +45,7 @@ namespace VikingVillages
 			{ QuestKind.BuyFireworks, new[] { "Half of them in our color, Hildir.", "Pack them well. I'd rather not see them go up on the road." } },
 			{ QuestKind.TradeFood, new[] { "Their fields are bigger than ours.", "That's good bread. Let's take some.", "Don't give away all the iron." } },
 			{ QuestKind.BuyBarley, new[] { "Their barley stands taller than ours.", "Sacks of it, not handfuls.", "Count the coins twice. They will." } },
+			{ QuestKind.BuySpice, new[] { "Smell that. It's worth every coin.", "Don't ask what's in the cauldron.", "Tie it up tight. The swamp gets into everything." } },
 			{ QuestKind.SellExcess, new[] { "Coins weigh less than stone.", "They'll have a wall built by winter with all this.", "Mind the resin. It sticks to everything." } }
 		};
 

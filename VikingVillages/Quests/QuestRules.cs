@@ -447,6 +447,7 @@ namespace VikingVillages
 			{ QuestKind.SellTreasure, 120f },
 			{ QuestKind.TradeFood, 120f },
 			{ QuestKind.BuyBarley, 120f },
+			{ QuestKind.BuySpice, 120f },
 			{ QuestKind.SellExcess, 60f },
 			{ QuestKind.BuyCirclet, 120f },
 			{ QuestKind.BuyBelt, 120f },

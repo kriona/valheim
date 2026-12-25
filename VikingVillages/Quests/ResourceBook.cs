@@ -64,7 +64,8 @@ namespace VikingVillages
 		GatherTar,
 		SellExcess,
 		BuyFireworks,
-		BuyBarley
+		BuyBarley,
+		BuySpice
 	}
 
 	/// <summary>
@@ -278,6 +279,11 @@ namespace VikingVillages
 		public const string Fireworks = "FireworksRocket_White";
 
 		/// <summary>
+		/// The spice a Plains feast takes, which the Bog Witch sells (see CitySpice)
+		/// </summary>
+		public const string Spice = "SpicePlains";
+
+		/// <summary>
 		/// The Eternal Pyre every village of the Deep North has (see VillagePyre), the embers it draws to it, which the
 		/// vikings pick, the ember charges crafted from them, which blow petrified gammeltrolls apart where no pickaxe
 		/// can break them, and the petrified tissue they give
@@ -288,9 +294,9 @@ namespace VikingVillages
 		public const string PetrifiedTissue = "GoldOre";
 
 		/// <summary>
-		/// The quests that buy something from a trader - Haldor, or Hildir for fireworks
+		/// The quests that buy something from a trader - Haldor, Hildir for fireworks, or the Bog Witch for spice
 		/// </summary>
-		public static readonly QuestKind[] Purchases = { QuestKind.BuyCirclet, QuestKind.BuyBelt, QuestKind.BuyWiderPockets, QuestKind.BuyDeeperPockets, QuestKind.BuyBarrelHoops, QuestKind.BuyYmirFlesh, QuestKind.BuyFireworks };
+		public static readonly QuestKind[] Purchases = { QuestKind.BuyCirclet, QuestKind.BuyBelt, QuestKind.BuyWiderPockets, QuestKind.BuyDeeperPockets, QuestKind.BuyBarrelHoops, QuestKind.BuyYmirFlesh, QuestKind.BuyFireworks, QuestKind.BuySpice };
 
 		/// <summary>
 		/// The quests that bring coins home, those whose coins and treasure are worth the most on average first (see
@@ -329,6 +335,8 @@ namespace VikingVillages
 					return(YmirFlesh);
 				case QuestKind.BuyFireworks:
 					return(Fireworks);
+				case QuestKind.BuySpice:
+					return(Spice);
 				default:
 					return(null);
 			}
@@ -544,6 +552,8 @@ namespace VikingVillages
 			Rule(QuestKind.SellExcess, Meadows, 2, 2, 2, false, new string[0]);
 			// A city buying the barley its fields hold back to plant with, at a Plains village (see FoodTrade.BarleyToBuy)
 			Rule(QuestKind.BuyBarley, Plains, 2, 2, 2, false, new string[0]);
+			// A city buying the spice its Plains feasts take from the Bog Witch (see CitySpice)
+			Rule(QuestKind.BuySpice, Plains, 2, 2, 2, false, new string[0]);
 			// Eikthyr's altar takes 2 deer trophies to summon him, as the game's offeraltar_deer has it
 			QuestRule eikthyr = Rule(QuestKind.KillEikthyr, Meadows, 2, 2, 2, false, new string[0]);
 			eikthyr.Offering = "TrophyDeer";
@@ -755,6 +765,7 @@ namespace VikingVillages
 			Brings("BarkaBranch", QuestKind.HuntBarka, DeepNorth);
 			Brings("TrophyBarka", QuestKind.HuntBarka, DeepNorth);
 			Brings(YmirFlesh, QuestKind.BuyYmirFlesh, BlackForest);
+			Brings(Spice, QuestKind.BuySpice, Plains);
 			Brings("BonemawSerpentTooth", QuestKind.HuntSerpents, AshLands);
 			Brings("TrophyBonemawSerpent", QuestKind.HuntSerpents, AshLands);
 			foreach (string mold in RuinMolds)

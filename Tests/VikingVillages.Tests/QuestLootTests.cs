@@ -119,7 +119,7 @@ namespace VikingVillages.Tests
 			foreach (QuestKind kind in ResourceBook.Purchases)
 			{
 				Assert.Equal(2, book.RuleOf(kind).VikingsFor(ResourceBook.DeepNorth));
-				if (kind == QuestKind.BuyFireworks)
+				if (kind == QuestKind.BuyFireworks || kind == QuestKind.BuySpice)
 				{
 					continue;
 				}
@@ -132,6 +132,11 @@ namespace VikingVillages.Tests
 			Assert.Equal("hildir_camp", QuestTargets.LocationOf(QuestKind.BuyFireworks));
 			Assert.Equal(ResourceBook.Meadows, QuestTargets.BiomeOf(QuestKind.BuyFireworks, "", ResourceBook.Plains));
 			Assert.Equal(ResourceBook.Meadows, QuestGame.QuestBiomeOf(QuestKind.BuyFireworks, "", ResourceBook.Plains, ResourceBook.Meadows, book.RuleOf(QuestKind.BuyFireworks).MinBiome));
+			// Spice comes from the Bog Witch, whose camp is in the Swamp, for a Plains city
+			Assert.Equal(ResourceBook.Plains, book.RuleOf(QuestKind.BuySpice).MinBiome);
+			Assert.Equal("bogwitch_camp", QuestTargets.LocationOf(QuestKind.BuySpice));
+			Assert.Equal(ResourceBook.Swamp, QuestTargets.BiomeOf(QuestKind.BuySpice, "", ResourceBook.Plains));
+			Assert.Equal(ResourceBook.Swamp, QuestGame.QuestBiomeOf(QuestKind.BuySpice, "", ResourceBook.Plains, ResourceBook.Swamp, book.RuleOf(QuestKind.BuySpice).MinBiome));
 		}
 
 		[Theory]

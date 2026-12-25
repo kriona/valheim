@@ -8,8 +8,8 @@ namespace VikingVillages
 	/// its own meals the Merchant goes for, what they pay with, and whether that trip or the one for barley goes first
 	/// </summary>
 	/// <remarks>
-	/// It's paid for with any of the city's coins, those kept back for food among them, and with the treasure it sells
-	/// (see CityTreasury.ToSell), never with its wood, stone and other goods, which it sells for coins (see CityExcess).
+	/// It's paid for with the city's coins past those kept for spice (see CitySpice.CoinReserve), those kept back for food
+	/// among them, and with the treasure it sells (see CityTreasury.ToSell), never with its wood, stone and other goods, which it sells for coins (see CityExcess).
 	/// The village they go to gives nothing up, as on any trip to trade at a village (see FoodTrade)
 	/// </remarks>
 	internal static class CityFoodTrips
@@ -154,7 +154,7 @@ namespace VikingVillages
 		/// </summary>
 		/// <param name="ledger">The city's ledger</param>
 		/// <param name="lacking">How many meals it lacks</param>
-		/// <param name="purse">What it can pay, in coins (see PurseOf)</param>
+		/// <param name="purse">What it can pay, in coins (see PurseOf and CitySpice.PastReserve)</param>
 		/// <returns>Each meal's prefab name and how many, none when it needs none or can pay for none</returns>
 		internal static List<KeyValuePair<string, int>> BasketFor(CityLedger ledger, int lacking, int purse)
 		{
@@ -170,7 +170,7 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Works out what a city can pay on a trip for food - its coins, and the treasure it sells at what it sells for
+		/// Works out what a city's purse is worth - its coins, and the treasure it sells at what it sells for
 		/// </summary>
 		/// <param name="holdings">What the city has</param>
 		/// <returns>The coins</returns>

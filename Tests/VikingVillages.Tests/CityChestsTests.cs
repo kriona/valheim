@@ -337,6 +337,19 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that the Bakery's feast chest keeps a full stack of spice beside the lox meat pies, and no more
+		/// </summary>
+		[Fact]
+		public void KeepsTheSpiceWithTheFeasts()
+		{
+			CityChests.Kept[] feasts = CityChests.RoleFrom("Bakery:2");
+			CityChests.Facts spice = Item(ResourceBook.Spice, CityChests.Group.None, 100);
+			Assert.False(CityChests.Misplaced(feasts, spice));
+			Assert.Equal(CitySpice.Stockpile, CityChests.Limit(feasts, CityChests.KeptBy(feasts, spice), 24, 100));
+			Assert.False(CityChests.Misplaced(feasts, Item("LoxPie")));
+		}
+
+		/// <summary>
 		/// Checks that a Farmhouse's tool chest keeps only the farm tools it's stocked with, so one the Smith makes fits
 		/// only in the Farmhouse short of it, and that the Smithy holds them only on their way there
 		/// </summary>

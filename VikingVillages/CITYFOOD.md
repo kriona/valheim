@@ -49,7 +49,7 @@ Something a chest keeps by name goes only into the chests that name it, never in
 | Cookhouse:5 | Wood |
 | Bakery:0 | Cloudberries |
 | Bakery:1 | Barley Flour - the only chest that takes flour |
-| Bakery:2 | Lox Meat Pie - signed for the feasts, and empty since no one makes pies |
+| Bakery:2 | 100 spice for the feasts (see [Buying Spice](QUESTS.md#buying-spice) in QUESTS.md), and Lox Meat Pie, which no one makes - signed for the feasts |
 | Bakery:3 | Bread |
 | Bakery:4 | Wood, bread dough and unbaked pies |
 | Bakery:6 | 40 lox meat for the pies |
@@ -277,10 +277,10 @@ A city picks its quests at any hour, and they set out until 14:24 (`VillageQuest
 
 ### The Merchant
 
-When a Wandering Trader is in town, the Merchant buys anything a chest keeps by name that has under 2 stacks, then under a quarter full, up to half full, with the coins past 500 (`CityTradeWants`). They never buy the meals the cooks deliver or the treasure the city sells.
+When a Wandering Trader is in town, the Merchant buys anything a chest keeps by name that has under 2 stacks, then under a quarter full, up to half full, with the coins past the 980 kept for food and spice (`CityTradeWants`). They never buy the meals the cooks deliver or the treasure the city sells.
 
 - While food is low, the Merchant buys only what the cooks make food from: onions, lox meat, deer meat, barley and barley flour (`CityBuying.BuysWhileLow`). A trader gives the city all their other food (`FoodGiftJob`, or `EnvoyLife.RunPartyGift` for a Dvergr trader)
-- While food is low, the Merchant's shop buys Bread, Cooked Lox Meat and Onion Soup from players, the cheapest a meal first, as many as bring the city back to 3 days less the meals on the way (`CityWorkOrders.MealsToBuy`), spending the 500 coins kept back for food
+- While food is low, the Merchant's shop buys Bread, Cooked Lox Meat and Onion Soup from players, the cheapest a meal first, as many as bring the city back to 3 days less the meals on the way (`CityWorkOrders.MealsToBuy`), spending the 500 coins kept back for food but not the 480 kept for spice (`CityBuying.Spendable`)
 - The Merchant sells the trader barley and onions past half of what their chests can hold, or past what the fields hold back to plant with when that's more (`CityTraderDeal.FoodSale`). They sell onion soup, cooked lox meat and bread by the same rule, but only while food is enough. They never sell cooked deer meat
 - A trader sells one whole stack at a time. Plains traders sell Bread at 25 and Cooked Lox Meat at 20, Mountains traders Onion Soup at 18 (`TraderStock`)
 
@@ -289,7 +289,7 @@ When a Wandering Trader is in town, the Merchant buys anything a chest keeps by 
 While food is low, the Merchant and an Adventurer go to a Plains village to trade for meals (`CityFoodTrips`, see [A City's Meals](QUESTS.md#a-citys-meals) in QUESTS.md).
 
 - They go for onion soup, cooked lox meat, cooked deer meat and bread, a meal at a time of the one the city has the fewest days of (`Basket`). The count takes in every chest, what's carried and lying about, and what quests out bring home
-- A meal costs a coin for every 5 of its health and stamina (`FoodTrade.PriceOf`). They pay with any coins, the 500 kept back included, then with the treasure the city sells (`Payment`)
+- A meal costs a coin for every 5 of its health and stamina (`FoodTrade.PriceOf`). They pay with any coins past the 480 kept for spice, the 500 kept back for food included, then with the treasure the city sells (`Payment`)
 - The village gives nothing up, as on any trip to trade at a village
 - The hunts and forages are picked first. Then the trip for meals or the one for barley, whichever brings home more food for the time it takes (`BarleyFirst`), 5 barley counting as a meal. Neither is picked while the other is out (`VillageQuests.FoodTrips`)
 - The meals count as on the way from when the quest is picked, so the shop buys that many fewer from players, and the cooks' Make orders shrink by as many
@@ -297,7 +297,7 @@ While food is low, the Merchant and an Adventurer go to a Plains village to trad
 ### The Dvergr Envoy
 
 - While food is low, the envoy gives the city 10 each of three Dvergr foods (`CityEnvoyTrade.Donations`). The city buys none
-- While food is enough, the city buys up to 10 of each with any coins, the 500 kept back included, until it holds 2 stacks (`CityEnvoyTrade.Purchases`)
+- While food is enough, the city buys up to 10 of each with any coins past the 480 kept for spice, the 500 kept back for food included, until it holds 2 stacks (`CityEnvoyTrade.Purchases`)
 - The envoy buys the same food as a Wandering Trader, by the same rule (`CityEnvoyTrade.Excess`)
 
 ## Taking Up a Profession for the Day
