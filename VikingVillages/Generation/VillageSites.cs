@@ -297,10 +297,9 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Checks whether a biome's farm can stand at a spot, the way the game checks a spot for a location, with the
-		/// biome's rules - its village's biome, the part of the biome, away from the world's start, every city and every
-		/// other farm, its
-		/// height above the water and how much the ground rises and falls across it, then the checks after that (see
-		/// PastDelta) - giving the first check it fails, for the log
+		/// biome's rules - its village's biome, the part of the biome, away from the world's start, every city, every
+		/// other farm and the Mistlands, its height above the water and how much the ground rises and falls across it,
+		/// then the checks after that (see PastDelta) - giving the first check it fails, for the log
 		/// </summary>
 		/// <param name="search">The biome's search</param>
 		/// <param name="spot">The spot, put at the ground's height</param>
@@ -331,6 +330,10 @@ namespace VikingVillages
 			if (!VillageSiteRules.FarFrom(seen, farms, FarmGap))
 			{
 				return(PortalSiteTally.Reason.NearFarm);
+			}
+			if (VillageSiteRules.NearMistlands(spot))
+			{
+				return(PortalSiteTally.Reason.NearMistlands);
 			}
 			spot.y = WorldGenerator.instance.GetHeight(spot.x, spot.z);
 			float altitude = spot.y - ZoneSystem.instance.m_waterLevel;

@@ -57,6 +57,48 @@ namespace VikingVillages
 		internal const float LooseDelta = VillagePortalSites.LooseTerrainDelta;
 
 		/// <summary>
+		/// How far a village keeps from the Mistlands, from its fence at its widest, and how far apart the ground around
+		/// it is looked at for them, in meters
+		/// </summary>
+		internal const float MistlandsGap = 100f;
+		private const float MistlandsStep = 10f;
+
+		/// <summary>
+		/// Checks whether a village's farm at a spot would stand too near the Mistlands (see MistlandsGap)
+		/// </summary>
+		/// <param name="spot">Where the farm would stand</param>
+		/// <returns>True when it would</returns>
+		internal static bool NearMistlands(Vector3 spot)
+		{
+			return(IsWithin(spot.x, spot.z, VillageFarmhouses.FenceRadiusGrown + MistlandsGap, (float x, float z) => WorldGenerator.instance.GetBiome(x, z) == Heightmap.Biome.Mistlands));
+		}
+
+		/// <summary>
+		/// Checks whether any point within a distance of a spot is of a kind, looking every MistlandsStep
+		/// </summary>
+		/// <param name="x">The spot's x</param>
+		/// <param name="z">The spot's z</param>
+		/// <param name="reach">The distance, in meters</param>
+		/// <param name="matches">Whether a point, by its x and z, is of the kind</param>
+		/// <returns>True when one is</returns>
+		internal static bool IsWithin(float x, float z, float reach, System.Func<float, float, bool> matches)
+		{
+			int side = Mathf.CeilToInt(reach / MistlandsStep);
+			for (int i = -side; i <= side; i++)
+			{
+				for (int j = -side; j <= side; j++)
+				{
+					Vector2 offset = Vector2.ClampMagnitude(new Vector2(i, j) * MistlandsStep, reach);
+					if (matches(x + offset.x, z + offset.y))
+					{
+						return(true);
+					}
+				}
+			}
+			return(false);
+		}
+
+		/// <summary>
 		/// Gets the rules a farm added to a biome is placed by - a Swamp farm's middle can stand just under the water, and
 		/// a Mountains farm stands at any height, anywhere in its biome, on ground more uneven than any other's
 		/// </summary>

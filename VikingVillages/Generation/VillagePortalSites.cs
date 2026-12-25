@@ -479,7 +479,7 @@ namespace VikingVillages
 		/// location - its biome area, height above the water, how much the ground rises and falls across it (see
 		/// TerrainDelta) and how far it is from the farms near it - for a village of the Plains or an easier biome (see
 		/// VillageCooking.BiomeAt) rather than the farm's own, and away from the world's start location (see
-		/// StartClearance) - giving the first check it fails, for the log
+		/// StartClearance) and the Mistlands (see VillageSiteRules.NearMistlands) - giving the first check it fails, for the log
 		/// </summary>
 		/// <param name="location">The farm's location</param>
 		/// <param name="biome">The biome it has to be in, or none for any a portal can lead to</param>
@@ -501,6 +501,10 @@ namespace VikingVillages
 			if (StartClearance.NearStart(spot))
 			{
 				return(PortalSiteTally.Reason.NearStart);
+			}
+			if (VillageSiteRules.NearMistlands(spot))
+			{
+				return(PortalSiteTally.Reason.NearMistlands);
 			}
 			spot.y = WorldGenerator.instance.GetHeight(spot.x, spot.z);
 			float altitude = spot.y - ZoneSystem.instance.m_waterLevel;

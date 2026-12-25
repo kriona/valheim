@@ -80,6 +80,20 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that ground of a kind is found anywhere within the distance, off to the side and out at its edge
+		/// included, and not past it
+		/// </summary>
+		[Fact]
+		public void FindsGroundWithinTheDistance()
+		{
+			Assert.True(VillageSiteRules.IsWithin(1000f, -500f, 152f, (float x, float z) => x >= 1151f));
+			Assert.False(VillageSiteRules.IsWithin(1000f, -500f, 152f, (float x, float z) => x >= 1153f));
+			Assert.True(VillageSiteRules.IsWithin(1000f, -500f, 152f, (float x, float z) => Vector2.Distance(new Vector2(x, z), new Vector2(1090f, -410f)) < 8f));
+			// Past the corner of the square around the spot, but not within the distance
+			Assert.False(VillageSiteRules.IsWithin(1000f, -500f, 152f, (float x, float z) => x >= 1120f && z >= -380f));
+		}
+
+		/// <summary>
 		/// Checks that a spot has to be the gap from every place, and any spot is far enough with no places
 		/// </summary>
 		[Fact]
