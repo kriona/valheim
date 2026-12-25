@@ -54,7 +54,8 @@ namespace DvergrBuildPieces
 
 		/// <summary>
 		/// What a curved wall's piece shows - the curve it's half of, which way the curve faces, and which half, or the
-		/// whole curve for the hammer's copy, and whether it's a curved beam's (see CurvedBeam)
+		/// whole curve for the hammer's copy, whether it's a curved beam's (see CurvedBeam), and whether it's a Dvergr Town
+		/// piece, made from the Dvergr towns' wall or pole (see TownWood)
 		/// </summary>
 		internal class Part
 		{
@@ -63,6 +64,7 @@ namespace DvergrBuildPieces
 			public int Mirror;
 			public bool Whole;
 			public bool Beam;
+			public bool Town;
 		}
 
 		/// <summary>
@@ -74,6 +76,7 @@ namespace DvergrBuildPieces
 			public readonly List<GameObject> Added = new List<GameObject>();
 			public readonly List<Collider> Disabled = new List<Collider>();
 			public readonly List<Transform> Untagged = new List<Transform>();
+			public readonly List<KeyValuePair<Transform, Vector3>> Scaled = new List<KeyValuePair<Transform, Vector3>>();
 		}
 
 		/// <summary>
@@ -108,11 +111,15 @@ namespace DvergrBuildPieces
 			List<int> mirrors = new List<int>();
 			Halves(part, halves, mirrors);
 			Transform root = gameObject.transform;
-			foreach (GameObject look in new GameObject[] { wear.m_new, wear.m_worn, wear.m_broken })
+			bool town = (part.Town && TownWood.ShapeCurved(gameObject, part, halves, mirrors, box, changes));
+			if (!town)
 			{
-				ShapeLook(root, look, part.Arc, part.Side, halves, mirrors, material, changes);
+				foreach (GameObject look in new GameObject[] { wear.m_new, wear.m_worn, wear.m_broken })
+				{
+					ShapeLook(root, look, part.Arc, part.Side, halves, mirrors, material, changes);
+				}
 			}
-			AddColliders(gameObject, box, part.Arc, part.Side, halves, mirrors, changes);
+			AddColliders(gameObject, box, (town ? TownWood.WallThickness : box.size.z), part.Arc, part.Side, halves, mirrors, changes);
 			MoveSnapPoints(root, part, changes);
 			if (wear.m_snow != null)
 			{
@@ -143,7 +150,7 @@ namespace DvergrBuildPieces
 
 		/// <summary>
 		/// Puts back what shaping a wall changed that the rest of undressing doesn't - its collider, its snap points, the
-		/// bounds of its snow, the colliders its support is worked out from and the renderers the game holds for it
+		/// size and bounds of its snow, the colliders its support is worked out from and the renderers the game holds for it
 		/// </summary>
 		/// <param name="gameObject">The wall</param>
 		/// <param name="changes">What shaping changed</param>
@@ -165,6 +172,14 @@ namespace DvergrBuildPieces
 				}
 			}
 			changes.Untagged.Clear();
+			foreach (KeyValuePair<Transform, Vector3> scaled in changes.Scaled)
+			{
+				if (scaled.Key != null)
+				{
+					scaled.Key.localScale = scaled.Value;
+				}
+			}
+			changes.Scaled.Clear();
 			WearNTear wear = gameObject.GetComponent<WearNTear>();
 			if (wear != null)
 			{
@@ -297,18 +312,19 @@ namespace DvergrBuildPieces
 		}
 
 		/// <summary>
-		/// Turns the wall's collider off and adds a box in each slat's place, as tall and thick as it, on the wall's layer
+		/// Turns the wall's collider off and adds a box in each slat's place, as tall as it, on the wall's layer
 		/// </summary>
 		/// <param name="gameObject">The wall</param>
 		/// <param name="box">The wall's collider</param>
+		/// <param name="thickness">How thick the boxes are, in meters</param>
 		/// <param name="arc">The curve</param>
 		/// <param name="side">+1 for slats facing the pole, -1 for cross boards facing it</param>
 		/// <param name="halves">Where each half shown sits in the wall's space</param>
 		/// <param name="mirrors">Which half each is, +1 for the first and -1 for the second</param>
 		/// <param name="changes">Gets the boxes and the turned off collider, or null to keep none</param>
-		private static void AddColliders(GameObject gameObject, BoxCollider box, CurveLayout arc, int side, List<CurveLayout.Pose> halves, List<int> mirrors, Changes changes)
+		private static void AddColliders(GameObject gameObject, BoxCollider box, float thickness, CurveLayout arc, int side, List<CurveLayout.Pose> halves, List<int> mirrors, Changes changes)
 		{
-			float width = arc.Width(box.center.z, box.size.z * 0.5f, side);
+			float width = arc.Width(box.center.z, thickness * 0.5f, side);
 			for (int h = 0; h < halves.Count; h++)
 			{
 				for (int segment = 0; segment < arc.SegmentsPerHalf; segment++)
@@ -320,7 +336,7 @@ namespace DvergrBuildPieces
 					holder.transform.localPosition = pose.Position;
 					holder.transform.localRotation = Quaternion.Euler(0f, pose.Yaw, 0f);
 					BoxCollider added = holder.AddComponent<BoxCollider>();
-					added.size = new Vector3(width, box.size.y, box.size.z);
+					added.size = new Vector3(width, box.size.y, thickness);
 					changes?.Added.Add(holder);
 				}
 			}

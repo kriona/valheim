@@ -46,9 +46,11 @@ namespace DvergrBuildPieces
 		/// <param name="piece">The piece, which may be inactive</param>
 		/// <param name="like">The icon it replaces, for its size and pixels per unit</param>
 		/// <param name="turn">How the piece is turned in the shot, which looks at it from the front</param>
+		/// <param name="least">How many meters the icon shows at least, so a piece smaller than that is drawn smaller, or
+		/// 0 to fill the icon with any piece</param>
 		/// <returns>The icon, or null without a screen to draw on, like on a dedicated server, or when it couldn't be
 		/// made</returns>
-		public static Sprite Make(GameObject piece, Sprite like, Quaternion turn)
+		public static Sprite Make(GameObject piece, Sprite like, Quaternion turn, float least = 0f)
 		{
 			if (piece == null || like == null || SystemInfo.graphicsDeviceType == GraphicsDeviceType.Null)
 			{
@@ -66,7 +68,7 @@ namespace DvergrBuildPieces
 				}
 				camera = new GameObject("DvergrBuildPieces icon camera");
 				light = new GameObject("DvergrBuildPieces icon light");
-				return(Shoot(stand, camera, light, like));
+				return(Shoot(stand, camera, light, like, least));
 			}
 			catch (Exception e)
 			{
@@ -137,14 +139,15 @@ namespace DvergrBuildPieces
 		/// <param name="cameraObject">An empty object to hold the camera</param>
 		/// <param name="lightObject">An empty object to hold the light</param>
 		/// <param name="like">The icon it replaces</param>
+		/// <param name="least">How many meters the icon shows at least</param>
 		/// <returns>The icon</returns>
-		private static Sprite Shoot(GameObject stand, GameObject cameraObject, GameObject lightObject, Sprite like)
+		private static Sprite Shoot(GameObject stand, GameObject cameraObject, GameObject lightObject, Sprite like, float least)
 		{
 			int width = Mathf.RoundToInt(like.rect.width);
 			int height = Mathf.RoundToInt(like.rect.height);
 			Bounds bounds = Bounds(stand);
 			float aspect = (float)width / height;
-			float across = Mathf.Max(bounds.size.y, bounds.size.x / aspect) * Margin;
+			float across = Mathf.Max(bounds.size.y, bounds.size.x / aspect, least) * Margin;
 			float distance = (across * 0.5f) / Mathf.Tan(FieldOfView * 0.5f * Mathf.Deg2Rad) + bounds.extents.z;
 
 			Camera camera = cameraObject.AddComponent<Camera>();

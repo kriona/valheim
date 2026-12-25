@@ -47,7 +47,7 @@ namespace DvergrBuildPieces
 			int solid = SolidWidth(pixels, width, height);
 			if (solid <= 0)
 			{
-				Plugin.Log.LogWarning("The Dvergr wood floor's texture " + source.name + " has no planks down its left side - the Dvergr wood pieces keep the floor's material");
+				Plugin.Log.LogWarning("The Dvergr wood texture " + source.name + " has no planks down its left side - the pieces drawn in it keep the game's material");
 				return(floor);
 			}
 			kept = (float)solid / width;
@@ -64,6 +64,96 @@ namespace DvergrBuildPieces
 				material.SetTexture("_BumpMap", Stretched(bump, bumpPixels, bumpSolid, true));
 			}
 			return(material);
+		}
+
+		/// <summary>
+		/// Makes a copy of a material whose texture has wood in one part, with that wood's color changed to a plank's
+		/// </summary>
+		/// <param name="game">The material</param>
+		/// <param name="wood">Where the wood lies in its texture, as texture coordinates</param>
+		/// <param name="plank">The plank's pixels</param>
+		/// <param name="scale">Set to what each of the wood's channels was multiplied by</param>
+		/// <returns>The copy, or the material itself without a screen to draw on, like on a dedicated server</returns>
+		public static Material Tinted(Material game, Rect wood, Color32[] plank, out Color scale)
+		{
+			scale = Color.white;
+			Texture source = game.mainTexture;
+			if (source == null || plank.Length == 0 || SystemInfo.graphicsDeviceType == GraphicsDeviceType.Null)
+			{
+				return(game);
+			}
+			Color32[] pixels = ReadPixels(source, source.width, source.height, false);
+			scale = Tint(pixels, source.width, source.height, wood, plank);
+			Texture2D texture = new Texture2D(source.width, source.height, TextureFormat.RGBA32, true, false);
+			texture.name = source.name + "_dark";
+			texture.wrapMode = source.wrapMode;
+			texture.filterMode = source.filterMode;
+			texture.anisoLevel = source.anisoLevel;
+			texture.SetPixels32(pixels);
+			texture.Apply(true, true);
+			Material material = new Material(game);
+			material.name = game.name + "_dark";
+			material.mainTexture = texture;
+			return(material);
+		}
+
+		/// <summary>
+		/// Scales the colors of part of a texture so their average is a plank's, keeping its grain and see-through
+		/// </summary>
+		/// <param name="pixels">The texture's pixels, a row at a time from the bottom, changed in place</param>
+		/// <param name="width">The texture's width</param>
+		/// <param name="height">The texture's height</param>
+		/// <param name="area">The part, as texture coordinates</param>
+		/// <param name="plank">The plank's pixels</param>
+		/// <returns>What each channel was multiplied by</returns>
+		internal static Color Tint(Color32[] pixels, int width, int height, Rect area, Color32[] plank)
+		{
+			Color from = Average(Region(pixels, width, height, area, out int _));
+			Color to = Average(plank);
+			float red = to.r / Mathf.Max(from.r, 0.001f);
+			float green = to.g / Mathf.Max(from.g, 0.001f);
+			float blue = to.b / Mathf.Max(from.b, 0.001f);
+			int x0 = Mathf.Clamp(Mathf.FloorToInt(area.xMin * width), 0, width - 1);
+			int x1 = Mathf.Clamp(Mathf.CeilToInt(area.xMax * width), x0 + 1, width);
+			int y0 = Mathf.Clamp(Mathf.FloorToInt(area.yMin * height), 0, height - 1);
+			int y1 = Mathf.Clamp(Mathf.CeilToInt(area.yMax * height), y0 + 1, height);
+			for (int y = y0; y < y1; y++)
+			{
+				for (int x = x0; x < x1; x++)
+				{
+					Color32 pixel = pixels[y * width + x];
+					pixel.r = (byte)Mathf.Clamp(Mathf.RoundToInt(pixel.r * red), 0, 255);
+					pixel.g = (byte)Mathf.Clamp(Mathf.RoundToInt(pixel.g * green), 0, 255);
+					pixel.b = (byte)Mathf.Clamp(Mathf.RoundToInt(pixel.b * blue), 0, 255);
+					pixels[y * width + x] = pixel;
+				}
+			}
+			return(new Color(red, green, blue));
+		}
+
+		/// <summary>
+		/// Averages the solid pixels among some
+		/// </summary>
+		/// <param name="pixels">The pixels</param>
+		/// <returns>Their average color, black when none is solid</returns>
+		private static Color Average(Color32[] pixels)
+		{
+			float red = 0f;
+			float green = 0f;
+			float blue = 0f;
+			int count = 0;
+			foreach (Color32 pixel in pixels)
+			{
+				if (pixel.a >= SolidAlpha)
+				{
+					red += pixel.r;
+					green += pixel.g;
+					blue += pixel.b;
+					count++;
+				}
+			}
+			float scale = 1f / (Mathf.Max(count, 1) * 255f);
+			return(new Color(red * scale, green * scale, blue * scale));
 		}
 
 		/// <summary>

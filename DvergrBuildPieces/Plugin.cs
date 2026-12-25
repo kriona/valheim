@@ -89,10 +89,11 @@ namespace DvergrBuildPieces
 
 		/// <summary>
 		/// Puts the Dvergr wood pieces on the hammer and the Dvergr pieces in their category, dresses those loaded
-		/// meanwhile, pushes out every loaded piece's meshes and gives pieces built like another that piece's snap points
-		/// as the mod is turned on, and takes them off the hammer, puts the Dvergr pieces back in their own categories,
-		/// puts every loaded one back to a wood piece, puts every piece's meshes back and takes the snap points away as
-		/// it's turned off
+		/// meanwhile, pushes out every loaded piece's meshes, gives the game's spiral staircases their drawn icons and its
+		/// hexagonal gate its Dvergr Town name, and gives pieces built like another that piece's snap points as the mod is
+		/// turned on, and takes them off the hammer, puts the Dvergr pieces back in their own categories, puts every loaded
+		/// one back to a wood piece, puts every piece's meshes and the game's icons and name back and takes the
+		/// snap points away as it's turned off
 		/// </summary>
 		/// <param name="on">Whether the mod is on</param>
 		private static void OnSwitched(bool on)
@@ -101,6 +102,7 @@ namespace DvergrBuildPieces
 			{
 				WarnIfUnplaceable();
 				DvergrPieces.AddToHammer();
+				HexagonalGate.Apply(true);
 				DvergrPieces.DressLoaded();
 				PieceDepth.ShiftAll();
 			}
@@ -109,8 +111,10 @@ namespace DvergrBuildPieces
 				DvergrCategory.PutBack();
 				DvergrPieces.RemoveFromHammer();
 				DvergrPieces.UndressAll();
+				HexagonalGate.Apply(false);
 				PieceDepth.RestoreAll();
 			}
+			SpiralIcons.Apply(on);
 			BorrowedSnapPoints.ApplyAll(on);
 			DvergrPieces.Refresh();
 		}

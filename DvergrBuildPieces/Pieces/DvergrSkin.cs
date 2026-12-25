@@ -64,8 +64,8 @@ namespace DvergrBuildPieces
 		}
 
 		/// <summary>
-		/// The renderers dressed, what shaping it as a curved wall or floor or a spiral staircase base changed, the piece's
-		/// name and cost before, and the name its door shows before when it's a door
+		/// The renderers dressed, what shaping it as a curved wall or floor, a spiral staircase base or a Dvergr Town
+		/// piece or adding a gate's metal bands changed, the piece's name and cost before, and the name its door shows before when it's a door
 		/// </summary>
 		private readonly List<Swapped> swapped = new List<Swapped>();
 		private CurvedWall.Changes curveChanges;
@@ -74,23 +74,36 @@ namespace DvergrBuildPieces
 		private string oldDoorName;
 
 		/// <summary>
+		/// The hit points it was given, how many times the game piece's they are or 0 when it keeps those, and the material
+		/// that set its support strength before, or null when it keeps it
+		/// </summary>
+		private float givenHealth;
+		private float healthScale;
+		private WearNTear.MaterialType? oldSupport;
+
+		/// <summary>
 		/// Dresses the piece it's on - as half of a curved wall when it's one, cut along the curve when it's a curved floor,
-		/// in its worn look's wood when it's weathered, shaped as a spiral staircase base when it's one, or its own parts in
-		/// the Dvergr material, in full detail far off (see FarDetail) - a spiral staircase base shows its full detail at
-		/// every distance already
+		/// in its worn look's wood when it's weathered, shaped as a spiral staircase base when it's one, under black
+		/// marble slabs when it's a roof, or its own parts in the Dvergr material, in full detail far off (see FarDetail) -
+		/// a spiral staircase base shows its full detail at every distance already
 		/// </summary>
 		/// <param name="material">The Dvergr material its wood takes, or null for a curved wall or floor that keeps the
 		/// game's wood</param>
+		/// <param name="replaces">The game material it takes the place of with the piece's meshes kept (see Recolor), or
+		/// null to lay planks along them</param>
 		/// <param name="weathered">Whether its new look shows its worn look's wood (see Weather)</param>
-		/// <param name="spiralBase">For a weathered spiral staircase base, +1 for the left and -1 for the right (see
+		/// <param name="spiralBase">For a spiral staircase base, +1 for the left and -1 for the right (see
 		/// SpiralBase), and 0 for any other piece</param>
 		/// <param name="curve">The half of a curved wall it shows (see CurvedWall), or null when it's not one</param>
 		/// <param name="floorSide">For a curved floor, +1 for the convex floor and -1 for the concave floor (see
 		/// CurvedFloor), and 0 for any other piece</param>
 		/// <param name="floorTurned">Whether a curved floor's planks are turned to run across the other way</param>
+		/// <param name="bands">The metal of the bands along its beams (see GateBands), or null when it has none</param>
+		/// <param name="townShape">The shape it has as a Dvergr Town piece (see TownWood), or null to keep its own</param>
+		/// <param name="roof">The roof it's shown as (see DvergrRoof), or null when it's not one</param>
 		/// <param name="name">The Dvergr piece's name</param>
 		/// <param name="resources">The Dvergr piece's cost</param>
-		public void Dress(Material material, bool weathered, int spiralBase, CurvedWall.Part curve, int floorSide, bool floorTurned, string name, Piece.Requirement[] resources)
+		public void Dress(Material material, Material replaces, bool weathered, int spiralBase, CurvedWall.Part curve, int floorSide, bool floorTurned, GateBands.Metals bands, TownShapes.Shape townShape, RoofShapes.Roof roof, string name,Piece.Requirement[] resources)
 		{
 			CurvedWall.Changes changes = new CurvedWall.Changes();
 			if (curve != null && CurvedWall.Shape(gameObject, curve, material, changes))
@@ -109,9 +122,12 @@ namespace DvergrBuildPieces
 					curveChanges = changes;
 				}
 			}
-			else if (weathered)
+			else if (weathered || spiralBase != 0)
 			{
-				Weather(gameObject, swapped);
+				if (weathered)
+				{
+					Weather(gameObject, swapped);
+				}
 				if (spiralBase != 0 && SpiralBase.Shape(gameObject, spiralBase, changes))
 				{
 					curveChanges = changes;
@@ -121,10 +137,29 @@ namespace DvergrBuildPieces
 					FarDetail.Keep(gameObject, swapped);
 				}
 			}
+			else if (replaces != null)
+			{
+				Recolor(gameObject, material, replaces, swapped);
+			}
+			else if (roof != null && DvergrRoof.Shape(gameObject, roof, material, swapped))
+			{
+				FarDetail.Keep(gameObject, swapped);
+			}
 			else
 			{
 				Swap(gameObject, material, swapped);
-				FarDetail.Keep(gameObject, swapped);
+				if (townShape != null && TownWood.Shape(gameObject, townShape, changes))
+				{
+					curveChanges = changes;
+				}
+				else
+				{
+					FarDetail.Keep(gameObject, swapped);
+				}
+				if (bands != null && GateBands.Add(gameObject, bands, changes))
+				{
+					curveChanges = changes;
+				}
 			}
 			Piece piece = GetComponent<Piece>();
 			if (piece != null)
@@ -136,6 +171,78 @@ namespace DvergrBuildPieces
 			}
 			oldDoorName = Rename(gameObject, name);
 			All.Add(this);
+		}
+
+		/// <summary>
+		/// Gives the piece its own hit points and support strength
+		/// </summary>
+		/// <remarks>
+		/// The game adds the world level's share to a piece's hit points as it wakes, which may be before or after this, so
+		/// they're scaled by how many times the game piece's they are, which comes out the same either way
+		/// </remarks>
+		/// <param name="gameHealth">The hit points of the game's prefab</param>
+		/// <param name="health">The hit points it has in place of those, or 0 to keep them</param>
+		/// <param name="support">The material that sets its support strength, or null to keep the game piece's</param>
+		public void Strengthen(float gameHealth, float health, WearNTear.MaterialType? support)
+		{
+			WearNTear wear = GetComponent<WearNTear>();
+			if (wear == null || (health <= 0f && support == null))
+			{
+				return;
+			}
+			if (health > 0f && gameHealth > 0f)
+			{
+				healthScale = health / gameHealth;
+				wear.m_health *= healthScale;
+				givenHealth = wear.m_health;
+			}
+			if (support != null)
+			{
+				oldSupport = wear.m_materialType;
+				wear.m_materialType = support.Value;
+			}
+			RefreshWear(wear);
+		}
+
+		/// <summary>
+		/// Puts back the hit points and support strength the piece had before, leaving hit points something else has set
+		/// since
+		/// </summary>
+		private void Weaken()
+		{
+			WearNTear wear = GetComponent<WearNTear>();
+			if (wear == null || (healthScale <= 0f && oldSupport == null))
+			{
+				return;
+			}
+			if (healthScale > 0f && wear.m_health == givenHealth)
+			{
+				wear.m_health /= healthScale;
+			}
+			if (oldSupport != null)
+			{
+				wear.m_materialType = oldSupport.Value;
+			}
+			healthScale = 0f;
+			oldSupport = null;
+			RefreshWear(wear);
+		}
+
+		/// <summary>
+		/// Has a piece that has already woken work out how worn it is and its support again, starting from its full support
+		/// as the game does when it wakes
+		/// </summary>
+		/// <param name="wear">The piece's wear</param>
+		private static void RefreshWear(WearNTear wear)
+		{
+			if (wear.m_nview == null || !wear.m_nview.IsValid() || wear.m_health <= 0f)
+			{
+				return;
+			}
+			wear.m_healthPercentage = Mathf.Clamp01(wear.m_nview.GetZDO().GetFloat(ZDOVars.s_health, wear.m_health) / wear.m_health);
+			wear.m_support = wear.GetMaxSupport();
+			wear.ClearCachedSupport();
+			wear.UpdateVisual(false);
 		}
 
 		/// <summary>
@@ -185,6 +292,7 @@ namespace DvergrBuildPieces
 			{
 				Rename(gameObject, oldDoorName);
 			}
+			Weaken();
 			All.Remove(this);
 			Destroy(this);
 			PieceDepth.Reshaped(gameObject);
@@ -192,13 +300,14 @@ namespace DvergrBuildPieces
 
 		/// <summary>
 		/// Puts back each renderer dressed - shown again when it was hidden, with its materials and mesh before - and each
-		/// LOD group's levels
+		/// LOD group's levels, the last changed first, so one changed twice ends as it was before both
 		/// </summary>
 		/// <param name="entries">The renderers dressed, emptied</param>
 		internal static void Restore(List<Swapped> entries)
 		{
-			foreach (Swapped entry in entries)
+			for (int i = entries.Count - 1; i >= 0; i--)
 			{
+				Swapped entry = entries[i];
 				if (entry.Group != null && entry.Lods != null)
 				{
 					entry.Group.SetLODs(entry.Lods);
@@ -307,9 +416,42 @@ namespace DvergrBuildPieces
 		}
 
 		/// <summary>
+		/// Swaps every wood material in a piece's renderers for another whose texture is laid out the same, keeping its
+		/// meshes - its inactive parts included
+		/// </summary>
+		/// <param name="gameObject">The piece</param>
+		/// <param name="material">The material its wood takes</param>
+		/// <param name="replaces">The only material swapped, or null to swap every wood material</param>
+		/// <param name="before">Gets each changed renderer with its materials before, or null to keep none</param>
+		public static void Recolor(GameObject gameObject, Material material, Material replaces, List<Swapped> before)
+		{
+			foreach (MeshRenderer renderer in gameObject.GetComponentsInChildren<MeshRenderer>(true))
+			{
+				Material[] materials = renderer.sharedMaterials;
+				Material[] changed = null;
+				for (int i = 0; i < materials.Length; i++)
+				{
+					if ((replaces != null) ? (materials[i] == replaces) : IsWood(new[] { materials[i] }))
+					{
+						if (changed == null)
+						{
+							changed = (Material[])materials.Clone();
+						}
+						changed[i] = material;
+					}
+				}
+				if (changed != null)
+				{
+					before?.Add(new Swapped { Renderer = renderer, Materials = materials });
+					renderer.sharedMaterials = changed;
+				}
+			}
+		}
+
+		/// <summary>
 		/// Gives a game piece's new look its worn look's materials - the Dvergr towns' corner stair is the Dvergr spiral
 		/// staircase in its worn wood - each renderer of the new look taking those of the renderer at the same place in
-		/// the worn look
+		/// the worn look, and fills its metal's patina (see SpiralMetal)
 		/// </summary>
 		/// <param name="gameObject">The game piece</param>
 		/// <param name="before">Gets each changed renderer with its materials before, or null to keep none</param>
@@ -332,6 +474,7 @@ namespace DvergrBuildPieces
 				before?.Add(new Swapped { Renderer = renderer, Materials = renderer.sharedMaterials });
 				renderer.sharedMaterials = wornRenderer.sharedMaterials;
 			}
+			SpiralMetal.Fill(gameObject, before);
 		}
 
 		/// <summary>

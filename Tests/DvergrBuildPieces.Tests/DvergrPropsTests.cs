@@ -22,7 +22,7 @@ namespace DvergrBuildPieces.Tests
 		[Fact]
 		public void EachGamePropIsOnePiece()
 		{
-			List<string> sources = DvergrPieces.Kinds.Select(kind => kind.Source).ToList();
+			List<string> sources = DvergrPieces.Kinds.Where(kind => !kind.Town).Select(kind => kind.Source).ToList();
 			foreach (DvergrPieces.Kind prop in Props())
 			{
 				Assert.Equal(1, sources.Count(source => source == prop.Source));

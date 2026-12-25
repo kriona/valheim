@@ -12,7 +12,8 @@ namespace DvergrBuildPieces.Tests
 		[InlineData("dvergrprops_stool")]
 		[InlineData("DvergrWoodBeam26")]
 		[InlineData("dverger_demister")]
-		public void TakesEitherSpellingInAnyCase(string prefab)
+		[InlineData("piece_hexagonal_door")]
+		public void TakesEitherSpellingInAnyCaseAndTheHexagonalGate(string prefab)
 		{
 			Assert.True(DvergrCategory.IsDvergr(prefab));
 		}

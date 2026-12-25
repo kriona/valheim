@@ -125,6 +125,7 @@ namespace DvergrBuildPieces
 			FindLikes(scene);
 			GameObject built = Object.Instantiate(source, holder, false);
 			built.name = kind.PrefabName;
+			SpiralMetal.FillProp(built, kind.Source, null);
 			Piece piece = built.GetComponent<Piece>();
 			if (piece == null)
 			{
@@ -137,7 +138,7 @@ namespace DvergrBuildPieces
 			}
 			piece.m_category = kind.Prop.Category;
 			piece.m_canBeRemoved = true;
-			piece.m_resources = Cost(scene, kind);
+			piece.m_resources = Cost(scene, kind.PrefabName, kind.Prop.Cost);
 			GameObject station = scene.GetPrefab(kind.Prop.Station);
 			piece.m_craftingStation = ((station != null) ? station.GetComponent<CraftingStation>() : null);
 			if (piece.m_craftingStation == null)
@@ -251,21 +252,22 @@ namespace DvergrBuildPieces
 		}
 
 		/// <summary>
-		/// Works out what a prop costs, leaving out any item the game doesn't have
+		/// Works out what a piece costs, leaving out any item the game doesn't have
 		/// </summary>
 		/// <param name="scene">The world's ZNetScene</param>
-		/// <param name="kind">The prop</param>
+		/// <param name="prefabName">The piece's prefab name, for the log</param>
+		/// <param name="cost">The items it costs</param>
 		/// <returns>The requirements</returns>
-		private static Piece.Requirement[] Cost(ZNetScene scene, DvergrPieces.Kind kind)
+		internal static Piece.Requirement[] Cost(ZNetScene scene, string prefabName, Price[] cost)
 		{
 			List<Piece.Requirement> requirements = new List<Piece.Requirement>();
-			foreach (Price price in kind.Prop.Cost)
+			foreach (Price price in cost)
 			{
 				GameObject item = scene.GetPrefab(price.Item);
 				ItemDrop drop = ((item != null) ? item.GetComponent<ItemDrop>() : null);
 				if (drop == null)
 				{
-					Plugin.Log.LogWarning(kind.PrefabName + " costs " + price.Item + ", which is missing - it's left out of the cost");
+					Plugin.Log.LogWarning(prefabName + " costs " + price.Item + ", which is missing - it's left out of the cost");
 					continue;
 				}
 				requirements.Add(new Piece.Requirement { m_resItem = drop, m_amount = price.Amount, m_recover = true });

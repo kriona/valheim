@@ -75,5 +75,28 @@ namespace DvergrBuildPieces.Tests
 			Assert.Equal(80, stretched[3].a);
 			Assert.Equal(200, stretched[3].g);
 		}
+
+		/// <summary>
+		/// Checks that tinting gives the wood the plank's average color with its grain and see-through kept, and leaves
+		/// the rest of the texture as it is
+		/// </summary>
+		[Fact]
+		public void TintsOnlyTheWood()
+		{
+			Color32[] pixels = new Color32[]
+			{
+				new Color32(90, 60, 30, 255), new Color32(90, 60, 30, 255), new Color32(90, 60, 30, 255), new Color32(90, 60, 30, 255),
+				new Color32(100, 80, 40, 255), new Color32(200, 160, 120, 255), new Color32(10, 10, 10, 0), new Color32(90, 60, 30, 255)
+			};
+			Color32[] plank = new Color32[] { new Color32(60, 60, 40, 255), new Color32(90, 60, 40, 255) };
+			PlankMaterial.Tint(pixels, 4, 2, Rect.MinMaxRect(0f, 0.5f, 0.75f, 1f), plank);
+			Assert.Equal(new Color32(50, 40, 20, 255), pixels[4]);
+			Assert.Equal(new Color32(100, 80, 60, 255), pixels[5]);
+			Assert.Equal(0, pixels[6].a);
+			foreach (int metal in new[] { 0, 1, 2, 3, 7 })
+			{
+				Assert.Equal(new Color32(90, 60, 30, 255), pixels[metal]);
+			}
+		}
 	}
 }

@@ -6,9 +6,11 @@ namespace DvergrBuildPieces
 {
 	/// <summary>
 	/// The Dvergr wood pieces - the game's wood beams, poles, walls, roof crosses, floors, stairs, ladder, door, gate and
-	/// shutter drawn in the planks of the Dvergr's wood floor, and the game's Dvergr spiral staircase in its worn wood,
+	/// shutter drawn in the planks of the Dvergr's wood floor, the game's shingle roofs in those planks under black marble
+	/// slabs, costing marble in place of tar (see DvergrRoof), and the game's Dvergr spiral staircase in its worn wood,
 	/// like the Dvergr towns' corner stair, built with the hammer from Yggdrasil wood in place of wood at a black forge -
-	/// and the game's Dvergr props built as they are (see DvergrProps)
+	/// and the game's Dvergr props built as they are (see DvergrProps) - with a Dvergr Town copy of each wood piece in the
+	/// tan wood of the game's new Dvergr spiral staircase (see TownCopies)
 	/// </summary>
 	/// <remarks>
 	/// What's placed is the game's own wood piece, marked in its ZDO with SkinKey, and dressed in the floor's planks and
@@ -30,7 +32,12 @@ namespace DvergrBuildPieces
 		/// whether a curved floor's planks are turned to run across the other way, whether it's a curved wall, beam or
 		/// floor in the game's wood rather than the Dvergr's (see Plugin.CurvedWoodPieces), the skin its ZDO is marked with (see
 		/// SkinKey), whether it's left off the hammer and kept only for those already built, what makes it a game prop
-		/// built as it is (see DvergrProps), the copy once built and the hash of the game's piece once found
+		/// built as it is (see DvergrProps), whether it's a Dvergr Town copy in tan wood (see TownCopies), for a Dvergr wood
+		/// piece that gets no such copy the prefab name of the tan piece that already is one, whether it's the hexagonal
+		/// gate, whose own planks are darkened (see HexagonalGate), whether metal bands run along its beams (see GateBands),
+		/// what a wood piece costs on top of its wood or null, the hit points it has in place of the game piece's or 0, the
+		/// material that sets its support strength in place of the game piece's or null, the copy once built and the hash of the game's piece
+		/// once found
 		/// </summary>
 		internal class Kind
 		{
@@ -51,14 +58,44 @@ namespace DvergrBuildPieces
 			public int Skin = DvergrFloorSkin;
 			public bool OffHammer;
 			public DvergrProps.Prop Prop;
+			public bool Town;
+			public string TownPiece;
+			public bool Hexagonal;
+			public bool Bands;
+			public DvergrProps.Price[] ExtraCost;
+			public float Health;
+			public WearNTear.MaterialType? Support;
 			public GameObject Prefab;
 			public int SourceHash;
+
+			/// <summary>
+			/// Makes another piece just like it, sharing what makes it a game prop
+			/// </summary>
+			/// <returns>The piece</returns>
+			public Kind Clone()
+			{
+				return((Kind)MemberwiseClone());
+			}
 		}
 
 		/// <summary>
-		/// The pieces, in the order the hammer lists them (see AddToHammer)
+		/// The planks a wood piece is drawn in - the game's material they're from, the pieces' material made from it (see
+		/// PlankMaterial), the pixels of the plank and how long each of its rows is, which the icons take (see
+		/// IconReskin), and the average color of its painted icons, or null to keep each as bright as the game's icon
 		/// </summary>
-		private static readonly Kind[] kinds = new Kind[]
+		private class Look
+		{
+			public Color? IconShade;
+			public Material Game;
+			public Material Planks;
+			public Color32[] Colors;
+			public int Width;
+		}
+
+		/// <summary>
+		/// The pieces, in the order the hammer lists them (see AddToHammer), with the Dvergr Town copies
+		/// </summary>
+		private static readonly Kind[] kinds = TownCopies.AddTo(new Kind[]
 		{
 			new Kind { Source = "wood_beam_1", PrefabName = "DvergrWoodBeam1", DisplayName = "Dvergr Wood Beam 1 m", Group = "beam", OneBoard = true },
 			new Kind { Source = "wood_beam", PrefabName = "DvergrWoodBeam", DisplayName = "Dvergr Wood Beam 2 m", Group = "beam", OneBoard = true },
@@ -70,10 +107,10 @@ namespace DvergrBuildPieces
 			new Kind { Source = "wood_beam_1", PrefabName = "CurvedWoodBeam2", DisplayName = "Wood Beam Curved 2 m", Group = "beam", CurveSide = 1, Beam = true, Arc = CurveLayout.Arc45, Wood = true, Skin = 66 },
 			new Kind { Source = "wood_beam", PrefabName = "CurvedWoodBeam", DisplayName = "Wood Beam Curved 4 m", Group = "beam", CurveSide = 1, Beam = true, Wood = true, Skin = 62 },
 			new Kind { Source = "wood_pole", PrefabName = "DvergrWoodPole", DisplayName = "Dvergr Wood Pole 1 m", Group = "pole", OneBoard = true },
-			new Kind { Source = "wood_pole2", PrefabName = "DvergrWoodPole2", DisplayName = "Dvergr Wood Pole 2 m", Group = "pole", OneBoard = true },
+			new Kind { Source = "wood_pole2", PrefabName = "DvergrWoodPole2", DisplayName = "Dvergr Wood Pole 2 m", Group = "pole", OneBoard = true, TownPiece = "DvergrPole" },
 			new Kind { Source = "wood_wall_quarter", PrefabName = "DvergrWoodWall1x1", DisplayName = "Dvergr Wood Wall 1x1", Group = "wall" },
 			new Kind { Source = "wood_wall_half", PrefabName = "DvergrWoodWallHalf", DisplayName = "Dvergr Wood Wall Half", Group = "wall" },
-			new Kind { Source = "woodwall", PrefabName = "DvergrWoodWall", DisplayName = "Dvergr Wood Wall", Group = "wall" },
+			new Kind { Source = "woodwall", PrefabName = "DvergrWoodWall", DisplayName = "Dvergr Wood Wall", Group = "wall", TownPiece = "DvergrWall" },
 			new Kind { Source = "wood_wall_roof_a", PrefabName = "DvergrWoodWall26", DisplayName = "Dvergr Wood Wall 26°", Group = "wall" },
 			new Kind { Source = "wood_wall_roof_45", PrefabName = "DvergrWoodWall45", DisplayName = "Dvergr Wood Wall 45°", Group = "wall" },
 			new Kind { Source = "wood_wall_roof_67_a", PrefabName = "DvergrWoodWall67", DisplayName = "Dvergr Wood Wall 67°", Group = "wall" },
@@ -95,6 +132,18 @@ namespace DvergrBuildPieces
 			new Kind { Source = "wood_wall_roof_top", PrefabName = "DvergrWoodRoofCross26", DisplayName = "Dvergr Wood Roof Cross 26°", Group = "roofcross" },
 			new Kind { Source = "wood_wall_roof_top_45", PrefabName = "DvergrWoodRoofCross45", DisplayName = "Dvergr Wood Roof Cross 45°", Group = "roofcross" },
 			new Kind { Source = "wood_wall_roof_top_67", PrefabName = "DvergrWoodRoofCross67", DisplayName = "Dvergr Wood Roof Cross 67°", Group = "roofcross" },
+			new Kind { Source = "darkwood_roof", PrefabName = "DvergrWoodRoof26", DisplayName = "Dvergr Wood Roof 26°", Group = "roof" },
+			new Kind { Source = "darkwood_roof_45", PrefabName = "DvergrWoodRoof45", DisplayName = "Dvergr Wood Roof 45°", Group = "roof" },
+			new Kind { Source = "darkwood_roof_67", PrefabName = "DvergrWoodRoof67", DisplayName = "Dvergr Wood Roof 67°", Group = "roof" },
+			new Kind { Source = "darkwood_roof_top", PrefabName = "DvergrWoodRoofRidge26", DisplayName = "Dvergr Wood Roof Ridge 26°", Group = "roof" },
+			new Kind { Source = "darkwood_roof_top_45", PrefabName = "DvergrWoodRoofRidge45", DisplayName = "Dvergr Wood Roof Ridge 45°", Group = "roof" },
+			new Kind { Source = "darkwood_roof_top_67", PrefabName = "DvergrWoodRoofRidge67", DisplayName = "Dvergr Wood Roof Ridge 67°", Group = "roof" },
+			new Kind { Source = "darkwood_roof_ocorner", PrefabName = "DvergrWoodRoofOuterCorner26", DisplayName = "Dvergr Wood Roof O-Corner 26°", Group = "roof" },
+			new Kind { Source = "darkwood_roof_ocorner_45", PrefabName = "DvergrWoodRoofOuterCorner45", DisplayName = "Dvergr Wood Roof O-Corner 45°", Group = "roof" },
+			new Kind { Source = "darkwood_roof_ocorner_67", PrefabName = "DvergrWoodRoofOuterCorner67", DisplayName = "Dvergr Wood Roof O-Corner 67°", Group = "roof" },
+			new Kind { Source = "darkwood_roof_icorner", PrefabName = "DvergrWoodRoofInnerCorner26", DisplayName = "Dvergr Wood Roof I-Corner 26°", Group = "roof" },
+			new Kind { Source = "darkwood_roof_icorner_45", PrefabName = "DvergrWoodRoofInnerCorner45", DisplayName = "Dvergr Wood Roof I-Corner 45°", Group = "roof" },
+			new Kind { Source = "darkwood_roof_icorner_67", PrefabName = "DvergrWoodRoofInnerCorner67", DisplayName = "Dvergr Wood Roof I-Corner 67°", Group = "roof" },
 			new Kind { Source = "wood_floor_1x1", PrefabName = "DvergrWoodFloor1x1", DisplayName = "Dvergr Wood Floor 1x1", Group = "floor" },
 			new Kind { Source = "wood_floor", PrefabName = "DvergrWoodFloor2x2", DisplayName = "Dvergr Wood Floor 2x2", Group = "floor" },
 			new Kind { Source = FloorPrefab, PrefabName = "DvergrWoodFloor2x2Prop", DisplayName = "Dvergr Wood Floor 2x2", Group = "floor", OffHammer = true, Prop = new DvergrProps.Prop { Cost = Pay("YggdrasilWood", 2), Category = Piece.PieceCategory.BuildingWorkbench, PlankIconFrom = "wood_floor" } },
@@ -109,13 +158,14 @@ namespace DvergrBuildPieces
 			new Kind { Source = "wood_stair", PrefabName = "DvergrWoodStairsPlanked", DisplayName = "Dvergr Wood Stairs", Group = "stairs", OffHammer = true },
 			new Kind { Source = "dvergrprops_wood_stair", PrefabName = "DvergrWoodStairs", DisplayName = "Dvergr Wood Stairs", Group = "stairs", Prop = new DvergrProps.Prop { Cost = Pay("YggdrasilWood", 2), Category = Piece.PieceCategory.BuildingWorkbench, PlankIconFrom = "wood_stair" } },
 			new Kind { Source = "piece_dvergr_spiralstair", PrefabName = "DvergrWoodSpiralStairsLeftWeathered", DisplayName = "Dvergr Wood Spiral Staircase Left", Group = "spiral", Weathered = true, OffHammer = true },
-			new Kind { Source = "dvergrtown_stair_corner_wood_left", PrefabName = "DvergrWoodSpiralStairsLeft", DisplayName = "Dvergr Wood Spiral Staircase Left", Group = "spiral", Prop = new DvergrProps.Prop { Cost = Pay("YggdrasilWood", 5, "Copper", 2), Category = Piece.PieceCategory.BuildingWorkbench, SnapsFrom = "piece_dvergr_spiralstair", DescriptionFrom = "piece_dvergr_spiralstair_right", KeepsDetail = true } },
-			new Kind { Source = "piece_dvergr_spiralstair_right", PrefabName = "DvergrWoodSpiralStairsRight", DisplayName = "Dvergr Wood Spiral Staircase Right", Group = "spiral", Weathered = true, MirroredIcon = true },
+			new Kind { Source = "dvergrtown_stair_corner_wood_left", PrefabName = "DvergrWoodSpiralStairsLeft", DisplayName = "Dvergr Wood Spiral Staircase Left", Group = "spiral", TownPiece = "piece_dvergr_spiralstair", Prop = new DvergrProps.Prop { Cost = Pay("YggdrasilWood", 5, "Copper", 2), Category = Piece.PieceCategory.BuildingWorkbench, SnapsFrom = "piece_dvergr_spiralstair", DescriptionFrom = "piece_dvergr_spiralstair_right", KeepsDetail = true } },
+			new Kind { Source = "piece_dvergr_spiralstair_right", PrefabName = "DvergrWoodSpiralStairsRight", DisplayName = "Dvergr Wood Spiral Staircase Right", Group = "spiral", Weathered = true, MirroredIcon = true, TownPiece = "piece_dvergr_spiralstair_right" },
 			new Kind { Source = "piece_dvergr_spiralstair", PrefabName = "DvergrWoodSpiralStairsBaseLeft", DisplayName = "Dvergr Wood Spiral Staircase Base Left", Group = "spiral", Weathered = true, SpiralBase = 1, Skin = 70 },
 			new Kind { Source = "piece_dvergr_spiralstair_right", PrefabName = "DvergrWoodSpiralStairsBaseRight", DisplayName = "Dvergr Wood Spiral Staircase Base Right", Group = "spiral", Weathered = true, SpiralBase = -1, MirroredIcon = true, Skin = 72 },
 			new Kind { Source = "wood_stepladder", PrefabName = "DvergrWoodLadder", DisplayName = "Dvergr Wood Ladder", Group = "ladder" },
 			new Kind { Source = "wood_door", PrefabName = "DvergrWoodDoor", DisplayName = "Dvergr Wood Door", Group = "door" },
-			new Kind { Source = "wood_gate", PrefabName = "DvergrWoodGate", DisplayName = "Dvergr Wood Gate", Group = "gate" },
+			new Kind { Source = "wood_gate", PrefabName = "DvergrWoodGate", DisplayName = "Dvergr Wood Gate", Group = "gate", Bands = true, ExtraCost = Pay("Copper", 1), Health = 1000f, Support = WearNTear.MaterialType.HardWood },
+			new Kind { Source = HexagonalGate.PrefabName, PrefabName = "DvergrWoodHexagonalGate", DisplayName = "Dvergr Wood Hexagonal Gate", Group = "gate", Hexagonal = true, TownPiece = HexagonalGate.PrefabName },
 			new Kind { Source = "wood_window", PrefabName = "DvergrWoodShutter", DisplayName = "Dvergr Wood Shutter", Group = "shutter" },
 			new Kind { Source = "piece_dvergr_wood_wall", PrefabName = "DvergrWall", Group = TanGroup, Prop = new DvergrProps.Prop { Cost = Pay("YggdrasilWood", 5), Category = Piece.PieceCategory.BuildingWorkbench } },
 			new Kind { Source = "dvergrprops_wood_wall", PrefabName = "DvergrWoodWall4x4", DisplayName = "Dvergr Wood Wall 4x4", Group = TanGroup, Prop = new DvergrProps.Prop { Cost = Pay("YggdrasilWood", 10), Category = Piece.PieceCategory.BuildingWorkbench } },
@@ -135,21 +185,22 @@ namespace DvergrBuildPieces
 			new Kind { Source = "dvergrprops_crate", PrefabName = "DvergrCrate", DisplayName = "Dvergr Crate", Group = "chest", Prop = new DvergrProps.Prop { Cost = Pay("YggdrasilWood", 4), ChestWidth = 3, ChestHeight = 2 } },
 			new Kind { Source = "TreasureChest_dvergrtower", PrefabName = "DvergrChest", DisplayName = "Dvergr Chest", Group = "chest", Prop = new DvergrProps.Prop { Cost = Pay("YggdrasilWood", 10, "Copper", 2), DrawnIcon = true, ChestSizeFrom = "piece_chest", PlaceEffectFrom = "piece_chest" } },
 			new Kind { Source = "TreasureChest_dvergrtown", PrefabName = "DvergrChestLarge", DisplayName = "Large Dvergr Chest", Group = "chest", Prop = new DvergrProps.Prop { Cost = Pay("YggdrasilWood", 10, "Copper", 6), DrawnIcon = true, ChestSizeFrom = "piece_chest_blackmetal", PlaceEffectFrom = "piece_chest_blackmetal" } }
-		};
+		});
 
 		/// <summary>
-		/// The group of the Dvergr towns' pieces in their bright wood, listed together after the last of the Dvergr wood
-		/// pieces on the hammer, and the game's own pieces in that wood, moved to follow them
+		/// The group of the Dvergr towns' pieces in their tan wood and the Dvergr Town copies, listed together after the
+		/// last of the Dvergr wood pieces on the hammer, and the game's own pieces in that wood that no Dvergr wood piece
+		/// matches, moved to follow them
 		/// </summary>
 		internal const string TanGroup = "tan";
-		private static readonly string[] TanGamePieces = { "piece_dvergr_stake_wall", "piece_dvergr_sharpstakes" };
+		internal static readonly string[] TanGamePieces = { "piece_dvergr_stake_wall", "piece_dvergr_sharpstakes" };
 
 		/// <summary>
 		/// The game's piece the Dvergr wood pieces follow on the hammer, the crystal wall, and the piece they go just before
 		/// when it's missing, the hexagonal gate
 		/// </summary>
 		private const string DvergrWoodAfter = "crystal_wall_1x1";
-		private const string DvergrWoodBefore = "piece_hexagonal_door";
+		private const string DvergrWoodBefore = HexagonalGate.PrefabName;
 
 		/// <summary>
 		/// The game's Dvergr pieces moved to just before another of the game's pieces while the tan group is on the hammer,
@@ -195,10 +246,19 @@ namespace DvergrBuildPieces
 		internal const int DvergrFloorSkin = 1;
 
 		/// <summary>
-		/// The Dvergr's wood floor and its material, which the pieces take
+		/// The Dvergr's wood floor and its material, which the Dvergr wood pieces take, and the Dvergr spiral staircase and
+		/// its material, the same planks in tan, which the Dvergr Town copies take
 		/// </summary>
 		private const string FloorPrefab = "dvergrprops_wood_floor";
 		private const string FloorMaterial = "spiralstariworn_mat";
+		private const string TownPrefab = "piece_dvergr_spiralstair";
+		private const string TownMaterial = "spiralstair_mat";
+
+		/// <summary>
+		/// The average color of the Dvergr Town copies' painted icons, which is that of the icons drawn from their models,
+		/// like the curved walls' (see IconRender), so all of them show the same tan
+		/// </summary>
+		private static readonly Color TownIconShade = new Color(0.58f, 0.418f, 0.314f);
 
 		/// <summary>
 		/// The plank the floor's top shows, in its texture - its grain running along u from FloorPlankU0 to FloorPlankU1,
@@ -217,17 +277,22 @@ namespace DvergrBuildPieces
 		/// </summary>
 		private const string CostItem = "YggdrasilWood";
 		private const string WoodItem = "Wood";
+
+		/// <summary>
+		/// The item a roof costs in place of the shingle roofs' tar, and the tar
+		/// </summary>
+		private const string MarbleItem = "BlackMarble";
+		private const string TarItem = "Tar";
+
 		private const string StationPrefab = "blackforge";
 		private const string HammerPrefab = "Hammer";
 
 		/// <summary>
-		/// The pieces' material, made from the floor's (see PlankMaterial), the pixels of the plank the floor shows and how
-		/// long each of its rows is, which the icons take (see IconReskin), where the copies sit, inactive and kept across
+		/// The Dvergr wood pieces' planks and the Dvergr Town copies', where the pieces' copies sit, inactive and kept across
 		/// worlds, and the hammer's list of pieces
 		/// </summary>
-		private static Material planks;
-		private static Color32[] plankColors;
-		private static int plankWidth;
+		private static Look darkLook;
+		private static Look townLook;
 		private static GameObject prefabHolder;
 		private static PieceTable hammer;
 
@@ -247,16 +312,25 @@ namespace DvergrBuildPieces
 		/// <param name="scene">The world's ZNetScene, as it wakes</param>
 		public static void Register(ZNetScene scene)
 		{
-			if (planks == null)
+			if (darkLook == null)
 			{
-				Material found = FindFloorMaterial(scene);
-				if (found == null)
+				Look look = MakeLook(scene, FloorPrefab, FloorMaterial, out float kept);
+				if (look == null)
 				{
 					Plugin.Log.LogWarning("Couldn't make the Dvergr wood pieces - " + FloorPrefab + " has no " + FloorMaterial);
 					return;
 				}
-				Rect plank = Rect.MinMaxRect(FloorPlankU0, FloorPlankVMid - FloorPlankVHalf, FloorPlankU1, FloorPlankVMid + FloorPlankVHalf);
-				planks = PlankMaterial.Make(found, plank, out float kept, out plankColors, out plankWidth);
+				darkLook = look;
+				// The tan planks lie where the floor's do in their texture, so both share the area
+				townLook = MakeLook(scene, TownPrefab, TownMaterial, out float _);
+				if (townLook == null)
+				{
+					Plugin.Log.LogWarning("Couldn't make the Dvergr Town pieces - " + TownPrefab + " has no " + TownMaterial);
+				}
+				else
+				{
+					townLook.IconShade = TownIconShade;
+				}
 				DvergrSkin.Plank = new PlankMapping.Area
 				{
 					U0 = FloorPlankU0 / kept,
@@ -267,6 +341,11 @@ namespace DvergrBuildPieces
 					VPerMeter = 1f / FloorMetersPerUnit
 				};
 			}
+			HexagonalGate.Find(scene, darkLook.Colors);
+			SpiralMetal.Find(scene);
+			GateBands.Find(scene);
+			TownWood.Find(scene);
+			DvergrRoof.Find(scene);
 			int built = 0;
 			foreach (Kind kind in kinds)
 			{
@@ -282,8 +361,11 @@ namespace DvergrBuildPieces
 			}
 			if (built > 0)
 			{
-				Plugin.Log.LogInfo("Made " + built + " Dvergr wood pieces in " + planks.name + ", with " + DvergrSkin.PlankMeshCount + " meshes laid with planks");
+				Plugin.Log.LogInfo("Made " + built + " Dvergr pieces in " + darkLook.Planks.name + ((townLook != null) ? " and " + townLook.Planks.name : "") + ", with " + DvergrSkin.PlankMeshCount + " meshes laid with planks");
 			}
+			SpiralIcons.Draw(scene);
+			SpiralIcons.Apply(ModSwitch.IsOn);
+			HexagonalGate.Apply(ModSwitch.IsOn);
 			hammer = FindHammer(scene);
 			// The hammer is kept across worlds, so pieces an admin had on it in the last are taken off again
 			Sync();
@@ -369,7 +451,8 @@ namespace DvergrBuildPieces
 		private static GameObject Build(ZNetScene scene, Kind kind)
 		{
 			GameObject source = scene.GetPrefab(kind.Source);
-			if (source == null || (kind.Prop == null && source.GetComponent<Piece>() == null))
+			Look look = LookOf(kind);
+			if (source == null || look == null || (kind.Prop == null && source.GetComponent<Piece>() == null))
 			{
 				return(null);
 			}
@@ -382,6 +465,10 @@ namespace DvergrBuildPieces
 			if (kind.Prop != null)
 			{
 				GameObject prop = DvergrProps.Build(scene, kind, source, prefabHolder.transform);
+				if (prop != null && kind.Town)
+				{
+					DvergrSkin.Recolor(prop, look.Game, null, null);
+				}
 				if (prop != null && kind.Prop.PlankIconFrom != null)
 				{
 					ReskinIcon(scene, kind, prop.GetComponent<Piece>());
@@ -392,7 +479,7 @@ namespace DvergrBuildPieces
 			built.name = kind.PrefabName;
 			if (kind.CurveSide != 0)
 			{
-				if (!CurvedWall.Shape(built, new CurvedWall.Part { Arc = kind.Arc, Side = kind.CurveSide, Whole = true, Beam = kind.Beam }, (kind.Wood ? null : planks), null))
+				if (!CurvedWall.Shape(built, new CurvedWall.Part { Arc = kind.Arc, Side = kind.CurveSide, Whole = true, Beam = kind.Beam, Town = kind.Town }, (kind.Wood ? null : look.Planks), null))
 				{
 					Plugin.Log.LogWarning("Couldn't make " + kind.PrefabName + " - " + kind.Source + " isn't built the way a curve needs");
 					Object.Destroy(built);
@@ -403,7 +490,7 @@ namespace DvergrBuildPieces
 			{
 				if (!kind.Wood)
 				{
-					DvergrSkin.Swap(built, planks, null);
+					DvergrSkin.Swap(built, look.Planks, null);
 					FarDetail.Keep(built, null);
 				}
 				if (!CurvedFloor.Cut(built, kind.FloorSide, kind.FloorTurned, null))
@@ -413,9 +500,12 @@ namespace DvergrBuildPieces
 					return(null);
 				}
 			}
-			else if (kind.Weathered)
+			else if (kind.Weathered || kind.SpiralBase != 0)
 			{
-				DvergrSkin.Weather(built, null);
+				if (kind.Weathered)
+				{
+					DvergrSkin.Weather(built, null);
+				}
 				if (kind.SpiralBase != 0 && !SpiralBase.Shape(built, kind.SpiralBase, null))
 				{
 					Plugin.Log.LogWarning("Couldn't make " + kind.PrefabName + " - " + kind.Source + "'s meshes couldn't be shaped as a spiral staircase base");
@@ -423,10 +513,33 @@ namespace DvergrBuildPieces
 					return(null);
 				}
 			}
+			else if (kind.Hexagonal)
+			{
+				if (HexagonalGate.Dark == null)
+				{
+					Plugin.Log.LogWarning("Couldn't make " + kind.PrefabName + " - " + kind.Source + "'s material is missing");
+					Object.Destroy(built);
+					return(null);
+				}
+				DvergrSkin.Recolor(built, HexagonalGate.Dark, HexagonalGate.Game, null);
+			}
+			else if (RoofShapes.Of(kind.Source) != null && DvergrRoof.Shape(built, RoofShapes.Of(kind.Source), look.Planks, null))
+			{
+				FarDetail.Keep(built, null);
+			}
 			else
 			{
-				DvergrSkin.Swap(built, planks, null);
-				FarDetail.Keep(built, null);
+				DvergrSkin.Swap(built, look.Planks, null);
+				TownShapes.Shape shape = TownShapeOf(kind);
+				if (shape == null || !TownWood.Shape(built, shape, null))
+				{
+					FarDetail.Keep(built, null);
+				}
+				GateBands.Metals bands = GateBands.MetalsOf(kind);
+				if (bands != null)
+				{
+					GateBands.Add(built, bands, null);
+				}
 			}
 			Piece piece = built.GetComponent<Piece>();
 			piece.m_name = kind.DisplayName;
@@ -450,15 +563,35 @@ namespace DvergrBuildPieces
 			}
 			else if (kind.CurveSide != 0)
 			{
-				icon = IconRender.Make(built, piece.m_icon, CurveView(kind.Arc, kind.CurveSide));
+				icon = IconReskin.Shaded(TownWood.DrawIcon(built, piece.m_icon, CurveView(kind.Arc, kind.CurveSide), 0f), (kind.Wood ? null : look.IconShade));
 			}
 			else if (kind.FloorSide != 0)
 			{
-				icon = IconRender.Make(built, piece.m_icon, FloorView());
+				icon = IconReskin.Shaded(IconRender.Make(built, piece.m_icon, FloorView()), (kind.Wood ? null : look.IconShade));
+			}
+			else if (kind.Hexagonal)
+			{
+				icon = IconReskin.MakeTinted(piece.m_icon, HexagonalGate.DarkScale);
+			}
+			else if (kind.Bands)
+			{
+				icon = GateBands.DrawIcon(scene, built, GateBands.MetalsOf(kind));
+			}
+			else if (RoofShapes.Of(kind.Source) != null)
+			{
+				icon = IconRender.Make(built, piece.m_icon, RoofView);
+			}
+			else if (kind.Town && kind.Source == "wood_wall_half")
+			{
+				icon = TownWood.MakeHalfIcon(scene);
+			}
+			else if (IsFlatWall(kind) || (kind.Town && kind.Source == "wood_pole"))
+			{
+				icon = IconReskin.Shaded(TownWood.DrawIcon(built, piece.m_icon, WallView, WallIconMeters), look.IconShade);
 			}
 			if (icon == null && !kind.Wood)
 			{
-				icon = IconReskin.Make(piece.m_icon, plankColors, plankWidth, kind.OneBoard);
+				icon = IconReskin.Make(piece.m_icon, look.Colors, look.Width, kind.OneBoard, look.IconShade);
 			}
 			if (icon != null)
 			{
@@ -478,7 +611,7 @@ namespace DvergrBuildPieces
 		{
 			GameObject wood = scene.GetPrefab(kind.Prop.PlankIconFrom);
 			Piece woodPiece = ((wood != null) ? wood.GetComponent<Piece>() : null);
-			Sprite icon = ((woodPiece != null && woodPiece.m_icon != null) ? IconReskin.Make(woodPiece.m_icon, plankColors, plankWidth, false) : null);
+			Sprite icon = ((woodPiece != null && woodPiece.m_icon != null) ? IconReskin.Make(woodPiece.m_icon, LookOf(kind).Colors, LookOf(kind).Width, false, LookOf(kind).IconShade) : null);
 			if (icon == null)
 			{
 				Plugin.Log.LogWarning(kind.PrefabName + " shows the icon of " + kind.Prop.PlankIconFrom + " in Dvergr planks, which couldn't be made - it keeps its own");
@@ -488,7 +621,8 @@ namespace DvergrBuildPieces
 		}
 
 		/// <summary>
-		/// Has a Dvergr piece's copy cost Yggdrasil wood in place of wood and need the black forge
+		/// Has a Dvergr piece's copy cost Yggdrasil wood in place of wood, and for a roof, black marble in place of tar, with
+		/// anything it costs on top, and need the black forge
 		/// </summary>
 		/// <remarks>
 		/// The copy's requirements are its own, since Instantiate copies them with the piece
@@ -498,21 +632,16 @@ namespace DvergrBuildPieces
 		/// <param name="piece">Its copy's piece</param>
 		private static void CostDvergr(ZNetScene scene, Kind kind, Piece piece)
 		{
-			GameObject cost = scene.GetPrefab(CostItem);
-			ItemDrop costItem = ((cost != null) ? cost.GetComponent<ItemDrop>() : null);
-			if (costItem != null)
+			ReplaceCost(scene, kind, piece, WoodItem, CostItem);
+			if (RoofShapes.Of(kind.Source) != null)
 			{
-				foreach (Piece.Requirement requirement in piece.m_resources)
-				{
-					if (requirement.m_resItem != null && requirement.m_resItem.name == WoodItem)
-					{
-						requirement.m_resItem = costItem;
-					}
-				}
+				ReplaceCost(scene, kind, piece, TarItem, MarbleItem);
 			}
-			else
+			if (kind.ExtraCost != null)
 			{
-				Plugin.Log.LogWarning(kind.PrefabName + " costs wood - the " + CostItem + " item is missing");
+				List<Piece.Requirement> resources = new List<Piece.Requirement>(piece.m_resources);
+				resources.AddRange(DvergrProps.Cost(scene, kind.PrefabName, kind.ExtraCost));
+				piece.m_resources = resources.ToArray();
 			}
 			GameObject forge = scene.GetPrefab(StationPrefab);
 			CraftingStation station = ((forge != null) ? forge.GetComponent<CraftingStation>() : null);
@@ -527,13 +656,73 @@ namespace DvergrBuildPieces
 		}
 
 		/// <summary>
-		/// Finds the Dvergr wood floor's material
+		/// Has a piece's copy cost one item in place of another, as many of it
 		/// </summary>
 		/// <param name="scene">The world's ZNetScene</param>
-		/// <returns>The material, or null when the floor or its material is missing</returns>
-		private static Material FindFloorMaterial(ZNetScene scene)
+		/// <param name="kind">The piece</param>
+		/// <param name="piece">Its copy's piece</param>
+		/// <param name="replaced">The prefab name of the item replaced</param>
+		/// <param name="paid">The prefab name of the item it costs instead</param>
+		private static void ReplaceCost(ZNetScene scene, Kind kind, Piece piece, string replaced, string paid)
 		{
-			GameObject prefab = scene.GetPrefab(FloorPrefab);
+			GameObject cost = scene.GetPrefab(paid);
+			ItemDrop costItem = ((cost != null) ? cost.GetComponent<ItemDrop>() : null);
+			if (costItem == null)
+			{
+				Plugin.Log.LogWarning(kind.PrefabName + " costs " + replaced + " - the " + paid + " item is missing");
+				return;
+			}
+			foreach (Piece.Requirement requirement in piece.m_resources)
+			{
+				if (requirement.m_resItem != null && requirement.m_resItem.name == replaced)
+				{
+					requirement.m_resItem = costItem;
+				}
+			}
+		}
+
+		/// <summary>
+		/// The planks a piece is drawn in
+		/// </summary>
+		/// <param name="kind">The piece</param>
+		/// <returns>The planks, or null when the game's material they're made from is missing</returns>
+		private static Look LookOf(Kind kind)
+		{
+			return(kind.Town ? townLook : darkLook);
+		}
+
+		/// <summary>
+		/// Makes planks from a game prefab's material
+		/// </summary>
+		/// <param name="scene">The world's ZNetScene</param>
+		/// <param name="prefabName">The prefab's name</param>
+		/// <param name="materialName">The material's name</param>
+		/// <param name="kept">Set to how much of the game texture's width the planks' texture holds (see PlankMaterial.Make)</param>
+		/// <returns>The planks, or null when the prefab or its material is missing</returns>
+		private static Look MakeLook(ZNetScene scene, string prefabName, string materialName, out float kept)
+		{
+			kept = 1f;
+			Material found = FindMaterial(scene, prefabName, materialName);
+			if (found == null)
+			{
+				return(null);
+			}
+			Rect plank = Rect.MinMaxRect(FloorPlankU0, FloorPlankVMid - FloorPlankVHalf, FloorPlankU1, FloorPlankVMid + FloorPlankVHalf);
+			Look look = new Look { Game = found };
+			look.Planks = PlankMaterial.Make(found, plank, out kept, out look.Colors, out look.Width);
+			return(look);
+		}
+
+		/// <summary>
+		/// Finds a material a game prefab is drawn in
+		/// </summary>
+		/// <param name="scene">The world's ZNetScene</param>
+		/// <param name="prefabName">The prefab's name</param>
+		/// <param name="materialName">The material's name</param>
+		/// <returns>The material, or null when the prefab or its material is missing</returns>
+		internal static Material FindMaterial(ZNetScene scene, string prefabName, string materialName)
+		{
+			GameObject prefab = scene.GetPrefab(prefabName);
 			if (prefab == null)
 			{
 				return(null);
@@ -542,7 +731,7 @@ namespace DvergrBuildPieces
 			{
 				foreach (Material material in renderer.sharedMaterials)
 				{
-					if (material != null && material.name == FloorMaterial)
+					if (material != null && material.name == materialName)
 					{
 						return(material);
 					}
@@ -572,8 +761,8 @@ namespace DvergrBuildPieces
 		/// Puts the pieces on the hammer that are buildable (see Buildable), each piece whose game piece the hammer has -
 		/// the Dvergr wood pieces together after the game's crystal wall (see DvergrWoodAnchor), the curved pieces in the
 		/// game's wood after the last of the game's pieces in their group, and the groups only of props at the end. The
-		/// tan group follows the last of the Dvergr wood pieces, with the game's pieces in its wood moved after it (see
-		/// MoveTanGamePieces). The game's props aren't on the hammer, so another mod's entries for them are taken off
+		/// tan group follows the last of the Dvergr wood pieces in the same order as those, with the game's pieces in its
+		/// wood moved in among it (see ArrangeTan). The game's props aren't on the hammer, so another mod's entries for them are taken off
 		/// (see DvergrProps.HideOthers)
 		/// </summary>
 		public static void AddToHammer()
@@ -599,10 +788,9 @@ namespace DvergrBuildPieces
 				}
 			}
 			Place(IsDvergrWood, DvergrWoodAnchor(), ref added);
-			int tan = Place(kind => kind.Group == TanGroup, LastDvergrWood(), ref added);
-			if (tan >= 0)
+			if (Place(kind => kind.Group == TanGroup, LastDvergrWood(), ref added) >= 0)
 			{
-				MoveTanGamePieces(tan);
+				ArrangeTan();
 				MoveGamePiecesBefore();
 			}
 			foreach (string group in groups)
@@ -740,39 +928,35 @@ namespace DvergrBuildPieces
 		}
 
 		/// <summary>
-		/// Moves the game's pieces in the tan group's wood to follow the group, noting the piece each came after before,
-		/// leaving out the mod's pieces, to put them back (see PutBackTanGamePieces)
+		/// Puts the tan pieces on the hammer together after the last of the Dvergr wood pieces, or at the end when there's
+		/// none, in the same order as those (see TownCopies.Order) - the game's pieces in the tan wood moved in among the
+		/// group, noting the piece each came after before, leaving out the mod's pieces, to put them back (see
+		/// PutBackTanGamePieces)
 		/// </summary>
-		/// <param name="after">The index of the tan group's last piece</param>
-		private static void MoveTanGamePieces(int after)
+		private static void ArrangeTan()
 		{
+			int last = LastDvergrWood();
+			GameObject anchor = ((last >= 0) ? hammer.m_pieces[last] : null);
 			List<GameObject> pieces = new List<GameObject>();
-			foreach (string name in TanGamePieces)
+			foreach (string name in TownCopies.Order(kinds, TanGamePieces))
 			{
-				GameObject piece = hammer.m_pieces.Find(entry => entry != null && entry.name == name);
-				if (piece != null)
+				Kind kind = System.Array.Find(kinds, entry => entry.PrefabName == name);
+				int at = hammer.m_pieces.FindIndex(entry => entry != null && ((kind != null) ? (entry == kind.Prefab) : (entry.name == name)));
+				if (at < 0)
 				{
-					pieces.Add(piece);
+					continue;
 				}
-			}
-			foreach (GameObject piece in pieces)
-			{
-				if (!movedGamePieces.Exists(entry => entry.Key == piece))
+				GameObject piece = hammer.m_pieces[at];
+				if (kind == null && !movedGamePieces.Exists(entry => entry.Key == piece))
 				{
-					movedGamePieces.Add(new KeyValuePair<GameObject, GameObject>(piece, GamePieceBefore(hammer.m_pieces.IndexOf(piece))));
+					movedGamePieces.Add(new KeyValuePair<GameObject, GameObject>(piece, GamePieceBefore(at)));
 				}
-			}
-			foreach (GameObject piece in pieces)
-			{
-				int at = hammer.m_pieces.IndexOf(piece);
+				// Taken off one at a time, so the piece noted for each is one that's back in place before it is
 				hammer.m_pieces.RemoveAt(at);
-				if (at <= after)
-				{
-					after--;
-				}
-				after++;
-				hammer.m_pieces.Insert(after, piece);
+				pieces.Add(piece);
 			}
+			int after = ((anchor != null) ? hammer.m_pieces.IndexOf(anchor) : (hammer.m_pieces.Count - 1));
+			hammer.m_pieces.InsertRange(after + 1, pieces);
 		}
 
 		/// <summary>
@@ -1016,6 +1200,44 @@ namespace DvergrBuildPieces
 		}
 
 		/// <summary>
+		/// How many meters a wall's or roof cross' icon shows at least, the full wall's height, so a 1x1 wall is drawn
+		/// smaller than a full one
+		/// </summary>
+		private const float WallIconMeters = 2f;
+
+		/// <summary>
+		/// How a wall or roof cross is turned for its icon - from the front, as the game's icons show them, so an angled
+		/// wall slopes the same way in both, and a little from above
+		/// </summary>
+		private static Quaternion WallView => Quaternion.Euler(10f, 0f, 0f) * Quaternion.Euler(0f, 180f, 0f);
+
+		/// <summary>
+		/// How a roof is turned for its icon - its slope facing the camera, seen from above and a little to the side, which
+		/// puts a corner's two slopes to either side of the icon
+		/// </summary>
+		private static Quaternion RoofView => Quaternion.Euler(25f, 0f, 0f) * Quaternion.Euler(0f, -35f, 0f);
+
+		/// <summary>
+		/// Finds the shape a Dvergr Town piece has, made from the Dvergr towns' wall and pole (see TownShapes)
+		/// </summary>
+		/// <param name="kind">The piece</param>
+		/// <returns>The shape, or null for a curved piece, a Dvergr wood one or one that keeps its own</returns>
+		internal static TownShapes.Shape TownShapeOf(Kind kind)
+		{
+			return((kind.Town && kind.CurveSide == 0) ? TownShapes.Of(kind.Source) : null);
+		}
+
+		/// <summary>
+		/// Checks whether a piece is a wall or roof cross that isn't curved, whose icon is drawn from its model
+		/// </summary>
+		/// <param name="kind">The piece</param>
+		/// <returns>True when it is</returns>
+		internal static bool IsFlatWall(Kind kind)
+		{
+			return(kind.Prop == null && kind.CurveSide == 0 && (kind.Source == "woodwall" || kind.Source.StartsWith("wood_wall_", System.StringComparison.Ordinal)));
+		}
+
+		/// <summary>
 		/// How a curved floor is turned for its icon - seen from well above, with the pole at its far corner, so the
 		/// curve runs across the icon
 		/// </summary>
@@ -1076,7 +1298,7 @@ namespace DvergrBuildPieces
 			{
 				return;
 			}
-			gameObject.AddComponent<PropSkin>().Dress(kind, pieceAdded);
+			gameObject.AddComponent<PropSkin>().Dress(kind, pieceAdded, (kind.Town ? townLook.Game : null));
 		}
 
 		/// <summary>
@@ -1128,7 +1350,7 @@ namespace DvergrBuildPieces
 		/// <param name="mirror">For a curved wall, +1 for its first half and -1 for its second</param>
 		private static void Dress(GameObject gameObject, Kind kind, int mirror)
 		{
-			if (planks == null || kind.Prefab == null || gameObject.GetComponent<DvergrSkin>() != null)
+			if (kind.Prefab == null || gameObject.GetComponent<DvergrSkin>() != null)
 			{
 				return;
 			}
@@ -1137,7 +1359,7 @@ namespace DvergrBuildPieces
 			Piece.Requirement[] cost = dressed.m_resources;
 			if (kind.CurveSide != 0)
 			{
-				curve = new CurvedWall.Part { Arc = kind.Arc, Side = kind.CurveSide, Mirror = mirror, Beam = kind.Beam };
+				curve = new CurvedWall.Part { Arc = kind.Arc, Side = kind.CurveSide, Mirror = mirror, Beam = kind.Beam, Town = kind.Town };
 				Kind straight = (kind.Wood ? null : BySource(kind.SourceHash, DvergrFloorSkin, out int _));
 				Piece wall = gameObject.GetComponent<Piece>();
 				if (straight != null)
@@ -1150,7 +1372,15 @@ namespace DvergrBuildPieces
 				}
 			}
 			PieceDepth.Reshaping(gameObject);
-			gameObject.AddComponent<DvergrSkin>().Dress((kind.Wood ? null : planks), kind.Weathered, kind.SpiralBase, curve, kind.FloorSide, kind.FloorTurned, dressed.m_name, cost);
+			Material material = (kind.Hexagonal ? HexagonalGate.Dark : (kind.Wood ? null : LookOf(kind).Planks));
+			DvergrSkin skin = gameObject.AddComponent<DvergrSkin>();
+			skin.Dress(material, (kind.Hexagonal ? HexagonalGate.Game : null), kind.Weathered, kind.SpiralBase, curve, kind.FloorSide, kind.FloorTurned, GateBands.MetalsOf(kind), TownShapeOf(kind), RoofShapes.Of(kind.Source), dressed.m_name, cost);
+			GameObject source = ZNetScene.instance.GetPrefab(kind.SourceHash);
+			WearNTear sourceWear = ((source != null) ? source.GetComponent<WearNTear>() : null);
+			if (sourceWear != null)
+			{
+				skin.Strengthen(sourceWear.m_health, kind.Health, kind.Support);
+			}
 			PieceDepth.Reshaped(gameObject);
 		}
 

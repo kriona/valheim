@@ -28,9 +28,10 @@ namespace DvergrBuildPieces
 		private const string CategoryName = "Dvergr";
 
 		/// <summary>
-		/// What a piece's prefab name holds to be a Dvergr piece, in lower case - the game spells it both ways
+		/// What a piece's prefab name holds to be a Dvergr piece, in lower case - the game spells it both ways, and its
+		/// hexagonal gate, a Dvergr Town piece (see HexagonalGate), holds neither
 		/// </summary>
-		private static readonly string[] DvergrNames = { "dvergr", "dverger" };
+		private static readonly string[] DvergrNames = { "dvergr", "dverger", HexagonalGate.PrefabName };
 
 		/// <summary>
 		/// The category, once Jotunn has made it, and whether it's been asked for
@@ -97,7 +98,7 @@ namespace DvergrBuildPieces
 		/// Checks whether a prefab name is a Dvergr piece's
 		/// </summary>
 		/// <param name="prefabName">The name</param>
-		/// <returns>True when it holds "dvergr" or "dverger" in any case</returns>
+		/// <returns>True when it holds one of DvergrNames in any case</returns>
 		internal static bool IsDvergr(string prefabName)
 		{
 			if (string.IsNullOrEmpty(prefabName))

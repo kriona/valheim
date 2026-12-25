@@ -213,6 +213,46 @@ namespace DvergrBuildPieces.Tests
 		}
 
 		/// <summary>
+		/// Checks that the hexagonal gate's icon has its planks darkened and its frame left as it is, by colors from it -
+		/// a light plank, a plank's dark grain, the frame, the frame's orange glint and the see-through background
+		/// </summary>
+		[Fact]
+		public void DarkensThePlanksButNotTheFrame()
+		{
+			Color32[] icon = new Color32[]
+			{
+				new Color32(200, 160, 120, 255), new Color32(84, 64, 52, 255), new Color32(28, 16, 8, 255), new Color32(190, 110, 40, 255), new Color32(0, 0, 0, 0)
+			};
+			Color32[] made = IconReskin.TintWood(icon, new Color(0.5f, 0.75f, 0.5f));
+			Assert.Equal(new Color32(100, 120, 60, 255), made[0]);
+			Assert.Equal(new Color32(42, 48, 26, 255), made[1]);
+			Assert.Equal(icon[2], made[2]);
+			Assert.Equal(icon[3], made[3]);
+			Assert.Equal(icon[4], made[4]);
+		}
+
+		/// <summary>
+		/// Checks that a dim icon and a bright one end up the same shade, with their metal and see-through pixels left as
+		/// they are
+		/// </summary>
+		[Fact]
+		public void GivesEveryIconTheSameShade()
+		{
+			Color32 metal = new Color32(60, 70, 80, 255);
+			Color32[] dim = new Color32[] { new Color32(80, 50, 30, 255), new Color32(120, 70, 50, 255), metal, new Color32(0, 0, 0, 0) };
+			Color32[] bright = new Color32[] { new Color32(160, 100, 60, 255), new Color32(240, 140, 100, 255), metal, new Color32(0, 0, 0, 0) };
+			Color shade = new Color(150f / 255f, 90f / 255f, 60f / 255f);
+			foreach (Color32[] icon in new[] { dim, bright })
+			{
+				Color32[] made = IconReskin.MatchShade(icon, icon, shade);
+				Assert.Equal(new Color32(120, 75, 45, 255), made[0]);
+				Assert.Equal(new Color32(180, 105, 75, 255), made[1]);
+				Assert.Equal(metal, made[2]);
+				Assert.Equal(0, made[3].a);
+			}
+		}
+
+		/// <summary>
 		/// Checks that the part of a texture taken is the one asked for, a row at a time from the bottom
 		/// </summary>
 		[Fact]

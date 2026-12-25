@@ -6,11 +6,13 @@ Allows Dvergr wood pieces to be built:
 - Beams (1 m, 2 m, 26°, 45° and 67°) and poles (1 m and 2 m)
 - Walls (1x1, half, full, 26°, 45° and 67°, and 26°, 45° and 67° inverted)
 - Roof crosses (26°, 45° and 67°)
-- Door, gate and shutter
+- Door, gate, hexagonal gate and shutter
+- **New:** roofs with black marble shingles - slopes, ridges, o-corners and i-corners (26°, 45° and 67°)
 - **New:** curved walls (full, half and quarter), curved beams that fit on top of the curved walls (2 m on the quarter walls, 4 m on the full and half walls), curved floors (2x2 convex and concave), spiral staircases (left and right) and spiral staircase bases (left and right), which can also be climbed by a straight flight from the side across from the top step
+- **New:** all of these in tan wood too, as Dvergr Town pieces, with walls, poles and beams that match the Dvergr towns'. The game's Hexagonal Gate is now the Dvergr Town Hexagonal Gate
 - **New:** bed, chair, stool, table, shelf, barrel, banner, curtain, demisters (regular and large), crate and chests (regular and large) - and the Dvergr towns' large beam, poles, walls and stairs
 
-Each wood piece costs as much Yggdrasil wood as its wood piece costs wood and requires a black forge to place.
+Each wood piece costs as much Yggdrasil wood as its wood piece costs wood and requires a black forge to place. The Dvergr Wood Gate and Dvergr Town Gate also cost 1 copper, for their metal bands, and are as strong as a darkwood gate. Roofs also cost 1 black marble.
 
 The Dvergr props cost what they do in More Vanilla Build Prefabs. The chests start empty. The Dvergr Chest holds as much as a reinforced chest, the Large Dvergr Chest as much as a blackmetal chest, and the crate is a small chest (3x2). The bed can't be slept in.
 
@@ -18,7 +20,7 @@ The Dvergr props cost what they do in More Vanilla Build Prefabs. The chests sta
 
 <img src="images/she's-curvy.jpg" alt="She's curvy" width="1000">
 
-Uninstalling the mod turns all of the Dvergr wood pieces into regular wood pieces.
+Uninstalling the mod turns all of the Dvergr wood pieces into regular wood pieces, and the roofs into shingle roofs.
 
 ## More Vanilla Build Prefabs
 

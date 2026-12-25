@@ -46,6 +46,11 @@ namespace DvergrBuildPieces
 			List<int> mirrors = new List<int>();
 			CurvedWall.Halves(part, halves, mirrors);
 			Transform root = gameObject.transform;
+			if (part.Town && TownWood.Shape(gameObject, (Joined(part.Arc) ? TownShapes.JoinedBeam : TownShapes.Of("wood_beam")), changes))
+			{
+				// The beam has the towns' wood already, which bends as it is
+				material = null;
+			}
 			List<GameObject> looks = new List<GameObject>();
 			foreach (GameObject look in new GameObject[] { wear.m_new, wear.m_worn, wear.m_broken })
 			{

@@ -47,15 +47,30 @@ namespace DvergrBuildPieces
 		private const float KeepDetail = 0.03f;
 
 		/// <summary>
+		/// For an icon of planks in a metal frame - how strong a pixel's color can be, and how bright it has to be, to be
+		/// wood rather than the dark, strongly colored metal, from 0 to 1
+		/// </summary>
+		private const float WoodSaturation = 0.55f;
+		private const float WoodLuma = 0.2f;
+
+		/// <summary>
+		/// How bright a pixel has to be, as a share of the icon's brightest, to count toward the icon's average color (see
+		/// MatchShade), leaving out its grain and shadows
+		/// </summary>
+		private const float ShadeShare = 0.4f;
+
+		/// <summary>
 		/// Makes a Dvergr icon from a game icon
 		/// </summary>
 		/// <param name="icon">The game piece's icon</param>
 		/// <param name="plank">The plank's pixels, a row at a time with its grain along the rows</param>
 		/// <param name="plankWidth">How many pixels long each of the plank's rows is</param>
 		/// <param name="oneBoard">True for a piece of a single board, like a beam, false for one of several</param>
+		/// <param name="shade">The average color its wood is given (see MatchShade), or null to keep it as bright as the
+		/// game icon's</param>
 		/// <returns>The Dvergr icon, or null without a screen to draw on, like on a dedicated server, or when it couldn't
 		/// be made</returns>
-		public static Sprite Make(Sprite icon, Color32[] plank, int plankWidth, bool oneBoard)
+		public static Sprite Make(Sprite icon, Color32[] plank, int plankWidth, bool oneBoard, Color? shade)
 		{
 			if (icon == null || plank == null || plankWidth <= 0 || plank.Length < plankWidth * 2 || SystemInfo.graphicsDeviceType == GraphicsDeviceType.Null)
 			{
@@ -63,7 +78,11 @@ namespace DvergrBuildPieces
 			}
 			try
 			{
-				return(Reskin(icon, plank, plankWidth, oneBoard));
+				return(Reskin(icon, (pixels, width, height) =>
+				{
+					Color32[] made = (oneBoard ? Retexture(pixels, width, height, plank, plankWidth) : RetextureBoards(pixels, width, height, plank, plankWidth));
+					return((shade != null) ? MatchShade(made, pixels, shade.Value) : made);
+				}));
 			}
 			catch (Exception e)
 			{
@@ -73,14 +92,181 @@ namespace DvergrBuildPieces
 		}
 
 		/// <summary>
-		/// Reads an icon's pixels, lays the plank over them and makes a sprite of them, centered and sized as the icon
+		/// Scales the color of an icon's wood so its lit pixels average a shade, since the game's icons differ in how
+		/// bright they are. Metal is left as it is
+		/// </summary>
+		/// <param name="made">The painted icon's pixels</param>
+		/// <param name="icon">The game icon's pixels, which tell its metal apart</param>
+		/// <param name="shade">The shade</param>
+		/// <returns>The new pixels</returns>
+		internal static Color32[] MatchShade(Color32[] made, Color32[] icon, Color shade)
+		{
+			float brightest = 0f;
+			for (int i = 0; i < made.Length; i++)
+			{
+				if (icon[i].a >= SolidAlpha && !IsMetal(icon[i]))
+				{
+					brightest = Mathf.Max(brightest, Luma(made[i]));
+				}
+			}
+			float red = 0f;
+			float green = 0f;
+			float blue = 0f;
+			int count = 0;
+			for (int i = 0; i < made.Length; i++)
+			{
+				if (icon[i].a >= SolidAlpha && !IsMetal(icon[i]) && Luma(made[i]) >= brightest * ShadeShare)
+				{
+					red += made[i].r / 255f;
+					green += made[i].g / 255f;
+					blue += made[i].b / 255f;
+					count++;
+				}
+			}
+			if (red <= 0f || green <= 0f || blue <= 0f)
+			{
+				return(made);
+			}
+			Color scale = new Color(shade.r * count / red, shade.g * count / green, shade.b * count / blue);
+			Color32[] matched = (Color32[])made.Clone();
+			for (int i = 0; i < made.Length; i++)
+			{
+				if (!IsMetal(icon[i]))
+				{
+					matched[i] = new Color32(ToByte(made[i].r / 255f * scale.r), ToByte(made[i].g / 255f * scale.g), ToByte(made[i].b / 255f * scale.b), made[i].a);
+				}
+			}
+			return(matched);
+		}
+
+		/// <summary>
+		/// Makes a Dvergr icon from the game's icon of planks in a metal frame, changing the planks' color alone
 		/// </summary>
 		/// <param name="icon">The game piece's icon</param>
-		/// <param name="plank">The plank's pixels</param>
-		/// <param name="plankWidth">How long each of the plank's rows is</param>
-		/// <param name="oneBoard">True for a piece of a single board</param>
+		/// <param name="scale">What each of the wood's channels is multiplied by</param>
+		/// <returns>The Dvergr icon, or null without a screen to draw on, like on a dedicated server, or when it couldn't
+		/// be made</returns>
+		public static Sprite MakeTinted(Sprite icon, Color scale)
+		{
+			if (icon == null || SystemInfo.graphicsDeviceType == GraphicsDeviceType.Null)
+			{
+				return(null);
+			}
+			try
+			{
+				return(Reskin(icon, (pixels, width, height) => TintWood(pixels, scale)));
+			}
+			catch (Exception e)
+			{
+				Plugin.Log.LogWarning("Couldn't change the wood's color in the icon " + icon.name + " - " + e.Message);
+				return(null);
+			}
+		}
+
+		/// <summary>
+		/// Gives an icon drawn from a piece's model the average color of its look's icons (see MatchShade), in place of
+		/// the drawn one
+		/// </summary>
+		/// <param name="drawn">The drawn icon, which is destroyed once it's replaced</param>
+		/// <param name="shade">The shade, or null to keep the icon as it was drawn</param>
+		/// <returns>The icon in the shade, or the drawn icon when it keeps its own or couldn't be changed</returns>
+		public static Sprite Shaded(Sprite drawn, Color? shade)
+		{
+			if (drawn == null || shade == null)
+			{
+				return(drawn);
+			}
+			try
+			{
+				Sprite made = Reskin(drawn, (pixels, width, height) => MatchShade(pixels, pixels, shade.Value));
+				UnityEngine.Object.Destroy(drawn.texture);
+				UnityEngine.Object.Destroy(drawn);
+				return(made);
+			}
+			catch (Exception e)
+			{
+				Plugin.Log.LogWarning("Couldn't change the shade of the icon " + drawn.name + " - " + e.Message);
+				return(drawn);
+			}
+		}
+
+		/// <summary>
+		/// Makes a shorter piece's icon from some of the rows of a game icon (see KeepRows)
+		/// </summary>
+		/// <param name="icon">The game piece's icon</param>
+		/// <param name="kept">The rows kept</param>
+		/// <returns>The icon, or null without a screen to draw on, like on a dedicated server, or when it couldn't be
+		/// made</returns>
+		public static Sprite MakeShortened(Sprite icon, Vector2Int[] kept)
+		{
+			if (icon == null || SystemInfo.graphicsDeviceType == GraphicsDeviceType.Null)
+			{
+				return(null);
+			}
+			try
+			{
+				return(Reskin(icon, (pixels, width, height) => KeepRows(pixels, width, height, kept)));
+			}
+			catch (Exception e)
+			{
+				Plugin.Log.LogWarning("Couldn't shorten the icon " + icon.name + " - " + e.Message);
+				return(null);
+			}
+		}
+
+		/// <summary>
+		/// Keeps some of an icon's rows, moved down together onto the last of them, and clears the rest
+		/// </summary>
+		/// <param name="icon">The icon's pixels, bottom row first</param>
+		/// <param name="width">The icon's width</param>
+		/// <param name="height">The icon's height</param>
+		/// <param name="kept">The stretches of rows kept, counted from the top, in order - each its first row and the one
+		/// after its last</param>
+		/// <returns>The new pixels</returns>
+		internal static Color32[] KeepRows(Color32[] icon, int width, int height, Vector2Int[] kept)
+		{
+			Color32[] made = new Color32[icon.Length];
+			int to = kept[kept.Length - 1].y - 1;
+			for (int i = kept.Length - 1; i >= 0; i--)
+			{
+				for (int from = kept[i].y - 1; from >= kept[i].x; from--)
+				{
+					Array.Copy(icon, (height - 1 - from) * width, made, (height - 1 - to) * width, width);
+					to--;
+				}
+			}
+			return(made);
+		}
+
+		/// <summary>
+		/// Changes the color of an icon's wood, leaving its metal as it is
+		/// </summary>
+		/// <param name="icon">The icon's pixels</param>
+		/// <param name="scale">What each of the wood's channels is multiplied by</param>
+		/// <returns>The new pixels</returns>
+		internal static Color32[] TintWood(Color32[] icon, Color scale)
+		{
+			Color32[] made = (Color32[])icon.Clone();
+			for (int i = 0; i < made.Length; i++)
+			{
+				Color32 pixel = made[i];
+				int strongest = Mathf.Max(pixel.r, Mathf.Max(pixel.g, pixel.b));
+				int weakest = Mathf.Min(pixel.r, Mathf.Min(pixel.g, pixel.b));
+				if (Luma(pixel) > WoodLuma && strongest - weakest < strongest * WoodSaturation)
+				{
+					made[i] = new Color32(ToByte(pixel.r / 255f * scale.r), ToByte(pixel.g / 255f * scale.g), ToByte(pixel.b / 255f * scale.b), pixel.a);
+				}
+			}
+			return(made);
+		}
+
+		/// <summary>
+		/// Reads an icon's pixels, redraws them and makes a sprite of them, centered and sized as the icon
+		/// </summary>
+		/// <param name="icon">The game piece's icon</param>
+		/// <param name="redraw">Makes the new pixels from the icon's, its width and its height</param>
 		/// <returns>The Dvergr icon</returns>
-		private static Sprite Reskin(Sprite icon, Color32[] plank, int plankWidth, bool oneBoard)
+		private static Sprite Reskin(Sprite icon, Func<Color32[], int, int, Color32[]> redraw)
 		{
 			Texture source = icon.texture;
 			Rect rect = icon.textureRect;
@@ -91,7 +277,7 @@ namespace DvergrBuildPieces
 			texture.name = icon.name + "_dvergr";
 			texture.wrapMode = TextureWrapMode.Clamp;
 			texture.filterMode = source.filterMode;
-			texture.SetPixels32((oneBoard ? Retexture(pixels, width, height, plank, plankWidth) : RetextureBoards(pixels, width, height, plank, plankWidth)));
+			texture.SetPixels32(redraw(pixels, width, height));
 			texture.Apply(false, true);
 			// The icon's pivot is from its whole rect, and a packed icon may be cut down to what it draws
 			Vector2 pivot = icon.pivot - icon.textureRectOffset;

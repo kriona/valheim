@@ -59,7 +59,8 @@ namespace DvergrBuildPieces
 		private int oldChestHeight;
 
 		/// <summary>
-		/// The prop's LOD groups with their levels before, and the renderers hidden, when it keeps its full detail far off
+		/// The prop's LOD groups with their levels before, and the renderers hidden, when it keeps its full detail far off,
+		/// and its renderers with their materials before when it's drawn in another wood or metal
 		/// </summary>
 		private readonly List<DvergrSkin.Swapped> detail = new List<DvergrSkin.Swapped>();
 
@@ -68,7 +69,8 @@ namespace DvergrBuildPieces
 		/// </summary>
 		/// <param name="kind">The prop</param>
 		/// <param name="pieceAdded">Whether the prop's piece was added to it for its placing</param>
-		public void Dress(DvergrPieces.Kind kind, bool pieceAdded)
+		/// <param name="wood">The material its wood takes (see DvergrSkin.Recolor), or null to keep its own</param>
+		public void Dress(DvergrPieces.Kind kind, bool pieceAdded, Material wood)
 		{
 			Piece like = kind.Prefab.GetComponent<Piece>();
 			Piece piece = GetComponent<Piece>();
@@ -120,6 +122,11 @@ namespace DvergrBuildPieces
 			{
 				MakeChest(like.m_name, kind.Prop.ChestWidth, kind.Prop.ChestHeight);
 			}
+			if (wood != null)
+			{
+				DvergrSkin.Recolor(gameObject, wood, null, detail);
+			}
+			SpiralMetal.FillProp(gameObject, kind.Source, detail);
 			if (kind.Prop.KeepsDetail)
 			{
 				FarDetail.Keep(gameObject, detail);
