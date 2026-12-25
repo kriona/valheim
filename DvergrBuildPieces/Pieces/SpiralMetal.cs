@@ -26,14 +26,27 @@ namespace DvergrBuildPieces
 		private const string PatinaTexture = "_MossTex";
 
 		/// <summary>
-		/// The brightness of the patina texture's bright parts, which the filled patina has all over
+		/// The brightness of the filled patina where it's darkest and brightest, out of 255 - both as bright as the parts of
+		/// the game's texture that get the patina, so its marks leave no gaps
 		/// </summary>
-		private static readonly Color32 PatinaBright = new Color32(232, 232, 232, 255);
+		private const byte PatinaLeast = 204;
+		private const byte PatinaMost = 250;
 
 		/// <summary>
-		/// The game's metals, each with its copy with the patina filled, and the texture the copies share
+		/// One of the game's metals, its copy with the patina filled, and that copy's darker shade for between the band's
+		/// rims (see InnerMetal)
 		/// </summary>
-		private static readonly List<KeyValuePair<Material, Material>> filled = new List<KeyValuePair<Material, Material>>();
+		private struct Filled
+		{
+			public Material Game;
+			public Material Rims;
+			public Material Inner;
+		}
+
+		/// <summary>
+		/// The game's metals with their copies, and the filled patina the copies share
+		/// </summary>
+		private static readonly List<Filled> filled = new List<Filled>();
 		private static Texture2D patina;
 
 		/// <summary>
@@ -42,14 +55,10 @@ namespace DvergrBuildPieces
 		/// <param name="scene">The world's ZNetScene</param>
 		public static void Find(ZNetScene scene)
 		{
-			if (patina != null)
+			if (filled.Count > 0)
 			{
 				return;
 			}
-			patina = new Texture2D(1, 1, TextureFormat.RGBA32, false);
-			patina.name = "dvergr_patina";
-			patina.SetPixels32(new[] { PatinaBright });
-			patina.Apply();
 			AddFilled(scene, CornerPrefab, CornerMetal);
 			AddFilled(scene, SpiralPrefab, SpiralWornMetal);
 		}
@@ -70,8 +79,14 @@ namespace DvergrBuildPieces
 			}
 			Material copy = Still(game);
 			copy.name = game.name + "_teal";
+			if (patina == null)
+			{
+				patina = MetalMarks.Make(game, "dvergr_patina", PatinaLeast, PatinaMost, out float _);
+			}
 			copy.SetTexture(PatinaTexture, patina);
-			filled.Add(new KeyValuePair<Material, Material>(game, copy));
+			// The game stretches its patina over several staircases, which would leave no marks to see on one
+			copy.SetTextureScale(PatinaTexture, copy.mainTextureScale);
+			filled.Add(new Filled { Game = game, Rims = copy, Inner = InnerMetal.Darker(copy) });
 		}
 
 		/// <summary>
@@ -88,29 +103,59 @@ namespace DvergrBuildPieces
 		}
 
 		/// <summary>
-		/// Fills the patina of a Dvergr Wood spiral staircase's metal
+		/// Fills the patina of a Dvergr Wood spiral staircase's metal, darker between the band's rims
 		/// </summary>
 		/// <param name="staircase">The staircase</param>
-		/// <param name="before">Gets each changed renderer with its materials before, or null to keep none</param>
+		/// <param name="before">Gets each changed renderer with its materials and mesh before, or null to keep none</param>
 		public static void Fill(GameObject staircase, List<DvergrSkin.Swapped> before)
 		{
-			foreach (KeyValuePair<Material, Material> metal in filled)
+			foreach (Filled metal in filled)
 			{
-				DvergrSkin.Recolor(staircase, metal.Value, metal.Key, before);
+				InnerMetal.Recolor(staircase, metal.Game, metal.Rims, metal.Inner, before);
 			}
 		}
 
 		/// <summary>
-		/// Fills the patina of a game prop's metal when it's the corner stair, leaving any other prop as it is
+		/// Draws a piece's icon, a Dvergr Wood spiral staircase's metal in the Dvergr Wood Gate's painted teal, since its
+		/// own comes out nearly black without the surroundings it reflects in game
+		/// </summary>
+		/// <param name="scene">The world's ZNetScene</param>
+		/// <param name="piece">The piece's copy</param>
+		/// <param name="mirrored">Whether it's drawn as the mirror image (see DvergrProps.DrawIcon)</param>
+		/// <returns>The icon, or null when it couldn't be drawn</returns>
+		public static Sprite DrawIcon(ZNetScene scene, GameObject piece, bool mirrored)
+		{
+			List<DvergrSkin.Swapped> before = new List<DvergrSkin.Swapped>();
+			Material[] painted = GateBands.PaintedTeal;
+			if (painted != null)
+			{
+				foreach (Filled metal in filled)
+				{
+					DvergrSkin.Recolor(piece, painted[0], metal.Rims, before);
+					DvergrSkin.Recolor(piece, painted[1], metal.Inner, before);
+				}
+			}
+			Sprite icon = DvergrProps.DrawIcon(scene, piece, mirrored);
+			DvergrSkin.Restore(before);
+			return(icon);
+		}
+
+		/// <summary>
+		/// Fills the patina of a game prop's metal when it's the corner stair, or paints it when it's the Large Dvergr Chest
+		/// (see GateBands.PaintChest), leaving any other prop as it is
 		/// </summary>
 		/// <param name="prop">The prop</param>
 		/// <param name="source">The name of the game's prefab</param>
-		/// <param name="before">Gets each changed renderer with its materials before, or null to keep none</param>
+		/// <param name="before">Gets each changed renderer with its materials and mesh before, or null to keep none</param>
 		public static void FillProp(GameObject prop, string source, List<DvergrSkin.Swapped> before)
 		{
 			if (source == CornerPrefab)
 			{
 				Fill(prop, before);
+			}
+			else if (source == GateBands.ChestPrefab)
+			{
+				GateBands.PaintChest(prop, before);
 			}
 		}
 	}

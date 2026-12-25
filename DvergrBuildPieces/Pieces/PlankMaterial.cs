@@ -185,7 +185,7 @@ namespace DvergrBuildPieces
 		/// <param name="height">Its height</param>
 		/// <param name="linear">True for data like a normal map, read as it's stored, false for a color texture</param>
 		/// <returns>The pixels, bottom row first</returns>
-		private static Color32[] ReadPixels(Texture source, int width, int height, bool linear)
+		internal static Color32[] ReadPixels(Texture source, int width, int height, bool linear)
 		{
 			RenderTexture target = RenderTexture.GetTemporary(width, height, 0, RenderTextureFormat.ARGB32, (linear ? RenderTextureReadWrite.Linear : RenderTextureReadWrite.sRGB));
 			RenderTexture previous = RenderTexture.active;

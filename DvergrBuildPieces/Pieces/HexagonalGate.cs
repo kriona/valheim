@@ -1,10 +1,11 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace DvergrBuildPieces
 {
 	/// <summary>
-	/// The game's hexagonal gate, named as a Dvergr Town piece while the mod is on, and the material of its Dvergr wood
-	/// copy - the gate's own with its planks as dark as the Dvergr wood pieces' and its metal frame left as it is
+	/// The game's hexagonal gate, named as a Dvergr Town piece while the mod is on, and the look of its Dvergr wood copy -
+	/// its planks as dark as the Dvergr wood pieces', and its metal frame and handle in the Dvergr Wood Gate's teal
 	/// </summary>
 	internal static class HexagonalGate
 	{
@@ -19,6 +20,11 @@ namespace DvergrBuildPieces
 		/// Where the planks lie in the gate's texture, as texture coordinates - the rest is its metal
 		/// </summary>
 		private static readonly Rect Planks = Rect.MinMaxRect(0f, 0.7f, 0.883f, 1f);
+
+		/// <summary>
+		/// How far the gate is turned about its height for its icon, in degrees
+		/// </summary>
+		private const float IconTurn = 15f;
 
 		/// <summary>
 		/// The gate's prefab, and the names its piece and door have in the game
@@ -36,7 +42,6 @@ namespace DvergrBuildPieces
 		/// <summary>
 		/// What each channel of the planks' color was multiplied by to darken them, for the icon
 		/// </summary>
-		public static Color DarkScale => darkScale;
 		private static Color darkScale = Color.white;
 
 		/// <summary>
@@ -60,6 +65,39 @@ namespace DvergrBuildPieces
 			{
 				Dark = ((Game != null) ? PlankMaterial.Tinted(Game, Planks, plank, out darkScale) : null);
 			}
+		}
+
+		/// <summary>
+		/// Gives a gate the Dvergr wood copy's look, in full detail far off (see FarDetail) - its frame keeps the game's
+		/// metal when the teal is missing
+		/// </summary>
+		/// <param name="gate">The gate</param>
+		/// <param name="before">Gets what each changed renderer and LOD group had before, or null to keep none</param>
+		public static void Dress(GameObject gate, List<DvergrSkin.Swapped> before)
+		{
+			Material[] teal = GateBands.PaintedTeal;
+			if (teal != null)
+			{
+				InnerMetal.Recolor(gate, Game, Dark, Planks, teal[0], teal[1], before);
+			}
+			else
+			{
+				DvergrSkin.Recolor(gate, Dark, Game, before);
+			}
+			FarDetail.Keep(gate, before);
+		}
+
+		/// <summary>
+		/// Draws the Dvergr wood copy's icon from its model, seen from the side the game's icon shows and turned a little
+		/// </summary>
+		/// <param name="gate">The copy</param>
+		/// <param name="like">The game's icon</param>
+		/// <returns>The icon, or the game's with dark planks when the model couldn't be drawn, or null when neither could be
+		/// made</returns>
+		public static Sprite DrawIcon(GameObject gate, Sprite like)
+		{
+			Sprite drawn = IconRender.Make(gate, like, Quaternion.Euler(0f, IconTurn, 0f));
+			return((drawn != null) ? drawn : IconReskin.MakeTinted(like, darkScale));
 		}
 
 		/// <summary>

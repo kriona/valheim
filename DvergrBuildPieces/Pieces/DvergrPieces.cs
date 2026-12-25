@@ -34,7 +34,7 @@ namespace DvergrBuildPieces
 		/// SkinKey), whether it's left off the hammer and kept only for those already built, what makes it a game prop
 		/// built as it is (see DvergrProps), whether it's a Dvergr Town copy in tan wood (see TownCopies), for a Dvergr wood
 		/// piece that gets no such copy the prefab name of the tan piece that already is one, whether it's the hexagonal
-		/// gate, whose own planks are darkened (see HexagonalGate), whether metal bands run along its beams (see GateBands),
+		/// gate, whose own planks are darkened and frame is teal (see HexagonalGate), whether metal bands run along its beams (see GateBands),
 		/// what a wood piece costs on top of its wood or null, the hit points it has in place of the game piece's or 0, the
 		/// material that sets its support strength in place of the game piece's or null, the copy once built and the hash of the game's piece
 		/// once found
@@ -526,7 +526,7 @@ namespace DvergrBuildPieces
 					Object.Destroy(built);
 					return(null);
 				}
-				DvergrSkin.Recolor(built, HexagonalGate.Dark, HexagonalGate.Game, null);
+				HexagonalGate.Dress(built, null);
 			}
 			else if (RoofShapes.Of(kind.Source) != null && DvergrRoof.Shape(built, RoofShapes.Of(kind.Source), look.Planks, null))
 			{
@@ -564,7 +564,7 @@ namespace DvergrBuildPieces
 			Sprite icon = null;
 			if (kind.MirroredIcon || kind.SpiralBase != 0)
 			{
-				icon = DvergrProps.DrawIcon(scene, built, kind.MirroredIcon);
+				icon = SpiralMetal.DrawIcon(scene, built, kind.MirroredIcon);
 			}
 			else if (kind.CurveSide != 0)
 			{
@@ -576,7 +576,7 @@ namespace DvergrBuildPieces
 			}
 			else if (kind.Hexagonal)
 			{
-				icon = IconReskin.MakeTinted(piece.m_icon, HexagonalGate.DarkScale);
+				icon = HexagonalGate.DrawIcon(built, piece.m_icon);
 			}
 			else if (kind.Bands)
 			{
@@ -1430,9 +1430,9 @@ namespace DvergrBuildPieces
 				}
 			}
 			PieceDepth.Reshaping(gameObject);
-			Material material = (kind.Hexagonal ? HexagonalGate.Dark : (kind.Wood ? null : LookOf(kind).Planks));
+			Material material = (kind.Wood ? null : LookOf(kind).Planks);
 			DvergrSkin skin = gameObject.AddComponent<DvergrSkin>();
-			skin.Dress(material, (kind.Hexagonal ? HexagonalGate.Game : null), kind.Weathered, kind.SpiralBase, curve, kind.FloorSide, kind.FloorTurned, GateBands.MetalsOf(kind), TownShapeOf(kind), RoofShapes.Of(kind.Source), dressed.m_name, cost);
+			skin.Dress(material, kind.Hexagonal, kind.Weathered, kind.SpiralBase, curve, kind.FloorSide, kind.FloorTurned, GateBands.MetalsOf(kind), TownShapeOf(kind), RoofShapes.Of(kind.Source), dressed.m_name, cost);
 			GameObject source = ZNetScene.instance.GetPrefab(kind.SourceHash);
 			WearNTear sourceWear = ((source != null) ? source.GetComponent<WearNTear>() : null);
 			if (sourceWear != null)

@@ -2,15 +2,35 @@
 
 Allows Dvergr wood pieces to be built:
 
-- Floors (1x1, 2x2), stairs and ladder
-- Beams (1 m, 2 m, 26°, 45° and 67°) and poles (1 m and 2 m)
-- Walls (1x1, half, full, 26°, 45° and 67°, and 26°, 45° and 67° inverted)
-- Roof crosses (26°, 45° and 67°)
-- Door, gate, hexagonal gate and shutter
-- **New:** roofs with black marble shingles - slopes, ridges, o-corners and i-corners (26°, 45° and 67°)
-- **New:** curved walls (full, half and quarter), curved beams that fit on top of the curved walls (2 m on the quarter walls, 4 m on the full and half walls), curved floors (2x2 convex and concave), spiral staircases (left and right) and spiral staircase bases (left and right), which can also be climbed by a straight flight from the side across from the top step
-- **New:** all of these in tan wood too, as Dvergr Town pieces, with walls, poles and beams that match the Dvergr towns'. The game's Hexagonal Gate is now the Dvergr Town Hexagonal Gate
-- **New:** bed, chair, stool, table, shelf, barrel, banner, curtain, demisters (regular and large), crate and chests (regular and large) - and the Dvergr towns' large beam, poles, walls and stairs
+- In both dark and tan:
+	- Floors (1x1, 2x2)
+	- Stairs and ladder
+	- Beams (1 m, 2 m, 26°, 45° and 67°)
+	- Poles (1 m and 2 m)
+	- Walls (1x1, half, full, 26°, 45° and 67°, and 26°, 45° and 67° inverted)
+	- Curved floors (2x2 convex and concave)
+	- Curved beams (2 m on the quarter walls, 4 m on the full and half walls)
+	- Curved walls (full, half and quarter)
+	- Roof crosses (26°, 45° and 67°)
+	- Roofs with black marble shingles - slopes, ridges, o-corners and i-corners (26°, 45° and 67°)
+	- Spiral staircases (left and right)
+	- Spiral staircase bases (left and right), which can also be climbed by a straight flight from the side across from the top step
+	- Door, gate, hexagonal gate
+	- Shutter
+- Bed
+- Chair
+- Stool
+- Table
+- Shelf
+- Barrel
+- Banner
+- Curtain
+- Demisters (regular and large)
+- Crate
+- Chests (regular and large)
+- Large beam
+- Large poles
+- Large wall
 
 Each wood piece costs as much Yggdrasil wood as its wood piece costs wood and requires a black forge to place. The Dvergr Wood Gate and Dvergr Town Gate also cost 1 copper, for their metal bands, and are as strong as a darkwood gate. Roofs also cost 1 black marble.
 
@@ -21,6 +41,8 @@ PlanBuild copies the Dvergr pieces like any other piece. Select both halves of a
 <img src="images/dvergr-wood.jpg" alt="Dvergr wood build pieces" width="1000">
 
 <img src="images/she's-curvy.jpg" alt="She's curvy" width="1000">
+
+*Flat ground made by Kriona Dev Tools ([Thunderstore](https://thunderstore.io/c/valheim/p/Kriona/KrionaDevTools/), [Hexium](https://valheim.hexium.gg/mods/Kriona/KrionaDevTools), [Nexus Mods](https://www.nexusmods.com/valheim/mods/5244)).*
 
 Uninstalling the mod turns all of the Dvergr wood pieces into regular wood pieces, and the roofs into shingle roofs.
 

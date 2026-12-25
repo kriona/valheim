@@ -22,12 +22,16 @@ namespace DvergrBuildPieces
 		private const string WornMetalName = "dvergr_metal_furnmiture_worn";
 
 		/// <summary>
-		/// The Dvergr Wood Gate's teal, the color of the dark spiral staircase's band, and how bright its plates are next to
-		/// their rims, as the strip between the rims looks on the staircase. It's painted on, since the shader lays the
-		/// staircase's own patina only in patches on upright faces, which most of a gate's are, whatever its texture
+		/// The game's chest that's the Large Dvergr Chest
+		/// </summary>
+		internal const string ChestPrefab = "TreasureChest_dvergrtown";
+
+		/// <summary>
+		/// The Dvergr Wood Gate's teal, the color of the dark spiral staircase's band. It's painted on, since the shader
+		/// lays the staircase's own patina only in patches on upright faces, which most of a gate's are, whatever its
+		/// texture, and shaded by the metal's marks (see MetalMarks) around this color
 		/// </summary>
 		private static readonly Color Teal = new Color(0.4f, 0.59f, 0.54f);
-		private const float PlateShade = 0.8f;
 
 		/// <summary>
 		/// Where the gate's prefab has the door's mesh, and the name each band's object gets
@@ -100,6 +104,17 @@ namespace DvergrBuildPieces
 		private static Mesh postBands;
 
 		/// <summary>
+		/// The Dvergr Wood Gate's teal, the rims' and then the darker one between them, or null when its metal is missing
+		/// </summary>
+		public static Material[] PaintedTeal => dark?.New;
+
+		/// <summary>
+		/// The Large Dvergr Chest's metal, whole and in the pieces it breaks into, which the teal is painted over (see
+		/// PaintChest)
+		/// </summary>
+		private static readonly List<Material> chestMetals = new List<Material>();
+
+		/// <summary>
 		/// Finds the staircase's metal and makes each gate's from it, and the bands, the first time
 		/// </summary>
 		/// <param name="scene">The world's ZNetScene</param>
@@ -117,32 +132,49 @@ namespace DvergrBuildPieces
 				Material wornStill = ((worn != null) ? SpiralMetal.Still(worn) : still);
 				Material icon = MakeFlat(still, IconMetal);
 				town = new Metals { New = new[] { still, still }, Worn = new[] { wornStill, wornStill }, Icon = new[] { icon, icon } };
-				Material teal = MakeFlat(still, Teal);
+				Texture2D marks = MetalMarks.Make(metal, "dvergr_teal_marks", (byte)(MetalMarks.Darkest * 255f), 255, out float average);
+				Material teal = MakeFlat(still, new Color(Teal.r / average, Teal.g / average, Teal.b / average));
 				teal.name = "dvergr_gate_teal";
-				teal.mainTexture = Texture2D.whiteTexture;
-				Material[] painted = WithPlates(teal);
+				teal.mainTexture = marks;
+				Material[] painted = new[] { teal, InnerMetal.Darker(teal) };
 				dark = new Metals { New = painted, Worn = painted, Icon = painted };
 			}
 			else
 			{
 				Plugin.Log.LogWarning("The Dvergr gates get no metal bands - " + MetalPrefab + " has no " + MetalName);
 			}
+			foreach (string name in new[] { WornMetalName, MetalName })
+			{
+				Material chestMetal = DvergrPieces.FindMaterial(scene, ChestPrefab, name);
+				if (chestMetal != null)
+				{
+					chestMetals.Add(chestMetal);
+				}
+				else
+				{
+					Plugin.Log.LogWarning("Some of the Large Dvergr Chest's metal keeps the gaps in its teal - " + ChestPrefab + " has no " + name);
+				}
+			}
 			doorBands = MakeMesh("dvergr_gate_door_bands", DoorStrips());
 			postBands = MakeMesh("dvergr_gate_post_bands", PostStrips());
 		}
 
 		/// <summary>
-		/// Pairs a metal for the rims with a darker copy for the plates
+		/// Paints the Large Dvergr Chest's metal the Dvergr Wood Gate's teal, darker between its rims, since the game's
+		/// patina leaves black gaps on its upright faces
 		/// </summary>
-		/// <param name="metal">The metal</param>
-		/// <returns>The rims' metal and the plates'</returns>
-		private static Material[] WithPlates(Material metal)
+		/// <param name="chest">The chest</param>
+		/// <param name="before">Gets each changed renderer with its materials and mesh before, or null to keep none</param>
+		public static void PaintChest(GameObject chest, List<DvergrSkin.Swapped> before)
 		{
-			Material plate = new Material(metal);
-			plate.name = metal.name + "_plate";
-			Color color = metal.GetColor("_Color");
-			plate.SetColor("_Color", new Color(color.r * PlateShade, color.g * PlateShade, color.b * PlateShade, color.a));
-			return(new[] { metal, plate });
+			if (dark == null)
+			{
+				return;
+			}
+			foreach (Material metal in chestMetals)
+			{
+				InnerMetal.Recolor(chest, metal, dark.New[0], dark.New[1], before);
+			}
 		}
 
 		/// <summary>

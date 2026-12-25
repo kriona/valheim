@@ -198,7 +198,7 @@ namespace DvergrBuildPieces
 			}
 			if (piece.m_icon == null || kind.Prop.DrawnIcon)
 			{
-				Sprite drawn = DrawIcon(scene, built, false);
+				Sprite drawn = SpiralMetal.DrawIcon(scene, built, false);
 				if (drawn != null)
 				{
 					piece.m_icon = drawn;
