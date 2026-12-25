@@ -637,7 +637,7 @@ Whatever their profession - still kept to PC or NPC Vikings as today:
 - Gather at the tavern (everyone but the Watch on duty at the time and the Tavernkeepers, who mind the tavern instead)
 - ✅Rest by the fire and get rested again, at the plaza's fire - by day and in their free time, never during the evening's gathering
 - Put away loot, pick up loot (an NPC Viking only inside the walls, but for the Farmers, Baker and Maintenance Worker, who pick it up on the farms too, a PC Viking where their job takes them, and the Chef and Baker never in their work time), take up better gear, fill their quiver, get food, repair their gear at the Smithy and their cultivators and scythes at the farms' forges (see [Repair Their Gear](JOBS.md#repair-their-gear) in JOBS.md), teach a forsaken power
-- ✅Get a missing weapon, upgrade their gear, line a weapon with silver (PC Vikings) - after dark too, and for the Watch only in their free time, but for a missing weapon
+- ✅Get a missing weapon, upgrade their gear, line a weapon with silver (PC Vikings) - up to 3 upgrading or lining at once (see [Upgrade Their Gear](JOBS.md#upgrade-their-gear) in JOBS.md), after dark too, and for the Watch only in their free time, but for a missing weapon
 
 ### Jobs Cities Don't Have
 

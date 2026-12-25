@@ -318,17 +318,25 @@ namespace VikingVillages
 		private readonly HashSet<string> leftForGoal = new HashSet<string>();
 
 		/// <summary>
+		/// What the viking has written to the log that it leaves for its city's tools and arrows, each as what it would
+		/// craft and the material (see NoteLeftInReserve), so each is written once
+		/// </summary>
+		private readonly HashSet<string> leftInReserve = new HashSet<string>();
+
+		/// <summary>
 		/// Checks whether the viking has enough of an ingredient to craft or upgrade something with - in what it carries
 		/// for crafting and the village's chests, beyond what the village's goal needs of it (see GoalHold), noting it
-		/// when it leaves the ingredient for the goal
+		/// when it leaves the ingredient for the goal. In a city, it also leaves what the others are crafting with (see
+		/// PromisedToOthers), and for a viking's gear, what the city keeps for tools and arrows (see ReserveHold)
 		/// </summary>
 		/// <param name="name">The ingredient's prefab name</param>
 		/// <param name="amount">How many it takes</param>
 		/// <param name="chests">The village's chests the viking may use</param>
 		/// <param name="crafting">The prefab name of what it would craft or upgrade</param>
 		/// <param name="quality">The quality it would craft or upgrade it to - 1 for a new item</param>
+		/// <param name="gear">True for a viking's gear, whose materials a city keeps some of</param>
 		/// <returns>True when it has</returns>
-		private bool HasSpare(string name, int amount, List<Container> chests, string crafting, int quality)
+		private bool HasSpare(string name, int amount, List<Container> chests, string crafting, int quality, bool gear = false)
 		{
 			int stock = CraftStock(name, chests);
 			if (stock < amount)
@@ -336,12 +344,133 @@ namespace VikingVillages
 				return(false);
 			}
 			int held = GoalHold(name, crafting, quality);
-			if (stock - held >= amount)
+			if (stock - held < amount)
+			{
+				NoteLeftForGoal(name, crafting, held, stock);
+				return(false);
+			}
+			int reserve = (gear ? ReserveHold(name, crafting, quality) : 0);
+			if (stock - held - reserve < amount)
+			{
+				NoteLeftInReserve(name, crafting, reserve, stock);
+				return(false);
+			}
+			return(stock - held - reserve - PromisedToOthers(name) >= amount);
+		}
+
+		/// <summary>
+		/// Gets how much of a material the viking leaves in a city's chests for tools and arrows when it works on a
+		/// viking's gear (see ReserveFor)
+		/// </summary>
+		/// <param name="name">The material's prefab name</param>
+		/// <param name="crafting">The prefab name of what it would craft or upgrade, with LiningGoalPrefix for a
+		/// lining</param>
+		/// <param name="quality">The quality it would craft or upgrade it to - 1 for a new item or a lining</param>
+		/// <returns>How many it leaves, or 0 outside a city</returns>
+		private int ReserveHold(string name, string crafting, int quality)
+		{
+			if (village == null || village.Zdo == null || !village.IsCity())
+			{
+				return(0);
+			}
+			return(ReserveFor(name, village.Zdo.GetString(GoalKey, ""), village.Zdo.GetInt(GoalQualityKey, 1), crafting, quality));
+		}
+
+		/// <summary>
+		/// Works out how much of a material work on a viking's gear leaves in a city's chests for tools and arrows (see
+		/// CityTools.Reserve) - none of it when the gear is the city's goal, which would otherwise wait with everything it
+		/// takes at hand
+		/// </summary>
+		/// <param name="name">The material's prefab name</param>
+		/// <param name="goal">The city's goal, or ""</param>
+		/// <param name="goalQuality">The goal's quality</param>
+		/// <param name="crafting">What's crafted, upgraded or lined, named the way a goal is</param>
+		/// <param name="quality">The quality it's crafted or upgraded to - 1 for a new item or a lining</param>
+		/// <returns>How many it leaves</returns>
+		internal static int ReserveFor(string name, string goal, int goalQuality, string crafting, int quality)
+		{
+			return((crafting == goal && quality == goalQuality) ? 0 : CityTools.Reserve(name));
+		}
+
+		/// <summary>
+		/// Counts how much of an ingredient the city's other vikings this client runs still have to take from the chests
+		/// for what they're crafting, upgrading or lining (see Job.Making), so no two set out for the same materials
+		/// </summary>
+		/// <param name="name">The ingredient's prefab name, or RecipeWood for wood of every kind</param>
+		/// <returns>How many, or 0 outside a city</returns>
+		private int PromisedToOthers(string name)
+		{
+			if (village == null || !village.IsCity())
+			{
+				return(0);
+			}
+			int promised = 0;
+			foreach (VillageLife other in All)
+			{
+				ArrowPlan plan = ((other != this && other != null && other.village == village && other.humanoid != null && !other.humanoid.IsDead() && other.job != null) ? other.job.Making : null);
+				if (plan == null)
+				{
+					continue;
+				}
+				if (name == RecipeWood)
+				{
+					promised += StillToTake(plan.Wood, (plan.Wood > 0) ? other.CarriedWood() : 0);
+					continue;
+				}
+				foreach (KeyValuePair<string, int> need in plan.Others)
+				{
+					if (need.Key == name)
+					{
+						promised += StillToTake(need.Value, other.CarriedCraft(name));
+					}
+				}
+			}
+			return(promised);
+		}
+
+		/// <summary>
+		/// Works out how much of an ingredient a viking still has to take from the chests for what it's crafting
+		/// </summary>
+		/// <param name="needed">How much it takes</param>
+		/// <param name="carried">How much the viking carries for it</param>
+		/// <returns>How much is left to take</returns>
+		internal static int StillToTake(int needed, int carried)
+		{
+			return(Mathf.Max(0, needed - carried));
+		}
+
+		/// <summary>
+		/// Checks whether the chests hold what a craft takes besides wood past what the city's other vikings are crafting
+		/// with (see PromisedToOthers)
+		/// </summary>
+		/// <param name="plan">The craft</param>
+		/// <returns>True when they do, or outside a city</returns>
+		private bool LeavesPromised(ArrowPlan plan)
+		{
+			if (!village.IsCity())
 			{
 				return(true);
 			}
-			NoteLeftForGoal(name, crafting, held, stock);
-			return(false);
+			List<Container> chests = UsableChests();
+			return(plan.Others.TrueForAll((KeyValuePair<string, int> other) => CraftStock(other.Key, chests) - PromisedToOthers(other.Key) >= other.Value));
+		}
+
+		/// <summary>
+		/// Writes to the log, once for each craft and material, that the viking leaves a material in its city's chests for
+		/// tools and arrows rather than work on a viking's gear with it
+		/// </summary>
+		/// <param name="name">The material's prefab name</param>
+		/// <param name="crafting">The prefab name of what it would have crafted, upgraded or lined</param>
+		/// <param name="reserve">How many the city keeps</param>
+		/// <param name="stock">How many the viking carries for crafting and the chests hold</param>
+		private void NoteLeftInReserve(string name, string crafting, int reserve, int stock)
+		{
+			if (!(TestLog.On || Player.m_debugMode) || !leftInReserve.Add(crafting + "|" + name))
+			{
+				return;
+			}
+			TestLog.Count("Left for the city's tools and arrows", name);
+			Plugin.Log.LogInfo("Reserve: " + TestLog.Name(humanoid) + " leaves the city's " + stock + " " + name + ", of which it keeps " + reserve + " for tools and arrows, rather than using it for " + crafting);
 		}
 
 		/// <summary>

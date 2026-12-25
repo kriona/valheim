@@ -112,8 +112,9 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Lists the gear the city can craft from what its chests can spare past its goal and has a chest with room for.
-		/// The chests are counted once, so only a recipe they hold enough for is planned
+		/// Lists the gear the city can craft from what its chests can spare past its goal and what it keeps for tools and
+		/// arrows (see CityTools.Reserve), and has a chest with room for. The chests are counted once, so only a recipe
+		/// they hold enough for is planned
 		/// </summary>
 		/// <returns>One new item of each</returns>
 		private List<ItemDrop.ItemData> SpareGear()
@@ -139,7 +140,7 @@ namespace VikingVillages
 					continue;
 				}
 				ItemDrop.ItemData item = ItemOf(recipe.m_item.gameObject.name);
-				if (item != null && CraftedGearKind(item) != null && CanSpareCraft(item.m_dropPrefab.name, chests) && CityKeepsGear(village, item))
+				if (item != null && CraftedGearKind(item) != null && CanSpareCraft(item.m_dropPrefab.name, chests, true) && CityKeepsGear(village, item))
 				{
 					pieces.Add(item);
 				}
@@ -171,12 +172,12 @@ namespace VikingVillages
 		/// Makes the Smith's job crafting a new piece of gear and putting it in a chest
 		/// </summary>
 		/// <param name="prefab">The piece's prefab name</param>
-		/// <returns>The job, or null when the chests the Smith can use don't hold what it takes, or the city has no station
-		/// for it</returns>
+		/// <returns>The job, or null when the chests the Smith can use don't hold what it takes past what the city's other
+		/// vikings are crafting with, or the city has no station for it</returns>
 		private Job SmithGearJob(string prefab)
 		{
 			ArrowPlan plan = PlanCraft(prefab, out string _);
-			if (plan == null || plan.Station == null || plan.Wood > VillageWood())
+			if (plan == null || plan.Station == null || plan.Wood > VillageWood() - PromisedToOthers(RecipeWood) || !LeavesPromised(plan))
 			{
 				return(null);
 			}

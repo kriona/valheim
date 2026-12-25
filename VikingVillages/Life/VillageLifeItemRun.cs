@@ -89,6 +89,18 @@ namespace VikingVillages
 			private readonly bool mayCraft;
 			private Container source;
 			private ArrowPlan craft;
+
+			/// <summary>
+			/// What it takes to craft the item, or null while it's to be taken from a chest
+			/// </summary>
+			public ArrowPlan Making
+			{
+				get
+				{
+					return(craft);
+				}
+			}
+
 			private WoodRun run;
 			private Container chest;
 			private float actAt = -1f;

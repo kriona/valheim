@@ -282,15 +282,17 @@ namespace VikingVillages
 		/// </summary>
 		/// <param name="prefab">The item's prefab name</param>
 		/// <param name="chests">The village's chests the viking may use</param>
+		/// <param name="gear">True for a viking's gear, which a city keeps some of its materials from (see
+		/// ReserveHold)</param>
 		/// <returns>True when it can</returns>
-		private bool CanSpareCraft(string prefab, List<Container> chests)
+		private bool CanSpareCraft(string prefab, List<Container> chests, bool gear = false)
 		{
 			ArrowPlan plan = PlanCraft(prefab, out string _);
 			if (plan == null || (plan.Wood > 0 && !HasSpare(RecipeWood, plan.Wood, chests, prefab, 1)))
 			{
 				return(false);
 			}
-			return(plan.Others.TrueForAll((KeyValuePair<string, int> other) => HasSpare(other.Key, other.Value, chests, prefab, 1)));
+			return(plan.Others.TrueForAll((KeyValuePair<string, int> other) => HasSpare(other.Key, other.Value, chests, prefab, 1, gear)));
 		}
 
 		/// <summary>

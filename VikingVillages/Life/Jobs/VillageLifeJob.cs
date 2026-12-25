@@ -73,6 +73,18 @@ namespace VikingVillages
 			}
 
 			/// <summary>
+			/// What the job crafts, upgrades or lines, whose materials are spoken for until it's done (see
+			/// PromisedToOthers), or null for a job that crafts nothing or isn't counted
+			/// </summary>
+			public virtual ArrowPlan Making
+			{
+				get
+				{
+					return(null);
+				}
+			}
+
+			/// <summary>
 			/// When the job was made, for the debug hover text
 			/// </summary>
 			public readonly float StartedAt;

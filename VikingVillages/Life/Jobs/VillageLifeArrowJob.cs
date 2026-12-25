@@ -619,6 +619,17 @@ namespace VikingVillages
 			private float nextRenew;
 
 			/// <summary>
+			/// The batch it's crafting
+			/// </summary>
+			public override ArrowPlan Making
+			{
+				get
+				{
+					return(plan);
+				}
+			}
+
+			/// <summary>
 			/// Makes the job
 			/// </summary>
 			/// <param name="owner">The viking's life</param>

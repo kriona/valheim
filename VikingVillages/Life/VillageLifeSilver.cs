@@ -34,8 +34,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Finds a weapon of the viking's own to line with silver (see PlanLining) when the village has everything it
-		/// takes - one viking of the village at a time, along with its upgrades, and none of a city's Watch on watch or
-		/// soon to be (see WatchBeforeGear)
+		/// takes - as many at a time as may upgrade, counted together (see UpgradersAllowed), and none of a city's Watch on
+		/// watch or soon to be (see WatchBeforeGear)
 		/// </summary>
 		/// <returns>The job, or null when there's nothing it can line</returns>
 		private Job FindLiningWork()
@@ -71,7 +71,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Works out what lining a weapon of the viking's with silver takes, from Zombie Apocalypse's recipe for it - its
-		/// forge, at the recipe's level, and its silver and ectoplasm, in the village's chests or carried for crafting
+		/// forge, at the recipe's level, and its silver and ectoplasm, in the village's chests or carried for crafting, past
+		/// what a city keeps (see ReserveHold) and its other vikings are crafting with (see PromisedToOthers)
 		/// </summary>
 		/// <param name="item">The weapon</param>
 		/// <returns>The lining, or null when the weapon can't be lined, the village has no forge of the level, or it's
@@ -98,7 +99,7 @@ namespace VikingVillages
 					continue;
 				}
 				string name = requirement.m_resItem.gameObject.name;
-				if (CraftStock(name, chests) < amount)
+				if (CraftStock(name, chests) - ReserveHold(name, LiningGoalPrefix + plan.Prefab, 1) - PromisedToOthers(name) < amount)
 				{
 					return(null);
 				}

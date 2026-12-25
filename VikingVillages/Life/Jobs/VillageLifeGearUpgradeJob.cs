@@ -12,7 +12,8 @@ namespace VikingVillages
 		/// <summary>
 		/// Finds a piece of the viking's own gear to upgrade (see PlanUpgrade) when the village has everything it takes,
 		/// beyond what its goal needs - its lowest quality pieces first, and of those, what it has equipped - one viking of
-		/// the village at a time, and none of a city's Watch on watch or soon to be (see WatchBeforeGear)
+		/// a village at a time, or in a city a few (see UpgradersAllowed), and none of a city's Watch on watch or soon to be
+		/// (see WatchBeforeGear)
 		/// </summary>
 		/// <returns>The job, or null when there's nothing it can upgrade</returns>
 		private Job FindUpgradeWork()
@@ -70,7 +71,7 @@ namespace VikingVillages
 				{
 					plan.Wood += amount;
 				}
-				else if (HasSpare(name, amount, chests, plan.Prefab, quality))
+				else if (HasSpare(name, amount, chests, plan.Prefab, quality, true))
 				{
 					plan.Others.Add(new KeyValuePair<string, int>(name, amount));
 				}
@@ -79,7 +80,7 @@ namespace VikingVillages
 					return(null);
 				}
 			}
-			return((plan.Wood <= VillageWood()) ? plan : null);
+			return((plan.Wood <= VillageWood() - PromisedToOthers(RecipeWood)) ? plan : null);
 		}
 
 		/// <summary>
@@ -126,8 +127,8 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Upgrading a piece of its own gear by day, or in a city after dark too, one viking of the village at a time, when
-		/// the village has everything it takes (see FindUpgradeWork) - getting what it takes besides wood from the village's
+		/// Upgrading a piece of its own gear by day, or in a city after dark too, when the village has everything it takes
+		/// and few enough others are at it (see FindUpgradeWork) - getting what it takes besides wood from the village's
 		/// chests and its wood, then working at the station its recipe is crafted at, the way it crafts (see ItemRun), and
 		/// raising the piece a quality - or lining a weapon with silver at the forge (see FindLiningWork). Not to be mixed
 		/// up with UpgradeJob, which takes up better gear from a chest
@@ -137,6 +138,17 @@ namespace VikingVillages
 			private readonly ItemRun upgradeRun;
 			private readonly string label;
 			private float nextRenew;
+
+			/// <summary>
+			/// The upgrade or lining it's making
+			/// </summary>
+			public override ArrowPlan Making
+			{
+				get
+				{
+					return(upgradeRun.Making);
+				}
+			}
 
 			/// <summary>
 			/// Makes the job
@@ -151,7 +163,7 @@ namespace VikingVillages
 			}
 
 			/// <summary>
-			/// Notes that the viking is upgrading its gear, so no other viking of the village starts to
+			/// Notes that the viking is upgrading its gear, so no more of the village's vikings start to than may at once
 			/// </summary>
 			public override void Begin()
 			{

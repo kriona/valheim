@@ -170,7 +170,7 @@ Some jobs only a few Vikings of a village do at once, counted across every playe
 | Pet animals | 1 for every 6 Vikings, or part of 6 |
 | Build a beehive, make paths, feed the hens, train, pick wisps | 1 |
 | Craft a second weapon, craft better gear, craft for the goal, stock tools | 1 between them - in a city, what the Smith crafts for the chests doesn't count |
-| Upgrade gear, line a weapon with silver | 1 between them |
+| Upgrade gear, line a weapon with silver | 1 between them - in a [city](CITIES.md), 1 for every 25 Vikings, or part of 25 |
 
 A village's [Providers](#provide-food) take a place at hunting, foraging and tending the fields ahead of the rest: for them, only the other Providers doing it count.
 
@@ -1002,7 +1002,7 @@ Every 15 seconds, while no other Viking is arming themselves, they look for the 
 In a [city](CITIES.md#smith), only the Smith crafts new gear, in their work time, for the city's PC Vikings to take up from the chests in their own time:
 
 - **The goal's piece:** when the city's [goal](#work-toward-the-goal) is a new piece and the city has everything it takes, ahead of the tools and the smelting
-- **Spare gear:** with the tools stocked, nothing left to smelt and the arrows taken to the barracks, every 30 seconds they look for gear to craft from what the chests hold past what the goal needs - for the PC Viking with the weakest gear who'd take some up, the best of the first kind they want, in the order above
+- **Spare gear:** with the tools stocked, nothing left to smelt and the arrows taken to the barracks, every 30 seconds they look for gear to craft from what the chests hold past what the goal needs and what the city [keeps for tools and arrows](#upgrade-their-gear) - for the PC Viking with the weakest gear who'd take some up, the best of the first kind they want, in the order above
 
 They make only what a PC Viking would take up, never a second piece of a kind while one that Viking would take up waits in a chest, and only while a chest that keeps it has room. Weapons, shields and trinkets go to the barracks, armor to the Weaver Shop, and black metal axes to the Smithy.
 
@@ -1010,7 +1010,9 @@ They make only what a PC Viking would take up, never a second piece of a kind wh
 
 A piece of theirs below its top quality, lowest quality first, whose station is upgraded far enough for the next quality, with everything that quality takes in the chests besides what the village's goal needs - unless the upgrade is the goal - they take to the station and raise one quality, at full durability. One Viking at a time.
 
-In a [city](CITIES.md), the Watch do it in their free time, never on watch, and start none in the last 2.5 hours before a watch.
+In a [city](CITIES.md), 1 for every 25 Vikings upgrades at a time, so 3 in a city of 63. They leave alone what other Vikings are already crafting or upgrading with. They also keep 20 iron, 20 black metal, 20 needles, 10 bronze and 5 linen thread in the chests for tools and arrows, unless the upgrade is the goal.
+
+The Watch upgrade in their free time, never on watch, and start none in the last 2.5 hours before a watch.
 
 ### Work Toward the Goal
 
@@ -1064,7 +1066,7 @@ While the village has no axe at all, they make one ahead of the work that burns 
 
 ### Line a Weapon With Silver
 
-With Zombie Apocalypse, a weapon of their own that it can line with silver, the one they wield first, is lined at its forge once the chests hold the silver and ectoplasm it takes - without going out for them, and keeping its quality and durability. One Viking at a time, sharing it with upgrading, and in a city's Watch at the same hours.
+With Zombie Apocalypse, a weapon of their own that it can line with silver, the one they wield first, is lined at its forge once the chests hold the silver and ectoplasm it takes - without going out for them, and keeping its quality and durability. Linings count along with [upgrades](#upgrade-their-gear) toward how many Vikings do them at once, and a city's Watch line at the same hours as they upgrade.
 
 ### Silver Arrows
 

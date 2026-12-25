@@ -94,6 +94,30 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Gets how much of a material a city keeps in its chests for tools and arrows, which work on its vikings' gear
+		/// leaves alone (see VillageLife.ReserveHold), by the amounts in the game's recipes - the 20 iron of an iron
+		/// pickaxe, the 20 black metal and 5 linen thread of a black metal axe, 10 bronze for a cultivator's 5 and bronze
+		/// arrows' 1 a batch, and 20 needles for 5 batches of needle arrows, a full quiver
+		/// </summary>
+		/// <param name="prefab">The material's prefab name</param>
+		/// <returns>How many, or 0 for one it doesn't keep any of</returns>
+		internal static int Reserve(string prefab)
+		{
+			switch (prefab)
+			{
+				case "Iron":
+				case "BlackMetal":
+				case "Needle":
+					return(20);
+				case "Bronze":
+					return(10);
+				case "LinenThread":
+					return(5);
+			}
+			return(0);
+		}
+
+		/// <summary>
 		/// Gets how many of a farm tool a Farmhouse keeps
 		/// </summary>
 		/// <param name="prefab">The tool's prefab name</param>

@@ -70,7 +70,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Finds the job crafting a weapon the viking keeps to fall back on, or puts away in a chest - or the job that
-		/// gets what the village is short of for it (see GatherFor), which a city viking doesn't do for a weapon to keep
+		/// gets what the village is short of for it (see GatherFor), which a city viking doesn't do for a weapon to keep.
+		/// What a city's other vikings are crafting with is left to them (see LeavesPromised)
 		/// </summary>
 		/// <param name="prefab">The weapon's prefab name</param>
 		/// <param name="label">What the job shows as in the debug hover text</param>
@@ -82,6 +83,10 @@ namespace VikingVillages
 			if (plan == null)
 			{
 				return((!store && village.IsCity()) ? null : GatherFor(missing));
+			}
+			if (!LeavesPromised(plan))
+			{
+				return(null);
 			}
 			bool woodLeft = (Time.time >= noWoodUntil || CarriedWood() >= plan.Wood || FindWoodChest() != null);
 			return(woodLeft ? new WeaponJob(this, plan, prefab, label, store) : null);
@@ -141,6 +146,17 @@ namespace VikingVillages
 			private readonly bool takeUp;
 			private readonly bool marks;
 			private float nextRenew;
+
+			/// <summary>
+			/// The item it's crafting
+			/// </summary>
+			public override ArrowPlan Making
+			{
+				get
+				{
+					return(weaponRun.Making);
+				}
+			}
 
 			/// <summary>
 			/// Makes the job

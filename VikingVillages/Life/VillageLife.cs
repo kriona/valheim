@@ -146,7 +146,7 @@ namespace VikingVillages
 					{ HuntingKey, 5 },
 					{ PettingKey, 6 },
 					// One viking builds a beehive at a time, one makes paths, one feeds the hens, one arms itself and one
-					// upgrades its gear, however big the village
+					// upgrades its gear, however big the village - but for upgrades in a city (see UpgradersAllowed)
 					{ HiveKey, int.MaxValue },
 					{ PathingKey, int.MaxValue },
 					{ FeedingKey, int.MaxValue },
@@ -3781,7 +3781,7 @@ namespace VikingVillages
 		private bool OtherDoing(int key)
 		{
 			List<Character> vikings = village.Vikings();
-			int allowed = AllowedFor(key, vikings.Count);
+			int allowed = ((key == UpgradingKey) ? UpgradersAllowed(village.IsCity(), vikings.Count) : AllowedFor(key, vikings.Count));
 			long now = NetTime.Now();
 			// A Provider takes a place ahead of the village's other vikings, so only the other Providers doing it count
 			bool providersOnly = ProvidesFirst(key);
@@ -3811,6 +3811,23 @@ namespace VikingVillages
 		{
 			int perJob = (VikingsPerJob().TryGetValue(key, out int per) ? per : 1);
 			return(AllowedDoing(vikings, perJob));
+		}
+
+		/// <summary>
+		/// How many vikings a city has for each one upgrading its gear or lining a weapon with silver at once
+		/// </summary>
+		private const int CityVikingsPerUpgrader = 25;
+
+		/// <summary>
+		/// Works out how many of a village's vikings may upgrade their gear or line a weapon with silver at once - one in a
+		/// village, however big, and in a city one for every CityVikingsPerUpgrader of its vikings
+		/// </summary>
+		/// <param name="city">Whether the village is a city</param>
+		/// <param name="vikings">How many vikings it has</param>
+		/// <returns>How many may</returns>
+		internal static int UpgradersAllowed(bool city, int vikings)
+		{
+			return(city ? AllowedDoing(vikings, CityVikingsPerUpgrader) : 1);
 		}
 
 		/// <summary>
