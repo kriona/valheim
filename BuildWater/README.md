@@ -11,6 +11,8 @@ Allows admins to build water for pools, ponds and moats that players can swim in
 
 <img src="images/swimming-pool.jpg" alt="Let's go swimming!" width="1000">
 
+*Flat ground made by Kriona Dev Tools ([Thunderstore](https://thunderstore.io/c/valheim/p/Kriona/KrionaDevTools/), [Hexium](https://valheim.hexium.gg/mods/Kriona/KrionaDevTools), [Nexus Mods](https://www.nexusmods.com/valheim/mods/5244)).*
+
 ## Configuration
 
 `BepInEx\config\kriona.BuildWater.cfg` is created on first run, and changes take effect as soon as the file is saved. You do not need to restart Valheim or rejoin the world.

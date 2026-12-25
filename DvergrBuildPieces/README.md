@@ -1,8 +1,8 @@
 # Dvergr Build Pieces
 
-Allows Dvergr wood pieces to be built:
+Allows Dvergr pieces to be built:
 
-- In both dark and tan:
+- In both dark ("Wood") and tan ("Town"):
 	- Floors (1x1, 2x2)
 	- Stairs and ladder
 	- Beams (1 m, 2 m, 26°, 45° and 67°)
@@ -38,9 +38,27 @@ The Dvergr props cost what they do in More Vanilla Build Prefabs. The chests sta
 
 PlanBuild copies the Dvergr pieces like any other piece. Select both halves of a curved wall or beam to copy it.
 
+## Screenshots
+
+### "Dvergr Wood"
+
 <img src="images/dvergr-wood.jpg" alt="Dvergr wood build pieces" width="1000">
 
+### "Dvergr Town"
+
+<img src="images/dvergr-town.jpg" alt="Dvergr town build pieces" width="1000">
+
+### She's Curvy
+
 <img src="images/she's-curvy.jpg" alt="She's curvy" width="1000">
+
+### Furniture and Roofs
+
+<img src="images/furniture-and-roofs.jpg" alt="She's curvy" width="1000">
+
+### Hammer Menu
+
+<img src="images/hammer-menu.jpg" alt="Hammer menu" width="1000">
 
 *Flat ground made by Kriona Dev Tools ([Thunderstore](https://thunderstore.io/c/valheim/p/Kriona/KrionaDevTools/), [Hexium](https://valheim.hexium.gg/mods/Kriona/KrionaDevTools), [Nexus Mods](https://www.nexusmods.com/valheim/mods/5244)).*
 
