@@ -307,6 +307,11 @@ namespace DvergrBuildPieces
 		private static Kind placing;
 
 		/// <summary>
+		/// The pieces by the hash of their copies' prefab names, or null until first asked for (see ByCopy)
+		/// </summary>
+		private static Dictionary<int, Kind> byCopy;
+
+		/// <summary>
 		/// Builds the hammer's copies of the pieces the first time, and puts them on the hammer while the mod is on
 		/// </summary>
 		/// <param name="scene">The world's ZNetScene, as it wakes</param>
@@ -1171,15 +1176,27 @@ namespace DvergrBuildPieces
 				return;
 			}
 			Dress(piece.gameObject, kind, 1);
-			if (kind.CurveSide == 0)
+			if (kind.CurveSide != 0)
 			{
-				return;
+				PlaceSecondHalf(piece, kind);
 			}
+		}
+
+		/// <summary>
+		/// Places a curved wall's second half beside its first, marked and dressed - dressed only while the mod is on
+		/// </summary>
+		/// <param name="piece">The first half, just placed</param>
+		/// <param name="kind">The curved wall</param>
+		internal static void PlaceSecondHalf(Piece piece, Kind kind)
+		{
 			GameObject second = CurvedWall.PlacePartner(piece, ZNetScene.instance.GetPrefab(kind.SourceHash), kind.Arc, kind.CurveSide);
 			if (second != null)
 			{
 				second.GetComponent<ZNetView>().GetZDO().Set(SkinKey, kind.Skin + 1);
-				Dress(second, kind, -1);
+				if (ModSwitch.IsOn)
+				{
+					Dress(second, kind, -1);
+				}
 			}
 		}
 
@@ -1269,9 +1286,7 @@ namespace DvergrBuildPieces
 			{
 				return;
 			}
-			int skin = zdo.GetInt(SkinKey);
-			int mirror = 1;
-			Kind kind = ((skin != 0) ? BySource(zdo.GetPrefab(), skin, out mirror) : DvergrProps.Built(zdo, kinds));
+			Kind kind = ByZdo(zdo, out int mirror);
 			if (kind == null)
 			{
 				return;
@@ -1284,6 +1299,49 @@ namespace DvergrBuildPieces
 			{
 				Dress(view.gameObject, kind, mirror);
 			}
+		}
+
+		/// <summary>
+		/// Finds the Dvergr piece a ZDO marks its object as, or the prop it is when a player built it
+		/// </summary>
+		/// <param name="zdo">The object's ZDO</param>
+		/// <param name="mirror">Set to -1 when it's a curved wall's second half, and +1 otherwise</param>
+		/// <returns>The piece, or null when it's neither</returns>
+		private static Kind ByZdo(ZDO zdo, out int mirror)
+		{
+			int skin = zdo.GetInt(SkinKey);
+			mirror = 1;
+			return((skin != 0) ? BySource(zdo.GetPrefab(), skin, out mirror) : DvergrProps.Built(zdo, kinds));
+		}
+
+		/// <summary>
+		/// Finds the hammer's copy of the Dvergr piece a placed piece is, for a blueprint (see BlueprintCopy)
+		/// </summary>
+		/// <param name="zdo">The placed piece's ZDO</param>
+		/// <param name="mirror">Set to -1 when it's a curved wall's second half, and +1 otherwise</param>
+		/// <returns>The copy, or null when it's not a Dvergr piece</returns>
+		internal static GameObject CopyOf(ZDO zdo, out int mirror)
+		{
+			Kind kind = ByZdo(zdo, out mirror);
+			return((kind != null) ? kind.Prefab : null);
+		}
+
+		/// <summary>
+		/// Finds the Dvergr piece whose copy on the hammer has a prefab name
+		/// </summary>
+		/// <param name="nameHash">The name's hash</param>
+		/// <returns>The piece, or null when it's not one of the copies</returns>
+		internal static Kind ByCopy(int nameHash)
+		{
+			if (byCopy == null)
+			{
+				byCopy = new Dictionary<int, Kind>();
+				foreach (Kind kind in kinds)
+				{
+					byCopy[kind.PrefabName.GetStableHashCode()] = kind;
+				}
+			}
+			return(byCopy.TryGetValue(nameHash, out Kind found) ? found : null);
 		}
 
 		/// <summary>

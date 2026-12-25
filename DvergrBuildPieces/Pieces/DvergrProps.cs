@@ -126,6 +126,12 @@ namespace DvergrBuildPieces
 			GameObject built = Object.Instantiate(source, holder, false);
 			built.name = kind.PrefabName;
 			SpiralMetal.FillProp(built, kind.Source, null);
+			Container loot = built.GetComponent<Container>();
+			if (loot != null)
+			{
+				// PlanBuild places the copy itself (see BlueprintPlacing), and a chest fills with its default items as it wakes
+				loot.m_defaultItems = new DropTable();
+			}
 			Piece piece = built.GetComponent<Piece>();
 			if (piece == null)
 			{

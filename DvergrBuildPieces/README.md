@@ -16,6 +16,8 @@ Each wood piece costs as much Yggdrasil wood as its wood piece costs wood and re
 
 The Dvergr props cost what they do in More Vanilla Build Prefabs. The chests start empty. The Dvergr Chest holds as much as a reinforced chest, the Large Dvergr Chest as much as a blackmetal chest, and the crate is a small chest (3x2). The bed can't be slept in.
 
+PlanBuild copies the Dvergr pieces like any other piece. Select both halves of a curved wall or beam to copy it.
+
 <img src="images/dvergr-wood.jpg" alt="Dvergr wood build pieces" width="1000">
 
 <img src="images/she's-curvy.jpg" alt="She's curvy" width="1000">

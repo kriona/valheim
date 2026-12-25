@@ -9,6 +9,7 @@ namespace DvergrBuildPieces
 {
 	[BepInPlugin(PluginGuid, PluginName, PluginVersion)]
 	[BepInDependency(DvergrCategory.JotunnGuid, BepInDependency.DependencyFlags.SoftDependency)]
+	[BepInDependency(BlueprintCopy.PlanBuildGuid, BepInDependency.DependencyFlags.SoftDependency)]
 	public class Plugin : BaseUnityPlugin
 	{
 		public const string PluginGuid = "kriona.DvergrBuildPieces";
@@ -164,13 +165,14 @@ namespace DvergrBuildPieces
 		}
 
 		/// <summary>
-		/// Reads the config file again once it has been saved, and takes down the join question once its connection has
-		/// gone
+		/// Reads the config file again once it has been saved, takes down the join question once its connection has gone,
+		/// and makes the pieces a blueprint just placed the game's
 		/// </summary>
 		private void Update()
 		{
 			watcher.Update();
 			JoinPrompt.Update();
+			BlueprintPlacing.Update();
 		}
 
 		/// <summary>
