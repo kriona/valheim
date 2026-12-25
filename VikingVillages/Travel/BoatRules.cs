@@ -34,9 +34,9 @@ namespace VikingVillages
 		/// <summary>
 		/// How much stamina a viking gets back each second at full stamina - twice that when it has none left - and how
 		/// long after it last used stamina it starts getting it back, in seconds, the same as a player (see
-		/// Player.m_staminaRegen and Player.m_staminaRegenDelay)
+		/// Player.m_staminaRegen and Player.m_staminaRegenDelay) - the numbers on the game's Player prefab
 		/// </summary>
-		internal const float StaminaRegen = 5f;
+		internal const float StaminaRegen = 6f;
 		internal const float StaminaRegenDelay = 1f;
 
 		/// <summary>

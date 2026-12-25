@@ -442,7 +442,7 @@ namespace Kriona.Vikings
 		/// <summary>
 		/// Times a block the viking is about to make inside the game's parry window or outside it, by its chance of a
 		/// parry (see ParryChance) - so the game's own parry follows, with its stagger, bonus and adrenaline, rather than
-		/// a parry going by how late the shield went up
+		/// a parry going by how late the shield went up. One too tired to parry only blocks (see VikingBody.MayParry)
 		/// </summary>
 		/// <param name="body">The viking's body, blocking</param>
 		public void TimeBlock(Humanoid body)
@@ -451,7 +451,8 @@ namespace Kriona.Vikings
 			{
 				return;
 			}
-			body.m_blockTimer = ((Random.value < ParryChance(SkillLevel(Skills.SkillType.Blocking))) ? 0f : ParryWindow);
+			bool may = (!(body is VikingBody own) || own.MayParry());
+			body.m_blockTimer = ((may && Random.value < ParryChance(SkillLevel(Skills.SkillType.Blocking))) ? 0f : ParryWindow);
 		}
 
 		/// <summary>
@@ -565,8 +566,8 @@ namespace Kriona.Vikings
 		/// Humanoid.BlockAttack) - the block power stops the hit the way armor does, and what gets past it would stagger
 		/// the viking, breaking the block, unless it stays under BlockStaggerShare of its stagger line. The push is cut to
 		/// the share of the block power the hit took, and must throw it no faster than flingSpeed, and what gets past
-		/// the block, through its armor, has to take BlockHitsMin hits or more to bring it down. A viking uses no stamina,
-		/// so that never runs out
+		/// the block, through its armor, has to take BlockHitsMin hits or more to bring it down. Its stamina is left out,
+		/// since a viking blocks as well with none left
 		/// </summary>
 		/// <param name="hit">The monster's hardest hit, before armor</param>
 		/// <param name="push">Its hardest push's force (see MonsterThreat.HardestPush)</param>

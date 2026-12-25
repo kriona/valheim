@@ -306,7 +306,8 @@ namespace VikingVillages
 		/// <summary>
 		/// Gets the viking out of the water when it stands about in it with no danger near - in the water at two checks
 		/// WaterCheckInterval apart, having moved less than WaterStillDistance between them, so one wading across a
-		/// stream on its way somewhere keeps going - or when it swims with less than WaterTiredShare of its stamina left.
+		/// stream on its way somewhere keeps going, and so does one resting before a swim (see RestBeforeSwim) - or when
+		/// it swims with less than WaterTiredShare of its stamina left and that won't get it across (see SwimsAcross).
 		/// It stops what it's doing and makes for the nearest dry ground, giving up for a while when it finds none or
 		/// can't get there
 		/// </summary>
@@ -327,8 +328,8 @@ namespace VikingVillages
 				}
 				nextWaterCheck = Time.time + WaterCheckInterval;
 				bool inWater = humanoid.InWater();
-				bool still = (wasInWater && inWater && Utils.DistanceXZ(transform.position, waterCheckAt) < WaterStillDistance);
-				bool tired = (humanoid.IsSwimming() && body.TiresSwimming() && body.Stamina() < body.MaxStamina() * WaterTiredShare);
+				bool still = (wasInWater && inWater && Time.time >= bankRestUntil && Utils.DistanceXZ(transform.position, waterCheckAt) < WaterStillDistance);
+				bool tired = (humanoid.IsSwimming() && body.TiresSwimming() && body.Stamina() < body.MaxStamina() * WaterTiredShare && !SwimsAcross());
 				wasInWater = inWater;
 				waterCheckAt = transform.position;
 				if (!still && !tired)

@@ -269,6 +269,64 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Adds up what the gear the viking wears and holds does to one kind of stamina use, the way the game adds up a
+		/// player's
+		/// </summary>
+		/// <param name="modifier">Reads the modifier off a piece</param>
+		/// <returns>The modifier - 0.1 for 10% more stamina, -0.1 for 10% less</returns>
+		private float GearStamina(System.Func<ItemDrop.ItemData.SharedData, float> modifier)
+		{
+			return(GearStamina(m_rightItem, modifier) + GearStamina(m_leftItem, modifier) + GearStamina(m_chestItem, modifier) + GearStamina(m_legItem, modifier) + GearStamina(m_helmetItem, modifier) + GearStamina(m_shoulderItem, modifier) + GearStamina(m_utilityItem, modifier) + GearStamina(m_trinketItem, modifier));
+		}
+
+		/// <summary>
+		/// Gets what an equipped piece does to one kind of stamina use
+		/// </summary>
+		/// <param name="item">The piece, or null for an empty slot</param>
+		/// <param name="modifier">Reads the modifier off a piece</param>
+		/// <returns>The modifier, or 0 for an empty slot</returns>
+		private static float GearStamina(ItemDrop.ItemData item, System.Func<ItemDrop.ItemData.SharedData, float> modifier)
+		{
+			return((item != null) ? modifier(item.m_shared) : 0f);
+		}
+
+		/// <summary>
+		/// Adds up what the viking's gear does to the stamina attacks take it (see GearStamina)
+		/// </summary>
+		/// <returns>The modifier</returns>
+		public override float GetEquipmentAttackStaminaModifier()
+		{
+			return(GearStamina((ItemDrop.ItemData.SharedData shared) => shared.m_attackStaminaModifier));
+		}
+
+		/// <summary>
+		/// Adds up what the viking's gear does to the stamina blocks take it (see GearStamina)
+		/// </summary>
+		/// <returns>The modifier</returns>
+		public override float GetEquipmentBlockStaminaModifier()
+		{
+			return(GearStamina((ItemDrop.ItemData.SharedData shared) => shared.m_blockStaminaModifier));
+		}
+
+		/// <summary>
+		/// Adds up what the viking's gear does to the stamina a roll takes it (see GearStamina)
+		/// </summary>
+		/// <returns>The modifier</returns>
+		public override float GetEquipmentDodgeStaminaModifier()
+		{
+			return(GearStamina((ItemDrop.ItemData.SharedData shared) => shared.m_dodgeStaminaModifier));
+		}
+
+		/// <summary>
+		/// Adds up what the viking's gear does to the stamina running takes it (see GearStamina)
+		/// </summary>
+		/// <returns>The modifier</returns>
+		public override float GetEquipmentRunStaminaModifier()
+		{
+			return(GearStamina((ItemDrop.ItemData.SharedData shared) => shared.m_runStaminaModifier));
+		}
+
+		/// <summary>
 		/// Gets the world's rate of stamina use swimming, the way a player's goes by it - its rate for moving (see
 		/// Player.OnSwimming) times its rate for all stamina use (see Player.UseStamina)
 		/// </summary>
@@ -311,19 +369,38 @@ namespace VikingVillages
 			{
 				m_maxAirAltitude = transform.position.y;
 				unloadHold.Forget();
+				staminaLoaded = false;
 			}
 			else if (m_nview != null && m_nview.IsValid())
 			{
+				LoadStamina();
 				RegainStamina(fixedDeltaTime);
+				SaveStamina();
 				Adrenaline.Update(fixedDeltaTime);
 				unloadHold.Update();
 			}
 		}
 
 		/// <summary>
-		/// The viking's stamina, which it only uses swimming, or a negative number while it's full - kept on its owner
+		/// The viking's stamina, or a negative number while it's full - kept on its owner
 		/// </summary>
 		private float stamina = -1f;
+
+		/// <summary>
+		/// Whether this client has read the stamina the viking's last owner saved since it took the viking over (see
+		/// LoadStamina), whether the viking's ZDO holds its stamina, when it's next saved, in Time.time seconds, and how
+		/// long between saves, in seconds
+		/// </summary>
+		private bool staminaLoaded;
+		private bool staminaSaved;
+		private float nextStaminaSave;
+		private const float StaminaSaveInterval = 1f;
+
+		/// <summary>
+		/// The stamina a roll takes the viking, as last worked out, and when it's next worked out, in Time.time seconds
+		/// </summary>
+		private float rollCost;
+		private float nextRollCost;
 
 		/// <summary>
 		/// When the viking last used stamina, in Time.time seconds, and how long it has been drowning since it last took
@@ -405,6 +482,164 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Checks whether the viking dodges in a fight, so it keeps a roll's worth of stamina back for it (see
+		/// KeptStamina)
+		/// </summary>
+		/// <returns>True when it does</returns>
+		public virtual bool Dodges()
+		{
+			return(true);
+		}
+
+		/// <summary>
+		/// Works out the stamina a roll takes the viking, the way the game does a player's (see
+		/// Player.GetDodgeStaminaUse) - by its Dodge skill, gear, effects and the world's stamina rate
+		/// </summary>
+		/// <returns>The stamina</returns>
+		public float RollCost()
+		{
+			if (Time.time >= nextRollCost)
+			{
+				nextRollCost = Time.time + MaxStaminaInterval;
+				float cost = StaminaRules.RollCost * (1f - GetEquipmentMovementModifier() + GetEquipmentDodgeStaminaModifier());
+				m_seman.ModifyDodgeStaminaUsage(cost, ref cost);
+				rollCost = StaminaRules.Skilled(cost, GetSkillFactor(Skills.SkillType.Dodge)) * Game.m_staminaRate;
+			}
+			return(rollCost);
+		}
+
+		/// <summary>
+		/// Gets the stamina running, attacking and blocking leave the viking - a roll's worth while it's in danger, so it
+		/// can still dodge
+		/// </summary>
+		/// <returns>The stamina, or 0 when it keeps none back</returns>
+		private float KeptStamina()
+		{
+			return((Dodges() && viking != null && !viking.NoDangerNear()) ? RollCost() : 0f);
+		}
+
+		/// <summary>
+		/// Uses the viking's stamina at the world's stamina rate, the way the game uses a player's (see
+		/// Player.UseStamina) - the game calls it for attacks and blocks. The action goes ahead whatever it has left (see
+		/// StaminaRules.Spent), since the game's HaveStamina says yes for anyone but a player, and one it has nothing to
+		/// spend on doesn't hold back its stamina coming back, so fighting on while it's spent doesn't keep it that way
+		/// </summary>
+		/// <param name="v">The stamina the action takes</param>
+		public override void UseStamina(float v)
+		{
+			if (float.IsNaN(v) || m_nview == null || !m_nview.IsValid() || !m_nview.IsOwner())
+			{
+				return;
+			}
+			float left = Stamina();
+			float spent = StaminaRules.Spent(left, v * Game.m_staminaRate, KeptStamina());
+			if (spent <= 0f)
+			{
+				return;
+			}
+			stamina = left - spent;
+			staminaUsedAt = Time.time;
+		}
+
+		/// <summary>
+		/// Uses the viking's stamina as it runs, the way the game does a player's (see Player.CheckRun) - by its Run
+		/// skill, gear and effects - while it runs on with none left
+		/// </summary>
+		/// <param name="moveDir">Which way it's moving</param>
+		/// <param name="dt">Seconds since the last physics update</param>
+		/// <returns>True when it runs</returns>
+		public override bool CheckRun(Vector3 moveDir, float dt)
+		{
+			if (!base.CheckRun(moveDir, dt))
+			{
+				return(false);
+			}
+			float drain = StaminaRules.Skilled(StaminaRules.RunDrain, GetSkillFactor(Skills.SkillType.Run));
+			drain -= drain * GetEquipmentMovementModifier();
+			drain += drain * GetEquipmentRunStaminaModifier();
+			m_seman.ModifyRunStaminaDrain(drain, ref drain, moveDir);
+			UseStamina(dt * drain * Game.m_moveStaminaRate);
+			return(true);
+		}
+
+		/// <summary>
+		/// Uses the stamina a full draw of the viking's bow or a reload of its crossbow takes a player, as it shoots (see
+		/// Player.UpdateAttackBowDraw and Player.QueueReloadAction), since only a player draws and reloads
+		/// </summary>
+		private void UseShotStamina()
+		{
+			ItemDrop.ItemData weapon = GetCurrentWeapon();
+			if (weapon == null)
+			{
+				return;
+			}
+			Attack attack = weapon.m_shared.m_attack;
+			float skill = GetSkillFactor(weapon.m_shared.m_skillType);
+			if (attack.m_bowDraw && attack.m_drawStaminaDrain > 0f)
+			{
+				float cost = StaminaRules.DrawCost(attack.m_drawStaminaDrain, attack.m_drawDurationMin, skill);
+				cost += cost * GetEquipmentAttackStaminaModifier();
+				m_seman.ModifyAttackStaminaUsage(cost, ref cost);
+				UseStamina(cost);
+			}
+			else if (attack.m_requiresReload && attack.m_reloadStaminaDrain > 0f)
+			{
+				UseStamina(StaminaRules.ReloadCost(attack.m_reloadStaminaDrain, attack.m_reloadTime, skill));
+			}
+		}
+
+		/// <summary>
+		/// Checks whether the viking can parry - not with no stamina left, as a player can't
+		/// </summary>
+		/// <returns>True when it can</returns>
+		public override bool MayParry()
+		{
+			return(Stamina() > 0f);
+		}
+
+		/// <summary>
+		/// Takes up the stamina the viking's last owner saved in a fight, once each time this client takes the viking over
+		/// </summary>
+		private void LoadStamina()
+		{
+			if (staminaLoaded)
+			{
+				return;
+			}
+			staminaLoaded = true;
+			stamina = m_nview.GetZDO().GetFloat(ZDOVars.s_stamina, -1f);
+			staminaSaved = (stamina >= 0f);
+		}
+
+		/// <summary>
+		/// Saves the viking's stamina to its ZDO every StaminaSaveInterval seconds while it's in danger, so another client
+		/// taking it over in the middle of a fight goes on from it, and clears it once the danger is over. Counts how long
+		/// vikings fight at each level of stamina for the test log
+		/// </summary>
+		private void SaveStamina()
+		{
+			if (Time.time < nextStaminaSave || viking == null)
+			{
+				return;
+			}
+			nextStaminaSave = Time.time + StaminaSaveInterval;
+			bool danger = !viking.NoDangerNear();
+			if (danger || staminaSaved)
+			{
+				float saved = (danger ? stamina : -1f);
+				m_nview.GetZDO().Set(ZDOVars.s_stamina, saved);
+				staminaSaved = (saved >= 0f);
+			}
+			BaseAI ai = GetBaseAI();
+			if (TestLog.On && ai != null && ai.GetTargetCreature() != null)
+			{
+				float left = Stamina();
+				string level = ((left <= 0f) ? "with none left" : ((left < RollCost()) ? "with less than a roll takes" : ((left < RollCost() + 1f) ? "down to a roll's worth" : "with stamina to spare")));
+				TestLog.Count("Seconds Vikings fought, by stamina", level, StaminaSaveInterval);
+			}
+		}
+
+		/// <summary>
 		/// Checks whether the viking is drowning - in the water with no stamina left
 		/// </summary>
 		/// <returns>True while it is</returns>
@@ -415,7 +650,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Keeps the viking from attacking while it blocks (see VikingCore.HoldsSwing), and while it swims with nothing
-		/// under its feet, as players are kept from it, unless a mod lets players use their gear in water (see WaterTools)
+		/// under its feet, as players are kept from it, unless a mod lets players use their gear in water (see
+		/// WaterTools) - and uses the stamina a shot takes as it shoots (see UseShotStamina)
 		/// </summary>
 		/// <param name="target">What it attacks, or null</param>
 		/// <param name="secondaryAttack">Whether it's the weapon's secondary attack</param>
@@ -426,7 +662,25 @@ namespace VikingVillages
 			{
 				return(false);
 			}
-			return(base.StartAttack(target, secondaryAttack));
+			bool started = base.StartAttack(target, secondaryAttack);
+			if (started && !secondaryAttack)
+			{
+				UseShotStamina();
+			}
+			return(started);
+		}
+
+		/// <summary>
+		/// Works out the stamina a second of swimming takes the viking, the way the game does a player's (see
+		/// Player.OnSwimming) - by its Swim skill, gear and effects at the world's stamina rate
+		/// </summary>
+		/// <returns>The stamina</returns>
+		public float SwimDrain()
+		{
+			float drain = BoatRules.SwimDrain(GetSkillFactor(Skills.SkillType.Swim));
+			drain += drain * GetEquipmentSwimStaminaModifier();
+			m_seman.ModifySwimStaminaUsage(drain, ref drain);
+			return(drain * SwimStaminaRate());
 		}
 
 		/// <summary>
@@ -438,10 +692,10 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Uses the viking's stamina as it swims and drowns it once it has none left, the way the game does a player's
-		/// (see Player.OnSwimming) - stamina drains only while it swims somewhere, by its Swim skill, gear and effects at
-		/// the world's stamina rate, and with none left it loses a share of its max health every second (see
-		/// BoatRules.DrownDamage) - unless it never tires swimming (see TiresSwimming). Just before its stamina runs out,
-		/// it drinks a stamina mead when it has one (see VikingMeads.DrinkForStamina)
+		/// (see Player.OnSwimming) - stamina drains only while it swims somewhere (see SwimDrain), and with none left it
+		/// loses a share of its max health every second (see BoatRules.DrownDamage) - unless it never tires swimming (see
+		/// TiresSwimming). Just before its stamina runs out, it drinks a stamina mead when it has one (see
+		/// VikingMeads.DrinkForStamina)
 		/// </summary>
 		/// <param name="targetVel">Where it's swimming to</param>
 		/// <param name="dt">Seconds since the last physics update</param>
@@ -455,10 +709,7 @@ namespace VikingVillages
 			float drain = 0f;
 			if (targetVel.magnitude > 0.1f)
 			{
-				drain = BoatRules.SwimDrain(GetSkillFactor(Skills.SkillType.Swim));
-				drain += drain * GetEquipmentSwimStaminaModifier();
-				m_seman.ModifySwimStaminaUsage(drain, ref drain);
-				drain *= SwimStaminaRate();
+				drain = SwimDrain();
 				stamina = Mathf.Max(0f, Stamina() - dt * drain);
 				staminaUsedAt = Time.time;
 			}
@@ -488,19 +739,23 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Gives the viking its stamina back the way a player gets theirs (see Player.UpdateStats) - not while it's in the
-		/// water off the ground or carrying more than it can, and only StaminaRegenDelay seconds after it last used any,
-		/// by its effects and the world's stamina regen rate
+		/// water off the ground, in the middle of an attack or carrying more than it can, slower while it blocks, and only
+		/// StaminaRegenDelay seconds after it last used any, by its effects and the world's stamina regen rate
 		/// </summary>
 		/// <param name="dt">Seconds since the last physics update</param>
 		private void RegainStamina(float dt)
 		{
-			if (stamina < 0f || (IsSwimming() && !IsOnGround()) || IsEncumbered() || Time.time - staminaUsedAt < BoatRules.StaminaRegenDelay)
+			if (stamina < 0f || (IsSwimming() && !IsOnGround()) || InAttack() || IsEncumbered() || Time.time - staminaUsedAt < BoatRules.StaminaRegenDelay)
 			{
 				return;
 			}
 			float max = MaxStamina();
 			float multiplier = 1f;
 			m_seman.ModifyStaminaRegen(ref multiplier);
+			if (IsBlocking())
+			{
+				multiplier *= StaminaRules.BlockingRegen;
+			}
 			stamina += BoatRules.StaminaRegain(stamina, max) * multiplier * dt * Game.m_staminaRegenRate;
 			if (stamina >= max)
 			{

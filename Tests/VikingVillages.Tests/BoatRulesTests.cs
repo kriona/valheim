@@ -81,10 +81,10 @@ namespace VikingVillages.Tests
 		[Fact]
 		public void StaminaComesBackFasterTheLessIsLeft()
 		{
-			// A player's regen - 5 a second when full, twice that when empty
-			Assert.Equal(10f, BoatRules.StaminaRegain(0f, 100f), 3);
-			Assert.Equal(7.5f, BoatRules.StaminaRegain(50f, 100f), 3);
-			Assert.Equal(5f, BoatRules.StaminaRegain(100f, 100f), 3);
+			// A player's regen - 6 a second when full, twice that when empty
+			Assert.Equal(12f, BoatRules.StaminaRegain(0f, 100f), 3);
+			Assert.Equal(9f, BoatRules.StaminaRegain(50f, 100f), 3);
+			Assert.Equal(6f, BoatRules.StaminaRegain(100f, 100f), 3);
 			Assert.Equal(0f, BoatRules.StaminaRegain(0f, 0f), 3);
 		}
 

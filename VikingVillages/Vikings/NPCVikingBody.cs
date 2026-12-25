@@ -6,5 +6,13 @@ namespace VikingVillages
 	/// </summary>
 	internal class NPCVikingBody : PlayerLikeVikingBody
 	{
+		/// <summary>
+		/// Leaves dodging to those who fight, as an NPC viking runs from fights
+		/// </summary>
+		/// <returns>False</returns>
+		public override bool Dodges()
+		{
+			return(false);
+		}
 	}
 }

@@ -215,6 +215,15 @@ namespace Kriona.Vikings
 		}
 
 		/// <summary>
+		/// Checks whether the viking's block can be a parry (see VikingCore.TimeBlock) - always, unless its kind can tire
+		/// </summary>
+		/// <returns>True when it can</returns>
+		public virtual bool MayParry()
+		{
+			return(true);
+		}
+
+		/// <summary>
 		/// Gives the viking's corpse the player's looks, since a monster's corpse only gets its equipment
 		/// </summary>
 		/// <param name="ragdoll">The corpse, just made by this client</param>

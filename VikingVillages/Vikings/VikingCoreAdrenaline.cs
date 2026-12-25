@@ -46,8 +46,8 @@ namespace Kriona.Vikings
 		}
 
 		/// <summary>
-		/// Adds the viking's adrenaline and max adrenaline to its debug summary, after its health, while it has room for
-		/// any - from its own count on its owner, or from its ZDO on another client
+		/// Adds the viking's stamina to its debug summary, after its health, on its owner, and its adrenaline and max
+		/// adrenaline while it has room for any - from its own count on its owner, or from its ZDO on another client
 		/// </summary>
 		/// <param name="text">The summary so far</param>
 		partial void AddDebugAdrenaline(System.Text.StringBuilder text)
@@ -61,6 +61,7 @@ namespace Kriona.Vikings
 			float adrenaline;
 			if (nview.IsOwner())
 			{
+				text.Append(", " + UnityEngine.Mathf.FloorToInt(body.Stamina()) + "/" + UnityEngine.Mathf.CeilToInt(body.MaxStamina()) + " stamina");
 				max = body.GetMaxAdrenaline();
 				adrenaline = body.Adrenaline.Get();
 			}

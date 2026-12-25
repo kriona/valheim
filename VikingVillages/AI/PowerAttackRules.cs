@@ -142,7 +142,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Works out how long a viking waits after a power attack before its next - as long as a player takes to get back
-		/// the stamina it costs them (see Player.m_staminaRegen), since a viking spends none, and at least RestMin
+		/// the stamina it costs them (see Player.m_staminaRegen), since a viking attacks even with no stamina left and
+		/// would use nothing else, and at least RestMin
 		/// </summary>
 		/// <param name="stamina">The stamina the attack costs a player</param>
 		/// <returns>The wait, in seconds</returns>

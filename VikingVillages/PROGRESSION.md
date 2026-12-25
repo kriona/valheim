@@ -398,7 +398,7 @@ Which one a Viking prefers goes by how much each would help them in a fight, by 
 | A stronger parry | Half of each whole extra, times their chance of a parry, with a shield |
 | A bow or crossbow beside their melee weapon | Half as much as the melee weapon |
 
-All but the heal count for as long as the effect lasts, up to 30 seconds - about a fight's length - and the whole of it as often as the trinket fills, against one that fills at 50 adrenaline. A trinket gets 10% more for each biome it's harder than the Meadows, so of two that help about as much, a Viking prefers the harder biome's - Wolf Sight for a spear or bow fighter, Iron Brooch for a sword fighter, Bracelets of the Brave for a mace fighter. Stamina, eitr and Dodge count for nothing, since a Viking never runs out of stamina in a fight, uses no magic and never dodges.
+All but the heal count for as long as the effect lasts, up to 30 seconds - about a fight's length - and the whole of it as often as the trinket fills, against one that fills at 50 adrenaline. A trinket gets 10% more for each biome it's harder than the Meadows, so of two that help about as much, a Viking prefers the harder biome's - Wolf Sight for a spear or bow fighter, Iron Brooch for a sword fighter, Bracelets of the Brave for a mace fighter. Stamina, eitr and Dodge count for nothing, since a Viking fights on with no stamina left, uses no magic and never dodges.
 
 ### Wider Pockets
 

@@ -1,0 +1,161 @@
+using UnityEngine;
+
+namespace VikingVillages
+{
+	/// <summary>
+	/// The rules of what a viking's stamina goes on - running, rolls and drawing a bow, how much of it a fight leaves for
+	/// a roll, and when it rests on the bank before a swim - worked out apart from the game so they can be tested. What
+	/// swimming takes and how fast stamina comes back are in BoatRules
+	/// </summary>
+	/// <remarks>
+	/// The costs are the numbers on the game's Player prefab, which differ from the defaults in its code
+	/// </remarks>
+	internal static class StaminaRules
+	{
+		/// <summary>
+		/// The stamina a second of running takes with no Run skill (see Player.m_runStaminaDrain), and a roll with no
+		/// Dodge skill (see Player.m_dodgeStaminaUsage)
+		/// </summary>
+		internal const float RunDrain = 8f;
+		internal const float RollCost = 15f;
+
+		/// <summary>
+		/// The share of the stamina running and rolling take that's left at full skill (see Player.CheckRun and
+		/// Player.GetDodgeStaminaUse)
+		/// </summary>
+		private const float SkilledShare = 0.5f;
+
+		/// <summary>
+		/// How much less stamina a second of drawing a bow takes at full skill, as a share (see
+		/// ItemDrop.ItemData.GetDrawStaminaDrain), and the share of the time a full draw (see
+		/// Humanoid.GetAttackDrawPercentage) and a crossbow's reload (see ItemDrop.ItemData.GetWeaponLoadingTime) still
+		/// take at full skill
+		/// </summary>
+		private const float DrawSkillSaving = 0.33f;
+		private const float SkilledDrawTime = 0.2f;
+		private const float SkilledReloadTime = 0.5f;
+
+		/// <summary>
+		/// How much slower stamina comes back while blocking, as a share of the usual (see Player.UpdateStats)
+		/// </summary>
+		internal const float BlockingRegen = 0.8f;
+
+		/// <summary>
+		/// How much more stamina a viking wants before a swim than the swim takes, as a share of it, since the way
+		/// across isn't straight
+		/// </summary>
+		private const float SwimSpare = 1.25f;
+
+		/// <summary>
+		/// Works out what running or rolling takes at a skill level
+		/// </summary>
+		/// <param name="cost">What it takes with no skill</param>
+		/// <param name="skillFactor">The viking's skill in it, from 0 to 1</param>
+		/// <returns>What it takes</returns>
+		internal static float Skilled(float cost, float skillFactor)
+		{
+			return(cost * Mathf.Lerp(1f, SkilledShare, Mathf.Clamp01(skillFactor)));
+		}
+
+		/// <summary>
+		/// Works out what a full draw of a bow takes
+		/// </summary>
+		/// <param name="drain">The stamina a second of drawing takes with no skill</param>
+		/// <param name="seconds">How long a full draw takes with no skill</param>
+		/// <param name="skillFactor">The viking's skill with the bow, from 0 to 1</param>
+		/// <returns>The stamina</returns>
+		internal static float DrawCost(float drain, float seconds, float skillFactor)
+		{
+			float skill = Mathf.Clamp01(skillFactor);
+			return(drain * (1f - DrawSkillSaving * skill) * seconds * Mathf.Lerp(1f, SkilledDrawTime, skill));
+		}
+
+		/// <summary>
+		/// Works out what reloading a crossbow takes
+		/// </summary>
+		/// <param name="drain">The stamina a second of reloading takes</param>
+		/// <param name="seconds">How long a reload takes with no skill</param>
+		/// <param name="skillFactor">The viking's skill with the crossbow, from 0 to 1</param>
+		/// <returns>The stamina</returns>
+		internal static float ReloadCost(float drain, float seconds, float skillFactor)
+		{
+			return(drain * seconds * Mathf.Lerp(1f, SkilledReloadTime, Mathf.Clamp01(skillFactor)));
+		}
+
+		/// <summary>
+		/// Works out how much stamina an action uses - what it costs, or as much as there is above what's kept back when
+		/// that's less, since it goes ahead either way
+		/// </summary>
+		/// <param name="stamina">The stamina the viking has</param>
+		/// <param name="cost">What the action costs</param>
+		/// <param name="kept">The stamina kept back for a roll, or 0 for none</param>
+		/// <returns>The stamina used, 0 when there's none to use</returns>
+		internal static float Spent(float stamina, float cost, float kept)
+		{
+			return(Mathf.Clamp(cost, 0f, Mathf.Max(0f, stamina - kept)));
+		}
+
+		/// <summary>
+		/// Works out the stamina a swim takes
+		/// </summary>
+		/// <param name="meters">How far the swim is, in meters</param>
+		/// <param name="drain">The stamina a second of swimming takes the viking</param>
+		/// <param name="speed">How fast it swims, in meters a second</param>
+		/// <returns>The stamina</returns>
+		internal static float SwimCost(float meters, float drain, float speed)
+		{
+			return(Mathf.Max(0f, meters) / Mathf.Max(0.1f, speed) * Mathf.Max(0f, drain));
+		}
+
+		/// <summary>
+		/// Checks whether a viking rests on the bank before a swim - while it has less stamina than the swim takes and
+		/// some to spare (see SwimSpare), and can still get more back
+		/// </summary>
+		/// <param name="stamina">The stamina it has</param>
+		/// <param name="maxStamina">The most it can have</param>
+		/// <param name="cost">The stamina the swim takes (see SwimCost)</param>
+		/// <returns>True when it does</returns>
+		internal static bool RestsBeforeSwim(float stamina, float maxStamina, float cost)
+		{
+			return(stamina < Mathf.Min(cost * SwimSpare, maxStamina));
+		}
+
+		/// <summary>
+		/// Measures the first stretch of a way that has to be swum, a step at a time from its start
+		/// </summary>
+		/// <param name="points">The points the way goes through, from where the viking is</param>
+		/// <param name="step">How far apart the way is looked at, in meters</param>
+		/// <param name="within">How far along the way the swim has to start to count, in meters</param>
+		/// <param name="deep">Checks whether a spot on the way has to be swum</param>
+		/// <returns>How long the swim is, in meters, or 0 when none starts that near</returns>
+		internal static float SwimAhead(System.Collections.Generic.List<Vector3> points, float step, float within, System.Func<Vector3, bool> deep)
+		{
+			float along = 0f;
+			float swum = 0f;
+			for (int i = 1; i < points.Count; i++)
+			{
+				float dx = points[i].x - points[i - 1].x;
+				float dz = points[i].z - points[i - 1].z;
+				float length = Mathf.Sqrt(dx * dx + dz * dz);
+				int steps = Mathf.CeilToInt(length / step);
+				for (int s = 1; s <= steps; s++)
+				{
+					along += length / steps;
+					if (deep(Vector3.Lerp(points[i - 1], points[i], (float)s / steps)))
+					{
+						swum += length / steps;
+					}
+					else if (swum > 0f)
+					{
+						return(swum);
+					}
+					else if (along >= within)
+					{
+						return(0f);
+					}
+				}
+			}
+			return(swum);
+		}
+	}
+}

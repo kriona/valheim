@@ -95,8 +95,8 @@ namespace VikingVillages.Tests
 		[Fact]
 		public void RestsForTheStamina()
 		{
-			Assert.Equal(4.8f, PowerAttackRules.Rest(24f), 3);
-			Assert.Equal(4f, PowerAttackRules.Rest(20f), 3);
+			Assert.Equal(6f, PowerAttackRules.Rest(36f), 3);
+			Assert.Equal(4f, PowerAttackRules.Rest(24f), 3);
 			Assert.Equal(PowerAttackRules.RestMin, PowerAttackRules.Rest(8f), 3);
 		}
 	}
