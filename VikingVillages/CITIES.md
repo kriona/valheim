@@ -576,6 +576,7 @@ NPC. Stays in the city, is married, sleeps in the Shop's house.
 NPC. Stays in the city, is married, sleeps in the Smithy.
 
 - With enough arrows, or without what it takes (metal, stone, wood), they mind the Smithy (Mind the Shop) until their shift ends - their work time is never free time
+  - ✅Now and then they work at the Smithy's forge for show, giving it up to anyone who needs it (see [Mind the Shop](JOBS.md#mind-the-shop) in JOBS.md)
 - Work:
   - Craft arrows
   - ✅Stock tools - axes and pickaxes as a village does, and hammers and hoes while the city's chests hold fewer than 2 of either, after the goal's gear and the arrows (see [Stock Tools](JOBS.md#stock-tools) in JOBS.md)

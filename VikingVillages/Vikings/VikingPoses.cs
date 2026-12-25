@@ -103,6 +103,7 @@ namespace VikingVillages
 		/// The player's animator int for working at a crafting station, set to the station's animation while crafting
 		/// </summary>
 		public const string CraftingInt = "crafting";
+		private static readonly int CraftingHash = ZSyncAnimation.GetHash(CraftingInt);
 		private static readonly int BedHash = ZSyncAnimation.GetHash(BedBool);
 		private static readonly int ChairHash = ZSyncAnimation.GetHash(ChairBool);
 
@@ -1173,6 +1174,25 @@ namespace VikingVillages
 			}
 			claimed = true;
 			ClearAll();
+			ClearCrafting();
+		}
+
+		/// <summary>
+		/// Ends the crafting animation an earlier owner left the viking in - unloading or losing the viking, its owner can
+		/// no longer clear what's synced in its ZDO, which keeps the station it worked at in use (see VikingStationUse)
+		/// </summary>
+		private void ClearCrafting()
+		{
+			if (humanoid.m_zanim != null)
+			{
+				humanoid.m_zanim.SetInt(CraftingInt, 0);
+			}
+			// SetInt writes nothing when the animator, new as the viking loads, is already out of it
+			ZDO zdo = nview.GetZDO();
+			if (zdo.GetInt(AnimationSalt + CraftingHash) != 0)
+			{
+				zdo.Set(AnimationSalt + CraftingHash, 0);
+			}
 		}
 
 		/// <summary>

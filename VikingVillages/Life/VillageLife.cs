@@ -2275,7 +2275,8 @@ namespace VikingVillages
 		/// Keeps a viking lying in bed or sitting on a chair where it lies or sits - standing it up where it was held at
 		/// once when the bed or chair is gone from under it - puts on and takes off its gear, and closes the chest it
 		/// opened once it's done with it, on its owner - and gives it an ID of its own the first time (see
-		/// VikingIdentity) - and follows it after a hit for the test log, for being flung (see CheckFling)
+		/// VikingIdentity) - and follows it after a hit for the test log, for being flung (see CheckFling) - and ends a
+		/// Smith's turn at the forge once something else has its attention (see MindShopJob)
 		/// </summary>
 		private void FixedUpdate()
 		{
@@ -2296,6 +2297,10 @@ namespace VikingVillages
 					// Its bed or chair was destroyed, taking the attach point with it
 					DetachTo(heldAt + Vector3.up * 0.5f);
 				}
+			}
+			if (job is MindShopJob minding)
+			{
+				minding.CheckForgeTurn();
 			}
 			if (owner && body != null && VikingCore.IsPlayerLikeViking(body))
 			{

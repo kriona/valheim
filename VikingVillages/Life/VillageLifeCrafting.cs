@@ -668,8 +668,9 @@ namespace VikingVillages
 		/// it (see GoToStation)
 		/// </summary>
 		/// <param name="prefab">The station's prefab hash</param>
-		/// <returns>The station, or null when the village has none loaded it can use</returns>
-		private CraftingStation FindStation(int prefab)
+		/// <param name="within">The house it has to stand in, or null for anywhere in the village</param>
+		/// <returns>The station, or null when there's none loaded it can use</returns>
+		private CraftingStation FindStation(int prefab, VillagePaths.House? within = null)
 		{
 			CraftingStation nearest = null;
 			float nearestDistance = float.MaxValue;
@@ -677,7 +678,7 @@ namespace VikingVillages
 			{
 				ZNetView view = ((bench != null) ? bench.m_nview : null);
 				ZDO zdo = ((view != null && view.IsValid()) ? view.GetZDO() : null);
-				if (zdo == null || zdo.GetPrefab() != prefab || !village.OwnsPiece(bench.transform.position) || Avoided(zdo.m_uid))
+				if (zdo == null || zdo.GetPrefab() != prefab || !village.OwnsPiece(bench.transform.position) || Avoided(zdo.m_uid) || (within.HasValue && !Village.InHouse(within.Value, bench.transform.position, 0f)))
 				{
 					continue;
 				}
@@ -774,7 +775,8 @@ namespace VikingVillages
 		/// <summary>
 		/// Finds where the others at a crafting station stand (see stationOthers) - every other viking of the village and
 		/// player near enough to it to be in the way, whichever client runs them, and the spots this client's vikings are
-		/// walking to to work at it
+		/// walking to to work at it. A Smith working at it for show is left out, since they step away for anyone who comes
+		/// (see MindShopJob)
 		/// </summary>
 		/// <param name="station">The station</param>
 		private void FindOthersAtStation(CraftingStation station)
@@ -786,7 +788,7 @@ namespace VikingVillages
 			{
 				foreach (Character other in village.Vikings())
 				{
-					if (other != humanoid && Vector3.Distance(other.transform.position, at) < near)
+					if (other != humanoid && Vector3.Distance(other.transform.position, at) < near && !(other.TryGetComponent(out VillageLife life) && life.job is MindShopJob minding && minding.ForgeTurn))
 					{
 						stationOthers.Add(other.transform.position);
 					}

@@ -2977,6 +2977,25 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that a Smith's turn at the forge ends with their work time, as anyone comes to the forge and once it's
+		/// up, and goes on otherwise
+		/// </summary>
+		/// <param name="atWork">Whether it's still their time to mind the shop</param>
+		/// <param name="others">Whether anyone else is at the forge or on their way to it</param>
+		/// <param name="left">How much of the turn is left, in seconds</param>
+		/// <param name="expected">Why the turn is over, or null while it goes on</param>
+		[Theory]
+		[InlineData(true, false, 10f, null)]
+		[InlineData(true, false, 0f, "the turn was up")]
+		[InlineData(true, true, 10f, "someone came to the forge")]
+		[InlineData(false, false, 10f, "work time is over")]
+		[InlineData(false, true, 0f, "work time is over")]
+		public void ASmithsTurnAtTheForgeGivesWay(bool atWork, bool others, float left, string expected)
+		{
+			Assert.Equal(expected, VillageLife.ForgeTurnOver(atWork, others, left));
+		}
+
+		/// <summary>
 		/// Checks that a viking minding its shop at a spot a sign marks looks up to 60 degrees either side of the way the
 		/// sign faces, and anywhere at a spot no sign marks
 		/// </summary>

@@ -71,6 +71,61 @@ namespace VikingVillages
 		internal const float IdleLookSpread = 60f;
 
 		/// <summary>
+		/// How long a Smith minding the Smithy works at its forge for show, how long they wait between turns at it, how
+		/// long they wait to look again when they can't start one, and how long after finding no way to it, in seconds
+		/// </summary>
+		private const float ForgeTurnMin = 20f;
+		private const float ForgeTurnMax = 40f;
+		private const float ForgeWaitMin = 60f;
+		private const float ForgeWaitMax = 180f;
+		private const float ForgeRetry = 15f;
+		private const float ForgeMissWait = 300f;
+
+		/// <summary>
+		/// How often a Smith on a turn at the forge looks at whether to stop, and how long the job can go without a tick,
+		/// as they turn to a player say, before the turn ends, in seconds
+		/// </summary>
+		private const float ForgeCheckInterval = 0.5f;
+		private const float ForgeTickLapse = 0.5f;
+
+		/// <summary>
+		/// When a Smith next takes a turn at the Smithy's forge, in Time.time seconds, or below 0 before it's picked
+		/// </summary>
+		private float nextForgeTurn = -1f;
+
+		/// <summary>
+		/// Works out whether a Smith's turn at the forge is over, or can't start, and why
+		/// </summary>
+		/// <param name="atWork">Whether it's still their time to mind the shop</param>
+		/// <param name="others">Whether anyone else is at the forge or on their way to it</param>
+		/// <param name="left">How much of the turn is left, in seconds</param>
+		/// <returns>Why, for the log, or null while the turn goes on</returns>
+		internal static string ForgeTurnOver(bool atWork, bool others, float left)
+		{
+			if (!atWork)
+			{
+				return("work time is over");
+			}
+			if (others)
+			{
+				return("someone came to the forge");
+			}
+			return((left <= 0f) ? "the turn was up" : null);
+		}
+
+		/// <summary>
+		/// Works out whether a Smith can't work at a forge for show now, and why (see ForgeTurnOver)
+		/// </summary>
+		/// <param name="forge">The forge</param>
+		/// <param name="left">How much of the turn is left, in seconds</param>
+		/// <returns>Why, or null when they can</returns>
+		private string ForgeTurnOver(CraftingStation forge, float left)
+		{
+			FindOthersAtStation(forge);
+			return(ForgeTurnOver(CityActivity() == CitySchedule.Activity.Work && !IsNight(), stationOthers.Count > 0, left));
+		}
+
+		/// <summary>
 		/// Finds a city viking's shop to mind, when its schedule has it there - a Tavernkeeper's tavern all through its
 		/// work, unless there's a Tankard or the Horn of Celebration to craft (see FindCityCraftWork), a shopkeeper's shop
 		/// in its work time, but not at night, when there's no work for it (see FindWork) - only ever in the building of
@@ -247,7 +302,8 @@ namespace VikingVillages
 		/// <summary>
 		/// Minding the viking's shop or tavern - walking to its own spot on the floor and standing there, looking around
 		/// now and then, for MindShopTimeMin to MindShopTimeMax seconds, or sitting on a free seat near a spot a sign
-		/// marks (see FindIdleSeat) until it's time to move on from the spot
+		/// marks (see FindIdleSeat) until it's time to move on from the spot. Now and then a Smith works at the Smithy's
+		/// forge for show, making, using and wearing down nothing, and gives it up to anyone who comes for it
 		/// </summary>
 		private class MindShopJob : Job
 		{
@@ -269,6 +325,22 @@ namespace VikingVillages
 			/// The seat near its spot it sits on or is on its way to, or null when it stands
 			/// </summary>
 			private IdleSeat seat;
+
+			/// <summary>
+			/// Gets whether a Smith is on a turn at the forge, walking to it or working at it
+			/// </summary>
+			public bool ForgeTurn { get; private set; }
+
+			/// <summary>
+			/// The forge of the turn, whether the Smith has started working at it and until when, when they next look at
+			/// whether to stop, when the turn last had a tick, and whether it's over, which ends the job
+			/// </summary>
+			private CraftingStation forge;
+			private bool forging;
+			private float forgeUntil;
+			private float nextForgeCheck;
+			private float forgeTickedAt;
+			private bool forgeOver;
 
 			/// <summary>
 			/// Makes the job
@@ -293,11 +365,131 @@ namespace VikingVillages
 			}
 
 			/// <summary>
-			/// Gets up and lets go of its seat
+			/// Gets up and lets go of its seat, and stops working at the forge
 			/// </summary>
 			public override void End()
 			{
 				LeaveSeat();
+				EndForgeTurn(life.stoppingFor ?? "the job ended");
+			}
+
+			/// <summary>
+			/// Starts a Smith's turn at the Smithy's forge when one is due, getting up from their seat - not while anyone
+			/// else is at the forge or on their way to it
+			/// </summary>
+			/// <returns>True when it started</returns>
+			private bool StartForgeTurn()
+			{
+				if (tavern || CityProfessions.Of(life.nview.GetZDO()) != CityProfessions.Profession.Smith)
+				{
+					return(false);
+				}
+				if (life.nextForgeTurn < 0f)
+				{
+					life.nextForgeTurn = Time.time + Random.Range(ForgeWaitMin, ForgeWaitMax);
+				}
+				if (Time.time < life.nextForgeTurn)
+				{
+					return(false);
+				}
+				life.nextForgeTurn = Time.time + ForgeRetry;
+				forge = life.FindStation(ForgeHash, shop);
+				if (forge == null || life.ForgeTurnOver(forge, ForgeTurnMax) != null)
+				{
+					return(false);
+				}
+				LeaveSeat();
+				ForgeTurn = true;
+				forgeTickedAt = Time.time;
+				return(true);
+			}
+
+			/// <summary>
+			/// Walks to the forge and works at it until the turn is over (see ForgeTurnOver)
+			/// </summary>
+			/// <param name="dt">Seconds since the AI's last update</param>
+			/// <returns>True once the turn is over</returns>
+			private bool TickForge(float dt)
+			{
+				forgeTickedAt = Time.time;
+				if (forge == null)
+				{
+					EndForgeTurn("the forge is gone");
+					return(true);
+				}
+				if (Time.time >= nextForgeCheck)
+				{
+					nextForgeCheck = Time.time + ForgeCheckInterval;
+					string why = life.ForgeTurnOver(forge, (forging ? forgeUntil - Time.time : ForgeTurnMax));
+					if (why != null)
+					{
+						EndForgeTurn(why);
+						return(true);
+					}
+				}
+				if (!forging)
+				{
+					// The walk isn't GoToStation's, which would have the forge left alone by those with real work there after a
+					// failed one
+					if (!life.AtStation(forge))
+					{
+						StandLook look = life.FindStand(forge.m_nview, forge.gameObject, StandKind.Station, forge.transform.position, ArriveReach);
+						if (look != null && (!life.Go(dt, look.Spot, ArriveReach, false) || (!life.moveFailed && life.StepOnTo(forge.gameObject, look.Spot))))
+						{
+							return(false);
+						}
+						life.moveFailed = false;
+						if (look == null || !life.AtStation(forge))
+						{
+							EndForgeTurn("no way to the forge");
+							life.nextForgeTurn = Time.time + ForgeMissWait;
+							return(true);
+						}
+					}
+					forging = true;
+					forgeUntil = Time.time + Random.Range(ForgeTurnMin, ForgeTurnMax);
+					life.SetCrafting(Mathf.Max(1, forge.m_useAnimation));
+				}
+				life.ai.StopMoving();
+				life.Face(forge.transform.position);
+				Worked();
+				return(false);
+			}
+
+			/// <summary>
+			/// Ends the turn at the forge when the job has had no tick for ForgeTickLapse seconds, so a Smith turning to a
+			/// player or anything else that holds the job up doesn't go on hammering
+			/// </summary>
+			public void CheckForgeTurn()
+			{
+				if (ForgeTurn && forging && Time.time - forgeTickedAt > ForgeTickLapse)
+				{
+					EndForgeTurn("something else came first");
+				}
+			}
+
+			/// <summary>
+			/// Ends the turn at the forge, if there's one, stopping the work and picking when the next one comes
+			/// </summary>
+			/// <param name="why">Why, for the log</param>
+			private void EndForgeTurn(string why)
+			{
+				if (!ForgeTurn)
+				{
+					return;
+				}
+				ForgeTurn = false;
+				forgeOver = true;
+				if (forging)
+				{
+					life.SetCrafting(0);
+				}
+				life.nextForgeTurn = Time.time + Random.Range(ForgeWaitMin, ForgeWaitMax);
+				TestLog.Count("Smiths' turns at the forge for show, by why they ended", why);
+				if (TestLog.On || Player.m_debugMode)
+				{
+					Plugin.Log.LogInfo("Forge turn: " + TestLog.Name(life.humanoid, "F1") + (forging ? " stops working at the forge for show - " : " doesn't get to work at the forge for show - ") + why);
+				}
 			}
 
 			/// <summary>
@@ -324,9 +516,13 @@ namespace VikingVillages
 			/// <summary>
 			/// Describes the job for the debug hover text
 			/// </summary>
-			/// <returns>Its name, and whether it's on the way or sitting</returns>
+			/// <returns>Its name, and whether it's on the way, sitting or at the forge</returns>
 			public override string Describe()
 			{
+				if (ForgeTurn)
+				{
+					return("Mind the Shop" + (forging ? ", working at the forge for show" : ", on the way to the forge"));
+				}
 				return((tavern ? "Mind the Tavern" : "Mind the Shop") + (there ? (Sitting() ? ", sitting" : "") : ", on the way"));
 			}
 
@@ -336,9 +532,17 @@ namespace VikingVillages
 			/// </summary>
 			/// <param name="dt">Seconds since the AI's last update</param>
 			/// <returns>True once it has stood or sat there long enough, when its seat is broken, or when it finds no way to
-			/// its spot</returns>
+			/// its spot, or once a Smith's turn at the forge is over</returns>
 			public override bool Tick(float dt)
 			{
+				if (forgeOver)
+				{
+					return(true);
+				}
+				if (ForgeTurn)
+				{
+					return(TickForge(dt));
+				}
 				if (!there)
 				{
 					if (seat != null && !seat.Keep())
@@ -379,6 +583,10 @@ namespace VikingVillages
 						// It sits until it's due to move on from the spot, rather than getting up only to sit back down
 						until = Mathf.Max(CityMarks.KeepUntil(), life.shopSpotUntil);
 					}
+				}
+				if (StartForgeTurn())
+				{
+					return(false);
 				}
 				life.ai.StopMoving();
 				// Standing at its spot is the job's work, so a Tavernkeeper minding its tavern job after job isn't taken for
