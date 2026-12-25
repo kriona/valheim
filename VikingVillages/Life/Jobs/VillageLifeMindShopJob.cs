@@ -449,6 +449,8 @@ namespace VikingVillages
 					forging = true;
 					forgeUntil = Time.time + Random.Range(ForgeTurnMin, ForgeTurnMax);
 					life.SetCrafting(Mathf.Max(1, forge.m_useAnimation));
+					// The forge's crafting sound lasts 2 seconds, and the animation plays a hammer blow every swing until it ends
+					VillageSignals.SendEffect(VillageSignals.CraftEffect, forge.m_nview.GetZDO().m_uid);
 				}
 				life.ai.StopMoving();
 				life.Face(forge.transform.position);
