@@ -188,8 +188,9 @@ namespace VikingVillages
 		/// <param name="height">The ground's height at a point, by its x and z</param>
 		/// <param name="sea">Whether a point, by its x and z, is out at sea</param>
 		/// <param name="landlocked">The squares known not to reach the sea, added to</param>
+		/// <param name="depth">How far under the sea's surface the ground has to be for the water to be followed</param>
 		/// <returns>True when the water reaches the sea</returns>
-		internal static bool ReachesSea(Vector3 from, float water, Func<float, float, float> height, Func<float, float, bool> sea, HashSet<long> landlocked)
+		internal static bool ReachesSea(Vector3 from, float water, Func<float, float, float> height, Func<float, float, bool> sea, HashSet<long> landlocked, float depth = FloodDepth)
 		{
 			int startX = Mathf.RoundToInt(from.x / FloodStep);
 			int startZ = Mathf.RoundToInt(from.z / FloodStep);
@@ -211,7 +212,7 @@ namespace VikingVillages
 					long key = Key(x, z);
 					float dx = x - startX;
 					float dz = z - startZ;
-					if (seen.Contains(key) || landlocked.Contains(key) || dx * dx + dz * dz > reachSquared || height(x * FloodStep, z * FloodStep) >= water - FloodDepth)
+					if (seen.Contains(key) || landlocked.Contains(key) || dx * dx + dz * dz > reachSquared || height(x * FloodStep, z * FloodStep) >= water - depth)
 					{
 						continue;
 					}
@@ -295,7 +296,7 @@ namespace VikingVillages
 		/// </summary>
 		/// <param name="point">The point</param>
 		/// <returns>The key</returns>
-		private static long FloodKey(Vector3 point)
+		internal static long FloodKey(Vector3 point)
 		{
 			return(Key(Mathf.RoundToInt(point.x / FloodStep), Mathf.RoundToInt(point.z / FloodStep)));
 		}

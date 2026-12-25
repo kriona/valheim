@@ -24,6 +24,7 @@ namespace VikingVillages
 			VillageMapCommand.Register();
 			CitySpawnCommand.Register();
 			CitySiteScan.Register();
+			HarborSiteScan.Register();
 			CityOrdersCommand.Register();
 			TestLogCommand.Register();
 			QuestCommand.Register();

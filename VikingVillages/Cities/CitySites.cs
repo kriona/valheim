@@ -38,6 +38,11 @@ namespace VikingVillages
 		internal const float PlainsReach = 90f;
 
 		/// <summary>
+		/// How far from its plaza the corners of a city's square ground reach, in meters
+		/// </summary>
+		internal const float SiteRadius = SiteReach * 1.42f;
+
+		/// <summary>
 		/// How far from its plaza the ground around a city's walls is checked, where its moat's bank runs back to the
 		/// world's ground, in meters
 		/// </summary>
@@ -394,7 +399,7 @@ namespace VikingVillages
 		/// </summary>
 		/// <param name="spot">The spot</param>
 		/// <returns>The point</returns>
-		private static Vector3 At(Vector2 spot)
+		internal static Vector3 At(Vector2 spot)
 		{
 			return(new Vector3(spot.x, 0f, spot.y));
 		}
@@ -812,7 +817,7 @@ namespace VikingVillages
 		/// <param name="spot">Where the city's plaza would stand</param>
 		/// <param name="ungenerated">True for zones never generated</param>
 		/// <returns>True when they are</returns>
-		private static bool ZonesFit(Vector3 spot, bool ungenerated)
+		internal static bool ZonesFit(Vector3 spot, bool ungenerated)
 		{
 			if (!ungenerated)
 			{
@@ -837,10 +842,11 @@ namespace VikingVillages
 		/// StartGap, and the others it keeps (see Keeps) by LocationGap past their own reach
 		/// </summary>
 		/// <param name="spot">Where the city's plaza would stand</param>
+		/// <param name="siteRadius">How far from there its ground reaches</param>
 		/// <returns>True when it does</returns>
-		internal static bool AwayFromLocations(Vector3 spot)
+		internal static bool AwayFromLocations(Vector3 spot, float siteRadius = SiteRadius)
 		{
-			return(!NearKeptLocation(spot, out ZoneSystem.LocationInstance _));
+			return(!NearKeptLocation(spot, out ZoneSystem.LocationInstance _, siteRadius));
 		}
 
 		/// <summary>
@@ -869,8 +875,9 @@ namespace VikingVillages
 		/// </summary>
 		/// <param name="spot">Where the city's plaza would stand</param>
 		/// <param name="near">The location, with no location of its own when it's the start found by StartClearance</param>
+		/// <param name="siteRadius">How far from the plaza the city's ground reaches</param>
 		/// <returns>True when there is one</returns>
-		internal static bool NearKeptLocation(Vector3 spot, out ZoneSystem.LocationInstance near)
+		internal static bool NearKeptLocation(Vector3 spot, out ZoneSystem.LocationInstance near, float siteRadius = SiteRadius)
 		{
 			near = default(ZoneSystem.LocationInstance);
 			if (StartClearance.NearStart(spot))
@@ -878,8 +885,6 @@ namespace VikingVillages
 				return(true);
 			}
 			string start = ((Game.instance != null && !string.IsNullOrEmpty(Game.instance.m_StartLocation)) ? Game.instance.m_StartLocation : "StartTemple");
-			// Past the corners of the city's square ground
-			float siteRadius = SiteReach * 1.42f;
 			foreach (ZoneSystem.LocationInstance instance in ZoneSystem.instance.m_locationInstances.Values)
 			{
 				ZoneSystem.ZoneLocation location = instance.m_location;
@@ -931,7 +936,7 @@ namespace VikingVillages
 		/// </summary>
 		/// <param name="spot">Where the city's plaza would stand</param>
 		/// <returns>True when there's nothing</returns>
-		private static bool NothingBuilt(Vector3 spot)
+		internal static bool NothingBuilt(Vector3 spot)
 		{
 			List<ZDO> zdos = new List<ZDO>();
 			float reach = SiteReach * 1.42f + LocationGap;

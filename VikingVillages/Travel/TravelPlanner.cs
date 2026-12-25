@@ -74,7 +74,7 @@ namespace VikingVillages
 		/// the ocean well out from the shore, leaving deep water off a beach, between an island and the mainland, to the
 		/// land's biome
 		/// </summary>
-		private const float SailDepth = 2.5f;
+		internal const float SailDepth = 2.5f;
 
 		/// <summary>
 		/// The sea's level when the zone system isn't there to say, in meters
