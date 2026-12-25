@@ -372,6 +372,20 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Checks whether the part of a profession's day that comes next is its work and starts within some hours, on time
+		/// </summary>
+		/// <param name="profession">The profession</param>
+		/// <param name="shift">The Watch's shift</param>
+		/// <param name="hour">The hour of the day, 0 to 24</param>
+		/// <param name="hours">Within how many hours</param>
+		/// <returns>True when it does, false while it's at work</returns>
+		internal static bool WorkStartsWithin(CityProfessions.Profession profession, CityProfessions.Shift shift, float hour, float hours)
+		{
+			float until = UntilPartEnd(profession, shift, hour);
+			return(until <= hours && OnTime(profession, shift, hour) != Activity.Work && OnTime(profession, shift, hour + until) == Activity.Work);
+		}
+
+		/// <summary>
 		/// Works out the most of some vikings asleep at once, on time, at any point of a stretch of the day - so the Watch's
 		/// shifts, which sleep in turn, count together only while their sleep overlaps
 		/// </summary>

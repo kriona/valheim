@@ -42,8 +42,6 @@ namespace VikingVillages
 			new KeyValuePair<string, string>("Slaughtered", "slaughtered"),
 			new KeyValuePair<string, string>("Looted", "looted"),
 			new KeyValuePair<string, string>("Work done", "work done"),
-			new KeyValuePair<string, string>("Smith orders put away in a chest", "smith orders put away"),
-			new KeyValuePair<string, string>("Smith orders handed over", "smith orders handed over"),
 			new KeyValuePair<string, string>("Gear upgraded", "gear upgraded"),
 			new KeyValuePair<string, string>("Gear silver-lined", "gear silver-lined"),
 			new KeyValuePair<string, string>("Restocked from home", "restocked"),

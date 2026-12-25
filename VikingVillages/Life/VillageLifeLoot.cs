@@ -840,17 +840,26 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Finds gear in a chest the viking would take up over its own - for an NPC viking, only what none of the
-		/// village's PC vikings would take up, so a spare dverger circlet or strength belt goes to a PC viking first, and
-		/// for a city viking, no cape (see CityGear.FromWeaver). Any city viking without a strength belt goes for one in a
-		/// chest, since it hands it to whoever is first in line (see HandBeltOn)
+		/// Finds gear in a chest the viking would take up over its own (see WantsFromChest)
 		/// </summary>
 		/// <param name="chest">The chest</param>
 		/// <returns>The gear, or null when there's none</returns>
 		private ItemDrop.ItemData UpgradeIn(Container chest)
 		{
-			CityProfessions.Profession profession = CityProfessions.OwnOf(nview.GetZDO());
-			return(chest.GetInventory().GetAllItems().Find((ItemDrop.ItemData item) => IsGear(item) && !CityGear.FromWeaver(profession, item.m_shared.m_itemType) && viking.WouldTakeUp(item) && !(Peaceful() && !(village.IsCity() && IsBelt(item)) && PCWants(item))));
+			return(chest.GetInventory().GetAllItems().Find(WantsFromChest));
+		}
+
+		/// <summary>
+		/// Checks whether an item in a chest is gear the viking would take up over its own - for an NPC viking, only what
+		/// none of the village's PC vikings would take up, so a spare dverger circlet or strength belt goes to a PC viking
+		/// first, and for a city viking, no cape (see CityGear.FromWeaver). Any city viking without a strength belt goes for
+		/// one in a chest, since it hands it to whoever is first in line (see HandBeltOn)
+		/// </summary>
+		/// <param name="item">The item</param>
+		/// <returns>True when it is</returns>
+		private bool WantsFromChest(ItemDrop.ItemData item)
+		{
+			return(IsGear(item) && !CityGear.FromWeaver(CityProfessions.OwnOf(nview.GetZDO()), item.m_shared.m_itemType) && viking.WouldTakeUp(item) && !(Peaceful() && !(village.IsCity() && IsBelt(item)) && PCWants(item)));
 		}
 
 		/// <summary>

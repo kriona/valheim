@@ -6,8 +6,7 @@ namespace VikingVillages
 {
 	/// <summary>
 	/// The vv_cityorders console command, which lists the work orders of the city the player is in or nearest (see
-	/// CityWorkOrders) with who holds the claim on each (see CityOrderClaims), its Smith's order (see CityOrders), its food
-	/// level and how old its ledger is
+	/// CityWorkOrders) with who holds the claim on each (see CityOrderClaims), its food level and how old its ledger is
 	/// </summary>
 	/// <remarks>
 	/// It only reads the city's last count (see CityLedger.LastCounted), which the game running the city shares on its
@@ -25,7 +24,7 @@ namespace VikingVillages
 		/// </summary>
 		public static void Register()
 		{
-			new Terminal.ConsoleCommand(Command, "- lists the work orders of the city you're in or nearest, with the profession each is for and who has claimed it, the Smith's order, the city's food level and how long ago it was counted", Run, isCheat: true);
+			new Terminal.ConsoleCommand(Command, "- lists the work orders of the city you're in or nearest, with the profession each is for and who has claimed it, the city's food level and how long ago it was counted", Run, isCheat: true);
 		}
 
 		/// <summary>
@@ -108,10 +107,6 @@ namespace VikingVillages
 					lines.Add("    " + CityOrderText.Listed(order, ((holder != ZDOID.None) ? CityOrderText.NameOfViking(holder) : null), CityOrderText.NameOf));
 				}
 			}
-			Character smith = VillageLife.CitySmith(city);
-			string smithOrder = ((smith != null) ? CityOrderText.SmithOrder(smith.m_nview.GetZDO()) : "");
-			string smithState = ((smithOrder.Length > 0) ? " - " + CityOrderText.SmithState((CityOrders.State)smith.m_nview.GetZDO().GetInt(CityOrders.StateKey)) : "");
-			lines.Add("  The Smith's order: " + ((smith == null) ? "unknown, with no Smith loaded in your game" : ((smithOrder.Length > 0) ? smithOrder + smithState : "none")));
 			return(lines);
 		}
 	}

@@ -34,12 +34,13 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Finds a weapon of the viking's own to line with silver (see PlanLining) when the village has everything it
-		/// takes - one viking of the village at a time, along with its upgrades
+		/// takes - one viking of the village at a time, along with its upgrades, and none of a city's Watch on watch or
+		/// soon to be (see WatchBeforeGear)
 		/// </summary>
 		/// <returns>The job, or null when there's nothing it can line</returns>
 		private Job FindLiningWork()
 		{
-			if (OtherDoing(UpgradingKey) || IsNight() || IsDusk())
+			if (OtherDoing(UpgradingKey) || DayOver() || WatchBeforeGear())
 			{
 				return(null);
 			}

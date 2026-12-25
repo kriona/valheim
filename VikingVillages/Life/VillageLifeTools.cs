@@ -203,7 +203,7 @@ namespace VikingVillages
 		/// <summary>
 		/// Finds a hammer or hoe for a city's Smith to craft for the Smithy's chest, while the city has fewer than it keeps
 		/// (see CityTools.SmithyCraft) - made only from what the city's chests hold past what its goal needs, and only once
-		/// no gear order or arrows for the barracks wait (see SmithBusy)
+		/// no arrows for the barracks wait (see SmithBusy)
 		/// </summary>
 		/// <returns>The job, or null outside a city, with the Smithy's chest not free to use, or with nothing to craft
 		/// now</returns>
@@ -294,19 +294,13 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Checks whether a city's Smith has work ahead of the Smithy's tools, whose materials they'd take - an order open or
-		/// a Viking to craft a missing weapon for (see FindSmithOrderWork), or arrows due at the barracks or wanted there
-		/// (see FindCityArrowWork)
+		/// Checks whether a city's Smith has work ahead of the Smithy's tools, whose materials they'd take - arrows due at
+		/// the barracks or wanted there (see FindCityArrowWork)
 		/// </summary>
 		/// <returns>True when they have</returns>
 		private bool SmithBusy()
 		{
-			Character smith = CitySmith(village);
-			if (smith != null && (CityOrders.State)smith.m_nview.GetZDO().GetInt(CityOrders.StateKey) != CityOrders.State.None)
-			{
-				return(true);
-			}
-			if (SidearmAskerFor(out string _) != null || CityArrowsDue(true))
+			if (CityArrowsDue(true))
 			{
 				return(true);
 			}

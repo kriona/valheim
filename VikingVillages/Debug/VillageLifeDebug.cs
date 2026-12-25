@@ -122,8 +122,7 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Describes the city's work orders the viking's job works on, for the debug hover text, by the city's last count
-		/// (see CityLedger.LastCounted) - or for its Smith at work on a piece or bringing it back, the order for it (see
-		/// CityOrders)
+		/// (see CityLedger.LastCounted)
 		/// </summary>
 		/// <returns>Like "Order: Make 12 Onion Soup", ending in a line break, or "" when it works on none</returns>
 		private string DescribeOrders()
@@ -131,13 +130,6 @@ namespace VikingVillages
 			if (job == null || village == null || !village.IsCity())
 			{
 				return("");
-			}
-			ZDO zdo = nview.GetZDO();
-			bool crafting = ((job is WeaponJob || job is GearUpgradeJob) && (CityOrders.State)zdo.GetInt(CityOrders.StateKey) == CityOrders.State.Working);
-			if ((crafting || job is OrderDeliverJob) && CityProfessions.Of(zdo) == CityProfessions.Profession.Smith)
-			{
-				string order = CityOrderText.SmithOrder(zdo);
-				return((order.Length > 0) ? "Order: " + order + "\n" : "");
 			}
 			List<CityWorkOrders.Order> working = new List<CityWorkOrders.Order>();
 			job.AddOrders(working);

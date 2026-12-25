@@ -126,10 +126,6 @@ The planner tells the city's quests what it needs, and the quest code runs them.
 - Picking who goes, the food and gear they pack, travel, the off-screen simulation and coming home
 - Every other village's quests
 
-## The Smith's Orders
-
-✅ The Smith's orders for gear are apart from the work orders (`Cities\CityOrders.cs`). A city has one at a time, kept on its Smith's ZDO, and the Viking it's for asks the Smith for it (see [Orders for the Smith](JOBS.md#orders-for-the-smith)).
-
 ## Logging
 
 - ✅ A `Plan:` part in each city's snapshot, with each order open, its amount and who holds its claim
@@ -137,7 +133,7 @@ The planner tells the city's quests what it needs, and the quest code runs them.
 - ✅ The runs found with no order open, and the claims not held, refused and lost partway through a run, by order, in the totals
 - ✅ The delivery trips, by what sent them out, like a household out of something (`Delivery trips, by why`)
 - ✅ Each order's amount wanted against the amount done by the end of the day, in the daily summary (`Orders day`, from `Debug\CityOrderLog.cs`), with its profession, how many times it opened and closed, the longest it stayed open, whether it was open as its profession's work ended and how long it has been open if it still is
-- ✅ The order a Viking is working on, in their debug hover text (`DescribeOrders`), and every order of a city, the Smith's included, listed by `vv_cityorders` (see [COMMANDS.md](COMMANDS.md#villages))
+- ✅ The order a Viking is working on, in their debug hover text (`DescribeOrders`), and every order of a city, listed by `vv_cityorders` (see [COMMANDS.md](COMMANDS.md#villages))
 
 ## Open Questions
 

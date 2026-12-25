@@ -5,8 +5,8 @@ using UnityEngine;
 namespace VikingVillages
 {
 	/// <summary>
-	/// Puts a city's work orders (see CityWorkOrders) and its Smith's order (see CityOrders) in words, for a Viking's
-	/// debug hover text and the vv_cityorders console command (see CityOrdersCommand)
+	/// Puts a city's work orders (see CityWorkOrders) in words, for a Viking's debug hover text and the vv_cityorders
+	/// console command (see CityOrdersCommand)
 	/// </summary>
 	internal static class CityOrderText
 	{
@@ -81,62 +81,6 @@ namespace VikingVillages
 		internal static string NotCounted(bool runHere)
 		{
 			return(runHere ? "Your game hasn't counted it yet, so it has no orders to list" : "Another game runs it and hasn't shared a count of it, so its orders can't be listed here");
-		}
-
-		/// <summary>
-		/// Describes where the Smith's order is
-		/// </summary>
-		/// <param name="state">Where it is</param>
-		/// <returns>Like "waiting for them to ask", or "" for no order</returns>
-		internal static string SmithState(CityOrders.State state)
-		{
-			switch (state)
-			{
-				case CityOrders.State.Asking:
-					return("waiting for them to ask");
-				case CityOrders.State.Working:
-					return("the Smith is working on it");
-				case CityOrders.State.Delivering:
-					return("the Smith is bringing it back");
-				default:
-					return("");
-			}
-		}
-
-		/// <summary>
-		/// Describes what a city's order for its Smith asks for
-		/// </summary>
-		/// <param name="kind">What the order is for</param>
-		/// <param name="piece">The piece's name</param>
-		/// <param name="quality">The quality it's to be at</param>
-		/// <param name="asker">The name of the Viking it's for</param>
-		/// <returns>Like "Craft 1 Iron Sword for Jane" or "Upgrade 1 Iron Sword to quality 3 for Jane"</returns>
-		internal static string SmithWork(CityOrders.Kind kind, string piece, int quality, string asker)
-		{
-			switch (kind)
-			{
-				case CityOrders.Kind.Upgrade:
-					return("Upgrade 1 " + piece + " to quality " + quality + " for " + asker);
-				case CityOrders.Kind.Line:
-					return("Line 1 " + piece + " with silver for " + asker);
-				default:
-					return("Craft 1 " + piece + " for " + asker);
-			}
-		}
-
-		/// <summary>
-		/// Describes the order kept on a Smith's ZDO (see SmithWork)
-		/// </summary>
-		/// <param name="smith">The Smith's ZDO</param>
-		/// <returns>What it asks for, or "" when the Smith has none</returns>
-		internal static string SmithOrder(ZDO smith)
-		{
-			CityOrders.Kind kind = (CityOrders.Kind)smith.GetInt(CityOrders.KindKey);
-			if ((CityOrders.State)smith.GetInt(CityOrders.StateKey) == CityOrders.State.None || kind == CityOrders.Kind.None)
-			{
-				return("");
-			}
-			return(SmithWork(kind, NameOf(smith.GetString(CityOrders.PrefabKey, "")), smith.GetInt(CityOrders.QualityKey, 1), NameOfViking(smith.GetZDOID(CityOrders.AskerKey))));
 		}
 
 		/// <summary>

@@ -22,7 +22,7 @@ namespace VikingVillages
 		/// <summary>
 		/// Counts how far a village has come - its wood against what its chests keep, the quality of its PC vikings' gear,
 		/// how many vikings have each thing Haldor sells that a village in its biome can buy, by the rules it shops by (see
-		/// VillageQuests.MeantFor), and its coins for them. A piece the Smith holds to upgrade counts too
+		/// VillageQuests.MeantFor), and its coins for them
 		/// </summary>
 		/// <param name="village">The village, wholly loaded</param>
 		/// <returns>The count, without its goal</returns>
@@ -68,8 +68,7 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Counts a viking's gear that can be upgraded - a PC viking's own, worn or not, and what a Smith holds to upgrade
-		/// for another (see StillWanted)
+		/// Counts a PC viking's own gear that can be upgraded, worn or not
 		/// </summary>
 		/// <param name="tally">The count, added to</param>
 		/// <param name="humanoid">The viking</param>
@@ -79,7 +78,7 @@ namespace VikingVillages
 			foreach (ItemDrop.ItemData item in humanoid.GetInventory().GetAllItems())
 			{
 				bool own = pc && !VikingItems.IsCarried(item) && !VikingItems.IsProp(item);
-				if ((own || IsCarriedFor(item, CarryOrder)) && item.m_dropPrefab != null && item.m_shared.m_maxQuality > 1 && CraftedGearKind(item) != null && CraftRecipe(PrefabNames.Of(item.m_dropPrefab)) != null)
+				if (own && item.m_dropPrefab != null && item.m_shared.m_maxQuality > 1 && CraftedGearKind(item) != null && CraftRecipe(PrefabNames.Of(item.m_dropPrefab)) != null)
 				{
 					tally.AddGear(item.m_quality, item.m_shared.m_maxQuality);
 				}

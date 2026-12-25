@@ -63,7 +63,7 @@ Everything the Vikings do, most important first. What's higher up stops what's l
 | [Keep their foods up](#keep-their-foods-up) | Day 3, and dusk and night while awake | Eat while there's food to spare | Yes |
 | [Keep warm](#keep-warm) | Day 4, and in a city free time after dark | Sit by a fire or go inside in freezing weather | Yes |
 | [Get a hammer](#get-a-hammer) | Day, after keeping warm, with no hammer that works | Repair theirs, or take one from the chests, or craft one | Yes |
-| [Orders for the Smith](#orders-for-the-smith) | In a city, before putting away loot | The Smith crafts a missing weapon, or crafts, upgrades or lines gear, for the Viking who asks, and brings it back | Only a city's Smith, and the PC Viking who asks |
+| [Get a missing weapon](#craft-a-second-weapon) | In a city, before putting away loot | Take a weapon from the chests, or craft one | No |
 | [Go round the ripe beehives](#brew) | In a city, before putting away loot, once a beehive holds 3 honey | Take the honey from the beehives, the ripe ones first | Only a city's Brewer |
 | [Wait at the gate, then tend the fields](#tend-the-fields) | A city's Farmers and Farm Guards in their work time, before putting away loot | Wait inside the gate while an enemy is near their farm, then harvest and plant | Yes |
 | [Put away loot](#put-away-loot) | Day 5 | Put what they carry in the chests | Yes |
@@ -102,7 +102,7 @@ Everything the Vikings do, most important first. What's higher up stops what's l
 | [Craft arrows](#craft-arrows) | Day 26 | Make the best arrows the village can | Only a city's Smith |
 | [Craft a torch](#craft-a-torch) | Day 27 | Make a torch when theirs is missing or worn | Yes |
 | [Craft a second weapon](#craft-a-second-weapon) | Day 28 | Make a crude bow, or an axe or club | No |
-| [Craft better gear](#craft-better-gear) | Day 29 | Make a weapon, shield or armor better than their own | No |
+| [Craft better gear](#craft-better-gear) | Day 29 | Make a weapon, shield or armor better than their own | No - in a city, only its Smith, for the chests |
 | [Upgrade their gear](#upgrade-their-gear) | Day 30 | Raise a piece of their gear one quality | No |
 | [Work toward the goal](#work-toward-the-goal) | Day 31 | Craft materials and forage flint, stone or embers for the village's goal | First |
 | [Smelt](#smelt) | Day 31, for the goal - and in a city, after stocking tools too | Fuel and fill the smelters and kilns | First - in a city, only its Smith |
@@ -155,7 +155,7 @@ They look again while they're at a job:
 - Every 5 seconds, day or night, a PC Viking at a job they'd drop for loot after a fight, or foraging, looks for a spawner of monsters near home to [take out](#take-out-a-spawner)
 - Every 5 seconds at dusk, a Viking gathered at the fire looks for someone to [teach a forsaken power](#teach-a-forsaken-power) - and a city's Vikings with nothing to do in their free or work time, whatever the hour
 
-Dusk ends most of the day's work: hunting, foraging, tending the fields, feeding the hens, stocking wood, picking up loot (but not after a fight, and food they carry for a chest is still put away), crafting weapons and gear, upgrading, smelting, silver-lining, making paths and building beehives stop as dusk comes. Repairing, rebuilding, stacking the fire, cooking, crafting arrows and talking are finished first.
+Dusk ends most of the day's work: hunting, foraging, tending the fields, feeding the hens, stocking wood, picking up loot (but not after a fight, and food they carry for a chest is still put away), crafting weapons and gear, upgrading, smelting, silver-lining, making paths and building beehives stop as dusk comes. A [city](CITIES.md) is lit through the night, so its Vikings craft, upgrade and line gear after dark too. Repairing, rebuilding, stacking the fire, cooking, crafting arrows and talking are finished first.
 
 ### A Few at Once
 
@@ -169,7 +169,7 @@ Some jobs only a few Vikings of a village do at once, counted across every playe
 | Hunt | 1 for every 5 Vikings, or part of 5 - a hunting party's members aside, who are never NPC Vikings |
 | Pet animals | 1 for every 6 Vikings, or part of 6 |
 | Build a beehive, make paths, feed the hens, train, pick wisps | 1 |
-| Craft a second weapon, craft better gear, craft for the goal, stock tools | 1 between them |
+| Craft a second weapon, craft better gear, craft for the goal, stock tools | 1 between them - in a city, what the Smith crafts for the chests doesn't count |
 | Upgrade gear, line a weapon with silver | 1 between them |
 
 A village's [Providers](#provide-food) take a place at hunting, foraging and tending the fields ahead of the rest: for them, only the other Providers doing it count.
@@ -647,15 +647,6 @@ In freezing weather, unless their gear resists frost, they sit in the warmth of 
 
 Building, repairing or taking down anything takes a hammer of their own, which each piece wears down as it wears yours. They start with one by their biome (see [Hammer](PROGRESSION.md#hammer) in PROGRESSION.md). A Viking with no hammer that works leaves that work to the others, and every 20 seconds looks at getting one: they repair a broken one at the workbench, or else take one from the nearest chest that holds one, or else craft one, gathering what the village is short of for it. When you open that chest first, they wait for it or go to another, as for a [cultivator](#tend-the-fields). A broken one they couldn't repair goes in a chest once they have another. They stop at dusk.
 
-### Orders for the Smith
-
-In a [city](CITIES.md#smith), no Viking [crafts a second weapon](#craft-a-second-weapon), [crafts better gear](#craft-better-gear), [upgrades their gear](#upgrade-their-gear) or lines a weapon with silver for themselves - the Smith does it for them, one order at a time (see [The People](LOGIC.md#the-people) in LOGIC.md). Every 10 seconds, the Smith looks at their order:
-
-1. **Taking an order:** in their work time, with no order, the Smith first takes one for a PC Viking missing one of their two weapons, when the city can make it: a crude bow for one with no bow, or for one with no melee weapon a flint axe while the chests hold flint, a stone axe while they hold stone, or else a club. Otherwise, once the city's goal is gear - a new piece, an upgrade or a lining - and the city has everything it takes, they take the order for the PC Viking with the weakest gear who wants it: who would take up the new piece, has the piece at the quality below, or has the weapon to line
-2. **Asking:** that Viking walks to the Smith - running when over 10 meters off - and asks, handing over the piece for an upgrade or lining. A Viking on watch asks once their watch is over. With no one asking within half a day, the order is dropped
-3. **Working:** in their work time, by day, the Smith crafts the new piece at its station, or upgrades or lines the piece they were handed, the way a Viking does their own (see [Craft Better Gear](#craft-better-gear) and [Upgrade Their Gear](#upgrade-their-gear)). With it not done within a day, they bring the piece back as it is
-4. **Bringing it back:** at any hour, the Smith walks the piece to the Viking, who takes it up - or keeps a missing weapon beside their other. When the Viking has died or left the city, or the Smith can't get to them within 2 minutes, the piece is put away in a chest that keeps it, like any loot
-
 ### Put Away Loot
 
 Loot they carry goes to the chest that takes it best - one whose part-stacks take all of it, then one with a part-stack, then one that has some, then the nearest. With no chest taking all of it, as much as fits goes in the chest that takes part of it best, the same way - topping up a part-stack first - and the rest goes on to the next. A chest with room for it that a player has open, they walk up to and wait by until it's free - up to 20 seconds in all, since a city keeps each item in only a chest or two. After that, in a city, it goes in another chest of the same building with room for it, within 15 meters, for the Maintenance Worker to [sort](#sort-the-chests) later. With no chest with room for any more of it:
@@ -735,7 +726,7 @@ The Weaver and Tavernkeepers count the caps and Tankards held by the Vikings of 
 
 In a [city](CITIES.md#quests), a Viking setting out on a quest to the Mountains or the Deep North first walks to the Weaver Shop's clothes chest, once a quest, and swaps the cape they wear for a lox cape, leaving their own in the chest - unless they already have a lox cape, or the chest holds none, when they go as they are. Back home, after putting away their loot, they swap it back for a linen cape from the same chest, looking every 30 seconds while the chest has none.
 
-A city's Viking with no cape at all, like one you took it from, gets a linen cape from the same chest, looking as often. That's the only way they get a new one: the Smith makes them no capes, only upgrading the one they wear, and they take no other cape from the chests.
+A city's Viking with no cape at all, like one you took it from, gets a linen cape from the same chest, looking as often. That's the only way they get a new one: the Smith makes no capes, and they take no other cape from the chests. They [upgrade](#upgrade-their-gear) the one they wear.
 
 ### Get the Jarl's Crown
 
@@ -1002,13 +993,24 @@ One Viking at a time:
 - With no bow, when the village's chests and what they carry hold the wood for a crude bow and a batch of wood arrows, they craft a crude bow at the workbench - going out for leather scraps when the chests are short
 - With only a bow, they craft a flint axe when the village has any flint, going out for the rest - or a stone axe when there's stone in the chests or to be found, going out for it - or else a club, from wood
 
+In a [city](CITIES.md), they get the missing weapon ahead of picking up loot and the rest of their chores: one from the chests they'd take up, or else one they craft from what the chests hold, going out for nothing. A Viking on watch gets it before going to their post, looking at most every 2 minutes.
+
 ### Craft Better Gear
 
 Every 15 seconds, while no other Viking is arming themselves, they look for the best weapon, shield and armor better than their own, and while they wear no trinket the one they prefer, that the village's stations, upgraded far enough, and chests can make, wood included. They craft the first of a melee weapon, a bow, a shield, chest, legs, head and shoulder armor, then the trinket, and put it on, carrying what it replaces to a chest - never a shield while their best melee weapon takes both hands. They don't go out for anything for it.
 
+In a [city](CITIES.md#smith), only the Smith crafts new gear, in their work time, for the city's PC Vikings to take up from the chests in their own time:
+
+- **The goal's piece:** when the city's [goal](#work-toward-the-goal) is a new piece and the city has everything it takes, ahead of the tools and the smelting
+- **Spare gear:** with the tools stocked, nothing left to smelt and the arrows taken to the barracks, every 30 seconds they look for gear to craft from what the chests hold past what the goal needs - for the PC Viking with the weakest gear who'd take some up, the best of the first kind they want, in the order above
+
+They make only what a PC Viking would take up, never a second piece of a kind while one that Viking would take up waits in a chest, and only while a chest that keeps it has room. Weapons, shields and trinkets go to the barracks, armor to the Weaver Shop, and black metal axes to the Smithy.
+
 ### Upgrade Their Gear
 
 A piece of theirs below its top quality, lowest quality first, whose station is upgraded far enough for the next quality, with everything that quality takes in the chests besides what the village's goal needs - unless the upgrade is the goal - they take to the station and raise one quality, at full durability. One Viking at a time.
+
+In a [city](CITIES.md), the Watch do it in their free time, never on watch, and start none in the last 2.5 hours before a watch.
 
 ### Work Toward the Goal
 
@@ -1020,7 +1022,7 @@ The village picks a goal every minute - first, what a destroyed piece of the vil
 
 The gear itself is then made by [crafting better gear](#craft-better-gear) or [upgrading](#upgrade-their-gear).
 
-In a city, the gear itself is made by the Smith (see [Orders for the Smith](#orders-for-the-smith)).
+In a city, the Smith crafts the goal's new pieces for the chests, while upgrades and linings are done by the Vikings whose gear it is. A new piece is passed over while no chest that keeps it has room, or while one of its kind the Viking would take up waits in a chest.
 
 ### Smelt
 
@@ -1056,13 +1058,13 @@ Every 20 seconds, while no other Viking is arming themselves and once the whole 
 2. From the Black Forest on, with no axe that cuts fine wood, the best that does
 3. From the Black Forest on, with fewer than 4 pickaxes, the best pickaxe the village can make
 4. With fields and no cultivator, in the chests or on a Viking, a cultivator, going out for what it's short of
-5. In a [city](CITIES.md#smith), with fewer than 2 hammers or 2 hoes in the chests, a hammer first, then a hoe, for the Smithy's chest of tools. Those a Viking is bringing back to a chest count, but not the hammer each Viking keeps to work with. The Smith makes them only from what the chests hold past what the goal needs, and only with no [order](#orders-for-the-smith) open and no [arrows](#craft-arrows) wanted at the barracks
+5. In a [city](CITIES.md#smith), with fewer than 2 hammers or 2 hoes in the chests, a hammer first, then a hoe, for the Smithy's chest of tools. Those a Viking is bringing back to a chest count, but not the hammer each Viking keeps to work with. The Smith makes them only from what the chests hold past what the goal needs, and only with no [arrows](#craft-arrows) wanted at the barracks
 
 While the village has no axe at all, they make one ahead of the work that burns wood - rebuilding, stacking the fire, arrows and the rest - so the wood for it isn't spent first.
 
 ### Line a Weapon With Silver
 
-With Zombie Apocalypse, a weapon of their own that it can line with silver, the one they wield first, is lined at its forge once the chests hold the silver and ectoplasm it takes - without going out for them, and keeping its quality and durability. One Viking at a time, sharing it with upgrading.
+With Zombie Apocalypse, a weapon of their own that it can line with silver, the one they wield first, is lined at its forge once the chests hold the silver and ectoplasm it takes - without going out for them, and keeping its quality and durability. One Viking at a time, sharing it with upgrading, and in a city's Watch at the same hours.
 
 ### Silver Arrows
 

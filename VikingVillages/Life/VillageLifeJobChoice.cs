@@ -193,6 +193,12 @@ namespace VikingVillages
 			{
 				return(celebrate);
 			}
+			// A city's Watch viking on watch gets a weapon it's missing before it goes to its post
+			Job watchWeapon = FindWatchWeaponWork();
+			if (watchWeapon != null)
+			{
+				return(watchWeapon);
+			}
 			// A city's Watch viking on watch keeps its post or walks its round, by day or night
 			Job watchPost = FindWatchPost();
 			if (watchPost != null)
@@ -911,7 +917,8 @@ namespace VikingVillages
 		/// FoodToSpare), then in freezing weather keeping warm by a lit fire, or inside its house when none is
 		/// burning, until the weather clears, then with no hammer that works getting one (see FindHammerWork), then a
 		/// missing piece of a pen's fence to build back (see FindPenFenceWork) - this and all the work that builds,
-		/// repairs or takes down a piece only with a hammer that works (see HasHammer) - then for a city's Brewer not
+		/// repairs or takes down a piece only with a hammer that works (see HasHammer) - then for a city's PC viking a
+		/// weapon it's missing (see FindCityWeaponWork), then for a city's Brewer not
 		/// carrying loot a round of the beehives once one is ripe (see FindBrewerHoneyWork), then for a city's Farmer or
 		/// Farm Guard in its work time waiting at a gate while an enemy is near its farm and then the fields to tend (see
 		/// FarmsFirst), then putting away loot it already carries, then loot lying around the village to put in a chest -
@@ -938,9 +945,10 @@ namespace VikingVillages
 		/// stack when it isn't full and no other viking is on it, then arrows to craft at the workbench when it has a bow
 		/// and is missing a batch, then a torch or a missing weapon to craft, then a weapon, armor or a shield better than
 		/// its own to craft (see FindGearCraftWork), then a piece of its gear to upgrade, each when the village has
-		/// everything it takes (see FindUpgradeWork), then the next step toward the village's goal - smelting or crafting
-		/// what it takes, or foraging for its flint or stone (see FindGoalWork) - then the oven to fuel and barley or flax to grind or spin (see
-		/// FindMillWork), then tools for the chests (see FindToolStockWork), then with Zombie
+		/// everything it takes (see FindUpgradeWork) - a city's vikings only upgrade, leaving the new gear to the Smith
+		/// (see FindSmithGoalGear and FindSmithSpareGear) - then the next step toward the village's goal - smelting or
+		/// crafting what it takes, or foraging for its flint or stone (see FindGoalWork) - then the oven to fuel and barley
+		/// or flax to grind or spin (see FindMillWork), then tools for the chests (see FindToolStockWork), then with Zombie
 		/// Apocalypse a weapon of its own to line with silver (see FindLiningWork) and silver arrows to restock (see
 		/// FindSilverArrowWork), then for anyone else who tends them the village's fields (see FindFarmWork), then its
 		/// hungry hens to feed (see
@@ -996,12 +1004,12 @@ namespace VikingVillages
 			{
 				return(penFence);
 			}
-			// A city's Smith sees to the order the city's goal makes, and the Viking it's for goes to ask for it
-			Job order = (own ? (FindSmithOrderWork() ?? FindAskSmithWork()) : null);
-			start = PerfLog.Next(PerfLog.FindGroup, "Smith's order", start);
-			if (order != null)
+			// A city's PC viking missing a weapon gets one ahead of the loot and the other chores
+			Job cityWeapon = (own ? FindCityWeaponWork() : null);
+			start = PerfLog.Next(PerfLog.FindGroup, "city weapon", start);
+			if (cityWeapon != null)
 			{
-				return(order);
+				return(cityWeapon);
 			}
 			// A ripe beehive sends a city's Brewer round the hives ahead of the loot and the cooking, since a full hive makes
 			// no more until its honey is taken - after putting away any loot it carries. On the Harvest Festival's morning any
@@ -1403,26 +1411,33 @@ namespace VikingVillages
 			{
 				return(torch);
 			}
-			// In a city, the Smith crafts, upgrades and lines gear for the Vikings who ask (see FindSmithOrderWork)
-			bool bySmith = village.IsCity();
-			Job sidearm = ((peaceful || bySmith) ? null : FindSidearmWork());
+			// In a city, the Smith crafts the new gear (see FindSmithGoalGear), and a missing weapon has come first
+			bool inCity = village.IsCity();
+			Job sidearm = ((peaceful || inCity) ? null : FindSidearmWork());
 			start = PerfLog.Next(PerfLog.FindGroup, "sidearm", start);
 			if (sidearm != null)
 			{
 				return(sidearm);
 			}
 			// Better gear is crafted before what it would replace is upgraded
-			Job better = ((peaceful || bySmith) ? null : FindGearCraftWork());
+			Job better = ((peaceful || inCity) ? null : FindGearCraftWork());
 			start = PerfLog.Next(PerfLog.FindGroup, "gear to craft", start);
 			if (better != null)
 			{
 				return(better);
 			}
-			Job upgrade = ((peaceful || bySmith) ? null : FindUpgradeWork());
+			Job upgrade = ((peaceful || !own) ? null : FindUpgradeWork());
 			start = PerfLog.Next(PerfLog.FindGroup, "upgrade", start);
 			if (upgrade != null)
 			{
 				return(upgrade);
+			}
+			// A city's Smith crafts the new piece of gear the city's goal is, for a viking to take up from a chest
+			Job goalGear = ((inCity && own && CityLets(CityChores.Chore.Goal)) ? FindSmithGoalGear() : null);
+			start = PerfLog.Next(PerfLog.FindGroup, "Smith's goal gear", start);
+			if (goalGear != null)
+			{
+				return(goalGear);
 			}
 			// Then the next step toward the village's goal, and only after that the tools for its chests, so they never
 			// take what the goal's gear needs
@@ -1458,7 +1473,14 @@ namespace VikingVillages
 			{
 				return(arrowTrip);
 			}
-			Job lining = ((peaceful || bySmith) ? null : FindLiningWork());
+			// Then new gear for the vikings, from what the city's chests can spare
+			Job spareGear = ((inCity && own && CityLets(CityChores.Chore.Goal)) ? FindSmithSpareGear() : null);
+			start = PerfLog.Next(PerfLog.FindGroup, "Smith's spare gear", start);
+			if (spareGear != null)
+			{
+				return(spareGear);
+			}
+			Job lining = ((peaceful || !own) ? null : FindLiningWork());
 			start = PerfLog.Next(PerfLog.FindGroup, "lining", start);
 			if (lining != null)
 			{

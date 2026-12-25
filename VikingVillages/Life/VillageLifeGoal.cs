@@ -406,14 +406,14 @@ namespace VikingVillages
 			}
 			else
 			{
-				if (prefab.Length > 0 && prefab != ButcherKnifePrefab && !prefab.StartsWith(BuildGoalPrefix) && !prefab.StartsWith(ToolGoalPrefix) && StillWanted(vikings, prefab, quality))
+				if (prefab.Length > 0 && prefab != ButcherKnifePrefab && !prefab.StartsWith(BuildGoalPrefix) && !prefab.StartsWith(ToolGoalPrefix) && StillWanted(village, vikings, prefab, quality))
 				{
 					GoalCandidate kept = GoalNeeds(prefab, quality);
 					step = ((kept != null) ? ResourcePlanner.Next(book, holdings, kept.Needs) : null);
 				}
 				if (step == null || step.Kind == StepKind.Impossible)
 				{
-					GoalCandidate picked = PickGoal(vikings, book, holdings, out step);
+					GoalCandidate picked = PickGoal(village, vikings, book, holdings, out step);
 					prefab = ((picked != null) ? picked.Prefab : "");
 					quality = ((picked != null) ? picked.Quality : 1);
 				}
@@ -487,15 +487,17 @@ namespace VikingVillages
 		/// <summary>
 		/// Checks whether some PC viking of the village would still take up a goal - a new piece over its own, or for an
 		/// upgrade, a piece it has at the quality just below, or for a lining, a weapon of its own it could line. NPC
-		/// vikings never craft, upgrade or line gear for themselves, the only way a goal the village has everything for
-		/// gets done, so a goal is never kept for one - save for a city's Smith holding a PC viking's piece it was handed
-		/// to upgrade or line (see CityOrders)
+		/// vikings never craft, upgrade or line gear for themselves, so a goal is never kept for one. In a city, whose
+		/// Smith crafts the new pieces (see FindSmithGoalGear), a new piece is only wanted while one of its chests has room
+		/// for it and nothing as good for the viking waits in one already (see WantsMade), and nothing is kept for a guest
+		/// or for a piece a viking only carries for a chest, which no one would upgrade
 		/// </summary>
+		/// <param name="village">The village</param>
 		/// <param name="vikings">The village's vikings</param>
 		/// <param name="prefab">The piece's prefab name</param>
 		/// <param name="quality">The quality it's to be at</param>
 		/// <returns>True when one would</returns>
-		private static bool StillWanted(List<Character> vikings, string prefab, int quality)
+		private static bool StillWanted(Village village, List<Character> vikings, string prefab, int quality)
 		{
 			bool lining = prefab.StartsWith(LiningGoalPrefix);
 			string weapon = (lining ? prefab.Substring(LiningGoalPrefix.Length) : prefab);
@@ -504,21 +506,18 @@ namespace VikingVillages
 			{
 				return(false);
 			}
+			bool made = (!lining && quality <= 1);
+			if (made && village.IsCity() && !CityKeepsGear(village, item))
+			{
+				return(false);
+			}
+			List<ItemDrop.ItemData> waiting = (made ? WaitingGear(village) : null);
 			foreach (Character character in vikings)
 			{
 				VikingCore core = ((character != null) ? character.GetComponent<VikingCore>() : null);
 				Humanoid humanoid = character as Humanoid;
-				if (core == null || humanoid == null)
+				if (core == null || humanoid == null || VikingCore.IsNPCViking(humanoid) || CityGuest(village, humanoid))
 				{
-					continue;
-				}
-				if (VikingCore.IsNPCViking(humanoid))
-				{
-					// A city's Smith holds the piece it was handed for an order until it's upgraded or lined
-					if (humanoid.GetInventory().GetAllItems().Exists((ItemDrop.ItemData held) => IsCarriedFor(held, CarryOrder) && held.m_dropPrefab != null && PrefabNames.Of(held.m_dropPrefab) == weapon && (lining ? ZombieLink.LiningRecipe(held) != null : held.m_quality == quality - 1)))
-					{
-						return(true);
-					}
 					continue;
 				}
 				if (lining)
@@ -529,12 +528,11 @@ namespace VikingVillages
 					}
 					continue;
 				}
-				// A trinket is only worked toward for a viking that wears none
-				if (quality <= 1 && core.WouldTakeUp(item) && (item.m_shared.m_itemType != ItemDrop.ItemData.ItemType.Trinket || humanoid.m_trinketItem == null))
+				if (made && WantsMade(village, humanoid, item, waiting))
 				{
 					return(true);
 				}
-				if (quality > 1 && humanoid.GetInventory().GetAllItems().Exists((ItemDrop.ItemData own) => own.m_dropPrefab != null && PrefabNames.Of(own.m_dropPrefab) == prefab && own.m_quality == quality - 1))
+				if (quality > 1 && humanoid.GetInventory().GetAllItems().Exists((ItemDrop.ItemData own) => own.m_dropPrefab != null && PrefabNames.Of(own.m_dropPrefab) == prefab && own.m_quality == quality - 1 && (!village.IsCity() || (!VikingItems.IsCarried(own) && !VikingItems.IsProp(own)))))
 				{
 					return(true);
 				}
@@ -549,29 +547,21 @@ namespace VikingVillages
 		/// viking has gear the village can get does it work toward a trinket, for the weakest PC viking without one first.
 		/// NPC vikings are left out, since they never craft, upgrade or line gear for themselves (see StillWanted)
 		/// </summary>
+		/// <param name="village">The village</param>
 		/// <param name="vikings">The village's vikings</param>
 		/// <param name="book">Every way to get each item</param>
 		/// <param name="holdings">What the village has</param>
 		/// <param name="step">Set to the next thing the village does toward the goal picked, or null</param>
 		/// <returns>The goal, or null when there's nothing the village can get</returns>
-		private static GoalCandidate PickGoal(List<Character> vikings, ResourceBook book, VillageHoldings holdings, out PlanStep step)
+		private static GoalCandidate PickGoal(Village village, List<Character> vikings, ResourceBook book, VillageHoldings holdings, out PlanStep step)
 		{
-			List<KeyValuePair<float, Humanoid>> ranked = new List<KeyValuePair<float, Humanoid>>();
-			foreach (Character character in vikings)
-			{
-				VikingCore core = ((character != null) ? character.GetComponent<VikingCore>() : null);
-				Humanoid humanoid = character as Humanoid;
-				if (core != null && humanoid != null && !VikingCore.IsNPCViking(humanoid))
-				{
-					ranked.Add(new KeyValuePair<float, Humanoid>(WornValue(core, humanoid), humanoid));
-				}
-			}
-			ranked.Sort((KeyValuePair<float, Humanoid> a, KeyValuePair<float, Humanoid> b) => a.Key.CompareTo(b.Key));
+			List<Humanoid> ranked = WeakestFirst(village, vikings);
+			List<ItemDrop.ItemData> waiting = WaitingGear(village);
 			foreach (bool trinkets in new[] { false, true })
 			{
-				foreach (KeyValuePair<float, Humanoid> entry in ranked)
+				foreach (Humanoid wearer in ranked)
 				{
-					foreach (GoalCandidate candidate in Candidates(entry.Value, trinkets))
+					foreach (GoalCandidate candidate in Candidates(village, wearer, trinkets, waiting))
 					{
 						PlanStep planned = ResourcePlanner.Next(book, holdings, candidate.Needs);
 						if (planned.Kind != StepKind.Impossible)
@@ -611,19 +601,24 @@ namespace VikingVillages
 		/// quality first, then of each kind of gear in the order of CraftedGearKinds, the craftable pieces it would take
 		/// up over its own, least worth first, and last, with Zombie Apocalypse, lining the weapons it keeps with silver -
 		/// or in place of all of them, the trinket it prefers, while it wears none. A city viking's new cape is left to the
-		/// Weaver (see CityGear.FromWeaver)
+		/// Weaver (see CityGear.FromWeaver), and a city's new piece is left out while no chest has room for it or one holds
+		/// gear of its kind the viking would take up (see WantsMade)
 		/// </summary>
+		/// <param name="village">The village</param>
 		/// <param name="humanoid">The viking</param>
 		/// <param name="trinkets">True for only its trinket, false for everything but</param>
+		/// <param name="waiting">The gear waiting in the city (see WaitingGear)</param>
 		/// <returns>The candidates</returns>
-		private static List<GoalCandidate> Candidates(Humanoid humanoid, bool trinkets)
+		private static List<GoalCandidate> Candidates(Village village, Humanoid humanoid, bool trinkets, List<ItemDrop.ItemData> waiting)
 		{
 			List<GoalCandidate> candidates = new List<GoalCandidate>();
 			VikingCore core = humanoid.GetComponent<VikingCore>();
 			if (trinkets)
 			{
 				string preferred = ((humanoid.m_trinketItem == null && VikingCore.IsPCViking(humanoid)) ? core.PreferredTrinket() : null);
-				GoalCandidate trinket = ((preferred != null) ? GoalNeeds(preferred, 1) : null);
+				ItemDrop.ItemData piece = ((preferred != null && village.IsCity()) ? ItemOf(preferred) : null);
+				bool made = (!village.IsCity() || (piece != null && WantsMade(village, humanoid, piece, waiting) && CityKeepsGear(village, piece)));
+				GoalCandidate trinket = ((preferred != null && made) ? GoalNeeds(preferred, 1) : null);
 				if (trinket != null)
 				{
 					candidates.Add(trinket);
@@ -644,7 +639,6 @@ namespace VikingVillages
 			{
 				return(candidates);
 			}
-			CityProfessions.Profession profession = CityProfessions.OwnOf(humanoid.m_nview.GetZDO());
 			foreach (string kind in CraftedGearKinds)
 			{
 				if (kind == TrinketKind)
@@ -659,7 +653,7 @@ namespace VikingVillages
 						continue;
 					}
 					ItemDrop.ItemData item = ItemOf(recipe.m_item);
-					if (item != null && CraftedGearKind(item) == kind && !CityGear.FromWeaver(profession, item.m_shared.m_itemType) && core.WouldTakeUp(item))
+					if (item != null && CraftedGearKind(item) == kind && WantsMade(village, humanoid, item, waiting) && (!village.IsCity() || CityKeepsGear(village, item)))
 					{
 						pieces.Add(new KeyValuePair<float, string>(core.GearValue(item), item.m_dropPrefab.name));
 					}

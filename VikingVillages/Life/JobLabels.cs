@@ -62,8 +62,6 @@ namespace VikingVillages
 			{ "WatchPostJob", "keep watch" },
 			{ "EscortJob", "guard a Farmer" },
 			{ "GateWorkJob", "work the gates" },
-			{ "AskSmithJob", "ask the Smith" },
-			{ "OrderDeliverJob", "hand over an order" },
 			{ "CapeJob", "swap capes" },
 			{ "CelebrationGearJob", "fetch or take back celebration gear" },
 			{ "CelebrateJob", "celebrate in the plaza" },

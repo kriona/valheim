@@ -60,18 +60,6 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
-		/// Checks how the Smith's order reads for a new piece, a missing weapon, an upgrade and a lining
-		/// </summary>
-		[Fact]
-		public void DescribesTheSmithsOrder()
-		{
-			Assert.Equal("Craft 1 Iron Sword for Jane", CityOrderText.SmithWork(CityOrders.Kind.Craft, "Iron Sword", 1, "Jane"));
-			Assert.Equal("Craft 1 Crude Bow for Alice", CityOrderText.SmithWork(CityOrders.Kind.Sidearm, "Crude Bow", 1, "Alice"));
-			Assert.Equal("Upgrade 1 Iron Sword to quality 3 for Jane", CityOrderText.SmithWork(CityOrders.Kind.Upgrade, "Iron Sword", 3, "Jane"));
-			Assert.Equal("Line 1 Iron Axe with silver for Alice", CityOrderText.SmithWork(CityOrders.Kind.Line, "Iron Axe", 1, "Alice"));
-		}
-
-		/// <summary>
 		/// Checks that a listed order names its profession, and says when it's urgent and who claimed it
 		/// </summary>
 		[Fact]
@@ -98,18 +86,13 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
-		/// Checks that a city with no count says so differently on the game that runs it, and that each state of the
-		/// Smith's order reads as something but no order at all
+		/// Checks that a city with no count says so differently on the game that runs it
 		/// </summary>
 		[Fact]
 		public void SaysWhatIsMissing()
 		{
 			Assert.Contains("Your game", CityOrderText.NotCounted(true));
 			Assert.Contains("Another game", CityOrderText.NotCounted(false));
-			Assert.Equal("", CityOrderText.SmithState(CityOrders.State.None));
-			Assert.NotEqual("", CityOrderText.SmithState(CityOrders.State.Asking));
-			Assert.NotEqual("", CityOrderText.SmithState(CityOrders.State.Working));
-			Assert.NotEqual("", CityOrderText.SmithState(CityOrders.State.Delivering));
 		}
 	}
 }

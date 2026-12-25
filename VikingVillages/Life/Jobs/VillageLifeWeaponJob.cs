@@ -23,7 +23,8 @@ namespace VikingVillages
 		/// a crude bow, once the village has the wood for it and a first batch of arrows, which its quiver then fills
 		/// with (see FindArrowWork); for one with a bow and no melee weapon, a flint axe, stone axe or club (see
 		/// FlintAxePrefab) - or else the job that gets what the village is short of for it, like a hunt for leather or
-		/// foraging for flint (see GatherFor). One viking arms itself at a time
+		/// foraging for flint (see GatherFor), but for a city's, which crafts only from its chests. One viking arms itself
+		/// at a time
 		/// </summary>
 		/// <returns>The job, or null when it has both, or can't get what it's missing</returns>
 		private Job FindSidearmWork()
@@ -44,7 +45,7 @@ namespace VikingVillages
 				{
 					picks.Add(FlintAxePrefab);
 				}
-				if (CraftStock(StonePrefab, chests) > 0 || FindForage(StonePrefab, out Vector3 _) != null)
+				if (CraftStock(StonePrefab, chests) > 0 || (!village.IsCity() && FindForage(StonePrefab, out Vector3 _) != null))
 				{
 					picks.Add(StoneAxePrefab);
 				}
@@ -69,7 +70,7 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Finds the job crafting a weapon the viking keeps to fall back on, or puts away in a chest - or the job that
-		/// gets what the village is short of for it (see GatherFor)
+		/// gets what the village is short of for it (see GatherFor), which a city viking doesn't do for a weapon to keep
 		/// </summary>
 		/// <param name="prefab">The weapon's prefab name</param>
 		/// <param name="label">What the job shows as in the debug hover text</param>
@@ -80,7 +81,7 @@ namespace VikingVillages
 			ArrowPlan plan = PlanCraft(prefab, out string missing);
 			if (plan == null)
 			{
-				return(GatherFor(missing));
+				return((!store && village.IsCity()) ? null : GatherFor(missing));
 			}
 			bool woodLeft = (Time.time >= noWoodUntil || CarriedWood() >= plan.Wood || FindWoodChest() != null);
 			return(woodLeft ? new WeaponJob(this, plan, prefab, label, store) : null);
@@ -123,13 +124,14 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Arming itself or the village by day, one viking of the village at a time - crafting the weapon it's missing of
-		/// the two every viking carries, a crude bow or a melee weapon (see FindSidearmWork), at the station its recipe
-		/// needs, then keeping it with the other to pick between as each fight calls for (see VikingCore.ChooseWeapon);
-		/// crafting a tool for the village's chests (see FindToolStockWork) or what its goal takes (see FindGoalWork), which
-		/// it then puts away; or crafting a weapon,
+		/// Arming itself or the village by day, or in a city after dark too, one viking of the village at a time - crafting
+		/// the weapon it's missing of the two every viking carries, a crude bow or a melee weapon (see FindSidearmWork), at
+		/// the station its recipe needs, then keeping it with the other to pick between as each fight calls for (see
+		/// VikingCore.ChooseWeapon); crafting a tool for the village's chests (see FindToolStockWork), what its goal takes
+		/// (see FindGoalWork) or a city's new gear (see FindSmithGoalGear), which it then puts away; or crafting a weapon,
 		/// armor or a shield better than its own from what the village has (see FindGearCraftWork), which it then takes
-		/// up the way it takes up gear it finds
+		/// up the way it takes up gear it finds. What a city's Smith crafts for the chests doesn't count, so it never keeps
+		/// a viking there waiting for the weapon it's missing
 		/// </summary>
 		private class WeaponJob : Job
 		{
@@ -137,7 +139,7 @@ namespace VikingVillages
 			private readonly string label;
 			private readonly bool store;
 			private readonly bool takeUp;
-			private readonly string carryTag;
+			private readonly bool marks;
 			private float nextRenew;
 
 			/// <summary>
@@ -149,23 +151,22 @@ namespace VikingVillages
 			/// <param name="name">What the job shows as in the debug hover text</param>
 			/// <param name="forChest">True to put the weapon away in a chest for the village, rather than keep it</param>
 			/// <param name="wear">True to take it up as gear better than its own, carrying what it replaces to a chest</param>
-			/// <param name="carryAs">What it carries a weapon for a chest as, or null for loot - the Smith carries a piece
-			/// it crafts for an order as CarryOrder</param>
-			public WeaponJob(VillageLife owner, ArrowPlan weapon, string prefab, string name, bool forChest, bool wear = false, string carryAs = null) : base(owner)
+			public WeaponJob(VillageLife owner, ArrowPlan weapon, string prefab, string name, bool forChest, bool wear = false) : base(owner)
 			{
 				weaponRun = new ItemRun(owner, null, (ItemDrop.ItemData item) => false, prefab, weapon);
 				label = name;
 				store = forChest;
 				takeUp = wear;
-				carryTag = (carryAs ?? CarryLoot);
+				marks = (!forChest || !owner.village.IsCity());
 			}
 
 			/// <summary>
-			/// Notes that the viking is arming itself, so no other viking of the village starts to
+			/// Notes that the viking is arming itself, so no other viking of the village starts to - but not for what a
+			/// city's Smith crafts for the chests
 			/// </summary>
 			public override void Begin()
 			{
-				life.SetDoing(ArmingKey, true);
+				life.SetDoing(ArmingKey, marks);
 				nextRenew = Time.time + ClaimRenew;
 			}
 
@@ -191,17 +192,17 @@ namespace VikingVillages
 			/// Crafts the weapon, and carries one for the village's chests to put away
 			/// </summary>
 			/// <param name="dt">Seconds since the AI's last update</param>
-			/// <returns>True once it has the weapon or can't get one, or it's dusk</returns>
+			/// <returns>True once it has the weapon or can't get one, or the day's over (see DayOver)</returns>
 			public override bool Tick(float dt)
 			{
-				if (IsNight() || IsDusk())
+				if (life.DayOver())
 				{
 					return(true);
 				}
 				if (Time.time >= nextRenew)
 				{
 					nextRenew = Time.time + ClaimRenew;
-					life.SetDoing(ArmingKey, true);
+					life.SetDoing(ArmingKey, marks);
 				}
 				if (!weaponRun.Tick(dt, out ItemDrop.ItemData weapon))
 				{
@@ -209,7 +210,7 @@ namespace VikingVillages
 				}
 				if ((store || takeUp) && weapon != null)
 				{
-					weapon.m_customData[VikingItems.CarryKey] = (takeUp ? CarryLoot : carryTag);
+					weapon.m_customData[VikingItems.CarryKey] = CarryLoot;
 					life.humanoid.GetInventory().Changed();
 				}
 				if (takeUp && weapon != null)

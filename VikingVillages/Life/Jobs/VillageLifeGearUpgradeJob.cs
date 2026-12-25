@@ -11,12 +11,13 @@ namespace VikingVillages
 	{
 		/// <summary>
 		/// Finds a piece of the viking's own gear to upgrade (see PlanUpgrade) when the village has everything it takes,
-		/// beyond what its goal needs - its lowest quality pieces first, and of those, what it has equipped - one viking of the village at a time
+		/// beyond what its goal needs - its lowest quality pieces first, and of those, what it has equipped - one viking of
+		/// the village at a time, and none of a city's Watch on watch or soon to be (see WatchBeforeGear)
 		/// </summary>
 		/// <returns>The job, or null when there's nothing it can upgrade</returns>
 		private Job FindUpgradeWork()
 		{
-			if (OtherDoing(UpgradingKey) || ObjectDB.instance == null)
+			if (OtherDoing(UpgradingKey) || ObjectDB.instance == null || WatchBeforeGear())
 			{
 				return(null);
 			}
@@ -125,11 +126,11 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Upgrading a piece of its own gear by day, one viking of the village at a time, when the village has everything
-		/// it takes (see FindUpgradeWork) - getting what it takes besides wood from the village's chests and its wood,
-		/// then working at the station its recipe is crafted at, the way it crafts (see ItemRun), and raising the piece a
-		/// quality - or lining a weapon with silver at the forge (see FindLiningWork). Not to be mixed up with UpgradeJob,
-		/// which takes up better gear from a chest
+		/// Upgrading a piece of its own gear by day, or in a city after dark too, one viking of the village at a time, when
+		/// the village has everything it takes (see FindUpgradeWork) - getting what it takes besides wood from the village's
+		/// chests and its wood, then working at the station its recipe is crafted at, the way it crafts (see ItemRun), and
+		/// raising the piece a quality - or lining a weapon with silver at the forge (see FindLiningWork). Not to be mixed
+		/// up with UpgradeJob, which takes up better gear from a chest
 		/// </summary>
 		private class GearUpgradeJob : Job
 		{
@@ -180,10 +181,11 @@ namespace VikingVillages
 			/// Gets what the upgrade takes and works at the station
 			/// </summary>
 			/// <param name="dt">Seconds since the AI's last update</param>
-			/// <returns>True once the piece is upgraded or it can't get what it takes, or it's dusk</returns>
+			/// <returns>True once the piece is upgraded or it can't get what it takes, the day's over (see DayOver) or its
+			/// watch has started</returns>
 			public override bool Tick(float dt)
 			{
-				if (IsNight() || IsDusk())
+				if (life.DayOver() || life.OnWatch(out CityWatch.Role _))
 				{
 					return(true);
 				}
