@@ -148,6 +148,45 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that a cook makes a meal ahead of cooking once the city is a quarter day further behind on it, goes on
+		/// until it has caught up, and cooks on while food is low or no one eats what it would cook
+		/// </summary>
+		/// <param name="level">The city's food level</param>
+		/// <param name="mealDays">How many days of the meal the city has</param>
+		/// <param name="cookedDays">How many days it has of the food the cook would cook next</param>
+		/// <param name="catchingUp">Whether the cook is making the meal ahead of cooking already</param>
+		/// <param name="expected">Whether it makes the meal first</param>
+		[Theory]
+		[InlineData("Enough", 0.5f, 7.9f, false, true)]
+		[InlineData("Enough", 2.7f, 3f, false, true)]
+		[InlineData("Enough", 2.8f, 3f, false, false)]
+		[InlineData("Enough", 2.8f, 3f, true, true)]
+		[InlineData("Enough", 3f, 3f, true, false)]
+		[InlineData("Enough", 5f, 3f, false, false)]
+		[InlineData("Low", 0.5f, 7.9f, false, false)]
+		[InlineData("Low", 0.5f, 7.9f, true, false)]
+		[InlineData("VeryLow", 0f, 2f, false, false)]
+		[InlineData("Enough", 0.5f, float.MaxValue, false, false)]
+		public void MakesTheMealFirstWhileItIsBehind(string level, float mealDays, float cookedDays, bool catchingUp, bool expected)
+		{
+			Assert.Equal(expected, CityFood.MealFirst((CityFood.Level)System.Enum.Parse(typeof(CityFood.Level), level), mealDays, cookedDays, catchingUp));
+		}
+
+		/// <summary>
+		/// Checks that the days a food lasts go by who eats it - as much onion soup, which the whole city eats, lasts
+		/// fewer days than cooked lox meat, which only those on the PC vikings' diet do
+		/// </summary>
+		[Fact]
+		public void DaysGoByWhoEatsTheFood()
+		{
+			float soup = CityFood.Days(520, CityFood.Eaten("OnionSoup", 1f, 52, 11, 1800f, 1200f, CityFood.Diet.Deer));
+			float lox = CityFood.Days(520, CityFood.Eaten("CookedLoxMeat", 1f, 52, 11, 1800f, 1200f, CityFood.Diet.Deer));
+			Assert.Equal(3.29f, soup, 0.01f);
+			Assert.Equal(4f, lox, 0.01f);
+			Assert.Equal(float.MaxValue, CityFood.Days(260, CityFood.Eaten(CityFood.CookedDeerMeat, 1f, 52, 11, 1800f, 1200f, CityFood.Diet.Feast)));
+		}
+
+		/// <summary>
 		/// Checks that NPC vikings keep up cloudberries as their third food, which PC vikings eat only with none of their
 		/// own, and that the city's food is counted without them
 		/// </summary>

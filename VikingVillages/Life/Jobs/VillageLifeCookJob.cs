@@ -86,15 +86,16 @@ namespace VikingVillages
 		/// <summary>
 		/// Checks whether a city's cook that has emptied its stations lets the look for work hand it a delivery, a fetch
 		/// from the farm or an oven to fuel before it fetches more raw food (see FindCookBreakWork) - once a round, after
-		/// taking food off, and not with a meal under way
+		/// taking food off, and after each meal made ahead of cooking, and not with a meal under way
 		/// </summary>
 		/// <param name="takenOff">How many pieces it has taken off its stations in this job</param>
+		/// <param name="mealsAhead">How many meals it has made ahead of cooking in this job (see MealAheadOfCooking)</param>
 		/// <param name="mealUnderWay">Whether it has a meal under way at the cauldron or food preparation table</param>
-		/// <param name="asked">Whether it has let the look for work in since it last took food off</param>
+		/// <param name="asked">Whether it has let the look for work in since it last took food off or made such a meal</param>
 		/// <returns>True when it does</returns>
-		internal static bool CookBreaksRound(int takenOff, bool mealUnderWay, bool asked)
+		internal static bool CookBreaksRound(int takenOff, int mealsAhead, bool mealUnderWay, bool asked)
 		{
-			return(takenOff > 0 && !mealUnderWay && !asked);
+			return((takenOff > 0 || mealsAhead > 0) && !mealUnderWay && !asked);
 		}
 
 		/// <summary>
@@ -158,8 +159,8 @@ namespace VikingVillages
 		/// <summary>
 		/// The parts of a city cook's round on its stations, for the line written as each round ends (see
 		/// DescribeCookRound) - fetching raw food, walking to its stations, putting food on and taking it off, waiting by
-		/// them while the food cooks, making a meal while it cooks, putting food away, and letting the look for work in
-		/// between rounds
+		/// them while the food cooks, making a meal while it cooks, putting food away, letting the look for work in
+		/// between rounds, and making meals ahead of cooking
 		/// </summary>
 		internal enum CookRoundPart
 		{
@@ -169,13 +170,14 @@ namespace VikingVillages
 			Idle,
 			Meal,
 			Stow,
-			Break
+			Break,
+			MealAhead
 		}
 
 		/// <summary>
 		/// What each part of a cook's round is called in the log, in CookRoundPart's order
 		/// </summary>
-		private static readonly string[] CookRoundPartNames = { "fetch", "walk", "load", "idle", "meal", "stow", "break" };
+		private static readonly string[] CookRoundPartNames = { "fetch", "walk", "load", "idle", "meal", "stow", "break", "meal ahead of cooking" };
 
 		/// <summary>
 		/// Describes a city cook's round on its stations for the log - how long it took, the seconds each part that took
@@ -207,7 +209,8 @@ namespace VikingVillages
 		/// taking off what's done, coal included, to put away - or only taking off what's done, for a viking pulled off
 		/// other work. A city's cook makes a meal at the cauldron or food preparation table while its food cooks, from
 		/// the chests by its stations, puts what it carries in those chests between rounds, and lets a delivery, a fetch
-		/// from the farm or an oven to fuel that has come due take over then (see BetweenRounds)
+		/// from the farm or an oven to fuel that has come due take over then (see BetweenRounds). While the city is short
+		/// of the meal next to what it cooks, it makes the meal ahead of cooking more (see StartMealAhead)
 		/// </summary>
 		private class CookJob : Job
 		{
@@ -260,6 +263,16 @@ namespace VikingVillages
 			/// </summary>
 			private MealJob sideMeal;
 			private bool sidePaused;
+
+			/// <summary>
+			/// For a city's cook making meals ahead of cooking more raw food (see StartMealAhead) - whether the meal under
+			/// way is one of those, whether it goes on with them until the city has caught up, whether one couldn't be made
+			/// since it last took food off, so it cooks instead of looking again, and how many it has made
+			/// </summary>
+			private bool mealAhead;
+			private bool catchingUp;
+			private bool mealAheadMissed;
+			private int mealsAhead;
 
 			/// <summary>
 			/// For a city's cook between rounds, the chest it takes something it carries to and the item (see StartStow),
@@ -418,8 +431,9 @@ namespace VikingVillages
 			/// much as its stations have room for, puts it on them a piece at a time, waits while it cooks and takes off
 			/// what's done - done food first, before it burns. A city's cook makes a meal while its food cooks (see
 			/// WorkOnSideMeal), and between rounds puts what it carries in a chest by its stations (see StartStow) and
-			/// lets a delivery, a fetch from the farm or an oven to fuel take over (see CookBreaksRound). A station it can't
-			/// get to it leaves alone for a while, cooking on at the others (see DropStation)
+			/// lets a delivery, a fetch from the farm or an oven to fuel take over (see CookBreaksRound), then makes a meal
+			/// the city is short of ahead of fetching more (see StartMealAhead). A station it can't get to it leaves alone for
+			/// a while, cooking on at the others (see DropStation)
 			/// </summary>
 			/// <param name="dt">Seconds since the AI's last update</param>
 			/// <returns>True once nothing is left to cook or take off and no meal is under way, or it can't get to any of
@@ -486,6 +500,14 @@ namespace VikingVillages
 				// Food over a fire that has gone out - burned down, or put out by the rain - would never cook, so it isn't
 				// waited on, and is left for when the fire is lit again (see FindTendStation)
 				CookingStation cooking = stations.Find((CookingStation cooker) => cooker.HaveUncookedItem() && VillageCooking.IsLit(cooker));
+				// A meal made ahead of cooking holds off the next trip for raw food until it's made. Food on the stations,
+				// like a player's, still comes first
+				if (mealAhead && WorksOnSideMeal(done != null, raw != null, cooking != null, sideMeal != null, false))
+				{
+					roundPart = CookRoundPart.MealAhead;
+					WorkOnMealAhead(dt);
+					return(false);
+				}
 				// From dusk on it only finishes what's on the stations, rather than fetching more to cook into the night,
 				// unless it's working late
 				if (FetchesRaw(done != null, raw != null, cooking != null, roomy != null, chestTried, life.KitchenDayOver()))
@@ -502,7 +524,7 @@ namespace VikingVillages
 						}
 						// Then the look for work, brought forward to the next update, may hand it a delivery, a fetch from the
 						// farm or an oven to fuel that has come due, which ends this job
-						if (CookBreaksRound(takenOff, sideMeal != null, breakAsked))
+						if (CookBreaksRound(takenOff, mealsAhead, sideMeal != null, breakAsked))
 						{
 							roundPart = CookRoundPart.Break;
 							breakAsked = true;
@@ -532,6 +554,13 @@ namespace VikingVillages
 						}
 						fetchMiss = "no chest held raw food it cooks";
 						LogNoRawChest(roomy, chests);
+					}
+					else if (StartMealAhead(roomy, chest, chests))
+					{
+						roundPart = CookRoundPart.MealAhead;
+						chest = null;
+						chestTried = false;
+						return(false);
 					}
 					else
 					{
@@ -640,8 +669,100 @@ namespace VikingVillages
 				chestTried = false;
 				stowLooked = false;
 				breakAsked = false;
+				mealAheadMissed = false;
 				Worked();
 				life.NoteWorkDone(EmoteSpeech.CookWork);
+			}
+
+			/// <summary>
+			/// Starts a city's cook with empty stations on a meal ahead of fetching more raw food, while the city is short of
+			/// the meal next to what it would cook (see MealAheadOfCooking) - going on with the one it has under way, or
+			/// looking for one it can make from the chests by its stations. With none it can make, it cooks instead until it
+			/// has next taken food off
+			/// </summary>
+			/// <param name="station">The station it would fetch raw food for</param>
+			/// <param name="rawChest">The chest it would fetch raw food from</param>
+			/// <param name="chests">The village's chests the viking may use</param>
+			/// <returns>True when it has a meal to make first</returns>
+			private bool StartMealAhead(CookingStation station, Container rawChest, List<Container> chests)
+			{
+				if (mealAheadMissed || takeOffOnly || !life.MakesMealsWhileCooking())
+				{
+					return(false);
+				}
+				bool ahead = life.MealAheadOfCooking(station, rawChest, chests, catchingUp, out string days);
+				if (!ahead)
+				{
+					if (catchingUp)
+					{
+						EndCatchUp("cooks again - " + (days ?? "the city's food isn't counted"));
+					}
+					return(false);
+				}
+				if (sideMeal == null)
+				{
+					sideMeal = life.FindMealWork(life.CookChestsNear(stations[0].transform.position));
+					if (sideMeal == null)
+					{
+						mealAheadMissed = true;
+						TestLog.Count("Meals ahead of cooking, by how they went", "none it could make");
+						EndCatchUp("cooks though a meal is short, with none it can make" + ((TestLog.On && life.lastMealMiss != null) ? " (" + life.lastMealMiss + ")" : "") + " - " + days);
+						return(false);
+					}
+					sideMeal.Begin();
+				}
+				sideMeal.AheadOfCooking = true;
+				if (!catchingUp && (TestLog.On || Player.m_debugMode))
+				{
+					Plugin.Log.LogInfo("Meal ahead: " + TestLog.Name(life.humanoid) + " (" + sideMeal.Describe() + ") makes meals ahead of cooking - " + days);
+				}
+				mealAhead = true;
+				catchingUp = true;
+				return(true);
+			}
+
+			/// <summary>
+			/// Works on the meal a city's cook makes ahead of cooking (see StartMealAhead). Once it's made, the cook puts it
+			/// away, lets the look for work in and compares the city's food again. When it couldn't be made, or its
+			/// ingredients are in a chest another has open, the cook goes back to cooking
+			/// </summary>
+			/// <param name="dt">Seconds since the AI's last update</param>
+			private void WorkOnMealAhead(float dt)
+			{
+				MealJob meal = sideMeal;
+				bool underWay = WorkOnSideMeal(dt);
+				if (underWay && !meal.WaitsForChest)
+				{
+					return;
+				}
+				mealAhead = false;
+				if (!underWay && meal.MadeAny)
+				{
+					mealsAhead++;
+					stowLooked = false;
+					breakAsked = false;
+					Worked();
+					TestLog.Count("Meals ahead of cooking, by how they went", "made");
+					return;
+				}
+				mealAheadMissed = true;
+				string why = (underWay ? "its ingredients in a chest another has open" : "it couldn't be made");
+				TestLog.Count("Meals ahead of cooking, by how they went", why);
+				EndCatchUp("cooks though a meal is short - " + why);
+			}
+
+			/// <summary>
+			/// Has a city's cook go back to cooking after meals made ahead of it (see StartMealAhead), writing why in a test
+			/// run or debug mode, with how many it has made in this job
+			/// </summary>
+			/// <param name="why">What it does and why, like "cooks again - the city has ..."</param>
+			private void EndCatchUp(string why)
+			{
+				catchingUp = false;
+				if (TestLog.On || Player.m_debugMode)
+				{
+					Plugin.Log.LogInfo("Meal ahead: " + TestLog.Name(life.humanoid) + " " + why + ", " + mealsAhead + ((mealsAhead == 1) ? " batch" : " batches") + " made ahead of cooking in this job");
+				}
 			}
 
 			/// <summary>
@@ -799,7 +920,7 @@ namespace VikingVillages
 				string at = ", at " + stations.Count + ((stations.Count == 1) ? " station" : " stations");
 				if (sideMeal != null && !sidePaused)
 				{
-					return("Cook, while the food cooks - " + sideMeal.Describe() + at + counts);
+					return("Cook, " + (mealAhead ? "ahead of more raw food" : "while the food cooks") + " - " + sideMeal.Describe() + at + counts);
 				}
 				return("Cook, " + doing + at + counts);
 			}

@@ -754,6 +754,18 @@ namespace VikingVillages
 			private bool fetched;
 
 			/// <summary>
+			/// Whether it has made any of its crafts, and whether it's waiting by a chest another viking or a player has
+			/// open (see WaitForBusyChest)
+			/// </summary>
+			public bool MadeAny => (made > 0);
+			public bool WaitsForChest => (busyChest != null);
+
+			/// <summary>
+			/// Whether a city's cook makes it ahead of cooking more raw food (see CookJob), for the test log
+			/// </summary>
+			public bool AheadOfCooking { get; set; }
+
+			/// <summary>
 			/// For the test log, how the job ended, or null while it hasn't (see End)
 			/// </summary>
 			private string ending;
@@ -1143,7 +1155,7 @@ namespace VikingVillages
 			{
 				if (TestLog.On)
 				{
-					TestLog.Count("Meals at the cauldron and food preparation table, by how the job ended", plan.Prefab + ((from != null) ? " while food cooked" : "") + ": " + (ending ?? "stopped for other work"));
+					TestLog.Count("Meals at the cauldron and food preparation table, by how the job ended", plan.Prefab + (AheadOfCooking ? " ahead of cooking" : ((from != null) ? " while food cooked" : "")) + ": " + (ending ?? "stopped for other work"));
 				}
 				EndBusyWait("the job ended");
 				if (giving != null)

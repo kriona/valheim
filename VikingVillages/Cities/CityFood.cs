@@ -634,6 +634,34 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// How many fewer days of a meal than of the food it cooks next a city has before its cook makes the meal ahead
+		/// of cooking more (see MealFirst)
+		/// </summary>
+		internal const float MealFirstGap = 0.25f;
+
+		/// <summary>
+		/// Checks whether a city's cook with empty stations makes a meal ahead of cooking more - while the city has fewer
+		/// days of it than of the food the cook would cook next, starting once it's MealFirstGap behind and going on until
+		/// it has caught up, so the cook doesn't turn from one to the other with every batch. While the city is low on
+		/// food the cooking goes on, since it makes more food in the same time
+		/// </summary>
+		/// <param name="level">The city's food level</param>
+		/// <param name="mealDays">How many days of the meal the city has</param>
+		/// <param name="cookedDays">How many days it has of the food the cook would cook next, or float.MaxValue when no
+		/// one eats it</param>
+		/// <param name="catchingUp">Whether the cook is making the meal ahead of cooking already</param>
+		/// <returns>True when it does</returns>
+		internal static bool MealFirst(Level level, float mealDays, float cookedDays, bool catchingUp)
+		{
+			// Food no one eats is a stockpile, whose days say nothing of what the city is short of
+			if (level != Level.Enough || cookedDays == float.MaxValue)
+			{
+				return(false);
+			}
+			return(mealDays < cookedDays - (catchingUp ? 0f : MealFirstGap));
+		}
+
+		/// <summary>
 		/// The foods the Chef and Baker make (see Makes), and none for the other professions
 		/// </summary>
 		private static readonly string[] ChefFoods = { "CookedLoxMeat", CookedDeerMeat, "OnionSoup" };

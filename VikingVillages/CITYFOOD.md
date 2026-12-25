@@ -218,7 +218,7 @@ Its chores, in order:
    - Raw meat comes from the nearest usable chest anywhere in the city, or from a viking carrying it when no chest holds any
    - It takes all but 2 lox meat, the one pie's worth kept for the Baker (`MealHeld`)
    - Nothing goes on a station that wouldn't be done before work ends
-4. **A side meal** while the meat cooks: onion soup at a cauldron within 15m, from chests within 15m of the first station they cook at (`CookJob.WorkOnSideMeal`). Every Cookhouse chest is within 14m of all four stations
+4. **A side meal** while the meat cooks: onion soup at a cauldron within 15m, from chests within 15m of the first station they cook at (`CookJob.WorkOnSideMeal`). Every Cookhouse chest is within 14m of all four stations. With the stations empty, the soup comes ahead of more meat once the city has a quarter day less of it than of the meat it would cook next, until the two are level, unless food is low (`CookJob.StartMealAhead`, `CityFood.MealFirst`)
 5. **A meal** from any usable chest when there's no cooking
 6. **Regular fetch** from the farm, onions first, and lox meat when the onions can't be fetched (`CityDeliveries.Fetches`)
 

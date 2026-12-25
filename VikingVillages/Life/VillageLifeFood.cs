@@ -410,6 +410,68 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Works out how many days all a city has of a food lasts those who live there and eat it (see CityFood.Eaten)
+		/// </summary>
+		/// <param name="ledger">The city's ledger</param>
+		/// <param name="food">The food's prefab name</param>
+		/// <param name="pcs">How many of its vikings eat the PC vikings' diet (see CityFood.CountDiets)</param>
+		/// <param name="npcs">How many of its vikings eat the NPC vikings' diet</param>
+		/// <returns>The days, or float.MaxValue for a food no one eats</returns>
+		private static float DaysHeld(CityLedger ledger, string food, int pcs, int npcs)
+		{
+			float dayLength = ((EnvMan.instance != null) ? EnvMan.instance.m_dayLengthSec : 1800f);
+			return(CityFood.Days(ledger.Total(food), CityFood.Eaten(food, 1f, pcs, npcs, dayLength, CityFood.BurnTime(food), ledger.Diet)));
+		}
+
+		/// <summary>
+		/// Checks whether a city's cook makes a meal ahead of cooking more raw food (see CityFood.MealFirst) - of the
+		/// foods its profession makes that its station doesn't cook, like the Chef's onion soup, the one the city has the
+		/// fewest days of, against the food the raw food it would fetch next cooks into. The days count all the city has
+		/// of each, by its ledger, against what everyone who lives there eats of it in a day
+		/// </summary>
+		/// <param name="station">The station it cooks at</param>
+		/// <param name="chest">The chest it would fetch raw food from</param>
+		/// <param name="chests">The village's chests the viking may use</param>
+		/// <param name="catchingUp">Whether it's making a meal ahead of cooking already</param>
+		/// <param name="days">Given the days compared, for the log, or null when there was nothing to compare</param>
+		/// <returns>True when it does</returns>
+		private bool MealAheadOfCooking(CookingStation station, Container chest, List<Container> chests, bool catchingUp, out string days)
+		{
+			days = null;
+			CityLedger ledger = ((village != null && village.IsCity()) ? CityLedger.Of(village) : null);
+			ItemDrop.ItemData raw = ((ledger != null && ledger.FoodCounted) ? RawIn(chest, station, chests) : null);
+			if (raw == null)
+			{
+				return(false);
+			}
+			string cooked = station.GetItemConversion(PrefabNames.Of(raw.m_dropPrefab)).m_to.gameObject.name;
+			CityFood.CountDiets(village.Zdo.GetInt(CityAnchor.NPCsKey, CityBuilder.NPCs) > CityBuilder.NPCs, out int pcs, out int npcs);
+			string meal = null;
+			float mealDays = float.MaxValue;
+			foreach (string made in CityFood.Makes(CityProfessions.Of(nview.GetZDO())))
+			{
+				if (station.m_conversion.Exists((CookingStation.ItemConversion conversion) => conversion.m_to != null && conversion.m_to.gameObject.name == made))
+				{
+					continue;
+				}
+				float has = DaysHeld(ledger, made, pcs, npcs);
+				if (has < mealDays)
+				{
+					meal = made;
+					mealDays = has;
+				}
+			}
+			if (meal == null)
+			{
+				return(false);
+			}
+			float cookedDays = DaysHeld(ledger, cooked, pcs, npcs);
+			string cookedText = ((cookedDays == float.MaxValue) ? "no one eating the" : cookedDays.ToString("F2") + " days of");
+			days = "the city has " + mealDays.ToString("F2") + " days of " + meal + " (" + ledger.Total(meal) + ") and " + cookedText + " " + cooked + " (" + ledger.Total(cooked) + "), its food " + CityFood.Describe(ledger.Food);
+			return(CityFood.MealFirst(ledger.Food, mealDays, cookedDays, catchingUp));
+		}
+
+		/// <summary>
 		/// Counts how much of a raw food the village's chests hold beyond what they hold back for meals at the cauldron
 		/// (see MealHeld)
 		/// </summary>

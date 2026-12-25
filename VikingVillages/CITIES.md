@@ -468,7 +468,7 @@ NPC. Stays in the city and farm, is married, sleeps in the Cookhouse's house.
 - Work:
   - Cook lox and deer meat, whichever the city has less of cooked first, putting on none near the end of the shift that wouldn't be done before it ends
   - Go to the farm for onions and lox meat - ahead of the cooking once the Cookhouse runs short of either
-  - Make onion soup, up to 10 at a time, while the meat cooks (see [Cook a Meal](JOBS.md#cook-a-meal) in JOBS.md)
+  - Make onion soup, up to 10 at a time, while the meat cooks, and ahead of cooking more while the city has fewer days of soup than of cooked meat (see [Cook a Meal](JOBS.md#cook-a-meal) in JOBS.md)
   - End of shift, and whenever the onion soup, cooked lox meat or cooked deer meat fills its chest: deliver food, leaving the end of shift to the Maintenance Worker while they're at work. ✅While the city is low on food, the pantry's backup food goes along
 - ✅Works late while the city is low on food and there's still cooking to do, skipping free time, the tavern and sleep (see [The People](LOGIC.md#the-people) in LOGIC.md)
 - With the food chests full, they still go to the farm for onions and lox meat, until the onion and lox meat chests are full too - then they stop going

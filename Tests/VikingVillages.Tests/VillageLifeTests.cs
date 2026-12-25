@@ -2443,21 +2443,25 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
-		/// Checks that a city's cook lets other work take over between rounds only after taking food off, with no meal
-		/// under way, and once a round
+		/// Checks that a city's cook lets other work take over between rounds only after taking food off or making a meal
+		/// ahead of cooking, with no meal under way, and once a round
 		/// </summary>
 		/// <param name="takenOff">How many pieces it has taken off</param>
+		/// <param name="mealsAhead">How many meals it has made ahead of cooking</param>
 		/// <param name="mealUnderWay">Whether it has a meal under way</param>
 		/// <param name="asked">Whether it has let the look for work in this round</param>
 		/// <param name="expected">Whether it does</param>
 		[Theory]
-		[InlineData(5, false, false, true)]
-		[InlineData(0, false, false, false)]
-		[InlineData(5, true, false, false)]
-		[InlineData(5, false, true, false)]
-		public void CookBreaksRoundOnceAfterTakingFoodOff(int takenOff, bool mealUnderWay, bool asked, bool expected)
+		[InlineData(5, 0, false, false, true)]
+		[InlineData(0, 0, false, false, false)]
+		[InlineData(0, 1, false, false, true)]
+		[InlineData(5, 0, true, false, false)]
+		[InlineData(0, 1, true, false, false)]
+		[InlineData(5, 0, false, true, false)]
+		[InlineData(0, 1, false, true, false)]
+		public void CookBreaksRoundOnceAfterTakingFoodOff(int takenOff, int mealsAhead, bool mealUnderWay, bool asked, bool expected)
 		{
-			Assert.Equal(expected, VillageLife.CookBreaksRound(takenOff, mealUnderWay, asked));
+			Assert.Equal(expected, VillageLife.CookBreaksRound(takenOff, mealsAhead, mealUnderWay, asked));
 		}
 
 		/// <summary>
@@ -2533,13 +2537,15 @@ namespace VikingVillages.Tests
 		[Fact]
 		public void CookRoundGivesEachPartsTime()
 		{
-			float[] seconds = new float[7];
+			float[] seconds = new float[8];
 			seconds[(int)VillageLife.CookRoundPart.Fetch] = 20.2f;
 			seconds[(int)VillageLife.CookRoundPart.Walk] = 0.3f;
 			seconds[(int)VillageLife.CookRoundPart.Load] = 12.1f;
 			seconds[(int)VillageLife.CookRoundPart.Idle] = 80f;
 			seconds[(int)VillageLife.CookRoundPart.Stow] = 6.2f;
 			Assert.Equal("119s: fetch 20s, load 12s, idle 80s, stow 6s; put on 10, took off 10", VillageLife.DescribeCookRound(seconds, 10, 10));
+			seconds[(int)VillageLife.CookRoundPart.MealAhead] = 38.3f;
+			Assert.Equal("157s: fetch 20s, load 12s, idle 80s, stow 6s, meal ahead of cooking 38s; put on 10, took off 10", VillageLife.DescribeCookRound(seconds, 10, 10));
 		}
 
 		/// <summary>
@@ -2548,7 +2554,7 @@ namespace VikingVillages.Tests
 		[Fact]
 		public void CookRoundSaysWhenNothingWasTimed()
 		{
-			Assert.Equal("0s: nothing timed; put on 0, took off 3", VillageLife.DescribeCookRound(new float[7], 0, 3));
+			Assert.Equal("0s: nothing timed; put on 0, took off 3", VillageLife.DescribeCookRound(new float[8], 0, 3));
 		}
 
 		/// <summary>
