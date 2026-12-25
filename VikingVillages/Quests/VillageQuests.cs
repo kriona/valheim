@@ -1269,8 +1269,9 @@ namespace VikingVillages
 		/// destroyed barrels or going for the coins to pay for them (see HoopsChoice), selling its treasure to Haldor,
 		/// buying from him, while it has food enough, a Dverger circlet for a viking still using torches, a strength belt
 		/// for one without, or wider or deeper pockets for one without (see HaldorChoice), and going for coins when it
-		/// can't pay for one of those (see ShortOfCoins) - a city buying the spice it's short of ahead of all of these, and
-		/// more to stockpile near the last (see SpiceChoice) - setting out at once by day, or waiting for the
+		/// can't pay for one of those (see ShortOfCoins) - a city buying the spice it's short of ahead of all of these,
+		/// then going for the coins it keeps for spice (see SpiceCoinsChoice), and buying more spice to stockpile near the
+		/// last (see SpiceChoice) - setting out at once by day, or waiting for the
 		/// morning or for the village's way out to be known, like a city's gates to open (see SetOut), and writing to the
 		/// log why it picks none when an enemy holds it back (see QuestHold) or it finds none it can go on (see NoteNoPick).
 		/// While enemies hold every gate of a city, but none is inside its walls, it picks only a quest leaving through a
@@ -1697,15 +1698,16 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Finds the quest for coins a village goes on when it's short of them for what it has to buy - barrel hoops (see
-		/// HoopsChoice), or a circlet, strength belt or pockets (see ShortOfCoins) - the first of ResourceBook.CoinQuests,
-		/// whose coins and treasure are worth the most on average first, that it can go on and has the vikings for, with a
-		/// torch or circlet when the quest goes underground
+		/// HoopsChoice), a circlet, strength belt or pockets (see ShortOfCoins), or a city's spice (see SpiceCoinsChoice) -
+		/// the first of ResourceBook.CoinQuests, whose coins and treasure are worth the most on average first, that it can
+		/// go on and has the vikings for, with a torch or circlet when the quest goes underground
 		/// </summary>
 		/// <param name="village">The village</param>
 		/// <param name="book">Every way to get each item</param>
 		/// <param name="holdings">What the village has</param>
+		/// <param name="spared">Whether it has to spare the vikings for the quest now</param>
 		/// <returns>The quest, or null when it can go on none</returns>
-		private static Choice CoinChoice(Village village, ResourceBook book, VillageHoldings holdings)
+		private static Choice CoinChoice(Village village, ResourceBook book, VillageHoldings holdings, bool spared = true)
 		{
 			if (village.IsCity() && !CityTreasury.GoesForCoins(holdings.Count(ResourceBook.Coins)))
 			{
@@ -1727,12 +1729,71 @@ namespace VikingVillages
 				}
 				// The quest the village can't spare the vikings for, whose vikings would all be expected to die, or that
 				// waits for a gate, is passed over for the next
-				if (Plan(village, kind, ResourceBook.Coins, 0, choice.Source) != null && !WaitsForGate(village, choice))
+				if (!spared || (Plan(village, kind, ResourceBook.Coins, 0, choice.Source) != null && !WaitsForGate(village, choice)))
 				{
 					return(choice);
 				}
 			}
 			return(null);
+		}
+
+		/// <summary>
+		/// Finds a city's quest for the coins it keeps for spice, while its coins and spare treasure are worth less than
+		/// those (see CitySpice.NeedsCoins) and no quest for coins is out - none until a coin chest has loaded, since a city
+		/// still loading looks to have no coins
+		/// </summary>
+		/// <param name="village">The village</param>
+		/// <param name="book">Every way to get each item</param>
+		/// <param name="holdings">What it has</param>
+		/// <param name="spared">Whether it has to spare the vikings for the quest now</param>
+		/// <returns>The quest, or null when it needs none, can go on none or isn't a city</returns>
+		private static Choice SpiceCoinsChoice(Village village, ResourceBook book, VillageHoldings holdings, bool spared)
+		{
+			if (!village.IsCity() || CoinsOut(village))
+			{
+				return(null);
+			}
+			int purse = CityFoodTrips.PurseOf(holdings);
+			Choice choice = ((CitySpice.NeedsCoins(purse) && CoinChestLoaded(village)) ? CoinChoice(village, book, holdings, spared) : null);
+			if (choice != null)
+			{
+				choice.Why = "for spice, its coins and treasure worth " + purse + " of the " + CitySpice.CoinReserve + " it keeps for it";
+			}
+			return(choice);
+		}
+
+		/// <summary>
+		/// Checks whether any of a city's coin chests is loaded (see CityTreasury)
+		/// </summary>
+		/// <param name="city">The city</param>
+		/// <returns>True when one is</returns>
+		private static bool CoinChestLoaded(Village city)
+		{
+			return(VillageLife.VillageChests(city).Exists((Container chest) =>
+			{
+				string role = CityChests.RoleNameOf(chest);
+				return(System.Array.Exists(CityTreasury.CoinChests, (int index) => role == CityChests.RoleName(CityTreasury.Building, index)));
+			}));
+		}
+
+		/// <summary>
+		/// Checks whether one of a village's quests for coins is out or waiting to set out
+		/// </summary>
+		/// <param name="village">The village</param>
+		/// <returns>True when one is</returns>
+		private static bool CoinsOut(Village village)
+		{
+			return(ReadAll(village).Exists((QuestRecord record) => record.Item == ResourceBook.Coins));
+		}
+
+		/// <summary>
+		/// Checks whether a village has rested since its last quest for coins came back (see GearTrips.CoinRest)
+		/// </summary>
+		/// <param name="village">The village</param>
+		/// <returns>True when it has</returns>
+		private static bool CoinsRested(Village village)
+		{
+			return(System.Array.TrueForAll(ResourceBook.CoinQuests, (QuestKind kind) => Rested(village, kind, ResourceBook.Coins, GearTrips.CoinRest(village.IsCity()))));
 		}
 
 		/// <summary>
@@ -1993,8 +2054,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Checks whether a city has a quest for its Adventurers that it puts ahead of its goal (see Choose) - buying the
-		/// spice or barley it's short of, a celebration's fireworks, or what keeping warm takes - whether or not it can
-		/// spare the vikings for it now
+		/// spice or barley it's short of, going for the coins it keeps for spice, a celebration's fireworks, or what
+		/// keeping warm takes - whether or not it can spare the vikings for it now
 		/// </summary>
 		/// <param name="village">The city, run by this client</param>
 		/// <returns>True when it has</returns>
@@ -2006,7 +2067,7 @@ namespace VikingVillages
 				return(false);
 			}
 			VillageHoldings holdings = VillageLife.HoldingsOf(village);
-			if (TakesAdventurers(SpiceChoice(village, book, holdings, false)) || TakesAdventurers(BarleyChoice(village, book, holdings)) || TakesAdventurers(FireworksChoice(village, book, holdings)))
+			if (TakesAdventurers(SpiceChoice(village, book, holdings, false)) || (CoinsRested(village) && TakesAdventurers(SpiceCoinsChoice(village, book, holdings, false))) || TakesAdventurers(BarleyChoice(village, book, holdings)) || TakesAdventurers(FireworksChoice(village, book, holdings)))
 			{
 				return(true);
 			}
@@ -2043,6 +2104,12 @@ namespace VikingVillages
 			if (spice != null)
 			{
 				return(spice);
+			}
+			// Then for the coins its next spice costs, once it has rested since its last quest for coins
+			Choice spiceCoins = (CoinsRested(village) ? SpiceCoinsChoice(village, book, holdings, true) : null);
+			if (spiceCoins != null)
+			{
+				return(spiceCoins);
 			}
 			// A village nearly out of food goes for more ahead of its goal, so its wounded have something to heal on
 			if (VillageLife.FoodScarce(village))
@@ -2374,9 +2441,7 @@ namespace VikingVillages
 		private static bool ShortOfCoins(Village village, ResourceBook book, VillageHoldings holdings)
 		{
 			bool city = village.IsCity();
-			bool coinsOut = ReadAll(village).Exists((QuestRecord record) => record.Item == ResourceBook.Coins);
-			bool rested = System.Array.TrueForAll(ResourceBook.CoinQuests, (QuestKind kind) => Rested(village, kind, ResourceBook.Coins, GearTrips.CoinRest(city)));
-			if (!GearTrips.GoesForCoins(city, VillageLife.FoodLow(village), CityStandIns.AdventurersNeeded(village), holdings.Count(ResourceBook.Coins), coinsOut, rested))
+			if (!GearTrips.GoesForCoins(city, VillageLife.FoodLow(village), CityStandIns.AdventurersNeeded(village), holdings.Count(ResourceBook.Coins), CoinsOut(village), CoinsRested(village)))
 			{
 				return(false);
 			}
@@ -2740,6 +2805,8 @@ namespace VikingVillages
 			// CityQuests.JoinsFoodHunt)
 			bool foodHunt = (cityVeryLow && kind == QuestKind.Hunt && (string.IsNullOrEmpty(item) || item == CityFood.DeerMeat));
 			bool farmFirst = (foodHunt && CityNeeds.FarmFirst(CityLedger.Of(village)));
+			// A quest for the coins a city keeps for spice takes its Adventurers off the food work they took up
+			bool spiceCoins = (village.IsCity() && item == ResourceBook.Coins && System.Array.IndexOf(ResourceBook.CoinQuests, kind) >= 0 && CitySpice.NeedsCoins(CityFoodTrips.PurseOf(VillageLife.HoldingsOf(village))));
 			foreach (Character character in vikings)
 			{
 				Humanoid humanoid = character as Humanoid;
@@ -2763,15 +2830,16 @@ namespace VikingVillages
 					continue;
 				}
 				// A city's quests go with its professions - a Viking's own, or the one they took up for the day, which alone
-				// keeps one doing food work while the city's food is very low
+				// keeps one doing food work while the city's food is very low, but from a quest for the spice's coins
 				CityProfessions.Profession dayWork = ((village.IsCity() && EnvMan.instance != null) ? CityDayWork.Of(humanoid.m_nview.GetZDO(), EnvMan.instance.GetDay()) : CityProfessions.Profession.None);
 				CityProfessions.Profession own = (village.IsCity() ? CityProfessions.Of(humanoid.m_nview.GetZDO()) : CityProfessions.Profession.None);
-				if (village.IsCity() && !CityQuests.Goes(kind, own, dayWork, cityVeryLow) && !(foodHunt && CityQuests.JoinsFoodHunt(own, dayWork, cityVeryLow, farmFirst)))
+				if (village.IsCity() && !CityQuests.Goes(kind, own, dayWork, cityVeryLow, spiceCoins) && !(foodHunt && CityQuests.JoinsFoodHunt(own, dayWork, cityVeryLow, farmFirst)))
 				{
 					continue;
 				}
-				// One the city's work orders need stays home for them (see CityWorkOrders.KeepsHome)
-				if (village.IsCity() && CityWorkOrders.KeepsHome(CityWorkOrders.Of(village), CityOrderClaims.Of(village.Zdo), humanoid.m_nview.GetZDO().m_uid, dayWork, NetTime.Now()))
+				// One the city's work orders need stays home for them (see CityWorkOrders.KeepsHome) - for a quest for the
+				// spice's coins, only one holding a claim on an order
+				if (village.IsCity() && CityWorkOrders.KeepsHome(CityWorkOrders.Of(village), CityOrderClaims.Of(village.Zdo), humanoid.m_nview.GetZDO().m_uid, (spiceCoins ? CityProfessions.Profession.None : dayWork), NetTime.Now()))
 				{
 					continue;
 				}
@@ -2835,6 +2903,14 @@ namespace VikingVillages
 				{
 					Humanoid merchant = vikings.Find((Character viking) => viking is Humanoid humanoid && professionOf(humanoid) == CityProfessions.Profession.Merchant) as Humanoid;
 					fit.Remove(CityQuests.KeptForMerchant(merchant, fit, professionOf, married));
+				}
+				// It leaves a party of them home for the city's next quest for the spice's coins too, even while the last has
+				// only just come back
+				Choice coins = (foodHunt ? SpiceCoinsChoice(village, book, VillageLife.HoldingsOf(village), false) : null);
+				if (coins != null)
+				{
+					List<Humanoid> kept = CityQuests.KeptForCoins(fit, book.RuleOf(coins.Kind).VikingsFor(biome), professionOf);
+					fit.RemoveAll((Humanoid viking) => kept.Contains(viking));
 				}
 				CityQuests.SpouseFirst(fit, professionOf, married);
 				// Pockets go by the city's order, those with the same place in it staying in the order above

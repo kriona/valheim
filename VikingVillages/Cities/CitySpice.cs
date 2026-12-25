@@ -72,6 +72,17 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Checks whether a city goes for coins for its next spice ahead of its other quests - while its whole purse is
+		/// worth less than CoinReserve
+		/// </summary>
+		/// <param name="purse">What the city's coins and spare treasure are worth</param>
+		/// <returns>True when it does</returns>
+		internal static bool NeedsCoins(int purse)
+		{
+			return(purse < CoinReserve);
+		}
+
+		/// <summary>
 		/// Works out the coins a city may spend on anything but spice
 		/// </summary>
 		/// <param name="coins">The coins it has, or what its coins and treasure are worth</param>

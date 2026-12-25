@@ -60,6 +60,20 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that a city goes for coins for its spice only with less than it keeps for it, and that a purse too small
+		/// for one set of spice is always among those
+		/// </summary>
+		[Fact]
+		public void GoesForCoinsBelowTheReserve()
+		{
+			Assert.True(CitySpice.NeedsCoins(0));
+			Assert.True(CitySpice.NeedsCoins(159));
+			Assert.True(CitySpice.NeedsCoins(CitySpice.CoinReserve - 1));
+			Assert.False(CitySpice.NeedsCoins(CitySpice.CoinReserve));
+			Assert.False(CitySpice.NeedsCoins(999));
+		}
+
+		/// <summary>
 		/// Checks that the reserve pays for 3 sets and is taken out of a purse in coins first, then in treasure
 		/// </summary>
 		[Fact]

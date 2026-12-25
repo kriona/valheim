@@ -219,6 +219,41 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that every quest for coins takes Adventurers who took up Hunter or Farmer while a city's food is very low
+		/// when it's for the spice's coins, and only then, and never takes anyone else off the food work
+		/// </summary>
+		[Fact]
+		public void GoesForTheSpicesCoinsWhileFoodIsVeryLow()
+		{
+			foreach (QuestKind kind in ResourceBook.CoinQuests)
+			{
+				foreach (CityProfessions.Profession day in new[] { CityProfessions.Profession.Hunter, CityProfessions.Profession.Farmer })
+				{
+					Assert.True(CityQuests.Goes(kind, CityProfessions.Profession.Adventurer, day, true, true));
+					Assert.False(CityQuests.Goes(kind, CityProfessions.Profession.Adventurer, day, true));
+					Assert.False(CityQuests.Goes(kind, CityProfessions.Profession.Woodcutter, day, true, true));
+				}
+			}
+		}
+
+		/// <summary>
+		/// Checks that a hunt leaves the last Adventurers in line home for a quest for the spice's coins, as many as it
+		/// takes, and never a Hunter
+		/// </summary>
+		[Fact]
+		public void KeepsAPartyForTheSpicesCoins()
+		{
+			System.Func<Candidate, CityProfessions.Profession> professionOf = (Candidate c) => c.Profession;
+			Candidate alice = Fit("Alice", CityProfessions.Profession.Adventurer);
+			Candidate jane = Fit("Jane", CityProfessions.Profession.Adventurer);
+			Candidate bjorn = Fit("Bjorn", CityProfessions.Profession.Adventurer);
+			Candidate hunter = Fit("Hunter", CityProfessions.Profession.Hunter);
+			Assert.Equal(new List<Candidate> { jane, bjorn }, CityQuests.KeptForCoins(new List<Candidate> { alice, jane, hunter, bjorn }, 2, professionOf));
+			Assert.Equal(new List<Candidate> { alice }, CityQuests.KeptForCoins(new List<Candidate> { hunter, alice }, 2, professionOf));
+			Assert.Empty(CityQuests.KeptForCoins(new List<Candidate> { hunter }, 2, professionOf));
+		}
+
+		/// <summary>
 		/// Checks that only an Adventurer with nothing taken up that day joins a hunt for lox meat, and only while the
 		/// city's food is very low and it isn't shorter of what the fields grow
 		/// </summary>

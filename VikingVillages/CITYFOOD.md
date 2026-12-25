@@ -255,7 +255,7 @@ There is no Baker fetch and no handoff from the Chef. The Baker's lox meat is th
 - Both can be out at once, but never two for the same meat. Each takes 3 Hunters or more, and 2 Vikings always stay home (`QuestRules.GroupSize`)
 - The fit Hunters are split by the share the city lacks of each meat (`CityQuests.HuntParty`). The deer hunt takes no more than the city needs, at 25 deer meat each, and the lox hunt gets the rest. A hunt leaves the other's share home even while the other rests
 - A Hunter holding an urgent work order stays home (`CityWorkOrders.KeepsHome`)
-- While food is very low, Adventurers who took up Hunter go along (`CityQuests.JoinsFoodHunt`). One stays home when a trip for barley or meals needs an Adventurer
+- While food is very low, Adventurers who took up Hunter go along (`CityQuests.JoinsFoodHunt`). One stays home when a trip for barley or meals needs an Adventurer, and a raid's party of them while the city needs coins for spice (`CityQuests.KeptForCoins`)
 - A hunt rests a quarter of a day after it comes home before another can go (`QuestRules.RestOf`)
 - A hunt has no limit on its haul. Plains-22's brought home about 65 lox meat each, 1,037 in all
 - Lox meat goes into Cookhouse:3, or Farmhouse:9 when that's full. Deer meat goes into the pantry, Cookhouse:2, or Storage_Hall:10 and 11 when that's full
@@ -310,6 +310,7 @@ PC Adventurers, Hunters, Woodcutters and the Forager can take up another profess
 - The first that finds any chore at that moment is kept for the day
 - A Woodcutter takes up none until 14:24 while the city wants wood (`CityDayWork.WaitsForTrees`)
 - An Adventurer takes up Hunter with no chore for it when food is very low and the city needs a hunt (`CityDayWork.TakesUpHunt`), and goes on its hunt quests. Until one sets out, they do a Farmer's chores, then a Maintenance Worker's (`FindWaitingWork`)
+- An Adventurer who took up Hunter or Farmer still raids for coins while the city's coins and treasure are worth less than the 480 it keeps for spice (`CitySpice.NeedsCoins`, `CityQuests.Goes`). Only a claim on a work order keeps them home from it
 
 A Hunter's own chores hardly ever find work in a city, so a Hunter nearly always takes up something. In Plains-22, Hunters took up Farmer 89 times and Maintenance Worker 35 times.
 

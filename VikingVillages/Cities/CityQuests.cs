@@ -106,16 +106,19 @@ namespace VikingVillages
 		/// <summary>
 		/// Checks whether a Viking goes on a city's quest (see Goes) - while its food is very low, one who took up Hunter
 		/// or Farmer for the day goes only on that profession's quests, so the food work keeps them - and one who took up
-		/// Hunter also on their own profession's trips for barley, meals and spice, which are food work too
+		/// Hunter also on their own profession's trips for barley, meals and spice, which are food work too. A quest for
+		/// the coins the city keeps for spice takes those of its own professions whatever they took up
 		/// </summary>
 		/// <param name="kind">The quest</param>
 		/// <param name="own">Their own profession</param>
 		/// <param name="day">The profession they took up for the day, or None</param>
 		/// <param name="veryLow">True when the city's food is very low</param>
+		/// <param name="spiceCoins">True when the quest is for the coins the city keeps for spice (see
+		/// CitySpice.NeedsCoins)</param>
 		/// <returns>True when they do</returns>
-		internal static bool Goes(QuestKind kind, CityProfessions.Profession own, CityProfessions.Profession day, bool veryLow)
+		internal static bool Goes(QuestKind kind, CityProfessions.Profession own, CityProfessions.Profession day, bool veryLow, bool spiceCoins = false)
 		{
-			if (veryLow && (day == CityProfessions.Profession.Hunter || day == CityProfessions.Profession.Farmer))
+			if (veryLow && !spiceCoins && (day == CityProfessions.Profession.Hunter || day == CityProfessions.Profession.Farmer))
 			{
 				return(Goes(kind, day) || (day == CityProfessions.Profession.Hunter && (ResourceBook.BuysAtVillage(kind) || kind == QuestKind.BuySpice) && Goes(kind, own)));
 			}
@@ -197,6 +200,22 @@ namespace VikingVillages
 		internal static T KeptForMerchant<T>(T merchant, List<T> fit, System.Func<T, CityProfessions.Profession> professionOf, System.Func<T, T, bool> married) where T : class
 		{
 			return(MerchantsSpouse(merchant, fit, professionOf, married) ?? fit.FindLast((T viking) => professionOf(viking) == CityProfessions.Profession.Adventurer));
+		}
+
+		/// <summary>
+		/// Picks the Adventurers a hunt leaves home for the city's next quest for the coins it keeps for spice - the last
+		/// in line for the hunt, as many as that quest takes
+		/// </summary>
+		/// <typeparam name="T">The Vikings</typeparam>
+		/// <param name="fit">Those fit to go on the hunt, in the order they'd go</param>
+		/// <param name="party">How many Vikings the quest for coins takes (see QuestRule.VikingsFor)</param>
+		/// <param name="professionOf">Gets a Viking's profession</param>
+		/// <returns>The Adventurers, fewer than the party when fewer are fit to go</returns>
+		internal static List<T> KeptForCoins<T>(List<T> fit, int party, System.Func<T, CityProfessions.Profession> professionOf)
+		{
+			List<T> adventurers = fit.FindAll((T viking) => professionOf(viking) == CityProfessions.Profession.Adventurer);
+			int kept = System.Math.Min(System.Math.Max(0, party), adventurers.Count);
+			return(adventurers.GetRange(adventurers.Count - kept, kept));
 		}
 
 		/// <summary>
