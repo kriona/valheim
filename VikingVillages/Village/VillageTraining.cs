@@ -13,7 +13,7 @@ namespace VikingVillages
 	/// </summary>
 	/// <remarks>
 	/// T.W.I.G. is a piece players build that stands still, swings back with feeble blows and heals itself fully in 30
-	/// seconds. A village's dummy spars only with whoever hit it in the last SparTime seconds (see Spars), and only a
+	/// seconds. A village's dummy spars only with whoever hit it lately (see Spars), and only a
 	/// player, or a viking training on it in the middle of its swing or shooting at it, can hit it (see Hittable) - so no
 	/// viking or monster ever takes it for an enemy, and the village never takes it for a threat (see
 	/// VillageTrainingPatches)
@@ -63,9 +63,31 @@ namespace VikingVillages
 		private const float DummyReach = 4f;
 
 		/// <summary>
-		/// How long after someone last hit it a dummy spars with them, in seconds
+		/// How long after a viking last hit it a dummy spars with them, in seconds
 		/// </summary>
 		public const float SparTime = 10f;
+
+		/// <summary>
+		/// How long after a player last hit it a dummy fights back at them, and how long it rests between blows at a
+		/// player, in seconds
+		/// </summary>
+		internal const float PlayerSparTime = 3f;
+		internal const float PlayerBlowRest = 3f;
+
+		/// <summary>
+		/// How near a player who hit a dummy hand to hand has to stay for it to fight back, in meters - the 3 its swings
+		/// are aimed from, and a player's half meter radius. Past it, its AI would throw stones at them
+		/// </summary>
+		internal const float PlayerSparReach = 3.5f;
+
+		/// <summary>
+		/// Someone's last hit on a dummy - when, in Time.time, and whether it was from within PlayerSparReach
+		/// </summary>
+		private struct LastHit
+		{
+			public float At;
+			public bool Close;
+		}
 
 		/// <summary>
 		/// Where a village's training circle goes - its middle, whether its ground is flattened first, where the dummy
@@ -86,9 +108,9 @@ namespace VikingVillages
 		private static readonly Dictionary<Character, bool> known = new Dictionary<Character, bool>();
 
 		/// <summary>
-		/// Each village dummy's sparring partners, by the dummy's ZDO - who last hit it and when, in Time.time
+		/// Each village dummy's sparring partners, by the dummy's ZDO - who hit it, and their last hit
 		/// </summary>
-		private static readonly Dictionary<ZDOID, Dictionary<ZDOID, float>> hits = new Dictionary<ZDOID, Dictionary<ZDOID, float>>();
+		private static readonly Dictionary<ZDOID, Dictionary<ZDOID, LastHit>> hits = new Dictionary<ZDOID, Dictionary<ZDOID, LastHit>>();
 
 		/// <summary>
 		/// The character whose melee swing is landing, while it lands, so a viking training on a dummy hits it (see
@@ -134,7 +156,7 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Checks whether someone who hit a dummy still spars with it, SparTime seconds after their last hit
+		/// Checks whether a viking who hit a dummy still spars with it, SparTime seconds after their last hit
 		/// </summary>
 		/// <param name="hitAt">When they last hit it</param>
 		/// <param name="now">The time now</param>
@@ -142,6 +164,32 @@ namespace VikingVillages
 		internal static bool StillSparring(float hitAt, float now)
 		{
 			return(now - hitAt <= SparTime);
+		}
+
+		/// <summary>
+		/// Checks whether a dummy still fights back at a player who hit it - for PlayerSparTime seconds after their last
+		/// hit, and only until they step out of its reach when they hit it from within it
+		/// </summary>
+		/// <param name="hitAt">When they last hit it</param>
+		/// <param name="now">The time now</param>
+		/// <param name="close">Whether that hit was from within PlayerSparReach</param>
+		/// <param name="distance">How far from it they are, in meters</param>
+		/// <returns>True while it does</returns>
+		internal static bool StillSparringPlayer(float hitAt, float now, bool close, float distance)
+		{
+			return(now - hitAt <= PlayerSparTime && (!close || distance <= PlayerSparReach));
+		}
+
+		/// <summary>
+		/// Checks whether a village's dummy holds back its next blow - it rests PlayerBlowRest seconds between blows at a
+		/// player, and goes at a viking training on it as fast as the game has it
+		/// </summary>
+		/// <param name="dummy">Who's about to attack</param>
+		/// <param name="target">Who it's about to attack, or null</param>
+		/// <returns>True when it holds back</returns>
+		public static bool HoldsBack(Character dummy, Character target)
+		{
+			return(target != null && target.IsPlayer() && IsDummy(dummy) && dummy.GetTimeSinceLastAttack() < PlayerBlowRest);
 		}
 
 		/// <summary>
@@ -331,7 +379,7 @@ namespace VikingVillages
 		/// <param name="viking">The viking's ZDO</param>
 		private static void Forget(Character dummy, ZDOID viking)
 		{
-			if (hits.TryGetValue(dummy.GetZDOID(), out Dictionary<ZDOID, float> partners))
+			if (hits.TryGetValue(dummy.GetZDOID(), out Dictionary<ZDOID, LastHit> partners))
 			{
 				partners.Remove(viking);
 			}
@@ -354,28 +402,32 @@ namespace VikingVillages
 				return;
 			}
 			ZDOID id = dummy.GetZDOID();
-			if (!hits.TryGetValue(id, out Dictionary<ZDOID, float> partners))
+			if (!hits.TryGetValue(id, out Dictionary<ZDOID, LastHit> partners))
 			{
-				partners = new Dictionary<ZDOID, float>();
+				partners = new Dictionary<ZDOID, LastHit>();
 				hits[id] = partners;
 			}
-			partners[attacker.GetZDOID()] = Time.time;
+			partners[attacker.GetZDOID()] = new LastHit { At = Time.time, Close = (Vector3.Distance(dummy.transform.position, attacker.transform.position) <= PlayerSparReach) };
 		}
 
 		/// <summary>
-		/// Checks whether a village's dummy spars with someone - they hit it in the last SparTime seconds - which makes
-		/// them its enemy, to swing back at
+		/// Checks whether a village's dummy spars with someone who hit it lately (see StillSparring and, for a player,
+		/// StillSparringPlayer), which makes them its enemy, to swing back at
 		/// </summary>
 		/// <param name="dummy">The dummy</param>
 		/// <param name="other">Who it might spar with</param>
 		/// <returns>True when it does</returns>
 		public static bool Spars(Character dummy, Character other)
 		{
-			if (other == null || other.IsDead() || !hits.TryGetValue(dummy.GetZDOID(), out Dictionary<ZDOID, float> partners))
+			if (other == null || other.IsDead() || !hits.TryGetValue(dummy.GetZDOID(), out Dictionary<ZDOID, LastHit> partners) || !partners.TryGetValue(other.GetZDOID(), out LastHit hit))
 			{
 				return(false);
 			}
-			return(partners.TryGetValue(other.GetZDOID(), out float hitAt) && StillSparring(hitAt, Time.time));
+			if (other.IsPlayer())
+			{
+				return(StillSparringPlayer(hit.At, Time.time, hit.Close, Vector3.Distance(dummy.transform.position, other.transform.position)));
+			}
+			return(StillSparring(hit.At, Time.time));
 		}
 
 		/// <summary>

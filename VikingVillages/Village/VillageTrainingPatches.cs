@@ -108,6 +108,30 @@ namespace VikingVillages
 	}
 
 	/// <summary>
+	/// Has a village's dummy rest between its blows at a player (see VillageTraining.HoldsBack)
+	/// </summary>
+	[HarmonyPatch(typeof(MonsterAI), nameof(MonsterAI.DoAttack))]
+	public static class TrainingDummyRestPatch
+	{
+		/// <summary>
+		/// Skips the attack while the dummy rests
+		/// </summary>
+		/// <param name="__instance">The AI about to attack</param>
+		/// <param name="target">Who it's about to attack, or null</param>
+		/// <param name="__result">Whether the attack started, set to false when it's skipped</param>
+		/// <returns>False to skip the attack</returns>
+		private static bool Prefix(MonsterAI __instance, Character target, ref bool __result)
+		{
+			if (!VillageTraining.HoldsBack(__instance.m_character, target))
+			{
+				return(true);
+			}
+			__result = false;
+			return(false);
+		}
+	}
+
+	/// <summary>
 	/// Leaves building pieces whole when a village's dummy or a viking training on it hits them (see
 	/// VillageTraining.SparesPieces) - stopped where the hit is sent, on the client the swing, throw or arrow comes from
 	/// </summary>

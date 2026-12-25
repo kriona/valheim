@@ -52,7 +52,7 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
-		/// Checks that the dummy spars with someone for SparTime seconds after they last hit it, and no longer
+		/// Checks that the dummy spars with a viking for SparTime seconds after they last hit it, and no longer
 		/// </summary>
 		[Fact]
 		public void SparsForAWhileAfterAHit()
@@ -60,6 +60,26 @@ namespace VikingVillages.Tests
 			Assert.True(VillageTraining.StillSparring(100f, 100f));
 			Assert.True(VillageTraining.StillSparring(100f, 100f + VillageTraining.SparTime));
 			Assert.False(VillageTraining.StillSparring(100f, 100.5f + VillageTraining.SparTime));
+		}
+
+		/// <summary>
+		/// Checks that the dummy fights back at a player for PlayerSparTime seconds after they last hit it, and stops
+		/// as soon as one who hit it hand to hand steps out of its reach, but not one who shot it from afar
+		/// </summary>
+		/// <param name="since">How long since they hit it, in seconds</param>
+		/// <param name="close">Whether they hit it from within its reach</param>
+		/// <param name="distance">How far from it they are, in meters</param>
+		/// <param name="spars">Whether it fights back</param>
+		[Theory]
+		[InlineData(0f, true, 1.5f, true)]
+		[InlineData(VillageTraining.PlayerSparTime, true, VillageTraining.PlayerSparReach, true)]
+		[InlineData(VillageTraining.PlayerSparTime + 0.5f, true, 1.5f, false)]
+		[InlineData(0.5f, true, VillageTraining.PlayerSparReach + 0.1f, false)]
+		[InlineData(0.5f, false, 10f, true)]
+		[InlineData(VillageTraining.PlayerSparTime + 0.5f, false, 10f, false)]
+		public void StopsWhenAPlayerDisengages(float since, bool close, float distance, bool spars)
+		{
+			Assert.Equal(spars, VillageTraining.StillSparringPlayer(100f, 100f + since, close, distance));
 		}
 
 		/// <summary>
