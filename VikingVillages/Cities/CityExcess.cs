@@ -84,6 +84,39 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// The meads the Merchant's shop sells players - the poison resistance mead isn't one, since the city keeps it for
+		/// its Vikings going on quests (see CityBrewing.PoisonMead)
+		/// </summary>
+		internal static readonly string[] MeadsSold = { "MeadHealthMedium", "MeadStaminaMedium" };
+
+		/// <summary>
+		/// Checks whether an item is one of MeadsSold
+		/// </summary>
+		/// <param name="prefab">The item's prefab name</param>
+		/// <returns>True when it is</returns>
+		internal static bool SellsMead(string prefab)
+		{
+			return(System.Array.IndexOf(MeadsSold, prefab) >= 0);
+		}
+
+		/// <summary>
+		/// Works out how many of a mead the Merchant's shop has to sell - what the Brewery's mead chest holds past the
+		/// share of what it keeps that the Merchant buys up to (see CityBuying.Wanted)
+		/// </summary>
+		/// <param name="prefab">The mead's prefab name</param>
+		/// <param name="held">How many the Brewery's mead chest holds</param>
+		/// <param name="capacity">How many it keeps at most, or 0 when it isn't loaded, to sell none</param>
+		/// <returns>How many</returns>
+		internal static int MeadExcess(string prefab, int held, int capacity)
+		{
+			if (!SellsMead(prefab) || capacity <= 0)
+			{
+				return(0);
+			}
+			return(Mathf.Max(0, held - (int)(capacity * CityBuying.FillShare)));
+		}
+
+		/// <summary>
 		/// Shares what a Sell excess quest takes along among its Vikings - each in turn taking as much of each good, in
 		/// order, as their carry weight leaves room for
 		/// </summary>

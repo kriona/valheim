@@ -653,9 +653,44 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Finds the chests the shop sells an item from - for a mead only the Brewery's mead chest, so what's been
+		/// delivered to the households and barracks stays theirs, and for anything else all of them
+		/// </summary>
+		/// <param name="chests">The city's chests the Merchant may use</param>
+		/// <param name="prefab">The item's prefab</param>
+		/// <returns>The chests</returns>
+		private static List<Container> ShopChests(List<Container> chests, string prefab)
+		{
+			if (!CityExcess.SellsMead(prefab))
+			{
+				return(chests);
+			}
+			string role = CityDeliveries.MadeInto(prefab);
+			return(chests.FindAll((Container chest) => CityChests.RoleNameOf(chest) == role));
+		}
+
+		/// <summary>
+		/// Counts how many of a mead the shop has to sell (see CityExcess.MeadExcess)
+		/// </summary>
+		/// <param name="chests">The city's chests the Merchant may use</param>
+		/// <param name="prefab">The mead's prefab</param>
+		/// <returns>How many</returns>
+		private static int SpareMead(List<Container> chests, string prefab)
+		{
+			List<Container> brewery = ShopChests(chests, prefab);
+			int held = 0;
+			foreach (Container chest in brewery)
+			{
+				held += CityChests.Held(chest, prefab);
+			}
+			KeptCapacity(brewery, new HashSet<string> { prefab }).TryGetValue(prefab, out int capacity);
+			return(CityExcess.MeadExcess(prefab, held, capacity));
+		}
+
+		/// <summary>
 		/// Works out what the shop offers, on the Merchant's owner - selling the city's treasure but what its treasury
-		/// keeps (see CityTreasury.ToSell) and its excess (see CityExcess), and buying what it needs (see CityTradeWants),
-		/// as much as its coins - those the Merchant carries and those in the chests - pay for and the Merchant has slots
+		/// keeps (see CityTreasury.ToSell), its excess (see CityExcess) and its spare mead (see SpareMead), and buying what it
+		/// needs (see CityTradeWants), as much as its coins - those the Merchant carries and those in the chests - pay for and the Merchant has slots
 		/// for, however laden they are (see KeepTraded), leaving out what they can't pay for one of - paying for anything
 		/// but food only with the coins past those kept back for it (see CityBuying.Spendable). Only what a wandering merchant trades in a city, at their prices,
 		/// and never gear, a circlet or belt, or coins for sale (see KeepsAlways)
@@ -686,6 +721,10 @@ namespace VikingVillages
 				else if (KeepsAlways(ware))
 				{
 					continue;
+				}
+				else if (CityExcess.SellsMead(pair.Key))
+				{
+					count = SpareMead(chests, pair.Key);
 				}
 				else
 				{

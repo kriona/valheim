@@ -89,6 +89,31 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that the shop sells healing and stamina mead past half of what the Brewery's chest keeps, 55 of 110,
+		/// never what the Merchant would buy, and no poison resistance mead
+		/// </summary>
+		[Fact]
+		public void ShopSellsMeadPastHalfTheBrewerysChest()
+		{
+			CityChests.Kept[] keeps = CityChests.RoleFrom(CityDeliveries.MadeInto("MeadHealthMedium"));
+			foreach (string mead in CityExcess.MeadsSold)
+			{
+				Assert.Equal(CityDeliveries.MadeInto("MeadHealthMedium"), CityDeliveries.MadeInto(mead));
+				int capacity = CityChests.Limit(keeps, System.Array.Find(keeps, (CityChests.Kept kept) => kept.Item == mead), 24, 10);
+				Assert.Equal(110, capacity);
+				Assert.Equal(0, CityExcess.MeadExcess(mead, 55, capacity));
+				Assert.Equal(1, CityExcess.MeadExcess(mead, 56, capacity));
+				Assert.Equal(55, CityExcess.MeadExcess(mead, 110, capacity));
+				Assert.Equal(0, CityExcess.MeadExcess(mead, 110, 0));
+				for (int held = 0; held <= capacity; held++)
+				{
+					Assert.True(CityExcess.MeadExcess(mead, held, capacity) == 0 || CityBuying.Wanted(held, capacity) == 0);
+				}
+			}
+			Assert.Equal(0, CityExcess.MeadExcess(CityBrewing.PoisonMead, 100, 20));
+		}
+
+		/// <summary>
 		/// Checks that only a Plains city gathers tar, as much as it's short of 400
 		/// </summary>
 		[Fact]
