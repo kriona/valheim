@@ -53,7 +53,8 @@ namespace VikingVillages
 			foreach (CityEnvoyTrade.Ware ware in CityEnvoyTrade.Bought)
 			{
 				int count = (held.TryGetValue(ware.Prefab, out int had) ? had : 0);
-				int spare = CityEnvoyTrade.Excess(ware.Prefab, count, (capacity.TryGetValue(ware.Prefab, out int keeps) ? keeps : 0), StackOf(ware.Prefab), foodLow, FieldHeld(village, ware.Prefab));
+				int keeps = (capacity.TryGetValue(ware.Prefab, out int most) ? most : 0);
+				int spare = (CityExcess.SellsMead(ware.Prefab) ? SpareMead(chests, ware.Prefab) : CityEnvoyTrade.Excess(ware.Prefab, count, keeps, StackOf(ware.Prefab), foodLow, FieldHeld(village, ware.Prefab)));
 				if (spare > 0)
 				{
 					excess[ware.Prefab] = spare;
@@ -63,7 +64,7 @@ namespace VikingVillages
 			List<KeyValuePair<string, int>> sold = new List<KeyValuePair<string, int>>();
 			foreach (KeyValuePair<string, int> sale in CityEnvoyTrade.Sales(excess, budget))
 			{
-				int taken = TakeFromCity(chests, sale.Key, sale.Value);
+				int taken = TakeFromCity(SoldFrom(chests, sale.Key), sale.Key, sale.Value);
 				if (taken > 0)
 				{
 					sold.Add(new KeyValuePair<string, int>(sale.Key, taken));

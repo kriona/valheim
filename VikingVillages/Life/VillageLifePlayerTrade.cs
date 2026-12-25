@@ -166,7 +166,7 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Sells a number of an item to a player, who paid for them - taking them out of the chests it's sold from (see
-		/// ShopChests) and carrying the coins paid as loot (see KeepTraded) - when the chests still hold them
+		/// SoldFrom) and carrying the coins paid as loot (see KeepTraded) - when the chests still hold them
 		/// </summary>
 		/// <param name="prefab">The item's prefab</param>
 		/// <param name="count">How many</param>
@@ -174,7 +174,7 @@ namespace VikingVillages
 		/// <returns>True when it went through</returns>
 		private bool SellCountToPlayer(string prefab, int count, int paid)
 		{
-			if (!TakeFromChests(ShopChests(UsableChests(), prefab), prefab, count))
+			if (!TakeFromChests(SoldFrom(UsableChests(), prefab), prefab, count))
 			{
 				return(false);
 			}

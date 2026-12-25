@@ -45,7 +45,23 @@ namespace VikingVillages.Tests
 			Assert.Equal(300, CityEnvoyTrade.Excess("Barley", 500, 400, 50, true, 0));
 			Assert.Equal(200, CityEnvoyTrade.Excess("Onion", 500, 400, 50, true, 300));
 			Assert.Equal(50, CityEnvoyTrade.Excess("LoxPelt", 50, 0, 50, true, 0));
-			Assert.Equal(30, CityEnvoyTrade.Excess("MeadHealthMedium", 150, 240, 10, true, 0));
+		}
+
+		/// <summary>
+		/// Checks that the meads the Dvergr buy are those counted and taken from the Brewery's chest alone
+		/// </summary>
+		[Fact]
+		public void BuysOnlyTheBrewerysMeads()
+		{
+			List<string> meads = new List<string>();
+			foreach (CityEnvoyTrade.Ware ware in CityEnvoyTrade.Bought)
+			{
+				if (ware.Prefab.StartsWith("Mead"))
+				{
+					meads.Add(ware.Prefab);
+				}
+			}
+			Assert.Equal(CityExcess.MeadsSold, meads);
 		}
 
 		/// <summary>

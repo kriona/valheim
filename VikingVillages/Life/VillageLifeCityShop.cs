@@ -653,13 +653,13 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Finds the chests the shop sells an item from - for a mead only the Brewery's mead chest, so what's been
-		/// delivered to the households and barracks stays theirs, and for anything else all of them
+		/// Finds the chests an item is sold from, to players and the Dvergr envoy - for a mead only the Brewery's mead
+		/// chest, so what's been delivered to the households and barracks stays theirs, and for anything else all of them
 		/// </summary>
 		/// <param name="chests">The city's chests the Merchant may use</param>
 		/// <param name="prefab">The item's prefab</param>
 		/// <returns>The chests</returns>
-		private static List<Container> ShopChests(List<Container> chests, string prefab)
+		private static List<Container> SoldFrom(List<Container> chests, string prefab)
 		{
 			if (!CityExcess.SellsMead(prefab))
 			{
@@ -670,14 +670,14 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Counts how many of a mead the shop has to sell (see CityExcess.MeadExcess)
+		/// Counts how many of a mead the city has to sell to players and the Dvergr envoy (see CityExcess.MeadExcess)
 		/// </summary>
 		/// <param name="chests">The city's chests the Merchant may use</param>
 		/// <param name="prefab">The mead's prefab</param>
 		/// <returns>How many</returns>
 		private static int SpareMead(List<Container> chests, string prefab)
 		{
-			List<Container> brewery = ShopChests(chests, prefab);
+			List<Container> brewery = SoldFrom(chests, prefab);
 			int held = 0;
 			foreach (Container chest in brewery)
 			{

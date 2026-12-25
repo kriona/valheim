@@ -84,7 +84,7 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// The meads the Merchant's shop sells players - the poison resistance mead isn't one, since the city keeps it for
+		/// The meads the Merchant sells players and the Dvergr envoy - the poison resistance mead isn't one, since the city keeps it for
 		/// its Vikings going on quests (see CityBrewing.PoisonMead)
 		/// </summary>
 		internal static readonly string[] MeadsSold = { "MeadHealthMedium", "MeadStaminaMedium" };
@@ -100,7 +100,7 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Works out how many of a mead the Merchant's shop has to sell - what the Brewery's mead chest holds past the
+		/// Works out how many of a mead the Merchant has to sell - what the Brewery's mead chest holds past the
 		/// share of what it keeps that the Merchant buys up to (see CityBuying.Wanted)
 		/// </summary>
 		/// <param name="prefab">The mead's prefab name</param>

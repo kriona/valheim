@@ -128,7 +128,8 @@ namespace VikingVillages
 		/// Works out how many of an item the city has in excess to sell the Dvergr - its food as it sells it to a wandering
 		/// trader (see CityTraderDeal.FoodSale), the wood, stone, feathers, resin and tar past what the city keeps (see
 		/// CityExcess), and of anything else what its chests hold past half of what they keep of it, or past what its
-		/// fields hold back to plant with when that's more
+		/// fields hold back to plant with when that's more. Its mead is counted from the Brewery alone instead (see
+		/// VillageLife.SpareMead)
 		/// </summary>
 		/// <param name="prefab">The item's prefab name</param>
 		/// <param name="held">How many the city's chests hold</param>
