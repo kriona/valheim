@@ -64,9 +64,35 @@ namespace DvergrBuildPieces.Tests
 		[Fact]
 		public void LinkNamesThePrefabACopyPlaces()
 		{
-			Assert.Equal("TreasureChest_dvergrtower", Link.PlacedPrefab("DvergrChest"));
+			Assert.Equal("TreasureChest_dvergrtower", Link.PlacedPrefab("DvergrWoodChest"));
+			Assert.Equal("TreasureChest_dvergrtower", Link.PlacedPrefab("DvergrTownChest"));
 			Assert.Equal("wood_beam", Link.PlacedPrefab("DvergrWoodBeam"));
 			Assert.Null(Link.PlacedPrefab("piece_chest_wood"));
+		}
+
+		/// <summary>
+		/// Checks that each painted prop comes as a Dvergr Wood piece and a Dvergr Town one, named to match
+		/// </summary>
+		[Fact]
+		public void PaintedPropsComeInBothWoods()
+		{
+			List<DvergrPieces.Kind> painted = Props().Where(kind => kind.Prop.BothWoods).ToList();
+			string[] names = { "Bed", "Chair", "Stool", "Table", "Shelf", "Barrel", "Crate", "Chest", "Chest (Large)" };
+			Assert.Equal(names.Select(name => "Dvergr Wood " + name), painted.Where(kind => !kind.Town).Select(kind => kind.DisplayName));
+			Assert.Equal(names.Select(name => "Dvergr Town " + name), painted.Where(kind => kind.Town).Select(kind => kind.DisplayName));
+		}
+
+		/// <summary>
+		/// Checks that the painted props come after all the other Dvergr wood pieces on the hammer
+		/// </summary>
+		[Fact]
+		public void PaintedPropsFollowTheDvergrWoodPieces()
+		{
+			List<DvergrPieces.Kind> wood = DvergrPieces.Kinds.Where(DvergrPieces.IsDvergrWood).ToList();
+			int first = wood.FindIndex(kind => kind.Prop != null && kind.Prop.BothWoods);
+			Assert.True(first > 0);
+			Assert.All(wood.Skip(first), kind => Assert.True(kind.Prop != null && kind.Prop.BothWoods, kind.PrefabName));
+			Assert.DoesNotContain(wood, kind => kind.PrefabName == "DvergrBanner");
 		}
 
 		[Fact]

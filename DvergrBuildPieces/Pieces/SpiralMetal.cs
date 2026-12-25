@@ -116,8 +116,9 @@ namespace DvergrBuildPieces
 		}
 
 		/// <summary>
-		/// Draws a piece's icon, a Dvergr Wood spiral staircase's metal in the Dvergr Wood Gate's painted teal, since its
-		/// own comes out nearly black without the surroundings it reflects in game
+		/// Draws a piece's icon, a Dvergr Wood spiral staircase's metal in the Dvergr Wood Gate's painted teal, and a Dvergr
+		/// Town prop's in the bronze of the Dvergr Town Gate's icon, since their own come out nearly black without the
+		/// surroundings they reflect in game
 		/// </summary>
 		/// <param name="scene">The world's ZNetScene</param>
 		/// <param name="piece">The piece's copy</param>
@@ -135,14 +136,17 @@ namespace DvergrBuildPieces
 					DvergrSkin.Recolor(piece, painted[1], metal.Inner, before);
 				}
 			}
+			if (GateBands.TownMetal != null)
+			{
+				DvergrSkin.Recolor(piece, GateBands.TownIconMetal, GateBands.TownMetal, before);
+			}
 			Sprite icon = DvergrProps.DrawIcon(scene, piece, mirrored);
 			DvergrSkin.Restore(before);
 			return(icon);
 		}
 
 		/// <summary>
-		/// Fills the patina of a game prop's metal when it's the corner stair, or paints it when it's the Large Dvergr Chest
-		/// (see GateBands.PaintChest), leaving any other prop as it is
+		/// Fills the patina of a game prop's metal when it's the corner stair, leaving any other prop as it is
 		/// </summary>
 		/// <param name="prop">The prop</param>
 		/// <param name="source">The name of the game's prefab</param>
@@ -152,10 +156,6 @@ namespace DvergrBuildPieces
 			if (source == CornerPrefab)
 			{
 				Fill(prop, before);
-			}
-			else if (source == GateBands.ChestPrefab)
-			{
-				GateBands.PaintChest(prop, before);
 			}
 		}
 	}

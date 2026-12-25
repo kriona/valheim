@@ -5,7 +5,7 @@ namespace DvergrBuildPieces
 {
 	/// <summary>
 	/// Draws the flat metal between raised rims in a darker shade than the rims, on the game's meshes that draw both as
-	/// one part - the spiral staircases' band, the Large Dvergr Chest and the hexagonal gate's frame
+	/// one part - the spiral staircases' band, the Dvergr furniture and chests and the hexagonal gate's frame
 	/// </summary>
 	internal static class InnerMetal
 	{
@@ -111,7 +111,7 @@ namespace DvergrBuildPieces
 				}
 				MeshFilter filter = renderer.GetComponent<MeshFilter>();
 				Mesh mesh = ((filter != null) ? filter.sharedMesh : null);
-				Mesh split = ((mesh != null && mesh.subMeshCount == materials.Length) ? Split(mesh, part, planks, piece.transform.worldToLocalMatrix * renderer.transform.localToWorldMatrix) : null);
+				Mesh split = ((mesh != null && mesh.subMeshCount == materials.Length) ? Split(mesh, part, planks, PlaceIn(piece.transform, renderer.transform)) : null);
 				List<Material> changed = new List<Material>(materials);
 				changed[part] = ((wood != null) ? wood : rims);
 				DvergrSkin.Swapped entry = new DvergrSkin.Swapped { Renderer = renderer, Materials = materials };
@@ -129,6 +129,23 @@ namespace DvergrBuildPieces
 				renderer.sharedMaterials = changed.ToArray();
 				before?.Add(entry);
 			}
+		}
+
+		/// <summary>
+		/// Works out where a part sits in a piece from its place under each parent, which is the same for every such piece
+		/// - worked out from their places in the world, it would differ a little from one to the next
+		/// </summary>
+		/// <param name="piece">The piece</param>
+		/// <param name="part">The part</param>
+		/// <returns>Moves points from the part's space into the piece's</returns>
+		private static Matrix4x4 PlaceIn(Transform piece, Transform part)
+		{
+			Matrix4x4 place = Matrix4x4.identity;
+			for (Transform at = part; at != null && at != piece; at = at.parent)
+			{
+				place = Matrix4x4.TRS(at.localPosition, at.localRotation, at.localScale) * place;
+			}
+			return(place);
 		}
 
 		/// <summary>

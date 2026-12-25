@@ -122,7 +122,13 @@ namespace DvergrBuildPieces
 			{
 				MakeChest(like.m_name, kind.Prop.ChestWidth, kind.Prop.ChestHeight);
 			}
-			if (wood != null)
+			// The metal's meshes are split where the game has them, not where they're pushed out to
+			PieceDepth.Reshaping(gameObject);
+			if (kind.Prop.BothWoods)
+			{
+				PropWoods.Dress(gameObject, kind.Town, detail);
+			}
+			else if (wood != null)
 			{
 				DvergrSkin.Recolor(gameObject, wood, null, detail);
 			}
@@ -131,6 +137,7 @@ namespace DvergrBuildPieces
 			{
 				FarDetail.Keep(gameObject, detail);
 			}
+			PieceDepth.Reshaped(gameObject);
 			All.Add(this);
 		}
 

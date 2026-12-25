@@ -98,5 +98,55 @@ namespace DvergrBuildPieces.Tests
 				Assert.Equal(new Color32(90, 60, 30, 255), pixels[metal]);
 			}
 		}
+
+		/// <summary>
+		/// Checks that tinting leaves the part that isn't wood as it is and out of the average
+		/// </summary>
+		[Fact]
+		public void TintLeavesOtherPartsOut()
+		{
+			Color32[] pixels = { new Color32(100, 100, 100, 255), new Color32(200, 200, 200, 255), new Color32(250, 0, 0, 255), new Color32(250, 0, 0, 255) };
+			PlankMaterial.TintTo(pixels, 4, 1, new Rect(0f, 0f, 1f, 1f), new[] { Rect.MinMaxRect(0.5f, 0f, 0.75f, 1f), Rect.MinMaxRect(0.75f, 0f, 1f, 1f) }, new Color(75f / 255f, 75f / 255f, 75f / 255f));
+			Assert.Equal(new Color32(50, 50, 50, 255), pixels[0]);
+			Assert.Equal(new Color32(100, 100, 100, 255), pixels[1]);
+			Assert.Equal(new Color32(250, 0, 0, 255), pixels[2]);
+			Assert.Equal(new Color32(250, 0, 0, 255), pixels[3]);
+		}
+
+		/// <summary>
+		/// Checks that the wood the ends of the crate's braces are drawn from, on both sides of its cargo's patch, is
+		/// painted and the cargo isn't - each pixel counted from the texture's top left
+		/// </summary>
+		/// <param name="x">The pixel's column</param>
+		/// <param name="y">The pixel's row</param>
+		/// <param name="cargo">Whether it's cargo</param>
+		[Theory]
+		[InlineData(29, 28, false)]
+		[InlineData(32, 26, false)]
+		[InlineData(53, 25, false)]
+		[InlineData(59, 34, false)]
+		[InlineData(27, 50, false)]
+		[InlineData(40, 24, false)]
+		[InlineData(40, 26, true)]
+		[InlineData(30, 45, true)]
+		[InlineData(60, 40, true)]
+		public void PaintsTheCratesWoodAroundItsCargo(int x, int y, bool cargo)
+		{
+			Vector2 middle = new Vector2((x + 0.5f) / 64f, (63.5f - y) / 64f);
+			Assert.Equal(cargo, System.Array.Exists(PropWoods.CrateCargo, (Rect part) => part.Contains(middle)));
+		}
+
+		/// <summary>
+		/// Checks that wood whose alpha never reaches solid, as the crate's doesn't, is averaged from all its pixels and
+		/// keeps its alpha
+		/// </summary>
+		[Fact]
+		public void TintAveragesWoodWithoutSolidPixels()
+		{
+			Color32[] pixels = { new Color32(100, 100, 100, 0), new Color32(200, 200, 200, 74) };
+			PlankMaterial.TintTo(pixels, 2, 1, new Rect(0f, 0f, 1f, 1f), new Rect[0], new Color(75f / 255f, 75f / 255f, 75f / 255f));
+			Assert.Equal(new Color32(50, 50, 50, 0), pixels[0]);
+			Assert.Equal(new Color32(100, 100, 100, 74), pixels[1]);
+		}
 	}
 }

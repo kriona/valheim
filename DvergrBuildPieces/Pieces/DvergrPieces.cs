@@ -172,19 +172,19 @@ namespace DvergrBuildPieces
 			new Kind { Source = "piece_dvergr_pole", PrefabName = "DvergrPole", Group = TanGroup, Prop = new DvergrProps.Prop { Cost = Pay("YggdrasilWood", 1), Category = Piece.PieceCategory.BuildingWorkbench } },
 			new Kind { Source = "dvergrprops_wood_pole", PrefabName = "DvergrWoodPoleLarge", DisplayName = "Dvergr Wood Pole (Large)", Group = TanGroup, Prop = new DvergrProps.Prop { Cost = Pay("YggdrasilWood", 2), Category = Piece.PieceCategory.BuildingWorkbench } },
 			new Kind { Source = "dvergrprops_wood_beam", PrefabName = "DvergrWoodBeamLarge", DisplayName = "Dvergr Wood Beam (Large)", Group = TanGroup, Prop = new DvergrProps.Prop { Cost = Pay("YggdrasilWood", 4), Category = Piece.PieceCategory.BuildingWorkbench } },
-			new Kind { Source = "dvergrprops_bed", PrefabName = "DvergrBed", DisplayName = "Dvergr Bed", Group = "furniture", Prop = new DvergrProps.Prop { Cost = Pay("YggdrasilWood", 8, "ScaleHide", 2, "IronNails", 5) } },
-			new Kind { Source = "dvergrprops_chair", PrefabName = "DvergrChair", DisplayName = "Dvergr Chair", Group = "furniture", Prop = new DvergrProps.Prop { Cost = Pay("YggdrasilWood", 4) } },
-			new Kind { Source = "dvergrprops_stool", PrefabName = "DvergrStool", DisplayName = "Dvergr Stool", Group = "furniture", Prop = new DvergrProps.Prop { Cost = Pay("YggdrasilWood", 2) } },
-			new Kind { Source = "dvergrprops_table", PrefabName = "DvergrTable", DisplayName = "Dvergr Table", Group = "furniture", Prop = new DvergrProps.Prop { Cost = Pay("YggdrasilWood", 6, "IronNails", 10) } },
-			new Kind { Source = "dvergrprops_shelf", PrefabName = "DvergrShelf", DisplayName = "Dvergr Shelf", Group = "furniture", Prop = new DvergrProps.Prop { Cost = Pay("YggdrasilWood", 4, "IronNails", 5) } },
-			new Kind { Source = "dvergrprops_barrel", PrefabName = "DvergrBarrel", DisplayName = "Dvergr Barrel", Group = "furniture", Prop = new DvergrProps.Prop { Cost = Pay("YggdrasilWood", 20, "Bronze", 5, "Resin", 10), Station = DvergrProps.Workbench } },
+			new Kind { Source = "dvergrprops_bed", PrefabName = "DvergrWoodBed", DisplayName = "Dvergr Wood Bed", Group = "furniture", Prop = new DvergrProps.Prop { Cost = Pay("YggdrasilWood", 8, "ScaleHide", 2, "IronNails", 5), BothWoods = true, LooksTown = true } },
+			new Kind { Source = "dvergrprops_chair", PrefabName = "DvergrWoodChair", DisplayName = "Dvergr Wood Chair", Group = "furniture", Prop = new DvergrProps.Prop { Cost = Pay("YggdrasilWood", 4), BothWoods = true, LooksTown = true } },
+			new Kind { Source = "dvergrprops_stool", PrefabName = "DvergrWoodStool", DisplayName = "Dvergr Wood Stool", Group = "furniture", Prop = new DvergrProps.Prop { Cost = Pay("YggdrasilWood", 2), BothWoods = true, LooksTown = true } },
+			new Kind { Source = "dvergrprops_table", PrefabName = "DvergrWoodTable", DisplayName = "Dvergr Wood Table", Group = "furniture", Prop = new DvergrProps.Prop { Cost = Pay("YggdrasilWood", 6, "IronNails", 10), BothWoods = true, LooksTown = true } },
+			new Kind { Source = "dvergrprops_shelf", PrefabName = "DvergrWoodShelf", DisplayName = "Dvergr Wood Shelf", Group = "furniture", Prop = new DvergrProps.Prop { Cost = Pay("YggdrasilWood", 4, "IronNails", 5), BothWoods = true } },
+			new Kind { Source = "dvergrprops_barrel", PrefabName = "DvergrWoodBarrel", DisplayName = "Dvergr Wood Barrel", Group = "furniture", Prop = new DvergrProps.Prop { Cost = Pay("YggdrasilWood", 20, "Bronze", 5, "Resin", 10), Station = DvergrProps.Workbench, BothWoods = true, LooksTown = true } },
 			new Kind { Source = "dvergrprops_banner", PrefabName = "DvergrBanner", DisplayName = "Dvergr Banner", Group = "furniture", Prop = new DvergrProps.Prop { Cost = Pay("JuteBlue", 6, "FineWood", 2), Station = DvergrProps.Workbench } },
 			new Kind { Source = "dvergrprops_curtain", PrefabName = "DvergrCurtain", DisplayName = "Dvergr Curtain", Group = "furniture", Prop = new DvergrProps.Prop { Cost = Pay("JuteBlue", 6, "FineWood", 2), Station = DvergrProps.Workbench } },
 			new Kind { Source = "dverger_demister", PrefabName = "DvergrDemister", DisplayName = "Dvergr Demister", Group = "furniture", Prop = new DvergrProps.Prop { Cost = Pay("Iron", 1, "Wisp", 1) } },
 			new Kind { Source = "dverger_demister_large", PrefabName = "DvergrDemisterLarge", DisplayName = "Dvergr Demister Large", Group = "furniture", Prop = new DvergrProps.Prop { Cost = Pay("Iron", 1, "Wisp", 2) } },
-			new Kind { Source = "dvergrprops_crate", PrefabName = "DvergrCrate", DisplayName = "Dvergr Crate", Group = "chest", Prop = new DvergrProps.Prop { Cost = Pay("YggdrasilWood", 4), ChestWidth = 3, ChestHeight = 2 } },
-			new Kind { Source = "TreasureChest_dvergrtower", PrefabName = "DvergrChest", DisplayName = "Dvergr Chest", Group = "chest", Prop = new DvergrProps.Prop { Cost = Pay("YggdrasilWood", 10, "Copper", 2), DrawnIcon = true, ChestSizeFrom = "piece_chest", PlaceEffectFrom = "piece_chest" } },
-			new Kind { Source = "TreasureChest_dvergrtown", PrefabName = "DvergrChestLarge", DisplayName = "Large Dvergr Chest", Group = "chest", Prop = new DvergrProps.Prop { Cost = Pay("YggdrasilWood", 10, "Copper", 6), DrawnIcon = true, ChestSizeFrom = "piece_chest_blackmetal", PlaceEffectFrom = "piece_chest_blackmetal" } }
+			new Kind { Source = "dvergrprops_crate", PrefabName = "DvergrWoodCrate", DisplayName = "Dvergr Wood Crate", Group = "chest", Prop = new DvergrProps.Prop { Cost = Pay("YggdrasilWood", 4), ChestWidth = 3, ChestHeight = 2, BothWoods = true, LooksTown = true } },
+			new Kind { Source = "TreasureChest_dvergrtower", PrefabName = "DvergrWoodChest", DisplayName = "Dvergr Wood Chest", Group = "chest", Prop = new DvergrProps.Prop { Cost = Pay("YggdrasilWood", 10, "Copper", 2), ChestSizeFrom = "piece_chest", PlaceEffectFrom = "piece_chest", BothWoods = true, LooksTown = true } },
+			new Kind { Source = "TreasureChest_dvergrtown", PrefabName = "DvergrWoodChestLarge", DisplayName = "Dvergr Wood Chest (Large)", Group = "chest", Prop = new DvergrProps.Prop { Cost = Pay("YggdrasilWood", 10, "Copper", 6), ChestSizeFrom = "piece_chest_blackmetal", PlaceEffectFrom = "piece_chest_blackmetal", BothWoods = true } }
 		});
 
 		/// <summary>
@@ -336,6 +336,7 @@ namespace DvergrBuildPieces
 				{
 					townLook.IconShade = TownIconShade;
 				}
+				PropWoods.Find(darkLook.Colors, ((townLook != null) ? townLook.Colors : darkLook.Colors));
 				DvergrSkin.Plank = new PlankMapping.Area
 				{
 					U0 = FloorPlankU0 / kept,
@@ -470,7 +471,7 @@ namespace DvergrBuildPieces
 			if (kind.Prop != null)
 			{
 				GameObject prop = DvergrProps.Build(scene, kind, source, prefabHolder.transform);
-				if (prop != null && kind.Town)
+				if (prop != null && kind.Town && !kind.Prop.BothWoods)
 				{
 					DvergrSkin.Recolor(prop, look.Game, null, null);
 				}
@@ -802,7 +803,7 @@ namespace DvergrBuildPieces
 			{
 				if (group != TanGroup && !ListedWithGamePieces(group))
 				{
-					Place(kind => kind.Group == group, hammer.m_pieces.Count - 1, ref added);
+					Place(kind => kind.Group == group && !IsDvergrWood(kind), hammer.m_pieces.Count - 1, ref added);
 				}
 			}
 			DvergrProps.HideOthers(hammer, kinds);
@@ -889,13 +890,13 @@ namespace DvergrBuildPieces
 
 		/// <summary>
 		/// Checks whether a piece is one of the Dvergr wood pieces - those of the groups listed with the game's wood
-		/// pieces, leaving out the tan group and the curved pieces in the game's wood
+		/// pieces, and the props painted to match them, leaving out the tan group and the curved pieces in the game's wood
 		/// </summary>
 		/// <param name="kind">The piece</param>
 		/// <returns>True when it is</returns>
-		private static bool IsDvergrWood(Kind kind)
+		internal static bool IsDvergrWood(Kind kind)
 		{
-			return(!kind.Wood && kind.Group != TanGroup && ListedWithGamePieces(kind.Group));
+			return(!kind.Wood && kind.Group != TanGroup && (ListedWithGamePieces(kind.Group) || (kind.Prop != null && kind.Prop.BothWoods)));
 		}
 
 		/// <summary>

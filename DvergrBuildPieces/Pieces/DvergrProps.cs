@@ -20,10 +20,13 @@ namespace DvergrBuildPieces
 		/// <summary>
 		/// What makes a game prop buildable - what it costs, the station it's built at, the build menu's category, the
 		/// size of its chest's inventory when it's given one or its own is resized, the game chest it takes that size
-		/// from (see Build), the piece whose snap points it takes (see BorrowedSnapPoints), whether its icon is drawn from its model in place of the game's, the wood piece whose icon
+		/// from (see Build), the piece whose snap points it takes (see BorrowedSnapPoints), the wood piece whose icon
 		/// it shows painted in the Dvergr's planks, like the Dvergr wood pieces beside it (see DvergrPieces.ReskinIcon),
 		/// the game piece whose description it shows, the game piece whose place effect it plays, for a prop whose
-		/// own makes no sound, and whether it keeps its full detail far off, like the Dvergr wood pieces (see FarDetail)
+		/// own makes no sound, whether it keeps its full detail far off, like the Dvergr wood pieces (see FarDetail),
+		/// whether it's painted to match the Dvergr wood pieces and its copy the Dvergr Town pieces (see PropWoods), listed
+		/// after each on the hammer, and whether the game's own look is closer to the Dvergr Town one, which one built
+		/// with another mod is taken as (see Built)
 		/// </summary>
 		internal class Prop
 		{
@@ -34,11 +37,12 @@ namespace DvergrBuildPieces
 			public int ChestHeight;
 			public string ChestSizeFrom;
 			public string SnapsFrom;
-			public bool DrawnIcon;
 			public string PlankIconFrom;
 			public string DescriptionFrom;
 			public string PlaceEffectFrom;
 			public bool KeepsDetail;
+			public bool BothWoods;
+			public bool LooksTown;
 		}
 
 		/// <summary>
@@ -112,8 +116,8 @@ namespace DvergrBuildPieces
 
 		/// <summary>
 		/// Builds a prop's copy for the hammer - the game's prop with a piece of its own, its cost, station, category and
-		/// name, an icon drawn of it when the game has none or it asks for one - or the icon it's sized like when it can't
-		/// be drawn - and the snap points the prop is given (see BorrowedSnapPoints)
+		/// name, an icon drawn of it when the game has none or it's painted (see PropWoods) - or the icon it's sized like
+		/// when it can't be drawn - and the snap points the prop is given (see BorrowedSnapPoints)
 		/// </summary>
 		/// <param name="scene">The world's ZNetScene</param>
 		/// <param name="kind">The prop</param>
@@ -125,6 +129,10 @@ namespace DvergrBuildPieces
 			FindLikes(scene);
 			GameObject built = Object.Instantiate(source, holder, false);
 			built.name = kind.PrefabName;
+			if (kind.Prop.BothWoods)
+			{
+				PropWoods.Dress(built, kind.Town, null);
+			}
 			SpiralMetal.FillProp(built, kind.Source, null);
 			Container loot = built.GetComponent<Container>();
 			if (loot != null)
@@ -196,7 +204,7 @@ namespace DvergrBuildPieces
 					Plugin.Log.LogWarning(kind.PrefabName + " plays the place effect of " + kind.Prop.PlaceEffectFrom + ", which is missing - it keeps its own");
 				}
 			}
-			if (piece.m_icon == null || kind.Prop.DrawnIcon)
+			if (piece.m_icon == null || kind.Prop.BothWoods)
 			{
 				Sprite drawn = SpiralMetal.DrawIcon(scene, built, false);
 				if (drawn != null)
@@ -361,7 +369,8 @@ namespace DvergrBuildPieces
 		}
 
 		/// <summary>
-		/// Checks whether a loaded object is a prop built by a player, with any mod - the game's prop with a creator
+		/// Checks whether a loaded object is a prop built by a player, with any mod - the game's prop with a creator. One
+		/// that comes in both woods is taken as the one its own look is closer to
 		/// </summary>
 		/// <param name="zdo">The object's ZDO</param>
 		/// <param name="kinds">The pieces</param>
@@ -371,7 +380,7 @@ namespace DvergrBuildPieces
 			int prefab = zdo.GetPrefab();
 			foreach (DvergrPieces.Kind kind in kinds)
 			{
-				if (kind.Prop != null && kind.SourceHash == prefab && kind.Prefab != null)
+				if (kind.Prop != null && kind.SourceHash == prefab && kind.Prefab != null && (!kind.Prop.BothWoods || kind.Town == kind.Prop.LooksTown))
 				{
 					return((zdo.GetLong(ZDOVars.s_creator) != 0L) ? kind : null);
 				}

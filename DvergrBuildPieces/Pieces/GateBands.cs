@@ -22,11 +22,6 @@ namespace DvergrBuildPieces
 		private const string WornMetalName = "dvergr_metal_furnmiture_worn";
 
 		/// <summary>
-		/// The game's chest that's the Large Dvergr Chest
-		/// </summary>
-		internal const string ChestPrefab = "TreasureChest_dvergrtown";
-
-		/// <summary>
 		/// The Dvergr Wood Gate's teal, the color of the dark spiral staircase's band. It's painted on, since the shader
 		/// lays the staircase's own patina only in patches on upright faces, which most of a gate's are, whatever its
 		/// texture, and shaded by the metal's marks (see MetalMarks) around this color
@@ -109,10 +104,10 @@ namespace DvergrBuildPieces
 		public static Material[] PaintedTeal => dark?.New;
 
 		/// <summary>
-		/// The Large Dvergr Chest's metal, whole and in the pieces it breaks into, which the teal is painted over (see
-		/// PaintChest)
+		/// The Dvergr Town Gate's bronze, in game and in icons, or null when its metal is missing
 		/// </summary>
-		private static readonly List<Material> chestMetals = new List<Material>();
+		public static Material TownMetal => town?.New[0];
+		public static Material TownIconMetal => town?.Icon[0];
 
 		/// <summary>
 		/// Finds the staircase's metal and makes each gate's from it, and the bands, the first time
@@ -143,38 +138,8 @@ namespace DvergrBuildPieces
 			{
 				Plugin.Log.LogWarning("The Dvergr gates get no metal bands - " + MetalPrefab + " has no " + MetalName);
 			}
-			foreach (string name in new[] { WornMetalName, MetalName })
-			{
-				Material chestMetal = DvergrPieces.FindMaterial(scene, ChestPrefab, name);
-				if (chestMetal != null)
-				{
-					chestMetals.Add(chestMetal);
-				}
-				else
-				{
-					Plugin.Log.LogWarning("Some of the Large Dvergr Chest's metal keeps the gaps in its teal - " + ChestPrefab + " has no " + name);
-				}
-			}
 			doorBands = MakeMesh("dvergr_gate_door_bands", DoorStrips());
 			postBands = MakeMesh("dvergr_gate_post_bands", PostStrips());
-		}
-
-		/// <summary>
-		/// Paints the Large Dvergr Chest's metal the Dvergr Wood Gate's teal, darker between its rims, since the game's
-		/// patina leaves black gaps on its upright faces
-		/// </summary>
-		/// <param name="chest">The chest</param>
-		/// <param name="before">Gets each changed renderer with its materials and mesh before, or null to keep none</param>
-		public static void PaintChest(GameObject chest, List<DvergrSkin.Swapped> before)
-		{
-			if (dark == null)
-			{
-				return;
-			}
-			foreach (Material metal in chestMetals)
-			{
-				InnerMetal.Recolor(chest, metal, dark.New[0], dark.New[1], before);
-			}
 		}
 
 		/// <summary>

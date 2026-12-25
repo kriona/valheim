@@ -17,24 +17,24 @@ Allows Dvergr wood pieces to be built:
 	- Spiral staircase bases (left and right), which can also be climbed by a straight flight from the side across from the top step
 	- Door, gate, hexagonal gate
 	- Shutter
-- Bed
-- Chair
-- Stool
-- Table
-- Shelf
-- Barrel
+	- Bed
+	- Chair
+	- Stool
+	- Table
+	- Shelf
+	- Barrel
+	- Crate
+	- Chests (regular and large)
 - Banner
 - Curtain
 - Demisters (regular and large)
-- Crate
-- Chests (regular and large)
 - Large beam
 - Large poles
 - Large wall
 
 Each wood piece costs as much Yggdrasil wood as its wood piece costs wood and requires a black forge to place. The Dvergr Wood Gate and Dvergr Town Gate also cost 1 copper, for their metal bands, and are as strong as a darkwood gate. Roofs also cost 1 black marble.
 
-The Dvergr props cost what they do in More Vanilla Build Prefabs. The chests start empty. The Dvergr Chest holds as much as a reinforced chest, the Large Dvergr Chest as much as a blackmetal chest, and the crate is a small chest (3x2). The bed can't be slept in.
+The Dvergr props cost what they do in More Vanilla Build Prefabs. The chests start empty. The regular chests hold as much as a reinforced chest, the large ones as much as a blackmetal chest, and the crate is a small chest (3x2). The bed can't be slept in.
 
 PlanBuild copies the Dvergr pieces like any other piece. Select both halves of a curved wall or beam to copy it.
 

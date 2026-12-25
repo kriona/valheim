@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Rendering;
 
@@ -84,15 +85,49 @@ namespace DvergrBuildPieces
 			}
 			Color32[] pixels = ReadPixels(source, source.width, source.height, false);
 			scale = Tint(pixels, source.width, source.height, wood, plank);
+			return(Retextured(game, source, pixels, game.name + "_dark"));
+		}
+
+		/// <summary>
+		/// Makes a copy of a material whose texture has wood in one part, with that wood's average color changed
+		/// </summary>
+		/// <param name="game">The material</param>
+		/// <param name="wood">Where the wood lies in its texture, as texture coordinates</param>
+		/// <param name="other">The parts of that which aren't wood</param>
+		/// <param name="color">The wood's new average color</param>
+		/// <param name="name">The copy's name</param>
+		/// <returns>The copy, or the material itself without a screen to draw on, like on a dedicated server</returns>
+		public static Material Painted(Material game, Rect wood, Rect[] other, Color color, string name)
+		{
+			Texture source = game.mainTexture;
+			if (source == null || SystemInfo.graphicsDeviceType == GraphicsDeviceType.Null)
+			{
+				return(game);
+			}
+			Color32[] pixels = ReadPixels(source, source.width, source.height, false);
+			TintTo(pixels, source.width, source.height, wood, other, color);
+			return(Retextured(game, source, pixels, name));
+		}
+
+		/// <summary>
+		/// Makes a copy of a material with other pixels in its texture
+		/// </summary>
+		/// <param name="game">The material</param>
+		/// <param name="source">Its texture</param>
+		/// <param name="pixels">The pixels, as many as the texture has</param>
+		/// <param name="name">The copy's name, and its texture's</param>
+		/// <returns>The copy</returns>
+		private static Material Retextured(Material game, Texture source, Color32[] pixels, string name)
+		{
 			Texture2D texture = new Texture2D(source.width, source.height, TextureFormat.RGBA32, true, false);
-			texture.name = source.name + "_dark";
+			texture.name = name;
 			texture.wrapMode = source.wrapMode;
 			texture.filterMode = source.filterMode;
 			texture.anisoLevel = source.anisoLevel;
 			texture.SetPixels32(pixels);
 			texture.Apply(true, true);
 			Material material = new Material(game);
-			material.name = game.name + "_dark";
+			material.name = name;
 			material.mainTexture = texture;
 			return(material);
 		}
@@ -108,25 +143,56 @@ namespace DvergrBuildPieces
 		/// <returns>What each channel was multiplied by</returns>
 		internal static Color Tint(Color32[] pixels, int width, int height, Rect area, Color32[] plank)
 		{
-			Color from = Average(Region(pixels, width, height, area, out int _));
-			Color to = Average(plank);
-			float red = to.r / Mathf.Max(from.r, 0.001f);
-			float green = to.g / Mathf.Max(from.g, 0.001f);
-			float blue = to.b / Mathf.Max(from.b, 0.001f);
+			return(TintTo(pixels, width, height, area, new Rect[0], Average(plank)));
+		}
+
+		/// <summary>
+		/// Scales the colors of part of a texture so their average is a color, keeping its grain and see-through. The
+		/// average is of its solid pixels, or of all of them when none is, as in a texture that keeps something else than
+		/// see-through in its alpha
+		/// </summary>
+		/// <param name="pixels">The texture's pixels, a row at a time from the bottom, changed in place</param>
+		/// <param name="width">The texture's width</param>
+		/// <param name="height">The texture's height</param>
+		/// <param name="area">The part, as texture coordinates</param>
+		/// <param name="other">The parts of that left as they are</param>
+		/// <param name="color">The color</param>
+		/// <returns>What each channel was multiplied by</returns>
+		internal static Color TintTo(Color32[] pixels, int width, int height, Rect area, Rect[] other, Color color)
+		{
 			int x0 = Mathf.Clamp(Mathf.FloorToInt(area.xMin * width), 0, width - 1);
 			int x1 = Mathf.Clamp(Mathf.CeilToInt(area.xMax * width), x0 + 1, width);
 			int y0 = Mathf.Clamp(Mathf.FloorToInt(area.yMin * height), 0, height - 1);
 			int y1 = Mathf.Clamp(Mathf.CeilToInt(area.yMax * height), y0 + 1, height);
+			List<int> tinted = new List<int>();
+			List<Color32> wood = new List<Color32>();
 			for (int y = y0; y < y1; y++)
 			{
 				for (int x = x0; x < x1; x++)
 				{
-					Color32 pixel = pixels[y * width + x];
-					pixel.r = (byte)Mathf.Clamp(Mathf.RoundToInt(pixel.r * red), 0, 255);
-					pixel.g = (byte)Mathf.Clamp(Mathf.RoundToInt(pixel.g * green), 0, 255);
-					pixel.b = (byte)Mathf.Clamp(Mathf.RoundToInt(pixel.b * blue), 0, 255);
-					pixels[y * width + x] = pixel;
+					Vector2 middle = new Vector2((x + 0.5f) / width, (y + 0.5f) / height);
+					if (!System.Array.Exists(other, (Rect part) => part.Contains(middle)))
+					{
+						tinted.Add(y * width + x);
+						wood.Add(pixels[y * width + x]);
+					}
 				}
+			}
+			if (!wood.Exists((Color32 pixel) => pixel.a >= SolidAlpha))
+			{
+				wood = wood.ConvertAll((Color32 pixel) => new Color32(pixel.r, pixel.g, pixel.b, 255));
+			}
+			Color from = Average(wood.ToArray());
+			float red = color.r / Mathf.Max(from.r, 0.001f);
+			float green = color.g / Mathf.Max(from.g, 0.001f);
+			float blue = color.b / Mathf.Max(from.b, 0.001f);
+			foreach (int at in tinted)
+			{
+				Color32 pixel = pixels[at];
+				pixel.r = (byte)Mathf.Clamp(Mathf.RoundToInt(pixel.r * red), 0, 255);
+				pixel.g = (byte)Mathf.Clamp(Mathf.RoundToInt(pixel.g * green), 0, 255);
+				pixel.b = (byte)Mathf.Clamp(Mathf.RoundToInt(pixel.b * blue), 0, 255);
+				pixels[at] = pixel;
 			}
 			return(new Color(red, green, blue));
 		}
@@ -136,7 +202,7 @@ namespace DvergrBuildPieces
 		/// </summary>
 		/// <param name="pixels">The pixels</param>
 		/// <returns>Their average color, black when none is solid</returns>
-		private static Color Average(Color32[] pixels)
+		internal static Color Average(Color32[] pixels)
 		{
 			float red = 0f;
 			float green = 0f;
