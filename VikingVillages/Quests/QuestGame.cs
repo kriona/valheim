@@ -374,6 +374,7 @@ namespace VikingVillages
 				for (int i = 0; i < members.Count; i++)
 				{
 					record.Plans[i].FightHarm = fight.Harms[i];
+					record.Plans[i].BareFightHarm = fight.BareHarms[i];
 				}
 				LogFight(record, members, fight, active);
 			}
@@ -1071,7 +1072,8 @@ namespace VikingVillages
 		/// the quest's plan, the foods it eats of what it took along (see QuestSim.Eat), whose health sets its max health
 		/// while it's out and as it comes home, then the harm it takes - the fight's on a quest that kills creatures (see
 		/// QuestFight), and otherwise the quest's danger for its gear - its health through it as its foods heal it, faster
-		/// under the Elder's power, and the healing meads it drinks (see QuestSim.Health), whether it dies of the harm the
+		/// under the Elder's power, and the healing meads it drinks (see QuestSim.Health), the fight's harm eased by a
+		/// poison resistance mead it has with it, whether it dies of the harm the
 		/// meads and the Elder's power leave (see QuestSim.DeathChance), how long it holds a torch out (see TorchSeconds),
 		/// how its skills rise, what it spends, and the forsaken powers it used and was under out there (see
 		/// NotePowers)
@@ -1125,7 +1127,16 @@ namespace VikingVillages
 			float max = meals.MaxHealth;
 			float endMax = meals.EndMaxHealth;
 			// The quest's danger harms it by a share of the max health its food gives it out there
-			float harm = ((plan.FightHarm >= 0f) ? plan.FightHarm : QuestSim.Harm(record.Kind, record.QuestBiome, gearBiome, record.Members.Count, record.Wanted, record.ActiveSeconds, max));
+			float fightHarm = plan.BareFightHarm;
+			ItemDrop.ItemData poisonMead = ((plan.FightHarm < plan.BareFightHarm) ? VikingMeads.PoisonMeadOf(humanoid) : null);
+			if (poisonMead != null)
+			{
+				// It drinks the poison resistance mead it really has with it as the fight starts
+				fightHarm = plan.FightHarm;
+				outcome.Used.Add(new KeyValuePair<string, int>(PrefabNames.Of(poisonMead.m_dropPrefab), 1));
+				TestLog.Count("Meads", "poison resistance meads drunk on a quest");
+			}
+			float harm = ((plan.FightHarm >= 0f) ? fightHarm : QuestSim.Harm(record.Kind, record.QuestBiome, gearBiome, record.Members.Count, record.Wanted, record.ActiveSeconds, max));
 			// The work is between the road there and back, taken as alike
 			float workFrom = Mathf.Max(0f, (seconds - record.ActiveSeconds) / 2f);
 			// The Elder's power heals it faster while it's on them out there

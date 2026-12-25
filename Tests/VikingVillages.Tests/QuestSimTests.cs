@@ -559,7 +559,7 @@ namespace VikingVillages.Tests
 			record.Members.Add("a");
 			record.Names.Add("Ragna");
 			record.Tools.Add("PickaxeAntler");
-			MemberPlan plan = new MemberPlan { Tool = "PickaxeAntler", ToolLeft = 30f, Hits = 80, Kills = 1, FightHarm = 0.42f };
+			MemberPlan plan = new MemberPlan { Tool = "PickaxeAntler", ToolLeft = 30f, Hits = 80, Kills = 1, FightHarm = 0.42f, BareFightHarm = 0.61f };
 			plan.Loot.Add(new KeyValuePair<string, int>("CopperOre", 20));
 			plan.Spend.Add(new KeyValuePair<string, int>("Amber", 2));
 			record.Plans.Add(plan);
@@ -576,6 +576,7 @@ namespace VikingVillages.Tests
 			Assert.Equal(plan.Kills, readPlan.Kills);
 			Assert.Equal(plan.Spend, readPlan.Spend);
 			Assert.Equal(plan.FightHarm, readPlan.FightHarm);
+			Assert.Equal(plan.BareFightHarm, readPlan.BareFightHarm);
 			Assert.Empty(read.PlanOf("nobody").Loot);
 			Assert.Equal(-1f, read.PlanOf("nobody").FightHarm);
 		}

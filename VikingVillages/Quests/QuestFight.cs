@@ -63,12 +63,14 @@ namespace VikingVillages
 	/// <summary>
 	/// How a quest's fight goes - how long it takes, in seconds, and in the order of the fighters, the health it harms
 	/// each viking by, the health the healing meads each drinks in it heal it by (see QuestFight.MeadHealing), and the
-	/// share of its health as it set out that the harm left after them is
+	/// share of its health as it set out that the harm left after them is. BareHarms is what it would harm each viking
+	/// by with no poison resistance meads (see QuestFightGame.Fight)
 	/// </summary>
 	internal class FightResult
 	{
 		public float Seconds;
 		public List<float> Harms = new List<float>();
+		public List<float> BareHarms = new List<float>();
 		public List<float> Healed = new List<float>();
 		public List<float> HarmShares = new List<float>();
 	}

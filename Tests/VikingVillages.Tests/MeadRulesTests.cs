@@ -38,6 +38,25 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that a poison resistance mead guards a viking through a whole fight no longer than its effect, a share
+		/// of a longer one, and only the share the Queen's power doesn't
+		/// </summary>
+		/// <param name="seconds">How long the fight takes, in seconds</param>
+		/// <param name="powered">The share of it the Queen's power is on the viking</param>
+		/// <param name="expected">The share the mead guards it for</param>
+		[Theory]
+		[InlineData(120f, 0f, 1f)]
+		[InlineData(600f, 0f, 1f)]
+		[InlineData(1200f, 0f, 0.5f)]
+		[InlineData(120f, 0.25f, 0.75f)]
+		[InlineData(120f, 1f, 0f)]
+		[InlineData(0f, 0f, 1f)]
+		public void PoisonMeadGuardsAsLongAsItLasts(float seconds, float powered, float expected)
+		{
+			Assert.Equal(expected, MeadRules.GuardedShare(seconds, 600f, powered), 3);
+		}
+
+		/// <summary>
 		/// Checks that a swimming viking drinks a stamina mead once its stamina lasts two seconds or less at the rate it
 		/// uses it, or it has none left while it treads water
 		/// </summary>

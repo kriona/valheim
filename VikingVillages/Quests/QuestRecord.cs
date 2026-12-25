@@ -19,7 +19,8 @@ namespace VikingVillages
 	/// What one viking does on a quest, worked out as the quest sets out (see QuestGame.Prepare) - what it brings home,
 	/// the tool it works with and the durability that tool has left after, how many times it swings it, the enemies it
 	/// kills, what it takes along to spend there, like treasure to sell, on a quest that kills creatures, the health
-	/// the fight harms it by (see QuestFight), or -1 on one whose danger harms it (see QuestSim.Harm), and for the viking
+	/// the fight harms it by (see QuestFight), and what it would without a poison resistance mead (see
+	/// FightResult.BareHarms), or -1 on one whose danger harms it (see QuestSim.Harm), and for the viking
 	/// who pulls the village's cart along, what the cart brings home (see CartRules.ShareWithCart), and whether it uses a
 	/// forsaken power out there, and when its cooldown ends if it does, in seconds from when the quest is back (see
 	/// QuestPowers)
@@ -33,6 +34,7 @@ namespace VikingVillages
 		public int Kills;
 		public List<KeyValuePair<string, int>> Spend = new List<KeyValuePair<string, int>>();
 		public float FightHarm = -1f;
+		public float BareFightHarm = -1f;
 		public List<KeyValuePair<string, int>> CartLoot = new List<KeyValuePair<string, int>>();
 		public bool UsedPower;
 		public float PowerReady;
@@ -50,6 +52,7 @@ namespace VikingVillages
 			pkg.Write(Kills);
 			QuestRecord.WriteItems(pkg, Spend);
 			pkg.Write(FightHarm);
+			pkg.Write(BareFightHarm);
 			QuestRecord.WriteItems(pkg, CartLoot);
 			pkg.Write(UsedPower);
 			pkg.Write(PowerReady);
@@ -70,6 +73,7 @@ namespace VikingVillages
 			plan.Kills = pkg.ReadInt();
 			plan.Spend = QuestRecord.ReadItems(pkg);
 			plan.FightHarm = pkg.ReadSingle();
+			plan.BareFightHarm = pkg.ReadSingle();
 			plan.CartLoot = QuestRecord.ReadItems(pkg);
 			plan.UsedPower = pkg.ReadBool();
 			plan.PowerReady = pkg.ReadSingle();
@@ -313,7 +317,7 @@ namespace VikingVillages
 		/// <summary>
 		/// The version of how a record is written, which a reader skips a record written another way by
 		/// </summary>
-		private const int FormatVersion = 12;
+		private const int FormatVersion = 13;
 
 		/// <summary>
 		/// Gets the tool a viking on the quest takes from a chest

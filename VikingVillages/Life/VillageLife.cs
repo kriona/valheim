@@ -1523,6 +1523,13 @@ namespace VikingVillages
 		private float poisonWaitLast;
 
 		/// <summary>
+		/// How often a viking in a fight checks whether to drink a poison resistance mead (see
+		/// VikingMeads.DrinkAgainstPoison), in seconds, and when it checks next
+		/// </summary>
+		private const float PoisonMeadInterval = 1f;
+		private float nextPoisonMeadCheck;
+
+		/// <summary>
 		/// How near a fire's flames the viking's body can get before it runs out, how far clear of them it runs before
 		/// it stops, in meters, and seconds between looks for flames while it isn't running from them - the numbers every
 		/// creature that keeps out of the flames goes by (see FlameEscape)
@@ -2479,7 +2486,8 @@ namespace VikingVillages
 		/// its Farmers in or holding back its quests (see UpdateClearWay) and has it eat what it carries through a raid (see UpdateRaidEating), stops what it's doing when a fight starts, keeps it from chasing far
 		/// out of the village or into the water (see UpdateSwimAshore), brings it back when it has strayed, has the night watch raise the alarm, uses a forsaken
 		/// power for a fight worth one (see VikingPowers.UpdateFight), drinks a healing mead when it's badly hurt, fighting or running
-		/// from the fight, or for an NPC viking at any time (see VikingMeads.DrinkIfHurt), has an Elsa cast the ice mage's spells (see
+		/// from the fight, or for an NPC viking at any time (see VikingMeads.DrinkIfHurt), and a poison resistance mead
+		/// fighting something that poisons (see VikingMeads.DrinkAgainstPoison), has an Elsa cast the ice mage's spells (see
 		/// UpdateIceSpells) and take up her weapon again after (see EndIceCast), has an archer hold its fire and move for a clear shot
 		/// when its arrows wouldn't hit (see UpdateShotLine), or up on its city's walls through a raid keep to a spot there
 		/// and move along them for one (see UpdateWallShot), and dulls its senses while it rests
@@ -2662,7 +2670,11 @@ namespace VikingVillages
 				Scold(target);
 				partStart = PerfLog.Next(PerfLog.BeforeGroup, "fight: alarm and calling out", partStart);
 				body.Powers.UpdateFight();
-				VikingMeads.DrinkIfHurt(humanoid, "in a fight");
+				if (!VikingMeads.DrinkIfHurt(humanoid, "in a fight") && Time.time >= nextPoisonMeadCheck)
+				{
+					nextPoisonMeadCheck = Time.time + PoisonMeadInterval;
+					VikingMeads.DrinkAgainstPoison(humanoid, body.Powers);
+				}
 				partStart = PerfLog.Next(PerfLog.BeforeGroup, "fight: powers and meads", partStart);
 				bool casting = UpdateIceSpells(target);
 				partStart = PerfLog.Next(PerfLog.BeforeGroup, "fight: ice spells", partStart);

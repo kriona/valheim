@@ -96,7 +96,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Works out a quest's fight for the vikings that go as the other Fight does, with forsaken powers on them for
-		/// shares of it (see AddPowers)
+		/// shares of it (see AddPowers), and against creatures that poison, the poison resistance mead each would take
+		/// along (see AddPoisonMeads)
 		/// </summary>
 		/// <param name="kind">The quest</param>
 		/// <param name="questBiome">The quest's biome, by VikingGear's order</param>
@@ -111,7 +112,7 @@ namespace VikingVillages
 			{
 				return(null);
 			}
-			List<ItemDrop.ItemData> spare = ChestMeads(village);
+			List<ItemDrop.ItemData> spare = ChestItems(village, VikingMeads.IsMead);
 			List<Fighter> fighters = new List<Fighter>();
 			foreach (Humanoid humanoid in members)
 			{
@@ -121,7 +122,90 @@ namespace VikingVillages
 				fighters.Add(fighter);
 			}
 			List<Enemy> kinds = foes.ConvertAll((Foe foe) => foe.Enemy);
-			return(QuestFight.Fight(kinds, QuestFight.Order(counts), PackOf(kind), fighters));
+			FightResult bare = QuestFight.Fight(kinds, QuestFight.Order(counts), PackOf(kind), fighters);
+			bare.BareHarms = bare.Harms;
+			if (!Poisons(kind, members.Count) || !AddPoisonMeads(fighters, members, foes, village, bare.Seconds, powers))
+			{
+				return(bare);
+			}
+			FightResult guarded = QuestFight.Fight(kinds, QuestFight.Order(counts), PackOf(kind), fighters);
+			guarded.BareHarms = bare.Harms;
+			return(guarded);
+		}
+
+		/// <summary>
+		/// Checks whether any creature a quest fights has attacks that poison
+		/// </summary>
+		/// <param name="kind">The quest</param>
+		/// <param name="vikings">How many go</param>
+		/// <returns>True when one has</returns>
+		private static bool Poisons(QuestKind kind, int vikings)
+		{
+			return(Fought(kind, vikings).Exists((KeyValuePair<string, int> fought) => (VikingPowers.PrefabElements(fought.Key) & VikingPowers.Elements.Poison) != 0));
+		}
+
+		/// <summary>
+		/// Checks whether a viking wants a poison resistance mead for a quest - one that fights something that poisons,
+		/// when it doesn't resist poison already
+		/// </summary>
+		/// <param name="kind">The quest</param>
+		/// <param name="vikings">How many go</param>
+		/// <param name="humanoid">The viking</param>
+		/// <returns>True when it does</returns>
+		public static bool WantsPoisonMead(QuestKind kind, int vikings, Humanoid humanoid)
+		{
+			return(Poisons(kind, vikings) && !VikingMeads.ResistsPoison(humanoid));
+		}
+
+		/// <summary>
+		/// Weakens the enemies' blows for each viking who doesn't resist poison by the poison resistance mead it would
+		/// take along - one it has already, or else one from the village's chests, which they share, no more than half of
+		/// each stack - for the share of the fight the mead guards it (see MeadRules.GuardedShare)
+		/// </summary>
+		/// <param name="fighters">The vikings' sides of the fight, changed here</param>
+		/// <param name="members">The vikings, in the same order</param>
+		/// <param name="foes">The kinds of enemy</param>
+		/// <param name="village">Their village, or null</param>
+		/// <param name="seconds">How long the fight takes, in seconds</param>
+		/// <param name="powers">The share of the fight each power is on them, by index in VikingPowers.Names, or null</param>
+		/// <returns>True when any of them has one</returns>
+		private static bool AddPoisonMeads(List<Fighter> fighters, List<Humanoid> members, List<Foe> foes, Village village, float seconds, Dictionary<int, float> powers)
+		{
+			List<ItemDrop.ItemData> spare = new List<ItemDrop.ItemData>();
+			foreach (ItemDrop.ItemData stack in ChestItems(village, VikingMeads.GuardsPoison))
+			{
+				for (int i = 0; i < Mathf.Max(1, stack.m_stack / 2); i++)
+				{
+					spare.Add(stack);
+				}
+			}
+			float powered = 0f;
+			if (powers != null)
+			{
+				powers.TryGetValue(VikingPowers.Queen, out powered);
+			}
+			bool any = false;
+			for (int i = 0; i < members.Count; i++)
+			{
+				if (VikingMeads.ResistsPoison(members[i]))
+				{
+					continue;
+				}
+				ItemDrop.ItemData mead = VikingMeads.PoisonMeadOf(members[i]);
+				if (mead == null && spare.Count > 0)
+				{
+					mead = spare[0];
+					spare.RemoveAt(0);
+				}
+				if (mead == null)
+				{
+					continue;
+				}
+				any = true;
+				HitData.DamageModifiers own = members[i].GetDamageModifiers();
+				WeakenBlows(fighters[i], foes, own, mead.m_shared.m_consumeStatusEffect as SE_Stats, MeadRules.GuardedShare(seconds, VikingMeads.CooldownOf(mead), powered));
+			}
+			return(any);
 		}
 
 		/// <summary>
@@ -215,22 +299,23 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Finds the healing meads in a village's chests
+		/// Finds the items of a kind in a village's chests
 		/// </summary>
 		/// <param name="village">The village, or null</param>
+		/// <param name="wanted">Whether an item is of the kind</param>
 		/// <returns>The stacks, none without a village</returns>
-		private static List<ItemDrop.ItemData> ChestMeads(Village village)
+		private static List<ItemDrop.ItemData> ChestItems(Village village, System.Predicate<ItemDrop.ItemData> wanted)
 		{
-			List<ItemDrop.ItemData> meads = new List<ItemDrop.ItemData>();
+			List<ItemDrop.ItemData> items = new List<ItemDrop.ItemData>();
 			if (village == null)
 			{
-				return(meads);
+				return(items);
 			}
 			foreach (Container chest in VillageLife.VillageChests(village))
 			{
-				meads.AddRange(chest.GetInventory().GetAllItems().FindAll((ItemDrop.ItemData item) => VikingMeads.IsMead(item)));
+				items.AddRange(chest.GetInventory().GetAllItems().FindAll(wanted));
 			}
-			return(meads);
+			return(items);
 		}
 
 		/// <summary>
@@ -341,18 +426,7 @@ namespace VikingVillages
 				{
 					continue;
 				}
-				HitData.DamageModifiers powered = own;
-				stats.ModifyDamageMods(ref powered);
-				for (int k = 0; k < foes.Count && k < fighter.Blows.Count; k++)
-				{
-					List<Blow> blows = BlowsOf(foes[k], own);
-					List<Blow> under = BlowsOf(foes[k], powered);
-					for (int i = 0; i < fighter.Blows[k].Count && i < blows.Count; i++)
-					{
-						fighter.Blows[k][i].Direct *= Mathf.Lerp(1f, Ratio(under[i].Direct, blows[i].Direct), share);
-						fighter.Blows[k][i].OverTime *= Mathf.Lerp(1f, Ratio(under[i].OverTime, blows[i].OverTime), share);
-					}
-				}
+				WeakenBlows(fighter, foes, own, stats, share);
 				HitData.DamageTypes more = stats.m_percentigeDamageModifiers;
 				float swing = 1f + share * (more.m_blunt + more.m_slash + more.m_pierce) / 3f;
 				float frost = 1f + share * more.m_frost;
@@ -366,9 +440,34 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Works out how much a power changes a blow
+		/// Weakens the enemies' blows at a viking by the resistances an effect gives it, for a share of the fight - a
+		/// power's or a mead's, merged with the viking's own the way the game merges them (see SE_Stats.ModifyDamageMods)
 		/// </summary>
-		/// <param name="under">The blow under the power</param>
+		/// <param name="fighter">The viking's side of the fight, changed here</param>
+		/// <param name="foes">The kinds of enemy</param>
+		/// <param name="own">The viking's own resistances</param>
+		/// <param name="effect">The effect</param>
+		/// <param name="share">The share of the fight it's on the viking</param>
+		private static void WeakenBlows(Fighter fighter, List<Foe> foes, HitData.DamageModifiers own, SE_Stats effect, float share)
+		{
+			HitData.DamageModifiers guarded = own;
+			effect.ModifyDamageMods(ref guarded);
+			for (int k = 0; k < foes.Count && k < fighter.Blows.Count; k++)
+			{
+				List<Blow> blows = BlowsOf(foes[k], own);
+				List<Blow> under = BlowsOf(foes[k], guarded);
+				for (int i = 0; i < fighter.Blows[k].Count && i < blows.Count; i++)
+				{
+					fighter.Blows[k][i].Direct *= Mathf.Lerp(1f, Ratio(under[i].Direct, blows[i].Direct), share);
+					fighter.Blows[k][i].OverTime *= Mathf.Lerp(1f, Ratio(under[i].OverTime, blows[i].OverTime), share);
+				}
+			}
+		}
+
+		/// <summary>
+		/// Works out how much an effect changes a blow
+		/// </summary>
+		/// <param name="under">The blow under the effect</param>
 		/// <param name="without">The blow without it</param>
 		/// <returns>The one over the other, or 1 when the blow deals nothing</returns>
 		private static float Ratio(float under, float without)

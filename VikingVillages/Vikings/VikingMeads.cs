@@ -5,9 +5,9 @@ using Kriona.Vikings;
 namespace VikingVillages
 {
 	/// <summary>
-	/// A viking's healing and stamina meads - how much each gives back and how long until it can drink another, its
-	/// drinking a healing mead in a fight when it's badly hurt and a stamina mead swimming when it's about to drown (see
-	/// MeadRules)
+	/// A viking's meads - how much a healing or stamina mead gives back and how long until it can drink another, its
+	/// drinking a healing mead in a fight when it's badly hurt, a stamina mead swimming when it's about to drown (see
+	/// MeadRules) and a poison resistance mead in a fight with something that poisons
 	/// </summary>
 	internal static class VikingMeads
 	{
@@ -34,6 +34,60 @@ namespace VikingVillages
 		public static bool IsMead(ItemDrop.ItemData item)
 		{
 			return(HealOf(item) > 0f);
+		}
+
+		/// <summary>
+		/// Checks whether an item is a mead that has its drinker resist poison
+		/// </summary>
+		/// <param name="item">The item</param>
+		/// <returns>True when it is</returns>
+		public static bool GuardsPoison(ItemDrop.ItemData item)
+		{
+			if (item == null || item.m_shared.m_itemType != ItemDrop.ItemData.ItemType.Consumable || item.m_shared.m_food > 0f)
+			{
+				return(false);
+			}
+			SE_Stats stats = item.m_shared.m_consumeStatusEffect as SE_Stats;
+			return(stats != null && stats.m_mods.Exists((HitData.DamageModPair mod) => mod.m_type == HitData.DamageType.Poison && VillageLife.ResistsPoison(mod.m_modifier)));
+		}
+
+		/// <summary>
+		/// Checks whether a viking resists poison already - by its armor, a mead's effect or a forsaken power
+		/// </summary>
+		/// <param name="viking">The viking</param>
+		/// <returns>True when it does</returns>
+		public static bool ResistsPoison(Humanoid viking)
+		{
+			return(VillageLife.ResistsPoison(viking.GetDamageModifiers().GetModifier(HitData.DamageType.Poison)));
+		}
+
+		/// <summary>
+		/// Finds a poison resistance mead a viking may drink (see Drinkable)
+		/// </summary>
+		/// <param name="viking">The viking</param>
+		/// <returns>The mead, or null when it has none</returns>
+		public static ItemDrop.ItemData PoisonMeadOf(Humanoid viking)
+		{
+			return(viking.GetInventory().GetAllItems().Find((ItemDrop.ItemData item) => GuardsPoison(item) && Drinkable(item)));
+		}
+
+		/// <summary>
+		/// Has a viking in a fight drink a poison resistance mead it has when an enemy near it poisons (see
+		/// VikingPowers.PoisonNear) - unless it resists poison already, or is about to by the Queen's power
+		/// </summary>
+		/// <param name="viking">The viking, on its owner</param>
+		/// <param name="powers">Its forsaken powers</param>
+		/// <returns>True when it drinks one</returns>
+		public static bool DrinkAgainstPoison(Humanoid viking, VikingPowers powers)
+		{
+			ItemDrop.ItemData mead = PoisonMeadOf(viking);
+			if (mead == null || ResistsPoison(viking) || !powers.PoisonNear() || powers.QueenComing())
+			{
+				return(false);
+			}
+			Drink(viking, mead);
+			TestLog.Count("Meads", "poison resistance meads drunk in a fight");
+			return(true);
 		}
 
 		/// <summary>

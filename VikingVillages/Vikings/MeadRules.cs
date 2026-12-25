@@ -44,6 +44,20 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Works out the share of a quest's fight a poison resistance mead guards a viking for - as long as its effect
+		/// lasts, less the share the Queen's power already guards it for
+		/// </summary>
+		/// <param name="seconds">How long the fight takes, in seconds</param>
+		/// <param name="lasts">How long the mead's effect lasts, in seconds</param>
+		/// <param name="powered">The share of the fight the Queen's power is on the viking</param>
+		/// <returns>The share, from 0 to 1</returns>
+		public static float GuardedShare(float seconds, float lasts, float powered)
+		{
+			float covered = ((seconds > 0f) ? System.Math.Min(1f, System.Math.Max(0f, lasts) / seconds) : 1f);
+			return(covered * (1f - System.Math.Min(1f, System.Math.Max(0f, powered))));
+		}
+
+		/// <summary>
 		/// Picks which of the meads a viking has it drinks - the weakest that gives back all the health or stamina it's
 		/// missing, keeping the stronger for worse, or the strongest when none does
 		/// </summary>

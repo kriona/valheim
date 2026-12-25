@@ -612,7 +612,7 @@ By day, a Viking does the first of these they can, in this order - but for light
 A quest of their village setting out with them on it - between 0.24 and 0.6 of the day, with no enemy within 30 meters of the village - drops whatever they're doing. Only lightening their load comes first. They:
 
 1. Take the quest's tool from the nearest chest that has it, or go without. A city's Woodcutter keeps an axe they take as their own (see [Gear](CITIES.md#gear) in CITIES.md)
-2. Pack the food they'd eat for as long as they're gone - by how long each food lasts, going on with what they've eaten already, up to 9 - up to 2 healing meads, and what the quest spends, like treasure to sell. For a quest that kills creatures they take their strongest food, and for the rest the food they'd keep their foods up on (see [Keep Their Foods Up](#keep-their-foods-up)). They take no more than half of any stack of food or potions, from each chest once
+2. Pack the food they'd eat for as long as they're gone - by how long each food lasts, going on with what they've eaten already, up to 9 - up to 2 healing meads, and what the quest spends, like treasure to sell. For a quest that fights creatures that poison, one who doesn't resist poison and has no poison resistance mead takes one. For a quest that kills creatures they take their strongest food, and for the rest the food they'd keep their foods up on (see [Keep Their Foods Up](#keep-their-foods-up)). They take no more than half of any stack of food or potions, from each chest once
 3. The first of them says where they're going and when they'll be back
 4. When the quest takes the village's cart, the first of them hooks it up and pulls it along (see [Taking the Cart](QUESTS.md#taking-the-cart) in QUESTS.md)
 5. Run out of the village to a spot outside it, and are gone
@@ -809,7 +809,7 @@ Day or night, a PC Viking who sees a greydwarf nest, body pile or other spawner 
 
 ### Put Away What a Quest Brought Home
 
-Back from a quest, they put away what they found, the food and healing meads they didn't use and the tool they took, before anything else - even at night. By day, raw meat goes to a lit cooking station with room first - in a city, only for the Chef and Baker in their work time. A Dverger circlet they brought home for themselves, they wear.
+Back from a quest, they put away what they found, the food and meads they packed and didn't use and the tool they took, before anything else - even at night. By day, raw meat goes to a lit cooking station with room first - in a city, only for the Chef and Baker in their work time. A Dverger circlet they brought home for themselves, they wear.
 
 ### Lighten the Load
 

@@ -1096,7 +1096,8 @@ namespace VikingVillages
 					coinsSpent += used.Value;
 				}
 				int left = used.Value;
-				foreach (ItemDrop.ItemData item in inventory.m_inventory.FindAll((ItemDrop.ItemData carried) => IsCarriedFor(carried, CarryQuest) && carried.m_dropPrefab != null && carried.m_dropPrefab.name == used.Key))
+				// It may have drunk a poison resistance mead of its own rather than one it packed
+				foreach (ItemDrop.ItemData item in inventory.m_inventory.FindAll((ItemDrop.ItemData carried) => (IsCarriedFor(carried, CarryQuest) || (!VikingItems.IsCarried(carried) && VikingMeads.GuardsPoison(carried))) && carried.m_dropPrefab != null && carried.m_dropPrefab.name == used.Key))
 				{
 					if (left <= 0)
 					{
@@ -1366,6 +1367,7 @@ namespace VikingVillages
 			private bool toolDone;
 			private bool suppliesDone;
 			private int potionsWanted;
+			private bool poisonMeadWanted;
 			private readonly Dictionary<string, int> spendWanted = new Dictionary<string, int>();
 			private readonly HashSet<Container> searched = new HashSet<Container>();
 			private bool announced;
@@ -1435,7 +1437,8 @@ namespace VikingVillages
 
 			/// <summary>
 			/// Makes the job, working out what the viking takes along - the foods it would eat for as long as the quest is
-			/// gone, up to QuestGame.FoodMax (see PlanFood), up to QuestGame.PotionMax potions, what it spends there, like
+			/// gone, up to QuestGame.FoodMax (see PlanFood), up to QuestGame.PotionMax potions, a poison resistance mead
+			/// when it wants one and has none (see QuestFightGame.WantsPoisonMead), what it spends there, like
 			/// treasure to sell (see MemberPlan.Spend), less what it already carries for the quest, and the torches it
 			/// crafts when its own won't last the quest (see GetTorch), with TorchLeaveExtra more time to leave for each
 			/// </summary>
@@ -1472,6 +1475,7 @@ namespace VikingVillages
 					potions += (VikingMeads.IsMead(item) ? item.m_stack : 0);
 				}
 				potionsWanted = Mathf.Max(0, QuestGame.PotionMax - potions);
+				poisonMeadWanted = (VikingMeads.PoisonMeadOf(owner.humanoid) == null && QuestFightGame.WantsPoisonMead(record.Kind, record.Members.Count, owner.humanoid));
 				PlanFood(owner.UsableChests().FindAll((Container candidate) => !owner.Avoided(candidate.m_nview.GetZDO().m_uid)));
 				foreach (KeyValuePair<string, int> spend in record.PlanOf(member).Spend)
 				{
@@ -1488,7 +1492,7 @@ namespace VikingVillages
 						spendWanted[spend.Key] = spend.Value - carried;
 					}
 				}
-				suppliesDone = (FoodLeft() == 0 && potionsWanted == 0 && spendWanted.Count == 0);
+				suppliesDone = (FoodLeft() == 0 && potionsWanted == 0 && !poisonMeadWanted && spendWanted.Count == 0);
 			}
 
 			/// <summary>
@@ -2001,7 +2005,9 @@ namespace VikingVillages
 						int spend = SpendLeft(name);
 						bool food = VikingFood.IsFood(item);
 						// What it spends it takes all of, and food and potions only half a stack
-						int wanted = ((spend > 0) ? Mathf.Min(spend, item.m_stack) : Mathf.Min((food ? FoodPicked(name) : potionsWanted), Mathf.Max(1, item.m_stack / 2)));
+						bool poisonMead = (!food && VikingMeads.GuardsPoison(item));
+						int potionsLeft = (poisonMead ? (poisonMeadWanted ? 1 : 0) : potionsWanted);
+						int wanted = ((spend > 0) ? Mathf.Min(spend, item.m_stack) : Mathf.Min((food ? FoodPicked(name) : potionsLeft), Mathf.Max(1, item.m_stack / 2)));
 						int took = life.Carry(item, wanted, CarryQuest);
 						if (took <= 0)
 						{
@@ -2018,6 +2024,10 @@ namespace VikingVillages
 							QuestSim.Add(foodCarried, name, took);
 							QuestSim.Add(foodPacked, name, took);
 							FoodLedger.Out(life.village, "packed for quests", item, took);
+						}
+						else if (poisonMead)
+						{
+							poisonMeadWanted = false;
 						}
 						else
 						{
@@ -2040,7 +2050,7 @@ namespace VikingVillages
 			/// <returns>True when it has</returns>
 			private bool AllSpent()
 			{
-				if (FoodLeft() > 0 || potionsWanted > 0)
+				if (FoodLeft() > 0 || potionsWanted > 0 || poisonMeadWanted)
 				{
 					return(false);
 				}
@@ -2067,7 +2077,7 @@ namespace VikingVillages
 					return(false);
 				}
 				string name = PrefabNames.Of(item.m_dropPrefab);
-				return(SpendLeft(name) > 0 || (VikingFood.IsFood(item) && FoodPicked(name) > 0) || (potionsWanted > 0 && VikingMeads.IsMead(item)));
+				return(SpendLeft(name) > 0 || (VikingFood.IsFood(item) && FoodPicked(name) > 0) || (potionsWanted > 0 && VikingMeads.IsMead(item)) || (poisonMeadWanted && VikingMeads.GuardsPoison(item)));
 			}
 
 			/// <summary>

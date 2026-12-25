@@ -637,6 +637,27 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Checks whether the viking or another PC viking within UseWaitRange is in the act of using the Queen's power
+		/// </summary>
+		/// <returns>True when one is</returns>
+		public bool QueenComing()
+		{
+			ZDO zdo = Zdo();
+			return((zdo != null && zdo.GetInt(UsingKey) == Queen + 1 && zdo.GetLong(UsingUntilKey) > NetTime.Now()) || InUse(Queen));
+		}
+
+		/// <summary>
+		/// Checks whether an enemy within FightRange of the viking has attacks that poison
+		/// </summary>
+		/// <returns>True when one has</returns>
+		public bool PoisonNear()
+		{
+			List<Character> nearby = new List<Character>();
+			Character.GetCharactersInRange(viking.transform.position, FightRange, nearby);
+			return(nearby.Exists((Character other) => other != viking && !other.IsDead() && (ElementsOf(other) & Elements.Poison) != 0 && BaseAI.IsEnemy(viking, other)));
+		}
+
+		/// <summary>
 		/// Counts the other PC vikings within Reach of the viking who aren't under a power, so would gain by it
 		/// </summary>
 		/// <param name="power">The power's index in Names</param>
