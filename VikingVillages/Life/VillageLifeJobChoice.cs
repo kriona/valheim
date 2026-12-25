@@ -159,10 +159,11 @@ namespace VikingVillages
 			{
 				return(guardTrip);
 			}
-			// A city viking whose schedule has it asleep by day goes to bed, like the Watch between shifts
+			// A city viking whose schedule has it asleep by day goes to bed, like the Watch between shifts - repairing badly
+			// worn gear first, so it isn't carried through its next watch
 			if (CitySleepsByDay())
 			{
-				return(new RestJob(this));
+				return(FindBedtimeGearWork() ?? new RestJob(this));
 			}
 			// A PC viking that sees a wild beehive near home by day takes it out before anything else
 			if (!IsNight() && !IsDusk())
@@ -283,10 +284,11 @@ namespace VikingVillages
 					return(FindWispWork() ?? new WatchJob(this));
 				}
 				// One that isn't ready for bed yet stays by the fire a while - a city viking until its schedule's bedtime, in
-				// the tavern, and in its free time before that, out and about - and one working late goes on to its work
+				// the tavern, and in its free time before that, out and about - and one working late goes on to its work. Badly
+				// worn gear is repaired before bed
 				if (NightBedtime())
 				{
-					return(new RestJob(this));
+					return(FindBedtimeGearWork() ?? new RestJob(this));
 				}
 				if (!freeEvening && !workingLate)
 				{
@@ -915,7 +917,8 @@ namespace VikingVillages
 		/// FindQuestWork), then when it's wounded, eating from a chest and then resting by the
 		/// fire until it's rested, then eating to keep its foods up while there's food enough to go around (see
 		/// FoodToSpare), then in freezing weather keeping warm by a lit fire, or inside its house when none is
-		/// burning, until the weather clears, then with no hammer that works getting one (see FindHammerWork), then a
+		/// burning, until the weather clears, then with no hammer that works getting one (see FindHammerWork), then
+		/// its own badly worn gear to repair, but for the first LootRushTime after a fight (see FindUrgentGearWork), then a
 		/// missing piece of a pen's fence to build back (see FindPenFenceWork) - this and all the work that builds,
 		/// repairs or takes down a piece only with a hammer that works (see HasHammer) - then for a city's PC viking a
 		/// weapon it's missing (see FindCityWeaponWork), then for a city's Brewer not
@@ -996,6 +999,14 @@ namespace VikingVillages
 			if (hammer != null)
 			{
 				return(hammer);
+			}
+			// Badly worn gear is repaired ahead of the loot and the other chores, which a busy viking seldom gets to the end
+			// of - but what a fight just left is cleared up first
+			Job urgentGear = ((own && !AfterFight()) ? FindUrgentGearWork("its other work") : null);
+			start = PerfLog.Next(PerfLog.FindGroup, "urgent gear", start);
+			if (urgentGear != null)
+			{
+				return(urgentGear);
 			}
 			// A gap in a pen's fence lets its animals out, so it's built back ahead of the loot and the other chores
 			Job penFence = (CityLets(CityChores.Chore.PenFence) ? FindPenFenceWork() : null);

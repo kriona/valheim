@@ -39,6 +39,37 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that a repair comes ahead of the loot and bed only below three fifths of a piece's durability - as worn
+		/// as a bow after an archery session (28%) or an axe after a quest chopping trees (59%)
+		/// </summary>
+		/// <param name="share">The share of its durability left</param>
+		/// <param name="expected">Whether its repair is urgent</param>
+		[Theory]
+		[InlineData(1f, false)]
+		[InlineData(0.74f, false)]
+		[InlineData(0.6f, false)]
+		[InlineData(0.59f, true)]
+		[InlineData(0.28f, true)]
+		[InlineData(0f, true)]
+		public void BadlyWornGearIsRepairedFirst(float share, bool expected)
+		{
+			Assert.Equal(expected, VillageLife.UrgentlyWorn(share, false));
+		}
+
+		/// <summary>
+		/// Checks that a cultivator or scythe is never repaired ahead of the loot and bed, however worn
+		/// </summary>
+		/// <param name="share">The share of its durability left</param>
+		[Theory]
+		[InlineData(0.59f)]
+		[InlineData(0.1f)]
+		[InlineData(0f)]
+		public void AFarmToolIsNeverUrgent(float share)
+		{
+			Assert.False(VillageLife.UrgentlyWorn(share, true));
+		}
+
+		/// <summary>
 		/// Checks that the vikings repair their gear at the workbench, forge, black forge and galdr table, and at no other
 		/// station
 		/// </summary>

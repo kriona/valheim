@@ -573,6 +573,26 @@ namespace VikingVillages
 		private const float GearRepairTime = 1.5f;
 
 		/// <summary>
+		/// The share of its durability a piece of a viking's gear wears down to before repairing it comes ahead of the loot
+		/// and its bed (see FindUrgentGearWork) - one hand to hand or archery training session, or one quest chopping trees,
+		/// wears most weapons past it
+		/// </summary>
+		private const float GearUrgentShare = 0.6f;
+
+		/// <summary>
+		/// How long a viking goes without looking for an urgent repair again after it found no station for one, and after it
+		/// couldn't get to the station, and the longest it tries to get there, in seconds
+		/// </summary>
+		private const float UrgentGearRecheck = 30f;
+		private const float UrgentGearRetry = 600f;
+		private const float UrgentGearGiveUp = 300f;
+
+		/// <summary>
+		/// When the viking next looks for an urgent repair of its gear, in Time.time (see FindUrgentGearWork)
+		/// </summary>
+		private float nextUrgentGear;
+
+		/// <summary>
 		/// How far past the village's edge the viking picks up loot, in meters, how long an item a player dropped has to
 		/// have lain there first, so it doesn't take what a player just put down, and how long any other has, like what
 		/// drops from a kill, in seconds
@@ -3269,7 +3289,7 @@ namespace VikingVillages
 				// A city viking standing about or gathered when its schedule says it's time for bed goes, by day or night
 				if (work == null && (job is IdleJob || job is StrollJob || job is PetJob || job is LookoutJob || job is GatherJob || job is MindShopJob) && CityActivity() == CitySchedule.Activity.Sleep)
 				{
-					work = new RestJob(this);
+					work = (FindBedtimeGearWork() ?? new RestJob(this));
 				}
 				// A city viking getting up stays home until its work starts, and a shopkeeper minding its shop in its work
 				// time takes up any work that comes along - and a city viking in its free time does after dark too, since the

@@ -40,7 +40,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Notes the viking's gear worn below GearWornShare, and writes a piece left worn that long for LogWornTooLong,
-		/// with what kept it from being repaired
+		/// with what kept it from being repaired - leaving out the cultivator and scythe of a viking tending the fields,
+		/// which it works on with until the next swing would take one under its reserve (see RepairsBeforeSwing)
 		/// </summary>
 		private void LogWornGear()
 		{
@@ -49,6 +50,10 @@ namespace VikingVillages
 			{
 				float max = item.GetMaxDurability();
 				if (!KeepsRepaired(item) || max <= 0f || item.m_durability >= max * GearWornShare)
+				{
+					continue;
+				}
+				if (job is FarmJob && IsFarmTool(item) && !RepairsBeforeSwing(item))
 				{
 					continue;
 				}

@@ -86,7 +86,7 @@ Everything the Vikings do, most important first. What's higher up stops what's l
 | [Make paths](#make-paths) | Day 13 | Hoe paths to new buildings, bridging water | First |
 | [Repair the village](#repair-the-village) | Day 14 | Fix damaged pieces | First |
 | [Clear snow](#clear-snow) | Day 15 | In the Deep North, knock heavy snow off pieces and the ground | First |
-| [Repair their gear](#repair-their-gear) | Day 16 | Fix worn gear at the workbench, forge, black forge or galdr table | Yes - their clothes and knife |
+| [Repair their gear](#repair-their-gear) | Day 16 - below 60%, after getting a hammer, and before bed | Fix worn gear at the workbench, forge, black forge or galdr table | Yes - their clothes and knife |
 | [Rebuild the fire](#rebuild-the-fire) | Day 17 | Build back the village's fire | First |
 | [Take down a sitting log](#take-down-a-sitting-log) | Day 18 | Take down the logs by an old fire for their core wood | First |
 | [Look after the cart](#look-after-the-cart) | Day 19 | Unload, fetch back or build the village's cart, and empty and take down old ones | First |
@@ -135,7 +135,7 @@ A Viking does one job at a time, and picks the next once it's done. A Viking who
 4. [Put away what a quest brought home](#put-away-what-a-quest-brought-home)
 5. By day, [take out a wild beehive](#take-out-a-wild-beehive) they see near home
 6. [Take out a spawner](#take-out-a-spawner) of monsters they see near home
-7. At night: [put away](#put-away-loot) what they carry when food for a chest is among it, [eat](#eat) when hurt or [keep their foods up](#keep-their-foods-up) so they last until dawn, [craft a torch](#torches) when theirs won't see them through, then [pick wisps](#pick-wisps) or [keep watch](#keep-watch) for the watch, then [sleep](#sleep) once it's their bedtime, or else [gather at the fire](#gather-at-the-fire)
+7. At night: [put away](#put-away-loot) what they carry when food for a chest is among it, [eat](#eat) when hurt or [keep their foods up](#keep-their-foods-up) so they last until dawn, [craft a torch](#torches) when theirs won't see them through, then [pick wisps](#pick-wisps) or [keep watch](#keep-watch) for the watch, then once it's their bedtime [repair badly worn gear](#repair-their-gear) and [sleep](#sleep), or else [gather at the fire](#gather-at-the-fire)
 8. At dusk: [take food off the cooking stations](#cook), [put away](#put-away-loot) what they carry when food for a chest is among it, so the village can eat it that night, [eat](#eat) when hurt or [keep their foods up](#keep-their-foods-up) so they last until dawn, [craft a torch](#torches), [teach a forsaken power](#teach-a-forsaken-power), then [gather at the fire](#gather-at-the-fire)
 9. By day: the first of the [day's work](#day-work) they can do, in order
 10. By day, with no work: one of the [rolled jobs](#rolled-jobs) at random, by weight
@@ -874,6 +874,8 @@ In the Deep North, a piece in the village's rings - those you built included - w
 ### Repair Their Gear
 
 A piece of their gear below three quarters of its durability sends them to the nearest of the village's workbenches, forges, black forges and galdr tables whose level can repair it - under a roof, and lit when it needs fire - where they repair every worn piece it can, most worn first, 1.5 seconds each, raising their crafting skill. The village's butcher knife counts while a Viking keeps it to repair (see [Slaughter](#slaughter)), and goes back in a chest once they're done.
+
+A piece below 60%, other than a cultivator or scythe, is repaired ahead of loot and most other work, though not for 2 minutes after a fight, when loot comes first. It's also repaired before they go to bed, unless they're one of a city's Watch with their watch 2.5 hours away or less. Quests, eating and a post on watch still come first. They leave it for later while they're below three quarters of their health or freezing, during a raid, or outside a city's walls at night. When they can't get to the station within 5 minutes, they go on to bed or their work and don't put the repair first again for 10 minutes.
 
 In a [city](CITIES.md), they repair their gear at the Smithy, or at another station inside the walls when the Smithy's can't repair it or be reached. The farms' forges repair only cultivators and scythes, which go to the nearest farm forge whose level is high enough. They go to the Smithy's instead when no farm forge can be reached, like at night with the gates shut, or when the Viking's profession keeps them inside the walls.
 

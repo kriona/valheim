@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Kriona.Shared;
 using Kriona.Vikings;
 using UnityEngine;
 
@@ -35,6 +36,74 @@ namespace VikingVillages
 				}
 			}
 			return(null);
+		}
+
+		/// <summary>
+		/// Finds gear worn far enough for the viking to repair ahead of the loot, or of its bed (see UrgentlyWorn) - only
+		/// where it can go now, so not while it's wounded or freezing, in a raid, or outside its city's walls at night, and
+		/// never at a station past the gates for the night (see FindRepairStation). Its gear's durability is looked at
+		/// first, and after finding no station it waits UrgentGearRecheck before it looks again
+		/// </summary>
+		/// <param name="before">What it repairs its gear ahead of, for the log</param>
+		/// <returns>The job, or null when none is that worn or it can't be repaired now</returns>
+		private Job FindUrgentGearWork(string before)
+		{
+			if (Time.time < nextUrgentGear)
+			{
+				return(null);
+			}
+			List<ItemDrop.ItemData> worn = null;
+			foreach (ItemDrop.ItemData item in humanoid.GetInventory().GetAllItems())
+			{
+				if (item.m_shared.m_useDurability && UrgentlyWorn(DurabilityShare(item.m_durability, item.GetMaxDurability()), IsFarmTool(item)) && KeepsRepaired(item))
+				{
+					worn = (worn ?? new List<ItemDrop.ItemData>());
+					worn.Add(item);
+				}
+			}
+			if (worn == null || village == null || Wounded() || VillageRaids.On(village) || ShutOutAtNight() || VikingWeather.FreezingFor(humanoid))
+			{
+				return(null);
+			}
+			foreach (ItemDrop.ItemData item in worn)
+			{
+				CraftingStation bench = FindRepairStation(item);
+				if (bench == null)
+				{
+					continue;
+				}
+				TestLog.Count("Urgent gear repairs set out on, by what they came ahead of", before);
+				if (TestLog.On || Player.m_debugMode)
+				{
+					Plugin.Log.LogInfo("Repair first: " + LogName() + " goes to repair its " + Localization.instance.Localize(item.m_shared.m_name) + ", at " + Mathf.RoundToInt(DurabilityShare(item.m_durability, item.GetMaxDurability()) * 100f) + "%, at the " + Utils.GetPrefabName(bench.gameObject) + " at " + Coords.Of(bench.transform.position, "F1") + " ahead of " + before);
+				}
+				return(new GearJob(this, bench, true));
+			}
+			nextUrgentGear = Time.time + UrgentGearRecheck;
+			return(null);
+		}
+
+		/// <summary>
+		/// Finds gear worn far enough for the viking to repair before it goes to bed (see FindUrgentGearWork) - unless it's
+		/// one of a city's Watch whose watch is near, like one woken late in its sleep
+		/// </summary>
+		/// <returns>The job, or null when it goes to bed</returns>
+		private Job FindBedtimeGearWork()
+		{
+			return((HasWornGear(GearUrgentShare) && !WatchBeforeGear()) ? FindUrgentGearWork("bed") : null);
+		}
+
+		/// <summary>
+		/// Checks whether a piece of gear is worn far enough for its repair to come ahead of the loot and bed - below
+		/// GearUrgentShare, but not a cultivator or a scythe, which whoever works the fields repairs as it goes (see
+		/// RepairsBeforeSwing)
+		/// </summary>
+		/// <param name="share">The share of its durability left (see DurabilityShare)</param>
+		/// <param name="farmTool">Whether it's a cultivator or a scythe</param>
+		/// <returns>True when it is</returns>
+		internal static bool UrgentlyWorn(float share, bool farmTool)
+		{
+			return(!farmTool && share < GearUrgentShare);
 		}
 
 		/// <summary>
@@ -421,6 +490,8 @@ namespace VikingVillages
 		private class GearJob : Job
 		{
 			private readonly CraftingStation bench;
+			private readonly bool urgent;
+			private readonly float giveUpAt;
 			private float workUntil = -1f;
 
 			/// <summary>
@@ -428,9 +499,13 @@ namespace VikingVillages
 			/// </summary>
 			/// <param name="owner">The viking's life</param>
 			/// <param name="workbench">The workbench</param>
-			public GearJob(VillageLife owner, CraftingStation workbench) : base(owner)
+			/// <param name="first">Whether the repair came ahead of its other work or its bed (see FindUrgentGearWork), so
+			/// it leaves such repairs for UrgentGearRetry when it can't get there within UrgentGearGiveUp</param>
+			public GearJob(VillageLife owner, CraftingStation workbench, bool first = false) : base(owner)
 			{
 				bench = workbench;
+				urgent = first;
+				giveUpAt = Time.time + UrgentGearGiveUp;
 			}
 
 			/// <summary>
@@ -470,12 +545,33 @@ namespace VikingVillages
 				}
 				if (!life.GoToStation(dt, bench))
 				{
-					return(life.moveFailed);
+					bool late = (urgent && Time.time >= giveUpAt);
+					if (urgent && (late || life.moveFailed))
+					{
+						GiveUpUrgent(late);
+					}
+					return(late || life.moveFailed);
 				}
 				life.Face(bench.transform.position);
 				life.SetCrafting(Mathf.Max(1, bench.m_useAnimation));
 				workUntil = Time.time + GearRepairTime;
 				return(false);
+			}
+
+			/// <summary>
+			/// Leaves urgent repairs for UrgentGearRetry, so the viking goes on to its bed or its other work, and writes it to
+			/// the log in a test run or debug mode
+			/// </summary>
+			/// <param name="late">Whether its time to get there ran out, rather than its walk failing</param>
+			private void GiveUpUrgent(bool late)
+			{
+				life.nextUrgentGear = Time.time + UrgentGearRetry;
+				string why = (late ? "its time to get there ran out" : "its walk there failed");
+				TestLog.Count("Urgent gear repairs given up on, by why", why);
+				if (TestLog.On || Player.m_debugMode)
+				{
+					Plugin.Log.LogInfo("Repair first: " + life.LogName() + " gives up on repairing its gear at the " + Utils.GetPrefabName(bench.gameObject) + " at " + Coords.Of(bench.transform.position, "F1") + " for " + UrgentGearRetry.ToString("F0") + "s, as " + why);
+				}
 			}
 
 			/// <summary>
