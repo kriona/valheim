@@ -11,7 +11,8 @@ namespace VikingVillages
 	/// <remarks>
 	/// The shop trades any number of an item, not only whole sets, at a wandering merchant's prices (see TraderAmounts).
 	/// What the player buys is taken from the city's chests at once, and the Merchant carries the coins they pay as loot,
-	/// which they put away in a chest like any other. What the player sells they carry and put away the same way, paying
+	/// which they put away in a chest like any other - those the coin chests have no room for are gone, so a full treasury
+	/// never stops a sale (see KeepCoins). What the player sells they carry and put away the same way, paying
 	/// with the coins they carry first and then those in the chests. The player pays or hands over their side first, and
 	/// gets it back when the Merchant turns the trade down (see TraderWindow.ShopTraded). While the shop's window is open,
 	/// the player can buy back what they sold and sell back what they bought, for the coins it went for (see
@@ -254,7 +255,7 @@ namespace VikingVillages
 				{
 					why = "they paid " + paid + " coins rather than " + TraderAmounts.BuyCost(line.Set, line.Price, count);
 				}
-				else if (!ShopRoom(TraderTrade.CoinPrefab, paid))
+				else if (!ShopRoom(TraderTrade.CoinPrefab, StoresCoins(village, paid)))
 				{
 					why = "the Merchant has no slot for the coins";
 				}
@@ -347,7 +348,7 @@ namespace VikingVillages
 			{
 				why = "they paid " + paid + " coins rather than the " + sales.Cost(prefab, count) + " the shop paid them";
 			}
-			else if (why == null && !ShopRoom(TraderTrade.CoinPrefab, paid))
+			else if (why == null && !ShopRoom(TraderTrade.CoinPrefab, StoresCoins(village, paid)))
 			{
 				why = "the Merchant has no slot for the coins";
 			}
@@ -362,7 +363,7 @@ namespace VikingVillages
 			else
 			{
 				sales.Take(prefab, count);
-				KeepCoins(paid);
+				KeepCoins(paid, "bought back by players");
 				ItemDrop.ItemData item = ItemOf(prefab);
 				if (item != null)
 				{
@@ -479,7 +480,7 @@ namespace VikingVillages
 				Plugin.Log.LogWarning("City: " + LogName() + " was paid for " + title + " from " + VillageNames.Get(village) + "'s shop, but the shop sells no map " + mapId + " with a price, so the coins went nowhere");
 				return;
 			}
-			KeepCoins(map.Price);
+			KeepCoins(map.Price, "maps sold to players");
 			TestLog.Count("Sold to players", title);
 			GoldLedger.In(village, "sold to players", title, map.Price);
 			Plugin.Log.LogInfo(LogName() + " sold " + title + " from " + VillageNames.Get(village) + "'s shop to a player for " + map.Price + " coins");

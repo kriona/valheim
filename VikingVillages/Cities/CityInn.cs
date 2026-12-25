@@ -198,7 +198,7 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Uses a tavern's bed - renting it, when no one has it, no one is sleeping in it and the player rents no other
-		/// bed, for Rent coins paid into the city's treasury, or taken when the treasury isn't loaded or has no room, and
+		/// bed, for Rent coins paid into the city's treasury, those it can't take gone (see VillageLife.LoseCoins), and
 		/// making it the player's spawn point, lying down in it at once when it's time to sleep;
 		/// sleeping in it, once it's rented to them and is their spawn point, as the game's own bed does; or making it
 		/// their spawn point again. Runs on the player's own client
@@ -254,12 +254,8 @@ namespace VikingVillages
 			}
 			inventory.RemoveItem(coin.m_shared.m_name, Rent);
 			Village village = Village.Find(bed.transform.position);
-			List<Container> treasury = CityPlayerHouse.FreeTreasury(village);
-			bool paid = (CityPlayerHouse.Room(treasury, coin) >= Rent);
-			if (paid)
-			{
-				CityPlayerHouse.Pay(village, treasury, Rent, "a night in the tavern's bed");
-			}
+			int lost = CityPlayerHouse.Pay(village, CityPlayerHouse.FreeTreasury(village), Rent, "a night in the tavern's bed");
+			VillageLife.LoseCoins(village, lost, "a night in the tavern's bed");
 			double now = ZNet.instance.GetTimeSeconds();
 			long until = RentUntil(now, EnvMan.instance.m_dayLengthSec);
 			view.ClaimOwnership();
@@ -273,7 +269,7 @@ namespace VikingVillages
 			{
 				StoreGui.instance.m_buyEffects.Create(player.transform.position, Quaternion.identity);
 			}
-			Plugin.Log.LogInfo("City: " + player.GetPlayerName() + " rented the tavern bed at " + Coords.Of(bed.transform.position) + " in " + VillageNames.Get(village) + " for " + Rent + " coins until " + until + (paid ? ", paid into the treasury" : ", with the treasury not loaded or full, so the coins went nowhere"));
+			Plugin.Log.LogInfo("City: " + player.GetPlayerName() + " rented the tavern bed at " + Coords.Of(bed.transform.position) + " in " + VillageNames.Get(village) + " for " + Rent + " coins until " + until + ((lost == 0) ? ", paid into the treasury" : ", " + lost + " of them gone with the treasury not loaded, in use or full"));
 			// Renting it at night is going to bed, so the player lies down at once when they can sleep
 			if (EnvMan.CanSleep())
 			{

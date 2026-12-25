@@ -166,7 +166,7 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Sells a number of an item to a player, who paid for them - taking them out of the chests it's sold from (see
-		/// SoldFrom) and carrying the coins paid as loot (see KeepTraded) - when the chests still hold them
+		/// SoldFrom) and carrying the coins paid as loot (see KeepCoins) - when the chests still hold them
 		/// </summary>
 		/// <param name="prefab">The item's prefab</param>
 		/// <param name="count">How many</param>
@@ -178,7 +178,7 @@ namespace VikingVillages
 			{
 				return(false);
 			}
-			KeepCoins(paid);
+			KeepCoins(paid, "sold to players");
 			ItemDrop.ItemData item = ItemOf(prefab);
 			if (item != null)
 			{
@@ -304,15 +304,72 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Has the viking carry coins it was paid as loot, so it puts them away in a chest (see KeepTraded)
+		/// Has the viking carry coins its city was paid as loot, so it puts them away in a chest (see KeepTraded) - only
+		/// as many as the coin chests can take (see StoresCoins), the rest gone (see LoseCoins)
 		/// </summary>
 		/// <param name="count">How many</param>
-		private void KeepCoins(int count)
+		/// <param name="paidFor">What they were paid for, like "sold to players"</param>
+		/// <returns>How many are gone</returns>
+		private int KeepCoins(int count, string paidFor)
 		{
 			ItemDrop.ItemData coin = ItemOf(TraderTrade.CoinPrefab);
-			if (coin != null)
+			if (coin == null)
 			{
-				KeepTraded(coin, count);
+				return(0);
+			}
+			int kept = StoresCoins(village, count);
+			LoseCoins(village, count - kept, paidFor);
+			KeepTraded(coin, kept);
+			return(count - kept);
+		}
+
+		/// <summary>
+		/// Works out how many of some coins a city was paid its loaded coin chests can take, past those its vikings
+		/// already carry there (see CityTreasury.Stores) - counting the room in one someone has open too, since it's free
+		/// again soon. With no coin chest loaded here to tell by, or in a village that isn't a city, it's all of them
+		/// </summary>
+		/// <param name="village">The city</param>
+		/// <param name="coins">The coins</param>
+		/// <returns>How many</returns>
+		internal static int StoresCoins(Village village, int coins)
+		{
+			ItemDrop.ItemData coin = ((coins > 0 && village != null && village.IsCity()) ? ItemOf(TraderTrade.CoinPrefab) : null);
+			if (coin == null)
+			{
+				return(coins);
+			}
+			CityChests.Facts facts = CityChests.FactsOf(coin);
+			bool found = false;
+			int room = 0;
+			foreach (Container chest in VillageChests(village))
+			{
+				CityChests.Kept[] keeps = CityChests.KeepsOf(chest);
+				if (keeps != null && CityChests.KeptBy(keeps, facts) != null)
+				{
+					found = true;
+					room += CityChests.RoomIn(keeps, chest, coin);
+				}
+			}
+			return(found ? CityTreasury.Stores(coins, room, LootOnTheWay(village, TraderTrade.CoinPrefab)) : coins);
+		}
+
+		/// <summary>
+		/// Notes coins a city was paid that its coin chests have no room for, which are gone - they were never put in a
+		/// chest or a viking's hands, so there's nothing to take away
+		/// </summary>
+		/// <param name="village">The city</param>
+		/// <param name="count">How many</param>
+		/// <param name="paidFor">What they were paid for, like "sold to players"</param>
+		internal static void LoseCoins(Village village, int count, string paidFor)
+		{
+			if (count <= 0)
+			{
+				return;
+			}
+			GoldLedger.Out(village, "lost with the chests full", paidFor, count);
+			if (TestLog.On || Player.m_debugMode)
+			{
+				Plugin.Log.LogInfo("City: " + count + " coins paid to " + VillageNames.Get(village) + " are gone, with no room for them in its coin chests - " + paidFor);
 			}
 		}
 

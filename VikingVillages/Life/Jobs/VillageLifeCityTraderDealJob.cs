@@ -220,9 +220,10 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Settles the city's deal with the trader, on this client, which runs the trader too - taking what it sells out of
-		/// the city's chests and putting the coins it brings in them, then paying for what it buys from the coins the
-		/// Merchant carries and those in the chests and putting it in the chests that keep it. What doesn't fit in the
-		/// chests the Merchant carries off to put away (see KeepTraded)
+		/// the city's chests and putting the coins it brings in them, then paying for what it buys from the coins that
+		/// didn't fit and those in the chests and putting it in the chests that keep it. What's bought and doesn't fit in
+		/// the chests the Merchant carries off to put away (see KeepTraded), and so do the coins left over for a coin chest
+		/// someone has open, while those with no room in any are gone (see KeepCoins)
 		/// </summary>
 		/// <param name="merchant">The trader</param>
 		/// <returns>True when anything was traded</returns>
@@ -258,15 +259,11 @@ namespace VikingVillages
 				GoldLedger.In(village, "sold to traders", TestLog.ItemName(ware.Item), price);
 				soldParts.Add(sale.Value + " " + sale.Key + " for " + price);
 			}
-			int coinsCarried = 0;
-			if (earned > 0)
-			{
-				coinsCarried = earned - PutInCity(chests, TraderTrade.CoinPrefab, earned);
-				KeepCoins(coinsCarried);
-			}
+			// The coins that don't fit in the chests pay for what the city buys before any others
+			int loose = earned - PutInCity(chests, TraderTrade.CoinPrefab, StoresCoins(village, earned));
 			int paid = 0;
 			int bought = 0;
-			foreach (KeyValuePair<string, int> buy in CityBuys(chests, wares, merchant, 0))
+			foreach (KeyValuePair<string, int> buy in CityBuys(chests, wares, merchant, loose))
 			{
 				TraderTrade.Ware ware = wares[buy.Key];
 				ItemDrop.ItemData template = ItemOf(buy.Key);
@@ -282,12 +279,14 @@ namespace VikingVillages
 					missed.Add("buying " + count + " " + buy.Key + ", as the trader had too few");
 					continue;
 				}
-				if (!TakeCoins(chests, price))
+				int fromLoose = Mathf.Min(loose, price);
+				if (!TakeCoins(chests, price - fromLoose))
 				{
 					TraderTrade.ChangeStock(traderZdo, buy.Key, count);
 					missed.Add("buying " + count + " " + buy.Key + " for " + price + ", as the city was short of coins");
 					continue;
 				}
+				loose -= fromLoose;
 				int left = count - PutInCity(chests, buy.Key, count);
 				KeepTraded(template, left);
 				carriedOff += left;
@@ -302,8 +301,10 @@ namespace VikingVillages
 			{
 				ForgetGoalStep(village);
 			}
+			int coinsLost = KeepCoins(loose, "sold to traders");
+			int coinsCarried = loose - coinsLost;
 			ShowTradeEffects(merchant, sold > 0, bought > 0);
-			string extra = ((coinsCarried > 0) ? "; " + coinsCarried + " coins didn't fit in the chests, carried off to put away" : "") + ((carriedOff > 0) ? "; " + carriedOff + " of what was bought didn't fit in the chests, carried off to put away" : "") + ((missed.Count > 0) ? "; missed " + string.Join(", ", missed) : "");
+			string extra = ((coinsCarried > 0) ? "; " + coinsCarried + " coins didn't go in the chests, carried off to put away" : "") + ((coinsLost > 0) ? "; " + coinsLost + " coins the chests have no room for are gone" : "") + ((carriedOff > 0) ? "; " + carriedOff + " of what was bought didn't fit in the chests, carried off to put away" : "") + ((missed.Count > 0) ? "; missed " + string.Join(", ", missed) : "");
 			Plugin.Log.LogInfo("City: " + LogName() + " struck a deal with the trader in their shop at " + VillageNames.Get(village) + " - sold " + sold + " for " + earned + " coins" + ((soldParts.Count > 0) ? " (" + string.Join(", ", soldParts) + ")" : "") + ", bought " + bought + " for " + paid + " coins" + ((boughtParts.Count > 0) ? " (" + string.Join(", ", boughtParts) + ")" : "") + extra + ", leaving the city " + PurseCoins(chests) + " coins, keeping " + CityBuying.CoinReserve + " back for food and " + CitySpice.CoinReserve + " for spice");
 			TestLog.Count("City", (sold > 0 || bought > 0) ? "Merchant struck a deal with the trader" : "Merchant's deal with the trader came to nothing");
 			return(sold > 0 || bought > 0);

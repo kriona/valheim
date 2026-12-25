@@ -784,13 +784,27 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Checks whether vikings who may carry things out of a village carry out an item no chest takes - anything but a
+		/// city's coins (see CityTreasury.StaysInCity)
+		/// </summary>
+		/// <param name="village">The village</param>
+		/// <param name="item">The item</param>
+		/// <param name="carriesOut">Whether they may carry things out of the village now (see CarriesOut)</param>
+		/// <returns>True when they do</returns>
+		private static bool TakesOut(Village village, ItemDrop.ItemData item, bool carriesOut)
+		{
+			return(carriesOut && !CityTreasury.StaysInCity(village != null && village.IsCity(), PrefabNames.Of(item)));
+		}
+
+		/// <summary>
 		/// Checks whether a viking wants an item lying around the village - when the chests have room for any of it, since
 		/// it puts in as much as fits (see PutLoot), past what it and the village's other vikings already carry there - or
 		/// it's something the vikings don't use, which it carries out of the village when no chest takes it and it may
 		/// </summary>
 		/// <param name="item">The item</param>
 		/// <param name="chests">The village's chests the viking may use</param>
-		/// <param name="carriesOut">Whether it may carry things out of the village now (see CarriesOut)</param>
+		/// <param name="carriesOut">Whether it may carry the item out of the village now (see CarriesOut and
+		/// TakesOut)</param>
 		/// <param name="carried">How many of the item the viking carries as loot (see CarriedLootOf)</param>
 		/// <param name="coming">How many of the item others bring to the chests (see LootWithOthers)</param>
 		/// <param name="mayPutIn">Which of the chests the viking may put the item in (see PutInCheck), or null for all of
@@ -891,7 +905,7 @@ namespace VikingVillages
 		private int LootAmount(ItemDrop.ItemData item, int stack, bool anywhere, bool fromKill = false)
 		{
 			StoreKind kind = KindOf(item);
-			if ((kind == StoreKind.Other && !fromKill && CarriesOut()) || NeededToRebuild(item))
+			if ((kind == StoreKind.Other && !fromKill && TakesOut(village, item, CarriesOut())) || NeededToRebuild(item))
 			{
 				return(stack);
 			}

@@ -411,7 +411,7 @@ namespace VikingVillages
 		{
 			if (nview.IsOwner())
 			{
-				KeepCoins(Mathf.Min(coins, CityPlayerHouse.Price));
+				KeepCoins(Mathf.Min(coins, CityPlayerHouse.Price), "the Player House");
 			}
 		}
 

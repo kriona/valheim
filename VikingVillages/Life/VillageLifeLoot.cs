@@ -169,7 +169,7 @@ namespace VikingVillages
 					chests = UsableChests();
 					carriesOut = CarriesOut();
 				}
-				bool wanted = (CarryRoom(item, CarryLoot) > 0 && (WantsLoot(item, chests, carriesOut, CarriedLootOf(item), LootWithOthers(PrefabNames.Of(item)), PutInCheck(item, false)) || NeededToRebuild(item)));
+				bool wanted = (CarryRoom(item, CarryLoot) > 0 && (WantsLoot(item, chests, TakesOut(village, item, carriesOut), CarriedLootOf(item), LootWithOthers(PrefabNames.Of(item)), PutInCheck(item, false)) || NeededToRebuild(item)));
 				PerfLog.End(PerfLog.LifeGroup, "grabbing loot going by: weighing up", weighStart);
 				if (!wanted)
 				{
@@ -461,7 +461,7 @@ namespace VikingVillages
 				// vikings going for the same thing would each leave it to the other
 				string name = PrefabNames.Of(item);
 				int coming = LootWithOthers(name) + ((name != null) ? CountOf(fetched, name) : 0);
-				if (CarryRoom(item, CarryLoot) > 0 && (WantsLoot(item, chests, carriesOut, CarriedLootOf(item), coming, PutInCheck(item, anywhere)) || NeededToRebuild(item)))
+				if (CarryRoom(item, CarryLoot) > 0 && (WantsLoot(item, chests, TakesOut(village, item, carriesOut), CarriedLootOf(item), coming, PutInCheck(item, anywhere)) || NeededToRebuild(item)))
 				{
 					found.Add(new KeyValuePair<float, ZNetView>(Vector3.Distance(view.transform.position, transform.position), view));
 					listed.Add(view);

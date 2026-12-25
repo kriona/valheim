@@ -287,7 +287,7 @@ namespace VikingVillages
 			if (!wants.TryGetValue(key, out bool want))
 			{
 				// What it carries itself counts among what's on its way, so the answer is the same for the whole village
-				want = WantsLoot(item, chests, carriesOut, 0, LootOnTheWay(village, name));
+				want = WantsLoot(item, chests, TakesOut(village, item, carriesOut), 0, LootOnTheWay(village, name));
 				wants[key] = want;
 			}
 			return(want);

@@ -66,6 +66,44 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Works out how many of some coins a city was paid its coin chests can take, past those its vikings already carry
+		/// there
+		/// </summary>
+		/// <param name="coins">The coins it was paid</param>
+		/// <param name="room">How many the coin chests have room for</param>
+		/// <param name="coming">How many its vikings carry there</param>
+		/// <returns>How many, from none to all of them</returns>
+		internal static int Stores(int coins, int room, int coming)
+		{
+			return(System.Math.Max(0, System.Math.Min(coins, room - coming)));
+		}
+
+		/// <summary>
+		/// Works out how many of the coins a viking brings home from a quest a city has no use for - those its coin chests
+		/// can't take, but never more than the quest earned, since the rest are coins it took along from the chests
+		/// </summary>
+		/// <param name="brought">The coins it brings home</param>
+		/// <param name="stored">How many of them the coin chests can take (see Stores)</param>
+		/// <param name="spent">The coins it took along and used</param>
+		/// <returns>How many</returns>
+		internal static int LostOfQuest(int brought, int stored, int spent)
+		{
+			return(System.Math.Max(0, System.Math.Min(brought - stored, brought - spent)));
+		}
+
+		/// <summary>
+		/// Checks whether an item is never carried out of a village to be thrown away - a city's coins, which lie where
+		/// they are until a coin chest has room for them
+		/// </summary>
+		/// <param name="city">Whether the village is a city</param>
+		/// <param name="prefab">The item's prefab name, or null</param>
+		/// <returns>True when it isn't</returns>
+		internal static bool StaysInCity(bool city, string prefab)
+		{
+			return(city && prefab == ResourceBook.Coins);
+		}
+
+		/// <summary>
 		/// Works out how many of a treasure a city sells of what its chests hold - all but KeptEach of the treasures the
 		/// Shop keeps, and all of any other
 		/// </summary>

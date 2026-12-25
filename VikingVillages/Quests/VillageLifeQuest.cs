@@ -1090,7 +1090,8 @@ namespace VikingVillages
 		/// quest, its tool is worn to what it has left, its torches burn down for as long as it held one out (see
 		/// BurnQuestTorches), what it found is carried to put away but for a boss's drop, which goes into the village's
 		/// hidden store (see BossStore), the pockets it bought from Haldor are sewn in, its health is set and its skills
-		/// rise - noting the coins it earned or spent out there for the test log's gold ledger (see GoldLedger.Quest)
+		/// rise - noting the coins it earned or spent out there for the test log's gold ledger (see GoldLedger.Quest).
+		/// Coins a city's quest earned that its coin chests have no room for are gone (see CityTreasury.LostOfQuest)
 		/// </summary>
 		/// <param name="outcome">How it went</param>
 		private void PlayOut(QuestOutcome outcome)
@@ -1098,6 +1099,7 @@ namespace VikingVillages
 			Inventory inventory = humanoid.GetInventory();
 			int coinsSpent = 0;
 			int coinsBrought = 0;
+			int coinsLost = 0;
 			foreach (KeyValuePair<string, int> used in outcome.Used)
 			{
 				if (GoldLedger.IsCoins(used.Key))
@@ -1157,6 +1159,9 @@ namespace VikingVillages
 					count--;
 					TestLog.Count("Brought home from quests", found.Key);
 				}
+				int lost = (GoldLedger.IsCoins(found.Key) ? CityTreasury.LostOfQuest(count, StoresCoins(village, count), coinsSpent) : 0);
+				count -= lost;
+				coinsLost += lost;
 				ItemDrop.ItemData template = ItemOf(found.Key);
 				int carried = ((template != null && count > 0) ? Carry(template, count, CarryLoot) : 0);
 				TestLog.Count("Brought home from quests", found.Key, carried);
@@ -1170,7 +1175,8 @@ namespace VikingVillages
 					coinsBrought += carried;
 				}
 			}
-			GoldLedger.Quest(village, outcome.Kind.ToString(), coinsSpent, coinsBrought);
+			GoldLedger.Quest(village, outcome.Kind.ToString(), coinsSpent, coinsBrought + coinsLost);
+			LoseCoins(village, coinsLost, "earned on " + outcome.Kind);
 			inventory.Changed();
 			// Its max health follows the foods it came home with before its health is set as a share of it
 			body.Food.UpdateMaxHealth();

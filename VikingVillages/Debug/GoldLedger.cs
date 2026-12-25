@@ -13,10 +13,11 @@ namespace VikingVillages
 	/// It notes the coins that change hands on this client: trading with traders, the city shop's trades with players,
 	/// the Dvergr envoy's deal, the tavern's rent and the Player House's price, what each quest earned or spent once its
 	/// vikings are home, coins the vikings pick up outside the village, and what the local player moves in or out of a
-	/// village chest or drops and picks up in it (see ResourceLedger). The day's line sets them against the change in the
-	/// coins the village holds (see VillageLife.HoldingsOf) - what's left over, "not noted", is coins carried off on
-	/// quests still under way or brought home from them, coins dropped in the village by kills, and another player's
-	/// moves
+	/// village chest or drops and picks up in it (see ResourceLedger). What a city was paid with no room for it in its
+	/// coin chests comes in whole and goes out again as "lost with the chests full" (see VillageLife.LoseCoins). The
+	/// day's line sets them against the change in the coins the village holds (see VillageLife.HoldingsOf) - what's left
+	/// over, "not noted", is coins carried off on quests still under way or brought home from them, coins dropped in the
+	/// village by kills, and another player's moves
 	/// </remarks>
 	internal static class GoldLedger
 	{

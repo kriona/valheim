@@ -604,7 +604,7 @@ namespace VikingVillages
 				{
 					return(life.WantsKillLoot(item, chests, carried, mayPutIn));
 				}
-				return(WantsLoot(item, chests, life.CarriesOut(), carried, life.LootWithOthers(PrefabNames.Of(item)), mayPutIn) || life.NeededToRebuild(item));
+				return(WantsLoot(item, chests, TakesOut(life.village, item, life.CarriesOut()), carried, life.LootWithOthers(PrefabNames.Of(item)), mayPutIn) || life.NeededToRebuild(item));
 			}
 
 			/// <summary>
@@ -664,8 +664,9 @@ namespace VikingVillages
 			/// while it may not leave (see HoldOn), and while there's nowhere to drop it or still danger where it last turned
 			/// back (see DumpDangerStays), for up to DumpGiveUpTime seconds before it puts it down where it stands. A city
 			/// viking whose profession keeps it in the city puts it down where it stands, for one who may leave to carry out,
-			/// as it does wood or food no chest has room for. At night inside its city's walls it holds on to what only a
-			/// chest outside them takes until the morning (see WaitsForMorning)
+			/// as it does wood or food no chest has room for, and any city viking puts down coins, to lie there until a coin
+			/// chest has room (see TakesOut). At night inside its city's walls it holds on to what only a chest outside them
+			/// takes until the morning (see WaitsForMorning)
 			/// </summary>
 			/// <param name="dt">Seconds since the AI's last update</param>
 			/// <param name="carried">The loot it carries</param>
@@ -742,6 +743,11 @@ namespace VikingVillages
 						// Ammo the village's archers shoot they carry as spares, and only what's past that is thrown away
 						if (life.GiveSpareAmmo(carried))
 						{
+							return(NextCarried() == null);
+						}
+						if (!TakesOut(life.village, carried, true))
+						{
+							life.PutDownLoot(false, "no chest has room for it, and it stays in the city", life.DescribeKeepers(carried), carried);
 							return(NextCarried() == null);
 						}
 						// A city viking whose profession keeps it in the city never may carry it out, so it leaves it where it

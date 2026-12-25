@@ -515,7 +515,8 @@ namespace VikingVillages
 		/// have its price on them, the lower of what they were shown and what it costs now - paying the coins into the
 		/// treasury and making its doors and chests theirs, with the Jarl saying how it went and the trader's buy sound on
 		/// a sale. The Jarl puts away the coins that don't go in a chest here, like those for one someone has open (see
-		/// VillageLife.TakeHouseCoins). Runs on the player's own client
+		/// VillageLife.TakeHouseCoins), and those no chest has room for are gone (see VillageLife.LoseCoins). Runs on the
+		/// player's own client
 		/// </summary>
 		/// <param name="village">The city</param>
 		/// <param name="viking">The viking asked</param>
@@ -558,10 +559,14 @@ namespace VikingVillages
 				return(true);
 			}
 			int carried = 0;
+			int lost = 0;
 			if (price > 0)
 			{
 				inventory.RemoveItem(item.m_shared.m_name, price);
-				carried = Pay(village, FreeTreasury(village), price, "the Player House");
+				int left = Pay(village, FreeTreasury(village), price, "the Player House");
+				carried = VillageLife.StoresCoins(village, left);
+				lost = left - carried;
+				VillageLife.LoseCoins(village, lost, "the Player House");
 				if (carried > 0)
 				{
 					viking.GetComponent<VillageLife>().TakeHouseCoins(carried);
@@ -581,7 +586,7 @@ namespace VikingVillages
 			{
 				StoreGui.instance.m_buyEffects.Create(StoreGui.instance.transform.position, Quaternion.identity);
 			}
-			Plugin.Log.LogInfo("City: " + name + " bought the Player House at " + Coords.Of(house.Center) + " in " + VillageNames.Get(village) + " for " + price + " coins, " + carried + " of them left for the Jarl to put away, taking " + handed + " of its pieces, " + stocked);
+			Plugin.Log.LogInfo("City: " + name + " bought the Player House at " + Coords.Of(house.Center) + " in " + VillageNames.Get(village) + " for " + price + " coins, " + carried + " of them left for the Jarl to put away and " + lost + " gone with no room for them, taking " + handed + " of its pieces, " + stocked);
 			return(true);
 		}
 
@@ -901,8 +906,9 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Puts coins a player paid into the treasury's chests, as many as each has room for, taking each over to change
-		/// what it holds, and notes them all for the test log's gold ledger (see GoldLedger)
+		/// Puts coins a player paid into the treasury's chests, as many as each has room for, leaving room for those the
+		/// city's vikings already carry there (see VillageLife.StoresCoins), taking each over to change what it holds, and
+		/// notes them all for the test log's gold ledger (see GoldLedger)
 		/// </summary>
 		/// <param name="village">The city</param>
 		/// <param name="chests">Its chests no one has open (see FreeTreasury)</param>
@@ -912,6 +918,9 @@ namespace VikingVillages
 		internal static int Pay(Village village, List<Container> chests, int coins, string paidFor)
 		{
 			GoldLedger.In(village, "paid by players", paidFor, coins);
+			int stores = VillageLife.StoresCoins(village, coins);
+			int over = coins - stores;
+			coins = stores;
 			ItemDrop.ItemData coin = CoinData();
 			foreach (Container chest in chests)
 			{
@@ -933,7 +942,7 @@ namespace VikingVillages
 					break;
 				}
 			}
-			return(coins);
+			return(coins + over);
 		}
 
 		/// <summary>

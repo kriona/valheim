@@ -568,7 +568,7 @@ NPC. Stays in the city, is married, sleeps in the Shop's house.
   - Go on Sell and Buy quests
 - Shop chests:
   - 2 chests of treasure: rubies, amber, amber pearls and silver necklaces (keeping 10 of each, selling the rest), and ✅protection and battle idols, surtling cores and fuling totems, sold to any Wandering Trader who buys them (a Plains trader buys fuling totems, for 100 coins) but for 5 surtling cores, kept for a celebration's finale and for building back a smelter, kiln or blast furnace. Full, with the coin chests full too, no more quests go out only for treasure (burial chamber raids still go for yellow mushrooms). Full with the coin chests not full, the Merchant goes on a Sell quest
-  - 3 chests of coins - starting with 1 stack. Once 1 chest is full, about 24,000 coins, no more quests go out to gather coins; once all 3 are full, no more Sell quests go out either
+  - 3 chests of coins - starting with 1 stack. Once 1 chest is full, about 24,000 coins, no more quests go out to gather coins; once all 3 are full, no more Sell quests go out either. The city still sells to players and traders then, and the coins with no room are gone
   - 1 chest for misc: 2 Celebratory Caps, 2 Tankards, delivered food, and the fireworks and a finale's thunderstone until they're needed
 
 ### Smith
