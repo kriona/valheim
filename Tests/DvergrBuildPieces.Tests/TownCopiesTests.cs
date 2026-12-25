@@ -32,13 +32,25 @@ namespace DvergrBuildPieces.Tests
 			return(DvergrPieces.Kinds.Where(kind => kind.Town).ToList());
 		}
 
+		/// <summary>
+		/// Checks that a curved wall's two ways of facing share one copy, named without either, for each height
+		/// </summary>
+		[Fact]
+		public void CurvedWallsHaveOneCopyForBothFacings()
+		{
+			List<DvergrPieces.Kind> walls = Copies().Where(kind => kind.CurveSide != 0 && !kind.Beam).ToList();
+			Assert.Equal(new[] { "DvergrTownWallCurved", "DvergrTownWallHalfCurved", "DvergrTownWallQuarterCurved" }, walls.Select(kind => kind.PrefabName));
+			Assert.Equal(new[] { "Dvergr Town Wall Curved", "Dvergr Town Wall Half Curved", "Dvergr Town Wall Quarter Curved" }, walls.Select(kind => kind.DisplayName));
+			Assert.All(DvergrPieces.Kinds.Where(kind => kind.CurveSide < 0), kind => Assert.False(kind.Town));
+		}
+
 		[Fact]
 		public void EveryDvergrWoodPieceHasATanOne()
 		{
 			List<string> names = DvergrPieces.Kinds.Select(kind => kind.DisplayName).ToList();
 			foreach (DvergrPieces.Kind kind in DvergrPieces.Kinds.Where(kind => !kind.OffHammer && kind.Group != DvergrPieces.TanGroup && kind.PrefabName.StartsWith("DvergrWood")))
 			{
-				Assert.True(kind.TownPiece != null || names.Contains(kind.DisplayName.Replace("Dvergr Wood", "Dvergr Town")), kind.PrefabName);
+				Assert.True(kind.TownPiece != null || names.Contains(kind.DisplayName.Replace("Dvergr Wood", "Dvergr Town").Replace(" (Smooth Inside)", "").Replace(" (Smooth Outside)", "")), kind.PrefabName);
 			}
 		}
 
@@ -86,7 +98,7 @@ namespace DvergrBuildPieces.Tests
 		public void SkinsStayWhatWorldsHold()
 		{
 			Assert.Equal(101, DvergrPieces.Kinds.Single(kind => kind.PrefabName == "DvergrTownBeam").Skin);
-			Assert.Equal(110, DvergrPieces.Kinds.Single(kind => kind.PrefabName == "DvergrTownWallCurvedInside").Skin);
+			Assert.Equal(110, DvergrPieces.Kinds.Single(kind => kind.PrefabName == "DvergrTownWallCurved").Skin);
 			Assert.Equal(172, DvergrPieces.Kinds.Single(kind => kind.PrefabName == "DvergrTownSpiralStairsBaseRight").Skin);
 			Assert.All(DvergrPieces.Kinds.Where(kind => !kind.Town), kind => Assert.True(kind.Skin + 1 < TownCopies.SkinOffset, kind.PrefabName));
 		}
@@ -95,7 +107,7 @@ namespace DvergrBuildPieces.Tests
 		public void TanPiecesFollowTheDvergrWoodOrderWithTheRestLast()
 		{
 			List<string> order = TownCopies.Order(DvergrPieces.Kinds, DvergrPieces.TanGamePieces);
-			List<string> matching = DvergrPieces.Kinds.Where(kind => !kind.OffHammer && kind.Group != DvergrPieces.TanGroup && kind.PrefabName.StartsWith("DvergrWood")).Select(kind => kind.TownPiece ?? kind.PrefabName.Replace("DvergrWood", "DvergrTown")).ToList();
+			List<string> matching = DvergrPieces.Kinds.Where(kind => !kind.OffHammer && kind.Group != DvergrPieces.TanGroup && kind.CurveSide >= 0 && kind.PrefabName.StartsWith("DvergrWood")).Select(kind => kind.TownPiece ?? kind.PrefabName.Replace("DvergrWood", "DvergrTown").Replace("Inside", "")).ToList();
 			Assert.Equal(matching, order.Take(matching.Count));
 			Assert.Equal(new[] { "DvergrWoodWall4x4", "DvergrWoodPoleLarge", "DvergrWoodBeamLarge", "piece_dvergr_stake_wall", "piece_dvergr_sharpstakes" }, order.Skip(matching.Count));
 			Assert.Equal(order.IndexOf("DvergrTownStairs") + 1, order.IndexOf("piece_dvergr_spiralstair"));

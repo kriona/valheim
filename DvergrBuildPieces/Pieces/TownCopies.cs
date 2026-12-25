@@ -5,7 +5,8 @@ namespace DvergrBuildPieces
 {
 	/// <summary>
 	/// Makes the Dvergr Town pieces - a copy of each Dvergr wood piece in the Dvergr towns' tan wood, leaving out those
-	/// that already come in it (see DvergrPieces.Kind.TownPiece)
+	/// that already come in it (see DvergrPieces.Kind.TownPiece). The towns' boards look the same from both faces, so a
+	/// curved wall gets one copy for its two ways of facing, which is either of them depending on how it's turned
 	/// </summary>
 	internal static class TownCopies
 	{
@@ -16,6 +17,12 @@ namespace DvergrBuildPieces
 		private const string TownPrefab = "DvergrTown";
 		private const string WoodName = "Dvergr Wood ";
 		private const string TownName = "Dvergr Town ";
+
+		/// <summary>
+		/// How the prefab name and the name of a curved wall facing inside end, which its copy's leave out
+		/// </summary>
+		private const string InsidePrefab = "Inside";
+		private const string InsideName = " (Smooth Inside)";
 
 		/// <summary>
 		/// What's added to a Dvergr wood piece's skin for its copy's, which never changes since the world's ZDOs hold the
@@ -107,17 +114,29 @@ namespace DvergrBuildPieces
 		/// <returns>The name</returns>
 		private static string CopyName(DvergrPieces.Kind kind)
 		{
-			return(TownPrefab + kind.PrefabName.Substring(WoodPrefab.Length));
+			return(TownPrefab + WithoutEnd(kind.PrefabName.Substring(WoodPrefab.Length), InsidePrefab));
 		}
 
 		/// <summary>
-		/// Checks whether a piece gets a copy - a Dvergr wood piece on the hammer that isn't tan already
+		/// Leaves an ending out of a name
+		/// </summary>
+		/// <param name="name">The name</param>
+		/// <param name="end">The ending</param>
+		/// <returns>The name up to the ending, or all of it when it ends another way</returns>
+		private static string WithoutEnd(string name, string end)
+		{
+			return(name.EndsWith(end, StringComparison.Ordinal) ? name.Substring(0, name.Length - end.Length) : name);
+		}
+
+		/// <summary>
+		/// Checks whether a piece gets a copy - a Dvergr wood piece on the hammer that isn't tan already, or a curved wall
+		/// facing outside, whose copy would be the one facing inside turned around
 		/// </summary>
 		/// <param name="kind">The piece</param>
 		/// <returns>True when it does</returns>
 		private static bool IsCopied(DvergrPieces.Kind kind)
 		{
-			return(!kind.OffHammer && kind.Group != DvergrPieces.TanGroup && kind.DisplayName != null && kind.DisplayName.StartsWith(WoodName, StringComparison.Ordinal));
+			return(!kind.OffHammer && kind.CurveSide >= 0 && kind.Group != DvergrPieces.TanGroup && kind.DisplayName != null && kind.DisplayName.StartsWith(WoodName, StringComparison.Ordinal));
 		}
 
 		/// <summary>
@@ -129,7 +148,7 @@ namespace DvergrBuildPieces
 		{
 			DvergrPieces.Kind copy = kind.Clone();
 			copy.PrefabName = CopyName(kind);
-			copy.DisplayName = TownName + kind.DisplayName.Substring(WoodName.Length);
+			copy.DisplayName = TownName + WithoutEnd(kind.DisplayName.Substring(WoodName.Length), InsideName);
 			copy.Group = DvergrPieces.TanGroup;
 			copy.Skin = kind.Skin + SkinOffset;
 			copy.Town = true;
