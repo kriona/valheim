@@ -190,6 +190,7 @@ namespace VikingVillages
 			{ "DvergerMageFire", "dvergr" },
 			{ "DvergerMageIce", "dvergr" },
 			{ "DvergerMageSupport", "dvergr" },
+			{ "DvergerMageAshlands", "dvergr" },
 			{ "Charred_Archer", "charred" },
 			{ "Charred_Archer_Fader", "charred" },
 			{ "Charred_Mage", "charred" },

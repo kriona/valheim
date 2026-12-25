@@ -350,12 +350,13 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Checks whether it's of the Ashlands - the Ashlands' rogue, or one standing there - for its lines
+		/// Checks whether it's of the Ashlands - the Ashlands' rogue or mage, or one standing there - for its lines
 		/// </summary>
 		/// <returns>True when it is</returns>
 		private bool FromAshlands()
 		{
-			return(Utils.GetPrefabName(gameObject) == Envoy.AshlandsRoguePrefab || Heightmap.FindBiome(transform.position) == Heightmap.Biome.AshLands);
+			string prefab = Utils.GetPrefabName(gameObject);
+			return(prefab == Envoy.AshlandsRoguePrefab || prefab == AshlandsMage.PrefabName || Heightmap.FindBiome(transform.position) == Heightmap.Biome.AshLands);
 		}
 	}
 }

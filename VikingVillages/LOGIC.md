@@ -1169,6 +1169,28 @@ Word of what you do gets around, and PC and NPC Vikings pass it on - each piece 
 - Each Dvergr keeps their name and the players they've told it to, up to 64 - telling a 65th forgets the one they told longest ago. Players who haven't talked to them see the game's name
 - After that they answer with a line of their own, chatty and grumbling like the game's own lines, about the Mistlands or the Ashlands where they are, and say they're busy in a fight. A Dvergr envoy's answer with the envoy's lines (see [Dvergr Envoys](DIALOG.md#dvergr-envoys) in DIALOG.md), a Dvergr traveler with a traveler's (see [Dvergr Travelers](DIALOG.md#dvergr-travelers) in DIALOG.md), and a city's Ambassador keeps their name, their kind of mage and the players who know them from one visit to the next, until they die (see [In a City](EVENTS.md#in-a-city-2) in EVENTS.md)
 
+### Ashlands Mages
+
+The Ashlands' Dvergr have mages too, with the red hair or beard of the Ashlands' rogues and their 1,000 health. Where a Mistlands mage keeps to fire, ice or support, an Ashlands mage casts all of these:
+
+| Spell | Cast at | Range | Again after | What it does |
+| --- | --- | --- | --- | --- |
+| Fireball | An enemy | 15 m | 6 s | 247 fire, and the same burning ground a Mistlands mage's leaves |
+| Icebolt | An enemy | 15 m | 6 s | 380 frost |
+| Nova | Enemies around them | 7 m | 7 s | 285 frost within 5 m |
+| Lightning | An enemy | 10 m | 8 s | The Dundr's 12 bolts of 20 lightning |
+| Roots | An enemy | 15 m | 30 s | Three of the Staff of the Wild's roots, which hold enemies and hit them for 70 blunt and 40 poison, for about 24 s |
+| Mistile | An enemy | 15 m, or 50 m at a city | 35 s | A Mistlands support mage's |
+| Heal | A hurt friend | 15 m | 10 s | A Mistlands support mage's, 400 health over 4 s |
+| War blessing | A friend | 15 m | 45 s | A Mistlands support mage's, 20% more damage for 20 s |
+
+- Their fireball, icebolt and nova hit 1.9 times as hard as a Mistlands mage's, as the Ashlands' rogue's crossbow does next to the Mistlands' rogue's
+- They wait at least 4 seconds between casts, and pick at random among the spells that are ready and in range, the war blessing first
+- They don't cast a spell when all its damage is of kinds the enemy is immune or very resistant to, so they never cast fireballs at the Charred
+- Their roots are on the Dvergr's side, and turn on a player only when the mage has
+- Each wears one of the Mistlands mages' suits with its staff
+- They come with the Dvergr envoy to a Mistlands city (see [In a City](EVENTS.md#in-a-city-2) in EVENTS.md), and nowhere else. The console's `spawn DvergerMageAshlands` makes one
+
 ## Dvergr Vikings
 
 Some Vikings have taken work with the Dvergr in the Mistlands and the Ashlands. A Dvergr Viking is a Viking in the Dvergr's pay, who keeps to their outposts and patrols and never joins a village. One hired in the Ashlands - at the Dvergr's tower in the ruins there, or with an Ashlands Dvergr patrol - is a Viking of the Ashlands, and one hired anywhere else a Viking of the Mistlands, and they come with the Dvergr envoys to villages of each (see [EVENTS.md](EVENTS.md#dvergr-envoy)).
