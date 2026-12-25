@@ -10,8 +10,8 @@ namespace DvergrBuildPieces
 	/// <summary>
 	/// Puts every Dvergr piece on the hammer in a Dvergr category of its own - the Dvergr wood pieces, the game's Dvergr
 	/// pieces and those other mods add, found by "dvergr" or "dverger" in their prefab names. Jotunn shows the category
-	/// as a tag in the build menu, or a tab in the game's old one, so without Jotunn the pieces stay where they are. The
-	/// category is there only while the Dvergr wood pieces are buildable
+	/// as a tag in the build menu, or a tab in the game's old one. Without Jotunn the pieces stay in their categories and
+	/// DvergrTag lists them. The category is there only while the Dvergr wood pieces are buildable
 	/// </summary>
 	/// <remarks>
 	/// The category is Jotunn's, made through PieceManager.AddPieceCategory by reflection, so the mod doesn't need Jotunn.
@@ -25,7 +25,7 @@ namespace DvergrBuildPieces
 		/// </summary>
 		public const string JotunnGuid = "com.jotunn.jotunn";
 		private const string PieceManagerType = "Jotunn.Managers.PieceManager";
-		private const string CategoryName = "Dvergr";
+		internal const string CategoryName = "Dvergr";
 
 		/// <summary>
 		/// What a piece's prefab name holds to be a Dvergr piece, in lower case - the game spells it both ways, and its
@@ -107,6 +107,15 @@ namespace DvergrBuildPieces
 			}
 			string lower = prefabName.ToLowerInvariant();
 			return(Array.Exists(DvergrNames, (string name) => lower.Contains(name)));
+		}
+
+		/// <summary>
+		/// Checks whether Jotunn shows the category
+		/// </summary>
+		/// <returns>True when it made it</returns>
+		public static bool IsShownByJotunn()
+		{
+			return(Category() != null);
 		}
 
 		/// <summary>

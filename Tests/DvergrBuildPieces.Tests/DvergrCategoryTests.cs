@@ -18,6 +18,15 @@ namespace DvergrBuildPieces.Tests
 			Assert.True(DvergrCategory.IsDvergr(prefab));
 		}
 
+		/// <summary>
+		/// Checks that the Dvergr tag's ID is none of the game's tags', which are their places in the game's list
+		/// </summary>
+		[Fact]
+		public void TagIdIsNoneOfTheGames()
+		{
+			Assert.True(DvergrTag.Id >= System.Enum.GetValues(typeof(Piece.UsageTagFlags)).Length);
+		}
+
 		[Theory]
 		[InlineData("wood_pole")]
 		[InlineData("piece_chair03")]
