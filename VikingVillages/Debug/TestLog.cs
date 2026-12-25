@@ -1189,6 +1189,7 @@ namespace VikingVillages
 			frameTime = 0f;
 			worstFrame = 0f;
 			hitches = 0;
+			Guarded(WriteSounds);
 			long[] parts = new long[SnapshotParts.Length];
 			int part = 0;
 			long at = System.Diagnostics.Stopwatch.GetTimestamp();
@@ -1267,6 +1268,20 @@ namespace VikingVillages
 			WriteInfo("Timing: snapshot took " + DescribeSnapshotTime(at - started, SnapshotParts, parts, frequency));
 			WriteInfo("Timing: snapshot's villages took " + DescribeSnapshotTime(parts[System.Array.IndexOf(SnapshotParts, "villages")], SnapshotClock.VillageParts, villageParts, frequency));
 			WriteInfo("Timing: snapshot's vikings took " + DescribeSnapshotTime(parts[System.Array.IndexOf(SnapshotParts, "vikings")], SnapshotClock.VikingParts, vikingParts, frequency));
+		}
+
+		/// <summary>
+		/// Writes how many entries the game's list of looping sounds holds and how many different sounds they are, which
+		/// match while each is listed once (see LoopingSoundPatch)
+		/// </summary>
+		private static void WriteSounds()
+		{
+			if (AudioMan.instance == null)
+			{
+				return;
+			}
+			List<ZSFX> sounds = AudioMan.instance.m_loopingSfx;
+			WriteInfo("Perf: the game's list of looping sounds holds " + sounds.Count + " entries for " + new HashSet<ZSFX>(sounds).Count + " different sounds");
 		}
 
 		/// <summary>
