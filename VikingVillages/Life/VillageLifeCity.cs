@@ -567,7 +567,7 @@ namespace VikingVillages
 		/// or the one it works at today (see DayProfession), in its work time (see CityChores) - and only the fields
 		/// while it's working late (see CityLateWork.LateChore), none for a Farm Guard working late waiting for its Farmers
 		/// to go back out (see GuardWaitsInside), and only the fields or the honey on the Harvest Festival's morning (see
-		/// FestivalSkips)
+		/// FestivalSkips) - timed for the test log's PerfLog, since it's asked of every chore as a viking looks for work
 		/// </summary>
 		/// <param name="chore">The chore</param>
 		/// <returns>True when it does</returns>
@@ -577,6 +577,19 @@ namespace VikingVillages
 			{
 				return(true);
 			}
+			long start = PerfLog.Start();
+			bool lets = CityLetsNow(chore);
+			PerfLog.End(PerfLog.FindGroup, "whether the city lets it do a chore", start);
+			return(lets);
+		}
+
+		/// <summary>
+		/// Checks whether a city's viking takes on a chore now, for CityLets
+		/// </summary>
+		/// <param name="chore">The chore</param>
+		/// <returns>True when it does</returns>
+		private bool CityLetsNow(CityChores.Chore chore)
+		{
 			CitySchedule.Activity? activity = CityActivity();
 			if (!activity.HasValue || (workingLate && (!CityLateWork.LateChore(CityProfessions.Of(nview.GetZDO()), chore) || GuardWaitsInside())) || FestivalSkips(chore))
 			{

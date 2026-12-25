@@ -1247,8 +1247,12 @@ namespace VikingVillages
 			{
 				return(index.Members);
 			}
+			// Kept out of ModGroup even in a scan spread over frames, since it runs inside a section of that group's, whose
+			// total would count it twice
+			long start = PerfLog.Start();
 			index = new HouseIndex { Noted = noted, Houses = houses, Members = HouseMembers(houses, records, HousePieceReach) };
 			kept[id] = index;
+			PerfLog.End(PerfLog.FindGroup, "which house each noted piece is in", start);
 			return(index.Members);
 		}
 

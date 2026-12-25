@@ -78,9 +78,11 @@ namespace VikingVillages
 		private static readonly Dictionary<(string Group, string Name), Section> sections = new Dictionary<(string Group, string Name), Section>();
 
 		/// <summary>
-		/// How many sections a slow update's line names at most, the slowest (see TraceNote)
+		/// How many sections a slow update's line names at most, the slowest, and the least time one of them takes to be
+		/// named, in milliseconds - the rest are only counted (see TraceNote)
 		/// </summary>
-		internal const int TraceMost = 6;
+		internal const int TraceMost = 20;
+		internal const double TraceLeast = 0.1;
 
 		/// <summary>
 		/// The time each section took, and how many times it ran, inside the one object's update being traced (see
@@ -120,13 +122,16 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Describes the slowest sections an update took its time in, for its slow line - each with its milliseconds and,
-		/// when it ran more than once, how many times. A section can sit inside another, so their times overlap
+		/// when it ran more than once, how many times - then how many more there were and the time they took in all, so
+		/// many small ones adding up show. A section can sit inside another, so their times overlap
 		/// </summary>
 		/// <param name="all">The sections noted inside the update, by group and name</param>
 		/// <param name="frequency">Stopwatch ticks a second</param>
 		/// <param name="most">How many sections to name at most</param>
+		/// <param name="least">The least time a section takes to be named, in milliseconds - the slowest is named
+		/// whatever it took</param>
 		/// <returns>The words, starting with " - ", or nothing when no section was noted</returns>
-		internal static string TraceNote(Dictionary<(string Group, string Name), (long Ticks, int Calls)> all, long frequency, int most)
+		internal static string TraceNote(Dictionary<(string Group, string Name), (long Ticks, int Calls)> all, long frequency, int most, double least)
 		{
 			if (all.Count == 0 || most <= 0)
 			{
@@ -135,10 +140,22 @@ namespace VikingVillages
 			List<KeyValuePair<(string Group, string Name), (long Ticks, int Calls)>> sorted = new List<KeyValuePair<(string Group, string Name), (long Ticks, int Calls)>>(all);
 			sorted.Sort((KeyValuePair<(string Group, string Name), (long Ticks, int Calls)> a, KeyValuePair<(string Group, string Name), (long Ticks, int Calls)> b) => b.Value.Ticks.CompareTo(a.Value.Ticks));
 			List<string> parts = new List<string>();
-			for (int i = 0; i < sorted.Count && i < most; i++)
+			long restTicks = 0L;
+			int rest = 0;
+			for (int i = 0; i < sorted.Count; i++)
 			{
 				(long ticks, int calls) = sorted[i].Value;
+				if (i >= most || (i > 0 && ticks * 1000.0 / frequency < least))
+				{
+					restTicks += ticks;
+					rest++;
+					continue;
+				}
 				parts.Add(sorted[i].Key.Group + ": " + sorted[i].Key.Name + " " + Milliseconds((double)ticks / frequency) + "ms" + ((calls > 1) ? " (" + calls + " times)" : ""));
+			}
+			if (rest > 0)
+			{
+				parts.Add("and " + rest + " more, " + Milliseconds((double)restTicks / frequency) + "ms in all");
 			}
 			return(" - its slowest parts, which nest: " + string.Join(", ", parts));
 		}

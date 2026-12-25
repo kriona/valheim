@@ -129,6 +129,7 @@ namespace VikingVillages
 			{
 				return;
 			}
+			long start = PerfLog.Start();
 			nextRefresh = Time.time + RefreshInterval;
 			if (prefabs == null)
 			{
@@ -147,6 +148,7 @@ namespace VikingVillages
 					spawners.Add(spawner);
 				}
 			}
+			PerfLog.End(PerfLog.FindGroup, "looking for spawners", start);
 		}
 
 		/// <summary>

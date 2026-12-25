@@ -182,6 +182,9 @@ slowUpdatePattern = re.compile(r'^Slow: the (AI update|fixed update) of (.+?) to
 # 2.10ms (3 times)" - a part's name can hold commas, like "flames, poison, stings and roots"
 slowPartPattern = re.compile(r'([A-Z][A-Za-z ]*?): (.+?) ([\d.]+)ms(?: \((\d+) times\))?(?:, |$)')
 
+# The parts a slow update's line only counts, at its end, like "and 34 more, 1.92ms in all"
+slowRestPattern = re.compile(r', and (\d+) more, ([\d.]+)ms in all$')
+
 # A slow list of objects the game updates, like "Slow: MonoUpdaters.FixedUpdate.BaseAI took 52ms for 94 objects"
 slowListPattern = re.compile(r'^Slow: (\S+) took (\d+)ms for (\d+) objects(.*)$')
 
@@ -1001,6 +1004,8 @@ def printSlowUpdates(entries):
 		vikings = collections.Counter()
 		partLines = collections.Counter()
 		partWorst = {}
+		partTotals = collections.Counter()
+		rests = []
 		withCollections = 0
 		for entry, match in updates:
 			described = match.group(2)
@@ -1011,15 +1016,26 @@ def printSlowUpdates(entries):
 				vikings[subject.group(1)] += 1
 			withCollections += (1 if collectionCount(match.group(4)) > 0 else 0)
 			if 'which nest: ' in match.group(4):
-				for group, name, milliseconds, _ in slowPartPattern.findall(match.group(4).split('which nest: ', 1)[1]):
+				named = match.group(4).split('which nest: ', 1)[1]
+				rest = slowRestPattern.search(named)
+				if rest is not None:
+					rests.append((int(rest.group(1)), float(rest.group(2))))
+					named = named[:rest.start()]
+				for group, name, milliseconds, _ in slowPartPattern.findall(named):
 					part = group + ': ' + name
 					partLines[part] += 1
 					partWorst[part] = max(partWorst.get(part, 0.0), float(milliseconds))
+					partTotals[part] += float(milliseconds)
 		print(str(len(updates)) + ' lines, each the slowest since the line before, standing for ' + str(standing) + ' slow updates - ' + str(withCollections) + ' with a garbage collection in them')
 		print('by job or object: ' + counted(jobs, subjectsListed * 2))
 		if vikings:
 			print('by viking: ' + counted(vikings, subjectsListed))
 		print('parts named, by lines naming them (worst ms): ' + ', '.join(part + ' ' + str(count) + ' (' + amountText(partWorst[part]) + ')' for part, count in partLines.most_common(slowPartsListed)))
+		# Lines ending with a count of their small parts name every part from 0.1ms up, so the parts most lines name are
+		# mostly small ones
+		if rests:
+			print('parts named, by the ms they took in all: ' + ', '.join(part + ' ' + amountText(total) for part, total in partTotals.most_common(slowPartsListed)))
+			print('parts only counted: ' + amountText(sum(count for count, _ in rests) / len(rests)) + ' a line on average, taking ' + amountText(sum(total for _, total in rests) / len(rests)) + 'ms, ' + amountText(max(total for _, total in rests)) + 'ms at most')
 		print('slowest:')
 		for entry, match in sorted(updates, key=lambda item: -float(item[1].group(3)))[:slowestListed]:
 			print('    ' + entry.when() + ': ' + entry.text[:400])

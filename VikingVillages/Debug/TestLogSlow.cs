@@ -292,7 +292,7 @@ namespace VikingVillages
 				return(end);
 			}
 			string head = "Slow: the " + update + " of " + Describe(item) + " took " + (seconds * 1000.0).ToString("F1") + "ms" + CollectionNote(collections) + HeapChangeNote(PerfLog.HeapAt(start), Profiler.GetMonoUsedSizeLong());
-			string tail = PerfLog.TraceNote(PerfLog.Traced, Stopwatch.Frequency, PerfLog.TraceMost);
+			string tail = PerfLog.TraceNote(PerfLog.Traced, Stopwatch.Frequency, PerfLog.TraceMost, PerfLog.TraceLeast);
 			if (outcome == SlowLines.Outcome.Keep)
 			{
 				slowObjects.Keep(seconds, head, tail);

@@ -23,6 +23,7 @@ namespace VikingVillages
 			{
 				return(new List<Container>());
 			}
+			long start = PerfLog.Start();
 			// Made with room for all of them, since a city has a hundred chests or more and its vikings list them often
 			List<Container> all = FrameVillageChests(village);
 			List<Container> chests = new List<Container>(all.Count);
@@ -33,6 +34,7 @@ namespace VikingVillages
 					chests.Add(chest);
 				}
 			}
+			PerfLog.End(PerfLog.FindGroup, "usable chests", start);
 			return(chests);
 		}
 
@@ -476,8 +478,10 @@ namespace VikingVillages
 			}
 			if (!frameChests.TryGetValue(village, out List<Container> chests))
 			{
+				long start = PerfLog.Start();
 				chests = LoadedChests().FindAll((Container chest) => IsVillageChest(village, chest));
 				frameChests[village] = chests;
+				PerfLog.End(PerfLog.FindGroup, "the village's chests", start);
 			}
 			return(chests);
 		}

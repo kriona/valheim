@@ -52,7 +52,8 @@ namespace VikingVillages.Tests
 
 		/// <summary>
 		/// Checks that a slow update's line names its slowest sections first, with their milliseconds and how many times
-		/// one ran more than once, up to how many it's given, and nothing when none was timed
+		/// one ran more than once, up to how many it's given and down to the least time it's given, then counts the rest
+		/// with the time they took in all - always naming the slowest, and giving nothing when none was timed
 		/// </summary>
 		[Fact]
 		public void NamesTheSlowestSections()
@@ -61,10 +62,17 @@ namespace VikingVillages.Tests
 			{
 				{ (PerfLog.LifeGroup, "walk"), (5L, 1) },
 				{ (PerfLog.TickGroup, "HuntJob"), (18L, 3) },
-				{ (PerfLog.LifeGroup, "doors"), (2L, 1) }
+				{ (PerfLog.LifeGroup, "doors"), (2L, 1) },
+				{ (PerfLog.LifeGroup, "hops"), (1L, 4) }
 			};
-			Assert.Equal(" - its slowest parts, which nest: " + PerfLog.TickGroup + ": HuntJob 18.00ms (3 times), " + PerfLog.LifeGroup + ": walk 5.00ms", PerfLog.TraceNote(traced, 1000L, 2));
-			Assert.Equal("", PerfLog.TraceNote(new Dictionary<(string Group, string Name), (long Ticks, int Calls)>(), 1000L, 6));
+			string hunt = " - its slowest parts, which nest: " + PerfLog.TickGroup + ": HuntJob 18.00ms (3 times)";
+			string walk = ", " + PerfLog.LifeGroup + ": walk 5.00ms";
+			string doors = ", " + PerfLog.LifeGroup + ": doors 2.00ms";
+			Assert.Equal(hunt + walk + ", and 2 more, 3.00ms in all", PerfLog.TraceNote(traced, 1000L, 2, 0.1));
+			Assert.Equal(hunt + walk + doors + ", and 1 more, 1.00ms in all", PerfLog.TraceNote(traced, 1000L, 20, 2.0));
+			Assert.Equal(hunt + walk + doors + ", " + PerfLog.LifeGroup + ": hops 1.00ms (4 times)", PerfLog.TraceNote(traced, 1000L, 4, 0.1));
+			Assert.Equal(hunt + ", and 3 more, 8.00ms in all", PerfLog.TraceNote(traced, 1000L, 20, 50.0));
+			Assert.Equal("", PerfLog.TraceNote(new Dictionary<(string Group, string Name), (long Ticks, int Calls)>(), 1000L, 6, 0.1));
 		}
 
 		/// <summary>

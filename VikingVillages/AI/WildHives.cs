@@ -112,6 +112,7 @@ namespace VikingVillages
 			{
 				return;
 			}
+			long start = PerfLog.Start();
 			nextRefresh = Time.time + RefreshInterval;
 			if (prefabHash == 0)
 			{
@@ -126,6 +127,7 @@ namespace VikingVillages
 					hives.Add(piece);
 				}
 			}
+			PerfLog.End(PerfLog.FindGroup, "looking for wild beehives", start);
 		}
 	}
 }

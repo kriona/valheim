@@ -135,20 +135,27 @@ namespace VikingVillages
 		/// one now</returns>
 		private Job FindShopWork()
 		{
-			CitySchedule.Activity? city = CityActivity();
-			if (city != CitySchedule.Activity.Work || !Home(out VillagePaths.House house))
+			long start = PerfLog.Start();
+			VillagePaths.House house = default(VillagePaths.House);
+			bool housed = (CityActivity() == CitySchedule.Activity.Work && Home(out house));
+			start = PerfLog.Next(PerfLog.FindGroup, "shop: its home", start);
+			if (!housed)
 			{
 				return(null);
 			}
 			CityProfessions.Profession profession = CityProfessions.Of(nview.GetZDO());
 			bool tavernkeeper = (profession == CityProfessions.Profession.Tavernkeeper);
-			if ((!tavernkeeper && !CityProfessions.KeepsShop(profession)) || !CityHomes.IsOwnBuilding(village, house, profession))
+			bool keepsShop = ((tavernkeeper || CityProfessions.KeepsShop(profession)) && CityHomes.IsOwnBuilding(village, house, profession));
+			start = PerfLog.Next(PerfLog.FindGroup, "shop: whether it's its own", start);
+			if (!keepsShop)
 			{
 				return(null);
 			}
 			if (tavernkeeper)
 			{
-				return(FindCityCraftWork() ?? new MindShopJob(this, house, true));
+				Job craft = FindCityCraftWork();
+				PerfLog.End(PerfLog.FindGroup, "city crafts", start);
+				return(craft ?? new MindShopJob(this, house, true));
 			}
 			if (IsNight())
 			{

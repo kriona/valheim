@@ -76,13 +76,18 @@ namespace VikingVillages
 			{
 				return(new UnburdenJob(this));
 			}
+			// Each check is timed for the test log's PerfLog, ending its section before the job it finds is returned - but
+			// for the ones that time their parts themselves, which are left between two runs of sections
+			long start = PerfLog.Start();
 			if (IsNight() || IsDusk())
 			{
 				// The watch is picked before anyone heads off, so the one picked goes straight to keeping watch
 				VillageWatch.EnsureWatch(village);
+				start = PerfLog.Next(PerfLog.FindGroup, "first: the night watch", start);
 			}
 			// A city's gate guard on watch opens or closes the gates before anything else, through a raid too
 			Job gateWork = FindGateWork();
+			start = PerfLog.Next(PerfLog.FindGroup, "first: gate work", start);
 			if (gateWork != null)
 			{
 				NoteGateWorkAhead(gateWork);
@@ -92,12 +97,14 @@ namespace VikingVillages
 			// viking carries on with its work inside the walls
 			bool raidReady = RaidReady();
 			Job raidJob = (raidReady ? RaidJob() : null);
+			start = PerfLog.Next(PerfLog.FindGroup, "first: a raid", start);
 			if (raidJob != null)
 			{
 				return(raidJob);
 			}
 			// A city's Adventurer joins the gate guards when an enemy comes near the city outside a raid
 			Job defend = CityDefendJob();
+			start = PerfLog.Next(PerfLog.FindGroup, "first: defending the city", start);
 			if (defend != null)
 			{
 				return(defend);
@@ -105,7 +112,9 @@ namespace VikingVillages
 			// An NPC viking woken by danger stays up inside until it has passed, rather than going back to bed - putting the
 			// village's butcher knife it was carrying back from a slaughter in a chest first, so the next viking to
 			// slaughter has it
-			if (Peaceful() && !raidReady && StaysUp())
+			bool staysUp = (Peaceful() && !raidReady && StaysUp());
+			start = PerfLog.Next(PerfLog.FindGroup, "first: staying up inside", start);
+			if (staysUp)
 			{
 				if (CarriedButcherKnife() != null && MayPutLootAway())
 				{
@@ -118,22 +127,22 @@ namespace VikingVillages
 			// nothing short of a fight - eating, owed wake-up jobs included, waits until the envoy has gone - and the Jarl and
 			// the spouse see the mages they escort out to the gate
 			Job envoyHost = FindEnvoyHostWork(false);
+			start = PerfLog.Next(PerfLog.FindGroup, "first: hosting an envoy", start);
 			if (envoyHost != null)
 			{
 				return(envoyHost);
 			}
 			// What an enemy it killed dropped, or the gear of one of its village it has just mourned, is picked up before
 			// it takes up anything else
-			if (PicksUpKillLoot())
+			Job loot = (PicksUpKillLoot() ? FindKillLoot() : null);
+			start = PerfLog.Next(PerfLog.FindGroup, "first: loot of its kills", start);
+			if (loot != null)
 			{
-				Job loot = FindKillLoot();
-				if (loot != null)
-				{
-					return(loot);
-				}
+				return(loot);
 			}
 			// What it brought home from a quest is put away first, even before bed
 			Job questLoot = FindQuestLootWork();
+			start = PerfLog.Next(PerfLog.FindGroup, "first: loot of a quest", start);
 			if (questLoot != null)
 			{
 				return(questLoot);
@@ -142,12 +151,14 @@ namespace VikingVillages
 			// it's done puts back what it fetched and didn't hand over and restocks what of its own it gave away, before
 			// going back to its duties
 			Job respawnAid = FindRespawnAidWork();
+			start = PerfLog.Next(PerfLog.FindGroup, "first: food for a respawned player", start);
 			if (respawnAid != null)
 			{
 				return(respawnAid);
 			}
 			// A city's Smith whose work time is over takes the arrows they still carry to the barracks before the tavern or bed
 			Job arrowTrip = ((!CityLets(CityChores.Chore.Arrows) && CityChores.Takes(CityProfessions.OwnOf(nview.GetZDO()), CityChores.Chore.Arrows)) ? FindArrowTrip(true) : null);
+			start = PerfLog.Next(PerfLog.FindGroup, "first: the Smith's arrows after work", start);
 			if (arrowTrip != null)
 			{
 				return(arrowTrip);
@@ -155,6 +166,7 @@ namespace VikingVillages
 			// One of a city's Watch or a Farm Guard leaving for their own pockets goes ahead of its bed by day and its post,
 			// which an Adventurer has taken over
 			Job guardTrip = ((village != null && village.IsCity() && CityGuardRelief.IsGuard(CityProfessions.OwnOf(nview.GetZDO()))) ? FindQuestWork() : null);
+			start = PerfLog.Next(PerfLog.FindGroup, "first: a guard's quest", start);
 			if (guardTrip != null)
 			{
 				return(guardTrip);
@@ -163,12 +175,15 @@ namespace VikingVillages
 			// worn gear first, so it isn't carried through its next watch
 			if (CitySleepsByDay())
 			{
-				return(FindBedtimeGearWork() ?? new RestJob(this));
+				Job dayBed = FindBedtimeGearWork() ?? new RestJob(this);
+				PerfLog.End(PerfLog.FindGroup, "first: bed by day", start);
+				return(dayBed);
 			}
 			// A PC viking that sees a wild beehive near home by day takes it out before anything else
 			if (!IsNight() && !IsDusk())
 			{
 				Job wildHive = FindWildHiveWork();
+				start = PerfLog.Next(PerfLog.FindGroup, "first: a wild beehive", start);
 				if (wildHive != null)
 				{
 					return(wildHive);
@@ -176,6 +191,7 @@ namespace VikingVillages
 			}
 			// A PC viking that sees a spawner of monsters near home, by day or night, takes it out before anything else
 			Job spawner = FindSpawnerWork();
+			PerfLog.End(PerfLog.FindGroup, "first: a spawner", start);
 			if (spawner != null)
 			{
 				return(spawner);
@@ -189,31 +205,37 @@ namespace VikingVillages
 				return(owed);
 			}
 			// A city viking goes to the plaza on the Harvest Festival's evening and for a wedding
+			start = PerfLog.Start();
 			Job celebrate = FindCelebrateWork();
+			start = PerfLog.Next(PerfLog.FindGroup, "first: a celebration", start);
 			if (celebrate != null)
 			{
 				return(celebrate);
 			}
 			// A city's Watch viking on watch gets a weapon it's missing before it goes to its post
 			Job watchWeapon = FindWatchWeaponWork();
+			start = PerfLog.Next(PerfLog.FindGroup, "first: a weapon for the watch", start);
 			if (watchWeapon != null)
 			{
 				return(watchWeapon);
 			}
 			// A city's Watch viking on watch keeps its post or walks its round, by day or night
 			Job watchPost = FindWatchPost();
+			start = PerfLog.Next(PerfLog.FindGroup, "first: a watch post", start);
 			if (watchPost != null)
 			{
 				return(watchPost);
 			}
 			// A city's Jarl, and the Jarl's spouse beside them, wait at the gate for a Dvergr envoy expected today
 			Job envoyAwait = FindEnvoyHostWork(true);
+			start = PerfLog.Next(PerfLog.FindGroup, "first: waiting for an envoy", start);
 			if (envoyAwait != null)
 			{
 				return(envoyAwait);
 			}
 			// A city's Jarl goes to welcome a traveler new to the city
 			Job greet = FindGuestToGreet();
+			PerfLog.End(PerfLog.FindGroup, "first: a guest to greet", start);
 			if (greet != null)
 			{
 				return(greet);
@@ -225,19 +247,23 @@ namespace VikingVillages
 				return(shop);
 			}
 			// A city viking fetches its Celebratory Cap and Tankard for a celebration, and takes them back after
+			start = PerfLog.Start();
 			Job festive = FindCelebrationGearWork();
+			start = PerfLog.Next(PerfLog.FindGroup, "first: celebration gear", start);
 			if (festive != null)
 			{
 				return(festive);
 			}
 			// A city's Jarl fetches the fireworks for a celebration, and puts back any left after
 			Job fireworks = FindFireworksWork();
+			start = PerfLog.Next(PerfLog.FindGroup, "first: fireworks", start);
 			if (fireworks != null)
 			{
 				return(fireworks);
 			}
 			// A city's Jarl hands a wedding's couple their Midsummer Crowns, as soon as it's up, and puts back any left after
 			Job crowns = FindWeddingCrownsWork();
+			PerfLog.End(PerfLog.FindGroup, "first: wedding crowns", start);
 			if (crowns != null)
 			{
 				return(crowns);
@@ -253,14 +279,17 @@ namespace VikingVillages
 			bool freeEvening = CityFreeTime();
 			if (IsNight())
 			{
+				start = PerfLog.Start();
 				// Food left cooking into the night is taken off once it's done, by the next viking up and about
 				Job tend = FindTendWork(true, true);
+				start = PerfLog.Next(PerfLog.FindGroup, "night: done food on a station", start);
 				if (tend != null)
 				{
 					return(tend);
 				}
 				// Food it carries for a chest goes in one first, so the village counts it and can eat it tonight
 				Job putAway = FindCarriedFoodWork();
+				start = PerfLog.Next(PerfLog.FindGroup, "night: carried food", start);
 				if (putAway != null)
 				{
 					return(putAway);
@@ -268,12 +297,14 @@ namespace VikingVillages
 				// Up and about - heading to bed, woken for the watch or after a fight - it eats while it's wounded or its
 				// foods won't last until dawn
 				Job eat = FindNightEatWork();
+				start = PerfLog.Next(PerfLog.FindGroup, "night: eating", start);
 				if (eat != null)
 				{
 					return(eat);
 				}
 				// A viking whose torches won't see it through the dark crafts one first - the watch, one to last its shift
 				Job torch = FindNightTorchWork();
+				start = PerfLog.Next(PerfLog.FindGroup, "night: a torch", start);
 				if (torch != null)
 				{
 					return(torch);
@@ -281,15 +312,20 @@ namespace VikingVillages
 				// The watch picks the wisps at a Mistlands village's fountain between its rounds
 				if (IsWatch())
 				{
-					return(FindWispWork() ?? new WatchJob(this));
+					Job watch = FindWispWork() ?? new WatchJob(this);
+					PerfLog.End(PerfLog.FindGroup, "night: wisps and the watch", start);
+					return(watch);
 				}
 				// One that isn't ready for bed yet stays by the fire a while - a city viking until its schedule's bedtime, in
 				// the tavern, and in its free time before that, out and about - and one working late goes on to its work. Badly
 				// worn gear is repaired before bed
 				if (NightBedtime())
 				{
-					return(FindBedtimeGearWork() ?? new RestJob(this));
+					Job bed = FindBedtimeGearWork() ?? new RestJob(this);
+					PerfLog.End(PerfLog.FindGroup, "night: bed", start);
+					return(bed);
 				}
+				PerfLog.End(PerfLog.FindGroup, "night: bed", start);
 				if (!freeEvening && !workingLate)
 				{
 					return(new GatherJob(this, false));
@@ -306,8 +342,10 @@ namespace VikingVillages
 				// carried for a chest is put in one, a viking wounded or with foods that won't last until dawn eats, one
 				// whose torches won't see it through the dark crafts one, and one with a forsaken power another of the
 				// village doesn't know teaches it to them - and one working late goes on to its work
+				start = PerfLog.Start();
 				Job tend = FindTendWork();
 				Job dusk = (tend ?? FindCarriedFoodWork() ?? FindNightEatWork() ?? FindNightTorchWork() ?? FindTeachWork());
+				PerfLog.End(PerfLog.FindGroup, "dusk: food, a torch and teaching a power", start);
 				if (dusk != null || (!freeEvening && !workingLate))
 				{
 					return(dusk ?? new GatherJob(this, false));
@@ -319,7 +357,9 @@ namespace VikingVillages
 				return(work);
 			}
 			// A Farm Guard working late with no work in the fields near the Farmers it guards keeps guard by them
+			start = PerfLog.Start();
 			Job guardFarmers = FindGuardEscort();
+			PerfLog.End(PerfLog.FindGroup, "guarding the Farmers", start);
 			if (guardFarmers != null)
 			{
 				return(guardFarmers);
@@ -333,7 +373,7 @@ namespace VikingVillages
 			// In the rain it doesn't stroll about or pet the animals - it stands about out of the rain instead. The Swamp's
 			// own drizzle, which hardly lets up, doesn't keep it in
 			bool raining = VikingWeather.KeepsIndoors(transform.position);
-			long start = PerfLog.Start();
+			start = PerfLog.Start();
 			// A merchant's party the viking hasn't greeted yet is greeted first, once it's in the village (see
 			// FindVisitorToGreet)
 			VillageLife visitor = FindVisitorToGreet();
@@ -434,7 +474,9 @@ namespace VikingVillages
 			roll -= rest;
 			if (roll < hunting)
 			{
+				start = PerfLog.Start();
 				Job led = (party ? LeadParty(null) : null);
+				PerfLog.End(PerfLog.FindGroup, "rolled: leading a hunt", start);
 				return(led ?? new HuntJob(this, archer, null, false));
 			}
 			roll -= hunting;
@@ -483,7 +525,12 @@ namespace VikingVillages
 				return(wakeUp);
 			}
 			wakeUpDone = true;
-			return(FindQuestWork() ?? FindGateWaitWork() ?? FindCoupleChat(CoupleSpeech.Occasion.Morning) ?? new IdleJob(this, Random.Range(IdleTimeMin, IdleTimeMax), true));
+			long start = PerfLog.Start();
+			Job quest = FindQuestWork();
+			start = PerfLog.Next(PerfLog.FindGroup, "wake-up: a quest", start);
+			Job outing = quest ?? FindGateWaitWork() ?? FindCoupleChat(CoupleSpeech.Occasion.Morning);
+			PerfLog.End(PerfLog.FindGroup, "wake-up: waiting at a gate and a couple's chat", start);
+			return(outing ?? new IdleJob(this, Random.Range(IdleTimeMin, IdleTimeMax), true));
 		}
 
 		/// <summary>
@@ -493,25 +540,30 @@ namespace VikingVillages
 		/// <returns>The job, or null once there's none left to do</returns>
 		private Job WakeUpJob()
 		{
+			long start = PerfLog.Start();
 			EatOwnInCity();
+			Container pantry = null;
 			if (Time.time >= eatAgainAt && (Wounded() || FoodToSpare()))
 			{
-				Container pantry = FindFoodChest(!Wounded());
+				pantry = FindFoodChest(!Wounded());
 				if (!Wounded())
 				{
 					NoteMealsWithout(pantry != null);
 				}
-				if (pantry != null)
-				{
-					return(new EatJob(this, pantry, !Wounded()));
-				}
+			}
+			start = PerfLog.Next(PerfLog.FindGroup, "wake-up: eating", start);
+			if (pantry != null)
+			{
+				return(new EatJob(this, pantry, !Wounded()));
 			}
 			Container quiver = (Peaceful() ? null : FindArrowChest());
+			start = PerfLog.Next(PerfLog.FindGroup, "wake-up: arrows in a chest", start);
 			if (quiver != null)
 			{
 				return(new AmmoJob(this, quiver));
 			}
 			Container restock = FindRestockChest();
+			PerfLog.End(PerfLog.FindGroup, "wake-up: restocking", start);
 			return((restock != null) ? new RestockJob(this, restock) : null);
 		}
 
@@ -537,7 +589,9 @@ namespace VikingVillages
 				{
 					return(null);
 				}
+				long start = PerfLog.Start();
 				Job eat = WatchWakeUpEat();
+				start = PerfLog.Next(PerfLog.FindGroup, "wake-up: eating before the watch", start);
 				if (eat != null)
 				{
 					TestLog.Count("Watch wake-ups owed on watch, jobs before the post", "eating, wounded or out of food");
@@ -545,6 +599,7 @@ namespace VikingVillages
 					return(eat);
 				}
 				Job quiver = WatchWakeUpQuiver();
+				PerfLog.End(PerfLog.FindGroup, "wake-up: arrows before the watch", start);
 				if (quiver != null)
 				{
 					TestLog.Count("Watch wake-ups owed on watch, jobs before the post", "filling a quiver short of arrows");
@@ -862,13 +917,14 @@ namespace VikingVillages
 		{
 			LookAgainWaiting();
 			Job own = FindOwnWork();
+			long start = PerfLog.Start();
 			if (own != null)
 			{
 				NoteMealPassedOver(own);
 				NoteHoneyPutOff(own);
+				PerfLog.End(PerfLog.FindGroup, "noting work put off", start);
 				return(own);
 			}
-			long start = PerfLog.Start();
 			Job day = FindDayWork();
 			PerfLog.End(PerfLog.FindGroup, "day work", start);
 			return(day);
@@ -972,8 +1028,7 @@ namespace VikingVillages
 			{
 				return(new UnburdenJob(this));
 			}
-			// Each finder is timed for the test log's PerfLog - but one that finds work inside a block of its own, like
-			// the paths or the snow, goes uncounted the time it does
+			// Each finder is timed for the test log's PerfLog, ending its section before the job it finds is returned
 			long start = PerfLog.Start();
 			// A quest setting out takes its vikings before any other work
 			Job quest = (own ? FindQuestWork() : null);
@@ -1037,6 +1092,7 @@ namespace VikingVillages
 			if (farmsFirst)
 			{
 				Job firstWait = FindFarmGateWait();
+				start = PerfLog.Next(PerfLog.FindGroup, "waiting at a farm gate", start);
 				if (firstWait != null)
 				{
 					return(firstWait);
@@ -1219,6 +1275,7 @@ namespace VikingVillages
 				Job paths = NPCFirst(FindPathWork(), "Paths");
 				if (paths != null)
 				{
+					PerfLog.End(PerfLog.FindGroup, "paths", start);
 					return(paths);
 				}
 			}
@@ -1249,6 +1306,7 @@ namespace VikingVillages
 				ZNetView view = piece.m_nview;
 				if (!Warded(piece.transform.position) && !HammerAvoided(view.GetZDO().m_uid) && ClaimWork(view.GetZDO().m_uid))
 				{
+					PerfLog.End(PerfLog.FindGroup, "snow", start);
 					return(new SnowJob(this, piece, view.GetZDO().m_uid));
 				}
 			}
@@ -1257,6 +1315,7 @@ namespace VikingVillages
 			{
 				if (!Warded(deep) && !LeavesToNPC("Snow"))
 				{
+					PerfLog.End(PerfLog.FindGroup, "snow", start);
 					return(new SnowGroundJob(this, deep));
 				}
 				VillageSnow.ReleaseDeepSpot(village, deep, false);
@@ -1275,6 +1334,7 @@ namespace VikingVillages
 			// out players it doesn't permit
 			if (CityLets(CityChores.Chore.Fire) && HasHammer() && village.FireMissing(out PieceRecord fireRecord) && !Warded(fireRecord.Position) && !LeavesToNPC("Fire") && HasRebuildNeeds(fireRecord) && ClaimWork(RecordKey(fireRecord)))
 			{
+				PerfLog.End(PerfLog.FindGroup, "fire", start);
 				return(new RebuildJob(this, fireRecord, true));
 			}
 			start = PerfLog.Next(PerfLog.FindGroup, "fire", start);
@@ -1284,6 +1344,7 @@ namespace VikingVillages
 				ZNetView log = (Warded(spot) ? null : VillageSeats.StandingLog(spot));
 				if (log != null && !LeavesToNPC("Logs") && ClaimWork(log.GetZDO().m_uid))
 				{
+					PerfLog.End(PerfLog.FindGroup, "sitting logs", start);
 					return(new TakeDownJob(this, log));
 				}
 			}
@@ -1311,11 +1372,13 @@ namespace VikingVillages
 				Job stock = ((stocksWood && Stranded(village)) ? NPCFirst(FindStrandedStockWork(), "Stock") : null);
 				if (stock != null)
 				{
+					PerfLog.End(PerfLog.FindGroup, "axe", start);
 					return(stock);
 				}
 				Job axe = (stocksTools ? NPCFirst(FindToolStockWork(), "Tools") : null);
 				if (axe != null)
 				{
+					PerfLog.End(PerfLog.FindGroup, "axe", start);
 					return(axe);
 				}
 			}
@@ -1339,6 +1402,7 @@ namespace VikingVillages
 				}
 				if (wooden != null)
 				{
+					PerfLog.End(PerfLog.FindGroup, "wood", start);
 					return(wooden);
 				}
 			}
