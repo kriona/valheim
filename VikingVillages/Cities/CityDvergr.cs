@@ -111,14 +111,28 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Gives a mage at a city a Mistile of its own, reaching MistileMin to MistileMax, once - its own copy of the
-		/// attack's shared data, so the game's other Dvergr keep theirs as they are
+		/// Gives a mage at a city its own Mistile, reaching MistileMin to MistileMax, once, or has the one it already
+		/// casts, as a support mage or an Ashlands mage does, reach as far - with its own copy of the attack's shared data,
+		/// so the game's other Dvergr keep theirs as they are
 		/// </summary>
 		/// <param name="mage">The mage</param>
 		internal static void GiveMistile(Humanoid mage)
 		{
 			Inventory inventory = mage.GetInventory();
-			if (inventory == null || mistileMissing || inventory.GetAllItems().Exists((ItemDrop.ItemData item) => IsAttack(item, MistileItem)))
+			if (inventory == null)
+			{
+				return;
+			}
+			ItemDrop.ItemData carried = inventory.GetAllItems().Find((ItemDrop.ItemData item) => IsAttack(item, MistileItem));
+			if (carried != null)
+			{
+				if (carried.m_shared.m_aiAttackRange < MistileMax)
+				{
+					Reach(carried);
+				}
+				return;
+			}
+			if (mistileMissing)
 			{
 				return;
 			}
@@ -132,10 +146,19 @@ namespace VikingVillages
 			}
 			ItemDrop.ItemData mistile = drop.m_itemData.Clone();
 			mistile.m_dropPrefab = prefab;
-			mistile.m_shared = (ItemDrop.ItemData.SharedData)AccessTools.Method(typeof(object), "MemberwiseClone").Invoke(drop.m_itemData.m_shared, null);
+			Reach(mistile);
+			inventory.AddItem(mistile);
+		}
+
+		/// <summary>
+		/// Has a Mistile reach MistileMin to MistileMax, with its own copy of the attack's shared data
+		/// </summary>
+		/// <param name="mistile">The Mistile</param>
+		private static void Reach(ItemDrop.ItemData mistile)
+		{
+			mistile.m_shared = (ItemDrop.ItemData.SharedData)AccessTools.Method(typeof(object), "MemberwiseClone").Invoke(mistile.m_shared, null);
 			mistile.m_shared.m_aiAttackRange = MistileMax;
 			mistile.m_shared.m_aiAttackRangeMin = MistileMin;
-			inventory.AddItem(mistile);
 		}
 
 		/// <summary>
