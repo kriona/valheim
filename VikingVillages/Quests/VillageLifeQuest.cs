@@ -954,13 +954,21 @@ namespace VikingVillages
 			// The village's cart goes along with the one pulling it, bringing home what it holds - and when it didn't come
 			// along, what it would have held is left behind
 			List<KeyValuePair<string, int>> cartLoot = record.PlanOf(me).CartLoot;
+			// The road home is slowed by what the cart is to hold. The others can leave before the one pulling it, so they
+			// count on it coming along
+			float cartLoad = 0f;
+			foreach (MemberPlan plan in record.Plans)
+			{
+				cartLoad += CartRules.WeightOf(plan.CartLoot, QuestGame.WeightOf);
+			}
 			if (questCart != null && village != null && CartHitch.IsHitched(questCart, humanoid))
 			{
 				outcome.CartLoot = cartLoot;
 				VillageCarts.LeaveWithQuest(village, questCart, record.Due);
 			}
-			else
+			else if (cartLoot.Count > 0)
 			{
+				cartLoad = 0f;
 				foreach (KeyValuePair<string, int> left in cartLoot)
 				{
 					TestLog.Count("Left behind on quests", left.Key, left.Value);
@@ -997,7 +1005,7 @@ namespace VikingVillages
 			entry.QuestActive = record.ActiveSeconds;
 			entry.QuestByNight = record.ByNight;
 			entry.QuestPaceThere = record.PaceThere;
-			entry.QuestPaceBack = record.PaceBack;
+			entry.QuestPaceBack = CartRules.PaceHome(record.PaceBack, cartLoad);
 			entry.QuestKind = (int)record.Kind;
 			entry.QuestDue = record.Due;
 			entry.QuestMembers = record.Members.Count;

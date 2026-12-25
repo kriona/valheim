@@ -123,6 +123,18 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Works out the share of the road's time a quest's road home takes with the cart along (see
+		/// TravelJourney.Stage.Pace) - Moder's power speeding them along it and the cart slowing them
+		/// </summary>
+		/// <param name="pace">The share it takes with Moder's power, 1 without it (see QuestRecord.PaceBack)</param>
+		/// <param name="load">The weight in the cart, 0 when there's no cart along</param>
+		/// <returns>The share, more than 1 when the cart slows them more than Moder's power speeds them up</returns>
+		internal static float PaceHome(float pace, float load)
+		{
+			return(pace * Slowdown(load));
+		}
+
+		/// <summary>
 		/// Works out how many of a light item go in a cart once its heavy load is in (see ShareWithCart) - a small stack,
 		/// like a single trophy
 		/// </summary>
@@ -231,7 +243,7 @@ namespace VikingVillages
 		/// <param name="load">Each item and how many</param>
 		/// <param name="weightOf">Gets an item's weight</param>
 		/// <returns>The weight</returns>
-		internal static float WeightOf(Dictionary<string, int> load, System.Func<string, float> weightOf)
+		internal static float WeightOf(IEnumerable<KeyValuePair<string, int>> load, System.Func<string, float> weightOf)
 		{
 			float weight = 0f;
 			foreach (KeyValuePair<string, int> entry in load)

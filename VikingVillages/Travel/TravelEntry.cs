@@ -101,7 +101,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// For a group out on a quest, the share of the road's time the road there and the road back take it with Moder's
-		/// power, as the village worked out (see QuestGame.Prepare and TravelJourney.Stage.Pace)
+		/// power, as the village worked out (see QuestGame.Prepare and TravelJourney.Stage.Pace) - the road back slowed by
+		/// the village's cart when it's along (see CartRules.PaceHome)
 		/// </summary>
 		public float QuestPaceThere = 1f;
 		public float QuestPaceBack = 1f;

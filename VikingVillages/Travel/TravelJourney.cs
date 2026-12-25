@@ -14,6 +14,7 @@ namespace VikingVillages
 		/// A stage of the trip - a road, or a stay of a number of seconds where the road before it ended, whether a portal
 		/// on its road has to take what they carry by then, whether they're on their way home from a quest, and the share
 		/// of its road's time the road takes them, less than 1 when Moder's power speeds them along it (see ModerTravel)
+		/// and more when a cart slows them (see CartRules.PaceHome)
 		/// </summary>
 		internal class Stage
 		{

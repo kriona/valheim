@@ -344,6 +344,51 @@ namespace VikingVillages.Tests
 			Assert.True(CartRules.Slowdown(CartRules.FullWeight * 100f) <= 1.5f);
 		}
 
+		/// <summary>
+		/// Checks that a road home takes as long at the pace the trip is given as the village works out - the cart's
+		/// slowdown counted once, with Moder's power and without, and nothing changed with no cart
+		/// </summary>
+		/// <param name="load">The weight in the cart, 0 for none</param>
+		/// <param name="moder">Whether one of them knows Moder's power</param>
+		[Theory]
+		[InlineData(0f, false)]
+		[InlineData(0f, true)]
+		[InlineData(401f, false)]
+		[InlineData(800f, false)]
+		[InlineData(800f, true)]
+		public void ACartSlowsTheRoadHomeOnce(float load, bool moder)
+		{
+			TravelRoad road = new TravelRoad();
+			road.Add(Vector3.zero, TravelLeg.Foot);
+			road.Add(new Vector3(2000f, 0f, 0f), TravelLeg.Foot);
+			float plain = road.TotalSeconds(10f);
+			PowerTimeline powers = new PowerTimeline(new List<PowerTimeline.User> { new PowerTimeline.User { Known = (moder ? 1 << VikingPowers.Moder : 0), Ready = 0f } });
+			float slowed = plain * CartRules.Slowdown(load);
+			float guessed = powers.Stretch(VikingPowers.Moder, 0f, slowed, 1.1f);
+			float pace = guessed / slowed;
+			TravelJourney journey = new TravelJourney { BoatSpeed = 10f };
+			journey.AddRoad(road, false, true, CartRules.PaceHome(pace, load));
+			Assert.Equal(guessed, journey.TotalSeconds(), 2);
+			if (load == 0f)
+			{
+				Assert.Equal(pace, CartRules.PaceHome(pace, load));
+			}
+		}
+
+		/// <summary>
+		/// Checks that a quest pulling a full cart home works less for its slower road, and is still home before night
+		/// </summary>
+		[Fact]
+		public void AFullCartIsHomeBeforeNight()
+		{
+			double left = (3f + DayClock.Unscaled(12f / 24f)) * 1800.0;
+			float back = 100f * CartRules.PaceHome(1f, CartRules.FullWeight);
+			float work = QuestRules.WorkOnRoad(QuestKind.ChopTrees, 2000f, left, 100f + back, 1800L);
+			Assert.True(work > 0f);
+			Assert.Equal(QuestRules.WorkOnRoad(QuestKind.ChopTrees, 2000f, left, 200f, 1800L) - 25f, work, 1);
+			Assert.Equal(0f, QuestRules.UntilMorning(left + 100f + work + back, 1800L));
+		}
+
 		[Theory]
 		[InlineData(1, 1)]
 		[InlineData(20, 1)]

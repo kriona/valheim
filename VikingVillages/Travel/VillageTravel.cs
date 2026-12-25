@@ -1821,7 +1821,8 @@ namespace VikingVillages
 		private static TravelJourney QuestTrip(TravelEntry entry, TravelParty outward, TravelParty homeward, TravelPlanner.Answer there, TravelPlanner.Answer next, TravelPlanner.Answer back)
 		{
 			TravelJourney journey = new TravelJourney { BoatSpeed = TravelTime.BoatSpeed(entry.BoatBiome) };
-			// Moder's power gets them along the roads as much faster as the village worked out
+			// Moder's power gets them along the roads as much faster as the village worked out, and the cart slows them on
+			// the way home
 			journey.AddRoad(there.Road, outward.Unteleportable, false, entry.QuestPaceThere);
 			if (next != null)
 			{
