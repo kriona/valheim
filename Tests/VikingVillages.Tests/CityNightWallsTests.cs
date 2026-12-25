@@ -29,25 +29,62 @@ namespace VikingVillages.Tests
 
 		/// <summary>
 		/// Checks that a viking outside the walls at night runs in once it's after an enemy or was just hurt, and not
-		/// otherwise, nor once it's inside or it's day, nor while it's a Farm Guard guarding a Farmer outside or an enemy
-		/// keeps it from coming in
+		/// otherwise, nor once it's inside or it's day, nor while it's a Farm Guard guarding a Farmer outside
 		/// </summary>
 		/// <param name="shutOut">Whether it's outside the walls at night</param>
 		/// <param name="hasTarget">Whether it's after an enemy</param>
 		/// <param name="sinceHurt">Seconds since it was last hurt</param>
 		/// <param name="guarding">Whether it's a Farm Guard guarding a Farmer outside</param>
-		/// <param name="keptOut">Whether an enemy keeps it from coming in</param>
 		/// <param name="expected">True when it runs in</param>
 		[Theory]
-		[InlineData(true, true, 100f, false, false, true)]
-		[InlineData(true, false, 1f, false, false, true)]
-		[InlineData(true, false, 100f, false, false, false)]
-		[InlineData(false, true, 1f, false, false, false)]
-		[InlineData(true, true, 1f, true, false, false)]
-		[InlineData(true, true, 1f, false, true, false)]
-		public void RunsInFromAFightOutside(bool shutOut, bool hasTarget, float sinceHurt, bool guarding, bool keptOut, bool expected)
+		[InlineData(true, true, 100f, false, true)]
+		[InlineData(true, false, 1f, false, true)]
+		[InlineData(true, false, 100f, false, false)]
+		[InlineData(false, true, 1f, false, false)]
+		[InlineData(true, true, 1f, true, false)]
+		public void RunsInFromAFightOutside(bool shutOut, bool hasTarget, float sinceHurt, bool guarding, bool expected)
 		{
-			Assert.Equal(expected, VillageLife.RunsInAtNight(shutOut, hasTarget, sinceHurt, guarding, keptOut));
+			Assert.Equal(expected, VillageLife.RunsInAtNight(shutOut, hasTarget, sinceHurt, guarding));
+		}
+
+		/// <summary>
+		/// Checks that a viking kept outside moves away from any enemy that's after it, and from others only when they're
+		/// nearer than it keeps - farther off for one that shoots and for a viking running from danger
+		/// </summary>
+		/// <param name="distance">How far the enemy is, in meters</param>
+		/// <param name="afterIt">Whether the enemy is after the viking</param>
+		/// <param name="shoots">Whether the enemy shoots or throws</param>
+		/// <param name="runs">Whether the viking is running from danger, or is an NPC viking</param>
+		/// <param name="expected">True when it moves away</param>
+		[Theory]
+		[InlineData(28f, true, false, false, true)]
+		[InlineData(28f, false, true, true, false)]
+		[InlineData(12f, false, false, false, false)]
+		[InlineData(4f, false, false, false, true)]
+		[InlineData(12f, false, true, false, true)]
+		[InlineData(12f, false, false, true, true)]
+		public void MovesAwayFromAnEnemyOutside(float distance, bool afterIt, bool shoots, bool runs, bool expected)
+		{
+			Assert.Equal(expected, VillageLife.MovesAway(distance, afterIt, shoots, runs));
+		}
+
+		/// <summary>
+		/// Checks that a viking running from danger leaves its place at a shut gate for an enemy close by, and from farther
+		/// off for one that's after it or shoots
+		/// </summary>
+		/// <param name="distance">How far the enemy is, in meters</param>
+		/// <param name="afterIt">Whether the enemy is after the viking</param>
+		/// <param name="shoots">Whether the enemy shoots or throws</param>
+		/// <param name="expected">True when it leaves</param>
+		[Theory]
+		[InlineData(15f, false, false, false)]
+		[InlineData(9f, false, false, true)]
+		[InlineData(15f, true, false, true)]
+		[InlineData(15f, false, true, true)]
+		[InlineData(25f, true, true, false)]
+		public void LeavesAShutGateForAnEnemyComing(float distance, bool afterIt, bool shoots, bool expected)
+		{
+			Assert.Equal(expected, VillageLife.LeavesGateCall(distance, afterIt, shoots));
 		}
 
 		/// <summary>

@@ -2725,7 +2725,9 @@ namespace VikingVillages
 				{
 					return(true);
 				}
-				bool kiting = (!hangsBack && UpdateKite(dt, ai.m_targetCreature));
+				// Caught outside its city's walls at night, it fights back rather than kite or take cover (see UpdateFlee)
+				bool caughtOutside = (Time.time < corneredUntil && ShutOutAtNight());
+				bool kiting = (!hangsBack && !caughtOutside && UpdateKite(dt, ai.m_targetCreature));
 				partStart = PerfLog.Next(PerfLog.BeforeGroup, "fight: kiting", partStart);
 				if (kiting)
 				{

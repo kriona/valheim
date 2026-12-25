@@ -178,17 +178,24 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Picks the gate a viking shut out at night goes in through - the nearest with a guard near to see it wave, or with
-		/// none guarded, the nearest, leaving out those it has given up on - keeping to the one it was going to unless
-		/// another as good is GateSwitchBy nearer
+		/// none guarded, the nearest, leaving out those it has given up on, and taking one no enemy keeps shut ahead of any
+		/// that one does - keeping to the one it was going to unless another as good is GateSwitchBy nearer
 		/// </summary>
 		/// <param name="gates">Where the city's gates stand</param>
 		/// <param name="from">Where the viking is</param>
 		/// <param name="guarded">Whether each gate has a guard near</param>
 		/// <param name="leftBe">Checks whether it has given up on the gate of an index</param>
 		/// <param name="was">The index of the gate it was going to, or -1 for none</param>
+		/// <param name="keptShut">Whether an enemy keeps each gate shut for it, or null when none does</param>
 		/// <returns>The gate's index, or -1 when it has given up on them all</returns>
-		internal static int PickGate(Vector2[] gates, Vector2 from, bool[] guarded, System.Predicate<int> leftBe, int was)
+		internal static int PickGate(Vector2[] gates, Vector2 from, bool[] guarded, System.Predicate<int> leftBe, int was, bool[] keptShut = null)
 		{
+			// How good each gate is before its distance counts - no enemy keeping it shut matters most, then its guard
+			int[] rank = new int[gates.Length];
+			for (int i = 0; i < gates.Length; i++)
+			{
+				rank[i] = ((keptShut == null || !keptShut[i]) ? 2 : 0) + (guarded[i] ? 1 : 0);
+			}
 			int best = -1;
 			for (int i = 0; i < gates.Length; i++)
 			{
@@ -196,14 +203,14 @@ namespace VikingVillages
 				{
 					continue;
 				}
-				bool better = (best < 0 || (guarded[i] && !guarded[best]));
-				bool asGood = (best < 0 || guarded[i] == guarded[best]);
+				bool better = (best < 0 || rank[i] > rank[best]);
+				bool asGood = (best < 0 || rank[i] == rank[best]);
 				if (better || (asGood && Vector2.Distance(gates[i], from) < Vector2.Distance(gates[best], from)))
 				{
 					best = i;
 				}
 			}
-			if (best >= 0 && was >= 0 && was < gates.Length && !leftBe(was) && guarded[was] == guarded[best] && Vector2.Distance(gates[was], from) - Vector2.Distance(gates[best], from) < GateSwitchBy)
+			if (best >= 0 && was >= 0 && was < gates.Length && !leftBe(was) && rank[was] == rank[best] && Vector2.Distance(gates[was], from) - Vector2.Distance(gates[best], from) < GateSwitchBy)
 			{
 				return(was);
 			}

@@ -458,6 +458,11 @@ namespace VikingVillages
 			{
 				sheltering = false;
 				hasShelterSpot = false;
+				if (runningIn)
+				{
+					runningIn = false;
+					moveFailed = false;
+				}
 				return(ShelterMove.None);
 			}
 			if (job != null)
@@ -471,7 +476,9 @@ namespace VikingVillages
 		/// <summary>
 		/// Moves a sheltering viking - it fights back once caught (see Caught), an Elsa stops to cast Icebolt at her
 		/// enemy while none is close (see UpdateIceSpells), and otherwise it shouts for help and runs to its shelter,
-		/// standing there watching the enemy, or where it is when it has no shelter or can't get to it
+		/// standing there watching the enemy, or where it is when it has no shelter or can't get to it. An NPC viking
+		/// outside its city's walls at night runs in through the gates first, without stopping to cast (see
+		/// RunInToShelter)
 		/// </summary>
 		/// <param name="dt">Seconds since the AI's last update</param>
 		/// <param name="enemy">The enemy it shelters from, or null when it was only hurt</param>
@@ -483,12 +490,17 @@ namespace VikingVillages
 				mover = "fighting back";
 				return(ShelterMove.Fight);
 			}
-			// An Elsa stops to cast at an enemy while none is close (see UpdateIceSpells)
-			if (UpdateIceSpells(enemy))
+			// An Elsa stops to cast at an enemy while none is close (see UpdateIceSpells), and outside the walls at night
+			// only finishes a cast she's in
+			if (UpdateIceSpells((Peaceful() && ShutOutAtNight()) ? null : enemy))
 			{
 				return(ShelterMove.Handled);
 			}
 			ShoutForHelp(enemy);
+			if (Peaceful() && RunInToShelter(dt, enemy))
+			{
+				return(ShelterMove.Handled);
+			}
 			if (!hasShelterSpot)
 			{
 				return(StandAndWatch(enemy));
@@ -647,9 +659,10 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Checks whether a sheltering viking is caught by an enemy - hit while getting no farther from it, or unable to
-		/// get away with it close - so it fights back (see IsCaught), keeping it caught until PunchTime seconds after it
-		/// was last hit, and an NPC viking crying out the first time
+		/// Checks whether a sheltering viking, or one running in from outside its city's walls at night (see UpdateFlee), is
+		/// caught by an enemy - hit while getting no farther from it, or unable to get away with it close - so it fights back
+		/// (see IsCaught), keeping it caught until PunchTime seconds after it was last hit, and an NPC viking crying out the
+		/// first time
 		/// </summary>
 		/// <param name="enemy">The enemy</param>
 		/// <returns>True while it's caught</returns>
@@ -670,12 +683,21 @@ namespace VikingVillages
 			{
 				moveFailed = false;
 				corneredUntil = Time.time + PunchTime;
+				bool outside = ShutOutAtNight();
+				if (outside)
+				{
+					if (TestLog.On || Player.m_debugMode)
+					{
+						Plugin.Log.LogInfo("City: " + LogName() + ", outside the walls at night, is caught by " + TestLog.Name(enemy) + ", " + distance.ToString("F1") + "m off, and fights back");
+					}
+					TestLog.Count("City", "Vikings caught outside the walls at night fighting back");
+				}
 				if (Peaceful())
 				{
 					TestLog.Count("NPC vikings", "caught and fought back");
 					VikingSpeech.SayFirst(humanoid, NPCSpeech.Cornered(), VikingSpeech.CallTime, VikingSpeech.CallCull);
 				}
-				else
+				else if (!outside)
 				{
 					TestLog.Count("Took cover from tough monsters", "caught and fought back");
 				}

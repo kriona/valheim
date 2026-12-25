@@ -77,6 +77,24 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that a Viking passes over a gate an enemy keeps shut for another, however near or guarded it is and even
+		/// when they were going to it, and picks as with no enemy about when all of them are kept shut
+		/// </summary>
+		[Fact]
+		public void PassesOverAGateKeptShut()
+		{
+			Vector2 north = new Vector2(0f, 60f);
+			bool[] guarded = { true, true };
+			bool[] northShut = { true, false };
+			Assert.Equal(1, CityGateWait.PickGate(Gates, north, guarded, (int gate) => false, -1, northShut));
+			Assert.Equal(1, CityGateWait.PickGate(Gates, north, guarded, (int gate) => false, 0, northShut));
+			Assert.Equal(1, CityGateWait.PickGate(Gates, north, new bool[] { true, false }, (int gate) => false, -1, northShut));
+			Assert.Equal(0, CityGateWait.PickGate(Gates, north, guarded, (int gate) => gate == 1, -1, northShut));
+			Assert.Equal(0, CityGateWait.PickGate(Gates, north, guarded, (int gate) => false, -1, new bool[] { true, true }));
+			Assert.Equal(0, CityGateWait.PickGate(Gates, new Vector2(55f, 45f), guarded, (int gate) => false, 0, new bool[] { true, true }));
+		}
+
+		/// <summary>
 		/// Checks that the gate nearest a Viking outside is the one kept open for them through a raid, staying theirs while
 		/// another is only a little nearer
 		/// </summary>

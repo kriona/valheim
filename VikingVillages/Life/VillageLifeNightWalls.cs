@@ -98,9 +98,9 @@ namespace VikingVillages
 		/// <summary>
 		/// Finds the enemy that keeps the viking, outside its city's walls at night, from coming in - while an enemy keeps
 		/// the gate it goes in through (see GateToEnter) shut for it (see CityGates.KeepsGateShut), the nearest of those
-		/// near the gates standing on its way to where it calls from there (see BlocksWayIn). It keeps off such an enemy or
-		/// fights it rather than run to a shut gate past it, and with those keeping the gate shut off its way, it comes on
-		/// to the gate
+		/// near the gates standing on its way to where it calls from there (see BlocksWayIn). It keeps off such an
+		/// enemy rather than run to a shut gate past it, and with those keeping the gate shut off its way, it comes on to
+		/// the gate
 		/// </summary>
 		/// <returns>The enemy, or null when none does, or the viking isn't outside the walls at night</returns>
 		private Character KeptOutBy()
@@ -281,19 +281,17 @@ namespace VikingVillages
 		/// <summary>
 		/// Works out whether a city's viking outside the walls at night runs in rather than fight - with an enemy it's
 		/// after, or hurt in the last AttackedTime seconds - unless it's a Farm Guard working late guarding a Farmer still
-		/// outside, which stays to fight, running only when it's wounded or the enemy is too tough for it (see UpdateFlee),
-		/// or an enemy on its way in keeps the gates shut for it, when it fights as it does by day
+		/// outside, which stays to fight, running only when it's wounded or the enemy is too tough for it (see UpdateFlee)
 		/// </summary>
 		/// <param name="shutOut">Whether it's outside the walls at night (see ShutOutAtNight)</param>
 		/// <param name="hasTarget">Whether it's after an enemy</param>
 		/// <param name="sinceHurt">Seconds since it was last hurt</param>
 		/// <param name="guarding">Whether it's a Farm Guard working late guarding a Farmer outside the walls (see
 		/// GuardedFarmers)</param>
-		/// <param name="keptOut">Whether an enemy keeps it from coming in (see KeptOutBy)</param>
 		/// <returns>True when it runs in</returns>
-		internal static bool RunsInAtNight(bool shutOut, bool hasTarget, float sinceHurt, bool guarding, bool keptOut)
+		internal static bool RunsInAtNight(bool shutOut, bool hasTarget, float sinceHurt, bool guarding)
 		{
-			return(shutOut && !guarding && !keptOut && (hasTarget || sinceHurt < AttackedTime));
+			return(shutOut && !guarding && (hasTarget || sinceHurt < AttackedTime));
 		}
 
 		/// <summary>

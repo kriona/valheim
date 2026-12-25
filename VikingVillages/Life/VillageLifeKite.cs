@@ -1655,7 +1655,16 @@ namespace VikingVillages
 			}
 			kiteTurn = turn;
 			Vector3 heading = Quaternion.Euler(0f, kiteTurn, 0f) * away;
-			Go(dt, transform.position + heading * KiteStep, 1f, true);
+			Vector3 spot = transform.position + heading * KiteStep;
+			if (tickingJob)
+			{
+				// A job's walk through Go checks the gates, which is what has a viking outside them back away (see KeepOffEnemy)
+				GoStraight(dt, spot, 1f, true);
+			}
+			else
+			{
+				Go(dt, spot, 1f, true);
+			}
 			if (moveFailed)
 			{
 				moveFailed = false;
