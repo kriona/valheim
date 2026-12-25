@@ -56,17 +56,23 @@ namespace KrionaDevTools
 		}
 
 		/// <summary>
-		/// As the mod is turned off, takes the navmesh away, shows the fog and mist again and stops watching PlanBuild's
-		/// blueprints
+		/// As the mod is turned off, takes the navmesh away, shows the fog and mist again, stops watching PlanBuild's
+		/// blueprints and stops it selecting petrified gammeltrolls (see PetrifiedPieces) - and as it's turned on, lets it
+		/// select those already loaded
 		/// </summary>
 		/// <param name="on">Whether the mod is on</param>
 		private static void OnSwitched(bool on)
 		{
-			if (!on)
+			if (on)
+			{
+				PetrifiedPieces.AddAll();
+			}
+			else
 			{
 				NavmeshView.Stop();
 				MistCommand.Show();
 				PlanBuildReload.Stop();
+				PetrifiedPieces.RemoveAll();
 			}
 		}
 

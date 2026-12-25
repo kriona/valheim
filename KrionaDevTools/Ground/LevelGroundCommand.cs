@@ -182,7 +182,8 @@ namespace KrionaDevTools
 		}
 
 		/// <summary>
-		/// Finds the building pieces standing in the area - players' or the world's ruins
+		/// Finds the building pieces standing in the area - players' or the world's ruins, leaving out the rocks PlanBuild
+		/// is let select (see PetrifiedPieces)
 		/// </summary>
 		/// <param name="center">The area's middle</param>
 		/// <param name="reach">How far out it reaches, in meters</param>
@@ -198,7 +199,7 @@ namespace KrionaDevTools
 					continue;
 				}
 				Piece piece = view.GetComponent<Piece>();
-				if (piece != null)
+				if (piece != null && !PetrifiedPieces.IsPetrified(view.gameObject))
 				{
 					pieces.Add(piece);
 				}
@@ -280,7 +281,7 @@ namespace KrionaDevTools
 		/// <returns>The kind, plural, or empty when it's left</returns>
 		private static string ClearedKind(GameObject target, bool isVegetation)
 		{
-			if (target.GetComponent<Piece>() != null)
+			if (target.GetComponent<Piece>() != null && !PetrifiedPieces.IsPetrified(target))
 			{
 				return("building pieces");
 			}
