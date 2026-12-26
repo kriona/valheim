@@ -16,11 +16,13 @@ namespace VikingVillages
 	internal static class VikingSpawnCommand
 	{
 		/// <summary>
-		/// The command's name, the words for NPC vikings and PC Dvergr, and the most it spawns at once
+		/// The command's name, the words for NPC vikings, PC Dvergr and those who stand still where they're spawned (see
+		/// VillageLife.StillKey), and the most it spawns at once
 		/// </summary>
 		private const string Command = "vv_spawnviking";
 		private const string NPCWord = "npc";
 		private const string DvergrWord = "dvergr";
+		private const string StillWord = "still";
 		private const int MaxAmount = 20;
 
 		/// <summary>
@@ -51,18 +53,19 @@ namespace VikingVillages
 		/// </summary>
 		public static void Register()
 		{
-			new Terminal.ConsoleCommand(Command, "<biome> [amount] [" + NPCWord + "|" + DvergrWord + "] - spawns PC vikings of a biome in front of you, NPC vikings with " + NPCWord + " or PC Dvergr with " + DvergrWord + " - meadows, blackforest, swamp, mountains, plains, mistlands, ashlands or deepnorth", Run, isCheat: true, optionsFetcher: Options);
+			new Terminal.ConsoleCommand(Command, "<biome> [amount] [" + NPCWord + "|" + DvergrWord + "] [" + StillWord + "] - spawns PC vikings of a biome in front of you, NPC vikings with " + NPCWord + " or PC Dvergr with " + DvergrWord + ", who stay where they are with " + StillWord + " - meadows, blackforest, swamp, mountains, plains, mistlands, ashlands or deepnorth", Run, isCheat: true, optionsFetcher: Options);
 		}
 
 		/// <summary>
 		/// Lists what the command can be given, for the console to complete
 		/// </summary>
-		/// <returns>The biomes' words and the words for NPC vikings and PC Dvergr</returns>
+		/// <returns>The biomes' words and the words for NPC vikings, PC Dvergr and those who stand still</returns>
 		private static List<string> Options()
 		{
 			List<string> options = new List<string> { "meadows", "blackforest", "swamp", "mountains", "plains", "mistlands", "ashlands", "deepnorth" };
 			options.Add(NPCWord);
 			options.Add(DvergrWord);
+			options.Add(StillWord);
 			return(options);
 		}
 
@@ -105,6 +108,7 @@ namespace VikingVillages
 			int amount = 1;
 			bool npc = false;
 			bool dvergr = false;
+			bool still = false;
 			for (int i = 1; i < args.Length; i++)
 			{
 				if (string.Equals(args[i], NPCWord, System.StringComparison.OrdinalIgnoreCase))
@@ -114,6 +118,10 @@ namespace VikingVillages
 				else if (string.Equals(args[i], DvergrWord, System.StringComparison.OrdinalIgnoreCase))
 				{
 					dvergr = true;
+				}
+				else if (string.Equals(args[i], StillWord, System.StringComparison.OrdinalIgnoreCase))
+				{
+					still = true;
 				}
 				else if (int.TryParse(args[i], out int asked))
 				{
@@ -126,7 +134,7 @@ namespace VikingVillages
 			}
 			if (biome == Heightmap.Biome.None || (npc && dvergr))
 			{
-				args.Context.AddString("Usage: " + Command + " <meadows|blackforest|swamp|mountains|plains|mistlands|ashlands|deepnorth> [amount] [" + NPCWord + "|" + DvergrWord + "]");
+				args.Context.AddString("Usage: " + Command + " <meadows|blackforest|swamp|mountains|plains|mistlands|ashlands|deepnorth> [amount] [" + NPCWord + "|" + DvergrWord + "] [" + StillWord + "]");
 				return;
 			}
 			GameObject prefab = ZNetScene.instance.GetPrefab((npc ? VikingCore.NPCPrefabHash : VikingCore.PCPrefabHash));
@@ -147,9 +155,13 @@ namespace VikingVillages
 					{
 						PCDvergr.Make(view.GetZDO());
 					}
+					if (still)
+					{
+						view.GetZDO().Set(VillageLife.StillKey, true);
+					}
 				}
 			}
-			string message = "Spawned " + amount + " " + VikingGear.Get(index).Biome + " " + (dvergr ? "PC Dvergr" : (npc ? "NPC" : "PC") + " viking" + ((amount == 1) ? "" : "s"));
+			string message = "Spawned " + amount + " " + VikingGear.Get(index).Biome + " " + (dvergr ? "PC Dvergr" : (npc ? "NPC" : "PC") + " viking" + ((amount == 1) ? "" : "s")) + (still ? ", standing still" : "");
 			Plugin.Log.LogInfo(message);
 			args.Context.AddString(message);
 		}

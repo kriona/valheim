@@ -46,6 +46,12 @@ namespace VikingVillages
 		private const string RodDrawBool = "fishingrod_charge";
 
 		/// <summary>
+		/// On a viking spawned to stand still (see VikingSpawnCommand), that it stands where it is, doing nothing but what
+		/// vv_trydvergr has it try out
+		/// </summary>
+		public static readonly int StillKey = "kriona.VikingVillages.standsStill".GetStableHashCode();
+
+		/// <summary>
 		/// What the viking is trying out, the ends of the stretch it goes back and forth on, whether it's on its way back,
 		/// whether its rod is drawn, and when it next swings, casts or turns back, in Time.time seconds
 		/// </summary>
@@ -57,7 +63,8 @@ namespace VikingVillages
 		private float tryOutNext;
 
 		/// <summary>
-		/// Has the viking drop everything and do one thing over and over, or stops it for its own life to go on
+		/// Has the viking drop everything and do one thing over and over, or stops it for its own life to go on - or for it
+		/// to stand still, when it was spawned to (see StillKey)
 		/// </summary>
 		/// <param name="what">What it does, or None to stop</param>
 		/// <param name="ahead">Where it walks, runs or swims to and back from</param>
@@ -113,23 +120,27 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Goes on with what the viking is trying out, on its owner
+		/// Goes on with what the viking is trying out, or keeps it standing still when it was spawned to (see StillKey), on
+		/// its owner
 		/// </summary>
 		/// <param name="dt">Seconds since the last update</param>
-		/// <returns>True while it's trying something out, which takes the update over</returns>
+		/// <returns>True while it's trying something out or stands still, which takes the update over</returns>
 		private bool UpdateTryOut(float dt)
 		{
-			if (tryOut == TryOut.None)
-			{
-				return(false);
-			}
 			if (nview == null || !nview.IsValid() || !nview.IsOwner() || humanoid.IsDead())
 			{
 				tryOut = TryOut.None;
 				return(false);
 			}
+			if (tryOut == TryOut.None && !nview.GetZDO().GetBool(StillKey))
+			{
+				return(false);
+			}
 			switch (tryOut)
 			{
+				case TryOut.None:
+					ai.StopMoving();
+					break;
 				case TryOut.Walk:
 				case TryOut.Run:
 				case TryOut.Swim:
