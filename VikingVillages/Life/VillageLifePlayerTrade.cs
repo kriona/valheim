@@ -304,8 +304,8 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Has the viking carry coins its city was paid as loot, so it puts them away in a chest (see KeepTraded) - only
-		/// as many as the coin chests can take (see StoresCoins), the rest gone (see LoseCoins)
+		/// Has the viking carry coins its city was paid as loot, so it puts them away in a chest - only as many as the coin
+		/// chests can take (see StoresCoins) and it has slots for, the rest gone (see LoseCoins), so none lie on the ground
 		/// </summary>
 		/// <param name="count">How many</param>
 		/// <param name="paidFor">What they were paid for, like "sold to players"</param>
@@ -317,10 +317,9 @@ namespace VikingVillages
 			{
 				return(0);
 			}
-			int kept = StoresCoins(village, count);
-			LoseCoins(village, count - kept, paidFor);
-			KeepTraded(coin, kept);
-			return(count - kept);
+			int lost = count - CarryLaden(coin, StoresCoins(village, count), CarryLoot);
+			LoseCoins(village, lost, paidFor);
+			return(lost);
 		}
 
 		/// <summary>
@@ -354,8 +353,8 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Notes coins a city was paid that its coin chests have no room for, which are gone - they were never put in a
-		/// chest or a viking's hands, so there's nothing to take away
+		/// Notes coins a city was paid that its coin chests or the viking taking them have no room for, which are gone -
+		/// they were never put in a chest or a viking's hands, so there's nothing to take away
 		/// </summary>
 		/// <param name="village">The city</param>
 		/// <param name="count">How many</param>
@@ -369,7 +368,7 @@ namespace VikingVillages
 			GoldLedger.Out(village, "lost with the chests full", paidFor, count);
 			if (TestLog.On || Player.m_debugMode)
 			{
-				Plugin.Log.LogInfo("City: " + count + " coins paid to " + VillageNames.Get(village) + " are gone, with no room for them in its coin chests - " + paidFor);
+				Plugin.Log.LogInfo("City: " + count + " coins paid to " + VillageNames.Get(village) + " are gone, with no room for them - " + paidFor);
 			}
 		}
 

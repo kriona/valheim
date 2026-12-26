@@ -5,7 +5,7 @@ using Xunit;
 namespace VikingVillages.Tests
 {
 	/// <summary>
-	/// Tests who the Jarl sells a city's Player House to, and for how much, and which portals count as its (see
+	/// Tests who the Jarl sells a city's Player House to, what its signs then say, and which portals count as its (see
 	/// CityPlayerHouse)
 	/// </summary>
 	public class CityPlayerHouseTests
@@ -41,40 +41,6 @@ namespace VikingVillages.Tests
 			Assert.True(CityPlayerHouse.MetEnough(11, 21));
 			Assert.False(CityPlayerHouse.MetEnough(10, 21));
 			Assert.True(CityPlayerHouse.MetEnough(0, 0));
-		}
-
-		/// <summary>
-		/// Checks that the house costs its usual price while the treasury has room for it, and otherwise only the coins it
-		/// has room for, down to nothing
-		/// </summary>
-		/// <param name="room">The coins the treasury has room for</param>
-		/// <param name="price">What the house costs</param>
-		[Theory]
-		[InlineData(63936, 4000)]
-		[InlineData(4000, 4000)]
-		[InlineData(3999, 3999)]
-		[InlineData(999, 999)]
-		[InlineData(0, 0)]
-		public void CostsNoMoreThanTheTreasuryHasRoomFor(int room, int price)
-		{
-			Assert.Equal(price, CityPlayerHouse.PriceFor(room));
-		}
-
-		/// <summary>
-		/// Checks how the hover text shows a price and how the Jarl says it
-		/// </summary>
-		/// <param name="price">The coins</param>
-		/// <param name="text">What the hover text shows</param>
-		/// <param name="words">What the Jarl says</param>
-		[Theory]
-		[InlineData(4000, "4,000 coins", "four thousand coins")]
-		[InlineData(2500, "2,500 coins", "2,500 coins")]
-		[InlineData(1, "1 coin", "1 coin")]
-		[InlineData(0, "free", "free")]
-		public void WritesThePrice(int price, string text, string words)
-		{
-			Assert.Equal(text, CityPlayerHouse.PriceText(price));
-			Assert.Equal(words, CityPlayerHouse.PriceWords(price));
 		}
 
 		/// <summary>
