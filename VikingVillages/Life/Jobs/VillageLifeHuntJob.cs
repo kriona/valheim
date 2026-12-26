@@ -181,6 +181,13 @@ namespace VikingVillages
 			private float nextShot;
 
 			/// <summary>
+			/// Whether the hunt went after a bird, and whether it shot one, for the test log's count of how the hunt ended
+			/// (see WhyNothing)
+			/// </summary>
+			private bool wentForBird;
+			private bool shotBird;
+
+			/// <summary>
 			/// Makes the job
 			/// </summary>
 			/// <param name="owner">The viking's life</param>
@@ -825,6 +832,7 @@ namespace VikingVillages
 			private void StartBird(RandomFlyingBird target)
 			{
 				bird = target;
+				wentForBird = true;
 				birdId = target.m_nview.GetZDO().m_uid;
 				birdLast = target.transform.position;
 				birdFlyingSince = -1f;
@@ -852,6 +860,7 @@ namespace VikingVillages
 					ReleaseBird();
 					if (hit)
 					{
+						shotBird = true;
 						kill = birdLast;
 						kill.y = ZoneSystem.instance.GetGroundHeight(kill);
 						engaged = true;
@@ -1058,9 +1067,9 @@ namespace VikingVillages
 
 			/// <summary>
 			/// Works out why the hunt would have brought back nothing, for the test log (see LogFoodRun) - it killed its prey
-			/// but picked nothing up, left the slaughter without the knife or a silver weapon while the dead rise, found no
-			/// prey, ran out of time, it got dark, the viking fled, or it stopped before a kill, as another job or a fight
-			/// took over
+			/// but picked nothing up, left the slaughter without the knife or a silver weapon while the dead rise, only went
+			/// after a bird, which drops no food, found no prey, ran out of time, it got dark, the viking fled, or it
+			/// stopped before a kill, as another job or a fight took over
 			/// </summary>
 			/// <returns>Why</returns>
 			private string WhyNothing()
@@ -1075,7 +1084,11 @@ namespace VikingVillages
 				}
 				if (preyName.Length == 0 && birdId == ZDOID.None && party == null)
 				{
-					return("no prey found");
+					if (shotBird)
+					{
+						return("only shot a bird");
+					}
+					return(wentForBird ? "only went for a bird, which got away" : "no prey found");
 				}
 				if (Time.time >= giveUpAt)
 				{
