@@ -16,6 +16,11 @@ namespace VikingVillages
 		public static readonly int MaxKey = "kriona.VikingVillages.maxAdrenaline".GetStableHashCode();
 
 		/// <summary>
+		/// The ZDO key that marks the effect of a trinket going off as a viking's
+		/// </summary>
+		private static readonly int PopKey = "kriona.VikingVillages.trinketPop".GetStableHashCode();
+
+		/// <summary>
 		/// The player's prefab, whose numbers a viking's adrenaline goes by
 		/// </summary>
 		private const string PlayerPrefab = "Player";
@@ -143,7 +148,7 @@ namespace VikingVillages
 				adrenaline = (given ? 0f : max);
 				if (given)
 				{
-					player.m_adrenalinePopEffects.Create(body.transform.position, Quaternion.identity);
+					MarkPop(player.m_adrenalinePopEffects.Create(body.transform.position, Quaternion.identity));
 				}
 			}
 			if (adrenaline < 0f)
@@ -151,6 +156,51 @@ namespace VikingVillages
 				adrenaline = 0f;
 			}
 			UpdateLevelEffects(player);
+		}
+
+		/// <summary>
+		/// Marks the effects of a viking's trinket going off as a viking's for every client, and has their sounds fade
+		/// with distance on this one
+		/// </summary>
+		/// <param name="created">What the effect made</param>
+		private static void MarkPop(GameObject[] created)
+		{
+			foreach (GameObject effect in created)
+			{
+				ZNetView view = effect.GetComponent<ZNetView>();
+				if (view != null && view.IsValid())
+				{
+					view.GetZDO().Set(PopKey, true);
+				}
+				foreach (AudioSource sound in effect.GetComponentsInChildren<AudioSource>(true))
+				{
+					FadeWithDistance(sound);
+				}
+			}
+		}
+
+		/// <summary>
+		/// Checks whether a sound is part of the effect of a viking's trinket going off
+		/// </summary>
+		/// <param name="sound">The sound</param>
+		/// <returns>True when it is</returns>
+		public static bool IsPopSound(ZSFX sound)
+		{
+			Transform parent = sound.transform.parent;
+			ZNetView view = ((parent != null) ? parent.GetComponent<ZNetView>() : null);
+			return(view != null && view.IsValid() && view.GetZDO().GetBool(PopKey));
+		}
+
+		/// <summary>
+		/// Has a sound come from its place in the world however far away it is, so it fades out by the end of its range
+		/// </summary>
+		/// <remarks>
+		/// The trinket's sound turns 2D with distance, and Unity plays a 2D sound at full volume at any distance
+		/// </remarks>
+		/// <param name="sound">The sound</param>
+		public static void FadeWithDistance(AudioSource sound)
+		{
+			sound.spatialBlend = 1f;
 		}
 
 		/// <summary>

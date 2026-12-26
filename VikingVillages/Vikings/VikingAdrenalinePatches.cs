@@ -4,6 +4,26 @@ using HarmonyLib;
 namespace VikingVillages
 {
 	/// <summary>
+	/// Has the sound of a viking's trinket going off fade with distance on the clients that don't own the viking, which
+	/// load its effect from its ZDO
+	/// </summary>
+	[HarmonyPatch(typeof(ZSFX), nameof(ZSFX.Start))]
+	internal static class VikingTrinketSoundPatch
+	{
+		/// <summary>
+		/// Has the sound fade before it first plays
+		/// </summary>
+		/// <param name="__instance">The sound</param>
+		private static void Prefix(ZSFX __instance)
+		{
+			if (__instance.m_audioSource != null && VikingAdrenaline.IsPopSound(__instance))
+			{
+				VikingAdrenaline.FadeWithDistance(__instance.m_audioSource);
+			}
+		}
+	}
+
+	/// <summary>
 	/// Takes a PC, NPC or dvergr viking's adrenaline down by as much as a player's for a hit it takes without blocking
 	/// it (see Player.m_nonBlockDamageAdrenaline), which the game only does for a player
 	/// </summary>
