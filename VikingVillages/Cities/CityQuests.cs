@@ -126,6 +126,34 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Checks whether a city's quest goes with a Viking's professions at all, for the log's count of those who can't go
+		/// now (see QuestTally) - with their own even while they stand in for another, the one they stand in for, or the
+		/// one they took up for the day. Everyone who goes on it (see Goes) is among them
+		/// </summary>
+		/// <param name="kind">The quest</param>
+		/// <param name="own">Their own profession</param>
+		/// <param name="works">The profession they work at - the one they stand in for, or else their own</param>
+		/// <param name="day">The profession they took up for the day, or None</param>
+		/// <returns>True when it does</returns>
+		internal static bool MeantFor(QuestKind kind, CityProfessions.Profession own, CityProfessions.Profession works, CityProfessions.Profession day)
+		{
+			return(Goes(kind, own) || Goes(kind, works, day));
+		}
+
+		/// <summary>
+		/// Says why a Viking whose professions a city's quest goes with (see MeantFor) isn't one who goes on it now (see
+		/// Goes), for the log - standing in for a profession that doesn't, or doing food work they took up for the day
+		/// </summary>
+		/// <param name="kind">The quest</param>
+		/// <param name="works">The profession they work at - the one they stand in for, or else their own</param>
+		/// <param name="day">The profession they took up for the day, or None</param>
+		/// <returns>Why, to follow how many, like "standing in as Farmer"</returns>
+		internal static string WhyNot(QuestKind kind, CityProfessions.Profession works, CityProfessions.Profession day)
+		{
+			return(Goes(kind, works) ? "on food work as " + CityProfessions.Name(day) : "standing in as " + CityProfessions.Name(works));
+		}
+
+		/// <summary>
 		/// Checks whether a Viking joins a city's hunt for meat before taking up Hunter for the day - an Adventurer
 		/// who has taken up nothing that day, while the city's food is very low and it isn't shorter of what the fields
 		/// grow. Hunts are picked overnight and set out before the Adventurers' work time starts

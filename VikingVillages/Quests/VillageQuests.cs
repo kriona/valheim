@@ -2769,6 +2769,51 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Starts the count of why a village's vikings can't go on a quest, for the log (see QuestTally), with those out on
+		/// its other quests or picked for one - by the professions that go on it in a city
+		/// </summary>
+		/// <param name="village">The village</param>
+		/// <param name="kind">The quest</param>
+		/// <param name="taken">The GUIDs of the vikings on its other quests</param>
+		/// <param name="others">Its other quests</param>
+		/// <param name="foodHunt">Whether it's a hunt its Adventurers may join (see CityQuests.JoinsFoodHunt)</param>
+		/// <param name="veryLow">Whether the city's food is very low</param>
+		/// <param name="farmFirst">Whether the city is shorter of what its fields grow than of meat (see
+		/// CityNeeds.FarmFirst)</param>
+		/// <returns>The count</returns>
+		private static QuestTally TallyFor(Village village, QuestKind kind, HashSet<string> taken, List<QuestRecord> others, bool foodHunt, bool veryLow, bool farmFirst)
+		{
+			bool city = village.IsCity();
+			QuestTally tally = new QuestTally((ZDO zdo) =>
+			{
+				if (!city)
+				{
+					return(true);
+				}
+				CityProfessions.Profession works = CityProfessions.Of(zdo);
+				CityProfessions.Profession day = ((EnvMan.instance != null) ? CityDayWork.Of(zdo, EnvMan.instance.GetDay()) : CityProfessions.Profession.None);
+				return(CityQuests.MeantFor(kind, CityProfessions.OwnOf(zdo), works, day) || (foodHunt && CityQuests.JoinsFoodHunt(works, day, veryLow, farmFirst)));
+			});
+			HashSet<string> here = new HashSet<string>();
+			foreach (Character viking in village.Vikings())
+			{
+				if (viking == null || viking.m_nview == null || !viking.m_nview.IsValid())
+				{
+					continue;
+				}
+				string id = VikingIdentity.Get(viking.m_nview.GetZDO());
+				here.Add(id);
+				if (taken.Contains(id))
+				{
+					tally.Out(viking.m_nview.GetZDO(), "on quests");
+				}
+			}
+			// Those already gone are known only by the profession noted as they set out
+			tally.Out("on quests", QuestRecord.ProfessionsAway(others, here).FindAll(((CityProfessions.Profession Profession, bool NPC) away) => !city || CityQuests.Goes(kind, away.Profession)).Count);
+			return(tally);
+		}
+
+		/// <summary>
 		/// Picks the vikings for a quest - those fit to go, leaving home any whose gear is so far behind the quest's biome
 		/// that it would be expected to lose all its health there (see QuestSim.ExpectedToDie), or on a quest that
 		/// kills creatures, in the fight, after the healing meads it would take along (see QuestFightGame.ExpectedToDie), for something bought from Haldor the ones
@@ -2853,26 +2898,35 @@ namespace VikingVillages
 			// A quest for the coins a city keeps for spice takes its Adventurers off the food work they took up
 			bool spiceCoins = (village.IsCity() && item == ResourceBook.Coins && System.Array.IndexOf(ResourceBook.CoinQuests, kind) >= 0 && CitySpice.NeedsCoins(CityFoodTrips.PurseOf(VillageLife.HoldingsOf(village))));
 			int laden = 0;
+			// Why those who go on it can't now, for the log
+			QuestTally tally = ((TestLog.On || Player.m_debugMode) ? TallyFor(village, kind, taken, others, foodHunt, cityVeryLow, farmFirst) : null);
 			foreach (Character character in vikings)
 			{
 				Humanoid humanoid = character as Humanoid;
 				if (humanoid == null || humanoid.GetHealthPercentage() < QuestRules.FitHealth || VikingIdentity.Get(humanoid.m_nview.GetZDO()).Length == 0)
 				{
+					if (tally != null && humanoid != null)
+					{
+						tally.Out(humanoid.m_nview.GetZDO(), ((humanoid.GetHealthPercentage() < QuestRules.FitHealth) ? "too hurt" : "without an ID yet"));
+					}
 					continue;
 				}
 				// One standing frozen out of every player's simulated area can't walk out on it (see VillageLife.RunByNobody)
 				if (VillageLife.RunByNobody(humanoid))
 				{
+					tally?.Out(humanoid.m_nview.GetZDO(), "standing frozen out of every player's simulated area");
 					continue;
 				}
 				// An NPC viking only goes on the quests that don't fight or take a weapon to the work (see NPCQuests.Allows)
 				if (VikingCore.IsNPCViking(humanoid) && !NPCQuests.Allows(kind))
 				{
+					tally?.Out(humanoid.m_nview.GetZDO(), "NPC vikings, who stay home from it");
 					continue;
 				}
 				// An Adventurer doing the work of one of the Watch or a Farm Guard stays home until that one is back
 				if (CityStandIns.GuardOf(humanoid.m_nview.GetZDO()).Length > 0)
 				{
+					tally?.Out(humanoid.m_nview.GetZDO(), "standing in for a guard");
 					continue;
 				}
 				// A city's quests go with its professions - a Viking's own, or the one they took up for the day, which alone
@@ -2881,24 +2935,31 @@ namespace VikingVillages
 				CityProfessions.Profession own = (village.IsCity() ? CityProfessions.Of(humanoid.m_nview.GetZDO()) : CityProfessions.Profession.None);
 				if (village.IsCity() && !CityQuests.Goes(kind, own, dayWork, cityVeryLow, spiceCoins) && !(foodHunt && CityQuests.JoinsFoodHunt(own, dayWork, cityVeryLow, farmFirst)))
 				{
+					if (tally != null)
+					{
+						tally.Out(humanoid.m_nview.GetZDO(), CityQuests.WhyNot(kind, own, dayWork));
+					}
 					continue;
 				}
 				// One the city's work orders need stays home for them (see CityWorkOrders.KeepsHome) - for a quest for the
 				// spice's coins, only one holding a claim on an order
 				if (village.IsCity() && CityWorkOrders.KeepsHome(CityWorkOrders.Of(village), CityOrderClaims.Of(village.Zdo), humanoid.m_nview.GetZDO().m_uid, (spiceCoins ? CityProfessions.Profession.None : dayWork), NetTime.Now()))
 				{
+					tally?.Out(humanoid.m_nview.GetZDO(), "needed for the city's work orders");
 					continue;
 				}
 				// A city's Merchant stays home while a Dvergr envoy's mages keep with them, and the Jarl and their spouse
 				// all through its visit
 				if (village.IsCity() && EnvoyLife.KeepsHome(village, humanoid.m_nview.GetZDO()))
 				{
+					tally?.Out(humanoid.m_nview.GetZDO(), "home for the Dvergr envoy");
 					continue;
 				}
 				// One whose gear is so far behind the quest that it would be expected to lose all its health stays home
 				VikingCore core = humanoid.GetComponent<VikingCore>();
 				if (QuestFightGame.ExpectedToDie(kind, questBiome, humanoid, rule.VikingsFor(biome), village) ?? QuestSim.ExpectedToDie(kind, questBiome - ((core != null) ? core.BiomeIndex() : biome)))
 				{
+					tally?.Out(humanoid.m_nview.GetZDO(), "expected to die on it");
 					continue;
 				}
 				// One carrying loot a chest would take puts it away first, so what the last quest brought home isn't carried
@@ -2907,6 +2968,7 @@ namespace VikingVillages
 				if (life != null && life.CarriedLootHasChest())
 				{
 					laden++;
+					tally?.Out(humanoid.m_nview.GetZDO(), "with loot to put away first");
 					continue;
 				}
 				fit.Add(humanoid);
@@ -2957,7 +3019,10 @@ namespace VikingVillages
 				if (foodHunt && (FoodTrips(village, book, VillageLife.HoldingsOf(village)).Count > 0 || SpiceChoice(village, book, VillageLife.HoldingsOf(village), false) != null))
 				{
 					Humanoid merchant = vikings.Find((Character viking) => viking is Humanoid humanoid && professionOf(humanoid) == CityProfessions.Profession.Merchant) as Humanoid;
-					fit.Remove(CityQuests.KeptForMerchant(merchant, fit, professionOf, married));
+					if (fit.Remove(CityQuests.KeptForMerchant(merchant, fit, professionOf, married)))
+					{
+						tally?.Out("kept for the Merchant's trip", 1);
+					}
 				}
 				// It leaves a party of them home for the city's next quest for the spice's coins too, even while the last has
 				// only just come back
@@ -2965,7 +3030,8 @@ namespace VikingVillages
 				if (coins != null)
 				{
 					List<Humanoid> kept = CityQuests.KeptForCoins(fit, book.RuleOf(coins.Kind).VikingsFor(biome), professionOf);
-					fit.RemoveAll((Humanoid viking) => kept.Contains(viking));
+					int stay = fit.RemoveAll((Humanoid viking) => kept.Contains(viking));
+					tally?.Out("kept for a quest for the spice's coins", stay);
 				}
 				CityQuests.SpouseFirst(fit, professionOf, married);
 				// Pockets go by the city's order, those with the same place in it staying in the order above
@@ -2973,7 +3039,9 @@ namespace VikingVillages
 				{
 					fit = CityGearOrder.Sorted(fit, (Humanoid viking) => PlaceFor(kind, viking));
 					// The Watch and the Farm Guards go one at a time, leaving an Adventurer home to take over
+					int inLine = fit.Count;
 					fit = CityGuardRelief.InLine(fit, (Humanoid viking) => CityGuardRelief.IsGuard(OwnProfession(viking)), (Humanoid viking) => Lacks(kind, viking), (Humanoid viking) => CityStandIns.FreeForGuard(village, viking.m_nview.GetZDO(), taken), GuardMayLeave(village, ""), amount);
+					tally?.Out("home as guards or to take over from one", inLine - fit.Count);
 					if (!fit.Exists((Humanoid viking) => Lacks(kind, viking)))
 					{
 						why = "none of those fit to go lack them, but for the Watch and Farm Guards who can't leave now";
@@ -3007,7 +3075,7 @@ namespace VikingVillages
 			int size = QuestRules.GroupSize(rule, biome, ((source.Tool != ToolKind.None) ? carried + chestTools.Count : 0), available, vikings.Count, village.IsCity(), needed, taken.Count);
 			if (size <= 0)
 			{
-				why = "it can't spare the vikings for it, with " + fit.Count + " of its " + vikings.Count + " fit to go" + lootWaits;
+				why = "it can't spare the vikings for it, with " + ((tally != null) ? tally.Describe(fit.Count, village.IsCity()) : fit.Count + " fit to go" + lootWaits);
 				return(null);
 			}
 			// Pockets are sewn into the buyer's own clothes, so every viking the trip buys them for goes along, as many as
