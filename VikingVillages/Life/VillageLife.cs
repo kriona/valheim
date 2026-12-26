@@ -2643,6 +2643,13 @@ namespace VikingVillages
 			{
 				return(true);
 			}
+			// Ahead of sheltering and running home, whose walks in through a shut gate can end under its drawbridge
+			bool clearOfBridge = UpdateClearOfBridge();
+			partStart = PerfLog.Next(PerfLog.BeforeGroup, "clear of a drawbridge", partStart);
+			if (clearOfBridge)
+			{
+				return(true);
+			}
 			Character target = ai.m_targetCreature;
 			// Held back by its load, it can't run or fight well, so it drops what it can do without first
 			if ((target != null || fleeing || sheltering) && ShedsLoad())

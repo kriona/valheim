@@ -140,6 +140,15 @@ namespace VikingVillages
 		internal const float StepClearMost = 5f;
 
 		/// <summary>
+		/// How long a viking that isn't calling waits at most, clear of where a drawbridge comes down, for a gate that
+		/// should open to - long enough for another gate's guards to step in (see OthersAfter) - how long it stays there
+		/// once the gate opens, as the deck comes down, and how long after giving up it isn't stopped again, in seconds
+		/// </summary>
+		internal const float BridgeWaitMost = 40f;
+		internal const float BridgeFall = 1.5f;
+		internal const float BridgeWaitAgain = 60f;
+
+		/// <summary>
 		/// How far past the side of a gate's drawbridge a city's viking shut out on the stakes' strip between the walls and
 		/// the moat stands to call up to the guards, in meters - clear of where the deck comes down and short of the
 		/// nearest stakes (see CityPlan.StakeGateClear)
@@ -529,7 +538,13 @@ namespace VikingVillages
 			{
 				return(false);
 			}
-			Vector3 offset = character.transform.position - city.Zdo.GetPosition();
+			Vector3 anchor = city.Zdo.GetPosition();
+			Vector3 offset = character.transform.position - anchor;
+			// One up on the walls over the gate, or down in the moat, isn't where the deck lands
+			if (Mathf.Abs(character.transform.position.y - city.Zdo.GetFloat(CityAnchor.LevelKey, anchor.y)) > LandingAbove)
+			{
+				return(false);
+			}
 			return(UnderLanding(plan.Walls.Line, plan.Walls.Gates[gate], new Vector2(offset.x, offset.z), FireSafety.Body(character)));
 		}
 
@@ -923,6 +938,39 @@ namespace VikingVillages
 			waited = (ZNet.instance.GetTime() - new System.DateTime(at)).TotalSeconds;
 			Pieces pieces = PiecesOf(zdo, plan);
 			return(pieces != null && !AllAre(Worked(city, pieces, gate), open));
+		}
+
+		/// <summary>
+		/// Finds the shut gate of a city that's waiting for a guard to open it (see NeedsWorking) whose drawbridge would
+		/// come down on a viking (see UnderLanding)
+		/// </summary>
+		/// <param name="city">The city</param>
+		/// <param name="character">The viking</param>
+		/// <returns>The gate's index, or -1 when there's none</returns>
+		internal static int OpeningOver(Village city, Character character)
+		{
+			CityPlan plan = CityBuilder.PlanOf(city.Zdo);
+			int gates = ((plan != null) ? plan.Walls.Gates.Length : 0);
+			for (int gate = 0; gate < gates; gate++)
+			{
+				if (UnderLanding(city, gate, character) && WaitsToOpen(city, plan, gate))
+				{
+					return(gate);
+				}
+			}
+			return(-1);
+		}
+
+		/// <summary>
+		/// Checks whether a gate is shut and waiting for a guard to open it
+		/// </summary>
+		/// <param name="city">The city</param>
+		/// <param name="plan">Its plan</param>
+		/// <param name="gate">The gate's index</param>
+		/// <returns>True when it is</returns>
+		internal static bool WaitsToOpen(Village city, CityPlan plan, int gate)
+		{
+			return(NeedsWorking(city, gate, out bool open, out double _) && open && Closed(GateAt(city, plan, gate)));
 		}
 
 		/// <summary>

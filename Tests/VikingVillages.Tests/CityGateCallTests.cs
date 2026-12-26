@@ -205,6 +205,40 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that a Viking keeps clear of a drawbridge about to come down only out of danger - never with an enemy to
+		/// fight or hurt lately, and running from one only while it's far off and not after them
+		/// </summary>
+		/// <param name="enemy">How far their enemy is, or null with none</param>
+		/// <param name="afterIt">Whether the enemy is after them</param>
+		/// <param name="hurt">Whether they were hurt lately</param>
+		/// <param name="runs">Whether they're running from danger</param>
+		/// <param name="expected">Whether they step clear</param>
+		[Theory]
+		[InlineData(null, false, false, false, true)]
+		[InlineData(null, false, false, true, true)]
+		[InlineData(null, false, true, true, false)]
+		[InlineData(40f, false, false, false, false)]
+		[InlineData(40f, false, false, true, true)]
+		[InlineData(40f, true, false, true, false)]
+		[InlineData(10f, false, false, true, false)]
+		public void StepsClearOnlyOutOfDanger(float? enemy, bool afterIt, bool hurt, bool runs, bool expected)
+		{
+			Assert.Equal(expected, VillageLife.StandsClear(enemy, afterIt, hurt, runs));
+		}
+
+		/// <summary>
+		/// Checks that a Viking waits clear of a drawbridge until after another gate's guards step in to open it, and is
+		/// left alone for longer than that once they give up
+		/// </summary>
+		[Fact]
+		public void WaitsForTheBridgeLongEnough()
+		{
+			Assert.True(CityGates.BridgeWaitMost > CityGates.OthersAfter);
+			Assert.True(CityGates.BridgeWaitAgain > CityGates.BridgeWaitMost);
+			Assert.True(CityGates.BridgeFall > 1f);
+		}
+
+		/// <summary>
 		/// Checks that the box looked in for someone under a raised drawbridge lies out from it whichever way it faces,
 		/// from under the ground, which lies 0.2 meters above where the drawbridge stands, to over a Viking's knees there
 		/// </summary>

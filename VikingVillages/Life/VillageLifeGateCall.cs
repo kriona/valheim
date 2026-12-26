@@ -72,6 +72,17 @@ namespace VikingVillages
 		private float gateStepSince = -1f;
 
 		/// <summary>
+		/// The index of the gate whose drawbridge the viking keeps clear of without calling there, or -1 for none, the
+		/// spot it steps toward, when it next looks for one, until when it waits, and when the gate opened, in Time.time
+		/// seconds, the last below 0 until it has (see UpdateClearOfBridge)
+		/// </summary>
+		private int bridgeGate = -1;
+		private Vector3 bridgeClearSpot;
+		private float nextBridgeLook;
+		private float bridgeWaitUntil;
+		private float bridgeOpenedAt = -1f;
+
+		/// <summary>
 		/// Whether the viking was outside the walls at night heading in at its last look, or inside heading out through a
 		/// gate it's near, whether an enemy near the gate kept it shut for it then (see CityGates.KeepsGateShut), the enemy
 		/// near the gates it watches as it waits outside, or null with none near it, and the enemy it last noted keeping
@@ -538,7 +549,27 @@ namespace VikingVillages
 		/// <returns>True while it steps out, or when it gave up</returns>
 		private bool StepClearOfBridge()
 		{
-			if (!CityGates.UnderLanding(village, gateBy, humanoid))
+			bool stepping = StepFromBridge(gateBy, gateCallSpot, out bool gaveUp);
+			if (gaveUp)
+			{
+				LeaveGateBe("it can't get out from under the drawbridge", "Vikings shut out giving up on a gate under its drawbridge");
+				nextGateLook = 0f;
+			}
+			return(stepping || gaveUp);
+		}
+
+		/// <summary>
+		/// Steps the viking out from where a shut gate's drawbridge comes down, directly toward a spot clear of it, for
+		/// CityGates.StepClearMost seconds at most
+		/// </summary>
+		/// <param name="gate">The gate's index</param>
+		/// <param name="spot">The spot</param>
+		/// <param name="gaveUp">Set to true when it still isn't clear after that long</param>
+		/// <returns>True while it steps out</returns>
+		private bool StepFromBridge(int gate, Vector3 spot, out bool gaveUp)
+		{
+			gaveUp = false;
+			if (!CityGates.UnderLanding(village, gate, humanoid))
 			{
 				gateStepSince = -1f;
 				return(false);
@@ -552,13 +583,124 @@ namespace VikingVillages
 			{
 				gateStepSince = -1f;
 				ai.StopMoving();
-				LeaveGateBe("it can't get out from under the drawbridge", "Vikings shut out giving up on a gate under its drawbridge");
-				nextGateLook = 0f;
-				return(true);
+				gaveUp = true;
+				return(false);
 			}
 			mover = MoverFor("stepping out from under the drawbridge");
-			ai.MoveTowards(gateCallSpot - transform.position, false);
+			ai.MoveTowards(spot - transform.position, false);
 			return(true);
+		}
+
+		/// <summary>
+		/// Has a city's viking standing where a gate's drawbridge comes down, without calling there, step clear of it once
+		/// that gate should open - like one running in through a raid, or walking home at night, whose path ends at the
+		/// shut gate - and wait there until the gate has opened and its deck is down, so it doesn't hold the gate shut
+		/// (see CityGates.HeldBy) or walk back under it. Until the gate should open it's left where it is, and one in a
+		/// fight or with danger near is never stopped (see StandsClear)
+		/// </summary>
+		/// <returns>True while it steps clear or waits, so nothing else is done</returns>
+		private bool UpdateClearOfBridge()
+		{
+			if (bridgeGate < 0 && Time.time < nextBridgeLook)
+			{
+				return(false);
+			}
+			if (village == null || !village.IsCity() || Shaking() || !StandsClear())
+			{
+				bridgeGate = -1;
+				nextBridgeLook = Time.time + GateLookInterval;
+				return(false);
+			}
+			if (Time.time >= nextBridgeLook)
+			{
+				nextBridgeLook = Time.time + GateLookInterval;
+				LookAtBridge();
+			}
+			if (bridgeGate < 0)
+			{
+				return(false);
+			}
+			bool stepping = StepFromBridge(bridgeGate, bridgeClearSpot, out bool gaveUp);
+			if (gaveUp || Time.time >= bridgeWaitUntil)
+			{
+				if (bridgeOpenedAt < 0f)
+				{
+					nextBridgeLook = Time.time + CityGates.BridgeWaitAgain;
+				}
+				bridgeGate = -1;
+				return(false);
+			}
+			ResetStuck();
+			if (!stepping)
+			{
+				mover = MoverFor("waiting clear of the drawbridge");
+				ai.StopMoving();
+				Face(CityGates.GateAt(village, CityBuilder.PlanOf(village.Zdo), bridgeGate));
+			}
+			return(true);
+		}
+
+		/// <summary>
+		/// Looks for a gate about to open over the viking (see CityGates.OpeningOver), noting where it steps clear to, and
+		/// while it waits for one, notes when that gate has opened, or no longer should
+		/// </summary>
+		private void LookAtBridge()
+		{
+			CityPlan plan = CityBuilder.PlanOf(village.Zdo);
+			if (bridgeGate >= 0)
+			{
+				if (bridgeOpenedAt < 0f && !CityGates.WaitsToOpen(village, plan, bridgeGate))
+				{
+					bridgeOpenedAt = Time.time;
+					bridgeWaitUntil = Time.time + CityGates.BridgeFall;
+				}
+				return;
+			}
+			bridgeGate = CityGates.OpeningOver(village, humanoid);
+			if (bridgeGate < 0)
+			{
+				return;
+			}
+			Vector3 anchor = village.Zdo.GetPosition();
+			Vector2 here = new Vector2(transform.position.x - anchor.x, transform.position.z - anchor.z);
+			Vector2 clear = CityGates.CallPoint(plan.Walls.Line, plan.Walls.Gates[bridgeGate], plan.StakesFrom, plan.MoatFrom, plan.MoatTo, here);
+			bridgeClearSpot = new Vector3(anchor.x + clear.x, transform.position.y, anchor.z + clear.y);
+			bridgeWaitUntil = Time.time + CityGates.BridgeWaitMost;
+			bridgeOpenedAt = -1f;
+			gateStepSince = -1f;
+			if (TestLog.On || Player.m_debugMode)
+			{
+				Plugin.Log.LogInfo("City: " + TestLog.Name(humanoid, "F1") + " steps clear of the drawbridge about to come down at the gate at " + Coords.Of(CityGates.GateAt(village, plan, bridgeGate)));
+			}
+		}
+
+		/// <summary>
+		/// Checks whether the viking is out of danger enough to step clear of a drawbridge and wait for it to come down
+		/// </summary>
+		/// <returns>True when it can</returns>
+		private bool StandsClear()
+		{
+			Character enemy = ai.m_targetCreature;
+			float? distance = ((enemy != null) ? (float?)Utils.DistanceXZ(enemy.transform.position, transform.position) : null);
+			return(StandsClear(distance, enemy != null && IsAfterIt(enemy), ai.m_timeSinceHurt < AttackedTime, RunsFromDanger()));
+		}
+
+		/// <summary>
+		/// Works out whether a viking can step clear of a drawbridge and wait for it to come down - never one hurt lately,
+		/// or with an enemy it would fight, and one running from an enemy only while that's far off and not after it
+		/// </summary>
+		/// <param name="enemy">How far its enemy is, in meters, or null with none</param>
+		/// <param name="afterIt">Whether the enemy is after it</param>
+		/// <param name="hurt">Whether it was hurt lately</param>
+		/// <param name="runs">Whether it's running from danger</param>
+		/// <returns>True when it can</returns>
+		internal static bool StandsClear(float? enemy, bool afterIt, bool hurt, bool runs)
+		{
+			if (hurt)
+			{
+				return(false);
+			}
+			return(!enemy.HasValue || (runs && !afterIt && enemy.Value >= CityGates.WayClear));
 		}
 
 		/// <summary>
