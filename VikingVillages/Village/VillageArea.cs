@@ -14,7 +14,7 @@ namespace VikingVillages
 	/// and in debug mode the key for the debug sidebar (see VillageDebugPanel)
 	/// </summary>
 	/// <remarks>
-	/// The ring is the workbench's own, without its floating hammer, drawn around each of the village's zones - around
+	/// The ring is drawn with the workbench ring's own marks around each of the village's zones (see VillageAreaRing) - around
 	/// its fenced ground, its houses, its pieces and along its paths (see Village.Zones) - and follows the village as it grows
 	/// or shrinks. It's only shown to the player who turned it on, until they turn it off again - the village notes who
 	/// has it shown, so it's shown again whenever they're back, after the village unloads or they rejoin the world. A
@@ -59,10 +59,9 @@ namespace VikingVillages
 		private static GameObject markHolder;
 
 		/// <summary>
-		/// The rings shown around each village, one for each of its zones in the same order, by its generator's or
-		/// anchor's ZDO
+		/// What draws the rings shown around each village, by its generator's or anchor's ZDO
 		/// </summary>
-		private static readonly Dictionary<ZDOID, List<CircleProjector>> rings = new Dictionary<ZDOID, List<CircleProjector>>();
+		private static readonly Dictionary<ZDOID, VillageAreaRing> rings = new Dictionary<ZDOID, VillageAreaRing>();
 
 		/// <summary>
 		/// On a farm's generator or a started village's anchor, the players who have its ring shown, by player ID, so it's
@@ -516,12 +515,9 @@ namespace VikingVillages
 			}
 			foreach (ZDOID id in gone)
 			{
-				foreach (CircleProjector ring in rings[id])
+				if (rings[id] != null)
 				{
-					if (ring != null)
-					{
-						Object.Destroy(ring.gameObject);
-					}
+					Object.Destroy(rings[id].gameObject);
 				}
 				rings.Remove(id);
 			}
@@ -533,75 +529,39 @@ namespace VikingVillages
 		/// </summary>
 		public static void RemoveAll()
 		{
-			foreach (List<CircleProjector> list in rings.Values)
+			foreach (VillageAreaRing ring in rings.Values)
 			{
-				foreach (CircleProjector ring in list)
+				if (ring != null)
 				{
-					if (ring != null)
-					{
-						Object.Destroy(ring.gameObject);
-					}
+					Object.Destroy(ring.gameObject);
 				}
 			}
 			rings.Clear();
 		}
 
 		/// <summary>
-		/// Shows a ring around each of a village's zones, making or taking away rings as its zones come and go
+		/// Shows the rings around a village's zones, following them as they come and go
 		/// </summary>
 		/// <param name="id">The village's generator's or anchor's ZDO</param>
 		/// <param name="village">The village</param>
 		private static void Show(ZDOID id, Village village)
 		{
-			if (!rings.TryGetValue(id, out List<CircleProjector> shown))
+			if (!rings.TryGetValue(id, out VillageAreaRing ring) || ring == null)
 			{
-				shown = new List<CircleProjector>();
-				rings[id] = shown;
-			}
-			shown.RemoveAll((CircleProjector ring) => ring == null);
-			while (shown.Count < village.Zones.Count)
-			{
-				CircleProjector ring = MakeRing();
+				ring = MakeRings();
 				if (ring == null)
 				{
 					Plugin.Log.LogWarning("Couldn't find the workbench's ring to show the village's area with");
 					wanted.Remove(id);
 					return;
 				}
-				shown.Add(ring);
+				rings[id] = ring;
 			}
-			while (shown.Count > village.Zones.Count)
-			{
-				Object.Destroy(shown[shown.Count - 1].gameObject);
-				shown.RemoveAt(shown.Count - 1);
-			}
-			for (int i = 0; i < shown.Count; i++)
-			{
-				Place(shown[i], village.Zones[i]);
-				VillageAreaRing clip = shown[i].GetComponent<VillageAreaRing>();
-				if (clip != null)
-				{
-					clip.SetOthers(village.Zones, i);
-				}
-			}
+			ring.SetZones(village.Zones);
 		}
 
 		/// <summary>
-		/// Puts a ring around one of a village's zones at its reach, with its marks as far apart as the workbench's and
-		/// moving around it at MarkSpeed
-		/// </summary>
-		/// <param name="ring">The ring</param>
-		/// <param name="zone">The zone</param>
-		private static void Place(CircleProjector ring, Village.Zone zone)
-		{
-			ring.transform.position = zone.Center;
-			ring.m_radius = zone.Radius;
-			ring.m_nrOfSegments = Segments(zone.Radius, Spacing());
-			ring.m_speed = TurnSpeed(zone.Radius);
-		}
-
-		/// <summary>
-		/// Works out how fast a ring turns, in radians a second - the game's CircleProjector.m_speed - for its marks to
+		/// Works out how fast a ring turns, in radians a second, like the game's CircleProjector.m_speed, for its marks to
 		/// move around it at MarkSpeed
 		/// </summary>
 		/// <param name="radius">The ring's radius, in meters</param>
@@ -638,34 +598,24 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Makes a copy of the workbench's ring, shown, drawn in RingColor, without the hammer floating over it
+		/// Makes what draws a village's rings, with the workbench ring's mark in RingColor, its spacing and the ground it
+		/// lies on
 		/// </summary>
-		/// <returns>The ring, or null when the workbench has none</returns>
-		private static CircleProjector MakeRing()
+		/// <returns>What draws them, with no zones yet, or null when the workbench has no ring or its ring no mark</returns>
+		private static VillageAreaRing MakeRings()
 		{
 			GameObject marker = Marker();
-			if (marker == null)
+			CircleProjector workbench = ((marker != null) ? marker.GetComponent<CircleProjector>() : null);
+			GameObject mark = ((workbench != null) ? GreenMark(workbench.m_prefab) : null);
+			if (mark == null)
 			{
 				return(null);
 			}
-			GameObject copy = Object.Instantiate(marker);
-			copy.name = "VikingVillages village area";
-			// The marker's own children are the workbench's floating hammer - the ring's marks are made from its prefab
-			// once it's shown
-			foreach (Transform child in copy.transform)
-			{
-				child.gameObject.SetActive(false);
-				Object.Destroy(child.gameObject);
-			}
-			CircleProjector ring = copy.GetComponent<CircleProjector>();
-			copy.AddComponent<VillageAreaRing>();
-			Tint(copy);
-			GameObject mark = GreenMark(ring.m_prefab);
-			if (mark != null)
-			{
-				ring.m_prefab = mark;
-			}
-			copy.SetActive(true);
+			GameObject holder = new GameObject("VikingVillages village area");
+			// The marks are sized by the ring they're under
+			holder.transform.localScale = marker.transform.localScale;
+			VillageAreaRing ring = holder.AddComponent<VillageAreaRing>();
+			ring.Init(mark, MarkSpacing(workbench.m_radius, workbench.m_nrOfSegments), workbench.m_mask.value);
 			return(ring);
 		}
 
@@ -735,21 +685,6 @@ namespace VikingVillages
 			GameObject prefab = ((ZNetScene.instance != null) ? ZNetScene.instance.GetPrefab(RingPiece) : null);
 			CraftingStation station = ((prefab != null) ? prefab.GetComponent<CraftingStation>() : null);
 			return((station != null && station.m_areaMarker != null && station.m_areaMarker.GetComponent<CircleProjector>() != null) ? station.m_areaMarker : null);
-		}
-
-		/// <summary>
-		/// Works out how far apart the workbench's ring's marks are
-		/// </summary>
-		/// <returns>The spacing, in meters</returns>
-		private static float Spacing()
-		{
-			GameObject marker = Marker();
-			CircleProjector ring = ((marker != null) ? marker.GetComponent<CircleProjector>() : null);
-			if (ring == null)
-			{
-				return(FallbackSpacing);
-			}
-			return(MarkSpacing(ring.m_radius, ring.m_nrOfSegments));
 		}
 	}
 }
