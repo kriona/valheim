@@ -209,28 +209,60 @@ namespace VikingVillages
 		/// LeavesOutsideAlone) - never one near the Farmers a Farm Guard working late guards (see NearGuardedFight)
 		/// </summary>
 		/// <param name="enemy">Where the enemy stands</param>
+		/// <param name="held">Whether the viking is already after the enemy</param>
 		/// <returns>True when it does</returns>
-		private bool LeftOutsideAtNight(Vector3 enemy)
+		private bool LeftOutsideAtNight(Vector3 enemy, bool held = false)
 		{
 			if (!OutsideWallsAtNight(enemy) || NearGuardedFight(enemy))
 			{
 				return(false);
 			}
-			return(LeavesOutsideAlone(true, ShutOutAtNight(), OnCityWalls(enemy)));
+			bool watches = (OnCityWalls(enemy) && NightWallGuard());
+			return(LeavesOutsideAlone(true, ShutOutAtNight(), watches, Utils.DistanceXZ(enemy, transform.position), held));
 		}
 
 		/// <summary>
+		/// How near an enemy outside a city's walls at night has to be for a viking on watch up on them to take it on, and
+		/// how far off it lets go of one it's after, in meters - from past bowshot (see VikingCore.RangedAttackRange), so
+		/// it's ready once the enemy is in range, and with a gap between the two, so one at the edge isn't taken on and let
+		/// go of over and over
+		/// </summary>
+		internal const float WallWatchTake = 30f;
+		internal const float WallWatchKeep = 35f;
+
+		/// <summary>
 		/// Works out whether a city's viking leaves an enemy alone at night, outside a raid - one outside the walls, while
-		/// the viking is inside them on the ground. Up on the walls it shoots it from there, and outside them itself it
-		/// runs in from it (see UpdateFlee)
+		/// the viking is inside them, on the ground or off duty up on the walls. On watch up there it shoots one that comes
+		/// near and leaves alone one farther off than WallWatchTake, or WallWatchKeep once it's after it, and outside the
+		/// walls itself it runs in from it (see UpdateFlee)
 		/// </summary>
 		/// <param name="enemyOutside">Whether the enemy is outside the walls at night</param>
 		/// <param name="vikingOutside">Whether the viking is outside the walls too</param>
-		/// <param name="vikingOnWalls">Whether the viking is up on the walls</param>
+		/// <param name="watchesOnWalls">Whether the viking is up on the walls, on watch there (see NightWallGuard)</param>
+		/// <param name="distance">How far the enemy is from the viking, seen from above, in meters</param>
+		/// <param name="held">Whether the viking is already after the enemy</param>
 		/// <returns>True when it leaves the enemy alone</returns>
-		internal static bool LeavesOutsideAlone(bool enemyOutside, bool vikingOutside, bool vikingOnWalls)
+		internal static bool LeavesOutsideAlone(bool enemyOutside, bool vikingOutside, bool watchesOnWalls, float distance, bool held)
 		{
-			return(enemyOutside && !vikingOutside && !vikingOnWalls);
+			if (!enemyOutside || vikingOutside)
+			{
+				return(false);
+			}
+			return(!watchesOnWalls || distance > (held ? WallWatchKeep : WallWatchTake));
+		}
+
+		/// <summary>
+		/// Says why the viking lets go of an enemy outside its city's walls at night (see LeftOutsideAtNight), for the log
+		/// and its totals
+		/// </summary>
+		/// <returns>The reason, like "on the ground"</returns>
+		private string OutsideLetGoWhy()
+		{
+			if (!UpOnCityWalls())
+			{
+				return("on the ground");
+			}
+			return(NightWallGuard() ? "on watch up on the walls, the enemy too far off" : "off duty up on the walls");
 		}
 
 		/// <summary>
@@ -243,7 +275,7 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Works out whether a city's viking lets go of the enemy it's after because the enemy is outside the walls at
-		/// night while the viking is inside them on the ground (see LeftOutsideAtNight) - unless the enemy is within
+		/// night and the viking leaves it alone there (see LeftOutsideAtNight) - unless the enemy is within
 		/// OutsideHoldReach of it or it was hurt in the last AttackedTime seconds, so one hitting it at the gateway is
 		/// still fought
 		/// </summary>

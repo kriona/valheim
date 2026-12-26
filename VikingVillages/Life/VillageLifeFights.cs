@@ -316,8 +316,8 @@ namespace VikingVillages
 			{
 				if (TestLog.On || Player.m_debugMode)
 				{
-					Plugin.Log.LogInfo("Let go: " + LogName() + " lets " + TestLog.Name(target) + " go, " + Utils.DistanceXZ(target.transform.position, transform.position).ToString("F0") + "m off outside the city's walls at night - it's inside them on the ground, leaving it to those up on the walls");
-					TestLog.Count("Enemies left outside a city's walls at night", "held as a target");
+					Plugin.Log.LogInfo("Let go: " + LogName() + " lets " + TestLog.Name(target) + " go, " + Utils.DistanceXZ(target.transform.position, transform.position).ToString("F0") + "m off outside the city's walls at night - it's inside them, " + OutsideLetGoWhy());
+					TestLog.Count("Enemies left outside a city's walls at night", "held as a target, " + OutsideLetGoWhy());
 				}
 				if (grudge == target)
 				{
@@ -333,8 +333,8 @@ namespace VikingVillages
 		/// Works out whether the viking lets go of an enemy, and why - one no game runs (see RunByNobody), which it
 		/// could neither hurt nor reach without standing frozen beside it, the village's livestock unless it's the
 		/// animal the viking is slaughtering, for a city's NPC viking inside the walls one outside them (see
-		/// CarriesOnDespite), at night one outside the walls of a city the viking is inside on the ground (see
-		/// DropsOutsideTarget), and one too far past the village's edge to go after - beyond its leash,
+		/// CarriesOnDespite), at night one outside the walls of a city the viking is inside that it leaves alone there (see
+		/// LeftOutsideAtNight and DropsOutsideTarget), and one too far past the village's edge to go after - beyond its leash,
 		/// beyond GrudgeRange for one that hurt it or someone it's defending, past the edge at all for one that throws
 		/// vikings far (see Flings), or for a hunter's prey, beyond where it hunts and chases - or out in water too deep
 		/// to fight it in (see OutOfReach)
@@ -356,7 +356,7 @@ namespace VikingVillages
 				return(LetGoReason.CarriesOn);
 			}
 			float distance = Utils.DistanceXZ(target.transform.position, transform.position);
-			if (DropsOutsideTarget(LeftOutsideAtNight(target.transform.position), distance, ai.m_timeSinceHurt))
+			if (DropsOutsideTarget(LeftOutsideAtNight(target.transform.position, target == ai.m_targetCreature), distance, ai.m_timeSinceHurt))
 			{
 				return(LetGoReason.OutsideAtNight);
 			}
@@ -575,7 +575,7 @@ namespace VikingVillages
 		/// Hears). One already fighting the attacker only holds a grudge against it, keeping its job, since a viking
 		/// hears its own shouts for help too, and one whose fellows already after the attacker are enough leaves it to
 		/// them (see LeavesToOthers). A call about an attacker no game runs (see RunByNobody), or at night about one
-		/// outside the walls of a city the viking is inside on the ground (see LeftOutsideAtNight), goes unanswered. A
+		/// outside its city's walls that it leaves alone there (see LeftOutsideAtNight), goes unanswered. A
 		/// call against a monster hitting a piece of the village also reaches those who look after its pieces from
 		/// farther off (see DefendsPiece)
 		/// </summary>
@@ -708,7 +708,8 @@ namespace VikingVillages
 		/// <summary>
 		/// Checks whether a city viking leaves an enemy outside the walls to the gate guards on watch, outside a raid -
 		/// every viking but them, the tower guards among them, while enough gate guards to fight it (see HelpWanted),
-		/// each free or already after it, are within GateGuardReach of it. So the gate guards are the first to take on
+		/// each free or already after it, are within GateGuardReach of it - at night leaving out those who leave it alone
+		/// themselves (see LeftOutsideAtNight), like the guards on the ground. So the gate guards are the first to take on
 		/// what comes at the city, and the others only join once there are too few of them
 		/// </summary>
 		/// <remarks>
@@ -741,7 +742,7 @@ namespace VikingVillages
 					continue;
 				}
 				Character target = other.ai.m_targetCreature;
-				if ((target != null && target != enemy) || Vector3.Distance(other.transform.position, at) > GateGuardReach || !other.IsGateGuard())
+				if ((target != null && target != enemy) || Vector3.Distance(other.transform.position, at) > GateGuardReach || !other.IsGateGuard() || other.LeftOutsideAtNight(at, target == enemy))
 				{
 					continue;
 				}
@@ -865,8 +866,8 @@ namespace VikingVillages
 		/// Finds the nearest enemy of the viking within a distance of its village's edge that it would fight - not an
 		/// animal that runs from people, like a deer, or a boar that isn't alerted (see FightsBack), a leech that hasn't
 		/// hurt anyone (see QuietMonsters), one no game runs (see RunByNobody), one enough of its fellows are already
-		/// after (see LeavesToOthers), or at night one outside the walls of a city the viking is inside on the ground
-		/// (see LeftOutsideAtNight)
+		/// after (see LeavesToOthers), or at night one outside its city's walls that it leaves alone there (see
+		/// LeftOutsideAtNight)
 		/// </summary>
 		/// <param name="reach">How far past the edge to look, in meters</param>
 		/// <param name="threatsOnly">Whether to leave out an enemy that isn't a threat the viking goes after (see IsThreat)</param>
@@ -1010,7 +1011,7 @@ namespace VikingVillages
 		/// ever runs, like a deer or a hare, is never one, even alerted as it runs from a hunter's arrows - only the prey
 		/// the viking is hunting itself, or a zombie one, which comes after people instead. Nor is one that runs from
 		/// people until it's alerted, like a boar or a hen, while it isn't (see FightsBack), a leech that hasn't hurt
-		/// anyone (see QuietMonsters), at night one outside the walls of a city the viking is inside on the ground (see
+		/// anyone (see QuietMonsters), at night one outside its city's walls that it leaves alone there (see
 		/// LeftOutsideAtNight), or for a city's NPC viking inside the walls one outside them (see CarriesOnDespite)
 		/// </summary>
 		/// <param name="monster">The monster</param>

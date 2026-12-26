@@ -9,22 +9,43 @@ namespace VikingVillages.Tests
 	public class CityNightWallsTests
 	{
 		/// <summary>
-		/// Checks that a viking inside the walls on the ground leaves a monster outside them alone, while one up on the
-		/// walls or outside them itself doesn't, and that a monster inside the walls is never left alone this way
+		/// Checks that a viking inside the walls that isn't on watch up on them leaves a monster outside them alone however
+		/// near it is, that one on watch up there takes on only a monster that comes near and keeps it a little farther,
+		/// that one outside the walls itself doesn't leave it alone, and that a monster inside them never is this way
 		/// </summary>
 		/// <param name="enemyOutside">Whether the monster is outside the walls at night</param>
 		/// <param name="vikingOutside">Whether the viking is outside the walls too</param>
-		/// <param name="vikingOnWalls">Whether the viking is up on the walls</param>
+		/// <param name="watchesOnWalls">Whether the viking is on watch up on the walls</param>
+		/// <param name="distance">How far the monster is, in meters</param>
+		/// <param name="held">Whether the viking is already after it</param>
 		/// <param name="expected">True when it leaves the monster alone</param>
 		[Theory]
-		[InlineData(true, false, false, true)]
-		[InlineData(true, false, true, false)]
-		[InlineData(true, true, false, false)]
-		[InlineData(false, false, false, false)]
-		[InlineData(false, true, false, false)]
-		public void LeavesTheMonstersOutsideToTheWalls(bool enemyOutside, bool vikingOutside, bool vikingOnWalls, bool expected)
+		[InlineData(true, false, false, 10f, false, true)]
+		[InlineData(true, false, false, 10f, true, true)]
+		[InlineData(true, false, true, 20f, false, false)]
+		[InlineData(true, false, true, 30f, false, false)]
+		[InlineData(true, false, true, 31f, false, true)]
+		[InlineData(true, false, true, 45f, false, true)]
+		[InlineData(true, false, true, 32f, true, false)]
+		[InlineData(true, false, true, 36f, true, true)]
+		[InlineData(true, true, false, 45f, false, false)]
+		[InlineData(false, false, false, 45f, false, false)]
+		[InlineData(false, false, true, 45f, true, false)]
+		[InlineData(false, true, false, 45f, false, false)]
+		public void LeavesTheMonstersOutsideToTheWatch(bool enemyOutside, bool vikingOutside, bool watchesOnWalls, float distance, bool held, bool expected)
 		{
-			Assert.Equal(expected, VillageLife.LeavesOutsideAlone(enemyOutside, vikingOutside, vikingOnWalls));
+			Assert.Equal(expected, VillageLife.LeavesOutsideAlone(enemyOutside, vikingOutside, watchesOnWalls, distance, held));
+		}
+
+		/// <summary>
+		/// Checks that a viking on watch up on the walls takes on a monster before it's in bowshot, and keeps one it took on
+		/// past where it would take it on
+		/// </summary>
+		[Fact]
+		public void TheWatchIsReadyBeforeBowshot()
+		{
+			Assert.True(VillageLife.WallWatchTake > Kriona.Vikings.VikingCore.RangedAttackRange);
+			Assert.True(VillageLife.WallWatchKeep > VillageLife.WallWatchTake);
 		}
 
 		/// <summary>
