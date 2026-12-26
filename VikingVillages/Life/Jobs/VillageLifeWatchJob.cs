@@ -209,8 +209,9 @@ namespace VikingVillages
 			/// warm spot instead (see KeepWarm)
 			/// </summary>
 			/// <param name="dt">Seconds since the AI's last update</param>
-			/// <returns>True once the night is over, it's no longer the watch, its torches won't last its shift with no raid
-			/// on, so it can try to craft another (see TorchShort), or there are wisps for it to pick (see WispsToPick)</returns>
+			/// <returns>True once the night is over, it's no longer the watch, its torches won't last its shift and it can
+			/// craft another with no raid on (see FindNightTorchWork), or there are wisps for it to pick (see
+			/// WispsToPick)</returns>
 			public override bool Tick(float dt)
 			{
 				if (!IsNight() || !life.IsWatch() || stops.Count == 0)
@@ -222,12 +223,12 @@ namespace VikingVillages
 					atPost = false;
 					return(false);
 				}
-				// Its torches running short, it stops to craft another (see FindNightTorchWork) and keeps watch again after -
-				// but not in a raid, when the only job it's given is keeping watch (see RaidJob)
+				// Its torches running short, it stops to craft another when it has what one takes (see FindNightTorchWork) and
+				// keeps watch again after - but not in a raid, when the only job it's given is keeping watch (see RaidJob)
 				if (Time.time >= nextTorchCheck)
 				{
 					nextTorchCheck = Time.time + WatchTorchCheck;
-					if (!life.RaidReady() && Time.time >= life.nightTorchAgainAt && life.TorchShort())
+					if (!life.RaidReady() && life.FindNightTorchWork() != null)
 					{
 						return(true);
 					}
