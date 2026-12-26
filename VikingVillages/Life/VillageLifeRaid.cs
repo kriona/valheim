@@ -129,11 +129,12 @@ namespace VikingVillages
 		/// Has a city's PC viking fighting, outside a raid, call the city up once too few of its PC vikings are awake and
 		/// fighting while others sleep - fewer than the enemies they're after take, by the viking's own weighing of each
 		/// (see CityAlarm and HelpWanted) - waking them all. Slaughtering livestock isn't fighting (see AfterFoe), and one
-		/// out past where its fellows would come (see BeyondCall), like outside the walls at night, calls nobody
+		/// out past where its fellows would come (see BeyondCall), like outside the walls at night, calls nobody. Nor does
+		/// a fight with an enemy outside the walls at night call or count (see InFightToCallFor)
 		/// </summary>
 		private void UpdateTooFewFighting()
 		{
-			if (village == null || viking == null || !village.IsCity() || Time.time < nextTooFewCheck || !AfterFoe() || Peaceful() || inBed || dulled || VillageRaids.On(village) || BeyondCall())
+			if (village == null || viking == null || !village.IsCity() || Time.time < nextTooFewCheck || !InFightToCallFor() || Peaceful() || inBed || dulled || VillageRaids.On(village) || BeyondCall())
 			{
 				return;
 			}
@@ -155,7 +156,7 @@ namespace VikingVillages
 				{
 					asleep++;
 				}
-				else if (other.AfterFoe())
+				else if (other.InFightToCallFor())
 				{
 					fighting++;
 					foes.Add(other.ai.m_targetCreature);
@@ -180,6 +181,17 @@ namespace VikingVillages
 			Plugin.Log.LogInfo("City: " + LogName() + " calls the city up, with " + fighting + " fighting where " + foes.Count + " enemies take " + needed + ", and " + asleep + " asleep");
 			VikingSpeech.SayFirst(humanoid, CityAlarm.CallLines[Random.Range(0, CityAlarm.CallLines.Length)], VikingSpeech.AlarmTime, VikingSpeech.AlarmCull);
 			VillageSignals.SendAlarm(village);
+		}
+
+		/// <summary>
+		/// Checks whether the viking is in a fight its city's sleeping vikings could help in - after a foe (see AfterFoe)
+		/// that isn't outside the walls at night, where those woken would leave it alone (see LeftOutsideAtNight). The
+		/// guards on watch up on the walls and the Farm Guards working late, who do fight out there, are up already
+		/// </summary>
+		/// <returns>True when it is</returns>
+		private bool InFightToCallFor()
+		{
+			return(AfterFoe() && !OutsideWallsAtNight(ai.m_targetCreature.transform.position));
 		}
 
 		/// <summary>
