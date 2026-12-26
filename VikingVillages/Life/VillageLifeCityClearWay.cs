@@ -36,7 +36,8 @@ namespace VikingVillages
 		/// LeftOutsideAtNight), farther past the city's edge than it follows it (see FollowsPastEdge), already fought by
 		/// enough of them (see LeavesToOthers) or one it let go (see LetsGoOf), and one that throws vikings far (see
 		/// Flings) unless it has a bow (see GoesAfterHolder), which it then shoots (see clearingWayAt), waiting out of its
-		/// reach until enough archers are there to go in together (see WeighGoingIn). One already
+		/// reach until enough archers are there to go in together (see WeighGoingIn) - and not when such a monster outruns
+		/// it, unless that's weak enough to charge (see ShootsOrCharges). One already
 		/// fighting, asleep or in a raid keeps to it. Only the Farmers whose lives run on this client are seen, and the
 		/// quests only of a city this client runs. A Farm Guard working late goes after an enemy near the Farmers it
 		/// guards (see GuardedFarmersThreats) ahead of the rest
@@ -107,7 +108,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Finds the enemy among those holding the city back that's nearest the viking and nearer than any found so far,
-		/// that it goes after (see UpdateClearWay)
+		/// that it goes after (see UpdateClearWay) - not one that throws vikings far and outruns it with its bow in hand,
+		/// unless that's weak enough to charge (see ShootsOrCharges)
 		/// </summary>
 		/// <param name="enemies">The enemies holding the city back</param>
 		/// <param name="archer">Whether the viking has a bow (see HasBow)</param>
@@ -120,7 +122,12 @@ namespace VikingVillages
 			foreach (Character enemy in enemies)
 			{
 				float distance = Vector3.Distance(enemy.transform.position, transform.position);
-				if (distance >= nearestDistance || !GoesAfterHolder(Flings(enemy), archer))
+				bool flings = Flings(enemy);
+				if (distance >= nearestDistance || !GoesAfterHolder(flings, archer))
+				{
+					continue;
+				}
+				if (flings && !ShootsOrCharges(OutrunsArcher(enemy), WeakEnough(enemy.GetHealth(), enemy.GetMaxHealth())))
 				{
 					continue;
 				}
@@ -198,6 +205,29 @@ namespace VikingVillages
 		internal static bool GoesAfterHolder(bool flings, bool archer)
 		{
 			return(!flings || archer);
+		}
+
+		/// <summary>
+		/// Works out whether an archer is of use against a monster that throws vikings far - it can keep out of its reach
+		/// to shoot it, or the monster is weak enough to charge
+		/// </summary>
+		/// <param name="outrun">Whether the monster outruns the archer with its bow in hand (see OutrunsArcher)</param>
+		/// <param name="weak">Whether the monster is weak enough to charge (see WeakEnough)</param>
+		/// <returns>True when it is</returns>
+		internal static bool ShootsOrCharges(bool outrun, bool weak)
+		{
+			return(!outrun || weak);
+		}
+
+		/// <summary>
+		/// Checks whether a monster outruns the viking with its bow in hand, whatever it holds now, since the bow slows it
+		/// once it's drawn (see Outruns(float, float))
+		/// </summary>
+		/// <param name="monster">The monster</param>
+		/// <returns>True when it does</returns>
+		private bool OutrunsArcher(Character monster)
+		{
+			return(Outruns(SpeedOf(monster), humanoid.m_runSpeed * body.RunFactorHolding(viking.Bow())));
 		}
 	}
 }

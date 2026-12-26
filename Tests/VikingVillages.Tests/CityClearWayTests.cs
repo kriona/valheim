@@ -66,6 +66,19 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that an archer a monster that throws vikings far outruns is of use against it only once it's weak enough
+		/// to charge, and one it doesn't outrun always is
+		/// </summary>
+		[Fact]
+		public void OutrunArchersOnlyGoToCharge()
+		{
+			Assert.True(VillageLife.ShootsOrCharges(false, false));
+			Assert.True(VillageLife.ShootsOrCharges(false, true));
+			Assert.False(VillageLife.ShootsOrCharges(true, false));
+			Assert.True(VillageLife.ShootsOrCharges(true, true));
+		}
+
+		/// <summary>
 		/// Checks how far past the village's edge a viking follows an enemy - 40 m, 70 m with a grudge, not past the edge
 		/// at all for one that throws vikings far, and 80 m for a hunter's prey, even one that throws them
 		/// </summary>

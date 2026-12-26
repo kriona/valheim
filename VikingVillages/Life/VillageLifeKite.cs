@@ -397,7 +397,8 @@ namespace VikingVillages
 			bool kitable = Kitable(shoots, faster);
 			float fling = FlingSpeedOf(monster);
 			bool flings = (fling > FlingSpeed);
-			bool goesIn = (flings && kitable && HasBow(humanoid));
+			bool weakEnough = (flings && WeakEnough(monster.GetHealth(), monster.GetMaxHealth()));
+			bool goesIn = (flings && !shoots && ShootsOrCharges(faster, weakEnough) && HasBow(humanoid));
 			// Those near it that are after it, the archers among them that go in together, and all that are after it
 			int ready = 0;
 			int archersReady = 0;
@@ -476,9 +477,8 @@ namespace VikingVillages
 			// An archer it's faster than couldn't keep away from it to shoot
 			int archers = ((shoots && !faster && HasBow(humanoid)) ? ArchersNear(monster) : 0);
 			bool volleys = (archers > 0 && Charges(needed, archers, volleyAt == monster));
-			bool weakEnough = (flings && WeakEnough(monster.GetHealth(), monster.GetMaxHealth()));
 			bool sent = (monster == clearingWayAt && monster == ai.m_targetCreature);
-			bool meets = WeighGoingIn(monster, goesIn, needed, archersReady, ExpectsOthers(sent, fellowWaits, coming, needed));
+			bool meets = WeighGoingIn(monster, goesIn, faster, needed, archersReady, ExpectsOthers(sent, fellowWaits, coming, needed));
 			string decision = ToughDecision(needed, (flings ? ready : gathered), called, shooters, kitable, fighters, charging, flings, holder, heldOff, volleys, weakEnough, meets);
 			decision = CoverByDistance(decision, Utils.DistanceXZ(monster.transform.position, transform.position), AfterViking(monster));
 			// Only checked when it would take cover, since it goes through all of the village's vikings
@@ -933,8 +933,17 @@ namespace VikingVillages
 		/// <returns>True when it does</returns>
 		private bool Outruns(Character monster)
 		{
-			float speed = TopSpeed(monster.m_flying, monster.m_runSpeed, monster.m_flyFastSpeed);
-			return(Outruns(speed * monster.GetRunSpeedFactor(), humanoid.m_runSpeed * humanoid.GetRunSpeedFactor()));
+			return(Outruns(SpeedOf(monster), humanoid.m_runSpeed * humanoid.GetRunSpeedFactor()));
+		}
+
+		/// <summary>
+		/// Gets how fast a monster goes at its fastest (see TopSpeed), with what speeds or slows it
+		/// </summary>
+		/// <param name="monster">The monster</param>
+		/// <returns>The speed, in meters a second</returns>
+		private static float SpeedOf(Character monster)
+		{
+			return(TopSpeed(monster.m_flying, monster.m_runSpeed, monster.m_flyFastSpeed) * monster.GetRunSpeedFactor());
 		}
 
 		/// <summary>

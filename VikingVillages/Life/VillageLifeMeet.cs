@@ -56,28 +56,31 @@ namespace VikingVillages
 		/// <summary>
 		/// Checks whether an archer waits out of a monster's reach for the rest to go in with it, noting it for its
 		/// fellows (see GoesInWith). It goes in once enough archers are there or the monster is after anyone, and stays in
-		/// for WentInTime seconds after neither holds. One that started waiting keeps waiting until then
+		/// for WentInTime seconds after neither holds. One that started waiting keeps waiting until then. One the monster
+		/// outruns goes in only to charge it, so it waits for enough to charge and goes back to waiting once neither holds
 		/// </summary>
 		/// <param name="monster">The monster</param>
-		/// <param name="able">Whether the viking could shoot it from out of its reach - it has a bow, and the monster
-		/// throws vikings far and can be kited (see Kitable)</param>
+		/// <param name="able">Whether the viking is an archer of use against it - it throws vikings far, and the viking
+		/// could shoot it from out of its reach or it's weak enough to charge (see ShootsOrCharges)</param>
+		/// <param name="outrun">Whether the monster outruns the viking (see Outruns)</param>
 		/// <param name="needed">How many vikings it takes to fight the monster together</param>
 		/// <param name="archers">How many archers there go in with it, the viking among them</param>
 		/// <param name="expects">Whether it has others to wait for (see ExpectsOthers)</param>
 		/// <returns>True when it waits</returns>
-		private bool WeighGoingIn(Character monster, bool able, int needed, int archers, bool expects)
+		private bool WeighGoingIn(Character monster, bool able, bool outrun, int needed, int archers, bool expects)
 		{
 			if (!able)
 			{
 				ForgetGoingIn();
 				return(false);
 			}
-			if (HasTarget(monster) || Charges(needed, archers, wentIn == monster))
+			bool enough = (outrun ? ChargesFlinger(true, needed, archers, wentIn == monster) : Charges(needed, archers, wentIn == monster));
+			if (HasTarget(monster) || enough)
 			{
 				wentIn = monster;
-				wentInUntil = Time.time + WentInTime;
+				wentInUntil = Time.time + (outrun ? 0f : WentInTime);
 			}
-			bool goingIn = (wentIn == monster && Time.time < wentInUntil);
+			bool goingIn = (wentIn == monster && Time.time <= wentInUntil);
 			if (!goingIn)
 			{
 				wentIn = null;

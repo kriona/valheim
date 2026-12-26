@@ -228,13 +228,35 @@ namespace VikingVillages
 		/// <returns>Its run speed factor</returns>
 		public override float GetRunSpeedFactor()
 		{
+			return(RunFactor(GetEquipmentMovementModifier()));
+		}
+
+		/// <summary>
+		/// Works out the viking's run speed factor with a two-handed weapon, like a bow, in its hands in place of what it
+		/// holds now
+		/// </summary>
+		/// <param name="weapon">The weapon, or null for empty hands</param>
+		/// <returns>Its run speed factor</returns>
+		public float RunFactorHolding(ItemDrop.ItemData weapon)
+		{
+			return(RunFactor(GetEquipmentMovementModifier() - Movement(m_rightItem) - Movement(m_leftItem) + Movement(weapon)));
+		}
+
+		/// <summary>
+		/// Works out the viking's run speed factor from its Run skill and what its gear does to its speed (see
+		/// GetRunSpeedFactor)
+		/// </summary>
+		/// <param name="gear">What its gear does to its speed, as a movement modifier</param>
+		/// <returns>Its run speed factor</returns>
+		private float RunFactor(float gear)
+		{
 			float factor = base.GetRunSpeedFactor();
 			float level = ((viking != null) ? viking.SkillLevel(Skills.SkillType.Run) : 0f);
 			if (level > 0f)
 			{
 				factor *= VikingCore.SkillBoost(level, VikingCore.RunSkillBonus);
 			}
-			return(factor * (1f + GetEquipmentMovementModifier() * 1.5f));
+			return(factor * (1f + gear * 1.5f));
 		}
 
 		/// <summary>
