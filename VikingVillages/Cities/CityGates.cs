@@ -110,9 +110,34 @@ namespace VikingVillages
 		internal const float WayClear = 20f;
 
 		/// <summary>
-		/// How far past the moat's far bank a city's viking shut out at night stands to call up to the guards, in meters
+		/// How far past the moat's far bank a city's viking shut out at night stands to call up to the guards, in meters -
+		/// far enough that one stopping VillageLife.GateCallReach short of it is clear of where the drawbridge comes down
+		/// (see UnderLanding)
 		/// </summary>
-		internal const float CallPast = 3f;
+		internal const float CallPast = 5f;
+
+		/// <summary>
+		/// How near the spot on the stakes' strip a viking or guest shut out there calls from, in meters - nearer than
+		/// past the moat, since the drawbridge comes down beside it
+		/// </summary>
+		internal const float StripCallReach = 0.5f;
+
+		/// <summary>
+		/// Where a drawbridge's deck comes down, from the prefab - how far out from the walls' line a gate's drawbridge
+		/// stands, how far out from there its lowered deck reaches and how much farther counts, and how far below where it
+		/// stands its crush reaches and how far above someone still stands under it, in meters
+		/// </summary>
+		internal const float BridgeOut = 1.25f;
+		internal const float BridgeLength = 9.56f;
+		internal const float LandingMargin = 0.3f;
+		internal const float LandingBelow = 0.85f;
+		internal const float LandingAbove = 2f;
+
+		/// <summary>
+		/// How long someone about to call at a gate steps out from where its drawbridge comes down before giving up on the
+		/// gate, in seconds
+		/// </summary>
+		internal const float StepClearMost = 5f;
 
 		/// <summary>
 		/// How far past the side of a gate's drawbridge a city's viking shut out on the stakes' strip between the walls and
@@ -245,8 +270,8 @@ namespace VikingVillages
 		internal const float QuestTileReach = 10f;
 
 		/// <summary>
-		/// The colliders found in a drawbridge's crush box, and the layers of the characters it crushes, looked up on first
-		/// use
+		/// The colliders found where a drawbridge comes down, and the layers of the characters it crushes, looked up on
+		/// first use
 		/// </summary>
 		private static readonly Collider[] crushHits = new Collider[32];
 		private static int crushMask;
@@ -452,6 +477,60 @@ namespace VikingVillages
 			float aside = CityPlan.DrawbridgeHalf + StripCallAside;
 			float along = ((Vector2.Dot(here - gate, axis) < 0f) ? -aside : aside);
 			return(gate + CityLayout.Sides[side] * ((stakesFrom + moatFrom) / 2f) + axis * along);
+		}
+
+		/// <summary>
+		/// Works out how near the spot it calls from (see CallPoint) someone shut out at night has to get
+		/// </summary>
+		/// <param name="line">The walls' line</param>
+		/// <param name="moatFrom">How far out from the line the moat's near bank is, in meters</param>
+		/// <param name="here">Where they stand, in the city's coordinates</param>
+		/// <returns>StripCallReach on the stakes' strip, and otherwise VillageLife.GateCallReach, in meters</returns>
+		internal static float CallReach(CityLayout.Box line, float moatFrom, Vector2 here)
+		{
+			bool onStrip = (!line.Contains(here) && line.Grow(moatFrom).Contains(here));
+			return(onStrip ? StripCallReach : VillageLife.GateCallReach);
+		}
+
+		/// <summary>
+		/// Checks whether someone outside a city's gate stands where its drawbridge comes down, their body reaching into
+		/// the box UnderBridge looks in, seen from above
+		/// </summary>
+		/// <param name="line">The walls' line</param>
+		/// <param name="gate">Where the gate stands on the line</param>
+		/// <param name="here">Where they stand, in the city's coordinates</param>
+		/// <param name="body">How far their body reaches out from its middle, in meters</param>
+		/// <returns>True when they do</returns>
+		internal static bool UnderLanding(CityLayout.Box line, Vector2 gate, Vector2 here, float body)
+		{
+			int side = CityMoat.SideOf(line, gate);
+			if (side < 0)
+			{
+				return(false);
+			}
+			Vector2 offset = here - gate;
+			float outward = Vector2.Dot(offset, CityLayout.Sides[side]) - BridgeOut;
+			float along = Mathf.Abs(Vector2.Dot(offset, CityWalls.AxisOf(side)));
+			return(outward > -body && outward < BridgeLength + LandingMargin + body && along < CityPlan.DrawbridgeHalf + body);
+		}
+
+		/// <summary>
+		/// Checks whether a viking or guest outside one of a city's gates stands where its drawbridge comes down, which
+		/// holds the gate shut (see HeldBy)
+		/// </summary>
+		/// <param name="city">The city</param>
+		/// <param name="gate">The gate's index</param>
+		/// <param name="character">The viking or guest</param>
+		/// <returns>True when it does</returns>
+		internal static bool UnderLanding(Village city, int gate, Character character)
+		{
+			CityPlan plan = CityBuilder.PlanOf(city.Zdo);
+			if (plan == null || gate < 0 || gate >= plan.Walls.Gates.Length)
+			{
+				return(false);
+			}
+			Vector3 offset = character.transform.position - city.Zdo.GetPosition();
+			return(UnderLanding(plan.Walls.Line, plan.Walls.Gates[gate], new Vector2(offset.x, offset.z), FireSafety.Body(character)));
 		}
 
 		/// <summary>
@@ -1146,20 +1225,38 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Works out the middle of the box over the ground a drawbridge's deck comes down on (see LandingHalf), out from
+		/// the drawbridge the way it faces
+		/// </summary>
+		/// <param name="bridge">Where the drawbridge stands</param>
+		/// <param name="rotation">Which way it's turned, its deck reaching along its x axis</param>
+		/// <returns>The middle</returns>
+		internal static Vector3 LandingMiddle(Vector3 bridge, Quaternion rotation)
+		{
+			return(bridge + rotation * new Vector3((BridgeLength + LandingMargin) / 2f, (LandingAbove - LandingBelow) / 2f, 0f));
+		}
+
+		/// <summary>
+		/// Works out half the size of the box over the ground a drawbridge's deck comes down on, along the drawbridge's
+		/// axes
+		/// </summary>
+		/// <returns>Half its size</returns>
+		internal static Vector3 LandingHalf()
+		{
+			return(new Vector3((BridgeLength + LandingMargin) / 2f, (LandingAbove + LandingBelow) / 2f, CityPlan.DrawbridgeHalf));
+		}
+
+		/// <summary>
 		/// Finds a player, viking or guest (see HoldsGates) standing where a gate's piece that's a raised drawbridge would
-		/// come down - in the box its crush hits as it's lowered, the way the game's Aoe looks for what it hits
+		/// come down - over the ground its deck lands on, as well as down where its crush hits. The crush's box lies under
+		/// the ground there, and the deck pushes whoever stands under it down into it
 		/// </summary>
 		/// <param name="door">The gate's piece</param>
 		/// <returns>The one standing there, or null when there's none or the piece isn't a raised drawbridge</returns>
 		private static Character UnderBridge(Door door)
 		{
 			ZDO zdo = door.m_nview.GetZDO();
-			if (zdo.GetPrefab() != DrawbridgeHash || zdo.GetInt(ZDOVars.s_state) != 0 || door.m_openEnable == null)
-			{
-				return(null);
-			}
-			Aoe crush = door.m_openEnable.GetComponent<Aoe>();
-			if (crush == null || crush.m_useCollider == null)
+			if (zdo.GetPrefab() != DrawbridgeHash || zdo.GetInt(ZDOVars.s_state) != 0)
 			{
 				return(null);
 			}
@@ -1167,8 +1264,8 @@ namespace VikingVillages
 			{
 				crushMask = LayerMask.GetMask("character", "character_net", "character_ghost");
 			}
-			Transform box = crush.transform;
-			int count = Physics.OverlapBoxNonAlloc(box.position + crush.m_useCollider.center, crush.m_useCollider.size / 2f, crushHits, box.rotation, crushMask);
+			Transform bridge = door.transform;
+			int count = Physics.OverlapBoxNonAlloc(LandingMiddle(bridge.position, bridge.rotation), LandingHalf(), crushHits, bridge.rotation, crushMask);
 			for (int i = 0; i < count; i++)
 			{
 				Character character = crushHits[i].GetComponentInParent<Character>();

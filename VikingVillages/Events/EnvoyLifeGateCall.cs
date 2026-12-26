@@ -51,6 +51,13 @@ namespace VikingVillages
 		private string gateRefusal;
 
 		/// <summary>
+		/// How near where it calls from it has to get, in meters (see CityGates.CallReach), and since when it has stepped
+		/// out from under the drawbridge, in Time.time seconds, or below 0 when it isn't (see StepClearOfBridge)
+		/// </summary>
+		private float gateCallReach = VillageLife.GateCallReach;
+		private float gateStepSince = -1f;
+
+		/// <summary>
 		/// Until when it leaves each gate be after giving up on it, by its index, how many times it has given up on one
 		/// lately, and when it last did, in Time.time seconds
 		/// </summary>
@@ -113,6 +120,10 @@ namespace VikingVillages
 				gateWalkSince = Time.time;
 			}
 			if (!atGateCall && !WalkToGateCall(dt, fromGate))
+			{
+				return(true);
+			}
+			if (StepClearOfBridge())
 			{
 				return(true);
 			}
@@ -239,6 +250,40 @@ namespace VikingVillages
 			gateOpenAhead = (!CityGates.Closed(gateAt) && Utils.DistanceXZ(transform.position, gateAt) <= CityGates.WaveReach);
 			Vector2 call = CityGates.CallPoint(plan.Walls.Line, plan.Walls.Gates[gateBy], plan.StakesFrom, plan.MoatFrom, plan.MoatTo, here);
 			gateCallSpot = new Vector3(anchor.x + call.x, level, anchor.z + call.y);
+			gateCallReach = CityGates.CallReach(plan.Walls.Line, plan.MoatFrom, here);
+			return(true);
+		}
+
+		/// <summary>
+		/// Has one about to call at a shut gate step out from where its drawbridge comes down, where it would hold the
+		/// gate shut (see CityGates.HeldBy), directly toward where it calls from - giving up on the gate after
+		/// CityGates.StepClearMost seconds of it
+		/// </summary>
+		/// <returns>True while it steps out, or when it gave up</returns>
+		private bool StepClearOfBridge()
+		{
+			if (!CityGates.UnderLanding(village, gateBy, character))
+			{
+				if (gateStepSince >= 0f)
+				{
+					gateStepSince = -1f;
+					ai.StopMoving();
+				}
+				return(false);
+			}
+			if (gateStepSince < 0f)
+			{
+				gateStepSince = Time.time;
+				TestLog.Count("City", "Dvergr guests shut out stepping out from under a drawbridge");
+			}
+			if (Time.time - gateStepSince >= CityGates.StepClearMost)
+			{
+				gateStepSince = -1f;
+				ai.StopMoving();
+				LeaveGateBe("it can't get out from under the drawbridge", "Dvergr guests shut out giving up on a gate under its drawbridge");
+				return(true);
+			}
+			ai.MoveTowards(gateCallSpot - transform.position, false);
 			return(true);
 		}
 
@@ -278,14 +323,14 @@ namespace VikingVillages
 		/// <returns>True once it's where it calls from</returns>
 		private bool WalkToGateCall(float dt, float fromGate)
 		{
-			if (Utils.DistanceXZ(transform.position, gateCallSpot) > VillageLife.GateCallReach)
+			if (Utils.DistanceXZ(transform.position, gateCallSpot) > gateCallReach)
 			{
 				bool late = (Time.time - gateWalkSince >= GateWalkMost);
-				if (!ai.MoveTo(dt, gateCallSpot, VillageLife.GateCallReach, false) && !late)
+				if (!ai.MoveTo(dt, gateCallSpot, gateCallReach, false) && !late)
 				{
 					return(false);
 				}
-				bool failed = (late || Utils.DistanceXZ(transform.position, gateCallSpot) > VillageLife.GateCallReach + 1f);
+				bool failed = (late || Utils.DistanceXZ(transform.position, gateCallSpot) > gateCallReach + 1f);
 				if (VillageLife.GivesUpCalling(failed, fromGate))
 				{
 					ai.StopMoving();
@@ -294,6 +339,7 @@ namespace VikingVillages
 				}
 			}
 			atGateCall = true;
+			gateStepSince = -1f;
 			nextGateCall = Mathf.Max(nextGateCall, Time.time + CityGateParty.FirstCallAfter(CityGateParty.CallsAhead(village, character, gateAt), Random.value));
 			if (TestLog.On || Player.m_debugMode)
 			{

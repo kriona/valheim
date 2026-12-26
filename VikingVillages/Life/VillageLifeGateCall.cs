@@ -65,6 +65,13 @@ namespace VikingVillages
 		private string lastGateRefusal;
 
 		/// <summary>
+		/// How near where it calls from the viking has to get, in meters (see CityGates.CallReach), and since when it has
+		/// stepped out from under the drawbridge, in Time.time seconds, or below 0 when it isn't (see StepClearOfBridge)
+		/// </summary>
+		private float gateCallReach = GateCallReach;
+		private float gateStepSince = -1f;
+
+		/// <summary>
 		/// Whether the viking was outside the walls at night heading in at its last look, or inside heading out through a
 		/// gate it's near, whether an enemy near the gate kept it shut for it then (see CityGates.KeepsGateShut), the enemy
 		/// near the gates it watches as it waits outside, or null with none near it, and the enemy it last noted keeping
@@ -202,7 +209,7 @@ namespace VikingVillages
 			}
 			if (!atGateCall)
 			{
-				if (!GoStraight(dt, gateCallSpot, GateCallReach, RunsFromDanger() || OutsideCity()))
+				if (!GoStraight(dt, gateCallSpot, gateCallReach, RunsFromDanger() || OutsideCity()))
 				{
 					mover = MoverFor("walking to call at the gate");
 					if (RunsFromDanger() && Time.time >= nextGateCall && Utils.DistanceXZ(transform.position, gateCallAt) <= CityGates.WaveReach)
@@ -220,9 +227,10 @@ namespace VikingVillages
 					gaveUp = true;
 					return(true);
 				}
-				// It calls from where it got to, within sight of the guards
+				// It calls from where it got to, within sight of the guards, once it's clear of the drawbridge
 				moveFailed = false;
 				atGateCall = true;
+				gateStepSince = -1f;
 				if (Time.time >= nextGateCall)
 				{
 					nextGateCall = Time.time + CityGateParty.FirstCallAfter(CityGateParty.CallsAhead(village, humanoid, gateCallAt), Random.value);
@@ -238,6 +246,10 @@ namespace VikingVillages
 					WaveAtGate();
 				}
 				TestLog.Count("City", "Vikings running from danger at night driven from a shut gate by an enemy");
+				return(true);
+			}
+			if (StepClearOfBridge())
+			{
 				return(true);
 			}
 			mover = MoverFor("calling at the gate");
@@ -514,6 +526,38 @@ namespace VikingVillages
 			}
 			Vector2 call = CityGates.CallPoint(plan.Walls.Line, plan.Walls.Gates[gate], plan.StakesFrom, plan.MoatFrom, plan.MoatTo, here);
 			gateCallSpot = new Vector3(anchor.x + call.x, level, anchor.z + call.y);
+			gateCallReach = CityGates.CallReach(plan.Walls.Line, plan.MoatFrom, here);
+			return(true);
+		}
+
+		/// <summary>
+		/// Has a viking about to call at a shut gate step out from where its drawbridge comes down, where it would hold
+		/// the gate shut (see CityGates.HeldBy) - like one whose walk stopped short of where it calls from - directly
+		/// toward that spot, giving up on the gate after CityGates.StepClearMost seconds of it
+		/// </summary>
+		/// <returns>True while it steps out, or when it gave up</returns>
+		private bool StepClearOfBridge()
+		{
+			if (!CityGates.UnderLanding(village, gateBy, humanoid))
+			{
+				gateStepSince = -1f;
+				return(false);
+			}
+			if (gateStepSince < 0f)
+			{
+				gateStepSince = Time.time;
+				TestLog.Count("City", "Vikings shut out stepping out from under a drawbridge");
+			}
+			if (Time.time - gateStepSince >= CityGates.StepClearMost)
+			{
+				gateStepSince = -1f;
+				ai.StopMoving();
+				LeaveGateBe("it can't get out from under the drawbridge", "Vikings shut out giving up on a gate under its drawbridge");
+				nextGateLook = 0f;
+				return(true);
+			}
+			mover = MoverFor("stepping out from under the drawbridge");
+			ai.MoveTowards(gateCallSpot - transform.position, false);
 			return(true);
 		}
 

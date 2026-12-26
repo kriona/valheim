@@ -172,6 +172,66 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// How far a Viking's body reaches out from its middle, from the player's prefab, in meters
+		/// </summary>
+		private const float Body = 0.49f;
+
+		/// <summary>
+		/// Checks that Vikings calling from past the moat are clear of where the drawbridge comes down at a gate on every
+		/// side, wherever within reach of the spot they stop, while those standing where its deck lands aren't
+		/// </summary>
+		/// <param name="side">The side the gate is on</param>
+		[Theory]
+		[InlineData(0)]
+		[InlineData(1)]
+		[InlineData(2)]
+		[InlineData(3)]
+		public void CallsClearOfTheBridge(int side)
+		{
+			Vector2 outward = CityLayout.Sides[side];
+			Vector2 axis = CityWalls.AxisOf(side);
+			Vector2 gate = outward * CityLayout.Reach(Line, side);
+			Vector2 call = CityGates.CallPoint(Line, gate, 8.5f);
+			Assert.Equal(VillageLife.GateCallReach, CityGates.CallReach(Line, 4f, call));
+			Assert.False(CityGates.UnderLanding(Line, gate, call, Body));
+			Assert.False(CityGates.UnderLanding(Line, gate, call - outward * VillageLife.GateCallReach, Body));
+			Assert.True(CityGates.UnderLanding(Line, gate, gate + outward * 10f, Body));
+			Assert.True(CityGates.UnderLanding(Line, gate, gate + outward * 11f, Body));
+			Assert.True(CityGates.UnderLanding(Line, gate, gate + outward * 10f + axis * 2.5f, Body));
+			Vector2 strip = CityGates.CallPoint(Line, gate, 1f, 4f, 8.5f, gate + outward * 2f + axis);
+			Assert.Equal(CityGates.StripCallReach, CityGates.CallReach(Line, 4f, strip));
+			Assert.False(CityGates.UnderLanding(Line, gate, strip, Body));
+			Assert.False(CityGates.UnderLanding(Line, gate, strip - axis * CityGates.StripCallReach, Body));
+		}
+
+		/// <summary>
+		/// Checks that the box looked in for someone under a raised drawbridge lies out from it whichever way it faces,
+		/// from under the ground, which lies 0.2 meters above where the drawbridge stands, to over a Viking's knees there
+		/// </summary>
+		/// <param name="x">The outward direction along x</param>
+		/// <param name="z">The outward direction along z</param>
+		/// <param name="turnY">The y of the rotation turning the drawbridge's x axis that way</param>
+		/// <param name="turnW">The w of that rotation</param>
+		[Theory]
+		[InlineData(1f, 0f, 0f, 1f)]
+		[InlineData(-1f, 0f, 1f, 0f)]
+		[InlineData(0f, 1f, -0.70710678f, 0.70710678f)]
+		[InlineData(0f, -1f, 0.70710678f, 0.70710678f)]
+		public void LooksWhereTheBridgeLands(float x, float z, float turnY, float turnW)
+		{
+			Vector3 bridge = new Vector3(5800f, 46.5f, 2131.75f);
+			Vector3 middle = CityGates.LandingMiddle(bridge, new Quaternion(0f, turnY, 0f, turnW));
+			Vector3 half = CityGates.LandingHalf();
+			Vector3 outward = new Vector3(x, 0f, z);
+			Vector3 offset = middle - bridge;
+			Assert.Equal(half.x, Vector3.Dot(offset, outward), 2);
+			Assert.Equal(0f, Vector3.Dot(offset, new Vector3(-z, 0f, x)), 2);
+			Assert.True(middle.y - half.y < 46.5f - 0.8f);
+			Assert.True(middle.y + half.y > 46.7f + 0.5f);
+			Assert.True(half.x * 2f > CityGates.BridgeLength);
+		}
+
+		/// <summary>
 		/// Checks that a Viking gives up calling at a gate only when its walk to call there failed out of the guards'
 		/// sight, and calls from where it got to otherwise
 		/// </summary>
