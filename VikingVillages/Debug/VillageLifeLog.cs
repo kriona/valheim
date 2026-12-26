@@ -2255,7 +2255,8 @@ namespace VikingVillages
 		/// <summary>
 		/// Describes for the log how the viking's slaughter of an animal has gone - how long it has gone after it, the
 		/// swings it started, how often the animal lost health and its health from then to now, what the viking wields
-		/// and its durability, how far off it is, and who stands beside the animal
+		/// and its durability, how far off it is, how much higher the animal stands, how far from the way the animal faces
+		/// the viking is - 0 at its head, 90 at its side and 180 at its tail - and who stands beside the animal
 		/// </summary>
 		/// <param name="animal">The livestock it's slaughtering</param>
 		/// <returns>The words</returns>
@@ -2279,7 +2280,11 @@ namespace VikingVillages
 				}
 			}
 			float distance = Utils.DistanceXZ(transform.position, animal.transform.position);
-			return("after " + (Time.time - slaughterSince).ToString("F0") + "s, " + slaughterSwings + " swings started, it lost health " + slaughterHurts + " times, from " + slaughterStartHealth.ToString("F0") + " to " + animal.GetHealth().ToString("F0") + " of " + animal.GetMaxHealth().ToString("F0") + ", wielding " + wields + ", " + distance.ToString("F1") + "m off, " + ((beside.Count > 0) ? "beside it " + string.Join(", ", beside) : "no one else beside it"));
+			Vector3 toViking = transform.position - animal.transform.position;
+			float higher = -toViking.y;
+			toViking.y = 0f;
+			string stands = "the animal standing " + Mathf.Abs(higher).ToString("F1") + "m " + ((higher < 0f) ? "lower" : "higher") + " with the viking " + Vector3.Angle(animal.transform.forward, toViking).ToString("F0") + " degrees off the way it faces, ";
+			return("after " + (Time.time - slaughterSince).ToString("F0") + "s, " + slaughterSwings + " swings started, it lost health " + slaughterHurts + " times, from " + slaughterStartHealth.ToString("F0") + " to " + animal.GetHealth().ToString("F0") + " of " + animal.GetMaxHealth().ToString("F0") + ", wielding " + wields + ", " + distance.ToString("F1") + "m off, " + stands + ((beside.Count > 0) ? "beside it " + string.Join(", ", beside) : "no one else beside it"));
 		}
 
 		/// <summary>

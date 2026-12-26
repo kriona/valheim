@@ -181,6 +181,13 @@ namespace Kriona.Vikings
 		partial void SlaughterWeapon(ref ItemDrop.ItemData weapon);
 
 		/// <summary>
+		/// Sets the AI range a PC or NPC viking swings at the livestock it's slaughtering from, so its swing lands
+		/// </summary>
+		/// <param name="attack">The attack of the melee weapon in its hands</param>
+		/// <param name="range">The range, set to the reach of its swing (see MeleeReach) and changed here</param>
+		partial void SlaughterRange(Attack attack, ref float range);
+
+		/// <summary>
 		/// Sets the weapon a PC viking trains with while it spars with a training dummy, when it has one
 		/// </summary>
 		/// <param name="weapon">The weapon, set here, or left null</param>
@@ -762,7 +769,9 @@ namespace Kriona.Vikings
 			tunedInterval = shared.m_aiAttackInterval;
 			if (melee)
 			{
-				shared.m_aiAttackRange = MeleeReach(attack);
+				float range = MeleeReach(attack);
+				SlaughterRange(attack, ref range);
+				shared.m_aiAttackRange = range;
 				// A PC or NPC viking swings as fast as a player does - again as soon as its last swing ends, which
 				// carries on the weapon's combo - rather than waiting out the AI's interval between attacks
 				if (IsPlayerLikeViking(humanoid))
