@@ -74,15 +74,16 @@ hitchPattern = re.compile(r'^Hitch: a frame took (\d+)ms')
 
 # A village's count of its resources at the start of a game day, like "Resources: the village at (5238 1639 31) on
 # day 42 06:01, since day 41 06:00 - 135 items of 2 kinds, +15, +5 without players' moves - Stone 20, Wood 115 (+15);
-# players put in Wood 10; still in stations Copper 8"
+# players put in Wood 10; queued in stations Barley 8; finished in stations BarleyFlour 3"
 resourcesPattern = re.compile(r'^Resources: (.+?) on (day \d+ \d\d:\d\d), (?:the first count|since day \d+ \d\d:\d\d) - (\d+) items of \d+ kinds(?:, [+-]?\d+, [+-]?\d+ without players\' moves)? - (.*)$')
 
 # An item in a count of resources, in what players moved or in what's still in the stations, like "Wood 115 (+15)" or
 # "Wood 10"
 resourceItemPattern = re.compile(r'^(\S+) (\d+)(?: \([+-]?\d+\))?$')
 
-# What starts the part of a count of resources that lists how much of it is still in the stations
-inStationsPrefix = 'still in stations '
+# What starts each part of a count of resources that lists how much of it is still in the stations - queued as what it
+# is, finished but not dropped, or in older logs both together, as what it will be
+inStationsPrefixes = ('queued in stations ', 'finished in stations ', 'still in stations ')
 
 # How many items are named as falling or rising the most over a village's counts
 resourceTrendsListed = 8
@@ -1183,8 +1184,10 @@ def readResources(entries):
 				if part.startswith(prefix):
 					for name, count in parseResourceItems(part[len(prefix):]).items():
 						moves[name] = moves.get(name, 0) + sign * count
-			if part.startswith(inStationsPrefix):
-				inStations = parseResourceItems(part[len(inStationsPrefix):])
+			for prefix in inStationsPrefixes:
+				if part.startswith(prefix):
+					for name, count in parseResourceItems(part[len(prefix):]).items():
+						inStations[name] = inStations.get(name, 0) + count
 		villages.setdefault(label, []).append((entry, when, parseResourceItems(parts[0]), moves, inStations))
 	return(villages)
 

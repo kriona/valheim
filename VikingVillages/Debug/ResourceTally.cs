@@ -62,13 +62,14 @@ namespace VikingVillages
 		/// Takes a count, describing it against the last one, and starts noting the players' moves again from it
 		/// </summary>
 		/// <param name="now">What the village holds, by prefab name</param>
-		/// <param name="inStations">How much of that is still in its stations, by prefab name</param>
+		/// <param name="queued">How much of that is queued in its stations, by prefab name</param>
+		/// <param name="finished">How much of that its stations have finished but not dropped yet, by prefab name</param>
 		/// <param name="when">When it's taken, like "day 42 06:01"</param>
 		/// <param name="day">The game day it's taken on</param>
 		/// <returns>The description (see Describe)</returns>
-		public string Count(Dictionary<string, int> now, Dictionary<string, int> inStations, string when, int day)
+		public string Count(Dictionary<string, int> now, Dictionary<string, int> queued, Dictionary<string, int> finished, string when, int day)
 		{
-			string text = when + ", " + ((last != null) ? "since " + lastWhen : "the first count") + " - " + Describe(last, now, playerMoves, inStations);
+			string text = when + ", " + ((last != null) ? "since " + lastWhen : "the first count") + " - " + Describe(last, now, playerMoves, queued, finished);
 			last = new Dictionary<string, int>(now);
 			lastWhen = when;
 			Day = day;
@@ -77,18 +78,49 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Turns what's queued in a village's stations from what it will be into what it still is - flour back into the
+		/// barley it's ground from
+		/// </summary>
+		/// <param name="counts">What the village holds, by prefab name, what's queued counted as what it will be</param>
+		/// <param name="queued">How much is queued, by prefab name</param>
+		/// <param name="queuedAsMade">The same as what it will be, by prefab name</param>
+		/// <returns>What the village holds, by prefab name, leaving out what it has none of</returns>
+		internal static Dictionary<string, int> CountedAsQueued(Dictionary<string, int> counts, Dictionary<string, int> queued, Dictionary<string, int> queuedAsMade)
+		{
+			Dictionary<string, int> turned = new Dictionary<string, int>(counts);
+			foreach (KeyValuePair<string, int> ore in queued)
+			{
+				turned[ore.Key] = (turned.TryGetValue(ore.Key, out int had) ? had : 0) + ore.Value;
+			}
+			foreach (KeyValuePair<string, int> made in queuedAsMade)
+			{
+				int left = (turned.TryGetValue(made.Key, out int had) ? had : 0) - made.Value;
+				if (left > 0)
+				{
+					turned[made.Key] = left;
+				}
+				else
+				{
+					turned.Remove(made.Key);
+				}
+			}
+			return(turned);
+		}
+
+		/// <summary>
 		/// Describes what a village holds against what it held before - how many items of how many kinds, how much that
 		/// changed and how much of it without what players moved, then every item by prefab name in name order with
 		/// how many it has and how that changed, those it ran out of at 0, what players put in and took out, and how much
-		/// of what it has is still in its stations
+		/// of what it has is queued in its stations and how much they've finished but not dropped yet
 		/// </summary>
 		/// <param name="before">What it held at the last count, or null when this is the first</param>
 		/// <param name="now">What it holds</param>
 		/// <param name="moves">What players moved in since, below 0 for what they took out</param>
-		/// <param name="inStations">How much of what it holds is still in its stations, counted as what it will be</param>
-		/// <returns>Like "130 items of 2 kinds, +15, +5 without players' moves - Copper 10 (-4), Wood 120 (+19); players
-		/// put in Wood 10; still in stations Copper 8"</returns>
-		internal static string Describe(Dictionary<string, int> before, Dictionary<string, int> now, Dictionary<string, int> moves, Dictionary<string, int> inStations)
+		/// <param name="queued">How much of what it holds is queued in its stations, by prefab name</param>
+		/// <param name="finished">How much of what it holds its stations have finished but not dropped yet</param>
+		/// <returns>Like "130 items of 2 kinds, +15, +5 without players' moves - CopperOre 10 (-4), Wood 120 (+19); players
+		/// put in Wood 10; queued in stations CopperOre 8"</returns>
+		internal static string Describe(Dictionary<string, int> before, Dictionary<string, int> now, Dictionary<string, int> moves, Dictionary<string, int> queued, Dictionary<string, int> finished)
 		{
 			int total = Sum(now);
 			StringBuilder text = new StringBuilder(total + " items of " + now.Count + " kinds");
@@ -113,7 +145,8 @@ namespace VikingVillages
 			text.Append(" - " + ((items.Count > 0) ? string.Join(", ", items) : "nothing"));
 			string putIn = Amounts(moves, true);
 			string tookOut = Amounts(moves, false);
-			string unfinished = Amounts(inStations, true);
+			string waiting = Amounts(queued, true);
+			string done = Amounts(finished, true);
 			if (putIn.Length > 0)
 			{
 				text.Append("; players put in " + putIn);
@@ -122,9 +155,13 @@ namespace VikingVillages
 			{
 				text.Append("; players took " + tookOut);
 			}
-			if (unfinished.Length > 0)
+			if (waiting.Length > 0)
 			{
-				text.Append("; still in stations " + unfinished);
+				text.Append("; queued in stations " + waiting);
+			}
+			if (done.Length > 0)
+			{
+				text.Append("; finished in stations " + done);
 			}
 			return(text.ToString());
 		}

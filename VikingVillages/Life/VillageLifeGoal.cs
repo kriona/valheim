@@ -1264,19 +1264,37 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Works out how much of what a village has (see HoldingsOf) is still in its smelters and windmills, as what it
-		/// will be - barley in a windmill as flour, ore in a smelter as bars
+		/// Works out for the log how much of what a village has (see HoldingsOf) is still in its smelters and windmills -
+		/// what's queued in them, both as what it is and as what it will be, and what they've finished but not dropped yet
 		/// </summary>
 		/// <param name="village">The village</param>
-		/// <returns>How many of each item, by prefab name</returns>
-		public static Dictionary<string, int> InStations(Village village)
+		/// <param name="queued">Set to how much is queued, like barley, by prefab name</param>
+		/// <param name="queuedAsMade">Set to the same as what it will be, like flour, the way HoldingsOf counts it</param>
+		/// <param name="finished">Set to how much is finished, by prefab name</param>
+		public static void InStations(Village village, out Dictionary<string, int> queued, out Dictionary<string, int> queuedAsMade, out Dictionary<string, int> finished)
 		{
-			VillageHoldings holdings = new VillageHoldings();
+			VillageHoldings ores = new VillageHoldings();
+			VillageHoldings oresAsMade = new VillageHoldings();
+			VillageHoldings made = new VillageHoldings();
 			foreach (Smelter smelter in SmeltersOf(village))
 			{
-				AddSmelting(holdings, smelter, smelter.GetComponent<ZNetView>().GetZDO());
+				ZDO zdo = smelter.GetComponent<ZNetView>().GetZDO();
+				int count = zdo.GetInt(ZDOVars.s_queued);
+				for (int i = 0; i < count; i++)
+				{
+					string ore = zdo.GetString("item" + i);
+					Smelter.ItemConversion conversion = (string.IsNullOrEmpty(ore) ? null : smelter.GetItemConversion(ore));
+					if (conversion != null && conversion.m_to != null)
+					{
+						ores.Put(ore, 1);
+						AddSmelted(oresAsMade, smelter, ore, 1);
+					}
+				}
+				AddSmelted(made, smelter, zdo.GetString(ZDOVars.s_spawnOre), zdo.GetInt(ZDOVars.s_spawnAmount));
 			}
-			return(holdings.Stock);
+			queued = ores.Stock;
+			queuedAsMade = oresAsMade.Stock;
+			finished = made.Stock;
 		}
 
 		/// <summary>
