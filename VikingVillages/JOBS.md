@@ -957,6 +957,7 @@ A [city](CITIES.md#food) has 9 places for its Plains feasts, 5 on the barracks' 
 - They take a Serving Tray for it, their own or the spare from the Bakery's misc chest, and repair it at a workbench once it's worn
 - One Viking at a time does this, taking as many feasts as there are empty places
 - A place whose table is gone waits until it's rebuilt
+- A table they can't get to is left alone for 5 minutes, or longer after several tries
 - On the deer diet no feasts are set out
 
 ### Eat From a Feast

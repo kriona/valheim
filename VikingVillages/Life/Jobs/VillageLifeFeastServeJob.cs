@@ -87,14 +87,25 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Lists the places in the viking's city a feast is to be set out at now - loaded, with a table there, and no
-		/// feast on it or one with no servings left
+		/// Lists the places in the viking's city a feast is to be set out at now - loaded, with a table there it hasn't
+		/// just failed to get to, and no feast on it or one with no servings left
 		/// </summary>
 		/// <returns>The places</returns>
 		private List<CityFeasts.Spot> BareFeastSpots()
 		{
 			List<Feast> feasts = CityFeasts.SetOut(village);
-			return(CityFeasts.Spots(village).FindAll((CityFeasts.Spot spot) => ZNetScene.instance.IsAreaReady(spot.Position) && FeastBare(FeastAt(feasts, spot.Position)) && TableAt(spot.Position) != null));
+			return(CityFeasts.Spots(village).FindAll((CityFeasts.Spot spot) => ZNetScene.instance.IsAreaReady(spot.Position) && FeastBare(FeastAt(feasts, spot.Position)) && TableOpen(TableAt(spot.Position))));
+		}
+
+		/// <summary>
+		/// Checks whether the viking can go to set a feast out on a table
+		/// </summary>
+		/// <param name="table">The table, or null when it's gone</param>
+		/// <returns>True when there's one, and the viking isn't leaving it alone after failing to get to it</returns>
+		private bool TableOpen(GameObject table)
+		{
+			ZNetView view = ((table != null) ? table.GetComponent<ZNetView>() : null);
+			return(table != null && (view == null || !view.IsValid() || !Avoided(view.GetZDO().m_uid)));
 		}
 
 		/// <summary>
@@ -379,6 +390,9 @@ namespace VikingVillages
 				if (reached < 0)
 				{
 					TestLog.Count("Feasts not set out, by why", "couldn't get to the table");
+					// Left alone for a while, so its other chores get done before it tries the table again
+					GameObject table = TableAt(spot);
+					life.Avoid(((table != null) ? table.GetComponent<ZNetView>() : null), RepairAvoidTime);
 					LeaveSpot();
 				}
 				if (reached <= 0)
