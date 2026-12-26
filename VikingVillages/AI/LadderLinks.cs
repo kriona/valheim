@@ -477,6 +477,29 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Checks whether a viking whose path goes up a linked run next has already passed the run's foot (see
+		/// LadderRuns.PastFoot)
+		/// </summary>
+		/// <param name="feet">Where the viking stands</param>
+		/// <param name="path">The corners of the path it's following</param>
+		/// <returns>True when the path's first corner is the foot of a run it's past the foot of</returns>
+		public static bool PastFoot(Vector3 feet, List<Vector3> path)
+		{
+			if (path.Count < 2)
+			{
+				return(false);
+			}
+			foreach (LadderRuns.Ladder each in links)
+			{
+				if (LadderRuns.PastFoot(each, feet, path[0], path[1]))
+				{
+					return(true);
+				}
+			}
+			return(false);
+		}
+
+		/// <summary>
 		/// How far from where it stands the game looks for the navmesh to start a creature's path from, one after another
 		/// until it finds some, in meters (see Pathfinding.SnapToNavMesh)
 		/// </summary>

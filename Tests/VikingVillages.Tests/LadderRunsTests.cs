@@ -170,6 +170,55 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// The link in the PastFoot tests, like the one up a city tower's lower ladders - its foot at the origin and its
+		/// head 2.1 meters up, 3.2 meters to the north, with the lowest step FootClear from the foot
+		/// </summary>
+		private static readonly LadderRuns.Ladder TowerLink = new LadderRuns.Ladder { Foot = Vector3.zero, Head = new Vector3(0f, 2.1f, 3.2f) };
+
+		/// <summary>
+		/// Checks that a viking on its way up a link is past its foot from the foot to the lowest step, on the floor or
+		/// hopping, and not short of the foot, beside the ladders or under them, off to their side where it fell from them,
+		/// or on a floor above or below
+		/// </summary>
+		/// <param name="x">Where the viking stands to the side of the link's middle, in meters</param>
+		/// <param name="y">How far above the link's foot it stands, in meters</param>
+		/// <param name="z">How far along the link it stands, in meters</param>
+		/// <param name="expected">Whether it's past the foot</param>
+		[Theory]
+		[InlineData(0f, 0.1f, 0.5f, true)]
+		[InlineData(0f, 0.5f, 0.5f, true)]
+		[InlineData(0.1f, 0.9f, 0.59f, true)]
+		[InlineData(0f, 0.1f, 0.65f, true)]
+		[InlineData(0f, 0f, -0.6f, false)]
+		[InlineData(0.9f, 0f, 0.5f, false)]
+		[InlineData(-0.9f, 0f, 1.5f, false)]
+		[InlineData(0f, 0f, 2f, false)]
+		[InlineData(0f, 0f, 4f, false)]
+		[InlineData(0f, 2.1f, 0.5f, false)]
+		[InlineData(0f, -2.1f, 0.5f, false)]
+		public void TellsAVikingPastALinksFoot(float x, float y, float z, bool expected)
+		{
+			Assert.Equal(expected, LadderRuns.PastFoot(TowerLink, new Vector3(x, y, z), new Vector3(0.1f, 0.1f, 0f), TowerLink.Head));
+		}
+
+		/// <summary>
+		/// Checks that a viking between a link's foot and its lowest step isn't past the foot when its path goes down the
+		/// link, on from the foot along the floor, or up the ladder beside it
+		/// </summary>
+		[Fact]
+		public void KeepsTheFootOnAnyOtherWay()
+		{
+			Vector3 feet = new Vector3(0f, 0.1f, 0.5f);
+			Vector3 beside = new Vector3(1f, 0f, 0f);
+			Assert.True(LadderRuns.PastFoot(TowerLink, feet, TowerLink.Foot, TowerLink.Head));
+			Assert.False(LadderRuns.PastFoot(TowerLink, feet, TowerLink.Head, TowerLink.Foot));
+			Assert.False(LadderRuns.PastFoot(TowerLink, feet, TowerLink.Foot, new Vector3(0f, 0f, -5f)));
+			Assert.False(LadderRuns.PastFoot(TowerLink, feet, TowerLink.Foot + beside, TowerLink.Head + beside));
+			LadderRuns.Ladder next = new LadderRuns.Ladder { Foot = TowerLink.Foot + beside, Head = TowerLink.Head + beside };
+			Assert.False(LadderRuns.PastFoot(next, feet, next.Foot, next.Head));
+		}
+
+		/// <summary>
 		/// Checks that how far above a run's slope a point lies is measured from the slope's height at how far along it
 		/// the point is, held to the run's ends
 		/// </summary>

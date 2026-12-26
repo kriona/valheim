@@ -922,7 +922,8 @@ namespace VikingVillages
 		/// <summary>
 		/// Walks the viking along its path toward a spot above it that it stands near seen from above, which Go would
 		/// take as reached already - to the first of the path's corners it isn't at yet, such as the foot of the stairs,
-		/// dropping those before it so it never turns back to one it has passed. The path is searched for the spot
+		/// dropping those before it so it never turns back to one it has passed, a ladder's foot among them once it stands
+		/// between the foot and the lowest step (see LadderLinks.PastFoot). The path is searched for the spot
 		/// itself, and searched again every ClimbSearchInterval seconds or once the spot moves ClimbSearchMove, but kept
 		/// while the viking is on a ladder's rungs or hopping over them (see ClimbPathKept and LadderLinks.OverLadder) - and
 		/// searched there from the run's end toward the spot (see LadderLinks.FindFromRunEnd), since a search from where
@@ -959,6 +960,13 @@ namespace VikingVillages
 			if (!climbFound || !DropPassedCorners(climbPath, transform.position, ClimbCornerReach))
 			{
 				return(false);
+			}
+			// Pressed against a ladder's lowest step, it stands off the rungs, where its path is searched again every
+			// ClimbSearchInterval seconds, and farther than ClimbCornerReach from the ladder's foot, which that path leads
+			// through
+			if (LadderLinks.PastFoot(transform.position, climbPath))
+			{
+				climbPath.RemoveAt(0);
 			}
 			corner = climbPath[0];
 			ai.MoveTowards(corner - transform.position, run);

@@ -492,6 +492,38 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// How far past a link's foot a viking can be and still be in front of its ladders' steps or pressed against the
+		/// lowest, a little over FootClear, how far to the side of the link's middle, and how far above the foot it can hop
+		/// there and how far below it the floor can lie, in meters (see PastFoot)
+		/// </summary>
+		internal const float PastFootReach = 0.75f;
+		internal const float PastFootSide = 0.5f;
+		internal const float PastFootRise = 1.5f;
+		internal const float PastFootDrop = 0.6f;
+
+		/// <summary>
+		/// Checks whether a viking whose path goes up a link next has already passed the link's foot - between the foot and
+		/// the ladders' lowest step, in front of them - so it can walk on to the link's head. One beside or behind the
+		/// ladders, short of the foot, on another floor or on its way down the link hasn't
+		/// </summary>
+		/// <param name="link">The link, its foot at the floor below and its head at the floor above</param>
+		/// <param name="point">Where the viking stands</param>
+		/// <param name="corner">Its path's next corner</param>
+		/// <param name="after">The corner after that</param>
+		/// <returns>True when the corner is the link's foot, the one after is its head, and the viking is past the
+		/// foot</returns>
+		internal static bool PastFoot(Ladder link, Vector3 point, Vector3 corner, Vector3 after)
+		{
+			if (Vector3.Distance(corner, link.Foot) > LinkEndReach || Vector3.Distance(after, link.Head) > LinkEndReach)
+			{
+				return(false);
+			}
+			float along = Along(link, point, out float side);
+			float rise = point.y - link.Foot.y;
+			return(along >= 0f && along <= PastFootReach && side <= PastFootSide && rise >= -PastFootDrop && rise <= PastFootRise);
+		}
+
+		/// <summary>
 		/// Keeps the ends of a link in a path the game is cleaning up, which leaves out the corners it can see past on
 		/// the navmesh - and can see past a link's foot along the floor under the floor its head is on. Of the corners
 		/// from the one it starts at to the one it picked as the next to keep, the first link's foot is kept instead, or
