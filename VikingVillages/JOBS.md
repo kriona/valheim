@@ -845,7 +845,7 @@ While the chests hold fewer than three foods for each Viking, getting more comes
 1. They [hunt](#hunt) the nearest wild prey that drops food and that they hunt themselves - leaving alone prey that drops none, like a draugr or a leech, and birds
 2. With no wild prey about that drops food for any of the village's hunters, they [slaughter](#slaughter) one of the village's livestock
 
-With neither, they go on to the rest of their work, and foraging and hunting still come up four times as often among the [rolled jobs](#rolled-jobs). With no wild prey that drops food near for an hour, the village sends Vikings out on a hunting quest, already once the chests hold fewer than six foods for each Viking (see [How a Quest Is Picked](QUESTS.md#how-a-quest-is-picked)). A village's Providers go on getting food until the chests are well stocked (see [Provide Food](#provide-food)).
+With neither, they go on to the rest of their work, and foraging still comes up four times as often among the [rolled jobs](#rolled-jobs) - as does hunting with prey near that drops food, not for birds or greylings. With no wild prey that drops food near for an hour, the village sends Vikings out on a hunting quest, already once the chests hold fewer than six foods for each Viking (see [How a Quest Is Picked](QUESTS.md#how-a-quest-is-picked)). A village's Providers go on getting food until the chests are well stocked (see [Provide Food](#provide-food)).
 
 ### Provide Food
 
@@ -1157,7 +1157,7 @@ With no work, a Viking picks one of these at random, by weight among those they 
 | Stock the chests with wood | 15 | A chest has room for wood, they've found wood in the last minute, and fewer are stocking than one for every 4 Vikings |
 | Forage | 15, or 60 while the chests hold fewer than three foods for each Viking | A beehive has honey, or there's something to forage, and fewer are foraging than one for every 4 Vikings |
 | Get rested again | 15 | Not rested, before 0.6 of the day, no rain at all, and the village has a gathering fire |
-| Hunt | 15, or 60 while the chests hold fewer than three foods for each Viking | Not below three quarters of their health, prey to hunt, and fewer hunting than one for every 5 Vikings |
+| Hunt | 15, or 60 while the chests hold fewer than three foods for each Viking and prey they hunt that drops food is near | Not below three quarters of their health, prey to hunt, and fewer hunting than one for every 5 Vikings |
 | [Slaughter](#slaughter) | 60 | The chests hold fewer than three foods for each Viking, no wild prey about that drops food for the village's hunters, livestock that does, not below three quarters of their health, fewer hunting than one for every 5 Vikings, and no other Viking slaughtering |
 | Train | 15 | A PC Viking of the village, not a visitor, with a melee weapon or a bow that isn't too worn to [train](#train) with, one of the village's training dummies standing with no other Viking training on it, not below three quarters of their health, and they haven't trained in the last 10 minutes |
 | Keep a lookout | 10 | The village's farm has a lookout tower standing, with its stepladders, it isn't raining, no other Viking is up it, and they haven't kept a lookout in the last 10 minutes |

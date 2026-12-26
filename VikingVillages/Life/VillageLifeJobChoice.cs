@@ -407,7 +407,9 @@ namespace VikingVillages
 			bool cityHunt = (CityLets(CityChores.Chore.Hunt) && CityHuntWanted());
 			bool mayHunt = (cityHunt && !Wounded() && !OtherDoing(HuntingKey));
 			// An NPC viking never hunts wild prey, though it slaughters livestock with its knife
-			bool solo = (mayHunt && cityHunt && !Peaceful() && MayHunt(out archer) && (FindPrey(archer, null, false) != null || (archer && FindBird(null) != null)));
+			bool alone = (mayHunt && cityHunt && !Peaceful() && MayHunt(out archer));
+			Character nearest = (alone ? FindPrey(archer, null, false) : null);
+			bool solo = (nearest != null || (alone && archer && FindBird(null) != null));
 			// From the Plains on, wild prey that isn't only for archers is hunted by a party (see HuntParty)
 			bool party = (mayHunt && cityHunt && !Peaceful() && CanLeadParty(null));
 			bool hunt = (solo || party);
@@ -421,14 +423,19 @@ namespace VikingVillages
 			// In a city that's only foraging and hunting, so it isn't counted for a viking that does neither
 			bool foodLow = ((forage || hunt || !village.IsCity()) && FoodLow(village));
 			start = PerfLog.Next(PerfLog.FindGroup, "rolled: the village's food", start);
+			// Hunting only comes up more often with prey it hunts near that drops food, not for a bird or a greyling. The
+			// prey found above mostly answers that, so there's another look only when it's food the village is short of and
+			// the nearest prey drops none
+			bool huntsFood = (foodLow && hunt && ((nearest != null && QuestLoot.DropsFood(Utils.GetPrefabName(nearest.gameObject))) || (nearest != null && FindPrey(archer, null, false, false, true) != null) || (party && CanLeadParty(null, true))));
+			start = PerfLog.Next(PerfLog.FindGroup, "rolled: prey that drops food", start);
 			float need = (foodLow ? FoodShortBoost : 1f);
 			float gather = (forage ? ForageWeight * need * strong : 0f);
 			float rest = (refresh ? RefreshWeight : 0f);
-			float hunting = (hunt ? HuntWeight * need * strong : 0f);
+			float hunting = (hunt ? HuntWeight * (huntsFood ? need : 1f) * strong : 0f);
 			// Short of food with no wild prey about that drops any for the village's hunters, it slaughters one of the
 			// village's livestock, which its pen brings back - a city's Farmers and Farm Guards slaughter by its need for
 			// lox meat instead (see FindCitySlaughterWork)
-			bool slaughter = (foodLow && mayHunt && !village.IsCity() && !OtherDoing(SlaughteringKey) && !WildFoodNear() && FindPrey(HasBow(humanoid), null, true, false, true) != null && !LeavesToNPC("Slaughter"));
+			bool slaughter = (foodLow && mayHunt && !village.IsCity() && !OtherDoing(SlaughteringKey) && !huntsFood && !WildFoodNear() && FindPrey(HasBow(humanoid), null, true, false, true) != null && !LeavesToNPC("Slaughter"));
 			float butcher = (slaughter ? HuntWeight * need : 0f);
 			start = PerfLog.Next(PerfLog.FindGroup, "rolled: livestock to slaughter", start);
 			// A PC viking trains on one of the village's dummies now and then, rain or shine, while one stands free

@@ -778,8 +778,8 @@ namespace VikingVillages
 		private const float HuntWeight = 15f;
 
 		/// <summary>
-		/// How many times as likely foraging and hunting are while the village's chests hold too little food for its
-		/// vikings to keep their foods up (see FoodLow)
+		/// How many times as likely foraging is, and hunting with prey near that drops food, while the village's chests
+		/// hold too little food for its vikings to keep their foods up (see FoodLow)
 		/// </summary>
 		private const float FoodShortBoost = 4f;
 
