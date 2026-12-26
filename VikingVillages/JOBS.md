@@ -108,7 +108,7 @@ Everything the Vikings do, most important first. What's higher up stops what's l
 | [Smelt](#smelt) | Day 31, for the goal - and in a city, after stocking tools too | Fuel and fill the smelters and kilns | First - in a city, only its Smith |
 | [Fuel the oven](#fuel-the-oven) | Day 32 | From the Plains on, put wood in the oven once it's down to half | First - in a city, only its Baker |
 | [Grind and spin](#grind-and-spin) | Day 32, after fueling the oven | From the Plains on, grind barley and spin flax | First |
-| [Stock tools](#stock-tools) | Day 33 - ahead of Day 21 while the village has no axe | Make axes, pickaxes and a cultivator for the chests, and in a city hammers and hoes | First |
+| [Stock tools](#stock-tools) | Day 33 - ahead of Day 21 while the village has no axe | Make axes, pickaxes and a cultivator for the chests, and in a city hammers, hoes and axes | First |
 | [Line a weapon with silver](#line-a-weapon-with-silver) | Day 34 | With Zombie Apocalypse, line a weapon with silver | No |
 | [Silver arrows](#silver-arrows) | Day 35 | With Zombie Apocalypse, take or craft silver arrows | No |
 | [Tend the fields](#tend-the-fields) | Day 36 | Harvest the village's crops and plant the empty spots | First |
@@ -1069,7 +1069,7 @@ Every 20 seconds, while no other Viking is arming themselves and once the whole 
 2. From the Black Forest on, with no axe that cuts fine wood, the best that does
 3. From the Black Forest on, with fewer than 4 pickaxes, the best pickaxe the village can make
 4. With fields and no cultivator, in the chests or on a Viking, a cultivator, going out for what it's short of
-5. In a [city](CITIES.md#smith), with fewer than 2 hammers or 2 hoes in the chests, a hammer first, then a hoe, for the Smithy's chest of tools. Those a Viking is bringing back to a chest count, but not the hammer each Viking keeps to work with. The Smith makes them only from what the chests hold past what the goal needs, and only with no [arrows](#craft-arrows) wanted at the barracks
+5. In a [city](CITIES.md#smith), with fewer than 2 hammers or 2 hoes in the chests, or 2 black metal axes in the Smithy's, a hammer first, then a hoe, then an axe, for the Smithy's chest of tools. Those a Viking is bringing back to a chest or has on a quest count, but not the hammer each Viking keeps to work with. The Smith makes them only from what the chests hold past what the goal needs, and only with no [arrows](#craft-arrows) wanted at the barracks
 
 While the village has no axe at all, they make one ahead of the work that burns wood - rebuilding, stacking the fire, arrows and the rest - so the wood for it isn't spent first.
 

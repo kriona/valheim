@@ -300,7 +300,7 @@ namespace VikingVillages
 					new[] { S("Copper", 1), S("Tin", 1), S("Bronze", 1), S("Iron", 1), S("Silver", 1), S("BlackMetal", 1) },
 					new[] { N("Wood", 100) },
 					new[] { S("Needle", 2) },
-					WithHouseFood(N(VikingHammers.Prefab, CityTools.HammersKept), N(VillageLife.HoePrefab, CityTools.HoesKept), N("AxeBlackMetal", 2), N("PickaxeIron", 4), N(CapPrefab, 2), N(TankardPrefab, 2))
+					WithHouseFood(N(VikingHammers.Prefab, CityTools.HammersKept), N(VillageLife.HoePrefab, CityTools.HoesKept), N(CityTools.AxePrefab, CityTools.AxesKept), N("PickaxeIron", 4), N(CapPrefab, 2), N(TankardPrefab, 2))
 				}
 			},
 			{

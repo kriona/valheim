@@ -151,8 +151,8 @@ namespace VikingVillages
 		/// axe, gathering the stone for it; from the Black Forest on, an axe good enough for fine wood when it has none,
 		/// and a pickaxe while it has fewer than PickaxesWanted, each only when the village has what it takes; a
 		/// cultivator for a village with fields that has none, gathering what it's short of for one; and in a city, the
-		/// hammers and hoes its Smithy keeps (see FindSmithyToolWork) - not while the village is still loading, when its
-		/// chests may not all be there yet (see VillageRespawn.Settled)
+		/// hammers, hoes and axes its Smithy keeps (see FindSmithyToolWork) - not while the village is still loading, when
+		/// its chests may not all be there yet (see VillageRespawn.Settled)
 		/// </summary>
 		/// <returns>The job, or null when the village has the tools it keeps, can't make the ones it's short of, or is
 		/// still loading</returns>
@@ -201,9 +201,10 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Finds a hammer or hoe for a city's Smith to craft for the Smithy's chest, while the city has fewer than it keeps
-		/// (see CityTools.SmithyCraft) - made only from what the city's chests hold past what its goal needs, and only once
-		/// no arrows for the barracks wait (see SmithBusy)
+		/// Finds a hammer, hoe or axe for a city's Smith to craft for the Smithy's chest, while the city has fewer than it
+		/// keeps (see CityTools.SmithyCraft) - made only from what the city's chests hold past what its goal needs, and only
+		/// once no arrows for the barracks wait (see SmithBusy). Axes in other chests are weapons, so only the Smithy's
+		/// count, and a tool taken from the chest on a quest counts as coming back until the quest is over
 		/// </summary>
 		/// <returns>The job, or null outside a city, with the Smithy's chest not free to use, or with nothing to craft
 		/// now</returns>
@@ -222,7 +223,7 @@ namespace VikingVillages
 			Dictionary<string, int> stored = new Dictionary<string, int>();
 			foreach (Container chest in chests)
 			{
-				CountSmithyTools(chest.GetInventory(), stored, (string prefab, bool carried) => !carried);
+				CountSmithyTools(chest.GetInventory(), stored, (string prefab, bool carried) => !carried && (prefab != CityTools.AxePrefab || chest == smithy));
 			}
 			Dictionary<string, int> comingBack = new Dictionary<string, int>();
 			foreach (Character character in village.Vikings())
@@ -231,6 +232,16 @@ namespace VikingVillages
 				if (other != null)
 				{
 					CountSmithyTools(other.GetInventory(), comingBack, CityTools.ComesBack);
+				}
+			}
+			foreach (QuestRecord quest in VillageQuests.ReadAll(village))
+			{
+				foreach (string taken in quest.Tools)
+				{
+					if (System.Array.IndexOf(CityTools.SmithyTools, taken) >= 0)
+					{
+						comingBack[taken] = CountOf(comingBack, taken) + 1;
+					}
 				}
 			}
 			CityChests.Kept[] keeps = CityChests.KeepsOf(smithy);
@@ -243,8 +254,8 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Adds the hammers and hoes in an inventory to a count of them (see CityTools.SmithyTools), leaving out those held
-		/// for show
+		/// Adds the hammers, hoes and axes in an inventory to a count of them (see CityTools.SmithyTools), leaving out
+		/// those held for show
 		/// </summary>
 		/// <param name="inventory">The inventory</param>
 		/// <param name="counts">The count, by prefab name</param>

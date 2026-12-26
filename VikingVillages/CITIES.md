@@ -579,7 +579,7 @@ NPC. Stays in the city, is married, sleeps in the Smithy.
   - ✅Now and then they work at the Smithy's forge for show, giving it up to anyone who needs it (see [Mind the Shop](JOBS.md#mind-the-shop) in JOBS.md)
 - Work:
   - Craft arrows
-  - ✅Stock tools - axes and pickaxes as a village does, and hammers and hoes while the city's chests hold fewer than 2 of either, after the goal's gear and the arrows (see [Stock Tools](JOBS.md#stock-tools) in JOBS.md)
+  - ✅Stock tools - axes and pickaxes as a village does, and hammers, hoes and the Smithy's black metal axes while the city has fewer than 2 of any, after the goal's gear and the arrows (see [Stock Tools](JOBS.md#stock-tools) in JOBS.md)
   - ✅Make the farm tools the Farmhouses are short of - 4 scythes, 5 cultivators and a butcher knife each - and take each out to the Farmhouse short of it (see [Work Toward the Goal](JOBS.md#work-toward-the-goal) in JOBS.md)
   - Smelt ore
   - Make coal
