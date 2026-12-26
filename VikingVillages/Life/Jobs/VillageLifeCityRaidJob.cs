@@ -71,7 +71,7 @@ namespace VikingVillages
 		/// Checks whether the viking stands up on its city's walls, towers or gates
 		/// </summary>
 		/// <returns>True when it does</returns>
-		private bool UpOnCityWalls()
+		internal bool UpOnCityWalls()
 		{
 			if (village == null || !village.IsCity())
 			{

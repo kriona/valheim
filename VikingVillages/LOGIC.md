@@ -473,11 +473,21 @@ Large walled towns in the Plains, each home to 63 Vikings. [CITIES.md](CITIES.md
 - They have your base stamina of 50 plus what their food gives, and running, attacking, shooting and blocking take as much of it as they'd take of yours, by their skills, gear and effects
 - With none left, they still run, attack, shoot and block as well as ever, but they can't parry
 - PC and Dvergr Vikings keep enough back in a fight for a roll - 15 stamina, or half that at full Dodge skill
-- It comes back the way yours does - 6 a second, up to 12 the less they have, starting a second after they last used any - but not in the middle of a swing
+- It comes back the way yours does - 6 a second, up to 12 the less they have, starting a second after they last used any - but not in the middle of a swing or a roll
 - Swimming takes as much as it takes of yours, and with none left they drown, unless they have a stamina mead to drink (see [Meads](#meads))
 - A PC or NPC Viking too tired for a swim rests on the bank first, until they have a quarter more than it takes or are full, for up to 40 seconds. They don't stop to rest with danger near
 - On a job outside the village, they turn down a swim that takes more than 80% of their full stamina - there and back for something out in the water, one way to the far shore. On their way home they swim it anyway
 - Tiring on the way, they make for the nearest ground they can stand on (see [Get Out of the Water](JOBS.md#get-out-of-the-water) in JOBS.md)
+
+### Dodging
+
+PC and Dvergr Vikings roll the way you do.
+
+- A roll carries them 3.5 meters in 0.9 seconds, and nothing you could dodge hits them for the first 0.4
+- It takes 15 stamina, or half that at full Dodge skill, and they can't roll with less
+- Dodging a hit gives them what it gives you: Dodge skill, 5 adrenaline and half the roll's stamina back
+- They only roll over open ground - never by a fire, off a ledge, into deep water or lava, or into a wall or anyone else - and never on a ship, a ladder, stairs, a roof or a city's walls
+- They can't roll in the middle of a swing, staggered, swimming, sitting or carrying too much
 
 ### Gear
 

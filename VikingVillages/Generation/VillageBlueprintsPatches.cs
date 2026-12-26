@@ -44,6 +44,7 @@ namespace VikingVillages
 			TraderLookCommand.Register();
 			TryDvergrCommand.Register();
 			ShakeCommand.Register();
+			DodgeCommand.Register();
 			WolfLieCommand.Register();
 			IntroduceCommand.Register();
 			WardSpawnCommand.Register();

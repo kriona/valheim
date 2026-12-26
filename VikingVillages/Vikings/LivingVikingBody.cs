@@ -61,6 +61,11 @@ namespace VikingVillages
 		public VikingAdrenaline Adrenaline { get; private set; }
 
 		/// <summary>
+		/// The viking's roll out of the way of an attack
+		/// </summary>
+		public VikingRoll Roll { get; private set; }
+
+		/// <summary>
 		/// Holds the viking still when the piece it stands on unloads before it does (see UnloadHold)
 		/// </summary>
 		private UnloadHold unloadHold;
@@ -118,6 +123,7 @@ namespace VikingVillages
 			ownFrost = m_damageModifiers.m_frost;
 			Powers = new VikingPowers(this);
 			Adrenaline = new VikingAdrenaline(this);
+			Roll = new VikingRoll(this);
 			unloadHold = new UnloadHold(this);
 		}
 
@@ -364,11 +370,16 @@ namespace VikingVillages
 		/// <param name="fixedDeltaTime">Seconds since the last physics update</param>
 		public override void CustomFixedUpdate(float fixedDeltaTime)
 		{
+			if (Roll != null && m_nview != null && m_nview.IsValid() && m_nview.IsOwner())
+			{
+				Roll.Update();
+			}
 			base.CustomFixedUpdate(fixedDeltaTime);
 			if (m_nview != null && m_nview.IsValid() && !m_nview.IsOwner())
 			{
 				m_maxAirAltitude = transform.position.y;
 				unloadHold.Forget();
+				Roll.Forget();
 				staminaLoaded = false;
 			}
 			else if (m_nview != null && m_nview.IsValid())
@@ -506,6 +517,43 @@ namespace VikingVillages
 				rollCost = StaminaRules.Skilled(cost, GetSkillFactor(Skills.SkillType.Dodge)) * Game.m_staminaRate;
 			}
 			return(rollCost);
+		}
+
+		/// <summary>
+		/// Takes the stamina of a roll from the viking (see RollCost), which nothing is kept back from
+		/// </summary>
+		public void SpendRoll()
+		{
+			stamina = Mathf.Max(0f, Stamina() - RollCost());
+			staminaUsedAt = Time.time;
+		}
+
+		/// <summary>
+		/// Checks whether the viking is rolling out of the way of an attack, on its owner, the way the game asks of a
+		/// player
+		/// </summary>
+		/// <returns>True while it is</returns>
+		public override bool InDodge()
+		{
+			return(base.InDodge() || (Roll != null && Roll.Rolling()));
+		}
+
+		/// <summary>
+		/// Checks whether the viking's roll keeps it from being hit now, the way the game asks of a player - telling its
+		/// owner when an attack passes it over for it, as the game tells a player (see RollHits)
+		/// </summary>
+		/// <returns>True while it does</returns>
+		public override bool IsDodgeInvincible()
+		{
+			if (Roll == null || !Roll.Safe())
+			{
+				return(base.IsDodgeInvincible());
+			}
+			if (RollHits.Finding())
+			{
+				Roll.NoteEvaded();
+			}
+			return(true);
 		}
 
 		/// <summary>
@@ -739,13 +787,13 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Gives the viking its stamina back the way a player gets theirs (see Player.UpdateStats) - not while it's in the
-		/// water off the ground, in the middle of an attack or carrying more than it can, slower while it blocks, and only
-		/// StaminaRegenDelay seconds after it last used any, by its effects and the world's stamina regen rate
+		/// water off the ground, in the middle of an attack or a roll or carrying more than it can, slower while it blocks,
+		/// and only StaminaRegenDelay seconds after it last used any, by its effects and the world's stamina regen rate
 		/// </summary>
 		/// <param name="dt">Seconds since the last physics update</param>
 		private void RegainStamina(float dt)
 		{
-			if (stamina < 0f || (IsSwimming() && !IsOnGround()) || InAttack() || IsEncumbered() || Time.time - staminaUsedAt < BoatRules.StaminaRegenDelay)
+			if (stamina < 0f || (IsSwimming() && !IsOnGround()) || InAttack() || InDodge() || IsEncumbered() || Time.time - staminaUsedAt < BoatRules.StaminaRegenDelay)
 			{
 				return;
 			}
