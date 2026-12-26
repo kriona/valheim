@@ -113,6 +113,12 @@ namespace Subtitles.Tests
 		[InlineData("fx_GP_Activation/sfx_expl", "caption_forsakenpower")]
 		[InlineData("sfx_oozebomb_explode", "caption_bomb")]
 		[InlineData("fx_boar_pet/sfx", "caption_petting")]
+		[InlineData("sfx_gui_craftitem", "caption_crafting")]
+		[InlineData("sfx_gui_craftitem_cauldron", "caption_crafting")]
+		[InlineData("sfx_gui_craftitem_forge", "caption_crafting")]
+		[InlineData("sfx_gui_craftitem_workbench", "caption_crafting")]
+		// The game's own caption for finishing stays
+		[InlineData("sfx_gui_craftitem_workbench_end", null)]
 		public void UncaptionedOwnActionsHaveSubtitles(string sound, string phrase)
 		{
 			SoundRule rule = new SoundRules(TranslationFiles.ReadEmbedded("Sounds.txt")).Find(sound);

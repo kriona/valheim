@@ -304,6 +304,11 @@ fx_fireball_staff_explosion/sfx = general owngame anywhere $item_stafffireball $
 sfx_fishingrod_* = own
 sfx_fishingrod_linebreak = owngame anywhere
 sfx_gui_craftitem* = owngame
+# Starting to craft, which the game only has a subtitle for finishing
+sfx_gui_craftitem = general owngame $caption_crafting
+sfx_gui_craftitem_cauldron = general owngame $caption_crafting
+sfx_gui_craftitem_forge = general owngame $caption_crafting
+sfx_gui_craftitem_workbench = general owngame $caption_crafting
 sfx_gui_repairitem* = owngame anywhere
 sfx_knife_swing = own
 sfx_kromsword_swing = own

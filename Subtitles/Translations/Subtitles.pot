@@ -921,6 +921,11 @@ msgctxt "caption_hitting"
 msgid "{name} hitting"
 msgstr ""
 
+#. Someone starting to make an item, by hand or at a workbench, forge or cauldron
+msgctxt "caption_crafting"
+msgid "Crafting"
+msgstr ""
+
 #. Someone making an item at a workbench or forge
 msgctxt "caption_itemcrafted"
 msgid "Item crafted"
