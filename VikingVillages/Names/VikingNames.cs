@@ -431,12 +431,17 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Gets whether a new viking named before it's rolled (see PresetFirst) is to be a woman or a man
+		/// Gets whether a new viking named before it's rolled (see PresetFirst) is to be a woman or a man - a PC Dvergr by
+		/// its mark (see PCDvergr.Make)
 		/// </summary>
 		/// <param name="viking">The viking's ZDO</param>
 		/// <returns>Its model - 1 for a woman, 0 for a man - or -1 when its name doesn't say</returns>
 		public static int PresetModel(ZDO viking)
 		{
+			if (PCDvergr.Is(viking))
+			{
+				return(PCDvergr.ModelOf(viking.GetInt(PCDvergr.Key, 0)));
+			}
 			ReadRaw(viking, out string name, out string author);
 			return((author.Length > 0) ? -1 : ModelFor(WithoutByname(name)));
 		}

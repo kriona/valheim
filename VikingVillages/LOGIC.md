@@ -1193,6 +1193,15 @@ The Ashlands' Dvergr have mages too, with the red hair or beard of the Ashlands'
 - Each wears one of the Mistlands mages' suits with its staff
 - They come with the Dvergr envoy to a Mistlands city (see [In a City](EVENTS.md#in-a-city-2) in EVENTS.md), and nowhere else. The console's `spawn DvergerMageAshlands` makes one
 
+### PC Dvergr
+
+A PC Dvergr is a PC Viking in a Dvergr rogue's body, being tried out for the Mistlands' cities. Only `vv_spawnviking` with `dvergr` makes one (see [COMMANDS.md](COMMANDS.md)).
+
+- They live as any PC Viking does, joining a village, working, fighting, eating and going on quests, and talk like one
+- They have a Dvergr's name, and are a man or a woman as likely
+- They wear a rogue's suit, which their armor doesn't show over. What they hold and carry on their back does
+- With Zombie Apocalypse, one who rises comes back as a human zombie Viking
+
 ## Dvergr Vikings
 
 Some Vikings have taken work with the Dvergr in the Mistlands and the Ashlands. A Dvergr Viking is a Viking in the Dvergr's pay, who keeps to their outposts and patrols and never joins a village. One hired in the Ashlands - at the Dvergr's tower in the ruins there, or with an Ashlands Dvergr patrol - is a Viking of the Ashlands, and one hired anywhere else a Viking of the Mistlands, and they come with the Dvergr envoys to villages of each (see [EVENTS.md](EVENTS.md#dvergr-envoy)).

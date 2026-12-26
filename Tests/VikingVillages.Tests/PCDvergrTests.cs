@@ -1,0 +1,152 @@
+using System.Collections.Generic;
+using System.Linq;
+using UnityEngine;
+using Xunit;
+
+namespace VikingVillages.Tests
+{
+	/// <summary>
+	/// Tests how a PC Dvergr's model follows the viking under it, and the command that tries it out
+	/// </summary>
+	public class PCDvergrTests
+	{
+		/// <summary>
+		/// How high a Dvergr's thighs are at rest, as a share of the player's
+		/// </summary>
+		private const float Scale = 0.6f;
+
+		/// <summary>
+		/// Checks that two points are in the same place
+		/// </summary>
+		/// <param name="expected">Where it should be</param>
+		/// <param name="actual">Where it is</param>
+		private static void AssertNear(Vector3 expected, Vector3 actual)
+		{
+			Assert.True(Vector3.Distance(expected, actual) < 0.001f, "Expected (" + expected.x + ", " + expected.y + ", " + expected.z + "), got (" + actual.x + ", " + actual.y + ", " + actual.z + ")");
+		}
+
+		[Fact]
+		public void EachDvergrBoneFollowsOneOfThePlayers()
+		{
+			List<PCDvergrBones.Pair> pairs = PCDvergrBones.Pairs();
+			Assert.Equal(pairs.Count, pairs.Select((PCDvergrBones.Pair pair) => pair.Dvergr).Distinct().Count());
+			Assert.Equal(pairs.Count, pairs.Select((PCDvergrBones.Pair pair) => pair.Player).Distinct().Count());
+			// 7 up the back, then for each side a shoulder, an arm of 3, 15 finger joints and a leg of 4
+			Assert.Equal(7 + 2 * 23, pairs.Count);
+		}
+
+		[Fact]
+		public void KeepsEachSideOnItsOwnSide()
+		{
+			foreach (PCDvergrBones.Pair pair in PCDvergrBones.Pairs())
+			{
+				Assert.Equal(pair.Player.StartsWith("Left"), pair.Dvergr.StartsWith("l."));
+				Assert.Equal(pair.Player.StartsWith("Right"), pair.Dvergr.StartsWith("r."));
+			}
+		}
+
+		[Fact]
+		public void PairsTheHipsFeetAndThighsItsPlacedBy()
+		{
+			List<PCDvergrBones.Pair> pairs = PCDvergrBones.Pairs();
+			for (int i = 0; i < PCDvergrBones.PlayerFeet.Length; i++)
+			{
+				Assert.Contains(pairs, (PCDvergrBones.Pair pair) => pair.Player == PCDvergrBones.PlayerFeet[i] && pair.Dvergr == PCDvergrBones.DvergrFeet[i]);
+			}
+			for (int i = 0; i < PCDvergrBones.PlayerThighs.Length; i++)
+			{
+				Assert.Contains(pairs, (PCDvergrBones.Pair pair) => pair.Player == PCDvergrBones.PlayerThighs[i] && pair.Dvergr == PCDvergrBones.DvergrThighs[i]);
+			}
+			// Turning the hips turns everything else, so they come first
+			Assert.Equal(PCDvergrBones.DvergrHip, pairs[0].Dvergr);
+		}
+
+		[Theory]
+		[InlineData(-1f, 0.05f, 0f, -0.52f, -0.85f, 0f)]
+		[InlineData(0f, 1f, 0f, 0f, 0f, 2f)]
+		[InlineData(0f, 1f, 0f, 0f, 3f, 0f)]
+		[InlineData(1f, 0f, 0f, -1f, 0f, 0f)]
+		[InlineData(0f, 0f, 1f, 0f, 0f, -1f)]
+		public void TurnsOneWayToAnother(float fromX, float fromY, float fromZ, float toX, float toY, float toZ)
+		{
+			Vector3 from = new Vector3(fromX, fromY, fromZ);
+			Vector3 to = new Vector3(toX, toY, toZ);
+			AssertNear(to.normalized, PCDvergrBones.Turn(from, to) * from.normalized);
+		}
+
+		[Fact]
+		public void LoweringAnArmKeepsItsFrontToTheFront()
+		{
+			Quaternion turn = PCDvergrBones.Turn(Vector3.left, new Vector3(-1f, -1f, 0f));
+			AssertNear(Vector3.forward, turn * Vector3.forward);
+		}
+
+		[Fact]
+		public void TurnsNothingWithoutADirection()
+		{
+			AssertNear(Vector3.up, PCDvergrBones.Turn(Vector3.zero, Vector3.right) * Vector3.up);
+		}
+
+		[Fact]
+		public void UndoesATurn()
+		{
+			Quaternion turn = PCDvergrBones.Turn(Vector3.up, new Vector3(1f, 2f, 3f));
+			Vector3 point = new Vector3(0.3f, -0.4f, 0.5f);
+			AssertNear(point, PCDvergrBones.Undo(turn) * (turn * point));
+		}
+
+		[Fact]
+		public void StandsOnItsShorterLegsAndSitsWhereTheVikingSits()
+		{
+			Vector3 player = new Vector3(0.1f, 1f, -0.2f);
+			AssertNear(player * Scale, PCDvergrBones.HipSpot(player, Scale, 0f));
+			AssertNear(player, PCDvergrBones.HipSpot(player, Scale, 1f));
+		}
+
+		[Fact]
+		public void SetsItsFeetOnTheGround()
+		{
+			// Standing with the viking's feet down and its own hanging 5 cm over the ground, it comes down onto it
+			Assert.Equal(-0.05f, PCDvergrBones.FootShift(0f, 0.05f, Scale, 0f), 3);
+			// Both feet off the ground in a run, it's as far off it, to scale
+			Assert.Equal(0.06f, PCDvergrBones.FootShift(0.1f, 0f, Scale, 0f), 3);
+		}
+
+		[Fact]
+		public void MovesOnlySoFarForItsFeet()
+		{
+			Assert.Equal(PCDvergrBones.MostFootShift, PCDvergrBones.FootShift(2f, 0f, Scale, 0f), 3);
+			Assert.Equal(-PCDvergrBones.MostFootShift, PCDvergrBones.FootShift(0f, 2f, Scale, 0f), 3);
+			Assert.Equal(0f, PCDvergrBones.FootShift(0f, 0.05f, Scale, 1f), 3);
+		}
+
+		[Fact]
+		public void RollsTheModelItsMarkSays()
+		{
+			Assert.Equal(1, PCDvergr.ModelOf(PCDvergr.Woman));
+			Assert.Equal(0, PCDvergr.ModelOf(PCDvergr.Man));
+			Assert.Equal(-1, PCDvergr.ModelOf(0));
+		}
+
+		[Fact]
+		public void EveryWordOfTheCommandIsUnderstood()
+		{
+			foreach (string word in TryDvergrCommand.Words())
+			{
+				Assert.True(TryDvergrCommand.Parse(word.ToUpperInvariant(), out TryOut what));
+				Assert.Equal(word == "stop", what == TryOut.None);
+			}
+		}
+
+		[Theory]
+		[InlineData("")]
+		[InlineData(null)]
+		[InlineData("none")]
+		[InlineData("3")]
+		[InlineData("juggle")]
+		public void OtherWordsAreNot(string word)
+		{
+			Assert.False(TryDvergrCommand.Parse(word, out TryOut _));
+		}
+	}
+}

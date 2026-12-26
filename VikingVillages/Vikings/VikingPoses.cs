@@ -131,6 +131,11 @@ namespace VikingVillages
 		private static readonly Dictionary<int, string> SettledStates = StateNames("Laydown", "Sleeping", "standup", "standup 0", "sit down", "Emote_sit", "SitChair", "SitShip", "SitThrone", "SitDivan");
 
 		/// <summary>
+		/// The player's animator states for riding in a saddle, by their hash (see OffFeet)
+		/// </summary>
+		private static readonly Dictionary<int, string> SaddleStates = StateNames("RideLox", "RideAsksvin", "RideMoose");
+
+		/// <summary>
 		/// How far the top of the player's body's capsule is above their head bone standing, in meters at their own size
 		/// </summary>
 		private const float HeadTop = 0.18f;
@@ -1123,6 +1128,20 @@ namespace VikingVillages
 				return(true);
 			}
 			return(animator.IsInTransition(0) && SettledStates.ContainsKey(animator.GetNextAnimatorStateInfo(0).shortNameHash));
+		}
+
+		/// <summary>
+		/// Checks whether something other than the viking's feet holds it up, as this client shows it - a seat, a bed, the
+		/// floor it sits on or a saddle (see PCDvergrLook)
+		/// </summary>
+		/// <returns>True when it does</returns>
+		public bool OffFeet()
+		{
+			if (animator == null)
+			{
+				return(false);
+			}
+			return(InSettledState() || SaddleStates.ContainsKey(animator.GetCurrentAnimatorStateInfo(0).shortNameHash));
 		}
 
 		/// <summary>

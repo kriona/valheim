@@ -6,7 +6,7 @@ namespace VikingVillages
 	/// <summary>
 	/// Adds the vv_blueprints, vv_spawnvillage, vv_villagemap, vv_spawncity, vv_testlog, vv_quest, vv_serverrun, vv_travel,
 	/// vv_spawnboat, vv_destroyboats, vv_spawnviking, vv_spawnvalkyrie, vv_cart, vv_event,
-	/// vv_cityorders, vv_yule, vv_job, vv_introduce, vv_spawnward and vv_wards commands when the console sets up its
+	/// vv_cityorders, vv_yule, vv_job, vv_trydvergr, vv_introduce, vv_spawnward and vv_wards commands when the console sets up its
 	/// commands, and the yawn and stretch emotes (see PlayerPoses) - also while the mod is turned off, since the console
 	/// sets them up only once, with the commands held back meanwhile (see CommandGuard and PlayerPoses)
 	/// </summary>
@@ -42,6 +42,7 @@ namespace VikingVillages
 			DvergrRideCommand.Register();
 			DvergrSheatheCommand.Register();
 			TraderLookCommand.Register();
+			TryDvergrCommand.Register();
 			ShakeCommand.Register();
 			WolfLieCommand.Register();
 			IntroduceCommand.Register();

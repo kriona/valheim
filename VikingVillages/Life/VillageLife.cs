@@ -2266,6 +2266,14 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Gives a PC Dvergr its look, once everything on it has woken (see PCDvergrLook)
+		/// </summary>
+		private void Start()
+		{
+			PCDvergrLook.Attach(gameObject);
+		}
+
+		/// <summary>
 		/// Stops what the viking is doing and forgets it as it unloads, noting for the test log where it was left and
 		/// writing it when it unloads under the ground (see LogUnloaded)
 		/// </summary>
@@ -2516,6 +2524,11 @@ namespace VikingVillages
 		public bool BeforeAI(float dt)
 		{
 			EndIceCast();
+			// A PC Dvergr trying something out for vv_trydvergr does nothing else
+			if (UpdateTryOut(dt))
+			{
+				return(true);
+			}
 			// A rider of a Flight of the Valkyries only sits in its valkyrie's saddle (see UpdateValkyrieRider)
 			if (IsValkyrieRider())
 			{

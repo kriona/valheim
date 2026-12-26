@@ -5,8 +5,9 @@ using UnityEngine;
 namespace VikingVillages
 {
 	/// <summary>
-	/// The vv_spawnviking console command - spawns PC or NPC vikings of a biome named, in front of the player, rather
-	/// than of the village they join or the biome they stand in the way the game's spawn command has them
+	/// The vv_spawnviking console command - spawns PC or NPC vikings of a biome named, or PC Dvergr (see PCDvergr), in
+	/// front of the player, rather than of the village they join or the biome they stand in the way the game's spawn
+	/// command has them
 	/// </summary>
 	/// <remarks>
 	/// The biome's noted in a new viking's ZDO as it spawns, which its rolling-up goes by once it starts (see
@@ -15,10 +16,11 @@ namespace VikingVillages
 	internal static class VikingSpawnCommand
 	{
 		/// <summary>
-		/// The command's name, the word for NPC vikings, and the most it spawns at once
+		/// The command's name, the words for NPC vikings and PC Dvergr, and the most it spawns at once
 		/// </summary>
 		private const string Command = "vv_spawnviking";
 		private const string NPCWord = "npc";
+		private const string DvergrWord = "dvergr";
 		private const int MaxAmount = 20;
 
 		/// <summary>
@@ -49,17 +51,18 @@ namespace VikingVillages
 		/// </summary>
 		public static void Register()
 		{
-			new Terminal.ConsoleCommand(Command, "<biome> [amount] [" + NPCWord + "] - spawns PC vikings of a biome in front of you, or NPC vikings with " + NPCWord + " - meadows, blackforest, swamp, mountains, plains, mistlands, ashlands or deepnorth", Run, isCheat: true, optionsFetcher: Options);
+			new Terminal.ConsoleCommand(Command, "<biome> [amount] [" + NPCWord + "|" + DvergrWord + "] - spawns PC vikings of a biome in front of you, NPC vikings with " + NPCWord + " or PC Dvergr with " + DvergrWord + " - meadows, blackforest, swamp, mountains, plains, mistlands, ashlands or deepnorth", Run, isCheat: true, optionsFetcher: Options);
 		}
 
 		/// <summary>
 		/// Lists what the command can be given, for the console to complete
 		/// </summary>
-		/// <returns>The biomes' words and the word for NPC vikings</returns>
+		/// <returns>The biomes' words and the words for NPC vikings and PC Dvergr</returns>
 		private static List<string> Options()
 		{
 			List<string> options = new List<string> { "meadows", "blackforest", "swamp", "mountains", "plains", "mistlands", "ashlands", "deepnorth" };
 			options.Add(NPCWord);
+			options.Add(DvergrWord);
 			return(options);
 		}
 
@@ -101,11 +104,16 @@ namespace VikingVillages
 			Heightmap.Biome biome = Heightmap.Biome.None;
 			int amount = 1;
 			bool npc = false;
+			bool dvergr = false;
 			for (int i = 1; i < args.Length; i++)
 			{
 				if (string.Equals(args[i], NPCWord, System.StringComparison.OrdinalIgnoreCase))
 				{
 					npc = true;
+				}
+				else if (string.Equals(args[i], DvergrWord, System.StringComparison.OrdinalIgnoreCase))
+				{
+					dvergr = true;
 				}
 				else if (int.TryParse(args[i], out int asked))
 				{
@@ -116,9 +124,9 @@ namespace VikingVillages
 					biome = ParseBiome(args[i]);
 				}
 			}
-			if (biome == Heightmap.Biome.None)
+			if (biome == Heightmap.Biome.None || (npc && dvergr))
 			{
-				args.Context.AddString("Usage: " + Command + " <meadows|blackforest|swamp|mountains|plains|mistlands|ashlands|deepnorth> [amount] [" + NPCWord + "]");
+				args.Context.AddString("Usage: " + Command + " <meadows|blackforest|swamp|mountains|plains|mistlands|ashlands|deepnorth> [amount] [" + NPCWord + "|" + DvergrWord + "]");
 				return;
 			}
 			GameObject prefab = ZNetScene.instance.GetPrefab((npc ? VikingCore.NPCPrefabHash : VikingCore.PCPrefabHash));
@@ -135,9 +143,13 @@ namespace VikingVillages
 				if (view != null && view.IsValid())
 				{
 					view.GetZDO().Set(BiomeKey, index + 1);
+					if (dvergr)
+					{
+						PCDvergr.Make(view.GetZDO());
+					}
 				}
 			}
-			string message = "Spawned " + amount + " " + VikingGear.Get(index).Biome + " " + (npc ? "NPC" : "PC") + " viking" + ((amount == 1) ? "" : "s");
+			string message = "Spawned " + amount + " " + VikingGear.Get(index).Biome + " " + (dvergr ? "PC Dvergr" : (npc ? "NPC" : "PC") + " viking" + ((amount == 1) ? "" : "s"));
 			Plugin.Log.LogInfo(message);
 			args.Context.AddString(message);
 		}
