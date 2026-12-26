@@ -249,12 +249,12 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Checks whether a chest takes any of the loot the viking carries (see FindChestFor), but for the arrows a city's
-		/// Smith holds on to (see HoldsCityArrows)
+		/// Smith holds on to (see HoldsCityArrows) - for a viking another game runs too (see CarriedBy)
 		/// </summary>
 		/// <returns>True when one does</returns>
-		private bool CarriedLootHasChest()
+		internal bool CarriedLootHasChest()
 		{
-			foreach (ItemDrop.ItemData item in humanoid.GetInventory().GetAllItems())
+			foreach (ItemDrop.ItemData item in CarriedBy(humanoid))
 			{
 				if (IsCarriedFor(item, CarryLoot) && !HoldsCityArrows(item) && FindChestFor(item) != null)
 				{

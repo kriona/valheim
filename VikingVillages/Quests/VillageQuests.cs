@@ -2736,7 +2736,8 @@ namespace VikingVillages
 		/// QuestRules.PocketsGroup), in a city by its order (see CityGearOrder), with one of the Watch or Farm Guards at
 		/// most (see CityGuardRelief.InLine). A city's Merchant takes their spouse
 		/// along ahead of the other Adventurers (see CityQuests.SpouseFirst). Who goes of NPC and PC vikings is picked by
-		/// NPCQuests.Pick. A quest that takes a tool needs at least one
+		/// NPCQuests.Pick. A viking with loot to put away first isn't fit to go (see VillageLife.CarriedLootHasChest). A
+		/// quest that takes a tool needs at least one
 		/// </summary>
 		/// <param name="village">The village</param>
 		/// <param name="kind">The quest</param>
@@ -2807,6 +2808,7 @@ namespace VikingVillages
 			bool farmFirst = (foodHunt && CityNeeds.FarmFirst(CityLedger.Of(village)));
 			// A quest for the coins a city keeps for spice takes its Adventurers off the food work they took up
 			bool spiceCoins = (village.IsCity() && item == ResourceBook.Coins && System.Array.IndexOf(ResourceBook.CoinQuests, kind) >= 0 && CitySpice.NeedsCoins(CityFoodTrips.PurseOf(VillageLife.HoldingsOf(village))));
+			int laden = 0;
 			foreach (Character character in vikings)
 			{
 				Humanoid humanoid = character as Humanoid;
@@ -2855,8 +2857,17 @@ namespace VikingVillages
 				{
 					continue;
 				}
+				// One carrying loot a chest would take puts it away first, so what the last quest brought home isn't carried
+				// off on the next - loot no chest has room for doesn't keep it home
+				VillageLife life = humanoid.GetComponent<VillageLife>();
+				if (life != null && life.CarriedLootHasChest())
+				{
+					laden++;
+					continue;
+				}
 				fit.Add(humanoid);
 			}
+			string lootWaits = ((laden > 0) ? ", and " + laden + " more with loot to put away first" : "");
 			List<string> chestTools = new List<string>();
 			if (source.Tool != ToolKind.None)
 			{
@@ -2952,7 +2963,7 @@ namespace VikingVillages
 			int size = QuestRules.GroupSize(rule, biome, ((source.Tool != ToolKind.None) ? carried + chestTools.Count : 0), available, vikings.Count, village.IsCity(), needed, taken.Count);
 			if (size <= 0)
 			{
-				why = "it can't spare the vikings for it, with " + fit.Count + " of its " + vikings.Count + " fit to go";
+				why = "it can't spare the vikings for it, with " + fit.Count + " of its " + vikings.Count + " fit to go" + lootWaits;
 				return(null);
 			}
 			// Pockets are sewn into the buyer's own clothes, so every viking the trip buys them for goes along, as many as
@@ -2987,7 +2998,7 @@ namespace VikingVillages
 			// CityFoodTrips.PlanPayment)
 			if (village.IsCity() && kind == QuestKind.TradeFood && !going.Exists((Humanoid viking) => CityProfessions.Of(viking.m_nview.GetZDO()) == CityProfessions.Profession.Merchant))
 			{
-				why = "its Merchant can't go on it now";
+				why = "its Merchant can't go on it now" + lootWaits;
 				return(null);
 			}
 			if (pockets)
