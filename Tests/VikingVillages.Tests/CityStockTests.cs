@@ -374,10 +374,10 @@ namespace VikingVillages.Tests
 		};
 
 		/// <summary>
-		/// The barley flour a city's Baker plans a day's baking with, as a Plains city of the full population does (see
-		/// VillageLife.DayBakingFlour) - each ground from a barley at the windmills, half of them on each farm
+		/// The barley flour a city of the full population takes a day on the feast diet, for 38 bread and the 10 or 11 lox
+		/// meat pies in its feasts - each ground from a barley at the windmills, half of them on each farm
 		/// </summary>
-		private const int DayGrinding = 458;
+		private const int DayGrinding = 232;
 
 		/// <summary>
 		/// How the city's crops grow, as the game's saplings have them - onions from onion seeds, with a seed spot growing

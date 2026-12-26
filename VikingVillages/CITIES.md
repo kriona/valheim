@@ -97,7 +97,7 @@ What the design takes for granted unless you say otherwise:
 - The mod places 3 cities in a world, spread out, each with Plains under its walls, its moat and both farms, the ground around its walls near enough the city's height for the moat's bank to slope back to it gently, and the ground under its farms near enough for their terraces to follow it - the ground inside the walls is leveled however it lies, and the corners between the farms aren't checked. With too few spots like that, it still places all 3, on the best ground it has - steeper, nearer each other, or with another biome or the water under the walls and moat - as long as the middle is in the Plains with room for both farms (see [Where Cities Stand](LOGIC.md#where-cities-stand))
 - Every zone under the walls, the moat and the farms has all four of its corners in the Plains too, since the game gives the ground of a zone the biome of its nearest corner, and the farms' crops only grow in the Plains
 - Placing the world's cities, the `vv_scancities` report and `vv_spawncity` all check a spot's ground the same way
-- No city stands within 566 meters of another - placed by the world or `vv_spawncity`, `confirm` or not - so a player running one city never runs another too (see [Where Cities Stand](LOGIC.md#where-cities-stand))
+- No city stands within 546 meters of another - placed by the world or `vv_spawncity`, `confirm` or not - so a player running one city never runs another too (see [Where Cities Stand](LOGIC.md#where-cities-stand))
 - A city is never placed within reach of the world's start, a dungeon's entrance, a boss's altar, the Ashlands' Charred Fortress and tombs, a trader's camp or one of Hildir's locations. It may go over any other location, like a fuling village, a tar pit or ruins whose only use is their vegvisir, which is taken away as the city is built - a vegvisir shows the way to a boss whose map the wandering traders sell, and the city's Merchant sells Yagluth's
 
 ### Layout
@@ -152,8 +152,8 @@ What the design takes for granted unless you say otherwise:
 - 2 farms, one just outside each of the first two gates, each with a stone path running straight out from its gate's road and dirt paths across the rest
 - A farm starts at the city's height by the moat, and where the ground farther out lies higher or lower, it steps up or down in terraces, each its fields and buildings flat across it, with a ramp between them (see [Cities](LOGIC.md#cities))
 - Each farm has:
-  - Onions: four 23x23 fields - 2,116 plants, beating the 1,920 a farm needs (3,840 in all)
-  - Barley: two 23x23 fields - 1,058 plants, beating the 954 a farm needs (1,908 in all)
+  - Onions: three 23x23 fields, 1,587 plants - about 540 onions a day from both farms past those replanted, for the 473 the city eats
+  - Barley: a 21x21 field, 441 plants - about 273 barley a day from both farms past what's replanted, for the 230 the city grinds
   - Flax: a 5x10 field for now, to be tuned in play
   - A lox pen, if there's still room after the fields (no hens) - its lox are the city's livestock, tamed as they spawn like a farm's (see [Farms](LOGIC.md#farms-1) and [Livestock](LOGIC.md#livestock) in LOGIC.md)
   - An apiary of 8 beehives, for the Brewery's mead
@@ -162,7 +162,7 @@ What the design takes for granted unless you say otherwise:
   - 2 carts, which the Farm Guards look after
   - 1 signpost, with a name from the villages' sign list - never one of the villages the hub's portals lead to
   - A roundpole fence along the moat's far side, from just past the gate's drawbridge out each way as far as its farthest field or pen
-- The field and plot numbers are the least the city's food needs - the plots are made bigger for wiggle room
+- The harvests count the extra crops the Farmers' Farming skill brings, about 24%
 
 ### Portal Hub
 
@@ -517,9 +517,9 @@ NPC. Stays in the city and farm, can be married, sleeps in a tavern or their spo
 - Slaughters lox, only while the city still needs lox meat
 - At the end of the shift, takes what the livestock drops other than meat into the city - lox pelts to the Smithy, trophies to the Storage Hall
 - Farmhouse chests (the 5x2 chests) - they start with what the farm's fields hold back to replant every spot, and about a day's grinding of barley past it:
-  - 2 chests of onions - starts with 12 stacks
-  - 2 chests of onion seeds - starts with 16 stacks
-  - 2 chests of barley - starts with 13 stacks
+  - 2 chests of onions - starts with 9 stacks
+  - 2 chests of onion seeds - starts with 12 stacks
+  - 2 chests of barley - starts with 6 stacks
   - 2 chests of flax - starts with 1 stack
   - 1 chest of tools: a butcher knife, 5 cultivators (the 2 Farmers', the Farm Guard's, the Weaver's and one for Vikings helping in the fields), 4 scythes (the 2 Farmers', the Weaver's and one anyone may use) - it keeps no more tools than it starts with, so one the Smith makes goes to the Farmhouse short of it
   - 1 chest of things passing through: lox meat, lox pelts and trophies

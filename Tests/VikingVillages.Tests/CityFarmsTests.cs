@@ -58,8 +58,8 @@ namespace VikingVillages.Tests
 			CityPlan plan = CityPlanTests.Make(7);
 			int onions = plan.Items.FindAll((CityPlan.Item item) => item.Kind == CityPlan.ItemKind.Plant && item.Prefab == "Onion").Count;
 			int barley = plan.Items.FindAll((CityPlan.Item item) => item.Kind == CityPlan.ItemKind.Plant && item.Prefab == "Barley").Count;
-			Assert.Equal(2 * 4 * 23 * 23, onions);
-			Assert.Equal(2 * 2 * 23 * 23, barley);
+			Assert.Equal(2 * 3 * 23 * 23, onions);
+			Assert.Equal(2 * 21 * 21, barley);
 			foreach (CityPlan.Item plant in plan.Items.FindAll((CityPlan.Item item) => item.Kind == CityPlan.ItemKind.Plant))
 			{
 				Assert.True(plan.InField(new Vector2(plant.Position.x, plant.Position.z)));
@@ -307,8 +307,8 @@ namespace VikingVillages.Tests
 		/// <param name="level">The city's height, the water's being 30</param>
 		/// <param name="slope">How far the ground drops for each meter out past the walls, in meters</param>
 		[Theory]
-		[InlineData(32f, 0.15f)]
-		[InlineData(34f, 0.15f)]
+		[InlineData(32f, 0.2f)]
+		[InlineData(34f, 0.2f)]
 		[InlineData(32f, 1f)]
 		[InlineData(45f, 1f)]
 		public void RaisesFarmsOutOfTheWater(float level, float slope)
