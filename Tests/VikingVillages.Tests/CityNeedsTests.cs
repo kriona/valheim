@@ -21,7 +21,38 @@ namespace VikingVillages.Tests
 				new QuestRecord { Phase = QuestPhase.Waiting, QuestBiome = ResourceBook.Mountain, Members = new List<string> { "d" } },
 				new QuestRecord { Phase = QuestPhase.Away, QuestBiome = ResourceBook.Plains, Members = new List<string> { "e" } }
 			};
-			Assert.Equal(3, CityNeeds.CapesOut(records));
+			Assert.Equal(3, CityNeeds.CapesOut(records, new HashSet<string>()));
+		}
+
+		/// <summary>
+		/// Checks that a Viking who has left counts while the rest of their quest is still setting out, and stops counting
+		/// once taken off the quest, as one who died before leaving is
+		/// </summary>
+		[Fact]
+		public void CountsTheCapeOfOneWhoLeftFirst()
+		{
+			QuestRecord record = new QuestRecord { Phase = QuestPhase.Leaving, QuestBiome = ResourceBook.Mountain, Members = new List<string> { "a", "b" } };
+			List<QuestRecord> records = new List<QuestRecord> { record };
+			HashSet<string> here = new HashSet<string> { "b", "c" };
+			Assert.Equal(1, CityNeeds.CapesOut(records, here));
+			record.TakeOff("a");
+			Assert.Equal(0, CityNeeds.CapesOut(records, here));
+		}
+
+		/// <summary>
+		/// Checks that the cape of a Viking at home isn't counted as out, whatever their quest is at, and one on two quests
+		/// counts once
+		/// </summary>
+		[Fact]
+		public void NeverCountsACapeTwice()
+		{
+			List<QuestRecord> records = new List<QuestRecord>
+			{
+				new QuestRecord { Phase = QuestPhase.Away, QuestBiome = ResourceBook.Mountain, Members = new List<string> { "a", "b" } },
+				new QuestRecord { Phase = QuestPhase.Leaving, QuestBiome = ResourceBook.DeepNorth, Members = new List<string> { "b", "c" } }
+			};
+			Assert.Equal(1, CityNeeds.CapesOut(records, new HashSet<string> { "a", "c" }));
+			Assert.Equal(0, CityNeeds.CapesOut(records, new HashSet<string> { "a", "b", "c" }));
 		}
 
 		/// <summary>

@@ -19,7 +19,15 @@ namespace VikingVillages
 		/// <returns>The item and how many it wants in all, or null when it wants nothing</returns>
 		internal static KeyValuePair<string, int>? Warmth(Village village, VillageHoldings holdings)
 		{
-			int capes = CapesWanted(CityCrafts.Target(CityCrafts.LoxCape), CapesOut(VillageQuests.ReadAll(village)));
+			HashSet<string> here = new HashSet<string>();
+			foreach (Character viking in village.Vikings())
+			{
+				if (viking != null && viking.m_nview != null && viking.m_nview.IsValid())
+				{
+					here.Add(VikingIdentity.Get(viking.m_nview.GetZDO()));
+				}
+			}
+			int capes = CapesWanted(CityCrafts.Target(CityCrafts.LoxCape), CapesOut(VillageQuests.ReadAll(village), here));
 			return((holdings.Count(CityCrafts.LoxCape) < capes) ? new KeyValuePair<string, int>(CityCrafts.LoxCape, capes) : (KeyValuePair<string, int>?)null);
 		}
 
@@ -320,22 +328,26 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Counts the lox capes out on quests - one for each Viking away on a quest to a freezing biome, who swapped their
-		/// linen cape for one before they left (see CityWarmth.FreezingQuest)
+		/// Counts the lox capes out on quests - one for each Viking on a quest to a freezing biome who has left the city,
+		/// having swapped their linen cape for one first (see CityWarmth.FreezingQuest), even while the others on it are
+		/// still setting out. The cape of one at home is among what the city holds (see VillageLife.HoldingsOf), so it
+		/// isn't counted here
 		/// </summary>
 		/// <param name="records">The city's quests</param>
+		/// <param name="here">The GUIDs of the Vikings at home</param>
 		/// <returns>How many</returns>
-		internal static int CapesOut(List<QuestRecord> records)
+		internal static int CapesOut(List<QuestRecord> records, HashSet<string> here)
 		{
-			int capes = 0;
+			HashSet<string> wearers = new HashSet<string>();
 			foreach (QuestRecord record in records)
 			{
-				if (record.Phase == QuestPhase.Away && CityWarmth.FreezingQuest(record.QuestBiome))
+				if ((record.Phase == QuestPhase.Leaving || record.Phase == QuestPhase.Away) && CityWarmth.FreezingQuest(record.QuestBiome))
 				{
-					capes += record.Members.Count;
+					wearers.UnionWith(record.Members);
 				}
 			}
-			return(capes);
+			wearers.ExceptWith(here);
+			return(wearers.Count);
 		}
 
 		/// <summary>
