@@ -101,6 +101,41 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// How long a city's counts have to call for the other diet before it changes, and the longest between two counts
+		/// that still follow on from each other, in seconds - so a count made while its feasts and chests are still loading
+		/// doesn't change it
+		/// </summary>
+		internal const float DietSettleTime = 30f;
+		internal const float DietCountGap = 15f;
+
+		/// <summary>
+		/// A run of counts of a city that call for the other diet - when the first and the last were made, by Time.time
+		/// </summary>
+		internal struct DietCall
+		{
+			public float Since;
+			public float Last;
+
+			/// <summary>
+			/// Whether the counts have called for it long enough for the city to change
+			/// </summary>
+			public bool Settled => Last - Since >= DietSettleTime;
+		}
+
+		/// <summary>
+		/// Adds a count that calls for the other diet to the run of them, starting a new run when the last count was more
+		/// than DietCountGap ago, as when the city was unloaded between
+		/// </summary>
+		/// <param name="before">The run so far, or null when the count before didn't call for it</param>
+		/// <param name="now">When the count was made, by Time.time</param>
+		/// <returns>The run with the count in it</returns>
+		internal static DietCall CallFor(DietCall? before, float now)
+		{
+			bool goesOn = (before.HasValue && now - before.Value.Last <= DietCountGap);
+			return(new DietCall { Since = (goesOn ? before.Value.Since : now), Last = now });
+		}
+
+		/// <summary>
 		/// The cooked deer meat a city stockpiles for each viking on the PC vikings' diet - 2 days of it, at 2.5 a day
 		/// </summary>
 		internal const int DeerMeatEach = 5;

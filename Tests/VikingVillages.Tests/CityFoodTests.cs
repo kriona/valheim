@@ -121,6 +121,25 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that a city's diet changes only once its counts have called for it for half a minute without a break,
+		/// and that a count made long after the last, as when the city was unloaded between, starts over
+		/// </summary>
+		[Fact]
+		public void ChangesDietsOnceCountsSettle()
+		{
+			CityFood.DietCall? call = null;
+			for (float now = 100f; now < 130f; now += 5f)
+			{
+				call = CityFood.CallFor(call, now);
+				Assert.False(call.Value.Settled);
+			}
+			Assert.True(CityFood.CallFor(call, 130f).Settled);
+			CityFood.DietCall late = CityFood.CallFor(call, 3000f);
+			Assert.Equal(3000f, late.Since);
+			Assert.False(late.Settled);
+		}
+
+		/// <summary>
 		/// Checks that a city leaves the feast diet only with under a day of feasts and no spice, that it goes back with 3
 		/// days of feasts and spice between them, and that it stays on either in between
 		/// </summary>

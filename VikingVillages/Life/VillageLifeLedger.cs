@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using Kriona.Shared;
 using Kriona.Vikings;
+using UnityEngine;
 
 namespace VikingVillages
 {
@@ -102,8 +103,14 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// The run of counts calling for each city to change its diet, by its anchor's ZDO (see CountDiet)
+		/// </summary>
+		private static readonly Dictionary<ZDOID, CityFood.DietCall> dietCalls = new Dictionary<ZDOID, CityFood.DietCall>();
+
+		/// <summary>
 		/// Works out the diet a city goes on by its feasts and spice (see CityFood.NextDiet), ahead of anything counted by
-		/// the diet - once all of its feasts are loaded, so one still loading doesn't pass for one that has run out
+		/// the diet - once all of its feasts are loaded and its counts have called for it for a while (see
+		/// CityFood.CallFor), so one still loading doesn't pass for one that has run out
 		/// </summary>
 		/// <param name="village">The city</param>
 		/// <param name="chests">Its loaded chests</param>
@@ -114,8 +121,10 @@ namespace VikingVillages
 		/// <param name="npcs">How many are on the NPC vikings' diet</param>
 		private static void CountDiet(Village village, List<Container> chests, CityLedger ledger, int servings, int pcs, int npcs)
 		{
+			ZDOID city = village.Zdo.m_uid;
 			if (!CityFeasts.Loaded(village, chests))
 			{
+				dietCalls.Remove(city);
 				return;
 			}
 			float dayLength = ((EnvMan.instance != null) ? EnvMan.instance.m_dayLengthSec : 1800f);
@@ -124,8 +133,16 @@ namespace VikingVillages
 			CityFood.Diet next = ((perDay > 0) ? CityFood.NextDiet(ledger.Diet, servings, spice, perDay) : ledger.Diet);
 			if (next == ledger.Diet)
 			{
+				dietCalls.Remove(city);
 				return;
 			}
+			CityFood.DietCall call = CityFood.CallFor((dietCalls.TryGetValue(city, out CityFood.DietCall before) ? before : (CityFood.DietCall?)null), Time.time);
+			dietCalls[city] = call;
+			if (!call.Settled)
+			{
+				return;
+			}
+			dietCalls.Remove(city);
 			ledger.Diet = next;
 			TestLog.Count("City", ((next == CityFood.Diet.Feast) ? "Changes to the feast diet" : "Changes to the deer diet"));
 			Plugin.Log.LogInfo("City: the city at " + Coords.Of(village.Farm) + " goes on the " + ((next == CityFood.Diet.Feast) ? "feast" : "deer") + " diet, with " + servings + " servings of its feasts, " + perDay + " eaten a day, and " + spice + " spice");
@@ -438,11 +455,12 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Forgets the inventories CarriedBy read as the world is left
+		/// Forgets the inventories CarriedBy read and the diet changes under way as the world is left
 		/// </summary>
 		internal static void ForgetLedgerCarried()
 		{
 			savedCarried.Clear();
+			dietCalls.Clear();
 		}
 
 		/// <summary>

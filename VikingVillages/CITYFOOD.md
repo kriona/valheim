@@ -30,7 +30,7 @@ The city changes diets each time its ledger is counted (`VillageLife.CountDiet`,
 
 - To the deer diet with under a day of feasts left, 52 servings, and no spice
 - Back to the feast diet once its servings and those its spice will make come to 3 days, 156
-- Only while the Bakery's feast chest and every table a feast goes on are loaded (`CityFeasts.Loaded`)
+- Only while the Bakery's feast chest and every table a feast goes on are loaded (`CityFeasts.Loaded`), and once its counts have called for the change for 30 seconds (`CityFood.CallFor`)
 
 The Baker keeps making feasts on either diet, and they're set out only on the feast diet.
 
