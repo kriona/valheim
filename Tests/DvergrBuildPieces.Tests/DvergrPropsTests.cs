@@ -51,6 +51,20 @@ namespace DvergrBuildPieces.Tests
 		}
 
 		[Fact]
+		public void OnlyTheChairsAndStoolsAreSeats()
+		{
+			Assert.Equal(new[] { "DvergrTownChair", "DvergrTownStool", "DvergrWoodChair", "DvergrWoodStool" }, Props().Where(kind => kind.Prop.Seat.HasValue).Select(kind => kind.PrefabName).OrderBy(name => name, System.StringComparer.Ordinal));
+		}
+
+		[Fact]
+		public void HoldsASittersFeetHalfAMeterBelowTheSeat()
+		{
+			UnityEngine.Vector3 point = PropSeat.Point(0.375f, 0.05f);
+			Assert.Equal(-0.125f, point.y, 3);
+			Assert.Equal(0.05f, point.z, 3);
+		}
+
+		[Fact]
 		public void PayPairsEachItemWithItsAmount()
 		{
 			DvergrProps.Price[] cost = DvergrPieces.Pay("YggdrasilWood", 8, "ScaleHide", 2);

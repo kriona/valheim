@@ -186,4 +186,28 @@ namespace VikingVillages
 			}
 		}
 	}
+
+	/// <summary>
+	/// Notes the seat of a piece that's made one as it's placed, after it woke, as Dvergr Build Pieces makes its chairs
+	/// and stools (see LoadedObjects.Chairs) - also while the mod is turned off, since it only notes what loads
+	/// </summary>
+	[HarmonyPatch(typeof(Piece), nameof(Piece.SetCreator))]
+	[KeepPatched]
+	public static class PieceChairPlacedPatch
+	{
+		/// <summary>
+		/// Notes the seat of the piece just placed, when it has one that isn't noted yet, once other mods are done with
+		/// the piece
+		/// </summary>
+		/// <param name="__instance">The piece</param>
+		[HarmonyPriority(Priority.Last)]
+		private static void Postfix(Piece __instance)
+		{
+			Chair seat = LoadedObjects.ChairOf(__instance);
+			if (seat != null)
+			{
+				LoadedObjects.Chairs.AddLoaded(new[] { seat });
+			}
+		}
+	}
 }

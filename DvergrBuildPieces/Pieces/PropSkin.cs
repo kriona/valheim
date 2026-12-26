@@ -6,8 +6,9 @@ namespace DvergrBuildPieces
 {
 	/// <summary>
 	/// A game prop built as a piece (see DvergrProps) - given a piece when it has none, the prop's name and cost, which
-	/// it drops when it's taken down in place of the prop's own loot, a chest's inventory when it's given one, and its
-	/// full detail far off when it keeps it - and what it was before, to put back as the mod is turned off
+	/// it drops when it's taken down in place of the prop's own loot, a chest's inventory when it's given one, a seat to
+	/// sit on when it's a chair or stool, and its full detail far off when it keeps it - and what it was before, to put
+	/// back as the mod is turned off
 	/// </summary>
 	internal class PropSkin : MonoBehaviour
 	{
@@ -59,6 +60,11 @@ namespace DvergrBuildPieces
 		private int oldChestHeight;
 
 		/// <summary>
+		/// The seat added to the prop
+		/// </summary>
+		private Chair addedSeat;
+
+		/// <summary>
 		/// The prop's LOD groups with their levels before, and the renderers hidden, when it keeps its full detail far off,
 		/// and its renderers with their materials before when it's drawn in another wood or metal
 		/// </summary>
@@ -73,6 +79,11 @@ namespace DvergrBuildPieces
 		public void Dress(DvergrPieces.Kind kind, bool pieceAdded, Material wood)
 		{
 			Piece like = kind.Prefab.GetComponent<Piece>();
+			if (kind.Prop.Seat.HasValue)
+			{
+				// Before the piece, since Viking Villages looks for a piece's seat as the piece wakes
+				addedSeat = PropSeat.AddTo(gameObject, like.m_name, kind.Prop.Seat.Value);
+			}
 			Piece piece = GetComponent<Piece>();
 			if (piece == null)
 			{
@@ -233,6 +244,11 @@ namespace DvergrBuildPieces
 		public void Undress()
 		{
 			DvergrSkin.Restore(detail);
+			if (addedSeat != null)
+			{
+				PropSeat.TakeOff(addedSeat);
+				addedSeat = null;
+			}
 			if (renamedChest != null)
 			{
 				SetChest(renamedChest, oldChestName, oldChestWidth, oldChestHeight);

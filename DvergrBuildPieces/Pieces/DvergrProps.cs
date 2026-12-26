@@ -25,8 +25,8 @@ namespace DvergrBuildPieces
 		/// the game piece whose description it shows, the game piece whose place effect it plays, for a prop whose
 		/// own makes no sound, whether it keeps its full detail far off, like the Dvergr wood pieces (see FarDetail),
 		/// whether it's painted to match the Dvergr wood pieces and its copy the Dvergr Town pieces (see PropWoods), listed
-		/// after each on the hammer, and whether the game's own look is closer to the Dvergr Town one, which one built
-		/// with another mod is taken as (see Built)
+		/// after each on the hammer, whether the game's own look is closer to the Dvergr Town one, which one built with
+		/// another mod is taken as (see Built), and where on it someone sits, for one that's a seat (see PropSeat)
 		/// </summary>
 		internal class Prop
 		{
@@ -43,6 +43,7 @@ namespace DvergrBuildPieces
 			public bool KeepsDetail;
 			public bool BothWoods;
 			public bool LooksTown;
+			public Vector3? Seat;
 		}
 
 		/// <summary>
