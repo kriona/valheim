@@ -136,6 +136,20 @@ namespace VikingVillages
 		/// <returns>The pickable, or null when there's none</returns>
 		private Pickable FindForage(string only, out Vector3 stand)
 		{
+			long start = PerfLog.Start();
+			Pickable found = NearestForage(only, out stand);
+			PerfLog.End(PerfLog.FindGroup, "looking for forage", start);
+			return(found);
+		}
+
+		/// <summary>
+		/// Finds what FindForage gives, looking through the pickables listed around the village (see ForageNear)
+		/// </summary>
+		/// <param name="only">The prefab name of the one thing the viking is after, or null for any food or flint</param>
+		/// <param name="stand">Given where the viking can stand to reach the pickable - its own spot for one in a pen</param>
+		/// <returns>The pickable, or null when there's none</returns>
+		private Pickable NearestForage(string only, out Vector3 stand)
+		{
 			stand = Vector3.zero;
 			bool city = village.IsCity();
 			if (!CityChores.PicksWild(city, only))
@@ -151,38 +165,37 @@ namespace VikingVillages
 			// A city's vikings never go out past its ground for what crafting is short of
 			float reach = ((MayLeave() && !city) ? ForageReach : 0f);
 			List<KeyValuePair<float, Pickable>> found = new List<KeyValuePair<float, Pickable>>();
-			foreach (Pickable pickable in LoadedPickables())
+			foreach (KeyValuePair<string, List<NearPickable>> group in ForageNear(village, ForageNearTime).For(only, StonePrefab))
 			{
-				ZNetView view = ((pickable != null) ? pickable.m_nview : null);
-				if (view == null || !view.IsValid())
-				{
-					continue;
-				}
-				ZDOID id = view.GetZDO().m_uid;
-				if (Avoided(id) || !village.Within(view.transform.position, reach) || !Forageable(pickable, only))
-				{
-					continue;
-				}
-				string gives = PrefabNames.Of(pickable.m_itemPrefab);
-				if (gives == null || ((only != null) ? (gives != only) : (gives == StonePrefab)))
-				{
-					continue;
-				}
-				if (!cauldron && only == null && !ForageMaterials.Contains(gives) && !VikingFood.IsFood(ForageFood(pickable)))
-				{
-					continue;
-				}
 				// A city forages only what one of its chests keeps by name, so what it doesn't need isn't gathered into
 				// the Storage Hall's chests for anything with no home
-				if (city && !CityChests.HasNamedHome(gives))
+				if (city && !CityChests.HasNamedHome(group.Key))
 				{
 					continue;
 				}
-				if (HeldByOther(id))
+				foreach (NearPickable near in group.Value)
 				{
-					continue;
+					// The list can be a few seconds old, so what has been picked or is gone since is passed over
+					if ((only == null && !near.Gathered) || !StillThere(near) || OutsideOf(village, near) > reach)
+					{
+						continue;
+					}
+					Pickable pickable = near.Pickable;
+					ZDOID id = pickable.m_nview.GetZDO().m_uid;
+					if (Avoided(id) || (!near.Gathered && !IsWildCrop(pickable, only)))
+					{
+						continue;
+					}
+					if (!cauldron && only == null && !ForageMaterials.Contains(group.Key) && !VikingFood.IsFood(ForageFood(pickable)))
+					{
+						continue;
+					}
+					if (HeldByOther(id))
+					{
+						continue;
+					}
+					found.Add(new KeyValuePair<float, Pickable>(Vector3.Distance(near.At, transform.position), pickable));
 				}
-				found.Add(new KeyValuePair<float, Pickable>(Vector3.Distance(view.transform.position, transform.position), pickable));
 			}
 			found.Sort((KeyValuePair<float, Pickable> a, KeyValuePair<float, Pickable> b) => a.Key.CompareTo(b.Key));
 			int unreachable = 0;

@@ -83,6 +83,7 @@ namespace VikingVillages
 			ChairBlockers.Forget();
 			ResourceBookGame.Forget();
 			VillageLife.ForgetGoals();
+			VillageLife.ForgetForage();
 			VillageQuests.Forget();
 			DvergrVikingSpawns.Forget();
 			WardSimulation.Forget();

@@ -1002,21 +1002,11 @@ namespace VikingVillages
 		private static HashSet<string> MaterialsNear(Village village)
 		{
 			HashSet<string> near = new HashSet<string>();
-			foreach (Pickable pickable in LoadedPickables())
+			foreach (string material in ForageMaterials)
 			{
-				if (pickable == null || pickable.m_itemPrefab == null)
+				if (LiesNear(village, material, (Pickable pickable) => !giveUps.GivenUp(pickable.m_nview.GetZDO().m_uid, Time.time)))
 				{
-					continue;
-				}
-				string gives = pickable.m_itemPrefab.name;
-				if (!ForageMaterials.Contains(gives) || near.Contains(gives))
-				{
-					continue;
-				}
-				ZNetView view = pickable.m_nview;
-				if (view != null && view.IsValid() && pickable.CanBePicked() && village.DistanceOutside(view.transform.position) <= ForageReach && !giveUps.GivenUp(view.GetZDO().m_uid, Time.time))
-				{
-					near.Add(gives);
+					near.Add(material);
 				}
 			}
 			return(near);

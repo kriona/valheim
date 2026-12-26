@@ -672,15 +672,7 @@ namespace VikingVillages
 			{
 				return(false);
 			}
-			foreach (Pickable pickable in LoadedPickables())
-			{
-				ZNetView view = ((pickable != null) ? pickable.m_nview : null);
-				if (view != null && view.IsValid() && pickable.CanBePicked() && pickable.m_itemPrefab != null && pickable.m_itemPrefab.name == StonePrefab && village.DistanceOutside(view.transform.position) <= ForageReach)
-				{
-					return(false);
-				}
-			}
-			return(true);
+			return(!LiesNear(village, StonePrefab, null));
 		}
 
 		/// <summary>

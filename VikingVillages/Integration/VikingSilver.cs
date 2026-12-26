@@ -142,9 +142,8 @@ namespace VikingVillages
 			HitData.DamageTypes ownDamage = ((own != null) ? own.GetDamage() : new HitData.DamageTypes());
 			string best = null;
 			HitData.DamageTypes bestDamage = ownDamage;
-			foreach (GameObject prefab in ObjectDB.instance.m_items)
+			foreach (ItemDrop drop in Ammo(ObjectDB.instance))
 			{
-				ItemDrop drop = ((prefab != null) ? prefab.GetComponent<ItemDrop>() : null);
 				ItemDrop.ItemData item = ((drop != null) ? drop.m_itemData : null);
 				if (item == null || item.m_shared.m_ammoType != ammoType || !IsSilverArrows(item))
 				{
@@ -153,11 +152,47 @@ namespace VikingVillages
 				HitData.DamageTypes damage = item.GetDamage();
 				if (BeatsUndead(weapon, bestDamage, damage, undead))
 				{
-					best = prefab.name;
+					best = drop.gameObject.name;
 					bestDamage = damage;
 				}
 			}
 			return(best);
+		}
+
+		/// <summary>
+		/// The game's ammo, in ObjectDB's order, with ObjectDB's list of items and its count when it was listed
+		/// </summary>
+		private static readonly List<ItemDrop> ammo = new List<ItemDrop>();
+		private static List<GameObject> ammoFrom;
+		private static int ammoFromCount = -1;
+
+		/// <summary>
+		/// Lists the game's ammo, so looking for silver arrows doesn't go through every item the game has - listed again
+		/// when ObjectDB's items change or their count does, as when another mod adds its own. What each deals is left to
+		/// the caller to look at, since it can change
+		/// </summary>
+		/// <param name="db">The ObjectDB</param>
+		/// <returns>The ammo, not to be changed</returns>
+		private static List<ItemDrop> Ammo(ObjectDB db)
+		{
+			if (ReferenceEquals(db.m_items, ammoFrom) && db.m_items.Count == ammoFromCount)
+			{
+				return(ammo);
+			}
+			long start = PerfLog.Start();
+			ammo.Clear();
+			foreach (GameObject prefab in db.m_items)
+			{
+				ItemDrop drop = ((prefab != null) ? prefab.GetComponent<ItemDrop>() : null);
+				if (drop != null && drop.m_itemData.m_shared.m_itemType == ItemDrop.ItemData.ItemType.Ammo)
+				{
+					ammo.Add(drop);
+				}
+			}
+			ammoFrom = db.m_items;
+			ammoFromCount = db.m_items.Count;
+			PerfLog.End(PerfLog.FindGroup, "listing the game's ammo", start);
+			return(ammo);
 		}
 
 		/// <summary>

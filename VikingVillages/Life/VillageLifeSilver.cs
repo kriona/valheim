@@ -121,8 +121,13 @@ namespace VikingVillages
 				return(null);
 			}
 			nextSilverArrowCheck = Time.time + SilverArrowCheckInterval;
-			string prefab = WantedSilverArrows(out string ammoType);
-			if (prefab == null || OwnSilverArrows(ammoType) >= SilverArrowsLow)
+			string ammoType = BowAmmo();
+			if (ammoType == null || OwnSilverArrows(ammoType) >= SilverArrowsLow)
+			{
+				return(null);
+			}
+			string prefab = WantedSilverArrows();
+			if (prefab == null)
 			{
 				return(null);
 			}
@@ -131,7 +136,7 @@ namespace VikingVillages
 			{
 				return(new AmmoJob(this, chest, true));
 			}
-			ArrowPlan plan = PlanSilverArrows();
+			ArrowPlan plan = PlanSilverArrows(prefab);
 			if (plan == null)
 			{
 				return(null);
@@ -144,11 +149,10 @@ namespace VikingVillages
 		/// Finds the silver arrows the viking wants - while Zombie Apocalypse is running, the ones its bow hurts the
 		/// undead most with, when that's more than its best other arrows do (see VikingSilver.SilverArrowsFor)
 		/// </summary>
-		/// <param name="ammoType">Set to the ammo type of its bow, or null</param>
 		/// <returns>The arrows' prefab name, or null when it wants none</returns>
-		private string WantedSilverArrows(out string ammoType)
+		private string WantedSilverArrows()
 		{
-			ammoType = BowAmmo();
+			string ammoType = BowAmmo();
 			ItemDrop.ItemData bow = ((viking != null) ? viking.Bow() : null);
 			if (ammoType == null || bow == null || bow.m_shared.m_ammoType != ammoType || !ZombieLink.Active())
 			{
@@ -172,7 +176,17 @@ namespace VikingVillages
 		/// they take besides wood</returns>
 		private ArrowPlan PlanSilverArrows()
 		{
-			string prefab = WantedSilverArrows(out string _);
+			return(PlanSilverArrows(WantedSilverArrows()));
+		}
+
+		/// <summary>
+		/// Works out crafting the silver arrows the viking wants (see PlanCraft)
+		/// </summary>
+		/// <param name="prefab">The arrows' prefab name, or null when it wants none</param>
+		/// <returns>The arrows, or null when it wants none, or the village has no station for them or is short of what
+		/// they take besides wood</returns>
+		private ArrowPlan PlanSilverArrows(string prefab)
+		{
 			ArrowPlan plan = ((prefab != null) ? PlanCraft(prefab, out string _) : null);
 			if (plan != null)
 			{
