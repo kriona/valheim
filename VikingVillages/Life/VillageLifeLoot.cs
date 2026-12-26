@@ -214,11 +214,11 @@ namespace VikingVillages
 				return(MayPutLootAway() ? new LootJob(this, null, fight, false, false) : null);
 			}
 			dumpNowhereSince = -1f;
-			ZNetView loot = FindLoot(out Vector3 stand, fight);
+			ZNetView loot = FindLoot(out Vector3 stand, out bool fromBelow, fight);
 			if (loot != null && ClaimWork(loot.GetZDO().m_uid))
 			{
 				UpdateOuting(!village.Contains(loot.transform.position));
-				return(new LootJob(this, loot, fight, false, true, ReachFromStand(Utils.DistanceXZ(stand, loot.transform.position))));
+				return(new LootJob(this, loot, fight, false, true, ReachFromStand(Utils.DistanceXZ(stand, loot.transform.position)), false, (fromBelow ? stand : (Vector3?)null)));
 			}
 			return(null);
 		}
@@ -410,12 +410,15 @@ namespace VikingVillages
 		/// or FlameStep past them, lit or not, or down in a city's moat, where the vikings' paths don't go
 		/// </summary>
 		/// <param name="stand">Given where the viking can stand to reach the loot - its own spot for loot in a pen</param>
+		/// <param name="fromBelow">Set to true when that's on the floor below the loot, which the viking has to walk to
+		/// rather than at the loot (see FloorBelowLoot)</param>
 		/// <param name="anywhere">True when it puts the loot away for a job that takes it anywhere, so every chest's room
 		/// counts, and otherwise only the room in the chests it may put it in (see MayPutIn)</param>
 		/// <returns>The loot, or null when there's none</returns>
-		private ZNetView FindLoot(out Vector3 stand, bool anywhere)
+		private ZNetView FindLoot(out Vector3 stand, out bool fromBelow, bool anywhere)
 		{
 			stand = Vector3.zero;
+			fromBelow = false;
 			List<Container> chests = UsableChests();
 			if (chests.Count == 0)
 			{
@@ -491,6 +494,16 @@ namespace VikingVillages
 				{
 					if (!PassesOverForSwim(entry.Value, stand))
 					{
+						return(entry.Value);
+					}
+				}
+				else if (noPath && FloorBelowLoot(entry.Value, stand, out Vector3 floor))
+				{
+					if (!PassesOverForSwim(entry.Value, floor))
+					{
+						stand = floor;
+						fromBelow = true;
+						TestLog.Count("Loot gone for from the floor below it, by item", Utils.GetPrefabName(entry.Value.gameObject));
 						return(entry.Value);
 					}
 				}

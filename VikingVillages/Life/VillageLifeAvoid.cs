@@ -447,6 +447,56 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// How many of the spots on the floor below loot, each in its reach, a path is searched for to before the viking
+		/// leaves the loot alone (see FloorBelowLoot)
+		/// </summary>
+		private const int FloorPathTries = 2;
+
+		/// <summary>
+		/// Finds the spot on the floor below loot to pick it up from, when there's no way to the navmesh nearest it - as
+		/// for a mead on a shelf, whose top has its own navmesh cut off from the floor. The viking has to reach the loot
+		/// from the spot the way a player would (see ReachesFrom), so never through a floor, wall or roof, and the spot
+		/// has to be on the same side of a city's walls, out of a fire's flames, and have a way to it. Paths cost the
+		/// most, so they're searched for last, one spot a floor and no more than FloorPathTries
+		/// </summary>
+		/// <param name="view">The loot</param>
+		/// <param name="nearest">The navmesh nearest it, which there's no way to</param>
+		/// <param name="stand">Set to the spot, when there's one</param>
+		/// <returns>False when there's none</returns>
+		private bool FloorBelowLoot(ZNetView view, Vector3 nearest, out Vector3 stand)
+		{
+			stand = nearest;
+			long start = PerfLog.Start();
+			Vector3 lying = view.transform.position;
+			Vector3 toward = Flat(transform.position - lying);
+			bool found = false;
+			int tries = 0;
+			foreach (float floor in StandRules.LowerFloors(lying.y, ChestStandDrops, new List<float> { nearest.y }, StandRise))
+			{
+				foreach (Vector3 candidate in StandRules.RingSpots(lying, toward, floor))
+				{
+					if (!StandFloor(candidate, StandRise, out Vector3 spot) || LootInVillage(spot) != LootInVillage(lying) || FireSafety.ByFire(spot, 0f) || !ReachesFrom(EyesAt(spot), view.gameObject, null, false, out string _))
+					{
+						continue;
+					}
+					tries++;
+					if (VikingDoors.WayThroughDoor(humanoid, spot) || PathSearch.HavePath(transform.position, spot))
+					{
+						stand = spot;
+						found = true;
+					}
+					break;
+				}
+				if (found || tries >= FloorPathTries)
+				{
+					break;
+				}
+			}
+			PerfLog.End(PerfLog.LifeGroup, "looking for the floor below loot", start);
+			return(found);
+		}
+
+		/// <summary>
 		/// How far past the spot CanReach found to stand at the viking reaches, in meters, so it reaches from wherever
 		/// on that spot its walk ends
 		/// </summary>

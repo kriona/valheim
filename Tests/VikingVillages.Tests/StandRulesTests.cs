@@ -257,6 +257,22 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that a mead on the shelf over a city Brewery's chests, whose top has its own navmesh, is looked for from
+		/// the floor in front of the chests, and not from the shelf again
+		/// </summary>
+		[Fact]
+		public void FloorInFrontOfAShelfIsFoundFromLootOnIt()
+		{
+			Vector3 mead = new Vector3(5792.3f, 48.9f, 2245.1f);
+			Vector3 floor = new Vector3(5791f, 47.7f, 2245.1f);
+			List<float> heights = StandRules.LowerFloors(mead.y, new[] { 0f, 1f, 2f, 3f }, new List<float> { 48.9f }, 0.5f);
+			Assert.Equal(3, heights.Count);
+			List<Vector3> spots = StandRules.RingSpots(mead, Vector3.left, heights[0]);
+			Assert.True(StandRules.OnFloor(spots[0], floor, 0.5f));
+			Assert.DoesNotContain(spots, (Vector3 spot) => StandRules.OnFloor(spot, new Vector3(spot.x, 48.9f, spot.z), 0.5f));
+		}
+
+		/// <summary>
 		/// Checks that a station between two hearths is cooked at from its own, the one whose middle is nearer
 		/// </summary>
 		[Fact]

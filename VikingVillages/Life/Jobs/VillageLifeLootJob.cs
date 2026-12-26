@@ -182,6 +182,12 @@ namespace VikingVillages
 			private float reach;
 
 			/// <summary>
+			/// The spot on the floor below the loot the viking picks it up from, or null when it walks to the loot itself
+			/// (see FloorBelowLoot)
+			/// </summary>
+			private Vector3? floorBelow;
+
+			/// <summary>
 			/// How far the viking was from the loot as it set out for it, in meters (see WalkTryCounts)
 			/// </summary>
 			private float setOut;
@@ -209,8 +215,11 @@ namespace VikingVillages
 			/// ItemReach for loot tucked away from where it can stand (see ReachFromStand)</param>
 			/// <param name="night">True for putting away the food it carries at dusk or at night (see
 			/// FindCarriedFoodWork)</param>
-			public LootJob(VillageLife owner, ZNetView target, bool fight, bool kill = false, bool cook = true, float lootReach = ItemReach, bool night = false) : base(owner)
+			/// <param name="below">The spot on the floor below the loot to pick it up from, or null to walk to the loot
+			/// itself (see FloorBelowLoot)</param>
+			public LootJob(VillageLife owner, ZNetView target, bool fight, bool kill = false, bool cook = true, float lootReach = ItemReach, bool night = false, Vector3? below = null) : base(owner)
 			{
+				floorBelow = below;
 				loot = target;
 				lootId = ((target != null) ? target.GetZDO().m_uid : ZDOID.None);
 				afterFight = fight;
@@ -389,7 +398,7 @@ namespace VikingVillages
 			/// </summary>
 			private void PickNext()
 			{
-				ZNetView next = life.FindLoot(out Vector3 stand, life.PutsAnywhere());
+				ZNetView next = life.FindLoot(out Vector3 stand, out bool fromBelow, life.PutsAnywhere());
 				if (next == null || Utils.DistanceXZ(next.transform.position, life.transform.position) > LootBatchReach || !Claim(next.GetZDO().m_uid))
 				{
 					return;
@@ -398,6 +407,7 @@ namespace VikingVillages
 				lootId = next.GetZDO().m_uid;
 				killLoot = false;
 				reach = ReachFromStand(Utils.DistanceXZ(stand, next.transform.position));
+				floorBelow = (fromBelow ? stand : (Vector3?)null);
 				setOut = Utils.DistanceXZ(next.transform.position, life.transform.position);
 				life.UpdateOuting(Outing());
 			}
@@ -484,15 +494,21 @@ namespace VikingVillages
 				}
 				if (!reached)
 				{
-					bool there = life.Go(dt, loot.transform.position, reach, false);
+					bool there = life.Go(dt, floorBelow ?? loot.transform.position, ((floorBelow != null) ? ArriveReach : reach), false);
 					if (life.moveFailed || there)
 					{
+						// The game stops a walk short of its end, which can leave loot above the floor just out of reach
+						if (floorBelow != null && !life.moveFailed && life.StepOnTo(loot.gameObject, floorBelow.Value))
+						{
+							return(false);
+						}
 						// A walk that ended by the loot without reaching it, with something in its way, counts as a try
 						bool walked = !life.moveFailed;
 						life.moveFailed = false;
 						life.ai.StopMoving();
 						string how = (walked ? "its walk there ended out of its reach" : "it got no nearer on its way there") + " - " + life.DescribeReach();
-						if (InPullRange())
+						// Loot above the floor is only taken in reach, as pulling it in would bring it through what's in the way
+						if (floorBelow == null && InPullRange())
 						{
 							pulling = true;
 							RequestItem(loot);

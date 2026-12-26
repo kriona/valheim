@@ -677,7 +677,9 @@ In a village, an NPC Viking leaves loot alone while an enemy is within 20 meters
 
 In a city, whose ground reaches past its walls, an NPC Viking only picks up loot inside the walls, out to the moat's near bank - but for the Farmers, Baker and Maintenance Worker, who pick it up out on the farms too - and a PC Viking only where their profession's jobs take them (see [Schedules](CITIES.md#schedules)) - only what an enemy they fought dropped takes them anywhere (see [Pick up kill loot](#pick-up-kill-loot)). At night, a Viking inside the walls leaves other loot outside them until morning, with the same exceptions as for [the chests out there](#put-away-loot). No Viking picks up what lies more than a meter down in a city's moat, which despawns an hour after it dropped (see [The Moat](CITIES.md#the-moat)).
 
-When they can't get any nearer to an item they're after, or can't reach it once they're there - up on a roof, behind a fence or tucked in a corner - and it's within 2 meters of them, they pull it in the way your autopickup does and take it once it reaches them. One further off they leave alone for a while and try the next.
+An item lying where they can't walk to, like on a shelf, they pick up from the floor up to 3.5 meters below it, when they can reach it from there with nothing in between.
+
+When they can't get any nearer to any other item they're after, or can't reach it once they're there - up on a roof, behind a fence or tucked in a corner - and it's within 2 meters of them, they pull it in the way your autopickup does and take it once it reaches them. One further off they leave alone for a while and try the next.
 
 For 2 minutes after a fight, picking up loot also comes before standing about, strolling, petting an animal, talking, gathering at the fire and resting for the night - and before repairing, rebuilding, stacking the fire, stocking wood, crafting arrows and repairing gear, which the Viking drops for it - going on through dusk and night. Not for a Viking below three quarters of their health or keeping watch.
 
