@@ -481,8 +481,12 @@ Large walled towns in the Plains, each home to 63 Vikings. [CITIES.md](CITIES.md
 
 ### Dodging
 
-PC and Dvergr Vikings roll the way you do.
+PC and Dvergr Vikings roll out of the way of attacks that would hurt them badly, the way you do.
 
+- They dodge an attack that would take 30% of their max health, or all they have left. Once they're badly hurt, they dodge any that would take 5%. A shield raised in time counts, so those with a good one mostly block, and two-handed fighters and archers dodge the most
+- The better their Dodge skill, the more often they try and the better they time it (see [Dodging](PROGRESSION.md#dodging) in PROGRESSION.md). One who rolls too early or too late gets hit
+- Fighting hand to hand, they roll to the side or past the enemy to strike back. With a bow, or badly hurt, they roll away
+- They hold their swing for up to a second before a roll, except at a staggered enemy
 - A roll carries them 3.5 meters in 0.9 seconds, and nothing you could dodge hits them for the first 0.4
 - It takes 15 stamina, or half that at full Dodge skill, and they can't roll with less
 - Dodging a hit gives them what it gives you: Dodge skill, 5 adrenaline and half the roll's stamina back

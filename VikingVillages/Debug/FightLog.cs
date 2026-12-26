@@ -369,6 +369,10 @@ namespace VikingVillages
 		{
 			FightTally.Ending ending = ((blocker == victim) ? blocked : FightTally.Ending.Hit);
 			blocker = null;
+			if (victim is LivingVikingBody body)
+			{
+				body.Dodge.NoteHit();
+			}
 			Humanoid attacker = hit.GetAttacker() as Humanoid;
 			if (shielded)
 			{
@@ -388,6 +392,22 @@ namespace VikingVillages
 			else if (swing.Victim != victim)
 			{
 				swing.Side.Others++;
+			}
+		}
+
+		/// <summary>
+		/// Notes that a Viking's roll carried them clear of an attack that would have hit them
+		/// </summary>
+		/// <param name="victim">The Viking</param>
+		/// <param name="attacker">Whose attack it was, or null when they're gone</param>
+		/// <param name="ranged">Whether it was shot or thrown</param>
+		public static void Dodge(Character victim, Humanoid attacker, bool ranged)
+		{
+			Swing swing = ((attacker != null) ? SwingFor(attacker, ranged) : null);
+			if (swing != null && swing.Victim == null)
+			{
+				swing.Victim = victim;
+				swing.Ending = FightTally.Ending.Dodged;
 			}
 		}
 

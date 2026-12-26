@@ -39,6 +39,60 @@ namespace VikingVillages.Tests
 			Assert.Equal(expected, DodgeRules.InWay(Vector3.zero, Vector3.forward, 3.5f, new Vector3(x, 9f, z), 1f));
 		}
 
+		/// <summary>
+		/// Checks how often a viking tries, how far off its timing is and what it gets clear of, at the middle of the
+		/// Meadows', Black Forest's, Swamp's, Mountains' and Plains' skills, and at the least and most a skill can be
+		/// </summary>
+		/// <param name="level">Its Dodge skill's level</param>
+		/// <param name="tries">The chance it tries</param>
+		/// <param name="off">The most it's off by, in seconds</param>
+		/// <param name="clear">The share of the attacks it gets clear of</param>
+		[Theory]
+		[InlineData(0f, 0.3f, 0.6f, 0.095f)]
+		[InlineData(6.5f, 0.339f, 0.574f, 0.112f)]
+		[InlineData(19f, 0.414f, 0.524f, 0.150f)]
+		[InlineData(31f, 0.486f, 0.476f, 0.194f)]
+		[InlineData(44f, 0.564f, 0.424f, 0.253f)]
+		[InlineData(56f, 0.636f, 0.376f, 0.321f)]
+		[InlineData(100f, 0.9f, 0.2f, 0.855f)]
+		public void ABetterDodgerTriesMoreAndTimesItBetter(float level, float tries, float off, float clear)
+		{
+			Assert.Equal(tries, DodgeRules.TryChance(level), 3);
+			Assert.Equal(off, DodgeRules.Misjudges(level), 3);
+			Assert.Equal(clear, DodgeRules.ClearShare(level), 3);
+		}
+
+		/// <summary>
+		/// Checks which attacks are worth a roll, against a Plains viking with 130 health in padded armor
+		/// </summary>
+		/// <param name="hit">The attack's damage</param>
+		/// <param name="blockPower">The block power of its shield, or 0 when it isn't blocking</param>
+		/// <param name="health">Its health now</param>
+		/// <param name="badlyHurt">Whether it's badly hurt</param>
+		/// <param name="expected">Whether it's worth it</param>
+		[Theory]
+		[InlineData(85f, 0f, 130f, false, false)]
+		[InlineData(128f, 0f, 130f, false, true)]
+		[InlineData(128f, 100f, 130f, false, false)]
+		[InlineData(85f, 0f, 30f, true, true)]
+		[InlineData(85f, 0f, 20f, false, true)]
+		[InlineData(0f, 0f, 130f, true, false)]
+		public void OnlyAttacksThatHurtBadlyAreWorthARoll(float hit, float blockPower, float health, bool badlyHurt, bool expected)
+		{
+			Assert.Equal(expected, DodgeRules.Worth(DodgeRules.Taken(hit, blockPower, 79f), health, 130f, badlyHurt));
+		}
+
+		/// <summary>
+		/// Checks that a viking swings on while its roll is a way off, and at a staggering enemy
+		/// </summary>
+		[Fact]
+		public void HoldsItsSwingOnlyJustBeforeARoll()
+		{
+			Assert.True(DodgeRules.HoldsSwing(0.5f, false));
+			Assert.False(DodgeRules.HoldsSwing(0.5f, true));
+			Assert.False(DodgeRules.HoldsSwing(1.5f, false));
+		}
+
 		[Fact]
 		public void NeverRollsOnStairs()
 		{

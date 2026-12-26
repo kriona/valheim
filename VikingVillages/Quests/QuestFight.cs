@@ -5,13 +5,14 @@ namespace VikingVillages
 {
 	/// <summary>
 	/// One of an enemy's attacks in a quest's fight - how long the enemy waits before using it again, in seconds,
-	/// whether it strikes all around, hitting every viking at once, and the chance the enemy has it at all, for one of
-	/// the weapons an enemy of its kind may spawn with
+	/// whether it strikes all around, hitting every viking at once, whether a roll can dodge it, and the chance the enemy
+	/// has it at all, for one of the weapons an enemy of its kind may spawn with
 	/// </summary>
 	internal class EnemyAttack
 	{
 		public float Interval;
 		public bool Area;
+		public bool Dodgeable = true;
 		public float Share = 1f;
 	}
 
@@ -38,7 +39,8 @@ namespace VikingVillages
 
 	/// <summary>
 	/// A viking in a quest's fight - its most health, its armor, its shield's block power, 0 without one, and the share
-	/// of the hits landing on it that it blocks with it (see QuestFight.BlockShare), and for each kind of enemy, by the
+	/// of the hits landing on it that it blocks with it (see QuestFight.BlockShare), the share of the hits worth a roll
+	/// that it dodges, 0 for one who doesn't roll (see DodgeRules.ClearShare), and for each kind of enemy, by the
 	/// same index as the fight's enemies, what a swing of its deals that enemy through its resistances, what a hit of
 	/// each of that enemy's attacks deals it, in the order of the attacks, and for an Elsa, what a hit of her Icebolt
 	/// and of her Nova deals that enemy through its resistances (see IceSpells), 0 for one she doesn't cast at and for
@@ -51,6 +53,7 @@ namespace VikingVillages
 		public float Armor;
 		public float BlockPower;
 		public float BlockShare;
+		public float DodgeShare;
 		public List<float> Swings = new List<float>();
 		public List<List<Blow>> Blows = new List<List<Blow>>();
 		public List<float> Bolts = new List<float>();
@@ -170,7 +173,7 @@ namespace VikingVillages
 				List<List<float>> byAttack = new List<List<float>>();
 				for (int a = 0; a < kinds[k].Attacks.Count; a++)
 				{
-					byAttack.Add(Draws(fighters, k, a));
+					byAttack.Add(Draws(fighters, k, a, kinds[k].Attacks[a].Dodgeable));
 				}
 				draws.Add(byAttack);
 			}
@@ -245,8 +248,9 @@ namespace VikingVillages
 		/// <param name="fighters">The vikings</param>
 		/// <param name="kind">The enemy's kind, by its index</param>
 		/// <param name="attack">The attack, by its index among the kind's attacks</param>
+		/// <param name="dodgeable">Whether a roll can dodge it</param>
 		/// <returns>Each viking's share, in the order of the fighters, adding up to 1</returns>
-		internal static List<float> Draws(List<Fighter> fighters, int kind, int attack)
+		internal static List<float> Draws(List<Fighter> fighters, int kind, int attack, bool dodgeable = true)
 		{
 			List<float> toughness = new List<float>();
 			int unhurt = 0;
@@ -254,7 +258,7 @@ namespace VikingVillages
 			{
 				Blow blow = ((kind < fighter.Blows.Count && attack < fighter.Blows[kind].Count) ? fighter.Blows[kind][attack] : null);
 				float hit = ((blow != null) ? System.Math.Max(0f, blow.Direct) + System.Math.Max(0f, blow.OverTime) : 0f);
-				float taken = Taken(hit, fighter);
+				float taken = Taken(hit, fighter, dodgeable);
 				if (taken <= 0f)
 				{
 					unhurt++;
@@ -341,7 +345,7 @@ namespace VikingVillages
 				}
 				float share = ((a < shares.Count) ? System.Math.Max(0f, shares[a]) : 0f);
 				float landed = uses[a] * EnemyLandShare * (enemy.Attacks[a].Area ? 1f : share);
-				float taken = Taken(hit, fighter);
+				float taken = Taken(hit, fighter, enemy.Attacks[a].Dodgeable);
 				harm += landed * taken * System.Math.Max(0f, blow.Direct) / hit;
 				harm += System.Math.Min(landed, 1f) * taken * System.Math.Max(0f, blow.OverTime) / hit;
 			}
@@ -496,24 +500,36 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Works out what a hit that lands deals a viking, on average - through its armor, and for a viking with a
-		/// shield, for the share of them it blocks, through the shield's block power first
+		/// shield, for the share of them it blocks, through the shield's block power first - less the share it dodges of
+		/// those worth a roll, blocked or not (see DodgeRules.Worth)
 		/// </summary>
 		/// <param name="hit">The hit, through the viking's resistances</param>
 		/// <param name="fighter">The viking</param>
+		/// <param name="dodgeable">Whether a roll can dodge it</param>
 		/// <returns>The damage it takes</returns>
-		internal static float Taken(float hit, Fighter fighter)
+		internal static float Taken(float hit, Fighter fighter, bool dodgeable = true)
 		{
-			if (hit <= 0f)
-			{
-				return(0f);
-			}
-			float open = HitData.DamageTypes.ApplyArmor(hit, fighter.Armor);
+			float dodges = (dodgeable ? fighter.DodgeShare : 0f);
+			float open = Undodged(DodgeRules.Taken(hit, 0f, fighter.Armor), fighter.Health, dodges);
 			if (fighter.BlockPower <= 0f)
 			{
 				return(open);
 			}
-			float blocked = HitData.DamageTypes.ApplyArmor(HitData.DamageTypes.ApplyArmor(hit, fighter.BlockPower), fighter.Armor);
+			float blocked = Undodged(DodgeRules.Taken(hit, fighter.BlockPower, fighter.Armor), fighter.Health, dodges);
 			return(fighter.BlockShare * blocked + (1f - fighter.BlockShare) * open);
+		}
+
+		/// <summary>
+		/// Works out what a hit takes from a viking on average once it dodges its share of them, when it's worth a roll at
+		/// full health
+		/// </summary>
+		/// <param name="taken">What the hit takes when it isn't dodged</param>
+		/// <param name="health">The viking's most health</param>
+		/// <param name="dodges">The share it dodges</param>
+		/// <returns>The damage it takes</returns>
+		private static float Undodged(float taken, float health, float dodges)
+		{
+			return(DodgeRules.Worth(taken, health, health, false) ? taken * (1f - dodges) : taken);
 		}
 
 		/// <summary>

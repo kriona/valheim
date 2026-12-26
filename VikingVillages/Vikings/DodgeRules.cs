@@ -13,11 +13,122 @@ namespace VikingVillages
 		internal const float RollLength = 3.5f;
 
 		/// <summary>
+		/// The share of its most health an attack has to take from a viking for it to be worth a roll, and the share once
+		/// it's badly hurt
+		/// </summary>
+		internal const float WorthShare = 0.3f;
+		internal const float WorthShareHurt = 0.05f;
+
+		/// <summary>
+		/// The chance a viking tries to roll out of the way of an attack that's worth it, from no Dodge skill to full
+		/// skill
+		/// </summary>
+		internal const float TryChanceMin = 0.3f;
+		internal const float TryChanceMax = 0.9f;
+
+		/// <summary>
+		/// The most a viking misjudges when a hit lands by, early or late, from no Dodge skill to full skill, in seconds
+		/// </summary>
+		internal const float MisjudgeMin = 0.6f;
+		internal const float MisjudgeMax = 0.2f;
+
+		/// <summary>
+		/// How long before the moment it takes a hit to land a viking starts its roll, in seconds, and how long the
+		/// moments a roll can start in and still carry it clear of the hit last - a little under the 0.41 seconds nothing
+		/// can hit it
+		/// </summary>
+		internal const float RollAhead = 0.2f;
+		internal const float ClearTime = 0.38f;
+
+		/// <summary>
+		/// How long before a roll a viking starts no swing that could still be going when it has to roll, in seconds
+		/// </summary>
+		internal const float SwingHoldTime = 1f;
+
+		/// <summary>
 		/// The ways a viking tries to roll from an enemy, in degrees from the way to it, best first - fighting hand to
 		/// hand, to the side or past it, so it can strike back, and keeping away, off from it
 		/// </summary>
 		private static readonly float[] CloseTurns = { 90f, -90f, 50f, -50f, 135f, -135f, 180f };
 		private static readonly float[] AwayTurns = { 180f, 140f, -140f, 100f, -100f };
+
+		/// <summary>
+		/// Works out what a hit takes from a viking - through its shield's block power first when it's blocking, the way
+		/// the game's block goes (see Humanoid.BlockAttack), then through its armor
+		/// </summary>
+		/// <param name="hit">The hit, through the viking's resistances</param>
+		/// <param name="blockPower">Its shield's block power, or 0 when it isn't blocking</param>
+		/// <param name="armor">Its armor</param>
+		/// <returns>The health it loses</returns>
+		internal static float Taken(float hit, float blockPower, float armor)
+		{
+			if (hit <= 0f)
+			{
+				return(0f);
+			}
+			float through = ((blockPower > 0f) ? HitData.DamageTypes.ApplyArmor(hit, blockPower) : hit);
+			return(HitData.DamageTypes.ApplyArmor(through, armor));
+		}
+
+		/// <summary>
+		/// Checks whether an attack is worth rolling out of the way of - it would take WorthShare of the viking's most
+		/// health, WorthShareHurt when it's badly hurt, or all it has left
+		/// </summary>
+		/// <param name="taken">What the attack would take from it (see Taken)</param>
+		/// <param name="health">Its health now</param>
+		/// <param name="maxHealth">Its most health</param>
+		/// <param name="badlyHurt">Whether it's badly hurt</param>
+		/// <returns>True when it is</returns>
+		internal static bool Worth(float taken, float health, float maxHealth, bool badlyHurt)
+		{
+			if (taken <= 0f)
+			{
+				return(false);
+			}
+			return(taken >= health || taken >= maxHealth * (badlyHurt ? WorthShareHurt : WorthShare));
+		}
+
+		/// <summary>
+		/// Works out the chance a viking tries to roll out of the way of an attack that's worth it
+		/// </summary>
+		/// <param name="level">Its Dodge skill's level, from 0 to 100</param>
+		/// <returns>The chance, from 0 to 1</returns>
+		internal static float TryChance(float level)
+		{
+			return(Mathf.Lerp(TryChanceMin, TryChanceMax, Mathf.Clamp01(level / 100f)));
+		}
+
+		/// <summary>
+		/// Works out the most a viking misjudges when a hit lands by, early or late
+		/// </summary>
+		/// <param name="level">Its Dodge skill's level, from 0 to 100</param>
+		/// <returns>The time, in seconds</returns>
+		internal static float Misjudges(float level)
+		{
+			return(Mathf.Lerp(MisjudgeMin, MisjudgeMax, Mathf.Clamp01(level / 100f)));
+		}
+
+		/// <summary>
+		/// Works out the share of the attacks worth it that a viking rolls clear of, on average - those it tries to, times
+		/// the share of its tries that start within the ClearTime that works
+		/// </summary>
+		/// <param name="level">Its Dodge skill's level, from 0 to 100</param>
+		/// <returns>The share, from 0 to 1</returns>
+		internal static float ClearShare(float level)
+		{
+			return(TryChance(level) * Mathf.Min(1f, ClearTime / (2f * Misjudges(level))));
+		}
+
+		/// <summary>
+		/// Checks whether a viking holds back its next swing for a roll it's about to make, except at a staggering enemy
+		/// </summary>
+		/// <param name="untilRoll">How long until the roll, in seconds</param>
+		/// <param name="staggering">Whether the enemy it would swing at is staggering</param>
+		/// <returns>True when it does</returns>
+		internal static bool HoldsSwing(float untilRoll, bool staggering)
+		{
+			return(!staggering && untilRoll <= SwingHoldTime);
+		}
 
 		/// <summary>
 		/// Lists the ways a viking tries to roll from an enemy, best first

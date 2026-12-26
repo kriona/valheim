@@ -363,7 +363,8 @@ namespace VikingVillages
 				Health = humanoid.GetMaxHealth(),
 				Armor = humanoid.GetBodyArmor(),
 				BlockPower = ((core != null) ? core.BlockPower() : 0f),
-				BlockShare = ((core != null) ? QuestFight.BlockShare(core.SkillLevel(Skills.SkillType.Blocking)) : 0f)
+				BlockShare = ((core != null) ? QuestFight.BlockShare(core.SkillLevel(Skills.SkillType.Blocking)) : 0f),
+				DodgeShare = ((core != null && humanoid is LivingVikingBody body && body.Dodges()) ? DodgeRules.ClearShare(core.SkillLevel(Skills.SkillType.Dodge)) : 0f)
 			};
 			HitData.DamageModifiers resistances = humanoid.GetDamageModifiers();
 			float spellScale = SpellScale(humanoid, core);
@@ -680,7 +681,7 @@ namespace VikingVillages
 				{
 					continue;
 				}
-				foe.Enemy.Attacks.Add(new EnemyAttack { Interval = weapon.m_shared.m_aiAttackInterval, Area = (attack.m_attackType == Attack.AttackType.Area), Share = share });
+				foe.Enemy.Attacks.Add(new EnemyAttack { Interval = weapon.m_shared.m_aiAttackInterval, Area = (attack.m_attackType == Attack.AttackType.Area), Dodgeable = weapon.m_shared.m_dodgeable, Share = share });
 				foe.Damages.Add(damage);
 				foe.Multipliers.Add(attack.m_damageMultiplier);
 			}

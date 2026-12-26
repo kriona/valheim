@@ -53,6 +53,18 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that a dodged attack counts toward the share QuestFight takes as landing, which it lowers by dodging
+		/// itself, but not as one a shield could have blocked
+		/// </summary>
+		[Fact]
+		public void DodgedAttacksCountTowardThoseLanding()
+		{
+			FightTally.Side side = new FightTally.Side();
+			Fill(side, 100.0, 50.0, 5, 0, 5, 0, 6, 5, 10);
+			Assert.Equal("Troll against " + Shielded + " - 31 attacks in 100.0s: 5 hit, 5 blocked, 6 missed, 5 cut short, 10 dodged; QuestFight gives it 50.0, 40% of them landing or dodged; 50% of those landing blocked", FightTally.DescribeEnemy("Troll", Shielded, side));
+		}
+
+		/// <summary>
 		/// Checks the Vikings' line, with the share of their swings landing and how far apart they are
 		/// </summary>
 		[Fact]

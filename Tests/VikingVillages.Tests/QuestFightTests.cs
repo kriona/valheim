@@ -179,6 +179,20 @@ namespace VikingVillages.Tests
 			Assert.True(FightOne(enemy, new List<Fighter> { master }).Harms[0] < FightOne(enemy, new List<Fighter> { novice }).Harms[0]);
 		}
 
+		/// <summary>
+		/// Checks that a viking dodges its share of the hits that would take 30% of its health, but no weaker ones and
+		/// none a roll can't dodge
+		/// </summary>
+		[Fact]
+		public void OnlyHardHitsAreDodged()
+		{
+			Fighter dodger = Viking(10f, 100f, 0f, 0f, 40f);
+			dodger.DodgeShare = 0.25f;
+			Assert.Equal(30f, QuestFight.Taken(40f, dodger), 3);
+			Assert.Equal(40f, QuestFight.Taken(40f, dodger, false), 3);
+			Assert.Equal(20f, QuestFight.Taken(20f, dodger), 3);
+		}
+
 		[Fact]
 		public void AnAttackThatStrikesAllAroundHitsEveryViking()
 		{

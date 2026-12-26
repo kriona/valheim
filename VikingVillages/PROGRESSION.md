@@ -24,6 +24,7 @@ What a PC Viking of each biome starts with, and what an NPC Viking of the biome 
 ### Meadows Viking
 
 - Skills of 1-12, and 115 max health fully fed on the Meadows' best food
+- Dodges 11% of the attacks worth dodging
 - Has just eaten cooked boar meat, raspberries and grilled neck tail, and carries 5-6 more of them
 - Knows Eikthyr's power
 - One weapon of any kind - one who comes to a village where no Viking has a ranged weapon carries a bow and a melee weapon
@@ -39,6 +40,7 @@ What a PC Viking of each biome starts with, and what an NPC Viking of the biome 
 ### Black Forest Viking
 
 - Skills of 13-25, and 155 max health fully fed
+- Dodges 15% of the attacks worth dodging
 - Has just eaten cooked deer meat, blueberries and carrot soup, and carries 5-6 more of them
 - Knows Eikthyr's and the Elder's powers, using the Elder's on quests in fights that hurt, mining and chopping
 - A third carry only a bow, a third only a melee weapon and a third both - one who comes to a village where no Viking has a ranged weapon carries a bow, alone half the time
@@ -54,6 +56,7 @@ What a PC Viking of each biome starts with, and what an NPC Viking of the biome 
 ### Swamp Viking
 
 - Skills of 26-37, and 175 max health fully fed
+- Dodges 19% of the attacks worth dodging
 - Has just eaten deer stew, cooked fish and turnip stew, and carries 5-6 more of them
 - Knows every power up to Bonemass's, using Bonemass's on quests against 3 or more creatures at once
 - A fifth carry only a bow, a fifth only a melee weapon and the rest both - one who comes to a village where no Viking has a ranged weapon carries a bow, alone a quarter of the time
@@ -69,6 +72,7 @@ What a PC Viking of each biome starts with, and what an NPC Viking of the biome 
 ### Mountains Viking
 
 - Skills of 38-50, and 195 max health fully fed
+- Dodges 25% of the attacks worth dodging
 - Has just eaten sausages, onion soup and wolf jerky, and carries 5-6 more of them
 - Knows every power up to Moder's, using Moder's on long walks and on the roads of quests - both ways for one with no other power to keep for the work, and home from any - to go 10% faster, about 11% at sea
 - Always both a melee weapon and a bow, always their set's helmet and a cape that resists frost, and 80% a shield
@@ -85,6 +89,7 @@ What a PC Viking of each biome starts with, and what an NPC Viking of the biome 
 ### Plains Viking
 
 - Skills of 50-62, and 235 max health fully fed
+- Dodges 32% of the attacks worth dodging
 - Has just eaten cooked lox meat, bread and lox meat pie, and carries 5-6 more of them
 - Knows every power up to Yagluth's, using Yagluth's on quests against 3 or more creatures at once and foraging or finding bees
 - Always both a melee weapon and a bow - the Mountains' Draugr Fang, since the Plains have none - always their set's helmet and a cape, and always a shield
@@ -101,6 +106,7 @@ What a PC Viking of each biome starts with, and what an NPC Viking of the biome 
 ### Mistlands Viking
 
 - Skills of 63-75, and 270 max health fully fed
+- Dodges 42% of the attacks worth dodging
 - Has just eaten cooked hare meat, cooked seeker meat and a meat platter, and carries 5-6 more of them
 - Knows every power up to the Queen's, using the Queen's on quests against poison
 - Always both a melee weapon and a bow or crossbow, always their set's helmet and a cape, and always a shield
@@ -118,6 +124,7 @@ What a PC Viking of each biome starts with, and what an NPC Viking of the biome 
 ### Ashlands Viking
 
 - Skills of 76-87, and 325 max health fully fed
+- Dodges 54% of the attacks worth dodging
 - Has just eaten cooked asksvin tail, cooked volture meat and fiery svinstew, and carries 5-6 more of them
 - Knows every power, up to Fader's, using Fader's on quests against fire
 - Always both a melee weapon and a bow or crossbow, always their set's helmet and a cape, and always a shield
@@ -135,6 +142,7 @@ What a PC Viking of each biome starts with, and what an NPC Viking of the biome 
 ### Deep North Viking
 
 - Skills of 88-100, and 350 max health fully fed
+- Dodges 73% of the attacks worth dodging
 - Has just eaten cooked moose meat, cooked seal blubber and smoked moose meat, and carries 5-6 more of them
 - Knows every power, as in the Ashlands - Kall Fimbulbringer, the Deep North's boss, has no power to give
 - Always both a melee weapon and a bow or crossbow, always their set's helmet and a cape that resists frost, and always a shield
@@ -194,6 +202,21 @@ A city's NPC Vikings are 20 higher only in their profession's work (see [Profess
 | Farmer, Forager | Farming |
 | Baker, Brewer, Chef | Cooking and Crafting |
 | Smith, Weaver, Maintenance Worker, Tavernkeeper | Crafting |
+
+### Dodging
+
+How often a PC Viking tries to roll clear of an attack worth dodging (see [Dodging](LOGIC.md#dodging) in LOGIC.md), the most their timing is off by, and how many of those attacks they end up avoiding, at the middle of their biome's skills:
+
+| Biome | Tries | Timing off by up to | Tries that work | Attacks avoided |
+| --- | --- | --- | --- | --- |
+| Meadows | 34% | 0.57 s | 33% | 11% |
+| Black Forest | 41% | 0.52 s | 36% | 15% |
+| Swamp | 49% | 0.48 s | 40% | 19% |
+| Mountains | 56% | 0.42 s | 45% | 25% |
+| Plains | 64% | 0.38 s | 51% | 32% |
+| Mistlands | 71% | 0.32 s | 59% | 42% |
+| Ashlands | 79% | 0.28 s | 69% | 54% |
+| Deep North | 86% | 0.22 s | 85% | 73% |
 
 ### Health
 

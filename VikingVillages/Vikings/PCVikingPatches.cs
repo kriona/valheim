@@ -552,20 +552,28 @@ namespace VikingVillages
 
 	/// <summary>
 	/// Notes how long each PC viking's swing takes to land after it starts, so a viking with a two-handed weapon
-	/// can time its swing at a diving deathsquito (see VikingCore.UpdateDiveDefense)
+	/// can time its swing at a diving deathsquito (see VikingCore.UpdateDiveDefense) - and each enemy's attack, so
+	/// vikings can time their rolls (see AttackTimes)
 	/// </summary>
 	[HarmonyPatch(typeof(Attack), nameof(Attack.OnAttackTrigger))]
 	public static class VikingSwingTimePatch
 	{
 		/// <summary>
-		/// Hands the time since the swing started to VikingCore as the swing lands
+		/// Hands the time since the swing started to VikingCore, or an enemy's to AttackTimes, as the swing lands
 		/// </summary>
 		/// <param name="__instance">The attack landing</param>
 		private static void Prefix(Attack __instance)
 		{
-			if (__instance.m_character is LivingVikingBody && __instance.m_attackType != Attack.AttackType.Projectile)
+			if (__instance.m_character is LivingVikingBody)
 			{
-				VikingCore.NoteSwing(__instance.m_weapon, __instance.m_time);
+				if (__instance.m_attackType != Attack.AttackType.Projectile)
+				{
+					VikingCore.NoteSwing(__instance.m_weapon, __instance.m_time);
+				}
+			}
+			else if (__instance.m_character != null && !__instance.m_character.IsPlayer())
+			{
+				AttackTimes.Note(__instance);
 			}
 		}
 	}

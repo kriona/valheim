@@ -1,4 +1,3 @@
-using System;
 using HarmonyLib;
 
 namespace VikingVillages
@@ -23,43 +22,6 @@ namespace VikingVillages
 	}
 
 	/// <summary>
-	/// Whether an attack that tells a player it was dodged is finding what it hits, so a viking it passes over for
-	/// rolling is told too (see LivingVikingBody.IsDodgeInvincible)
-	/// </summary>
-	internal static class RollHits
-	{
-		/// <summary>
-		/// How many such attacks are finding what they hit - one can start another
-		/// </summary>
-		private static int finding;
-
-		/// <summary>
-		/// Checks whether one is
-		/// </summary>
-		/// <returns>True when it is</returns>
-		public static bool Finding()
-		{
-			return(finding > 0);
-		}
-
-		/// <summary>
-		/// Notes that an attack starts finding what it hits
-		/// </summary>
-		public static void Begin()
-		{
-			finding++;
-		}
-
-		/// <summary>
-		/// Notes that an attack is done finding what it hits
-		/// </summary>
-		public static void End()
-		{
-			finding = Math.Max(0, finding - 1);
-		}
-	}
-
-	/// <summary>
 	/// Notes a blow finding what it hits (see RollHits)
 	/// </summary>
 	[HarmonyPatch(typeof(Attack), nameof(Attack.DoMeleeAttack))]
@@ -68,9 +30,10 @@ namespace VikingVillages
 		/// <summary>
 		/// Notes that it starts
 		/// </summary>
-		private static void Prefix()
+		/// <param name="__instance">The attack</param>
+		private static void Prefix(Attack __instance)
 		{
-			RollHits.Begin();
+			RollHits.Begin(__instance.m_character, false);
 		}
 
 		/// <summary>
@@ -91,9 +54,10 @@ namespace VikingVillages
 		/// <summary>
 		/// Notes that it starts
 		/// </summary>
-		private static void Prefix()
+		/// <param name="__instance">The attack</param>
+		private static void Prefix(Attack __instance)
 		{
-			RollHits.Begin();
+			RollHits.Begin(__instance.m_character, false);
 		}
 
 		/// <summary>
@@ -114,9 +78,10 @@ namespace VikingVillages
 		/// <summary>
 		/// Notes that it starts
 		/// </summary>
-		private static void Prefix()
+		/// <param name="__instance">What's in flight</param>
+		private static void Prefix(Projectile __instance)
 		{
-			RollHits.Begin();
+			RollHits.Begin(__instance.m_owner, true);
 		}
 
 		/// <summary>

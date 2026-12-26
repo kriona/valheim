@@ -66,6 +66,20 @@ namespace VikingVillages
 		public VikingRoll Roll { get; private set; }
 
 		/// <summary>
+		/// The viking's watch for attacks to roll out of the way of
+		/// </summary>
+		public VikingDodge Dodge { get; private set; }
+
+		/// <summary>
+		/// Gets the viking this is the body of
+		/// </summary>
+		/// <returns>The viking, or null before it's set up</returns>
+		public VikingCore Core()
+		{
+			return(viking);
+		}
+
+		/// <summary>
 		/// Holds the viking still when the piece it stands on unloads before it does (see UnloadHold)
 		/// </summary>
 		private UnloadHold unloadHold;
@@ -124,6 +138,7 @@ namespace VikingVillages
 			Powers = new VikingPowers(this);
 			Adrenaline = new VikingAdrenaline(this);
 			Roll = new VikingRoll(this);
+			Dodge = new VikingDodge(this);
 			unloadHold = new UnloadHold(this);
 		}
 
@@ -372,6 +387,7 @@ namespace VikingVillages
 		{
 			if (Roll != null && m_nview != null && m_nview.IsValid() && m_nview.IsOwner())
 			{
+				Dodge.Update();
 				Roll.Update();
 			}
 			base.CustomFixedUpdate(fixedDeltaTime);
@@ -380,6 +396,7 @@ namespace VikingVillages
 				m_maxAirAltitude = transform.position.y;
 				unloadHold.Forget();
 				Roll.Forget();
+				Dodge.Forget();
 				staminaLoaded = false;
 			}
 			else if (m_nview != null && m_nview.IsValid())
@@ -549,9 +566,13 @@ namespace VikingVillages
 			{
 				return(base.IsDodgeInvincible());
 			}
-			if (RollHits.Finding())
+			if (RollHits.Finding(out Character attacker, out bool shot))
 			{
 				Roll.NoteEvaded();
+				if (TestLog.On)
+				{
+					FightLog.Dodge(this, attacker as Humanoid, shot);
+				}
 			}
 			return(true);
 		}
@@ -697,16 +718,17 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Keeps the viking from attacking while it blocks (see VikingCore.HoldsSwing), and while it swims with nothing
-		/// under its feet, as players are kept from it, unless a mod lets players use their gear in water (see
-		/// WaterTools) - and uses the stamina a shot takes as it shoots (see UseShotStamina)
+		/// Keeps the viking from attacking while it blocks (see VikingCore.HoldsSwing) or is about to roll (see
+		/// VikingDodge.HoldsSwing), and while it swims with nothing under its feet, as players are kept from it, unless a
+		/// mod lets players use their gear in water (see WaterTools) - and uses the stamina a shot takes as it shoots (see
+		/// UseShotStamina)
 		/// </summary>
 		/// <param name="target">What it attacks, or null</param>
 		/// <param name="secondaryAttack">Whether it's the weapon's secondary attack</param>
 		/// <returns>Whether the attack started</returns>
 		public override bool StartAttack(Character target, bool secondaryAttack)
 		{
-			if (!WaterTools.MayUseGear(this) || (viking != null && viking.HoldsSwing(target)))
+			if (!WaterTools.MayUseGear(this) || (viking != null && viking.HoldsSwing(target)) || Dodge.HoldsSwing(target))
 			{
 				return(false);
 			}

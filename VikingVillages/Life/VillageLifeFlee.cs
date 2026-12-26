@@ -492,6 +492,15 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Checks whether the viking counts as badly hurt (see BadlyHurtLine)
+		/// </summary>
+		/// <returns>True when it does</returns>
+		internal bool BadlyHurt()
+		{
+			return(badlyHurt);
+		}
+
+		/// <summary>
 		/// Decides whether the viking runs home, stops running, or hangs back, from who's around it, counting only the
 		/// enemies that fight back (see FightsBack) - and works out how low its health has to be for it to be badly hurt
 		/// (see BadlyHurtLine), from the hardest hit of the enemies near it that are fighting

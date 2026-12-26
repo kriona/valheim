@@ -75,6 +75,15 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Checks whether the viking's last roll carried it clear of a hit, on its owner
+		/// </summary>
+		/// <returns>True when it did</returns>
+		public bool Evaded()
+		{
+			return(evaded);
+		}
+
+		/// <summary>
 		/// Checks whether the viking's roll keeps it from being hit now - from its ZDO on a client that doesn't run it
 		/// </summary>
 		/// <returns>True while it does</returns>
@@ -246,7 +255,6 @@ namespace VikingVillages
 			}
 			evaded = true;
 			body.RaiseSkill(Skills.SkillType.Dodge, EvadeSkill);
-			TestLog.Count("Rolls", "carried a Viking clear of a hit");
 			Player player = VikingAdrenaline.Source();
 			if (player == null)
 			{

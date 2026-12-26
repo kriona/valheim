@@ -141,6 +141,15 @@ namespace Kriona.Vikings
 		}
 
 		/// <summary>
+		/// Checks whether the viking holds its shield up or is about to raise it
+		/// </summary>
+		/// <returns>True when it does</returns>
+		public bool RaisesShield()
+		{
+			return(blockAt >= 0f || blockUntil >= 0f || guarding || shieldHeldUntil >= 0f);
+		}
+
+		/// <summary>
 		/// Works out whether a viking holds back its next swing - while it blocks, since the game counts no shield during
 		/// a swing (see Humanoid.IsBlocking) - but never at a staggering enemy, which takes double damage and can't hit
 		/// back

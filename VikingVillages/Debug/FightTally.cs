@@ -13,7 +13,8 @@ namespace VikingVillages
 	{
 		/// <summary>
 		/// How an attack ended - it hit, broke through a block by staggering the blocker, was blocked, was parried, hit
-		/// no one, or never got to strike, its attacker staggered, killed or stopped first
+		/// no one, never got to strike, its attacker staggered, killed or stopped first, or would have hit, but was
+		/// dodged with a roll
 		/// </summary>
 		internal enum Ending
 		{
@@ -22,7 +23,8 @@ namespace VikingVillages
 			Blocked,
 			Parried,
 			Missed,
-			CutShort
+			CutShort,
+			Dodged
 		}
 
 		/// <summary>
@@ -152,8 +154,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Describes an enemy's fighting - how its attacks ended, the share of the attacks QuestFight would give it that
-		/// landed, which QuestFight takes as EnemyLandShare, and the share of those landing that were blocked, which it
-		/// takes from BlockShare for a Viking with a shield
+		/// landed or were dodged, which QuestFight takes as EnemyLandShare before any dodging, and the share of those
+		/// landing that were blocked, which it takes from BlockShare for a Viking with a shield
 		/// </summary>
 		/// <param name="enemy">The enemy</param>
 		/// <param name="against">The kind of Vikings it fought</param>
@@ -169,7 +171,8 @@ namespace VikingVillages
 			text += "; QuestFight gives it " + Number(side.Expected);
 			if (side.Expected > 0.0)
 			{
-				text += ", " + Percent(side.Landed() / side.Expected) + " of them landing";
+				int dodged = side.Ended[(int)Ending.Dodged];
+				text += ", " + Percent((side.Landed() + dodged) / side.Expected) + " of them landing" + ((dodged > 0) ? " or dodged" : "");
 			}
 			if (side.Landed() > 0)
 			{
@@ -224,7 +227,7 @@ namespace VikingVillages
 		/// <returns>The name, like "broke the block"</returns>
 		internal static string EndingName(Ending ending)
 		{
-			string[] names = { "hit", "broke the block", "blocked", "parried", "missed", "cut short" };
+			string[] names = { "hit", "broke the block", "blocked", "parried", "missed", "cut short", "dodged" };
 			return(names[(int)ending]);
 		}
 
