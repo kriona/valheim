@@ -551,6 +551,7 @@ namespace VikingVillages.Tests
 			Assert.Equal(Skills.SkillType.Farming, QuestLoot.FindSkill(QuestKind.Forage, ""));
 			Assert.Equal(Skills.SkillType.Farming, QuestLoot.FindSkill(QuestKind.Forage, "Thistle"));
 			Assert.Equal(Skills.SkillType.None, QuestLoot.FindSkill(QuestKind.Forage, QuestLoot.Flint));
+			Assert.Equal(Skills.SkillType.None, QuestLoot.FindSkill(QuestKind.Forage, QuestLoot.BranchWood));
 			Assert.Equal(Skills.SkillType.None, QuestLoot.FindSkill(QuestKind.RaidCrypts, "IronScrap"));
 		}
 

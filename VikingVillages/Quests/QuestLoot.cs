@@ -392,8 +392,9 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Gets the skill a quest's finds go by - hunting by the bow, foraging by farming but for flint, which isn't a
-		/// plant, and the rest by none, as what they find is what the place has
+		/// Gets the skill a quest's finds go by - hunting by the bow, foraging by farming but for wood and flint,
+		/// since picking up a branch or flint raises no skill of a player's, and the rest by none, as what they find is
+		/// what the place has
 		/// </summary>
 		/// <param name="kind">The quest</param>
 		/// <param name="item">What it's for, or "" for food</param>
@@ -405,7 +406,7 @@ namespace VikingVillages
 				case QuestKind.Hunt:
 					return(Skills.SkillType.Bows);
 				case QuestKind.Forage:
-					return((item == Flint) ? Skills.SkillType.None : Skills.SkillType.Farming);
+					return((item == BranchWood || item == Flint) ? Skills.SkillType.None : Skills.SkillType.Farming);
 				case QuestKind.FindBees:
 					return(Skills.SkillType.Farming);
 				default:
