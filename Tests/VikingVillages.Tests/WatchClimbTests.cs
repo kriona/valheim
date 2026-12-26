@@ -44,7 +44,60 @@ namespace VikingVillages.Tests
 		[InlineData(false, true, 0f, false)]
 		public void KeepsAStalePathOnlyOnALadder(bool onLadder, bool found, float spotMove, bool expected)
 		{
-			Assert.Equal(expected, VillageLife.ClimbPathKept(10f, Spot, 30f, Spot + Vector3.right * spotMove, onLadder, found));
+			Assert.Equal(expected, VillageLife.ClimbPathKept(10f, Spot, 30f, Spot + Vector3.right * spotMove, onLadder, found, true));
+		}
+
+		/// <summary>
+		/// Checks that a viking off the ladders keeps the path it's following for 5 seconds, so it isn't turned back by a
+		/// new search on stairs across a navmesh tile's edge, and searches again after a second when it doesn't follow the
+		/// path, the path found no way or the spot moved a meter
+		/// </summary>
+		/// <param name="age">How long ago the path was searched for, in seconds</param>
+		/// <param name="found">Whether its search found a way</param>
+		/// <param name="follows">Whether the viking is following it</param>
+		/// <param name="spotMove">How far the spot moved since the search, in meters</param>
+		/// <param name="expected">Whether the path is kept</param>
+		[Theory]
+		[InlineData(1f, true, true, 0f, true)]
+		[InlineData(4.9f, true, true, 0.5f, true)]
+		[InlineData(5f, true, true, 0f, false)]
+		[InlineData(1f, true, false, 0f, false)]
+		[InlineData(1f, false, true, 0f, false)]
+		[InlineData(1f, true, true, 1f, false)]
+		public void KeepsAPathItFollows(float age, bool found, bool follows, float spotMove, bool expected)
+		{
+			Assert.Equal(expected, VillageLife.ClimbPathKept(10f, Spot, 10f + age, Spot + Vector3.right * spotMove, false, found, follows));
+		}
+
+		/// <summary>
+		/// Checks that a viking on a stair is on its path between the stair's ends and a step off either, and off it once
+		/// it has fallen to the floor below or been pushed well to its side
+		/// </summary>
+		/// <param name="x">Where the viking stands along the stair, in meters from its foot</param>
+		/// <param name="y">How far above the stair's foot it stands, in meters</param>
+		/// <param name="z">How far to the stair's side it stands, in meters</param>
+		/// <param name="expected">Whether it's off its path</param>
+		[Theory]
+		[InlineData(0f, 0f, 0f, false)]
+		[InlineData(2f, 1f, 0.5f, false)]
+		[InlineData(-1f, 0f, 0f, false)]
+		[InlineData(4f, 0f, 0f, true)]
+		[InlineData(2f, 1f, 1.6f, true)]
+		[InlineData(-1.6f, 0f, 0f, true)]
+		public void TellsWhenItsOffItsPath(float x, float y, float z, bool expected)
+		{
+			Assert.Equal(expected, VillageLife.OffClimbPath(new Vector3(x, y, z), Vector3.zero, new Vector3(4f, 2f, 0f)));
+		}
+
+		/// <summary>
+		/// Checks that a stretch of no length, as where a path was searched from right by its first corner, is measured
+		/// from that point
+		/// </summary>
+		[Fact]
+		public void MeasuresAStretchOfNoLength()
+		{
+			Assert.False(VillageLife.OffClimbPath(Vector3.right, Vector3.zero, Vector3.zero));
+			Assert.True(VillageLife.OffClimbPath(Vector3.right * 2f, Vector3.zero, Vector3.zero));
 		}
 
 		/// <summary>
@@ -53,8 +106,8 @@ namespace VikingVillages.Tests
 		[Fact]
 		public void KeepsAFreshPath()
 		{
-			Assert.True(VillageLife.ClimbPathKept(10f, Spot, 10.5f, Spot, false, false));
-			Assert.True(VillageLife.ClimbPathKept(10f, Spot, 10.5f, Spot, true, true));
+			Assert.True(VillageLife.ClimbPathKept(10f, Spot, 10.5f, Spot, false, false, false));
+			Assert.True(VillageLife.ClimbPathKept(10f, Spot, 10.5f, Spot, true, true, false));
 		}
 
 		/// <summary>
@@ -234,6 +287,31 @@ namespace VikingVillages.Tests
 		public void ClimbsOnlyPastTheWalksHeightBand(float above, bool expected)
 		{
 			Assert.Equal(expected, VillageLife.ClimbsFromUnder(above, 0.9f, 1f, 1.5f, false));
+		}
+
+		/// <summary>
+		/// Checks that a viking climbing toward a spot climbs on past a meter of its height, up or down, until it's on the
+		/// spot's floor, but walks once it's there, within its walk's reach, past 10 meters, out of corners to climb to or
+		/// walking already
+		/// </summary>
+		/// <param name="above">How far the spot is above the viking, in meters - below it when less than 0</param>
+		/// <param name="across">How far it is seen from above, in meters</param>
+		/// <param name="climbing">Whether the viking's last step was a climb toward the spot</param>
+		/// <param name="cornerLeft">Whether its path has a corner to go</param>
+		/// <param name="expected">Whether the viking climbs on</param>
+		[Theory]
+		[InlineData(0.99f, 8.7f, true, true, true)]
+		[InlineData(0.4f, 8.7f, true, true, true)]
+		[InlineData(-0.9f, 4f, true, true, true)]
+		[InlineData(0.2f, 8.7f, true, true, false)]
+		[InlineData(0f, 8.7f, true, true, false)]
+		[InlineData(0.9f, 1.5f, true, true, false)]
+		[InlineData(0.9f, 10.1f, true, true, false)]
+		[InlineData(0.9f, 8.7f, true, false, false)]
+		[InlineData(0.9f, 8.7f, false, true, false)]
+		public void ClimbsOnToTheSpotsFloor(float above, float across, bool climbing, bool cornerLeft, bool expected)
+		{
+			Assert.Equal(expected, VillageLife.ClimbsOnToFloor(above, across, 1.5f, 1f, climbing, cornerLeft));
 		}
 
 		/// <summary>
