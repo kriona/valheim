@@ -209,7 +209,18 @@ namespace VikingVillages
 		/// <returns>True when it does</returns>
 		public static bool IsWorn(ItemDrop.ItemData item)
 		{
-			return(viking != null && item != null && (viking.IsItemEquiped(item) || item == viking.m_hiddenRightItem || item == viking.m_hiddenLeftItem));
+			return(IsWorn(viking, item));
+		}
+
+		/// <summary>
+		/// Checks whether a viking wears an item - equipped, or sheathed on its back
+		/// </summary>
+		/// <param name="wearer">The viking, or null</param>
+		/// <param name="item">The item, or null</param>
+		/// <returns>True when it does</returns>
+		public static bool IsWorn(Humanoid wearer, ItemDrop.ItemData item)
+		{
+			return(wearer != null && item != null && (wearer.IsItemEquiped(item) || item == wearer.m_hiddenRightItem || item == wearer.m_hiddenLeftItem));
 		}
 
 		/// <summary>

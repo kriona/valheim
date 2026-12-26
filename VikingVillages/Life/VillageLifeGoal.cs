@@ -578,8 +578,21 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Adds up what a viking's equipped gear is worth to it (see VikingCore.GearValue), which ranks whose gear is
-		/// weakest
+		/// Checks whether a viking has an item on for its village's goal - marked as equipped, which its inventory keeps
+		/// for a viking another client runs too, or sheathed on its back (see VikingInventory.IsWorn), where its weapon and
+		/// shield are while there's no danger
+		/// </summary>
+		/// <param name="humanoid">The viking</param>
+		/// <param name="item">The item</param>
+		/// <returns>True when it does</returns>
+		private static bool HasOn(Humanoid humanoid, ItemDrop.ItemData item)
+		{
+			return(item.m_equipped || VikingInventory.IsWorn(humanoid, item));
+		}
+
+		/// <summary>
+		/// Adds up what the gear a viking has on, its weapon and shield included while they're sheathed (see HasOn), is
+		/// worth to it (see VikingCore.GearValue), which ranks whose gear is weakest
 		/// </summary>
 		/// <param name="core">The viking</param>
 		/// <param name="humanoid">Its humanoid</param>
@@ -589,7 +602,7 @@ namespace VikingVillages
 			float value = 0f;
 			foreach (ItemDrop.ItemData item in humanoid.GetInventory().GetAllItems())
 			{
-				if (item.m_equipped && CraftedGearKind(item) != null)
+				if (HasOn(humanoid, item) && CraftedGearKind(item) != null)
 				{
 					value += core.GearValue(item);
 				}
@@ -598,9 +611,9 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Lists what a viking could work toward, in the order it's wanted - upgrades of the pieces it wears, lowest
-		/// quality first, then of each kind of gear in the order of CraftedGearKinds, the craftable pieces it would take
-		/// up over its own, least worth first, and last, with Zombie Apocalypse, lining the weapons it keeps with silver -
+		/// Lists what a viking could work toward, in the order it's wanted - upgrades of the pieces it has on (see
+		/// HasOn), lowest quality first, then of each kind of gear in the order of CraftedGearKinds, the craftable pieces
+		/// it would take up over its own, least worth first, and last, with Zombie Apocalypse, lining the weapons it keeps with silver -
 		/// or in place of all of them, the trinket it prefers, while it wears none. A city viking's new cape is left to the
 		/// Weaver (see CityGear.FromWeaver), and a city's new piece is left out while no chest has room for it or one holds
 		/// gear of its kind the viking would take up (see WantsMade)
@@ -626,7 +639,7 @@ namespace VikingVillages
 				}
 				return(candidates);
 			}
-			List<ItemDrop.ItemData> worn = humanoid.GetInventory().GetAllItems().FindAll((ItemDrop.ItemData item) => item.m_equipped && item.m_dropPrefab != null && CraftedGearKind(item) != null && item.m_quality < item.m_shared.m_maxQuality);
+			List<ItemDrop.ItemData> worn = humanoid.GetInventory().GetAllItems().FindAll((ItemDrop.ItemData item) => HasOn(humanoid, item) && item.m_dropPrefab != null && CraftedGearKind(item) != null && item.m_quality < item.m_shared.m_maxQuality);
 			worn.Sort((ItemDrop.ItemData a, ItemDrop.ItemData b) => a.m_quality.CompareTo(b.m_quality));
 			foreach (ItemDrop.ItemData item in worn)
 			{
