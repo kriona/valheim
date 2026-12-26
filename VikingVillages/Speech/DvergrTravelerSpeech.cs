@@ -260,9 +260,15 @@ namespace VikingVillages
 		/// Picks its lines, in a village or a city
 		/// </summary>
 		/// <param name="city">Whether it's visiting a city</param>
+		/// <param name="ashlands">Whether it's one of the Ashlands' Dvergr (see AshlandsDvergrSpeech) - what's said about
+		/// it is the same either way</param>
 		/// <returns>The lines</returns>
-		internal static TravelerSpeech.LineSet Lines(bool city)
+		internal static TravelerSpeech.LineSet Lines(bool city, bool ashlands)
 		{
+			if (ashlands)
+			{
+				return(city ? AshlandsDvergrSpeech.CityLines : AshlandsDvergrSpeech.VillageLines);
+			}
 			return(city ? CityLines : VillageLines);
 		}
 

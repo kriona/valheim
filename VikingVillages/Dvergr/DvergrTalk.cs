@@ -103,7 +103,8 @@ namespace VikingVillages
 			DvergrNames.GiveName(dvergr);
 			ZDO zdo = dvergr.m_nview.GetZDO();
 			DvergrNames.Meet(zdo, playerId);
-			return(GameDvergrSpeech.Introduction(DvergrNames.Get(zdo), ambassador, values));
+			bool ashlands = DvergrNames.IsAshlandsPrefab(Utils.GetPrefabName(dvergr.gameObject));
+			return(GameDvergrSpeech.Introduction(DvergrNames.Get(zdo), ambassador, ashlands, values));
 		}
 
 		/// <summary>
@@ -158,7 +159,8 @@ namespace VikingVillages
 		/// <summary>
 		/// Puts the envoy's lines in the game's talk on one of an envoy in place of its own, filled in with the village it
 		/// visits, its biome and the Ambassador's Jarl - again when the village's or the Jarl's name is found or changes -
-		/// and a Dvergr traveler's own (see DvergrTravelerSpeech)
+		/// and a Dvergr traveler's own (see DvergrTravelerSpeech), with the Ashlands' Dvergr saying theirs (see
+		/// EnvoyLife.Own)
 		/// </summary>
 		private void SetLines()
 		{
@@ -199,25 +201,25 @@ namespace VikingVillages
 				Dictionary<string, string> party = life.PartyLineValues();
 				bool trader = life.IsPartyTrader();
 				bool portal = life.PartyByPortal();
-				npcTalk.m_randomTalk = DvergrTravelerSpeech.FillAll(CityLines.All(DvergrMerchantSpeech.Keep((trader ? DvergrMerchantSpeech.MerchantIdleTalk : DvergrMerchantSpeech.GuardIdleTalk), portal), city), party);
+				npcTalk.m_randomTalk = DvergrTravelerSpeech.FillAll(CityLines.All(DvergrMerchantSpeech.Keep(life.Own(trader ? DvergrMerchantSpeech.MerchantIdleTalk : DvergrMerchantSpeech.GuardIdleTalk), portal), city), party);
 				npcTalk.m_randomTalkInFactionBase = npcTalk.m_randomTalk;
-				npcTalk.m_randomGreets = DvergrTravelerSpeech.FillAll(DvergrMerchantSpeech.Keep((trader ? DvergrMerchantSpeech.MerchantGreets : DvergrMerchantSpeech.GuardGreets), portal), party);
-				npcTalk.m_randomGoodbye = DvergrTravelerSpeech.FillAll(DvergrMerchantSpeech.Goodbyes, party);
+				npcTalk.m_randomGreets = DvergrTravelerSpeech.FillAll(DvergrMerchantSpeech.Keep(life.Own(trader ? DvergrMerchantSpeech.MerchantGreets : DvergrMerchantSpeech.GuardGreets), portal), party);
+				npcTalk.m_randomGoodbye = DvergrTravelerSpeech.FillAll(DvergrMerchantSpeech.Keep(life.Own(DvergrMerchantSpeech.Goodbyes), portal), party);
 				return;
 			}
 			if (life.IsTraveler())
 			{
 				Dictionary<string, string> travel = life.TravelerValues("");
-				npcTalk.m_randomTalk = DvergrTravelerSpeech.FillAll((city ? DvergrTravelerSpeech.CityIdleTalk : DvergrTravelerSpeech.IdleTalk), travel);
+				npcTalk.m_randomTalk = DvergrTravelerSpeech.FillAll(life.Own(city ? DvergrTravelerSpeech.CityIdleTalk : DvergrTravelerSpeech.IdleTalk), travel);
 				npcTalk.m_randomTalkInFactionBase = npcTalk.m_randomTalk;
-				npcTalk.m_randomGreets = DvergrTravelerSpeech.FillAll(DvergrTravelerSpeech.Greets, travel);
-				npcTalk.m_randomGoodbye = DvergrTravelerSpeech.FillAll(DvergrTravelerSpeech.Goodbyes, travel);
+				npcTalk.m_randomGreets = DvergrTravelerSpeech.FillAll(life.Own(DvergrTravelerSpeech.Greets), travel);
+				npcTalk.m_randomGoodbye = DvergrTravelerSpeech.FillAll(life.Own(DvergrTravelerSpeech.Goodbyes), travel);
 				return;
 			}
-			npcTalk.m_randomTalk = EnvoySpeech.FillAll(CityLines.All((ambassador ? EnvoySpeech.AmbassadorIdleTalk : EnvoySpeech.DvergrIdleTalk), city), values);
+			npcTalk.m_randomTalk = EnvoySpeech.FillAll(CityLines.All(life.Own(ambassador ? EnvoySpeech.AmbassadorIdleTalk : EnvoySpeech.DvergrIdleTalk), city), values);
 			npcTalk.m_randomTalkInFactionBase = npcTalk.m_randomTalk;
-			npcTalk.m_randomGreets = EnvoySpeech.FillAll((ambassador ? EnvoySpeech.AmbassadorGreets : EnvoySpeech.DvergrGreets), values);
-			npcTalk.m_randomGoodbye = EnvoySpeech.FillAll((ambassador ? EnvoySpeech.AmbassadorGoodbyes : EnvoySpeech.DvergrGoodbyes), values);
+			npcTalk.m_randomGreets = EnvoySpeech.FillAll(life.Own(ambassador ? EnvoySpeech.AmbassadorGreets : EnvoySpeech.DvergrGreets), values);
+			npcTalk.m_randomGoodbye = EnvoySpeech.FillAll(life.Own(ambassador ? EnvoySpeech.AmbassadorGoodbyes : EnvoySpeech.DvergrGoodbyes), values);
 		}
 
 		/// <summary>
@@ -325,19 +327,20 @@ namespace VikingVillages
 			VikingSpeech.Speaker = character;
 			try
 			{
-				Dictionary<string, string> values = EnvoySpeech.Values(player.GetPlayerName(), "", "", "", FromAshlands());
+				bool ashlands = DvergrNames.IsAshlandsPrefab(Utils.GetPrefabName(gameObject));
+				Dictionary<string, string> values = EnvoySpeech.Values(player.GetPlayerName(), "", "", "", ashlands);
 				if (Heightmap.FindBiome(transform.position) != Heightmap.Biome.Mistlands)
 				{
-					// Out in the world, one in another biome, like the Deep North, says neither biome's lines
+					// A Mistlands Dvergr in another biome leaves out its lines about the Mistlands around it
 					values[EnvoySpeech.MistlandsMark] = "";
 				}
 				if (ai != null && ai.m_targetCreature != null)
 				{
-					VikingSpeech.Say(character, EnvoySpeech.Pick(EnvoySpeech.DvergrBusy, values), VikingSpeech.QuickTime, VikingSpeech.TalkCull);
+					VikingSpeech.Say(character, EnvoySpeech.Pick(AshlandsDvergrSpeech.For(EnvoySpeech.DvergrBusy, ashlands), values), VikingSpeech.QuickTime, VikingSpeech.TalkCull);
 					return;
 				}
 				long id = player.GetPlayerID();
-				string line = (DvergrNames.Knows(nview.GetZDO(), id) ? GameDvergrSpeech.Answer(values) : Introduce(character, id, false, values));
+				string line = (DvergrNames.Knows(nview.GetZDO(), id) ? GameDvergrSpeech.Answer(ashlands, values) : Introduce(character, id, false, values));
 				if (line != null)
 				{
 					VikingSpeech.Say(character, line, VikingSpeech.TalkTime, VikingSpeech.TalkCull);
@@ -347,16 +350,6 @@ namespace VikingVillages
 			{
 				VikingSpeech.Speaker = before;
 			}
-		}
-
-		/// <summary>
-		/// Checks whether it's of the Ashlands - the Ashlands' rogue or mage, or one standing there - for its lines
-		/// </summary>
-		/// <returns>True when it is</returns>
-		private bool FromAshlands()
-		{
-			string prefab = Utils.GetPrefabName(gameObject);
-			return(prefab == Envoy.AshlandsRoguePrefab || prefab == AshlandsMage.PrefabName || Heightmap.FindBiome(transform.position) == Heightmap.Biome.AshLands);
 		}
 	}
 }

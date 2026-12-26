@@ -432,18 +432,18 @@ namespace VikingVillages
 			Dictionary<string, string> values = PartyValues(player.GetPlayerName());
 			if (trader && InDanger())
 			{
-				return(MerchantSpeech.Pick(DvergrMerchantSpeech.MerchantDangerAnswers, values));
+				return(MerchantSpeech.Pick(Own(DvergrMerchantSpeech.MerchantDangerAnswers), values));
 			}
 			string[] city = PartyCityAnswers(trader);
 			if (city != null)
 			{
-				return(MerchantSpeech.Pick(city, values));
+				return(MerchantSpeech.Pick(Own(city), values));
 			}
 			if (!trader)
 			{
-				return(MerchantSpeech.Pick(DvergrMerchantSpeech.Keep(DvergrMerchantSpeech.GuardAnswers, portal), values));
+				return(MerchantSpeech.Pick(DvergrMerchantSpeech.Keep(Own(DvergrMerchantSpeech.GuardAnswers), portal), values));
 			}
-			return(MerchantSpeech.Pick(DvergrMerchantSpeech.MerchantAnswersFor(nview.GetZDO().GetInt(Merchant.ModelKey, Merchant.NoModel), portal), values));
+			return(MerchantSpeech.Pick(DvergrMerchantSpeech.MerchantAnswersFor(nview.GetZDO().GetInt(Merchant.ModelKey, Merchant.NoModel), portal, IsAshlandsDvergr()), values));
 		}
 
 		/// <summary>
@@ -486,7 +486,7 @@ namespace VikingVillages
 			bool jarl = (view != null && view.IsValid() && CityProfessions.Of(view.GetZDO()) == CityProfessions.Profession.Jarl);
 			if (jarl && AwaitsWelcome(village))
 			{
-				string[] welcome = MerchantSpeech.PickTalk(MerchantSpeech.JarlWelcomes, values);
+				string[] welcome = MerchantSpeech.PickTalk(Own(MerchantSpeech.JarlWelcomes), values);
 				if (welcome != null)
 				{
 					nview.GetZDO().Set(Traveler.GreetedKey, true);
@@ -494,7 +494,7 @@ namespace VikingVillages
 					return(new EnvoyTalk(character, villager, false, welcome));
 				}
 			}
-			string[][] talks = DvergrMerchantSpeech.Keep(IsPartyTrader() ? DvergrMerchantSpeech.VillagerMerchantTalks : DvergrMerchantSpeech.VillagerGuardTalks, portal);
+			string[][] talks = DvergrMerchantSpeech.Keep(Own(IsPartyTrader() ? DvergrMerchantSpeech.VillagerMerchantTalks : DvergrMerchantSpeech.VillagerGuardTalks), portal);
 			string[] lines = MerchantSpeech.PickTalk(talks, values);
 			return((lines != null) ? new EnvoyTalk(character, villager, false, lines) : null);
 		}
@@ -506,7 +506,7 @@ namespace VikingVillages
 		private string[] PartyTalkLines()
 		{
 			bool portal = Traveler.ByPortal(nview.GetZDO());
-			return(MerchantSpeech.PickTalk(DvergrMerchantSpeech.Keep(IsPartyTrader() ? DvergrMerchantSpeech.MerchantTalks : DvergrMerchantSpeech.GuardTalks, portal), PartyValues("")));
+			return(MerchantSpeech.PickTalk(DvergrMerchantSpeech.Keep(Own(IsPartyTrader() ? DvergrMerchantSpeech.MerchantTalks : DvergrMerchantSpeech.GuardTalks), portal), PartyValues("")));
 		}
 
 		/// <summary>
@@ -739,7 +739,7 @@ namespace VikingVillages
 		private bool StartPartyTalk(EnvoyLife partner)
 		{
 			bool portal = Traveler.ByPortal(nview.GetZDO());
-			string[] lines = MerchantSpeech.PickTalk(DvergrMerchantSpeech.Keep(IsPartyTrader() ? DvergrMerchantSpeech.MerchantPartyTalks : DvergrMerchantSpeech.GuardPartyTalks, portal), PartyValues(""));
+			string[] lines = MerchantSpeech.PickTalk(DvergrMerchantSpeech.Keep(Own(IsPartyTrader() ? DvergrMerchantSpeech.MerchantPartyTalks : DvergrMerchantSpeech.GuardPartyTalks), portal), PartyValues(""));
 			if (lines == null)
 			{
 				return(false);
@@ -1134,7 +1134,7 @@ namespace VikingVillages
 					{
 						giftSpoken = true;
 						bool festival = (CityCelebration.Of(village) == CityCelebration.Stage.Harvest);
-						string line = MerchantSpeech.Pick((festival ? DvergrMerchantSpeech.FestivalGift : DvergrMerchantSpeech.FoodGift), PartyValues(""));
+						string line = MerchantSpeech.Pick(Own(festival ? DvergrMerchantSpeech.FestivalGift : DvergrMerchantSpeech.FoodGift), PartyValues(""));
 						if (!string.IsNullOrEmpty(line))
 						{
 							VikingSpeech.Say(character, line, VikingSpeech.TalkTime, VikingSpeech.TalkCull);
@@ -1289,7 +1289,7 @@ namespace VikingVillages
 			if (mournSpeakAt >= 0f && Time.time >= mournSpeakAt)
 			{
 				mournSpeakAt = -1f;
-				string line = MerchantSpeech.Pick(DvergrMerchantSpeech.Keep(IsPartyTrader() ? DvergrMerchantSpeech.MerchantMourning : DvergrMerchantSpeech.GuardMourning, Traveler.ByPortal(nview.GetZDO())), PartyValues(""));
+				string line = MerchantSpeech.Pick(DvergrMerchantSpeech.Keep(Own(IsPartyTrader() ? DvergrMerchantSpeech.MerchantMourning : DvergrMerchantSpeech.GuardMourning), Traveler.ByPortal(nview.GetZDO())), PartyValues(""));
 				if (!string.IsNullOrEmpty(line))
 				{
 					VikingSpeech.Chatter(character, line, VikingSpeech.TalkTime);
@@ -1319,7 +1319,7 @@ namespace VikingVillages
 			{
 				partyLeaveBegun = true;
 				bool trader = IsPartyTrader();
-				string line = MerchantSpeech.Pick(DvergrMerchantSpeech.Keep(trader ? DvergrMerchantSpeech.MerchantFarewells : DvergrMerchantSpeech.GuardFarewells, portal), PartyValues(""));
+				string line = MerchantSpeech.Pick(DvergrMerchantSpeech.Keep(Own(trader ? DvergrMerchantSpeech.MerchantFarewells : DvergrMerchantSpeech.GuardFarewells), portal), PartyValues(""));
 				if (!string.IsNullOrEmpty(line))
 				{
 					VikingSpeech.Say(character, line, VikingSpeech.TalkTime, VikingSpeech.TalkCull);

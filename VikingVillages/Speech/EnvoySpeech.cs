@@ -8,8 +8,9 @@ namespace VikingVillages
 	/// <summary>
 	/// What a Dvergr envoy says (see Envoy) - its Dvergr vikings greeting and answering players and talking with the
 	/// village's vikings by their background, its Dvergr chatting and grumbling as the game's Dvergr do, the gift it
-	/// leaves and its goodbyes - and
-	/// what the village's vikings say about it, to each other and to players, while it's there and for a while after
+	/// leaves and its goodbyes - and what the village's vikings say about it, to each other and to players, while it's
+	/// there and for a while after. The Ashlands' Dvergr say lines of their own in place of its Dvergr's (see
+	/// AshlandsDvergrSpeech)
 	/// </summary>
 	/// <remarks>
 	/// Every line here is listed in the mod's DIALOG.md, which changes along with them. "{village}" is the village
@@ -193,8 +194,7 @@ namespace VikingVillages
 			new[] { "Got any copper to spare? We'd pay you fairly.", "Not to spare, sorry.", "Pity. Ask me again next visit." },
 			new[] { "The forges of Nidavellir never cooled, you know. I miss them some days.", "Is that where the Dvergr come from?", "Long ago. Before the way home was lost." },
 			new[] { "Is it always this loud in your village?", "You get used to it.", "I very much doubt that." },
-			new[] { "{mistlands}I do miss the mist. You can't see a thing in it, but that's half the charm.", "We like seeing where we're going.", "Strange folk, you Vikings." },
-			new[] { "{ashlands}Your walls look a bit thin to me. The Charred would have them down in an afternoon.", "They've kept us safe so far.", "So far. Mark my words." }
+			new[] { "{mistlands}I do miss the mist. You can't see a thing in it, but that's half the charm.", "We like seeing where we're going.", "Strange folk, you Vikings." }
 		};
 
 		/// <summary>
@@ -274,7 +274,6 @@ namespace VikingVillages
 		{
 			new[] { "Welcome to {village}, friend!", "Thank you kindly. Åtett, as we say." },
 			new[] { "{mistlands}How are things in the mist?", "Damp. And the seekers are worse than ever." },
-			new[] { "{ashlands}How are things at your tower?", "Hot. Always hot. I've forgotten what shivering feels like." },
 			new[] { "Is it true you live underground?", "Most of us. It's cozy down there, once you get used to the dark.", "Fair enough." },
 			new[] { "Would you like some bread?", "I wouldn't say no... Oh, that's good bread." },
 			new[] { "That's a fine lantern you have.", "It is, isn't it? And no, it's not for sale." },
@@ -288,7 +287,6 @@ namespace VikingVillages
 		{
 			new[] { "Welcome to {village}, friend!", "Thank you. Jarl {jarl} has made us very welcome." },
 			new[] { "{mistlands}How are things in the mist?", "Damp, and the seekers are many. But we hold." },
-			new[] { "{ashlands}How are things at your tower?", "Hot, and the Charred are many. But we hold." },
 			new[] { "Is it true you live underground?", "Most of us. Stone keeps out the cold and the noise.", "Fair enough." },
 			new[] { "What brings the Dvergr to {village}?", "Trade, and the treaty with Jarl {jarl}. And your mead, I will admit." }
 		};
@@ -374,8 +372,7 @@ namespace VikingVillages
 			"Don't mind me, I'm only admiring your woodwork. Odd stuff, wood.",
 			"We'll be gone by the afternoon. Don't look so relieved.",
 			"Ever heard of Nidavellir, {player}? Finest halls in all the realms. Not that any of us will see them again.",
-			"{mistlands}I do miss the mist. Everything here is so... visible.",
-			"{ashlands}Keep your blade sharp, {player}. The Charred won't stay south forever."
+			"{mistlands}I do miss the mist. Everything here is so... visible."
 		};
 		internal static readonly string[] DvergrBusy =
 		{
@@ -415,8 +412,7 @@ namespace VikingVillages
 			"Jarl {jarl} drives a hard bargain. I respect that.",
 			"Hm. You hold that weapon like you know how to use it. Good.",
 			"My elders still keep the old maps of Nidavellir, {player}. Whether they hope to use them, they will not say.",
-			"{mistlands}The mist grows, {player}. Your people should be ready for it.",
-			"{ashlands}The Charred will not stay in the south forever, {player}. Be ready."
+			"{mistlands}The mist grows, {player}. Your people should be ready for it."
 		};
 		internal static readonly string[] AmbassadorBusy =
 		{
@@ -443,9 +439,7 @@ namespace VikingVillages
 			"Nidavellir had halls like these. Well, bigger. And stone. And underground. So not much like these at all.",
 			"I wonder if anyone in Nidavellir still remembers us...",
 			"{mistlands}No mist at all here. I feel like everyone can see me.",
-			"{mistlands}The air's so clear you can see for miles. Unsettling, really.",
-			"{ashlands}Ah, cool air! My beard could weep.",
-			"{ashlands}No ash, no Charred, no lava. What do they even do for fun around here?"
+			"{mistlands}The air's so clear you can see for miles. Unsettling, really."
 		};
 		internal static readonly string[] DvergrGreets =
 		{
@@ -473,8 +467,7 @@ namespace VikingVillages
 			"A long road from home, but a friendly one at the end of it.",
 			"So many Vikings, and all of them talking at once.",
 			"In Nidavellir, an envoy was met with horns and banners. Here, with mead. I find I prefer the mead.",
-			"{mistlands}No mist here. I can see every roof in the city. Strange.",
-			"{ashlands}The air is cool here. My beard is grateful."
+			"{mistlands}No mist here. I can see every roof in the city. Strange."
 		};
 		internal static readonly string[] AmbassadorGreets =
 		{

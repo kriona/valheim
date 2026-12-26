@@ -55,13 +55,13 @@ namespace VikingVillages
 				{
 					if (InDanger())
 					{
-						VikingSpeech.Say(character, MerchantSpeech.Pick(DvergrMerchantSpeech.MerchantDangerAnswers, PartyValues(player.GetPlayerName())), VikingSpeech.QuickTime, VikingSpeech.TalkCull);
+						VikingSpeech.Say(character, MerchantSpeech.Pick(Own(DvergrMerchantSpeech.MerchantDangerAnswers), PartyValues(player.GetPlayerName())), VikingSpeech.QuickTime, VikingSpeech.TalkCull);
 						return;
 					}
 				}
 				else if (ai != null && ai.m_targetCreature != null)
 				{
-					VikingSpeech.Say(character, EnvoySpeech.Pick((ambassador ? EnvoySpeech.AmbassadorBusy : EnvoySpeech.DvergrBusy), values), VikingSpeech.QuickTime, VikingSpeech.TalkCull);
+					VikingSpeech.Say(character, EnvoySpeech.Pick(Own(ambassador ? EnvoySpeech.AmbassadorBusy : EnvoySpeech.DvergrBusy), values), VikingSpeech.QuickTime, VikingSpeech.TalkCull);
 					return;
 				}
 				long id = player.GetPlayerID();
@@ -75,7 +75,7 @@ namespace VikingVillages
 					}
 					else
 					{
-						line = (IsTraveler() ? TravelerAnswer(player) : EnvoySpeech.Pick(EnvoyAnswers(ambassador), values));
+						line = (IsTraveler() ? TravelerAnswer(player) : EnvoySpeech.Pick(Own(EnvoyAnswers(ambassador)), values));
 					}
 				}
 				else

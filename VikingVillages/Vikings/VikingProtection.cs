@@ -93,7 +93,8 @@ namespace VikingVillages
 			}
 			EnvoyLife envoy = (viking ? null : target.GetComponent<EnvoyLife>());
 			bool dvergr = (envoy != null && !envoy.IsAmbassador());
-			string line = LineMemory.ChooseFor(target, (dvergr ? ShieldSpeech.DvergrThanks : ShieldSpeech.Thanks));
+			string[] lines = (dvergr ? ShieldSpeech.DvergrThanks : ShieldSpeech.Thanks);
+			string line = LineMemory.ChooseFor(target, ((envoy != null) ? envoy.Own(lines) : lines));
 			if (line == null)
 			{
 				return;

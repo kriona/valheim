@@ -291,6 +291,37 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Checks whether it's one of the Ashlands' Dvergr, rather than the Mistlands' or a Dvergr viking (see
+		/// DvergrNames.IsAshlandsPrefab)
+		/// </summary>
+		/// <returns>True when it is</returns>
+		private bool IsAshlandsDvergr()
+		{
+			return(DvergrNames.IsAshlandsPrefab(Utils.GetPrefabName(gameObject)));
+		}
+
+		/// <summary>
+		/// Gets the lines it says out of some - the Ashlands' Dvergr's own in place of the Mistlands' Dvergr's when it's one
+		/// of them (see AshlandsDvergrSpeech)
+		/// </summary>
+		/// <param name="lines">The lines</param>
+		/// <returns>Its lines</returns>
+		internal string[] Own(string[] lines)
+		{
+			return(AshlandsDvergrSpeech.For(lines, IsAshlandsDvergr()));
+		}
+
+		/// <summary>
+		/// Gets the talks it has out of some, the same way
+		/// </summary>
+		/// <param name="talks">The talks</param>
+		/// <returns>Its talks</returns>
+		internal string[][] Own(string[][] talks)
+		{
+			return(AshlandsDvergrSpeech.For(talks, IsAshlandsDvergr()));
+		}
+
+		/// <summary>
 		/// Gets when the envoy leaves, which tells its visit from another's
 		/// </summary>
 		/// <returns>When it leaves, in ZNet time ticks, or 0 when it's gone</returns>
@@ -463,7 +494,7 @@ namespace VikingVillages
 			}
 			Dictionary<string, string> values = WithJarl(EnvoySpeech.Values("", VillageNames.Get(village), other, "", FromAshlands()));
 			string[][] dvergr = (IsAmbassador() ? EnvoySpeech.VillagerAmbassadorTalks : EnvoySpeech.VillagerDvergrTalks);
-			string[] lines = ((Role() == Envoy.VikingRole) ? EnvoySpeech.PickTalk(EnvoySpeech.ByBackground(EnvoySpeech.VillagerVikingTalks, Background()), values) : EnvoySpeech.PickTalk(dvergr, values));
+			string[] lines = ((Role() == Envoy.VikingRole) ? EnvoySpeech.PickTalk(EnvoySpeech.ByBackground(EnvoySpeech.VillagerVikingTalks, Background()), values) : EnvoySpeech.PickTalk(Own(dvergr), values));
 			return((lines != null) ? new EnvoyTalk(character, villager, false, lines) : null);
 		}
 
@@ -981,7 +1012,7 @@ namespace VikingVillages
 		{
 			Dictionary<string, string> values = EnvoySpeech.Values("", VillageNames.Get(village), OtherVillager(partner.Body()), "", FromAshlands());
 			string[][] dvergr = ((CityProfessions.Of(partner.Body().m_nview.GetZDO()) == CityProfessions.Profession.Merchant) ? EnvoySpeech.MerchantTalks : EnvoySpeech.DvergrTalks);
-			string[] lines = ((Role() == Envoy.VikingRole) ? EnvoySpeech.PickTalk(EnvoySpeech.ByBackground(EnvoySpeech.VikingTalks, Background()), values) : EnvoySpeech.PickTalk(dvergr, values));
+			string[] lines = ((Role() == Envoy.VikingRole) ? EnvoySpeech.PickTalk(EnvoySpeech.ByBackground(EnvoySpeech.VikingTalks, Background()), values) : EnvoySpeech.PickTalk(Own(dvergr), values));
 			if (InMerchantParty())
 			{
 				lines = PartyTalkLines();
@@ -1332,7 +1363,7 @@ namespace VikingVillages
 				return;
 			}
 			Dictionary<string, string> values = EnvoySpeech.Values("", VillageNames.Get(village), "", "", FromAshlands());
-			string[] lines = EnvoySpeech.PickTalk((Role() == Envoy.VikingRole) ? EnvoySpeech.VikingGiftTalks : EnvoySpeech.DvergrGiftTalks, values);
+			string[] lines = EnvoySpeech.PickTalk(Own((Role() == Envoy.VikingRole) ? EnvoySpeech.VikingGiftTalks : EnvoySpeech.DvergrGiftTalks), values);
 			VillageLife receiver = partner;
 			EnvoyTalk session = new EnvoyTalk(character, partner.Body(), true, lines, () => Give(receiver));
 			partner.JoinEnvoyTalk(session);
@@ -1439,7 +1470,7 @@ namespace VikingVillages
 		private void SayGoodbye(ZDO zdo)
 		{
 			bool lost = (zdo.GetVec3(Envoy.LostKey, Vector3.zero) != Vector3.zero);
-			string[] dvergr = (IsAmbassador() ? EnvoySpeech.AmbassadorFarewells : EnvoySpeech.DvergrFarewells);
+			string[] dvergr = Own(IsAmbassador() ? EnvoySpeech.AmbassadorFarewells : EnvoySpeech.DvergrFarewells);
 			string[] lines = ((Role() == Envoy.VikingRole) ? (lost ? EnvoySpeech.LostLines : EnvoySpeech.VikingFarewells) : (lost ? null : dvergr));
 			string line = ((lines != null) ? EnvoySpeech.Pick(lines, WithJarl(EnvoySpeech.Values("", VillageNames.Get(village), "", "", FromAshlands()))) : null);
 			if (!string.IsNullOrEmpty(line))

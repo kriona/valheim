@@ -117,7 +117,7 @@ namespace VikingVillages
 				TestLog.Count("City", "Dvergr envoy gave food to a city low on food");
 			}
 			Character body = mage.Body();
-			float talking = SayDeal(body, DealTalks(sold.Count > 0, bought.Count > 0, given.Count > 0));
+			float talking = SayDeal(body, mage.Own(DealTalks(sold.Count > 0, bought.Count > 0, given.Count > 0)));
 			Later(talking, () => ShakeHandsWith(body, "on the deal with the Dvergr envoy"));
 		}
 

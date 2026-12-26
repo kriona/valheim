@@ -153,8 +153,8 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Builds the mage from the game's - the Ashlands' rogue's hair and health, every spell, and one of the Mistlands
-		/// mages' suits with the staff worn with it, picked as the game picks a mage's kind
+		/// Builds the mage from the game's - the Ashlands' rogue's hair, health and talk, every spell, and one of the
+		/// Mistlands mages' suits with the staff worn with it, picked as the game picks a mage's kind
 		/// </summary>
 		/// <param name="scene">The world's ZNetScene</param>
 		/// <param name="missing">Set to the name of the first prefab that's missing, or ""</param>
@@ -191,7 +191,27 @@ namespace VikingVillages
 				set.m_items = System.Array.FindAll(set.m_items, (GameObject item) => item != null && !item.GetComponent<ItemDrop>().m_itemData.IsWeapon());
 			}
 			built.GetComponent<MonsterAI>().m_minAttackInterval = AshlandsMageRules.CastInterval;
+			TakeTalk(built.GetComponent<NpcTalk>(), rogue.GetComponent<NpcTalk>());
 			return(built);
+		}
+
+		/// <summary>
+		/// Gives the mage what the Ashlands' rogue says, in place of the Mistlands mage's lines about its mines
+		/// </summary>
+		/// <param name="talk">The mage's talk, or null</param>
+		/// <param name="rogue">The rogue's, or null</param>
+		private static void TakeTalk(NpcTalk talk, NpcTalk rogue)
+		{
+			if (talk == null || rogue == null)
+			{
+				return;
+			}
+			talk.m_randomTalk = new List<string>(rogue.m_randomTalk);
+			talk.m_randomTalkInFactionBase = new List<string>(rogue.m_randomTalkInFactionBase);
+			talk.m_randomGreets = new List<string>(rogue.m_randomGreets);
+			talk.m_randomGoodbye = new List<string>(rogue.m_randomGoodbye);
+			talk.m_privateAreaAlarm = new List<string>(rogue.m_privateAreaAlarm);
+			talk.m_aggravated = new List<string>(rogue.m_aggravated);
 		}
 
 		/// <summary>

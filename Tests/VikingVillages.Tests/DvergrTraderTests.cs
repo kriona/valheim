@@ -292,13 +292,16 @@ namespace VikingVillages.Tests
 		[Fact]
 		public void TheTraderHearsAboutItsOwnLikeness()
 		{
-			string[] haldor = DvergrMerchantSpeech.MerchantAnswersFor(Merchant.HaldorModel, false);
-			string[] hildir = DvergrMerchantSpeech.MerchantAnswersFor(Merchant.HildirModel, false);
+			string[] haldor = DvergrMerchantSpeech.MerchantAnswersFor(Merchant.HaldorModel, false, false);
+			string[] hildir = DvergrMerchantSpeech.MerchantAnswersFor(Merchant.HildirModel, false, false);
 			Assert.Contains(DvergrMerchantSpeech.HaldorAnswers[0], haldor);
 			Assert.DoesNotContain(DvergrMerchantSpeech.HildirAnswers[0], haldor);
 			Assert.Contains(DvergrMerchantSpeech.HildirAnswers[0], hildir);
 			Assert.DoesNotContain(DvergrMerchantSpeech.HaldorAnswers[0], hildir);
-			Assert.Equal(DvergrMerchantSpeech.MerchantAnswers.Length, DvergrMerchantSpeech.MerchantAnswersFor(Merchant.NoModel, false).Length);
+			Assert.Equal(DvergrMerchantSpeech.MerchantAnswers.Length, DvergrMerchantSpeech.MerchantAnswersFor(Merchant.NoModel, false, false).Length);
+			string[] ashlands = DvergrMerchantSpeech.MerchantAnswersFor(Merchant.HaldorModel, false, true);
+			Assert.Equal(AshlandsDvergrSpeech.TraderAnswers.Length + AshlandsDvergrSpeech.HaldorAnswers.Length, ashlands.Length);
+			Assert.DoesNotContain(ashlands, (string line) => System.Array.IndexOf(haldor, line) >= 0);
 		}
 
 		/// <summary>

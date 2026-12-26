@@ -150,7 +150,7 @@ namespace VikingVillages
 		internal TravelerSpeech.LineSet TravelerLines()
 		{
 			Host();
-			return(DvergrTravelerSpeech.Lines(village != null && village.IsCity()));
+			return(DvergrTravelerSpeech.Lines(village != null && village.IsCity(), IsAshlandsDvergr()));
 		}
 
 		/// <summary>
@@ -179,7 +179,7 @@ namespace VikingVillages
 			bool jarl = (view != null && view.IsValid() && CityProfessions.Of(view.GetZDO()) == CityProfessions.Profession.Jarl);
 			if (jarl && AwaitsWelcome(village))
 			{
-				string[] welcome = TravelerSpeech.PickTalk(DvergrTravelerSpeech.JarlWelcomes, values);
+				string[] welcome = TravelerSpeech.PickTalk(Own(DvergrTravelerSpeech.JarlWelcomes), values);
 				if (welcome != null)
 				{
 					nview.GetZDO().Set(Traveler.GreetedKey, true);
@@ -701,7 +701,7 @@ namespace VikingVillages
 			int given = LeaveFood(store, VikingStartFood.FoodsFor(zdo.GetInt(Traveler.OriginKey, -1)), took, Random.Range(Traveler.TradeMin, Traveler.TradeMax + 1));
 			chest.m_closeEffects.Create(chest.transform.position, chest.transform.rotation);
 			Plugin.Log.LogInfo(LogName() + " traded food at " + VillageNames.Get(village) + ", taking " + string.Join(", ", took) + " and leaving " + given);
-			string line = TravelerSpeech.Pick(DvergrTravelerSpeech.TradeLines, TravelerValues(""));
+			string line = TravelerSpeech.Pick(Own(DvergrTravelerSpeech.TradeLines), TravelerValues(""));
 			if (!string.IsNullOrEmpty(line))
 			{
 				VikingSpeech.Say(character, line, VikingSpeech.TalkTime, VikingSpeech.TalkCull);

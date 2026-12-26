@@ -111,22 +111,18 @@ namespace VikingVillages.Tests
 		[Fact]
 		public void TheLinesFitWhereTheyreSaid()
 		{
-			foreach (string line in GameDvergrSpeech.Introductions)
-			{
-				Assert.Contains(GameDvergrSpeech.SelfToken, line);
-			}
-			foreach (string line in GameDvergrSpeech.AmbassadorIntroductions)
-			{
-				Assert.Contains(GameDvergrSpeech.SelfToken, line);
-			}
 			foreach (bool ashlands in new[] { false, true })
 			{
+				string[] introductions = AshlandsDvergrSpeech.For(GameDvergrSpeech.Introductions, ashlands);
+				string[] ambassador = AshlandsDvergrSpeech.For(GameDvergrSpeech.AmbassadorIntroductions, ashlands);
+				string[] answers = AshlandsDvergrSpeech.For(GameDvergrSpeech.Answers, ashlands);
 				Dictionary<string, string> wild = EnvoySpeech.Values("Kari", "", "", "", ashlands);
-				Assert.Contains(GameDvergrSpeech.Introductions, (string intro) => EnvoySpeech.Fits(intro, wild));
-				Assert.Contains(GameDvergrSpeech.Answers, (string answer) => EnvoySpeech.Fits(answer, wild));
+				Assert.All(introductions, (string intro) => Assert.Contains(GameDvergrSpeech.SelfToken, intro));
+				Assert.Contains(introductions, (string intro) => EnvoySpeech.Fits(intro, wild));
+				Assert.Contains(answers, (string answer) => EnvoySpeech.Fits(answer, wild));
 				Dictionary<string, string> city = EnvoySpeech.Values("Kari", "Ashby", "", "", ashlands);
-				Assert.Contains(GameDvergrSpeech.AmbassadorIntroductions, (string intro) => EnvoySpeech.Fits(intro, city));
-				foreach (string intro in GameDvergrSpeech.AmbassadorIntroductions)
+				Assert.Contains(ambassador, (string intro) => EnvoySpeech.Fits(intro, city));
+				foreach (string intro in ambassador)
 				{
 					string said = EnvoySpeech.Fill(intro, city).Replace(GameDvergrSpeech.SelfToken, "Eitri");
 					Assert.Contains("Eitri", said);
@@ -134,7 +130,7 @@ namespace VikingVillages.Tests
 				}
 				if (ashlands)
 				{
-					Assert.All(GameDvergrSpeech.Answers, (string answer) => Assert.True(!EnvoySpeech.Fits(answer, wild) || !answer.ToLowerInvariant().Contains("mist"), answer));
+					Assert.All(answers, (string answer) => Assert.True(!EnvoySpeech.Fits(answer, wild) || !answer.ToLowerInvariant().Contains("mist"), answer));
 				}
 			}
 		}

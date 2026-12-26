@@ -112,6 +112,17 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Checks whether a prefab is one of the Ashlands' Dvergr, its rogue or its mage, who have lines of their own (see
+		/// AshlandsDvergrSpeech)
+		/// </summary>
+		/// <param name="prefab">The prefab's name</param>
+		/// <returns>True when it is</returns>
+		internal static bool IsAshlandsPrefab(string prefab)
+		{
+			return(prefab == Envoy.AshlandsRoguePrefab || prefab == AshlandsMage.PrefabName);
+		}
+
+		/// <summary>
 		/// Gets a Dvergr's name as it shows to a player who knows it - its name and what it is after it
 		/// </summary>
 		/// <param name="name">Its name</param>

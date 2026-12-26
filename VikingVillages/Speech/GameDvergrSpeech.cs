@@ -5,8 +5,8 @@ namespace VikingVillages
 	/// <summary>
 	/// What the game's Dvergr say to a player talking to them (see DvergrTalk) - giving their name the first time, in the
 	/// chatty, grumbling way of the game's own lines, or formally from a city's Ambassador, and answering out in the
-	/// world. Those of a
-	/// Dvergr envoy answer with the envoy's lines once they know a player (see EnvoySpeech)
+	/// world. Those of a Dvergr envoy answer with the envoy's lines once they know a player (see EnvoySpeech), and the
+	/// Ashlands' Dvergr say lines of their own in place of these (see AshlandsDvergrSpeech)
 	/// </summary>
 	/// <remarks>
 	/// Every line here is listed in the mod's DIALOG.md, which changes along with them. The lines are picked and filled
@@ -59,11 +59,7 @@ namespace VikingVillages
 			"{mistlands}You never know what's lurking in this mist. Keep your wits about you.",
 			"{mistlands}Black marble's heavy work, but there's nothing finer to build with.",
 			"{mistlands}These mines are nothing next to the halls of Nidavellir. Still, they're ours now.",
-			"{mistlands}Watch out for the seekers, {player}. They don't take kindly to visitors.",
-			"{ashlands}The Charred are everywhere. Kill a few for me, would you?",
-			"{ashlands}I've sweated out half my beard today. The other half is thinking about it.",
-			"{ashlands}The tower still stands. The Charred keep trying, though.",
-			"{ashlands}Mind the lava, {player}. It doesn't give anything back."
+			"{mistlands}Watch out for the seekers, {player}. They don't take kindly to visitors."
 		};
 
 		/// <summary>
@@ -71,22 +67,24 @@ namespace VikingVillages
 		/// </summary>
 		/// <param name="self">Its name</param>
 		/// <param name="ambassador">Whether it's a city's Ambassador</param>
+		/// <param name="ashlands">Whether it's one of the Ashlands' Dvergr</param>
 		/// <param name="values">The values the line is filled in with, by token (see EnvoySpeech.Values)</param>
 		/// <returns>The line, or null when none fits</returns>
-		internal static string Introduction(string self, bool ambassador, Dictionary<string, string> values)
+		internal static string Introduction(string self, bool ambassador, bool ashlands, Dictionary<string, string> values)
 		{
-			string line = EnvoySpeech.Pick((ambassador ? AmbassadorIntroductions : Introductions), values);
+			string line = EnvoySpeech.Pick(AshlandsDvergrSpeech.For((ambassador ? AmbassadorIntroductions : Introductions), ashlands), values);
 			return(line?.Replace(SelfToken, self));
 		}
 
 		/// <summary>
 		/// Picks what one of the game's Dvergr out in the world says to a player it knows talking to it
 		/// </summary>
+		/// <param name="ashlands">Whether it's one of the Ashlands' Dvergr</param>
 		/// <param name="values">The values the line is filled in with, by token (see EnvoySpeech.Values)</param>
 		/// <returns>The line, or null when none fits</returns>
-		internal static string Answer(Dictionary<string, string> values)
+		internal static string Answer(bool ashlands, Dictionary<string, string> values)
 		{
-			return(EnvoySpeech.Pick(Answers, values));
+			return(EnvoySpeech.Pick(AshlandsDvergrSpeech.For(Answers, ashlands), values));
 		}
 	}
 }

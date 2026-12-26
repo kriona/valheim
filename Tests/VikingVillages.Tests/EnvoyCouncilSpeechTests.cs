@@ -64,7 +64,7 @@ namespace VikingVillages.Tests
 		[Fact]
 		public void ScriptsNameShopkeepersBeforeCallingThemByName()
 		{
-			foreach (string[][] script in EnvoyCouncilSpeech.Scripts)
+			foreach (string[][] script in EveryScript())
 			{
 				foreach (string[] talk in script)
 				{
@@ -91,6 +91,17 @@ namespace VikingVillages.Tests
 		/// The longest a line may be once filled in, in characters, to be read in the few seconds it shows
 		/// </summary>
 		private const int LongestLine = 110;
+
+		/// <summary>
+		/// Lists every script, of an Ambassador from the Mistlands and from the Ashlands
+		/// </summary>
+		/// <returns>The scripts</returns>
+		private static List<string[][]> EveryScript()
+		{
+			List<string[][]> scripts = new List<string[][]>(EnvoyCouncilSpeech.ScriptsFor(false));
+			scripts.AddRange(EnvoyCouncilSpeech.ScriptsFor(true));
+			return(scripts);
+		}
 
 		/// <summary>
 		/// Lists every visit a script can be had on with the other mage there - each biome, with a Jarl who is an Elsa
@@ -182,7 +193,12 @@ namespace VikingVillages.Tests
 			elsewhere.UnionWith(EnvoySpeech.AmbassadorFarewells);
 			elsewhere.UnionWith(EnvoySpeech.DvergrIdleTalk);
 			elsewhere.UnionWith(EnvoySpeech.DvergrAnswers);
-			foreach (string[][] talks in new[] { EnvoySpeech.DvergrTalks, EnvoySpeech.MerchantTalks, EnvoySpeech.VillagerAmbassadorTalks, EnvoySpeech.VillagerDvergrTalks })
+			foreach (string[] lines in AshlandsDvergrSpeech.Lines.Values)
+			{
+				elsewhere.UnionWith(lines);
+			}
+			List<string[][]> groups = new List<string[][]>(AshlandsDvergrSpeech.Talks.Values) { EnvoySpeech.DvergrTalks, EnvoySpeech.MerchantTalks, EnvoySpeech.VillagerAmbassadorTalks, EnvoySpeech.VillagerDvergrTalks };
+			foreach (string[][] talks in groups)
 			{
 				foreach (string[] talk in talks)
 				{
@@ -214,11 +230,11 @@ namespace VikingVillages.Tests
 		public void LinesAreWellFormed()
 		{
 			string speakers = "" + EnvoyCouncilSpeech.Ambassador + EnvoyCouncilSpeech.Mage + EnvoyCouncilSpeech.Jarl + EnvoyCouncilSpeech.Spouse;
-			foreach (string[][] script in EnvoyCouncilSpeech.Scripts)
+			foreach (string[][] script in EveryScript())
 			{
 				foreach (string[] talk in script)
 				{
-					Assert.True(talk.Length >= 3);
+					Assert.True(talk.Length >= 3, "A talk is too short: " + talk[0]);
 					foreach (string line in talk)
 					{
 						Assert.Matches("^[AMJS]: \\S", line);
@@ -253,7 +269,7 @@ namespace VikingVillages.Tests
 		[Fact]
 		public void SpouseLinesAreAsides()
 		{
-			foreach (string[][] script in EnvoyCouncilSpeech.Scripts)
+			foreach (string[][] script in EveryScript())
 			{
 				foreach (string[] talk in script)
 				{
@@ -320,8 +336,36 @@ namespace VikingVillages.Tests
 			foreach (EnvoyCouncilSpeech.Facts facts in Visits())
 			{
 				List<string> firsts = Had(2, facts).ConvertAll((List<EnvoyCouncilSpeech.Line> talk) => talk[0].Text);
-				Assert.Equal(facts.HasDead, firsts.Contains("We lost Alice, Jane, Ulf and others not long ago, Brokkr."));
-				Assert.Equal(!facts.HasDead, firsts.Contains("Has Ashby lost anyone of late, Jarl Astrid?"));
+				string lost = (facts.Ashlands ? "Ashby remembers its dead this season, Brokkr. We lost Alice, Jane, Ulf and others." : "We lost Alice, Jane, Ulf and others not long ago, Brokkr.");
+				string none = (facts.Ashlands ? "I see no fresh runes by your gate, Jarl Astrid. The year has been kind?" : "Has Ashby lost anyone of late, Jarl Astrid?");
+				Assert.Equal(facts.HasDead, firsts.Contains(lost));
+				Assert.Equal(!facts.HasDead, firsts.Contains(none));
+			}
+		}
+
+		/// <summary>
+		/// Checks that an Ambassador from the Ashlands has as many scripts as one from the Mistlands, sharing no line
+		/// </summary>
+		[Fact]
+		public void TheAshlandsHaveTheirOwnScripts()
+		{
+			string[][][] mistlands = EnvoyCouncilSpeech.ScriptsFor(false);
+			string[][][] ashlands = EnvoyCouncilSpeech.ScriptsFor(true);
+			Assert.Equal(mistlands.Length, ashlands.Length);
+			HashSet<string> said = new HashSet<string>();
+			foreach (string[][] script in mistlands)
+			{
+				foreach (string[] talk in script)
+				{
+					said.UnionWith(talk);
+				}
+			}
+			foreach (string[][] script in ashlands)
+			{
+				foreach (string[] talk in script)
+				{
+					Assert.All(talk, (string line) => Assert.DoesNotContain(line, said));
+				}
 			}
 		}
 
@@ -390,9 +434,11 @@ namespace VikingVillages.Tests
 			EnvoyCouncilSpeech.Facts facts = new EnvoyCouncilSpeech.Facts { MageMark = EnvoyCouncilSpeech.FireMageMark, HasMage = true, HasSpouse = true };
 			Assert.Equal(0, EnvoyCouncilSpeech.NextTalk(0, 0, facts, Names, out List<EnvoyCouncilSpeech.Line> first));
 			Assert.NotNull(first);
-			// The second talk is the Mistlands' and the third the Ashlands', so an envoy from the Ashlands skips one
-			facts.Ashlands = true;
-			Assert.Equal(2, EnvoyCouncilSpeech.NextTalk(0, 1, facts, Names, out List<EnvoyCouncilSpeech.Line> _));
+			// A talk for an Elsa is skipped with a Jarl who isn't one
+			int elsaTalk = System.Array.FindIndex(EnvoyCouncilSpeech.Scripts[0], (string[] talk) => talk[0].Contains(EnvoyCouncilSpeech.ElsaMark));
+			Assert.True(EnvoyCouncilSpeech.NextTalk(0, elsaTalk, facts, Names, out List<EnvoyCouncilSpeech.Line> _) > elsaTalk);
+			facts.Elsa = true;
+			Assert.Equal(elsaTalk, EnvoyCouncilSpeech.NextTalk(0, elsaTalk, facts, Names, out List<EnvoyCouncilSpeech.Line> _));
 			Assert.Equal(-1, EnvoyCouncilSpeech.NextTalk(0, EnvoyCouncilSpeech.Scripts[0].Length, facts, Names, out List<EnvoyCouncilSpeech.Line> none));
 			Assert.Null(none);
 			Assert.Equal(-1, EnvoyCouncilSpeech.NextTalk(-1, 0, facts, Names, out List<EnvoyCouncilSpeech.Line> _));

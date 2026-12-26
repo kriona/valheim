@@ -251,7 +251,7 @@ namespace VikingVillages
 				}
 				if (free && Random.value * (HostTalkWeight + HostSpotWeight) < HostTalkWeight)
 				{
-					string[] lines = EnvoySpeech.PickTalk(EnvoySpeech.MerchantTalks, EnvoySpeech.WithMage(EnvoySpeech.Values("", VillageNames.Get(village), "", "", FromAshlands()), Utils.GetPrefabName(gameObject)));
+					string[] lines = EnvoySpeech.PickTalk(Own(EnvoySpeech.MerchantTalks), EnvoySpeech.WithMage(EnvoySpeech.Values("", VillageNames.Get(village), "", "", FromAshlands()), Utils.GetPrefabName(gameObject)));
 					if (lines != null)
 					{
 						EnvoyTalk session = new EnvoyTalk(character, host.Body(), true, lines);

@@ -168,6 +168,12 @@ namespace VikingVillages
 			{
 				return(null);
 			}
+			// Asked before whether it's the Jarl's spouse, since looking for a spouse who's away or dead goes through every
+			// ZDO in the city
+			if (EnvoyLife.All.Count == 0 && !(awaiting && VillageEvents.Expected(village, EnvoyEvent.Event)))
+			{
+				return(null);
+			}
 			CityProfessions.Profession profession = CityProfessions.Of(nview.GetZDO());
 			if (profession == CityProfessions.Profession.Merchant)
 			{

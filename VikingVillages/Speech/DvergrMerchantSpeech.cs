@@ -260,6 +260,17 @@ namespace VikingVillages
 		};
 
 		/// <summary>
+		/// Checks whether a line is only said by a party that came by the road - one of the CartOnly here, or of the
+		/// Ashlands' Dvergr's
+		/// </summary>
+		/// <param name="line">The line</param>
+		/// <returns>True when it is</returns>
+		private static bool NeedsCart(string line)
+		{
+			return(CartOnly.Contains(line) || AshlandsDvergrSpeech.CartOnly.Contains(line));
+		}
+
+		/// <summary>
 		/// Picks the lines a party says - all of them for one that came by the road, and for one that came to a city
 		/// through its portal hub, those but the CartOnly
 		/// </summary>
@@ -268,7 +279,7 @@ namespace VikingVillages
 		/// <returns>The lines</returns>
 		internal static string[] Keep(string[] lines, bool portal)
 		{
-			return(portal ? new List<string>(lines).FindAll((string line) => !CartOnly.Contains(line)).ToArray() : lines);
+			return(portal ? new List<string>(lines).FindAll((string line) => !NeedsCart(line)).ToArray() : lines);
 		}
 
 		/// <summary>
@@ -280,7 +291,7 @@ namespace VikingVillages
 		/// <returns>The talks</returns>
 		internal static string[][] Keep(string[][] talks, bool portal)
 		{
-			return(portal ? new List<string[]>(talks).FindAll((string[] talk) => !System.Array.Exists(talk, (string line) => CartOnly.Contains(line))).ToArray() : talks);
+			return(portal ? new List<string[]>(talks).FindAll((string[] talk) => !System.Array.Exists(talk, NeedsCart)).ToArray() : talks);
 		}
 
 		/// <summary>
@@ -289,17 +300,18 @@ namespace VikingVillages
 		/// </summary>
 		/// <param name="model">The model it wears (see Merchant.ModelKey)</param>
 		/// <param name="portal">Whether the party came through a city's portal hub</param>
+		/// <param name="ashlands">Whether it's one of the Ashlands' Dvergr (see AshlandsDvergrSpeech)</param>
 		/// <returns>The lines</returns>
-		internal static string[] MerchantAnswersFor(int model, bool portal)
+		internal static string[] MerchantAnswersFor(int model, bool portal, bool ashlands)
 		{
-			List<string> lines = new List<string>(Keep(MerchantAnswers, portal));
+			List<string> lines = new List<string>(Keep(AshlandsDvergrSpeech.For(MerchantAnswers, ashlands), portal));
 			if (model == Merchant.HaldorModel)
 			{
-				lines.AddRange(HaldorAnswers);
+				lines.AddRange(AshlandsDvergrSpeech.For(HaldorAnswers, ashlands));
 			}
 			else if (model == Merchant.HildirModel)
 			{
-				lines.AddRange(HildirAnswers);
+				lines.AddRange(AshlandsDvergrSpeech.For(HildirAnswers, ashlands));
 			}
 			return(lines.ToArray());
 		}

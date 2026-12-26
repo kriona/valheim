@@ -362,7 +362,7 @@ namespace VikingVillages
 		{
 			nextGateCall = Time.time + VillageLife.GateCallAgain;
 			gateHeldAt = Time.time;
-			string line = EnvoySpeech.Pick(EnvoySpeech.GateCalls(Role() == Envoy.VikingRole, IsAmbassador()), WithJarl(EnvoySpeech.Values("", VillageNames.Get(village), "", "", FromAshlands())));
+			string line = EnvoySpeech.Pick(Own(EnvoySpeech.GateCalls(Role() == Envoy.VikingRole, IsAmbassador())), WithJarl(EnvoySpeech.Values("", VillageNames.Get(village), "", "", FromAshlands())));
 			if (line != null)
 			{
 				VikingSpeech.Say(character, line, VikingSpeech.CallTime, VikingSpeech.CallCull);
