@@ -2,7 +2,8 @@ namespace VikingVillages
 {
 	/// <summary>
 	/// What a city's Vikings take from their home's food chests on waking (see CITIES.md's Jobs) - the day's food of
-	/// their own diet, to eat through the day without going back to a chest for it, and healing meads to drink in a fight
+	/// their own diet, to eat through the day without going back to a chest for it, and healing and stamina meads
+	/// to drink when it needs them (see MeadRules)
 	/// </summary>
 	internal static class CityRestock
 	{
@@ -17,6 +18,12 @@ namespace VikingVillages
 		internal const string Mead = "MeadHealthMedium";
 
 		/// <summary>
+		/// How many stamina meads a viking keeps, and the one it keeps
+		/// </summary>
+		internal const int StaminaMeadKept = 1;
+		internal const string StaminaMead = "MeadStaminaMedium";
+
+		/// <summary>
 		/// Checks whether a viking restocks from a chest in its home - one food and mead are delivered to (see
 		/// CityDeliveries.Destinations), or one they're delivered from, which keeps the Chef's, Baker's and Brewer's own
 		/// </summary>
@@ -29,7 +36,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Works out how many of an item a viking keeps - a day's worth of each food of its diet, eating each again once
-		/// it's 60% worn off (see CityFood.MealsPerDay), and MeadKept healing meads
+		/// it's 60% worn off (see CityFood.MealsPerDay), MeadKept healing meads and
+		/// StaminaMeadKept stamina meads
 		/// </summary>
 		/// <param name="prefab">The item's prefab name</param>
 		/// <param name="npc">Whether it's an NPC viking</param>
@@ -42,6 +50,10 @@ namespace VikingVillages
 			if (prefab == Mead)
 			{
 				return(MeadKept);
+			}
+			if (prefab == StaminaMead)
+			{
+				return(StaminaMeadKept);
 			}
 			return(CityFood.InDiet(prefab, npc, diet) ? UnityEngine.Mathf.CeilToInt(CityFood.MealsPerDay(dayLength, new[] { burnTime })) : 0);
 		}

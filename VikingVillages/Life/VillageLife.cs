@@ -2516,7 +2516,8 @@ namespace VikingVillages
 		/// its Farmers in or holding back its quests (see UpdateClearWay) and has it eat what it carries through a raid (see UpdateRaidEating), stops what it's doing when a fight starts, keeps it from chasing far
 		/// out of the village or into the water (see UpdateSwimAshore), brings it back when it has strayed, has the night watch raise the alarm, uses a forsaken
 		/// power for a fight worth one (see VikingPowers.UpdateFight), drinks a healing mead when it's badly hurt, fighting or running
-		/// from the fight, or for an NPC viking at any time (see VikingMeads.DrinkIfHurt), and a poison resistance mead
+		/// from the fight, or for an NPC viking at any time (see VikingMeads.DrinkIfHurt), a stamina mead when it's too
+		/// tired to roll besides (see VikingMeads.DrinkToRoll), and a poison resistance mead
 		/// fighting something that poisons (see VikingMeads.DrinkAgainstPoison), has an Elsa cast the ice mage's spells (see
 		/// UpdateIceSpells) and take up her weapon again after (see EndIceCast), has an archer hold its fire and move for a clear shot
 		/// when its arrows wouldn't hit (see UpdateShotLine), or up on its city's walls through a raid keep to a spot there
@@ -2679,7 +2680,10 @@ namespace VikingVillages
 			if (fled)
 			{
 				// One running from a fight or hanging back badly hurt drinks a healing mead, as one fighting does
-				VikingMeads.DrinkIfHurt(humanoid, "running from a fight");
+				if (!VikingMeads.DrinkIfHurt(humanoid, "running from a fight"))
+				{
+					VikingMeads.DrinkToRoll(body, BadlyHurt());
+				}
 				return(true);
 			}
 			// A badly hurt viking about to strike from behind has just picked the enemy it strikes
@@ -2717,7 +2721,7 @@ namespace VikingVillages
 				Scold(target);
 				partStart = PerfLog.Next(PerfLog.BeforeGroup, "fight: alarm and calling out", partStart);
 				body.Powers.UpdateFight();
-				if (!VikingMeads.DrinkIfHurt(humanoid, "in a fight") && Time.time >= nextPoisonMeadCheck)
+				if (!VikingMeads.DrinkIfHurt(humanoid, "in a fight") && !VikingMeads.DrinkToRoll(body, BadlyHurt()) && Time.time >= nextPoisonMeadCheck)
 				{
 					nextPoisonMeadCheck = Time.time + PoisonMeadInterval;
 					VikingMeads.DrinkAgainstPoison(humanoid, body.Powers);

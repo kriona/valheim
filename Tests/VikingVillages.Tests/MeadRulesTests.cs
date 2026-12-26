@@ -57,6 +57,20 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that a viking in a fight drinks a stamina mead only when it's badly hurt, hasn't the stamina for a roll
+		/// and just needed one
+		/// </summary>
+		[Fact]
+		public void BadlyHurtVikingsDrinkStaminaToRoll()
+		{
+			Assert.True(MeadRules.TooTiredToRoll(true, 10f, 15f, 0f));
+			Assert.False(MeadRules.TooTiredToRoll(false, 10f, 15f, 0f));
+			Assert.False(MeadRules.TooTiredToRoll(true, 15f, 15f, 0f));
+			Assert.False(MeadRules.TooTiredToRoll(true, 10f, 15f, 2.5f));
+			Assert.False(MeadRules.TooTiredToRoll(true, 10f, 15f, float.PositiveInfinity));
+		}
+
+		/// <summary>
 		/// Checks that a swimming viking drinks a stamina mead once its stamina lasts two seconds or less at the rate it
 		/// uses it, or it has none left while it treads water
 		/// </summary>

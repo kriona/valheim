@@ -8,7 +8,7 @@ namespace VikingVillages.Tests
 	public class CityRestockTests
 	{
 		/// <summary>
-		/// Checks that a viking keeps a day's worth of each of its own diet's foods and the healing mead, and nothing else
+		/// Checks that a viking keeps a day's worth of each of its own diet's foods and its meads, and nothing else
 		/// </summary>
 		[Fact]
 		public void KeepsTheDaysFoodAndMead()
@@ -21,7 +21,8 @@ namespace VikingVillages.Tests
 			Assert.Equal(3, CityRestock.Kept("Bread", true, 1800f, 1200f, CityFood.Diet.Deer));
 			Assert.Equal(0, CityRestock.Kept("Bread", false, 1800f, 1200f, CityFood.Diet.Deer));
 			Assert.Equal(CityRestock.MeadKept, CityRestock.Kept(CityRestock.Mead, true, 1800f, 0f, CityFood.Diet.Deer));
-			Assert.Equal(0, CityRestock.Kept("MeadStaminaMedium", false, 1800f, 0f, CityFood.Diet.Deer));
+			Assert.Equal(1, CityRestock.Kept(CityRestock.StaminaMead, false, 1800f, 0f, CityFood.Diet.Deer));
+			Assert.Equal(0, CityRestock.Kept("MeadStaminaMinor", false, 1800f, 0f, CityFood.Diet.Deer));
 		}
 
 		/// <summary>

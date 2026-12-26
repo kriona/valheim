@@ -6,8 +6,9 @@ namespace VikingVillages
 {
 	/// <summary>
 	/// A viking's meads - how much a healing or stamina mead gives back and how long until it can drink another, its
-	/// drinking a healing mead in a fight when it's badly hurt, a stamina mead swimming when it's about to drown (see
-	/// MeadRules) and a poison resistance mead in a fight with something that poisons
+	/// drinking a healing mead in a fight when it's badly hurt, a stamina mead swimming when it's about to drown or in a
+	/// fight when it's badly hurt and too tired to roll (see MeadRules) and a poison resistance mead in a
+	/// fight with something that poisons
 	/// </summary>
 	internal static class VikingMeads
 	{
@@ -181,6 +182,54 @@ namespace VikingVillages
 				Plugin.Log.LogInfo("Water: " + TestLog.Label(viking) + " at " + Coords.Of(viking.transform.position) + " is about to drown, so it drinks " + mead.m_shared.m_name);
 			}
 			return(true);
+		}
+
+		/// <summary>
+		/// Has a badly hurt viking in a fight, or running from one, drink a stamina mead when it was just too tired to roll
+		/// out of the way of an attack (see MeadRules.TooTiredToRoll) - unless it has a healing mead it can drink, which
+		/// comes first
+		/// </summary>
+		/// <param name="viking">The viking, on its owner</param>
+		/// <param name="badlyHurt">Whether it's badly hurt (see VillageLife.BadlyHurt)</param>
+		/// <returns>True when it drinks one</returns>
+		public static bool DrinkToRoll(LivingVikingBody viking, bool badlyHurt)
+		{
+			if (viking == null || viking.IsDead() || !viking.Dodges() || !MeadRules.TooTiredToRoll(badlyHurt, viking.Stamina(), viking.RollCost(), viking.Dodge.SinceTired()))
+			{
+				return(false);
+			}
+			if (Pick(viking, false, viking.GetMaxHealth() - viking.GetHealth()) != null)
+			{
+				return(false);
+			}
+			ItemDrop.ItemData mead = Pick(viking, true, viking.MaxStamina() - viking.Stamina());
+			if (mead == null)
+			{
+				return(false);
+			}
+			Drink(viking, mead);
+			TestLog.Count("Meads", "stamina meads drunk too tired to roll");
+			return(true);
+		}
+
+		/// <summary>
+		/// Checks whether an item is a stamina mead, one that gives stamina rather than only speeding its regen
+		/// </summary>
+		/// <param name="item">The item</param>
+		/// <returns>True when it is</returns>
+		public static bool IsStaminaMead(ItemDrop.ItemData item)
+		{
+			return(StaminaOf(item, 1f) > 0f);
+		}
+
+		/// <summary>
+		/// Finds a stamina mead a viking may drink (see Drinkable)
+		/// </summary>
+		/// <param name="viking">The viking</param>
+		/// <returns>The mead, or null when it has none</returns>
+		public static ItemDrop.ItemData StaminaMeadOf(Humanoid viking)
+		{
+			return(viking.GetInventory().GetAllItems().Find((ItemDrop.ItemData item) => IsStaminaMead(item) && Drinkable(item)));
 		}
 
 		/// <summary>

@@ -489,7 +489,7 @@ PC and Dvergr Vikings roll out of the way of attacks that would hurt them badly,
 - Fighting hand to hand, they roll to the side or past the enemy to strike back. With a bow, or badly hurt, they roll away
 - They hold their swing for up to a second before a roll, except at a staggered enemy
 - A roll carries them 3.5 meters in 0.9 seconds, and nothing you could dodge hits them for the first 0.4
-- It takes 15 stamina, or half that at full Dodge skill, and they can't roll with less
+- It takes 15 stamina, or half that at full Dodge skill, and they can't roll with less. Badly hurt, they drink a stamina mead to roll again (see [Meads](#meads))
 - Dodging a hit gives them what it gives you: Dodge skill, 5 adrenaline and half the roll's stamina back
 - They only roll over open ground - never by a fire, off a ledge, into deep water or lava, or into a wall or anyone else - and never on a ship, a ladder, stairs, a roof or a city's walls
 - They can't roll in the middle of a swing, staggered, swimming, sitting or carrying too much
@@ -833,7 +833,9 @@ How PC Vikings see, fight, get around and look after themselves. What they do wi
 - They drink the weakest that heals all the health they're missing, or the strongest when none does, so the stronger meads are kept for worse
 - They drink it the way you do, and it heals them the way it heals you - over 10 seconds - and like you, they can't drink another until its effect is over, 2 minutes for the minor, medium and major meads. A lingering healing mead, which heals nothing at once, isn't one they drink in a fight
 - A PC Viking in a fight with an enemy within 20 meters whose attacks poison, like a blob, a leech or Bonemass, drinks a poison resistance mead if they have one, which guards them for 10 minutes as it does you. They save it while they resist poison already, by root armor, the Queen's power or an earlier mead
-- On a quest they drink the meads they took along the same way (see [Quests](#quests) and [Fights](QUESTS.md#fights) in QUESTS.md)
+- A PC Viking badly hurt in a fight, or running from one, drinks a stamina mead when an attack they'd dodge comes and they're too tired to roll (see [Dodging](#dodging)). A healing mead they can drink comes first
+- A city's Viking keeps 2 medium healing meads and a medium stamina mead (see [Wake Up](JOBS.md#wake-up) in JOBS.md)
+- On a quest they drink the healing meads they took along the same way (see [Quests](#quests) and [Fights](QUESTS.md#fights) in QUESTS.md)
 - Swimming, a PC or NPC Viking drinks a stamina mead 2 seconds before their stamina runs out, so they don't start to drown. They pick it the same way - the weakest that fills all the stamina they're missing - and it fills them the way it fills you. A lingering stamina mead, which only speeds getting stamina back out of the water, isn't one they drink
 
 ### Forsaken Powers

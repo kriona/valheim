@@ -4,7 +4,7 @@ using UnityEngine;
 namespace VikingVillages
 {
 	/// <summary>
-	/// A city viking restocking its own food for the day and healing meads from its home's food chests on waking (see
+	/// A city viking restocking its own food for the day and its meads from its home's food chests on waking (see
 	/// CityRestock)
 	/// </summary>
 	internal partial class VillageLife
@@ -128,7 +128,7 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// A viking walking to one of its home's food chests and taking its own food and healing meads from it
+		/// A viking walking to one of its home's food chests and taking its own food and meads from it
 		/// </summary>
 		private class RestockJob : Job
 		{

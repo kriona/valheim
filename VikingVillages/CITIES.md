@@ -670,7 +670,7 @@ Whatever their profession - still kept to PC or NPC Vikings as today:
 - **Wake up** - each wake-up has a time to be done in: an hour for most professions, 30 minutes for the Watch, with every part done in that time:
   - Stretch or yawn
   - PC Vikings of every profession: restock arrows from the barracks chest, and eat their first meal
-  - ✅Every Viking: restock the day's food and their healing meads from their home's food chests, so they don't go back to a chest to eat through the day (see [Wake Up](JOBS.md#wake-up) in JOBS.md)
+  - ✅Every Viking: restock the day's food and their healing and stamina meads from their home's food chests, so they don't go back to a chest to eat through the day (see [Wake Up](JOBS.md#wake-up) in JOBS.md)
   - A wake-up that's interrupted has them eat straight away
 
 ## Food

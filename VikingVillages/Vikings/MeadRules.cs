@@ -4,8 +4,8 @@ namespace VikingVillages
 {
 	/// <summary>
 	/// When a viking drinks a healing mead and which one, in a fight at home (see VikingMeads) and on a quest (see
-	/// QuestFight.MeadHealing and QuestSim.Health) alike, and when it drinks a stamina mead swimming - apart from the
-	/// game, so it can be tested
+	/// QuestFight.MeadHealing and QuestSim.Health) alike, and when it drinks a stamina mead swimming or in a fight -
+	/// apart from the game, so it can be tested
 	/// </summary>
 	internal static class MeadRules
 	{
@@ -30,6 +30,27 @@ namespace VikingVillages
 		public static bool AboutToDrown(float stamina, float drainPerSecond)
 		{
 			return(stamina <= System.Math.Max(0f, drainPerSecond) * StaminaDrinkSeconds);
+		}
+
+		/// <summary>
+		/// How long after an attack it was too tired to roll out of the way of a badly hurt viking drinks a stamina mead,
+		/// in seconds
+		/// </summary>
+		public const float TiredSeconds = 2f;
+
+		/// <summary>
+		/// Checks whether a viking in a fight drinks a stamina mead so it can roll - it's badly hurt, hasn't the stamina
+		/// for a roll, and was just attacked in a way it would have rolled out of the way of
+		/// </summary>
+		/// <param name="badlyHurt">Whether it's badly hurt</param>
+		/// <param name="stamina">The stamina it has left</param>
+		/// <param name="rollCost">The stamina a roll takes</param>
+		/// <param name="sinceTired">How long ago it was last too tired to roll out of the way of an attack, in
+		/// seconds</param>
+		/// <returns>True when it does</returns>
+		public static bool TooTiredToRoll(bool badlyHurt, float stamina, float rollCost, float sinceTired)
+		{
+			return(badlyHurt && stamina < rollCost && sinceTired <= TiredSeconds);
 		}
 
 		/// <summary>

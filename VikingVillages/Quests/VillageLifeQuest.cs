@@ -1491,6 +1491,7 @@ namespace VikingVillages
 			private bool suppliesDone;
 			private int potionsWanted;
 			private bool poisonMeadWanted;
+			private bool staminaMeadWanted;
 			private readonly Dictionary<string, int> spendWanted = new Dictionary<string, int>();
 			private readonly HashSet<Container> searched = new HashSet<Container>();
 			private bool announced;
@@ -1561,7 +1562,8 @@ namespace VikingVillages
 			/// <summary>
 			/// Makes the job, working out what the viking takes along - the foods it would eat for as long as the quest is
 			/// gone, up to QuestGame.FoodMax (see PlanFood), up to QuestGame.PotionMax potions, a poison resistance mead
-			/// when it wants one and has none (see QuestFightGame.WantsPoisonMead), what it spends there, like
+			/// when it wants one and has none (see QuestFightGame.WantsPoisonMead), a stamina mead when it has none, what it
+			/// spends there, like
 			/// treasure to sell (see MemberPlan.Spend), less what it already carries for the quest, and the torches it
 			/// crafts when its own won't last the quest (see GetTorch), with TorchLeaveExtra more time to leave for each
 			/// </summary>
@@ -1599,6 +1601,7 @@ namespace VikingVillages
 				}
 				potionsWanted = Mathf.Max(0, QuestGame.PotionMax - potions);
 				poisonMeadWanted = (VikingMeads.PoisonMeadOf(owner.humanoid) == null && QuestFightGame.WantsPoisonMead(record.Kind, record.Members.Count, owner.humanoid));
+				staminaMeadWanted = (VikingMeads.StaminaMeadOf(owner.humanoid) == null);
 				PlanFood(owner.UsableChests().FindAll((Container candidate) => !owner.Avoided(candidate.m_nview.GetZDO().m_uid)));
 				foreach (KeyValuePair<string, int> spend in record.PlanOf(member).Spend)
 				{
@@ -1615,7 +1618,7 @@ namespace VikingVillages
 						spendWanted[spend.Key] = spend.Value - carried;
 					}
 				}
-				suppliesDone = (FoodLeft() == 0 && potionsWanted == 0 && !poisonMeadWanted && spendWanted.Count == 0);
+				suppliesDone = (FoodLeft() == 0 && potionsWanted == 0 && !poisonMeadWanted && !staminaMeadWanted && spendWanted.Count == 0);
 			}
 
 			/// <summary>
@@ -2092,7 +2095,7 @@ namespace VikingVillages
 			}
 
 			/// <summary>
-			/// Walks to the nearest chest it hasn't looked in yet holding food, a healing potion or something to spend it
+			/// Walks to the nearest chest it hasn't looked in yet holding food, a mead or something to spend it
 			/// still wants, and takes what it wants of them - of food the foods it picked (see PlanFood), and of food and
 			/// potions no more than half of each stack, so the village keeps some - going with what it has once no chest
 			/// holds any more
@@ -2129,7 +2132,8 @@ namespace VikingVillages
 						bool food = VikingFood.IsFood(item);
 						// What it spends it takes all of, and food and potions only half a stack
 						bool poisonMead = (!food && VikingMeads.GuardsPoison(item));
-						int potionsLeft = (poisonMead ? (poisonMeadWanted ? 1 : 0) : potionsWanted);
+						bool staminaMead = (!food && !poisonMead && VikingMeads.IsStaminaMead(item));
+						int potionsLeft = (poisonMead ? (poisonMeadWanted ? 1 : 0) : (staminaMead ? (staminaMeadWanted ? 1 : 0) : potionsWanted));
 						int wanted = ((spend > 0) ? Mathf.Min(spend, item.m_stack) : Mathf.Min((food ? FoodPicked(name) : potionsLeft), Mathf.Max(1, item.m_stack / 2)));
 						int took = life.Carry(item, wanted, CarryQuest);
 						if (took <= 0)
@@ -2152,6 +2156,10 @@ namespace VikingVillages
 						{
 							poisonMeadWanted = false;
 						}
+						else if (staminaMead)
+						{
+							staminaMeadWanted = false;
+						}
 						else
 						{
 							potionsWanted -= took;
@@ -2173,7 +2181,7 @@ namespace VikingVillages
 			/// <returns>True when it has</returns>
 			private bool AllSpent()
 			{
-				if (FoodLeft() > 0 || potionsWanted > 0 || poisonMeadWanted)
+				if (FoodLeft() > 0 || potionsWanted > 0 || poisonMeadWanted || staminaMeadWanted)
 				{
 					return(false);
 				}
@@ -2188,7 +2196,7 @@ namespace VikingVillages
 			}
 
 			/// <summary>
-			/// Checks whether an item in a chest is food, a healing potion or something to spend the viking still wants to
+			/// Checks whether an item in a chest is food, a mead or something to spend the viking still wants to
 			/// take along
 			/// </summary>
 			/// <param name="item">The item</param>
@@ -2200,7 +2208,7 @@ namespace VikingVillages
 					return(false);
 				}
 				string name = PrefabNames.Of(item.m_dropPrefab);
-				return(SpendLeft(name) > 0 || (VikingFood.IsFood(item) && FoodPicked(name) > 0) || (potionsWanted > 0 && VikingMeads.IsMead(item)) || (poisonMeadWanted && VikingMeads.GuardsPoison(item)));
+				return(SpendLeft(name) > 0 || (VikingFood.IsFood(item) && FoodPicked(name) > 0) || (potionsWanted > 0 && VikingMeads.IsMead(item)) || (poisonMeadWanted && VikingMeads.GuardsPoison(item)) || (staminaMeadWanted && VikingMeads.IsStaminaMead(item)));
 			}
 
 			/// <summary>
