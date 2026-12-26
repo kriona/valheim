@@ -106,6 +106,7 @@ namespace VikingVillages
 		{
 			watcher.Update();
 			ConfigSync.Update();
+			TravelPlanner.ForgetVillageZdos();
 			if (!ModSwitch.IsOn)
 			{
 				return;

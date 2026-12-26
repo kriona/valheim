@@ -236,6 +236,15 @@ namespace VikingVillages
 		private static float villageSpotsAt;
 
 		/// <summary>
+		/// The prefabs a village or city stands by, which AllWithPrefab finds together, and what it found of each this
+		/// frame, by the prefab's hash - with the frame it's for and how many ZDOs the world had
+		/// </summary>
+		private static readonly string[] VillagePrefabs = { VillagePaths.GeneratorPrefab, VillageFounding.PrefabName, CityAnchor.PrefabName };
+		private static readonly Dictionary<int, List<ZDO>> villageZdos = new Dictionary<int, List<ZDO>>();
+		private static int villageZdosFrame = -1;
+		private static int villageZdosCount;
+
+		/// <summary>
 		/// On a client, what to do with the server's answer to each search it asked for, and to each quest's road, by the
 		/// question's ID
 		/// </summary>
@@ -898,18 +907,63 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Lists every ZDO of a prefab the server has
+		/// Lists every ZDO the server has of a prefab a village or city stands by (see VillagePrefabs). A big world takes
+		/// milliseconds to go through, so one pass finds all of those prefabs' and serves the rest of the frame, unless the
+		/// world's count of ZDOs changes, as it does when a village is started
 		/// </summary>
-		/// <param name="prefab">The prefab's name</param>
-		/// <returns>The ZDOs</returns>
+		/// <param name="prefab">The prefab's name, one of VillagePrefabs</param>
+		/// <returns>The ZDOs, in a list the caller may change</returns>
 		internal static List<ZDO> AllWithPrefab(string prefab)
 		{
-			List<ZDO> found = new List<ZDO>();
-			int index = 0;
-			while (!ZDOMan.instance.GetAllZDOsWithPrefabIterative(prefab, found, ref index))
+			int count = ZDOMan.instance.NrOfObjects();
+			if (villageZdosFrame != Time.frameCount || villageZdosCount != count)
 			{
+				villageZdos.Clear();
+				foreach (string each in VillagePrefabs)
+				{
+					villageZdos[each.GetStableHashCode()] = new List<ZDO>();
+				}
+				CollectPrefabs(ZDOMan.instance.m_objectsBySector, villageZdos);
+				villageZdosFrame = Time.frameCount;
+				villageZdosCount = count;
 			}
-			return(found);
+			int hash = prefab.GetStableHashCode();
+			// The game clears a destroyed ZDO and uses it again for another object
+			return(villageZdos[hash].FindAll((ZDO zdo) => zdo.GetPrefab() == hash));
+		}
+
+		/// <summary>
+		/// Finds the ZDOs of some prefabs in one pass over the world's
+		/// </summary>
+		/// <param name="sectors">The world's ZDOs by zone, null for a zone with none (see ZDOMan.m_objectsBySector)</param>
+		/// <param name="found">A list for each prefab, by its hash, added to</param>
+		private static void CollectPrefabs(List<ZDO>[] sectors, Dictionary<int, List<ZDO>> found)
+		{
+			foreach (List<ZDO> sector in sectors)
+			{
+				if (sector == null)
+				{
+					continue;
+				}
+				foreach (ZDO zdo in sector)
+				{
+					if (found.TryGetValue(zdo.GetPrefab(), out List<ZDO> zdos))
+					{
+						zdos.Add(zdo);
+					}
+				}
+			}
+		}
+
+		/// <summary>
+		/// Lets go of the ZDOs AllWithPrefab found in an earlier frame - call it every frame, in a world or not
+		/// </summary>
+		public static void ForgetVillageZdos()
+		{
+			if (villageZdos.Count > 0 && villageZdosFrame != Time.frameCount)
+			{
+				villageZdos.Clear();
+			}
 		}
 
 		/// <summary>

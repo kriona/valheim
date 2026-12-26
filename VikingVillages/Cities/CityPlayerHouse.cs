@@ -577,12 +577,7 @@ namespace VikingVillages
 			{
 				return(houses);
 			}
-			List<ZDO> anchors = new List<ZDO>();
-			int index = 0;
-			while (!ZDOMan.instance.GetAllZDOsWithPrefabIterative(CityAnchor.PrefabName, anchors, ref index))
-			{
-			}
-			foreach (ZDO anchor in anchors)
+			foreach (ZDO anchor in TravelPlanner.AllWithPrefab(CityAnchor.PrefabName))
 			{
 				CityPlan plan = CityBuilder.PlanOf(anchor);
 				if (plan == null)

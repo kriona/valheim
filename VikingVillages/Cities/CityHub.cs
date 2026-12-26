@@ -517,20 +517,15 @@ namespace VikingVillages
 		/// <summary>
 		/// Finds the ZDO of a prefab nearest a spot, from the server's ZDOs
 		/// </summary>
-		/// <param name="prefab">The prefab's name</param>
+		/// <param name="prefab">The prefab's name, one a village or city stands by (see TravelPlanner.AllWithPrefab)</param>
 		/// <param name="spot">The spot</param>
 		/// <param name="reach">How far from the spot it can stand, in meters</param>
 		/// <returns>The ZDO, or null when none stands that near</returns>
 		private static ZDO NearestZdo(string prefab, Vector3 spot, float reach)
 		{
-			List<ZDO> found = new List<ZDO>();
-			int index = 0;
-			while (!ZDOMan.instance.GetAllZDOsWithPrefabIterative(prefab, found, ref index))
-			{
-			}
 			ZDO nearest = null;
 			float nearestDistance = reach;
-			foreach (ZDO zdo in found)
+			foreach (ZDO zdo in TravelPlanner.AllWithPrefab(prefab))
 			{
 				float distance = Utils.DistanceXZ(zdo.GetPosition(), spot);
 				if (distance <= nearestDistance)

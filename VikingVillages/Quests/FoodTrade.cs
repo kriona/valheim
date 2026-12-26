@@ -564,12 +564,7 @@ namespace VikingVillages
 			{
 				return(found);
 			}
-			List<ZDO> generators = new List<ZDO>();
-			int index = 0;
-			while (!ZDOMan.instance.GetAllZDOsWithPrefabIterative(VillagePaths.GeneratorPrefab, generators, ref index))
-			{
-			}
-			foreach (ZDO generator in generators)
+			foreach (ZDO generator in TravelPlanner.AllWithPrefab(VillagePaths.GeneratorPrefab))
 			{
 				Vector3 farm = generator.GetPosition();
 				if (Utils.DistanceXZ(farm, from) < OwnFarmReach || generator.GetBool(VillagePaths.AbandonedKey))
