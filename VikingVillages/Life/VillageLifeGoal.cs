@@ -15,7 +15,8 @@ namespace VikingVillages
 	/// <remarks>
 	/// The client that runs a village picks its goal every GoalInterval seconds and notes it on the village's ZDO, so it
 	/// carries on from where it was when another client takes the village over. A goal is kept until no viking would
-	/// take it up any more - one of them crafted or upgraded it - or it can't be got, and only the last link of the
+	/// take it up any more - one of them crafted or upgraded it - or it can't be got, or it's an upgrade or a lining with
+	/// everything it takes at hand, which is left to its owner (see PlanGoal). Only the last link of the
 	/// chain toward it is worked out, each time it's looked at again, so once that link is done, the next comes up
 	/// </remarks>
 	internal partial class VillageLife
@@ -27,6 +28,13 @@ namespace VikingVillages
 		public static readonly int GoalKey = "kriona.VikingVillages.villageGoal".GetStableHashCode();
 		public static readonly int GoalQualityKey = "kriona.VikingVillages.villageGoalQuality".GetStableHashCode();
 		public static readonly int GoalStepKey = "kriona.VikingVillages.villageGoalStep".GetStableHashCode();
+
+		/// <summary>
+		/// On a village's ZDO, the upgrades and linings it left to their owners when it picked its goal, everything they
+		/// take being at hand (see PlanGoal), each named by GoalHoldKey with PassedSeparator between them
+		/// </summary>
+		public static readonly int GoalPassedKey = "kriona.VikingVillages.villageGoalPassed".GetStableHashCode();
+		private const char PassedSeparator = ';';
 
 		/// <summary>
 		/// Put in front of a weapon's prefab name for the goal of lining it with silver, with Zombie Apocalypse
@@ -59,7 +67,7 @@ namespace VikingVillages
 		/// A piece a viking could work toward - the item, the quality it would be at, and what it takes, each item's
 		/// prefab name and how many
 		/// </summary>
-		private class GoalCandidate
+		internal class GoalCandidate
 		{
 			public string Prefab;
 			public int Quality;
@@ -116,7 +124,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Gets how much of an item the village's goal needs, which a viking's arrows and upgrades leave in the chests for
-		/// it (see GoalHoldFor)
+		/// it (see GoalHoldFor) - none for an upgrade left to its owner when the goal was picked, whose materials the goal
+		/// is planned without (see PlanGoal)
 		/// </summary>
 		/// <param name="item">The item's prefab name</param>
 		/// <param name="crafting">The prefab name of what the viking would craft or upgrade with it</param>
@@ -145,7 +154,59 @@ namespace VikingVillages
 				needs = NeedsByItem(candidate.Needs);
 				goalHolds[key] = needs;
 			}
-			return(GoalHoldFor(goal, goalQuality, needs, item, crafting, quality));
+			int held = GoalHoldFor(goal, goalQuality, needs, item, crafting, quality);
+			return((held > 0 && ReadPassed(village.Zdo.GetString(GoalPassedKey, "")).Contains(new KeyValuePair<string, int>(crafting, quality))) ? 0 : held);
+		}
+
+		/// <summary>
+		/// Writes the upgrades and linings a village left to their owners as text for its ZDO (see GoalPassedKey)
+		/// </summary>
+		/// <param name="passed">The upgrades and linings</param>
+		/// <returns>The text, like "ArmorLoxChest:2;line:SwordIron:1", or "" for none</returns>
+		internal static string WritePassed(List<GoalCandidate> passed)
+		{
+			return(string.Join(PassedSeparator.ToString(), passed.ConvertAll((GoalCandidate each) => GoalHoldKey(each.Prefab, each.Quality))));
+		}
+
+		/// <summary>
+		/// Reads the upgrades and linings a village left to their owners from the text on its ZDO (see WritePassed),
+		/// leaving out what can't be read
+		/// </summary>
+		/// <param name="text">The text</param>
+		/// <returns>Each one's name, the way a goal is named, and its quality</returns>
+		internal static List<KeyValuePair<string, int>> ReadPassed(string text)
+		{
+			List<KeyValuePair<string, int>> passed = new List<KeyValuePair<string, int>>();
+			foreach (string entry in text.Split(PassedSeparator))
+			{
+				// A lining's name has a colon in it too, so the quality is what follows the last one
+				int colon = entry.LastIndexOf(':');
+				if (colon > 0 && int.TryParse(entry.Substring(colon + 1), out int quality))
+				{
+					passed.Add(new KeyValuePair<string, int>(entry.Substring(0, colon), quality));
+				}
+			}
+			return(passed);
+		}
+
+		/// <summary>
+		/// Gets the upgrades and linings a village left to their owners when it picked its goal (see GoalPassedKey), with
+		/// what each takes
+		/// </summary>
+		/// <param name="village">The village</param>
+		/// <returns>The upgrades and linings, in the order they were passed over</returns>
+		private static List<GoalCandidate> PassedOver(Village village)
+		{
+			List<GoalCandidate> passed = new List<GoalCandidate>();
+			foreach (KeyValuePair<string, int> each in ReadPassed(village.Zdo.GetString(GoalPassedKey, "")))
+			{
+				GoalCandidate candidate = GoalNeeds(each.Key, each.Value);
+				if (candidate != null)
+				{
+					passed.Add(candidate);
+				}
+			}
+			return(passed);
 		}
 
 		/// <summary>
@@ -197,7 +258,8 @@ namespace VikingVillages
 		/// <summary>
 		/// Gets the next thing a village does toward its goal, worked out from what it has now - for building back its
 		/// missing pieces, planned the way the goal was picked (see RebuildStep), so a second piece of the same kind is
-		/// worked toward once the first's materials are at hand
+		/// worked toward once the first's materials are at hand, and for any other goal, without what's set aside for the
+		/// upgrades and linings left to their owners (see SetAsidePassed)
 		/// </summary>
 		/// <param name="village">The village</param>
 		/// <returns>The step, or null when it has no goal or the game hasn't loaded what's needed to plan it</returns>
@@ -218,7 +280,9 @@ namespace VikingVillages
 			{
 				return(null);
 			}
-			return(ResourcePlanner.Next(book, HoldingsOf(village), goal.Needs));
+			VillageHoldings holdings = HoldingsOf(village);
+			SetAsidePassed(book, holdings, PassedOver(village), village.IsCity());
+			return(ResourcePlanner.Next(book, holdings, goal.Needs));
 		}
 
 		/// <summary>
@@ -378,8 +442,10 @@ namespace VikingVillages
 		/// village can get it (see RebuildStep), then toward a butcher knife ahead of any gear while the village is short
 		/// of the one it keeps and can get one (see ButcherKnifeStep), then for a city toward a farm tool its Farmhouses
 		/// are short of (see CityToolStep), and otherwise keeps a village's goal while some
-		/// viking would still take it up and it can still be got, or else picks another, noting it and its next step on
-		/// the village's ZDO
+		/// viking would still take it up, it can still be got and it isn't left to its owner (see LeftToOwner), or else
+		/// picks another, noting it, its next step and the upgrades and linings left to their owners on the village's ZDO.
+		/// While a goal is kept, those left to their owners only ever become fewer, dropping out as they're done or their
+		/// materials are used, so nothing new is set aside from what the goal is waiting on
 		/// </summary>
 		/// <param name="village">The village, run by this client</param>
 		/// <param name="book">Every way to get each item</param>
@@ -389,6 +455,7 @@ namespace VikingVillages
 			List<Character> vikings = village.Vikings();
 			string prefab = village.Zdo.GetString(GoalKey, "");
 			int quality = village.Zdo.GetInt(GoalQualityKey, 1);
+			List<GoalCandidate> passed = new List<GoalCandidate>();
 			PlanStep step = RebuildStep(village, book, RebuildHoldings(village), out string piece);
 			if (step != null)
 			{
@@ -410,15 +477,26 @@ namespace VikingVillages
 				if (prefab.Length > 0 && prefab != ButcherKnifePrefab && !prefab.StartsWith(BuildGoalPrefix) && !prefab.StartsWith(ToolGoalPrefix) && StillWanted(village, vikings, prefab, quality))
 				{
 					GoalCandidate kept = GoalNeeds(prefab, quality);
-					step = ((kept != null) ? ResourcePlanner.Next(book, holdings, kept.Needs) : null);
+					if (kept != null)
+					{
+						VillageHoldings left = holdings.Copy();
+						passed = SetAsidePassed(book, left, PassedOver(village).FindAll((GoalCandidate each) => StillWanted(village, vikings, each.Prefab, each.Quality)), village.IsCity());
+						step = ResourcePlanner.Next(book, left, kept.Needs);
+						if (LeftToOwner(kept, step, left, village.IsCity()))
+						{
+							step = null;
+						}
+					}
 				}
 				if (step == null || step.Kind == StepKind.Impossible)
 				{
-					GoalCandidate picked = PickGoal(village, vikings, book, holdings, out step);
+					passed.Clear();
+					GoalCandidate picked = PickGoal(village, vikings, book, holdings, GoalHoldKey(prefab, quality), passed, out step);
 					prefab = ((picked != null) ? picked.Prefab : "");
 					quality = ((picked != null) ? picked.Quality : 1);
 				}
 			}
+			NotePassed(village, passed);
 			string said = ((step != null) ? step.Describe() : "");
 			if (prefab != village.Zdo.GetString(GoalKey, "") || quality != village.Zdo.GetInt(GoalQualityKey, 1))
 			{
@@ -427,6 +505,149 @@ namespace VikingVillages
 			village.Zdo.Set(GoalKey, prefab);
 			village.Zdo.Set(GoalQualityKey, quality);
 			village.Zdo.Set(GoalStepKey, said);
+			village.Zdo.Set(GoalPassedKey, WritePassed(passed));
+		}
+
+		/// <summary>
+		/// Writes to the log each upgrade or lining a village newly leaves to its owner - call it before they're noted on
+		/// the village's ZDO (see GoalPassedKey)
+		/// </summary>
+		/// <param name="village">The village</param>
+		/// <param name="passed">The upgrades and linings left to their owners now</param>
+		private static void NotePassed(Village village, List<GoalCandidate> passed)
+		{
+			if (!(TestLog.On || Player.m_debugMode) || passed.Count == 0)
+			{
+				return;
+			}
+			List<KeyValuePair<string, int>> before = ReadPassed(village.Zdo.GetString(GoalPassedKey, ""));
+			foreach (GoalCandidate each in passed)
+			{
+				if (!before.Contains(new KeyValuePair<string, int>(each.Prefab, each.Quality)))
+				{
+					TestLog.Count("Goals left to their owners with everything at hand", GoalHoldKey(each.Prefab, each.Quality));
+					Plugin.Log.LogInfo("Goal: the village at " + Coords.Of(village.Farm) + " leaves " + each.Prefab + " at quality " + each.Quality + " to its owner, with everything it takes at hand");
+				}
+			}
+		}
+
+		/// <summary>
+		/// Checks whether a goal is one a village leaves to the viking whose gear it is rather than works toward - an
+		/// upgrade or a lining with everything it takes at hand, in a city past what it keeps for tools and arrows (see
+		/// CityTools.Reserve), which only the goal itself may use. A new piece stays the goal until it's made, since a
+		/// city's Smith crafts it from the goal (see FindSmithGoalGear)
+		/// </summary>
+		/// <param name="candidate">The goal</param>
+		/// <param name="step">The next step toward it</param>
+		/// <param name="holdings">What the village has that isn't set aside</param>
+		/// <param name="city">Whether the village is a city</param>
+		/// <returns>True when it is</returns>
+		internal static bool LeftToOwner(GoalCandidate candidate, PlanStep step, VillageHoldings holdings, bool city)
+		{
+			if (step.Kind != StepKind.Ready || (candidate.Quality <= 1 && !candidate.Prefab.StartsWith(LiningGoalPrefix)))
+			{
+				return(false);
+			}
+			if (!city)
+			{
+				return(true);
+			}
+			foreach (KeyValuePair<string, int> need in NeedsByItem(candidate.Needs))
+			{
+				if (holdings.Count(need.Key) - CityTools.Reserve(need.Key) < need.Value)
+				{
+					return(false);
+				}
+			}
+			return(true);
+		}
+
+		/// <summary>
+		/// Takes what a goal needs out of what a village has, leaving its stations, which more than one piece can be made at
+		/// </summary>
+		/// <param name="holdings">What the village has, taken from</param>
+		/// <param name="candidate">The goal</param>
+		private static void SetAside(VillageHoldings holdings, GoalCandidate candidate)
+		{
+			foreach (KeyValuePair<string, int> need in candidate.Needs)
+			{
+				if (!need.Key.StartsWith(StationNeedPrefix))
+				{
+					holdings.Put(need.Key, -need.Value);
+				}
+			}
+		}
+
+		/// <summary>
+		/// Sets aside what each upgrade and lining left to its owner takes, out of what a village has, so its goal is
+		/// planned the way it was picked (see PlanGoal). One whose materials aren't all at hand any more has nothing set
+		/// aside
+		/// </summary>
+		/// <param name="book">Every way to get each item</param>
+		/// <param name="holdings">What the village has, taken from</param>
+		/// <param name="passed">The upgrades and linings left to their owners, in the order they were passed over</param>
+		/// <param name="city">Whether the village is a city</param>
+		/// <returns>Those with their materials set aside</returns>
+		internal static List<GoalCandidate> SetAsidePassed(ResourceBook book, VillageHoldings holdings, List<GoalCandidate> passed, bool city)
+		{
+			List<GoalCandidate> still = new List<GoalCandidate>();
+			foreach (GoalCandidate candidate in passed)
+			{
+				if (LeftToOwner(candidate, ResourcePlanner.Next(book, holdings, candidate.Needs), holdings, city))
+				{
+					SetAside(holdings, candidate);
+					still.Add(candidate);
+				}
+			}
+			return(still);
+		}
+
+		/// <summary>
+		/// Picks a village's goal from what its vikings could work toward - the first it can get, passing over the upgrades
+		/// and linings left to their owners (see LeftToOwner), whose materials are set aside so the goal is planned with
+		/// what's left. Each piece at a quality is planned once, so materials are set aside for one viking's upgrade rather
+		/// than for everyone's with the same piece. When all it can get is left to its owners, the goal is the current one
+		/// if it's among them, or else the first, so it stays the same from one look to the next
+		/// </summary>
+		/// <param name="book">Every way to get each item</param>
+		/// <param name="holdings">What the village has, taken from</param>
+		/// <param name="candidates">What its vikings could work toward, in the order it's wanted</param>
+		/// <param name="city">Whether the village is a city</param>
+		/// <param name="current">The current goal, named by GoalHoldKey</param>
+		/// <param name="passed">Given the upgrades and linings left to their owners besides the goal</param>
+		/// <param name="step">Set to the next step toward the goal picked, or null</param>
+		/// <returns>The goal, or null when there's nothing the village can get</returns>
+		internal static GoalCandidate PlanGoal(ResourceBook book, VillageHoldings holdings, IEnumerable<GoalCandidate> candidates, bool city, string current, List<GoalCandidate> passed, out PlanStep step)
+		{
+			HashSet<string> planned = new HashSet<string>();
+			foreach (GoalCandidate candidate in candidates)
+			{
+				if (!planned.Add(GoalHoldKey(candidate.Prefab, candidate.Quality)))
+				{
+					continue;
+				}
+				PlanStep next = ResourcePlanner.Next(book, holdings, candidate.Needs);
+				if (LeftToOwner(candidate, next, holdings, city))
+				{
+					SetAside(holdings, candidate);
+					passed.Add(candidate);
+				}
+				else if (next.Kind != StepKind.Impossible)
+				{
+					step = next;
+					return(candidate);
+				}
+			}
+			if (passed.Count == 0)
+			{
+				step = null;
+				return(null);
+			}
+			int kept = Mathf.Max(0, passed.FindIndex((GoalCandidate each) => GoalHoldKey(each.Prefab, each.Quality) == current));
+			GoalCandidate goal = passed[kept];
+			passed.RemoveAt(kept);
+			step = PlanStep.Of(StepKind.Ready, null, 0, null);
+			return(goal);
 		}
 
 		/// <summary>
@@ -546,15 +767,30 @@ namespace VikingVillages
 		/// it wears, its lowest quality first, then the least of a step up of each kind of gear in the order of
 		/// CraftedGearKinds, going on to the next weakest PC viking when the village can get none of them. Only once no PC
 		/// viking has gear the village can get does it work toward a trinket, for the weakest PC viking without one first.
-		/// NPC vikings are left out, since they never craft, upgrade or line gear for themselves (see StillWanted)
+		/// NPC vikings are left out, since they never craft, upgrade or line gear for themselves (see StillWanted). An
+		/// upgrade or a lining with everything it takes at hand is left to its owner, and the next is picked (see PlanGoal)
 		/// </summary>
 		/// <param name="village">The village</param>
 		/// <param name="vikings">The village's vikings</param>
 		/// <param name="book">Every way to get each item</param>
-		/// <param name="holdings">What the village has</param>
+		/// <param name="holdings">What the village has, taken from as materials are set aside</param>
+		/// <param name="current">The current goal, named by GoalHoldKey</param>
+		/// <param name="passed">Given the upgrades and linings left to their owners besides the goal</param>
 		/// <param name="step">Set to the next thing the village does toward the goal picked, or null</param>
 		/// <returns>The goal, or null when there's nothing the village can get</returns>
-		private static GoalCandidate PickGoal(Village village, List<Character> vikings, ResourceBook book, VillageHoldings holdings, out PlanStep step)
+		private static GoalCandidate PickGoal(Village village, List<Character> vikings, ResourceBook book, VillageHoldings holdings, string current, List<GoalCandidate> passed, out PlanStep step)
+		{
+			return(PlanGoal(book, holdings, AllCandidates(village, vikings), village.IsCity(), current, passed, out step));
+		}
+
+		/// <summary>
+		/// Goes through what a village's PC vikings could work toward, in the order it's wanted (see PickGoal), listing
+		/// each viking's as it's reached
+		/// </summary>
+		/// <param name="village">The village</param>
+		/// <param name="vikings">The village's vikings</param>
+		/// <returns>The candidates</returns>
+		private static IEnumerable<GoalCandidate> AllCandidates(Village village, List<Character> vikings)
 		{
 			List<Humanoid> ranked = WeakestFirst(village, vikings);
 			List<ItemDrop.ItemData> waiting = WaitingGear(village);
@@ -564,17 +800,10 @@ namespace VikingVillages
 				{
 					foreach (GoalCandidate candidate in Candidates(village, wearer, trinkets, waiting))
 					{
-						PlanStep planned = ResourcePlanner.Next(book, holdings, candidate.Needs);
-						if (planned.Kind != StepKind.Impossible)
-						{
-							step = planned;
-							return(candidate);
-						}
+						yield return(candidate);
 					}
 				}
 			}
-			step = null;
-			return(null);
 		}
 
 		/// <summary>
@@ -789,8 +1018,13 @@ namespace VikingVillages
 		/// <returns>The name, like "station:forge:2"</returns>
 		internal static string StationNeed(string prefab, int level)
 		{
-			return("station:" + prefab + ":" + level);
+			return(StationNeedPrefix + prefab + ":" + level);
 		}
+
+		/// <summary>
+		/// What the name of a station the plan needs starts with (see StationNeed)
+		/// </summary>
+		private const string StationNeedPrefix = "station:";
 
 		/// <summary>
 		/// Works out what a village has to work with - the items in its chests, carried by its vikings and lying in the

@@ -1055,6 +1055,8 @@ The village picks a goal every minute - first, what a destroyed piece of the vil
 
 The gear itself is then made by [crafting better gear](#craft-better-gear) or [upgrading](#upgrade-their-gear).
 
+Once everything an upgrade or a lining takes is at hand, it's left to the Viking whose gear it is, and the village picks its next goal. The materials are set aside, for one Viking's upgrade when several have the same piece, so the next goal is planned with what's left. In a city, one that would dip into the metal kept for tools and arrows stays the goal, since only the goal may use it.
+
 In a city, the Smith crafts the goal's new pieces for the chests, while upgrades and linings are done by the Vikings whose gear it is. A new piece is passed over while no chest that keeps it has room, or while one of its kind the Viking would take up waits in a chest.
 
 ### Smelt
