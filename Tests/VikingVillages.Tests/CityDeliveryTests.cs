@@ -12,27 +12,43 @@ namespace VikingVillages.Tests
 	public class CityDeliveryTests
 	{
 		/// <summary>
-		/// Checks that an item goes out once its source chest fills, and at the end of work or for a household out of it
-		/// only while the cook doesn't leave those to a helper at work
+		/// Checks that an item goes out once its source chest fills, unless its cook hands all their deliveries over to a
+		/// helper, and at the end of work or for a household out of it only while the cook doesn't leave those to one
 		/// </summary>
 		/// <param name="window">Whether the deliverer is in the last hours of its work</param>
 		/// <param name="outOfIt">Whether a household is out of it</param>
 		/// <param name="sourceFilled">Whether its source chest has filled</param>
-		/// <param name="leftToHelpers">Whether a cook leaves its deliveries to a helper at work</param>
+		/// <param name="leftToHelpers">Whether a cook leaves its deliveries to a helper</param>
+		/// <param name="handsOver">Whether the cook hands all of them over</param>
 		/// <param name="expected">Whether it's due</param>
 		[Theory]
-		[InlineData(false, false, false, false, false)]
-		[InlineData(true, false, false, false, true)]
-		[InlineData(false, true, false, false, true)]
-		[InlineData(false, false, true, false, true)]
-		[InlineData(true, false, false, true, false)]
-		[InlineData(false, true, false, true, false)]
-		[InlineData(true, true, false, true, false)]
-		[InlineData(false, false, true, true, true)]
-		[InlineData(true, true, true, true, true)]
-		public void ItemIsDueUnlessLeftToHelpers(bool window, bool outOfIt, bool sourceFilled, bool leftToHelpers, bool expected)
+		[InlineData(false, false, false, false, false, false)]
+		[InlineData(true, false, false, false, false, true)]
+		[InlineData(false, true, false, false, false, true)]
+		[InlineData(false, false, true, false, false, true)]
+		[InlineData(true, false, false, true, false, false)]
+		[InlineData(false, true, false, true, false, false)]
+		[InlineData(true, true, false, true, false, false)]
+		[InlineData(false, false, true, true, false, true)]
+		[InlineData(true, true, true, true, false, true)]
+		[InlineData(false, false, true, true, true, false)]
+		[InlineData(true, true, true, true, true, false)]
+		[InlineData(false, false, false, false, true, false)]
+		[InlineData(false, false, true, false, true, true)]
+		[InlineData(true, false, false, false, true, true)]
+		public void ItemIsDueUnlessLeftToHelpers(bool window, bool outOfIt, bool sourceFilled, bool leftToHelpers, bool handsOver, bool expected)
 		{
-			Assert.Equal(expected, CityDeliveries.Due(window, outOfIt, sourceFilled, leftToHelpers));
+			Assert.Equal(expected, CityDeliveries.Due(window, outOfIt, sourceFilled, leftToHelpers, handsOver));
+		}
+
+		/// <summary>
+		/// Checks that of the cooks a helper delivers for, only the Chef hands all their deliveries over
+		/// </summary>
+		[Fact]
+		public void OnlyTheChefHandsAllDeliveriesOver()
+		{
+			Assert.Equal(new[] { CityProfessions.Profession.Chef }, System.Array.FindAll(CityDeliveries.Helped, CityDeliveries.HandsOver));
+			Assert.False(CityDeliveries.HandsOver(CityProfessions.Profession.Brewer));
 		}
 
 		/// <summary>

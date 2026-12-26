@@ -1415,9 +1415,17 @@ namespace VikingVillages
 			{
 				return(lights);
 			}
-			// Once the fires, lights and repairs are seen to, a city's windmills are emptied and their flour brought in for
-			// the Baker, then the Cookhouse's onions and lox meat fetched from the farm, then the Bakery's lox meat stocked,
-			// then the cooks' food delivered, then its chests sorted and its shops stocked with wood
+			// Once the fires, lights and repairs are seen to, a city's Maintenance Worker delivers the cooks' food, first
+			// of its chores as the Chef hands all their deliveries over to it (see FindDeliveryHelpWork)
+			Job deliverHelp = (CityLets(CityChores.Chore.Deliver) ? FindDeliveryHelpWork() : null);
+			start = PerfLog.Next(PerfLog.FindGroup, "delivery help", start);
+			if (deliverHelp != null)
+			{
+				return(deliverHelp);
+			}
+			// Then a city's windmills are emptied and their flour brought in for the Baker, then the Cookhouse's onions and
+			// lox meat fetched from the farm, then the Bakery's lox meat stocked, then its chests sorted and its shops
+			// stocked with wood
 			Job flour = (CityLets(CityChores.Chore.Flour) ? FindFlourWork() : null);
 			start = PerfLog.Next(PerfLog.FindGroup, "flour", start);
 			if (flour != null)
@@ -1432,21 +1440,12 @@ namespace VikingVillages
 			{
 				return(farmFetch);
 			}
-			// It stocks the Bakery's lox meat for the Baker's pies ahead of delivering for the cooks, which the Chef and
-			// Baker leave to it while it's at work
+			// It stocks the Bakery's lox meat for the Baker's pies ahead of sorting the other chests
 			Job bakeryStock = (CityLets(CityChores.Chore.Sort) ? FindBakeryStockWork(false) : null);
 			start = PerfLog.Next(PerfLog.FindGroup, "bakery stock", start);
 			if (bakeryStock != null)
 			{
 				return(bakeryStock);
-			}
-			// Then it delivers for the Chef or Baker, whichever is further behind on their orders, at the end of its work
-			// or to a household out of a food (see FindDeliveryHelpWork)
-			Job deliverHelp = (CityLets(CityChores.Chore.Deliver) ? FindDeliveryHelpWork() : null);
-			start = PerfLog.Next(PerfLog.FindGroup, "delivery help", start);
-			if (deliverHelp != null)
-			{
-				return(deliverHelp);
 			}
 			Job sort = (CityLets(CityChores.Chore.Sort) ? FindSortWork(false) : null);
 			start = PerfLog.Next(PerfLog.FindGroup, "sort", start);

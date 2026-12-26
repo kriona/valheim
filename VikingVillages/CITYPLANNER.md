@@ -92,7 +92,7 @@ Each Viking still does the work with its own jobs, like delivering or cooking. T
 - What the Chef or Baker makes, and how much: only a food with its Make order open, a batch of a meal no bigger than the order (`CityWorkOrders.MakeRoom`)
 - Which mead bases the Brewer makes: only those of a mead whose Make order asks for at least the 6 meads a base makes (`CityBrewing.BaseWanted`)
 - Which professions a Viking takes up for the day: those with orders open come first, after a Hunter or Forager the city's quests need while food is low (`CityDayWork.OrdersFirst` and `CityNeeds.QuestWork`). While food is very low, an Adventurer tries only Hunter and Farmer, Farmer first when the city is shorter of onions or barley than of lox or deer meat (`CityNeeds.FarmFirst`)
-- When a delivery can't wait for the end of work: an urgent Deliver order sends the deliverer out. The Chef and Baker leave theirs to the Maintenance Worker while one is at work
+- When a delivery can't wait for the end of work: an urgent Deliver order sends the deliverer out. The Baker leaves theirs to the Maintenance Worker while one is at work, and the Chef while the city has one
 - Who makes a run: a Viking claims the Fetch or Stock order before it sets out, and it's the only claim the run needs
 - Who carries each food or mead: a delivery trip claims the Deliver order of each item it takes, and leaves out an item someone else holds. It gives each back once that item's last chest has had its delivery
 

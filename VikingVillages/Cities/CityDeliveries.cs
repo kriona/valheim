@@ -58,18 +58,34 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Checks whether an item a deliverer delivers is due to go out - always once the chest it's delivered from has
-		/// filled, so the deliverer's making goes on, and in the last Window hours of its work or while a household is
-		/// out of it, unless a cook leaves those to a helper at work (see IsHelper)
+		/// Checks whether a cook hands all their deliveries over to the Maintenance Worker while the city has one, a filled
+		/// chest they're delivered from included, so they keep cooking - the Chef does
+		/// </summary>
+		/// <param name="profession">The cook's profession</param>
+		/// <returns>True when they do</returns>
+		internal static bool HandsOver(CityProfessions.Profession profession)
+		{
+			return(profession == CityProfessions.Profession.Chef);
+		}
+
+		/// <summary>
+		/// Checks whether an item a deliverer delivers is due to go out - once the chest it's delivered from has filled,
+		/// so the deliverer's making goes on, and in the last Window hours of its work or while a household is out of it,
+		/// unless a cook leaves those to a helper (see IsHelper), and the filled chest too when it hands them all over
 		/// </summary>
 		/// <param name="window">Whether the deliverer is in the last Window hours of its work</param>
 		/// <param name="outOfIt">Whether a household is out of it (an urgent Deliver order)</param>
 		/// <param name="sourceFilled">Whether the chest it's delivered from has filled</param>
-		/// <param name="leftToHelpers">Whether a cook leaves its deliveries to a helper at work</param>
+		/// <param name="leftToHelpers">Whether a cook leaves its deliveries to a helper</param>
+		/// <param name="handsOver">Whether the cook they're for hands all of them over (see HandsOver)</param>
 		/// <returns>True when it's due</returns>
-		internal static bool Due(bool window, bool outOfIt, bool sourceFilled, bool leftToHelpers)
+		internal static bool Due(bool window, bool outOfIt, bool sourceFilled, bool leftToHelpers, bool handsOver)
 		{
-			return(sourceFilled || (!leftToHelpers && (window || outOfIt)));
+			if (leftToHelpers)
+			{
+				return(sourceFilled && !handsOver);
+			}
+			return(sourceFilled || window || outOfIt);
 		}
 
 		/// <summary>
