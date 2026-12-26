@@ -76,6 +76,11 @@ namespace VikingVillages
 			private readonly Destructible spawner;
 			private readonly ZDOID id;
 			private readonly Bounds body;
+
+			/// <summary>
+			/// The spawner's prefab name, noted at the start since the job is still described once the spawner is gone
+			/// </summary>
+			private readonly string spawnerName;
 			private bool bow;
 			private Vector3 beside;
 			private float health;
@@ -92,6 +97,7 @@ namespace VikingVillages
 				spawner = target;
 				id = target.m_nview.GetZDO().m_uid;
 				body = HostileSpawners.Body(target);
+				spawnerName = Utils.GetPrefabName(target.gameObject);
 				beside = target.transform.position;
 			}
 
@@ -123,7 +129,7 @@ namespace VikingVillages
 			/// <returns>What it's doing</returns>
 			public override string Describe()
 			{
-				return("Take out " + Utils.GetPrefabName(spawner.gameObject) + " at " + Coords.Of(body.center) + (bow ? " with a bow" : ""));
+				return("Take out " + spawnerName + " at " + Coords.Of(body.center) + (bow ? " with a bow" : ""));
 			}
 
 			/// <summary>
@@ -260,7 +266,7 @@ namespace VikingVillages
 			{
 				if (TestLog.On || Player.m_debugMode)
 				{
-					Plugin.Log.LogInfo("Spawner: " + TestLog.Name(life.humanoid, "F1") + " " + what + " - the " + ((spawner != null) ? Utils.GetPrefabName(spawner.gameObject) : "spawner") + " at " + Coords.Of(body.center, "F1"));
+					Plugin.Log.LogInfo("Spawner: " + TestLog.Name(life.humanoid, "F1") + " " + what + " - the " + spawnerName + " at " + Coords.Of(body.center, "F1"));
 				}
 			}
 
