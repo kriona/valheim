@@ -5,7 +5,7 @@ Puts a colored arrow above nearby creatures, traders, fish, birds, leviathans, o
 Note: this mod can help a lot if you have anxiety while playing the game, as monsters will no longer be able to sneak up on you.
 
 - Separate colors for passive creatures, hostile creatures, creatures that are targeting you, bosses, fish, traders, leviathans and your tamed pets
-- A red ! after the name of a creature that leaves you alone until provoked, or beside its arrow when it has no label, like the Dvergr, once it's been provoked - including other mods' friendly creatures that the game provokes the same way, like Viking Villages' PC Vikings. The Dvergr and Viking Villages' Vikings get one too while they're friendly but alerted, with the game's ! above their heads
+- A red ! after the name of a creature that leaves you alone until provoked, or beside its arrow when it has no label, like the Dvergr, once it's been provoked - including other mods' friendly creatures that the game provokes the same way, like Viking Villages' PC Vikings. The Dvergr and Viking Villages' Vikings get one too while they're friendly but alerted. It's left out while the game shows its own ! above the creature
 - Marks traders like Haldor, Hildir and the Bog Witch, and their pets like Halstein, including through portals with [PortalPreview](#portalpreview)
 - Marks leviathans and lava leviathans, so they're easy to find when you want their chitin or flametal ore
 - Marks other players who are sharing their position on the map, unless they're sneaking

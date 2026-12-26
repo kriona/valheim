@@ -81,7 +81,7 @@ namespace CreatureMarker
 
 		/// <summary>
 		/// Whether the target is a creature of the Dvergr's and Viking Villages Vikings' faction that's friendly with the
-		/// player and alerted, with the game's ! above its head - shown with a red ! after its name, like a provoked one
+		/// player and alerted - shown with a red ! after its name, like a provoked one
 		/// </summary>
 		public bool alerted;
 	}

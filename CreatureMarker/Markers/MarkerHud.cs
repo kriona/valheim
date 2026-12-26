@@ -79,7 +79,8 @@ namespace CreatureMarker
 
 			/// <summary>
 			/// The red ! after the name, or beside the arrow while the label shows nothing, shown while the creature has
-			/// been provoked, or is friendly, of the Dvergr's and Vikings' faction and alerted
+			/// been provoked, or is friendly, of the Dvergr's and Vikings' faction and alerted, unless the game's own !
+			/// shows above it
 			/// </summary>
 			public TextMeshProUGUI alarm;
 			public Object source;
@@ -296,7 +297,6 @@ namespace CreatureMarker
 					marker.arrow.rectTransform.localScale = scale;
 					marker.label.rectTransform.localScale = scale;
 					marker.alarm.rectTransform.localScale = scale;
-					SetActive(marker.alarm.gameObject, target.provoked || target.alerted);
 					marker.arrow.color = target.color;
 					// While the game's HUD shows the name and level above an on-screen creature, the arrow sits above it and
 					// the label leaves them out - an arrow pinned to the screen edge is away from the HUD, so it keeps them
@@ -316,6 +316,9 @@ namespace CreatureMarker
 					{
 						pointing = Place(marker.arrow.rectTransform, camera, target.top + Vector3.up * HeadOffset, 0f, dialog, scale.x, higher, out onScreen);
 					}
+					// The game's own ! above an on-screen creature stands in for the marker's, so only one shows
+					bool gameAlarm = (onScreen && gameHudHeight >= 0f && ShowsGameAlarm(enemyHud, target.source));
+					SetActive(marker.alarm.gameObject, (target.provoked || target.alerted) && !gameAlarm);
 					// A ping's or shout's text is moved behind the arrow when it's pinned to the screen edge, so it always
 					// shows the sender
 					float textBehind = 0f;
@@ -843,6 +846,22 @@ namespace CreatureMarker
 				return(-1f);
 			}
 			return(GetHeightAbove(data.m_gui));
+		}
+
+		/// <summary>
+		/// Checks whether the game is showing its own ! above a creature's name
+		/// </summary>
+		/// <param name="enemyHud">The enemy HUD</param>
+		/// <param name="source">The marked target</param>
+		/// <returns>True when the game's ! is showing</returns>
+		private static bool ShowsGameAlarm(EnemyHud enemyHud, Object source)
+		{
+			Character character = source as Character;
+			if (character == null || !enemyHud.m_huds.TryGetValue(character, out EnemyHud.HudData data))
+			{
+				return(false);
+			}
+			return(data.m_alerted != null && data.m_alerted.gameObject.activeInHierarchy);
 		}
 
 		/// <summary>
