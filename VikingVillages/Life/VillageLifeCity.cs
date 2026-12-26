@@ -604,31 +604,56 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Checks whether the viking makes a food - any outside a city, and in a city only its profession's foods (see
-		/// CityFood.Makes), while the city's Make order for it is open (see MakeRoom)
+		/// Checks whether the viking cooks a food at its stations - any outside a city, and in a city only its profession's
+		/// foods (see CityFood.Makes), while its chest has room for more than what's on the way and on the stations (see
+		/// CityWorkOrders.CookRoom), so what's waiting to be baked is still baked once the Make order has counted it
 		/// </summary>
 		/// <param name="food">The food's prefab name</param>
 		/// <param name="chests">The village's chests the viking may use</param>
-		/// <returns>True when it makes it</returns>
+		/// <returns>True when it cooks it</returns>
 		private bool CityMakes(string food, List<Container> chests)
 		{
 			if (!CityOwnFood(food))
 			{
 				return(false);
 			}
-			return(village == null || !village.IsCity() || MakeRoom(food, chests) > 0);
+			return(village == null || !village.IsCity() || CityWorkOrders.CookRoom(CityLedger.Of(village), food, RoomPastCooked(food, chests)) > 0);
 		}
 
 		/// <summary>
-		/// Works out how many more of a food or mead a city's cook or Brewer makes - what the chest it's delivered from
-		/// takes, up to what the city's Make order for it asks for (see CityWorkOrders.MakeRoom)
+		/// Works out how many more of a food a city's cook makes at its cauldron or food preparation table - what the chest
+		/// it's put in takes past what's cooked, on the stations and waiting to be baked, up to what the city's Make order
+		/// for it asks for (see CityWorkOrders.MakeRoom). What's under way is counted now as well as by the order, which
+		/// misses what was made since the ledger was counted
 		/// </summary>
-		/// <param name="item">The item's prefab name</param>
+		/// <param name="item">The food's prefab name</param>
 		/// <param name="chests">The village's chests the viking may use</param>
 		/// <returns>How many, or int.MaxValue when it has no such chest, or the chest isn't loaded</returns>
 		private int MakeRoom(string item, List<Container> chests)
 		{
-			return(CityWorkOrders.MakeRoom(CityLedger.Of(village), item, SourceRoom(item, chests)));
+			int room = RoomPastCooked(item, chests);
+			if (room != int.MaxValue)
+			{
+				foreach (KeyValuePair<string, string> unbaked in CityFood.Unbaked)
+				{
+					room -= ((unbaked.Value == item) ? Stored(unbaked.Key, chests) + CarriedLootOf(unbaked.Key) : 0);
+				}
+			}
+			return(CityWorkOrders.MakeRoom(CityLedger.Of(village), item, room));
+		}
+
+		/// <summary>
+		/// Works out how many more of a food the chest it's put in takes past what's on the city's stations and what the
+		/// viking carries to put away
+		/// </summary>
+		/// <param name="food">The food's prefab name</param>
+		/// <param name="chests">The village's chests the viking may use</param>
+		/// <returns>How many, below 0 when they don't all fit, or int.MaxValue when it has no such chest, or the chest isn't
+		/// loaded</returns>
+		private int RoomPastCooked(string food, List<Container> chests)
+		{
+			int room = SourceRoom(food, chests);
+			return((room == int.MaxValue) ? room : room - CityLedger.Get(VillageCooking.FoodOnStations(village), food) - CarriedLootOf(food));
 		}
 
 		/// <summary>

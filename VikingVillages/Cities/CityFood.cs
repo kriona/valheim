@@ -736,6 +736,40 @@ namespace VikingVillages
 		internal const string LoxPie = "LoxPie";
 
 		/// <summary>
+		/// What the Baker makes at the food preparation table for the ovens, by prefab name, and the food each bakes into
+		/// </summary>
+		internal static readonly Dictionary<string, string> Unbaked = new Dictionary<string, string>
+		{
+			{ "BreadDough", "Bread" },
+			{ "LoxPieUncooked", LoxPie }
+		};
+
+		/// <summary>
+		/// Counts the Chef's and Baker's foods under way in the city for its ledger, each once (see CityLedger.Brewing and
+		/// Coming) - what's waiting to be baked as the food it bakes into, and the food on the stations, carried to be put
+		/// away or lying about. Raw meat and flour are stock rather than food under way, so they aren't counted
+		/// </summary>
+		/// <param name="ledger">The ledger, with its chests counted, filled</param>
+		/// <param name="onStations">How many of each food are on the cooking stations and ovens, raw food as what it cooks
+		/// into, by prefab name</param>
+		/// <param name="outOfChests">How many of each item are on their way to a chest or station, or lying where they can be
+		/// picked up, by prefab name</param>
+		internal static void CountUnderWay(CityLedger ledger, Dictionary<string, int> onStations, Dictionary<string, int> outOfChests)
+		{
+			foreach (CityProfessions.Profession profession in Professions)
+			{
+				foreach (string food in Makes(profession))
+				{
+					CityLedger.Add(ledger.Coming, food, CityLedger.Get(onStations, food) + CityLedger.Get(outOfChests, food));
+				}
+			}
+			foreach (KeyValuePair<string, string> unbaked in Unbaked)
+			{
+				CityLedger.Add(ledger.Brewing, unbaked.Value, CityLedger.Get(ledger.Stored, unbaked.Key) + CityLedger.Get(outOfChests, unbaked.Key));
+			}
+		}
+
+		/// <summary>
 		/// Lists the foods a profession makes (see CITIES.md's Chef and Baker) - the Chef cooking lox and deer meat and
 		/// making onion soup, the Baker baking bread and lox meat pies and making Plains feasts from them. The list is
 		/// shared, so it's only read

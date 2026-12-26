@@ -438,6 +438,40 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that the Chef's and Baker's foods under way are counted once - unbaked food as what it bakes into, and
+		/// feasts and food on the stations or out of the chests - leaving out flour, raw meat, food in the chests already
+		/// and what the ledger counts as carried or lying but isn't on its way to a chest
+		/// </summary>
+		[Fact]
+		public void CountsFoodUnderWayOnce()
+		{
+			CityLedger ledger = new CityLedger();
+			ledger.Stored["LoxPieUncooked"] = 8;
+			ledger.Stored[CityFood.LoxPie] = 17;
+			ledger.Stored["BarleyFlour"] = 100;
+			ledger.Stored["LoxMeat"] = 400;
+			ledger.Carried["Bread"] = 30;
+			ledger.Lying["LoxPieUncooked"] = 5;
+			Dictionary<string, int> onStations = new Dictionary<string, int> { { CityFood.LoxPie, 4 }, { "CookedLoxMeat", 5 }, { "Coal", 1 } };
+			Dictionary<string, int> outOfChests = new Dictionary<string, int> { { CityFood.LoxPie, 6 }, { "LoxPieUncooked", 2 }, { "BreadDough", 10 }, { "BarleyFlour", 50 }, { "LoxMeat", 20 }, { CityFeasts.Item, 4 } };
+			CityFood.CountUnderWay(ledger, onStations, outOfChests);
+			Assert.Equal(new Dictionary<string, int> { { "Bread", 10 }, { CityFood.LoxPie, 10 } }, ledger.Brewing);
+			Assert.Equal(new Dictionary<string, int> { { CityFood.LoxPie, 10 }, { "CookedLoxMeat", 5 }, { CityFeasts.Item, 4 } }, ledger.Coming);
+		}
+
+		/// <summary>
+		/// Checks that the Baker's order for feasts closes once those it carries fill the chest
+		/// </summary>
+		[Fact]
+		public void MakesNoFeastsPastThoseCarried()
+		{
+			CityLedger ledger = new CityLedger();
+			ledger.Room[CityFeasts.Item] = 4;
+			CityFood.CountUnderWay(ledger, new Dictionary<string, int>(), new Dictionary<string, int> { { CityFeasts.Item, 4 } });
+			Assert.Equal(0, CityWorkOrders.MakeRoom(ledger, CityFeasts.Item, 4));
+		}
+
+		/// <summary>
 		/// Checks that a city wants as much lox meat as fills the Cookhouse's chest of it, and that only the Hunters hunt
 		/// for food while the Farmers and Farm Guards slaughter
 		/// </summary>

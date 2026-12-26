@@ -9,8 +9,8 @@ namespace VikingVillages
 	{
 		/// <summary>
 		/// Counts a city's ledger (see CityLedger) - its chests by whether food is delivered to them, what its loaded
-		/// vikings carry, what lies in it, what its quests out are bringing home, the meads under way in it, what it holds
-		/// back, how much of each foraged plant its chests keep, how much lox meat it's short and its food level
+		/// vikings carry, what lies in it, what its quests out are bringing home, the food and meads under way in it, what
+		/// it holds back, how much of each foraged plant its chests keep, how much lox meat it's short and its food level
 		/// </summary>
 		/// <param name="village">The city</param>
 		/// <param name="previous">The ledger it had before, whose food level it keeps while none of its vikings are loaded, or null</param>
@@ -31,8 +31,11 @@ namespace VikingVillages
 				}
 			}
 			int[] meadsPutAway = new int[CityBrewing.Meads.Length];
+			// What's carried as loot or lies about, for the food under way
+			Dictionary<string, int> outOfChests = new Dictionary<string, int>();
 			foreach (Character character in village.Vikings())
 			{
+				VillageLife life = ((character != null) ? character.GetComponent<VillageLife>() : null);
 				foreach (ItemDrop.ItemData item in CarriedBy(character as Humanoid))
 				{
 					if (item.m_dropPrefab != null && !VikingItems.IsProp(item))
@@ -44,6 +47,10 @@ namespace VikingVillages
 						{
 							meadsPutAway[mead] += item.m_stack;
 						}
+						if (BringsFood(life, item, name))
+						{
+							CityLedger.Add(outOfChests, name, item.m_stack);
+						}
 					}
 				}
 			}
@@ -51,7 +58,14 @@ namespace VikingVillages
 			{
 				if (drop != null && drop.m_nview != null && drop.m_nview.IsValid() && drop.m_itemData.m_dropPrefab != null && !drop.IsPiece() && village.OwnsPiece(drop.transform.position) && village.Contains(drop.transform.position))
 				{
-					CityLedger.Add(ledger.Lying, PrefabNames.Of(drop.m_itemData.m_dropPrefab), drop.m_itemData.m_stack);
+					string name = PrefabNames.Of(drop.m_itemData.m_dropPrefab);
+					CityLedger.Add(ledger.Lying, name, drop.m_itemData.m_stack);
+					// What every viking has given up on getting to isn't coming to a chest, nor is what's in a tombstone until
+					// it's taken out
+					if (!giveUps.GivenUp(drop.m_nview.GetZDO().m_uid, Time.time))
+					{
+						CityLedger.Add(outOfChests, name, drop.m_itemData.m_stack);
+					}
 				}
 			}
 			foreach (Container grave in LoadedGraves())
@@ -75,6 +89,7 @@ namespace VikingVillages
 				}
 			}
 			CityBrewing.CountUnderWay(ledger, CityBrewing.Fermenting(CityBrewing.Fermenters(village)), meadsPutAway, CityBrewing.PerBase());
+			CityFood.CountUnderWay(ledger, VillageCooking.FoodOnStations(village), outOfChests);
 			foreach (KeyValuePair<string, int> held in LookAtFields(village).Held)
 			{
 				CityLedger.Add(ledger.HeldBack, held.Key, held.Value);
@@ -100,6 +115,28 @@ namespace VikingVillages
 				ledger.FoodCount = previous.FoodCount;
 			}
 			return(ledger);
+		}
+
+		/// <summary>
+		/// Checks whether what a viking carries is loot on its way to one of the city's chests or stations, for counting
+		/// the food under way - not what it's away on the road with, delivers, sets out on a table or takes out of the city
+		/// (see Job.TakesElsewhere). Unbaked food counts wherever it's bound, since a cook takes it to the ovens
+		/// </summary>
+		/// <param name="life">The viking's life, or null</param>
+		/// <param name="item">The item it carries</param>
+		/// <param name="name">The item's prefab name</param>
+		/// <returns>True when it is - for a viking another game runs, whenever it's loot</returns>
+		private static bool BringsFood(VillageLife life, ItemDrop.ItemData item, string name)
+		{
+			if (!IsCarriedFor(item, CarryLoot))
+			{
+				return(false);
+			}
+			if (life == null || life.nview == null || !life.nview.IsValid() || !life.nview.IsOwner())
+			{
+				return(true);
+			}
+			return(!life.Travelling() && (CityFood.Unbaked.ContainsKey(name) || life.job == null || !life.job.TakesElsewhere(item)));
 		}
 
 		/// <summary>

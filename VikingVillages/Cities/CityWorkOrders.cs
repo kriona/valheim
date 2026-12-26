@@ -132,9 +132,9 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Works out how many of an item a Make order asks for - what its chest has room for less what's on the way, and
-		/// for a mead less what its bases and the fermenters are turning into, so the Chef, Baker and Brewer stock their
-		/// chests until they're full however many days of meals and mead the city has, and no further
+		/// Works out how many of an item a Make order asks for - what its chest has room for less what's on the way and
+		/// what the unbaked food, or for a mead its bases and the fermenters, turn into, so the Chef, Baker and Brewer
+		/// stock their chests until they're full however many days of meals and mead the city has, and no further
 		/// </summary>
 		/// <param name="ledger">The city's ledger</param>
 		/// <param name="made">The item's prefab name</param>
@@ -146,8 +146,8 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Counts how many of an item are made already and on their way to its chest - brought home by quests, and for a
-		/// mead also carried to be put away or lying about the city
+		/// Counts how many of an item are made already and on their way to its chest - brought home by quests, on the
+		/// cooking stations, carried to be put away or lying about the city
 		/// </summary>
 		/// <param name="ledger">The city's ledger</param>
 		/// <param name="made">The item's prefab name</param>
@@ -383,6 +383,25 @@ namespace VikingVillages
 			}
 			Order order = Find(ledger.Orders(), Kind.Make, made);
 			return(System.Math.Min(room, (order != null) ? order.Amount : 0));
+		}
+
+		/// <summary>
+		/// Works out how many more of a food a city's cook puts on its stations - what its chest has room for now, and once
+		/// the ledger has counted that chest, no more than the room it counted less what's on the way (see Arriving). What's
+		/// waiting to be baked doesn't count against it, as the Make order has it already and it's what goes on next
+		/// </summary>
+		/// <param name="ledger">The city's ledger, or null before it's counted</param>
+		/// <param name="made">The food's prefab name</param>
+		/// <param name="room">How many more of it its chest takes now, less what's on the stations and in the cook's hands,
+		/// or int.MaxValue with no chest loaded</param>
+		/// <returns>How many</returns>
+		internal static int CookRoom(CityLedger ledger, string made, int room)
+		{
+			if (ledger == null || !ledger.Room.TryGetValue(made, out int counted))
+			{
+				return(room);
+			}
+			return(System.Math.Min(room, counted - Arriving(ledger, made)));
 		}
 
 		/// <summary>

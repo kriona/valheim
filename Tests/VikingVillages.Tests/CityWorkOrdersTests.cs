@@ -338,6 +338,73 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that the Baker's order closes once the pies under way fill the chest, and that the unbaked ones are still
+		/// baked, up to the room past what's in the ovens, carried or lying about
+		/// </summary>
+		[Fact]
+		public void BakesWhatsMadeWithNoOrderOpen()
+		{
+			CityLedger ledger = Ledger();
+			ledger.Room[CityFood.LoxPie] = 10;
+			ledger.Brewing[CityFood.LoxPie] = 10;
+			Assert.Equal(0, CityWorkOrders.MakeRoom(ledger, CityFood.LoxPie, 10));
+			Assert.Equal(10, CityWorkOrders.CookRoom(ledger, CityFood.LoxPie, 10));
+			// A new ledger, since one keeps the orders it worked out
+			ledger = Ledger();
+			ledger.Room[CityFood.LoxPie] = 10;
+			ledger.Brewing[CityFood.LoxPie] = 4;
+			ledger.Coming[CityFood.LoxPie] = 6;
+			Assert.Equal(0, CityWorkOrders.MakeRoom(ledger, CityFood.LoxPie, 10));
+			Assert.Equal(4, CityWorkOrders.CookRoom(ledger, CityFood.LoxPie, 10));
+			// What went on since the ledger was counted
+			Assert.Equal(1, CityWorkOrders.CookRoom(ledger, CityFood.LoxPie, 1));
+			ledger.OnTheWay[CityFood.LoxPie] = 4;
+			Assert.Equal(0, CityWorkOrders.CookRoom(ledger, CityFood.LoxPie, 10));
+			Assert.Equal(10, CityWorkOrders.CookRoom(null, CityFood.LoxPie, 10));
+			Assert.Equal(10, CityWorkOrders.CookRoom(Ledger(), CityFood.LoxPie, 10));
+		}
+
+		/// <summary>
+		/// Checks that a Baker who carries all it bakes until the end of a long round makes no more pies than the chest
+		/// keeps, bakes each it made, and counts each once at every step
+		/// </summary>
+		[Fact]
+		public void BakesNoMoreThanTheChestKeeps()
+		{
+			int unbaked = 0;
+			int inOven = 0;
+			int carried = 0;
+			int made = 0;
+			for (int step = 0; step < 40; step++)
+			{
+				CityLedger ledger = Ledger();
+				ledger.Room[CityFood.LoxPie] = CityFeasts.PiesKept - 3;
+				CityFood.CountUnderWay(ledger, new Dictionary<string, int> { { CityFood.LoxPie, inOven } }, new Dictionary<string, int> { { CityFood.LoxPie, carried }, { "LoxPieUncooked", unbaked } });
+				int room = CityWorkOrders.MakeRoom(ledger, CityFood.LoxPie, CityFeasts.PiesKept - 3);
+				Assert.Equal(CityFeasts.PiesKept - 3 - made, room);
+				if (step % 4 == 0)
+				{
+					int batch = System.Math.Min(5, room);
+					unbaked += batch;
+					made += batch;
+				}
+				else if (step % 4 == 3)
+				{
+					carried += inOven;
+					inOven = 0;
+				}
+				else if (unbaked > 0 && CityWorkOrders.CookRoom(ledger, CityFood.LoxPie, CityFeasts.PiesKept - 3) > 0)
+				{
+					unbaked--;
+					inOven++;
+				}
+			}
+			Assert.Equal(CityFeasts.PiesKept - 3, made);
+			Assert.Equal(CityFeasts.PiesKept - 3, carried);
+			Assert.Equal(0, unbaked);
+		}
+
+		/// <summary>
 		/// Checks that the Merchant buys as many meals from players as bring the city back to 3 days, less those on the way,
 		/// only while food is low
 		/// </summary>

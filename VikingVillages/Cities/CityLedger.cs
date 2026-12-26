@@ -70,8 +70,9 @@ namespace VikingVillages
 		public readonly Dictionary<string, int> Room = new Dictionary<string, int>();
 
 		/// <summary>
-		/// For each mead the Brewer brews, how many are already under way to its chest from inside the city - those the
-		/// mead bases made and the Brewery's fermenters turn into, and those carried to be put away or lying about (see
+		/// For each food the Chef and Baker make and each mead the Brewer brews, how many are already under way to its
+		/// chest from inside the city - those the unbaked food, the mead bases made and the Brewery's fermenters turn
+		/// into, and those on the cooking stations, carried to be put away or lying about (see CityFood.CountUnderWay and
 		/// CityBrewing.CountUnderWay)
 		/// </summary>
 		public readonly Dictionary<string, int> Brewing = new Dictionary<string, int>();

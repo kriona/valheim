@@ -40,6 +40,7 @@ It counts:
 - What each city Viking carries, read from the inventory saved on their ZDO for Vikings other games run (`CarriedBy`)
 - What lies on the ground inside the city and in Vikings' tombstones there
 - What's on the way: what the city's quests are for and what a trip to a trader buys, and once a quest has set out, what its Vikings and the cart bring home
+- The Chef's and Baker's food under way in the city: the bread dough and unbaked pies as what they bake into, and the food on the stations, carried to be put away or lying about. Raw meat and flour aren't counted, nor is food being delivered, in a tombstone or lying where the Vikings have given up on getting to it (`CityFood.CountUnderWay`)
 - The meads under way in the city: those its mead bases and the Brewery's fermenters will make, and those carried to be put away or lying about. The meads Vikings carry to drink are left out (`CityBrewing.CountUnderWay`)
 - The hold-backs: what the fields take to plant and the Bakery's cloudberries
 - How much of each foraged plant and of wood its chests keep, how much deer meat its Hunters keep it stocked with, and how much lox meat it's short
@@ -77,7 +78,7 @@ Each order has:
 
 - The profession that takes it
 - An amount:
-  - Make: the room in the food's or mead's chest, less what's on the way, and for a mead less those under way in the city too. The cooks and the Brewer stock each food and mead until its chest is full, however many days of it the city has
+  - Make: the room in the food's or mead's chest, less what's on the way and under way in the city. The cooks and the Brewer stock each food and mead until its chest is full, however many days of it the city has
   - Deliver: what the households lack, up to what the chests it comes from hold past what they keep back
   - Fetch: the Cookhouse's room, up to what the farm's chests can spare past the planting. What the city's Vikings carry counts toward the planting
   - Stock: what the Bakery is short of, up to what the Cookhouse holds
@@ -91,7 +92,7 @@ Orders come from the ledger. They're not a queue that builds up. Every game work
 Each Viking still does the work with its own jobs, like delivering or cooking. The orders say:
 
 - When the Chef or Baker works late: while food is low, they have a Make order open and there's kitchen work they can do (`CityLateWork.KitchenWorkLeft`)
-- What the Chef or Baker makes, and how much: only a food with its Make order open, a batch of a meal no bigger than the order (`CityWorkOrders.MakeRoom`)
+- What the Chef or Baker makes, and how much: only a food with its Make order open, a batch of a meal no bigger than the order (`CityWorkOrders.MakeRoom`). The dough and unbaked pies already made, which the order has counted, are still baked while the chest has room for them (`CityWorkOrders.CookRoom`)
 - Which mead bases the Brewer makes: only those of a mead whose Make order asks for at least the 6 meads a base makes (`CityBrewing.BaseWanted`)
 - Which professions a Viking takes up for the day: those with orders open come first, after a Hunter or Forager the city's quests need while food is low (`CityDayWork.OrdersFirst` and `CityNeeds.QuestWork`). While food is very low, an Adventurer tries only Hunter and Farmer, Farmer first when the city is shorter of onions or barley than of lox or deer meat (`CityNeeds.FarmFirst`)
 - When a delivery can't wait for the end of work: an urgent Deliver order sends the deliverer out. The Baker leaves theirs to the Maintenance Worker while one is at work, and the Chef while the city has one

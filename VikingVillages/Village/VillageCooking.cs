@@ -567,6 +567,68 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Lists what's on a cooking station or oven, cooking or done - raw food as what it cooks into, and burnt food as
+		/// what it burnt to
+		/// </summary>
+		/// <param name="station">The station</param>
+		/// <returns>The prefab name of each piece, empty for a station that's gone</returns>
+		public static List<string> FoodOn(CookingStation station)
+		{
+			List<string> foods = new List<string>();
+			if (station == null || station.m_nview == null || !station.m_nview.IsValid())
+			{
+				return(foods);
+			}
+			for (int i = 0; i < station.m_slots.Length; i++)
+			{
+				station.GetSlot(i, out string item, out float _, out CookingStation.Status _, out bool _);
+				if (string.IsNullOrEmpty(item))
+				{
+					continue;
+				}
+				CookingStation.ItemConversion conversion = station.m_conversion.Find((CookingStation.ItemConversion found) => found.m_from != null && found.m_to != null && found.m_from.gameObject.name == item);
+				foods.Add((conversion != null) ? conversion.m_to.gameObject.name : item);
+			}
+			return(foods);
+		}
+
+		/// <summary>
+		/// How many of each food were on each village's stations when last counted, by prefab name, and the frame the
+		/// counts were started again in (see FoodOnStations)
+		/// </summary>
+		private static readonly Dictionary<Village, Dictionary<string, int>> stationFood = new Dictionary<Village, Dictionary<string, int>>();
+		private static int stationFoodAt = -1;
+
+		/// <summary>
+		/// Counts the food on a village's loaded cooking stations and ovens (see FoodOn), once a frame for each village,
+		/// since a cook weighs every raw food in the chests by it
+		/// </summary>
+		/// <param name="village">The village</param>
+		/// <returns>How many of each food, by prefab name, only read</returns>
+		public static Dictionary<string, int> FoodOnStations(Village village)
+		{
+			if (Time.frameCount != stationFoodAt)
+			{
+				stationFood.Clear();
+				stationFoodAt = Time.frameCount;
+			}
+			if (stationFood.TryGetValue(village, out Dictionary<string, int> counts))
+			{
+				return(counts);
+			}
+			counts = new Dictionary<string, int>();
+			stationFood[village] = counts;
+			foreach (StationSpot spot in ListStations(village))
+			{
+				foreach (string food in FoodOn(spot.Station))
+				{
+					CityLedger.Add(counts, food, 1);
+				}
+			}
+			return(counts);
+		}
+
+		/// <summary>
 		/// Puts raw food on a cooking station's next empty slot, the way a player does
 		/// </summary>
 		/// <param name="station">The station</param>

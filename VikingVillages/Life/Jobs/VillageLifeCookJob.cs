@@ -938,19 +938,9 @@ namespace VikingVillages
 				}
 				foreach (CookingStation station in stations)
 				{
-					if (station == null || station.m_nview == null || !station.m_nview.IsValid())
+					foreach (string food in VillageCooking.FoodOn(station))
 					{
-						continue;
-					}
-					for (int i = 0; i < station.m_slots.Length; i++)
-					{
-						station.GetSlot(i, out string item, out float _, out CookingStation.Status _, out bool _);
-						if (string.IsNullOrEmpty(item))
-						{
-							continue;
-						}
-						CookingStation.ItemConversion conversion = station.m_conversion.Find((CookingStation.ItemConversion found) => found.m_from != null && found.m_to != null && found.m_from.gameObject.name == item);
-						orders.Add(new CityWorkOrders.Order { Kind = CityWorkOrders.Kind.Make, Item = ((conversion != null) ? conversion.m_to.gameObject.name : item) });
+						orders.Add(new CityWorkOrders.Order { Kind = CityWorkOrders.Kind.Make, Item = food });
 					}
 				}
 			}
