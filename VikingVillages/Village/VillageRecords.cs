@@ -117,13 +117,13 @@ namespace VikingVillages
 		private const float MissingWantedFor = 10f;
 
 		/// <summary>
-		/// The time a frame spends working out villages' missing pieces again, in milliseconds (see UpdateScans) - a
-		/// city's take a few milliseconds in all, so they're spread over the frames after
+		/// The time a frame spends finding the pieces below full health and working out villages' missing pieces again, in
+		/// milliseconds (see UpdateScans) - a city's take a few milliseconds each, so they're spread over the frames after
 		/// </summary>
 		private const double ScanBudget = 0.5;
 
 		/// <summary>
-		/// How many noted pieces are checked between looks at the time a frame's scan has taken (see ScanStep)
+		/// How many pieces are checked between looks at the time a frame's scan has taken (see ScanStep and LookForWorn)
 		/// </summary>
 		private const int ScanCheckEvery = 256;
 
@@ -225,12 +225,28 @@ namespace VikingVillages
 		private static readonly Dictionary<ZDOID, KeyValuePair<float, List<WearNTear>>> damagedCache = new Dictionary<ZDOID, KeyValuePair<float, List<WearNTear>>>();
 
 		/// <summary>
-		/// Every building piece loaded that's below full health, whatever village it's in, and when they were found, by
-		/// Time.time - found once every DamagedInterval seconds for all the villages, which each pick theirs from it (see
-		/// FindDamaged), so the loaded pieces are gone through once rather than once for each village
+		/// Every building piece loaded that's below full health, whatever village it's in, when the look that found them
+		/// started and when they were last asked for, by Time.time - found every DamagedInterval seconds for all the
+		/// villages, which each pick theirs from it (see FindDamaged), so the loaded pieces are gone through once rather
+		/// than once for each village
 		/// </summary>
 		private static readonly List<WearNTear> worn = new List<WearNTear>();
 		private static float wornFound = float.MinValue;
+		private static float wornAsked = float.MinValue;
+
+		/// <summary>
+		/// The look for pieces below full health under way (see LookForWorn) - what it has found so far, when it started,
+		/// by Time.time, and how many of the loaded pieces it has left, or -1 with none under way
+		/// </summary>
+		private static readonly HashSet<WearNTear> wornSoFar = new HashSet<WearNTear>();
+		private static float wornLookStarted;
+		private static int wornLeft = -1;
+
+		/// <summary>
+		/// The oldest the pieces below full health may be when they're asked for, in seconds, before they're found again at
+		/// once, and how long after they were last asked for they're still found again as they grow old
+		/// </summary>
+		private const float WornMaxAge = 6f;
 
 		/// <summary>
 		/// A noted piece as it's written - its prefab, where it stood, its angles in degrees and the wood it takes to
@@ -597,13 +613,15 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Carries on working out villages' missing pieces and standing houses that are being worked out again, for up to
-		/// ScanBudget milliseconds of the frame, keeping each once it's done - dropping a scan whose village has unloaded,
-		/// whose noted pieces or houses have changed or that no one has asked about for MissingWantedFor seconds. Call it
-		/// every frame
+		/// Carries on finding the pieces below full health (see UpdateWorn), then working out villages' missing pieces and
+		/// standing houses that are being worked out again, for up to ScanBudget milliseconds of the frame in all, keeping
+		/// each once it's done - dropping a scan whose village has unloaded, whose noted pieces or houses have changed or
+		/// that no one has asked about for MissingWantedFor seconds. Call it every frame
 		/// </summary>
 		public static void UpdateScans()
 		{
+			long frameStart = System.Diagnostics.Stopwatch.GetTimestamp();
+			UpdateWorn(frameStart);
 			if (missingScans.Count == 0)
 			{
 				return;
@@ -620,7 +638,6 @@ namespace VikingVillages
 			{
 				return;
 			}
-			long frameStart = System.Diagnostics.Stopwatch.GetTimestamp();
 			foreach (MissingScan scan in runningScans)
 			{
 				if (OverBudget(frameStart, ScanBudget))
@@ -1490,6 +1507,9 @@ namespace VikingVillages
 			damagedCache.Clear();
 			worn.Clear();
 			wornFound = float.MinValue;
+			wornAsked = float.MinValue;
+			wornSoFar.Clear();
+			wornLeft = -1;
 			reportedMissing.Clear();
 		}
 
@@ -1538,30 +1558,85 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Gives every building piece loaded that's below full health (see worn), going through them all again once
-		/// DamagedInterval seconds have passed
+		/// Gives every building piece loaded that's below full health (see worn), as the last finished look found them -
+		/// going through them all at once when that's more than WornMaxAge seconds old, as when no one has asked for a while
 		/// </summary>
 		/// <returns>The pieces, some of which may since have been destroyed or repaired</returns>
 		private static List<WearNTear> Worn()
 		{
-			if (Time.time - wornFound < DamagedInterval)
+			wornAsked = Time.time;
+			if (Time.time - wornFound > WornMaxAge)
 			{
-				return(worn);
+				long start = PerfLog.Start();
+				StartWornLook();
+				LookForWorn(System.Diagnostics.Stopwatch.GetTimestamp(), double.MaxValue);
+				PerfLog.End(PerfLog.FindGroup, "worn pieces", start);
 			}
-			wornFound = Time.time;
-			worn.Clear();
-			long start = PerfLog.Start();
-			foreach (WearNTear wear in WearNTear.GetAllInstances())
+			return(worn);
+		}
+
+		/// <summary>
+		/// Finds the pieces below full health again every DamagedInterval seconds, over a run of frames, while someone has
+		/// asked for them in the last WornMaxAge seconds
+		/// </summary>
+		/// <param name="frameStart">When the frame's work on the scans started, as a Stopwatch timestamp</param>
+		private static void UpdateWorn(long frameStart)
+		{
+			if (wornLeft < 0)
 			{
+				if (Time.time - wornFound < DamagedInterval || Time.time - wornAsked > WornMaxAge)
+				{
+					return;
+				}
+				StartWornLook();
+			}
+			long start = PerfLog.Start();
+			LookForWorn(frameStart, ScanBudget);
+			PerfLog.End(PerfLog.ModGroup, "VillageRecords worn pieces", start);
+		}
+
+		/// <summary>
+		/// Starts looking through the loaded pieces for those below full health, dropping any look under way
+		/// </summary>
+		private static void StartWornLook()
+		{
+			wornSoFar.Clear();
+			wornLookStarted = Time.time;
+			wornLeft = WearNTear.GetAllInstances().Count;
+		}
+
+		/// <summary>
+		/// Carries on looking through the loaded pieces for those below full health, keeping what it found in worn once
+		/// it's done. It goes from the last piece to the first, as the game fills the place of a piece that's gone with its
+		/// last one and adds new ones at the end - so none loaded when it started is passed over, though one can be looked
+		/// at twice
+		/// </summary>
+		/// <param name="frameStart">When the frame's work on the scans started, as a Stopwatch timestamp</param>
+		/// <param name="budget">How long the frame's work on them may take, in milliseconds</param>
+		private static void LookForWorn(long frameStart, double budget)
+		{
+			List<WearNTear> loaded = WearNTear.GetAllInstances();
+			wornLeft = Mathf.Min(wornLeft, loaded.Count);
+			while (wornLeft > 0)
+			{
+				wornLeft--;
+				WearNTear wear = loaded[wornLeft];
 				// Something that wears with no Piece, like a fuling camp's lox ribs, is the world's own, never a building
 				// piece (see WoodCost)
 				if (wear != null && wear.m_piece != null && BelowFull(wear))
 				{
-					worn.Add(wear);
+					wornSoFar.Add(wear);
+				}
+				if (wornLeft % ScanCheckEvery == 0 && wornLeft > 0 && OverBudget(frameStart, budget))
+				{
+					return;
 				}
 			}
-			PerfLog.End(PerfLog.FindGroup, "worn pieces", start);
-			return(worn);
+			worn.Clear();
+			worn.AddRange(wornSoFar);
+			wornSoFar.Clear();
+			wornFound = wornLookStarted;
+			wornLeft = -1;
 		}
 
 		/// <summary>
