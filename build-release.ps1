@@ -1,15 +1,16 @@
 <#
 .SYNOPSIS
-Builds a mod in Release and packages it for GitHub Releases, Nexus Mods and Thunderstore, optionally publishing it
+Builds a mod in Release and packages it for GitHub Releases, Nexus Mods, Thunderstore and Hexium, optionally publishing it
 
 .DESCRIPTION
-Reads the version from the mod's Plugin.cs, builds it, runs its tests in Tests\<Mod>.Tests if it has any, and writes two
-zips:
+Reads the version from the mod's Plugin.cs, builds it, runs its tests in Tests\<Mod>.Tests if it has any, and writes
+three zips:
 - release\packages\<Mod>-<Version>.zip with the DLL at BepInEx\plugins\<Mod>\<Mod>.dll, for GitHub Releases, Nexus Mods
   and installing by hand
 - release\thunderstore\Kriona-<Mod>-<Version>.zip with the same DLL plus manifest.json, icon.png, README.md and
   CHANGELOG.md at its root. The README's images and links point at GitHub, and the manifest's description is the mod's
   description in the root README's table
+- release\hexium\Kriona-<Mod>-<Version>.zip, the same package with its README linking to the mods on Hexium
 
 It also runs build-bbcode.ps1 to write release\bbcode\<Mod>.bbcode for every mod. When a Thunderstore token is
 available, the manifest and icon are checked with Thunderstore's validators, unless Thunderstore already has the version.
@@ -19,23 +20,29 @@ available, the manifest and icon are checked with Thunderstore's validators, unl
   version's section of CHANGELOG.md as the notes, then the mod's older releases are removed, keeping their tags, and its
   "Mod: <Mod>" issue label is created if there isn't one
 - Thunderstore - the Thunderstore zip, with the categories in <Mod>\thunderstore-categories.txt plus the shared ones below
+- Hexium - the Hexium zip, with the tags in <Mod>\hexium-tags.txt plus the shared ones below, which are set again even
+  when Hexium already has the version
 - Nexus Mods - the zip as a new version of the mod's main file, replacing the old one, with the changelog section added,
   then every mod's summary and description pushed when they've changed
 
-Secrets come from THUNDERSTORE_TOKEN and NEXUS_API_KEY in the environment or the gitignored .env file. Everything that
-can be checked - secrets, changelog, categories and Nexus Mods IDs - is checked before anything is published
+Secrets come from THUNDERSTORE_TOKEN, HEXIUM_TOKEN and NEXUS_API_KEY in the environment or the gitignored .env file.
+Everything that can be checked - secrets, changelog, categories, tags and Nexus Mods IDs - is checked before anything is
+published
 
 .PARAMETER mod
 The mod's folder name, e.g. ModName
 
 .PARAMETER publish
-Publishes to GitHub, Thunderstore and Nexus Mods after packaging - the current commit must already be pushed
+Publishes to GitHub, Thunderstore, Hexium and Nexus Mods after packaging - the current commit must already be pushed
 
 .PARAMETER gitHubOnly
-Publishes to GitHub only - needs neither secret
+Publishes to GitHub only - needs none of the secrets
 
 .PARAMETER thunderstoreOnly
 Publishes to Thunderstore only, with no GitHub release
+
+.PARAMETER hexiumOnly
+Publishes to Hexium only, with no GitHub release
 
 .PARAMETER nexusOnly
 Publishes to Nexus Mods only, with no GitHub release
@@ -55,6 +62,7 @@ param(
 	[switch]$publish,
 	[switch]$gitHubOnly,
 	[switch]$thunderstoreOnly,
+	[switch]$hexiumOnly,
 	[switch]$nexusOnly
 )
 
@@ -68,11 +76,16 @@ $bepInExPack = 'denikson-BepInExPack_Valheim-5.4.2360'
 # Added to every mod's own categories - when a new game update comes out, change the update's category here and on the
 # packages already uploaded under "Manage Package"
 $sharedCategories = @('deep-north-update', 'ai-generated')
+# The Hexium team every package belongs to, and the tags added to every mod's own - Hexium has no tag for AI
+$hexiumTeam = 'Kriona'
+$hexiumCommunity = 'valheim'
+$sharedHexiumTags = @('Open Source', 'Valheim 1.0')
 # The color of every mod's "Mod: <Mod>" issue label
 $gitHubLabelColor = 'C49A6C'
 
 . (Join-Path $PSScriptRoot 'release-common.ps1')
 . (Join-Path $PSScriptRoot 'release-thunderstore.ps1')
+. (Join-Path $PSScriptRoot 'release-hexium.ps1')
 . (Join-Path $PSScriptRoot 'release-nexus.ps1')
 
 <#
@@ -167,6 +180,57 @@ function Add-ZipText([System.IO.Compression.ZipArchive]$zip, [string]$entryName,
 
 <#
 .SYNOPSIS
+Writes a mod's Thunderstore or Hexium package, replacing the zip if it exists
+
+.PARAMETER zipPath
+Path of the zip to write
+
+.PARAMETER manifest
+The manifest's JSON text
+
+.PARAMETER readme
+The package README's text
+
+.PARAMETER iconFile
+Path to icon.png
+
+.PARAMETER changelogFile
+Path to CHANGELOG.md, which is left out when it doesn't exist
+
+.PARAMETER dll
+Path to the mod's DLL
+
+.PARAMETER dllEntry
+The DLL's path in the zip
+#>
+function New-PackageZip([string]$zipPath, [string]$manifest, [string]$readme, [string]$iconFile, [string]$changelogFile, [string]$dll, [string]$dllEntry)
+{
+	New-Item -ItemType Directory -Force (Split-Path $zipPath) | Out-Null
+	if (Test-Path $zipPath)
+	{
+		Remove-Item $zipPath
+	}
+	$zip = [System.IO.Compression.ZipFile]::Open($zipPath, 'Create')
+	try
+	{
+		Add-ZipText $zip 'manifest.json' $manifest
+		Add-ZipText $zip 'README.md' $readme
+		[System.IO.Compression.ZipFileExtensions]::CreateEntryFromFile($zip, $iconFile, 'icon.png') | Out-Null
+		if (Test-Path $changelogFile)
+		{
+			Add-ZipText $zip 'CHANGELOG.md' ([IO.File]::ReadAllText($changelogFile))
+		}
+		[System.IO.Compression.ZipFileExtensions]::CreateEntryFromFile($zip, $dll, $dllEntry) | Out-Null
+	}
+	finally
+	{
+		$zip.Dispose()
+	}
+	Write-Host ('Packaged ' + $zipPath)
+}
+
+<#
+.SYNOPSIS
 Checks whether a GitHub release exists for a tag
 
 .PARAMETER tag
@@ -231,13 +295,14 @@ function Add-GitHubLabel([string]$mod)
 	}
 }
 
-$onlyCount = @($gitHubOnly, $thunderstoreOnly, $nexusOnly | Where-Object { $_ }).Count
+$onlyCount = @($gitHubOnly, $thunderstoreOnly, $hexiumOnly, $nexusOnly | Where-Object { $_ }).Count
 if ($onlyCount -gt 1)
 {
-	throw '-GitHubOnly, -ThunderstoreOnly and -NexusOnly can''t be used together - use -Publish for every site'
+	throw '-GitHubOnly, -ThunderstoreOnly, -HexiumOnly and -NexusOnly can''t be used together - use -Publish for every site'
 }
 $toGitHub = (($publish -and $onlyCount -eq 0) -or $gitHubOnly)
 $toThunderstore = (($publish -and $onlyCount -eq 0) -or $thunderstoreOnly)
+$toHexium = (($publish -and $onlyCount -eq 0) -or $hexiumOnly)
 $toNexus = (($publish -and $onlyCount -eq 0) -or $nexusOnly)
 
 $root = $PSScriptRoot
@@ -281,6 +346,15 @@ if ($toThunderstore -and $thunderstoreToken -eq '')
 {
 	throw 'THUNDERSTORE_TOKEN is not set in the environment or .env'
 }
+$hexiumToken = ''
+if ($toHexium)
+{
+	$hexiumToken = Get-Secret $root 'HEXIUM_TOKEN'
+	if ($hexiumToken -eq '')
+	{
+		throw 'HEXIUM_TOKEN is not set in the environment or .env'
+	}
+}
 $nexusApiKey = ''
 if ($toNexus)
 {
@@ -298,6 +372,13 @@ $categories = @()
 if ($toThunderstore)
 {
 	$categories = Get-ThunderstoreCategories (Join-Path $modDir 'thunderstore-categories.txt') $sharedCategories $thunderstoreCommunity
+}
+$hexiumTags = $null
+$hexiumHasVersion = $false
+if ($toHexium)
+{
+	$hexiumTags = Get-HexiumTags (Join-Path $modDir 'hexium-tags.txt') $sharedHexiumTags $hexiumCommunity
+	$hexiumHasVersion = Test-HexiumVersion $hexiumToken $hexiumTeam $mod $version
 }
 
 dotnet build $project -c Release
@@ -340,37 +421,20 @@ finally
 }
 Write-Host ('Packaged ' + $zipPath)
 
-# The Thunderstore zip is kept apart from the other one, so extracting that one into the Valheim folder by hand doesn't
-# leave a manifest, icon and README there
+# The Thunderstore and Hexium zips are kept apart from the other one, so extracting that one into the Valheim folder by
+# hand doesn't leave a manifest, icon and README there
 $rawUrl = 'https://raw.githubusercontent.com/' + $gitHub.Owner + '/' + $gitHub.Repo + '/main/' + $mod
 $treeUrl = 'https://github.com/' + $gitHub.Owner + '/' + $gitHub.Repo + '/tree/main/' + $mod
 $teamUrl = 'https://thunderstore.io/c/' + $thunderstoreCommunity + '/p/' + $thunderstoreTeam + '/'
 $manifest = New-ThunderstoreManifest $mod $version $treeUrl $modEntry.Description @($bepInExPack)
-$readme = Convert-ThunderstoreReadme (Join-Path $modDir 'README.md') $rawUrl $treeUrl $teamUrl (Get-ModIssuesUrl $gitHub $mod) $modEntry.NexusUrl
-$thunderstoreDir = Join-Path $root 'release\thunderstore'
-New-Item -ItemType Directory -Force $thunderstoreDir | Out-Null
-$thunderstoreZipPath = Join-Path $thunderstoreDir ($thunderstoreTeam + '-' + $mod + '-' + $version + '.zip')
-if (Test-Path $thunderstoreZipPath)
-{
-	Remove-Item $thunderstoreZipPath
-}
-$zip = [System.IO.Compression.ZipFile]::Open($thunderstoreZipPath, 'Create')
-try
-{
-	Add-ZipText $zip 'manifest.json' $manifest
-	Add-ZipText $zip 'README.md' $readme
-	[System.IO.Compression.ZipFileExtensions]::CreateEntryFromFile($zip, $iconFile, 'icon.png') | Out-Null
-	if (Test-Path $changelogFile)
-	{
-		Add-ZipText $zip 'CHANGELOG.md' ([IO.File]::ReadAllText($changelogFile))
-	}
-	[System.IO.Compression.ZipFileExtensions]::CreateEntryFromFile($zip, $dll, $dllEntry) | Out-Null
-}
-finally
-{
-	$zip.Dispose()
-}
-Write-Host ('Packaged ' + $thunderstoreZipPath)
+$readmeFile = Join-Path $modDir 'README.md'
+$issuesUrl = Get-ModIssuesUrl $gitHub $mod
+$readme = Convert-PackageReadme $readmeFile $rawUrl $treeUrl 'Thunderstore' $teamUrl $issuesUrl $modEntry.NexusUrl
+$thunderstoreZipPath = Join-Path $root ('release\thunderstore\' + $thunderstoreTeam + '-' + $mod + '-' + $version + '.zip')
+New-PackageZip $thunderstoreZipPath $manifest $readme $iconFile $changelogFile $dll $dllEntry
+$hexiumReadme = Convert-PackageReadme $readmeFile $rawUrl $treeUrl 'Hexium' ($hexiumUrl + 'teams/' + $hexiumTeam) $issuesUrl $modEntry.NexusUrl
+$hexiumZipPath = Join-Path $root ('release\hexium\' + $hexiumTeam + '-' + $mod + '-' + $version + '.zip')
+New-PackageZip $hexiumZipPath $manifest $hexiumReadme $iconFile $changelogFile $dll $dllEntry
 
 # Thunderstore's validator rejects a manifest for a version it already has, so a repeated run skips the check
 $thunderstoreHasVersion = $false
@@ -390,7 +454,7 @@ if ($thunderstoreToken -ne '')
 
 & (Join-Path $root 'build-bbcode.ps1')
 
-if (-not ($toGitHub -or $toThunderstore -or $toNexus))
+if (-not ($toGitHub -or $toThunderstore -or $toHexium -or $toNexus))
 {
 	return
 }
@@ -466,6 +530,25 @@ if ($toThunderstore)
 		$downloadUrl = Publish-ThunderstorePackage $thunderstoreToken $thunderstoreZipPath $thunderstoreTeam $thunderstoreCommunity $categories
 		Write-Host ('Published to Thunderstore: ' + $downloadUrl)
 	}
+}
+
+if ($toHexium)
+{
+	if ($hexiumHasVersion)
+	{
+		Write-Host ('Hexium already has ' + $hexiumTeam + '-' + $mod + '-' + $version + ', skipping the upload')
+	}
+	else
+	{
+		$hidden = Publish-HexiumPackage $hexiumToken $hexiumZipPath $hexiumTeam $hexiumCommunity $hexiumTags.Tags
+		Write-Host ('Published to Hexium: ' + $hexiumUrl + 'mods/' + $hexiumTeam + '/' + $mod)
+		if ($hidden)
+		{
+			Write-Host 'Hexium is keeping it hidden for now, e.g. until it has been scanned'
+		}
+	}
+	Set-HexiumMetadata $hexiumToken $hexiumTeam $mod $hexiumTags
+	Write-Host ('Set the tags of ' + $mod + ' on Hexium')
 }
 
 if ($toNexus)

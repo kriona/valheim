@@ -1,0 +1,4 @@
+Client-only
+Armor
+Equipment
+Quality of Life
