@@ -84,6 +84,45 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// How many pieces a city's cook carries for the chests by its stations before it puts them away partway through
+		/// a round, so it isn't at the chests for every piece
+		/// </summary>
+		internal const int StowMidRoundLeast = 10;
+
+		/// <summary>
+		/// Checks whether a city's cook puts what it carries away while its food cooks, before it looks for another meal
+		/// to make - in a round that goes on past one load of its stations, as the Baker's does while the dough it makes
+		/// keeps the ovens full, and with enough to put away. What it baked is then in the chests for its next meal
+		/// </summary>
+		/// <param name="putOn">How many pieces it has put on its stations this round</param>
+		/// <param name="slots">How many pieces its stations hold</param>
+		/// <param name="stowable">How many pieces it carries that the chests by its stations have room for</param>
+		/// <returns>True when it does</returns>
+		internal static bool StowsMidRound(int putOn, int slots, int stowable)
+		{
+			return(putOn > slots && stowable >= StowMidRoundLeast);
+		}
+
+		/// <summary>
+		/// How long a trip to put food away partway through a round goes on with done food on the stations, in seconds -
+		/// well under the time food takes to burn once it's done
+		/// </summary>
+		internal const float StowTripMost = 10f;
+
+		/// <summary>
+		/// Checks whether a cook leaves a trip to put food away for the done food on its stations - only partway through a
+		/// round, and only a trip that has taken long, so food coming off a piece at a time doesn't keep turning it back
+		/// </summary>
+		/// <param name="midRound">Whether it's partway through a round</param>
+		/// <param name="done">Whether done food is on its stations</param>
+		/// <param name="seconds">How long it has been on the trip, in seconds</param>
+		/// <returns>True when it does</returns>
+		internal static bool LeavesStow(bool midRound, bool done, float seconds)
+		{
+			return(midRound && done && seconds >= StowTripMost);
+		}
+
+		/// <summary>
 		/// Checks whether a city's cook that has emptied its stations lets the look for work hand it a delivery, a fetch
 		/// from the farm or an oven to fuel before it fetches more raw food (see FindCookBreakWork) - once a round, after
 		/// taking food off, and after each meal made ahead of cooking, and not with a meal under way
@@ -208,9 +247,10 @@ namespace VikingVillages
 		/// village's chests while they have room once nothing on them is cooking, waiting by them while it cooks, and
 		/// taking off what's done, coal included, to put away - or only taking off what's done, for a viking pulled off
 		/// other work. A city's cook makes a meal at the cauldron or food preparation table while its food cooks, from
-		/// the chests by its stations, puts what it carries in those chests between rounds, and lets a delivery, a fetch
-		/// from the farm or an oven to fuel that has come due take over then (see BetweenRounds). While the city is short
-		/// of the meal next to what it cooks, it makes the meal ahead of cooking more (see StartMealAhead)
+		/// the chests by its stations, puts what it carries in those chests between rounds or partway through a long one
+		/// (see StowsMidRound), and between rounds lets a delivery, a fetch from the farm or an oven to fuel that has come
+		/// due take over (see BetweenRounds). While the city is short of the meal next to what it cooks, it makes the meal
+		/// ahead of cooking more (see StartMealAhead)
 		/// </summary>
 		private class CookJob : Job
 		{
@@ -275,14 +315,22 @@ namespace VikingVillages
 			private int mealsAhead;
 
 			/// <summary>
-			/// For a city's cook between rounds, the chest it takes something it carries to and the item (see StartStow),
-			/// whether it has looked for one since it last took food off, and whether it has let the look for work in
-			/// since then (see CookBreaksRound)
+			/// The chest a city's cook takes something it carries to and the item (see StartStow), whether it has looked for
+			/// one since it last took food off, and whether it has let the look for work in since then (see CookBreaksRound)
 			/// </summary>
 			private Container stowChest;
 			private ItemDrop.ItemData stowItem;
 			private bool stowLooked;
 			private bool breakAsked;
+
+			/// <summary>
+			/// Whether a city's cook is putting what it carries away partway through a round (see StowMidRound), when it set
+			/// off for the chest it's going to, and when it may next start after leaving a trip for done food (see
+			/// LeavesStow), by Time.time
+			/// </summary>
+			private bool stowsMidRound;
+			private float stowFrom;
+			private float nextStowMidRound;
 
 			/// <summary>
 			/// Whether a city's cook is between rounds on its stations, for the look for work to hand it a delivery, a
@@ -430,10 +478,11 @@ namespace VikingVillages
 			/// Fetches raw food from a chest when it carries none and nothing on its stations is cooking (see FetchesRaw), as
 			/// much as its stations have room for, puts it on them a piece at a time, waits while it cooks and takes off
 			/// what's done - done food first, before it burns. A city's cook makes a meal while its food cooks (see
-			/// WorkOnSideMeal), and between rounds puts what it carries in a chest by its stations (see StartStow) and
-			/// lets a delivery, a fetch from the farm or an oven to fuel take over (see CookBreaksRound), then makes a meal
-			/// the city is short of ahead of fetching more (see StartMealAhead). A station it can't get to it leaves alone for
-			/// a while, cooking on at the others (see DropStation)
+			/// WorkOnSideMeal), and between rounds, or partway through a long one, puts what it carries in a chest by its
+			/// stations (see StartStow and StowMidRound). Between rounds it also lets a delivery, a fetch from the farm or an
+			/// oven to fuel take over (see CookBreaksRound), then makes a meal the city is short of ahead of fetching more
+			/// (see StartMealAhead). A station it can't get to it leaves alone for a while, cooking on at the others (see
+			/// DropStation)
 			/// </summary>
 			/// <param name="dt">Seconds since the AI's last update</param>
 			/// <returns>True once nothing is left to cook or take off and no meal is under way, or it can't get to any of
@@ -516,6 +565,7 @@ namespace VikingVillages
 					{
 						// Between rounds, a city's cook first puts what it carries in the chests by its stations, so the
 						// deliveries and the room its foods' chests have count it
+						stowsMidRound = false;
 						if (StartStow())
 						{
 							roundPart = CookRoundPart.Stow;
@@ -768,18 +818,23 @@ namespace VikingVillages
 			/// <summary>
 			/// Works on the meal a city's cook makes while its food cooks, looking for one when it has none (see
 			/// FindMealWork), at the station and from the chests by its stations, which keep it near them for when the food
-			/// is done
+			/// is done. In a long round it first puts away what it carries, so the look counts it (see StowMidRound)
 			/// </summary>
 			/// <param name="dt">Seconds since the AI's last update</param>
-			/// <returns>True while a meal is under way, false when it found none or the meal is done</returns>
+			/// <returns>True while a meal is under way or it sets off to put food away, false when it found no meal or the
+			/// meal is done</returns>
 			private bool WorkOnSideMeal(float dt)
 			{
 				if (sideMeal == null)
 				{
 					// The look for a meal goes through every recipe and chest, so it waits out the time between looks
-					if (Time.time < life.nextMealCheck)
+					if (!stowsMidRound && Time.time < life.nextMealCheck)
 					{
 						return(false);
+					}
+					if (StowMidRound())
+					{
+						return(true);
 					}
 					sideMeal = life.FindMealWork(life.CookChestsNear(stations[0].transform.position));
 					if (sideMeal == null)
@@ -818,8 +873,101 @@ namespace VikingVillages
 			}
 
 			/// <summary>
-			/// Looks once a round for something a city's cook carries as loot that a chest by its stations takes - the
-			/// cooked food it took off, the meals it made, coal - and sets off to put it there
+			/// Has a city's cook put away what it carries partway through a long round (see StowsMidRound), a stack at a
+			/// time until the chests by its stations take no more of it, seeing to done food between stacks
+			/// </summary>
+			/// <returns>True when it sets off for a chest</returns>
+			private bool StowMidRound()
+			{
+				if (life.village == null || !life.village.IsCity())
+				{
+					return(false);
+				}
+				if (!stowsMidRound)
+				{
+					int slots = 0;
+					foreach (CookingStation cooker in stations)
+					{
+						slots += cooker.m_slots.Length;
+					}
+					int loaded = putOn - roundPutOn;
+					if (Time.time < nextStowMidRound || loaded <= slots || !StowsMidRound(loaded, slots, Stowable()))
+					{
+						return(false);
+					}
+					stowsMidRound = true;
+					stowLooked = false;
+				}
+				if (StartStow())
+				{
+					return(true);
+				}
+				TestLog.Count("Food put away partway through a cook's round, by how it went", "put away what the chests took");
+				// Between rounds it looks afresh, for the raw food left out here too
+				stowsMidRound = false;
+				stowLooked = false;
+				return(false);
+			}
+
+			/// <summary>
+			/// Finds the chest by its stations a city's cook puts something it carries in - none for what isn't loot, and
+			/// partway through a round none for raw food, which goes on its stations next
+			/// </summary>
+			/// <param name="item">The item it carries</param>
+			/// <param name="midRound">Whether it's partway through a round</param>
+			/// <returns>The chest, or null when none by its stations takes any of it</returns>
+			private Container StowChestFor(ItemDrop.ItemData item, bool midRound)
+			{
+				if (!IsCarriedFor(item, CarryLoot) || (midRound && TakesElsewhere(item)))
+				{
+					return(null);
+				}
+				Container to = life.FindChestFor(item);
+				return((to != null && Vector3.Distance(to.transform.position, stations[0].transform.position) <= CookChestReach) ? to : null);
+			}
+
+			/// <summary>
+			/// Counts the pieces a city's cook carries that the chests by its stations have room for, leaving out raw food
+			/// </summary>
+			/// <returns>How many</returns>
+			private int Stowable()
+			{
+				List<Container> chests = life.UsableChests();
+				Dictionary<string, int> carried = new Dictionary<string, int>();
+				Dictionary<string, int> room = new Dictionary<string, int>();
+				foreach (ItemDrop.ItemData item in life.humanoid.GetInventory().GetAllItems())
+				{
+					string name = PrefabNames.Of(item);
+					if (name == null)
+					{
+						continue;
+					}
+					if (!room.ContainsKey(name))
+					{
+						Container to = StowChestFor(item, true);
+						if (to == null)
+						{
+							continue;
+						}
+						room[name] = ChestRoom(to, item, chests);
+					}
+					if (IsCarriedFor(item, CarryLoot))
+					{
+						CityLedger.Add(carried, name, item.m_stack);
+					}
+				}
+				int total = 0;
+				foreach (KeyValuePair<string, int> entry in carried)
+				{
+					total += Mathf.Min(entry.Value, room[entry.Key]);
+				}
+				return(total);
+			}
+
+			/// <summary>
+			/// Looks for something a city's cook carries as loot that a chest by its stations takes - the cooked food it took
+			/// off, the meals it made, coal - and sets off to put it there, once until it next takes food off or puts
+			/// something away. Partway through a round it keeps the raw food for its stations (see StowMidRound)
 			/// </summary>
 			/// <returns>True when it sets off</returns>
 			private bool StartStow()
@@ -829,18 +977,14 @@ namespace VikingVillages
 					return(false);
 				}
 				stowLooked = true;
-				Vector3 at = stations[0].transform.position;
 				foreach (ItemDrop.ItemData item in life.humanoid.GetInventory().GetAllItems())
 				{
-					if (!IsCarriedFor(item, CarryLoot))
-					{
-						continue;
-					}
-					Container to = life.FindChestFor(item);
-					if (to != null && Vector3.Distance(to.transform.position, at) <= CookChestReach)
+					Container to = StowChestFor(item, stowsMidRound);
+					if (to != null)
 					{
 						stowChest = to;
 						stowItem = item;
+						stowFrom = Time.time;
 						actAt = -1f;
 						return(true);
 					}
@@ -850,12 +994,23 @@ namespace VikingVillages
 
 			/// <summary>
 			/// Walks to the chest it puts what it carries in (see StartStow), opens it and puts it in, then looks again for
-			/// more to put away - leaving a chest it can't get to alone
+			/// more to put away - leaving a chest it can't get to alone, and partway through a round leaving a long trip for
+			/// the done food on its stations (see LeavesStow)
 			/// </summary>
 			/// <param name="dt">Seconds since the AI's last update</param>
 			/// <returns>False, so the job goes on</returns>
 			private bool Stow(float dt)
 			{
+				if (LeavesStow(stowsMidRound, stations.Exists((CookingStation cooker) => cooker.HaveDoneItem()), Time.time - stowFrom))
+				{
+					stowChest = null;
+					stowsMidRound = false;
+					stowLooked = false;
+					actAt = -1f;
+					nextStowMidRound = Time.time + MealCheckInterval;
+					TestLog.Count("Food put away partway through a cook's round, by how it went", "left a long trip for done food");
+					return(false);
+				}
 				if (!life.Usable(stowChest) || !life.humanoid.GetInventory().ContainsItem(stowItem))
 				{
 					stowChest = null;

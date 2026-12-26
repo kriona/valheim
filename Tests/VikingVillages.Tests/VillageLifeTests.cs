@@ -2472,6 +2472,43 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that a city's cook puts food away partway through a round only once it has loaded its stations more than
+		/// once over and has enough the chests have room for
+		/// </summary>
+		/// <param name="putOn">How many pieces it has put on this round</param>
+		/// <param name="slots">How many its stations hold</param>
+		/// <param name="stowable">How many it carries that the chests have room for</param>
+		/// <param name="expected">Whether it puts them away</param>
+		[Theory]
+		[InlineData(9, 8, 10, true)]
+		[InlineData(80, 8, 84, true)]
+		[InlineData(8, 8, 40, false)]
+		[InlineData(80, 8, 9, false)]
+		[InlineData(80, 8, 0, false)]
+		public void CookStowsPartwayThroughALongRound(int putOn, int slots, int stowable, bool expected)
+		{
+			Assert.Equal(expected, VillageLife.StowsMidRound(putOn, slots, stowable));
+		}
+
+		/// <summary>
+		/// Checks that a cook leaves a trip to put food away for done food only partway through a round and once the trip
+		/// has taken long
+		/// </summary>
+		/// <param name="midRound">Whether it's partway through a round</param>
+		/// <param name="done">Whether done food is on its stations</param>
+		/// <param name="seconds">How long the trip has taken</param>
+		/// <param name="expected">Whether it leaves it</param>
+		[Theory]
+		[InlineData(true, true, VillageLife.StowTripMost, true)]
+		[InlineData(true, true, 3f, false)]
+		[InlineData(true, false, 30f, false)]
+		[InlineData(false, true, 30f, false)]
+		public void CookLeavesALongTripForDoneFood(bool midRound, bool done, float seconds, bool expected)
+		{
+			Assert.Equal(expected, VillageLife.LeavesStow(midRound, done, seconds));
+		}
+
+		/// <summary>
 		/// Checks that a city's cook lets other work take over between rounds only after taking food off or making a meal
 		/// ahead of cooking, with no meal under way, and once a round
 		/// </summary>
