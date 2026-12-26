@@ -44,6 +44,30 @@ namespace Subtitles.Tests
 		}
 
 		[Fact]
+		public void OnlyTheClosestTwoOfTheSameSoundAreShown()
+		{
+			SubtitleList list = new SubtitleList();
+			list.Add(Line("Wolf howling", new Vector3(-30f, 0f, 0f)), player, 0f, 6);
+			list.Add(Line("Boar grunting", new Vector3(0f, 0f, 50f)), player, 0f, 6);
+			list.Add(Line("Wolf howling", new Vector3(20f, 0f, 0f)), player, 1f, 6);
+			list.Add(Line("Wolf howling", new Vector3(0f, 0f, 10f)), player, 2f, 6);
+			Assert.Equal(new float[] { 50f, 20f, 10f }, list.Lines.Select((Subtitle line) => Vector3.Distance(player, line.Position)));
+			list.Add(Line("Wolf howling", new Vector3(0f, 0f, -40f)), player, 3f, 6);
+			Assert.Equal(new float[] { 50f, 20f, 10f }, list.Lines.Select((Subtitle line) => Vector3.Distance(player, line.Position)));
+		}
+
+		[Fact]
+		public void ASoundWithoutADirectionCountsAsTheClosest()
+		{
+			SubtitleList list = new SubtitleList();
+			list.Add(new Subtitle("Eating", SubtitleKind.General, Vector3.zero, false, 1f), player, 0f, 6);
+			list.Add(Line("Eating", new Vector3(-20f, 0f, 0f)), player, 0f, 6);
+			list.Add(Line("Eating", new Vector3(10f, 0f, 0f)), player, 0f, 6);
+			Assert.Equal(new bool[] { false, true }, list.Lines.Select((Subtitle line) => line.HasDirection));
+			Assert.Equal(110f, list.Lines[1].Position.x);
+		}
+
+		[Fact]
 		public void SoundsWithoutADirectionShareALineOnlyWithEachOther()
 		{
 			SubtitleList list = new SubtitleList();

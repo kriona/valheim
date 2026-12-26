@@ -15,6 +15,11 @@ namespace Subtitles
 		private const float SameDirection = 45f;
 
 		/// <summary>
+		/// The most lines of the same sound to show, the closest ones
+		/// </summary>
+		private const int MaxSame = 2;
+
+		/// <summary>
 		/// How long a line takes to fade out at the end, in seconds
 		/// </summary>
 		private const float FadeSeconds = 0.5f;
@@ -50,6 +55,10 @@ namespace Subtitles
 				}
 			}
 			lines.Add(line);
+			if (lines.FindAll((Subtitle other) => other.Text == line.Text).Count > MaxSame)
+			{
+				lines.RemoveAt(Farthest(line.Text, listener));
+			}
 			while (lines.Count > Mathf.Max(1, maxLines))
 			{
 				lines.RemoveAt(LeastImportant());
@@ -104,6 +113,33 @@ namespace Subtitles
 			Vector2 toA = new Vector2(a.Position.x - listener.x, a.Position.z - listener.z);
 			Vector2 toB = new Vector2(b.Position.x - listener.x, b.Position.z - listener.z);
 			return(Vector2.Angle(toA, toB) <= SameDirection);
+		}
+
+		/// <summary>
+		/// Finds the farthest line of a sound, the oldest of those as far away
+		/// </summary>
+		/// <param name="text">What the sound's lines say</param>
+		/// <param name="listener">Where the player hears them from</param>
+		/// <returns>The line's place in the list, or -1 when the sound has none</returns>
+		private int Farthest(string text, Vector3 listener)
+		{
+			int farthest = -1;
+			float most = -1f;
+			for (int i = 0; i < lines.Count; i++)
+			{
+				if (lines[i].Text != text)
+				{
+					continue;
+				}
+				// A sound with no direction comes from the player, wherever its object is
+				float distance = (lines[i].HasDirection ? Vector3.Distance(listener, lines[i].Position) : 0f);
+				if (distance > most)
+				{
+					most = distance;
+					farthest = i;
+				}
+			}
+			return(farthest);
 		}
 
 		/// <summary>

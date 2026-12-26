@@ -5,6 +5,7 @@ Shows subtitles for the sounds around you, like "Wolf howling", "Tree falling" o
 - An arrow points to where each sound came from - up is ahead of you and down is behind
 - The farther away the sound, the smaller its arrow
 - Quieter sounds are fainter
+- When the same sound comes from all around you, only the closest two are shown
 - Animals and enemies each have their own color
 - Your own actions, like swinging an axe, can be turned off
 - Turn subtitles on or off in the game's audio or accessibility settings
