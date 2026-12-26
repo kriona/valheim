@@ -37,8 +37,9 @@ namespace FlightOfTheValkyrie
 
 	/// <summary>
 	/// Shows a valkyrie with only her name, whether she's hungry, the prompt to talk to her unless she's angry with the
-	/// player and, once she's befriended or in debug mode, the prompt to open her pack - not whether she's wild or
-	/// tamed, since tamed only means she's willing to carry someone
+	/// player and, once she's befriended or in debug mode, the prompt to open her pack, and the prompt to journey to
+	/// Valhalla with the one from the end of the game (see ValkyrieJourney) - not whether she's wild or tamed, since tamed
+	/// only means she's willing to carry someone
 	/// </summary>
 	[HarmonyPatch(typeof(Tameable), nameof(Tameable.GetHoverText))]
 	[HarmonyPriority(Priority.Last)]
@@ -61,7 +62,7 @@ namespace FlightOfTheValkyrie
 			{
 				__result += "\n" + Localization.instance.Localize("[<color=yellow><b>$KEY_Use</b></color>] Talk");
 			}
-			__result += ValkyriePackWindow.Prompt(__instance.m_character, Player.m_localPlayer);
+			__result += ValkyriePackWindow.Prompt(__instance.m_character, Player.m_localPlayer) + ValkyrieJourney.Prompt(__instance.m_character, Player.m_localPlayer);
 		}
 	}
 

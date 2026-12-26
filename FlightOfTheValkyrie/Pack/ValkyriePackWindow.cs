@@ -69,17 +69,27 @@ namespace FlightOfTheValkyrie
 			{
 				return(false);
 			}
-			Character hovered = player.GetHoverCreature();
-			// Behind her, what's looked at may be her seat rather than her body
-			if (hovered == null && player.GetHoverObject() != null)
-			{
-				hovered = player.GetHoverObject().GetComponentInParent<Character>();
-			}
+			Character hovered = LookedAt(player);
 			if (MayOpen(hovered, player))
 			{
 				target = hovered;
 			}
 			return(target != null);
+		}
+
+		/// <summary>
+		/// Finds the creature a player looks at - behind a valkyrie, what's looked at may be her seat rather than her body
+		/// </summary>
+		/// <param name="player">The player</param>
+		/// <returns>The creature, or null</returns>
+		public static Character LookedAt(Player player)
+		{
+			Character hovered = player.GetHoverCreature();
+			if (hovered == null && player.GetHoverObject() != null)
+			{
+				hovered = player.GetHoverObject().GetComponentInParent<Character>();
+			}
+			return(hovered);
 		}
 
 		/// <summary>

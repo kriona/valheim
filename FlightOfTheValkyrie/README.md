@@ -21,7 +21,7 @@ If you have a GitHub account, please write up issues on [GitHub](https://github.
 
 ## Controls
 
-Every control but I and fast travel is one of the game's own, so it follows however you've bound it - the keys here are the game's defaults.
+Every control but I, V and fast travel is one of the game's own, so it follows however you've bound it - the keys here are the game's defaults.
 
 Getting on and off:
 
@@ -30,6 +30,7 @@ Getting on and off:
 | Use, looking at her | E | Talks to her - the first time, she tells you her name. While she's angry with you, you can't |
 | Use, looking at her back | E | Gets on her, once she's befriended and while she isn't angry with you |
 | I, looking at her | I | Opens her inventory - her pack - beside yours, looking at her from in front or at her back from behind, once she's befriended and while she isn't angry with you. Both show it as "Inventory". I again closes it (see [Feeding](#feeding)) |
+| V, looking at the valkyrie from the end of the game | V | Journeys to Valhalla, ending the game |
 | Use, looking at nothing else | E | Gets you off her. Off her in the air more than 10 meters up, she catches you and carries you down (see [Riding](#riding)) |
 
 Riding her:
@@ -53,6 +54,7 @@ Let go of everything in the air and she hovers. Jump and attacking never get you
 
 - `fv_spawnvalkyrie [color] [amount]` spawns a valkyrie in the color named, and `spawn VikingValkyrie` one in a random color (see [Console Commands](#console-commands))
 - The `tame` command befriends her
+- The valkyrie at the end of the game is already befriended, so you can talk to her and fly her. If she dies, another takes her place
 - With Viking Villages, a traveling Viking from the Mistlands sometimes flies in on one (see [With Viking Villages](#with-viking-villages))
 - Each valkyrie is one of eight colors, picked at random as she's first spawned, each as likely: red, white, yellow, sky blue, pink, black, purple or orange, with every red of her body - the markings on her feathers and the rest - painted over in it
 - The game's own valkyries come in the same random colors: the one who brings you to the world, and the one at the end of the game, who keeps hers. The Fallen Valkyrie stays as she is

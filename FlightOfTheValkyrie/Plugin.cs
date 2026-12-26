@@ -33,14 +33,15 @@ namespace FlightOfTheValkyrie
 			watcher = new ConfigWatcher(Config, Logger, PluginName);
 			ConfigSync.Init(Config);
 			KeyClaims.Add(ValkyriePackWindow.InventoryKey, ValkyriePackWindow.KeyTaken);
+			KeyClaims.Add(ValkyrieJourney.JourneyKey, ValkyrieJourney.KeyTaken);
 			ModSwitch.Start(PluginGuid, ValkyrieSwitch.Changed);
 			Logger.LogInfo(PluginName + " " + PluginVersion + " loaded");
 		}
 
 		/// <summary>
 		/// Reads the config file again once it has been saved and shares or puts back the server's settings after a
-		/// change, and while the mod is on, opens and keeps up a valkyrie's pack (see ValkyriePackWindow) and flies a
-		/// valkyrie across the main menu (see MenuFlyover)
+		/// change, and while the mod is on, opens and keeps up a valkyrie's pack (see ValkyriePackWindow), starts the
+		/// journey to Valhalla (see ValkyrieJourney) and flies a valkyrie across the main menu (see MenuFlyover)
 		/// </summary>
 		private void Update()
 		{
@@ -51,6 +52,7 @@ namespace FlightOfTheValkyrie
 				return;
 			}
 			ValkyriePackWindow.Update();
+			ValkyrieJourney.Update();
 			MenuFlyover.Update();
 		}
 

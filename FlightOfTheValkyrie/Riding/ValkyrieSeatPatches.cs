@@ -33,9 +33,10 @@ namespace FlightOfTheValkyrie
 	}
 
 	/// <summary>
-	/// Shows a valkyrie's seat as the prompts to ride her and open her inventory, by her name as the local player knows
-	/// her and whether she's hungry, and nothing while she can't be ridden by them - but in debug mode, the prompt to open
-	/// her inventory, and the prompt to ride a befriended valkyrie angry with them, with "(Debug)" after it
+	/// Shows a valkyrie's seat as the prompts to ride her, open her inventory and journey to Valhalla with the one from
+	/// the end of the game, by her name as the local player knows her and whether she's hungry, and nothing while she
+	/// can't be ridden by them - but in debug mode, the prompt to open her inventory, and the prompt to ride a befriended
+	/// valkyrie angry with them, with "(Debug)" after it
 	/// </summary>
 	[HarmonyPatch(typeof(Sadle), nameof(Sadle.GetHoverText))]
 	internal static class ValkyrieSeatHoverPatch
@@ -63,7 +64,7 @@ namespace FlightOfTheValkyrie
 				return;
 			}
 			string debug = (ValkyrieSeat.CanMount(__instance.m_character, Player.m_localPlayer) ? "" : " (Debug)");
-			__result = talk.NameWithHunger() + "\n" + Localization.instance.Localize("[<color=yellow><b>$KEY_Use</b></color>] Ride") + debug + pack;
+			__result = talk.NameWithHunger() + "\n" + Localization.instance.Localize("[<color=yellow><b>$KEY_Use</b></color>] Ride") + debug + pack + ValkyrieJourney.Prompt(__instance.m_character, Player.m_localPlayer);
 		}
 	}
 }

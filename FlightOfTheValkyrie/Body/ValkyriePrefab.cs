@@ -23,6 +23,7 @@ namespace FlightOfTheValkyrie
 		/// The valkyrie's prefab name, which the game's spawn command takes
 		/// </summary>
 		public const string PrefabName = "VikingValkyrie";
+		public static readonly int PrefabHash = PrefabName.GetStableHashCode();
 
 		/// <summary>
 		/// The name she goes by, and a zombie risen from her too, with Zombie Apocalypse's zombie word in front
@@ -97,6 +98,12 @@ namespace FlightOfTheValkyrie
 		private static SoftReference<GameObject> temple;
 
 		/// <summary>
+		/// The game's ending, on the end credits valkyrie's prefab, once the valkyrie's prefab is built (see
+		/// ValkyrieJourney)
+		/// </summary>
+		public static EndCredits Ending { get; private set; }
+
+		/// <summary>
 		/// Adds the valkyrie's prefab, her corpse, her attacks and their effects to a world's prefabs, building them the
 		/// first time
 		/// </summary>
@@ -168,6 +175,7 @@ namespace FlightOfTheValkyrie
 				Plugin.Log.LogWarning("Couldn't build the valkyrie - the end credits valkyrie couldn't be found");
 				return(null);
 			}
+			Ending = endAnimator.GetComponent<EndCredits>();
 			AnimationClip fly = FindClip(introModel.GetComponent<Animator>(), "Fly");
 			AnimationClip glide = FindClip(introModel.GetComponent<Animator>(), "Glide");
 			AnimationClip idle = FindClip(endAnimator, "Idle");
@@ -260,6 +268,7 @@ namespace FlightOfTheValkyrie
 			valkyrie.AddComponent<ValkyriePack>();
 			valkyrie.AddComponent<ValkyrieFlight>();
 			valkyrie.AddComponent<ValkyrieColor>();
+			valkyrie.AddComponent<ValkyrieEnding>();
 			return(valkyrie);
 		}
 

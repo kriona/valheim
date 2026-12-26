@@ -62,6 +62,16 @@ namespace FlightOfTheValkyrie
 		}
 
 		/// <summary>
+		/// Checks whether an object is the game's own valkyrie at its end
+		/// </summary>
+		/// <param name="zdo">The object's ZDO</param>
+		/// <returns>True when it is</returns>
+		public static bool IsEndValkyrie(ZDO zdo)
+		{
+			return(zdo.GetPrefab() == EndHash);
+		}
+
+		/// <summary>
 		/// Finds her model, and on the client that spawns her, picks her color
 		/// </summary>
 		private void Awake()
