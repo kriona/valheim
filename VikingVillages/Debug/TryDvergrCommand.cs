@@ -82,22 +82,15 @@ namespace VikingVillages
 				args.Context.AddString("Usage: " + Command + " <" + string.Join("|", Words()) + ">");
 				return;
 			}
-			VillageLife life = Nearest(VillageLife.All, player);
+			VillageLife life = NearestDvergr(player);
 			if (life == null)
 			{
 				args.Context.AddString("No PC Dvergr within " + Reach.ToString("F0") + " meters - spawn one with vv_spawnviking mistlands dvergr");
 				return;
 			}
-			Component seat = null;
-			if (what == TryOut.Sit)
-			{
-				seat = Nearest(System.Array.FindAll(Object.FindObjectsByType<Chair>(FindObjectsSortMode.None), (Chair chair) => !chair.m_inShip && chair.m_attachPoint != null), player);
-			}
-			else if (what == TryOut.Sleep)
-			{
-				seat = Nearest(System.Array.FindAll(Object.FindObjectsByType<Bed>(FindObjectsSortMode.None), (Bed bed) => bed.m_spawnPoint != null), player);
-			}
-			if (seat == null && (what == TryOut.Sit || what == TryOut.Sleep))
+			bool seated = (what == TryOut.Sit || what == TryOut.Sleep);
+			TryOutSeat seat = (seated ? TryOutSeat.Nearest(what == TryOut.Sleep, player.transform.position, Reach) : null);
+			if (seated && seat == null)
 			{
 				args.Context.AddString("No " + ((what == TryOut.Sit) ? "chair" : "bed") + " within " + Reach.ToString("F0") + " meters");
 				return;
@@ -110,19 +103,17 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Finds the one of some components nearest the player, within Reach - of the vikings, only the PC Dvergr
+		/// Finds the PC Dvergr nearest the player, within Reach
 		/// </summary>
-		/// <typeparam name="T">The kind of component</typeparam>
-		/// <param name="all">The components</param>
 		/// <param name="player">The player</param>
 		/// <returns>The nearest, or null when there's none</returns>
-		private static T Nearest<T>(IEnumerable<T> all, Player player) where T : Component
+		private static VillageLife NearestDvergr(Player player)
 		{
-			T best = null;
+			VillageLife best = null;
 			float nearest = Reach;
-			foreach (T each in all)
+			foreach (VillageLife each in VillageLife.All)
 			{
-				if (each == null || (each is VillageLife && !PCDvergr.Is(each.GetComponent<ZNetView>().GetZDO())))
+				if (each == null || !PCDvergr.Is(each.GetComponent<ZNetView>().GetZDO()))
 				{
 					continue;
 				}

@@ -61,8 +61,8 @@ namespace VikingVillages
 		/// </summary>
 		/// <param name="what">What it does, or None to stop</param>
 		/// <param name="ahead">Where it walks, runs or swims to and back from</param>
-		/// <param name="seat">The chair it sits on or the bed it sleeps in, or null for anything else</param>
-		public void StartTryOut(TryOut what, Vector3 ahead, Component seat)
+		/// <param name="seat">The seat it sits on or the bed it sleeps in, or null for anything else</param>
+		public void StartTryOut(TryOut what, Vector3 ahead, TryOutSeat seat)
 		{
 			StopTryOut();
 			if (what == TryOut.None)
@@ -79,14 +79,14 @@ namespace VikingVillages
 			tryOutBack = false;
 			tryOutDrawn = false;
 			tryOutNext = Time.time + ((what == TryOut.Walk || what == TryOut.Run || what == TryOut.Swim) ? TryOutTurnAfter : 0f);
-			if (what == TryOut.Sit && seat is Chair chair)
+			if (what == TryOut.Sit && seat != null)
 			{
-				Attach(chair.m_attachPoint, chair.gameObject);
+				Attach(seat.Point, seat.Piece);
 				VikingPoses.SetChair(humanoid, true);
 			}
-			else if (what == TryOut.Sleep && seat is Bed bed)
+			else if (what == TryOut.Sleep && seat != null)
 			{
-				Attach(bed.m_spawnPoint, bed.gameObject);
+				Attach(seat.Point, seat.Piece);
 				VikingPoses.SetLying(humanoid, true);
 			}
 			else if (what == TryOut.Floor)

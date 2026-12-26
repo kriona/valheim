@@ -139,6 +139,20 @@ namespace VikingVillages.Tests
 		}
 
 		[Theory]
+		[InlineData("dvergrprops_chair", -0.125f)]
+		[InlineData("dvergrprops_stool", -0.08f)]
+		public void SitsOnTheDvergrsSeatsAsHighAsOnAChair(string prop, float height)
+		{
+			Assert.Equal(height, TryOutSeat.Seats[prop].y, 3);
+		}
+
+		[Fact]
+		public void LiesOnTopOfTheDvergrsBed()
+		{
+			Assert.Equal(0.44f, TryOutSeat.Beds["dvergrprops_bed"].y, 3);
+		}
+
+		[Theory]
 		[InlineData("")]
 		[InlineData(null)]
 		[InlineData("none")]
