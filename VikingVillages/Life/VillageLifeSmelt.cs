@@ -268,16 +268,17 @@ namespace VikingVillages
 		/// it could get when the chests run out or it can carry no more, and what it doesn't put in goes back in a chest.
 		/// A viking taking out what the station makes - a city's Baker at a windmill - then empties out what it holds
 		/// made with its empty switch and picks up what lies at its output, carrying it as loot for the chests. Grinding
-		/// and spinning go the same way, as a MillJob
+		/// and spinning go the same way, as a MillJob, which may go on to another station once it's done at one (see
+		/// NextStation)
 		/// </summary>
 		private class SmeltJob : Job
 		{
-			private readonly Smelter smelter;
-			private readonly string ore;
+			protected Smelter smelter;
+			protected readonly string ore;
 			private readonly int oreCount;
 			private readonly string fuel;
 			private readonly int fuelCount;
-			private readonly string made;
+			protected readonly string made;
 			private Container chest;
 			private bool fetching = true;
 
@@ -287,9 +288,14 @@ namespace VikingVillages
 			/// </summary>
 			private readonly bool fromGivers;
 			private HandOver giving;
-			private int oreAdded;
+			protected int oreAdded;
 			private int fuelAdded;
 			private bool emptied;
+
+			/// <summary>
+			/// Whether the viking couldn't get to the station it was last done at
+			/// </summary>
+			private bool unreached;
 			private float pickUntil = -1f;
 			private float actAt = -1f;
 			private float feedAt;
@@ -333,7 +339,7 @@ namespace VikingVillages
 			public override string Describe()
 			{
 				string at = ((smelter != null) ? Utils.GetPrefabName(smelter.gameObject) : "a smelter no longer loaded");
-				if (pickUntil >= 0f || (ore == null && fuel == null))
+				if (pickUntil >= 0f || (made != null && oreAdded >= oreCount))
 				{
 					return("Taking " + made + " out of " + at);
 				}
@@ -365,13 +371,61 @@ namespace VikingVillages
 			}
 
 			/// <summary>
+			/// Works at the smelter (see TickStation), then goes on to the next station when there's one (see NextStation)
+			/// </summary>
+			/// <param name="dt">Seconds since the AI's last update</param>
+			/// <returns>True once it's done at its last station</returns>
+			public override bool Tick(float dt)
+			{
+				unreached = false;
+				return(TickStation(dt) && !NextStation(unreached));
+			}
+
+			/// <summary>
+			/// Has the viking go on to another station once it's done at one (see GoOnTo) - never for a job with only the one
+			/// </summary>
+			/// <param name="couldNotReach">Whether it couldn't get to the one it's done at</param>
+			/// <returns>True when it goes on</returns>
+			protected virtual bool NextStation(bool couldNotReach)
+			{
+				return(false);
+			}
+
+			/// <summary>
+			/// Turns the job to another station the viking has claimed, letting go of the one it was at
+			/// </summary>
+			/// <param name="next">The station</param>
+			protected void GoOnTo(Smelter next)
+			{
+				if (smelter != null && smelter.m_nview != null)
+				{
+					life.ReleaseObject(smelter.m_nview);
+				}
+				smelter = next;
+				emptied = false;
+				pickUntil = -1f;
+				life.moveFailed = false;
+				nextRenew = Time.time + ClaimRenew;
+			}
+
+			/// <summary>
+			/// Notes whether the viking's walk to the station failed, for NextStation
+			/// </summary>
+			/// <returns>True when it did</returns>
+			private bool WalkFailed()
+			{
+				unreached = life.moveFailed;
+				return(unreached);
+			}
+
+			/// <summary>
 			/// Fetches the ore and fuel, then walks to the smelter and puts them in, then for a viking taking out what it
 			/// makes, empties it out and picks that up (see EmptyOut and PickUpMade)
 			/// </summary>
 			/// <param name="dt">Seconds since the AI's last update</param>
-			/// <returns>True once it has put in all it carries and taken out what it was to, or can't get to the smelter, or
-			/// it's dusk</returns>
-			public override bool Tick(float dt)
+			/// <returns>True once it has put in all it carries, or all a station it empties has room for, and taken out what
+			/// it was to, or can't get to the smelter, or it's dusk</returns>
+			private bool TickStation(float dt)
 			{
 				if (IsNight() || IsDusk() || smelter == null || smelter.m_nview == null || !smelter.m_nview.IsValid())
 				{
@@ -391,7 +445,10 @@ namespace VikingVillages
 					fetching = false;
 				}
 				bool fuelLeft = (fuel != null && fuelAdded < fuelCount && life.CarriedCraft(fuel) > 0);
-				bool oreLeft = (ore != null && oreAdded < oreCount && life.CarriedCraft(ore) > 0);
+				// What a full station it empties has no room for is kept for the next one, even when that station makes room
+				// again while the viking picks up what it emptied
+				bool full = (made != null && smelter.GetQueueSize() >= smelter.m_maxOre);
+				bool oreLeft = (ore != null && !full && !emptied && oreAdded < oreCount && life.CarriedCraft(ore) > 0);
 				if (!fuelLeft && !oreLeft)
 				{
 					if (made == null)
@@ -403,7 +460,7 @@ namespace VikingVillages
 				Vector3 spot = ((smelter.m_addOreSwitch != null) ? smelter.m_addOreSwitch.transform.position : smelter.transform.position);
 				if (!life.WalkToReach(dt, smelter.gameObject, spot, SmelterReach))
 				{
-					return(life.moveFailed);
+					return(WalkFailed());
 				}
 				life.Face(spot);
 				if (Time.time < feedAt)
@@ -455,7 +512,7 @@ namespace VikingVillages
 				{
 					if (NearestMade() != null && !life.WalkToReach(dt, smelter.gameObject, MadeOutput(smelter), SmelterReach))
 					{
-						return(life.moveFailed);
+						return(WalkFailed());
 					}
 					emptied = true;
 					pickUntil = Time.time;
@@ -464,7 +521,7 @@ namespace VikingVillages
 				Vector3 spot = smelter.m_emptyOreSwitch.transform.position;
 				if (!life.WalkToReach(dt, smelter.gameObject, spot, SmelterReach))
 				{
-					return(life.moveFailed);
+					return(WalkFailed());
 				}
 				life.Face(spot);
 				if (Time.time < feedAt)
@@ -601,9 +658,30 @@ namespace VikingVillages
 			}
 
 			/// <summary>
-			/// Walks to the nearest chest holding an item and takes what it needs of it - with no chest holding it, taking it
-			/// from another viking of the village who carries it when it does (see fromGivers), and smelting with what it has
-			/// once neither holds any more, or it can carry no more
+			/// Finds the chest the viking takes something it puts in from - the nearest holding it
+			/// </summary>
+			/// <param name="name">The item's prefab name</param>
+			/// <returns>The chest, or null when none holds any</returns>
+			protected virtual Container SourceChest(string name)
+			{
+				return(life.ChestWithCraft(name));
+			}
+
+			/// <summary>
+			/// Works out how many of something it puts in the viking may take as it takes it - all it needs
+			/// </summary>
+			/// <param name="name">The item's prefab name</param>
+			/// <param name="needed">How many more it needs</param>
+			/// <returns>How many</returns>
+			protected virtual int MayTake(string name, int needed)
+			{
+				return(needed);
+			}
+
+			/// <summary>
+			/// Walks to the chest it takes an item from (see SourceChest) and takes what it needs of it, as far as it may (see
+			/// MayTake) - with no chest holding it, taking it from another viking of the village who carries it when it does
+			/// (see fromGivers), and smelting with what it has once neither holds any more, or it can carry no more
 			/// </summary>
 			/// <param name="dt">Seconds since the AI's last update</param>
 			/// <param name="name">The item's prefab name</param>
@@ -621,11 +699,11 @@ namespace VikingVillages
 				}
 				if (chest == null || !life.Usable(chest))
 				{
-					chest = life.ChestWithCraft(name);
+					chest = SourceChest(name);
 					actAt = -1f;
 					if (chest == null)
 					{
-						giving = (fromGivers ? HandOver.Start(life, name, needed, CarryCraft) : null);
+						giving = (fromGivers ? HandOver.Start(life, name, MayTake(name, needed), CarryCraft) : null);
 						if (giving == null)
 						{
 							fetching = false;
@@ -657,8 +735,8 @@ namespace VikingVillages
 					return(false);
 				}
 				actAt = -1f;
-				// Taking nothing means it can carry no more, so it smelts what it has
-				if (life.TakeCraft(chest, name, needed) <= 0)
+				// Taking nothing means it can carry or may take no more, so it smelts what it has
+				if (life.TakeCraft(chest, name, MayTake(name, needed)) <= 0)
 				{
 					fetching = false;
 				}

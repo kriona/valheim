@@ -203,15 +203,21 @@ Farmers and the Baker fill windmills, every 20s by day (`FindMillWork`):
 - wanted = room in Bakery:1, or 20 less the flour in the chests when Bakery:1 isn't usable
 - load = the smallest of: wanted less the barley already queued in all windmills, spare barley, and the windmill's room
 - A trip goes only when the load is at least half a windmill or covers all that's wanted (`MillLoadWorth`)
+- A windmill's barley comes from its own farm's Farmhouse (`FindGrinding`, `MillChests`). A farm spares what its chests hold past an equal share of the fields' hold-back, never more than the city can spare (`FarmSpare`). When no farm has enough of its own for a trip, it comes from the city's chests that are on no farm, or a viking carrying some
+- What's spare is worked out again at the chest, so barley others took meanwhile never comes out of the hold-back (`MillJob.MayTake`)
 
 ### Emptying
 
 - The game's windmill drops each full stack of 50 flour at its output by itself (`Smelter.QueueProcessed`)
 - Below 50, the flour stays inside until someone uses its empty switch
 - The Baker and the Maintenance Worker empty windmills. They use the switch and pick up flour within 4m of the output (`EmptyOut`, `PickUpMade`)
-- The Baker goes to a windmill only when the load plus the flour inside reaches half a windmill (`MillTripWorth`), or for any flour inside while Bakery:1 is short (`MillLeast`)
-- Bakery:1 is short while it holds less than a day's baking or less than a stack (`MillLeast`, `DayBakingFlour`). A day's baking is the flour for a day of the bread the city's vikings eat
-- The Maintenance Worker goes to the windmill with the most flour inside and lying at its output, once that's half a windmill, or any while Bakery:1 is short, up to Bakery:1's room (`FindFlourWork`). While it's short, they go on to the next windmill holding flour as soon as they're done, each windmill once a round. Their test-log total of round sizes is "Windmill rounds by the Maintenance Worker, by trips". It's their chore after the fires, lights and repairs, ahead of sorting the chests. They skip a windmill with an enemy within 20m. Their test-log total is "Windmills emptied by the Maintenance Worker"
+- Both make a round of one farm's windmills (`MillJob.NextStation`, `NextOfRound`). They take along barley for them (`RoundLoad`), then go to the nearest left with flour inside or lying at its output, or with room for the barley they still carry. It ends at dusk, at the end of their work time, with no room for more flour in their pack or Bakery:1, or with no windmill left
+- Two of them never go around the same farm at once (`RoundOnFarm`)
+- Bakery:1 is short while it holds less than a day's baking or less than a stack (`FlourShort`, `DayBakingFlour`). A day's baking is the flour for a day of the bread the city's vikings eat
+- While Bakery:1 is short, both go to the farm whose windmills hold the most flour, once that's enough for a bread dough (`FindFlourFarm`)
+- Otherwise the Baker goes to a windmill once the load plus the flour there reaches half a windmill (`MillTripWorth`), and the Maintenance Worker to the farm with the most flour once one of its windmills holds half a windmill
+- It's the Maintenance Worker's chore after the fires, lights and repairs, ahead of sorting the chests (`FindFlourWork`). They skip a windmill with an enemy within 20m
+- Each round is a `Mill round:` line in the log, with the test-log totals "Windmill rounds, by windmills visited" and "Windmill rounds, by what they moved"
 
 ### When the Baker Goes
 
@@ -221,7 +227,7 @@ There are two ways the Baker reaches the windmills:
 
 ### Flour on the Ground
 
-- The Maintenance Worker picks up the stacks at a windmill's output when they empty it
+- The Maintenance Worker and the Baker pick up the stacks at a windmill's output when they empty it
 - Otherwise the stacks the windmills drop are left to the Loot job
 - All 10 windmills are out on the farms. NPC looters only loot inside the walls, but for the Farmers, Baker and Maintenance Worker, who loot on the farms too (`LootRange`)
 - The PC Farm Guards, Hunters, Woodcutters and the PC Forager loot it, and the Maintenance Worker
@@ -420,13 +426,13 @@ Marked **(guess)** where the code reading doesn't settle the effect, **Fixed** w
 
 ### Flour
 
-8. **The Baker only works the windmills when flour is nearly gone.** Partly fixed: the Maintenance Worker now empties the windmills and brings the flour in once one holds half a windmill, or any while Bakery:1 is short (see [Emptying](#emptying)), so the flour chest fills whatever the Baker is doing. The Baker's own trips also take any flour a windmill holds while Bakery:1 is short. The rule: the Baker grinds barley and carries the flour to the flour chest, until that chest is full. The code goes early only when the chests hold under 10 flour (`BakerShortOfFlour`). Otherwise the mill chore waits until there's no cooking or meal to make, and baking bread from the flour chest keeps the Baker at the oven most of the day. Plains-22: 96 breads not made for want of flour, while the windmills held up to 216 ground
+8. **The Baker only works the windmills when flour is nearly gone.** Partly fixed: the Maintenance Worker now empties the windmills and brings the flour in once one holds half a windmill, or a farm's hold enough for a bread dough while Bakery:1 is short (see [Emptying](#emptying)), so the flour chest fills whatever the Baker is doing. Each trip, the Baker's too, goes around all of a farm's windmills. The rule: the Baker grinds barley and carries the flour to the flour chest, until that chest is full. The code goes early only when the chests hold under 10 flour (`BakerShortOfFlour`). Otherwise the mill chore waits until there's no cooking or meal to make, and baking bread from the flour chest keeps the Baker at the oven most of the day. Plains-22: 96 breads not made for want of flour, while the windmills held up to 216 ground
 
-9. **Fixed: half a windmill or nothing.** A trip went only when the load plus the flour inside reached half a windmill, so a windmill holding under 25 flour with no barley to add waited until the game dropped a stack at 50. Plains-22 day 42: the windmills held 139 ground flour while the Bakery held 5 (`Plains-22.log`, 10:15). While Bakery:1 is short, any flour inside is now worth a trip, and the Maintenance Worker goes round the windmills holding some (see [Emptying](#emptying))
+9. **Fixed: half a windmill or nothing.** A trip went only when the load plus the flour inside reached half a windmill, so a windmill holding under 25 flour with no barley to add waited until the game dropped a stack at 50. Plains-22 day 42: the windmills held 139 ground flour while the Bakery held 5 (`Plains-22.log`, 10:15). While Bakery:1 is short, enough for a bread dough between a farm's windmills is now worth a trip, which goes around them all (see [Emptying](#emptying))
 
 10. **The flour run can't see a busy flour chest.** While a player has Bakery:1 open, its room reads as unlimited and the run is skipped (`BakerShortOfFlour`). In Plains-22 a looter at Bakery:1 did the same, which happened whenever looters queued there with flour. Vikings now share the chest, so only a player holding it skips the run
 
-11. **The flour the windmills drop is left to a few vikings.** Partly fixed: the Maintenance Worker counts and picks up the stacks at a windmill's output when they empty it (see [Emptying](#emptying)). The NPC Farmers, Baker and Maintenance Worker now loot on the farms too, though the Farmers and Baker only in their free time (see [Flour on the Ground](#flour-on-the-ground)). The Baker's trip only counts flour inside a windmill, not the stacks on the ground. In Plains-22, only PC Farm Guards, Hunters, Woodcutters and Foragers looted on the farms. They carried the flour through other jobs, then queued at the one chest that takes it. Solvi picked up 50 at 07:54 on day 41, went to eat, and put it away at 09:34. The Baker missed flour twice in between. Up to 7 looters waited at Bakery:1 at once (`Plains-22.log`, day 41 07:54), and 50 flour lay on the ground from 09:07 to 15:14 on day 42. Looters now share Bakery:1, so there's no queue. One that finds a player holding it puts the flour in another Bakery chest after 20s, and the Maintenance Worker sorts it into Bakery:1 later. The flour still waits for someone to pick it up
+11. **The flour the windmills drop is left to a few vikings.** Partly fixed: the Maintenance Worker and the Baker count and pick up the stacks at a windmill's output when they empty it (see [Emptying](#emptying)). The NPC Farmers, Baker and Maintenance Worker now loot on the farms too, though the Farmers and Baker only in their free time (see [Flour on the Ground](#flour-on-the-ground)). In Plains-22, only PC Farm Guards, Hunters, Woodcutters and Foragers looted on the farms. They carried the flour through other jobs, then queued at the one chest that takes it. Solvi picked up 50 at 07:54 on day 41, went to eat, and put it away at 09:34. The Baker missed flour twice in between. Up to 7 looters waited at Bakery:1 at once (`Plains-22.log`, day 41 07:54), and 50 flour lay on the ground from 09:07 to 15:14 on day 42. Looters now share Bakery:1, so there's no queue. One that finds a player holding it puts the flour in another Bakery chest after 20s, and the Maintenance Worker sorts it into Bakery:1 later. The flour still waits for someone to pick it up
 
 12. **Farmers grind without counting the flour already made.** What's wanted is Bakery:1's room less the barley queued (`MillLoad`). Flour inside the windmills, on the ground or carried isn't taken off
 

@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Xunit;
 
 namespace VikingVillages.Tests
@@ -5,8 +6,9 @@ namespace VikingVillages.Tests
 	/// <summary>
 	/// Tests how many crafts of a meal a city's Chef or Baker makes in one go (see VillageLife.CityMealCrafts), and how
 	/// much barley or flax goes in a windmill or spinning wheel and whether it's worth a trip (see VillageLife.MillLoad,
-	/// MillLoadWorth, MillTripWorth, MillPending, MillHeldTaken and MillLeast), when the Baker goes to the windmills
-	/// ahead of baking (see BakerMillsFirst), and what the log says of a meal's station that can't be used (see
+	/// MillLoadWorth, MillTripWorth, MillPending, MillHeldTaken and MillLeast), which farm's windmills a round goes
+	/// around and what it takes there and back (see MostFlour, FarmSpare, RoundLoad and RoundRoom), when the Baker goes to
+	/// the windmills ahead of baking (see BakerMillsFirst), and what the log says of a meal's station that can't be used (see
 	/// MealStationMiss and StationUnusableWhy)
 	/// </summary>
 	public class CityMealTests
@@ -255,6 +257,102 @@ namespace VikingVillages.Tests
 			Assert.Equal("a trip takes at least 1, the Bakery's flour chest holding 9, below the larger of a day's baking of 120 and a stack of 50", VillageLife.DescribeMillLeast(1, 9, 120, 50));
 			Assert.Equal("a trip takes at least 25, half a windmill, the Bakery's flour chest holding 400, at or above both a day's baking of 120 and a stack of 50", VillageLife.DescribeMillLeast(25, 400, 120, 50));
 			Assert.Equal("a trip takes at least 1, the Bakery's flour chest holding 30, below the larger of a day's baking not known and a stack of 50", VillageLife.DescribeMillLeast(1, 30, 0, 50));
+		}
+
+		/// <summary>
+		/// Checks that a round goes around the farm whose windmills hold the most flour, the first of those alike, and
+		/// none when no farm's hold enough, or any
+		/// </summary>
+		/// <param name="first">How much flour the first farm's windmills hold</param>
+		/// <param name="second">How much the second's hold</param>
+		/// <param name="least">The least that's worth going for</param>
+		/// <param name="expected">The farm's index, or -1</param>
+		[Theory]
+		[InlineData(40, 90, 10, 1)]
+		[InlineData(90, 40, 10, 0)]
+		[InlineData(50, 50, 10, 0)]
+		[InlineData(9, 10, 10, 1)]
+		[InlineData(9, 9, 10, -1)]
+		[InlineData(0, 0, 0, -1)]
+		[InlineData(0, 1, 0, 1)]
+		public void MostFlourPicksTheFarm(int first, int second, int least, int expected)
+		{
+			Assert.Equal(expected, VillageLife.MostFlour(new List<int> { first, second }, least));
+		}
+
+		/// <summary>
+		/// Checks that there's no farm to go around in a city without any
+		/// </summary>
+		[Fact]
+		public void MostFlourFindsNoneWithNoFarms()
+		{
+			Assert.Equal(-1, VillageLife.MostFlour(new List<int>(), 1));
+		}
+
+		/// <summary>
+		/// Checks that a farm spares only the barley past its share of what the fields hold back and what others are
+		/// taking from it, and never more than the whole city can spare
+		/// </summary>
+		/// <param name="held">How much its chests hold</param>
+		/// <param name="fieldHeld">How much the fields of all the farms hold back</param>
+		/// <param name="farms">How many farms share that</param>
+		/// <param name="pending">How much others are taking from it</param>
+		/// <param name="citySpare">How much the whole city can spare</param>
+		/// <param name="expected">How much it spares</param>
+		[Theory]
+		[InlineData(600, 882, 2, 0, 500, 159)]
+		[InlineData(600, 882, 2, 100, 500, 59)]
+		[InlineData(600, 882, 2, 0, 18, 18)]
+		[InlineData(600, 882, 2, 0, -50, 0)]
+		[InlineData(441, 882, 2, 0, 500, 0)]
+		[InlineData(300, 882, 2, 0, 500, 0)]
+		[InlineData(442, 881, 2, 0, 500, 1)]
+		[InlineData(200, 0, 1, 50, 500, 150)]
+		[InlineData(600, 500, 0, 0, 500, 100)]
+		public void FarmSpareKeepsWhatTheFieldsHoldBack(int held, int fieldHeld, int farms, int pending, int citySpare, int expected)
+		{
+			Assert.Equal(expected, VillageLife.FarmSpare(held, fieldHeld, farms, pending, citySpare));
+		}
+
+		/// <summary>
+		/// Checks that a round takes along as much barley as its windmills have room for and can be spared, no more than
+		/// half of what the viking can carry, and none when that's less than a trip fills
+		/// </summary>
+		/// <param name="room">How much barley the windmills have room for</param>
+		/// <param name="needed">How much is wanted ground and can be spared</param>
+		/// <param name="carryRoom">How much the viking has room to carry</param>
+		/// <param name="least">The least a trip fills</param>
+		/// <param name="expected">How much it takes</param>
+		[Theory]
+		[InlineData(250, 700, 1000, 25, 250)]
+		[InlineData(250, 80, 1000, 25, 80)]
+		[InlineData(250, 700, 300, 25, 150)]
+		[InlineData(25, 700, 1000, 25, 25)]
+		[InlineData(24, 700, 1000, 25, 0)]
+		[InlineData(250, 0, 1000, 25, 0)]
+		[InlineData(0, 0, 0, 0, 0)]
+		public void RoundLoadLeavesRoomForFlour(int room, int needed, int carryRoom, int least, int expected)
+		{
+			Assert.Equal(expected, VillageLife.RoundLoad(room, needed, carryRoom, least));
+		}
+
+		/// <summary>
+		/// Checks that a round brings home no more flour than the chest has room for past what's carried, or than the
+		/// viking has room to carry
+		/// </summary>
+		/// <param name="chestRoom">How much more the chest takes</param>
+		/// <param name="carried">How much the viking carries</param>
+		/// <param name="packRoom">How much more it has room to carry</param>
+		/// <param name="expected">How much more it can bring</param>
+		[Theory]
+		[InlineData(1200, 100, 400, 400)]
+		[InlineData(150, 100, 400, 50)]
+		[InlineData(100, 100, 400, 0)]
+		[InlineData(1200, 100, 0, 0)]
+		[InlineData(int.MaxValue, 100, 400, 400)]
+		public void RoundRoomIsTheFewestLimit(int chestRoom, int carried, int packRoom, int expected)
+		{
+			Assert.Equal(expected, VillageLife.RoundRoom(chestRoom, carried, packRoom));
 		}
 
 		/// <summary>
