@@ -74,6 +74,19 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Checks whether the Merchant leaves an item to the city's own cooks and Brewer rather than buy it to keep its
+		/// chests stocked - the food and mead they deliver (see CityChests.DeliveredFood), and the lox meat pies the Baker
+		/// makes for the feasts. The pies' chest keeps so few that it's running very low as soon as it's under half, right
+		/// where selling the spare ones leaves it (see CityTraderDeal.FoodSale)
+		/// </summary>
+		/// <param name="prefab">The item's prefab name</param>
+		/// <returns>True when they do</returns>
+		internal static bool LeftToTheCooks(string prefab)
+		{
+			return(prefab == CityFood.LoxPie || System.Array.IndexOf(CityChests.DeliveredFood, prefab) >= 0);
+		}
+
+		/// <summary>
 		/// Lists what a trader gives a city low on food - all the food they have, but what the city's cooks make its meals
 		/// from (see CookedFrom), which the Merchant buys
 		/// </summary>

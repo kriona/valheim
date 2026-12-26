@@ -97,6 +97,36 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that every meal the city sells is left to its cooks rather than bought, and that the crops they cook from
+		/// and the rest of what its chests keep aren't
+		/// </summary>
+		[Fact]
+		public void LeavesTheMealsItSellsToItsCooks()
+		{
+			foreach (string food in TraderStock.CityFoodBought)
+			{
+				Assert.Equal(food != "Barley" && food != "Onion", CityBuying.LeftToTheCooks(food));
+			}
+			Assert.True(CityBuying.LeftToTheCooks("MeadHealthMedium"));
+			Assert.False(CityBuying.LeftToTheCooks("Cloudberry"));
+			Assert.False(CityBuying.LeftToTheCooks("LoxMeat"));
+			Assert.False(CityBuying.LeftToTheCooks("Stone"));
+		}
+
+		/// <summary>
+		/// Checks that a city low on food still buys the meals it lacks from players, lox meat pies never among them, and
+		/// that a trader still gives it their pies
+		/// </summary>
+		[Fact]
+		public void StillGetsMealsWhileLow()
+		{
+			Assert.Equal(new[] { "Bread", "CookedLoxMeat", "OnionSoup" }, CityBuying.Foods);
+			Assert.False(CityBuying.BuysWhileLow(CityFood.LoxPie, false));
+			Assert.False(CityBuying.BuysWhileLow(CityFood.LoxPie, true));
+			Assert.Equal(new List<string> { CityFood.LoxPie }, CityBuying.Gifts(new Dictionary<string, int> { { CityFood.LoxPie, 10 } }, (string prefab) => true));
+		}
+
+		/// <summary>
 		/// Checks that a trader gives all the food they have, but not what the city's cooks make its meals from, what isn't
 		/// food or what they've run out of
 		/// </summary>
