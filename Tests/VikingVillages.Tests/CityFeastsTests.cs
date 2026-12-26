@@ -141,6 +141,38 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that a city's feasts are all loaded once each place has its feast or is ready without one, and that only
+		/// the places without a feast are asked whether they're ready
+		/// </summary>
+		/// <param name="ready">Whether the place without a feast is ready</param>
+		[Theory]
+		[InlineData(true)]
+		[InlineData(false)]
+		public void AsksOnlyPlacesWithoutAFeastWhetherTheyreReady(bool ready)
+		{
+			Vector3 set = new Vector3(1f, 0f, 0f);
+			Vector3 bare = new Vector3(5f, 0f, 0f);
+			List<CityFeasts.Spot> spots = new List<CityFeasts.Spot> { new CityFeasts.Spot { Position = set }, new CityFeasts.Spot { Position = bare } };
+			List<Vector3> asked = new List<Vector3>();
+			bool loaded = CityFeasts.AllLoaded(spots, (Vector3 at) => at == set, (Vector3 at) =>
+			{
+				asked.Add(at);
+				return(ready);
+			});
+			Assert.Equal(ready, loaded);
+			Assert.Equal(new[] { bare }, asked);
+		}
+
+		/// <summary>
+		/// Checks that a city with no places for feasts doesn't count as having them all loaded
+		/// </summary>
+		[Fact]
+		public void NoPlacesAreNotLoaded()
+		{
+			Assert.False(CityFeasts.AllLoaded(new List<CityFeasts.Spot>(), (Vector3 at) => true, (Vector3 at) => true));
+		}
+
+		/// <summary>
 		/// Checks that only the Baker keeps a Serving Tray, and that the Bakery starts with a spare and has room for both
 		/// </summary>
 		[Fact]

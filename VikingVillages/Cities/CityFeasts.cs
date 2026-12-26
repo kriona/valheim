@@ -244,8 +244,21 @@ namespace VikingVillages
 			{
 				return(false);
 			}
-			List<Spot> spots = Spots(village);
-			return(spots.Count > 0 && spots.TrueForAll((Spot spot) => ZNetScene.instance.IsAreaReady(spot.Position)));
+			List<Feast> feasts = SetOut(village);
+			return(AllLoaded(Spots(village), (Vector3 at) => VillageLife.FeastAt(feasts, at) != null, ZNetScene.instance.IsAreaReady));
+		}
+
+		/// <summary>
+		/// Checks whether each place a city's feasts are set out at is loaded - one with its feast there is, and any other
+		/// once everything around it is, which takes going through every object there, so it's asked only of those
+		/// </summary>
+		/// <param name="spots">The places</param>
+		/// <param name="feastThere">Whether a feast stands at a place, empty or not</param>
+		/// <param name="ready">Whether everything around a place is loaded</param>
+		/// <returns>True when they all are, false with no places</returns>
+		internal static bool AllLoaded(List<Spot> spots, System.Predicate<Vector3> feastThere, System.Predicate<Vector3> ready)
+		{
+			return(spots.Count > 0 && spots.TrueForAll((Spot spot) => feastThere(spot.Position) || ready(spot.Position)));
 		}
 
 		/// <summary>

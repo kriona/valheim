@@ -90,11 +90,15 @@ namespace VikingVillages
 		/// Lists the places in the viking's city a feast is to be set out at now - loaded, with a table there it hasn't
 		/// just failed to get to, and no feast on it or one with no servings left
 		/// </summary>
+		/// <remarks>
+		/// IsAreaReady goes through every object around the place, so it's asked only where no feast with servings is found,
+		/// to tell a place without one from a place whose feast hasn't loaded yet
+		/// </remarks>
 		/// <returns>The places</returns>
 		private List<CityFeasts.Spot> BareFeastSpots()
 		{
 			List<Feast> feasts = CityFeasts.SetOut(village);
-			return(CityFeasts.Spots(village).FindAll((CityFeasts.Spot spot) => ZNetScene.instance.IsAreaReady(spot.Position) && FeastBare(FeastAt(feasts, spot.Position)) && TableOpen(TableAt(spot.Position))));
+			return(CityFeasts.Spots(village).FindAll((CityFeasts.Spot spot) => FeastBare(FeastAt(feasts, spot.Position)) && ZNetScene.instance.IsAreaReady(spot.Position) && TableOpen(TableAt(spot.Position))));
 		}
 
 		/// <summary>
@@ -114,7 +118,7 @@ namespace VikingVillages
 		/// <param name="feasts">The city's feasts</param>
 		/// <param name="spot">The place</param>
 		/// <returns>The feast, or null when there's none</returns>
-		private static Feast FeastAt(List<Feast> feasts, Vector3 spot)
+		internal static Feast FeastAt(List<Feast> feasts, Vector3 spot)
 		{
 			return(feasts.Find((Feast feast) => feast != null && Vector3.Distance(feast.transform.position, spot) <= CityFeasts.SpotReach));
 		}
