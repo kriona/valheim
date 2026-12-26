@@ -1461,6 +1461,25 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that a viking in the yard just outside a farmhouse's window, seen through it from inside the shut door,
+		/// is only walked to from outside - as behind the Meadows House A 4 in Meadows-11 - and one on the floor inside
+		/// isn't, whether the ground outside reaches it too through a gap in the walls or not
+		/// </summary>
+		[Fact]
+		public void VikingOutsideAWindowIsOnlyReachedFromOutside()
+		{
+			Vector3 byWindow = new Vector3(-1619.9f, 35.8f, 694.4f);
+			Vector3 pastDoor = new Vector3(-1608.0f, 35.7f, 699.5f);
+			foreach (Vector3 inYard in new[] { new Vector3(-1622.3f, 35.8f, 692.3f), new Vector3(-1622.9f, 35.8f, 693.4f), new Vector3(-1622.0f, 35.7f, 692.0f) })
+			{
+				Assert.True(DoorGeometry.ReachedOnlyFromOutside(byWindow, inYard, inYard));
+			}
+			Vector3 indoors = new Vector3(-1614.2f, 35.7f, 695.7f);
+			Assert.False(DoorGeometry.ReachedOnlyFromOutside(indoors, pastDoor, indoors));
+			Assert.False(DoorGeometry.ReachedOnlyFromOutside(indoors, indoors, indoors));
+		}
+
+		/// <summary>
 		/// Checks that a door's doorway middle is found halfway between the ends of its snap points along its width, from
 		/// the game's doors' own snap points - in the middle for the wooden door, the iron gate and both gates, though the
 		/// gates have more snap points at one end than the other, and a meter along from the ashwood door's position,
