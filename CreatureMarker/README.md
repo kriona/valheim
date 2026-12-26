@@ -96,7 +96,7 @@ These are the settings I have changed from the defaults when I play:
 | Dungeon Color | #C49A6C | Marker color for dungeon entrances and exits |
 | Pickable Color | #C49A6C | Marker color for things you can pick |
 | All Passive Creatures | false | Marks every creature that won't attack you, including traders and their pets |
-| All Hostile Creatures | true | Marks every creature that will attack you, and every spawner that brings them out, like a greydwarf nest, body pile or bone pile, named as the game names it when you hover over it |
+| All Hostile Creatures | true | Marks every creature that will attack you, and every spawner that brings them out, like a greydwarf nest, body pile or bone pile, named as the game names it when you hover over it. T.W.I.G. training dummies aren't included |
 | All Fish | false | Marks every fish |
 | All Birds | false | Marks every bird |
 | All Leviathans | true | Marks every leviathan and lava leviathan. A leviathan's marker goes away once it starts diving after being hit |

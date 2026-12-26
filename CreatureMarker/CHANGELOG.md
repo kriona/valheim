@@ -2,6 +2,7 @@
 
 ## 1.12.0
 - Added an Enabled setting
+- T.W.I.G. training dummies aren't marked
 - Creatures of the same kind, color and star level, and of the same profession for Viking Villages' city Vikings you've been introduced to, farther away than the new Creature Group Distance setting, default 20 meters, share one marker while their markers sit close together on screen, named like "Viking (x5)" with the stars they share, so a crowd like a Viking Villages city doesn't fill the screen. With Zombie Apocalypse installed, zombies share markers only with other zombies, named like "Zombie Viking (x3)". A creature that has a red !, is talking or has the game's own name showing keeps its own marker, as do a Viking Villages wandering trader and their guard, and the map still shows a dot for each one. 0 never groups them
 - Mark things you can pick, like berry bushes, flint, mushrooms, thistle and crops, while there's something to pick, with the All Pickables switch, off by default, and the Pickable Color setting, default #C49A6C (tan). Set All Pickables to treasure to mark only the treasure, like the coins, amber, pearls, rubies, necklaces and surtling cores in dungeons. Each kind has a line of its own, so you can mark only some of them
 - Each switch has a Max Distance of its own, listed together in a section of their own - Passive, Hostile, Fish, Bird, Leviathan, Player, Item, Portal, Tombstone, Dungeon and Pickable Max Distance - so hostile creatures can be marked from farther away than passive ones, say. 0, the default, uses Max Distance

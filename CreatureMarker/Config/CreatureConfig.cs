@@ -93,6 +93,13 @@ namespace CreatureMarker
 		private const float DefaultItemGroupDistance = 15f;
 
 		/// <summary>
+		/// The T.W.I.G. players build to train on, which the game makes a creature - never marked and given no line in the
+		/// config file
+		/// </summary>
+		private const string TrainingDummyPrefab = "piece_TrainingDummy";
+		private static readonly int TrainingDummyHash = TrainingDummyPrefab.GetStableHashCode();
+
+		/// <summary>
 		/// The ZDO flag Zombie Apocalypse sets on the creatures it raises as zombies
 		/// </summary>
 		private static readonly int ZombieHash = "kriona.ZombieApocalypse.zombie".GetStableHashCode();
@@ -623,6 +630,10 @@ namespace CreatureMarker
 				Character character = prefab.GetComponent<Character>();
 				if (character != null && !(character is Player))
 				{
+					if (IsHidden(prefab.name))
+					{
+						continue;
+					}
 					// Zombie Apocalypse's zombie Vikings are named Viking, as the living ones are, with its word put in front
 					names[prefab.name] = GetDisplayName(ZombieNames.Name(character.m_name, prefab.name == ZombieNames.ZombieVikingPrefab, ZombieNames.Word()));
 					continue;
@@ -679,7 +690,7 @@ namespace CreatureMarker
 			}
 			foreach (string key in values.Keys)
 			{
-				if (!names.ContainsKey(key) && !SpawnerList.IsHidden(key))
+				if (!names.ContainsKey(key) && !IsHidden(key))
 				{
 					names[key] = (notes.TryGetValue(key, out string note) ? note : "");
 				}
@@ -1003,6 +1014,10 @@ namespace CreatureMarker
 						playerTarget.color = playerColor;
 						marked.Add(playerTarget);
 					}
+					continue;
+				}
+				if (IsTrainingDummy(character))
+				{
 					continue;
 				}
 				int level = character.GetLevel();
@@ -1740,6 +1755,27 @@ namespace CreatureMarker
 				return(true);
 			}
 			return(nview.GetZDO().GetBool(ZDOVars.s_dead));
+		}
+
+		/// <summary>
+		/// Whether a creature or spawner is never marked and gets no line in the config file
+		/// </summary>
+		/// <param name="prefabName">The prefab name</param>
+		/// <returns>True when it's hidden</returns>
+		internal static bool IsHidden(string prefabName)
+		{
+			return(string.Equals(prefabName, TrainingDummyPrefab, StringComparison.OrdinalIgnoreCase) || SpawnerList.IsHidden(prefabName));
+		}
+
+		/// <summary>
+		/// Whether a creature is a T.W.I.G.
+		/// </summary>
+		/// <param name="character">The creature</param>
+		/// <returns>True when it's a T.W.I.G.</returns>
+		private static bool IsTrainingDummy(Character character)
+		{
+			ZNetView nview = character.m_nview;
+			return(nview != null && nview.IsValid() && nview.GetZDO().GetPrefab() == TrainingDummyHash);
 		}
 
 		/// <summary>
