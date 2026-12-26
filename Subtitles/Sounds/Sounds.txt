@@ -2,7 +2,7 @@
 #
 # <sound> = <words>, where the words are any of:
 #   general, wildlife, enemy or boss - the kind of subtitle
-#   own - a player's own action, hidden when it's yours unless ShowOwnActions is on
+#   own - a player's own action, with no arrow when it's yours, and hidden then unless ShowOwnActions is on
 #   owngame - an own action whose sound is always created by the game of the player doing it, which tells whose it is
 #   anywhere - with owngame, an action that's yours however far from you it sounds
 #   interface - the interface's, like a button's click, which is also shown on the main screen, where no other sound is

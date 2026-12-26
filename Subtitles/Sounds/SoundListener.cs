@@ -351,7 +351,8 @@ namespace Subtitles
 			{
 				return(null);
 			}
-			if (rule != null && rule.Own && !settings.ShowOwnActions.Value && IsOwn(sfx, player, rule))
+			bool own = (rule != null && rule.Own && IsOwn(sfx, player, rule));
+			if (own && !settings.ShowOwnActions.Value)
 			{
 				return(null);
 			}
@@ -362,7 +363,7 @@ namespace Subtitles
 			}
 			Vector3 offset = sfx.transform.position - ears;
 			offset.y = 0f;
-			bool hasDirection = sfx.m_audioSource.spatialBlend > 0f && offset.magnitude > NoDirectionDistance;
+			bool hasDirection = !own && sfx.m_audioSource.spatialBlend > 0f && offset.magnitude > NoDirectionDistance;
 			return(new Subtitle(text, kind, sfx.transform.position, hasDirection, volume, step != null));
 		}
 
