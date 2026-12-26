@@ -186,6 +186,11 @@ namespace VikingVillages
 		public static readonly LoadedRegistry<ItemStand> ItemStands = new LoadedRegistry<ItemStand>();
 
 		/// <summary>
+		/// The feasts set out on tables, a city's and players' alike (see CityFeasts.SetOut)
+		/// </summary>
+		public static readonly LoadedRegistry<Feast> Feasts = new LoadedRegistry<Feast>();
+
+		/// <summary>
 		/// Notes every object of each kind loaded that isn't noted yet, for when the mod is turned on
 		/// </summary>
 		public static void AddLoaded()
@@ -198,6 +203,7 @@ namespace VikingVillages
 			Smelters.AddLoaded();
 			Fermenters.AddLoaded();
 			ItemStands.AddLoaded();
+			Feasts.AddLoaded();
 			List<Chair> seats = new List<Chair>();
 			foreach (Piece piece in Object.FindObjectsByType<Piece>(FindObjectsSortMode.None))
 			{

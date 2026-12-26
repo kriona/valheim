@@ -313,8 +313,8 @@ namespace VikingVillages
 				{
 					All("Cloudberry"),
 					All("BarleyFlour"),
-					// The spice for the feasts takes a slot, and the pies have the rest
-					new[] { N(ResourceBook.Spice, CitySpice.Stockpile), K("LoxPie") },
+					// The feasts with the pies and spice they're made from, each kept by count so none takes another's slots
+					new[] { N(CityFeasts.Item, CityFeasts.Kept), N(CityFood.LoxPie, CityFeasts.PiesKept), N(ResourceBook.Spice, CitySpice.Stockpile) },
 					All("Bread"),
 					// The dough and unbaked pies waiting for the ovens, kept beside the wood, which fills only 4 of the slots
 					new[] { N("Wood", 200), S("BreadDough", BakeWaitSlots), S("LoxPieUncooked", BakeWaitSlots) },

@@ -148,6 +148,24 @@ namespace VikingVillages
 	}
 
 	/// <summary>
+	/// Notes each feast set out on a table as it starts, since it has no Awake (see LoadedObjects) - also while the mod
+	/// is turned off, since it only notes what loads
+	/// </summary>
+	[HarmonyPatch(typeof(Feast), nameof(Feast.Start))]
+	[KeepPatched]
+	public static class FeastLoadPatch
+	{
+		/// <summary>
+		/// Notes the feast that started
+		/// </summary>
+		/// <param name="__instance">The feast</param>
+		private static void Postfix(Feast __instance)
+		{
+			LoadedObjects.Feasts.Add(__instance);
+		}
+	}
+
+	/// <summary>
 	/// Notes the seat of each piece to sit on as it wakes (see LoadedObjects.Chairs) - also while the mod is turned off,
 	/// since it only notes what loads
 	/// </summary>

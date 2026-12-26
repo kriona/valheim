@@ -47,7 +47,7 @@ namespace VikingVillages
 			}
 			foreach (ItemDrop drop in ItemDrop.s_instances)
 			{
-				if (drop != null && drop.m_nview != null && drop.m_nview.IsValid() && drop.m_itemData.m_dropPrefab != null && village.OwnsPiece(drop.transform.position) && village.Contains(drop.transform.position))
+				if (drop != null && drop.m_nview != null && drop.m_nview.IsValid() && drop.m_itemData.m_dropPrefab != null && !drop.IsPiece() && village.OwnsPiece(drop.transform.position) && village.Contains(drop.transform.position))
 				{
 					CityLedger.Add(ledger.Lying, PrefabNames.Of(drop.m_itemData.m_dropPrefab), drop.m_itemData.m_stack);
 				}
@@ -62,6 +62,9 @@ namespace VikingVillages
 					}
 				}
 			}
+			// The feasts count by their servings too, those set out and those yet to be, as the food they are
+			int servings = CityFeasts.ServingsIn(CityFeasts.ServingsSetOut(village), ledger.Total(CityFeasts.Item));
+			CityLedger.Add(ledger.Stored, CityFood.PlainsFeast, servings);
 			foreach (QuestRecord quest in VillageQuests.ReadAll(village))
 			{
 				foreach (KeyValuePair<string, int> item in QuestBringsHome(quest))
@@ -86,7 +89,7 @@ namespace VikingVillages
 			ledger.LoxMeatShort = CityFood.LoxMeatShort(chests);
 			CountOrderNeeds(village, chests, ledger);
 			bool known = (previous != null && previous.FoodCounted);
-			ledger.FoodCounted = CityFood.CountFood(village, chests, ledger.Carried, ledger.Diet, known, (known ? previous.Food : CityFood.Level.Enough), out ledger.Food, out ledger.FoodCount, out ledger.PCFoodLeft);
+			ledger.FoodCounted = CityFood.CountFood(village, chests, ledger.Carried, servings, ledger.Diet, known, (known ? previous.Food : CityFood.Level.Enough), out ledger.Food, out ledger.FoodCount, out ledger.PCFoodLeft);
 			if (!ledger.FoodCounted && known)
 			{
 				ledger.FoodCounted = true;

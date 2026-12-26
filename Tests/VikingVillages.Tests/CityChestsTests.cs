@@ -363,7 +363,7 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
-		/// Checks that the Bakery's feast chest keeps a full stack of spice beside the lox meat pies, and no more
+		/// Checks that the Bakery's feast chest keeps a full stack of spice beside the feasts and lox meat pies, and no more
 		/// </summary>
 		[Fact]
 		public void KeepsTheSpiceWithTheFeasts()

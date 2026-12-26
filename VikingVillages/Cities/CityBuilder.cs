@@ -1115,7 +1115,7 @@ namespace VikingVillages
 		/// tree grown the way its sapling grows, a wild plant a design marks, a training dummy, noted as the city's (see
 		/// VillageTraining.VillageKey), a hub portal, named after the city until it's joined (see CityHub.NameBuilt), a
 		/// rock on a farm's bank, a bush in an open space inside the walls (see CityBushes), the city's standing stone,
-		/// marked as the city's so it can't be mined (see CityStone),
+		/// marked as the city's so it can't be mined (see CityStone), a feast marked as the city's (see CityFeasts.Mark),
 		/// or a sharp stake
 		/// </summary>
 		/// <param name="plan">The city's plan</param>
@@ -1183,6 +1183,7 @@ namespace VikingVillages
 			{
 				zdo.Set(ZDOVars.s_preSnow, true);
 			}
+			CityFeasts.Mark(instance);
 			CityColors.Tint(instance, zdo, scheme);
 			CityHub.NameBuilt(city, plan, item, view);
 			if (item.Part != null && item.Part.Text.Length > 0 && instance.GetComponent<Sign>() != null)

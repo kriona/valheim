@@ -1,0 +1,132 @@
+using System.Collections.Generic;
+using UnityEngine;
+using Xunit;
+
+namespace VikingVillages.Tests
+{
+	/// <summary>
+	/// Tests the rules of a city's feasts (see CityFeasts)
+	/// </summary>
+	public class CityFeastsTests
+	{
+		/// <summary>
+		/// Makes a feast to pick from
+		/// </summary>
+		/// <param name="left">The servings left</param>
+		/// <param name="building">The building it's in</param>
+		/// <param name="home">Whether the viking lives there</param>
+		/// <param name="distance">How far off it is, in meters</param>
+		/// <returns>The feast</returns>
+		private static CityFeasts.Stand Stand(int left, int building, bool home, float distance)
+		{
+			return(new CityFeasts.Stand { Left = left, Building = building, Home = home, Distance = distance });
+		}
+
+		/// <summary>
+		/// Checks that a viking eats from the feast with the fewest servings left at home, however near another is
+		/// </summary>
+		[Fact]
+		public void EatsTheMostEatenAtHome()
+		{
+			Assert.Equal(2, CityFeasts.Pick(new List<CityFeasts.Stand> { Stand(1, 0, false, 1f), Stand(10, 1, true, 5f), Stand(3, 1, true, 9f), Stand(0, 1, true, 2f) }));
+			Assert.Equal(1, CityFeasts.Pick(new List<CityFeasts.Stand> { Stand(10, 1, true, 9f), Stand(10, 1, true, 5f) }));
+		}
+
+		/// <summary>
+		/// Checks that with none left at home a viking eats the most eaten in the nearest building with any, and that
+		/// there's nothing to pick once every feast is empty
+		/// </summary>
+		[Fact]
+		public void EatsElsewhereWithNoneAtHome()
+		{
+			Assert.Equal(2, CityFeasts.Pick(new List<CityFeasts.Stand> { Stand(0, 0, true, 2f), Stand(10, 1, false, 30f), Stand(4, 1, false, 35f), Stand(1, 2, false, 60f) }));
+			Assert.Equal(-1, CityFeasts.Pick(new List<CityFeasts.Stand> { Stand(0, 0, true, 2f), Stand(-1, 1, false, 30f) }));
+			Assert.Equal(-1, CityFeasts.Pick(new List<CityFeasts.Stand>()));
+		}
+
+		/// <summary>
+		/// Checks that the nine feasts of the Barracks and the two Taverns feed a whole city in a day, whichever building
+		/// each viking starts at, leaving at most one in each building partly eaten
+		/// </summary>
+		/// <param name="eaters">How many eat a serving</param>
+		[Theory]
+		[InlineData(52)]
+		[InlineData(58)]
+		[InlineData(63)]
+		public void FeedsTheCityWithFewLeftovers(int eaters)
+		{
+			int[] buildings = { 0, 0, 0, 0, 0, 1, 1, 2, 2 };
+			int[] left = new int[buildings.Length];
+			System.Array.Fill(left, CityFeasts.Servings);
+			for (int eater = 0; eater < eaters; eater++)
+			{
+				int home = eater * 7 % 3;
+				List<CityFeasts.Stand> stands = new List<CityFeasts.Stand>();
+				for (int i = 0; i < left.Length; i++)
+				{
+					stands.Add(Stand(left[i], buildings[i], buildings[i] == home, Mathf.Abs(buildings[i] - home) * 50f + i));
+				}
+				int pick = CityFeasts.Pick(stands);
+				Assert.True(pick >= 0);
+				left[pick]--;
+				for (int building = 0; building < 3; building++)
+				{
+					int partly = 0;
+					for (int i = 0; i < left.Length; i++)
+					{
+						partly += ((buildings[i] == building && left[i] > 0 && left[i] < CityFeasts.Servings) ? 1 : 0);
+					}
+					Assert.True(partly <= 1);
+				}
+			}
+		}
+
+		/// <summary>
+		/// Checks that a whole feast counts as its servings beside those left on the ones set out
+		/// </summary>
+		[Fact]
+		public void CountsServings()
+		{
+			Assert.Equal(37, CityFeasts.ServingsIn(7, 3));
+			Assert.Equal(20, CityFeasts.ServingsIn(-1, 2));
+			Assert.Equal(0, CityFeasts.ServingsIn(0, 0));
+		}
+
+		/// <summary>
+		/// Checks that a city sets out nine feasts, five in its Barracks and two in each Tavern, and none in the Jarl's
+		/// house, whose Mountains feast is decoration
+		/// </summary>
+		[Fact]
+		public void SetsOutNineFeasts()
+		{
+			CityPlan plan = CityPlanTests.Make(1);
+			Dictionary<string, int> counts = new Dictionary<string, int>();
+			List<CityFeasts.Spot> spots = CityFeasts.SpotsIn(plan);
+			foreach (CityFeasts.Spot spot in spots)
+			{
+				string name = plan.Buildings[spot.Building].Design.Name;
+				counts.TryGetValue(name, out int count);
+				counts[name] = count + 1;
+			}
+			Assert.Equal(9, spots.Count);
+			Assert.Equal(5, counts["Barracks"]);
+			Assert.Equal(4, counts["Tavern"]);
+		}
+
+		/// <summary>
+		/// Checks that the Bakery's chest has the slots for every feast, pie and spice it keeps, and that none is out of
+		/// place there
+		/// </summary>
+		[Fact]
+		public void KeepsTheFeastsAndWhatTheyTake()
+		{
+			CityChests.Kept[] role = CityChests.RoleFrom(CityFeasts.Chest);
+			CityChests.Facts feast = new CityChests.Facts { Prefab = CityFeasts.Item, MaxStack = 5 };
+			CityChests.Facts pie = new CityChests.Facts { Prefab = CityFood.LoxPie, MaxStack = 10 };
+			Assert.False(CityChests.Misplaced(role, feast));
+			Assert.Equal(CityFeasts.Kept, CityChests.Limit(role, CityChests.KeptBy(role, feast), 32, feast.MaxStack));
+			Assert.Equal(CityFeasts.PiesKept, CityChests.Limit(role, CityChests.KeptBy(role, pie), 32, pie.MaxStack));
+			Assert.True(Mathf.CeilToInt(CityFeasts.Kept / 5f) + Mathf.CeilToInt(CityFeasts.PiesKept / 10f) + 1 <= 32);
+		}
+	}
+}

@@ -443,8 +443,8 @@ namespace VikingVillages
 		/// <summary>
 		/// Works out how much of an ingredient a day of the Baker's foods takes - for each food the oven bakes that the
 		/// Baker makes (see CityFood.Makes), what the city's vikings whose diet has it eat of it in a day (see
-		/// CityDeliveries.Target), in crafts of what the oven bakes it from, and how much of the ingredient each craft
-		/// takes
+		/// CityDeliveries.Target) and what a day's feasts take of it, in crafts of what the oven bakes it from, and how much
+		/// of the ingredient each craft takes, with what the feasts take of the ingredient themselves
 		/// </summary>
 		/// <param name="ingredient">The ingredient's prefab name</param>
 		/// <returns>How much, or 0 when the city's food hasn't been counted or it has no oven loaded</returns>
@@ -456,7 +456,10 @@ namespace VikingVillages
 				return(0);
 			}
 			float dayLength = ((EnvMan.instance != null) ? EnvMan.instance.m_dayLengthSec : 1800f);
-			int total = 0;
+			CityFood.Diet diet = CityFood.DietOf(village);
+			Recipe feast = CraftRecipe(CityFeasts.Item);
+			float feasts = CityFood.Eaten(CityFood.PlainsFeast, 1f, count.PCs, count.NPCs, dayLength, CityFood.BurnTime(CityFood.PlainsFeast), diet) / (float)CityFeasts.Servings;
+			int total = Mathf.CeilToInt(feasts * AmountIn(feast, ingredient));
 			foreach (Recipe recipe in ObjectDB.instance.m_recipes)
 			{
 				ItemDrop baked = BakedFrom(recipe, oven);
@@ -465,22 +468,34 @@ namespace VikingVillages
 				{
 					continue;
 				}
-				int perCraft = 0;
-				foreach (Piece.Requirement requirement in recipe.m_resources)
-				{
-					if (requirement != null && requirement.m_resItem != null && requirement.m_resItem.gameObject.name == ingredient)
-					{
-						perCraft += CraftAmount(requirement, 1);
-					}
-				}
+				int perCraft = AmountIn(recipe, ingredient);
 				if (perCraft <= 0)
 				{
 					continue;
 				}
-				float perDay = CityDeliveries.Target(food, count.PCs, count.NPCs, dayLength, CityFood.BurnTime(food), CityFood.DietOf(village)) / CityDeliveries.Days;
+				float perDay = (CityFood.DietFood(food) ? CityDeliveries.Target(food, count.PCs, count.NPCs, dayLength, CityFood.BurnTime(food), diet) / CityDeliveries.Days : 0f) + feasts * AmountIn(feast, food);
 				total += Mathf.CeilToInt(perDay / Mathf.Max(1, recipe.m_amount)) * perCraft;
 			}
 			return(total);
+		}
+
+		/// <summary>
+		/// Gets how much of an ingredient a craft of a recipe takes
+		/// </summary>
+		/// <param name="recipe">The recipe, or null</param>
+		/// <param name="ingredient">The ingredient's prefab name</param>
+		/// <returns>How much, 0 when it takes none</returns>
+		private static int AmountIn(Recipe recipe, string ingredient)
+		{
+			int amount = 0;
+			foreach (Piece.Requirement requirement in ((recipe != null) ? recipe.m_resources : new Piece.Requirement[0]))
+			{
+				if (requirement != null && requirement.m_resItem != null && requirement.m_resItem.gameObject.name == ingredient)
+				{
+					amount += CraftAmount(requirement, 1);
+				}
+			}
+			return(amount);
 		}
 
 		/// <summary>

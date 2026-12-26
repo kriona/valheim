@@ -323,20 +323,20 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
-		/// Checks that the Chef and Baker each make their own foods, each with a chest it's delivered from, and no one
+		/// Checks that the Chef and Baker each make their own foods, each with a chest it goes in, and no one
 		/// else makes any
 		/// </summary>
 		[Fact]
 		public void ChefAndBakerMakeOwnFoods()
 		{
 			Assert.Equal(new[] { "CookedLoxMeat", CityFood.CookedDeerMeat, "OnionSoup" }, CityFood.Makes(CityProfessions.Profession.Chef));
-			Assert.Equal(new[] { "Bread" }, CityFood.Makes(CityProfessions.Profession.Baker));
+			Assert.Equal(new[] { CityFeasts.Item, CityFood.LoxPie, "Bread" }, CityFood.Makes(CityProfessions.Profession.Baker));
 			Assert.Empty(CityFood.Makes(CityProfessions.Profession.Farmer));
 			foreach (CityProfessions.Profession profession in new[] { CityProfessions.Profession.Chef, CityProfessions.Profession.Baker })
 			{
 				foreach (string food in CityFood.Makes(profession))
 				{
-					Assert.True(CityDeliveries.Sources.ContainsKey(food), food + " has no chest");
+					Assert.True(CityDeliveries.MadeInto(food) != null, food + " has no chest");
 				}
 			}
 		}
@@ -353,7 +353,7 @@ namespace VikingVillages.Tests
 			Assert.False(CityFood.Makes(CityProfessions.Profession.Chef, "Bread"));
 			Assert.True(CityFood.Makes(CityProfessions.Profession.Baker, "Bread"));
 			Assert.True(CityFood.Makes(CityProfessions.Profession.Chef, CityFood.CookedDeerMeat));
-			Assert.False(CityFood.Makes(CityProfessions.Profession.Baker, "LoxPie"));
+			Assert.True(CityFood.Makes(CityProfessions.Profession.Baker, CityFood.LoxPie));
 			Assert.False(CityFood.Makes(CityProfessions.Profession.Baker, "CookedLoxMeat"));
 			Assert.False(CityFood.Makes(CityProfessions.Profession.Farmer, "CookedLoxMeat"));
 			Assert.False(CityFood.Makes(CityProfessions.Profession.Chef, null));
@@ -370,7 +370,7 @@ namespace VikingVillages.Tests
 			Assert.True(CityFood.AnyMakes("Bread"));
 			Assert.False(CityFood.AnyMakes("FishAndBread"));
 			Assert.False(CityFood.AnyMakes(null));
-			Assert.False(CityFood.HoldsBackFor(true, "LoxPie"));
+			Assert.True(CityFood.HoldsBackFor(true, CityFood.LoxPie));
 			Assert.True(CityFood.HoldsBackFor(true, "Bread"));
 			Assert.False(CityFood.HoldsBackFor(true, "FishAndBread"));
 			Assert.False(CityFood.HoldsBackFor(true, "Sausages"));

@@ -505,6 +505,7 @@ namespace VikingVillages
 		/// <param name="village">The city</param>
 		/// <param name="chests">The city's chests</param>
 		/// <param name="carried">What its loaded vikings carry, by prefab name</param>
+		/// <param name="servings">The servings of its feasts, set out or not (see CityFeasts.ServingsIn)</param>
 		/// <param name="diet">The city's diet</param>
 		/// <param name="known">Whether its level was counted before</param>
 		/// <param name="was">Its level when it was last counted</param>
@@ -512,12 +513,12 @@ namespace VikingVillages
 		/// <param name="count">Given its count</param>
 		/// <param name="pcFoodLeftNow">Given whether its chests hold any of the PC vikings' food, counted either way</param>
 		/// <returns>False when none of its vikings are loaded to count against</returns>
-		internal static bool CountFood(Village village, List<Container> chests, Dictionary<string, int> carried, Diet diet, bool known, Level was, out Level level, out Count count, out bool pcFoodLeftNow)
+		internal static bool CountFood(Village village, List<Container> chests, Dictionary<string, int> carried, int servings, Diet diet, bool known, Level was, out Level level, out Count count, out bool pcFoodLeftNow)
 		{
 			level = KeptLevel(known, was);
 			count = default;
-			int food = 0;
-			int pcFood = 0;
+			int food = (CityMeal(PlainsFeast, diet) ? servings : 0);
+			int pcFood = food;
 			foreach (Container chest in chests)
 			{
 				foreach (ItemDrop.ItemData item in chest.GetInventory().GetAllItems())
@@ -665,12 +666,18 @@ namespace VikingVillages
 		/// The foods the Chef and Baker make (see Makes), and none for the other professions
 		/// </summary>
 		private static readonly string[] ChefFoods = { "CookedLoxMeat", CookedDeerMeat, "OnionSoup" };
-		private static readonly string[] BakerFoods = { "Bread" };
+		private static readonly string[] BakerFoods = { CityFeasts.Item, LoxPie, "Bread" };
 		private static readonly string[] NoFoods = new string[0];
 
 		/// <summary>
+		/// The lox meat pies the Baker makes feasts from, which no one eats on their own
+		/// </summary>
+		internal const string LoxPie = "LoxPie";
+
+		/// <summary>
 		/// Lists the foods a profession makes (see CITIES.md's Chef and Baker) - the Chef cooking lox and deer meat and
-		/// making onion soup, the Baker baking bread. The list is shared, so it's only read
+		/// making onion soup, the Baker baking bread and lox meat pies and making Plains feasts from them. The list is
+		/// shared, so it's only read
 		/// </summary>
 		/// <param name="profession">The profession</param>
 		/// <returns>The foods' prefab names, none for a profession that makes none</returns>

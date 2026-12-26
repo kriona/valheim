@@ -129,11 +129,14 @@ namespace VikingVillages
 		};
 
 		/// <summary>
-		/// The chest of each item the city makes but delivers nowhere, by its role's name - the poison resistance mead,
-		/// which the Vikings going on a quest take from the Brewery
+		/// The chest of each item the city makes but delivers to no chest, by its role's name - the poison resistance mead,
+		/// which the Vikings going on a quest take from the Brewery, the feasts, which are set out on tables, and the lox
+		/// meat pies they're made from
 		/// </summary>
 		private static readonly Dictionary<string, string> Undelivered = new Dictionary<string, string>
 		{
+			{ CityFeasts.Item, CityFeasts.Chest },
+			{ CityFood.LoxPie, CityFeasts.Chest },
 			{ CityBrewing.PoisonMead, "Brewery:3" }
 		};
 

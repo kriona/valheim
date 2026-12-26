@@ -157,12 +157,14 @@ namespace VikingVillages
 			foreach (Recipe recipe in ObjectDB.instance.m_recipes)
 			{
 				ItemDrop baked = ((oven != null && !IsMeal(recipe)) ? BakedFrom(recipe, oven) : null);
-				if (!IsMeal(recipe) && baked == null)
+				ItemDrop.ItemData.SharedData feast = (city ? FeastFood(recipe) : null);
+				if (!IsMeal(recipe) && baked == null && feast == null)
 				{
 					continue;
 				}
-				// Dough counts by the food the oven bakes it into, along with the dough already made
-				ItemDrop.ItemData.SharedData food = ((baked != null) ? baked.m_itemData.m_shared : recipe.m_item.m_itemData.m_shared);
+				// Dough counts by the food the oven bakes it into, along with the dough already made, and a feast by what a
+				// serving of it feeds once it's set out
+				ItemDrop.ItemData.SharedData food = feast ?? ((baked != null) ? baked.m_itemData.m_shared : recipe.m_item.m_itemData.m_shared);
 				float feeds = food.m_food + food.m_foodStamina;
 				string prefab = recipe.m_item.gameObject.name;
 				string made = ((baked != null) ? baked.gameObject.name : prefab);
@@ -200,6 +202,12 @@ namespace VikingVillages
 					}
 				}
 				ArrowPlan plan = PlanCraft(prefab, out string missing, false, near, near == null);
+				if (city && plan != null)
+				{
+					plan.Leaves = HouseholdsKeep(plan);
+					missing = ShortOfSpare(plan, near ?? chests);
+					plan = ((missing == null) ? plan : null);
+				}
 				if (plan != null && plan.Station != null && stations.Contains(plan.Station) && plan.Wood <= 0)
 				{
 					best = plan;
@@ -257,6 +265,40 @@ namespace VikingVillages
 			}
 			NoteMealMiss(noteMiss, null);
 			return(new MealJob(this, best, (city ? CityMealBatch(best, bestMade, chests, near) : 1), near, bestMade));
+		}
+
+		/// <summary>
+		/// Gets the food a serving of the Plains feast is, for the recipe that makes the feast
+		/// </summary>
+		/// <param name="recipe">The recipe</param>
+		/// <returns>The food, or null for any other recipe or while the game has it turned off</returns>
+		private static ItemDrop.ItemData.SharedData FeastFood(Recipe recipe)
+		{
+			if (!Crafts(recipe) || recipe.m_item.gameObject.name != CityFeasts.Item)
+			{
+				return(null);
+			}
+			ItemDrop.ItemData serving = RoomSample(CityFood.PlainsFeast);
+			return((serving != null) ? serving.m_shared : null);
+		}
+
+		/// <summary>
+		/// Notes which ingredients of a city's meal are delivered to the households, like the bread and cloudberries of a
+		/// feast, so its cook takes them only from the chest they're delivered from (see SpareIn), all of it if need be
+		/// </summary>
+		/// <param name="plan">The meal</param>
+		/// <returns>None left of each, by the ingredient's prefab name</returns>
+		private static Dictionary<string, int> HouseholdsKeep(ArrowPlan plan)
+		{
+			Dictionary<string, int> leaves = new Dictionary<string, int>();
+			foreach (KeyValuePair<string, int> other in plan.Others)
+			{
+				if (CityDeliveries.Sources.ContainsKey(other.Key))
+				{
+					leaves[other.Key] = 0;
+				}
+			}
+			return(leaves);
 		}
 
 		/// <summary>
@@ -338,7 +380,8 @@ namespace VikingVillages
 		/// <summary>
 		/// Works out how many crafts of a meal a city's Chef or Baker makes in one go (see CityMealCrafts) - what the
 		/// city's Make order for the food asks for (see MakeRoom), what the chests and the other vikings hold of each
-		/// ingredient beyond what the fields hold back (see FieldHeld and CarriedByOthers) and, for a meal made from the
+		/// ingredient beyond what the fields hold back (see FieldHeld and CarriedByOthers), or of one delivered to the
+		/// households, what the chest it's delivered from holds (see HouseholdsKeep), and, for a meal made from the
 		/// chests by a cook's stations, what those and its hands hold, and what it can carry of them
 		/// </summary>
 		/// <param name="plan">One craft of the meal</param>
@@ -352,7 +395,19 @@ namespace VikingVillages
 			float craftWeight = 0f;
 			foreach (KeyValuePair<string, int> other in plan.Others)
 			{
-				spare = Mathf.Min(spare, SpareCrafts(Stored(other.Key, chests) + ((near == null) ? CarriedByOthers(other.Key) : 0), FieldHeld(village, other.Key), other.Value));
+				if (plan.Leaves != null && plan.Leaves.ContainsKey(other.Key))
+				{
+					int left = CarriedCraft(other.Key);
+					foreach (Container chest in near ?? chests)
+					{
+						left += SpareIn(chest, other.Key, plan);
+					}
+					spare = Mathf.Min(spare, SpareCrafts(left, 0, other.Value));
+				}
+				else
+				{
+					spare = Mathf.Min(spare, SpareCrafts(Stored(other.Key, chests) + ((near == null) ? CarriedByOthers(other.Key) : 0), FieldHeld(village, other.Key), other.Value));
+				}
 				if (near != null)
 				{
 					spare = Mathf.Min(spare, SpareCrafts(CraftStock(other.Key, near), 0, other.Value));
@@ -929,7 +984,7 @@ namespace VikingVillages
 				{
 					return(meal);
 				}
-				ArrowPlan scaled = new ArrowPlan { Prefab = meal.Prefab, Batch = meal.Batch * count, Wood = meal.Wood * count, Station = meal.Station };
+				ArrowPlan scaled = new ArrowPlan { Prefab = meal.Prefab, Batch = meal.Batch * count, Wood = meal.Wood * count, Station = meal.Station, Leaves = meal.Leaves };
 				foreach (KeyValuePair<string, int> other in meal.Others)
 				{
 					scaled.Others.Add(new KeyValuePair<string, int>(other.Key, other.Value * count));

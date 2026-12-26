@@ -886,7 +886,7 @@ namespace VikingVillages
 			{
 				foreach (ItemDrop drop in ItemDrop.s_instances)
 				{
-					if (drop != null && drop.m_nview != null && drop.m_nview.IsValid() && drop.m_itemData.m_dropPrefab != null && village.OwnsPiece(drop.transform.position) && village.Contains(drop.transform.position))
+					if (drop != null && drop.m_nview != null && drop.m_nview.IsValid() && drop.m_itemData.m_dropPrefab != null && !drop.IsPiece() && village.OwnsPiece(drop.transform.position) && village.Contains(drop.transform.position))
 					{
 						holdings.Put(PrefabNames.Of(drop.m_itemData.m_dropPrefab), drop.m_itemData.m_stack);
 					}

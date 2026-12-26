@@ -456,14 +456,20 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Checks whether the vikings build a noted piece of a prefab back once it's gone - a building piece (see
-		/// WoodCost), but not a pile of wood (see IsWoodPile)
+		/// WoodCost), but not a pile of wood (see IsWoodPile) or a Plains feast, which those delivering a city's food set
+		/// out (see CityFeasts)
 		/// </summary>
 		/// <param name="prefab">The prefab's hash</param>
 		/// <returns>True when they do</returns>
 		private static bool BuiltBack(int prefab)
 		{
-			return(!IsWoodPile(prefab) && WoodCost(prefab) >= 0);
+			return(!IsWoodPile(prefab) && prefab != plainsFeast && WoodCost(prefab) >= 0);
 		}
+
+		/// <summary>
+		/// The Plains feast's prefab hash (see BuiltBack)
+		/// </summary>
+		private static readonly int plainsFeast = CityFood.PlainsFeast.GetStableHashCode();
 
 		/// <summary>
 		/// Checks whether a prefab is a pile of wood - one the vikings leave gone once it's taken down or burned, rather
@@ -1342,6 +1348,10 @@ namespace VikingVillages
 				return(false);
 			}
 			MarkBuilt(instance);
+			if (village.IsCity())
+			{
+				CityFeasts.Mark(instance);
+			}
 			if (wear != null)
 			{
 				wear.OnPlaced();
