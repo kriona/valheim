@@ -98,6 +98,11 @@ namespace VikingVillages
 		private bool handsFree;
 
 		/// <summary>
+		/// Whether the weapon and shield on the viking's back are hidden while it sleeps (see UpdateSleepingGear)
+		/// </summary>
+		private bool gearHidden;
+
+		/// <summary>
 		/// Whether the viking lies on a bed or sits on a chair
 		/// </summary>
 		private bool seated;
@@ -428,6 +433,7 @@ namespace VikingVillages
 				SaveStamina();
 				Adrenaline.Update(fixedDeltaTime);
 				unloadHold.Update();
+				UpdateSleepingGear();
 			}
 		}
 
@@ -983,8 +989,33 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Checks whether the viking is asleep, lying in bed
+		/// </summary>
+		/// <returns>True when it is</returns>
+		protected virtual bool IsAsleep()
+		{
+			return(VikingPoses.SettledDown(this, out bool lying) && lying);
+		}
+
+		/// <summary>
+		/// Hides the weapon and shield on the viking's back as it falls asleep, and shows them again as it gets up - on its
+		/// owner, whose equipment visuals every client shows
+		/// </summary>
+		private void UpdateSleepingGear()
+		{
+			bool asleep = IsAsleep();
+			if (asleep == gearHidden || m_visEquipment == null)
+			{
+				return;
+			}
+			gearHidden = asleep;
+			SetupVisEquipment(m_visEquipment, false);
+		}
+
+		/// <summary>
 		/// Shows the viking's equipment, with the weapon and shield it has sheathed on its back, which the game only shows
-		/// for a player - or while her hands are empty for a spell (see FreeHands), what she holds on her back instead
+		/// for a player - or while her hands are empty for a spell (see FreeHands), what she holds on her back instead, or
+		/// while it sleeps, nothing on its back (see UpdateSleepingGear)
 		/// </summary>
 		/// <param name="visEq">Its equipment visuals</param>
 		/// <param name="isRagdoll">Whether they're its corpse's</param>
@@ -1003,6 +1034,11 @@ namespace VikingVillages
 				right = ((m_rightItem != null) ? m_rightItem : right);
 				visEq.SetLeftItem(0, 0, 0);
 				visEq.SetRightItem(0, 0);
+			}
+			if (gearHidden)
+			{
+				left = null;
+				right = null;
 			}
 			visEq.SetLeftBackItem((left != null && left.m_dropPrefab != null) ? left.m_dropPrefab.name.GetStableHashCode() : 0, ((left != null) ? left.m_variant : 0), ((left != null) ? left.m_quality : 0));
 			visEq.SetRightBackItem((right != null && right.m_dropPrefab != null) ? right.m_dropPrefab.name.GetStableHashCode() : 0, ((right != null) ? right.m_quality : 0));

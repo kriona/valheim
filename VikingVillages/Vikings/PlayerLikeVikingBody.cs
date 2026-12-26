@@ -95,6 +95,16 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Checks whether the viking is asleep - lying in bed, or resting for the night on a chair or the floor
+		/// </summary>
+		/// <returns>True when it is</returns>
+		protected override bool IsAsleep()
+		{
+			VillageLife own = Life();
+			return(base.IsAsleep() || (own != null && own.Asleep()));
+		}
+
+		/// <summary>
 		/// Makes the viking's blow at an enemy its weapon's power attack when that's a smart move (see
 		/// VillageLife.UsesPowerAttack), and otherwise the blow it was asked for
 		/// </summary>
