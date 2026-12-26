@@ -41,6 +41,16 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Checks whether a piece of a city's gates has started moving and not settled yet
+		/// </summary>
+		/// <param name="door">The piece</param>
+		/// <returns>True when it has</returns>
+		internal static bool Moving(Door door)
+		{
+			return(moved.ContainsKey(door));
+		}
+
+		/// <summary>
 		/// Has the navmesh of each agent the Vikings walk as built again next around each piece that's settled since it
 		/// started moving, or moved SettleCap ago (see Due), writing to the log how many - call it every frame
 		/// </summary>

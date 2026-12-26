@@ -643,6 +643,74 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Finds the first of a city's gates a path leads through - passing within half a drawbridge's width of where it
+		/// stands, heights ignored
+		/// </summary>
+		/// <param name="gates">Where the gates stand, from the city's anchor</param>
+		/// <param name="anchor">Where the anchor stands</param>
+		/// <param name="from">Where the walker stands, which the path goes on from</param>
+		/// <param name="path">The path, its next point first</param>
+		/// <returns>The gate's index, or -1 when it leads through none</returns>
+		internal static int GateAlong(Vector2[] gates, Vector3 anchor, Vector3 from, List<Vector3> path)
+		{
+			Vector2 start = new Vector2(from.x - anchor.x, from.z - anchor.z);
+			foreach (Vector3 point in path)
+			{
+				Vector2 end = new Vector2(point.x - anchor.x, point.z - anchor.z);
+				int first = -1;
+				float nearest = float.MaxValue;
+				for (int gate = 0; gate < gates.Length; gate++)
+				{
+					// One stretch can pass two gates, and the one nearer its start comes first
+					float distance = Vector2.Distance(gates[gate], start);
+					if (distance < nearest && VillageStakeWall.DistanceToSegment(gates[gate], start, end) <= CityPlan.DrawbridgeHalf)
+					{
+						first = gate;
+						nearest = distance;
+					}
+				}
+				if (first >= 0)
+				{
+					return(first);
+				}
+				start = end;
+			}
+			return(-1);
+		}
+
+		/// <summary>
+		/// Describes how one of a city's gates stands, for the log - whether it's open, whether its pieces are moving,
+		/// whether it waits for a guard, and when the navmesh there was built - from the pieces as last found (see
+		/// PiecesOf), as looking for them again searches the whole scene
+		/// </summary>
+		/// <param name="city">The city</param>
+		/// <param name="plan">Its plan</param>
+		/// <param name="gate">The gate's index</param>
+		/// <param name="agent">The agent whose navmesh it is</param>
+		/// <returns>The words, like "open, its navmesh built 12.3s ago"</returns>
+		internal static string StateNote(Village city, CityPlan plan, int gate, Pathfinding.AgentType agent)
+		{
+			Vector3 at = GateAt(city, plan, gate);
+			string navmesh = "";
+			if (Pathfinding.instance != null)
+			{
+				float size = Pathfinding.instance.m_tileSize;
+				navmesh = ", its navmesh " + NavmeshPoints.DescribeTile(new Vector2Int(NavmeshPoints.TileIndex(at.x, size), NavmeshPoints.TileIndex(at.z, size)), agent);
+			}
+			if (!piecesKept.TryGetValue(city.Zdo.m_uid, out Pieces pieces) || !pieces.All.TrueForAll((Door door) => door != null && door.m_nview != null && door.m_nview.IsValid()))
+			{
+				return((Closed(at) ? "shut by its nearest piece" : "not known to be shut") + ", as not all of the gates' pieces are found" + navmesh);
+			}
+			List<Door> doors = pieces.ByGate[gate];
+			int open = doors.FindAll((Door door) => door.m_nview.GetZDO().GetInt(ZDOVars.s_state) != 0).Count;
+			string state = ((open == 0) ? "shut" : ((open == doors.Count) ? "open" : open + " of its " + doors.Count + " pieces open"));
+			string moving = (doors.Exists((Door door) => CityGateNavmesh.Moving(door)) ? ", still moving" : "");
+			string waits = (NeedsWorking(city, gate, out bool toOpen, out double waited) ? ", waiting " + waited.ToString("F0") + "s for a guard to " + (toOpen ? "open" : "close") + " it" : "");
+			string held = ((heldBack.Contains(new KeyValuePair<ZDOID, int>(city.Zdo.m_uid, gate)) || heldBack.Contains(new KeyValuePair<ZDOID, int>(city.Zdo.m_uid, -1))) ? ", held as it is for someone in the way" : "");
+			return(state + moving + waits + held + navmesh);
+		}
+
+		/// <summary>
 		/// Checks whether a point is at least a depth inside a city's walls' line, clear of a gateway in it
 		/// </summary>
 		/// <param name="line">The walls' line</param>

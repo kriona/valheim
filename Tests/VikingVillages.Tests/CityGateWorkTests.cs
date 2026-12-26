@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 using Xunit;
 
@@ -48,6 +49,42 @@ namespace VikingVillages.Tests
 			Assert.False(CityGates.InGateway(Line, Gate, 4f, new Vector2(0f, 44.5f), 0f));
 			Assert.False(CityGates.InGateway(Line, Gate, 4f, new Vector2(50f, 0f), 0f));
 			Assert.False(CityGates.InGateway(Line, Gate, 4f, new Vector2(0f, 41f), CityGates.GatewayRise + 0.1f));
+		}
+
+		/// <summary>
+		/// Checks that the gate a path leads through is found, the first of two, wherever along a stretch it stands, and
+		/// none for a path that only passes by one, or with no path
+		/// </summary>
+		[Fact]
+		public void FindsTheGateOnAPath()
+		{
+			Vector2[] gates = { new Vector2(0f, 40f), new Vector2(0f, -40f) };
+			Vector3 anchor = new Vector3(1000f, 30f, 2000f);
+			Vector3 middle = anchor;
+			Vector3 north = anchor + new Vector3(1f, 5f, 60f);
+			Vector3 south = anchor + new Vector3(-1f, 0f, -60f);
+			Assert.Equal(0, CityGates.GateAlong(gates, anchor, middle, new List<Vector3> { north }));
+			Assert.Equal(1, CityGates.GateAlong(gates, anchor, middle, new List<Vector3> { anchor + new Vector3(5f, 0f, -10f), south }));
+			Assert.Equal(1, CityGates.GateAlong(gates, anchor, south, new List<Vector3> { north }));
+			Assert.Equal(0, CityGates.GateAlong(gates, anchor, north, new List<Vector3> { south }));
+			Assert.Equal(-1, CityGates.GateAlong(gates, anchor, middle, new List<Vector3> { anchor + new Vector3(5f, 0f, 60f), anchor + new Vector3(30f, 0f, 60f) }));
+			Assert.Equal(-1, CityGates.GateAlong(gates, anchor, anchor + new Vector3(0f, 0f, 40f), new List<Vector3>()));
+		}
+
+		/// <summary>
+		/// Checks that a walk's length, how far it ended from its start and the farthest it got are measured across the
+		/// ground, for one walking a loop back to where it started, and one that never moved
+		/// </summary>
+		[Fact]
+		public void MeasuresAWalk()
+		{
+			List<Vector3> loop = new List<Vector3> { Vector3.zero, new Vector3(3f, 1f, 0f), new Vector3(3f, 2f, 4f), Vector3.zero };
+			VillageLife.MeasureWalk(loop, out float covered, out float ended, out float farthest);
+			Assert.Equal(12f, covered, 3);
+			Assert.Equal(0f, ended, 3);
+			Assert.Equal(5f, farthest, 3);
+			VillageLife.MeasureWalk(new List<Vector3> { Vector3.one }, out covered, out ended, out farthest);
+			Assert.Equal(0f, covered + ended + farthest, 3);
 		}
 
 		/// <summary>

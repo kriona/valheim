@@ -36,6 +36,21 @@ namespace VikingVillages
 		private const float SameCorner = 0.1f;
 
 		/// <summary>
+		/// Says for the log whether a viking keeps walking to its path's next corner, and for how long it has
+		/// </summary>
+		/// <param name="ai">The viking's AI</param>
+		/// <returns>The words, like "kept to as a corner for 1.2s"</returns>
+		internal static string HoldNote(BaseAI ai)
+		{
+			if (!holds.TryGetValue(ai, out Hold hold) || Time.time - hold.Last > PathCorners.HoldGap)
+			{
+				return("not kept to as a corner");
+			}
+			string corner = ((ai.m_path.Count > 0 && Vector3.Distance(hold.Corner, ai.m_path[0]) <= SameCorner) ? "" : ", though the corner was the one at " + Coords.Of(hold.Corner, "F1"));
+			return((hold.Passed ? "walked on past as a corner, " : "kept to as a corner for ") + (Time.time - hold.Since).ToString("F1") + "s" + (hold.Passed ? " after first keeping to it" : "") + corner);
+		}
+
+		/// <summary>
 		/// Walks a viking straight at the corner of its path ahead of it in place of the game's move, when it keeps to the
 		/// corner (see PathCorners.KeepCorner) for no more than PathCorners.HoldMax seconds, counted afresh each time it
 		/// comes back to the corner (see PathCorners.HoldStartsOver) - leaving a path found for

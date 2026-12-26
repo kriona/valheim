@@ -105,9 +105,11 @@ namespace VikingVillages
 
 		/// <summary>
 		/// How many of the viking's moves were stopped short of a ledge or dangerous ground (see VikingDangerStepPatch)
-		/// since it last moved from where it stands, for the log when it's freed
+		/// since it last moved from where it stands, for the log when it's freed, and whether one was this AI update, for
+		/// its twitching report (see WalkedText)
 		/// </summary>
 		private int stepsStopped;
+		private bool stepStopped;
 
 		/// <summary>
 		/// How many seconds a viking tries to walk somewhere without getting anywhere before it's freed (see
@@ -1023,8 +1025,12 @@ namespace VikingVillages
 			Character target = ((ai != null) ? ai.m_targetCreature : null);
 			text.Append("  Target: " + ((target != null) ? TestLog.Label(target) + " at " + Vector3.Distance(target.transform.position, transform.position).ToString("F1") + "m" : "none") + ", alerted " + (ai != null && ai.IsAlerted()) + "\n");
 			text.Append("  Path: " + PathText() + "\n");
+			text.Append("  Path looked for: " + FoundPathsText() + "\n");
+			text.Append("  Next point: " + NextPointText() + "\n");
+			text.Append("  City gate ahead: " + GateAheadText() + "\n");
+			text.Append("  Walked: " + WalkedText() + "\n");
 			text.Append("  Stuck: " + ((stuckSince > 0f) ? (Time.time - stuckSince).ToString("F1") + "s without progress" : "no") + ", hops " + hops + ", door " + (VikingDoors.IsWaiting(humanoid) ? "waiting" : (VikingDoors.IsCrossing(humanoid) ? "crossing" : "none")) + "\n");
-			text.Append("  Steering around: " + ((steeredAround != null && Time.time - steeredAt < SteeredShowTime) ? TestLog.Label(steeredAround) + " at " + Vector3.Distance(steeredAround.transform.position, transform.position).ToString("F1") + "m" : "no one") + "\n");
+			text.Append("  Steering around: " + ((steeredAround != null && Time.time - steeredAt < SteeredShowTime) ? TestLog.Label(steeredAround) + " at " + Vector3.Distance(steeredAround.transform.position, transform.position).ToString("F1") + "m" : "no one") + ", " + CountAround() + " others within " + TwitchCrowdReach.ToString("F0") + "m\n");
 			Dictionary<string, int> movers = new Dictionary<string, int>();
 			foreach (MoveSample sample in moveSamples)
 			{
@@ -1092,10 +1098,11 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Notes that the viking's move was stopped short of a ledge or dangerous ground (see VikingDangerStepPatch), for
-		/// the log when it's freed
+		/// the log when it's freed or twitches
 		/// </summary>
 		public void NoteStepStopped()
 		{
+			stepStopped = true;
 			stepsStopped++;
 		}
 

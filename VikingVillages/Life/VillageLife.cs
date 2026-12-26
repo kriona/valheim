@@ -1373,14 +1373,17 @@ namespace VikingVillages
 		private const float SteeredShowTime = 0.5f;
 
 		/// <summary>
-		/// How the viking moved one AI update - when, whether it moved, which way it faced, and what moved it
+		/// How the viking moved one AI update - when, where it was, whether it moved, which way it faced, what moved it, and
+		/// whether a move was stopped short of a ledge or dangerous ground
 		/// </summary>
 		private struct MoveSample
 		{
 			public float Time;
+			public Vector3 Position;
 			public bool Moving;
 			public float Yaw;
 			public string Mover;
+			public bool StepStopped;
 		}
 
 		/// <summary>
@@ -3046,10 +3049,17 @@ namespace VikingVillages
 			Vector3 move = humanoid.GetMoveDir();
 			MoveSample sample = new MoveSample();
 			sample.Time = Time.time;
+			sample.Position = transform.position;
 			sample.Moving = (new Vector3(move.x, 0f, move.z).sqrMagnitude > 0.01f);
 			sample.Yaw = transform.eulerAngles.y;
 			sample.Mover = mover;
+			sample.StepStopped = stepStopped;
+			stepStopped = false;
 			moveSamples.Enqueue(sample);
+			if (Player.m_debugMode)
+			{
+				NoteFoundPath();
+			}
 			while (moveSamples.Count > 0 && Time.time - moveSamples.Peek().Time > TwitchWindow)
 			{
 				moveSamples.Dequeue();
