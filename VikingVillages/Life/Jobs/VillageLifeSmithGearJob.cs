@@ -82,11 +82,21 @@ namespace VikingVillages
 				return(null);
 			}
 			nextSmithSpareGear = Time.time + SmithSpareGearInterval;
+			long start = PerfLog.Start();
 			List<ItemDrop.ItemData> pieces = SpareGear();
-			if (pieces.Count == 0)
-			{
-				return(null);
-			}
+			start = PerfLog.Next(PerfLog.FindGroup, "Smith's spare gear: what can be made", start);
+			Job job = ((pieces.Count > 0) ? FindSpareGearJob(pieces) : null);
+			PerfLog.End(PerfLog.FindGroup, "Smith's spare gear: who wants it", start);
+			return(job);
+		}
+
+		/// <summary>
+		/// Finds which new piece of gear a city's Smith crafts of those it can (see FindSmithSpareGear)
+		/// </summary>
+		/// <param name="pieces">The gear the city can craft (see SpareGear)</param>
+		/// <returns>The job, or null when no viking wants any the Smith can craft</returns>
+		private Job FindSpareGearJob(List<ItemDrop.ItemData> pieces)
+		{
 			List<ItemDrop.ItemData> waiting = WaitingGear(village);
 			foreach (Humanoid wearer in WeakestFirst(village, village.Vikings()))
 			{
@@ -113,25 +123,14 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Lists the gear the city can craft from what its chests can spare past its goal and what it keeps for tools and
-		/// arrows (see CityTools.Reserve), and has a chest with room for. The chests are counted once, so only a recipe
-		/// they hold enough for is planned
+		/// arrows (see CityTools.Reserve), and has a chest with room for. The chests are counted once, as nothing in them
+		/// changes while it looks, and only a recipe they hold enough for is planned
 		/// </summary>
 		/// <returns>One new item of each</returns>
 		private List<ItemDrop.ItemData> SpareGear()
 		{
 			List<Container> chests = UsableChests();
-			Dictionary<string, int> stock = new Dictionary<string, int>();
-			foreach (Container chest in chests)
-			{
-				foreach (ItemDrop.ItemData item in chest.GetInventory().GetAllItems())
-				{
-					if (item.m_dropPrefab != null && !VikingItems.IsCarried(item))
-					{
-						string prefab = PrefabNames.Of(item.m_dropPrefab);
-						stock[prefab] = CountOf(stock, prefab) + item.m_stack;
-					}
-				}
-			}
+			Dictionary<string, int> stock = CountStock(chests);
 			List<ItemDrop.ItemData> pieces = new List<ItemDrop.ItemData>();
 			foreach (Recipe recipe in ObjectDB.instance.m_recipes)
 			{
@@ -140,7 +139,7 @@ namespace VikingVillages
 					continue;
 				}
 				ItemDrop.ItemData item = ItemOf(recipe.m_item.gameObject.name);
-				if (item != null && CraftedGearKind(item) != null && CanSpareCraft(item.m_dropPrefab.name, chests, true) && CityKeepsGear(village, item))
+				if (item != null && CraftedGearKind(item) != null && CanSpareCraft(item.m_dropPrefab.name, chests, true, stock) && CityKeepsGear(village, item))
 				{
 					pieces.Add(item);
 				}

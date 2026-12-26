@@ -117,9 +117,10 @@ namespace VikingVillages
 		/// use</param>
 		/// <param name="givers">True to count what the village's other vikings would hand over too (see
 		/// SpareWithOthers)</param>
+		/// <param name="counted">What those chests hold, when it's counted already (see CraftStock), or null</param>
 		/// <returns>The item, or null when the game has no recipe for it, the village has no station for it, or it's
 		/// short of an ingredient</returns>
-		private ArrowPlan PlanCraft(string prefab, out string missing, bool turnedOff = false, List<Container> from = null, bool givers = false)
+		private ArrowPlan PlanCraft(string prefab, out string missing, bool turnedOff = false, List<Container> from = null, bool givers = false, Dictionary<string, int> counted = null)
 		{
 			missing = null;
 			Recipe recipe = CraftRecipe(prefab, turnedOff);
@@ -150,7 +151,7 @@ namespace VikingVillages
 				{
 					plan.Wood += amount;
 				}
-				else if (CraftStock(name, chests) + (givers ? SpareWithOthers(name) : 0) >= amount)
+				else if (CraftStock(name, chests, counted) + (givers ? SpareWithOthers(name) : 0) >= amount)
 				{
 					plan.Others.Add(new KeyValuePair<string, int>(name, amount));
 				}
@@ -296,10 +297,16 @@ namespace VikingVillages
 		/// </summary>
 		/// <param name="name">The ingredient's prefab name</param>
 		/// <param name="chests">The village's chests the viking may use</param>
+		/// <param name="counted">What those chests hold (see CountStock), counted in the same look for work, for one that
+		/// asks about many ingredients, or null to go through the chests</param>
 		/// <returns>How many</returns>
-		private int CraftStock(string name, List<Container> chests)
+		private int CraftStock(string name, List<Container> chests, Dictionary<string, int> counted = null)
 		{
 			int count = CarriedCraft(name);
+			if (counted != null)
+			{
+				return(count + CountOf(counted, name));
+			}
 			foreach (Container chest in chests)
 			{
 				foreach (ItemDrop.ItemData item in chest.GetInventory().GetAllItems())
@@ -311,6 +318,28 @@ namespace VikingVillages
 				}
 			}
 			return(count);
+		}
+
+		/// <summary>
+		/// Counts everything chests hold to craft with, by the same rules CraftStock counts one ingredient
+		/// </summary>
+		/// <param name="chests">The chests</param>
+		/// <returns>How many of each item, by its prefab name</returns>
+		private static Dictionary<string, int> CountStock(List<Container> chests)
+		{
+			Dictionary<string, int> stock = new Dictionary<string, int>();
+			foreach (Container chest in chests)
+			{
+				foreach (ItemDrop.ItemData item in chest.GetInventory().GetAllItems())
+				{
+					if (item.m_dropPrefab != null && !VikingItems.IsCarried(item))
+					{
+						string prefab = PrefabNames.Of(item.m_dropPrefab);
+						stock[prefab] = CountOf(stock, prefab) + item.m_stack;
+					}
+				}
+			}
+			return(stock);
 		}
 
 		/// <summary>
@@ -337,10 +366,11 @@ namespace VikingVillages
 		/// <param name="crafting">The prefab name of what it would craft or upgrade</param>
 		/// <param name="quality">The quality it would craft or upgrade it to - 1 for a new item</param>
 		/// <param name="gear">True for a viking's gear, whose materials a city keeps some of</param>
+		/// <param name="counted">What those chests hold, when it's counted already (see CraftStock), or null</param>
 		/// <returns>True when it has</returns>
-		private bool HasSpare(string name, int amount, List<Container> chests, string crafting, int quality, bool gear = false)
+		private bool HasSpare(string name, int amount, List<Container> chests, string crafting, int quality, bool gear = false, Dictionary<string, int> counted = null)
 		{
-			int stock = CraftStock(name, chests);
+			int stock = CraftStock(name, chests, counted);
 			if (stock < amount)
 			{
 				return(false);
