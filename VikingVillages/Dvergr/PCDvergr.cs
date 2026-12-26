@@ -5,7 +5,7 @@ namespace VikingVillages
 {
 	/// <summary>
 	/// Marks a PC viking as a PC Dvergr - one who lives, works and fights as any PC viking does, in a Dvergr's body (see
-	/// PCDvergrLook)
+	/// PCDvergrLook), with its own words (see VillageDvergrSpeech)
 	/// </summary>
 	internal static class PCDvergr
 	{

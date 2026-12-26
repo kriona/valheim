@@ -77,7 +77,8 @@ namespace VikingVillages
 		/// <param name="caster">The player who shielded it</param>
 		public static void Comment(Character target, Player caster)
 		{
-			if (target == null || caster == null)
+			// A PC or NPC Dvergr has no words for it, so a viking the same cast shields comments
+			if (target == null || caster == null || VillageDvergrSpeech.Is(target))
 			{
 				return;
 			}

@@ -584,6 +584,11 @@ namespace VikingVillages
 				Greet(player, GreetFaceTime, false);
 				return;
 			}
+			if (VillageDvergrSpeech.Say(humanoid, DvergrMoment.Wave, VikingSpeech.TalkTime, VikingSpeech.TalkCull, false, player.GetPlayerName()))
+			{
+				Answer(player, "", "wave", free);
+				return;
+			}
 			Answer(player, EmoteSpeech.Pick(EmoteSpeech.Wave, known, player.GetPlayerName()), "wave", free);
 		}
 
@@ -1108,7 +1113,7 @@ namespace VikingVillages
 			grudge = enemy;
 			grudgeUntil = Time.time + GrudgeTime;
 			Engage(enemy);
-			if (context.Rank == 0)
+			if (context.Rank == 0 && !VillageDvergrSpeech.SayFirst(humanoid, DvergrMoment.Spotted, VikingSpeech.CallTime, VikingSpeech.CallCull, enemy.GetHoverName()))
 			{
 				bool known = VikingSpeech.Knows(humanoid, player.GetPlayerID());
 				string what = NightFightSpeech.EnemyPhrase(enemy.GetHoverName(), false);

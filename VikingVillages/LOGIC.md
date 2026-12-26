@@ -1215,7 +1215,9 @@ The Ashlands' Dvergr have mages too, with the red hair or beard of the Ashlands'
 
 A PC Dvergr is a PC Viking in a Dvergr rogue's body, being tried out for the Mistlands' cities. Only `vv_spawnviking` with `dvergr` makes one (see [COMMANDS.md](COMMANDS.md)).
 
-- They live as any PC Viking does, joining a village, working, fighting, eating and going on quests, and talk like one
+- They live as any PC Viking does, joining a village, working, fighting, eating and going on quests
+- They have their own lines, one set for those of the Mistlands and another for those of the Ashlands, and say none of the Vikings' (see [PC and NPC Dvergr](DIALOG.md#pc-and-npc-dvergr) in DIALOG.md). One spawned for any other biome talks like those of the Mistlands
+- They start fewer talks than a Viking, and leave the news, the fire's stories and the envoys to the Vikings
 - They have a Dvergr's name, and are a man or a woman as likely
 - They wear a rogue's suit, which their armor doesn't show over. What they hold and carry on their back does
 - With Zombie Apocalypse, one who rises comes back as a human zombie Viking

@@ -2883,6 +2883,10 @@ namespace VikingVillages
 			calledOut[id] = Time.time;
 			lastCallOut = Time.time;
 			nextCallOut = Time.time + SpotInterval;
+			if (VillageDvergrSpeech.SayFirst(humanoid, DvergrMoment.Spotted, VikingSpeech.CallTime, VikingSpeech.CallCull, enemy.GetHoverName()))
+			{
+				return;
+			}
 			string line = (ScoldsAt(enemy) ? ScoldLine() : VikingSpeech.Spotted(enemy));
 			VikingSpeech.SayFirst(humanoid, line, VikingSpeech.CallTime, VikingSpeech.CallCull);
 		}

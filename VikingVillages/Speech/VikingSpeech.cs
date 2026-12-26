@@ -799,7 +799,8 @@ namespace VikingVillages
 		/// <summary>
 		/// Has a viking say something to another viking, shown under its health bar on every client - so it's only
 		/// seen close by, the way a creature's health bar is - unless it's asleep or keeping quiet for a story at the fire
-		/// (see FiresideSpeech.Hushed), noting it as the last line it said (see LineMemory)
+		/// (see FiresideSpeech.Hushed), noting it as the last line it said (see LineMemory). A PC or NPC Dvergr only says
+		/// its own lines (see VillageDvergrSpeech.Muted)
 		/// </summary>
 		/// <param name="viking">The viking</param>
 		/// <param name="text">What it says</param>
@@ -807,7 +808,7 @@ namespace VikingVillages
 		/// <param name="evenAsleep">True for a line it says in its sleep or as it's woken</param>
 		public static void Chatter(Character viking, string text, float time, bool evenAsleep = false)
 		{
-			if (ZRoutedRpc.instance == null || viking == null || string.IsNullOrEmpty(text) || (!evenAsleep && (Asleep(viking) || FiresideSpeech.Hushed(viking))))
+			if (ZRoutedRpc.instance == null || viking == null || string.IsNullOrEmpty(text) || VillageDvergrSpeech.Muted(viking) || (!evenAsleep && (Asleep(viking) || FiresideSpeech.Hushed(viking))))
 			{
 				return;
 			}
@@ -857,7 +858,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Has a viking say something, shown over its head on every client nearby, unless it's asleep or keeping quiet for
-		/// a story at the fire (see FiresideSpeech.Hushed), noting it as the last line it said (see LineMemory)
+		/// a story at the fire (see FiresideSpeech.Hushed), noting it as the last line it said (see LineMemory). A PC or
+		/// NPC Dvergr only says its own lines (see VillageDvergrSpeech.Muted)
 		/// </summary>
 		/// <param name="viking">The viking</param>
 		/// <param name="text">What it says</param>
@@ -866,7 +868,7 @@ namespace VikingVillages
 		/// <param name="evenAsleep">True for a line it says in its sleep or as it's woken</param>
 		public static void Say(Character viking, string text, float time, float cull, bool evenAsleep = false)
 		{
-			if (ZRoutedRpc.instance == null || viking == null || string.IsNullOrEmpty(text) || (!evenAsleep && (Asleep(viking) || FiresideSpeech.Hushed(viking))))
+			if (ZRoutedRpc.instance == null || viking == null || string.IsNullOrEmpty(text) || VillageDvergrSpeech.Muted(viking) || (!evenAsleep && (Asleep(viking) || FiresideSpeech.Hushed(viking))))
 			{
 				return;
 			}
@@ -890,7 +892,7 @@ namespace VikingVillages
 		/// <param name="cull">How far away it can be seen, in meters</param>
 		public static void SayFirst(Character viking, string text, float time, float cull)
 		{
-			if (string.IsNullOrEmpty(text))
+			if (string.IsNullOrEmpty(text) || VillageDvergrSpeech.Muted(viking))
 			{
 				return;
 			}
@@ -981,7 +983,7 @@ namespace VikingVillages
 		/// Has a viking that just reached a new level of a skill say how proud it is, every ProudInterval seconds at
 		/// most, as a line nothing else it says covers up while it shows - less likely the farther it is from the nearest
 		/// player (see ProudChance), so a village doesn't fill the air with bragging nobody's near enough to hear. A
-		/// dvergr viking says one of its own lines (see DvergrSpeech)
+		/// dvergr viking says one of its own lines (see DvergrSpeech), and so does a PC Dvergr (see VillageDvergrSpeech)
 		/// </summary>
 		/// <param name="viking">The viking, owned by this client</param>
 		/// <param name="skill">The skill</param>
@@ -1001,6 +1003,10 @@ namespace VikingVillages
 			if (name.StartsWith("["))
 			{
 				name = skill.ToString().ToLowerInvariant();
+			}
+			if (VillageDvergrSpeech.SayFirst(viking, DvergrMoment.Proud, ProudTime, CallCull, name, level))
+			{
+				return;
 			}
 			string[] lines = (VikingCore.IsDvergrViking(viking) ? DvergrSpeech.ProudLines : ProudLines);
 			SayFirst(viking, string.Format(Pick(lines), name, level), ProudTime, CallCull);

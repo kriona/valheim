@@ -531,7 +531,10 @@ namespace VikingVillages
 			{
 				return;
 			}
-			VikingSpeech.SayFirst(humanoid, NPCSpeech.Flee(), VikingSpeech.CallTime, VikingSpeech.CallCull);
+			if (!VillageDvergrSpeech.SayFirst(humanoid, DvergrMoment.Flee, VikingSpeech.CallTime, VikingSpeech.CallCull))
+			{
+				VikingSpeech.SayFirst(humanoid, NPCSpeech.Flee(), VikingSpeech.CallTime, VikingSpeech.CallCull);
+			}
 			if (enemy != null)
 			{
 				ThreatHeard.Note(enemy.GetZDOID(), transform.position);
@@ -695,7 +698,10 @@ namespace VikingVillages
 				if (Peaceful())
 				{
 					TestLog.Count("NPC vikings", "caught and fought back");
-					VikingSpeech.SayFirst(humanoid, NPCSpeech.Cornered(), VikingSpeech.CallTime, VikingSpeech.CallCull);
+					if (!VillageDvergrSpeech.SayFirst(humanoid, DvergrMoment.Cornered, VikingSpeech.CallTime, VikingSpeech.CallCull))
+					{
+						VikingSpeech.SayFirst(humanoid, NPCSpeech.Cornered(), VikingSpeech.CallTime, VikingSpeech.CallCull);
+					}
 				}
 				else if (!outside)
 				{

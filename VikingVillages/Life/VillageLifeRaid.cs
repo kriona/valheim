@@ -66,14 +66,17 @@ namespace VikingVillages
 			if (Peaceful())
 			{
 				// An NPC viking cries out that it's hiding rather than calling the village to arms
-				VikingSpeech.SayFirst(humanoid, NPCSpeech.Hide(name), VikingSpeech.CallTime, VikingSpeech.CallCull);
+				if (!VillageDvergrSpeech.SayFirst(humanoid, DvergrMoment.Flee, VikingSpeech.CallTime, VikingSpeech.CallCull))
+				{
+					VikingSpeech.SayFirst(humanoid, NPCSpeech.Hide(name), VikingSpeech.CallTime, VikingSpeech.CallCull);
+				}
 			}
 			else if (IsWatch() && (IsNight() || IsDusk()))
 			{
 				lastAlarm = Time.time;
 				ai.StopMoving();
 				VikingPoses.Roar(humanoid);
-				VikingSpeech.SayFirst(humanoid, VikingSpeech.RaidAlarm(name), VikingSpeech.AlarmTime, VikingSpeech.AlarmCull);
+				SayToArms(VikingSpeech.RaidAlarm(name), VikingSpeech.AlarmTime, VikingSpeech.AlarmCull);
 				VillageSignals.SendAlarm(village);
 			}
 			else if (village.IsCity() && !(lastRaidCall.TryGetValue(village.Zdo.m_uid, out float lastCityCall) && Time.time - lastCityCall < RaidCallInterval))
@@ -84,17 +87,32 @@ namespace VikingVillages
 				lastAlarm = Time.time;
 				ai.StopMoving();
 				VikingPoses.Roar(humanoid);
-				VikingSpeech.SayFirst(humanoid, VikingSpeech.RaidAlarm(name), VikingSpeech.AlarmTime, VikingSpeech.AlarmCull);
+				SayToArms(VikingSpeech.RaidAlarm(name), VikingSpeech.AlarmTime, VikingSpeech.AlarmCull);
 				VillageSignals.SendAlarm(village);
 			}
 			else if (!(lastRaidCall.TryGetValue(village.Zdo.m_uid, out float last) && Time.time - last < RaidCallInterval))
 			{
 				lastRaidCall[village.Zdo.m_uid] = Time.time;
-				VikingSpeech.SayFirst(humanoid, VikingSpeech.RaidCall(name), VikingSpeech.CallTime, VikingSpeech.CallCull);
+				SayToArms(VikingSpeech.RaidCall(name), VikingSpeech.CallTime, VikingSpeech.CallCull);
 			}
 			if (job != null && !RaidCritical())
 			{
 				Interrupt("a raid");
+			}
+		}
+
+		/// <summary>
+		/// Has the viking call the others up to fight - a PC Dvergr with its own line, and an NPC Dvergr crying out as it
+		/// does when it flees (see VillageDvergrSpeech)
+		/// </summary>
+		/// <param name="line">What any other viking says</param>
+		/// <param name="time">How long it shows, in seconds</param>
+		/// <param name="cull">How far away it can be seen, in meters</param>
+		private void SayToArms(string line, float time, float cull)
+		{
+			if (!VillageDvergrSpeech.SayFirst(humanoid, (Peaceful() ? DvergrMoment.Flee : DvergrMoment.ToArms), time, cull))
+			{
+				VikingSpeech.SayFirst(humanoid, line, time, cull);
 			}
 		}
 
@@ -179,7 +197,7 @@ namespace VikingVillages
 			lastTooFewCall[village.Zdo.m_uid] = Time.time;
 			lastAlarm = Time.time;
 			Plugin.Log.LogInfo("City: " + LogName() + " calls the city up, with " + fighting + " fighting where " + foes.Count + " enemies take " + needed + ", and " + asleep + " asleep");
-			VikingSpeech.SayFirst(humanoid, CityAlarm.CallLines[Random.Range(0, CityAlarm.CallLines.Length)], VikingSpeech.AlarmTime, VikingSpeech.AlarmCull);
+			SayToArms(CityAlarm.CallLines[Random.Range(0, CityAlarm.CallLines.Length)], VikingSpeech.AlarmTime, VikingSpeech.AlarmCull);
 			VillageSignals.SendAlarm(village);
 		}
 
@@ -217,7 +235,7 @@ namespace VikingVillages
 				return;
 			}
 			string[] lines = (Peaceful() ? CityAlarm.NPCWokenLines : CityAlarm.WokenLines);
-			VikingSpeech.SayFirst(humanoid, lines[Random.Range(0, lines.Length)], VikingSpeech.AlarmTime, VikingSpeech.AlarmCull);
+			SayToArms(lines[Random.Range(0, lines.Length)], VikingSpeech.AlarmTime, VikingSpeech.AlarmCull);
 		}
 
 		/// <summary>

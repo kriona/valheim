@@ -117,12 +117,13 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Picks a village's joker at random from its living vikings this client runs that could be one (see CanJoke)
+		/// Picks a village's joker at random from its living vikings this client runs that could be one (see CanJoke),
+		/// never a PC or NPC Dvergr
 		/// </summary>
 		/// <param name="village">The village, whose generator this client owns</param>
 		private static void Pick(Village village)
 		{
-			List<Character> candidates = village.Vikings().FindAll((Character viking) => viking != null && !viking.IsDead() && viking.m_nview != null && viking.m_nview.IsValid() && viking.m_nview.IsOwner() && CanJoke(VikingNames.CallName(VikingNames.Get(viking))));
+			List<Character> candidates = village.Vikings().FindAll((Character viking) => viking != null && !viking.IsDead() && viking.m_nview != null && viking.m_nview.IsValid() && viking.m_nview.IsOwner() && !VillageDvergrSpeech.Is(viking) && CanJoke(VikingNames.CallName(VikingNames.Get(viking))));
 			if (candidates.Count == 0)
 			{
 				return;

@@ -290,7 +290,10 @@ namespace VikingVillages
 				TestLog.Count("Shouts for help", "skipped, everyone near had heard");
 				return;
 			}
-			VikingSpeech.CallForHelp(viking, VikingSpeech.Help(), enemy);
+			if (!VillageDvergrSpeech.CallForHelp(viking, enemy))
+			{
+				VikingSpeech.CallForHelp(viking, VikingSpeech.Help(), enemy);
+			}
 		}
 
 		/// <summary>

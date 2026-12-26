@@ -339,12 +339,15 @@ namespace VikingVillages
 				// player isn't left wondering why the name didn't take
 				string filtered = VikingNames.Filter(plain, author);
 				string shown = ((verdict == VikingNames.Verdict.Markup) ? VikingNames.Literal(filtered) : filtered.RemoveRichTextTags());
-				VikingSpeech.Say(humanoid, VikingSpeech.Refused(verdict, shown), VikingSpeech.TalkTime, VikingSpeech.TalkCull, true);
+				if (!VillageDvergrSpeech.Say(humanoid, DvergrMoment.Refused, VikingSpeech.TalkTime, VikingSpeech.TalkCull, true, shown))
+				{
+					VikingSpeech.Say(humanoid, VikingSpeech.Refused(verdict, shown), VikingSpeech.TalkTime, VikingSpeech.TalkCull, true);
+				}
 				return;
 			}
 			VikingNames.Set(humanoid, plain, author);
 			string named = VikingNames.Get(humanoid);
-			if (named.Length > 0)
+			if (named.Length > 0 && !VillageDvergrSpeech.Say(humanoid, DvergrMoment.Named, VikingSpeech.TalkTime, VikingSpeech.TalkCull, false, named))
 			{
 				VikingSpeech.Say(humanoid, VikingSpeech.Named(named, renamed), VikingSpeech.TalkTime, VikingSpeech.TalkCull);
 			}
@@ -479,17 +482,26 @@ namespace VikingVillages
 			nextAnswer = Time.time + TalkAnswerInterval;
 			if (ai.m_targetCreature != null)
 			{
-				VikingSpeech.Say(humanoid, VikingSpeech.Busy(), VikingSpeech.QuickTime, VikingSpeech.TalkCull);
+				if (!VillageDvergrSpeech.Say(humanoid, DvergrMoment.Busy, VikingSpeech.QuickTime, VikingSpeech.TalkCull, false))
+				{
+					VikingSpeech.Say(humanoid, VikingSpeech.Busy(), VikingSpeech.QuickTime, VikingSpeech.TalkCull);
+				}
 				return;
 			}
 			if (humanoid.IsSwimming())
 			{
-				VikingSpeech.Say(humanoid, VikingSpeech.Swimming(), VikingSpeech.QuickTime, VikingSpeech.TalkCull);
+				if (!VillageDvergrSpeech.Say(humanoid, DvergrMoment.Swimming, VikingSpeech.QuickTime, VikingSpeech.TalkCull, false))
+				{
+					VikingSpeech.Say(humanoid, VikingSpeech.Swimming(), VikingSpeech.QuickTime, VikingSpeech.TalkCull);
+				}
 				return;
 			}
 			if (inBed)
 			{
-				VikingSpeech.Say(humanoid, VikingSpeech.Sleepy(), VikingSpeech.TalkTime, VikingSpeech.TalkCull, true);
+				if (!VillageDvergrSpeech.Say(humanoid, DvergrMoment.Sleepy, VikingSpeech.TalkTime, VikingSpeech.TalkCull, true))
+				{
+					VikingSpeech.Say(humanoid, VikingSpeech.Sleepy(), VikingSpeech.TalkTime, VikingSpeech.TalkCull, true);
+				}
 				return;
 			}
 			if (FiresideSpeech.Shush(humanoid))
@@ -508,6 +520,14 @@ namespace VikingVillages
 			}
 			if (VikingSpeech.Knows(humanoid, player.GetPlayerID()))
 			{
+				// A Dvergr leaves the village's talk, the news and the gossip to its vikings
+				if (VillageDvergrSpeech.Say(humanoid, (IsNight() ? DvergrMoment.ChatNight : DvergrMoment.ChatDay), VikingSpeech.TalkTime, VikingSpeech.TalkCull, false, player.GetPlayerName()))
+				{
+					greeting = player;
+					greetUntil = Time.time + TalkFaceTime;
+					VikingIdentity.Answered(nview, player.GetPlayerID(), true);
+					return;
+				}
 				string news = VikingNewsStore.Tell(humanoid, player, NewsBiome());
 				string answer = (news ?? (active ? (IsTraveler() ? TravelerAnswer(player) : VillageAnswer(player)) : RoadAnswer(player)));
 				VikingSpeech.Say(humanoid, answer, VikingSpeech.TalkTime, VikingSpeech.TalkCull);
@@ -591,7 +611,7 @@ namespace VikingVillages
 		/// friend at home (see VikingFriendSpeech), and as a stranger otherwise, a traveler as one passing through (see
 		/// TravelerSpeech) and a city's Jarl welcoming them to the city - and remembers them, noting the talk once
 		/// it has said its piece (see VikingIdentity.Answered). A player it knows may hear its news of them in place of
-		/// the word (see VikingNewsStore)
+		/// the word (see VikingNewsStore). A PC or NPC Dvergr has its own words for both (see VillageDvergrSpeech.Greet)
 		/// </summary>
 		/// <param name="player">The player</param>
 		/// <param name="faceTime">How long it faces them, in seconds</param>
@@ -606,6 +626,12 @@ namespace VikingVillages
 			if (wave)
 			{
 				VikingPoses.Wave(humanoid);
+			}
+			if (VillageDvergrSpeech.Greet(humanoid, player, known))
+			{
+				VikingSpeech.Meet(humanoid, playerId);
+				VikingIdentity.Answered(nview, playerId, talked);
+				return;
 			}
 			string news = (known ? VikingNewsStore.Tell(humanoid, player, NewsBiome()) : null);
 			bool traveler = IsTraveler();

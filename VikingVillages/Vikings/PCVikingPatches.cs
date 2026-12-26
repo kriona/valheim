@@ -90,7 +90,9 @@ namespace VikingVillages
 				awake.RemoveAt(picked);
 			}
 			string power = Localization.instance.Localize(player.m_guardianSE.m_name);
-			List<Character> pcVikings = speakers.FindAll((Character viking) => !VikingCore.IsDvergrViking(viking));
+			List<Character> dvergr = speakers.FindAll(VillageDvergrSpeech.Is);
+			VillageDvergrSpeech.Thank(dvergr, power, Names(player, dvergr));
+			List<Character> pcVikings = speakers.FindAll((Character viking) => !VikingCore.IsDvergrViking(viking) && !dvergr.Contains(viking));
 			List<Character> hired = speakers.FindAll((Character viking) => VikingCore.IsDvergrViking(viking));
 			SayThanks(pcVikings, VikingSpeech.PowerShared(power, Names(player, pcVikings)));
 			SayThanks(hired, DvergrSpeech.PowerShared(power, Names(player, hired)));

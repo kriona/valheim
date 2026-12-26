@@ -45,7 +45,8 @@ namespace VikingVillages
 			{
 				return(false);
 			}
-			if (ai.m_targetCreature != null || IsTraveler() || Asleep() || job is EnvoyTalkJob)
+			// The envoy's talks are written for vikings, so a PC or NPC Dvergr leaves them to those (see VillageDvergrSpeech)
+			if (ai.m_targetCreature != null || IsTraveler() || Asleep() || job is EnvoyTalkJob || VillageDvergrSpeech.Is(humanoid))
 			{
 				return(false);
 			}
@@ -126,7 +127,7 @@ namespace VikingVillages
 		private EnvoyLife FindEnvoyToTalk(out bool greeting)
 		{
 			greeting = false;
-			if (IsTraveler() || EnvoyLife.All.Count == 0)
+			if (IsTraveler() || EnvoyLife.All.Count == 0 || VillageDvergrSpeech.Is(humanoid))
 			{
 				return(null);
 			}

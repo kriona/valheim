@@ -847,7 +847,10 @@ namespace VikingVillages
 			ai.StopMoving();
 			ai.LookAt(enemy.GetCenterPoint());
 			VikingPoses.Roar(humanoid);
-			VikingSpeech.SayFirst(humanoid, VikingSpeech.Alarm(enemy, VillageNames.Get(village)), VikingSpeech.AlarmTime, VikingSpeech.AlarmCull);
+			if (!VillageDvergrSpeech.SayFirst(humanoid, DvergrMoment.Alarm, VikingSpeech.AlarmTime, VikingSpeech.AlarmCull, enemy.GetHoverName()))
+			{
+				VikingSpeech.SayFirst(humanoid, VikingSpeech.Alarm(enemy, VillageNames.Get(village)), VikingSpeech.AlarmTime, VikingSpeech.AlarmCull);
+			}
 			calledOut[enemy.GetZDOID()] = Time.time;
 			VillageSignals.SendAlarm(village);
 		}

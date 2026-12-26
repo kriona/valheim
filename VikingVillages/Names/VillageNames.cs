@@ -469,7 +469,7 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Finds the village's viking nearest a player within SpeakRange that's awake, to speak for the village when the
-		/// player names it
+		/// player names it - never a PC or NPC Dvergr, who has no words for it
 		/// </summary>
 		/// <param name="farm">Where the village's farm stands</param>
 		/// <param name="player">The player</param>
@@ -486,7 +486,7 @@ namespace VikingVillages
 			foreach (Character viking in village.Vikings())
 			{
 				float distance = Vector3.Distance(viking.transform.position, player.transform.position);
-				if (distance <= nearestDistance && !VikingSpeech.Asleep(viking))
+				if (distance <= nearestDistance && !VikingSpeech.Asleep(viking) && !VillageDvergrSpeech.Is(viking))
 				{
 					nearest = viking;
 					nearestDistance = distance;

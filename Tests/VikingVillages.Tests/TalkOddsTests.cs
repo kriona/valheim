@@ -31,7 +31,8 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
-		/// Checks that only a city's Jarl is likelier to talk, and a village's vikings, with no profession, aren't
+		/// Checks that only a city's Jarl is likelier to talk, and a village's vikings, with no profession, aren't, and
+		/// that a Dvergr is less likely to than any of them
 		/// </summary>
 		[Fact]
 		public void OnlyTheJarlTalksMore()
@@ -39,7 +40,8 @@ namespace VikingVillages.Tests
 			foreach (CityProfessions.Profession profession in System.Enum.GetValues(typeof(CityProfessions.Profession)))
 			{
 				float expected = ((profession == CityProfessions.Profession.Jarl) ? TalkOdds.JarlWeight : TalkOdds.Weight);
-				Assert.Equal(expected, TalkOdds.WeightFor(profession));
+				Assert.Equal(expected, TalkOdds.WeightFor(profession, false));
+				Assert.True(TalkOdds.WeightFor(profession, true) < expected);
 			}
 		}
 

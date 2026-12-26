@@ -337,7 +337,7 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Finds the nearest PC viking that would call out to a player - alive, not their enemy, awake and not in a
-		/// fight, within SeeRange and with them in sight
+		/// fight, within SeeRange and with them in sight, and not a PC or NPC Dvergr
 		/// </summary>
 		/// <param name="player">The player</param>
 		/// <returns>The viking, or null when there's none</returns>
@@ -348,7 +348,7 @@ namespace VikingVillages
 			bool night = EnvMan.IsNight();
 			foreach (Character character in Character.GetAllCharacters())
 			{
-				if (!VikingCore.IsPlayerLikeViking(character) || character.IsDead() || BaseAI.IsEnemy(character, player))
+				if (!VikingCore.IsPlayerLikeViking(character) || character.IsDead() || BaseAI.IsEnemy(character, player) || VillageDvergrSpeech.Is(character))
 				{
 					continue;
 				}

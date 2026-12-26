@@ -135,7 +135,7 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Finds a living viking below a valkyrie who'd shout at her - awake, not fighting, not at odds with her, not her
-		/// own traveler nor any traveler from the Mistlands, and not shouted lately
+		/// own traveler, any traveler from the Mistlands nor a PC or NPC Dvergr, and not shouted lately
 		/// </summary>
 		/// <param name="valkyrie">The valkyrie</param>
 		/// <param name="now">The time now</param>
@@ -148,7 +148,7 @@ namespace VikingVillages
 			Character.GetCharactersInRange(at, MaxHeight + Radius, near);
 			foreach (Character other in near)
 			{
-				if (other == valkyrie || other.IsDead() || !VikingCore.IsLivingViking(other) || !Overhead(at, other.transform.position))
+				if (other == valkyrie || other.IsDead() || !VikingCore.IsLivingViking(other) || VillageDvergrSpeech.Is(other) || !Overhead(at, other.transform.position))
 				{
 					continue;
 				}

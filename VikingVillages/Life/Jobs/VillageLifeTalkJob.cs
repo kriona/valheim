@@ -232,6 +232,9 @@ namespace VikingVillages
 					LinkedBiome = VillagePortalSpeech.BiomeName(land);
 					linkedTalks = VillagePortalSpeech.CityTalks;
 				}
+				string[] dvergrLines = VillageDvergrSpeech.Talk(leader.humanoid, partner.humanoid);
+				DvergrTalk = (dvergrLines != null);
+				lines = dvergrLines ?? lines;
 				if (lines == null && leader.CoupleOf(partner))
 				{
 					lines = leader.CoupleLines(CoupleSpeech.OccasionOf(leader.CityActivity()));
@@ -339,6 +342,12 @@ namespace VikingVillages
 			public readonly string NewcomerFrom;
 
 			/// <summary>
+			/// Whether either of the two is a PC or NPC Dvergr, so they have one of the Dvergr's talks (see
+			/// VillageDvergrSpeech.Talk)
+			/// </summary>
+			public readonly bool DvergrTalk;
+
+			/// <summary>
 			/// Has the viking whose turn it is say the talk's next line, while it has lines left - calling the one it speaks
 			/// to by its first name when it has one (see VikingNames.CallName)
 			/// </summary>
@@ -347,6 +356,12 @@ namespace VikingVillages
 				if (Said < Lines.Length && Speaker != null)
 				{
 					string listener = VikingNames.CallName(Other(Speaker).humanoid);
+					if (DvergrTalk)
+					{
+						VillageDvergrSpeech.Chatter(Speaker.humanoid, VikingSpeech.Address(Lines[Said], listener, "", "", "", ""));
+						Said++;
+						return;
+					}
 					VikingSpeech.Chatter(Speaker.humanoid, VikingSpeech.Address(FallenSpeech.WithPronouns(Lines[Said], FallenWoman), listener, OtherName, ItemName, FallenName, VillageName, LinkedName, LinkedBiome, NewcomerName, NewcomerFrom), VikingSpeech.TalkTime);
 					Said++;
 				}

@@ -481,7 +481,7 @@ namespace VikingVillages
 		/// Has one of the vikings gathered at a village's fire say something to the ring, or start a talk with the one
 		/// nearest it - now and then about a player who praised its work that day (see VillageLife.Praised), once for
 		/// each time it was praised, and always a talk first when a player has come to rest at the fire by day - never the
-		/// one who spoke last
+		/// one who spoke last, nor a PC or NPC Dvergr, who only listens
 		/// </summary>
 		/// <param name="village">The village</param>
 		/// <param name="id">Its generator's ZDO</param>
@@ -489,7 +489,8 @@ namespace VikingVillages
 		private static void Speak(Village village, ZDOID id, List<Character> gathered)
 		{
 			lastSpeaker.TryGetValue(id, out Character last);
-			List<Character> speakers = gathered.FindAll((Character viking) => viking != last);
+			List<Character> vikings = gathered.FindAll((Character viking) => !VillageDvergrSpeech.Is(viking));
+			List<Character> speakers = vikings.FindAll((Character viking) => viking != last);
 			if (speakers.Count == 0)
 			{
 				return;
@@ -497,7 +498,7 @@ namespace VikingVillages
 			Character speaker = speakers[Random.Range(0, speakers.Count)];
 			lastSpeaker[id] = speaker;
 			string villageName = VillageNames.Get(village);
-			Character partner = Nearest(speaker, gathered);
+			Character partner = Nearest(speaker, vikings);
 			// A rest a player starts at the fire by day opens with a talk
 			bool opening = restTalk.Remove(id);
 			if (partner != null && VillageLife.Praised(speaker, out string player, out string work, out long praisedAt) && !praiseTold.Contains(praisedAt) && Random.value < PraiseChance)
@@ -549,7 +550,7 @@ namespace VikingVillages
 		/// the one it's about in their own words when they're there (see FiresideStories.Tellers), a line at a time, then a
 		/// comment each from one to three of those listening, and from every namesake who always comments on it, those
 		/// there hushed from its first line until the last comment stops showing, with the next line at the fire said a
-		/// while after that
+		/// while after that. A PC or NPC Dvergr only listens, and isn't counted
 		/// </summary>
 		/// <param name="village">The village</param>
 		/// <param name="gathered">The vikings gathered at its fires or in its taverns</param>
@@ -566,7 +567,7 @@ namespace VikingVillages
 			Vector3 at = Vector3.zero;
 			foreach (Vector3 spot in spots)
 			{
-				List<Character> near = gathered.FindAll((Character viking) => Utils.DistanceXZ(spot, viking.transform.position) <= GatherReach);
+				List<Character> near = gathered.FindAll((Character viking) => Utils.DistanceXZ(spot, viking.transform.position) <= GatherReach && !VillageDvergrSpeech.Is(viking));
 				if (near.Count > StoryListenersLeast)
 				{
 					there = near;
@@ -732,7 +733,10 @@ namespace VikingVillages
 			storySpeaking = true;
 			try
 			{
-				VikingSpeech.Say(viking, LineMemory.ChooseFor(viking, (teller ? FiresideStories.TellerShushes : FiresideStories.ListenerShushes)), VikingSpeech.QuickTime, VikingSpeech.TalkCull);
+				if (!VillageDvergrSpeech.Say(viking, DvergrMoment.Hush, VikingSpeech.QuickTime, VikingSpeech.TalkCull, false))
+				{
+					VikingSpeech.Say(viking, LineMemory.ChooseFor(viking, (teller ? FiresideStories.TellerShushes : FiresideStories.ListenerShushes)), VikingSpeech.QuickTime, VikingSpeech.TalkCull);
+				}
 			}
 			finally
 			{
@@ -777,6 +781,11 @@ namespace VikingVillages
 			}
 			if (!HasGoodnightRoom(showing, Time.time))
 			{
+				return;
+			}
+			if (VillageDvergrSpeech.Goodnight(viking))
+			{
+				showing.Add(Time.time + VikingSpeech.TalkTime);
 				return;
 			}
 			string villageName = VillageNames.Get(village);
