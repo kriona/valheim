@@ -108,6 +108,12 @@ namespace VikingVillages
 			}
 			if (gateOpenAhead)
 			{
+				bool danger = (ai.m_targetCreature != null || ai.m_timeSinceHurt < VillageLife.AttackedTime);
+				if (gateOpenSince >= 0f && CityGates.WaitsForDeck(atGateCall, Time.time - gateOpenSince, danger))
+				{
+					Face(gateAt);
+					return(true);
+				}
 				atGateCall = false;
 				gateWalkSince = Time.time;
 				return(false);

@@ -141,8 +141,9 @@ namespace VikingVillages
 
 		/// <summary>
 		/// How long a viking that isn't calling waits at most, clear of where a drawbridge comes down, for a gate that
-		/// should open to - long enough for another gate's guards to step in (see OthersAfter) - how long it stays there
-		/// once the gate opens, as the deck comes down, and how long after giving up it isn't stopped again, in seconds
+		/// should open to - long enough for another gate's guards to step in (see OthersAfter) - how long it, or one that
+		/// called (see WaitsForDeck), stays there once the gate opens, as the deck comes down, and how long after giving up
+		/// it isn't stopped again, in seconds
 		/// </summary>
 		internal const float BridgeWaitMost = 40f;
 		internal const float BridgeFall = 1.5f;
@@ -499,6 +500,19 @@ namespace VikingVillages
 		{
 			bool onStrip = (!line.Contains(here) && line.Grow(moatFrom).Contains(here));
 			return(onStrip ? StripCallReach : VillageLife.GateCallReach);
+		}
+
+		/// <summary>
+		/// Works out whether someone at a gate that has just opened stays where they called from until its drawbridge's deck
+		/// is down, for BridgeFall seconds from when they saw it open, unless they're in danger
+		/// </summary>
+		/// <param name="called">Whether they stood where they call from, waiting for it</param>
+		/// <param name="openFor">How long since they first saw it open, in seconds</param>
+		/// <param name="danger">Whether they're fighting, running from danger or were hurt lately</param>
+		/// <returns>True while they do</returns>
+		internal static bool WaitsForDeck(bool called, float openFor, bool danger)
+		{
+			return(called && !danger && openFor < BridgeFall);
 		}
 
 		/// <summary>

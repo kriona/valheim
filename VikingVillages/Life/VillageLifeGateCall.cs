@@ -214,6 +214,14 @@ namespace VikingVillages
 			keptOffNoted = null;
 			if (!gateShut)
 			{
+				bool danger = (RunsFromDanger() || ai.m_targetCreature != null || ai.m_timeSinceHurt < AttackedTime);
+				if (gateOpenAhead && gateOpenSince >= 0f && CityGates.WaitsForDeck(atGateCall, Time.time - gateOpenSince, danger))
+				{
+					mover = MoverFor("waiting for the drawbridge to come down");
+					ai.StopMoving();
+					Face(gateCallAt);
+					return(true);
+				}
 				atGateCall = false;
 				lastGateRefusal = null;
 				return(false);

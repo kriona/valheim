@@ -227,6 +227,21 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that those who called at a gate stay put as its drawbridge comes down, unless they're in danger, and that
+		/// the gate is held open for them well past that
+		/// </summary>
+		[Fact]
+		public void CallersWaitForTheDeck()
+		{
+			Assert.True(CityGates.WaitsForDeck(true, 0f, false));
+			Assert.True(CityGates.WaitsForDeck(true, CityGates.BridgeFall - 0.1f, false));
+			Assert.False(CityGates.WaitsForDeck(true, CityGates.BridgeFall, false));
+			Assert.False(CityGates.WaitsForDeck(true, 0f, true));
+			Assert.False(CityGates.WaitsForDeck(false, 0f, false));
+			Assert.True(CityGateHolds.TimeLeft(60f, VillageLife.GateLookInterval + CityGates.BridgeFall));
+		}
+
+		/// <summary>
 		/// Checks that a Viking waits clear of a drawbridge until after another gate's guards step in to open it, and is
 		/// left alone for longer than that once they give up
 		/// </summary>

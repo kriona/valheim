@@ -1241,7 +1241,7 @@ namespace VikingVillages
 		/// WeighFight), BadlyHurtShare outside a fight
 		/// </summary>
 		private float badlyHurtLine = BadlyHurtShare;
-		private const float AttackedTime = 5f;
+		internal const float AttackedTime = 5f;
 		private const float TacticsInterval = 0.5f;
 
 		/// <summary>
