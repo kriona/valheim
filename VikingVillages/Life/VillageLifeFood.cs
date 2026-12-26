@@ -69,6 +69,8 @@ namespace VikingVillages
 				}
 			}
 			List<Container> chests = null;
+			// The stations the chests hold nothing for, as they hold nothing for the others like them either
+			List<CookingStation> without = new List<CookingStation>();
 			foreach (CookingStation station in stations)
 			{
 				ZNetView view = station.GetComponent<ZNetView>();
@@ -82,12 +84,17 @@ namespace VikingVillages
 					{
 						continue;
 					}
+					if (without.Exists((CookingStation other) => VillageCooking.CookAlike(other, station)))
+					{
+						continue;
+					}
 					if (chests == null)
 					{
 						chests = UsableChests();
 					}
 					if (!chests.Exists((Container chest) => FetchesRawFrom(chest, station, chests)))
 					{
+						without.Add(station);
 						continue;
 					}
 				}

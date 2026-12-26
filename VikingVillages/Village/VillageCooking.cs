@@ -456,7 +456,56 @@ namespace VikingVillages
 		/// <returns>True when it does</returns>
 		public static bool Cooks(CookingStation station, ItemDrop.ItemData item)
 		{
-			return(item != null && item.m_dropPrefab != null && station.IsItemAllowed(PrefabNames.Of(item.m_dropPrefab)));
+			return(item != null && item.m_dropPrefab != null && RawFor(station).Contains(PrefabNames.Of(item.m_dropPrefab)));
+		}
+
+		/// <summary>
+		/// The raw food each cooking station cooks, by prefab name, and the frame the lists were started again in (see
+		/// RawFor)
+		/// </summary>
+		private static readonly Dictionary<CookingStation, HashSet<string>> stationRaws = new Dictionary<CookingStation, HashSet<string>>();
+		private static int stationRawsAt = -1;
+
+		/// <summary>
+		/// Lists the raw food a cooking station cooks, once a frame for each station - a cook asks about every stack in the
+		/// village's chests for each station, and the game's CookingStation.IsItemAllowed, which this follows, makes a new
+		/// string of each food's name every time. Kept no longer than the frame, so food another mod adds counts at once
+		/// </summary>
+		/// <param name="station">The station</param>
+		/// <returns>The food's prefab names, only read</returns>
+		private static HashSet<string> RawFor(CookingStation station)
+		{
+			if (Time.frameCount != stationRawsAt)
+			{
+				stationRaws.Clear();
+				stationRawsAt = Time.frameCount;
+			}
+			if (stationRaws.TryGetValue(station, out HashSet<string> names))
+			{
+				return(names);
+			}
+			names = new HashSet<string>();
+			foreach (CookingStation.ItemConversion conversion in station.m_conversion)
+			{
+				if (conversion.m_from != null)
+				{
+					names.Add(conversion.m_from.gameObject.name);
+				}
+			}
+			stationRaws[station] = names;
+			return(names);
+		}
+
+		/// <summary>
+		/// Checks whether two cooking stations are of the same kind and cook the same raw food, so what the chests hold for
+		/// one they hold for the other
+		/// </summary>
+		/// <param name="station">A station</param>
+		/// <param name="other">The other</param>
+		/// <returns>True when they are</returns>
+		public static bool CookAlike(CookingStation station, CookingStation other)
+		{
+			return(station.m_nview.GetZDO().GetPrefab() == other.m_nview.GetZDO().GetPrefab() && RawFor(station).SetEquals(RawFor(other)));
 		}
 
 		/// <summary>
