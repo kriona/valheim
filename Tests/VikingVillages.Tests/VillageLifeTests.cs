@@ -1630,9 +1630,9 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
-		/// Checks that a monster that throws vikings far is never charged, however many have gathered or are charging
-		/// already - it's kept clear of while it's shot when it can be kited and someone can shoot it, and taken cover
-		/// from otherwise, rather than fought anyway
+		/// Checks that a monster that throws vikings far isn't charged while it isn't weak, however many have gathered or
+		/// are charging already - it's kept clear of while it's shot when it can be kited and someone can shoot it, and
+		/// taken cover from otherwise, rather than fought anyway
 		/// </summary>
 		/// <param name="shooters">Whether someone near can shoot it</param>
 		/// <param name="kitable">Whether it can be kited</param>
@@ -1642,7 +1642,7 @@ namespace VikingVillages.Tests
 		[InlineData(false, true, "takes cover")]
 		[InlineData(true, false, "takes cover")]
 		[InlineData(false, false, "takes cover")]
-		public void NeverChargesWhatFlingsThem(bool shooters, bool kitable, string expected)
+		public void DoesntChargeAStrongFlinger(bool shooters, bool kitable, string expected)
 		{
 			Assert.Equal(expected, VillageLife.ToughDecision(3, 8, 8, shooters, kitable, 8, true, true, false, false));
 			Assert.Equal(expected, VillageLife.ToughDecision(1, 1, 1, shooters, kitable, 8, false, true, false, false));

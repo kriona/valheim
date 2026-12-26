@@ -35,7 +35,8 @@ namespace VikingVillages
 		/// enemy it can - leaving alone one out of reach (see OutOfReach), outside the walls at night (see
 		/// LeftOutsideAtNight), farther past the city's edge than it follows it (see FollowsPastEdge), already fought by
 		/// enough of them (see LeavesToOthers) or one it let go (see LetsGoOf), and one that throws vikings far (see
-		/// Flings) unless it has a bow (see GoesAfterHolder), which it then shoots (see clearingWayAt). One already
+		/// Flings) unless it has a bow (see GoesAfterHolder), which it then shoots (see clearingWayAt), waiting out of its
+		/// reach until enough archers are there to go in together (see WeighGoingIn). One already
 		/// fighting, asleep or in a raid keeps to it. Only the Farmers whose lives run on this client are seen, and the
 		/// quests only of a city this client runs. A Farm Guard working late goes after an enemy near the Farmers it
 		/// guards (see GuardedFarmersThreats) ahead of the rest
@@ -189,7 +190,7 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Works out whether a viking goes after an enemy holding its city back - any enemy, but one that throws vikings
-		/// far only with a bow, to shoot it from out of its reach, since one is never charged (see ToughDecision)
+		/// far only with a bow, to shoot it from out of its reach, since one is only charged once it's weak (see ChargesFlinger)
 		/// </summary>
 		/// <param name="flings">Whether the enemy throws vikings far (see Flings)</param>
 		/// <param name="archer">Whether the viking has a bow (see HasBow)</param>

@@ -269,7 +269,8 @@ namespace VikingVillages
 				BaseAI hunted = monster.GetBaseAI();
 				return(hunted != null && hunted.GetTargetCreature() == humanoid);
 			}
-			if (monster != toughChecked || Time.time - toughCheckedAt >= ToughCheckInterval)
+			// One waiting for the rest weighs it up again at once when it goes after anyone, so it gets away or helps
+			if (monster != toughChecked || Time.time - toughCheckedAt >= ToughCheckInterval || (meetingFor == monster && HasTarget(monster)))
 			{
 				toughChecked = monster;
 				toughCheckedAt = Time.time;
@@ -283,6 +284,7 @@ namespace VikingVillages
 					toughFlings = false;
 					chargingAt = null;
 					volleyAt = null;
+					ForgetGoingIn();
 					toughResult = true;
 				}
 				// One that throws vikings far but isn't tough is fought like any other by a viking that can block it
@@ -299,6 +301,7 @@ namespace VikingVillages
 					toughFlings = false;
 					chargingAt = null;
 					volleyAt = null;
+					ForgetGoingIn();
 					toughResult = false;
 				}
 			}
@@ -365,7 +368,8 @@ namespace VikingVillages
 		/// for now (see ToughDecision), letting it go at once when it would take cover from one too far off and after no
 		/// viking (see CoverByDistance). Only a fellow that can come counts as gathered or within call (see Answers), and
 		/// not one too weak to count (see TooWeakToCount), which takes cover itself. A viking with no village counts only
-		/// itself. A flying monster is never held off
+		/// itself. A flying monster is never held off. Against one that throws vikings far, only the fellows near it that
+		/// are after it count toward a charge, and an archer waits for the rest before going in (see WeighGoingIn)
 		/// </summary>
 		/// <param name="monster">The tough monster</param>
 		/// <returns>True when it keeps clear</returns>
@@ -388,6 +392,17 @@ namespace VikingVillages
 			int fighters = 0;
 			bool outblocked = false;
 			bool heldOff = false;
+			bool shoots = HasRangedAttack(monster);
+			bool faster = Outruns(monster);
+			bool kitable = Kitable(shoots, faster);
+			float fling = FlingSpeedOf(monster);
+			bool flings = (fling > FlingSpeed);
+			bool goesIn = (flings && kitable && HasBow(humanoid));
+			// Those near it that are after it, the archers among them that go in together, and all that are after it
+			int ready = 0;
+			int archersReady = 0;
+			int coming = 0;
+			bool fellowWaits = false;
 			List<int> counts = new List<int>();
 			List<Character> fellows = ((village != null) ? village.Vikings() : new List<Character> { humanoid });
 			// The fighters are counted first, since whether a fellow is too weak to count goes by how many there are
@@ -408,6 +423,20 @@ namespace VikingVillages
 				int count = ((life != null) ? life.NeededAgainst(monster) : 0);
 				bool tooWeak = TooWeakToCount(count, fighters);
 				bool near = (Utils.DistanceXZ(fellow.transform.position, monster.transform.position) <= reach);
+				if (flings && !tooWeak)
+				{
+					// What a fellow whose life runs on another client is after isn't known here, so it counts when it's near
+					bool elsewhere = (fellow != humanoid && (life == null || !life.active));
+					bool after = (fellow == humanoid || (!elsewhere && life.IsAfter(monster)));
+					coming += ((after && (life == null || !life.CoversFrom(monster))) ? 1 : 0);
+					fellowWaits = (fellowWaits || (after && life != null && life.meetingFor == monster));
+					if (near && (after || elsewhere))
+					{
+						ready++;
+						bool archer = ((fellow == humanoid) ? goesIn : (elsewhere ? HasBow(fellow) : life.GoesInWith(monster)));
+						archersReady += (archer ? 1 : 0);
+					}
+				}
 				if (near)
 				{
 					if (tooWeak)
@@ -440,11 +469,6 @@ namespace VikingVillages
 			int needed = GroupNeeded(own, counts, fighters);
 			bool charging = (chargingAt == monster && humanoid.GetHealthPercentage() >= badlyHurtLine);
 			bool holder = (blocks && !outblocked);
-			bool shoots = HasRangedAttack(monster);
-			bool faster = Outruns(monster);
-			bool kitable = Kitable(shoots, faster);
-			float fling = FlingSpeedOf(monster);
-			bool flings = (fling > FlingSpeed);
 			// Someone to shoot it only counts when it would be kited or a fellow holds it off, so they're only looked for
 			// then
 			bool shotAt = (flings || heldOff || (!Charges(needed, gathered, charging) && needed <= fighters && called < needed));
@@ -452,12 +476,19 @@ namespace VikingVillages
 			// An archer it's faster than couldn't keep away from it to shoot
 			int archers = ((shoots && !faster && HasBow(humanoid)) ? ArchersNear(monster) : 0);
 			bool volleys = (archers > 0 && Charges(needed, archers, volleyAt == monster));
-			string decision = ToughDecision(needed, gathered, called, shooters, kitable, fighters, charging, flings, holder, heldOff, volleys);
+			bool weakEnough = (flings && WeakEnough(monster.GetHealth(), monster.GetMaxHealth()));
+			bool sent = (monster == clearingWayAt && monster == ai.m_targetCreature);
+			bool meets = WeighGoingIn(monster, goesIn, needed, archersReady, ExpectsOthers(sent, fellowWaits, coming, needed));
+			string decision = ToughDecision(needed, (flings ? ready : gathered), called, shooters, kitable, fighters, charging, flings, holder, heldOff, volleys, weakEnough, meets);
 			decision = CoverByDistance(decision, Utils.DistanceXZ(monster.transform.position, transform.position), AfterViking(monster));
 			// Only checked when it would take cover, since it goes through all of the village's vikings
 			if (decision == CoverDecision)
 			{
 				decision = FarmDecision(decision, StandsByFarmNPCs());
+			}
+			if (decision != MeetDecision)
+			{
+				meetingFor = null;
 			}
 			gathering = (decision == GatherDecision);
 			takingCover = (decision == CoverDecision);
@@ -472,6 +503,10 @@ namespace VikingVillages
 				if (archers > 0)
 				{
 					block += ", " + archers + " archers near it";
+				}
+				if (flings)
+				{
+					block += ", " + ready + " near and after it, " + archersReady + " of them archers going in together" + (weakEnough ? ", weak enough to charge" : "");
 				}
 				LogTough(monster, needed, own, gathered, weak, called, fighters, shooters, shoots, faster, (flings ? fling : 0f), charging, block, decision);
 			}
@@ -547,13 +582,16 @@ namespace VikingVillages
 			}
 			bool waits = WaitsOn(decision);
 			float health = monster.GetHealth();
-			bool headway = KeepClearHeadway(gathered > keptClearGathered, health < keptClearHealth, AfterSomeone(monster), ai.m_timeSinceHurt < AttackedTime);
+			float distance = Utils.DistanceXZ(monster.transform.position, transform.position);
+			bool nearer = (decision == MeetDecision && GotNearer(distance, keptClearNearest));
+			bool headway = KeepClearHeadway(gathered > keptClearGathered, health < keptClearHealth, AfterSomeone(monster), ai.m_timeSinceHurt < AttackedTime, nearer);
 			keptClearHealth = health;
 			if (!waits || monster != keptClearOf || headway)
 			{
 				keptClearOf = (waits ? monster : null);
 				keptClearSince = Time.time;
 				keptClearGathered = gathered;
+				keptClearNearest = distance;
 				return(false);
 			}
 			return(KeepClearGivesUp(keptClearSince, Time.time));
@@ -561,28 +599,30 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Checks whether a viking waits on a tough monster for what it does about it - keeping clear while its fellows
-		/// gather, while it's shot or taking cover from it - rather than fighting it, charging it or holding it off
+		/// gather, while it's shot or taking cover from it, or waiting for the rest to go in with it - rather than
+		/// fighting it, charging it or holding it off
 		/// </summary>
 		/// <param name="decision">What it does (see ToughDecision and FarmDecision)</param>
 		/// <returns>True when it waits</returns>
 		internal static bool WaitsOn(string decision)
 		{
-			return(decision == GatherDecision || decision == ShotDecision || decision == VolleyDecision || decision == CoverDecision);
+			return(decision == GatherDecision || decision == ShotDecision || decision == VolleyDecision || decision == CoverDecision || decision == MeetDecision);
 		}
 
 		/// <summary>
 		/// Checks whether a viking waiting on a tough monster got anywhere against it since it last weighed it up - more of
-		/// its fellows gathered against it than ever since it started waiting, it was hurt, it's after someone, or the
-		/// viking was hurt - which starts its wait over
+		/// its fellows gathered against it than ever since it started waiting, it was hurt, it's after someone, the
+		/// viking was hurt, or it got nearer on its way to meet the rest - which starts its wait over
 		/// </summary>
 		/// <param name="gatheredMore">Whether more have gathered against it than the most since the wait started</param>
 		/// <param name="weakened">Whether the monster has less health than when it was last weighed up</param>
 		/// <param name="afterSomeone">Whether the monster is after anyone or anything (see AfterSomeone)</param>
 		/// <param name="hurt">Whether the viking was hurt lately</param>
+		/// <param name="nearer">Whether it got nearer the monster on its way to meet the rest (see GotNearer)</param>
 		/// <returns>True when it did</returns>
-		internal static bool KeepClearHeadway(bool gatheredMore, bool weakened, bool afterSomeone, bool hurt)
+		internal static bool KeepClearHeadway(bool gatheredMore, bool weakened, bool afterSomeone, bool hurt, bool nearer = false)
 		{
-			return(gatheredMore || weakened || afterSomeone || hurt);
+			return(gatheredMore || weakened || afterSomeone || hurt || nearer);
 		}
 
 		/// <summary>
@@ -642,6 +682,7 @@ namespace VikingVillages
 			holdingOff = false;
 			chargingAt = null;
 			volleyAt = null;
+			ForgetGoingIn();
 			if (grudge == monster)
 			{
 				grudge = null;
@@ -763,8 +804,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Checks whether a monster throws the viking far with its hardest push - faster than FlingSpeed, like a stone
-		/// golem or troll - so the vikings never charge it or lure it close, wherever a hit could send them. A player
-		/// never counts, whatever they carry
+		/// golem or troll - so the vikings charge it only once it's weak (see ChargesFlinger) and never lure it close,
+		/// wherever a hit could send them. A player never counts, whatever they carry
 		/// </summary>
 		/// <param name="monster">The monster</param>
 		/// <returns>True when it does</returns>
@@ -986,17 +1027,19 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Says what a viking does about a tough monster - an archer shoots one that shoots or throws, like a troll, from
-		/// out of its reach once enough archers can. One that throws vikings far (see Flings) is never charged.
-		/// Any other it charges once enough have gathered (see Charges). Short of that, the viking that blocks its hits
-		/// best holds it off behind its shield, and while a fellow does, the rest keep clear while it's shot when someone
-		/// can shoot it. Otherwise one that throws vikings far is kept clear of while it's shot, when it can be kited and
+		/// out of its reach once enough archers can. One that throws vikings far (see Flings) it charges only once it's
+		/// weak and enough are there (see ChargesFlinger), and until enough archers are there to go in together, an archer
+		/// waits out of its reach (see WeighGoingIn). Any other it charges once enough have gathered (see Charges). Short
+		/// of that, the viking that blocks its hits best holds it off behind its shield, and while a fellow does, the rest
+		/// keep clear while it's shot when someone can shoot it. Otherwise one that throws vikings far is kept clear of while it's shot, when it can be kited and
 		/// someone can shoot it, and taken cover from when it can't. Any other the viking takes cover from when it takes
 		/// more than the village has loaded, keeps clear of while enough within call gather, takes cover from when it
 		/// can't be kited (see Kitable), keeps clear of while it's shot when someone can shoot it, and otherwise fights
 		/// it anyway
 		/// </summary>
 		/// <param name="needed">How many vikings it takes to fight the monster hand to hand together</param>
-		/// <param name="gathered">How many of them have gathered against it, the viking among them</param>
+		/// <param name="gathered">How many of them have gathered against it, the viking among them - against one that
+		/// throws vikings far, only those after it</param>
 		/// <param name="called">How many are gathered or within call, the viking among them</param>
 		/// <param name="shooters">Whether the viking or a fellow near the monster can shoot it</param>
 		/// <param name="kitable">Whether the monster can be kited</param>
@@ -1007,16 +1050,24 @@ namespace VikingVillages
 		/// <param name="heldOff">Whether a fellow is holding it off behind its shield</param>
 		/// <param name="volleys">Whether the viking is an archer, the monster shoots or throws without outrunning it, and
 		/// as many archers can shoot it as it takes to fight it</param>
+		/// <param name="weak">Whether the monster is weak enough to charge though it throws vikings far (see
+		/// WeakEnough)</param>
+		/// <param name="meets">Whether the viking is an archer that waits for the rest to go in with it (see
+		/// WeighGoingIn)</param>
 		/// <returns>What it does, in a few words</returns>
-		internal static string ToughDecision(int needed, int gathered, int called, bool shooters, bool kitable, int fighters, bool charging, bool flings, bool holder, bool heldOff, bool volleys = false)
+		internal static string ToughDecision(int needed, int gathered, int called, bool shooters, bool kitable, int fighters, bool charging, bool flings, bool holder, bool heldOff, bool volleys = false, bool weak = false, bool meets = false)
 		{
 			if (volleys)
 			{
 				return(VolleyDecision);
 			}
-			if (!flings && Charges(needed, gathered, charging))
+			if (flings ? ChargesFlinger(weak, needed, gathered, charging) : Charges(needed, gathered, charging))
 			{
 				return(ChargeDecision);
+			}
+			if (meets)
+			{
+				return(MeetDecision);
 			}
 			if (holder)
 			{
@@ -1390,8 +1441,9 @@ namespace VikingVillages
 		/// LureNear and backing off whenever it gets closer, while the rest keep SupportKeep past its reach and farther
 		/// from it than the lure, so it stays after the lure, and shoot it. One who can't shoot holds its ground out of
 		/// reach rather than walk in. From one that throws vikings far (see Flings), the one it's after keeps SupportKeep
-		/// past its reach too. While they gather against one that shoots or throws, they all keep RangedHangBackDistance
-		/// from it and hold there rather than walk in to shoot, one taking cover from a monster runs inside instead (see
+		/// past its reach too, and an archer waiting for the rest to go after it keeps MeetKeep past its reach without
+		/// shooting (see WeighGoingIn). While they gather against one that shoots or throws, they all keep
+		/// RangedHangBackDistance from it and hold there rather than walk in to shoot, one taking cover from a monster runs inside instead (see
 		/// UpdateCover), and one holding it off behind its shield stands in close instead (see UpdateHoldOff). One with
 		/// every way back blocked is cornered and fights it (see BackAway). An archer doesn't back away from one shut
 		/// away from it in a pen (see ShutAwayFromHere)
@@ -1442,6 +1494,11 @@ namespace VikingVillages
 			{
 				near = Mathf.Max(near, reach + SupportKeep);
 			}
+			bool meeting = (meetingFor == target);
+			if (meeting)
+			{
+				near = Mathf.Max(near, reach + MeetKeep);
+			}
 			// Gathering against one that shoots, out of its reach is still within its shot
 			bool holdOff = (gathering && toughShoots);
 			if (holdOff)
@@ -1450,17 +1507,26 @@ namespace VikingVillages
 			}
 			float far = near + (LureFar - LureNear);
 			float distance = Utils.DistanceXZ(target.transform.position, transform.position);
-			mover = (lure ? "luring " : (gathering ? "gathering against " : "keeping clear of ")) + target.GetHoverName();
+			mover = (lure ? "luring " : (meeting ? "waiting for the rest to go after " : (gathering ? "gathering against " : "keeping clear of "))) + target.GetHoverName();
 			// An archer comes as near as it needs for a clear shot at one shut away from it in a pen (see FindShotSpot)
 			bool backs = (distance < near || (kiteBacking && distance < far));
 			if (backs && !(HasBow(humanoid) && ShutAwayFromHere(target)))
 			{
 				kiteBacking = true;
-				// Cornered, it's left to the AI's own update, which fights the monster
-				return(BackAway(dt, target));
+				// Cornered, it's left to the AI's own update, which fights the monster - unless it's waiting for the rest and
+				// the monster isn't after it, when it stands still
+				bool backedAway = BackAway(dt, target);
+				if (!backedAway && meeting && !lure)
+				{
+					ai.StopMoving();
+					ai.LookAt(target.GetCenterPoint());
+					return(true);
+				}
+				return(backedAway);
 			}
 			kiteBacking = false;
-			if (!HasBow(humanoid) || holdOff)
+			// One waiting for the rest farther off than that walks in as far as they meet
+			if (!HasBow(humanoid) || holdOff || (meeting && distance <= far))
 			{
 				ai.StopMoving();
 				ai.LookAt(target.GetCenterPoint());
