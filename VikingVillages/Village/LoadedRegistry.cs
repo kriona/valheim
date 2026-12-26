@@ -191,6 +191,11 @@ namespace VikingVillages
 		public static readonly LoadedRegistry<Feast> Feasts = new LoadedRegistry<Feast>();
 
 		/// <summary>
+		/// The spawner buildings, like greydwarf nests and body piles, whatever they spawn (see HostileSpawners)
+		/// </summary>
+		public static readonly LoadedRegistry<SpawnArea> Spawners = new LoadedRegistry<SpawnArea>();
+
+		/// <summary>
 		/// Notes every object of each kind loaded that isn't noted yet, for when the mod is turned on
 		/// </summary>
 		public static void AddLoaded()
@@ -204,6 +209,7 @@ namespace VikingVillages
 			Fermenters.AddLoaded();
 			ItemStands.AddLoaded();
 			Feasts.AddLoaded();
+			Spawners.AddLoaded();
 			List<Chair> seats = new List<Chair>();
 			foreach (Piece piece in Object.FindObjectsByType<Piece>(FindObjectsSortMode.None))
 			{

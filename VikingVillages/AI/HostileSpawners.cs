@@ -10,19 +10,13 @@ namespace VikingVillages
 	/// side, like the Bog Witch's Kvastur
 	/// </summary>
 	/// <remarks>
-	/// The prefabs are worked out once from the game's prefabs, and the loaded objects looked through by their prefab
-	/// once every RefreshInterval seconds, for every viking on this client
+	/// The prefabs are worked out once from the game's prefabs, and the spawner buildings noted as they load (see
+	/// LoadedObjects.Spawners) are picked from by their prefab
 	/// </remarks>
 	internal static class HostileSpawners
 	{
-		/// <summary>
-		/// Seconds between looks through the loaded objects
-		/// </summary>
-		private const float RefreshInterval = 2f;
-
 		private static readonly List<Destructible> spawners = new List<Destructible>();
 		private static HashSet<int> prefabs;
-		private static float nextRefresh;
 
 		/// <summary>
 		/// Checks whether creatures of a faction are hostile to players, so a spawner of them is taken out - every
@@ -51,8 +45,29 @@ namespace VikingVillages
 		/// <returns>The spawners, each still loaded</returns>
 		public static List<Destructible> Loaded()
 		{
-			Refresh();
-			spawners.RemoveAll((Destructible spawner) => spawner == null || spawner.m_nview == null || !spawner.m_nview.IsValid());
+			spawners.Clear();
+			if (ZNetScene.instance == null)
+			{
+				return(spawners);
+			}
+			if (prefabs == null)
+			{
+				prefabs = FindPrefabs();
+			}
+			foreach (SpawnArea area in LoadedObjects.Spawners.Loaded())
+			{
+				Destructible spawner = area.GetComponent<Destructible>();
+				if (spawner == null || spawner.m_nview == null || !spawner.m_nview.IsValid())
+				{
+					continue;
+				}
+				// One the server makes only to note it in a zone it's generating is valid too, but isn't in the scene
+				ZDO zdo = spawner.m_nview.GetZDO();
+				if (prefabs.Contains(zdo.GetPrefab()) && ZNetScene.instance.FindInstance(zdo) == spawner.m_nview)
+				{
+					spawners.Add(spawner);
+				}
+			}
 			return(spawners);
 		}
 
@@ -119,37 +134,6 @@ namespace VikingVillages
 		/// The layers that block a viking's sight of a spawner, or 0 until they're looked up
 		/// </summary>
 		private static int sightMask;
-
-		/// <summary>
-		/// Looks through the loaded objects for the hostile spawners, once every RefreshInterval seconds
-		/// </summary>
-		private static void Refresh()
-		{
-			if (Time.time < nextRefresh || ZNetScene.instance == null)
-			{
-				return;
-			}
-			long start = PerfLog.Start();
-			nextRefresh = Time.time + RefreshInterval;
-			if (prefabs == null)
-			{
-				prefabs = FindPrefabs();
-			}
-			spawners.Clear();
-			foreach (KeyValuePair<ZDO, ZNetView> instance in ZNetScene.instance.m_instances)
-			{
-				if (instance.Value == null || !prefabs.Contains(instance.Key.GetPrefab()))
-				{
-					continue;
-				}
-				Destructible spawner = instance.Value.GetComponent<Destructible>();
-				if (spawner != null && instance.Value.IsValid())
-				{
-					spawners.Add(spawner);
-				}
-			}
-			PerfLog.End(PerfLog.FindGroup, "looking for spawners", start);
-		}
 
 		/// <summary>
 		/// Works out which of the game's prefabs are hostile spawners - a spawner building that can be broken, spawning at
