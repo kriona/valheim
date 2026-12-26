@@ -75,8 +75,8 @@ namespace VikingVillages
 			{
 				return(null);
 			}
-			// Looked at only once it's time, since it looks through every crop in the fields
-			bool flaxReady = (profession == CityProfessions.Profession.Weaver && FindHarvest(LookAtFields(village)) != null);
+			// Looked at only once it's time, since with nothing ripe it looks through every crop in the fields
+			bool flaxReady = (profession == CityProfessions.Profession.Weaver && AnyHarvest(LookAtFields(village)));
 			if (!CityGateWait.Waits(profession, flaxReady))
 			{
 				return(null);

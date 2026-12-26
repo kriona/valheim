@@ -715,7 +715,7 @@ namespace VikingVillages
 			{
 				return(false);
 			}
-			if (FindHarvest(look, -1, todayOnly) != null)
+			if (AnyHarvest(look, -1, todayOnly))
 			{
 				return(true);
 			}
@@ -1029,8 +1029,9 @@ namespace VikingVillages
 		/// <param name="farm">The only city farm it harvests on (see HomeFarm), or -1 for any</param>
 		/// <param name="asLate">True to look as one working late would, for one starting to</param>
 		/// <param name="part">The only crops it looks for, of those it works, or null for all it works</param>
+		/// <param name="any">True to stop at the first it could harvest rather than the nearest (see AnyHarvest)</param>
 		/// <returns>The pickable, or null when there's none</returns>
-		private Pickable FindHarvest(FieldLook look, int farm = -1, bool asLate = false, CityFieldWork.Part? part = null)
+		private Pickable FindHarvest(FieldLook look, int farm = -1, bool asLate = false, CityFieldWork.Part? part = null, bool any = false)
 		{
 			long start = PerfLog.Start();
 			HarvestRules rules = RulesForHarvest(look, asLate);
@@ -1056,9 +1057,26 @@ namespace VikingVillages
 				}
 				nearest = pickable;
 				nearestDistance = distance;
+				if (any)
+				{
+					break;
+				}
 			}
 			PerfLog.End(PerfLog.FindGroup, "fields: look for a harvest", start);
 			return(nearest);
+		}
+
+		/// <summary>
+		/// Checks whether the village's fields have anything for the viking to harvest (see FindHarvest), without looking
+		/// for the nearest
+		/// </summary>
+		/// <param name="look">What was seen of the village's fields (see LookAtFields)</param>
+		/// <param name="farm">The only city farm it harvests on (see HomeFarm), or -1 for any</param>
+		/// <param name="asLate">True to look as one working late would, for one starting to</param>
+		/// <returns>True when they have</returns>
+		private bool AnyHarvest(FieldLook look, int farm = -1, bool asLate = false)
+		{
+			return(FindHarvest(look, farm, asLate, null, true) != null);
 		}
 
 		/// <summary>
@@ -1591,7 +1609,7 @@ namespace VikingVillages
 				{
 					return(-1);
 				}
-				if (HasSpotOn(look.Empty, part) || (life.PlantsAnyQuarter() && HasSpotOn(look.Other, part)) || life.FindHarvest(look, homeFarm) != null)
+				if (HasSpotOn(look.Empty, part) || (life.PlantsAnyQuarter() && HasSpotOn(look.Other, part)) || life.AnyHarvest(look, homeFarm))
 				{
 					return(homeFarm);
 				}
