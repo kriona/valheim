@@ -7,7 +7,8 @@ namespace VikingVillages
 	/// <summary>
 	/// A living viking's dodging in a fight - it watches the enemies around it for an attack that would hurt it badly,
 	/// judges when the hit lands and rolls just before it (see VikingRoll and DodgeRules). How often it tries and how
-	/// well it judges go by its Dodge skill, and whether the roll works comes only from its timing
+	/// well it judges go by its Dodge skill, and whether the roll works comes only from its timing. Training on a dummy,
+	/// it practices on the dummy's blows, weak as they are (see DodgeRules.SparChance)
 	/// </summary>
 	internal class VikingDodge
 	{
@@ -71,7 +72,7 @@ namespace VikingVillages
 
 		/// <summary>
 		/// For the test log, whose attack the viking last rolled for, or null once it's counted, when it rolled, in
-		/// Time.time seconds, and whether a hit landed on it since
+		/// Time.time seconds, and whether a hit landed on it since - a training dummy's isn't noted (see FightLog)
 		/// </summary>
 		private string rolledFor;
 		private float rolledAt;
@@ -133,6 +134,20 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// When the viking was last too tired to roll out of the way of an enemy's attack, in Time.time seconds
+		/// </summary>
+		private float tiredAt = float.NegativeInfinity;
+
+		/// <summary>
+		/// Gets how long ago the viking was last too tired to roll out of the way of an enemy's attack
+		/// </summary>
+		/// <returns>The time, in seconds - infinite when it never was</returns>
+		public float SinceTired()
+		{
+			return(Time.time - tiredAt);
+		}
+
+		/// <summary>
 		/// Notes for the test log that a hit landed on the viking
 		/// </summary>
 		public void NoteHit()
@@ -182,8 +197,7 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Lists the creatures attacking anyone now that a viking may roll out of the way of - not players, living vikings
-		/// or training dummies
+		/// Lists the creatures attacking anyone now that a viking may roll out of the way of - not players or living vikings
 		/// </summary>
 		/// <param name="now">The time, in Time.time seconds</param>
 		/// <returns>The creatures, as of LookInterval ago at most</returns>
@@ -197,7 +211,7 @@ namespace VikingVillages
 			attackers.Clear();
 			foreach (Character character in Character.GetAllCharacters())
 			{
-				if (character is Humanoid armed && !(character is LivingVikingBody) && !character.IsPlayer() && !character.IsDead() && character.InAttack() && !VillageTraining.IsDummy(character))
+				if (character is Humanoid armed && !(character is LivingVikingBody) && !character.IsPlayer() && !character.IsDead() && character.InAttack())
 				{
 					attackers.Add(armed);
 				}
@@ -206,8 +220,8 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Checks whether an enemy's attack is coming at the viking, from any side - a blow it's within reach of that's
-		/// aimed at it or toward it, or a shot aimed at it
+		/// Checks whether an attack is coming at the viking from an enemy, or the training dummy it spars with, from any
+		/// side - a blow it's within reach of that's aimed at it or toward it, or a shot aimed at it
 		/// </summary>
 		/// <param name="attacker">The attacker</param>
 		/// <param name="attack">Its attack, or null when another client runs it</param>
@@ -215,7 +229,7 @@ namespace VikingVillages
 		private bool InReach(Humanoid attacker, Attack attack)
 		{
 			Vector3 toward = attacker.transform.position - body.transform.position;
-			if (toward.sqrMagnitude > ShotRange * ShotRange || !BaseAI.IsEnemy(body, attacker))
+			if (toward.sqrMagnitude > ShotRange * ShotRange || !(VillageTraining.IsDummy(attacker) ? SparsWith(attacker) : BaseAI.IsEnemy(body, attacker)))
 			{
 				return(false);
 			}
@@ -234,8 +248,28 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Makes up the viking's mind about an attack - when it's worth a roll and the viking's skill has it try, judges
-		/// when the hit lands and plans the roll by it
+		/// Checks whether the viking is training on a dummy
+		/// </summary>
+		/// <param name="dummy">The dummy</param>
+		/// <returns>True when it is</returns>
+		private bool SparsWith(Character dummy)
+		{
+			return(body.TryGetComponent(out VillageLife life) && life.SparringPartner() == dummy);
+		}
+
+		/// <summary>
+		/// Checks whether the viking has a shield in hand
+		/// </summary>
+		/// <returns>True when it does</returns>
+		private bool HoldsShield()
+		{
+			return(body.m_leftItem != null && body.m_leftItem.m_shared.m_itemType == ItemDrop.ItemData.ItemType.Shield);
+		}
+
+		/// <summary>
+		/// Makes up the viking's mind about an attack - when it's worth a roll and the viking's skill has it try, or by
+		/// DodgeRules.SparChance for a training dummy's, judges when the hit lands and plans the roll by it, while it has
+		/// the stamina for one
 		/// </summary>
 		/// <param name="coming">The attack</param>
 		/// <param name="now">The time, in Time.time seconds</param>
@@ -248,15 +282,22 @@ namespace VikingVillages
 			{
 				return;
 			}
-			if (!DodgeRules.Worth(Taken(coming), body.GetHealth(), body.GetMaxHealth(), BadlyHurt()))
+			bool sparring = VillageTraining.IsDummy(coming.Attacker);
+			if (!sparring && !DodgeRules.Worth(Taken(coming), body.GetHealth(), body.GetMaxHealth(), BadlyHurt()))
 			{
 				return;
 			}
 			string enemy = Utils.GetPrefabName(coming.Attacker.gameObject);
 			float level = Mathf.Max(0f, body.Core().SkillLevel(Skills.SkillType.Dodge));
-			if (Random.value >= DodgeRules.TryChance(level))
+			if (Random.value >= (sparring ? DodgeRules.SparChance(HoldsShield()) : DodgeRules.TryChance(level)))
 			{
-				Count(enemy, "didn't try, by Dodge skill");
+				Count(enemy, (sparring ? "left to block" : "didn't try, by Dodge skill"));
+				return;
+			}
+			if (body.Stamina() < body.RollCost())
+			{
+				tiredAt = (sparring ? tiredAt : now);
+				Count(enemy, "too tired to roll");
 				return;
 			}
 			float until = AttackTimes.Until(coming.Attacker, coming.Attack, now - coming.SeenAt);
@@ -363,7 +404,7 @@ namespace VikingVillages
 				return;
 			}
 			plan = null;
-			bool away = (BadlyHurt() || VikingCore.IsRanged(body.GetCurrentWeapon()));
+			bool away = (!VillageTraining.IsDummy(attacker) && (BadlyHurt() || VikingCore.IsRanged(body.GetCurrentWeapon())));
 			Vector3[] ways = DodgeRules.Ways(attacker.transform.position - body.transform.position, away, Random.value < 0.5f);
 			if (!RollGround.Find(body, ways, out Vector3 heading, out why))
 			{

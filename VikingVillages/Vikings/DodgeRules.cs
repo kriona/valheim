@@ -41,6 +41,12 @@ namespace VikingVillages
 		internal const float ClearTime = 0.38f;
 
 		/// <summary>
+		/// The share of a training dummy's blows a viking training with a shield rolls out of the way of, leaving the rest
+		/// to block
+		/// </summary>
+		internal const float SparShare = 1f / 3f;
+
+		/// <summary>
 		/// How long before a roll a viking starts no swing that could still be going when it has to roll, in seconds
 		/// </summary>
 		internal const float SwingHoldTime = 1f;
@@ -96,6 +102,17 @@ namespace VikingVillages
 		internal static float TryChance(float level)
 		{
 			return(Mathf.Lerp(TryChanceMin, TryChanceMax, Mathf.Clamp01(level / 100f)));
+		}
+
+		/// <summary>
+		/// Works out the chance a viking training on a dummy tries to roll out of the way of one of its blows, whatever
+		/// its Dodge skill, which it's there to train
+		/// </summary>
+		/// <param name="shield">Whether it trains with a shield</param>
+		/// <returns>The chance, from 0 to 1</returns>
+		internal static float SparChance(bool shield)
+		{
+			return(shield ? SparShare : 1f);
 		}
 
 		/// <summary>

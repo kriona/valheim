@@ -77,14 +77,25 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Checks whether the viking holds its tongue as it trains - the skill it trains, or its Blocking, is about to
-		/// reach a new level, or one of its skills just did (see DummyTrainingSpeech.HoldsTongue)
+		/// Checks whether the viking rolls out of the way of an attack, or is about to and holds its swing for it (see
+		/// VikingDodge.HoldsSwing)
+		/// </summary>
+		/// <param name="target">What it would swing at</param>
+		/// <returns>True while it does</returns>
+		private bool Rolls(Character target)
+		{
+			return(humanoid is LivingVikingBody body && (body.InDodge() || body.Dodge.HoldsSwing(target)));
+		}
+
+		/// <summary>
+		/// Checks whether the viking holds its tongue as it trains - the skill it trains, or its Blocking or Dodge, is about
+		/// to reach a new level, or one of its skills just did (see DummyTrainingSpeech.HoldsTongue)
 		/// </summary>
 		/// <param name="skill">The skill it trains</param>
 		/// <returns>True when it does</returns>
 		private bool TrainingHushed(Skills.SkillType skill)
 		{
-			float progress = Mathf.Max(SkillProgress(skill), SkillProgress(Skills.SkillType.Blocking));
+			float progress = Mathf.Max(SkillProgress(skill), Mathf.Max(SkillProgress(Skills.SkillType.Blocking), SkillProgress(Skills.SkillType.Dodge)));
 			return(DummyTrainingSpeech.HoldsTongue(progress, Time.time - leveledAt));
 		}
 
@@ -888,14 +899,14 @@ namespace VikingVillages
 			}
 
 			/// <summary>
-			/// Swings at the dummy whenever its last swing is done, it isn't blocking and SwingGapMin to SwingGapMax has
-			/// passed, noting each swing as the job's work (see Job.WorkedAt)
+			/// Swings at the dummy whenever its last swing is done, it isn't blocking or rolling and SwingGapMin to SwingGapMax
+			/// has passed, noting each swing as the job's work (see Job.WorkedAt)
 			/// </summary>
 			/// <returns>True once its weapon is too worn for another swing (see SparesWeapon)</returns>
 			private bool Swing()
 			{
 				life.ai.LookAt(dummy.GetCenterPoint());
-				if (Time.time >= nextSwing && !life.humanoid.InAttack() && !life.viking.HoldsSwing(dummy))
+				if (Time.time >= nextSwing && !life.humanoid.InAttack() && !life.viking.HoldsSwing(dummy) && !life.Rolls(dummy))
 				{
 					if (SparesWeapon())
 					{
@@ -928,7 +939,7 @@ namespace VikingVillages
 				life.aimingBow = true;
 				Vector3 aim = life.BirdAim(dummy.GetCenterPoint(), Vector3.zero);
 				life.ai.LookAt(aim);
-				if (Time.time >= nextSwing && !life.humanoid.InAttack())
+				if (Time.time >= nextSwing && !life.humanoid.InAttack() && !life.Rolls(dummy))
 				{
 					if (SparesWeapon())
 					{

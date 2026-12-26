@@ -83,6 +83,16 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that a viking training without a shield tries to dodge every blow, and with one leaves most to block
+		/// </summary>
+		[Fact]
+		public void TrainingWithAShieldLeavesMostBlowsToBlock()
+		{
+			Assert.Equal(1f, DodgeRules.SparChance(false));
+			Assert.Equal(0.333f, DodgeRules.SparChance(true), 3);
+		}
+
+		/// <summary>
 		/// Checks that a viking swings on while its roll is a way off, and at a staggering enemy
 		/// </summary>
 		[Fact]
