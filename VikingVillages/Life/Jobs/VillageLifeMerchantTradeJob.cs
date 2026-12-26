@@ -426,7 +426,8 @@ namespace VikingVillages
 		/// lacks (see CityBuying.FoodBuys and CityWorkOrders.MealsToBuy), which may be bought with the coins it keeps back
 		/// (see CityBuying.CoinReserve), then from either what its chests keep by name that's running very low, then what's
 		/// running low but wood, each up to half of what its chests keep - while the city is low on food, only what it buys then
-		/// (see CityBuying.BuysWhileLow). Never the food its Chef, Baker and Brewer deliver past the first round, nor
+		/// (see CityBuying.BuysWhileLow). It buys only the arrows its archers would use (see CityArrows.Buys), and queen
+		/// bees only to build back destroyed beehives (see QueensWanted). Never the food its Chef, Baker and Brewer deliver past the first round, nor
 		/// treasure, the loot kept with it to sell (see CityTraderDeal.LootStock) or coins
 		/// </summary>
 		/// <param name="chests">The city's chests the viking may use</param>
@@ -477,7 +478,7 @@ namespace VikingVillages
 					{
 						continue;
 					}
-					if (ware.Prefab == TraderTrade.CoinPrefab || TraderStock.Treasure.ContainsKey(ware.Prefab) || CityTraderDeal.LootStock(ware.Prefab) || System.Array.IndexOf(CityChests.DeliveredFood, ware.Prefab) >= 0)
+					if (ware.Prefab == TraderTrade.CoinPrefab || ware.Prefab == VillageHives.QueenBeePrefab || TraderStock.Treasure.ContainsKey(ware.Prefab) || CityTraderDeal.LootStock(ware.Prefab) || System.Array.IndexOf(CityChests.DeliveredFood, ware.Prefab) >= 0)
 					{
 						continue;
 					}
@@ -485,18 +486,83 @@ namespace VikingVillages
 					heldBy[kept.Item] = (heldBy.TryGetValue(kept.Item, out int holding) ? holding : 0) + CityChests.Held(chest, kept.Item);
 				}
 			}
+			if (!foodLow && wares.ContainsKey(VillageHives.QueenBeePrefab))
+			{
+				AddWant(wants, wares, stock, VillageHives.QueenBeePrefab, QueensWanted(chests), CityBuying.ShortRound);
+			}
+			List<CityArrows.Stored> arrows = StoredArrows(chests);
 			foreach (int round in new[] { CityBuying.ShortRound, CityBuying.LowRound })
 			{
 				foreach (KeyValuePair<string, int> capacity in capacities)
 				{
 					int held = heldBy[capacity.Key];
-					if (CityBuying.RoundOf(capacity.Key, held, capacity.Value, wares[capacity.Key].Item.m_shared.m_maxStackSize) == round)
+					ItemDrop.ItemData item = wares[capacity.Key].Item;
+					if (CityBuying.RoundOf(capacity.Key, held, capacity.Value, item.m_shared.m_maxStackSize) != round)
 					{
-						AddWant(wants, wares, stock, capacity.Key, CityBuying.Wanted(held, capacity.Value), round);
+						continue;
 					}
+					if (CityArrows.ChestFor(capacity.Key) != null && !CityArrows.Buys(capacity.Key, AmmoDamage(item), VikingSilver.IsSilverArrows(item), arrows))
+					{
+						continue;
+					}
+					AddWant(wants, wares, stock, capacity.Key, CityBuying.Wanted(held, capacity.Value), round);
 				}
 			}
 			return(wants);
+		}
+
+		/// <summary>
+		/// Works out how many queen bees a city's Merchant buys - one for each destroyed beehive, past those in the chests
+		/// and those its vikings carry
+		/// </summary>
+		/// <param name="chests">The city's chests the viking may use</param>
+		/// <returns>How many</returns>
+		private int QueensWanted(List<Container> chests)
+		{
+			int wanted = VillageHives.Destroyed(village);
+			if (wanted <= 0)
+			{
+				return(0);
+			}
+			foreach (Container chest in chests)
+			{
+				foreach (ItemDrop.ItemData item in chest.GetInventory().GetAllItems())
+				{
+					if (item.m_dropPrefab != null && item.m_dropPrefab.name == VillageHives.QueenBeePrefab)
+					{
+						wanted -= item.m_stack;
+					}
+				}
+			}
+			foreach (VillageLife other in All)
+			{
+				if (other.village == village)
+				{
+					wanted -= other.CarriedLootOf(VillageHives.QueenBeePrefab);
+				}
+			}
+			return(Mathf.Max(0, wanted));
+		}
+
+		/// <summary>
+		/// Lists the arrows in a city's chests that its barracks keep (see CityArrows.ChestFor)
+		/// </summary>
+		/// <param name="chests">The city's chests the viking may use</param>
+		/// <returns>The arrows</returns>
+		private static List<CityArrows.Stored> StoredArrows(List<Container> chests)
+		{
+			List<CityArrows.Stored> arrows = new List<CityArrows.Stored>();
+			foreach (Container chest in chests)
+			{
+				foreach (ItemDrop.ItemData item in chest.GetInventory().GetAllItems())
+				{
+					if (item.m_shared.m_itemType == ItemDrop.ItemData.ItemType.Ammo && item.m_dropPrefab != null && !VikingItems.IsCarried(item) && !VikingItems.IsProp(item) && CityArrows.ChestFor(PrefabNames.Of(item.m_dropPrefab)) != null)
+					{
+						arrows.Add(new CityArrows.Stored { Damage = AmmoDamage(item), Silver = VikingSilver.IsSilverArrows(item), Count = item.m_stack });
+					}
+				}
+			}
+			return(arrows);
 		}
 
 		/// <summary>

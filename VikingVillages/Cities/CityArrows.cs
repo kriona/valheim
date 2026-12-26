@@ -133,6 +133,49 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Some arrows the city's chests hold - the damage one deals, whether they're silver and how many there are
+		/// </summary>
+		internal struct Stored
+		{
+			public float Damage;
+			public bool Silver;
+			public int Count;
+		}
+
+		/// <summary>
+		/// How many arrows at least as strong as one in the city's chests are enough that the Merchant doesn't buy it
+		/// </summary>
+		internal const int Plenty = 1000;
+
+		/// <summary>
+		/// Checks whether the Merchant buys an arrow when the barracks run low on it - of the practice arrows only the
+		/// wooden ones, which the city's vikings train with, and of the rest only while the city's chests hold fewer than
+		/// Plenty that are as strong or stronger. Archers take the arrows that deal the most damage and keep silver ones
+		/// apart for the undead, so silver arrows are only weighed against silver ones
+		/// </summary>
+		/// <param name="prefab">The arrow's prefab name</param>
+		/// <param name="damage">The damage one deals</param>
+		/// <param name="silver">Whether it's silver (see VikingSilver.IsSilverArrows)</param>
+		/// <param name="stored">The arrows the city's chests hold</param>
+		/// <returns>True when they do</returns>
+		internal static bool Buys(string prefab, float damage, bool silver, List<Stored> stored)
+		{
+			if (ChestFor(prefab) == PracticeChest)
+			{
+				return(prefab == AmmoSample);
+			}
+			int enough = 0;
+			foreach (Stored arrows in stored)
+			{
+				if (arrows.Silver == silver && arrows.Damage >= damage)
+				{
+					enough += arrows.Count;
+				}
+			}
+			return(enough < Plenty);
+		}
+
+		/// <summary>
 		/// Counts the arrows among what a viking carries that go in one of the barracks' chests, whatever their kind,
 		/// since they share its slots
 		/// </summary>

@@ -70,6 +70,17 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Counts a village's destroyed beehives, which each take a queen bee to build back
+		/// </summary>
+		/// <param name="village">The village</param>
+		/// <returns>How many</returns>
+		public static int Destroyed(Village village)
+		{
+			System.Predicate<PieceRecord> isHive = (PieceRecord record) => record.Prefab == HiveHash;
+			return(VillageRecords.Missing(village).FindAll(isHive).Count + VillageRecords.MissingInRuins(village).FindAll(isHive).Count);
+		}
+
+		/// <summary>
 		/// Works out the wood a beehive takes to build - every resource but its queen bee
 		/// </summary>
 		/// <returns>The wood, or -1 when the game has no beehive</returns>

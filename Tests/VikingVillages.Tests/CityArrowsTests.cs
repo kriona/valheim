@@ -166,6 +166,31 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that of the practice arrows the Merchant buys only wooden ones, and of the rest only those the city
+		/// doesn't have plenty as strong as, with silver arrows weighed only against silver ones
+		/// </summary>
+		[Fact]
+		public void BuysOnlyArrowsItsArchersWouldUse()
+		{
+			List<CityArrows.Stored> stored = new List<CityArrows.Stored>
+			{
+				new CityArrows.Stored { Damage = 62f, Count = 4800 },
+				new CityArrows.Stored { Damage = 72f, Silver = true, Count = CityArrows.Plenty - 1 }
+			};
+			Assert.True(CityArrows.Buys("ArrowWood", 22f, false, stored));
+			Assert.False(CityArrows.Buys("ArrowFlint", 27f, false, stored));
+			Assert.False(CityArrows.Buys("ArrowBronze", 32f, false, new List<CityArrows.Stored>()));
+			Assert.False(CityArrows.Buys("ArrowFire", 33f, false, stored));
+			Assert.False(CityArrows.Buys("ArrowIron", 42f, false, stored));
+			Assert.False(CityArrows.Buys("ArrowNeedle", 62f, false, stored));
+			Assert.True(CityArrows.Buys("ArrowPoison", 78f, false, stored));
+			Assert.True(CityArrows.Buys("ArrowSilver", 72f, true, stored));
+			stored.Add(new CityArrows.Stored { Damage = 72f, Silver = true, Count = 1 });
+			Assert.False(CityArrows.Buys("ArrowSilver", 72f, true, stored));
+			Assert.True(CityArrows.Buys("ArrowIron", 42f, false, new List<CityArrows.Stored>()));
+		}
+
+		/// <summary>
 		/// Makes a chest's arrows, 50 weak ones and 100 strong ones
 		/// </summary>
 		/// <returns>The arrows</returns>
