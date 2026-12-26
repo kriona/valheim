@@ -59,9 +59,10 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Finds arrows for a city's Smith to craft for the barracks - the best the city can make (see PlanCityArrows),
-		/// while the barracks' chest for them has room for a batch past what's already on its way (see CityArrowsWanted).
-		/// With the chest full, or the city short of what they take, there's nothing to craft
+		/// Finds arrows for a city's Smith to craft for the barracks - first the wooden arrows its archers train with, while
+		/// the practice chest is short of them (see PlanPracticeArrows), then the best the city can make (see
+		/// PlanCityArrows), while the barracks' chest for them has room for a batch past what's already on its way (see
+		/// CityArrowsWanted). With the chest full, or the city short of what they take, there's nothing to craft
 		/// </summary>
 		/// <returns>The job, or null when there's nothing to craft</returns>
 		private Job FindCityArrowWork()
@@ -70,17 +71,124 @@ namespace VikingVillages
 			{
 				return(null);
 			}
-			ArrowPlan plan = PlanCityArrows();
-			if (plan == null || !CityArrowsWanted(plan.Prefab, plan.Batch))
+			ArrowPlan plan = PlanPracticeArrows();
+			if (plan == null)
 			{
-				return(null);
+				plan = PlanCityArrows();
+				if (plan == null || !CityArrowsWanted(plan.Prefab, plan.Batch))
+				{
+					return(null);
+				}
 			}
 			bool woodLeft = (Time.time >= noWoodUntil || CarriedWood() >= plan.Wood || FindWoodChest() != null);
 			return(woodLeft ? new ArrowJob(this, plan) : null);
 		}
 
 		/// <summary>
-		/// Works out the best arrows a city can craft among those its barracks keeps (see CityArrows.Chests)
+		/// Works out how a city's Smith crafts wooden arrows for the barracks' archers to train with, while the practice
+		/// chest is short of them (see PracticeArrowsWanted)
+		/// </summary>
+		/// <returns>The plan, or null when none are wanted or the city has no station for them</returns>
+		private ArrowPlan PlanPracticeArrows()
+		{
+			ItemDrop.ItemData sample = ItemOf(ArrowPrefab);
+			if (sample == null)
+			{
+				return(null);
+			}
+			ArrowRecipe(out int batch, out int _);
+			if (!PracticeArrowsWanted(batch))
+			{
+				return(null);
+			}
+			ArrowPlan plan = TrainingArrowPlan();
+			if (plan != null)
+			{
+				plan.Training = false;
+				plan.ForCity = true;
+				plan.Practice = true;
+				plan.CityWanted = () => PracticeArrowsWanted(batch);
+			}
+			return(plan);
+		}
+
+		/// <summary>
+		/// Checks whether the viking crafts another batch of wooden arrows for the practice chest - in its work time with
+		/// no raid on, while the arrows it carries aren't due at the barracks (see CityArrowsDue), and while the chest is
+		/// short of them (see PracticeArrowsShort) and has room for the batch
+		/// </summary>
+		/// <param name="batch">How many a craft makes</param>
+		/// <returns>True when it does</returns>
+		private bool PracticeArrowsWanted(int batch)
+		{
+			if (!CityLets(CityChores.Chore.Arrows) || VillageRaids.On(village) || CityArrowsDue(true) || PracticeArrowsShort(batch) != true)
+			{
+				return(false);
+			}
+			int waiting = ArrowsWaiting(CityArrows.PracticeChest) + OthersCraftingForCity(ArrowPrefab) * batch;
+			return(CityArrows.WantsBatch(RoleRoom(CityArrows.PracticeChest, ArrowPrefab, UsableChests()), waiting, batch));
+		}
+
+		/// <summary>
+		/// Checks whether the practice chest is short of wooden arrows (see CityArrows.WantsPractice), counting those the
+		/// city's vikings carry for it and the batches others are crafting
+		/// </summary>
+		/// <param name="batch">How many a craft makes</param>
+		/// <returns>Whether it is, or null when the chest can't be seen</returns>
+		private bool? PracticeArrowsShort(int batch)
+		{
+			Container store = UsableChests().Find((Container chest) => CityChests.RoleNameOf(chest) == CityArrows.PracticeChest);
+			if (store == null)
+			{
+				return(null);
+			}
+			int carried = 0;
+			foreach (ItemDrop.ItemData item in humanoid.GetInventory().GetAllItems())
+			{
+				if (IsCityArrows(item) && IsStoredTrainingArrow(item))
+				{
+					carried += item.m_stack;
+				}
+			}
+			int coming = carried + OthersCraftingForCity(ArrowPrefab) * batch;
+			foreach (CarriedStock stock in LookAtCarriers(village).Carriers)
+			{
+				if (stock.Life != this && stock.Loot.TryGetValue(ArrowPrefab, out int loot))
+				{
+					coming += loot;
+				}
+			}
+			return(CityArrows.WantsPractice(CityChests.Held(store, ArrowPrefab), coming, carried > 0, TrainArrows));
+		}
+
+		/// <summary>
+		/// Counts the arrows of every kind the city's vikings carry for one of the barracks' chests
+		/// </summary>
+		/// <param name="role">The chest's role's name</param>
+		/// <returns>How many</returns>
+		private int ArrowsWaiting(string role)
+		{
+			int waiting = 0;
+			foreach (ItemDrop.ItemData item in humanoid.GetInventory().GetAllItems())
+			{
+				if (IsCityArrows(item) && CityArrows.ChestFor(PrefabNames.Of(item.m_dropPrefab)) == role)
+				{
+					waiting += item.m_stack;
+				}
+			}
+			foreach (CarriedStock stock in LookAtCarriers(village).Carriers)
+			{
+				if (stock.Life != this)
+				{
+					waiting += CityArrows.Waiting(role, stock.Loot);
+				}
+			}
+			return(waiting);
+		}
+
+		/// <summary>
+		/// Works out the best arrows a city can craft among those its barracks keeps (see CityArrows.Chests), but for
+		/// wooden ones, which are only kept to train with (see PlanPracticeArrows)
 		/// </summary>
 		/// <returns>The arrows, or null when it can make none</returns>
 		private ArrowPlan PlanCityArrows()
@@ -90,7 +198,7 @@ namespace VikingVillages
 			{
 				return(null);
 			}
-			ArrowPlan plan = PlanArrows(sample.m_shared.m_ammoType, (string prefab) => CityArrows.ChestFor(prefab) != null);
+			ArrowPlan plan = PlanArrows(sample.m_shared.m_ammoType, (string prefab) => prefab != ArrowPrefab && CityArrows.ChestFor(prefab) != null);
 			if (plan != null)
 			{
 				plan.ForCity = true;
@@ -114,21 +222,7 @@ namespace VikingVillages
 			{
 				return(false);
 			}
-			int waiting = OthersCraftingForCity(prefab) * batch;
-			foreach (ItemDrop.ItemData item in humanoid.GetInventory().GetAllItems())
-			{
-				if (IsCityArrows(item) && CityArrows.ChestFor(PrefabNames.Of(item.m_dropPrefab)) == role)
-				{
-					waiting += item.m_stack;
-				}
-			}
-			foreach (CarriedStock stock in LookAtCarriers(village).Carriers)
-			{
-				if (stock.Life != this)
-				{
-					waiting += CityArrows.Waiting(role, stock.Loot);
-				}
-			}
+			int waiting = ArrowsWaiting(role) + OthersCraftingForCity(prefab) * batch;
 			return(CityArrows.WantsBatch(RoleRoom(role, prefab, UsableChests()), waiting, batch));
 		}
 
@@ -168,18 +262,22 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Checks whether the arrows the viking carries are due at the barracks (see CityArrows.TripFor), looked at every
-		/// ArrowTripInterval seconds in its work time
+		/// ArrowTripInterval seconds in its work time. An empty chest calls only for the good arrows it carries at once -
+		/// practice arrows are carried there together
 		/// </summary>
 		/// <param name="craftingLeft">False once it found nothing left to craft</param>
 		/// <returns>True when they are, false while it holds on to them or carries none</returns>
 		private bool CityArrowsDue(bool craftingLeft)
 		{
-			ItemDrop.ItemData arrows = humanoid.GetInventory().GetAllItems().Find(IsCityArrows);
-			if (arrows == null)
+			List<ItemDrop.ItemData> carried = humanoid.GetInventory().GetAllItems().FindAll(IsCityArrows);
+			if (carried.Count == 0)
 			{
 				arrowTripDue = false;
 				return(false);
 			}
+			ItemDrop.ItemData arrows = carried.Find((ItemDrop.ItemData item) => !IsStoredTrainingArrow(item));
+			bool good = (arrows != null);
+			arrows = arrows ?? carried[0];
 			bool working = CityLets(CityChores.Chore.Arrows);
 			if (arrowTripDue || (working && craftingLeft && Time.time < nextArrowTripLook))
 			{
@@ -187,7 +285,7 @@ namespace VikingVillages
 			}
 			nextArrowTripLook = Time.time + ArrowTripInterval;
 			string role = CityArrows.ChestFor(PrefabNames.Of(arrows.m_dropPrefab));
-			Container store = UsableChests().Find((Container chest) => CityChests.RoleNameOf(chest) == role);
+			Container store = (good ? UsableChests().Find((Container chest) => CityChests.RoleNameOf(chest) == role) : null);
 			int held = -1;
 			if (store != null)
 			{
@@ -197,7 +295,8 @@ namespace VikingVillages
 					held += stored.m_stack;
 				}
 			}
-			CityArrows.Trip trip = CityArrows.TripFor(arrows.m_stack, VillageRaids.On(village), held, working, CarryRoom(arrows, CarryLoot), ArrowBatchDefault, craftingLeft);
+			bool practiceStocked = (carried.Exists(IsStoredTrainingArrow) && PracticeArrowsShort(ArrowBatchDefault) == false);
+			CityArrows.Trip trip = CityArrows.TripFor(arrows.m_stack, VillageRaids.On(village), held, working, CarryRoom(arrows, CarryLoot), ArrowBatchDefault, practiceStocked, craftingLeft);
 			arrowTripDue = (trip != CityArrows.Trip.None);
 			if (arrowTripDue)
 			{

@@ -17,7 +17,14 @@ namespace VikingVillages
 		/// <summary>
 		/// The barracks' chests of arrows, by their roles' names - the good arrows, then the practice arrows
 		/// </summary>
-		internal static readonly string[] Chests = { CityDesigns.BarracksName + ":1", CityDesigns.BarracksName + ":2" };
+		internal const string PracticeChest = CityDesigns.BarracksName + ":2";
+		internal static readonly string[] Chests = { CityDesigns.BarracksName + ":1", PracticeChest };
+
+		/// <summary>
+		/// How many training sessions' worth of wooden arrows the Smith keeps in the practice chest - one for each of the
+		/// barracks' training dummies
+		/// </summary>
+		internal const int PracticeSessions = 4;
 
 		/// <summary>
 		/// What sends the Smith off to the barracks with the arrows they carry (see TripFor), None while they hold on to
@@ -30,6 +37,7 @@ namespace VikingVillages
 			BarracksOut,
 			WorkOver,
 			Full,
+			PracticeStocked,
 			NothingLeft
 		}
 
@@ -66,8 +74,9 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Decides whether the Smith takes the arrows they carry to the barracks now - in a raid, with none left in the
-		/// barracks' chest for them, once their work time is over, once they can't carry another batch, or once there's
-		/// nothing left to craft. Until then they hold on to them, so one trip takes them all
+		/// barracks' chest for them, once their work time is over, once they can't carry another batch, once the wooden
+		/// arrows among them fill up the practice chest's stock (see WantsPractice), or once there's nothing left to craft.
+		/// Until then they hold on to them, so one trip takes them all
 		/// </summary>
 		/// <param name="carried">How many arrows they carry for the barracks</param>
 		/// <param name="raid">Whether a raid is on the city</param>
@@ -75,9 +84,10 @@ namespace VikingVillages
 		/// <param name="working">Whether it's their work time</param>
 		/// <param name="room">How many more they can carry</param>
 		/// <param name="batch">How many a craft makes</param>
+		/// <param name="practiceStocked">Whether they carry the last wooden arrows the practice chest is short of</param>
 		/// <param name="craftingLeft">Whether there may be something left to craft</param>
 		/// <returns>What sends them off, or None to hold on to the arrows</returns>
-		internal static Trip TripFor(int carried, bool raid, int held, bool working, int room, int batch, bool craftingLeft)
+		internal static Trip TripFor(int carried, bool raid, int held, bool working, int room, int batch, bool practiceStocked, bool craftingLeft)
 		{
 			if (carried <= 0)
 			{
@@ -99,7 +109,27 @@ namespace VikingVillages
 			{
 				return(Trip.Full);
 			}
+			if (practiceStocked)
+			{
+				return(Trip.PracticeStocked);
+			}
 			return(craftingLeft ? Trip.None : Trip.NothingLeft);
+		}
+
+		/// <summary>
+		/// Checks whether the Smith crafts another batch of wooden arrows for the practice chest - they start once it's
+		/// short of a whole session's worth, and then go on until it has PracticeSessions of them, so they don't set out
+		/// for a batch at a time
+		/// </summary>
+		/// <param name="held">How many wooden arrows the chest holds</param>
+		/// <param name="coming">How many are on their way to it, carried or being crafted, the Smith's included</param>
+		/// <param name="started">Whether the Smith carries some for it already</param>
+		/// <param name="session">How many a training session takes</param>
+		/// <returns>True when they do</returns>
+		internal static bool WantsPractice(int held, int coming, bool started, int session)
+		{
+			int shortBy = PracticeSessions * session - held - coming;
+			return(shortBy >= (started ? 1 : session));
 		}
 
 		/// <summary>

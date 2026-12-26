@@ -213,14 +213,16 @@ namespace VikingVillages
 		/// craft makes, the wood it takes, what else it takes and how much, the station it's crafted at, or null for one
 		/// crafted anywhere, how much an arrow deals, whether they're silver arrows (see FindSilverArrowWork) or wooden
 		/// arrows to train with (see TrainingArrowPlan), what a city's Smith, Weaver or Tavernkeeper crafts for its chests
-		/// (see FindCityArrowWork and FindCityCraftWork) with whether the city still wants it, null for the Smith's arrows,
-		/// and for an upgrade, the piece and the quality it's raised to, or for a weapon lined with
+		/// (see FindCityArrowWork and FindCityCraftWork) with whether the city still wants it, null for the Smith's good
+		/// arrows, and whether they're the Smith's practice arrows, crafted batch after batch (see PlanPracticeArrows), and
+		/// for an upgrade, the piece and the quality it's raised to, or for a weapon lined with
 		/// silver (see FindLiningWork), the weapon at its own quality
 		/// </summary>
 		private class ArrowPlan
 		{
 			public bool ForCity;
 			public System.Func<bool> CityWanted;
+			public bool Practice;
 			public string Prefab;
 			public int Batch;
 			public int Wood;

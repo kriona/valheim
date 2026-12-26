@@ -714,10 +714,11 @@ namespace VikingVillages
 					{
 						return(life.TrainingArrows() >= TrainArrows);
 					}
-					// What a city's Weaver or Tavernkeeper crafts is crafted one at a time, each found again
+					// What a city's Weaver or Tavernkeeper crafts is crafted one at a time, each found again, and its Smith's
+					// practice arrows until the barracks has enough
 					if (plan.CityWanted != null)
 					{
-						return(true);
+						return(!plan.Practice || !plan.CityWanted());
 					}
 					// The next batch is the best the village can make now, at this station
 					ArrowPlan next = (plan.ForCity ? life.PlanCityArrows() : (plan.Silver ? life.PlanSilverArrows() : life.PlanArrows()));

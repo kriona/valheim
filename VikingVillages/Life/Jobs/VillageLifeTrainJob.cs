@@ -202,12 +202,23 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Checks whether the viking has anything fit to train with on a training dummy - a melee weapon, or a bow
+		/// Checks whether the viking has anything fit to train with on a training dummy - a melee weapon, or a bow with
+		/// arrows to be had for it (see HasArrowsToTrain)
 		/// </summary>
 		/// <returns>True when it has</returns>
 		private bool HasTrainingWeapon()
 		{
-			return(TrainingWeapon(false, null) != null || TrainingWeapon(true, null) != null);
+			return(TrainingWeapon(false, null) != null || (TrainingWeapon(true, null) != null && HasArrowsToTrain()));
+		}
+
+		/// <summary>
+		/// Checks whether the viking can get wooden arrows to train its archery with - in a city only its own and those in
+		/// the chests, which the Smith keeps stocked (see PlanPracticeArrows), while a village's vikings craft theirs
+		/// </summary>
+		/// <returns>True when it can</returns>
+		private bool HasArrowsToTrain()
+		{
+			return(!village.IsCity() || TrainingArrows() > 0 || FindTrainingArrowChest() != null);
 		}
 
 		/// <summary>
@@ -517,11 +528,11 @@ namespace VikingVillages
 		///   the melee weapon it would fight it with, swinging whenever it's within TrainReach and its last swing is done,
 		///   and raising its shield against the dummy's blows
 		/// - Training its archery, it first gets TrainArrows wooden arrows, enough for the whole session - those in the
-		///   village's chests, then crafting the rest at the workbench the way it crafts any arrows - then stands up to
-		///   TrainBowStand from the dummy, as far as no wall is in the way (see FindBowStand), and shoots only wooden arrows
-		///   at it, every TrainShotInterval, holding its fire in a city while someone is in the way, until the time's up or
-		///   they run out. Those left over it puts away for the next archer, unless it has no better arrows. With no clear
-		///   spot to shoot from, it trains hand to hand instead
+		///   village's chests, then outside a city, crafting the rest at the workbench the way it crafts any arrows - then
+		///   stands up to TrainBowStand from the dummy, as far as no wall is in the way (see FindBowStand), and shoots only
+		///   wooden arrows at it, every TrainShotInterval, holding its fire in a city while someone is in the way, until the
+		///   time's up or they run out. Those left over it puts away for the next archer, unless it has no better arrows.
+		///   With no clear spot to shoot from, or no arrows to be had, it trains hand to hand instead
 		/// It keeps to the one weapon all session, one fit to train with (see FitToTrain), and stops before a swing or shot
 		/// that would take it under its reserve (see SparesWeapon). Each hit raises the weapon's skill and each block its
 		/// Blocking. Knocked from its spot, it walks back in front of the dummy, or to its spot to shoot from, or as near
@@ -560,7 +571,7 @@ namespace VikingVillages
 			/// <summary>
 			/// Makes the job, training archery when the viking has only a bow fit to train with, or its turn has come round
 			/// with both - from a spot settled here for the whole session (see FindBowStand), or hand to hand when no spot
-			/// is clear
+			/// is clear or it has no arrows to train with (see HasArrowsToTrain), its bow's turn waiting
 			/// </summary>
 			/// <param name="owner">The viking's life</param>
 			/// <param name="target">The dummy it trains on</param>
@@ -568,7 +579,7 @@ namespace VikingVillages
 			{
 				dummy = target.Dummy;
 				spot = target.Spot.Position;
-				bool hasBow = (owner.TrainingWeapon(true, dummy) != null);
+				bool hasBow = (owner.TrainingWeapon(true, dummy) != null && owner.HasArrowsToTrain());
 				bool hasMelee = (owner.TrainingWeapon(false, dummy) != null);
 				both = (hasBow && hasMelee);
 				bool archery = (hasBow && (!hasMelee || owner.trainBowNext));
@@ -606,7 +617,7 @@ namespace VikingVillages
 			{
 				if (craft != null)
 				{
-					return("Train with a bow, crafting wooden arrows (" + life.TrainingArrows() + " of " + TrainArrows + ")");
+					return("Train with a bow, getting wooden arrows (" + life.TrainingArrows() + " of " + TrainArrows + ")");
 				}
 				string left = ((until >= 0f) ? ", " + Mathf.Max(0f, until - Time.time).ToString("F0") + "s left" : "");
 				return("Train " + (bow ? "with a bow" : "hand to hand") + " on the dummy at " + ((dummy != null) ? Coords.Of(dummy.transform.position) : "nowhere") + left);
@@ -702,9 +713,9 @@ namespace VikingVillages
 
 			/// <summary>
 			/// Gets the wooden arrows the viking trains with until it has TrainArrows of them - first those in the
-			/// village's chests, nearest chest first, then crafting the rest at their station, the way it crafts any
-			/// arrows (see ArrowJob). With no station, or crafting that ends short of TrainArrows, as when it can't get to the
-			/// workbench, it trains with the arrows it has
+			/// village's chests, nearest chest first, then outside a city, crafting the rest at their station, the way it
+			/// crafts any arrows (see ArrowJob). In a city, with no station, or with crafting that ends short of TrainArrows,
+			/// as when it can't get to the workbench, it trains with the arrows it has
 			/// </summary>
 			/// <param name="dt">Seconds since the AI's last update</param>
 			/// <param name="gaveUp">Set to true when it gives up training for want of arrows</param>
@@ -728,7 +739,8 @@ namespace VikingVillages
 						crafted = true;
 						return(true);
 					}
-					ArrowPlan plan = life.TrainingArrowPlan();
+					bool city = life.village.IsCity();
+					ArrowPlan plan = (city ? null : life.TrainingArrowPlan());
 					if (plan == null)
 					{
 						if (life.TrainingArrows() > 0)
@@ -736,7 +748,7 @@ namespace VikingVillages
 							crafted = true;
 							return(true);
 						}
-						gaveUp = Stop("the village has no workbench to craft wooden arrows at");
+						gaveUp = Stop(city ? "no chest holds wooden arrows it could take" : "the village has no workbench to craft wooden arrows at");
 						return(false);
 					}
 					craft = new ArrowJob(life, plan);

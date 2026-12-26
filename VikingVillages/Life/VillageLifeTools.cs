@@ -317,6 +317,10 @@ namespace VikingVillages
 			{
 				return(true);
 			}
+			if (PlanPracticeArrows() != null)
+			{
+				return(true);
+			}
 			ArrowPlan arrows = PlanCityArrows();
 			return(arrows != null && CityArrowsWanted(arrows.Prefab, arrows.Batch));
 		}

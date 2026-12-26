@@ -34,21 +34,45 @@ namespace VikingVillages.Tests
 		/// <param name="held">How many the barracks' chest holds</param>
 		/// <param name="working">Whether it's their work time</param>
 		/// <param name="room">How many more they can carry</param>
+		/// <param name="practiceStocked">Whether they carry the last arrows the practice chest is short of</param>
 		/// <param name="craftingLeft">Whether there may be something left to craft</param>
 		/// <param name="expected">What sends them off, by name</param>
 		[Theory]
-		[InlineData(40, false, 100, true, 500, true, "None")]
-		[InlineData(40, false, -1, true, 500, true, "None")]
-		[InlineData(40, false, 100, true, 20, true, "None")]
-		[InlineData(40, false, 100, true, 500, false, "NothingLeft")]
-		[InlineData(40, false, 100, false, 500, true, "WorkOver")]
-		[InlineData(40, false, 100, true, 19, true, "Full")]
-		[InlineData(40, false, 0, true, 500, true, "BarracksOut")]
-		[InlineData(40, true, 100, true, 500, true, "Raid")]
-		[InlineData(0, true, 0, false, 0, false, "None")]
-		public void PicksWhenToDeliver(int carried, bool raid, int held, bool working, int room, bool craftingLeft, string expected)
+		[InlineData(40, false, 100, true, 500, false, true, "None")]
+		[InlineData(40, false, -1, true, 500, false, true, "None")]
+		[InlineData(40, false, 100, true, 20, false, true, "None")]
+		[InlineData(40, false, 100, true, 500, false, false, "NothingLeft")]
+		[InlineData(40, false, 100, false, 500, false, true, "WorkOver")]
+		[InlineData(40, false, 100, true, 19, false, true, "Full")]
+		[InlineData(40, false, -1, true, 500, true, true, "PracticeStocked")]
+		[InlineData(40, false, 0, true, 500, false, true, "BarracksOut")]
+		[InlineData(40, true, 100, true, 500, false, true, "Raid")]
+		[InlineData(0, true, 0, false, 0, true, false, "None")]
+		public void PicksWhenToDeliver(int carried, bool raid, int held, bool working, int room, bool practiceStocked, bool craftingLeft, string expected)
 		{
-			Assert.Equal(expected, CityArrows.TripFor(carried, raid, held, working, room, 20, craftingLeft).ToString());
+			Assert.Equal(expected, CityArrows.TripFor(carried, raid, held, working, room, 20, practiceStocked, craftingLeft).ToString());
+		}
+
+		/// <summary>
+		/// Checks that the Smith starts on practice arrows once the chest is a session's worth short, and goes on until
+		/// it has one for each training dummy
+		/// </summary>
+		/// <param name="held">How many the chest holds</param>
+		/// <param name="coming">How many are on their way to it</param>
+		/// <param name="started">Whether the Smith carries some already</param>
+		/// <param name="expected">Whether they craft another batch</param>
+		[Theory]
+		[InlineData(0, 0, false, true)]
+		[InlineData(216, 0, false, true)]
+		[InlineData(217, 0, false, false)]
+		[InlineData(200, 17, false, false)]
+		[InlineData(216, 60, true, true)]
+		[InlineData(216, 71, true, true)]
+		[InlineData(216, 72, true, false)]
+		[InlineData(400, 0, false, false)]
+		public void KeepsPracticeArrowsStocked(int held, int coming, bool started, bool expected)
+		{
+			Assert.Equal(expected, CityArrows.WantsPractice(held, coming, started, 72));
 		}
 
 		/// <summary>
