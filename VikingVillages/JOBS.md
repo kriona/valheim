@@ -1050,7 +1050,7 @@ The village picks a goal every minute - first, what a destroyed piece of the vil
 
 1. **Smelting:** the ore the goal needs is [smelted](#smelt)
 2. **Crafting:** what the goal's gear is made from, like bronze, is crafted and put in a chest - going out for what it's short of
-3. **Foraging:** flint or stone the goal's gear takes, or the embers drawn to the village's Eternal Pyre for the ember charges that blast gold (see [The Eternal Pyre](LOGIC.md#the-eternal-pyre)), is [foraged](#forage) for, picking only that, when there's some within reach and no other Viking is foraging
+3. **Foraging:** flint or stone the goal's gear takes, or the embers drawn to the village's Eternal Pyre for the ember charges that blast gold (see [The Eternal Pyre](LOGIC.md#the-eternal-pyre)), is [foraged](#forage) for, picking only that, when there's some within reach and no other Viking is foraging. With no flint or stone left within 60 meters past the village's edge, the village goes on a quest for it (see [How a Quest Is Picked](QUESTS.md#how-a-quest-is-picked) in QUESTS.md)
 
 The gear itself is then made by [crafting better gear](#craft-better-gear) or [upgrading](#upgrade-their-gear).
 

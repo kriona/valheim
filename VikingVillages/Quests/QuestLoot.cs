@@ -176,12 +176,13 @@ namespace VikingVillages
 		/// <summary>
 		/// The forage that gives other than PerPickLeast to PerPickMost each pick, with how many least and most -
 		/// cloudberries, growing so thickly across the Plains that each pick strips a patch of them, about 200 in a full
-		/// day's foraging, and wood, one from each branch
+		/// day's foraging, wood, one from each branch, and flint, one from each piece lying about
 		/// </summary>
 		private static readonly Dictionary<string, int[]> PatchPicks = new Dictionary<string, int[]>
 		{
 			{ "Cloudberry", new[] { 15, 18 } },
-			{ BranchWood, new[] { 1, 1 } }
+			{ BranchWood, new[] { 1, 1 } },
+			{ Flint, new[] { 1, 1 } }
 		};
 
 		/// <summary>
@@ -190,6 +191,12 @@ namespace VikingVillages
 		/// an easier biome's (see BranchGrowth)
 		/// </summary>
 		internal const string BranchWood = "Wood";
+
+		/// <summary>
+		/// What foraging picks up along the Meadows' shores, the only place the game scatters it - the item of a forage a
+		/// village goes on when its goal takes flint and there's none left around it (see VillageLife.NoneNear)
+		/// </summary>
+		internal const string Flint = "Flint";
 
 		/// <summary>
 		/// The bosses' trophies, which the vikings never bring home from a quest - Eikthyr's, the Elder's, Bonemass's,
@@ -385,18 +392,20 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Gets the skill a quest's finds go by - hunting by the bow, foraging by farming, and the rest by none, as what
-		/// they find is what the place has
+		/// Gets the skill a quest's finds go by - hunting by the bow, foraging by farming but for flint, which isn't a
+		/// plant, and the rest by none, as what they find is what the place has
 		/// </summary>
 		/// <param name="kind">The quest</param>
+		/// <param name="item">What it's for, or "" for food</param>
 		/// <returns>The skill, or None</returns>
-		internal static Skills.SkillType FindSkill(QuestKind kind)
+		internal static Skills.SkillType FindSkill(QuestKind kind, string item)
 		{
 			switch (kind)
 			{
 				case QuestKind.Hunt:
 					return(Skills.SkillType.Bows);
 				case QuestKind.Forage:
+					return((item == Flint) ? Skills.SkillType.None : Skills.SkillType.Farming);
 				case QuestKind.FindBees:
 					return(Skills.SkillType.Farming);
 				default:
@@ -535,8 +544,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Lists the plants foraging in a biome picks - the one it's for, wood from the branches lying there (see
-		/// BranchGrowth), or going for food, every plant growing there but what it brings home along with them (see
-		/// PickedAlong), thistle among the Black Forest's blueberries
+		/// BranchGrowth), flint in the Meadows (see Flint), or going for food, every plant growing there but what it
+		/// brings home along with them (see PickedAlong), thistle among the Black Forest's blueberries
 		/// </summary>
 		/// <param name="biome">The biome, by VikingGear's order</param>
 		/// <param name="item">What it's for, or "" for food</param>
@@ -549,6 +558,14 @@ namespace VikingVillages
 				if (biome >= 0 && BranchGrowth.Grows(biome))
 				{
 					plants.Add(BranchWood);
+				}
+				return(plants);
+			}
+			if (item == Flint)
+			{
+				if (biome == ResourceBook.Meadows)
+				{
+					plants.Add(Flint);
 				}
 				return(plants);
 			}
@@ -775,7 +792,7 @@ namespace VikingVillages
 			int kills = 0;
 			int mostTaken = 0;
 			int[] taken = null;
-			Skills.SkillType skill = FindSkill(record.Kind);
+			Skills.SkillType skill = FindSkill(record.Kind, record.Item);
 			if (record.Kind == QuestKind.Hunt || record.Kind == QuestKind.Forage)
 			{
 				int biome = WorksIn(record.Kind, record.Item, VillageCooking.VillageBiome(village), roadBiome);

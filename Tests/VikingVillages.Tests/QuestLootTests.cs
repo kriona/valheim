@@ -547,9 +547,27 @@ namespace VikingVillages.Tests
 		[Fact]
 		public void HuntingAndForagingGoBySkill()
 		{
-			Assert.Equal(Skills.SkillType.Bows, QuestLoot.FindSkill(QuestKind.Hunt));
-			Assert.Equal(Skills.SkillType.Farming, QuestLoot.FindSkill(QuestKind.Forage));
-			Assert.Equal(Skills.SkillType.None, QuestLoot.FindSkill(QuestKind.RaidCrypts));
+			Assert.Equal(Skills.SkillType.Bows, QuestLoot.FindSkill(QuestKind.Hunt, ""));
+			Assert.Equal(Skills.SkillType.Farming, QuestLoot.FindSkill(QuestKind.Forage, ""));
+			Assert.Equal(Skills.SkillType.Farming, QuestLoot.FindSkill(QuestKind.Forage, "Thistle"));
+			Assert.Equal(Skills.SkillType.None, QuestLoot.FindSkill(QuestKind.Forage, QuestLoot.Flint));
+			Assert.Equal(Skills.SkillType.None, QuestLoot.FindSkill(QuestKind.RaidCrypts, "IronScrap"));
+		}
+
+		/// <summary>
+		/// Checks that foraging for flint goes to the Meadows from any village, picking one from each piece lying there
+		/// </summary>
+		/// <param name="village">The village's biome, by VikingGear's order</param>
+		[Theory]
+		[InlineData(ResourceBook.Meadows)]
+		[InlineData(ResourceBook.Swamp)]
+		[InlineData(ResourceBook.DeepNorth)]
+		public void ForagingForFlintGoesToTheMeadows(int village)
+		{
+			Assert.Equal(new List<int> { ResourceBook.Meadows }, QuestLoot.BiomesFor(QuestKind.Forage, QuestLoot.Flint, village));
+			Assert.Equal(ResourceBook.Meadows, QuestLoot.BiomeFor(QuestKind.Forage, QuestLoot.Flint, village));
+			Assert.Equal(new List<string> { QuestLoot.Flint }, QuestLoot.PlantsFor(ResourceBook.Meadows, QuestLoot.Flint));
+			Assert.Equal(new[] { 1, 1 }, QuestLoot.FruitPerPick(QuestLoot.Flint));
 		}
 
 		/// <summary>

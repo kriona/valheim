@@ -36,7 +36,7 @@ namespace VikingVillages.Tests
 
 		/// <summary>
 		/// Checks that a forage for a plant the village wants a number of picks only that many, while a forage for food or
-		/// a stranded village's forage for wood brings home all it finds, as does any other quest
+		/// flint, or a stranded village's forage for wood, brings home all it finds, as does any other quest
 		/// </summary>
 		[Fact]
 		public void CapsOnlyAForageForAPlantItWantsANumberOf()
@@ -45,6 +45,7 @@ namespace VikingVillages.Tests
 			Assert.False(QuestGame.CapsForage(new QuestRecord { Kind = QuestKind.Forage, Item = "", Amount = 0 }));
 			Assert.False(QuestGame.CapsForage(new QuestRecord { Kind = QuestKind.Forage, Item = "Cloudberry", Amount = 0 }));
 			Assert.False(QuestGame.CapsForage(new QuestRecord { Kind = QuestKind.Forage, Item = QuestLoot.BranchWood, Amount = 5 }));
+			Assert.False(QuestGame.CapsForage(new QuestRecord { Kind = QuestKind.Forage, Item = QuestLoot.Flint, Amount = 2 }));
 			Assert.False(QuestGame.CapsForage(new QuestRecord { Kind = QuestKind.Hunt, Item = "LoxPelt", Amount = 10 }));
 		}
 	}

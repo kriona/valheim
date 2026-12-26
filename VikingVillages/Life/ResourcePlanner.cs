@@ -26,6 +26,12 @@ namespace VikingVillages
 		public int GearBudget;
 
 		/// <summary>
+		/// The prefab names of the gathered items there's none left of around the village, which it goes on a quest for
+		/// when it can (see VillageLife.NoneNear)
+		/// </summary>
+		public readonly HashSet<string> NoneNear = new HashSet<string>();
+
+		/// <summary>
 		/// Gets how many of an item the village has
 		/// </summary>
 		/// <param name="item">The item's prefab name</param>
@@ -84,6 +90,7 @@ namespace VikingVillages
 			{
 				copy.Stations[station.Key] = station.Value;
 			}
+			copy.NoneNear.UnionWith(NoneNear);
 			return(copy);
 		}
 	}
@@ -171,7 +178,8 @@ namespace VikingVillages
 	/// gone for while another ingredient of the same recipe can't be got at all, and of the ingredients a village is
 	/// short of, one it has to craft, smelt or go on a quest for comes before one it gathers. A quest's tool, light and
 	/// stations are planned for like any item, so wanting silver can come down to crafting a pickaxe, or to killing
-	/// Eikthyr for the antler to craft it from
+	/// Eikthyr for the antler to craft it from. An item the village gathers, with none left around it, is gone on a quest
+	/// for when the village is ready for one
 	/// </remarks>
 	internal class ResourcePlanner
 	{
@@ -353,7 +361,8 @@ namespace VikingVillages
 					{
 						return(PlanStep.Fail(item, "it's gathered at a " + source.Station));
 					}
-					return(PlanStep.Of(StepKind.Gather, item, missing, source));
+					PlanStep quest = (holdings.NoneNear.Contains(item) ? QuestInstead(item, missing, depth) : null);
+					return(quest ?? PlanStep.Of(StepKind.Gather, item, missing, source));
 				case SourceKind.Craft:
 					return(TryCraft(source, item, missing, depth));
 				case SourceKind.Smelt:
@@ -361,6 +370,33 @@ namespace VikingVillages
 				default:
 					return(TryQuest(source, item, missing, depth));
 			}
+		}
+
+		/// <summary>
+		/// Finds a quest a village could go on now for an item it gathers, with none left around it - only one it has
+		/// everything for, so a quest that first takes a tool leaves the item to be gathered once there's some again
+		/// </summary>
+		/// <param name="item">The item's prefab name</param>
+		/// <param name="missing">How many the village is short of</param>
+		/// <param name="depth">How many items it was followed back through to get here</param>
+		/// <returns>The quest's step, or null when it can't go on any</returns>
+		private PlanStep QuestInstead(string item, int missing, int depth)
+		{
+			foreach (ResourceSource source in book.SourcesOf(item))
+			{
+				if (source.Kind != SourceKind.Quest)
+				{
+					continue;
+				}
+				Dictionary<string, int> before = new Dictionary<string, int>(left);
+				PlanStep step = TryQuest(source, item, missing, depth);
+				if (step.Kind == StepKind.Quest)
+				{
+					return(step);
+				}
+				left = before;
+			}
+			return(null);
 		}
 
 		/// <summary>

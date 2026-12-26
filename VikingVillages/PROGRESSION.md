@@ -480,6 +480,7 @@ What a village of each biome is built and stocked with. Every village has a work
 - A raft by the water, at a dock of wood floors and wood poles
 - Never goes mining ore, and goes mining stone only with a pickaxe in the village, as it starts with none
 - Stranded with no axe and less wood than a stone axe takes, stocks its chests with the wood lying about, going foraging for wood among the Meadows' branches only when there's none - a village of any harder biome always forages for it, among its own biome's branches when they lie there and otherwise among an easier biome's
+- Goes foraging for flint in the Meadows when its goal needs some and there's none left around it, as a village of any harder biome does
 - 10% chance a day of a traveling Viking, and 10% of a wandering trader (see [Events](#events))
 
 ### Black Forest Village
@@ -854,7 +855,7 @@ A village goes on a quest only from the quest's biome on, by the village's biome
 
 | Biome from | Quests |
 | --- | --- |
-| Meadows | Hunt, forage, chop trees, mine stone in their own biome, sell treasure, trade for food at a village of the same biome, kill Eikthyr, find bees, hunt greylings for resin |
+| Meadows | Hunt, forage, forage in the Meadows for flint, chop trees, mine stone in their own biome, sell treasure, trade for food at a village of the same biome, kill Eikthyr, find bees, hunt greylings for resin |
 | Black Forest | Forage for wood when stranded with no axe and too little wood for a stone axe, where a Meadows village stocks its chests with the wood lying about unless there's none - among its own biome's branches when they lie there, as in the Black Forest, and otherwise among those of the Meadows or the Black Forest, whichever its Vikings reach first - mine copper and tin, raid burial chambers, hunt ghosts, hunt trolls, hunt greydwarfs for resin when they bring home more than greylings - a [city](CITIES.md#quests) weighs trees too (see [How a Quest Is Picked](QUESTS.md#how-a-quest-is-picked) in QUESTS.md) - raid greydwarf nests, hunt bears for their hides and paws, buy a Dverger circlet, buy a strength belt, buy barrel hoops, buy Ymir flesh, go for coins when short of them for something from Haldor, kill the Elder for a piece that takes his swamp key |
 | Swamp | Forage in the Swamp for turnip seeds, bringing home thistle and wood too, raid sunken crypts, for iron scrap or the ooze, chains and draugr elite trophies the gear takes, hunt leeches for their trophy, hunt abominations for their roots and guck, hunt writhans for their roots, kill Bonemass for a piece that takes his wishbone - and a Swamp village mines its stone in the Black Forest, as few boulders stand in the Swamp |
 | Mountains | Forage in the Mountains for onion seeds, bringing home stone, bone fragments and a treasure chest's loot too, mine silver, raid frost caves, for Fenris hair among the rest, hunt fenrings, hunt stone golems, hunt in the Mountains - wolves, for food, their pelts, their fangs and their trophy, and drake hatchlings for their freeze glands - buy wider pockets, kill Moder for a piece that takes her tear |

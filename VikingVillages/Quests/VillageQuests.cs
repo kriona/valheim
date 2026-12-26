@@ -1202,13 +1202,13 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// On a village's ZDO, whether its last hunting or foraging quest was a hunt, so they take turns
+		/// On a village's ZDO, whether its last hunt or forage for food was a hunt, so they take turns
 		/// </summary>
 		public static readonly int LastHuntKey = "kriona.VikingVillages.villageLastHunt".GetStableHashCode();
 
 		/// <summary>
-		/// On a village's ZDO, whether its last quest was a hunt or forage, so trading for food takes its turn next while
-		/// its food is still short
+		/// On a village's ZDO, whether its last quest for food was a hunt or forage, so trading for food takes its turn
+		/// next while its food is still short
 		/// </summary>
 		public static readonly int TradeTurnKey = "kriona.VikingVillages.villageTradeTurn".GetStableHashCode();
 
@@ -1338,15 +1338,17 @@ namespace VikingVillages
 				NotePassedOver(village, choice, why);
 				return;
 			}
-			if (choice.Kind == QuestKind.Hunt || choice.Kind == QuestKind.Forage)
-			{
-				village.Zdo.Set(LastHuntKey, choice.Kind == QuestKind.Hunt);
-			}
-			// Trading for food takes its turn after a hunt or forage, while the food stays short
-			village.Zdo.Set(TradeTurnKey, choice.Kind == QuestKind.Hunt || choice.Kind == QuestKind.Forage);
-			// How long the chests have been short of food counts again from a quest for food
+			// Only quests for food take turns, so one for an item, like flint for the goal, leaves them as they are
 			if (IsFoodQuest(choice.Kind, choice.Item))
 			{
+				bool trade = (choice.Kind == QuestKind.TradeFood);
+				if (!trade)
+				{
+					village.Zdo.Set(LastHuntKey, choice.Kind == QuestKind.Hunt);
+				}
+				// Trading for food takes its turn after a hunt or forage, while the food stays short
+				village.Zdo.Set(TradeTurnKey, !trade);
+				// How long the chests have been short of food counts again from a quest for food
 				VillageLife.ForgetFoodShort(village);
 			}
 			if (choice.CountedAs.Length > 0)

@@ -255,6 +255,41 @@ namespace VikingVillages.Tests
 			Assert.Equal("Wood", step.Item);
 		}
 
+		/// <summary>
+		/// Checks that flint is gathered while there's some around the village, and foraged for on a quest with none left,
+		/// from a Meadows village too
+		/// </summary>
+		[Fact]
+		public void FlintIsGoneForOnAQuestWithNoneNear()
+		{
+			VillageHoldings holdings = new VillageHoldings { Biome = ResourceBook.Meadows };
+			Assert.Equal(StepKind.Gather, ResourcePlanner.Next(MakeBook(), holdings, "Flint", 2).Kind);
+			holdings.NoneNear.Add("Flint");
+			PlanStep step = ResourcePlanner.Next(MakeBook(), holdings, "Flint", 2);
+			Assert.Equal(StepKind.Quest, step.Kind);
+			Assert.Equal(QuestKind.Forage, step.Quest);
+			Assert.Equal("Flint", step.Item);
+			Assert.Equal(2, step.Amount);
+		}
+
+		/// <summary>
+		/// Checks that with no stone around it a village mines some when it has a pickaxe, and without one waits to gather
+		/// it rather than making a pickaxe for it
+		/// </summary>
+		[Fact]
+		public void StoneIsMinedWithNoneNearOnlyWithAPickaxe()
+		{
+			VillageHoldings holdings = MakeHoldings();
+			holdings.Put("Wood", 20);
+			holdings.Put("HardAntler", 1);
+			holdings.NoneNear.Add("Stone");
+			Assert.Equal(StepKind.Gather, ResourcePlanner.Next(MakeBook(), holdings, "Stone", 5).Kind);
+			holdings.Put("PickaxeAntler", 1);
+			PlanStep step = ResourcePlanner.Next(MakeBook(), holdings, "Stone", 5);
+			Assert.Equal(StepKind.Quest, step.Kind);
+			Assert.Equal(QuestKind.MineStone, step.Quest);
+		}
+
 		[Fact]
 		public void SilverComesDownToRaidingCryptsForAnIronPickaxe()
 		{
@@ -498,7 +533,11 @@ namespace VikingVillages.Tests
 			VillageHoldings holdings = new VillageHoldings { Biome = ResourceBook.Plains, Hives = 2, Coins = 40 };
 			holdings.Put("Wood", 30);
 			holdings.AddStation("forge", 2);
+			holdings.NoneNear.Add("Flint");
 			VillageHoldings copy = holdings.Copy();
+			Assert.Contains("Flint", copy.NoneNear);
+			copy.NoneNear.Add("Stone");
+			Assert.DoesNotContain("Stone", holdings.NoneNear);
 			Assert.Equal(30, copy.Count("Wood"));
 			Assert.True(copy.HasStation("forge", 2));
 			Assert.Equal(ResourceBook.Plains, copy.Biome);

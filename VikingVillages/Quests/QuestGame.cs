@@ -175,13 +175,14 @@ namespace VikingVillages
 		/// <summary>
 		/// Checks whether a forage picks only as many of what it's after as the village wants (see
 		/// QuestRules.ForagePicksFor and QuestLoot.CapHaul) - every forage for a plant, but a stranded village's forage
-		/// for wood, which brings home all the branches it finds, the stone axe's wood being the least it wants
+		/// for wood, which brings home all the branches it finds, the stone axe's wood being the least it wants, and a
+		/// forage for flint, which brings home all it finds for the gear that takes it next
 		/// </summary>
 		/// <param name="record">The quest</param>
 		/// <returns>True when it does</returns>
 		internal static bool CapsForage(QuestRecord record)
 		{
-			return(record.Kind == QuestKind.Forage && record.Item.Length > 0 && record.Item != QuestLoot.BranchWood && record.Amount > 0);
+			return(record.Kind == QuestKind.Forage && record.Item.Length > 0 && record.Item != QuestLoot.BranchWood && record.Item != QuestLoot.Flint && record.Amount > 0);
 		}
 
 		/// <summary>
@@ -233,7 +234,7 @@ namespace VikingVillages
 			PowerTimeline powers = TimelineOf(members, record.SetOutAt);
 			FightResult plain = QuestFightGame.Fight(record.Kind, record.QuestBiome, members, village);
 			List<int> fightPowers = ((plain != null) ? QuestFightGame.PowersFor(record.Kind, members.Count, plain) : new List<int>());
-			bool farmingFinds = (QuestLoot.FindSkill(record.Kind) == Skills.SkillType.Farming);
+			bool farmingFinds = (QuestLoot.FindSkill(record.Kind, record.Item) == Skills.SkillType.Farming);
 			List<int> wanted = QuestPowers.Wanted(fightPowers, source.Tool != ToolKind.None && record.Item.Length > 0, farmingFinds);
 			bool keepPowers = QuestPowers.CanUse(wanted, powers.Users);
 			float thereTaken = (keepPowers ? there : powers.Stretch(VikingPowers.Moder, 0f, there, ModerTravel.TripBoost));
@@ -1183,7 +1184,7 @@ namespace VikingVillages
 			{
 				outcome.Skills.Add(new KeyValuePair<int, float>((int)WeaponSkill(humanoid, record.Kind == QuestKind.Hunt), plan.Kills * QuestLoot.HitsPerKill));
 			}
-			if (record.Kind == QuestKind.Forage)
+			if (record.Kind == QuestKind.Forage && QuestLoot.FindSkill(record.Kind, record.Item) == Skills.SkillType.Farming)
 			{
 				// Each plant picked raises Farming by one, the way picking does for a player (see Pickable.Interact)
 				outcome.Skills.Add(new KeyValuePair<int, float>((int)Skills.SkillType.Farming, QuestRules.ForagePicks(record.ActiveSeconds)));

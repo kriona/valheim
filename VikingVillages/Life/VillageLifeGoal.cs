@@ -105,6 +105,7 @@ namespace VikingVillages
 			nextGoalLook.Clear();
 			goalSteps.Clear();
 			goalHolds.Clear();
+			noneNear.Clear();
 		}
 
 		/// <summary>
@@ -782,7 +783,8 @@ namespace VikingVillages
 		/// Works out what a village has to work with - the items in its chests, carried by its vikings and lying in the
 		/// village, the ore in its smelters as the bars it will be, its stations at their levels, as stations and as one
 		/// of each StationNeed they meet, with its Eternal Pyre or wisp fountain as a station of level 1, its biome, its
-		/// beehives and its coins counting what its treasure sells for
+		/// beehives, its coins counting what its treasure sells for and, but for a city, the flint or stone there's none
+		/// left of around it
 		/// </summary>
 		/// <param name="village">The village</param>
 		/// <returns>What it has, a copy of its own to change</returns>
@@ -924,7 +926,87 @@ namespace VikingVillages
 			{
 				holdings.Coins = CitySpice.PastReserve(holdings.Coins);
 			}
+			else
+			{
+				holdings.NoneNear.UnionWith(NoneNear(village));
+			}
 			return(holdings);
+		}
+
+		/// <summary>
+		/// Seconds between the looks for flint and stone lying around each village (see NoneNear)
+		/// </summary>
+		private const float NoneNearInterval = 15f;
+
+		/// <summary>
+		/// The materials there was none of around each village when it was last looked (see NoneNear), by the village's
+		/// ZDO, and when it's next looked, in Time.time seconds
+		/// </summary>
+		private static readonly Dictionary<ZDOID, KeyValuePair<float, HashSet<string>>> noneNear = new Dictionary<ZDOID, KeyValuePair<float, HashSet<string>>>();
+
+		/// <summary>
+		/// Lists the materials its vikings forage for, flint and stone, that there's none left of around a village,
+		/// looking again every NoneNearInterval seconds and noting in the log when one runs out or is back
+		/// </summary>
+		/// <param name="village">The village</param>
+		/// <returns>Their prefab names, not to be changed</returns>
+		private static HashSet<string> NoneNear(Village village)
+		{
+			ZDOID id = village.Zdo.m_uid;
+			bool looked = noneNear.TryGetValue(id, out KeyValuePair<float, HashSet<string>> last);
+			if (looked && Time.time < last.Key)
+			{
+				return(last.Value);
+			}
+			HashSet<string> none = new HashSet<string>(ForageMaterials);
+			none.ExceptWith(MaterialsNear(village));
+			noneNear[id] = new KeyValuePair<float, HashSet<string>>(Time.time + NoneNearInterval, none);
+			foreach (string material in ForageMaterials)
+			{
+				bool ranOut = none.Contains(material);
+				if (ranOut == (looked && last.Value.Contains(material)))
+				{
+					continue;
+				}
+				if (TestLog.On || Player.m_debugMode)
+				{
+					Plugin.Log.LogInfo("Goal: the village at " + Coords.Of(village.Farm) + " has " + (ranOut ? "no " : "") + material + " left to gather around it" + (ranOut ? "" : " again"));
+				}
+				if (ranOut)
+				{
+					TestLog.Count("Ran out around a village", material);
+				}
+			}
+			return(none);
+		}
+
+		/// <summary>
+		/// Lists which of the materials its vikings forage for lie within ForageReach of a village, that are loaded on
+		/// this client and not given up on by all of them (see VillageGiveUps)
+		/// </summary>
+		/// <param name="village">The village</param>
+		/// <returns>Their prefab names</returns>
+		private static HashSet<string> MaterialsNear(Village village)
+		{
+			HashSet<string> near = new HashSet<string>();
+			foreach (Pickable pickable in LoadedPickables())
+			{
+				if (pickable == null || pickable.m_itemPrefab == null)
+				{
+					continue;
+				}
+				string gives = pickable.m_itemPrefab.name;
+				if (!ForageMaterials.Contains(gives) || near.Contains(gives))
+				{
+					continue;
+				}
+				ZNetView view = pickable.m_nview;
+				if (view != null && view.IsValid() && pickable.CanBePicked() && village.DistanceOutside(view.transform.position) <= ForageReach && !giveUps.GivenUp(view.GetZDO().m_uid, Time.time))
+				{
+					near.Add(gives);
+				}
+			}
+			return(near);
 		}
 
 		/// <summary>
