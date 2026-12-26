@@ -62,8 +62,8 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
-		/// Checks that random names are letters and numbers, with at least one of each, as long as a portal's name can be,
-		/// and that the numbered names fit in one
+		/// Checks that random names are two underscores, then letters and numbers with at least one of each, as long as a
+		/// portal's name can be, and that the numbered names fit in one
 		/// </summary>
 		[Fact]
 		public void MakesNamesOfLettersAndNumbers()
@@ -72,7 +72,7 @@ namespace VikingVillages.Tests
 			for (int i = 0; i < 1000; i++)
 			{
 				string name = CityPlayerHousePortals.RandomName(new string[0], roll);
-				Assert.Matches("^(?=.*[A-Z])(?=.*[0-9])[A-Z0-9]{10}$", name);
+				Assert.Matches("^__(?=.*[A-Z])(?=.*[0-9])[A-Z0-9]{8}$", name);
 			}
 			Assert.True((CityPlayerHousePortals.SoldName + CityPlayerHousePortals.MostNumber).Length <= VillagePortals.TagMax);
 		}

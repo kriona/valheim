@@ -143,7 +143,7 @@ namespace CreatureMarker
 			"## All Birds marks every bird",
 			"## All Leviathans marks every leviathan",
 			"## All Players marks every other player who is sharing their position on the map and isn't sneaking",
-			"## All Portals marks every portal, with its tag as its name",
+			"## All Portals marks every portal, with its tag as its name, except those whose tags start with __",
 			"## Hide Portals In Your Wards leaves out a portal inside the area of a ward you built while the ward is on, so the portals at your bases don't fill the screen",
 			"## All Tombstones marks every tombstone, with its owner's name as its name",
 			"## All Dungeons marks every dungeon's entrance, like a burial chamber's or a troll cave's, with the dungeon's name, and its exit while you are inside",
@@ -787,7 +787,7 @@ namespace CreatureMarker
 			allPlayersEntry = BindSetting(CreaturesSection, AllPlayersKey, true, "Mark every other player who is sharing their position on the map and isn't sneaking", null, order--);
 			itemsOnGroundEntry = BindSetting(CreaturesSection, ItemsOnGroundKey, false, "Mark every item lying on the ground", null, order--);
 			itemGroupDistanceEntry = BindSetting(CreaturesSection, ItemGroupDistanceKey, DefaultItemGroupDistance, itemGroupDistanceNote, new AcceptableValueRange<float>(0f, MaxMaxDistance), order--);
-			allPortalsEntry = BindSetting(CreaturesSection, AllPortalsKey, false, "Mark every portal", null, order--);
+			allPortalsEntry = BindSetting(CreaturesSection, AllPortalsKey, false, "Mark every portal, except those whose tags start with __", null, order--);
 			hideWardPortalsEntry = BindSetting(CreaturesSection, HideWardPortalsKey, false, "Leave out a portal inside the area of a ward you built while the ward is on, so the portals at your bases don't fill the screen", null, order--);
 			allTombstonesEntry = BindSetting(CreaturesSection, AllTombstonesKey, true, "Mark every tombstone", null, order--);
 			allDungeonsEntry = BindSetting(CreaturesSection, AllDungeonsKey, true, "Mark every dungeon's entrance, and its exit while you are inside", null, order--);
@@ -1381,7 +1381,8 @@ namespace CreatureMarker
 
 		/// <summary>
 		/// Adds the portals within Portal Max Distance of the player to the list, named by their tags - leaving out those
-		/// in the player's own wards when Hide Portals In Your Wards is on
+		/// whose tags hide them (see WorldPortal.IsHidden), and those in the player's own wards when Hide Portals In Your
+		/// Wards is on
 		/// </summary>
 		/// <param name="playerPosition">The local player's position</param>
 		/// <param name="maxDistanceSquared">Portal Max Distance squared</param>
@@ -1396,7 +1397,7 @@ namespace CreatureMarker
 					continue;
 				}
 				Vector3 position = source.transform.position;
-				if (Vector3.SqrMagnitude(position - playerPosition) > maxDistanceSquared || (hideWardPortals && InOwnWard(position)))
+				if (Vector3.SqrMagnitude(position - playerPosition) > maxDistanceSquared || portal.IsHidden() || (hideWardPortals && InOwnWard(position)))
 				{
 					continue;
 				}

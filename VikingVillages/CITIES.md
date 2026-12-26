@@ -1026,7 +1026,7 @@ Your notes for the blueprints. The rules in them the code depends on - beds, che
 - Only a player who has introduced themselves to at least half the Vikings living in the city can buy it. One who hasn't is told by the Jarl that they should meet more of them first, naming 1 or 2 Vikings they haven't met yet
 - Its chests aren't the city's, before it's sold or after: the Vikings never store anything in them or take anything out, and with Torch Chores they're never used for fuel
 - ✅The Vikings never use a portal inside it for quests
-- ✅Its 2 portals lead nowhere until its owner links them. Each has a random name until it's sold, then its own free name from CityHouse1 to CityHouse9, or a random one when those are taken
+- ✅Its 2 portals lead nowhere until its owner links them. Each has a random name starting with `__`, which hides it from Creature Marker, until it's sold, then its own free name from CityHouse1 to CityHouse9, or a random one when those are taken
 - ✅Until it's sold, no one can use its chests, beds, fires and lights, portals or workstations. Its fires and lights are built empty, and buying it fills them from the city's chests - the Vikings never fuel them
 - ✅No other door or chest in a city can be closed to the Vikings
 - ✅Once it's sold, the Vikings never build back any of its pieces - what its owner takes down or what's destroyed stays gone, as with a piece a player built

@@ -8,6 +8,11 @@ namespace CreatureMarker
 	internal class WorldPortal
 	{
 		/// <summary>
+		/// What the tag of a portal that is never marked starts with
+		/// </summary>
+		internal const string HiddenPrefix = "__";
+
+		/// <summary>
 		/// The portal
 		/// </summary>
 		public TeleportWorld source;
@@ -47,6 +52,25 @@ namespace CreatureMarker
 				return(pieceNameToken);
 			}
 			return(tag.RemoveRichTextTags());
+		}
+
+		/// <summary>
+		/// Checks whether the portal's tag keeps it from being marked
+		/// </summary>
+		/// <returns>True when it does</returns>
+		public bool IsHidden()
+		{
+			return(IsHiddenTag(source.m_nview.GetZDO().GetString(ZDOVars.s_tag)));
+		}
+
+		/// <summary>
+		/// Checks whether a tag starts with HiddenPrefix
+		/// </summary>
+		/// <param name="tag">The tag</param>
+		/// <returns>True when it does</returns>
+		internal static bool IsHiddenTag(string tag)
+		{
+			return(tag != null && tag.StartsWith(HiddenPrefix, System.StringComparison.Ordinal));
 		}
 	}
 

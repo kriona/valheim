@@ -24,8 +24,10 @@ namespace VikingVillages
 		internal const int MostNumber = 9;
 
 		/// <summary>
-		/// What a random name is made of, and how long it is - as long as a portal's name can be
+		/// What a random name starts with, which keeps Creature Marker from marking the portal, what the rest is made of,
+		/// and how long it is in all - as long as a portal's name can be
 		/// </summary>
+		internal const string RandomPrefix = "__";
 		internal const string Letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
 		internal const string Digits = "0123456789";
 		internal const int RandomLength = VillagePortals.TagMax;
@@ -99,7 +101,8 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Makes a random name of RandomLength letters and numbers, with at least one of each, that no portal has
+		/// Makes a random name no portal has - RandomPrefix, then letters and numbers up to RandomLength, with at least one
+		/// of each
 		/// </summary>
 		/// <param name="taken">The names of the world's other portals</param>
 		/// <param name="roll">Picks a number from 0 up to but not including the one given</param>
@@ -110,8 +113,8 @@ namespace VikingVillages
 			string all = Letters + Digits;
 			while (true)
 			{
-				string name = "";
-				for (int i = 0; i < RandomLength; i++)
+				string name = RandomPrefix;
+				while (name.Length < RandomLength)
 				{
 					name += all[roll(all.Length)];
 				}
