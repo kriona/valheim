@@ -2197,6 +2197,35 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that a village's food runs down below six foods for each viking, raw food counted too, and never while
+		/// it's still loading
+		/// </summary>
+		[Theory]
+		[InlineData(59, 0, 10, true, true)]
+		[InlineData(60, 0, 10, true, false)]
+		[InlineData(20, 39, 10, true, true)]
+		[InlineData(20, 40, 10, true, false)]
+		[InlineData(0, 0, 10, false, false)]
+		public void FoodRunsDownBelowSixEach(int food, int raw, int vikings, bool settled, bool expected)
+		{
+			Assert.Equal(expected, VillageLife.RunsDownFor(food, raw, vikings, settled));
+		}
+
+		/// <summary>
+		/// Checks that wild prey counts as gone once none has been near for a game hour, 75 seconds of a 30 minute day
+		/// </summary>
+		[Theory]
+		[InlineData(0, false)]
+		[InlineData(74, false)]
+		[InlineData(76, true)]
+		[InlineData(1800, true)]
+		public void PreyIsGoneAfterAGameHour(int seconds, bool expected)
+		{
+			long second = System.TimeSpan.TicksPerSecond;
+			Assert.Equal(expected, VillageLife.PreyGoneFor(1000L * second, (1000L + seconds) * second, 1800L * second));
+		}
+
+		/// <summary>
 		/// Checks that the snapshot's food line says how much food was left out in chests out of reach, and counts the
 		/// village as short of food without it
 		/// </summary>

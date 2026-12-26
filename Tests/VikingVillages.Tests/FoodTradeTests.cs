@@ -44,6 +44,31 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that a village trading for food goes for enough to have six foods for each viking, and none once it has
+		/// them
+		/// </summary>
+		[Theory]
+		[InlineData(26, 9, 28)]
+		[InlineData(0, 10, 60)]
+		[InlineData(60, 10, 0)]
+		[InlineData(90, 10, 0)]
+		public void ATripStocksSixFoodsEach(int food, int vikings, int wanted)
+		{
+			Assert.Equal(wanted, FoodTrade.FoodWanted(food, vikings));
+		}
+
+		/// <summary>
+		/// Checks that a village's trip to trade for food is worth it from 10 foods on, whatever they are
+		/// </summary>
+		[Fact]
+		public void ATripIsWorthItFromTenFoods()
+		{
+			Assert.False(FoodTrade.WorthTrip(new List<KeyValuePair<string, int>>()));
+			Assert.False(FoodTrade.WorthTrip(new List<KeyValuePair<string, int>> { new KeyValuePair<string, int>("Meal", 5), new KeyValuePair<string, int>("Carrot", 4) }));
+			Assert.True(FoodTrade.WorthTrip(new List<KeyValuePair<string, int>> { new KeyValuePair<string, int>("Meal", 5), new KeyValuePair<string, int>("Carrot", 5) }));
+		}
+
+		/// <summary>
 		/// Checks that food is shared out evenly among its kinds, the first getting what doesn't share evenly, and never
 		/// more than 10 of one
 		/// </summary>

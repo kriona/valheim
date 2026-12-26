@@ -558,16 +558,18 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Counts how long the village's chests have been short of food (see VillageLife.CountFoodShort) and moves each of
-		/// its quests along (see LookAt) - then picks another while it has fewer out than it can (see
-		/// QuestRules.MostAtOnce) - with the enemies near it that hold its quests back looked for first (see
-		/// QuestHold.Look), and those going on one in the morning noted to get up for it after (see NoteEarlyRise)
+		/// Counts how long the village's chests have been short of food (see VillageLife.CountFoodShort), looks for wild
+		/// prey near it while its food runs down (see VillageLife.NotePreyAbout) and moves each of its quests along (see
+		/// LookAt) - then picks another while it has fewer out than it can (see QuestRules.MostAtOnce) - with the enemies
+		/// near it that hold its quests back looked for first (see QuestHold.Look), and those going on one in the
+		/// morning noted to get up for it after (see NoteEarlyRise)
 		/// </summary>
 		/// <param name="village">The village, run by this client</param>
 		/// <param name="runFor">How long this client has run the village without a break, in seconds</param>
 		private static void Look(Village village, float runFor)
 		{
 			VillageLife.CountFoodShort(village);
+			VillageLife.NotePreyAbout(village);
 			List<Character> enemies = QuestHold.Look(village);
 			foreach (QuestRecord record in ReadAll(village))
 			{
@@ -1237,6 +1239,11 @@ namespace VikingVillages
 		private const int ForcedAmount = 20;
 
 		/// <summary>
+		/// What a quest for food picked with no wild prey near is counted as (see Choice.CountedAs)
+		/// </summary>
+		private const string PreyGoneCount = "food running down and no wild prey near";
+
+		/// <summary>
 		/// A quest a village could go on - which, what for and how many, and the way it gets that
 		/// </summary>
 		private class Choice
@@ -1255,18 +1262,24 @@ namespace VikingVillages
 			/// Why it was picked, for the log, when that isn't plain from the quest - or ""
 			/// </summary>
 			public string Why = "";
+
+			/// <summary>
+			/// For a quest for food, what it's counted as picked with under "Quests" in the test log, or "" to leave it out
+			/// </summary>
+			public string CountedAs = "";
 		}
 
 		/// <summary>
 		/// Picks a quest for a village once it has rested long enough since its last and no enemy is near - the first it
 		/// can go on and spare the vikings for, of hunting or foraging when its chests hold less than a food for each of
 		/// its vikings, the next step of its goal, hunting or foraging when its chests are low on food and it has found
-		/// none around it for a while, its chests have been short for a while in all (see VillageLife.FoodShortLong) or
-		/// it's trapped - a city going on its Hunters' and Foragers' quests in place of both (see CityGatherChoice), as
-		/// its low food is its meals, and buying barley or trading for its meals (see FoodTrips) - chopping
-		/// trees when it's short of the wood it wants, foraging for wood when it's stranded without a stone axe (see
-		/// VillageLife.Stranded), going for resin when its torches need it (see ResinChoice), buying barrel hoops for its
-		/// destroyed barrels or going for the coins to pay for them (see HoopsChoice), selling its treasure to Haldor,
+		/// none around it for a while, its chests have been short for a while in all (see VillageLife.FoodShortLong), no
+		/// wild prey is near (see VillageLife.PreyGone) or it's trapped - a city going on its Hunters' and
+		/// Foragers' quests in place of both (see CityGatherChoice), as its low food is its meals, and buying barley or
+		/// trading for its meals (see FoodTrips) - chopping trees when it's short of the wood it wants, foraging for wood
+		/// when it's stranded without a stone axe (see VillageLife.Stranded), going for resin when its torches need it
+		/// (see ResinChoice), hunting or foraging when its food runs down with no wild prey near (see
+		/// VillageLife.PreyGone), buying barrel hoops for its destroyed barrels or going for the coins to pay for them (see HoopsChoice), selling its treasure to Haldor,
 		/// buying from him, while it has food enough, a Dverger circlet for a viking still using torches, a strength belt
 		/// for one without, or wider or deeper pockets for one without (see HaldorChoice), and going for coins when it
 		/// can't pay for one of those (see ShortOfCoins) - a city buying the spice it's short of ahead of all of these,
@@ -1336,9 +1349,9 @@ namespace VikingVillages
 			{
 				VillageLife.ForgetFoodShort(village);
 			}
-			if (choice.Why.Length > 0 && IsFoodQuest(choice.Kind, choice.Item))
+			if (choice.CountedAs.Length > 0)
 			{
-				TestLog.Count("Quests", record.Kind + " picked with food short a long time");
+				TestLog.Count("Quests", record.Kind + " picked with " + choice.CountedAs);
 			}
 			// What the trip buys gives the others their turn (see PocketsTurn)
 			foreach (KeyValuePair<string, int> bought in record.Buys)
@@ -1381,14 +1394,15 @@ namespace VikingVillages
 		/// <param name="village">The village</param>
 		/// <param name="book">Every way to get each item</param>
 		/// <param name="holdings">What the village has</param>
+		/// <param name="huntFirst">Whether a village tries hunting first, whichever's turn it is</param>
 		/// <returns>The quest, or null when neither can go</returns>
-		private static Choice FoodChoice(Village village, ResourceBook book, VillageHoldings holdings)
+		private static Choice FoodChoice(Village village, ResourceBook book, VillageHoldings holdings, bool huntFirst = false)
 		{
 			if (village.IsCity())
 			{
 				return(CityGatherChoice(village, book, holdings));
 			}
-			QuestKind kind = (village.Zdo.GetBool(LastHuntKey) ? QuestKind.Forage : QuestKind.Hunt);
+			QuestKind kind = ((!huntFirst && village.Zdo.GetBool(LastHuntKey)) ? QuestKind.Forage : QuestKind.Hunt);
 			return(Spared(village, Possible(book, holdings, kind, "", 0)) ?? Spared(village, Possible(book, holdings, ((kind == QuestKind.Hunt) ? QuestKind.Forage : QuestKind.Hunt), "", 0)));
 		}
 
@@ -1641,14 +1655,15 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Finds a quest trading for food at another village of the same biome - for as much food as it takes to bring
-		/// the chests back up to SpareMeals for each viking, that its coins and treasure, or its goods to spare, pay for
-		/// (see FoodTrade.BasketFor). A city trades for its own meals instead (see MealsChoice)
+		/// Finds a quest trading for food at another village of the same biome - for as much food as it takes to leave
+		/// the chests well stocked, that its coins and treasure, or its goods to spare, pay for (see
+		/// FoodTrade.BasketFor), when that's enough to be worth the trip (see FoodTrade.WorthTrip). A city
+		/// trades for its own meals instead (see MealsChoice)
 		/// </summary>
 		/// <param name="village">The village</param>
 		/// <param name="book">Every way to get each item</param>
 		/// <param name="holdings">What the village has</param>
-		/// <returns>The quest, or null when it can't pay for any food or go on it</returns>
+		/// <returns>The quest, or null when it can't pay for food enough or go on it</returns>
 		private static Choice TradeChoice(Village village, ResourceBook book, VillageHoldings holdings)
 		{
 			List<KeyValuePair<string, int>> basket = FoodTrade.BasketFor(village);
@@ -1657,11 +1672,17 @@ namespace VikingVillages
 				return(null);
 			}
 			Choice trade = Possible(book, holdings, QuestKind.TradeFood, "", 0);
-			if (trade != null)
+			if (trade == null)
 			{
-				trade.Buys = basket;
-				trade.Amount = FoodTrade.Count(basket);
+				return(null);
 			}
+			if (!FoodTrade.WorthTrip(basket))
+			{
+				NotePassedOver(village, trade, "it would bring home only " + FoodTrade.Count(basket) + " foods of the " + FoodTrade.TripLeast + " a trip is worth");
+				return(null);
+			}
+			trade.Buys = basket;
+			trade.Amount = FoodTrade.Count(basket);
 			return(trade);
 		}
 
@@ -2177,9 +2198,17 @@ namespace VikingVillages
 			bool shortLong = (foodLow && !trapped && !gone && VillageLife.FoodShortLong(village));
 			// A city's low food is its meals, and its Hunters' and Foragers' quests are picked ahead of its goal (see
 			// CityGatherChoice)
-			if (foodLow && !village.IsCity() && (trapped || gone || shortLong))
+			bool preyGone = VillageLife.PreyGone(village);
+			string preyGoneWhy = "";
+			if (preyGone)
 			{
-				string why = (shortLong ? "its chests short of food for " + VillageArrivals.Span(VillageLife.FoodShortTime(village)) + " in all since its last quest for food" : "");
+				VillageLife.FoodRunsDown(village, out int held);
+				preyGoneWhy = "no wild prey that drops food near and " + held + " food, raw food included, for " + village.Vikings().Count + " vikings";
+			}
+			if (foodLow && !village.IsCity() && (trapped || gone || shortLong || preyGone))
+			{
+				string why = (shortLong ? "its chests short of food for " + VillageArrivals.Span(VillageLife.FoodShortTime(village)) + " in all since its last quest for food" : preyGoneWhy);
+				string countedAs = (shortLong ? "food short a long time" : (preyGone ? PreyGoneCount : ""));
 				// Once a hunt or forage has come home and the food is still short, it takes its turn trading for food
 				if (!trapped && village.Zdo.GetBool(TradeTurnKey))
 				{
@@ -2187,13 +2216,15 @@ namespace VikingVillages
 					if (trade != null)
 					{
 						trade.Why = why;
+						trade.CountedAs = countedAs;
 						return(trade);
 					}
 				}
-				Choice food = FoodChoice(village, book, holdings);
+				Choice food = FoodChoice(village, book, holdings, preyGone);
 				if (food != null)
 				{
 					food.Why = why;
+					food.CountedAs = countedAs;
 					return(food);
 				}
 			}
@@ -2242,6 +2273,17 @@ namespace VikingVillages
 				if (yggdrasil != null)
 				{
 					return(yggdrasil);
+				}
+			}
+			// With its food running down and nothing to hunt near it, it goes out hunting before it runs short
+			if (preyGone)
+			{
+				Choice hunt = FoodChoice(village, book, holdings, true);
+				if (hunt != null)
+				{
+					hunt.Why = preyGoneWhy;
+					hunt.CountedAs = PreyGoneCount;
+					return(hunt);
 				}
 			}
 			if (village.IsCity())
@@ -4063,7 +4105,7 @@ namespace VikingVillages
 			if (book != null)
 			{
 				VillageHoldings holdings = VillageLife.HoldingsOf(village);
-				lines.Add("Food: " + (VillageLife.FoodLow(village) ? "low" : "enough") + (VillageLife.FoodGone(village) ? ", none found around it lately" : ", found around it lately") + ", short for " + VillageArrivals.Span(VillageLife.FoodShortTime(village)) + " in all since its last quest for food" + (VillageLife.FoodShortLong(village) ? ", long enough to go for more" : "") + " - wood in the chests: " + VillageLife.ChestWoodOf(village) + " of " + VillageLife.WoodGoalOf(village) + (village.IsCity() && CityNeeds.WantsWood(CityLedger.Of(village)) ? ", going for more" : "") + " - stone in the chests: " + VillageLife.ChestStoneOf(village) + (VillageLife.OutOfStone(village) ? ", out of stone" : ""));
+				lines.Add("Food: " + (VillageLife.FoodLow(village) ? "low" : "enough") + (VillageLife.FoodGone(village) ? ", none found around it lately" : ", found around it lately") + ", short for " + VillageArrivals.Span(VillageLife.FoodShortTime(village)) + " in all since its last quest for food" + (VillageLife.FoodShortLong(village) ? ", long enough to go for more" : "") + (VillageLife.PreyGone(village) ? ", running down with no wild prey near, so it goes for more" : "") + " - wood in the chests: " + VillageLife.ChestWoodOf(village) + " of " + VillageLife.WoodGoalOf(village) + (village.IsCity() && CityNeeds.WantsWood(CityLedger.Of(village)) ? ", going for more" : "") + " - stone in the chests: " + VillageLife.ChestStoneOf(village) + (VillageLife.OutOfStone(village) ? ", out of stone" : ""));
 				lines.Add("Treasure worth " + TreasureValue(holdings) + " coins, " + holdings.Count(ResourceBook.Coins) + " coins - sells at " + SellAt + " - biome " + holdings.Biome + ", stations: " + string.Join(", ", new List<string>(holdings.Stations.Keys)));
 				lines.Add("Trapped: " + (IsTrapped(village) ? "yes, leaving from " + Coords.Of(ExitOf(village).Spot) : "no"));
 				List<string> roads = new List<string>();

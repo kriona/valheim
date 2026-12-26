@@ -309,16 +309,18 @@ namespace VikingVillages
 		/// <param name="party">True for prey a hunting party goes after - from the Plains on, a viking hunts wild prey
 		/// that isn't only for archers only as a party, and alone only what is (see GroupHunts)</param>
 		/// <param name="food">True to take only prey that drops food, like meat (see QuestLoot.DropsFood)</param>
+		/// <param name="anyones">True to count prey another viking is after too, and prey past the village's edge even
+		/// while this viking may not leave it, for whether the village has any near (see WildFoodNear)</param>
 		/// <returns>The prey, or null when there's none</returns>
-		private Character FindPrey(bool archer, string wanted, bool livestock, bool party = false, bool food = false)
+		private Character FindPrey(bool archer, string wanted, bool livestock, bool party = false, bool food = false, bool anyones = false)
 		{
-			float reach = ((MayLeave() && (livestock || !village.IsCity())) ? HuntReach : 0f);
+			float reach = (((anyones || MayLeave()) && (livestock || !village.IsCity())) ? HuntReach : 0f);
 			bool grouped = (!livestock && GroupHunts());
 			List<Character> found = new List<Character>();
 			foreach (Character creature in Character.GetAllCharacters())
 			{
 				bool prey = (livestock ? (creature != null && !creature.IsDead() && FarmSpawns.IsLivestock(creature) && !ZombieState.IsZombie(creature)) : IsPrey(creature, archer, wanted));
-				if (!prey || (wanted != null && !Drops(creature.gameObject, wanted)) || village.DistanceOutside(creature.transform.position) > reach || hunts.ContainsValue(creature))
+				if (!prey || (wanted != null && !Drops(creature.gameObject, wanted)) || village.DistanceOutside(creature.transform.position) > reach || (!anyones && hunts.ContainsValue(creature)))
 				{
 					continue;
 				}
@@ -368,11 +370,31 @@ namespace VikingVillages
 		/// Checks whether there's wild prey about that drops food for the village's hunters - the prey only archers hunt
 		/// too when the village has an archer, hunted alone or by a party (see FindPrey)
 		/// </summary>
+		/// <param name="anyones">True to count prey another viking is after too, and prey past the village's edge even
+		/// while this viking may not leave it</param>
 		/// <returns>True when there is</returns>
-		private bool WildFoodNear()
+		private bool WildFoodNear(bool anyones = false)
 		{
 			bool archers = village.Vikings().Exists((Character other) => HasBow(other));
-			return(FindPrey(archers, null, false, false, true) != null || FindPrey(archers, null, false, true, true) != null);
+			return(FindPrey(archers, null, false, false, true, anyones) != null || FindPrey(archers, null, false, true, true, anyones) != null);
+		}
+
+		/// <summary>
+		/// Checks whether a village has wild prey about that drops food, whoever is after it, as one of its loaded PC
+		/// vikings sees it
+		/// </summary>
+		/// <param name="village">The village</param>
+		/// <returns>True when it has, or null with no PC viking loaded to look</returns>
+		private static bool? WildFoodNear(Village village)
+		{
+			foreach (VillageLife life in All)
+			{
+				if (life != null && life.active && life.village == village && !life.Peaceful())
+				{
+					return(life.WildFoodNear(true));
+				}
+			}
+			return(null);
 		}
 
 		/// <summary>

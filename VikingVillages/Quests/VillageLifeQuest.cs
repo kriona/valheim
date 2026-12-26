@@ -289,6 +289,121 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// How long a village has no wild prey that drops food near before it goes on a quest for food while its food
+		/// runs down (see PreyGone), as a share of a day - a game hour, so prey just killed or passing by doesn't count
+		/// as gone
+		/// </summary>
+		private const float PreyGoneDays = 1f / 24f;
+
+		/// <summary>
+		/// When each village whose food runs down last had wild prey that drops food near on this client, or was first
+		/// looked at, by its ZDO, in ZNet time ticks (see NotePreyAbout)
+		/// </summary>
+		private static readonly Dictionary<ZDOID, long> preySeenAt = new Dictionary<ZDOID, long>();
+
+		/// <summary>
+		/// Notes whether a village whose food runs down has wild prey that drops food near, for PreyGone - call it every
+		/// few seconds for each village this client runs. Never for a city, whose Hunters go by its need for meat. With no
+		/// PC viking loaded to look, prey counts as near
+		/// </summary>
+		/// <param name="village">The village, run by this client</param>
+		internal static void NotePreyAbout(Village village)
+		{
+			if (village.IsCity())
+			{
+				return;
+			}
+			ZDOID id = village.Zdo.m_uid;
+			if (!FoodRunsDown(village, out int _))
+			{
+				preySeenAt.Remove(id);
+				return;
+			}
+			long start = PerfLog.Start();
+			bool near = (WildFoodNear(village) ?? true);
+			PerfLog.End(PerfLog.FindGroup, "quest: wild prey near the village", start);
+			if (near || !preySeenAt.ContainsKey(id))
+			{
+				preySeenAt[id] = NetTime.Now();
+			}
+		}
+
+		/// <summary>
+		/// Checks whether a village's food runs down and no wild prey that drops food has been near it for PreyGoneDays,
+		/// so it goes on a quest for food rather than wait for some to hunt
+		/// </summary>
+		/// <param name="village">The village</param>
+		/// <returns>True when both are so, never for a city</returns>
+		internal static bool PreyGone(Village village)
+		{
+			return(EnvMan.instance != null && preySeenAt.TryGetValue(village.Zdo.m_uid, out long at) && PreyGoneFor(at, NetTime.Now(), NetTime.Ticks(EnvMan.instance.m_dayLengthSec)));
+		}
+
+		/// <summary>
+		/// Checks whether wild prey last seen at a time has been gone for PreyGoneDays
+		/// </summary>
+		/// <param name="seenAt">When it was last seen, in ZNet time ticks</param>
+		/// <param name="now">The time now, in ZNet time ticks</param>
+		/// <param name="dayTicks">A game day, in ZNet time ticks</param>
+		/// <returns>True when it has</returns>
+		internal static bool PreyGoneFor(long seenAt, long now, long dayTicks)
+		{
+			return(now - seenAt >= (long)(dayTicks * (double)PreyGoneDays));
+		}
+
+		/// <summary>
+		/// Checks whether a village's food runs down (see RunsDownFor), counting the food and raw food in chests within
+		/// reach (see ChestFoodWithinReach)
+		/// </summary>
+		/// <param name="village">The village</param>
+		/// <param name="held">Set to the food and raw food they hold</param>
+		/// <returns>True when it does</returns>
+		internal static bool FoodRunsDown(Village village, out int held)
+		{
+			int food = ChestFoodWithinReach(village, out int _);
+			int raw = RawFoodWithinReach(village);
+			held = food + raw;
+			return(RunsDownFor(food, raw, village.Vikings().Count, VillageRespawn.Settled(village)));
+		}
+
+		/// <summary>
+		/// Checks whether a village's food runs down - its chests holding less than keeps them well stocked (see
+		/// WellStocked), with the raw food waiting to be cooked counted too, so what a hunt just brought home counts
+		/// </summary>
+		/// <param name="food">How much food the chests within reach hold</param>
+		/// <param name="raw">How much raw food they hold</param>
+		/// <param name="vikings">How many vikings the village has loaded</param>
+		/// <param name="settled">Whether every zone the village reaches across has settled (see
+		/// VillageRespawn.Settled)</param>
+		/// <returns>True when it does</returns>
+		internal static bool RunsDownFor(int food, int raw, int vikings, bool settled)
+		{
+			return(!WellStocked(food + raw, vikings, settled));
+		}
+
+		/// <summary>
+		/// Counts the raw food in a village's chests the vikings can get to (see VillageCooking.IsRaw)
+		/// </summary>
+		/// <param name="village">The village</param>
+		/// <returns>The raw food</returns>
+		private static int RawFoodWithinReach(Village village)
+		{
+			int raw = 0;
+			foreach (Container chest in VillageChests(village))
+			{
+				if (ChestOutOfReach(chest))
+				{
+					continue;
+				}
+				foreach (ItemDrop.ItemData item in chest.GetInventory().GetAllItems())
+				{
+					raw += ((!VikingFood.IsFood(item) && VillageCooking.IsRaw(item)) ? item.m_stack : 0);
+				}
+			}
+			return(raw);
+		}
+
+		/// <summary>
 		/// Counts the food in a village's chests the vikings can get to, leaving out the chests a viking couldn't get to
 		/// lately (see OutOfReach)
 		/// </summary>
@@ -569,12 +684,13 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Forgets when each village last found food, when its food was last counted toward its chests being short and
-		/// when its vikings home from a quest last found it empty, as the world is left
+		/// Forgets when each village last found food and last had wild prey near, when its food was last counted toward
+		/// its chests being short and when its vikings home from a quest last found it empty, as the world is left
 		/// </summary>
 		internal static void ForgetFood()
 		{
 			foodFoundAt.Clear();
+			preySeenAt.Clear();
 			foodShortCountedAt.Clear();
 			foundEmptyAt.Clear();
 			mournedCompanionsAt.Clear();

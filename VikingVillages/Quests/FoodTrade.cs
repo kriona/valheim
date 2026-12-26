@@ -41,6 +41,11 @@ namespace VikingVillages
 		private const int MealKinds = 3;
 
 		/// <summary>
+		/// The fewest foods a village's trip to trade for food is worth, more than the two going pack for it
+		/// </summary>
+		internal const int TripLeast = 10;
+
+		/// <summary>
 		/// The barley a city buys when it can't replant its fields (see BarleyToBuy), the least a trip for it is worth -
 		/// a stack
 		/// </summary>
@@ -220,8 +225,30 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Works out what a village trading for food goes for - enough to bring its chests up to SpareMeals foods for each
-		/// viking, meals of its biome first, those it can't make itself ahead of the rest, then the ingredients its own
+		/// Works out how much food a village trading for it goes for - enough to leave its chests well stocked, with
+		/// VillageLife.PlentyMeals foods for each viking
+		/// </summary>
+		/// <param name="food">How much food the chests within reach hold</param>
+		/// <param name="vikings">How many vikings the village has</param>
+		/// <returns>How much, or 0 when they're well stocked</returns>
+		internal static int FoodWanted(int food, int vikings)
+		{
+			return(Mathf.Max(0, VillageLife.PlentyMeals * Mathf.Max(1, vikings) - food));
+		}
+
+		/// <summary>
+		/// Checks whether a village's trip to trade for food brings home enough to be worth it - TripLeast foods
+		/// </summary>
+		/// <param name="basket">What it goes for, each item and how many</param>
+		/// <returns>True when it does</returns>
+		internal static bool WorthTrip(List<KeyValuePair<string, int>> basket)
+		{
+			return(Count(basket) >= TripLeast);
+		}
+
+		/// <summary>
+		/// Works out what a village trading for food goes for - enough to leave its chests well stocked (see FoodWanted),
+		/// meals of its biome first, those it can't make itself ahead of the rest, then the ingredients its own
 		/// cauldron makes them from - as much as its coins, treasure and goods to spare pay for
 		/// </summary>
 		/// <param name="village">The village</param>
@@ -233,8 +260,7 @@ namespace VikingVillages
 			{
 				return(basket);
 			}
-			int vikings = Mathf.Max(1, village.Vikings().Count);
-			int wanted = VillageLife.SpareFoods * vikings - VillageLife.ChestFoodWithinReach(village, out int _);
+			int wanted = FoodWanted(VillageLife.ChestFoodWithinReach(village, out int _), village.Vikings().Count);
 			if (wanted <= 0)
 			{
 				return(basket);

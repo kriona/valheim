@@ -845,7 +845,7 @@ While the chests hold fewer than three foods for each Viking, getting more comes
 1. They [hunt](#hunt) the nearest wild prey that drops food and that they hunt themselves - leaving alone prey that drops none, like a draugr or a leech, and birds
 2. With no wild prey about that drops food for any of the village's hunters, they [slaughter](#slaughter) one of the village's livestock
 
-With neither, they go on to the rest of their work, and foraging and hunting still come up four times as often among the [rolled jobs](#rolled-jobs). A village's Providers go on getting food until the chests are well stocked (see [Provide Food](#provide-food)).
+With neither, they go on to the rest of their work, and foraging and hunting still come up four times as often among the [rolled jobs](#rolled-jobs). With no wild prey that drops food near for an hour, the village sends Vikings out on a hunting quest, already once the chests hold fewer than six foods for each Viking (see [How a Quest Is Picked](QUESTS.md#how-a-quest-is-picked)). A village's Providers go on getting food until the chests are well stocked (see [Provide Food](#provide-food)).
 
 ### Provide Food
 

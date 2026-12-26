@@ -79,6 +79,7 @@ While the chests hold fewer than three foods per Viking, they get more:
 
 - They forage and hunt more often.
 - With no wild prey about, they slaughter the village's livestock.
+- With no wild prey about, the village sends out a hunting quest, already from fewer than six foods per Viking.
 - With less than one food per Viking, the village sends out a hunting or foraging quest before anything else (see [Get Food](JOBS.md#get-food) and [How a Quest Is Picked](QUESTS.md#how-a-quest-is-picked)).
 
 NPC Vikings forage and slaughter livestock but never hunt.

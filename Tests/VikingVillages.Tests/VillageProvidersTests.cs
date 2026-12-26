@@ -31,7 +31,7 @@ namespace VikingVillages.Tests
 		[Fact]
 		public void WellStockedAtTwiceTheShortLine()
 		{
-			Assert.Equal(VillageLife.SpareFoods * 2, VillageLife.PlentyMeals);
+			Assert.Equal(VillageLife.SpareMeals * 2, VillageLife.PlentyMeals);
 			Assert.False(VillageLife.WellStocked(29, 5, true));
 			Assert.True(VillageLife.WellStocked(30, 5, true));
 			Assert.False(VillageLife.WellStocked(5, 0, true));
