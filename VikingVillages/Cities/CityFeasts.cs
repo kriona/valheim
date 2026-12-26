@@ -1,5 +1,4 @@
 using System.Collections.Generic;
-using Kriona.Vikings;
 using UnityEngine;
 
 namespace VikingVillages
@@ -24,13 +23,12 @@ namespace VikingVillages
 		internal const int Servings = 10;
 
 		/// <summary>
-		/// The chest the feasts, the pies for them and their spice are kept in (see CityChests.Roles), how many feasts and
-		/// pies it keeps, and the chest the spare Serving Tray is kept in
+		/// The chest the feasts, the pies for them and their spice are kept in (see CityChests.Roles), and how many feasts
+		/// and pies it keeps
 		/// </summary>
 		internal const string Chest = "Bakery:2";
 		internal const int Kept = 29;
 		internal const int PiesKept = 20;
-		internal const string TrayChest = "Bakery:5";
 
 		/// <summary>
 		/// How near a spot a feast stands to be the one set out there, in meters
@@ -225,6 +223,151 @@ namespace VikingVillages
 				servings += Mathf.Max(0, feast.GetStack());
 			}
 			return(servings);
+		}
+
+		/// <summary>
+		/// Checks whether a profession keeps a Serving Tray in its pack - the Baker, who comes with one
+		/// </summary>
+		/// <param name="profession">The profession</param>
+		/// <returns>True when it does</returns>
+		internal static bool KeepsTray(CityProfessions.Profession profession)
+		{
+			return(profession == CityProfessions.Profession.Baker);
+		}
+
+		/// <summary>
+		/// Sets a feast out at a place, taking away the empty one there
+		/// </summary>
+		/// <param name="spot">The place</param>
+		/// <param name="old">The empty feast there, or null when there's none</param>
+		/// <returns>False when the game has no such feast</returns>
+		internal static bool Place(Spot spot, Feast old)
+		{
+			GameObject prefab = ZNetScene.instance.GetPrefab(CityFood.PlainsFeast);
+			if (prefab == null)
+			{
+				return(false);
+			}
+			if (old != null)
+			{
+				old.m_nview.ClaimOwnership();
+				ZNetScene.instance.Destroy(old.gameObject);
+			}
+			GameObject instance = Object.Instantiate(prefab, spot.Position, spot.Rotation);
+			VillageRecords.MarkBuilt(instance);
+			Mark(instance);
+			WearNTear wear = instance.GetComponent<WearNTear>();
+			if (wear != null)
+			{
+				wear.OnPlaced();
+			}
+			Piece piece = instance.GetComponent<Piece>();
+			if (piece != null)
+			{
+				piece.m_placeEffect.Create(spot.Position, spot.Rotation, instance.transform);
+			}
+			return(true);
+		}
+
+		/// <summary>
+		/// The routed RPCs - a viking asking the game that owns a feast for a serving, with the feast and the viking, and
+		/// the answer, with the viking and whether it got one
+		/// </summary>
+		private const string AskRpc = Plugin.PluginGuid + ".CityFeastServing";
+		private const string AnswerRpc = Plugin.PluginGuid + ".CityFeastServed";
+
+		/// <summary>
+		/// Registers the RPCs with a world's routed RPC
+		/// </summary>
+		internal static void Register()
+		{
+			ZRoutedRpc.instance.Register<ZDOID, ZDOID>(AskRpc, OnAsk);
+			ZRoutedRpc.instance.Register<ZDOID, bool>(AnswerRpc, OnAnswer);
+		}
+
+		/// <summary>
+		/// Asks for a serving of a feast for a viking, which eats it once the answer comes (see VillageLife.FeastAnswered)
+		/// </summary>
+		/// <param name="feast">The feast</param>
+		/// <param name="viking">The viking's ZDO</param>
+		internal static void Ask(Feast feast, ZDOID viking)
+		{
+			ZDO zdo = feast.m_nview.GetZDO();
+			// Sent to no one, a routed RPC goes to every game, so a feast no game owns is taken over first
+			if (!zdo.HasOwner())
+			{
+				feast.m_nview.ClaimOwnership();
+			}
+			ZRoutedRpc.instance.InvokeRoutedRPC(zdo.GetOwner(), AskRpc, zdo.m_uid, viking);
+		}
+
+		/// <summary>
+		/// Takes a serving from a feast this game owns, the way Feast.RPC_TryEat does for a player, showing every game the
+		/// feast eaten from, and answers the game that asked
+		/// </summary>
+		/// <param name="sender">The game that asked</param>
+		/// <param name="id">The feast's ZDO</param>
+		/// <param name="viking">The viking's ZDO</param>
+		private static void OnAsk(long sender, ZDOID id, ZDOID viking)
+		{
+			GameObject thing = ZNetScene.instance.FindInstance(id);
+			Feast feast = ((thing != null) ? thing.GetComponent<Feast>() : null);
+			bool served = (feast != null && IsCitys(feast.m_nview) && feast.m_nview.IsOwner() && feast.GetStack() > 0);
+			if (served)
+			{
+				feast.m_nview.GetZDO().Set(ZDOVars.s_value, LeftAfter(feast.GetStack()));
+				feast.m_nview.InvokeRPC(ZNetView.Everybody, "RPC_OnEat");
+			}
+			ZRoutedRpc.instance.InvokeRoutedRPC(sender, AnswerRpc, viking, served);
+		}
+
+		/// <summary>
+		/// Works out what a feast's servings are saved as once one is eaten - the last one leaving -1, as the game saves
+		/// it, since an unset 0 would read as a whole feast
+		/// </summary>
+		/// <param name="servings">How many it had, at least 1</param>
+		/// <returns>What to save</returns>
+		internal static int LeftAfter(int servings)
+		{
+			return((servings <= 1) ? -1 : servings - 1);
+		}
+
+		/// <summary>
+		/// Has the viking that asked eat the serving it got
+		/// </summary>
+		/// <param name="sender">The game that owns the feast</param>
+		/// <param name="viking">The viking's ZDO</param>
+		/// <param name="served">Whether it got one</param>
+		private static void OnAnswer(long sender, ZDOID viking, bool served)
+		{
+			VillageLife.FeastAnswered(viking, served);
+		}
+
+		/// <summary>
+		/// What a player is told when they try to eat or take one of a city's feasts
+		/// </summary>
+		private const string RefusedNote = "The feast is for the city's Vikings";
+
+		/// <summary>
+		/// Tells the local player a city's feast isn't theirs to eat or take
+		/// </summary>
+		internal static void Refuse()
+		{
+			if (Player.m_localPlayer != null)
+			{
+				Player.m_localPlayer.Message(MessageHud.MessageType.Center, RefusedNote);
+			}
+		}
+
+		/// <summary>
+		/// Checks whether an item in a chest is a feast the city keeps there for its vikings
+		/// </summary>
+		/// <param name="chest">The chest, or null</param>
+		/// <param name="item">The item, or null</param>
+		/// <returns>True when it is - never in a chest with no role, like the Player House's</returns>
+		internal static bool KeptFromPlayers(Container chest, ItemDrop.ItemData item)
+		{
+			return(chest != null && item != null && item.m_dropPrefab != null && PrefabNames.Of(item.m_dropPrefab) == Item && CityChests.RoleNameOf(chest).Length > 0);
 		}
 	}
 }

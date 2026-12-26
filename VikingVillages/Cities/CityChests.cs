@@ -318,7 +318,8 @@ namespace VikingVillages
 					All("Bread"),
 					// The dough and unbaked pies waiting for the ovens, kept beside the wood, which fills only 4 of the slots
 					new[] { N("Wood", 200), S("BreadDough", BakeWaitSlots), S("LoxPieUncooked", BakeWaitSlots) },
-					Misc(),
+					// The spare Serving Tray, and the Baker's own when it's lost with them
+					Misc(N(CityFeasts.TrayPrefab, 2)),
 					new[] { N(CityFood.LoxMeat, BakeryLoxMeat) }
 				}
 			},

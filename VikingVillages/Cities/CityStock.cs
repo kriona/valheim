@@ -233,7 +233,7 @@ namespace VikingVillages
 					new Entry[0],
 					new[] { F("Bread", OthersPCs, OthersNPCs) },
 					new[] { N("Wood", 50) },
-					Misc(),
+					WithHouseFood(N(CityFeasts.TrayPrefab, 1), N(CapPrefab, 2), N(TankardPrefab, 2)),
 					new[] { N(CityFood.LoxMeat, CityChests.BakeryLoxMeat) }
 				}
 			},

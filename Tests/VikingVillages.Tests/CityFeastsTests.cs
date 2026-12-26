@@ -128,5 +128,30 @@ namespace VikingVillages.Tests
 			Assert.Equal(CityFeasts.PiesKept, CityChests.Limit(role, CityChests.KeptBy(role, pie), 32, pie.MaxStack));
 			Assert.True(Mathf.CeilToInt(CityFeasts.Kept / 5f) + Mathf.CeilToInt(CityFeasts.PiesKept / 10f) + 1 <= 32);
 		}
+
+		/// <summary>
+		/// Checks that the last serving leaves a feast empty rather than whole again, as an unset 0 would read
+		/// </summary>
+		[Fact]
+		public void LastServingLeavesItEmpty()
+		{
+			Assert.Equal(9, CityFeasts.LeftAfter(10));
+			Assert.Equal(1, CityFeasts.LeftAfter(2));
+			Assert.Equal(-1, CityFeasts.LeftAfter(1));
+		}
+
+		/// <summary>
+		/// Checks that only the Baker keeps a Serving Tray, and that the Bakery starts with a spare and has room for both
+		/// </summary>
+		[Fact]
+		public void KeepsASpareTray()
+		{
+			Assert.True(CityFeasts.KeepsTray(CityProfessions.Profession.Baker));
+			Assert.False(CityFeasts.KeepsTray(CityProfessions.Profession.MaintenanceWorker));
+			CityChests.Kept[] misc = CityChests.RoleFrom("Bakery:5");
+			CityChests.Facts tray = new CityChests.Facts { Prefab = CityFeasts.TrayPrefab, MaxStack = 1 };
+			Assert.Equal(2, CityChests.Limit(misc, CityChests.KeptBy(misc, tray), 24, tray.MaxStack));
+			Assert.Contains(CityStock.Buildings["Bakery"][5], (CityStock.Entry entry) => entry.Item == CityFeasts.TrayPrefab);
+		}
 	}
 }

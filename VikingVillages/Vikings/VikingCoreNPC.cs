@@ -82,6 +82,12 @@ namespace Kriona.Vikings
 			}
 			// Its hammer by the same odds as a PC viking's
 			VikingHammers.Give(nview.GetZDO(), gear, index, Random.value);
+			// A Baker's Serving Tray, to set out feasts with
+			ItemDrop.ItemData tray = (CityFeasts.KeepsTray(profession) ? VikingGear.MakeItem(CityFeasts.TrayPrefab, 1, 1) : null);
+			if (tray != null)
+			{
+				gear.AddItem(tray);
+			}
 			CityGear.AddLight(gear, CityGear.LightFor(profession, true, VikingGear.PCCirclet(index, Random.value)), profession, TorchPrefab);
 			CityGear.AddCape(gear, profession, VillageFarm(), nview.GetZDO().m_uid.GetHashCode());
 			if (VikingGear.PCWisp(index))

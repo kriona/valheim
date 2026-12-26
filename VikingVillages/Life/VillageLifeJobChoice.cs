@@ -534,13 +534,20 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Picks the next of a city viking's wake-up jobs - eating the food it has of its own, then from a chest, filling
-		/// its quiver and restocking from its home's food chests (see FindWakeUpWork)
+		/// Picks the next of a city viking's wake-up jobs - eating a serving of a feast on the feast diet (see
+		/// FindFeastEatWork), ahead of anything that could take its place, then the food it has of its own, then from a
+		/// chest, filling its quiver and restocking from its home's food chests (see FindWakeUpWork)
 		/// </summary>
 		/// <returns>The job, or null once there's none left to do</returns>
 		private Job WakeUpJob()
 		{
 			long start = PerfLog.Start();
+			Job feast = FindFeastEatWork(true);
+			start = PerfLog.Next(PerfLog.FindGroup, "wake-up: a feast", start);
+			if (feast != null)
+			{
+				return(feast);
+			}
 			EatOwnInCity();
 			Container pantry = null;
 			if (Time.time >= eatAgainAt && (Wounded() || FoodToSpare()))
@@ -933,8 +940,8 @@ namespace VikingVillages
 		/// <summary>
 		/// Finds the eating and resting the viking does as its own work (see FindOwnWork) - a city viking first eating
 		/// the day's food it restocked from home (see EatOwnInCity), then when it's wounded, eating from a chest and then
-		/// resting by the fire until it's rested, then eating to keep its foods up while there's food enough to go around
-		/// (see FindTopUpChest)
+		/// resting by the fire until it's rested, then eating a serving of a city's feast (see FindFeastEatWork), then
+		/// eating to keep its foods up while there's food enough to go around (see FindTopUpChest)
 		/// </summary>
 		/// <returns>The job, or null when it doesn't eat or rest now</returns>
 		private Job FindEatWork()
@@ -952,6 +959,11 @@ namespace VikingVillages
 				{
 					return(new GatherJob(this, true));
 				}
+			}
+			Job feast = FindFeastEatWork(false);
+			if (feast != null)
+			{
+				return(feast);
 			}
 			// With food enough in the chests to go around, it keeps its foods up for the health they add, eating each
 			// again once it has nearly run out, on the weakest food that does it good - otherwise the food is left for
@@ -1152,6 +1164,13 @@ namespace VikingVillages
 			if (trade != null)
 			{
 				return(trade);
+			}
+			// A city's Baker sets out a feast on any table without one while no one delivers for them
+			Job feasts = ((CityLets(CityChores.Chore.Deliver) && CityFeasts.KeepsTray(CityProfessions.Of(nview.GetZDO()))) ? FindFeastServeWork() : null);
+			start = PerfLog.Next(PerfLog.FindGroup, "feasts", start);
+			if (feasts != null)
+			{
+				return(feasts);
 			}
 			// A city's food and mead go out at the end of the deliverers' work, and whenever the chest one is delivered from
 			// fills (see FindDeliveryWork)
@@ -1415,8 +1434,15 @@ namespace VikingVillages
 			{
 				return(lights);
 			}
-			// Once the fires, lights and repairs are seen to, a city's Maintenance Worker delivers the cooks' food, first
-			// of its chores as the Chef hands all their deliveries over to it (see FindDeliveryHelpWork)
+			// Once the fires, lights and repairs are seen to, a city's Maintenance Worker sets out feasts on the tables
+			// without one, then delivers the cooks' food, first of its chores as the Chef hands all their deliveries over to
+			// it (see FindDeliveryHelpWork)
+			Job feastHelp = (CityLets(CityChores.Chore.Deliver) ? FindFeastServeWork() : null);
+			start = PerfLog.Next(PerfLog.FindGroup, "feasts", start);
+			if (feastHelp != null)
+			{
+				return(feastHelp);
+			}
 			Job deliverHelp = (CityLets(CityChores.Chore.Deliver) ? FindDeliveryHelpWork() : null);
 			start = PerfLog.Next(PerfLog.FindGroup, "delivery help", start);
 			if (deliverHelp != null)

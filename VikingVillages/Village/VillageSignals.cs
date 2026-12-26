@@ -116,6 +116,7 @@ namespace VikingVillages
 			CityHub.Register();
 			CityGates.Register();
 			CityOrderClaims.Register();
+			CityFeasts.Register();
 			CityDeaths.Register();
 			CityMarriage.Register();
 			CitySuccession.Register();
