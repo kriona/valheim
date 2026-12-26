@@ -17,7 +17,8 @@ namespace VikingVillages
 	/// What a trinket's full-adrenaline effect does, as the preferred-trinket rules weigh it (see AdrenalineTrinkets.EffectOf) -
 	/// the adrenaline it fills at, how long its effect lasts in seconds, the health it heals at once, its health regen
 	/// multiplier, the armor it adds, the share of blunt, slash and pierce damage it takes off, the share it adds to
-	/// blunt, slash and pierce damage, the skills it raises and by how much, and what it adds to a parry
+	/// blunt, slash and pierce damage, the skills it raises and by how much, what it adds to a parry, and the share of a
+	/// block's stamina it saves
 	/// </summary>
 	internal struct TrinketEffect
 	{
@@ -35,6 +36,7 @@ namespace VikingVillages
 		public Skills.SkillType Skill2;
 		public float SkillBonus2;
 		public float ParryBonus;
+		public float BlockStaminaSaved;
 	}
 
 	/// <summary>
@@ -111,15 +113,18 @@ namespace VikingVillages
 		/// <summary>
 		/// How the preferred-trinket rules weigh an effect (see Value): a heal by the share of max health it heals, a
 		/// health regen multiplier by RegenWeight for each whole extra, armor by ArmorWeight for the share of the
-		/// viking's armor it would make up, resistance by ResistWeight for the share of damage it takes off, and a parry
-		/// bonus by ParryWeight for each whole extra times the viking's chance of a parry. A bow or crossbow beside a
-		/// melee weapon counts RangedWeight as much as the melee weapon
+		/// viking's armor it would make up, resistance by ResistWeight for the share of damage it takes off, a parry
+		/// bonus by ParryWeight for each whole extra times the viking's chance of a parry, Dodge by DodgeWeight for the
+		/// share of attacks more it tries to roll out of the way of, and cheaper blocks by BlockStaminaWeight for the share
+		/// of their stamina saved. A bow or crossbow beside a melee weapon counts RangedWeight as much as the melee weapon
 		/// </summary>
 		internal const float HealWeight = 1f;
 		internal const float RegenWeight = 0.5f;
 		internal const float ArmorWeight = 0.5f;
 		internal const float ResistWeight = 0.8f;
 		internal const float ParryWeight = 0.5f;
+		internal const float DodgeWeight = 0.5f;
+		internal const float BlockStaminaWeight = 0.1f;
 		internal const float RangedWeight = 0.5f;
 
 		/// <summary>
@@ -238,8 +243,8 @@ namespace VikingVillages
 		/// <summary>
 		/// Works out how much a trinket's effect helps a viking: the share of its max health a heal gives back, plus
 		/// what its other parts add for as long as they last up to BuffTimeCap - its damage and skill bonuses for each
-		/// weapon the viking fights with, by how much of its fighting it does, its health regen, armor, resistance and,
-		/// with a shield, parry bonus - and all of it as often as the trinket fills (see FillAdrenaline)
+		/// weapon the viking fights with, by how much of its fighting it does, its health regen, armor, resistance, Dodge and,
+		/// with a shield, parry bonus and cheaper blocks - and all of it as often as the trinket fills (see FillAdrenaline)
 		/// </summary>
 		/// <param name="effect">The effect</param>
 		/// <param name="wearer">The viking</param>
@@ -259,12 +264,26 @@ namespace VikingVillages
 				buffs += effect.Armor / (Mathf.Max(0f, wearer.Armor) + effect.Armor) * ArmorWeight;
 			}
 			buffs += effect.Resist * ResistWeight;
+			buffs += (DodgeGain(effect.Skill, effect.SkillBonus) + DodgeGain(effect.Skill2, effect.SkillBonus2)) * DodgeWeight;
 			if (wearer.Shield)
 			{
+				buffs += effect.BlockStaminaSaved * BlockStaminaWeight;
 				buffs += effect.ParryBonus * VikingCore.ParryChance(wearer.Blocking) * ParryWeight;
 			}
 			value += buffs * Mathf.Clamp(effect.Duration, 0f, BuffTimeCap) / BuffTimeCap;
 			return(value * FillAdrenaline / Mathf.Max(1f, effect.MaxAdrenaline));
+		}
+
+		/// <summary>
+		/// Works out the share of attacks more a viking tries to roll out of the way of with its Dodge raised, which goes
+		/// up by as much whatever its level (see DodgeRules.TryChance)
+		/// </summary>
+		/// <param name="skill">The skill the effect raises, or None</param>
+		/// <param name="bonus">How much it raises it</param>
+		/// <returns>The share, 0 when it raises another skill</returns>
+		internal static float DodgeGain(Skills.SkillType skill, float bonus)
+		{
+			return((bonus > 0f && (skill == Skills.SkillType.Dodge || skill == Skills.SkillType.All)) ? DodgeRules.TryChance(bonus) - DodgeRules.TryChance(0f) : 0f);
 		}
 
 		/// <summary>
@@ -365,6 +384,7 @@ namespace VikingVillages
 			effect.Skill2 = stats.m_skillLevel2;
 			effect.SkillBonus2 = stats.m_skillLevelModifier2;
 			effect.ParryBonus = stats.m_timedBlockBonus;
+			effect.BlockStaminaSaved = Mathf.Clamp01(-stats.m_blockStaminaUseModifier);
 			float resist = 0f;
 			foreach (HitData.DamageModPair pair in stats.m_mods)
 			{

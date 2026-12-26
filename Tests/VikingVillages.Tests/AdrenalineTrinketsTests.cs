@@ -31,9 +31,10 @@ namespace VikingVillages.Tests
 		private static readonly TrinketEffect Bracelets = new TrinketEffect { MaxAdrenaline = 85f, Duration = 60f, Regen = 1f, Heal = 100f, Blunt = 0.1f, Skill = Skills.SkillType.Clubs, SkillBonus = 20f };
 
 		/// <summary>
-		/// Evasion Mantle's effect - 60 adrenaline, a parry half again as strong and Dodge up 20 for 120 seconds
+		/// Evasion Mantle's effect - 60 adrenaline, a parry half again as strong, blocks at half the stamina and Dodge up 20
+		/// for 120 seconds
 		/// </summary>
-		private static readonly TrinketEffect EvasionMantle = new TrinketEffect { MaxAdrenaline = 60f, Duration = 120f, Regen = 1f, ParryBonus = 0.5f, Skill = Skills.SkillType.Dodge, SkillBonus = 20f };
+		private static readonly TrinketEffect EvasionMantle = new TrinketEffect { MaxAdrenaline = 60f, Duration = 120f, Regen = 1f, ParryBonus = 0.5f, BlockStaminaSaved = 0.5f, Skill = Skills.SkillType.Dodge, SkillBonus = 20f };
 
 		/// <summary>
 		/// Makes a viking that fights with one weapon
@@ -150,19 +151,21 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
-		/// Checks that Evasion Mantle is only worth anything to a viking with a shield, and more the better it blocks,
-		/// since vikings never dodge
+		/// Checks that Evasion Mantle's Dodge is worth something to any viking, and the rest of it more to one with a shield,
+		/// the better it blocks
 		/// </summary>
 		[Fact]
-		public void MantleNeedsAShield()
+		public void MantleIsWorthMoreWithAShield()
 		{
 			TrinketWearer bare = Fighter(Skills.SkillType.Swords, 50f, 0f, 1f, 0f, 450f, 80f);
-			Assert.Equal(0f, AdrenalineTrinkets.Value(EvasionMantle, bare));
+			float dodging = AdrenalineTrinkets.Value(EvasionMantle, bare);
+			// 20 Dodge has it try 12% more often, weighed by half, on a trinket that fills at 60 adrenaline
+			Assert.Equal(0.12f * 0.5f * 50f / 60f, dodging, 4);
 			bare.Shield = true;
 			bare.Blocking = 10f;
 			float unskilled = AdrenalineTrinkets.Value(EvasionMantle, bare);
 			bare.Blocking = 90f;
-			Assert.True(unskilled > 0f);
+			Assert.True(unskilled > dodging);
 			Assert.True(AdrenalineTrinkets.Value(EvasionMantle, bare) > unskilled);
 		}
 
