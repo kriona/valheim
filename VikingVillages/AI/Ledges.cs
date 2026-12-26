@@ -1,4 +1,6 @@
 using System.Collections.Generic;
+using System.Runtime.CompilerServices;
+using Kriona.Shared;
 using UnityEngine;
 
 namespace VikingVillages
@@ -112,6 +114,73 @@ namespace VikingVillages
 				}
 			}
 			return(false);
+		}
+
+		/// <summary>
+		/// How long after a viking's "Ledge:" line before it can have another, in seconds (see LogAtLadder)
+		/// </summary>
+		private const float LadderLogInterval = 30f;
+
+		/// <summary>
+		/// When a viking's last "Ledge:" line was written, and how many of its moves have been turned or stopped at a
+		/// ladder's head since
+		/// </summary>
+		private class LadderLogNote
+		{
+			public float At = float.NegativeInfinity;
+			public int Since;
+		}
+
+		/// <summary>
+		/// Each viking's last "Ledge:" line, forgotten with its body
+		/// </summary>
+		private static readonly ConditionalWeakTable<LivingVikingBody, LadderLogNote> ladderLogNotes = new ConditionalWeakTable<LivingVikingBody, LadderLogNote>();
+
+		/// <summary>
+		/// Writes a "Ledge:" line to the log, in test or debug mode, when a viking at a ladder's head with its path going
+		/// down it (see LadderLinks.HeldAtHeadGoingDown) has its move turned aside from a ledge or stopped short of one -
+		/// where it stands along the run, which way it was going, how far the move was turned, and what the look a step
+		/// ahead found, like the floor under the ladder seen between its steps. Each viking has one at most every
+		/// LadderLogInterval seconds, telling how many more moves were turned or stopped since the last
+		/// </summary>
+		/// <param name="ai">The viking's AI</param>
+		/// <param name="viking">The viking</param>
+		/// <param name="meant">The way it was moving</param>
+		/// <param name="way">The way it moves instead</param>
+		/// <param name="stopped">True when it's stopped rather than turned</param>
+		public static void LogAtLadder(BaseAI ai, LivingVikingBody viking, Vector3 meant, Vector3 way, bool stopped)
+		{
+			if (!TestLog.On && !Player.m_debugMode)
+			{
+				return;
+			}
+			Vector3 feet = viking.transform.position;
+			if (!LadderLinks.HeldAtHeadGoingDown(feet, ai.m_path, out LadderRuns.Ladder link))
+			{
+				return;
+			}
+			LadderLogNote note = ladderLogNotes.GetOrCreateValue(viking);
+			if (Time.time - note.At < LadderLogInterval)
+			{
+				note.Since++;
+				return;
+			}
+			string more = ((note.Since > 0) ? ", " + note.Since + " more moves turned or stopped at a ladder's head since its last line" : "");
+			note.At = Time.time;
+			note.Since = 0;
+			TestLog.Count("Moves kept from a ledge at a ladder's head", (stopped ? "stopped" : "turned aside"));
+			meant.y = 0f;
+			way.y = 0f;
+			Vector3 ahead = feet + meant.normalized * StepAhead;
+			string found = "nothing under it";
+			if (Physics.Raycast(ahead + Vector3.up * FootingRise, Vector3.down, out RaycastHit hit, FootingDrop + FootingRise, groundMask, QueryTriggerInteraction.Ignore))
+			{
+				WearNTear piece = hit.collider.GetComponentInParent<WearNTear>();
+				found = "the " + Utils.GetPrefabName((piece != null) ? piece.gameObject : hit.collider.gameObject) + " " + (feet.y - hit.point.y).ToString("F1") + "m below its feet";
+			}
+			float along = LadderRuns.Along(link, feet, out float side);
+			Vector3 next = ai.m_path[0];
+			Plugin.Log.LogInfo("Ledge: " + TestLog.Name(viking, "F1") + " going down the ladder run from " + Coords.Of(link.Foot, "F1") + " to " + Coords.Of(link.Head, "F1") + " has its move " + (stopped ? "stopped short of a ledge" : "turned " + Vector3.SignedAngle(meant, way, Vector3.up).ToString("F0") + " degrees aside from a ledge") + " - " + along.ToString("F1") + "m along the run's " + LadderRuns.Length(link).ToString("F1") + "m and " + side.ToString("F1") + "m to its side, moving " + Vector3.Angle(meant, -LadderRuns.Heading(link)).ToString("F0") + " degrees off the way down, " + StepAhead.ToString("F0") + "m ahead at " + Coords.Of(ahead, "F1") + " " + found + ", its path's next corner at " + Coords.Of(next, "F1") + more);
 		}
 
 		/// <summary>

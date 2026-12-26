@@ -500,6 +500,26 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Checks whether a viking at one end of a linked run, with its path going to the other next, is lined up to walk
+		/// onto its ladders (see LadderRuns.LinedUp)
+		/// </summary>
+		/// <param name="feet">Where the viking stands, near its path's next corner seen from above</param>
+		/// <param name="corner">Its path's next corner</param>
+		/// <param name="after">The corner after that</param>
+		/// <returns>True when the corners are a run's two ends and it's lined up with that run</returns>
+		public static bool LinedUp(Vector3 feet, Vector3 corner, Vector3 after)
+		{
+			foreach (LadderRuns.Ladder each in links)
+			{
+				if (LadderRuns.LinedUp(each, feet, corner, after))
+				{
+					return(true);
+				}
+			}
+			return(false);
+		}
+
+		/// <summary>
 		/// How far from where it stands the game looks for the navmesh to start a creature's path from, one after another
 		/// until it finds some, in meters (see Pathfinding.SnapToNavMesh)
 		/// </summary>

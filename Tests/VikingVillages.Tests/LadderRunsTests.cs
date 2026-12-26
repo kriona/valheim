@@ -219,6 +219,43 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that a viking at a link's head going down is lined up with the ladders near their middle, before the head
+		/// or past it, and not off to a side, where its way down would lead off the ladders or into the rail, or on the
+		/// floor under the head
+		/// </summary>
+		/// <param name="x">Where the viking stands to the side of the link's middle, in meters</param>
+		/// <param name="y">How far above the link's head it stands, in meters</param>
+		/// <param name="z">How far past the link's head it stands, in meters</param>
+		/// <param name="expected">Whether it's lined up</param>
+		[Theory]
+		[InlineData(0f, 0f, 0f, true)]
+		[InlineData(0.2f, 0f, 0.3f, true)]
+		[InlineData(-0.3f, 0f, -0.2f, true)]
+		[InlineData(0f, 0.5f, 0.45f, true)]
+		[InlineData(0.45f, 0f, 0.1f, false)]
+		[InlineData(-0.9f, 0f, 0f, false)]
+		[InlineData(0f, -2.1f, 0f, false)]
+		public void TellsAVikingLinedUpToGoDown(float x, float y, float z, bool expected)
+		{
+			Assert.Equal(expected, LadderRuns.LinedUp(TowerLink, TowerLink.Head + new Vector3(x, y, z), TowerLink.Head, TowerLink.Foot));
+		}
+
+		/// <summary>
+		/// Checks that a viking at a link's foot going up can be lined up too, while one whose path leads anywhere but to
+		/// the link's other end isn't, so it keeps to its corner
+		/// </summary>
+		[Fact]
+		public void LinesUpOnlyWithALinksTwoEnds()
+		{
+			Vector3 past = TowerLink.Head + new Vector3(0f, 0f, 3f);
+			Vector3 beside = new Vector3(1f, 0f, 0f);
+			Assert.True(LadderRuns.LinedUp(TowerLink, new Vector3(0.2f, 0f, -0.3f), TowerLink.Foot, TowerLink.Head));
+			Assert.False(LadderRuns.LinedUp(TowerLink, TowerLink.Head, TowerLink.Head, past));
+			Assert.False(LadderRuns.LinedUp(TowerLink, past, past, TowerLink.Head));
+			Assert.False(LadderRuns.LinedUp(TowerLink, TowerLink.Head, TowerLink.Head + beside, TowerLink.Foot + beside));
+		}
+
+		/// <summary>
 		/// Checks that how far above a run's slope a point lies is measured from the slope's height at how far along it
 		/// the point is, held to the run's ends
 		/// </summary>

@@ -608,7 +608,17 @@ namespace VikingVillages
 			}
 			if (!DangerousGround.StepsIntoDanger(character, dir))
 			{
-				if (!(character is LivingVikingBody body) || Ledges.SafeWay(body, dir, out dir))
+				if (!(character is LivingVikingBody body))
+				{
+					return(true);
+				}
+				Vector3 meant = dir;
+				bool safe = Ledges.SafeWay(body, meant, out dir);
+				if (!safe || dir != meant)
+				{
+					Ledges.LogAtLadder(__instance, body, meant, dir, !safe);
+				}
+				if (safe)
 				{
 					return(true);
 				}

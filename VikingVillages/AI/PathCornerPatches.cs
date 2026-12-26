@@ -54,7 +54,8 @@ namespace VikingVillages
 		/// Walks a viking straight at the corner of its path ahead of it in place of the game's move, when it keeps to the
 		/// corner (see PathCorners.KeepCorner) for no more than PathCorners.HoldMax seconds, counted afresh each time it
 		/// comes back to the corner (see PathCorners.HoldStartsOver) - leaving a path found for
-		/// somewhere else to the game's move, which finds it afresh. Writes to the log when it walks on past a corner it
+		/// somewhere else to the game's move, which finds it afresh, and the end of a ladder it's lined up to walk onto (see
+		/// LadderLinks.LinedUp), which the game drops within reach. Writes to the log when it walks on past a corner it
 		/// kept to for that long without getting to it, with what its body would meet there (see
 		/// PathCorners.CornerBlockNote)
 		/// </summary>
@@ -88,6 +89,11 @@ namespace VikingVillages
 				return(true);
 			}
 			Vector3 past = __instance.m_path[1];
+			// The way over a ladder leaves the navmesh however near the corner at its end the viking gets
+			if (LadderLinks.LinedUp(position, corner, past))
+			{
+				return(true);
+			}
 			bool wayPastClear = !PathCorners.LeavesNavmesh(__instance, position, past, out float along);
 			if (!PathCorners.KeepCorner(toCorner, dropReach, wayPastClear))
 			{

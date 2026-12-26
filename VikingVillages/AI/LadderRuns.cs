@@ -524,6 +524,33 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// How far to the side of a link's middle a viking can be, within the half meter a ladder reaches to each side, and
+		/// how far above or below the end it's at, to walk onto the ladders from there, in meters (see LinedUp)
+		/// </summary>
+		internal const float LinedUpSide = 0.4f;
+		internal const float LinedUpRise = 1f;
+
+		/// <summary>
+		/// Checks whether a viking at one end of a link, with its path going to the other next, is lined up with the ladders
+		/// - near enough their middle that the way from where it stands to the other end leads onto their steps, rather
+		/// than off their side or into a rail beside them
+		/// </summary>
+		/// <param name="link">The link, its foot at the floor below and its head at the floor above</param>
+		/// <param name="point">Where the viking stands, near its path's next corner seen from above</param>
+		/// <param name="corner">Its path's next corner</param>
+		/// <param name="after">The corner after that</param>
+		/// <returns>True when the two corners are the link's ends, either way, and the viking is lined up</returns>
+		internal static bool LinedUp(Ladder link, Vector3 point, Vector3 corner, Vector3 after)
+		{
+			if (!IsLink(link, corner, after) || Mathf.Abs(point.y - corner.y) > LinedUpRise)
+			{
+				return(false);
+			}
+			Along(link, point, out float side);
+			return(side <= LinedUpSide);
+		}
+
+		/// <summary>
 		/// Keeps the ends of a link in a path the game is cleaning up, which leaves out the corners it can see past on
 		/// the navmesh - and can see past a link's foot along the floor under the floor its head is on. Of the corners
 		/// from the one it starts at to the one it picked as the next to keep, the first link's foot is kept instead, or
