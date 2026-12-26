@@ -9,7 +9,7 @@ Usage:
 	python -P .claude/skills/vv-triage-testlog/scripts/daily.py [log] > daily.md
 
 The log is found as overview.py finds it - a path, the name of a run's file in BepInEx\\VikingVillagesTestLog like
-Swamp or Swamp-2.log, or with none given, the newest file there
+testlog-1 or testlog-2.log, or with none given, the newest file there
 """
 
 import argparse

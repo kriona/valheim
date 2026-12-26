@@ -10,8 +10,8 @@ stretches and the totals it ended with
 Usage:
 	python -P .claude/skills/vv-triage-testlog/scripts/overview.py [log]
 
-The log is a path, or the name of a run's file in BepInEx\\VikingVillagesTestLog like Swamp or Swamp-2.log, or with
-none given, the newest file there. The game is found from the ValheimPath environment variable, or --valheim, or the
+The log is a path, or the name of a run's file in BepInEx\\VikingVillagesTestLog like testlog-1 or testlog-2.log, or
+with none given, the newest file there. The game is found from the ValheimPath environment variable, or --valheim, or the
 default Steam folder
 """
 
@@ -426,6 +426,19 @@ def readRun(path):
 	return(header, entries, ended)
 
 
+def describeOther(path):
+	"""
+	Describes another run in the folder by its file's name, its biome and when it was last written
+
+	@param path The file
+	@return The description, like "testlog-1.log (Plains, 2026-12-26)", without the biome when its first line names none
+	"""
+	with open(path, encoding='utf-8', errors='replace') as file:
+		biome = file.readline().strip().rpartition(', in the ')
+	written = datetime.datetime.fromtimestamp(os.path.getmtime(path)).strftime('%Y-%m-%d')
+	return(os.path.basename(path) + ' (' + ((biome[2] + ', ') if biome[1] else '') + written + ')')
+
+
 def printRun(path, header, entries, ended):
 	"""
 	Prints how the run went - its file, header, how long it ran and how it ended
@@ -452,7 +465,7 @@ def printRun(path, header, entries, ended):
 	own = os.path.normcase(os.path.abspath(path))
 	others = sorted(file for file in os.listdir(folder) if file.lower().endswith('.log') and os.path.normcase(os.path.abspath(os.path.join(folder, file))) != own)
 	if others:
-		print('Other runs in the folder: ' + ', '.join(file + ' (' + datetime.datetime.fromtimestamp(os.path.getmtime(os.path.join(folder, file))).strftime('%Y-%m-%d') + ')' for file in others))
+		print('Other runs in the folder: ' + ', '.join(describeOther(os.path.join(folder, file)) for file in others))
 	print()
 
 

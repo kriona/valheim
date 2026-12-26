@@ -6,7 +6,7 @@ Usage:
 	python -P .claude/skills/vv-triage-testlog/scripts/progress.py [log] [--village <text>] > progress.svg
 
 The log is found as overview.py finds it - a path, the name of a run's file in BepInEx\\VikingVillagesTestLog like
-Swamp or Swamp-2.log, or with none given, the newest file there. The village is the one counted on the most game days,
+testlog-1 or testlog-2.log, or with none given, the newest file there. The village is the one counted on the most game days,
 or the first whose name or position holds the text given
 
 The goals come from the run's Goals lines, or its vikings' snapshots when an older build wrote none, the food from its Food day lines, the coins in and out from its Gold day

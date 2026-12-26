@@ -26,7 +26,7 @@ namespace VikingVillages
 		public static void Register()
 		{
 			// The parameters are written one to a bracket, the way Server Devcommands reads them to count what's given
-			new Terminal.ConsoleCommand(Command, "[start/stop] [village/city] [name/seed] [confirm] - starts a test run of the village you're in, or of the next one set up near you, or stops it - start village also spawns a village where you stand for the run, called the name given, and start city a city, with the seed given and confirm to build it on ground a city wouldn't go on (devcommands, single player or host) - each run is saved to a file named after its biome", Run, optionsFetcher: () => new List<string> { "start", "stop", VillageOption, CityOption, CitySpawnCommand.ConfirmOption });
+			new Terminal.ConsoleCommand(Command, "[start/stop] [village/city] [name/seed] [confirm] - starts a test run of the village you're in, or of the next one set up near you, or stops it - start village also spawns a village where you stand for the run, called the name given, and start city a city, with the seed given and confirm to build it on ground a city wouldn't go on (devcommands, single player or host) - each run is saved to a numbered file", Run, optionsFetcher: () => new List<string> { "start", "stop", VillageOption, CityOption, CitySpawnCommand.ConfirmOption });
 		}
 
 		/// <summary>

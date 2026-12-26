@@ -12,7 +12,7 @@ The user leaves the game running overnight with `vv_testlog start`, often severa
 
 ## The run's files
 
-- Runs are saved in `C:\Program Files (x86)\Steam\steamapps\common\Valheim\BepInEx\VikingVillagesTestLog\`, named after the biome of the village, numbered after the first in each biome (`Swamp.log`, `BlackForest-2.log`)
+- Runs are saved in `C:\Program Files (x86)\Steam\steamapps\common\Valheim\BepInEx\VikingVillagesTestLog\`, numbered (`testlog-1.log`). A log's number isn't always its run's number in the triage folder. The first line of each says its village and biome, and the overview lists the folder's other runs with their biomes
 - Triage the runs the user names. With none named, triage every run in the folder not triaged yet - one with no `triage-*.md` in `scratchpad\VikingVillages\Test Runs\` whose **Run** line names its file and whose **Ran** line starts at its `Started:` time. Check both, since a deleted run's name can come back. Leave out a run that may still be going - no `Ended:` line at its end and written to in the last 10 minutes - and say so. With no run left to triage, say so and offer the newest
 - `VikingVillages\Debug\TestLog.cs` says what a run writes. Each line is `[Level] [real time day N game time] Kind: ...`, or `[Level] [real time unknown] Kind: ...` when written outside a world - the run's last lines when it ends as the game closes, which the overview shows as "outside a world" - and lines without a stamp continue the one above (a stuck viking's trace, an exception's stack). Warning lines are the code's own judgment that something went wrong, and Info lines are what happened
 - A position is written as `(x z y)`, the order the game's `goto` command takes, so its first two numbers can be pasted after `goto`. Write every position the same way in what triage writes - the triage file, the daily summary's `## In short` and replies - including a place on the ground alone as `(x z)`
@@ -79,9 +79,9 @@ Once they're all back, tell the user as below. Where issues from different runs 
 Write it to `scratchpad\VikingVillages\Test Runs\`, named `triage-<n>.md` (like `triage-46.md`), always as a new file. Name another run's file by its number too (`triage-31.md`), and a log by its own name. Lay it out like this:
 
 ````markdown
-# Triage of run 46 - Swamp.log
+# Triage of run 46 - testlog-1.log
 
-- **Run:** C:\Program Files (x86)\Steam\steamapps\common\Valheim\BepInEx\VikingVillagesTestLog\Swamp.log
+- **Run:** C:\Program Files (x86)\Steam\steamapps\common\Valheim\BepInEx\VikingVillagesTestLog\testlog-1.log
 - **Village:** Karlsby at (5238 1639 31), in the Swamp
 - **Ran:** 2026-11-25 07:16 to 18:30, 674 minutes, game day 37 08:04 to day 59 15:48, ended by the command
 - **Mod built:** 2026-11-25 07:14 - commits since: 909c685 Make vikings tire and drown while swimming, ...
@@ -97,7 +97,7 @@ Status: open
 **Suspected issue:** ...
 
 **Evidence:**
-- `Swamp.log:1130` `Stuck: Aldis the Far-Travelled at (5277 1647 34) of the village at (5238 1639 31) has stood still for 180s at its job: Rest on bed, on the way, ...`
+- `testlog-1.log:1130` `Stuck: Aldis the Far-Travelled at (5277 1647 34) of the village at (5238 1639 31) has stood still for 180s at its job: Rest on bed, on the way, ...`
 - 274 of the 322 `Stuck:` warnings are around (5280 1640), by Aldis the Far-Travelled (141) and Thjodhild (137) - the overview's who and where
 - Totals: `Stuck, by job: 322 - Loot 179, Eat 137, Rest 4, Repair 1, Torch 1`
 
@@ -115,7 +115,7 @@ Status: open
 ````
 
 - Rank the issues most harmful first, numbered from 1, and keep each to what one investigation can settle - split unrelated problems, merge one problem's symptoms
-- Evidence is what the user and the investigator check the claim against. Quote the lines that show it, trimmed to what matters, each with its line number like `Swamp.log:530`. Give counts with where they came from (the overview, a grep, a totals line), and name the vikings and places. Three to six quotes is usually plenty - for a long string of similar lines, quote the first and the last and give the count
+- Evidence is what the user and the investigator check the claim against. Quote the lines that show it, trimmed to what matters, each with its line number like `testlog-1.log:530`. Give counts with where they came from (the overview, a grep, a totals line), and name the vikings and places. Three to six quotes is usually plenty - for a long string of similar lines, quote the first and the last and give the count
 - **Why it looks off** says what you'd expect to see instead, which is what the investigation tests
 - **Suggested fix** gives the likeliest cause with file:line and the change, from step 7 - or the commit since the build that may fix it, or the logging that would tell the possible causes apart. Mark it as a guess when the code doesn't settle it
 - A performance issue's Evidence quotes the `Perf:`, `Slow:` and `Hitch:` lines and the rows of the overview's performance tables that show it, and **Why it looks off** says what it should cost instead - like a check run once a second for each viking, or a frame's vikings' AI held under a few milliseconds

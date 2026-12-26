@@ -107,20 +107,18 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
-		/// Checks that a run's file is named after its biome, and numbered from 2 when that name is taken, skipping every
-		/// number already taken
+		/// Checks that a run's file is numbered from 1, skipping every number already taken
 		/// </summary>
 		[Fact]
 		public void FreeFileNumbersPastTakenNames()
 		{
 			string folder = "runs";
 			HashSet<string> taken = new HashSet<string>();
-			string first = TestLog.FreeFile(folder, "Meadows", taken.Contains);
-			Assert.Equal(System.IO.Path.Combine(folder, "Meadows.log"), first);
+			string first = TestLog.FreeFile(folder, taken.Contains);
+			Assert.Equal(System.IO.Path.Combine(folder, "testlog-1.log"), first);
 			taken.Add(first);
-			taken.Add(System.IO.Path.Combine(folder, "Meadows-2.log"));
-			Assert.Equal(System.IO.Path.Combine(folder, "Meadows-3.log"), TestLog.FreeFile(folder, "Meadows", taken.Contains));
-			Assert.Equal(System.IO.Path.Combine(folder, "Swamp.log"), TestLog.FreeFile(folder, "Swamp", taken.Contains));
+			taken.Add(System.IO.Path.Combine(folder, "testlog-2.log"));
+			Assert.Equal(System.IO.Path.Combine(folder, "testlog-3.log"), TestLog.FreeFile(folder, taken.Contains));
 		}
 
 		/// <summary>

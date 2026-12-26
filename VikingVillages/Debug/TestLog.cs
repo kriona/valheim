@@ -25,9 +25,8 @@ namespace VikingVillages
 	/// <remarks>
 	/// It all runs on the client that owns the vikings, which is the only one that knows what they're doing. The totals
 	/// count from when the run started. Every line the plugin writes while a run is going goes to BepInEx's log and to
-	/// the run's own file too, which is named after the biome of its village, numbered after the first in each biome so
-	/// no earlier run's file is written over. The file is written to disk with each snapshot and as the run ends - by the
-	/// command, on leaving the world or as the game closes
+	/// the run's own file too, which is named by a number so no earlier run's file is written over. The file is written
+	/// to disk with each snapshot and as the run ends - by the command, on leaving the world or as the game closes
 	/// </remarks>
 	internal static class TestLog
 	{
@@ -202,7 +201,7 @@ namespace VikingVillages
 			runStartedGame = GameTime();
 			string folder = Path.Combine(BepInEx.Paths.BepInExRootPath, FolderName);
 			Directory.CreateDirectory(folder);
-			runFile = FreeFile(folder, runBiome, File.Exists);
+			runFile = FreeFile(folder, File.Exists);
 			lock (writerLock)
 			{
 				writer = new StreamWriter(runFile, false, new UTF8Encoding(false));
@@ -594,17 +593,16 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Finds the first name for a run's file in a biome that's free - the biome's name, then numbered from 2
+		/// Finds the first name for a run's file that's free, numbered from 1
 		/// </summary>
 		/// <param name="folder">The folder the files are in</param>
-		/// <param name="biome">The biome's name</param>
 		/// <param name="exists">Checks whether a file is there</param>
-		/// <returns>The path, like "Meadows.log" or "Meadows-2.log" in the folder</returns>
-		internal static string FreeFile(string folder, string biome, Func<string, bool> exists)
+		/// <returns>The path, like "testlog-1.log" in the folder</returns>
+		internal static string FreeFile(string folder, Func<string, bool> exists)
 		{
 			for (int number = 1; ; number++)
 			{
-				string path = Path.Combine(folder, biome + ((number > 1) ? "-" + number : "") + ".log");
+				string path = Path.Combine(folder, "testlog-" + number + ".log");
 				if (!exists(path))
 				{
 					return(path);
