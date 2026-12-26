@@ -17,7 +17,7 @@ namespace VikingVillages.Tests
 		{
 			// Each food eaten every 600 seconds of a 1800-second day, 3 a day each - 4 vikings on the PC diet and 2 on the
 			// NPC diet
-			CityLedger ledger = new CityLedger();
+			CityLedger ledger = new CityLedger { Diet = CityFood.Diet.Deer };
 			ledger.Stored["OnionSoup"] = 30;
 			ledger.Delivered["OnionSoup"] = 6;
 			ledger.Stored["CookedLoxMeat"] = 20;

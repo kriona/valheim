@@ -107,7 +107,7 @@ namespace VikingVillages.Tests
 		{
 			Assert.Equal(new[] { "OnionSoup", "CookedLoxMeat", CityFood.CookedDeerMeat }, CityFood.PCDiet(CityFood.Diet.Deer));
 			Assert.Equal(new[] { "OnionSoup", "CookedLoxMeat", CityFood.PlainsFeast }, CityFood.PCDiet(CityFood.Diet.Feast));
-			Assert.Equal(CityFood.Diet.Deer, CityFood.StartingDiet);
+			Assert.Equal(CityFood.Diet.Feast, CityFood.StartingDiet);
 			Assert.True(CityFood.CityMeal(CityFood.CookedDeerMeat, CityFood.Diet.Deer));
 			Assert.False(CityFood.CityMeal(CityFood.CookedDeerMeat, CityFood.Diet.Feast));
 			Assert.False(CityFood.BackupFood(CityFood.CookedDeerMeat));
@@ -118,6 +118,46 @@ namespace VikingVillages.Tests
 				Assert.False(CityFood.CityMeal("LoxPie", diet));
 				Assert.True(CityFood.InDiet("Bread", true, diet));
 			}
+		}
+
+		/// <summary>
+		/// Checks that a city leaves the feast diet only with under a day of feasts and no spice, that it goes back with 3
+		/// days of feasts and spice between them, and that it stays on either in between
+		/// </summary>
+		[Fact]
+		public void ChangesDietsByFeastsAndSpice()
+		{
+			const CityFood.Diet Deer = CityFood.Diet.Deer;
+			const CityFood.Diet Feast = CityFood.Diet.Feast;
+			Assert.Equal(Feast, CityFood.NextDiet(Feast, 52, 0, 52));
+			Assert.Equal(Deer, CityFood.NextDiet(Feast, 51, 0, 52));
+			Assert.Equal(Feast, CityFood.NextDiet(Feast, 0, 1, 52));
+			Assert.Equal(Deer, CityFood.NextDiet(Deer, 0, 15, 52));
+			Assert.Equal(Feast, CityFood.NextDiet(Deer, 0, 16, 52));
+			Assert.Equal(Feast, CityFood.NextDiet(Deer, 156, 0, 52));
+			Assert.Equal(Deer, CityFood.NextDiet(Deer, 100, 5, 52));
+			Assert.Equal(Feast, CityFood.NextDiet(Deer, 100, 6, 52));
+			// Nothing changes back right after a change
+			for (int servings = 0; servings < 200; servings++)
+			{
+				for (int spice = 0; spice < 20; spice++)
+				{
+					CityFood.Diet now = CityFood.NextDiet(Feast, servings, spice, 52);
+					Assert.Equal(now, CityFood.NextDiet(now, servings, spice, 52));
+					now = CityFood.NextDiet(Deer, servings, spice, 52);
+					Assert.Equal(now, CityFood.NextDiet(now, servings, spice, 52));
+				}
+			}
+		}
+
+		/// <summary>
+		/// Checks that each of the PC diet's vikings eats one serving of a feast a day
+		/// </summary>
+		[Fact]
+		public void EatsAServingADay()
+		{
+			Assert.Equal(52, CityFood.Eaten(CityFood.PlainsFeast, 1f, 52, 11, 1800f, 3000f, CityFood.Diet.Feast));
+			Assert.Equal(0, CityFood.Eaten(CityFood.PlainsFeast, 1f, 52, 11, 1800f, 3000f, CityFood.Diet.Deer));
 		}
 
 		/// <summary>

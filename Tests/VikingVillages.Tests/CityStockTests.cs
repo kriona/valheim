@@ -34,6 +34,7 @@ namespace VikingVillages.Tests
 			{ CityFood.Cloudberry, 900f },
 			{ "CookedLoxMeat", 1200f },
 			{ CityFood.CookedDeerMeat, 1200f },
+			{ CityFood.PlainsFeast, 3000f },
 			{ "MeadHealthMedium", 0f },
 			{ "MeadStaminaMedium", 0f },
 			{ "OnionSoup", 1200f }
@@ -70,6 +71,7 @@ namespace VikingVillages.Tests
 					foreach (CityStock.Entry entry in chest)
 					{
 						meals += (CityFood.CityMeal(entry.Item, CityFood.StartingDiet) ? copies * Meals(entry) : 0);
+						meals += ((entry.Item == CityFeasts.Item) ? CityFeasts.ServingsIn(0, entry.Count) : 0);
 					}
 				}
 			}
@@ -114,6 +116,10 @@ namespace VikingVillages.Tests
 							int count = ((entry.Item == CityFood.Cloudberry) ? CityStock.CountOf(entry, CloudberryStack, DayLength, CloudberryBurn) : Meals(entry));
 							CityLedger.Add(ledger.Stored, entry.Item, copies * count);
 						}
+						else if (entry.Item == CityFeasts.Item)
+						{
+							CityLedger.Add(ledger.Stored, CityFood.PlainsFeast, CityFeasts.ServingsIn(0, entry.Count));
+						}
 					}
 				}
 			}
@@ -122,6 +128,11 @@ namespace VikingVillages.Tests
 			Assert.True(CityFestival.HasFood(ledger, pcs, npcs, DayLength, burnTime));
 			foreach (string food in new List<string>(ledger.Stored.Keys))
 			{
+				// The stockpile of deer meat isn't eaten on the feast diet a city starts on
+				if (food == CityFood.CookedDeerMeat)
+				{
+					continue;
+				}
 				int held = ledger.Stored[food];
 				ledger.Stored[food] = CityFood.Eaten(food, CityFestival.FoodDays, pcs, npcs, DayLength, burnTime(food), ledger.Diet) - 1;
 				Assert.False(CityFestival.HasFood(ledger, pcs, npcs, DayLength, burnTime), "a festival is held short of " + food);
@@ -187,30 +198,32 @@ namespace VikingVillages.Tests
 		{
 			foreach (string food in new[] { "OnionSoup", "CookedLoxMeat", CityFood.CookedDeerMeat })
 			{
-				Assert.Equal(CityDeliveries.Target(food, CityStock.BarracksPCs, 0, DayLength, BurnTimes[food], CityFood.Diet.Deer), Stocked(CityDesigns.BarracksName, food, StackSizes[food], BurnTimes[food]));
+				Assert.Equal(CityDeliveries.Target(food, CityStock.BarracksPCs, 0, DayLength, BurnTimes[food], CityFood.StartingDiet), Stocked(CityDesigns.BarracksName, food, StackSizes[food], BurnTimes[food]));
 			}
 			foreach (string mead in new[] { "MeadStaminaMedium", "MeadHealthMedium" })
 			{
-				Assert.Equal(CityDeliveries.Target(mead, CityStock.BarracksPCs, 0, DayLength, 0f, CityFood.Diet.Deer), Stocked(CityDesigns.BarracksName, mead, 10, 0f));
-				Assert.Equal(CityDeliveries.Target(mead, 0, CityStock.TavernNPCs, DayLength, 0f, CityFood.Diet.Deer), Stocked(CityDesigns.TavernName, mead, 10, 0f));
+				Assert.Equal(CityDeliveries.Target(mead, CityStock.BarracksPCs, 0, DayLength, 0f, CityFood.StartingDiet), Stocked(CityDesigns.BarracksName, mead, 10, 0f));
+				Assert.Equal(CityDeliveries.Target(mead, 0, CityStock.TavernNPCs, DayLength, 0f, CityFood.StartingDiet), Stocked(CityDesigns.TavernName, mead, 10, 0f));
 			}
 			Assert.Equal(0, Stocked(CityDesigns.BarracksName, "Bread", StackSizes["Bread"], BurnTimes["Bread"]));
 			foreach (string food in new[] { "OnionSoup", "Bread" })
 			{
-				Assert.Equal(CityDeliveries.Target(food, 0, CityStock.TavernNPCs, DayLength, BurnTimes[food], CityFood.Diet.Deer), Stocked(CityDesigns.TavernName, food, StackSizes[food], BurnTimes[food]));
+				Assert.Equal(CityDeliveries.Target(food, 0, CityStock.TavernNPCs, DayLength, BurnTimes[food], CityFood.StartingDiet), Stocked(CityDesigns.TavernName, food, StackSizes[food], BurnTimes[food]));
 			}
 			// 40 PC vikings in the barracks and 5 NPC vikings to a tavern
 			Assert.Equal(40, CityStock.BarracksPCs);
 			Assert.Equal(5, CityStock.TavernNPCs);
 			// 3 days of onion soup for the 7 PC and 17 NPC vikings outside the barracks, of the Cookhouse chest's 320
 			Assert.Equal(180, CityStock.CountOf(CityStock.Buildings["Cookhouse"][1][0], StackSizes["OnionSoup"], DayLength, BurnTimes["OnionSoup"]));
-			// The pantry starts with the whole stockpile of cooked deer meat, within its share, and the chest of feasts
-			// empty
+			// The pantry starts with the whole stockpile of cooked deer meat, within its share, and the chest of feasts with
+			// 3 days of them for the whole city
 			CityFood.CountDiets(false, out int dietPCs, out int _);
 			Assert.Equal(CityFood.DeerMeatKept(CityFood.Diet.Feast, CityFood.Level.Enough, dietPCs), CityStock.StartingDeerMeat);
-			Assert.Equal(CityStock.StartingDeerMeat, Stocked("Cookhouse", CityFood.CookedDeerMeat, 20, 1200f) - CityDeliveries.Target(CityFood.CookedDeerMeat, CityStock.HousePCs, CityStock.HouseNPCs, DayLength, 1200f, CityFood.Diet.Deer));
+			Assert.Equal(CityStock.StartingDeerMeat, Stocked("Cookhouse", CityFood.CookedDeerMeat, 20, 1200f) - CityDeliveries.Target(CityFood.CookedDeerMeat, CityStock.HousePCs, CityStock.HouseNPCs, DayLength, 1200f, CityFood.StartingDiet));
 			Assert.True(CityStock.StartingDeerMeat <= CityChests.PantryCookedDeerSlots * 20);
-			Assert.Empty(CityStock.Buildings["Bakery"][2]);
+			Assert.Equal(new[] { CityFeasts.Item }, System.Array.ConvertAll(CityStock.Buildings["Bakery"][2], (CityStock.Entry entry) => entry.Item));
+			Assert.True(CityFeasts.ServingsIn(0, CityFeasts.StartingFeasts) >= CityFood.Eaten(CityFood.PlainsFeast, 3f, dietPCs, 0, DayLength, 3000f, CityFood.Diet.Feast));
+			Assert.True(CityFeasts.StartingFeasts <= CityFeasts.Kept);
 		}
 
 		/// <summary>
@@ -250,7 +263,7 @@ namespace VikingVillages.Tests
 				foreach (string item in delivered)
 				{
 					CityStock.Entry entry = Assert.Single(only.Value.Entries, (CityStock.Entry found) => found.Item == item);
-					Assert.Equal(CityDeliveries.Target(item, CityStock.HousePCs, CityStock.HouseNPCs, DayLength, BurnTimes[item], CityFood.Diet.Deer), Meals(entry));
+					Assert.Equal(CityDeliveries.Target(item, CityStock.HousePCs, CityStock.HouseNPCs, DayLength, BurnTimes[item], CityFood.StartingDiet), Meals(entry));
 				}
 			}
 		}

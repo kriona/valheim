@@ -31,6 +31,12 @@ namespace VikingVillages
 		internal const int PiesKept = 20;
 
 		/// <summary>
+		/// How many feasts a new city's Bakery starts with, beside the ones set out - 3 days of them for the 52 vikings
+		/// on the PC vikings' diet
+		/// </summary>
+		internal const int StartingFeasts = 16;
+
+		/// <summary>
 		/// How near a spot a feast stands to be the one set out there, in meters
 		/// </summary>
 		internal const float SpotReach = 0.5f;
@@ -223,6 +229,23 @@ namespace VikingVillages
 				servings += Mathf.Max(0, feast.GetStack());
 			}
 			return(servings);
+		}
+
+		/// <summary>
+		/// Checks whether all of a city's feasts are loaded, so a count of them is of every one (see
+		/// VillageLife.CountDiet) - each place one is set out at, and the Bakery's chest of them
+		/// </summary>
+		/// <param name="village">The city</param>
+		/// <param name="chests">Its loaded chests</param>
+		/// <returns>True when they are</returns>
+		internal static bool Loaded(Village village, List<Container> chests)
+		{
+			if (!chests.Exists((Container chest) => CityChests.RoleNameOf(chest) == Chest))
+			{
+				return(false);
+			}
+			List<Spot> spots = Spots(village);
+			return(spots.Count > 0 && spots.TrueForAll((Spot spot) => ZNetScene.instance.IsAreaReady(spot.Position)));
 		}
 
 		/// <summary>

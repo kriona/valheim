@@ -256,7 +256,7 @@ Only a [city](CITIES.md#prepare-for-harvest-festival) has it. The city prepares 
 **Prepare for Harvest Festival**
 
 - A new city waits 6 days for its first, counted from the first day its events are rolled
-- It only starts when the city has the food for every Viking to skip a day's chores: 2 days of each food they eat, for all 63 of them. That's about 315 onion soup, 260 cooked lox meat, 260 cooked deer meat, 50 bread and 80 cloudberries. Raw lox meat, dough and the like don't count, since nobody cooks that day
+- It only starts when the city has the food for every Viking to skip a day's chores: 2 days of each food they eat, for all 63 of them. That's about 315 onion soup, 260 cooked lox meat, 104 servings of its feasts (or 260 cooked deer meat on the deer diet, see [Food](CITIES.md#food)), 50 bread and 80 cloudberries. Raw lox meat, dough and the like don't count, since nobody cooks that day
 - It also takes the coins for its fireworks: 10 at most 60 coins each, or 5 when it's low on food (see [The People](LOGIC.md#the-people)), and the finale's 2 more and a 50-coin thunderstone
 - Wood and resin aren't checked, since the city's fires and lights burn only about 6 wood and 13 resin a day
 - It never starts while another celebration is on or waiting

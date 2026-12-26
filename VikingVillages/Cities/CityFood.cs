@@ -37,7 +37,7 @@ namespace VikingVillages
 		/// <summary>
 		/// The diet a new city starts on, and one goes by until it's counted
 		/// </summary>
-		internal const Diet StartingDiet = Diet.Deer;
+		internal const Diet StartingDiet = Diet.Feast;
 
 		/// <summary>
 		/// The deer meat the Chef cooks, cooked and raw, and the Plains feast's servings
@@ -72,6 +72,32 @@ namespace VikingVillages
 		{
 			CityLedger ledger = CityLedger.LastCounted(village);
 			return((ledger != null) ? ledger.Diet : StartingDiet);
+		}
+
+		/// <summary>
+		/// The days of feasts below which a city on the feast diet with no spice to make more goes over to the deer diet,
+		/// and the days of feasts and spice with which one on the deer diet goes back
+		/// </summary>
+		internal const float FeastsOutDays = 1f;
+		internal const float FeastsBackDays = 3f;
+
+		/// <summary>
+		/// Works out the diet a city goes on - from the feast diet to the deer diet once it has under FeastsOutDays days of
+		/// feasts left and no spice to make more, and back once its feasts and the spice for more come to FeastsBackDays
+		/// days, so it doesn't go back and forth between them
+		/// </summary>
+		/// <param name="diet">The diet it's on</param>
+		/// <param name="servings">The servings of its feasts, set out or not (see CityFeasts.ServingsIn)</param>
+		/// <param name="spice">The spice it has, one making a feast</param>
+		/// <param name="perDay">The servings its vikings eat in a day on the feast diet</param>
+		/// <returns>The diet</returns>
+		internal static Diet NextDiet(Diet diet, int servings, int spice, int perDay)
+		{
+			if (diet == Diet.Feast)
+			{
+				return((spice <= 0 && servings < FeastsOutDays * perDay) ? Diet.Deer : Diet.Feast);
+			}
+			return((CityFeasts.ServingsIn(servings, spice) >= FeastsBackDays * perDay) ? Diet.Feast : Diet.Deer);
 		}
 
 		/// <summary>

@@ -220,8 +220,9 @@ namespace VikingVillages
 		/// <summary>
 		/// Each building's chests' starting items in order, by its design's file name. The barracks, taverns and houses
 		/// start with 3 days of food and mead for those who live there, and the Cookhouse's and Bakery's chests of food
-		/// with 3 days more for those outside the barracks, and the deer meat stockpile (see StartingDeerMeat), far short of full, so the Chef and Baker have cooking to do
-		/// from the start - about 4 days of meals in all, past the 3 a city needs for enough food (see CityFood)
+		/// with 3 days more for those outside the barracks, 3 days of feasts for the whole city and the deer meat stockpile
+		/// (see StartingDeerMeat), far short of full, so the Chef and Baker have cooking to do from the start - past the 3
+		/// days of meals a city needs for enough food (see CityFood)
 		/// </summary>
 		internal static readonly Dictionary<string, Entry[][]> Buildings = new Dictionary<string, Entry[][]>(System.StringComparer.OrdinalIgnoreCase)
 		{
@@ -230,7 +231,7 @@ namespace VikingVillages
 				{
 					new[] { S("Cloudberry", 2) },
 					new[] { S("BarleyFlour", 2) },
-					new Entry[0],
+					new[] { N(CityFeasts.Item, CityFeasts.StartingFeasts) },
 					new[] { F("Bread", OthersPCs, OthersNPCs) },
 					new[] { N("Wood", 50) },
 					WithHouseFood(N(CityFeasts.TrayPrefab, 1), N(CapPrefab, 2), N(TankardPrefab, 2)),

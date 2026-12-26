@@ -1216,7 +1216,7 @@ namespace VikingVillages.Tests
 		/// <param name="stocked">How many of its chests start with something</param>
 		/// <param name="first">What its first chest that starts with something starts with</param>
 		[Theory]
-		[InlineData("Bakery", 6, "Cloudberry")]
+		[InlineData("Bakery", 7, "Cloudberry")]
 		[InlineData("Cookhouse", 7, "Onion")]
 		[InlineData("Farmhouse", 8, "Onion")]
 		[InlineData("Storage_Hall", 6, "Wood")]

@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Kriona.Shared;
 using Kriona.Vikings;
 
 namespace VikingVillages
@@ -78,7 +79,8 @@ namespace VikingVillages
 				CityLedger.Add(ledger.HeldBack, held.Key, held.Value);
 			}
 			CityLedger.Add(ledger.HeldBack, CityFood.Cloudberry, CityChests.BakeryCloudberries);
-			CityFood.CountDiets(village.Zdo.GetInt(CityAnchor.NPCsKey, CityBuilder.NPCs) > CityBuilder.NPCs, out int dietPCs, out int _);
+			CityFood.CountDiets(village.Zdo.GetInt(CityAnchor.NPCsKey, CityBuilder.NPCs) > CityBuilder.NPCs, out int dietPCs, out int dietNPCs);
+			CountDiet(village, chests, ledger, servings, dietPCs, dietNPCs);
 			CityLedger.Add(ledger.HeldBack, CityFood.CookedDeerMeat, CityFood.DeerMeatKept(ledger.Diet, ((previous != null) ? previous.Food : CityFood.Level.Enough), dietPCs));
 			foreach (string plant in CityNeeds.Foraged)
 			{
@@ -97,6 +99,36 @@ namespace VikingVillages
 				ledger.FoodCount = previous.FoodCount;
 			}
 			return(ledger);
+		}
+
+		/// <summary>
+		/// Works out the diet a city goes on by its feasts and spice (see CityFood.NextDiet), ahead of anything counted by
+		/// the diet - once all of its feasts are loaded, so one still loading doesn't pass for one that has run out
+		/// </summary>
+		/// <param name="village">The city</param>
+		/// <param name="chests">Its loaded chests</param>
+		/// <param name="ledger">The ledger, with its items counted and the diet the city is on, which is set to the
+		/// next</param>
+		/// <param name="servings">The servings of its feasts, set out or not</param>
+		/// <param name="pcs">How many of its vikings are on the PC vikings' diet</param>
+		/// <param name="npcs">How many are on the NPC vikings' diet</param>
+		private static void CountDiet(Village village, List<Container> chests, CityLedger ledger, int servings, int pcs, int npcs)
+		{
+			if (!CityFeasts.Loaded(village, chests))
+			{
+				return;
+			}
+			float dayLength = ((EnvMan.instance != null) ? EnvMan.instance.m_dayLengthSec : 1800f);
+			int perDay = CityFood.Eaten(CityFood.PlainsFeast, 1f, pcs, npcs, dayLength, CityFood.BurnTime(CityFood.PlainsFeast), CityFood.Diet.Feast);
+			int spice = ledger.Total(ResourceBook.Spice);
+			CityFood.Diet next = ((perDay > 0) ? CityFood.NextDiet(ledger.Diet, servings, spice, perDay) : ledger.Diet);
+			if (next == ledger.Diet)
+			{
+				return;
+			}
+			ledger.Diet = next;
+			TestLog.Count("City", ((next == CityFood.Diet.Feast) ? "Changes to the feast diet" : "Changes to the deer diet"));
+			Plugin.Log.LogInfo("City: the city at " + Coords.Of(village.Farm) + " goes on the " + ((next == CityFood.Diet.Feast) ? "feast" : "deer") + " diet, with " + servings + " servings of its feasts, " + perDay + " eaten a day, and " + spice + " spice");
 		}
 
 		/// <summary>

@@ -9,19 +9,40 @@ A chest is named `Building:index`, in the order `CityChests.Roles` lists them.
 1. Farmers and Farm Guards grow onions, barley and flax on the two farms outside the gates. The harvest goes to the Farmhouse chests
 2. Farmers put barley in the farms' 10 windmills. The Baker empties them, and the flour goes to the Bakery's flour chest
 3. Lox come from the farms' pens, slaughtered by Farmers and Farm Guards, and from hunt quests. The meat goes to the Cookhouse's lox meat chest
-4. Cloudberries come from forage quests and go to the Bakery, for the NPC Vikings
+4. Cloudberries come from forage quests and go to the Bakery, for the NPC Vikings and the feasts
 5. The Chef fetches onions from the Farmhouse, cooks lox and deer meat, whichever the city has less of cooked first (`RawChests`), and makes onion soup
-6. The Baker makes bread
-7. The Chef and Baker deliver meals to the barracks, taverns and houses
-8. Vikings eat from the chests at home, or from any chest when home has nothing
+6. The Baker makes bread, lox meat pies and Plains feasts. A feast takes 3 bread, 2 pies, 5 cloudberries and 1 spice, and feeds 10
+7. The Chef and Baker deliver meals to the barracks, taverns and houses. The feasts are set out on the tables of the barracks and taverns
+8. Vikings eat from the chests at home, or from any chest when home has nothing, and a serving a day from a feast
 9. A Wandering Trader or Dvergr envoy gives the city their food when food is low, and the Merchant trades for meals at a Plains village
 
 | Diet | Foods |
 | --- | --- |
-| PC: PC Vikings and Farmers (`CityFood.OnPCDiet`) | Onion Soup, Cooked Lox Meat, Cooked Deer Meat - and the Dvergr foods ahead of these while there are any |
+| PC: PC Vikings and Farmers (`CityFood.OnPCDiet`) | Onion Soup, Cooked Lox Meat, and Plains Feast or Cooked Deer Meat by the city's diet - and the Dvergr foods ahead of these while there are any |
 | NPC: the other NPC Vikings | Onion Soup, Bread, Cloudberries |
 
-The PC diet's third food goes by the city's diet, kept in its ledger (`CityFood.Diet`). Every city is on the deer diet, and nothing switches one to the feast diet yet. On the feast diet the third food is the Plains feast. The city then keeps 5 cooked deer meat for each viking on the PC diet, not counted as food and eaten only while food is very low (`CityFood.DeerMeatKept`).
+The PC diet's third food goes by the city's diet, kept in its ledger (`CityFood.Diet`). A new city is on the feast diet.
+
+- **Feast diet:** the third food is the Plains feast. The city keeps 5 cooked deer meat for each viking on the PC diet, not counted as food and eaten only while food is very low (`CityFood.DeerMeatKept`)
+- **Deer diet:** the third food is cooked deer meat. The stockpile goes out to the households with the next delivery, due at once since they hold none. The Hunters go for deer until the pantry's raw deer meat is full
+
+The city changes diets each time its ledger is counted (`VillageLife.CountDiet`, `CityFood.NextDiet`):
+
+- To the deer diet with under a day of feasts left, 52 servings, and no spice
+- Back to the feast diet once its servings and those its spice will make come to 3 days, 156
+- Only while the Bakery's feast chest and every table a feast goes on are loaded (`CityFeasts.Loaded`)
+
+The Baker keeps making feasts on either diet, and they're set out only on the feast diet.
+
+### The Feasts
+
+The city's 52 Vikings on the PC diet eat about 5 feasts a day, a serving each.
+
+- 9 stand out at a time, 5 in the barracks and 2 in each tavern (`CityFeasts.Spots`). Any feast in the city's design is one but the Jarl's Mountains feast, which is never eaten or counted
+- The Maintenance Worker or their helper for the day sets a new one out where one is gone or eaten up, and the Baker does while neither is at work (`FeastServeJob`)
+- A viking eats in the building they live in while a feast there has servings left, and otherwise in the nearest building with any. They take from its most eaten feast, so only one in each building is part eaten (`CityFeasts.Pick`)
+- The food level counts the servings set out and 10 for each feast in the chests (`CityFeasts.ServingsIn`)
+- A player can't eat the city's feasts, take them from its chests or take them down (`CityFeastPatches`)
 
 A viking on the PC diet eats cloudberries only to fill a free place when none of its own food can (`FindFoodChest`).
 
@@ -49,7 +70,7 @@ Something a chest keeps by name goes only into the chests that name it, never in
 | Cookhouse:5 | Wood |
 | Bakery:0 | Cloudberries |
 | Bakery:1 | Barley Flour - the only chest that takes flour |
-| Bakery:2 | 100 spice for the feasts (see [Buying Spice](QUESTS.md#buying-spice) in QUESTS.md), and Lox Meat Pie, which no one makes - signed for the feasts |
+| Bakery:2 | 29 Plains feasts, 20 lox meat pies and 100 spice (see [Buying Spice](QUESTS.md#buying-spice) in QUESTS.md) |
 | Bakery:3 | Bread |
 | Bakery:4 | Wood, bread dough and unbaked pies |
 | Bakery:6 | 40 lox meat for the pies |
@@ -68,8 +89,8 @@ The food level, lox meat needed and forage room are read from the city's ledger 
 | A Harvest Festival's food (`CityFestival.HasFood`) | Each food of the two diets on its own, in the city's chests, carried and lying in it, from the ledger | 2 days of that food for all 63 Vikings (`CityFood.CountDiets`) | Whether the city can prepare for a Harvest Festival |
 | A cook's source chest room (`SourceRoom`, `CityWorkOrders.MakeRoom`) | Room in that one chest, less what's on the way | Anything above 0 | Whether the Chef or Baker makes a food. Their only "enough" |
 | The planting hold-back (`FieldHeld`, the city's from `CountReserve`) | What every spot of the fields takes to plant, whatever is growing on it | Onions or barley in usable chests (`Stored`) and other vikings' packs | Whether the Chef makes onion soup, and whether barley goes to the windmills |
-| Lox meat needed (`CityFood.LoxMeatNeeded`, counted by `CityFood.LoxMeatShort`) | Raw lox meat in loaded chests | All of Cookhouse:3's room, about 1,600 | Slaughter |
-| Lox hunt need (`CityNeeds.Hunt`) | Raw lox meat in loaded chests, plus what quests out bring home | All of Cookhouse:3's room, about 1,600 | Hunt quests for lox |
+| Lox meat needed (`CityFood.LoxMeatNeeded`, counted by `CityFood.LoxMeatShort`) | Raw lox meat in loaded chests | All of Cookhouse:3's room, 640 | Slaughter |
+| Lox hunt need (`CityNeeds.Hunt`) | Raw lox meat in loaded chests, plus what quests out bring home | All of Cookhouse:3's room, 640 | Hunt quests for lox |
 | Deer hunt need (`CityNeeds.HuntDeer`) | Raw deer meat in chests, carried and lying in the city, plus what quests out bring home. On the feast diet, the cooked deer meat too, but not what's been delivered | The pantry's 200 raw, or on the feast diet, the emergency stockpile of 5 for each viking on the PC diet (`CityFood.DeerMeatWanted`) | Hunt quests for deer |
 | Forage room (`CityNeeds.Forage`) | Chests, carried and lying in the city, less what the delivery chests hold, plus what quests out bring home | The room of the chests keeping it, leaving out the delivery chests (`CityNeeds.KeptLimit`) | Forage quests |
 | Barley to buy (`FoodTrade.BarleyToBuy`, from `VillageQuests.BarleyChoice`) | Barley in chests, carried and lying in the city, plus what quests out bring home | The planting hold-back's barley, short by at least 50, up to what the coins pay for at 2 each and, as they set out, what the two going can carry | Buy barley quests (see [Buying Barley](QUESTS.md#buying-barley) in QUESTS.md) |
@@ -154,7 +175,7 @@ A Farmer or Farm Guard slaughters a lox when all of these hold (`FindCitySlaught
 - the Farmer or Farm Guard isn't wounded themselves. A wounded viking rests by the fire first. The lox's own health doesn't matter
 - no one else is slaughtering
 - the hunting share isn't used up (1 in 5 vikings)
-- lox meat is needed: the loaded chests hold less raw lox meat than Cookhouse:3's room, about 1,200
+- lox meat is needed: the loaded chests hold less raw lox meat than Cookhouse:3's room, 640
 - it can get the butcher knife
 
 ### Working Late
@@ -241,7 +262,7 @@ The Baker keeps the Chef's hours.
 Its chores, in order:
 1. **Deliver**, the same as the Chef
 2. **Cook** at the Bakery's three ovens, all in one round (`CookTogether`): unbaked pies before dough (`RawBestFirst`) from a usable chest, in the ovens that are lit. Between rounds, once no delivery is due, the Baker fuels the emptiest oven down to half (`FindCookBreakWork`)
-3. **A side meal** while the ovens bake: bread dough or unbaked pies from chests within 15m of the oven. Every Bakery chest is 6-8m from the ovens, so that's Bakery:1's flour and Bakery:5's lox meat
+3. **A side meal** while the ovens bake: feasts, bread dough or unbaked pies from chests within 15m of the oven. Every Bakery chest is 6-8m from the ovens, so that's Bakery:1's flour and Bakery:5's lox meat
 4. **The flour run**, when flour is under 10
 5. **A meal** from any usable chest, which can reach the Cookhouse's lox meat about 50m away
 6. **The mill chore**, which also fuels the emptiest oven once it's down to half. Only the Baker does (`FindOvenFuelWork`)
@@ -413,7 +434,7 @@ Marked **(guess)** where the code reading doesn't settle the effect, **Fixed** w
 
 13. **Fixed: the Baker couldn't reach lox meat.** Bakery:5 now keeps 40 lox meat, enough for two batches of 10 pies, and starts with it. The Maintenance Worker keeps it stocked from Cookhouse:3, and the Chef doesn't cook it (see [The Baker](#the-baker)). It's within 15m of the oven, so the Baker's side meal can make pies. The rule: the Baker has lox meat for pies 10 at a time. In Plains-22 no Bakery chest kept any, so the Baker made pies only from a meal after the oven work ended, which bread kept going all day. Plains-22: pies fell from 275 to 19, and "LoxPie: short of LoxMeat" came up 253 times, while lox meat in the city rose from 40 to 508 **(guess at where those 508 sat)**
 
-14. **Settled: lox meat "needed" counts only raw meat.** CITIES.md has the Hunters stockpile lox meat until there's enough to fill its chest, however much food is made from it. The code does the same: it counts raw lox meat in loaded chests against about 1,200 (`CityFood.LoxMeatShort`), whatever the cooked meat, pies and food level. Hunting and slaughter stop once 1,200 raw meat sits anywhere, even where the cooks don't reach it
+14. **Settled: lox meat "needed" counts only raw meat.** CITIES.md has the Hunters stockpile lox meat until there's enough to fill its chest, however much food is made from it. The code does the same: it counts raw lox meat in loaded chests against 640 (`CityFood.LoxMeatShort`), whatever the cooked meat, pies and food level. Hunting and slaughter stop once 640 raw meat sits anywhere, even where the cooks don't reach it
 
 15. **The Chef's regular farm fetch is nearly always onions.** Partly fixed: the fetch goes for lox meat when the onions can't be fetched, as when Cookhouse:0 is full, the farm has none to spare or the Maintenance Worker holds the onion order (`FindFetchWork`). The Maintenance Worker fetches lox meat too. Onions still come first otherwise. Plains-22 fetched 1,395 onions and no lox meat. Little lox meat sits in Farmhouse:9 anyway, so the effect is small **(guess)**
 

@@ -12,7 +12,7 @@ Jobs that meet also have their own rules:
 - The planting hold-back counting what Farmers carry
 - The Chef's farm fetch leaving the planting onions
 - Hand-overs between Vikings, by RPC across games
-- The Baker keeping back the lox meat pies' cloudberries from deliveries
+- The Baker keeping back the feasts' cloudberries from deliveries
 - The forage room and the Merchant's buying leaving out the households' chests
 - Work claims, so two Vikings don't take the same work
 
@@ -45,12 +45,14 @@ It counts:
 - How much of each foraged plant and of wood its chests keep, how much deer meat its Hunters keep it stocked with, and how much lox meat it's short
 - What the orders are worked out from: the room for each food and mead, how far each household is below 3 days of each for those who live there, what the farm can spare, the lox meat the Bakery is short of and the spots to plant
 - The food level, with its meals, days and PC and NPC Vikings (see `CityFood.Of`)
+- The servings of its feasts, and by them and its spice, the diet it's on (see [CITYFOOD.md](CITYFOOD.md#the-chain-at-a-glance))
 
 It's written to the anchor's ZDO, so every game reads the same counts. It's written when its counts change, and at least every 20 seconds. A game reads its own count when the anchor's is missing or more than a minute old.
 
 These go by the ledger:
 
 - The food level
+- What those on the PC Vikings' diet eat, a feast or cooked deer meat
 - The [work orders](#work-orders)
 - Whether the Hunters are needed for lox or deer meat, and how they split between the two, and the [quests](#quests) for food and wood
 - The cloudberries the deliveries and the Brewer leave in the Bakery
