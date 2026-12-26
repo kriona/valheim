@@ -55,6 +55,7 @@ Let go of everything in the air and she hovers. Jump and attacking never get you
 - `fv_spawnvalkyrie [color] [amount]` spawns a valkyrie in the color named, and `spawn VikingValkyrie` one in a random color (see [Console Commands](#console-commands))
 - The `tame` command befriends her
 - The valkyrie at the end of the game is already befriended, so you can talk to her and fly her. If she dies, another takes her place
+- Once she's landed, a marker on the map shows where the valkyrie from the end of the game is at all times, except while you ride her
 - With Viking Villages, a traveling Viking from the Mistlands sometimes flies in on one (see [With Viking Villages](#with-viking-villages))
 - Each valkyrie is one of eight colors, picked at random as she's first spawned, each as likely: red, white, yellow, sky blue, pink, black, purple or orange, with every red of her body - the markings on her feathers and the rest - painted over in it
 - The game's own valkyries come in the same random colors: the one who brings you to the world, and the one at the end of the game, who keeps hers. The Fallen Valkyrie stays as she is
@@ -263,10 +264,11 @@ Any version of Flight of the Valkyrie works with any version of Zombie Apocalyps
 
 ## Configuration
 
-`BepInEx\config\kriona.FlightOfTheValkyrie.cfg` is created on first run. In multiplayer, every player uses the server's settings while connected to it.
+`BepInEx\config\kriona.FlightOfTheValkyrie.cfg` is created on first run. In multiplayer, every player uses the server's settings while connected to it, except `MapMarker`, which each player sets for themselves.
 
 - `Enabled` - `false` disables this mod. The valkyries are kept hidden in the world until the mod is re-enabled. On a server, everyone uses the server's setting. Joining a server that has it on while you have it off asks whether to turn it on - **Yes** sets `Enabled = true` in your file, **Only For This Connection** turns it on until you leave the server and leaves your file as it is, and **No** goes back to the main menu - and turning it off while you're on that server takes you back to the main menu (default `true`)
 - `FastTravel` - lets you [fast travel](#fast-travel) while flying on a valkyrie (default `true`)
+- `MapMarker` - shows where the valkyrie from the end of the game is on the map (default `true`)
 
 ## Installation
 

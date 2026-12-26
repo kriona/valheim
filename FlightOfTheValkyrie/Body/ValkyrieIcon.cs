@@ -1,11 +1,13 @@
+using System.Collections.Generic;
 using Kriona.Shared;
 using UnityEngine;
 
 namespace FlightOfTheValkyrie
 {
 	/// <summary>
-	/// A valkyrie's icon for the mount panel - a portrait of her head and shoulders, taken once from a copy of her own
-	/// model the first time it's needed, since the game has no picture of her
+	/// A valkyrie's icon for the mount panel and the map (see ValkyrieMarker) - a portrait of her head and shoulders,
+	/// taken once in each color from a copy of her own model the first time it's needed, since the game has no picture of
+	/// her
 	/// </summary>
 	/// <remarks>
 	/// The copy is lit and seen alone, on a layer nothing else in the world is on, by a camera of its own, far from
@@ -34,26 +36,33 @@ namespace FlightOfTheValkyrie
 		internal const float Yaw = 25f;
 		internal const float Pitch = 10f;
 
-		private static Sprite icon;
-		private static bool tried;
+		/// <summary>
+		/// Her icon by her color's index, null for one that couldn't be taken
+		/// </summary>
+		private static readonly Dictionary<int, Sprite> icons = new Dictionary<int, Sprite>();
 
 		/// <summary>
-		/// Gets her icon, taking it the first time
+		/// Gets her icon in a color, taking it the first time
 		/// </summary>
+		/// <param name="color">The color's index - red for anything that isn't one</param>
 		/// <returns>The icon, or null when it couldn't be taken</returns>
-		public static Sprite Get()
+		public static Sprite Get(int color = ValkyrieColors.Red)
 		{
-			if (!tried)
+			if (!ValkyrieColors.IsColor(color))
 			{
-				tried = true;
+				color = ValkyrieColors.Red;
+			}
+			if (!icons.TryGetValue(color, out Sprite icon))
+			{
 				try
 				{
-					icon = Take();
+					icon = Take(color);
 				}
 				catch (System.Exception e)
 				{
 					Plugin.Log.LogWarning("Valkyrie: couldn't take her icon - " + e.Message);
 				}
+				icons[color] = icon;
 			}
 			return(icon);
 		}
@@ -61,8 +70,9 @@ namespace FlightOfTheValkyrie
 		/// <summary>
 		/// Takes her portrait from a copy of her prefab's model
 		/// </summary>
+		/// <param name="color">Her color's index</param>
 		/// <returns>The icon, or null when there's no model to take it from</returns>
-		private static Sprite Take()
+		private static Sprite Take(int color)
 		{
 			GameObject prefab = ((ZNetScene.instance != null) ? ZNetScene.instance.GetPrefab(ValkyriePrefab.PrefabName) : null);
 			ValkyrieModel source = ((prefab != null) ? prefab.GetComponentInChildren<ValkyrieModel>(true) : null);
@@ -85,6 +95,7 @@ namespace FlightOfTheValkyrie
 			try
 			{
 				Strip(model);
+				ValkyrieColors.Apply(model.transform, new Dictionary<Renderer, Material[]>(), color);
 				model.transform.SetParent(null, false);
 				model.transform.position = Studio;
 				model.transform.rotation = Quaternion.identity;

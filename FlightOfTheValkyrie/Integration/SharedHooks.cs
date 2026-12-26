@@ -21,4 +21,18 @@ namespace Kriona.Vikings
 			prefabs.Add(ValkyrieCorpse.PrefabName);
 		}
 	}
+
+	/// <summary>
+	/// What Flight of the Valkyrie forgets as it leaves a world
+	/// </summary>
+	internal static partial class ServerCheck
+	{
+		/// <summary>
+		/// Forgets where the valkyrie from the end of the game is (see ValkyrieMarker)
+		/// </summary>
+		static partial void OnLeave()
+		{
+			ValkyrieMarker.Forget();
+		}
+	}
 }

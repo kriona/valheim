@@ -30,8 +30,9 @@ namespace FlightOfTheValkyrie
 			VikingMod.Init(PluginGuid, PluginName, PluginVersion, Logger);
 			ModSwitch.Bind(Config, true);
 			FastTravel.Init(Config);
+			ValkyrieMarker.Init(Config);
 			watcher = new ConfigWatcher(Config, Logger, PluginName);
-			ConfigSync.Init(Config);
+			ConfigSync.Init(Config, ValkyrieMarker.SettingName);
 			KeyClaims.Add(ValkyriePackWindow.InventoryKey, ValkyriePackWindow.KeyTaken);
 			KeyClaims.Add(ValkyrieJourney.JourneyKey, ValkyrieJourney.KeyTaken);
 			ModSwitch.Start(PluginGuid, ValkyrieSwitch.Changed);
@@ -41,7 +42,8 @@ namespace FlightOfTheValkyrie
 		/// <summary>
 		/// Reads the config file again once it has been saved and shares or puts back the server's settings after a
 		/// change, and while the mod is on, opens and keeps up a valkyrie's pack (see ValkyriePackWindow), starts the
-		/// journey to Valhalla (see ValkyrieJourney) and flies a valkyrie across the main menu (see MenuFlyover)
+		/// journey to Valhalla (see ValkyrieJourney), marks the valkyrie from the end of the game on the map (see
+		/// ValkyrieMarker) and flies a valkyrie across the main menu (see MenuFlyover)
 		/// </summary>
 		private void Update()
 		{
@@ -53,6 +55,7 @@ namespace FlightOfTheValkyrie
 			}
 			ValkyriePackWindow.Update();
 			ValkyrieJourney.Update();
+			ValkyrieMarker.Update();
 			MenuFlyover.Update();
 		}
 

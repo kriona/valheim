@@ -104,12 +104,13 @@ namespace FlightOfTheValkyrie
 			}
 			valkyrie.SetTamed(true);
 			ZoneSystem.instance.SetGlobalKey(WorldKey);
+			ValkyrieMarker.Tell(zdo.m_uid);
 			return(true);
 		}
 
 		/// <summary>
 		/// Matches the global key to whether she's among a loaded world's objects, on the server - a world played without
-		/// the mod loses her but keeps the key
+		/// the mod loses her but keeps the key - and has her marker on the map follow her (see ValkyrieMarker)
 		/// </summary>
 		public static void Check()
 		{
@@ -123,6 +124,7 @@ namespace FlightOfTheValkyrie
 				if (zdo.GetPrefab() == ValkyriePrefab.PrefabHash && zdo.GetBool(EndingKey))
 				{
 					found = true;
+					ValkyrieMarker.Follow(zdo.m_uid);
 					break;
 				}
 			}
