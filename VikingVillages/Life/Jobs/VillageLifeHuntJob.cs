@@ -410,8 +410,8 @@ namespace VikingVillages
 			/// came away without the knife and has no silver weapon leaves the slaughter (see SlaughterWouldRise)
 			/// </summary>
 			/// <param name="dt">Seconds since the AI's last update</param>
-			/// <returns>True once it's gathered what dropped, there's no prey, it's hunted for HuntTime, it's dusk, or it
-			/// left the slaughter</returns>
+			/// <returns>True once it's gathered what dropped, there's no prey, it's hunted for HuntTime with no kill to
+			/// gather from, it's dusk, or it left the slaughter</returns>
 			private bool Hunt(float dt)
 			{
 				if (IsNight() || IsDusk())
@@ -456,7 +456,7 @@ namespace VikingVillages
 				{
 					return(Collect(dt));
 				}
-				if (Time.time >= giveUpAt)
+				if (Time.time >= giveUpAt && !HasKillToGather())
 				{
 					return(true);
 				}
@@ -562,6 +562,26 @@ namespace VikingVillages
 				life.ai.m_targetCreature = prey;
 				life.ai.SetAlerted(true);
 				return(false);
+			}
+
+			/// <summary>
+			/// Checks whether the prey the viking was after is down with its drops still to gather, which it does even when
+			/// the kill took it past HuntTime, since its AI fights without the job running - in a party, only the leader
+			/// gathers. A bird it's shooting isn't counted
+			/// </summary>
+			/// <returns>True when it is</returns>
+			private bool HasKillToGather()
+			{
+				if (birdId != ZDOID.None || (!engaged && !chasing))
+				{
+					return(false);
+				}
+				if (party == null)
+				{
+					return(prey == null || prey.IsDead());
+				}
+				party.Prune();
+				return(!party.GotAway && life == party.Leader && (party.Prey == null || party.Prey.IsDead()));
 			}
 
 			/// <summary>
