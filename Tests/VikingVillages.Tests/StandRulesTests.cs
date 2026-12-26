@@ -198,6 +198,32 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that the floor is looked for at each drop under a feast when only its table's top was found, leaving out
+		/// the heights of floors found already and never looking level with the feast
+		/// </summary>
+		[Fact]
+		public void FloorIsLookedForUnderATabletop()
+		{
+			float[] drops = { 0f, 1f, 2f, 3f };
+			Assert.Equal(new List<float> { 47.5f, 46.5f, 45.5f }, StandRules.LowerFloors(48.5f, drops, new List<float> { 48.7f }, 0.5f));
+			Assert.Equal(new List<float> { 46.5f, 45.5f }, StandRules.LowerFloors(48.5f, drops, new List<float> { 48.7f, 47.7f }, 0.5f));
+			Assert.Equal(new List<float> { 47.5f, 46.5f, 45.5f }, StandRules.LowerFloors(48.5f, drops, new List<float>(), 0.5f));
+		}
+
+		/// <summary>
+		/// Checks that a spot around a feast on a city barracks' long table, a meter under the feast, takes the floor just
+		/// past the table's edge as its own
+		/// </summary>
+		[Fact]
+		public void FloorBesideALongTableIsFoundFromUnderIt()
+		{
+			Vector3 feast = new Vector3(5779f, 48.5f, 2148.5f);
+			Vector3 floor = new Vector3(5779f, 47.7f, 2149.9f);
+			float height = StandRules.LowerFloors(feast.y, new[] { 0f, 1f }, new List<float> { 48.7f }, 0.5f)[0];
+			Assert.Contains(StandRules.RingSpots(feast, Vector3.forward, height), (Vector3 spot) => StandRules.OnFloor(spot, floor, 0.5f));
+		}
+
+		/// <summary>
 		/// Checks that a house's floor is the patch most samples lie on, even when the first sample is on a smaller one,
 		/// like the niche between a Cookhouse's hearths and its wall, and that no samples give no floor
 		/// </summary>

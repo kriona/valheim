@@ -194,6 +194,29 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Lists the heights under a thing its floor is looked for at besides the floors already found by it, as for a
+		/// feast on a table whose top is the only floor found
+		/// </summary>
+		/// <param name="height">The thing's height</param>
+		/// <param name="drops">How far below the thing to look, in meters, 0 for level with it</param>
+		/// <param name="found">The heights of the floors already found</param>
+		/// <param name="rise">How far above or below a height its floor can lie, in meters</param>
+		/// <returns>The heights below the thing with no floor found within the rise of them, in the drops' order</returns>
+		internal static List<float> LowerFloors(float height, float[] drops, List<float> found, float rise)
+		{
+			List<float> lower = new List<float>();
+			foreach (float drop in drops)
+			{
+				float floor = height - drop;
+				if (drop > 0f && !found.Exists((float other) => Mathf.Abs(other - floor) < rise))
+				{
+					lower.Add(floor);
+				}
+			}
+			return(lower);
+		}
+
+		/// <summary>
 		/// Turns a direction on the ground
 		/// </summary>
 		/// <param name="direction">The direction, flat</param>

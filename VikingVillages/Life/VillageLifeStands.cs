@@ -265,8 +265,9 @@ namespace VikingVillages
 			List<string> misses = ((TestLog.On || Player.m_debugMode) ? new List<string>() : null);
 			bool overFire = StandsOverFire(thing, key.Kind, at, reach, out Vector3 middle, out float flames);
 			List<Vector3> tried = new List<Vector3>();
+			List<float> floors = new List<float>();
 			int candidates = 0;
-			foreach (Vector3 candidate in StandCandidates(thing, key.Kind, at, overFire, middle, flames))
+			foreach (Vector3 candidate in StandCandidates(thing, key.Kind, at, overFire, middle, flames, floors))
 			{
 				candidates++;
 				if (!StandFloor(candidate, (overFire ? StandFireRise : StandRise), out Vector3 spot))
@@ -293,6 +294,10 @@ namespace VikingVillages
 					break;
 				}
 			}
+			if (look.Rank == StandRules.Rank.None && key.Kind != StandKind.Station && (!overFire || key.Kind == StandKind.Thing))
+			{
+				LookLower(look, thing, key.Kind, past, hasHouse, house, floors, tried, misses);
+			}
 			if (look.Rank == StandRules.Rank.None)
 			{
 				FallBackStand(look, thing, key.Kind, overFire, middle, flames);
@@ -315,6 +320,57 @@ namespace VikingVillages
 				LogStationBack(key.Id, thing, look.Spot, misses);
 			}
 			return(look);
+		}
+
+		/// <summary>
+		/// Looks for the spot to use a thing from on the floor under it, when no spot by the floors found nearest it
+		/// passed the tests - as for a feast on a long table, whose top has its own navmesh that hides the floor from a
+		/// look down through it. Only a spot that joins the floor of the thing's house, or outdoors the open ground, is
+		/// taken, never one reached from outside the house
+		/// </summary>
+		/// <param name="look">What the look found, given the spot</param>
+		/// <param name="thing">The thing</param>
+		/// <param name="kind">What kind of thing it is</param>
+		/// <param name="past">Cooking stations the viking reaches past, or null</param>
+		/// <param name="hasHouse">Whether the thing is in one of the village's houses</param>
+		/// <param name="house">The house</param>
+		/// <param name="floors">The heights of the floors already tried</param>
+		/// <param name="tried">The spots already tried, added to</param>
+		/// <param name="misses">Given what's wrong with each spot, for the log, or null</param>
+		private void LookLower(StandLook look, GameObject thing, StandKind kind, List<CookingStation> past, bool hasHouse, VillagePaths.House house, List<float> floors, List<Vector3> tried, List<string> misses)
+		{
+			Vector3 forward = Flat(thing.transform.forward);
+			foreach (float floor in StandRules.LowerFloors(look.At.y, ChestStandDrops, floors, StandRise))
+			{
+				foreach (Vector3 candidate in StandRules.RingSpots(look.At, forward, floor))
+				{
+					if (!StandFloor(candidate, StandRise, out Vector3 spot))
+					{
+						misses?.Add(Coords.Of(candidate, "F1") + " no floor");
+						continue;
+					}
+					if (!StandFitsChest(spot.y, look.At.y) || tried.Exists((Vector3 other) => Vector3.Distance(other, spot) < StandRules.SameSpot))
+					{
+						continue;
+					}
+					tried.Add(spot);
+					StandRules.Rank best = ((look.Rank > StandRules.Rank.LeavesHouse) ? look.Rank : StandRules.Rank.LeavesHouse);
+					StandRules.Rank rank = RankStand(spot, thing, kind, look.At, past, hasHouse, house, best, misses);
+					if (rank <= best)
+					{
+						continue;
+					}
+					look.AnyFloor = true;
+					look.Rank = rank;
+					look.Found = true;
+					look.Spot = spot;
+					look.Within = ArriveReach;
+					if (rank == StandRules.Rank.Good)
+					{
+						return;
+					}
+				}
+			}
 		}
 
 		/// <summary>
@@ -417,8 +473,9 @@ namespace VikingVillages
 		/// <param name="overFire">Whether it stands over a fire</param>
 		/// <param name="middle">The fire's middle</param>
 		/// <param name="flames">How far the fire's flames reach from its middle, in meters</param>
+		/// <param name="floors">Given the heights of the floors found nearest it, as they're found</param>
 		/// <returns>The spots</returns>
-		private IEnumerable<Vector3> StandCandidates(GameObject thing, StandKind kind, Vector3 at, bool overFire, Vector3 middle, float flames)
+		private IEnumerable<Vector3> StandCandidates(GameObject thing, StandKind kind, Vector3 at, bool overFire, Vector3 middle, float flames, List<float> floors)
 		{
 			if (overFire)
 			{
@@ -441,7 +498,6 @@ namespace VikingVillages
 				}
 				yield break;
 			}
-			List<float> floors = new List<float>();
 			foreach (float drop in ChestStandDrops)
 			{
 				if (!NavmeshPoints.FindValidPoint(out Vector3 nearest, at + Vector3.down * drop, ChestStandSearch, Pathfinding.AgentType.Humanoid) || !StandFitsChest(nearest.y, at.y))
