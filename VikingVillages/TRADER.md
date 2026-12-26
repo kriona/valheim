@@ -429,6 +429,8 @@ Every trader in a city, by the road or through the hub, also buys the city's foo
 
 Every trader in a city also buys its spare fine wood and core wood, a stack of 50 at a time for 2 coins each - a Meadows trader too, who doesn't trade them in a village.
 
+A trader buys at most 2 stacks of each item from the city in a visit. What you sell them has no limit and doesn't count toward it.
+
 ## The City's Merchant
 
 A [city's](CITIES.md#merchant) Merchant keeps a shop of their own, open all the time, in the same window as a wandering trader's wares:

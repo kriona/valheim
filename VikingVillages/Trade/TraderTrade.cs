@@ -267,6 +267,29 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Reads what a merchant has bought from the city it's visiting
+		/// </summary>
+		/// <param name="merchant">The merchant's ZDO</param>
+		/// <returns>How many of each item, by prefab</returns>
+		public static Dictionary<string, int> CityBoughtOf(ZDO merchant)
+		{
+			return(TraderStock.Read(merchant.GetString(Merchant.CityBoughtKey)));
+		}
+
+		/// <summary>
+		/// Adds to what a merchant has bought from the city it's visiting, on the client that owns it
+		/// </summary>
+		/// <param name="merchant">The merchant's ZDO, owned by this client</param>
+		/// <param name="prefab">The item's prefab</param>
+		/// <param name="count">How many more it bought</param>
+		public static void AddCityBought(ZDO merchant, string prefab, int count)
+		{
+			Dictionary<string, int> bought = CityBoughtOf(merchant);
+			bought[prefab] = (bought.TryGetValue(prefab, out int before) ? before : 0) + count;
+			merchant.Set(Merchant.CityBoughtKey, TraderStock.Write(bought));
+		}
+
+		/// <summary>
 		/// What one row of a merchant's wares trades - its item, the set one trade is for and its price, worked out from the
 		/// lists and the game's item (see TraderStock). The item is a copy with its prefab set, so checks that need the
 		/// prefab, like VikingFood.IsFood, work on it

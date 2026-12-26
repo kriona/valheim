@@ -155,6 +155,24 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// The most stacks of each item a wandering trader buys from a city in one visit, however many deals they strike
+		/// </summary>
+		internal const int VisitStacks = 2;
+
+		/// <summary>
+		/// Holds a sale to what the trader still buys of an item this visit (see VisitStacks), in whole sets
+		/// </summary>
+		/// <param name="count">How many the city would sell</param>
+		/// <param name="bought">How many the trader has bought from the city this visit</param>
+		/// <param name="maxStack">How many make a stack</param>
+		/// <param name="set">How many make a set</param>
+		/// <returns>How many</returns>
+		internal static int VisitSale(int count, int bought, int maxStack, int set)
+		{
+			return(WholeSets(System.Math.Min(count, VisitStacks * System.Math.Max(1, maxStack) - bought), set));
+		}
+
+		/// <summary>
 		/// Rounds a count down to whole sets
 		/// </summary>
 		/// <param name="count">The count</param>

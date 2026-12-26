@@ -38,7 +38,7 @@ namespace VikingVillages
 			{
 				return(null);
 			}
-			if (CitySales(chests, wares, out int earned).Count == 0 && CityBuys(chests, wares, merchant, earned).Count == 0)
+			if (CitySales(chests, wares, merchant, out int earned).Count == 0 && CityBuys(chests, wares, merchant, earned).Count == 0)
 			{
 				return(null);
 			}
@@ -49,14 +49,17 @@ namespace VikingVillages
 		/// Lists what the city sells the trader - its treasure but what its treasury keeps, its idols, surtling cores and
 		/// fuling totems, its excess, its fine wood and core wood past half their chests, the trophies it has no use for,
 		/// its barley and onions past half their chests, and its meals past half theirs while it has food enough, in whole
-		/// sets (see CityTraderDeal) - never gear, a circlet or belt, or coins (see KeepsAlways)
+		/// sets (see CityTraderDeal) - never gear, a circlet or belt, or coins (see KeepsAlways), and no more of each than
+		/// the trader still buys this visit (see CityTraderDeal.VisitSale)
 		/// </summary>
 		/// <param name="chests">The city's chests the Merchant may use</param>
 		/// <param name="wares">What the trader trades, by prefab</param>
+		/// <param name="merchant">The trader</param>
 		/// <param name="earned">Set to the coins it all brings in</param>
 		/// <returns>How many of each it sells, by prefab</returns>
-		private List<KeyValuePair<string, int>> CitySales(List<Container> chests, Dictionary<string, TraderTrade.Ware> wares, out int earned)
+		private List<KeyValuePair<string, int>> CitySales(List<Container> chests, Dictionary<string, TraderTrade.Ware> wares, IWares merchant, out int earned)
 		{
+			Dictionary<string, int> visitBought = TraderTrade.CityBoughtOf(merchant.WaresView().GetZDO());
 			List<KeyValuePair<string, int>> sales = new List<KeyValuePair<string, int>>();
 			earned = 0;
 			Dictionary<string, int> held = HeldWares(chests, wares);
@@ -113,6 +116,7 @@ namespace VikingVillages
 				{
 					count = CityTraderDeal.ExcessSale(pair.Key, pair.Value, ware.Item.m_shared.m_maxStackSize, ware.Set, woodKept);
 				}
+				count = CityTraderDeal.VisitSale(count, (visitBought.TryGetValue(pair.Key, out int already) ? already : 0), ware.Item.m_shared.m_maxStackSize, ware.Set);
 				if (count > 0)
 				{
 					sales.Add(new KeyValuePair<string, int>(pair.Key, count));
@@ -242,7 +246,7 @@ namespace VikingVillages
 			List<string> boughtParts = new List<string>();
 			List<string> missed = new List<string>();
 			int carriedOff = 0;
-			foreach (KeyValuePair<string, int> sale in CitySales(chests, wares, out int _))
+			foreach (KeyValuePair<string, int> sale in CitySales(chests, wares, merchant, out int _))
 			{
 				TraderTrade.Ware ware = wares[sale.Key];
 				if (!TakeFromChests(chests, sale.Key, sale.Value))
@@ -251,6 +255,7 @@ namespace VikingVillages
 					continue;
 				}
 				TraderTrade.ChangeStock(traderZdo, sale.Key, sale.Value);
+				TraderTrade.AddCityBought(traderZdo, sale.Key, sale.Value);
 				int price = sale.Value / Mathf.Max(1, ware.Set) * ware.Price;
 				earned += price;
 				sold += sale.Value;
@@ -325,7 +330,7 @@ namespace VikingVillages
 				wares[ware.Prefab] = ware;
 			}
 			List<Container> chests = UsableChests();
-			List<KeyValuePair<string, int>> sales = CitySales(chests, wares, out int earned);
+			List<KeyValuePair<string, int>> sales = CitySales(chests, wares, merchant, out int earned);
 			List<KeyValuePair<string, int>> buys = CityBuys(chests, wares, merchant, earned);
 			string selling = ((sales.Count > 0) ? "selling " + string.Join(", ", sales.ConvertAll((KeyValuePair<string, int> sale) => sale.Value + " " + sale.Key)) + " for " + earned + " coins" : "selling nothing");
 			string buying = ((buys.Count > 0) ? "buying " + string.Join(", ", buys.ConvertAll((KeyValuePair<string, int> buy) => buy.Value + " sets of " + buy.Key)) : "buying nothing");
