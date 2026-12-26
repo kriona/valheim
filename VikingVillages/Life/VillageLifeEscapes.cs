@@ -306,10 +306,9 @@ namespace VikingVillages
 		/// <summary>
 		/// Gets the viking out of the water when it stands about in it with no danger near - in the water at two checks
 		/// WaterCheckInterval apart, having moved less than WaterStillDistance between them, so one wading across a
-		/// stream on its way somewhere keeps going, and so does one resting before a swim (see RestBeforeSwim) - or when
-		/// it swims with less than WaterTiredShare of its stamina left and that won't get it across (see SwimsAcross).
-		/// It stops what it's doing and makes for the nearest dry ground, giving up for a while when it finds none or
-		/// can't get there
+		/// stream on its way somewhere keeps going, and so does one resting before a swim (see RestBeforeSwim). It stops
+		/// what it's doing and makes for the nearest dry ground, giving up for a while when it finds none or can't get
+		/// there. One tiring in a swim makes for ground sooner (see UpdateTiredSwim)
 		/// </summary>
 		/// <param name="dt">Seconds since the AI's last update</param>
 		/// <returns>True while it's getting out, so the AI's own update is skipped</returns>
@@ -329,10 +328,9 @@ namespace VikingVillages
 				nextWaterCheck = Time.time + WaterCheckInterval;
 				bool inWater = humanoid.InWater();
 				bool still = (wasInWater && inWater && Time.time >= bankRestUntil && Utils.DistanceXZ(transform.position, waterCheckAt) < WaterStillDistance);
-				bool tired = (humanoid.IsSwimming() && body.TiresSwimming() && body.Stamina() < body.MaxStamina() * WaterTiredShare && !SwimsAcross());
 				wasInWater = inWater;
 				waterCheckAt = transform.position;
-				if (!still && !tired)
+				if (!still)
 				{
 					return(false);
 				}
@@ -342,11 +340,7 @@ namespace VikingVillages
 					nextWaterCheck = Time.time + WaterGiveUpTime;
 					return(false);
 				}
-				if (tired)
-				{
-					TestLog.Count("Troubles", "swam for dry ground tiring");
-				}
-				Interrupt(tired ? "tiring in the water" : "standing in water");
+				Interrupt("standing in water");
 				gettingOutOfWater = true;
 				ResetStuck();
 			}
@@ -452,7 +446,9 @@ namespace VikingVillages
 				for (int i = 0; i < WaterExitDirections; i++)
 				{
 					Vector3 point = transform.position + Quaternion.Euler(0f, i * 360f / WaterExitDirections, 0f) * Vector3.forward * distance;
-					if (ZoneSystem.instance.GetGroundHeight(point) < water || !NavmeshPoints.FindValidPoint(out Vector3 valid, point, WaterExitStep / 2f, Pathfinding.AgentType.Humanoid))
+					// The navmesh is looked for at the ground's height, since a swimmer's own is well below the shore's
+					point.y = ZoneSystem.instance.GetGroundHeight(point);
+					if (point.y < water || !NavmeshPoints.FindValidPoint(out Vector3 valid, point, WaterExitStep / 2f, Pathfinding.AgentType.Humanoid))
 					{
 						continue;
 					}

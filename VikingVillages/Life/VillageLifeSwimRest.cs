@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Kriona.Ground;
 using Kriona.Shared;
 using UnityEngine;
 
@@ -6,8 +7,8 @@ namespace VikingVillages
 {
 	/// <summary>
 	/// The part of a viking's life that gets it across water without drowning - resting on the bank until it has the
-	/// stamina for the swim ahead, which running there may have used up, and knowing in the water whether what it has
-	/// left gets it across
+	/// stamina for the swim ahead, which running there may have used up, turning down one too far for it, knowing in the
+	/// water whether what it has left gets it across, and making for the nearest ground when it doesn't
 	/// </summary>
 	internal partial class VillageLife
 	{
@@ -48,16 +49,74 @@ namespace VikingVillages
 		private float bankSwimCost;
 
 		/// <summary>
-		/// Has the viking rest on the bank before a swim on its way until it has the stamina for it (see
-		/// StaminaRules.RestsBeforeSwim), for BankRestMost seconds at the most - but not with danger near or on fire
+		/// How near the end of its path has to be to where it's walking for the viking to turn down a swim on it, in
+		/// meters, since right after it turns to somewhere new its path is still the one to where it was going before
 		/// </summary>
-		/// <param name="target">Where it's walking to</param>
-		/// <returns>True while it rests</returns>
-		private bool RestBeforeSwim(Vector3 target)
+		private const float SwimPathEnd = 4f;
+
+		/// <summary>
+		/// Why turning down a swim says nothing about the thing across it, for the log and the totals (see Avoid), and the
+		/// frame the viking last gave up a walk at one in
+		/// </summary>
+		private const string SwimNotCounted = "a swim too far for the viking";
+		private int swimRefusedFrame = -1;
+
+		/// <summary>
+		/// Whether the viking set out on a swim its full stamina doesn't cover, since it's the only way home, and where to
+		/// - it only makes for ground nearer there as it tires, so it doesn't turn back over and over
+		/// </summary>
+		private bool swimsAnyway;
+		private Vector3 swimsAnywayTo;
+
+		/// <summary>
+		/// How far a viking tiring in a swim looks for ground it can stand on, in meters, seconds between checks whether
+		/// it's tiring, and between looks when it finds no ground, and seconds between lines about finding none
+		/// </summary>
+		private const float TiredSearch = 32f;
+		private const float TiredCheckInterval = 1f;
+		private const float TiredRetryTime = 3f;
+		private const float TiredLogInterval = 20f;
+
+		/// <summary>
+		/// Whether the viking is making for the nearest ground as it tires in a swim, where that is, when it next checks,
+		/// when it next logs finding none, and until when it rests ashore at the most, or below 0 while it doesn't, in
+		/// Time.time seconds
+		/// </summary>
+		private bool tiredSwim;
+		private Vector3 tiredGround;
+		private float nextTiredCheck;
+		private float nextTiredLog;
+		private float ashoreRestUntil = -1f;
+
+		/// <summary>
+		/// Ends the viking's rest on the bank, starting the check for standing about in water over, so the time it rested
+		/// in the shallows doesn't count (see UpdateOutOfWater)
+		/// </summary>
+		private void EndBankRest()
 		{
-			if (body == null || viking == null || !body.TiresSwimming() || humanoid.IsSwimming() || !viking.NoDangerNear() || humanoid.IsEncumbered() || humanoid.GetSEMan().HaveStatusEffect(SEMan.s_statusEffectBurning))
+			if (bankRestUntil >= 0f)
 			{
 				bankRestUntil = -1f;
+				wasInWater = false;
+			}
+		}
+
+		/// <summary>
+		/// Has the viking rest on the bank before a swim on its way until it has the stamina for it (see
+		/// StaminaRules.RestsBeforeSwim), for BankRestMost seconds at the most - but not with danger near or on fire. On a
+		/// job that takes it out of the village, it gives up the walk at a swim its full stamina doesn't cover (see
+		/// StaminaRules.SwimTooFar), and on any other walk, like the way home, it swims it all the same once it's rested
+		/// </summary>
+		/// <param name="target">Where it's walking to</param>
+		/// <param name="gaveUp">Whether it gave up the walk, with moveFailed set</param>
+		/// <returns>True while it rests, or when it gave up</returns>
+		private bool RestBeforeSwim(Vector3 target, out bool gaveUp)
+		{
+			gaveUp = false;
+			if (body == null || viking == null || !body.TiresSwimming() || humanoid.IsSwimming() || !viking.NoDangerNear() || humanoid.IsEncumbered() || humanoid.GetSEMan().HaveStatusEffect(SEMan.s_statusEffectBurning))
+			{
+				EndBankRest();
+				swimsAnyway = (swimsAnyway && humanoid.IsSwimming());
 				return(false);
 			}
 			if (bankRestUntil < 0f)
@@ -67,13 +126,32 @@ namespace VikingVillages
 					return(false);
 				}
 				nextBankLook = Time.time + BankLookInterval;
-				if (body.Stamina() >= body.MaxStamina() || ZoneSystem.instance == null || transform.position.y > ZoneSystem.instance.m_waterLevel + BankHeight)
+				swimsAnyway = false;
+				if (ZoneSystem.instance == null || transform.position.y > ZoneSystem.instance.m_waterLevel + BankHeight)
 				{
 					return(false);
 				}
 				float meters = SwimAhead(target);
+				if (meters <= 0f)
+				{
+					return(false);
+				}
 				bankSwimCost = StaminaRules.SwimCost(meters, body.SwimDrain(), humanoid.m_swimSpeed);
-				if (meters <= 0f || !StaminaRules.RestsBeforeSwim(body.Stamina(), body.MaxStamina(), bankSwimCost))
+				if (StaminaRules.SwimTooFar(bankSwimCost, body.MaxStamina()))
+				{
+					if (TurnsDownSwim(target))
+					{
+						ai.StopMoving();
+						moveFailed = true;
+						gaveUp = true;
+						swimRefusedFrame = Time.frameCount;
+						NoteSwimTurnedDown("gives up its walk to " + Coords.Of(target), meters, bankSwimCost);
+						return(true);
+					}
+					swimsAnyway = true;
+					swimsAnywayTo = target;
+				}
+				if (!StaminaRules.RestsBeforeSwim(body.Stamina(), body.MaxStamina(), bankSwimCost))
 				{
 					return(false);
 				}
@@ -86,7 +164,7 @@ namespace VikingVillages
 			}
 			if (Time.time >= bankRestUntil || !StaminaRules.RestsBeforeSwim(body.Stamina(), body.MaxStamina(), bankSwimCost))
 			{
-				bankRestUntil = -1f;
+				EndBankRest();
 				nextBankLook = Time.time + BankSetOffTime;
 				return(false);
 			}
@@ -94,6 +172,228 @@ namespace VikingVillages
 			ai.StopMoving();
 			ResetStuck();
 			return(true);
+		}
+
+		/// <summary>
+		/// Checks whether the viking turns down a swim too far for it on its way somewhere - on a job that takes it out of
+		/// the village, to somewhere out there, and never on its way back into the village or along a road to another
+		/// </summary>
+		/// <param name="target">Where it's walking to</param>
+		/// <returns>True when it does</returns>
+		private bool TurnsDownSwim(Vector3 target)
+		{
+			if (!tickingJob || job == null || village == null || road != Road.None || !job.Outing() || village.Contains(target))
+			{
+				return(false);
+			}
+			return(Utils.DistanceXZ(ai.m_path[ai.m_path.Count - 1], target) <= SwimPathEnd);
+		}
+
+		/// <summary>
+		/// Notes that the viking turned down a swim too far for it, in the log and the totals
+		/// </summary>
+		/// <param name="does">What it does about it, for the log</param>
+		/// <param name="meters">How far it would have to be able to swim, in meters</param>
+		/// <param name="cost">The stamina that takes</param>
+		private void NoteSwimTurnedDown(string does, float meters, float cost)
+		{
+			TestLog.Count("Travel", "turned down a swim too far");
+			if (TestLog.On || Player.m_debugMode)
+			{
+				Plugin.Log.LogInfo("Swim: " + LogName() + " at " + Coords.Of(transform.position) + " " + does + " - it would swim " + meters.ToString("F0") + "m, taking " + cost.ToString("F0") + " stamina of the " + body.MaxStamina().ToString("F0") + " it can have");
+			}
+		}
+
+		/// <summary>
+		/// Has the viking leave something alone for a while when getting to it takes a swim too far for it (see
+		/// StaminaRules.LongestSwim) - out and back for something out in the water. The path there is only searched for
+		/// when there's deep water straight between them, and a swim on a way around that is caught at the bank (see
+		/// RestBeforeSwim)
+		/// </summary>
+		/// <param name="view">The thing, which it has a whole way to</param>
+		/// <param name="stand">Where it stands to reach it</param>
+		/// <returns>True when it leaves it alone</returns>
+		private bool PassesOverForSwim(ZNetView view, Vector3 stand)
+		{
+			if (body == null || !body.TiresSwimming() || ZoneSystem.instance == null || Pathfinding.instance == null)
+			{
+				return(false);
+			}
+			Vector3 from = transform.position;
+			Vector3 to = stand;
+			from.y = ZoneSystem.instance.m_waterLevel;
+			to.y = from.y;
+			if (StaminaRules.LongestSwim(new List<Vector3> { from, to }, SwimLookStep, HasToSwim) <= 0f)
+			{
+				return(false);
+			}
+			List<Vector3> way = new List<Vector3>();
+			if (!Pathfinding.instance.GetPath(transform.position, stand, way, Pathfinding.AgentType.Humanoid, true, false, true))
+			{
+				return(false);
+			}
+			float meters = StaminaRules.LongestSwim(way, SwimLookStep, HasToSwim);
+			float cost = StaminaRules.SwimCost(meters, body.SwimDrain(), humanoid.m_swimSpeed);
+			if (!StaminaRules.SwimTooFar(cost, body.MaxStamina()))
+			{
+				return(false);
+			}
+			NoteSwimTurnedDown("passes over " + Utils.GetPrefabName(view.gameObject) + " at " + Coords.Of(view.transform.position), meters, cost);
+			Avoid(view, AvoidTime, SwimNotCounted);
+			return(true);
+		}
+
+		/// <summary>
+		/// Gets the viking out of a swim it's too tired for, whatever it's doing or running from - with less than
+		/// WaterTiredShare of its stamina left and that not enough to get across (see SwimsAcross), it drops what it's
+		/// doing and swims for the nearest ground it can stand on, in the shallows or on the shore. There it drops what
+		/// holds it back (see ShedsLoad) and rests (see RestAshore)
+		/// </summary>
+		/// <param name="dt">Seconds since the AI's last update</param>
+		/// <returns>True while it swims for ground or rests there, so the AI's own update is skipped</returns>
+		private bool UpdateTiredSwim(float dt)
+		{
+			if (attachPoint != null || body == null || !body.TiresSwimming())
+			{
+				tiredSwim = false;
+				ashoreRestUntil = -1f;
+				return(false);
+			}
+			if (ashoreRestUntil >= 0f)
+			{
+				return(RestAshore());
+			}
+			if (!tiredSwim)
+			{
+				if (!humanoid.IsSwimming() || Time.time < nextTiredCheck)
+				{
+					return(false);
+				}
+				nextTiredCheck = Time.time + TiredCheckInterval;
+				if (body.Stamina() >= body.MaxStamina() * WaterTiredShare || SwimsAcross())
+				{
+					return(false);
+				}
+				if (!FindStandingGround(out tiredGround))
+				{
+					nextTiredCheck = Time.time + TiredRetryTime;
+					NoteNoGround();
+					return(false);
+				}
+				TestLog.Count("Troubles", "swam for ground tiring");
+				if (TestLog.On || Player.m_debugMode)
+				{
+					Plugin.Log.LogInfo("Swim: " + LogName() + " tires at " + Coords.Of(transform.position) + " with " + body.Stamina().ToString("F0") + " of " + body.MaxStamina().ToString("F0") + " stamina, so it swims for ground at " + Coords.Of(tiredGround) + ", " + Utils.DistanceXZ(transform.position, tiredGround).ToString("F0") + "m off - " + LogDoing());
+				}
+				Interrupt("tiring in the water");
+				tiredSwim = true;
+				ResetStuck();
+			}
+			if (!humanoid.IsSwimming())
+			{
+				tiredSwim = false;
+				moveFailed = false;
+				nextBankLook = 0f;
+				if (ShedsLoad())
+				{
+					ShedLoad("a swim");
+				}
+				ashoreRestUntil = Time.time + BankRestMost;
+				return(RestAshore());
+			}
+			mover = "swimming for ground, tired";
+			if (Go(dt, tiredGround, 0.5f, false))
+			{
+				tiredSwim = false;
+				if (moveFailed)
+				{
+					moveFailed = false;
+					nextTiredCheck = Time.time + TiredRetryTime;
+				}
+				return(false);
+			}
+			return(true);
+		}
+
+		/// <summary>
+		/// Rests the viking where it came ashore from a swim it tired in, until it has all its stamina back or
+		/// BankRestMost seconds are up - not with an enemy after it, hurt in the last AttackedTime seconds, on fire, or
+		/// still held back by its load, when no stamina comes back
+		/// </summary>
+		/// <returns>True while it rests</returns>
+		private bool RestAshore()
+		{
+			bool attacked = (ai.m_targetCreature != null || ai.m_timeSinceHurt < AttackedTime || humanoid.GetSEMan().HaveStatusEffect(SEMan.s_statusEffectBurning));
+			if (attacked || Time.time >= ashoreRestUntil || body.Stamina() >= body.MaxStamina() || humanoid.IsSwimming() || humanoid.IsEncumbered())
+			{
+				ashoreRestUntil = -1f;
+				wasInWater = false;
+				return(false);
+			}
+			mover = "resting after a swim";
+			ai.StopMoving();
+			ResetStuck();
+			return(true);
+		}
+
+		/// <summary>
+		/// Notes that the viking found no ground to stand on as it tired in a swim, at most every TiredLogInterval
+		/// seconds
+		/// </summary>
+		private void NoteNoGround()
+		{
+			if (Time.time < nextTiredLog)
+			{
+				return;
+			}
+			nextTiredLog = Time.time + TiredLogInterval;
+			TestLog.Count("Troubles", "found no ground to stand on tiring in a swim");
+			if (TestLog.On || Player.m_debugMode)
+			{
+				Plugin.Log.LogInfo("Swim: " + LogName() + " tires at " + Coords.Of(transform.position) + " with " + body.Stamina().ToString("F0") + " of " + body.MaxStamina().ToString("F0") + " stamina and finds no ground to stand on within " + TiredSearch.ToString("F0") + "m" + (swimsAnyway ? " nearer where it's going" : "") + ", so it swims on - " + LogDoing());
+			}
+		}
+
+		/// <summary>
+		/// Finds the nearest ground within TiredSearch of the viking that it can swim to and stand on, dry or under water
+		/// shallow enough to wade, outside the pens - and nearer where it's going, when it set out on a swim its stamina
+		/// doesn't cover (see swimsAnyway)
+		/// </summary>
+		/// <param name="ground">The spot found</param>
+		/// <returns>False when there's none</returns>
+		private bool FindStandingGround(out Vector3 ground)
+		{
+			ground = Vector3.zero;
+			if (Pathfinding.instance == null || ZoneSystem.instance == null)
+			{
+				return(false);
+			}
+			float water = ZoneSystem.instance.m_waterLevel;
+			float toGo = Utils.DistanceXZ(transform.position, swimsAnywayTo);
+			for (float distance = WaterExitStep; distance <= TiredSearch; distance += WaterExitStep)
+			{
+				for (int i = 0; i < WaterExitDirections; i++)
+				{
+					Vector3 point = transform.position + Quaternion.Euler(0f, i * 360f / WaterExitDirections, 0f) * Vector3.forward * distance;
+					if (swimsAnyway && Utils.DistanceXZ(point, swimsAnywayTo) >= toGo)
+					{
+						continue;
+					}
+					// The navmesh lies on the water's surface over the shallows
+					point.y = water;
+					if (!ZoneSystem.instance.GetGroundHeight(point, out float height) || HasToSwim(point))
+					{
+						continue;
+					}
+					point.y = Mathf.Max(water, height);
+					if (NavmeshPoints.FindValidPoint(out Vector3 valid, point, WaterExitStep / 2f, Pathfinding.AgentType.Humanoid) && !HasToSwim(valid) && !Village.FencedIn(valid))
+					{
+						ground = valid;
+						return(true);
+					}
+				}
+			}
+			return(false);
 		}
 
 		/// <summary>
@@ -113,10 +413,11 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Measures the swim the viking's way starts with, within BankReach of it - along the path it's walking, and on
-		/// along its road when that's where the path leads, since a point of its road can lie in the middle of a lake
+		/// along its road when that's where the path leads, since a point of its road can lie in the middle of a lake. Off
+		/// a road, a path that ends out in the water counts out and back (see StaminaRules.SwimToCover)
 		/// </summary>
 		/// <param name="target">Where it's walking to</param>
-		/// <returns>How long the swim is, in meters, or 0 when there's none</returns>
+		/// <returns>How far it has to be able to swim, in meters, or 0 when there's no swim</returns>
 		private float SwimAhead(Vector3 target)
 		{
 			if (ai.m_path == null || ai.m_path.Count == 0 || ZoneSystem.instance == null)
@@ -134,7 +435,8 @@ namespace VikingVillages
 					way.Add(point);
 				}
 			}
-			return(StaminaRules.SwimAhead(way, SwimLookStep, BankReach, HasToSwim));
+			float meters = StaminaRules.SwimAhead(way, SwimLookStep, BankReach, HasToSwim, out bool endsInWater);
+			return(StaminaRules.SwimToCover(meters, endsInWater && road != Road.Travelling));
 		}
 
 		/// <summary>

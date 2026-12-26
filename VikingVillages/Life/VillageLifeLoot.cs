@@ -489,10 +489,16 @@ namespace VikingVillages
 				}
 				if (CanReach(entry.Value.transform.position, out stand, out string why, out bool noPath) || (noPath && (Village.FencedIn(stand) || PennedByPaths(stand))))
 				{
-					return(entry.Value);
+					if (!PassesOverForSwim(entry.Value, stand))
+					{
+						return(entry.Value);
+					}
 				}
-				Avoid(entry.Value);
-				DebugAvoid(entry.Value, why);
+				else
+				{
+					Avoid(entry.Value);
+					DebugAvoid(entry.Value, why);
+				}
 				if (++tries >= ReachTries)
 				{
 					break;

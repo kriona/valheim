@@ -1301,7 +1301,8 @@ namespace VikingVillages
 		/// <summary>
 		/// Walks the viking straight toward a spot, through the doors in its way - running when it asks to, when it's
 		/// away from home or on a trip to another village (see AwayFromHome), or when it's climbing a slope - and resting
-		/// on the bank before a swim it's too tired for (see RestBeforeSwim)
+		/// on the bank before a swim it's too tired for, or giving up at one too far for it on a job out of the village (see
+		/// RestBeforeSwim)
 		/// </summary>
 		/// <param name="dt">Seconds since the AI's last update</param>
 		/// <param name="target">The spot</param>
@@ -1314,9 +1315,13 @@ namespace VikingVillages
 			{
 				return(poisonGaveUp);
 			}
-			if (Sidestepping(target) || RestBeforeSwim(target))
+			if (Sidestepping(target))
 			{
 				return(false);
+			}
+			if (RestBeforeSwim(target, out bool swimGaveUp))
+			{
+				return(swimGaveUp);
 			}
 			run = (run || AwayFromHome() || RunsInRain() || (viking != null && viking.Climbing()));
 			// Something in a pen with no whole path to it is walked to by a side of its fence low enough to jump, rather

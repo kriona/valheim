@@ -59,15 +59,51 @@ namespace VikingVillages.Tests
 		public void MeasuresTheSwimAhead(float from, float to, float expected)
 		{
 			List<Vector3> way = new List<Vector3> { Vector3.zero, new Vector3(16f, 0f, 0f), new Vector3(60f, 0f, 0f) };
-			Assert.Equal(expected, StaminaRules.SwimAhead(way, 2f, 6f, (Vector3 spot) => spot.x > from + 0.01f && spot.x <= to + 0.01f), 2);
+			Assert.Equal(expected, StaminaRules.SwimAhead(way, 2f, 6f, (Vector3 spot) => spot.x > from + 0.01f && spot.x <= to + 0.01f, out bool endsInWater), 2);
+			Assert.False(endsInWater);
 		}
 
 		[Fact]
 		public void MeasuresOnlyTheFirstSwim()
 		{
 			List<Vector3> way = new List<Vector3> { Vector3.zero, new Vector3(40f, 0f, 0f) };
-			Assert.Equal(8f, StaminaRules.SwimAhead(way, 2f, 6f, (Vector3 spot) => spot.x < 8.01f || spot.x > 20f), 2);
-			Assert.Equal(0f, StaminaRules.SwimAhead(new List<Vector3> { Vector3.zero }, 2f, 6f, (Vector3 spot) => true), 2);
+			Assert.Equal(8f, StaminaRules.SwimAhead(way, 2f, 6f, (Vector3 spot) => spot.x < 8.01f || spot.x > 20f, out bool endsInWater), 2);
+			Assert.False(endsInWater);
+			Assert.Equal(0f, StaminaRules.SwimAhead(new List<Vector3> { Vector3.zero }, 2f, 6f, (Vector3 spot) => true, out endsInWater), 2);
+			Assert.False(endsInWater);
+		}
+
+		[Fact]
+		public void TellsASwimThatEndsInTheWater()
+		{
+			List<Vector3> way = new List<Vector3> { Vector3.zero, new Vector3(40f, 0f, 0f) };
+			Assert.Equal(36f, StaminaRules.SwimAhead(way, 2f, 6f, (Vector3 spot) => spot.x > 4.01f, out bool endsInWater), 2);
+			Assert.True(endsInWater);
+			Assert.Equal(72f, StaminaRules.SwimToCover(36f, true), 3);
+			Assert.Equal(36f, StaminaRules.SwimToCover(36f, false), 3);
+		}
+
+		[Fact]
+		public void LongestSwimCountsTheWayBackOnlyWhenItEndsInTheWater()
+		{
+			List<Vector3> way = new List<Vector3> { Vector3.zero, new Vector3(20f, 0f, 0f), new Vector3(60f, 0f, 0f) };
+			// Swims of 10 and 16 meters with ground after each
+			Assert.Equal(16f, StaminaRules.LongestSwim(way, 2f, (Vector3 spot) => (spot.x > 4.01f && spot.x < 14.01f) || (spot.x > 30.01f && spot.x < 46.01f)), 2);
+			// The last 10 meters end in the water, so they're swum out and back
+			Assert.Equal(20f, StaminaRules.LongestSwim(way, 2f, (Vector3 spot) => (spot.x > 30.01f && spot.x < 46.01f) || spot.x > 50.01f), 2);
+			Assert.Equal(0f, StaminaRules.LongestSwim(way, 2f, (Vector3 spot) => false), 2);
+		}
+
+		[Theory]
+		[InlineData(123f, 59f, true)]
+		[InlineData(94f, 55f, true)]
+		[InlineData(65f, 100f, false)]
+		[InlineData(80f, 100f, false)]
+		[InlineData(81f, 100f, true)]
+		[InlineData(0f, 50f, false)]
+		public void TurnsDownASwimPastItsFullStamina(float cost, float maxStamina, bool expected)
+		{
+			Assert.Equal(expected, StaminaRules.SwimTooFar(cost, maxStamina));
 		}
 	}
 }

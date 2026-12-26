@@ -476,6 +476,8 @@ Large walled towns in the Plains, each home to 63 Vikings. [CITIES.md](CITIES.md
 - It comes back the way yours does - 6 a second, up to 12 the less they have, starting a second after they last used any - but not in the middle of a swing
 - Swimming takes as much as it takes of yours, and with none left they drown, unless they have a stamina mead to drink (see [Meads](#meads))
 - A PC or NPC Viking too tired for a swim rests on the bank first, until they have a quarter more than it takes or are full, for up to 40 seconds. They don't stop to rest with danger near
+- On a job outside the village, they turn down a swim that takes more than 80% of their full stamina - there and back for something out in the water, one way to the far shore. On their way home they swim it anyway
+- Tiring on the way, they make for the nearest ground they can stand on (see [Get Out of the Water](JOBS.md#get-out-of-the-water) in JOBS.md)
 
 ### Gear
 

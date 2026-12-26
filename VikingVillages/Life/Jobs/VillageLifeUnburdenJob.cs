@@ -113,10 +113,23 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Drops what the viking can do without where it stands, the heaviest first, until it's no longer held back by
-		/// its load - in a fight, or running from one, when there's no time to put it in a chest
+		/// Checks whether the viking drops what holds it back where it stands when there's no time to put it in a chest -
+		/// all but a city's Merchant, who keeps what players traded them rather than leave it on the ground for a player to
+		/// pick up, unless it's what a piece they build back takes that holds them back
 		/// </summary>
-		private void ShedForFight()
+		/// <returns>True when it's held back by its load and drops it</returns>
+		private bool ShedsLoad()
+		{
+			return(body.IsEncumbered() && (!IsCityMerchant() || HaulsForRebuild()));
+		}
+
+		/// <summary>
+		/// Drops what the viking can do without where it stands, the heaviest first, until it's no longer held back by
+		/// its load - in a fight, running from one, or ashore from a swim it tired in, when there's no time to put it in a
+		/// chest
+		/// </summary>
+		/// <param name="what">What it's too heavily loaded for, for the log, like "a fight"</param>
+		private void ShedLoad(string what)
 		{
 			ItemDrop.ItemData spare = HeaviestSpare();
 			// At most a drop for each slot, so a stack that won't come out of the inventory can't hold it here
@@ -124,7 +137,7 @@ namespace VikingVillages
 			Inventory inventory = humanoid.GetInventory();
 			while (spare != null && drops < inventory.m_width * inventory.m_height && inventory.GetTotalWeight() > body.GetMaxCarryWeight())
 			{
-				DropSpare(spare);
+				DropSpare(spare, what);
 				drops++;
 				spare = HeaviestSpare();
 			}
@@ -135,12 +148,13 @@ namespace VikingVillages
 		/// Drops as many of an item as the viking has to shed where it stands, for a fellow with room to carry off
 		/// </summary>
 		/// <param name="item">The item</param>
-		private void DropSpare(ItemDrop.ItemData item)
+		/// <param name="what">What it's too heavily loaded for, for the log</param>
+		private void DropSpare(ItemDrop.ItemData item, string what = "a fight")
 		{
 			ItemDrop.ItemData copy = SpareCopy(item);
 			int amount = copy.m_stack;
 			humanoid.GetInventory().RemoveItem(item, amount);
-			Plugin.Log.LogInfo(LogName() + " put down " + ((amount > 1) ? amount + " " : "") + Localization.instance.Localize(copy.m_shared.m_name) + " - too heavily loaded for a fight");
+			Plugin.Log.LogInfo(LogName() + " put down " + ((amount > 1) ? amount + " " : "") + Localization.instance.Localize(copy.m_shared.m_name) + " - too heavily loaded for " + what);
 			ItemDrop.DropItem(copy, amount, transform.position + transform.forward * 0.6f + Vector3.up * 0.5f, Quaternion.Euler(0f, Random.Range(0f, 360f), 0f));
 		}
 

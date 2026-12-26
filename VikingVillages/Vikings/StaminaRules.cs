@@ -127,9 +127,11 @@ namespace VikingVillages
 		/// <param name="step">How far apart the way is looked at, in meters</param>
 		/// <param name="within">How far along the way the swim has to start to count, in meters</param>
 		/// <param name="deep">Checks whether a spot on the way has to be swum</param>
+		/// <param name="endsInWater">Whether the way ends before the swim does, out in the water</param>
 		/// <returns>How long the swim is, in meters, or 0 when none starts that near</returns>
-		internal static float SwimAhead(System.Collections.Generic.List<Vector3> points, float step, float within, System.Func<Vector3, bool> deep)
+		internal static float SwimAhead(System.Collections.Generic.List<Vector3> points, float step, float within, System.Func<Vector3, bool> deep, out bool endsInWater)
 		{
+			endsInWater = false;
 			float along = 0f;
 			float swum = 0f;
 			for (int i = 1; i < points.Count; i++)
@@ -155,7 +157,58 @@ namespace VikingVillages
 					}
 				}
 			}
+			endsInWater = (swum > 0f);
 			return(swum);
+		}
+
+		/// <summary>
+		/// Works out how far a viking has to be able to swim for a stretch of its way - out and back when the way ends in
+		/// the water, where there's no ground to rest on, and once over when it comes out the other side
+		/// </summary>
+		/// <param name="meters">How long the stretch is, in meters</param>
+		/// <param name="endsInWater">Whether the way ends in it</param>
+		/// <returns>The distance, in meters</returns>
+		internal static float SwimToCover(float meters, bool endsInWater)
+		{
+			return(endsInWater ? meters * 2f : meters);
+		}
+
+		/// <summary>
+		/// Works out how far a viking has to be able to swim at once along a whole way, resting on the ground between its
+		/// swims - the longest of them, with one the way ends in counted out and back (see SwimToCover)
+		/// </summary>
+		/// <param name="points">The points the way goes through, from where the viking is</param>
+		/// <param name="step">How far apart the way is looked at, in meters</param>
+		/// <param name="deep">Checks whether a spot on the way has to be swum</param>
+		/// <returns>The distance, in meters, or 0 when nothing on the way has to be swum</returns>
+		internal static float LongestSwim(System.Collections.Generic.List<Vector3> points, float step, System.Func<Vector3, bool> deep)
+		{
+			float longest = 0f;
+			float swum = 0f;
+			for (int i = 1; i < points.Count; i++)
+			{
+				float dx = points[i].x - points[i - 1].x;
+				float dz = points[i].z - points[i - 1].z;
+				float length = Mathf.Sqrt(dx * dx + dz * dz);
+				int steps = Mathf.CeilToInt(length / step);
+				for (int s = 1; s <= steps; s++)
+				{
+					swum = (deep(Vector3.Lerp(points[i - 1], points[i], (float)s / steps)) ? swum + length / steps : 0f);
+					longest = Mathf.Max(longest, swum);
+				}
+			}
+			return(Mathf.Max(longest, SwimToCover(swum, true)));
+		}
+
+		/// <summary>
+		/// Checks whether a swim is too far for a viking even with all its stamina, with some to spare (see SwimSpare)
+		/// </summary>
+		/// <param name="cost">The stamina the swim takes (see SwimCost)</param>
+		/// <param name="maxStamina">The most stamina it can have</param>
+		/// <returns>True when it is</returns>
+		internal static bool SwimTooFar(float cost, float maxStamina)
+		{
+			return(cost * SwimSpare > maxStamina);
 		}
 	}
 }

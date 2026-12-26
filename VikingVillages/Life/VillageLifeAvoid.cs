@@ -99,7 +99,7 @@ namespace VikingVillages
 			// A try that says nothing about the thing counts toward neither its village giving up on it nor its food being
 			// out of reach - and one where the navmesh by it isn't built yet, or not rebuilt since it dropped, is made
 			// again after NavmeshWait, before the game drops the tiles it poked
-			string notCounted = (TryNotCounted(view.transform.position) ?? DroppedBeforeNavmesh(view) ?? walkNotCounted);
+			string notCounted = (TryNotCounted(view.transform.position) ?? DroppedBeforeNavmesh(view) ?? walkNotCounted ?? ((swimRefusedFrame == Time.frameCount) ? SwimNotCounted : null));
 			bool navmeshDue = (notCounted == NavmeshNotBuilt || notCounted == NavmeshNotRebuilt);
 			list[thing] = Time.time + (navmeshDue ? Mathf.Min(seconds, NavmeshWait) : seconds);
 			string name = Utils.GetPrefabName(view.gameObject);

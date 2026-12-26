@@ -1632,8 +1632,8 @@ namespace VikingVillages
 		private const float WaterGiveUpTime = 20f;
 
 		/// <summary>
-		/// The share of its stamina a swimming viking has left when it makes for dry ground, wherever it was going (see
-		/// UpdateOutOfWater)
+		/// The share of its stamina a swimming viking has left when it makes for the nearest ground, wherever it was going
+		/// (see UpdateTiredSwim)
 		/// </summary>
 		private const float WaterTiredShare = 0.5f;
 
@@ -2629,13 +2629,18 @@ namespace VikingVillages
 			{
 				return(true);
 			}
-			Character target = ai.m_targetCreature;
-			// Held back by its load, it can't run or fight well, so it drops what it can do without first - all but a city's
-			// Merchant, who keeps what players traded them rather than leave it on the ground for a player to pick up, unless
-			// it's what a piece they build back takes that holds them back
-			if (body.IsEncumbered() && (target != null || fleeing || sheltering) && (!IsCityMerchant() || HaulsForRebuild()))
+			// Tiring in a swim comes ahead of running home and sheltering, which would keep it in the water until it drowned
+			bool tiredSwim = UpdateTiredSwim(dt);
+			partStart = PerfLog.Next(PerfLog.BeforeGroup, "tiring in a swim", partStart);
+			if (tiredSwim)
 			{
-				ShedForFight();
+				return(true);
+			}
+			Character target = ai.m_targetCreature;
+			// Held back by its load, it can't run or fight well, so it drops what it can do without first
+			if ((target != null || fleeing || sheltering) && ShedsLoad())
+			{
+				ShedLoad("a fight");
 			}
 			// An NPC viking runs inside from a fight, only fighting back with its knife when it's caught
 			if (Peaceful())

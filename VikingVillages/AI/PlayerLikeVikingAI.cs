@@ -105,13 +105,15 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Restarts the viking's day until it calms down when a player hurt it. A blow from a village's training dummy it
-		/// spars with is shrugged off - it doesn't take the dummy for an enemy or stop training (see VillageTraining)
+		/// spars with is shrugged off - it doesn't take the dummy for an enemy or stop training (see VillageTraining).
+		/// Drowning only costs it health - counted as an attack, it would have the viking run home across the water rather
+		/// than make for the nearest ground (see VillageLife.UpdateTiredSwim)
 		/// </summary>
 		/// <param name="damage">How much it was hurt</param>
 		/// <param name="attacker">Who hurt it, or null</param>
 		public override void OnDamaged(float damage, Character attacker)
 		{
-			if (VillageTraining.IsDummy(attacker))
+			if (VillageTraining.IsDummy(attacker) || (attacker == null && m_character is LivingVikingBody swimmer && swimmer.Drowning()))
 			{
 				return;
 			}
