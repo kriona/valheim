@@ -1,49 +1,230 @@
-# Vikings
+# Vikings and Dvergr
 
-There are four kinds of Viking across Viking Villages and Zombie Apocalypse. This compares them - each mod's README has the full details.
+This compares every kind of Viking and Dvergr across Viking Villages and Zombie Apocalypse - each mod's README has the full details.
 
-PC and NPC Vikings live in villages the way you live in the world. PC Vikings fight for their village and go adventuring for it, while NPC Vikings are its peaceful villagers, who keep out of fights and see to its chores. Dvergr Vikings work for the Dvergr, and zombie Vikings are the dead.
+- **PC Vikings** live in villages the way you live in the world. They fight for their village and go adventuring for it
+- **NPC Vikings** are a village's peaceful villagers, who keep out of fights and see to its chores
+- **Dvergr Vikings** are Vikings who work for the Dvergr
+- **Zombie Vikings** are the dead
+- **Game Dvergr** are the game's own rogues and mages
+- **PC and NPC Dvergr** will live in the Mistlands' cities. They're still being planned, so a blank cell is one to decide
 
-| | PC | NPC | Dvergr | Zombie |
-| --- | --- | --- | --- | --- |
-| Mod | Viking Villages | Viking Villages | Viking Villages | Zombie Apocalypse |
-| Where they're found | The Meadows' farms, in villages of their own, on the road between villages, and now and then visiting a village for the night as a traveler from a harder biome (see [EVENTS.md](EVENTS.md#traveling-viking)) | One in every five of a village's Vikings - its 5th, 10th and so on - and on the road between villages | The Dvergr's outposts in the Mistlands and their tower in the Ashlands, half of the Dvergr's patrols, and the Dvergr envoys to Mistlands and Ashlands villages | Spawned in the world - by day in the Dark Meadows, Ruin Black Forest, Swamp and Ashlands, at night everywhere - in abandoned houses, from draugr body piles and in raids. Also risen from your body, and from dead PC, NPC and Dvergr Vikings |
-| Console command | `spawn Viking` | `spawn NPCViking` | `spawn DvergrViking` | `spawn ZombieViking` |
-| Biome of their gear and stats | Their village's | Their village's | The Mistlands, or the Ashlands for those hired there | Where they spawn |
-| Can be starred | No | No | Yes - one star, as often as the game stars the Dvergr beside them | Yes - up to 1 by day and 2 at night, each star upgrading their gear a level |
-| Named | Yes | Yes | Yes | Only a risen PC, NPC or Dvergr Viking, who keeps their name, and a tombstone zombie, who has yours |
-| Shows as "Viking (?)" until they know you | Yes | Yes | Yes | No - a risen Viking shows their name to the players they knew, like Zombie Ragnar, and is plain Zombie Viking to anyone else |
-| Can be renamed (Shift+E, or the `AltKey` setting + E) | Only one living in a village you or another player started | Only one living in a village you or another player started | No | No |
-| Can be talked to (E) | Yes | Yes | Yes | No |
-| Greets you and passes on your news | Yes | Yes | Yes | No |
-| Inventory can be opened (I) | Yes, but not a traveler's | Yes | No | No |
-| Trades with you | No | Only a wandering trader (E) and a city's Merchant (E or T) (see [TRADER.md](TRADER.md)) | No | No |
-| Hostile to you | Only after you hurt one, until they've slept on it | Only after you hurt one, until they've slept on it | Only after you hurt one or a Dvergr, and they stay angry | Always |
-| Can be hurt with PvP off | No | No | Yes, but a Dvergr envoy's only when angry at you | Yes |
-| Killed by the console's kill commands | Only those angry at you, or all with PvP on | Only those angry at you, or all with PvP on | Yes, but a Dvergr envoy's only if angry at you or your PvP is on | Yes |
-| Fights | Goes after threats and comes to help those attacked | Never - runs inside a house, only fighting back with their knife when caught | Like the Dvergr | Always |
-| Keeps watch and guard | Yes | No - a raid or the night watch's alarm wakes them, and they stay up inside until the danger has passed | No | No |
-| Health and skills | Health from their food, and skills rolled from their biome's range | Health from their food, and skills rolled from their biome's range, but none in the skills they'd fight with, 1-5 in their fists and knife, and 20 more in Farming, Cooking, Crafting and Fishing - a city's only in their profession's work | A zombie Viking of their biome's health | Rolled from their biome's range, health multiplied by stars |
-| Skills rise as they're used | Yes | Yes | Yes | No |
-| Armor protects them | Fully | Fully | Fully | Half as well |
-| Gear | Always armor and a weapon, fully repaired | Their biome's clothes - a dress, tunic or harvest outfit, maybe a hat, and a cape where it's cold - and their biome's knife, but never another weapon or a shield, fully repaired | Their biome's gear, fully repaired | 65% armor and 85% a weapon, worn to 50-95% |
-| How fast they swing | As fast as you, stringing combos | As fast as you, with their knife | With a pause between swings | Every 2 seconds, as monsters do |
-| How hard they hit | Weapons and fists as hard as yours at their skill | Knife and fists as hard as yours at their skill | Weapons as hard as yours at their skill, and fists by their biome | Melee weapons harder than yours, by their biome - up to 1.8 times in the Swamp - bows as yours, and fists by their biome |
-| Hits on their village's livestock | Always critical, double damage, slaughtering with the village's butcher knife from the Mountains on | Always critical, double damage, slaughtering with the village's butcher knife from the Mountains on | No village of their own | No village of their own |
-| Light at night | A torch or Dverger circlet, and a wisp light in the Mistlands | A torch or Dverger circlet, and a wisp light in the Mistlands | A Dverger circlet, and a wisp light in the Mistlands | None |
-| Strength belt and Haldor's pockets | By their biome's odds, bought from Haldor for those without | By their biome's odds, but a village's PC Vikings have them first | None | None |
-| Sees 10 meters in the Mistlands' mist | Yes | Yes | Yes | Yes |
-| Takes fall damage | Yes | Yes | No | No, like the game's creatures |
-| Eats, rests and gets wet and cold | Yes | Yes | No | No |
-| Forsaken powers | Their biome's boss's and every earlier one's - Eikthyr's in the Meadows - learning and teaching others, used in fights and for work. A traveler knows, learns, uses and teaches none | None - they never learn, use or teach one, though one used beside them gives them its effect | Up to the Queen's, learning the ones they're given, used in fights and when badly hurt | 10% chance of their biome's boss's - Eikthyr's in the Meadows, Fader's in the Ashlands and the Deep North - the first time they spot an enemy - a tombstone zombie 50% of your last one - with a 30 second cooldown between zombies |
-| Quests | Every quest | Foraging, finding bees, selling treasure, buying from Haldor and trading for food | None | None |
-| Coins dropped on death | None | None | 100-140, multiplied by stars | By biome, multiplied by stars |
-| Gear dropped on death | Everything, in their tombstone | Everything, in their tombstone | Each piece 5%, at most 2 | Each piece 5%, at most 2 - a tombstone zombie drops everything |
-| Comes back after dying | No - a new Viking, with a new name and fresh skills, takes their place after a day, or three if a player killed them | No - the same as a PC Viking, the newcomer being whichever kind keeps one in five of the village's Vikings NPC Vikings | No - an outpost never hires again | No |
-| Rises as a zombie Viking (with Zombie Apocalypse) | Yes, with their looks, name, gear and skills, dropping their silver - their zombie leaves everything in a tombstone | Yes, with their looks, name, clothes, knife and skills - their zombie leaves everything in a tombstone | Yes, with their looks, name, gear and skills, dropping their silver | No |
-| Silver-lined weapons (with Zombie Apocalypse) | From the Mountains on, 25% of the time rising to always from the Ashlands | Never - only a knife | 75% of the time | Never - no spirit weapons or ammo |
-| Flees at dawn | No | No | No | Night spawns do |
-| Zombie looks - tint, red eyes, flies and a lurch | No | No | No | Yes |
+A guest is one who visits a village or city as an envoy, a traveler or a trader.
+
+- [At a Glance](#at-a-glance)
+- [Body and Health](#body-and-health)
+- [Gear](#gear)
+- [Fighting](#fighting)
+- [Daily Life](#daily-life)
+- [Work](#work)
+- [Getting Around](#getting-around)
+- [With You](#with-you)
+- [Death](#death)
+- [Eating](#eating)
+
+## At a Glance
+
+| | PC Viking | NPC Viking | Dvergr Viking | Zombie Viking | Game Dvergr | PC Dvergr | NPC Dvergr |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| From | Viking Villages | Viking Villages | Viking Villages | Zombie Apocalypse | The game | Viking Villages | Viking Villages |
+| Where they're found | Villages, and the road between them | Villages, and the road between them | The Dvergr's outposts, patrols and envoys | In the world, by biome and time of day | The Mistlands and the Ashlands | Mistlands cities | Mistlands cities |
+| Console command | `spawn Viking` | `spawn NPCViking` | `spawn DvergrViking` | `spawn ZombieViking` | `spawn Dverger` | `vv_spawnviking mistlands dvergr` | |
+| Biome of their gear and stats | Their village's | Their village's | The Mistlands, or the Ashlands for those hired there | Where they spawn | Their own | | |
+
+- **PC Vikings** are in the Meadows' farms and in villages of their own. Now and then one from a harder biome visits a village for the night as a traveler (see [EVENTS.md](EVENTS.md#traveling-viking))
+- **NPC Vikings** are one in every five of a village's Vikings - its 5th, 10th and so on
+- **Dvergr Vikings** are at the Dvergr's outposts in the Mistlands and their tower in the Ashlands, with half of the Dvergr's patrols, and with the Dvergr envoys to Mistlands and Ashlands villages
+- **Zombie Vikings** spawn by day in the Dark Meadows, Ruin Black Forest, Swamp and Ashlands, and at night everywhere. They're also in abandoned houses, from draugr body piles and in raids, and rise from your body and from dead PC, NPC and Dvergr Vikings
+
+## Body and Health
+
+| | PC Viking | NPC Viking | Dvergr Viking | Zombie Viking | Game Dvergr | PC Dvergr | NPC Dvergr |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Set health, whatever they eat | ❌ | ❌ | ✅ By biome and stars | ✅ By biome and stars | ✅ 350, or 1,000 in the Ashlands | ✅ | ✅ |
+| Max health comes from food | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
+| Heals slowly without food - all their health in an hour | ✅ | ✅ | ✅ | ✅ | ✅ | | |
+| Can be starred | ❌ | ❌ | ✅ 1 star | ✅ Up to 2 stars | ✅ | | |
+| Has skills | ✅ | ✅ | ✅ | ✅ | ❌ | ❌ | ❌ |
+| Skills rise with use | ✅ | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ |
+| Uses stamina | ✅ | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ |
+| Drowns when tired | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
+| Takes fall damage | ✅ | ✅ | ❌ | ❌ | ❌ | | |
+| Gets wet and cold | ✅ | ✅ | ❌ | ❌ | ❌ | | |
+| Gets the rested bonus | ✅ | ✅ | ❌ | ❌ | ❌ | | |
+| Slowed by carrying too much | ✅ | ✅ | ❌ | ❌ | ❌ | | |
+| Runs as fast as you | ✅ | ✅ | ✅ | ✅ Faster at night | ✅ Rogues. Mages are slower, at 4 m/s | | |
+| Immune to spirit damage | ✅ | ✅ | ✅ | ❌ | ✅ | | |
+| Resists fire and frost without gear | ❌ | ❌ | ❌ | ❌ | Mages only | | |
+| Sees only 10 meters in the mist | ✅ | ✅ | ✅ | ✅ | ✅ | | |
+| Zombie looks - tint, red eyes, flies and a lurch | ❌ | ❌ | ❌ | ✅ | ❌ | | |
+
+- **Skills:** every Viking's are rolled from their biome's range. NPC Vikings have none in the skills they'd fight with, 1-5 in their fists and knife, and 20 more in Farming, Cooking, Crafting and Fishing - a city's only in their profession's work
+- **Dvergr Vikings' health** is a zombie Viking's of their biome
+- **Stars:** a Dvergr Viking has one as often as the game stars the Dvergr beside them. A zombie Viking has up to 1 by day and 2 at night, each star raising their health and upgrading their gear a level
+
+## Gear
+
+| | PC Viking | NPC Viking | Dvergr Viking | Zombie Viking | Game Dvergr | PC Dvergr | NPC Dvergr |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Wears armor that protects them | ✅ | ❌ Only clothes | ✅ | ✅ Half as well | ❌ Their suit is only for looks | ❌ | ❌ |
+| Armor or clothes wear down | ✅ | ✅ | ✅ | ✅ | ❌ | ❌ | ❌ |
+| Wears a cape in their city's color | ✅ | ✅ | ❌ | ❌ | ❌ | | |
+| Uses the weapons you can use | ✅ | Only a knife | ✅ | ✅ | ❌ They have their own | | |
+| Uses a shield | ✅ | ❌ | ✅ | ✅ | ❌ | | |
+| Casts magic | Only Elsa | Only Elsa | ❌ | ❌ | Mages only | | |
+| Uses up arrows or bolts | ✅ | ❌ | ✅ | ✅ | ❌ | | |
+| Weapons wear down | ✅ | ✅ | ✅ | ✅ | ❌ | ❌ | ❌ |
+| Starts with fully repaired gear | ✅ | ✅ | ✅ | ❌ Worn to 50-95% | ✅ | | |
+| Repairs their gear | ✅ | ✅ | ❌ | ❌ | ❌ | Weapons ❌, tools ? | Weapons ❌, tools ? |
+| Takes up better gear they find | ✅ | Only a knife or belt | ❌ | ❌ | ❌ | | |
+| Crafts and upgrades their gear | ✅ | ❌ | ❌ | ❌ | ❌ | | |
+| Silver-lined weapons (with Zombie Apocalypse) | ✅ From the Mountains on | ❌ | ✅ | ❌ | ❌ | | |
+| Wears an adrenaline trinket | ✅ | ❌ | ✅ | ❌ | ❌ | | |
+| Wears a strength belt | ✅ | ✅ | ❌ | ❌ | ❌ | | |
+| Has wider and deeper pockets | ✅ | ✅ | ❌ | ❌ | ❌ | | |
+| Carries a light at night | ✅ Torch or circlet | ✅ Torch | ✅ Circlet | ❌ | ❌ | | |
+| Carries a wisp light in the Mistlands | ✅ | ✅ | ✅ | ❌ | ❌ | | |
+| Puts their weapon on their back when it's quiet | ✅ | ✅ | Only in cities | ❌ | Only in villages and cities | | |
+
+- **What they start with:** PC and Dvergr Vikings always have armor and a weapon. Zombie Vikings wear armor 65% of the time and have a weapon 85% of the time
+- **NPC Vikings' clothes** are their biome's - a dress, tunic or harvest outfit, maybe a hat, and a cape where it's cold. They carry their biome's knife, and never another weapon or a shield
+- **Lights:** in a city, the Jarl has a circlet and the other NPC Vikings have no light
+- **Strength belts and Haldor's pockets** go by their biome's odds, but a village's PC Vikings have them first. Haldor sells them to PC Vikings without them
+- **Silver-lined weapons:** 25% of PC Vikings' from the Mountains, rising to all of them from the Ashlands on, and Dvergr Vikings' by the same odds - 75% in the Mistlands. Zombie Vikings never have spirit weapons or ammo
+
+## Fighting
+
+| | PC Viking | NPC Viking | Dvergr Viking | Zombie Viking | Game Dvergr | PC Dvergr | NPC Dvergr |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Fights | ✅ | Only when caught | ✅ | ✅ | ✅ | | |
+| Hits harder with higher skill | ✅ | ✅ | ✅ | ✅ | ❌ Always near full damage | ❌ | ❌ |
+| Strings swings into combos | ✅ | ✅ | ❌ | ❌ | ❌ | | |
+| Uses power attacks | ✅ | ❌ | ❌ | ❌ | ❌ | | |
+| Blocks and parries | ✅ | ❌ | ✅ | ✅ | ❌ | | |
+| Dodges | ✅ | ❌ | ✅ | ❌ | ❌ | ❌ | ❌ |
+| Takes double damage when staggered | ❌ | ❌ | ✅ | ✅ | ✅ | | |
+| Takes sneak attack damage from monsters | ❌ | ❌ | ❌ | ✅ | ✅ | | |
+| Lands critical hits on their village's livestock | ✅ | ✅ | ❌ | ❌ | ❌ | | |
+| Leaves alone enemies that aren't a threat | ✅ | ✅ | ❌ | ❌ | ❌ | | |
+| Teams up on tough monsters, or keeps away | ✅ | ❌ | ❌ | ❌ | ❌ | | |
+| Hangs back when badly hurt | ✅ | ❌ | ❌ | ❌ | ❌ | | |
+| Runs inside from danger | ❌ | ✅ | ❌ | ❌ | ❌ | | |
+| Shouts for help | ✅ | ✅ | ✅ | ❌ | ❌ | | |
+| Defends the village in a raid | ✅ | ❌ | Only as a guest | ❌ | Only as a guest | | |
+| Drinks healing meads | ✅ | ✅ | ❌ | ❌ | ❌ | | |
+| Drinks stamina meads | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
+| Drinks poison resistance meads | ✅ | ❌ | ❌ | ❌ | ❌ | | |
+| Uses forsaken powers | ✅ | ❌ | ✅ | 10% chance | ❌ | | |
+| Learns forsaken powers from others | ✅ | ❌ | ✅ | ❌ | ❌ | | |
+| Teaches forsaken powers | ✅ | ❌ | ❌ | ❌ | ❌ | | |
+| Gets the effect of a power you use beside them | ✅ | ✅ | ✅ | ❌ | ✅ | | |
+| Flees at dawn | ❌ | ❌ | ❌ | Night spawns do | ❌ | | |
+
+- **When they fight:** PC Vikings go after threats and come to help those attacked. NPC Vikings run inside a house, and only fight back with their knife when caught. Dvergr Vikings fight like the Dvergr, and zombie Vikings always fight
+- **How fast they swing:** PC and NPC Vikings as fast as you, Dvergr Vikings with a pause between swings, and zombie Vikings every 2 seconds, as monsters do
+- **How hard they hit:** PC, NPC and Dvergr Vikings' weapons hit as hard as yours at their skill. Zombie Vikings' melee weapons hit harder than yours, by their biome - up to 1.8 times in the Swamp - and their bows as yours. PC and NPC Vikings' fists hit as yours do, and Dvergr and zombie Vikings' by their biome
+- **Livestock:** PC and NPC Vikings' hits on their village's livestock deal double damage, slaughtering with the village's butcher knife from the Mountains on
+- **PC Vikings' powers** are their biome's boss's and every earlier one's, starting with Eikthyr's in the Meadows. They use them in fights and for work. A traveler knows, learns, uses and teaches none
+- **Dvergr Vikings' powers** go up to the Queen's in the Mistlands and Fader's in the Ashlands. They use them in fights and when badly hurt
+- **Zombie Vikings' power** is their biome's boss's - Fader's in the Ashlands and the Deep North. They have one chance to use it, the first time they spot an enemy. A tombstone zombie has a 50% chance to use your last one. There's a 30 second cooldown between zombies
+
+## Daily Life
+
+| | PC Viking | NPC Viking | Dvergr Viking | Zombie Viking | Game Dvergr | PC Dvergr | NPC Dvergr |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Lives in a village or city | ✅ | ✅ | ❌ | ❌ | ❌ | ✅ | ✅ |
+| Eats to keep their health up | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
+| Eats to heal | ✅ | ✅ | ❌ | ❌ | ❌ | ✅ | ✅ |
+| Eats at a city's feasts | ✅ | Farmers only | ❌ | ❌ | ❌ | | |
+| Sleeps at night | ✅ | ✅ | ❌ | ❌ | ❌ | ✅ | ✅ |
+| Sleeps in a Viking bed | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
+| Sleeps in a Dvergr bed | ❌ | ❌ | ❌ | ❌ | ❌ | ✅ | ✅ |
+| Sits in chairs | ✅ | ✅ | Only as a guest | ❌ | Only as a guest | | |
+| Spends the evening at the fire or tavern | ✅ | ✅ | Only as a guest | ❌ | Only as a guest | | |
+| Shelters from rain and cold | ✅ | ✅ | ❌ | ❌ | ❌ | | |
+| Rests by the fire when hurt | ✅ | ✅ | ❌ | ❌ | ❌ | | |
+| Can marry | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
+| Can be Jarl | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
+| Mourns the dead | ✅ | ✅ | ❌ | ❌ | Only a trader's party | | |
+| Pets animals | ✅ | ✅ | Only as a guest | ❌ | Only as a guest | | |
+| Dresses up for celebrations | ✅ | ✅ | ❌ | ❌ | ❌ | | |
+
+## Work
+
+| | PC Viking | NPC Viking | Dvergr Viking | Zombie Viking | Game Dvergr | PC Dvergr | NPC Dvergr |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Has a profession in a city | ✅ | ✅ | ❌ | ❌ | ❌ | ✅ | ✅ |
+| Goes on quests that fight | ✅ | ❌ | ❌ | ❌ | ❌ | ✅ | |
+| Goes on foraging and trading quests | ✅ | ✅ | ❌ | ❌ | ❌ | ✅ | |
+| Keeps watch and guards | ✅ | ❌ | ❌ | ❌ | ❌ | | |
+| Builds and repairs with a hammer | ✅ | ✅ | ❌ | ❌ | ❌ | ✅ | |
+| Makes paths with a hoe | ✅ | ✅ | ❌ | ❌ | ❌ | | |
+| Farms with a cultivator | ✅ | ✅ | ❌ | ❌ | ❌ | ✅ | |
+| Cooks, bakes and brews | ✅ | ✅ | ❌ | ❌ | ❌ | | |
+| Smelts and crafts for the village | ✅ | ✅ | ❌ | ❌ | ❌ | | |
+| Forages | ✅ | ✅ | ❌ | ❌ | ❌ | | |
+| Hunts | ✅ | ❌ | ❌ | ❌ | ❌ | | |
+| Slaughters livestock | ✅ | ✅ | ❌ | ❌ | ❌ | | |
+| Chops trees and mines, on quests | ✅ | ❌ | ❌ | ❌ | ❌ | | |
+| Picks up loot and puts it in chests | ✅ | ✅ | ❌ | ❌ | ❌ | | |
+| Fuels fires and lights | ✅ | ✅ | ❌ | ❌ | ❌ | | |
+| Trains with the training dummy | ✅ | ❌ | ❌ | ❌ | ❌ | | |
+| Trades with you | ❌ | Only a wandering trader and a city's Merchant | ❌ | ❌ | Only as a guest | | |
+
+- **NPC Vikings' quests** are foraging, finding bees, selling treasure, buying from Haldor and trading for food
+- **A raid or the night watch's alarm** wakes NPC Vikings, and they stay up inside until the danger has passed
+- **Trading** is with E, or E or T for a city's Merchant (see [TRADER.md](TRADER.md))
+
+## Getting Around
+
+| | PC Viking | NPC Viking | Dvergr Viking | Zombie Viking | Game Dvergr | PC Dvergr | NPC Dvergr |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Opens and closes doors | ✅ | ✅ | Only as a guest | ❌ | Only as a guest | | |
+| Climbs ladders | ✅ | ✅ | ✅ | ❌ | ❌ | | |
+| Jumps gaps and ledges on their way | ✅ | ✅ | ❌ | ❌ | ❌ | | |
+| Keeps out of fires' flames | ✅ | ✅ | Only in villages and cities | ❌ | Only in villages and cities | | |
+| Sails boats | ✅ | ✅ | ❌ | ❌ | ❌ | | |
+| Pulls carts | ✅ | ✅ | ❌ | ❌ | Only a trader's guard | | |
+| Rides animals | Only a traveler | ❌ | ❌ | ❌ | Only a traveler | | |
+| Travels to a village when they have none | ✅ | ✅ | ❌ | ❌ | ❌ | | |
+
+## With You
+
+| | PC Viking | NPC Viking | Dvergr Viking | Zombie Viking | Game Dvergr | PC Dvergr | NPC Dvergr |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Has a name | ✅ | ✅ | ✅ | Only a risen one | ✅ | | |
+| Hides their name until they know you | ✅ | ✅ | ✅ | Only a risen one | ✅ | | |
+| Can be renamed | ✅ | ✅ | ❌ | ❌ | ❌ | | |
+| Can be talked to (E) | ✅ | ✅ | ✅ | ❌ | ✅ | | |
+| Greets you and passes on your news | ✅ | ✅ | ✅ | ❌ | ❌ | | |
+| Inventory can be opened (I) | ✅ But not a traveler's | ✅ | ❌ | ❌ | ❌ | | |
+| Talks with the others in their village | ✅ | ✅ | Only as a guest | ❌ | Only as a guest | | |
+| Shakes hands | ✅ | ✅ | ✅ | ❌ | ✅ | | |
+| Answers your other emotes | ✅ | ✅ | ✅ Most | ❌ | ❌ | | |
+| Kisses you when they know you well | ✅ | ✅ | ❌ | ❌ | ❌ | | |
+| Can be hurt with PvP off | ❌ | ❌ | ✅ But not a guest | ✅ | ✅ But not a guest | | |
+| Killed by the console's kill commands | ❌ | ❌ | ✅ But not a guest | ✅ | ✅ But not a guest | | |
+| Hostile to you | Once you hurt one | Once you hurt one | Once you hurt one or a Dvergr | Always | Once you hurt one or a Dvergr Viking | | |
+| Forgives you after a sleep | ✅ | ✅ | ❌ | ❌ | ❌ | | |
+
+- **Names:** PC, NPC and Dvergr Vikings show as "Viking (?)" until they know you. A risen PC, NPC or Dvergr Viking shows their name to the players they knew, like Zombie Ragnar, and is plain Zombie Viking to anyone else. A tombstone zombie has your name
+- **Renaming** is with Shift+E, or the `AltKey` setting + E, and only for those living in a village you or another player started
+- **PvP and kill commands:** a PC or NPC Viking, or a guest, can be hurt and killed this way when they're angry at you or your PvP is on
+
+## Death
+
+| | PC Viking | NPC Viking | Dvergr Viking | Zombie Viking | Game Dvergr | PC Dvergr | NPC Dvergr |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Drops a tombstone with everything they had | ✅ | ✅ | ❌ | Only one risen from you or a PC or NPC Viking | ❌ | | |
+| Drops coins | ❌ | ❌ | ✅ 100-140, or 140-200 in the Ashlands | ✅ By biome | ✅ 2-15 | | |
+| Drops materials or a trophy | ❌ | ❌ | ❌ | ✅ Entrails, from the Swamp on | ✅ Black marble, soft tissue and a trophy | | |
+| Has a chance to drop each piece of gear | ❌ | ❌ | ✅ 5% each, at most 2 | ✅ 5% each, at most 2 | ❌ | | |
+| Is replaced by someone new | ✅ | ✅ | ❌ | ❌ | ❌ | | |
+| Rises as a zombie Viking (with Zombie Apocalypse) | ✅ | ✅ | ✅ | ❌ | ❌ Rises as a zombie Dvergr | | |
+
+- **Coins** are multiplied by stars
+- **Replacements** come after a day, or three if a player killed them, with a new name and fresh skills. The newcomer is whichever kind keeps one in five of the village's Vikings NPC Vikings. An outpost never hires another Dvergr Viking
+- **Risen Vikings** keep their looks, name, gear and skills. PC and Dvergr Vikings drop their silver as they rise. A PC or NPC Viking's zombie leaves everything in a tombstone
 
 ## Eating
 
@@ -57,7 +238,7 @@ Food works for a PC or NPC Viking the way it works for you:
 
 - Their max health is a base of 25, plus the health of each food they've eaten. It fades as each food wears off.
 - They can have up to three different foods at once, and each lasts as long as it would for you.
-- Food is the only thing that heals them. It heals every 10 seconds, faster while they're resting or rested, so a Viking who hasn't eaten doesn't heal at all.
+- Food heals them every 10 seconds, faster while they're resting or rested. Unlike you, a Viking who hasn't eaten still heals, but it takes an hour to heal all their health.
 - Food also gives them stamina on top of your base stamina (see [Stamina](LOGIC.md#stamina)).
 
 Their max health is only ever what they've eaten, so a village is as strong as the food it grows, keeps, hunts and cooks - its fields and pens are what let it make its biome's best foods, and better food you leave in their chests takes them further while it lasts (see [Eating](LOGIC.md#eating)).

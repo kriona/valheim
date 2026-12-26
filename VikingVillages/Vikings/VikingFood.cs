@@ -14,7 +14,8 @@ namespace VikingVillages
 	/// <remarks>
 	/// The meals are noted in the viking's ZDO, so they carry over to whichever client owns it next. The food adds to
 	/// a base of 25, the same as a player's, so its max health is only ever what it has eaten - what its village grows,
-	/// keeps, hunts and cooks. Only its food heals it
+	/// keeps, hunts and cooks. Its food's healing comes on top of the game's own for any creature, which heals all its
+	/// health over m_regenAllHPTime, an hour, whether or not it has eaten (see BaseAI.UpdateRegeneration)
 	/// </remarks>
 	internal class VikingFood
 	{
