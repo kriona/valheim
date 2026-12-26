@@ -269,7 +269,14 @@ namespace VikingVillages
 			private bool tapped;
 			private bool collected;
 			private float actAt = -1f;
+
+			/// <summary>
+			/// When the meads of the fermenter it tapped pour, until when it waits for them at most, in Time.time seconds,
+			/// and whether it has seen any by the spout since they poured (see CityBrewing.DonePouring)
+			/// </summary>
+			private float poursAt;
 			private float waitUntil;
+			private bool seen;
 			private string doing = "walking to a fermenter";
 
 			/// <summary>
@@ -359,7 +366,8 @@ namespace VikingVillages
 					fermenter.m_nview.InvokeRPC("RPC_Tap");
 					TestLog.Count("Fermenters tapped", ((fermenter.m_nview.GetZDO().GetInt(CityBrewing.DaysKey) > 0) ? CityBrewing.BreweryName : "Tavern"));
 					tapped = true;
-					waitUntil = Time.time + fermenter.m_tapDelay + DropSettle + TapWaitMax;
+					poursAt = Time.time + fermenter.m_tapDelay;
+					waitUntil = poursAt + DropSettle + TapWaitMax;
 					doing = "picking up the meads";
 					return(false);
 				}
@@ -408,7 +416,8 @@ namespace VikingVillages
 			}
 
 			/// <summary>
-			/// Picks up the meads the tapped fermenter poured out, then puts them in their chest
+			/// Waits for the meads of the tapped fermenter to pour and picks them up as they settle (see
+			/// CityBrewing.DonePouring), leaving those it has no room for, then puts them in their chest
 			/// </summary>
 			/// <param name="dt">Seconds since the AI's last update</param>
 			/// <returns>True once they're put away, or there's nowhere to put them</returns>
@@ -418,20 +427,35 @@ namespace VikingVillages
 				{
 					Vector3 spout = ((fermenter.m_outputPoint != null) ? fermenter.m_outputPoint.position : fermenter.transform.position);
 					bool waiting = false;
+					int left = 0;
 					foreach (ItemDrop drop in ItemDrop.s_instances.ToArray())
 					{
 						if (drop == null || drop.m_nview == null || !drop.m_nview.IsValid() || System.Array.IndexOf(CityBrewing.Meads, Utils.GetPrefabName(drop.gameObject)) < 0 || Vector3.Distance(drop.transform.position, spout) > TapPickReach)
 						{
 							continue;
 						}
-						if (!life.PickUpLoot(drop.m_nview))
+						// A mead that lay there before the pour, like one left from another fermenter, doesn't show that they poured
+						seen = (seen || Time.time >= poursAt);
+						if (life.PickUpLoot(drop.m_nview))
 						{
+							TestLog.Count("Meads by a tapped fermenter", "picked up by the Brewer");
+							continue;
+						}
+						left++;
+						if (life.CarryRoom(drop.m_itemData, CarryLoot) > 0)
+						{
+							// Another game's mead is asked for, and picked up on a later look once it's this client's
+							RequestItem(drop.m_nview);
 							waiting = true;
 						}
 					}
-					if (waiting && Time.time < waitUntil)
+					if (!CityBrewing.DonePouring(Time.time, poursAt, waitUntil, seen, waiting))
 					{
 						return(false);
+					}
+					if (left > 0 || !seen)
+					{
+						TestLog.Count("Meads by a tapped fermenter", (seen ? "left lying" : "none seen"), Mathf.Max(1, left));
 					}
 					collected = true;
 				}

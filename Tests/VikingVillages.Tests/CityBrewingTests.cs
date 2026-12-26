@@ -214,6 +214,24 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that the Brewer waits by a tapped fermenter until its meads have poured and none is left to pick up, and
+		/// never past the longest wait
+		/// </summary>
+		[Fact]
+		public void WaitsForTheMeadsToPour()
+		{
+			// Tapped at 0, pouring at 2.5, waiting until 12.5 at most
+			Assert.False(CityBrewing.DonePouring(0f, 2.5f, 12.5f, false, false));
+			Assert.False(CityBrewing.DonePouring(1f, 2.5f, 12.5f, true, false));
+			Assert.False(CityBrewing.DonePouring(2.5f, 2.5f, 12.5f, false, false));
+			Assert.False(CityBrewing.DonePouring(3f, 2.5f, 12.5f, true, true));
+			Assert.True(CityBrewing.DonePouring(4.5f, 2.5f, 12.5f, true, false));
+			Assert.False(CityBrewing.DonePouring(12.4f, 2.5f, 12.5f, false, false));
+			Assert.True(CityBrewing.DonePouring(12.5f, 2.5f, 12.5f, false, false));
+			Assert.True(CityBrewing.DonePouring(12.5f, 2.5f, 12.5f, true, true));
+		}
+
+		/// <summary>
 		/// Checks that the Brewer goes round the beehives once one is ripe, once they hold a honey each on average, or once
 		/// the chests run low on honey and the hives hold enough to be worth the walk - a ripe hive named first
 		/// </summary>

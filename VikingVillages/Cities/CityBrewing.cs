@@ -233,6 +233,21 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Checks whether the Brewer is done waiting by a fermenter it tapped - once the meads have poured, which the game
+		/// does a moment after the tap, and none is left to pick up, or once the longest wait is over
+		/// </summary>
+		/// <param name="now">The time now, in seconds</param>
+		/// <param name="poursAt">When the meads pour</param>
+		/// <param name="waitUntil">When the longest wait is over</param>
+		/// <param name="seen">Whether any mead has lain by the spout since they poured</param>
+		/// <param name="waiting">Whether a mead the Brewer has room for still lies there</param>
+		/// <returns>True when it is</returns>
+		internal static bool DonePouring(float now, float poursAt, float waitUntil, bool seen, bool waiting)
+		{
+			return(now >= waitUntil || (now >= poursAt && seen && !waiting));
+		}
+
+		/// <summary>
 		/// Finds which of the meads a fermenter is making
 		/// </summary>
 		/// <param name="fermenter">The fermenter</param>
