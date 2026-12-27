@@ -93,6 +93,23 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that an attack of several blows, like the GoblinBrute's rage attack, gives the next one at any moment of
+		/// it, and the last once all have landed
+		/// </summary>
+		/// <param name="at">How far along the attack is, in seconds</param>
+		/// <param name="expected">When the blow lands, in seconds from the attack's start</param>
+		[Theory]
+		[InlineData(0f, 2.5f)]
+		[InlineData(2.5f, 3.73f)]
+		[InlineData(3f, 3.73f)]
+		[InlineData(4f, 5.41f)]
+		[InlineData(5.6f, 5.41f)]
+		public void FindsAnAttacksNextBlow(float at, float expected)
+		{
+			Assert.Equal(expected, DodgeRules.NextBlow(new[] { 2.5f, 3.73f, 5.41f }, at));
+		}
+
+		/// <summary>
 		/// Checks that the totals group Dodge levels by tens, with the top level among the last
 		/// </summary>
 		/// <param name="level">The level</param>

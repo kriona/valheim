@@ -137,6 +137,24 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Finds an attack's next blow
+		/// </summary>
+		/// <param name="blows">When each of its blows lands, in seconds from its start, soonest first - at least one</param>
+		/// <param name="at">How far along it is, in seconds</param>
+		/// <returns>When the next one lands, in seconds from its start, or when the last one did once all have</returns>
+		internal static float NextBlow(float[] blows, float at)
+		{
+			foreach (float blow in blows)
+			{
+				if (blow > at)
+				{
+					return(blow);
+				}
+			}
+			return(blows[blows.Length - 1]);
+		}
+
+		/// <summary>
 		/// Names the ten levels a Dodge skill's level is among, for the test log's totals
 		/// </summary>
 		/// <param name="level">The level, from 0 to 100</param>

@@ -49,7 +49,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// An attack coming at the viking - whose it is, which, or null when another client runs the attacker, when the
-		/// viking first saw it, in Time.time seconds, and whether it has made up its mind about it
+		/// viking first saw it, in Time.time seconds, whether it has made up its mind about it, and how many blows it had
+		/// landed by then (see AttackTimes.Blows) - and its attacker's prefab name, for the test log
 		/// </summary>
 		private class Coming
 		{
@@ -57,6 +58,8 @@ namespace VikingVillages
 			public Attack Attack;
 			public float SeenAt;
 			public bool Weighed;
+			public int Blows;
+			public string Enemy;
 		}
 
 		private readonly LivingVikingBody body;
@@ -158,7 +161,7 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Looks for new attacks on the viking and makes up its mind about each a look after it first saw it, by when it
-		/// has raised its shield if it's going to
+		/// has raised its shield if it's going to - and again after each blow of an attack that lands several
 		/// </summary>
 		/// <param name="now">The time, in Time.time seconds</param>
 		private void Look(float now)
@@ -186,13 +189,15 @@ namespace VikingVillages
 				{
 					if (InReach(attacker, attacker.m_currentAttack))
 					{
-						seen[attacker] = new Coming { Attacker = attacker, Attack = attacker.m_currentAttack, SeenAt = now };
+						seen[attacker] = new Coming { Attacker = attacker, Attack = attacker.m_currentAttack, SeenAt = now, Enemy = Utils.GetPrefabName(attacker.gameObject) };
 					}
 				}
-				else if (!coming.Weighed && plan == null && !body.InDodge())
+				else if (plan == null && !body.InDodge() && (!coming.Weighed || (AttackTimes.Blows(coming.Attack) > coming.Blows && InReach(attacker, coming.Attack))))
 				{
+					bool again = coming.Weighed;
 					coming.Weighed = true;
-					Weigh(coming, now);
+					coming.Blows = AttackTimes.Blows(coming.Attack);
+					Weigh(coming, now, again);
 				}
 			}
 		}
@@ -274,8 +279,14 @@ namespace VikingVillages
 		/// </summary>
 		/// <param name="coming">The attack</param>
 		/// <param name="now">The time, in Time.time seconds</param>
-		private void Weigh(Coming coming, float now)
+		/// <param name="again">Whether it weighed one of the attack's earlier blows, so there may be none left</param>
+		private void Weigh(Coming coming, float now, bool again)
 		{
+			float until = AttackTimes.Until(coming.Attacker, coming.Attack, now - coming.SeenAt);
+			if (again && until < 0f)
+			{
+				return;
+			}
 			ItemDrop.ItemData weapon = ((coming.Attack != null) ? coming.Attack.m_weapon : null);
 			// A taunt has damage it never deals
 			bool harmless = (coming.Attack != null && coming.Attack.m_attackType == Attack.AttackType.None);
@@ -288,7 +299,7 @@ namespace VikingVillages
 			{
 				return;
 			}
-			string enemy = Utils.GetPrefabName(coming.Attacker.gameObject);
+			string enemy = coming.Enemy;
 			float level = Mathf.Max(0f, body.Core().SkillLevel(Skills.SkillType.Dodge));
 			if (Random.value >= (sparring ? DodgeRules.SparChance(HoldsShield()) : DodgeRules.TryChance(level)))
 			{
@@ -301,7 +312,6 @@ namespace VikingVillages
 				Count(enemy, "too tired to roll");
 				return;
 			}
-			float until = AttackTimes.Until(coming.Attacker, coming.Attack, now - coming.SeenAt);
 			if (until < 0f)
 			{
 				Count(enemy, "saw it too late");
@@ -387,13 +397,14 @@ namespace VikingVillages
 				return;
 			}
 			Humanoid attacker = plan.Attacker;
-			bool shot = (plan.Attack != null && MonsterThreat.IsShot(plan.Attack.m_attackType));
-			if (attacker == null || attacker.IsDead() || (!shot && (attacker.IsStaggering() || !InReach(attacker, plan.Attack))))
+			string enemy = plan.Enemy;
+			string calledOff = CalledOff(attacker);
+			if (calledOff != null)
 			{
+				Count(enemy, "didn't need to roll", calledOff);
 				plan = null;
 				return;
 			}
-			string enemy = Utils.GetPrefabName(attacker.gameObject);
 			string why = body.Roll.WhyNot();
 			if (why != null)
 			{
@@ -418,6 +429,29 @@ namespace VikingVillages
 				rolledAt = now;
 				hitSince = false;
 			}
+		}
+
+		/// <summary>
+		/// Checks whether the attack the viking planned a roll for won't reach it - a shot already on its way still does
+		/// whatever happens to the one who shot it, as long as they live
+		/// </summary>
+		/// <param name="attacker">Whose attack it is, or null when they're gone</param>
+		/// <returns>Why it won't, or null when it will</returns>
+		private string CalledOff(Humanoid attacker)
+		{
+			if (attacker == null || attacker.IsDead())
+			{
+				return("the enemy died");
+			}
+			if (plan.Attack != null && MonsterThreat.IsShot(plan.Attack.m_attackType))
+			{
+				return(null);
+			}
+			if (attacker.IsStaggering())
+			{
+				return("the enemy staggered");
+			}
+			return(InReach(attacker, plan.Attack) ? null : "out of its reach");
 		}
 
 		/// <summary>
