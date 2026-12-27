@@ -44,7 +44,7 @@ A guest is one who visits a village or city as an envoy, a traveler or a trader.
 | Set health, whatever they eat | ❌ | ❌ | ✅ By biome and stars | ✅ By biome and stars | ✅ 350, or 1,000 in the Ashlands | ✅ 350, or 1,000 from the Ashlands | ✅ 350, or 1,000 from the Ashlands |
 | Max health comes from food | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
 | Heals slowly without food - all their health in an hour | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
-| Can be starred | ❌ | ❌ | ✅ 1 star | ✅ Up to 2 stars | ✅ | ❌ | ❌ |
+| Can be starred | ❌ | ❌ | ✅ 1 star | ✅ Up to 2 stars | ✅ | Only a city's Ambassador, with 2 stars | ❌ |
 | Has skills | ✅ | ✅ | ✅ | ✅ | ❌ | ❌ | ❌ |
 | Skills rise with use | ✅ | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ |
 | Uses stamina | ✅ | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ |

@@ -822,7 +822,7 @@ See [In a City](EVENTS.md#in-a-city-2) in EVENTS.md, [Host the Dvergr Envoy](JOB
 - ✅10% chance a day, 6 day cooldown
 - ✅Arrives in the morning, leaves in the afternoon. That morning, the Jarl waits at the gate, saying the Dvergr are expected today
 - ✅Comes from the end of the road out through the first gate's farm and walks in through the gate the Jarl waits at. No monsters spawn near that road the day it comes, until it's in
-- ✅2 Dvergr rogues, 4 Dvergr mages (one of them the Ambassador) and 2 Dvergr Vikings. The rogues and mages are [PC Dvergr](LOGIC.md#pc-dvergr)
+- ✅2 Dvergr rogues, 4 Dvergr mages (one of them the Ambassador, at 2 stars) and 2 Dvergr Vikings. The rogues and mages are [PC Dvergr](LOGIC.md#pc-dvergr)
 - ✅Each shows "(Envoy)" after their name in purple, and the Ambassador "(Ambassador)"
 - ✅The same Ambassador comes back each visit - a fire, ice or support mage with the same name and look, still knowing the players they told it to - until they die, when the next envoy brings a new one (see [In a City](EVENTS.md#in-a-city-2) in EVENTS.md)
 - ✅The Ambassador, who speaks for the Dvergr, talks formally where the other Dvergr chat and grumble like the game's own, and with an Elsa for Jarl, the mages keeping with her talk about the cold too (see [Dvergr Envoys in a City](DIALOG.md#dvergr-envoys-in-a-city) in DIALOG.md)

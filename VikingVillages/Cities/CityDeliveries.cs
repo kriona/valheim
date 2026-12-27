@@ -325,12 +325,13 @@ namespace VikingVillages
 		/// <param name="dayLength">How long a day lasts, in seconds</param>
 		/// <param name="burnTime">How long the food lasts, in seconds, or 0 for a mead</param>
 		/// <param name="diet">The city's diet</param>
+		/// <param name="dvergr">How many PC and NPC Dvergr live there, who get mead but no food</param>
 		/// <returns>How many</returns>
-		internal static int Target(string item, int pcs, int npcs, float dayLength, float burnTime, CityFood.Diet diet)
+		internal static int Target(string item, int pcs, int npcs, float dayLength, float burnTime, CityFood.Diet diet, int dvergr = 0)
 		{
 			if (!CityFood.DietFood(item))
 			{
-				return(Mathf.CeilToInt(Days * MeadPerDay * (pcs + npcs)));
+				return(Mathf.CeilToInt(Days * MeadPerDay * (pcs + npcs + dvergr)));
 			}
 			return(CityFood.Eaten(item, Days, pcs, npcs, dayLength, burnTime, diet));
 		}

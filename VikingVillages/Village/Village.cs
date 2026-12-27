@@ -1593,6 +1593,21 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Counts the village's loaded vikings its food has to go around - all but the PC and NPC Dvergr, who eat only to
+		/// heal
+		/// </summary>
+		/// <returns>How many</returns>
+		public int Eaters()
+		{
+			int eaters = 0;
+			foreach (Character viking in Vikings())
+			{
+				eaters += (VikingCore.IsVillageDvergr(viking) ? 0 : 1);
+			}
+			return(eaters);
+		}
+
+		/// <summary>
 		/// Finds a random spot on open ground in the village's core - outside its houses and pens, out of the water and
 		/// where a viking can walk to the rest of the village from
 		/// </summary>

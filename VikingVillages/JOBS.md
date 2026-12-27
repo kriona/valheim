@@ -851,7 +851,7 @@ With neither, they go on to the rest of their work, and foraging still comes up 
 
 ### Provide Food
 
-Each village has 1 Provider for every 5 Vikings, or part of 5 - its Vikings out on quests counted too - who see to its food first. They're picked at random by the client running the village from its PC Vikings, who hunt, and from its NPC Vikings only when there's no PC Viking left to pick, and stay Providers through world loads, renames and trips away. While a Provider is out on a quest, the village picks another in their place, and once all its Vikings are home it lets go of the Providers it has too many of, NPC Vikings first. A city has no Providers - its professions see to its food (see [The People](LOGIC.md#the-people) in LOGIC.md).
+Each village has 1 Provider for every 5 Vikings, or part of 5 - its Vikings out on quests counted too, but not its [Dvergr](LOGIC.md#pc-dvergr) - who see to its food first. They're picked at random by the client running the village from its PC Vikings, who hunt, and from its NPC Vikings only when there's no PC Viking left to pick, and stay Providers through world loads, renames and trips away. While a Provider is out on a quest, the village picks another in their place, and once all its Vikings are home it lets go of the Providers it has too many of, NPC Vikings first. A city has no Providers - its professions see to its food (see [The People](LOGIC.md#the-people) in LOGIC.md).
 
 By day, until the chests hold 6 foods for each Viking - twice what keeps the village from being short (see [Get Food](#get-food)) - a Provider puts food ahead of making paths and the village's upkeep, doing the first of these they can:
 

@@ -140,6 +140,7 @@ namespace VikingVillages
 					zdo.Set(Envoy.CityTaskKey, Envoy.CityTaskOf(roles, i));
 					if (Envoy.CityAmbassador(roles, i))
 					{
+						member.SetLevel(Envoy.AmbassadorLevel);
 						EnvoyAmbassador.Dress(village, zdo);
 						ambassadorName = VikingNames.Get(zdo) + " (" + PCDvergrMage.GameMage(kind, ashlands) + ")";
 					}

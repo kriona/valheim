@@ -260,7 +260,7 @@ namespace VikingVillages
 			{
 				return(basket);
 			}
-			int wanted = FoodWanted(VillageLife.ChestFoodWithinReach(village, out int _), village.Vikings().Count);
+			int wanted = FoodWanted(VillageLife.ChestFoodWithinReach(village, out int _), village.Eaters());
 			if (wanted <= 0)
 			{
 				return(basket);

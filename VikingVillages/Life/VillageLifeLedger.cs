@@ -281,6 +281,7 @@ namespace VikingVillages
 				}
 				int pcs = 0;
 				int npcs = 0;
+				int dvergr = 0;
 				foreach (Character viking in vikings)
 				{
 					ZNetView view = viking.m_nview;
@@ -288,7 +289,11 @@ namespace VikingVillages
 					{
 						continue;
 					}
-					if (CityFood.OnNPCDiet(view.GetZDO()))
+					if (VikingCore.IsVillageDvergr(viking))
+					{
+						dvergr++;
+					}
+					else if (CityFood.OnNPCDiet(view.GetZDO()))
 					{
 						npcs++;
 					}
@@ -306,7 +311,7 @@ namespace VikingVillages
 					{
 						continue;
 					}
-					int target = CityDeliveries.Target(item, pcs, npcs, dayLength, (CityFood.DietFood(item) ? CityFood.BurnTime(item) : 0f), ledger.Diet);
+					int target = CityDeliveries.Target(item, pcs, npcs, dayLength, (CityFood.DietFood(item) ? CityFood.BurnTime(item) : 0f), ledger.Diet, dvergr);
 					int held = 0;
 					foreach (Container chest in inHouse)
 					{

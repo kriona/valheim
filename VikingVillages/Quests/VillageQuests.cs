@@ -2205,7 +2205,7 @@ namespace VikingVillages
 			if (preyGone)
 			{
 				VillageLife.FoodRunsDown(village, out int held);
-				preyGoneWhy = "no wild prey that drops food near and " + held + " food, raw food included, for " + village.Vikings().Count + " vikings";
+				preyGoneWhy = "no wild prey that drops food near and " + held + " food, raw food included, for " + village.Eaters() + " vikings";
 			}
 			if (foodLow && !village.IsCity() && (trapped || gone || shortLong || preyGone))
 			{

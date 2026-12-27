@@ -223,6 +223,7 @@ A [city](CITIES.md#dvergr-envoy-city-edition) has its own edition of the event:
 | 10% | 6 days | As in a village, at least half a game hour after the last guest of the day | In the afternoon, as in a village, at least half a game hour apart from the city's other guests |
 
 - The envoy comes from the Mistlands: two Dvergr rogues, four Dvergr mages, one of them the Ambassador, and two Dvergr Vikings
+- The Ambassador has 2 stars: three times the other mages' health, twice their damage, and the pale skin and glowing magenta eyes of the game's 2-star Dvergr
 - One to a Mistlands city comes from the Ashlands instead, with the Ashlands' rogues, [mages](LOGIC.md#ashlands-mages) and Dvergr Vikings, the Ambassador an Ashlands mage too. There are no Mistlands cities yet
 - The same Ambassador comes with each envoy to a city: a fire, ice or support mage, picked for the city's first envoy. The city keeps their name, their look, their kind of mage and the players they've told their name to, so a player who met them still sees their name on the next visit, and they talk to them as someone they know. Once the Ambassador dies, the city forgets them, and the next envoy brings a new Ambassador, of a kind picked again, whom no one knows
 - While they're in the city, each of them shows "(Envoy)" after their name in purple, and the Ambassador, who keeps with the Jarl, "(Ambassador)" - on their hover text and over their health bar

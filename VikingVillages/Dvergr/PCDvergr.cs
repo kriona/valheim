@@ -191,6 +191,17 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Works out a PC or NPC Dvergr's max health - multiplied by its stars like any creature's
+		/// </summary>
+		/// <param name="health">Its health with no stars (see Health and AshlandsHealth)</param>
+		/// <param name="level">Its level, 1 with no stars</param>
+		/// <returns>The max health</returns>
+		internal static float MaxHealth(float health, int level)
+		{
+			return(health * Mathf.Max(1, level));
+		}
+
+		/// <summary>
 		/// Gives a PC or NPC Dvergr's corpse its look, marked in the corpse's ZDO so every client's has it
 		/// </summary>
 		/// <param name="dying">The viking</param>
@@ -207,6 +218,7 @@ namespace VikingVillages
 			corpse.Set(ColorKey, zdo.GetInt(ColorKey, 0));
 			corpse.Set(AshlandsKey, IsAshlands(zdo));
 			corpse.Set(PCDvergrMage.Key, PCDvergrMage.Of(zdo));
+			corpse.Set(ZDOVars.s_level, dying.GetLevel());
 			PCDvergrLook.Attach(ragdoll.gameObject);
 		}
 	}

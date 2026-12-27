@@ -160,6 +160,9 @@ namespace VikingVillages.Tests
 			Assert.Equal(3 * 3 * 2, CityDeliveries.Target(CityFood.Cloudberry, 4, 2, 1800f, 1000f, CityFood.Diet.Deer));
 			Assert.Equal(3 * 6, CityDeliveries.Target("MeadHealthMedium", 4, 2, 1800f, 0f, CityFood.Diet.Deer));
 			Assert.Equal(0, CityDeliveries.Target(CityFood.CookedDeerMeat, 0, 2, 1800f, 1000f, CityFood.Diet.Deer));
+			// The Dvergr living there get mead but no food
+			Assert.Equal(3 * 3 * 6, CityDeliveries.Target("OnionSoup", 4, 2, 1800f, 1000f, CityFood.Diet.Deer, 5));
+			Assert.Equal(3 * 11, CityDeliveries.Target("MeadHealthMedium", 4, 2, 1800f, 0f, CityFood.Diet.Deer, 5));
 		}
 
 		/// <summary>

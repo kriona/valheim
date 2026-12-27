@@ -61,6 +61,11 @@ namespace VikingVillages
 		private static readonly HashSet<VisEquipment> Dressed = new HashSet<VisEquipment>();
 
 		/// <summary>
+		/// The body materials of starred Dvergr, by the model's prefab and their level, shared by every one alike
+		/// </summary>
+		private static readonly Dictionary<string, Material> StarSkins = new Dictionary<string, Material>();
+
+		/// <summary>
 		/// The player's skeleton at rest, and each model's by the prefab it comes from, its bones by a Dvergr's names - measured
 		/// the first time each shows
 		/// </summary>
@@ -122,7 +127,7 @@ namespace VikingVillages
 			PCDvergrLook look = instance.AddComponent<PCDvergrLook>();
 			ZDO zdo = view.GetZDO();
 			int mark = zdo.GetInt(PCDvergr.Key, 0);
-			if (!look.Dress(mark, zdo.GetInt(PCDvergr.ColorKey, 0), PCDvergrModel.Wears(mark, PCDvergrMage.Of(zdo), PCDvergr.IsAshlands(zdo))))
+			if (!look.Dress(mark, zdo.GetInt(PCDvergr.ColorKey, 0), zdo.GetInt(ZDOVars.s_level, 1), PCDvergrModel.Wears(mark, PCDvergrMage.Of(zdo), PCDvergr.IsAshlands(zdo))))
 			{
 				Plugin.Log.LogWarning("A PC or NPC Dvergr at " + Coords.Of(instance.transform.position) + " couldn't be given a Dvergr's model - it shows as a viking");
 				Destroy(look);
@@ -145,9 +150,10 @@ namespace VikingVillages
 		/// </summary>
 		/// <param name="mark">Which model it is (see PCDvergr.Key)</param>
 		/// <param name="color">The color of its robe or dress (see PCDvergr.ColorKey)</param>
+		/// <param name="level">Its level, 1 with no stars</param>
 		/// <param name="pieces">The pieces of a Dvergr's gear it wears (see PCDvergrModel.Wears)</param>
 		/// <returns>False when something it needs can't be found</returns>
-		private bool Dress(int mark, int color, string[] pieces)
+		private bool Dress(int mark, int color, int level, string[] pieces)
 		{
 			kind = PCDvergrModel.For(mark);
 			gear = GetComponent<VisEquipment>();
@@ -172,6 +178,7 @@ namespace VikingVillages
 			{
 				Wear(body, piece);
 			}
+			ShowStars(body, level);
 			if (mark == PCDvergr.Haldor)
 			{
 				HaldorRobe.Apply(model, color);
@@ -198,6 +205,43 @@ namespace VikingVillages
 			dressed = true;
 			Follow();
 			return(true);
+		}
+
+		/// <summary>
+		/// Gives a starred Dvergr's body the skin and glowing eyes the game's Dvergr have at its level, the way the game's
+		/// LevelEffects.SetupLevelVisualization does - a model whose prefab has none for the level keeps its own
+		/// </summary>
+		/// <param name="body">The model's body</param>
+		/// <param name="level">Its level, 1 with no stars</param>
+		private void ShowStars(SkinnedMeshRenderer body, int level)
+		{
+			if (level <= 1)
+			{
+				return;
+			}
+			string key = kind.Prefab + level;
+			if (!StarSkins.TryGetValue(key, out Material skin) || skin == null)
+			{
+				GameObject prefab = ZNetScene.instance.GetPrefab(kind.Prefab);
+				LevelEffects effects = ((prefab != null) ? prefab.GetComponentInChildren<LevelEffects>(true) : null);
+				if (effects == null || effects.m_levelSetups.Count < level - 1)
+				{
+					return;
+				}
+				LevelEffects.LevelSetup setup = effects.m_levelSetups[level - 2];
+				skin = new Material(body.sharedMaterial);
+				skin.SetFloat("_Hue", setup.m_hue);
+				skin.SetFloat("_Saturation", setup.m_saturation);
+				skin.SetFloat("_Value", setup.m_value);
+				if (setup.m_setEmissiveColor)
+				{
+					skin.SetColor("_EmissionColor", setup.m_emissiveColor);
+				}
+				StarSkins[key] = skin;
+			}
+			Material[] materials = body.sharedMaterials;
+			materials[0] = skin;
+			body.sharedMaterials = materials;
 		}
 
 		/// <summary>

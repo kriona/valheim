@@ -561,7 +561,7 @@ namespace VikingVillages
 		/// Counts a city's food for its ledger (see CityLedger), the city's meals in its chests and carried by its loaded
 		/// vikings - the day's food each restocked (see CityRestock) - against what its vikings eat in a day, writing a
 		/// change of its level to the log. With none of its vikings loaded, it counts nothing and writes nothing, so the
-		/// first line written is for a city with vikings in it
+		/// first line written is for a city with vikings in it. Its PC and NPC Dvergr aren't counted
 		/// </summary>
 		/// <param name="village">The city</param>
 		/// <param name="chests">The city's chests</param>
@@ -604,6 +604,11 @@ namespace VikingVillages
 			int npcs = 0;
 			foreach (Character viking in village.Vikings())
 			{
+				// The Dvergr eat only to heal
+				if (VikingCore.IsVillageDvergr(viking))
+				{
+					continue;
+				}
 				ZNetView view = viking.m_nview;
 				if ((view != null && view.IsValid()) ? OnNPCDiet(view.GetZDO()) : VikingCore.IsNPCViking(viking))
 				{

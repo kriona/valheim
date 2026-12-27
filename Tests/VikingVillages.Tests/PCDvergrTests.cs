@@ -27,6 +27,18 @@ namespace VikingVillages.Tests
 			Assert.True(Vector3.Distance(expected, actual) < 0.001f, "Expected (" + expected.x + ", " + expected.y + ", " + expected.z + "), got (" + actual.x + ", " + actual.y + ", " + actual.z + ")");
 		}
 
+		/// <summary>
+		/// Checks that a Dvergr's stars multiply its health, so a 2-star Ambassador has three times a mage's
+		/// </summary>
+		[Fact]
+		public void StarsMultiplyHealth()
+		{
+			Assert.Equal(350f, PCDvergr.MaxHealth(PCDvergr.Health, 1));
+			Assert.Equal(1050f, PCDvergr.MaxHealth(PCDvergr.Health, Envoy.AmbassadorLevel));
+			Assert.Equal(3000f, PCDvergr.MaxHealth(PCDvergr.AshlandsHealth, Envoy.AmbassadorLevel));
+			Assert.Equal(350f, PCDvergr.MaxHealth(PCDvergr.Health, 0));
+		}
+
 		[Fact]
 		public void EachDvergrBoneFollowsOneOfThePlayers()
 		{

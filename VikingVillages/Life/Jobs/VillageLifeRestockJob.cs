@@ -42,7 +42,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Works out how many of a chest's item the viking takes for itself - short of what it keeps (see
-		/// CityRestock.Kept), leaving a food an NPC viking leaves to the PC vikings (see CityLeavesFood)
+		/// CityRestock.Kept), leaving a food an NPC viking leaves to the PC vikings (see CityLeavesFood). A PC or NPC
+		/// Dvergr, who eats only to heal, takes no food
 		/// </summary>
 		/// <param name="item">The chest's item</param>
 		/// <param name="npc">Whether the viking eats the NPC vikings' diet (see NPCDiet)</param>
@@ -50,7 +51,7 @@ namespace VikingVillages
 		/// <returns>How many it takes</returns>
 		private int RestockWanted(ItemDrop.ItemData item, bool npc, Container chest)
 		{
-			if (item.m_dropPrefab == null || (VikingFood.IsFood(item) && CityLeavesFood(item)))
+			if (item.m_dropPrefab == null || (VikingFood.IsFood(item) && (IsDvergr() || CityLeavesFood(item))))
 			{
 				return(0);
 			}

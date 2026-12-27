@@ -127,7 +127,7 @@ namespace VikingVillages
 				return("the food of the city at " + Coords.Of(village.Farm) + " is " + CityFood.DescribeCount(level, count) + ", wanting " + CityFood.LowDays.ToString("F1") + " days");
 			}
 			int food = ChestFoodWithinReach(village, out int outOfReach);
-			int vikings = village.Vikings().Count;
+			int vikings = village.Eaters();
 			return(label + " has " + food + " food in the chests within reach" + ((outOfReach > 0) ? " (" + outOfReach + " more out of reach)" : "") + " for " + vikings + " vikings, wanting " + Mathf.Max(1, vikings) * SpareMeals);
 		}
 

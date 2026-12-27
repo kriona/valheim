@@ -258,7 +258,7 @@ namespace VikingVillages
 			{
 				return(0);
 			}
-			return(ChestFoodWithinReach(village, out int _) - Mathf.Max(1, village.Vikings().Count) * PlentyMeals);
+			return(ChestFoodWithinReach(village, out int _) - Mathf.Max(1, village.Eaters()) * PlentyMeals);
 		}
 
 		/// <summary>
@@ -281,7 +281,7 @@ namespace VikingVillages
 					food += ((IsCarriedFor(item, CarryLoot) && VikingFood.IsFood(item)) ? item.m_stack : 0);
 				}
 			}
-			return(FoodShort(food, village.Vikings().Count, VillageRespawn.Settled(village)));
+			return(FoodShort(food, village.Eaters(), VillageRespawn.Settled(village)));
 		}
 
 		/// <summary>

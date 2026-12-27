@@ -101,6 +101,11 @@ namespace VikingVillages
 		public static readonly int CityTaskKey = "kriona.VikingVillages.envoyCityTask".GetStableHashCode();
 
 		/// <summary>
+		/// The level of a city's Ambassador, who has 2 stars
+		/// </summary>
+		internal const int AmbassadorLevel = 3;
+
+		/// <summary>
 		/// The marks after the names of an envoy in a city - its Ambassador's, the rest's, and their color
 		/// </summary>
 		internal const string AmbassadorMark = "(Ambassador)";

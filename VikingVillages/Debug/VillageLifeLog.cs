@@ -1696,7 +1696,7 @@ namespace VikingVillages
 				return(DescribeCityFoodFor(counted, level, count, VillageRespawn.Settled(village), raw, livestock, wildFood, FoodShortTime(village)) + "\n");
 			}
 			int food = ChestFoodWithinReach(village, out int outOfReach);
-			return(DescribeFoodFor(food, outOfReach, village.Vikings().Count, raw, livestock, wildFood, VillageRespawn.Settled(village), FoodShortTime(village)) + "\n");
+			return(DescribeFoodFor(food, outOfReach, village.Eaters(), raw, livestock, wildFood, VillageRespawn.Settled(village), FoodShortTime(village)) + "\n");
 		}
 
 		/// <summary>

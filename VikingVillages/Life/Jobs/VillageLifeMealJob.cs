@@ -26,7 +26,7 @@ namespace VikingVillages
 		/// <returns>How many</returns>
 		private static int MealKeepFor(Village village, ItemDrop.ItemData.SharedData food)
 		{
-			return(VikingFood.IsStamina(food.m_food, food.m_foodStamina) ? StaminaKeep(village.Vikings().Count) : MealKeep);
+			return(VikingFood.IsStamina(food.m_food, food.m_foodStamina) ? StaminaKeep(village.Eaters()) : MealKeep);
 		}
 
 		/// <summary>

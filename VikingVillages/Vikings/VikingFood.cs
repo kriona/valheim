@@ -681,7 +681,7 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Works out the viking's max health from what it has eaten (see MaxHealth) - or a PC or NPC Dvergr's, which is set
-		/// whatever it eats
+		/// by where it's from and its stars, whatever it eats (see PCDvergr.MaxHealth)
 		/// </summary>
 		/// <returns>The max health, or 0 before its data is read</returns>
 		public float MaxHealth()
@@ -691,7 +691,7 @@ namespace VikingVillages
 			{
 				return(0f);
 			}
-			return(viking.IsVillageDvergr() ? core.GetData().MaxHealth : MaxHealth(FoodHealth()));
+			return(viking.IsVillageDvergr() ? PCDvergr.MaxHealth(core.GetData().MaxHealth, viking.GetLevel()) : MaxHealth(FoodHealth()));
 		}
 
 		/// <summary>

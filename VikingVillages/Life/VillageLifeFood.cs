@@ -880,7 +880,7 @@ namespace VikingVillages
 			{
 				held[name] = FieldHeld(village, name);
 			}
-			return(FoodEnough(FoodBeyondHeld(stored, held), village.Vikings().Count));
+			return(FoodEnough(FoodBeyondHeld(stored, held), village.Eaters()));
 		}
 
 		/// <summary>

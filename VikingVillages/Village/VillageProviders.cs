@@ -47,7 +47,8 @@ namespace VikingVillages
 		/// Works out how many Providers a village wants - one for every VikingsPerProvider of its vikings or part of it,
 		/// and none with no vikings
 		/// </summary>
-		/// <param name="vikings">How many vikings the village has, those away on its quests included</param>
+		/// <param name="vikings">How many vikings the village's food has to go around (see Village.Eaters), those away on
+		/// its quests included</param>
 		/// <returns>How many</returns>
 		internal static int Wanted(int vikings)
 		{
@@ -100,7 +101,7 @@ namespace VikingVillages
 				}
 			}
 			int away = VillageQuests.AwayCount(village, zdos);
-			int wanted = Wanted(zdos.Count + away);
+			int wanted = Wanted(village.Eaters() + away);
 			if (providers < wanted)
 			{
 				Pick(village, vikings, wanted - providers);

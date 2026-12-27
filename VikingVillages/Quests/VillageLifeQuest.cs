@@ -239,7 +239,7 @@ namespace VikingVillages
 			{
 				return(VillageRespawn.Settled(village) && CityFood.Of(village) != CityFood.Level.Enough);
 			}
-			return(FoodShort(ChestFoodWithinReach(village, out int _), village.Vikings().Count, VillageRespawn.Settled(village)));
+			return(FoodShort(ChestFoodWithinReach(village, out int _), village.Eaters(), VillageRespawn.Settled(village)));
 		}
 
 		/// <summary>
@@ -271,7 +271,7 @@ namespace VikingVillages
 		/// <returns>True when they are</returns>
 		internal static bool FoodPlenty(Village village)
 		{
-			return(WellStocked(ChestFoodWithinReach(village, out int _), village.Vikings().Count, VillageRespawn.Settled(village)));
+			return(WellStocked(ChestFoodWithinReach(village, out int _), village.Eaters(), VillageRespawn.Settled(village)));
 		}
 
 		/// <summary>
@@ -363,7 +363,7 @@ namespace VikingVillages
 			int food = ChestFoodWithinReach(village, out int _);
 			int raw = RawFoodWithinReach(village);
 			held = food + raw;
-			return(RunsDownFor(food, raw, village.Vikings().Count, VillageRespawn.Settled(village)));
+			return(RunsDownFor(food, raw, village.Eaters(), VillageRespawn.Settled(village)));
 		}
 
 		/// <summary>
@@ -504,7 +504,7 @@ namespace VikingVillages
 		/// <returns>True when they do</returns>
 		internal static bool FoodScarce(Village village)
 		{
-			return(FoodScarceFor(ChestFoodOf(village), village.Vikings().Count));
+			return(FoodScarceFor(ChestFoodOf(village), village.Eaters()));
 		}
 
 		/// <summary>

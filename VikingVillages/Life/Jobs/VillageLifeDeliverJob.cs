@@ -311,7 +311,7 @@ namespace VikingVillages
 			List<Container> destinations = chests.FindAll((Container chest) => CityDeliveries.DeliversTo(profession, CityChests.RoleNameOf(chest)) && !Avoided(chest.m_nview.GetZDO().m_uid));
 			Vector3 here = transform.position;
 			destinations.Sort((Container a, Container b) => Vector3.Distance(a.transform.position, here).CompareTo(Vector3.Distance(b.transform.position, here)));
-			Dictionary<Container, Vector2Int> residents = new Dictionary<Container, Vector2Int>();
+			Dictionary<Container, Vector3Int> residents = new Dictionary<Container, Vector3Int>();
 			Inventory inventory = humanoid.GetInventory();
 			float weightLeft = body.GetMaxCarryWeight() - inventory.GetTotalWeight();
 			int slotsLeft = inventory.m_width * inventory.m_height - inventory.m_inventory.Count;
@@ -331,13 +331,13 @@ namespace VikingVillages
 				int planned = 0;
 				foreach (Container to in destinations)
 				{
-					if (!residents.TryGetValue(to, out Vector2Int living))
+					if (!residents.TryGetValue(to, out Vector3Int living))
 					{
-						Residents(to.transform.position, out int pcs, out int npcs);
-						living = new Vector2Int(pcs, npcs);
+						Residents(to.transform.position, out int pcs, out int npcs, out int dvergr);
+						living = new Vector3Int(pcs, npcs, dvergr);
 						residents[to] = living;
 					}
-					int shortBy = CityDeliveries.Target(item, living.x, living.y, dayLength, burnTime, CityFood.DietOf(village)) - HeldInBuilding(chests, to, item) - PlannedInBuilding(drops, to, item);
+					int shortBy = CityDeliveries.Target(item, living.x, living.y, dayLength, burnTime, CityFood.DietOf(village), living.z) - HeldInBuilding(chests, to, item) - PlannedInBuilding(drops, to, item);
 					shortBy = Mathf.Min(shortBy, CityChests.RoomIn(CityChests.KeepsOf(to), to, sample));
 					int take = DeliveryTake(shortBy, sourceHeld - planned, weightLeft, sample.m_shared.m_weight, planned, maxStack, slotsLeft);
 					if (take <= 0)
@@ -382,13 +382,13 @@ namespace VikingVillages
 		/// <param name="destinations">The chests the trip delivers to, nearest first</param>
 		/// <param name="chests">The city's chests the viking may use</param>
 		/// <param name="residents">Those living in each chest's building already counted, on the PC and NPC vikings'
-		/// diets, filled in for the rest</param>
+		/// diets and the Dvergr on neither, filled in for the rest</param>
 		/// <param name="dayLength">How long a day lasts, in seconds</param>
 		/// <param name="drops">The trip's deliveries so far, added to</param>
 		/// <param name="pickups">The chests it takes from so far, added to</param>
 		/// <param name="weightLeft">How much more weight the viking can carry</param>
 		/// <param name="slotsLeft">How many of its inventory's slots are free, past what the trip already takes</param>
-		private void PlanBackupDeliveries(List<Container> destinations, List<Container> chests, Dictionary<Container, Vector2Int> residents, float dayLength, List<DeliveryStop> drops, List<DeliveryStop> pickups, float weightLeft, int slotsLeft)
+		private void PlanBackupDeliveries(List<Container> destinations, List<Container> chests, Dictionary<Container, Vector3Int> residents, float dayLength, List<DeliveryStop> drops, List<DeliveryStop> pickups, float weightLeft, int slotsLeft)
 		{
 			List<BackupStock> stocks = BackupStocks(chests);
 			if (stocks.Count == 0)
@@ -406,10 +406,10 @@ namespace VikingVillages
 				{
 					continue;
 				}
-				if (!residents.TryGetValue(to, out Vector2Int living))
+				if (!residents.TryGetValue(to, out Vector3Int living))
 				{
-					Residents(to.transform.position, out int pcs, out int npcs);
-					living = new Vector2Int(pcs, npcs);
+					Residents(to.transform.position, out int pcs, out int npcs, out int dvergr);
+					living = new Vector3Int(pcs, npcs, dvergr);
 					residents[to] = living;
 				}
 				places.Add(to);
@@ -944,10 +944,12 @@ namespace VikingVillages
 		/// <param name="point">The point, like a chest's</param>
 		/// <param name="pcs">Set to how many on the PC vikings' diet live there</param>
 		/// <param name="npcs">Set to how many on the NPC vikings' diet live there</param>
-		private void Residents(Vector3 point, out int pcs, out int npcs)
+		/// <param name="dvergr">Set to how many PC and NPC Dvergr live there, on neither</param>
+		private void Residents(Vector3 point, out int pcs, out int npcs, out int dvergr)
 		{
 			pcs = 0;
 			npcs = 0;
+			dvergr = 0;
 			foreach (VillagePaths.House house in village.Houses)
 			{
 				if (!Village.InHouse(house, point, DeliveryHousePadding))
@@ -961,7 +963,11 @@ namespace VikingVillages
 					{
 						continue;
 					}
-					if (CityFood.OnNPCDiet(view.GetZDO()))
+					if (VikingCore.IsVillageDvergr(viking))
+					{
+						dvergr++;
+					}
+					else if (CityFood.OnNPCDiet(view.GetZDO()))
 					{
 						npcs++;
 					}
