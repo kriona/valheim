@@ -151,6 +151,19 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that the log lists only the first few of the enemies holding back a quest, counting the rest
+		/// </summary>
+		[Fact]
+		public void EnemiesHoldingListedFirstFew()
+		{
+			System.Converter<int, string> describe = (int enemy) => "enemy " + enemy;
+			Assert.Equal("", VillageQuests.FirstFew(new List<int>(), describe, 3));
+			Assert.Equal("enemy 1", VillageQuests.FirstFew(new List<int> { 1 }, describe, 3));
+			Assert.Equal("enemy 1; enemy 2; enemy 3", VillageQuests.FirstFew(new List<int> { 1, 2, 3 }, describe, 3));
+			Assert.Equal("enemy 1; enemy 2; enemy 3; and 2 more", VillageQuests.FirstFew(new List<int> { 1, 2, 3, 4, 5 }, describe, 3));
+		}
+
+		/// <summary>
 		/// Checks that a look at a village's enemies, or a quest held back by them, counts for two of its looks
 		/// </summary>
 		[Fact]

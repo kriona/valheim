@@ -659,7 +659,7 @@ namespace VikingVillages
 							else
 							{
 								QuestHold.Held(village);
-								NoteHeldWaiting(village, record, holding[0]);
+								NoteHeldWaiting(village, record, holding);
 							}
 						}
 					}
@@ -826,7 +826,7 @@ namespace VikingVillages
 				{
 					record.HeldSince = NetTime.Now();
 					Write(village, record);
-					Plugin.Log.LogInfo("Quest: " + record.Kind + " from the village at " + Coords.Of(village.Farm) + " is held at home as it sets out - " + EnemyPhrase(village, holding[0]) + " - with " + string.Join(", ", found.ConvertAll((Character viking) => TestLog.Name(viking))) + " still there");
+					Plugin.Log.LogInfo("Quest: " + record.Kind + " from the village at " + Coords.Of(village.Farm) + " is held at home as it sets out - " + EnemiesPhrase(village, holding) + " - with " + string.Join(", ", found.ConvertAll((Character viking) => TestLog.Name(viking))) + " still there");
 					TestLog.Count("Quests", "held at home by an enemy near while setting out");
 				}
 			}
@@ -1307,7 +1307,7 @@ namespace VikingVillages
 				List<Character> holding = QuestHold.HoldingBack(village, enemies, village.IsCity());
 				if (holding.Count > 0)
 				{
-					NoteNoPick(village, "enemy", 1f / 24f, EnemyPhrase(village, holding[0]), "held back by an enemy near");
+					NoteNoPick(village, "enemy", 1f / 24f, EnemiesPhrase(village, holding), "held back by an enemy near");
 					return;
 				}
 			}
@@ -1319,7 +1319,7 @@ namespace VikingVillages
 			Choice choice = Choose(village);
 			if (choice == null && enemies.Count > 0)
 			{
-				NoteNoPick(village, "enemy", 1f / 24f, EnemyPhrase(village, enemies[0]) + ", with every gate held and no quest through a portal it could go on", "held back by an enemy near");
+				NoteNoPick(village, "enemy", 1f / 24f, EnemiesPhrase(village, enemies) + " - with every gate held and no quest through a portal it could go on", "held back by an enemy near");
 				return;
 			}
 			if (choice == null)
@@ -1623,14 +1623,14 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Writes to the log that a quest waiting to set out is held back by an enemy near its village - at most once a
+		/// Writes to the log that a quest waiting to set out is held back by enemies near its village - at most once a
 		/// game hour for each quest, since the village looks every LookInterval seconds - counting it each time it's
 		/// written
 		/// </summary>
 		/// <param name="village">The village, run by this client</param>
 		/// <param name="record">The quest</param>
-		/// <param name="enemy">One of the enemies holding it back</param>
-		private static void NoteHeldWaiting(Village village, QuestRecord record, Character enemy)
+		/// <param name="enemies">The enemies holding it back</param>
+		private static void NoteHeldWaiting(Village village, QuestRecord record, List<Character> enemies)
 		{
 			(ZDOID, string) key = (village.Zdo.m_uid, "waiting " + record.Id);
 			long now = NetTime.Now();
@@ -1640,7 +1640,43 @@ namespace VikingVillages
 			}
 			notPicked[key] = now;
 			TestLog.Count("Quests", "waiting quest held back by an enemy near");
-			Plugin.Log.LogInfo("Quest: " + record.Kind + " from the village at " + Coords.Of(village.Farm) + " doesn't set out yet - " + EnemyPhrase(village, enemy));
+			Plugin.Log.LogInfo("Quest: " + record.Kind + " from the village at " + Coords.Of(village.Farm) + " doesn't set out yet - " + EnemiesPhrase(village, enemies));
+		}
+
+		/// <summary>
+		/// How many of the enemies holding back a quest a log line describes, counting the rest (see EnemiesPhrase)
+		/// </summary>
+		private const int EnemiesDescribed = 3;
+
+		/// <summary>
+		/// Describes the enemies holding back a village's quests for the log - the first EnemiesDescribed of them, each
+		/// with whether it's after someone (see VillageLife.AfterSomeone), and how many more there are, like "Goblin at
+		/// (2155 4438 40), inside it, after someone; Deathsquito at (2301 3671 60), 23m past its edge, after no one"
+		/// </summary>
+		/// <param name="village">The village</param>
+		/// <param name="enemies">The enemies</param>
+		/// <returns>The description</returns>
+		private static string EnemiesPhrase(Village village, List<Character> enemies)
+		{
+			return(FirstFew(enemies, (Character enemy) => EnemyPhrase(village, enemy) + ", after " + (VillageLife.AfterSomeone(enemy) ? "someone" : "no one"), EnemiesDescribed));
+		}
+
+		/// <summary>
+		/// Lists the first few of a list for the log, with how many more there are, like "a; b; and 4 more"
+		/// </summary>
+		/// <typeparam name="T">What's listed</typeparam>
+		/// <param name="all">The list</param>
+		/// <param name="describe">Describes one of them</param>
+		/// <param name="most">How many are described at most</param>
+		/// <returns>The list, "" for an empty one</returns>
+		internal static string FirstFew<T>(List<T> all, System.Converter<T, string> describe, int most)
+		{
+			List<string> lines = all.GetRange(0, Mathf.Min(most, all.Count)).ConvertAll(describe);
+			if (all.Count > most)
+			{
+				lines.Add("and " + (all.Count - most) + " more");
+			}
+			return(string.Join("; ", lines));
 		}
 
 		/// <summary>
