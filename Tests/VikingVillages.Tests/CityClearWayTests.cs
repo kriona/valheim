@@ -38,6 +38,20 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that a village's PC viking goes after an enemy holding back the quests only by day, at home, while not
+		/// leaving on a quest, hurt or running home
+		/// </summary>
+		[Fact]
+		public void VillageQuestsWayClearedByThoseHomeAndFit()
+		{
+			Assert.True(VillageLife.ClearsVillageWay(true, true, false, false));
+			Assert.False(VillageLife.ClearsVillageWay(false, true, false, false));
+			Assert.False(VillageLife.ClearsVillageWay(true, false, false, false));
+			Assert.False(VillageLife.ClearsVillageWay(true, true, true, false));
+			Assert.False(VillageLife.ClearsVillageWay(true, true, false, true));
+		}
+
+		/// <summary>
 		/// Checks that a monster hitting a city's piece out past where a call for help is heard is gone after by a Farm
 		/// Guard in its work time and by those who clear the Farmers' way, and by none leaving on a quest
 		/// </summary>

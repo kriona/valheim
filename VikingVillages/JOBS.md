@@ -57,6 +57,7 @@ Everything the Vikings do, most important first. What's higher up stops what's l
 | [Teach a forsaken power](#teach-a-forsaken-power) | Dusk - in a city, free time, or at work with nothing to do | Use a power beside a Viking who doesn't know it | No - and they're never taught one |
 | [Gather at the fire](#gather-at-the-fire) | Dusk | Stand or sit in a ring around the fire | Yes |
 | [Tell a story](#tell-a-story) | Once an evening, with 3 of them gathered at a fire, or in a city's tavern | Tell the others a story, a line at a time | Yes - but none about their own adventures or fighting |
+| [Clear the way for a quest](#clear-the-way-for-a-quest) | Day, while an enemy holds back a village's quests | Go after the enemy, so the quest can set out | No |
 | [Leave on a quest](#leave-on-a-quest) | Day, first | Pack food, healing meads and a tool, then head out | Foraging, finding bees and trading only |
 | [Eat](#eat) | Day 1, and dusk and night while awake | Eat from the chests when hurt | Yes |
 | [Rest by the fire](#rest-by-the-fire) | Day 2, and in a city free time after dark | Sit by the fire when hurt until rested | Yes |
@@ -626,6 +627,10 @@ A quest of their village setting out with them on it - between 0.24 and 0.6 of t
 After 90 seconds they leave from wherever they are - 150 seconds for the one pulling the cart, who takes it along from wherever they are too. The time starts over after a fight.
 
 When an enemy comes before they've left, those still home stay and go about their day, defending the village, until it's gone (see [How a Quest Is Picked](QUESTS.md#how-a-quest-is-picked) in QUESTS.md). One whose quest is called off, or goes on without them, puts what they packed back in the chests. See [QUESTS.md](QUESTS.md) for the rest.
+
+### Clear the Way for a Quest
+
+By day, while an enemy holds back a village's quests (see [How a Quest Is Picked](QUESTS.md#how-a-quest-is-picked) in QUESTS.md), its PC Vikings at home drop what they're doing and go after the nearest such enemy, looking every 2 seconds - as many to each as go after any enemy (see [Fight](#fight)), while the rest go on with their day. One below three quarters of their health, running home, already fighting, asleep, in a raid or leaving on a quest that isn't held back doesn't go, nor does a traveler. They leave alone an enemy out of their reach. Only those with a bow go after one that throws Vikings far, like a lox, and only while it's in the village, as they never follow one out. A city's Vikings do this by their schedule and profession (see [Wait at the Gate](#wait-at-the-gate)).
 
 ### Eat
 

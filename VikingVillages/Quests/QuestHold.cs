@@ -12,7 +12,7 @@ namespace VikingVillages
 	/// the walls is held back only by those inside them (see HoldingBack) - but for one after no one outside a village
 	/// without walls, which holds them back only within IdleReach of its edge (see IdleNear), and one that has been after
 	/// no one outside the village's walls - or its ground, for a village without walls - for VillageRespawn.EnemyPatience,
-	/// which doesn't - noted for a city's PC vikings to go after while they hold a quest back (see
+	/// which doesn't - noted for the village's or city's PC vikings to go after while they hold a quest back (see
 	/// VillageLife.UpdateClearWay)
 	/// </summary>
 	internal static class QuestHold
@@ -214,7 +214,7 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Notes that one of a village's quests was held back by the enemies last found holding them (see Look), so its
-		/// city's PC vikings go after them (see HeldBy)
+		/// PC vikings go after them (see HeldBy)
 		/// </summary>
 		/// <param name="village">The village, run by this client</param>
 		public static void Held(Village village)

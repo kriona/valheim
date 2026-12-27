@@ -1358,7 +1358,8 @@ namespace VikingVillages
 		/// <summary>
 		/// Checks whether the viking or one of its PC fellows can shoot a monster (see CountsAsShooter) - with a bow,
 		/// within ShooterRange of it, and with a shot at it, or not yet having weighed one (see ShotBlockedAt) - or the
-		/// viking itself from wherever it is, sent after the monster to clear its city's way (see clearingWayAt)
+		/// viking itself from wherever it is, sent after the monster to clear the way for its village or city (see
+		/// clearingWayAt)
 		/// </summary>
 		/// <param name="monster">The monster</param>
 		/// <returns>True when one can</returns>
@@ -1424,14 +1425,15 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Checks whether a viking counts as someone to shoot a monster - it has a bow, it's within ShooterRange of the
-		/// monster or was sent after it to clear its city's way, so it walks into bowshot, and its shot at it isn't
+		/// monster or was sent after it to clear the way (see clearingWayAt), so it walks into bowshot, and its shot at it isn't
 		/// blocked with nowhere to shoot it from, as one that hasn't weighed a shot at it yet still counts
 		/// </summary>
 		/// <param name="hasBow">Whether the viking has a bow</param>
 		/// <param name="distance">How far it is from the monster, in meters</param>
 		/// <param name="blocked">Whether its shot at the monster is blocked with nowhere to shoot it from (see
 		/// ShotBlockedAt)</param>
-		/// <param name="clearing">Whether it was sent after the monster to clear its city's way (see clearingWayAt)</param>
+		/// <param name="clearing">Whether it was sent after the monster to clear the way for its village or city (see
+		/// clearingWayAt)</param>
 		/// <returns>True when it counts</returns>
 		internal static bool CountsAsShooter(bool hasBow, float distance, bool blocked, bool clearing)
 		{

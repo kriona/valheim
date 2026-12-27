@@ -6,23 +6,23 @@ namespace VikingVillages
 	/// <summary>
 	/// A city's PC vikings going out after the enemies that hold it back - those keeping its Farmers waiting at a gate
 	/// (see FindFarmGateWait) and those holding back its quests (see QuestHold) - so the Farmers can get to the fields
-	/// and the quests can set out
+	/// and the quests can set out - and a village's after those holding back its quests (see ClearVillageWay)
 	/// </summary>
 	internal partial class VillageLife
 	{
 		/// <summary>
-		/// How often a viking looks for an enemy holding its city back, in seconds
+		/// How often a viking looks for an enemy holding its village or city back, in seconds
 		/// </summary>
 		private const float ClearWayInterval = 2f;
 
 		/// <summary>
-		/// When the viking next looks for an enemy holding its city back, by Time.time
+		/// When the viking next looks for an enemy holding its village or city back, by Time.time
 		/// </summary>
 		private float nextClearWayCheck;
 
 		/// <summary>
-		/// The enemy holding its city back that the viking was last sent after (see UpdateClearWay), which with a bow it
-		/// counts on shooting itself from wherever it is (see KeepsClear)
+		/// The enemy holding its village or city back that the viking was last sent after (see UpdateClearWay), which with a
+		/// bow it counts on shooting itself from wherever it is (see KeepsClear)
 		/// </summary>
 		private Character clearingWayAt;
 
@@ -40,15 +40,20 @@ namespace VikingVillages
 		/// it, unless that's weak enough to charge (see ShootsOrCharges). One already
 		/// fighting, asleep or in a raid keeps to it. Only the Farmers whose lives run on this client are seen, and the
 		/// quests only of a city this client runs. A Farm Guard working late goes after an enemy near the Farmers it
-		/// guards (see GuardedFarmersThreats) ahead of the rest
+		/// guards (see GuardedFarmersThreats) ahead of the rest. A village's PC viking goes by ClearVillageWay instead
 		/// </summary>
 		private void UpdateClearWay()
 		{
-			if (village == null || !village.IsCity() || Time.time < nextClearWayCheck || ai == null || ai.m_targetCreature != null || Peaceful() || IsTraveler() || inBed || dulled || VillageRaids.On(village))
+			if (village == null || Time.time < nextClearWayCheck || ai == null || ai.m_targetCreature != null || Peaceful() || IsTraveler() || inBed || dulled || VillageRaids.On(village))
 			{
 				return;
 			}
 			nextClearWayCheck = Time.time + ClearWayInterval;
+			if (!village.IsCity())
+			{
+				ClearVillageWay();
+				return;
+			}
 			List<Character> farmersHeld = FarmersHeldBy();
 			List<Character> questsHeld = QuestHold.HeldBy(village);
 			List<Character> guardedThreats = GuardedFarmersThreats();
@@ -95,11 +100,7 @@ namespace VikingVillages
 			{
 				return;
 			}
-			grudge = enemy;
-			grudgeUntil = Time.time + GrudgeTime;
-			clearingWayAt = enemy;
-			Interrupt(forGuarded ? "guarding the Farmers working late" : (forFarmers ? "clearing the way for the Farmers" : "clearing the way for the quests"));
-			Engage(enemy);
+			GoClearWay(enemy, (forGuarded ? "guarding the Farmers working late" : (forFarmers ? "clearing the way for the Farmers" : "clearing the way for the quests")));
 			string who = (farmGuard ? "a Farm Guard" : (helper ? "a Farmer for the day" : (adventurer ? "an Adventurer" : "picked for a quest waiting to set out")));
 			string why = (forGuarded ? "comes near the Farmers it guards working late" : (forFarmers ? "keeps the Farmers in" : "holds back the city's quests"));
 			Plugin.Log.LogInfo("City: " + LogName() + ", " + who + ", goes after " + TestLog.Name(enemy) + ", " + village.DistanceOutside(enemy.transform.position).ToString("F0") + "m past the city's edge, which " + why + (Flings(enemy) ? ", with its bow" : ""));
@@ -107,8 +108,67 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Finds the enemy among those holding the city back that's nearest the viking and nearer than any found so far,
-		/// that it goes after (see UpdateClearWay) - not one that throws vikings far and outruns it with its bow in hand,
+		/// Sends a village's PC viking at home after the nearest enemy holding back one of its quests (see QuestHold.HeldBy)
+		/// that it goes after (see NearestHolder), dropping what it's doing, when it's free to (see ClearsVillageWay). Once
+		/// as many as the enemy takes to fight are after it, the rest go on with their day (see LeavesToOthers). Only the
+		/// quests of a village this client runs are seen
+		/// </summary>
+		private void ClearVillageWay()
+		{
+			List<Character> questsHeld = QuestHold.HeldBy(village);
+			if (questsHeld.Count == 0)
+			{
+				return;
+			}
+			QuestRecord quest = VillageQuests.ReadFor(village, VikingIdentity.Get(nview.GetZDO()));
+			bool leaving = (quest != null && !quest.StaysHome);
+			if (!ClearsVillageWay(!IsNight() && !IsDusk(), village.Contains(transform.position), leaving, fleeing || Wounded()))
+			{
+				return;
+			}
+			float nearestDistance = float.MaxValue;
+			Character enemy = NearestHolder(questsHeld, HasBow(humanoid), null, ref nearestDistance);
+			if (enemy == null)
+			{
+				return;
+			}
+			GoClearWay(enemy, "clearing the way for the quests");
+			Plugin.Log.LogInfo("Quest: " + LogName() + " goes after " + TestLog.Name(enemy) + ", " + village.DistanceOutside(enemy.transform.position).ToString("F0") + "m past the village's edge, which holds back the village's quests" + (Flings(enemy) ? ", with its bow" : ""));
+			TestLog.Count("Quests", "viking went after an enemy holding them back");
+		}
+
+		/// <summary>
+		/// Sends the viking after an enemy holding its village or city back, dropping what it's doing and holding a grudge
+		/// against the enemy, so it follows it past the edge (see FollowsPastEdge)
+		/// </summary>
+		/// <param name="enemy">The enemy</param>
+		/// <param name="why">Why it drops what it's doing, for the test log</param>
+		private void GoClearWay(Character enemy, string why)
+		{
+			grudge = enemy;
+			grudgeUntil = Time.time + GrudgeTime;
+			clearingWayAt = enemy;
+			Interrupt(why);
+			Engage(enemy);
+		}
+
+		/// <summary>
+		/// Works out whether a village's PC viking goes after an enemy holding back the village's quests - by day, at home,
+		/// not on a quest that's setting out, and fit to fight
+		/// </summary>
+		/// <param name="day">Whether it's day, neither dusk nor night</param>
+		/// <param name="home">Whether it's in the village</param>
+		/// <param name="leaving">Whether it's on a quest that's setting out</param>
+		/// <param name="unfit">Whether it's hurt enough to rest first, or running home</param>
+		/// <returns>True when it does</returns>
+		internal static bool ClearsVillageWay(bool day, bool home, bool leaving, bool unfit)
+		{
+			return(day && home && !leaving && !unfit);
+		}
+
+		/// <summary>
+		/// Finds the enemy among those holding the village or city back that's nearest the viking and nearer than any found
+		/// so far, that it goes after (see UpdateClearWay) - not one that throws vikings far and outruns it with its bow in hand,
 		/// unless that's weak enough to charge (see ShootsOrCharges)
 		/// </summary>
 		/// <param name="enemies">The enemies holding the city back</param>
