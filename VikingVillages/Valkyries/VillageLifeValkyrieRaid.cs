@@ -87,7 +87,7 @@ namespace VikingVillages
 				viking.EquipWeapon();
 			}
 			KeepArrows();
-			Vector3 aim = BirdAim(target.GetCenterPoint(), target.GetVelocity());
+			Vector3 aim = BirdAim(target.GetCenterPoint(), target.GetVelocity() * LeadShare());
 			ai.LookAt(aim);
 			Vector3 toward = aim - transform.position;
 			toward.y = 0f;

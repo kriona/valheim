@@ -57,6 +57,85 @@ namespace VikingVillages
 		public const float SpotRangeShare = 0.9f;
 
 		/// <summary>
+		/// The chance an archer aims ahead of a moving enemy, from no skill with its bow to full skill
+		/// </summary>
+		public const float LeadChanceMin = 0.2f;
+		public const float LeadChanceMax = 0.95f;
+
+		/// <summary>
+		/// The most an archer aiming ahead misjudges how far by, too near or too far, as a share of it, from no skill with
+		/// its bow to full skill
+		/// </summary>
+		public const float LeadOffMin = 0.5f;
+		public const float LeadOffMax = 0.1f;
+
+		/// <summary>
+		/// How fast an enemy has to move for an archer to aim ahead of it, in meters a second, and the longest flight it
+		/// aims ahead for, in seconds, since an enemy seldom keeps to its way for longer
+		/// </summary>
+		public const float LeadSpeedLeast = 1f;
+		public const float LeadTimeMost = 0.5f;
+
+		/// <summary>
+		/// How many times the flight to where the enemy will be is worked out again, each time to where the last put it
+		/// </summary>
+		private const int LeadPasses = 3;
+
+		/// <summary>
+		/// Works out the chance an archer aims ahead of a moving enemy
+		/// </summary>
+		/// <param name="level">Its skill with its bow, from 0 to 100</param>
+		/// <returns>The chance, from 0 to 1</returns>
+		public static float LeadChance(float level)
+		{
+			return(Mathf.Lerp(LeadChanceMin, LeadChanceMax, Mathf.Clamp01(level / 100f)));
+		}
+
+		/// <summary>
+		/// Works out the most an archer aiming ahead misjudges how far by
+		/// </summary>
+		/// <param name="level">Its skill with its bow, from 0 to 100</param>
+		/// <returns>The share of it, from 0 to 1</returns>
+		public static float LeadOff(float level)
+		{
+			return(Mathf.Lerp(LeadOffMin, LeadOffMax, Mathf.Clamp01(level / 100f)));
+		}
+
+		/// <summary>
+		/// Works out how far ahead of a moving enemy an archer aims its next arrow, as a share of the way the enemy goes
+		/// while the arrow flies
+		/// </summary>
+		/// <param name="level">Its skill with its bow, from 0 to 100</param>
+		/// <param name="tries">A roll from 0 to 1 for whether it aims ahead</param>
+		/// <param name="judges">A roll from -1 to 1 for how it misjudges it, too near to too far</param>
+		/// <returns>The share - 0 when it aims at where the enemy is, and 1 for a perfect aim</returns>
+		public static float LeadShare(float level, float tries, float judges)
+		{
+			return((tries < LeadChance(level)) ? 1f + judges * LeadOff(level) : 0f);
+		}
+
+		/// <summary>
+		/// Works out how far an enemy goes while an arrow flies to it, if it keeps to its way
+		/// </summary>
+		/// <param name="toTarget">The way from where the arrow is loosed to the enemy's middle</param>
+		/// <param name="velocity">How fast the enemy is moving, in meters a second</param>
+		/// <param name="speed">How fast the arrow leaves the bow, in meters a second</param>
+		/// <returns>The way it goes, in meters - none for one slower than LeadSpeedLeast</returns>
+		public static Vector3 Lead(Vector3 toTarget, Vector3 velocity, float speed)
+		{
+			if (velocity.magnitude < LeadSpeedLeast || speed <= 0f)
+			{
+				return(Vector3.zero);
+			}
+			Vector3 lead = Vector3.zero;
+			for (int pass = 0; pass < LeadPasses; pass++)
+			{
+				lead = velocity * Mathf.Min(LeadTimeMost, (toTarget + lead).magnitude / speed);
+			}
+			return(lead);
+		}
+
+		/// <summary>
 		/// Moves a flying arrow one step, the way the game does - gravity pulls it down, then drag slows it by the square
 		/// of its speed, then it moves on at its new speed
 		/// </summary>

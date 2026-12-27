@@ -349,8 +349,10 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Works out the chance of the viking's shot hitting an enemy from where it would stand - facing the enemy and
-		/// aiming at its middle, the way its AI aims (see Attack.GetProjectileSpawnPoint) - by the share of the arrows
-		/// tried across the bow's spread (see ShotRules.Tries) that would hit it
+		/// aiming at its middle, the way its AI aims (see Attack.GetProjectileSpawnPoint), or ahead of a moving one when it
+		/// aims its next arrow so (see LeadOn) - by the share of the arrows tried across the bow's spread (see
+		/// ShotRules.Tries) that would hit it. It takes the enemy to be where it aims, so one who doesn't aim ahead shoots
+		/// at a moving enemy all the same
 		/// </summary>
 		/// <param name="feet">Where the viking would stand</param>
 		/// <param name="target">The enemy</param>
@@ -371,12 +373,13 @@ namespace VikingVillages
 			{
 				return(1f);
 			}
-			Vector3 aim = ShotRules.Launch(toward.normalized, setup.LaunchAngle);
+			Vector3 lead = LeadOn(start, target, setup.Speed);
+			Vector3 aim = ShotRules.Launch((toward + lead).normalized, setup.LaunchAngle);
 			List<Vector3> tries = ShotRules.Tries(aim, setup.Spread);
 			int hits = 0;
 			for (int i = 0; i < tries.Count; i++)
 			{
-				if (ArrowHits(start, tries[i], setup, target))
+				if (ArrowHits(start, tries[i], setup, target, lead))
 				{
 					hits++;
 				}
@@ -398,13 +401,15 @@ namespace VikingVillages
 		/// <param name="direction">Which way it's loosed, of unit length</param>
 		/// <param name="setup">How it flies</param>
 		/// <param name="target">The enemy</param>
+		/// <param name="lead">How far from where the enemy is now to take it to be, when it's aimed ahead of</param>
 		/// <returns>True when it hits the enemy</returns>
-		private bool ArrowHits(Vector3 start, Vector3 direction, ShotSetup setup, Character target)
+		private bool ArrowHits(Vector3 start, Vector3 direction, ShotSetup setup, Character target, Vector3 lead = default)
 		{
 			int layers = ShotMask();
 			Vector3 position = start;
 			Vector3 velocity = direction * setup.Speed;
-			float toTarget = Utils.DistanceXZ(start, target.GetCenterPoint());
+			Collider moved = ((lead != Vector3.zero) ? target.GetCollider() : null);
+			float toTarget = Utils.DistanceXZ(start, target.GetCenterPoint() + ((moved != null) ? lead : Vector3.zero));
 			float radius = target.GetRadius();
 			int steps = Mathf.Min(ShotRules.MaxSteps, Mathf.CeilToInt(setup.Life / ShotRules.StepTime));
 			for (int step = 0; step < steps; step++)
@@ -433,9 +438,18 @@ namespace VikingVillages
 						{
 							continue;
 						}
+						if (character == target && moved != null)
+						{
+							continue;
+						}
 						struck = true;
 						nearest = shotHits[i].distance;
 						hitTarget = (character == target);
+					}
+					// Flying the arrow that much behind its way finds the enemy where it will be, by where its body is now
+					if (moved != null && moved.Raycast(new Ray(from - lead, way), out RaycastHit met, length) && met.distance < nearest)
+					{
+						return(true);
 					}
 					if (struck)
 					{
@@ -622,6 +636,11 @@ namespace VikingVillages
 		private readonly HashSet<Projectile> tallyArrows = new HashSet<Projectile>();
 
 		/// <summary>
+		/// How each of those arrows loosed at a moving enemy was aimed (see leadAim)
+		/// </summary>
+		private readonly Dictionary<Projectile, string> tallyAims = new Dictionary<Projectile, string>();
+
+		/// <summary>
 		/// Whether the last attack the archer started was a practice shot at a training dummy (see SparringWithBow). Its
 		/// arrow can leave the bow after the training has ended, like when an alarm breaks it off
 		/// </summary>
@@ -680,6 +699,11 @@ namespace VikingVillages
 				return;
 			}
 			tallyArrows.Add(arrow);
+			if (leadAim != null)
+			{
+				tallyAims[arrow] = leadAim;
+				TestLog.Count("Arrows at moving enemies, by skill and aim", leadAim + " - loosed");
+			}
 		}
 
 		/// <summary>
@@ -699,6 +723,10 @@ namespace VikingVillages
 			if (struck != null && struck == tallyTarget)
 			{
 				tallyHit++;
+				if (tallyAims.TryGetValue(arrow, out string aimed))
+				{
+					TestLog.Count("Arrows at moving enemies, by skill and aim", aimed + " - hit it");
+				}
 				TestLog.Count("Arrows at an enemy weighed a shot at", "hit it");
 				return;
 			}
@@ -739,6 +767,7 @@ namespace VikingVillages
 			tallyHit = 0;
 			tallyStruck.Clear();
 			tallyArrows.Clear();
+			tallyAims.Clear();
 		}
 
 		/// <summary>

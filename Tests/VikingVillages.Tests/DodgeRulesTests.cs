@@ -123,7 +123,7 @@ namespace VikingVillages.Tests
 		[InlineData(100f, "Dodge 90-100")]
 		public void GroupsDodgeLevelsByTens(float level, string expected)
 		{
-			Assert.Equal(expected, DodgeRules.LevelBand(level));
+			Assert.Equal(expected, DodgeRules.LevelBand("Dodge", level));
 		}
 
 		/// <summary>

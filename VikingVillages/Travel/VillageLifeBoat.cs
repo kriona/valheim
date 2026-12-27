@@ -1487,7 +1487,7 @@ namespace VikingVillages
 			{
 				viking.EquipWeapon();
 			}
-			Vector3 aim = BirdAim(threat.GetCenterPoint(), threat.GetVelocity());
+			Vector3 aim = BirdAim(threat.GetCenterPoint(), threat.GetVelocity() * LeadShare());
 			ai.LookAt(aim);
 			if (Time.time >= nextBoatShot && ReadyToShoot(aim) && humanoid.StartAttack(null, false))
 			{

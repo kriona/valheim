@@ -155,14 +155,15 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Names the ten levels a Dodge skill's level is among, for the test log's totals
+		/// Names the ten levels a skill's level is among, for the test log's totals
 		/// </summary>
+		/// <param name="skill">What to call the skill</param>
 		/// <param name="level">The level, from 0 to 100</param>
 		/// <returns>The levels, like "Dodge 10-19" - the top level counts among the last ten</returns>
-		internal static string LevelBand(float level)
+		internal static string LevelBand(string skill, float level)
 		{
 			int from = Mathf.Clamp(Mathf.FloorToInt(level / 10f), 0, 9) * 10;
-			return("Dodge " + from + "-" + ((from == 90) ? 100 : from + 9));
+			return(skill + " " + from + "-" + ((from == 90) ? 100 : from + 9));
 		}
 
 		/// <summary>

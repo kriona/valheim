@@ -469,7 +469,7 @@ namespace VikingVillages
 			}
 			TestLog.Count(LogList, enemy + " - " + how + ((why != null) ? " - " + why : ""));
 			string against = ((enemy == VillageTraining.DummyPrefab) ? "training" : "enemies");
-			TestLog.Count(SkillLogList, against + ", " + DodgeRules.LevelBand(body.Core().SkillLevel(Skills.SkillType.Dodge)) + " - " + how);
+			TestLog.Count(SkillLogList, against + ", " + DodgeRules.LevelBand("Dodge", body.Core().SkillLevel(Skills.SkillType.Dodge)) + " - " + how);
 		}
 	}
 }

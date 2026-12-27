@@ -11,6 +11,74 @@ namespace VikingVillages.Tests
 	public class ShotRulesTests
 	{
 		/// <summary>
+		/// Checks that an arrow aimed ahead of an enemy crossing its way meets it - both get there at the same moment
+		/// </summary>
+		[Fact]
+		public void AimsWhereAMovingEnemyWillBe()
+		{
+			Vector3 toTarget = new Vector3(0f, 0f, 18f);
+			Vector3 velocity = new Vector3(10f, 0f, 0f);
+			Vector3 lead = ShotRules.Lead(toTarget, velocity, 60f);
+			Assert.Equal((toTarget + lead).magnitude / 60f, lead.x / 10f, 3);
+			Assert.InRange(lead.x, 3f, 3.1f);
+			Assert.Equal(0f, lead.z, 4);
+		}
+
+		/// <summary>
+		/// Checks that an archer aims right at an enemy that hardly moves, and no farther ahead of any than LeadTimeMost
+		/// takes it
+		/// </summary>
+		[Fact]
+		public void AimsOnlySoFarAhead()
+		{
+			Vector3 toTarget = new Vector3(0f, 0f, 20f);
+			Assert.Equal(Vector3.zero, ShotRules.Lead(toTarget, new Vector3(0.5f, 0f, 0f), 60f));
+			Assert.Equal(Vector3.zero, ShotRules.Lead(toTarget, new Vector3(10f, 0f, 0f), 0f));
+			Assert.Equal(10f * ShotRules.LeadTimeMost, ShotRules.Lead(toTarget, new Vector3(10f, 0f, 0f), 5f).x, 3);
+		}
+
+		/// <summary>
+		/// Checks that a skilled archer aims ahead more often than a new one, and judges it better
+		/// </summary>
+		/// <param name="level">Its skill with its bow</param>
+		/// <param name="tries">Its roll for whether it aims ahead</param>
+		/// <param name="judges">Its roll for how it misjudges it</param>
+		/// <param name="expected">How far ahead it aims, as a share of a perfect aim</param>
+		[Theory]
+		[InlineData(0f, 0.1f, 0f, 1f)]
+		[InlineData(0f, 0.1f, 1f, 1.5f)]
+		[InlineData(0f, 0.1f, -1f, 0.5f)]
+		[InlineData(0f, 0.3f, 0f, 0f)]
+		[InlineData(100f, 0.9f, 1f, 1.1f)]
+		[InlineData(100f, 0.9f, -1f, 0.9f)]
+		[InlineData(100f, 0.96f, 0f, 0f)]
+		public void AimsAheadBySkill(float level, float tries, float judges, float expected)
+		{
+			Assert.Equal(expected, ShotRules.LeadShare(level, tries, judges), 3);
+		}
+
+		/// <summary>
+		/// Checks the odds PROGRESSION.md gives the archers of each biome, at the middle of its skills
+		/// </summary>
+		/// <param name="level">The skill</param>
+		/// <param name="chance">The chance it aims ahead</param>
+		/// <param name="off">The most it misjudges how far by</param>
+		[Theory]
+		[InlineData(6.5f, 0.25f, 0.47f)]
+		[InlineData(19f, 0.34f, 0.42f)]
+		[InlineData(31.5f, 0.44f, 0.37f)]
+		[InlineData(44f, 0.53f, 0.32f)]
+		[InlineData(56f, 0.62f, 0.28f)]
+		[InlineData(69f, 0.72f, 0.22f)]
+		[InlineData(81.5f, 0.81f, 0.17f)]
+		[InlineData(94f, 0.91f, 0.12f)]
+		public void AimsAheadAsTheDocsSay(float level, float chance, float off)
+		{
+			Assert.InRange(ShotRules.LeadChance(level), chance - 0.0051f, chance + 0.0051f);
+			Assert.InRange(ShotRules.LeadOff(level), off - 0.0051f, off + 0.0051f);
+		}
+
+		/// <summary>
 		/// Checks that an arrow with no gravity or drag flies straight at its speed
 		/// </summary>
 		[Fact]

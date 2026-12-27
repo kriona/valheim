@@ -218,6 +218,23 @@ How often a PC Viking tries to roll clear of an attack worth dodging (see [Dodgi
 | Ashlands | 79% | 0.28 s | 69% | 54% |
 | Deep North | 86% | 0.22 s | 85% | 73% |
 
+### Aiming Ahead
+
+How often an archer aims ahead of a moving enemy, and the most they misjudge how far by, at the middle of their biome's skills:
+
+| Biome | Aims ahead | Off by up to |
+| --- | --- | --- |
+| Meadows | 25% | 47% |
+| Black Forest | 34% | 42% |
+| Swamp | 44% | 37% |
+| Mountains | 53% | 32% |
+| Plains | 62% | 28% |
+| Mistlands | 72% | 22% |
+| Ashlands | 81% | 17% |
+| Deep North | 91% | 12% |
+
+NPC Vikings, who have no skill with a bow, aim ahead 20% of the time, off by up to 50%.
+
 ### Health
 
 A PC or NPC Viking's max health is what their food gives them, the way yours is - a base of 25 and what they've eaten, and nothing more (see [Eating](LOGIC.md#eating)).
