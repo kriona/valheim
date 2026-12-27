@@ -190,6 +190,16 @@ namespace VikingVillages
 		private int leaps;
 
 		/// <summary>
+		/// How a viking on its way ashore gets off a ship's deck (see OffDeck) - how long it has to stand there first, in
+		/// seconds, and how far off the ship's side it's put when its jumps come down on board, in meters - then how long
+		/// it has stood there and how many times it has jumped
+		/// </summary>
+		private const float DeckSettle = 0.5f;
+		private const float DeckClear = 1.5f;
+		private float onDeckFor;
+		private int deckJumps;
+
+		/// <summary>
 		/// How a player walking on the boat pushes a viking sitting on its boards - how near they have to come, how far from
 		/// its seat it can be pushed, in meters, and how fast it's pushed and slides back, in meters a second
 		/// </summary>
@@ -1600,6 +1610,8 @@ namespace VikingVillages
 			swimFrom = transform.position;
 			swimTo = ((to != Vector3.zero) ? to : NearestShore(transform.position));
 			ashoreFor = 0f;
+			onDeckFor = 0f;
+			deckJumps = 0;
 			leapTo = Vector3.zero;
 			SetCrossing(zdo, why);
 		}
@@ -1862,14 +1874,14 @@ namespace VikingVillages
 		/// stamina runs out, as any viking in the water does (see LivingVikingBody.OnSwimming) - and once it has been out of
 		/// the water a moment, goes on along its road from the far shore, or plans its road again from where it washed up.
 		/// One swimming for the nearest land climbs onto any ship whose ladder is nearer than that instead, a player's too,
-		/// and rides along on it (see BoardAsPassenger)
+		/// and rides along on it (see BoardAsPassenger). Standing on a ship's deck isn't being ashore (see OffDeck)
 		/// </summary>
 		/// <param name="dt">Seconds since the AI's last update</param>
 		/// <param name="zdo">Its ZDO</param>
 		/// <returns>True, as it takes the update over</returns>
 		private bool SwimAshore(float dt, ZDO zdo)
 		{
-			if (Leaping())
+			if (Leaping() || OffDeck(dt, zdo))
 			{
 				return(true);
 			}
@@ -1908,6 +1920,59 @@ namespace VikingVillages
 				return(true);
 			}
 			Ashore(zdo);
+			return(true);
+		}
+
+		/// <summary>
+		/// Gets a viking on its way ashore off the deck of a ship it stands on, any ship, once it has stood there for
+		/// DeckSettle seconds - one swimming for the nearest land rides along on the ship (see BoardAsPassenger), and one
+		/// that got off a boat to go ashore jumps for the shore, and is put in the water beside the ship after LeapTries
+		/// jumps that came down on board
+		/// </summary>
+		/// <param name="dt">Seconds since the AI's last update</param>
+		/// <param name="zdo">Its ZDO</param>
+		/// <returns>True while it stands on a deck, and false when it isn't on one</returns>
+		private bool OffDeck(float dt, ZDO zdo)
+		{
+			Ship ship = humanoid.GetStandingOnShip();
+			if (ship == null)
+			{
+				onDeckFor = 0f;
+				return(false);
+			}
+			mover = "getting off a boat's deck";
+			ashoreFor = 0f;
+			onDeckFor += dt;
+			ai.StopMoving();
+			if (onDeckFor < DeckSettle)
+			{
+				return(true);
+			}
+			onDeckFor = 0f;
+			if (swimForShips)
+			{
+				BoardAsPassenger(zdo, ship);
+				return(true);
+			}
+			Vector3 toward = swimTo - transform.position;
+			toward.y = 0f;
+			if (deckJumps < LeapTries)
+			{
+				deckJumps++;
+				Face(swimTo);
+				humanoid.ForceJump(toward.normalized * JumpOut + Vector3.up * JumpUp);
+				return(true);
+			}
+			Vector3 side = ship.transform.right;
+			side.y = 0f;
+			side = side.normalized * ((Vector3.Dot(side, toward) < 0f) ? -1f : 1f);
+			Vector3 beside = ship.transform.position + side * (((ship.m_floatCollider != null) ? ship.m_floatCollider.size.x / 2f : 4f) + DeckClear);
+			beside.y = Mathf.Max(ZoneSystem.instance.m_waterLevel, ZoneSystem.instance.GetGroundHeight(beside));
+			Plugin.Log.LogInfo(LogName() + " was put in the water at " + Coords.Of(beside) + " after " + deckJumps + " jumps from the deck of the " + Utils.GetPrefabName(ship.gameObject));
+			humanoid.m_body.position = beside;
+			humanoid.m_body.linearVelocity = Vector3.zero;
+			transform.position = beside;
+			humanoid.m_maxAirAltitude = beside.y;
 			return(true);
 		}
 
