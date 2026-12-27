@@ -371,6 +371,11 @@ namespace KrionaDevTools
 				}
 				if (any)
 				{
+					// Of two compilers in a zone the game keeps the one with more operations. Another player's game that sees
+					// one more regrows the grass only around the last one's spot
+					terrain.m_operations++;
+					terrain.m_lastOpPoint = center;
+					terrain.m_lastOpRadius = reach * 1.5f;
 					terrain.Save();
 					map.Poke(0, false);
 				}
