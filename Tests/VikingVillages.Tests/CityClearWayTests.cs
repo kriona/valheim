@@ -135,6 +135,22 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that an idle enemy a look doesn't find keeps its time and whether it waited out EnemyPatience, while one
+		/// gone or after someone is forgotten and one the look found keeps what the look noted
+		/// </summary>
+		[Fact]
+		public void IdleEnemyOutOfReachKeepsItsTime()
+		{
+			Dictionary<int, float> notedSince = new Dictionary<int, float> { { 1, 100f }, { 2, 110f }, { 3, 120f }, { 4, 130f }, { 5, 140f } };
+			HashSet<int> notedOut = new HashSet<int> { 2, 3, 5 };
+			Dictionary<int, float> idleSince = new Dictionary<int, float> { { 4, 900f }, { 5, 900f } };
+			HashSet<int> waitedOut = new HashSet<int>();
+			QuestHold.CarryOver(notedSince, notedOut, idleSince, waitedOut, (int enemy) => enemy != 3);
+			Assert.Equal(new Dictionary<int, float> { { 1, 100f }, { 2, 110f }, { 4, 900f }, { 5, 900f } }, idleSince);
+			Assert.Equal(new HashSet<int> { 2 }, waitedOut);
+		}
+
+		/// <summary>
 		/// Checks that a look at a village's enemies, or a quest held back by them, counts for two of its looks
 		/// </summary>
 		[Fact]

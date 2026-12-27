@@ -31,7 +31,7 @@ namespace VikingVillages
 		/// What was last seen of the enemies near a village - those holding its quests back, whether they hold every gate
 		/// of a city, when they were last looked for and when a quest was last held back by them, by Time.time, since when
 		/// each enemy near has been after no one, by its ZDO, and those that waited out EnemyPatience, already written to
-		/// the log
+		/// the log - both kept for one that wandered out of reach while it's still idle (see CarryOver)
 		/// </summary>
 		private class Hold
 		{
@@ -98,6 +98,10 @@ namespace VikingVillages
 					TestLog.Count("Quests", "enemy after no one outside the walls waited out");
 				}
 			}
+			if (carried)
+			{
+				CarryOver(hold.IdleSince, hold.WaitedOut, idleSince, waitedOut, StillIdle);
+			}
 			bool gatesHeld = (byGate != null && EveryGateHeld(byGate, (Character enemy) => holding.Contains(enemy)));
 			if (byGate != null && !gatesHeld)
 			{
@@ -109,6 +113,46 @@ namespace VikingVillages
 			hold.WaitedOut = waitedOut;
 			hold.LookedAt = now;
 			return(holding);
+		}
+
+		/// <summary>
+		/// Checks whether an enemy is still about and after no one - loaded, alive and not after anyone or anything (see
+		/// VillageLife.AfterSomeone)
+		/// </summary>
+		/// <param name="id">The enemy's ZDO</param>
+		/// <returns>True when it is</returns>
+		private static bool StillIdle(ZDOID id)
+		{
+			GameObject found = ZNetScene.instance.FindInstance(id);
+			Character enemy = ((found != null) ? found.GetComponent<Character>() : null);
+			return(enemy != null && !enemy.IsDead() && !VillageLife.AfterSomeone(enemy));
+		}
+
+		/// <summary>
+		/// Carries over what was noted of the enemies a look didn't find - since when each has been after no one, and
+		/// whether it waited out EnemyPatience - while they're still idle, so one wandering in and out of Reach keeps its
+		/// time
+		/// </summary>
+		/// <typeparam name="T">What an enemy is told by</typeparam>
+		/// <param name="notedSince">Since when each enemy had been after no one, as the last look noted it</param>
+		/// <param name="notedOut">Those that had waited out EnemyPatience, as the last look noted them</param>
+		/// <param name="idleSince">Since when each enemy this look found has been after no one, added to</param>
+		/// <param name="waitedOut">Those this look found that waited out EnemyPatience, added to</param>
+		/// <param name="stillIdle">Checks whether an enemy is still about and after no one (see StillIdle)</param>
+		internal static void CarryOver<T>(Dictionary<T, float> notedSince, HashSet<T> notedOut, Dictionary<T, float> idleSince, HashSet<T> waitedOut, System.Predicate<T> stillIdle)
+		{
+			foreach (KeyValuePair<T, float> noted in notedSince)
+			{
+				if (idleSince.ContainsKey(noted.Key) || !stillIdle(noted.Key))
+				{
+					continue;
+				}
+				idleSince[noted.Key] = noted.Value;
+				if (notedOut.Contains(noted.Key))
+				{
+					waitedOut.Add(noted.Key);
+				}
+			}
 		}
 
 		/// <summary>
