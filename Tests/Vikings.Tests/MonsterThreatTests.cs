@@ -186,6 +186,24 @@ namespace Kriona.Vikings.Tests
 		}
 
 		/// <summary>
+		/// Checks that every kind of attack but a taunt's can harm someone, so a Fuling Berserker's 20m taunt doesn't
+		/// count as its reach
+		/// </summary>
+		/// <param name="type">The kind of attack</param>
+		/// <param name="expected">Whether it can harm anyone</param>
+		[Theory]
+		[InlineData(Attack.AttackType.None, false)]
+		[InlineData(Attack.AttackType.Horizontal, true)]
+		[InlineData(Attack.AttackType.Vertical, true)]
+		[InlineData(Attack.AttackType.Area, true)]
+		[InlineData(Attack.AttackType.Projectile, true)]
+		[InlineData(Attack.AttackType.TriggerProjectile, true)]
+		public void TauntsStrikeNoOne(Attack.AttackType type, bool expected)
+		{
+			Assert.Equal(expected, MonsterThreat.Strikes(type));
+		}
+
+		/// <summary>
 		/// Checks that a viking is weighed only by the weapons it fights with - never a torch, a worn-out weapon, or loot
 		/// or a prop it carries, so a zombie viking carrying only a torch is weighed by its punch - while a monster of
 		/// the game fights with any weapon it carries, a torch too, and nothing fights with what only hurts tamed creatures

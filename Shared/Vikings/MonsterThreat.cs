@@ -156,6 +156,17 @@ namespace Kriona.Vikings
 		}
 
 		/// <summary>
+		/// Checks whether a kind of attack can harm anyone - not a taunt, a scream or a seeker's takeoff, whose weapon
+		/// has a range and often damage that the game never deals (see Attack.DoNonAttack)
+		/// </summary>
+		/// <param name="type">The kind of attack</param>
+		/// <returns>True when it can</returns>
+		internal static bool Strikes(Attack.AttackType type)
+		{
+			return(type != Attack.AttackType.None);
+		}
+
+		/// <summary>
 		/// How much faster a push makes a creature for each unit of its force over the creature's mass, the way
 		/// Character.ApplyPushback scales it
 		/// </summary>
@@ -411,7 +422,7 @@ namespace Kriona.Vikings
 		/// <param name="weapons">The weapons</param>
 		/// <param name="carrier">The monster carrying them, or null for weapons its prefab gives it, which are weighed
 		/// alone</param>
-		/// <returns>Their attacks, leaving out weapons with no attack</returns>
+		/// <returns>Their attacks, leaving out weapons with no attack or one that harms no one (see Strikes)</returns>
 		private static List<Swing> Swings(List<ItemDrop.ItemData> weapons, Character carrier)
 		{
 			List<Swing> swings = new List<Swing>();
@@ -420,7 +431,7 @@ namespace Kriona.Vikings
 			foreach (ItemDrop.ItemData weapon in weapons)
 			{
 				Attack attack = weapon.m_shared.m_attack;
-				if (attack == null)
+				if (attack == null || !Strikes(attack.m_attackType))
 				{
 					continue;
 				}
