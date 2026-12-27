@@ -311,14 +311,29 @@ namespace Kriona.Vikings
 		}
 
 		/// <summary>
-		/// Checks whether the viking sees an attack coming at it from a creature now (see WatchesFor)
+		/// Checks whether the attack a creature is making is one that harms no one, like a taunt (see
+		/// MonsterThreat.Strikes). Only the client that runs the creature knows which attack it's making, so on any other
+		/// it counts as one that does harm
+		/// </summary>
+		/// <param name="attacker">The creature, in an attack</param>
+		/// <returns>True when it is</returns>
+		private static bool OnlyTaunts(Character attacker)
+		{
+			Humanoid armed = attacker as Humanoid;
+			Attack attack = ((armed != null && armed.IsOwner()) ? armed.m_currentAttack : null);
+			return(attack != null && !MonsterThreat.Strikes(attack.m_attackType));
+		}
+
+		/// <summary>
+		/// Checks whether the viking sees an attack that could harm it coming at it from a creature now (see WatchesFor
+		/// and OnlyTaunts)
 		/// </summary>
 		/// <param name="attacker">The creature</param>
 		/// <param name="target">Whether it's the one the viking is after</param>
 		/// <returns>True when it does</returns>
 		private bool SeesAttack(Character attacker, bool target)
 		{
-			if (!attacker.InAttack() || (!target && (attacker.IsDead() || !BaseAI.IsEnemy(humanoid, attacker))))
+			if (!attacker.InAttack() || OnlyTaunts(attacker) || (!target && (attacker.IsDead() || !BaseAI.IsEnemy(humanoid, attacker))))
 			{
 				return(false);
 			}
