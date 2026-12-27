@@ -56,6 +56,12 @@ What test runs show that's been looked into and isn't a bug. Triage leaves these
 - **Why it's fine:** a group that's done stands where it left the village and waits there until the village is loaded and owned by a client, then walks in (VillageTravel.Deliver; LOGIC.md's Arriving). The spot is the village's exit, so it's home, not still on the road. The village waits for it too, giving up only once it has been run here for 2 minutes (QuestRules.GiveUpOnQuest)
 - **An issue when:** the group's own village is loaded - a player in it, or it's the run's village - and the group still doesn't walk in, or the village writes "never came back" for a group that then arrives
 
+## Vikings reaching the sea short of the shore
+
+- **Looks like:** a `reached the sea at` line for a viking on the road some 10-25m short of the waypoint it was walking to, often after a `Hop:` line about a wall or fence in its way and one of the totals' `Walks given up, by job: ... no job`
+- **Why it's fine:** a road's waypoints are the middles of 32m squares on a map that knows no walls, so the last one before the sea can lie well past where a viking can walk. After one walk given up it goes on to the sea leg, and the crossing tries the walk to the water twice more, then builds the boat from where it stands and puts it on board, which is also how a viking shut in by walls gets out
+- **An issue when:** it's more than about 25m short with open ground between, the group never gets on a boat or sets sail within a few minutes, or the same viking reaches the sea over and over
+
 ## A quest held at home by an idle enemy outside the village
 
 - **Looks like:** `Quest:` lines where a quest `is held at home as it sets out`, `doesn't set out yet` or isn't picked, for an enemy up to 10m past the village's edge and "after no one", often a Deathsquito or a Greydwarf - then `sets out again after` some seconds, and is held again as the enemy drifts back
