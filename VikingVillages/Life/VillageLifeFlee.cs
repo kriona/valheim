@@ -501,6 +501,102 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Works out how low the viking's health has to be for it to be badly hurt (see BadlyHurtLine), and whether it is
+		/// </summary>
+		/// <param name="hardest">The hardest hit of the enemies fighting near it, before armor, or 0 with none</param>
+		private void WeighHurt(float hardest)
+		{
+			float armor = ((viking != null) ? viking.BodyArmor() : 0f);
+			float taken = ((hardest > 0f) ? HitData.DamageTypes.ApplyArmor(hardest, armor) : 0f);
+			badlyHurtLine = BadlyHurtLine(humanoid.GetMaxHealth(), taken, BadlyHurtShare, NextHitMargin, BadlyHurtCap);
+			badlyHurt = IsBadlyHurt(humanoid.GetHealthPercentage(), badlyHurtLine, badlyHurt, RecoveredMargin);
+		}
+
+		/// <summary>
+		/// Gets the hardest hit before armor of an enemy that's fighting - after someone, or alerted
+		/// </summary>
+		/// <param name="enemy">The enemy</param>
+		/// <returns>The damage, or 0 when it isn't fighting</returns>
+		private static float FightingHit(Character enemy)
+		{
+			BaseAI enemyAI = enemy.GetBaseAI();
+			return((enemyAI != null && (enemyAI.GetTargetCreature() != null || enemyAI.IsAlerted())) ? CachedHit(enemy) : 0f);
+		}
+
+		/// <summary>
+		/// Weighs up whether the viking is badly hurt in a fight away from any village, every TacticsInterval seconds, from
+		/// the hardest hit of the enemies near it that are fighting - in its village, WeighFight does
+		/// </summary>
+		private void WeighHurtAway()
+		{
+			if (Time.time < nextTactics)
+			{
+				return;
+			}
+			nextTactics = Time.time + TacticsInterval;
+			float hardest = 0f;
+			enemiesNear.Clear();
+			Character.GetCharactersInRange(transform.position, EnemyRange, enemiesNear);
+			foreach (Character other in enemiesNear)
+			{
+				if (other != null && other != humanoid && !other.IsDead() && BaseAI.IsEnemy(humanoid, other) && FightsBack(other))
+				{
+					hardest = Mathf.Max(hardest, FightingHit(other));
+				}
+			}
+			WeighHurt(hardest);
+		}
+
+		/// <summary>
+		/// Has the viking drink the mead it needs in a fight - a healing mead when it's badly hurt, a stamina mead when it's
+		/// too tired to roll, or every PoisonMeadInterval seconds, a poison resistance mead against an enemy that poisons
+		/// (see VikingMeads)
+		/// </summary>
+		private void DrinkFighting()
+		{
+			if (!VikingMeads.DrinkIfHurt(humanoid, "in a fight") && !VikingMeads.DrinkToRoll(body, BadlyHurt()) && Time.time >= nextPoisonMeadCheck)
+			{
+				nextPoisonMeadCheck = Time.time + PoisonMeadInterval;
+				VikingMeads.DrinkAgainstPoison(humanoid, body.Powers);
+			}
+		}
+
+		/// <summary>
+		/// Has a viking running from a fight, or hanging back badly hurt, drink a healing mead when it's badly hurt, or a
+		/// stamina mead when it's too tired to roll (see VikingMeads)
+		/// </summary>
+		private void DrinkRunning()
+		{
+			if (!VikingMeads.DrinkIfHurt(humanoid, "running from a fight"))
+			{
+				VikingMeads.DrinkToRoll(body, BadlyHurt());
+			}
+		}
+
+		/// <summary>
+		/// Has the viking drink the mead it needs in a fight away from any village, or running from one, weighing up first
+		/// whether it's badly hurt - only a healing mead for an NPC viking
+		/// </summary>
+		/// <param name="running">Whether it's running from the fight</param>
+		private void DrinkAway(bool running)
+		{
+			if (Peaceful())
+			{
+				VikingMeads.DrinkIfHurt(humanoid, "by an NPC viking");
+				return;
+			}
+			WeighHurtAway();
+			if (running)
+			{
+				DrinkRunning();
+			}
+			else
+			{
+				DrinkFighting();
+			}
+		}
+
+		/// <summary>
 		/// Decides whether the viking runs home, stops running, or hangs back, from who's around it, counting only the
 		/// enemies that fight back (see FightsBack) - and works out how low its health has to be for it to be badly hurt
 		/// (see BadlyHurtLine), from the hardest hit of the enemies near it that are fighting
@@ -536,19 +632,12 @@ namespace VikingVillages
 				else if (distance <= EnemyRange && BaseAI.IsEnemy(humanoid, character) && FightsBack(character))
 				{
 					enemies++;
-					BaseAI enemyAI = character.GetBaseAI();
-					if (enemyAI != null && (enemyAI.GetTargetCreature() != null || enemyAI.IsAlerted()))
-					{
-						hardest = Mathf.Max(hardest, CachedHit(character));
-					}
+					hardest = Mathf.Max(hardest, FightingHit(character));
 				}
 			}
-			float armor = ((viking != null) ? viking.BodyArmor() : 0f);
-			float taken = ((hardest > 0f) ? HitData.DamageTypes.ApplyArmor(hardest, armor) : 0f);
-			badlyHurtLine = BadlyHurtLine(humanoid.GetMaxHealth(), taken, BadlyHurtShare, NextHitMargin, BadlyHurtCap);
 			float health = humanoid.GetHealthPercentage();
 			bool recovering = badlyHurt;
-			badlyHurt = IsBadlyHurt(health, badlyHurtLine, recovering, RecoveredMargin);
+			WeighHurt(hardest);
 			fleeTo = null;
 			// Running in from outside its city's walls at night, it keeps running until it's inside them (see UpdateFlee)
 			if (fleeing && fleeReason == FleeReason.Night)

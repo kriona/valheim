@@ -403,8 +403,9 @@ namespace VikingVillages
 		/// <summary>
 		/// Runs before the viking's AI while it's away from any village - weighing up a fight its AI has picked, so it
 		/// runs from one it shouldn't take on and keeps on its way while its enemy is far off, casting its spells in one it
-		/// fights (see UpdateSpells), and turning it to a player it greets. The rest of its life away from any
-		/// village runs in place of the AI's wandering (see RoadIdle), so the AI still spots its enemies
+		/// fights (see UpdateSpells), drinking the meads it needs in one or running from it (see DrinkAway), and turning it
+		/// to a player it greets. The rest of its life away from any village runs in place of the AI's wandering (see
+		/// RoadIdle), so the AI still spots its enemies
 		/// </summary>
 		/// <param name="dt">Seconds since the AI's last update</param>
 		/// <returns>True to skip the AI's own update</returns>
@@ -427,6 +428,7 @@ namespace VikingVillages
 				if (MidCast() && UpdateSpells(target))
 				{
 					fleeingFrom = null;
+					DrinkAway(false);
 					return(true);
 				}
 				if (Fights(target))
@@ -434,11 +436,14 @@ namespace VikingVillages
 					fleeingFrom = null;
 					mover = "fighting away from any village";
 					Scold(target);
+					DrinkAway(false);
 					return(UpdateSpells(target));
 				}
 				if (Utils.DistanceXZ(target.transform.position, transform.position) < FleeSafe)
 				{
-					return(Flee(dt, target));
+					bool runs = Flee(dt, target);
+					DrinkAway(runs);
+					return(runs);
 				}
 				// Keeping an eye on an enemy far off, it keeps on its way
 				fleeingFrom = null;

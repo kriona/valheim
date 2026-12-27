@@ -2463,7 +2463,7 @@ namespace VikingVillages
 		/// within GoodbyeRange, facing them with a wave, then runs off the way night monsters do at dawn - away from the
 		/// nearest player within 40 meters until none is left that near, when it's gone (see BaseAI.MoveAwayAndDespawn),
 		/// kept at its bonfire to come back to a village started there again (see VillageDeparted) - fighting whatever it
-		/// has to on the way, with its spells too (see UpdateSpells), on its owner
+		/// has to on the way, with its spells and meads too (see UpdateSpells and DrinkAway), on its owner
 		/// </summary>
 		/// <param name="dt">Seconds since the AI's last update</param>
 		/// <returns>True to skip the AI's own update, false while it fights without casting or this client doesn't own it</returns>
@@ -2496,6 +2496,7 @@ namespace VikingVillages
 			}
 			if (ai.m_targetCreature != null)
 			{
+				DrinkAway(false);
 				return(UpdateSpells(ai.m_targetCreature));
 			}
 			ZDO fire = GatherFire(zdo);
@@ -2701,10 +2702,7 @@ namespace VikingVillages
 			if (fled)
 			{
 				// One running from a fight or hanging back badly hurt drinks a healing mead, as one fighting does
-				if (!VikingMeads.DrinkIfHurt(humanoid, "running from a fight"))
-				{
-					VikingMeads.DrinkToRoll(body, BadlyHurt());
-				}
+				DrinkRunning();
 				return(true);
 			}
 			// A badly hurt viking about to strike from behind has just picked the enemy it strikes
@@ -2742,11 +2740,7 @@ namespace VikingVillages
 				Scold(target);
 				partStart = PerfLog.Next(PerfLog.BeforeGroup, "fight: alarm and calling out", partStart);
 				body.Powers.UpdateFight();
-				if (!VikingMeads.DrinkIfHurt(humanoid, "in a fight") && !VikingMeads.DrinkToRoll(body, BadlyHurt()) && Time.time >= nextPoisonMeadCheck)
-				{
-					nextPoisonMeadCheck = Time.time + PoisonMeadInterval;
-					VikingMeads.DrinkAgainstPoison(humanoid, body.Powers);
-				}
+				DrinkFighting();
 				partStart = PerfLog.Next(PerfLog.BeforeGroup, "fight: powers and meads", partStart);
 				bool casting = UpdateSpells(target);
 				partStart = PerfLog.Next(PerfLog.BeforeGroup, "fight: spells", partStart);
