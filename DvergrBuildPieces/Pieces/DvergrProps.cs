@@ -22,12 +22,13 @@ namespace DvergrBuildPieces
 		/// size of its chest's inventory when it's given one or its own is resized, the game chest it takes that size
 		/// from (see Build), the piece whose snap points it takes (see BorrowedSnapPoints), the wood piece whose icon
 		/// it shows painted in the Dvergr's planks, like the Dvergr wood pieces beside it (see DvergrPieces.ReskinIcon),
-		/// the game piece whose description it shows, the game piece whose place effect it plays, for a prop whose
-		/// own makes no sound, whether it shows as far off as it keeps its full detail, where the game hides it sooner,
-		/// like the walls and poles a building is made of (see FarDetail),
-		/// whether it's painted to match the Dvergr wood pieces and its copy the Dvergr Town pieces (see PropWoods), listed
-		/// after each on the hammer, whether the game's own look is closer to the Dvergr Town one, which one built with
-		/// another mod is taken as (see Built), and where on it someone sits, for one that's a seat (see PropSeat)
+		/// whether its icon is drawn from its model though the game has one for it, the game piece whose description it
+		/// shows, the game piece whose place effect it plays, for a prop whose own makes no sound, whether it shows as
+		/// far off as it keeps its full detail, where the game hides it sooner, like the walls and poles a building is
+		/// made of (see FarDetail), whether it's painted to match the Dvergr wood pieces and its copy the Dvergr Town
+		/// pieces (see PropWoods), listed after each on the hammer, whether the game's own look is closer to the
+		/// Dvergr Town one, which one built with another mod is taken as (see Built), and where on it someone sits, for
+		/// one that's a seat (see PropSeat)
 		/// </summary>
 		internal class Prop
 		{
@@ -39,6 +40,7 @@ namespace DvergrBuildPieces
 			public string ChestSizeFrom;
 			public string SnapsFrom;
 			public string PlankIconFrom;
+			public bool DrawnIcon;
 			public string DescriptionFrom;
 			public string PlaceEffectFrom;
 			public bool ShownFar;
@@ -119,8 +121,9 @@ namespace DvergrBuildPieces
 
 		/// <summary>
 		/// Builds a prop's copy for the hammer - the game's prop with a piece of its own, its cost, station, category and
-		/// name, an icon drawn of it when the game has none or it's painted (see PropWoods) - or the icon it's sized like
-		/// when it can't be drawn - and the snap points the prop is given (see BorrowedSnapPoints)
+		/// name, an icon drawn of it when the game has none, it's painted (see PropWoods) or it's set to be drawn - or the
+		/// icon it's sized like when there's none and it can't be drawn - and the snap points the prop is given (see
+		/// BorrowedSnapPoints)
 		/// </summary>
 		/// <param name="scene">The world's ZNetScene</param>
 		/// <param name="kind">The prop</param>
@@ -207,7 +210,7 @@ namespace DvergrBuildPieces
 					Plugin.Log.LogWarning(kind.PrefabName + " plays the place effect of " + kind.Prop.PlaceEffectFrom + ", which is missing - it keeps its own");
 				}
 			}
-			if (piece.m_icon == null || kind.Prop.BothWoods)
+			if (piece.m_icon == null || kind.Prop.BothWoods || kind.Prop.DrawnIcon)
 			{
 				Sprite drawn = SpiralMetal.DrawIcon(scene, built, false);
 				if (drawn != null)

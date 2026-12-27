@@ -188,7 +188,7 @@ namespace DvergrBuildPieces
 			new Kind { Source = "dvergrprops_crate", PrefabName = "DvergrWoodCrate", DisplayName = "Dvergr Wood Crate", Group = "chest", Prop = new DvergrProps.Prop { Cost = Pay("YggdrasilWood", 4), ChestWidth = 3, ChestHeight = 2, BothWoods = true, LooksTown = true } },
 			new Kind { Source = "TreasureChest_dvergrtower", PrefabName = "DvergrWoodChest", DisplayName = "Dvergr Wood Chest", Group = "chest", Prop = new DvergrProps.Prop { Cost = Pay("YggdrasilWood", 10, "Copper", 2), ChestSizeFrom = "piece_chest", PlaceEffectFrom = "piece_chest", BothWoods = true, LooksTown = true } },
 			new Kind { Source = "TreasureChest_dvergrtown", PrefabName = "DvergrWoodChestLarge", DisplayName = "Dvergr Wood Chest (Large)", Group = "chest", Prop = new DvergrProps.Prop { Cost = Pay("YggdrasilWood", 10, "Copper", 6), ChestSizeFrom = "piece_chest_blackmetal", PlaceEffectFrom = "piece_chest_blackmetal", BothWoods = true } },
-			new Kind { Source = "blackmarble_column_3", PrefabName = "DvergrMarbleColumnTall", Group = "marble", Prop = new DvergrProps.Prop { Cost = Pay(MarbleItem, 16), Station = DvergrProps.Stonecutter, Category = Piece.PieceCategory.BuildingStonecutter, DescriptionFrom = "blackmarble_column_2", PlaceEffectFrom = "blackmarble_column_2", ShownFar = true } }
+			new Kind { Source = "blackmarble_column_3", PrefabName = "DvergrMarbleColumnTall", Group = "marble", Prop = new DvergrProps.Prop { Cost = Pay(MarbleItem, 16), Station = DvergrProps.Stonecutter, Category = Piece.PieceCategory.BuildingStonecutter, DescriptionFrom = "blackmarble_column_2", PlaceEffectFrom = "blackmarble_column_2", DrawnIcon = true, ShownFar = true } }
 		});
 
 		/// <summary>
