@@ -727,8 +727,8 @@ namespace Kriona.Vikings
 
 		/// <summary>
 		/// Holds the viking's shield up facing the deathsquito while it's within ShieldUpRange, and once its sting is
-		/// spent, lowers the shield and strikes back within CounterWindow while it's in reach - leaving the AI to go
-		/// after it when it's out of reach by then
+		/// spent, lowers the shield, turns to it and strikes back once it faces it (see FacesToSwing), within CounterWindow
+		/// while it's in reach - leaving the AI to go after it when it's out of reach by then
 		/// </summary>
 		/// <param name="center">The deathsquito's middle</param>
 		/// <param name="distance">How far it is, past its size, in meters</param>
@@ -757,7 +757,7 @@ namespace Kriona.Vikings
 				}
 				ai.StopMoving();
 				ai.LookAt(center);
-				if (humanoid.StartAttack(diver, false))
+				if (FacesToSwing(diver) && humanoid.StartAttack(diver, false))
 				{
 					counterUntil = -1f;
 				}
@@ -777,6 +777,18 @@ namespace Kriona.Vikings
 			ai.LookAt(center);
 			humanoid.m_blocking = true;
 			return(true);
+		}
+
+		/// <summary>
+		/// Checks whether the viking faces an enemy closely enough to swing at it - within its weapon's attack angle, the
+		/// way the game's MonsterAI.UpdateAI does before it attacks
+		/// </summary>
+		/// <param name="enemy">The enemy</param>
+		/// <returns>True when it does</returns>
+		internal bool FacesToSwing(Character enemy)
+		{
+			ItemDrop.ItemData weapon = humanoid.GetCurrentWeapon();
+			return(weapon == null || ai.IsLookingAt(enemy.transform.position, weapon.m_shared.m_aiAttackMaxAngle, weapon.m_shared.m_aiInvertAngleCheck));
 		}
 
 		/// <summary>

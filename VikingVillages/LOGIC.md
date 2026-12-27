@@ -903,7 +903,7 @@ A Viking is of their village's biome (see [Farms](#farms)), which sets their ski
 
 - 70% start with a Dverger circlet, 80% with a strength belt and 40% with wider pockets
 - Prey that isn't only for archers - lox, wolves, moose and the like - is hunted as a party of 3-4, never alone (see [Hunting](#hunting)), and a lox only with no other dangerous monster within 50 meters of it, since angering one of a herd could have the whole herd on them. Hunting quests send 3-5
-- A Viking a deathsquito comes after meets its dive. One with a shield takes up a one-handed weapon beside it, raises the shield as the deathsquito comes within 8 meters and holds it, then strikes back as soon as the sting is spent. One with a two-handed weapon stands their ground as it dives and times their swing to land just after it comes within reach, from how fast it's coming and how long that weapon's swing takes to land, which they learn from their own swings. One with neither fights it the usual way - an archer shoots it
+- A Viking a deathsquito comes after meets its dive. One with a shield takes up a one-handed weapon beside it, raises the shield as the deathsquito comes within 8 meters and holds it, then strikes back once the sting is spent and they face it. One with a two-handed weapon stands their ground as it dives and times their swing to land just after it comes within reach, from how fast it's coming and how long that weapon's swing takes to land, which they learn from their own swings. One with neither fights it the usual way - an archer shoots it
 - The village's ground is raised out of any water it stands in, and dry ground by the sea is never lowered into it
 
 #### Mistlands

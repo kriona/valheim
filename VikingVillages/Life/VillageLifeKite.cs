@@ -1600,7 +1600,7 @@ namespace VikingVillages
 		/// one-handed weapon and stands there facing the monster with its shield up, so its hits land on the shield
 		/// while the archers shoot it, and swings only while it's open: staggered, or still recovering for
 		/// HoldOffOpening seconds after an attack, and not attacking again - and once the viking faces it (see
-		/// FacesToSwing), keeping the shield up as it turns. It shouts for help as it goes
+		/// VikingCore.FacesToSwing), keeping the shield up as it turns. It shouts for help as it goes
 		/// </summary>
 		/// <param name="dt">Seconds since the AI's last update</param>
 		/// <param name="monster">The monster</param>
@@ -1646,7 +1646,7 @@ namespace VikingVillages
 			ai.StopMoving();
 			ai.LookAt(monster.GetCenterPoint());
 			bool open = (!attacking && (monster.IsStaggering() || Time.time < holdOffOpenUntil));
-			if (open && FacesToSwing(monster))
+			if (open && viking.FacesToSwing(monster))
 			{
 				viking.HoldShield(0f);
 				if (humanoid.StartAttack(monster, false))
@@ -1657,18 +1657,6 @@ namespace VikingVillages
 			}
 			viking.HoldShield(HoldOffShieldTime);
 			return(true);
-		}
-
-		/// <summary>
-		/// Checks whether the viking faces an enemy closely enough to swing at it - within its weapon's attack angle, the
-		/// way the game's MonsterAI.UpdateAI does before it attacks
-		/// </summary>
-		/// <param name="enemy">The enemy</param>
-		/// <returns>True when it does</returns>
-		private bool FacesToSwing(Character enemy)
-		{
-			ItemDrop.ItemData weapon = humanoid.GetCurrentWeapon();
-			return(weapon == null || ai.IsLookingAt(enemy.transform.position, weapon.m_shared.m_aiAttackMaxAngle, weapon.m_shared.m_aiInvertAngleCheck));
 		}
 
 		/// <summary>
