@@ -137,12 +137,23 @@ namespace VikingVillages
 			Character.GetCharactersInRange(here, length + 3f, near);
 			foreach (Character other in near)
 			{
-				if (other != viking && !other.IsDead() && DodgeRules.InWay(here, heading, DodgeRules.RollLength, other.transform.position, (other.GetRadius() + viking.GetRadius()) * BodyShare))
+				if (other != viking && !other.IsDead() && DodgeRules.InWay(here, heading, DodgeRules.RollLength, other.transform.position, (BodyRadius(other) + BodyRadius(viking)) * BodyShare))
 				{
 					return("someone is in the way");
 				}
 			}
 			return(null);
+		}
+
+		/// <summary>
+		/// Gets how far a creature's body reaches from its middle, from its collider, since Character.GetRadius gives 1.7
+		/// times that for anyone but a player
+		/// </summary>
+		/// <param name="character">The creature</param>
+		/// <returns>The distance, in meters</returns>
+		private static float BodyRadius(Character character)
+		{
+			return(character.m_collider.radius * character.transform.localScale.x);
 		}
 
 		/// <summary>
