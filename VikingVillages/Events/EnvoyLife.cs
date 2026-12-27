@@ -702,8 +702,10 @@ namespace VikingVillages
 			bool lost = (zdo.GetVec3(Envoy.LostKey, Vector3.zero) != Vector3.zero);
 			bool raid = VillageRaids.On(village);
 			// Through a raid it stays to fight, even once another of the envoy has died, and leaves once it's over
-			if (!raid && (lost || NetTime.Now() >= zdo.GetLong(Envoy.LeaveAtKey, 0L)))
+			if (Envoy.TimeToLeave(raid, lost, NetTime.Now(), zdo.GetLong(Envoy.LeaveAtKey, 0L)))
 			{
+				// One leaving counts as arrived even short of its spot, so no one waits for it or walks it in
+				zdo.Set(Envoy.ArrivedKey, true);
 				ChooseLeaving(zdo, lost);
 				return;
 			}
@@ -1020,11 +1022,23 @@ namespace VikingVillages
 		/// <summary>
 		/// Walks in to its spot by the fire, then notes it has come to the village's middle - a mage keeping with a city's
 		/// Jarl meeting its escort, the Jarl or the Jarl's spouse, at the gate and walking in with them first (see
-		/// ArriveWithEscort)
+		/// ArriveWithEscort) - or leaves from where it is once it's time to (see Choose)
 		/// </summary>
 		/// <param name="dt">Seconds since the last update</param>
 		private void RunArrive(float dt)
 		{
+			ZDO zdo = nview.GetZDO();
+			bool lost = (zdo.GetVec3(Envoy.LostKey, Vector3.zero) != Vector3.zero);
+			if (Envoy.TimeToLeave(VillageRaids.On(village), lost, NetTime.Now(), zdo.GetLong(Envoy.LeaveAtKey, 0L)))
+			{
+				if (TestLog.On || Player.m_debugMode)
+				{
+					Plugin.Log.LogInfo(LogName() + " leaves before coming to its spot in " + VillageNames.Get(village) + ", at " + Coords.Of(transform.position) + (lost ? ", another of the envoy having died" : ", as it's time to"));
+				}
+				TestLog.Count("City", "Dvergr envoy leaving before coming to its spot");
+				SetDoing(Doing.Choose);
+				return;
+			}
 			if (ArriveWithEscort(dt))
 			{
 				return;
@@ -1034,7 +1048,7 @@ namespace VikingVillages
 			{
 				return;
 			}
-			nview.GetZDO().Set(Envoy.ArrivedKey, true);
+			zdo.Set(Envoy.ArrivedKey, true);
 			ArrivedAt = Time.time;
 			Plugin.Log.LogInfo(LogName() + " came to the middle of " + VillageNames.Get(village) + ShortOf(spot));
 			SetDoing(Doing.Choose);

@@ -248,6 +248,37 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that one of an envoy leaves once it's time or another has died, but never through a raid
+		/// </summary>
+		/// <param name="raid">Whether a raid is on</param>
+		/// <param name="lost">Whether another of the envoy has died</param>
+		/// <param name="now">The time, the envoy leaving at 100</param>
+		/// <param name="leaves">Whether it leaves</param>
+		[Theory]
+		[InlineData(false, false, 99L, false)]
+		[InlineData(false, false, 100L, true)]
+		[InlineData(false, true, 50L, true)]
+		[InlineData(true, false, 200L, false)]
+		[InlineData(true, true, 200L, false)]
+		public void LeavesOnTimeOrWhenOneDiesButNotInARaid(bool raid, bool lost, long now, bool leaves)
+		{
+			Assert.Equal(leaves, Envoy.TimeToLeave(raid, lost, now, 100L));
+		}
+
+		/// <summary>
+		/// Checks that a mage walks in after its escort for EscortInMax before going on alone, and that the time doesn't
+		/// run before it has started
+		/// </summary>
+		[Fact]
+		public void AMageGivesUpWalkingInWithItsEscort()
+		{
+			Assert.False(Envoy.EscortInOver(-1f, 10000f));
+			Assert.False(Envoy.EscortInOver(0f, Envoy.EscortInMax));
+			Assert.False(Envoy.EscortInOver(500f, 500f + Envoy.EscortInMax));
+			Assert.True(Envoy.EscortInOver(500f, 501f + Envoy.EscortInMax));
+		}
+
+		/// <summary>
 		/// Checks that every gift of both biomes is some of an item, and that each biome's envoy leaves its own
 		/// </summary>
 		[Fact]

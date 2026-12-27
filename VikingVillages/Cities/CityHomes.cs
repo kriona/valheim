@@ -171,6 +171,28 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Finds the village's house for the building an NPC viking of a profession calls home (see Places)
+		/// </summary>
+		/// <param name="village">The city</param>
+		/// <param name="profession">The profession</param>
+		/// <param name="house">The house</param>
+		/// <returns>False when the city has none</returns>
+		internal static bool HouseOf(Village village, CityProfessions.Profession profession, out VillagePaths.House house)
+		{
+			house = default(VillagePaths.House);
+			string design = DesignFor(profession, true);
+			foreach (Place place in Places(village))
+			{
+				if (CityDesigns.Is(place.Design, design))
+				{
+					house = place.House;
+					return(true);
+				}
+			}
+			return(false);
+		}
+
+		/// <summary>
 		/// Gets the file name of a city's building's design, or its name when it has no file
 		/// </summary>
 		/// <param name="building">The building</param>

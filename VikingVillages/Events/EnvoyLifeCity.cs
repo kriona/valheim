@@ -184,17 +184,7 @@ namespace VikingVillages
 		/// <returns>False when the city has none</returns>
 		private bool CityHouse(CityProfessions.Profession profession, out VillagePaths.House house)
 		{
-			house = default(VillagePaths.House);
-			string design = CityHomes.DesignFor(profession, true);
-			foreach (CityHomes.Place place in CityHomes.Places(village))
-			{
-				if (CityDesigns.Is(place.Design, design))
-				{
-					house = place.House;
-					return(true);
-				}
-			}
-			return(false);
+			return(CityHomes.HouseOf(village, profession, out house));
 		}
 
 		/// <summary>

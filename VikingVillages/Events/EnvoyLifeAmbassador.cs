@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Kriona.Vikings;
 using UnityEngine;
 
 namespace VikingVillages
@@ -44,8 +45,13 @@ namespace VikingVillages
 		private float escortWaitSince = -1f;
 
 		/// <summary>
-		/// Whether it has come into the Jarl's house with its escort, so walks on to its spot, and whether it has parted
-		/// from them as it leaves, or given up on them
+		/// When it started walking in after its escort on this client, in Time.time seconds, or -1 when it hasn't
+		/// </summary>
+		private float escortInSince = -1f;
+
+		/// <summary>
+		/// Whether it has come into the Jarl's house with its escort or given up following them there, so walks on to its
+		/// spot, and whether it has parted from them as it leaves, or given up on them
 		/// </summary>
 		private bool inWithEscort;
 		private bool partedFromEscort;
@@ -81,14 +87,15 @@ namespace VikingVillages
 		/// Finds the escort it keeps with - its city's Jarl for the Ambassador, and the Jarl's spouse for the other mage,
 		/// when this client runs them, looked up every EscortLook seconds
 		/// </summary>
-		/// <returns>The escort's life, or null for any other of the envoy, or with no escort here</returns>
+		/// <returns>The escort's life, or null for any other of the envoy, with no escort here, or in a city without the
+		/// Jarl's house to sit in with them</returns>
 		private VillageLife Escort()
 		{
 			if (Time.time >= nextEscortLook)
 			{
 				nextEscortLook = Time.time + EscortLook;
 				escortLooked = null;
-				if (village != null && village.IsCity() && Zdo() != null && Escorted())
+				if (village != null && village.IsCity() && Zdo() != null && Escorted() && CityHomes.HouseOf(village, CityProfessions.Profession.Jarl, out VillagePaths.House _))
 				{
 					escortLooked = (IsAmbassador() ? VillageLife.CityHost(village, CityProfessions.Profession.Jarl) : VillageLife.JarlSpouseIn(village));
 				}
@@ -216,7 +223,7 @@ namespace VikingVillages
 		/// Comes in with its escort, when it's a mage keeping with the Jarl and this client runs its escort - walking to
 		/// the spot inside the gate where they wait, and waiting there for them up to EscortWaitMax, until it comes within
 		/// EscortMeetReach of them, then shaking their hand (see VillageLife.ShakeHandsWith) and walking after them to the
-		/// Jarl's house
+		/// Jarl's house, for up to Envoy.EscortInMax before walking on alone
 		/// </summary>
 		/// <param name="dt">Seconds since the last update</param>
 		/// <returns>True while it's coming in with its escort, false once it walks on to its spot alone or in the Jarl's
@@ -271,6 +278,21 @@ namespace VikingVillages
 				// Its walk on to its spot gets the time a walk is given
 				inWithEscort = true;
 				doingSince = Time.time;
+				return(false);
+			}
+			if (escortInSince < 0f)
+			{
+				escortInSince = Time.time;
+			}
+			if (Envoy.EscortInOver(escortInSince, Time.time))
+			{
+				inWithEscort = true;
+				doingSince = Time.time;
+				if (TestLog.On || Player.m_debugMode)
+				{
+					Plugin.Log.LogInfo(EscortedName() + " gives up walking in to the Jarl's house with " + escort.LogName() + " after " + Envoy.EscortInMax.ToString("F0") + "s, at " + Coords.Of(transform.position) + ", and walks on alone");
+				}
+				TestLog.Count("City", "Dvergr envoy mages giving up walking in with their escort");
 				return(false);
 			}
 			FollowEscort(dt, escort);

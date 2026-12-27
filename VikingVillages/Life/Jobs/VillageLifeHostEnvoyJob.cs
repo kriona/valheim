@@ -161,7 +161,8 @@ namespace VikingVillages
 		/// </summary>
 		/// <param name="awaiting">Whether the waiting at the gate is looked for too, or only the hosting and seeing
 		/// off</param>
-		/// <returns>The job, or null for any other viking, or with no envoy</returns>
+		/// <returns>The job, or null for any other viking, with no envoy, or without the house to host it in - though a
+		/// mage already leaving is still seen out</returns>
 		private Job FindEnvoyHostWork(bool awaiting)
 		{
 			if (village == null || !village.IsCity() || ai.m_targetCreature != null)
@@ -177,7 +178,7 @@ namespace VikingVillages
 			CityProfessions.Profession profession = CityProfessions.Of(nview.GetZDO());
 			if (profession == CityProfessions.Profession.Merchant)
 			{
-				return(EnvoyLife.Hosts(village, profession) ? new HostEnvoyJob(this, profession, false) : null);
+				return((EnvoyLife.Hosts(village, profession) && CityHomes.HouseOf(village, profession, out VillagePaths.House _)) ? new HostEnvoyJob(this, profession, false) : null);
 			}
 			bool spouse = (profession != CityProfessions.Profession.Jarl);
 			if (spouse && !EnvoyLife.IsJarlSpouse(village, nview.GetZDO()))
@@ -188,6 +189,10 @@ namespace VikingVillages
 			if (leaving != null)
 			{
 				return(new SeeOffEnvoyJob(this, leaving, spouse));
+			}
+			if (!CityHomes.HouseOf(village, CityProfessions.Profession.Jarl, out VillagePaths.House _))
+			{
+				return(null);
 			}
 			if (EnvoyLife.HostsWithJarl(village, spouse))
 			{
@@ -211,7 +216,7 @@ namespace VikingVillages
 		/// Checks whether the viking is the Jarl's spouse - married or engaged to them (see EnvoyLife.IsJarlSpouse) - with
 		/// an envoy to escort a mage of or sit with, whatever its schedule has it doing: once the envoy is on its way in,
 		/// while the mages keep with the Jarl, and until the spouse has seen their mage out, so it's there for the whole
-		/// visit
+		/// visit. In a city without the Jarl's house, only seeing the mage out counts
 		/// </summary>
 		/// <returns>True when it is</returns>
 		private bool SpouseWithEnvoy()
@@ -220,7 +225,11 @@ namespace VikingVillages
 			{
 				return(false);
 			}
-			return(EnvoyLife.Arriving(village) || EnvoyLife.HostsWithJarl(village, true) || EnvoyLife.SeenOff(village, true) != null);
+			if (EnvoyLife.SeenOff(village, true) != null)
+			{
+				return(true);
+			}
+			return((EnvoyLife.Arriving(village) || EnvoyLife.HostsWithJarl(village, true)) && CityHomes.HouseOf(village, CityProfessions.Profession.Jarl, out VillagePaths.House _));
 		}
 
 		/// <summary>

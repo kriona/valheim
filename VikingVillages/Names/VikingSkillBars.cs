@@ -354,17 +354,21 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Puts a health bar's skill bars under it, as wide as it - and under its adrenaline bar while that shows
+		/// Puts a health bar's skill bars under it, as wide as it - and under its adrenaline bar while that shows, or its
+		/// stamina bar while only that does
 		/// </summary>
 		/// <param name="root">The skill bars' object</param>
 		/// <param name="health">The health bar</param>
 		private static void Place(RectTransform root, RectTransform health)
 		{
 			RectTransform above = health;
-			RectTransform adrenaline = health.parent.Find(VikingAdrenalineBar.BarName) as RectTransform;
-			if (adrenaline != null && adrenaline.gameObject.activeSelf)
+			foreach (string name in new[] { VikingStaminaBar.BarName, VikingAdrenalineBar.BarName })
 			{
-				above = adrenaline;
+				RectTransform bar = health.parent.Find(name) as RectTransform;
+				if (bar != null && bar.gameObject.activeSelf)
+				{
+					above = bar;
+				}
 			}
 			float width = health.rect.width * health.localScale.x;
 			float middle = health.anchoredPosition.x + (0.5f - health.pivot.x) * width;

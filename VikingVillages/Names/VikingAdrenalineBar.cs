@@ -9,20 +9,18 @@ namespace VikingVillages
 	/// has any, and for a moment after it empties
 	/// </summary>
 	/// <remarks>
-	/// The bar is a copy of the health bar's, made the first time a viking with room for adrenaline shows its health
-	/// bar, and reads the adrenaline the viking's owner keeps in its ZDO, so every client sees it
+	/// The bar (see VikingHudBar) is made the first time a viking's adrenaline shows, and reads the adrenaline the
+	/// viking's owner keeps in its ZDO, so every client sees it. In debug mode it goes under the viking's stamina bar (see
+	/// VikingStaminaBar)
 	/// </remarks>
 	internal static class VikingAdrenalineBar
 	{
 		/// <summary>
-		/// A health bar's adrenaline bar - its object and the two bars in it, once made, and how long the viking has
-		/// had no adrenaline, in seconds
+		/// A health bar's adrenaline bar, once made, and how long the viking has had no adrenaline, in seconds
 		/// </summary>
 		private class Bar
 		{
-			public GameObject Root;
-			public GuiBar Fast;
-			public GuiBar Slow;
+			public VikingHudBar Shown;
 			public float Empty = float.MaxValue;
 		}
 
@@ -32,18 +30,13 @@ namespace VikingVillages
 		private static readonly Dictionary<GameObject, Bar> bars = new Dictionary<GameObject, Bar>();
 
 		/// <summary>
-		/// The name of the adrenaline bar's object, and of the parts of the health bar it doesn't copy - the bar for a
-		/// friend and the health text a mount shows
+		/// The name of the adrenaline bar's object
 		/// </summary>
 		internal const string BarName = "kriona_adrenaline";
-		private static readonly string[] Unused = { "health_fast_friendly", "HealthText" };
 
 		/// <summary>
-		/// How tall the adrenaline bar is next to the health bar, the gap between them, and how long it stays after the
-		/// viking's adrenaline empties, in seconds, the same as the player's own bar
+		/// How long the bar stays after the viking's adrenaline empties, in seconds, the same as the player's own bar
 		/// </summary>
-		private const float HeightScale = 0.6f;
-		private const float Gap = 2f;
 		private const float StayAfterEmpty = 1f;
 
 		/// <summary>
@@ -80,83 +73,23 @@ namespace VikingVillages
 				}
 				bar.Empty = ((adrenaline > 0f) ? 0f : bar.Empty + dt);
 				bool shown = (max > 0f && bar.Empty < StayAfterEmpty);
-				if (shown && bar.Root == null)
+				if (shown && bar.Shown == null)
 				{
-					Make(data.m_gui, bar);
-				}
-				if (bar.Root == null)
-				{
-					continue;
-				}
-				if (bar.Root.activeSelf != shown)
-				{
-					bar.Root.SetActive(shown);
+					Hud own = Hud.instance;
+					Color fast = VikingHudBar.ColorOf((own != null) ? own.m_adrenalineBarFast : null, FastColor);
+					Color slow = VikingHudBar.ColorOf((own != null) ? own.m_adrenalineBarSlow : null, SlowColor);
+					bar.Shown = VikingHudBar.Make(hud, data.m_gui, BarName, fast, slow);
 				}
 				if (shown)
 				{
-					float value = Mathf.Clamp01(adrenaline / max);
-					bar.Fast.SetValue(value);
-					bar.Slow.SetValue(value);
+					bar.Shown?.Show(adrenaline / max, VikingStaminaBar.Shows((LivingVikingBody)viking) ? 1 : 0);
+				}
+				else
+				{
+					bar.Shown?.Hide();
 				}
 			}
 			CleanUp();
-		}
-
-		/// <summary>
-		/// Makes a health bar's adrenaline bar - a copy of its health bar, shorter, under it, without its friend's bar
-		/// and health text, in the player's adrenaline colors
-		/// </summary>
-		/// <param name="gui">The health bar's object</param>
-		/// <param name="bar">Its adrenaline bar, given its object and bars here</param>
-		private static void Make(GameObject gui, Bar bar)
-		{
-			RectTransform health = gui.transform.Find("Health") as RectTransform;
-			if (health == null)
-			{
-				return;
-			}
-			GameObject copy = Object.Instantiate(health.gameObject, health.parent);
-			copy.name = BarName;
-			foreach (string unused in Unused)
-			{
-				Transform part = copy.transform.Find(unused);
-				if (part != null)
-				{
-					Object.Destroy(part.gameObject);
-				}
-			}
-			RectTransform rect = copy.transform as RectTransform;
-			rect.localScale = new Vector3(health.localScale.x, health.localScale.y * HeightScale, health.localScale.z);
-			rect.anchoredPosition = health.anchoredPosition - new Vector2(0f, health.rect.height * health.localScale.y * (1f + HeightScale) * 0.5f + Gap);
-			Transform fast = copy.transform.Find("health_fast");
-			Transform slow = copy.transform.Find("health_slow");
-			bar.Fast = ((fast != null) ? fast.GetComponent<GuiBar>() : null);
-			bar.Slow = ((slow != null) ? slow.GetComponent<GuiBar>() : null);
-			if (bar.Fast == null || bar.Slow == null)
-			{
-				Object.Destroy(copy);
-				return;
-			}
-			bar.Fast.gameObject.SetActive(true);
-			bar.Fast.SetColor(PlayerColor(true));
-			bar.Slow.SetColor(PlayerColor(false));
-			bar.Root = copy;
-		}
-
-		/// <summary>
-		/// Gets the color of the player's own adrenaline bar
-		/// </summary>
-		/// <param name="fast">True for the bar that moves at once, false for the one that follows it</param>
-		/// <returns>The color, or FastColor or SlowColor when the player's bar can't be found</returns>
-		private static Color PlayerColor(bool fast)
-		{
-			GuiBar own = ((Hud.instance != null) ? (fast ? Hud.instance.m_adrenalineBarFast : Hud.instance.m_adrenalineBarSlow) : null);
-			Color color = ((own != null) ? own.GetColor() : Color.white);
-			if (color == Color.white)
-			{
-				return(fast ? FastColor : SlowColor);
-			}
-			return(color);
 		}
 
 		/// <summary>

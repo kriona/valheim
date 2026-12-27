@@ -553,6 +553,21 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Gets the stamina the viking has left as this client knows it - on another client than its owner's, what its
+		/// owner last saved in a fight (see SaveStamina), and full outside one
+		/// </summary>
+		/// <returns>The stamina</returns>
+		public float KnownStamina()
+		{
+			if (m_nview.IsOwner())
+			{
+				return(Stamina());
+			}
+			float saved = m_nview.GetZDO().GetFloat(ZDOVars.s_stamina, -1f);
+			return((saved < 0f) ? MaxStamina() : Mathf.Min(saved, MaxStamina()));
+		}
+
+		/// <summary>
 		/// Checks whether the viking dodges in a fight, so it keeps a roll's worth of stamina back for it (see
 		/// KeptStamina) - every one but a PC or NPC Dvergr
 		/// </summary>

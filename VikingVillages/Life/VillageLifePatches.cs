@@ -270,19 +270,21 @@ namespace VikingVillages
 	}
 
 	/// <summary>
-	/// Shows a viking's adrenaline under its health bar (see VikingAdrenalineBar), and the skills it trains under that
-	/// (see VikingSkillBars)
+	/// Shows a viking's stamina under its health bar in debug mode (see VikingStaminaBar), its adrenaline under that (see
+	/// VikingAdrenalineBar), and the skills it trains under both (see VikingSkillBars)
 	/// </summary>
 	[HarmonyPatch(typeof(EnemyHud), nameof(EnemyHud.UpdateHuds))]
 	public static class VikingAdrenalineBarPatch
 	{
 		/// <summary>
-		/// Shows the adrenaline once the game has updated its health bars, then the skill bars, which go under it
+		/// Shows the stamina and adrenaline once the game has updated its health bars, then the skill bars, which go under
+		/// them
 		/// </summary>
 		/// <param name="__instance">The game's health bars</param>
 		/// <param name="dt">Seconds since the last update</param>
 		private static void Postfix(EnemyHud __instance, float dt)
 		{
+			VikingStaminaBar.AfterUpdate(__instance);
 			VikingAdrenalineBar.AfterUpdate(__instance, dt);
 			VikingSkillBars.AfterUpdate(__instance);
 		}

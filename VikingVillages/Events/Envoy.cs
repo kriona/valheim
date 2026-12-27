@@ -458,6 +458,37 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Checks whether one of an envoy leaves now - once another of the envoy has died or it's time, but never through a
+		/// raid, which it stays to fight
+		/// </summary>
+		/// <param name="raid">Whether a raid is on the village</param>
+		/// <param name="lost">Whether another of the envoy has died</param>
+		/// <param name="now">The time, in ZNet time ticks</param>
+		/// <param name="leaveAt">When the envoy leaves, in ZNet time ticks</param>
+		/// <returns>True when it does</returns>
+		internal static bool TimeToLeave(bool raid, bool lost, long now, long leaveAt)
+		{
+			return(!raid && (lost || now >= leaveAt));
+		}
+
+		/// <summary>
+		/// How long a mage walks in after its escort before walking on to its spot alone, in seconds - about twice what the
+		/// walk from the gate to the Jarl's house takes
+		/// </summary>
+		internal const float EscortInMax = 240f;
+
+		/// <summary>
+		/// Checks whether a mage walking in after its escort has done so for longer than EscortInMax
+		/// </summary>
+		/// <param name="since">When it started, in seconds, or -1 when it hasn't</param>
+		/// <param name="now">The time, in seconds</param>
+		/// <returns>True when it has</returns>
+		internal static bool EscortInOver(float since, float now)
+		{
+			return(since >= 0f && now - since > EscortInMax);
+		}
+
+		/// <summary>
 		/// Notes an envoy on the village it visits as it's sent, for the village to talk about it while it's there and
 		/// for TalkDays after it leaves, on the client that owns the village - its Dvergr vikings' names are added once
 		/// they have them (see NoteName)
