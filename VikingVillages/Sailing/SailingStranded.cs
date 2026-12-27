@@ -148,8 +148,8 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Finds how far the nearest shore or boat is from a point - any ship, and ground shallow enough to stand up on
-		/// by the world's shape, looked for in rings out to how far is needed, ShoreFarthest at most
+		/// Finds how far the nearest shore or boat is from a point - any ship loaded, and ground shallow enough to
+		/// stand up on by the world's shape, looked for in rings out to how far is needed, ShoreFarthest at most
 		/// </summary>
 		/// <param name="at">The point</param>
 		/// <param name="needed">How far out it's worth looking, in meters</param>
@@ -157,12 +157,9 @@ namespace VikingVillages
 		private static float NearestRefuge(Vector3 at, float needed)
 		{
 			float nearest = float.MaxValue;
-			foreach (Ship ship in Ship.s_currentShips)
+			foreach (Ship ship in VikingBoat.Ships())
 			{
-				if (ship != null)
-				{
-					nearest = Mathf.Min(nearest, Utils.DistanceXZ(at, ship.transform.position));
-				}
+				nearest = Mathf.Min(nearest, Utils.DistanceXZ(at, ship.transform.position));
 			}
 			float water = ZoneSystem.instance.m_waterLevel;
 			float farthest = Mathf.Min(Mathf.Min(needed, ShoreFarthest), nearest);
