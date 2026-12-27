@@ -1,5 +1,5 @@
 using System.Collections.Generic;
-using Kriona.Vikings;
+using Kriona.Shared;
 using UnityEngine;
 
 namespace VikingVillages
