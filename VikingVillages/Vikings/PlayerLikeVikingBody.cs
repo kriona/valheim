@@ -82,6 +82,34 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Gives a PC or NPC Dvergr's corpse a Dvergr's look (see PCDvergr.DressCorpse)
+		/// </summary>
+		/// <param name="ragdoll">The corpse, just made by this client</param>
+		public override void OnRagdollCreated(Ragdoll ragdoll)
+		{
+			base.OnRagdollCreated(ragdoll);
+			PCDvergr.DressCorpse(this, ragdoll);
+		}
+
+		/// <summary>
+		/// Blocks a hit the way the game does, leaving a PC Dvergr's shield or weapon as good as new, since what it fights
+		/// with never wears down
+		/// </summary>
+		/// <param name="hit">The hit</param>
+		/// <param name="attacker">Who dealt it, or null</param>
+		/// <returns>Whether it was blocked</returns>
+		public override bool BlockAttack(HitData hit, Character attacker)
+		{
+			bool blocked = base.BlockAttack(hit, attacker);
+			ItemDrop.ItemData blocker = (IsVillageDvergr() ? GetCurrentBlocker() : null);
+			if (blocker != null && blocker.m_shared.m_useDurability)
+			{
+				blocker.m_durability = blocker.GetMaxDurability();
+			}
+			return(blocked);
+		}
+
+		/// <summary>
 		/// Gets the viking's life in its village
 		/// </summary>
 		/// <returns>Its life, or null before it has one</returns>

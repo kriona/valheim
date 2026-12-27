@@ -54,12 +54,12 @@ namespace Kriona.Vikings
 		}
 
 		/// <summary>
-		/// Wears down the weapon the viking just attacked with, the same as a player's
+		/// Wears down the weapon the viking just attacked with, the same as a player's - never a PC or NPC Dvergr's
 		/// </summary>
 		public void WearWeapon()
 		{
 			ItemDrop.ItemData weapon = CurrentWeapon();
-			if (weapon != null && weapon.m_shared.m_useDurability)
+			if (weapon != null && !IsVillageDvergr(humanoid) && weapon.m_shared.m_useDurability)
 			{
 				weapon.m_durability = Mathf.Max(0f, weapon.m_durability - weapon.m_shared.m_useDurabilityDrain * Game.m_durabilityRate);
 			}
@@ -258,7 +258,7 @@ namespace Kriona.Vikings
 		private float Hurt(ItemDrop.ItemData weapon, HitData.DamageModifiers? resistances)
 		{
 			float scale = (MeleeScaled(IsRanged(weapon)) ? VikingGear.Get(BiomeIndex()).MeleeScale : 1f);
-			return(SkillScaled(Damage(weapon, resistances) * scale, SkillLevel(weapon.m_shared.m_skillType)));
+			return(ScaledBy(Damage(weapon, resistances) * scale * ShotShare(weapon), weapon.m_shared.m_skillType));
 		}
 
 		/// <summary>
@@ -353,7 +353,7 @@ namespace Kriona.Vikings
 			ItemDrop.ItemData ranged = BestRanged(resistances);
 			HitData.DamageTypes fists = new HitData.DamageTypes();
 			fists.m_blunt = Punch();
-			float unarmed = SkillScaled(CombatDamage(Resisted(fists, resistances)), SkillLevel(Skills.SkillType.Unarmed));
+			float unarmed = ScaledBy(CombatDamage(Resisted(fists, resistances)), Skills.SkillType.Unarmed);
 			float? meleeDamage = ((melee != null) ? Hurt(melee, resistances) : (float?)null);
 			float? rangedDamage = ((ranged != null) ? Hurt(ranged, resistances) : (float?)null);
 			return(BestStrike(unarmed, meleeDamage, rangedDamage, rangedShare));
@@ -623,6 +623,39 @@ namespace Kriona.Vikings
 		private float Damage(ItemDrop.ItemData weapon)
 		{
 			return(Damage(weapon, null));
+		}
+
+		/// <summary>
+		/// What a shot from the crossbow of the game's Dvergr deals, in the Mistlands and in the Ashlands
+		/// </summary>
+		internal const float DvergrShot = 110f;
+		internal const float AshlandsDvergrShot = 210f;
+
+		/// <summary>
+		/// Gets the share of a weapon's damage a PC or NPC Dvergr deals with it - a bow or crossbow no more than the
+		/// crossbow the game's Dvergr shoot - and all of it for any other viking
+		/// </summary>
+		/// <param name="weapon">The weapon, or null</param>
+		/// <returns>The share, from 0 to 1</returns>
+		public float ShotShare(ItemDrop.ItemData weapon)
+		{
+			if (!IsVillageDvergr(humanoid) || !IsRanged(weapon))
+			{
+				return(1f);
+			}
+			return(ShotShare(Damage(weapon), BiomeIndex() >= VikingGear.IndexOf(Heightmap.Biome.AshLands)));
+		}
+
+		/// <summary>
+		/// Works out the share of a shot's damage that brings it down to the game's Dvergr's crossbow
+		/// </summary>
+		/// <param name="damage">What the shot deals, with its ammo</param>
+		/// <param name="ashlands">Whether the Dvergr is the Ashlands'</param>
+		/// <returns>The share, from 0 to 1 - all of it for a weaker shot</returns>
+		internal static float ShotShare(float damage, bool ashlands)
+		{
+			float most = (ashlands ? AshlandsDvergrShot : DvergrShot);
+			return((damage > most) ? most / damage : 1f);
 		}
 
 		/// <summary>

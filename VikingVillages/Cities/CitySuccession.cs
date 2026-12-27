@@ -38,8 +38,9 @@ namespace VikingVillages
 		public static readonly int PastSpousesKey = "kriona.VikingVillages.cityPastSpouses".GetStableHashCode();
 
 		/// <summary>
-		/// What the picks need to know of a city viking - its profession and kind, whether it's married or engaged, and
-		/// whether it's the widow or widower of the one whose place is handed on
+		/// What the picks need to know of a city viking - its profession and kind, whether it's married or engaged,
+		/// whether it's the widow or widower of the one whose place is handed on, and whether it's a PC or NPC Dvergr, who
+		/// never marries or becomes Jarl, and so never takes up a place that comes with either
 		/// </summary>
 		internal struct Member
 		{
@@ -47,6 +48,7 @@ namespace VikingVillages
 			public bool NPC;
 			public bool Wed;
 			public bool Widowed;
+			public bool Dvergr;
 		}
 
 		/// <summary>
@@ -123,7 +125,7 @@ namespace VikingVillages
 		/// <returns>True when it can</returns>
 		private static bool Among(Member member, CityProfessions.Profession[] professions)
 		{
-			return(System.Array.IndexOf(professions, member.Profession) >= 0 && (member.Profession != CityProfessions.Profession.Forager || member.NPC));
+			return(!member.Dvergr && System.Array.IndexOf(professions, member.Profession) >= 0 && (member.Profession != CityProfessions.Profession.Forager || member.NPC));
 		}
 
 		/// <summary>
@@ -158,7 +160,7 @@ namespace VikingVillages
 			{
 				for (int i = 0; i < living.Count; i++)
 				{
-					if (pass == 2 || (!living[i].Wed && (pass == 1 || !living[i].Widowed)))
+					if (!living[i].Dvergr && (pass == 2 || (!living[i].Wed && (pass == 1 || !living[i].Widowed))))
 					{
 						heirs.Add(i);
 					}
@@ -193,7 +195,7 @@ namespace VikingVillages
 			List<int> watch = new List<int>();
 			for (int i = 0; i < living.Count; i++)
 			{
-				if (living[i].Profession == CityProfessions.Profession.Watch && !living[i].Wed)
+				if (living[i].Profession == CityProfessions.Profession.Watch && !living[i].Wed && !living[i].Dvergr)
 				{
 					watch.Add(i);
 				}
@@ -328,7 +330,7 @@ namespace VikingVillages
 		private static List<Member> Members(List<ZDO> living, ZDO widowed)
 		{
 			HashSet<long> spouses = CityMarriage.SpousesOf(living);
-			return(living.ConvertAll((ZDO zdo) => new Member { Profession = CityProfessions.OwnOf(zdo), NPC = (zdo.GetPrefab() == VikingCore.NPCPrefabHash), Wed = CityMarriage.IsTaken(zdo, spouses), Widowed = (zdo == widowed) }));
+			return(living.ConvertAll((ZDO zdo) => new Member { Profession = CityProfessions.OwnOf(zdo), NPC = VikingCore.IsNPCPrefab(zdo.GetPrefab()), Wed = CityMarriage.IsTaken(zdo, spouses), Widowed = (zdo == widowed), Dvergr = PCDvergr.Is(zdo) }));
 		}
 
 		/// <summary>

@@ -174,8 +174,8 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
-		/// Checks that a viking kept as an NPC viking comes back as one, and any other, or values that can't be read, as a
-		/// PC viking
+		/// Checks that a viking kept as an NPC viking or a PC Dvergr comes back as one, and any other, or values that can't
+		/// be read, as a PC viking
 		/// </summary>
 		[Fact]
 		public void ComesBackAsItsOwnKind()
@@ -183,6 +183,9 @@ namespace VikingVillages.Tests
 			VillageDeparted.VikingValues npc = EveryType();
 			npc.Ints.Add(new KeyValuePair<int, int>(VillageDeparted.PrefabValueKey, Kriona.Vikings.VikingCore.NPCPrefabHash));
 			Assert.Equal(Kriona.Vikings.VikingCore.NPCPrefabHash, VillageDeparted.PrefabIn(VillageDeparted.Decode(VillageDeparted.Encode(npc, new HashSet<int>()))));
+			VillageDeparted.VikingValues dvergr = EveryType();
+			dvergr.Ints.Add(new KeyValuePair<int, int>(VillageDeparted.PrefabValueKey, Kriona.Vikings.VikingCore.PCDvergrPrefabHash));
+			Assert.Equal(Kriona.Vikings.VikingCore.PCDvergrPrefabHash, VillageDeparted.PrefabIn(dvergr));
 			VillageDeparted.VikingValues pc = EveryType();
 			pc.Ints.Add(new KeyValuePair<int, int>(VillageDeparted.PrefabValueKey, Kriona.Vikings.VikingCore.PCPrefabHash));
 			Assert.Equal(Kriona.Vikings.VikingCore.PCPrefabHash, VillageDeparted.PrefabIn(pc));

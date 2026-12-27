@@ -315,7 +315,7 @@ namespace VikingVillages
 		/// <returns>True when it does</returns>
 		internal static bool OnNPCDiet(ZDO zdo)
 		{
-			return(OnNPCDiet(zdo.GetPrefab() == VikingCore.NPCPrefabHash, CityProfessions.Of(zdo)));
+			return(OnNPCDiet(VikingCore.IsNPCPrefab(zdo.GetPrefab()), CityProfessions.Of(zdo)));
 		}
 
 		/// <summary>

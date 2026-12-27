@@ -208,7 +208,7 @@ namespace VikingVillages
 		/// <returns>True when it does</returns>
 		public bool CanTopUpStamina(ItemDrop.ItemData item, float lastFor = 0f)
 		{
-			return(IsStaminaFood(item) && Fits(item, TopUpAt(InCity(), lastFor, BurnTime(item))));
+			return(!viking.IsVillageDvergr() && IsStaminaFood(item) && Fits(item, TopUpAt(InCity(), lastFor, BurnTime(item))));
 		}
 
 		/// <summary>
@@ -250,14 +250,15 @@ namespace VikingVillages
 		/// fits beside the others, or one it has eaten that has nearly run out (see TopUpShare), or that wouldn't last as
 		/// long as it has to (see AgainShare), or for a city's viking, that's 60% worn off (see TopUpAt) - when it does the
 		/// viking good: raising its max health, or healing it while
-		/// it's below its max health. A food that does neither is left for the wounded
+		/// it's below its max health. A food that does neither is left for the wounded, and a PC or NPC Dvergr, who eats
+		/// only to heal, keeps none up
 		/// </summary>
 		/// <param name="item">The food</param>
 		/// <param name="lastFor">How long its foods have to last, in seconds - until dawn at dusk and at night, or 0</param>
 		/// <returns>True when it does</returns>
 		public bool CanTopUp(ItemDrop.ItemData item, float lastFor = 0f)
 		{
-			if (!IsFood(item) || !Fits(item, TopUpAt(InCity(), lastFor, BurnTime(item))))
+			if (viking.IsVillageDvergr() || !IsFood(item) || !Fits(item, TopUpAt(InCity(), lastFor, BurnTime(item))))
 			{
 				return(false);
 			}
@@ -396,7 +397,7 @@ namespace VikingVillages
 		/// <summary>
 		/// Checks whether the viking could eat any food now (see AnyRoom), for a look through the chests to skip when it
 		/// couldn't - eating again at the share CanTopUp and CanTopUpStamina use while keeping its foods up, and at the
-		/// share CanEat uses while wounded
+		/// share CanEat uses while wounded. A PC or NPC Dvergr never keeps its foods up, since it eats only to heal
 		/// </summary>
 		/// <param name="topUp">True when it's keeping its foods up rather than eating for its wounds</param>
 		/// <param name="lastFor">How long its foods have to last when keeping them up, in seconds - until dawn at dusk
@@ -404,7 +405,7 @@ namespace VikingVillages
 		/// <returns>True when it could</returns>
 		public bool MightEat(bool topUp, float lastFor)
 		{
-			if (viking.m_nview == null || !viking.m_nview.IsValid() || ObjectDB.instance == null)
+			if ((topUp && viking.IsVillageDvergr()) || viking.m_nview == null || !viking.m_nview.IsValid() || ObjectDB.instance == null)
 			{
 				return(false);
 			}
@@ -679,7 +680,8 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Works out the viking's max health from what it has eaten (see MaxHealth)
+		/// Works out the viking's max health from what it has eaten (see MaxHealth) - or a PC or NPC Dvergr's, which is set
+		/// whatever it eats
 		/// </summary>
 		/// <returns>The max health, or 0 before its data is read</returns>
 		public float MaxHealth()
@@ -689,7 +691,7 @@ namespace VikingVillages
 			{
 				return(0f);
 			}
-			return(MaxHealth(FoodHealth()));
+			return(viking.IsVillageDvergr() ? core.GetData().MaxHealth : MaxHealth(FoodHealth()));
 		}
 
 		/// <summary>

@@ -1504,7 +1504,7 @@ namespace VikingVillages
 			System.Func<CityProfessions.Profession, bool, bool> side = null;
 			if (waiting > 0 && !CityMarriage.IsWed(zdo))
 			{
-				side = CityMarriage.SpouseSide(CityProfessions.OwnOf(zdo), zdo.GetPrefab() == VikingCore.NPCPrefabHash);
+				side = CityMarriage.SpouseSide(CityProfessions.OwnOf(zdo), VikingCore.IsNPCPrefab(zdo.GetPrefab()));
 				System.Func<CityProfessions.Profession, bool, bool> open = (CityProfessions.Profession profession, bool npc) => side(profession, npc) && unkept(profession, npc);
 				if (side != null && CityProfessions.MostNeeded(CityProfessions.FilledIn(village, vikings), open, out CityProfessions.Slot _))
 				{
@@ -1519,7 +1519,7 @@ namespace VikingVillages
 			spouse.Set(VillageLife.ArrivingKey, outside);
 			vikings.Add(spouse);
 			// One coming back from leaving the city keeps the profession it had, which may not marry the new viking
-			if (!CityMarriage.IsWed(spouse) && side(CityProfessions.OwnOf(spouse), spouse.GetPrefab() == VikingCore.NPCPrefabHash))
+			if (!CityMarriage.IsWed(spouse) && side(CityProfessions.OwnOf(spouse), VikingCore.IsNPCPrefab(spouse.GetPrefab())))
 			{
 				CityMarriage.Marry(village, zdo, spouse);
 				TestLog.Count("City couples", "arrived together");
@@ -1986,7 +1986,7 @@ namespace VikingVillages
 			}
 			else if (kind == 0)
 			{
-				int npcs = vikings.FindAll((ZDO other) => other.GetPrefab() == VikingCore.NPCPrefabHash).Count;
+				int npcs = vikings.FindAll((ZDO other) => VikingCore.IsNPCPrefab(other.GetPrefab())).Count;
 				kind = (NPCVikings.NextIsNPC(vikings.Count, npcs) ? VikingCore.NPCPrefabHash : VikingCore.PCPrefabHash);
 			}
 			GameObject prefab = ZNetScene.instance.GetPrefab(kind);
@@ -2152,7 +2152,7 @@ namespace VikingVillages
 			GameObject prefab = ZNetScene.instance.GetPrefab(kind);
 			// Any but a city's own takes a dead viking's place there
 			bool newToCity = (village.IsCity() && !questHome);
-			if (prefab == null || (newToCity && CityJoining.FindPlace(village, vikings, kind == VikingCore.NPCPrefabHash) == CityProfessions.Profession.None))
+			if (prefab == null || (newToCity && CityJoining.FindPlace(village, vikings, VikingCore.IsNPCPrefab(kind)) == CityProfessions.Profession.None))
 			{
 				return(null);
 			}

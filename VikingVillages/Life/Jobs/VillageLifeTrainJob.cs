@@ -242,7 +242,7 @@ namespace VikingVillages
 		/// <returns>The dummy, or null when it doesn't train now</returns>
 		private VillageTraining.Stand? FindTrainingDummy()
 		{
-			if (Peaceful() || IsTraveler() || Wounded() || Time.time < trainAgainAt || !HasTrainingWeapon())
+			if (Peaceful() || IsDvergr() || IsTraveler() || Wounded() || Time.time < trainAgainAt || !HasTrainingWeapon())
 			{
 				return(null);
 			}

@@ -102,7 +102,7 @@ namespace Kriona.Vikings
 	/// </remarks>
 	internal static partial class VikingGear
 	{
-		private const int AmmoStack = 100;
+		internal const int AmmoStack = 100;
 
 		/// <summary>
 		/// Skin tones from palest to darkest, and hair colors, as the player's customization stores them
@@ -707,6 +707,18 @@ namespace Kriona.Vikings
 		{
 			ItemDrop.ItemData candidate = MakeItem(name, 1, AmmoStack);
 			return(candidate != null && candidate.m_shared.m_ammoType == ammoType && candidate.GetDamage().m_spirit <= 0f);
+		}
+
+		/// <summary>
+		/// Lists the ammo a viking of a biome may start with for a bow or crossbow - its own biome's, or the nearest
+		/// biome's below with some that fits
+		/// </summary>
+		/// <param name="index">The index of its biome</param>
+		/// <param name="weapon">The bow or crossbow</param>
+		/// <returns>The ammo's prefab names</returns>
+		public static List<string> AmmoFor(int index, ItemDrop.ItemData weapon)
+		{
+			return(Gather(index, true, (BiomeGear gear) => gear.Ammo, (string name) => Fits(name, weapon.m_shared.m_ammoType)));
 		}
 
 		/// <summary>

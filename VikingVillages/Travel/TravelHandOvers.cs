@@ -182,7 +182,7 @@ namespace VikingVillages
 			foreach (ZDO zdo in ZDOMan.instance.m_objectsByID.Values)
 			{
 				int prefab = zdo.GetPrefab();
-				if ((prefab == VikingCore.PCPrefabHash || prefab == VikingCore.NPCPrefabHash) && !going.Contains(zdo.m_uid) && !QuestVisits.Is(zdo))
+				if (VikingCore.IsPlayerLikePrefab(prefab) && !going.Contains(zdo.m_uid) && !QuestVisits.Is(zdo))
 				{
 					found.Add(VikingIdentity.Get(zdo));
 				}

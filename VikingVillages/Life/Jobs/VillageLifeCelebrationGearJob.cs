@@ -131,7 +131,7 @@ namespace VikingVillages
 		/// <returns>The job, or null when it has none</returns>
 		private Job FindCelebrationGearWork()
 		{
-			if (Time.time < nextCelebrationGearLook)
+			if (IsDvergr() || Time.time < nextCelebrationGearLook)
 			{
 				return(null);
 			}

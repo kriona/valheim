@@ -32,12 +32,13 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Checks whether the viking goes without torches - with its own dverger circlet to light its way, or as one of a
-		/// city's, whose PC vikings and Jarl have a circlet and whose other NPC vikings carry no light (see CityGear)
+		/// city's, whose PC vikings and Jarl have a circlet and whose other NPC vikings carry no light (see CityGear), or
+		/// as a PC or NPC Dvergr
 		/// </summary>
 		/// <returns>True when it does</returns>
 		private bool NoTorches()
 		{
-			return((viking != null && viking.HasCirclet()) || CityFolk.IsTownsfolk(nview.GetZDO()));
+			return(IsDvergr() || (viking != null && viking.HasCirclet()) || CityFolk.IsTownsfolk(nview.GetZDO()));
 		}
 
 		/// <summary>

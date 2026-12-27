@@ -122,8 +122,9 @@ namespace ZombieApocalypse
 		public static PendingRise CreateRise(Character character)
 		{
 			PendingRise rise = new PendingRise();
-			// A living viking - PC, NPC or dvergr - rises as a zombie viking
-			rise.PrefabHash = (VikingCore.IsLivingViking(character) ? VikingCore.ZombiePrefabHash : RisesAs(character));
+			// A living viking - PC, NPC or dvergr - rises as a zombie viking, and a PC or NPC Dvergr as a zombie Dvergr
+			bool villageDvergr = VikingCore.IsVillageDvergr(character);
+			rise.PrefabHash = (VikingCore.RisesAsViking(character) ? VikingCore.ZombiePrefabHash : (villageDvergr ? VikingCore.DvergrRisesAs(character) : RisesAs(character)));
 			rise.Level = character.GetLevel();
 			Humanoid humanoid = character as Humanoid;
 			rise.Seed = ((humanoid != null) ? humanoid.m_seed : 0);

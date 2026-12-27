@@ -113,6 +113,16 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Checks whether the viking is a PC or NPC Dvergr, who keeps the gear it came with, needs no light, eats only to
+		/// heal and never kisses, trains, marries or dresses up
+		/// </summary>
+		/// <returns>True when it is</returns>
+		public bool IsDvergr()
+		{
+			return(humanoid != null && VikingCore.IsVillageDvergr(humanoid));
+		}
+
+		/// <summary>
 		/// Notes on an NPC viking whether it's free to take on a chore - by day, at home in its village, not wounded nor
 		/// staying up inside or sheltering from danger (see StayingUp), standing about, strolling, petting an animal,
 		/// keeping a lookout or talking - renewed every FreeRenew seconds while it is, on its owner

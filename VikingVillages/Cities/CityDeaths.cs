@@ -75,7 +75,7 @@ namespace VikingVillages
 			return(new Dead
 			{
 				Profession = CityProfessions.OwnOf(viking),
-				NPC = (viking.GetPrefab() == VikingCore.NPCPrefabHash),
+				NPC = VikingCore.IsNPCPrefab(viking.GetPrefab()),
 				Name = VikingNames.Get(viking),
 				Tag = ZdoLink.CarriedTag(viking),
 				SpouseTag = CityMarriage.Spouse.TagOn(viking)
@@ -94,7 +94,7 @@ namespace VikingVillages
 			return(new Dead
 			{
 				Profession = (CityProfessions.Profession)profession.Value,
-				NPC = (VillageDeparted.PrefabIn(values) == VikingCore.NPCPrefabHash),
+				NPC = VikingCore.IsNPCPrefab(VillageDeparted.PrefabIn(values)),
 				Name = name,
 				Tag = ZdoLink.CarriedTag(values),
 				SpouseTag = CityMarriage.Spouse.TagOn(values)

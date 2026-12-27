@@ -1,11 +1,12 @@
+using System.Collections.Generic;
 using Kriona.Vikings;
 using UnityEngine;
 
 namespace VikingVillages
 {
 	/// <summary>
-	/// Marks a PC viking as a PC Dvergr - one who lives, works and fights as any PC viking does, in a Dvergr's body (see
-	/// PCDvergrLook), with its own words (see VillageDvergrSpeech)
+	/// The PC Dvergr, who live, work and fight as PC vikings do in a Dvergr's body (see PCDvergrBody and PCDvergrLook),
+	/// with their own words (see VillageDvergrSpeech) - how each one looks, and what they start with
 	/// </summary>
 	internal static class PCDvergr
 	{
@@ -17,23 +18,114 @@ namespace VikingVillages
 		internal const int Woman = 2;
 
 		/// <summary>
-		/// Makes a new PC viking a PC Dvergr, a man or a woman as likely, with a Dvergr's name - before it's rolled
+		/// A PC Dvergr's health, as much as the game's Dvergr have, by whether it's from the Ashlands
 		/// </summary>
-		/// <param name="zdo">The viking's ZDO, owned by this client, not rolled yet</param>
-		public static void Make(ZDO zdo)
+		internal const float Health = 350f;
+		internal const float AshlandsHealth = 1000f;
+
+		/// <summary>
+		/// The melee weapons a PC Dvergr of the Mistlands may carry, and the bows and crossbows - any the players make
+		/// there
+		/// </summary>
+		internal static readonly string[] MistlandsMelee = { "SwordMistwalker", "SpearCarapace", "AxeJotunBane", "AtgeirHimminAfl", "SledgeDemolisher", "THSwordKrom", "BattleaxeSkullSplittur", "KnifeSkollAndHati" };
+		internal static readonly string[] MistlandsRanged = { "BowSpineSnap", "CrossbowArbalest" };
+
+		/// <summary>
+		/// The melee weapons a PC Dvergr of the Ashlands may carry, and the bows and crossbows
+		/// </summary>
+		internal static readonly string[] AshlandsMelee = { "AxeBerzerkr", "MaceEldner", "SwordNiedhogg", "SpearSplitner" };
+		internal static readonly string[] AshlandsRanged = { "BowAshlands", "CrossbowRipper" };
+
+		/// <summary>
+		/// The Dvergr's own beds - Dvergr Build Pieces' and the one in the Dvergr's towns it's made from
+		/// </summary>
+		private static readonly HashSet<int> Beds = new HashSet<int> { "DvergrWoodBed".GetStableHashCode(), "dvergrprops_bed".GetStableHashCode() };
+
+		/// <summary>
+		/// Checks whether a viking sleeps in beds of a kind - a PC or NPC Dvergr only in a Dvergr's bed, and any other
+		/// viking only in the rest
+		/// </summary>
+		/// <param name="dvergr">Whether it's a PC or NPC Dvergr</param>
+		/// <param name="bed">The bed's prefab hash</param>
+		/// <returns>True when it does</returns>
+		internal static bool SleepsIn(bool dvergr, int bed)
 		{
-			bool woman = (Random.value < 0.5f);
-			string[] names = (woman ? DvergrNames.WomenNames : DvergrNames.Names);
-			zdo.Set(Key, (woman ? Woman : Man));
-			VikingNames.Preset(zdo, names[Random.Range(0, names.Length)]);
+			return(Beds.Contains(bed) == dvergr);
 		}
 
 		/// <summary>
-		/// Checks whether a viking is a PC Dvergr
+		/// Checks whether a biome's PC Dvergr are the Ashlands' rather than the Mistlands' - the Ashlands and the Deep
+		/// North, by VikingGear's order
+		/// </summary>
+		/// <param name="biome">The biome's index</param>
+		/// <returns>True for the Ashlands'</returns>
+		internal static bool OfAshlands(int biome)
+		{
+			return(biome >= VikingGear.IndexOf(Heightmap.Biome.AshLands));
+		}
+
+		/// <summary>
+		/// Gets the biome a PC Dvergr is rolled for - the Ashlands for one from there or beyond, and the Mistlands for one
+		/// from anywhere else
+		/// </summary>
+		/// <param name="biome">The index of the biome it comes from</param>
+		/// <returns>The biome's index</returns>
+		internal static int HomeOf(int biome)
+		{
+			return(VikingGear.IndexOf(OfAshlands(biome) ? Heightmap.Biome.AshLands : Heightmap.Biome.Mistlands));
+		}
+
+		/// <summary>
+		/// Decides what a new PC Dvergr looks like, a man or a woman as likely, and gives it a Dvergr's name, on the client
+		/// that just made it - one already decided is left as it is
+		/// </summary>
+		/// <param name="view">Its net view, or one with no ZDO for its prefab</param>
+		public static void MakeIfNew(ZNetView view)
+		{
+			ZDO zdo = ((view != null) ? view.GetZDO() : null);
+			if (zdo == null || !view.IsOwner() || HasLook(zdo))
+			{
+				return;
+			}
+			bool woman = (Random.value < 0.5f);
+			zdo.Set(Key, (woman ? Woman : Man));
+			VikingNames.Preset(zdo, DvergrNames.Pick((woman ? DvergrNames.WomenNames : DvergrNames.Names), TakenNames(), Random.value));
+		}
+
+		/// <summary>
+		/// Gathers the names of the PC and NPC Dvergr loaded on this client
+		/// </summary>
+		/// <returns>The names</returns>
+		private static HashSet<string> TakenNames()
+		{
+			HashSet<string> taken = new HashSet<string>();
+			foreach (Character character in Character.GetAllCharacters())
+			{
+				if (VikingCore.IsVillageDvergr(character))
+				{
+					VikingNames.ReadRaw(character.m_nview.GetZDO(), out string name, out string _);
+					taken.Add(name);
+				}
+			}
+			return(taken);
+		}
+
+		/// <summary>
+		/// Checks whether a viking is a PC or NPC Dvergr
 		/// </summary>
 		/// <param name="zdo">The viking's ZDO, or null</param>
 		/// <returns>True when it is</returns>
 		public static bool Is(ZDO zdo)
+		{
+			return(zdo != null && VikingCore.IsVillageDvergrPrefab(zdo.GetPrefab()));
+		}
+
+		/// <summary>
+		/// Checks whether a viking or a corpse is marked with the look of a PC or NPC Dvergr (see Key)
+		/// </summary>
+		/// <param name="zdo">Its ZDO, or null</param>
+		/// <returns>True when it is</returns>
+		public static bool HasLook(ZDO zdo)
 		{
 			return(zdo != null && zdo.GetInt(Key, 0) != 0);
 		}

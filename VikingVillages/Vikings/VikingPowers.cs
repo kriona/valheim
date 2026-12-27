@@ -234,6 +234,17 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Checks whether a viking can know forsaken powers - any but an NPC viking, a PC or NPC Dvergr or a traveler
+		/// </summary>
+		/// <param name="zdo">The viking's ZDO</param>
+		/// <returns>True when it can</returns>
+		private static bool Learns(ZDO zdo)
+		{
+			int prefab = zdo.GetPrefab();
+			return(!VikingCore.IsNPCPrefab(prefab) && !VikingCore.IsVillageDvergrPrefab(prefab) && !Traveler.Is(zdo));
+		}
+
+		/// <summary>
 		/// Gets the powers the viking knows - those it knows from the start (see BiomeMask), and any it has learned. An
 		/// NPC viking or a traveler knows none, so it never uses or teaches one, though it gains by a power another uses
 		/// beside it
@@ -243,7 +254,7 @@ namespace VikingVillages
 		{
 			ZDO zdo = Zdo();
 			VikingCore own = Core();
-			if (zdo == null || own == null || own.GetData() == null || VikingCore.IsNPCViking(viking) || Traveler.Is(zdo))
+			if (zdo == null || own == null || own.GetData() == null || !Learns(zdo))
 			{
 				return(0);
 			}
@@ -279,7 +290,7 @@ namespace VikingVillages
 		internal static int KnownIn(ZDO zdo)
 		{
 			VikingData data = ((zdo != null) ? VikingData.FromBytes(zdo.GetByteArray(VikingCore.DataKey)) : null);
-			if (data == null || zdo.GetPrefab() == VikingCore.NPCPrefabHash || Traveler.Is(zdo))
+			if (data == null || !Learns(zdo))
 			{
 				return(0);
 			}
@@ -317,7 +328,7 @@ namespace VikingVillages
 			}
 			int learned = zdo.GetInt(LearnedKey);
 			int learnable = felt & ~KnownIn(zdo);
-			if (learnable != 0 && zdo.GetPrefab() != VikingCore.NPCPrefabHash && !Traveler.Is(zdo) && VikingData.FromBytes(zdo.GetByteArray(VikingCore.DataKey)) != null)
+			if (learnable != 0 && Learns(zdo) && VikingData.FromBytes(zdo.GetByteArray(VikingCore.DataKey)) != null)
 			{
 				zdo.Set(LearnedKey, learned | learnable);
 				TestLog.Count("Powers", "learned out of reach");
@@ -347,7 +358,7 @@ namespace VikingVillages
 			}
 			int bit = 1 << power;
 			int learned = zdo.GetInt(LearnedKey);
-			if ((learned & bit) == 0 && (Known() & bit) == 0 && !VikingCore.IsNPCViking(viking) && !Traveler.Is(zdo))
+			if ((learned & bit) == 0 && (Known() & bit) == 0 && Learns(zdo))
 			{
 				zdo.Set(LearnedKey, learned | bit);
 				TestLog.Count("Powers", "learned");
@@ -607,10 +618,7 @@ namespace VikingVillages
 			{
 				line = VikingSpeech.PowerUsed(name);
 			}
-			if (!VillageDvergrSpeech.SayFirst(viking, DvergrMoment.PowerUsed, VikingSpeech.TalkTime, VikingSpeech.CallCull, name))
-			{
-				VikingSpeech.SayFirst(viking, line, VikingSpeech.TalkTime, VikingSpeech.CallCull);
-			}
+			VikingSpeech.SayFirst(viking, line, VikingSpeech.TalkTime, VikingSpeech.CallCull);
 			PowerGivers.Announce(viking, Hashes[power]);
 			own.StartPower(Hashes[power]);
 			return(true);
@@ -1048,8 +1056,8 @@ namespace VikingVillages
 			float bestDistance = float.MaxValue;
 			foreach (Character other in vikings)
 			{
-				// An NPC viking never learns a power, so there's no teaching it one
-				if (other == viking || VikingCore.IsNPCViking(other) || VikingSpeech.Asleep(other))
+				// An NPC viking or a PC Dvergr never learns a power, so there's no teaching it one
+				if (other == viking || VikingCore.IsNPCViking(other) || VikingCore.IsVillageDvergr(other) || VikingSpeech.Asleep(other))
 				{
 					continue;
 				}
@@ -1087,7 +1095,7 @@ namespace VikingVillages
 			List<int> knowns = new List<int>();
 			foreach (Character other in village.Vikings())
 			{
-				if (!VikingCore.IsNPCViking(other))
+				if (!VikingCore.IsNPCViking(other) && !VikingCore.IsVillageDvergr(other))
 				{
 					knowns.Add(KnownBy(other));
 				}

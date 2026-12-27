@@ -565,7 +565,8 @@ namespace VikingVillages
 			/// sleeps in. An Adventurer only takes a bed in the barracks when it has one to spare (see BarracksSparesBed). A traveler has no home, so a city's guest only sleeps in a tavern. A bed a sign marks as the bed of the one who works in its building (see CityMarks.WorkBeds) is
 			/// only ever theirs, and theirs ahead of any other. A tavern's bed a player has rented for the night (see CityInn)
 			/// is left to them, and a bed the viking couldn't get to less than a game day ago is passed over (see
-			/// UnreachableBeds). Passing over the bed it calls its own is logged, with why
+			/// UnreachableBeds). A PC or NPC Dvergr only sleeps in a Dvergr's bed, and no one else does (see
+			/// PCDvergr.SleepsIn). Passing over the bed it calls its own is logged, with why
 			/// </summary>
 			/// <param name="logMiss">Whether passing over its own bed is logged when no other bed is found either, which a
 			/// viking looking again through the night leaves out</param>
@@ -597,7 +598,7 @@ namespace VikingVillages
 					{
 						continue;
 					}
-					if (candidate.m_spawnPoint == null || candidate.GetOwner() != 0L || !life.IsFree(view) || CityInn.RenterNow(zdo) != 0L || unreachableBeds.PassesOver(self.m_uid, zdo.m_uid, now))
+					if (candidate.m_spawnPoint == null || !PCDvergr.SleepsIn(life.IsDvergr(), zdo.GetPrefab()) || candidate.GetOwner() != 0L || !life.IsFree(view) || CityInn.RenterNow(zdo) != 0L || unreachableBeds.PassesOver(self.m_uid, zdo.m_uid, now))
 					{
 						continue;
 					}
@@ -727,6 +728,10 @@ namespace VikingVillages
 				if (candidate == null || candidate.m_spawnPoint == null)
 				{
 					return(where + " has nowhere to lie");
+				}
+				if (!PCDvergr.SleepsIn(life.IsDvergr(), zdo.GetPrefab()))
+				{
+					return(where + (life.IsDvergr() ? " isn't a Dvergr's bed" : " is a Dvergr's bed"));
 				}
 				if (candidate.GetOwner() != 0L)
 				{

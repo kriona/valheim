@@ -117,7 +117,8 @@ namespace Kriona.Vikings
 
 		/// <summary>
 		/// Rolls the viking's damage factor from its skill, the same as a player's, in place of a monster's near-full
-		/// damage (see VikingSkillFactors.DamageRange)
+		/// damage (see VikingSkillFactors.DamageRange) - a PC or NPC Dvergr, who has no skills, keeps a monster's, with its
+		/// shots brought down to a Dvergr's (see VikingCore.ShotShare)
 		/// </summary>
 		/// <param name="skill">The skill the attack uses</param>
 		/// <returns>The damage factor</returns>
@@ -126,7 +127,7 @@ namespace Kriona.Vikings
 			float level = ((viking != null) ? viking.SkillLevel(skill) : -1f);
 			if (level < 0f)
 			{
-				return(base.GetRandomSkillFactor(skill));
+				return(base.GetRandomSkillFactor(skill) * ((viking != null) ? viking.ShotShare(GetCurrentWeapon()) : 1f));
 			}
 			VikingSkillFactors.DamageRange(skill, level, out float min, out float max);
 			return(Mathf.Lerp(min, max, Random.value));

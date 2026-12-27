@@ -414,7 +414,7 @@ namespace VikingVillages
 		/// <returns>The job, or null when there's nothing better it can craft</returns>
 		private Job FindGearCraftWork()
 		{
-			if (viking == null || ObjectDB.instance == null || Time.time < nextGearCraftCheck || OtherDoing(ArmingKey))
+			if (IsDvergr() || viking == null || ObjectDB.instance == null || Time.time < nextGearCraftCheck || OtherDoing(ArmingKey))
 			{
 				return(null);
 			}

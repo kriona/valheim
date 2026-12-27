@@ -37,7 +37,7 @@ namespace VikingVillages
 		/// <returns>The job, or null when it needs none or can't get one</returns>
 		private Job FindCapeForQuest(QuestRecord record)
 		{
-			if (!village.IsCity() || !CityWarmth.FreezingQuest(record.QuestBiome) || capeTriedFor == record.Id)
+			if (IsDvergr() || !village.IsCity() || !CityWarmth.FreezingQuest(record.QuestBiome) || capeTriedFor == record.Id)
 			{
 				return(null);
 			}
@@ -58,7 +58,7 @@ namespace VikingVillages
 		/// <returns>The job, or null when it needs no cape or the chest holds none</returns>
 		private Job FindCapeBackWork()
 		{
-			if (village == null || !village.IsCity() || Time.time < nextCapeLook)
+			if (IsDvergr() || village == null || !village.IsCity() || Time.time < nextCapeLook)
 			{
 				return(null);
 			}

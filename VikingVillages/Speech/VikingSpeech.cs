@@ -1004,10 +1004,6 @@ namespace VikingVillages
 			{
 				name = skill.ToString().ToLowerInvariant();
 			}
-			if (VillageDvergrSpeech.SayFirst(viking, DvergrMoment.Proud, ProudTime, CallCull, name, level))
-			{
-				return;
-			}
 			string[] lines = (VikingCore.IsDvergrViking(viking) ? DvergrSpeech.ProudLines : ProudLines);
 			SayFirst(viking, string.Format(Pick(lines), name, level), ProudTime, CallCull);
 		}

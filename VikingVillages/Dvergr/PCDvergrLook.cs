@@ -107,7 +107,7 @@ namespace VikingVillages
 		public static void Attach(GameObject instance)
 		{
 			ZNetView view = instance.GetComponent<ZNetView>();
-			if (view == null || !PCDvergr.Is(view.GetZDO()) || ZNet.instance == null || ZNet.instance.IsDedicated() || instance.GetComponent<PCDvergrLook>() != null)
+			if (view == null || !PCDvergr.HasLook(view.GetZDO()) || ZNet.instance == null || ZNet.instance.IsDedicated() || instance.GetComponent<PCDvergrLook>() != null)
 			{
 				return;
 			}

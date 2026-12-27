@@ -618,6 +618,28 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that a Dvergr never becomes Jarl, takes up a shop with a widow or widower, or marries one, even with no
+		/// one else to
+		/// </summary>
+		[Fact]
+		public void NoDvergrTakesUpAJarlsOrSpousesPlace()
+		{
+			System.Func<int, int> first = (int count) => 0;
+			List<CitySuccession.Member> living = new List<CitySuccession.Member>
+			{
+				new CitySuccession.Member { Profession = Profession.Watch, Dvergr = true },
+				new CitySuccession.Member { Profession = Profession.Watch, Dvergr = true },
+				new CitySuccession.Member { Profession = Profession.Forager, NPC = true, Dvergr = true }
+			};
+			Assert.Equal(-1, CitySuccession.PickHeir(Profession.Jarl, living, first));
+			Assert.Equal(-1, CitySuccession.PickHeir(Profession.Baker, living, first));
+			Assert.Equal(-1, CitySuccession.PickMatch(Profession.Baker, living, first));
+			Assert.Equal(-1, CitySuccession.PickWatchCouple(living, first).Jarl);
+			living.Add(new CitySuccession.Member { Profession = Profession.Hunter, Wed = true });
+			Assert.Equal(3, CitySuccession.PickHeir(Profession.Jarl, living, first));
+		}
+
+		/// <summary>
 		/// Checks that a dead Jarl's place goes to someone unmarried of any profession before a married Watch, and to
 		/// someone married only when everyone is
 		/// </summary>

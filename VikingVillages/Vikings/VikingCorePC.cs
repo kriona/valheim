@@ -120,14 +120,19 @@ namespace Kriona.Vikings
 		/// biome where it stands worked out the same way, or the biome vv_spawnviking spawned it for (see
 		/// VikingSpawnCommand.BiomeFor) - as a woman or a man to suit a name it was given before it was rolled (see VikingNames.PresetFirst), and names
 		/// it, with the looks its name comes with (see StyleAfterName), and a city's with its profession's gear (see
-		/// CityGear) - or an NPC viking's (see GenerateNPC), or a dvergr
-		/// viking's for the Mistlands (see GenerateDvergr)
+		/// CityGear) - or an NPC viking's (see GenerateNPC), a dvergr viking's for the Mistlands (see GenerateDvergr) or a
+		/// PC Dvergr's (see GeneratePCDvergr)
 		/// </summary>
 		private partial void Generate()
 		{
 			if (IsDvergrViking(humanoid))
 			{
 				GenerateDvergr();
+				return;
+			}
+			if (IsVillageDvergr(humanoid))
+			{
+				GeneratePCDvergr();
 				return;
 			}
 			// A PC or NPC viking just rolled up shares out its village's trinkets once it has loaded (see ShareTrinkets)

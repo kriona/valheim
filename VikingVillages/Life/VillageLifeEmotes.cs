@@ -451,7 +451,7 @@ namespace VikingVillages
 		/// <summary>
 		/// Goes up to a player leaning in to kiss it and kisses them, when it knows them well (see VikingIdentity.OldFriends)
 		/// and it's free (see KissPlayerJob) - or answers from its seat as it does a blown kiss (see BlownKissBack), or
-		/// says it's busy. One that doesn't know them well laughs it off
+		/// says it's busy. One that doesn't know them well, or a PC or NPC Dvergr, laughs it off
 		/// </summary>
 		/// <param name="player">The player</param>
 		/// <param name="known">Whether it knows them</param>
@@ -459,7 +459,7 @@ namespace VikingVillages
 		private void KissBack(Player player, bool known, bool free)
 		{
 			string name = player.GetPlayerName();
-			if (!VikingIdentity.OldFriends(nview, player.GetPlayerID()))
+			if (IsDvergr() || !VikingIdentity.OldFriends(nview, player.GetPlayerID()))
 			{
 				Answer(player, EmoteSpeech.Pick(EmoteSpeech.Kiss, known, name), "laugh", free);
 				return;

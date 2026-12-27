@@ -165,7 +165,7 @@ namespace VikingVillages
 		/// <returns>True when it is</returns>
 		private static bool IsLivingViking(int hash)
 		{
-			return(hash == VikingCore.PCPrefabHash || hash == VikingCore.NPCPrefabHash || hash == VikingCore.DvergrPrefabHash);
+			return(VikingCore.IsPlayerLikePrefab(hash) || hash == VikingCore.DvergrPrefabHash);
 		}
 
 		/// <summary>

@@ -2287,7 +2287,7 @@ The lines above were written for a village, where every Viking cooks at the fire
 
 ## PC and NPC Dvergr
 
-The Dvergr who live among the Vikings (see [PC Dvergr](LOGIC.md#pc-dvergr) in LOGIC.md) say only these lines, none of them the Vikings', and those of the Mistlands and the Ashlands share none. The Mistlands' Dvergr grumble and know their stone, and the Ashlands' brag, bet and explore. They leave the rest of the talking to the Vikings: they pass on no news, tell no stories, and say nothing about quests, trips, weather or the envoys. {player} is your name, {name} their own, {enemy} the enemy's name, {skill} and {level} the skill and its new level, and {power} the forsaken power's name.
+The Dvergr who live among the Vikings (see [PC Dvergr](LOGIC.md#pc-dvergr) in LOGIC.md) say only these lines, none of them the Vikings', and those of the Mistlands and the Ashlands share none. The Mistlands' Dvergr grumble and know their stone, and the Ashlands' brag, bet and explore. They leave the rest of the talking to the Vikings: they pass on no news, tell no stories, and say nothing about quests, trips, weather or the envoys. {player} is your name, {name} their own, and {enemy} the enemy's name.
 
 | When | Seen within | Mistlands | Ashlands | Who |
 |---|---|---|---|---|
@@ -2310,9 +2310,6 @@ The Dvergr who live among the Vikings (see [PC Dvergr](LOGIC.md#pc-dvergr) in LO
 | They notice a raid, call a city up to a fight, or shout as an alarm wakes them in a city | 40 m, 8 s, or 60 m, 10 s for an alarm | "To arms! All of you!"<br>"They're coming! Hold like stone!"<br>"Everyone up! Into formation!" | "To arms! This'll be a story!"<br>"Here they come! All bets are off!"<br>"Everyone up! We've got company!" | PC Dvergr |
 | They run from danger, notice a raid, or shout as an alarm wakes them in a city | 40 m, 8 s, or 60 m, 10 s for an alarm | "Inside! Bolt the door!"<br>"No, no, no. I'm going in!"<br>"This is why we live underground!" | "I know a losing bet when I see one!"<br>"Inside! I'll explore that way!"<br>"Run! I've outrun lava, I can outrun this!" | NPC Dvergr |
 | They're caught and fight back | 40 m, 8 s | "Hands off!"<br>"Get back! I'm warning you!"<br>"I bite, you know!" | "You picked the wrong Redbeard!"<br>"Back! I've faced worse than you!"<br>"Fine! Let's roll the dice!" | NPC Dvergr |
-| They reach a new level of a skill | 40 m, 5 s | "Level {level} in {skill}. It took long enough."<br>"My {skill} is better. Not good. Better."<br>"Hm. My {skill} would pass inspection now." | "Level {level} in {skill}! Pay up, all of you!"<br>"Did you see that? Nobody beats my {skill}!"<br>"They'll name a mountain after my {skill}!" | PC, NPC Dvergr |
-| They use a forsaken power, or teach one | 40 m, 6 s | "{power}, make yourself useful!"<br>"{power}! Lend us your weight!"<br>"Stand firm! {power} is with us!" | "{power}, I'm betting on you!"<br>"Watch this! {power}!"<br>"{power}! Now it's a fair fight!" | PC Dvergr |
-| You share your forsaken power with them, {player} being traveler while they don't know you | 20 m, 6 s | "{power}? Hm. Thank you, {player}. It tingles."<br>"Solid work, {player}. I can feel {power} in my bones."<br>"{power}'s power, for nothing? What's the catch, {player}?" | "Ha! {power}'s power! I owe you a drink, {player}!"<br>"{player}, with {power} behind me I could walk on lava!"<br>"{power}! You should have saved that for the dice, {player}!" | PC, NPC Dvergr |
 
 ### Dvergr Talks
 

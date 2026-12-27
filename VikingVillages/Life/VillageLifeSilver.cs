@@ -40,7 +40,7 @@ namespace VikingVillages
 		/// <returns>The job, or null when there's nothing it can line</returns>
 		private Job FindLiningWork()
 		{
-			if (OtherDoing(UpgradingKey) || DayOver() || WatchBeforeGear())
+			if (IsDvergr() || OtherDoing(UpgradingKey) || DayOver() || WatchBeforeGear())
 			{
 				return(null);
 			}
@@ -116,7 +116,7 @@ namespace VikingVillages
 		/// <returns>The job, or null when it wants none, has enough or can't get any</returns>
 		private Job FindSilverArrowWork()
 		{
-			if (Time.time < nextSilverArrowCheck)
+			if (IsDvergr() || Time.time < nextSilverArrowCheck)
 			{
 				return(null);
 			}

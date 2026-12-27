@@ -275,7 +275,7 @@ namespace VikingVillages
 			{
 				return(null);
 			}
-			bool npc = (zdo.GetPrefab() == Kriona.Vikings.VikingCore.NPCPrefabHash);
+			bool npc = Kriona.Vikings.VikingCore.IsNPCPrefab(zdo.GetPrefab());
 			if (vikings == null)
 			{
 				return(For(village, profession, npc));

@@ -305,7 +305,7 @@ namespace VikingVillages
 		/// Marries a city's new viking to one waiting for a spouse, when there is one, and moves the candidate of the two
 		/// into the other's house (see PickSpouse). One of the couples an Arendelle starts with marries only the one it's
 		/// meant for, as the second of the two comes (see ArendelleFolk). Does nothing for one already married, like one
-		/// from outside the city whose spouse lives elsewhere
+		/// from outside the city whose spouse lives elsewhere, or for a PC or NPC Dvergr, who never marries
 		/// </summary>
 		/// <param name="village">The city</param>
 		/// <param name="zdo">The new viking's ZDO, with its profession</param>
@@ -313,11 +313,11 @@ namespace VikingVillages
 		public static void Wed(Village village, ZDO zdo, List<ZDO> vikings)
 		{
 			HashSet<long> spouses = SpousesOf(vikings);
-			if (IsTaken(zdo, spouses) || ArendelleFolk.Awaits(village, zdo))
+			if (PCDvergr.Is(zdo) || IsTaken(zdo, spouses) || ArendelleFolk.Awaits(village, zdo))
 			{
 				return;
 			}
-			List<ZDO> others = vikings.FindAll((ZDO other) => other != zdo && CityProfessions.OwnOf(other) != CityProfessions.Profession.None && !ArendelleFolk.Awaits(village, other));
+			List<ZDO> others = vikings.FindAll((ZDO other) => other != zdo && !PCDvergr.Is(other) && CityProfessions.OwnOf(other) != CityProfessions.Profession.None && !ArendelleFolk.Awaits(village, other));
 			ZDO meant = ArendelleFolk.MeantFor(village, zdo, others);
 			if (meant != null && !IsTaken(meant, spouses) && CanWed(CityProfessions.OwnOf(zdo), IsNPC(zdo), CityProfessions.OwnOf(meant), IsNPC(meant)))
 			{
@@ -380,7 +380,7 @@ namespace VikingVillages
 		/// <returns>True when it is</returns>
 		private static bool IsNPC(ZDO zdo)
 		{
-			return(zdo.GetPrefab() == Kriona.Vikings.VikingCore.NPCPrefabHash);
+			return(Kriona.Vikings.VikingCore.IsNPCPrefab(zdo.GetPrefab()));
 		}
 
 		/// <summary>

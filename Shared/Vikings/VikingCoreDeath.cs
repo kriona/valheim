@@ -18,7 +18,7 @@ namespace Kriona.Vikings
 		/// <param name="corpse">Its corpse's ZDO, owned by this client</param>
 		public static void HandToCorpse(Character creature, ZDO corpse)
 		{
-			if (creature == null || !IsLivingViking(creature))
+			if (creature == null || !RisesAsViking(creature))
 			{
 				return;
 			}
@@ -163,9 +163,9 @@ namespace Kriona.Vikings
 		/// As the viking dies on its owner, drops everything a tombstone viking carries but kept items in a tombstone of
 		/// the player's, with the wood and loot it carried on the ground beside it - everything a PC or NPC viking has, or
 		/// a zombie viking risen from one, in its own tombstone, the wood and loot it carried included, along with the
-		/// zombie's coins and remains on the ground - or the coins and maybe some of the gear of a viking of the world or a
-		/// dvergr viking, and the wood and loot it carried, on the ground. A living viking that will rise keeps everything
-		/// for its zombie, which drops it in turn
+		/// zombie's coins and remains on the ground - or the coins and maybe some of the gear of a viking of the world, a
+		/// dvergr viking or a PC or NPC Dvergr, and the wood and loot it carried, on the ground. A living viking that will
+		/// rise as a zombie viking keeps everything for its zombie, which drops it in turn
 		/// </summary>
 		/// <param name="rises">Whether the viking's corpse will rise</param>
 		public void DropGrave(bool rises)
@@ -179,7 +179,7 @@ namespace Kriona.Vikings
 				return;
 			}
 			VikingItems.RemoveProps(humanoid.GetInventory());
-			if (rises && IsLivingViking(humanoid))
+			if (rises && RisesAsViking(humanoid))
 			{
 				// Its zombie takes up the shield it had equipped, and a shield sheathed on its back isn't
 				if (shield != null && humanoid.GetInventory().ContainsItem(shield))
@@ -196,7 +196,7 @@ namespace Kriona.Vikings
 				VikingItems.DropCarried(humanoid.GetInventory(), spot);
 				SpawnGrave(spot, transform.rotation, humanoid.GetInventory(), data, null);
 			}
-			else if (IsPlayerLikeViking(humanoid) || nview.GetZDO().GetBool(LeavesGraveKey))
+			else if ((IsPlayerLikeViking(humanoid) && !IsVillageDvergr(humanoid)) || nview.GetZDO().GetBool(LeavesGraveKey))
 			{
 				SpawnGrave(spot, transform.rotation, humanoid.GetInventory(), data, nview.GetZDO());
 				// A zombie's coins and remains still drop, with none of its gear, which is all in the tombstone
@@ -251,6 +251,17 @@ namespace Kriona.Vikings
 			{
 				CharacterDrop.DropItems(loot, position, 0.5f, nview.GetZDO().IsCheated());
 			}
+			DropWornGear(gearDropChance, gearDropMax);
+		}
+
+		/// <summary>
+		/// Drops each piece of a dying viking's gear by a chance, up to a most, as it is, leaving out its ammo
+		/// </summary>
+		/// <param name="gearDropChance">The percent chance each piece drops</param>
+		/// <param name="gearDropMax">The most pieces it drops</param>
+		private void DropWornGear(float gearDropChance, int gearDropMax)
+		{
+			Vector3 position = humanoid.GetCenterPoint();
 			List<ItemDrop.ItemData> pieces = new List<ItemDrop.ItemData>();
 			foreach (ItemDrop.ItemData item in humanoid.GetInventory().GetAllItems())
 			{

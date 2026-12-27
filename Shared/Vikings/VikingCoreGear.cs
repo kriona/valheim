@@ -291,7 +291,8 @@ namespace Kriona.Vikings
 		/// Has a PC or NPC viking put on a piece of gear a player picked for it, whether or not it's better than its own
 		/// - armor or a utility item where it goes, ammo as what it shoots, and a shield or weapon in its hands the way a
 		/// player wields one (see Draw), even while it leaves its gear as it is. An NPC viking only takes up a knife of
-		/// these, never another weapon, a shield or ammo. Left to itself, it later switches to anything better it has
+		/// these, never another weapon, a shield or ammo, and a PC or NPC Dvergr no armor, utility item or trinket, which
+		/// wouldn't show or do it any good. Left to itself, it later switches to anything better it has
 		/// (see VillageLife.UpdatePutOn)
 		/// </summary>
 		/// <param name="item">The piece, in its inventory</param>
@@ -306,6 +307,10 @@ namespace Kriona.Vikings
 			WornIn(type, out bool armor);
 			if (armor || type == ItemDrop.ItemData.ItemType.Utility || type == ItemDrop.ItemData.ItemType.Trinket)
 			{
+				if (IsVillageDvergr(humanoid))
+				{
+					return(false);
+				}
 				humanoid.EquipItem(item, true);
 				SaveInventory();
 				return(true);
@@ -415,14 +420,14 @@ namespace Kriona.Vikings
 		/// dverger circlet it would take up only when it has none, for its light, and a mod says it ever has one (see
 		/// WantsCirclet), and a crown never. An NPC viking keeps to the clothes it was rolled with (see Viking Villages'
 		/// NPCVikings.Outfit), taking up only a circlet, a utility item like a strength belt, or a better knife than its
-		/// own, and a dvergr viking takes up no utility item. A mod can have a viking keep what it wears in a slot whatever
-		/// comes along (see KeepsWorn)
+		/// own, a dvergr viking takes up no utility item, and a PC or NPC Dvergr keeps to what it came with. A mod can have
+		/// a viking keep what it wears in a slot whatever comes along (see KeepsWorn)
 		/// </summary>
 		/// <param name="item">The item, in its inventory or not</param>
 		/// <returns>True when it would</returns>
 		public bool WouldTakeUp(ItemDrop.ItemData item)
 		{
-			if (item == null || !IsLivingViking(humanoid) || GetData() == null || humanoid.IsDead())
+			if (item == null || !IsLivingViking(humanoid) || IsVillageDvergr(humanoid) || GetData() == null || humanoid.IsDead())
 			{
 				return(false);
 			}

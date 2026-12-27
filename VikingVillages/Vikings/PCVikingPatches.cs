@@ -38,7 +38,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Gives the power's effect to the PC, NPC and dvergr vikings within PowerReach that aren't angry at the player
-		/// once it's used, on the client that owns each, and has one or two of them thank the player (see Thank)
+		/// once it's used, on the client that owns each, and has one or two of them thank the player (see Thank). PC and NPC
+		/// Dvergr take no powers
 		/// </summary>
 		/// <param name="__instance">The player</param>
 		/// <param name="__state">Whether it was used</param>
@@ -53,7 +54,7 @@ namespace VikingVillages
 			foreach (Character character in Character.GetAllCharacters())
 			{
 				// The living vikings are of the dvergr's faction, which is hostile to the player while it's angry
-				if (VikingCore.IsLivingViking(character) && !character.IsDead() && !BaseAI.IsEnemy(character, __instance) && Vector3.Distance(character.transform.position, __instance.transform.position) <= PowerReach)
+				if (VikingCore.IsLivingViking(character) && !VikingCore.IsVillageDvergr(character) && !character.IsDead() && !BaseAI.IsEnemy(character, __instance) && Vector3.Distance(character.transform.position, __instance.transform.position) <= PowerReach)
 				{
 					character.GetSEMan().AddStatusEffect(effect, true, 0, 0f, -1);
 					given.Add(character);
@@ -85,9 +86,7 @@ namespace VikingVillages
 				awake.RemoveAt(picked);
 			}
 			string power = Localization.instance.Localize(player.m_guardianSE.m_name);
-			List<Character> dvergr = speakers.FindAll(VillageDvergrSpeech.Is);
-			VillageDvergrSpeech.Thank(dvergr, power, Names(player, dvergr));
-			List<Character> pcVikings = speakers.FindAll((Character viking) => !VikingCore.IsDvergrViking(viking) && !dvergr.Contains(viking));
+			List<Character> pcVikings = speakers.FindAll((Character viking) => !VikingCore.IsDvergrViking(viking));
 			List<Character> hired = speakers.FindAll((Character viking) => VikingCore.IsDvergrViking(viking));
 			SayThanks(pcVikings, VikingSpeech.PowerShared(power, Names(player, pcVikings)));
 			SayThanks(hired, DvergrSpeech.PowerShared(power, Names(player, hired)));
@@ -734,15 +733,15 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Checks whether a hit on a character is a critical hit - for its staggering, but never on a living viking, or a
-		/// viking's blow on its own village's livestock
+		/// Checks whether a hit on a character is a critical hit - for its staggering, but never on a living viking other
+		/// than a PC or NPC Dvergr, or a viking's blow on its own village's livestock
 		/// </summary>
 		/// <param name="character">The character hit</param>
 		/// <param name="hit">The hit</param>
 		/// <returns>True when it's a critical hit</returns>
 		public static bool Crits(Character character, HitData hit)
 		{
-			return((character.IsStaggering() && !(character is LivingVikingBody)) || VillageLife.IsOwnLivestockHit(character, hit));
+			return((character.IsStaggering() && !(character is LivingVikingBody body && !body.IsVillageDvergr())) || VillageLife.IsOwnLivestockHit(character, hit));
 		}
 	}
 
@@ -759,13 +758,13 @@ namespace VikingVillages
 	public static class VikingBackstabPatch
 	{
 		/// <summary>
-		/// Takes the backstab bonus off a hit on a PC or dvergr viking
+		/// Takes the backstab bonus off a hit on a living viking, leaving it on one on a PC or NPC Dvergr
 		/// </summary>
 		/// <param name="__instance">The creature hit</param>
 		/// <param name="hit">The hit</param>
 		private static void Prefix(Character __instance, HitData hit)
 		{
-			if (hit != null && VikingCore.IsLivingViking(__instance))
+			if (hit != null && VikingCore.IsLivingViking(__instance) && !VikingCore.IsVillageDvergr(__instance))
 			{
 				hit.m_backstabBonus = 1f;
 			}

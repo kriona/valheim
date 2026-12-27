@@ -7,7 +7,8 @@ This compares every kind of Viking and Dvergr across Viking Villages and Zombie 
 - **Dvergr Vikings** are Vikings who work for the Dvergr
 - **Zombie Vikings** are the dead
 - **Game Dvergr** are the game's own rogues and mages
-- **PC and NPC Dvergr** will live in the Mistlands' cities. They're still being planned, so a blank cell is one to decide
+- **PC Dvergr** will live in the Mistlands' cities. Until those are built, only the console makes one
+- **NPC Dvergr** will live there too. They're still being planned, so a blank cell is one to decide
 
 A guest is one who visits a village or city as an envoy, a traveler or a trader.
 
@@ -28,8 +29,8 @@ A guest is one who visits a village or city as an envoy, a traveler or a trader.
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | From | Viking Villages | Viking Villages | Viking Villages | Zombie Apocalypse | The game | Viking Villages | Viking Villages |
 | Where they're found | Villages, and the road between them | Villages, and the road between them | The Dvergr's outposts, patrols and envoys | In the world, by biome and time of day | The Mistlands and the Ashlands | Mistlands cities, and villages and cities as travelers, envoys and traders' guards | Mistlands cities, and villages and cities as traders |
-| Console command | `spawn Viking` | `spawn NPCViking` | `spawn DvergrViking` | `spawn ZombieViking` | `spawn Dverger` | `vv_spawnviking mistlands dvergr` | |
-| Biome of their gear and stats | Their village's | Their village's | The Mistlands, or the Ashlands for those hired there | Where they spawn | Their own | | |
+| Console command | `spawn Viking` | `spawn NPCViking` | `spawn DvergrViking` | `spawn ZombieViking` | `spawn Dverger` | `spawn PCDvergr` | |
+| Biome of their gear and stats | Their village's | Their village's | The Mistlands, or the Ashlands for those hired there | Where they spawn | Their own | The Mistlands, or the Ashlands for those from there | |
 
 - **PC Vikings** are in the Meadows' farms and in villages of their own. Now and then one from a harder biome visits a village for the night as a traveler (see [EVENTS.md](EVENTS.md#traveling-viking))
 - **NPC Vikings** are one in every five of a village's Vikings - its 5th, 10th and so on

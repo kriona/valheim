@@ -43,13 +43,13 @@ namespace Kriona.Vikings
 		/// Gets the viking's own level in a skill, before what its effects add - a viking of the world's own level in it,
 		/// as rolled (see VikingGear.RollData) and raised as a PC viking practices it (see RaiseSkill), or its one
 		/// level for every skill when it was rolled before each skill had its own, or the dead player's level for a
-		/// tombstone viking
+		/// tombstone viking. A PC or NPC Dvergr has no skills, so the game treats it as any creature
 		/// </summary>
 		/// <param name="skill">The skill</param>
-		/// <returns>The level from 0 to 100, or a negative number before the viking has data</returns>
+		/// <returns>The level from 0 to 100, or a negative number for one with no skills or no data yet</returns>
 		private float OwnSkillLevel(Skills.SkillType skill)
 		{
-			if (GetData() == null)
+			if (GetData() == null || IsVillageDvergr(humanoid))
 			{
 				return(-1f);
 			}
@@ -71,6 +71,39 @@ namespace Kriona.Vikings
 		}
 
 		/// <summary>
+		/// The Blocking skill a PC Dvergr, who has no skills, raises its shield and parries as if it had
+		/// </summary>
+		internal const float DvergrBlockingLevel = 50f;
+
+		/// <summary>
+		/// Gets the Blocking skill the viking raises its shield and parries by - its own, or DvergrBlockingLevel for a PC
+		/// Dvergr
+		/// </summary>
+		/// <returns>The level, or a negative number before the viking has data</returns>
+		public float BlockingLevel()
+		{
+			return(IsVillageDvergr(humanoid) ? DvergrBlockingLevel : SkillLevel(Skills.SkillType.Blocking));
+		}
+
+		/// <summary>
+		/// The share of a weapon's damage a creature with no skills hits for on average, a PC or NPC Dvergr among them
+		/// (see Character.GetRandomSkillFactor)
+		/// </summary>
+		internal const float UnskilledDamage = 0.93f;
+
+		/// <summary>
+		/// Works out the damage the viking deals with a skill (see SkillScaled), or UnskilledDamage of it for a PC or NPC
+		/// Dvergr, who has no skills
+		/// </summary>
+		/// <param name="damage">The full damage</param>
+		/// <param name="skill">The skill</param>
+		/// <returns>The damage it deals</returns>
+		private float ScaledBy(float damage, Skills.SkillType skill)
+		{
+			return(IsVillageDvergr(humanoid) ? damage * UnskilledDamage : SkillScaled(damage, SkillLevel(skill)));
+		}
+
+		/// <summary>
 		/// The lowest level a viking has in any skill
 		/// </summary>
 		public const float SkillFloor = 1f;
@@ -89,7 +122,7 @@ namespace Kriona.Vikings
 		/// <param name="factor">How much the action raises it, as the game gives it</param>
 		public void RaiseSkill(Skills.SkillType skill, float factor)
 		{
-			if (skill == Skills.SkillType.None || !IsLivingViking(humanoid) || nview == null || !nview.IsValid() || !nview.IsOwner())
+			if (skill == Skills.SkillType.None || !IsLivingViking(humanoid) || IsVillageDvergr(humanoid) || nview == null || !nview.IsValid() || !nview.IsOwner())
 			{
 				return;
 			}

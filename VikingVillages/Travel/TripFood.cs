@@ -112,7 +112,7 @@ namespace VikingVillages
 		{
 			int standIn = Get(values.Ints, CityStandIns.StandInKey, 0);
 			CityProfessions.Profession profession = (CityProfessions.Profession)((standIn > 0) ? standIn - 1 : Get(values.Ints, CityProfessions.ProfessionKey, 0));
-			return(CityFood.OnPCDiet(Get(values.Ints, CityFolk.TownsfolkKey, 0) != 0, VillageDeparted.PrefabIn(values) == VikingCore.NPCPrefabHash, profession));
+			return(CityFood.OnPCDiet(Get(values.Ints, CityFolk.TownsfolkKey, 0) != 0, VikingCore.IsNPCPrefab(VillageDeparted.PrefabIn(values)), profession));
 		}
 
 		/// <summary>

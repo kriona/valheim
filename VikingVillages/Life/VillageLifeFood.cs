@@ -938,7 +938,7 @@ namespace VikingVillages
 		/// <param name="found">True when it found food to eat</param>
 		private void NoteMealsWithout(bool found)
 		{
-			if (!TestLog.On)
+			if (!TestLog.On || IsDvergr())
 			{
 				return;
 			}

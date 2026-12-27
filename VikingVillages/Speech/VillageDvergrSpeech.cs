@@ -27,10 +27,7 @@ namespace VikingVillages
 		Alarm,
 		ToArms,
 		Flee,
-		Cornered,
-		Proud,
-		PowerUsed,
-		PowerThanks
+		Cornered
 	}
 
 	/// <summary>
@@ -67,8 +64,7 @@ namespace VikingVillages
 
 		/// <summary>
 		/// What they say at each moment - "{0}" being the player's name in First to Swimming, the Dvergr's own in
-		/// Introduce, the name a player gives them in Named and Refused, the enemy in Spotted and Alarm, the skill in
-		/// Proud with its level at "{1}", and the power in PowerUsed and PowerThanks with the player at "{1}"
+		/// Introduce, the name a player gives them in Named and Refused, and the enemy in Spotted and Alarm
 		/// </summary>
 		internal static readonly Dictionary<DvergrMoment, Lines> Moments = new Dictionary<DvergrMoment, Lines>
 		{
@@ -223,27 +219,6 @@ namespace VikingVillages
 				{
 					Mist = new[] { "Hands off!", "Get back! I'm warning you!", "I bite, you know!" },
 					Ash = new[] { "You picked the wrong Redbeard!", "Back! I've faced worse than you!", "Fine! Let's roll the dice!" }
-				}
-			},
-			{
-				DvergrMoment.Proud, new Lines
-				{
-					Mist = new[] { "Level {1} in {0}. It took long enough.", "My {0} is better. Not good. Better.", "Hm. My {0} would pass inspection now." },
-					Ash = new[] { "Level {1} in {0}! Pay up, all of you!", "Did you see that? Nobody beats my {0}!", "They'll name a mountain after my {0}!" }
-				}
-			},
-			{
-				DvergrMoment.PowerUsed, new Lines
-				{
-					Mist = new[] { "{0}, make yourself useful!", "{0}! Lend us your weight!", "Stand firm! {0} is with us!" },
-					Ash = new[] { "{0}, I'm betting on you!", "Watch this! {0}!", "{0}! Now it's a fair fight!" }
-				}
-			},
-			{
-				DvergrMoment.PowerThanks, new Lines
-				{
-					Mist = new[] { "{0}? Hm. Thank you, {1}. It tingles.", "Solid work, {1}. I can feel {0} in my bones.", "{0}'s power, for nothing? What's the catch, {1}?" },
-					Ash = new[] { "Ha! {0}'s power! I owe you a drink, {1}!", "{1}, with {0} behind me I could walk on lava!", "{0}! You should have saved that for the dice, {1}!" }
 				}
 			}
 		};
@@ -472,26 +447,6 @@ namespace VikingVillages
 			}
 			Speak(() => VikingSpeech.Say(viking, line, VikingSpeech.TalkTime, VikingSpeech.TalkCull));
 			return(true);
-		}
-
-		/// <summary>
-		/// Has each of several PC and NPC Dvergr thank a player who shared their forsaken power, those of the same land
-		/// with a different line each
-		/// </summary>
-		/// <param name="dvergr">The Dvergr</param>
-		/// <param name="power">The power's name</param>
-		/// <param name="players">The player's name, or "" for a Dvergr who doesn't know them, for each</param>
-		public static void Thank(List<Character> dvergr, string power, List<string> players)
-		{
-			int start = Random.Range(0, 60);
-			for (int i = 0; i < dvergr.Count; i++)
-			{
-				string[] lines = For(DvergrMoment.PowerThanks, OfAshlands(dvergr[i]));
-				string line = lines[(start + i) % lines.Length];
-				string said = string.Format(((players[i].Length > 0) ? line : VikingSpeech.WithStranger(line, 1)), power, players[i]);
-				Character speaker = dvergr[i];
-				Speak(() => VikingSpeech.Say(speaker, said, VikingSpeech.TalkTime, VikingSpeech.TalkCull));
-			}
 		}
 
 		/// <summary>

@@ -29,7 +29,7 @@ namespace VikingVillages
 		/// <returns>The job, or null when it has both, or can't get what it's missing</returns>
 		private Job FindSidearmWork()
 		{
-			if (viking == null || OtherDoing(ArmingKey))
+			if (viking == null || IsDvergr() || OtherDoing(ArmingKey))
 			{
 				return(null);
 			}

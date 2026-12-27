@@ -284,7 +284,7 @@ namespace Kriona.Vikings
 			{
 				return(BlockReaction.Swinging);
 			}
-			float level = SkillLevel(Skills.SkillType.Blocking);
+			float level = BlockingLevel();
 			if (Random.value >= BlockChance(level))
 			{
 				return(BlockReaction.Missed);
@@ -471,7 +471,7 @@ namespace Kriona.Vikings
 				return;
 			}
 			bool may = (!(body is VikingBody own) || own.MayParry());
-			body.m_blockTimer = ((may && Random.value < ParryChance(SkillLevel(Skills.SkillType.Blocking))) ? 0f : ParryWindow);
+			body.m_blockTimer = ((may && Random.value < ParryChance(BlockingLevel())) ? 0f : ParryWindow);
 		}
 
 		/// <summary>

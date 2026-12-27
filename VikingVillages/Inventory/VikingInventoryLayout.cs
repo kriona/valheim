@@ -792,7 +792,8 @@ namespace VikingVillages
 			Button skills = null;
 			foreach (Button button in card.GetComponentsInChildren<Button>(true))
 			{
-				if (!Calls(button, nameof(InventoryGui.OnOpenSkills)))
+				// A PC or NPC Dvergr has no skills to show
+				if (!Calls(button, nameof(InventoryGui.OnOpenSkills)) || VikingCore.IsVillageDvergr(viking))
 				{
 					button.gameObject.SetActive(false);
 					continue;

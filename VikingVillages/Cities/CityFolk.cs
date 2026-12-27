@@ -172,7 +172,7 @@ namespace VikingVillages
 			}
 			if (CityProfessions.Of(zdo) == CityProfessions.Profession.None)
 			{
-				bool npc = (zdo.GetPrefab() == VikingCore.NPCPrefabHash);
+				bool npc = VikingCore.IsNPCPrefab(zdo.GetPrefab());
 				if (profession == CityProfessions.Profession.None)
 				{
 					profession = ProfessionFor(CityProfessions.FilledIn(village, vikings), npc);

@@ -18,7 +18,7 @@ namespace VikingVillages
 		/// <returns>The job, or null when there's nothing to craft</returns>
 		private Job FindArrowWork()
 		{
-			ArrowPlan plan = PlanArrows();
+			ArrowPlan plan = (IsDvergr() ? null : PlanArrows());
 			if (plan == null || !MissingArrows(plan.Batch, plan.Wood))
 			{
 				return(null);
@@ -264,7 +264,7 @@ namespace VikingVillages
 		/// <returns>The chest, or null when there's none, or the viking isn't an archer</returns>
 		private Container FindArrowChest()
 		{
-			string ammoType = BowAmmo();
+			string ammoType = (IsDvergr() ? null : BowAmmo());
 			if (ammoType == null)
 			{
 				return(null);

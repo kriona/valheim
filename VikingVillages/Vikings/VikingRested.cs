@@ -277,13 +277,13 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Makes the viking rested for as long as the comfort around a spot gives, unless it's already rested for longer,
-		/// on its owner
+		/// on its owner - never a PC or NPC Dvergr, whom resting only heals faster while it lasts
 		/// </summary>
 		/// <param name="sheltered">Whether the spot is sheltered</param>
 		/// <param name="spot">Where it rested</param>
 		private void Rest(bool sheltered, Vector3 spot)
 		{
-			if (viking.m_nview == null || !viking.m_nview.IsValid() || !viking.m_nview.IsOwner())
+			if (viking.IsVillageDvergr() || viking.m_nview == null || !viking.m_nview.IsValid() || !viking.m_nview.IsOwner())
 			{
 				return;
 			}

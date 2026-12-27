@@ -26,10 +26,7 @@ namespace VikingVillages.Tests
 			{ DvergrMoment.Named, 1 },
 			{ DvergrMoment.Refused, 1 },
 			{ DvergrMoment.Spotted, 1 },
-			{ DvergrMoment.Alarm, 1 },
-			{ DvergrMoment.Proud, 2 },
-			{ DvergrMoment.PowerUsed, 1 },
-			{ DvergrMoment.PowerThanks, 2 }
+			{ DvergrMoment.Alarm, 1 }
 		};
 
 		/// <summary>

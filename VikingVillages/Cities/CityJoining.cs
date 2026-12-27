@@ -392,7 +392,7 @@ namespace VikingVillages
 		/// <returns>True when it is</returns>
 		private static bool IsNPC(ZDO viking)
 		{
-			return(viking.GetPrefab() == VikingCore.NPCPrefabHash);
+			return(VikingCore.IsNPCPrefab(viking.GetPrefab()));
 		}
 	}
 }

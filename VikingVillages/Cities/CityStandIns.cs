@@ -447,7 +447,7 @@ namespace VikingVillages
 			bool anyStanding = false;
 			foreach (ZDO zdo in vikings)
 			{
-				if (zdo.GetPrefab() == VikingCore.NPCPrefabHash)
+				if (VikingCore.IsNPCPrefab(zdo.GetPrefab()))
 				{
 					own.Add(CityProfessions.OwnOf(zdo));
 				}
@@ -612,7 +612,7 @@ namespace VikingVillages
 			day = CityDayWork.Of(zdo, today);
 			gate = -1;
 			bool working = (CitySchedule.Now(zdo, out CitySchedule.Activity activity) && activity == CitySchedule.Activity.Work);
-			if (day != CityProfessions.Profession.None && working && zdo.GetPrefab() != VikingCore.NPCPrefabHash)
+			if (day != CityProfessions.Profession.None && working && !VikingCore.IsNPCPrefab(zdo.GetPrefab()))
 			{
 				return(Group.HelpingOut);
 			}

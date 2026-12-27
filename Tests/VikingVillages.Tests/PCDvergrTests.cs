@@ -1,12 +1,14 @@
 using System.Collections.Generic;
 using System.Linq;
+using Kriona.Vikings;
 using UnityEngine;
 using Xunit;
 
 namespace VikingVillages.Tests
 {
 	/// <summary>
-	/// Tests how a PC Dvergr's model follows the viking under it, and the command that tries it out
+	/// Tests how a PC Dvergr's model follows the viking under it, where it comes from and sleeps, how hard it shoots, and
+	/// the command that tries it out
 	/// </summary>
 	public class PCDvergrTests
 	{
@@ -126,6 +128,38 @@ namespace VikingVillages.Tests
 			Assert.Equal(1, PCDvergr.ModelOf(PCDvergr.Woman));
 			Assert.Equal(0, PCDvergr.ModelOf(PCDvergr.Man));
 			Assert.Equal(-1, PCDvergr.ModelOf(0));
+		}
+
+		[Theory]
+		[InlineData(Heightmap.Biome.Meadows, Heightmap.Biome.Mistlands)]
+		[InlineData(Heightmap.Biome.Mistlands, Heightmap.Biome.Mistlands)]
+		[InlineData(Heightmap.Biome.AshLands, Heightmap.Biome.AshLands)]
+		[InlineData(Heightmap.Biome.DeepNorth, Heightmap.Biome.AshLands)]
+		public void ComesFromTheMistlandsOrTheAshlands(Heightmap.Biome from, Heightmap.Biome home)
+		{
+			Assert.Equal(VikingGear.IndexOf(home), PCDvergr.HomeOf(VikingGear.IndexOf(from)));
+		}
+
+		[Fact]
+		public void SleepsOnlyInADvergrsBed()
+		{
+			int dvergrs = "DvergrWoodBed".GetStableHashCode();
+			int vikings = "bed".GetStableHashCode();
+			Assert.True(PCDvergr.SleepsIn(true, dvergrs));
+			Assert.False(PCDvergr.SleepsIn(true, vikings));
+			Assert.False(PCDvergr.SleepsIn(false, dvergrs));
+			Assert.True(PCDvergr.SleepsIn(false, vikings));
+		}
+
+		[Theory]
+		[InlineData(200f, false, 0.55f)]
+		[InlineData(110f, false, 1f)]
+		[InlineData(80f, false, 1f)]
+		[InlineData(200f, true, 1f)]
+		[InlineData(420f, true, 0.5f)]
+		public void ShootsNoHarderThanADvergrsCrossbow(float damage, bool ashlands, float share)
+		{
+			Assert.Equal(share, VikingCore.ShotShare(damage, ashlands), 3);
 		}
 
 		[Fact]

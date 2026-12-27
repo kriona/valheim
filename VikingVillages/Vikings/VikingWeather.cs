@@ -288,12 +288,16 @@ namespace VikingVillages
 		/// <summary>
 		/// Checks whether a viking's armor, or anything else on it, resists frost, which keeps the cold off it the way it
 		/// does a player - or it's immune to frost (see LivingVikingBody.FrostImmune), which the game's check for a
-		/// player leaves out, since no player is
+		/// player leaves out, since no player is, or a PC or NPC Dvergr, whom the cold never gets to
 		/// </summary>
 		/// <param name="viking">The viking</param>
 		/// <returns>True when it does</returns>
 		private static bool ResistsFrost(Character viking)
 		{
+			if (VikingCore.IsVillageDvergr(viking))
+			{
+				return(true);
+			}
 			HitData.DamageModifier frost = viking.GetDamageModifiers().GetModifier(HitData.DamageType.Frost);
 			return(frost == HitData.DamageModifier.Immune || VikingGear.KeepsOffFrost(frost));
 		}

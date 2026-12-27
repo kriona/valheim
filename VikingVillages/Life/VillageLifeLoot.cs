@@ -851,7 +851,7 @@ namespace VikingVillages
 		/// <returns>The chest, or null when none holds any</returns>
 		private Container FindUpgradeChest()
 		{
-			if (viking == null)
+			if (viking == null || IsDvergr())
 			{
 				return(null);
 			}

@@ -202,7 +202,7 @@ namespace VikingVillages
 			CityProfessions.Profession[] spouses = CityMarriage.FirstSpouses(village.Zdo);
 			CityProfessions.Profession jarlSpouse = ((spouses != null) ? spouses[(int)CityProfessions.Profession.Jarl] : CityProfessions.Profession.None);
 			int came = village.Zdo.GetInt(CameKey);
-			string name = NameFor(RolesIn(village.Zdo, jarlSpouse), came, CityProfessions.OwnOf(zdo), zdo.GetPrefab() == VikingCore.NPCPrefabHash, out int bit);
+			string name = NameFor(RolesIn(village.Zdo, jarlSpouse), came, CityProfessions.OwnOf(zdo), VikingCore.IsNPCPrefab(zdo.GetPrefab()), out int bit);
 			if (name == null)
 			{
 				return;

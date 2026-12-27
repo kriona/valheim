@@ -18,7 +18,7 @@ namespace VikingVillages
 		/// <returns>The job, or null when there's nothing it can upgrade</returns>
 		private Job FindUpgradeWork()
 		{
-			if (OtherDoing(UpgradingKey) || ObjectDB.instance == null || WatchBeforeGear())
+			if (IsDvergr() || OtherDoing(UpgradingKey) || ObjectDB.instance == null || WatchBeforeGear())
 			{
 				return(null);
 			}

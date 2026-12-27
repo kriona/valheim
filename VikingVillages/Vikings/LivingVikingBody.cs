@@ -6,7 +6,7 @@ namespace VikingVillages
 	/// <summary>
 	/// The body of a viking that's alive - a PC, NPC or dvergr viking - which moves, swims, falls and shows its name the
 	/// way a player does, knows the forsaken powers it was given, fills with adrenaline like a player and can be immune
-	/// to frost by its name
+	/// to frost by its name - or of a PC or NPC Dvergr, who does less of it (see IsVillageDvergr)
 	/// </summary>
 	internal abstract class LivingVikingBody : VikingBody
 	{
@@ -203,12 +203,13 @@ namespace VikingVillages
 		/// <summary>
 		/// Checks whether the viking is immune to frost by its name (see VikingBodyRules.FrostImmune) - frost damage, the
 		/// frost effect a hit gives and the weather's cold and freezing - keeping its own frost modifier Immune while it
-		/// is, since that's the one the game checks before a hit gives it the frost effect
+		/// is, since that's the one the game checks before a hit gives it the frost effect. A name does nothing for a PC or
+		/// NPC Dvergr
 		/// </summary>
 		/// <returns>True when it is</returns>
 		public bool FrostImmune()
 		{
-			if (m_nview == null || !m_nview.IsValid())
+			if (IsVillageDvergr() || m_nview == null || !m_nview.IsValid())
 			{
 				return(false);
 			}
@@ -391,22 +392,32 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Checks whether the viking takes fall damage the way a player does
+		/// Checks whether this is the body of a PC or NPC Dvergr, who lives among the vikings but has no skills, stamina,
+		/// rolls or armor, takes falls and critical hits as the game's Dvergr do and never gets cold
+		/// </summary>
+		/// <returns>True when it is</returns>
+		public virtual bool IsVillageDvergr()
+		{
+			return(false);
+		}
+
+		/// <summary>
+		/// Checks whether the viking takes fall damage the way a player does - every one but a PC or NPC Dvergr
 		/// </summary>
 		/// <returns>True when it does</returns>
 		public virtual bool TakesFallDamage()
 		{
-			return(true);
+			return(!IsVillageDvergr());
 		}
 
 		/// <summary>
 		/// Checks whether swimming uses the viking's stamina and drowns it once it has none left, the way it does a
-		/// player (see OnSwimming)
+		/// player (see OnSwimming) - every one but a PC or NPC Dvergr, who has no stamina
 		/// </summary>
 		/// <returns>True when it does</returns>
 		public virtual bool TiresSwimming()
 		{
-			return(true);
+			return(!IsVillageDvergr());
 		}
 
 		/// <summary>
@@ -545,12 +556,12 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Checks whether the viking dodges in a fight, so it keeps a roll's worth of stamina back for it (see
-		/// KeptStamina)
+		/// KeptStamina) - every one but a PC or NPC Dvergr
 		/// </summary>
 		/// <returns>True when it does</returns>
 		public virtual bool Dodges()
 		{
-			return(true);
+			return(!IsVillageDvergr());
 		}
 
 		/// <summary>
@@ -625,12 +636,13 @@ namespace VikingVillages
 		/// Uses the viking's stamina at the world's stamina rate, the way the game uses a player's (see
 		/// Player.UseStamina) - the game calls it for attacks and blocks. The action goes ahead whatever it has left (see
 		/// StaminaRules.Spent), since the game's HaveStamina says yes for anyone but a player, and one it has nothing to
-		/// spend on doesn't hold back its stamina coming back, so fighting on while it's spent doesn't keep it that way
+		/// spend on doesn't hold back its stamina coming back, so fighting on while it's spent doesn't keep it that way.
+		/// Nothing takes any from a PC or NPC Dvergr
 		/// </summary>
 		/// <param name="v">The stamina the action takes</param>
 		public override void UseStamina(float v)
 		{
-			if (float.IsNaN(v) || m_nview == null || !m_nview.IsValid() || !m_nview.IsOwner())
+			if (IsVillageDvergr() || float.IsNaN(v) || m_nview == null || !m_nview.IsValid() || !m_nview.IsOwner())
 			{
 				return;
 			}

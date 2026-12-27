@@ -55,6 +55,16 @@ namespace Kriona.Vikings
 		public static readonly int NPCPrefabHash = NPCPrefabName.GetStableHashCode();
 
 		/// <summary>
+		/// The PC Dvergr's and NPC Dvergr's prefabs - Dvergr who live among Viking Villages' vikings, each living the way a
+		/// PC or NPC viking does in a Dvergr's body, with no skills, stamina or armor - whose names saved worlds store, so
+		/// they can't change
+		/// </summary>
+		public const string PCDvergrPrefabName = "PCDvergr";
+		public static readonly int PCDvergrPrefabHash = PCDvergrPrefabName.GetStableHashCode();
+		public const string NPCDvergrPrefabName = "NPCDvergr";
+		public static readonly int NPCDvergrPrefabHash = NPCDvergrPrefabName.GetStableHashCode();
+
+		/// <summary>
 		/// Asks the viking's owner for its debug summary, from a client in debug mode hovering a viking it doesn't own
 		/// </summary>
 		private const string DebugAskRpc = "kriona.Vikings.VikingDebugAsk";
@@ -391,13 +401,45 @@ namespace Kriona.Vikings
 		}
 
 		/// <summary>
-		/// Checks whether a creature is a PC viking
+		/// Checks whether a creature is a PC viking, or a PC Dvergr, who works and fights as one (see IsVillageDvergr to
+		/// tell them apart)
 		/// </summary>
 		/// <param name="character">The creature</param>
 		/// <returns>True when it is</returns>
 		public static bool IsPCViking(Character character)
 		{
-			return(IsPrefab(character, PCPrefabHash));
+			return(IsPrefab(character, PCPrefabHash) || IsPrefab(character, PCDvergrPrefabHash));
+		}
+
+		/// <summary>
+		/// Checks whether a ZDO's prefab is a PC viking's or a PC Dvergr's (see IsPCViking)
+		/// </summary>
+		/// <param name="hash">The ZDO's prefab hash</param>
+		/// <returns>True when it is</returns>
+		public static bool IsPCPrefab(int hash)
+		{
+			return(hash == PCPrefabHash || hash == PCDvergrPrefabHash);
+		}
+
+		/// <summary>
+		/// Checks whether a creature is a PC or NPC Dvergr - one who lives among the vikings, not the game's own Dvergr nor
+		/// a dvergr viking
+		/// </summary>
+		/// <param name="character">The creature</param>
+		/// <returns>True when it is</returns>
+		public static bool IsVillageDvergr(Character character)
+		{
+			return(IsPrefab(character, PCDvergrPrefabHash) || IsPrefab(character, NPCDvergrPrefabHash));
+		}
+
+		/// <summary>
+		/// Checks whether a ZDO's prefab is a PC or NPC Dvergr's (see IsVillageDvergr)
+		/// </summary>
+		/// <param name="hash">The ZDO's prefab hash</param>
+		/// <returns>True when it is</returns>
+		public static bool IsVillageDvergrPrefab(int hash)
+		{
+			return(hash == PCDvergrPrefabHash || hash == NPCDvergrPrefabHash);
 		}
 
 		/// <summary>
@@ -411,18 +453,29 @@ namespace Kriona.Vikings
 		}
 
 		/// <summary>
-		/// Checks whether a creature is an NPC viking
+		/// Checks whether a creature is an NPC viking, or an NPC Dvergr, who lives as peacefully (see IsVillageDvergr to
+		/// tell them apart)
 		/// </summary>
 		/// <param name="character">The creature</param>
 		/// <returns>True when it is</returns>
 		public static bool IsNPCViking(Character character)
 		{
-			return(IsPrefab(character, NPCPrefabHash));
+			return(IsPrefab(character, NPCPrefabHash) || IsPrefab(character, NPCDvergrPrefabHash));
 		}
 
 		/// <summary>
-		/// Checks whether a creature is a viking that lives the way a player does - a PC viking or an NPC viking - with a
-		/// village life, food, rest and an inventory of its own
+		/// Checks whether a ZDO's prefab is an NPC viking's or an NPC Dvergr's (see IsNPCViking)
+		/// </summary>
+		/// <param name="hash">The ZDO's prefab hash</param>
+		/// <returns>True when it is</returns>
+		public static bool IsNPCPrefab(int hash)
+		{
+			return(hash == NPCPrefabHash || hash == NPCDvergrPrefabHash);
+		}
+
+		/// <summary>
+		/// Checks whether a creature is a viking that lives the way a player does - a PC or NPC viking or a PC or NPC
+		/// Dvergr - with a village life, food, rest and an inventory of its own
 		/// </summary>
 		/// <param name="character">The creature</param>
 		/// <returns>True when it is</returns>
@@ -432,18 +485,46 @@ namespace Kriona.Vikings
 		}
 
 		/// <summary>
-		/// Checks whether a ZDO's prefab is a viking that lives the way a player does - a PC viking or an NPC viking
+		/// Checks whether a ZDO's prefab is a viking that lives the way a player does (see IsPlayerLikeViking)
 		/// </summary>
 		/// <param name="hash">The ZDO's prefab hash</param>
 		/// <returns>True when it is</returns>
 		public static bool IsPlayerLikePrefab(int hash)
 		{
-			return(hash == PCPrefabHash || hash == NPCPrefabHash);
+			return(IsPCPrefab(hash) || IsNPCPrefab(hash));
 		}
 
 		/// <summary>
-		/// Checks whether a creature is a viking that's alive - a PC, NPC or dvergr viking - which raises its skills,
-		/// keeps its gear repaired and rises as a zombie viking with its looks and gear
+		/// Checks whether a dying creature rises as a zombie viking with its looks and gear - a living viking, but not a
+		/// PC or NPC Dvergr, who rises as a zombie Dvergr with neither
+		/// </summary>
+		/// <param name="character">The creature</param>
+		/// <returns>True when it does</returns>
+		public static bool RisesAsViking(Character character)
+		{
+			return(IsLivingViking(character) && !IsVillageDvergr(character));
+		}
+
+		/// <summary>
+		/// On a PC or NPC Dvergr, the prefab hash of the game's Dvergr it rises as with Zombie Apocalypse (see
+		/// DvergrRisesAs), and the one it rises as with none noted
+		/// </summary>
+		public static readonly int DvergrRisesKey = "kriona.Vikings.dvergrRises".GetStableHashCode();
+		private static readonly int DvergrRogueHash = "Dverger".GetStableHashCode();
+
+		/// <summary>
+		/// Gets the game's Dvergr a dying PC or NPC Dvergr rises as
+		/// </summary>
+		/// <param name="character">The PC or NPC Dvergr</param>
+		/// <returns>The prefab's hash</returns>
+		public static int DvergrRisesAs(Character character)
+		{
+			return(character.m_nview.GetZDO().GetInt(DvergrRisesKey, DvergrRogueHash));
+		}
+
+		/// <summary>
+		/// Checks whether a creature is a viking that's alive - a PC, NPC or dvergr viking, or a PC or NPC Dvergr - which
+		/// fights and wears its gear the way a player does
 		/// </summary>
 		/// <param name="character">The creature</param>
 		/// <returns>True when it is</returns>
@@ -814,8 +895,8 @@ namespace Kriona.Vikings
 			{
 				BaseAI allyAI = character.GetBaseAI();
 				bool angry = (allyAI != null && allyAI.IsAggravated());
-				// The living vikings share the dvergr's faction, but the game's dvergr take no powers
-				bool takes = (character.GetFaction() != Character.Faction.Dverger || IsLivingViking(character));
+				// The living vikings share the dvergr's faction, but no Dvergr takes a power, the game's or a village's
+				bool takes = (character.GetFaction() != Character.Faction.Dverger || (IsLivingViking(character) && !IsVillageDvergr(character)));
 				bool ally = (!character.IsPlayer() && !character.IsDead() && !angry && takes && character.GetFaction() == humanoid.GetFaction());
 				bool friend = (sharePlayers && character.IsPlayer() && !character.IsDead() && !BaseAI.IsEnemy(humanoid, character));
 				if (character == humanoid || ally || friend)

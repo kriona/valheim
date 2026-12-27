@@ -137,7 +137,7 @@ namespace VikingVillages
 				args.Context.AddString("Usage: " + Command + " <meadows|blackforest|swamp|mountains|plains|mistlands|ashlands|deepnorth> [amount] [" + NPCWord + "|" + DvergrWord + "] [" + StillWord + "]");
 				return;
 			}
-			GameObject prefab = ZNetScene.instance.GetPrefab((npc ? VikingCore.NPCPrefabHash : VikingCore.PCPrefabHash));
+			GameObject prefab = ZNetScene.instance.GetPrefab((dvergr ? VikingCore.PCDvergrPrefabHash : (npc ? VikingCore.NPCPrefabHash : VikingCore.PCPrefabHash)));
 			if (prefab == null)
 			{
 				args.Context.AddString("Couldn't find the viking's prefab");
@@ -151,10 +151,6 @@ namespace VikingVillages
 				if (view != null && view.IsValid())
 				{
 					view.GetZDO().Set(BiomeKey, index + 1);
-					if (dvergr)
-					{
-						PCDvergr.Make(view.GetZDO());
-					}
 					if (still)
 					{
 						view.GetZDO().Set(VillageLife.StillKey, true);

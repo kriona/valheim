@@ -363,7 +363,7 @@ namespace VikingVillages
 				Health = humanoid.GetMaxHealth(),
 				Armor = humanoid.GetBodyArmor(),
 				BlockPower = ((core != null) ? core.BlockPower() : 0f),
-				BlockShare = ((core != null) ? QuestFight.BlockShare(core.SkillLevel(Skills.SkillType.Blocking)) : 0f),
+				BlockShare = ((core != null) ? QuestFight.BlockShare(core.BlockingLevel()) : 0f),
 				DodgeShare = ((core != null && humanoid is LivingVikingBody body && body.Dodges()) ? DodgeRules.ClearShare(core.SkillLevel(Skills.SkillType.Dodge)) : 0f)
 			};
 			HitData.DamageModifiers resistances = humanoid.GetDamageModifiers();

@@ -38,7 +38,7 @@ namespace VikingVillages
 		/// <returns>The job, or null when it doesn't eat one now or none has a serving left for it</returns>
 		private Job FindFeastEatWork(bool wakingUp)
 		{
-			if (Time.time < nextFeastEat || body == null || village == null || !village.IsCity() || nview == null || !nview.IsValid() || !CityFood.OnPCDiet(nview.GetZDO()) || !CityFood.InDiet(CityFood.PlainsFeast, false, CityFood.DietOf(village)))
+			if (IsDvergr() || Time.time < nextFeastEat || body == null || village == null || !village.IsCity() || nview == null || !nview.IsValid() || !CityFood.OnPCDiet(nview.GetZDO()) || !CityFood.InDiet(CityFood.PlainsFeast, false, CityFood.DietOf(village)))
 			{
 				return(null);
 			}

@@ -227,7 +227,7 @@ namespace VikingVillages
 		/// <returns>The professions and kinds</returns>
 		public static List<(Profession Profession, bool NPC)> FilledIn(Village village, List<ZDO> vikings)
 		{
-			List<(Profession Profession, bool NPC)> filled = vikings.ConvertAll((ZDO zdo) => (OwnOf(zdo), zdo.GetPrefab() == Kriona.Vikings.VikingCore.NPCPrefabHash));
+			List<(Profession Profession, bool NPC)> filled = vikings.ConvertAll((ZDO zdo) => (OwnOf(zdo), Kriona.Vikings.VikingCore.IsNPCPrefab(zdo.GetPrefab())));
 			filled.AddRange(VillageQuests.AwayProfessions(village, vikings));
 			return(filled);
 		}

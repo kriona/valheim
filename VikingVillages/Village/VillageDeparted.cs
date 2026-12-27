@@ -151,8 +151,8 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Finds the prefab a viking kept as its values comes back as - an NPC viking when it was one, and otherwise a PC
-		/// viking
+		/// Finds the prefab a viking kept as its values comes back as - the kind it was, a PC or NPC viking or a PC or NPC
+		/// Dvergr
 		/// </summary>
 		/// <param name="snapshot">The values (see SnapshotOf)</param>
 		/// <returns>The prefab's hash</returns>
@@ -165,7 +165,7 @@ namespace VikingVillages
 		/// Finds the prefab a viking's values come back as (see PrefabOf)
 		/// </summary>
 		/// <param name="values">The values, or null when they couldn't be read</param>
-		/// <returns>The prefab's hash - the NPC viking's when they say so, and otherwise the PC viking's</returns>
+		/// <returns>The prefab's hash - the one they name, or the PC viking's when they name none</returns>
 		internal static int PrefabIn(VikingValues values)
 		{
 			if (values == null)
@@ -173,7 +173,7 @@ namespace VikingVillages
 				return(VikingCore.PCPrefabHash);
 			}
 			KeyValuePair<int, int> prefab = values.Ints.Find((KeyValuePair<int, int> entry) => entry.Key == PrefabValueKey);
-			return((prefab.Key == PrefabValueKey && prefab.Value == VikingCore.NPCPrefabHash) ? VikingCore.NPCPrefabHash : VikingCore.PCPrefabHash);
+			return((prefab.Key == PrefabValueKey && VikingCore.IsPlayerLikePrefab(prefab.Value)) ? prefab.Value : VikingCore.PCPrefabHash);
 		}
 
 		/// <summary>

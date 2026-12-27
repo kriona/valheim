@@ -155,7 +155,7 @@ namespace VikingVillages
 		/// <summary>
 		/// The prefabs of the vikings that take the road, looked for in turn
 		/// </summary>
-		private static readonly string[] SweptPrefabs = { VikingCore.PCPrefabName, VikingCore.NPCPrefabName };
+		private static readonly string[] SweptPrefabs = { VikingCore.PCPrefabName, VikingCore.NPCPrefabName, VikingCore.PCDvergrPrefabName, VikingCore.NPCDvergrPrefabName };
 
 		/// <summary>
 		/// On the server, the record and the groups on the road, the look for vikings out of reach going on - how far it
@@ -1571,7 +1571,7 @@ namespace VikingVillages
 		/// <returns>True when it is</returns>
 		private static bool IsNPC(byte[] snapshot)
 		{
-			return(VillageDeparted.PrefabOf(snapshot) == VikingCore.NPCPrefabHash);
+			return(VikingCore.IsNPCPrefab(VillageDeparted.PrefabOf(snapshot)));
 		}
 
 		/// <summary>
@@ -1600,7 +1600,7 @@ namespace VikingVillages
 				ZDO zdo = ZDOMan.instance.GetZDO(id);
 				if (zdo != null && OnRoad(zdo) && Utils.DistanceXZ(zdo.GetVec3(DestinationKey, Vector3.zero), spot) <= FarmMatch)
 				{
-					coming = coming.Plus(CityPlaces.ForOne(zdo.GetPrefab() == VikingCore.NPCPrefabHash));
+					coming = coming.Plus(CityPlaces.ForOne(VikingCore.IsNPCPrefab(zdo.GetPrefab())));
 				}
 			}
 			foreach (TravelEntry entry in queue)
@@ -1953,7 +1953,7 @@ namespace VikingVillages
 			HashSet<string> left = ((group != null) ? new HashSet<string>(group.Vikings.ConvertAll(VikingIdentity.OfSnapshot)) : new HashSet<string>());
 			List<ZDO> near = new List<ZDO>();
 			VillageRespawn.ZdosNear(farm, QuestAskReach, near);
-			HashSet<string> there = new HashSet<string>(near.FindAll((ZDO zdo) => zdo.GetPrefab() == VikingCore.PCPrefabHash || zdo.GetPrefab() == VikingCore.NPCPrefabHash).ConvertAll(VikingIdentity.Get));
+			HashSet<string> there = new HashSet<string>(near.FindAll((ZDO zdo) => VikingCore.IsPlayerLikePrefab(zdo.GetPrefab())).ConvertAll(VikingIdentity.Get));
 			List<string> asked = ReadStrings(pkg);
 			ZPackage answer = new ZPackage();
 			WriteStrings(answer, asked.FindAll((string member) => left.Contains(member)));

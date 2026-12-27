@@ -208,6 +208,8 @@ namespace VikingVillages
 			{ "BonemawSerpent", "bonemaw" },
 			{ VikingCore.PCPrefabName, "viking" },
 			{ VikingCore.NPCPrefabName, "viking" },
+			{ VikingCore.PCDvergrPrefabName, "dvergr" },
+			{ VikingCore.NPCDvergrPrefabName, "dvergr" },
 			{ VikingCore.DvergrPrefabName, "dvergr" },
 			{ VikingCore.ZombiePrefabName, "zombieviking" }
 		};

@@ -1213,14 +1213,30 @@ The Ashlands' Dvergr have mages too, with the red hair or beard of the Ashlands'
 
 ### PC Dvergr
 
-A PC Dvergr is a PC Viking in a Dvergr rogue's body, being tried out for the Mistlands' cities. Only `vv_spawnviking` with `dvergr` makes one (see [COMMANDS.md](COMMANDS.md)).
+PC Dvergr live as PC Vikings do, in a Dvergr rogue's body. They join a village, work, fight and go on quests. They're meant for the Mistlands' cities, so for now only the console makes one (see [COMMANDS.md](COMMANDS.md)). [VIKINGS.md](VIKINGS.md) compares them with every other kind.
 
-- They live as any PC Viking does, joining a village, working, fighting, eating and going on quests
+- They have 350 health, or 1,000 from the Ashlands, whatever they eat. They have no skills, stamina or forsaken powers, and never dodge
+- They come from the Mistlands, or the Ashlands when they're spawned there or for a biome past the Mistlands
+- They start with a melee weapon and a bow or crossbow from their biome, a shield if the melee weapon is one-handed, a hammer, and a wisp light in the Mistlands:
+
+| | Mistlands | Ashlands |
+| --- | --- | --- |
+| Melee | Mistwalker, Carapace Spear, Jotun Bane, Himminafl, Demolisher, Krom, Skull Splittur, Skoll and Hati | Berserkir Axes, Flametal Mace, Nidhögg, Splitnir |
+| Ranged | Spinesnap, Arbalest | Ash Fang, Ripper |
+| Most a shot deals | 110 | 210 |
+
+- Those limits are what the game's Dvergr deal with their crossbows. Melee weapons deal their full damage
+- They wear no armor, and never take up, craft or upgrade gear. Their weapons and shield never wear down, and their arrows and bolts never run out. Their tools do wear down
+- They eat only to heal, below 75% health and out of a fight
+- They get wet, but never cold
+- Resting by a fire heals them faster, but they never get the rested bonus
+- They sleep only in a Dvergr's bed, like the one in Dvergr Build Pieces. Vikings leave those beds to them
+- They never train, marry, kiss, become Jarl or dress up for a celebration
+- When they die, they drop 2-15 coins, black marble, soft tissue and maybe a trophy as the game's Dvergr do, and maybe a piece of their gear
 - They have their own lines, one set for those of the Mistlands and another for those of the Ashlands, and say none of the Vikings' (see [PC and NPC Dvergr](DIALOG.md#pc-and-npc-dvergr) in DIALOG.md). One spawned for any other biome talks like those of the Mistlands
 - They start fewer talks than a Viking, and leave the news, the fire's stories and the envoys to the Vikings
 - They have a Dvergr's name, and are a man or a woman as likely
-- They wear a rogue's suit, which their armor doesn't show over. What they hold and carry on their back does
-- With Zombie Apocalypse, one who rises comes back as a human zombie Viking
+- With Zombie Apocalypse, they rise as a zombie Dvergr
 
 ## Dvergr Vikings
 
