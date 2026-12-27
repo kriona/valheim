@@ -227,26 +227,26 @@ namespace VikingVillages
 				return(waiting);
 			}
 			CityPlaces open = CityPlaces.Open(CityKind.Of(village), waiting, CityProfessions.FilledIn(village, vikings));
-			// The Jarl's place, which isn't one of those open, is still a new viking's
+			// The places not among those open, the Jarl's and a harbor's Dvergr's, are still a new viking's
 			return(waiting - open.Total + open.Less(onTheirWay).Total);
 		}
 
 		/// <summary>
-		/// Works out which professions a city's new viking may take without taking the places kept for vikings on their way
+		/// Works out which places a city's new viking may take without taking those kept for vikings on their way
 		/// </summary>
 		/// <param name="village">The city, whose anchor this client owns</param>
 		/// <param name="vikings">The vikings it has, as ZDOs</param>
 		/// <param name="waiting">How many of its dead aren't replaced yet</param>
-		/// <returns>Which it may take, given each one's kind</returns>
-		public static System.Func<CityProfessions.Profession, bool, bool> Unkept(Village village, List<ZDO> vikings, int waiting)
+		/// <returns>Which it may take</returns>
+		public static System.Predicate<CityProfessions.Role> Unkept(Village village, List<ZDO> vikings, int waiting)
 		{
 			CityPlaces onTheirWay = Kept(village);
 			if (onTheirWay.Total == 0)
 			{
-				return((CityProfessions.Profession profession, bool npc) => true);
+				return((CityProfessions.Role role) => true);
 			}
 			CityPlaces left = CityPlaces.Open(CityKind.Of(village), waiting, CityProfessions.FilledIn(village, vikings)).Less(onTheirWay);
-			return((CityProfessions.Profession profession, bool npc) => left.Fits(CityPlaces.ForOne(npc)));
+			return((CityProfessions.Role role) => role.Dvergr || left.Fits(CityPlaces.ForOne(role.NPC)));
 		}
 
 		/// <summary>
@@ -289,6 +289,18 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Checks whether a city takes in no one like a viking from outside - a harbor a PC or NPC Dvergr, whose places
+		/// there are kept for new ones (see CityPlaces.Open)
+		/// </summary>
+		/// <param name="village">The city</param>
+		/// <param name="prefab">The viking's prefab's hash</param>
+		/// <returns>True when it doesn't</returns>
+		public static bool Refuses(Village village, int prefab)
+		{
+			return(CityKind.Of(village).HasDvergr && VikingCore.IsVillageDvergrPrefab(prefab));
+		}
+
+		/// <summary>
 		/// Checks whether a viking at a city may get a place there, by the places noted on the city's anchor - one on the
 		/// road there any that's open, and one that just turned up only one that isn't kept for others
 		/// </summary>
@@ -297,6 +309,10 @@ namespace VikingVillages
 		/// <returns>True when it may</returns>
 		public static bool MayJoin(Village village, ZDO viking)
 		{
+			if (Refuses(village, viking.GetPrefab()))
+			{
+				return(false);
+			}
 			CityPlaces open = Noted(village.Zdo);
 			return((VillageTravel.OnRoad(viking) ? open : open.Less(Kept(village))).Fits(CityPlaces.ForOne(IsNPC(viking))));
 		}
@@ -342,15 +358,15 @@ namespace VikingVillages
 		/// </summary>
 		/// <param name="village">The city, whose anchor this client owns</param>
 		/// <param name="vikings">The city's other vikings' ZDOs</param>
-		/// <param name="npc">Whether the viking is an NPC viking</param>
+		/// <param name="prefab">The viking's prefab's hash</param>
 		/// <returns>The profession, or None when no place is open to it</returns>
-		public static CityProfessions.Profession FindPlace(Village village, List<ZDO> vikings, bool npc)
+		public static CityProfessions.Profession FindPlace(Village village, List<ZDO> vikings, int prefab)
 		{
-			if (!FindOpen(village, vikings, out CityPlaces open))
+			if (Refuses(village, prefab) || !FindOpen(village, vikings, out CityPlaces open))
 			{
 				return(CityProfessions.Profession.None);
 			}
-			return(CityPlaces.Choose(CityKind.Of(village), open, CityProfessions.FilledIn(village, vikings), npc));
+			return(CityPlaces.Choose(CityKind.Of(village), open, CityProfessions.FilledIn(village, vikings), VikingCore.IsNPCPrefab(prefab)));
 		}
 
 		/// <summary>
@@ -365,7 +381,7 @@ namespace VikingVillages
 		/// <returns>False when no place is open to it, leaving it as it was</returns>
 		public static bool TakePlace(Village village, ZDO viking, List<ZDO> vikings)
 		{
-			CityProfessions.Profession place = FindPlace(village, vikings, IsNPC(viking));
+			CityProfessions.Profession place = FindPlace(village, vikings, viking.GetPrefab());
 			if (place == CityProfessions.Profession.None)
 			{
 				return(false);
@@ -376,7 +392,7 @@ namespace VikingVillages
 				CityStandIns.Clear(viking);
 			}
 			viking.Set(CityFolk.TownsfolkKey, true);
-			CityProfessions.Assign(village, viking, place, vikings);
+			CityProfessions.Assign(village, viking, place, vikings, false);
 			village.Adopt(viking, CityHomes.For(village, viking, vikings) ?? VillageRespawn.RoomiestHome(village, vikings));
 			VillageRespawn.FillVacancy(village);
 			CityMarriage.Wed(village, viking, vikings);

@@ -225,7 +225,7 @@ namespace VikingVillages
 			for (int i = 0; i < members.Count; i++)
 			{
 				ZDO zdo = members[i].m_nview.GetZDO();
-				record.Professions.Add((CityProfessions.OwnOf(zdo), VikingCore.IsNPCPrefab(zdo.GetPrefab())));
+				record.Professions.Add(CityProfessions.RoleOf(zdo));
 				record.Plans.Add(new MemberPlan());
 				spaces.Add(SpaceOf(members[i], ToolItem(record.Tools[i]), record.QuestBiome));
 			}

@@ -42,14 +42,15 @@ namespace VikingVillages
 		internal const float CoupleWait = 180f;
 
 		/// <summary>
-		/// What a city needs to know of a dead viking of it - its profession and kind, its name as it's shown, the tags of
-		/// it and of its spouse, or 0 for none (see ZdoLink), when its death was noted, in ZNet time ticks, and whether its
-		/// place has been handed on
+		/// What a city needs to know of a dead viking of it - its profession, kind and people, its name as it's shown, the
+		/// tags of it and of its spouse, or 0 for none (see ZdoLink), when its death was noted, in ZNet time ticks, and
+		/// whether its place has been handed on
 		/// </summary>
 		internal struct Dead
 		{
 			public CityProfessions.Profession Profession;
 			public bool NPC;
+			public bool Dvergr;
 			public string Name;
 			public long Tag;
 			public long SpouseTag;
@@ -76,6 +77,7 @@ namespace VikingVillages
 			{
 				Profession = CityProfessions.OwnOf(viking),
 				NPC = VikingCore.IsNPCPrefab(viking.GetPrefab()),
+				Dvergr = PCDvergr.Is(viking),
 				Name = VikingNames.Get(viking),
 				Tag = ZdoLink.CarriedTag(viking),
 				SpouseTag = CityMarriage.Spouse.TagOn(viking)
@@ -95,6 +97,7 @@ namespace VikingVillages
 			{
 				Profession = (CityProfessions.Profession)profession.Value,
 				NPC = VikingCore.IsNPCPrefab(VillageDeparted.PrefabIn(values)),
+				Dvergr = VikingCore.IsVillageDvergrPrefab(VillageDeparted.PrefabIn(values)),
 				Name = name,
 				Tag = ZdoLink.CarriedTag(values),
 				SpouseTag = CityMarriage.Spouse.TagOn(values)
@@ -351,6 +354,7 @@ namespace VikingVillages
 			{
 				pkg.Write((int)one.Profession);
 				pkg.Write(one.NPC);
+				pkg.Write(one.Dvergr);
 				pkg.Write(one.Name);
 				pkg.Write(one.Tag);
 				pkg.Write(one.SpouseTag);
@@ -378,7 +382,7 @@ namespace VikingVillages
 				int count = pkg.ReadInt();
 				for (int i = 0; i < count; i++)
 				{
-					dead.Add(new Dead { Profession = (CityProfessions.Profession)pkg.ReadInt(), NPC = pkg.ReadBool(), Name = pkg.ReadString(), Tag = pkg.ReadLong(), SpouseTag = pkg.ReadLong(), Time = pkg.ReadLong(), HandedOn = pkg.ReadBool() });
+					dead.Add(new Dead { Profession = (CityProfessions.Profession)pkg.ReadInt(), NPC = pkg.ReadBool(), Dvergr = pkg.ReadBool(), Name = pkg.ReadString(), Tag = pkg.ReadLong(), SpouseTag = pkg.ReadLong(), Time = pkg.ReadLong(), HandedOn = pkg.ReadBool() });
 				}
 			}
 			catch (System.Exception)

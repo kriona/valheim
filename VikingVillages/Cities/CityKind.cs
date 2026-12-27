@@ -6,8 +6,8 @@ namespace VikingVillages
 	/// A city keeps its kind on its anchor
 	/// </summary>
 	/// <remarks>
-	/// No harbor is placed in a world yet. Its Fishers and which of its vikings are Dvergr aren't among its professions
-	/// here, and it goes by the Plains city's diet, chests, layout and ground
+	/// No harbor is placed in a world yet. Its Fishers aren't among its professions here, and it goes by the Plains city's
+	/// diet, chests, layout and ground
 	/// </remarks>
 	internal class CityKind
 	{
@@ -45,23 +45,29 @@ namespace VikingVillages
 		});
 
 		/// <summary>
-		/// The harbor of the Mistlands, whose names are those kept for the Mistlands, ending in -ness
+		/// The harbor of the Mistlands, whose names are those kept for the Mistlands, ending in -ness. About half its vikings
+		/// are Dvergr, its Jarl a Viking. The Watch's Dvergr have a mage on each shift (see CityProfessions.PickShift)
 		/// </summary>
 		internal static readonly CityKind Harbor = new CityKind(1, "harbor", ResourceBook.Mistlands, "Mistlands", System.Array.FindAll(VillageNames.AutoNames, (string name) => VillageNames.KeptBiome(name) == ResourceBook.Mistlands), new[]
 		{
-			PC(CityProfessions.Profession.Watch, 12),
-			PC(CityProfessions.Profession.Hunter, 6),
-			PC(CityProfessions.Profession.Adventurer, 6),
-			PC(CityProfessions.Profession.Woodcutter, 1),
-			PC(CityProfessions.Profession.Forager, 2),
+			PC(CityProfessions.Profession.Watch, 6),
+			Dvergr(PC(CityProfessions.Profession.Watch, 6)),
+			PC(CityProfessions.Profession.Hunter, 3),
+			Dvergr(PC(CityProfessions.Profession.Hunter, 3)),
+			PC(CityProfessions.Profession.Adventurer, 3),
+			Dvergr(PC(CityProfessions.Profession.Adventurer, 3)),
+			Dvergr(PC(CityProfessions.Profession.Woodcutter, 1)),
+			PC(CityProfessions.Profession.Forager, 1),
+			Dvergr(PC(CityProfessions.Profession.Forager, 1)),
 			NPC(CityProfessions.Profession.Baker, 1),
 			NPC(CityProfessions.Profession.Chef, 1),
 			NPC(CityProfessions.Profession.Forager, 1),
 			NPC(CityProfessions.Profession.Brewer, 1),
-			NPC(CityProfessions.Profession.Smith, 1),
-			NPC(CityProfessions.Profession.Merchant, 2),
-			NPC(CityProfessions.Profession.MaintenanceWorker, 1),
-			NPC(CityProfessions.Profession.Tavernkeeper, 1)
+			Dvergr(NPC(CityProfessions.Profession.Smith, 1)),
+			NPC(CityProfessions.Profession.Merchant, 1),
+			Dvergr(NPC(CityProfessions.Profession.Merchant, 1)),
+			Dvergr(NPC(CityProfessions.Profession.MaintenanceWorker, 1)),
+			Dvergr(NPC(CityProfessions.Profession.Tavernkeeper, 1))
 		});
 
 		/// <summary>
@@ -101,6 +107,11 @@ namespace VikingVillages
 		public readonly int SharedSleepers;
 
 		/// <summary>
+		/// Whether some of its vikings are Dvergr, so each of its places is a Viking's or a Dvergr's
+		/// </summary>
+		public readonly bool HasDvergr;
+
+		/// <summary>
 		/// Makes a kind, counting its vikings from its professions
 		/// </summary>
 		/// <param name="id">Its number on an anchor</param>
@@ -120,11 +131,14 @@ namespace VikingVillages
 			Population = 1;
 			// The Jarl's house and one for each kind of shop, each with 2 beds
 			int houses = 1;
-			foreach (CityProfessions.Slot slot in slots)
+			for (int i = 0; i < slots.Length; i++)
 			{
+				CityProfessions.Slot slot = slots[i];
 				Population += slot.Count;
 				NPCs += (slot.NPC ? slot.Count : 0);
-				houses += (CityProfessions.KeepsShop(slot.Profession) ? 1 : 0);
+				HasDvergr |= slot.Dvergr;
+				bool counted = (System.Array.FindIndex(slots, (CityProfessions.Slot other) => other.Profession == slot.Profession) < i);
+				houses += ((CityProfessions.KeepsShop(slot.Profession) && !counted) ? 1 : 0);
 			}
 			PerShift = CountOf(CityProfessions.Profession.Watch, false) / CityProfessions.Shifts;
 			SharedSleepers = Population - houses * 2;
@@ -153,21 +167,64 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Counts the vikings of a profession and kind a city of this kind has
+		/// Makes a number of a city's vikings Dvergr
+		/// </summary>
+		/// <param name="slot">How many of which profession and kind</param>
+		/// <returns>The slot</returns>
+		private static CityProfessions.Slot Dvergr(CityProfessions.Slot slot)
+		{
+			slot.Dvergr = true;
+			return(slot);
+		}
+
+		/// <summary>
+		/// Counts the vikings of a profession and kind a city of this kind has, its Dvergr too
 		/// </summary>
 		/// <param name="profession">The profession</param>
 		/// <param name="npc">Whether they're NPC vikings</param>
 		/// <returns>How many</returns>
 		internal int CountOf(CityProfessions.Profession profession, bool npc)
 		{
+			int count = 0;
 			foreach (CityProfessions.Slot slot in Slots)
 			{
-				if (slot.Profession == profession && slot.NPC == npc)
-				{
-					return(slot.Count);
-				}
+				count += ((slot.Profession == profession && slot.NPC == npc) ? slot.Count : 0);
 			}
-			return(0);
+			return(count);
+		}
+
+		/// <summary>
+		/// Counts how many of a city's vikings have the places of a slot - whichever people they are, in a city with no
+		/// places for Dvergr
+		/// </summary>
+		/// <param name="slot">The slot, one of Slots</param>
+		/// <param name="filled">What each of the city's vikings is</param>
+		/// <returns>How many</returns>
+		internal int CountIn(CityProfessions.Slot slot, System.Collections.Generic.List<CityProfessions.Role> filled)
+		{
+			return(filled.FindAll((CityProfessions.Role one) => one.Profession == slot.Profession && one.NPC == slot.NPC && SamePeople(slot.Dvergr, one.Dvergr)).Count);
+		}
+
+		/// <summary>
+		/// Checks whether a place is open to a viking by its people - any, in a city with no places for Dvergr
+		/// </summary>
+		/// <param name="place">Whether the place is a Dvergr's</param>
+		/// <param name="viking">Whether the viking is a Dvergr</param>
+		/// <returns>True when it is</returns>
+		internal bool SamePeople(bool place, bool viking)
+		{
+			return(!HasDvergr || place == viking);
+		}
+
+		/// <summary>
+		/// Checks whether a profession lives with others than a spouse in a city of this kind, so none of it marries - in a
+		/// shop one of whose keepers is a Dvergr
+		/// </summary>
+		/// <param name="profession">The profession</param>
+		/// <returns>True when it does</returns>
+		internal bool SharesHome(CityProfessions.Profession profession)
+		{
+			return(CityProfessions.KeepsShop(profession) && System.Array.Exists(Slots, (CityProfessions.Slot slot) => slot.Profession == profession && slot.Dvergr));
 		}
 
 		/// <summary>

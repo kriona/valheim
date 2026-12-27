@@ -1496,16 +1496,16 @@ namespace VikingVillages
 		/// <param name="spot">Where the new viking came</param>
 		/// <param name="outside">Whether it came from outside the walls</param>
 		/// <param name="waiting">How many more of the city's dead are waiting to be replaced</param>
-		/// <param name="unkept">Which professions the spouse may take, given each one's kind (see CityJoining.Unkept)</param>
+		/// <param name="unkept">Which places the spouse may take (see CityJoining.Unkept)</param>
 		/// <returns>True when a spouse came</returns>
-		private static bool BringSpouse(Village village, List<ZDO> vikings, ZDO zdo, Vector3 spot, bool outside, int waiting, System.Func<CityProfessions.Profession, bool, bool> unkept)
+		private static bool BringSpouse(Village village, List<ZDO> vikings, ZDO zdo, Vector3 spot, bool outside, int waiting, System.Predicate<CityProfessions.Role> unkept)
 		{
 			ZDO spouse = null;
-			System.Func<CityProfessions.Profession, bool, bool> side = null;
+			System.Predicate<CityProfessions.Role> side = null;
 			if (waiting > 0 && !CityMarriage.IsWed(zdo))
 			{
-				side = CityMarriage.SpouseSide(CityProfessions.OwnOf(zdo), VikingCore.IsNPCPrefab(zdo.GetPrefab()));
-				System.Func<CityProfessions.Profession, bool, bool> open = (CityProfessions.Profession profession, bool npc) => side(profession, npc) && unkept(profession, npc);
+				side = CityMarriage.SpouseSide(CityKind.Of(village), CityProfessions.RoleOf(zdo));
+				System.Predicate<CityProfessions.Role> open = (CityProfessions.Role role) => side(role) && unkept(role);
 				if (side != null && CityProfessions.MostNeeded(CityKind.Of(village), CityProfessions.FilledIn(village, vikings), open, out CityProfessions.Slot _))
 				{
 					spouse = SpawnVillager(village, vikings, GroupSpot(village, spot), null, true, open);
@@ -1519,7 +1519,7 @@ namespace VikingVillages
 			spouse.Set(VillageLife.ArrivingKey, outside);
 			vikings.Add(spouse);
 			// One coming back from leaving the city keeps the profession it had, which may not marry the new viking
-			if (!CityMarriage.IsWed(spouse) && side(CityProfessions.OwnOf(spouse), VikingCore.IsNPCPrefab(spouse.GetPrefab())))
+			if (!CityMarriage.IsWed(spouse) && side(CityProfessions.RoleOf(spouse)))
 			{
 				CityMarriage.Marry(village, zdo, spouse);
 				TestLog.Count("City couples", "arrived together");
@@ -1973,10 +1973,9 @@ namespace VikingVillages
 		/// <param name="spot">Where it comes</param>
 		/// <param name="chosen">The house it calls home, or null to pick one</param>
 		/// <param name="holdWedding">Whether a city's new viking is left unmarried, for one arriving with it to marry</param>
-		/// <param name="allowed">Which professions a city's new viking may take, given each one's kind, or null for
-		/// any</param>
+		/// <param name="allowed">Which places a city's new viking may take, or null for any</param>
 		/// <returns>Its ZDO, or null when it couldn't be spawned</returns>
-		private static ZDO SpawnVillager(Village village, List<ZDO> vikings, Vector3 spot, VillagePaths.House? chosen, bool holdWedding = false, System.Func<CityProfessions.Profession, bool, bool> allowed = null)
+		private static ZDO SpawnVillager(Village village, List<ZDO> vikings, Vector3 spot, VillagePaths.House? chosen, bool holdWedding = false, System.Predicate<CityProfessions.Role> allowed = null)
 		{
 			int kind = VillageDeparted.NextReturningPrefab(village);
 			CityProfessions.Profession profession = CityProfessions.Profession.None;
@@ -2152,7 +2151,7 @@ namespace VikingVillages
 			GameObject prefab = ZNetScene.instance.GetPrefab(kind);
 			// Any but a city's own takes a dead viking's place there
 			bool newToCity = (village.IsCity() && !questHome);
-			if (prefab == null || (newToCity && CityJoining.FindPlace(village, vikings, VikingCore.IsNPCPrefab(kind)) == CityProfessions.Profession.None))
+			if (prefab == null || (newToCity && CityJoining.FindPlace(village, vikings, kind) == CityProfessions.Profession.None))
 			{
 				return(null);
 			}

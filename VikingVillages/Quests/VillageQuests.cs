@@ -2809,7 +2809,7 @@ namespace VikingVillages
 				}
 			}
 			// Those already gone are known only by the profession noted as they set out
-			tally.Out("on quests", QuestRecord.ProfessionsAway(others, here).FindAll(((CityProfessions.Profession Profession, bool NPC) away) => !city || CityQuests.Goes(kind, away.Profession)).Count);
+			tally.Out("on quests", QuestRecord.ProfessionsAway(others, here).FindAll((CityProfessions.Role away) => !city || CityQuests.Goes(kind, away.Profession)).Count);
 			return(tally);
 		}
 
@@ -3143,6 +3143,7 @@ namespace VikingVillages
 				{
 					record.Guard = VikingIdentity.Get(member.m_nview.GetZDO());
 					record.GuardShift = CityProfessions.ShiftOf(member.m_nview.GetZDO());
+					record.GuardMage = PCDvergrMage.Is(member);
 				}
 			}
 			return(record);
@@ -3977,8 +3978,8 @@ namespace VikingVillages
 		/// </summary>
 		/// <param name="village">The village</param>
 		/// <param name="vikings">Its PC and NPC vikings' ZDOs</param>
-		/// <returns>Each one's profession, None in a village, and whether it's an NPC viking</returns>
-		public static List<(CityProfessions.Profession Profession, bool NPC)> AwayProfessions(Village village, List<ZDO> vikings)
+		/// <returns>What each one is, its profession None in a village</returns>
+		public static List<CityProfessions.Role> AwayProfessions(Village village, List<ZDO> vikings)
 		{
 			HashSet<string> here = new HashSet<string>();
 			foreach (ZDO zdo in vikings)
@@ -3989,16 +3990,15 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Lists the shifts of a city's Watch vikings out on its quests, so a new one isn't given the shift of one who is
-		/// coming back
+		/// Lists a city's Watch vikings out on its quests, so a new one isn't given the shift of one who is coming back
 		/// </summary>
 		/// <param name="village">The city</param>
 		/// <param name="vikings">Its PC and NPC vikings' ZDOs</param>
-		/// <returns>The shifts</returns>
-		public static List<CityProfessions.Shift> AwayShifts(Village village, List<ZDO> vikings)
+		/// <returns>Each one's shift, and whether it's a Dvergr and a mage</returns>
+		public static List<CityProfessions.Watcher> WatchAway(Village village, List<ZDO> vikings)
 		{
 			HashSet<string> here = new HashSet<string>(vikings.ConvertAll((ZDO zdo) => VikingIdentity.Get(zdo)));
-			return(QuestRecord.GuardsAway(ReadAll(village), here).FindAll((CityGuardRelief.Post post) => post.Profession == CityProfessions.Profession.Watch && !here.Contains(post.Guard)).ConvertAll((CityGuardRelief.Post post) => post.Shift));
+			return(QuestRecord.GuardsAway(ReadAll(village), here).FindAll((CityGuardRelief.Post post) => post.Profession == CityProfessions.Profession.Watch && !here.Contains(post.Guard)).ConvertAll((CityGuardRelief.Post post) => new CityProfessions.Watcher { Shift = post.Shift, Dvergr = post.Dvergr, Mage = post.Mage }));
 		}
 
 		/// <summary>

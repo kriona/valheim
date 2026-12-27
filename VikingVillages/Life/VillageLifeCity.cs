@@ -277,9 +277,9 @@ namespace VikingVillages
 				return(null);
 			}
 			activity = FestivalActivity(activity);
-			if (activity == CitySchedule.Activity.Sleep && IsTraveler() && IsDvergr())
+			if (activity == CitySchedule.Activity.Sleep && IsTraveler() && IsDvergr() && !CityKind.Of(village).HasDvergr)
 			{
-				// The taverns have no Dvergr's beds, so a Dvergr sits the night out in one's chair
+				// Only a harbor's tavern has Dvergr's beds, so elsewhere a Dvergr sits the night out in one's chair
 				activity = CitySchedule.Activity.Tavern;
 			}
 			if (lastCityActivity != activity)

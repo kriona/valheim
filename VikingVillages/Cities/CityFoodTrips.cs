@@ -193,7 +193,7 @@ namespace VikingVillages
 		/// <param name="spaces">The room each of its Vikings has to carry things home, in the order of its plans</param>
 		internal static void PlanPayment(QuestRecord record, Dictionary<string, int> purse, List<CarrySpace> spaces)
 		{
-			int carrier = Mathf.Max(0, record.Professions.FindIndex(((CityProfessions.Profession Profession, bool NPC) member) => member.Profession == CityProfessions.Profession.Merchant));
+			int carrier = Mathf.Max(0, record.Professions.FindIndex((CityProfessions.Role member) => member.Profession == CityProfessions.Profession.Merchant));
 			record.Buys = Trim(record.Buys, FoodTrade.PurseValue(purse), spaces[carrier], FoodTrade.PriceOf, QuestGame.WeightOf, QuestGame.StackOf);
 			record.Amount = FoodTrade.Count(record.Buys);
 			record.Plans[carrier].Spend = HaldorTrade.Payment(FoodTrade.Cost(record.Buys), purse, (string treasure) => FoodTrade.PurseValue(new Dictionary<string, int> { { treasure, 1 } }));

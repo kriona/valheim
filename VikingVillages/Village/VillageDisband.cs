@@ -114,9 +114,9 @@ namespace VikingVillages
 			else
 			{
 				// Those out on its quests go on to the same village (see VillageTravel.QuestsDisbanded)
-				foreach ((CityProfessions.Profession _, bool npc) in VillageQuests.AwayProfessions(village, here))
+				foreach (CityProfessions.Role away in VillageQuests.AwayProfessions(village, here))
 				{
-					party.Count(npc);
+					party.Count(away.NPC);
 				}
 			}
 			VillageChestUse.NoteDisbandChests(village, fire);

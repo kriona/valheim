@@ -29,7 +29,7 @@ namespace VikingVillages.Tests
 		{
 			List<CityDeaths.Dead> dead = new List<CityDeaths.Dead>
 			{
-				new CityDeaths.Dead { Profession = Profession.Merchant, NPC = true, Name = "Alice", Tag = 638000000000000000L, SpouseTag = -7L, Time = 637000000000000000L, HandedOn = true },
+				new CityDeaths.Dead { Profession = Profession.Merchant, NPC = true, Dvergr = true, Name = "Alice", Tag = 638000000000000000L, SpouseTag = -7L, Time = 637000000000000000L, HandedOn = true },
 				new CityDeaths.Dead { Profession = Profession.Jarl, NPC = false, Name = "", Tag = 0L, SpouseTag = 0L, HandedOn = false }
 			};
 			Assert.Equal(dead, CityDeaths.Decode(CityDeaths.Encode(dead)));

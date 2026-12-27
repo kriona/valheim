@@ -183,7 +183,7 @@ namespace VikingVillages
 		/// <summary>
 		/// Picks who takes up the places of a Jarl and spouse who both died - one of the Watch not married becomes Jarl,
 		/// engaged to another, who swaps professions with an Adventurer of their own kind, PC or NPC, not married - at
-		/// random
+		/// random, all of them Vikings rather than Dvergr
 		/// </summary>
 		/// <param name="living">The city's living vikings</param>
 		/// <param name="pick">Picks a number below the one given, at random</param>
@@ -212,7 +212,7 @@ namespace VikingVillages
 			List<int> adventurers = new List<int>();
 			for (int i = 0; i < living.Count; i++)
 			{
-				if (living[i].Profession == CityProfessions.Profession.Adventurer && !living[i].Wed && living[i].NPC == npc)
+				if (living[i].Profession == CityProfessions.Profession.Adventurer && !living[i].Wed && living[i].NPC == npc && !living[i].Dvergr)
 				{
 					adventurers.Add(i);
 				}
@@ -335,7 +335,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Hands on a dead viking's place - to who takes up its profession and moves into its house, engaged to the widow
-		/// or widower - or marries the widow or widower to a candidate
+		/// or widower - or marries the widow or widower to a candidate. A harbor's Dvergr's is left for the new Dvergr who
+		/// replaces them, since only a Viking takes up another's
 		/// </summary>
 		/// <param name="village">The city</param>
 		/// <param name="dead">The dead viking</param>
@@ -344,6 +345,10 @@ namespace VikingVillages
 		/// <param name="away">Whether it has a spouse who is away</param>
 		private static void HandOn(Village village, CityDeaths.Dead dead, List<ZDO> living, ZDO spouse, bool away)
 		{
+			if (dead.Dvergr && CityKind.Of(village).HasDvergr)
+			{
+				return;
+			}
 			CityProfessions.Profession profession = dead.Profession;
 			List<Member> members = Members(living, spouse);
 			System.Func<int, int> pick = (int count) => Random.Range(0, count);

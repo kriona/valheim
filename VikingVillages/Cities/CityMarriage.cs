@@ -11,7 +11,8 @@ namespace VikingVillages
 	/// newcomer of the other side arriving with it, when another of the city's dead is waiting to be replaced (see
 	/// VillageRespawn.TryRespawn), or else to one of the other side waiting for a spouse, picked at random. As a city gets
 	/// its first vikings, each of the married ones marries only the profession picked for their spouse as the city was
-	/// built (see PickSpouses), and the couples an Arendelle starts with wait for each other (see ArendelleFolk)
+	/// built (see PickSpouses), and the couples an Arendelle starts with wait for each other (see ArendelleFolk). A
+	/// harbor's Dvergr never marry, nor does a Viking sharing a shop with one (see CityKind.SharesHome)
 	/// </summary>
 	/// <remarks>
 	/// Only the client that runs the city marries its vikings, one couple at a time, and never one already married or
@@ -179,7 +180,7 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Picks the profession of the spouse of one of the married vikings a city starts with, among those they can marry
-		/// (see CanWed) that the city has more of than are picked already, each as likely
+		/// (see CanWed) that the city has more Vikings of than are picked already, each as likely
 		/// </summary>
 		/// <param name="city">The kind of city</param>
 		/// <param name="married">The married one's profession</param>
@@ -189,7 +190,7 @@ namespace VikingVillages
 		private static CityProfessions.Profession PickFirstSpouse(CityKind city, CityProfessions.Profession married, CityProfessions.Profession[] spouses, System.Func<int, int> pick)
 		{
 			// The married one's own kind makes no difference to whom they can marry
-			CityProfessions.Slot[] matches = System.Array.FindAll(city.Slots, (CityProfessions.Slot slot) => CanWed(married, false, slot.Profession, slot.NPC) && System.Array.FindAll(spouses, (CityProfessions.Profession spouse) => spouse == slot.Profession).Length < slot.Count);
+			CityProfessions.Slot[] matches = System.Array.FindAll(city.Slots, (CityProfessions.Slot slot) => !slot.Dvergr && CanWed(married, false, slot.Profession, slot.NPC) && System.Array.FindAll(spouses, (CityProfessions.Profession spouse) => spouse == slot.Profession).Length < slot.Count);
 			return(matches[pick(matches.Length)].Profession);
 		}
 
@@ -218,7 +219,7 @@ namespace VikingVillages
 			List<CityProfessions.Profession> left = new List<CityProfessions.Profession>();
 			foreach (CityProfessions.Slot slot in city.Slots)
 			{
-				if (IsMarried(slot.Profession) && spouses[(int)slot.Profession] == CityProfessions.Profession.None)
+				if (IsMarried(slot.Profession) && !city.SharesHome(slot.Profession) && spouses[(int)slot.Profession] == CityProfessions.Profession.None)
 				{
 					left.Add(slot.Profession);
 				}
@@ -309,7 +310,8 @@ namespace VikingVillages
 		/// Marries a city's new viking to one waiting for a spouse, when there is one, and moves the candidate of the two
 		/// into the other's house (see PickSpouse). One of the couples an Arendelle starts with marries only the one it's
 		/// meant for, as the second of the two comes (see ArendelleFolk). Does nothing for one already married, like one
-		/// from outside the city whose spouse lives elsewhere, or for a PC or NPC Dvergr, who never marries
+		/// from outside the city whose spouse lives elsewhere, for a PC or NPC Dvergr, who never marries, or for a Viking
+		/// who shares a harbor's shop with one (see CityKind.SharesHome)
 		/// </summary>
 		/// <param name="village">The city</param>
 		/// <param name="zdo">The new viking's ZDO, with its profession</param>
@@ -317,11 +319,12 @@ namespace VikingVillages
 		public static void Wed(Village village, ZDO zdo, List<ZDO> vikings)
 		{
 			HashSet<long> spouses = SpousesOf(vikings);
-			if (PCDvergr.Is(zdo) || IsTaken(zdo, spouses) || ArendelleFolk.Awaits(village, zdo))
+			CityKind city = CityKind.Of(village);
+			if (PCDvergr.Is(zdo) || city.SharesHome(CityProfessions.OwnOf(zdo)) || IsTaken(zdo, spouses) || ArendelleFolk.Awaits(village, zdo))
 			{
 				return;
 			}
-			List<ZDO> others = vikings.FindAll((ZDO other) => other != zdo && !PCDvergr.Is(other) && CityProfessions.OwnOf(other) != CityProfessions.Profession.None && !ArendelleFolk.Awaits(village, other));
+			List<ZDO> others = vikings.FindAll((ZDO other) => other != zdo && !PCDvergr.Is(other) && !city.SharesHome(CityProfessions.OwnOf(other)) && CityProfessions.OwnOf(other) != CityProfessions.Profession.None && !ArendelleFolk.Awaits(village, other));
 			ZDO meant = ArendelleFolk.MeantFor(village, zdo, others);
 			if (meant != null && !IsTaken(meant, spouses) && CanWed(CityProfessions.OwnOf(zdo), IsNPC(zdo), CityProfessions.OwnOf(meant), IsNPC(meant)))
 			{
@@ -362,19 +365,19 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Works out which professions a viking's spouse may have - a candidate's for one of a married profession, a
-		/// Farmer's left out for the Jarl (see Matches), and a married profession's, the Jarl's left out, for a candidate
+		/// Farmer's left out for the Jarl (see Matches), and a married profession's, the Jarl's left out, for a candidate.
+		/// Neither may be a Dvergr or share a harbor's shop with one (see CityKind.SharesHome)
 		/// </summary>
-		/// <param name="profession">The viking's profession</param>
-		/// <param name="npc">Whether the viking is an NPC viking</param>
-		/// <returns>Which professions the spouse may have, given whether the spouse is an NPC viking, or null when the
-		/// viking doesn't marry</returns>
-		internal static System.Func<CityProfessions.Profession, bool, bool> SpouseSide(CityProfessions.Profession profession, bool npc)
+		/// <param name="city">The kind of city</param>
+		/// <param name="viking">What the viking is</param>
+		/// <returns>What the spouse may be, or null when the viking doesn't marry</returns>
+		internal static System.Predicate<CityProfessions.Role> SpouseSide(CityKind city, CityProfessions.Role viking)
 		{
-			if (!IsMarried(profession) && !IsCandidate(profession, npc))
+			if (viking.Dvergr || city.SharesHome(viking.Profession) || (!IsMarried(viking.Profession) && !IsCandidate(viking.Profession, viking.NPC)))
 			{
 				return(null);
 			}
-			return((CityProfessions.Profession other, bool otherNPC) => other != CityProfessions.Profession.Jarl && CanWed(profession, npc, other, otherNPC));
+			return((CityProfessions.Role other) => !other.Dvergr && other.Profession != CityProfessions.Profession.Jarl && !city.SharesHome(other.Profession) && CanWed(viking.Profession, viking.NPC, other.Profession, other.NPC));
 		}
 
 		/// <summary>

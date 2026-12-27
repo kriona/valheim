@@ -663,7 +663,7 @@ namespace VikingVillages
 			/// <summary>
 			/// Checks whether the city's barracks has a bed to spare for the viking, an Adventurer, tonight - counting its
 			/// loaded beds, those other Adventurers hold, and the other vikings who call it home (see
-			/// CityHomes.SparesBarracksBed)
+			/// CityHomes.SparesBarracksBed), all of its own people, since Vikings and Dvergr each have their own beds
 			/// </summary>
 			/// <param name="places">The city's buildings (see CityHomes.Places)</param>
 			/// <param name="self">The viking's ZDO</param>
@@ -675,7 +675,7 @@ namespace VikingVillages
 				int adventurers = 0;
 				foreach (Bed candidate in VillageBeds.Loaded())
 				{
-					if (!candidate || candidate.m_nview == null || !candidate.m_nview.IsValid() || candidate.m_spawnPoint == null || CityHomes.DesignAt(barracks, candidate.transform.position, 0.5f) == null)
+					if (!candidate || candidate.m_nview == null || !candidate.m_nview.IsValid() || candidate.m_spawnPoint == null || !PCDvergr.SleepsIn(life.IsDvergr(), candidate.m_nview.GetZDO().GetPrefab()) || CityHomes.DesignAt(barracks, candidate.transform.position, 0.5f) == null)
 					{
 						continue;
 					}
@@ -691,7 +691,7 @@ namespace VikingVillages
 				{
 					ZDO zdo = viking.m_nview.GetZDO();
 					Vector3 home = zdo.GetVec3(Village.HomeKey, Vector3.zero);
-					if (CityProfessions.OwnOf(zdo) != CityProfessions.Profession.Adventurer && barracks.Exists((CityHomes.Place place) => Utils.DistanceXZ(place.House.Center, home) <= CityHomes.Match))
+					if (CityProfessions.OwnOf(zdo) != CityProfessions.Profession.Adventurer && PCDvergr.Is(zdo) == life.IsDvergr() && barracks.Exists((CityHomes.Place place) => Utils.DistanceXZ(place.House.Center, home) <= CityHomes.Match))
 					{
 						others.Add(new KeyValuePair<CityProfessions.Profession, CityProfessions.Shift>(CityProfessions.Of(zdo), CityProfessions.ShiftOf(zdo)));
 					}

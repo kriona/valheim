@@ -468,7 +468,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Counts how many of a city's vikings eat the PC and the NPC vikings' diet (see OnNPCDiet) with every place in
-		/// it filled, so those out on quests and the dead soon to be replaced count too
+		/// it filled, so those out on quests and the dead soon to be replaced count too. A harbor's Dvergr, who eat only to
+		/// heal, count toward neither
 		/// </summary>
 		/// <param name="city">The kind of city</param>
 		/// <param name="npcJarl">Whether its Jarl is an NPC viking</param>
@@ -477,11 +478,14 @@ namespace VikingVillages
 		internal static void CountDiets(CityKind city, bool npcJarl, out int pcs, out int npcs)
 		{
 			npcs = (OnNPCDiet(npcJarl, CityProfessions.Profession.Jarl) ? 1 : 0);
+			pcs = 1 - npcs;
 			foreach (CityProfessions.Slot slot in city.Slots)
 			{
-				npcs += (OnNPCDiet(slot.NPC, slot.Profession) ? slot.Count : 0);
+				int eaters = (slot.Dvergr ? 0 : slot.Count);
+				bool npcDiet = OnNPCDiet(slot.NPC, slot.Profession);
+				npcs += (npcDiet ? eaters : 0);
+				pcs += (npcDiet ? 0 : eaters);
 			}
-			pcs = city.Population - npcs;
 		}
 
 		/// <summary>

@@ -88,7 +88,7 @@ namespace VikingVillages.Tests
 			int came = 0;
 			while (city.Count < CityKind.Plains.Population)
 			{
-				(Profession Profession, bool NPC) next = CityFolk.Next(CityKind.Plains, city.ConvertAll((Viking other) => (other.Profession, other.NPC)), true, false, null);
+				CityProfessions.Role next = CityFolk.Next(CityKind.Plains, city.ConvertAll((Viking other) => new CityProfessions.Role { Profession = other.Profession, NPC = other.NPC }), true, false, null);
 				Viking viking = new Viking { Profession = next.Profession, NPC = next.NPC };
 				viking.Name = ArendelleFolk.NameFor(roles, came, viking.Profession, viking.NPC, out int bit);
 				came |= ((viking.Name != null) ? 1 << bit : 0);

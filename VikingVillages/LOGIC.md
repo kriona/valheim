@@ -1274,6 +1274,29 @@ NPC Dvergr are the Dvergr's peaceful villagers. They live and work as NPC Viking
 - They run inside from danger, and fight back only when they're caught
 - They don't guard, hunt or go on quests that fight
 
+### Dvergr in a Harbor
+
+No harbor is placed in a world yet. These are the rules for the Mistlands' cities once they are:
+
+- About half a harbor's people are Dvergr, and its Jarl is a Viking:
+
+| | Vikings | Dvergr |
+| --- | --- | --- |
+| Watch | 6 | 6 |
+| Hunter | 3 | 3 |
+| Adventurer | 3 | 3 |
+| Woodcutter | | 1 |
+| Forager | 1 PC and 1 NPC | 1 PC |
+| Baker, Brewer, Chef | 1 each | |
+| Smith, Tavernkeeper, Maintenance Worker | | 1 each |
+| Merchant | 1 | 1 |
+
+- One of the Dvergr on each of the Watch's 4 shifts is a mage, with fire, ice or support magic at random. The rest carry weapons
+- A Viking who dies is replaced by a Viking, and a Dvergr by a new Dvergr. When a shift's mage dies, the next Dvergr to join that shift is a mage
+- A Viking from outside can take a dead Viking's place, but never a Dvergr's. No Dvergr from outside joins
+- Dvergr never marry. The Smith and the Maintenance Worker, both Dvergr, live in the Smithy. The 2 Merchants, a Viking and a Dvergr, share the Shop, so that Viking doesn't marry either
+- The other Dvergr live in the barracks and the tavern, in Dvergr beds. Those in the tavern can't be rented
+
 ## Dvergr Vikings
 
 Some Vikings have taken work with the Dvergr in the Mistlands and the Ashlands. A Dvergr Viking is a Viking in the Dvergr's pay, who keeps to their outposts and patrols and never joins a village. One hired in the Ashlands - at the Dvergr's tower in the ruins there, or with an Ashlands Dvergr patrol - is a Viking of the Ashlands, and one hired anywhere else a Viking of the Mistlands, and they come with the Dvergr envoys to villages of each (see [EVENTS.md](EVENTS.md#dvergr-envoy)).

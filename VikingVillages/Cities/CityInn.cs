@@ -148,7 +148,8 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Checks whether a bed is one of a city's taverns' beds that isn't its Tavernkeeper's (see Rentable)
+		/// Checks whether a bed is one of a city's taverns' beds that isn't its Tavernkeeper's (see Rentable) or a
+		/// Dvergr's, which only the Dvergr sleep in
 		/// </summary>
 		/// <param name="bed">The bed</param>
 		/// <param name="zdo">Its ZDO</param>
@@ -157,7 +158,7 @@ namespace VikingVillages
 		{
 			Vector3 position = bed.transform.position;
 			Village village = Village.Find(position);
-			if (village == null || !village.IsCity() || !village.Contains(position))
+			if (village == null || !village.IsCity() || !village.Contains(position) || !PCDvergr.SleepsIn(false, zdo.GetPrefab()))
 			{
 				return(false);
 			}

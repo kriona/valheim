@@ -6,8 +6,9 @@ namespace VikingVillages
 	/// The professions of a city's vikings, of which each kind of city has its own number (see CityKind.Slots and
 	/// CITIES.md's Population), and which each new viking takes - the Jarl first, then for a PC or NPC viking the
 	/// profession of its kind furthest short of its count, so they fill up together as the city moves in, while one
-	/// replacing one who died takes the profession most needed and its kind (see CityFolk.Next). A Watch viking also takes
-	/// the watch shift with the fewest
+	/// replacing one who died takes the profession most needed and its kind (see CityFolk.Next). In a harbor, each
+	/// place is a Viking's or a Dvergr's too, so its peoples keep their share of each profession. A Watch viking also
+	/// takes the watch shift with the fewest
 	/// </summary>
 	internal static class CityProfessions
 	{
@@ -53,13 +54,52 @@ namespace VikingVillages
 		public static readonly int ShiftKey = "kriona.VikingVillages.cityShift".GetStableHashCode();
 
 		/// <summary>
-		/// How many of a profession a city has, of PC or NPC vikings
+		/// What a city's viking is there - its profession, whether it's an NPC viking and whether it's a Dvergr
+		/// </summary>
+		internal struct Role
+		{
+			public Profession Profession;
+			public bool NPC;
+			public bool Dvergr;
+
+			/// <summary>
+			/// Makes the role of a Viking rather than a Dvergr
+			/// </summary>
+			/// <param name="viking">Its profession and whether it's an NPC viking</param>
+			public static implicit operator Role((Profession Profession, bool NPC) viking)
+			{
+				return(new Role { Profession = viking.Profession, NPC = viking.NPC });
+			}
+		}
+
+		/// <summary>
+		/// How many of a profession a city has, of PC or NPC vikings, who are Vikings or Dvergr
 		/// </summary>
 		internal struct Slot
 		{
 			public Profession Profession;
 			public bool NPC;
+			public bool Dvergr;
 			public int Count;
+
+			/// <summary>
+			/// What one of them is
+			/// </summary>
+			public Role Role
+			{
+				get { return(new Role { Profession = Profession, NPC = NPC, Dvergr = Dvergr }); }
+			}
+		}
+
+		/// <summary>
+		/// What picking a new Watch viking's shift needs to know of one of the others - its shift, and whether it's a
+		/// Dvergr and a mage
+		/// </summary>
+		internal struct Watcher
+		{
+			public Shift Shift;
+			public bool Dvergr;
+			public bool Mage;
 		}
 
 		/// <summary>
@@ -91,38 +131,37 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Picks the profession of one of a city's first vikings besides its Jarl - of its kind, the one furthest short of
-		/// its count, by the share of it filled, ties going to the first in Slots. With every one of its kind filled, the
-		/// first of its kind is taken again
+		/// Picks what one of a city's first vikings besides its Jarl is - of those it may be, the one furthest short of its
+		/// count, by the share of it filled, ties going to the first in Slots. With every one of them filled, the first of
+		/// them is taken again
 		/// </summary>
 		/// <param name="city">The kind of city</param>
-		/// <param name="npc">Whether it's an NPC viking</param>
-		/// <param name="taken">The professions the city's other vikings of its kind have, the Jarl left out</param>
-		/// <returns>The profession</returns>
-		internal static Profession Pick(CityKind city, bool npc, List<Profession> taken)
+		/// <param name="filled">What each of the city's other vikings is</param>
+		/// <param name="allowed">Which it may be</param>
+		/// <returns>What it is, with the profession None when it may be nothing the city has</returns>
+		internal static Role Pick(CityKind city, List<Role> filled, System.Predicate<Role> allowed)
 		{
-			Profession best = Profession.None;
+			Role best = default(Role);
 			float bestShare = 1f;
-			Profession first = Profession.None;
+			Role first = default(Role);
 			foreach (Slot slot in city.Slots)
 			{
-				if (slot.NPC != npc)
+				if (!allowed(slot.Role))
 				{
 					continue;
 				}
-				if (first == Profession.None)
+				if (first.Profession == Profession.None)
 				{
-					first = slot.Profession;
+					first = slot.Role;
 				}
-				int have = taken.FindAll((Profession profession) => profession == slot.Profession).Count;
-				float share = (float)have / slot.Count;
+				float share = (float)city.CountIn(slot, filled) / slot.Count;
 				if (share < bestShare)
 				{
-					best = slot.Profession;
+					best = slot.Role;
 					bestShare = share;
 				}
 			}
-			return((best != Profession.None) ? best : first);
+			return((best.Profession != Profession.None) ? best : first);
 		}
 
 		/// <summary>
@@ -131,11 +170,11 @@ namespace VikingVillages
 		/// Slots
 		/// </summary>
 		/// <param name="city">The kind of city</param>
-		/// <param name="filled">The profession and kind of each of the city's vikings</param>
-		/// <param name="allowed">Which professions may be found, given each one's kind, or null for any</param>
-		/// <param name="needed">Set to the profession, with its kind</param>
+		/// <param name="filled">What each of the city's vikings is</param>
+		/// <param name="allowed">Which may be found, or null for any</param>
+		/// <param name="needed">Set to the profession, with its kind and people</param>
 		/// <returns>False when the city is short of none</returns>
-		internal static bool MostNeeded(CityKind city, List<(Profession Profession, bool NPC)> filled, System.Func<Profession, bool, bool> allowed, out Slot needed)
+		internal static bool MostNeeded(CityKind city, List<Role> filled, System.Predicate<Role> allowed, out Slot needed)
 		{
 			needed = default(Slot);
 			bool found = false;
@@ -143,12 +182,11 @@ namespace VikingVillages
 			int bestTier = int.MaxValue;
 			foreach (Slot slot in city.Slots)
 			{
-				if (allowed != null && !allowed(slot.Profession, slot.NPC))
+				if (allowed != null && !allowed(slot.Role))
 				{
 					continue;
 				}
-				int have = filled.FindAll(((Profession Profession, bool NPC) one) => one.Profession == slot.Profession && one.NPC == slot.NPC).Count;
-				float share = (float)have / slot.Count;
+				float share = (float)city.CountIn(slot, filled) / slot.Count;
 				int tier = NeedTier(slot.Profession);
 				if (share < 1f && (tier < bestTier || (tier == bestTier && share < bestShare)))
 				{
@@ -162,61 +200,98 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Picks a new Watch viking's shift - the one with the fewest, the earliest of them
+		/// Picks a new Watch viking's shift - the one with the fewest, then the one with the fewest of its people, then
+		/// the earliest. A harbor's Dvergr takes one short of a viking with no mage first, whom it becomes, and a Viking
+		/// leaves those for the Dvergr when another shift has as few
 		/// </summary>
-		/// <param name="taken">The shifts of the city's other Watch vikings</param>
+		/// <param name="others">The city's other Watch vikings</param>
+		/// <param name="dvergr">Whether the new one is one of a harbor's Dvergr</param>
+		/// <param name="perShift">How many keep each shift</param>
 		/// <returns>The shift</returns>
-		internal static Shift PickShift(List<Shift> taken)
+		internal static Shift PickShift(List<Watcher> others, bool dvergr, int perShift)
 		{
 			Shift best = Shift.Morning;
-			int fewest = int.MaxValue;
+			(bool Later, int Have, bool Leaves, int People) fewest = (true, int.MaxValue, true, int.MaxValue);
 			for (int i = 0; i < Shifts; i++)
 			{
 				Shift shift = (Shift)i;
-				int have = taken.FindAll((Shift other) => other == shift).Count;
-				if (have < fewest)
+				List<Watcher> on = others.FindAll((Watcher other) => other.Shift == shift);
+				bool lacksMage = LacksMage(others, shift);
+				bool later = (dvergr && !(lacksMage && on.Count < perShift));
+				(bool Later, int Have, bool Leaves, int People) score = (later, on.Count, !dvergr && lacksMage, on.FindAll((Watcher other) => other.Dvergr == dvergr).Count);
+				if (score.CompareTo(fewest) < 0)
 				{
 					best = shift;
-					fewest = have;
+					fewest = score;
 				}
 			}
 			return(best);
 		}
 
 		/// <summary>
-		/// Lists the profession and kind of each of a city's vikings, those out on its quests too - their own professions,
-		/// so one standing in for another counts as its own (see CityStandIns)
+		/// Checks whether a watch shift has no mage
+		/// </summary>
+		/// <param name="others">The city's Watch vikings</param>
+		/// <param name="shift">The shift</param>
+		/// <returns>True when it has none</returns>
+		internal static bool LacksMage(List<Watcher> others, Shift shift)
+		{
+			return(!others.Exists((Watcher other) => other.Shift == shift && other.Mage));
+		}
+
+		/// <summary>
+		/// Reads what a city's viking is there, by its own profession
+		/// </summary>
+		/// <param name="zdo">Its ZDO</param>
+		/// <returns>What it is</returns>
+		public static Role RoleOf(ZDO zdo)
+		{
+			return(new Role { Profession = OwnOf(zdo), NPC = Kriona.Vikings.VikingCore.IsNPCPrefab(zdo.GetPrefab()), Dvergr = PCDvergr.Is(zdo) });
+		}
+
+		/// <summary>
+		/// Lists what each of a city's vikings is, those out on its quests too - by their own professions, so one standing
+		/// in for another counts as its own (see CityStandIns)
 		/// </summary>
 		/// <param name="village">The city</param>
 		/// <param name="vikings">Its vikings' ZDOs</param>
-		/// <returns>The professions and kinds</returns>
-		public static List<(Profession Profession, bool NPC)> FilledIn(Village village, List<ZDO> vikings)
+		/// <returns>What each is</returns>
+		public static List<Role> FilledIn(Village village, List<ZDO> vikings)
 		{
-			List<(Profession Profession, bool NPC)> filled = vikings.ConvertAll((ZDO zdo) => (OwnOf(zdo), Kriona.Vikings.VikingCore.IsNPCPrefab(zdo.GetPrefab())));
+			List<Role> filled = vikings.ConvertAll(RoleOf);
 			filled.AddRange(VillageQuests.AwayProfessions(village, vikings));
 			return(filled);
 		}
 
 		/// <summary>
-		/// Gives a city's new viking its profession, and a Watch viking its shift
+		/// Gives a city's new viking its profession, and a Watch viking its shift. A harbor's new Dvergr of the Watch
+		/// becomes its shift's mage when it has none
 		/// </summary>
 		/// <param name="village">The city</param>
 		/// <param name="zdo">The new viking's ZDO</param>
 		/// <param name="profession">The profession</param>
 		/// <param name="vikings">The city's other vikings' ZDOs</param>
-		public static void Assign(Village village, ZDO zdo, Profession profession, List<ZDO> vikings)
+		/// <param name="mayBeMage">Whether it may become a mage, its gear not rolled yet</param>
+		public static void Assign(Village village, ZDO zdo, Profession profession, List<ZDO> vikings, bool mayBeMage)
 		{
 			if (profession == Profession.Watch)
 			{
-				List<Shift> shifts = VillageQuests.AwayShifts(village, vikings);
+				List<Watcher> watch = VillageQuests.WatchAway(village, vikings);
 				foreach (ZDO other in vikings)
 				{
 					if (other != zdo && OwnOf(other) == Profession.Watch)
 					{
-						shifts.Add(ShiftOf(other));
+						watch.Add(new Watcher { Shift = ShiftOf(other), Dvergr = PCDvergr.Is(other), Mage = (PCDvergrMage.Of(other) != PCDvergrMage.None) });
 					}
 				}
-				zdo.Set(ShiftKey, (int)PickShift(shifts));
+				CityKind city = CityKind.Of(village);
+				bool dvergr = (city.HasDvergr && PCDvergr.Is(zdo));
+				Shift shift = PickShift(watch, dvergr, city.PerShift);
+				zdo.Set(ShiftKey, (int)shift);
+				if (mayBeMage && dvergr && LacksMage(watch, shift))
+				{
+					zdo.Set(PCDvergrMage.Key, PCDvergrMage.Pick(UnityEngine.Random.value));
+				}
 			}
 			zdo.Set(ProfessionKey, (int)profession);
 		}

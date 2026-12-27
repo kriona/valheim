@@ -12,13 +12,16 @@ namespace VikingVillages
 	internal static class CityGuardRelief
 	{
 		/// <summary>
-		/// The place of a guard in the city - the guard's GUID (see VikingIdentity), profession and, for the Watch, shift
+		/// The place of a guard in the city - the guard's GUID (see VikingIdentity), profession and, for the Watch, shift,
+		/// with whether a guard away is a Dvergr and a mage
 		/// </summary>
 		internal struct Post
 		{
 			public string Guard;
 			public CityProfessions.Profession Profession;
 			public CityProfessions.Shift Shift;
+			public bool Dvergr;
+			public bool Mage;
 		}
 
 		/// <summary>

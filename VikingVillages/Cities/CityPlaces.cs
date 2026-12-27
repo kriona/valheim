@@ -40,20 +40,20 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Works out how many of a city's places are open - as many of each kind as its professions are short of that
-		/// kind, and in all no more than its dead not replaced yet. The Jarl's is never one of them
+		/// kind, and in all no more than its dead not replaced yet. The Jarl's is never one of them, nor are a harbor's
+		/// Dvergr's, who only come new
 		/// </summary>
 		/// <param name="city">The kind of city</param>
 		/// <param name="vacancies">How many of its dead aren't replaced yet</param>
-		/// <param name="filled">The profession and kind of each of its vikings, those out on quests too</param>
+		/// <param name="filled">What each of its vikings is, those out on quests too</param>
 		/// <returns>The places</returns>
-		internal static CityPlaces Open(CityKind city, int vacancies, List<(CityProfessions.Profession Profession, bool NPC)> filled)
+		internal static CityPlaces Open(CityKind city, int vacancies, List<CityProfessions.Role> filled)
 		{
 			int pcs = 0;
 			int npcs = 0;
 			foreach (CityProfessions.Slot slot in city.Slots)
 			{
-				int have = filled.FindAll(((CityProfessions.Profession Profession, bool NPC) one) => one.Profession == slot.Profession && one.NPC == slot.NPC).Count;
-				int missing = Mathf.Max(0, slot.Count - have);
+				int missing = (slot.Dvergr ? 0 : Mathf.Max(0, slot.Count - city.CountIn(slot, filled)));
 				pcs += (slot.NPC ? 0 : missing);
 				npcs += (slot.NPC ? missing : 0);
 			}
@@ -100,12 +100,12 @@ namespace VikingVillages
 		/// </summary>
 		/// <param name="city">The kind of city</param>
 		/// <param name="open">The places open</param>
-		/// <param name="filled">The profession and kind of each of the city's vikings, those out on quests too</param>
+		/// <param name="filled">What each of the city's vikings is, those out on quests too</param>
 		/// <param name="npc">Whether the viking is an NPC viking</param>
 		/// <returns>The profession, or None when no place is open to its kind</returns>
-		internal static CityProfessions.Profession Choose(CityKind city, CityPlaces open, List<(CityProfessions.Profession Profession, bool NPC)> filled, bool npc)
+		internal static CityProfessions.Profession Choose(CityKind city, CityPlaces open, List<CityProfessions.Role> filled, bool npc)
 		{
-			if (!open.Fits(ForOne(npc)) || !CityProfessions.MostNeeded(city, filled, (CityProfessions.Profession _, bool slotNPC) => slotNPC == npc, out CityProfessions.Slot needed))
+			if (!open.Fits(ForOne(npc)) || !CityProfessions.MostNeeded(city, filled, (CityProfessions.Role role) => role.NPC == npc && !role.Dvergr, out CityProfessions.Slot needed))
 			{
 				return(CityProfessions.Profession.None);
 			}

@@ -7,8 +7,8 @@ namespace VikingVillages
 	/// Which of a city's buildings each profession calls home (see CITIES.md's Homes and Beds) - the Jarl the Jarl's
 	/// house, each shopkeeper their shop's house, the Tavernkeepers and the other NPC vikings a tavern, and the PC
 	/// vikings the barracks - and where each sleeps: in their home, or a tavern when it has no bed free, with the
-	/// barracks' beds shared. A viking whose building the city doesn't have calls home the house the fewest do, as a
-	/// village's viking does
+	/// barracks' beds shared. A harbor's Maintenance Worker lives with the Smith, both Dvergr. A viking whose building the
+	/// city doesn't have calls home the house the fewest do, as a village's viking does
 	/// </summary>
 	internal static class CityHomes
 	{
@@ -44,6 +44,20 @@ namespace VikingVillages
 				default:
 					return(npc ? CityDesigns.TavernName : CityDesigns.BarracksName);
 			}
+		}
+
+		/// <summary>
+		/// Names the design of the building a profession calls home in a kind of city - as DesignFor has it, but the Smith's
+		/// for the Maintenance Worker of a city whose Smith is a Dvergr
+		/// </summary>
+		/// <param name="city">The kind of city</param>
+		/// <param name="profession">The profession</param>
+		/// <param name="npc">Whether the viking is an NPC viking</param>
+		/// <returns>The design's file name</returns>
+		internal static string HomeFor(CityKind city, CityProfessions.Profession profession, bool npc)
+		{
+			bool lodges = (profession == CityProfessions.Profession.MaintenanceWorker && city.SharesHome(CityProfessions.Profession.Smith));
+			return(lodges ? SmithName : DesignFor(profession, npc));
 		}
 
 		/// <summary>
@@ -280,7 +294,7 @@ namespace VikingVillages
 			{
 				return(For(village, profession, npc));
 			}
-			string design = DesignFor(profession, npc);
+			string design = HomeFor(CityKind.Of(village), profession, npc);
 			List<Place> places = Places(village).FindAll((Place place) => CityDesigns.Is(place.Design, design));
 			List<(int Workers, int Vikings)> claims = places.ConvertAll((Place place) =>
 			{
@@ -321,7 +335,7 @@ namespace VikingVillages
 		/// <returns>The house, or null when the city has no building for it</returns>
 		internal static VillagePaths.House? For(Village village, CityProfessions.Profession profession, bool npc)
 		{
-			string design = DesignFor(profession, npc);
+			string design = HomeFor(CityKind.Of(village), profession, npc);
 			foreach (Place place in Places(village))
 			{
 				if (CityDesigns.Is(place.Design, design))

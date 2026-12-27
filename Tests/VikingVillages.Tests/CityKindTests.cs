@@ -61,23 +61,162 @@ namespace VikingVillages.Tests
 		{
 			foreach (CityKind kind in CityKind.All)
 			{
-				List<(Profession Profession, bool NPC)> city = new List<(Profession, bool)>();
-				while (city.Count < kind.Population)
-				{
-					city.Add(CityFolk.Next(kind, city, false, false, null));
-				}
-				Assert.Equal((Profession.Jarl, false), city[0]);
+				List<CityProfessions.Role> city = Fill(kind);
+				Assert.Equal<CityProfessions.Role>((Profession.Jarl, false), city[0]);
 				foreach (CityProfessions.Slot slot in kind.Slots)
 				{
-					Assert.Equal(slot.Count, city.FindAll(((Profession Profession, bool NPC) one) => one.Profession == slot.Profession && one.NPC == slot.NPC).Count);
+					Assert.Equal(slot.Count, city.FindAll((CityProfessions.Role one) => one.Equals(slot.Role)).Count);
 				}
 				Assert.False(CityProfessions.MostNeeded(kind, city, null, out CityProfessions.Slot _));
 			}
 		}
 
 		/// <summary>
-		/// Checks that a harbor's Jarl and shopkeepers all find a spouse, with no more of any profession than it has, and
-		/// that no spouse is picked for a Weaver, whom it doesn't have
+		/// Lists what each of a city's first vikings is, in the order they come
+		/// </summary>
+		/// <param name="kind">The kind of city</param>
+		/// <returns>What each is, the Jarl first</returns>
+		private static List<CityProfessions.Role> Fill(CityKind kind)
+		{
+			List<CityProfessions.Role> city = new List<CityProfessions.Role>();
+			while (city.Count < kind.Population)
+			{
+				city.Add(CityFolk.Next(kind, city, false, false, null));
+			}
+			return(city);
+		}
+
+		/// <summary>
+		/// Checks that about half a harbor's vikings are Dvergr, and none of a Plains city's
+		/// </summary>
+		[Fact]
+		public void SplitsAHarborBetweenItsPeoples()
+		{
+			Assert.True(CityKind.Harbor.HasDvergr);
+			Assert.False(CityKind.Plains.HasDvergr);
+			List<CityProfessions.Role> dvergr = Fill(CityKind.Harbor).FindAll((CityProfessions.Role one) => one.Dvergr);
+			Assert.Equal(18, dvergr.Count);
+			Assert.Equal(14, dvergr.FindAll((CityProfessions.Role one) => !one.NPC).Count);
+			Assert.DoesNotContain(Fill(CityKind.Plains), (CityProfessions.Role one) => one.Dvergr);
+		}
+
+		/// <summary>
+		/// Checks that however many of a harbor's vikings die, each is replaced by one of its people
+		/// </summary>
+		[Fact]
+		public void ReplacesDvergrWithDvergr()
+		{
+			for (int seed = 1; seed <= 50; seed++)
+			{
+				System.Func<int, int> pick = CityLayoutTests.Seeded(seed);
+				List<CityProfessions.Role> city = Fill(CityKind.Harbor);
+				for (int i = 0; i < 25; i++)
+				{
+					city.RemoveAt(1 + pick(city.Count - 1));
+				}
+				while (city.Count < CityKind.Harbor.Population)
+				{
+					city.Add(CityFolk.Next(CityKind.Harbor, city, false, true, null));
+				}
+				foreach (CityProfessions.Slot slot in CityKind.Harbor.Slots)
+				{
+					Assert.Equal(slot.Count, city.FindAll((CityProfessions.Role one) => one.Equals(slot.Role)).Count);
+				}
+			}
+		}
+
+		/// <summary>
+		/// Checks that a Dvergr in a Plains city, one who joined from outside, takes up a place like anyone
+		/// </summary>
+		[Fact]
+		public void CountsADvergrInAPlainsCity()
+		{
+			List<CityProfessions.Role> city = Fill(CityKind.Plains);
+			int hunter = city.FindIndex((CityProfessions.Role one) => one.Profession == Profession.Hunter);
+			city[hunter] = new CityProfessions.Role { Profession = Profession.Hunter, Dvergr = true };
+			Assert.False(CityProfessions.MostNeeded(CityKind.Plains, city, null, out CityProfessions.Slot _));
+		}
+
+		/// <summary>
+		/// Checks that a harbor's Watch has a mage and an even share of vikings on every shift, in whatever order they
+		/// come, and again once those who died are replaced
+		/// </summary>
+		[Fact]
+		public void KeepsAMageOnEachShift()
+		{
+			int perShift = CityKind.Harbor.PerShift;
+			for (int seed = 1; seed <= 200; seed++)
+			{
+				System.Func<int, int> pick = CityLayoutTests.Seeded(seed);
+				List<bool> coming = Fill(CityKind.Harbor).FindAll((CityProfessions.Role one) => one.Profession == Profession.Watch).ConvertAll((CityProfessions.Role one) => one.Dvergr);
+				List<CityProfessions.Watcher> watch = new List<CityProfessions.Watcher>();
+				for (int round = 0; round < 5; round++)
+				{
+					while (coming.Count > 0)
+					{
+						int next = pick(coming.Count);
+						bool dvergr = coming[next];
+						coming.RemoveAt(next);
+						CityProfessions.Shift shift = CityProfessions.PickShift(watch, dvergr, perShift);
+						watch.Add(new CityProfessions.Watcher { Shift = shift, Dvergr = dvergr, Mage = dvergr && CityProfessions.LacksMage(watch, shift) });
+					}
+					for (int shift = 0; shift < CityProfessions.Shifts; shift++)
+					{
+						List<CityProfessions.Watcher> on = watch.FindAll((CityProfessions.Watcher other) => (int)other.Shift == shift);
+						Assert.Equal(perShift, on.Count);
+						Assert.Single(on, (CityProfessions.Watcher other) => other.Mage);
+					}
+					for (int i = 0; i < 4; i++)
+					{
+						int dead = pick(watch.Count);
+						coming.Add(watch[dead].Dvergr);
+						watch.RemoveAt(dead);
+					}
+				}
+			}
+		}
+
+		/// <summary>
+		/// Checks that a harbor's Maintenance Worker lives with the Smith, both Dvergr, and a Plains city's in the tavern
+		/// </summary>
+		[Fact]
+		public void HousesDvergrTogether()
+		{
+			Assert.Equal(CityHomes.DesignFor(Profession.Smith, true), CityHomes.HomeFor(CityKind.Harbor, Profession.MaintenanceWorker, true));
+			Assert.Equal(CityDesigns.TavernName, CityHomes.HomeFor(CityKind.Plains, Profession.MaintenanceWorker, true));
+			Assert.Equal(CityDesigns.BarracksName, CityHomes.HomeFor(CityKind.Harbor, Profession.Watch, false));
+		}
+
+		/// <summary>
+		/// Checks that a harbor's Dvergr, and those who share a shop with one, never marry
+		/// </summary>
+		[Fact]
+		public void MarriesOnlyVikings()
+		{
+			Assert.Null(CityMarriage.SpouseSide(CityKind.Harbor, new CityProfessions.Role { Profession = Profession.Adventurer, Dvergr = true }));
+			Assert.Null(CityMarriage.SpouseSide(CityKind.Harbor, (Profession.Merchant, true)));
+			System.Predicate<CityProfessions.Role> forBaker = CityMarriage.SpouseSide(CityKind.Harbor, (Profession.Baker, true));
+			Assert.True(forBaker((Profession.Hunter, false)));
+			Assert.False(forBaker(new CityProfessions.Role { Profession = Profession.Hunter, Dvergr = true }));
+			System.Predicate<CityProfessions.Role> forHunter = CityMarriage.SpouseSide(CityKind.Harbor, (Profession.Hunter, false));
+			Assert.True(forHunter((Profession.Baker, true)));
+			Assert.False(forHunter((Profession.Merchant, true)));
+		}
+
+		/// <summary>
+		/// Checks that a harbor's Dvergr count toward neither diet
+		/// </summary>
+		[Fact]
+		public void LeavesDvergrOutOfTheDiets()
+		{
+			CityFood.CountDiets(CityKind.Harbor, false, out int pcs, out int npcs);
+			Assert.Equal(19, pcs + npcs);
+		}
+
+		/// <summary>
+		/// Checks that a harbor's Jarl and shopkeepers all find a spouse among its Vikings, with no more of any profession
+		/// than it has, and that none is picked for those who share a shop with a Dvergr, or for a Weaver, whom it doesn't
+		/// have
 		/// </summary>
 		[Fact]
 		public void MarriesAHarborsShopkeepers()
@@ -88,11 +227,12 @@ namespace VikingVillages.Tests
 				Profession[] spouses = CityMarriage.PickSpouses(CityKind.Harbor, CityMarriage.PickJarlSpouse(CityKind.Harbor, pick), null, pick);
 				for (int married = 0; married < spouses.Length; married++)
 				{
-					Assert.Equal(CityMarriage.IsMarried((Profession)married) && (Profession)married != Profession.Weaver, spouses[married] != Profession.None);
+					Profession profession = (Profession)married;
+					Assert.Equal(CityMarriage.IsMarried(profession) && profession != Profession.Weaver && !CityKind.Harbor.SharesHome(profession), spouses[married] != Profession.None);
 				}
 				foreach (CityProfessions.Slot slot in CityKind.Harbor.Slots)
 				{
-					Assert.True(!CityMarriage.IsCandidate(slot.Profession, slot.NPC) || System.Array.FindAll(spouses, (Profession spouse) => spouse == slot.Profession).Length <= slot.Count);
+					Assert.True(slot.Dvergr || !CityMarriage.IsCandidate(slot.Profession, slot.NPC) || System.Array.FindAll(spouses, (Profession spouse) => spouse == slot.Profession).Length <= slot.Count);
 				}
 			}
 		}

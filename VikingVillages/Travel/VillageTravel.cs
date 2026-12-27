@@ -522,7 +522,9 @@ namespace VikingVillages
 			{
 				return(false);
 			}
-			List<byte[]> turned = CityPlaces.TurnedAway(open, newcomers.ConvertAll(IsNPC)).ConvertAll((int index) => newcomers[index]);
+			List<byte[]> turned = newcomers.FindAll((byte[] snapshot) => CityJoining.Refuses(village, VillageDeparted.PrefabOf(snapshot)));
+			List<byte[]> others = newcomers.FindAll((byte[] snapshot) => !turned.Contains(snapshot));
+			turned.AddRange(CityPlaces.TurnedAway(open, others.ConvertAll(IsNPC)).ConvertAll((int index) => others[index]));
 			if (turned.Count == 0)
 			{
 				return(true);
