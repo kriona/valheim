@@ -9,9 +9,10 @@ namespace VikingVillages
 	/// LookAt) - every enemy within Reach of its edge the PC vikings would fight (see Village.FindHoldingEnemies), or for a
 	/// city every one inside its walls, and those by its gates while every gate has one (see CityGates.GateHolders), as
 	/// its quests leave by a gate no enemy holds (see VillageQuests.ExitOf), while one leaving through a portal inside
-	/// the walls is held back only by those inside them (see HoldingBack) - but for one that has been after no one
-	/// outside the village's walls - or its ground, for a village without walls - for VillageRespawn.EnemyPatience,
-	/// which no longer does - noted for a city's PC vikings to go after while they hold a quest back (see
+	/// the walls is held back only by those inside them (see HoldingBack) - but for one after no one outside a village
+	/// without walls, which holds them back only within IdleReach of its edge (see IdleNear), and one that has been after
+	/// no one outside the village's walls - or its ground, for a village without walls - for VillageRespawn.EnemyPatience,
+	/// which doesn't - noted for a city's PC vikings to go after while they hold a quest back (see
 	/// VillageLife.UpdateClearWay)
 	/// </summary>
 	internal static class QuestHold
@@ -20,6 +21,12 @@ namespace VikingVillages
 		/// How far past a village's edge an enemy holds back its quests, in meters
 		/// </summary>
 		internal const float Reach = 30f;
+
+		/// <summary>
+		/// How far past the edge of a village without walls an enemy after no one holds back its quests, in meters - as
+		/// near as one keeps a viking from coming back
+		/// </summary>
+		internal const float IdleReach = VillageRespawn.EnemyReach;
 
 		/// <summary>
 		/// How long a look at a village's enemies, or a quest held back by them, still counts, in seconds - two of the
@@ -86,9 +93,20 @@ namespace VikingVillages
 				bool after = VillageLife.AfterSomeone(enemy);
 				float since = ((carried && !after && hold.IdleSince.TryGetValue(enemyId, out float noted)) ? noted : now);
 				idleSince[enemyId] = since;
-				if (Holds(after, Inside(village, enemy.transform.position), since, now))
+				bool near = IdleNear(village.IsCity(), village.DistanceOutside(enemy.transform.position));
+				if (Holds(after, Inside(village, enemy.transform.position), near, since, now))
 				{
 					holding.Add(enemy);
+					continue;
+				}
+				// One idling too far off to hold them back isn't waited out there, but one waited out nearer the edge stays so
+				// when it wanders off, so it isn't written to the log again as it comes back
+				if (!near)
+				{
+					if (carried && hold.WaitedOut.Contains(enemyId))
+					{
+						waitedOut.Add(enemyId);
+					}
 					continue;
 				}
 				waitedOut.Add(enemyId);
@@ -251,17 +269,31 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Works out whether an enemy near a village holds back its quests - one after someone or something, one inside
-		/// its walls, or one that has been after no one for less than VillageRespawn.EnemyPatience, so one idling outside
-		/// that no viking gets to, like one out of reach, doesn't hold them back for good
+		/// its walls, or one near enough that has been after no one for less than VillageRespawn.EnemyPatience, so one
+		/// idling outside that no viking gets to, like one out of reach, doesn't hold them back for good
 		/// </summary>
 		/// <param name="afterSomeone">Whether it's after anyone or anything (see VillageLife.AfterSomeone)</param>
 		/// <param name="inside">Whether it's inside the village's walls (see Inside)</param>
+		/// <param name="near">Whether it's near enough to hold them back while after no one (see IdleNear)</param>
 		/// <param name="idleSince">Since when it has been after no one, in seconds</param>
 		/// <param name="now">The time now, in seconds</param>
 		/// <returns>True when it does</returns>
-		internal static bool Holds(bool afterSomeone, bool inside, float idleSince, float now)
+		internal static bool Holds(bool afterSomeone, bool inside, bool near, float idleSince, float now)
 		{
-			return(afterSomeone || inside || now - idleSince < VillageRespawn.EnemyPatience);
+			return(afterSomeone || inside || (near && now - idleSince < VillageRespawn.EnemyPatience));
+		}
+
+		/// <summary>
+		/// Works out whether an enemy is near enough to a village to hold back its quests while it's after no one - within
+		/// IdleReach of the edge of a village without walls, or anywhere it's weighed near a city, as those outside its
+		/// walls are only weighed by its gates (see CityGates.GateHolders)
+		/// </summary>
+		/// <param name="city">Whether the village is a city</param>
+		/// <param name="outside">How far past the village's edge the enemy is, in meters</param>
+		/// <returns>True when it is</returns>
+		internal static bool IdleNear(bool city, float outside)
+		{
+			return(city || outside <= IdleReach);
 		}
 
 		/// <summary>

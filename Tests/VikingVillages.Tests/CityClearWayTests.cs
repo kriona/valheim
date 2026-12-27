@@ -128,10 +128,26 @@ namespace VikingVillages.Tests
 		public void IdleEnemyOutsideWaitedOut()
 		{
 			float patience = VillageRespawn.EnemyPatience;
-			Assert.True(QuestHold.Holds(false, false, 100f, 100f + patience - 1f));
-			Assert.False(QuestHold.Holds(false, false, 100f, 100f + patience));
-			Assert.True(QuestHold.Holds(true, false, 100f, 100f + patience * 2f));
-			Assert.True(QuestHold.Holds(false, true, 100f, 100f + patience * 2f));
+			Assert.True(QuestHold.Holds(false, false, true, 100f, 100f + patience - 1f));
+			Assert.False(QuestHold.Holds(false, false, true, 100f, 100f + patience));
+			Assert.True(QuestHold.Holds(true, false, true, 100f, 100f + patience * 2f));
+			Assert.True(QuestHold.Holds(false, true, true, 100f, 100f + patience * 2f));
+		}
+
+		/// <summary>
+		/// Checks that an enemy after no one holds back the quests of a village without walls only within 10 meters of its
+		/// edge, while one after someone does from farther off and one by a city's gate does wherever it's weighed
+		/// </summary>
+		[Fact]
+		public void IdleEnemyHoldsOnlyNearTheEdge()
+		{
+			Assert.True(QuestHold.IdleNear(false, 10f));
+			Assert.False(QuestHold.IdleNear(false, 11f));
+			Assert.True(QuestHold.IdleNear(true, 25f));
+			Assert.True(QuestHold.Holds(false, false, QuestHold.IdleNear(false, 10f), 100f, 101f));
+			Assert.False(QuestHold.Holds(false, false, QuestHold.IdleNear(false, 25f), 100f, 101f));
+			Assert.True(QuestHold.Holds(true, false, QuestHold.IdleNear(false, 25f), 100f, 101f));
+			Assert.True(QuestHold.Holds(false, false, QuestHold.IdleNear(true, 25f), 100f, 101f));
 		}
 
 		/// <summary>

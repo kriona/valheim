@@ -615,7 +615,7 @@ By day, a Viking does the first of these they can, in this order - but for light
 
 ### Leave on a Quest
 
-A quest of their village setting out with them on it - between 0.24 and 0.6 of the day, with no enemy within 30 meters of the village - drops whatever they're doing. Only lightening their load comes first. They:
+A quest of their village setting out with them on it - between 0.24 and 0.6 of the day, with no enemy holding it back (see [How a Quest Is Picked](QUESTS.md#how-a-quest-is-picked) in QUESTS.md), like one within 30 meters of the village that's after someone, or within 10 meters when it's after no one - drops whatever they're doing. Only lightening their load comes first. They:
 
 1. Take the quest's tool from the nearest chest that has it, or go without. A city's Woodcutter keeps an axe they take as their own (see [Gear](CITIES.md#gear) in CITIES.md)
 2. Pack the food they'd eat for as long as they're gone - by how long each food lasts, going on with what they've eaten already, up to 9 - up to 2 healing meads, a stamina mead unless they have one, and what the quest spends, like treasure to sell. For a quest that fights creatures that poison, one who doesn't resist poison and has no poison resistance mead takes one. For a quest that kills creatures they take their strongest food, and for the rest the food they'd keep their foods up on (see [Keep Their Foods Up](#keep-their-foods-up)). They take no more than half of any stack of food or potions, from each chest once

@@ -58,9 +58,9 @@ What test runs show that's been looked into and isn't a bug. Triage leaves these
 
 ## A quest held at home by an idle enemy outside the village
 
-- **Looks like:** `Quest:` lines where a quest `is held at home as it sets out`, `doesn't set out yet` or isn't picked, for an enemy up to 30m past the village's edge and "after no one", often a Deathsquito or a Greydwarf - then `sets out again after` some seconds, and is held again as the enemy drifts back
-- **Why it's fine:** an enemy within 30m holds a village's quests, one after no one for 10 minutes at most (`QuestHold`, QUESTS.md). Whether an idle one should hold them only from within 10m is a change of rule, left to the user in triage-50.md
-- **An issue when:** the same idle enemy holds quests for more than 10 minutes in all, a quest is held with no enemy in the lines around then, or a village goes days without a quest getting away for this
+- **Looks like:** `Quest:` lines where a quest `is held at home as it sets out`, `doesn't set out yet` or isn't picked, for an enemy up to 10m past the village's edge and "after no one", often a Deathsquito or a Greydwarf - then `sets out again after` some seconds, and is held again as the enemy drifts back
+- **Why it's fine:** in a village without walls, an enemy after no one holds quests from within 10m of the edge, for 10 minutes at most, and one after someone from within 30m (`QuestHold`, QUESTS.md). In a city, those outside the walls hold them only while every gate has one within 30m of it, wherever that is past the city's edge
+- **An issue when:** in a village without walls, every enemy the line lists is "after no one" and more than 10m past the edge, with none counted as "more", the same idle enemy holds quests for more than 10 minutes in all, a quest is held with no enemy in the lines around then, or a village goes days without a quest getting away for this
 
 ## Sparring stopped because the viking is wounded
 
