@@ -11,7 +11,8 @@ namespace VikingVillages.Tests
 	public class CityKindTests
 	{
 		/// <summary>
-		/// Checks how many vikings each kind of city has, and how many of them are NPC vikings and on each watch shift
+		/// Checks how many vikings each kind of city has, and how many of them are NPC vikings, keep each watch shift
+		/// and live outside the houses
 		/// </summary>
 		[Fact]
 		public void CountsEachCitysVikings()
@@ -19,9 +20,11 @@ namespace VikingVillages.Tests
 			Assert.Equal(63, CityKind.Plains.Population);
 			Assert.Equal(CityKind.PlainsNPCs, CityKind.Plains.NPCs);
 			Assert.Equal(6, CityKind.Plains.PerShift);
-			Assert.Equal(38, CityKind.Harbor.Population);
-			Assert.Equal(10, CityKind.Harbor.NPCs);
+			Assert.Equal(49, CityKind.Plains.SharedSleepers);
+			Assert.Equal(37, CityKind.Harbor.Population);
+			Assert.Equal(9, CityKind.Harbor.NPCs);
 			Assert.Equal(3, CityKind.Harbor.PerShift);
+			Assert.Equal(25, CityKind.Harbor.SharedSleepers);
 		}
 
 		/// <summary>
@@ -73,7 +76,8 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
-		/// Checks that a harbor's Jarl and shopkeepers all find a spouse, with no more of any profession than it has
+		/// Checks that a harbor's Jarl and shopkeepers all find a spouse, with no more of any profession than it has, and
+		/// that no spouse is picked for a Weaver, whom it doesn't have
 		/// </summary>
 		[Fact]
 		public void MarriesAHarborsShopkeepers()
@@ -84,7 +88,7 @@ namespace VikingVillages.Tests
 				Profession[] spouses = CityMarriage.PickSpouses(CityKind.Harbor, CityMarriage.PickJarlSpouse(CityKind.Harbor, pick), null, pick);
 				for (int married = 0; married < spouses.Length; married++)
 				{
-					Assert.Equal(CityMarriage.IsMarried((Profession)married), spouses[married] != Profession.None);
+					Assert.Equal(CityMarriage.IsMarried((Profession)married) && (Profession)married != Profession.Weaver, spouses[married] != Profession.None);
 				}
 				foreach (CityProfessions.Slot slot in CityKind.Harbor.Slots)
 				{

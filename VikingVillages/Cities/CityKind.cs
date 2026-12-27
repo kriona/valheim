@@ -22,11 +22,6 @@ namespace VikingVillages
 		internal const int PlainsNPCs = 15;
 
 		/// <summary>
-		/// How many of a city's vikings live in its houses - the Jarl, the six shopkeepers and a spouse for each
-		/// </summary>
-		private const int Housed = 14;
-
-		/// <summary>
 		/// The walled city of the Plains
 		/// </summary>
 		internal static readonly CityKind Plains = new CityKind(0, "city", ResourceBook.Plains, "Plains", VillageNames.CityNames, new[]
@@ -65,7 +60,6 @@ namespace VikingVillages
 			NPC(CityProfessions.Profession.Brewer, 1),
 			NPC(CityProfessions.Profession.Smith, 1),
 			NPC(CityProfessions.Profession.Merchant, 2),
-			NPC(CityProfessions.Profession.Weaver, 1),
 			NPC(CityProfessions.Profession.MaintenanceWorker, 1),
 			NPC(CityProfessions.Profession.Tavernkeeper, 1)
 		});
@@ -124,13 +118,16 @@ namespace VikingVillages
 			Names = names;
 			Slots = slots;
 			Population = 1;
+			// The Jarl's house and one for each kind of shop, each with 2 beds
+			int houses = 1;
 			foreach (CityProfessions.Slot slot in slots)
 			{
 				Population += slot.Count;
 				NPCs += (slot.NPC ? slot.Count : 0);
+				houses += (CityProfessions.KeepsShop(slot.Profession) ? 1 : 0);
 			}
 			PerShift = CountOf(CityProfessions.Profession.Watch, false) / CityProfessions.Shifts;
-			SharedSleepers = Population - Housed;
+			SharedSleepers = Population - houses * 2;
 		}
 
 		/// <summary>
