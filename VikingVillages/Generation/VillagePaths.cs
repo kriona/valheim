@@ -779,6 +779,22 @@ namespace VikingVillages
 			}
 			int wilds = ClearWilds(farm, clearRadius, houses);
 			layingParts?.Lap("clearing the trees, bushes, rocks and logs");
+			// What's picked is cleared only from the ground the fields, pens and windmill are leveled on, before anything is
+			// found around them, so the paths don't steer around a bush that's gone
+			List<FarmPlots.Plot> plots = FarmPlots.Of(zdo);
+			List<FarmPens.Pen> pens = FarmPens.Of(zdo);
+			List<House> leveled = plots.ConvertAll((FarmPlots.Plot plot) => FarmFields.LeveledGround(plot.Center, plot.Yaw, FarmPlots.FenceHalf(plot.Beds.Count)));
+			leveled.AddRange(pens.ConvertAll((FarmPens.Pen pen) => FarmFields.LeveledGround(pen.Center, pen.Yaw, FarmPens.Half(pen.Animal))));
+			if (FarmMill.Planned(zdo, out Vector3 millSpot, out float millYaw))
+			{
+				leveled.Add(FarmFields.LeveledGround(millSpot, millYaw, FarmMill.GroundHalf(VillageCooking.BiomeAt(zdo.GetPosition()))));
+			}
+			List<string> pickables = ClearPickables(leveled);
+			layingParts?.Lap("clearing what's picked off the fields and pens");
+			if (pickables.Count > 0)
+			{
+				Plugin.Log.LogInfo("Cleared " + pickables.Count + " wild pickables from the ground of the fields, pens and windmill of the village at " + Coords.Of(farm) + ": " + string.Join(", ", pickables));
+			}
 			int creatures = ClearCreatures(farm, clearRadius);
 			layingParts?.Lap("clearing the wild creatures");
 			// An abandoned house taken in after it was generated is fixed up before it's rebuilt, since tearing it down
@@ -879,14 +895,6 @@ namespace VikingVillages
 			layingParts = (TestLog.On ? new StepTimer() : null);
 			// The fields, pens and windmill are leveled flat as they're built, so the ground around them is banked to them
 			// first, with the rest of the village's ground
-			List<FarmPlots.Plot> plots = FarmPlots.Of(zdo);
-			List<FarmPens.Pen> pens = FarmPens.Of(zdo);
-			List<House> leveled = plots.ConvertAll((FarmPlots.Plot plot) => FarmFields.LeveledGround(plot.Center, plot.Yaw, FarmPlots.FenceHalf(plot.Beds.Count)));
-			leveled.AddRange(pens.ConvertAll((FarmPens.Pen pen) => FarmFields.LeveledGround(pen.Center, pen.Yaw, FarmPens.Half(pen.Animal))));
-			if (FarmMill.Planned(zdo, out Vector3 millSpot, out float millYaw))
-			{
-				leveled.Add(FarmFields.LeveledGround(millSpot, millYaw, FarmMill.GroundHalf(VillageCooking.BiomeAt(zdo.GetPosition()))));
-			}
 			int banked = grid.FitToPlots(leveled, outsideBlueprints);
 			layingParts?.Lap("fitting it to the fields and pens");
 			if (banked > 0)

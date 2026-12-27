@@ -798,8 +798,8 @@ namespace VikingVillages
 		/// Removes the trees, bushes, rocks and logs the world grew within a distance of a farm's middle - in its own
 		/// zone and the zones around it, which its widened fields, pens and houses reach into - and within each of the
 		/// village's houses' half size of its middle, for a house standing just outside the fence or off on its own,
-		/// leaving what's picked, like branches, stones and berries, and the oaks, which the village is built around (see
-		/// VillageOaks)
+		/// leaving what's picked, like branches, stones and berries (see ClearPickables), and the oaks, which the village
+		/// is built around (see VillageOaks)
 		/// </summary>
 		/// <remarks>
 		/// A location only clears what grows in its own zone, as it's generated, so this is done once everything around
@@ -849,20 +849,135 @@ namespace VikingVillages
 					GameObject found = ZNetScene.instance.GetPrefab(prefab);
 					cleared.Add(found.name + " at " + Coords.Of(zdo.GetPosition(), "F1"));
 				}
-				ZNetView view = ZNetScene.instance.FindInstance(zdo);
-				if (view != null)
-				{
-					view.ClaimOwnership();
-					ZNetScene.instance.Destroy(view.gameObject);
-				}
-				else
-				{
-					zdo.SetOwner(ZDOMan.GetSessionID());
-					ZDOMan.instance.DestroyZDO(zdo);
-				}
+				RemoveWild(zdo);
 				count++;
 			}
 			return(count);
+		}
+
+		/// <summary>
+		/// Removes something the world grew, whether or not the game has made its object yet
+		/// </summary>
+		/// <param name="zdo">Its ZDO</param>
+		private static void RemoveWild(ZDO zdo)
+		{
+			ZNetView view = ZNetScene.instance.FindInstance(zdo);
+			if (view != null)
+			{
+				view.ClaimOwnership();
+				ZNetScene.instance.Destroy(view.gameObject);
+			}
+			else
+			{
+				zdo.SetOwner(ZDOMan.GetSessionID());
+				ZDOMan.instance.DestroyZDO(zdo);
+			}
+		}
+
+		/// <summary>
+		/// Removes what's picked that the world grew, like berry bushes and stones, from the ground a new village's
+		/// fields, pens and windmill are leveled on, so none ends up in a fence, where no viking reaches it, or where a
+		/// crop goes. What a player or a mod built or could have planted stays, and so does what stands in a village
+		/// that's already laid (see ClearsPickable)
+		/// </summary>
+		/// <remarks>
+		/// Only for a village being laid - a wild pickable can be the same prefab as a crop its vikings grow later. It
+		/// goes by the zones' ZDOs, as ClearWilds does
+		/// </remarks>
+		/// <param name="leveled">The ground that's leveled (see FarmFields.LeveledGround)</param>
+		/// <returns>Each thing cleared, as its prefab and where it stood</returns>
+		private static List<string> ClearPickables(List<House> leveled)
+		{
+			List<string> cleared = new List<string>();
+			if (leveled.Count == 0)
+			{
+				return(cleared);
+			}
+			HashSet<int> wilds = WildPrefabs();
+			wilds.ExceptWith(PlantedPrefabs());
+			List<ZDO> zdos = new List<ZDO>();
+			foreach (House ground in leveled)
+			{
+				VillageRespawn.ZdosNear(ground.Center, ground.Half.magnitude, zdos);
+			}
+			HashSet<ZDO> seen = new HashSet<ZDO>();
+			foreach (ZDO zdo in zdos)
+			{
+				if (!wilds.Contains(zdo.GetPrefab()) || !seen.Add(zdo))
+				{
+					continue;
+				}
+				Vector3 at = zdo.GetPosition();
+				bool built = (zdo.GetLong(ZDOVars.s_creator, 0L) != 0L || zdo.GetBool(VillageRecords.BuiltKey));
+				if (!ClearsPickable(at, leveled, built))
+				{
+					continue;
+				}
+				GameObject prefab = ZNetScene.instance.GetPrefab(zdo.GetPrefab());
+				if (prefab == null || prefab.GetComponent<Pickable>() == null || InLaidVillage(at))
+				{
+					continue;
+				}
+				cleared.Add(prefab.name + " at " + Coords.Of(at, "F1"));
+				RemoveWild(zdo);
+			}
+			return(cleared);
+		}
+
+		/// <summary>
+		/// Checks whether a wild pickable is cleared for a village's fields, pens and windmill - when it stands on the
+		/// ground leveled for one, which runs out past its fence, and nobody built it
+		/// </summary>
+		/// <param name="point">Where it stands</param>
+		/// <param name="leveled">The ground that's leveled (see FarmFields.LeveledGround)</param>
+		/// <param name="built">Whether a player or a mod built it</param>
+		/// <returns>True when it is</returns>
+		internal static bool ClearsPickable(Vector3 point, List<House> leveled, bool built)
+		{
+			return(!built && leveled.Exists((House ground) => Village.InHouse(ground, point, 0f)));
+		}
+
+		/// <summary>
+		/// Lists the prefabs that plants grow into, the game's and other mods', like carrots grown for their seeds -
+		/// nothing on one tells whether it was planted or grew wild
+		/// </summary>
+		/// <returns>The prefabs' name hashes</returns>
+		private static HashSet<int> PlantedPrefabs()
+		{
+			HashSet<int> planted = new HashSet<int>();
+			foreach (GameObject prefab in ZNetScene.instance.m_prefabs)
+			{
+				Plant plant = ((prefab != null) ? prefab.GetComponent<Plant>() : null);
+				if (plant == null || plant.m_grownPrefabs == null)
+				{
+					continue;
+				}
+				foreach (GameObject grown in plant.m_grownPrefabs)
+				{
+					if (grown != null)
+					{
+						planted.Add(grown.name.GetStableHashCode());
+					}
+				}
+			}
+			return(planted);
+		}
+
+		/// <summary>
+		/// Checks whether a point is in a loaded village whose paths have been laid, like in its forage patch
+		/// </summary>
+		/// <param name="point">The point</param>
+		/// <returns>True when it is</returns>
+		private static bool InLaidVillage(Vector3 point)
+		{
+			foreach (Village village in Village.Loaded())
+			{
+				if (Laid(village.Zdo) && village.Contains(point))
+				{
+					return(true);
+				}
+			}
+			return(false);
 		}
 
 		/// <summary>

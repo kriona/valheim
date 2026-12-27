@@ -455,6 +455,39 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that a wild pickable in a field or in its fence is cleared whichever way the field is turned, and one
+		/// past its leveled ground is left
+		/// </summary>
+		/// <param name="yaw">Which way the field is turned, in degrees</param>
+		[Theory]
+		[InlineData(0f)]
+		[InlineData(30f)]
+		[InlineData(90f)]
+		public void ClearsPickablesOnAFieldsGround(float yaw)
+		{
+			Vector3 center = new Vector3(20f, 5f, -10f);
+			Vector2 half = FarmPlots.FenceHalf(2);
+			List<VillagePaths.House> leveled = new List<VillagePaths.House> { FarmFields.LeveledGround(center, yaw, half) };
+			Assert.True(VillagePaths.ClearsPickable(center, leveled, false));
+			Assert.True(VillagePaths.ClearsPickable(center + FarmPlots.Turn(new Vector3(half.x + 0.4f, 0f, 1f), yaw), leveled, false));
+			Assert.True(VillagePaths.ClearsPickable(center + FarmPlots.Turn(new Vector3(1f, 0f, half.y + 0.4f), yaw), leveled, false));
+			Assert.False(VillagePaths.ClearsPickable(center + FarmPlots.Turn(new Vector3(half.x + FarmFields.LevelReach + 0.1f, 0f, 1f), yaw), leveled, false));
+			Assert.False(VillagePaths.ClearsPickable(center + FarmPlots.Turn(new Vector3(1f, 0f, half.y + FarmFields.LevelReach + 0.1f), yaw), leveled, false));
+		}
+
+		/// <summary>
+		/// Checks that a pickable a player or a mod built is left on a field's ground, and that a village with no fields,
+		/// pens or windmill clears none
+		/// </summary>
+		[Fact]
+		public void LeavesBuiltPickablesAndThoseOffTheFields()
+		{
+			List<VillagePaths.House> leveled = new List<VillagePaths.House> { FarmFields.LeveledGround(Vector3.zero, 0f, FarmPlots.FenceHalf(1)) };
+			Assert.False(VillagePaths.ClearsPickable(Vector3.zero, leveled, true));
+			Assert.False(VillagePaths.ClearsPickable(Vector3.zero, new List<VillagePaths.House>(), false));
+		}
+
+		/// <summary>
 		/// Checks that the box painted across a building's inside holds its walls whether it's turned or not, so every
 		/// spot inside them is painted
 		/// </summary>
