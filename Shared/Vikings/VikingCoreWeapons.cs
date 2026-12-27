@@ -368,6 +368,93 @@ namespace Kriona.Vikings
 		}
 
 		/// <summary>
+		/// Measures the least a normal blow with the weapon in the viking's hands takes off a creature as it lands,
+		/// following the game's Attack.DoMeleeAttack and Character.RPC_Damage - at the bottom of what its skill rolls,
+		/// doubled while the creature staggers, through its resistances and armor and scaled by the world's modifiers. A
+		/// combo's last blow and a sneak attack, which hit harder, aren't counted
+		/// </summary>
+		/// <param name="target">The creature</param>
+		/// <param name="caught">How many creatures the blow catches, which share out its damage</param>
+		/// <returns>The damage, or 0 against a creature that's blocking</returns>
+		public float LeastBlow(Character target, int caught)
+		{
+			ItemDrop.ItemData weapon = humanoid.GetCurrentWeapon();
+			if (weapon == null || Game.instance == null || target.IsBlocking())
+			{
+				return(0f);
+			}
+			Attack attack = weapon.m_shared.m_attack;
+			Skills.SkillType skill = weapon.m_shared.m_skillType;
+			HitData hit = new HitData();
+			hit.m_damage = weapon.GetDamage();
+			hit.m_damage.Modify(attack.m_damageMultiplier * LeastRoll(skill) * DamageScale());
+			if (attack.m_multiHit && attack.m_lowerDamagePerHit)
+			{
+				hit.m_damage.Modify(CaughtShare(caught));
+			}
+			humanoid.GetSEMan().ModifyAttack(skill, ref hit);
+			// The game scales what any attacker but a player deals by the enemies' damage rate, then what any creature but
+			// a player takes by the players'
+			Vector3 position = target.transform.position;
+			hit.m_damage.Modify(Game.instance.GetDifficultyDamageScalePlayer(position) * Game.m_enemyDamageRate);
+			if (target.IsStaggering() && !IsLivingViking(target))
+			{
+				hit.m_damage.Modify(2f);
+			}
+			float worldArmor = Game.m_worldLevel * Game.instance.m_worldLevelEnemyBaseAC;
+			float landed = Landed(hit.m_damage, target.GetDamageModifiers(), worldArmor, target.GetBodyArmor());
+			return(landed * Game.instance.GetDifficultyDamageScaleEnemy(position) * Game.m_playerDamageRate);
+		}
+
+		/// <summary>
+		/// Finds the least of a weapon's damage the viking rolls with a skill (see VikingBody.GetRandomSkillFactor)
+		/// </summary>
+		/// <param name="skill">The skill</param>
+		/// <returns>The share of the damage</returns>
+		private float LeastRoll(Skills.SkillType skill)
+		{
+			float level = SkillLevel(skill);
+			if (level < 0f)
+			{
+				// The bottom of Character.GetRandomSkillFactor's roll
+				return(Mathf.Sqrt(0.75f) * nview.GetZDO().GetFloat(ZDOVars.s_randomSkillFactor, 1f));
+			}
+			VikingSkillFactors.DamageRange(skill, level, out float min, out float _);
+			return(min);
+		}
+
+		/// <summary>
+		/// Works out the share of a blow's damage each creature it catches takes, the way the game shares it out - all of
+		/// it for one alone
+		/// </summary>
+		/// <param name="caught">How many creatures it catches</param>
+		/// <returns>The share</returns>
+		internal static float CaughtShare(int caught)
+		{
+			return((caught > 1) ? 1f / (caught * 0.75f) : 1f);
+		}
+
+		/// <summary>
+		/// Works out how much of a blow comes off a creature's health as it lands, through its resistances and armor -
+		/// leaving out poison, fire and spirit, which the game deals over time
+		/// </summary>
+		/// <param name="damage">The blow's damage</param>
+		/// <param name="resistances">The creature's resistances</param>
+		/// <param name="worldArmor">The armor the world's level gives it, or 0</param>
+		/// <param name="bodyArmor">The armor it wears, or 0</param>
+		/// <returns>The damage</returns>
+		internal static float Landed(HitData.DamageTypes damage, HitData.DamageModifiers resistances, float worldArmor, float bodyArmor)
+		{
+			HitData.DamageTypes landed = Resisted(damage, resistances);
+			landed.ApplyArmor(worldArmor);
+			landed.m_poison = 0f;
+			landed.m_fire = 0f;
+			landed.m_spirit = 0f;
+			landed.ApplyArmor(bodyArmor);
+			return(CombatDamage(landed));
+		}
+
+		/// <summary>
 		/// The share of a weapon's damage a viking with no skill in it deals - the rest comes with skill, the same as a
 		/// player's
 		/// </summary>

@@ -89,6 +89,35 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that a hard hit is passed over on an enemy a normal blow would finish, staggering or not, and kept on one
+		/// with more health
+		/// </summary>
+		[Fact]
+		public void LeavesTheNearlyDeadToANormalBlow()
+		{
+			PowerAttackRules.Kind hitsHard = PowerAttackRules.Kind.HitsHard;
+			Assert.Equal(PowerAttackRules.Kind.None, PowerAttackRules.Against(hitsHard, 50f, 50f));
+			Assert.Equal(hitsHard, PowerAttackRules.Against(hitsHard, 51f, 50f));
+			Assert.False(PowerAttackRules.Uses(PowerAttackRules.Kind.None, false, true, true, 1, true, false));
+			Assert.False(PowerAttackRules.Uses(PowerAttackRules.Kind.None, false, false, true, 1, false, false));
+		}
+
+		/// <summary>
+		/// Checks that a mace's power attack still goes ahead for its stagger on an enemy a normal blow would finish, with
+		/// someone there to make the most of it, but not alone or on one that's staggering already
+		/// </summary>
+		[Fact]
+		public void StaggersTheNearlyDead()
+		{
+			PowerAttackRules.Kind both = PowerAttackRules.Kind.Staggers | PowerAttackRules.Kind.HitsHard;
+			PowerAttackRules.Kind against = PowerAttackRules.Against(both, 20f, 50f);
+			Assert.Equal(PowerAttackRules.Kind.Staggers, against);
+			Assert.True(PowerAttackRules.Uses(against, false, false, true, 1, true, false));
+			Assert.False(PowerAttackRules.Uses(against, false, false, true, 1, false, false));
+			Assert.False(PowerAttackRules.Uses(against, false, true, true, 1, true, false));
+		}
+
+		/// <summary>
 		/// Checks that the wait after a power attack is the stamina it costs a player at a player's base regen, and
 		/// never less than RestMin
 		/// </summary>

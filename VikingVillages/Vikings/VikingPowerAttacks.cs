@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Kriona.Vikings;
 using UnityEngine;
 
 namespace VikingVillages
@@ -40,7 +41,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Checks whether the viking's next blow at an enemy is its weapon's power attack - one that's ready, within the
-		/// power attack's reach, on an enemy that doesn't fly, when it's a smart move (see PowerAttackRules.Uses)
+		/// power attack's reach, on an enemy that doesn't fly, when it's a smart move (see PowerAttackRules.Uses) and
+		/// a normal blow wouldn't do as well (see PowerAttackRules.Against)
 		/// </summary>
 		/// <param name="target">The enemy it attacks</param>
 		/// <returns>True when it uses its power attack</returns>
@@ -100,7 +102,20 @@ namespace VikingVillages
 				staggerComing |= StaggersWith(other);
 			}
 			near.Clear();
-			return(PowerAttackRules.Uses(kind, PowerAttackRules.Wide(power.m_attackAngle), target.IsStaggering(), target.m_staggerDamageFactor > 0f, enemies, helped, staggerComing));
+			bool wide = PowerAttackRules.Wide(power.m_attackAngle);
+			bool staggering = target.IsStaggering();
+			bool staggerable = (target.m_staggerDamageFactor > 0f);
+			if (!PowerAttackRules.Uses(kind, wide, staggering, staggerable, enemies, helped, staggerComing))
+			{
+				return(false);
+			}
+			// The blow is only measured for an attack that would otherwise be used
+			if ((kind & PowerAttackRules.Kind.HitsHard) == 0 || !viking.TryGetComponent(out VikingCore core))
+			{
+				return(true);
+			}
+			PowerAttackRules.Kind against = PowerAttackRules.Against(kind, target.GetHealth(), core.LeastBlow(target, enemies));
+			return(against == kind || PowerAttackRules.Uses(against, wide, staggering, staggerable, enemies, helped, staggerComing));
 		}
 
 		/// <summary>

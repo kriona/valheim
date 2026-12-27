@@ -142,6 +142,19 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Works out what a power attack is good for against an enemy with the health it has left - hitting hard is
+		/// wasted on one that a normal blow, which lands sooner, would finish
+		/// </summary>
+		/// <param name="kind">What the power attack is good for</param>
+		/// <param name="health">The enemy's health</param>
+		/// <param name="blow">The least a normal blow takes off it</param>
+		/// <returns>What it's good for against that enemy, or Kind.None</returns>
+		internal static Kind Against(Kind kind, float health, float blow)
+		{
+			return((health <= blow) ? (kind & ~Kind.HitsHard) : kind);
+		}
+
+		/// <summary>
 		/// Works out how long a viking waits after a power attack before its next - as long as a player takes to get back
 		/// the stamina it costs them (see Player.m_staminaRegen), since a viking attacks even with no stamina left and
 		/// would use nothing else, and at least RestMin

@@ -327,6 +327,38 @@ namespace Kriona.Vikings.Tests
 		}
 
 		/// <summary>
+		/// Checks that a blow lands through a creature's resistances and armor, without the poison, fire and spirit dealt
+		/// over time or what only harms trees and rocks
+		/// </summary>
+		[Fact]
+		public void LandsABlowThroughResistancesAndArmor()
+		{
+			HitData.DamageTypes damage = new HitData.DamageTypes { m_slash = 100f, m_frost = 20f, m_fire = 30f, m_poison = 40f, m_spirit = 50f, m_chop = 60f };
+			HitData.DamageModifiers plain = new HitData.DamageModifiers();
+			HitData.DamageModifiers resistant = new HitData.DamageModifiers { m_slash = HitData.DamageModifier.Resistant, m_frost = HitData.DamageModifier.Immune };
+			Assert.Equal(120f, VikingCore.Landed(damage, plain, 0f, 0f), 3);
+			Assert.Equal(50f, VikingCore.Landed(damage, resistant, 0f, 0f), 3);
+			Assert.Equal(100f, VikingCore.Landed(damage, plain, 0f, 20f), 3);
+			Assert.Equal(80f, VikingCore.Landed(new HitData.DamageTypes { m_slash = 100f }, plain, 10f, 10f), 3);
+		}
+
+		/// <summary>
+		/// Checks that a blow that catches several creatures shares out its damage the way the game does, and one alone
+		/// takes all of it
+		/// </summary>
+		/// <param name="caught">How many it catches</param>
+		/// <param name="expected">The share each takes</param>
+		[Theory]
+		[InlineData(0, 1f)]
+		[InlineData(1, 1f)]
+		[InlineData(2, 0.6667f)]
+		[InlineData(4, 0.3333f)]
+		public void SharesABlowAmongThoseItCatches(int caught, float expected)
+		{
+			Assert.Equal(expected, VikingCore.CaughtShare(caught), 3);
+		}
+
+		/// <summary>
 		/// Checks that a swing starts at once at something already within reach, whether or not it's coming in
 		/// </summary>
 		[Fact]
