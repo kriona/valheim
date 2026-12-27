@@ -93,7 +93,7 @@ namespace VikingVillages
 			{
 				return;
 			}
-			// The village makes a new list whenever any of its data changes, mostly with the same zones in it
+			// A village that loads again has a new list, mostly with the same zones in it
 			bool same = (zones != null && OutlineArcs.SameZones(now, zones));
 			zones = now;
 			if (same)

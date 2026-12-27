@@ -38,7 +38,7 @@ namespace VikingVillages
 			{
 				return(null);
 			}
-			string name = pickable.m_itemPrefab.name;
+			string name = PrefabNames.Of(pickable.m_itemPrefab);
 			bool material = ForageMaterials.Contains(name);
 			if (!material && pickable.m_respawnTimeMinutes <= 0f)
 			{
@@ -166,6 +166,7 @@ namespace VikingVillages
 			// A city's vikings never go out past its ground for what crafting is short of
 			float reach = ((MayLeave() && !city) ? ForageReach : 0f);
 			bool dangerStays = ForageDangerStays();
+			long start = PerfLog.Start();
 			List<KeyValuePair<float, Pickable>> found = new List<KeyValuePair<float, Pickable>>();
 			foreach (KeyValuePair<string, List<NearPickable>> group in ForageNear(village, ForageNearTime).For(only, StonePrefab))
 			{
@@ -204,26 +205,24 @@ namespace VikingVillages
 				}
 			}
 			found.Sort((KeyValuePair<float, Pickable> a, KeyValuePair<float, Pickable> b) => a.Key.CompareTo(b.Key));
+			start = PerfLog.Next(PerfLog.FindGroup, "forage: go through what's listed", start);
+			// Whether there's room for each thing, by its prefab and how many a pick gives, since every bush of it asks
+			Dictionary<(GameObject Prefab, int Amount), bool> rooms = new Dictionary<(GameObject Prefab, int Amount), bool>();
 			int unreachable = 0;
 			foreach (KeyValuePair<float, Pickable> entry in found)
 			{
 				Pickable pickable = entry.Value;
-				ItemDrop.ItemData gives = ForageItem(pickable);
-				if (gives == null)
+				(GameObject Prefab, int Amount) kind = (pickable.m_itemPrefab, ForageAmount(pickable));
+				if (!rooms.TryGetValue(kind, out bool room))
+				{
+					room = HasForageRoom(pickable, kind.Amount, chests);
+					rooms[kind] = room;
+				}
+				if (!room || DangerNear(pickable.transform.position))
 				{
 					continue;
 				}
-				ItemDrop.ItemData food = gives.Clone();
-				int amount = ForageAmount(pickable);
-				food.m_stack = CarriedLootOf(food) + amount;
-				if (CarryRoom(food, CarryLoot) < amount || !AnyHasRoom(food, chests))
-				{
-					continue;
-				}
-				if (DangerNear(pickable.transform.position))
-				{
-					continue;
-				}
+				start = PerfLog.Next(PerfLog.FindGroup, "forage: room and danger", start);
 				// Food it can't get within reach of is left alone for a while - except in a pen, which has no way in but
 				// over its fence, which a forager jumps
 				stand = pickable.transform.position;
@@ -235,7 +234,9 @@ namespace VikingVillages
 					Avoid(pickable.m_nview);
 					missed = true;
 				}
-				if (missed || (!penned && PassesOverForSwim(pickable.m_nview, stand)))
+				bool passedOver = (missed || (!penned && PassesOverForSwim(pickable.m_nview, stand)));
+				start = PerfLog.Next(PerfLog.FindGroup, "forage: a way to it", start);
+				if (passedOver)
 				{
 					unreachable++;
 					if (unreachable >= ReachTries)
@@ -246,7 +247,28 @@ namespace VikingVillages
 				}
 				return(pickable);
 			}
+			PerfLog.End(PerfLog.FindGroup, "forage: room and danger", start);
 			return(null);
+		}
+
+		/// <summary>
+		/// Checks whether the viking has room to carry what a pick of a pickable gives, and one of the chests has room for
+		/// it along with what the viking already carries of it
+		/// </summary>
+		/// <param name="pickable">The pickable</param>
+		/// <param name="amount">How many a pick gives (see ForageAmount)</param>
+		/// <param name="chests">The village's chests the viking may use</param>
+		/// <returns>True when both have, false when it gives nothing</returns>
+		private bool HasForageRoom(Pickable pickable, int amount, List<Container> chests)
+		{
+			ItemDrop.ItemData gives = ForageItem(pickable);
+			if (gives == null)
+			{
+				return(false);
+			}
+			ItemDrop.ItemData food = gives.Clone();
+			food.m_stack = CarriedLootOf(food) + amount;
+			return(CarryRoom(food, CarryLoot) >= amount && AnyHasRoom(food, chests));
 		}
 
 		/// <summary>

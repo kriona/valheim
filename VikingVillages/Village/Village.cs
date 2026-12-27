@@ -231,7 +231,8 @@ namespace VikingVillages
 		/// <summary>
 		/// The parts of the ground the village reaches over (see MakeZones), the largest first - a point in any of them
 		/// is in the village, so it reaches over what it has built and the paths between, rather than the empty ground
-		/// around them - and those of them around what it has built, before its paths
+		/// around them - and those of them around what it has built, before its paths. Each list is kept while the zones
+		/// stay the same (see KeepSame), so neither is ever changed itself
 		/// </summary>
 		public List<Zone> Zones = new List<Zone>();
 		public List<Zone> BaseZones = new List<Zone>();
@@ -527,6 +528,7 @@ namespace VikingVillages
 			foreach (ZDOID id in gone)
 			{
 				loaded.Remove(id);
+				VillageLife.ForgetForage(id);
 			}
 		}
 
@@ -568,7 +570,7 @@ namespace VikingVillages
 			}
 			Reach(reached, Farm, out Middle, out float _);
 			Reach(coreReached, Middle, out CoreMiddle, out CoreRadius);
-			Zones = MakeZones(fireSpot);
+			Zones = KeepSame(Zones, MakeZones(fireSpot));
 			Radius = 0f;
 			foreach (Zone zone in Zones)
 			{
@@ -655,8 +657,21 @@ namespace VikingVillages
 				}
 			}
 			List<Zone> zones = MakeZones(Farm, fence, (founded ? fireSpot : (VillagePaths.House?)null), Houses, pieceZones, paths, out List<Zone> baseZones);
-			BaseZones = baseZones;
+			BaseZones = KeepSame(BaseZones, baseZones);
 			return(zones);
+		}
+
+		/// <summary>
+		/// Picks which list of zones a village keeps as its zones are worked out again - the list it has when both hold
+		/// exactly the same zones, since what's worked out from a list, like how far outside the village each pickable
+		/// stands (see VillageLife.OutsideOf), is kept for as long as the list is
+		/// </summary>
+		/// <param name="had">The list it has</param>
+		/// <param name="made">The list just made</param>
+		/// <returns>The list to keep</returns>
+		internal static List<Zone> KeepSame(List<Zone> had, List<Zone> made)
+		{
+			return(OutlineArcs.SameZones(had, made) ? had : made);
 		}
 
 		/// <summary>
@@ -1105,13 +1120,19 @@ namespace VikingVillages
 		/// <returns>True when it is</returns>
 		public bool Within(Vector3 point, float reach)
 		{
-			// Every zone lies within Radius of Middle, so a point past that and the reach is too far without looking
-			// through them
-			if (Zones.Count > 0 && FlatDistance(point, Middle) > Radius + reach)
-			{
-				return(false);
-			}
-			return(DistanceOutside(point) <= reach);
+			return(!WellPast(point, reach) && DistanceOutside(point) <= reach);
+		}
+
+		/// <summary>
+		/// Checks whether a point is so far out that it's more than some distance outside the village without looking
+		/// through its zones, as every zone lies within Radius of Middle
+		/// </summary>
+		/// <param name="point">The point</param>
+		/// <param name="reach">The distance outside, in meters</param>
+		/// <returns>True when it is, false when only its zones can tell (see DistanceOutside)</returns>
+		internal bool WellPast(Vector3 point, float reach)
+		{
+			return(Zones.Count > 0 && FlatDistance(point, Middle) > Radius + reach);
 		}
 
 		/// <summary>

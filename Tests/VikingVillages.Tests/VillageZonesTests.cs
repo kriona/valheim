@@ -278,5 +278,23 @@ namespace VikingVillages.Tests
 			};
 			Assert.Single(Village.Outermost(zones));
 		}
+
+		/// <summary>
+		/// Checks that a village keeps the list it has when its zones come out exactly the same, and takes the new one
+		/// when a zone has moved, changed size or gone
+		/// </summary>
+		[Fact]
+		public void KeepsItsListWhileTheZonesAreTheSame()
+		{
+			List<VillagePaths.House> houses = new List<VillagePaths.House> { House(10f, 0f, 4f), House(40f, 0f, 5f) };
+			List<Village.Zone> had = FarmZones(20f, houses);
+			Assert.Same(had, Village.KeepSame(had, FarmZones(20f, houses)));
+			List<Village.Zone> moved = FarmZones(20f, new List<VillagePaths.House> { houses[0], House(40.5f, 0f, 5f) });
+			Assert.Same(moved, Village.KeepSame(had, moved));
+			List<Village.Zone> grown = FarmZones(20.5f, houses);
+			Assert.Same(grown, Village.KeepSame(had, grown));
+			List<Village.Zone> fewer = FarmZones(20f, new List<VillagePaths.House> { houses[0] });
+			Assert.Same(fewer, Village.KeepSame(had, fewer));
+		}
 	}
 }

@@ -18,16 +18,27 @@ namespace VikingVillages
 		/// <summary>
 		/// The pickables around each village, by its ZDO (see ForageNear)
 		/// </summary>
-		private static readonly Dictionary<ZDOID, ForageGroups<NearPickable>> forageNear = new Dictionary<ZDOID, ForageGroups<NearPickable>>();
+		private static readonly Dictionary<ZDOID, NearPickables> forageNear = new Dictionary<ZDOID, NearPickables>();
 
 		/// <summary>
-		/// A pickable around a village, whether it gives something the vikings gather (see ForageFood), and how far
-		/// outside the village it stands (see OutsideOf), with where it stood and the village's zones when that was
-		/// worked out
+		/// The pickables around a village as last listed, and every pickable looked at for its lists so far, so how far
+		/// outside the village each stands is kept from one list to the next
+		/// </summary>
+		private class NearPickables
+		{
+			public readonly ForageGroups<NearPickable> Groups = new ForageGroups<NearPickable>();
+			public readonly Dictionary<Pickable, NearPickable> Known = new Dictionary<Pickable, NearPickable>();
+		}
+
+		/// <summary>
+		/// A pickable around a village, the prefab name of what it gives, whether that's something the vikings gather (see
+		/// ForageFood), and how far outside the village it stands (see OutsideOf), with where it stood and the village's
+		/// zones when that was worked out - null zones before it has been
 		/// </summary>
 		private class NearPickable
 		{
 			public Pickable Pickable;
+			public string Gives;
 			public bool Gathered;
 			public float Outside;
 			public Vector3 At;
@@ -45,32 +56,43 @@ namespace VikingVillages
 		private static ForageGroups<NearPickable> ForageNear(Village village, float maxAge)
 		{
 			ZDOID id = village.Zdo.m_uid;
-			if (!forageNear.TryGetValue(id, out ForageGroups<NearPickable> near))
+			if (!forageNear.TryGetValue(id, out NearPickables around))
 			{
-				near = new ForageGroups<NearPickable>();
-				forageNear[id] = near;
+				around = new NearPickables();
+				forageNear[id] = around;
 			}
-			if (!near.Outdated(Time.time, maxAge))
+			if (!around.Groups.Outdated(Time.time, maxAge))
 			{
-				return(near);
+				return(around.Groups);
 			}
 			long start = PerfLog.Start();
-			near.Restart(Time.time);
-			foreach (Pickable pickable in LoadedObjects.Pickables.Loaded())
+			List<Pickable> loaded = LoadedObjects.Pickables.Loaded();
+			if (around.Known.Count > loaded.Count * 2 + KnownPickablesSpare)
 			{
-				string gives = PrefabNames.Of(pickable.m_itemPrefab);
-				if (gives == null)
+				around.Known.Clear();
+			}
+			around.Groups.Restart(Time.time);
+			foreach (Pickable pickable in loaded)
+			{
+				if (!around.Known.TryGetValue(pickable, out NearPickable near))
+				{
+					near = new NearPickable { Pickable = pickable, Gives = PrefabNames.Of(pickable.m_itemPrefab) };
+					around.Known[pickable] = near;
+				}
+				if (near.Gives == null)
 				{
 					continue;
 				}
 				Vector3 at = pickable.transform.position;
-				if (village.Within(at, ForageReach))
+				if (village.WellPast(at, ForageReach) || OutsideOf(village, near, at) > ForageReach)
 				{
-					near.Add(gives, new NearPickable { Pickable = pickable, Gathered = (ForageFood(pickable) != null), Outside = village.DistanceOutside(at), At = at, Zones = village.Zones });
+					continue;
 				}
+				near.Gathered = (ForageFood(pickable) != null);
+				around.Groups.Add(near.Gives, near);
 			}
 			PerfLog.End(PerfLog.FindGroup, "listing what's around to forage", start);
-			return(near);
+			return(around.Groups);
 		}
 
 		/// <summary>
@@ -93,7 +115,18 @@ namespace VikingVillages
 		/// <returns>The distance past the village's edge, or 0 inside it</returns>
 		private static float OutsideOf(Village village, NearPickable near)
 		{
-			Vector3 at = near.Pickable.transform.position;
+			return(OutsideOf(village, near, near.Pickable.transform.position));
+		}
+
+		/// <summary>
+		/// Gets how far outside a village a pickable stands (see the OutsideOf above), given where it stands now
+		/// </summary>
+		/// <param name="village">The village</param>
+		/// <param name="near">The pickable</param>
+		/// <param name="at">Where it stands</param>
+		/// <returns>The distance past the village's edge, or 0 inside it</returns>
+		private static float OutsideOf(Village village, NearPickable near, Vector3 at)
+		{
 			if (at != near.At || !ReferenceEquals(near.Zones, village.Zones))
 			{
 				near.At = at;
@@ -128,11 +161,20 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Forgets the pickables listed around each village, as the world is left
+		/// Forgets the pickables listed around each village, as the world is left or the mod is turned off
 		/// </summary>
 		public static void ForgetForage()
 		{
 			forageNear.Clear();
+		}
+
+		/// <summary>
+		/// Forgets the pickables listed around a village, as it unloads
+		/// </summary>
+		/// <param name="village">The village's ZDO</param>
+		public static void ForgetForage(ZDOID village)
+		{
+			forageNear.Remove(village);
 		}
 	}
 }
