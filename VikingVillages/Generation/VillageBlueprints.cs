@@ -94,7 +94,7 @@ namespace VikingVillages
 		/// The start of the names of PlanBuild's markers - its center, snap point and terrain pieces - which aren't
 		/// built
 		/// </summary>
-		private const string MarkerPrefix = "piece_bp";
+		internal const string MarkerPrefix = "piece_bp";
 
 		/// <summary>
 		/// The game's ward, which is read from a design as a Viking ward, so the world around it keeps running while a

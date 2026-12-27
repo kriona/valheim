@@ -4,7 +4,7 @@ using Kriona.Shared;
 namespace VikingVillages
 {
 	/// <summary>
-	/// Adds the vv_blueprints, vv_spawnvillage, vv_villagemap, vv_spawncity, vv_testlog, vv_quest, vv_serverrun, vv_travel,
+	/// Adds the vv_blueprints, vv_spawnvillage, vv_villagemap, vv_spawncity, vv_tryharbor, vv_testlog, vv_quest, vv_serverrun, vv_travel,
 	/// vv_spawnboat, vv_destroyboats, vv_spawnviking, vv_spawnvalkyrie, vv_cart, vv_event,
 	/// vv_cityorders, vv_yule, vv_job, vv_trydvergr, vv_introduce, vv_spawnward and vv_wards commands when the console sets up its
 	/// commands, and the yawn and stretch emotes (see PlayerPoses) - also while the mod is turned off, since the console
@@ -25,6 +25,7 @@ namespace VikingVillages
 			CitySpawnCommand.Register();
 			CitySiteScan.Register();
 			HarborSiteScan.Register();
+			HarborTryCommand.Register();
 			CityOrdersCommand.Register();
 			TestLogCommand.Register();
 			QuestCommand.Register();

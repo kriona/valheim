@@ -1,0 +1,22 @@
+#Name:Dvergr Path 3
+#Creator:Valla
+#Description:""
+#Category:Blueprints
+#SnapPoints
+0;0.8000031;5.05896
+5.421482;0;0
+5.421482;0;4.199951
+-0.5785179;0;4.199951
+-0.5785179;0;0
+0;0.8000031;-0.94104
+5;0.8000031;-0.94104
+5;0.8000031;5.05896
+#Pieces
+dvergrprops_wood_beam;BuildingWorkbench;2.421482;0;0;0;-8.742278E-08;0;1;"";1;1;1
+dvergrprops_wood_beam;BuildingWorkbench;2.421482;0;4.199951;0;-8.742278E-08;0;1;"";1;1;1
+dvergrprops_wood_beam;BuildingWorkbench;0;0.8000031;2.05896;0;0.7071068;0;-0.7071068;"";1;1;1
+dvergrprops_wood_beam;BuildingWorkbench;1;0.8000031;2.05896;0;0.7071068;0;-0.7071068;"";1;1;1
+dvergrprops_wood_beam;BuildingWorkbench;2;0.8000031;2.05896;0;0.7071068;0;-0.7071068;"";1;1;1
+dvergrprops_wood_beam;BuildingWorkbench;3;0.8000031;2.05896;0;0.7071068;0;-0.7071068;"";1;1;1
+dvergrprops_wood_beam;BuildingWorkbench;4;0.8000031;2.05896;0;0.7071068;0;-0.7071068;"";1;1;1
+dvergrprops_wood_beam;BuildingWorkbench;5;0.8000031;2.05896;0;0.7071068;0;-0.7071068;"";1;1;1

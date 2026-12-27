@@ -1,0 +1,27 @@
+#Name:Dvergr Pier 2
+#Creator:Valla
+#Description:""
+#Category:Blueprints
+#SnapPoints
+5.99192;1.971687;6.499969
+5.99192;1.971687;-0.4000244
+-0.008079529;1.971687;-0.4000244
+-0.008079529;1.971687;6.499969
+#Pieces
+dvergrprops_wood_pole;BuildingWorkbench;0;0;0;0;0.7071068;0;0.7071068;"";1;1;1
+dvergrprops_wood_pole;BuildingWorkbench;0.1000023;0;6.100006;0;0.7071068;0;0.7071068;"";1;1;1
+dvergrprops_wood_pole;BuildingWorkbench;5.900002;0;6.100006;0;0.7071068;0;0.7071068;"";1;1;1
+dvergrprops_wood_pole;BuildingWorkbench;6;0;0;0;0.7071068;0;0.7071068;"";1;1;1
+dvergrprops_wood_beam;BuildingWorkbench;0.5;1.599998;3.100006;0;0.7071068;0;0.7071068;"";1;1;1
+dvergrprops_wood_beam;BuildingWorkbench;5.5;1.599998;3.100006;0;0.7071068;0;0.7071068;"";1;1;1
+dvergrprops_wood_beam;BuildingWorkbench;2.99192;2.371689;0.09997559;0;-8.742278E-08;0;1;"";1;1;1
+dvergrprops_wood_beam;BuildingWorkbench;2.99192;2.371689;1.099976;0;-8.742278E-08;0;1;"";1;1;1
+dvergrprops_wood_beam;BuildingWorkbench;2.99192;2.371689;2.099976;0;-8.742278E-08;0;1;"";1;1;1
+dvergrprops_wood_beam;BuildingWorkbench;2.99192;2.371689;3.099976;0;-8.742278E-08;0;1;"";1;1;1
+dvergrprops_wood_beam;BuildingWorkbench;2.99192;2.371689;4.099976;0;-8.742278E-08;0;1;"";1;1;1
+dvergrprops_wood_beam;BuildingWorkbench;2.99192;2.371689;5.099976;0;-8.742278E-08;0;1;"";1;1;1
+dvergrprops_wood_beam;BuildingWorkbench;2.99192;2.371689;6.099976;0;-8.742278E-08;0;1;"";1;1;1
+dvergrprops_wood_pole;BuildingWorkbench;0;4;0;0;-8.742278E-08;0;1;"";1;1;1
+dvergrprops_wood_pole;BuildingWorkbench;0.1000023;4;6.100006;0;-8.742278E-08;0;1;"";1;1;1
+dvergrprops_wood_pole;BuildingWorkbench;5.900002;4;6.100006;0;-8.742278E-08;0;1;"";1;1;1
+dvergrprops_wood_pole;BuildingWorkbench;6;4;0;0;-8.742278E-08;0;1;"";1;1;1
