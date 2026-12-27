@@ -7,14 +7,21 @@ namespace VikingVillages
 {
 	/// <summary>
 	/// One of a village's own building pieces as it first stood - its prefab, where it stood, which way it faced, and
-	/// how much wood it takes to build
+	/// how much wood it takes to build - and the skin that makes it one of Dvergr Build Pieces' pieces, or 0 (see
+	/// DvergrPiecesLink)
 	/// </summary>
 	internal struct PieceRecord
 	{
 		public int Prefab;
+		public int Skin;
 		public Vector3 Position;
 		public Quaternion Rotation;
 		public int Wood;
+
+		/// <summary>
+		/// Gets a number shared by every record of the same piece, told apart by both its prefab and its skin
+		/// </summary>
+		public int Kind => (Skin == 0) ? Prefab : unchecked(Prefab * 397 ^ Skin);
 	}
 
 	/// <summary>
@@ -49,7 +56,7 @@ namespace VikingVillages
 		/// The version of how the pieces are written and which are noted, which a reader skips pieces written another
 		/// way by
 		/// </summary>
-		private const int FormatVersion = 4;
+		private const int FormatVersion = 5;
 
 		/// <summary>
 		/// How far from where a piece stood one of its prefab can stand and still be it, in meters
@@ -71,9 +78,9 @@ namespace VikingVillages
 		private const float AngleScale = 65536f / 360f;
 
 		/// <summary>
-		/// The wood each prefab takes to build, or -1 for a prefab that isn't a building piece
+		/// The wood each prefab takes to build, by its hash and skin, or -1 for a prefab that isn't a building piece
 		/// </summary>
-		private static readonly Dictionary<int, int> woodByPrefab = new Dictionary<int, int>();
+		private static readonly Dictionary<(int, int), int> woodByPrefab = new Dictionary<(int, int), int>();
 
 		/// <summary>
 		/// A generator's pieces as last read - the bytes they were read from, and the array last seen to hold the same
@@ -249,12 +256,13 @@ namespace VikingVillages
 		private const float WornMaxAge = 6f;
 
 		/// <summary>
-		/// A noted piece as it's written - its prefab, where it stood, its angles in degrees and the wood it takes to
-		/// build
+		/// A noted piece as it's written - its prefab and skin, where it stood, its angles in degrees and the wood it takes
+		/// to build
 		/// </summary>
 		internal struct WrittenPiece
 		{
 			public int Prefab;
+			public int Skin;
 			public Vector3 Position;
 			public Vector3 Angles;
 			public int Wood;
@@ -297,7 +305,8 @@ namespace VikingVillages
 			List<PieceRecord> records = new List<PieceRecord>();
 			foreach (ZDO zdo in zdos)
 			{
-				int wood = WoodCost(zdo.GetPrefab());
+				int skin = DvergrPiecesLink.SkinOf(zdo);
+				int wood = WoodCost(zdo.GetPrefab(), skin);
 				// The village's fire is noted on its own, since it's built back as the village's (see Village.FireRecord).
 				// A piece just taken down, like a signpost swapped for a sign, stays among the ZDOs until the game sends
 				// its removal on, and isn't noted
@@ -312,6 +321,7 @@ namespace VikingVillages
 				}
 				PieceRecord record = new PieceRecord();
 				record.Prefab = zdo.GetPrefab();
+				record.Skin = skin;
 				record.Position = position;
 				record.Rotation = zdo.GetRotation();
 				record.Wood = wood;
@@ -471,15 +481,30 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Checks whether the vikings build a noted piece of a prefab back once it's gone - a building piece (see
-		/// WoodCost), but not a pile of wood (see IsWoodPile) or a Plains feast, which those delivering a city's food set
-		/// out (see CityFeasts)
+		/// Checks whether the vikings build a noted piece back once it's gone - a building piece (see WoodCost), but not a
+		/// pile of wood (see IsWoodPile) or a Plains feast, which those delivering a city's food set out (see CityFeasts)
 		/// </summary>
-		/// <param name="prefab">The prefab's hash</param>
+		/// <param name="record">The piece</param>
 		/// <returns>True when they do</returns>
-		private static bool BuiltBack(int prefab)
+		private static bool BuiltBack(PieceRecord record)
 		{
-			return(!IsWoodPile(prefab) && prefab != plainsFeast && WoodCost(prefab) >= 0);
+			return(!IsWoodPile(record.Prefab) && record.Prefab != plainsFeast && WoodCost(record.Prefab, record.Skin) >= 0);
+		}
+
+		/// <summary>
+		/// Names a noted piece - its prefab's name, or its own when it's one of Dvergr Build Pieces' pieces
+		/// </summary>
+		/// <param name="record">The piece</param>
+		/// <returns>The name, or null when it isn't known</returns>
+		internal static string NameOf(PieceRecord record)
+		{
+			string name = DvergrPiecesLink.NameOf(record.Prefab, record.Skin);
+			if (name != null)
+			{
+				return(name);
+			}
+			GameObject prefab = ((ZNetScene.instance != null) ? ZNetScene.instance.GetPrefab(record.Prefab) : null);
+			return((prefab != null) ? prefab.name : null);
 		}
 
 		/// <summary>
@@ -801,7 +826,7 @@ namespace VikingVillages
 				int i = scan.Next;
 				scan.Next++;
 				PieceRecord record = records[i];
-				if (!BuiltBack(record.Prefab))
+				if (!BuiltBack(record))
 				{
 					continue;
 				}
@@ -987,8 +1012,7 @@ namespace VikingVillages
 			{
 				return;
 			}
-			GameObject prefab = ((ZNetScene.instance != null) ? ZNetScene.instance.GetPrefab(record.Prefab) : null);
-			string name = ((prefab != null) ? prefab.name : "an unknown piece " + record.Prefab);
+			string name = NameOf(record) ?? "an unknown piece " + record.Prefab;
 			TestLog.Count("Noted pieces found missing", name);
 			if ((TestLog.On || Player.m_debugMode) && ZoneSystem.instance != null)
 			{
@@ -1198,7 +1222,7 @@ namespace VikingVillages
 			foreach (ZDO zdo in zdos)
 			{
 				int prefab = zdo.GetPrefab();
-				if (WoodCost(prefab) >= 0)
+				if (WoodCost(prefab) >= 0 || DvergrPiecesLink.SkinOf(zdo) != 0)
 				{
 					standing.Add(prefab, zdo.GetPosition());
 				}
@@ -1316,7 +1340,8 @@ namespace VikingVillages
 		/// Builds a village's missing piece back where it stood, as a piece no player built, with its place effect - a
 		/// sign saying what the one there said (see VillageSigns.Restore), the village's portal and its sign as they were (see VillagePortals.Restore), a
 		/// piece of a city's gates marked as one again (see CityGates.Restore), a city's chest given back what it's for
-		/// (see CityChests.Restore), and a portal of its Player House named again (see CityPlayerHouse.RestorePortal). A fence
+		/// (see CityChests.Restore), a portal of its Player House named again (see CityPlayerHouse.RestorePortal), and one
+		/// of Dvergr Build Pieces' pieces marked as one again (see DvergrPiecesLink.Create). A fence
 		/// section or beehive nothing holds up where it stood is lowered onto the ground the way a farm's are as it's put
 		/// right (see VillageSupport.SettlesOnGround and VillageSupport.SettleBuiltBack), and one over ground more than
 		/// FenceDropMax down isn't built back. Nor is a piece that would stand wholly under the ground, where nothing holds
@@ -1341,7 +1366,7 @@ namespace VikingVillages
 			{
 				return(false);
 			}
-			GameObject instance = Object.Instantiate(prefab, record.Position, record.Rotation);
+			GameObject instance = DvergrPiecesLink.Create(prefab, record.Skin, record.Position, record.Rotation);
 			WearNTear wear = instance.GetComponent<WearNTear>();
 			if (wear != null && VillageSupport.SettlesOnGround(prefab.name) && !VillageSupport.SettleBuiltBack(wear, out float drop))
 			{
@@ -1879,25 +1904,27 @@ namespace VikingVillages
 		/// from the village's chests and its hidden store (see PieceCosts). A cart or a ship isn't a building piece, since
 		/// it moves - a village's are kept track of on their own (see VillageCarts and VillageShoreBoat) - and nor is
 		/// something that wears with no Piece to build it from, like a fuling camp's lox ribs, which the world puts there
-		/// and no one can build
+		/// and no one can build. The game's props that Dvergr Build Pieces builds, like its large beams, have no Piece in
+		/// the game, but are building pieces once they're marked with a skin
 		/// </summary>
 		/// <param name="prefab">The prefab's hash</param>
+		/// <param name="skin">The Dvergr Build Pieces skin it's built with, or 0 for none</param>
 		/// <returns>The wood, 0 when it takes none, or -1 when it isn't a building piece</returns>
-		public static int WoodCost(int prefab)
+		public static int WoodCost(int prefab, int skin = 0)
 		{
-			if (woodByPrefab.TryGetValue(prefab, out int wood))
+			if (woodByPrefab.TryGetValue((prefab, skin), out int wood))
 			{
 				return(wood);
 			}
 			GameObject asset = ((ZNetScene.instance != null) ? ZNetScene.instance.GetPrefab(prefab) : null);
 			wood = -1;
-			if (asset != null && asset.GetComponent<WearNTear>() != null && asset.GetComponent<Piece>() != null && asset.GetComponent<Vagon>() == null && asset.GetComponent<Ship>() == null)
+			if (asset != null && (DvergrPiecesLink.CostOf(prefab, skin) != null || (asset.GetComponent<WearNTear>() != null && asset.GetComponent<Piece>() != null && asset.GetComponent<Vagon>() == null && asset.GetComponent<Ship>() == null)))
 			{
-				wood = PieceCosts.WoodOf(prefab);
+				wood = PieceCosts.WoodOf(prefab, skin);
 			}
 			if (asset != null)
 			{
-				woodByPrefab[prefab] = wood;
+				woodByPrefab[(prefab, skin)] = wood;
 			}
 			return(wood);
 		}
@@ -1915,6 +1942,7 @@ namespace VikingVillages
 			{
 				WrittenPiece piece = new WrittenPiece();
 				piece.Prefab = record.Prefab;
+				piece.Skin = record.Skin;
 				piece.Position = record.Position;
 				piece.Angles = record.Rotation.eulerAngles;
 				piece.Wood = record.Wood;
@@ -1938,9 +1966,10 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Writes a village's pieces, uncompressed - FormatVersion and the origin, each prefab and its wood once, then
-		/// each piece by its prefab's place in that list, its position from the origin in centimeters and its angles in
-		/// 65536ths of a turn - leaving out the pieces out of reach of the origin (see InReach), whose positions don't fit
+		/// Writes a village's pieces, uncompressed - FormatVersion and the origin, each prefab with each skin and its wood
+		/// once, then each piece by its prefab's place in that list, its position from the origin in centimeters and its
+		/// angles in 65536ths of a turn - leaving out the pieces out of reach of the origin (see InReach), whose positions
+		/// don't fit
 		/// </summary>
 		/// <param name="origin">Where the generator stands</param>
 		/// <param name="pieces">The pieces</param>
@@ -1949,12 +1978,12 @@ namespace VikingVillages
 		{
 			List<WrittenPiece> kept = pieces.FindAll((WrittenPiece piece) => InReach(origin, piece.Position));
 			List<WrittenPiece> palette = new List<WrittenPiece>();
-			Dictionary<int, int> paletteIndex = new Dictionary<int, int>();
+			Dictionary<(int, int), int> paletteIndex = new Dictionary<(int, int), int>();
 			foreach (WrittenPiece piece in kept)
 			{
-				if (!paletteIndex.ContainsKey(piece.Prefab))
+				if (!paletteIndex.ContainsKey((piece.Prefab, piece.Skin)))
 				{
-					paletteIndex[piece.Prefab] = palette.Count;
+					paletteIndex[(piece.Prefab, piece.Skin)] = palette.Count;
 					palette.Add(piece);
 				}
 			}
@@ -1965,13 +1994,14 @@ namespace VikingVillages
 			foreach (WrittenPiece entry in palette)
 			{
 				pkg.Write(entry.Prefab);
+				pkg.Write(entry.Skin);
 				pkg.Write(entry.Wood);
 			}
 			pkg.Write(kept.Count);
 			foreach (WrittenPiece piece in kept)
 			{
 				Vector3 offset = (piece.Position - origin) * PositionScale;
-				pkg.Write((ushort)paletteIndex[piece.Prefab]);
+				pkg.Write((ushort)paletteIndex[(piece.Prefab, piece.Skin)]);
 				pkg.Write((short)Mathf.RoundToInt(offset.x));
 				pkg.Write((short)Mathf.RoundToInt(offset.y));
 				pkg.Write((short)Mathf.RoundToInt(offset.z));
@@ -2040,6 +2070,7 @@ namespace VikingVillages
 				{
 					PieceRecord record = new PieceRecord();
 					record.Prefab = piece.Prefab;
+					record.Skin = piece.Skin;
 					record.Wood = piece.Wood;
 					record.Position = piece.Position;
 					record.Rotation = Quaternion.Euler(piece.Angles);
@@ -2073,10 +2104,12 @@ namespace VikingVillages
 			Vector3 origin = pkg.ReadVector3();
 			int paletteCount = pkg.ReadInt();
 			int[] prefabs = new int[paletteCount];
+			int[] skins = new int[paletteCount];
 			int[] woods = new int[paletteCount];
 			for (int i = 0; i < paletteCount; i++)
 			{
 				prefabs[i] = pkg.ReadInt();
+				skins[i] = pkg.ReadInt();
 				woods[i] = pkg.ReadInt();
 			}
 			int count = pkg.ReadInt();
@@ -2087,6 +2120,7 @@ namespace VikingVillages
 				Vector3 angles = new Vector3(pkg.ReadUShort(), pkg.ReadUShort(), pkg.ReadUShort()) / AngleScale;
 				WrittenPiece piece = new WrittenPiece();
 				piece.Prefab = prefabs[index];
+				piece.Skin = skins[index];
 				piece.Wood = woods[index];
 				piece.Position = origin + offset;
 				piece.Angles = angles;

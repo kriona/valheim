@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
+using Kriona.Shared;
 using Kriona.Vikings;
 using UnityEngine;
 
@@ -751,6 +752,23 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Finds what a blueprint's piece is built from - the game's prefab, or Dvergr Build Pieces' piece when the game has
+		/// none by that name or has it as a prop no hammer builds
+		/// </summary>
+		/// <param name="prefabName">The piece's name in the blueprint</param>
+		/// <returns>The prefab, for Place, or null when there's none</returns>
+		internal static GameObject PieceFor(string prefabName)
+		{
+			GameObject prefab = ZNetScene.instance.GetPrefab(prefabName);
+			if (prefab != null && prefab.GetComponent<Piece>() != null)
+			{
+				return(prefab);
+			}
+			GameObject dvergr = DvergrPiecesLink.PieceFor(prefabName);
+			return((dvergr != null) ? dvergr : prefab);
+		}
+
+		/// <summary>
 		/// Finds the prefab of each of a design's pieces, leaving out those the game doesn't have or that aren't
 		/// building pieces, works out which way its doors face and which side its beehives are on, and notes its fires,
 		/// whether each stands on a floor, its crafting stations and their upgrades
@@ -769,7 +787,7 @@ namespace VikingVillages
 			List<Part> floors = design.Parts.FindAll((Part part) => BlueprintPlan.IsFloor(part.Prefab));
 			foreach (Part part in design.Parts)
 			{
-				GameObject prefab = ZNetScene.instance.GetPrefab(part.Prefab);
+				GameObject prefab = PieceFor(part.Prefab);
 				if (prefab == null)
 				{
 					unknown[part.Prefab] = (unknown.TryGetValue(part.Prefab, out int count) ? count : 0) + 1;
@@ -996,17 +1014,25 @@ namespace VikingVillages
 					spot.y = BlueprintPlan.FireHeight(VillageLayout.GroundHeight(spot));
 				}
 				GameObject prefab = ((part.Prefab == BlueprintPlan.RandomAdornment && adornment != null) ? adornment : part.Resolved);
-				GameObject piece = Place(prefab, spot, rotation * part.Rotation, mode);
-				ZNetView view = piece.GetComponent<ZNetView>();
-				if (groundFire && view != null && view.GetZDO() != null)
+				foreach (GameObject piece in Place(prefab, spot, rotation * part.Rotation))
 				{
-					view.GetZDO().Set(GroundFireKey, true);
-				}
-				// The generation is in its ghost window, so the piece's ZDO is saved and the object can go, the same as
-				// the generator's own rooms
-				if (mode == ZoneSystem.SpawnMode.Ghost)
-				{
-					Object.Destroy(piece);
+					ZNetView view = piece.GetComponent<ZNetView>();
+					ZDO zdo = ((view != null) ? view.GetZDO() : null);
+					if (groundFire && zdo != null)
+					{
+						zdo.Set(GroundFireKey, true);
+					}
+					// The generation is in its ghost window, so the piece's ZDO is saved and the object can go, the same as
+					// the generator's own rooms - one of Dvergr Build Pieces' pieces is made from its ZDO, which the game
+					// lists as loaded even then, so it's taken off the list
+					if (mode == ZoneSystem.SpawnMode.Ghost)
+					{
+						if (zdo != null)
+						{
+							ZNetScene.instance.m_instances.Remove(zdo);
+						}
+						Object.Destroy(piece);
+					}
 				}
 			}
 			return(UpgradesToBuild(leftOut, keptUpgrades, position, rotation, biome));
@@ -1016,21 +1042,38 @@ namespace VikingVillages
 		/// Builds one of a design's pieces, new and undamaged, as the village's own, filled with fuel when it burns any
 		/// (see VillageRecords.MarkBuilt) - left for the caller to take away in a ghost placement, once it's done with it
 		/// </summary>
-		/// <param name="prefab">The piece's prefab</param>
+		/// <param name="prefab">The piece's prefab, or Dvergr Build Pieces' piece (see PieceFor)</param>
 		/// <param name="spot">Where it stands</param>
 		/// <param name="turn">How it's turned</param>
-		/// <param name="mode">How the farm is being placed</param>
-		/// <returns>The piece</returns>
-		internal static GameObject Place(GameObject prefab, Vector3 spot, Quaternion turn, ZoneSystem.SpawnMode mode)
+		/// <returns>The piece, both halves of one of Dvergr Build Pieces' curved walls, or none when that mod couldn't
+		/// place it</returns>
+		internal static GameObject[] Place(GameObject prefab, Vector3 spot, Quaternion turn)
 		{
-			GameObject piece = Object.Instantiate(prefab, spot, turn);
+			GameObject[] pieces = ((ZNetScene.instance.GetPrefab(prefab.name) != null) ? new[] { Object.Instantiate(prefab, spot, turn) } : DvergrPiecesLink.Place(prefab.name, spot, turn));
+			if (pieces == null)
+			{
+				Plugin.Log.LogWarning("Dvergr Build Pieces couldn't place " + prefab.name + " at " + Coords.Of(spot, "F1"));
+				return(new GameObject[0]);
+			}
+			foreach (GameObject piece in pieces)
+			{
+				MarkPlaced(piece);
+			}
+			return(pieces);
+		}
+
+		/// <summary>
+		/// Marks a piece just placed as the village's own, filled with fuel when it burns any, and clear of snow
+		/// </summary>
+		/// <param name="piece">The piece</param>
+		private static void MarkPlaced(GameObject piece)
+		{
 			VillageRecords.MarkBuilt(piece);
 			ZNetView view = piece.GetComponent<ZNetView>();
 			if (view != null && view.GetZDO() != null && piece.GetComponent<WearNTear>() != null)
 			{
 				view.GetZDO().Set(ZDOVars.s_preSnow, true);
 			}
-			return(piece);
 		}
 
 		/// <summary>

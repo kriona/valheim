@@ -1171,17 +1171,28 @@ namespace VikingVillages
 			{
 				return;
 			}
-			GameObject instance = Object.Instantiate(prefab, position, item.Rotation);
-			VillageRecords.MarkBuilt(instance);
+			foreach (GameObject instance in VillageBlueprints.Place(prefab, position, item.Rotation))
+			{
+				Furnish(plan, item, city, anchor, scheme, instance);
+			}
+		}
+
+		/// <summary>
+		/// Gives a piece just built for a city what Build says it has - its text, colors, stock and marks
+		/// </summary>
+		/// <param name="plan">The city's plan</param>
+		/// <param name="item">The item it was built for</param>
+		/// <param name="city">The city's anchor's ZDO</param>
+		/// <param name="anchor">Where the city's anchor stands</param>
+		/// <param name="scheme">The city's color scheme</param>
+		/// <param name="instance">The piece</param>
+		private static void Furnish(CityPlan plan, CityPlan.Item item, ZDO city, Vector3 anchor, CityColors.Scheme scheme, GameObject instance)
+		{
 			ZNetView view = instance.GetComponent<ZNetView>();
 			ZDO zdo = ((view != null) ? view.GetZDO() : null);
 			if (zdo == null)
 			{
 				return;
-			}
-			if (instance.GetComponent<WearNTear>() != null)
-			{
-				zdo.Set(ZDOVars.s_preSnow, true);
 			}
 			CityFeasts.Mark(instance);
 			CityColors.Tint(instance, zdo, scheme);

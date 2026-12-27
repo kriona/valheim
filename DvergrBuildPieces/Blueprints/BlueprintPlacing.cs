@@ -72,13 +72,66 @@ namespace DvergrBuildPieces
 				// It's destroyed only at the end of the frame, and nothing may rest on it until then
 				view.gameObject.SetActive(false);
 				Object.Destroy(view.gameObject);
-				GameObject made = ZNetScene.instance.CreateObject(zdo);
-				WearNTear wear = ((made != null) ? made.GetComponent<WearNTear>() : null);
-				if (wear != null)
-				{
-					wear.OnPlaced();
-				}
+				Create(zdo);
 			}
+		}
+
+		/// <summary>
+		/// Places a Dvergr piece as the game's piece at once, with a curved wall's second half beside it, for another mod
+		/// (see Link.Place)
+		/// </summary>
+		/// <param name="kind">The piece</param>
+		/// <param name="position">Where it stands</param>
+		/// <param name="rotation">How it's turned</param>
+		/// <returns>What was placed, or null when the game's piece couldn't be made</returns>
+		public static GameObject[] Place(DvergrPieces.Kind kind, Vector3 position, Quaternion rotation)
+		{
+			GameObject source = ((ZNetScene.instance != null && ZDOMan.instance != null) ? ZNetScene.instance.GetPrefab(kind.Source) : null);
+			ZNetView sourceView = ((source != null) ? source.GetComponent<ZNetView>() : null);
+			if (sourceView == null)
+			{
+				return(null);
+			}
+			// The ZDO is marked before the object is made, so the object is dressed as it wakes, the way it is when it's
+			// loaded (see DvergrPieces.Loaded)
+			int prefab = kind.Source.GetStableHashCode();
+			ZDO zdo = ZDOMan.instance.CreateNewZDO(position, prefab);
+			zdo.Persistent = sourceView.m_persistent;
+			zdo.Type = sourceView.m_type;
+			zdo.Distant = sourceView.m_distant;
+			zdo.SetPrefab(prefab);
+			zdo.SetRotation(rotation);
+			zdo.Set(DvergrPieces.SkinKey, kind.Skin);
+			if (source.GetComponent<Container>() != null)
+			{
+				// A chest marked as having had its default items starts without the Dvergr's loot
+				zdo.Set(ZDOVars.s_addedDefaultItems, true);
+			}
+			GameObject made = Create(zdo);
+			if (made == null)
+			{
+				ZDOMan.instance.DestroyZDO(zdo);
+				return(null);
+			}
+			Piece piece = made.GetComponent<Piece>();
+			GameObject second = ((kind.CurveSide != 0 && piece != null) ? DvergrPieces.PlaceSecondHalf(piece, kind) : null);
+			return((second != null) ? new[] { made, second } : new[] { made });
+		}
+
+		/// <summary>
+		/// Makes a placed piece's object from its ZDO
+		/// </summary>
+		/// <param name="zdo">The ZDO</param>
+		/// <returns>The object, or null when it couldn't be made</returns>
+		private static GameObject Create(ZDO zdo)
+		{
+			GameObject made = ZNetScene.instance.CreateObject(zdo);
+			WearNTear wear = ((made != null) ? made.GetComponent<WearNTear>() : null);
+			if (wear != null)
+			{
+				wear.OnPlaced();
+			}
+			return(made);
 		}
 	}
 }

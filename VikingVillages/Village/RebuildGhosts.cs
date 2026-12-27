@@ -41,11 +41,13 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// A piece waiting to be built back that's shown - its record, how it's drawn, and where in the world
+		/// A piece waiting to be built back that's shown - its record, the hash of the hammer's piece that builds it, how
+		/// it's drawn, and where in the world
 		/// </summary>
 		private class Shown
 		{
 			public PieceRecord Record;
+			public int Piece;
 			public Look Look;
 			public Matrix4x4 World;
 		}
@@ -73,7 +75,7 @@ namespace VikingVillages
 		private static int ghostLayer = -1;
 
 		/// <summary>
-		/// How each prefab is drawn, by prefab hash, and the see-through copy of each material
+		/// How each of the hammer's pieces is drawn, by its name's hash, and the see-through copy of each material
 		/// </summary>
 		private static readonly Dictionary<int, Look> looks = new Dictionary<int, Look>();
 		private static readonly Dictionary<Material, Material> seeThrough = new Dictionary<Material, Material>();
@@ -193,20 +195,26 @@ namespace VikingVillages
 				missingCount += missing.Count;
 				foreach (PieceRecord record in missing)
 				{
-					GameObject prefab = ZNetScene.instance.GetPrefab(record.Prefab);
-					string name = ((prefab != null) ? prefab.name : record.Prefab.ToString());
-					if (!buildable.Contains(record.Prefab))
+					// The hammer places a curved wall's second half along with the first, whose copy shows the whole wall
+					if (DvergrPiecesLink.IsSecondHalf(record.Prefab, record.Skin))
+					{
+						continue;
+					}
+					string name = VillageRecords.NameOf(record) ?? record.Prefab.ToString();
+					int piece = name.GetStableHashCode();
+					GameObject prefab = VillageBlueprints.PieceFor(name);
+					if (prefab == null || !buildable.Contains(piece))
 					{
 						notBuildable.Add(name);
 						continue;
 					}
-					Look look = LookOf(record.Prefab);
-					if (look == null || look.Parts.Count == 0)
+					Look look = LookOf(prefab);
+					if (look.Parts.Count == 0)
 					{
 						nothingToDraw.Add(name);
 						continue;
 					}
-					shown.Add(new Shown { Record = record, Look = look, World = Matrix4x4.TRS(record.Position, record.Rotation, prefab.transform.localScale) });
+					shown.Add(new Shown { Record = record, Piece = piece, Look = look, World = Matrix4x4.TRS(record.Position, record.Rotation, prefab.transform.localScale) });
 				}
 			}
 			LogShown(missingCount, notBuildable, nothingToDraw);
@@ -262,7 +270,7 @@ namespace VikingVillages
 				foreach (Shown piece in shown)
 				{
 					float distance = Vector3.Distance(piece.Record.Position, ghost.transform.position);
-					if (piece.Record.Prefab == prefab && distance <= nearest)
+					if (piece.Piece == prefab && distance <= nearest)
 					{
 						target = piece;
 						nearest = distance;
@@ -326,7 +334,7 @@ namespace VikingVillages
 			float bestDistance = -1f;
 			foreach (Shown piece in shown)
 			{
-				if (piece.Record.Prefab != prefab || !piece.Look.HasBox)
+				if (piece.Piece != prefab || !piece.Look.HasBox)
 				{
 					continue;
 				}
@@ -367,21 +375,17 @@ namespace VikingVillages
 		/// its worn and broken looks, all but the nearest look of a part with several by distance, what's hidden in the
 		/// prefab and snow, which the game lays on a piece itself
 		/// </summary>
-		/// <param name="prefab">The prefab, by hash</param>
-		/// <returns>How it's drawn, or null when there's no such prefab</returns>
-		private static Look LookOf(int prefab)
+		/// <param name="root">The prefab</param>
+		/// <returns>How it's drawn</returns>
+		private static Look LookOf(GameObject root)
 		{
-			if (looks.TryGetValue(prefab, out Look found))
+			int hash = root.name.GetStableHashCode();
+			if (looks.TryGetValue(hash, out Look found))
 			{
 				return(found);
 			}
-			GameObject root = ZNetScene.instance.GetPrefab(prefab);
-			if (root == null)
-			{
-				return(null);
-			}
 			found = new Look();
-			looks[prefab] = found;
+			looks[hash] = found;
 			HashSet<Renderer> farther = new HashSet<Renderer>();
 			foreach (LODGroup group in root.GetComponentsInChildren<LODGroup>(true))
 			{

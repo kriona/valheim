@@ -1188,7 +1188,8 @@ namespace DvergrBuildPieces
 		/// </summary>
 		/// <param name="piece">The first half, just placed</param>
 		/// <param name="kind">The curved wall</param>
-		internal static void PlaceSecondHalf(Piece piece, Kind kind)
+		/// <returns>The second half, or null when it couldn't be placed</returns>
+		internal static GameObject PlaceSecondHalf(Piece piece, Kind kind)
 		{
 			GameObject second = CurvedWall.PlacePartner(piece, ZNetScene.instance.GetPrefab(kind.SourceHash), kind.Arc, kind.CurveSide);
 			if (second != null)
@@ -1199,6 +1200,7 @@ namespace DvergrBuildPieces
 					Dress(second, kind, -1);
 				}
 			}
+			return(second);
 		}
 
 		/// <summary>
@@ -1400,10 +1402,6 @@ namespace DvergrBuildPieces
 		/// meshes as the game has them while it's dressed, so the planks are laid at the game's scale, then pushed out
 		/// again (see PieceDepth.Reshaped)
 		/// </summary>
-		/// <remarks>
-		/// Each half of a curved wall is one of the game's walls, so it costs what the Dvergr wall drawn over that wall
-		/// costs, or in the game's wood, what that wall costs
-		/// </remarks>
 		/// <param name="gameObject">The game's piece</param>
 		/// <param name="kind">The Dvergr piece it is</param>
 		/// <param name="mirror">For a curved wall, +1 for its first half and -1 for its second</param>
@@ -1415,20 +1413,10 @@ namespace DvergrBuildPieces
 			}
 			Piece dressed = kind.Prefab.GetComponent<Piece>();
 			CurvedWall.Part curve = null;
-			Piece.Requirement[] cost = dressed.m_resources;
+			Piece.Requirement[] cost = CostOf(kind, gameObject.GetComponent<Piece>());
 			if (kind.CurveSide != 0)
 			{
 				curve = new CurvedWall.Part { Arc = kind.Arc, Side = kind.CurveSide, Mirror = mirror, Beam = kind.Beam, Town = kind.Town };
-				Kind straight = (kind.Wood ? null : BySource(kind.SourceHash, DvergrFloorSkin, out int _));
-				Piece wall = gameObject.GetComponent<Piece>();
-				if (straight != null)
-				{
-					cost = straight.Prefab.GetComponent<Piece>().m_resources;
-				}
-				else if (kind.Wood && wall != null)
-				{
-					cost = wall.m_resources;
-				}
 			}
 			PieceDepth.Reshaping(gameObject);
 			Material material = (kind.Wood ? null : LookOf(kind).Planks);
@@ -1441,6 +1429,33 @@ namespace DvergrBuildPieces
 				skin.Strengthen(sourceWear.m_health, kind.Health, kind.Support);
 			}
 			PieceDepth.Reshaped(gameObject);
+		}
+
+		/// <summary>
+		/// Gets what a placed Dvergr piece costs
+		/// </summary>
+		/// <remarks>
+		/// Each half of a curved wall is one of the game's walls, so it costs what the Dvergr wall drawn over that wall
+		/// costs, or in the game's wood, what that wall costs
+		/// </remarks>
+		/// <param name="kind">The Dvergr piece, whose copy has been made</param>
+		/// <param name="placed">The game's piece placed for it, or null when it has none</param>
+		/// <returns>What it costs</returns>
+		internal static Piece.Requirement[] CostOf(Kind kind, Piece placed)
+		{
+			if (kind.CurveSide != 0)
+			{
+				Kind uncurved = (kind.Wood ? null : BySource(kind.SourceHash, DvergrFloorSkin, out int _));
+				if (uncurved != null)
+				{
+					return(uncurved.Prefab.GetComponent<Piece>().m_resources);
+				}
+				if (kind.Wood && placed != null)
+				{
+					return(placed.m_resources);
+				}
+			}
+			return(kind.Prefab.GetComponent<Piece>().m_resources);
 		}
 
 		/// <summary>
@@ -1481,7 +1496,7 @@ namespace DvergrBuildPieces
 		/// <param name="skin">The skin its ZDO is marked with</param>
 		/// <param name="mirror">Set to -1 when it's a curved wall's second half, and +1 otherwise</param>
 		/// <returns>The piece, or null when it's not one of the game's wood pieces it draws over</returns>
-		private static Kind BySource(int prefabHash, int skin, out int mirror)
+		internal static Kind BySource(int prefabHash, int skin, out int mirror)
 		{
 			mirror = 1;
 			foreach (Kind kind in kinds)

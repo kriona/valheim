@@ -263,12 +263,12 @@ namespace VikingVillages
 					mills.Add(part);
 					continue;
 				}
-				VillageBlueprints.Place(part.Resolved, origin + turn * part.Position, turn * part.Rotation, ZoneSystem.SpawnMode.Full);
+				VillageBlueprints.Place(part.Resolved, origin + turn * part.Position, turn * part.Rotation);
 			}
 			Physics.SyncTransforms();
 			foreach (VillageBlueprints.Part part in mills)
 			{
-				GameObject mill = VillageBlueprints.Place(part.Resolved, origin + turn * part.Position, turn * part.Rotation, ZoneSystem.SpawnMode.Full);
+				GameObject mill = VillageBlueprints.Place(part.Resolved, origin + turn * part.Position, turn * part.Rotation)[0];
 				if (part == mills[0])
 				{
 					generator.Set(MillAtKey, mill.transform.position);

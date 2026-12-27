@@ -89,8 +89,8 @@ namespace VikingVillages
 			{
 				record = missing;
 				isFire = fire;
-				needs = PieceCosts.OthersOf(missing.Prefab);
-				bossDrops = PieceCosts.BossDropsOf(missing.Prefab);
+				needs = PieceCosts.OthersOf(missing.Prefab, missing.Skin);
+				bossDrops = PieceCosts.BossDropsOf(missing.Prefab, missing.Skin);
 				fetch = new CraftFetch(owner, true);
 				work = new HammerWork(owner, RebuildSwings);
 				penFence = (owner.village != null && owner.PenOf(missing) != null);

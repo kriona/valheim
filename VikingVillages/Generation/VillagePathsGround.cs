@@ -333,10 +333,10 @@ namespace VikingVillages
 			foreach (VillageBlueprints.Part part in design.Parts)
 			{
 				Vector3 at = spot + turn * part.Position;
-				GameObject piece = VillageBlueprints.Place(part.Resolved, (part.IsFire ? FireOnGround(at) : at), turn * part.Rotation, ZoneSystem.SpawnMode.Full);
+				GameObject[] pieces = VillageBlueprints.Place(part.Resolved, (part.IsFire ? FireOnGround(at) : at), turn * part.Rotation);
 				if (part.IsFire)
 				{
-					MarkBonfire(piece);
+					MarkBonfire(pieces[0]);
 				}
 			}
 			Plugin.Log.LogInfo("Built the bonfire " + design.Name + " (" + design.Biome + "/" + design.File + ") at " + Coords.Of(spot, "F1") + (flatten ? " on ground flattened for it" : ""));

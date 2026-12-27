@@ -370,20 +370,31 @@ namespace DvergrBuildPieces
 		}
 
 		/// <summary>
-		/// Checks whether a loaded object is a prop built by a player, with any mod - the game's prop with a creator. One
-		/// that comes in both woods is taken as the one its own look is closer to
+		/// Checks whether a loaded object is a prop built by a player, with any mod - the game's prop with a creator
 		/// </summary>
 		/// <param name="zdo">The object's ZDO</param>
 		/// <param name="kinds">The pieces</param>
 		/// <returns>The prop, or null when it's not one built by a player</returns>
 		public static DvergrPieces.Kind Built(ZDO zdo, IEnumerable<DvergrPieces.Kind> kinds)
 		{
-			int prefab = zdo.GetPrefab();
+			DvergrPieces.Kind kind = Of(zdo.GetPrefab(), kinds);
+			return((kind != null && zdo.GetLong(ZDOVars.s_creator) != 0L) ? kind : null);
+		}
+
+		/// <summary>
+		/// Finds the piece the game's prop is built as when nothing marks which. One that comes in both woods is taken as
+		/// the one its own look is closer to
+		/// </summary>
+		/// <param name="prefab">The prop's prefab hash</param>
+		/// <param name="kinds">The pieces</param>
+		/// <returns>The prop's piece, or null when it has none</returns>
+		internal static DvergrPieces.Kind Of(int prefab, IEnumerable<DvergrPieces.Kind> kinds)
+		{
 			foreach (DvergrPieces.Kind kind in kinds)
 			{
 				if (kind.Prop != null && kind.SourceHash == prefab && kind.Prefab != null && (!kind.Prop.BothWoods || kind.Town == kind.Prop.LooksTown))
 				{
-					return((zdo.GetLong(ZDOVars.s_creator) != 0L) ? kind : null);
+					return(kind);
 				}
 			}
 			return(null);

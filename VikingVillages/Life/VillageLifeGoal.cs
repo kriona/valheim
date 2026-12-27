@@ -329,12 +329,12 @@ namespace VikingVillages
 			List<KeyValuePair<int, List<KeyValuePair<string, int>>>> pieces = new List<KeyValuePair<int, List<KeyValuePair<string, int>>>>();
 			foreach (PieceRecord record in missing)
 			{
-				if (!needsOf.TryGetValue(record.Prefab, out List<KeyValuePair<string, int>> needs))
+				if (!needsOf.TryGetValue(record.Kind, out List<KeyValuePair<string, int>> needs))
 				{
-					needs = BuildNeeds(record.Prefab);
-					needsOf[record.Prefab] = needs;
+					needs = BuildNeeds(PieceCosts.Of(record.Prefab, record.Skin));
+					needsOf[record.Kind] = needs;
 				}
-				pieces.Add(new KeyValuePair<int, List<KeyValuePair<string, int>>>(record.Prefab, needs));
+				pieces.Add(new KeyValuePair<int, List<KeyValuePair<string, int>>>(record.Kind, needs));
 			}
 			int index = PlanRebuild(book, holdings, pieces, out PlanStep step);
 			if (index < 0)
@@ -353,8 +353,8 @@ namespace VikingVillages
 		/// </summary>
 		/// <param name="book">Every way to get each item</param>
 		/// <param name="holdings">What the village has to build with, taken from</param>
-		/// <param name="pieces">Each missing piece's prefab hash and what it takes besides its wood, in the order they're
-		/// built back</param>
+		/// <param name="pieces">Each missing piece's kind (see PieceRecord.Kind) and what it takes besides its wood, in the
+		/// order they're built back</param>
 		/// <param name="step">Set to the next step toward the piece picked, or null</param>
 		/// <returns>The index of the piece picked, or -1 for none</returns>
 		internal static int PlanRebuild(ResourceBook book, VillageHoldings holdings, List<KeyValuePair<int, List<KeyValuePair<string, int>>>> pieces, out PlanStep step)
@@ -428,12 +428,12 @@ namespace VikingVillages
 		/// Gets what a piece takes to build besides its wood - the rest of what it's built from and its boss drops (see
 		/// PieceCosts)
 		/// </summary>
-		/// <param name="prefab">The piece's prefab hash</param>
+		/// <param name="cost">All the piece takes, each item's prefab name and how many</param>
 		/// <returns>Each item's prefab name and how many, empty for none</returns>
-		private static List<KeyValuePair<string, int>> BuildNeeds(int prefab)
+		private static List<KeyValuePair<string, int>> BuildNeeds(List<KeyValuePair<string, int>> cost)
 		{
-			List<KeyValuePair<string, int>> needs = PieceCosts.OthersOf(prefab);
-			needs.AddRange(PieceCosts.BossDropsOf(prefab));
+			List<KeyValuePair<string, int>> needs = PieceCosts.Others(cost);
+			needs.AddRange(PieceCosts.BossDrops(cost));
 			return(needs);
 		}
 
@@ -943,7 +943,7 @@ namespace VikingVillages
 			if (prefab.StartsWith(BuildGoalPrefix))
 			{
 				GoalCandidate build = new GoalCandidate { Prefab = prefab, Quality = 1 };
-				build.Needs.AddRange(BuildNeeds(prefab.Substring(BuildGoalPrefix.Length).GetStableHashCode()));
+				build.Needs.AddRange(BuildNeeds(PieceCosts.Of(prefab.Substring(BuildGoalPrefix.Length))));
 				return((build.Needs.Count > 0) ? build : null);
 			}
 			if (prefab == ButcherKnifePrefab)

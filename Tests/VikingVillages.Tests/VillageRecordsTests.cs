@@ -95,6 +95,41 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that Dvergr Build Pieces' pieces read back with their skins, and one of the game's prefabs with 2 skins
+		/// keeps a wood for each
+		/// </summary>
+		[Fact]
+		public void EachSkinReadsBackWithItsWood()
+		{
+			VillageRecords.WrittenPiece plain = Piece(111, new Vector3(1f, 0f, 0f), Vector3.zero, 4);
+			VillageRecords.WrittenPiece dvergr = Piece(111, new Vector3(2f, 0f, 0f), Vector3.zero, 0);
+			dvergr.Skin = 1;
+			VillageRecords.WrittenPiece half = Piece(111, new Vector3(3f, 0f, 0f), Vector3.zero, 0);
+			half.Skin = 11;
+			List<VillageRecords.WrittenPiece> read = VillageRecords.Decode(VillageRecords.Encode(Vector3.zero, new List<VillageRecords.WrittenPiece> { plain, dvergr, half, plain }));
+			Assert.Equal(new[] { 111, 111, 111, 111 }, read.ConvertAll((VillageRecords.WrittenPiece piece) => piece.Prefab));
+			Assert.Equal(new[] { 0, 1, 11, 0 }, read.ConvertAll((VillageRecords.WrittenPiece piece) => piece.Skin));
+			Assert.Equal(new[] { 4, 0, 0, 4 }, read.ConvertAll((VillageRecords.WrittenPiece piece) => piece.Wood));
+		}
+
+		/// <summary>
+		/// Checks that a piece's kind tells one of Dvergr Build Pieces' pieces from the game's piece it's placed as, and
+		/// is the game's prefab for the rest
+		/// </summary>
+		[Fact]
+		public void KindTellsSkinsApart()
+		{
+			int wall = "woodwall".GetStableHashCode();
+			PieceRecord plain = new PieceRecord { Prefab = wall, Position = Vector3.one };
+			PieceRecord dvergr = new PieceRecord { Prefab = wall, Skin = 1 };
+			PieceRecord half = new PieceRecord { Prefab = wall, Skin = 11 };
+			Assert.Equal(wall, plain.Kind);
+			Assert.NotEqual(plain.Kind, dvergr.Kind);
+			Assert.NotEqual(dvergr.Kind, half.Kind);
+			Assert.Equal(dvergr.Kind, new PieceRecord { Prefab = wall, Skin = 1, Position = Vector3.one }.Kind);
+		}
+
+		/// <summary>
 		/// Checks that pieces as far from the generator as a position can be written, either way on each axis, read back
 		/// where they stood
 		/// </summary>

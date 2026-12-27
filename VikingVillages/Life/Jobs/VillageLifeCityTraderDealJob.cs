@@ -166,11 +166,11 @@ namespace VikingVillages
 			HashSet<int> pieces = new HashSet<int>();
 			foreach (PieceRecord record in VillageRecords.All(village))
 			{
-				if (!pieces.Add(record.Prefab))
+				if (!pieces.Add(record.Kind))
 				{
 					continue;
 				}
-				foreach (KeyValuePair<string, int> cost in PieceCosts.OthersOf(record.Prefab))
+				foreach (KeyValuePair<string, int> cost in PieceCosts.OthersOf(record.Prefab, record.Skin))
 				{
 					ItemDrop.ItemData item = ItemOf(cost.Key);
 					if (item != null && IsTrophy(item))

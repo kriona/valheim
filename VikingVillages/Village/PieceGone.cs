@@ -210,7 +210,7 @@ namespace VikingVillages
 		/// <returns>True when it could</returns>
 		private static bool MayBeNoted(ZDO zdo)
 		{
-			return(VillageRecords.WoodCost(zdo.GetPrefab()) >= 0 && zdo.GetLong(ZDOVars.s_creator, 0L) == 0L);
+			return((VillageRecords.WoodCost(zdo.GetPrefab()) >= 0 || DvergrPiecesLink.SkinOf(zdo) != 0) && zdo.GetLong(ZDOVars.s_creator, 0L) == 0L);
 		}
 
 		/// <summary>

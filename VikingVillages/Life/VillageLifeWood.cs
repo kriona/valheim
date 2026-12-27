@@ -266,14 +266,13 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Names a noted piece's prefab, for the log
+		/// Names a noted piece, for the log and the village's goal (see VillageRecords.NameOf)
 		/// </summary>
 		/// <param name="record">The piece</param>
-		/// <returns>The prefab's name, or "piece" when it isn't known</returns>
+		/// <returns>The name, or "piece" when it isn't known</returns>
 		private static string RecordName(PieceRecord record)
 		{
-			GameObject prefab = ((ZNetScene.instance != null) ? ZNetScene.instance.GetPrefab(record.Prefab) : null);
-			return((prefab != null) ? prefab.name : "piece");
+			return(VillageRecords.NameOf(record) ?? "piece");
 		}
 
 		/// <summary>
@@ -300,7 +299,7 @@ namespace VikingVillages
 		/// <returns>True when it is, or the piece takes nothing besides wood</returns>
 		private bool HasRebuildNeeds(PieceRecord record)
 		{
-			return(HasBuildNeeds(PieceCosts.OthersOf(record.Prefab), PieceCosts.BossDropsOf(record.Prefab)));
+			return(HasBuildNeeds(PieceCosts.OthersOf(record.Prefab, record.Skin), PieceCosts.BossDropsOf(record.Prefab, record.Skin)));
 		}
 
 		/// <summary>
@@ -355,7 +354,7 @@ namespace VikingVillages
 			{
 				return(false);
 			}
-			System.Predicate<PieceRecord> takes = (PieceRecord record) => PieceCosts.OthersOf(record.Prefab).Exists((KeyValuePair<string, int> need) => need.Key == name);
+			System.Predicate<PieceRecord> takes = (PieceRecord record) => PieceCosts.OthersOf(record.Prefab, record.Skin).Exists((KeyValuePair<string, int> need) => need.Key == name);
 			foreach (List<PieceRecord> missing in new[] { MissingSpecial(village), VillageRecords.Missing(village), VillageRecords.MissingInRuins(village) })
 			{
 				int index = missing.FindIndex(takes);
@@ -432,7 +431,7 @@ namespace VikingVillages
 			{
 				foreach (PieceRecord record in missing)
 				{
-					foreach (KeyValuePair<string, int> need in PieceCosts.OthersOf(record.Prefab))
+					foreach (KeyValuePair<string, int> need in PieceCosts.OthersOf(record.Prefab, record.Skin))
 					{
 						items.Add(need.Key);
 					}

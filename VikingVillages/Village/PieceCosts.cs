@@ -16,9 +16,10 @@ namespace VikingVillages
 		public const string WoodItem = "Wood";
 
 		/// <summary>
-		/// What each prefab takes to build, by its hash, worked out as each is first asked for
+		/// What each prefab takes to build, by its hash and its Dvergr Build Pieces skin, worked out as each is first asked
+		/// for
 		/// </summary>
-		private static readonly Dictionary<int, List<KeyValuePair<string, int>>> costs = new Dictionary<int, List<KeyValuePair<string, int>>>();
+		private static readonly Dictionary<(int, int), List<KeyValuePair<string, int>>> costs = new Dictionary<(int, int), List<KeyValuePair<string, int>>>();
 
 		/// <summary>
 		/// The items some piece takes besides wood and boss drops, worked out as one is first asked for (see IsMaterial)
@@ -29,45 +30,52 @@ namespace VikingVillages
 		/// Gets what a prefab takes to build, as a player pays for it
 		/// </summary>
 		/// <param name="prefab">The prefab's hash</param>
+		/// <param name="skin">The Dvergr Build Pieces skin it's built with (see DvergrPiecesLink), or 0 for none</param>
 		/// <returns>Each item's prefab name and how many, empty when it isn't a piece or takes nothing</returns>
-		public static List<KeyValuePair<string, int>> Of(int prefab)
+		public static List<KeyValuePair<string, int>> Of(int prefab, int skin = 0)
 		{
-			if (costs.TryGetValue(prefab, out List<KeyValuePair<string, int>> cost))
+			if (costs.TryGetValue((prefab, skin), out List<KeyValuePair<string, int>> cost))
 			{
 				return(cost);
 			}
 			GameObject asset = ((ZNetScene.instance != null) ? ZNetScene.instance.GetPrefab(prefab) : null);
-			cost = Read((asset != null) ? asset.GetComponent<Piece>() : null);
+			Piece piece = ((asset != null) ? asset.GetComponent<Piece>() : null);
+			cost = Read(DvergrPiecesLink.CostOf(prefab, skin) ?? ((piece != null) ? piece.m_resources : null));
 			if (asset != null)
 			{
-				costs[prefab] = cost;
+				costs[(prefab, skin)] = cost;
 			}
 			return(cost);
 		}
 
 		/// <summary>
-		/// Gets what a prefab takes to build, as a player pays for it
+		/// Gets what a prefab, or one of Dvergr Build Pieces' pieces, takes to build, as a player pays for it - for one of
+		/// that mod's curved walls, what each half takes
 		/// </summary>
-		/// <param name="prefab">The prefab's name</param>
+		/// <param name="name">Its name</param>
 		/// <returns>Each item's prefab name and how many, empty when it isn't a piece or takes nothing</returns>
-		public static List<KeyValuePair<string, int>> Of(string prefab)
+		public static List<KeyValuePair<string, int>> Of(string name)
 		{
-			return(string.IsNullOrEmpty(prefab) ? new List<KeyValuePair<string, int>>() : Of(prefab.GetStableHashCode()));
+			if (string.IsNullOrEmpty(name))
+			{
+				return(new List<KeyValuePair<string, int>>());
+			}
+			return(DvergrPiecesLink.PlacedAs(name, out int prefab, out int skin) ? Of(prefab, skin) : Of(name.GetStableHashCode()));
 		}
 
 		/// <summary>
-		/// Reads what a piece takes to build from its recipe
+		/// Reads what a recipe takes
 		/// </summary>
-		/// <param name="piece">The piece, or null</param>
+		/// <param name="requirements">The recipe, or null</param>
 		/// <returns>Each item's prefab name and how many, empty for none</returns>
-		private static List<KeyValuePair<string, int>> Read(Piece piece)
+		private static List<KeyValuePair<string, int>> Read(Piece.Requirement[] requirements)
 		{
 			List<KeyValuePair<string, int>> cost = new List<KeyValuePair<string, int>>();
-			if (piece == null || piece.m_resources == null)
+			if (requirements == null)
 			{
 				return(cost);
 			}
-			foreach (Piece.Requirement requirement in piece.m_resources)
+			foreach (Piece.Requirement requirement in requirements)
 			{
 				if (requirement.m_resItem != null && requirement.m_amount > 0)
 				{
@@ -81,30 +89,33 @@ namespace VikingVillages
 		/// Gets the wood a prefab takes to build
 		/// </summary>
 		/// <param name="prefab">The prefab's hash</param>
+		/// <param name="skin">Its skin, as Of takes it</param>
 		/// <returns>The wood, 0 when it takes none</returns>
-		public static int WoodOf(int prefab)
+		public static int WoodOf(int prefab, int skin = 0)
 		{
-			return(Wood(Of(prefab)));
+			return(Wood(Of(prefab, skin)));
 		}
 
 		/// <summary>
 		/// Gets what a prefab takes to build besides wood and boss drops, fetched from the village's chests
 		/// </summary>
 		/// <param name="prefab">The prefab's hash</param>
+		/// <param name="skin">Its skin, as Of takes it</param>
 		/// <returns>Each item's prefab name and how many, empty for none</returns>
-		public static List<KeyValuePair<string, int>> OthersOf(int prefab)
+		public static List<KeyValuePair<string, int>> OthersOf(int prefab, int skin = 0)
 		{
-			return(Others(Of(prefab)));
+			return(Others(Of(prefab, skin)));
 		}
 
 		/// <summary>
 		/// Gets the boss drops a prefab takes to build, taken from the village's hidden store (see BossStore)
 		/// </summary>
 		/// <param name="prefab">The prefab's hash</param>
+		/// <param name="skin">Its skin, as Of takes it</param>
 		/// <returns>Each drop's prefab name and how many, empty for none</returns>
-		public static List<KeyValuePair<string, int>> BossDropsOf(int prefab)
+		public static List<KeyValuePair<string, int>> BossDropsOf(int prefab, int skin = 0)
 		{
-			return(BossDrops(Of(prefab)));
+			return(BossDrops(Of(prefab, skin)));
 		}
 
 		/// <summary>
@@ -168,9 +179,12 @@ namespace VikingVillages
 			if (materials == null)
 			{
 				materials = new HashSet<string>();
-				foreach (GameObject prefab in ZNetScene.instance.m_prefabs)
+				List<GameObject> prefabs = new List<GameObject>(ZNetScene.instance.m_prefabs);
+				prefabs.AddRange(DvergrPiecesLink.HammerPieces());
+				foreach (GameObject prefab in prefabs)
 				{
-					foreach (KeyValuePair<string, int> need in Others(Read((prefab != null) ? prefab.GetComponent<Piece>() : null)))
+					Piece piece = ((prefab != null) ? prefab.GetComponent<Piece>() : null);
+					foreach (KeyValuePair<string, int> need in Others(Read((piece != null) ? piece.m_resources : null)))
 					{
 						materials.Add(need.Key);
 					}
