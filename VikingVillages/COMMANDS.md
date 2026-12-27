@@ -16,6 +16,7 @@ For leveling ground, undoing what you built, showing where the Vikings can walk 
 - `vv_tryharbor [clear]` - needs `devcommands`. Builds two test harbor buildings over the water in front of you, joined by an 18 meter bridge, for seeing how they stand and whether Vikings can walk them. Their decks are 2 meters over the water. They start 10 meters ahead of you and take up about 55 meters across, so face open water
   - The seabed is raised under the marble pillars as far as it takes, past the game's 8 meters where it has to be. It can't be dug back down, and it says how far it went up
   - The waves at its decks and boats are at most a tenth of their size, even in a storm. They're back to about half their size 60 meters out, and nearly all of it at 100
+  - Water and rain don't wear down its large Dvergr poles
   - A sign saying Karve becomes a karve moored along that edge, on the side facing away from you
   - It refuses a spot that's too shallow, saying where
   - It needs Dvergr Build Pieces for the Dvergr Wood and Dvergr Town pieces, and lists any pieces it couldn't place

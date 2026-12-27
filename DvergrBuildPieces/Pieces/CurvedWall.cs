@@ -77,6 +77,7 @@ namespace DvergrBuildPieces
 			public readonly List<Collider> Disabled = new List<Collider>();
 			public readonly List<Transform> Untagged = new List<Transform>();
 			public readonly List<KeyValuePair<Transform, Vector3>> Scaled = new List<KeyValuePair<Transform, Vector3>>();
+			public bool Weatherproofed;
 		}
 
 		/// <summary>
@@ -150,7 +151,8 @@ namespace DvergrBuildPieces
 
 		/// <summary>
 		/// Puts back what shaping a wall changed that the rest of undressing doesn't - its collider, its snap points, the
-		/// size and bounds of its snow, the colliders its support is worked out from and the renderers the game holds for it
+		/// size and bounds of its snow, the colliders its support is worked out from, its wear in the rain and the renderers
+		/// the game holds for it
 		/// </summary>
 		/// <param name="gameObject">The wall</param>
 		/// <param name="changes">What shaping changed</param>
@@ -188,6 +190,11 @@ namespace DvergrBuildPieces
 					FitSnowBounds(wear.m_snow);
 				}
 				wear.m_colliders = null;
+				if (changes.Weatherproofed)
+				{
+					wear.m_noRoofWear = true;
+					changes.Weatherproofed = false;
+				}
 			}
 			RefreshRenderers(gameObject);
 		}

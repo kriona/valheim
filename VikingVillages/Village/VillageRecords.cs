@@ -1739,15 +1739,15 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Checks whether a piece is being worn by the wet the way WearNTear.UpdateWear wears it - one that wears without a
-		/// roof, out in the rain with no roof over it and no shield generator's dome around it, or under water. The game
-		/// only works this out on the client that owns the piece, so it's worked out here for whichever client runs the
-		/// village
+		/// roof, out in the rain with no roof over it and no shield generator's dome around it, or under water, but for a
+		/// harbor's large poles (see HarborWear). The game only works this out on the client that owns the piece, so it's
+		/// worked out here for whichever client runs the village
 		/// </summary>
 		/// <param name="wear">The piece</param>
 		/// <returns>True when it is</returns>
 		private static bool Wet(WearNTear wear)
 		{
-			if (!wear.m_noRoofWear)
+			if (!wear.m_noRoofWear || HarborWear.Spares(wear))
 			{
 				return(false);
 			}

@@ -59,7 +59,7 @@ namespace DvergrBuildPieces
 
 		/// <summary>
 		/// Shapes the game's wood pole as a ship ladder - its looks showing the ladder, its collider and snap points swapped
-		/// for the ladder's, and its snow left out
+		/// for the ladder's, and its snow left out - and has it never wear in the rain or water
 		/// </summary>
 		/// <param name="gameObject">The pole, already in the Dvergr's planks</param>
 		/// <param name="name">The name its hover text shows</param>
@@ -112,6 +112,14 @@ namespace DvergrBuildPieces
 			if (wear != null)
 			{
 				wear.m_colliders = null;
+				if (wear.m_noRoofWear)
+				{
+					wear.m_noRoofWear = false;
+					if (changes != null)
+					{
+						changes.Weatherproofed = true;
+					}
+				}
 			}
 			CurvedWall.RefreshRenderers(gameObject);
 		}
