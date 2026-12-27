@@ -678,7 +678,8 @@ namespace VikingVillages
 			/// it, or have no slot left for it (see NoChestWhy) - it carries out of the village and drops on the
 			/// village's pile there instead (see FindDumpSpot). It holds on to it at dusk and at night (see HoldUntilDay),
 			/// while it may not leave (see HoldOn), and while there's nowhere to drop it or still danger where it last turned
-			/// back (see DumpDangerStays), for up to DumpGiveUpTime seconds before it puts it down where it stands. A city
+			/// back (see DumpDangerStays), for up to DumpGiveUpTime seconds before it puts it down where it stands - looking
+			/// again only once DumpRetryTime has passed since it last held on to something, in this job or one before. A city
 			/// viking whose profession keeps it in the city puts it down where it stands, for one who may leave to carry out,
 			/// as it does wood or food no chest has room for, and any city viking puts down coins, to lie there until a coin
 			/// chest has room (see TakesOut). At night inside its city's walls it holds on to what only a chest outside them
@@ -776,6 +777,12 @@ namespace VikingVillages
 						if (IsNight() || IsDusk())
 						{
 							return(HoldUntilDay(carried, "no chest takes it, and it's only carried out by day"));
+						}
+						// The wait lasts past the job it began in, which ends as the viking runs home, so a job putting away the
+						// rest of what it carries holds on to this until it's over
+						if (Time.time < life.dumpAgainAt)
+						{
+							return(HoldOn(carried));
 						}
 						if (!life.MayLeave())
 						{
