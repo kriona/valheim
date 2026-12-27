@@ -12,7 +12,9 @@ namespace DvergrBuildPieces
 	/// The Dvergr towns' wooden corner stair has the Dvergr spiral staircase's meshes and colliders but no snap points,
 	/// and More Vanilla Build Prefabs gives it one at each corner of its box, which the spiral staircase's replace. The
 	/// large wood beam and pole and the 4x4 wood wall have none, and get them where More Vanilla Build Prefabs puts
-	/// them - at the middle of each end of the beam and pole, so they join end to end, and at each corner of the wall
+	/// them - at the middle of each end of the beam and pole, so they join end to end, and at each corner of the wall. The
+	/// tall black marble column has only the middle of its top and of its bottom, whatever another mod gives it, so a
+	/// pole snaps to its center
 	/// </remarks>
 	internal static class BorrowedSnapPoints
 	{
@@ -42,26 +44,33 @@ namespace DvergrBuildPieces
 
 		/// <summary>
 		/// The props given snap points at set places, by prefab name, with the places in the prop's space, from its middle -
-		/// the large wood beam is 6m long along x, the large pole 4m tall along y, and the 4x4 wall 4.4m wide along x and
-		/// 4m tall along y
+		/// the large wood beam is 6m long along x, the large pole 4m tall along y, the 4x4 wall 4.4m wide along x and
+		/// 4m tall along y, and the tall marble column 8m tall along y
 		/// </summary>
-		private static readonly Dictionary<string, Vector3[]> addedAt = new Dictionary<string, Vector3[]>(StringComparer.OrdinalIgnoreCase)
+		internal static readonly Dictionary<string, Vector3[]> addedAt = new Dictionary<string, Vector3[]>(StringComparer.OrdinalIgnoreCase)
 		{
 			{ "dvergrprops_wood_beam", new Vector3[] { new Vector3(3f, 0f, 0f), new Vector3(-3f, 0f, 0f) } },
 			{ "dvergrprops_wood_pole", new Vector3[] { new Vector3(0f, 2f, 0f), new Vector3(0f, -2f, 0f) } },
 			{ "dvergrprops_wood_wall", new Vector3[] { new Vector3(2.2f, 2f, 0f), new Vector3(-2.2f, 2f, 0f), new Vector3(2.2f, -2f, 0f), new Vector3(-2.2f, -2f, 0f) } },
+			{ "blackmarble_column_3", new Vector3[] { new Vector3(0f, 4f, 0f), new Vector3(0f, -4f, 0f) } },
 		};
 
 		/// <summary>
+		/// The props whose snap points at set places stand in for any others they have
+		/// </summary>
+		private static readonly HashSet<string> addedOnly = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "blackmarble_column_3" };
+
+		/// <summary>
 		/// The piece prefabs given snap points, so they can be taken away again when the mod is turned off without a world
-		/// loaded, and those taking another piece's by the stable hash of their names, as a piece's ZDO stores its prefab
+		/// loaded, and those whose given points stand in for any others they have by the stable hash of their names, as a
+		/// piece's ZDO stores its prefab
 		/// </summary>
 		private static readonly HashSet<GameObject> prefabsWithPoints = new HashSet<GameObject>();
 		private static readonly HashSet<int> borrowingHashes = new HashSet<int>();
 
 		/// <summary>
-		/// Whether any piece prefab has another piece's snap points, so the snap point search can skip the lookup when
-		/// none has
+		/// Whether any piece prefab has given snap points that stand in for its others, so the snap point search can skip
+		/// the lookup when none has
 		/// </summary>
 		public static bool Any
 		{
@@ -124,7 +133,8 @@ namespace DvergrBuildPieces
 		}
 
 		/// <summary>
-		/// Whether a piece's prefab has another piece's snap points, which stand in for any others it has
+		/// Whether a piece's prefab has given snap points that stand in for any others it has - another piece's, or its
+		/// only ones at set places (see addedOnly)
 		/// </summary>
 		/// <param name="prefabHash">The stable hash of the piece's prefab name</param>
 		/// <returns>True when it has them</returns>
@@ -159,7 +169,8 @@ namespace DvergrBuildPieces
 		}
 
 		/// <summary>
-		/// Gives the copy of a prop on the hammer the snap points the prop gets at set places, when it gets any
+		/// Gives the copy of a prop on the hammer the snap points the prop gets at set places, when it gets any, taking off
+		/// its others when they stand in for them
 		/// </summary>
 		/// <param name="copy">The copy</param>
 		/// <param name="propName">The prefab name of the game's prop it places</param>
@@ -167,7 +178,15 @@ namespace DvergrBuildPieces
 		{
 			if (addedAt.TryGetValue(propName, out Vector3[] places) && !HasBorrowed(copy.transform))
 			{
-				AddPoints(copy.transform, places);
+				for (int i = copy.transform.childCount - 1; i >= 0 && addedOnly.Contains(propName); i--)
+				{
+					GameObject child = copy.transform.GetChild(i).gameObject;
+					if (child.CompareTag(SnapPointTag))
+					{
+						UnityEngine.Object.DestroyImmediate(child);
+					}
+				}
+				AddPoints(copy.transform, places, false);
 			}
 		}
 
@@ -185,24 +204,30 @@ namespace DvergrBuildPieces
 			{
 				return;
 			}
+			bool only = addedOnly.Contains(prefabName);
 			if (!HasBorrowed(prefab.transform))
 			{
-				AddPoints(prefab.transform, places);
+				AddPoints(prefab.transform, places, only);
 			}
 			prefabsWithPoints.Add(prefab);
+			if (only)
+			{
+				borrowingHashes.Add(prefabName.GetStableHashCode());
+			}
 		}
 
 		/// <summary>
-		/// Adds a snap point at each of a list of places in a piece's space, marked as given by this mod, leaving out the
-		/// places where the piece already has one - More Vanilla Build Prefabs gives these props the same ones
+		/// Adds a snap point at each of a list of places in a piece's space, marked as given by this mod
 		/// </summary>
 		/// <param name="to">The root of the piece given them</param>
 		/// <param name="places">Where they go</param>
-		private static void AddPoints(Transform to, Vector3[] places)
+		/// <param name="all">Whether to add one where the piece already has one too, for a piece whose others are left
+		/// out - More Vanilla Build Prefabs gives most of these props the same ones</param>
+		private static void AddPoints(Transform to, Vector3[] places, bool all)
 		{
 			for (int i = 0; i < places.Length; i++)
 			{
-				if (HasPointAt(to, places[i]))
+				if (!all && HasPointAt(to, places[i]))
 				{
 					continue;
 				}

@@ -50,6 +50,33 @@ namespace DvergrBuildPieces.Tests
 			}
 		}
 
+		/// <summary>
+		/// Checks that a large pole on the tall marble column stands on the center of its top, their snap points together
+		/// </summary>
+		[Fact]
+		public void ALargePoleStandsInTheMiddleOfTheMarbleColumn()
+		{
+			UnityEngine.Vector3[] column = BorrowedSnapPoints.addedAt["blackmarble_column_3"];
+			UnityEngine.Vector3 poleBottom = BorrowedSnapPoints.addedAt["dvergrprops_wood_pole"].Single(point => point.y < 0f);
+			Assert.Equal(2, column.Length);
+			Assert.All(column, point => Assert.True(point.x == 0f && point.z == 0f));
+			UnityEngine.Vector3 pole = column.Single(point => point.y > 0f) - poleBottom;
+			Assert.Equal(6f, pole.y, 3);
+		}
+
+		/// <summary>
+		/// Checks that the tall marble column costs black marble at a stonecutter, and has no Dvergr Town copy
+		/// </summary>
+		[Fact]
+		public void TheMarbleColumnIsBuiltFromMarble()
+		{
+			DvergrPieces.Kind column = DvergrPieces.Kinds.Single(kind => kind.Source == "blackmarble_column_3");
+			DvergrProps.Price price = Assert.Single(column.Prop.Cost);
+			Assert.Equal("BlackMarble", price.Item);
+			Assert.Equal("piece_stonecutter", column.Prop.Station);
+			Assert.False(DvergrPieces.IsDvergrWood(column));
+		}
+
 		[Fact]
 		public void OnlyTheChairsAndStoolsAreSeats()
 		{

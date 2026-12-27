@@ -4,9 +4,9 @@ using UnityEngine;
 namespace DvergrBuildPieces
 {
 	/// <summary>
-	/// The game's Dvergr props made buildable as they are - furniture, chests, demisters, banners and the Dvergr towns'
-	/// beams, poles, walls and stairs - each with a copy on the hammer that's swapped for the game's prop as it's placed,
-	/// like the Dvergr wood pieces (see DvergrPieces)
+	/// The game's Dvergr props made buildable as they are - furniture, chests, demisters, banners, the Dvergr towns'
+	/// beams, poles, walls and stairs and the tall black marble column - each with a copy on the hammer that's swapped
+	/// for the game's prop as it's placed, like the Dvergr wood pieces (see DvergrPieces)
 	/// </summary>
 	/// <remarks>
 	/// What's placed is the game's prop, given a piece and the prop's cost as it loads (see PropSkin), so without the mod
@@ -72,6 +72,7 @@ namespace DvergrBuildPieces
 		/// </summary>
 		internal const string BlackForge = "blackforge";
 		internal const string Workbench = "piece_workbench";
+		internal const string Stonecutter = "piece_stonecutter";
 
 		/// <summary>
 		/// The piece whose icon size and place effect a prop with neither takes, and the chest whose inventory's
