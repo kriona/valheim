@@ -61,8 +61,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// How far where the walk is going can move before the viking stops going around a leaf for it, in meters, and how
-		/// long after going around one it looks for another, in seconds, so it's on its way before it looks again - as it
-		/// does in a fight after giving up on one
+		/// long after going around one it looks for another, in seconds, so it's on its way before it looks again, in a
+		/// fight as on a walk
 		/// </summary>
 		private const float WalkLeafTargetMove = 2f;
 		private const float WalkLeafAgain = 2f;
@@ -94,9 +94,13 @@ namespace VikingVillages
 				gateLeafTarget = null;
 				return(false);
 			}
-			if (gateLeafTarget != null && (gateLeafTarget != target || Time.time >= gateLeafUntil))
+			if (gateLeafTarget != null && gateLeafTarget != target)
 			{
 				gateLeafTarget = null;
+			}
+			else if (gateLeafTarget != null && Time.time >= gateLeafUntil)
+			{
+				EndAroundGateLeaf("ran out of time");
 			}
 			if (gateLeafTarget == null)
 			{
@@ -118,6 +122,8 @@ namespace VikingVillages
 				gateLeafTarget = target;
 				gateLeafSpot = spot;
 				gateLeafUntil = Time.time + GateLeafTime;
+				// The game finds a path again no sooner than a second after the last, so this clears the wait
+				ai.m_lastFindPathTime = 0f;
 				if (TestLog.On || Player.m_debugMode)
 				{
 					Plugin.Log.LogInfo("Gate: " + LogName() + " has the open leaf of the gate at " + Coords.Of(gate.transform.position, "F1") + " between it and " + TestLog.Name(target) + ", so it goes around the leaf's end to " + Coords.Of(spot, "F1"));
@@ -125,18 +131,37 @@ namespace VikingVillages
 				TestLog.Count("Open gate leaves gone around in a fight", "started");
 			}
 			mover = "going around a gate's leaf to " + target.GetHoverName();
-			// The game stops a running viking a meter short of the spot, which can be short of the leaf's end, so it walks
-			// the last of the way
-			if (Go(dt, gateLeafSpot, GateLeafSpotReach, Utils.DistanceXZ(transform.position, gateLeafSpot) > GateLeafWalkReach))
+			bool stopped;
+			if (Utils.DistanceXZ(transform.position, gateLeafSpot) > GateLeafWalkReach)
 			{
-				bool there = (Utils.DistanceXZ(transform.position, gateLeafSpot) <= GateLeafSpotReach);
-				TestLog.Count("Open gate leaves gone around in a fight", (there ? "got around" : "gave up"));
-				gateLeafTarget = null;
+				stopped = Go(dt, gateLeafSpot, GateLeafSpotReach, true);
+			}
+			else
+			{
+				// Go counts the viking there a meter short of the spot, where its body can still catch on the leaf's end, so
+				// the game's own walk takes it the last of the way
+				walkedThisUpdate = true;
+				stopped = ai.MoveTo(dt, gateLeafSpot, GateLeafSpotReach, false);
+			}
+			if (stopped)
+			{
 				moveFailed = false;
-				// Held up short of the spot, it lets its AI fight on a while before it tries the leaf again
-				nextGateLeafCheck = (there ? 0f : (Time.time + WalkLeafAgain));
+				EndAroundGateLeaf((Utils.DistanceXZ(transform.position, gateLeafSpot) <= GateLeafSpotReach) ? "got around" : "gave up");
 			}
 			return(true);
+		}
+
+		/// <summary>
+		/// Ends a viking's trip around a gate's leaf in a fight, having its path found afresh from where it stands and
+		/// letting its AI fight on for WalkLeafAgain before it looks for a leaf again, and counts how the trip ended
+		/// </summary>
+		/// <param name="how">How it ended, for the totals</param>
+		private void EndAroundGateLeaf(string how)
+		{
+			gateLeafTarget = null;
+			nextGateLeafCheck = Time.time + WalkLeafAgain;
+			ai.m_lastFindPathTime = 0f;
+			TestLog.Count("Open gate leaves gone around in a fight", how);
 		}
 
 		/// <summary>
