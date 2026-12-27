@@ -8,8 +8,8 @@ namespace VikingVillages.Tests
 	{
 		/// <summary>
 		/// Checks the game's weapons by their multipliers - an atgeir's and a battleaxe's power attacks stagger, a
-		/// sword's, a knife's and an axe's hit hard, a mace's does both, and one that's barely more than the normal blow
-		/// counts for nothing
+		/// sword's and a knife's hit hard, a mace's does both, and an axe's and one that's barely more than the normal
+		/// blow count for nothing
 		/// </summary>
 		[Fact]
 		public void ClassifiesTheGamesWeapons()
@@ -17,8 +17,8 @@ namespace VikingVillages.Tests
 			Assert.Equal(PowerAttackRules.Kind.Staggers, PowerAttackRules.Classify(1f, 1f, 1f, 6f));
 			Assert.Equal(PowerAttackRules.Kind.Staggers, PowerAttackRules.Classify(1f, 1.5f, 0.5f, 4f));
 			Assert.Equal(PowerAttackRules.Kind.HitsHard, PowerAttackRules.Classify(1f, 1f, 3f, 1f));
-			Assert.Equal(PowerAttackRules.Kind.HitsHard, PowerAttackRules.Classify(1f, 1f, 1.5f, 1f));
 			Assert.Equal(PowerAttackRules.Kind.Staggers | PowerAttackRules.Kind.HitsHard, PowerAttackRules.Classify(1f, 1f, 2.5f, 2f));
+			Assert.Equal(PowerAttackRules.Kind.None, PowerAttackRules.Classify(1f, 1f, 1.5f, 1f));
 			Assert.Equal(PowerAttackRules.Kind.None, PowerAttackRules.Classify(1f, 1f, 1.2f, 1.5f));
 		}
 

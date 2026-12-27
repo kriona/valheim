@@ -24,10 +24,11 @@ namespace VikingVillages
 
 		/// <summary>
 		/// How many times the stagger and the damage of the weapon's normal blow a power attack has to have to count as
-		/// staggering or hitting hard
+		/// staggering or hitting hard. An axe's deals 1.5 times the damage, less than its normal blows deal in the time
+		/// it takes, so it counts as neither
 		/// </summary>
 		internal const float StaggerEdge = 2f;
-		internal const float DamageEdge = 1.5f;
+		internal const float DamageEdge = 2f;
 
 		/// <summary>
 		/// How wide a power attack swings, in degrees, to catch every enemy around the viking - an atgeir's spin
