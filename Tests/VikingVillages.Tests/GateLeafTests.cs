@@ -181,6 +181,52 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks which ways out through a gateway cross its open leaf, hinged at the gateway's side and reaching 1.9
+		/// meters in from the wall - from behind the leaf or right past its free end, but not from the gateway's side of
+		/// it or well past its end
+		/// </summary>
+		/// <param name="x">How far to the leaf's far side the viking stands, in meters</param>
+		/// <param name="z">How far in from the wall it stands, in meters</param>
+		/// <param name="crosses">Whether its way crosses the leaf</param>
+		[Theory]
+		[InlineData(1f, 1f, true)]
+		[InlineData(0.6f, 2.4f, true)]
+		[InlineData(-0.5f, 1.5f, false)]
+		[InlineData(-0.5f, 2.7f, false)]
+		[InlineData(0f, 3.15f, false)]
+		public void FindsWaysOutAcrossALeaf(float x, float z, bool crosses)
+		{
+			List<Vector3> line = new List<Vector3> { new Vector3(x, 0f, z), new Vector3(-0.5f, 0f, 0f), new Vector3(3f, 0f, -20f) };
+			Assert.Equal(crosses, VillageLife.CrossesLeaf(line, Vector3.zero, new Vector3(0f, 0f, 1.9f), 0.5f));
+		}
+
+		/// <summary>
+		/// Checks that a leaf across a later stretch of the path is found, and that a path with no stretches crosses none
+		/// </summary>
+		[Fact]
+		public void FindsALeafPastTheNextCorner()
+		{
+			Vector3 tip = new Vector3(0f, 0f, 1.9f);
+			Assert.True(VillageLife.CrossesLeaf(new List<Vector3> { new Vector3(3f, 0f, 3f), new Vector3(1f, 0f, 1f), new Vector3(-1f, 0f, 1f) }, Vector3.zero, tip, 0.5f));
+			Assert.False(VillageLife.CrossesLeaf(new List<Vector3> { new Vector3(1f, 0f, 1f) }, Vector3.zero, tip, 0.5f));
+		}
+
+		/// <summary>
+		/// Checks that only a path found lately and ending near the enemy, its height left out, counts as leading to it
+		/// </summary>
+		[Fact]
+		public void KnowsAPathToTheEnemy()
+		{
+			List<Vector3> path = new List<Vector3> { new Vector3(1f, 0f, 0f), new Vector3(20f, 0f, 0f) };
+			Assert.True(VillageLife.LeadsTo(path, 0.5f, new Vector3(22f, 9f, 0f)));
+			Assert.False(VillageLife.LeadsTo(path, 0.5f, new Vector3(24f, 0f, 0f)));
+			Assert.False(VillageLife.LeadsTo(path, 0.5f, new Vector3(1f, 0f, 0f)));
+			Assert.False(VillageLife.LeadsTo(path, 6f, new Vector3(20f, 0f, 0f)));
+			Assert.False(VillageLife.LeadsTo(new List<Vector3>(), 0.5f, Vector3.zero));
+			Assert.False(VillageLife.LeadsTo(null, 0.5f, Vector3.zero));
+		}
+
+		/// <summary>
 		/// Checks that a path shorter than the reach is looked along to its end, and one with no corners not at all
 		/// </summary>
 		[Fact]

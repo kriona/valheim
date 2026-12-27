@@ -36,6 +36,14 @@ namespace VikingVillages
 		private const float GateLeafWalkReach = 1.5f;
 
 		/// <summary>
+		/// How long ago the viking's path can have been found and still count as its way to the enemy, in seconds - as long
+		/// as the game keeps one to an enemy that stands still - and how far from the enemy it can end, in meters, as the
+		/// enemy moves on after it's found
+		/// </summary>
+		private const float GateLeafPathAge = 5f;
+		private const float GateLeafPathEnd = 3f;
+
+		/// <summary>
 		/// How high off the ground the viking looks across at its enemy for a leaf between them, in meters
 		/// </summary>
 		private const float GateLeafSightHeight = 1f;
@@ -82,7 +90,8 @@ namespace VikingVillages
 		/// <summary>
 		/// Walks a viking in a fight around the open leaf of a wall gate standing between it and its enemy, within
 		/// GateLeafReach of it - to a spot just past the leaf's free end (see GateLeafSpot), where it's no longer in the
-		/// way - and lets its AI fight again once it's there, when it gave up or after GateLeafTime
+		/// way - and lets its AI fight again once it's there, when it gave up or after GateLeafTime. A leaf its path to a
+		/// farther enemy passes clear of is left alone (see PathClearsLeaf)
 		/// </summary>
 		/// <param name="dt">Seconds since the AI's last update</param>
 		/// <param name="target">The enemy</param>
@@ -117,6 +126,11 @@ namespace VikingVillages
 				spot.y = transform.position.y;
 				if (Utils.DistanceXZ(spot, transform.position) <= GateLeafSpotReach)
 				{
+					return(false);
+				}
+				if (PathClearsLeaf(target, leaf))
+				{
+					TestLog.Count("Looks at an open gate leaf in a fight", "left alone, the path clear of it");
 					return(false);
 				}
 				gateLeafTarget = target;
@@ -177,6 +191,62 @@ namespace VikingVillages
 			leaf = null;
 			gate = null;
 			return(FirstAcross(transform.position + Vector3.up * GateLeafSightHeight, target.GetCenterPoint(), out RaycastHit hit) && hit.distance <= GateLeafReach && IsOpenLeaf(hit.collider, out leaf, out gate));
+		}
+
+		/// <summary>
+		/// Checks whether a viking's way to an enemy farther than GateLeafReach passes clear of an open leaf in its line
+		/// of sight, as when it's already on the gateway's side of the leaf. A nearer enemy is fought across the leaf,
+		/// which blocks its blows wherever its path runs, and without a path to the enemy (see LeadsTo) there's no telling
+		/// </summary>
+		/// <param name="target">The enemy</param>
+		/// <param name="leaf">The leaf's rigidbody</param>
+		/// <returns>True when the viking's path to the enemy is known to pass clear of the leaf</returns>
+		private bool PathClearsLeaf(Character target, Rigidbody leaf)
+		{
+			if (Utils.DistanceXZ(transform.position, target.transform.position) <= GateLeafReach)
+			{
+				return(false);
+			}
+			if (!ai.m_lastFindPathResult || !LeadsTo(ai.m_path, Time.time - ai.m_lastFindPathTime, target.transform.position))
+			{
+				return(false);
+			}
+			PathAhead(transform.position, ai.m_path, GateLeafReach, walkLeafLine);
+			return(!CrossesLeaf(walkLeafLine, leaf.position, LeafTip(leaf), humanoid.GetRadius()));
+		}
+
+		/// <summary>
+		/// Checks whether a path the game found is a current one to an enemy - found within GateLeafPathAge and ending
+		/// within GateLeafPathEnd of it, which one to somewhere else or one that stops short doesn't
+		/// </summary>
+		/// <param name="path">The path, its next corner first, or null</param>
+		/// <param name="age">How long ago it was found, in seconds</param>
+		/// <param name="enemy">Where the enemy is</param>
+		/// <returns>True when it is</returns>
+		internal static bool LeadsTo(List<Vector3> path, float age, Vector3 enemy)
+		{
+			return(path != null && path.Count > 0 && age <= GateLeafPathAge && Utils.DistanceXZ(path[path.Count - 1], enemy) <= GateLeafPathEnd);
+		}
+
+		/// <summary>
+		/// Checks whether a stretch of path crosses a gate's leaf, or passes its free end too near for a viking's body to
+		/// clear it (see DoorGeometry.LeafBetween)
+		/// </summary>
+		/// <param name="line">The stretch's points, starting where the viking stands</param>
+		/// <param name="hinge">Where the leaf swings from</param>
+		/// <param name="tip">The leaf's free end</param>
+		/// <param name="body">The viking's radius, in meters</param>
+		/// <returns>True when it does</returns>
+		internal static bool CrossesLeaf(List<Vector3> line, Vector3 hinge, Vector3 tip, float body)
+		{
+			for (int i = 1; i < line.Count; i++)
+			{
+				if (DoorGeometry.LeafBetween(hinge, tip, body, line[i - 1], line[i]))
+				{
+					return(true);
+				}
+			}
+			return(false);
 		}
 
 		/// <summary>
