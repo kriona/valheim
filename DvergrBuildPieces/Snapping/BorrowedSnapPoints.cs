@@ -14,8 +14,9 @@ namespace DvergrBuildPieces
 	/// large wood beam and pole and the 4x4 wood wall have none, and get them where More Vanilla Build Prefabs puts
 	/// them - at the middle of each end of the beam and pole, so they join end to end, and at each corner of the wall. The
 	/// beam also gets them along its top, every meter, for the beams of a deck laid across it, and two along its bottom,
-	/// for the two beams it's laid across. The tall black marble column has only the middle of its top and of its
-	/// bottom, whatever another mod gives it, so a pole snaps to its center
+	/// for the two beams it's laid across. The tall black marble column has only the middle and corners of its top and of
+	/// its bottom, whatever another mod gives it, so a pole snaps to its center and a 2x2x2 black marble block lines up
+	/// with it
 	/// </remarks>
 	internal static class BorrowedSnapPoints
 	{
@@ -46,7 +47,7 @@ namespace DvergrBuildPieces
 		/// <summary>
 		/// The props given snap points at set places, by prefab name, with the places in the prop's space, from its middle -
 		/// the large wood beam is 6m long along x and 0.8m thick, the large pole 4m tall along y, the 4x4 wall 4.4m wide
-		/// along x and 4m tall along y, and the tall marble column 8m tall along y
+		/// along x and 4m tall along y, and the tall marble column 8m tall along y and 2m wide
 		/// </summary>
 		internal static readonly Dictionary<string, Vector3[]> addedAt = new Dictionary<string, Vector3[]>(StringComparer.OrdinalIgnoreCase)
 		{
@@ -61,7 +62,15 @@ namespace DvergrBuildPieces
 			},
 			{ "dvergrprops_wood_pole", new Vector3[] { new Vector3(0f, 2f, 0f), new Vector3(0f, -2f, 0f) } },
 			{ "dvergrprops_wood_wall", new Vector3[] { new Vector3(2.2f, 2f, 0f), new Vector3(-2.2f, 2f, 0f), new Vector3(2.2f, -2f, 0f), new Vector3(-2.2f, -2f, 0f) } },
-			{ "blackmarble_column_3", new Vector3[] { new Vector3(0f, 4f, 0f), new Vector3(0f, -4f, 0f) } },
+			{
+				"blackmarble_column_3",
+				new Vector3[]
+				{
+					new Vector3(0f, 4f, 0f), new Vector3(0f, -4f, 0f),
+					new Vector3(1f, 4f, 1f), new Vector3(1f, 4f, -1f), new Vector3(-1f, 4f, 1f), new Vector3(-1f, 4f, -1f),
+					new Vector3(1f, -4f, 1f), new Vector3(1f, -4f, -1f), new Vector3(-1f, -4f, 1f), new Vector3(-1f, -4f, -1f)
+				}
+			},
 		};
 
 		/// <summary>

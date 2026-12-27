@@ -32,7 +32,7 @@ Allows Dvergr pieces to be built:
 - Large beam. For an evenly spaced deck, lay them across two others and they snap into place every meter
 - Large poles
 - Large wall
-- Tall black marble column (8 m), built at a stonecutter. A large pole snaps to the center of its top
+- Tall black marble column (8 m), built at a stonecutter. A large pole snaps to the center of its top, and 2x2x2 black marble blocks snap to its top and bottom
 
 Each wood piece costs as much Yggdrasil wood as its wood piece costs wood and requires a black forge to place. The Dvergr Wood Gate and Dvergr Town Gate also cost 1 copper, for their metal bands, and are as strong as a darkwood gate. Roofs also cost 1 black marble.
 

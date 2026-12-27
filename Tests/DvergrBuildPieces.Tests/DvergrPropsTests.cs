@@ -58,10 +58,33 @@ namespace DvergrBuildPieces.Tests
 		{
 			UnityEngine.Vector3[] column = BorrowedSnapPoints.addedAt["blackmarble_column_3"];
 			UnityEngine.Vector3 poleBottom = BorrowedSnapPoints.addedAt["dvergrprops_wood_pole"].Single(point => point.y < 0f);
-			Assert.Equal(2, column.Length);
-			Assert.All(column, point => Assert.True(point.x == 0f && point.z == 0f));
-			UnityEngine.Vector3 pole = column.Single(point => point.y > 0f) - poleBottom;
-			Assert.Equal(6f, pole.y, 3);
+			UnityEngine.Vector3 center = column.Single(point => point.y > 0f && point.x == 0f && point.z == 0f);
+			Assert.Equal(6f, (center - poleBottom).y, 3);
+		}
+
+		/// <summary>
+		/// Checks that a 2x2x2 black marble block lines up with the tall marble column on top of it and under it, all 4
+		/// corners together, and that no corner is near enough the center for a pole to snap to either from one spot
+		/// </summary>
+		/// <param name="blockMiddle">How high the block's middle is over the column's, in meters</param>
+		[Theory]
+		[InlineData(5f)]
+		[InlineData(-5f)]
+		public void AMarbleBlockLinesUpWithTheMarbleColumn(float blockMiddle)
+		{
+			const float SnapDistance = 0.5f;
+			UnityEngine.Vector3[] column = BorrowedSnapPoints.addedAt["blackmarble_column_3"];
+			List<UnityEngine.Vector3> corners = column.Where(point => point.x != 0f || point.z != 0f).ToList();
+			float face = blockMiddle - System.Math.Sign(blockMiddle);
+			foreach (float x in new[] { -1f, 1f })
+			{
+				foreach (float z in new[] { -1f, 1f })
+				{
+					Assert.Single(corners, corner => corner == new UnityEngine.Vector3(x, face, z));
+				}
+			}
+			Assert.Equal(8, corners.Count);
+			Assert.All(corners, corner => Assert.True(new UnityEngine.Vector2(corner.x, corner.z).magnitude > 2f * SnapDistance));
 		}
 
 		/// <summary>
