@@ -90,6 +90,7 @@ namespace DvergrBuildPieces
 		/// <param name="material">The Dvergr material its wood takes, or null for a curved wall or floor that keeps the
 		/// game's wood</param>
 		/// <param name="hexagonal">Whether it's the hexagonal gate, which has its own look (see HexagonalGate)</param>
+		/// <param name="shipLadder">Whether it's a ship ladder (see ShipLadder)</param>
 		/// <param name="weathered">Whether its new look shows its worn look's wood (see Weather)</param>
 		/// <param name="spiralBase">For a spiral staircase base, +1 for the left and -1 for the right (see
 		/// SpiralBase), and 0 for any other piece</param>
@@ -102,7 +103,7 @@ namespace DvergrBuildPieces
 		/// <param name="roof">The roof it's shown as (see DvergrRoof), or null when it's not one</param>
 		/// <param name="name">The Dvergr piece's name</param>
 		/// <param name="resources">The Dvergr piece's cost</param>
-		public void Dress(Material material, bool hexagonal, bool weathered, int spiralBase, CurvedWall.Part curve, int floorSide, bool floorTurned, GateBands.Metals bands, TownShapes.Shape townShape, RoofShapes.Roof roof, string name,Piece.Requirement[] resources)
+		public void Dress(Material material, bool hexagonal, bool shipLadder, bool weathered, int spiralBase, CurvedWall.Part curve, int floorSide, bool floorTurned, GateBands.Metals bands, TownShapes.Shape townShape, RoofShapes.Roof roof, string name,Piece.Requirement[] resources)
 		{
 			CurvedWall.Changes changes = new CurvedWall.Changes();
 			if (curve != null && CurvedWall.Shape(gameObject, curve, material, changes))
@@ -139,6 +140,12 @@ namespace DvergrBuildPieces
 			else if (hexagonal)
 			{
 				HexagonalGate.Dress(gameObject, swapped);
+			}
+			else if (shipLadder)
+			{
+				Swap(gameObject, material, swapped);
+				ShipLadder.Shape(gameObject, name, changes);
+				curveChanges = changes;
 			}
 			else if (roof != null && DvergrRoof.Shape(gameObject, roof, material, swapped))
 			{

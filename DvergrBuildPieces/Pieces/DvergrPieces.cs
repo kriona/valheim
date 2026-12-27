@@ -35,6 +35,7 @@ namespace DvergrBuildPieces
 		/// built as it is (see DvergrProps), whether it's a Dvergr Town copy in tan wood (see TownCopies), for a Dvergr wood
 		/// piece that gets no such copy the prefab name of the tan piece that already is one, whether it's the hexagonal
 		/// gate, whose own planks are darkened and frame is teal (see HexagonalGate), whether metal bands run along its beams (see GateBands),
+		/// whether it's a ladder out of the water (see ShipLadder),
 		/// what a wood piece costs on top of its wood or null, the hit points it has in place of the game piece's or 0, the
 		/// material that sets its support strength in place of the game piece's or null, the copy once built and the hash of the game's piece
 		/// once found
@@ -62,6 +63,7 @@ namespace DvergrBuildPieces
 			public string TownPiece;
 			public bool Hexagonal;
 			public bool Bands;
+			public bool ShipLadder;
 			public DvergrProps.Price[] ExtraCost;
 			public float Health;
 			public WearNTear.MaterialType? Support;
@@ -163,6 +165,7 @@ namespace DvergrBuildPieces
 			new Kind { Source = "piece_dvergr_spiralstair", PrefabName = "DvergrWoodSpiralStairsBaseLeft", DisplayName = "Dvergr Wood Spiral Staircase Base Left", Group = "spiral", Weathered = true, SpiralBase = 1, Skin = 70 },
 			new Kind { Source = "piece_dvergr_spiralstair_right", PrefabName = "DvergrWoodSpiralStairsBaseRight", DisplayName = "Dvergr Wood Spiral Staircase Base Right", Group = "spiral", Weathered = true, SpiralBase = -1, MirroredIcon = true, Skin = 72 },
 			new Kind { Source = "wood_stepladder", PrefabName = "DvergrWoodLadder", DisplayName = "Dvergr Wood Ladder", Group = "ladder" },
+			new Kind { Source = "wood_pole2", PrefabName = "DvergrWoodShipLadder", DisplayName = "Dvergr Wood Ship Ladder", Group = "ladder", ShipLadder = true, Skin = 80 },
 			new Kind { Source = "wood_door", PrefabName = "DvergrWoodDoor", DisplayName = "Dvergr Wood Door", Group = "door" },
 			new Kind { Source = "wood_gate", PrefabName = "DvergrWoodGate", DisplayName = "Dvergr Wood Gate", Group = "gate", Bands = true, ExtraCost = Pay("Copper", 1), Health = 1000f, Support = WearNTear.MaterialType.HardWood },
 			new Kind { Source = HexagonalGate.PrefabName, PrefabName = "DvergrWoodHexagonalGate", DisplayName = "Dvergr Wood Hexagonal Gate", Group = "gate", Hexagonal = true, TownPiece = HexagonalGate.PrefabName },
@@ -529,6 +532,11 @@ namespace DvergrBuildPieces
 				}
 				HexagonalGate.Dress(built, null);
 			}
+			else if (kind.ShipLadder)
+			{
+				DvergrSkin.Swap(built, look.Planks, null);
+				ShipLadder.Shape(built, kind.DisplayName, null);
+			}
 			else if (RoofShapes.Of(kind.Source) != null && DvergrRoof.Shape(built, RoofShapes.Of(kind.Source), look.Planks, null))
 			{
 				FarDetail.Keep(built, null);
@@ -582,6 +590,10 @@ namespace DvergrBuildPieces
 			else if (kind.Bands)
 			{
 				icon = GateBands.DrawIcon(scene, built, GateBands.MetalsOf(kind));
+			}
+			else if (kind.ShipLadder)
+			{
+				icon = IconReskin.Shaded(IconRender.Make(built, piece.m_icon, LadderView), look.IconShade);
 			}
 			else if (RoofShapes.Of(kind.Source) != null)
 			{
@@ -1232,6 +1244,12 @@ namespace DvergrBuildPieces
 		private static Quaternion WallView => Quaternion.Euler(10f, 0f, 0f) * Quaternion.Euler(0f, 180f, 0f);
 
 		/// <summary>
+		/// How a ship ladder is turned for its icon - from a little above and to the side, leaning across the icon so it
+		/// fills it
+		/// </summary>
+		private static Quaternion LadderView => Quaternion.Euler(0f, 0f, -35f) * Quaternion.Euler(10f, 0f, 0f) * Quaternion.Euler(0f, 25f, 0f);
+
+		/// <summary>
 		/// How a roof is turned for its icon - its slope facing the camera, seen from above and a little to the side, which
 		/// puts a corner's two slopes to either side of the icon
 		/// </summary>
@@ -1241,10 +1259,10 @@ namespace DvergrBuildPieces
 		/// Finds the shape a Dvergr Town piece has, made from the Dvergr towns' wall and pole (see TownShapes)
 		/// </summary>
 		/// <param name="kind">The piece</param>
-		/// <returns>The shape, or null for a curved piece, a Dvergr wood one or one that keeps its own</returns>
+		/// <returns>The shape, or null for a curved piece, a ship ladder, a Dvergr wood one or one that keeps its own</returns>
 		internal static TownShapes.Shape TownShapeOf(Kind kind)
 		{
-			return((kind.Town && kind.CurveSide == 0) ? TownShapes.Of(kind.Source) : null);
+			return((kind.Town && kind.CurveSide == 0 && !kind.ShipLadder) ? TownShapes.Of(kind.Source) : null);
 		}
 
 		/// <summary>
@@ -1421,7 +1439,7 @@ namespace DvergrBuildPieces
 			PieceDepth.Reshaping(gameObject);
 			Material material = (kind.Wood ? null : LookOf(kind).Planks);
 			DvergrSkin skin = gameObject.AddComponent<DvergrSkin>();
-			skin.Dress(material, kind.Hexagonal, kind.Weathered, kind.SpiralBase, curve, kind.FloorSide, kind.FloorTurned, GateBands.MetalsOf(kind), TownShapeOf(kind), RoofShapes.Of(kind.Source), dressed.m_name, cost);
+			skin.Dress(material, kind.Hexagonal, kind.ShipLadder, kind.Weathered, kind.SpiralBase, curve, kind.FloorSide, kind.FloorTurned, GateBands.MetalsOf(kind), TownShapeOf(kind), RoofShapes.Of(kind.Source), dressed.m_name, cost);
 			GameObject source = ZNetScene.instance.GetPrefab(kind.SourceHash);
 			WearNTear sourceWear = ((source != null) ? source.GetComponent<WearNTear>() : null);
 			if (sourceWear != null)

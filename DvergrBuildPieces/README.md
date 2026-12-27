@@ -5,6 +5,7 @@ Allows Dvergr pieces to be built:
 - In both dark ("Wood") and tan ("Town"):
 	- Floors (1x1, 2x2)
 	- Stairs and ladder
+	- Ship ladder (4 m), which takes you from the water up onto a dock when you use it, like the ladders on ships
 	- Beams (1 m, 2 m, 26°, 45° and 67°)
 	- Poles (1 m and 2 m)
 	- Walls (1x1, half, full, 26°, 45° and 67°, and 26°, 45° and 67° inverted)
