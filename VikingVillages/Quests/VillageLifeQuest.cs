@@ -2104,16 +2104,21 @@ namespace VikingVillages
 			/// <returns>True once it has packed</returns>
 			private bool FetchSupplies(float dt)
 			{
+				long start;
 				if (chest == null || !life.Usable(chest))
 				{
+					start = PerfLog.Start();
 					List<Container> left = life.UsableChests().FindAll((Container candidate) => !searched.Contains(candidate) && !life.Avoided(candidate.m_nview.GetZDO().m_uid));
 					PlanFood(left);
+					start = PerfLog.Next(PerfLog.LifeGroup, "leaving on a quest: planning the food", start);
 					chest = life.Nearest(left.FindAll((Container candidate) => candidate.GetInventory().GetAllItems().Exists(Wanted)));
+					start = PerfLog.Next(PerfLog.LifeGroup, "leaving on a quest: picking a chest", start);
 					actAt = -1f;
 					if (chest == null)
 					{
 						suppliesDone = true;
 						life.LogQuestPacked(questId, foodPacked);
+						PerfLog.End(PerfLog.LifeGroup, "leaving on a quest: logging what it packed", start);
 						return(true);
 					}
 				}
@@ -2121,6 +2126,7 @@ namespace VikingVillages
 				{
 					return(false);
 				}
+				start = PerfLog.Start();
 				searched.Add(chest);
 				if (life.OpenChest(chest))
 				{
@@ -2168,9 +2174,11 @@ namespace VikingVillages
 				}
 				chest = null;
 				suppliesDone = AllSpent();
+				start = PerfLog.Next(PerfLog.LifeGroup, "leaving on a quest: taking from a chest", start);
 				if (suppliesDone)
 				{
 					life.LogQuestPacked(questId, foodPacked);
+					PerfLog.End(PerfLog.LifeGroup, "leaving on a quest: logging what it packed", start);
 				}
 				return(suppliesDone);
 			}
