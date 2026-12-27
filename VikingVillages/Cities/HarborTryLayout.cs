@@ -4,39 +4,26 @@ using UnityEngine;
 namespace VikingVillages
 {
 	/// <summary>
-	/// Lays out two harbor buildings joined by a bridge, for the vv_tryharbor command - the bridge's tiles and both
-	/// buildings' decks on one grid, so the beams under their planks meet end to end and hold each other up
+	/// Lays out two harbor buildings joined by a bridge, for the vv_tryharbor command - the first as it's drawn, and the
+	/// second turned so the side its bridge joins faces the first's (see HarborDeck)
 	/// </summary>
 	/// <remarks>
-	/// A deck is made of tiles 6 meters on a side, each with 2 beams under its planks (see Dvergr_Path_3), which run along
-	/// the bridge. Heights count from the decks' tops, with x along the bridge
+	/// Heights count from the decks' tops, and the first building's first beam is at x and z 0
 	/// </remarks>
 	internal class HarborTryLayout
 	{
 		/// <summary>
-		/// How long a tile is, how many tiles the bridge has, and which of a deck's rows of tiles it joins, counted from
-		/// its low z - the middle of 3, clear of the poles at the corners
+		/// How many tiles the bridge between the buildings has, and how many the start of a bridge at each other marked
+		/// place does
 		/// </summary>
-		internal const float Tile = 6f;
 		internal const int BridgeTiles = 3;
-		internal const int BridgeRow = 1;
-
-		/// <summary>
-		/// How far a deck's top stands over the middles of the beams under its planks, how near the lowest of the large
-		/// beams another's height has to be to be one of those, and half a large beam's length and thickness, in meters
-		/// </summary>
-		private const float TopOverBeams = 1.2f;
-		private const float SameHeight = 0.2f;
-		private const float HalfBeam = 3f;
-		private const float HalfThick = 0.4f;
+		private const int StartTiles = 1;
 
 		/// <summary>
 		/// The marble pillar's prefab, and how far below its middle it ends, in meters
 		/// </summary>
 		private const string PillarPrefab = "blackmarble_column_3";
 		private const float HalfPillar = 4f;
-
-		private const string SignPrefab = "sign";
 
 		/// <summary>
 		/// A boat to moor - the boat its sign names, where its sign stood moved out to the deck's edge, the way out from
@@ -51,7 +38,7 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// The pieces to build, the boats' signs and their poles left out
+		/// The pieces to build, the boats' and bridges' signs and their poles left out
 		/// </summary>
 		public readonly List<VillageBlueprints.Part> Parts = new List<VillageBlueprints.Part>();
 
@@ -69,89 +56,105 @@ namespace VikingVillages
 		public Vector3 Max = new Vector3(float.MinValue, float.MinValue, float.MinValue);
 
 		/// <summary>
-		/// Lays out two buildings with the bridge between them
+		/// Lays out two buildings with the bridge between them - joining the first place each marks for one, or the middle
+		/// of a side of one that marks none - and the start of a bridge at each other place marked
 		/// </summary>
-		/// <param name="first">The pieces of the building at the bridge's low x, as its blueprint has them</param>
-		/// <param name="second">The pieces of the one at its high x</param>
-		/// <param name="tile">The pieces of a tile of the bridge</param>
+		/// <param name="first">The pieces of the first building, as its blueprint has them</param>
+		/// <param name="second">The pieces of the second</param>
+		/// <param name="tile">The pieces of a tile of the bridge, its beams running along x</param>
 		/// <param name="isBoat">Whether a sign's text names a boat</param>
 		/// <returns>The layout, or null when a blueprint has none of the large beams that hold a deck up</returns>
 		internal static HarborTryLayout Make(List<VillageBlueprints.Part> first, List<VillageBlueprints.Part> second, List<VillageBlueprints.Part> tile, System.Func<string, bool> isBoat)
 		{
-			if (!FindBeams(first, out Vector3 firstLow, out Vector3 firstHigh) || !FindBeams(second, out Vector3 secondLow, out Vector3 _) || !FindBeams(tile, out Vector3 tileLow, out Vector3 _))
+			HarborDeck firstDeck = HarborDeck.Find(first);
+			HarborDeck secondDeck = HarborDeck.Find(second);
+			HarborDeck tileDeck = HarborDeck.Find(tile);
+			if (firstDeck == null || secondDeck == null || tileDeck == null)
 			{
 				return(null);
 			}
 			HarborTryLayout layout = new HarborTryLayout();
-			float end = firstHigh.x - firstLow.x;
-			List<VillageBlueprints.Part> firstPlaced = layout.Add(first, firstLow, Vector3.zero);
-			for (int i = 1; i <= BridgeTiles; i++)
+			Vector3 corner = new Vector3(firstDeck.Low.x, firstDeck.Top, firstDeck.Low.z);
+			List<VillageBlueprints.Part> firstPlaced = layout.Add(firstDeck.Parts, corner, Quaternion.identity, Vector3.zero);
+			List<HarborDeck.Joint> firstJoints = Placed(firstDeck, Vector3.right, corner, Quaternion.identity, Vector3.zero);
+			HarborDeck.Joint from = firstJoints[0];
+			HarborDeck.Joint to = ((secondDeck.Joints.Count > 0) ? secondDeck.Joints[0] : secondDeck.MiddleOf(Vector3.left));
+			Quaternion turn = Turn(to.Outward, -from.Outward);
+			Vector3 far = from.Spot + from.Outward * (BridgeTiles * HarborDeck.Tile);
+			List<VillageBlueprints.Part> secondPlaced = layout.Add(secondDeck.Parts, to.Spot, turn, far);
+			List<HarborDeck.Joint> secondJoints = Placed(secondDeck, Vector3.left, to.Spot, turn, far);
+			layout.AddBridge(tileDeck, from, BridgeTiles);
+			for (int i = 1; i < firstJoints.Count; i++)
 			{
-				layout.Add(tile, tileLow, new Vector3(end + i * Tile, 0f, BridgeRow * Tile));
+				layout.AddBridge(tileDeck, firstJoints[i], StartTiles);
 			}
-			List<VillageBlueprints.Part> secondPlaced = layout.Add(second, secondLow, new Vector3(end + (BridgeTiles + 1) * Tile, 0f, 0f));
-			layout.TakeSigns(firstPlaced, isBoat);
-			layout.TakeSigns(secondPlaced, isBoat);
+			for (int i = 1; i < secondJoints.Count; i++)
+			{
+				layout.AddBridge(tileDeck, secondJoints[i], StartTiles);
+			}
+			layout.TakeBoats(firstPlaced, isBoat);
+			layout.TakeBoats(secondPlaced, isBoat);
 			return(layout);
 		}
 
 		/// <summary>
-		/// Checks whether a piece is one of the Dvergr's large beams, the game's or Dvergr Build Pieces' copy
+		/// Lists where bridges join a building once it's placed
 		/// </summary>
-		/// <param name="part">The piece</param>
-		/// <returns>True when it is</returns>
-		private static bool IsLargeBeam(VillageBlueprints.Part part)
+		/// <param name="deck">The building's deck</param>
+		/// <param name="side">The side whose middle one joins when the building marks no places</param>
+		/// <param name="pivot">The spot in the blueprint it's placed by</param>
+		/// <param name="turn">How it's turned</param>
+		/// <param name="spot">Where the pivot goes</param>
+		/// <returns>The places, at least one</returns>
+		private static List<HarborDeck.Joint> Placed(HarborDeck deck, Vector3 side, Vector3 pivot, Quaternion turn, Vector3 spot)
 		{
-			return(part.Prefab == "dvergrprops_wood_beam" || part.Prefab == "DvergrWoodBeamLarge");
+			List<HarborDeck.Joint> joints = ((deck.Joints.Count > 0) ? deck.Joints : new List<HarborDeck.Joint> { deck.MiddleOf(side) });
+			return(joints.ConvertAll((HarborDeck.Joint joint) => new HarborDeck.Joint { Spot = spot + turn * (joint.Spot - pivot), Outward = turn * joint.Outward }));
 		}
 
 		/// <summary>
-		/// Finds the beams under a deck's planks, the lowest of its large beams
+		/// Works out the turn about the vertical that points one way another
 		/// </summary>
-		/// <param name="parts">The blueprint's pieces</param>
-		/// <param name="low">Set to the lowest x, y and z of the beams' middles</param>
-		/// <param name="high">Set to the highest</param>
-		/// <returns>False when it has no large beams</returns>
-		internal static bool FindBeams(List<VillageBlueprints.Part> parts, out Vector3 low, out Vector3 high)
+		/// <param name="from">The way, level</param>
+		/// <param name="to">The way it ends up pointing, level</param>
+		/// <returns>The turn</returns>
+		internal static Quaternion Turn(Vector3 from, Vector3 to)
 		{
-			low = new Vector3(float.MaxValue, float.MaxValue, float.MaxValue);
-			high = new Vector3(float.MinValue, float.MinValue, float.MinValue);
-			List<VillageBlueprints.Part> beams = parts.FindAll(IsLargeBeam);
-			if (beams.Count == 0)
-			{
-				return(false);
-			}
-			float lowest = float.MaxValue;
-			foreach (VillageBlueprints.Part beam in beams)
-			{
-				lowest = Mathf.Min(lowest, beam.Position.y);
-			}
-			foreach (VillageBlueprints.Part beam in beams)
-			{
-				if (beam.Position.y <= lowest + SameHeight)
-				{
-					low = Vector3.Min(low, beam.Position);
-					high = Vector3.Max(high, beam.Position);
-				}
-			}
-			return(true);
+			float half = (Mathf.Atan2(to.x, to.z) - Mathf.Atan2(from.x, from.z)) / 2f;
+			return(new Quaternion(0f, Mathf.Sin(half), 0f, Mathf.Cos(half)));
 		}
 
 		/// <summary>
-		/// Adds a blueprint's pieces, its first beam moved to a spot and its deck's top to 0
+		/// Adds tiles of a bridge leaving a place on a deck
+		/// </summary>
+		/// <param name="tile">A tile</param>
+		/// <param name="joint">The place</param>
+		/// <param name="count">How many tiles</param>
+		private void AddBridge(HarborDeck tile, HarborDeck.Joint joint, int count)
+		{
+			HarborDeck.Joint start = tile.MiddleOf(Vector3.left);
+			Quaternion turn = Turn(start.Outward, -joint.Outward);
+			for (int i = 0; i < count; i++)
+			{
+				Add(tile.Parts, start.Spot, turn, joint.Spot + joint.Outward * (i * HarborDeck.Tile));
+			}
+		}
+
+		/// <summary>
+		/// Adds a blueprint's pieces
 		/// </summary>
 		/// <param name="parts">The blueprint's pieces</param>
-		/// <param name="beams">The lowest x, y and z of the beams under its planks</param>
-		/// <param name="spot">Where its first beam goes</param>
+		/// <param name="pivot">The spot in the blueprint they're placed by</param>
+		/// <param name="turn">How they're turned around it</param>
+		/// <param name="spot">Where it goes</param>
 		/// <returns>The pieces added</returns>
-		private List<VillageBlueprints.Part> Add(List<VillageBlueprints.Part> parts, Vector3 beams, Vector3 spot)
+		private List<VillageBlueprints.Part> Add(List<VillageBlueprints.Part> parts, Vector3 pivot, Quaternion turn, Vector3 spot)
 		{
-			Vector3 move = spot - beams - Vector3.up * TopOverBeams;
 			List<VillageBlueprints.Part> added = new List<VillageBlueprints.Part>();
 			foreach (VillageBlueprints.Part part in parts)
 			{
-				Vector3 position = part.Position + move;
-				added.Add(new VillageBlueprints.Part { Prefab = part.Prefab, Position = position, Rotation = part.Rotation, Text = part.Text });
+				Vector3 position = spot + turn * (part.Position - pivot);
+				added.Add(new VillageBlueprints.Part { Prefab = part.Prefab, Position = position, Rotation = turn * part.Rotation, Text = part.Text });
 				Min = Vector3.Min(Min, position);
 				Max = Vector3.Max(Max, position);
 				if (part.Prefab == PillarPrefab)
@@ -169,13 +172,13 @@ namespace VikingVillages
 		/// </summary>
 		/// <param name="building">The building's pieces, already added</param>
 		/// <param name="isBoat">Whether a sign's text names a boat</param>
-		private void TakeSigns(List<VillageBlueprints.Part> building, System.Func<string, bool> isBoat)
+		private void TakeBoats(List<VillageBlueprints.Part> building, System.Func<string, bool> isBoat)
 		{
 			Vector3 middle = (Min + Max) / 2f;
 			HashSet<VillageBlueprints.Part> markers = new HashSet<VillageBlueprints.Part>();
 			foreach (VillageBlueprints.Part sign in building)
 			{
-				if (sign.Prefab != SignPrefab || !isBoat(sign.Text))
+				if (sign.Prefab != HarborDeck.SignPrefab || !isBoat(sign.Text))
 				{
 					continue;
 				}
@@ -184,16 +187,7 @@ namespace VikingVillages
 				Vector3 outward = sign.Rotation * Vector3.forward;
 				outward.y = 0f;
 				outward = outward.normalized;
-				float edge = float.MinValue;
-				foreach (VillageBlueprints.Part beam in building)
-				{
-					if (IsLargeBeam(beam) && beam.Position.y < 0f)
-					{
-						float along = Mathf.Abs(Vector3.Dot(beam.Rotation * Vector3.right, outward));
-						edge = Mathf.Max(edge, Vector3.Dot(beam.Position, outward) + Mathf.Lerp(HalfThick, HalfBeam, along));
-					}
-				}
-				Vector3 spot = sign.Position + outward * (edge - Vector3.Dot(sign.Position, outward));
+				Vector3 spot = sign.Position + outward * (HarborDeck.Edge(building, outward, 0f) - Vector3.Dot(sign.Position, outward));
 				spot.y = 0f;
 				Vector3 bow = Vector3.Cross(Vector3.up, outward);
 				if (Vector3.Dot(bow, spot - middle) < 0f)

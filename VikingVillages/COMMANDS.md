@@ -18,6 +18,7 @@ For leveling ground, undoing what you built, showing where the Vikings can walk 
   - The waves at its decks and boats are at most a tenth of their size, even in a storm. They're back to about half their size 60 meters out, and nearly all of it at 100
   - Water and rain don't wear down its large Dvergr poles
   - A sign saying Karve, with the wood pole it's on, becomes a karve moored along that edge, on the side facing away from you
+  - A sign saying Bridge, on a wood pole at the deck's edge with its text facing out, marks where a bridge can join. The bridge joins the first in each building, the second building turning to face it, and each other one gets a 6 meter start of a bridge. Without one, the bridge joins the middle of a side
   - It refuses a spot that's too shallow, saying where
   - It needs Dvergr Build Pieces for the Dvergr Wood and Dvergr Town pieces, and lists any pieces it couldn't place
   - `clear` takes the buildings, bridge and karve within 150 meters away, with anything in their chests, lets the seabed back down and brings the waves back
