@@ -3,7 +3,7 @@ using System.Collections.Generic;
 namespace VikingVillages
 {
 	/// <summary>
-	/// A city's treasury, the Shop's two treasure chests and three coin chests (see CITIES.md's Merchant) - its quests go
+	/// A city's treasury, the Shop's two treasure chests and three coin chests (see CITIES.md's Buildings) - its quests go
 	/// for coins only until one coin chest is full, about 24,000 coins, and to sell its excess and treasure only until
 	/// all of them are - its treasure once the treasure chests are full, keeping 10 each of rubies, amber, amber pearls and
 	/// silver necklaces
