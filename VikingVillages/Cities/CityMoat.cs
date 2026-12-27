@@ -557,6 +557,28 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Stops a creature a barrier puts back from moving any farther the way it was put back from, and from falling
+		/// when it's put back higher up
+		/// </summary>
+		/// <param name="velocity">How it's moving</param>
+		/// <param name="back">From where it was to where it's put</param>
+		/// <returns>How it moves on</returns>
+		internal static Vector3 StopAway(Vector3 velocity, Vector3 back)
+		{
+			Vector3 way = new Vector3(back.x, 0f, back.z).normalized;
+			float toward = Vector3.Dot(velocity, way);
+			if (toward < 0f)
+			{
+				velocity -= way * toward;
+			}
+			if (back.y > 0f && velocity.y < 0f)
+			{
+				velocity.y = 0f;
+			}
+			return(velocity);
+		}
+
+		/// <summary>
 		/// Puts the moats in a navmesh tile into the moat area, setting the area's cost the first time - leaving out the
 		/// tiles of a creature that can't walk, which have no walkable sources
 		/// </summary>

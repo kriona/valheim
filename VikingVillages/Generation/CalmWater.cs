@@ -105,6 +105,17 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Whether there's any calm water in the world
+		/// </summary>
+		internal static bool Any
+		{
+			get
+			{
+				return(areas.Count > 0);
+			}
+		}
+
+		/// <summary>
 		/// Checks whether a point is in calm water or near it
 		/// </summary>
 		/// <param name="point">The point</param>

@@ -770,14 +770,14 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Gets the navmesh filter for the viking's agent type that leaves out the areas its paths always leave out - the
-		/// lava, the boiling sea, a city's moat and the ground stakes hit
+		/// lava, the boiling sea, a city's moat, a harbor's deep water and the ground stakes hit
 		/// </summary>
 		/// <returns>The filter</returns>
 		private NavMeshQueryFilter WalkFilter()
 		{
 			NavMeshQueryFilter filter = new NavMeshQueryFilter();
 			filter.agentTypeID = Pathfinding.instance.GetAgentID(ai.m_pathAgentType);
-			filter.areaMask = NavMesh.AllAreas & ~(DangerousGround.AreaMask | (1 << CityMoat.MoatArea) | (1 << StakeSafety.StakeArea));
+			filter.areaMask = NavMesh.AllAreas & ~(DangerousGround.AreaMask | (1 << CityMoat.MoatArea) | (1 << HarborEdge.WaterArea) | (1 << StakeSafety.StakeArea));
 			return(filter);
 		}
 

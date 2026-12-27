@@ -372,11 +372,22 @@ namespace Kriona.Vikings
 
 		/// <summary>
 		/// Drops a dying viking's things on the bank of a city's moat when it dies over the moat or near the edge of a
-		/// bank (see CityMoat.OffLip), so they don't roll into the moat, where no viking goes after them
+		/// bank (see CityMoat.OffLip), so they don't roll into the moat, where no viking goes after them - or
+		/// on a harbor's deck when it dies at its edge (see HarborEdge.OffEdge)
 		/// </summary>
 		/// <param name="spot">Where they're dropped, set here</param>
 		partial void DropSpot(ref Vector3 spot)
 		{
+			if (HarborEdge.OffEdge(spot, out Vector3 deck))
+			{
+				if (TestLog.On || Player.m_debugMode)
+				{
+					Plugin.Log.LogInfo("Death drop: " + TestLog.Name(humanoid) + " died at " + Coords.Of(spot) + ", by the edge of a harbor's decks, so its things are dropped on the deck at " + Coords.Of(deck));
+					TestLog.Count("City", "Dead vikings' things dropped on a harbor's deck");
+				}
+				spot = deck;
+				return;
+			}
 			if (!CityMoat.OffLip(spot, out Vector3 bank))
 			{
 				return;
@@ -461,7 +472,8 @@ namespace Kriona.Vikings
 
 		/// <summary>
 		/// Gets the navmesh areas the PC viking's paths leave out - always the lava, the boiling sea (see
-		/// DangerousGround) and a city's moat (see CityMoat), the ground stakes hit (see StakeSafety) and the ground in a
+		/// DangerousGround), a city's moat (see CityMoat) and a harbor's deep water unless it's boarding or getting off a
+		/// boat there (see HarborEdge), the ground stakes hit (see StakeSafety) and the ground in a
 		/// fire's flames (see NavmeshRoofs.FireArea) unless it stands in one of those two already, so it can walk out,
 		/// and roofs while it keeps off them (see AvoidsRoofs)
 		/// </summary>
@@ -478,7 +490,8 @@ namespace Kriona.Vikings
 			{
 				hazards &= ~NavmeshRoofs.AreasUnder(transform.position, ai.m_pathAgentType, hazards);
 			}
-			return(DangerousGround.AreaMask | (1 << CityMoat.MoatArea) | hazards | (AvoidsRoofs() ? (1 << NavmeshRoofs.RoofArea) : 0));
+			bool boarding = (CalmWater.Any && HarborEdge.KeepingOf(humanoid) != HarborEdge.Keeping.Held && CalmWater.Near(transform.position, 0f));
+			return(DangerousGround.AreaMask | (1 << CityMoat.MoatArea) | (boarding ? 0 : (1 << HarborEdge.WaterArea)) | hazards | (AvoidsRoofs() ? (1 << NavmeshRoofs.RoofArea) : 0));
 		}
 	}
 }

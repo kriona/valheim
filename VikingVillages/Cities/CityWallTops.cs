@@ -326,6 +326,8 @@ namespace VikingVillages
 					return("boiling sea");
 				case CityMoat.MoatArea:
 					return("moat");
+				case HarborEdge.WaterArea:
+					return("harbor water");
 				case StakeSafety.StakeArea:
 					return("stakes");
 				case LadderLinks.LadderArea:

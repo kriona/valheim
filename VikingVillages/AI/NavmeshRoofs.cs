@@ -327,11 +327,12 @@ namespace VikingVillages
 			try
 			{
 				CityMoat.Mark(sources, new Bounds(data.position + localBounds.center, localBounds.size));
+				HarborEdge.Mark(sources, new Bounds(data.position + localBounds.center, localBounds.size));
 				StakeSafety.Mark(sources, new Bounds(data.position + localBounds.center, localBounds.size));
 			}
 			catch (Exception error)
 			{
-				Plugin.Log.LogWarning("Couldn't mark the city moats and stakes in a navmesh tile: " + error);
+				Plugin.Log.LogWarning("Couldn't mark the city moats, harbors' water and stakes in a navmesh tile: " + error);
 			}
 			try
 			{

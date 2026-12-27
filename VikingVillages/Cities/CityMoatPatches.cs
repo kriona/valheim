@@ -40,30 +40,17 @@ namespace VikingVillages
 			}
 			__instance.m_body.position = bank;
 			__instance.transform.position = bank;
-			Vector3 back = bank - position;
-			back.y = 0f;
-			Vector3 velocity = __instance.m_body.linearVelocity;
-			float toward = Vector3.Dot(velocity, back.normalized);
-			if (toward < 0f)
-			{
-				velocity -= back.normalized * toward;
-			}
-			// One lifted back up onto the bank lands on it rather than keeping the speed it fell at
-			if (bank.y > position.y && velocity.y < 0f)
-			{
-				velocity.y = 0f;
-			}
-			__instance.m_body.linearVelocity = velocity;
+			__instance.m_body.linearVelocity = CityMoat.StopAway(__instance.m_body.linearVelocity, bank - position);
 		}
 
 		/// <summary>
-		/// Describes for the log what a viking lifted out of the moat was doing and where its path led - its job, what
-		/// it's fighting and whether it's fleeing (see VillageLife.LogDoing), its path's next corner and where the path
-		/// goes - so a viking walking back in after the lift shows what sent it
+		/// Describes for the log what a viking lifted out of the moat or a harbor's water was doing and where its path
+		/// led - its job, what it's fighting and whether it's fleeing (see VillageLife.LogDoing), its path's next corner
+		/// and where the path goes - so a viking walking back in after the lift shows what sent it
 		/// </summary>
 		/// <param name="character">The creature lifted</param>
 		/// <returns>The description, starting " - ", or "" for a creature with no village life or AI</returns>
-		private static string LiftNote(Character character)
+		internal static string LiftNote(Character character)
 		{
 			VillageLife life = character.GetComponent<VillageLife>();
 			BaseAI ai = character.GetBaseAI();

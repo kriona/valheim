@@ -768,8 +768,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Checks whether a jump between two spots takes the vikings anywhere they go - both on ground they can stand
-		/// on, neither on a roof or in water, the landing clear of a fire's flames, and both in or both out of a pen or
-		/// field
+		/// on, neither on a roof or in water, not across a gap in a harbor's decks, where the barrier would stop them (see
+		/// HarborEdge), the landing clear of a fire's flames, and both in or both out of a pen or field
 		/// </summary>
 		/// <param name="start">Where the jump is taken from</param>
 		/// <param name="end">Where it lands</param>
@@ -779,6 +779,11 @@ namespace VikingVillages
 			float water = ((ZoneSystem.instance != null) ? ZoneSystem.instance.m_waterLevel : float.NegativeInfinity);
 			if (start.y < water || end.y < water)
 			{
+				return(false);
+			}
+			if (HarborEdge.OverWater((start + end) / 2f))
+			{
+				TestLog.Count("Jump links left out", "over a harbor's water");
 				return(false);
 			}
 			if (!JumpArc.StandableUnder(start) || !JumpArc.StandableUnder(end) || NavmeshRoofs.OnRoof(start) || NavmeshRoofs.OnRoof(end))

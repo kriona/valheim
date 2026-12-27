@@ -736,6 +736,11 @@ How PC Vikings see, fight, get around and look after themselves. What they do wi
 - A PC Viking who sees a greydwarf nest, body pile or other spawner of monsters near home, day or night, is alerted and takes it out, fighting what it sends at them. They leave alone one that spawns animals or the Bog Witch's Kvastur, and NPC Vikings leave them all alone (see [Take Out a Spawner](JOBS.md#take-out-a-spawner) in JOBS.md)
 - Their paths keep clear of sharp stakes, Dvergr sharp stakes and Ashwood stakewalls - three quarters of a meter clear of the ground their spikes hit - while monsters still walk into them. A Viking pushed in among them can still walk out (see [Hazards](CITIES.md#hazards) in CITIES.md)
 - They never go into a city's moat (see [How a City Is Built](#how-a-city-is-built))
+- An invisible barrier keeps the Vikings, the Dvergr and a traveler's animals from walking, falling or being knocked off a harbor's decks and bridges into the water. Players and monsters pass through it
+  - Vikings still board boats from the decks and jump back onto them, and everyone can wade at the shore, up to 1.2 meters deep
+  - Anyone who ends up in the water anyway, like when the deck under them breaks, is lifted onto the nearest deck or shore within 40 meters
+  - PC and NPC Vikings plan their ways over the decks and bridges, never by swimming or jumping between them
+  - A Viking who dies within a meter of a deck's edge drops their things farther in
 - With Zombie Apocalypse, they keep clear of poison clouds and of the corpses that might leave one (see [The Dead](#the-dead))
 
 ### Getting Around

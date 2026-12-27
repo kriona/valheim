@@ -8,9 +8,9 @@ namespace VikingVillages
 	/// <summary>
 	/// Keeps a PC viking from stepping off a ledge it would be hurt falling from - more than SafeDrop down onto
 	/// the ground or into water too shallow to swim in, unless its effects take all the fall's damage off, like a
-	/// feather cape's, or into water it shouldn't go in: the boiling sea around the
-	/// Ashlands, water in freezing weather it doesn't resist, or water with no way out on the navmesh. A move that would
-	/// step off is turned aside, up to 90 degrees either way, or stopped (see VikingDangerStepPatch)
+	/// feather cape's, or into water it shouldn't go in: the boiling sea around the Ashlands, a harbor's deep water (see
+	/// HarborEdge), water in freezing weather it doesn't resist, or water with no way out on the navmesh. A move that
+	/// would step off is turned aside, up to 90 degrees either way, or stopped (see VikingDangerStepPatch)
 	/// </summary>
 	/// <remarks>
 	/// Water deep enough to swim in breaks a fall from any height, as it does a player's (see Character.UpdateSwimming).
@@ -229,6 +229,11 @@ namespace VikingVillages
 			}
 			Vector3 here = viking.transform.position;
 			Vector3 ahead = here + heading * StepAhead;
+			// A harbor's bridges have gaps between their planks, which this looks past
+			if (HarborEdge.InWater(new Vector3(ahead.x, ZoneSystem.instance.m_waterLevel, ahead.z)))
+			{
+				return(HarborEdge.StepsOff(viking, ahead));
+			}
 			if (!Physics.Raycast(ahead + Vector3.up * FootingRise, Vector3.down, out RaycastHit hit, FootingDrop + FootingRise, groundMask, QueryTriggerInteraction.Ignore))
 			{
 				return(true);

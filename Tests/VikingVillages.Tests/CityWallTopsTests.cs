@@ -286,6 +286,7 @@ namespace VikingVillages.Tests
 			Assert.Equal("fire", CityWallTops.AreaName(NavmeshRoofs.FireArea));
 			Assert.Equal("roof", CityWallTops.AreaName(NavmeshRoofs.RoofArea));
 			Assert.Equal("moat", CityWallTops.AreaName(CityMoat.MoatArea));
+			Assert.Equal("harbor water", CityWallTops.AreaName(HarborEdge.WaterArea));
 			Assert.Equal("stakes", CityWallTops.AreaName(StakeSafety.StakeArea));
 			Assert.Equal("area 2", CityWallTops.AreaName(2));
 		}
