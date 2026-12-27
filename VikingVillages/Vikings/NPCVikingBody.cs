@@ -14,5 +14,15 @@ namespace VikingVillages
 		{
 			return(false);
 		}
+
+		/// <summary>
+		/// Leaves power attacks to those who fight, as an NPC viking only strikes back with its knife's normal blows when
+		/// it's caught
+		/// </summary>
+		/// <returns>False</returns>
+		protected override bool MayPowerAttack()
+		{
+			return(false);
+		}
 	}
 }

@@ -117,7 +117,7 @@ A guest is one who visits a village or city as an envoy, a traveler or a trader.
 | Uses forsaken powers | ✅ | ❌ | ✅ | 10% chance | ❌ | ❌ | ❌ |
 | Learns forsaken powers from others | ✅ | ❌ | ✅ | ❌ | ❌ | ❌ | ❌ |
 | Teaches forsaken powers | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
-| Gets the effect of a power you use beside them | ✅ | ✅ | ✅ | ❌ | ✅ -> ❌ | ❌ | ❌ |
+| Gets the effect of a power you use beside them | ✅ | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ |
 | Flees at dawn | ❌ | ❌ | ❌ | Night spawns do | ❌ | ❌ | ❌ |
 
 - **When they fight:** PC Vikings go after threats and come to help those attacked. NPC Vikings run inside a house, and only fight back with their knife when caught. Dvergr Vikings fight like the Dvergr, and zombie Vikings always fight

@@ -783,8 +783,8 @@ namespace Kriona.Vikings
 		}
 
 		/// <summary>
-		/// Has a PC or dvergr viking use a forsaken power now - its animation, then the power for it, the creatures
-		/// of its faction that aren't angry at players and the players it isn't hostile to around it (see UsePower)
+		/// Has a PC or dvergr viking use a forsaken power now - its animation, then the power for it, the living vikings
+		/// that aren't angry at players and the players it isn't hostile to around it (see UsePower)
 		/// </summary>
 		/// <param name="power">The power's status effect name hash</param>
 		public void StartPower(int power)
@@ -794,8 +794,8 @@ namespace Kriona.Vikings
 
 		/// <summary>
 		/// Plays the forsaken power animation, then gives the power to the viking and the creatures of its faction around
-		/// it that aren't angry at players - for a PC or dvergr viking, the dvergr and the other vikings like it - and,
-		/// for one of those, the players around it it isn't hostile to, the way a player's reaches the players near them
+		/// it that aren't angry at players - for a PC or dvergr viking, the other living vikings - and, for one of those,
+		/// the players around it it isn't hostile to, the way a player's reaches the players near them
 		/// </summary>
 		/// <param name="power">The power's status effect name hash</param>
 		/// <param name="sharePlayers">True to give it to the players around it too</param>
@@ -814,7 +814,9 @@ namespace Kriona.Vikings
 			{
 				BaseAI allyAI = character.GetBaseAI();
 				bool angry = (allyAI != null && allyAI.IsAggravated());
-				bool ally = (!character.IsPlayer() && !character.IsDead() && !angry && character.GetFaction() == humanoid.GetFaction());
+				// The living vikings share the dvergr's faction, but the game's dvergr take no powers
+				bool takes = (character.GetFaction() != Character.Faction.Dverger || IsLivingViking(character));
+				bool ally = (!character.IsPlayer() && !character.IsDead() && !angry && takes && character.GetFaction() == humanoid.GetFaction());
 				bool friend = (sharePlayers && character.IsPlayer() && !character.IsDead() && !BaseAI.IsEnemy(humanoid, character));
 				if (character == humanoid || ally || friend)
 				{

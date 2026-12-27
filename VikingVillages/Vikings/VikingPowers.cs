@@ -559,7 +559,7 @@ namespace VikingVillages
 		/// Uses a power the viking knows once its cooldown is over - unless another viking near is in the act of using
 		/// the same one, or, when it isn't teaching, it's under the power already and fewer than UnpoweredNeeded vikings
 		/// near it aren't. It says which power it uses, plays the player's animation for it and gives it to itself, the
-		/// creatures of its faction and the players it isn't hostile to around it (see VikingCore.StartPower), and its
+		/// other living vikings and the players it isn't hostile to around it (see VikingCore.StartPower), and its
 		/// cooldown starts, as long as the power's own, and its adrenaline rises, the same as a player's
 		/// </summary>
 		/// <param name="power">The power's index in Names</param>
