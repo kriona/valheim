@@ -193,14 +193,23 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Notes the viking's failed walk to a missing piece it set out to build back, for the viking itself and for the
-		/// village, whose vikings all leave it alone for a while once enough of them have failed, the way Avoid does for
-		/// what stands (see VillageGiveUps) - unless the walk was kept inside where its profession keeps it (see
-		/// CityRefuses), or the try says nothing about the piece (see TryNotCounted)
+		/// The missing pieces the viking's walk to failed, by RecordKey, and until when it leaves them alone, in Time.time
+		/// seconds (see NoteRebuildMissed)
+		/// </summary>
+		private readonly Dictionary<Vector3Int, float> rebuildAvoided = new Dictionary<Vector3Int, float>();
+
+		/// <summary>
+		/// Notes the viking's failed walk to a missing piece it set out to build back. The viking leaves it alone for
+		/// AvoidTime, so its tries are spread out and it gets on with something else between them. The try counts for the
+		/// viking itself and for the village, whose vikings all leave it alone for longer once enough of them have failed,
+		/// the way Avoid does for what stands (see VillageGiveUps) - unless the walk was kept inside where its profession
+		/// keeps it (see CityRefuses), or the try says nothing about the piece (see TryNotCounted)
 		/// </summary>
 		/// <param name="record">The piece</param>
 		private void NoteRebuildMissed(PieceRecord record)
 		{
+			DropExpired(rebuildAvoided);
+			rebuildAvoided[RecordKey(record)] = Time.time + AvoidTime;
 			if (cityRefused)
 			{
 				return;
@@ -244,15 +253,15 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Checks whether the viking leaves a missing piece alone, after it or every viking gave up on building it back
-		/// (see NoteRebuildMissed)
+		/// Checks whether the viking leaves a missing piece alone, after its last walk there failed, or it or every viking
+		/// gave up on building it back (see NoteRebuildMissed)
 		/// </summary>
 		/// <param name="record">The piece</param>
 		/// <returns>True while it does</returns>
 		private bool RebuildGivenUp(PieceRecord record)
 		{
 			Vector3Int spot = RecordKey(record);
-			return(ownGiveUps.GivenUp(spot, Time.time) || giveUps.GivenUp(spot, Time.time));
+			return((rebuildAvoided.TryGetValue(spot, out float until) && Time.time < until) || ownGiveUps.GivenUp(spot, Time.time) || giveUps.GivenUp(spot, Time.time));
 		}
 
 		/// <summary>

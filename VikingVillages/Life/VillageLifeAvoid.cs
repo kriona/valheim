@@ -213,20 +213,21 @@ namespace VikingVillages
 		/// <summary>
 		/// Takes out of a list of the things the viking leaves alone those whose time is up
 		/// </summary>
-		/// <param name="list">The list, by ZDO, with until when each is left alone</param>
-		private static void DropExpired(Dictionary<ZDOID, float> list)
+		/// <typeparam name="T">What tells the things apart</typeparam>
+		/// <param name="list">The list, by thing, with until when each is left alone</param>
+		private static void DropExpired<T>(Dictionary<T, float> list)
 		{
-			List<ZDOID> expired = new List<ZDOID>();
-			foreach (KeyValuePair<ZDOID, float> entry in list)
+			List<T> expired = new List<T>();
+			foreach (KeyValuePair<T, float> entry in list)
 			{
 				if (Time.time >= entry.Value)
 				{
 					expired.Add(entry.Key);
 				}
 			}
-			foreach (ZDOID id in expired)
+			foreach (T thing in expired)
 			{
-				list.Remove(id);
+				list.Remove(thing);
 			}
 		}
 
