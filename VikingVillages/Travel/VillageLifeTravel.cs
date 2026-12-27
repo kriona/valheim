@@ -402,9 +402,9 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Runs before the viking's AI while it's away from any village - weighing up a fight its AI has picked, so it
-		/// runs from one it shouldn't take on and keeps on its way while its enemy is far off, and turning it to a player
-		/// it greets. The rest of its life away from any village runs in place of the AI's wandering (see RoadIdle), so the
-		/// AI still spots its enemies
+		/// runs from one it shouldn't take on and keeps on its way while its enemy is far off, casting its spells in one it
+		/// fights (see UpdateSpells), and turning it to a player it greets. The rest of its life away from any
+		/// village runs in place of the AI's wandering (see RoadIdle), so the AI still spots its enemies
 		/// </summary>
 		/// <param name="dt">Seconds since the AI's last update</param>
 		/// <returns>True to skip the AI's own update</returns>
@@ -423,12 +423,18 @@ namespace VikingVillages
 			{
 				// It lets go of its cart before it fights or runs, and goes back for it after
 				ReleaseRoadCart();
+				// A spell it has started is finished before it weighs up whether to run
+				if (MidCast() && UpdateSpells(target))
+				{
+					fleeingFrom = null;
+					return(true);
+				}
 				if (Fights(target))
 				{
 					fleeingFrom = null;
 					mover = "fighting away from any village";
 					Scold(target);
-					return(false);
+					return(UpdateSpells(target));
 				}
 				if (Utils.DistanceXZ(target.transform.position, transform.position) < FleeSafe)
 				{

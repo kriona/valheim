@@ -39,6 +39,26 @@ namespace VikingVillages
 		private float nextCastCheck;
 
 		/// <summary>
+		/// Casts whichever spells the viking has for a fight, in its village or away from any - an Elsa's (see
+		/// UpdateIceSpells), a PC Dvergr mage's (see UpdateMageSpells) or a mage's shield (see UpdateWard)
+		/// </summary>
+		/// <param name="target">The enemy it fights, or null</param>
+		/// <returns>True while it casts, so the rest of the update is skipped</returns>
+		private bool UpdateSpells(Character target)
+		{
+			return(UpdateIceSpells(target) || UpdateMageSpells(target) || UpdateWard(target));
+		}
+
+		/// <summary>
+		/// Checks whether the viking is in the middle of casting a spell it has started, any of those UpdateSpells casts
+		/// </summary>
+		/// <returns>True while it is</returns>
+		private bool MidCast()
+		{
+			return(Time.time < castEndsAt || CastingMageSpell() || wardCast != null);
+		}
+
+		/// <summary>
 		/// Casts a spell for the fight when she's an Elsa - carrying on with one she's casting, standing still facing
 		/// her enemy until it's done, or else every CastCheckInterval seconds starting Nova, for a PC viking with enemies
 		/// crowding her (see IceSpellRules.WantsNova), or Icebolt at the enemy she fights, at the right distance (see

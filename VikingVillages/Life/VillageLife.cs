@@ -2463,10 +2463,10 @@ namespace VikingVillages
 		/// within GoodbyeRange, facing them with a wave, then runs off the way night monsters do at dawn - away from the
 		/// nearest player within 40 meters until none is left that near, when it's gone (see BaseAI.MoveAwayAndDespawn),
 		/// kept at its bonfire to come back to a village started there again (see VillageDeparted) - fighting whatever it
-		/// has to on the way, on its owner
+		/// has to on the way, with its spells too (see UpdateSpells), on its owner
 		/// </summary>
 		/// <param name="dt">Seconds since the AI's last update</param>
-		/// <returns>True to skip the AI's own update, false while it fights or this client doesn't own it</returns>
+		/// <returns>True to skip the AI's own update, false while it fights without casting or this client doesn't own it</returns>
 		private bool UpdateLeaving(float dt)
 		{
 			if (!nview.IsOwner() || humanoid.IsDead() || ai == null)
@@ -2496,7 +2496,7 @@ namespace VikingVillages
 			}
 			if (ai.m_targetCreature != null)
 			{
-				return(false);
+				return(UpdateSpells(ai.m_targetCreature));
 			}
 			ZDO fire = GatherFire(zdo);
 			if (VillageDisband.Gathers(fire) && UpdateGathering(dt, zdo, fire))
@@ -2748,7 +2748,7 @@ namespace VikingVillages
 					VikingMeads.DrinkAgainstPoison(humanoid, body.Powers);
 				}
 				partStart = PerfLog.Next(PerfLog.BeforeGroup, "fight: powers and meads", partStart);
-				bool casting = (UpdateIceSpells(target) || UpdateMageSpells(target) || UpdateWard(target));
+				bool casting = UpdateSpells(target);
 				partStart = PerfLog.Next(PerfLog.BeforeGroup, "fight: spells", partStart);
 				if (casting)
 				{
