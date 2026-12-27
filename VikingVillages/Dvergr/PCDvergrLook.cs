@@ -120,7 +120,9 @@ namespace VikingVillages
 				return;
 			}
 			PCDvergrLook look = instance.AddComponent<PCDvergrLook>();
-			if (!look.Dress(view.GetZDO().GetInt(PCDvergr.Key, 0), view.GetZDO().GetInt(PCDvergr.ColorKey, 0)))
+			ZDO zdo = view.GetZDO();
+			int mark = zdo.GetInt(PCDvergr.Key, 0);
+			if (!look.Dress(mark, zdo.GetInt(PCDvergr.ColorKey, 0), PCDvergrModel.Wears(mark, PCDvergrMage.Of(zdo), PCDvergr.IsAshlands(zdo))))
 			{
 				Plugin.Log.LogWarning("A PC or NPC Dvergr at " + Coords.Of(instance.transform.position) + " couldn't be given a Dvergr's model - it shows as a viking");
 				Destroy(look);
@@ -143,8 +145,9 @@ namespace VikingVillages
 		/// </summary>
 		/// <param name="mark">Which model it is (see PCDvergr.Key)</param>
 		/// <param name="color">The color of its robe or dress (see PCDvergr.ColorKey)</param>
+		/// <param name="pieces">The pieces of a Dvergr's gear it wears (see PCDvergrModel.Wears)</param>
 		/// <returns>False when something it needs can't be found</returns>
-		private bool Dress(int mark, int color)
+		private bool Dress(int mark, int color, string[] pieces)
 		{
 			kind = PCDvergrModel.For(mark);
 			gear = GetComponent<VisEquipment>();
@@ -165,7 +168,7 @@ namespace VikingVillages
 				return(false);
 			}
 			SkinnedMeshRenderer body = model.transform.Find(kind.Body).GetComponent<SkinnedMeshRenderer>();
-			foreach (string piece in kind.Wears)
+			foreach (string piece in pieces)
 			{
 				Wear(body, piece);
 			}

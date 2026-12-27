@@ -28,6 +28,12 @@ namespace VikingVillages
 		public static readonly int ColorKey = "kriona.VikingVillages.npcDvergrColor".GetStableHashCode();
 
 		/// <summary>
+		/// On a PC or NPC Dvergr rolled up for the Ashlands, and on its corpse, that it's from there - a PC Dvergr has the red
+		/// hair or beard of the Ashlands' rogues
+		/// </summary>
+		public static readonly int AshlandsKey = "kriona.VikingVillages.pcDvergrAshlands".GetStableHashCode();
+
+		/// <summary>
 		/// A PC or NPC Dvergr's health, as much as the game's Dvergr have, by whether it's from the Ashlands
 		/// </summary>
 		internal const float Health = 350f;
@@ -72,6 +78,16 @@ namespace VikingVillages
 		internal static bool OfAshlands(int biome)
 		{
 			return(biome >= VikingGear.IndexOf(Heightmap.Biome.AshLands));
+		}
+
+		/// <summary>
+		/// Checks whether a PC or NPC Dvergr, or its corpse, is from the Ashlands (see AshlandsKey)
+		/// </summary>
+		/// <param name="zdo">Its ZDO, or null</param>
+		/// <returns>True when it is</returns>
+		public static bool IsAshlands(ZDO zdo)
+		{
+			return(zdo != null && zdo.GetBool(AshlandsKey));
 		}
 
 		/// <summary>
@@ -189,6 +205,8 @@ namespace VikingVillages
 			}
 			corpse.Set(Key, zdo.GetInt(Key, 0));
 			corpse.Set(ColorKey, zdo.GetInt(ColorKey, 0));
+			corpse.Set(AshlandsKey, IsAshlands(zdo));
+			corpse.Set(PCDvergrMage.Key, PCDvergrMage.Of(zdo));
 			PCDvergrLook.Attach(ragdoll.gameObject);
 		}
 	}

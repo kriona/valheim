@@ -103,7 +103,7 @@ namespace Kriona.Vikings
 
 		/// <summary>
 		/// Picks the weapon the viking should wield. A PC or NPC viking slaughtering livestock wields the village's
-		/// butcher knife when it has it (see SlaughterWeapon). A zombie viking wields the one the player was wielding
+		/// butcher knife when it has it (see SlaughterWeapon). A PC Dvergr mage holds its staff (see MageStaff). A zombie viking wields the one the player was wielding
 		/// while it still works, or else the one that deals the most damage, and an NPC viking its knife. A PC viking
 		/// with both a melee weapon and a bow or crossbow with ammo picks between them for the fight in front of it (see ChooseForFight), and the bow or
 		/// crossbow while it aims at a bird or at prey from afar (see VillageLife.AimingBow). Against a deathsquito diving
@@ -119,6 +119,12 @@ namespace Kriona.Vikings
 			if (butcher != null)
 			{
 				return(butcher);
+			}
+			ItemDrop.ItemData staff = null;
+			MageStaff(ref staff);
+			if (staff != null)
+			{
+				return(staff);
 			}
 			if (!IsPCViking(humanoid))
 			{
@@ -179,6 +185,19 @@ namespace Kriona.Vikings
 		/// </summary>
 		/// <param name="weapon">The weapon, set here, or left null</param>
 		partial void SlaughterWeapon(ref ItemDrop.ItemData weapon);
+
+		/// <summary>
+		/// Sets the staff a PC Dvergr mage holds in place of a weapon, whose eitr it doesn't need since it casts its own
+		/// spells
+		/// </summary>
+		/// <param name="staff">The staff, set here, or left null for anyone else</param>
+		partial void MageStaff(ref ItemDrop.ItemData staff);
+
+		/// <summary>
+		/// How near a mage's AI walks up to its enemy, past the enemy's own radius, in meters - in reach of most of its
+		/// spells
+		/// </summary>
+		private const float MageRange = 12f;
 
 		/// <summary>
 		/// Sets the AI range a PC or NPC viking swings at the livestock it's slaughtering from, so its swing lands
@@ -511,6 +530,12 @@ namespace Kriona.Vikings
 		/// <returns>True when it can</returns>
 		private bool CanUse(ItemDrop.ItemData item, bool needAmmo, bool evenBroken)
 		{
+			ItemDrop.ItemData staff = null;
+			MageStaff(ref staff);
+			if (staff != null && item == staff)
+			{
+				return(true);
+			}
 			if (!item.IsWeapon() || item.m_shared.m_itemType == ItemDrop.ItemData.ItemType.Torch || VikingGear.IsTankard(item) || VikingItems.IsCarried(item) || VikingItems.IsProp(item) || (IsNPCViking(humanoid) && !IsKnife(item)))
 			{
 				return(false);
@@ -769,8 +794,8 @@ namespace Kriona.Vikings
 
 		/// <summary>
 		/// Gives the weapon in the viking's hands an AI that knows its reach for the length of its AI's update - a ranged
-		/// weapon an archer's range and pace, and a melee weapon, fists included, the reach of its swing (see MeleeReach),
-		/// so a knife strikes from up close and a polearm from farther off, and for a living viking, a player's pace,
+		/// weapon an archer's range and pace, a mage's staff the range it casts from (see MageRange), and a melee weapon,
+		/// fists included, the reach of its swing (see MeleeReach), so a knife strikes from up close and a polearm from farther off, and for a living viking, a player's pace,
 		/// with no wait between swings
 		/// </summary>
 		/// <remarks>
@@ -788,8 +813,11 @@ namespace Kriona.Vikings
 				return;
 			}
 			Attack.AttackType type = attack.m_attackType;
-			bool ranged = (type == Attack.AttackType.Projectile && CurrentWeapon() != null);
-			bool melee = (type == Attack.AttackType.Horizontal || type == Attack.AttackType.Vertical || type == Attack.AttackType.Area);
+			ItemDrop.ItemData staff = null;
+			MageStaff(ref staff);
+			bool mage = (staff != null && weapon == staff);
+			bool ranged = (mage || (type == Attack.AttackType.Projectile && CurrentWeapon() != null));
+			bool melee = (!mage && (type == Attack.AttackType.Horizontal || type == Attack.AttackType.Vertical || type == Attack.AttackType.Area));
 			if (!ranged && !melee)
 			{
 				return;
@@ -813,7 +841,7 @@ namespace Kriona.Vikings
 				}
 				return;
 			}
-			shared.m_aiAttackRange = RangedAttackRange;
+			shared.m_aiAttackRange = (mage ? MageRange : RangedAttackRange);
 			shared.m_aiAttackRangeMin = 0f;
 			shared.m_aiAttackMaxAngle = RangedAttackAngle;
 			shared.m_aiAttackInterval = (shared.m_attack.m_requiresReload ? ReloadAttackInterval : RangedAttackInterval);

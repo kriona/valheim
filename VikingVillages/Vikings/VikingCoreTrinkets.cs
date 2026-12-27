@@ -45,10 +45,15 @@ namespace Kriona.Vikings
 		private const float SameVillage = 1f;
 
 		/// <summary>
-		/// Shares out the village's trinkets once a PC or NPC viking just rolled up has loaded
+		/// Slows a PC Dvergr mage's run (see PCDvergrMage.RunSpeed), and shares out the village's trinkets once a PC or NPC
+		/// viking just rolled up has loaded
 		/// </summary>
 		partial void AfterLoad()
 		{
+			if (PCDvergrMage.Is(humanoid))
+			{
+				humanoid.m_runSpeed = PCDvergrMage.RunSpeed;
+			}
 			if (!justRolled)
 			{
 				return;

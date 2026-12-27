@@ -4,8 +4,8 @@ using UnityEngine;
 namespace VikingVillages
 {
 	/// <summary>
-	/// The models a PC or NPC Dvergr shows in (see PCDvergrLook) - a Dvergr rogue's for a PC Dvergr, and Haldor's or
-	/// Hildir's for an NPC Dvergr - with where each comes from and how it differs from the rogue's
+	/// The models a PC or NPC Dvergr shows in (see PCDvergrLook) - a Dvergr rogue's for a PC Dvergr, which mages
+	/// share, and Haldor's or Hildir's for an NPC Dvergr - with where each comes from and how it differs from the rogue's
 	/// </summary>
 	internal class PCDvergrModel
 	{
@@ -15,11 +15,6 @@ namespace VikingVillages
 		public string Prefab;
 		public string Visual;
 		public string Body;
-
-		/// <summary>
-		/// The pieces of a Dvergr's gear it wears, as their items' prefab names
-		/// </summary>
-		public string[] Wears = new string[0];
 
 		/// <summary>
 		/// The child left off it, or null
@@ -55,8 +50,8 @@ namespace VikingVillages
 		/// </summary>
 		private static readonly Dictionary<int, PCDvergrModel> Models = new Dictionary<int, PCDvergrModel>
 		{
-			{ PCDvergr.Man, new PCDvergrModel { Prefab = "Dverger", Visual = "Visual", Body = "dvergr", Wears = new[] { "DvergerSuitArbalest", "DvergerHairMale" }, Mouth = new Vector3(0f, 0.04f, 0.2f), HeadTop = 0.25f } },
-			{ PCDvergr.Woman, new PCDvergrModel { Prefab = "Dverger", Visual = "Visual", Body = "dvergr", Wears = new[] { "DvergerSuitArbalest", "DvergerHairFemale" }, Mouth = new Vector3(0f, 0.04f, 0.2f), HeadTop = 0.25f } },
+			{ PCDvergr.Man, new PCDvergrModel { Prefab = "Dverger", Visual = "Visual", Body = "dvergr", Mouth = new Vector3(0f, 0.04f, 0.2f), HeadTop = 0.25f } },
+			{ PCDvergr.Woman, new PCDvergrModel { Prefab = "Dverger", Visual = "Visual", Body = "dvergr", Mouth = new Vector3(0f, 0.04f, 0.2f), HeadTop = 0.25f } },
 			// His bones are named his own way, and he smokes a pipe that a villager's hands have no room for
 			{ PCDvergr.Haldor, new PCDvergrModel { Prefab = "Haldor", Visual = "HaldorTheTrader", Body = "Haldor", Without = "Pipe", RestsInBind = true, Bones = HaldorBones(), Mouth = new Vector3(0f, 0.15f, 0.27f), HeadTop = 0.44f, BackOut = 0.1f, HipOut = 0.15f } },
 			{ PCDvergr.Hildir, new PCDvergrModel { Prefab = "Hildir", Visual = "Hildir", Body = "dvergr", RestsInBind = true, Mouth = new Vector3(0f, 0.04f, 0.2f), HeadTop = 0.34f } }
@@ -70,6 +65,32 @@ namespace VikingVillages
 		public static PCDvergrModel For(int mark)
 		{
 			return(Models.TryGetValue(mark, out PCDvergrModel model) ? model : Models[PCDvergr.Man]);
+		}
+
+		/// <summary>
+		/// Lists the pieces of a Dvergr's gear a PC Dvergr wears - a rogue's suit or its kind of mage's, and its hair, red
+		/// from the Ashlands. An NPC Dvergr's model has its own clothes
+		/// </summary>
+		/// <param name="mark">What PCDvergr.Key holds</param>
+		/// <param name="mage">Its kind of mage (see PCDvergrMage.Key)</param>
+		/// <param name="ashlands">Whether it's from the Ashlands</param>
+		/// <returns>The pieces, as their items' prefab names</returns>
+		public static string[] Wears(int mark, int mage, bool ashlands)
+		{
+			if (mark == PCDvergr.Haldor || mark == PCDvergr.Hildir)
+			{
+				return(new string[0]);
+			}
+			string suit = (ashlands ? "DvergerSuitArbalest_Ashlands" : "DvergerSuitArbalest");
+			if (mage != PCDvergrMage.None)
+			{
+				suit = PCDvergrMage.Suit(mage);
+			}
+			if (mark == PCDvergr.Woman)
+			{
+				return(new[] { suit, (ashlands ? "DvergerHairFemale_Redhair" : "DvergerHairFemale") });
+			}
+			return(new[] { suit, (ashlands ? "DvergerHairMale_Redbeard" : "DvergerHairMale") });
 		}
 
 		/// <summary>

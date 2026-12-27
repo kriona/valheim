@@ -84,7 +84,8 @@ namespace Kriona.Vikings
 
 		/// <summary>
 		/// Starts rolling up a PC or NPC Dvergr - a man or a woman by its look, with the game's Dvergr's health of its
-		/// biome, no skills or forsaken power - and notes which of the game's Dvergr it rises as with Zombie Apocalypse
+		/// biome, no skills or forsaken power - and notes whether it's from the Ashlands (see PCDvergr.AshlandsKey) and
+		/// which of the game's Dvergr it rises as with Zombie Apocalypse
 		/// </summary>
 		/// <param name="index">The index of its biome</param>
 		/// <returns>Its data</returns>
@@ -92,13 +93,19 @@ namespace Kriona.Vikings
 		{
 			ZDO zdo = nview.GetZDO();
 			bool ashlands = PCDvergr.OfAshlands(index);
+			int mage = PCDvergrMage.Of(zdo);
+			zdo.Set(PCDvergr.AshlandsKey, ashlands);
 			VikingData rolled = VikingGear.RollData(index);
 			VikingGear.SetModel(rolled, Mathf.Max(0, VikingNames.PresetModel(zdo)));
 			rolled.MaxHealth = (ashlands ? PCDvergr.AshlandsHealth : PCDvergr.Health);
 			rolled.Skills.Clear();
 			rolled.Skill = 0f;
 			rolled.Power = 0;
-			if (ashlands)
+			if (mage != PCDvergrMage.None)
+			{
+				zdo.Set(DvergrRisesKey, PCDvergrMage.GameMage(mage, ashlands).GetStableHashCode());
+			}
+			else if (ashlands)
 			{
 				zdo.Set(DvergrRisesKey, Envoy.AshlandsRoguePrefab.GetStableHashCode());
 			}
@@ -107,8 +114,9 @@ namespace Kriona.Vikings
 
 		/// <summary>
 		/// Rolls a new PC Dvergr's look, health and gear for the biome it comes from (see DvergrHome) - a melee weapon and
-		/// a bow or crossbow of that biome's with ammo that never runs out, a shield beside a one-handed weapon, a hammer,
-		/// a wisp light in the Mistlands, a little food for its wounds and its meads
+		/// a bow or crossbow of that biome's with ammo that never runs out, and a shield beside a one-handed weapon, or a
+		/// mage's staff in place of them, then a hammer, a wisp light in the Mistlands, a little food for its wounds and its
+		/// meads
 		/// </summary>
 		private void GeneratePCDvergr()
 		{
@@ -117,6 +125,44 @@ namespace Kriona.Vikings
 			bool ashlands = PCDvergr.OfAshlands(index);
 			VikingData rolled = RollDvergrData(index);
 			Inventory gear = new Inventory(ZombiePrefabName, null, rolled.Width, rolled.Height);
+			int mage = PCDvergrMage.Of(zdo);
+			if (mage != PCDvergrMage.None)
+			{
+				ItemDrop.ItemData staff = AddOneOf(gear, new[] { PCDvergrMage.Staff(mage, ashlands) });
+				if (staff != null)
+				{
+					rolled.WeaponSlot = staff.m_gridPos;
+				}
+			}
+			else
+			{
+				AddRogueWeapons(gear, rolled, index, ashlands);
+			}
+			VikingHammers.Give(zdo, gear, index, Random.value);
+			if (!ashlands)
+			{
+				VikingGear.AddWisp(gear);
+			}
+			VikingStartFood.Pack(gear, VikingStartFood.FoodsFor(index), VikingStartFood.CarriedMin, VikingStartFood.CarriedMax);
+			gear.AddItem(DvergrMead, 1, 1, 0, 0L, "", false);
+			gear.AddItem(CityBrewing.PoisonMead, 1, 1, 0, 0L, "", false);
+			SaveGenerated(rolled, gear);
+			if (TestLog.On)
+			{
+				Plugin.Log.LogInfo("New PC Dvergr: " + TestLog.Name(humanoid) + ((mage != PCDvergrMage.None) ? ", a mage like " + PCDvergrMage.GameMage(mage, ashlands) : "") + ", rolled up for the " + VikingGear.Biomes[index].Biome);
+			}
+		}
+
+		/// <summary>
+		/// Adds a rogue's weapons to the gear of a PC Dvergr being rolled - a melee weapon and a bow or crossbow with its
+		/// ammo, and a shield beside a one-handed weapon
+		/// </summary>
+		/// <param name="gear">Its inventory</param>
+		/// <param name="rolled">Its data, given the melee weapon's slot</param>
+		/// <param name="index">The index of its biome</param>
+		/// <param name="ashlands">Whether it's from the Ashlands</param>
+		private static void AddRogueWeapons(Inventory gear, VikingData rolled, int index, bool ashlands)
+		{
 			ItemDrop.ItemData melee = AddOneOf(gear, (ashlands ? PCDvergr.AshlandsMelee : PCDvergr.MistlandsMelee));
 			ItemDrop.ItemData ranged = AddOneOf(gear, (ashlands ? PCDvergr.AshlandsRanged : PCDvergr.MistlandsRanged));
 			if (melee != null)
@@ -134,18 +180,17 @@ namespace Kriona.Vikings
 			}
 			// With Zombie Apocalypse, its weapons may be silver-lined and its bow come with silver arrows
 			VikingSilver.Arm(gear, index);
-			VikingHammers.Give(zdo, gear, index, Random.value);
-			if (!ashlands)
+		}
+
+		/// <summary>
+		/// Finds the staff a PC Dvergr mage holds in place of a weapon (see PCDvergrMage.Staff)
+		/// </summary>
+		/// <param name="staff">Set to the staff, or left as it is for anyone else</param>
+		partial void MageStaff(ref ItemDrop.ItemData staff)
+		{
+			if (PCDvergrMage.Is(humanoid))
 			{
-				VikingGear.AddWisp(gear);
-			}
-			VikingStartFood.Pack(gear, VikingStartFood.FoodsFor(index), VikingStartFood.CarriedMin, VikingStartFood.CarriedMax);
-			gear.AddItem(DvergrMead, 1, 1, 0, 0L, "", false);
-			gear.AddItem(CityBrewing.PoisonMead, 1, 1, 0, 0L, "", false);
-			SaveGenerated(rolled, gear);
-			if (TestLog.On)
-			{
-				Plugin.Log.LogInfo("New PC Dvergr: " + TestLog.Name(humanoid) + ", rolled up for the " + VikingGear.Biomes[index].Biome);
+				staff = humanoid.GetInventory().GetAllItems().Find((ItemDrop.ItemData item) => item.m_dropPrefab != null && PCDvergrMage.IsStaff(item.m_dropPrefab.name) && !VikingItems.IsCarried(item));
 			}
 		}
 

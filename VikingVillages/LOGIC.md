@@ -1226,6 +1226,8 @@ PC Dvergr live as PC Vikings do, in a Dvergr rogue's body. They join a village, 
 | Most a shot deals | 110 | 210 |
 
 - Those limits are what the game's Dvergr deal with their crossbows. Melee weapons deal their full damage
+- One from the Ashlands has the red hair or beard of the Ashlands' rogues
+- Some are mages, who cast a Dvergr mage's spells instead of carrying weapons (see [PC Dvergr Mages](#pc-dvergr-mages))
 - They wear no armor, and never take up, craft or upgrade gear. Their weapons and shield never wear down, and their arrows and bolts never run out. Their tools do wear down
 - They eat only to heal, below 75% health and out of a fight
 - They get wet, but never cold
@@ -1237,6 +1239,23 @@ PC Dvergr live as PC Vikings do, in a Dvergr rogue's body. They join a village, 
 - They start fewer talks than a Viking, and leave the news, the fire's stories and the envoys to the Vikings
 - They have a Dvergr's name, and are a man or a woman as likely
 - With Zombie Apocalypse, they rise as a zombie Dvergr
+
+### PC Dvergr Mages
+
+A PC Dvergr mage lives like any other PC Dvergr, but fights only with spells. They're the spells of the game's own Dvergr mages, with the same damage, range and wait before each is cast again. A Mistlands mage's kind decides their suit, their staff and their spells:
+
+| | Staff | Spells |
+| --- | --- | --- |
+| Fire | Staff of Embers | Fireball and clusterbomb, and Mistiles at a city |
+| Ice | Staff of Frost | Icebolt and nova, and Mistiles at a city |
+| Support | Staff of Protection | Heal, war blessing and Mistiles |
+
+- A mage from the Ashlands wears any of the three suits, holds the Staff of the Wild and casts everything an [Ashlands mage](#ashlands-mages) does
+- They keep about 12 meters from their enemy, and stand still facing whom they cast at
+- They heal and bless those fighting beside them, Vikings included
+- They never throw a clusterbomb at an enemy by a city's farms
+- They resist fire and frost, and run at 4 meters a second, as the game's Dvergr mages do
+- They start with a hammer, food, meads and a wisp light, but no shield, bow or melee weapon
 
 ### NPC Dvergr
 

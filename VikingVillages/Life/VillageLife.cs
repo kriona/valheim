@@ -2274,6 +2274,7 @@ namespace VikingVillages
 		private void Start()
 		{
 			PCDvergrLook.Attach(gameObject);
+			PCDvergrMage.Toughen(humanoid);
 		}
 
 		/// <summary>
@@ -2727,8 +2728,8 @@ namespace VikingVillages
 					VikingMeads.DrinkAgainstPoison(humanoid, body.Powers);
 				}
 				partStart = PerfLog.Next(PerfLog.BeforeGroup, "fight: powers and meads", partStart);
-				bool casting = UpdateIceSpells(target);
-				partStart = PerfLog.Next(PerfLog.BeforeGroup, "fight: ice spells", partStart);
+				bool casting = (UpdateIceSpells(target) || UpdateMageSpells(target));
+				partStart = PerfLog.Next(PerfLog.BeforeGroup, "fight: spells", partStart);
 				if (casting)
 				{
 					return(true);

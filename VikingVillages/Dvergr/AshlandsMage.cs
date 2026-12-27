@@ -31,11 +31,11 @@ namespace VikingVillages
 		/// <summary>
 		/// The Mistlands mages' spells it casts
 		/// </summary>
-		private const string FireballSpell = "DvergerStaffFire_fireball";
-		private const string IceboltSpell = "DvergerStaffIce_icebolt";
-		private const string NovaSpell = "DvergerStaffNova";
-		private const string HealSpell = "DvergerStaffHeal_heal";
-		private const string BlessingSpell = "DvergerStaffSupport_buff";
+		internal const string FireballSpell = "DvergerStaffFire_fireball";
+		internal const string IceboltSpell = "DvergerStaffIce_icebolt";
+		internal const string NovaSpell = "DvergerStaffNova";
+		internal const string HealSpell = "DvergerStaffHeal_heal";
+		internal const string BlessingSpell = "DvergerStaffSupport_buff";
 
 		/// <summary>
 		/// The player's staffs it casts the spells of, the Dundr and the Staff of the Wild
@@ -47,6 +47,15 @@ namespace VikingVillages
 		/// The start of the names of the spells, bursts and roots made for it
 		/// </summary>
 		private const string OwnPrefix = "vv_ashlandsmage_";
+
+		/// <summary>
+		/// Every spell the mage casts, by its item's prefab name
+		/// </summary>
+		internal static readonly string[] SpellNames =
+		{
+			OwnPrefix + "fireball", OwnPrefix + "icebolt", OwnPrefix + "nova", OwnPrefix + "lightning", OwnPrefix + "roots",
+			CityDvergr.MistileItem, HealSpell, BlessingSpell
+		};
 
 		/// <summary>
 		/// The mage, the spells made for it, and what they let go, once they're built, kept across worlds under an inactive

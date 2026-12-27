@@ -23,5 +23,22 @@ namespace VikingVillages
 		{
 			return(true);
 		}
+
+		/// <summary>
+		/// Keeps a mage from attacking with the staff in its hands, since it casts its own spells (see
+		/// VillageLife.UpdateMageSpells)
+		/// </summary>
+		/// <param name="target">What it attacks, or null</param>
+		/// <param name="secondaryAttack">Whether it's the weapon's secondary attack</param>
+		/// <returns>Whether the attack started</returns>
+		public override bool StartAttack(Character target, bool secondaryAttack)
+		{
+			ItemDrop.ItemData held = GetCurrentWeapon();
+			if (held != null && held.m_dropPrefab != null && PCDvergrMage.IsStaff(held.m_dropPrefab.name) && PCDvergrMage.Is(this))
+			{
+				return(false);
+			}
+			return(base.StartAttack(target, secondaryAttack));
+		}
 	}
 }
