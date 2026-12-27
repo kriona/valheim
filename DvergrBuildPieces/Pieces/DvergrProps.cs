@@ -28,7 +28,8 @@ namespace DvergrBuildPieces
 		/// made of (see FarDetail), whether it's painted to match the Dvergr wood pieces and its copy the Dvergr Town
 		/// pieces (see PropWoods), listed after each on the hammer, whether the game's own look is closer to the
 		/// Dvergr Town one, which one built with another mod is taken as (see Built), where on it someone sits, for one
-		/// that's a seat (see PropSeat), and the radius of a demister's glowing ball (see PropBall), or 0 without one
+		/// that's a seat (see PropSeat), the radius of a demister's glowing ball (see PropBall), or 0 without one, and the
+		/// game prop whose sound it makes in place of its own, with how loud it is from 0 to 1 (see PropSound)
 		/// </summary>
 		internal class Prop
 		{
@@ -48,6 +49,8 @@ namespace DvergrBuildPieces
 			public bool LooksTown;
 			public Vector3? Seat;
 			public float BallRadius;
+			public string SoundFrom;
+			public float SoundVolume;
 		}
 
 		/// <summary>

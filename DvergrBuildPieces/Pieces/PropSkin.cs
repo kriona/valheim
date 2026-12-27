@@ -7,8 +7,8 @@ namespace DvergrBuildPieces
 	/// <summary>
 	/// A game prop built as a piece (see DvergrProps) - given a piece when it has none, the prop's name and cost, which
 	/// it drops when it's taken down in place of the prop's own loot, a chest's inventory when it's given one, a seat to
-	/// sit on when it's a chair or stool, a collider on its ball when it's a demister, and its full detail far off when it
-	/// keeps it - and what it was before, to put back as the mod is turned off
+	/// sit on when it's a chair or stool, a collider on its ball when it's a demister, another prop's sound when it takes
+	/// one, and its full detail far off when it keeps it - and what it was before, to put back as the mod is turned off
 	/// </summary>
 	internal class PropSkin : MonoBehaviour
 	{
@@ -70,6 +70,11 @@ namespace DvergrBuildPieces
 		private GameObject addedBall;
 
 		/// <summary>
+		/// The prop's sound changed to another prop's, or null when it keeps its own
+		/// </summary>
+		private PropSound changedSound;
+
+		/// <summary>
 		/// The prop's LOD groups with their levels before, and the renderers hidden, as it keeps its full detail far off,
 		/// and its renderers with their materials before when it's drawn in another wood or metal
 		/// </summary>
@@ -92,6 +97,10 @@ namespace DvergrBuildPieces
 			if (kind.Prop.BallRadius > 0f)
 			{
 				addedBall = PropBall.AddTo(gameObject, kind.Prop.BallRadius);
+			}
+			if (kind.Prop.SoundFrom != null)
+			{
+				changedSound = PropSound.Change(gameObject, kind.Prop.SoundFrom, kind.Prop.SoundVolume);
 			}
 			Piece piece = GetComponent<Piece>();
 			if (piece == null)
@@ -259,6 +268,11 @@ namespace DvergrBuildPieces
 			{
 				PropBall.TakeOff(gameObject, addedBall);
 				addedBall = null;
+			}
+			if (changedSound != null)
+			{
+				changedSound.PutBack();
+				changedSound = null;
 			}
 			if (renamedChest != null)
 			{

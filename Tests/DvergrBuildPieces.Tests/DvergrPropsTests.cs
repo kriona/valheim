@@ -160,6 +160,18 @@ namespace DvergrBuildPieces.Tests
 			});
 		}
 
+		/// <summary>
+		/// Checks that only the large demister takes another prop's sound, the regular one's, and that it can be heard
+		/// </summary>
+		[Fact]
+		public void TheLargeDemisterSoundsLikeTheRegularOne()
+		{
+			DvergrPieces.Kind large = Assert.Single(Props(), kind => kind.Prop.SoundFrom != null);
+			Assert.Equal("dverger_demister_large", large.Source);
+			Assert.Equal("dverger_demister", large.Prop.SoundFrom);
+			Assert.InRange(large.Prop.SoundVolume, 0.01f, 1f);
+		}
+
 		[Fact]
 		public void PayPairsEachItemWithItsAmount()
 		{
