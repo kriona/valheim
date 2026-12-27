@@ -631,6 +631,11 @@ msgctxt "caption_poisoned"
 msgid "Poisoned"
 msgstr ""
 
+#. The steady hum of a Dvergr lamp with a glowing ball that keeps the mist away
+msgctxt "caption_demister"
+msgid "Demister humming"
+msgstr ""
+
 #. A creature, player or object starting to burn
 msgctxt "caption_catchfire"
 msgid "Something catching fire"

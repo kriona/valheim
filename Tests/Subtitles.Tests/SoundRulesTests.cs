@@ -157,6 +157,8 @@ namespace Subtitles.Tests
 		[InlineData("sfx_imp_fireball_explode", "caption_projectile")]
 		[InlineData("sfx_deepnorth_gate_close_loop", "caption_gateclose")]
 		[InlineData("sfx_deepnorth_gate_open_loop", "caption_gateopen")]
+		[InlineData("dverger_demister/SFX", "caption_demister")]
+		[InlineData("dverger_demister_ruins/SFX", "caption_demister")]
 		public void SoundsTheGameLeavesOutHaveSubtitles(string sound, string phrase)
 		{
 			Assert.Equal(phrase, new SoundRules(TranslationFiles.ReadEmbedded("Sounds.txt")).Find(sound).Phrase);

@@ -273,6 +273,8 @@ sfx_treasurechest_destroyed = general $piece_chestwood $caption_destroyed
 sfx_tree_fall_hit = general $caption_treeland
 sfx_wood_destroyed = general $caption_buildingbreaking
 fx_crystal_destruction/sfx = general $caption_crystalwallbreaking
+dverger_demister/SFX = general $caption_demister
+dverger_demister_ruins/SFX = general $caption_demister
 
 # Players' own actions
 sfx_arbalest_fire = own
