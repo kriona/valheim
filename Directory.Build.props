@@ -9,6 +9,8 @@
 		<LangVersion>latest</LangVersion>
 		<AllowUnsafeBlocks>true</AllowUnsafeBlocks>
 		<GenerateDocumentationFile>false</GenerateDocumentationFile>
+		<!-- SourceLink writes the current commit into a file every project compiles with, so each commit would recompile every mod -->
+		<EnableSourceLink>false</EnableSourceLink>
 		<!-- The game DLLs reference newer System.* versions than netstandard2.1 ships; Unity resolves them at runtime -->
 		<MSBuildWarningsAsMessages>MSB3277</MSBuildWarningsAsMessages>
 		<!-- Override with -p:ValheimPath=... or a ValheimPath environment variable when the game is installed elsewhere -->
@@ -71,6 +73,24 @@
 			<Private>false</Private>
 		</Reference>
 	</ItemGroup>
+
+	<!-- The publicizer rewrites its generated source file on every build, which makes MSBuild recompile a project with no
+	changes. This compiles a copy that is only written when the contents differ, so a build skips the projects whose code
+	hasn't changed -->
+	<Target Name="KeepPublicizerFileUnchanged" AfterTargets="Publicize">
+		<PropertyGroup>
+			<StableIgnoresAccessChecksToFile>$(IntermediateOutputPath)$(MSBuildProjectName).IgnoresAccessChecksTo.Stable.cs</StableIgnoresAccessChecksToFile>
+		</PropertyGroup>
+		<ReadLinesFromFile File="$(GeneratedIgnoresAccessChecksToFile)">
+			<Output TaskParameter="Lines" ItemName="_IgnoresAccessChecksToLines" />
+		</ReadLinesFromFile>
+		<WriteLinesToFile File="$(StableIgnoresAccessChecksToFile)" Lines="@(_IgnoresAccessChecksToLines)" Overwrite="true" WriteOnlyWhenDifferent="true" />
+		<ItemGroup>
+			<Compile Remove="$(GeneratedIgnoresAccessChecksToFile)" />
+			<Compile Include="$(StableIgnoresAccessChecksToFile)" />
+			<FileWrites Include="$(StableIgnoresAccessChecksToFile)" />
+		</ItemGroup>
+	</Target>
 
 	<!-- A Release build also copies the mod's DLL into release\dlls, beside the packages and bbcode folders the scripts write -->
 	<Target Name="CopyToReleaseFolder" AfterTargets="Build" Condition="'$(Configuration)' == 'Release' And '$(IsModTests)' != 'true'">
