@@ -55,6 +55,11 @@ namespace VikingVillages
 			private readonly float spanMax;
 
 			/// <summary>
+			/// Checks whether a spot on the ground is fenced in, where nothing the whole village uses is put
+			/// </summary>
+			internal System.Func<Vector3, bool> FencedIn = Village.FencedIn;
+
+			/// <summary>
 			/// Reads the world's ground across an area, blocking the water, and the Ashlands' lava and the boiling sea
 			/// around it as water too, for the bridges of a village's floor piece to cross (see BridgePieceAt)
 			/// </summary>
@@ -1254,7 +1259,7 @@ namespace VikingVillages
 					}
 					// The open ground inside a pen is no place for a fire the whole village gathers at
 					Vector3 found = Position(candidate % width, candidate / width, heights[candidate]);
-					if (!Village.FencedIn(found))
+					if (!FencedIn(found))
 					{
 						spot = found;
 						return(true);
@@ -1389,7 +1394,7 @@ namespace VikingVillages
 							{
 								flattest = Mathf.Min(flattest, rise);
 							}
-							else if (trouble == SpotTrouble.None && Village.FencedIn(Position(x, z, heights[candidate])))
+							else if (trouble == SpotTrouble.None && FencedIn(Position(x, z, heights[candidate])))
 							{
 								trouble = SpotTrouble.Fenced;
 							}
@@ -1407,6 +1412,40 @@ namespace VikingVillages
 				}
 				string flattestNote = ((flattest < float.MaxValue) ? ", the flattest uneven one rising and falling " + flattest.ToString("F2") + "m" : "");
 				return("of the " + total + " spots within " + search.ToString("F0") + "m, " + string.Join(", ", parts) + flattestNote + " - the ground at the middle stands at " + heights[center].ToString("F2") + ", with the water at " + waterLevel.ToString("F2"));
+			}
+
+			/// <summary>
+			/// Finds the spot for a bonfire in the clear ground in the middle of a village's houses, before its paths are
+			/// found - flat open ground, or else gently sloping ground to flatten, or else the dry ground that takes the
+			/// least leveling, moved by no more than FlattenLimit
+			/// </summary>
+			/// <param name="middle">The village's middle</param>
+			/// <param name="room">How much room the fire needs around it, in meters</param>
+			/// <param name="clear">How far from the middle the ground is kept clear of houses, which the fire and its room
+			/// stay within, to the nearest cell</param>
+			/// <param name="canLevel">Whether the ground can be leveled for it</param>
+			/// <param name="spot">Where it goes - at the height the ground is flattened to, when it is</param>
+			/// <param name="flatten">Whether the ground there is flattened first</param>
+			/// <returns>False when the middle has no room for it</returns>
+			public bool FindMiddleSpot(Vector3 middle, float room, float clear, bool canLevel, out Vector3 spot, out bool flatten)
+			{
+				flatten = false;
+				float search = Mathf.Max(0f, Mathf.Floor((clear - room) / CellSize) * CellSize);
+				if (FindOpenSpot(middle, room, 0f, search, FireFlatness, out spot, out float level))
+				{
+					return(true);
+				}
+				if (!canLevel)
+				{
+					return(false);
+				}
+				flatten = true;
+				if (FindOpenSpot(middle, room, 0f, search, FlattenLimit, out spot, out level))
+				{
+					spot.y = level;
+					return(true);
+				}
+				return(FindLevelableSpot(middle, room, search, true, FlattenLimit, out spot));
 			}
 
 			/// <summary>
@@ -1429,6 +1468,22 @@ namespace VikingVillages
 			/// <returns>False when there's no such spot that close</returns>
 			public bool FindLevelableSpot(Vector3 near, float radius, float search, out Vector3 spot)
 			{
+				return(FindLevelableSpot(near, radius, search, false, float.MaxValue, out spot));
+			}
+
+			/// <summary>
+			/// Finds the ground near a point that takes the least leveling (see above), on dry ground alone when asked,
+			/// and moved by no more than a limit
+			/// </summary>
+			/// <param name="near">The point</param>
+			/// <param name="radius">How much room it needs around it, in meters</param>
+			/// <param name="search">How far from the point to look, in meters</param>
+			/// <param name="dry">True to stay out of water and off ground that burns</param>
+			/// <param name="most">The most any of the ground can be raised or dug, in meters</param>
+			/// <param name="spot">The spot found, at the height to level the ground to</param>
+			/// <returns>False when there's no such spot that close</returns>
+			private bool FindLevelableSpot(Vector3 near, float radius, float search, bool dry, float most, out Vector3 spot)
+			{
 				spot = near;
 				int center = Cell(near);
 				if (center < 0)
@@ -1446,18 +1501,19 @@ namespace VikingVillages
 					{
 						int candidate = z * width + x;
 						float distance = Distance(candidate, center) * CellSize;
-						if (distance > search || !Levelable(candidate, reach, out float low, out float high))
+						if (distance > search || !Levelable(candidate, reach, dry, out float low, out float high))
 						{
 							continue;
 						}
 						float level = LevelableHeight(low, high, waterLevel);
-						float cost = LevelingCost(low, high, level) + distance * LevelableDistanceCost;
-						if (cost >= bestCost)
+						float move = LevelingCost(low, high, level);
+						float cost = move + distance * LevelableDistanceCost;
+						if (move > most || cost >= bestCost)
 						{
 							continue;
 						}
 						Vector3 found = Position(x, z, level);
-						if (Village.FencedIn(found))
+						if (FencedIn(found))
 						{
 							continue;
 						}
@@ -1474,10 +1530,11 @@ namespace VikingVillages
 			/// </summary>
 			/// <param name="cell">The cell</param>
 			/// <param name="reach">How many cells around it to check</param>
+			/// <param name="dry">True when it has to be out of the water and off ground that burns</param>
 			/// <param name="low">Set to the lowest ground there</param>
 			/// <param name="high">Set to the highest ground there</param>
 			/// <returns>True when it can</returns>
-			private bool Levelable(int cell, int reach, out float low, out float high)
+			private bool Levelable(int cell, int reach, bool dry, out float low, out float high)
 			{
 				int cx = cell % width;
 				int cz = cell / width;
@@ -1492,7 +1549,7 @@ namespace VikingVillages
 							continue;
 						}
 						int index = z * width + x;
-						if (solid[index] || kept[index])
+						if (solid[index] || kept[index] || (dry && wet[index]))
 						{
 							return(false);
 						}

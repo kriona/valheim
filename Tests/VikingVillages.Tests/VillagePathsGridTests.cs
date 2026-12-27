@@ -25,7 +25,7 @@ namespace VikingVillages.Tests
 		/// <returns>The grid</returns>
 		private static VillagePaths.Grid Ground(int size, System.Func<float, float, float> height)
 		{
-			return(new VillagePaths.Grid(Vector3.zero, new Vector3(size, 0f, size), Water, (Vector3 point) => height(point.x, point.z)));
+			return(new VillagePaths.Grid(Vector3.zero, new Vector3(size, 0f, size), Water, (Vector3 point) => height(point.x, point.z)) { FencedIn = (Vector3 point) => false });
 		}
 
 		/// <summary>
@@ -1349,6 +1349,61 @@ namespace VikingVillages.Tests
 			Assert.Equal(Water + 0.5f, VillagePaths.Grid.LevelableHeight(-3f, -1f, Water), 3);
 			Assert.Equal(2f, VillagePaths.Grid.LevelingCost(10f, 14f, 12f), 3);
 			Assert.Equal(3.5f, VillagePaths.Grid.LevelingCost(-3f, -1f, Water + 0.5f), 3);
+		}
+
+		/// <summary>
+		/// Checks that a bonfire goes right in the middle of a village on open ground, flattened only when it slopes
+		/// </summary>
+		/// <param name="slope">How far the ground rises each meter east</param>
+		/// <param name="expected">Whether the ground is flattened for it</param>
+		[Theory]
+		[InlineData(0f, false)]
+		[InlineData(0.2f, true)]
+		public void PutsTheFireInTheMiddle(float slope, bool expected)
+		{
+			VillagePaths.Grid grid = Ground(40, (float x, float z) => Dry + x * slope);
+			Assert.True(grid.FindMiddleSpot(new Vector3(20f, 0f, 20f), 3.5f, 7f, true, out Vector3 spot, out bool flatten));
+			AssertAt(spot, 20f, 20f);
+			Assert.Equal(expected, flatten);
+		}
+
+		/// <summary>
+		/// Checks that a bonfire stays in the middle on ground too uneven to be open, as long as it can be leveled
+		/// </summary>
+		[Fact]
+		public void LevelsUnevenGroundInTheMiddle()
+		{
+			VillagePaths.Grid grid = Ground(40, (float x, float z) => Dry + x * 0.4f);
+			Assert.True(grid.FindMiddleSpot(new Vector3(20f, 0f, 20f), 3.5f, 7f, true, out Vector3 spot, out bool flatten));
+			AssertAt(spot, 20f, 20f);
+			Assert.True(flatten);
+			Assert.Equal(9f, spot.y, 3);
+			Assert.False(grid.FindMiddleSpot(new Vector3(20f, 0f, 20f), 3.5f, 7f, false, out Vector3 _, out bool _));
+		}
+
+		/// <summary>
+		/// Checks that a bonfire is refused a middle that's under water or too steep to level
+		/// </summary>
+		[Fact]
+		public void RefusesAMiddleWithNoGroundForTheFire()
+		{
+			Vector3 middle = new Vector3(20f, 0f, 20f);
+			Assert.False(Ground(40, River(10f, 30f)).FindMiddleSpot(middle, 3.5f, 7f, true, out Vector3 _, out bool _));
+			Assert.False(Ground(40, (float x, float z) => Dry + x).FindMiddleSpot(middle, 3.5f, 7f, true, out Vector3 _, out bool _));
+		}
+
+		/// <summary>
+		/// Checks that a path between houses either side of the middle goes around the bonfire standing there
+		/// </summary>
+		[Fact]
+		public void PathsGoAroundTheFire()
+		{
+			VillagePaths.Grid grid = Flat(40);
+			Vector3 middle = new Vector3(20f, 0f, 20f);
+			grid.Mark(new List<VillagePaths.Blocker> { new VillagePaths.Blocker { Center = middle, Radius = 3.5f, Kind = VillagePaths.Kind.Avoid } });
+			List<Vector3> path = grid.Search(grid.Cell(new Vector3(10f, 0f, 20f)), grid.Cell(new Vector3(30f, 0f, 20f)), false);
+			Assert.NotNull(path);
+			Assert.All(path, (Vector3 point) => Assert.True(Vector2.Distance(new Vector2(point.x, point.z), new Vector2(20f, 20f)) > 3.5f));
 		}
 	}
 }

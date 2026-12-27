@@ -1119,12 +1119,13 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Removes the clutter lying on the paths - branches, stones, small trees and small rocks
+		/// Removes the clutter lying on the paths or under the fire - branches, stones, small trees and small rocks
 		/// </summary>
 		/// <param name="blockers">The objects around the village</param>
-		/// <param name="path">Every path's points</param>
+		/// <param name="path">Every path's points, or the fire's spot</param>
+		/// <param name="room">How far from each point it's cleared, in meters</param>
 		/// <returns>How many things were cleared</returns>
-		internal static int Clear(List<Blocker> blockers, List<Vector3> path)
+		internal static int Clear(List<Blocker> blockers, List<Vector3> path, float room = ClearRadius)
 		{
 			int cleared = 0;
 			foreach (Blocker blocker in blockers)
@@ -1133,7 +1134,7 @@ namespace VikingVillages
 				{
 					continue;
 				}
-				float reach = blocker.Radius + ClearRadius;
+				float reach = blocker.Radius + room;
 				foreach (Vector3 point in path)
 				{
 					if (Utils.DistanceXZ(point, blocker.Center) <= reach)

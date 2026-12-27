@@ -935,6 +935,17 @@ namespace VikingVillages
 			List<Bridge> bridges = new List<Bridge>();
 			List<Vector3> linked = new List<Vector3>();
 			int laid = 0;
+			// The bonfire takes its spot in the middle of the houses before the paths are found, so they go around it
+			bool hasFire = FindBonfire(farm, out Vector3 standingFire);
+			VillageBlueprints.Design fireDesign = (hasFire ? null : VillageBlueprints.BonfireFor(biome));
+			float fireRoom = BlueprintPlan.BonfireRoom((fireDesign != null) ? fireDesign.Half : Vector2.zero, BonfireRadius, FlattenReach);
+			Vector3 fireSpot = farm;
+			bool flatten = false;
+			bool inMiddle = (!hasFire && grid.FindMiddleSpot(farm, fireRoom, VillageLayout.PlazaRadius, levelOp != null, out fireSpot, out flatten));
+			if (inMiddle)
+			{
+				grid.Mark(new List<Blocker> { new Blocker { Center = fireSpot, Radius = fireRoom, Kind = Kind.Avoid } });
+			}
 			foreach (KeyValuePair<int, int> edge in SpanningTree(houses))
 			{
 				List<Vector3> leg = grid.FindPath(houses[edge.Key], houses[edge.Value]);
@@ -970,12 +981,11 @@ namespace VikingVillages
 				linked.Add(neighbor.Center);
 			}
 			grid.MarkPath(path);
-			bool hasFire = FindBonfire(farm, out Vector3 standingFire);
-			VillageBlueprints.Design fireDesign = (hasFire ? null : VillageBlueprints.BonfireFor(biome));
-			float fireRoom = BlueprintPlan.BonfireRoom((fireDesign != null) ? fireDesign.Half : Vector2.zero, BonfireRadius, FlattenReach);
-			Vector3 fireSpot = farm;
-			bool flatten = false;
-			if (!hasFire && !FindFireSpot(grid, farm, fireRoom, out fireSpot, out flatten))
+			if (!hasFire && !inMiddle)
+			{
+				Plugin.Log.LogInfo("Found no room for a bonfire in the middle of the village at " + Coords.Of(farm) + ", so it goes on the nearest open ground. Ground ruled out, " + grid.WhyNoOpenSpot(farm, fireRoom, 0f, VillageLayout.PlazaRadius - fireRoom, FlattenLimit));
+			}
+			if (!hasFire && !inMiddle && !FindFireSpot(grid, farm, fireRoom, out fireSpot, out flatten))
 			{
 				// With no open ground left, the fire goes where the ground takes the least leveling, so a farm whose houses
 				// are built still becomes a village
@@ -1120,6 +1130,10 @@ namespace VikingVillages
 				insides = PaintInsides(zdo, houses);
 				layingParts?.Lap("painting under the floors");
 				cleared = Clear(blockers, path);
+				if (!hasFire)
+				{
+					cleared += Clear(blockers, new List<Vector3> { fireSpot }, fireRoom);
+				}
 				layingParts?.Lap("clearing the paths");
 				if (portal != null)
 				{

@@ -42,7 +42,7 @@ namespace VikingVillages
 		/// How far from the middle the ground is kept clear of rooms for the bonfire and the vikings gathered around it,
 		/// in meters
 		/// </summary>
-		private const float PlazaRadius = 7f;
+		internal const float PlazaRadius = 7f;
 
 		/// <summary>
 		/// The steps a player turns a piece in as they build, in degrees, as Player.m_placeRotationDegrees has them - a

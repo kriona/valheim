@@ -222,8 +222,9 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Finds the open ground for a bonfire nearest the middle of a farm, which its layout keeps clear of rooms, clear
-		/// of its buildings and paths - flat ground if there's any, or else gently sloping ground to flatten for it
+		/// Finds the open ground for a bonfire nearest the middle of a farm when the middle itself has no room for it (see
+		/// Grid.FindMiddleSpot), clear of its buildings and paths - flat ground if there's any, or else gently sloping
+		/// ground to flatten for it
 		/// </summary>
 		/// <param name="grid">The village's ground, with its paths marked</param>
 		/// <param name="middle">The middle of the farm</param>
