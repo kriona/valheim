@@ -51,7 +51,8 @@ namespace RecentLogins
 		}
 
 		/// <summary>
-		/// Removes the list from the main menu when the mod is turned off
+		/// Removes the list from the main menu and stops waiting to start dev mode and no spawn again when the mod is
+		/// turned off
 		/// </summary>
 		/// <param name="on">Whether the mod is on</param>
 		private void OnSwitched(bool on)
@@ -59,6 +60,7 @@ namespace RecentLogins
 			if (!on)
 			{
 				menu.Destroy();
+				DevMode.StopWaiting();
 			}
 		}
 

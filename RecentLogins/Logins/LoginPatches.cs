@@ -32,35 +32,34 @@ namespace RecentLogins.Logins
 		/// <param name="__instance">The game</param>
 		private static void Postfix(Game __instance)
 		{
-			PlayerProfile profile = __instance.GetPlayerProfile();
-			ZNet net = ZNet.instance;
-			if (profile == null || net == null)
+			Login login = CurrentLogin.Make(__instance);
+			if (login == null)
 			{
 				return;
 			}
-			Login login = new Login
-			{
-				CharacterFile = profile.GetFilename(),
-				CharacterName = profile.GetName(),
-				Boss = BossReader.Killed(profile)
-			};
-			if (net.IsServer())
-			{
-				World world = net.GetWorld();
-				if (world == null)
-				{
-					return;
-				}
-				login.WorldFile = world.m_worldName;
-				login.WorldName = world.m_name;
-			}
-			else
-			{
-				login.WorldName = net.GetWorldName() ?? "";
-				JoiningServer.Current(out login.ServerKey, out login.ServerName);
-			}
 			LoginStore.Record(login);
 			DevMode.Spawned(login);
+		}
+	}
+
+	/// <summary>
+	/// Turns natural spawning off for a login that had it off, as the world around the character starts loading (see
+	/// DevMode.Loading)
+	/// </summary>
+	[HarmonyPatch(typeof(Game), nameof(Game._RequestRespawn))]
+	internal static class RequestRespawnPatch
+	{
+		/// <summary>
+		/// Turns it off once the game is connected and knows its world, which is before the character first spawns
+		/// </summary>
+		/// <param name="__instance">The game</param>
+		private static void Postfix(Game __instance)
+		{
+			Login login = CurrentLogin.Make(__instance);
+			if (login != null)
+			{
+				DevMode.Loading(login);
+			}
 		}
 	}
 

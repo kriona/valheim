@@ -121,6 +121,20 @@ namespace RecentLogins.Logins
 		}
 
 		/// <summary>
+		/// Checks whether a character last played a world with natural spawning off
+		/// </summary>
+		/// <param name="login">A login of the character and world</param>
+		/// <returns>True when the list holds their login and it had</returns>
+		public static bool WasNoSpawn(Login login)
+		{
+			lock (sync)
+			{
+				Load();
+				return(LoginList.WasNoSpawn(logins, login));
+			}
+		}
+
+		/// <summary>
 		/// Marks the login being played as played now, raises its character's boss to the latest they've killed, notes
 		/// whether it's in Kriona Dev Tools' dev mode and has natural spawning off, and saves the list
 		/// </summary>

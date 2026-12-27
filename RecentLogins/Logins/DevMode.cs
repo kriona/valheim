@@ -11,7 +11,9 @@ namespace RecentLogins.Logins
 	/// Kriona Dev Tools is found by its command's name in the game's console, so this does nothing without it, and it's
 	/// left alone for a character Kriona Dev Tools doesn't let use it (see DevTools). The game allows cheats only in a
 	/// world the player hosts, but a mod like Server Devcommands allows them to a server's admins, so on a server each is
-	/// started once cheats are allowed
+	/// started once cheats are allowed. Server Devcommands only asks the server after the character spawns, while the
+	/// creature spawners around them start within seconds, so natural spawning is held off from when the world loads
+	/// until then
 	/// </remarks>
 	internal static class DevMode
 	{
@@ -41,6 +43,11 @@ namespace RecentLogins.Logins
 		private static bool pendingDev;
 		private static bool pendingNoSpawn;
 		private static float pendingUntil;
+
+		/// <summary>
+		/// Whether natural spawning is held off until the nospawn command can run (see Loading)
+		/// </summary>
+		private static bool holding;
 
 		/// <summary>
 		/// Whether the character is in dev mode - zz_dev was run in this game and god mode is on
@@ -91,6 +98,21 @@ namespace RecentLogins.Logins
 		}
 
 		/// <summary>
+		/// Holds natural spawning off while the world loads, before the character first spawns in it, when their login had
+		/// it off and Kriona Dev Tools lets them use it. It's let go when cheats turn out not to be allowed (see Update)
+		/// </summary>
+		/// <param name="login">A login of the character and the world loading</param>
+		public static void Loading(Login login)
+		{
+			if (spawned || SpawnSystem.m_nospawn || !CanUse(login.CharacterName) || !LoginStore.WasNoSpawn(login))
+			{
+				return;
+			}
+			SpawnSystem.m_nospawn = true;
+			holding = true;
+		}
+
+		/// <summary>
 		/// Starts dev mode and no spawn again the first time the character spawns in a game, when their login had them on
 		/// and Kriona Dev Tools lets them use it - turning on the game's dev commands first when they're off, then running
 		/// each command as soon as cheats are allowed (see Update). Respawning after dying leaves them as they are
@@ -105,12 +127,14 @@ namespace RecentLogins.Logins
 			spawned = true;
 			if (Console.instance == null || Player.m_localPlayer == null || !CanUse(login.CharacterName))
 			{
+				StopWaiting();
 				return;
 			}
 			pendingDev = (login.DevMode && !Player.m_localPlayer.InGodMode());
-			pendingNoSpawn = (login.NoSpawn && !SpawnSystem.m_nospawn);
+			pendingNoSpawn = (login.NoSpawn && (holding || !SpawnSystem.m_nospawn));
 			if (!pendingDev && !pendingNoSpawn)
 			{
+				StopWaiting();
 				return;
 			}
 			if (!Terminal.m_cheat)
@@ -160,12 +184,17 @@ namespace RecentLogins.Logins
 		}
 
 		/// <summary>
-		/// Stops waiting to start dev mode and no spawn again
+		/// Stops waiting to start dev mode and no spawn again, and lets natural spawning go when it's held off
 		/// </summary>
-		private static void StopWaiting()
+		public static void StopWaiting()
 		{
 			pendingDev = false;
 			pendingNoSpawn = false;
+			if (holding)
+			{
+				SpawnSystem.m_nospawn = false;
+				holding = false;
+			}
 		}
 
 		/// <summary>
