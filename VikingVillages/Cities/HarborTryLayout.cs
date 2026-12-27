@@ -125,6 +125,18 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Finds the way nearest to another that a player can turn a piece to as they build (see VillageLayout.BuildStep),
+		/// so what they build on the decks lines up with them
+		/// </summary>
+		/// <param name="way">The way</param>
+		/// <returns>The nearest, level and 1 long - along z for one pointing up or down</returns>
+		internal static Vector3 HammerWay(Vector3 way)
+		{
+			float yaw = Mathf.Round(Mathf.Atan2(way.x, way.z) * Mathf.Rad2Deg / VillageLayout.BuildStep) * VillageLayout.BuildStep * Mathf.Deg2Rad;
+			return(new Vector3(Mathf.Sin(yaw), 0f, Mathf.Cos(yaw)));
+		}
+
+		/// <summary>
 		/// Adds tiles of a bridge leaving a place on a deck
 		/// </summary>
 		/// <param name="tile">A tile</param>

@@ -109,9 +109,7 @@ namespace VikingVillages
 				return("One of the blueprints has no large Dvergr beams under its deck");
 			}
 			float water = ZoneSystem.instance.m_waterLevel;
-			Vector3 facing = player.transform.forward;
-			facing.y = 0f;
-			facing = ((facing.sqrMagnitude > 0.01f) ? facing.normalized : Vector3.forward);
+			Vector3 facing = HarborTryLayout.HammerWay(player.transform.forward);
 			Quaternion turn = Quaternion.LookRotation(-facing);
 			Vector3 origin = player.transform.position + facing * (Ahead + layout.Max.z) - turn * Vector3.right * ((layout.Min.x + layout.Max.x) / 2f);
 			origin.y = water + DeckAbove;

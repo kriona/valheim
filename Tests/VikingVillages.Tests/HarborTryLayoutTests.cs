@@ -149,6 +149,24 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that a way turns to the nearest of the hammer's steps, whichever way it points
+		/// </summary>
+		[Fact]
+		public void TurnsInTheHammersSteps()
+		{
+			for (int step = 0; step < 16; step++)
+			{
+				foreach (float off in new[] { -11f, -1.5f, 0f, 2f, 11f })
+				{
+					float expected = step * 22.5f * Mathf.Deg2Rad;
+					float yaw = expected + off * Mathf.Deg2Rad;
+					Vector3 way = HarborTryLayout.HammerWay(new Vector3(Mathf.Sin(yaw), 0.4f, Mathf.Cos(yaw)));
+					Assert.True(Vector3.Distance(way, new Vector3(Mathf.Sin(expected), 0f, Mathf.Cos(expected))) < 0.001f);
+				}
+			}
+		}
+
+		/// <summary>
 		/// Checks that each place marked past the first gets one tile of a bridge
 		/// </summary>
 		[Fact]
