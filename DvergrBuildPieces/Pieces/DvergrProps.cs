@@ -23,7 +23,8 @@ namespace DvergrBuildPieces
 		/// from (see Build), the piece whose snap points it takes (see BorrowedSnapPoints), the wood piece whose icon
 		/// it shows painted in the Dvergr's planks, like the Dvergr wood pieces beside it (see DvergrPieces.ReskinIcon),
 		/// the game piece whose description it shows, the game piece whose place effect it plays, for a prop whose
-		/// own makes no sound, whether it keeps its full detail far off, like the Dvergr wood pieces (see FarDetail),
+		/// own makes no sound, whether it shows as far off as it keeps its full detail, where the game hides it sooner,
+		/// like the walls and poles a building is made of (see FarDetail),
 		/// whether it's painted to match the Dvergr wood pieces and its copy the Dvergr Town pieces (see PropWoods), listed
 		/// after each on the hammer, whether the game's own look is closer to the Dvergr Town one, which one built with
 		/// another mod is taken as (see Built), and where on it someone sits, for one that's a seat (see PropSeat)
@@ -40,7 +41,7 @@ namespace DvergrBuildPieces
 			public string PlankIconFrom;
 			public string DescriptionFrom;
 			public string PlaceEffectFrom;
-			public bool KeepsDetail;
+			public bool ShownFar;
 			public bool BothWoods;
 			public bool LooksTown;
 			public Vector3? Seat;

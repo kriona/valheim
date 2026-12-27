@@ -26,19 +26,30 @@ namespace DvergrBuildPieces.Tests
 		[Fact]
 		public void KeepsTheFirstLevelDownToTheDetailHeight()
 		{
-			float[] stretched = FarDetail.Stretch(new[] { 0.1f, 0.01f }, 0.02f);
+			float[] stretched = FarDetail.Stretch(new[] { 0.1f, 0.01f }, 0.02f, false);
 			Assert.Equal(new[] { 0.02f, 0.01f }, stretched);
 		}
 
 		/// <summary>
 		/// Checks that a group the game hides before the detail distance keeps only its first level, until the game hides
-		/// it
+		/// it, or out to that distance when it's shown far
 		/// </summary>
 		[Fact]
-		public void NeverShowsAGroupFartherThanTheGame()
+		public void ShowsAGroupFartherThanTheGameOnlyWhenAsked()
 		{
-			float[] stretched = FarDetail.Stretch(new[] { 0.1f, 0.025f }, 0.02f);
-			Assert.Equal(new[] { 0.025f, -1f }, stretched);
+			Assert.Equal(new[] { 0.025f, -1f }, FarDetail.Stretch(new[] { 0.1f, 0.025f }, 0.02f, false));
+			Assert.Equal(new[] { 0.02f, -1f }, FarDetail.Stretch(new[] { 0.1f, 0.025f }, 0.02f, true));
+			Assert.Equal(new[] { 0.02f, 0.01f }, FarDetail.Stretch(new[] { 0.1f, 0.01f }, 0.02f, true));
+		}
+
+		/// <summary>
+		/// Checks which of the game's own pieces keep their detail - the spiral staircases, the hexagonal gate and the
+		/// stakes, and none the mod dresses itself
+		/// </summary>
+		[Fact]
+		public void KeepsTheGamesTanPiecesDetailed()
+		{
+			Assert.True(TanGameDetail.Names().SetEquals(new[] { "piece_dvergr_spiralstair", "piece_dvergr_spiralstair_right", HexagonalGate.PrefabName, "piece_dvergr_stake_wall", "piece_dvergr_sharpstakes" }));
 		}
 
 		/// <summary>
@@ -47,7 +58,7 @@ namespace DvergrBuildPieces.Tests
 		[Fact]
 		public void LeavesOutLevelsTheFirstCovers()
 		{
-			float[] stretched = FarDetail.Stretch(new[] { 0.2f, 0.05f, 0.01f, 0.001f }, 0.02f);
+			float[] stretched = FarDetail.Stretch(new[] { 0.2f, 0.05f, 0.01f, 0.001f }, 0.02f, false);
 			Assert.Equal(new[] { 0.02f, -1f, 0.01f, 0.001f }, stretched);
 		}
 
@@ -58,8 +69,8 @@ namespace DvergrBuildPieces.Tests
 		[Fact]
 		public void LeavesAGroupThatNeedsNothing()
 		{
-			Assert.Null(FarDetail.Stretch(new[] { 0.01f, 0.001f }, 0.02f));
-			Assert.Null(FarDetail.Stretch(new[] { 0.03f }, 0.02f));
+			Assert.Null(FarDetail.Stretch(new[] { 0.01f, 0.001f }, 0.02f, true));
+			Assert.Null(FarDetail.Stretch(new[] { 0.03f }, 0.02f, true));
 		}
 	}
 }

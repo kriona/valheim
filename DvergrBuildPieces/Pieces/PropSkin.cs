@@ -65,7 +65,7 @@ namespace DvergrBuildPieces
 		private Chair addedSeat;
 
 		/// <summary>
-		/// The prop's LOD groups with their levels before, and the renderers hidden, when it keeps its full detail far off,
+		/// The prop's LOD groups with their levels before, and the renderers hidden, as it keeps its full detail far off,
 		/// and its renderers with their materials before when it's drawn in another wood or metal
 		/// </summary>
 		private readonly List<DvergrSkin.Swapped> detail = new List<DvergrSkin.Swapped>();
@@ -144,10 +144,7 @@ namespace DvergrBuildPieces
 				DvergrSkin.Recolor(gameObject, wood, null, detail);
 			}
 			SpiralMetal.FillProp(gameObject, kind.Source, detail);
-			if (kind.Prop.KeepsDetail)
-			{
-				FarDetail.Keep(gameObject, detail);
-			}
+			FarDetail.Keep(gameObject, detail, kind.Prop.ShownFar);
 			PieceDepth.Reshaped(gameObject);
 			All.Add(this);
 		}

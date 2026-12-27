@@ -4,8 +4,9 @@ using UnityEngine;
 namespace DvergrBuildPieces
 {
 	/// <summary>
-	/// Keeps a Dvergr wood piece's full detail out to DetailDistance - the game's wood pieces switch to a low detail
-	/// mesh within a few dozen meters, which shows the Dvergr planks as a nearly solid color
+	/// Keeps a Dvergr piece's full detail out to DetailDistance - the game's wood pieces switch to a low detail mesh
+	/// within a few dozen meters, which shows the Dvergr planks as a nearly solid color, and its Dvergr props within as
+	/// little as 5
 	/// </summary>
 	internal static class FarDetail
 	{
@@ -18,12 +19,13 @@ namespace DvergrBuildPieces
 
 		/// <summary>
 		/// Stretches each of a piece's LOD groups so its first level shows out to DetailDistance, then any lower level the
-		/// game shows past that, until the game hides it - never shown farther off than the game shows it. A level left
-		/// out of a group has its renderers hidden, since the group no longer hides them
+		/// game shows past that, until the game hides it. A level left out of a group has its renderers hidden, since the
+		/// group no longer hides them
 		/// </summary>
 		/// <param name="gameObject">The piece</param>
 		/// <param name="before">Gets each group with its levels before, and each renderer hidden, or null to keep none</param>
-		public static void Keep(GameObject gameObject, List<DvergrSkin.Swapped> before)
+		/// <param name="shownFar">Whether a group the game hides sooner than DetailDistance shows out to it too</param>
+		public static void Keep(GameObject gameObject, List<DvergrSkin.Swapped> before, bool shownFar = false)
 		{
 			float fov = ((GameCamera.instance != null) ? GameCamera.instance.m_fov : DefaultFov);
 			foreach (LODGroup group in gameObject.GetComponentsInChildren<LODGroup>(true))
@@ -40,7 +42,7 @@ namespace DvergrBuildPieces
 				{
 					heights[i] = lods[i].screenRelativeTransitionHeight;
 				}
-				float[] stretched = Stretch(heights, Height(size, DetailDistance, fov, QualitySettings.lodBias));
+				float[] stretched = Stretch(heights, Height(size, DetailDistance, fov, QualitySettings.lodBias), shownFar);
 				if (stretched == null)
 				{
 					continue;
@@ -104,22 +106,23 @@ namespace DvergrBuildPieces
 
 		/// <summary>
 		/// Works out the heights a group's levels switch at once its first level is kept down to a height - the first
-		/// level switching there, or at the last level's height when the game hides the group sooner, and each later
-		/// level kept only while it still shows below the level before
+		/// level switching there, or at the last level's height when the game hides the group sooner and it isn't shown
+		/// far, and each later level kept only while it still shows below the level before
 		/// </summary>
 		/// <param name="heights">The share of the screen's height each level switches at, from the first, each lower
 		/// than the last</param>
 		/// <param name="detail">The height the first level is kept down to</param>
+		/// <param name="shownFar">Whether a group the game hides above that height shows down to it too</param>
 		/// <returns>The height each level switches at, -1 for a level left out, or null when the first level already
 		/// shows down to that height</returns>
-		internal static float[] Stretch(float[] heights, float detail)
+		internal static float[] Stretch(float[] heights, float detail, bool shownFar)
 		{
 			if (heights.Length < 2 || heights[0] <= detail)
 			{
 				return(null);
 			}
 			float[] stretched = new float[heights.Length];
-			float last = Mathf.Max(detail, heights[heights.Length - 1]);
+			float last = (shownFar ? detail : Mathf.Max(detail, heights[heights.Length - 1]));
 			stretched[0] = last;
 			for (int i = 1; i < heights.Length; i++)
 			{

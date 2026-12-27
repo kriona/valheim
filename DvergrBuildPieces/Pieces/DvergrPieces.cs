@@ -160,7 +160,7 @@ namespace DvergrBuildPieces
 			new Kind { Source = "wood_stair", PrefabName = "DvergrWoodStairsPlanked", DisplayName = "Dvergr Wood Stairs", Group = "stairs", OffHammer = true },
 			new Kind { Source = "dvergrprops_wood_stair", PrefabName = "DvergrWoodStairs", DisplayName = "Dvergr Wood Stairs", Group = "stairs", Prop = new DvergrProps.Prop { Cost = Pay("YggdrasilWood", 2), Category = Piece.PieceCategory.BuildingWorkbench, PlankIconFrom = "wood_stair" } },
 			new Kind { Source = "piece_dvergr_spiralstair", PrefabName = "DvergrWoodSpiralStairsLeftWeathered", DisplayName = "Dvergr Wood Spiral Staircase Left", Group = "spiral", Weathered = true, OffHammer = true },
-			new Kind { Source = "dvergrtown_stair_corner_wood_left", PrefabName = "DvergrWoodSpiralStairsLeft", DisplayName = "Dvergr Wood Spiral Staircase Left", Group = "spiral", TownPiece = "piece_dvergr_spiralstair", Prop = new DvergrProps.Prop { Cost = Pay("YggdrasilWood", 5, "Copper", 2), Category = Piece.PieceCategory.BuildingWorkbench, SnapsFrom = "piece_dvergr_spiralstair", DescriptionFrom = "piece_dvergr_spiralstair_right", KeepsDetail = true } },
+			new Kind { Source = "dvergrtown_stair_corner_wood_left", PrefabName = "DvergrWoodSpiralStairsLeft", DisplayName = "Dvergr Wood Spiral Staircase Left", Group = "spiral", TownPiece = "piece_dvergr_spiralstair", Prop = new DvergrProps.Prop { Cost = Pay("YggdrasilWood", 5, "Copper", 2), Category = Piece.PieceCategory.BuildingWorkbench, SnapsFrom = "piece_dvergr_spiralstair", DescriptionFrom = "piece_dvergr_spiralstair_right", ShownFar = true } },
 			new Kind { Source = "piece_dvergr_spiralstair_right", PrefabName = "DvergrWoodSpiralStairsRight", DisplayName = "Dvergr Wood Spiral Staircase Right", Group = "spiral", Weathered = true, MirroredIcon = true, TownPiece = "piece_dvergr_spiralstair_right" },
 			new Kind { Source = "piece_dvergr_spiralstair", PrefabName = "DvergrWoodSpiralStairsBaseLeft", DisplayName = "Dvergr Wood Spiral Staircase Base Left", Group = "spiral", Weathered = true, SpiralBase = 1, Skin = 70 },
 			new Kind { Source = "piece_dvergr_spiralstair_right", PrefabName = "DvergrWoodSpiralStairsBaseRight", DisplayName = "Dvergr Wood Spiral Staircase Base Right", Group = "spiral", Weathered = true, SpiralBase = -1, MirroredIcon = true, Skin = 72 },
@@ -170,11 +170,11 @@ namespace DvergrBuildPieces
 			new Kind { Source = "wood_gate", PrefabName = "DvergrWoodGate", DisplayName = "Dvergr Wood Gate", Group = "gate", Bands = true, ExtraCost = Pay("Copper", 1), Health = 1000f, Support = WearNTear.MaterialType.HardWood },
 			new Kind { Source = HexagonalGate.PrefabName, PrefabName = "DvergrWoodHexagonalGate", DisplayName = "Dvergr Wood Hexagonal Gate", Group = "gate", Hexagonal = true, TownPiece = HexagonalGate.PrefabName },
 			new Kind { Source = "wood_window", PrefabName = "DvergrWoodShutter", DisplayName = "Dvergr Wood Shutter", Group = "shutter" },
-			new Kind { Source = "piece_dvergr_wood_wall", PrefabName = "DvergrWall", Group = TanGroup, Prop = new DvergrProps.Prop { Cost = Pay("YggdrasilWood", 5), Category = Piece.PieceCategory.BuildingWorkbench } },
-			new Kind { Source = "dvergrprops_wood_wall", PrefabName = "DvergrWoodWall4x4", DisplayName = "Dvergr Wood Wall 4x4", Group = TanGroup, Prop = new DvergrProps.Prop { Cost = Pay("YggdrasilWood", 10), Category = Piece.PieceCategory.BuildingWorkbench } },
-			new Kind { Source = "piece_dvergr_pole", PrefabName = "DvergrPole", Group = TanGroup, Prop = new DvergrProps.Prop { Cost = Pay("YggdrasilWood", 1), Category = Piece.PieceCategory.BuildingWorkbench } },
-			new Kind { Source = "dvergrprops_wood_pole", PrefabName = "DvergrWoodPoleLarge", DisplayName = "Dvergr Wood Pole (Large)", Group = TanGroup, Prop = new DvergrProps.Prop { Cost = Pay("YggdrasilWood", 2), Category = Piece.PieceCategory.BuildingWorkbench } },
-			new Kind { Source = "dvergrprops_wood_beam", PrefabName = "DvergrWoodBeamLarge", DisplayName = "Dvergr Wood Beam (Large)", Group = TanGroup, Prop = new DvergrProps.Prop { Cost = Pay("YggdrasilWood", 4), Category = Piece.PieceCategory.BuildingWorkbench } },
+			new Kind { Source = "piece_dvergr_wood_wall", PrefabName = "DvergrWall", Group = TanGroup, Prop = new DvergrProps.Prop { Cost = Pay("YggdrasilWood", 5), Category = Piece.PieceCategory.BuildingWorkbench, ShownFar = true } },
+			new Kind { Source = "dvergrprops_wood_wall", PrefabName = "DvergrWoodWall4x4", DisplayName = "Dvergr Wood Wall 4x4", Group = TanGroup, Prop = new DvergrProps.Prop { Cost = Pay("YggdrasilWood", 10), Category = Piece.PieceCategory.BuildingWorkbench, ShownFar = true } },
+			new Kind { Source = "piece_dvergr_pole", PrefabName = "DvergrPole", Group = TanGroup, Prop = new DvergrProps.Prop { Cost = Pay("YggdrasilWood", 1), Category = Piece.PieceCategory.BuildingWorkbench, ShownFar = true } },
+			new Kind { Source = "dvergrprops_wood_pole", PrefabName = "DvergrWoodPoleLarge", DisplayName = "Dvergr Wood Pole (Large)", Group = TanGroup, Prop = new DvergrProps.Prop { Cost = Pay("YggdrasilWood", 2), Category = Piece.PieceCategory.BuildingWorkbench, ShownFar = true } },
+			new Kind { Source = "dvergrprops_wood_beam", PrefabName = "DvergrWoodBeamLarge", DisplayName = "Dvergr Wood Beam (Large)", Group = TanGroup, Prop = new DvergrProps.Prop { Cost = Pay("YggdrasilWood", 4), Category = Piece.PieceCategory.BuildingWorkbench, ShownFar = true } },
 			new Kind { Source = "dvergrprops_bed", PrefabName = "DvergrWoodBed", DisplayName = "Dvergr Wood Bed", Group = "furniture", Prop = new DvergrProps.Prop { Cost = Pay("YggdrasilWood", 8, "ScaleHide", 2, "IronNails", 5), BothWoods = true, LooksTown = true } },
 			new Kind { Source = "dvergrprops_chair", PrefabName = "DvergrWoodChair", DisplayName = "Dvergr Wood Chair", Group = "furniture", Prop = new DvergrProps.Prop { Cost = Pay("YggdrasilWood", 4), BothWoods = true, LooksTown = true, Seat = PropSeat.Point(0.375f, 0.05f) } },
 			new Kind { Source = "dvergrprops_stool", PrefabName = "DvergrWoodStool", DisplayName = "Dvergr Wood Stool", Group = "furniture", Prop = new DvergrProps.Prop { Cost = Pay("YggdrasilWood", 2), BothWoods = true, LooksTown = true, Seat = PropSeat.Point(0.42f, -0.05f) } },
@@ -1297,7 +1297,8 @@ namespace DvergrBuildPieces
 
 		/// <summary>
 		/// Dresses a game piece as it loads when its ZDO marks it as a Dvergr piece, or a game prop built by a player
-		/// with any mod (see DvergrProps.Built)
+		/// with any mod (see DvergrProps.Built), and keeps the full detail of the game's own pieces in the tan wood far off
+		/// (see TanGameDetail)
 		/// </summary>
 		/// <param name="view">The object's ZNetView, as it wakes</param>
 		public static void Loaded(ZNetView view)
@@ -1310,6 +1311,7 @@ namespace DvergrBuildPieces
 			Kind kind = ByZdo(zdo, out int mirror);
 			if (kind == null)
 			{
+				TanGameDetail.Loaded(view.gameObject, zdo.GetPrefab());
 				return;
 			}
 			if (kind.Prop != null)
@@ -1412,6 +1414,10 @@ namespace DvergrBuildPieces
 			{
 				skin.Undress();
 			}
+			foreach (TanGameDetail detail in new List<TanGameDetail>(TanGameDetail.All))
+			{
+				detail.PutBack();
+			}
 		}
 
 		/// <summary>
@@ -1428,6 +1434,11 @@ namespace DvergrBuildPieces
 			if (kind.Prefab == null || gameObject.GetComponent<DvergrSkin>() != null)
 			{
 				return;
+			}
+			// One just placed loaded as the game's own piece, before it was marked
+			if (gameObject.TryGetComponent(out TanGameDetail detail))
+			{
+				detail.PutBack();
 			}
 			Piece dressed = kind.Prefab.GetComponent<Piece>();
 			CurvedWall.Part curve = null;

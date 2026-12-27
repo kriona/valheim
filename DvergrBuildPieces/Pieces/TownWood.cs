@@ -208,7 +208,8 @@ namespace DvergrBuildPieces
 
 		/// <summary>
 		/// Shows a shape in place of the wood of each of a piece's looks - near and far in the first renderer the look has
-		/// for each, which stays in its LOD group, with the look's other wood hidden
+		/// for each, which stays in its LOD group, with the look's other wood hidden - and the near one kept far off (see
+		/// FarDetail)
 		/// </summary>
 		/// <param name="gameObject">The piece</param>
 		/// <param name="name">The shape's name, which no other shape has</param>
@@ -278,6 +279,7 @@ namespace DvergrBuildPieces
 					renderer.sharedMaterials = ((mesh.subMeshCount > 1) ? materials[i] : new[] { materials[i][0] });
 				}
 			}
+			FarDetail.Keep(gameObject, changes?.Swapped);
 			return(true);
 		}
 
