@@ -48,7 +48,9 @@ namespace VikingVillages
 		/// <returns>True when it uses its power attack</returns>
 		public bool Uses(Character target)
 		{
-			if (target == null || target.IsDead() || target.IsFlying() || Time.time < readyAt)
+			// The AI asks for a blow on every update, and the game starts none while the viking is in a swing (see
+			// Humanoid.StartAttack)
+			if (target == null || target.IsDead() || target.IsFlying() || Time.time < readyAt || viking.InAttack())
 			{
 				return(false);
 			}
