@@ -271,21 +271,22 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Reads how the viking's shots with a bow fly, the way the game looses them (see Attack.FireProjectileBurst) -
-		/// with the ammo it would shoot, drawn fully (see VikingDrawPatch)
+		/// with the ammo it would shoot, drawn fully (see VikingDrawPatch) - or a mage's casts, which take no ammo
 		/// </summary>
-		/// <param name="weapon">The bow or crossbow</param>
+		/// <param name="weapon">The bow, crossbow or mage's staff</param>
 		/// <param name="setup">Set to how its shots fly</param>
 		/// <returns>False when it has nothing to shoot</returns>
 		private bool ReadShot(ItemDrop.ItemData weapon, out ShotSetup setup)
 		{
 			setup = new ShotSetup();
 			Attack attack = weapon.m_shared.m_attack;
-			ItemDrop.ItemData ammo = humanoid.GetAmmoItem();
-			if (ammo == null || !humanoid.GetInventory().ContainsItem(ammo) || ammo.m_shared.m_ammoType != weapon.m_shared.m_ammoType)
+			bool casts = VikingItems.IsAttackStaff(weapon);
+			ItemDrop.ItemData ammo = (casts ? null : humanoid.GetAmmoItem());
+			if (!casts && (ammo == null || !humanoid.GetInventory().ContainsItem(ammo) || ammo.m_shared.m_ammoType != weapon.m_shared.m_ammoType))
 			{
 				ammo = humanoid.GetInventory().GetAmmoItem(weapon.m_shared.m_ammoType);
 			}
-			if (attack == null || ammo == null)
+			if (attack == null || (ammo == null && !casts))
 			{
 				return(false);
 			}
@@ -295,7 +296,7 @@ namespace VikingVillages
 			float spread = attack.m_projectileAccuracy;
 			float spreadMin = attack.m_projectileAccuracyMin;
 			AnimationCurve draw = attack.m_drawVelocityCurve;
-			Attack ammoAttack = ammo.m_shared.m_attack;
+			Attack ammoAttack = ((ammo != null) ? ammo.m_shared.m_attack : null);
 			if (ammoAttack != null && ammoAttack.m_attackProjectile != null)
 			{
 				arrow = ammoAttack.m_attackProjectile;

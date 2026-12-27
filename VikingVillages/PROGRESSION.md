@@ -110,6 +110,7 @@ What a PC Viking of each biome starts with, and what an NPC Viking of the biome 
 - Has just eaten cooked hare meat, cooked seeker meat and a meat platter, and carries 5-6 more of them
 - Knows every power up to the Queen's, using the Queen's on quests against poison
 - Always both a melee weapon and a bow or crossbow, always their set's helmet and a cape, and always a shield
+- 20% are [mages](#mages), with a Staff of Embers or Frost and a Staff of Protection in place of the bow
 - Always a Dverger circlet, and a wisp light worn on their belt against the mist
 - Always a strength belt, carried in their pack, since the wisp light takes its slot - worn for a quest outside the Mistlands
 - Always a trinket - the one they prefer of those up to the Mistlands'
@@ -128,6 +129,7 @@ What a PC Viking of each biome starts with, and what an NPC Viking of the biome 
 - Has just eaten cooked asksvin tail, cooked volture meat and fiery svinstew, and carries 5-6 more of them
 - Knows every power, up to Fader's, using Fader's on quests against fire
 - Always both a melee weapon and a bow or crossbow, always their set's helmet and a cape, and always a shield
+- 20% are [mages](#mages), with a Staff of Fracturing and a Staff of Protection in place of the bow
 - Always a Dverger circlet
 - Always a strength belt, worn
 - Always a trinket - the one they prefer of those up to the Ashlands'
@@ -146,6 +148,7 @@ What a PC Viking of each biome starts with, and what an NPC Viking of the biome 
 - Has just eaten cooked moose meat, cooked seal blubber and smoked moose meat, and carries 5-6 more of them
 - Knows every power, as in the Ashlands - Kall Fimbulbringer, the Deep North's boss, has no power to give
 - Always both a melee weapon and a bow or crossbow, always their set's helmet and a cape that resists frost, and always a shield
+- 20% are [mages](#mages), with a Lightning Strike and either a Staff of Protection or Northern Vengeance in place of the bow
 - Always a Dverger circlet
 - Always a strength belt, worn
 - Always a trinket - the one they prefer of them all
@@ -327,6 +330,19 @@ Every piece comes from the Viking's own biome, or the nearest biome below with o
 | Ashlands | `AxeBerzerkr`, `MaceEldner`, `SwordDyrnwyn`, `SpearSplitner`, `CrossbowRipper` | `ArrowCharred`, `BoltBlackmetal`, `BoltCarapace`, `BoltCharred` | `ShieldFlametal` | Ashlands medium (Asksvin cloak), flametal (ashen cape) |
 | Deep North | `AxeGold`, `BattleaxeGold`, `MaceGold`, `SledgeGold`, `AtgeirGold`, `SpearGold`, `SwordGold`, `THSwordGold`, `KnifeGold`, `FistGold`, `BowGold`, `CrossbowGold` | `ArrowBloodGold`, `BoltBloodGold` | `ShieldGold`, `ShieldGoldBuckler` | Deep North medium, Deep North heavy (moose hide cape) |
 
+#### Mages
+
+A share of the PC Vikings from the Mistlands on are mages (see [Mages](LOGIC.md#mages) in LOGIC.md). Where a biome has two staffs of a kind, each is as likely.
+
+| Biome | Mages | Attack staff | Shielding staff | Armor (cape) |
+| --- | --- | --- | --- | --- |
+| Meadows to Plains | None | | | |
+| Mistlands | 20% | `StaffFireball`, `StaffIceShards` | `StaffShield` | Eitr-weave (feather cape) |
+| Ashlands | 20% | `StaffClusterbomb` | `StaffShield` | Robes of Embla (Asksvin cloak or ashen cape) |
+| Deep North | 20% | `StaffThunderBlood` | `StaffShield`, `StaffFrostOrbs` | Robes of the Caller (its own cape) |
+
+#### NPC Vikings' Clothes
+
 An NPC Viking carries their biome's knife, or the nearest biome's below it with one, for slaughtering livestock and fighting back when they're caught, and never another weapon or a shield. From the Mountains on, they slaughter with the village's butcher knife instead while a chest holds it (see [Tools and Cart](#tools-and-cart)). They wear a dress, a tunic or a harvest outfit of their biome's clothes, or the nearest biome's below it with some - so the Swamp's wear the Black Forest's, and every biome's from the Mistlands on the Plains' - picked at random, with rag or leather trousers under a tunic, the harvest tunic included. A harvest outfit always comes with the straw hat, and otherwise they wear one of the biome's hats half the time. Where the weather freezes, and from the Plains on, they wear a cape too. Their clothes and knife start fully repaired, and they keep to the clothes, never taking up armor - but take up a better knife they're given or find.
 
 | Biome | Chest | Hats | Cape | Knife |
@@ -438,7 +454,7 @@ Which one a Viking prefers goes by how much each would help them in a fight, by 
 | A stronger parry | Half of each whole extra, times their chance of a parry, with a shield |
 | Cheaper blocks | A tenth of the share of their stamina saved, with a shield |
 | A Dodge bonus | Half the share of attacks more they try to roll out of the way of - 20 Dodge counts 0.06 |
-| A bow or crossbow beside their melee weapon | Half as much as the melee weapon |
+| A bow, crossbow or mage's staff beside their melee weapon | Half as much as the melee weapon |
 
 All but the heal count for as long as the effect lasts, up to 30 seconds - about a fight's length - and the whole of it as often as the trinket fills, against one that fills at 50 adrenaline. A trinket gets 10% more for each biome it's harder than the Meadows, so of two that help about as much, a Viking prefers the harder biome's - Wolf Sight for a spear or bow fighter, Iron Brooch for a sword fighter, Bracelets of the Brave for a mace fighter. Stamina and eitr count for nothing, since a Viking fights on with no stamina left and uses no magic.
 

@@ -2533,7 +2533,8 @@ namespace VikingVillages
 		/// from the fight, or for an NPC viking at any time (see VikingMeads.DrinkIfHurt), a stamina mead when it's too
 		/// tired to roll besides (see VikingMeads.DrinkToRoll), and a poison resistance mead
 		/// fighting something that poisons (see VikingMeads.DrinkAgainstPoison), has an Elsa cast the ice mage's spells (see
-		/// UpdateIceSpells) and take up her weapon again after (see EndIceCast), has an archer hold its fire and move for a clear shot
+		/// UpdateIceSpells) and take up her weapon again after (see EndIceCast), has a mage shield those around it (see
+		/// UpdateWard), has an archer hold its fire and move for a clear shot
 		/// when its arrows wouldn't hit (see UpdateShotLine), or up on its city's walls through a raid keep to a spot there
 		/// and move along them for one (see UpdateWallShot), and dulls its senses while it rests
 		/// </summary>
@@ -2542,6 +2543,7 @@ namespace VikingVillages
 		public bool BeforeAI(float dt)
 		{
 			EndIceCast();
+			EndStaleWard();
 			// A PC Dvergr trying something out for vv_trydvergr does nothing else
 			if (UpdateTryOut(dt))
 			{
@@ -2746,7 +2748,7 @@ namespace VikingVillages
 					VikingMeads.DrinkAgainstPoison(humanoid, body.Powers);
 				}
 				partStart = PerfLog.Next(PerfLog.BeforeGroup, "fight: powers and meads", partStart);
-				bool casting = (UpdateIceSpells(target) || UpdateMageSpells(target));
+				bool casting = (UpdateIceSpells(target) || UpdateMageSpells(target) || UpdateWard(target));
 				partStart = PerfLog.Next(PerfLog.BeforeGroup, "fight: spells", partStart);
 				if (casting)
 				{

@@ -57,14 +57,14 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Lists the weapons of a viking's own that Zombie Apocalypse could line with silver - those it keeps to fight
-		/// with, the one in its hands or on its back first (see HasOn)
+		/// with but a mage's staffs, the one in its hands or on its back first (see HasOn)
 		/// </summary>
 		/// <param name="core">The viking</param>
 		/// <param name="humanoid">Its humanoid</param>
 		/// <returns>The weapons</returns>
 		private static List<ItemDrop.ItemData> LineableWeapons(VikingCore core, Humanoid humanoid)
 		{
-			List<ItemDrop.ItemData> weapons = humanoid.GetInventory().GetAllItems().FindAll((ItemDrop.ItemData item) => item.IsWeapon() && item.m_shared.m_itemType != ItemDrop.ItemData.ItemType.Torch && !VikingItems.IsCarried(item) && !VikingItems.IsProp(item) && core.Keeps(item) && ZombieLink.LiningRecipe(item) != null);
+			List<ItemDrop.ItemData> weapons = humanoid.GetInventory().GetAllItems().FindAll((ItemDrop.ItemData item) => item.IsWeapon() && item.m_shared.m_itemType != ItemDrop.ItemData.ItemType.Torch && !VikingItems.IsCarried(item) && !VikingItems.IsProp(item) && !VikingItems.IsAttackStaff(item) && !VikingItems.IsWardStaff(item) && core.Keeps(item) && ZombieLink.LiningRecipe(item) != null);
 			weapons.Sort((ItemDrop.ItemData a, ItemDrop.ItemData b) => HasOn(humanoid, b).CompareTo(HasOn(humanoid, a)));
 			return(weapons);
 		}

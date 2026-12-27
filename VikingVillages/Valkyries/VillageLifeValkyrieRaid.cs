@@ -153,7 +153,7 @@ namespace VikingVillages
 		private void KeepArrows()
 		{
 			ItemDrop.ItemData weapon = humanoid.GetCurrentWeapon();
-			if (!VikingCore.IsRanged(weapon))
+			if (!VikingCore.IsRanged(weapon) || VikingItems.IsAttackStaff(weapon))
 			{
 				return;
 			}

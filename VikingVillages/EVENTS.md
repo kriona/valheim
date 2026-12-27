@@ -27,6 +27,7 @@ A PC Viking from a biome at least three harder than the village's stops by for t
 **Who they are**
 
 - Rolled up as a Viking of their own biome, with its gear, skills, health and odds - never given a bow because the village has none. They have a name no Viking of the village goes by, and no byname
+- 20% of the Vikings who come from the Mistlands, Ashlands or Deep North are mages (see [Mages](LOGIC.md#mages))
 - They arrive having just eaten three of their biome's foods, and carrying 25-30 more (see [Starting Food](PROGRESSION.md#starting-food))
 - They're only visiting, so they're never one of the village's own - they take no bed, keep no watch, go on no quests and don't count toward its Vikings. One who dies isn't mourned or brought back, and with Zombie Apocalypse rises as a zombie like any PC Viking
 - They never learn, use or teach a forsaken power

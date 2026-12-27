@@ -515,6 +515,19 @@ PC and Dvergr Vikings roll out of the way of attacks that would hurt them badly,
 - What they carry - wood and loot - is in their inventory. A PC or NPC Viking who stays dead leaves it in their tombstone with the rest of their things (see [The Dead](#the-dead)). One who rises as a zombie keeps it, along with their armor, weapon and shield, until their zombie dies and leaves it all in a tombstone
 - Some start with a trinket that fills with adrenaline, the one they prefer by their gear and skills (see [Trinkets and Adrenaline](#trinkets-and-adrenaline))
 
+### Mages
+
+- From the Mistlands on, 20% of PC Vikings are mages. They wear their biome's eitr armor, and carry a staff to attack with and a staff to shield with in place of a bow, beside a melee weapon and its shield (see [Mages](PROGRESSION.md#mages) in PROGRESSION.md for which)
+- No one else starts with eitr armor or a staff, or takes either up when they find it. A mage never gives up eitr armor for any other kind, and wants no bow
+- In a city of a biome with mages, only the Watch, Hunters and Adventurers can be one
+- A Viking who comes to a village with no bow or crossbow is never a mage, since they bring one
+- They need no eitr. They cast their attack staff at most every 5 seconds, and draw their melee weapon when an enemy comes within 3 meters or shrugs off the staff
+- A cast of the Staff of Frost is 8 shards
+- Their second staff is a Staff of Protection or, in the Deep North, maybe Northern Vengeance. They cast it for a tough monster or 3 or more enemies, before the enemy gets within 4 meters. It covers them and every Viking, Dvergr and player within 5 meters
+- Shielding costs them health, as it does you - 40% of what they have, less with Blood Magic skill. They cast it only with at least 80% of their health, and at most every 15 seconds
+- The Staff of Protection's shield holds as much as yours at their Blood Magic skill, from 515 damage in the Mistlands up to 700 in the Deep North. Northern Vengeance looses an orb of frost at whoever hits the one it circles
+- Their staffs and robes wear down and are repaired at a galdr table
+
 ### Trinkets and Adrenaline
 
 - PC Vikings and Dvergr Vikings wear the game's adrenaline trinkets, and their adrenaline works the way yours does. The trinket sets how much adrenaline they can hold, and it fills as they fight, by as much as yours for the same things: each hit they land and each block, a parry more, staggering an enemy and using a forsaken power. Fighting a tamed animal, like livestock they slaughter, gains them none. A swing that hits nothing and a hit they take without blocking cost them as much as they cost you, which in the game as it is now is nothing. It drains once they've gone a while without gaining any, and fills more slowly as it nears full, as yours does. Once it's full, the trinket's effect starts and the adrenaline empties, the same as yours - Iron Brooch heals them 50 and gives them 20 armor for 30 seconds, say
@@ -1024,7 +1037,7 @@ By day the Vikings keep their village going. [JOBS.md](JOBS.md) has every job in
 
 ### Crafting and Gear
 
-- Every Viking wants both a bow and a melee weapon. One with no bow crafts a crude bow at the workbench once the village has the wood for it and a first batch of arrows. One with only a bow crafts a flint axe while the village has any flint, gathering more when it's short, or else a stone axe while there's stone in the chests or on the ground to gather, or else a club. Better weapons they find replace their own of the same kind
+- Every Viking wants both a bow and a melee weapon, but for a [mage](#mages), who wants no bow. One with no bow crafts a crude bow at the workbench once the village has the wood for it and a first batch of arrows. One with only a bow crafts a flint axe while the village has any flint, gathering more when it's short, or else a stone axe while there's stone in the chests or on the ground to gather, or else a club. Better weapons they find replace their own of the same kind
 - A Viking with a bow crafts their own arrows. Whenever they're missing at least a batch of their 100 by day, they craft the best arrows the village can make - the ones that deal the most damage among those with a recipe whose station the village has, at the station's level, and whose ingredients other than wood are in the village's chests: flint arrows from flint, fire arrows from resin and feathers, bronze or iron arrows at the forge from bars and feathers, and so on, or else wood arrows. They take the ingredients from the chests, get the wood, work at the station and craft a batch, the best again each time, until their quiver is nearly full, and put back whatever ingredients they didn't use
 - Arrows come in two tiers: a Viking crafts up to 40 as long as there's wood to get; and only crafts more, up to a full quiver of 100, while the village's chests hold 40 more wood than a batch takes
 - They repair their own gear at the village's workbench and forge, the way you do. When a piece one of them can repair - one crafted or repaired there, like a club, a bow or leather armor at the workbench, or bronze and iron at the forge, upgraded far enough - is worn below 75%, they work at it and repair everything the station can, a piece at a time, for free. Below 60%, they do it ahead of most other work, and before bed. In a city, they repair their gear at the Smithy, and the farms' forges are only for cultivators and scythes (see [Repair Their Gear](JOBS.md#repair-their-gear) in JOBS.md)

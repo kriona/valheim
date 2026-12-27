@@ -167,7 +167,14 @@ namespace Kriona.Vikings
 			rolled.Height = CityGear.RowsFor(profession, VikingUpgrades.PCRows(index, Random.value));
 			// A PC viking has kept its armor and weapon in repair, all of it from its own biome, and one coming to a
 			// village where no viking has a ranged weapon has one
-			Arms arms = VikingGear.PCArms(index, !traveler && nview.GetZDO().GetBool(NeedsRangedKey), Random.value);
+			bool needsRanged = (!traveler && nview.GetZDO().GetBool(NeedsRangedKey));
+			Arms arms = VikingGear.PCArms(index, needsRanged, Random.value);
+			// One its village doesn't need a bow from may be a mage, by its profession in a city
+			bool mage = (!needsRanged && CityGear.MayBeMage(profession) &&VikingGear.PCMage(index, Random.value));
+			if (mage || nview.GetZDO().GetBool(VikingSpawnCommand.MageKey))
+			{
+				arms = Arms.Magic;
+			}
 			Inventory gear = VikingGear.RollLoadout(index, humanoid.GetLevel(), rolled, true, arms, true, true);
 			// With Zombie Apocalypse, from the Mountains on, its weapons may be silver-lined and its bow come with silver
 			// arrows

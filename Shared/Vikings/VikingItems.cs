@@ -26,6 +26,47 @@ namespace Kriona.Vikings
 		public const string PropKey = "kriona.Vikings.prop";
 
 		/// <summary>
+		/// Custom data on the staffs of a PC viking who's a mage, holding which of its two each is - the one it attacks
+		/// with, or the one it shields its fellows with
+		/// </summary>
+		public const string MageStaffKey = "kriona.Vikings.mageStaff";
+		private const string AttackStaff = "attack";
+		private const string WardStaff = "ward";
+
+		/// <summary>
+		/// Marks a staff as a mage's own
+		/// </summary>
+		/// <param name="item">The staff, or null</param>
+		/// <param name="ward">True for the staff it shields with, false for the one it attacks with</param>
+		public static void MarkStaff(ItemDrop.ItemData item, bool ward)
+		{
+			if (item != null)
+			{
+				item.m_customData[MageStaffKey] = (ward ? WardStaff : AttackStaff);
+			}
+		}
+
+		/// <summary>
+		/// Checks whether an item is a staff a mage attacks with
+		/// </summary>
+		/// <param name="item">The item, or null</param>
+		/// <returns>True when it is</returns>
+		public static bool IsAttackStaff(ItemDrop.ItemData item)
+		{
+			return(item != null && item.m_customData.TryGetValue(MageStaffKey, out string kind) && kind == AttackStaff);
+		}
+
+		/// <summary>
+		/// Checks whether an item is a staff a mage shields its fellows with
+		/// </summary>
+		/// <param name="item">The item, or null</param>
+		/// <returns>True when it is</returns>
+		public static bool IsWardStaff(ItemDrop.ItemData item)
+		{
+			return(item != null && item.m_customData.TryGetValue(MageStaffKey, out string kind) && kind == WardStaff);
+		}
+
+		/// <summary>
 		/// Checks whether an item in a viking's inventory is one it carries rather than owns - wood for its work or loot
 		/// for a chest - which it never wields
 		/// </summary>

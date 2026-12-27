@@ -99,7 +99,7 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Checks whether a viking is an archer, fighting with a bow or crossbow (see VikingCore.IsArcher)
+		/// Checks whether a viking is an archer, fighting with a bow, a crossbow or a mage's staff (see VikingCore.IsArcher)
 		/// </summary>
 		/// <param name="viking">The viking</param>
 		/// <returns>True when it is</returns>
@@ -573,14 +573,15 @@ namespace VikingVillages
 		private Vector3 BirdAim(Vector3 target, Vector3 velocity)
 		{
 			ItemDrop.ItemData weapon = humanoid.GetCurrentWeapon();
-			if (weapon == null || string.IsNullOrEmpty(weapon.m_shared.m_ammoType))
+			if (!VikingCore.IsRanged(weapon))
 			{
 				return(target);
 			}
+			bool casts = VikingItems.IsAttackStaff(weapon);
 			float speed = weapon.m_shared.m_attack.m_projectileVel;
 			GameObject shot = weapon.m_shared.m_attack.m_attackProjectile;
-			ItemDrop.ItemData ammo = humanoid.GetAmmoItem();
-			if (ammo == null || !humanoid.GetInventory().ContainsItem(ammo))
+			ItemDrop.ItemData ammo = (casts ? null : humanoid.GetAmmoItem());
+			if (!casts && (ammo == null || !humanoid.GetInventory().ContainsItem(ammo)))
 			{
 				ammo = humanoid.GetInventory().GetAmmoItem(weapon.m_shared.m_ammoType);
 			}
@@ -610,7 +611,7 @@ namespace VikingVillages
 			}
 			float speed = attack.m_projectileVel;
 			float spread = attack.m_projectileAccuracy;
-			ItemDrop.ItemData ammo = humanoid.GetInventory().GetAmmoItem(bow.m_shared.m_ammoType);
+			ItemDrop.ItemData ammo = (VikingItems.IsAttackStaff(bow) ? null : humanoid.GetInventory().GetAmmoItem(bow.m_shared.m_ammoType));
 			if (ammo != null && ammo.m_shared.m_attack != null)
 			{
 				speed += ammo.m_shared.m_attack.m_projectileVel;
@@ -639,15 +640,15 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Checks whether an archer is ready to loose an arrow at a point - its bow is in its hands with arrows for it,
-		/// and it faces the point
+		/// Checks whether an archer is ready to loose an arrow at a point - its bow is in its hands with arrows for it, or
+		/// a mage's staff is, and it faces the point
 		/// </summary>
 		/// <param name="aim">The point</param>
 		/// <returns>True when it is</returns>
 		private bool ReadyToShoot(Vector3 aim)
 		{
 			ItemDrop.ItemData weapon = humanoid.GetCurrentWeapon();
-			if (weapon == null || string.IsNullOrEmpty(weapon.m_shared.m_ammoType) || humanoid.GetInventory().GetAmmoItem(weapon.m_shared.m_ammoType) == null || humanoid.InAttack())
+			if (!VikingCore.IsRanged(weapon) || humanoid.InAttack() || (!VikingItems.IsAttackStaff(weapon) && humanoid.GetInventory().GetAmmoItem(weapon.m_shared.m_ammoType) == null))
 			{
 				return(false);
 			}

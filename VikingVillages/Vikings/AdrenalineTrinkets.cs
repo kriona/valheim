@@ -399,8 +399,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Works out a viking as the preferred-trinket rules weigh it, from its gear and skills - the weapon it wields
-		/// as a rule, and a bow or crossbow beside it counting RangedWeight as much, the armor it wears, and its shield,
-		/// leaving out what it carries for the village
+		/// as a rule, and a bow, crossbow or mage's staff beside it counting RangedWeight as much, the armor it wears, and
+		/// its shield, leaving out what it carries for the village
 		/// </summary>
 		/// <param name="inventory">Its inventory</param>
 		/// <param name="mainWeapon">The weapon it wields as a rule, or null</param>
@@ -429,7 +429,7 @@ namespace VikingVillages
 					blockPower = item.GetBlockPower(0f);
 					wearer.Shield = (item.m_shared.m_timedBlockBonus > 1f);
 				}
-				else if (item != mainWeapon && (type == ItemDrop.ItemData.ItemType.Bow || item.m_shared.m_skillType == Skills.SkillType.Crossbows) && ranged == null)
+				else if (item != mainWeapon && (type == ItemDrop.ItemData.ItemType.Bow || item.m_shared.m_skillType == Skills.SkillType.Crossbows || VikingItems.IsAttackStaff(item)) && ranged == null)
 				{
 					ranged = item;
 				}

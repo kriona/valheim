@@ -296,7 +296,7 @@ namespace VikingVillages
 		/// <returns>The job, or null outside a city, or when it has both or can't get the one it's missing</returns>
 		private Job FindCityWeaponWork()
 		{
-			if (village == null || !village.IsCity() || Peaceful() || IsDvergr() || viking == null || (BowAmmo() != null && viking.MeleeDamage() > 0f))
+			if (village == null || !village.IsCity() || Peaceful() || IsDvergr() || viking == null || ((BowAmmo() != null || viking.IsMage()) && viking.MeleeDamage() > 0f))
 			{
 				return(null);
 			}

@@ -33,7 +33,8 @@ namespace VikingVillages
 			{
 				return(null);
 			}
-			if (BowAmmo() != null)
+			// A mage casts, and wants no bow
+			if (BowAmmo() != null || viking.IsMage())
 			{
 				if (viking.MeleeDamage() > 0f)
 				{

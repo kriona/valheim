@@ -16,13 +16,15 @@ namespace VikingVillages
 	internal static class VikingSpawnCommand
 	{
 		/// <summary>
-		/// The command's name, the words for NPC vikings, PC Dvergr, those of them who are mages (see PCDvergrMage) and
-		/// those who stand still where they're spawned (see VillageLife.StillKey), and the most it spawns at once
+		/// The command's name, the words for NPC vikings, PC Dvergr, those of them who are mages (see PCDvergrMage), PC
+		/// vikings who are (see VikingCore.IsMage) and those who stand still where they're spawned (see
+		/// VillageLife.StillKey), and the most it spawns at once
 		/// </summary>
 		private const string Command = "vv_spawnviking";
 		private const string NPCWord = "npc";
 		private const string DvergrWord = "dvergr";
 		private const string MageWord = "mage";
+		private const string VikingMageWord = "vikingmage";
 		private const string StillWord = "still";
 		private const int MaxAmount = 20;
 
@@ -31,6 +33,11 @@ namespace VikingVillages
 		/// isn't kept, so the index is kept one higher
 		/// </summary>
 		public static readonly int BiomeKey = "vv_spawn_biome".GetStableHashCode();
+
+		/// <summary>
+		/// The ZDO key on a spawned PC viking that's rolled up as a mage
+		/// </summary>
+		public static readonly int MageKey = "vv_spawn_mage".GetStableHashCode();
 
 		/// <summary>
 		/// The words for each biome, as the game names them and as players might
@@ -54,19 +61,20 @@ namespace VikingVillages
 		/// </summary>
 		public static void Register()
 		{
-			new Terminal.ConsoleCommand(Command, "<biome> [amount] [" + NPCWord + "] [" + DvergrWord + "] [" + MageWord + "] [" + StillWord + "] - spawns PC vikings of a biome in front of you, NPC vikings with " + NPCWord + ", PC Dvergr with " + DvergrWord + ", NPC Dvergr with both or Dvergr mages with " + MageWord + ", who stay where they are with " + StillWord + " - meadows, blackforest, swamp, mountains, plains, mistlands, ashlands or deepnorth", Run, isCheat: true, optionsFetcher: Options);
+			new Terminal.ConsoleCommand(Command, "<biome> [amount] [" + NPCWord + "] [" + DvergrWord + "] [" + MageWord + "] [" + VikingMageWord + "] [" + StillWord + "] - spawns PC vikings of a biome in front of you, NPC vikings with " + NPCWord + ", PC Dvergr with " + DvergrWord + ", NPC Dvergr with both, Dvergr mages with " + MageWord + " or PC viking mages with " + VikingMageWord + ", who stay where they are with " + StillWord + " - meadows, blackforest, swamp, mountains, plains, mistlands, ashlands or deepnorth", Run, isCheat: true, optionsFetcher: Options);
 		}
 
 		/// <summary>
 		/// Lists what the command can be given, for the console to complete
 		/// </summary>
-		/// <returns>The biomes' words and the words for NPCs, Dvergr, mages and those who stand still</returns>
+		/// <returns>The biomes' words and the words for NPCs, Dvergr, both kinds of mage and those who stand still</returns>
 		private static List<string> Options()
 		{
 			List<string> options = new List<string> { "meadows", "blackforest", "swamp", "mountains", "plains", "mistlands", "ashlands", "deepnorth" };
 			options.Add(NPCWord);
 			options.Add(DvergrWord);
 			options.Add(MageWord);
+			options.Add(VikingMageWord);
 			options.Add(StillWord);
 			return(options);
 		}
@@ -111,6 +119,7 @@ namespace VikingVillages
 			bool npc = false;
 			bool dvergr = false;
 			bool mage = false;
+			bool vikingMage = false;
 			bool still = false;
 			for (int i = 1; i < args.Length; i++)
 			{
@@ -125,6 +134,10 @@ namespace VikingVillages
 				else if (string.Equals(args[i], MageWord, System.StringComparison.OrdinalIgnoreCase))
 				{
 					mage = true;
+				}
+				else if (string.Equals(args[i], VikingMageWord, System.StringComparison.OrdinalIgnoreCase))
+				{
+					vikingMage = true;
 				}
 				else if (string.Equals(args[i], StillWord, System.StringComparison.OrdinalIgnoreCase))
 				{
@@ -141,10 +154,21 @@ namespace VikingVillages
 			}
 			if (biome == Heightmap.Biome.None)
 			{
-				args.Context.AddString("Usage: " + Command + " <meadows|blackforest|swamp|mountains|plains|mistlands|ashlands|deepnorth> [amount] [" + NPCWord + "] [" + DvergrWord + "] [" + MageWord + "] [" + StillWord + "]");
+				args.Context.AddString("Usage: " + Command + " <meadows|blackforest|swamp|mountains|plains|mistlands|ashlands|deepnorth> [amount] [" + NPCWord + "] [" + DvergrWord + "] [" + MageWord + "] [" + VikingMageWord + "] [" + StillWord + "]");
 				return;
 			}
-			// Only PC Dvergr are mages
+			if (vikingMage && !VikingGear.HasMages(VikingGear.IndexOf(biome)))
+			{
+				args.Context.AddString("Only the Mistlands, the Ashlands and the Deep North have viking mages");
+				return;
+			}
+			// No NPC is a mage
+			if (vikingMage)
+			{
+				npc = false;
+				dvergr = false;
+				mage = false;
+			}
 			if (mage)
 			{
 				npc = false;
@@ -168,13 +192,17 @@ namespace VikingVillages
 					{
 						view.GetZDO().Set(PCDvergrMage.Key, PCDvergrMage.Pick(Random.value));
 					}
+					if (vikingMage)
+					{
+						view.GetZDO().Set(MageKey, true);
+					}
 					if (still)
 					{
 						view.GetZDO().Set(VillageLife.StillKey, true);
 					}
 				}
 			}
-			string message = "Spawned " + amount + " " + VikingGear.Get(index).Biome + " " + (npc ? "NPC" : "PC") + (dvergr ? " Dvergr" + (mage ? " mage" + ((amount == 1) ? "" : "s") : "") : " viking" + ((amount == 1) ? "" : "s")) + (still ? ", standing still" : "");
+			string message = "Spawned " + amount + " " + VikingGear.Get(index).Biome + " " + (npc ? "NPC" : "PC") + (dvergr ? " Dvergr" + (mage ? " mage" + ((amount == 1) ? "" : "s") : "") : " viking" + (vikingMage ? " mage" : "") + ((amount == 1) ? "" : "s")) + (still ? ", standing still" : "");
 			Plugin.Log.LogInfo(message);
 			args.Context.AddString(message);
 		}

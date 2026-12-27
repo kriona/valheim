@@ -72,7 +72,7 @@ A guest is one who visits a village or city as an envoy, a traveler or a trader.
 | Wears a cape in their city's color | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
 | Uses the weapons you can use | ✅ | Only a knife | ✅ | ✅ | ❌ They have their own | ✅ Any from the Mistlands, or the Ashlands for a traveler from there | Only a knife |
 | Uses a shield | ✅ | ❌ | ✅ | ✅ | ❌ | ✅ Any from the Mistlands | ❌ |
-| Casts magic | Only Elsa | Only Elsa | ❌ | ❌ | Mages only | Mages only | ❌ |
+| Casts magic | Mages, from the Mistlands on, and Elsa | Only Elsa | ❌ | ❌ | Mages only | Mages only | ❌ |
 | Uses up arrows or bolts | ✅ | ❌ | ✅ | ✅ | ❌ | ❌ | ❌ |
 | Weapons wear down | ✅ | ✅ | ✅ | ✅ | ❌ | ❌ | ❌ |
 | Starts with fully repaired gear | ✅ | ✅ | ✅ | ❌ Worn to 50-95% | ✅ | ✅ | ✅ |

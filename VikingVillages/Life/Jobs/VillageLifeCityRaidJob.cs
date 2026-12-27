@@ -407,16 +407,18 @@ namespace VikingVillages
 				}
 				CityWallSpots.LetGo(nview);
 			}
-			NoteRaidArrows(ammoType != null, empty && fill == null);
+			// A mage shoots without arrows, for as long as its staff isn't broken
+			bool mage = viking.IsMage();
+			NoteRaidArrows(ammoType != null || mage, (empty && fill == null) || (mage && !viking.IsArcher()));
 			return(fill);
 		}
 
 		/// <summary>
-		/// Notes on the viking's ZDO whether it carries a bow, and whether it has run out of arrows with none to take or
-		/// craft, writing only what changed
+		/// Notes on the viking's ZDO whether it carries a bow or a mage's staff, and whether it has run out of arrows with
+		/// none to take or craft or its staff is broken, writing only what changed
 		/// </summary>
-		/// <param name="bow">Whether it carries a bow</param>
-		/// <param name="none">Whether it's out of arrows with none to be had</param>
+		/// <param name="bow">Whether it carries a bow or a mage's staff</param>
+		/// <param name="none">Whether it's out of arrows with none to be had, or its staff is broken</param>
 		private void NoteRaidArrows(bool bow, bool none)
 		{
 			ZDO zdo = nview.GetZDO();

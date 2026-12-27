@@ -47,9 +47,9 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Lines each weapon a new viking starts with in silver, and gives an archer whose arrows deal no spirit damage
-		/// ArrowStack silver arrows when they'd hurt the undead more (see SilverArrowsFor), each by its biome's
-		/// LiningChance, while Zombie Apocalypse is running
+		/// Lines each weapon a new viking starts with but a mage's staffs in silver, and gives an archer whose arrows deal
+		/// no spirit damage ArrowStack silver arrows when they'd hurt the undead more (see SilverArrowsFor), each by its
+		/// biome's LiningChance, while Zombie Apocalypse is running
 		/// </summary>
 		/// <param name="gear">The gear it starts with</param>
 		/// <param name="index">The index of its biome, by VikingGear's order</param>
@@ -63,7 +63,7 @@ namespace VikingVillages
 			ItemDrop.ItemData bow = null;
 			foreach (ItemDrop.ItemData item in gear.GetAllItems())
 			{
-				if (!item.IsWeapon() || item.m_shared.m_itemType == ItemDrop.ItemData.ItemType.Torch)
+				if (!item.IsWeapon() || item.m_shared.m_itemType == ItemDrop.ItemData.ItemType.Torch || VikingItems.IsAttackStaff(item) || VikingItems.IsWardStaff(item))
 				{
 					continue;
 				}

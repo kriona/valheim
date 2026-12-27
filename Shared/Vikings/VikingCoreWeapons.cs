@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace Kriona.Vikings
@@ -102,9 +103,70 @@ namespace Kriona.Vikings
 		private const float RangedPace = 0.6f;
 
 		/// <summary>
+		/// The same for a mage's staff, which casts more slowly than a bow shoots, and how many seconds the mage waits from
+		/// one cast to the next
+		/// </summary>
+		private const float StaffPace = 0.3f;
+		public const float StaffInterval = 5f;
+
+		/// <summary>
+		/// How hard a mage's staff has to hurt an enemy against its melee weapon for it to stand back and cast, since it
+		/// wears a mage's light armor
+		/// </summary>
+		private const float StaffLeast = 0.5f;
+
+		/// <summary>
+		/// How many times a cast of each staff hits an enemy, for a staff whose cast hits more than once - the shards it
+		/// looses (see StaffBursts), or the half of a clusterbomb's bomblets that land near enough to it
+		/// </summary>
+		private static readonly Dictionary<string, int> StaffHits = new Dictionary<string, int>
+		{
+			{ "StaffIceShards", StaffBursts },
+			{ "StaffClusterbomb", 6 }
+		};
+
+		/// <summary>
+		/// How many shards a mage looses in one cast of a staff that a player keeps casting for as long as the button's held
+		/// </summary>
+		public const int StaffBursts = 8;
+
+		/// <summary>
+		/// Gets how many times a cast of a staff hits an enemy
+		/// </summary>
+		/// <param name="prefab">The staff's prefab name</param>
+		/// <returns>How many, 1 for most</returns>
+		internal static int HitsOf(string prefab)
+		{
+			return((prefab != null && StaffHits.TryGetValue(prefab, out int hits)) ? hits : 1);
+		}
+
+		/// <summary>
+		/// Checks whether the viking is a mage - a PC viking with a mage's staff of its own, broken or not
+		/// </summary>
+		/// <returns>True when it is</returns>
+		public bool IsMage()
+		{
+			return(IsPCViking(humanoid) && !IsVillageDvergr(humanoid) && humanoid.GetInventory().GetAllItems().Exists((ItemDrop.ItemData item) => (VikingItems.IsAttackStaff(item) || VikingItems.IsWardStaff(item)) && !VikingItems.IsCarried(item)));
+		}
+
+		/// <summary>
+		/// Finds the staff a mage shields its fellows with, while it isn't broken
+		/// </summary>
+		/// <returns>The staff, or null when it has none it can use</returns>
+		public ItemDrop.ItemData WardStaff()
+		{
+			if (!IsPCViking(humanoid))
+			{
+				return(null);
+			}
+			return(humanoid.GetInventory().GetAllItems().Find((ItemDrop.ItemData item) => VikingItems.IsWardStaff(item) && !VikingItems.IsCarried(item) && (!item.m_shared.m_useDurability || item.m_durability > 0f)));
+		}
+
+		/// <summary>
 		/// Picks the weapon the viking should wield. A PC or NPC viking slaughtering livestock wields the village's
-		/// butcher knife when it has it (see SlaughterWeapon). A PC Dvergr mage holds its staff (see MageStaff). A zombie viking wields the one the player was wielding
-		/// while it still works, or else the one that deals the most damage, and an NPC viking its knife. A PC viking
+		/// butcher knife when it has it (see SlaughterWeapon). A PC Dvergr mage holds its staff (see MageStaff), and a PC
+		/// viking who's a mage the staff it's shielding its fellows with (see CastingStaff). A zombie viking wields the
+		/// one the player was wielding while it still works, or else the one that deals the most damage, and an NPC viking its knife. A PC viking
 		/// with both a melee weapon and a bow or crossbow with ammo picks between them for the fight in front of it (see ChooseForFight), and the bow or
 		/// crossbow while it aims at a bird or at prey from afar (see VillageLife.AimingBow). Against a deathsquito diving
 		/// at it, it picks a one-handed weapon to go beside its shield, or a two-handed one (see DiveWeapon), sparring
@@ -122,6 +184,11 @@ namespace Kriona.Vikings
 			}
 			ItemDrop.ItemData staff = null;
 			MageStaff(ref staff);
+			if (staff != null)
+			{
+				return(staff);
+			}
+			CastingStaff(ref staff);
 			if (staff != null)
 			{
 				return(staff);
@@ -194,6 +261,12 @@ namespace Kriona.Vikings
 		partial void MageStaff(ref ItemDrop.ItemData staff);
 
 		/// <summary>
+		/// Sets the staff a PC viking who's a mage holds while it shields its fellows with it
+		/// </summary>
+		/// <param name="staff">The staff, set here, or left null while it isn't</param>
+		partial void CastingStaff(ref ItemDrop.ItemData staff);
+
+		/// <summary>
 		/// How near a mage's AI walks up to its enemy, past the enemy's own radius, in meters - in reach of most of its
 		/// spells
 		/// </summary>
@@ -246,7 +319,21 @@ namespace Kriona.Vikings
 				}
 			}
 			HitData.DamageModifiers? resistances = Resistances(target);
-			return(PrefersRanged(Hurt(ranged, resistances), Hurt(melee, resistances)) ? ranged : melee);
+			float shot = Hurt(ranged, resistances);
+			float swing = Hurt(melee, resistances);
+			return((VikingItems.IsAttackStaff(ranged) ? PrefersStaff(shot, swing) : PrefersRanged(shot, swing)) ? ranged : melee);
+		}
+
+		/// <summary>
+		/// Checks whether a mage casts at an enemy rather than going in with its melee weapon - unless its staff hurts the
+		/// enemy less than StaffLeast as much
+		/// </summary>
+		/// <param name="staff">How hard a cast hurts the enemy (see Hurt)</param>
+		/// <param name="melee">How hard its melee weapon does</param>
+		/// <returns>True for the staff</returns>
+		internal static bool PrefersStaff(float staff, float melee)
+		{
+			return(staff > 0f && staff >= melee * StaffLeast);
 		}
 
 		/// <summary>
@@ -349,13 +436,14 @@ namespace Kriona.Vikings
 
 		/// <summary>
 		/// Measures how much the viking deals a creature in the time a melee swing takes - its hardest hit (see
-		/// StrikeDamage), counting a bow or crossbow at RangedPace of its damage, since it shoots more slowly
+		/// StrikeDamage), counting a bow or crossbow at RangedPace of its damage and a mage's staff at StaffPace, since
+		/// they shoot more slowly
 		/// </summary>
 		/// <param name="resistances">The creature's resistances</param>
 		/// <returns>The damage</returns>
 		public float SwingDamage(HitData.DamageModifiers resistances)
 		{
-			return(Strike(resistances, RangedPace));
+			return(Strike(resistances, (VikingItems.IsAttackStaff(BestRanged(resistances)) ? StaffPace : RangedPace)));
 		}
 
 		/// <summary>
@@ -479,9 +567,10 @@ namespace Kriona.Vikings
 
 		/// <summary>
 		/// Checks whether the viking can fight with an item - a weapon of its own, not loot it carries or a tool it holds
-		/// for show, other than a torch that isn't broken, has ammo when it takes ammo, doesn't need eitr, which the viking has none of, and
-		/// deals damage to more than tamed creatures. A PC viking keeps a pickaxe for mining and never fights with one,
-		/// no viking fights with a scythe, and an NPC viking only ever fights with a knife, or its fists (see IsKnife)
+		/// for show, other than a torch that isn't broken, has ammo when it takes ammo, doesn't need eitr unless it's a
+		/// mage's staff, and deals damage to more than tamed creatures. A PC viking keeps a pickaxe for mining and never
+		/// fights with one, no viking fights with a scythe, and an NPC viking only ever fights with a knife, or its fists
+		/// (see IsKnife)
 		/// </summary>
 		/// <param name="item">The item</param>
 		/// <returns>True when it can</returns>
@@ -556,7 +645,8 @@ namespace Kriona.Vikings
 				return(false);
 			}
 			Attack attack = shared.m_attack;
-			if (attack == null || string.IsNullOrEmpty(attack.m_attackAnimation) || attack.m_attackEitr > 0f)
+			bool casts = (VikingItems.IsAttackStaff(item) && IsPCViking(humanoid) && !IsVillageDvergr(humanoid));
+			if (attack == null || string.IsNullOrEmpty(attack.m_attackAnimation) || (attack.m_attackEitr > 0f && !casts))
 			{
 				return(false);
 			}
@@ -573,13 +663,13 @@ namespace Kriona.Vikings
 		}
 
 		/// <summary>
-		/// Checks whether a weapon fights from afar - a bow or crossbow, which shoots ammo
+		/// Checks whether a weapon fights from afar - a bow or crossbow, which shoots ammo, or the staff a mage attacks with
 		/// </summary>
 		/// <param name="item">The weapon, or null</param>
 		/// <returns>True when it does</returns>
 		public static bool IsRanged(ItemDrop.ItemData item)
 		{
-			return(item != null && !string.IsNullOrEmpty(item.m_shared.m_ammoType) && item.m_shared.m_attack != null && item.m_shared.m_attack.m_attackType == Attack.AttackType.Projectile);
+			return(item != null && (!string.IsNullOrEmpty(item.m_shared.m_ammoType) || VikingItems.IsAttackStaff(item)) && item.m_shared.m_attack != null && item.m_shared.m_attack.m_attackType == Attack.AttackType.Projectile);
 		}
 
 		/// <summary>
@@ -684,7 +774,8 @@ namespace Kriona.Vikings
 		}
 
 		/// <summary>
-		/// Adds up the damage a weapon deals to a creature, with the ammo it would shoot at it (see BestAmmo), through
+		/// Adds up the damage a weapon deals to a creature, with the ammo it would shoot at it (see BestAmmo) or for a mage's
+		/// staff with every hit of a cast (see HitsOf), through
 		/// the creature's resistances the way the game applies them - more of what it's weak to, less of what it resists
 		/// and none of what it's immune to, its armor and status effects included - or as it is with no creature
 		/// </summary>
@@ -699,7 +790,8 @@ namespace Kriona.Vikings
 			{
 				damage.Add(ammo.GetDamage());
 			}
-			return(CombatDamage(Resisted(damage, resistances)));
+			int hits = ((VikingItems.IsAttackStaff(weapon) && weapon.m_dropPrefab != null) ? HitsOf(weapon.m_dropPrefab.name) : 1);
+			return(CombatDamage(Resisted(damage, resistances)) * hits);
 		}
 
 		/// <summary>
@@ -844,6 +936,11 @@ namespace Kriona.Vikings
 			shared.m_aiAttackRange = (mage ? MageRange : RangedAttackRange);
 			shared.m_aiAttackRangeMin = 0f;
 			shared.m_aiAttackMaxAngle = RangedAttackAngle;
+			if (VikingItems.IsAttackStaff(weapon))
+			{
+				shared.m_aiAttackInterval = StaffInterval;
+				return;
+			}
 			shared.m_aiAttackInterval = (shared.m_attack.m_requiresReload ? ReloadAttackInterval : RangedAttackInterval);
 		}
 

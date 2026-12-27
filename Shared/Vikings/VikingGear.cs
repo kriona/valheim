@@ -31,15 +31,16 @@ namespace Kriona.Vikings
 	}
 
 	/// <summary>
-	/// The weapons a viking starts with - one of any kind, a melee weapon only, a bow or crossbow only, or a bow or
-	/// crossbow and a melee weapon to fight up close with
+	/// The weapons a viking starts with - one of any kind, a melee weapon only, a bow or crossbow only, a bow or
+	/// crossbow and a melee weapon to fight up close with, or a mage's two staffs and a melee weapon
 	/// </summary>
 	internal enum Arms
 	{
 		Any,
 		Melee,
 		Ranged,
-		Both
+		Both,
+		Magic
 	}
 
 	/// <summary>
@@ -56,6 +57,14 @@ namespace Kriona.Vikings
 		public string[] Ammo;
 		public string[] Shields;
 		public ArmorSet[] Armor;
+
+		/// <summary>
+		/// The staffs a mage of the biome attacks with one of, those it shields its fellows with one of, and the eitr
+		/// armor it wears - all null in a biome with no mages
+		/// </summary>
+		public string[] Staffs;
+		public string[] WardStaffs;
+		public ArmorSet MageArmor;
 
 		/// <summary>
 		/// The capes a viking of the biome wears one of, picked at random, when its armor set has none or it wears no
@@ -199,6 +208,9 @@ namespace Kriona.Vikings
 				Ammo = new[] { "ArrowCarapace", "BoltBone", "BoltIron" },
 				Shields = new[] { "ShieldCarapace", "ShieldCarapaceBuckler" },
 				Armor = new[] { new ArmorSet("ArmorCarapaceChest", "ArmorCarapaceLegs", "HelmetCarapace", "CapeFeather") },
+				Staffs = new[] { "StaffFireball", "StaffIceShards" },
+				WardStaffs = new[] { "StaffShield" },
+				MageArmor = new ArmorSet("ArmorMageChest", "ArmorMageLegs", "HelmetMage", null),
 				Capes = new[] { "CapeFeather" },
 				Health = 650f, SkillMin = 63f, SkillMax = 75f, CoinsMin = 100, CoinsMax = 140, Unarmed = 125f, Power = "GP_Queen"
 			},
@@ -209,6 +221,9 @@ namespace Kriona.Vikings
 				Ammo = new[] { "ArrowCharred", "BoltBlackmetal", "BoltCarapace", "BoltCharred" },
 				Shields = new[] { "ShieldFlametal" },
 				Armor = new[] { new ArmorSet("ArmorAshlandsMediumChest", "ArmorAshlandsMediumlegs", "HelmetAshlandsMediumHood", "CapeAsksvin"), new ArmorSet("ArmorFlametalChest", "ArmorFlametalLegs", "HelmetFlametal", "CapeAsh") },
+				Staffs = new[] { "StaffClusterbomb" },
+				WardStaffs = new[] { "StaffShield" },
+				MageArmor = new ArmorSet("ArmorMageChest_Ashlands", "ArmorMageLegs_Ashlands", "HelmetMage_Ashlands", null),
 				Capes = new[] { "CapeAsksvin", "CapeAsh" },
 				Health = 900f, SkillMin = 76f, SkillMax = 87f, CoinsMin = 140, CoinsMax = 200, Unarmed = 145f, Power = "GP_Fader"
 			},
@@ -219,6 +234,9 @@ namespace Kriona.Vikings
 				Ammo = new[] { "ArrowBloodGold", "BoltBloodGold" },
 				Shields = new[] { "ShieldGold", "ShieldGoldBuckler" },
 				Armor = new[] { new ArmorSet("ArmorDeepNorthMediumChest", "ArmorDeepNorthMediumlegs", "HelmetDNMediumHood", "CapeDeepNorth"), new ArmorSet("ArmorDeepNorthHeavyChest", "ArmorDeepNorthHeavylegs", "HelmetDNHeavy", "CapeDeepNorth") },
+				Staffs = new[] { "StaffThunderBlood" },
+				WardStaffs = new[] { "StaffShield", "StaffFrostOrbs" },
+				MageArmor = new ArmorSet("ArmorDeepNorthMageChest", "ArmorDeepNorthMagelegs", "HelmetDNMage", "CapeDeepNorthMage"),
 				Capes = new[] { "CapeDeepNorth" },
 				Health = 1200f, SkillMin = 88f, SkillMax = 100f, CoinsMin = 200, CoinsMax = 300, Unarmed = 165f, Power = "GP_Fader"
 			}
@@ -371,6 +389,42 @@ namespace Kriona.Vikings
 				return((roll < split.Ranged + split.Melee) ? Arms.Melee : Arms.Both);
 			}
 			return(needsRanged ? Arms.Both : Arms.Any);
+		}
+
+		/// <summary>
+		/// The share of the PC vikings of each biome with mages that are mages
+		/// </summary>
+		internal const float MageChance = 0.2f;
+
+		/// <summary>
+		/// Checks whether a biome has mages - staffs to attack and shield with and eitr armor to wear
+		/// </summary>
+		/// <param name="index">The index of the biome</param>
+		/// <returns>True when it does</returns>
+		internal static bool HasMages(int index)
+		{
+			return(Get(index).MageArmor != null);
+		}
+
+		/// <summary>
+		/// Checks whether a PC viking of a biome is a mage, by MageChance
+		/// </summary>
+		/// <param name="index">The index of its biome</param>
+		/// <param name="roll">A random number from 0 to 1</param>
+		/// <returns>True when it is</returns>
+		internal static bool PCMage(int index, float roll)
+		{
+			return(HasMages(index) && roll < MageChance);
+		}
+
+		/// <summary>
+		/// Checks whether a piece of armor is made for mages, giving back eitr as it's worn
+		/// </summary>
+		/// <param name="item">The piece, or null</param>
+		/// <returns>True when it is</returns>
+		public static bool IsEitrArmor(ItemDrop.ItemData item)
+		{
+			return(item != null && item.m_shared.m_eitrRegenModifier > 0f);
 		}
 
 		/// <summary>
@@ -561,7 +615,8 @@ namespace Kriona.Vikings
 		/// and ZombieWeaponChance - its helmet, cape and shield are rolled by its biome rather than HelmetChance,
 		/// CapeChance and ShieldChance (see PCHelmet, PCCape and PCShield)</param>
 		/// <param name="arms">The weapons it wields - any but Any always gives it one, skipping ZombieWeaponChance, and
-		/// a bow or crossbow comes with its arrows or bolts</param>
+		/// a bow or crossbow comes with its arrows or bolts. Magic makes it a mage in its biome's eitr armor (see
+		/// HasMages), and counts as Both in a biome with none</param>
 		/// <param name="repaired">True for gear that's fully repaired, like a PC viking's, rather than worn down
 		/// between ZombieDurabilityMin and ZombieDurabilityMax like a zombie viking's</param>
 		/// <param name="ownBiome">True for gear only from its own biome, like a PC viking's, each piece falling back
@@ -574,6 +629,7 @@ namespace Kriona.Vikings
 			Inventory inventory = new Inventory(VikingCore.ZombiePrefabName, null, data.Width, data.Height);
 			int quality = (VikingSettings.Get(VikingSettings.ZombieStarsUpgradeGear, true) ? level : 1);
 			System.Predicate<string> allowed = IsAllowed;
+			bool magic = (arms == Arms.Magic && HasMages(index));
 			// Every viking from the Mountains on wears a cape, and a PC viking of a biome before by its biome's odds,
 			// whether or not its armor set has one
 			bool caped = (armed ? PCCape(index, Random.value) : AlwaysCaped(index));
@@ -581,7 +637,7 @@ namespace Kriona.Vikings
 			if (armed || Roll(VikingSettings.ZombieArmorChance))
 			{
 				List<ArmorSet> sets = Gather(index, ownBiome, (BiomeGear gear) => gear.Armor, null);
-				ArmorSet set = sets[Random.Range(0, sets.Count)];
+				ArmorSet set = (magic ? Get(index).MageArmor : sets[Random.Range(0, sets.Count)]);
 				Wear(inventory, MakeItem(set.Chest, quality, 1), worn);
 				Wear(inventory, MakeItem(set.Legs, quality, 1), worn);
 				if (set.Helmet != null && (armed ? PCHelmet(index, Random.value) : Roll(VikingSettings.HelmetChance)))
@@ -600,8 +656,22 @@ namespace Kriona.Vikings
 				Wear(inventory, MakeItem(capes[Random.Range(0, capes.Length)], quality, 1), worn);
 			}
 			ItemDrop.ItemData weapon = null;
-			bool shoots = (arms == Arms.Ranged || arms == Arms.Both);
-			if (armed || arms != Arms.Any || Roll(VikingSettings.ZombieWeaponChance))
+			bool both = (arms == Arms.Both || arms == Arms.Magic);
+			bool shoots = (arms == Arms.Ranged || both);
+			if (magic)
+			{
+				string[] staffs = Get(index).Staffs;
+				string[] wards = Get(index).WardStaffs;
+				weapon = MakeItem(staffs[Random.Range(0, staffs.Length)], quality, 1);
+				VikingItems.MarkStaff(weapon, false);
+				ItemDrop.ItemData ward = MakeItem(wards[Random.Range(0, wards.Length)], quality, 1);
+				VikingItems.MarkStaff(ward, true);
+				if (ward != null)
+				{
+					inventory.AddItem(ward);
+				}
+			}
+			else if (armed || arms != Arms.Any || Roll(VikingSettings.ZombieWeaponChance))
 			{
 				System.Predicate<string> wanted = allowed;
 				if (shoots)
@@ -643,15 +713,20 @@ namespace Kriona.Vikings
 					}
 				}
 			}
-			// A viking given both carries a melee weapon of its biome beside its bow, to fight up close with
+			// A viking given both carries a melee weapon of its biome beside its bow or staff, to fight up close with
 			ItemDrop.ItemData sidearm = null;
-			if (arms == Arms.Both)
+			if (both)
 			{
 				List<string> melee = Gather(index, ownBiome, (BiomeGear gear) => gear.Weapons, (string name) => allowed(name) && !IsRangedWeapon(name));
 				sidearm = ((melee.Count > 0) ? MakeItem(melee[Random.Range(0, melee.Count)], quality, 1) : null);
 				if (sidearm != null && !inventory.AddItem(sidearm))
 				{
 					sidearm = null;
+				}
+				// Only a mage can use its staff, so what else becomes of it, it fights with the melee weapon as a rule
+				if (magic && sidearm != null)
+				{
+					data.WeaponSlot = sidearm.m_gridPos;
 				}
 			}
 			ItemDrop.ItemData handed = (sidearm ?? weapon);

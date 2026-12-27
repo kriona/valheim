@@ -428,6 +428,94 @@ namespace Kriona.Vikings.Tests
 		}
 
 		/// <summary>
+		/// Checks that a fifth of the PC vikings are mages from the Mistlands on, and none before
+		/// </summary>
+		[Fact]
+		public void AFifthAreMagesFromTheMistlandsOn()
+		{
+			int mistlands = VikingGear.IndexOf(Heightmap.Biome.Mistlands);
+			for (int i = 0; i < VikingGear.Biomes.Length; i++)
+			{
+				int count = 0;
+				for (int roll = 0; roll < 1000; roll++)
+				{
+					count += (VikingGear.PCMage(i, (roll + 0.5f) / 1000f) ? 1 : 0);
+				}
+				Assert.Equal(((i >= mistlands) ? 200 : 0), count);
+			}
+		}
+
+		/// <summary>
+		/// Checks that a biome with mages has a staff of each kind and a helmet for them, and that no one else's gear
+		/// holds a mage's
+		/// </summary>
+		[Fact]
+		public void OnlyMagesHaveStaffsAndEitrArmor()
+		{
+			foreach (BiomeGear gear in VikingGear.Biomes)
+			{
+				if (gear.MageArmor != null)
+				{
+					Assert.NotEmpty(gear.Staffs);
+					Assert.NotEmpty(gear.WardStaffs);
+					Assert.NotNull(gear.MageArmor.Helmet);
+				}
+				Assert.DoesNotContain(gear.Weapons, (string name) => name.StartsWith("Staff"));
+				Assert.DoesNotContain(gear.Armor, (ArmorSet set) => set.Chest.Contains("Mage") || set.Legs.Contains("Mage"));
+			}
+		}
+
+		/// <summary>
+		/// Checks who may wear eitr armor in place of what they have on
+		/// </summary>
+		/// <param name="mage">Whether the viking is a mage</param>
+		/// <param name="eitr">Whether the piece is eitr armor</param>
+		/// <param name="wornEitr">Whether what it wears is</param>
+		/// <param name="expected">Whether it may</param>
+		[Theory]
+		[InlineData(false, true, false, false)]
+		[InlineData(false, false, false, true)]
+		[InlineData(true, true, true, true)]
+		[InlineData(true, true, false, true)]
+		[InlineData(true, false, true, false)]
+		[InlineData(true, false, false, true)]
+		public void OnlyMagesWearEitrArmorAndKeepToIt(bool mage, bool eitr, bool wornEitr, bool expected)
+		{
+			Assert.Equal(expected, VikingCore.MayWear(mage, eitr, wornEitr));
+		}
+
+		/// <summary>
+		/// Checks that a mage casts unless its staff hurts the enemy less than half as much as its melee weapon
+		/// </summary>
+		/// <param name="staff">How hard the staff hurts it</param>
+		/// <param name="melee">How hard the melee weapon does</param>
+		/// <param name="expected">Whether it casts</param>
+		[Theory]
+		[InlineData(200f, 100f, true)]
+		[InlineData(50f, 100f, true)]
+		[InlineData(49f, 100f, false)]
+		[InlineData(0f, 0f, false)]
+		public void MagesCastUnlessTheStaffBarelyHurts(float staff, float melee, bool expected)
+		{
+			Assert.Equal(expected, VikingCore.PrefersStaff(staff, melee));
+		}
+
+		/// <summary>
+		/// Checks that only a mage's own staffs are marked, each as its kind
+		/// </summary>
+		[Fact]
+		public void StaffsAreMarkedByKind()
+		{
+			ItemDrop.ItemData staff = new ItemDrop.ItemData();
+			Assert.False(VikingItems.IsAttackStaff(staff) || VikingItems.IsWardStaff(staff));
+			VikingItems.MarkStaff(staff, false);
+			Assert.True(VikingItems.IsAttackStaff(staff) && !VikingItems.IsWardStaff(staff));
+			VikingItems.MarkStaff(staff, true);
+			Assert.True(VikingItems.IsWardStaff(staff) && !VikingItems.IsAttackStaff(staff));
+			Assert.False(VikingItems.IsAttackStaff(null) || VikingItems.IsWardStaff(null));
+		}
+
+		/// <summary>
 		/// Checks that only a PC viking of the Mistlands starts with a wisp light
 		/// </summary>
 		[Fact]

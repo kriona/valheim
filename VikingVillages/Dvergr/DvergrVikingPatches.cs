@@ -28,7 +28,8 @@ namespace VikingVillages
 				return(true);
 			}
 			Character attacker = hit.GetAttacker();
-			if (attacker == null || attacker == __instance || attacker.IsPlayer())
+			// A mage's shield reaches its friends as a hit that does no damage
+			if (attacker == null || attacker == __instance || attacker.IsPlayer() || MageWards.IsWard(hit))
 			{
 				return(true);
 			}

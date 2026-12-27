@@ -62,6 +62,17 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Checks whether a PC viking may be a mage (see VikingGear.PCMage) - in a city only one who fights for a living, of
+		/// the Watch, the Hunters and the Adventurers
+		/// </summary>
+		/// <param name="profession">Its city profession, or None outside a city</param>
+		/// <returns>True when it may</returns>
+		internal static bool MayBeMage(CityProfessions.Profession profession)
+		{
+			return(profession == CityProfessions.Profession.None || profession == CityProfessions.Profession.Watch || profession == CityProfessions.Profession.Hunter || profession == CityProfessions.Profession.Adventurer);
+		}
+
+		/// <summary>
 		/// Works out whether a viking has a strength belt - always for the Merchant and the Smith, and otherwise as rolled
 		/// </summary>
 		/// <param name="profession">Its profession</param>

@@ -420,7 +420,8 @@ namespace Kriona.Vikings
 		/// dverger circlet it would take up only when it has none, for its light, and a mod says it ever has one (see
 		/// WantsCirclet), and a crown never. An NPC viking keeps to the clothes it was rolled with (see Viking Villages'
 		/// NPCVikings.Outfit), taking up only a circlet, a utility item like a strength belt, or a better knife than its
-		/// own, a dvergr viking takes up no utility item, and a PC or NPC Dvergr keeps to what it came with. A mod can have
+		/// own, a dvergr viking takes up no utility item, and a PC or NPC Dvergr keeps to what it came with. Only a mage
+		/// (see IsMage) takes up eitr armor or a mage's staff, and it takes up no bow. A mod can have
 		/// a viking keep what it wears in a slot whatever comes along (see KeepsWorn)
 		/// </summary>
 		/// <param name="item">The item, in its inventory or not</param>
@@ -456,6 +457,18 @@ namespace Kriona.Vikings
 				{
 					return(false);
 				}
+				// Eitr armor is a mage's, who gives it up only for more of it, and no one else's
+				bool eitr = VikingGear.IsEitrArmor(item);
+				bool wornEitr = VikingGear.IsEitrArmor(worn);
+				bool mage = IsMage();
+				if (!MayWear(mage, eitr, wornEitr))
+				{
+					return(false);
+				}
+				if (mage && eitr && !wornEitr)
+				{
+					return(true);
+				}
 				bool warm = VikingGear.KeepsOffFrost(item);
 				bool wornWarm = VikingGear.KeepsOffFrost(worn);
 				// Whether it freezes and what else keeps the frost off only matter between pieces that differ in it
@@ -490,6 +503,11 @@ namespace Kriona.Vikings
 			{
 				return(false);
 			}
+			// A mage casts rather than shoots, and no one else takes up a mage's staff
+			if (IsRanged(item) && VikingItems.IsAttackStaff(item) != IsMage())
+			{
+				return(false);
+			}
 			// A bow is weighed with the ammo it would shoot, and wanted before the viking has arrows for it
 			if (!CanUse(item, false) || IsWornOut(item))
 			{
@@ -498,6 +516,19 @@ namespace Kriona.Vikings
 			// A worn out weapon doesn't count, so the viking takes up the best it can keep up in its place
 			ItemDrop.ItemData best = BestOfKind(IsRanged(item), item, true);
 			return(best == null || Damage(item) > Damage(best));
+		}
+
+		/// <summary>
+		/// Checks whether a viking may wear a piece of armor in place of what it wears there - eitr armor only when it's a
+		/// mage, who never gives eitr armor up for any other
+		/// </summary>
+		/// <param name="mage">Whether the viking is a mage</param>
+		/// <param name="eitr">Whether the piece is eitr armor</param>
+		/// <param name="wornEitr">Whether what it wears in the slot is, false when it wears nothing there</param>
+		/// <returns>True when it may</returns>
+		internal static bool MayWear(bool mage, bool eitr, bool wornEitr)
+		{
+			return(mage ? (eitr || !wornEitr) : !eitr);
 		}
 
 		/// <summary>
