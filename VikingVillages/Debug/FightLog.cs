@@ -17,7 +17,10 @@ namespace VikingVillages
 	{
 		/// <summary>
 		/// An attack that hasn't ended yet - whose it is, the numbers it counts toward, when it started and when it
-		/// struck, in Time.time seconds, or below 0 before it has, whom it landed on first, and how it ended for them
+		/// struck, in Time.time seconds, or below 0 before it has, whom it landed on first, and how it ended for them.
+		/// A Viking's melee swing also has the enemy it's aimed at, the numbers its weapon's swings at that enemy count
+		/// toward, or null for any other attack, where the enemy was as it started and as it struck, and why it misses
+		/// if it hits no one
 		/// </summary>
 		private class Swing
 		{
@@ -28,6 +31,11 @@ namespace VikingVillages
 			public float Struck = -1f;
 			public Character Victim;
 			public FightTally.Ending Ending = FightTally.Ending.Missed;
+			public Character Target;
+			public FightTally.Blows Blows;
+			public FightTally.Aim StartAim;
+			public FightTally.Aim StrikeAim;
+			public FightTally.Miss Miss;
 		}
 
 		/// <summary>
@@ -116,6 +124,10 @@ namespace VikingVillages
 				if (Over(swings[i], out FightTally.Ending ending))
 				{
 					swings[i].Side.Ended[(int)ending]++;
+					if (swings[i].Blows != null)
+					{
+						EndBlow(swings[i], ending);
+					}
 					swings.RemoveAt(i);
 				}
 			}
@@ -180,15 +192,24 @@ namespace VikingVillages
 				{
 					return(null);
 				}
-				ItemDrop.ItemData weapon = attacker.GetCurrentWeapon();
-				string with = ((weapon != null && weapon.m_dropPrefab != null) ? weapon.m_dropPrefab.name : "their fists");
-				return(tally.Vikings(KindOf(attacker) + " with " + with));
+				return(tally.Vikings(KindOf(attacker) + " with " + WeaponOf(attacker)));
 			}
 			if (!VikingCore.IsPlayerLikeViking(target) || !IsFoe(target, attacker))
 			{
 				return(null);
 			}
 			return(tally.Enemy(Utils.GetPrefabName(attacker.gameObject), KindOf(target) + (HoldsShield(target) ? " with a shield" : " with no shield")));
+		}
+
+		/// <summary>
+		/// Names the weapon a Viking fights with
+		/// </summary>
+		/// <param name="viking">The Viking</param>
+		/// <returns>Its prefab name, or "their fists"</returns>
+		private static string WeaponOf(Humanoid viking)
+		{
+			ItemDrop.ItemData weapon = viking.GetCurrentWeapon();
+			return((weapon != null && weapon.m_dropPrefab != null) ? weapon.m_dropPrefab.name : "their fists");
 		}
 
 		/// <summary>
@@ -247,7 +268,95 @@ namespace VikingVillages
 			}
 			side.Begun++;
 			lastSwings[attacker] = Time.time;
-			swings.Add(new Swing { Attacker = attacker, Attack = attack, Side = side, Started = Time.time });
+			Swing swing = new Swing { Attacker = attacker, Attack = attack, Side = side, Started = Time.time };
+			if (VikingCore.IsPlayerLikeViking(attacker) && !MonsterThreat.IsShot(attack.m_attackType))
+			{
+				swing.Target = target;
+				swing.StartAim = AimAt(attacker, target);
+				swing.Blows = tally.BlowsOf(WeaponOf(attacker), attacker.m_currentAttackIsSecondary, Utils.GetPrefabName(target.gameObject));
+				swing.Blows.Begun++;
+			}
+			swings.Add(swing);
+		}
+
+		/// <summary>
+		/// Works out where an enemy is from a Viking swinging at it
+		/// </summary>
+		/// <param name="attacker">The Viking</param>
+		/// <param name="target">The enemy</param>
+		/// <returns>How far off it is, and how far to the side</returns>
+		private static FightTally.Aim AimAt(Humanoid attacker, Character target)
+		{
+			Vector3 toward = target.transform.position - attacker.transform.position;
+			Vector3 forward = attacker.transform.forward;
+			toward.y = 0f;
+			forward.y = 0f;
+			float radius = target.GetRadius();
+			return(new FightTally.Aim { Distance = Mathf.Max(0f, toward.magnitude - radius), Angle = Vector3.Angle(forward, toward), Radius = radius });
+		}
+
+		/// <summary>
+		/// Notes where a Viking's enemy is as its swing strikes, before the swing hits anyone, and why the swing misses if
+		/// it hits no one
+		/// </summary>
+		/// <param name="swing">The swing</param>
+		private static void NoteStrike(Swing swing)
+		{
+			bool dead = (swing.Target == null || swing.Target.IsDead() || swing.Target.GetHealth() <= 0f);
+			if (!dead)
+			{
+				swing.StrikeAim = AimAt(swing.Attacker, swing.Target);
+			}
+			Attack attack = swing.Attack;
+			float width = attack.m_attackRayWidth + attack.m_attackRayWidthCharExtra;
+			bool area = (attack.m_attackType == Attack.AttackType.Area);
+			// A blow that strikes all around a point ahead reaches its width past the point, and a chop has no sweep
+			float reach = attack.m_attackRange + (area ? width : 0f);
+			float sweep = (area ? 360f : ((attack.m_attackType == Attack.AttackType.Vertical) ? 0f : attack.m_attackAngle));
+			swing.Miss = FightTally.WhyMissed(dead, swing.StrikeAim, reach, sweep, width);
+		}
+
+		/// <summary>
+		/// Counts how a Viking's melee swing ended toward its weapon's swings at that enemy, with why when it missed or
+		/// was cut short
+		/// </summary>
+		/// <param name="swing">The swing</param>
+		/// <param name="ending">How it ended</param>
+		private static void EndBlow(Swing swing, FightTally.Ending ending)
+		{
+			swing.Blows.Ended[(int)ending]++;
+			if (ending == FightTally.Ending.Missed)
+			{
+				swing.Blows.AddMiss(swing.Miss, swing.StartAim, swing.StrikeAim);
+			}
+			else if (ending == FightTally.Ending.CutShort)
+			{
+				swing.Blows.Cuts[(int)WhyCut(swing)]++;
+			}
+		}
+
+		/// <summary>
+		/// Finds why a Viking's swing never got to strike
+		/// </summary>
+		/// <param name="swing">The swing, just over</param>
+		/// <returns>Why</returns>
+		private static FightTally.Cut WhyCut(Swing swing)
+		{
+			Humanoid attacker = swing.Attacker;
+			if (attacker == null || attacker.IsDead())
+			{
+				return(FightTally.Cut.Died);
+			}
+			if (attacker.IsStaggering())
+			{
+				return(FightTally.Cut.Staggered);
+			}
+			if (attacker.InDodge())
+			{
+				return(FightTally.Cut.Rolled);
+			}
+			bool replaced = (attacker.m_currentAttack != null && attacker.m_currentAttack != swing.Attack);
+			return(replaced ? FightTally.Cut.Replaced : FightTally.Cut.Stopped);
 		}
 
 		/// <summary>
@@ -277,6 +386,10 @@ namespace VikingVillages
 				if (swing.Attack == attack && swing.Struck < 0f)
 				{
 					swing.Struck = Time.time;
+					if (swing.Blows != null)
+					{
+						NoteStrike(swing);
+					}
 				}
 			}
 		}

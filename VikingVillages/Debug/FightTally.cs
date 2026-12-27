@@ -76,11 +76,99 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Why a Viking's melee swing hit no one - its enemy was dead before it struck, was out of its reach, was off to
+		/// the side of it, or was within reach and ahead, so something stood in the way or it passed over or under
+		/// </summary>
+		internal enum Miss
+		{
+			Dead,
+			OutOfReach,
+			Aside,
+			Ahead
+		}
+
+		/// <summary>
+		/// Why a Viking's melee swing never got to strike - the Viking staggered, rolled, died, started another attack
+		/// or just stopped
+		/// </summary>
+		internal enum Cut
+		{
+			Staggered,
+			Rolled,
+			Died,
+			Replaced,
+			Stopped
+		}
+
+		/// <summary>
+		/// Where an enemy is from a Viking swinging at it - how far its edge is, in meters, how far its
+		/// middle is to the side of where the Viking faces, in degrees, and how big around it is, as a radius in meters
+		/// </summary>
+		internal struct Aim
+		{
+			public float Distance;
+			public float Angle;
+			public float Radius;
+		}
+
+		/// <summary>
+		/// A weapon's normal swings or power attacks at one kind of enemy - how they ended, why those that missed or were
+		/// cut short did, and where the enemy was as those that missed it alive started and struck, added up
+		/// </summary>
+		internal class Blows : Side
+		{
+			public readonly int[] Misses = new int[Enum.GetValues(typeof(Miss)).Length];
+			public readonly int[] Cuts = new int[Enum.GetValues(typeof(Cut)).Length];
+			private double startDistance;
+			private double startAngle;
+			private double strikeDistance;
+			private double strikeAngle;
+
+			/// <summary>
+			/// Counts why a swing missed, and where its enemy was when it was still alive
+			/// </summary>
+			/// <param name="why">Why it missed</param>
+			/// <param name="start">Where the enemy was as the swing started</param>
+			/// <param name="strike">Where it was as the swing struck</param>
+			public void AddMiss(Miss why, Aim start, Aim strike)
+			{
+				Misses[(int)why]++;
+				if (why == Miss.Dead)
+				{
+					return;
+				}
+				startDistance += start.Distance;
+				startAngle += start.Angle;
+				strikeDistance += strike.Distance;
+				strikeAngle += strike.Angle;
+			}
+
+			/// <summary>
+			/// Describes where the enemy was, on average, as the swings that missed it alive started and struck
+			/// </summary>
+			/// <returns>The text, or "" when none did</returns>
+			public string Aims()
+			{
+				int count = Misses[(int)Miss.OutOfReach] + Misses[(int)Miss.Aside] + Misses[(int)Miss.Ahead];
+				if (count == 0)
+				{
+					return("");
+				}
+				return("; living enemies missed were " + Number(startDistance / count) + "m off and " + Number(startAngle / count) + " degrees aside as the swing began, " + Number(strikeDistance / count) + "m and " + Number(strikeAngle / count) + " degrees as it struck");
+			}
+		}
+
+		/// <summary>
 		/// The enemies' fighting, by the enemy and the kind of Vikings it's after, and the Vikings', by their kind and
 		/// weapon
 		/// </summary>
 		private readonly SortedDictionary<string, SortedDictionary<string, Side>> enemies = new SortedDictionary<string, SortedDictionary<string, Side>>(StringComparer.Ordinal);
 		private readonly SortedDictionary<string, Side> vikings = new SortedDictionary<string, Side>(StringComparer.Ordinal);
+
+		/// <summary>
+		/// The Vikings' melee swings, by weapon, normal or power attack, and enemy
+		/// </summary>
+		private readonly SortedDictionary<string, Blows> blows = new SortedDictionary<string, Blows>(StringComparer.Ordinal);
 
 		/// <summary>
 		/// Gets an enemy's fighting against a kind of Vikings
@@ -109,6 +197,54 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Gets a weapon's melee swings at a kind of enemy
+		/// </summary>
+		/// <param name="weapon">The weapon's prefab name</param>
+		/// <param name="power">Whether they're its power attacks rather than its normal swings</param>
+		/// <param name="enemy">The enemy's prefab name</param>
+		/// <returns>Their numbers, made when they have none yet</returns>
+		public Blows BlowsOf(string weapon, bool power, string enemy)
+		{
+			string name = weapon + (power ? " power attacks" : " normal swings") + " at " + enemy;
+			if (!blows.TryGetValue(name, out Blows found))
+			{
+				found = new Blows();
+				blows[name] = found;
+			}
+			return(found);
+		}
+
+		/// <summary>
+		/// Works out why a melee swing that hit no one missed its enemy
+		/// </summary>
+		/// <param name="dead">Whether the enemy was dead before the swing struck</param>
+		/// <param name="aim">Where the enemy was as it struck</param>
+		/// <param name="reach">How far the swing reaches, in meters</param>
+		/// <param name="sweep">How wide it sweeps from side to side, in degrees - 0 for a chop</param>
+		/// <param name="width">How far to each side of its line the swing hits, in meters</param>
+		/// <returns>Why</returns>
+		internal static Miss WhyMissed(bool dead, Aim aim, float reach, float sweep, float width)
+		{
+			if (dead)
+			{
+				return(Miss.Dead);
+			}
+			if (aim.Distance > reach)
+			{
+				return(Miss.OutOfReach);
+			}
+			double middle = aim.Distance + aim.Radius;
+			double across = aim.Radius + width;
+			// One nearer than it and the swing are wide is met from any side
+			if (across >= middle)
+			{
+				return(Miss.Ahead);
+			}
+			double covered = sweep / 2.0 + Math.Asin(across / middle) * 180.0 / Math.PI;
+			return((aim.Angle > covered) ? Miss.Aside : Miss.Ahead);
+		}
+
+		/// <summary>
 		/// Gets a side's numbers by its name
 		/// </summary>
 		/// <param name="sides">The sides</param>
@@ -126,7 +262,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Describes the fighting so far - a line for each enemy against each kind of Vikings, one for all enemies
-		/// against that kind when there's more than one, then a line for each kind of Vikings and weapon
+		/// against that kind when there's more than one, then a line for each kind of Vikings and weapon, and one for
+		/// each weapon's normal swings and power attacks at each enemy
 		/// </summary>
 		/// <returns>The lines, none when nobody has fought</returns>
 		public List<string> Lines()
@@ -148,6 +285,10 @@ namespace VikingVillages
 			foreach (KeyValuePair<string, Side> who in vikings)
 			{
 				lines.Add(DescribeVikings(who.Key, who.Value));
+			}
+			foreach (KeyValuePair<string, Blows> which in blows)
+			{
+				lines.Add(DescribeBlows(which.Key, which.Value));
 			}
 			return(lines);
 		}
@@ -203,21 +344,69 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Lists how a side's attacks ended, leaving out the ways none did
+		/// Describes a weapon's normal swings or power attacks at a kind of enemy - how they ended, with why for those
+		/// that missed or were cut short, the share that landed, and where the enemies missed were
+		/// </summary>
+		/// <param name="which">The weapon, which of its attacks and the enemy</param>
+		/// <param name="blows">Their numbers</param>
+		/// <returns>The line</returns>
+		internal static string DescribeBlows(string which, Blows blows)
+		{
+			string text = which + " - " + blows.Begun + ": " + Endings(blows);
+			if (blows.Begun > 0)
+			{
+				text += "; " + Percent((double)blows.Landed() / blows.Begun) + " landing";
+			}
+			return(text + blows.Aims());
+		}
+
+		/// <summary>
+		/// Lists how a side's attacks ended, leaving out the ways none did, with why after those that missed or were cut
+		/// short when it's known
 		/// </summary>
 		/// <param name="side">The side</param>
 		/// <returns>The list, like "12 hit, 3 blocked", or "none ended"</returns>
 		private static string Endings(Side side)
 		{
+			Blows blows = side as Blows;
 			List<string> parts = new List<string>();
 			for (int i = 0; i < side.Ended.Length; i++)
 			{
-				if (side.Ended[i] > 0)
+				if (side.Ended[i] <= 0)
 				{
-					parts.Add(side.Ended[i] + " " + EndingName((Ending)i));
+					continue;
 				}
+				string part = side.Ended[i] + " " + EndingName((Ending)i);
+				if (blows != null && i == (int)Ending.Missed)
+				{
+					part += Reasons(blows.Misses, "already dead", "out of reach", "off to the side", "in reach and ahead");
+				}
+				else if (blows != null && i == (int)Ending.CutShort)
+				{
+					part += Reasons(blows.Cuts, "staggered", "rolled", "died", "started another attack", "stopped");
+				}
+				parts.Add(part);
 			}
 			return((parts.Count > 0) ? string.Join(", ", parts) : "none ended");
+		}
+
+		/// <summary>
+		/// Lists how many swings ended a way for each reason, leaving out the reasons none did
+		/// </summary>
+		/// <param name="counts">How many, by reason</param>
+		/// <param name="names">The reasons' names, in the same order</param>
+		/// <returns>The list, like " (5 off to the side, 2 already dead)", or "" when there are none</returns>
+		private static string Reasons(int[] counts, params string[] names)
+		{
+			List<string> parts = new List<string>();
+			for (int i = 0; i < counts.Length; i++)
+			{
+				if (counts[i] > 0)
+				{
+					parts.Add(counts[i] + " " + names[i]);
+				}
+			}
+			return((parts.Count > 0) ? " (" + string.Join(", ", parts) + ")" : "");
 		}
 
 		/// <summary>

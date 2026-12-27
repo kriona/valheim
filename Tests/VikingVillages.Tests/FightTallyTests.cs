@@ -106,5 +106,91 @@ namespace VikingVillages.Tests
 			Assert.StartsWith("all enemies against " + Shielded + " - 6 attacks in 30.0s: 4 hit, 2 blocked; QuestFight gives it 14.0, 43% of them landing", lines[3]);
 			Assert.StartsWith("Plains PC Vikings with SwordBlackmetal", lines[4]);
 		}
+
+		/// <summary>
+		/// Works out why a swing with a 2.2 m reach missed a living enemy as big around as a goblin
+		/// </summary>
+		/// <param name="distance">How far the enemy's edge was, in meters</param>
+		/// <param name="angle">How far to the side it was, in degrees</param>
+		/// <param name="sweep">How wide the swing sweeps, in degrees</param>
+		/// <param name="width">How far to each side of its line it hits, in meters</param>
+		/// <returns>Why</returns>
+		private static FightTally.Miss Why(float distance, float angle, float sweep, float width)
+		{
+			return(FightTally.WhyMissed(false, new FightTally.Aim { Distance = distance, Angle = angle, Radius = 0.4f }, 2.2f, sweep, width));
+		}
+
+		/// <summary>
+		/// Checks that a dead enemy comes before where it was, and one out of reach before how far aside it was
+		/// </summary>
+		[Fact]
+		public void ADeadOrFarEnemyIsMissedForThat()
+		{
+			Assert.Equal(FightTally.Miss.Dead, FightTally.WhyMissed(true, new FightTally.Aim { Distance = 9f, Angle = 90f }, 2.2f, 90f, 0.3f));
+			Assert.Equal(FightTally.Miss.OutOfReach, Why(2.3f, 90f, 90f, 0.3f));
+			Assert.Equal(FightTally.Miss.Ahead, Why(2.1f, 0f, 90f, 0.3f));
+		}
+
+		/// <summary>
+		/// Checks that a chop with no width passes an enemy a little to the side, one with some width catches it, and a
+		/// sweep catches one farther around, with the enemy 2 m off from middle to middle
+		/// </summary>
+		[Fact]
+		public void AChopIsNarrowerThanASweep()
+		{
+			Assert.Equal(FightTally.Miss.Ahead, Why(1.6f, 11f, 0f, 0f));
+			Assert.Equal(FightTally.Miss.Aside, Why(1.6f, 12f, 0f, 0f));
+			Assert.Equal(FightTally.Miss.Ahead, Why(1.6f, 20f, 0f, 0.3f));
+			Assert.Equal(FightTally.Miss.Aside, Why(1.6f, 21f, 0f, 0.3f));
+			Assert.Equal(FightTally.Miss.Ahead, Why(1.6f, 65f, 90f, 0.3f));
+			Assert.Equal(FightTally.Miss.Aside, Why(1.6f, 66f, 90f, 0.3f));
+		}
+
+		/// <summary>
+		/// Checks that an enemy pressed up against the Viking is never off to the side of a swing wide enough to meet it
+		/// </summary>
+		[Fact]
+		public void AnEnemyUpCloseIsNeverAside()
+		{
+			Assert.Equal(FightTally.Miss.Ahead, Why(0f, 170f, 0f, 0f));
+			Assert.Equal(FightTally.Miss.Ahead, Why(0.2f, 170f, 0f, 0.3f));
+		}
+
+		/// <summary>
+		/// Checks the line for a weapon's power attacks at an enemy, with why they missed or were cut short, and where the
+		/// enemies were on average, leaving out those already dead
+		/// </summary>
+		[Fact]
+		public void AWeaponsLineSaysWhyItsSwingsMissed()
+		{
+			FightTally.Blows blows = new FightTally.Blows();
+			Fill(blows, 0.0, 0.0, 4, 0, 0, 0, 3, 3);
+			blows.AddMiss(FightTally.Miss.Aside, new FightTally.Aim { Distance = 1f, Angle = 2f }, new FightTally.Aim { Distance = 1.5f, Angle = 30f });
+			blows.AddMiss(FightTally.Miss.OutOfReach, new FightTally.Aim { Distance = 2f, Angle = 4f }, new FightTally.Aim { Distance = 2.5f, Angle = 10f });
+			blows.AddMiss(FightTally.Miss.Dead, new FightTally.Aim { Distance = 9f, Angle = 9f }, new FightTally.Aim());
+			blows.Cuts[(int)FightTally.Cut.Staggered] = 2;
+			blows.Cuts[(int)FightTally.Cut.Replaced] = 1;
+			Assert.Equal("AxeBlackMetal power attacks at Goblin - 10: 4 hit, 3 missed (1 already dead, 1 out of reach, 1 off to the side), 3 cut short (2 staggered, 1 started another attack); 40% landing; living enemies missed were 1.5m off and 3.0 degrees aside as the swing began, 2.0m and 20.0 degrees as it struck", FightTally.DescribeBlows("AxeBlackMetal power attacks at Goblin", blows));
+		}
+
+		/// <summary>
+		/// Checks that a weapon's normal swings and power attacks are counted apart, by enemy, after the Vikings' lines
+		/// </summary>
+		[Fact]
+		public void SwingsAreCountedByAttackAndEnemy()
+		{
+			FightTally tally = new FightTally();
+			Fill(tally.BlowsOf("AxeBlackMetal", true, "Goblin"), 0.0, 0.0, 1);
+			Fill(tally.BlowsOf("AxeBlackMetal", false, "Goblin"), 0.0, 0.0, 2);
+			Fill(tally.BlowsOf("AxeBlackMetal", false, "Troll"), 0.0, 0.0, 3);
+			Fill(tally.Vikings("Plains PC Vikings with AxeBlackMetal"), 10.0, 0.0, 6);
+			Assert.Same(tally.BlowsOf("AxeBlackMetal", true, "Goblin"), tally.BlowsOf("AxeBlackMetal", true, "Goblin"));
+			List<string> lines = tally.Lines();
+			Assert.Equal(4, lines.Count);
+			Assert.StartsWith("Plains PC Vikings with AxeBlackMetal", lines[0]);
+			Assert.Equal("AxeBlackMetal normal swings at Goblin - 2: 2 hit; 100% landing", lines[1]);
+			Assert.Equal("AxeBlackMetal normal swings at Troll - 3: 3 hit; 100% landing", lines[2]);
+			Assert.Equal("AxeBlackMetal power attacks at Goblin - 1: 1 hit; 100% landing", lines[3]);
+		}
 	}
 }
