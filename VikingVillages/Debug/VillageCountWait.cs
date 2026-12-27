@@ -5,7 +5,9 @@ namespace VikingVillages
 {
 	/// <summary>
 	/// Holds back the test log's counts of a new village until its chests are stocked and its vikings have moved in, so
-	/// the first count, which every later one is set against, isn't short (see ResourceLedger and GoalLedger)
+	/// the first count of its resources, goals and coins, which every later one is set against, isn't short (see
+	/// ResourceLedger, GoalLedger and GoldLedger), and its food isn't called low before it has any (see
+	/// VillageLife.CheckFoodLow)
 	/// </summary>
 	/// <remarks>
 	/// A village has moved in once it has had every viking it starts with (see VillageRespawn.PopulatedKey), which comes
@@ -72,8 +74,8 @@ namespace VikingVillages
 		private static readonly Dictionary<Vector2Int, Wait> waits = new Dictionary<Vector2Int, Wait>();
 
 		/// <summary>
-		/// Checks whether a village can be counted - call it each time the village is due a count, even while it isn't
-		/// settled, since one can be stocked and moved into in the same look that finds it settled
+		/// Checks whether a village can be counted - call it each time the village is due a count or a look at its food,
+		/// even while it isn't settled, since one can be stocked and moved into in the same look that finds it settled
 		/// </summary>
 		/// <param name="village">The village</param>
 		/// <returns>True when it has settled and isn't waiting for its vikings</returns>

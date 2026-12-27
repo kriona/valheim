@@ -44,7 +44,8 @@ namespace VikingVillages
 		/// what each of its vikings is doing, counting the minutes its vikings spend on each job while it's low, and
 		/// writing it stocked again with those minutes. A village that isn't all loaded (see VillageRespawn.Settled)
 		/// can't have its food counted, so it's passed over, and a spell of low food it's in carries on past it with a
-		/// line saying which of its zones it's waiting on
+		/// line saying which of its zones it's waiting on. A new village is passed over too until it's stocked and its
+		/// vikings have moved in (see VillageCountWait)
 		/// </summary>
 		internal static void CheckFoodLow()
 		{
@@ -60,7 +61,7 @@ namespace VikingVillages
 				seen.Add(key);
 				bool was = foodLow.TryGetValue(key, out FoodLowSpell spell);
 				string label = "the village at " + Coords.Of(village.Farm);
-				if (!VillageRespawn.Settled(village))
+				if (!VillageCountWait.Ready(village))
 				{
 					if (was)
 					{

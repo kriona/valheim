@@ -168,8 +168,10 @@ namespace VikingVillages
 		/// <summary>
 		/// Writes what each village's coins came in from and went out to over the day just ended, once a new game day
 		/// begins, and the coins each holds now against its last count (see GoldLedgerBook.DescribeCount) - for every city
-		/// loaded, and every other village that moved coins - and counts each one's net coins for the day. Each day is
-		/// written once, and a village whose lines throw costs only its own (see TestLog.Caught)
+		/// loaded, and every other village that moved coins - and counts each one's net coins for the day. One that isn't
+		/// ready to be counted (see VillageCountWait) has its line written without its coins, and what it moved carries
+		/// over to its next count. Each day is written once, and a village whose lines throw costs only its own (see
+		/// TestLog.Caught)
 		/// </summary>
 		public static void CheckDay()
 		{
@@ -205,7 +207,7 @@ namespace VikingVillages
 				}
 				try
 				{
-					int coins = ((here && VillageRespawn.Settled(village)) ? VillageLife.HoldingsOf(village).Count(ResourceBook.Coins) : -1);
+					int coins = ((here && VillageCountWait.Ready(village)) ? VillageLife.HoldingsOf(village).Count(ResourceBook.Coins) : -1);
 					int net = found.Day.Net();
 					found.NetSinceCount += net;
 					if (!found.Day.Empty())
