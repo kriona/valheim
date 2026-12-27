@@ -169,25 +169,27 @@ namespace VikingVillages
 		/// Picks the profession of the spouse of the Jarl a city starts with, among those the Jarl can marry (see CanWed),
 		/// each as likely however many of it the city has
 		/// </summary>
+		/// <param name="city">The kind of city</param>
 		/// <param name="pick">Picks a number below the one given, at random</param>
 		/// <returns>The profession</returns>
-		internal static CityProfessions.Profession PickJarlSpouse(System.Func<int, int> pick)
+		internal static CityProfessions.Profession PickJarlSpouse(CityKind city, System.Func<int, int> pick)
 		{
-			return(PickFirstSpouse(CityProfessions.Profession.Jarl, new CityProfessions.Profession[Professions], pick));
+			return(PickFirstSpouse(city, CityProfessions.Profession.Jarl, new CityProfessions.Profession[Professions], pick));
 		}
 
 		/// <summary>
 		/// Picks the profession of the spouse of one of the married vikings a city starts with, among those they can marry
 		/// (see CanWed) that the city has more of than are picked already, each as likely
 		/// </summary>
+		/// <param name="city">The kind of city</param>
 		/// <param name="married">The married one's profession</param>
 		/// <param name="spouses">The spouses' professions picked already, by the married one's</param>
 		/// <param name="pick">Picks a number below the one given, at random</param>
 		/// <returns>The profession</returns>
-		private static CityProfessions.Profession PickFirstSpouse(CityProfessions.Profession married, CityProfessions.Profession[] spouses, System.Func<int, int> pick)
+		private static CityProfessions.Profession PickFirstSpouse(CityKind city, CityProfessions.Profession married, CityProfessions.Profession[] spouses, System.Func<int, int> pick)
 		{
 			// The married one's own kind makes no difference to whom they can marry
-			CityProfessions.Slot[] matches = System.Array.FindAll(CityProfessions.Slots, (CityProfessions.Slot slot) => CanWed(married, false, slot.Profession, slot.NPC) && System.Array.FindAll(spouses, (CityProfessions.Profession spouse) => spouse == slot.Profession).Length < slot.Count);
+			CityProfessions.Slot[] matches = System.Array.FindAll(city.Slots, (CityProfessions.Slot slot) => CanWed(married, false, slot.Profession, slot.NPC) && System.Array.FindAll(spouses, (CityProfessions.Profession spouse) => spouse == slot.Profession).Length < slot.Count);
 			return(matches[pick(matches.Length)].Profession);
 		}
 
@@ -196,12 +198,13 @@ namespace VikingVillages
 		/// Arendelle's couples' as given, then each other shopkeeper's (see PickFirstSpouse) in a random order, so the
 		/// scarce ones are as likely for each shopkeeper
 		/// </summary>
+		/// <param name="city">The kind of city</param>
 		/// <param name="jarlSpouse">The profession of the Jarl's spouse (see PickJarlSpouse)</param>
 		/// <param name="arendelle">The profession and kind of each of an Arendelle's couples (see ArendelleFolk.PickRoles),
 		/// or null for any other city</param>
 		/// <param name="pick">Picks a number below the one given, at random</param>
 		/// <returns>The spouses' professions by the married one's, None for those that don't marry</returns>
-		internal static CityProfessions.Profession[] PickSpouses(CityProfessions.Profession jarlSpouse, CityProfessions.Slot[] arendelle, System.Func<int, int> pick)
+		internal static CityProfessions.Profession[] PickSpouses(CityKind city, CityProfessions.Profession jarlSpouse, CityProfessions.Slot[] arendelle, System.Func<int, int> pick)
 		{
 			CityProfessions.Profession[] spouses = new CityProfessions.Profession[Professions];
 			spouses[(int)CityProfessions.Profession.Jarl] = jarlSpouse;
@@ -213,7 +216,7 @@ namespace VikingVillages
 				}
 			}
 			List<CityProfessions.Profession> left = new List<CityProfessions.Profession>();
-			foreach (CityProfessions.Slot slot in CityProfessions.Slots)
+			foreach (CityProfessions.Slot slot in city.Slots)
 			{
 				if (IsMarried(slot.Profession) && spouses[(int)slot.Profession] == CityProfessions.Profession.None)
 				{
@@ -223,7 +226,7 @@ namespace VikingVillages
 			while (left.Count > 0)
 			{
 				int next = pick(left.Count);
-				spouses[(int)left[next]] = PickFirstSpouse(left[next], spouses, pick);
+				spouses[(int)left[next]] = PickFirstSpouse(city, left[next], spouses, pick);
 				left.RemoveAt(next);
 			}
 			return(spouses);
@@ -238,8 +241,9 @@ namespace VikingVillages
 		public static void PickFirstSpouses(ZDO anchor)
 		{
 			System.Func<int, int> pick = (int count) => Random.Range(0, count);
-			CityProfessions.Profession jarlSpouse = PickJarlSpouse(pick);
-			CityProfessions.Profession[] spouses = PickSpouses(jarlSpouse, ArendelleFolk.RolesIn(anchor, jarlSpouse), pick);
+			CityKind city = CityKind.Of(anchor);
+			CityProfessions.Profession jarlSpouse = PickJarlSpouse(city, pick);
+			CityProfessions.Profession[] spouses = PickSpouses(city, jarlSpouse, ArendelleFolk.RolesIn(anchor, jarlSpouse), pick);
 			anchor.Set(FirstSpousesKey, System.Array.ConvertAll(spouses, (CityProfessions.Profession spouse) => (byte)spouse));
 		}
 

@@ -55,7 +55,7 @@ namespace VikingVillages.Tests
 				CityChests.Kept[] keeps = CityChests.RoleFrom(role);
 				held += copies * CityChests.Limit(keeps, CityChests.KeptBy(keeps, facts), slots, facts.MaxStack);
 			}
-			Assert.True(held >= CityCrafts.Target(item), item + "'s chests hold " + held + " of the " + CityCrafts.Target(item) + " kept");
+			Assert.True(held >= CityCrafts.Target(CityKind.Plains, item), item + "'s chests hold " + held + " of the " + CityCrafts.Target(CityKind.Plains, item) + " kept");
 		}
 
 		/// <summary>
@@ -65,13 +65,13 @@ namespace VikingVillages.Tests
 		[Fact]
 		public void KeepsTargets()
 		{
-			Assert.Equal(CityStock.SharedSleepers, CityCrafts.Target(CityCrafts.Cap));
-			Assert.Equal(CityStock.SharedSleepers, CityCrafts.Target(CityCrafts.Tankard));
-			Assert.Equal(7, CityCrafts.Target(CityCrafts.LoxCape));
-			Assert.Equal(2, CityCrafts.Target(CityCrafts.LinenCape));
-			Assert.Equal(2, CityCrafts.Target(CityCrafts.Crown));
-			Assert.Equal(1, CityCrafts.Target(CityCrafts.Horn));
-			Assert.Equal(0, CityCrafts.Target("Wood"));
+			Assert.Equal(CityStock.SharedSleepers, CityCrafts.Target(CityKind.Plains, CityCrafts.Cap));
+			Assert.Equal(CityStock.SharedSleepers, CityCrafts.Target(CityKind.Plains, CityCrafts.Tankard));
+			Assert.Equal(7, CityCrafts.Target(CityKind.Plains, CityCrafts.LoxCape));
+			Assert.Equal(2, CityCrafts.Target(CityKind.Plains, CityCrafts.LinenCape));
+			Assert.Equal(2, CityCrafts.Target(CityKind.Plains, CityCrafts.Crown));
+			Assert.Equal(1, CityCrafts.Target(CityKind.Plains, CityCrafts.Horn));
+			Assert.Equal(0, CityCrafts.Target(CityKind.Plains, "Wood"));
 		}
 
 		/// <summary>
@@ -81,7 +81,7 @@ namespace VikingVillages.Tests
 		[Fact]
 		public void WantsCrownForJarl()
 		{
-			int kept = CityCrafts.Target(CityCrafts.Crown);
+			int kept = CityCrafts.Target(CityKind.Plains, CityCrafts.Crown);
 			Assert.Equal(kept, CityCrafts.CrownsWanted(false));
 			Assert.Equal(kept + 1, CityCrafts.CrownsWanted(true));
 			Assert.False(CityCrafts.CrownToSpare(0));

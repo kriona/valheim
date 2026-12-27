@@ -3,10 +3,11 @@ using System.Collections.Generic;
 namespace VikingVillages
 {
 	/// <summary>
-	/// The professions of a city's vikings, how many of each kind it has (see CITIES.md's Population), and which each
-	/// new viking takes - the Jarl first, then for a PC or NPC viking the profession of its kind furthest short of its
-	/// count, so they fill up together as the city moves in, while one replacing one who died takes the profession most
-	/// needed and its kind (see CityFolk.Next). A Watch viking also takes the watch shift with the fewest
+	/// The professions of a city's vikings, of which each kind of city has its own number (see CityKind.Slots and
+	/// CITIES.md's Population), and which each new viking takes - the Jarl first, then for a PC or NPC viking the
+	/// profession of its kind furthest short of its count, so they fill up together as the city moves in, while one
+	/// replacing one who died takes the profession most needed and its kind (see CityFolk.Next). A Watch viking also takes
+	/// the watch shift with the fewest
 	/// </summary>
 	internal static class CityProfessions
 	{
@@ -62,47 +63,9 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// The city's professions besides the Jarl, in the order ties are broken
-		/// </summary>
-		internal static readonly Slot[] Slots =
-		{
-			new Slot { Profession = Profession.Watch, NPC = false, Count = 24 },
-			new Slot { Profession = Profession.Hunter, NPC = false, Count = 12 },
-			new Slot { Profession = Profession.Adventurer, NPC = false, Count = 7 },
-			new Slot { Profession = Profession.Woodcutter, NPC = false, Count = 1 },
-			new Slot { Profession = Profession.FarmGuard, NPC = false, Count = 2 },
-			new Slot { Profession = Profession.Forager, NPC = false, Count = 1 },
-			new Slot { Profession = Profession.Farmer, NPC = true, Count = 4 },
-			new Slot { Profession = Profession.Baker, NPC = true, Count = 1 },
-			new Slot { Profession = Profession.Chef, NPC = true, Count = 1 },
-			new Slot { Profession = Profession.Forager, NPC = true, Count = 2 },
-			new Slot { Profession = Profession.Brewer, NPC = true, Count = 1 },
-			new Slot { Profession = Profession.Smith, NPC = true, Count = 1 },
-			new Slot { Profession = Profession.Merchant, NPC = true, Count = 1 },
-			new Slot { Profession = Profession.Weaver, NPC = true, Count = 1 },
-			new Slot { Profession = Profession.MaintenanceWorker, NPC = true, Count = 1 },
-			new Slot { Profession = Profession.Tavernkeeper, NPC = true, Count = 2 }
-		};
-
-		/// <summary>
-		/// Counts the vikings the city's professions take, besides the Jarl
-		/// </summary>
-		/// <returns>How many</returns>
-		internal static int Filled()
-		{
-			int count = 0;
-			foreach (Slot slot in Slots)
-			{
-				count += slot.Count;
-			}
-			return(count);
-		}
-
-		/// <summary>
-		/// How many watch shifts there are, and how many Watch vikings keep each
+		/// How many watch shifts there are
 		/// </summary>
 		internal const int Shifts = 4;
-		internal const int PerShift = 6;
 
 		/// <summary>
 		/// Works out how badly a city misses a profession when it's short of one, for replacing its dead - the Hunters
@@ -132,15 +95,16 @@ namespace VikingVillages
 		/// its count, by the share of it filled, ties going to the first in Slots. With every one of its kind filled, the
 		/// first of its kind is taken again
 		/// </summary>
+		/// <param name="city">The kind of city</param>
 		/// <param name="npc">Whether it's an NPC viking</param>
 		/// <param name="taken">The professions the city's other vikings of its kind have, the Jarl left out</param>
 		/// <returns>The profession</returns>
-		internal static Profession Pick(bool npc, List<Profession> taken)
+		internal static Profession Pick(CityKind city, bool npc, List<Profession> taken)
 		{
 			Profession best = Profession.None;
 			float bestShare = 1f;
 			Profession first = Profession.None;
-			foreach (Slot slot in Slots)
+			foreach (Slot slot in city.Slots)
 			{
 				if (slot.NPC != npc)
 				{
@@ -166,17 +130,18 @@ namespace VikingVillages
 		/// those short of their count, then the one furthest short, by the share of it filled, ties going to the first in
 		/// Slots
 		/// </summary>
+		/// <param name="city">The kind of city</param>
 		/// <param name="filled">The profession and kind of each of the city's vikings</param>
 		/// <param name="allowed">Which professions may be found, given each one's kind, or null for any</param>
 		/// <param name="needed">Set to the profession, with its kind</param>
 		/// <returns>False when the city is short of none</returns>
-		internal static bool MostNeeded(List<(Profession Profession, bool NPC)> filled, System.Func<Profession, bool, bool> allowed, out Slot needed)
+		internal static bool MostNeeded(CityKind city, List<(Profession Profession, bool NPC)> filled, System.Func<Profession, bool, bool> allowed, out Slot needed)
 		{
 			needed = default(Slot);
 			bool found = false;
 			float bestShare = 1f;
 			int bestTier = int.MaxValue;
-			foreach (Slot slot in Slots)
+			foreach (Slot slot in city.Slots)
 			{
 				if (allowed != null && !allowed(slot.Profession, slot.NPC))
 				{

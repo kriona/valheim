@@ -24,7 +24,7 @@ namespace VikingVillages
 	internal static class CitySites
 	{
 		/// <summary>
-		/// How many cities a world gets
+		/// How many Plains cities a world gets
 		/// </summary>
 		internal const int CityCount = 3;
 
@@ -263,7 +263,7 @@ namespace VikingVillages
 			}
 			if (search == null)
 			{
-				int had = All().Count;
+				int had = OfKind(CityKind.Plains).Count;
 				if (had >= CityCount)
 				{
 					done = true;
@@ -277,13 +277,13 @@ namespace VikingVillages
 				return;
 			}
 			done = true;
-			List<Vector2> existing = All().ConvertAll((ZDO zdo) => new Vector2(zdo.GetPosition().x, zdo.GetPosition().z));
+			List<Vector2> existing = OfKind(CityKind.Plains).ConvertAll((ZDO zdo) => new Vector2(zdo.GetPosition().x, zdo.GetPosition().z));
 			List<string> why = new List<string>();
 			List<Vector2> spots = PickCities(TiersOf(search), existing, why);
 			for (int i = 0; i < spots.Count; i++)
 			{
 				Vector3 spot = new Vector3(spots[i].x, WorldGenerator.instance.GetHeight(spots[i].x, spots[i].y), spots[i].y);
-				ZDO anchor = CityAnchor.Save(spot, Random.Range(1, int.MaxValue));
+				ZDO anchor = CityAnchor.Save(CityKind.Plains, spot, Random.Range(1, int.MaxValue));
 				Plugin.Log.LogInfo("Picked the spot at " + Coords.Of(spot) + " for a city, " + why[i] + ((anchor == null) ? ", but couldn't save its anchor" : ""));
 			}
 			if (existing.Count + spots.Count < CityCount)
@@ -420,6 +420,16 @@ namespace VikingVillages
 			{
 			}
 			return(anchors);
+		}
+
+		/// <summary>
+		/// Lists the anchors of the world's cities of a kind (see All)
+		/// </summary>
+		/// <param name="city">The kind</param>
+		/// <returns>Their ZDOs</returns>
+		public static List<ZDO> OfKind(CityKind city)
+		{
+			return(All().FindAll((ZDO anchor) => CityKind.Of(anchor) == city));
 		}
 
 		/// <summary>

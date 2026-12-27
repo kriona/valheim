@@ -17,7 +17,7 @@ namespace VikingVillages.Tests
 		private static List<(Profession Profession, bool NPC)> CityWithout(params (Profession Profession, bool NPC)[] missing)
 		{
 			List<(Profession Profession, bool NPC)> filled = new List<(Profession Profession, bool NPC)> { (Profession.Jarl, false) };
-			foreach (CityProfessions.Slot slot in CityProfessions.Slots)
+			foreach (CityProfessions.Slot slot in CityKind.Plains.Slots)
 			{
 				for (int i = 0; i < slot.Count; i++)
 				{
@@ -46,36 +46,36 @@ namespace VikingVillages.Tests
 		[Fact]
 		public void FullCityHasNoPlaces()
 		{
-			AssertPlaces(0, 0, 0, CityPlaces.Open(0, CityWithout()));
-			AssertPlaces(0, 0, 0, CityPlaces.Open(2, CityWithout()));
+			AssertPlaces(0, 0, 0, CityPlaces.Open(CityKind.Plains, 0, CityWithout()));
+			AssertPlaces(0, 0, 0, CityPlaces.Open(CityKind.Plains, 2, CityWithout()));
 		}
 
 		[Fact]
 		public void PlacesAreOfTheDeadVikingsKinds()
 		{
-			AssertPlaces(1, 0, 1, CityPlaces.Open(1, CityWithout((Profession.Hunter, false))));
-			AssertPlaces(0, 1, 1, CityPlaces.Open(1, CityWithout((Profession.Baker, true))));
-			AssertPlaces(1, 2, 3, CityPlaces.Open(3, CityWithout((Profession.Watch, false), (Profession.Chef, true), (Profession.Farmer, true))));
+			AssertPlaces(1, 0, 1, CityPlaces.Open(CityKind.Plains, 1, CityWithout((Profession.Hunter, false))));
+			AssertPlaces(0, 1, 1, CityPlaces.Open(CityKind.Plains, 1, CityWithout((Profession.Baker, true))));
+			AssertPlaces(1, 2, 3, CityPlaces.Open(CityKind.Plains, 3, CityWithout((Profession.Watch, false), (Profession.Chef, true), (Profession.Farmer, true))));
 		}
 
 		[Fact]
 		public void OnlyTheDeadsPlacesAreOpen()
 		{
 			List<(Profession Profession, bool NPC)> filled = CityWithout((Profession.Hunter, false), (Profession.Baker, true));
-			AssertPlaces(0, 0, 0, CityPlaces.Open(0, filled));
-			AssertPlaces(1, 1, 1, CityPlaces.Open(1, filled));
+			AssertPlaces(0, 0, 0, CityPlaces.Open(CityKind.Plains, 0, filled));
+			AssertPlaces(1, 1, 1, CityPlaces.Open(CityKind.Plains, 1, filled));
 		}
 
 		[Fact]
 		public void JarlsPlaceIsNeverOpen()
 		{
-			AssertPlaces(0, 0, 0, CityPlaces.Open(1, CityWithout((Profession.Jarl, false))));
+			AssertPlaces(0, 0, 0, CityPlaces.Open(CityKind.Plains, 1, CityWithout((Profession.Jarl, false))));
 		}
 
 		[Fact]
 		public void PlaceKeptForOneIsntLeftForAnother()
 		{
-			CityPlaces open = CityPlaces.Open(1, CityWithout((Profession.Hunter, false)));
+			CityPlaces open = CityPlaces.Open(CityKind.Plains, 1, CityWithout((Profession.Hunter, false)));
 			Assert.True(open.Fits(CityPlaces.ForOne(false)));
 			Assert.False(open.Less(CityPlaces.ForOne(false)).Fits(CityPlaces.ForOne(false)));
 		}
@@ -90,7 +90,7 @@ namespace VikingVillages.Tests
 		[Fact]
 		public void SharedPlaceGoesToEitherKindOnce()
 		{
-			CityPlaces open = CityPlaces.Open(1, CityWithout((Profession.Hunter, false), (Profession.Baker, true)));
+			CityPlaces open = CityPlaces.Open(CityKind.Plains, 1, CityWithout((Profession.Hunter, false), (Profession.Baker, true)));
 			AssertPlaces(0, 0, 0, open.Less(CityPlaces.ForOne(true)));
 		}
 
@@ -108,27 +108,27 @@ namespace VikingVillages.Tests
 		public void NewcomerTakesTheMostNeededPlaceOfItsKind()
 		{
 			List<(Profession Profession, bool NPC)> filled = CityWithout((Profession.Woodcutter, false), (Profession.Hunter, false), (Profession.Baker, true));
-			CityPlaces open = CityPlaces.Open(3, filled);
-			Assert.Equal(Profession.Hunter, CityPlaces.Choose(open, filled, false));
-			Assert.Equal(Profession.Baker, CityPlaces.Choose(open, filled, true));
+			CityPlaces open = CityPlaces.Open(CityKind.Plains, 3, filled);
+			Assert.Equal(Profession.Hunter, CityPlaces.Choose(CityKind.Plains, open, filled, false));
+			Assert.Equal(Profession.Baker, CityPlaces.Choose(CityKind.Plains, open, filled, true));
 		}
 
 		[Fact]
 		public void NewcomerOfTheOtherKindGetsNoPlace()
 		{
 			List<(Profession Profession, bool NPC)> filled = CityWithout((Profession.Hunter, false));
-			Assert.Equal(Profession.None, CityPlaces.Choose(CityPlaces.Open(1, filled), filled, true));
-			Assert.Equal(Profession.None, CityPlaces.Choose(CityPlaces.Open(0, filled), filled, false));
+			Assert.Equal(Profession.None, CityPlaces.Choose(CityKind.Plains, CityPlaces.Open(CityKind.Plains, 1, filled), filled, true));
+			Assert.Equal(Profession.None, CityPlaces.Choose(CityKind.Plains, CityPlaces.Open(CityKind.Plains, 0, filled), filled, false));
 		}
 
 		[Fact]
 		public void SecondNewcomerAtOnePlaceIsTurnedAway()
 		{
 			List<(Profession Profession, bool NPC)> filled = CityWithout((Profession.Hunter, false));
-			CityPlaces open = CityPlaces.Open(1, filled);
+			CityPlaces open = CityPlaces.Open(CityKind.Plains, 1, filled);
 			Assert.Equal(new List<int> { 1 }, CityPlaces.TurnedAway(open, new List<bool> { false, false }));
-			filled.Add((CityPlaces.Choose(open, filled, false), false));
-			AssertPlaces(0, 0, 0, CityPlaces.Open(0, filled));
+			filled.Add((CityPlaces.Choose(CityKind.Plains, open, filled, false), false));
+			AssertPlaces(0, 0, 0, CityPlaces.Open(CityKind.Plains, 0, filled));
 		}
 
 		[Fact]

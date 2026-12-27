@@ -19,7 +19,7 @@ namespace VikingVillages.Tests
 		{
 			int pcs = 0;
 			int npcs = 0;
-			foreach (CityProfessions.Slot slot in CityProfessions.Slots)
+			foreach (CityProfessions.Slot slot in CityKind.Plains.Slots)
 			{
 				if (slot.NPC)
 				{
@@ -31,8 +31,8 @@ namespace VikingVillages.Tests
 				}
 			}
 			Assert.Equal(47, pcs);
-			Assert.Equal(CityBuilder.NPCs, npcs);
-			Assert.Equal(CityBuilder.Population - 1, pcs + npcs);
+			Assert.Equal(CityKind.Plains.NPCs, npcs);
+			Assert.Equal(CityKind.Plains.Population - 1, pcs + npcs);
 			foreach (bool npc in new[] { false, true })
 			{
 				List<Profession> taken = new List<Profession>();
@@ -40,14 +40,14 @@ namespace VikingVillages.Tests
 				int count = (npc ? npcs : pcs);
 				for (int i = 0; i < count; i++)
 				{
-					Profession picked = CityProfessions.Pick(npc, taken);
+					Profession picked = CityProfessions.Pick(CityKind.Plains, npc, taken);
 					taken.Add(picked);
 					if (picked == Profession.Watch)
 					{
 						shifts.Add(CityProfessions.PickShift(shifts));
 					}
 				}
-				foreach (CityProfessions.Slot slot in CityProfessions.Slots)
+				foreach (CityProfessions.Slot slot in CityKind.Plains.Slots)
 				{
 					if (slot.NPC == npc)
 					{
@@ -56,7 +56,7 @@ namespace VikingVillages.Tests
 				}
 				for (int shift = 0; shift < CityProfessions.Shifts; shift++)
 				{
-					Assert.Equal(npc ? 0 : CityProfessions.PerShift, shifts.FindAll((Shift other) => (int)other == shift).Count);
+					Assert.Equal(npc ? 0 : CityKind.Plains.PerShift, shifts.FindAll((Shift other) => (int)other == shift).Count);
 				}
 			}
 		}
@@ -70,7 +70,7 @@ namespace VikingVillages.Tests
 			List<Profession> taken = new List<Profession>();
 			for (int i = 0; i < 6; i++)
 			{
-				taken.Add(CityProfessions.Pick(false, taken));
+				taken.Add(CityProfessions.Pick(CityKind.Plains, false, taken));
 			}
 			Assert.Equal(6, new HashSet<Profession>(taken).Count);
 		}
@@ -184,7 +184,7 @@ namespace VikingVillages.Tests
 				{
 					if (CitySchedule.OnTime(Profession.Watch, (Shift)shift, hour) == Activity.Work)
 					{
-						on += CityProfessions.PerShift;
+						on += CityKind.Plains.PerShift;
 					}
 				}
 				Assert.Equal(12, on);
@@ -397,7 +397,7 @@ namespace VikingVillages.Tests
 			Dictionary<Profession, int> picked = new Dictionary<Profession, int>();
 			for (int i = 0; i < 1000; i++)
 			{
-				Profession profession = CityMarriage.PickJarlSpouse(pick);
+				Profession profession = CityMarriage.PickJarlSpouse(CityKind.Plains, pick);
 				picked.TryGetValue(profession, out int times);
 				picked[profession] = times + 1;
 			}
@@ -419,10 +419,10 @@ namespace VikingVillages.Tests
 			Dictionary<(Profession Married, Profession Spouse), int> picked = new Dictionary<(Profession, Profession), int>();
 			for (int i = 0; i < Cities; i++)
 			{
-				Profession jarlSpouse = CityMarriage.PickJarlSpouse(pick);
-				Profession[] spouses = CityMarriage.PickSpouses(jarlSpouse, null, pick);
+				Profession jarlSpouse = CityMarriage.PickJarlSpouse(CityKind.Plains, pick);
+				Profession[] spouses = CityMarriage.PickSpouses(CityKind.Plains, jarlSpouse, null, pick);
 				Assert.Equal(jarlSpouse, spouses[(int)Profession.Jarl]);
-				Assert.All(CityProfessions.Slots, (CityProfessions.Slot slot) => Assert.True(!CityMarriage.IsCandidate(slot.Profession, slot.NPC) || System.Array.FindAll(spouses, (Profession spouse) => spouse == slot.Profession).Length <= slot.Count));
+				Assert.All(CityKind.Plains.Slots, (CityProfessions.Slot slot) => Assert.True(!CityMarriage.IsCandidate(slot.Profession, slot.NPC) || System.Array.FindAll(spouses, (Profession spouse) => spouse == slot.Profession).Length <= slot.Count));
 				for (int married = 0; married < spouses.Length; married++)
 				{
 					Assert.Equal(CityMarriage.IsMarried((Profession)married), spouses[married] != Profession.None);
@@ -491,7 +491,7 @@ namespace VikingVillages.Tests
 			for (int seed = 1; seed <= 20; seed++)
 			{
 				System.Func<int, int> pick = CityLayoutTests.Seeded(seed);
-				Profession[] spouses = CityMarriage.PickSpouses(jarlSpouse, null, pick);
+				Profession[] spouses = CityMarriage.PickSpouses(CityKind.Plains, jarlSpouse, null, pick);
 				List<(Profession Profession, bool NPC, int Spouse)> city = Filled(spouses, seed % 2 == 0, pick);
 				Assert.Equal(14, city.FindAll(((Profession Profession, bool NPC, int Spouse) viking) => viking.Spouse >= 0).Count);
 				List<(Profession Profession, bool NPC, int Spouse)> married = city.FindAll(((Profession Profession, bool NPC, int Spouse) viking) => CityMarriage.IsMarried(viking.Profession));
@@ -533,12 +533,12 @@ namespace VikingVillages.Tests
 		{
 			List<(Profession Profession, bool NPC, int Spouse)> city = new List<(Profession, bool, int)> { (Profession.Jarl, npcJarl, -1) };
 			int npcs = 0;
-			for (int i = 0; i < CityBuilder.Population - 1; i++)
+			for (int i = 0; i < CityKind.Plains.Population - 1; i++)
 			{
-				bool npc = CityFolk.NextIsNPC(i, npcs, CityBuilder.NPCs, CityBuilder.Population - 1);
+				bool npc = CityFolk.NextIsNPC(i, npcs, CityKind.Plains.NPCs, CityKind.Plains.Population - 1);
 				npcs += (npc ? 1 : 0);
 				List<Profession> taken = city.FindAll(((Profession Profession, bool NPC, int Spouse) other) => other.NPC == npc && other.Profession != Profession.Jarl).ConvertAll(((Profession Profession, bool NPC, int Spouse) other) => other.Profession);
-				city.Add((CityProfessions.Pick(npc, taken), npc, -1));
+				city.Add((CityProfessions.Pick(CityKind.Plains, npc, taken), npc, -1));
 			}
 			for (int i = 0; i < city.Count; i++)
 			{
@@ -838,11 +838,11 @@ namespace VikingVillages.Tests
 			List<(Profession Profession, bool NPC)> city = FullCity();
 			city.Remove((Profession.Farmer, true));
 			city.Remove((Profession.Hunter, false));
-			Assert.False(CityProfessions.MostNeeded(city, forHunter, out CityProfessions.Slot needed));
+			Assert.False(CityProfessions.MostNeeded(CityKind.Plains, city, forHunter, out CityProfessions.Slot needed));
 			city.Remove((Profession.Smith, true));
-			Assert.True(CityProfessions.MostNeeded(city, forHunter, out needed));
+			Assert.True(CityProfessions.MostNeeded(CityKind.Plains, city, forHunter, out needed));
 			Assert.Equal(Profession.Smith, needed.Profession);
-			Assert.True(CityProfessions.MostNeeded(city, CityMarriage.SpouseSide(Profession.Smith, true), out needed));
+			Assert.True(CityProfessions.MostNeeded(CityKind.Plains, city, CityMarriage.SpouseSide(Profession.Smith, true), out needed));
 			Assert.Equal(Profession.Hunter, needed.Profession);
 		}
 
@@ -853,7 +853,7 @@ namespace VikingVillages.Tests
 		private static List<(Profession Profession, bool NPC)> FullCity()
 		{
 			List<(Profession Profession, bool NPC)> city = new List<(Profession, bool)> { (Profession.Jarl, false) };
-			foreach (CityProfessions.Slot slot in CityProfessions.Slots)
+			foreach (CityProfessions.Slot slot in CityKind.Plains.Slots)
 			{
 				for (int i = 0; i < slot.Count; i++)
 				{
@@ -891,11 +891,11 @@ namespace VikingVillages.Tests
 			}
 			foreach ((Profession Profession, bool NPC) one in dead)
 			{
-				Assert.Equal(one, CityFolk.Next(city, false, true, null));
+				Assert.Equal(one, CityFolk.Next(CityKind.Plains, city, false, true, null));
 				city.Add(one);
 			}
 			city.Remove((Profession.Jarl, false));
-			Assert.Equal((Profession.Jarl, true), CityFolk.Next(city, true, true, null));
+			Assert.Equal((Profession.Jarl, true), CityFolk.Next(CityKind.Plains, city, true, true, null));
 		}
 
 		/// <summary>
@@ -912,7 +912,7 @@ namespace VikingVillages.Tests
 			home.Remove((Profession.Hunter, false));
 			home.Remove((Profession.Weaver, true));
 			home.AddRange(QuestRecord.ProfessionsAway(new List<QuestRecord> { quest }, new HashSet<string>()));
-			Assert.Equal((Profession.Weaver, true), CityFolk.Next(home, false, true, null));
+			Assert.Equal((Profession.Weaver, true), CityFolk.Next(CityKind.Plains, home, false, true, null));
 		}
 
 		/// <summary>
@@ -932,11 +932,11 @@ namespace VikingVillages.Tests
 			{
 				city.RemoveAt(1 + pick(city.Count - 1));
 			}
-			while (city.Count < CityBuilder.Population)
+			while (city.Count < CityKind.Plains.Population)
 			{
-				city.Add(CityFolk.Next(city, false, true, null));
+				city.Add(CityFolk.Next(CityKind.Plains, city, false, true, null));
 			}
-			foreach (CityProfessions.Slot slot in CityProfessions.Slots)
+			foreach (CityProfessions.Slot slot in CityKind.Plains.Slots)
 			{
 				Assert.Equal(slot.Count, city.FindAll(((Profession Profession, bool NPC) one) => one == (slot.Profession, slot.NPC)).Count);
 			}
@@ -949,12 +949,12 @@ namespace VikingVillages.Tests
 		public void FirstVikingsFillEveryProfession()
 		{
 			List<(Profession Profession, bool NPC)> city = new List<(Profession, bool)>();
-			while (city.Count < CityBuilder.Population)
+			while (city.Count < CityKind.Plains.Population)
 			{
-				city.Add(CityFolk.Next(city, true, false, null));
+				city.Add(CityFolk.Next(CityKind.Plains, city, true, false, null));
 			}
 			Assert.Equal((Profession.Jarl, true), city[0]);
-			foreach (CityProfessions.Slot slot in CityProfessions.Slots)
+			foreach (CityProfessions.Slot slot in CityKind.Plains.Slots)
 			{
 				Assert.Equal(slot.Count, city.FindAll(((Profession Profession, bool NPC) one) => one == (slot.Profession, slot.NPC)).Count);
 			}
@@ -984,7 +984,7 @@ namespace VikingVillages.Tests
 						{
 							continue;
 						}
-						for (int index = 0; index < CityProfessions.PerShift; index++)
+						for (int index = 0; index < CityKind.Plains.PerShift; index++)
 						{
 							CityWatch.Role role = CityWatch.RoleFor((Shift)shift, index, day, gates);
 							roles.Add(role.Kind + " " + role.Index);
@@ -1053,12 +1053,12 @@ namespace VikingVillages.Tests
 						Assert.Equal(Activity.Work, CitySchedule.OnTime(Profession.Watch, relief, after));
 						Assert.Equal((Shift)shift, CityWatch.Relief(relief));
 						HashSet<string> taking = new HashSet<string>();
-						for (int index = 0; index < CityProfessions.PerShift; index++)
+						for (int index = 0; index < CityKind.Plains.PerShift; index++)
 						{
 							CityWatch.Role role = CityWatch.RoleFor(relief, index, CityWatch.ShiftDay(relief, today, after / 24f), gates);
 							taking.Add(role.Kind + " " + role.Index);
 						}
-						for (int index = 0; index < CityProfessions.PerShift; index++)
+						for (int index = 0; index < CityKind.Plains.PerShift; index++)
 						{
 							CityWatch.Role role = CityWatch.RoleFor((Shift)shift, index, CityWatch.ShiftDay((Shift)shift, today, after / 24f), gates);
 							Assert.Contains(role.Kind + " " + role.Index, taking);

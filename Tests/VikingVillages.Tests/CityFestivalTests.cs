@@ -99,7 +99,7 @@ namespace VikingVillages.Tests
 		{
 			int farmers = 0;
 			int adventurers = 0;
-			foreach (CityProfessions.Slot slot in CityProfessions.Slots)
+			foreach (CityProfessions.Slot slot in CityKind.Plains.Slots)
 			{
 				farmers += ((slot.Profession == Profession.Farmer) ? slot.Count : 0);
 				adventurers += ((slot.Profession == Profession.Adventurer) ? slot.Count : 0);

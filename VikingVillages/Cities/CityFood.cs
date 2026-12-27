@@ -470,17 +470,29 @@ namespace VikingVillages
 		/// Counts how many of a city's vikings eat the PC and the NPC vikings' diet (see OnNPCDiet) with every place in
 		/// it filled, so those out on quests and the dead soon to be replaced count too
 		/// </summary>
+		/// <param name="city">The kind of city</param>
 		/// <param name="npcJarl">Whether its Jarl is an NPC viking</param>
 		/// <param name="pcs">Given how many eat the PC vikings' diet</param>
 		/// <param name="npcs">Given how many eat the NPC vikings' diet</param>
-		internal static void CountDiets(bool npcJarl, out int pcs, out int npcs)
+		internal static void CountDiets(CityKind city, bool npcJarl, out int pcs, out int npcs)
 		{
 			npcs = (OnNPCDiet(npcJarl, CityProfessions.Profession.Jarl) ? 1 : 0);
-			foreach (CityProfessions.Slot slot in CityProfessions.Slots)
+			foreach (CityProfessions.Slot slot in city.Slots)
 			{
 				npcs += (OnNPCDiet(slot.NPC, slot.Profession) ? slot.Count : 0);
 			}
-			pcs = CityBuilder.Population - npcs;
+			pcs = city.Population - npcs;
+		}
+
+		/// <summary>
+		/// Counts how many of a city's vikings eat the PC and the NPC vikings' diet with every place in it filled
+		/// </summary>
+		/// <param name="village">The city</param>
+		/// <param name="pcs">Given how many eat the PC vikings' diet</param>
+		/// <param name="npcs">Given how many eat the NPC vikings' diet</param>
+		public static void CountDiets(Village village, out int pcs, out int npcs)
+		{
+			CountDiets(CityKind.Of(village), CityFolk.StartsWithNPCJarl(village), out pcs, out npcs);
 		}
 
 		/// <summary>

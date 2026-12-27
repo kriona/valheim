@@ -120,12 +120,13 @@ namespace VikingVillages
 		/// Leaves a city's markers, one in the middle of each zone its ground reaches into, so its ground is shaped from
 		/// then on - their zones' heightmaps built again one a frame after (see PokeNext)
 		/// </summary>
+		/// <param name="city">The kind of city</param>
 		/// <param name="anchor">Where the city's anchor stands</param>
 		/// <param name="seed">The city's seed</param>
 		/// <param name="level">The height its ground is leveled to</param>
 		/// <param name="plan">The city's plan</param>
 		/// <returns>How many markers it left</returns>
-		public static int Place(Vector3 anchor, int seed, float level, CityPlan plan)
+		public static int Place(CityKind city, Vector3 anchor, int seed, float level, CityPlan plan)
 		{
 			GameObject found = ((ZNetScene.instance != null) ? ZNetScene.instance.GetPrefab(PrefabHash) : null);
 			if (found == null)
@@ -151,6 +152,7 @@ namespace VikingVillages
 					zdo.Set(AnchorKey, anchor);
 					zdo.Set(CityAnchor.SeedKey, seed);
 					zdo.Set(CityAnchor.LevelKey, level);
+					city.Note(zdo);
 					left.Add(zone.x + "," + zone.y + " " + zdo.m_uid);
 					placed++;
 				}
@@ -358,7 +360,7 @@ namespace VikingVillages
 					continue;
 				}
 				shaped.Add(anchor);
-				CityPlan plan = CityBuilder.PlanAt(zdo.GetInt(CityAnchor.SeedKey), anchor);
+				CityPlan plan = CityBuilder.PlanAt(CityKind.Of(zdo), zdo.GetInt(CityAnchor.SeedKey), anchor);
 				if (plan != null)
 				{
 					ShapeCity(map, plan, anchor, zdo.GetFloat(CityAnchor.LevelKey, anchor.y));
@@ -445,6 +447,7 @@ namespace VikingVillages
 				zdo.Set(AnchorKey, anchor);
 				zdo.Set(CityAnchor.SeedKey, seed);
 				zdo.Set(CityAnchor.LevelKey, level);
+				CityKind.Of(city).Note(zdo);
 				missing++;
 				string others = string.Join(", ", markers.ConvertAll((ZDO marker) => "one of the city at " + Coords.Of(marker.GetVec3(AnchorKey, Vector3.zero)) + " at " + Coords.Of(marker.GetPosition())));
 				Plugin.Log.LogWarning("City: the zone " + zone.x + "," + zone.y + " of the city at " + Coords.Of(anchor) + " had none of the city's ground markers, so its ground lay as the world made it - left one at " + Coords.Of(zdo.GetPosition()) + ((markers.Count > 0) ? ", beside " + others : ""));

@@ -105,7 +105,7 @@ namespace VikingVillages.Tests
 		/// <returns>The changes, with commas between them</returns>
 		private static string Plan(List<Reliever> vikings, List<Post> away, List<Post> here)
 		{
-			return(string.Join(",", CityGuardRelief.Plan(vikings, away, here).ConvertAll((CityGuardRelief.Change change) => change.Index + ":" + (change.Starts ? change.To.Guard : change.Why.ToString()))));
+			return(string.Join(",", CityGuardRelief.Plan(CityKind.Plains, vikings, away, here).ConvertAll((CityGuardRelief.Change change) => change.Index + ":" + (change.Starts ? change.To.Guard : change.Why.ToString()))));
 		}
 
 		/// <summary>
@@ -215,8 +215,8 @@ namespace VikingVillages.Tests
 		[Fact]
 		public void CountsTheGuardsPlaces()
 		{
-			Assert.Equal(6, CityGuardRelief.PlacesOf(Profession.Watch));
-			Assert.Equal(2, CityGuardRelief.PlacesOf(Profession.FarmGuard));
+			Assert.Equal(6, CityGuardRelief.PlacesOf(CityKind.Plains, Profession.Watch));
+			Assert.Equal(2, CityGuardRelief.PlacesOf(CityKind.Plains, Profession.FarmGuard));
 		}
 	}
 }

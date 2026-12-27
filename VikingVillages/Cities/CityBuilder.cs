@@ -81,12 +81,8 @@ namespace VikingVillages
 		private const float GroundTouch = 0.3f;
 
 		/// <summary>
-		/// How many vikings a city has - the Jarl and everyone its professions take (see CityProfessions.Slots) - how many
-		/// of them are NPC vikings besides the Jarl, and how likely the Jarl is to be an NPC viking in any city but
-		/// Arendelle (see CITIES.md's Population and ArendelleFolk)
+		/// How likely a city's Jarl is to be an NPC viking in any city but Arendelle (see ArendelleFolk)
 		/// </summary>
-		internal static readonly int Population = 1 + CityProfessions.Filled();
-		internal const int NPCs = 15;
 		internal const float NPCJarlChance = 0.5f;
 
 		/// <summary>
@@ -98,7 +94,7 @@ namespace VikingVillages
 		/// <summary>
 		/// The cities' plans as worked out, by their seeds and where their anchors stand
 		/// </summary>
-		private static readonly Dictionary<(int, Vector3), CityPlan> byPlace = new Dictionary<(int, Vector3), CityPlan>();
+		private static readonly Dictionary<(CityKind, int, Vector3), CityPlan> byPlace = new Dictionary<(CityKind, int, Vector3), CityPlan>();
 
 		/// <summary>
 		/// When each city's ground was leveled, by its anchor
@@ -308,7 +304,7 @@ namespace VikingVillages
 					CityClearing.Clear(anchor, plan, level);
 					timer.Lap("clearing");
 					// The markers go first, so the ground is shaped as LevelBatch has its heightmaps built again
-					int zones = CityGround.Place(anchor, zdo.GetInt(CityAnchor.SeedKey), level, plan);
+					int zones = CityGround.Place(CityKind.Of(zdo), anchor, zdo.GetInt(CityAnchor.SeedKey), level, plan);
 					timer.Lap("placing the ground markers");
 					zdo.Set(CityAnchor.MarkedKey, true);
 					if (EnvMan.instance != null)
@@ -427,7 +423,7 @@ namespace VikingVillages
 			{
 				return(plan);
 			}
-			plan = PlanAt(zdo.GetInt(CityAnchor.SeedKey), zdo.GetPosition());
+			plan = PlanAt(CityKind.Of(zdo), zdo.GetInt(CityAnchor.SeedKey), zdo.GetPosition());
 			if (plan == null)
 			{
 				return(null);
@@ -442,16 +438,17 @@ namespace VikingVillages
 		/// gates on the sides the world's ground suits best (see CityGateSides) - for the city's ground markers too, which
 		/// shape its ground without its anchor (see CityGround)
 		/// </summary>
+		/// <param name="city">The kind of city</param>
 		/// <param name="seed">The city's seed</param>
 		/// <param name="anchor">Where its anchor stands</param>
 		/// <returns>The plan, or null when the city's designs are missing</returns>
-		internal static CityPlan PlanAt(int seed, Vector3 anchor)
+		internal static CityPlan PlanAt(CityKind city, int seed, Vector3 anchor)
 		{
-			if (byPlace.TryGetValue((seed, anchor), out CityPlan plan))
+			if (byPlace.TryGetValue((city, seed, anchor), out CityPlan plan))
 			{
 				return(plan);
 			}
-			CityDesigns designs = CityDesigns.Get();
+			CityDesigns designs = CityDesigns.Get(city);
 			if (designs == null || designs.Missing != null)
 			{
 				return(null);
@@ -469,7 +466,7 @@ namespace VikingVillages
 			float water = ((ZoneSystem.instance != null) ? ZoneSystem.instance.m_waterLevel : ZoneSystem.c_WaterLevel);
 			plan = CityPlan.Make(designs, seed, CityDesigns.IsDoor, CropSpacing, ratings, worldHeight, ways, water);
 			timer.Lap("laying it out");
-			byPlace[(seed, anchor)] = plan;
+			byPlace[(city, seed, anchor)] = plan;
 			// The seed and what the ground gave its gate sides are what lay the city out, so it can be laid out again
 			string ground = ((ratings != null) ? ", gate ratings " + string.Join(" ", ratings) : "") + ((ways != null) ? ", ways out " + string.Join(" ", System.Array.ConvertAll(ways, (bool way) => (way ? "yes" : "no"))) : "");
 			Plugin.Log.LogInfo("City timing: the plan of the city at " + Coords.Of(anchor) + " (seed " + seed + ground + ") took " + timer.Describe() + ", with " + plan.Items.Count + " items");
@@ -1638,14 +1635,15 @@ namespace VikingVillages
 			Village.RecordHouses(zdo, houses);
 			VillageFurnishing.MarkFurnished(zdo);
 			zdo.Set(VillageFarmhouses.FenceKey, Reach(plan));
-			zdo.Set(VillageRespawn.HeadCountKey, Population);
+			CityKind city = CityKind.Of(zdo);
+			zdo.Set(VillageRespawn.HeadCountKey, city.Population);
 			// Arendelle's Jarl is Elsa, an NPC viking
-			zdo.Set(CityAnchor.NPCsKey, NPCs + ((ArendelleFolk.Found(zdo) || Random.value < NPCJarlChance) ? 1 : 0));
+			zdo.Set(CityAnchor.NPCsKey, city.NPCs + ((ArendelleFolk.Found(zdo) || Random.value < NPCJarlChance) ? 1 : 0));
 			CityMarriage.PickFirstSpouses(zdo);
 			zdo.Set(CityAnchor.StageKey, (int)Stage.Done);
 			Village.RefreshSoon();
 			VillageRespawn.CheckSoon();
-			Plugin.Log.LogInfo("City: the city at " + Coords.Of(anchor) + " is built, with " + houses.Count + " buildings, and its " + Population + " vikings are coming");
+			Plugin.Log.LogInfo("City: the " + city.Name + " at " + Coords.Of(anchor) + " is built, with " + houses.Count + " buildings, and its " + city.Population + " vikings are coming");
 		}
 	}
 }

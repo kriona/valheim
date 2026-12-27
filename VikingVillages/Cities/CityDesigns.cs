@@ -6,11 +6,11 @@ using UnityEngine;
 namespace VikingVillages
 {
 	/// <summary>
-	/// The designs a city is built from, read from Blueprints\Cities\Plains (see VillageBlueprints) and sorted by what
-	/// they are by their file names - the plaza, the gate, the tower, the wall piece, the wall piece with stairs up to the
-	/// walkway, the farmhouse and the apiary, and every other design one of the city's buildings, the taverns and barracks
-	/// among them. A building with no design yet is left
-	/// out of the city until there is one. A design marks where the ground meets it with a layer of 2x2 wood floors at
+	/// The designs a city is built from, read from its kind's folder in Blueprints\Cities (see VillageBlueprints and
+	/// CityKind.Folder) and sorted by what they are by their file names - the plaza, the gate, the tower, the wall piece,
+	/// the wall piece with stairs up to the walkway, the farmhouse and the apiary, and every other design one of the
+	/// city's buildings, the taverns and barracks among them. A building with no design yet is left out of the city until
+	/// there is one. A design marks where the ground meets it with a layer of 2x2 wood floors at
 	/// its lowest, the ground to paint dirt with 1x1 wood floors in that layer, and the ground to pave with those with a
 	/// 1x1 grausten floor right under them, none of which is built (see TakeGroundMarkers)
 	/// </summary>
@@ -122,14 +122,20 @@ namespace VikingVillages
 		/// </summary>
 		public List<string> Errors = new List<string>();
 
-		private static CityDesigns loaded;
+		/// <summary>
+		/// The designs read, by the kind of city's Id
+		/// </summary>
+		private static readonly CityDesigns[] read = new CityDesigns[CityKind.All.Length];
 
 		/// <summary>
-		/// Gets the city's designs, reading and measuring them the first time once the game has its prefabs
+		/// Gets the designs a kind of city is built from, reading and measuring them the first time once the game has its
+		/// prefabs
 		/// </summary>
+		/// <param name="city">The kind of city</param>
 		/// <returns>The designs, or null before the game has its prefabs</returns>
-		public static CityDesigns Get()
+		public static CityDesigns Get(CityKind city)
 		{
+			CityDesigns loaded = read[city.Id];
 			if (loaded != null)
 			{
 				return(loaded);
@@ -139,14 +145,15 @@ namespace VikingVillages
 				return(null);
 			}
 			StepTimer timer = new StepTimer();
-			List<VillageBlueprints.Design> all = VillageBlueprints.All(VillageBlueprints.CitiesFolder);
+			List<VillageBlueprints.Design> all = Of(city, VillageBlueprints.All(VillageBlueprints.CitiesFolder));
 			timer.Lap("reading the blueprints");
 			loaded = Read(all);
+			read[city.Id] = loaded;
 			timer.Lap("measuring them");
-			Plugin.Log.LogInfo("City timing: the " + all.Count + " city designs took " + timer.Describe());
+			Plugin.Log.LogInfo("City timing: the " + all.Count + " " + city.Name + " designs took " + timer.Describe());
 			if (loaded.Missing != null)
 			{
-				Plugin.Log.LogWarning("Cities can't be built: " + loaded.Missing);
+				Plugin.Log.LogWarning("The " + city.Folder + "' cities can't be built: " + loaded.Missing);
 			}
 			foreach (string error in loaded.Errors)
 			{
@@ -156,9 +163,20 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Picks out the designs in a kind of city's folder
+		/// </summary>
+		/// <param name="city">The kind of city</param>
+		/// <param name="all">Every design in Blueprints\Cities</param>
+		/// <returns>Its designs</returns>
+		internal static List<VillageBlueprints.Design> Of(CityKind city, List<VillageBlueprints.Design> all)
+		{
+			return(all.FindAll((VillageBlueprints.Design design) => string.Equals(design.City, city.Folder, System.StringComparison.OrdinalIgnoreCase)));
+		}
+
+		/// <summary>
 		/// Sorts the city's designs by what they are and measures the wall piece, gate and tower
 		/// </summary>
-		/// <param name="all">Every design in Blueprints\Cities, its pieces found in the game</param>
+		/// <param name="all">The kind of city's designs (see Of), their pieces found in the game</param>
 		/// <returns>The designs</returns>
 		internal static CityDesigns Read(List<VillageBlueprints.Design> all)
 		{

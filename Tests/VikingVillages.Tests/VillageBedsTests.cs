@@ -145,10 +145,10 @@ namespace VikingVillages.Tests
 			for (int seed = 1; seed <= 500; seed++)
 			{
 				System.Func<int, int> pick = CityLayoutTests.Seeded(seed);
-				CityProfessions.Profession[] spouses = CityMarriage.PickSpouses(CityMarriage.PickJarlSpouse(pick), null, pick);
+				CityProfessions.Profession[] spouses = CityMarriage.PickSpouses(CityKind.Plains, CityMarriage.PickJarlSpouse(CityKind.Plains, pick), null, pick);
 				int adventurers = 0;
 				int npcs = 0;
-				foreach (CityProfessions.Slot slot in CityProfessions.Slots)
+				foreach (CityProfessions.Slot slot in CityKind.Plains.Slots)
 				{
 					if (!CityMarriage.IsCandidate(slot.Profession, slot.NPC))
 					{
@@ -209,7 +209,7 @@ namespace VikingVillages.Tests
 		private static List<KeyValuePair<CityProfessions.Profession, CityProfessions.Shift>> BarracksVikings(CityProfessions.Profession[] spouses)
 		{
 			List<KeyValuePair<CityProfessions.Profession, CityProfessions.Shift>> vikings = new List<KeyValuePair<CityProfessions.Profession, CityProfessions.Shift>>();
-			foreach (CityProfessions.Slot slot in CityProfessions.Slots)
+			foreach (CityProfessions.Slot slot in CityKind.Plains.Slots)
 			{
 				if (slot.NPC || slot.Profession == CityProfessions.Profession.Adventurer)
 				{

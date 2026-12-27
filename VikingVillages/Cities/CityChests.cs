@@ -415,7 +415,7 @@ namespace VikingVillages
 				{
 					All("LinenThread"),
 					All("LinenThread"),
-					new[] { N(CityCrafts.LoxCape, CityCrafts.Target(CityCrafts.LoxCape)), K(CityCrafts.LinenCape), K("ArmorHarvester1"), K("ArmorHarvester2"), G(Group.Clothes) },
+					new[] { N(CityCrafts.LoxCape, CityCrafts.Target(CityKind.Plains, CityCrafts.LoxCape)), K(CityCrafts.LinenCape), K("ArmorHarvester1"), K("ArmorHarvester2"), G(Group.Clothes) },
 					All(Cap),
 					All(Cap),
 					Misc()

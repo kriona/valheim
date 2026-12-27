@@ -82,7 +82,7 @@ namespace VikingVillages.Tests
 				CityProfessions.Profession.Baker,
 				CityProfessions.Profession.Brewer
 			};
-			Dictionary<CityProfessions.Profession, int> missing = CityStandIns.Missing(own);
+			Dictionary<CityProfessions.Profession, int> missing = CityStandIns.Missing(CityKind.Plains, own);
 			Assert.Equal(2, missing[CityProfessions.Profession.Farmer]);
 			Assert.Equal(1, missing[CityProfessions.Profession.Chef]);
 			Assert.Equal(0, missing[CityProfessions.Profession.Baker]);
@@ -102,7 +102,7 @@ namespace VikingVillages.Tests
 				Free(CityStandIns.Group.Tavernkeeper),
 				Free(CityStandIns.Group.None)
 			};
-			List<CityStandIns.Change> changes = CityStandIns.Plan(vikings, Short(0, 1, 0));
+			List<CityStandIns.Change> changes = CityStandIns.Plan(CityKind.Plains, vikings, Short(0, 1, 0));
 			Assert.Single(changes);
 			Assert.Equal(2, changes[0].Index);
 			Assert.Equal(CityProfessions.Profession.Chef, changes[0].To);
@@ -117,7 +117,7 @@ namespace VikingVillages.Tests
 		public void CoversTheShortestFirst()
 		{
 			List<CityStandIns.Candidate> vikings = new List<CityStandIns.Candidate> { Free(CityStandIns.Group.Smith) };
-			List<CityStandIns.Change> changes = CityStandIns.Plan(vikings, Short(1, 1, 0));
+			List<CityStandIns.Change> changes = CityStandIns.Plan(CityKind.Plains, vikings, Short(1, 1, 0));
 			Assert.Single(changes);
 			Assert.Equal(CityProfessions.Profession.Chef, changes[0].To);
 		}
@@ -133,7 +133,7 @@ namespace VikingVillages.Tests
 				Free(CityStandIns.Group.HelpingOut, -1, CityProfessions.Profession.Hunter),
 				Free(CityStandIns.Group.HelpingOut, -1, CityProfessions.Profession.Farmer)
 			};
-			List<CityStandIns.Change> changes = CityStandIns.Plan(vikings, Short(1, 0, 0));
+			List<CityStandIns.Change> changes = CityStandIns.Plan(CityKind.Plains, vikings, Short(1, 0, 0));
 			Assert.Single(changes);
 			Assert.Equal(1, changes[0].Index);
 		}
@@ -152,7 +152,7 @@ namespace VikingVillages.Tests
 				Standing(CityProfessions.Profession.Farmer, CityStandIns.Group.GateGuard, true, 2),
 				Free(CityStandIns.Group.GateGuard, 2)
 			};
-			List<CityStandIns.Change> changes = CityStandIns.Plan(vikings, Short(4, 0, 0));
+			List<CityStandIns.Change> changes = CityStandIns.Plan(CityKind.Plains, vikings, Short(4, 0, 0));
 			Assert.Equal(2, changes.Count);
 			Assert.NotNull(ChangeOf(changes, 0));
 			Assert.Equal(0, ChangeOf(changes, 0).Value.Gate);
@@ -173,7 +173,7 @@ namespace VikingVillages.Tests
 				Standing(CityProfessions.Profession.Farmer, CityStandIns.Group.Adventurer),
 				Standing(CityProfessions.Profession.Chef, CityStandIns.Group.Brewer)
 			};
-			List<CityStandIns.Change> changes = CityStandIns.Plan(vikings, Short(1, 0, 0));
+			List<CityStandIns.Change> changes = CityStandIns.Plan(CityKind.Plains, vikings, Short(1, 0, 0));
 			Assert.Equal(2, changes.Count);
 			Assert.Equal(CityProfessions.Profession.None, ChangeOf(changes, 0).Value.To);
 			Assert.Equal(CityStandIns.Reason.Replaced, ChangeOf(changes, 0).Value.Why);
@@ -192,7 +192,7 @@ namespace VikingVillages.Tests
 				Standing(CityProfessions.Profession.Baker, CityStandIns.Group.Jarl, false),
 				Free(CityStandIns.Group.Smith)
 			};
-			List<CityStandIns.Change> changes = CityStandIns.Plan(vikings, Short(0, 0, 1));
+			List<CityStandIns.Change> changes = CityStandIns.Plan(CityKind.Plains, vikings, Short(0, 0, 1));
 			Assert.Equal(2, changes.Count);
 			Assert.Equal(CityStandIns.Reason.Unfit, ChangeOf(changes, 0).Value.Why);
 			Assert.Equal(CityProfessions.Profession.Baker, ChangeOf(changes, 1).Value.To);
@@ -212,7 +212,7 @@ namespace VikingVillages.Tests
 				Free(CityStandIns.Group.Tavernkeeper),
 				Free(CityStandIns.Group.HelpingOut)
 			};
-			List<CityStandIns.Change> changes = CityStandIns.Plan(vikings, Short(1, 1, 0));
+			List<CityStandIns.Change> changes = CityStandIns.Plan(CityKind.Plains, vikings, Short(1, 1, 0));
 			Assert.Equal(2, changes.Count);
 			Assert.Equal(CityStandIns.Reason.TakenOver, ChangeOf(changes, 0).Value.Why);
 			Assert.Equal(CityProfessions.Profession.Chef, ChangeOf(changes, 3).Value.To);
@@ -232,7 +232,7 @@ namespace VikingVillages.Tests
 				Free(CityStandIns.Group.Adventurer),
 				Free(CityStandIns.Group.Merchant)
 			};
-			Assert.Empty(CityStandIns.Plan(vikings, Short(0, 1, 0)));
+			Assert.Empty(CityStandIns.Plan(CityKind.Plains, vikings, Short(0, 1, 0)));
 		}
 	}
 }

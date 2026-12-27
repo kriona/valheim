@@ -135,13 +135,13 @@ namespace VikingVillages
 		/// How many PC vikings the barracks' food is stocked for - every PC viking but those married into a house (see
 		/// HousePCs)
 		/// </summary>
-		internal static readonly int BarracksPCs = CityBuilder.Population - CityBuilder.NPCs - 1 - Houses * HousePCs;
+		internal static readonly int BarracksPCs = CityKind.Plains.Population - CityKind.Plains.NPCs - 1 - Houses * HousePCs;
 
 		/// <summary>
 		/// How many of a new city's vikings live in the barracks and taverns - everyone but the Jarl, the six
 		/// shopkeepers and their spouses. Declared ahead of StartingCapes and Buildings, whose initializers read it
 		/// </summary>
-		internal static readonly int SharedSleepers = CityBuilder.Population - 14;
+		internal static readonly int SharedSleepers = CityKind.Plains.SharedSleepers;
 
 		/// <summary>
 		/// How many Tankards each tavern starts with - its share of SharedSleepers, rounded up so everyone has one
@@ -152,7 +152,7 @@ namespace VikingVillages
 		/// How many NPC vikings each tavern's food is stocked for - the unmarried NPC vikings, its Tavernkeeper among them,
 		/// shared between the taverns, rounded up
 		/// </summary>
-		internal const int TavernNPCs = (CityBuilder.NPCs - (Houses - 1) + CityDesigns.Taverns - 1) / CityDesigns.Taverns;
+		internal const int TavernNPCs = (CityKind.PlainsNPCs - (Houses - 1) + CityDesigns.Taverns - 1) / CityDesigns.Taverns;
 
 		/// <summary>
 		/// How many PC and NPC vikings outside the barracks the Cookhouse's and Bakery's food starts with 3 days of - those
@@ -174,7 +174,7 @@ namespace VikingVillages
 		/// <returns>How much</returns>
 		private static int CountStartingDeerMeat()
 		{
-			CityFood.CountDiets(false, out int pcs, out int _);
+			CityFood.CountDiets(CityKind.Plains, false, out int pcs, out int _);
 			return(CityFood.DeerMeatEach * pcs);
 		}
 
@@ -188,7 +188,7 @@ namespace VikingVillages
 		/// How many lox capes the Weaver Shop's chest of spare clothes starts with - one for every Adventurer, less
 		/// CapesShort. Declared ahead of Buildings, whose initializer reads it
 		/// </summary>
-		internal static readonly int StartingCapes = Mathf.Max(0, CityCrafts.Target(CityCrafts.LoxCape) - CapesShort);
+		internal static readonly int StartingCapes = Mathf.Max(0, CityCrafts.Target(CityKind.Plains, CityCrafts.LoxCape) - CapesShort);
 
 		/// <summary>
 		/// The food and mead a house's misc chest starts with - 3 days of each of the city's meals, the cloudberries and

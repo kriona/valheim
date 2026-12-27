@@ -122,7 +122,7 @@ namespace VikingVillages.Tests
 		[Fact]
 		public void ListsEveryCityNPCProfession()
 		{
-			foreach (CityProfessions.Slot slot in CityProfessions.Slots)
+			foreach (CityProfessions.Slot slot in CityKind.Plains.Slots)
 			{
 				if (slot.NPC)
 				{

@@ -163,6 +163,11 @@ namespace VikingVillages
 			public string Kind;
 
 			/// <summary>
+			/// For a city design, the folder of the kind of city it's for, like Plains, or null for a village's
+			/// </summary>
+			public string City;
+
+			/// <summary>
 			/// Its tier, the letter its file name ends with (see BlueprintPlan), or '\0'
 			/// </summary>
 			public char Tier;
@@ -476,6 +481,10 @@ namespace VikingVillages
 						StandOnBlockFloor(design);
 						StandRaised(design);
 					}
+					else
+					{
+						design.City = CityOf(path);
+					}
 					loaded.Add(design);
 				}
 				catch (System.Exception e)
@@ -485,6 +494,18 @@ namespace VikingVillages
 			}
 			Plugin.Log.LogInfo("Read " + loaded.Count + " blueprints from " + ResourcePrefix + folder);
 			return(loaded);
+		}
+
+		/// <summary>
+		/// Reads which kind of city a city design is for, the folder it's in
+		/// </summary>
+		/// <param name="path">Its resource name with forward slashes, like Blueprints/Cities/Plains/Gate.blueprint</param>
+		/// <returns>The folder, like Plains, or "" when it's in none</returns>
+		internal static string CityOf(string path)
+		{
+			string relative = path.Substring((ResourcePrefix + CitiesFolder + "/").Length);
+			int slash = relative.IndexOf('/');
+			return((slash > 0) ? relative.Substring(0, slash) : "");
 		}
 
 		/// <summary>

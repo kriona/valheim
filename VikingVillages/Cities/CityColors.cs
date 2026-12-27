@@ -137,20 +137,55 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Picks a color scheme for a new city, from those the cities this game knows of don't have
+		/// Picks a color scheme for a new city, by those the other cities of its kind this game knows of have - a Plains
+		/// city's from those none has, and a harbor's from those the fewest have, so none comes up again until all have
 		/// </summary>
+		/// <param name="city">The kind of city</param>
+		/// <param name="own">The city's anchor, left out of the others</param>
 		/// <returns>The scheme's index</returns>
-		public static int PickNew()
+		public static int PickNew(CityKind city, ZDO own)
 		{
-			return(PickFor(null, CitySites.All()));
+			List<ZDO> anchors = CitySites.OfKind(city);
+			anchors.Remove(own);
+			if (city == CityKind.Harbor)
+			{
+				return(PickEvenly(anchors.ConvertAll((ZDO anchor) => anchor.GetInt(CityAnchor.ColorKey, -1)), (int count) => Random.Range(0, count)));
+			}
+			return(PickFor(own, anchors));
 		}
 
 		/// <summary>
-		/// Picks a color scheme for a city from those the other cities don't have - never green while one named
-		/// GreenCity is
+		/// Picks one of the color schemes the fewest cities have, at random
 		/// </summary>
-		/// <param name="own">The city's anchor, left out of the others, or null for a new city</param>
-		/// <param name="anchors">The anchors of the cities this game knows of</param>
+		/// <param name="had">The scheme each other city has</param>
+		/// <param name="pick">Picks a number from 0 up to but not including the one given</param>
+		/// <returns>The scheme's index</returns>
+		internal static int PickEvenly(List<int> had, System.Func<int, int> pick)
+		{
+			List<int> fewest = new List<int>();
+			int least = int.MaxValue;
+			for (int i = 0; i < Schemes.Length; i++)
+			{
+				int count = had.FindAll((int color) => color == i).Count;
+				if (count < least)
+				{
+					least = count;
+					fewest.Clear();
+				}
+				if (count == least)
+				{
+					fewest.Add(i);
+				}
+			}
+			return(fewest[pick(fewest.Count)]);
+		}
+
+		/// <summary>
+		/// Picks a color scheme for a Plains city from those the other Plains cities don't have - never green while one
+		/// named GreenCity is
+		/// </summary>
+		/// <param name="own">The city's anchor, left out of the others</param>
+		/// <param name="anchors">The anchors of the Plains cities this game knows of</param>
 		/// <returns>The scheme's index</returns>
 		private static int PickFor(ZDO own, List<ZDO> anchors)
 		{
@@ -194,24 +229,30 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Checks whether a city can be named GreenCity - no other city holds green that can't give it up (see Changeable)
+		/// Checks whether a city can be named GreenCity - no other Plains city holds green that can't give it up (see
+		/// Changeable)
 		/// </summary>
 		/// <param name="own">The city's anchor's ZDO</param>
 		/// <returns>True when it can</returns>
 		internal static bool GreenFree(ZDO own)
 		{
-			return(!CitySites.All().Exists((ZDO other) => other != own && other.GetInt(CityAnchor.ColorKey, -1) == Green && !Changeable(other)));
+			return(!CitySites.OfKind(CityKind.Plains).Exists((ZDO other) => other != own && other.GetInt(CityAnchor.ColorKey, -1) == Green && !Changeable(other)));
 		}
 
 		/// <summary>
-		/// Settles a city's scheme as it's named - green for GreenCity, any other city with green that can still change
-		/// given another, and for any other name, another scheme in place of green while a city named GreenCity has it
+		/// Settles a Plains city's scheme as it's named, a harbor keeping its own - green for GreenCity, any other
+		/// Plains city with green that can still change given another, and for any other name, another scheme in place of
+		/// green while a city named GreenCity has it
 		/// </summary>
 		/// <param name="own">The city's anchor's ZDO, owned by this game</param>
 		/// <param name="name">Its name</param>
 		internal static void Named(ZDO own, string name)
 		{
-			List<ZDO> anchors = CitySites.All();
+			if (CityKind.Of(own) != CityKind.Plains)
+			{
+				return;
+			}
+			List<ZDO> anchors = CitySites.OfKind(CityKind.Plains);
 			if (!anchors.Contains(own))
 			{
 				anchors.Add(own);

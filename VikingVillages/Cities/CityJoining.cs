@@ -226,7 +226,7 @@ namespace VikingVillages
 			{
 				return(waiting);
 			}
-			CityPlaces open = CityPlaces.Open(waiting, CityProfessions.FilledIn(village, vikings));
+			CityPlaces open = CityPlaces.Open(CityKind.Of(village), waiting, CityProfessions.FilledIn(village, vikings));
 			// The Jarl's place, which isn't one of those open, is still a new viking's
 			return(waiting - open.Total + open.Less(onTheirWay).Total);
 		}
@@ -245,7 +245,7 @@ namespace VikingVillages
 			{
 				return((CityProfessions.Profession profession, bool npc) => true);
 			}
-			CityPlaces left = CityPlaces.Open(waiting, CityProfessions.FilledIn(village, vikings)).Less(onTheirWay);
+			CityPlaces left = CityPlaces.Open(CityKind.Of(village), waiting, CityProfessions.FilledIn(village, vikings)).Less(onTheirWay);
 			return((CityProfessions.Profession profession, bool npc) => left.Fits(CityPlaces.ForOne(npc)));
 		}
 
@@ -267,7 +267,7 @@ namespace VikingVillages
 			}
 			if (vacancies > 0)
 			{
-				open = CityPlaces.Open(vacancies, CityProfessions.FilledIn(village, vikings));
+				open = CityPlaces.Open(CityKind.Of(village), vacancies, CityProfessions.FilledIn(village, vikings));
 			}
 			return(true);
 		}
@@ -350,7 +350,7 @@ namespace VikingVillages
 			{
 				return(CityProfessions.Profession.None);
 			}
-			return(CityPlaces.Choose(open, CityProfessions.FilledIn(village, vikings), npc));
+			return(CityPlaces.Choose(CityKind.Of(village), open, CityProfessions.FilledIn(village, vikings), npc));
 		}
 
 		/// <summary>

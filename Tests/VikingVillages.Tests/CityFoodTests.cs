@@ -70,10 +70,10 @@ namespace VikingVillages.Tests
 		[Fact]
 		public void CountsAFullCitysDiets()
 		{
-			CityFood.CountDiets(false, out int pcs, out int npcs);
-			Assert.Equal(CityBuilder.NPCs - 4, npcs);
-			Assert.Equal(CityBuilder.Population, pcs + npcs);
-			CityFood.CountDiets(true, out int pcsBesideJarl, out int npcsWithJarl);
+			CityFood.CountDiets(CityKind.Plains, false, out int pcs, out int npcs);
+			Assert.Equal(CityKind.Plains.NPCs - 4, npcs);
+			Assert.Equal(CityKind.Plains.Population, pcs + npcs);
+			CityFood.CountDiets(CityKind.Plains, true, out int pcsBesideJarl, out int npcsWithJarl);
 			Assert.Equal(npcs + 1, npcsWithJarl);
 			Assert.Equal(pcs - 1, pcsBesideJarl);
 		}

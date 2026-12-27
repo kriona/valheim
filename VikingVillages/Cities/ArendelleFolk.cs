@@ -58,7 +58,7 @@ namespace VikingVillages
 			CityProfessions.Slot jarl = new CityProfessions.Slot { Profession = CityProfessions.Profession.Jarl, NPC = true, Count = 1 };
 			List<CityProfessions.Slot> keepers = new List<CityProfessions.Slot>();
 			List<CityProfessions.Slot> candidates = new List<CityProfessions.Slot>();
-			foreach (CityProfessions.Slot slot in CityProfessions.Slots)
+			foreach (CityProfessions.Slot slot in CityKind.Plains.Slots)
 			{
 				if (CityMarriage.IsMarried(slot.Profession))
 				{

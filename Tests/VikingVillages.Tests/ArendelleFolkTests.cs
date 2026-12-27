@@ -32,7 +32,7 @@ namespace VikingVillages.Tests
 			for (int seed = 1; seed <= 300; seed++)
 			{
 				System.Func<int, int> pick = CityLayoutTests.Seeded(seed);
-				CityProfessions.Slot[] roles = ArendelleFolk.PickRoles(CityMarriage.PickJarlSpouse(pick), pick);
+				CityProfessions.Slot[] roles = ArendelleFolk.PickRoles(CityMarriage.PickJarlSpouse(CityKind.Plains, pick), pick);
 				Assert.Equal(ArendelleFolk.Names.Length, roles.Length);
 				Assert.Equal((Profession.Jarl, true), (roles[0].Profession, roles[0].NPC));
 				Assert.True(CityMarriage.CanWed(roles[0].Profession, roles[0].NPC, roles[1].Profession, roles[1].NPC));
@@ -55,7 +55,7 @@ namespace VikingVillages.Tests
 			for (int seed = 1; seed <= 100; seed++)
 			{
 				List<Viking> city = Filled(seed);
-				foreach (CityProfessions.Slot slot in CityProfessions.Slots)
+				foreach (CityProfessions.Slot slot in CityKind.Plains.Slots)
 				{
 					Assert.Equal(slot.Count, city.FindAll((Viking viking) => viking.Profession == slot.Profession && viking.NPC == slot.NPC).Count);
 				}
@@ -81,14 +81,14 @@ namespace VikingVillages.Tests
 		private static List<Viking> Filled(int seed)
 		{
 			System.Func<int, int> pick = CityLayoutTests.Seeded(seed);
-			Profession jarlSpouse = CityMarriage.PickJarlSpouse(pick);
+			Profession jarlSpouse = CityMarriage.PickJarlSpouse(CityKind.Plains, pick);
 			CityProfessions.Slot[] roles = ArendelleFolk.PickRoles(jarlSpouse, pick);
-			Profession[] spouses = CityMarriage.PickSpouses(jarlSpouse, roles, pick);
+			Profession[] spouses = CityMarriage.PickSpouses(CityKind.Plains, jarlSpouse, roles, pick);
 			List<Viking> city = new List<Viking>();
 			int came = 0;
-			while (city.Count < CityBuilder.Population)
+			while (city.Count < CityKind.Plains.Population)
 			{
-				(Profession Profession, bool NPC) next = CityFolk.Next(city.ConvertAll((Viking other) => (other.Profession, other.NPC)), true, false, null);
+				(Profession Profession, bool NPC) next = CityFolk.Next(CityKind.Plains, city.ConvertAll((Viking other) => (other.Profession, other.NPC)), true, false, null);
 				Viking viking = new Viking { Profession = next.Profession, NPC = next.NPC };
 				viking.Name = ArendelleFolk.NameFor(roles, came, viking.Profession, viking.NPC, out int bit);
 				came |= ((viking.Name != null) ? 1 << bit : 0);

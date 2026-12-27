@@ -599,7 +599,7 @@ namespace VikingVillages
 			Step noted = Noted(village);
 			bool settled = Settled(village.Zdo.GetLong(FirstDayKey, -1L), today);
 			CityLedger ledger = CityLedger.Of(village);
-			CityFood.CountDiets(village.Zdo.GetInt(CityAnchor.NPCsKey, CityBuilder.NPCs) > CityBuilder.NPCs, out int pcs, out int npcs);
+			CityFood.CountDiets(village, out int pcs, out int npcs);
 			bool hasFood = (ledger != null && CityFestival.HasFood(ledger, pcs, npcs, EnvMan.instance.m_dayLengthSec, CityFood.BurnTime));
 			return(CanPrepareHarvest(noted.Stage, settled, hasFood, LowOnFood(village), CitySpice.PastReserve(CoinsOf(village))));
 		}

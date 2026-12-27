@@ -129,20 +129,12 @@ namespace VikingVillages
 		/// <summary>
 		/// Counts the places of a guard's kind a city has - a shift of the Watch, or its Farm Guards
 		/// </summary>
+		/// <param name="city">The kind of city</param>
 		/// <param name="profession">The guard's profession</param>
 		/// <returns>How many</returns>
-		internal static int PlacesOf(CityProfessions.Profession profession)
+		internal static int PlacesOf(CityKind city, CityProfessions.Profession profession)
 		{
-			if (profession == CityProfessions.Profession.Watch)
-			{
-				return(CityProfessions.PerShift);
-			}
-			int count = 0;
-			foreach (CityProfessions.Slot slot in CityProfessions.Slots)
-			{
-				count += ((slot.Profession == profession) ? slot.Count : 0);
-			}
-			return(count);
+			return((profession == CityProfessions.Profession.Watch) ? city.PerShift : city.CountOf(profession, false));
 		}
 
 		/// <summary>
@@ -150,11 +142,12 @@ namespace VikingVillages
 		/// guard who died while the city has no new viking in their place. A place whose reliever has died or can't go on
 		/// is taken over by the first Adventurer free, as is that of a guard who just left
 		/// </summary>
+		/// <param name="city">The kind of city</param>
 		/// <param name="vikings">The city's vikings</param>
 		/// <param name="away">The guards leaving or out on a trip for pockets</param>
 		/// <param name="here">The city's guards at home, one still on their way out included</param>
 		/// <returns>The changes, a viking at most once</returns>
-		internal static List<Change> Plan(List<Reliever> vikings, List<Post> away, List<Post> here)
+		internal static List<Change> Plan(CityKind city, List<Reliever> vikings, List<Post> away, List<Post> here)
 		{
 			List<Change> changes = new List<Change>();
 			// The places filled - by the guards at home and away, and then by those standing in for one who died
@@ -170,7 +163,7 @@ namespace VikingVillages
 					continue;
 				}
 				bool guardAway = Holds(away, post);
-				bool vacant = (!guardAway && !Holds(here, post) && filled.FindAll((Post other) => Alike(other, post)).Count < PlacesOf(post.Profession));
+				bool vacant = (!guardAway && !Holds(here, post) && filled.FindAll((Post other) => Alike(other, post)).Count < PlacesOf(city, post.Profession));
 				if ((!guardAway && !vacant) || Holds(kept, post))
 				{
 					changes.Add(new Change { Index = i, Why = CityStandIns.Reason.Replaced });

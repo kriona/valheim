@@ -57,7 +57,7 @@ namespace VikingVillages
 				args.Context.AddString("Load a world first");
 				return;
 			}
-			CityDesigns designs = CityDesigns.Get();
+			CityDesigns designs = CityDesigns.Get(CityKind.Plains);
 			if (designs == null || designs.Missing != null)
 			{
 				args.Context.AddString("A city can't be built: " + ((designs == null) ? "the game's prefabs aren't loaded" : designs.Missing));
@@ -102,7 +102,7 @@ namespace VikingVillages
 				args.Context.AddString("A city wouldn't go here: " + problem + ". Add " + ConfirmOption + " to build it anyway");
 				return;
 			}
-			if (CityAnchor.Save(spot, seed, layout) == null)
+			if (CityAnchor.Save(CityKind.Plains, spot, seed, layout) == null)
 			{
 				args.Context.AddString("Couldn't find the city's anchor's prefab");
 				return;

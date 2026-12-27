@@ -178,7 +178,7 @@ namespace VikingVillages
 			{
 				return("There's a village here already, which the run would take up - use " + Command + " start, or move away from it");
 			}
-			CityDesigns designs = CityDesigns.Get();
+			CityDesigns designs = CityDesigns.Get(CityKind.Plains);
 			if (designs == null || designs.Missing != null)
 			{
 				return("A city can't be built: " + ((designs == null) ? "the game's prefabs aren't loaded" : designs.Missing));

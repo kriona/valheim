@@ -27,7 +27,7 @@ namespace VikingVillages
 					here.Add(VikingIdentity.Get(viking.m_nview.GetZDO()));
 				}
 			}
-			int capes = CapesWanted(CityCrafts.Target(CityCrafts.LoxCape), CapesOut(VillageQuests.ReadAll(village), here));
+			int capes = CapesWanted(CityCrafts.Target(CityKind.Of(village), CityCrafts.LoxCape), CapesOut(VillageQuests.ReadAll(village), here));
 			return((holdings.Count(CityCrafts.LoxCape) < capes) ? new KeyValuePair<string, int>(CityCrafts.LoxCape, capes) : (KeyValuePair<string, int>?)null);
 		}
 
@@ -36,14 +36,15 @@ namespace VikingVillages
 		/// in all - the Weaver's and Tavernkeepers' crafts past the lox capes (see CityCrafts), and the Brewer's mead
 		/// bases. The spare linen capes are left out, made only from what the city has, so no quest goes for them
 		/// </summary>
+		/// <param name="city">The kind of city</param>
 		/// <param name="holdings">What it has</param>
 		/// <returns>Each item and how many it wants in all, in the order they're gone for</returns>
-		internal static List<KeyValuePair<string, int>> Crafts(VillageHoldings holdings)
+		internal static List<KeyValuePair<string, int>> Crafts(CityKind city, VillageHoldings holdings)
 		{
 			List<KeyValuePair<string, int>> wanted = new List<KeyValuePair<string, int>>();
 			foreach (string item in new[] { CityCrafts.Crown, CityCrafts.Cap, CityCrafts.Horn, CityCrafts.Tankard })
 			{
-				Want(wanted, item, CityCrafts.Target(item), holdings.Count(item));
+				Want(wanted, item, CityCrafts.Target(city, item), holdings.Count(item));
 			}
 			foreach (string meadBase in CityBrewing.Bases)
 			{

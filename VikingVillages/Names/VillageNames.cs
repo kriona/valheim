@@ -62,7 +62,7 @@ namespace VikingVillages
 		};
 
 		/// <summary>
-		/// The names a city no player has named is given, picked at random among those no other village or city in the
+		/// The names a Plains city no player has named is given, picked at random among those no other village or city in the
 		/// world has (see TryAutoName) - Norse towns ending in -stad (a town or homestead), Old Norse words of the villages'
 		/// names with that ending, Arendelle and the cities of Skyrim's holds
 		/// </summary>
@@ -81,8 +81,8 @@ namespace VikingVillages
 		/// has (see TryAutoName) - Norse towns, farms and places of the Viking age, ones of the game's world, and Old Norse
 		/// words with the endings of the Norse settlers' villages: -by (a farm or village), -thorp (an outlying farm),
 		/// -toft (a homestead), -thwaite (a clearing), -kirk (a church), -ness (a headland) and -borg (a stronghold), and
-		/// the towns of Skyrim. Those ending in -ness are only for villages of the Mistlands, and those ending in -borg or
-		/// -berg for villages of the Ashlands (see ForBiome)
+		/// the towns of Skyrim. Those ending in -ness are only for villages and harbors of the Mistlands, and
+		/// those ending in -borg or -berg for villages of the Ashlands (see ForBiome)
 		/// </summary>
 		internal static readonly string[] AutoNames =
 		{
@@ -172,7 +172,7 @@ namespace VikingVillages
 			{
 				taken.Add(CityColors.GreenCity.ToLowerInvariant());
 			}
-			string picked = (city ? PickCityName(taken) : PickName(farm, taken));
+			string picked = (city ? PickCityName(CityKind.Of(zdo), taken) : PickName(farm, taken));
 			if (picked == null)
 			{
 				return;
@@ -270,13 +270,15 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Picks a name for a city - one of CityNames that isn't taken, isn't a place's name and no farm has settled
+		/// Picks a name for a city - one of its kind's names (see CityKind.Names) that isn't taken, isn't a place's name and
+		/// no farm has settled
 		/// </summary>
+		/// <param name="city">The kind of city</param>
 		/// <param name="taken">The names other villages and cities go by, in lower case (see TakenNames)</param>
 		/// <returns>The name, or null when every name is taken</returns>
-		internal static string PickCityName(HashSet<string> taken)
+		internal static string PickCityName(CityKind city, HashSet<string> taken)
 		{
-			return(PickRandom(ListFree(CityNames, taken)));
+			return(PickRandom(ListFree(city.Names, taken)));
 		}
 
 		/// <summary>

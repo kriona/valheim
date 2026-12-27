@@ -25,6 +25,11 @@ namespace VikingVillages
 		internal const string CrownStation = "piece_workbench";
 
 		/// <summary>
+		/// How many Midsummer Crowns every city keeps for a wedding
+		/// </summary>
+		private const int WeddingCrowns = 2;
+
+		/// <summary>
 		/// Lists what a profession crafts, in the order it crafts them - the linen capes last, since the city's gear needs
 		/// their linen thread too
 		/// </summary>
@@ -72,20 +77,22 @@ namespace VikingVillages
 		/// barracks, a lox cape for every Adventurer, 2 linen capes, 2 Midsummer Crowns and 1 Horn of Celebration. Every
 		/// city Viking arrives in a linen cape (see CityGear.AddCape), so the spares are only for one who has lost theirs
 		/// </summary>
+		/// <param name="city">The kind of city</param>
 		/// <param name="item">The item's prefab name</param>
 		/// <returns>How many</returns>
-		internal static int Target(string item)
+		internal static int Target(CityKind city, string item)
 		{
 			switch (item)
 			{
 				case Cap:
 				case Tankard:
-					return(CityStock.SharedSleepers);
+					return(city.SharedSleepers);
 				case LoxCape:
-					return(System.Array.Find(CityProfessions.Slots, (CityProfessions.Slot slot) => slot.Profession == CityProfessions.Profession.Adventurer).Count);
+					return(city.CountOf(CityProfessions.Profession.Adventurer, false));
 				case LinenCape:
-				case Crown:
 					return(2);
+				case Crown:
+					return(WeddingCrowns);
 				case Horn:
 					return(1);
 				default:
@@ -101,7 +108,7 @@ namespace VikingVillages
 		/// <returns>How many</returns>
 		internal static int CrownsWanted(bool jarlLacks)
 		{
-			return(Target(Crown) + (jarlLacks ? 1 : 0));
+			return(WeddingCrowns + (jarlLacks ? 1 : 0));
 		}
 
 		/// <summary>
@@ -111,7 +118,7 @@ namespace VikingVillages
 		/// <returns>True when it does</returns>
 		internal static bool CrownToSpare(int held)
 		{
-			return(held > Target(Crown));
+			return(held > WeddingCrowns);
 		}
 	}
 }

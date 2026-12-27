@@ -154,13 +154,14 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Saves an anchor for a city at a spot, without showing it, the way a zone's objects are saved as it's
-		/// generated out of sight, with a color scheme no other city this game knows of has
+		/// generated out of sight, with a color scheme picked for its kind (see CityColors.PickNew)
 		/// </summary>
+		/// <param name="city">The kind of city</param>
 		/// <param name="spot">Where the city's plaza stands, on the ground</param>
 		/// <param name="seed">The seed its layout comes from</param>
 		/// <param name="layout">True for a layout's anchor, built without becoming a village</param>
 		/// <returns>The anchor's ZDO, or null when its prefab is missing</returns>
-		public static ZDO Save(Vector3 spot, int seed, bool layout = false)
+		public static ZDO Save(CityKind city, Vector3 spot, int seed, bool layout = false)
 		{
 			GameObject found = ((ZNetScene.instance != null) ? ZNetScene.instance.GetPrefab(layout ? LayoutHash : AnchorHash) : null);
 			if (found == null)
@@ -182,7 +183,8 @@ namespace VikingVillages
 			if (zdo != null)
 			{
 				zdo.Set(SeedKey, seed);
-				zdo.Set(ColorKey, CityColors.PickNew());
+				zdo.Set(ColorKey, CityColors.PickNew(city, zdo));
+				city.Note(zdo);
 			}
 			Object.Destroy(instance);
 			return(zdo);

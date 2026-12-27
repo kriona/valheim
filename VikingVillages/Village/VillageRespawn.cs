@@ -1506,7 +1506,7 @@ namespace VikingVillages
 			{
 				side = CityMarriage.SpouseSide(CityProfessions.OwnOf(zdo), VikingCore.IsNPCPrefab(zdo.GetPrefab()));
 				System.Func<CityProfessions.Profession, bool, bool> open = (CityProfessions.Profession profession, bool npc) => side(profession, npc) && unkept(profession, npc);
-				if (side != null && CityProfessions.MostNeeded(CityProfessions.FilledIn(village, vikings), open, out CityProfessions.Slot _))
+				if (side != null && CityProfessions.MostNeeded(CityKind.Of(village), CityProfessions.FilledIn(village, vikings), open, out CityProfessions.Slot _))
 				{
 					spouse = SpawnVillager(village, vikings, GroupSpot(village, spot), null, true, open);
 				}

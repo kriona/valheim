@@ -456,7 +456,7 @@ namespace VikingVillages
 				}
 			}
 			held += coming + CityFestiveGear.Lent(village, item);
-			int target = ((item == CityCrafts.Crown) ? CityCrafts.CrownsWanted(CityJarlLacksCrown()) : CityCrafts.Target(item));
+			int target = ((item == CityCrafts.Crown) ? CityCrafts.CrownsWanted(CityJarlLacksCrown()) : CityCrafts.Target(CityKind.Of(village), item));
 			return(held < target && room - coming >= 1);
 		}
 	}

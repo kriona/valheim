@@ -6,7 +6,7 @@ namespace VikingVillages
 {
 	/// <summary>
 	/// For the test log, how well each city's watch shifts kept their posts over a game day - while a shift's watch is
-	/// on by its schedule, how many of its Watch vikings were on watch on average against the PerShift it should have,
+	/// on by its schedule, how many of its Watch vikings were on watch on average against how many it should have,
 	/// the fewest at once, the share of the time it had fewer, and how many were at work at all - written as the next game
 	/// day begins. It sees only the vikings whose lives this client runs, so another player running some of them makes a
 	/// shift look short
@@ -27,7 +27,7 @@ namespace VikingVillages
 
 		/// <summary>
 		/// A shift's day - the seconds its watch was on by its schedule while the city was loaded, the vikings on watch and
-		/// at work over them, added up second by second, the seconds it had fewer than PerShift on watch, the fewest on
+		/// at work over them, added up second by second, the seconds it was short of its count on watch, the fewest on
 		/// watch at once, and the vikings of the shift seen at work
 		/// </summary>
 		internal class ShiftTally
@@ -51,11 +51,13 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// A city's day of watch - how it's named in the log, and each shift's tally, by CityProfessions.Shift
+		/// A city's day of watch - how it's named in the log, how many each shift should have on watch, and each shift's
+		/// tally, by CityProfessions.Shift
 		/// </summary>
 		private class Books
 		{
 			public string Label;
+			public int PerShift;
 			public ShiftTally[] Shifts = NewShifts();
 		}
 
@@ -133,7 +135,7 @@ namespace VikingVillages
 							continue;
 						}
 						Sighting sighting = ((cityShifts != null) ? cityShifts[i] : new Sighting());
-						Add(found.Shifts[i], sighting.OnWatch, sighting.AtWork, since);
+						Add(found.Shifts[i], found.PerShift, sighting.OnWatch, sighting.AtWork, since);
 						found.Shifts[i].Vikings.UnionWith(sighting.Vikings);
 					}
 				}
@@ -169,15 +171,16 @@ namespace VikingVillages
 		/// Adds a stretch of a shift's watch to its tally
 		/// </summary>
 		/// <param name="tally">The shift's tally, changed</param>
+		/// <param name="perShift">How many of its vikings should be on watch</param>
 		/// <param name="onWatch">How many of its vikings were on watch</param>
 		/// <param name="atWork">How many were at work, on watch or not</param>
 		/// <param name="seconds">How long</param>
-		internal static void Add(ShiftTally tally, int onWatch, int atWork, double seconds)
+		internal static void Add(ShiftTally tally, int perShift, int onWatch, int atWork, double seconds)
 		{
 			tally.Seconds += seconds;
 			tally.OnWatch += onWatch * seconds;
 			tally.AtWork += atWork * seconds;
-			if (onWatch < CityProfessions.PerShift)
+			if (onWatch < perShift)
 			{
 				tally.Short += seconds;
 			}
@@ -186,13 +189,14 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Describes a city's watch over a day for the log - each shift whose watch was on while the city was loaded, with
-		/// how many were on watch on average of PerShift, the fewest at once, the share of the time with fewer, how many
+		/// how many were on watch on average of perShift, the fewest at once, the share of the time with fewer, how many
 		/// were at work on average and how many of the shift's vikings were seen at work
 		/// </summary>
+		/// <param name="perShift">How many of its Watch vikings keep each shift</param>
 		/// <param name="shifts">Its shifts' tallies, by CityProfessions.Shift</param>
 		/// <returns>Like "Morning shift 4.2 of 6 on watch on average, 3 at the fewest, short 60% of the time, 5.1 at work,
 		/// 6 vikings seen; Day shift ...", or "" when no shift's watch was on</returns>
-		internal static string Describe(ShiftTally[] shifts)
+		internal static string Describe(int perShift, ShiftTally[] shifts)
 		{
 			List<string> parts = new List<string>();
 			for (int i = 0; i < shifts.Length; i++)
@@ -202,7 +206,7 @@ namespace VikingVillages
 				{
 					continue;
 				}
-				parts.Add((CityProfessions.Shift)i + " shift " + TestTotals.Format(tally.OnWatch / tally.Seconds) + " of " + CityProfessions.PerShift + " on watch on average, " + tally.Fewest + " at the fewest, short " + Math.Round(100.0 * tally.Short / tally.Seconds) + "% of the time, " + TestTotals.Format(tally.AtWork / tally.Seconds) + " at work, " + tally.Vikings.Count + ((tally.Vikings.Count == 1) ? " viking" : " vikings") + " seen");
+				parts.Add((CityProfessions.Shift)i + " shift " + TestTotals.Format(tally.OnWatch / tally.Seconds) + " of " + perShift + " on watch on average, " + tally.Fewest + " at the fewest, short " + Math.Round(100.0 * tally.Short / tally.Seconds) + "% of the time, " + TestTotals.Format(tally.AtWork / tally.Seconds) + " at work, " + tally.Vikings.Count + ((tally.Vikings.Count == 1) ? " viking" : " vikings") + " seen");
 			}
 			return(string.Join("; ", parts));
 		}
@@ -228,7 +232,7 @@ namespace VikingVillages
 			{
 				try
 				{
-					string text = Describe(found.Shifts);
+					string text = Describe(found.PerShift, found.Shifts);
 					if (text.Length > 0)
 					{
 						Plugin.Log.LogInfo("Watch day: " + found.Label + " on day " + ended + " - " + text);
@@ -269,7 +273,7 @@ namespace VikingVillages
 			Vector2Int key = KeyOf(village);
 			if (!books.TryGetValue(key, out Books found))
 			{
-				found = new Books { Label = TestLog.VillageLabel(village) };
+				found = new Books { Label = TestLog.VillageLabel(village), PerShift = CityKind.Of(village).PerShift };
 				books[key] = found;
 			}
 			return(found);

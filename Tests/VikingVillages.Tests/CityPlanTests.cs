@@ -1411,7 +1411,7 @@ namespace VikingVillages.Tests
 			int npcs = 0;
 			int longestRun = 0;
 			int run = 0;
-			int total = CityBuilder.Population - 1;
+			int total = CityKind.Plains.Population - 1;
 			for (int vikings = 0; vikings < total; vikings++)
 			{
 				if (CityFolk.NextIsNPC(vikings, npcs, wanted, total))

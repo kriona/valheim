@@ -163,33 +163,17 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Gets how many vikings a city's profession takes, of the NPC vikings
-		/// </summary>
-		/// <param name="profession">The profession</param>
-		/// <returns>How many</returns>
-		internal static int SlotCount(CityProfessions.Profession profession)
-		{
-			foreach (CityProfessions.Slot slot in CityProfessions.Slots)
-			{
-				if (slot.NPC && slot.Profession == profession)
-				{
-					return(slot.Count);
-				}
-			}
-			return(0);
-		}
-
-		/// <summary>
 		/// Counts how many of each profession stood in for a city is short of
 		/// </summary>
+		/// <param name="city">The kind of city</param>
 		/// <param name="own">The own professions of the city's living NPC vikings</param>
 		/// <returns>How many, by profession</returns>
-		internal static Dictionary<CityProfessions.Profession, int> Missing(List<CityProfessions.Profession> own)
+		internal static Dictionary<CityProfessions.Profession, int> Missing(CityKind city, List<CityProfessions.Profession> own)
 		{
 			Dictionary<CityProfessions.Profession, int> missing = new Dictionary<CityProfessions.Profession, int>();
 			foreach (CityProfessions.Profession profession in Covered)
 			{
-				missing[profession] = Mathf.Max(0, SlotCount(profession) - own.FindAll((CityProfessions.Profession other) => other == profession).Count);
+				missing[profession] = Mathf.Max(0, city.CountOf(profession, true) - own.FindAll((CityProfessions.Profession other) => other == profession).Count);
 			}
 			return(missing);
 		}
@@ -201,10 +185,11 @@ namespace VikingVillages
 		/// and at most one gate guard from each gate. Last, a viking free in a higher group takes over from the stand-in
 		/// of the lowest, until none is
 		/// </summary>
+		/// <param name="city">The kind of city</param>
 		/// <param name="candidates">The city's vikings</param>
 		/// <param name="missing">How many of each profession the city is short of (see Missing)</param>
 		/// <returns>The changes, a viking at most once</returns>
-		internal static List<Change> Plan(List<Candidate> candidates, Dictionary<CityProfessions.Profession, int> missing)
+		internal static List<Change> Plan(CityKind city, List<Candidate> candidates, Dictionary<CityProfessions.Profession, int> missing)
 		{
 			int count = candidates.Count;
 			CityProfessions.Profession[] standing = new CityProfessions.Profession[count];
@@ -232,7 +217,7 @@ namespace VikingVillages
 			}
 			while (true)
 			{
-				CityProfessions.Profession shortest = Shortest(standing, missing);
+				CityProfessions.Profession shortest = Shortest(city, standing, missing);
 				if (shortest == CityProfessions.Profession.None)
 				{
 					break;
@@ -336,17 +321,18 @@ namespace VikingVillages
 		/// Picks the profession the city is shortest of by its share once its stand-ins are counted, ties going to the
 		/// first in Covered
 		/// </summary>
+		/// <param name="city">The kind of city</param>
 		/// <param name="standing">What each viking stands in for</param>
 		/// <param name="missing">How many of each the city is short of</param>
 		/// <returns>The profession, or None when every one is covered</returns>
-		private static CityProfessions.Profession Shortest(CityProfessions.Profession[] standing, Dictionary<CityProfessions.Profession, int> missing)
+		private static CityProfessions.Profession Shortest(CityKind city, CityProfessions.Profession[] standing, Dictionary<CityProfessions.Profession, int> missing)
 		{
 			CityProfessions.Profession best = CityProfessions.Profession.None;
 			float bestShare = 0f;
 			foreach (CityProfessions.Profession profession in Covered)
 			{
 				int open = missing[profession] - StandingFor(standing, profession).Count;
-				float share = ((open > 0) ? (float)open / Mathf.Max(1, SlotCount(profession)) : 0f);
+				float share = ((open > 0) ? (float)open / Mathf.Max(1, city.CountOf(profession, true)) : 0f);
 				if (share > bestShare)
 				{
 					best = profession;
@@ -453,7 +439,7 @@ namespace VikingVillages
 				}
 				anyStanding |= (Of(zdo) != CityProfessions.Profession.None && GuardOf(zdo).Length == 0);
 			}
-			Dictionary<CityProfessions.Profession, int> missing = Missing(own);
+			Dictionary<CityProfessions.Profession, int> missing = Missing(CityKind.Of(village), own);
 			bool anyMissing = false;
 			foreach (int gap in missing.Values)
 			{
@@ -464,7 +450,7 @@ namespace VikingVillages
 				return;
 			}
 			List<Candidate> candidates = Candidates(village, vikings);
-			foreach (Change change in Plan(candidates, missing))
+			foreach (Change change in Plan(CityKind.Of(village), candidates, missing))
 			{
 				Apply(vikings[change.Index], change);
 			}
@@ -501,7 +487,7 @@ namespace VikingVillages
 				Keeps = (CityFolk.IsTownsfolk(zdo) && !Traveler.Is(zdo) && !questing.Contains(VikingIdentity.Get(zdo))),
 				Free = FreeForGuard(village, zdo, questing)
 			});
-			foreach (CityGuardRelief.Change change in CityGuardRelief.Plan(relievers, QuestRecord.GuardsAway(records, home), here))
+			foreach (CityGuardRelief.Change change in CityGuardRelief.Plan(CityKind.Of(village), relievers, QuestRecord.GuardsAway(records, home), here))
 			{
 				ZDO zdo = vikings[change.Index];
 				string was = CityProfessions.Name(Of(zdo));

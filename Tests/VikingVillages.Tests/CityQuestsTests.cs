@@ -164,10 +164,10 @@ namespace VikingVillages.Tests
 		[Fact]
 		public void CountsWhoGoesOnEachQuest()
 		{
-			Assert.Equal(1, CityQuests.Staffed(QuestKind.ChopTrees));
-			Assert.Equal(12, CityQuests.Staffed(QuestKind.Hunt));
-			Assert.Equal(3, CityQuests.Staffed(QuestKind.Forage));
-			Assert.Equal(7, CityQuests.Staffed(QuestKind.MineSilver));
+			Assert.Equal(1, CityQuests.Staffed(CityKind.Plains, QuestKind.ChopTrees));
+			Assert.Equal(12, CityQuests.Staffed(CityKind.Plains, QuestKind.Hunt));
+			Assert.Equal(3, CityQuests.Staffed(CityKind.Plains, QuestKind.Forage));
+			Assert.Equal(7, CityQuests.Staffed(CityKind.Plains, QuestKind.MineSilver));
 		}
 
 		/// <summary>
@@ -479,7 +479,7 @@ namespace VikingVillages.Tests
 		{
 			QuestRule forage = new QuestRule { Kind = QuestKind.Forage, Vikings = 1, PlainsVikings = 2, MaxVikings = 2 };
 			int spare = System.Math.Min(available, village - QuestRules.MinHome);
-			int needed = System.Math.Min(CityQuests.Staffed(QuestKind.Forage), CityQuests.ForageParty(biome, forage.VikingsFor(ResourceBook.Plains), spare, cloudberriesWait));
+			int needed = System.Math.Min(CityQuests.Staffed(CityKind.Plains, QuestKind.Forage), CityQuests.ForageParty(biome, forage.VikingsFor(ResourceBook.Plains), spare, cloudberriesWait));
 			Assert.Equal(expected, QuestRules.GroupSize(forage, ResourceBook.Plains, 0, available, village, true, needed));
 		}
 

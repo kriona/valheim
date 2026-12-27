@@ -95,7 +95,7 @@ namespace VikingVillages
 				CityLedger.Add(ledger.HeldBack, held.Key, held.Value);
 			}
 			CityLedger.Add(ledger.HeldBack, CityFood.Cloudberry, CityChests.BakeryCloudberries);
-			CityFood.CountDiets(village.Zdo.GetInt(CityAnchor.NPCsKey, CityBuilder.NPCs) > CityBuilder.NPCs, out int dietPCs, out int dietNPCs);
+			CityFood.CountDiets(village, out int dietPCs, out int dietNPCs);
 			CountDiet(village, chests, ledger, servings, dietPCs, dietNPCs);
 			CityLedger.Add(ledger.HeldBack, CityFood.CookedDeerMeat, CityFood.DeerMeatKept(ledger.Diet, ((previous != null) ? previous.Food : CityFood.Level.Enough), dietPCs));
 			foreach (string plant in CityNeeds.Foraged)

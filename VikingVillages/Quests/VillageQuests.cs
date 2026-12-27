@@ -1866,7 +1866,7 @@ namespace VikingVillages
 		/// <returns>The quest, or null when it wants nothing a quest goes for, or can spare no vikings for one</returns>
 		private static Choice CraftsChoice(Village village, ResourceBook book, VillageHoldings holdings)
 		{
-			foreach (KeyValuePair<string, int> wanted in CityNeeds.Crafts(holdings))
+			foreach (KeyValuePair<string, int> wanted in CityNeeds.Crafts(CityKind.Of(village), holdings))
 			{
 				PlanStep step = ResourcePlanner.Next(book, holdings, wanted.Key, wanted.Value);
 				if (step.Kind == StepKind.Impossible)
@@ -3056,7 +3056,7 @@ namespace VikingVillages
 				return(null);
 			}
 			bool cityForage = (village.IsCity() && kind == QuestKind.Forage);
-			int needed = (village.IsCity() ? CityQuests.Staffed(kind) : int.MaxValue);
+			int needed = (village.IsCity() ? CityQuests.Staffed(CityKind.Of(village), kind) : int.MaxValue);
 			if (cityForage)
 			{
 				// One Forager can go to the Meadows alone, so a trip there and one for cloudberries can be out together

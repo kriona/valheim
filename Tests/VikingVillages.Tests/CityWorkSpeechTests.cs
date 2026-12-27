@@ -112,7 +112,7 @@ namespace VikingVillages.Tests
 		[Fact]
 		public void NPCVikingsNeverTalkOfFighting()
 		{
-			foreach (CityProfessions.Slot slot in CityProfessions.Slots.Where((CityProfessions.Slot slot) => slot.NPC))
+			foreach (CityProfessions.Slot slot in CityKind.Plains.Slots.Where((CityProfessions.Slot slot) => slot.NPC))
 			{
 				Assert.All(CityWorkSpeech.ChatOf(slot.Profession) ?? new string[0], (string line) => Assert.False(NPCSpeech.PCOnly(line), line));
 			}

@@ -452,7 +452,7 @@ namespace VikingVillages
 				return(false);
 			}
 			string cooked = station.GetItemConversion(PrefabNames.Of(raw.m_dropPrefab)).m_to.gameObject.name;
-			CityFood.CountDiets(village.Zdo.GetInt(CityAnchor.NPCsKey, CityBuilder.NPCs) > CityBuilder.NPCs, out int pcs, out int npcs);
+			CityFood.CountDiets(village, out int pcs, out int npcs);
 			string meal = null;
 			float mealDays = float.MaxValue;
 			foreach (string made in CityFood.Makes(CityProfessions.Of(nview.GetZDO())))
