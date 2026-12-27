@@ -547,10 +547,14 @@ namespace VikingVillages
 	}
 
 	/// <summary>
-	/// Notes how long each PC viking's swing takes to land after it starts, so a viking with a two-handed weapon
-	/// can time its swing at a diving deathsquito (see VikingCore.UpdateDiveDefense) - and each enemy's attack, so
-	/// vikings can time their rolls (see AttackTimes)
+	/// Notes how long each PC viking's normal swing that starts a combo takes to land after it starts, so a viking with
+	/// a two-handed weapon can time its swing at a diving deathsquito (see VikingCore.UpdateDiveDefense) - and each
+	/// enemy's attack, so vikings can time their rolls (see AttackTimes)
 	/// </summary>
+	/// <remarks>
+	/// The swing timed at a deathsquito is a normal one that starts a combo. Power attacks and the combo's later swings
+	/// take their own time to land, so they aren't noted
+	/// </remarks>
 	[HarmonyPatch(typeof(Attack), nameof(Attack.OnAttackTrigger))]
 	public static class VikingSwingTimePatch
 	{
@@ -562,7 +566,7 @@ namespace VikingVillages
 		{
 			if (__instance.m_character is LivingVikingBody)
 			{
-				if (__instance.m_attackType != Attack.AttackType.Projectile)
+				if (__instance.m_attackType != Attack.AttackType.Projectile && StartsCombo(__instance))
 				{
 					VikingCore.NoteSwing(__instance.m_weapon, __instance.m_time);
 				}
@@ -571,6 +575,17 @@ namespace VikingVillages
 			{
 				AttackTimes.Note(__instance);
 			}
+		}
+
+		/// <summary>
+		/// Checks whether an attack is its weapon's normal swing at the start of a combo, by its animation, since the
+		/// attack is a copy of the weapon's
+		/// </summary>
+		/// <param name="attack">The attack</param>
+		/// <returns>True when it is</returns>
+		private static bool StartsCombo(Attack attack)
+		{
+			return(attack.m_weapon != null && attack.m_currentAttackCainLevel == 0 && attack.m_attackAnimation == attack.m_weapon.m_shared.m_attack.m_attackAnimation);
 		}
 	}
 
