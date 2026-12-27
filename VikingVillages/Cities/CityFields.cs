@@ -532,25 +532,37 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Checks whether what's ripe at a point is harvested today - in one of a city's fields, in a quarter harvested
-		/// today (see WorkedToday)
+		/// Checks whether what's ripe in a quarter of a city's field is harvested today (see WorkedToday)
+		/// </summary>
+		/// <param name="crop">The field's crop</param>
+		/// <param name="quarter">The quarter</param>
+		/// <param name="ready">Today's ready quarter, or -1 before the city's crops are planted, when any is</param>
+		/// <param name="foodLow">Whether the city is low on food</param>
+		/// <returns>True when it is</returns>
+		internal static bool HarvestedToday(string crop, int quarter, int ready, bool foodLow)
+		{
+			return(ready < 0 || WorkedToday(quarter, ready, true, crop, foodLow, false));
+		}
+
+		/// <summary>
+		/// Finds the crop of the field a point is in and which quarter of it that is
 		/// </summary>
 		/// <param name="cityFields">The city's fields</param>
 		/// <param name="point">The point</param>
-		/// <param name="ready">Today's ready quarter, or -1 before the city's crops are planted, when any is</param>
-		/// <param name="foodLow">Whether the city is low on food</param>
-		/// <returns>True when it is, false for a point outside the fields</returns>
-		internal static bool HarvestedAt(List<CityFarms.FieldRecord> cityFields, Vector3 point, int ready, bool foodLow)
+		/// <param name="quarter">Set to the quarter, or -1 for a point outside the fields</param>
+		/// <returns>The crop, like "Onion", or null for a point outside the fields</returns>
+		internal static string CropAt(List<CityFarms.FieldRecord> cityFields, Vector3 point, out int quarter)
 		{
 			foreach (CityFarms.FieldRecord field in cityFields)
 			{
-				int quarter = QuarterOf(field, point);
+				quarter = QuarterOf(field, point);
 				if (quarter >= 0)
 				{
-					return(ready < 0 || WorkedToday(quarter, ready, true, field.Crop, foodLow, false));
+					return(field.Crop);
 				}
 			}
-			return(false);
+			quarter = -1;
+			return(null);
 		}
 
 		/// <summary>
@@ -565,14 +577,7 @@ namespace VikingVillages
 			{
 				return(null);
 			}
-			foreach (CityFarms.FieldRecord field in FieldsOf(village))
-			{
-				if (QuarterOf(field, point) >= 0)
-				{
-					return(field.Crop);
-				}
-			}
-			return(null);
+			return(CropAt(FieldsOf(village), point, out int _));
 		}
 
 		/// <summary>

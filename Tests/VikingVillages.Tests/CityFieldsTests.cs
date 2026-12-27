@@ -424,13 +424,17 @@ namespace VikingVillages.Tests
 			{
 				Vector3 ready = PointIn(field, 0f, 3.5f);
 				Vector3 beside = PointIn(field, 0f, 1.5f);
-				Assert.True(CityFields.HarvestedAt(fields, ready, 3, false));
-				Assert.False(CityFields.HarvestedAt(fields, beside, 3, false));
-				Assert.Equal(field.Crop == "Barley", CityFields.HarvestedAt(fields, beside, 3, true));
-				Assert.True(CityFields.HarvestedAt(fields, beside, -1, false));
+				Assert.Equal(field.Crop, CityFields.CropAt(fields, ready, out int readyQuarter));
+				Assert.Equal(3, readyQuarter);
+				Assert.Equal(field.Crop, CityFields.CropAt(fields, beside, out int besideQuarter));
+				Assert.Equal(2, besideQuarter);
+				Assert.True(CityFields.HarvestedToday(field.Crop, readyQuarter, 3, false));
+				Assert.False(CityFields.HarvestedToday(field.Crop, besideQuarter, 3, false));
+				Assert.Equal(field.Crop == "Barley", CityFields.HarvestedToday(field.Crop, besideQuarter, 3, true));
+				Assert.True(CityFields.HarvestedToday(field.Crop, besideQuarter, -1, false));
 			}
-			Assert.False(CityFields.HarvestedAt(fields, new Vector3(110f, 20f, 50f), 3, true));
-			Assert.False(CityFields.HarvestedAt(fields, new Vector3(110f, 20f, 50f), -1, false));
+			Assert.Null(CityFields.CropAt(fields, new Vector3(110f, 20f, 50f), out int outside));
+			Assert.Equal(-1, outside);
 		}
 
 		/// <summary>

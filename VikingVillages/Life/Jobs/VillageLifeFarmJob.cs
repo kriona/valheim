@@ -290,11 +290,12 @@ namespace VikingVillages
 		private static readonly Dictionary<ZDOID, Dictionary<string, int>> cityReserves = new Dictionary<ZDOID, Dictionary<string, int>>();
 
 		/// <summary>
-		/// Forgets what was seen of each village's fields, the looks at a city's under way and what each city holds back
-		/// for its fields, as the world is left
+		/// Forgets what was seen of each village's fields, the looks at a city's under way, what each city holds back for
+		/// its fields and the pickables in each village's fields, as the world is left or the mod is turned off
 		/// </summary>
 		internal static void ForgetFieldLooks()
 		{
+			fieldPickables.Clear();
 			fieldLooks.Clear();
 			fieldScans.Clear();
 			cityReserves.Clear();
@@ -1043,19 +1044,15 @@ namespace VikingVillages
 			Pickable nearest = null;
 			float nearestDistance = float.MaxValue;
 			List<Vector3> guarded = GuardedPoints();
-			foreach (Pickable pickable in LoadedPickables())
+			Vector3 from = transform.position;
+			foreach (FieldPickable crop in PickablesInFields(rules))
 			{
-				if (pickable == null || pickable.m_nview == null)
+				float distance = Vector3.Distance(crop.Point, from);
+				if (distance >= nearestDistance || (farm >= 0 && crop.Farm != farm) || !NearGuarded(crop.Point, guarded) || !Harvests(rules, crop, out ItemDrop.ItemData _))
 				{
 					continue;
 				}
-				Vector3 point = pickable.transform.position;
-				float distance = Vector3.Distance(point, transform.position);
-				if (distance >= nearestDistance || !NearGuarded(point, guarded) || !Harvests(rules, pickable, out ItemDrop.ItemData _) || !OnFarm(point, farm))
-				{
-					continue;
-				}
-				nearest = pickable;
+				nearest = crop.Pickable;
 				nearestDistance = distance;
 				if (any)
 				{
@@ -1077,6 +1074,116 @@ namespace VikingVillages
 		private bool AnyHarvest(FieldLook look, int farm = -1, bool asLate = false)
 		{
 			return(FindHarvest(look, farm, asLate, null, true) != null);
+		}
+
+		/// <summary>
+		/// A pickable in a village's fields, with what stays the same about it - its ZNetView, where it stands, the prefab
+		/// name of what it gives, and in a city, its field's crop, its quarter of the field and the farm it's on, or null
+		/// and -1 in any other village
+		/// </summary>
+		private class FieldPickable
+		{
+			public Pickable Pickable;
+			public ZNetView View;
+			public Vector3 Point;
+			public string Gives;
+			public string Crop;
+			public int Quarter;
+			public int Farm;
+		}
+
+		/// <summary>
+		/// The pickables loaded in a village's fields, ripe or not, when the loaded pickables were last listed (see
+		/// PickablesInFields) - when that was, the city's fields or the village's plots they were looked for in, and every
+		/// pickable looked at in those so far, with null for one outside them, so only new ones are placed again
+		/// </summary>
+		private class FieldPickables
+		{
+			public float ListedAt = -1f;
+			public object Fields;
+			public readonly List<FieldPickable> Inside = new List<FieldPickable>();
+			public readonly Dictionary<Pickable, FieldPickable> Known = new Dictionary<Pickable, FieldPickable>();
+		}
+
+		/// <summary>
+		/// The pickables in each village's fields, by its generator's ZDO
+		/// </summary>
+		private static readonly Dictionary<ZDOID, FieldPickables> fieldPickables = new Dictionary<ZDOID, FieldPickables>();
+
+		/// <summary>
+		/// How many pickables a village's list knows, past twice those loaded, before it forgets them all, as those gone
+		/// are never taken out one by one
+		/// </summary>
+		private const int KnownPickablesSpare = 256;
+
+		/// <summary>
+		/// Lists the pickables in the village's fields for all its vikings to look through, listed again whenever the
+		/// loaded pickables are (see ListLoaded) - some may have been picked or destroyed since, so each is checked before
+		/// it's used (see Harvests)
+		/// </summary>
+		/// <param name="rules">What decides what the viking harvests, for the village's fields</param>
+		/// <returns>The pickables, not to be changed</returns>
+		private List<FieldPickable> PickablesInFields(HarvestRules rules)
+		{
+			List<Pickable> loaded = LoadedPickables();
+			object fields = (rules.City ? (object)rules.Fields : rules.Look.Plots);
+			if (!fieldPickables.TryGetValue(village.Zdo.m_uid, out FieldPickables list))
+			{
+				list = new FieldPickables();
+				fieldPickables[village.Zdo.m_uid] = list;
+			}
+			if (list.ListedAt == loadedListedAt && ReferenceEquals(list.Fields, fields))
+			{
+				return(list.Inside);
+			}
+			long start = PerfLog.Start();
+			if (!ReferenceEquals(list.Fields, fields) || list.Known.Count > loaded.Count * 2 + KnownPickablesSpare)
+			{
+				list.Known.Clear();
+			}
+			list.ListedAt = loadedListedAt;
+			list.Fields = fields;
+			list.Inside.Clear();
+			foreach (Pickable pickable in loaded)
+			{
+				if (pickable == null)
+				{
+					continue;
+				}
+				if (!list.Known.TryGetValue(pickable, out FieldPickable crop))
+				{
+					crop = PlaceInFields(rules, pickable);
+					list.Known[pickable] = crop;
+				}
+				if (crop != null)
+				{
+					list.Inside.Add(crop);
+				}
+			}
+			PerfLog.End(PerfLog.FindGroup, "fields: list the pickables in them", start);
+			return(list.Inside);
+		}
+
+		/// <summary>
+		/// Works out where in the village's fields a pickable stands
+		/// </summary>
+		/// <param name="rules">What decides what the viking harvests, for the village's fields</param>
+		/// <param name="pickable">The pickable</param>
+		/// <returns>The pickable with its place, or null when it's outside the fields or gives nothing</returns>
+		private FieldPickable PlaceInFields(HarvestRules rules, Pickable pickable)
+		{
+			if (pickable == null || pickable.m_nview == null || pickable.m_itemPrefab == null)
+			{
+				return(null);
+			}
+			Vector3 point = pickable.transform.position;
+			int quarter = -1;
+			string crop = (rules.City ? CityFields.CropAt(rules.Fields, point, out quarter) : null);
+			if (rules.City ? quarter < 0 : !InFields(rules.Look, point, false))
+			{
+				return(null);
+			}
+			return(new FieldPickable { Pickable = pickable, View = pickable.m_nview, Point = point, Gives = PrefabNames.Of(pickable.m_itemPrefab), Crop = crop, Quarter = quarter, Farm = FarmOf(point) });
 		}
 
 		/// <summary>
@@ -1201,31 +1308,34 @@ namespace VikingVillages
 		/// only its onions and barley (see FestivalLeaves)
 		/// </summary>
 		/// <param name="rules">What decides it (see RulesForHarvest)</param>
-		/// <param name="pickable">The pickable</param>
+		/// <param name="crop">The pickable, with its place in the fields (see PlaceInFields), or null for one outside
+		/// them</param>
 		/// <param name="gives">Set to what picking it gives, or null when it doesn't harvest it</param>
 		/// <returns>True when it does</returns>
-		private bool Harvests(HarvestRules rules, Pickable pickable, out ItemDrop.ItemData gives)
+		private bool Harvests(HarvestRules rules, FieldPickable crop, out ItemDrop.ItemData gives)
 		{
 			gives = null;
-			ZNetView view = ((pickable != null) ? pickable.m_nview : null);
-			if (view == null || !view.IsValid() || pickable.m_itemPrefab == null || !CityFieldWork.Takes(rules.Part, PrefabNames.Of(pickable.m_itemPrefab)) || !pickable.CanBePicked())
+			if (crop == null || !CityFieldWork.Takes(rules.Part, crop.Gives))
 			{
 				return(false);
 			}
 			// A city harvests only the quarter of its fields that's ready today, and while it's low on food, the barley
 			// beside it (see CityFields)
-			Vector3 point = view.transform.position;
-			if (rules.City ? (!CityFields.HarvestedAt(rules.Fields, point, rules.Ready, rules.FoodLow) || FestivalLeaves(point)) : !InFields(rules.Look, point, false))
+			if (rules.City && (!CityFields.HarvestedToday(crop.Crop, crop.Quarter, rules.Ready, rules.FoodLow) || (FestivalCropsOnly() && !CityFestival.WorksCrop(crop.Crop))))
 			{
 				return(false);
 			}
-			ItemDrop.ItemData item = GivesWithRoom(rules, pickable);
-			if (item == null)
+			if (crop.Pickable == null || crop.View == null || !crop.View.IsValid() || !crop.Pickable.CanBePicked())
 			{
 				return(false);
 			}
-			ZDOID id = view.GetZDO().m_uid;
-			if (Avoided(id) || HeldByOther(id))
+			ZDOID id = crop.View.GetZDO().m_uid;
+			if (Avoided(id))
+			{
+				return(false);
+			}
+			ItemDrop.ItemData item = GivesWithRoom(rules, crop.Pickable);
+			if (item == null || HeldByOther(id))
 			{
 				return(false);
 			}
@@ -1544,19 +1654,15 @@ namespace VikingVillages
 				HarvestRules rules = life.RulesForHarvest(look);
 				if (rules != null)
 				{
-					foreach (Pickable pickable in LoadedPickables())
+					foreach (FieldPickable crop in life.PickablesInFields(rules))
 					{
-						if (pickable == null || pickable.m_nview == null)
+						if ((farm >= 0 && crop.Farm != farm) || !life.Harvests(rules, crop, out ItemDrop.ItemData _))
 						{
 							continue;
 						}
-						if (!life.Harvests(rules, pickable, out ItemDrop.ItemData _) || !life.OnFarm(pickable.transform.position, farm))
-						{
-							continue;
-						}
-						wantsScythe |= pickable.m_harvestable;
-						AddHeld(gives, PrefabNames.Of(pickable.m_itemPrefab), ForageAmount(pickable));
-						if (!life.ReplantSpot(look, pickable.transform.position, out FarmPlots.Spot spot))
+						wantsScythe |= crop.Pickable.m_harvestable;
+						AddHeld(gives, crop.Gives, ForageAmount(crop.Pickable));
+						if (!life.ReplantSpot(look, crop.Point, out FarmPlots.Spot spot))
 						{
 							continue;
 						}
@@ -2451,7 +2557,7 @@ namespace VikingVillages
 							continue;
 						}
 						reached |= (pickable == harvest);
-						if (rules != null && life.Harvests(rules, pickable, out ItemDrop.ItemData gives))
+						if (rules != null && life.Harvests(rules, life.PlaceInFields(rules, pickable), out ItemDrop.ItemData gives))
 						{
 							Vector3 at = pickable.transform.position;
 							int got = life.Pick(pickable, gives);
