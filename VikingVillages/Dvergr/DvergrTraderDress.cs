@@ -122,9 +122,9 @@ namespace VikingVillages
 		};
 
 		/// <summary>
-		/// Each dress's material, made from Hildir's the first time a trader wears it, by the dress's place in Dresses
+		/// Each recolored material, made from the game's the first time it's worn, by the name of the game's and the color
 		/// </summary>
-		private static readonly Dictionary<int, Material> Made = new Dictionary<int, Material>();
+		private static readonly Dictionary<string, Material> Made = new Dictionary<string, Material>();
 
 		/// <summary>
 		/// Puts a trader's dress on Hildir's model, swapping her material on every renderer of the model for the dress's
@@ -137,20 +137,41 @@ namespace VikingVillages
 			{
 				return;
 			}
-			int dress = Pick(Roll(zdo.m_uid.UserID, zdo.m_uid.ID));
-			if (Dresses[dress].Hildirs)
+			Apply(model, Pick(Roll(zdo.m_uid.UserID, zdo.m_uid.ID)));
+		}
+
+		/// <summary>
+		/// Puts a dress on Hildir's model
+		/// </summary>
+		/// <param name="model">The copy of Hildir's model</param>
+		/// <param name="index">The dress, by its place in Dresses</param>
+		public static void Apply(GameObject model, int index)
+		{
+			Dress dress = Dresses[Mathf.Clamp(index, 0, Dresses.Length - 1)];
+			if (!dress.Hildirs)
 			{
-				return;
+				Swap(model, MaterialName, dress.Name, (Color32[] pixels, int width, int height) => RecolorPixels(pixels, width, height, dress));
 			}
+		}
+
+		/// <summary>
+		/// Swaps one of the game's materials on every renderer of a model for a recolored copy
+		/// </summary>
+		/// <param name="model">The model</param>
+		/// <param name="materialName">The game's material's name</param>
+		/// <param name="color">The color's name</param>
+		/// <param name="recolor">Recolors its texture's pixels in place, given them and its width and height</param>
+		internal static void Swap(GameObject model, string materialName, string color, System.Action<Color32[], int, int> recolor)
+		{
 			foreach (Renderer renderer in model.GetComponentsInChildren<Renderer>(true))
 			{
 				Material[] materials = renderer.sharedMaterials;
 				bool changed = false;
 				for (int i = 0; i < materials.Length; i++)
 				{
-					if (materials[i] != null && materials[i].name.StartsWith(MaterialName))
+					if (materials[i] != null && materials[i].name.StartsWith(materialName))
 					{
-						Material made = MaterialFor(materials[i], dress);
+						Material made = MaterialFor(materials[i], materialName, color, recolor);
 						if (made != null)
 						{
 							materials[i] = made;
@@ -166,38 +187,42 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Gets a dress's material, making it from Hildir's the first time it's asked for
+		/// Gets a recolored material, making it from the game's the first time it's asked for
 		/// </summary>
-		/// <param name="hildirs">Hildir's material</param>
-		/// <param name="dress">The dress, by its place in Dresses</param>
-		/// <returns>The material, or null when Hildir's texture couldn't be read</returns>
-		private static Material MaterialFor(Material hildirs, int dress)
+		/// <param name="own">The game's material</param>
+		/// <param name="materialName">Its name</param>
+		/// <param name="color">The color's name</param>
+		/// <param name="recolor">Recolors its texture's pixels in place, given them and its width and height</param>
+		/// <returns>The material, or null when the game's texture couldn't be read</returns>
+		private static Material MaterialFor(Material own, string materialName, string color, System.Action<Color32[], int, int> recolor)
 		{
-			if (Made.TryGetValue(dress, out Material made) && made != null)
+			string name = materialName + " (" + color + ")";
+			if (Made.TryGetValue(name, out Material made) && made != null)
 			{
 				return(made);
 			}
-			Texture source = hildirs.GetTexture(MainTexture);
-			Texture2D recolored = ((source != null) ? Recolor(source, Dresses[dress]) : null);
+			Texture source = own.GetTexture(MainTexture);
+			Texture2D recolored = ((source != null) ? Recolor(source, color, recolor) : null);
 			if (recolored == null)
 			{
-				Plugin.Log.LogWarning("Couldn't read Hildir's texture for a Dvergr trader's " + Dresses[dress].Name + " dress - it wears Hildir's red");
+				Plugin.Log.LogWarning("Couldn't read the texture of " + materialName + " to make it " + color + " - it keeps its own color");
 				return(null);
 			}
-			made = new Material(hildirs);
-			made.name = MaterialName + " (" + Dresses[dress].Name + ")";
+			made = new Material(own);
+			made.name = name;
 			made.SetTexture(MainTexture, recolored);
-			Made[dress] = made;
+			Made[name] = made;
 			return(made);
 		}
 
 		/// <summary>
-		/// Copies Hildir's texture with a dress's colors - drawing it into a render texture and reading that back
+		/// Copies a texture in another color - drawing it into a render texture and reading that back
 		/// </summary>
-		/// <param name="source">Hildir's texture</param>
-		/// <param name="dress">The dress</param>
+		/// <param name="source">The texture</param>
+		/// <param name="color">The color's name</param>
+		/// <param name="recolor">Recolors its pixels in place, given them and its width and height</param>
 		/// <returns>The copy, or null when it couldn't be read</returns>
-		private static Texture2D Recolor(Texture source, Dress dress)
+		private static Texture2D Recolor(Texture source, string color, System.Action<Color32[], int, int> recolor)
 		{
 			int width = source.width;
 			int height = source.height;
@@ -214,12 +239,12 @@ namespace VikingVillages
 			RenderTexture.active = before;
 			RenderTexture.ReleaseTemporary(target);
 			Color32[] pixels = copy.GetPixels32();
-			RecolorPixels(pixels, width, height, dress);
+			recolor(pixels, width, height);
 			copy.SetPixels32(pixels);
 			copy.filterMode = source.filterMode;
 			copy.wrapMode = source.wrapMode;
 			copy.anisoLevel = source.anisoLevel;
-			copy.name = source.name + " (" + dress.Name + ")";
+			copy.name = source.name + " (" + color + ")";
 			copy.Apply(true, true);
 			return(copy);
 		}
@@ -494,21 +519,32 @@ namespace VikingVillages
 		/// <returns>The dress, by its place in Dresses</returns>
 		internal static int Pick(float roll)
 		{
+			return(PickWeighted(System.Array.ConvertAll(Dresses, (Dress dress) => dress.Weight), roll));
+		}
+
+		/// <summary>
+		/// Picks one of several by a roll, each as likely as its weight against the others'
+		/// </summary>
+		/// <param name="weights">The weights</param>
+		/// <param name="roll">A number from 0 to 1</param>
+		/// <returns>The one picked, by its place in the weights</returns>
+		internal static int PickWeighted(float[] weights, float roll)
+		{
 			float total = 0f;
-			foreach (Dress dress in Dresses)
+			foreach (float weight in weights)
 			{
-				total += dress.Weight;
+				total += weight;
 			}
 			float at = Mathf.Clamp01(roll) * total;
-			for (int i = 0; i < Dresses.Length; i++)
+			for (int i = 0; i < weights.Length; i++)
 			{
-				at -= Dresses[i].Weight;
+				at -= weights[i];
 				if (at < 0f)
 				{
 					return(i);
 				}
 			}
-			return(Dresses.Length - 1);
+			return(weights.Length - 1);
 		}
 
 		/// <summary>

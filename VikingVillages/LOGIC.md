@@ -1238,6 +1238,17 @@ PC Dvergr live as PC Vikings do, in a Dvergr rogue's body. They join a village, 
 - They have a Dvergr's name, and are a man or a woman as likely
 - With Zombie Apocalypse, they rise as a zombie Dvergr
 
+### NPC Dvergr
+
+NPC Dvergr are the Dvergr's peaceful villagers. They live and work as NPC Vikings do, keeping out of fights and seeing to the chores. They're meant for the Mistlands' cities, and until those are built only the console makes one (see [COMMANDS.md](COMMANDS.md)). They're like [PC Dvergr](#pc-dvergr) in their health, eating, sleeping, lines and what they drop, with these differences:
+
+- A man looks like Haldor without his pipe, and a woman like Hildir
+- Half the men wear Haldor's plaid, and the rest a robe in blue, green, purple, red or ochre. Half the women wear Hildir's red dress, and the rest one in blue, green, purple, ochre or charcoal
+- Their only weapon is an NPC Viking's knife of their biome
+- They also start with a hammer, a little food, a healing mead, and a wisp light in the Mistlands
+- They run inside from danger, and fight back only when they're caught
+- They don't guard, hunt or go on quests that fight
+
 ## Dvergr Vikings
 
 Some Vikings have taken work with the Dvergr in the Mistlands and the Ashlands. A Dvergr Viking is a Viking in the Dvergr's pay, who keeps to their outposts and patrols and never joins a village. One hired in the Ashlands - at the Dvergr's tower in the ruins there, or with an Ashlands Dvergr patrol - is a Viking of the Ashlands, and one hired anywhere else a Viking of the Mistlands, and they come with the Dvergr envoys to villages of each (see [EVENTS.md](EVENTS.md#dvergr-envoy)).

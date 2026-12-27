@@ -7,12 +7,12 @@ namespace VikingVillages
 	internal class PCDvergrBody : PCVikingBody
 	{
 		/// <summary>
-		/// Decides what a new one looks like as it wakes, before anything reads it (see PCDvergr.Make)
+		/// Decides what a new one looks like as it wakes, before anything reads it (see PCDvergr.MakeIfNew)
 		/// </summary>
 		public override void Awake()
 		{
 			base.Awake();
-			PCDvergr.MakeIfNew(m_nview);
+			PCDvergr.MakeIfNew(m_nview, false);
 		}
 
 		/// <summary>

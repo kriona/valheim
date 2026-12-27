@@ -8,7 +8,7 @@ This compares every kind of Viking and Dvergr across Viking Villages and Zombie 
 - **Zombie Vikings** are the dead
 - **Game Dvergr** are the game's own rogues and mages
 - **PC Dvergr** will live in the Mistlands' cities. Until those are built, they only visit villages and cities
-- **NPC Dvergr** will live there too. They're still being planned, so a blank cell is one to decide
+- **NPC Dvergr** will live there too, as its peaceful villagers
 
 A guest is one who visits a village or city as an envoy, a traveler or a trader.
 
@@ -29,8 +29,8 @@ A guest is one who visits a village or city as an envoy, a traveler or a trader.
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | From | Viking Villages | Viking Villages | Viking Villages | Zombie Apocalypse | The game | Viking Villages | Viking Villages |
 | Where they're found | Villages, and the road between them | Villages, and the road between them | The Dvergr's outposts, patrols and envoys | In the world, by biome and time of day | The Mistlands and the Ashlands | Mistlands cities, and villages and cities as travelers, envoys and traders' guards | Mistlands cities, and villages and cities as traders |
-| Console command | `spawn Viking` | `spawn NPCViking` | `spawn DvergrViking` | `spawn ZombieViking` | `spawn Dverger` | `spawn PCDvergr` | |
-| Biome of their gear and stats | Their village's | Their village's | The Mistlands, or the Ashlands for those hired there | Where they spawn | Their own | The Mistlands, or the Ashlands for those from there | |
+| Console command | `spawn Viking` | `spawn NPCViking` | `spawn DvergrViking` | `spawn ZombieViking` | `spawn Dverger` | `spawn PCDvergr` | `spawn NPCDvergr` |
+| Biome of their gear and stats | Their village's | Their village's | The Mistlands, or the Ashlands for those hired there | Where they spawn | Their own | The Mistlands, or the Ashlands for those from there | The Mistlands, or the Ashlands for those from there |
 
 - **PC Vikings** are in the Meadows' farms and in villages of their own. Now and then one from a harder biome visits a village for the night as a traveler (see [EVENTS.md](EVENTS.md#traveling-viking))
 - **NPC Vikings** are one in every five of a village's Vikings - its 5th, 10th and so on
@@ -41,7 +41,7 @@ A guest is one who visits a village or city as an envoy, a traveler or a trader.
 
 | | PC Viking | NPC Viking | Dvergr Viking | Zombie Viking | Game Dvergr | PC Dvergr | NPC Dvergr |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| Set health, whatever they eat | ❌ | ❌ | ✅ By biome and stars | ✅ By biome and stars | ✅ 350, or 1,000 in the Ashlands | ✅ 350, or 1,000 from the Ashlands | ✅ |
+| Set health, whatever they eat | ❌ | ❌ | ✅ By biome and stars | ✅ By biome and stars | ✅ 350, or 1,000 in the Ashlands | ✅ 350, or 1,000 from the Ashlands | ✅ 350, or 1,000 from the Ashlands |
 | Max health comes from food | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
 | Heals slowly without food - all their health in an hour | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
 | Can be starred | ❌ | ❌ | ✅ 1 star | ✅ Up to 2 stars | ✅ | ❌ | ❌ |

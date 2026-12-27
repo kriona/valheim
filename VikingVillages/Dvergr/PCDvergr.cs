@@ -5,20 +5,30 @@ using UnityEngine;
 namespace VikingVillages
 {
 	/// <summary>
-	/// The PC Dvergr, who live, work and fight as PC vikings do in a Dvergr's body (see PCDvergrBody and PCDvergrLook),
-	/// with their own words (see VillageDvergrSpeech) - how each one looks, and what they start with
+	/// The PC and NPC Dvergr, who live and work as PC and NPC vikings do in a Dvergr's body (see PCDvergrBody,
+	/// NPCDvergrBody and PCDvergrLook), with their own words (see VillageDvergrSpeech) - how each one looks, and what they
+	/// start with
 	/// </summary>
 	internal static class PCDvergr
 	{
 		/// <summary>
-		/// On a PC Dvergr, and on its corpse, whether it's a man or a woman, by the values below - missing on anyone else
+		/// On a PC or NPC Dvergr, and on its corpse, how it looks, by the values below - missing on anyone else. A PC
+		/// Dvergr is a rogue, a man or a woman, and an NPC Dvergr a man in Haldor's model or a woman in Hildir's
 		/// </summary>
 		public static readonly int Key = "kriona.VikingVillages.pcDvergr".GetStableHashCode();
 		internal const int Man = 1;
 		internal const int Woman = 2;
+		internal const int Haldor = 3;
+		internal const int Hildir = 4;
 
 		/// <summary>
-		/// A PC Dvergr's health, as much as the game's Dvergr have, by whether it's from the Ashlands
+		/// On an NPC Dvergr, and on its corpse, the color of its robe or dress, by its place in HaldorRobe.Robes or
+		/// DvergrTraderDress.Dresses
+		/// </summary>
+		public static readonly int ColorKey = "kriona.VikingVillages.npcDvergrColor".GetStableHashCode();
+
+		/// <summary>
+		/// A PC or NPC Dvergr's health, as much as the game's Dvergr have, by whether it's from the Ashlands
 		/// </summary>
 		internal const float Health = 350f;
 		internal const float AshlandsHealth = 1000f;
@@ -76,11 +86,12 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Decides what a new PC Dvergr looks like, a man or a woman as likely, and gives it a Dvergr's name, on the client
-		/// that just made it - one already decided is left as it is
+		/// Decides what a new PC or NPC Dvergr looks like, a man or a woman as likely, and gives it a Dvergr's name, on the
+		/// client that just made it - one already decided is left as it is
 		/// </summary>
 		/// <param name="view">Its net view, or one with no ZDO for its prefab</param>
-		public static void MakeIfNew(ZNetView view)
+		/// <param name="npc">Whether it's an NPC Dvergr</param>
+		public static void MakeIfNew(ZNetView view, bool npc)
 		{
 			ZDO zdo = ((view != null) ? view.GetZDO() : null);
 			if (zdo == null || !view.IsOwner() || HasLook(zdo))
@@ -88,8 +99,27 @@ namespace VikingVillages
 				return;
 			}
 			bool woman = (Random.value < 0.5f);
-			zdo.Set(Key, (woman ? Woman : Man));
+			zdo.Set(Key, MarkFor(woman, npc));
+			if (npc)
+			{
+				zdo.Set(ColorKey, (woman ? DvergrTraderDress.Pick(Random.value) : HaldorRobe.Pick(Random.value)));
+			}
 			VikingNames.Preset(zdo, DvergrNames.Pick((woman ? DvergrNames.WomenNames : DvergrNames.Names), TakenNames(), Random.value));
+		}
+
+		/// <summary>
+		/// Gets the look a PC or NPC Dvergr is marked with (see Key)
+		/// </summary>
+		/// <param name="woman">Whether it's a woman</param>
+		/// <param name="npc">Whether it's an NPC Dvergr</param>
+		/// <returns>The mark</returns>
+		internal static int MarkFor(bool woman, bool npc)
+		{
+			if (npc)
+			{
+				return(woman ? Hildir : Haldor);
+			}
+			return(woman ? Woman : Man);
 		}
 
 		/// <summary>
@@ -131,21 +161,21 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Gets the player's model a PC Dvergr is rolled with, which its voice goes by
+		/// Gets the player's model a PC or NPC Dvergr is rolled with, which its voice goes by
 		/// </summary>
 		/// <param name="mark">What Key holds</param>
-		/// <returns>1 for a woman, 0 for a man, or -1 for anyone who isn't a PC Dvergr</returns>
+		/// <returns>1 for a woman, 0 for a man, or -1 for anyone who isn't a PC or NPC Dvergr</returns>
 		internal static int ModelOf(int mark)
 		{
-			if (mark == Woman)
+			if (mark == Woman || mark == Hildir)
 			{
 				return(1);
 			}
-			return((mark == Man) ? 0 : -1);
+			return((mark == Man || mark == Haldor) ? 0 : -1);
 		}
 
 		/// <summary>
-		/// Gives a PC Dvergr's corpse its look, marked in the corpse's ZDO so every client's has it
+		/// Gives a PC or NPC Dvergr's corpse its look, marked in the corpse's ZDO so every client's has it
 		/// </summary>
 		/// <param name="dying">The viking</param>
 		/// <param name="ragdoll">Its corpse, just made by this client</param>
@@ -158,6 +188,7 @@ namespace VikingVillages
 				return;
 			}
 			corpse.Set(Key, zdo.GetInt(Key, 0));
+			corpse.Set(ColorKey, zdo.GetInt(ColorKey, 0));
 			PCDvergrLook.Attach(ragdoll.gameObject);
 		}
 	}

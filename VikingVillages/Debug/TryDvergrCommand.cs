@@ -4,8 +4,8 @@ using UnityEngine;
 namespace VikingVillages
 {
 	/// <summary>
-	/// The vv_trydvergr console command, for seeing how a PC Dvergr looks at each thing the vikings do (see PCDvergrLook) -
-	/// has the PC Dvergr nearest the player do one over and over, until it's told to stop
+	/// The vv_trydvergr console command, for seeing how a PC or NPC Dvergr looks at each thing the vikings do (see
+	/// PCDvergrLook) - has the one nearest the player do one over and over, until it's told to stop
 	/// </summary>
 	internal static class TryDvergrCommand
 	{
@@ -16,7 +16,7 @@ namespace VikingVillages
 		private const string StopWord = "stop";
 
 		/// <summary>
-		/// How far from the player the PC Dvergr, the chair and the bed are looked for, and how far it walks, runs or swims
+		/// How far from the player the Dvergr, the chair and the bed are looked for, and how far it walks, runs or swims
 		/// the way the player looks before turning back, in meters
 		/// </summary>
 		private const float Reach = 30f;
@@ -27,7 +27,7 @@ namespace VikingVillages
 		/// </summary>
 		public static void Register()
 		{
-			new Terminal.ConsoleCommand(Command, "<" + string.Join("|", Words()) + "> - has the PC Dvergr nearest you do it over and over, until " + StopWord + " - spawn one with vv_spawnviking mistlands dvergr", Run, isCheat: true, optionsFetcher: Words);
+			new Terminal.ConsoleCommand(Command, "<" + string.Join("|", Words()) + "> - has the PC or NPC Dvergr nearest you do it over and over, until " + StopWord + " - spawn one with vv_spawnviking mistlands [npc] dvergr", Run, isCheat: true, optionsFetcher: Words);
 		}
 
 		/// <summary>
@@ -85,7 +85,7 @@ namespace VikingVillages
 			VillageLife life = NearestDvergr(player);
 			if (life == null)
 			{
-				args.Context.AddString("No PC Dvergr within " + Reach.ToString("F0") + " meters - spawn one with vv_spawnviking mistlands dvergr");
+				args.Context.AddString("No PC or NPC Dvergr within " + Reach.ToString("F0") + " meters - spawn one with vv_spawnviking mistlands [npc] dvergr");
 				return;
 			}
 			bool seated = (what == TryOut.Sit || what == TryOut.Sleep);
@@ -103,7 +103,7 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Finds the PC Dvergr nearest the player, within Reach
+		/// Finds the PC or NPC Dvergr nearest the player, within Reach
 		/// </summary>
 		/// <param name="player">The player</param>
 		/// <returns>The nearest, or null when there's none</returns>

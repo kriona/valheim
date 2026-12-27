@@ -152,7 +152,48 @@ namespace VikingVillages.Tests
 		{
 			Assert.Equal(1, PCDvergr.ModelOf(PCDvergr.Woman));
 			Assert.Equal(0, PCDvergr.ModelOf(PCDvergr.Man));
+			Assert.Equal(1, PCDvergr.ModelOf(PCDvergr.Hildir));
+			Assert.Equal(0, PCDvergr.ModelOf(PCDvergr.Haldor));
 			Assert.Equal(-1, PCDvergr.ModelOf(0));
+		}
+
+		[Theory]
+		[InlineData(false)]
+		[InlineData(true)]
+		public void MarksAWomanAsAWomanAndAManAsAMan(bool npc)
+		{
+			Assert.Equal(1, PCDvergr.ModelOf(PCDvergr.MarkFor(true, npc)));
+			Assert.Equal(0, PCDvergr.ModelOf(PCDvergr.MarkFor(false, npc)));
+		}
+
+		[Fact]
+		public void AnNPCDvergrWearsHaldorsOrHildirsModel()
+		{
+			Assert.Equal("Haldor", PCDvergrModel.For(PCDvergr.MarkFor(false, true)).Prefab);
+			Assert.Equal("Hildir", PCDvergrModel.For(PCDvergr.MarkFor(true, true)).Prefab);
+			Assert.Equal("Dverger", PCDvergrModel.For(PCDvergr.MarkFor(false, false)).Prefab);
+			Assert.Equal("Dverger", PCDvergrModel.For(PCDvergr.MarkFor(true, false)).Prefab);
+		}
+
+		[Fact]
+		public void NamesEachOfHaldorsBonesAsADvergrs()
+		{
+			PCDvergrModel haldor = PCDvergrModel.For(PCDvergr.Haldor);
+			HashSet<string> follows = new HashSet<string>(PCDvergrBones.Pairs().Select((PCDvergrBones.Pair pair) => pair.Dvergr));
+			Assert.All(haldor.Bones.Values, (string name) => Assert.Contains(name, follows));
+			Assert.Equal(haldor.Bones.Count, haldor.Bones.Values.Distinct().Count());
+			// All but the neck he doesn't have and the jaw his beard hangs from
+			Assert.Equal(follows.Count - 2, haldor.Bones.Count);
+			Assert.Equal("l.hand", haldor.DvergrName("Wrist.l"));
+			Assert.Equal("r.little2", haldor.DvergrName("Pinky2.r"));
+			Assert.Equal("CapeCenter1", haldor.DvergrName("CapeCenter1"));
+			Assert.Equal("Hip", PCDvergrModel.For(PCDvergr.Hildir).DvergrName("Hip"));
+		}
+
+		[Fact]
+		public void TurnsAModelHalfAround()
+		{
+			AssertNear(new Vector3(-1f, 2f, -3f), PCDvergrBones.HalfTurn * new Vector3(1f, 2f, 3f));
 		}
 
 		[Theory]

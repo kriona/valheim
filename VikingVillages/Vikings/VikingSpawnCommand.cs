@@ -53,13 +53,13 @@ namespace VikingVillages
 		/// </summary>
 		public static void Register()
 		{
-			new Terminal.ConsoleCommand(Command, "<biome> [amount] [" + NPCWord + "|" + DvergrWord + "] [" + StillWord + "] - spawns PC vikings of a biome in front of you, NPC vikings with " + NPCWord + " or PC Dvergr with " + DvergrWord + ", who stay where they are with " + StillWord + " - meadows, blackforest, swamp, mountains, plains, mistlands, ashlands or deepnorth", Run, isCheat: true, optionsFetcher: Options);
+			new Terminal.ConsoleCommand(Command, "<biome> [amount] [" + NPCWord + "] [" + DvergrWord + "] [" + StillWord + "] - spawns PC vikings of a biome in front of you, NPC vikings with " + NPCWord + ", PC Dvergr with " + DvergrWord + " or NPC Dvergr with both, who stay where they are with " + StillWord + " - meadows, blackforest, swamp, mountains, plains, mistlands, ashlands or deepnorth", Run, isCheat: true, optionsFetcher: Options);
 		}
 
 		/// <summary>
 		/// Lists what the command can be given, for the console to complete
 		/// </summary>
-		/// <returns>The biomes' words and the words for NPC vikings, PC Dvergr and those who stand still</returns>
+		/// <returns>The biomes' words and the words for NPCs, Dvergr and those who stand still</returns>
 		private static List<string> Options()
 		{
 			List<string> options = new List<string> { "meadows", "blackforest", "swamp", "mountains", "plains", "mistlands", "ashlands", "deepnorth" };
@@ -132,12 +132,12 @@ namespace VikingVillages
 					biome = ParseBiome(args[i]);
 				}
 			}
-			if (biome == Heightmap.Biome.None || (npc && dvergr))
+			if (biome == Heightmap.Biome.None)
 			{
-				args.Context.AddString("Usage: " + Command + " <meadows|blackforest|swamp|mountains|plains|mistlands|ashlands|deepnorth> [amount] [" + NPCWord + "|" + DvergrWord + "] [" + StillWord + "]");
+				args.Context.AddString("Usage: " + Command + " <meadows|blackforest|swamp|mountains|plains|mistlands|ashlands|deepnorth> [amount] [" + NPCWord + "] [" + DvergrWord + "] [" + StillWord + "]");
 				return;
 			}
-			GameObject prefab = ZNetScene.instance.GetPrefab((dvergr ? VikingCore.PCDvergrPrefabHash : (npc ? VikingCore.NPCPrefabHash : VikingCore.PCPrefabHash)));
+			GameObject prefab = ZNetScene.instance.GetPrefab(PrefabFor(npc, dvergr));
 			if (prefab == null)
 			{
 				args.Context.AddString("Couldn't find the viking's prefab");
@@ -157,9 +157,24 @@ namespace VikingVillages
 					}
 				}
 			}
-			string message = "Spawned " + amount + " " + VikingGear.Get(index).Biome + " " + (dvergr ? "PC Dvergr" : (npc ? "NPC" : "PC") + " viking" + ((amount == 1) ? "" : "s")) + (still ? ", standing still" : "");
+			string message = "Spawned " + amount + " " + VikingGear.Get(index).Biome + " " + (npc ? "NPC" : "PC") + (dvergr ? " Dvergr" : " viking" + ((amount == 1) ? "" : "s")) + (still ? ", standing still" : "");
 			Plugin.Log.LogInfo(message);
 			args.Context.AddString(message);
+		}
+
+		/// <summary>
+		/// Gets the prefab of the kind asked for
+		/// </summary>
+		/// <param name="npc">Whether an NPC was asked for</param>
+		/// <param name="dvergr">Whether a Dvergr was asked for</param>
+		/// <returns>The prefab's hash</returns>
+		internal static int PrefabFor(bool npc, bool dvergr)
+		{
+			if (dvergr)
+			{
+				return(npc ? VikingCore.NPCDvergrPrefabHash : VikingCore.PCDvergrPrefabHash);
+			}
+			return(npc ? VikingCore.NPCPrefabHash : VikingCore.PCPrefabHash);
 		}
 
 		/// <summary>

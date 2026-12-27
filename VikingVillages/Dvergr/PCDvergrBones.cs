@@ -27,6 +27,11 @@ namespace VikingVillages
 		internal const string DvergrHip = "hip";
 
 		/// <summary>
+		/// The turn from facing backward to facing ahead, half around
+		/// </summary>
+		internal static readonly Quaternion HalfTurn = new Quaternion(0f, 1f, 0f, 0f);
+
+		/// <summary>
 		/// The most the hips are moved up or down to set the feet on the ground, in meters
 		/// </summary>
 		internal const float MostFootShift = 0.15f;
