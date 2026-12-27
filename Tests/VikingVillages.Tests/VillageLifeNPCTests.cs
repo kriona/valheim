@@ -5,8 +5,8 @@ namespace VikingVillages.Tests
 {
 	/// <summary>
 	/// Tests the rules an NPC viking's village life goes by - how long a PC viking leaves a chore to an NPC viking,
-	/// when an NPC viking running from an enemy is caught, which house a viking shelters in, what keeps one woken by
-	/// danger up, and which enemies keep NPC and PC vikings off work near them
+	/// when an NPC viking running from an enemy is caught, which house a viking shelters in and until when, what keeps
+	/// one woken by danger up, and which enemies keep NPC and PC vikings off work near them
 	/// </summary>
 	public class VillageLifeNPCTests
 	{
@@ -135,6 +135,20 @@ namespace VikingVillages.Tests
 		public void KeepsUpOnlyForDanger(bool city, bool insideWalls, bool threat, bool expected)
 		{
 			Assert.Equal(expected, VillageLife.KeepsUp(city, insideWalls, threat));
+		}
+
+		/// <summary>
+		/// Checks that an NPC viking shelters on while there's danger, and until ShelterLinger seconds after the last of it
+		/// </summary>
+		[Fact]
+		public void SheltersUntilTheDangerHasPassed()
+		{
+			float until = VillageLife.ShelterEnd(true, 0f, 100f);
+			Assert.Equal(100f + VillageLife.ShelterLinger, until, 3);
+			until = VillageLife.ShelterEnd(true, until, 110f);
+			Assert.Equal(110f + VillageLife.ShelterLinger, until, 3);
+			until = VillageLife.ShelterEnd(false, until, 115f);
+			Assert.Equal(110f + VillageLife.ShelterLinger, until, 3);
 		}
 
 		/// <summary>

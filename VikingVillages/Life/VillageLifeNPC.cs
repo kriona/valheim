@@ -64,6 +64,12 @@ namespace VikingVillages
 		internal const float PunchTime = 3f;
 
 		/// <summary>
+		/// How often a sheltering NPC viking that's after no enemy looks for a threat in its village, in seconds (see
+		/// UpdateShelterThreat)
+		/// </summary>
+		private const float ShelterCheckInterval = 1f;
+
+		/// <summary>
 		/// How near an enemy has to be to an NPC viking that can't get away for it to fight back, in meters
 		/// </summary>
 		private const float StuckFightRange = 4f;
@@ -92,6 +98,13 @@ namespace VikingVillages
 		private float escapeSince;
 		private float escapeFrom;
 		private float corneredUntil;
+
+		/// <summary>
+		/// When a sheltering NPC viking next looks for a threat in its village, in Time.time seconds, and whether one has
+		/// kept it inside since it started sheltering, so that's written to the test log once (see UpdateShelterThreat)
+		/// </summary>
+		private float nextShelterCheck;
+		private bool shelterHeld;
 
 		/// <summary>
 		/// What a sheltering viking does with its AI's update (see MoveToShelter)
@@ -298,8 +311,9 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Finds a hostile creature within WokenReach of the village that keeps an NPC viking woken by danger up (see
-		/// KeepsUp) - in a city one inside its walls that fights back (see FightsBack), and elsewhere one that's a threat
-		/// the way it is for a PC viking (see IsThreat)
+		/// KeepsUp), or a sheltering one inside (see UpdateShelterThreat) - in a city one inside its walls that fights back
+		/// (see FightsBack), and elsewhere one that's a threat the way it is for a PC viking (see IsThreat) - but never the
+		/// village's livestock (see Threatens)
 		/// </summary>
 		/// <returns>The creature, or null when there's none</returns>
 		private Character FindWokenThreat()
@@ -307,6 +321,10 @@ namespace VikingVillages
 			bool city = village.IsCity();
 			foreach (Character enemy in village.FindEnemies(WokenReach))
 			{
+				if (!Threatens(enemy))
+				{
+					continue;
+				}
 				bool insideWalls = (city && CityBounds.Inside(village, enemy.transform.position) && FightsBack(enemy));
 				bool threat = (!city && IsThreat(enemy));
 				if (KeepsUp(city, insideWalls, threat))
@@ -439,8 +457,9 @@ namespace VikingVillages
 		/// <summary>
 		/// Has an NPC viking keep out of a fight - with an enemy after it or near, or hurt a moment ago, it drops what it's
 		/// doing, shouts for help and runs inside its house, or the nearest standing house of its village, and stays there
-		/// until ShelterLinger seconds after the danger has passed. Inside a city's walls it never has an enemy outside
-		/// them for a target while it carries on with its work (see CarriesOnDespite and LeashTarget). One hit for
+		/// until ShelterLinger seconds after the danger has passed, with no threat left in its village (see
+		/// UpdateShelterThreat). Inside a city's walls it never has an enemy outside them for a target while it carries on
+		/// with its work (see CarriesOnDespite and LeashTarget). One hit for
 		/// CornerTime seconds without getting CornerGain meters farther from its enemy, or that can't get away with the
 		/// enemy close, is caught, and fights back with its knife, or its fists without one, until PunchTime seconds after
 		/// it was last hit
@@ -458,11 +477,15 @@ namespace VikingVillages
 				{
 					StartSheltering(enemy);
 				}
-				shelterUntil = Time.time + ShelterLinger;
+				shelterUntil = ShelterEnd(true, shelterUntil, Time.time);
 			}
 			if (!sheltering)
 			{
 				return(ShelterMove.None);
+			}
+			if (enemy == null && !hurt)
+			{
+				UpdateShelterThreat();
 			}
 			if (Time.time >= shelterUntil)
 			{
@@ -481,6 +504,46 @@ namespace VikingVillages
 			}
 			SetDulled(false);
 			return(MoveToShelter(dt, enemy));
+		}
+
+		/// <summary>
+		/// Keeps a sheltering NPC viking that's after no enemy itself inside while there's a threat in its village (see
+		/// FindWokenThreat), since it can't sense one through the walls of the house it's in - looked for every
+		/// ShelterCheckInterval seconds, and written to the test log the first time one keeps it inside. One with no
+		/// shelter to stay in isn't kept, nor one ready for a raid, which has its own way of sheltering (see RaidJob)
+		/// </summary>
+		private void UpdateShelterThreat()
+		{
+			if (village == null || !hasShelterSpot || Time.time < nextShelterCheck || RaidReady())
+			{
+				return;
+			}
+			nextShelterCheck = Time.time + ShelterCheckInterval;
+			Character threat = FindWokenThreat();
+			shelterUntil = ShelterEnd(threat != null, shelterUntil, Time.time);
+			if (threat == null || shelterHeld)
+			{
+				return;
+			}
+			shelterHeld = true;
+			TestLog.Count("NPC vikings", "kept sheltering by an enemy they weren't after");
+			if (TestLog.On || Player.m_debugMode)
+			{
+				Plugin.Log.LogInfo("Shelter: " + TestLog.Name(humanoid, "F1") + " keeps sheltering for " + TestLog.Name(threat, "F1") + ", " + Utils.DistanceXZ(threat.transform.position, transform.position).ToString("F0") + "m off, though it's after no enemy itself");
+			}
+		}
+
+		/// <summary>
+		/// Works out until when an NPC viking shelters - ShelterLinger seconds from now while there's danger, and
+		/// otherwise until when it already did
+		/// </summary>
+		/// <param name="danger">Whether it's in danger, or there's a threat in its village</param>
+		/// <param name="until">Until when it shelters so far, in seconds</param>
+		/// <param name="now">The time now, in seconds</param>
+		/// <returns>Until when it shelters, in seconds</returns>
+		internal static float ShelterEnd(bool danger, float until, float now)
+		{
+			return(danger ? now + ShelterLinger : until);
 		}
 
 		/// <summary>
@@ -561,6 +624,8 @@ namespace VikingVillages
 		private void BeginShelter(Character enemy)
 		{
 			sheltering = true;
+			nextShelterCheck = 0f;
+			shelterHeld = false;
 			corneredUntil = 0f;
 			escapeSince = Time.time;
 			escapeFrom = ((enemy != null) ? Vector3.Distance(enemy.transform.position, transform.position) : 0f);
