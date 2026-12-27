@@ -7,7 +7,7 @@ namespace VikingVillages
 	/// A harbor blueprint's deck and where bridges can join it, which its signs reading Bridge mark
 	/// </summary>
 	/// <remarks>
-	/// A deck is made of tiles 6 meters on a side, each with 2 large beams under its planks (see Dvergr_Path_3), all of a
+	/// A deck is made of tiles 6 meters on a side, each with 2 large beams under its planks (see Bridge.blueprint), all of a
 	/// deck's running the same way. A bridge leaving the way they run meets them end to end, and one leaving the other way
 	/// has its own under the ends of the deck's planks, so either way each holds the other up
 	/// </remarks>
@@ -62,7 +62,7 @@ namespace VikingVillages
 		/// <summary>
 		/// The way those beams run
 		/// </summary>
-		private readonly Vector3 along;
+		internal readonly Vector3 Along;
 
 		/// <summary>
 		/// How high the deck's top is in the blueprint
@@ -80,7 +80,7 @@ namespace VikingVillages
 		{
 			Low = low;
 			High = high;
-			this.along = along;
+			Along = along;
 			HashSet<VillageBlueprints.Part> markers = new HashSet<VillageBlueprints.Part>();
 			foreach (VillageBlueprints.Part sign in parts)
 			{
@@ -144,7 +144,7 @@ namespace VikingVillages
 		{
 			Vector3 side = new Vector3(Mathf.Abs(outward.z), 0f, Mathf.Abs(outward.x));
 			// Along the beams a tile's middle is its beams', and across them it's halfway between the two
-			float inset = ((Vector3.Dot(side, along) > 0.5f) ? 0f : BeamsApart / 2f);
+			float inset = ((Vector3.Dot(side, Along) > 0.5f) ? 0f : BeamsApart / 2f);
 			float first = Vector3.Dot(Low, side) + inset;
 			int last = Mathf.Max(0, Mathf.RoundToInt((Vector3.Dot(High, side) - inset - first) / Tile));
 			float middle = first + Tile * Mathf.Clamp(Mathf.RoundToInt((Vector3.Dot(near, side) - first) / Tile), 0, last);

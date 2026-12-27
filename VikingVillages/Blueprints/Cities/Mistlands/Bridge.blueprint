@@ -1,0 +1,22 @@
+#Name:Bridge
+#Creator:Kriona
+#Description:""
+#Category:Mistlands Cities
+#SnapPoints
+5.1;0;0.4
+5.1;0.8;5
+-0.9;0;0.4
+-0.9;0.8;5
+0;0;5.5
+4.6;0.8;5.5
+0;0;-0.5
+4.6;0.8;-0.5
+#Pieces
+DvergrWoodBeamLarge;BuildingWorkbench;0;0;2.5;0;0.7071068;0;0.7071068;"";1;1;1
+DvergrWoodBeamLarge;BuildingWorkbench;4.199997;0;2.5;0;0.7071068;0;0.7071068;"";1;1;1
+DvergrWoodBeamLarge;BuildingWorkbench;2.099998;0.8000031;0;0;0;0;1;"";1;1;1
+DvergrWoodBeamLarge;BuildingWorkbench;2.099998;0.8000031;1;0;0;0;1;"";1;1;1
+DvergrWoodBeamLarge;BuildingWorkbench;2.099998;0.8000031;2;0;0;0;1;"";1;1;1
+DvergrWoodBeamLarge;BuildingWorkbench;2.099998;0.8000031;3;0;0;0;1;"";1;1;1
+DvergrWoodBeamLarge;BuildingWorkbench;2.099998;0.8000031;4;0;0;0;1;"";1;1;1
+DvergrWoodBeamLarge;BuildingWorkbench;2.099998;0.8000031;5;0;0;0;1;"";1;1;1

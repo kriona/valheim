@@ -29,7 +29,7 @@ Allows Dvergr pieces to be built:
 - Banner
 - Curtain
 - Demisters (regular and large)
-- Large beam
+- Large beam. For an evenly spaced deck, lay them across two others and they snap into place every meter
 - Large poles
 - Large wall
 - Tall black marble column (8 m), built at a stonecutter. A large pole snaps to the center of its top

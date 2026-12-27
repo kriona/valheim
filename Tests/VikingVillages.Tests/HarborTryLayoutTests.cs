@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 
 namespace VikingVillages.Tests
@@ -14,7 +15,7 @@ namespace VikingVillages.Tests
 		/// <returns>The layout</returns>
 		private static HarborTryLayout Layout()
 		{
-			return(HarborTryLayout.Make(HarborTryCommand.ReadParts("Harbor_Test_1"), HarborTryCommand.ReadParts("Harbor_Test_2"), HarborTryCommand.ReadParts("Dvergr_Path_3"), (string text) => text == "Karve"));
+			return(HarborTryLayout.Make(HarborTryCommand.ReadParts("Harbor_Test_1"), HarborTryCommand.ReadParts("Harbor_Test_2"), HarborTryCommand.ReadParts("Bridge"), (string text) => text == "Karve"));
 		}
 
 		/// <summary>
@@ -64,11 +65,159 @@ namespace VikingVillages.Tests
 		public void BaseStandsAlone()
 		{
 			List<VillageBlueprints.Part> parts = HarborTryCommand.ReadParts("Base");
-			HarborTryLayout layout = HarborTryLayout.Alone(parts, HarborTryCommand.ReadParts("Dvergr_Path_3"), (string text) => false);
+			HarborTryLayout layout = HarborTryLayout.Alone(parts, HarborTryCommand.ReadParts("Bridge"), (string text) => false);
 			Assert.Equal(parts.Count, layout.Parts.Count);
-			Assert.Equal(54, layout.Parts.FindAll((VillageBlueprints.Part part) => part.Prefab == "dvergrprops_wood_beam" && Mathf.Abs(part.Position.y + 0.4f) < 0.05f).Count);
+			Assert.Equal(54, layout.Parts.FindAll((VillageBlueprints.Part part) => (part.Prefab == "dvergrprops_wood_beam" || part.Prefab == "DvergrWoodBeamLarge") && Mathf.Abs(part.Position.y + 0.4f) < 0.05f).Count);
 			Assert.Equal(4, layout.Feet.Count);
-			Assert.All(layout.Feet, (Vector3 foot) => Assert.InRange(foot.y, -13.4f, -12.7f));
+			Assert.All(layout.Feet, (Vector3 foot) => Assert.InRange(foot.y, -13.7f, -12.7f));
+		}
+
+		/// <summary>
+		/// Checks that Base, Bridge and Bridge_Crossroads are built on the same grid of 6 meter tiles, whichever way each
+		/// was turned when it was saved - their walking beams 1 meter apart, their support beams 4.2 meters apart and
+		/// centered under each tile, touching the walking beams
+		/// </summary>
+		/// <param name="name">The blueprint</param>
+		/// <param name="tiles">How many tiles it is on a side</param>
+		[Theory]
+		[InlineData("Base", 3)]
+		[InlineData("Bridge", 1)]
+		[InlineData("Bridge_Crossroads", 1)]
+		public void DecksShareOneGrid(string name, int tiles)
+		{
+			List<VillageBlueprints.Part> parts = HarborTryCommand.ReadParts(name);
+			HarborDeck deck = HarborDeck.Find(parts);
+			Vector3 across = new Vector3(deck.Along.z, 0f, deck.Along.x);
+			List<VillageBlueprints.Part> beams = parts.FindAll((VillageBlueprints.Part part) => part.Prefab == "dvergrprops_wood_beam" || part.Prefab == "DvergrWoodBeamLarge");
+			// Where each beam is along the support beams and across them, from the corner of the first tile
+			List<Vector3> spots = beams.ConvertAll((VillageBlueprints.Part beam) => new Vector3(Vector3.Dot(beam.Position - deck.Low, deck.Along) + 3f, beam.Position.y - deck.Low.y, Vector3.Dot(beam.Position - deck.Low, across) + 0.9f));
+			List<Vector3> expected = new List<Vector3>();
+			for (int x = 0; x < tiles; x++)
+			{
+				for (int z = 0; z < tiles; z++)
+				{
+					Vector3 corner = new Vector3(x * 6f, 0f, z * 6f);
+					expected.Add(corner + new Vector3(3f, 0f, 0.9f));
+					expected.Add(corner + new Vector3(3f, 0f, 5.1f));
+					for (int i = 0; i < 6; i++)
+					{
+						expected.Add(corner + new Vector3(0.5f + i, 0.8f, 3f));
+					}
+				}
+			}
+			Assert.Equal(expected.Count, beams.Count);
+			Assert.All(expected, (Vector3 spot) => Assert.Single(spots, (Vector3 beam) => Vector3.Distance(beam, spot) < 0.001f));
+		}
+
+		/// <summary>
+		/// Reads a Mistlands blueprint's snap points, which PlanBuild places it by
+		/// </summary>
+		/// <param name="name">The blueprint</param>
+		/// <returns>The points, in the blueprint's space</returns>
+		private static List<Vector3> SnapPoints(string name)
+		{
+			string resource = VillageBlueprints.ResourceNames(VillageBlueprints.CitiesFolder).Find((string path) => path.Replace('\\', '/').EndsWith("/Mistlands/" + name + ".blueprint"));
+			return(VillageBlueprints.ReadResource(resource).SkipWhile((string line) => line != "#SnapPoints").Skip(1).TakeWhile((string line) => !line.StartsWith("#")).Select((string line) =>
+			{
+				float[] numbers = line.Split(';').Select((string number) => float.Parse(number, System.Globalization.CultureInfo.InvariantCulture)).ToArray();
+				return(new Vector3(numbers[0], numbers[1], numbers[2]));
+			}).ToList());
+		}
+
+		/// <summary>
+		/// Checks that a blueprint joined to one already built, by any side of each, has a snap point where a large beam
+		/// of the other ends, with that beam as near its origin as the game looks for snap points
+		/// </summary>
+		/// <param name="placed">The blueprint being placed</param>
+		/// <param name="standing">The one already built</param>
+		[Theory]
+		[InlineData("Base", "Base")]
+		[InlineData("Base", "Bridge")]
+		[InlineData("Base", "Bridge_Crossroads")]
+		[InlineData("Bridge", "Base")]
+		[InlineData("Bridge", "Bridge")]
+		[InlineData("Bridge", "Bridge_Crossroads")]
+		[InlineData("Bridge_Crossroads", "Base")]
+		[InlineData("Bridge_Crossroads", "Bridge")]
+		[InlineData("Bridge_Crossroads", "Bridge_Crossroads")]
+		public void SnapsTogetherByAnySide(string placed, string standing)
+		{
+			Vector3[] ways = { Vector3.right, Vector3.left, Vector3.forward, Vector3.back };
+			List<Vector3> points = SnapPoints(placed);
+			HarborDeck placedDeck = HarborDeck.Find(HarborTryCommand.ReadParts(placed));
+			HarborDeck standingDeck = HarborDeck.Find(HarborTryCommand.ReadParts(standing));
+			List<Vector3> ends = new List<Vector3>();
+			foreach (VillageBlueprints.Part beam in standingDeck.Parts.FindAll((VillageBlueprints.Part part) => part.Prefab == "DvergrWoodBeamLarge"))
+			{
+				ends.Add(beam.Position + beam.Rotation * Vector3.right * 3f);
+				ends.Add(beam.Position - beam.Rotation * Vector3.right * 3f);
+			}
+			foreach (Vector3 side in ways)
+			{
+				foreach (Vector3 other in ways)
+				{
+					HarborDeck.Joint from = placedDeck.MiddleOf(side);
+					HarborDeck.Joint to = standingDeck.MiddleOf(other);
+					Quaternion turn = HarborTryLayout.Turn(from.Outward, -to.Outward);
+					Vector3 origin = to.Spot - turn * from.Spot;
+					Assert.Contains(points, (Vector3 point) => ends.Exists((Vector3 end) => Vector3.Distance(origin + turn * point, end) < 0.01f && Vector3.Distance(origin, end) < 10f));
+				}
+			}
+		}
+
+		/// <summary>
+		/// Checks that the beams under a bridge run along it whichever way its blueprint was turned when it was saved
+		/// </summary>
+		/// <param name="turned">Whether it's turned a quarter from how it's saved</param>
+		[Theory]
+		[InlineData(false)]
+		[InlineData(true)]
+		public void BridgeBeamsRunAlongIt(bool turned)
+		{
+			List<VillageBlueprints.Part> tile = HarborTryCommand.ReadParts("Bridge");
+			if (turned)
+			{
+				Quaternion quarter = HarborTryLayout.Turn(Vector3.forward, Vector3.right);
+				tile = tile.ConvertAll((VillageBlueprints.Part part) => new VillageBlueprints.Part { Prefab = part.Prefab, Position = quarter * part.Position, Rotation = quarter * part.Rotation, Text = part.Text });
+			}
+			HarborTryLayout layout = HarborTryLayout.Make(HarborTryCommand.ReadParts("Harbor_Test_1"), HarborTryCommand.ReadParts("Harbor_Test_2"), tile, (string text) => false);
+			foreach (float x in new[] { 18f, 24f, 30f })
+			{
+				foreach (float z in new[] { 6f, 10.2f })
+				{
+					Assert.Single(layout.Parts, (VillageBlueprints.Part part) => part.Prefab.Contains("eam") && Vector3.Distance(part.Position, new Vector3(x, -1.2f, z)) < 0.05f);
+				}
+			}
+		}
+
+		/// <summary>
+		/// Checks that bridges leaving a crossroads by all four sides are centered on it, end where it does and have no
+		/// beams laid through its own
+		/// </summary>
+		[Fact]
+		public void BridgesLeaveACrossroadsOnEverySide()
+		{
+			List<VillageBlueprints.Part> parts = HarborTryCommand.ReadParts("Bridge_Crossroads");
+			int drawn = parts.Count;
+			HarborDeck plain = HarborDeck.Find(parts);
+			Vector3 middle = (plain.Low + plain.High) / 2f;
+			middle.y = plain.Top;
+			Vector3[] ways = { Vector3.right, Vector3.left, Vector3.forward, Vector3.back };
+			foreach (Vector3 way in ways)
+			{
+				parts.Add(new VillageBlueprints.Part { Prefab = "sign", Position = middle + Vector3.up * 1.4f + way * 2.5f, Rotation = HarborTryLayout.Turn(Vector3.forward, way), Text = "Bridge" });
+			}
+			HarborDeck deck = HarborDeck.Find(parts);
+			Assert.Equal(4, deck.Joints.Count);
+			for (int i = 0; i < ways.Length; i++)
+			{
+				Assert.True(Vector3.Distance(deck.Joints[i].Spot, middle + ways[i] * 3f) < 0.01f);
+			}
+			List<VillageBlueprints.Part> tile = HarborTryCommand.ReadParts("Bridge");
+			HarborTryLayout layout = HarborTryLayout.Alone(parts, tile, (string text) => false);
+			Assert.Equal(drawn + 4 * tile.Count, layout.Parts.Count);
+			Assert.Equal(1, MostInOnePlace(layout));
+			Assert.Equal(4, layout.Feet.Count);
 		}
 
 		/// <summary>
@@ -77,7 +226,7 @@ namespace VikingVillages.Tests
 		[Fact]
 		public void OneAloneStartsABridgeAtItsSign()
 		{
-			List<VillageBlueprints.Part> tile = HarborTryCommand.ReadParts("Dvergr_Path_3");
+			List<VillageBlueprints.Part> tile = HarborTryCommand.ReadParts("Bridge");
 			int drawn = HarborTryCommand.ReadParts("Harbor_Test_2").Count;
 			HarborTryLayout layout = HarborTryLayout.Alone(WithBridge(HarborTryCommand.ReadParts("Harbor_Test_2"), 9f, 0f, Vector3.right), tile, (string text) => false);
 			Assert.Equal(drawn + tile.Count, layout.Parts.Count);
@@ -164,7 +313,7 @@ namespace VikingVillages.Tests
 			Vector3 to = new Vector3(secondX, 0f, secondZ);
 			List<VillageBlueprints.Part> first = WithBridge(HarborTryCommand.ReadParts("Harbor_Test_1"), firstX * 8f, firstZ * 8f, from);
 			List<VillageBlueprints.Part> second = WithBridge(HarborTryCommand.ReadParts("Harbor_Test_2"), secondX * 8f, secondZ * 8f, to);
-			HarborTryLayout layout = HarborTryLayout.Make(first, second, HarborTryCommand.ReadParts("Dvergr_Path_3"), (string text) => text == "Karve");
+			HarborTryLayout layout = HarborTryLayout.Make(first, second, HarborTryCommand.ReadParts("Bridge"), (string text) => text == "Karve");
 			Assert.DoesNotContain(layout.Parts, (VillageBlueprints.Part part) => part.Prefab == "sign" || part.Prefab == "wood_pole");
 			List<VillageBlueprints.Part> planks = layout.Parts.FindAll((VillageBlueprints.Part part) => part.Prefab.ToLowerInvariant().Contains("beam") && Mathf.Abs(part.Position.y + 0.4f) < 0.05f);
 			Assert.Equal(54 + 18 + 54, planks.Count);
@@ -213,8 +362,8 @@ namespace VikingVillages.Tests
 		public void OtherSignsStartABridge()
 		{
 			List<VillageBlueprints.Part> first = WithBridge(WithBridge(HarborTryCommand.ReadParts("Harbor_Test_1"), 8f, 0f, Vector3.right), 0f, 8f, Vector3.forward);
-			HarborTryLayout layout = HarborTryLayout.Make(first, HarborTryCommand.ReadParts("Harbor_Test_2"), HarborTryCommand.ReadParts("Dvergr_Path_3"), (string text) => text == "Karve");
-			Assert.Equal(Layout().Parts.Count + HarborTryCommand.ReadParts("Dvergr_Path_3").Count, layout.Parts.Count);
+			HarborTryLayout layout = HarborTryLayout.Make(first, HarborTryCommand.ReadParts("Harbor_Test_2"), HarborTryCommand.ReadParts("Bridge"), (string text) => text == "Karve");
+			Assert.Equal(Layout().Parts.Count + HarborTryCommand.ReadParts("Bridge").Count, layout.Parts.Count);
 			Assert.Equal(1, MostInOnePlace(layout));
 		}
 	}

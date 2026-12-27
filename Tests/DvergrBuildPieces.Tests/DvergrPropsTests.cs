@@ -65,6 +65,32 @@ namespace DvergrBuildPieces.Tests
 		}
 
 		/// <summary>
+		/// Checks that large beams laid across two others by their snap points make the grid the harbor blueprints use - 1
+		/// meter apart and on past the ends of the two, 4.2 meters between the two, resting on them
+		/// </summary>
+		[Fact]
+		public void LargeBeamsLaidAcrossTwoMakeADeck()
+		{
+			UnityEngine.Vector3[] beam = BorrowedSnapPoints.addedAt["dvergrprops_wood_beam"];
+			List<UnityEngine.Vector3> tops = beam.Where(point => point.y > 0f).OrderBy(point => point.x).ToList();
+			List<UnityEngine.Vector3> bottoms = beam.Where(point => point.y < 0f).OrderBy(point => point.x).ToList();
+			List<UnityEngine.Vector3> ends = beam.Where(point => point.y == 0f).OrderBy(point => point.x).ToList();
+			Assert.Equal(6, tops.Count);
+			Assert.Equal(2, bottoms.Count);
+			Assert.Equal(2, ends.Count);
+			Assert.All(beam, point => Assert.Equal(0f, point.z));
+			for (int i = 1; i < tops.Count; i++)
+			{
+				Assert.Equal(1f, tops[i].x - tops[i - 1].x, 3);
+			}
+			float length = ends[1].x - ends[0].x;
+			Assert.Equal(1f, tops[0].x + length - tops[5].x, 3);
+			Assert.Equal(4.2f, bottoms[1].x - bottoms[0].x, 3);
+			Assert.Equal(0f, bottoms[0].x + bottoms[1].x, 3);
+			Assert.All(tops, top => Assert.All(bottoms, bottom => Assert.Equal(0.8f, top.y - bottom.y, 3)));
+		}
+
+		/// <summary>
 		/// Checks that the tall marble column costs black marble at a stonecutter, and has no Dvergr Town copy
 		/// </summary>
 		[Fact]

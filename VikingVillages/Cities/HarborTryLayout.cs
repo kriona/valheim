@@ -20,9 +20,10 @@ namespace VikingVillages
 		private const int StartTiles = 1;
 
 		/// <summary>
-		/// The marble pillar's prefab, and how far below its middle it ends, in meters
+		/// The marble pillar's prefab, Dvergr Build Pieces' copy of it, and how far below its middle it ends, in meters
 		/// </summary>
 		private const string PillarPrefab = "blackmarble_column_3";
+		private const string PillarCopy = "DvergrMarbleColumnTall";
 		private const float HalfPillar = 4f;
 
 		/// <summary>
@@ -61,7 +62,7 @@ namespace VikingVillages
 		/// </summary>
 		/// <param name="first">The pieces of the first building, as its blueprint has them</param>
 		/// <param name="second">The pieces of the second</param>
-		/// <param name="tile">The pieces of a tile of the bridge, its beams running along x</param>
+		/// <param name="tile">The pieces of a tile of the bridge</param>
 		/// <param name="isBoat">Whether a sign's text names a boat</param>
 		/// <returns>The layout, or null when a blueprint has none of the large beams that hold a deck up</returns>
 		internal static HarborTryLayout Make(List<VillageBlueprints.Part> first, List<VillageBlueprints.Part> second, List<VillageBlueprints.Part> tile, System.Func<string, bool> isBoat)
@@ -101,7 +102,7 @@ namespace VikingVillages
 		/// Lays out one building with the start of a bridge at each place it marks for one
 		/// </summary>
 		/// <param name="building">The pieces of the building, as its blueprint has them</param>
-		/// <param name="tile">The pieces of a tile of the bridge, its beams running along x</param>
+		/// <param name="tile">The pieces of a tile of the bridge</param>
 		/// <param name="isBoat">Whether a sign's text names a boat</param>
 		/// <returns>The layout, or null when a blueprint has none of the large beams that hold a deck up</returns>
 		internal static HarborTryLayout Alone(List<VillageBlueprints.Part> building, List<VillageBlueprints.Part> tile, System.Func<string, bool> isBoat)
@@ -163,14 +164,14 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Adds tiles of a bridge leaving a place on a deck
+		/// Adds tiles of a bridge leaving a place on a deck, turned so the beams under its planks run along it
 		/// </summary>
 		/// <param name="tile">A tile</param>
 		/// <param name="joint">The place</param>
 		/// <param name="count">How many tiles</param>
 		private void AddBridge(HarborDeck tile, HarborDeck.Joint joint, int count)
 		{
-			HarborDeck.Joint start = tile.MiddleOf(Vector3.left);
+			HarborDeck.Joint start = tile.MiddleOf(-tile.Along);
 			Quaternion turn = Turn(start.Outward, -joint.Outward);
 			for (int i = 0; i < count; i++)
 			{
@@ -195,7 +196,7 @@ namespace VikingVillages
 				added.Add(new VillageBlueprints.Part { Prefab = part.Prefab, Position = position, Rotation = turn * part.Rotation, Text = part.Text });
 				Min = Vector3.Min(Min, position);
 				Max = Vector3.Max(Max, position);
-				if (part.Prefab == PillarPrefab)
+				if (part.Prefab == PillarPrefab || part.Prefab == PillarCopy)
 				{
 					Feet.Add(position - Vector3.up * HalfPillar);
 				}

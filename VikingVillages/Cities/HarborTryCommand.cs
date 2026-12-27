@@ -21,7 +21,7 @@ namespace VikingVillages
 		/// </summary>
 		private const string FirstBuilding = "Harbor_Test_1";
 		private const string SecondBuilding = "Harbor_Test_2";
-		private const string BridgeTile = "Dvergr_Path_3";
+		private const string BridgeTile = "Bridge";
 		private const string Folder = "/Mistlands/";
 		private const string Extension = ".blueprint";
 
