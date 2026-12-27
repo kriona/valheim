@@ -59,6 +59,12 @@ namespace VikingVillages
 		private static string runFile;
 
 		/// <summary>
+		/// The warning that the run's city no longer lines up with its plan, found as the run started (see
+		/// CityPlanCheck), or null
+		/// </summary>
+		private static string runCityWarning;
+
+		/// <summary>
 		/// The plugin's BepInEx log, whose lines are copied to the run's file, and the file being written while a run is
 		/// going
 		/// </summary>
@@ -247,6 +253,9 @@ namespace VikingVillages
 				}
 			}
 			Plugin.Log.LogInfo("Test run started in " + runVillage + ", in the " + runBiome + ", saving to " + runFile);
+			// A city checked before the run has its warning only in BepInEx's log, so every city is checked again
+			CityPlanCheck.Forget();
+			runCityWarning = CityPlanCheck.Check(village);
 			PerfLog.ReportCollector();
 			ScriptLog.ReportStart();
 			Snapshot();
@@ -593,6 +602,29 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// The warning that the city the run started in no longer lines up with its plan, or null when it does, the run
+		/// started in no city or the city couldn't be checked yet
+		/// </summary>
+		public static string RunCityWarning
+		{
+			get
+			{
+				return(runCityWarning);
+			}
+		}
+
+		/// <summary>
+		/// Checks each loaded city not checked yet this run against its plan (see CityPlanCheck)
+		/// </summary>
+		private static void CheckPlans()
+		{
+			foreach (Village village in Village.Loaded())
+			{
+				CityPlanCheck.Check(village);
+			}
+		}
+
+		/// <summary>
 		/// Finds the first name for a run's file that's free, numbered from 1
 		/// </summary>
 		/// <param name="folder">The folder the files are in</param>
@@ -626,7 +658,7 @@ namespace VikingVillages
 		/// <summary>
 		/// Times the frame, writes the slowest lists and updates kept once their quiet stretch is over (see
 		/// TestLogSlow.WriteKept), ends the run as the world is left, and every TickInterval takes up a village for a run that
-		/// has none yet and checks on the raids, the zombie vikings coming near villages, the livestock getting out of
+		/// has none yet and checks on the cities' plans (see CheckPlans), the raids, the zombie vikings coming near villages, the livestock getting out of
 		/// their pens (see PenWatch), the beehives not making honey (see HiveWatch), the villages due their day's food,
 		/// gold and resource lines (see FoodLedger, GoldLedger and ResourceLedger), the cities' work orders and watch (see
 		/// CityOrderLog and CityWatchLog) and the vikings this client runs, and every
@@ -655,6 +687,7 @@ namespace VikingVillages
 			{
 				Guarded(Adopt);
 			}
+			Guarded(CheckPlans);
 			Guarded(CheckRaids);
 			Guarded(CheckZombies);
 			Guarded(PenWatch.Check);

@@ -110,6 +110,18 @@ namespace VikingVillages
 		/// <returns>The bytes</returns>
 		internal static byte[] WriteFields(List<Farm> farms, Vector3 anchor, float level)
 		{
+			return(WriteFields(PlannedFields(farms, anchor, level)));
+		}
+
+		/// <summary>
+		/// Lists the fields of a city's farms the way they're noted on its anchor
+		/// </summary>
+		/// <param name="farms">The city's farms</param>
+		/// <param name="anchor">Where the city's anchor stands</param>
+		/// <param name="level">The height its ground is leveled to</param>
+		/// <returns>The fields</returns>
+		internal static List<FieldRecord> PlannedFields(List<Farm> farms, Vector3 anchor, float level)
+		{
 			List<FieldRecord> fields = new List<FieldRecord>();
 			foreach (Farm farm in farms)
 			{
@@ -121,7 +133,7 @@ namespace VikingVillages
 					}
 				}
 			}
-			return(WriteFields(fields));
+			return(fields);
 		}
 
 		/// <summary>

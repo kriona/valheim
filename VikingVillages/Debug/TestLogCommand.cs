@@ -112,6 +112,10 @@ namespace VikingVillages
 			{
 				string file = TestLog.BeginRun(village, player.transform.position);
 				context.AddString("Test run started" + ((village == null && spawn == Spawn.None) ? " with no village near - it takes up the first one set up near you" : "") + ", saving to " + DebugText.EscapeBackslashes(file));
+				if (TestLog.RunCityWarning != null)
+				{
+					context.AddString(TestLog.RunCityWarning + ". Run the test in a newly built city instead");
+				}
 			}
 			catch (System.Exception exception)
 			{

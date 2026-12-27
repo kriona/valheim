@@ -4,7 +4,7 @@ using UnityEngine;
 namespace VikingVillages.Tests
 {
 	/// <summary>
-	/// Tests how a city's plan is checked against what was built - which of its buildings and gates are missing, and the
+	/// Tests how a city's plan is checked against what was built - which of its buildings, gates and fields are missing, and the
 	/// warning written for them
 	/// </summary>
 	public class CityPlanCheckTests
@@ -56,8 +56,48 @@ namespace VikingVillages.Tests
 		[Fact]
 		public void DescribesWhatsMissing()
 		{
-			string text = CityPlanCheck.Describe("(2950, 40, -1100)", 13, new List<string> { "Shop", "Smithy" }, 5, new List<string>());
-			Assert.Equal("City: the plan of the city at (2950, 40, -1100) no longer lines up with what was built, likely by an earlier version - 11 of 13 buildings found, missing Shop, Smithy; 5 of 5 gates found", text);
+			string text = CityPlanCheck.Describe("(2950, 40, -1100)", 13, new List<string> { "Shop", "Smithy" }, 5, new List<string>(), 10, new List<string> { "the Flax field" });
+			Assert.Equal("City: the plan of the city at (2950, 40, -1100) no longer lines up with what was built, likely by an earlier version - 11 of 13 buildings found, missing Shop, Smithy; 5 of 5 gates found; 9 of 10 fields found, missing the Flax field", text);
+		}
+
+		/// <summary>
+		/// Makes a field as noted on a city's anchor
+		/// </summary>
+		/// <param name="crop">Its crop</param>
+		/// <param name="columns">How many plants across it is</param>
+		/// <param name="center">Where its middle is</param>
+		/// <returns>The field</returns>
+		private static CityFarms.FieldRecord Field(string crop, int columns, Vector3 center)
+		{
+			return(new CityFarms.FieldRecord { Center = center, Crop = crop, Columns = columns, Rows = 23, Spacing = 1f });
+		}
+
+		/// <summary>
+		/// Checks that a field counts as found only with one noted of its crop and size where the plan has it, whatever
+		/// the height
+		/// </summary>
+		[Fact]
+		public void FindsMissingFields()
+		{
+			List<CityFarms.FieldRecord> wanted = new List<CityFarms.FieldRecord> { Field("Onion", 23, new Vector3(80f, 50f, 10f)) };
+			Assert.Empty(CityPlanCheck.MissingFields(wanted, new List<CityFarms.FieldRecord> { Field("Onion", 23, new Vector3(80.5f, 53f, 10f)) }));
+			Assert.Single(CityPlanCheck.MissingFields(wanted, new List<CityFarms.FieldRecord> { Field("Barley", 23, new Vector3(80f, 50f, 10f)) }));
+			Assert.Single(CityPlanCheck.MissingFields(wanted, new List<CityFarms.FieldRecord> { Field("Onion", 21, new Vector3(80f, 50f, 10f)) }));
+			Assert.Single(CityPlanCheck.MissingFields(wanted, new List<CityFarms.FieldRecord> { Field("Onion", 23, new Vector3(80f, 50f, 14f)) }));
+			Assert.Single(CityPlanCheck.MissingFields(wanted, new List<CityFarms.FieldRecord>()));
+		}
+
+		/// <summary>
+		/// Checks that a city just built has every field its plan does, read back from what's noted on its anchor
+		/// </summary>
+		[Fact]
+		public void MatchesTheFieldsOfANewCity()
+		{
+			CityPlan plan = CityPlanTests.Make(42);
+			Vector3 anchor = new Vector3(3350f, 62f, 750f);
+			List<CityFarms.FieldRecord> fields = CityFarms.PlannedFields(plan.Farms, anchor, 53.6f);
+			Assert.NotEmpty(fields);
+			Assert.Empty(CityPlanCheck.MissingFields(fields, CityFarms.ReadFields(CityFarms.WriteFields(plan.Farms, anchor, 53.6f))));
 		}
 	}
 }
