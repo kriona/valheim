@@ -19,8 +19,9 @@ namespace VikingVillages
 		/// An attack that hasn't ended yet - whose it is, the numbers it counts toward, when it started and when it
 		/// struck, in Time.time seconds, or below 0 before it has, whom it landed on first, and how it ended for them.
 		/// A Viking's melee swing also has the enemy it's aimed at, the numbers its weapon's swings at that enemy count
-		/// toward, or null for any other attack, where the enemy was as it started and as it struck, and why it misses
-		/// if it hits no one
+		/// toward, or null for any other attack, where the enemy was as it started and as it struck, why it misses if it
+		/// hits no one, whether its animation has been seen, and the replaced swings it follows, or null when there are
+		/// none
 		/// </summary>
 		private class Swing
 		{
@@ -36,7 +37,35 @@ namespace VikingVillages
 			public FightTally.Aim StartAim;
 			public FightTally.Aim StrikeAim;
 			public FightTally.Miss Miss;
+			public bool Animated;
+			public Replacements Replaced;
 		}
+
+		/// <summary>
+		/// A Viking's swings that each gave way to the next before striking - when the first started, in Time.time
+		/// seconds, how many there were, and how the first gave way (see DescribeReplaced)
+		/// </summary>
+		private class Replacements
+		{
+			public float Since;
+			public int Count;
+			public string First;
+		}
+
+		/// <summary>
+		/// The longest a Viking's replaced swings are gathered into one line, in seconds
+		/// </summary>
+		private const float ReplacedMost = 2f;
+
+		/// <summary>
+		/// The player's animator states a Viking may be in as it swings, looked up by their hashes to name them in the
+		/// log
+		/// </summary>
+		private static readonly string[] stateNames =
+		{
+			"Movement", "One handed Blocking", "Unarmed Blocking", "Shield blocking", "Two handed blocking", "Atgeir Blocking", "Battleaxe Blocking", "Dual Wield Blocking", "Stagger", "knockeddown", "Dodge", "Jump", "Jump Loop", "Jump End", "In Water", "Encumbered", "Crouch", "Slipping", "gpower",
+			"swing_axe 0", "swing_axe 1", "swing_axe 2", "swing_sword 0", "swing_sword 1", "swing_sword 2", "knife slash 1", "knife slash 2", "knife slash 3", "Unarmed punch 1", "Unarmed punch 2", "Unarmed kick", "knife secondary", "mace_secondary", "sword_secondary", "axe_secondary"
+		};
 
 		/// <summary>
 		/// How often the fighters are looked over, in seconds, and the longest a look counts for, so a hitch or a pause
@@ -121,8 +150,14 @@ namespace VikingVillages
 		{
 			for (int i = swings.Count - 1; i >= 0; i--)
 			{
+				if (!swings[i].Animated && (swings[i].Attack.m_wasInAttack || swings[i].Struck >= 0f))
+				{
+					swings[i].Animated = true;
+					WriteReplaced(swings[i], "then swung");
+				}
 				if (Over(swings[i], out FightTally.Ending ending))
 				{
+					WriteReplaced(swings[i], "then didn't swing");
 					swings[i].Side.Ended[(int)ending]++;
 					if (swings[i].Blows != null)
 					{
@@ -275,8 +310,123 @@ namespace VikingVillages
 				swing.StartAim = AimAt(attacker, target);
 				swing.Blows = tally.BlowsOf(WeaponOf(attacker), attacker.m_currentAttackIsSecondary, Utils.GetPrefabName(target.gameObject));
 				swing.Blows.Begun++;
+				NoteReplaced(swing);
 			}
 			swings.Add(swing);
+		}
+
+		/// <summary>
+		/// Notes the swing a Viking's new one replaces, when there's one that hasn't struck, and counts it for the totals
+		/// by how soon it was replaced. Swings replaced one after another are written as one line, once one of them swings
+		/// or ends, or after ReplacedMost seconds
+		/// </summary>
+		/// <param name="next">The new swing, not yet followed</param>
+		private static void NoteReplaced(Swing next)
+		{
+			Swing old = null;
+			foreach (Swing swing in swings)
+			{
+				if (swing.Attacker == next.Attacker && swing.Blows != null && swing.Struck < 0f && swing.Attack == next.Attacker.m_previousAttack)
+				{
+					old = swing;
+				}
+			}
+			if (old == null)
+			{
+				return;
+			}
+			float after = next.Started - old.Started;
+			TestLog.Count("Swings replaced by another before they struck, by how soon", FightTally.ReplacedAfter(after));
+			Replacements replaced = (old.Replaced ?? new Replacements { Since = old.Started, First = DescribeReplaced(old, next, after) });
+			old.Replaced = null;
+			replaced.Count++;
+			next.Replaced = replaced;
+			if (next.Started - replaced.Since >= ReplacedMost)
+			{
+				WriteReplaced(next, "still not swinging");
+			}
+		}
+
+		/// <summary>
+		/// Describes how a Viking's swing gave way to another - how soon, whether its animation was seen, and what the
+		/// Viking's body was doing in its place
+		/// </summary>
+		/// <param name="old">The swing replaced</param>
+		/// <param name="next">The one that replaced it</param>
+		/// <param name="after">How long after the first the other started, in seconds</param>
+		/// <returns>The text</returns>
+		private static string DescribeReplaced(Swing old, Swing next, float after)
+		{
+			Humanoid attacker = next.Attacker;
+			string text = TestLog.Name(attacker) + " with " + WeaponOf(attacker) + " at " + Utils.GetPrefabName(next.Target.gameObject) + " - " + AnimationOf(old.Attack) + " gave way to " + AnimationOf(next.Attack) + " after " + after.ToString("F2") + "s, its animation " + (old.Animated ? "begun" : "not seen") + ", while in " + StateOf(attacker.m_animator);
+			if (attacker.TryGetComponent(out VikingCore core) && core.RaisesShield())
+			{
+				text += ", shield up or about to be";
+			}
+			return(text + (next.Target.IsStaggering() ? ", enemy staggering" : ""));
+		}
+
+		/// <summary>
+		/// Names the animation an attack plays, the way Attack.Start picks it
+		/// </summary>
+		/// <param name="attack">The attack</param>
+		/// <returns>The name, like "swing_axe1"</returns>
+		private static string AnimationOf(Attack attack)
+		{
+			return(attack.m_attackAnimation + ((attack.m_attackChainLevels > 1) ? attack.m_currentAttackCainLevel.ToString() : ""));
+		}
+
+		/// <summary>
+		/// Describes the state a Viking's animator is in, and the one it's going into, with its pace when that isn't the
+		/// usual
+		/// </summary>
+		/// <param name="animator">The animator, or null</param>
+		/// <returns>The text, like "Shield blocking, 40% of the way to Movement"</returns>
+		private static string StateOf(Animator animator)
+		{
+			if (animator == null)
+			{
+				return("no animator");
+			}
+			string text = StateName(animator.GetCurrentAnimatorStateInfo(0).shortNameHash);
+			if (animator.IsInTransition(0))
+			{
+				text += ", " + (animator.GetAnimatorTransitionInfo(0).normalizedTime * 100f).ToString("F0") + "% of the way to " + StateName(animator.GetNextAnimatorStateInfo(0).shortNameHash);
+			}
+			return(text + ((Mathf.Abs(animator.speed - 1f) > 0.01f) ? ", at " + animator.speed.ToString("F2") + " of its pace" : ""));
+		}
+
+		/// <summary>
+		/// Names an animator state
+		/// </summary>
+		/// <param name="hash">The hash of its name</param>
+		/// <returns>Its name, or its hash when it isn't one of stateNames</returns>
+		private static string StateName(int hash)
+		{
+			foreach (string name in stateNames)
+			{
+				if (Animator.StringToHash(name) == hash)
+				{
+					return(name);
+				}
+			}
+			return("state " + hash);
+		}
+
+		/// <summary>
+		/// Writes the line for the replaced swings a swing follows, when there are any, and forgets them
+		/// </summary>
+		/// <param name="swing">The swing</param>
+		/// <param name="outcome">What came of them, like "then swung"</param>
+		private static void WriteReplaced(Swing swing, string outcome)
+		{
+			Replacements replaced = swing.Replaced;
+			if (replaced == null)
+			{
+				return;
+			}
+			swing.Replaced = null;
+			TestLog.WriteInfo("Swing replaced: " + replaced.First + " - " + replaced.Count + " replaced in a row, " + outcome + " " + (Time.time - replaced.Since).ToString("F2") + "s after the first began");
 		}
 
 		/// <summary>

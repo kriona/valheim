@@ -174,6 +174,25 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that a replaced swing is sorted by how soon it was, with both gaps between the AI's updates, 0.04 and
+		/// 0.06 seconds, in the first stretch
+		/// </summary>
+		/// <param name="seconds">How long after the swing started the other attack did, in seconds</param>
+		/// <param name="expected">The stretch of time it belongs to</param>
+		[Theory]
+		[InlineData(0f, "within 0.07s")]
+		[InlineData(0.04f, "within 0.07s")]
+		[InlineData(0.0601f, "within 0.07s")]
+		[InlineData(0.1f, "0.07 to 0.15s")]
+		[InlineData(0.16f, "0.15 to 0.5s")]
+		[InlineData(0.5f, "0.15 to 0.5s")]
+		[InlineData(0.52f, "over 0.5s")]
+		public void ReplacedSwingsAreSortedByHowSoon(float seconds, string expected)
+		{
+			Assert.Equal(expected, FightTally.ReplacedAfter(seconds));
+		}
+
+		/// <summary>
 		/// Checks that a weapon's normal swings and power attacks are counted apart, by enemy, after the Vikings' lines
 		/// </summary>
 		[Fact]

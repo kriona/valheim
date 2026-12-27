@@ -245,6 +245,25 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Sorts a swing another attack replaced by how soon it did, for the totals - the first stretch holds the AI's
+		/// very next update, 2 or 3 physics steps on
+		/// </summary>
+		/// <param name="seconds">How long after the swing started the other attack did, in seconds</param>
+		/// <returns>The stretch of time, like "within 0.07s"</returns>
+		internal static string ReplacedAfter(float seconds)
+		{
+			if (seconds <= 0.07f)
+			{
+				return("within 0.07s");
+			}
+			if (seconds <= 0.15f)
+			{
+				return("0.07 to 0.15s");
+			}
+			return((seconds <= 0.5f) ? "0.15 to 0.5s" : "over 0.5s");
+		}
+
+		/// <summary>
 		/// Gets a side's numbers by its name
 		/// </summary>
 		/// <param name="sides">The sides</param>
