@@ -38,6 +38,22 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Notes a creature's death for the vikings this client runs that are hunting it, for the test log's count of
+		/// kills (see HuntJob.NotePreyDied)
+		/// </summary>
+		/// <param name="creature">The creature dying</param>
+		public static void NotePreyDied(Character creature)
+		{
+			foreach (VillageLife other in All)
+			{
+				if (other != null && other.job is HuntJob hunt)
+				{
+					hunt.NotePreyDied(creature);
+				}
+			}
+		}
+
+		/// <summary>
 		/// Checks whether the viking takes a hit from a creature as part of hunting it, rather than calling for help - its
 		/// own prey, with no call for help against it yet, while the viking is well enough to go on with the hunt
 		/// </summary>

@@ -989,7 +989,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Writes a creature's death - a PC viking's with why it died and how it was doing, and any other creature's
-		/// in or near a village with what killed it - and counts it toward a raid on the village
+		/// in or near a village with what killed it - and counts it toward a raid on the village, and notes it for whoever
+		/// was hunting it (see VillageLife.NotePreyDied)
 		/// </summary>
 		/// <param name="character">The creature dying</param>
 		public static void OnDeath(Character character)
@@ -998,6 +999,7 @@ namespace VikingVillages
 			{
 				return;
 			}
+			VillageLife.NotePreyDied(character);
 			HitData hit = character.m_lastHit;
 			string cause = ((hit != null) ? "last hit by " + Source(hit) : "no hit noted");
 			if (VikingCore.IsPlayerLikeViking(character))

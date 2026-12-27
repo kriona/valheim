@@ -172,6 +172,12 @@ namespace VikingVillages
 			private bool killed;
 
 			/// <summary>
+			/// Whether the prey it's after was seen to die in a test run (see NotePreyDied), which tells a dead animal from
+			/// one that unloaded once it's gone from the world
+			/// </summary>
+			private bool preyDied;
+
+			/// <summary>
 			/// The bird an archer is shooting for its feathers, where it last saw it, when it took off, or below 0 while
 			/// it's landed, and how many arrows it has loosed at it and when it can loose the next
 			/// </summary>
@@ -356,6 +362,19 @@ namespace VikingVillages
 				if (IsPreyOf(enemy))
 				{
 					calledAgainst = enemy;
+				}
+			}
+
+			/// <summary>
+			/// Notes that a creature died, so when it's the viking's prey, its kill counts even when something else ends the
+			/// hunt before the viking gets to gather it (see CountLastKill)
+			/// </summary>
+			/// <param name="creature">The creature</param>
+			public void NotePreyDied(Character creature)
+			{
+				if (IsPreyOf(creature))
+				{
+					preyDied = true;
 				}
 			}
 
@@ -1069,6 +1088,7 @@ namespace VikingVillages
 				}
 				hunts.Remove(life.humanoid);
 				prey = null;
+				preyDied = false;
 				chasing = false;
 				engaged = false;
 				handedOver = false;
@@ -1162,6 +1182,19 @@ namespace VikingVillages
 			}
 
 			/// <summary>
+			/// Counts the kill as the hunt ends, when its prey died and the hunt hadn't come to count it yet, as when the
+			/// viking drops the hunt for another enemy right after the killing blow. A party's kill is left to whoever leads
+			/// it next, who counts it, so it's never counted twice
+			/// </summary>
+			private void CountLastKill()
+			{
+				if (!killed && party == null && (preyDied || (prey != null && prey.IsDead())))
+				{
+					CountKill();
+				}
+			}
+
+			/// <summary>
 			/// Works out why the hunt would have brought back nothing, for the test log (see LogFoodRun) - it killed its prey
 			/// but picked nothing up, left the slaughter without the knife or a silver weapon while the dead rise, only went
 			/// after a bird, which drops no food, found no prey, ran out of time, it got dark, the viking fled, or it
@@ -1232,6 +1265,7 @@ namespace VikingVillages
 			{
 				if (begun)
 				{
+					CountLastKill();
 					life.LogFoodRun((livestock ? "slaughter" : (foodOnly ? "hunt for food" : "hunt")), carriedAtStart, WhyNothing());
 				}
 				life.body.SetStalking(false);
