@@ -319,7 +319,9 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Waits at the shore for the rest of the group, facing the water - until they're all there or GatherMax seconds
-		/// have passed, when the one of the hardest biome among those there starts building the boats
+		/// have passed, when the one of the hardest biome among those still gathering there starts building the boats for
+		/// them. Those on a boat's crew already are left out, and while another of the group is building, it waits for
+		/// them to finish, for up to BoatWait seconds after it reached the shore (see BoatRules.CrewToBuildFor)
 		/// </summary>
 		/// <param name="zdo">Its ZDO</param>
 		/// <returns>True, as it takes the update over</returns>
@@ -328,22 +330,21 @@ namespace VikingVillages
 			mover = "waiting at the shore for the rest of its group";
 			Face(travelRoad.Points[Mathf.Min(roadLeg, travelRoad.Count - 1)]);
 			List<VillageLife> members = CrossingMembers(zdo);
-			List<VillageLife> there = members.FindAll((VillageLife member) => member.crossing != Crossing.None);
-			if (there.Count < members.Count && Time.time - crossingSince < GatherMax)
+			// Read from their ZDOs, so vikings run by different clients go by the same
+			if (members.Exists((VillageLife member) => VikingBoat.BoardOf(member.nview.GetZDO()) == Crossing.None) && Time.time - crossingSince < GatherMax)
 			{
 				return(true);
 			}
-			List<string> ids = there.ConvertAll((VillageLife member) => VikingIdentity.Get(member.nview.GetZDO()));
-			List<int> biomes = there.ConvertAll((VillageLife member) => member.OwnBiome());
-			int builder = BoatRules.Builder(ids, biomes);
-			if (builder < 0 || there[builder] != this)
+			string group = CrossingGroup(zdo);
+			List<VillageLife> gathering = members.FindAll((VillageLife member) => VikingBoat.BoardOf(member.nview.GetZDO()) == Crossing.Gathering && VikingBoat.FindFor(group, VikingIdentity.Get(member.nview.GetZDO()), out int _) == null);
+			List<string> gatheringIds = gathering.ConvertAll((VillageLife member) => VikingIdentity.Get(member.nview.GetZDO()));
+			List<int> biomes = gathering.ConvertAll((VillageLife member) => member.OwnBiome());
+			bool building = members.Exists((VillageLife member) => VikingBoat.BoardOf(member.nview.GetZDO()) == Crossing.Building);
+			// One left waiting on a builder that never came builds its own
+			List<string> ids = BoatRules.CrewToBuildFor(VikingIdentity.Get(zdo), gatheringIds, biomes, building, Time.time - crossingSince >= BoatWait);
+			if (ids.Count == 0)
 			{
-				// One left waiting on a builder that never came builds its own
-				if (Time.time - crossingSince < BoatWait)
-				{
-					return(true);
-				}
-				ids = new List<string> { VikingIdentity.Get(zdo) };
+				return(true);
 			}
 			if (!FindLaunch(out launchSpot))
 			{
@@ -769,12 +770,16 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Puts the group's boats in the water side by side, each sailing the sea legs of the road from here - the best
-		/// boat of the group's hardest biome, or a karve for one crossing alone (see CrossingBoat)
+		/// boat of the group's hardest biome, or a karve for one crossing alone (see CrossingBoat) - numbered after those
+		/// the group has in the water, clear of them, and leaving out anyone on the crew of one of those
 		/// </summary>
 		/// <param name="zdo">Its ZDO</param>
 		/// <returns>False when the boat's prefab is missing</returns>
 		private bool LaunchBoats(ZDO zdo)
 		{
+			string group = CrossingGroup(zdo);
+			// One that waited too long on this builder may have built its own meanwhile (see Gather)
+			buildCrew.RemoveAll((string id) => VikingBoat.FindFor(group, id, out int _) != null);
 			int biome = CrossingBoat(zdo, buildCrew.Count);
 			GameObject prefab = ((ZNetScene.instance != null) ? ZNetScene.instance.GetPrefab(TravelTime.BoatPrefab(biome)) : null);
 			if (prefab == null)
@@ -793,13 +798,13 @@ namespace VikingVillages
 			facing.y = 0f;
 			Vector3 side = Vector3.Cross(Vector3.up, (facing.sqrMagnitude > 0.01f) ? facing.normalized : transform.forward);
 			List<List<string>> crews = BoatRules.Crews(buildCrew, TravelTime.BoatCrew(biome));
-			string group = CrossingGroup(zdo);
+			List<Vector3> lying = VikingBoat.OfGroup(group, out List<int> numbers);
+			List<Vector3> spots = BoatRules.LaunchSpots(launchSpot, facing, side, lying, crews.Count, BoatSpacing);
 			for (int i = 0; i < crews.Count; i++)
 			{
-				// The first boat goes where the water was found, the rest to either side of it in turn
-				float offset = ((i + 1) / 2) * ((i % 2 == 1) ? 1f : -1f) * BoatSpacing;
-				Vector3 spot = launchSpot + side * offset;
-				VikingBoat.Build(prefab, spot, facing, group, i, crews[i], route, land, roadLeg, ashore);
+				int number = BoatRules.FreeNumber(numbers);
+				numbers.Add(number);
+				VikingBoat.Build(prefab, spots[i], facing, group, number, crews[i], route, land, roadLeg, ashore);
 			}
 			Plugin.Log.LogInfo(LogName() + " built " + crews.Count + " " + TravelTime.BoatName(biome) + ((crews.Count == 1) ? "" : "s") + " for " + buildCrew.Count + " vikings at " + Coords.Of(launchSpot) + ", to sail " + route.Count + " waypoints to " + Coords.Of(land));
 			TestLog.Count("Boats", "built", crews.Count);

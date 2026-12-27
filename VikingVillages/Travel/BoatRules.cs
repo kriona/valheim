@@ -125,6 +125,80 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Picks who a viking gathering at the shore builds boats for - everyone gathering there with no boat yet when it's
+		/// the one that builds them (see Builder), and no one while it waits on another's boats. One that has waited too
+		/// long on another builds for itself alone
+		/// </summary>
+		/// <param name="self">The viking's ID</param>
+		/// <param name="gathering">The IDs of the group's vikings gathering at the shore with no boat yet, itself
+		/// included</param>
+		/// <param name="biomes">Each one's biome, by VikingGear's order</param>
+		/// <param name="building">Whether another of the group is building boats</param>
+		/// <param name="waitedLong">Whether it has waited too long on another</param>
+		/// <returns>The IDs of the vikings it builds for, or none while it waits</returns>
+		internal static List<string> CrewToBuildFor(string self, List<string> gathering, List<int> biomes, bool building, bool waitedLong)
+		{
+			if (!building)
+			{
+				int builder = Builder(gathering, biomes);
+				if (builder >= 0 && gathering[builder] == self)
+				{
+					return(new List<string>(gathering));
+				}
+			}
+			return(waitedLong ? new List<string> { self } : new List<string>());
+		}
+
+		/// <summary>
+		/// Finds the lowest number none of a group's boats has, for its next boat, so each keeps its own key (see
+		/// VikingBoat.KeyOf)
+		/// </summary>
+		/// <param name="taken">The numbers its boats have, in any order</param>
+		/// <returns>The number, from 0</returns>
+		internal static int FreeNumber(List<int> taken)
+		{
+			int number = 0;
+			while (taken.Contains(number))
+			{
+				number++;
+			}
+			return(number);
+		}
+
+		/// <summary>
+		/// How near a boat already in the water a new one can't be put - to its side, as a share of how far apart boats
+		/// are put, and ahead of or behind it, in meters, about a boat's length
+		/// </summary>
+		private const float BesideShare = 0.75f;
+		private const float BoatLength = 24f;
+
+		/// <summary>
+		/// Works out where a group's new boats go in the water - the first where the water was found, the rest to either
+		/// side of it in turn, leaving out each spot one of the group's boats already lies at
+		/// </summary>
+		/// <param name="launch">Where the water was found</param>
+		/// <param name="facing">Which way the boats face, along the ground</param>
+		/// <param name="side">Which way is to their side, along the ground, a meter long</param>
+		/// <param name="lying">Where the group's boats already in the water are</param>
+		/// <param name="count">How many new boats there are</param>
+		/// <param name="spacing">How far apart they go, in meters</param>
+		/// <returns>A spot for each</returns>
+		internal static List<Vector3> LaunchSpots(Vector3 launch, Vector3 facing, Vector3 side, List<Vector3> lying, int count, float spacing)
+		{
+			Vector3 ahead = facing.normalized;
+			List<Vector3> spots = new List<Vector3>();
+			for (int i = 0; spots.Count < count; i++)
+			{
+				Vector3 spot = launch + side * (((i + 1) / 2) * ((i % 2 == 1) ? 1f : -1f) * spacing);
+				if (!lying.Exists((Vector3 boat) => Mathf.Abs(Vector3.Dot(boat - spot, side)) < spacing * BesideShare && Mathf.Abs(Vector3.Dot(boat - spot, ahead)) < BoatLength))
+				{
+					spots.Add(spot);
+				}
+			}
+			return(spots);
+		}
+
+		/// <summary>
 		/// Works out where to set the rudder to head for a point - hard over when the point is FullRudderAngle or more off
 		/// the boat's heading, to the right for a point to the right
 		/// </summary>

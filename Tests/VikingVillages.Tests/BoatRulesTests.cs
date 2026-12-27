@@ -48,6 +48,79 @@ namespace VikingVillages.Tests
 			Assert.Equal(-1, BoatRules.Builder(new List<string>(), new List<int>()));
 		}
 
+		/// <summary>
+		/// Checks that only the one of the hardest biome builds, for everyone gathering, while the rest wait
+		/// </summary>
+		[Fact]
+		public void TheBuilderBuildsForEveryoneGathering()
+		{
+			List<string> gathering = new List<string> { "a", "b", "c" };
+			List<int> biomes = new List<int> { 1, 3, 2 };
+			Assert.Equal(gathering, BoatRules.CrewToBuildFor("b", gathering, biomes, false, false));
+			Assert.Empty(BoatRules.CrewToBuildFor("a", gathering, biomes, false, false));
+			Assert.Empty(BoatRules.CrewToBuildFor("c", gathering, biomes, false, false));
+		}
+
+		/// <summary>
+		/// Checks that no one starts building while another of the group is, until they've waited too long
+		/// </summary>
+		[Fact]
+		public void NoOneBuildsWhileAnotherIsBuilding()
+		{
+			List<string> gathering = new List<string> { "a", "b" };
+			List<int> biomes = new List<int> { 3, 1 };
+			Assert.Empty(BoatRules.CrewToBuildFor("a", gathering, biomes, true, false));
+			Assert.Empty(BoatRules.CrewToBuildFor("b", gathering, biomes, true, false));
+			Assert.Equal(new List<string> { "a" }, BoatRules.CrewToBuildFor("a", gathering, biomes, true, true));
+		}
+
+		/// <summary>
+		/// Checks that a viking that has waited too long on a builder builds for itself alone, so it's never left ashore
+		/// </summary>
+		[Fact]
+		public void OneThatWaitedTooLongBuildsItsOwn()
+		{
+			List<string> gathering = new List<string> { "a", "b" };
+			List<int> biomes = new List<int> { 3, 1 };
+			Assert.Equal(new List<string> { "b" }, BoatRules.CrewToBuildFor("b", gathering, biomes, false, true));
+			Assert.Equal(gathering, BoatRules.CrewToBuildFor("a", gathering, biomes, false, true));
+		}
+
+		/// <summary>
+		/// Checks that a new boat gets the lowest number none of the group's boats has
+		/// </summary>
+		[Fact]
+		public void ANewBoatGetsTheFirstFreeNumber()
+		{
+			Assert.Equal(0, BoatRules.FreeNumber(new List<int>()));
+			Assert.Equal(1, BoatRules.FreeNumber(new List<int> { 0 }));
+			Assert.Equal(2, BoatRules.FreeNumber(new List<int> { 1, 0 }));
+			Assert.Equal(1, BoatRules.FreeNumber(new List<int> { 2, 0 }));
+		}
+
+		/// <summary>
+		/// Checks that a group's boats go where the water was found and to either side of it in turn
+		/// </summary>
+		[Fact]
+		public void BoatsGoInTheWaterSideBySide()
+		{
+			List<Vector3> spots = BoatRules.LaunchSpots(Vector3.zero, Vector3.forward * 40f, Vector3.right, new List<Vector3>(), 4, 12f);
+			Assert.Equal(new List<Vector3> { Vector3.zero, Vector3.right * 12f, Vector3.left * 12f, Vector3.right * 24f }, spots);
+		}
+
+		/// <summary>
+		/// Checks that a new boat goes beside one of the group's already lying there, and where the water was found once
+		/// that one has sailed off
+		/// </summary>
+		[Fact]
+		public void ANewBoatKeepsClearOfThoseInTheWater()
+		{
+			List<Vector3> near = new List<Vector3> { new Vector3(1f, 0f, 1f) };
+			Assert.Equal(new List<Vector3> { Vector3.right * 12f, Vector3.left * 12f }, BoatRules.LaunchSpots(Vector3.zero, Vector3.forward, Vector3.right, near, 2, 12f));
+			List<Vector3> gone = new List<Vector3> { new Vector3(0f, 0f, 60f) };
+			Assert.Equal(new List<Vector3> { Vector3.zero }, BoatRules.LaunchSpots(Vector3.zero, Vector3.forward, Vector3.right, gone, 1, 12f));
+		}
+
 		[Fact]
 		public void RudderTurnsTowardTheWaypoint()
 		{

@@ -1308,6 +1308,27 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Lists a group's loaded boats - where each is, and its number (see KeyOf)
+		/// </summary>
+		/// <param name="group">The group</param>
+		/// <param name="numbers">Set to each one's number</param>
+		/// <returns>Where each one is, in the same order</returns>
+		public static List<Vector3> OfGroup(string group, out List<int> numbers)
+		{
+			List<Vector3> spots = new List<Vector3>();
+			numbers = new List<int>();
+			foreach (VikingBoat boat in All)
+			{
+				if (boat != null && boat.Valid() && boat.Group == group)
+				{
+					spots.Add(boat.transform.position);
+					numbers.Add(boat.nview.GetZDO().GetInt(IndexKey));
+				}
+			}
+			return(spots);
+		}
+
+		/// <summary>
 		/// Gets a seat of the boat, the helm's for seat 0 - those past the boat's last seat share its last
 		/// </summary>
 		/// <param name="index">The seat's index</param>
