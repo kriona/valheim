@@ -53,6 +53,15 @@ namespace VikingVillages
 		private const float OffFeetRate = 4f;
 
 		/// <summary>
+		/// How near the camera the feet are set on the ground, how far above each the look for the ground starts, both in
+		/// meters, and the layers that are ground, the ones the game places a player's feet on (see
+		/// CharacterAnimEvent.UpdateFootIK)
+		/// </summary>
+		private const float GroundedReach = 64f;
+		private const float GroundLookUp = 0.4f;
+		private static int groundMask;
+
+		/// <summary>
 		/// The equipment visuals of every body wearing the look, whose armor and hair stay hidden (see PCDvergrGearPatch)
 		/// </summary>
 		private static readonly HashSet<VisEquipment> Dressed = new HashSet<VisEquipment>();
@@ -83,6 +92,7 @@ namespace VikingVillages
 		private Transform head;
 		private Transform[] playerThighs;
 		private Transform[] thighs;
+		private Transform[] shins;
 		private Transform[] playerFeet;
 		private Transform[] feet;
 		private float scale = 1f;
@@ -286,11 +296,12 @@ namespace VikingVillages
 			offsets = offsetList.ToArray();
 			playerThighs = Find(player, PCDvergrBones.PlayerThighs);
 			thighs = Find(dvergr, PCDvergrBones.DvergrThighs);
+			shins = Find(dvergr, PCDvergrBones.DvergrShins);
 			playerFeet = Find(player, PCDvergrBones.PlayerFeet);
 			feet = Find(dvergr, PCDvergrBones.DvergrFeet);
 			dvergr.TryGetValue(PCDvergrBones.DvergrHip, out hip);
 			dvergr.TryGetValue("head", out head);
-			if (playerThighs == null || thighs == null || playerFeet == null || feet == null || hip == null || head == null)
+			if (playerThighs == null || thighs == null || shins == null || playerFeet == null || feet == null || hip == null || head == null)
 			{
 				return(false);
 			}
@@ -479,7 +490,57 @@ namespace VikingVillages
 			{
 				float shift = PCDvergrBones.FootShift(Sole(playerFeet, PCDvergrBones.PlayerFeet, playerRest), Sole(feet, PCDvergrBones.DvergrFeet, dvergrRest), scale, offFeet);
 				hip.position += transform.TransformVector(new Vector3(0f, shift, 0f));
+				StandOnGround();
 			}
+		}
+
+		/// <summary>
+		/// Lifts each of the Dvergr's feet that's in the ground onto it, bending its leg - the game sets the viking's feet
+		/// on the ground under them, but the Dvergr's come down nearer together, where a slope or a step may be higher.
+		/// Only as near the camera as the game places a player's feet
+		/// </summary>
+		private void StandOnGround()
+		{
+			Camera camera = Utils.GetMainCamera();
+			if (character == null || !character.IsOnGround() || camera == null || Vector3.Distance(transform.position, camera.transform.position) > GroundedReach)
+			{
+				return;
+			}
+			for (int side = 0; side < thighs.Length; side++)
+			{
+				Transform heel = feet[side * 2];
+				float sunk = Mathf.Max(Sunk(side * 2), Sunk(side * 2 + 1));
+				float lift = PCDvergrBones.FootLift(sunk, offFeet);
+				if (lift <= 0f)
+				{
+					continue;
+				}
+				Quaternion level = heel.rotation;
+				Vector3 target = heel.position + Vector3.up * lift;
+				Vector3 knee = PCDvergrBones.Knee(thighs[side].position, shins[side].position, heel.position, target, transform.forward);
+				thighs[side].rotation = PCDvergrBones.Turn(shins[side].position - thighs[side].position, knee - thighs[side].position) * thighs[side].rotation;
+				shins[side].rotation = PCDvergrBones.Turn(heel.position - shins[side].position, target - shins[side].position) * shins[side].rotation;
+				heel.rotation = level;
+			}
+		}
+
+		/// <summary>
+		/// Measures how far one of the Dvergr's heels or toes is under the ground
+		/// </summary>
+		/// <param name="index">Its index in the feet's bones</param>
+		/// <returns>How far, in meters, negative for over it or with no ground there</returns>
+		private float Sunk(int index)
+		{
+			if (groundMask == 0)
+			{
+				groundMask = LayerMask.GetMask("Default", "static_solid", "Default_small", "piece", "terrain", "vehicle");
+			}
+			Vector3 spot = feet[index].position;
+			if (!Physics.Raycast(spot + Vector3.up * GroundLookUp, Vector3.down, out RaycastHit hit, GroundLookUp * 2f, groundMask))
+			{
+				return(-1f);
+			}
+			return(hit.point.y + dvergrRest[PCDvergrBones.DvergrFeet[index]].Position.y * transform.lossyScale.y - spot.y);
 		}
 
 		/// <summary>

@@ -15,11 +15,12 @@ namespace VikingVillages
 	internal static class PCDvergrBones
 	{
 		/// <summary>
-		/// The bones the hips are placed by - the tops of the thighs, left then right - and those of the feet that touch
-		/// the ground, each a heel then its toes
+		/// The bones the hips are placed by - the tops of the thighs, left then right - those of the feet that touch the
+		/// ground, each a heel then its toes, and the Dvergr's shins between them, left then right
 		/// </summary>
 		internal static readonly string[] PlayerThighs = { "LeftUpLeg", "RightUpLeg" };
 		internal static readonly string[] DvergrThighs = { "l.upperleg", "r.upperleg" };
+		internal static readonly string[] DvergrShins = { "l.lowerleg", "r.lowerleg" };
 		internal static readonly string[] PlayerFeet = { "LeftFoot", "LeftToeBase", "RightFoot", "RightToeBase" };
 		internal static readonly string[] DvergrFeet = { "l.foot", "l.footfront", "r.foot", "r.footfront" };
 		internal const string PlayerHip = "Hips";
@@ -29,6 +30,11 @@ namespace VikingVillages
 		/// The most the hips are moved up or down to set the feet on the ground, in meters
 		/// </summary>
 		internal const float MostFootShift = 0.15f;
+
+		/// <summary>
+		/// The most a foot is lifted out of the ground, in meters (see FootLift)
+		/// </summary>
+		internal const float MostFootLift = 0.3f;
 
 		/// <summary>
 		/// The fingers, as each skeleton names them
@@ -165,6 +171,54 @@ namespace VikingVillages
 		internal static float FootShift(float playerSole, float dvergrSole, float scale, float offFeet)
 		{
 			return(Mathf.Clamp(playerSole * scale - dvergrSole, -MostFootShift, MostFootShift) * (1f - Mathf.Clamp01(offFeet)));
+		}
+
+		/// <summary>
+		/// Works out how far a foot is lifted out of the ground
+		/// </summary>
+		/// <param name="sunk">How far its lowest part is under the ground, in meters, negative for over it</param>
+		/// <param name="offFeet">How far it's off its feet, from 0 to 1, where the feet are left alone</param>
+		/// <returns>How far up, in meters - none for a foot over the ground, or so far under that it's something beside the
+		/// foot rather than the ground it stands on</returns>
+		internal static float FootLift(float sunk, float offFeet)
+		{
+			return((sunk > 0f && sunk <= MostFootLift) ? sunk * (1f - Mathf.Clamp01(offFeet)) : 0f);
+		}
+
+		/// <summary>
+		/// Works out where a leg's knee goes for its foot to reach a spot, bent the way it already is
+		/// </summary>
+		/// <param name="thigh">Where the top of the thigh is</param>
+		/// <param name="knee">Where the knee is</param>
+		/// <param name="foot">Where the foot is</param>
+		/// <param name="target">Where the foot goes</param>
+		/// <param name="ahead">The way the knee bends when the leg is straight out</param>
+		/// <returns>Where the knee goes</returns>
+		internal static Vector3 Knee(Vector3 thigh, Vector3 knee, Vector3 foot, Vector3 target, Vector3 ahead)
+		{
+			float upper = Vector3.Distance(thigh, knee);
+			float lower = Vector3.Distance(knee, foot);
+			Vector3 way = (target - thigh).normalized;
+			float reach = Mathf.Clamp(Vector3.Distance(thigh, target), Mathf.Abs(upper - lower) + 0.001f, upper + lower - 0.001f);
+			Vector3 bend = Outward(knee - thigh, (foot - thigh).normalized);
+			if (bend.sqrMagnitude < 0.0001f)
+			{
+				bend = ahead;
+			}
+			bend = Outward(bend, way).normalized;
+			float along = (upper * upper - lower * lower + reach * reach) / (2f * reach);
+			return(thigh + way * along + bend * Mathf.Sqrt(Mathf.Max(0f, upper * upper - along * along)));
+		}
+
+		/// <summary>
+		/// Takes the part of a direction that points along another out of it
+		/// </summary>
+		/// <param name="direction">The direction</param>
+		/// <param name="along">The other, of length 1</param>
+		/// <returns>What's left, square to the other</returns>
+		private static Vector3 Outward(Vector3 direction, Vector3 along)
+		{
+			return(direction - along * Vector3.Dot(direction, along));
 		}
 	}
 }

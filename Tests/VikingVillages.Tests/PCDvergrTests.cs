@@ -123,6 +123,31 @@ namespace VikingVillages.Tests
 		}
 
 		[Fact]
+		public void LiftsAFootOutOfTheGround()
+		{
+			Assert.Equal(0.1f, PCDvergrBones.FootLift(0.1f, 0f), 3);
+			Assert.Equal(0.05f, PCDvergrBones.FootLift(0.1f, 0.5f), 3);
+			Assert.Equal(0f, PCDvergrBones.FootLift(-0.1f, 0f), 3);
+			// A table beside the foot isn't ground it stands on
+			Assert.Equal(0f, PCDvergrBones.FootLift(PCDvergrBones.MostFootLift + 0.1f, 0f), 3);
+		}
+
+		[Theory]
+		[InlineData(0f)]
+		[InlineData(0.05f)]
+		public void BendsTheKneeForwardForALiftedFoot(float bent)
+		{
+			Vector3 thigh = new Vector3(0f, 0.6f, 0f);
+			Vector3 knee = new Vector3(0f, 0.3f, bent);
+			Vector3 foot = Vector3.zero;
+			Vector3 target = new Vector3(0f, 0.15f, 0f);
+			Vector3 moved = PCDvergrBones.Knee(thigh, knee, foot, target, Vector3.forward);
+			Assert.Equal(Vector3.Distance(thigh, knee), Vector3.Distance(thigh, moved), 3);
+			Assert.Equal(Vector3.Distance(knee, foot), Vector3.Distance(moved, target), 3);
+			Assert.True(moved.z > bent);
+		}
+
+		[Fact]
 		public void RollsTheModelItsMarkSays()
 		{
 			Assert.Equal(1, PCDvergr.ModelOf(PCDvergr.Woman));
