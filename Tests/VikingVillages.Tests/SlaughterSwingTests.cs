@@ -79,5 +79,30 @@ namespace VikingVillages.Tests
 		{
 			Assert.Equal(expected, SlaughterSwing.HeldOff(since, now));
 		}
+
+		/// <summary>
+		/// Checks that a viking strikes a penned animal from inside the pen, or from its gateway once the animal is within
+		/// reach, and never with a piece between them
+		/// </summary>
+		/// <param name="penned">Whether the animal is in a pen</param>
+		/// <param name="fencedIn">Whether the viking is fenced in</param>
+		/// <param name="pieceAcross">Whether a piece stands between them</param>
+		/// <param name="inReach">Whether the animal is within reach</param>
+		/// <param name="expected">Whether the viking has to go in</param>
+		[Theory]
+		[InlineData(true, false, false, false, true)]
+		[InlineData(true, false, false, true, false)]
+		[InlineData(true, false, true, true, true)]
+		[InlineData(true, false, true, false, true)]
+		[InlineData(true, true, false, false, false)]
+		[InlineData(true, true, false, true, false)]
+		[InlineData(true, true, true, false, true)]
+		[InlineData(true, true, true, true, true)]
+		[InlineData(false, false, false, false, false)]
+		[InlineData(false, false, true, true, false)]
+		public void GoesInUnlessItCanStrike(bool penned, bool fencedIn, bool pieceAcross, bool inReach, bool expected)
+		{
+			Assert.Equal(expected, SlaughterSwing.HasToGoIn(penned, fencedIn, pieceAcross, inReach));
+		}
 	}
 }

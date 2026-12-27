@@ -135,10 +135,12 @@ namespace VikingVillages
 			private float nextRenew;
 
 			/// <summary>
-			/// Whether the livestock it's slaughtering stands in a pen the viking isn't in, and when it next looks
+			/// Whether the viking has to go into the pen of the livestock it's slaughtering before it strikes (see
+			/// HasToGoInFor), when it next looks, and whether a strike from outside the pen has been written to the log
 			/// </summary>
 			private bool penApart;
 			private float nextPenCheck;
+			private bool outsideStrikeLogged;
 
 			/// <summary>
 			/// A viking's run to a chest for the village's butcher knife before it slaughters, or null, whether it's
@@ -514,13 +516,12 @@ namespace VikingVillages
 					LetGo();
 					return(false);
 				}
-				// Livestock in a pen is slaughtered inside it, never through its fence, so the viking gets into the pen first.
-				// A spot just outside a pen can count as fenced in too, so a piece between them means it's outside. The animal
-				// counts as penned standing up on its pen's wall too (see Village.Penned)
+				// Livestock in a pen is never struck through its fence, so the viking gets into the pen first, unless it can
+				// reach the animal, or another of its kind, from the gateway
 				if (livestock && Time.time >= nextPenCheck)
 				{
 					nextPenCheck = Time.time + SlaughterPenCheck;
-					penApart = (Village.Penned(kill) && (!Village.FencedIn(position) || PieceAcross(position, kill)));
+					CheckPen(position);
 				}
 				if (livestock && penApart)
 				{
@@ -562,6 +563,81 @@ namespace VikingVillages
 				life.ai.m_targetCreature = prey;
 				life.ai.SetAlerted(true);
 				return(false);
+			}
+
+			/// <summary>
+			/// Notes whether the viking has to go into the pen of the livestock it's slaughtering before it strikes. When it
+			/// does, it goes after the nearest other of the animal's kind it can strike from where it stands instead, if
+			/// there's one free to slaughter (see FindPrey), so animals crowding the gateway don't keep it from the one it
+			/// came for
+			/// </summary>
+			/// <param name="position">Where the viking stands</param>
+			private void CheckPen(Vector3 position)
+			{
+				// An archer without the butcher knife shoots the animal from a spot inside the pen (see FindShotSpot)
+				bool strikes = (!archer || life.OwnButcherKnife(true) != null);
+				penApart = HasToGoInFor(prey, position, strikes);
+				Character first = prey;
+				if (penApart && strikes)
+				{
+					string kind = preyName;
+					Character other = life.FindPrey(archer, wanted, true, false, foodOnly, false, (Character creature) => Utils.GetPrefabName(creature.gameObject) == kind && InSwingReach(creature, position) && !HasToGoInFor(creature, position, true));
+					if (other != null)
+					{
+						prey = other;
+						kill = prey.transform.position;
+						hunts[life.humanoid] = prey;
+						NamePrey(prey);
+						penApart = false;
+					}
+				}
+				if (!penApart)
+				{
+					LogOutsideStrike(first, position);
+				}
+			}
+
+			/// <summary>
+			/// Checks whether the viking has to go into an animal's pen before it strikes it (see
+			/// SlaughterSwing.HasToGoIn)
+			/// </summary>
+			/// <param name="animal">The animal</param>
+			/// <param name="position">Where the viking stands</param>
+			/// <param name="strikes">Whether it strikes the animal rather than shoots it, so it can from the gateway</param>
+			/// <returns>True when it has to</returns>
+			private bool HasToGoInFor(Character animal, Vector3 position, bool strikes)
+			{
+				Vector3 spot = animal.transform.position;
+				return(SlaughterSwing.HasToGoIn(Village.Penned(spot), Village.FencedIn(position), PieceAcross(position, spot), strikes && InSwingReach(animal, position)));
+			}
+
+			/// <summary>
+			/// Checks whether an animal is within reach of the viking's swing (see VikingCore.SwingReach)
+			/// </summary>
+			/// <param name="animal">The animal</param>
+			/// <param name="position">Where the viking stands</param>
+			/// <returns>True when it is</returns>
+			private bool InSwingReach(Character animal, Vector3 position)
+			{
+				return(life.viking != null && Vector3.Distance(animal.transform.position, position) - animal.GetRadius() <= life.viking.SwingReach());
+			}
+
+			/// <summary>
+			/// Writes to the log, in test or debug mode, and counts, the viking going for livestock from outside its pen,
+			/// or for another animal than the one it came for - once a slaughter
+			/// </summary>
+			/// <param name="first">The animal it was after, which is its prey unless it changed to another</param>
+			/// <param name="position">Where the viking stands</param>
+			private void LogOutsideStrike(Character first, Vector3 position)
+			{
+				bool changed = (first != prey);
+				if (outsideStrikeLogged || (!TestLog.On && !Player.m_debugMode) || (!changed && (!Village.Penned(kill) || Village.FencedIn(position))))
+				{
+					return;
+				}
+				outsideStrikeLogged = true;
+				TestLog.Count("Slaughters from where it stood", (changed ? "another animal than it came for" : "the animal it came for"));
+				Plugin.Log.LogInfo("Slaughter: " + TestLog.Name(life.humanoid, "F1") + " goes for " + TestLog.Name(prey, "F1") + " from where it stands, " + Utils.DistanceXZ(kill, position).ToString("F1") + "m off" + (changed ? ", rather than going into the pen to " + TestLog.Name(first, "F1") : ", without going into its pen"));
 			}
 
 			/// <summary>

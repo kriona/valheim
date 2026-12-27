@@ -43,6 +43,21 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Checks whether a viking has to go into an animal's pen before it strikes the animal - always with a piece of
+		/// the fence between them, and otherwise unless it's in the pen too or the animal is within reach, as from the
+		/// pen's gateway. A spot just outside a pen can count as fenced in too, so the piece goes ahead of that
+		/// </summary>
+		/// <param name="penned">Whether the animal is in a pen (see Village.Penned)</param>
+		/// <param name="fencedIn">Whether the viking is fenced in (see Village.FencedIn)</param>
+		/// <param name="pieceAcross">Whether a building piece stands between them</param>
+		/// <param name="inReach">Whether the animal is within reach of the viking's swing</param>
+		/// <returns>True when it has to</returns>
+		internal static bool HasToGoIn(bool penned, bool fencedIn, bool pieceAcross, bool inReach)
+		{
+			return(penned && (pieceAcross || (!fencedIn && !inReach)));
+		}
+
+		/// <summary>
 		/// Checks whether something holds a viking off the animal (see HeldOffTime)
 		/// </summary>
 		/// <param name="since">Since when it has been within the game's range without its swing in reach, or -1 when it

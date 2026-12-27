@@ -311,8 +311,9 @@ namespace VikingVillages
 		/// <param name="food">True to take only prey that drops food, like meat (see QuestLoot.DropsFood)</param>
 		/// <param name="anyones">True to count prey another viking is after too, and prey past the village's edge even
 		/// while this viking may not leave it, for whether the village has any near (see WildFoodNear)</param>
+		/// <param name="only">Checks whether prey that passes all the rest will do, or null when any will</param>
 		/// <returns>The prey, or null when there's none</returns>
-		private Character FindPrey(bool archer, string wanted, bool livestock, bool party = false, bool food = false, bool anyones = false)
+		private Character FindPrey(bool archer, string wanted, bool livestock, bool party = false, bool food = false, bool anyones = false, System.Predicate<Character> only = null)
 		{
 			float reach = (((anyones || MayLeave()) && (livestock || !village.IsCity())) ? HuntReach : 0f);
 			bool grouped = (!livestock && GroupHunts());
@@ -343,6 +344,10 @@ namespace VikingVillages
 					continue;
 				}
 				if (creature.m_nview != null && creature.m_nview.IsValid() && Avoided(creature.m_nview.GetZDO().m_uid))
+				{
+					continue;
+				}
+				if (only != null && !only(creature))
 				{
 					continue;
 				}

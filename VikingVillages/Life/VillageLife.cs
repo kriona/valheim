@@ -1196,8 +1196,8 @@ namespace VikingVillages
 		/// <summary>
 		/// How long a viking slaughtering livestock keeps trying to get over the fence between it and the animal - it
 		/// never strikes through it - before it gives up the slaughter, and how often it looks whether the animal is in a
-		/// pen it isn't in, in seconds, and how near the animal it walks to get into its pen, in meters - nearer than it
-		/// could get from outside the fence, so it has to go in
+		/// pen it has to go into, in seconds, and how near the animal it walks to get into its pen, in meters - nearer than
+		/// it could get from outside the fence, so it goes on in until it can strike (see SlaughterSwing.HasToGoIn)
 		/// </summary>
 		private const float SlaughterFenceTime = 30f;
 		private const float SlaughterPenCheck = 1f;
