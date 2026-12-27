@@ -17,8 +17,9 @@ namespace VikingVillages
 	/// queued in those counts as the ore or barley it still is, though the village's goal counts it as what it will be.
 	/// The line ends with how much is queued in them and how much they've finished but not dropped, where no one can use
 	/// it yet. A village is counted as a game day begins, or as soon after as every zone it reaches across has loaded
-	/// and settled, so one only partly loaded isn't counted short. One that wasn't loaded for a while is counted against
-	/// its last count, days before. Only the local player's moves are seen - what they put in or take out of a village
+	/// and settled, so one only partly loaded isn't counted short, and a new one once it's stocked and its vikings have
+	/// moved in (see VillageCountWait). One that wasn't loaded for a while is counted against its last count, days
+	/// before. Only the local player's moves are seen - what they put in or take out of a village
 	/// chest, noted as they close it, and what they drop in the village or pick up from it - so another player's moves
 	/// count as the village's own
 	/// </remarks>
@@ -38,8 +39,8 @@ namespace VikingVillages
 		private static Dictionary<string, KeyValuePair<ItemDrop.ItemData, int>> openedHeld;
 
 		/// <summary>
-		/// Counts each loaded village that hasn't been counted today, once it has wholly loaded - call it from the test
-		/// log's checks. A village whose count throws costs only its own (see TestLog.Caught)
+		/// Counts each loaded village that hasn't been counted today, once it's ready (see VillageCountWait) - call it from
+		/// the test log's checks. A village whose count throws costs only its own (see TestLog.Caught)
 		/// </summary>
 		public static void CheckDay()
 		{
@@ -53,7 +54,7 @@ namespace VikingVillages
 				try
 				{
 					ResourceTally tally = TallyOf(village);
-					if (tally.Day == today || !VillageRespawn.Settled(village))
+					if (tally.Day == today || !VillageCountWait.Ready(village))
 					{
 						continue;
 					}

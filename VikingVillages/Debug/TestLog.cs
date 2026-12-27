@@ -242,6 +242,7 @@ namespace VikingVillages
 			CityWatchLog.Clear();
 			ResourceLedger.Clear();
 			GoalLedger.Clear();
+			VillageCountWait.Clear();
 			VillageLife.ForgetFoodLow();
 			nextTick = 0f;
 			nextSnapshot = Time.time + SnapshotInterval;

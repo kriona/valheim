@@ -11,9 +11,9 @@ namespace VikingVillages
 	/// worked toward its goal, and why it passed over trips to Haldor
 	/// </summary>
 	/// <remarks>
-	/// A village is counted as a game day begins, or as soon after as every zone it reaches across has loaded and settled,
-	/// like its resources (see ResourceLedger). Only its loaded vikings are counted, so the line also says how many are away
-	/// on quests
+	/// A village is counted as a game day begins, or as soon after as every zone it reaches across has loaded and settled
+	/// and, for a new one, its vikings have moved in, like its resources (see ResourceLedger and VillageCountWait). Only
+	/// its loaded vikings are counted, so the line also says how many are away on quests
 	/// </remarks>
 	internal static class GoalLedger
 	{
@@ -36,8 +36,9 @@ namespace VikingVillages
 		private static readonly Dictionary<Vector2Int, Books> books = new Dictionary<Vector2Int, Books>();
 
 		/// <summary>
-		/// Notes each loaded village's goal, and writes the line of each that has none for today, once it has wholly loaded
-		/// - call it from the test log's checks. A village whose count throws costs only its own (see TestLog.Caught)
+		/// Notes each loaded village's goal, and writes the line of each that has none for today, once it's ready (see
+		/// VillageCountWait) - call it from the test log's checks. A village whose count throws costs only its own (see
+		/// TestLog.Caught)
 		/// </summary>
 		internal static void Check()
 		{
@@ -62,7 +63,7 @@ namespace VikingVillages
 						found.Goal = goal;
 						found.GoalSince = now;
 					}
-					if (found.Day == today || !VillageRespawn.Settled(village))
+					if (found.Day == today || !VillageCountWait.Ready(village))
 					{
 						continue;
 					}
