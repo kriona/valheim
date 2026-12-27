@@ -28,7 +28,7 @@ Allows Dvergr pieces to be built:
 	- Chests (regular and large)
 - Banner
 - Curtain
-- Demisters (regular and large)
+- Demisters (regular and large). Aim at a ceiling to hang one with its whole ball showing
 - Large beam. For an evenly spaced deck, lay them across two others and they snap into place every meter
 - Large poles
 - Large wall

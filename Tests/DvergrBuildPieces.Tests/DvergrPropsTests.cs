@@ -140,6 +140,26 @@ namespace DvergrBuildPieces.Tests
 			Assert.Equal(0.05f, point.z, 3);
 		}
 
+		/// <summary>
+		/// Checks that only the demisters have a ball, and that one hung from the ceiling of the black marble post's opening
+		/// shows all of it - its top under the marble, its bottom over the opening's floor
+		/// </summary>
+		[Fact]
+		public void ADemistersBallShowsInTheMarblePost()
+		{
+			const float Ceiling = 4.25f;
+			const float MarbleCeiling = 4.238f;
+			const float MarbleFloor = 3.232f;
+			List<DvergrPieces.Kind> demisters = Props().Where(kind => kind.Prop.BallRadius > 0f).ToList();
+			Assert.Equal(new[] { "dverger_demister", "dverger_demister_large" }, demisters.Select(kind => kind.Source));
+			Assert.All(demisters, kind =>
+			{
+				float middle = Ceiling - PropBall.Gap - kind.Prop.BallRadius;
+				Assert.True(middle + kind.Prop.BallRadius < MarbleCeiling);
+				Assert.True(middle - kind.Prop.BallRadius > MarbleFloor);
+			});
+		}
+
 		[Fact]
 		public void PayPairsEachItemWithItsAmount()
 		{

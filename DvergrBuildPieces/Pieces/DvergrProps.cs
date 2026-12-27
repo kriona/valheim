@@ -27,8 +27,8 @@ namespace DvergrBuildPieces
 		/// far off as it keeps its full detail, where the game hides it sooner, like the walls and poles a building is
 		/// made of (see FarDetail), whether it's painted to match the Dvergr wood pieces and its copy the Dvergr Town
 		/// pieces (see PropWoods), listed after each on the hammer, whether the game's own look is closer to the
-		/// Dvergr Town one, which one built with another mod is taken as (see Built), and where on it someone sits, for
-		/// one that's a seat (see PropSeat)
+		/// Dvergr Town one, which one built with another mod is taken as (see Built), where on it someone sits, for one
+		/// that's a seat (see PropSeat), and the radius of a demister's glowing ball (see PropBall), or 0 without one
 		/// </summary>
 		internal class Prop
 		{
@@ -47,6 +47,7 @@ namespace DvergrBuildPieces
 			public bool BothWoods;
 			public bool LooksTown;
 			public Vector3? Seat;
+			public float BallRadius;
 		}
 
 		/// <summary>
@@ -122,8 +123,8 @@ namespace DvergrBuildPieces
 		/// <summary>
 		/// Builds a prop's copy for the hammer - the game's prop with a piece of its own, its cost, station, category and
 		/// name, an icon drawn of it when the game has none, it's painted (see PropWoods) or it's set to be drawn - or the
-		/// icon it's sized like when there's none and it can't be drawn - and the snap points the prop is given (see
-		/// BorrowedSnapPoints)
+		/// icon it's sized like when there's none and it can't be drawn - the snap points the prop is given (see
+		/// BorrowedSnapPoints), and a collider on a demister's ball (see PropBall)
 		/// </summary>
 		/// <param name="scene">The world's ZNetScene</param>
 		/// <param name="kind">The prop</param>
@@ -170,6 +171,10 @@ namespace DvergrBuildPieces
 				BorrowedSnapPoints.CopyTo(scene, built, kind.Prop.SnapsFrom);
 			}
 			BorrowedSnapPoints.AddPlacesTo(built, kind.Source);
+			if (kind.Prop.BallRadius > 0f)
+			{
+				PropBall.AddTo(built, kind.Prop.BallRadius);
+			}
 			if (kind.Prop.ChestSizeFrom != null)
 			{
 				GameObject sizedBy = scene.GetPrefab(kind.Prop.ChestSizeFrom);

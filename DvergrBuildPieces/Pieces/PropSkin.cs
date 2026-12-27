@@ -7,8 +7,8 @@ namespace DvergrBuildPieces
 	/// <summary>
 	/// A game prop built as a piece (see DvergrProps) - given a piece when it has none, the prop's name and cost, which
 	/// it drops when it's taken down in place of the prop's own loot, a chest's inventory when it's given one, a seat to
-	/// sit on when it's a chair or stool, and its full detail far off when it keeps it - and what it was before, to put
-	/// back as the mod is turned off
+	/// sit on when it's a chair or stool, a collider on its ball when it's a demister, and its full detail far off when it
+	/// keeps it - and what it was before, to put back as the mod is turned off
 	/// </summary>
 	internal class PropSkin : MonoBehaviour
 	{
@@ -65,6 +65,11 @@ namespace DvergrBuildPieces
 		private Chair addedSeat;
 
 		/// <summary>
+		/// The object holding the collider added to a demister's ball
+		/// </summary>
+		private GameObject addedBall;
+
+		/// <summary>
 		/// The prop's LOD groups with their levels before, and the renderers hidden, as it keeps its full detail far off,
 		/// and its renderers with their materials before when it's drawn in another wood or metal
 		/// </summary>
@@ -83,6 +88,10 @@ namespace DvergrBuildPieces
 			{
 				// Before the piece, since Viking Villages looks for a piece's seat as the piece wakes
 				addedSeat = PropSeat.AddTo(gameObject, like.m_name, kind.Prop.Seat.Value);
+			}
+			if (kind.Prop.BallRadius > 0f)
+			{
+				addedBall = PropBall.AddTo(gameObject, kind.Prop.BallRadius);
 			}
 			Piece piece = GetComponent<Piece>();
 			if (piece == null)
@@ -245,6 +254,11 @@ namespace DvergrBuildPieces
 			{
 				PropSeat.TakeOff(addedSeat);
 				addedSeat = null;
+			}
+			if (addedBall != null)
+			{
+				PropBall.TakeOff(gameObject, addedBall);
+				addedBall = null;
 			}
 			if (renamedChest != null)
 			{
