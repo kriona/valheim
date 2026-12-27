@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using BepInEx.Bootstrap;
 using BepInEx.Configuration;
 using HarmonyLib;
 using UnityEngine;
@@ -16,8 +17,9 @@ namespace Kriona.Shared
 	/// Update skips its work while IsOn is false, but keeps reading the config file so the mod can be turned back on,
 	/// and the plugin's callback undoes what the mod changed outside its patches and finds again what loaded while it
 	/// was off. BepInEx writes a config file's sections in name order, so Section sorts first in it, and a mod with a
-	/// config file of its own writes Key on its first line. A patch class Harmony can't apply is logged and left out,
-	/// and the rest are applied (see IsPatched)
+	/// config file of its own writes Key on its first line. Other mods' patches that would keep Harmony from applying or
+	/// removing the mod's are dropped first (see BrokenPatches). A patch class Harmony still can't apply is logged and
+	/// left out, and the rest are applied (see IsPatched)
 	/// </remarks>
 	internal static class ModSwitch
 	{
@@ -128,11 +130,13 @@ namespace Kriona.Shared
 			kept = new Harmony(guid + ".kept");
 			switched = new Harmony(guid);
 			changed = onChanged;
+			BrokenPatches.Drop();
 			Patch(true);
 			if (IsOn)
 			{
 				Patch(false);
 			}
+			Chainloader.ManagerObject.AddComponent<BrokenPatchCheck>();
 		}
 
 		/// <summary>
@@ -151,6 +155,7 @@ namespace Kriona.Shared
 			{
 				return;
 			}
+			BrokenPatches.Drop();
 			if (on)
 			{
 				Patch(false);
@@ -167,6 +172,7 @@ namespace Kriona.Shared
 		/// </summary>
 		public static void Stop()
 		{
+			BrokenPatches.Drop();
 			switched?.UnpatchSelf();
 			kept?.UnpatchSelf();
 		}
