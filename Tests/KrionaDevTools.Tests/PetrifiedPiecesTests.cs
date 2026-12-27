@@ -13,6 +13,7 @@ namespace KrionaDevTools.Tests
 		/// <param name="prefab">The prefab's name</param>
 		/// <param name="expected">Whether it counts</param>
 		[Theory]
+		[InlineData("TrollFrost_Dead", true)]
 		[InlineData("TrollFrost_Frac", true)]
 		[InlineData("TrollFrost_Frac_legs", true)]
 		[InlineData("TrollFrost_Frac_arm", true)]

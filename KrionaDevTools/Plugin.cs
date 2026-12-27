@@ -39,8 +39,9 @@ namespace KrionaDevTools
 		/// <summary>
 		/// Reads the config file again once it has been saved, turns the mod on or off for the character being played (see
 		/// AllowedCharacters), and while the mod is on, teleports the player to where they look when they ask (see
-		/// LookTeleport), draws the navmesh around them when it's shown (see NavmeshView) and loads PlanBuild's blueprints
-		/// again as their files change when that's turned on (see PlanBuildReload)
+		/// LookTeleport), draws the navmesh around them when it's shown (see NavmeshView), loads PlanBuild's blueprints
+		/// again as their files change when that's turned on (see PlanBuildReload) and takes away the colors of the rocks
+		/// PlanBuild's circle showed it would capture (see PetrifiedPieces)
 		/// </summary>
 		private void Update()
 		{
@@ -53,6 +54,7 @@ namespace KrionaDevTools
 			LookTeleport.Update();
 			NavmeshView.Update();
 			PlanBuildReload.Update();
+			PetrifiedPieces.Update();
 		}
 
 		/// <summary>
