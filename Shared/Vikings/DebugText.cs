@@ -47,6 +47,17 @@ namespace Kriona.Vikings
 		}
 
 		/// <summary>
+		/// Doubles the backslashes in text for the console or a message on screen, which read "\t" and the like as a
+		/// tab or another character and "\\" as a single backslash - for a file's path, like "C:\Logs\testlog-1.log"
+		/// </summary>
+		/// <param name="text">The text</param>
+		/// <returns>The text, which shows with its backslashes as they are</returns>
+		public static string EscapeBackslashes(string text)
+		{
+			return(string.IsNullOrEmpty(text) ? "" : text.Replace("\\", "\\\\"));
+		}
+
+		/// <summary>
 		/// Shows lines in TextColor, with their headers in HeaderColor
 		/// </summary>
 		/// <param name="text">The lines</param>

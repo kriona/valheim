@@ -1,7 +1,8 @@
 namespace Kriona.Vikings.Tests
 {
 	/// <summary>
-	/// Tests which parts of debug mode's text about vikings and villages show as headers
+	/// Tests which parts of debug mode's text about vikings and villages show as headers, taking its tags out, and
+	/// escaping backslashes
 	/// </summary>
 	public class DebugTextTests
 	{
@@ -65,6 +66,16 @@ namespace Kriona.Vikings.Tests
 			Assert.Equal("health < 50% and stamina > 10", DebugText.Plain("health < 50% and stamina > 10"));
 			Assert.Equal("<bed>", DebugText.Plain("<bed>"));
 			Assert.Equal("", DebugText.Plain(null));
+		}
+
+		/// <summary>
+		/// Checks that a path's backslashes are doubled, so "\t" in it isn't shown as a tab, and nothing gives back nothing
+		/// </summary>
+		[Fact]
+		public void EscapeBackslashesDoublesThem()
+		{
+			Assert.Equal(@"C:\\Logs\\testlog-1.log", DebugText.EscapeBackslashes(@"C:\Logs\testlog-1.log"));
+			Assert.Equal("", DebugText.EscapeBackslashes(null));
 		}
 	}
 }

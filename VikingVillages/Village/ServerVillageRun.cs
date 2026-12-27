@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Kriona.Shared;
+using Kriona.Vikings;
 using UnityEngine;
 
 namespace VikingVillages
@@ -101,8 +102,9 @@ namespace VikingVillages
 		/// <param name="message">The answer</param>
 		private static void OnAnswer(long sender, string message)
 		{
-			Console.instance?.Print(message);
-			Player.m_localPlayer?.Message(MessageHud.MessageType.TopLeft, message);
+			string shown = DebugText.EscapeBackslashes(message);
+			Console.instance?.Print(shown);
+			Player.m_localPlayer?.Message(MessageHud.MessageType.TopLeft, shown);
 		}
 
 		/// <summary>

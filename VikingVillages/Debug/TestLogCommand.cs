@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Kriona.Vikings;
 
 namespace VikingVillages
 {
@@ -38,7 +39,7 @@ namespace VikingVillages
 			string action = ((args.Length > 1) ? args[1].ToLowerInvariant() : "");
 			if (action == "")
 			{
-				args.Context.AddString(TestLog.Status());
+				args.Context.AddString(DebugText.EscapeBackslashes(TestLog.Status()));
 			}
 			else if (action == "start" && args.Length > 2 && !string.Equals(args[2], VillageOption, System.StringComparison.OrdinalIgnoreCase) && !string.Equals(args[2], CityOption, System.StringComparison.OrdinalIgnoreCase))
 			{
@@ -57,7 +58,7 @@ namespace VikingVillages
 					return;
 				}
 				TestLog.EndRun("by the command");
-				args.Context.AddString("Test run stopped, saved to " + TestLog.RunFile);
+				args.Context.AddString("Test run stopped, saved to " + DebugText.EscapeBackslashes(TestLog.RunFile));
 			}
 			else
 			{
@@ -110,12 +111,12 @@ namespace VikingVillages
 			try
 			{
 				string file = TestLog.BeginRun(village, player.transform.position);
-				context.AddString("Test run started" + ((village == null && spawn == Spawn.None) ? " with no village near - it takes up the first one set up near you" : "") + ", saving to " + file);
+				context.AddString("Test run started" + ((village == null && spawn == Spawn.None) ? " with no village near - it takes up the first one set up near you" : "") + ", saving to " + DebugText.EscapeBackslashes(file));
 			}
 			catch (System.Exception exception)
 			{
 				TestLog.EndRun("as it couldn't start");
-				context.AddString("Couldn't start the test run: " + exception.Message);
+				context.AddString("Couldn't start the test run: " + DebugText.EscapeBackslashes(exception.Message));
 				return;
 			}
 			if (spawn != Spawn.None)
