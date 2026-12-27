@@ -57,6 +57,46 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that Base stands alone with every piece it's drawn with, its planks level at 0 and its 4 pillars ending
+		/// about 13 meters under them
+		/// </summary>
+		[Fact]
+		public void BaseStandsAlone()
+		{
+			List<VillageBlueprints.Part> parts = HarborTryCommand.ReadParts("Base");
+			HarborTryLayout layout = HarborTryLayout.Alone(parts, HarborTryCommand.ReadParts("Dvergr_Path_3"), (string text) => false);
+			Assert.Equal(parts.Count, layout.Parts.Count);
+			Assert.Equal(54, layout.Parts.FindAll((VillageBlueprints.Part part) => part.Prefab == "dvergrprops_wood_beam" && Mathf.Abs(part.Position.y + 0.4f) < 0.05f).Count);
+			Assert.Equal(4, layout.Feet.Count);
+			Assert.All(layout.Feet, (Vector3 foot) => Assert.InRange(foot.y, -13.4f, -12.7f));
+		}
+
+		/// <summary>
+		/// Checks that a building alone gets the start of a bridge at its Bridge sign and none anywhere else
+		/// </summary>
+		[Fact]
+		public void OneAloneStartsABridgeAtItsSign()
+		{
+			List<VillageBlueprints.Part> tile = HarborTryCommand.ReadParts("Dvergr_Path_3");
+			int drawn = HarborTryCommand.ReadParts("Harbor_Test_2").Count;
+			HarborTryLayout layout = HarborTryLayout.Alone(WithBridge(HarborTryCommand.ReadParts("Harbor_Test_2"), 9f, 0f, Vector3.right), tile, (string text) => false);
+			Assert.Equal(drawn + tile.Count, layout.Parts.Count);
+			Assert.InRange(MostInOnePlace(layout), 1, 1);
+		}
+
+		/// <summary>
+		/// Checks that the command takes the Mistlands' blueprints by name, and clear
+		/// </summary>
+		[Fact]
+		public void TakesTheBlueprintsByName()
+		{
+			List<string> words = HarborTryCommand.Words();
+			Assert.Contains("Base", words);
+			Assert.Contains("clear", words);
+			Assert.DoesNotContain(words, (string word) => word.Contains("/") || word.Contains("."));
+		}
+
+		/// <summary>
 		/// Checks that the Karve sign and its pole are taken away for a berth at the deck's low z edge, its bow away from
 		/// the bridge
 		/// </summary>

@@ -6,14 +6,15 @@ namespace VikingVillages
 {
 	/// <summary>
 	/// The vv_tryharbor console command, for trying out harbor buildings before there are harbors - two buildings over the
-	/// water in front of the player joined by a bridge (see HarborTryLayout), the seabed raised under their pillars (see
-	/// RaisedGround), a boat moored where a sign names one and the waves around them kept small (see CalmWater) - and
-	/// taking them all away again
+	/// water in front of the player joined by a bridge, or the one named alone (see HarborTryLayout), the seabed raised
+	/// under their pillars (see RaisedGround), a boat moored where a sign names one and the waves around them kept small
+	/// (see CalmWater) - and taking them all away again
 	/// </summary>
 	internal static class HarborTryCommand
 	{
 		private const string Command = "vv_tryharbor";
 		private const string ClearWord = "clear";
+		private const string Options = "[<blueprint>|" + ClearWord + "]";
 
 		/// <summary>
 		/// The blueprints of the two buildings and the bridge, in Blueprints\Cities\Mistlands
@@ -22,6 +23,7 @@ namespace VikingVillages
 		private const string SecondBuilding = "Harbor_Test_2";
 		private const string BridgeTile = "Dvergr_Path_3";
 		private const string Folder = "/Mistlands/";
+		private const string Extension = ".blueprint";
 
 		/// <summary>
 		/// On every piece and boat the command placed, that it did
@@ -57,7 +59,28 @@ namespace VikingVillages
 		/// </summary>
 		public static void Register()
 		{
-			new Terminal.ConsoleCommand(Command, "[" + ClearWord + "] - builds the two test harbor buildings over the water in front of you, joined by a bridge, with the seabed raised under their pillars, a karve moored on the far side and the waves kept small. " + ClearWord + " takes them away, lets the seabed back down and brings the waves back", Run, isCheat: true, optionsFetcher: () => new List<string> { ClearWord });
+			new Terminal.ConsoleCommand(Command, Options + " - builds the two test harbor buildings over the water in front of you, joined by a bridge, with the seabed raised under their pillars, a karve moored on the far side and the waves kept small. With the name of a Mistlands blueprint, like Base, builds that one alone. " + ClearWord + " takes them away, lets the seabed back down and brings the waves back", Run, isCheat: true, optionsFetcher: Words);
+		}
+
+		/// <summary>
+		/// Lists the words the command takes - the Mistlands' blueprints by name, and the one that clears
+		/// </summary>
+		/// <returns>The words</returns>
+		internal static List<string> Words()
+		{
+			List<string> words = new List<string>();
+			foreach (string name in VillageBlueprints.ResourceNames(VillageBlueprints.CitiesFolder))
+			{
+				string path = name.Replace('\\', '/');
+				int start = path.LastIndexOf(Folder, System.StringComparison.OrdinalIgnoreCase);
+				if (start >= 0)
+				{
+					start += Folder.Length;
+					words.Add(path.Substring(start, path.Length - Extension.Length - start));
+				}
+			}
+			words.Add(ClearWord);
+			return(words);
 		}
 
 		/// <summary>
@@ -73,13 +96,18 @@ namespace VikingVillages
 				return;
 			}
 			string message;
-			if (args.Length > 1)
+			string word = ((args.Length > 1) ? Words().Find((string name) => string.Equals(name, args[1], System.StringComparison.OrdinalIgnoreCase)) : null);
+			if (args.Length > 1 && word == null)
 			{
-				message = (string.Equals(args[1], ClearWord, System.StringComparison.OrdinalIgnoreCase) ? Clear(player.transform.position) : "Usage: " + Command + " [" + ClearWord + "]");
+				message = "Usage: " + Command + " " + Options + ". The blueprints are " + string.Join(", ", Words().FindAll((string name) => name != ClearWord));
+			}
+			else if (word == ClearWord)
+			{
+				message = Clear(player.transform.position);
 			}
 			else
 			{
-				message = Build(player);
+				message = Build(player, word);
 			}
 			Plugin.Log.LogInfo("Harbor: " + message);
 			args.Context.AddString(message);
@@ -89,24 +117,26 @@ namespace VikingVillages
 		/// Builds the buildings, bridge and boats in front of the player, the side with the boats facing away from them
 		/// </summary>
 		/// <param name="player">The player</param>
+		/// <param name="alone">The blueprint to build alone, or null for the two test buildings</param>
 		/// <returns>What was built, or why nothing was</returns>
-		private static string Build(Player player)
+		private static string Build(Player player, string alone)
 		{
 			if (Placed(player.transform.position).Count > 0)
 			{
 				return("The test harbor is already here - take it away first with " + Command + " " + ClearWord);
 			}
-			List<VillageBlueprints.Part> first = ReadParts(FirstBuilding);
-			List<VillageBlueprints.Part> second = ReadParts(SecondBuilding);
+			List<VillageBlueprints.Part> first = ReadParts(alone ?? FirstBuilding);
+			List<VillageBlueprints.Part> second = ((alone == null) ? ReadParts(SecondBuilding) : null);
 			List<VillageBlueprints.Part> tile = ReadParts(BridgeTile);
-			if (first == null || second == null || tile == null)
+			if (first == null || (alone == null && second == null) || tile == null)
 			{
-				return("Couldn't find the blueprints " + FirstBuilding + ", " + SecondBuilding + " and " + BridgeTile);
+				return("Couldn't find the blueprints " + ((alone == null) ? FirstBuilding + ", " + SecondBuilding : alone) + " and " + BridgeTile);
 			}
-			HarborTryLayout layout = HarborTryLayout.Make(first, second, tile, (string text) => TravelTime.BiomeOfBoat(text) >= 0);
+			System.Func<string, bool> isBoat = (string text) => TravelTime.BiomeOfBoat(text) >= 0;
+			HarborTryLayout layout = ((alone == null) ? HarborTryLayout.Make(first, second, tile, isBoat) : HarborTryLayout.Alone(first, tile, isBoat));
 			if (layout == null)
 			{
-				return("One of the blueprints has no large Dvergr beams under its deck");
+				return(((alone == null) ? "One of the blueprints" : alone) + " has no large Dvergr beams under its deck");
 			}
 			float water = ZoneSystem.instance.m_waterLevel;
 			Vector3 facing = HarborTryLayout.HammerWay(player.transform.forward);
@@ -175,7 +205,7 @@ namespace VikingVillages
 			}
 			Vector3 size = layout.Max - layout.Min;
 			CalmWater.Add(origin + turn * ((layout.Min + layout.Max) / 2f), turn * Vector3.right, new Vector2(size.x / 2f + BoatRoom, size.z / 2f + BoatRoom));
-			string message = "Built the test harbor at " + Coords.Of(origin) + " from " + built + " pieces, its decks " + DeckAbove.ToString("F0") + " meters over the water, the waves around it kept to " + (CalmWater.WaveShare * 100f).ToString("F0") + "% and the seabed raised up to " + raised.ToString("F1") + " meters under its pillars" + boats;
+			string message = "Built " + (alone ?? "the test harbor") + " at " + Coords.Of(origin) + " from " + built + " pieces, its decks " + DeckAbove.ToString("F0") + " meters over the water, the waves around it kept to " + (CalmWater.WaveShare * 100f).ToString("F0") + "% and the seabed raised up to " + raised.ToString("F1") + " meters under its pillars" + boats;
 			if (missing.Count > 0)
 			{
 				List<string> left = new List<string>();
@@ -253,7 +283,7 @@ namespace VikingVillages
 		/// <returns>The pieces, or null when there's no such blueprint</returns>
 		internal static List<VillageBlueprints.Part> ReadParts(string name)
 		{
-			string resource = VillageBlueprints.ResourceNames(VillageBlueprints.CitiesFolder).Find((string path) => path.Replace('\\', '/').EndsWith(Folder + name + ".blueprint", System.StringComparison.OrdinalIgnoreCase));
+			string resource = VillageBlueprints.ResourceNames(VillageBlueprints.CitiesFolder).Find((string path) => path.Replace('\\', '/').EndsWith(Folder + name + Extension, System.StringComparison.OrdinalIgnoreCase));
 			if (resource == null)
 			{
 				return(null);

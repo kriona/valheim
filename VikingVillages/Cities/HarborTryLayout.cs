@@ -4,7 +4,7 @@ using UnityEngine;
 namespace VikingVillages
 {
 	/// <summary>
-	/// Lays out two harbor buildings joined by a bridge, for the vv_tryharbor command - the first as it's drawn, and the
+	/// Lays out harbor buildings for the vv_tryharbor command - one alone as it's drawn, or two joined by a bridge, the
 	/// second turned so the side its bridge joins faces the first's (see HarborDeck)
 	/// </summary>
 	/// <remarks>
@@ -94,6 +94,32 @@ namespace VikingVillages
 			}
 			layout.TakeBoats(firstPlaced, isBoat);
 			layout.TakeBoats(secondPlaced, isBoat);
+			return(layout);
+		}
+
+		/// <summary>
+		/// Lays out one building with the start of a bridge at each place it marks for one
+		/// </summary>
+		/// <param name="building">The pieces of the building, as its blueprint has them</param>
+		/// <param name="tile">The pieces of a tile of the bridge, its beams running along x</param>
+		/// <param name="isBoat">Whether a sign's text names a boat</param>
+		/// <returns>The layout, or null when a blueprint has none of the large beams that hold a deck up</returns>
+		internal static HarborTryLayout Alone(List<VillageBlueprints.Part> building, List<VillageBlueprints.Part> tile, System.Func<string, bool> isBoat)
+		{
+			HarborDeck deck = HarborDeck.Find(building);
+			HarborDeck tileDeck = HarborDeck.Find(tile);
+			if (deck == null || tileDeck == null)
+			{
+				return(null);
+			}
+			HarborTryLayout layout = new HarborTryLayout();
+			Vector3 corner = new Vector3(deck.Low.x, deck.Top, deck.Low.z);
+			List<VillageBlueprints.Part> placed = layout.Add(deck.Parts, corner, Quaternion.identity, Vector3.zero);
+			foreach (HarborDeck.Joint joint in deck.Joints)
+			{
+				layout.AddBridge(tileDeck, new HarborDeck.Joint { Spot = joint.Spot - corner, Outward = joint.Outward }, StartTiles);
+			}
+			layout.TakeBoats(placed, isBoat);
 			return(layout);
 		}
 
