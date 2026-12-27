@@ -53,29 +53,53 @@ namespace VikingVillages
 			{
 				return(CarryOnWard(target));
 			}
-			if (target == null || target.IsDead() || viking == null || Time.time < nextWardCheck || Time.time < wardReadyAt)
+			if (target == null || target.IsDead() || viking == null || Time.time < nextWardCheck)
 			{
 				return(false);
+			}
+			if (Time.time < wardReadyAt)
+			{
+				nextWardCheck = Mathf.Min(Time.time + WardCheckInterval, wardReadyAt);
+				return(HoldWard("cast one a moment ago"));
 			}
 			nextWardCheck = Time.time + WardCheckInterval;
 			ItemDrop.ItemData staff = viking.WardStaff();
 			Aoe area = ((staff != null) ? MageWards.Area(staff) : null);
-			if (area == null || !AbleToCast() || ZombieState.IsRising(target))
+			if (area == null)
 			{
-				return(false);
+				return(HoldWard("no staff to shield with, or a broken one"));
+			}
+			if (!AbleToCast() || ZombieState.IsRising(target))
+			{
+				return(HoldWard("in the middle of an attack, staggered or otherwise not free to"));
 			}
 			float distance = Vector3.Distance(transform.position, target.transform.position);
 			CountAround(area, out int enemies, out int unshielded);
 			bool shielded = humanoid.GetSEMan().HaveStatusEffect(area.m_statusEffect.GetStableHashCode());
-			if (!MageWardRules.WorthFighting(viking.IsTough(target), enemies, distance) || !MageWardRules.Casts(humanoid.GetHealthPercentage(), shielded, unshielded))
+			string held = MageWardRules.WhyHeld(viking.IsTough(target), enemies, distance, humanoid.GetHealthPercentage(), shielded, unshielded);
+			if (held != null)
 			{
-				return(false);
+				return(HoldWard(held));
 			}
 			wardStaff = staff;
 			wardCast = null;
 			wardEndsAt = Time.time + WardDrawTime;
 			wardReadyAt = Time.time + WardInterval;
 			return(CarryOnWard(target));
+		}
+
+		/// <summary>
+		/// Counts for the test log the time until the next look that a mage in a fight goes without casting
+		/// </summary>
+		/// <param name="why">Why it doesn't cast</param>
+		/// <returns>False, since it isn't casting</returns>
+		private bool HoldWard(string why)
+		{
+			if (TestLog.On && viking.IsMage())
+			{
+				TestLog.Count("Seconds mages in a fight held back a shield, by why", why, nextWardCheck - Time.time);
+			}
+			return(false);
 		}
 
 		/// <summary>
@@ -111,6 +135,7 @@ namespace VikingVillages
 				wardEndsAt = Time.time + WardCastTime;
 				ai.m_timeSinceAttacking = 0f;
 				TestLog.Count("Fights", "shields cast by mages");
+				MageShieldLog.Begin(humanoid, wardStaff);
 				if (TestLog.On || Player.m_debugMode)
 				{
 					Plugin.Log.LogInfo("Mage: " + LogName() + " casts " + wardStaff.m_dropPrefab.name + " at " + humanoid.GetHealth().ToString("F0") + " health, fighting " + TestLog.Name(target));

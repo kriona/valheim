@@ -211,5 +211,66 @@ namespace VikingVillages.Tests
 			Assert.Equal("AxeBlackMetal normal swings at Troll - 3: 3 hit; 100% landing", lines[2]);
 			Assert.Equal("AxeBlackMetal power attacks at Goblin - 1: 1 hit; 100% landing", lines[3]);
 		}
+
+		/// <summary>
+		/// Checks a staff's line with the damage it did, for each cast and each second, and how much of it was burning
+		/// </summary>
+		[Fact]
+		public void AWeaponsLineGivesItsDamage()
+		{
+			FightTally.Side side = new FightTally.Side();
+			Fill(side, 50.0, 0.0, 6, 0, 0, 0, 4);
+			side.Hurt(200.0, false);
+			side.Hurt(100.0, false);
+			side.Hurt(150.0, true);
+			side.Kills = 2;
+			Assert.Equal("Mistlands PC Viking mages with StaffFireball - 10 swings in 50.0s: 6 hit, 4 missed; 60% landing, 5.0s apart; 450.0 damage in 2 hits and 150.0 of it burning or poison after, 45.0 a swing, 9.0 a second, 2 killed", FightTally.DescribeVikings("Mistlands PC Viking mages with StaffFireball", side));
+		}
+
+		/// <summary>
+		/// Checks a spell's line, which has no time of its own, and one for damage from no cast that's followed
+		/// </summary>
+		[Fact]
+		public void ASpellsLineGivesItsCastsAndDamage()
+		{
+			FightTally.Side side = new FightTally.Side();
+			Fill(side, 0.0, 0.0, 1, 0, 0, 0, 1);
+			side.Others = 2;
+			side.Hurt(80.0, false);
+			Assert.Equal("Nova - 2 casts followed: 1 hit, 1 missed, 2 more caught by them; 50% landing; 80.0 damage in 1 hit, 40.0 a cast, 0 killed", FightTally.DescribeSpell("Nova", side));
+			FightTally.Side orbs = new FightTally.Side();
+			orbs.Hurt(30.0, false);
+			Assert.Equal("Orbs - 0 casts followed; 30.0 damage in 1 hit, 0 killed", FightTally.DescribeSpell("Orbs", orbs));
+		}
+
+		/// <summary>
+		/// Checks that an attack a mage's shield soaks up counts as landing, but not as blocked
+		/// </summary>
+		[Fact]
+		public void ASoakedUpAttackLands()
+		{
+			FightTally.Side side = new FightTally.Side();
+			Fill(side, 10.0, 0.0, 1, 0, 1, 0, 0, 0, 0, 2);
+			Assert.Equal(4, side.Landed());
+			Assert.Equal(1, side.Stopped());
+			Assert.Contains("2 soaked up by a Staff of Protection's shield", FightTally.DescribeEnemy("Seeker", Shielded, side));
+		}
+
+		/// <summary>
+		/// Checks that the damage is added up for all the enemies against a kind of Vikings
+		/// </summary>
+		[Fact]
+		public void DamageIsSummedUpForAllEnemies()
+		{
+			FightTally tally = new FightTally();
+			FightTally.Side lox = tally.Enemy("Lox", Shielded);
+			Fill(lox, 10.0, 0.0, 1);
+			lox.Hurt(60.0, false);
+			lox.Kills = 1;
+			FightTally.Side goblin = tally.Enemy("Goblin", Shielded);
+			Fill(goblin, 10.0, 0.0, 1);
+			goblin.Hurt(40.0, false);
+			Assert.EndsWith("; 100.0 damage in 2 hits, 50.0 an attack, 5.0 a second, 1 killed", tally.Lines()[2]);
+		}
 	}
 }

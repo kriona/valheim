@@ -94,6 +94,11 @@ namespace VikingVillages
 			mageCastAt = Time.time;
 			mageCastUntil = Time.time + MageCastTime;
 			ai.m_timeSinceAttacking = 0f;
+			if (TestLog.On)
+			{
+				TestLog.Count("Spells cast by Dvergr mages", spell.m_dropPrefab.name);
+				FightLog.Begin(humanoid, target);
+			}
 			if (TestLog.On || Player.m_debugMode)
 			{
 				Plugin.Log.LogInfo("Mage: " + LogName() + " casts " + spell.m_dropPrefab.name + " at " + ((mageAt == humanoid) ? "themselves" : TestLog.Name(mageAt)) + ", " + Vector3.Distance(mageAt.transform.position, transform.position).ToString("F1") + "m off");

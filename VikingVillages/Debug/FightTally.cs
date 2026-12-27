@@ -13,8 +13,8 @@ namespace VikingVillages
 	{
 		/// <summary>
 		/// How an attack ended - it hit, broke through a block by staggering the blocker, was blocked, was parried, hit
-		/// no one, never got to strike, its attacker staggered, killed or stopped first, or would have hit, but was
-		/// dodged with a roll
+		/// no one, never got to strike, its attacker staggered, killed or stopped first, would have hit, but was dodged
+		/// with a roll, or was soaked up by a Staff of Protection's shield
 		/// </summary>
 		internal enum Ending
 		{
@@ -24,13 +24,15 @@ namespace VikingVillages
 			Parried,
 			Missed,
 			CutShort,
-			Dodged
+			Dodged,
+			Absorbed
 		}
 
 		/// <summary>
 		/// One kind of attacker's fighting - how long it fought, in seconds, how many attacks QuestFight would give it in
 		/// that time, how many it began, how many ended each way, by Ending, and how many more were caught by an attack
-		/// that had landed on someone already
+		/// that had landed on someone already. Then the health its attacks took, with how much of it was burning, spirit
+		/// or poison damage after the hit, how many hits took some at once, and how many it killed
 		/// </summary>
 		internal class Side
 		{
@@ -39,14 +41,36 @@ namespace VikingVillages
 			public int Begun;
 			public int Others;
 			public readonly int[] Ended = new int[Enum.GetValues(typeof(Ending)).Length];
+			public double Damage;
+			public double Lingering;
+			public int Hits;
+			public int Kills;
 
 			/// <summary>
-			/// Gets how many of its attacks reached someone, blocked or not
+			/// Gets how many of its attacks reached someone, blocked, soaked up or not
 			/// </summary>
 			/// <returns>How many</returns>
 			public int Landed()
 			{
-				return(Ended[(int)Ending.Hit] + Ended[(int)Ending.Broke] + Stopped());
+				return(Ended[(int)Ending.Hit] + Ended[(int)Ending.Broke] + Ended[(int)Ending.Absorbed] + Stopped());
+			}
+
+			/// <summary>
+			/// Counts health its attacks took
+			/// </summary>
+			/// <param name="lost">How much</param>
+			/// <param name="lingering">Whether it was burning, spirit or poison damage after the hit</param>
+			public void Hurt(double lost, bool lingering)
+			{
+				Damage += lost;
+				if (lingering)
+				{
+					Lingering += lost;
+				}
+				else
+				{
+					Hits++;
+				}
 			}
 
 			/// <summary>
@@ -68,6 +92,10 @@ namespace VikingVillages
 				Expected += other.Expected;
 				Begun += other.Begun;
 				Others += other.Others;
+				Damage += other.Damage;
+				Lingering += other.Lingering;
+				Hits += other.Hits;
+				Kills += other.Kills;
 				for (int i = 0; i < Ended.Length; i++)
 				{
 					Ended[i] += other.Ended[i];
@@ -169,6 +197,22 @@ namespace VikingVillages
 		/// The Vikings' melee swings, by weapon, normal or power attack, and enemy
 		/// </summary>
 		private readonly SortedDictionary<string, Blows> blows = new SortedDictionary<string, Blows>(StringComparer.Ordinal);
+
+		/// <summary>
+		/// What hurts enemies apart from a weapon in hand, by its name - each of the Dvergr mages' spells, and spells cast
+		/// with no staff
+		/// </summary>
+		private readonly SortedDictionary<string, Side> spells = new SortedDictionary<string, Side>(StringComparer.Ordinal);
+
+		/// <summary>
+		/// Gets the numbers of a spell
+		/// </summary>
+		/// <param name="name">The spell and who casts it, like "DvergerStaffNova cast by Mistlands PC Dvergr mages"</param>
+		/// <returns>Its numbers, made when it has none yet</returns>
+		public Side SpellOf(string name)
+		{
+			return(Of(spells, name));
+		}
 
 		/// <summary>
 		/// Gets an enemy's fighting against a kind of Vikings
@@ -281,8 +325,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Describes the fighting so far - a line for each enemy against each kind of Vikings, one for all enemies
-		/// against that kind when there's more than one, then a line for each kind of Vikings and weapon, and one for
-		/// each weapon's normal swings and power attacks at each enemy
+		/// against that kind when there's more than one, then a line for each kind of Vikings and weapon, one for each
+		/// spell, and one for each weapon's normal swings and power attacks at each enemy
 		/// </summary>
 		/// <returns>The lines, none when nobody has fought</returns>
 		public List<string> Lines()
@@ -304,6 +348,10 @@ namespace VikingVillages
 			foreach (KeyValuePair<string, Side> who in vikings)
 			{
 				lines.Add(DescribeVikings(who.Key, who.Value));
+			}
+			foreach (KeyValuePair<string, Side> spell in spells)
+			{
+				lines.Add(DescribeSpell(spell.Key, spell.Value));
 			}
 			foreach (KeyValuePair<string, Blows> which in blows)
 			{
@@ -338,7 +386,53 @@ namespace VikingVillages
 			{
 				text += "; " + Percent((double)side.Stopped() / side.Landed()) + " of those landing blocked";
 			}
-			return(text);
+			return(text + DescribeDamage(side, "an attack"));
+		}
+
+		/// <summary>
+		/// Describes the health a side's attacks took - how much, in how many hits, how much of it came after the hit, how
+		/// much for each attack and each second of fighting, and how many they killed
+		/// </summary>
+		/// <param name="side">The side</param>
+		/// <param name="each">What to call one of its attacks, like "a swing"</param>
+		/// <returns>The text, or "" when they took none</returns>
+		internal static string DescribeDamage(Side side, string each)
+		{
+			if (side.Damage <= 0.0)
+			{
+				return("");
+			}
+			string text = "; " + Number(side.Damage) + " damage in " + side.Hits + ((side.Hits == 1) ? " hit" : " hits");
+			if (side.Lingering > 0.0)
+			{
+				text += " and " + Number(side.Lingering) + " of it burning or poison after";
+			}
+			if (side.Begun > 0)
+			{
+				text += ", " + Number(side.Damage / side.Begun) + " " + each;
+			}
+			if (side.Seconds > 0.0)
+			{
+				text += ", " + Number(side.Damage / side.Seconds) + " a second";
+			}
+			return(text + ", " + side.Kills + " killed");
+		}
+
+		/// <summary>
+		/// Describes a spell - how its casts ended and the share that landed, when casts of it are followed, and the damage
+		/// it did
+		/// </summary>
+		/// <param name="name">The spell and who casts it</param>
+		/// <param name="side">Its numbers</param>
+		/// <returns>The line</returns>
+		internal static string DescribeSpell(string name, Side side)
+		{
+			string text = name + " - " + side.Begun + " casts followed";
+			if (side.Begun > 0)
+			{
+				text += ": " + Endings(side) + ((side.Others > 0) ? ", " + side.Others + " more caught by them" : "") + "; " + Percent((double)side.Landed() / side.Begun) + " landing";
+			}
+			return(text + DescribeDamage(side, "a cast"));
 		}
 
 		/// <summary>
@@ -359,7 +453,7 @@ namespace VikingVillages
 			{
 				text += "; " + Percent((double)side.Landed() / side.Begun) + " landing, " + Number(side.Seconds / side.Begun) + "s apart";
 			}
-			return(text);
+			return(text + DescribeDamage(side, "a swing"));
 		}
 
 		/// <summary>
@@ -435,7 +529,7 @@ namespace VikingVillages
 		/// <returns>The name, like "broke the block"</returns>
 		internal static string EndingName(Ending ending)
 		{
-			string[] names = { "hit", "broke the block", "blocked", "parried", "missed", "cut short", "dodged" };
+			string[] names = { "hit", "broke the block", "blocked", "parried", "missed", "cut short", "dodged", "soaked up by a Staff of Protection's shield" };
 			return(names[(int)ending]);
 		}
 

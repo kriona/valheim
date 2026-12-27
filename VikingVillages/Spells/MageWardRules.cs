@@ -48,5 +48,36 @@ namespace VikingVillages
 		{
 			return(health >= HealthLeast && (!shielded || fellows >= FellowsLeast));
 		}
+
+		/// <summary>
+		/// Finds why a mage doesn't cast, for the test log
+		/// </summary>
+		/// <param name="tough">Whether the enemy is a tough monster</param>
+		/// <param name="enemies">How many enemies are around</param>
+		/// <param name="distance">How far off the enemy the mage fights is, in meters</param>
+		/// <param name="health">The share of its health it has, from 0 to 1</param>
+		/// <param name="shielded">Whether it has the spell's effect itself</param>
+		/// <param name="fellows">How many of its fellows in reach don't</param>
+		/// <returns>Why, or null when it casts</returns>
+		internal static string WhyHeld(bool tough, int enemies, float distance, float health, bool shielded, int fellows)
+		{
+			if (WorthFighting(tough, enemies, distance) && Casts(health, shielded, fellows))
+			{
+				return(null);
+			}
+			if (!tough && enemies < EnemiesLeast)
+			{
+				return("too few enemies and none of them tough");
+			}
+			if (distance < EnemyNearest)
+			{
+				return("the enemy was too near");
+			}
+			if (distance > EnemyFarthest)
+			{
+				return("the enemy was too far off");
+			}
+			return((health < HealthLeast) ? "too hurt to spare the health" : "already shielded, with too few others who weren't");
+		}
 	}
 }

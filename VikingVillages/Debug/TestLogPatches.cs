@@ -259,7 +259,8 @@ namespace VikingVillages
 	}
 
 	/// <summary>
-	/// Notes the hits PC vikings take for the test log, so a viking's death line lists its last ones (see TestLog)
+	/// Notes the hits PC vikings take for the test log, so a viking's death line lists its last ones (see TestLog), and
+	/// the health lost in fights (see FightDamage)
 	/// </summary>
 	[HarmonyPatch(typeof(Character), nameof(Character.ApplyDamage))]
 	public static class TestLogHitPatch
@@ -285,6 +286,7 @@ namespace VikingVillages
 			if (TestLog.On && __instance.GetHealth() < __state)
 			{
 				TestLog.OnHit(__instance, hit, __state);
+				FightDamage.Lost(__instance, hit, __state);
 			}
 			if (hit.m_hitType == HitData.HitType.Burning && __instance.TryGetComponent(out VillageLife life))
 			{

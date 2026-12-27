@@ -284,6 +284,7 @@ namespace VikingVillages
 				}
 				PerfLog.Report();
 				PieceGone.WriteSum();
+				MageShieldLog.WriteRest();
 				WriteTotals("as the run ended " + how);
 				Plugin.Log.LogInfo("Test run ended " + how + ", saved to " + runFile);
 			}
@@ -1001,7 +1002,8 @@ namespace VikingVillages
 			}
 			VillageLife.NotePreyDied(character);
 			HitData hit = character.m_lastHit;
-			string cause = ((hit != null) ? "last hit by " + Source(hit) : "no hit noted");
+			Character burner = FightDamage.KillerOf(character, hit);
+			string cause = ((hit != null) ? "last hit by " + Source(hit) : "no hit noted") + ((burner != null) ? ", most of it from " + Label(burner) : "");
 			if (VikingCore.IsPlayerLikeViking(character))
 			{
 				VillageLife life = character.GetComponent<VillageLife>();
@@ -1029,7 +1031,7 @@ namespace VikingVillages
 			}
 			string where = (village.Contains(position) ? " in" : " near");
 			Plugin.Log.LogInfo("Kill: " + Name(character) + where + " the village at " + Coords.Of(village.Farm) + " - " + cause);
-			Character killer = hit?.GetAttacker();
+			Character killer = ((burner != null) ? burner : hit?.GetAttacker());
 			bool byViking = (killer != null && VikingCore.IsPlayerLikeViking(killer));
 			Count(byViking ? "Killed by vikings" : "Killed near villages by others", Utils.GetPrefabName(character.gameObject));
 			VillageLife killerLife = (byViking ? killer.GetComponent<VillageLife>() : null);

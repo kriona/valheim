@@ -21,13 +21,14 @@ namespace VikingVillages
 		/// A Viking's melee swing also has the enemy it's aimed at, the numbers its weapon's swings at that enemy count
 		/// toward, or null for any other attack, where the enemy was as it started and as it struck, why it misses if it
 		/// hits no one, whether its animation has been seen, and the replaced swings it follows, or null when there are
-		/// none
+		/// none. A Dvergr mage's spell also has the numbers of that spell alone, null for any other attack
 		/// </summary>
 		private class Swing
 		{
 			public Humanoid Attacker;
 			public Attack Attack;
 			public FightTally.Side Side;
+			public FightTally.Side Spell;
 			public float Started;
 			public float Struck = -1f;
 			public Character Victim;
@@ -76,10 +77,11 @@ namespace VikingVillages
 
 		/// <summary>
 		/// How near its target a fighter counts as fighting, in meters, and how long after its last attack began it does
-		/// wherever its target is, in seconds
+		/// wherever its target is, in seconds - longer for a mage, who waits longer from one cast to the next
 		/// </summary>
 		private const float FightReach = 10f;
 		private const float FightLinger = 5f;
+		private const float MageLinger = 10f;
 
 		/// <summary>
 		/// How long after it strikes an attack may still land, in seconds - a blow, and an arrow or anything else in
@@ -121,6 +123,11 @@ namespace VikingVillages
 		private static string unblocked;
 
 		/// <summary>
+		/// Whose Staff of Protection's shield soaked up a hit, until the hit is done
+		/// </summary>
+		private static Character absorber;
+
+		/// <summary>
 		/// Forgets the fighting so far, as a run begins
 		/// </summary>
 		public static void Clear()
@@ -130,6 +137,9 @@ namespace VikingVillages
 			lastSwings.Clear();
 			lookedAt = Time.time;
 			blocker = null;
+			absorber = null;
+			FightDamage.Clear();
+			MageShieldLog.Clear();
 		}
 
 		/// <summary>
@@ -159,6 +169,10 @@ namespace VikingVillages
 				{
 					WriteReplaced(swings[i], "then didn't swing");
 					swings[i].Side.Ended[(int)ending]++;
+					if (swings[i].Spell != null)
+					{
+						swings[i].Spell.Ended[(int)ending]++;
+					}
 					if (swings[i].Blows != null)
 					{
 						EndBlow(swings[i], ending);
@@ -173,6 +187,8 @@ namespace VikingVillages
 			}
 			lookedAt = Time.time;
 			passed = Mathf.Min(passed, LookMost);
+			FightDamage.ForgetGone();
+			MageShieldLog.Update();
 			foreach (Character character in Character.GetAllCharacters())
 			{
 				if (character is Humanoid fighter && !fighter.IsDead() && fighter.m_nview != null && fighter.m_nview.IsValid() && fighter.m_nview.IsOwner())
@@ -195,7 +211,8 @@ namespace VikingVillages
 			{
 				return;
 			}
-			bool swung = (lastSwings.TryGetValue(fighter, out float at) && Time.time - at < FightLinger);
+			bool mage = IsMage(fighter);
+			bool swung = (lastSwings.TryGetValue(fighter, out float at) && Time.time - at < (mage ? MageLinger : FightLinger));
 			if (!swung && Vector3.Distance(fighter.transform.position, target.transform.position) > FightReach)
 			{
 				return;
@@ -206,10 +223,58 @@ namespace VikingVillages
 				return;
 			}
 			side.Seconds += seconds;
+			if (mage)
+			{
+				TestLog.Count(VikingCore.IsVillageDvergr(fighter) ? "Seconds Dvergr mages fought, by what they were doing" : "Seconds Viking mages fought, by what they were doing", MageDoing(fighter), seconds);
+			}
 			if (!VikingCore.IsLivingViking(fighter))
 			{
 				side.Expected += seconds * QuestFightGame.AttackRate(Utils.GetPrefabName(fighter.gameObject));
 			}
+		}
+
+		/// <summary>
+		/// Checks whether a fighter is a mage - a PC viking with a mage's staff, or a PC Dvergr mage
+		/// </summary>
+		/// <param name="fighter">The fighter</param>
+		/// <returns>True when it is</returns>
+		private static bool IsMage(Character fighter)
+		{
+			return(PCDvergrMage.Is(fighter) || (VikingCore.IsPCViking(fighter) && fighter.TryGetComponent(out VikingCore core) && core.IsMage()));
+		}
+
+		/// <summary>
+		/// Describes what a mage is doing in a fight, by what's in their hands and whether they're using it
+		/// </summary>
+		/// <param name="mage">The mage</param>
+		/// <returns>The text, like "casting their attack staff"</returns>
+		private static string MageDoing(Humanoid mage)
+		{
+			bool busy = mage.InAttack();
+			if (PCDvergrMage.Is(mage))
+			{
+				return(busy ? "casting" : "between spells");
+			}
+			ItemDrop.ItemData weapon = mage.GetCurrentWeapon();
+			if (VikingItems.IsWardStaff(weapon))
+			{
+				return("casting a shield");
+			}
+			if (VikingItems.IsAttackStaff(weapon))
+			{
+				return(busy ? "casting their attack staff" : "attack staff in hand, between casts");
+			}
+			return(busy ? "swinging their melee weapon" : "melee weapon in hand, between swings");
+		}
+
+		/// <summary>
+		/// Gets the numbers of something that hurts enemies apart from a weapon in hand (see FightTally.SpellOf)
+		/// </summary>
+		/// <param name="name">Its name</param>
+		/// <returns>Its numbers</returns>
+		internal static FightTally.Side SpellNumbers(string name)
+		{
+			return(tally.SpellOf(name));
 		}
 
 		/// <summary>
@@ -219,7 +284,7 @@ namespace VikingVillages
 		/// <param name="target">The one it's after</param>
 		/// <returns>The numbers, or null when it isn't a fight between a PC or NPC Viking and an enemy that fights
 		/// back</returns>
-		private static FightTally.Side SideOf(Humanoid attacker, Character target)
+		internal static FightTally.Side SideOf(Humanoid attacker, Character target)
 		{
 			if (VikingCore.IsPlayerLikeViking(attacker))
 			{
@@ -240,9 +305,13 @@ namespace VikingVillages
 		/// Names the weapon a Viking fights with
 		/// </summary>
 		/// <param name="viking">The Viking</param>
-		/// <returns>Its prefab name, or "their fists"</returns>
+		/// <returns>Its prefab name, or "their fists", or "their spells" for a Dvergr mage, whose staff is only for show</returns>
 		private static string WeaponOf(Humanoid viking)
 		{
+			if (PCDvergrMage.Is(viking))
+			{
+				return("their spells");
+			}
 			ItemDrop.ItemData weapon = viking.GetCurrentWeapon();
 			return((weapon != null && weapon.m_dropPrefab != null) ? weapon.m_dropPrefab.name : "their fists");
 		}
@@ -254,7 +323,7 @@ namespace VikingVillages
 		/// <param name="viking">The Viking</param>
 		/// <param name="creature">The creature</param>
 		/// <returns>True when it is</returns>
-		private static bool IsFoe(Character viking, Character creature)
+		internal static bool IsFoe(Character viking, Character creature)
 		{
 			if (creature.IsPlayer() || VikingCore.IsLivingViking(creature) || VillageTraining.IsDummy(creature) || FarmSpawns.IsLivestock(creature))
 			{
@@ -264,19 +333,21 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Names a Viking's kind - a PC Viking's with the biome of their gear
+		/// Names a Viking's or village Dvergr's kind - a PC one's with the biome of their gear and whether they're a mage
 		/// </summary>
 		/// <param name="viking">The Viking</param>
-		/// <returns>The name, like "Plains PC Vikings"</returns>
-		private static string KindOf(Character viking)
+		/// <returns>The name, like "Plains PC Vikings" or "Mistlands PC Viking mages"</returns>
+		internal static string KindOf(Character viking)
 		{
+			bool dvergr = VikingCore.IsVillageDvergr(viking);
 			if (!VikingCore.IsPCViking(viking))
 			{
-				return("NPC Vikings");
+				return(dvergr ? "NPC Dvergr" : "NPC Vikings");
 			}
 			VikingCore core = viking.GetComponent<VikingCore>();
 			int biome = ((core != null) ? core.BiomeIndex() : -1);
-			return(((biome >= 0 && biome < TraderMaps.BiomeNames.Length) ? TraderMaps.BiomeNames[biome] + " " : "") + "PC Vikings");
+			string kind = (IsMage(viking) ? (dvergr ? "PC Dvergr mages" : "PC Viking mages") : (dvergr ? "PC Dvergr" : "PC Vikings"));
+			return(((biome >= 0 && biome < TraderMaps.BiomeNames.Length) ? TraderMaps.BiomeNames[biome] + " " : "") + kind);
 		}
 
 		/// <summary>
@@ -304,7 +375,12 @@ namespace VikingVillages
 			side.Begun++;
 			lastSwings[attacker] = Time.time;
 			Swing swing = new Swing { Attacker = attacker, Attack = attack, Side = side, Started = Time.time };
-			if (VikingCore.IsPlayerLikeViking(attacker) && !MonsterThreat.IsShot(attack.m_attackType))
+			if (PCDvergrMage.Is(attacker) && attack.m_weapon.m_dropPrefab != null)
+			{
+				swing.Spell = tally.SpellOf(attack.m_weapon.m_dropPrefab.name + " cast by " + KindOf(attacker));
+				swing.Spell.Begun++;
+			}
+			else if (VikingCore.IsPlayerLikeViking(attacker) && !MonsterThreat.IsShot(attack.m_attackType))
 			{
 				swing.Target = target;
 				swing.StartAim = AimAt(attacker, target);
@@ -540,6 +616,10 @@ namespace VikingVillages
 					{
 						NoteStrike(swing);
 					}
+					if (VikingCore.IsPlayerLikeViking(swing.Attacker))
+					{
+						FightDamage.Struck(swing.Attacker, attack, swing.Side, swing.Spell);
+					}
 				}
 			}
 		}
@@ -591,6 +671,7 @@ namespace VikingVillages
 				return(false);
 			}
 			blocker = null;
+			absorber = null;
 			shielded = false;
 			unblocked = null;
 			if (VikingCore.IsPlayerLikeViking(victim) && HoldsShield(victim) && victim.TryGetComponent(out VikingCore core))
@@ -646,6 +727,15 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Notes that a Staff of Protection's shield soaks up a hit, before any block of it
+		/// </summary>
+		/// <param name="victim">Whom the shield is on</param>
+		public static void Absorb(Character victim)
+		{
+			absorber = victim;
+		}
+
+		/// <summary>
 		/// Notes a hit that counts (see HitComes), once the game has worked out any block of it, for the attack it came
 		/// from
 		/// </summary>
@@ -653,8 +743,9 @@ namespace VikingVillages
 		/// <param name="hit">The hit</param>
 		public static void Land(Character victim, HitData hit)
 		{
-			FightTally.Ending ending = ((blocker == victim) ? blocked : FightTally.Ending.Hit);
+			FightTally.Ending ending = ((blocker == victim) ? blocked : ((absorber == victim) ? FightTally.Ending.Absorbed : FightTally.Ending.Hit));
 			blocker = null;
+			absorber = null;
 			Humanoid attacker = hit.GetAttacker() as Humanoid;
 			if (shielded)
 			{
@@ -674,6 +765,10 @@ namespace VikingVillages
 			else if (swing.Victim != victim)
 			{
 				swing.Side.Others++;
+				if (swing.Spell != null)
+				{
+					swing.Spell.Others++;
+				}
 			}
 		}
 
@@ -705,7 +800,8 @@ namespace VikingVillages
 			Swing found = null;
 			foreach (Swing swing in swings)
 			{
-				if (swing.Attacker != attacker || swing.Struck < 0f || (swing.Attack.m_attackType == Attack.AttackType.Projectile) != ranged)
+				// A spell that bursts around its caster needn't be a shot for its hits to count as one
+				if (swing.Attacker != attacker || swing.Struck < 0f || (swing.Spell == null && (swing.Attack.m_attackType == Attack.AttackType.Projectile) != ranged))
 				{
 					continue;
 				}
