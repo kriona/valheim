@@ -91,6 +91,7 @@ namespace VikingVillages
 			VillageSites.Forget();
 			VillageMapCommand.Forget();
 			CityBuilder.Forget();
+			CalmWater.Forget();
 			CityPlanCheck.Forget();
 			CitySetupQueue.Forget();
 			CityHub.Forget();
@@ -109,7 +110,7 @@ namespace VikingVillages
 		/// trader camps it kept off the map shown again (see CampIcons), its
 		/// villages' player base areas, its parts on the game's players, animals, portals, boats and carts, its lines in
 		/// the traders' and Dvergr's talk and Hugin's tips, and what it changed on the farms' livestock, fires and the hover
-		/// text, the raid's range (see CityRaidArea), and the Viking by the main menu's fire (see MenuViking) - and forgets
+		/// text, the raid's range (see CityRaidArea), the calm water's waves (see CalmWater), and the Viking by the main menu's fire (see MenuViking) - and forgets
 		/// what it noted of the world
 		/// </summary>
 		private static void TurnOff()
@@ -124,6 +125,7 @@ namespace VikingVillages
 			CloseTextBox();
 			VillageNameHud.Hide();
 			CityRaidArea.PutBack();
+			CalmWater.Restore();
 			VillageNameTags.RemoveAll();
 			VillageDebugPanel.Hide();
 			DebugHoverLayoutPatch.PutBack();

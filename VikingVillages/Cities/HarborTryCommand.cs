@@ -7,7 +7,8 @@ namespace VikingVillages
 	/// <summary>
 	/// The vv_tryharbor console command, for trying out harbor buildings before there are harbors - two buildings over the
 	/// water in front of the player joined by a bridge (see HarborTryLayout), the seabed raised under their pillars (see
-	/// RaisedGround) and a boat moored where a sign names one - and taking them all away again
+	/// RaisedGround), a boat moored where a sign names one and the waves around them kept small (see CalmWater) - and
+	/// taking them all away again
 	/// </summary>
 	internal static class HarborTryCommand
 	{
@@ -42,6 +43,11 @@ namespace VikingVillages
 		private const float MoundOver = 0.5f;
 
 		/// <summary>
+		/// How far past the buildings the water is kept calm for the boats moored at them, in meters
+		/// </summary>
+		private const float BoatRoom = 6f;
+
+		/// <summary>
 		/// How far apart the ground under the buildings and boats is checked, in meters
 		/// </summary>
 		private const float CheckStep = 2f;
@@ -51,7 +57,7 @@ namespace VikingVillages
 		/// </summary>
 		public static void Register()
 		{
-			new Terminal.ConsoleCommand(Command, "[" + ClearWord + "] - builds the two test harbor buildings over the water in front of you, joined by a bridge, with the seabed raised under their pillars and a karve moored on the far side. " + ClearWord + " takes them away and lets the seabed back down", Run, isCheat: true, optionsFetcher: () => new List<string> { ClearWord });
+			new Terminal.ConsoleCommand(Command, "[" + ClearWord + "] - builds the two test harbor buildings over the water in front of you, joined by a bridge, with the seabed raised under their pillars, a karve moored on the far side and the waves kept small. " + ClearWord + " takes them away, lets the seabed back down and brings the waves back", Run, isCheat: true, optionsFetcher: () => new List<string> { ClearWord });
 		}
 
 		/// <summary>
@@ -169,7 +175,9 @@ namespace VikingVillages
 			{
 				boats += Moor(layout.Berths[i], origin, turn, moorings[i], water);
 			}
-			string message = "Built the test harbor at " + Coords.Of(origin) + " from " + built + " pieces, its decks " + DeckAbove.ToString("F0") + " meters over the water and the seabed raised up to " + raised.ToString("F1") + " meters under its pillars" + boats;
+			Vector3 size = layout.Max - layout.Min;
+			CalmWater.Add(origin + turn * ((layout.Min + layout.Max) / 2f), turn * Vector3.right, new Vector2(size.x / 2f + BoatRoom, size.z / 2f + BoatRoom));
+			string message = "Built the test harbor at " + Coords.Of(origin) + " from " + built + " pieces, its decks " + DeckAbove.ToString("F0") + " meters over the water, the waves around it kept to " + (CalmWater.WaveShare * 100f).ToString("F0") + "% and the seabed raised up to " + raised.ToString("F1") + " meters under its pillars" + boats;
 			if (missing.Count > 0)
 			{
 				List<string> left = new List<string>();
@@ -290,7 +298,8 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Takes away what the command placed within ClearReach of the player, and lets the seabed back down
+		/// Takes away what the command placed within ClearReach of the player, lets the seabed back down and brings the
+		/// waves back
 		/// </summary>
 		/// <param name="from">Where the player stands</param>
 		/// <returns>What was taken away</returns>
@@ -311,7 +320,8 @@ namespace VikingVillages
 				}
 			}
 			RaisedGround.Clear(from, ClearReach);
-			return("Took away " + placed.Count + " pieces and boats of the test harbor within " + ClearReach.ToString("F0") + " meters, and let the seabed back down");
+			CalmWater.Clear(from, ClearReach);
+			return("Took away " + placed.Count + " pieces and boats of the test harbor within " + ClearReach.ToString("F0") + " meters, let the seabed back down and brought the waves back");
 		}
 	}
 }
