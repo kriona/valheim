@@ -96,6 +96,22 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that the distance to an area is measured from its edges as it's turned, and is 0 inside it
+		/// </summary>
+		/// <param name="x">The point, east</param>
+		/// <param name="y">The point, north</param>
+		/// <param name="expected">How far it is</param>
+		[Theory]
+		[InlineData(100f, 230f, 0f)]
+		[InlineData(100f, 244f, 10f)]
+		[InlineData(135f, 200f, 20f)]
+		[InlineData(118f, 238f, 5f)]
+		public void MeasuresFromTheEdges(float x, float y, float expected)
+		{
+			Assert.Equal(expected, CalmWater.Distance(Harbor(100f, 200f, 90f)[0], new Vector2(x, y)), 2);
+		}
+
+		/// <summary>
 		/// Checks that an area reads back from its global key to the meter, never smaller, and that the key survives the
 		/// game's changes to one - put in lower case, with everything past a space taken for its value
 		/// </summary>

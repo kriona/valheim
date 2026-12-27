@@ -105,6 +105,34 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Checks whether a point is in calm water or near it
+		/// </summary>
+		/// <param name="point">The point</param>
+		/// <param name="within">How near counts, in meters</param>
+		/// <returns>True when it is</returns>
+		internal static bool Near(Vector3 point, float within)
+		{
+			return(areas.Exists((Area area) => Distance(area, new Vector2(point.x, point.z)) <= within));
+		}
+
+		/// <summary>
+		/// Measures how far a point is from an area's edge
+		/// </summary>
+		/// <param name="area">The area</param>
+		/// <param name="point">The point, x east and y north</param>
+		/// <returns>The distance, in meters, 0 inside the area</returns>
+		internal static float Distance(Area area, Vector2 point)
+		{
+			float turn = area.Turn * Mathf.Deg2Rad;
+			Vector2 along = new Vector2(Mathf.Cos(turn), Mathf.Sin(turn));
+			Vector2 across = new Vector2(-along.y, along.x);
+			Vector2 from = point - area.Middle;
+			float x = Mathf.Max(0f, Mathf.Abs(Vector2.Dot(from, along)) - area.Half.x);
+			float y = Mathf.Max(0f, Mathf.Abs(Vector2.Dot(from, across)) - area.Half.y);
+			return(Mathf.Sqrt(x * x + y * y));
+		}
+
+		/// <summary>
 		/// Reads the areas again when it's time to, and moves the loaded water toward the waves it should have - call it
 		/// from the plugin's Update
 		/// </summary>

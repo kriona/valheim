@@ -7,7 +7,8 @@ namespace VikingVillages
 	/// <summary>
 	/// Watches this game's player at sea for being stranded - swimming with no shore or boat they could reach on the
 	/// stamina they have left - and sends a Sailing ship to rescue them once they have been for a few seconds (see
-	/// SailingLaunch.SendRescue and EVENTS.md). Each swim gets one rescue at most, until the player is out of the water
+	/// SailingLaunch.SendRescue and EVENTS.md). Each swim gets one rescue at most, until the player is out of the water, and none
+	/// comes near a harbor
 	/// </summary>
 	internal static class SailingStranded
 	{
@@ -25,6 +26,12 @@ namespace VikingVillages
 		private const float ShoreRing = 8f;
 		private const int ShoreWays = 32;
 		private const float WadeDepth = 1.2f;
+
+		/// <summary>
+		/// How near a harbor, by its calm water (see CalmWater), a player gets no ship, in meters - farther than a ship
+		/// passes from the player it comes to (see SailingLaunch)
+		/// </summary>
+		private const float HarborReach = 100f;
 
 		/// <summary>
 		/// When the player is next looked at, in Time.time seconds, and since when they have been stranded, or -1
@@ -72,6 +79,12 @@ namespace VikingVillages
 			// A player from a wrecked ship waits for it to be built again and come for them with its crew
 			if (rescued || SailingWreck.Awaits(player))
 			{
+				return;
+			}
+			// A harbor has stairs out of the water and boats moored in the way of a ship
+			if (CalmWater.Near(player.transform.position, HarborReach))
+			{
+				strandedSince = -1f;
 				return;
 			}
 			float reach = Reach(player);
