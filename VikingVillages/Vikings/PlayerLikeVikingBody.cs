@@ -105,21 +105,13 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Makes the viking's blow at an enemy its weapon's power attack when that's a smart move (see
-		/// VillageLife.UsesPowerAttack), and otherwise the blow it was asked for
+		/// Leaves power attacks to a viking whose village life runs
 		/// </summary>
-		/// <param name="target">What it attacks, or null</param>
-		/// <param name="secondaryAttack">Whether it's the weapon's secondary attack</param>
-		/// <returns>Whether the attack started</returns>
-		public override bool StartAttack(Character target, bool secondaryAttack)
+		/// <returns>True while it does</returns>
+		protected override bool MayPowerAttack()
 		{
 			VillageLife own = Life();
-			if (!secondaryAttack && own != null && own.UsesPowerAttack(target) && base.StartAttack(target, true))
-			{
-				own.PowerAttacked(target);
-				return(true);
-			}
-			return(base.StartAttack(target, secondaryAttack));
+			return(own != null && own.IsActive());
 		}
 
 		/// <summary>

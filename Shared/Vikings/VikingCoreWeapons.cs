@@ -737,8 +737,8 @@ namespace Kriona.Vikings
 		/// <summary>
 		/// Gives the weapon in the viking's hands an AI that knows its reach for the length of its AI's update - a ranged
 		/// weapon an archer's range and pace, and a melee weapon, fists included, the reach of its swing (see MeleeReach),
-		/// so a knife strikes from up close and a polearm from farther off, and for a PC viking, a player's pace, with
-		/// no wait between swings
+		/// so a knife strikes from up close and a polearm from farther off, and for a living viking, a player's pace,
+		/// with no wait between swings
 		/// </summary>
 		/// <remarks>
 		/// A player's weapons share their settings with every copy of the item and only the AI reads these ones, so
@@ -772,9 +772,9 @@ namespace Kriona.Vikings
 				float range = MeleeReach(attack);
 				SlaughterRange(attack, ref range);
 				shared.m_aiAttackRange = range;
-				// A PC or NPC viking swings as fast as a player does - again as soon as its last swing ends, which
+				// A living viking swings as fast as a player does - again as soon as its last swing ends, which
 				// carries on the weapon's combo - rather than waiting out the AI's interval between attacks
-				if (IsPlayerLikeViking(humanoid))
+				if (IsLivingViking(humanoid))
 				{
 					shared.m_aiAttackInterval = 0f;
 				}

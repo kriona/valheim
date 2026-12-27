@@ -454,7 +454,7 @@ namespace VikingVillages
 	}
 
 	/// <summary>
-	/// Makes a PC viking's jump as much stronger as a player's for its Jump skill (see VikingCore.JumpSkillBonus),
+	/// Makes a living viking's jump as much stronger as a player's for its Jump skill (see VikingCore.JumpSkillBonus),
 	/// and raises the skill for each jump it makes, since the game only does both for a creature with skills of its own,
 	/// like a player
 	/// </summary>
@@ -478,7 +478,7 @@ namespace VikingVillages
 		private static void Prefix(Character __instance, out float[] __state)
 		{
 			__state = null;
-			if (__instance.IsPlayer() || !VikingCore.IsPlayerLikeViking(__instance) || !__instance.TryGetComponent(out VikingCore viking))
+			if (!(__instance is LivingVikingBody) || !__instance.TryGetComponent(out VikingCore viking))
 			{
 				return;
 			}
@@ -514,7 +514,7 @@ namespace VikingVillages
 	}
 
 	/// <summary>
-	/// Raises a PC viking's Jump skill when its jump goes ahead (see VikingJumpSkillPatch)
+	/// Raises a living viking's Jump skill when its jump goes ahead (see VikingJumpSkillPatch)
 	/// </summary>
 	[HarmonyPatch(typeof(Character), nameof(Character.ForceJump))]
 	public static class VikingJumpedPatch
@@ -690,9 +690,8 @@ namespace VikingVillages
 
 	/// <summary>
 	/// Decides which hits land as critical hits, doubling the damage - the game's own, a hit on any staggered character
-	/// but a player, except that a PC or NPC viking never takes one, the same as a player, while a dvergr viking takes
-	/// one like any other creature. A viking's blow on its own village's livestock is always one (see
-	/// VillageLife.IsOwnLivestockHit)
+	/// but a player, except that a living viking never takes one, the same as a player. A viking's blow on its own
+	/// village's livestock is always one (see VillageLife.IsOwnLivestockHit)
 	/// </summary>
 	[HarmonyPatch(typeof(Character), nameof(Character.RPC_Damage))]
 	public static class CriticalHitPatch
@@ -740,15 +739,15 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Checks whether a hit on a character is a critical hit - for its staggering, never on a PC or NPC viking though
-		/// on a dvergr viking as on any other creature, or a viking's blow on its own village's livestock
+		/// Checks whether a hit on a character is a critical hit - for its staggering, but never on a living viking, or a
+		/// viking's blow on its own village's livestock
 		/// </summary>
 		/// <param name="character">The character hit</param>
 		/// <param name="hit">The hit</param>
 		/// <returns>True when it's a critical hit</returns>
 		public static bool Crits(Character character, HitData hit)
 		{
-			return((character.IsStaggering() && !(character is PlayerLikeVikingBody)) || VillageLife.IsOwnLivestockHit(character, hit));
+			return((character.IsStaggering() && !(character is LivingVikingBody)) || VillageLife.IsOwnLivestockHit(character, hit));
 		}
 	}
 

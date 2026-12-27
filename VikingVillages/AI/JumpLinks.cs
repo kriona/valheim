@@ -10,15 +10,15 @@ namespace VikingVillages
 	/// <summary>
 	/// Joins the vikings' navmesh with a link wherever they can jump from one floor to another the way a player does -
 	/// up onto a ledge, down off one or across a gap (see JumpArc) - so their paths plan the jump rather than ending at
-	/// the ledge, and a viking jumps it as its path reaches it (see VillageLife.StartLinkJump). Each navmesh tile near a
-	/// viking is looked through a meter at a time for the navmesh's edges, and from each edge out across it for where
-	/// a jump lands. A jump is linked when it lands where a short walk doesn't reach already, on ground the viking can
-	/// stand on, never onto or off a roof, onto a stone fence, into water, by a fire's flames, or into or out of a pen
+	/// the ledge, and a viking jumps it as its path reaches it (see VillageLife.StartLinkJump and
+	/// DvergrLife.UpdateLinkJump). Each navmesh tile near a viking is looked through a meter at a time for the navmesh's
+	/// edges, and from each edge out across it for where a jump lands. A jump is linked when it lands where a short walk
+	/// doesn't reach already, on ground the viking can stand on, never onto or off a roof, onto a stone fence, into water, by a fire's flames, or into or out of a pen
 	/// or field
 	/// </summary>
 	/// <remarks>
 	/// The links are in a navmesh area of their own, which the humanoids' area masks leave out, so the other creatures
-	/// that walk as humanoids, which can't jump them, never take them. A PC or NPC viking's AI lets it back in while it
+	/// that walk as humanoids, which can't jump them, never take them. A living viking's AI lets it back in while it
 	/// runs (see NavmeshRoofs.StartAvoiding). Each client links the tiles near the vikings it has loaded. A link a
 	/// viking misses FailsMax times running is taken out until DeadFor has passed, when its tile is looked through again
 	///
@@ -320,6 +320,13 @@ namespace VikingVillages
 		{
 			vikings.Clear();
 			foreach (VillageLife life in VillageLife.All)
+			{
+				if (life != null && life.isActiveAndEnabled)
+				{
+					vikings.Add(life.transform.position);
+				}
+			}
+			foreach (DvergrLife life in DvergrLife.All)
 			{
 				if (life != null && life.isActiveAndEnabled)
 				{

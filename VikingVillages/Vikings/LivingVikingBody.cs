@@ -71,6 +71,11 @@ namespace VikingVillages
 		public VikingDodge Dodge { get; private set; }
 
 		/// <summary>
+		/// The viking's power attacks
+		/// </summary>
+		public VikingPowerAttacks PowerAttacks { get; private set; }
+
+		/// <summary>
 		/// Gets the viking this is the body of
 		/// </summary>
 		/// <returns>The viking, or null before it's set up</returns>
@@ -144,6 +149,7 @@ namespace VikingVillages
 			Adrenaline = new VikingAdrenaline(this);
 			Roll = new VikingRoll(this);
 			Dodge = new VikingDodge(this);
+			PowerAttacks = new VikingPowerAttacks(this);
 			unloadHold = new UnloadHold(this);
 		}
 
@@ -746,6 +752,32 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Checks whether the viking may use its weapon's power attack in place of a normal blow
+		/// </summary>
+		/// <returns>True when it may</returns>
+		protected virtual bool MayPowerAttack()
+		{
+			return(true);
+		}
+
+		/// <summary>
+		/// Makes the viking's blow at an enemy its weapon's power attack when that's a smart move (see
+		/// VikingPowerAttacks.Uses), and otherwise the blow it was asked for
+		/// </summary>
+		/// <param name="target">What it attacks, or null</param>
+		/// <param name="secondaryAttack">Whether it's the weapon's secondary attack</param>
+		/// <returns>Whether the attack started</returns>
+		public override bool StartAttack(Character target, bool secondaryAttack)
+		{
+			if (!secondaryAttack && MayPowerAttack() && PowerAttacks.Uses(target) && Strike(target, true))
+			{
+				PowerAttacks.Made(target);
+				return(true);
+			}
+			return(Strike(target, secondaryAttack));
+		}
+
+		/// <summary>
 		/// Keeps the viking from attacking while it blocks (see VikingCore.HoldsSwing) or is about to roll (see
 		/// VikingDodge.HoldsSwing), and while it swims with nothing under its feet, as players are kept from it, unless a
 		/// mod lets players use their gear in water (see WaterTools) - and uses the stamina a shot takes as it shoots (see
@@ -754,7 +786,7 @@ namespace VikingVillages
 		/// <param name="target">What it attacks, or null</param>
 		/// <param name="secondaryAttack">Whether it's the weapon's secondary attack</param>
 		/// <returns>Whether the attack started</returns>
-		public override bool StartAttack(Character target, bool secondaryAttack)
+		private bool Strike(Character target, bool secondaryAttack)
 		{
 			if (!WaterTools.MayUseGear(this) || (viking != null && viking.HoldsSwing(target)) || Dodge.HoldsSwing(target))
 			{

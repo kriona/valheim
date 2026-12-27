@@ -1,24 +1,42 @@
 using System.Collections.Generic;
-using Kriona.Vikings;
 using UnityEngine;
 
 namespace VikingVillages
 {
 	/// <summary>
-	/// A viking's power attacks - when its melee blow at an enemy is its weapon's secondary attack (see
+	/// A living viking's power attacks - when its melee blow at an enemy is its weapon's secondary attack (see
 	/// PowerAttackRules)
 	/// </summary>
-	internal partial class VillageLife
+	internal class VikingPowerAttacks
 	{
 		/// <summary>
 		/// How far from an enemy's edge someone stands to count as at it, fighting it hand to hand, in meters
 		/// </summary>
-		private const float PowerFellowReach = 4f;
+		private const float FellowReach = 4f;
 
 		/// <summary>
-		/// When the viking can make its next power attack
+		/// The creatures near the viking, reused from one look to the next
 		/// </summary>
-		private float powerAttackAt;
+		private static readonly List<Character> near = new List<Character>();
+
+		/// <summary>
+		/// The viking whose power attacks these are
+		/// </summary>
+		private readonly LivingVikingBody viking;
+
+		/// <summary>
+		/// When the viking can make its next power attack, in Time.time seconds
+		/// </summary>
+		private float readyAt;
+
+		/// <summary>
+		/// Starts a viking's power attacks
+		/// </summary>
+		/// <param name="viking">The viking</param>
+		public VikingPowerAttacks(LivingVikingBody viking)
+		{
+			this.viking = viking;
+		}
 
 		/// <summary>
 		/// Checks whether the viking's next blow at an enemy is its weapon's power attack - one that's ready, within the
@@ -26,13 +44,13 @@ namespace VikingVillages
 		/// </summary>
 		/// <param name="target">The enemy it attacks</param>
 		/// <returns>True when it uses its power attack</returns>
-		public bool UsesPowerAttack(Character target)
+		public bool Uses(Character target)
 		{
-			if (!active || humanoid == null || target == null || target.IsDead() || target.IsFlying() || Time.time < powerAttackAt)
+			if (target == null || target.IsDead() || target.IsFlying() || Time.time < readyAt)
 			{
 				return(false);
 			}
-			ItemDrop.ItemData weapon = humanoid.GetCurrentWeapon();
+			ItemDrop.ItemData weapon = viking.GetCurrentWeapon();
 			if (weapon == null || !weapon.HaveSecondaryAttack())
 			{
 				return(false);
@@ -43,41 +61,45 @@ namespace VikingVillages
 			{
 				return(false);
 			}
+			Vector3 position = viking.transform.position;
+			float distance = Utils.DistanceXZ(target.transform.position, position);
 			float reach = power.m_attackRange + target.GetRadius();
-			if (Utils.DistanceXZ(target.transform.position, transform.position) > reach)
+			if (distance > reach)
 			{
 				return(false);
 			}
 			int enemies = 0;
 			bool helped = false;
 			bool staggerComing = false;
-			List<Character> near = new List<Character>();
-			Character.GetCharactersInRange(transform.position, Mathf.Max(reach, Utils.DistanceXZ(target.transform.position, transform.position) + target.GetRadius() + PowerFellowReach), near);
+			near.Clear();
+			Character.GetCharactersInRange(position, Mathf.Max(reach, distance + target.GetRadius() + FellowReach), near);
 			foreach (Character other in near)
 			{
-				if (other == humanoid || other.IsDead())
+				if (other == viking || other.IsDead())
 				{
 					continue;
 				}
-				if (BaseAI.IsEnemy(humanoid, other))
+				if (BaseAI.IsEnemy(viking, other))
 				{
-					if (Utils.DistanceXZ(other.transform.position, transform.position) <= power.m_attackRange + other.GetRadius())
+					if (Utils.DistanceXZ(other.transform.position, position) <= power.m_attackRange + other.GetRadius())
 					{
 						enemies++;
 					}
 					continue;
 				}
-				if (!other.IsPlayer() && !VikingCore.IsPlayerLikeViking(other))
+				// The vikings and the dvergr are of one faction, so either makes the most of an enemy the other staggers
+				if (!other.IsPlayer() && other.GetFaction() != viking.GetFaction())
 				{
 					continue;
 				}
-				if (Utils.DistanceXZ(other.transform.position, target.transform.position) - target.GetRadius() > PowerFellowReach)
+				if (Utils.DistanceXZ(other.transform.position, target.transform.position) - target.GetRadius() > FellowReach)
 				{
 					continue;
 				}
 				helped = true;
 				staggerComing |= StaggersWith(other);
 			}
+			near.Clear();
 			return(PowerAttackRules.Uses(kind, PowerAttackRules.Wide(power.m_attackAngle), target.IsStaggering(), target.m_staggerDamageFactor > 0f, enemies, helped, staggerComing));
 		}
 
@@ -86,15 +108,15 @@ namespace VikingVillages
 		/// its next (see PowerAttackRules.Rest), and counts it for the test log
 		/// </summary>
 		/// <param name="target">The enemy it attacks</param>
-		public void PowerAttacked(Character target)
+		public void Made(Character target)
 		{
-			ItemDrop.ItemData weapon = humanoid.GetCurrentWeapon();
+			ItemDrop.ItemData weapon = viking.GetCurrentWeapon();
 			if (weapon == null)
 			{
 				return;
 			}
 			Attack power = weapon.m_shared.m_secondaryAttack;
-			powerAttackAt = Time.time + PowerAttackRules.Rest(power.m_attackStamina);
+			readyAt = Time.time + PowerAttackRules.Rest(power.m_attackStamina);
 			PowerAttackRules.Kind kind = PowerAttackRules.Classify(weapon.m_shared.m_attack, power);
 			bool staggering = (target != null && target.IsStaggering());
 			string why = (staggering ? "on a staggering enemy" : (((kind & PowerAttackRules.Kind.Staggers) != 0) ? "to stagger" : "to hit hard"));

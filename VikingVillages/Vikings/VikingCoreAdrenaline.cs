@@ -9,7 +9,7 @@ namespace Kriona.Vikings
 	internal partial class VikingCore
 	{
 		/// <summary>
-		/// Checks whether the PC viking would take up a trinket - the one it prefers now, when it doesn't wear it
+		/// Checks whether the PC or dvergr viking would take up a trinket - the one it prefers now, when it doesn't wear it
 		/// already
 		/// </summary>
 		/// <param name="item">The trinket</param>
@@ -17,7 +17,7 @@ namespace Kriona.Vikings
 		partial void WantsTrinket(ItemDrop.ItemData item, ref bool wants)
 		{
 			string prefab = ((item.m_dropPrefab != null) ? item.m_dropPrefab.name : null);
-			if (prefab == null || !IsPCViking(humanoid) || !AdrenalineTrinkets.IsTrinket(prefab))
+			if (prefab == null || !(IsPCViking(humanoid) || IsDvergrViking(humanoid)) || !AdrenalineTrinkets.IsTrinket(prefab))
 			{
 				return;
 			}

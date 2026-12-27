@@ -21,6 +21,11 @@ namespace Kriona.Vikings
 		private const string DvergrSourcePrefab = "Dverger";
 
 		/// <summary>
+		/// The healing mead a dvergr viking starts out with
+		/// </summary>
+		private const string DvergrMead = "MeadHealthMajor";
+
+		/// <summary>
 		/// How often a dvergr viking looks whether it's inside a city's walls with no raid on, in seconds
 		/// </summary>
 		private const float DvergrCityCheck = 1f;
@@ -85,8 +90,8 @@ namespace Kriona.Vikings
 		/// Ashlands, or the Mistlands, where they hire most (see DvergrVikingSpawnRules.HomeIndex), or the biome of the
 		/// envoy it came with (see Envoy.BiomeKey) - its gear all of that biome and fully repaired like a PC viking's,
 		/// maybe silver-lined with Zombie Apocalypse (see VikingSilver.Arm), the trinket it prefers by them (see
-		/// AdrenalineTrinkets.Give), with a dverger circlet for light, a wisp light against the mist in the Mistlands and
-		/// a little of the biome's food it never eats (see VikingStartFood) -
+		/// AdrenalineTrinkets.Give), with a dverger circlet for light, a wisp light against the mist in the Mistlands, a
+		/// little of the biome's food it never eats (see VikingStartFood) and a healing mead for when it's badly hurt -
 		/// and names it, with the looks its name comes with (see StyleAfterName)
 		/// </summary>
 		private void GenerateDvergr()
@@ -105,10 +110,66 @@ namespace Kriona.Vikings
 			}
 			// A little of the biome's food, which it never eats
 			VikingStartFood.Pack(gear, VikingStartFood.FoodsFor(index), VikingStartFood.DvergrMin, VikingStartFood.DvergrMax);
+			gear.AddItem(DvergrMead, 1, 1, 0, 0L, "", false);
 			ZDO zdo = nview.GetZDO();
 			VikingNames.GiveName(zdo, rolled, false);
 			StyleAfterName(zdo, rolled);
 			SaveGenerated(rolled, gear);
+		}
+
+		/// <summary>
+		/// Has a dvergr viking pick up gear lying on the ground that's better than its own and take it up (see
+		/// TakeUpGear), dropping what it replaces. It goes on fighting with the kind of weapon it had, so one with a sword
+		/// that finds a better bow keeps the sword in hand
+		/// </summary>
+		/// <param name="drop">The gear, owned by this client</param>
+		/// <returns>False when it has no room for it or no longer wants it</returns>
+		internal bool PickUpGear(ItemDrop drop)
+		{
+			drop.Load();
+			Inventory inventory = humanoid.GetInventory();
+			ItemDrop.ItemData item = drop.m_itemData;
+			if (item.m_dropPrefab == null)
+			{
+				item.m_dropPrefab = ObjectDB.instance.GetItemPrefab(Utils.GetPrefabName(drop.gameObject));
+			}
+			if (item.m_dropPrefab == null || !WouldTakeUp(item) || !inventory.CanAddItem(item))
+			{
+				return(false);
+			}
+			ItemDrop.ItemData main = MainWeaponItem();
+			item = item.Clone();
+			if (!inventory.AddItem(item))
+			{
+				return(false);
+			}
+			ZNetScene.instance.Destroy(drop.gameObject);
+			TakeUpGear(item, out ItemDrop.ItemData replaced);
+			if (replaced != null)
+			{
+				humanoid.UnequipItem(replaced, false);
+				inventory.RemoveItem(replaced);
+				ItemDrop.DropItem(replaced, replaced.m_stack, humanoid.GetCenterPoint() + transform.forward * 0.5f, transform.rotation);
+			}
+			if (main != null && main != replaced)
+			{
+				FollowWeapon(main);
+			}
+			EquipWeapon();
+			SaveInventory();
+			TestLog.Count("Dvergr Vikings took up gear", TestLog.ItemName(item));
+			return(true);
+		}
+
+		/// <summary>
+		/// Has a dvergr viking drink a healing mead when it's badly hurt (see VikingMeads.DrinkIfHurt)
+		/// </summary>
+		internal void DrinkIfHurt()
+		{
+			if (VikingMeads.DrinkIfHurt(humanoid, "by a Dvergr Viking"))
+			{
+				SaveInventory();
+			}
 		}
 
 		/// <summary>

@@ -172,8 +172,8 @@ Rolled as Vikings of the biome the Dvergr hired them in - Ashlands Vikings at th
 
 | Hired in | Rolled as |
 | --- | --- |
-| The Mistlands | The Mistlands' skills and gear, both weapons, always a Dverger circlet and a wisp light, 0-2 of the Mistlands' starting food, which they never eat, and 75% silver-lined weapons with Zombie Apocalypse - but with a Mistlands zombie Viking's health of 650 times their stars, and no strength belt or pockets. Like a living Mistlands Viking, they know every power up to the Queen's, and always wear the trinket they prefer of those up to the Mistlands' |
-| The Ashlands | The Ashlands' skills and gear, both weapons, always a Dverger circlet but no wisp light, 0-2 of the Ashlands' starting food, which they never eat, and always silver-lined weapons with Zombie Apocalypse - but with an Ashlands zombie Viking's health of 900 times their stars, and no strength belt or pockets. Like a living Ashlands Viking, they know every power up to Fader's, and always wear the trinket they prefer of those up to the Ashlands' |
+| The Mistlands | The Mistlands' skills and gear, both weapons, always a Dverger circlet and a wisp light, 0-2 of the Mistlands' starting food, which they never eat, a major healing mead, and 75% silver-lined weapons with Zombie Apocalypse - but with a Mistlands zombie Viking's health of 650 times their stars, and no strength belt or pockets. Like a living Mistlands Viking, they know every power up to the Queen's, and always wear the trinket they prefer of those up to the Mistlands' |
+| The Ashlands | The Ashlands' skills and gear, both weapons, always a Dverger circlet but no wisp light, 0-2 of the Ashlands' starting food, which they never eat, a major healing mead, and always silver-lined weapons with Zombie Apocalypse - but with an Ashlands zombie Viking's health of 900 times their stars, and no strength belt or pockets. Like a living Ashlands Viking, they know every power up to Fader's, and always wear the trinket they prefer of those up to the Ashlands' |
 
 See [Trinkets](#trinkets).
 

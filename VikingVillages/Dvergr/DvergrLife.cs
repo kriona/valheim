@@ -7,8 +7,9 @@ namespace VikingVillages
 	/// <summary>
 	/// A dvergr viking's life with the dvergr - greeting a player arriving and answering one who talks to it in words of
 	/// its own (see DvergrSpeech), passing on their news, calling out the enemies it goes after and shouting for help
-	/// when it's badly hurt, and using the forsaken powers it knows in a fight and when it's hurt, the way a PC
-	/// viking does - on its owner
+	/// when it's badly hurt, using the forsaken powers it knows and drinking a healing mead in a fight and when it's
+	/// hurt, the way a PC viking does, taking up better gear it finds and jumping ledges and gaps on its way - on its
+	/// owner
 	/// </summary>
 	internal partial class DvergrLife : MonoBehaviour, Interactable
 	{
@@ -51,6 +52,16 @@ namespace VikingVillages
 		/// </summary>
 		private const float PowerCheckInterval = 1f;
 
+		/// <summary>
+		/// Seconds between the viking's looks at whether to drink a healing mead in a fight
+		/// </summary>
+		private const float MeadCheckInterval = 1f;
+
+		/// <summary>
+		/// The lives of the dvergr vikings loaded now
+		/// </summary>
+		internal static readonly List<DvergrLife> All = new List<DvergrLife>();
+
 		private DvergrVikingBody body;
 		private ZNetView nview;
 		private MonsterAI ai;
@@ -79,6 +90,11 @@ namespace VikingVillages
 		private float nextPowerCheck;
 
 		/// <summary>
+		/// When the viking next looks at whether to drink a healing mead, in Time.time seconds
+		/// </summary>
+		private float nextMeadCheck;
+
+		/// <summary>
 		/// The enemy the viking was last after, so it calls each one out once
 		/// </summary>
 		private Character lastTarget;
@@ -97,6 +113,15 @@ namespace VikingVillages
 				nview.Register<ZDOID>(TalkRpc, RPC_Talk);
 				nview.Register<ZDOID, string, ZPackage>(PlayerEmotes.EmoteRpc, RPC_Emote);
 			}
+			All.Add(this);
+		}
+
+		/// <summary>
+		/// Forgets the viking as it unloads
+		/// </summary>
+		private void OnDestroy()
+		{
+			All.Remove(this);
 		}
 
 		/// <summary>
@@ -346,7 +371,30 @@ namespace VikingVillages
 			}
 			UpdateCallOut();
 			UpdateHelp();
+			UpdateMeads();
 			UpdateGreeting();
+		}
+
+		/// <summary>
+		/// Checks whether the viking is in a fight - after an enemy, or hurt in the last HurtTime seconds
+		/// </summary>
+		/// <returns>True when it is</returns>
+		private bool Fighting()
+		{
+			return(ai.GetTargetCreature() != null || ai.m_timeSinceHurt < HurtTime);
+		}
+
+		/// <summary>
+		/// Has the viking drink a healing mead when it's badly hurt in a fight, looking every MeadCheckInterval seconds
+		/// </summary>
+		private void UpdateMeads()
+		{
+			if (Time.time < nextMeadCheck || viking == null || !Fighting())
+			{
+				return;
+			}
+			nextMeadCheck = Time.time + MeadCheckInterval;
+			viking.DrinkIfHurt();
 		}
 
 		/// <summary>
@@ -375,8 +423,7 @@ namespace VikingVillages
 		/// </summary>
 		private void UpdateHelp()
 		{
-			bool fighting = (ai.GetTargetCreature() != null || ai.m_timeSinceHurt < HurtTime);
-			if (!fighting || body.GetHealthPercentage() >= HelpShare || Time.time < nextHelp)
+			if (!Fighting() || body.GetHealthPercentage() >= HelpShare || Time.time < nextHelp)
 			{
 				return;
 			}

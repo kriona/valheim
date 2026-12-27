@@ -13,6 +13,41 @@ namespace VikingVillages
 		private DvergrLife life;
 
 		/// <summary>
+		/// The weather's effects on the viking
+		/// </summary>
+		private VikingWeather weather;
+
+		/// <summary>
+		/// Starts the weather getting to the viking as the body wakes
+		/// </summary>
+		public override void Awake()
+		{
+			base.Awake();
+			weather = new VikingWeather(this);
+		}
+
+		/// <summary>
+		/// Gives the viking the weather's effects once the game has healed it, and speeds what the game healed by its
+		/// effects, like a trinket's, or slows it by being wet or cold, by as much as each does a player's healing
+		/// </summary>
+		/// <param name="before">The viking's health before the game healed it</param>
+		public void AfterRegeneration(float before)
+		{
+			weather.Update();
+			float multiplier = 1f;
+			GetSEMan().ModifyHealthRegen(ref multiplier);
+			float delta = VikingBodyRules.RegenDelta(GetHealth() - before, multiplier);
+			if (delta > 0f)
+			{
+				Heal(delta, false);
+			}
+			else if (delta < 0f)
+			{
+				SetHealth(GetHealth() + delta);
+			}
+		}
+
+		/// <summary>
 		/// Keeps the viking from taking fall damage, the same as the dvergr it lives with
 		/// </summary>
 		/// <returns>False</returns>

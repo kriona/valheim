@@ -210,7 +210,7 @@ namespace Kriona.Vikings
 		}
 
 		/// <summary>
-		/// Has a PC viking take up gear it picked up when it's better than its own - armor for a slot it has nothing
+		/// Has a living viking take up gear it picked up when it's better than its own - armor for a slot it has nothing
 		/// in or more armor than what it wears there, a shield that blocks better, a utility item like a strength belt
 		/// for an empty utility slot, the trinket it prefers in place of the one it wears (see WantsTrinket), or a
 		/// weapon that deals more damage, counting its ammo, than its best of the same
@@ -415,13 +415,14 @@ namespace Kriona.Vikings
 		/// dverger circlet it would take up only when it has none, for its light, and a mod says it ever has one (see
 		/// WantsCirclet), and a crown never. An NPC viking keeps to the clothes it was rolled with (see Viking Villages'
 		/// NPCVikings.Outfit), taking up only a circlet, a utility item like a strength belt, or a better knife than its
-		/// own. A mod can have a viking keep what it wears in a slot whatever comes along (see KeepsWorn)
+		/// own, and a dvergr viking takes up no utility item. A mod can have a viking keep what it wears in a slot whatever
+		/// comes along (see KeepsWorn)
 		/// </summary>
 		/// <param name="item">The item, in its inventory or not</param>
 		/// <returns>True when it would</returns>
 		public bool WouldTakeUp(ItemDrop.ItemData item)
 		{
-			if (item == null || !IsPlayerLikeViking(humanoid) || GetData() == null || humanoid.IsDead())
+			if (item == null || !IsLivingViking(humanoid) || GetData() == null || humanoid.IsDead())
 			{
 				return(false);
 			}
@@ -466,10 +467,11 @@ namespace Kriona.Vikings
 				return(!ShieldWorks() || item.GetBlockPower(0f) > shield.GetBlockPower(0f));
 			}
 			// A utility item that does something when worn, like a strength belt, goes in an empty utility slot - a viking
-			// keeps to the one it wears, so a spare goes to a chest for another
+			// keeps to the one it wears, so a spare goes to a chest for another. A dvergr viking, who carries little, wants
+			// none
 			if (type == ItemDrop.ItemData.ItemType.Utility)
 			{
-				return(humanoid.m_utilityItem == null && item.m_shared.m_equipStatusEffect != null);
+				return(!IsDvergrViking(humanoid) && humanoid.m_utilityItem == null && item.m_shared.m_equipStatusEffect != null);
 			}
 			// A trinket it takes up only when it's the one it prefers and it doesn't wear it already, which only Viking
 			// Villages decides
