@@ -95,6 +95,14 @@ namespace VikingVillages
 		private const float OpenTimeout = 30f;
 
 		/// <summary>
+		/// How far along its way a viking can be from a wall's gate and still have it left open for it, in meters, and how
+		/// long after its way last went through the gate it still counts as on its way, in seconds, so a swing or a path
+		/// being found again doesn't shut the gate on it
+		/// </summary>
+		private const float LeaveOpenReach = 12f;
+		private const float WantedFor = 2f;
+
+		/// <summary>
 		/// How long after opening or closing a door a viking waits before trying it again, in seconds, while the door
 		/// swings
 		/// </summary>
@@ -378,6 +386,13 @@ namespace VikingVillages
 			/// Time.time seconds
 			/// </summary>
 			public float Until;
+
+			/// <summary>
+			/// Whether another viking left the door open for it (see LeaveToNext), and when its way last went through the
+			/// door, in Time.time seconds
+			/// </summary>
+			public bool Left;
+			public float WantedAt;
 		}
 
 		/// <summary>
@@ -2463,7 +2478,7 @@ namespace VikingVillages
 				state.CrossDoor = null;
 				state.ClearDoor = null;
 				state.RouteDoor = null;
-				CloseBehind(state, viking.transform.position, true, false);
+				CloseBehind(viking, state, viking.transform.position, true, false);
 				state.Opened.Clear();
 				return;
 			}
@@ -2491,7 +2506,7 @@ namespace VikingVillages
 					}
 				}
 			}
-			CloseBehind(state, position, false, leaveOpen);
+			CloseBehind(viking, state, position, false, leaveOpen);
 		}
 
 		/// <summary>
@@ -4947,6 +4962,7 @@ namespace VikingVillages
 				{
 					opened.Side = side;
 					opened.Until = Time.time + OpenTimeout;
+					opened.Left = false;
 					return;
 				}
 			}
@@ -4960,13 +4976,15 @@ namespace VikingVillages
 		/// out, once the door is past its timeout and their way no longer goes through it, or at once when they're dead -
 		/// and forgets doors that are gone or closed already. While they leave doors open, only a dead viking's are
 		/// closed, and a city's barracks' doors are left open until a raid is on the city (see KeptOpen), kept in the
-		/// list so they're closed then
+		/// list so they're closed then. A wall's gate another viking is on their way through is left to that one to close
+		/// instead (see LeaveToNext), who closes it once they're through or no longer on their way
 		/// </summary>
+		/// <param name="viking">The viking</param>
 		/// <param name="state">The viking's state</param>
 		/// <param name="position">Where the viking stands</param>
 		/// <param name="dead">Whether the viking is dead, so every door they opened that can be closed is closed now</param>
 		/// <param name="leaveOpen">Whether the viking leaves the doors it opened open for those walking in behind it</param>
-		private static void CloseBehind(VikingState state, Vector3 position, bool dead, bool leaveOpen)
+		private static void CloseBehind(Character viking, VikingState state, Vector3 position, bool dead, bool leaveOpen)
 		{
 			for (int i = state.Opened.Count - 1; i >= 0; i--)
 			{
@@ -4990,12 +5008,141 @@ namespace VikingVillages
 				bool ownWay = (door == state.CrossDoor || door == state.RouteDoor);
 				bool through = (info.Gate ? (!ownWay && DoorGeometry.ClearOfDoorway(info, position)) : DoorGeometry.IsThrough(info, opened.Side, position));
 				bool timedOut = (Time.time >= opened.Until && !ownWay);
-				if (!KeptOpen(info) && (dead || ((through || timedOut) && !leaveOpen)) && CanSwing(door) && !IsOccupied(info))
+				bool turnedAway = (!dead && !through && opened.Left && !StillWants(viking, opened, info));
+				if (!KeptOpen(info) && (dead || ((through || timedOut || turnedAway) && !leaveOpen)) && CanSwing(door) && !IsOccupied(info))
 				{
-					AskDoor(door, 0);
+					// One that turned away passes on only the time it had left, and one out of time closes the gate, so the
+					// gate can't be left from one to another for good with no one going through
+					bool done = (dead || through);
+					float until = (done ? (Time.time + OpenTimeout) : opened.Until);
+					if ((timedOut && !done) || !LeaveToNext(viking, door, info, until))
+					{
+						AskDoor(door, 0);
+					}
 					state.Opened.RemoveAt(i);
 				}
 			}
+		}
+
+		/// <summary>
+		/// Checks whether a viking a gate was left open for is still on its way through it, or was within WantedFor
+		/// </summary>
+		/// <param name="viking">The viking</param>
+		/// <param name="opened">The gate as it was left to it, noting when its way last went through it</param>
+		/// <param name="info">The gate's info</param>
+		/// <returns>True when it is</returns>
+		private static bool StillWants(Character viking, OpenedDoor opened, DoorInfo info)
+		{
+			if (WantsThrough(viking, info))
+			{
+				opened.WantedAt = Time.time;
+			}
+			return(Time.time - opened.WantedAt <= WantedFor);
+		}
+
+		/// <summary>
+		/// Leaves a village wall's open gate to the viking nearest it on their way through it (see WantsThrough), who
+		/// closes it in place of the one done with it
+		/// </summary>
+		/// <param name="viking">The viking done with the gate</param>
+		/// <param name="door">The gate</param>
+		/// <param name="info">The gate's info</param>
+		/// <param name="until">When the gate times out for the next viking, in Time.time seconds</param>
+		/// <returns>True when it was left to one, false when it's no wall's gate or no one is on their way</returns>
+		private static bool LeaveToNext(Character viking, Door door, DoorInfo info, float until)
+		{
+			if (!VillageStakeWall.IsWallGate(door))
+			{
+				return(false);
+			}
+			Character next = null;
+			VikingState nextState = null;
+			float best = float.MaxValue;
+			foreach (Character other in Character.GetAllCharacters())
+			{
+				// Only a viking's owner closes the doors in its list
+				if (other == null || other == viking || other.IsDead() || !other.IsOwner() || !states.TryGetValue(other, out VikingState state))
+				{
+					continue;
+				}
+				float distance = Utils.DistanceXZ(other.transform.position, info.Floor);
+				if (distance < best && WantsThrough(other, info))
+				{
+					next = other;
+					nextState = state;
+					best = distance;
+				}
+			}
+			if (next == null)
+			{
+				return(false);
+			}
+			OpenedDoor opened = nextState.Opened.Find((OpenedDoor each) => each.Door == door);
+			if (opened == null)
+			{
+				opened = new OpenedDoor { Door = door };
+				nextState.Opened.Add(opened);
+			}
+			opened.Side = DoorGeometry.OpenedSide(info, next.transform.position);
+			opened.Until = until;
+			opened.Left = true;
+			opened.WantedAt = Time.time;
+			TestLog.Count("Wall gates left open for the next viking", (InFight(next) ? "in a fight" : "on a walk"));
+			if (TestLog.On || Player.m_debugMode)
+			{
+				Plugin.Log.LogInfo("Gate: " + TestLog.Name(viking, "F1") + " leaves " + DoorName(door) + " open for " + TestLog.Name(next, "F1") + ", " + best.ToString("F1") + "m from it on their way through");
+			}
+			return(true);
+		}
+
+		/// <summary>
+		/// Checks whether a viking is on its way through a gate - moving along a path that runs through its doorway within
+		/// LeaveOpenReach. Outside a fight, a monster nearer the gate than the viking has it not count, so the gate is
+		/// shut on the monster
+		/// </summary>
+		/// <param name="viking">The viking</param>
+		/// <param name="info">The gate's info</param>
+		/// <returns>True when it is</returns>
+		private static bool WantsThrough(Character viking, DoorInfo info)
+		{
+			Vector3 position = viking.transform.position;
+			float distance = Utils.DistanceXZ(position, info.Floor);
+			BaseAI ai = viking.GetBaseAI();
+			if (ai == null || distance > LeaveOpenReach || viking.GetMoveDir().sqrMagnitude < 0.01f || !DoorGeometry.PathCrosses(info, position, ai.m_path, LeaveOpenReach))
+			{
+				return(false);
+			}
+			return(InFight(viking) || !MonsterWithin(viking, info.Floor, distance));
+		}
+
+		/// <summary>
+		/// Checks whether a viking is after an enemy
+		/// </summary>
+		/// <param name="viking">The viking</param>
+		/// <returns>True when it is</returns>
+		private static bool InFight(Character viking)
+		{
+			MonsterAI ai = viking.GetBaseAI() as MonsterAI;
+			return(ai != null && ai.m_targetCreature != null && !ai.m_targetCreature.IsDead());
+		}
+
+		/// <summary>
+		/// Checks whether a monster that's a viking's enemy is near a point
+		/// </summary>
+		/// <param name="viking">The viking</param>
+		/// <param name="point">The point</param>
+		/// <param name="reach">How far from the point counts as near, in meters</param>
+		/// <returns>True when one is</returns>
+		private static bool MonsterWithin(Character viking, Vector3 point, float reach)
+		{
+			foreach (Character other in Character.GetAllCharacters())
+			{
+				if (other != null && !other.IsDead() && other.GetBaseAI() is MonsterAI && Utils.DistanceXZ(other.transform.position, point) < reach && BaseAI.IsEnemy(viking, other))
+				{
+					return(true);
+				}
+			}
+			return(false);
 		}
 
 		/// <summary>
@@ -7036,6 +7183,47 @@ namespace VikingVillages
 			}
 			Vector3 through = info.Facing * ((along >= 0f) ? -1f : 1f);
 			return(Vector3.Dot(heading, through) >= VikingDoors.HeadingCosine);
+		}
+
+		/// <summary>
+		/// Checks whether a path runs through a doorway, from one side of the door to the other, within a distance along
+		/// it
+		/// </summary>
+		/// <param name="info">The door</param>
+		/// <param name="from">Where the path is walked from</param>
+		/// <param name="path">The path's corners, the next first, or null for none</param>
+		/// <param name="reach">How far along the path to look across the ground, in meters</param>
+		/// <returns>True when it does</returns>
+		internal static bool PathCrosses(VikingDoors.DoorInfo info, Vector3 from, IList<Vector3> path, float reach)
+		{
+			if (path == null)
+			{
+				return(false);
+			}
+			float walked = 0f;
+			Vector3 last = from;
+			foreach (Vector3 corner in path)
+			{
+				if (walked > reach)
+				{
+					return(false);
+				}
+				float length = Utils.DistanceXZ(last, corner);
+				float before = Along(info, 1, last);
+				float after = Along(info, 1, corner);
+				if ((before >= 0f) != (after >= 0f))
+				{
+					float part = before / (before - after);
+					Vector3 through = Vector3.Lerp(last, corner, part);
+					if (walked + length * part <= reach && Mathf.Abs(Lateral(info, through)) <= info.HalfWidth && Mathf.Abs(through.y - info.Floor.y) <= VikingDoors.FloorReach)
+					{
+						return(true);
+					}
+				}
+				walked += length;
+				last = corner;
+			}
+			return(false);
 		}
 
 		/// <summary>

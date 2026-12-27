@@ -31,6 +31,11 @@ namespace VikingVillages
 		private const float GateLeafTime = 6f;
 
 		/// <summary>
+		/// How near that spot a viking in a fight stops running and walks, in meters
+		/// </summary>
+		private const float GateLeafWalkReach = 1.5f;
+
+		/// <summary>
 		/// How high off the ground the viking looks across at its enemy for a leaf between them, in meters
 		/// </summary>
 		private const float GateLeafSightHeight = 1f;
@@ -56,7 +61,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// How far where the walk is going can move before the viking stops going around a leaf for it, in meters, and how
-		/// long after going around one it looks for another, in seconds, so it's on its way before it looks again
+		/// long after going around one it looks for another, in seconds, so it's on its way before it looks again - as it
+		/// does in a fight after giving up on one
 		/// </summary>
 		private const float WalkLeafTargetMove = 2f;
 		private const float WalkLeafAgain = 2f;
@@ -119,12 +125,16 @@ namespace VikingVillages
 				TestLog.Count("Open gate leaves gone around in a fight", "started");
 			}
 			mover = "going around a gate's leaf to " + target.GetHoverName();
-			if (Go(dt, gateLeafSpot, GateLeafSpotReach, true))
+			// The game stops a running viking a meter short of the spot, which can be short of the leaf's end, so it walks
+			// the last of the way
+			if (Go(dt, gateLeafSpot, GateLeafSpotReach, Utils.DistanceXZ(transform.position, gateLeafSpot) > GateLeafWalkReach))
 			{
-				TestLog.Count("Open gate leaves gone around in a fight", (moveFailed ? "gave up" : "got around"));
+				bool there = (Utils.DistanceXZ(transform.position, gateLeafSpot) <= GateLeafSpotReach);
+				TestLog.Count("Open gate leaves gone around in a fight", (there ? "got around" : "gave up"));
 				gateLeafTarget = null;
 				moveFailed = false;
-				nextGateLeafCheck = 0f;
+				// Held up short of the spot, it lets its AI fight on a while before it tries the leaf again
+				nextGateLeafCheck = (there ? 0f : (Time.time + WalkLeafAgain));
 			}
 			return(true);
 		}

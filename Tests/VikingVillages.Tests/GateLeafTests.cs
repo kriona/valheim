@@ -145,6 +145,42 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks which paths of two corners run through a gateway 3.8 meters wide in the world's middle, walked from 6
+		/// meters in front of it, within 12 meters along them - not one that ends short of it, crosses the wall beside
+		/// it, passes over it or gets to it the long way
+		/// </summary>
+		/// <param name="x1">The first corner's place along the wall, in meters</param>
+		/// <param name="z1">How far in front of the wall it is, in meters</param>
+		/// <param name="x2">The second corner's place along the wall, in meters</param>
+		/// <param name="z2">How far in front of the wall it is, in meters</param>
+		/// <param name="height">How high both corners are above the gateway's floor, in meters</param>
+		/// <param name="crosses">Whether the path runs through the gateway</param>
+		[Theory]
+		[InlineData(0f, 3f, 0f, -3f, 0f, true)]
+		[InlineData(1.5f, 0.2f, 1.5f, -0.3f, 0f, true)]
+		[InlineData(0f, 3f, 0f, 1f, 0f, false)]
+		[InlineData(5f, 3f, 5f, -3f, 0f, false)]
+		[InlineData(0f, 3f, 0f, -3f, 4f, false)]
+		[InlineData(10f, 6f, 0f, -1f, 0f, false)]
+		public void FindsPathsThroughAGateway(float x1, float z1, float x2, float z2, float height, bool crosses)
+		{
+			VikingDoors.DoorInfo gate = new VikingDoors.DoorInfo { Floor = Vector3.zero, Facing = new Vector3(0f, 0f, 1f), HalfWidth = 1.9f };
+			List<Vector3> path = new List<Vector3> { new Vector3(x1, height, z1), new Vector3(x2, height, z2) };
+			Assert.Equal(crosses, DoorGeometry.PathCrosses(gate, new Vector3(0f, height, 6f), path, 12f));
+		}
+
+		/// <summary>
+		/// Checks that a viking with no path isn't on its way through a gateway
+		/// </summary>
+		[Fact]
+		public void FindsNoWayThroughWithoutAPath()
+		{
+			VikingDoors.DoorInfo gate = new VikingDoors.DoorInfo { Floor = Vector3.zero, Facing = new Vector3(0f, 0f, 1f) };
+			Assert.False(DoorGeometry.PathCrosses(gate, new Vector3(0f, 0f, 6f), null, 12f));
+			Assert.False(DoorGeometry.PathCrosses(gate, new Vector3(0f, 0f, 6f), new List<Vector3>(), 12f));
+		}
+
+		/// <summary>
 		/// Checks that a path shorter than the reach is looked along to its end, and one with no corners not at all
 		/// </summary>
 		[Fact]
