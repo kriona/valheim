@@ -440,6 +440,7 @@ namespace VikingVillages
 			anchor.Set(HousesKey, Village.WriteHouses(new List<House>()));
 			anchor.Set(PathsLaidKey, true);
 			anchor.Set(BridgedKey, true);
+			Village.RefreshSoon();
 		}
 
 		/// <summary>
@@ -457,6 +458,7 @@ namespace VikingVillages
 				return;
 			}
 			view.GetZDO().Set(HousesKey, Village.WriteHouses(houses));
+			Village.RefreshSoon();
 			// Its paths are looked for on the next update, rather than waiting out CheckInterval
 			generatedAt[farm] = Time.time;
 			nextCheck = 0f;

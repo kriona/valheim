@@ -181,6 +181,7 @@ namespace VikingVillages
 		private static void TurnOn()
 		{
 			settledAt = Time.time + SettleTime;
+			Village.RefreshSoon();
 			FireSafety.RegisterLoaded();
 			VikingDoors.RegisterLoaded();
 			VillageBeds.RegisterLoaded();

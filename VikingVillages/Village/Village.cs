@@ -471,8 +471,9 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Has the next look for the loaded villages find them again at once, rather than after RefreshInterval - for a
-		/// farm just generated
+		/// Has the next look for the loaded villages find them again at once, rather than after RefreshInterval - for an
+		/// anchor that just loaded, a village whose houses were just noted, and the mod being turned on. Never call it
+		/// from a loop over Loaded, which a look inside the loop would change under it
 		/// </summary>
 		public static void RefreshSoon()
 		{
@@ -484,7 +485,7 @@ namespace VikingVillages
 		/// </summary>
 		private static void Refresh()
 		{
-			if (Time.time < nextRefresh && loaded.Count > 0)
+			if (Time.time < nextRefresh)
 			{
 				return;
 			}
