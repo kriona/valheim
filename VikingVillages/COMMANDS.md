@@ -15,14 +15,15 @@ For leveling ground, undoing what you built, showing where the Vikings can walk 
   - It writes to the console and the log why the other spots were turned down, how many harbors there's room for at different distances apart, and where the first 6 would go. Each of those comes with how much of it is over water, how deep that is and where its ground on land is, to go and look at with `goto x z`
 - `vv_tryharbor [<blueprint>|clear]` - needs `devcommands`. Builds two test harbor buildings over the water in front of you, joined by an 18 meter bridge, for seeing how they stand and whether Vikings can walk them. Their decks are 2 meters over the water. They start 10 meters ahead of you and take up about 55 meters across, so face open water. They turn in the hammer's 22.5° steps, so what you build lines up with them
   - With the name of a blueprint in `Blueprints\Cities\Mistlands`, like `vv_tryharbor Base`, it builds that one alone. A sign saying Bridge gets a 6 meter start of a bridge
+  - Run it again facing elsewhere to build more
   - The seabed is raised under the marble pillars as far as it takes, past the game's 8 meters where it has to be. It can't be dug back down, and it says how far it went up
   - The waves at its decks and boats are at most a tenth of their size, even in a storm. They're back to about half their size 60 meters out, and nearly all of it at 100
   - Water and rain don't wear down its large Dvergr poles
   - A sign saying Karve, with the wood pole it's on, becomes a karve moored along that edge, on the side facing away from you
   - A sign saying Bridge, on a wood pole at the deck's edge with its text facing out, marks where a bridge can join. The bridge joins the first in each building, the second building turning to face it, and each other one gets a 6 meter start of a bridge. Without one, the bridge joins the middle of a side
-  - It refuses a spot that's too shallow, saying where
+  - It refuses a spot that's too shallow or already built on, saying where
   - It needs Dvergr Build Pieces for the Dvergr Wood and Dvergr Town pieces, and lists any pieces it couldn't place
-  - `clear` takes the buildings, bridge and karve within 150 meters away, with anything in their chests, lets the seabed back down and brings the waves back
+  - `clear` takes all the buildings, bridges and boats it placed within 150 meters away, with anything in their chests, lets the seabed back down and brings the waves back
 - `vv_cityorders` - needs `devcommands`. Lists the work orders of the city you're in or nearest (see [Work Orders](CITYPLANNER.md#work-orders)), like "Make 12 Onion Soup - Chef, urgent" - what to do, the item and how many, the profession it's for and the Viking who has claimed it, if any - with the city's food level and how long ago the city was counted. It works whichever player's game runs the city, by the count that game shares, and says so when there's none yet. It writes the same lines to the log
 - `vv_blueprints` - lists the blueprints villages are built with, by biome, folder and tier, and the city buildings' blueprints, and any problems with them
 - `vv_cart [break|astray]` - needs `devcommands`. Standing in a village, says what its cart is up to - home, outside the village, out of reach or missing - and where it stands. `break` breaks it, spilling what it holds, so its Vikings build another, and `astray` moves it 15 meters out past the village's edge for them to fetch back (see [The Cart](LOGIC.md#the-cart))

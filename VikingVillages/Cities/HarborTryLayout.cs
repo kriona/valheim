@@ -27,6 +27,12 @@ namespace VikingVillages
 		private const float HalfPillar = 4f;
 
 		/// <summary>
+		/// How far around the middles of a layout's outer pieces nothing else's middle can be, in meters - less than
+		/// between two decks standing edge to edge
+		/// </summary>
+		private const float Clearance = 0.4f;
+
+		/// <summary>
 		/// A boat to moor - the boat its sign names, where its sign stood moved out to the deck's edge, the way out from
 		/// the deck there, and which way along the edge its bow points
 		/// </summary>
@@ -149,6 +155,22 @@ namespace VikingVillages
 		{
 			float half = (Mathf.Atan2(to.x, to.z) - Mathf.Atan2(from.x, from.z)) / 2f;
 			return(new Quaternion(0f, Mathf.Sin(half), 0f, Mathf.Cos(half)));
+		}
+
+		/// <summary>
+		/// Checks whether something stands where part of a layout goes, seen from above
+		/// </summary>
+		/// <param name="point">Where it stands</param>
+		/// <param name="origin">Where the layout goes</param>
+		/// <param name="turn">How it's turned</param>
+		/// <param name="min">The part's low corner in the layout</param>
+		/// <param name="max">Its high corner</param>
+		/// <returns>True when it does</returns>
+		internal static bool Covers(Vector3 point, Vector3 origin, Quaternion turn, Vector3 min, Vector3 max)
+		{
+			float x = Vector3.Dot(point - origin, turn * Vector3.right);
+			float z = Vector3.Dot(point - origin, turn * Vector3.forward);
+			return(x >= min.x - Clearance && x <= max.x + Clearance && z >= min.z - Clearance && z <= max.z + Clearance);
 		}
 
 		/// <summary>

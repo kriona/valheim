@@ -338,6 +338,34 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that a Base can go edge to edge with one already built, and not a meter into it or on top of it,
+		/// whichever way both are turned
+		/// </summary>
+		/// <param name="apart">How far apart their middles are, in meters</param>
+		/// <param name="blocked">Whether the one built is in the way</param>
+		[Theory]
+		[InlineData(28f, false)]
+		[InlineData(18f, false)]
+		[InlineData(17f, true)]
+		[InlineData(9f, true)]
+		[InlineData(0f, true)]
+		public void BuildsBesideWhatStandsButNotInIt(float apart, bool blocked)
+		{
+			HarborTryLayout layout = HarborTryLayout.Alone(HarborTryCommand.ReadParts("Base"), HarborTryCommand.ReadParts("Bridge"), (string text) => false);
+			Vector3[] ways = { Vector3.right, Vector3.left, Vector3.forward, Vector3.back };
+			for (int step = 0; step < 16; step++)
+			{
+				float yaw = step * 22.5f * Mathf.Deg2Rad;
+				Quaternion turn = HarborTryLayout.Turn(Vector3.forward, new Vector3(Mathf.Sin(yaw), 0f, Mathf.Cos(yaw)));
+				foreach (Vector3 way in ways)
+				{
+					Vector3 origin = turn * way * apart;
+					Assert.Equal(blocked, layout.Parts.Exists((VillageBlueprints.Part part) => HarborTryLayout.Covers(turn * part.Position, origin, turn, layout.Min, layout.Max)));
+				}
+			}
+		}
+
+		/// <summary>
 		/// Checks that a way turns to the nearest of the hammer's steps, whichever way it points
 		/// </summary>
 		[Fact]

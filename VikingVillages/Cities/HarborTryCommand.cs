@@ -59,7 +59,7 @@ namespace VikingVillages
 		/// </summary>
 		public static void Register()
 		{
-			new Terminal.ConsoleCommand(Command, Options + " - builds the two test harbor buildings over the water in front of you, joined by a bridge, with the seabed raised under their pillars, a karve moored on the far side and the waves kept small. With the name of a Mistlands blueprint, like Base, builds that one alone. " + ClearWord + " takes them away, lets the seabed back down and brings the waves back", Run, isCheat: true, optionsFetcher: Words);
+			new Terminal.ConsoleCommand(Command, Options + " - builds the two test harbor buildings over the water in front of you, joined by a bridge, with the seabed raised under their pillars, a karve moored on the far side and the waves kept small. With the name of a Mistlands blueprint, like Base, builds that one alone. Run it again facing elsewhere to build more. " + ClearWord + " takes them all away, lets the seabed back down and brings the waves back", Run, isCheat: true, optionsFetcher: Words);
 		}
 
 		/// <summary>
@@ -121,10 +121,6 @@ namespace VikingVillages
 		/// <returns>What was built, or why nothing was</returns>
 		private static string Build(Player player, string alone)
 		{
-			if (Placed(player.transform.position).Count > 0)
-			{
-				return("The test harbor is already here - take it away first with " + Command + " " + ClearWord);
-			}
 			List<VillageBlueprints.Part> first = ReadParts(alone ?? FirstBuilding);
 			List<VillageBlueprints.Part> second = ((alone == null) ? ReadParts(SecondBuilding) : null);
 			List<VillageBlueprints.Part> tile = ReadParts(BridgeTile);
@@ -143,7 +139,7 @@ namespace VikingVillages
 			Quaternion turn = Quaternion.LookRotation(-facing);
 			Vector3 origin = player.transform.position + facing * (Ahead + layout.Max.z) - turn * Vector3.right * ((layout.Min.x + layout.Max.x) / 2f);
 			origin.y = water + DeckAbove;
-			string problem = GroundProblem(origin, turn, layout.Min, layout.Max, water, "The buildings need");
+			string problem = BuiltProblem(origin, turn, layout.Min, layout.Max) ?? GroundProblem(origin, turn, layout.Min, layout.Max, water, "The buildings need");
 			if (problem != null)
 			{
 				return(problem);
@@ -155,7 +151,7 @@ namespace VikingVillages
 				VillageDocks.HalfSize(boat, out float halfBeam, out float halfLength);
 				Vector3 spot = berth.Edge + berth.Outward * (VillageDocks.Gap + halfBeam);
 				Vector3 half = new Vector3(Mathf.Abs(berth.Outward.x) * halfBeam + Mathf.Abs(berth.Bow.x) * halfLength, 0f, Mathf.Abs(berth.Outward.z) * halfBeam + Mathf.Abs(berth.Bow.z) * halfLength);
-				problem = GroundProblem(origin, turn, spot - half, spot + half, water - VillageShoreBoat.Draft(boat), "The " + berth.Boat + " needs");
+				problem = BuiltProblem(origin, turn, spot - half, spot + half) ?? GroundProblem(origin, turn, spot - half, spot + half, water - VillageShoreBoat.Draft(boat), "The " + berth.Boat + " needs");
 				if (problem != null)
 				{
 					return(problem);
@@ -171,7 +167,11 @@ namespace VikingVillages
 			float raised = RaisedGround.Raise(mounds);
 			if (raised < 0f)
 			{
-				RaisedGround.Clear(origin, ClearReach);
+				// Clearing goes by whole zones, so it would take the ground from under buildings placed before
+				if (Placed(origin).Count == 0)
+				{
+					RaisedGround.Clear(origin, ClearReach);
+				}
 				return("Couldn't raise the seabed there - try again in a moment");
 			}
 			Dictionary<string, int> missing = new Dictionary<string, int>();
@@ -244,6 +244,30 @@ namespace VikingVillages
 			}
 			Mark(boat);
 			return(", with a " + prefab.name + " moored at it");
+		}
+
+		/// <summary>
+		/// Checks that nothing the command or a player built stands where part of the layout goes
+		/// </summary>
+		/// <param name="origin">Where the layout stands</param>
+		/// <param name="turn">How it's turned</param>
+		/// <param name="min">The part's low corner in the layout</param>
+		/// <param name="max">Its high corner</param>
+		/// <returns>What's wrong, or null when nothing is</returns>
+		private static string BuiltProblem(Vector3 origin, Quaternion turn, Vector3 min, Vector3 max)
+		{
+			foreach (Piece piece in Piece.s_allPieces)
+			{
+				if (piece == null || piece.m_nview == null || !piece.m_nview.IsValid() || (!piece.IsPlacedByPlayer() && !piece.m_nview.GetZDO().GetBool(TriedKey)))
+				{
+					continue;
+				}
+				if (HarborTryLayout.Covers(piece.transform.position, origin, turn, min, max))
+				{
+					return("There's already something built at " + Coords.Of(piece.transform.position) + " - face open water with nothing in it, starting " + Ahead.ToString("F0") + " meters ahead of you");
+				}
+			}
+			return(null);
 		}
 
 		/// <summary>
