@@ -786,14 +786,29 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Checks whether the attack the viking has started still waits for its animation to begin, like a swing held up
+		/// while its shield goes down (see SwingRules.AwaitsAnimation)
+		/// </summary>
+		/// <returns>True while it does</returns>
+		public bool AwaitsSwing()
+		{
+			return(m_currentAttack != null && SwingRules.AwaitsAnimation(m_currentAttack.IsDone(), m_currentAttack.m_wasInAttack, m_currentAttack.m_time));
+		}
+
+		/// <summary>
 		/// Makes the viking's blow at an enemy its weapon's power attack when that's a smart move (see
-		/// VikingPowerAttacks.Uses), and otherwise the blow it was asked for
+		/// VikingPowerAttacks.Uses), and otherwise the blow it was asked for - neither while the last attack it started
+		/// still waits for its animation (see AwaitsSwing)
 		/// </summary>
 		/// <param name="target">What it attacks, or null</param>
 		/// <param name="secondaryAttack">Whether it's the weapon's secondary attack</param>
 		/// <returns>Whether the attack started</returns>
 		public override bool StartAttack(Character target, bool secondaryAttack)
 		{
+			if (AwaitsSwing())
+			{
+				return(false);
+			}
 			if (!secondaryAttack && MayPowerAttack() && PowerAttacks.Uses(target) && Strike(target, true))
 			{
 				PowerAttacks.Made(target);
