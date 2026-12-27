@@ -914,6 +914,12 @@ namespace VikingVillages
 		private const int ForageLoad = 10;
 
 		/// <summary>
+		/// How far past ForageSafety an enemy has to be from where it turned a forager back before the viking forages out
+		/// that way again, in meters, so one wandering about at that range doesn't turn it back over and over
+		/// </summary>
+		private const float ForageDangerMargin = 10f;
+
+		/// <summary>
 		/// How far a PC viking sees, in meters
 		/// </summary>
 		private const float SightRange = 50f;
@@ -1763,6 +1769,12 @@ namespace VikingVillages
 		/// set out again while there's still danger near there (see DumpDangerStays)
 		/// </summary>
 		private Vector3? dumpDangerAt;
+
+		/// <summary>
+		/// Where danger near the viking turned it back from foraging outside the village, or null - it leaves the forage
+		/// out that way alone while there's still danger near there (see ForageDangerStays and PastDanger)
+		/// </summary>
+		private Vector3? forageDangerAt;
 
 		/// <summary>
 		/// Whether the viking holds on to loot until day, since it only carries it out of the village by day (see

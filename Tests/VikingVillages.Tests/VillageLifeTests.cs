@@ -3122,6 +3122,24 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that forage counts as past the danger that turned a viking back at a village's east edge only out that
+		/// way, not on the village's other sides, however high it lies
+		/// </summary>
+		/// <param name="x">How far east the forage is</param>
+		/// <param name="y">How high the forage is</param>
+		/// <param name="z">How far north the forage is</param>
+		/// <param name="expected">Whether it's past the danger</param>
+		[Theory]
+		[InlineData(2442f, 73f, 3640f, true)]
+		[InlineData(2442f, 273f, 3640f, true)]
+		[InlineData(2354f, 57f, 3614f, false)]
+		[InlineData(2317f, 46f, 3594f, false)]
+		public void ForageIsPastDangerOnlyOutThatWay(float x, float y, float z, bool expected)
+		{
+			Assert.Equal(expected, VillageLife.PastDanger(new Vector3(x, y, z), new Vector3(2412f, 73f, 3664f), new Vector3(2368f, 67f, 3657f)));
+		}
+
+		/// <summary>
 		/// Checks that a viking gets as near something on open ground as it always does, and reaches something tucked
 		/// away from where it can stand - like a bush under a house's roof 1.6m from the floor, or one behind a windmill
 		/// 1.97m from the nearest spot - from that spot, never further than the most a stand spot is let lie from it

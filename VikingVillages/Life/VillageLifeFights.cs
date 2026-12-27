@@ -230,9 +230,23 @@ namespace VikingVillages
 		/// <returns>True when there is</returns>
 		private bool DangerNear(Vector3 point)
 		{
+			return(DangerNear(point, ForageSafety, out Character _));
+		}
+
+		/// <summary>
+		/// Checks whether there's danger within a range of a point for a viking out of the village (see DangerNear)
+		/// </summary>
+		/// <param name="point">The point</param>
+		/// <param name="range">The range, in meters</param>
+		/// <param name="nearest">Given the enemy that fights back nearest the point, or null when there's none</param>
+		/// <returns>True when there is</returns>
+		private bool DangerNear(Vector3 point, float range, out Character nearest)
+		{
+			nearest = null;
+			float nearestDistance = float.MaxValue;
 			List<Character> near = dangerSearch;
 			near.Clear();
-			Character.GetCharactersInRange(point, ForageSafety, near);
+			Character.GetCharactersInRange(point, range, near);
 			int enemies = 0;
 			bool greyling = false;
 			foreach (Character other in near)
@@ -243,6 +257,12 @@ namespace VikingVillages
 				}
 				enemies++;
 				greyling = IsHuntedMonster(other);
+				float distance = Vector3.Distance(other.transform.position, point);
+				if (distance < nearestDistance)
+				{
+					nearest = other;
+					nearestDistance = distance;
+				}
 			}
 			return(enemies > 1 || (enemies == 1 && !greyling));
 		}

@@ -127,9 +127,10 @@ namespace VikingVillages
 		/// Finds the nearest food to forage within ForageReach of the village - one no other viking is after, with no
 		/// enemy within ForageSafety of it, that the viking has room to carry and one of the village's chests has room
 		/// for along with what it already carries of it - only in the village while the viking may not leave it (see
-		/// MayLeave). Stone is only gathered when it's what the viking is after, and what only a cauldron's recipe takes,
-		/// like thistle, only by a village with a cauldron. A city's viking finds only the one thing it's after, on the
-		/// city's own ground and with a chest keeping it by name (see CityChores.PicksWild)
+		/// MayLeave), and none out past where danger turned it back while the danger is still there (see ForageDangerStays).
+		/// Stone is only gathered when it's what the viking is after, and what only a cauldron's recipe takes, like thistle,
+		/// only by a village with a cauldron. A city's viking finds only the one thing it's after, on the city's own ground
+		/// and with a chest keeping it by name (see CityChores.PicksWild)
 		/// </summary>
 		/// <param name="only">The prefab name of the one thing the viking is after, or null for any food or flint</param>
 		/// <param name="stand">Given where the viking can stand to reach the pickable - its own spot for one in a pen</param>
@@ -164,6 +165,7 @@ namespace VikingVillages
 			bool cauldron = (FindStation(VillageCooking.CauldronHash) != null);
 			// A city's vikings never go out past its ground for what crafting is short of
 			float reach = ((MayLeave() && !city) ? ForageReach : 0f);
+			bool dangerStays = ForageDangerStays();
 			List<KeyValuePair<float, Pickable>> found = new List<KeyValuePair<float, Pickable>>();
 			foreach (KeyValuePair<string, List<NearPickable>> group in ForageNear(village, ForageNearTime).For(only, StonePrefab))
 			{
@@ -177,6 +179,10 @@ namespace VikingVillages
 				{
 					// The list can be a few seconds old, so what has been picked or is gone since is passed over
 					if ((only == null && !near.Gathered) || !StillThere(near) || OutsideOf(village, near) > reach)
+					{
+						continue;
+					}
+					if (dangerStays && OutsideOf(village, near) > 0f && PastDanger(near.At, forageDangerAt.Value, village.Middle))
 					{
 						continue;
 					}
@@ -241,6 +247,33 @@ namespace VikingVillages
 				return(pickable);
 			}
 			return(null);
+		}
+
+		/// <summary>
+		/// Checks whether there's still danger where the viking was last turned back from foraging, within ForageSafety and
+		/// ForageDangerMargin of it (see DangerNear) - forgetting the spot once there's none
+		/// </summary>
+		/// <returns>True while there is</returns>
+		private bool ForageDangerStays()
+		{
+			if (forageDangerAt.HasValue && !DangerNear(forageDangerAt.Value, ForageSafety + ForageDangerMargin, out Character _))
+			{
+				forageDangerAt = null;
+			}
+			return(forageDangerAt.HasValue);
+		}
+
+		/// <summary>
+		/// Checks whether forage lies out past where danger turned a viking back - nearer that spot than the village's
+		/// middle, seen from above, so what lies on the village's other sides doesn't count
+		/// </summary>
+		/// <param name="forage">Where the forage is</param>
+		/// <param name="turnedBack">Where the viking turned back</param>
+		/// <param name="middle">The village's middle</param>
+		/// <returns>True when it does</returns>
+		internal static bool PastDanger(Vector3 forage, Vector3 turnedBack, Vector3 middle)
+		{
+			return(Utils.DistanceXZ(forage, turnedBack) < Utils.DistanceXZ(forage, middle));
 		}
 
 		/// <summary>
@@ -388,6 +421,11 @@ namespace VikingVillages
 			private bool found;
 
 			/// <summary>
+			/// The enemy near the viking that turned it back, with where it is and how far off, for the test log, or null
+			/// </summary>
+			private string turnedBackBy;
+
+			/// <summary>
 			/// How near the viking walks to the food it's after, in meters (see ReachFromStand) - it picks it as soon as it
 			/// reaches it on the way (see Reaches)
 			/// </summary>
@@ -444,8 +482,9 @@ namespace VikingVillages
 
 			/// <summary>
 			/// Finds the nearest food, walks to it and picks it, until it has gathered enough - heading home as soon as
-			/// an enemy comes near. On the Harvest Festival's morning it takes only the beehives' honey, as much as it can
-			/// carry (see FestivalHoneyOnly)
+			/// an enemy comes near, and noting where, so it doesn't set out that way again while there's still danger there
+			/// (see ForageDangerStays). On the Harvest Festival's morning it takes only the beehives' honey, as much as it
+			/// can carry (see FestivalHoneyOnly)
 			/// </summary>
 			/// <param name="dt">Seconds since the AI's last update</param>
 			/// <returns>True once it has gathered enough or there's no more to gather, or it's dusk</returns>
@@ -461,8 +500,14 @@ namespace VikingVillages
 					life.SetDoing(ForagingKey, true);
 					nextRenew = Time.time + ClaimRenew;
 				}
-				if (!life.village.Contains(life.transform.position) && life.DangerNear(life.transform.position))
+				Vector3 position = life.transform.position;
+				if (!life.village.Contains(position) && life.DangerNear(position, ForageSafety, out Character enemy))
 				{
+					life.forageDangerAt = position;
+					if (TestLog.On)
+					{
+						turnedBackBy = TestLog.Name(enemy) + ", " + Vector3.Distance(enemy.transform.position, position).ToString("F0") + "m off";
+					}
 					life.fleeing = true;
 					return(true);
 				}
@@ -599,7 +644,7 @@ namespace VikingVillages
 				if (only == null)
 				{
 					string why = (!found ? "nothing to gather found" : ((IsNight() || IsDusk()) ? "dusk" : (life.fleeing ? "fled" : "stopped before picking anything")));
-					life.LogFoodRun("forage", carriedAtStart, why);
+					life.LogFoodRun("forage", carriedAtStart, why, ((why == "fled" && turnedBackBy != null) ? " from " + turnedBackBy : ""));
 				}
 				Release();
 				life.SetDoing(ForagingKey, false);

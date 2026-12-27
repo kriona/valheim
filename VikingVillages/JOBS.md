@@ -1217,6 +1217,8 @@ They pick, the nearest first, within 60 meters past the village's edge and with 
 
 They only pick what they can carry and the chests have room for, jumping into pens for it, picking the way you do - a bonus by their skill, scaled by the world's resource rate, raising their farming skill, with no bonus or skill from flint and stone. They stop after 10, honey included, or at dusk, and put it away. With Yagluth's power, they use it as they start.
 
+One turned back by an enemy outside the village leaves the forage out that way alone until no danger is within 60 meters of where they turned back. They still forage in the village and on its other sides.
+
 They also forage, or hunt, for what crafting is short of - see [Craft Arrows](#craft-arrows), [Craft a Second Weapon](#craft-a-second-weapon) and [Make Paths](#make-paths).
 
 A [city's](CITIES.md#forager) Foragers leave the wild plants on its ground, and the honey to the Brewer (see [Brew](#brew)). They take the honey only while the Brewer is dead or standing in for another profession. They go on quests for the city's plants (see [Foraging](QUESTS.md#foraging) in QUESTS.md).

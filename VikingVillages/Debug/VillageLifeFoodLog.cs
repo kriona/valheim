@@ -201,7 +201,8 @@ namespace VikingVillages
 		/// <param name="run">What the run was, like "hunt" or "forage"</param>
 		/// <param name="carriedAtStart">The food and raw food the viking carried as it began (see LogFoodCarried)</param>
 		/// <param name="whyNothing">Why it brought back nothing, should it have</param>
-		private void LogFoodRun(string run, int carriedAtStart, string whyNothing)
+		/// <param name="detail">What the line adds after why, left out of the count, like the enemy it fled from</param>
+		private void LogFoodRun(string run, int carriedAtStart, string whyNothing, string detail = "")
 		{
 			if (!TestLog.On)
 			{
@@ -215,7 +216,7 @@ namespace VikingVillages
 				return;
 			}
 			TestLog.Count("Food runs, by how they ended", run + " - " + whyNothing);
-			Plugin.Log.LogInfo("Food run: " + LogName() + "'s " + run + " brought back nothing - " + whyNothing);
+			Plugin.Log.LogInfo("Food run: " + LogName() + "'s " + run + " brought back nothing - " + whyNothing + detail);
 		}
 
 		/// <summary>
