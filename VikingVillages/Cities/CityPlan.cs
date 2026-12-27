@@ -1156,7 +1156,7 @@ namespace VikingVillages
 		/// <param name="sign">The sign</param>
 		/// <param name="markers">The signs and poles taken as markers, the pole added to</param>
 		/// <returns>The pole, or null when the sign stands on none</returns>
-		private static VillageBlueprints.Part PoleUnder(List<VillageBlueprints.Part> parts, VillageBlueprints.Part sign, HashSet<VillageBlueprints.Part> markers)
+		internal static VillageBlueprints.Part PoleUnder(List<VillageBlueprints.Part> parts, VillageBlueprints.Part sign, HashSet<VillageBlueprints.Part> markers)
 		{
 			VillageBlueprints.Part pole = null;
 			foreach (VillageBlueprints.Part part in parts)

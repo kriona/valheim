@@ -51,7 +51,7 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// The pieces to build, the boats' signs left out
+		/// The pieces to build, the boats' signs and their poles left out
 		/// </summary>
 		public readonly List<VillageBlueprints.Part> Parts = new List<VillageBlueprints.Part>();
 
@@ -164,21 +164,23 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Takes the signs that name boats out of a building, each leaving a berth at the edge of the deck it faces out
-		/// from, the boat's bow pointing away from the middle of the layout
+		/// Takes the signs that name boats and the poles they stand on out of a building, each sign leaving a berth at the
+		/// edge of the deck it faces out from, the boat's bow pointing away from the middle of the layout
 		/// </summary>
 		/// <param name="building">The building's pieces, already added</param>
 		/// <param name="isBoat">Whether a sign's text names a boat</param>
 		private void TakeSigns(List<VillageBlueprints.Part> building, System.Func<string, bool> isBoat)
 		{
 			Vector3 middle = (Min + Max) / 2f;
+			HashSet<VillageBlueprints.Part> markers = new HashSet<VillageBlueprints.Part>();
 			foreach (VillageBlueprints.Part sign in building)
 			{
 				if (sign.Prefab != SignPrefab || !isBoat(sign.Text))
 				{
 					continue;
 				}
-				Parts.Remove(sign);
+				markers.Add(sign);
+				CityPlan.PoleUnder(building, sign, markers);
 				Vector3 outward = sign.Rotation * Vector3.forward;
 				outward.y = 0f;
 				outward = outward.normalized;
@@ -200,6 +202,7 @@ namespace VikingVillages
 				}
 				Berths.Add(new Berth { Boat = sign.Text, Edge = spot, Outward = outward, Bow = bow });
 			}
+			Parts.RemoveAll(markers.Contains);
 		}
 	}
 }

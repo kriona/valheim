@@ -57,13 +57,14 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
-		/// Checks that the Karve sign is taken away for a berth at the deck's low z edge, its bow away from the bridge
+		/// Checks that the Karve sign and its pole are taken away for a berth at the deck's low z edge, its bow away from
+		/// the bridge
 		/// </summary>
 		[Fact]
 		public void TheSignBecomesABerth()
 		{
 			HarborTryLayout layout = Layout();
-			Assert.DoesNotContain(layout.Parts, (VillageBlueprints.Part part) => part.Text == "Karve");
+			Assert.DoesNotContain(layout.Parts, (VillageBlueprints.Part part) => part.Text == "Karve" || part.Prefab == "wood_pole2");
 			HarborTryLayout.Berth berth = Assert.Single(layout.Berths);
 			Assert.Equal("Karve", berth.Boat);
 			Assert.True(Vector3.Distance(berth.Outward, Vector3.back) < 0.01f);
