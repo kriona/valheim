@@ -5,8 +5,9 @@ namespace DvergrBuildPieces
 {
 	/// <summary>
 	/// The Dvergr Wood spiral staircases' teal metal, with its patina over all of it. The game's patina has gaps that
-	/// show the bronze under it, which look like the steps' wood, and the metal's shader moves its surface by up to a
-	/// few centimeters depending on where it stands, more than the band stands out from the steps
+	/// show the bronze under it, which look like the steps' wood, and lies only on faces that look upward, leaving the
+	/// undersides bronze. The metal's shader also moves its surface by up to a few centimeters depending on where it
+	/// stands, more than the band stands out from the steps
 	/// </summary>
 	internal static class SpiralMetal
 	{
@@ -24,6 +25,13 @@ namespace DvergrBuildPieces
 		/// </summary>
 		private const string RippleDistance = "_RippleDistance";
 		private const string PatinaTexture = "_MossTex";
+
+		/// <summary>
+		/// The shader's setting for how far upward a face has to look to get the patina, as the height of its normal from
+		/// -1 to 1, and a value below them all, so faces looking down get it too
+		/// </summary>
+		private const string PatinaFacing = "_MossNormal";
+		private const float AnyFacing = -2f;
 
 		/// <summary>
 		/// The brightness of the filled patina where it's darkest and brightest, out of 255 - both as bright as the parts of
@@ -86,6 +94,7 @@ namespace DvergrBuildPieces
 			copy.SetTexture(PatinaTexture, patina);
 			// The game stretches its patina over several staircases, which would leave no marks to see on one
 			copy.SetTextureScale(PatinaTexture, copy.mainTextureScale);
+			copy.SetFloat(PatinaFacing, AnyFacing);
 			filled.Add(new Filled { Game = game, Rims = copy, Inner = InnerMetal.Darker(copy) });
 		}
 
