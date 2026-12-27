@@ -690,10 +690,10 @@ namespace VikingVillages
 		/// Lays a village's paths when everything around it has loaded, a step a frame - clearing around the farm, finding
 		/// what stands on its ground, flattening the grid of the ground, fitting it to the buildings, fitting it to the
 		/// fields and pens, finding the paths and fire, finding the sites and lights along them, reshaping the ground
-		/// itself, and building - each step after the first going on only while the paths can still be laid (see
-		/// StillLaying). Everything is built in the last step, so a laying that stops short builds nothing - what the
-		/// first step clears and rebuilds and the ground the step before the last reshapes stay as they are, and a laying
-		/// started again works from them
+		/// itself, leveling the ground of the fields, pens and windmill when there are any, and building - each step after
+		/// the first going on only while the paths can still be laid (see StillLaying). Everything is built in the last
+		/// step, so a laying that stops short builds nothing - what the first step clears and rebuilds and the ground the
+		/// steps before the last reshape and level stay as they are, and a laying started again works from them
 		/// </summary>
 		/// <param name="view">The farm's generator</param>
 		/// <returns>The steps, each naming itself in layingStep</returns>
@@ -1057,6 +1057,27 @@ namespace VikingVillages
 			// The blueprint buildings' ground floors are set on the ground the reshaping leaves around them
 			LevelBlueprintFloors(groundFloors);
 			yield return(true);
+			// The fields, pens and windmill are leveled together before anything is built, so building each one has no
+			// ground to rebuild
+			List<FarmFields.LeveledPlot> grounds = plots.ConvertAll((FarmPlots.Plot plot) => new FarmFields.LeveledPlot { Center = plot.Center, Yaw = plot.Yaw, Half = FarmPlots.FenceHalf(plot.Beds.Count), GateWay = true });
+			grounds.AddRange(pens.ConvertAll((FarmPens.Pen pen) => new FarmFields.LeveledPlot { Center = pen.Center, Yaw = pen.Yaw, Half = FarmPens.Half(pen.Animal), GateWay = true }));
+			if (FarmMill.Planned(zdo, out millSpot, out millYaw))
+			{
+				grounds.Add(new FarmFields.LeveledPlot { Center = millSpot, Yaw = millYaw, Half = FarmMill.GroundHalf(VillageCooking.BiomeAt(zdo.GetPosition())) });
+			}
+			if (grounds.Count > 0)
+			{
+				layingStep = "leveling the fields and pens";
+				if (!StillLaying(view, min, max))
+				{
+					yield break;
+				}
+				layingParts = (TestLog.On ? new StepTimer() : null);
+				int moved = FarmFields.LevelAll(grounds);
+				layingParts?.Lap("leveling and rebuilding the ground");
+				Plugin.Log.LogInfo("Leveled " + moved + " ground points of the village at " + Coords.Of(farm) + " for its " + grounds.Count + " fields, pens and windmills");
+				yield return(true);
+			}
 			layingStep = "building";
 			if (!StillLaying(view, min, max))
 			{

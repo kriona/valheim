@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Kriona.Ground;
 using Kriona.Shared;
 using UnityEngine;
 
@@ -327,12 +328,12 @@ namespace VikingVillages
 		/// <param name="till">True to till the ground once it's leveled</param>
 		internal static void Level(Vector3 center, float yaw, Vector2 half, bool till)
 		{
-			Vector2 reach = half + new Vector2(LevelReach, LevelReach);
-			SetHeight(center, yaw, reach, center.y);
+			MoveGround(new List<LeveledPlot> { new LeveledPlot { Center = center, Yaw = yaw, Half = half } });
 			if (!till || wideTillOp == null)
 			{
 				return;
 			}
+			Vector2 reach = half + new Vector2(LevelReach, LevelReach);
 			for (float x = -reach.x; x <= reach.x + 0.01f; x += TillStep)
 			{
 				for (float z = -reach.y; z <= reach.y + 0.01f; z += TillStep)
@@ -343,19 +344,32 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Sets the ground across a turned rectangle to a height, on every heightmap it reaches, and rebuilds them at once
+		/// The ground to level for a field, pen or windmill - its middle at the height to level to, which way it's turned
+		/// in degrees, half its size inside its fence across and along it in meters, and whether the ground in front of
+		/// its gate is sloped to it
 		/// </summary>
-		/// <param name="center">The rectangle's middle</param>
-		/// <param name="yaw">Which way it's turned, in degrees</param>
-		/// <param name="reach">Half its size across and along it, in meters</param>
-		/// <param name="height">The height</param>
-		private static void SetHeight(Vector3 center, float yaw, Vector2 reach, float height)
+		internal sealed class LeveledPlot
 		{
-			ShapeGround(center, reach.magnitude + 1f, (Vector3 vertex, float ground) =>
+			public Vector3 Center;
+			public float Yaw;
+			public Vector2 Half;
+			public bool GateWay;
+		}
+
+		/// <summary>
+		/// Levels the ground of all of a village's fields, pens and windmill together, each at the height of its ground
+		/// (see LevelHeight), so each zone's ground is saved and rebuilt at most once for all of them. Leveling them again
+		/// leaves the ground as it is, so building each one afterward finds its ground level
+		/// </summary>
+		/// <param name="plots">The ground to level, each one's height set here</param>
+		/// <returns>How many points of the ground it moved</returns>
+		internal static int LevelAll(List<LeveledPlot> plots)
+		{
+			foreach (LeveledPlot plot in plots)
 			{
-				Vector3 local = FarmPlots.Turn(vertex - center, -yaw);
-				return((Mathf.Abs(local.x) > reach.x || Mathf.Abs(local.z) > reach.y) ? (float?)null : height);
-			});
+				plot.Center.y = LevelHeight(plot.Center, plot.Yaw, plot.Half);
+			}
+			return(MoveGround(plots));
 		}
 
 		/// <summary>
@@ -373,29 +387,118 @@ namespace VikingVillages
 		/// <param name="half">Half its size inside its fence, across and along it, in meters</param>
 		internal static void LevelGateWay(Vector3 center, float yaw, Vector2 half)
 		{
-			float start = GateWayStart(half);
-			int pieces = LayerMask.GetMask("piece");
-			float radius = new Vector2(start + GateWayLength, Mathf.Abs(FarmPlots.GateAlong) + GateWayHalf).magnitude + 1f;
-			ShapeGround(center, radius, (Vector3 vertex, float ground) =>
+			MoveGround(new List<LeveledPlot> { new LeveledPlot { Center = center, Yaw = yaw, Half = half, GateWay = true } });
+		}
+
+		/// <summary>
+		/// Checks whether a building piece stands within GateWayKeep of a point of the ground, anywhere between two heights
+		/// </summary>
+		/// <param name="point">The point</param>
+		/// <param name="from">One height, where the ground stands</param>
+		/// <param name="to">The other, where it would be moved to</param>
+		/// <returns>True when one does</returns>
+		private static bool PieceBeside(Vector3 point, float from, float to)
+		{
+			Vector3 low = new Vector3(point.x, Mathf.Min(from, to), point.z);
+			Vector3 high = new Vector3(point.x, Mathf.Max(from, to) + GateWayKeep, point.z);
+			return(Physics.CheckCapsule(low, high, GateWayKeep, LayerMask.GetMask("piece"), QueryTriggerInteraction.Ignore));
+		}
+
+		/// <summary>
+		/// Works out which points of a zone's ground move, and to what height, to level some fields, pens and windmills
+		/// and slope the ground in front of their gates, going over only the points around each. A point already within
+		/// GroundRules.Tolerance of its height is left out, and one on any plot's leveled ground isn't sloped for
+		/// another's gate
+		/// </summary>
+		/// <param name="plots">The ground to level, each at its height</param>
+		/// <param name="zone">The zone's middle</param>
+		/// <param name="middle">Half the zone's columns of ground (see Heightmap.m_width)</param>
+		/// <param name="scale">The zone's meters a column</param>
+		/// <param name="size">How many points the zone has each way</param>
+		/// <param name="groundAt">The ground's height at a point, by its place in the zone, row by row</param>
+		/// <param name="kept">Whether the ground at a point can't be sloped from its height to another, for what stands
+		/// there</param>
+		/// <returns>The heights of the points that move, by their place in the zone</returns>
+		internal static Dictionary<int, float> GroundMoves(List<LeveledPlot> plots, Vector3 zone, int middle, float scale, int size, System.Func<int, float> groundAt, System.Func<Vector3, float, float, bool> kept)
+		{
+			Dictionary<int, float> levels = new Dictionary<int, float>();
+			foreach (LeveledPlot plot in plots)
 			{
-				Vector3 local = FarmPlots.Turn(vertex - center, -yaw);
-				if (!InGateWay(local, half))
+				Vector2 reach = plot.Half + new Vector2(LevelReach, LevelReach);
+				EachPoint(plot, Vector2.zero, reach, zone, middle, scale, size, (int index, Vector3 point, Vector3 local) =>
 				{
-					return(null);
-				}
-				float height = GateWayHeight(ground, center.y, local.x - start);
-				if (Mathf.Abs(height - ground) < 0.01f)
+					if (Mathf.Abs(local.x) <= reach.x && Mathf.Abs(local.z) <= reach.y)
+					{
+						levels[index] = plot.Center.y;
+					}
+				});
+			}
+			Dictionary<int, float> moves = new Dictionary<int, float>();
+			foreach (KeyValuePair<int, float> level in levels)
+			{
+				if (Mathf.Abs(level.Value - groundAt(level.Key)) >= GroundRules.Tolerance)
 				{
-					return(null);
+					moves[level.Key] = level.Value;
 				}
-				Vector3 low = new Vector3(vertex.x, Mathf.Min(ground, height), vertex.z);
-				Vector3 high = new Vector3(vertex.x, Mathf.Max(ground, height) + GateWayKeep, vertex.z);
-				if (Physics.CheckCapsule(low, high, GateWayKeep, pieces, QueryTriggerInteraction.Ignore))
+			}
+			foreach (LeveledPlot plot in plots)
+			{
+				if (!plot.GateWay)
 				{
-					return(null);
+					continue;
 				}
-				return(height);
-			});
+				float start = GateWayStart(plot.Half);
+				EachPoint(plot, new Vector2(start + GateWayLength / 2f, FarmPlots.GateAlong), new Vector2(GateWayLength / 2f, GateWayHalf), zone, middle, scale, size, (int index, Vector3 point, Vector3 local) =>
+				{
+					if (levels.ContainsKey(index) || !InGateWay(local, plot.Half))
+					{
+						return;
+					}
+					// Where two gates' ways cross, the second slopes the ground the first left
+					float ground = (moves.TryGetValue(index, out float moved) ? moved : groundAt(index));
+					float height = GateWayHeight(ground, plot.Center.y, local.x - start);
+					if (Mathf.Abs(height - ground) >= GroundRules.Tolerance && !kept(point, ground, height))
+					{
+						moves[index] = height;
+					}
+				});
+			}
+			return(moves);
+		}
+
+		/// <summary>
+		/// Goes over the points of a zone's ground in the box, lined up with the world, around a rectangle turned with a
+		/// plot - every point in the rectangle, and some outside it
+		/// </summary>
+		/// <param name="plot">The plot</param>
+		/// <param name="local">The rectangle's middle in the plot's frame, across and along it</param>
+		/// <param name="half">Half the rectangle's size, across and along the plot, in meters</param>
+		/// <param name="zone">The zone's middle</param>
+		/// <param name="middle">Half the zone's columns of ground (see Heightmap.m_width)</param>
+		/// <param name="scale">The zone's meters a column</param>
+		/// <param name="size">How many points the zone has each way</param>
+		/// <param name="visit">Given each point's place in the zone, where it stands, and where that is in the plot's
+		/// frame</param>
+		private static void EachPoint(LeveledPlot plot, Vector2 local, Vector2 half, Vector3 zone, int middle, float scale, int size, System.Action<int, Vector3, Vector3> visit)
+		{
+			Vector3 center = plot.Center + FarmPlots.Turn(new Vector3(local.x, 0f, local.y), plot.Yaw);
+			float cos = Mathf.Abs(Mathf.Cos(plot.Yaw * Mathf.Deg2Rad));
+			float sin = Mathf.Abs(Mathf.Sin(plot.Yaw * Mathf.Deg2Rad));
+			// A little wider than the rectangle, so float rounding leaves no point on its edge out
+			float x = half.x * cos + half.y * sin + GroundRules.Tolerance;
+			float z = half.x * sin + half.y * cos + GroundRules.Tolerance;
+			if (!GroundRules.PointSpan(center.x - x, center.x + x, zone.x, middle, scale, size, out int firstColumn, out int lastColumn) || !GroundRules.PointSpan(center.z - z, center.z + z, zone.z, middle, scale, size, out int firstRow, out int lastRow))
+			{
+				return;
+			}
+			for (int i = firstRow; i <= lastRow; i++)
+			{
+				for (int j = firstColumn; j <= lastColumn; j++)
+				{
+					Vector3 point = zone + new Vector3(GroundRules.PointOffset(j, middle, scale), 0f, GroundRules.PointOffset(i, middle, scale));
+					visit(i * size + j, point, FarmPlots.Turn(point - plot.Center, -plot.Yaw));
+				}
+			}
 		}
 
 		/// <summary>
@@ -438,54 +541,55 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Sets the ground on every heightmap within a distance of a point to the heights a function gives each of its
-		/// vertices, the way a level operation does, and rebuilds them at once
+		/// Levels the ground of some fields, pens and windmills and slopes it in front of their gates (see GroundMoves), the
+		/// way a level operation does, on every heightmap they reach. Each heightmap with a point to move is saved and
+		/// rebuilt once, at once, and any other is left alone
 		/// </summary>
-		/// <param name="center">The middle of the ground to set</param>
-		/// <param name="radius">How far from it the ground is set, in meters</param>
-		/// <param name="heightAt">The height for a vertex, given where it stands and the ground's height there now, or
-		/// null to leave it</param>
-		private static void ShapeGround(Vector3 center, float radius, System.Func<Vector3, float, float?> heightAt)
+		/// <param name="plots">The ground to level, each at its height</param>
+		/// <returns>How many points of the ground it moved</returns>
+		private static int MoveGround(List<LeveledPlot> plots)
 		{
-			List<Heightmap> maps = new List<Heightmap>();
-			Heightmap.FindHeightmap(center, radius, maps);
+			HashSet<Heightmap> maps = new HashSet<Heightmap>();
+			List<Heightmap> near = new List<Heightmap>();
+			foreach (LeveledPlot plot in plots)
+			{
+				float radius = (plot.Half + new Vector2(LevelReach, LevelReach)).magnitude;
+				if (plot.GateWay)
+				{
+					radius = Mathf.Max(radius, new Vector2(GateWayStart(plot.Half) + GateWayLength, Mathf.Abs(FarmPlots.GateAlong) + GateWayHalf).magnitude);
+				}
+				near.Clear();
+				Heightmap.FindHeightmap(plot.Center, radius + 1f, near);
+				maps.UnionWith(near);
+			}
+			int moved = 0;
 			foreach (Heightmap map in maps)
 			{
+				int size = map.m_width + 1;
+				Dictionary<int, float> moves = GroundMoves(plots, map.transform.position, map.m_width / 2, map.m_scale, size, (int index) => map.GetHeight(index % size, index / size), PieceBeside);
+				if (moves.Count == 0)
+				{
+					continue;
+				}
 				TerrainComp terrain = map.GetAndCreateTerrainCompiler();
 				if (terrain == null || !terrain.m_initialized || terrain.m_nview == null || !terrain.m_nview.IsValid())
 				{
 					continue;
 				}
 				terrain.m_nview.ClaimOwnership();
-				int size = terrain.m_width + 1;
-				int middle = map.m_width / 2;
-				bool changed = false;
-				for (int i = 0; i < size; i++)
+				foreach (KeyValuePair<int, float> move in moves)
 				{
-					for (int j = 0; j < size; j++)
-					{
-						Vector3 vertex = map.transform.position + new Vector3((j - middle) * map.m_scale, 0f, (i - middle) * map.m_scale);
-						float ground = map.GetHeight(j, i);
-						float? height = heightAt(vertex, ground);
-						if (height == null)
-						{
-							continue;
-						}
-						int index = i * size + j;
-						float change = height.Value - ground;
-						terrain.m_levelDelta[index] = Mathf.Clamp(terrain.m_levelDelta[index] + change + terrain.m_smoothDelta[index], -8f, 8f);
-						terrain.m_smoothDelta[index] = 0f;
-						terrain.m_modifiedHeight[index] = true;
-						changed = true;
-					}
+					int index = move.Key;
+					terrain.m_levelDelta[index] = GroundRules.LevelDelta(terrain.m_levelDelta[index], terrain.m_smoothDelta[index], map.GetHeight(index % size, index / size), move.Value, out _);
+					terrain.m_smoothDelta[index] = 0f;
+					terrain.m_modifiedHeight[index] = true;
 				}
-				if (changed)
-				{
-					terrain.Save();
-					// Rebuilt at once, so what's leveled after this frame starts from the ground as it now stands
-					map.Poke(0, false);
-				}
+				moved += moves.Count;
+				terrain.Save();
+				// Rebuilt at once, so what's leveled after this starts from the ground as it now stands
+				map.Poke(0, false);
 			}
+			return(moved);
 		}
 
 		/// <summary>

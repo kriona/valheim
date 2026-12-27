@@ -436,6 +436,50 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that on bumpy ground, once it's reshaped by what the grid moves, each of several plots is already flat
+		/// all across, to within the least the reshaping moves
+		/// </summary>
+		/// <param name="yaw">Which way the first plot's turned</param>
+		[Theory]
+		[InlineData(0f)]
+		[InlineData(22.5f)]
+		[InlineData(45f)]
+		[InlineData(100f)]
+		public void LeavesPlotsFlatOnBumpyGround(float yaw)
+		{
+			System.Func<float, float, float> height = (float x, float z) => 20f + Mathf.Sin(x * 0.7f) * 0.6f + Mathf.Cos(z * 0.45f) * 0.8f + x * 0.05f;
+			VillagePaths.Grid grid = Ground(80, height);
+			List<VillagePaths.House> plots = new List<VillagePaths.House>
+			{
+				FarmFields.LeveledGround(new Vector3(25f, 20f, 25f), yaw, new Vector2(4f, 8f)),
+				FarmFields.LeveledGround(new Vector3(52f, 20f, 25f), yaw + 30f, new Vector2(4f, 4f)),
+				FarmFields.LeveledGround(new Vector3(40.4f, 20f, 55.7f), yaw - 70f, new Vector2(6f, 6f))
+			};
+			Assert.True(grid.FitToPlots(plots, new List<VillagePaths.Blocker>()) > 0);
+			foreach (VillagePaths.House plot in plots)
+			{
+				float lowest = float.MaxValue;
+				float highest = float.MinValue;
+				for (int x = 0; x < 80; x++)
+				{
+					for (int z = 0; z < 80; z++)
+					{
+						if (!Village.InHouse(plot, new Vector3(x, 0f, z), 0f))
+						{
+							continue;
+						}
+						float change = Change(grid, x, z);
+						float ground = height(x, z) + ((Mathf.Abs(change) < VillagePaths.MinFlatten) ? 0f : change);
+						lowest = Mathf.Min(lowest, ground);
+						highest = Mathf.Max(highest, ground);
+					}
+				}
+				// Each cell is within MinFlatten of the plot's level, either side of it
+				Assert.InRange(highest - lowest, 0f, VillagePaths.MinFlatten * 2f);
+			}
+		}
+
+		/// <summary>
 		/// Checks that banking the ground to a field beside a building leaves the building's ground where its floors set it
 		/// </summary>
 		[Fact]
