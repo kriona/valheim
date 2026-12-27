@@ -1598,20 +1598,16 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Finds the built door standing at a spot
+		/// Finds the built door or drawbridge standing at a spot, among the doors that have woken (see
+		/// VikingDoors.Loaded), since a search of the whole scene takes several milliseconds in a city
 		/// </summary>
 		/// <param name="spot">The spot, its height ignored</param>
 		/// <returns>The door, or null when none is loaded there</returns>
 		private static Door FindDoor(Vector3 spot)
 		{
-			foreach (KeyValuePair<ZDO, ZNetView> instance in ZNetScene.instance.m_instances)
+			foreach (Door door in VikingDoors.Loaded())
 			{
-				if (instance.Value == null || Utils.DistanceXZ(instance.Key.GetPosition(), spot) > PieceMatch)
-				{
-					continue;
-				}
-				Door door = instance.Value.GetComponent<Door>();
-				if (door != null && door.m_nview != null && door.m_nview.IsValid())
+				if (door && door.m_nview != null && door.m_nview.IsValid() && Utils.DistanceXZ(door.m_nview.GetZDO().GetPosition(), spot) <= PieceMatch)
 				{
 					return(door);
 				}
