@@ -36,6 +36,18 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Gets the most eitr the viking can have - with a mage's staff in hand, what a cast of it costs, since the game
+		/// starts no attack that costs eitr for anyone whose most is 0 (see Character.TryUseEitr). Casting uses none of it
+		/// </summary>
+		/// <returns>The eitr, 0 with anything but a mage's staff in hand</returns>
+		public override float GetMaxEitr()
+		{
+			ItemDrop.ItemData weapon = GetCurrentWeapon();
+			bool staff = (VikingItems.IsAttackStaff(weapon) || VikingItems.IsWardStaff(weapon));
+			return(staff ? weapon.m_shared.m_attack.m_attackEitr : 0f);
+		}
+
+		/// <summary>
 		/// Ends a mage's cast that loops once it has loosed its shards, since only a player's released button does in the
 		/// game
 		/// </summary>
