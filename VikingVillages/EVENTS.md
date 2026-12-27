@@ -194,7 +194,7 @@ The Dvergr send an envoy to a Mistlands village - two Dvergr rogues, a Dvergr ma
 
 **Their visit**
 
-- Each walks in to a spot of their own 6 meters from the village's gathering fire, spread out around it, the first on the side they came in from
+- Each walks in to a spot of their own 6 meters from the village's gathering fire, spread out around it, the first on the side they came in from. One who gets nowhere for 30 seconds, or is still walking after 5 minutes, starts their visit from where they are
 - The village's Vikings come up to greet them, each Viking greeting one of them and shaking their hand - kneeling to one of the Dvergr - while they're in the village, so one out foraging greets them once they're back (see [Shake Hands](JOBS.md#shake-hands) in JOBS.md)
 - By day they stand about, stroll about the village, pet its animals, go back to their spots by the fire a while and talk with the village's Vikings - the Dvergr Vikings far more than the Dvergr - and the village's Vikings come up to talk with them too (see [JOBS.md](JOBS.md#dvergr-envoys))
 - They fight off anything that threatens the village, and help the village's Vikings fight a raid - going after the raider nearest them, anywhere in the village or within 20 meters past its edge, whenever they have nothing to fight, and keeping to their spots by the fire between raiders. They leave only once it's over

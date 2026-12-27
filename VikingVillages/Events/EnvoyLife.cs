@@ -76,11 +76,6 @@ namespace VikingVillages
 		private const float SpotTimeMax = 40f;
 
 		/// <summary>
-		/// How long it walks somewhere before giving up, in seconds
-		/// </summary>
-		private const float WalkTimeout = 60f;
-
-		/// <summary>
 		/// How long the giver looks for one of the village's vikings to hand the gift to, and how long the rest of the
 		/// envoy waits for it to be handed over before leaving anyway, in seconds
 		/// </summary>
@@ -171,6 +166,11 @@ namespace VikingVillages
 		/// </summary>
 		private bool nameNoted;
 		private bool walkFailed;
+
+		/// <summary>
+		/// How its walk is getting on, for giving up on it (see Walk)
+		/// </summary>
+		private readonly EnvoyWalk walk = new EnvoyWalk();
 
 		/// <summary>
 		/// When it came to its spot in the middle on this client, in Time.time seconds, or -1 when it hasn't
@@ -686,6 +686,7 @@ namespace VikingVillages
 			doing = next;
 			doingSince = Time.time;
 			walkFailed = false;
+			walk.Reset();
 		}
 
 		/// <summary>
@@ -938,13 +939,15 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Walks toward a spot - shut out of a city at night, calling at a gate to be let in first (see CallAtCityGate)
+		/// Walks toward a spot - shut out of a city at night, calling at a gate to be let in first (see CallAtCityGate) -
+		/// giving up once it's getting nowhere or has walked too long (see EnvoyWalk)
 		/// </summary>
 		/// <param name="dt">Seconds since the last update</param>
 		/// <param name="to">The spot</param>
 		/// <param name="reach">How near it has to get, in meters</param>
+		/// <param name="followsMoving">True for a walk to someone or something that moves</param>
 		/// <returns>True once it's there, or it can't get there, noted in walkFailed</returns>
-		private bool Walk(float dt, Vector3 to, float reach)
+		private bool Walk(float dt, Vector3 to, float reach, bool followsMoving = false)
 		{
 			if (Utils.DistanceXZ(transform.position, to) <= reach)
 			{
@@ -961,9 +964,11 @@ namespace VikingVillages
 				return(false);
 			}
 			// The game's AI stops and calls it done when it finds no path there
-			if ((done && Utils.DistanceXZ(transform.position, to) > reach + 1f) || Time.time - doingSince > WalkTimeout)
+			bool noWay = (done && Utils.DistanceXZ(transform.position, to) > reach + 1f);
+			if (noWay || (!done && walk.Note(transform.position, to, Time.time, followsMoving)))
 			{
 				ai.StopMoving();
+				walk.Reset();
 				walkFailed = true;
 				return(true);
 			}
@@ -1130,7 +1135,7 @@ namespace VikingVillages
 				}
 				return;
 			}
-			if (!Walk(dt, pet.transform.position, 1.6f))
+			if (!Walk(dt, pet.transform.position, 1.6f, true))
 			{
 				return;
 			}
@@ -1183,7 +1188,7 @@ namespace VikingVillages
 				if (talk.Leader() == character)
 				{
 					// Seated with the Jarl, it talks from its chair
-					if (Seated() || Walk(dt, other.transform.position, EnvoyTalk.TalkDistance))
+					if (Seated() || Walk(dt, other.transform.position, EnvoyTalk.TalkDistance, true))
 					{
 						if (walkFailed)
 						{
@@ -1306,7 +1311,7 @@ namespace VikingVillages
 				{
 					hasAway = village.ArrivalSpot(out away);
 				}
-				doingSince = Time.time;
+				walk.Reset();
 				Plugin.Log.LogInfo(LogName() + " is setting off from " + VillageNames.Get(village));
 			}
 			if (!outside && hasAway)

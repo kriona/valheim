@@ -64,7 +64,7 @@ namespace VikingVillages
 		/// Has it call at a city's gate when it's shut out at night, rather than walk toward a spot inside the walls -
 		/// walking to where it calls from, then waving and shouting every VillageLife.GateCallAgain seconds until the gate
 		/// opens, or waiting quietly while another of its party does. It stops short of an enemy on its way there, and
-		/// leaves a gate that doesn't open for another. Its walk's time doesn't run out meanwhile (see WalkTimeout). One
+		/// leaves a gate that doesn't open for another. Its walk's time doesn't run out meanwhile (see EnvoyWalk). One
 		/// that's leaving isn't stopped
 		/// </summary>
 		/// <param name="dt">Seconds since the last update</param>
@@ -87,7 +87,7 @@ namespace VikingVillages
 				atGateCall = false;
 				return(false);
 			}
-			doingSince = Time.time;
+			walk.Reset();
 			if (gateBlocker != null && !gateBlocker.IsDead())
 			{
 				atGateCall = false;

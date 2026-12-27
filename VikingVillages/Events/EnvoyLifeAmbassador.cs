@@ -45,6 +45,11 @@ namespace VikingVillages
 		private float escortWaitSince = -1f;
 
 		/// <summary>
+		/// Whether it couldn't get to the gate to meet its escort, so walks on to its spot alone
+		/// </summary>
+		private bool gateWalkFailed;
+
+		/// <summary>
 		/// When it started walking in after its escort on this client, in Time.time seconds, or -1 when it hasn't
 		/// </summary>
 		private float escortInSince = -1f;
@@ -250,7 +255,7 @@ namespace VikingVillages
 					escort.ShakeHandsWith(character, (IsAmbassador() ? "as the Dvergr Ambassador arrives" : "as the Ambassador's fellow mage arrives"));
 					return(true);
 				}
-				if (!EscortGateSpot(out Vector3 gate) || walkFailed)
+				if (gateWalkFailed || !EscortGateSpot(out Vector3 gate))
 				{
 					return(false);
 				}
@@ -260,6 +265,9 @@ namespace VikingVillages
 				}
 				if (walkFailed)
 				{
+					// Its walk on to its spot is another, which hasn't failed
+					gateWalkFailed = true;
+					walkFailed = false;
 					return(false);
 				}
 				if (escortWaitSince < 0f)
@@ -275,9 +283,7 @@ namespace VikingVillages
 			}
 			if (CityHouse(CityProfessions.Profession.Jarl, out VillagePaths.House house) && Village.InHouse(house, escort.transform.position, 0f) && Village.InHouse(house, transform.position, 0f))
 			{
-				// Its walk on to its spot gets the time a walk is given
 				inWithEscort = true;
-				doingSince = Time.time;
 				return(false);
 			}
 			if (escortInSince < 0f)
@@ -287,7 +293,6 @@ namespace VikingVillages
 			if (Envoy.EscortInOver(escortInSince, Time.time))
 			{
 				inWithEscort = true;
-				doingSince = Time.time;
 				if (TestLog.On || Player.m_debugMode)
 				{
 					Plugin.Log.LogInfo(EscortedName() + " gives up walking in to the Jarl's house with " + escort.LogName() + " after " + Envoy.EscortInMax.ToString("F0") + "s, at " + Coords.Of(transform.position) + ", and walks on alone");
