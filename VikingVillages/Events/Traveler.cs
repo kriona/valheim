@@ -62,8 +62,8 @@ namespace VikingVillages
 		public static readonly int VisitorDvergrKey = "kriona.VikingVillages.visitorDvergr".GetStableHashCode();
 
 		/// <summary>
-		/// How likely a traveler from the Mistlands or the Ashlands is to be one of the game's Dvergr of that biome rather
-		/// than a viking, and how likely one from the Mistlands is to be a mage rather than a rogue
+		/// How likely a traveler from the Mistlands or the Ashlands is to be a PC Dvergr of that biome rather than a viking,
+		/// and how likely a trader's Dvergr guard from the Mistlands is to be a mage rather than a rogue
 		/// </summary>
 		internal const float DvergrChance = 0.2f;
 		internal const float DvergrMageChance = 0.5f;
@@ -272,18 +272,18 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Checks whether a traveler is one of the game's Dvergr rather than a viking - marked as one of a Dvergr envoy too
+		/// Checks whether a traveler is a Dvergr rather than a viking - a PC Dvergr, or one of the game's Dvergr of a
+		/// wandering trader's party, who are marked as one of a Dvergr envoy too
 		/// </summary>
 		/// <param name="zdo">The creature's ZDO, or null</param>
 		/// <returns>True when it is</returns>
 		public static bool IsDvergr(ZDO zdo)
 		{
-			return(Is(zdo) && Envoy.Is(zdo));
+			return(Is(zdo) && (PCDvergr.Is(zdo) || Envoy.Is(zdo)));
 		}
 
 		/// <summary>
-		/// Checks whether a traveler from a biome can be one of the game's Dvergr - from the Mistlands or the Ashlands,
-		/// where they live
+		/// Checks whether a traveler from a biome can be a Dvergr - from the Mistlands or the Ashlands, where they live
 		/// </summary>
 		/// <param name="origin">The biome, by its index in VikingGear's tables</param>
 		/// <returns>True when it can</returns>
@@ -293,8 +293,8 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Works out whether a traveler from a biome comes as one of the game's Dvergr - DvergrChance of the time from the
-		/// Mistlands or the Ashlands, and never from anywhere else
+		/// Works out whether a traveler from a biome comes as a Dvergr - DvergrChance of the time from the Mistlands or the
+		/// Ashlands, and never from anywhere else
 		/// </summary>
 		/// <param name="origin">The biome, by its index in VikingGear's tables</param>
 		/// <param name="roll">A random number from 0 to 1</param>
@@ -305,7 +305,7 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Picks the prefab of a Dvergr traveler - from the Ashlands, their rogue, and from the Mistlands a rogue
+		/// Picks the prefab of a wandering trader's Dvergr guard - from the Ashlands, their rogue, and from the Mistlands a rogue
 		/// or, DvergrMageChance of the time, a mage of a kind picked from Envoy.MagePrefabs, each as likely
 		/// </summary>
 		/// <param name="origin">The biome it comes from, by its index in VikingGear's tables</param>
@@ -332,7 +332,7 @@ namespace VikingVillages
 		/// <returns>The name, or "" while it has none</returns>
 		public static string NameOf(ZDO zdo)
 		{
-			return(IsDvergr(zdo) ? DvergrNames.Get(zdo) : VikingNames.Get(zdo));
+			return(Envoy.Is(zdo) ? DvergrNames.Get(zdo) : VikingNames.Get(zdo));
 		}
 
 		/// <summary>

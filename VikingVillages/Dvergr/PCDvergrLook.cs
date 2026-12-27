@@ -95,6 +95,7 @@ namespace VikingVillages
 		private Transform[] shins;
 		private Transform[] playerFeet;
 		private Transform[] feet;
+		private int posedFrame = -1;
 		private float scale = 1f;
 		private float offFeet;
 		private bool dressed;
@@ -463,10 +464,42 @@ namespace VikingVillages
 		/// </summary>
 		private void LateUpdate()
 		{
-			if (!dressed)
+			Pose();
+		}
+
+		/// <summary>
+		/// Checks whether a character wears the look, so it's the Dvergr's bones that show
+		/// </summary>
+		/// <param name="who">The character, or null</param>
+		/// <returns>True when it does</returns>
+		public static bool Wears(Character who)
+		{
+			return(who != null && who.TryGetComponent(out PCDvergrLook look) && look.dressed);
+		}
+
+		/// <summary>
+		/// Poses a character's model for this frame ahead of its time, when it wears the look, so what's posed over it can
+		/// be, like a handshake (see HandshakePose)
+		/// </summary>
+		/// <param name="who">The character, or null</param>
+		public static void PoseNow(Character who)
+		{
+			if (who != null && who.TryGetComponent(out PCDvergrLook look))
+			{
+				look.Pose();
+			}
+		}
+
+		/// <summary>
+		/// Poses the model as the viking is posed, once a frame
+		/// </summary>
+		private void Pose()
+		{
+			if (!dressed || posedFrame == Time.frameCount)
 			{
 				return;
 			}
+			posedFrame = Time.frameCount;
 			// A corpse lies where its bones fell
 			bool off = (character == null || character.IsSwimming() || (poses != null && poses.OffFeet()));
 			offFeet = Mathf.MoveTowards(offFeet, (off ? 1f : 0f), ((character == null) ? 1f : OffFeetRate * Time.deltaTime));

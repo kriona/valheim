@@ -173,7 +173,8 @@ namespace VikingVillages
 			{
 				return(null);
 			}
-			string[] talk = (partner.IsMerchant() ? MerchantSpeech.PickTalk(MerchantSpeech.JarlWelcomes, partner.MerchantValues("")) : TravelerSpeech.PickTalk(TravelerSpeech.JarlWelcomes(Traveler.ByPortal(partner.nview.GetZDO())), partner.TravelerValues("")));
+			string[][] travelerWelcomes = (partner.IsDvergr() ? AshlandsDvergrSpeech.For(DvergrTravelerSpeech.JarlWelcomes, partner.IsAshlandsDvergr()) : TravelerSpeech.JarlWelcomes(Traveler.ByPortal(partner.nview.GetZDO())));
+			string[] talk = (partner.IsMerchant() ? MerchantSpeech.PickTalk(MerchantSpeech.JarlWelcomes, partner.MerchantValues("")) : TravelerSpeech.PickTalk(travelerWelcomes, partner.TravelerValues("")));
 			if (talk != null)
 			{
 				partner.nview.GetZDO().Set(Traveler.GreetedKey, true);

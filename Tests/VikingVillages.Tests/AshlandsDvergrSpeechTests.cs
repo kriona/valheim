@@ -105,7 +105,7 @@ namespace VikingVillages.Tests
 			HashSet<string> envoy = new HashSet<string> { "{village}", "{player}", "{other}", "{name}", "{jarl}", "{self}" };
 			HashSet<string> traveler = new HashSet<string> { "{from}", "{to}", "{fromfolk}", "{tofolk}", "{home}", "{traveler}", "{village}", "{player}", "{name}" };
 			HashSet<string> party = new HashSet<string> { "{trader}", "{guard}", "{partner}", "{home}", "{village}", "{player}", "{name}" };
-			HashSet<string[]> travelers = new HashSet<string[]> { DvergrTravelerSpeech.TradeLines, DvergrTravelerSpeech.IdleTalk, DvergrTravelerSpeech.CityIdleTalk, DvergrTravelerSpeech.Greets, DvergrTravelerSpeech.Goodbyes };
+			HashSet<string[]> travelers = new HashSet<string[]> { DvergrTravelerSpeech.TradeLines, DvergrTravelerSpeech.IdleTalk, DvergrTravelerSpeech.CityIdleTalk, DvergrTravelerSpeech.Greets };
 			HashSet<string[]> parties = new HashSet<string[]> { DvergrMerchantSpeech.MerchantAnswers, DvergrMerchantSpeech.HaldorAnswers, DvergrMerchantSpeech.HildirAnswers, DvergrMerchantSpeech.MerchantDangerAnswers, DvergrMerchantSpeech.GuardAnswers, DvergrMerchantSpeech.LowFoodMerchantAnswers, DvergrMerchantSpeech.LowFoodGuardAnswers, DvergrMerchantSpeech.FoodGift, DvergrMerchantSpeech.FestivalGift, DvergrMerchantSpeech.FestivalStockedAnswers, DvergrMerchantSpeech.FestivalLowAnswers, DvergrMerchantSpeech.MerchantFarewells, DvergrMerchantSpeech.GuardFarewells, DvergrMerchantSpeech.MerchantMourning, DvergrMerchantSpeech.GuardMourning, DvergrMerchantSpeech.MerchantIdleTalk, DvergrMerchantSpeech.GuardIdleTalk, DvergrMerchantSpeech.MerchantGreets, DvergrMerchantSpeech.GuardGreets, DvergrMerchantSpeech.Goodbyes };
 			HashSet<string[]> shielded = new HashSet<string[]> { ShieldSpeech.DvergrThanks, ShieldSpeech.Thanks };
 			foreach (KeyValuePair<string[], string[]> pair in AshlandsDvergrSpeech.Lines)
@@ -148,7 +148,7 @@ namespace VikingVillages.Tests
 			{
 				Assert.All(deal, (string[] talk) => Assert.Empty(TokensOf(talk)));
 			}
-			foreach (string[] idle in new[] { AshlandsDvergrSpeech.AboutVikings, AshlandsDvergrSpeech.EnvoyIdleTalk, AshlandsDvergrSpeech.EnvoyGreets, AshlandsDvergrSpeech.EnvoyGoodbyes, AshlandsDvergrSpeech.AmbassadorIdleTalk, AshlandsDvergrSpeech.AmbassadorGreets, AshlandsDvergrSpeech.AmbassadorGoodbyes, AshlandsDvergrSpeech.TravelerIdleTalk, AshlandsDvergrSpeech.TravelerCityIdleTalk, AshlandsDvergrSpeech.TravelerGreets, AshlandsDvergrSpeech.TravelerGoodbyes, AshlandsDvergrSpeech.TraderIdleTalk, AshlandsDvergrSpeech.GuardIdleTalk, AshlandsDvergrSpeech.TraderGreets, AshlandsDvergrSpeech.GuardGreets, AshlandsDvergrSpeech.PartyGoodbyes })
+			foreach (string[] idle in new[] { AshlandsDvergrSpeech.AboutVikings, AshlandsDvergrSpeech.EnvoyIdleTalk, AshlandsDvergrSpeech.EnvoyGreets, AshlandsDvergrSpeech.EnvoyGoodbyes, AshlandsDvergrSpeech.AmbassadorIdleTalk, AshlandsDvergrSpeech.AmbassadorGreets, AshlandsDvergrSpeech.AmbassadorGoodbyes, AshlandsDvergrSpeech.TravelerIdleTalk, AshlandsDvergrSpeech.TravelerCityIdleTalk, AshlandsDvergrSpeech.TravelerGreets,AshlandsDvergrSpeech.TraderIdleTalk, AshlandsDvergrSpeech.GuardIdleTalk, AshlandsDvergrSpeech.TraderGreets, AshlandsDvergrSpeech.GuardGreets, AshlandsDvergrSpeech.PartyGoodbyes })
 			{
 				HashSet<string> tokens = TokensOf(idle);
 				Assert.DoesNotContain("{player}", tokens);

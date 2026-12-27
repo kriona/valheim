@@ -421,8 +421,8 @@ namespace VikingVillages
 		};
 
 		/// <summary>
-		/// What a traveler says now and then as a player stands near, in a village and in a city, as it greets one and as one
-		/// walks off
+		/// What a traveler muses about by day when a player talks to it, in a village and in a city, and how it greets one it
+		/// has never met
 		/// </summary>
 		internal static readonly string[] TravelerIdleTalk =
 		{
@@ -445,12 +445,6 @@ namespace VikingVillages
 			"Ho, friend! Which way have you come from? Was it good?",
 			"Another wanderer! I can always tell by the boots.",
 			"Good day from the far south!"
-		};
-		internal static readonly string[] TravelerGoodbyes =
-		{
-			"Off somewhere? Lucky you!",
-			"Tell me what you find!",
-			"Take the long way. It's always better."
 		};
 
 		/// <summary>
@@ -762,7 +756,6 @@ namespace VikingVillages
 			{ DvergrTravelerSpeech.IdleTalk, TravelerIdleTalk },
 			{ DvergrTravelerSpeech.CityIdleTalk, TravelerCityIdleTalk },
 			{ DvergrTravelerSpeech.Greets, TravelerGreets },
-			{ DvergrTravelerSpeech.Goodbyes, TravelerGoodbyes },
 			{ DvergrMerchantSpeech.MerchantAnswers, TraderAnswers },
 			{ DvergrMerchantSpeech.HaldorAnswers, HaldorAnswers },
 			{ DvergrMerchantSpeech.HildirAnswers, HildirAnswers },

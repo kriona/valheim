@@ -90,9 +90,10 @@ namespace VikingVillages
 		{
 			GameObject valkyriePrefab = ZNetScene.instance.GetPrefab(ValkyrieLink.PrefabName);
 			GameObject vikingPrefab = ZNetScene.instance.GetPrefab(VikingCore.PCPrefabHash);
-			if (valkyriePrefab == null || vikingPrefab == null)
+			GameObject dvergrPrefab = ZNetScene.instance.GetPrefab(VikingCore.PCDvergrPrefabHash);
+			if (valkyriePrefab == null || vikingPrefab == null || dvergrPrefab == null)
 			{
-				Plugin.Log.LogWarning(ValkyrieFlightEvent.Name + ": couldn't find the valkyries' or the Vikings' prefab");
+				Plugin.Log.LogWarning(ValkyrieFlightEvent.Name + ": couldn't find the valkyries', the Vikings' or the Dvergr's prefab");
 				return(false);
 			}
 			int count = ValkyrieFlightRules.RiderCount(Random.value);
@@ -121,14 +122,11 @@ namespace VikingVillages
 				placeRolls[i] = Random.value;
 			}
 			bool[] dvergrPlaces = ValkyrieFlightRules.DvergrPlaces(count, dvergr, placeRolls);
-			int mistlands = VikingGear.IndexOf(Heightmap.Biome.Mistlands);
 			Quaternion facing = Quaternion.LookRotation(flight.Direction, Vector3.up);
 			for (int index = 0; index < count; index++)
 			{
 				Vector3 place = ValkyrieFlightRules.Place(flight.Start, flight.Direction, flight.Heights, flight.LeadStart, index);
-				GameObject dvergrPrefab = (dvergrPlaces[index] ? ZNetScene.instance.GetPrefab(Traveler.DvergrPrefab(mistlands, Random.value, Random.value)) : null);
-				bool spawned = ((dvergrPrefab != null) ? SpawnDvergrPair(valkyriePrefab, dvergrPrefab, place, facing, out ZDO mount) : SpawnPair(valkyriePrefab, vikingPrefab, place, facing, out mount, out _));
-				if (spawned)
+				if (SpawnPair(valkyriePrefab, (dvergrPlaces[index] ? dvergrPrefab : vikingPrefab), place, facing, out ZDO mount, out _))
 				{
 					flight.Write(mount, index);
 				}
@@ -139,12 +137,12 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Puts a valkyrie in the air, tamed and saddled, with a PC Viking of the Mistlands in her saddle (see
+		/// Puts a valkyrie in the air, tamed and saddled, with a PC Viking or PC Dvergr of the Mistlands in her saddle (see
 		/// VillageLife.UpdateValkyrieRider) - for a Flight of the Valkyries or the Valkyries Drake Raid Assist, which each
 		/// write what she does to her ZDO
 		/// </summary>
 		/// <param name="valkyriePrefab">The valkyrie's prefab</param>
-		/// <param name="vikingPrefab">The PC Vikings' prefab</param>
+		/// <param name="vikingPrefab">The PC Vikings' or PC Dvergr's prefab</param>
 		/// <param name="place">Where she's put</param>
 		/// <param name="facing">Which way she faces</param>
 		/// <param name="mount">Set to her ZDO, or null</param>
@@ -169,42 +167,6 @@ namespace VikingVillages
 			rider.Set(VillageTravel.ConfusedKey, false);
 			ValkyrieFlyover.MountLink.Set(rider, mount);
 			ValkyrieFlyover.RiderLink.Set(mount, rider);
-			return(true);
-		}
-
-		/// <summary>
-		/// Puts a valkyrie in the air, tamed and saddled, with one of the game's Dvergr of the Mistlands sitting in her
-		/// saddle (see DvergrSitPose), its AI paused while it rides - for a Flight of the Valkyries, which writes what she
-		/// does to her ZDO
-		/// </summary>
-		/// <param name="valkyriePrefab">The valkyrie's prefab</param>
-		/// <param name="dvergrPrefab">The Dvergr's prefab</param>
-		/// <param name="place">Where she's put</param>
-		/// <param name="facing">Which way she faces</param>
-		/// <param name="mount">Set to her ZDO, or null</param>
-		/// <returns>False when she couldn't be put there</returns>
-		private static bool SpawnDvergrPair(GameObject valkyriePrefab, GameObject dvergrPrefab, Vector3 place, Quaternion facing, out ZDO mount)
-		{
-			Character valkyrie = SpawnValkyrie(valkyriePrefab, place, facing, out mount);
-			if (valkyrie == null)
-			{
-				return(false);
-			}
-			GameObject dvergr = Object.Instantiate(dvergrPrefab, place + Vector3.up, facing);
-			Character body = dvergr.GetComponent<Character>();
-			ZNetView riderView = dvergr.GetComponent<ZNetView>();
-			if (body == null || riderView == null || !riderView.IsValid())
-			{
-				return(true);
-			}
-			ZDO rider = riderView.GetZDO();
-			rider.Persistent = false;
-			ValkyrieFlyover.MountLink.Set(rider, mount);
-			ValkyrieFlyover.RiderLink.Set(mount, rider);
-			if (DvergrSitPose.SetMount(body, valkyrie))
-			{
-				DvergrSitPose.SitFromZDO(body, mount.m_uid);
-			}
 			return(true);
 		}
 

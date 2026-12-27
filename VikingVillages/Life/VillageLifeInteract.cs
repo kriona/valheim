@@ -520,6 +520,15 @@ namespace VikingVillages
 			}
 			if (VikingSpeech.Knows(humanoid, player.GetPlayerID()))
 			{
+				string guest = DvergrGuestAnswer(player);
+				if (guest != null)
+				{
+					SayAsTraveler(guest);
+					greeting = player;
+					greetUntil = Time.time + TalkFaceTime;
+					VikingIdentity.Answered(nview, player.GetPlayerID(), true);
+					return;
+				}
 				// A Dvergr leaves the village's talk, the news and the gossip to its vikings
 				if (VillageDvergrSpeech.Say(humanoid, (IsNight() ? DvergrMoment.ChatNight : DvergrMoment.ChatDay), VikingSpeech.TalkTime, VikingSpeech.TalkCull, false, player.GetPlayerName()))
 				{
@@ -627,7 +636,7 @@ namespace VikingVillages
 			{
 				VikingPoses.Wave(humanoid);
 			}
-			if (VillageDvergrSpeech.Greet(humanoid, player, known))
+			if (VillageDvergrSpeech.Greet(humanoid, player, known, DvergrGuestGreeting(player)))
 			{
 				VikingSpeech.Meet(humanoid, playerId);
 				VikingIdentity.Answered(nview, playerId, talked);

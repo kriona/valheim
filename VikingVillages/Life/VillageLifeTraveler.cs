@@ -342,7 +342,7 @@ namespace VikingVillages
 			Character animal = ((raining || OtherDoing(PettingKey)) ? null : FindPetAnimal());
 			bool dry = !VikingWeather.RainsOn(transform.position);
 			bool hasFire = village.GatherFires().Count > 0;
-			bool refresh = (dry && !body.Rest.IsRested() && Time.time >= restAgainAt && hasFire);
+			bool refresh = (dry && !RestDone() && Time.time >= restAgainAt && hasFire);
 			float talk = ((partner != null) ? TravelerTalkWeight : 0f);
 			float fireside = ((dry && hasFire && Time.time >= restAgainAt) ? TravelerFireWeight : 0f);
 			float pet = ((animal != null) ? PetWeight : 0f);
@@ -441,11 +441,7 @@ namespace VikingVillages
 			}
 			chest.m_closeEffects.Create(chest.transform.position, chest.transform.rotation);
 			Plugin.Log.LogInfo(LogName() + " traded food at " + VillageNames.Get(village) + ", taking " + string.Join(", ", took) + " and leaving " + given);
-			string line = TravelerSpeech.Pick(TravelerSpeech.TradeLines, TravelerValues(""));
-			if (!string.IsNullOrEmpty(line))
-			{
-				VikingSpeech.Say(humanoid, line, VikingSpeech.TalkTime, VikingSpeech.TalkCull);
-			}
+			SayAsTraveler(TravelerSpeech.Pick((IsDvergr() ? AshlandsDvergrSpeech.For(DvergrTravelerSpeech.TradeLines, IsAshlandsDvergr()) : TravelerSpeech.TradeLines), TravelerValues("")));
 		}
 
 		/// <summary>
@@ -507,12 +503,13 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Picks the lines the traveler says - a village's traveler's, or a city's guest's, by the way it came (see
-		/// TravelerSpeech.Lines)
+		/// TravelerSpeech.Lines), or a Dvergr's by the land they're from (see DvergrTravelerSpeech.Lines)
 		/// </summary>
 		/// <returns>The lines</returns>
 		private TravelerSpeech.LineSet TravelerLines()
 		{
-			return(TravelerSpeech.Lines(village != null && village.IsCity(), Traveler.ByPortal(nview.GetZDO())));
+			bool city = (village != null && village.IsCity());
+			return(IsDvergr() ? DvergrTravelerSpeech.Lines(city, IsAshlandsDvergr()) : TravelerSpeech.Lines(city, Traveler.ByPortal(nview.GetZDO())));
 		}
 
 		/// <summary>
@@ -768,11 +765,7 @@ namespace VikingVillages
 				life.nview.GetZDO().Set(TravelerPets.LeavingKey, true);
 				hasSpot = life.village.ArrivalSpot(out spot);
 				begunAt = Time.time;
-				string line = TravelerSpeech.Pick(life.TravelerLines().FarewellLines, life.TravelerValues(""));
-				if (!string.IsNullOrEmpty(line))
-				{
-					VikingSpeech.Say(life.humanoid, line, VikingSpeech.TalkTime, VikingSpeech.TalkCull);
-				}
+				life.SayAsTraveler(TravelerSpeech.Pick(life.TravelerLines().FarewellLines, life.TravelerValues("")));
 				Plugin.Log.LogInfo(life.LogName() + " is setting off from " + VillageNames.Get(life.village));
 			}
 
@@ -817,7 +810,7 @@ namespace VikingVillages
 							called = true;
 							life.nview.GetZDO().Set(TravelerPet.CalledKey, true);
 							string name = ValkyrieLink.Name(mount);
-							VikingSpeech.SayFirst(life.humanoid, ValkyrieSightSpeech.Call(((name.Length > 0) ? name : ValkyrieSightSpeech.DisplayName), Random.value), VikingSpeech.CallTime, VikingSpeech.CallCull);
+							VillageDvergrSpeech.SayLine(life.humanoid, ValkyrieSightSpeech.Call(((name.Length > 0) ? name : ValkyrieSightSpeech.DisplayName), Random.value), VikingSpeech.CallTime, VikingSpeech.CallCull, true);
 						}
 						if (Time.time - begunAt > CallWait)
 						{

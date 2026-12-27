@@ -381,6 +381,27 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Has a viking or a PC or NPC Dvergr say a line written for them elsewhere, like a traveler's (see
+		/// DvergrTravelerSpeech), which Muted lets through
+		/// </summary>
+		/// <param name="viking">The creature</param>
+		/// <param name="line">The line, filled in, or null for none</param>
+		/// <param name="time">How long it shows, in seconds</param>
+		/// <param name="cull">How far away it can be seen, in meters</param>
+		/// <param name="first">Whether it has to be seen (see VikingSpeech.SayFirst)</param>
+		public static void SayLine(Character viking, string line, float time, float cull, bool first = false)
+		{
+			if (first)
+			{
+				Speak(() => VikingSpeech.SayFirst(viking, line, time, cull));
+			}
+			else
+			{
+				Speak(() => VikingSpeech.Say(viking, line, time, cull));
+			}
+		}
+
+		/// <summary>
 		/// Has a PC or NPC Dvergr call for help against an enemy (see VikingSpeech.CallForHelp)
 		/// </summary>
 		/// <param name="viking">The creature, owned by this client</param>
@@ -428,8 +449,9 @@ namespace VikingVillages
 		/// <param name="viking">The creature</param>
 		/// <param name="player">The player</param>
 		/// <param name="known">Whether it knows them</param>
+		/// <param name="first">What it says to one it has never met, or null for one of the lines here</param>
 		/// <returns>True when it's a Dvergr, so nothing else is said for it</returns>
-		public static bool Greet(Character viking, Player player, bool known)
+		public static bool Greet(Character viking, Player player, bool known, string first)
 		{
 			if (!Is(viking))
 			{
@@ -443,7 +465,7 @@ namespace VikingVillages
 			else
 			{
 				string self = VikingNames.Get(viking);
-				line = Line(viking, DvergrMoment.First) + ((self.Length > 0) ? " " + Line(viking, DvergrMoment.Introduce, self) : "");
+				line = (first ?? Line(viking, DvergrMoment.First)) + ((self.Length > 0) ? " " + Line(viking, DvergrMoment.Introduce, self) : "");
 			}
 			Speak(() => VikingSpeech.Say(viking, line, VikingSpeech.TalkTime, VikingSpeech.TalkCull));
 			return(true);

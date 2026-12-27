@@ -159,7 +159,7 @@ namespace VikingVillages
 		/// <summary>
 		/// Puts the envoy's lines in the game's talk on one of an envoy in place of its own, filled in with the village it
 		/// visits, its biome and the Ambassador's Jarl - again when the village's or the Jarl's name is found or changes -
-		/// and a Dvergr traveler's own (see DvergrTravelerSpeech), with the Ashlands' Dvergr saying theirs (see
+		/// and a wandering trader's party's own (see DvergrMerchantSpeech), with the Ashlands' Dvergr saying theirs (see
 		/// EnvoyLife.Own)
 		/// </summary>
 		private void SetLines()
@@ -205,15 +205,6 @@ namespace VikingVillages
 				npcTalk.m_randomTalkInFactionBase = npcTalk.m_randomTalk;
 				npcTalk.m_randomGreets = DvergrTravelerSpeech.FillAll(DvergrMerchantSpeech.Keep(life.Own(trader ? DvergrMerchantSpeech.MerchantGreets : DvergrMerchantSpeech.GuardGreets), portal), party);
 				npcTalk.m_randomGoodbye = DvergrTravelerSpeech.FillAll(DvergrMerchantSpeech.Keep(life.Own(DvergrMerchantSpeech.Goodbyes), portal), party);
-				return;
-			}
-			if (life.IsTraveler())
-			{
-				Dictionary<string, string> travel = life.TravelerValues("");
-				npcTalk.m_randomTalk = DvergrTravelerSpeech.FillAll(life.Own(city ? DvergrTravelerSpeech.CityIdleTalk : DvergrTravelerSpeech.IdleTalk), travel);
-				npcTalk.m_randomTalkInFactionBase = npcTalk.m_randomTalk;
-				npcTalk.m_randomGreets = DvergrTravelerSpeech.FillAll(life.Own(DvergrTravelerSpeech.Greets), travel);
-				npcTalk.m_randomGoodbye = DvergrTravelerSpeech.FillAll(life.Own(DvergrTravelerSpeech.Goodbyes), travel);
 				return;
 			}
 			npcTalk.m_randomTalk = EnvoySpeech.FillAll(CityLines.All(life.Own(ambassador ? EnvoySpeech.AmbassadorIdleTalk : EnvoySpeech.DvergrIdleTalk), city), values);

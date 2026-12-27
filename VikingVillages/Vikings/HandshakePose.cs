@@ -139,7 +139,7 @@ namespace VikingVillages
 		/// <returns>True when it kneels</returns>
 		public static bool Kneels(Character who, Character other)
 		{
-			return(VikingCore.IsPlayerLikeViking(who) && IsDvergr(other));
+			return(VikingCore.IsPlayerLikeViking(who) && !VikingCore.IsVillageDvergr(who) && IsDvergr(other));
 		}
 
 		/// <summary>
@@ -210,14 +210,14 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Checks whether a character is one of the Dvergr, the game's or a Dvergr viking, whose cloak stands out wider
-		/// than a player's or a viking's body
+		/// Checks whether a character is one of the Dvergr - the game's, a PC or NPC Dvergr or a Dvergr viking - whose cloak
+		/// stands out wider than a player's or a viking's body
 		/// </summary>
 		/// <param name="who">The character</param>
 		/// <returns>True when it is</returns>
 		private static bool IsDvergr(Character who)
 		{
-			return(DvergrSheathe.IsFor(who) || VikingCore.IsDvergrViking(who));
+			return(DvergrSheathe.IsFor(who) || VikingCore.IsVillageDvergr(who) || VikingCore.IsDvergrViking(who));
 		}
 
 		/// <summary>
@@ -371,6 +371,8 @@ namespace VikingVillages
 				Stop();
 				return;
 			}
+			PCDvergrLook.PoseNow(character);
+			PCDvergrLook.PoseNow(partner);
 			float weight = ClaspShape.Weight(time) * fit;
 			float upright = ((ownKneels || otherKneels) ? ClaspShape.Upright(time) * fit : 0f);
 			if (weight <= 0f && upright <= 0f)

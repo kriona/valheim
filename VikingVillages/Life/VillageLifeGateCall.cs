@@ -310,7 +310,7 @@ namespace VikingVillages
 			{
 				gateCallSince = Time.time;
 			}
-			VikingSpeech.Say(humanoid, LineMemory.ChooseFor(humanoid, (headingOut ? CityGates.LetMeOut : CityGates.LetMeIn)), VikingSpeech.CallTime, VikingSpeech.CallCull);
+			VillageDvergrSpeech.SayLine(humanoid, GateShout(), VikingSpeech.CallTime, VikingSpeech.CallCull);
 			VikingPoses.Emote(humanoid, "wave");
 			string why = CityGates.VikingWaved(village, gateBy, humanoid, headingOut);
 			string shut = (headingOut ? "Vikings shut in" : "Vikings shut out");

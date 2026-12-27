@@ -7,7 +7,7 @@ This compares every kind of Viking and Dvergr across Viking Villages and Zombie 
 - **Dvergr Vikings** are Vikings who work for the Dvergr
 - **Zombie Vikings** are the dead
 - **Game Dvergr** are the game's own rogues and mages
-- **PC Dvergr** will live in the Mistlands' cities. Until those are built, only the console makes one
+- **PC Dvergr** will live in the Mistlands' cities. Until those are built, they only visit villages and cities
 - **NPC Dvergr** will live there too. They're still being planned, so a blank cell is one to decide
 
 A guest is one who visits a village or city as an envoy, a traveler or a trader.
@@ -186,7 +186,7 @@ A guest is one who visits a village or city as an envoy, a traveler or a trader.
 | Keeps out of fires' flames | ✅ | ✅ | Only in villages and cities | ❌ | Only in villages and cities | ✅ | ✅ |
 | Sails boats | ✅ | ✅ | ❌ | ❌ | ❌ | ✅ | ✅ |
 | Pulls carts | ✅ | ✅ | ❌ | ❌ | Only a trader's guard | ✅ | ✅ |
-| Rides animals | Only a traveler | ❌ | ❌ | ❌ | Only a traveler -> make PC Dvergr travelers, not game Dvergr | Only a traveler | ❌ |
+| Rides animals | Only a traveler | ❌ | ❌ | ❌ | ❌ | Only a traveler | ❌ |
 | Travels to a village when they have none | ✅ | ✅ | ❌ | ❌ | ❌ | ✅ | ✅ |
 
 ## With You

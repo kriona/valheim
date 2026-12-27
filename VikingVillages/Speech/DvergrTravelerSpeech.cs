@@ -3,17 +3,15 @@ using System.Collections.Generic;
 namespace VikingVillages
 {
 	/// <summary>
-	/// What a traveler who's one of the game's Dvergr says, chatting and grumbling the way the game's own Dvergr do -
-	/// answering players, talking with the village's vikings about its travels, trading its food and saying goodbye, and
-	/// in the game's own talk now and then, greeting players and as they walk off - and what the village's vikings say
-	/// about it, to each other and to players, while it's there and for a while after (see Traveler.IsDvergr)
+	/// What a traveler who's a PC Dvergr says, chatting and grumbling the way the game's own Dvergr do - greeting and
+	/// answering players, talking with the village's vikings about its travels, trading its food and saying goodbye - and
+	/// what the village's vikings say about it, to each other and to players, while it's there and for a while after (see
+	/// Traveler.IsDvergr)
 	/// </summary>
 	/// <remarks>
 	/// Every line here is listed in the mod's DIALOG.md, which changes along with them. The lines are filled in the way a
-	/// viking traveler's are (see TravelerSpeech), and "{name}" in a talk is the one spoken to, left out when that's the
-	/// Dvergr, who goes by no name to the vikings (see EnvoySpeech.Address). It tells a player its name the first time
-	/// they talk to it, as the game's Dvergr do anywhere (see DvergrTalk.Introduce), and greets players through the
-	/// game's own talk, so its sets have no greetings of their own
+	/// viking traveler's are (see TravelerSpeech), and "{name}" in a talk is the one spoken to. A player it knows it
+	/// greets as any PC Dvergr does (see VillageDvergrSpeech.Greet), so its sets have no greetings in them
 	/// </remarks>
 	internal static class DvergrTravelerSpeech
 	{
@@ -126,8 +124,8 @@ namespace VikingVillages
 		};
 
 		/// <summary>
-		/// What it says now and then in the game's own talk, in a village and in a city, as a player stands near - in
-		/// place of the game's own lines, which are for the Dvergr's mines and the wilds (see DvergrTalk)
+		/// What it muses about by day, in a village and in a city, when a player it knows talks to it, besides its answers
+		/// (see VillageLife.DvergrGuestAnswer)
 		/// </summary>
 		internal static readonly string[] IdleTalk =
 		{
@@ -150,19 +148,13 @@ namespace VikingVillages
 		};
 
 		/// <summary>
-		/// How it greets a player coming near, and what it says as one walks off, in the game's own talk
+		/// How it greets a player it has never met, before giving its name
 		/// </summary>
 		internal static readonly string[] Greets =
 		{
 			"Åtett! Hello there, Viking.",
 			"Oh, hello. Another traveler?",
 			"Greetings from a Dvergr on the road!"
-		};
-		internal static readonly string[] Goodbyes =
-		{
-			"Off you go, then.",
-			"Tettå. Mind the road.",
-			"Farewell, Viking."
 		};
 
 		/// <summary>

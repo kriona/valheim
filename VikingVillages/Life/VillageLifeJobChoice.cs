@@ -399,7 +399,7 @@ namespace VikingVillages
 				forage = false;
 			}
 			// Any rain, the Swamp's drizzle too, keeps it from getting rested out by the fire, where it would only get wet
-			bool refresh = (!VikingWeather.RainsOn(transform.position) && !body.Rest.IsRested() && EnvMan.instance.GetDayFraction() < RefreshDayEnd && Time.time >= restAgainAt && village.GatherFires().Count > 0);
+			bool refresh = (!VikingWeather.RainsOn(transform.position) && !RestDone() && EnvMan.instance.GetDayFraction() < RefreshDayEnd && Time.time >= restAgainAt && village.GatherFires().Count > 0);
 			start = PerfLog.Next(PerfLog.FindGroup, "rolled: resting by the fire", start);
 			bool archer = false;
 			// A city's Hunters hunt only while it needs lox meat, and otherwise have their work time free. Outside a city
@@ -945,6 +945,16 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Checks whether the viking has no more rest to get by a fire - it's rested, or for a PC or NPC Dvergr, whom
+		/// resting only heals, it's no longer wounded
+		/// </summary>
+		/// <returns>True when it has none</returns>
+		private bool RestDone()
+		{
+			return(IsDvergr() ? !Wounded() : body.Rest.IsRested());
+		}
+
+		/// <summary>
 		/// Finds the eating and resting the viking does as its own work (see FindOwnWork) - a city viking first eating
 		/// the day's food it restocked from home (see EatOwnInCity), then when it's wounded, eating from a chest and then
 		/// resting by the fire until it's rested, then eating a serving of a city's feast (see FindFeastEatWork), then
@@ -962,7 +972,7 @@ namespace VikingVillages
 				{
 					return(new EatJob(this, pantry, false));
 				}
-				if (!body.Rest.IsRested() && Time.time >= restAgainAt && village.GatherFires().Count > 0)
+				if (!RestDone() && Time.time >= restAgainAt && village.GatherFires().Count > 0)
 				{
 					return(new GatherJob(this, true));
 				}

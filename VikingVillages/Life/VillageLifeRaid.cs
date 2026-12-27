@@ -276,7 +276,7 @@ namespace VikingVillages
 				{
 					return(new EatJob(this, pantry, false));
 				}
-				if (!IsNight() && !IsDusk() && !body.Rest.IsRested() && Time.time >= restAgainAt && village.GatherFires().Count > 0)
+				if (!IsNight() && !IsDusk() && !RestDone() && Time.time >= restAgainAt && village.GatherFires().Count > 0)
 				{
 					return(new GatherJob(this, true));
 				}

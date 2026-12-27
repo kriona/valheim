@@ -1148,7 +1148,7 @@ namespace VikingVillages
 						return(true);
 					}
 				}
-				else if (healing ? (life.FiresideDayOver() || life.body.Rest.IsRested() || (indoors && (!life.Wounded() || !VikingWeather.RainsOn(life.transform.position)))) : (!IsDusk() && (!IsNight() || (!allNight && life.NightBedtime()))))
+				else if (healing ? (life.FiresideDayOver() || life.RestDone() || (indoors && (!life.Wounded() || !VikingWeather.RainsOn(life.transform.position)))) : (!IsDusk() && (!IsNight() || (!allNight && life.NightBedtime()))))
 				{
 					// The evening's gathering ends at night only for bed - or the watch, which goes on its rounds instead - and
 					// one that made it to the fire says goodnight to it

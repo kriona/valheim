@@ -232,7 +232,7 @@ namespace VikingVillages
 					LinkedBiome = VillagePortalSpeech.BiomeName(land);
 					linkedTalks = VillagePortalSpeech.CityTalks;
 				}
-				string[] dvergrLines = VillageDvergrSpeech.Talk(leader.humanoid, partner.humanoid);
+				string[] dvergrLines = DvergrGuestTalk(leader, partner) ?? VillageDvergrSpeech.Talk(leader.humanoid, partner.humanoid);
 				DvergrTalk = (dvergrLines != null);
 				lines = dvergrLines ?? lines;
 				if (lines == null && leader.CoupleOf(partner))
@@ -343,7 +343,7 @@ namespace VikingVillages
 
 			/// <summary>
 			/// Whether either of the two is a PC or NPC Dvergr, so they have one of the Dvergr's talks (see
-			/// VillageDvergrSpeech.Talk)
+			/// VillageDvergrSpeech.Talk and DvergrGuestTalk)
 			/// </summary>
 			public readonly bool DvergrTalk;
 

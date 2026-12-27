@@ -138,13 +138,13 @@ namespace VikingVillages
 		/// arrives, a while after the vikings wake (see Traveler.LeaveAt). A traveler to a city comes from any biome but
 		/// the city's that none of its travelers there comes from (see Traveler.CityOriginBiomes) - one from an easier
 		/// biome out of the hub's portal to it, coming from the village on its other side and going home there - and
-		/// leaves at least EventRules.ArrivalGap apart from them. One from the Mistlands or the Ashlands is now and then one
-		/// of the game's Dvergr of that biome instead (see Traveler.DvergrComes and SpawnDvergr)
+		/// leaves at least EventRules.ArrivalGap apart from them. One from the Mistlands or the Ashlands is now and then a
+		/// PC Dvergr of that biome instead (see Traveler.DvergrComes)
 		/// </summary>
 		/// <param name="village">The village, run by this client</param>
 		/// <param name="origin">The biome it comes from, by its index in VikingGear's tables, or -1 to pick one</param>
 		/// <param name="pet">Whether it always brings its biome's animal, when its biome has one (see TravelerPets.Pick)</param>
-		/// <param name="dvergr">Whether it's always one of the game's Dvergr, when its biome has them</param>
+		/// <param name="dvergr">Whether it's always a PC Dvergr, when its biome has them</param>
 		/// <param name="now">Whether it comes at once, sent from the console - from outside the fence nearest the player,
 		/// in sight or not and whatever enemies are near (see VillageRespawn.ArriveNow), or out of a city's hub portal
 		/// whatever is in front of it</param>
@@ -202,9 +202,9 @@ namespace VikingVillages
 				}
 				return(false);
 			}
-			// One by the road from the Mistlands or the Ashlands is now and then one of the game's Dvergr of that biome
+			// One by the road from the Mistlands or the Ashlands is now and then a PC Dvergr of that biome
 			bool asDvergr = (!byPortal && Traveler.DvergrHome(origin) && (dvergr || Traveler.DvergrComes(origin, Random.value)));
-			GameObject prefab = (asDvergr ? ZNetScene.instance.GetPrefab(Traveler.DvergrPrefab(origin, Random.value, Random.value)) : ZNetScene.instance.GetPrefab(VikingCore.PCPrefabHash));
+			GameObject prefab = ZNetScene.instance.GetPrefab(asDvergr ? VikingCore.PCDvergrPrefabHash : VikingCore.PCPrefabHash);
 			if (prefab == null)
 			{
 				return(false);
@@ -245,18 +245,11 @@ namespace VikingVillages
 			zdo.Set(Traveler.LeaveAtKey, leaveTicks);
 			zdo.Set(Traveler.FromKey, fromName);
 			zdo.Set(Traveler.ToKey, toName);
-			if (asDvergr)
-			{
-				SpawnDvergr(instance, zdo, village, origin, leaveTicks, spot);
-			}
-			else
-			{
-				zdo.Set(VillageLife.ArrivingKey, outside);
-			}
+			zdo.Set(VillageLife.ArrivingKey, outside);
 			TravelerPlaces.AskFolk(zdo);
 			TravelerPets.Bring(zdo, animal, from, petSpot, village);
 			TestLog.Count("Events", asDvergr ? "Traveling Viking (Dvergr)" : "Traveling Viking");
-			Plugin.Log.LogInfo("A traveler from " + Traveler.HomeName(origin) + (asDvergr ? " (" + Utils.GetPrefabName(instance) + " " + DvergrNames.Get(zdo) + ")" : "") + " came to " + VillageNames.Get(village) + " at " + Coords.Of(from) + (byPortal ? ", through the portal from " + fromName : ", from " + fromName + " on the way to " + toName));
+			Plugin.Log.LogInfo("A traveler from " + Traveler.HomeName(origin) + (asDvergr ? " (a Dvergr, " + VikingNames.Get(zdo) + ")" : "") + " came to " + VillageNames.Get(village) + " at " + Coords.Of(from) + (byPortal ? ", through the portal from " + fromName : ", from " + fromName + " on the way to " + toName));
 			return(true);
 		}
 

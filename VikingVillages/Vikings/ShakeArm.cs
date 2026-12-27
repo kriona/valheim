@@ -85,7 +85,9 @@ namespace VikingVillages
 			{
 				return(null);
 			}
-			return(FindPlayers(animator.transform, right) ?? FindDvergrs(animator.transform, right));
+			// A PC Dvergr has both, and it's the Dvergr's that shows
+			ShakeArm shown = (PCDvergrLook.Wears(character) ? FindDvergrs(animator.transform, right) : null);
+			return(shown ?? FindPlayers(animator.transform, right) ?? FindDvergrs(animator.transform, right));
 		}
 
 		/// <summary>

@@ -42,7 +42,6 @@ namespace VikingVillages.Tests
 			lines.AddRange(DvergrTravelerSpeech.IdleTalk);
 			lines.AddRange(DvergrTravelerSpeech.CityIdleTalk);
 			lines.AddRange(DvergrTravelerSpeech.Greets);
-			lines.AddRange(DvergrTravelerSpeech.Goodbyes);
 			foreach (TravelerSpeech.LineSet set in new[] { DvergrTravelerSpeech.VillageLines, DvergrTravelerSpeech.CityLines })
 			{
 				lines.AddRange(set.DayAnswers);

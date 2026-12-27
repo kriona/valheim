@@ -39,7 +39,6 @@ namespace VikingVillages
 			YuleHats.Register();
 			JobCommand.Register();
 			DvergrSitCommand.Register();
-			DvergrRideCommand.Register();
 			DvergrSheatheCommand.Register();
 			TraderLookCommand.Register();
 			TryDvergrCommand.Register();

@@ -31,7 +31,7 @@ namespace VikingVillages
 		internal const int RidersMax = 5;
 
 		/// <summary>
-		/// The most of the riders who are the game's Dvergr of the Mistlands rather than Vikings, as a share of them - one
+		/// The most of the riders who are PC Dvergr of the Mistlands rather than Vikings, as a share of them - one
 		/// always is, however few fly
 		/// </summary>
 		internal const float DvergrShareMax = 0.25f;
@@ -128,7 +128,7 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Picks how many of the riders are the game's Dvergr - at least 1 and at most DvergrShareMax of them, each number
+		/// Picks how many of the riders are PC Dvergr - at least 1 and at most DvergrShareMax of them, each number
 		/// between as likely, never the lead
 		/// </summary>
 		/// <param name="riders">How many fly</param>

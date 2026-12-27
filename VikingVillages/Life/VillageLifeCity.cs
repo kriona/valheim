@@ -277,6 +277,11 @@ namespace VikingVillages
 				return(null);
 			}
 			activity = FestivalActivity(activity);
+			if (activity == CitySchedule.Activity.Sleep && IsTraveler() && IsDvergr())
+			{
+				// The taverns have no Dvergr's beds, so a Dvergr sits the night out in one's chair
+				activity = CitySchedule.Activity.Tavern;
+			}
 			if (lastCityActivity != activity)
 			{
 				if (lastCityActivity.HasValue)
