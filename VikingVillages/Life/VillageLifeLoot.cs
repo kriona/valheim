@@ -406,7 +406,8 @@ namespace VikingVillages
 		/// WantsLoot and CarriesOut), or a missing piece takes it to build back (see NeededToRebuild) - only in the village
 		/// while the viking may not leave it (see MayLeave), in a city only where loot may take it (see LootRange) and not past
 		/// the gates at night (see PastGatesTonight), never with a monster near it out of the village or outside a city's walls
-		/// (see DangerNear), nor for an NPC viking in the village (see AvoidsVillageLoot), and never lying in a fire's flames
+		/// (see DangerNear), nor for an NPC viking in the village (see AvoidsVillageLoot), nor out past where danger turned
+		/// it back while the danger is still there (see LeftForDanger), and never lying in a fire's flames
 		/// or FlameStep past them, lit or not, or down in a city's moat, where the vikings' paths don't go
 		/// </summary>
 		/// <param name="stand">Given where the viking can stand to reach the loot - its own spot for loot in a pen</param>
@@ -476,11 +477,16 @@ namespace VikingVillages
 			// ground it's reached from, which lies in the pen, since its own spot is above the fence, and loot at the far
 			// side of a pen too big to see as fenced in by the way there (see PennedByPaths)
 			int tries = 0;
+			bool dangerStays = TurnedBackDangerStays();
 			foreach (KeyValuePair<float, ZNetView> entry in found)
 			{
+				Vector3 lying = entry.Value.transform.position;
+				if (dangerStays && !village.Contains(lying) && LeftForDanger(lying))
+				{
+					continue;
+				}
 				// Loot out of the village, or outside a city's walls, with a monster near it is left for now, and by an NPC
 				// viking loot in the village too
-				Vector3 lying = entry.Value.transform.position;
 				if ((!LootInVillage(lying) && DangerNear(lying)) || AvoidsVillageLoot(lying))
 				{
 					continue;

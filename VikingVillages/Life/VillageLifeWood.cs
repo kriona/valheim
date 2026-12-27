@@ -671,12 +671,14 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Finds the nearest wood near the village that no other viking is after - a branch, or wood lying on the
-		/// ground - only in the village while the viking may not leave it (see MayLeave)
+		/// ground - only in the village while the viking may not leave it (see MayLeave), and none out past where danger
+		/// turned it back while the danger is still there (see LeftForDanger)
 		/// </summary>
 		/// <returns>The branch or wood, or null when there's none</returns>
 		private ZNetView FindWood()
 		{
 			float reach = (MayLeave() ? WoodReach : 0f);
+			bool dangerStays = TurnedBackDangerStays();
 			ZNetView nearest = null;
 			float nearestDistance = float.MaxValue;
 			foreach (ZNetView view in LoadedWood())
@@ -694,8 +696,9 @@ namespace VikingVillages
 				{
 					continue;
 				}
-				float distance = Vector3.Distance(view.transform.position, transform.position);
-				if (distance < nearestDistance && (village.Contains(view.transform.position) || !DangerNear(view.transform.position)))
+				Vector3 lying = view.transform.position;
+				float distance = Vector3.Distance(lying, transform.position);
+				if (distance < nearestDistance && (village.Contains(lying) || (!(dangerStays && LeftForDanger(lying)) && !DangerNear(lying))))
 				{
 					nearest = view;
 					nearestDistance = distance;

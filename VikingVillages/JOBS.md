@@ -1222,7 +1222,7 @@ They pick, the nearest first, within 60 meters past the village's edge and with 
 
 They only pick what they can carry and the chests have room for, jumping into pens for it, picking the way you do - a bonus by their skill, scaled by the world's resource rate, raising their farming skill, with no bonus or skill from flint and stone. They stop after 10, honey included, or at dusk, and put it away. With Yagluth's power, they use it as they start.
 
-One turned back by an enemy outside the village leaves the forage out that way alone until no danger is within 60 meters of where they turned back. They still forage in the village and on its other sides.
+One turned back by an enemy on a trip out of the village for forage, wood or loot leaves all three alone out that way until no danger is within 60 meters of where they turned back. They still gather in the village and on its other sides - or only in the village, when they hadn't left it yet as they turned back. What an enemy they fought dropped they still [pick up](#pick-up-kill-loot).
 
 They also forage, or hunt, for what crafting is short of - see [Craft Arrows](#craft-arrows), [Craft a Second Weapon](#craft-a-second-weapon) and [Make Paths](#make-paths).
 

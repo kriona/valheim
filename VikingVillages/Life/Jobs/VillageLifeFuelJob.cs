@@ -161,11 +161,10 @@ namespace VikingVillages
 					return(gathered > 0);
 				}
 				// Out of the village with a monster in sight, it leaves the wood and heads home before it's seen
-				if (Outing() && life.DangerNear(life.transform.position))
+				if (Outing() && life.TurnsBack("wood"))
 				{
 					Release();
 					wood = null;
-					life.Flee(FleeReason.Forage);
 					return(false);
 				}
 				if (!life.WalkToReach(dt, wood.gameObject, stand, 0.5f))

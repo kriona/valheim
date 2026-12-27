@@ -127,7 +127,7 @@ namespace VikingVillages
 		/// Finds the nearest food to forage within ForageReach of the village - one no other viking is after, with no
 		/// enemy within ForageSafety of it, that the viking has room to carry and one of the village's chests has room
 		/// for along with what it already carries of it - only in the village while the viking may not leave it (see
-		/// MayLeave), and none out past where danger turned it back while the danger is still there (see ForageDangerStays).
+		/// MayLeave), and none out past where danger turned it back while the danger is still there (see LeftForDanger).
 		/// Stone is only gathered when it's what the viking is after, and what only a cauldron's recipe takes, like thistle,
 		/// only by a village with a cauldron. A city's viking finds only the one thing it's after, on the city's own ground
 		/// and with a chest keeping it by name (see CityChores.PicksWild)
@@ -165,7 +165,7 @@ namespace VikingVillages
 			bool cauldron = (FindStation(VillageCooking.CauldronHash) != null);
 			// A city's vikings never go out past its ground for what crafting is short of
 			float reach = ((MayLeave() && !city) ? ForageReach : 0f);
-			bool dangerStays = ForageDangerStays();
+			bool dangerStays = TurnedBackDangerStays();
 			long start = PerfLog.Start();
 			List<KeyValuePair<float, Pickable>> found = new List<KeyValuePair<float, Pickable>>();
 			foreach (KeyValuePair<string, List<NearPickable>> group in ForageNear(village, ForageNearTime).For(only, StonePrefab))
@@ -183,7 +183,7 @@ namespace VikingVillages
 					{
 						continue;
 					}
-					if (dangerStays && OutsideOf(village, near) > 0f && PastDanger(near.At, forageDangerAt.Value, village.Middle))
+					if (dangerStays && OutsideOf(village, near) > 0f && LeftForDanger(near.At))
 					{
 						continue;
 					}
@@ -272,30 +272,66 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Checks whether there's still danger where the viking was last turned back from foraging, within ForageSafety and
-		/// ForageDangerMargin of it (see DangerNear) - forgetting the spot once there's none
+		/// Checks whether there's still danger where the viking was last turned back from getting forage, wood or loot,
+		/// within ForageSafety and ForageDangerMargin of it (see DangerNear) - forgetting the spot once there's none
 		/// </summary>
 		/// <returns>True while there is</returns>
-		private bool ForageDangerStays()
+		private bool TurnedBackDangerStays()
 		{
-			if (forageDangerAt.HasValue && !DangerNear(forageDangerAt.Value, ForageSafety + ForageDangerMargin, out Character _))
+			if (turnedBackAt.HasValue && !DangerNear(turnedBackAt.Value, ForageSafety + ForageDangerMargin, out Character _))
 			{
-				forageDangerAt = null;
+				turnedBackAt = null;
 			}
-			return(forageDangerAt.HasValue);
+			return(turnedBackAt.HasValue);
 		}
 
 		/// <summary>
-		/// Checks whether forage lies out past where danger turned a viking back - nearer that spot than the village's
-		/// middle, seen from above, so what lies on the village's other sides doesn't count
+		/// Checks whether the viking leaves something outside the village alone for the danger that last turned it back -
+		/// call it only while that danger is still there (see TurnedBackDangerStays)
 		/// </summary>
-		/// <param name="forage">Where the forage is</param>
+		/// <param name="lying">Where the thing lies, outside the village</param>
+		/// <returns>True when it does</returns>
+		private bool LeftForDanger(Vector3 lying)
+		{
+			return(PastDanger(lying, turnedBackAt.Value, village.Middle, village.Contains(turnedBackAt.Value)));
+		}
+
+		/// <summary>
+		/// Checks whether something outside a village lies out past where danger turned a viking back - nearer that spot
+		/// than the village's middle, seen from above, so what lies on the village's other sides doesn't count - or
+		/// anywhere outside when the viking turned back before it had left the village, as the danger is that near
+		/// </summary>
+		/// <param name="lying">Where the thing lies</param>
 		/// <param name="turnedBack">Where the viking turned back</param>
 		/// <param name="middle">The village's middle</param>
+		/// <param name="inVillage">Whether it turned back in the village</param>
 		/// <returns>True when it does</returns>
-		internal static bool PastDanger(Vector3 forage, Vector3 turnedBack, Vector3 middle)
+		internal static bool PastDanger(Vector3 lying, Vector3 turnedBack, Vector3 middle, bool inVillage)
 		{
-			return(Utils.DistanceXZ(forage, turnedBack) < Utils.DistanceXZ(forage, middle));
+			return(inVillage || Utils.DistanceXZ(lying, turnedBack) < Utils.DistanceXZ(lying, middle));
+		}
+
+		/// <summary>
+		/// Has a viking on its way to wood or loot outside the village head home when there's danger near it, noting where,
+		/// so it doesn't set out that way again while the danger is still there (see LeftForDanger)
+		/// </summary>
+		/// <param name="after">What it was after, for the test log, like "wood"</param>
+		/// <returns>True when it heads home</returns>
+		private bool TurnsBack(string after)
+		{
+			Vector3 position = transform.position;
+			if (!DangerNear(position, ForageSafety, out Character enemy))
+			{
+				return(false);
+			}
+			turnedBackAt = position;
+			TestLog.Count("Trips out of the village turned back, a monster near", after);
+			if (TestLog.On || Player.m_debugMode)
+			{
+				Plugin.Log.LogInfo("Turned back: " + TestLog.Name(humanoid, "F1") + " leaves the " + after + " it was after out of the village and heads home, " + TestLog.Name(enemy, "F1") + " " + Vector3.Distance(enemy.transform.position, position).ToString("F0") + "m off");
+			}
+			Flee(FleeReason.Forage);
+			return(true);
 		}
 
 		/// <summary>
@@ -505,7 +541,7 @@ namespace VikingVillages
 			/// <summary>
 			/// Finds the nearest food, walks to it and picks it, until it has gathered enough - heading home as soon as
 			/// an enemy comes near, and noting where, so it doesn't set out that way again while there's still danger there
-			/// (see ForageDangerStays). On the Harvest Festival's morning it takes only the beehives' honey, as much as it
+			/// (see LeftForDanger). On the Harvest Festival's morning it takes only the beehives' honey, as much as it
 			/// can carry (see FestivalHoneyOnly)
 			/// </summary>
 			/// <param name="dt">Seconds since the AI's last update</param>
@@ -525,7 +561,7 @@ namespace VikingVillages
 				Vector3 position = life.transform.position;
 				if (!life.village.Contains(position) && life.DangerNear(position, ForageSafety, out Character enemy))
 				{
-					life.forageDangerAt = position;
+					life.turnedBackAt = position;
 					if (TestLog.On)
 					{
 						turnedBackBy = TestLog.Name(enemy) + ", " + Vector3.Distance(enemy.transform.position, position).ToString("F0") + "m off";

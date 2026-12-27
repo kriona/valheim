@@ -452,11 +452,10 @@ namespace VikingVillages
 					return(loot == null && life.CarriedLoot() == null);
 				}
 				// Out of the village with a monster in sight, it leaves the loot and heads home before it's seen
-				if (!life.village.Contains(loot.transform.position) && life.DangerNear(life.transform.position))
+				if (!life.village.Contains(loot.transform.position) && life.TurnsBack("loot"))
 				{
 					Release();
 					loot = null;
-					life.Flee(FleeReason.Forage);
 					return(life.CarriedLoot() == null);
 				}
 				if (LeavesFarmLoot())

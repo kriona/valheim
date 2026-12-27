@@ -3122,21 +3122,25 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
-		/// Checks that forage counts as past the danger that turned a viking back at a village's east edge only out that
-		/// way, not on the village's other sides, however high it lies
+		/// Checks that forage, wood and loot count as past the danger that turned a viking back at a village's east edge
+		/// only out that way, not on the village's other sides, however high they lie - and on every side when it turned back
+		/// before it had left the village
 		/// </summary>
-		/// <param name="x">How far east the forage is</param>
-		/// <param name="y">How high the forage is</param>
-		/// <param name="z">How far north the forage is</param>
+		/// <param name="x">How far east the thing is</param>
+		/// <param name="y">How high the thing is</param>
+		/// <param name="z">How far north the thing is</param>
+		/// <param name="inVillage">Whether the viking turned back in the village</param>
 		/// <param name="expected">Whether it's past the danger</param>
 		[Theory]
-		[InlineData(2442f, 73f, 3640f, true)]
-		[InlineData(2442f, 273f, 3640f, true)]
-		[InlineData(2354f, 57f, 3614f, false)]
-		[InlineData(2317f, 46f, 3594f, false)]
-		public void ForageIsPastDangerOnlyOutThatWay(float x, float y, float z, bool expected)
+		[InlineData(2442f, 73f, 3640f, false, true)]
+		[InlineData(2442f, 273f, 3640f, false, true)]
+		[InlineData(2354f, 57f, 3614f, false, false)]
+		[InlineData(2317f, 46f, 3594f, false, false)]
+		[InlineData(2442f, 73f, 3640f, true, true)]
+		[InlineData(2317f, 46f, 3594f, true, true)]
+		public void PastDangerOnlyOutThatWay(float x, float y, float z, bool inVillage, bool expected)
 		{
-			Assert.Equal(expected, VillageLife.PastDanger(new Vector3(x, y, z), new Vector3(2412f, 73f, 3664f), new Vector3(2368f, 67f, 3657f)));
+			Assert.Equal(expected, VillageLife.PastDanger(new Vector3(x, y, z), new Vector3(2412f, 73f, 3664f), new Vector3(2368f, 67f, 3657f), inVillage));
 		}
 
 		/// <summary>
