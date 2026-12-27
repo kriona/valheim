@@ -1177,17 +1177,16 @@ Word of what you do gets around, and PC and NPC Vikings pass it on - each piece 
 
 ## The Dvergr
 
-- A Dvergr envoy's mages keeping with a city's Jarl sit in chairs in the Jarl's house (see [In a City](EVENTS.md#in-a-city-2) in EVENTS.md). The game's Dvergr have no sitting in their animations, so it's posed by bending their bones over the standing animation: their hips on the seat, their legs bent over its edge with their feet on the floor in a Dvergr chair or stool, their weapon slung on their back and their hands resting on their thighs. The chair they sit in is saved with them, so everyone sees them sitting.
-- Inside a village or city, the game's Dvergr - a Dvergr envoy's (see [Dvergr Envoy](EVENTS.md#dvergr-envoy) in EVENTS.md), or any that wander in - carry their weapons slung on their backs, a rogue's crossbow or a mage's staff leaning toward the right shoulder, their arms hanging at their sides and swinging as they walk, palms in and fingers loosely curled. The moment one is alerted or attacks, the weapon is back in their hand, and they sling it again 5 seconds after their last fight. An envoy's stay alert all through a raid on the city they visit, their weapons in hand, unless they're sitting (see [In a City](EVENTS.md#in-a-city-2) in EVENTS.md). Outside villages they keep it in hand. Dvergr Vikings carry their gear as PC Vikings do (see [Dvergr Vikings](#dvergr-vikings))
-- While a Dvergr mage's staff is slung on their back, walking or sitting, it loses the haze around it, so it doesn't fog or glare over the streets - an ice staff's blue smoke, and the glow around a fire or support staff's head. The staff's own light and glowing head stay, and the haze comes back the moment the staff is drawn
+- Inside a village or city, any of the game's Dvergr that wander in carry their weapons slung on their backs, a rogue's crossbow or a mage's staff leaning toward the right shoulder, their arms hanging at their sides and swinging as they walk, palms in and fingers loosely curled. The moment one is alerted or attacks, the weapon is back in their hand, and they sling it again 5 seconds after their last fight. Outside villages they keep it in hand. PC and NPC Dvergr and [Dvergr Vikings](#dvergr-vikings) carry their gear as PC Vikings do
+- While a Dvergr mage's staff is slung on their back, it loses the haze around it, so it doesn't fog or glare over the streets - an ice staff's blue smoke, and the glow around a fire or support staff's head. The staff's own light and glowing head stay, and the haze comes back the moment the staff is drawn
 
 ### The Game's Dvergr
 
 - You can talk to the game's Dvergr - its rogues and mages, the Ashlands' too, wherever they are - pressing E at them while they aren't your enemy and the server has Viking Villages. Their hover text shows the key. Dvergr Vikings answer as Vikings do (see [Dvergr Vikings](#dvergr-vikings)). The Deep North's imprisoned Dvergr are left as the game has them, with its name and lines
 - The first time you talk to one, they're given a name, one no other Dvergr loaded nearby goes by while there are any left, and tell it to you (see [The Game's Dvergr](DIALOG.md#the-games-dvergr) in DIALOG.md). The names are those of the dwarves of the old poems and sagas, leaving out any a Viking goes by and those of the legends and the game's own world
-- From then on their name shows to you in place of the game's, with "(Mage)" or "(Rogue)" after it - the Ashlands' rogues count as rogues - so the two are still told apart on their hover text, over their health bar and in Creature Marker, as in "Brokkr (Mage)". A Dvergr envoy's still has "(Envoy)" or "(Ambassador)" after that in a city
+- From then on their name shows to you in place of the game's, with "(Mage)" or "(Rogue)" after it - the Ashlands' rogues count as rogues - so the two are still told apart on their hover text, over their health bar and in Creature Marker, as in "Brokkr (Mage)"
 - Each Dvergr keeps their name and the players they've told it to, up to 64 - telling a 65th forgets the one they told longest ago. Players who haven't talked to them see the game's name
-- After that they answer with a line of their own, chatty and grumbling like the game's own lines, and say they're busy in a fight. The Ashlands' Dvergr, bold explorers who call the Mistlands' Dvergr Whitebeards, have lines of their own wherever a Mistlands Dvergr would speak (see [Ashlands Dvergr](DIALOG.md#ashlands-dvergr) in DIALOG.md). A Dvergr envoy's answer with the envoy's lines (see [Dvergr Envoys](DIALOG.md#dvergr-envoys) in DIALOG.md), and a city's Ambassador keeps their name, their kind of mage and the players who know them from one visit to the next, until they die (see [In a City](EVENTS.md#in-a-city-2) in EVENTS.md)
+- After that they answer with a line of their own, chatty and grumbling like the game's own lines, and say they're busy in a fight. The Ashlands' Dvergr, bold explorers who call the Mistlands' Dvergr Whitebeards, have lines of their own wherever a Mistlands Dvergr would speak (see [Ashlands Dvergr](DIALOG.md#ashlands-dvergr) in DIALOG.md)
 
 ### Ashlands Mages
 
@@ -1209,11 +1208,11 @@ The Ashlands' Dvergr have mages too, with the red hair or beard of the Ashlands'
 - They don't cast a spell when all its damage is of kinds the enemy is immune or very resistant to, so they never cast fireballs at the Charred
 - Their roots are on the Dvergr's side, and turn on a player only when the mage has
 - Each wears one of the Mistlands mages' suits with its staff
-- They come with the Dvergr envoy to a Mistlands city (see [In a City](EVENTS.md#in-a-city-2) in EVENTS.md), and nowhere else. The console's `spawn DvergerMageAshlands` makes one
+- The console's `spawn DvergerMageAshlands` makes one. A [PC Dvergr mage](#pc-dvergr-mages) from the Ashlands, like those of the envoy to a Mistlands city, casts the same spells
 
 ### PC Dvergr
 
-PC Dvergr live as PC Vikings do, in a Dvergr rogue's body. They join a village, work, fight and go on quests. They're meant for the Mistlands' cities. Until those are built, one comes to a village now and then as a [traveler](EVENTS.md#dvergr-travelers) or a [trader's guard](EVENTS.md#dvergr-traders), and the console makes one too (see [COMMANDS.md](COMMANDS.md)). [VIKINGS.md](VIKINGS.md) compares them with every other kind.
+PC Dvergr live as PC Vikings do, in a Dvergr rogue's body. They join a village, work, fight and go on quests. They're meant for the Mistlands' cities. Until those are built, one comes to a village now and then as a [traveler](EVENTS.md#dvergr-travelers), a [trader's guard](EVENTS.md#dvergr-traders) or one of an [envoy](EVENTS.md#dvergr-envoy), and the console makes one too (see [COMMANDS.md](COMMANDS.md)). [VIKINGS.md](VIKINGS.md) compares them with every other kind.
 
 - They have 350 health, or 1,000 from the Ashlands, whatever they eat. They have no skills, stamina or forsaken powers, and never dodge
 - They come from the Mistlands, or the Ashlands when they're spawned there or for a biome past the Mistlands
@@ -1235,7 +1234,7 @@ PC Dvergr live as PC Vikings do, in a Dvergr rogue's body. They join a village, 
 - They sleep only in a Dvergr's bed, like the one in Dvergr Build Pieces. Vikings leave those beds to them
 - They never train, marry, kiss, become Jarl or dress up for a celebration
 - When they die, they drop 2-15 coins, black marble, soft tissue and maybe a trophy as the game's Dvergr do, and maybe a piece of their gear
-- They have their own lines, one set for those of the Mistlands and another for those of the Ashlands, and say none of the Vikings' (see [PC and NPC Dvergr](DIALOG.md#pc-and-npc-dvergr) in DIALOG.md). A traveler has [a traveler's lines](DIALOG.md#dvergr-travelers) too, and a trader and their guard [a trader's party's](DIALOG.md#dvergr-traders). One spawned for any other biome talks like those of the Mistlands
+- They have their own lines, one set for those of the Mistlands and another for those of the Ashlands, and say none of the Vikings' (see [PC and NPC Dvergr](DIALOG.md#pc-and-npc-dvergr) in DIALOG.md). A traveler has [a traveler's lines](DIALOG.md#dvergr-travelers) too, and a trader and their guard [a trader's party's](DIALOG.md#dvergr-traders), and an envoy's rogues and mages [the envoy's](DIALOG.md#dvergr-envoys). One spawned for any other biome talks like those of the Mistlands
 - They start fewer talks than a Viking, and leave the news, the fire's stories and the envoys to the Vikings
 - They have a Dvergr's name, and are a man or a woman as likely
 - With Zombie Apocalypse, they rise as a zombie Dvergr

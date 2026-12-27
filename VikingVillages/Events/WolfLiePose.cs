@@ -10,11 +10,10 @@ namespace VikingVillages
 	/// back up over EaseTime
 	/// </summary>
 	/// <remarks>
-	/// The bones are turned toward directions worked out from the wolf's own up and forward, as DvergrSitPose turns the
-	/// Dvergr's, so the pose doesn't depend on how the skeleton lays out each bone's axes. Each paw keeps the way the
-	/// animator turned it, flat on the ground as it stands, while its leg folds above it. The animator's idles still play
-	/// over its head and neck. Whether a wolf lies is kept in its ZDO (see TravelerPets.LyingKey), and every client poses
-	/// it from there (see TravelerPet)
+	/// The bones are turned toward directions worked out from the wolf's own up and forward, so the pose doesn't depend
+	/// on how the skeleton lays out each bone's axes. Each paw keeps the way the animator turned it, flat on the
+	/// ground as it stands, while its leg folds above it. The animator's idles still play over its head and neck. Whether a
+	/// wolf lies is kept in its ZDO (see TravelerPets.LyingKey), and every client poses it from there (see TravelerPet)
 	/// </remarks>
 	internal class WolfLiePose : MonoBehaviour
 	{

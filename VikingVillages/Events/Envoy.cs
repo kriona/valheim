@@ -9,7 +9,7 @@ namespace VikingVillages
 	/// A Dvergr envoy - two Dvergr rogues, a Dvergr mage and one or two Dvergr vikings to a Mistlands village, or three
 	/// of the Ashlands' Dvergr rogues and one or two Dvergr vikings to an Ashlands village - that comes in the morning,
 	/// idles, strolls, pets its animals and talks with its vikings, leaves it a gift and goes in the afternoon (see
-	/// EnvoyEvent, EnvoyLife and EVENTS.md)
+	/// EnvoyEvent, EnvoyLife and EVENTS.md). The rogues and mages are PC Dvergr
 	/// </summary>
 	/// <remarks>
 	/// Each of the envoy is marked with the farm of the village it visits and when it leaves, which is also what tells
@@ -75,14 +75,6 @@ namespace VikingVillages
 		public const string LostRpc = "vv_EnvoyLost";
 
 		/// <summary>
-		/// The Dvergr rogue's prefab, the Ashlands' Dvergr rogue's, and the Mistlands' Dvergr mages', one picked at random -
-		/// the Ashlands' mage is AshlandsMage's, who comes only to a city
-		/// </summary>
-		internal const string RoguePrefab = "Dverger";
-		internal const string AshlandsRoguePrefab = "DvergerAshlands";
-		internal static readonly string[] MagePrefabs = { "DvergerMage", "DvergerMageFire", "DvergerMageIce", "DvergerMageSupport" };
-
-		/// <summary>
 		/// How many Dvergr rogues come with a mage, and in its place from the Ashlands, and how many Dvergr vikings
 		/// </summary>
 		internal const int Rogues = 2;
@@ -109,12 +101,7 @@ namespace VikingVillages
 		public static readonly int CityTaskKey = "kriona.VikingVillages.envoyCityTask".GetStableHashCode();
 
 		/// <summary>
-		/// The level of the envoy's 2-star mage, who keeps with the Jarl
-		/// </summary>
-		internal const int TwoStarLevel = 3;
-
-		/// <summary>
-		/// The marks after the names of an envoy in a city - its 2-star mage's, the rest's, and their color
+		/// The marks after the names of an envoy in a city - its Ambassador's, the rest's, and their color
 		/// </summary>
 		internal const string AmbassadorMark = "(Ambassador)";
 		internal const string EnvoyMark = "(Envoy)";
@@ -263,7 +250,7 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Gets the mark shown after the name of one of an envoy while it's in a city (see CityNameMark by whether it's
-		/// the ambassador) - the ambassador being its 2-star mage, who keeps with the Jarl
+		/// the Ambassador)
 		/// </summary>
 		/// <param name="character">The creature, or null</param>
 		/// <returns>The mark, as rich text, or "" for one that isn't of an envoy visiting a city</returns>
@@ -279,14 +266,14 @@ namespace VikingVillages
 			{
 				return("");
 			}
-			return(CityNameMark(zdo.GetInt(RoleKey) == MageRole && character.GetLevel() == TwoStarLevel));
+			return(CityNameMark(EnvoyAmbassador.Is(zdo)));
 		}
 
 		/// <summary>
-		/// Gets the mark shown after the name of one of an envoy in a city - AmbassadorMark after its 2-star mage's and
+		/// Gets the mark shown after the name of one of an envoy in a city - AmbassadorMark after its Ambassador's and
 		/// EnvoyMark after the rest's, in CityMarkColor
 		/// </summary>
-		/// <param name="ambassador">Whether it's the 2-star mage</param>
+		/// <param name="ambassador">Whether it's the Ambassador</param>
 		/// <returns>The mark, as rich text</returns>
 		internal static string CityNameMark(bool ambassador)
 		{
@@ -382,34 +369,32 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Checks whether one of an envoy in a city is its 2-star mage - the first of the two keeping with the Jarl
+		/// Checks whether one of an envoy to a city is its Ambassador - the first of the two mages keeping with the Jarl
 		/// </summary>
 		/// <param name="roles">Each one's role, in the envoy's order</param>
 		/// <param name="index">Its place in the envoy</param>
 		/// <returns>True when it is</returns>
-		internal static bool CityTwoStar(List<int> roles, int index)
+		internal static bool CityAmbassador(List<int> roles, int index)
 		{
 			return(CityTaskOf(roles, index) == CityJarl && (index == 0 || CityTaskOf(roles, index - 1) != CityJarl));
 		}
 
 		/// <summary>
-		/// Picks the prefab of one of a city's envoy's mages - the city's own for the Ambassador (see CityTwoStar and
-		/// EnvoyAmbassador.Prefab), and for the rest the Ashlands' mage from the Ashlands, or one of MagePrefabs, each as
-		/// likely
+		/// Picks the kind of mage one of an envoy is (see PCDvergrMage.Key) - the city's own for its Ambassador (see
+		/// CityAmbassador and EnvoyAmbassador.Kind), each kind as likely for its other mages, and none for the rest
 		/// </summary>
 		/// <param name="roles">Each one's role, in the envoy's order</param>
-		/// <param name="index">The mage's place in the envoy</param>
+		/// <param name="index">Its place in the envoy</param>
 		/// <param name="roll">A random number from 0 to 1</param>
-		/// <param name="ambassador">The prefab of the city's Ambassador</param>
-		/// <param name="ashlands">Whether the envoy comes from the Ashlands</param>
-		/// <returns>The prefab's name</returns>
-		internal static string CityMagePrefab(List<int> roles, int index, float roll, string ambassador, bool ashlands)
+		/// <param name="ambassador">The kind the city's Ambassador is, or PCDvergrMage.None for an envoy to a village</param>
+		/// <returns>The kind</returns>
+		internal static int MageKind(List<int> roles, int index, float roll, int ambassador)
 		{
-			if (CityTwoStar(roles, index))
+			if (roles[index] != MageRole)
 			{
-				return(ambassador);
+				return(PCDvergrMage.None);
 			}
-			return(ashlands ? AshlandsMage.PrefabName : MagePrefabs[PickIndex(MagePrefabs.Length, roll)]);
+			return((ambassador != PCDvergrMage.None && CityAmbassador(roles, index)) ? ambassador : PCDvergrMage.Pick(roll));
 		}
 
 		/// <summary>
@@ -557,20 +542,21 @@ namespace VikingVillages
 			ZDO zdo = character.m_nview.GetZDO();
 			long visit = zdo.GetLong(LeaveAtKey, 0L);
 			Vector3 farm = HostOf(zdo);
-			if (EnvoyAmbassador.Is(zdo, character.GetLevel()))
+			if (EnvoyAmbassador.Is(zdo))
 			{
 				EnvoyAmbassador.Forget(farm);
 			}
-			string name = (VikingCore.IsDvergrViking(character) ? VikingNames.Get(zdo) : "");
-			string dvergrName = DvergrNames.Get(zdo);
+			string name = VikingNames.Get(zdo);
+			// Only a Dvergr viking is mourned by name
+			string told = (VikingCore.IsDvergrViking(character) ? name : "");
 			foreach (EnvoyLife other in EnvoyLife.All)
 			{
 				if (other.Body() != character && other.VisitId() == visit && other.HostFarm() == farm)
 				{
-					other.Told(character.transform.position, name);
+					other.Told(character.transform.position, told);
 				}
 			}
-			Plugin.Log.LogInfo("One of the Dvergr envoy (" + Utils.GetPrefabName(character.gameObject) + ((name.Length > 0) ? " " + name : "") + ((dvergrName.Length > 0) ? " " + dvergrName : "") + ") died at " + Coords.Of(character.transform.position));
+			Plugin.Log.LogInfo("One of the Dvergr envoy (" + Utils.GetPrefabName(character.gameObject) + ((name.Length > 0) ? " " + name : "") + ") died at " + Coords.Of(character.transform.position));
 			Village village = Village.ForFarm(farm);
 			if (village != null && village.Zdo != null && village.IsOwner() && village.Zdo.GetLong(VisitKey, 0L) == visit)
 			{

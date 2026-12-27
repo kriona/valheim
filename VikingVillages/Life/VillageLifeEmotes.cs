@@ -187,7 +187,7 @@ namespace VikingVillages
 		/// <summary>
 		/// Answers a player's emote - going to their help against an enemy first, and otherwise only awake, out of the
 		/// water, not in a fight and not having answered the same emote in the last EmoteGap seconds. One on the road
-		/// only waves back as it goes
+		/// only waves back as it goes, and one of a Dvergr envoy only waves back or shakes a player's hand
 		/// </summary>
 		/// <param name="player">The player</param>
 		/// <param name="emote">The emote</param>
@@ -210,6 +210,11 @@ namespace VikingVillages
 				return;
 			}
 			bool known = VikingSpeech.Knows(humanoid, player.GetPlayerID());
+			if (OfEnvoy() && emote == PlayerPoses.ShakeCommand && context.Role == EmoteRole.Faced)
+			{
+				EnvoyDay()?.ShakeWith(player);
+				return;
+			}
 			if (!active)
 			{
 				if (emote == "wave" && context.Role == EmoteRole.Faced)

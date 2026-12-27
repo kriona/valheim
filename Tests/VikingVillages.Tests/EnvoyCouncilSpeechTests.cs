@@ -115,13 +115,13 @@ namespace VikingVillages.Tests
 			{
 				foreach (bool elsa in new[] { false, true })
 				{
-					foreach (string prefab in new List<string>(EnvoyAmbassador.Prefabs) { AshlandsMage.PrefabName })
+					foreach (int kind in new[] { PCDvergrMage.Fire, PCDvergrMage.Ice, PCDvergrMage.Support, PCDvergrMage.None })
 					{
 						foreach (bool spouse in new[] { false, true })
 						{
 							foreach (bool dead in new[] { false, true })
 							{
-								visits.Add(new EnvoyCouncilSpeech.Facts { Ashlands = ashlands, Elsa = elsa, HasDead = dead, MageMark = EnvoyCouncilSpeech.MageMarkOf(prefab), HasMage = true, HasSpouse = spouse });
+								visits.Add(new EnvoyCouncilSpeech.Facts { Ashlands = ashlands, Elsa = elsa, HasDead = dead, MageMark = EnvoyCouncilSpeech.MageMarkOf(kind), HasMage = true, HasSpouse = spouse });
 							}
 						}
 					}
@@ -387,18 +387,18 @@ namespace VikingVillages.Tests
 		[Fact]
 		public void ElsaTalksGoByTheAmbassadorsKind()
 		{
-			foreach (string prefab in EnvoyAmbassador.Prefabs)
+			foreach (int kind in new[] { PCDvergrMage.Fire, PCDvergrMage.Ice, PCDvergrMage.Support })
 			{
 				foreach (bool elsa in new[] { false, true })
 				{
-					EnvoyCouncilSpeech.Facts facts = new EnvoyCouncilSpeech.Facts { Elsa = elsa, MageMark = EnvoyCouncilSpeech.MageMarkOf(prefab), HasMage = true, HasSpouse = true };
+					EnvoyCouncilSpeech.Facts facts = new EnvoyCouncilSpeech.Facts { Elsa = elsa, MageMark = EnvoyCouncilSpeech.MageMarkOf(kind), HasMage = true, HasSpouse = true };
 					List<string> firsts = Had(0, facts).ConvertAll((List<EnvoyCouncilSpeech.Line> talk) => talk[0].Text);
-					Assert.Equal(elsa && prefab == "DvergerMageFire", firsts.Exists((string line) => line.StartsWith("I am a fire mage")));
-					Assert.Equal(elsa && prefab == "DvergerMageIce", firsts.Exists((string line) => line.StartsWith("I work with ice")));
-					Assert.Equal(elsa && prefab == "DvergerMageSupport", firsts.Exists((string line) => line.StartsWith("I can mend a wound")));
+					Assert.Equal(elsa && kind == PCDvergrMage.Fire, firsts.Exists((string line) => line.StartsWith("I am a fire mage")));
+					Assert.Equal(elsa && kind == PCDvergrMage.Ice, firsts.Exists((string line) => line.StartsWith("I work with ice")));
+					Assert.Equal(elsa && kind == PCDvergrMage.Support, firsts.Exists((string line) => line.StartsWith("I can mend a wound")));
 				}
 			}
-			Assert.Equal("", EnvoyCouncilSpeech.MageMarkOf("Dverger"));
+			Assert.Equal("", EnvoyCouncilSpeech.MageMarkOf(PCDvergrMage.None));
 		}
 
 		/// <summary>

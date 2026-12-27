@@ -12,7 +12,7 @@ namespace VikingVillages
 	internal static class EnvoySeating
 	{
 		/// <summary>
-		/// Who sits - the Jarl, the envoy's 2-star mage, its other mage keeping with the Jarl, and the Jarl's spouse
+		/// Who sits - the Jarl, the envoy's Ambassador, its other mage keeping with the Jarl, and the Jarl's spouse
 		/// </summary>
 		internal enum Guest
 		{

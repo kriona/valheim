@@ -533,8 +533,7 @@ namespace VikingVillages
 		/// <summary>
 		/// Keeps one of the game's Dvergr holding still for a player's handshake facing them, in place of its AI's update,
 		/// on the client that runs it - letting go once its time is up, it has an enemy or was just hurt, or the player is
-		/// gone or HoldReach off. One of a Dvergr envoy holds still through its own life (see EnvoyLife.HoldForShake), so
-		/// its AI runs on
+		/// gone or HoldReach off
 		/// </summary>
 		/// <param name="ai">Its AI</param>
 		/// <returns>True when it holds still, so the AI's update is skipped</returns>
@@ -550,12 +549,6 @@ namespace VikingVillages
 			if (over || ai.GetTargetCreature() != null || ai.m_timeSinceHurt < 1f || Utils.DistanceXZ(player.transform.position, dvergr.transform.position) > HoldReach)
 			{
 				holds.Remove(dvergr);
-				return(false);
-			}
-			EnvoyLife envoy = EnvoyLife.Of(dvergr);
-			if (envoy != null)
-			{
-				envoy.HoldForShake(player);
 				return(false);
 			}
 			ai.StopMoving();

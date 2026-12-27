@@ -4,9 +4,9 @@ using UnityEngine;
 namespace VikingVillages
 {
 	/// <summary>
-	/// One of a Dvergr envoy's Dvergr answering a player who talks to it (see DvergrTalk) - telling them its name the
-	/// first time, then chatting about the visit, and turning to them a while when it's standing, idling or strolling
-	/// about
+	/// One of a Dvergr envoy's rogues and mages answering a player who talks to it (see VillageLife.AnswerTalk) - telling
+	/// them its name the first time, then chatting about the visit, and turning to them a while when it's standing,
+	/// idling or strolling about
 	/// </summary>
 	internal partial class EnvoyLife
 	{
@@ -26,7 +26,7 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Answers a player talking to it, on its owner - busy in a fight, telling them its name the first time (see
-		/// DvergrTalk.Introduce), noted on the city when it's the Ambassador (see EnvoyAmbassador.NoteKnown), and
+		/// GameDvergrSpeech.Introduction), noted on the city when it's the Ambassador (see EnvoyAmbassador.NoteKnown), and
 		/// otherwise a line about the visit (see EnvoySpeech.DvergrAnswers), a formal one from the Ambassador (see
 		/// EnvoySpeech.AmbassadorAnswers), turning to them for PlayerFaceTime seconds
 		/// </summary>
@@ -48,18 +48,19 @@ namespace VikingVillages
 				bool ambassador = IsAmbassador();
 				if (ai != null && ai.m_targetCreature != null)
 				{
-					VikingSpeech.Say(character, EnvoySpeech.Pick(Own(ambassador ? EnvoySpeech.AmbassadorBusy : EnvoySpeech.DvergrBusy), values), VikingSpeech.QuickTime, VikingSpeech.TalkCull);
+					Say(EnvoySpeech.Pick(Own(ambassador ? EnvoySpeech.AmbassadorBusy : EnvoySpeech.DvergrBusy), values), VikingSpeech.QuickTime);
 					return;
 				}
 				long id = player.GetPlayerID();
 				string line;
-				if (DvergrNames.Knows(nview.GetZDO(), id))
+				if (VikingSpeech.Knows(character, id))
 				{
 					line = EnvoySpeech.Pick(Own(EnvoyAnswers(ambassador)), values);
 				}
 				else
 				{
-					line = DvergrTalk.Introduce(character, id, ambassador, values);
+					VikingSpeech.Meet(character, id);
+					line = GameDvergrSpeech.Introduction(VikingNames.Get(character), ambassador, IsAshlandsDvergr(), values);
 					if (ambassador)
 					{
 						EnvoyAmbassador.NoteKnown(village, id);
@@ -69,7 +70,7 @@ namespace VikingVillages
 				{
 					return;
 				}
-				VikingSpeech.Say(character, line, VikingSpeech.TalkTime, VikingSpeech.TalkCull);
+				Say(line, VikingSpeech.TalkTime);
 				facing = player;
 				faceUntil = Time.time + PlayerFaceTime;
 			}

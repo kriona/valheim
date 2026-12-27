@@ -7,9 +7,9 @@ namespace VikingVillages
 {
 	/// <summary>
 	/// A Dvergr's weapon - a rogue's crossbow or a mage's staff - slung on its back while it's inside a village or city
-	/// and not fighting, or while it sits (see DvergrSitPose) or shakes hands (see HandshakePose), and drawn again the
-	/// moment it's alerted or attacks, unless it sits or shakes hands. The Dvergr's animations have no sheathing, so what
-	/// hangs on its right hand is moved onto its upper spine, and while it stands its arms are bent to hang at its sides,
+	/// and not fighting, or while it shakes hands (see HandshakePose), and drawn again the moment it's alerted or
+	/// attacks, unless it shakes hands. The Dvergr's animations have no sheathing, so what hangs on its right hand is
+	/// moved onto its upper spine, and its arms are bent to hang at its sides,
 	/// swinging as it walks, over what the animator gave them - as they are anywhere while it holds nothing, like a
 	/// trader, whose walk would otherwise grip a crossbow
 	/// </summary>
@@ -91,10 +91,9 @@ namespace VikingVillages
 		private static readonly int ForwardSpeedHash = ZSyncAnimation.GetHash("forward_speed");
 
 		/// <summary>
-		/// How the weapon is held from the console, and whether the Dvergr is sitting, which always slings it
+		/// How the weapon is held from the console
 		/// </summary>
 		internal Hold Held = Hold.Rules;
-		internal bool Seated;
 
 		/// <summary>
 		/// The Dvergr, its AI and animator, and what it's seen holding
@@ -143,13 +142,6 @@ namespace VikingVillages
 		private float lastFight = float.MinValue;
 		private bool inPlace;
 		private float nextPlaceCheck;
-
-		/// <summary>
-		/// The chair or ridden animal it's seated on on this client, ZDOID.None while it stands, and when to look again for
-		/// one its ZDO names that isn't loaded, in Time.time seconds (see FollowSeat)
-		/// </summary>
-		private ZDOID seatShown = ZDOID.None;
-		private float nextSeatLook;
 
 		/// <summary>
 		/// How far along its arms' swing it is, in swings
@@ -312,7 +304,7 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Slings the weapon or draws it, as the Dvergr's place, fights, sitting and the console call for
+		/// Slings the weapon or draws it, as the Dvergr's place, fights and the console call for
 		/// </summary>
 		private void Update()
 		{
@@ -326,7 +318,6 @@ namespace VikingVillages
 				Unsling();
 				return;
 			}
-			FollowSeat();
 			if ((ai != null && ai.IsAlerted()) || humanoid.InAttack())
 			{
 				lastFight = Time.time;
@@ -337,7 +328,7 @@ namespace VikingVillages
 				inPlace = InVillage(transform.position);
 			}
 			bool shaking = (HandshakePose.Involves(humanoid) || ForcedShake.Has(humanoid));
-			bool sling = DvergrSheatheRules.Slings(Held, Seated, shaking, ModSwitch.IsOn, inPlace, Time.time - lastFight);
+			bool sling = DvergrSheatheRules.Slings(Held, shaking, ModSwitch.IsOn, inPlace, Time.time - lastFight);
 			// Every client sees what it holds through its gear, which only its owner's inventory has
 			bool emptyHanded = (gear != null && gear.m_currentRightItemHash == 0 && gear.m_currentLeftItemHash == 0);
 			sheathed = DvergrSheatheRules.HangsArms(sling, emptyHanded, ModSwitch.IsOn, humanoid.InAttack());
@@ -349,38 +340,6 @@ namespace VikingVillages
 			else if (!sling && slung != null)
 			{
 				Unsling();
-			}
-		}
-
-		/// <summary>
-		/// Seats the Dvergr in the chair or saddle its ZDO says, or stands it up when the ZDO has it standing or the mod is
-		/// off (see DvergrSitPose.SetSeat and SetMount) - looking for a chair or animal that isn't loaded yet once every
-		/// PlaceCheck seconds
-		/// </summary>
-		private void FollowSeat()
-		{
-			ZDOID seat = (ModSwitch.IsOn ? DvergrSitPose.SeatOf(humanoid) : ZDOID.None);
-			if (seat == ZDOID.None && ModSwitch.IsOn)
-			{
-				seat = DvergrSitPose.MountOf(humanoid);
-			}
-			if (seat == ZDOID.None)
-			{
-				if (seatShown != ZDOID.None)
-				{
-					seatShown = ZDOID.None;
-					DvergrSitPose.StandUp(humanoid);
-				}
-				return;
-			}
-			if ((seat == seatShown && DvergrSitPose.Sitting(humanoid)) || Time.time < nextSeatLook)
-			{
-				return;
-			}
-			nextSeatLook = Time.time + PlaceCheck;
-			if (DvergrSitPose.SitFromZDO(humanoid, seat))
-			{
-				seatShown = seat;
 			}
 		}
 
@@ -403,11 +362,11 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Hangs the empty arms at the Dvergr's sides while its weapon is slung, swinging as it walks, over what the
-		/// animator gave them this frame - left to the sitting pose while it sits
+		/// animator gave them this frame
 		/// </summary>
 		private void LateUpdate()
 		{
-			if (!sheathed || Seated || chest == null || humanoid.IsDead())
+			if (!sheathed || chest == null || humanoid.IsDead())
 			{
 				return;
 			}
@@ -652,19 +611,18 @@ namespace VikingVillages
 		internal const float SheatheDelay = 5f;
 
 		/// <summary>
-		/// Works out whether a Dvergr's weapon is slung - always while it sits or shakes hands, as the console holds it,
+		/// Works out whether a Dvergr's weapon is slung - always while it shakes hands, as the console holds it,
 		/// and otherwise by the rules while the mod is on: inside a village or city, SheatheDelay after its last fight
 		/// </summary>
 		/// <param name="held">How the console holds it</param>
-		/// <param name="seated">Whether it's sitting</param>
 		/// <param name="shaking">Whether it's shaking hands, or taken over to (see HandshakePose.Involves)</param>
 		/// <param name="on">Whether the mod is on</param>
 		/// <param name="inVillage">Whether it's inside a village or city</param>
 		/// <param name="sinceFight">How long since it last fought, in seconds</param>
 		/// <returns>True when it's slung</returns>
-		internal static bool Slings(DvergrSheathe.Hold held, bool seated, bool shaking, bool on, bool inVillage, float sinceFight)
+		internal static bool Slings(DvergrSheathe.Hold held, bool shaking, bool on, bool inVillage, float sinceFight)
 		{
-			if (seated || shaking || held == DvergrSheathe.Hold.Slung)
+			if (shaking || held == DvergrSheathe.Hold.Slung)
 			{
 				return(true);
 			}

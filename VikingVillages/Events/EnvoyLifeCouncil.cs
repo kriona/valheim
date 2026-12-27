@@ -148,7 +148,7 @@ namespace VikingVillages
 				Ashlands = FromAshlands(),
 				// The Jarl is an Elsa whatever their byname
 				Elsa = VikingNames.IsElsa(VikingNames.Get(jarlBody)),
-				MageMark = EnvoyCouncilSpeech.MageMarkOf(Utils.GetPrefabName(gameObject)),
+				MageMark = EnvoyCouncilSpeech.MageMarkOf(PCDvergrMage.MistlandsKind(zdo)),
 				HasDead = (dead.Length > 0),
 				HasMage = (mage != null),
 				HasSpouse = (spouse != null)
@@ -156,7 +156,7 @@ namespace VikingVillages
 			Dictionary<string, string> names = new Dictionary<string, string>
 			{
 				{ EnvoyCouncilSpeech.JarlToken, VikingNames.CallName(jarlBody) },
-				{ EnvoyCouncilSpeech.AmbassadorToken, zdo.GetString(DvergrNames.NameKey) },
+				{ EnvoyCouncilSpeech.AmbassadorToken, VikingNames.CallName(character) },
 				{ EnvoyCouncilSpeech.VillageToken, VillageNames.Get(village) },
 				{ EnvoyCouncilSpeech.DeadToken, dead }
 			};

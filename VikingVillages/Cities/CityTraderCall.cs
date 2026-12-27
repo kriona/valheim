@@ -7,7 +7,7 @@ namespace VikingVillages
 	/// <summary>
 	/// A city's Merchant calling a wandering trader in their shop over to trade (see VillageLife.CityTraderDealJob) -
 	/// noted on the trader's ZDO, so the trader's spot to stand at, a viking's or one of the game's Dvergr, is beside the
-	/// Merchant until the call ends (see VillageLife.StallSpot and EnvoyLife.PartyStallSpot)
+	/// Merchant until the call ends (see VillageLife.StallSpot)
 	/// </summary>
 	internal static class CityTraderCall
 	{

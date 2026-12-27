@@ -29,6 +29,11 @@ namespace VikingVillages
 		private const string SourceMage = "DvergerMage";
 
 		/// <summary>
+		/// The Ashlands' Dvergr rogue's prefab
+		/// </summary>
+		internal const string RoguePrefab = "DvergerAshlands";
+
+		/// <summary>
 		/// The Mistlands mages' spells it casts
 		/// </summary>
 		internal const string FireballSpell = "DvergerStaffFire_fireball";
@@ -171,12 +176,12 @@ namespace VikingVillages
 		private static GameObject Build(ZNetScene scene, out string missing)
 		{
 			GameObject source = scene.GetPrefab(SourceMage);
-			GameObject rogue = scene.GetPrefab(Envoy.AshlandsRoguePrefab);
+			GameObject rogue = scene.GetPrefab(RoguePrefab);
 			Humanoid sourceBody = ((source != null) ? source.GetComponent<Humanoid>() : null);
 			Humanoid rogueBody = ((rogue != null) ? rogue.GetComponent<Humanoid>() : null);
 			if (sourceBody == null || rogueBody == null)
 			{
-				missing = ((sourceBody == null) ? SourceMage : Envoy.AshlandsRoguePrefab);
+				missing = ((sourceBody == null) ? SourceMage : RoguePrefab);
 				return(null);
 			}
 			if (prefabHolder == null)

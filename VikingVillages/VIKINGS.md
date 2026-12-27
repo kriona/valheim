@@ -111,7 +111,7 @@ A guest is one who visits a village or city as an envoy, a traveler or a trader.
 | Hangs back when badly hurt | ✅ | ❌ | ❌ | ❌ | ❌ | ✅ | ❌ |
 | Runs inside from danger | ❌ | ✅ | ❌ | ❌ | ❌ | ❌ |  ✅ |
 | Shouts for help | ✅ | ✅ | ✅ | ❌ | ❌ | ✅ | ✅ |
-| Defends the village in a raid | ✅ | ❌ | Only as a guest | ❌ | Only as a guest | ✅ | ❌ |
+| Defends the village in a raid | ✅ | ❌ | Only as a guest | ❌ | ❌ | ✅ | ❌ |
 | Drinks healing meads | ✅ | ✅ | ✅ Starts with 1 | ❌ | ❌ | ✅ | ✅ |
 | Drinks stamina meads | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
 | Drinks poison resistance meads | ✅ | ❌ | ❌ | ❌ | ❌ | ✅ | ❌ |
@@ -140,14 +140,14 @@ A guest is one who visits a village or city as an envoy, a traveler or a trader.
 | Sleeps at night | ✅ | ✅ | ❌ | ❌ | ❌ | ✅ | ✅ |
 | Sleeps in a Viking bed | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
 | Sleeps in a Dvergr bed | ❌ | ❌ | ❌ | ❌ | ❌ | ✅ | ✅ |
-| Sits in chairs | ✅ | ✅ | Only as a guest | ❌ | Only as a guest | ✅ | ✅ |
-| Spends the evening at the fire or tavern | ✅ | ✅ | Only as a guest | ❌ | Only as a guest | ✅ | ✅ |
+| Sits in chairs | ✅ | ✅ | Only as a guest | ❌ | ❌ | ✅ | ✅ |
+| Spends the evening at the fire or tavern | ✅ | ✅ | Only as a guest | ❌ | ❌ | ✅ | ✅ |
 | Shelters from rain and cold | ✅ | ✅ | ❌ | ❌ | ❌ | ✅ | ✅ |
 | Rests by the fire when hurt | ✅ | ✅ | ❌ | ❌ | ❌ | ✅ | ✅ |
 | Can marry | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
 | Can be Jarl | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
 | Mourns the dead | ✅ | ✅ | ❌ | ❌ | ❌ | Yes, briefly | Yes, briefly |
-| Pets animals | ✅ | ✅ | Only as a guest | ❌ | Only as a guest | ✅ | ✅ |
+| Pets animals | ✅ | ✅ | Only as a guest | ❌ | ❌ | ✅ | ✅ |
 | Dresses up for celebrations | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
 
 ## Work
@@ -180,7 +180,7 @@ A guest is one who visits a village or city as an envoy, a traveler or a trader.
 
 | | PC Viking | NPC Viking | Dvergr Viking | Zombie Viking | Game Dvergr | PC Dvergr | NPC Dvergr |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| Opens and closes doors | ✅ | ✅ | Only as a guest | ❌ | Only as a guest | ✅ | ✅ |
+| Opens and closes doors | ✅ | ✅ | Only as a guest | ❌ | ❌ | ✅ | ✅ |
 | Climbs ladders | ✅ | ✅ | ✅ | ❌ | ❌ | ✅ | ✅ |
 | Jumps gaps and ledges on their way | ✅ | ✅ | ✅ | ❌ | ❌ | ✅ | ✅ |
 | Keeps out of fires' flames | ✅ | ✅ | Only in villages and cities | ❌ | Only in villages and cities | ✅ | ✅ |
@@ -199,12 +199,12 @@ A guest is one who visits a village or city as an envoy, a traveler or a trader.
 | Can be talked to (E) | ✅ | ✅ | ✅ | ❌ | ✅ | ✅ | ✅ |
 | Greets you and passes on your news | ✅ | ✅ | ✅ | ❌ | ❌ | ✅ | ✅ |
 | Inventory can be opened (I) | ✅ But not a traveler's | ✅ | ❌ | ❌ | ❌ | ✅ | ✅ |
-| Talks with the others in their village | ✅ | ✅ | Only as a guest | ❌ | Only as a guest | ✅ | ✅ |
+| Talks with the others in their village | ✅ | ✅ | Only as a guest | ❌ | ❌ | ✅ | ✅ |
 | Shakes hands | ✅ | ✅ | ✅ | ❌ | ✅ | ✅ | ✅ |
 | Answers your other emotes | ✅ | ✅ | ✅ Most | ❌ | ❌ | ✅ | ✅ |
 | Kisses you when they know you well | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
-| Can be hurt with PvP off | ❌ | ❌ | ✅ But not a guest | ✅ | ✅ But not a guest | ❌ | ❌ |
-| Killed by the console's kill commands | ❌ | ❌ | ✅ But not a guest | ✅ | ✅ But not a guest | ❌ | ❌ |
+| Can be hurt with PvP off | ❌ | ❌ | ✅ But not a guest | ✅ | ✅ | ❌ | ❌ |
+| Killed by the console's kill commands | ❌ | ❌ | ✅ But not a guest | ✅ | ✅ | ❌ | ❌ |
 | Hostile to you | Once you hurt one | Once you hurt one | Once you hurt one or a Dvergr | Always | Once you hurt one or a Dvergr Viking | Once you hurt one | Once you hurt one |
 | Forgives you after a sleep | ✅ | ✅ | ❌ | ❌ | ❌ | ✅ | ✅ |
 

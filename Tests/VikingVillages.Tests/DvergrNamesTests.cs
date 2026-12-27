@@ -93,11 +93,11 @@ namespace VikingVillages.Tests
 		{
 			Assert.Equal("Brokkr (Mage)", DvergrNames.HoverName("Brokkr", true));
 			Assert.Equal("Eitri (Rogue)", DvergrNames.HoverName("Eitri", false));
-			foreach (string mage in Envoy.MagePrefabs)
+			foreach (string mage in new[] { "DvergerMage", PCDvergrMage.FireMage, PCDvergrMage.IceMage, PCDvergrMage.SupportMage, AshlandsMage.PrefabName })
 			{
 				Assert.True(DvergrNames.IsMagePrefab(mage), mage);
 			}
-			foreach (string rogue in new[] { Envoy.RoguePrefab, Envoy.AshlandsRoguePrefab, "DvergerDeepNorth" })
+			foreach (string rogue in new[] { "Dverger", AshlandsMage.RoguePrefab, "DvergerDeepNorth" })
 			{
 				Assert.False(DvergrNames.IsMagePrefab(rogue), rogue);
 			}

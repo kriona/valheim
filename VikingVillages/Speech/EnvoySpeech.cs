@@ -41,14 +41,11 @@ namespace VikingVillages
 		internal const string AshlandsMark = "{ashlands}";
 
 		/// <summary>
-		/// The marks of a line only said by a fire, an ice and a support mage, and the prefab of each
+		/// The marks of a line only said by a fire, an ice and a support mage
 		/// </summary>
 		internal const string FireMageMark = "{firemage}";
 		internal const string IceMageMark = "{icemage}";
 		internal const string SupportMageMark = "{supportmage}";
-		private const string FireMagePrefab = "DvergerMageFire";
-		private const string IceMagePrefab = "DvergerMageIce";
-		private const string SupportMagePrefab = "DvergerMageSupport";
 
 		/// <summary>
 		/// How likely a talk two of the village's vikings have is about the envoy, and what a viking of the village says
@@ -333,7 +330,7 @@ namespace VikingVillages
 		};
 
 		/// <summary>
-		/// What one of the game's Dvergr shut out of a city at night - an envoy's, a traveler, or a wandering trader or
+		/// What one of the Dvergr shut out of a city at night - an envoy's, a traveler, or a wandering trader or
 		/// their guard - calls up to the guards as it waves, what the Ambassador does, and what a Dvergr viking of the
 		/// envoy does (see GateCalls)
 		/// </summary>
@@ -422,8 +419,7 @@ namespace VikingVillages
 
 		/// <summary>
 		/// What one of the envoy's Dvergr says now and then to a player standing near, as it greets one coming close and as
-		/// one walks off - in place of the game's own lines, which are for the Dvergr's mines and the wilds (see
-		/// DvergrTalk)
+		/// one walks off (see EnvoyLife.Chat)
 		/// </summary>
 		internal static readonly string[] DvergrIdleTalk =
 		{
@@ -552,13 +548,13 @@ namespace VikingVillages
 		/// fit and those marked for the other kinds don't
 		/// </summary>
 		/// <param name="values">The values, by token</param>
-		/// <param name="prefab">The prefab of the one saying them</param>
+		/// <param name="kind">The kind of mage saying them (see PCDvergrMage.MistlandsKind)</param>
 		/// <returns>The same values</returns>
-		internal static Dictionary<string, string> WithMage(Dictionary<string, string> values, string prefab)
+		internal static Dictionary<string, string> WithMage(Dictionary<string, string> values, int kind)
 		{
-			values[FireMageMark] = ((prefab == FireMagePrefab) ? FireMageMark : "");
-			values[IceMageMark] = ((prefab == IceMagePrefab) ? IceMageMark : "");
-			values[SupportMageMark] = ((prefab == SupportMagePrefab) ? SupportMageMark : "");
+			values[FireMageMark] = ((kind == PCDvergrMage.Fire) ? FireMageMark : "");
+			values[IceMageMark] = ((kind == PCDvergrMage.Ice) ? IceMageMark : "");
+			values[SupportMageMark] = ((kind == PCDvergrMage.Support) ? SupportMageMark : "");
 			return(values);
 		}
 
@@ -651,25 +647,6 @@ namespace VikingVillages
 		internal static string[] GateCalls(bool viking, bool ambassador)
 		{
 			return(ambassador ? AmbassadorGateCalls : (viking ? VikingGateCalls : DvergrGateCalls));
-		}
-
-		/// <summary>
-		/// Fills in every line that fits, for a list the game picks from itself
-		/// </summary>
-		/// <param name="lines">The lines</param>
-		/// <param name="values">The values, by token</param>
-		/// <returns>The lines that fit, filled in</returns>
-		internal static List<string> FillAll(string[] lines, Dictionary<string, string> values)
-		{
-			List<string> filled = new List<string>();
-			foreach (string line in lines)
-			{
-				if (Fits(line, values))
-				{
-					filled.Add(Fill(line, values));
-				}
-			}
-			return(filled);
 		}
 
 		/// <summary>

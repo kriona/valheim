@@ -10,9 +10,9 @@ namespace VikingVillages.Tests
 		[Fact]
 		public void SlungInAVillageOnceTheFightIsOver()
 		{
-			Assert.True(DvergrSheatheRules.Slings(DvergrSheathe.Hold.Rules, false, false, true, true, DvergrSheatheRules.SheatheDelay));
-			Assert.False(DvergrSheatheRules.Slings(DvergrSheathe.Hold.Rules, false, false, true, true, DvergrSheatheRules.SheatheDelay - 1f));
-			Assert.False(DvergrSheatheRules.Slings(DvergrSheathe.Hold.Rules, false, false, true, false, 100f));
+			Assert.True(DvergrSheatheRules.Slings(DvergrSheathe.Hold.Rules, false, true, true, DvergrSheatheRules.SheatheDelay));
+			Assert.False(DvergrSheatheRules.Slings(DvergrSheathe.Hold.Rules, false, true, true, DvergrSheatheRules.SheatheDelay - 1f));
+			Assert.False(DvergrSheatheRules.Slings(DvergrSheathe.Hold.Rules, false, true, false, 100f));
 		}
 
 		/// <summary>
@@ -32,15 +32,14 @@ namespace VikingVillages.Tests
 		[Fact]
 		public void DrawnWhileTheModIsOff()
 		{
-			Assert.False(DvergrSheatheRules.Slings(DvergrSheathe.Hold.Rules, false, false, false, true, 100f));
+			Assert.False(DvergrSheatheRules.Slings(DvergrSheathe.Hold.Rules, false, false, true, 100f));
 		}
 
 		[Fact]
-		public void SittingAndTheConsoleComeFirst()
+		public void TheConsoleComesFirst()
 		{
-			Assert.True(DvergrSheatheRules.Slings(DvergrSheathe.Hold.Drawn, true, false, true, false, 0f));
-			Assert.True(DvergrSheatheRules.Slings(DvergrSheathe.Hold.Slung, false, false, false, false, 0f));
-			Assert.False(DvergrSheatheRules.Slings(DvergrSheathe.Hold.Drawn, false, false, true, true, 100f));
+			Assert.True(DvergrSheatheRules.Slings(DvergrSheathe.Hold.Slung, false, false, false, 0f));
+			Assert.False(DvergrSheatheRules.Slings(DvergrSheathe.Hold.Drawn, false, true, true, 100f));
 		}
 
 		/// <summary>
@@ -50,8 +49,8 @@ namespace VikingVillages.Tests
 		[Fact]
 		public void SlungWhileShakingHands()
 		{
-			Assert.True(DvergrSheatheRules.Slings(DvergrSheathe.Hold.Drawn, false, true, true, false, 0f));
-			Assert.True(DvergrSheatheRules.Slings(DvergrSheathe.Hold.Rules, false, true, false, false, 0f));
+			Assert.True(DvergrSheatheRules.Slings(DvergrSheathe.Hold.Drawn, true, true, false, 0f));
+			Assert.True(DvergrSheatheRules.Slings(DvergrSheathe.Hold.Rules, true, false, false, 0f));
 		}
 	}
 }

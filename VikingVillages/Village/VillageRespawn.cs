@@ -736,7 +736,7 @@ namespace VikingVillages
 		/// <summary>
 		/// Finds where the farm of a PC viking's village stands - the village it notes, or else the one it's in. One
 		/// leaving a disbanded village or on the road to another belongs to none, even passing through one, and a
-		/// traveler belongs to none, even the village it visits
+		/// traveler or one of a Dvergr envoy belongs to none, even the village it visits
 		/// </summary>
 		/// <param name="character">The viking</param>
 		/// <param name="farm">Where the farm stands</param>
@@ -744,7 +744,7 @@ namespace VikingVillages
 		public static bool FarmOf(Character character, out Vector3 farm)
 		{
 			ZDO zdo = character.m_nview.GetZDO();
-			if (zdo.GetBool(VillageFounding.LeavingKey) || VillageTravel.OnRoad(zdo) || Traveler.Is(zdo))
+			if (zdo.GetBool(VillageFounding.LeavingKey) || VillageTravel.OnRoad(zdo) || Traveler.Is(zdo) || Envoy.Is(zdo))
 			{
 				farm = Vector3.zero;
 				return(false);
@@ -1171,8 +1171,8 @@ namespace VikingVillages
 		/// <summary>
 		/// Lists the PC and NPC vikings this client has that belong to a village - those that note it as their village,
 		/// and those inside it that note none, which are taken in when this client owns them - but not by a city, which
-		/// only takes one in to a dead viking's place (see CityJoining) - and never a traveler, which only visits (see
-		/// Traveler)
+		/// only takes one in to a dead viking's place (see CityJoining) - and never a traveler or one of a Dvergr envoy,
+		/// which only visit (see Traveler and Envoy)
 		/// </summary>
 		/// <param name="village">The village</param>
 		/// <returns>The vikings' ZDOs</returns>
@@ -1185,7 +1185,7 @@ namespace VikingVillages
 			List<ZDO> homeless = new List<ZDO>();
 			foreach (ZDO zdo in zdos)
 			{
-				if (!VikingCore.IsPlayerLikePrefab(zdo.GetPrefab()) || zdo.GetBool(VillageFounding.LeavingKey) || Traveler.Is(zdo))
+				if (!VikingCore.IsPlayerLikePrefab(zdo.GetPrefab()) || zdo.GetBool(VillageFounding.LeavingKey) || Traveler.Is(zdo) || Envoy.Is(zdo))
 				{
 					continue;
 				}

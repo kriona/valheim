@@ -19,11 +19,6 @@ namespace VikingVillages
 		private const float GateWalkMost = 180f;
 
 		/// <summary>
-		/// The game's Dvergr's gesture as they greet someone (see NpcTalk), which they call at a gate with
-		/// </summary>
-		private const string DvergrGreetTrigger = "Greet";
-
-		/// <summary>
 		/// When it next looks at the gates, whether it was outside the walls at night heading in at its last look, the
 		/// index of the gate it goes in through, or -1 for none, where that gate and the spot it calls from are, whether
 		/// the gate stood open near it, whether an enemy kept it shut, and the enemy on its way there, or null
@@ -365,7 +360,7 @@ namespace VikingVillages
 			string line = EnvoySpeech.Pick(Own(EnvoySpeech.GateCalls(Role() == Envoy.VikingRole, IsAmbassador())), WithJarl(EnvoySpeech.Values("", VillageNames.Get(village), "", "", FromAshlands())));
 			if (line != null)
 			{
-				VikingSpeech.Say(character, line, VikingSpeech.CallTime, VikingSpeech.CallCull);
+				VillageDvergrSpeech.SayLine(character, line, VikingSpeech.CallTime, VikingSpeech.CallCull);
 			}
 			Wave();
 			CityGateParty.NoteCall(character);
@@ -379,19 +374,11 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Waves the way it can - a Dvergr viking with the player's wave, and one of the game's Dvergr with the gesture
-		/// they greet players with
+		/// Waves with the player's wave
 		/// </summary>
 		private void Wave()
 		{
-			if (character is LivingVikingBody)
-			{
-				VikingPoses.Emote(character, "wave");
-			}
-			else if (character.m_zanim != null)
-			{
-				character.m_zanim.SetTrigger(DvergrGreetTrigger);
-			}
+			VikingPoses.Emote(character, "wave");
 		}
 
 		/// <summary>

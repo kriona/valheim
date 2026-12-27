@@ -62,6 +62,16 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Gets the kind of mage a PC Dvergr from the Mistlands is, by the magic it casts
+		/// </summary>
+		/// <param name="zdo">Its ZDO, or null</param>
+		/// <returns>The kind, None for a rogue, an Ashlands mage, who casts every kind, or anyone else</returns>
+		public static int MistlandsKind(ZDO zdo)
+		{
+			return((zdo != null && !PCDvergr.IsAshlands(zdo)) ? Of(zdo) : None);
+		}
+
+		/// <summary>
 		/// Checks whether a creature is a PC Dvergr who's a mage
 		/// </summary>
 		/// <param name="character">The creature, or null</param>

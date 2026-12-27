@@ -37,8 +37,32 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Keeps it still, facing the viking shaking its hand, in place of the rest of its day - letting go once they stop
-		/// telling it to
+		/// Gets it up out of its chair for a handshake on command (see ShakeCommand)
+		/// </summary>
+		public void StandForShake()
+		{
+			LeaveSeat();
+		}
+
+		/// <summary>
+		/// Has it hold still, facing a player holding out their hand, for them to shake its hand as they step up (see
+		/// PartnerEmotes), on its owner - unless it's sitting
+		/// </summary>
+		/// <param name="player">The player</param>
+		public void ShakeWith(Player player)
+		{
+			if (seated)
+			{
+				return;
+			}
+			shakenBy = player;
+			shakenUntil = Time.time + PartnerEmotes.HoldTime(character, player);
+			PartnerEmotes.SendAgree(character, player, PlayerPoses.ShakeCommand);
+		}
+
+		/// <summary>
+		/// Keeps it still, facing the viking or player shaking its hand, in place of the rest of its day - letting go once
+		/// its time is up
 		/// </summary>
 		/// <returns>True while it holds still</returns>
 		private bool UpdateShaken()

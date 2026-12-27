@@ -367,12 +367,13 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Checks whether the viking's life away from any village runs - on its owner, while it belongs to no village and
-		/// isn't a traveler, or leaving a disbanded village once it's on the road - starting it when it hasn't yet
+		/// isn't a traveler or one of a Dvergr envoy, or leaving a disbanded village once it's on the road - starting it
+		/// when it hasn't yet
 		/// </summary>
 		/// <returns>True when it runs</returns>
 		private bool RoadRuns()
 		{
-			if (!ServerCheck.Active || nview == null || !nview.IsValid() || !nview.IsOwner() || ai == null || humanoid.IsDead() || QuestVisits.Is(nview.GetZDO()))
+			if (!ServerCheck.Active || nview == null || !nview.IsValid() || !nview.IsOwner() || ai == null || humanoid.IsDead() || QuestVisits.Is(nview.GetZDO()) || OfEnvoy())
 			{
 				return(false);
 			}

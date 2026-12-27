@@ -5,11 +5,10 @@ namespace VikingVillages
 {
 	/// <summary>
 	/// A city's Dvergr envoy's two mages keeping with the Jarl, each with its escort through the whole visit (see
-	/// CITIES.md's Dvergr Envoy) - the Ambassador, its 2-star mage, with the city's Jarl, and the other mage with the
-	/// Jarl's spouse - meeting its escort inside the first gate, shaking their hand and walking in to the Jarl's house with
-	/// them, sitting with them there, keeping by them through a raid, and walking out to the gate with them as the envoy
-	/// leaves, shaking their hand and saying goodbye there.
-	/// With no escort this client runs, it goes about the visit on its own
+	/// CITIES.md's Dvergr Envoy) - the Ambassador with the city's Jarl, and the other mage with the Jarl's spouse - meeting
+	/// its escort inside the first gate, shaking their hand and walking in to the Jarl's house with them, sitting with
+	/// them there, keeping by them through a raid, and walking out to the gate with them as the envoy leaves, shaking
+	/// their hand and saying goodbye there. With no escort this client runs, it goes about the visit on its own
 	/// </summary>
 	internal partial class EnvoyLife
 	{
@@ -60,12 +59,12 @@ namespace VikingVillages
 		private const float EscortLook = 1f;
 
 		/// <summary>
-		/// Checks whether it's the envoy's Ambassador - the 2-star mage keeping with a city's Jarl
+		/// Checks whether it's the envoy's Ambassador (see EnvoyAmbassador.Is)
 		/// </summary>
 		/// <returns>True when it is</returns>
 		public bool IsAmbassador()
 		{
-			return(Escorted() && character.GetLevel() == Envoy.TwoStarLevel);
+			return(EnvoyAmbassador.Is(Zdo()));
 		}
 
 		/// <summary>

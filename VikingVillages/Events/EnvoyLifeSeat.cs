@@ -1,11 +1,14 @@
+using Kriona.Vikings;
 using UnityEngine;
 
 namespace VikingVillages
 {
 	/// <summary>
-	/// The envoy's mages keeping with a city's Jarl sitting in the Jarl's house (see EnvoySeating) - the Ambassador across
-	/// from the Jarl's throne and the other mage beside it, sitting at their spot and talking with the Jarl from there, and
-	/// getting up for anything else
+	/// One of a Dvergr envoy sitting in a chair - its mages keeping with a city's Jarl in the Jarl's house (see
+	/// EnvoySeating), the Ambassador across from the Jarl's throne and the other mage beside it, sitting at their spot and
+	/// talking with the Jarl from there, and getting up for anything else, and the rest in the city's taverns (see
+	/// EnvoyLifeTavern) - in the player's chair pose, held on the seat the way a city viking is (see
+	/// VillageLife.HoldAttached)
 	/// </summary>
 	internal partial class EnvoyLife
 	{
@@ -28,7 +31,14 @@ namespace VikingVillages
 		private float nextSeatLook;
 
 		/// <summary>
-		/// Finds its chair in the Jarl's house - the Ambassador's for the 2-star mage, the other mage's for the rest
+		/// Whether it sits in a chair, where it's held while it does, and the chair's colliders it ignores meanwhile
+		/// </summary>
+		private bool seated;
+		private Transform seatPoint;
+		private Collider[] seatColliders;
+
+		/// <summary>
+		/// Finds its chair in the Jarl's house - the Ambassador's, or the other mage's for the rest
 		/// </summary>
 		/// <returns>The chair, or null for one not keeping with the Jarl, or when the house has none for it</returns>
 		private Chair HostSeat()
@@ -40,7 +50,7 @@ namespace VikingVillages
 			if (hostSeat == null && Time.time >= nextSeatLook)
 			{
 				nextSeatLook = Time.time + SeatLook;
-				hostSeat = EnvoySeating.SeatOf(village, (character.GetLevel() == Envoy.TwoStarLevel) ? EnvoySeating.Guest.Ambassador : EnvoySeating.Guest.Second);
+				hostSeat = EnvoySeating.SeatOf(village, (IsAmbassador() ? EnvoySeating.Guest.Ambassador : EnvoySeating.Guest.Second));
 			}
 			return(hostSeat);
 		}
@@ -51,7 +61,7 @@ namespace VikingVillages
 		/// <returns>True when it is</returns>
 		internal bool Seated()
 		{
-			return(DvergrSitPose.SeatOf(character) != ZDOID.None || inTavernChair);
+			return(seated);
 		}
 
 		/// <summary>
@@ -61,7 +71,7 @@ namespace VikingVillages
 		/// <returns>True when it does</returns>
 		private bool KeepsSeat()
 		{
-			return((CityTask() == Envoy.CityJarl && (doing == Doing.Spot || doing == Doing.Talk || doing == Doing.Choose)) || doing == Doing.TavernSit || (inTavernChair && doing == Doing.Talk));
+			return((CityTask() == Envoy.CityJarl && (doing == Doing.Spot || doing == Doing.Talk || doing == Doing.Choose)) || doing == Doing.TavernSit || (seated && doing == Doing.Talk));
 		}
 
 		/// <summary>
@@ -79,24 +89,131 @@ namespace VikingVillages
 			}
 			if (Utils.DistanceXZ(transform.position, at) <= SeatJump)
 			{
-				ai.StopMoving();
-				DvergrSitPose.SetSeat(character, seat, DvergrSitPose.DefaultLift, DvergrSitPose.DefaultBack);
+				SitIn(seat);
 			}
 			return(true);
 		}
 
 		/// <summary>
-		/// Gets up out of its chair, when it's sitting, and lets go of a tavern chair it claimed
+		/// Sits it in a chair in the player's chair pose, ignoring the chair's colliders while it's there
+		/// </summary>
+		/// <param name="seat">The chair</param>
+		private void SitIn(Chair seat)
+		{
+			ai.StopMoving();
+			seatPoint = seat.m_attachPoint;
+			ZNetView view = seat.GetComponentInParent<ZNetView>();
+			seatColliders = ((view != null) ? view.gameObject : seat.gameObject).GetComponentsInChildren<Collider>();
+			foreach (Collider collider in seatColliders)
+			{
+				Physics.IgnoreCollision(character.m_collider, collider, true);
+			}
+			if (character is LivingVikingBody living)
+			{
+				living.SetSeated(true);
+			}
+			VikingPoses.SetChair(character, true);
+			seated = true;
+			HoldInSeat();
+		}
+
+		/// <summary>
+		/// Holds it on its chair, still and facing the way the chair does, with its gravity off, which the game's own
+		/// motion update turns back on every physics update (see VillageLife.HoldAttached)
+		/// </summary>
+		private void HoldInSeat()
+		{
+			if (!seated || seatPoint == null || character.m_body == null)
+			{
+				return;
+			}
+			transform.position = seatPoint.position;
+			transform.rotation = seatPoint.rotation;
+			character.m_body.position = seatPoint.position;
+			character.m_body.rotation = seatPoint.rotation;
+			character.m_body.useGravity = false;
+			character.m_body.linearVelocity = Vector3.zero;
+			character.m_body.angularVelocity = Vector3.zero;
+			character.m_maxAirAltitude = seatPoint.position.y;
+			character.m_lastGroundTouch = 0f;
+			character.m_currentVel = Vector3.zero;
+			character.SetMoveDir(Vector3.zero);
+		}
+
+		/// <summary>
+		/// Holds it on its chair right after the game's motion update has moved it, so the physics that follows has
+		/// nothing to move
+		/// </summary>
+		public void AfterMotion()
+		{
+			if (seated && nview != null && nview.IsValid() && nview.IsOwner())
+			{
+				long timed = PerfLog.Start();
+				HoldInSeat();
+				PerfLog.End(PerfLog.EnvoyGroup, "holding it in its chair", timed);
+			}
+		}
+
+		/// <summary>
+		/// Gets it up out of its chair when it's sitting, beside it when there's room (see ChairStand) and otherwise a
+		/// little above where it sat, and lets go of a tavern chair it claimed
 		/// </summary>
 		private void LeaveSeat()
 		{
-			if (DvergrSitPose.SeatOf(character) != ZDOID.None)
+			if (seated)
 			{
-				DvergrSitPose.SetSeat(character, null, DvergrSitPose.DefaultLift, DvergrSitPose.DefaultBack);
+				seated = false;
+				StandUp();
 			}
-			if (inTavernChair || tavernSeatView != null)
+			seatPoint = null;
+			seatColliders = null;
+			if (tavernSeatView != null && nview != null && nview.IsValid())
 			{
-				LeaveTavernSeat();
+				VillageLife.ReleaseFor(tavernSeatView, nview.GetZDO().m_uid);
+			}
+			tavernSeat = null;
+			tavernSeatView = null;
+		}
+
+		/// <summary>
+		/// Ends its chair pose and stands it on the floor (see LeaveSeat)
+		/// </summary>
+		private void StandUp()
+		{
+			VikingPoses.SetChair(character, false);
+			if (character is LivingVikingBody living)
+			{
+				living.SetSeated(false);
+			}
+			if (seatColliders != null)
+			{
+				foreach (Collider collider in seatColliders)
+				{
+					if (collider != null && character.m_collider != null)
+					{
+						Physics.IgnoreCollision(character.m_collider, collider, false);
+					}
+				}
+			}
+			Vector3 standing = ((seatPoint != null) ? seatPoint.position + Vector3.up * 0.5f : transform.position);
+			if (seatPoint != null && ChairStand.FindSpot(seatPoint, character.m_collider, out Vector3 beside))
+			{
+				standing = beside;
+			}
+			if (character.m_body != null)
+			{
+				character.m_body.useGravity = true;
+				character.m_body.linearVelocity = Vector3.zero;
+				character.m_body.angularVelocity = Vector3.zero;
+				character.m_body.position = standing;
+			}
+			transform.position = standing;
+			// Put back on the character layer at once, as a city viking getting up is, so it can't fall through the
+			// floor before the game's next character update (see VillageLife.DetachTo)
+			Collider body = character.m_collider;
+			if (body != null && body.gameObject.layer == Character.s_characterNetLayer && !character.IsAttached())
+			{
+				body.gameObject.layer = Character.s_characterLayer;
 			}
 		}
 	}

@@ -35,7 +35,7 @@ namespace VikingVillages.Tests
 
 		/// <summary>
 		/// Checks that a city's envoy is its Dvergr vikings, four mages and two rogues, the first two mages keeping with
-		/// the Merchant and the other two with the Jarl, the first of those at 2 stars, and the rest strolling the city
+		/// the Merchant and the other two with the Jarl, the first of those the Ambassador, and the rest strolling the city
 		/// </summary>
 		[Fact]
 		public void ACitysEnvoyKeepsWithTheMerchantAndTheJarl()
@@ -48,22 +48,22 @@ namespace VikingVillages.Tests
 				tasks[i] = Envoy.CityTaskOf(roles, i);
 			}
 			Assert.Equal(new[] { Envoy.CityStroll, Envoy.CityStroll, Envoy.CityMerchant, Envoy.CityMerchant, Envoy.CityJarl, Envoy.CityJarl, Envoy.CityStroll, Envoy.CityStroll }, tasks);
-			List<int> twoStars = new List<int>();
+			List<int> ambassadors = new List<int>();
 			for (int i = 0; i < roles.Count; i++)
 			{
-				if (Envoy.CityTwoStar(roles, i))
+				if (Envoy.CityAmbassador(roles, i))
 				{
-					twoStars.Add(i);
+					ambassadors.Add(i);
 				}
 			}
-			Assert.Equal(new List<int> { 4 }, twoStars);
+			Assert.Equal(new List<int> { 4 }, ambassadors);
 			Assert.Equal(Envoy.CityJarl, Envoy.CityTaskOf(Envoy.CityRoles(1), 3));
-			Assert.True(Envoy.CityTwoStar(Envoy.CityRoles(1), 3));
+			Assert.True(Envoy.CityAmbassador(Envoy.CityRoles(1), 3));
 		}
 
 		/// <summary>
-		/// Checks that a city's Ambassador is the kind of mage kept on the city whatever the roll, and its other mages each
-		/// of the kind the roll picks
+		/// Checks that a city's Ambassador is the kind of mage kept on the city whatever the roll, its other mages each of
+		/// the kind the roll picks, and its rogues and Dvergr vikings no mages
 		/// </summary>
 		[Fact]
 		public void ACitysAmbassadorIsTheCitysKindOfMage()
@@ -71,55 +71,44 @@ namespace VikingVillages.Tests
 			List<int> roles = Envoy.CityRoles(2);
 			foreach (float roll in new[] { 0f, 0.3f, 0.6f, 0.99f })
 			{
-				Assert.Equal("DvergerMageIce", Envoy.CityMagePrefab(roles, 4, roll, "DvergerMageIce", false));
+				Assert.Equal(PCDvergrMage.Ice, Envoy.MageKind(roles, 4, roll, PCDvergrMage.Ice));
+				Assert.Equal(PCDvergrMage.None, Envoy.MageKind(roles, 0, roll, PCDvergrMage.Ice));
+				Assert.Equal(PCDvergrMage.None, Envoy.MageKind(roles, 6, roll, PCDvergrMage.Ice));
 			}
-			Assert.Equal("DvergerMage", Envoy.CityMagePrefab(roles, 2, 0f, "DvergerMageIce", false));
-			Assert.Equal("DvergerMageIce", Envoy.CityMagePrefab(roles, 5, 0.6f, "DvergerMageSupport", false));
-			Assert.Equal("DvergerMageSupport", Envoy.CityMagePrefab(roles, 3, 0.99f, "DvergerMageFire", false));
+			Assert.Equal(PCDvergrMage.Fire, Envoy.MageKind(roles, 2, 0f, PCDvergrMage.Ice));
+			Assert.Equal(PCDvergrMage.Ice, Envoy.MageKind(roles, 5, 0.5f, PCDvergrMage.Support));
+			Assert.Equal(PCDvergrMage.Support, Envoy.MageKind(roles, 3, 0.99f, PCDvergrMage.Fire));
 		}
 
 		/// <summary>
-		/// Checks that every mage of a city's envoy from the Ashlands, its Ambassador included, is the Ashlands' mage,
-		/// whatever the roll and whatever kind the city kept
+		/// Checks that a village's one mage is of the kind the roll picks
 		/// </summary>
 		[Fact]
-		public void AnAshlandsEnvoysMagesAreTheAshlandsOwn()
+		public void AVillagesMageIsOfAnyKind()
 		{
-			List<int> roles = Envoy.CityRoles(2);
-			foreach (float roll in new[] { 0f, 0.5f, 0.99f })
-			{
-				string ambassador = EnvoyAmbassador.PrefabOf("DvergerMageIce", roll, true);
-				for (int i = 0; i < roles.Count; i++)
-				{
-					if (roles[i] == Envoy.MageRole)
-					{
-						Assert.Equal(AshlandsMage.PrefabName, Envoy.CityMagePrefab(roles, i, roll, ambassador, true));
-					}
-				}
-			}
-			Assert.True(DvergrNames.IsMagePrefab(AshlandsMage.PrefabName));
-			Assert.True(DvergrVikingSpawnRules.IsDvergrName(AshlandsMage.PrefabName));
+			List<int> roles = Envoy.Roles(2, false);
+			Assert.Equal(PCDvergrMage.Fire, Envoy.MageKind(roles, 2, 0f, PCDvergrMage.None));
+			Assert.Equal(PCDvergrMage.Ice, Envoy.MageKind(roles, 2, 0.5f, PCDvergrMage.None));
+			Assert.Equal(PCDvergrMage.Support, Envoy.MageKind(roles, 2, 0.99f, PCDvergrMage.None));
 		}
 
 		/// <summary>
-		/// Checks that a city keeps its Ambassador's kind of mage once it has one, and that one is picked from the fire,
-		/// ice and support mages, never the plain mage, when it has none or what it kept isn't one
+		/// Checks that a city keeps its Ambassador's kind of mage once it has one, and that one is picked when it has none
+		/// or what it kept isn't one
 		/// </summary>
 		[Fact]
 		public void TheAmbassadorKeepsTheirKindOfMage()
 		{
-			foreach (string kept in EnvoyAmbassador.Prefabs)
+			foreach (int kept in new[] { PCDvergrMage.Fire, PCDvergrMage.Ice, PCDvergrMage.Support })
 			{
 				foreach (float roll in new[] { 0f, 0.5f, 0.99f })
 				{
-					Assert.Equal(kept, EnvoyAmbassador.PrefabOf(kept, roll, false));
+					Assert.Equal(kept, EnvoyAmbassador.KindOf(kept, roll));
 				}
 			}
-			Assert.Equal("DvergerMageFire", EnvoyAmbassador.PrefabOf("", 0f, false));
-			Assert.Equal("DvergerMageIce", EnvoyAmbassador.PrefabOf("", 0.5f, false));
-			Assert.Equal("DvergerMageSupport", EnvoyAmbassador.PrefabOf("", 0.99f, false));
-			Assert.Equal("DvergerMageFire", EnvoyAmbassador.PrefabOf("DvergerMage", 0.1f, false));
-			Assert.DoesNotContain("DvergerMage", EnvoyAmbassador.Prefabs);
+			Assert.Equal(PCDvergrMage.Fire, EnvoyAmbassador.KindOf(PCDvergrMage.None, 0f));
+			Assert.Equal(PCDvergrMage.Ice, EnvoyAmbassador.KindOf(PCDvergrMage.None, 0.5f));
+			Assert.Equal(PCDvergrMage.Support, EnvoyAmbassador.KindOf(7, 0.99f));
 		}
 
 		/// <summary>
@@ -139,7 +128,7 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
-		/// Checks that a city's envoy shows "(Ambassador)" after its 2-star mage's name and "(Envoy)" after the rest's,
+		/// Checks that a city's envoy shows "(Ambassador)" after its Ambassador's name and "(Envoy)" after the rest's,
 		/// all in the same color
 		/// </summary>
 		[Fact]
@@ -465,17 +454,6 @@ namespace VikingVillages.Tests
 			Assert.False(EnvoySpeech.Fits("{ashlands}Back to the tower, {player}.", mistlands));
 			Assert.True(EnvoySpeech.Fits("Hm. Good fire.", ashlands));
 			Assert.Equal("Back to the tower, Kari.", EnvoySpeech.Fill("{ashlands}Back to the tower, {player}.", ashlands));
-		}
-
-		/// <summary>
-		/// Checks that filling in a whole list keeps only the lines that fit, filled in and without their marks
-		/// </summary>
-		[Fact]
-		public void FillAllKeepsTheLinesThatFit()
-		{
-			string[] lines = { "{village}. Busy place.", "{mistlands}No mist here.", "{ashlands}No ash here.", "Hm." };
-			Assert.Equal(new List<string> { "Ashby. Busy place.", "No ash here.", "Hm." }, EnvoySpeech.FillAll(lines, EnvoySpeech.Values("", "Ashby", "", "", true)));
-			Assert.Equal(new List<string> { "No mist here.", "Hm." }, EnvoySpeech.FillAll(lines, EnvoySpeech.Values("", "", "", "", false)));
 		}
 
 		/// <summary>

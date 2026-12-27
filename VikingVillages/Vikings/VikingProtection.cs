@@ -77,13 +77,13 @@ namespace VikingVillages
 		/// <param name="caster">The player who shielded it</param>
 		public static void Comment(Character target, Player caster)
 		{
-			// A PC or NPC Dvergr has no words for it, so a viking the same cast shields comments
-			if (target == null || caster == null || VillageDvergrSpeech.Is(target))
+			if (target == null || caster == null || !VikingCore.IsLivingViking(target))
 			{
 				return;
 			}
-			bool viking = VikingCore.IsLivingViking(target);
-			if (!viking && !Envoy.Is(target))
+			EnvoyLife envoy = (VillageDvergrSpeech.Is(target) ? target.GetComponent<EnvoyLife>() : null);
+			// A PC or NPC Dvergr of no envoy has no words for it, so a viking the same cast shields comments
+			if (envoy == null && VillageDvergrSpeech.Is(target))
 			{
 				return;
 			}
@@ -92,7 +92,6 @@ namespace VikingVillages
 			{
 				return;
 			}
-			EnvoyLife envoy = (viking ? null : target.GetComponent<EnvoyLife>());
 			bool dvergr = (envoy != null && !envoy.IsAmbassador());
 			string[] lines = (dvergr ? ShieldSpeech.DvergrThanks : ShieldSpeech.Thanks);
 			string line = LineMemory.ChooseFor(target, ((envoy != null) ? envoy.Own(lines) : lines));
@@ -101,7 +100,7 @@ namespace VikingVillages
 				return;
 			}
 			commentedAt[id] = Time.time;
-			VikingSpeech.Say(target, line.Replace("{0}", caster.GetPlayerName()), VikingSpeech.TalkTime, VikingSpeech.TalkCull);
+			VillageDvergrSpeech.SayLine(target, line.Replace("{0}", caster.GetPlayerName()), VikingSpeech.TalkTime, VikingSpeech.TalkCull);
 		}
 	}
 }

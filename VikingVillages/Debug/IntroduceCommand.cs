@@ -88,7 +88,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Has a viking or one of the game's Dvergr this client runs get to know a player - a viking as it does greeting
-		/// them (see VikingSpeech.Meet), and one of the Dvergr as the first time they talk to it (see Befriend)
+		/// them (see VikingSpeech.Meet), noted on the city too when it's a city's Ambassador (see
+		/// EnvoyAmbassador.NoteKnown), and one of the Dvergr as the first time they talk to it (see Befriend)
 		/// </summary>
 		/// <param name="character">The viking or Dvergr, owned by this client</param>
 		/// <param name="playerId">The player's ID</param>
@@ -97,6 +98,11 @@ namespace VikingVillages
 			if (VikingCore.IsLivingViking(character))
 			{
 				VikingSpeech.Meet(character, playerId);
+				EnvoyLife life = character.GetComponent<EnvoyLife>();
+				if (life != null && life.IsAmbassador())
+				{
+					EnvoyAmbassador.NoteKnown(life.Host(), playerId);
+				}
 			}
 			else if (DvergrNames.IsGameDvergr(character))
 			{
@@ -106,8 +112,7 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Has one of the game's Dvergr this client runs tell a player its name, as the first time they talk to it - given
-		/// one when it has none, noting the player knows it, and on the city too when it's a city's Ambassador (see
-		/// EnvoyAmbassador.NoteKnown)
+		/// one when it has none, noting the player knows it
 		/// </summary>
 		/// <param name="dvergr">The Dvergr, owned by this client</param>
 		/// <param name="playerId">The player's ID</param>
@@ -115,11 +120,6 @@ namespace VikingVillages
 		{
 			DvergrNames.GiveName(dvergr);
 			DvergrNames.Meet(dvergr.m_nview.GetZDO(), playerId);
-			EnvoyLife life = dvergr.GetComponent<EnvoyLife>();
-			if (life != null && life.IsAmbassador())
-			{
-				EnvoyAmbassador.NoteKnown(life.Host(), playerId);
-			}
 		}
 
 		/// <summary>

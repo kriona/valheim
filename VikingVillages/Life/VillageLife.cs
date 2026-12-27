@@ -2544,6 +2544,11 @@ namespace VikingVillages
 			{
 				return(UpdateVisit(dt));
 			}
+			// One of a Dvergr envoy lives its visit through EnvoyLife, after the AI's update
+			if (OfEnvoy())
+			{
+				return(UpdateEnvoyGuest(dt));
+			}
 			// One leaving a village that was disbanded belongs to no village again, even one started where it stood
 			if (nview != null && nview.IsValid() && nview.GetZDO().GetBool(VillageFounding.LeavingKey))
 			{
@@ -3638,8 +3643,8 @@ namespace VikingVillages
 		private Village FindVillage()
 		{
 			ZDO zdo = nview.GetZDO();
-			// A stand-in for a viking out trading belongs to no village, even the one it trades with
-			if (QuestVisits.Is(zdo))
+			// A stand-in for a viking out trading and one of a Dvergr envoy belong to no village, even the one they visit
+			if (QuestVisits.Is(zdo) || Envoy.Is(zdo))
 			{
 				return(null);
 			}

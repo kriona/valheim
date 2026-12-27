@@ -58,12 +58,12 @@ namespace VikingVillages
 		/// Sends an envoy to a village - its Dvergr vikings, mage and rogues, or the Ashlands' rogues without a mage to an
 		/// Ashlands village (see Envoy.HomeIndex), spawned together outside the farm's fence out of every player's sight,
 		/// the way a newcomer comes (see VillageRespawn.ReadyToArrive), each marked as one of the envoy visiting the
-		/// village, leaving in the afternoon (see Envoy.LeaveAt). A city gets Envoy.CityRoles - each mage of a kind picked
-		/// for it, the Jarl's first one at 2 stars and the city's Ambassador, of the kind they were last time, with their
-		/// name and the players who know them (see EnvoyAmbassador) - each marked with what it does there (see
-		/// Envoy.CityTaskOf), coming from the end of the first gate's farm path, in sight or not (see EnvoyRoad), and
-		/// leaving apart from the city's other guests (see Traveler.StaggeredLeave). A Mistlands city's all come from the
-		/// Ashlands, their mages the Ashlands' own (see AshlandsMage)
+		/// village, leaving in the afternoon (see Envoy.LeaveAt). The rogues and mages are PC Dvergr, each mage of a kind
+		/// picked for it. A city gets Envoy.CityRoles - the Jarl's first mage the city's Ambassador, of the kind they were
+		/// last time, with their look, their name and the players who know them (see EnvoyAmbassador) - each marked
+		/// with what it does there (see Envoy.CityTaskOf), coming from the end of the first gate's farm path, in sight or
+		/// not (see EnvoyRoad), and leaving apart from the city's other guests (see Traveler.StaggeredLeave). A
+		/// Mistlands city's all come from the Ashlands, their mages casting every kind of magic (see PCDvergrMage)
 		/// </summary>
 		/// <param name="village">The village, run by this client</param>
 		/// <returns>False when none could come yet - with an enemy near or no spot to come from</returns>
@@ -109,14 +109,11 @@ namespace VikingVillages
 			bool city = village.IsCity();
 			int home = Envoy.HomeIndex(VillageCooking.BiomeAt(village.Farm), city);
 			bool ashlands = (home == VikingGear.IndexOf(Heightmap.Biome.AshLands));
-			// The Ashlands send mages only to a city
-			bool mages = (city || !ashlands);
 			GameObject vikingPrefab = ZNetScene.instance.GetPrefab(VikingCore.DvergrPrefabHash);
-			GameObject roguePrefab = ZNetScene.instance.GetPrefab(ashlands ? Envoy.AshlandsRoguePrefab : Envoy.RoguePrefab);
-			GameObject magePrefab = (mages ? ZNetScene.instance.GetPrefab(ashlands ? AshlandsMage.PrefabName : Envoy.MagePrefabs[Envoy.PickIndex(Envoy.MagePrefabs.Length, Random.value)]) : null);
-			if (vikingPrefab == null || roguePrefab == null || (magePrefab == null && mages))
+			GameObject dvergrPrefab = ZNetScene.instance.GetPrefab(VikingCore.PCDvergrPrefabHash);
+			if (vikingPrefab == null || dvergrPrefab == null)
 			{
-				Plugin.Log.LogWarning("A Dvergr envoy can't come to " + VillageNames.Get(village) + " - the game is missing one of its prefabs");
+				Plugin.Log.LogWarning("A Dvergr envoy can't come to " + VillageNames.Get(village) + " - one of its prefabs is missing");
 				return(false);
 			}
 			Vector3 inward = village.Middle - spot;
@@ -126,29 +123,31 @@ namespace VikingVillages
 			// A city's envoy leaves apart from its other guests, as they arrive
 			long leaveAt = Traveler.StaggeredLeave(village, (long)(Envoy.LeaveAt(ZNet.instance.GetTimeSeconds(), EnvMan.instance.m_dayLengthSec) * System.TimeSpan.TicksPerSecond));
 			List<int> roles = (city ? Envoy.CityRoles(Envoy.Vikings) : Envoy.Roles(Envoy.Vikings, ashlands));
-			string ambassadorPrefab = (city ? EnvoyAmbassador.Prefab(village, Random.value, ashlands) : "");
+			int ambassadorKind = (city ? EnvoyAmbassador.Kind(village, Random.value) : PCDvergrMage.None);
 			string ambassadorName = "";
 			for (int i = 0; i < roles.Count; i++)
 			{
-				// A city's mages are each of a kind picked for them, its Ambassador of the kind kept on the city
-				GameObject mage = ((city && roles[i] == Envoy.MageRole) ? ZNetScene.instance.GetPrefab(Envoy.CityMagePrefab(roles, i, Random.value, ambassadorPrefab, ashlands)) : magePrefab);
-				GameObject prefab = ((roles[i] == Envoy.VikingRole) ? vikingPrefab : ((roles[i] == Envoy.MageRole) ? (mage ?? magePrefab) : roguePrefab));
+				GameObject prefab = ((roles[i] == Envoy.VikingRole) ? vikingPrefab : dvergrPrefab);
 				Character member = Spawn(prefab, Near(spot, i, roles.Count), facing, village, roles[i], i, leaveAt, spot, home);
+				int kind = Envoy.MageKind(roles, i, Random.value, ambassadorKind);
+				if (member != null && kind != PCDvergrMage.None)
+				{
+					member.m_nview.GetZDO().Set(PCDvergrMage.Key, kind);
+				}
 				if (city && member != null)
 				{
 					ZDO zdo = member.m_nview.GetZDO();
 					zdo.Set(Envoy.CityTaskKey, Envoy.CityTaskOf(roles, i));
-					if (Envoy.CityTwoStar(roles, i))
+					if (Envoy.CityAmbassador(roles, i))
 					{
-						member.SetLevel(Envoy.TwoStarLevel);
 						EnvoyAmbassador.Dress(village, zdo);
-						ambassadorName = DvergrNames.Get(zdo) + " (" + Utils.GetPrefabName(member.gameObject) + ")";
+						ambassadorName = VikingNames.Get(zdo) + " (" + PCDvergrMage.GameMage(kind, ashlands) + ")";
 					}
 				}
 			}
 			Envoy.NoteVisit(village, leaveAt);
 			TestLog.Count("Events", "Dvergr Envoy");
-			Plugin.Log.LogInfo("A Dvergr envoy of " + roles.Count + " (" + roles.FindAll((int role) => role == Envoy.VikingRole).Count + " Dvergr vikings, " + ((magePrefab != null) ? magePrefab.name : "no mage") + ", " + roguePrefab.name + " rogues" + ((ambassadorName.Length > 0) ? ", Ambassador " + ambassadorName : "") + ") came to " + VillageNames.Get(village) + " at " + Coords.Of(spot));
+			Plugin.Log.LogInfo("A Dvergr envoy of " + roles.Count + " (" + roles.FindAll((int role) => role == Envoy.VikingRole).Count + " Dvergr vikings, " + roles.FindAll((int role) => role == Envoy.MageRole).Count + " mages, " + roles.FindAll((int role) => role == Envoy.RogueRole).Count + " rogues" + (ashlands ? " from the Ashlands" : "") + ((ambassadorName.Length > 0) ? ", Ambassador " + ambassadorName : "") + ") came to " + VillageNames.Get(village) + " at " + Coords.Of(spot));
 			return(true);
 		}
 

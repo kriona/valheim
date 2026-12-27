@@ -70,13 +70,17 @@ namespace Kriona.Vikings
 		}
 
 		/// <summary>
-		/// Finds the biome a new PC or NPC Dvergr is rolled for - the Ashlands for one spawned for it, or a traveler from
-		/// it, and otherwise the Mistlands (see PCDvergr.HomeOf)
+		/// Finds the biome a new PC or NPC Dvergr is rolled for - the Ashlands for one spawned for it, or a traveler or
+		/// one of an envoy from it, and otherwise the Mistlands (see PCDvergr.HomeOf)
 		/// </summary>
 		/// <returns>The biome's index</returns>
 		private int DvergrHome()
 		{
 			ZDO zdo = nview.GetZDO();
+			if (Envoy.Is(zdo))
+			{
+				return(PCDvergr.HomeOf(Envoy.HomeIndex(zdo.GetInt(Envoy.BiomeKey, -1))));
+			}
 			int mistlands = VikingGear.IndexOf(Heightmap.Biome.Mistlands);
 			int from = (Traveler.Is(zdo) ? zdo.GetInt(Traveler.OriginKey, mistlands) : VikingGear.IndexOf(WorldGenerator.instance.GetBiome(transform.position)));
 			return(PCDvergr.HomeOf(VikingSpawnCommand.BiomeFor(zdo, from)));
@@ -107,7 +111,7 @@ namespace Kriona.Vikings
 			}
 			else if (ashlands)
 			{
-				zdo.Set(DvergrRisesKey, Envoy.AshlandsRoguePrefab.GetStableHashCode());
+				zdo.Set(DvergrRisesKey, AshlandsMage.RoguePrefab.GetStableHashCode());
 			}
 			return(rolled);
 		}

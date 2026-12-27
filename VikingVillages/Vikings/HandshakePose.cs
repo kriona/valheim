@@ -441,7 +441,7 @@ namespace VikingVillages
 		/// <returns>True when it can't</returns>
 		private static bool Busy(Character who)
 		{
-			if (who.IsSwimming() || who.InAttack() || who.IsStaggering() || who.IsAttached() || DvergrSitPose.Sitting(who))
+			if (who.IsSwimming() || who.InAttack() || who.IsStaggering() || who.IsAttached())
 			{
 				return(true);
 			}

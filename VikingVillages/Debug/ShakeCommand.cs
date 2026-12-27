@@ -111,10 +111,7 @@ namespace VikingVillages
 			{
 				life.DropEverything("a handshake on command");
 			}
-			if (DvergrSitPose.SeatOf(character) != ZDOID.None)
-			{
-				DvergrSitPose.SetSeat(character, null, DvergrSitPose.DefaultLift, DvergrSitPose.DefaultBack);
-			}
+			EnvoyLife.Of(character)?.StandForShake();
 			BaseAI ai = character.GetBaseAI();
 			if (ai != null)
 			{

@@ -4,7 +4,7 @@ namespace VikingVillages
 {
 	/// <summary>
 	/// The math of bending a leg sitting on a seat so its foot rests on the floor, rather than sinking through it (see
-	/// ChairFeet) or hanging above it (see DvergrSitPose)
+	/// ChairFeet)
 	/// </summary>
 	internal static class LegPose
 	{

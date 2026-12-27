@@ -144,7 +144,7 @@ namespace VikingVillages
 		private EnvoyTalk talk;
 
 		/// <summary>
-		/// How its head moves in a talk, for a Dvergr viking
+		/// How its head moves in a talk
 		/// </summary>
 		private VikingPoses.TalkMode talkMode = VikingPoses.TalkMode.None;
 
@@ -178,8 +178,7 @@ namespace VikingVillages
 		public float ArrivedAt { get; private set; } = -1f;
 
 		/// <summary>
-		/// Puts a life on one of an envoy, when it hasn't one yet, and on one of its Dvergr what lets a player talk to it
-		/// (see DvergrTalk)
+		/// Puts a life on one of an envoy, when it hasn't one yet
 		/// </summary>
 		/// <param name="instance">The creature's game object</param>
 		public static void Attach(GameObject instance)
@@ -188,7 +187,6 @@ namespace VikingVillages
 			{
 				instance.AddComponent<EnvoyLife>();
 			}
-			DvergrTalk.Attach(instance);
 		}
 
 		/// <summary>
@@ -268,12 +266,12 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Checks whether it's one of the Ashlands' Dvergr, rather than the Mistlands' or a Dvergr viking (see
-		/// DvergrNames.IsAshlandsPrefab)
+		/// PCDvergr.IsAshlands)
 		/// </summary>
 		/// <returns>True when it is</returns>
 		private bool IsAshlandsDvergr()
 		{
-			return(DvergrNames.IsAshlandsPrefab(Utils.GetPrefabName(gameObject)));
+			return(VikingCore.IsVillageDvergr(character) && PCDvergr.IsAshlands(Zdo()));
 		}
 
 		/// <summary>
@@ -370,14 +368,14 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Checks whether it opens and walks through doors the way PC vikings do (see VikingDoors), on its owner - one of
-		/// the game's Dvergr of an envoy visiting a city, which goes into the city's buildings: the Jarl's house, the
-		/// Merchant's shop and the others. Its Dvergr vikings walk through them as vikings
+		/// Checks whether its life steers it through doors (see VikingDoors), on its owner - a rogue or mage of an envoy
+		/// visiting a city, which goes into the city's buildings: the Jarl's house, the Merchant's shop and the others.
+		/// Its Dvergr vikings' own AI walks them through doors
 		/// </summary>
 		/// <returns>True when it does</returns>
 		public bool UsesDoors()
 		{
-			if (character == null || character is LivingVikingBody || character.m_flying || nview == null || !nview.IsValid() || !nview.IsOwner())
+			if (character == null || VikingCore.IsDvergrViking(character) || nview == null || !nview.IsValid() || !nview.IsOwner())
 			{
 				return(false);
 			}
@@ -434,7 +432,7 @@ namespace VikingVillages
 			{
 				return(false);
 			}
-			return(doing == Doing.Idle || doing == Doing.Spot || doing == Doing.Stroll || doing == Doing.Choose || (doing == Doing.TavernSit && inTavernChair));
+			return(doing == Doing.Idle || doing == Doing.Spot || doing == Doing.Stroll || doing == Doing.Choose || (doing == Doing.TavernSit && seated));
 		}
 
 		/// <summary>
@@ -573,6 +571,7 @@ namespace VikingVillages
 				}
 				return;
 			}
+			UpdateChat();
 			// Each part is timed for the test log, so a slow update says which part it was
 			long part = PerfLog.Start();
 			// Through a raid on a village it goes after the raiders, as the village's vikings do
@@ -1097,8 +1096,8 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Walks up to the animal and pets it, a Dvergr viking reaching out the way a player does, with the hearts the
-		/// game shows, then stands a moment
+		/// Walks up to the animal and pets it, reaching out the way a player does, with the hearts the game shows, then
+		/// stands a moment
 		/// </summary>
 		/// <param name="dt">Seconds since the last update</param>
 		private void RunPet(float dt)
@@ -1164,8 +1163,7 @@ namespace VikingVillages
 				SetDoing(Doing.Choose);
 				return;
 			}
-			// In a talk between a wandering trader's two Dvergr, the other of them is its partner
-			Character other = ((talk.Villager == character) ? talk.Envoy : talk.Villager);
+			Character other = talk.Villager;
 			if (!talk.Met)
 			{
 				if (talk.Leader() == character)
@@ -1321,7 +1319,7 @@ namespace VikingVillages
 			string line = ((lines != null) ? EnvoySpeech.Pick(lines, WithJarl(EnvoySpeech.Values("", VillageNames.Get(village), "", "", FromAshlands()))) : null);
 			if (!string.IsNullOrEmpty(line))
 			{
-				VikingSpeech.Say(character, line, VikingSpeech.TalkTime, VikingSpeech.TalkCull);
+				Say(line, VikingSpeech.TalkTime);
 			}
 		}
 
@@ -1356,7 +1354,7 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Sets how a Dvergr viking's head moves as it talks, when it has changed
+		/// Sets how its head moves as it talks, when it has changed
 		/// </summary>
 		/// <param name="next">Speaking, listening or neither</param>
 		private void SetTalkMode(VikingPoses.TalkMode next)
@@ -1364,21 +1362,18 @@ namespace VikingVillages
 			if (next != talkMode)
 			{
 				talkMode = next;
-				if (VikingCore.IsLivingViking(character))
-				{
-					VikingPoses.SetTalk(character, talkMode);
-				}
+				VikingPoses.SetTalk(character, talkMode);
 			}
 		}
 
 		/// <summary>
 		/// Names it for the log
 		/// </summary>
-		/// <returns>Its prefab and name, like "VikingDvergr Ragna of the Dvergr envoy" or "DvergerMageIce Brokkr of the
-		/// Dvergr envoy" once one of the Dvergr has a name</returns>
+		/// <returns>Its prefab and name, like "DvergrViking Ragna of the Dvergr envoy" or "PCDvergr Brokkr of the Dvergr
+		/// envoy"</returns>
 		public string LogName()
 		{
-			string name = ((character != null && VikingCore.IsLivingViking(character)) ? VikingNames.Get(character) : DvergrNames.Get(Zdo()));
+			string name = ((character != null) ? VikingNames.Get(character) : "");
 			return(((character != null) ? Utils.GetPrefabName(character.gameObject) : "?") + ((name.Length > 0) ? " " + name : "") + " of the Dvergr envoy");
 		}
 

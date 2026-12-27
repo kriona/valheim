@@ -4,7 +4,7 @@ namespace VikingVillages
 {
 	/// <summary>
 	/// The math of bending an arm to reach a point, for the poses that move a hand somewhere the animator didn't put it
-	/// (see DvergrSitPose)
+	/// (see ShakeArm)
 	/// </summary>
 	internal static class ArmPose
 	{

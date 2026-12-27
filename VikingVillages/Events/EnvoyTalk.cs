@@ -204,7 +204,7 @@ namespace VikingVillages
 			Character speaker = Speaker();
 			Character listener = ((speaker == Envoy) ? Villager : Envoy);
 			string listenerName = (VikingCore.IsLivingViking(listener) ? VikingNames.CallName(listener) : "");
-			VikingSpeech.Chatter(speaker, EnvoySpeech.Address(Lines[Said], listenerName), VikingSpeech.TalkTime);
+			VillageDvergrSpeech.Chatter(speaker, EnvoySpeech.Address(Lines[Said], listenerName));
 			if (VikingCore.IsLivingViking(speaker) && Random.value < 0.3f)
 			{
 				VikingPoses.Gesture(speaker);

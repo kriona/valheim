@@ -464,7 +464,8 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Answers a player talking to the viking (see RPC_Talk)
+		/// Answers a player talking to the viking (see RPC_Talk) - one of a Dvergr envoy about its visit (see
+		/// EnvoyLife.AnswerPlayer)
 		/// </summary>
 		/// <param name="playerId">The player's ZDO</param>
 		private void AnswerTalk(ZDOID playerId)
@@ -477,6 +478,11 @@ namespace VikingVillages
 			Player player = ((found != null) ? found.GetComponent<Player>() : null);
 			if (!CanTalkTo(player))
 			{
+				return;
+			}
+			if (OfEnvoy())
+			{
+				EnvoyDay()?.AnswerPlayer(player);
 				return;
 			}
 			nextAnswer = Time.time + TalkAnswerInterval;

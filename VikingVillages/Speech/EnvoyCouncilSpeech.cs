@@ -226,21 +226,21 @@ namespace VikingVillages
 		};
 
 		/// <summary>
-		/// Gets the mark of an Ambassador's kind of mage from its prefab
+		/// Gets the mark of an Ambassador's kind of mage
 		/// </summary>
-		/// <param name="prefab">The Ambassador's prefab name</param>
-		/// <returns>The mark, or "" for a prefab that's none of the three</returns>
-		internal static string MageMarkOf(string prefab)
+		/// <param name="kind">The kind (see PCDvergrMage.MistlandsKind)</param>
+		/// <returns>The mark, or "" for none of the three</returns>
+		internal static string MageMarkOf(int kind)
 		{
-			if (prefab == EnvoyAmbassador.Prefabs[0])
+			if (kind == PCDvergrMage.Fire)
 			{
 				return(FireMageMark);
 			}
-			else if (prefab == EnvoyAmbassador.Prefabs[1])
+			else if (kind == PCDvergrMage.Ice)
 			{
 				return(IceMageMark);
 			}
-			else if (prefab == EnvoyAmbassador.Prefabs[2])
+			else if (kind == PCDvergrMage.Support)
 			{
 				return(SupportMageMark);
 			}

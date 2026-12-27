@@ -37,11 +37,6 @@ namespace VikingVillages
 		private const float RaidWallKeep = 0.75f;
 
 		/// <summary>
-		/// The support mage's prefab, which holds the gate rather than going up on the walls
-		/// </summary>
-		private const string SupportMagePrefab = "DvergerMageSupport";
-
-		/// <summary>
 		/// Its place through a raid, whether it's up on the walls, what it is for the log, and until when it keeps it
 		/// </summary>
 		private Vector3 raidPost;
@@ -158,7 +153,7 @@ namespace VikingVillages
 			float level = village.Zdo.GetFloat(CityAnchor.LevelKey, anchor.y);
 			Vector2 toward = new Vector2(raid.x - anchor.x, raid.z - anchor.z);
 			int hash = nview.GetZDO().m_uid.GetHashCode();
-			bool support = (Utils.GetPrefabName(gameObject) == SupportMagePrefab);
+			bool support = (PCDvergrMage.MistlandsKind(Zdo()) == PCDvergrMage.Support);
 			CityRaid.EnvoyPlace place = CityRaid.PlaceOfEnvoy(support, VillageRaids.WithFliers(village));
 			raidPostUntil = Time.time + Random.Range(RaidPostMin, RaidPostMax);
 			raidOnWalls = false;

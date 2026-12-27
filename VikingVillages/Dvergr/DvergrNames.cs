@@ -119,7 +119,7 @@ namespace VikingVillages
 		/// <returns>True when it is</returns>
 		internal static bool IsAshlandsPrefab(string prefab)
 		{
-			return(prefab == Envoy.AshlandsRoguePrefab || prefab == AshlandsMage.PrefabName);
+			return(prefab == AshlandsMage.RoguePrefab || prefab == AshlandsMage.PrefabName);
 		}
 
 		/// <summary>

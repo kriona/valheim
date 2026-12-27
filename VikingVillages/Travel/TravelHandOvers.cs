@@ -171,8 +171,9 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Lists the GUIDs of the PC and NPC vikings in the world, leaving out those being taken out of it this moment and
-		/// the stand-ins for vikings out trading, which carry the GUIDs of the vikings they stand in for (see QuestVisits)
+		/// Lists the GUIDs of the PC and NPC vikings in the world, leaving out those being taken out of it this moment, a
+		/// Dvergr envoy's and the stand-ins for vikings out trading, which carry the GUIDs of the vikings they stand in
+		/// for (see QuestVisits)
 		/// </summary>
 		/// <returns>The GUIDs</returns>
 		private static HashSet<string> InWorld()
@@ -182,7 +183,7 @@ namespace VikingVillages
 			foreach (ZDO zdo in ZDOMan.instance.m_objectsByID.Values)
 			{
 				int prefab = zdo.GetPrefab();
-				if (VikingCore.IsPlayerLikePrefab(prefab) && !going.Contains(zdo.m_uid) && !QuestVisits.Is(zdo))
+				if (VikingCore.IsPlayerLikePrefab(prefab) && !going.Contains(zdo.m_uid) && !QuestVisits.Is(zdo) && !Envoy.Is(zdo))
 				{
 					found.Add(VikingIdentity.Get(zdo));
 				}

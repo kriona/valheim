@@ -440,7 +440,7 @@ namespace VikingVillages
 		/// <summary>
 		/// Picks the lines a traveler says and is talked about with - a viking's (see Lines), or a Dvergr's (see
 		/// DvergrTravelerSpeech), which comes by the road whatever it visits. One of the Ashlands' Dvergr says its own (see
-		/// EnvoyLife.TravelerLines), but is talked about with the same lines
+		/// AshlandsDvergrSpeech), but is talked about with the same lines
 		/// </summary>
 		/// <param name="city">Whether it's visiting a city</param>
 		/// <param name="portal">Whether it came through the city's portal hub</param>

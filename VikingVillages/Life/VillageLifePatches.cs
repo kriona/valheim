@@ -468,8 +468,8 @@ namespace VikingVillages
 	}
 
 	/// <summary>
-	/// Holds a PC viking still on the bed or chair it's on, or a Dvergr viking of an envoy on its tavern chair, after
-	/// the game's motion update, which turns its gravity back on
+	/// Holds a PC viking still on the bed or chair it's on, or one of a Dvergr envoy on its chair, after the
+	/// game's motion update, which turns its gravity back on
 	/// </summary>
 	[HarmonyPatch(typeof(Character), nameof(Character.UpdateMotion))]
 	public static class VillageSeatHoldPatch
@@ -488,7 +488,7 @@ namespace VikingVillages
 			{
 				life.AfterMotion();
 			}
-			else if (__instance.TryGetComponent(out EnvoyLife envoy))
+			if (EnvoyLife.All.Count > 0 && __instance.TryGetComponent(out EnvoyLife envoy))
 			{
 				envoy.AfterMotion();
 			}

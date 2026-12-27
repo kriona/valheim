@@ -89,10 +89,9 @@ namespace VikingVillages.Tests
 			Assert.Same(AshlandsDvergrSpeech.EnvoyTalks, AshlandsDvergrSpeech.For(EnvoySpeech.DvergrTalks, true));
 			Assert.Same(EnvoySpeech.DvergrTalks, AshlandsDvergrSpeech.For(EnvoySpeech.DvergrTalks, false));
 			Assert.Same(EnvoySpeech.VikingGiftTalks, AshlandsDvergrSpeech.For(EnvoySpeech.VikingGiftTalks, true));
-			Assert.True(DvergrNames.IsAshlandsPrefab(Envoy.AshlandsRoguePrefab));
+			Assert.True(DvergrNames.IsAshlandsPrefab(AshlandsMage.RoguePrefab));
 			Assert.True(DvergrNames.IsAshlandsPrefab(AshlandsMage.PrefabName));
-			Assert.False(DvergrNames.IsAshlandsPrefab(Envoy.RoguePrefab));
-			Assert.All(EnvoyAmbassador.Prefabs, (string prefab) => Assert.False(DvergrNames.IsAshlandsPrefab(prefab)));
+			Assert.All(new[] { "Dverger", PCDvergrMage.FireMage, PCDvergrMage.IceMage, PCDvergrMage.SupportMage }, (string prefab) => Assert.False(DvergrNames.IsAshlandsPrefab(prefab)));
 		}
 
 		/// <summary>
