@@ -56,6 +56,12 @@ What test runs show that's been looked into and isn't a bug. Triage leaves these
 - **Why it's fine:** a group that's done stands where it left the village and waits there until the village is loaded and owned by a client, then walks in (VillageTravel.Deliver; LOGIC.md's Arriving). The spot is the village's exit, so it's home, not still on the road. The village waits for it too, giving up only once it has been run here for 2 minutes (QuestRules.GiveUpOnQuest)
 - **An issue when:** the group's own village is loaded - a player in it, or it's the run's village - and the group still doesn't walk in, or the village writes "never came back" for a group that then arrives
 
+## A quest held at home by an idle enemy outside the village
+
+- **Looks like:** `Quest:` lines where a quest `is held at home as it sets out`, `doesn't set out yet` or isn't picked, for an enemy up to 30m past the village's edge and "after no one", often a Deathsquito or a Greydwarf - then `sets out again after` some seconds, and is held again as the enemy drifts back
+- **Why it's fine:** an enemy within 30m holds a village's quests, one after no one for 10 minutes at most (`QuestHold`, QUESTS.md). Whether an idle one should hold them only from within 10m is a change of rule, left to the user in triage-50.md
+- **An issue when:** the same idle enemy holds quests for more than 10 minutes in all, a quest is held with no enemy in the lines around then, or a village goes days without a quest getting away for this
+
 ## Sparring stopped because the viking is wounded
 
 - **Looks like:** `Training:` lines ending "stops sparring because it's wounded, after 14 swings of 14 tried", often with a heavy weapon like the Stagbreaker, and `piece_TrainingDummy` near the top of the totals' `Damage taken by vikings` - about 200 in a long run
