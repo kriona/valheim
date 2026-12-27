@@ -503,6 +503,17 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Finds the point the viking's reach is checked to when it swings its hammer at a point - the point itself, or the
+		/// ground's surface over it when it's buried, like the base of a stake wall (see OutOfGround)
+		/// </summary>
+		/// <param name="point">The point</param>
+		/// <returns>The point its reach is checked to</returns>
+		private static Vector3 SwingPoint(Vector3 point)
+		{
+			return((ZoneSystem.instance != null) ? OutOfGround(point, ZoneSystem.instance.GetGroundHeight(point)) : point);
+		}
+
+		/// <summary>
 		/// Works out where the viking's eyes would be standing at a spot - as high above it as they are above its feet now
 		/// </summary>
 		/// <param name="spot">The spot</param>
@@ -907,6 +918,19 @@ namespace VikingVillages
 		internal static bool ClearToPoint(float firstHit, float toPoint)
 		{
 			return(firstHit >= toPoint - PointReachSlack);
+		}
+
+		/// <summary>
+		/// Raises a buried point to the ground's surface. On a slope, a ray to a buried point can meet the ground more than
+		/// PointReachSlack short of it, even from right beside it
+		/// </summary>
+		/// <param name="point">The point</param>
+		/// <param name="ground">The height of the ground there</param>
+		/// <returns>The point on the surface, or the point itself when it isn't buried</returns>
+		internal static Vector3 OutOfGround(Vector3 point, float ground)
+		{
+			point.y = Mathf.Max(point.y, ground);
+			return(point);
 		}
 
 		/// <summary>

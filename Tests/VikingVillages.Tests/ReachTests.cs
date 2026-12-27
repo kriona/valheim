@@ -165,6 +165,43 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that a buried point is raised to the ground's surface, and one on the ground or above it left as it is
+		/// </summary>
+		/// <param name="height">The point's height, in meters</param>
+		/// <param name="ground">The ground's height there, in meters</param>
+		/// <param name="expected">The height of the point the reach is checked to, in meters</param>
+		[Theory]
+		[InlineData(61.8f, 62.18f, 62.18f)]
+		[InlineData(62f, 62f, 62f)]
+		[InlineData(65f, 62f, 65f)]
+		public void BuriedPointIsRaisedToTheGround(float height, float ground, float expected)
+		{
+			Vector3 raised = VillageLife.OutOfGround(new Vector3(3f, height, 4f), ground);
+			Assert.Equal(new Vector3(3f, expected, 4f), raised);
+		}
+
+		/// <summary>
+		/// Checks that a viking uphill of a stake wall's base 0.38m under a slope is blocked by the ground on the way to the
+		/// base itself, and reaches the ground's surface over it
+		/// </summary>
+		[Fact]
+		public void BuriedBaseOnASlopeIsReachedAtTheSurface()
+		{
+			Vector3 eye = new Vector3(2.19f, 64.9f, 0f);
+			Vector3 wallBase = new Vector3(0f, 61.8f, 0f);
+			float ground = 62.18f;
+			float slope = 0.42f;
+			// How far along the ray to the base it meets the sloping ground, from how high each end is over the slope
+			float eyeOver = eye.y - (ground + slope * eye.x);
+			float baseUnder = ground - wallBase.y;
+			float toBase = Vector3.Distance(eye, wallBase);
+			float hit = toBase * eyeOver / (eyeOver + baseUnder);
+			Assert.False(VillageLife.ClearToPoint(hit, toBase));
+			float toSurface = Vector3.Distance(eye, VillageLife.OutOfGround(wallBase, ground));
+			Assert.True(VillageLife.ClearToPoint(toSurface, toSurface));
+		}
+
+		/// <summary>
 		/// Checks that a ray to a point on a thing, like the far side of a thick piece to repair, reaches it when the
 		/// thing's own near face is the first hit, however far short of the point that is
 		/// </summary>

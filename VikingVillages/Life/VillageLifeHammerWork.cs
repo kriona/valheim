@@ -173,7 +173,8 @@ namespace VikingVillages
 			/// there, setting moveFailed, when something stands between it and the piece at the spot (see MissedReach) -
 			/// found before it sets out when the piece is beyond HammerWalkReach of the eyes it would have there (see
 			/// SeenAhead) - or when it's swimming there and may not swing a tool in water (see WaterTools). Each time it gets
-			/// nearer the spot than it has been (see HammerHeadway), its time to get there starts over (see OutOfTime)
+			/// nearer the spot than it has been (see HammerHeadway), its time to get there starts over (see OutOfTime). Its
+			/// reach to a buried part of the piece is checked to the ground over it (see SwingPoint)
 			/// </summary>
 			/// <param name="dt">Seconds since the AI's last update</param>
 			/// <param name="point">The part of the piece it works on</param>
@@ -183,6 +184,10 @@ namespace VikingVillages
 			/// <returns>True once the last swing's hammer has landed</returns>
 			public bool Tick(float dt, Vector3 point, Vector3 stand, GameObject thing = null)
 			{
+				if (swings == 0 && !fromHere)
+				{
+					point = SwingPoint(point);
+				}
 				if (swings == 0 && !fromHere && !life.ReachesPoint(point, thing))
 				{
 					// The ray from the spot meets the same things however many times the walk is made, so a piece it wouldn't
@@ -433,11 +438,11 @@ namespace VikingVillages
 			{
 				if (seenAhead)
 				{
-					ClearRayFrom(EyesAt(stand), aim, piece.gameObject);
+					ClearRayFrom(EyesAt(stand), SwingPoint(aim), piece.gameObject);
 				}
 				else
 				{
-					ClearRayTo(aim, piece.gameObject);
+					ClearRayTo(SwingPoint(aim), piece.gameObject);
 				}
 				spots = "aiming at " + Coords.Of(aim, "F1") + ", " + Utils.DistanceXZ(aim, transform.position).ToString("F1") + "m off, " + DescribeReach() + ", from " + Coords.Of(stand, "F1") + (onMesh ? " on the navmesh" : " off the navmesh") + ", " + Utils.DistanceXZ(stand, transform.position).ToString("F1") + "m off, " + HammerPathNote(stand);
 			}
