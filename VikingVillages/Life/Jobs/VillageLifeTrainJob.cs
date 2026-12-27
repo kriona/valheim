@@ -573,10 +573,12 @@ namespace VikingVillages
 			private float nextTalk;
 
 			/// <summary>
-			/// How many swings or shots it tried and how many started, and why it stopped, for the log
+			/// How many swings or shots it tried and how many started, its Dodge skill's level as it started sparring, and
+			/// why it stopped, for the log
 			/// </summary>
 			private int tried;
 			private int swung;
+			private float dodgeBefore;
 			private string stopped;
 
 			/// <summary>
@@ -886,6 +888,7 @@ namespace VikingVillages
 				nextTalk = Time.time + Random.Range(DummyTrainingSpeech.TalkGapMin / 2f, DummyTrainingSpeech.TalkGapMax);
 				life.sparring = dummy;
 				life.sparringBow = bow;
+				dodgeBefore = DodgeLevel();
 				if (bow)
 				{
 					VillageTraining.NoteArcher(life.humanoid, true);
@@ -992,6 +995,15 @@ namespace VikingVillages
 			}
 
 			/// <summary>
+			/// Gets the viking's Dodge skill's level, with how far it has come toward the next, for the log
+			/// </summary>
+			/// <returns>The level, or 0 for a viking with no skills</returns>
+			private float DodgeLevel()
+			{
+				return((life.viking != null) ? Mathf.Max(0f, life.viking.ExactSkillLevel(Skills.SkillType.Dodge)) : 0f);
+			}
+
+			/// <summary>
 			/// Names the weapon the viking holds, for the log
 			/// </summary>
 			/// <returns>The weapon's prefab name, or "nothing"</returns>
@@ -1093,7 +1105,7 @@ namespace VikingVillages
 				}
 				if (until >= 0f)
 				{
-					Plugin.Log.LogInfo("Training: " + life.LogName() + " stops sparring because " + stopped + ", after " + swung + (bow ? " shots" : " swings") + " of " + tried + " tried, wielding " + Wielding());
+					Plugin.Log.LogInfo("Training: " + life.LogName() + " stops sparring because " + stopped + ", after " + swung + (bow ? " shots" : " swings") + " of " + tried + " tried, wielding " + Wielding() + ", Dodge " + dodgeBefore.ToString("F2") + " -> " + DodgeLevel().ToString("F2"));
 					if (both)
 					{
 						life.trainBowNext = !bow;

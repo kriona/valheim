@@ -31,9 +31,10 @@ namespace VikingVillages
 		private const float SettleTime = 1.2f;
 
 		/// <summary>
-		/// The test log's list of how the attacks worth a roll went, by enemy
+		/// The test log's lists of how the attacks worth a roll went, by enemy and by the viking's Dodge skill
 		/// </summary>
 		private const string LogList = "Attacks on Vikings worth a roll, by enemy and how it went";
+		private const string SkillLogList = "Attacks on Vikings worth a roll, by Dodge skill and how it went";
 
 		/// <summary>
 		/// The creatures attacking anyone now, looked up once for every viking, and when, in Time.time seconds
@@ -72,7 +73,7 @@ namespace VikingVillages
 
 		/// <summary>
 		/// For the test log, whose attack the viking last rolled for, or null once it's counted, when it rolled, in
-		/// Time.time seconds, and whether a hit landed on it since - a training dummy's isn't noted (see FightLog)
+		/// Time.time seconds, and whether a hit landed on it since (see FightLog.NoteRollHit)
 		/// </summary>
 		private string rolledFor;
 		private float rolledAt;
@@ -398,7 +399,7 @@ namespace VikingVillages
 			{
 				if (now > landsAt)
 				{
-					Count(enemy, "couldn't roll - " + why);
+					Count(enemy, "couldn't roll", why);
 					plan = null;
 				}
 				return;
@@ -408,7 +409,7 @@ namespace VikingVillages
 			Vector3[] ways = DodgeRules.Ways(attacker.transform.position - body.transform.position, away, Random.value < 0.5f);
 			if (!RollGround.Find(body, ways, out Vector3 heading, out why))
 			{
-				Count(enemy, "nowhere safe to roll - " + why);
+				Count(enemy, "nowhere safe to roll", why);
 				return;
 			}
 			if (body.Roll.Start(heading))
@@ -420,16 +421,21 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Counts how an attack worth a roll went, for the test log
+		/// Counts how an attack worth a roll went, for the test log - by enemy, and by the viking's Dodge skill with
+		/// training apart from fights
 		/// </summary>
 		/// <param name="enemy">Whose attack it was</param>
 		/// <param name="how">How it went</param>
-		private static void Count(string enemy, string how)
+		/// <param name="why">Why, which only the list by enemy says, or null when there's nothing to add</param>
+		private void Count(string enemy, string how, string why = null)
 		{
-			if (TestLog.On)
+			if (!TestLog.On)
 			{
-				TestLog.Count(LogList, enemy + " - " + how);
+				return;
 			}
+			TestLog.Count(LogList, enemy + " - " + how + ((why != null) ? " - " + why : ""));
+			string against = ((enemy == VillageTraining.DummyPrefab) ? "training" : "enemies");
+			TestLog.Count(SkillLogList, against + ", " + DodgeRules.LevelBand(body.Core().SkillLevel(Skills.SkillType.Dodge)) + " - " + how);
 		}
 	}
 }

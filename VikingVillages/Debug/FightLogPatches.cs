@@ -69,13 +69,18 @@ namespace VikingVillages
 	public static class FightLogHitPatch
 	{
 		/// <summary>
-		/// Checks whether the hit counts (see FightLog.HitComes)
+		/// Notes a hit that a roll didn't get a Viking clear of (see FightLog.NoteRollHit), and checks whether the hit
+		/// counts toward the fights (see FightLog.HitComes)
 		/// </summary>
 		/// <param name="__instance">The creature hit</param>
 		/// <param name="hit">The hit</param>
 		/// <param name="__state">Set to whether it does</param>
 		private static void Prefix(Character __instance, HitData hit, out bool __state)
 		{
+			if (TestLog.On)
+			{
+				FightLog.NoteRollHit(__instance, hit);
+			}
 			__state = (TestLog.On && FightLog.HitComes(__instance, hit));
 		}
 

@@ -93,6 +93,23 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that the totals group Dodge levels by tens, with the top level among the last
+		/// </summary>
+		/// <param name="level">The level</param>
+		/// <param name="expected">The levels it's counted among</param>
+		[Theory]
+		[InlineData(0f, "Dodge 0-9")]
+		[InlineData(9.9f, "Dodge 0-9")]
+		[InlineData(10f, "Dodge 10-19")]
+		[InlineData(89f, "Dodge 80-89")]
+		[InlineData(90f, "Dodge 90-100")]
+		[InlineData(100f, "Dodge 90-100")]
+		public void GroupsDodgeLevelsByTens(float level, string expected)
+		{
+			Assert.Equal(expected, DodgeRules.LevelBand(level));
+		}
+
+		/// <summary>
 		/// Checks that a viking swings on while its roll is a way off, and at a staggering enemy
 		/// </summary>
 		[Fact]

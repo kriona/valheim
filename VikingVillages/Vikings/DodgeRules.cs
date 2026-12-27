@@ -137,6 +137,17 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Names the ten levels a Dodge skill's level is among, for the test log's totals
+		/// </summary>
+		/// <param name="level">The level, from 0 to 100</param>
+		/// <returns>The levels, like "Dodge 10-19" - the top level counts among the last ten</returns>
+		internal static string LevelBand(float level)
+		{
+			int from = Mathf.Clamp(Mathf.FloorToInt(level / 10f), 0, 9) * 10;
+			return("Dodge " + from + "-" + ((from == 90) ? 100 : from + 9));
+		}
+
+		/// <summary>
 		/// Checks whether a viking holds back its next swing for a roll it's about to make, except at a staggering enemy
 		/// </summary>
 		/// <param name="untilRoll">How long until the roll, in seconds</param>

@@ -282,6 +282,29 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Tells a Viking's dodging that a hit from an enemy or a training dummy is about to land on them, blocked or not,
+		/// on the client running them (see VikingDodge.NoteHit) - one they roll clear of doesn't
+		/// </summary>
+		/// <param name="victim">The creature hit</param>
+		/// <param name="hit">The hit</param>
+		public static void NoteRollHit(Character victim, HitData hit)
+		{
+			if (!(victim is LivingVikingBody body) || body.m_nview == null || !body.m_nview.IsValid() || !body.m_nview.IsOwner() || body.IsDead())
+			{
+				return;
+			}
+			if (hit.GetTotalDamage() <= 0f || (hit.m_dodgeable && body.IsDodgeInvincible()))
+			{
+				return;
+			}
+			Character attacker = hit.GetAttacker();
+			if (attacker != null && !VikingCore.IsLivingViking(attacker))
+			{
+				body.Dodge.NoteHit();
+			}
+		}
+
+		/// <summary>
 		/// Checks whether a hit about to reach a creature counts - on the client running it, while it's alive and not
 		/// dodging, between a Viking and an enemy - and forgets the last block when it does, noting what a Viking's shield
 		/// is up to instead. It's checked before the hit, since a creature it kills can't be asked about after and one it
@@ -369,10 +392,6 @@ namespace VikingVillages
 		{
 			FightTally.Ending ending = ((blocker == victim) ? blocked : FightTally.Ending.Hit);
 			blocker = null;
-			if (victim is LivingVikingBody body)
-			{
-				body.Dodge.NoteHit();
-			}
 			Humanoid attacker = hit.GetAttacker() as Humanoid;
 			if (shielded)
 			{
