@@ -3,8 +3,8 @@ using UnityEngine;
 namespace VikingVillages
 {
 	/// <summary>
-	/// Whoever pulls a cart through VillageLife.CartPull - a viking of a village, or one of the game's Dvergr guarding a
-	/// wandering trader (see EnvoyLife) - walking with it and reaching out to hook it up
+	/// Whoever pulls a cart through VillageLife.CartPull - a viking of a village, or a wandering trader's guard - walking
+	/// with it and reaching out to hook it up
 	/// </summary>
 	internal interface ICartPuller
 	{

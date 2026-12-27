@@ -43,12 +43,16 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Picks what a Dvergr traveler says when a player they know talks to them - by day, what they muse about the
-		/// village or city as well as their answers
+		/// village or city as well as their answers - or one of a trader's party (see DvergrPartyAnswer)
 		/// </summary>
 		/// <param name="player">The player</param>
 		/// <returns>The line, or null for anyone else or when none fits</returns>
 		private string DvergrGuestAnswer(Player player)
 		{
+			if (DvergrOfParty())
+			{
+				return(DvergrPartyAnswer(player));
+			}
 			if (!DvergrGuest())
 			{
 				return(null);
@@ -63,12 +67,17 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Picks how a Dvergr traveler greets a player they've never met, before giving their name
+		/// Picks how a Dvergr traveler, or one of a trader's party, greets a player they've never met, before giving their
+		/// name
 		/// </summary>
 		/// <param name="player">The player</param>
 		/// <returns>The line, or null for anyone else</returns>
 		private string DvergrGuestGreeting(Player player)
 		{
+			if (DvergrOfParty())
+			{
+				return(MerchantSpeech.Pick(PartyLines(IsMerchant() ? DvergrMerchantSpeech.MerchantGreets : DvergrMerchantSpeech.GuardGreets), MerchantValues(player.GetPlayerName())));
+			}
 			return(DvergrGuest() ? TravelerSpeech.Pick(AshlandsDvergrSpeech.For(DvergrTravelerSpeech.Greets, IsAshlandsDvergr()), TravelerValues(player.GetPlayerName())) : null);
 		}
 
@@ -78,7 +87,7 @@ namespace VikingVillages
 		/// <returns>The line, or null when none fits</returns>
 		private string GateShout()
 		{
-			if (DvergrGuest() && !headingOut)
+			if (IsDvergr() && IsTraveler() && !headingOut)
 			{
 				bool ashlands = IsAshlandsDvergr();
 				return(EnvoySpeech.Pick(AshlandsDvergrSpeech.For(EnvoySpeech.DvergrGateCalls, ashlands), EnvoySpeech.Values("", VillageNames.Get(village), "", "", ashlands)));

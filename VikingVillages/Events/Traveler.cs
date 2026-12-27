@@ -62,11 +62,9 @@ namespace VikingVillages
 		public static readonly int VisitorDvergrKey = "kriona.VikingVillages.visitorDvergr".GetStableHashCode();
 
 		/// <summary>
-		/// How likely a traveler from the Mistlands or the Ashlands is to be a PC Dvergr of that biome rather than a viking,
-		/// and how likely a trader's Dvergr guard from the Mistlands is to be a mage rather than a rogue
+		/// How likely a traveler from the Mistlands or the Ashlands is to be a PC Dvergr of that biome rather than a viking
 		/// </summary>
 		internal const float DvergrChance = 0.2f;
-		internal const float DvergrMageChance = 0.5f;
 
 		/// <summary>
 		/// On a traveler that came to a city through its portal hub, the spot in front of the portal it came out of and
@@ -272,14 +270,13 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Checks whether a traveler is a Dvergr rather than a viking - a PC Dvergr, or one of the game's Dvergr of a
-		/// wandering trader's party, who are marked as one of a Dvergr envoy too
+		/// Checks whether a traveler is a PC or NPC Dvergr rather than a viking
 		/// </summary>
 		/// <param name="zdo">The creature's ZDO, or null</param>
 		/// <returns>True when it is</returns>
 		public static bool IsDvergr(ZDO zdo)
 		{
-			return(Is(zdo) && (PCDvergr.Is(zdo) || Envoy.Is(zdo)));
+			return(Is(zdo) && PCDvergr.Is(zdo));
 		}
 
 		/// <summary>
@@ -302,37 +299,6 @@ namespace VikingVillages
 		internal static bool DvergrComes(int origin, float roll)
 		{
 			return(DvergrHome(origin) && roll < DvergrChance);
-		}
-
-		/// <summary>
-		/// Picks the prefab of a wandering trader's Dvergr guard - from the Ashlands, their rogue, and from the Mistlands a rogue
-		/// or, DvergrMageChance of the time, a mage of a kind picked from Envoy.MagePrefabs, each as likely
-		/// </summary>
-		/// <param name="origin">The biome it comes from, by its index in VikingGear's tables</param>
-		/// <param name="mageRoll">A random number from 0 to 1, for whether it's a mage</param>
-		/// <param name="kindRoll">A random number from 0 to 1, for the kind of mage</param>
-		/// <returns>The prefab's name</returns>
-		internal static string DvergrPrefab(int origin, float mageRoll, float kindRoll)
-		{
-			if (origin == VikingGear.IndexOf(Heightmap.Biome.AshLands))
-			{
-				return(Envoy.AshlandsRoguePrefab);
-			}
-			if (mageRoll < DvergrMageChance)
-			{
-				return(Envoy.MagePrefabs[Envoy.PickIndex(Envoy.MagePrefabs.Length, kindRoll)]);
-			}
-			return(Envoy.RoguePrefab);
-		}
-
-		/// <summary>
-		/// Gets a traveler's name - a viking's, or a Dvergr's (see DvergrNames)
-		/// </summary>
-		/// <param name="zdo">The traveler's ZDO</param>
-		/// <returns>The name, or "" while it has none</returns>
-		public static string NameOf(ZDO zdo)
-		{
-			return(Envoy.Is(zdo) ? DvergrNames.Get(zdo) : VikingNames.Get(zdo));
 		}
 
 		/// <summary>
@@ -424,7 +390,7 @@ namespace VikingVillages
 				return;
 			}
 			VisitorLink.Set(village.Zdo, zdo);
-			village.Zdo.Set(VisitorNameKey, NameOf(zdo));
+			village.Zdo.Set(VisitorNameKey, VikingNames.Get(zdo));
 			village.Zdo.Set(VisitorDvergrKey, IsDvergr(zdo));
 			village.Zdo.Set(VisitorOriginKey, zdo.GetInt(OriginKey, -1));
 			village.Zdo.Set(VisitorFromKey, zdo.GetString(FromKey));

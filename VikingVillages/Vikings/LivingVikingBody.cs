@@ -35,13 +35,11 @@ namespace VikingVillages
 
 		/// <summary>
 		/// What shows after the name of a merchant, always, or of its guard, once it knows the local player or always in
-		/// debug mode, and their color, and what a Dvergr merchant in Haldor's or Hildir's model that doesn't know the
-		/// local player yet is called in place of its Dvergr name (see DvergrTalkPatches)
+		/// debug mode, and their color
 		/// </summary>
 		internal const string MerchantMark = "(Trader)";
 		internal const string GuardMark = "(Guard)";
 		internal const string MerchantColor = "#FFD700";
-		internal const string MerchantStranger = "Trader";
 
 		/// <summary>
 		/// How near the local player a viking has to be, in meters, for its name to show what it's doing - the short name,

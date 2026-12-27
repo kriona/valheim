@@ -139,8 +139,8 @@ namespace VikingVillages
 		/// they stay the night and leave the next morning, apart from the city's other guests (see
 		/// Traveler.StaggeredLeave). A party coming to a city from an easier biome comes out of the city's portal hub to
 		/// it, without a cart, stocked with its own biome's wares, and leaves through it (see Merchant.PickCityBiome). Either
-		/// of them may be one of the game's Dvergr in place of a viking, by the party's biome (see Merchant.PickDvergr) -
-		/// the merchant a rogue wearing Haldor's or Hildir's model (see DvergrTraderLook), the guard a rogue or mage
+		/// of them may be a Dvergr in place of a viking, by the party's biome (see Merchant.PickDvergr) - the merchant an NPC
+		/// Dvergr, the guard a PC Dvergr
 		/// </summary>
 		/// <param name="village">The village, run by this client</param>
 		/// <param name="origin">The biome they come from, by its index in VikingGear's tables, or -1 to pick one</param>
@@ -203,8 +203,8 @@ namespace VikingVillages
 				return(false);
 			}
 			Merchant.DvergrParty kinds = (dvergr ?? Merchant.PickDvergr(origin, Random.value, Random.value, Random.value));
-			GameObject guardPrefab = (kinds.Guard ? ZNetScene.instance.GetPrefab(Merchant.DvergrGuardPrefab(origin, Random.value, Random.value)) : ZNetScene.instance.GetPrefab(VikingCore.PCPrefabHash));
-			GameObject merchantPrefab = ZNetScene.instance.GetPrefab(kinds.Merchant ? Merchant.DvergrMerchantPrefab(origin) : VikingCore.NPCPrefabName);
+			GameObject guardPrefab = ZNetScene.instance.GetPrefab(kinds.Guard ? VikingCore.PCDvergrPrefabHash : VikingCore.PCPrefabHash);
+			GameObject merchantPrefab = ZNetScene.instance.GetPrefab(kinds.Merchant ? VikingCore.NPCDvergrPrefabHash : VikingCore.NPCPrefabHash);
 			if (guardPrefab == null || merchantPrefab == null)
 			{
 				return(false);
@@ -221,10 +221,8 @@ namespace VikingVillages
 			{
 				beside = valid;
 			}
-			GameObject merchantObject;
-			GameObject guardObject;
-			ZDO merchant = Spawn(merchantPrefab, beside, facing, village, origin, Merchant.MerchantRole, leaveAt, out merchantObject);
-			ZDO guard = Spawn(guardPrefab, spot, facing, village, origin, Merchant.GuardRole, leaveAt, out guardObject);
+			ZDO merchant = Spawn(merchantPrefab, beside, facing, village, origin, Merchant.MerchantRole, leaveAt);
+			ZDO guard = Spawn(guardPrefab, spot, facing, village, origin, Merchant.GuardRole, leaveAt);
 			Merchant.PartnerLink.Set(merchant, guard);
 			Merchant.PartnerLink.Set(guard, merchant);
 			Merchant.Stock(merchant, (byPortal ? origin : biome), village.IsCity());
@@ -233,17 +231,7 @@ namespace VikingVillages
 				merchant.Set(Traveler.PortalKey, spot);
 				guard.Set(Traveler.PortalKey, spot);
 			}
-			if (kinds.Merchant)
-			{
-				merchant.Set(Merchant.ModelKey, Merchant.PickModel(Random.value));
-				TravelerEvent.SpawnDvergr(merchantObject, merchant, village, origin, leaveAt, spot);
-				DvergrTraderLook.Attach(merchantObject);
-			}
-			if (kinds.Guard)
-			{
-				TravelerEvent.SpawnDvergr(guardObject, guard, village, origin, leaveAt, spot);
-			}
-			string who = PartyLog(kinds, merchantObject, merchant, guardObject, guard);
+			string who = PartyLog(kinds, merchant, guard);
 			string count = ((kinds.Merchant || kinds.Guard) ? "Wandering Trader (Dvergr)" : "Wandering Trader");
 			if (byPortal)
 			{
@@ -269,21 +257,19 @@ namespace VikingVillages
 		/// Describes which of a party are Dvergr, for the log
 		/// </summary>
 		/// <param name="kinds">Which of them are Dvergr</param>
-		/// <param name="merchantObject">The merchant's game object</param>
 		/// <param name="merchant">The merchant's ZDO</param>
-		/// <param name="guardObject">The guard's game object</param>
 		/// <param name="guard">The guard's ZDO</param>
-		/// <returns>The description, like " (Dvergr trader dvergr_rogue Hróðný as Hildir)", or "" when neither is</returns>
-		private static string PartyLog(Merchant.DvergrParty kinds, GameObject merchantObject, ZDO merchant, GameObject guardObject, ZDO guard)
+		/// <returns>The description, like " (Dvergr trader Hróðný as Hildir)", or "" when neither is</returns>
+		private static string PartyLog(Merchant.DvergrParty kinds, ZDO merchant, ZDO guard)
 		{
 			List<string> parts = new List<string>();
 			if (kinds.Merchant)
 			{
-				parts.Add("Dvergr trader " + Utils.GetPrefabName(merchantObject) + " " + DvergrNames.Get(merchant) + " as " + ((merchant.GetInt(Merchant.ModelKey, Merchant.NoModel) == Merchant.HildirModel) ? "Hildir" : "Haldor"));
+				parts.Add("Dvergr trader " + VikingNames.Get(merchant) + " as " + PCDvergrModel.For(merchant.GetInt(PCDvergr.Key, 0)).Prefab);
 			}
 			if (kinds.Guard)
 			{
-				parts.Add("Dvergr guard " + Utils.GetPrefabName(guardObject) + " " + DvergrNames.Get(guard));
+				parts.Add("Dvergr guard " + VikingNames.Get(guard));
 			}
 			return((parts.Count > 0) ? " (" + string.Join(", ", parts) + ")" : "");
 		}
@@ -299,11 +285,10 @@ namespace VikingVillages
 		/// <param name="origin">The biome it comes from</param>
 		/// <param name="role">Its role (see Merchant.GuardRole and MerchantRole)</param>
 		/// <param name="leaveAt">When it leaves, in ZNet time ticks</param>
-		/// <param name="instance">Set to its game object</param>
 		/// <returns>Its ZDO</returns>
-		private static ZDO Spawn(GameObject prefab, Vector3 at, Quaternion facing, Village village, int origin, int role, long leaveAt, out GameObject instance)
+		private static ZDO Spawn(GameObject prefab, Vector3 at, Quaternion facing, Village village, int origin, int role, long leaveAt)
 		{
-			instance = Object.Instantiate(prefab, at, facing);
+			GameObject instance = Object.Instantiate(prefab, at, facing);
 			BaseAI ai = instance.GetComponent<BaseAI>();
 			if (ai != null)
 			{

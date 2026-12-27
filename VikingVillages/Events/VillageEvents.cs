@@ -363,13 +363,6 @@ namespace VikingVillages
 			if (visit != null)
 			{
 				text.Append("Traveler: " + visit.Name + (visit.Dvergr ? ", one of the Dvergr," : "") + " of " + visit.Home + ", from " + visit.From + " to " + visit.To + (visit.Here ? ", visiting" : ", left - talked about for a while yet") + "\n");
-				foreach (EnvoyLife dvergr in EnvoyLife.All)
-				{
-					if (dvergr.IsTraveler() && dvergr.Visits(village) && !dvergr.Gone())
-					{
-						text.Append("  " + dvergr.LogName() + ": " + dvergr.Describe() + "\n");
-					}
-				}
 			}
 			Merchant.Visit merchant = Merchant.VisitOf(village);
 			if (merchant != null)
@@ -382,7 +375,7 @@ namespace VikingVillages
 				text.Append("Dvergr envoy: " + ((envoy.Vikings.Count > 0) ? "with " + string.Join(", ", envoy.Vikings) : "no Dvergr vikings named yet") + (envoy.Here ? ", visiting" : ", left - talked about for a while yet") + "\n");
 				foreach (EnvoyLife member in EnvoyLife.All)
 				{
-					if (member.Visits(village) && !member.Gone() && !member.IsTraveler())
+					if (member.Visits(village) && !member.Gone())
 					{
 						text.Append("  " + member.LogName() + ": " + member.Describe() + "\n");
 					}

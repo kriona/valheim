@@ -198,10 +198,8 @@ namespace VikingVillages
 	/// <summary>
 	/// Puts "(Envoy)", or "(Ambassador)" for the 2-star mage, after the names of a Dvergr envoy's rogues and mages while
 	/// it's in a city (see Envoy.CityNameMark) - on their hover text and the health bar over them, after the name a
-	/// Dvergr shows to a player it knows (see DvergrNamePatch) - and "(Traveler)" after a Dvergr traveler's, as after a
-	/// viking traveler's, and "(Trader)" or "(Guard)" after a wandering trader's Dvergr's, as after a viking merchant's
-	/// party's, once it knows the local player, or always in debug mode. Its Dvergr vikings get theirs from
-	/// their own names (see LivingVikingBody.GetHoverName)
+	/// Dvergr shows to a player it knows (see DvergrNamePatch). Its Dvergr vikings get theirs from their own names (see
+	/// LivingVikingBody.GetHoverName)
 	/// </summary>
 	[HarmonyPatch(typeof(Character), nameof(Character.GetHoverName))]
 	public static class EnvoyNamePatch
@@ -221,22 +219,6 @@ namespace VikingVillages
 			if (mark.Length > 0)
 			{
 				__result += " " + mark;
-			}
-			if (Envoy.Is(__instance) && Traveler.Is(__instance))
-			{
-				Player local = Player.m_localPlayer;
-				ZDO zdo = __instance.m_nview.GetZDO();
-				if (Player.m_debugMode || (local != null && DvergrNames.Knows(zdo, local.GetPlayerID())))
-				{
-					if (Merchant.InParty(zdo))
-					{
-						__result += " <color=" + LivingVikingBody.MerchantColor + ">" + (Merchant.IsMerchant(zdo) ? LivingVikingBody.MerchantMark : LivingVikingBody.GuardMark) + "</color>";
-					}
-					else
-					{
-						__result += " <color=" + LivingVikingBody.TravelerColor + ">" + LivingVikingBody.TravelerMark + "</color>";
-					}
-				}
 			}
 		}
 	}

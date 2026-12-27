@@ -47,14 +47,12 @@ namespace VikingVillages
 		/// until the two are up
 		/// </summary>
 		/// <param name="city">Whether they visit a city</param>
-		/// <param name="guest">Whether it's a Dvergr traveler or of a wandering trader's party, rather than of an
-		/// envoy</param>
 		/// <param name="seated">Whether it's sitting</param>
 		/// <param name="raid">Whether a raid is on the city</param>
 		/// <returns>True when it is</returns>
-		internal static bool EnvoyAlert(bool city, bool guest, bool seated, bool raid)
+		internal static bool EnvoyAlert(bool city, bool seated, bool raid)
 		{
-			return(city && !guest && !seated && raid);
+			return(city && !seated && raid);
 		}
 
 		/// <summary>

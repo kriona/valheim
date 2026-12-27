@@ -3,11 +3,11 @@ using System.Collections.Generic;
 namespace VikingVillages
 {
 	/// <summary>
-	/// What a wandering trader or guard who's one of the game's Dvergr says, chatting and grumbling the way the game's own
-	/// Dvergr do - answering players about the road, the trade and the cart, and about a city's hard times and Harvest
-	/// Festival, giving a city low on food its food, talking with the village's vikings and the
-	/// other of its party, mourning it and saying goodbye (see Merchant.IsDvergr). A trader wearing Haldor's or Hildir's
-	/// model hears about the likeness now and then. What the village's vikings say about the party is the same as for a
+	/// What a wandering trader who's an NPC Dvergr or a guard who's a PC Dvergr says, chatting and grumbling the way the
+	/// game's own Dvergr do - answering players about the road, the trade and the cart, and about a city's hard times and
+	/// Harvest Festival, giving a city low on food its food, talking with the village's vikings and the other of its
+	/// party, mourning it and saying goodbye (see VillageLife.DvergrOfParty). A trader hears about its likeness to Haldor
+	/// or Hildir now and then. What the village's vikings say about the party is the same as for a
 	/// party of vikings (see MerchantSpeech)
 	/// </summary>
 	/// <remarks>
@@ -217,8 +217,7 @@ namespace VikingVillages
 		};
 
 		/// <summary>
-		/// How the trader and the guard greet a player coming near, and what either says as one walks off, in the game's
-		/// own talk
+		/// How the trader and the guard greet a player they've never met, before giving their name
 		/// </summary>
 		internal static readonly string[] MerchantGreets =
 		{
@@ -229,12 +228,6 @@ namespace VikingVillages
 		{
 			"Åtett. The wares are that way.",
 			"Hello there. Mind the trader, mind the cart."
-		};
-		internal static readonly string[] Goodbyes =
-		{
-			"Tettå. Come back with more coins.",
-			"Off you go, then.",
-			"Mind how you go out there."
 		};
 
 		/// <summary>
@@ -298,18 +291,18 @@ namespace VikingVillages
 		/// Picks what the trader answers a player it knows - its own answers, with the lines about its likeness to Haldor
 		/// or Hildir when it wears their model
 		/// </summary>
-		/// <param name="model">The model it wears (see Merchant.ModelKey)</param>
+		/// <param name="mark">Its look (see PCDvergr.Key)</param>
 		/// <param name="portal">Whether the party came through a city's portal hub</param>
 		/// <param name="ashlands">Whether it's one of the Ashlands' Dvergr (see AshlandsDvergrSpeech)</param>
 		/// <returns>The lines</returns>
-		internal static string[] MerchantAnswersFor(int model, bool portal, bool ashlands)
+		internal static string[] MerchantAnswersFor(int mark, bool portal, bool ashlands)
 		{
 			List<string> lines = new List<string>(Keep(AshlandsDvergrSpeech.For(MerchantAnswers, ashlands), portal));
-			if (model == Merchant.HaldorModel)
+			if (mark == PCDvergr.Haldor)
 			{
 				lines.AddRange(AshlandsDvergrSpeech.For(HaldorAnswers, ashlands));
 			}
-			else if (model == Merchant.HildirModel)
+			else if (mark == PCDvergr.Hildir)
 			{
 				lines.AddRange(AshlandsDvergrSpeech.For(HildirAnswers, ashlands));
 			}

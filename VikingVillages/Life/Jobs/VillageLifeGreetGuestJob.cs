@@ -57,10 +57,9 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Finds a traveler for the city's Jarl to welcome - one this client runs that's still to be welcomed (see
-		/// AwaitsWelcome), the nearest of those where the Jarl's work may take it (see CityReaches), or else a Dvergr
-		/// traveler still to be welcomed (see EnvoyLife.AwaitsWelcome), or else a player new to the city (see
-		/// FindPlayerToWelcome) - while the Jarl is up and about in its work or free time, so it gets on with its day until
-		/// a traveler outside comes in
+		/// AwaitsWelcome), the nearest of those where the Jarl's work may take it (see CityReaches), or else a player new to
+		/// the city (see FindPlayerToWelcome) - while the Jarl is up and about in its work or free time, so it gets on with
+		/// its day until a traveler outside comes in
 		/// </summary>
 		/// <returns>The job, or null for any other viking, or with no one to welcome</returns>
 		private Job FindGuestToGreet()
@@ -92,24 +91,6 @@ namespace VikingVillages
 			if (nearest != null)
 			{
 				return(new GreetGuestJob(this, nearest));
-			}
-			EnvoyLife dvergr = null;
-			foreach (EnvoyLife other in EnvoyLife.All)
-			{
-				if (!other.AwaitsWelcome(village))
-				{
-					continue;
-				}
-				float distance = Vector3.Distance(other.transform.position, transform.position);
-				if (distance < best && CityReaches(other.transform.position))
-				{
-					dvergr = other;
-					best = distance;
-				}
-			}
-			if (dvergr != null)
-			{
-				return(new GreetDvergrGuestJob(this, dvergr));
 			}
 			Player stranger = FindPlayerToWelcome();
 			return((stranger != null) ? new WelcomePlayerJob(this, stranger) : null);
@@ -174,7 +155,7 @@ namespace VikingVillages
 				return(null);
 			}
 			string[][] travelerWelcomes = (partner.IsDvergr() ? AshlandsDvergrSpeech.For(DvergrTravelerSpeech.JarlWelcomes, partner.IsAshlandsDvergr()) : TravelerSpeech.JarlWelcomes(Traveler.ByPortal(partner.nview.GetZDO())));
-			string[] talk = (partner.IsMerchant() ? MerchantSpeech.PickTalk(MerchantSpeech.JarlWelcomes, partner.MerchantValues("")) : TravelerSpeech.PickTalk(travelerWelcomes, partner.TravelerValues("")));
+			string[] talk = (partner.IsMerchant() ? MerchantSpeech.PickTalk(AshlandsDvergrSpeech.For(MerchantSpeech.JarlWelcomes, partner.IsAshlandsDvergr()), partner.MerchantValues("")) : TravelerSpeech.PickTalk(travelerWelcomes, partner.TravelerValues("")));
 			if (talk != null)
 			{
 				partner.nview.GetZDO().Set(Traveler.GreetedKey, true);
@@ -277,94 +258,6 @@ namespace VikingVillages
 				session.ShakeFirst = true;
 				guest.JoinTalk(session);
 				life.job = new TalkJob(life, session);
-				life.job.Begin();
-				return(false);
-			}
-		}
-
-		/// <summary>
-		/// The city's Jarl going to find a Dvergr traveler new to the city - walking to it until within GreetReach, then
-		/// welcoming it once it's free to talk (see EnvoyLife.TalkFrom), shaking its hand as they meet unless it sits in a
-		/// chair (see EnvoyTalkJob) - giving up after GreetGiveUp seconds
-		/// </summary>
-		private class GreetDvergrGuestJob : Job
-		{
-			private readonly EnvoyLife guest;
-			private float giveUpAt;
-
-			/// <summary>
-			/// Makes the job
-			/// </summary>
-			/// <param name="owner">The Jarl's life</param>
-			/// <param name="traveler">The Dvergr traveler's life</param>
-			public GreetDvergrGuestJob(VillageLife owner, EnvoyLife traveler) : base(owner)
-			{
-				guest = traveler;
-			}
-
-			/// <summary>
-			/// Notes when it gives up
-			/// </summary>
-			public override void Begin()
-			{
-				giveUpAt = Time.time + GreetGiveUp;
-			}
-
-			/// <summary>
-			/// Finds the traveler it goes to welcome
-			/// </summary>
-			/// <returns>The traveler</returns>
-			public override Character Focus()
-			{
-				return((guest != null) ? guest.Body() : null);
-			}
-
-			/// <summary>
-			/// Describes the job for the debug hover text
-			/// </summary>
-			/// <returns>Who it goes to welcome</returns>
-			public override string Describe()
-			{
-				return("Welcome " + ((guest != null) ? guest.LogName() : "a traveler"));
-			}
-
-			/// <summary>
-			/// Walks to the traveler, and once near and the traveler is free to talk, starts welcoming it, the talk taking the
-			/// job's place
-			/// </summary>
-			/// <param name="dt">Seconds since the AI's last update</param>
-			/// <returns>True once it gave up, or the traveler is gone or welcomed</returns>
-			public override bool Tick(float dt)
-			{
-				if (guest == null || guest.Gone() || !guest.AwaitsWelcome(life.village) || Time.time >= giveUpAt)
-				{
-					return(true);
-				}
-				if (Vector3.Distance(guest.transform.position, life.transform.position) > GreetReach)
-				{
-					life.Go(dt, guest.transform.position, GreetReach - 1f, false);
-					if (life.moveFailed)
-					{
-						life.moveFailed = false;
-						return(true);
-					}
-					return(false);
-				}
-				life.ai.StopMoving();
-				// Go isn't called this near, so the time it waits here isn't counted as held up on its walk (see GreetGuestJob)
-				life.ResetStuck();
-				life.Face(guest.transform.position);
-				if (!guest.FreeToTalk())
-				{
-					return(false);
-				}
-				EnvoyTalk session = guest.TalkFrom(life.humanoid, "");
-				if (session == null)
-				{
-					return(true);
-				}
-				guest.JoinTalk(session);
-				life.job = new EnvoyTalkJob(life, session, !guest.Seated());
 				life.job.Begin();
 				return(false);
 			}

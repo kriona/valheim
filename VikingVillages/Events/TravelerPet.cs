@@ -697,7 +697,7 @@ namespace VikingVillages
 				return;
 			}
 			ZDO ownerZdo = TravelerPets.OwnerLink.Find(zdo, ZdoLink.LoadedCharacters());
-			string ownerName = ((ownerZdo != null) ? Traveler.NameOf(ownerZdo) : "");
+			string ownerName = VikingNames.Get(ownerZdo);
 			TravelerPets.Kind kind = null;
 			foreach (TravelerPets.Kind each in TravelerPets.Kinds.Values)
 			{

@@ -104,11 +104,11 @@ namespace VikingVillages.Tests
 		public void LinesWithoutValuesAreLeftOut()
 		{
 			Dictionary<string, string> values = TravelerSpeech.Values("", "", "", "", "", "", "the Mistlands", "Brokkr");
-			foreach (string line in DvergrTravelerSpeech.FillAll(DvergrTravelerSpeech.IdleTalk, values))
+			foreach (string line in TravelerSpeech.FittingLines(DvergrTravelerSpeech.IdleTalk, values))
 			{
 				Assert.DoesNotContain("{", line);
 			}
-			Assert.Contains("A long road from the Mistlands. My knees want a word with me.", DvergrTravelerSpeech.FillAll(DvergrTravelerSpeech.IdleTalk, values));
+			Assert.Contains("A long road from the Mistlands. My knees want a word with me.", TravelerSpeech.FittingLines(DvergrTravelerSpeech.IdleTalk, values));
 		}
 	}
 }

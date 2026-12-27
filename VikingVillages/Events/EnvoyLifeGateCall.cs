@@ -5,10 +5,10 @@ using UnityEngine;
 namespace VikingVillages
 {
 	/// <summary>
-	/// One of a Dvergr envoy, a Dvergr traveler or a wandering trader's Dvergr shut out of a city at night (see
-	/// CITIES.md's Gates) - it goes to the gate the city's vikings would pick (see CityGateWait.PickGate), stands where
-	/// they call from, and waves and shouts for the guards to let it in, one of its party calling for all of them (see
-	/// CityGateParty). It follows the same times and reaches as the city's vikings do (see VillageLife.CallAtGate)
+	/// One of a Dvergr envoy shut out of a city at night (see CITIES.md's Gates) - it goes to the gate the city's vikings
+	/// would pick (see CityGateWait.PickGate), stands where they call from, and waves and shouts for the guards to let it
+	/// in, one of its party calling for all of them (see CityGateParty). It follows the same times and
+	/// reaches as the city's vikings do (see VillageLife.CallAtGate)
 	/// </summary>
 	internal partial class EnvoyLife
 	{
@@ -77,7 +77,7 @@ namespace VikingVillages
 		/// <returns>True while it's seeing to the gate, false when it can walk on</returns>
 		private bool CallAtCityGate(float dt, Vector3 to)
 		{
-			if (doing == Doing.Leave || doing == Doing.PartyLeave)
+			if (doing == Doing.Leave)
 			{
 				gateHeadingIn = false;
 				return(false);
@@ -379,18 +379,14 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Waves the way it can - a Dvergr viking with the player's wave, a trader with their model's greeting, and any
-		/// other of the game's Dvergr with the gesture they greet players with
+		/// Waves the way it can - a Dvergr viking with the player's wave, and one of the game's Dvergr with the gesture
+		/// they greet players with
 		/// </summary>
 		private void Wave()
 		{
 			if (character is LivingVikingBody)
 			{
 				VikingPoses.Emote(character, "wave");
-			}
-			else if (IsPartyTrader())
-			{
-				DvergrTraderLook.Gesture(character, DvergrTraderLook.GreetGesture);
 			}
 			else if (character.m_zanim != null)
 			{

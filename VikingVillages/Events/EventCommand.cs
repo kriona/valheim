@@ -29,7 +29,7 @@ namespace VikingVillages
 		private const string DvergrWord = "dvergr";
 
 		/// <summary>
-		/// The words that have a trader's party's trader, or its guard, always be one of the game's Dvergr - "dvergr" has
+		/// The words that have a trader's party's trader always be an NPC Dvergr, or its guard a PC Dvergr - "dvergr" has
 		/// both be
 		/// </summary>
 		private const string DvergrTraderWord = "dvergrtrader";

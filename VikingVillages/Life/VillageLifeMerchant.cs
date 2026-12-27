@@ -772,7 +772,7 @@ namespace VikingVillages
 			ZDO zdo = nview.GetZDO();
 			ZDO partner = Merchant.PartnerZdoOf(zdo);
 			string own = VikingNames.Get(humanoid);
-			string other = ((partner != null) ? Traveler.NameOf(partner) : partnerName);
+			string other = ((partner != null) ? VikingNames.Get(partner) : partnerName);
 			bool merchant = IsMerchant();
 			return(MerchantSpeech.Values(player, VillageNames.Get(village), (merchant ? own : other), (merchant ? other : own), other, Traveler.HomeName(zdo.GetInt(Traveler.OriginKey, -1))));
 		}
@@ -1177,10 +1177,15 @@ namespace VikingVillages
 				if (speakAt >= 0f && Time.time >= speakAt)
 				{
 					speakAt = -1f;
-					string line = MerchantSpeech.Pick(life.IsMerchant() ? MerchantSpeech.MerchantMourning : MerchantSpeech.GuardMourning, life.MerchantValues(""));
+					string[] words = (life.IsMerchant() ? MerchantSpeech.MerchantMourning : MerchantSpeech.GuardMourning);
+					if (life.IsDvergr())
+					{
+						words = life.PartyLines(life.IsMerchant() ? DvergrMerchantSpeech.MerchantMourning : DvergrMerchantSpeech.GuardMourning);
+					}
+					string line = MerchantSpeech.Pick(words, life.MerchantValues(""));
 					if (!string.IsNullOrEmpty(line))
 					{
-						VikingSpeech.Chatter(life.humanoid, line, VikingSpeech.TalkTime);
+						VillageDvergrSpeech.Chatter(life.humanoid, line);
 					}
 				}
 				if (Time.time < until)
@@ -1235,11 +1240,11 @@ namespace VikingVillages
 			{
 				string[] farewells = (life.IsMerchant() ? MerchantSpeech.ForCity(MerchantSpeech.MerchantFarewells, MerchantSpeech.CityMerchantFarewells, life.village.IsCity()) : MerchantSpeech.GuardFarewells);
 				farewells = MerchantSpeech.ForPortal(farewells, (life.IsMerchant() ? MerchantSpeech.PortalMerchantFarewells : MerchantSpeech.PortalGuardFarewells), life.CamePortal());
-				string line = MerchantSpeech.Pick(farewells, life.MerchantValues(""));
-				if (!string.IsNullOrEmpty(line))
+				if (life.IsDvergr())
 				{
-					VikingSpeech.Say(life.humanoid, line, VikingSpeech.TalkTime, VikingSpeech.TalkCull);
+					farewells = life.PartyLines(life.IsMerchant() ? DvergrMerchantSpeech.MerchantFarewells : DvergrMerchantSpeech.GuardFarewells);
 				}
+				life.SayAsTraveler(MerchantSpeech.Pick(farewells, life.MerchantValues("")));
 				Vector3 cart = life.PartyCartSpot();
 				Vector3 from = ((cart != Vector3.zero) ? cart : life.transform.position);
 				away = Merchant.EdgeSpot(life.village.Middle, life.village.Radius + CartLeaveReach, from, 0f);

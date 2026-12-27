@@ -1,4 +1,5 @@
 using HarmonyLib;
+using Kriona.Vikings;
 using UnityEngine;
 
 namespace VikingVillages
@@ -20,14 +21,14 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Lowers the cart's hitch to the puller's height, for one of the game's Dvergr (see CartHitch.DvergrHitchHeight)
+		/// Lowers the cart's hitch to the puller's height, for a PC or NPC Dvergr (see CartHitch.DvergrHitchHeight)
 		/// </summary>
 		/// <param name="__instance">The cart</param>
 		/// <param name="go">Who the cart is hooked up to</param>
 		private static void Postfix(Vagon __instance, GameObject go)
 		{
 			Character puller = ((go != null) ? go.GetComponent<Character>() : null);
-			if (__instance.m_attachJoin != null && DvergrNames.IsGameDvergr(puller))
+			if (__instance.m_attachJoin != null && VikingCore.IsVillageDvergr(puller))
 			{
 				__instance.m_attachJoin.connectedAnchor = new Vector3(0f, CartHitch.DvergrHitchHeight, 0f);
 			}

@@ -280,8 +280,7 @@ namespace VikingVillages
 		/// <summary>
 		/// Pulling a cart - walking to its handle and hooking it up the way a player does, then walking somewhere with it
 		/// in tow. When it snags on something - its handle left more than SnagGap behind - or comes loose for SnagTime
-		/// seconds, it's set down on the viking's way behind it and hooked up again, so it never holds the viking up. One of
-		/// the game's Dvergr guarding a wandering trader pulls a cart the same way (see ICartPuller)
+		/// seconds, it's set down on the viking's way behind it and hooked up again, so it never holds the viking up
 		/// </summary>
 		internal class CartPull
 		{

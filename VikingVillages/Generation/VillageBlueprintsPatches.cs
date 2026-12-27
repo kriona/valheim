@@ -40,7 +40,6 @@ namespace VikingVillages
 			JobCommand.Register();
 			DvergrSitCommand.Register();
 			DvergrSheatheCommand.Register();
-			TraderLookCommand.Register();
 			TryDvergrCommand.Register();
 			ShakeCommand.Register();
 			DodgeCommand.Register();

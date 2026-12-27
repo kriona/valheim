@@ -263,16 +263,5 @@ namespace VikingVillages
 			}
 			return(city ? CityLines : VillageLines);
 		}
-
-		/// <summary>
-		/// Fills in the lines of the game's own talk that fit - in a village or a city
-		/// </summary>
-		/// <param name="lines">The lines</param>
-		/// <param name="values">The values, by token (see TravelerSpeech.Values)</param>
-		/// <returns>The lines that fit, filled in</returns>
-		internal static List<string> FillAll(string[] lines, Dictionary<string, string> values)
-		{
-			return(TravelerSpeech.FittingLines(lines, values));
-		}
 	}
 }

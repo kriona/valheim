@@ -11,8 +11,7 @@ namespace VikingVillages
 	/// idling there, strolling about, petting the village's animals and talking with the village's vikings, going after
 	/// the raiders through a raid and keeping to its spot between them, and in the afternoon its giver handing the
 	/// village its gift before the envoy says goodbye and walks off out of every player's sight. It leaves at once when another of the envoy dies, or once the
-	/// raid is over when one is on. A traveler who's one of the game's Dvergr lives it too, with a traveler's day in
-	/// place of the envoy's (see EnvoyLifeTraveler)
+	/// raid is over when one is on
 	/// </summary>
 	/// <remarks>
 	/// It runs on the client that owns the creature, after the game's AI has had its update (see EnvoyAIPatch), and only
@@ -39,18 +38,7 @@ namespace VikingVillages
 			GiftChest,
 			Leave,
 			Raid,
-			FollowEscort,
-			Fireside,
-			TavernNight,
-			Celebrate,
-			Trade,
-			PartyArrive,
-			PartyStall,
-			PartyGift,
-			PartyKeepBy,
-			PartyShelter,
-			PartyMourn,
-			PartyLeave
+			FollowEscort
 		}
 
 		/// <summary>
@@ -137,11 +125,6 @@ namespace VikingVillages
 		private Doing doing = Doing.Choose;
 		private float doingSince;
 		private float until;
-
-		/// <summary>
-		/// What it's doing, for the console's debug commands (see TraderLookCommand)
-		/// </summary>
-		internal string DoingName => doing.ToString();
 
 		/// <summary>
 		/// Where it's walking to for a stroll, and whether it has somewhere
@@ -235,26 +218,19 @@ namespace VikingVillages
 			if (nview != null && nview.GetZDO() != null)
 			{
 				nview.Register<Vector3, string>(Envoy.LostRpc, RPC_Lost);
-				RegisterPartyRpcs();
 			}
 		}
 
 		/// <summary>
-		/// Ends its talk, lets go of a tavern chair or seat by the fire it claimed and the cart it pulls, and takes it off
-		/// the lists
+		/// Ends its talk, lets go of a tavern chair it claimed, and takes it off the lists
 		/// </summary>
 		private void OnDestroy()
 		{
 			EndTalk();
 			ReleasePet();
-			ReleasePartyCart();
 			if (tavernSeatView != null && nview != null && nview.IsValid())
 			{
 				VillageLife.ReleaseFor(tavernSeatView, nview.GetZDO().m_uid);
-			}
-			if (fireSeatView != null && nview != null && nview.IsValid())
-			{
-				VillageLife.ReleaseFor(fireSeatView, nview.GetZDO().m_uid);
 			}
 			All.Remove(this);
 			if (ai != null)
@@ -444,14 +420,13 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Checks whether it's free to talk to one of the village's vikings - it has come to its spot, is standing,
-		/// idling or strolling about with nothing to fight, no player has its wares open, it isn't leaving, and this
-		/// client runs it
+		/// idling or strolling about with nothing to fight, it isn't leaving, and this client runs it
 		/// </summary>
 		/// <returns>True when it is</returns>
 		public bool FreeToTalk()
 		{
 			ZDO zdo = Zdo();
-			if (zdo == null || !nview.IsOwner() || character.IsDead() || ai == null || ai.m_targetCreature != null || talk != null || Browsed())
+			if (zdo == null || !nview.IsOwner() || character.IsDead() || ai == null || ai.m_targetCreature != null || talk != null)
 			{
 				return(false);
 			}
@@ -459,7 +434,7 @@ namespace VikingVillages
 			{
 				return(false);
 			}
-			return(doing == Doing.Idle || doing == Doing.Spot || doing == Doing.Stroll || doing == Doing.Choose || doing == Doing.Fireside || doing == Doing.PartyStall || ((doing == Doing.TavernSit || doing == Doing.TavernNight) && inTavernChair));
+			return(doing == Doing.Idle || doing == Doing.Spot || doing == Doing.Stroll || doing == Doing.Choose || (doing == Doing.TavernSit && inTavernChair));
 		}
 
 		/// <summary>
@@ -475,8 +450,7 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Starts a talk one of the village's vikings has with it, picked by what it is - with a Dvergr viking by its
-		/// background, the Ambassador, one of the Dvergr, a Dvergr traveler (see TravelerTalkFrom) or a wandering trader's
-		/// Dvergr (see PartyTalkFrom)
+		/// background, the Ambassador or one of the Dvergr
 		/// </summary>
 		/// <param name="villager">The village's viking</param>
 		/// <param name="other">The name of another of the village's vikings, or ""</param>
@@ -484,14 +458,6 @@ namespace VikingVillages
 		public EnvoyTalk TalkFrom(Character villager, string other)
 		{
 			Host();
-			if (InMerchantParty())
-			{
-				return(PartyTalkFrom(villager));
-			}
-			if (IsTraveler())
-			{
-				return(TravelerTalkFrom(villager));
-			}
 			Dictionary<string, string> values = WithJarl(EnvoySpeech.Values("", VillageNames.Get(village), other, "", FromAshlands()));
 			string[][] dvergr = (IsAmbassador() ? EnvoySpeech.VillagerAmbassadorTalks : EnvoySpeech.VillagerDvergrTalks);
 			string[] lines = ((Role() == Envoy.VikingRole) ? EnvoySpeech.PickTalk(EnvoySpeech.ByBackground(EnvoySpeech.VillagerVikingTalks, Background()), values) : EnvoySpeech.PickTalk(Own(dvergr), values));
@@ -561,43 +527,23 @@ namespace VikingVillages
 		/// <summary>
 		/// Runs its day (see AfterAI) - once it has loaded a few seconds, it's gone at once when the envoy left while no
 		/// player was near, its giver handing the gift over to one of the village's vikings as it goes - holding still out
-		/// of a fight for a viking shaking its hand (see UpdateShaken), a player with a trader's wares open (see
-		/// UpdateBrowsed) or facing a player it answered (see UpdateFacing).
-		/// A Dvergr traveler rides its animal first (see UpdateRiding), and takes up the fight its animal is in
+		/// of a fight for a viking shaking its hand (see UpdateShaken) or facing a player it answered (see UpdateFacing)
 		/// </summary>
 		/// <param name="dt">Seconds since the last update</param>
 		private void Run(float dt)
 		{
 			ZDO zdo = nview.GetZDO();
 			long now = NetTime.Now();
-			bool party = InMerchantParty();
-			bool traveler = (IsTraveler() && !party);
 			if (!awayChecked)
 			{
-				// A traveler riding in gets on its animal at once, before the animal sets off without it
-				if (traveler && zdo.GetBool(TravelerPets.RideInKey) && Host() != null)
-				{
-					UpdateRiding(dt);
-				}
-				if (Time.time - loadedAt < ((traveler || party) ? TravelerAwayDelay : AwayCheckDelay))
+				if (Time.time - loadedAt < AwayCheckDelay)
 				{
 					return;
 				}
 				awayChecked = true;
 				if (Traveler.LeftWhileAway(now, zdo.GetLong(Envoy.LeaveAtKey, 0L), zdo.GetLong(Envoy.SeenKey, 0L), NetTime.Ticks(Envoy.UnseenGap)))
 				{
-					if (party)
-					{
-						PartyLeaveWhileAway();
-					}
-					else if (traveler)
-					{
-						TravelerLeaveWhileAway();
-					}
-					else
-					{
-						LeaveWhileAway();
-					}
+					LeaveWhileAway();
 					return;
 				}
 			}
@@ -612,40 +558,9 @@ namespace VikingVillages
 				ai.MoveAwayAndDespawn(dt, false);
 				return;
 			}
-			if (!nameNoted && party)
-			{
-				nameNoted = (!IsPartyTrader() || DvergrNames.Get(zdo).Length > 0);
-				if (nameNoted && IsPartyTrader())
-				{
-					Merchant.NoteVisit(village, zdo);
-				}
-			}
-			else if (!nameNoted && traveler)
-			{
-				nameNoted = NoteTravelerVisit(zdo);
-			}
-			else if (!nameNoted && Role() == Envoy.VikingRole)
+			if (!nameNoted && Role() == Envoy.VikingRole)
 			{
 				nameNoted = Envoy.NoteName(village, zdo);
-			}
-			if (traveler)
-			{
-				if (UpdateRiding(dt))
-				{
-					return;
-				}
-				TakeUpPetFight(zdo);
-			}
-			// A trader runs from a fight rather than take it up, with no gear to fight with under its model
-			if (party && IsPartyTrader())
-			{
-				Disarm();
-				ai.m_targetStatic = null;
-				LetGoOfPrey();
-				if (FleeAsTrader(dt))
-				{
-					return;
-				}
 			}
 			if (ai.m_targetCreature != null || ai.m_targetStatic != null)
 			{
@@ -660,24 +575,18 @@ namespace VikingVillages
 			}
 			// Each part is timed for the test log, so a slow update says which part it was
 			long part = PerfLog.Start();
-			// Through a raid on a village it goes after the raiders, as the village's vikings do. A trader's party keeps to
-			// the trader instead, dropping what it's doing as the raid comes (see ChooseParty)
-			bool raid = (!party && doing != Doing.Leave && doing != Doing.Arrive && HuntRaid());
-			if (party && !raid && VillageRaids.On(village))
-			{
-				raid = (doing != Doing.Choose && doing != Doing.PartyShelter && doing != Doing.PartyKeepBy && doing != Doing.Raid && doing != Doing.PartyLeave);
-			}
+			// Through a raid on a village it goes after the raiders, as the village's vikings do
+			bool raid = (doing != Doing.Leave && doing != Doing.Arrive && HuntRaid());
 			// Through a raid on a city its rogues get up from their tavern chairs, alert with the rest (see AlertInRaid)
 			raid = (raid || LeavesTavernForRaid());
 			part = PerfLog.Next(PerfLog.EnvoyGroup, "raids", part);
-			// A city's guest drops what it's doing by day for the plaza too, as a celebration there begins
-			if (raid || DropsForCelebration())
+			if (raid)
 			{
 				LeaveSeat();
 				SetDoing(Doing.Choose);
 				return;
 			}
-			bool held = (UpdateShaken() || UpdateBrowsed() || UpdateFacing());
+			bool held = (UpdateShaken() || UpdateFacing());
 			part = PerfLog.Next(PerfLog.EnvoyGroup, "handshakes and facing players", part);
 			if (held)
 			{
@@ -747,53 +656,13 @@ namespace VikingVillages
 					RunGiftChest(dt);
 					break;
 				case Doing.Leave:
-					if (IsTraveler())
-					{
-						RunTravelerLeave(dt);
-					}
-					else
-					{
-						RunLeave(dt);
-					}
+					RunLeave(dt);
 					break;
 				case Doing.Raid:
 					RunRaid(dt);
 					break;
 				case Doing.FollowEscort:
 					RunFollowEscort(dt);
-					break;
-				case Doing.Fireside:
-					RunFireside(dt);
-					break;
-				case Doing.TavernNight:
-					RunTavernNight(dt);
-					break;
-				case Doing.Celebrate:
-					RunCelebrate(dt);
-					break;
-				case Doing.Trade:
-					RunTrade(dt);
-					break;
-				case Doing.PartyArrive:
-					RunPartyArrive(dt);
-					break;
-				case Doing.PartyStall:
-					RunPartyStall();
-					break;
-				case Doing.PartyGift:
-					RunPartyGift(dt);
-					break;
-				case Doing.PartyKeepBy:
-					RunPartyKeepBy(dt);
-					break;
-				case Doing.PartyShelter:
-					RunPartyShelter(dt);
-					break;
-				case Doing.PartyMourn:
-					RunPartyMourn(dt);
-					break;
-				case Doing.PartyLeave:
-					RunPartyLeave(dt);
 					break;
 				default:
 					Choose();
@@ -815,10 +684,6 @@ namespace VikingVillages
 			{
 				ReleasePet();
 			}
-			if (next != doing && (doing == Doing.PartyArrive || doing == Doing.PartyLeave))
-			{
-				ReleasePartyCart();
-			}
 			doing = next;
 			doingSince = Time.time;
 			walkFailed = false;
@@ -830,21 +695,10 @@ namespace VikingVillages
 		/// keeping to its spot through a raid between going after its raiders (see HuntRaid) - or in a city taking a place
 		/// at its walls, gate or plaza (see PickRaidPost), the mages keeping with the Jarl keeping with their escorts
 		/// instead (see Escort) - and by day talking, petting the village's
-		/// animals, going back to its spot, strolling or idling - or in a city, its city day (see ChooseInCity). A Dvergr
-		/// traveler picks a traveler's day (see ChooseTraveler)
+		/// animals, going back to its spot, strolling or idling - or in a city, its city day (see ChooseInCity)
 		/// </summary>
 		private void Choose()
 		{
-			if (InMerchantParty())
-			{
-				ChooseParty();
-				return;
-			}
-			if (IsTraveler())
-			{
-				ChooseTraveler();
-				return;
-			}
 			ZDO zdo = nview.GetZDO();
 			bool lost = (zdo.GetVec3(Envoy.LostKey, Vector3.zero) != Vector3.zero);
 			bool raid = VillageRaids.On(village);
@@ -1005,7 +859,7 @@ namespace VikingVillages
 		/// <summary>
 		/// Starts a talk with one of the village's vikings, picked by what it is - a Dvergr viking's by its background,
 		/// asking about another of the village's vikings now and then, or one of the Dvergr's - about trade with a city's
-		/// Merchant - a Dvergr traveler's (see TravelerTalkLines) or a wandering trader's Dvergr's (see PartyTalkLines)
+		/// Merchant
 		/// </summary>
 		/// <param name="partner">The village's viking</param>
 		private void StartTalk(VillageLife partner)
@@ -1013,14 +867,6 @@ namespace VikingVillages
 			Dictionary<string, string> values = EnvoySpeech.Values("", VillageNames.Get(village), OtherVillager(partner.Body()), "", FromAshlands());
 			string[][] dvergr = ((CityProfessions.Of(partner.Body().m_nview.GetZDO()) == CityProfessions.Profession.Merchant) ? EnvoySpeech.MerchantTalks : EnvoySpeech.DvergrTalks);
 			string[] lines = ((Role() == Envoy.VikingRole) ? EnvoySpeech.PickTalk(EnvoySpeech.ByBackground(EnvoySpeech.VikingTalks, Background()), values) : EnvoySpeech.PickTalk(Own(dvergr), values));
-			if (InMerchantParty())
-			{
-				lines = PartyTalkLines();
-			}
-			else if (IsTraveler())
-			{
-				lines = TravelerTalkLines();
-			}
 			if (lines == null)
 			{
 				until = Time.time + Random.Range(IdleTimeMin, IdleTimeMax);
@@ -1529,12 +1375,11 @@ namespace VikingVillages
 		/// Names it for the log
 		/// </summary>
 		/// <returns>Its prefab and name, like "VikingDvergr Ragna of the Dvergr envoy" or "DvergerMageIce Brokkr of the
-		/// Dvergr envoy" once one of the Dvergr has a name, or "Dverger Brokkr the traveler" for a Dvergr traveler</returns>
+		/// Dvergr envoy" once one of the Dvergr has a name</returns>
 		public string LogName()
 		{
 			string name = ((character != null && VikingCore.IsLivingViking(character)) ? VikingNames.Get(character) : DvergrNames.Get(Zdo()));
-			string what = (InMerchantParty() ? (IsPartyTrader() ? " the trader" : " the trader's guard") : (IsTraveler() ? " the traveler" : " of the Dvergr envoy"));
-			return(((character != null) ? Utils.GetPrefabName(character.gameObject) : "?") + ((name.Length > 0) ? " " + name : "") + what);
+			return(((character != null) ? Utils.GetPrefabName(character.gameObject) : "?") + ((name.Length > 0) ? " " + name : "") + " of the Dvergr envoy");
 		}
 
 		/// <summary>

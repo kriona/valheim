@@ -5,8 +5,7 @@ namespace VikingVillages
 {
 	/// <summary>
 	/// A wandering merchant at a city low on food, giving it all the food they have for sale (see CityBuying.Gifts), each
-	/// food in the nearest chest with room for it (see FoodGiftJob) - and what a trader who's one of the game's Dvergr
-	/// gives theirs with (see EnvoyLife.RunPartyGift)
+	/// food in the nearest chest with room for it (see FoodGiftJob)
 	/// </summary>
 	internal partial class VillageLife
 	{
@@ -204,7 +203,8 @@ namespace VikingVillages
 				{
 					spoken = true;
 					bool festival = (CityCelebration.Of(life.village) == CityCelebration.Stage.Harvest);
-					VikingSpeech.Say(life.humanoid, LineMemory.ChooseFor(life.humanoid, (festival ? FestivalSpeech.TraderGift : MerchantSpeech.FoodGift)), VikingSpeech.TalkTime, VikingSpeech.TalkCull);
+					string[] dvergrs = life.PartyLines(festival ? DvergrMerchantSpeech.FestivalGift : DvergrMerchantSpeech.FoodGift);
+					life.SayAsTraveler(LineMemory.ChooseFor(life.humanoid, (life.IsDvergr() ? dvergrs : (festival ? FestivalSpeech.TraderGift : MerchantSpeech.FoodGift))));
 				}
 			}
 

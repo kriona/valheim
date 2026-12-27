@@ -196,17 +196,6 @@ namespace VikingVillages
 			linesSet = true;
 			linesVillage = villageName;
 			linesJarl = jarlName;
-			if (life.InMerchantParty())
-			{
-				Dictionary<string, string> party = life.PartyLineValues();
-				bool trader = life.IsPartyTrader();
-				bool portal = life.PartyByPortal();
-				npcTalk.m_randomTalk = DvergrTravelerSpeech.FillAll(CityLines.All(DvergrMerchantSpeech.Keep(life.Own(trader ? DvergrMerchantSpeech.MerchantIdleTalk : DvergrMerchantSpeech.GuardIdleTalk), portal), city), party);
-				npcTalk.m_randomTalkInFactionBase = npcTalk.m_randomTalk;
-				npcTalk.m_randomGreets = DvergrTravelerSpeech.FillAll(DvergrMerchantSpeech.Keep(life.Own(trader ? DvergrMerchantSpeech.MerchantGreets : DvergrMerchantSpeech.GuardGreets), portal), party);
-				npcTalk.m_randomGoodbye = DvergrTravelerSpeech.FillAll(DvergrMerchantSpeech.Keep(life.Own(DvergrMerchantSpeech.Goodbyes), portal), party);
-				return;
-			}
 			npcTalk.m_randomTalk = EnvoySpeech.FillAll(CityLines.All(life.Own(ambassador ? EnvoySpeech.AmbassadorIdleTalk : EnvoySpeech.DvergrIdleTalk), city), values);
 			npcTalk.m_randomTalkInFactionBase = npcTalk.m_randomTalk;
 			npcTalk.m_randomGreets = EnvoySpeech.FillAll(life.Own(ambassador ? EnvoySpeech.AmbassadorGreets : EnvoySpeech.DvergrGreets), values);
@@ -230,8 +219,7 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Has a player talk to it when they can (see CanTalkTo) - its owner answers, and a wandering trader opens its
-		/// wares as it answers while it trades (see EnvoyLife.TradesNow)
+		/// Has a player talk to it when they can (see CanTalkTo) - its owner answers
 		/// </summary>
 		/// <param name="user">Who's talking to it</param>
 		/// <param name="hold">Whether the key is held</param>
@@ -244,10 +232,6 @@ namespace VikingVillages
 				return(false);
 			}
 			nview.InvokeRPC(TalkRpc, user.GetZDOID());
-			if (user == Player.m_localPlayer && Life() != null && life.IsPartyTrader() && life.TradesNow())
-			{
-				TraderWindow.Open(life);
-			}
 			return(false);
 		}
 

@@ -40,7 +40,7 @@ namespace VikingVillages
 				return(false);
 			}
 			Village host = Host();
-			return(host != null && CityRaid.EnvoyAlert(host.IsCity(), IsTraveler() || InMerchantParty(), seated, VillageRaids.On(host)));
+			return(host != null && CityRaid.EnvoyAlert(host.IsCity(), seated, VillageRaids.On(host)));
 		}
 
 		/// <summary>

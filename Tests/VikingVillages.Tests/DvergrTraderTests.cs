@@ -6,8 +6,8 @@ using Xunit;
 namespace VikingVillages.Tests
 {
 	/// <summary>
-	/// Tests the wandering traders who are the game's Dvergr - which of a party are Dvergr by its biome, their prefabs and
-	/// models, the bones a model follows a Dvergr's walk by, the names of a trader wearing Hildir's model, and what they say
+	/// Tests the wandering traders who are Dvergr - which of a party are Dvergr by its biome, the names of Dvergr women,
+	/// and what they say
 	/// </summary>
 	public class DvergrTraderTests
 	{
@@ -73,77 +73,6 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
-		/// Checks that a Dvergr guard comes as one of its biome's Dvergr, the Mistlands' for an easier biome, and a Dvergr
-		/// trader as its biome's rogue
-		/// </summary>
-		[Fact]
-		public void DvergrComeAsTheirBiomesKind()
-		{
-			int ashlands = Index(Heightmap.Biome.AshLands);
-			Assert.Equal(Envoy.AshlandsRoguePrefab, Merchant.DvergrGuardPrefab(ashlands, 0f, 0f));
-			Assert.Equal(Envoy.AshlandsRoguePrefab, Merchant.DvergrMerchantPrefab(ashlands));
-			foreach (Heightmap.Biome biome in new[] { Heightmap.Biome.Meadows, Heightmap.Biome.Plains, Heightmap.Biome.Mistlands })
-			{
-				Assert.Equal(Index(Heightmap.Biome.Mistlands), Merchant.DvergrHomeOf(Index(biome)));
-				Assert.Equal(Envoy.RoguePrefab, Merchant.DvergrGuardPrefab(Index(biome), 0.99f, 0f));
-				Assert.Contains(Merchant.DvergrGuardPrefab(Index(biome), 0f, 0f), Envoy.MagePrefabs);
-				Assert.Equal(Envoy.RoguePrefab, Merchant.DvergrMerchantPrefab(Index(biome)));
-			}
-			Assert.Equal(ashlands, Merchant.DvergrHomeOf(ashlands));
-		}
-
-		/// <summary>
-		/// Checks that a Dvergr trader wears Haldor's model or Hildir's, each as likely
-		/// </summary>
-		[Fact]
-		public void TheTraderWearsHaldorOrHildir()
-		{
-			Assert.Equal(Merchant.HaldorModel, Merchant.PickModel(0f));
-			Assert.Equal(Merchant.HaldorModel, Merchant.PickModel(0.49f));
-			Assert.Equal(Merchant.HildirModel, Merchant.PickModel(0.5f));
-			Assert.Equal(Merchant.HildirModel, Merchant.PickModel(0.99f));
-		}
-
-		/// <summary>
-		/// Checks that Hildir's model follows every Dvergr bone by its own name, and Haldor's every one but the neck, which
-		/// it doesn't have, by its own skeleton's names, each listed once
-		/// </summary>
-		[Fact]
-		public void TheModelsBonesFollowTheDvergrs()
-		{
-			List<KeyValuePair<string, string>> hildir = DvergrTraderBones.Pairs(Merchant.HildirModel);
-			Assert.Equal(DvergrTraderBones.DvergrBones.Length, hildir.Count);
-			foreach (KeyValuePair<string, string> pair in hildir)
-			{
-				Assert.Equal(pair.Key, pair.Value);
-			}
-			List<KeyValuePair<string, string>> haldor = DvergrTraderBones.Pairs(Merchant.HaldorModel);
-			Assert.Equal(DvergrTraderBones.DvergrBones.Length - 1, haldor.Count);
-			Assert.DoesNotContain(haldor, (KeyValuePair<string, string> pair) => pair.Key == "neck");
-			HashSet<string> seen = new HashSet<string>();
-			foreach (KeyValuePair<string, string> pair in haldor)
-			{
-				Assert.False(string.IsNullOrEmpty(pair.Value));
-				Assert.True(seen.Add(pair.Value), "Followed twice: " + pair.Value);
-			}
-			Assert.Equal(DvergrTraderBones.HipBone, haldor[0].Key);
-			Assert.Empty(DvergrTraderBones.Pairs(Merchant.NoModel));
-		}
-
-		/// <summary>
-		/// Checks that each of a model's prefabs and visual children is named, and none for no model
-		/// </summary>
-		[Fact]
-		public void EachModelHasItsPrefab()
-		{
-			Assert.Equal("Haldor", DvergrTraderBones.PrefabOf(Merchant.HaldorModel, out string haldor));
-			Assert.Equal("HaldorTheTrader", haldor);
-			Assert.Equal("Hildir", DvergrTraderBones.PrefabOf(Merchant.HildirModel, out string hildir));
-			Assert.Equal("Hildir", hildir);
-			Assert.Null(DvergrTraderBones.PrefabOf(Merchant.NoModel, out string _));
-		}
-
-		/// <summary>
 		/// Checks that the women's names of the Dvergr are each listed once, aren't the men's or a viking's, and carry no
 		/// markup
 		/// </summary>
@@ -171,7 +100,7 @@ namespace VikingVillages.Tests
 		private static List<string> EveryLine()
 		{
 			List<string> lines = new List<string>();
-			foreach (string[] set in new[] { DvergrMerchantSpeech.MerchantAnswers, DvergrMerchantSpeech.HaldorAnswers, DvergrMerchantSpeech.HildirAnswers, DvergrMerchantSpeech.MerchantDangerAnswers, DvergrMerchantSpeech.GuardAnswers, DvergrMerchantSpeech.LowFoodMerchantAnswers, DvergrMerchantSpeech.LowFoodGuardAnswers, DvergrMerchantSpeech.FoodGift, DvergrMerchantSpeech.FestivalGift, DvergrMerchantSpeech.FestivalStockedAnswers, DvergrMerchantSpeech.FestivalLowAnswers, DvergrMerchantSpeech.MerchantFarewells, DvergrMerchantSpeech.GuardFarewells, DvergrMerchantSpeech.MerchantMourning, DvergrMerchantSpeech.GuardMourning, DvergrMerchantSpeech.MerchantIdleTalk, DvergrMerchantSpeech.GuardIdleTalk, DvergrMerchantSpeech.MerchantGreets, DvergrMerchantSpeech.GuardGreets, DvergrMerchantSpeech.Goodbyes })
+			foreach (string[] set in new[] { DvergrMerchantSpeech.MerchantAnswers, DvergrMerchantSpeech.HaldorAnswers, DvergrMerchantSpeech.HildirAnswers, DvergrMerchantSpeech.MerchantDangerAnswers, DvergrMerchantSpeech.GuardAnswers, DvergrMerchantSpeech.LowFoodMerchantAnswers, DvergrMerchantSpeech.LowFoodGuardAnswers, DvergrMerchantSpeech.FoodGift, DvergrMerchantSpeech.FestivalGift, DvergrMerchantSpeech.FestivalStockedAnswers, DvergrMerchantSpeech.FestivalLowAnswers, DvergrMerchantSpeech.MerchantFarewells, DvergrMerchantSpeech.GuardFarewells, DvergrMerchantSpeech.MerchantMourning, DvergrMerchantSpeech.GuardMourning, DvergrMerchantSpeech.MerchantIdleTalk, DvergrMerchantSpeech.GuardIdleTalk, DvergrMerchantSpeech.MerchantGreets, DvergrMerchantSpeech.GuardGreets })
 			{
 				lines.AddRange(set);
 			}
@@ -197,8 +126,8 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
-		/// Checks that every line holds only tokens that are filled in, the idle lines, greetings and goodbyes none that
-		/// name the one spoken to, since the game says them to whoever is near
+		/// Checks that every line holds only tokens that are filled in, the idle lines and greetings none that name the one
+		/// spoken to
 		/// </summary>
 		[Fact]
 		public void LinesHoldOnlyKnownTokens()
@@ -210,7 +139,7 @@ namespace VikingVillages.Tests
 					Assert.True(KnownTokens.Contains(token.Value), "Unknown token " + token.Value + " in: " + line);
 				}
 			}
-			foreach (string[] set in new[] { DvergrMerchantSpeech.MerchantIdleTalk, DvergrMerchantSpeech.GuardIdleTalk, DvergrMerchantSpeech.MerchantGreets, DvergrMerchantSpeech.GuardGreets, DvergrMerchantSpeech.Goodbyes })
+			foreach (string[] set in new[] { DvergrMerchantSpeech.MerchantIdleTalk, DvergrMerchantSpeech.GuardIdleTalk, DvergrMerchantSpeech.MerchantGreets, DvergrMerchantSpeech.GuardGreets })
 			{
 				foreach (string line in set)
 				{
@@ -287,35 +216,21 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
-		/// Checks that a trader wearing a model answers with the lines about its likeness only to that model
+		/// Checks that a trader answers with the lines about its likeness only to the one it looks like
 		/// </summary>
 		[Fact]
 		public void TheTraderHearsAboutItsOwnLikeness()
 		{
-			string[] haldor = DvergrMerchantSpeech.MerchantAnswersFor(Merchant.HaldorModel, false, false);
-			string[] hildir = DvergrMerchantSpeech.MerchantAnswersFor(Merchant.HildirModel, false, false);
+			string[] haldor = DvergrMerchantSpeech.MerchantAnswersFor(PCDvergr.Haldor, false, false);
+			string[] hildir = DvergrMerchantSpeech.MerchantAnswersFor(PCDvergr.Hildir, false, false);
 			Assert.Contains(DvergrMerchantSpeech.HaldorAnswers[0], haldor);
 			Assert.DoesNotContain(DvergrMerchantSpeech.HildirAnswers[0], haldor);
 			Assert.Contains(DvergrMerchantSpeech.HildirAnswers[0], hildir);
 			Assert.DoesNotContain(DvergrMerchantSpeech.HaldorAnswers[0], hildir);
-			Assert.Equal(DvergrMerchantSpeech.MerchantAnswers.Length, DvergrMerchantSpeech.MerchantAnswersFor(Merchant.NoModel, false, false).Length);
-			string[] ashlands = DvergrMerchantSpeech.MerchantAnswersFor(Merchant.HaldorModel, false, true);
+			Assert.Equal(DvergrMerchantSpeech.MerchantAnswers.Length, DvergrMerchantSpeech.MerchantAnswersFor(PCDvergr.Man, false, false).Length);
+			string[] ashlands = DvergrMerchantSpeech.MerchantAnswersFor(PCDvergr.Haldor, false, true);
 			Assert.Equal(AshlandsDvergrSpeech.TraderAnswers.Length + AshlandsDvergrSpeech.HaldorAnswers.Length, ashlands.Length);
 			Assert.DoesNotContain(ashlands, (string line) => System.Array.IndexOf(haldor, line) >= 0);
-		}
-
-		/// <summary>
-		/// Checks that the model starts following the Dvergr's walk only once it's well under way, and stops only once it
-		/// has stayed slow for a while, so a shuffle or a jittery speed doesn't flick it between poses
-		/// </summary>
-		[Fact]
-		public void TheModelWalksOnlyWhileTheDvergrReallyWalks()
-		{
-			Assert.False(DvergrTraderPace.Moving(false, 0.4f, 0f));
-			Assert.True(DvergrTraderPace.Moving(false, 1.5f, 0f));
-			Assert.True(DvergrTraderPace.Moving(true, 0.4f, 0f));
-			Assert.True(DvergrTraderPace.Moving(true, 0.1f, DvergrTraderPace.StopHold - 0.1f));
-			Assert.False(DvergrTraderPace.Moving(true, 0.1f, DvergrTraderPace.StopHold));
 		}
 	}
 }

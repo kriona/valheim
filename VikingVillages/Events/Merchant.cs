@@ -82,23 +82,14 @@ namespace VikingVillages
 		public static readonly int VisitUntilKey = "kriona.VikingVillages.merchantVisitUntil".GetStableHashCode();
 
 		/// <summary>
-		/// On a merchant who's one of the game's Dvergr, the model it wears in place of the Dvergr's own (see
-		/// DvergrTraderLook) - HaldorModel or HildirModel, or NoModel on any other
-		/// </summary>
-		public static readonly int ModelKey = "kriona.VikingVillages.merchantModel".GetStableHashCode();
-		internal const int NoModel = 0;
-		internal const int HaldorModel = 1;
-		internal const int HildirModel = 2;
-
-		/// <summary>
-		/// How likely a party from the Meadows to the Plains is to be two of the game's Dvergr, and how likely the merchant
-		/// and the guard of a party from the Mistlands or the Ashlands each are to be one
+		/// How likely a party from the Meadows to the Plains is to be two Dvergr, and how likely the merchant and the guard
+		/// of a party from the Mistlands or the Ashlands each are to be one
 		/// </summary>
 		internal const float DvergrPartyChance = 0.2f;
 		internal const float DvergrEachChance = 0.5f;
 
 		/// <summary>
-		/// Which of a merchant's party are the game's Dvergr rather than vikings
+		/// Which of a merchant's party are Dvergr rather than vikings - the merchant an NPC Dvergr, the guard a PC Dvergr
 		/// </summary>
 		internal struct DvergrParty
 		{
@@ -107,7 +98,7 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Works out which of a party from a biome are the game's Dvergr - from the Meadows to the Plains both of them
+		/// Works out which of a party from a biome are Dvergr - from the Meadows to the Plains both of them
 		/// DvergrPartyChance of the time and neither otherwise, from the Mistlands or the Ashlands each of them
 		/// DvergrEachChance of the time, and from the Deep North neither
 		/// </summary>
@@ -131,61 +122,6 @@ namespace VikingVillages
 				party.Guard = party.Merchant;
 			}
 			return(party);
-		}
-
-		/// <summary>
-		/// Picks the prefab of a party's Dvergr guard - as for a Dvergr traveler of its biome (see Traveler.DvergrPrefab),
-		/// and for a party from the Meadows to the Plains, of the Mistlands, the nearest the Dvergr live
-		/// </summary>
-		/// <param name="origin">The biome the party comes from, by its index in VikingGear's tables</param>
-		/// <param name="mageRoll">A random number from 0 to 1, for whether it's a mage</param>
-		/// <param name="kindRoll">A random number from 0 to 1, for the kind of mage</param>
-		/// <returns>The prefab's name</returns>
-		internal static string DvergrGuardPrefab(int origin, float mageRoll, float kindRoll)
-		{
-			return(Traveler.DvergrPrefab(DvergrHomeOf(origin), mageRoll, kindRoll));
-		}
-
-		/// <summary>
-		/// Picks the prefab a party's Dvergr merchant's body is made from, under the model it wears (see ModelKey) - a
-		/// rogue, the Ashlands' own from the Ashlands
-		/// </summary>
-		/// <param name="origin">The biome the party comes from, by its index in VikingGear's tables</param>
-		/// <returns>The prefab's name</returns>
-		internal static string DvergrMerchantPrefab(int origin)
-		{
-			return((origin == VikingGear.IndexOf(Heightmap.Biome.AshLands)) ? Envoy.AshlandsRoguePrefab : Envoy.RoguePrefab);
-		}
-
-		/// <summary>
-		/// Picks the model a party's Dvergr merchant wears - Haldor's or Hildir's, each as likely
-		/// </summary>
-		/// <param name="roll">A random number from 0 to 1</param>
-		/// <returns>HaldorModel or HildirModel</returns>
-		internal static int PickModel(float roll)
-		{
-			return((roll < 0.5f) ? HaldorModel : HildirModel);
-		}
-
-		/// <summary>
-		/// Gets the biome a party's Dvergr are from - the party's own from the Mistlands or the Ashlands, and the Mistlands
-		/// for a party from anywhere else
-		/// </summary>
-		/// <param name="origin">The biome the party comes from, by its index in VikingGear's tables</param>
-		/// <returns>The Dvergr's biome</returns>
-		internal static int DvergrHomeOf(int origin)
-		{
-			return(Traveler.DvergrHome(origin) ? origin : VikingGear.IndexOf(Heightmap.Biome.Mistlands));
-		}
-
-		/// <summary>
-		/// Checks whether one of a merchant's party is one of the game's Dvergr
-		/// </summary>
-		/// <param name="zdo">Its ZDO, or null</param>
-		/// <returns>True when it is</returns>
-		public static bool IsDvergr(ZDO zdo)
-		{
-			return(InParty(zdo) && Envoy.Is(zdo));
 		}
 
 		/// <summary>
@@ -681,8 +617,8 @@ namespace VikingVillages
 			}
 			ZDO guard = PartnerZdoOf(merchant);
 			VisitLink.Set(village.Zdo, merchant);
-			village.Zdo.Set(VisitNameKey, Traveler.NameOf(merchant));
-			village.Zdo.Set(VisitGuardKey, ((guard != null) ? Traveler.NameOf(guard) : ""));
+			village.Zdo.Set(VisitNameKey, VikingNames.Get(merchant));
+			village.Zdo.Set(VisitGuardKey, VikingNames.Get(guard));
 			village.Zdo.Set(VisitOriginKey, merchant.GetInt(Traveler.OriginKey, -1));
 			village.Zdo.Set(VisitUntilKey, merchant.GetLong(Traveler.LeaveAtKey, 0L) + NetTime.Ticks(TalkDays * EnvMan.instance.m_dayLengthSec));
 		}
@@ -751,7 +687,7 @@ namespace VikingVillages
 				Character loaded = PartnerOf(zdo);
 				if (loaded != null && loaded.m_nview != null && loaded.m_nview.IsValid())
 				{
-					loaded.m_nview.InvokeRPC(PartnerDiedRpc, character.transform.position, Traveler.NameOf(zdo));
+					loaded.m_nview.InvokeRPC(PartnerDiedRpc, character.transform.position, VikingNames.Get(zdo));
 				}
 			}
 			Plugin.Log.LogInfo("A " + ((zdo.GetInt(RoleKey, 0) == MerchantRole) ? "trader" : "trader's guard") + " died at " + Coords.Of(character.transform.position));

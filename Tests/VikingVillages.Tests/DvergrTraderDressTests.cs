@@ -5,7 +5,7 @@ using Xunit;
 namespace VikingVillages.Tests
 {
 	/// <summary>
-	/// Tests the dresses of Dvergr traders wearing Hildir's model - which is picked, and how the dress and beads of her
+	/// Tests the dresses of NPC Dvergr wearing Hildir's model - which is picked, and how the dress and beads of her
 	/// texture are recolored
 	/// </summary>
 	public class DvergrTraderDressTests
@@ -59,20 +59,16 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
-		/// Checks that a trader's roll stays the same for its id, falls from 0 up to 1, and spreads ids that follow one
-		/// another across every dress about as often as their weights say
+		/// Checks that rolls spread evenly from 0 to 1 pick every dress about as often as their weights say
 		/// </summary>
 		[Fact]
 		public void RollsSpreadAcrossTheDresses()
 		{
-			Assert.Equal(DvergrTraderDress.Roll(123456789L, 42u), DvergrTraderDress.Roll(123456789L, 42u));
 			int[] counts = new int[DvergrTraderDress.Dresses.Length];
 			int total = 20000;
-			for (uint id = 1; id <= total; id++)
+			for (int i = 0; i < total; i++)
 			{
-				float roll = DvergrTraderDress.Roll(987654321L, id);
-				Assert.InRange(roll, 0f, 0.99999999f);
-				counts[DvergrTraderDress.Pick(roll)]++;
+				counts[DvergrTraderDress.Pick(i / (float)total)]++;
 			}
 			Assert.InRange(counts[0] / (float)total, 0.47f, 0.53f);
 			for (int i = 1; i < counts.Length; i++)

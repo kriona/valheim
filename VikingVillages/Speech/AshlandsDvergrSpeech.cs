@@ -700,12 +700,6 @@ namespace VikingVillages
 			"Ho there! You look like you've hit a few things. I like that.",
 			"Friend or foe? Say friend, it's been a long day."
 		};
-		internal static readonly string[] PartyGoodbyes =
-		{
-			"Come back if you find anything old!",
-			"Mind the potholes. We made a few.",
-			"Good hunting!"
-		};
 
 		/// <summary>
 		/// The lines above only said by a party that came by the road with its cart, which one that came through a city's
@@ -721,8 +715,7 @@ namespace VikingVillages
 			"Next time, you pull the cart.",
 			"From that cart? It's downhill compared to {home}.",
 			"Wheels turning, axe sharp. Come and get us, trolls!",
-			"One axle, two wheels, and somehow three of them squeak.",
-			"Mind the potholes. We made a few."
+			"One axle, two wheels, and somehow three of them squeak."
 		};
 
 		/// <summary>
@@ -774,8 +767,7 @@ namespace VikingVillages
 			{ DvergrMerchantSpeech.MerchantIdleTalk, TraderIdleTalk },
 			{ DvergrMerchantSpeech.GuardIdleTalk, GuardIdleTalk },
 			{ DvergrMerchantSpeech.MerchantGreets, TraderGreets },
-			{ DvergrMerchantSpeech.GuardGreets, GuardGreets },
-			{ DvergrMerchantSpeech.Goodbyes, PartyGoodbyes }
+			{ DvergrMerchantSpeech.GuardGreets, GuardGreets }
 		};
 
 		/// <summary>

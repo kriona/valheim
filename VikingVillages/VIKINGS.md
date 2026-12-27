@@ -146,7 +146,7 @@ A guest is one who visits a village or city as an envoy, a traveler or a trader.
 | Rests by the fire when hurt | ✅ | ✅ | ❌ | ❌ | ❌ | ✅ | ✅ |
 | Can marry | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
 | Can be Jarl | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
-| Mourns the dead | ✅ | ✅ | ❌ | ❌ | Only a trader's party | Yes, briefly | Yes, briefly |
+| Mourns the dead | ✅ | ✅ | ❌ | ❌ | ❌ | Yes, briefly | Yes, briefly |
 | Pets animals | ✅ | ✅ | Only as a guest | ❌ | Only as a guest | ✅ | ✅ |
 | Dresses up for celebrations | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
 
@@ -170,7 +170,7 @@ A guest is one who visits a village or city as an envoy, a traveler or a trader.
 | Picks up loot and puts it in chests | ✅ | ✅ | ❌ | ❌ | ❌ | ✅ | ✅ |
 | Fuels fires and lights | ✅ | ✅ | ❌ | ❌ | ❌ | ✅ | ✅ |
 | Trains with the training dummy | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
-| Trades with you | ❌ | Only a wandering trader and a city's Merchant | ❌ | ❌ | Only as a guest | ❌ | Only a wandering trader and a city's Merchant |
+| Trades with you | ❌ | Only a wandering trader and a city's Merchant | ❌ | ❌ | ❌ | ❌ | Only a wandering trader and a city's Merchant |
 
 - **NPC Vikings' quests** are foraging, finding bees, selling treasure, buying from Haldor and trading for food
 - **A raid or the night watch's alarm** wakes NPC Vikings, and they stay up inside until the danger has passed
@@ -185,7 +185,7 @@ A guest is one who visits a village or city as an envoy, a traveler or a trader.
 | Jumps gaps and ledges on their way | ✅ | ✅ | ✅ | ❌ | ❌ | ✅ | ✅ |
 | Keeps out of fires' flames | ✅ | ✅ | Only in villages and cities | ❌ | Only in villages and cities | ✅ | ✅ |
 | Sails boats | ✅ | ✅ | ❌ | ❌ | ❌ | ✅ | ✅ |
-| Pulls carts | ✅ | ✅ | ❌ | ❌ | Only a trader's guard | ✅ | ✅ |
+| Pulls carts | ✅ | ✅ | ❌ | ❌ | ❌ | ✅ | ✅ |
 | Rides animals | Only a traveler | ❌ | ❌ | ❌ | ❌ | Only a traveler | ❌ |
 | Travels to a village when they have none | ✅ | ✅ | ❌ | ❌ | ❌ | ✅ | ✅ |
 

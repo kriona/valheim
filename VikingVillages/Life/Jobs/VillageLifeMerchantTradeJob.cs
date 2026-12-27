@@ -890,7 +890,6 @@ namespace VikingVillages
 			{
 				(bought ? StoreGui.instance.m_buyEffects : StoreGui.instance.m_sellEffects).Create(merchant.WaresBody().transform.position, Quaternion.identity);
 			}
-			DvergrTraderLook.Gesture(merchant.WaresBody(), (bought ? DvergrTraderLook.SellGesture : DvergrTraderLook.BuyGesture));
 		}
 
 		/// <summary>

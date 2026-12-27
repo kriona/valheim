@@ -155,21 +155,5 @@ namespace VikingVillages.Tests
 			Assert.True(Traveler.DvergrComes(ashlands, 0f));
 			Assert.False(Traveler.DvergrComes(plains, 0f));
 		}
-
-		/// <summary>
-		/// Checks that a Dvergr traveler from the Ashlands is always their rogue, and one from the Mistlands a rogue or a
-		/// mage at even odds, of each kind as likely
-		/// </summary>
-		[Fact]
-		public void DvergrTravelerIsARogueOrMage()
-		{
-			int mistlands = Kriona.Vikings.VikingGear.IndexOf(Heightmap.Biome.Mistlands);
-			int ashlands = Kriona.Vikings.VikingGear.IndexOf(Heightmap.Biome.AshLands);
-			Assert.Equal("DvergerAshlands", Traveler.DvergrPrefab(ashlands, 0f, 0f));
-			Assert.Equal("DvergerAshlands", Traveler.DvergrPrefab(ashlands, 0.9f, 0.9f));
-			Assert.Equal("Dverger", Traveler.DvergrPrefab(mistlands, 0.5f, 0f));
-			Assert.Equal("DvergerMage", Traveler.DvergrPrefab(mistlands, 0.49f, 0f));
-			Assert.Equal("DvergerMageSupport", Traveler.DvergrPrefab(mistlands, 0f, 0.99f));
-		}
 	}
 }

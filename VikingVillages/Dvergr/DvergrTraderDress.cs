@@ -4,10 +4,9 @@ using UnityEngine;
 namespace VikingVillages
 {
 	/// <summary>
-	/// Gives a Dvergr trader wearing Hildir's model a dress of its own color, with beads to go with it - half of them
+	/// Gives an NPC Dvergr wearing Hildir's model a dress in one of six colors, with beads to go with it - half of them
 	/// keeping Hildir's red dress with its green and maroon beads, the rest in blue, green, purple, ochre or charcoal (see
-	/// DvergrTraderLook). Each trader's dress is picked from its ZDO's id, so every client sees the same one without
-	/// it being stored
+	/// PCDvergr.ColorKey)
 	/// </summary>
 	/// <remarks>
 	/// Hildir's body and skirt share one 128x128 texture, HildirBody_d, which holds her dress - a white bodice fading
@@ -127,21 +126,7 @@ namespace VikingVillages
 		private static readonly Dictionary<string, Material> Made = new Dictionary<string, Material>();
 
 		/// <summary>
-		/// Puts a trader's dress on Hildir's model, swapping her material on every renderer of the model for the dress's
-		/// </summary>
-		/// <param name="model">The copy of Hildir's model the trader wears</param>
-		/// <param name="zdo">The trader's ZDO, which picks its dress</param>
-		public static void Apply(GameObject model, ZDO zdo)
-		{
-			if (model == null || zdo == null)
-			{
-				return;
-			}
-			Apply(model, Pick(Roll(zdo.m_uid.UserID, zdo.m_uid.ID)));
-		}
-
-		/// <summary>
-		/// Puts a dress on Hildir's model
+		/// Puts a dress on Hildir's model, swapping her material on every renderer of the model for the dress's
 		/// </summary>
 		/// <param name="model">The copy of Hildir's model</param>
 		/// <param name="index">The dress, by its place in Dresses</param>
@@ -545,26 +530,6 @@ namespace VikingVillages
 				}
 			}
 			return(weights.Length - 1);
-		}
-
-		/// <summary>
-		/// Works out a trader's roll for its dress from its ZDO's id, the same on every client
-		/// </summary>
-		/// <param name="userId">The id's user part</param>
-		/// <param name="id">The id's number part</param>
-		/// <returns>A number from 0 up to 1</returns>
-		internal static float Roll(long userId, uint id)
-		{
-			unchecked
-			{
-				ulong mixed = (ulong)userId * 0x9E3779B97F4A7C15UL ^ (ulong)id * 0xC2B2AE3D27D4EB4FUL ^ 0xD1E55UL;
-				mixed ^= mixed >> 30;
-				mixed *= 0xBF58476D1CE4E5B9UL;
-				mixed ^= mixed >> 27;
-				mixed *= 0x94D049BB133111EBUL;
-				mixed ^= mixed >> 31;
-				return((float)((mixed >> 40) / (double)(1UL << 24)));
-			}
 		}
 	}
 }

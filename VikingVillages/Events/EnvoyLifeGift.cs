@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Kriona.Shared;
 using Kriona.Vikings;
 using UnityEngine;
@@ -17,10 +18,51 @@ namespace VikingVillages
 		private const float GiftChestWait = 10f;
 
 		/// <summary>
-		/// The gift the giver puts in the village's chests, its stack how many are left of it. The chest it takes it to and
-		/// when its reach into it ends are giftChest and giftAt, as for a trader's food
+		/// How near a chest the giver walks, in meters, and how long it reaches into it, in seconds
+		/// </summary>
+		private const float ChestReach = 1.5f;
+		private const float ChestReachTime = 0.8f;
+
+		/// <summary>
+		/// The gift the giver puts in the village's chests, its stack how many are left of it, the chest it takes it to,
+		/// when its reach into it ends, in Time.time seconds, or -1 on the way there, and the chests it couldn't get to
 		/// </summary>
 		private ItemDrop.ItemData gift;
+		private Container giftChest;
+		private float giftAt = -1f;
+		private readonly HashSet<ZDOID> avoidedChests = new HashSet<ZDOID>();
+
+		/// <summary>
+		/// Checks whether a chest is free for the giver to put the gift in - loaded, and open to no one in any game, since
+		/// what another game's player moves in it meanwhile would be lost
+		/// </summary>
+		/// <param name="chest">The chest</param>
+		/// <returns>True when it is</returns>
+		private static bool GiftChestFree(Container chest)
+		{
+			if (chest == null || chest.m_nview == null || !chest.m_nview.IsValid() || chest.IsInUse() || (InventoryGui.instance != null && InventoryGui.instance.m_currentContainer == chest))
+			{
+				return(false);
+			}
+			return(chest.m_nview.GetZDO().GetInt(ZDOVars.s_inUse) == 0 && !VillageLife.HeldByPlayer(chest));
+		}
+
+		/// <summary>
+		/// Takes a chest over from whoever owns it, so it can change what's in it, with what's in it brought up to date
+		/// </summary>
+		/// <param name="chest">The chest</param>
+		private static void TakeOverChest(Container chest)
+		{
+			if (!chest.m_nview.IsOwner())
+			{
+				chest.m_nview.ClaimOwnership();
+			}
+			// The game doesn't load a chest marked in use, so the mark is lifted while it loads (see VillageLife.OpenChest)
+			bool inUse = chest.m_inUse;
+			chest.m_inUse = false;
+			chest.Load();
+			chest.m_inUse = inUse;
+		}
 
 		/// <summary>
 		/// Picks one of the gifts of the biome the envoy comes from at random (see Envoy.GiftsFrom), and how many

@@ -157,13 +157,13 @@ namespace VikingVillages
 				return(others);
 			}
 			EnvoyLife life = EnvoyLife.Of(guest);
-			if (life == null || life.IsTraveler())
+			if (life == null)
 			{
 				return(others);
 			}
 			foreach (EnvoyLife other in EnvoyLife.All)
 			{
-				if (other != null && other != life && !other.Gone() && !other.IsTraveler() && other.VisitId() == life.VisitId() && other.HostFarm() == life.HostFarm())
+				if (other != null && other != life && !other.Gone() && other.VisitId() == life.VisitId() && other.HostFarm() == life.HostFarm())
 				{
 					others.Add(other.Body());
 				}

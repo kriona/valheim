@@ -34,7 +34,7 @@ What a PC Viking of each biome starts with, and what an NPC Viking of the biome 
 - No trinket - none is of the Meadows
 - 50% a hammer - always for a village's first Viking, and for one who comes to a village where no Viking has a hammer
 - Hunts boar, necks, deer (archers only) and greylings for their resin, only on Meadows ground
-- A wandering trader's party from the Meadows is both the game's Dvergr in their place 20% of the time - the trader a rogue in Haldor's or Hildir's model, the guard a Mistlands rogue or mage (see [Dvergr Traders](EVENTS.md#dvergr-traders))
+- A wandering trader's party from the Meadows is an NPC Dvergr trader and a PC Dvergr guard 20% of the time, both of the Mistlands (see [Dvergr Traders](EVENTS.md#dvergr-traders))
 - NPC Vikings wear the simple undyed dress or tunic, 50% with the simple red or purple cap or the headband, and no cape, carrying a flint knife
 
 ### Black Forest Viking
@@ -50,7 +50,7 @@ What a PC Viking of each biome starts with, and what an NPC Viking of the biome 
 - 10% a trinket - Heart of the Forest, the only one they can prefer
 - A level 2 hammer
 - Hunts greylings for anything they drop, not only their resin, and greydwarfs for their resin, on ground no harder than the Black Forest
-- A wandering trader's party from the Black Forest is both the game's Dvergr in their place 20% of the time - the trader a rogue in Haldor's or Hildir's model, the guard a Mistlands rogue or mage (see [Dvergr Traders](EVENTS.md#dvergr-traders))
+- A wandering trader's party from the Black Forest is an NPC Dvergr trader and a PC Dvergr guard 20% of the time, both of the Mistlands (see [Dvergr Traders](EVENTS.md#dvergr-traders))
 - NPC Vikings wear a plain brown, blue or yellow dress or a plain blue, red or yellow tunic, or a harvest tunic or dress with the straw hat, 50% with the blue tied headscarf or brown fur cap otherwise, and no cape, carrying a copper knife
 
 ### Swamp Viking
@@ -66,7 +66,7 @@ What a PC Viking of each biome starts with, and what an NPC Viking of the biome 
 - 40% a trinket - the one they prefer of the Black Forest's and the Swamp's
 - A level 3 hammer
 - Adds draugr and leeches (archers only) to their prey
-- A wandering trader's party from the Swamp is both the game's Dvergr in their place 20% of the time - the trader a rogue in Haldor's or Hildir's model, the guard a Mistlands rogue or mage (see [Dvergr Traders](EVENTS.md#dvergr-traders))
+- A wandering trader's party from the Swamp is an NPC Dvergr trader and a PC Dvergr guard 20% of the time, both of the Mistlands (see [Dvergr Traders](EVENTS.md#dvergr-traders))
 - NPC Vikings wear the Black Forest's clothes and carry its copper knife, since the Swamp has none of its own
 
 ### Mountains Viking
@@ -83,7 +83,7 @@ What a PC Viking of each biome starts with, and what an NPC Viking of the biome 
 - 20% wider pockets
 - With Zombie Apocalypse, 25% silver-lined weapons
 - Adds wolves and drakes (archers only) to their prey
-- A wandering trader's party from the Mountains is both the game's Dvergr in their place 20% of the time - the trader a rogue in Haldor's or Hildir's model, the guard a Mistlands rogue or mage (see [Dvergr Traders](EVENTS.md#dvergr-traders))
+- A wandering trader's party from the Mountains is an NPC Dvergr trader and a PC Dvergr guard 20% of the time, both of the Mistlands (see [Dvergr Traders](EVENTS.md#dvergr-traders))
 - NPC Vikings wear a brown, blue or yellow dress with a shawl or a blue, red or yellow tunic with a cape, or a harvest tunic or dress with the straw hat, 50% with the green twisted headscarf, yellow tied headscarf or extravagant green cap otherwise, and always a wolf fur cape against the frost, carrying a silver knife
 
 ### Plains Viking
@@ -100,7 +100,7 @@ What a PC Viking of each biome starts with, and what an NPC Viking of the biome 
 - 40% wider pockets
 - With Zombie Apocalypse, 50% silver-lined weapons
 - Adds lox and deathsquitos (archers only) to their prey, and hunts as a party of 3-4 for anything an archer doesn't hunt alone
-- A wandering trader's party from the Plains is both the game's Dvergr in their place 20% of the time - the trader a rogue in Haldor's or Hildir's model, the guard a Mistlands rogue or mage (see [Dvergr Traders](EVENTS.md#dvergr-traders))
+- A wandering trader's party from the Plains is an NPC Dvergr trader and a PC Dvergr guard 20% of the time, both of the Mistlands (see [Dvergr Traders](EVENTS.md#dvergr-traders))
 - NPC Vikings wear a brown, blue or yellow dress or a blue, red or yellow tunic with beads, or a harvest tunic or dress with the straw hat, 50% with the red twisted headscarf, gray fur cap or extravagant orange cap otherwise, and always a linen cape of any color, carrying a black metal knife
 
 ### Mistlands Viking
@@ -118,7 +118,7 @@ What a PC Viking of each biome starts with, and what an NPC Viking of the biome 
 - With Zombie Apocalypse, 75% silver-lined weapons
 - Adds hares and seekers to their prey, hunting as a party
 - A traveler from the Mistlands is a PC Dvergr 20% of the time, with 350 health and the Mistlands' weapons (see [Dvergr Travelers](EVENTS.md#dvergr-travelers))
-- A wandering trader from the Mistlands is one of the game's Dvergr in their place half the time - a rogue in Haldor's or Hildir's model - and their guard half the time on its own roll - a rogue or a mage at even odds (see [Dvergr Traders](EVENTS.md#dvergr-traders))
+- A wandering trader from the Mistlands is an NPC Dvergr half the time, and their guard a PC Dvergr half the time on its own roll (see [Dvergr Traders](EVENTS.md#dvergr-traders))
 - NPC Vikings wear the Plains' clothes, since the Mistlands have none of their own, with a feather cape in place of the linen one, and a wisp light like every Viking of the Mistlands, carrying the Plains' black metal knife
 
 ### Ashlands Viking
@@ -136,7 +136,7 @@ What a PC Viking of each biome starts with, and what an NPC Viking of the biome 
 - With Zombie Apocalypse, always silver-lined weapons
 - Adds Asksvin and voltures (archers only) to their prey, hunting as a party
 - A traveler from the Ashlands is a PC Dvergr 20% of the time, with 1,000 health and the Ashlands' weapons (see [Dvergr Travelers](EVENTS.md#dvergr-travelers))
-- A wandering trader from the Ashlands is one of the game's Dvergr in their place half the time - the Ashlands' rogue in Haldor's or Hildir's model - and their guard half the time on its own roll - always the Ashlands' rogue (see [Dvergr Traders](EVENTS.md#dvergr-traders))
+- A wandering trader from the Ashlands is an NPC Dvergr half the time, and their guard a PC Dvergr half the time on its own roll (see [Dvergr Traders](EVENTS.md#dvergr-traders))
 - NPC Vikings wear the Plains' clothes and linen cape and carry its black metal knife, since the Ashlands have none of their own
 
 ### Deep North Viking
@@ -865,14 +865,14 @@ A traveler from the Mistlands or the Ashlands, to a village or by the road to a 
 | Mistlands | 20% - 350 health and the Mistlands' weapons |
 | Ashlands | 20% - 1,000 health and the Ashlands' weapons |
 
-A wandering trader's party, to a village or a city, by the road or through a portal, has the game's Dvergr in place of Vikings by the biome it comes from (see [Dvergr Traders](EVENTS.md#dvergr-traders)). A Dvergr trader is a rogue - the Ashlands' rogue from the Ashlands - wearing Haldor's or Hildir's model, each as likely:
+A wandering trader's party, to a village or a city, by the road or through a portal, has an NPC Dvergr trader or a PC Dvergr guard in place of a Viking by the biome it comes from (see [Dvergr Traders](EVENTS.md#dvergr-traders)):
 
-| Party's biome | Dvergr trader | Dvergr guard |
-| --- | --- | --- |
-| Meadows to the Plains | 20%, always with a Dvergr guard | 20%, always with a Dvergr trader - a Mistlands rogue 50%, a mage 50%: a plain, fire, ice or support mage, each as likely |
-| Mistlands | 50% | 50%, on its own roll - a rogue 50%, a mage 50%, as above |
-| Ashlands | 50% | 50%, on its own roll - always the Ashlands' rogue |
-| Deep North | None | None |
+| Party's biome | Dvergr trader | Dvergr guard | Their health and weapons |
+| --- | --- | --- | --- |
+| Meadows to the Plains | 20%, always with a Dvergr guard | 20%, always with a Dvergr trader | 350, the Mistlands' |
+| Mistlands | 50% | 50%, on its own roll | 350, the Mistlands' |
+| Ashlands | 50% | 50%, on its own roll | 1,000, the Ashlands' |
+| Deep North | None | None | |
 
 ## Quests by Biome
 

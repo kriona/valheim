@@ -637,7 +637,7 @@ namespace VikingVillages
 			{
 				treasure.gameObject.SetActive(!shop);
 			}
-			string name = Traveler.NameOf(merchantZdo);
+			string name = VikingNames.Get(merchantZdo);
 			titleText = ((name.Length > 0) ? name + " - " : "") + (shop ? "Merchant" : "Trader");
 			noticeUntil = 0f;
 			if (title != null)

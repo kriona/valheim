@@ -5,8 +5,8 @@ namespace VikingVillages
 {
 	/// <summary>
 	/// A wandering trader whose wares a player opens (see TraderWindow) and the village's vikings trade with (see
-	/// VillageLife.FindMerchantTradeWork) - a viking of a merchant's party (see VillageLife), or one of the game's Dvergr
-	/// (see EnvoyLife). The wares are kept on its ZDO (see Merchant.StockKey), changed on its owner
+	/// VillageLife.FindMerchantTradeWork) - the merchant of a party, viking or Dvergr (see VillageLife). The wares are
+	/// kept on its ZDO (see Merchant.StockKey), changed on its owner
 	/// </summary>
 	internal interface IWares
 	{
@@ -73,12 +73,7 @@ namespace VikingVillages
 				return(null);
 			}
 			VillageLife life = character.GetComponent<VillageLife>();
-			if (life != null)
-			{
-				return(life);
-			}
-			EnvoyLife dvergr = character.GetComponent<EnvoyLife>();
-			return((dvergr != null) ? dvergr : null);
+			return((life != null) ? life : null);
 		}
 
 		/// <summary>
