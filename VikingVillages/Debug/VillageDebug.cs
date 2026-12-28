@@ -82,6 +82,7 @@ namespace VikingVillages
 				text.Append(CityColors.Describe(village.Zdo.GetInt(CityAnchor.ColorKey, -1), CityColors.BannerName) + "\n");
 				// The seed lays the city out again with vv_spawncity
 				text.Append("Seed: " + village.Zdo.GetInt(CityAnchor.SeedKey) + "\n");
+				text.Append("Designs: " + string.Join(", ", CityPicks.Read(village.Zdo.GetString(CityAnchor.DesignsKey))) + "\n");
 			}
 			int blueprints = village.Houses.FindAll((VillagePaths.House house) => VillageBlueprints.IsBlueprintHouse(village, house)).Count;
 			int outposts = village.Houses.Count - village.CoreHouses.Count;

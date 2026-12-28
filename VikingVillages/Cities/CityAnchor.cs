@@ -33,6 +33,11 @@ namespace VikingVillages
 		public static readonly int SeedKey = "kriona.VikingVillages.citySeed".GetStableHashCode();
 
 		/// <summary>
+		/// On the anchor, which designs the city is built from (see CityPicks), picked as it's saved
+		/// </summary>
+		public static readonly int DesignsKey = "kriona.VikingVillages.cityDesigns".GetStableHashCode();
+
+		/// <summary>
 		/// On the anchor, how far building the city has got (see CityBuilder.Stage), and how many of the current stage's
 		/// pieces are built, so a build cut short carries on where it stopped
 		/// </summary>
@@ -183,6 +188,7 @@ namespace VikingVillages
 			if (zdo != null)
 			{
 				zdo.Set(SeedKey, seed);
+				zdo.Set(DesignsKey, CityDesigns.Pick(city, seed));
 				zdo.Set(ColorKey, CityColors.PickNew(city, zdo));
 				city.Note(zdo);
 			}

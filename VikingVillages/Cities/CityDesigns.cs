@@ -9,7 +9,8 @@ namespace VikingVillages
 	/// The designs a city is built from, read from its kind's folder in Blueprints\Cities (see VillageBlueprints and
 	/// CityKind.Folder) and sorted by what they are by their file names - the plaza, the gate, the tower, the wall piece,
 	/// the wall piece with stairs up to the walkway, the farmhouse and the apiary, and every other design one of the
-	/// city's buildings, the taverns and barracks among them. A building with no design yet is left out of the city until
+	/// city's buildings, the taverns and barracks among them. With more than one of the same kind, like Gate and Gate2,
+	/// each city is built from one of them (see CityPicks). A building with no design yet is left out of the city until
 	/// there is one. A design marks where the ground meets it with a layer of 2x2 wood floors at
 	/// its lowest, the ground to paint dirt with 1x1 wood floors in that layer, and the ground to pave with those with a
 	/// 1x1 grausten floor right under them, none of which is built (see TakeGroundMarkers)
@@ -118,48 +119,179 @@ namespace VikingVillages
 		public string Missing;
 
 		/// <summary>
-		/// What's wrong in the designs, a line for each mistake found (see PavingErrors and ChestSigns.Errors)
+		/// Every usable design of each kind of city, by its Id, ready to build from (see Prepare)
 		/// </summary>
-		public List<string> Errors = new List<string>();
+		private static readonly List<VillageBlueprints.Design>[] pools = new List<VillageBlueprints.Design>[CityKind.All.Length];
 
 		/// <summary>
-		/// The designs read, by the kind of city's Id
+		/// The designs of the cities asked for, by the kind of city and its picks (see CityPicks)
 		/// </summary>
-		private static readonly CityDesigns[] read = new CityDesigns[CityKind.All.Length];
+		private static readonly Dictionary<(CityKind, string), CityDesigns> read = new Dictionary<(CityKind, string), CityDesigns>();
 
 		/// <summary>
-		/// Gets the designs a kind of city is built from, reading and measuring them the first time once the game has its
+		/// Gets every usable design a kind of city can be built from, reading them the first time once the game has its
 		/// prefabs
 		/// </summary>
 		/// <param name="city">The kind of city</param>
 		/// <returns>The designs, or null before the game has its prefabs</returns>
-		public static CityDesigns Get(CityKind city)
+		private static List<VillageBlueprints.Design> PoolOf(CityKind city)
 		{
-			CityDesigns loaded = read[city.Id];
-			if (loaded != null)
+			List<VillageBlueprints.Design> pool = pools[city.Id];
+			if (pool != null || ZNetScene.instance == null)
 			{
-				return(loaded);
-			}
-			if (ZNetScene.instance == null)
-			{
-				return(null);
+				return(pool);
 			}
 			StepTimer timer = new StepTimer();
 			List<VillageBlueprints.Design> all = Of(city, VillageBlueprints.All(VillageBlueprints.CitiesFolder));
 			timer.Lap("reading the blueprints");
-			loaded = Read(all);
-			read[city.Id] = loaded;
+			List<string> errors = new List<string>();
+			pool = Prepare(all, errors);
+			foreach (VillageBlueprints.Design design in WithoutPlace(pool, IsDoor))
+			{
+				pool.Remove(design);
+				errors.Add("the design " + NameOf(design) + " can't stand in the walls the way " + CityPicks.KindOf(NameOf(design)) + " does, so no city is built with it");
+			}
+			pools[city.Id] = pool;
 			timer.Lap("measuring them");
 			Plugin.Log.LogInfo("City timing: the " + all.Count + " " + city.Name + " designs took " + timer.Describe());
+			foreach (string error in errors)
+			{
+				Plugin.Log.LogError("City: " + error);
+			}
+			return(pool);
+		}
+
+		/// <summary>
+		/// Gets the designs a city is built from, measuring them the first time once the game has its prefabs
+		/// </summary>
+		/// <param name="city">The kind of city</param>
+		/// <param name="picks">The city's picks, as they're kept on its anchor (see CityAnchor.DesignsKey), or "" for the
+		/// first design of each kind</param>
+		/// <returns>The designs, or null before the game has its prefabs</returns>
+		public static CityDesigns Get(CityKind city, string picks = "")
+		{
+			if (read.TryGetValue((city, picks), out CityDesigns loaded))
+			{
+				return(loaded);
+			}
+			List<VillageBlueprints.Design> pool = PoolOf(city);
+			if (pool == null)
+			{
+				return(null);
+			}
+			loaded = Read(Picked(pool, picks));
+			read[(city, picks)] = loaded;
 			if (loaded.Missing != null)
 			{
 				Plugin.Log.LogWarning("The " + city.Folder + "' cities can't be built: " + loaded.Missing);
 			}
-			foreach (string error in loaded.Errors)
-			{
-				Plugin.Log.LogError("City: " + error);
-			}
 			return(loaded);
+		}
+
+		/// <summary>
+		/// Picks the designs a new city is built from (see CityPicks)
+		/// </summary>
+		/// <param name="city">The kind of city</param>
+		/// <param name="seed">The city's seed</param>
+		/// <returns>The picks, as they're kept on its anchor, or "" before the game has its prefabs</returns>
+		public static string Pick(CityKind city, int seed)
+		{
+			List<VillageBlueprints.Design> pool = PoolOf(city);
+			return((pool != null) ? CityPicks.Write(CityPicks.Pick(pool.ConvertAll(NameOf), seed)) : "");
+		}
+
+		/// <summary>
+		/// Lists the designs a city's picks name
+		/// </summary>
+		/// <param name="pool">The designs there are</param>
+		/// <param name="picks">The picks, as they're kept, or "" for the first design of each kind</param>
+		/// <returns>The designs, in the picks' order</returns>
+		internal static List<VillageBlueprints.Design> Picked(List<VillageBlueprints.Design> pool, string picks)
+		{
+			List<string> names = pool.ConvertAll(NameOf);
+			List<string> picked = ((picks.Length > 0) ? CityPicks.Found(CityPicks.Read(picks), names) : CityPicks.First(names));
+			return(picked.ConvertAll((string name) => pool.Find((VillageBlueprints.Design design) => NameOf(design) == name)));
+		}
+
+		/// <summary>
+		/// Gets the name a design goes by, its file's without the extension
+		/// </summary>
+		/// <param name="design">The design</param>
+		/// <returns>The name</returns>
+		internal static string NameOf(VillageBlueprints.Design design)
+		{
+			return((design.File != null) ? Path.GetFileNameWithoutExtension(design.File) : design.Name);
+		}
+
+		/// <summary>
+		/// Readies a kind of city's designs to build from - takes out their ground markers and stands their lanterns -
+		/// leaving out those that aren't usable
+		/// </summary>
+		/// <param name="all">The designs (see Of), their pieces found in the game</param>
+		/// <param name="errors">What's wrong in them, a line for each mistake added (see PavingErrors and
+		/// ChestSigns.Errors)</param>
+		/// <returns>The usable ones</returns>
+		private static List<VillageBlueprints.Design> Prepare(List<VillageBlueprints.Design> all, List<string> errors)
+		{
+			List<VillageBlueprints.Design> usable = all.FindAll((VillageBlueprints.Design design) => design.Usable);
+			foreach (VillageBlueprints.Design design in usable)
+			{
+				errors.AddRange(PavingErrors(design));
+				errors.AddRange(ChestSigns.Errors(design));
+				TakeGroundMarkers(design);
+				StandLanterns(design);
+			}
+			return(usable);
+		}
+
+		/// <summary>
+		/// Lists the wall pieces, gates, towers and stairs that can't be measured (see CityParts) while another design of
+		/// their kind can, which a city would be left without walls by picking
+		/// </summary>
+		/// <param name="pool">The designs, their ground markers taken out</param>
+		/// <param name="isDoor">Checks whether a design's piece is a door</param>
+		/// <returns>The designs</returns>
+		internal static List<VillageBlueprints.Design> WithoutPlace(List<VillageBlueprints.Design> pool, System.Predicate<VillageBlueprints.Part> isDoor)
+		{
+			return(pool.FindAll((VillageBlueprints.Design design) =>
+			{
+				string kind = CityPicks.KindOf(NameOf(design));
+				return(!Measures(design, kind, isDoor) && pool.Exists((VillageBlueprints.Design other) => CityPicks.KindOf(NameOf(other)) == kind && Measures(other, kind, isDoor)));
+			}));
+		}
+
+		/// <summary>
+		/// Checks whether a design can be measured the way its kind stands in the walls
+		/// </summary>
+		/// <param name="design">The design, its ground markers taken out</param>
+		/// <param name="kind">Its kind (see CityPicks.KindOf)</param>
+		/// <param name="isDoor">Checks whether a design's piece is a door</param>
+		/// <returns>True when it can, or when its kind isn't part of the walls</returns>
+		internal static bool Measures(VillageBlueprints.Design design, string kind, System.Predicate<VillageBlueprints.Part> isDoor)
+		{
+			switch (kind)
+			{
+				case WallName:
+				{
+					return(CityParts.MeasureWall(design.Parts, out CityWalls.Piece _));
+				}
+				case GateName:
+				{
+					return(CityParts.MeasureGate(design.Parts, isDoor, out CityWalls.Piece _));
+				}
+				case TowerName:
+				{
+					return(CityParts.MeasureTower(design.Parts, out CityWalls.Piece _));
+				}
+				case StairsName:
+				{
+					return(CityParts.MeasureStairs(design.Parts, out CityWalls.Piece _));
+				}
+				default:
+				{
+					return(true);
+				}
+			}
 		}
 
 		/// <summary>
@@ -174,24 +306,16 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Sorts the city's designs by what they are and measures the wall piece, gate and tower
+		/// Sorts a city's designs by what they are and measures the wall piece, gate and tower
 		/// </summary>
-		/// <param name="all">The kind of city's designs (see Of), their pieces found in the game</param>
+		/// <param name="picked">The designs the city is built from (see Picked)</param>
 		/// <returns>The designs</returns>
-		internal static CityDesigns Read(List<VillageBlueprints.Design> all)
+		private static CityDesigns Read(List<VillageBlueprints.Design> picked)
 		{
 			CityDesigns designs = new CityDesigns();
-			foreach (VillageBlueprints.Design design in all)
+			foreach (VillageBlueprints.Design design in picked)
 			{
-				if (!design.Usable)
-				{
-					continue;
-				}
-				designs.Errors.AddRange(PavingErrors(design));
-				designs.Errors.AddRange(ChestSigns.Errors(design));
-				TakeGroundMarkers(design);
-				StandLanterns(design);
-				string name = Path.GetFileNameWithoutExtension(design.File);
+				string name = NameOf(design);
 				if (Is(name, PlazaName))
 				{
 					designs.Plaza = design;

@@ -31,8 +31,8 @@ namespace VikingVillages
 		public static readonly int PrefabHash = PrefabName.GetStableHashCode();
 
 		/// <summary>
-		/// On a marker, where its city's anchor stands - beside its city's seed and level, under the anchor's own keys
-		/// (CityAnchor.SeedKey and CityAnchor.LevelKey)
+		/// On a marker, where its city's anchor stands - beside its city's seed, designs and level, under the anchor's own
+		/// keys (CityAnchor.SeedKey, CityAnchor.DesignsKey and CityAnchor.LevelKey)
 		/// </summary>
 		public static readonly int AnchorKey = "kriona.VikingVillages.cityGroundAnchor".GetStableHashCode();
 
@@ -123,10 +123,11 @@ namespace VikingVillages
 		/// <param name="city">The kind of city</param>
 		/// <param name="anchor">Where the city's anchor stands</param>
 		/// <param name="seed">The city's seed</param>
+		/// <param name="picks">Which designs it's built from (see CityAnchor.DesignsKey)</param>
 		/// <param name="level">The height its ground is leveled to</param>
 		/// <param name="plan">The city's plan</param>
 		/// <returns>How many markers it left</returns>
-		public static int Place(CityKind city, Vector3 anchor, int seed, float level, CityPlan plan)
+		public static int Place(CityKind city, Vector3 anchor, int seed, string picks, float level, CityPlan plan)
 		{
 			GameObject found = ((ZNetScene.instance != null) ? ZNetScene.instance.GetPrefab(PrefabHash) : null);
 			if (found == null)
@@ -151,6 +152,7 @@ namespace VikingVillages
 					}
 					zdo.Set(AnchorKey, anchor);
 					zdo.Set(CityAnchor.SeedKey, seed);
+					zdo.Set(CityAnchor.DesignsKey, picks);
 					zdo.Set(CityAnchor.LevelKey, level);
 					city.Note(zdo);
 					left.Add(zone.x + "," + zone.y + " " + zdo.m_uid);
@@ -360,7 +362,7 @@ namespace VikingVillages
 					continue;
 				}
 				shaped.Add(anchor);
-				CityPlan plan = CityBuilder.PlanAt(CityKind.Of(zdo), zdo.GetInt(CityAnchor.SeedKey), anchor);
+				CityPlan plan = CityBuilder.PlanAt(CityKind.Of(zdo), zdo.GetInt(CityAnchor.SeedKey), zdo.GetString(CityAnchor.DesignsKey), anchor);
 				if (plan != null)
 				{
 					ShapeCity(map, plan, anchor, zdo.GetFloat(CityAnchor.LevelKey, anchor.y));
@@ -446,6 +448,7 @@ namespace VikingVillages
 				zdo.Type = ZDO.ObjectType.Default;
 				zdo.Set(AnchorKey, anchor);
 				zdo.Set(CityAnchor.SeedKey, seed);
+				zdo.Set(CityAnchor.DesignsKey, city.GetString(CityAnchor.DesignsKey));
 				zdo.Set(CityAnchor.LevelKey, level);
 				CityKind.Of(city).Note(zdo);
 				missing++;
