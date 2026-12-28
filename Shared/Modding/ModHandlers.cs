@@ -1,10 +1,10 @@
 using System;
 
-namespace FlightOfTheValkyrie
+namespace Kriona.Modding
 {
 	/// <summary>
-	/// Calls what other mods give ValkyrieApi, so an exception in one mod's code reaches neither the valkyrie nor the
-	/// other mods
+	/// Calls what other mods give a mod's API, like ValkyrieApi, so an exception in one mod's code reaches neither the
+	/// mod nor the other mods
 	/// </summary>
 	internal static class ModHandlers
 	{

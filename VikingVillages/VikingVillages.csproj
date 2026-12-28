@@ -91,6 +91,12 @@
 		<Compile Include="$(MSBuildThisFileDirectory)..\Shared\Areas\*.cs" Link="Shared\Areas\%(Filename)%(Extension)" />
 	</ItemGroup>
 
+	<!-- Calling the code of the mods that add to it, and comparing what they add as a player joins, which Flight of the
+	Valkyrie shares -->
+	<ItemGroup>
+		<Compile Include="$(MSBuildThisFileDirectory)..\Shared\Modding\*.cs" Link="Shared\Modding\%(Filename)%(Extension)" />
+	</ItemGroup>
+
 	<!-- The question asked of a player joining a server that requires the mod while they have it turned off -->
 	<ItemGroup>
 		<Compile Include="$(MSBuildThisFileDirectory)..\Shared\Join\*.cs" Link="Shared\Join\%(Filename)%(Extension)" />

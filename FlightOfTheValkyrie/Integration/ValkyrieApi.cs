@@ -1,4 +1,5 @@
 using System;
+using Kriona.Modding;
 using UnityEngine;
 
 namespace FlightOfTheValkyrie

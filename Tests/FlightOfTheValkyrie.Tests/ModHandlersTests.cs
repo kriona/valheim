@@ -1,11 +1,12 @@
 using System;
 using System.Collections.Generic;
+using Kriona.Modding;
 using Xunit;
 
 namespace FlightOfTheValkyrie.Tests
 {
 	/// <summary>
-	/// Tests calling what other mods give ValkyrieApi
+	/// Tests calling what other mods give an API, like ValkyrieApi
 	/// </summary>
 	public class ModHandlersTests
 	{
