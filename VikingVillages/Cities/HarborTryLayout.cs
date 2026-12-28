@@ -4,11 +4,13 @@ using UnityEngine;
 namespace VikingVillages
 {
 	/// <summary>
-	/// Lays out harbor buildings for the vv_tryharbor command - one alone as it's drawn, or two joined by a bridge, the
-	/// second turned so the side its bridge joins faces the first's (see HarborDeck)
+	/// Lays out harbor buildings for the vv_tryharbor command - one alone as it's drawn, two joined by a bridge, the
+	/// second turned so the side its bridge joins faces the first's (see HarborDeck), or several on a harbor's grid with
+	/// bridges between them all (see HarborPlot)
 	/// </summary>
 	/// <remarks>
-	/// Heights count from the decks' tops, and the first building's first beam is at x and z 0
+	/// Heights count from the decks' tops. The first building's first beam is at x and z 0, or on the grid, its low tile is
+	/// where it's put
 	/// </remarks>
 	internal class HarborTryLayout
 	{
@@ -69,11 +71,21 @@ namespace VikingVillages
 		public float Shore = float.MaxValue;
 
 		/// <summary>
-		/// The high corner of the part of the box that stands in the water, and the low corner of the part past the shore,
-		/// which is the same as Max when there's none
+		/// The box the middles of the pieces of a building or a tile of a bridge lie in
 		/// </summary>
-		internal Vector3 WaterMax => new Vector3(Max.x, Max.y, Mathf.Min(Max.z, Shore));
-		internal Vector3 LandMin => ((Shore < Max.z) ? new Vector3(Min.x, Min.y, Shore) : Max);
+		internal struct Box
+		{
+			public Vector3 Min;
+			public Vector3 Max;
+		}
+
+		/// <summary>
+		/// The box of each building and tile of a bridge that stands in the water, up to the shore, and of the part past
+		/// the shore, when there is one. What's between them can be anything, so a harbor with room between its buildings
+		/// fits a shore that isn't a line
+		/// </summary>
+		public readonly List<Box> InWater = new List<Box>();
+		public readonly List<Box> OnLand = new List<Box>();
 
 		/// <summary>
 		/// Lays out two buildings with the bridge between them - joining the first place each marks for one, or the middle
@@ -170,9 +182,75 @@ namespace VikingVillages
 			List<VillageBlueprints.Part> placed = Add(deck.Parts, corner, turn, Vector3.zero);
 			if (stairs.Count > 0)
 			{
-				Shore = HarborDeck.Edge(placed, Vector3.forward, 0f);
+				SplitAtShore(placed);
 			}
 			return(placed);
+		}
+
+		/// <summary>
+		/// Notes where the deck of the building with stairs down to land ends, the last one added, and which part of it is
+		/// past the shore
+		/// </summary>
+		/// <param name="placed">Its pieces</param>
+		private void SplitAtShore(List<VillageBlueprints.Part> placed)
+		{
+			Shore = HarborDeck.Edge(placed, Vector3.forward, 0f);
+			Box water = InWater[InWater.Count - 1];
+			if (water.Max.z > Shore)
+			{
+				Box land = water;
+				land.Min.z = Shore;
+				OnLand.Add(land);
+				water.Max.z = Shore;
+				InWater[InWater.Count - 1] = water;
+			}
+		}
+
+		/// <summary>
+		/// Lays out several buildings on a harbor's grid with the bridges that join them all (see HarborBridges). The first
+		/// has to be turned so any stairs down to land come down along z
+		/// </summary>
+		/// <param name="plots">The buildings, the first the one the rest are reached from</param>
+		/// <param name="tile">The pieces of a tile of a bridge</param>
+		/// <param name="crossroads">The pieces of a crossroads, a tile on pillars where bridges meet</param>
+		/// <param name="isBoat">Whether a sign's text names a boat</param>
+		/// <param name="bridges">Set to the bridges' plan</param>
+		/// <returns>The layout, or null when the tiles have none of the large beams that hold a deck up</returns>
+		internal static HarborTryLayout Joined(List<HarborPlot> plots, List<VillageBlueprints.Part> tile, List<VillageBlueprints.Part> crossroads, System.Func<string, bool> isBoat, out HarborBridges bridges)
+		{
+			bridges = null;
+			HarborDeck tileDeck = HarborDeck.Find(tile);
+			HarborDeck crossDeck = HarborDeck.Find(crossroads);
+			if (tileDeck == null || crossDeck == null)
+			{
+				return(null);
+			}
+			HarborTryLayout layout = new HarborTryLayout();
+			List<List<VillageBlueprints.Part>> placed = new List<List<VillageBlueprints.Part>>();
+			List<HarborBridges.Door> doors = new List<HarborBridges.Door>();
+			HashSet<Vector2Int> covered = new HashSet<Vector2Int>();
+			foreach (HarborPlot plot in plots)
+			{
+				doors.AddRange(plot.Doors(placed.Count));
+				covered.UnionWith(plot.Covered);
+				placed.Add(layout.Add(plot.Deck.Parts, plot.Pivot, plot.Turn, plot.Spot));
+				if (placed.Count == 1 && HarborStairs.Find(plot.Deck.Parts).Count > 0)
+				{
+					layout.SplitAtShore(placed[0]);
+				}
+			}
+			bridges = HarborBridges.Plan(plots.Count, doors, covered.Contains);
+			foreach (HarborBridges.Tile spot in bridges.Tiles)
+			{
+				Vector3 way = HarborPlot.WayOf(spot.Way);
+				Vector3 middle = new Vector3(spot.Spot.x + 0.5f, 0f, spot.Spot.y + 0.5f) * HarborDeck.Tile;
+				layout.AddBridge((spot.Post ? crossDeck : tileDeck), new HarborDeck.Joint { Spot = middle - way * (HarborDeck.Tile / 2f), Outward = way }, 1);
+			}
+			foreach (List<VillageBlueprints.Part> building in placed)
+			{
+				layout.TakeBoats(building, isBoat);
+			}
+			return(layout);
 		}
 
 		/// <summary>
@@ -332,18 +410,22 @@ namespace VikingVillages
 		private List<VillageBlueprints.Part> Add(List<VillageBlueprints.Part> parts, Vector3 pivot, Quaternion turn, Vector3 spot)
 		{
 			List<VillageBlueprints.Part> added = new List<VillageBlueprints.Part>();
+			Box box = new Box { Min = Vector3.one * float.MaxValue, Max = Vector3.one * float.MinValue };
 			foreach (VillageBlueprints.Part part in parts)
 			{
 				Vector3 position = spot + turn * (part.Position - pivot);
 				VillageBlueprints.Part placed = new VillageBlueprints.Part { Prefab = part.Prefab, Position = position, Rotation = turn * part.Rotation, Text = part.Text };
 				added.Add(placed);
-				Min = Vector3.Min(Min, position);
-				Max = Vector3.Max(Max, position);
+				box.Min = Vector3.Min(box.Min, position);
+				box.Max = Vector3.Max(box.Max, position);
 				if (IsPillar(placed))
 				{
 					Feet.Add(Foot(placed));
 				}
 			}
+			Min = Vector3.Min(Min, box.Min);
+			Max = Vector3.Max(Max, box.Max);
+			InWater.Add(box);
 			Parts.AddRange(added);
 			return(added);
 		}

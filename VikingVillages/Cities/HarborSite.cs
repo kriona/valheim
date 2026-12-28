@@ -197,7 +197,7 @@ namespace VikingVillages
 			added = null;
 			Vector3 origin = spot.Origin;
 			Quaternion turn = spot.Turn;
-			if (TooHigh(ground, origin, turn, layout.Min, layout.WaterMax, water) != null || TooHigh(ground, origin, turn, layout.LandMin, layout.Max, origin.y) != null)
+			if (layout.InWater.Exists((HarborTryLayout.Box box) => TooHigh(ground, origin, turn, box.Min, box.Max, water) != null) || layout.OnLand.Exists((HarborTryLayout.Box box) => TooHigh(ground, origin, turn, box.Min, box.Max, origin.y) != null))
 			{
 				return(false);
 			}

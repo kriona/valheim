@@ -221,7 +221,7 @@ namespace VikingVillages
 		/// </summary>
 		/// <param name="way">The direction</param>
 		/// <returns>The way, of length one</returns>
-		private static Vector3 Cardinal(Vector3 way)
+		internal static Vector3 Cardinal(Vector3 way)
 		{
 			return((Mathf.Abs(way.x) > Mathf.Abs(way.z)) ? new Vector3(Mathf.Sign(way.x), 0f, 0f) : new Vector3(0f, 0f, Mathf.Sign(way.z)));
 		}
