@@ -81,5 +81,36 @@ namespace FlightOfTheValkyrie
 		{
 			return(All.ConvertAll((Kind kind) => kind.PrefabName));
 		}
+
+		/// <summary>
+		/// Lists the prefab names of the kinds that were built, which are the ones in the world
+		/// </summary>
+		/// <returns>The names</returns>
+		public List<string> BuiltNames()
+		{
+			return(All.FindAll((Kind kind) => kind.Prefab != null).ConvertAll((Kind kind) => kind.PrefabName));
+		}
+
+		/// <summary>
+		/// Compares a joining player's kinds with the server's, whatever order they were added in
+		/// </summary>
+		/// <param name="server">The server's kinds</param>
+		/// <param name="client">The player's kinds</param>
+		/// <returns>What the player is told, naming each kind only one of them has, or null when they're the same</returns>
+		public static string Difference(ICollection<string> server, ICollection<string> client)
+		{
+			string[] missing = server.Except(client).ToArray();
+			string[] extra = client.Except(server).ToArray();
+			List<string> problems = new List<string>();
+			if (missing.Length > 0)
+			{
+				problems.Add("This server requires the mod that adds " + string.Join(", ", missing) + ", and you don't have it");
+			}
+			if (extra.Length > 0)
+			{
+				problems.Add("This server doesn't have the mod that adds " + string.Join(", ", extra) + ", and you do");
+			}
+			return(((problems.Count > 0) ? string.Join("\n", problems) : null));
+		}
 	}
 }

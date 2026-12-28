@@ -43,6 +43,34 @@ namespace FlightOfTheValkyrie.Tests
 		}
 
 		[Fact]
+		public void TheSameKindsInAnotherOrderLetAPlayerIn()
+		{
+			Assert.Null(AddedKinds.Difference(new string[0], new string[0]));
+			Assert.Null(AddedKinds.Difference(new[] { "Storm", "Frost" }, new[] { "Frost", "Storm" }));
+		}
+
+		[Fact]
+		public void AKindOnlyOneSideHasIsNamed()
+		{
+			string missing = AddedKinds.Difference(new[] { "Storm", "Frost" }, new[] { "Frost" });
+			Assert.Contains("requires", missing);
+			Assert.Contains("Storm", missing);
+			Assert.DoesNotContain("Frost", missing);
+			string extra = AddedKinds.Difference(new string[0], new[] { "Frost" });
+			Assert.Contains("doesn't have", extra);
+			Assert.Contains("Frost", extra);
+			Assert.Equal(2, AddedKinds.Difference(new[] { "Storm" }, new[] { "Frost" }).Split('\n').Length);
+		}
+
+		[Fact]
+		public void AKindThatWasntBuiltIsntCompared()
+		{
+			AddedKinds kinds = new AddedKinds();
+			kinds.Add("MyMod_StormValkyrie", Leave);
+			Assert.Empty(kinds.BuiltNames());
+		}
+
+		[Fact]
 		public void AKindNeedsAChange()
 		{
 			Assert.NotNull(new AddedKinds().Add("MyMod_StormValkyrie", null));

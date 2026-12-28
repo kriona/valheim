@@ -82,17 +82,44 @@ namespace Kriona.Vikings
 			if (ZNet.instance.IsServer())
 			{
 				peer.m_rpc.Register<string>(HelloRpc, RPC_Hello);
+				OnClient(peer.m_rpc);
 				return;
 			}
 			JoinSwitch.OnConnect();
 			peer.m_rpc.Register<string>(WelcomeRpc, RPC_Welcome);
 			ConfigSync.Register(peer);
 			peer.m_rpc.Invoke(HelloRpc, VikingMod.Version);
+			OnServer(peer.m_rpc);
 		}
 
 		/// <summary>
-		/// Checks a joining player before the server lets them in, refusing one without the server's version of the mod
-		/// while it's turned on
+		/// Listens for what else the mod compares with a client, on the server as the client connects
+		/// </summary>
+		/// <param name="client">The client's connection</param>
+		static partial void OnClient(ZRpc client);
+
+		/// <summary>
+		/// Sends what else the mod compares with the server, on a client right after its hello
+		/// </summary>
+		/// <param name="server">The server's connection</param>
+		static partial void OnServer(ZRpc server);
+
+		/// <summary>
+		/// Compares what else the mod needs to be the same, on the server, for a joining player with its version
+		/// </summary>
+		/// <param name="client">The player's connection</param>
+		/// <param name="problem">Set to why they can't join, or left null to let them in</param>
+		static partial void Compare(ZRpc client, ref string problem);
+
+		/// <summary>
+		/// Forgets what else the mod compared with a client that disconnected, on the server
+		/// </summary>
+		/// <param name="client">The client's connection</param>
+		static partial void OnClientGone(ZRpc client);
+
+		/// <summary>
+		/// Checks a joining player before the server lets them in, refusing one without the server's version of the mod,
+		/// or without what else the mod needs to be the same (see Compare), while it's turned on
 		/// </summary>
 		/// <param name="rpc">The player's connection</param>
 		/// <returns>True to let them in</returns>
@@ -114,6 +141,14 @@ namespace Kriona.Vikings
 			{
 				VikingMod.Log.LogWarning("Refused " + player + ", who has " + VikingMod.Name + " " + version + ", since this server has " + VikingMod.Version);
 				ConnectRefusal.Refuse(rpc, required + ", and you have " + version);
+				return(false);
+			}
+			string problem = null;
+			Compare(rpc, ref problem);
+			if (problem != null)
+			{
+				VikingMod.Log.LogWarning("Refused " + player + ", who was told: " + problem);
+				ConnectRefusal.Refuse(rpc, problem);
 				return(false);
 			}
 			return(true);
@@ -186,6 +221,7 @@ namespace Kriona.Vikings
 			foreach (ZRpc rpc in gone)
 			{
 				clientVersions.Remove(rpc);
+				OnClientGone(rpc);
 			}
 		}
 	}
