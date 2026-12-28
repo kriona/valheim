@@ -441,6 +441,37 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Picks which of a village's own boats a quest sails in - the smallest that holds all its vikings, which leaves
+		/// the bigger ones for bigger quests, or when none does, the biggest, and so on for those it doesn't hold
+		/// </summary>
+		/// <param name="seats">How many each boat seats</param>
+		/// <param name="crew">How many vikings sail</param>
+		/// <returns>The boats picked, by their index, in the order they're filled</returns>
+		internal static List<int> QuestBoats(List<int> seats, int crew)
+		{
+			List<int> picked = new List<int>();
+			while (crew > 0 && picked.Count < seats.Count)
+			{
+				int best = -1;
+				for (int i = 0; i < seats.Count; i++)
+				{
+					if (picked.Contains(i))
+					{
+						continue;
+					}
+					bool holds = seats[i] >= crew;
+					if (best < 0 || (holds ? (seats[best] < crew || seats[i] < seats[best]) : seats[i] > seats[best]))
+					{
+						best = i;
+					}
+				}
+				picked.Add(best);
+				crew -= Mathf.Max(1, seats[best]);
+			}
+			return(picked);
+		}
+
+		/// <summary>
 		/// Shares a quest's vikings out among the boats they sail in - the village's own boats first, each filled up to its
 		/// seats, as many as they need, and the rest shared out evenly among as many new boats as they take (see Crews)
 		/// </summary>

@@ -456,6 +456,26 @@ namespace VikingVillages.Tests
 			Assert.NotNull(BoatRules.QuestSea(road, Vector3.zero, reach));
 		}
 
+		/// <summary>
+		/// Checks that a quest takes the smallest boat that holds it, and the biggest first when none does
+		/// </summary>
+		/// <param name="crew">How many vikings sail</param>
+		/// <param name="seats">How many each of the village's boats seats</param>
+		/// <param name="picked">The boats it takes, by their index</param>
+		[Theory]
+		[InlineData(2, new[] { 25, 10, 10 }, new[] { 1 })]
+		[InlineData(5, new[] { 25, 10, 6 }, new[] { 2 })]
+		[InlineData(10, new[] { 6, 25, 10 }, new[] { 2 })]
+		[InlineData(12, new[] { 6, 25, 10 }, new[] { 1 })]
+		[InlineData(5, new[] { 25 }, new[] { 0 })]
+		[InlineData(28, new[] { 10, 6, 25 }, new[] { 2, 1 })]
+		[InlineData(50, new[] { 10, 6 }, new[] { 0, 1 })]
+		[InlineData(3, new int[0], new int[0])]
+		public void AQuestTakesTheSmallestBoatThatHoldsIt(int crew, int[] seats, int[] picked)
+		{
+			Assert.Equal(picked, BoatRules.QuestBoats(new List<int>(seats), crew));
+		}
+
 		[Fact]
 		public void TheVillagesOwnBoatsFillUpFirst()
 		{

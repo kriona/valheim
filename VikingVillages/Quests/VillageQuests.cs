@@ -3706,10 +3706,10 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Plans the boats a quest sails in from its village, when its road sets out across the sea there (see
-		/// BoatRules.QuestSea) - the village's own boats, no player's, that are loaded with nobody on board, the biggest
-		/// first and only those that hold up in the sea it crosses, as many as its vikings fill, each taken over for the
-		/// quest (see VikingBoat.Enlist), and new boats of the best kind the village's biome has, or a drakkar on a sea
-		/// that boils, for the rest, which its first viking builds at the shore (see BoatRules.QuestCrews)
+		/// BoatRules.QuestSea) - the village's own boats, no player's, that are loaded with nobody on board, the smallest
+		/// that holds its vikings (see BoatRules.QuestBoats) and only those that hold up in the sea it crosses, each taken
+		/// over for the quest (see VikingBoat.Enlist), and new boats of the best kind the village's biome has, or a drakkar
+		/// on a sea that boils, for the rest, which its first viking builds at the shore (see BoatRules.QuestCrews)
 		/// </summary>
 		/// <param name="village">The village, run by this client</param>
 		/// <param name="record">The quest, its vikings picked, given its sea and boats</param>
@@ -3732,8 +3732,10 @@ namespace VikingVillages
 			{
 				return(false);
 			}
-			List<Ship> own = OwnBoats(village, burning);
-			List<List<string>> builtCrews = BoatRules.QuestCrews(record.Members, own.ConvertAll((Ship ship) => TravelTime.BoatCrew(TravelTime.BiomeOfBoat(Utils.GetPrefabName(ship.gameObject)))), TravelTime.BoatCrew(biome), out List<List<string>> ownCrews);
+			System.Converter<Ship, int> seats = (Ship ship) => TravelTime.BoatCrew(TravelTime.BiomeOfBoat(Utils.GetPrefabName(ship.gameObject)));
+			List<Ship> moored = OwnBoats(village, burning);
+			List<Ship> own = BoatRules.QuestBoats(moored.ConvertAll(seats), record.Members.Count).ConvertAll((int boat) => moored[boat]);
+			List<List<string>> builtCrews = BoatRules.QuestCrews(record.Members, own.ConvertAll(seats), TravelTime.BoatCrew(biome), out List<List<string>> ownCrews);
 			record.Sea = sea;
 			record.Boats.Clear();
 			Vector3 land = sea.Points[sea.Count - 1];
@@ -3762,7 +3764,7 @@ namespace VikingVillages
 		/// <summary>
 		/// Finds a village's own boats a quest can sail in - ships of the vikings' kinds no player built, within
 		/// OwnBoatReach of its edge, loaded with nobody on board and not out with other vikings, and on a sea that boils
-		/// only those that hold up in it - the biggest first
+		/// only those that hold up in it
 		/// </summary>
 		/// <param name="village">The village</param>
 		/// <param name="burning">Whether the sea the quest crosses boils</param>
@@ -3796,7 +3798,6 @@ namespace VikingVillages
 				}
 				found.Add(ship);
 			}
-			found.Sort((Ship a, Ship b) => TravelTime.BoatCrew(TravelTime.BiomeOfBoat(Utils.GetPrefabName(b.gameObject))).CompareTo(TravelTime.BoatCrew(TravelTime.BiomeOfBoat(Utils.GetPrefabName(a.gameObject)))));
 			return(found);
 		}
 
