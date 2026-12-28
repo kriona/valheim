@@ -95,6 +95,54 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Takes out a name, so new Vikings are never given it. Those already named keep theirs. Call it from your plugin's
+		/// Awake
+		/// </summary>
+		/// <param name="name">The name, without a byname</param>
+		/// <returns>True when it's taken out, false when it's empty, which is logged</returns>
+		public static bool RemoveName(string name)
+		{
+			string problem = AddedNames.All.Remove(name);
+			if (problem != null)
+			{
+				Plugin.Log.LogWarning("Couldn't take out the name \"" + name + "\" - " + problem);
+			}
+			return(problem == null);
+		}
+
+		/// <summary>
+		/// Takes out a line, or the whole talk or story that starts with it. When nothing is left to say, they say nothing
+		/// </summary>
+		/// <param name="line">The line as DIALOG.md has it, with its placeholders</param>
+		/// <returns>True when it's taken out, false when it can't be, which is logged</returns>
+		public static bool RemoveLine(string line)
+		{
+			string problem = RemovedLines.All.Remove(line);
+			if (problem != null)
+			{
+				Plugin.Log.LogWarning("Couldn't take out the line \"" + line + "\" - " + problem);
+			}
+			return(problem == null);
+		}
+
+		/// <summary>
+		/// Takes out every line of the mod's own for a moment, leaving those mods and content packs add. When nothing is
+		/// left to say, they say nothing
+		/// </summary>
+		/// <param name="when">When they say them</param>
+		/// <param name="who">Who stops saying them</param>
+		/// <returns>True when they're taken out, false when they can't be, which is logged</returns>
+		public static bool RemoveLines(VikingMoment when, VikingSpeakers who)
+		{
+			string problem = AddedLines.All.Clear(when, who);
+			if (problem != null)
+			{
+				Plugin.Log.LogWarning("Couldn't take out the " + when + " lines - " + problem);
+			}
+			return(problem == null);
+		}
+
+		/// <summary>
 		/// Adds an event villages can have on a day, rolled for along with the mod's own. Call it from your plugin's Awake
 		/// </summary>
 		/// <remarks>

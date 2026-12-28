@@ -5,7 +5,7 @@ namespace VikingVillages
 {
 	/// <summary>
 	/// The names other mods and content packs add for new vikings (see VikingApi.AddFemaleName and VikingApi.AddMaleName),
-	/// which join the mod's own
+	/// which join the mod's own, and the ones they take out (see VikingApi.RemoveName)
 	/// </summary>
 	internal class AddedNames
 	{
@@ -16,6 +16,11 @@ namespace VikingVillages
 
 		private readonly List<string> female = new List<string>();
 		private readonly List<string> male = new List<string>();
+
+		/// <summary>
+		/// The names taken out, whatever their case
+		/// </summary>
+		private readonly HashSet<string> removed = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
 		/// <summary>
 		/// Adds a name
@@ -51,7 +56,33 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Lists every name a new viking might be given, the added ones after the mod's own
+		/// Takes out a name, so no new viking is given it, whichever of the mod's own or the added ones it is
+		/// </summary>
+		/// <param name="name">The name</param>
+		/// <returns>Why it can't be taken out, or null once it is</returns>
+		public string Remove(string name)
+		{
+			if (string.IsNullOrWhiteSpace(name))
+			{
+				return("it's empty");
+			}
+			removed.Add(name.Trim());
+			return(null);
+		}
+
+		/// <summary>
+		/// Lists the names a new viking can be given - every one but those taken out
+		/// </summary>
+		/// <param name="woman">Whether for a woman, or a man</param>
+		/// <returns>The names</returns>
+		public List<string> Free(bool woman)
+		{
+			return(With(woman).FindAll((string name) => !removed.Contains(name)));
+		}
+
+		/// <summary>
+		/// Lists every name a viking might have, the added ones after the mod's own, and those taken out among them, since
+		/// vikings already named keep theirs
 		/// </summary>
 		/// <param name="woman">Whether for a woman, or a man</param>
 		/// <returns>The names</returns>

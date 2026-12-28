@@ -563,7 +563,7 @@ namespace VikingVillages
 		internal static string[] PickTalk(string[][] talks, Dictionary<string, string> values)
 		{
 			List<string[]> fitting = new List<string[]>();
-			foreach (string[] talk in talks)
+			foreach (string[] talk in RemovedLines.All.Kept(talks))
 			{
 				if (System.Array.TrueForAll(talk, (string line) => Fits(line, values)))
 				{

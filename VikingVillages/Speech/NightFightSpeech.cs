@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace VikingVillages
@@ -103,8 +104,12 @@ namespace VikingVillages
 			{
 				return(null);
 			}
-			string[][] talks = (woken ? WokenTalks : WatchTalks);
-			string[] talk = talks[Mathf.Min(talks.Length - 1, (int)(pick * talks.Length))];
+			IList<string[]> talks = RemovedLines.All.Kept(woken ? WokenTalks : WatchTalks);
+			if (talks.Count == 0)
+			{
+				return(null);
+			}
+			string[] talk = talks[Mathf.Min(talks.Count - 1, (int)(pick * talks.Count))];
 			string[] filled = new string[talk.Length];
 			for (int i = 0; i < talk.Length; i++)
 			{

@@ -7,7 +7,7 @@ namespace VikingVillages
 {
 	/// <summary>
 	/// The lines and talks other mods and content packs add (see VikingApi.AddLine and VikingApi.AddTalk), which join the
-	/// mod's own wherever those are picked
+	/// mod's own wherever those are picked, and the moments whose own lines they take out (see VikingApi.RemoveLines)
 	/// </summary>
 	internal class AddedLines
 	{
@@ -87,6 +87,11 @@ namespace VikingVillages
 		private readonly List<Added> talks = new List<Added>();
 
 		/// <summary>
+		/// Who doesn't say the mod's own lines for a moment, by moment
+		/// </summary>
+		private readonly Dictionary<VikingMoment, VikingSpeakers> cleared = new Dictionary<VikingMoment, VikingSpeakers>();
+
+		/// <summary>
 		/// Adds a line
 		/// </summary>
 		/// <param name="when">When it's said</param>
@@ -153,7 +158,34 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Lists the lines a viking could say at a moment, the added ones after the mod's own
+		/// Takes out every line of the mod's own for a moment, leaving the added ones
+		/// </summary>
+		/// <param name="when">The moment</param>
+		/// <param name="who">Who stops saying them</param>
+		/// <returns>Why they can't be taken out, or null once they are</returns>
+		public string Clear(VikingMoment when, VikingSpeakers who)
+		{
+			if (!Rules.TryGetValue(when, out Rule rule))
+			{
+				return("there's no such moment");
+			}
+			string problem = WhoProblem(who);
+			if (problem != null)
+			{
+				return(problem);
+			}
+			if ((who & rule.Who) == 0)
+			{
+				return("only " + rule.Who + " have lines for " + when);
+			}
+			cleared.TryGetValue(when, out VikingSpeakers already);
+			cleared[when] = already | who;
+			return(null);
+		}
+
+		/// <summary>
+		/// Lists the lines a viking could say at a moment, the added ones after the mod's own unless those are taken out
+		/// (see Clear)
 		/// </summary>
 		/// <param name="when">The moment</param>
 		/// <param name="own">The mod's own lines</param>
@@ -161,6 +193,10 @@ namespace VikingVillages
 		/// <returns>The lines, as they're written for where the mod's own are picked</returns>
 		public string[] With(VikingMoment when, string[] own, VikingSpeakers speaker)
 		{
+			if (cleared.TryGetValue(when, out VikingSpeakers silent) && Suits(silent, speaker))
+			{
+				own = new string[0];
+			}
 			if (!lines.TryGetValue(when, out List<Added> added))
 			{
 				return(own);

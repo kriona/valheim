@@ -217,7 +217,7 @@ namespace VikingVillages
 			if (!known)
 			{
 				string first = Pick(night ? Lines(NightFirstGreetings, MistNightFirstGreetings, AshNightFirstGreetings, ashlands) : Lines(DayFirstGreetings, MistDayFirstGreetings, AshDayFirstGreetings, ashlands));
-				return((self.Length > 0) ? first + " " + string.Format(Pick(Introductions), self) : first);
+				return((self.Length > 0 && first.Length > 0) ? (first + " " + string.Format(Pick(Introductions), self)).TrimEnd() : first);
 			}
 			return(string.Format(Pick(night ? Lines(NightGreetings, MistNightGreetings, AshNightGreetings, ashlands) : Lines(DayGreetings, MistDayGreetings, AshDayGreetings, ashlands)), player.GetPlayerName()));
 		}
@@ -285,7 +285,10 @@ namespace VikingVillages
 			List<int> left = new List<int>();
 			for (int i = 0; i < PowerLines.Length; i++)
 			{
-				left.Add(i);
+				if (!RemovedLines.All.Has(PowerLines[i]))
+				{
+					left.Add(i);
+				}
 			}
 			List<string> lines = new List<string>();
 			foreach (string player in players)

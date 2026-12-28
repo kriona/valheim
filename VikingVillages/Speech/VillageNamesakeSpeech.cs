@@ -124,8 +124,9 @@ namespace VikingVillages
 		/// <returns>The line</returns>
 		internal static string For(string village, string player, System.Func<int, int> pick, System.Func<string, string> placed = null)
 		{
-			int index = pick(BewilderedLines.Length + BraggingLines.Length);
-			string line = ((index < BewilderedLines.Length) ? BewilderedLines[index] : BraggingLines[index - BewilderedLines.Length]);
+			List<string> lines = new List<string>(BewilderedLines);
+			lines.AddRange(BraggingLines);
+			string line = LineMemory.PickBy(lines, pick);
 			line = (((placed != null) ? placed(line) : null) ?? line);
 			Dictionary<string, string> values = new Dictionary<string, string>
 			{

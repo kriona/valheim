@@ -524,7 +524,7 @@ namespace VikingVillages
 				firsts.Add(kept.ToLowerInvariant());
 			}
 			List<string> free = new List<string>();
-			foreach (string choice in AddedNames.All.With(data.Model == 1))
+			foreach (string choice in AddedNames.All.Free(data.Model == 1))
 			{
 				if (!firsts.Contains(choice.ToLowerInvariant()) && Judge(null, null, choice) == Verdict.Taken)
 				{

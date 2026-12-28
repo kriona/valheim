@@ -1026,7 +1026,7 @@ namespace VikingVillages
 		/// <returns>The line</returns>
 		internal static string Mourn(string fallen, int roll)
 		{
-			return(MournLines[roll % MournLines.Length].Replace(FallenToken, fallen));
+			return(LineMemory.PickBy(MournLines, (int count) => roll % count).Replace(FallenToken, fallen));
 		}
 
 		/// <summary>
@@ -1047,7 +1047,7 @@ namespace VikingVillages
 		/// <returns>The line, starting with a capital</returns>
 		internal static string MournCompanion(string fallen, int roll)
 		{
-			string line = CompanionMournLines[roll % CompanionMournLines.Length].Replace(FallenToken, fallen);
+			string line = LineMemory.PickBy(CompanionMournLines, (int count) => roll % count).Replace(FallenToken, fallen);
 			return((line.Length > 0) ? char.ToUpperInvariant(line[0]) + line.Substring(1) : line);
 		}
 
@@ -1100,7 +1100,7 @@ namespace VikingVillages
 			{
 				if (talks.TryGetValue(key, out string[][] lines))
 				{
-					found.AddRange(Fitting(lines, named, token));
+					found.AddRange(RemovedLines.All.Kept(Fitting(lines, named, token)));
 				}
 			}
 			return(found.ToArray());
@@ -1134,7 +1134,7 @@ namespace VikingVillages
 			{
 				if (lines.TryGetValue(key, out string[] some))
 				{
-					found.AddRange(System.Array.FindAll(some, (string line) => named || !line.Contains(token)));
+					found.AddRange(RemovedLines.All.Kept(System.Array.FindAll(some, (string line) => named || !line.Contains(token))));
 				}
 			}
 			return(found);

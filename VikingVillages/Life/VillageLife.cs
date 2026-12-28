@@ -2951,7 +2951,8 @@ namespace VikingVillages
 		{
 			nextScold = Time.time + Random.Range(VikingFrozenSpeech.ScoldMin, VikingFrozenSpeech.ScoldMax);
 			lastScold = VikingFrozenSpeech.PickScold(lastScold, (int count) => Random.Range(0, count));
-			return(VikingFrozenSpeech.MarshmallowLines[lastScold]);
+			string line = VikingFrozenSpeech.MarshmallowLines[lastScold];
+			return(RemovedLines.All.Has(line) ? "" : line);
 		}
 
 		/// <summary>

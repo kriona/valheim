@@ -151,12 +151,12 @@ namespace VikingVillages
 		/// <summary>
 		/// Fills in the Jarl's name in each line of a talk
 		/// </summary>
-		/// <param name="talk">The talk's lines</param>
+		/// <param name="talk">The talk's lines, or null for none</param>
 		/// <param name="jarl">The Jarl's name</param>
-		/// <returns>The lines, filled in but for the name of the one spoken to</returns>
+		/// <returns>The lines, filled in but for the name of the one spoken to, or null for none</returns>
 		internal static string[] Fill(string[] talk, string jarl)
 		{
-			return(System.Array.ConvertAll(talk, (string line) => line.Replace(JarlToken, jarl)));
+			return((talk != null) ? System.Array.ConvertAll(talk, (string line) => line.Replace(JarlToken, jarl)) : null);
 		}
 
 		/// <summary>

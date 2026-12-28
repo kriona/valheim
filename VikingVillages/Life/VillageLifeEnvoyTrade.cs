@@ -331,7 +331,11 @@ namespace VikingVillages
 			{
 				return(0f);
 			}
-			string[] talk = talks[Random.Range(0, talks.Length)];
+			string[] talk = LineMemory.ChooseFor(mage, talks, VikingSpeech.FirstLine);
+			if (talk == null)
+			{
+				return(0f);
+			}
 			for (int i = 0; i < talk.Length; i++)
 			{
 				Character speaker = ((i % 2 == 0) ? mage : humanoid);

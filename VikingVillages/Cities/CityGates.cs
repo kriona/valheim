@@ -1504,7 +1504,7 @@ namespace VikingVillages
 				}
 				if (remarks[i].Key != null && !remarks[i].Key.IsDead())
 				{
-					VikingSpeech.Say(remarks[i].Key, SameThing[Random.Range(0, SameThing.Length)], VikingSpeech.TalkTime, VikingSpeech.TalkCull);
+					VikingSpeech.Say(remarks[i].Key, LineMemory.ChooseFor(remarks[i].Key, SameThing), VikingSpeech.TalkTime, VikingSpeech.TalkCull);
 				}
 				remarks.RemoveAt(i);
 			}
@@ -1907,7 +1907,8 @@ namespace VikingVillages
 			}
 			greetedAt[city.Zdo.m_uid] = Time.time;
 			bool known = VikingSpeech.Knows(guards[0], player.GetPlayerID());
-			string line = (known ? string.Format(GreetKnown, player.GetPlayerName()) : GreetStranger);
+			string written = LineMemory.ChooseFor(guards[0], new[] { (known ? GreetKnown : GreetStranger) });
+			string line = (known ? string.Format(written, player.GetPlayerName()) : written);
 			VikingSpeech.Say(guards[0], line, VikingSpeech.TalkTime, VikingSpeech.TalkCull);
 		}
 
@@ -1980,7 +1981,8 @@ namespace VikingVillages
 			}
 			if (Closed(gateAt))
 			{
-				string line = ((guards.Count > 1) ? VikingSpeech.Address(CallDown, VikingNames.CallName(guards[1]), "", "", "", "") : OpenAlone);
+				string written = LineMemory.ChooseFor(guards[0], new[] { ((guards.Count > 1) ? CallDown : OpenAlone) });
+				string line = ((guards.Count > 1) ? VikingSpeech.Address(written, VikingNames.CallName(guards[1]), "", "", "", "") : written);
 				VikingSpeech.Say(guards[0], line, VikingSpeech.TalkTime, VikingSpeech.TalkCull);
 				Plugin.Log.LogInfo("City: " + who + " waved " + Utils.DistanceXZ(gateAt, position).ToString("F0") + "m from the gate at " + Coords.Of(gateAt) + " of the city at " + Coords.Of(city.Zdo.GetPosition()) + (leaving ? " to go out" : "") + ", and " + TestLog.Name(guards[0]) + " has it opened");
 			}

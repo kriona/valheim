@@ -1642,7 +1642,7 @@ namespace VikingVillages
 				Character relief = life.ReliefWithin(role, ReliefReach);
 				if (relief != null)
 				{
-					string line = VikingSpeech.Address(HandOverLines[Random.Range(0, HandOverLines.Length)], VikingNames.CallName(relief), "", "", "", "");
+					string line = VikingSpeech.Address(LineMemory.ChooseFor(life.humanoid, HandOverLines), VikingNames.CallName(relief), "", "", "", "");
 					VikingSpeech.Say(life.humanoid, line, VikingSpeech.TalkTime, VikingSpeech.TalkCull);
 					Plugin.Log.LogInfo("City: " + life.LogName() + " handed the watch at " + role.Kind + " " + role.Index + " to " + relief.GetHoverName());
 					life.watchEndedAt = -1f;

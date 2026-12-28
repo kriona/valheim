@@ -465,7 +465,11 @@ namespace VikingVillages
 			else
 			{
 				string self = VikingNames.Get(viking);
-				line = (first ?? Line(viking, DvergrMoment.First)) + ((self.Length > 0) ? " " + Line(viking, DvergrMoment.Introduce, self) : "");
+				line = first ?? Line(viking, DvergrMoment.First);
+				if (self.Length > 0 && line.Length > 0)
+				{
+					line = (line + " " + Line(viking, DvergrMoment.Introduce, self)).TrimEnd();
+				}
 			}
 			Speak(() => VikingSpeech.Say(viking, line, VikingSpeech.TalkTime, VikingSpeech.TalkCull));
 			return(true);
@@ -476,7 +480,8 @@ namespace VikingVillages
 		/// </summary>
 		/// <param name="leader">The one who starts it</param>
 		/// <param name="partner">The one it talks to</param>
-		/// <returns>The talk's lines, or null when neither is a Dvergr</returns>
+		/// <returns>The talk's lines, none when every talk is taken out (see RemovedLines), or null when neither is a
+		/// Dvergr</returns>
 		public static string[] Talk(Character leader, Character partner)
 		{
 			bool leads = Is(leader);
@@ -488,7 +493,7 @@ namespace VikingVillages
 			List<string[]> talks = new List<string[]>(TalksFor(leads, (leads && OfAshlands(leader)), answers, (answers && OfAshlands(partner))));
 			// A Dvergr's talk is said without the village's name (see VillageLife.TalkSession.SpeakTurn)
 			talks.AddRange(AddedLines.All.Talks(AddedLines.KindOf(leader), AddedLines.KindOf(partner), false));
-			return(LineMemory.ChooseFor(leader, talks, VikingSpeech.FirstLine));
+			return(LineMemory.ChooseFor(leader, talks, VikingSpeech.FirstLine) ?? new string[0]);
 		}
 
 		/// <summary>

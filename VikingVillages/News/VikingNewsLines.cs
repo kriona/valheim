@@ -444,7 +444,7 @@ namespace VikingVillages
 				return(null);
 			}
 			List<string> unused = new List<string>();
-			foreach (string text in pool)
+			foreach (string text in RemovedLines.All.Kept(pool))
 			{
 				if (!news.UsedLines.Contains(text.GetStableHashCode()) && Placed(text, placed) != null)
 				{
@@ -465,8 +465,8 @@ namespace VikingVillages
 			}
 			if (impressed != null && Pools().TryGetValue(impressed, out string[] after) && after.Length > 0)
 			{
-				string next = after[pick(after.Length)];
-				said += " " + (Placed(next, placed) ?? next);
+				string next = LineMemory.PickBy(after, pick);
+				said += ((next.Length > 0) ? " " + (Placed(next, placed) ?? next) : "");
 			}
 			return(Fill(said, player, creature));
 		}

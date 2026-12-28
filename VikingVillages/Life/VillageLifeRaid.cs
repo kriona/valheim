@@ -198,7 +198,7 @@ namespace VikingVillages
 			lastTooFewCall[village.Zdo.m_uid] = Time.time;
 			lastAlarm = Time.time;
 			Plugin.Log.LogInfo("City: " + LogName() + " calls the city up, with " + fighting + " fighting where " + foes.Count + " enemies take " + needed + ", and " + asleep + " asleep");
-			SayToArms(CityAlarm.CallLines[Random.Range(0, CityAlarm.CallLines.Length)], VikingSpeech.AlarmTime, VikingSpeech.AlarmCull);
+			SayToArms(LineMemory.ChooseFor(humanoid, CityAlarm.CallLines), VikingSpeech.AlarmTime, VikingSpeech.AlarmCull);
 			VillageSignals.SendAlarm(village);
 		}
 
@@ -236,7 +236,7 @@ namespace VikingVillages
 				return;
 			}
 			string[] lines = (Peaceful() ? CityAlarm.NPCWokenLines : CityAlarm.WokenLines);
-			SayToArms(lines[Random.Range(0, lines.Length)], VikingSpeech.AlarmTime, VikingSpeech.AlarmCull);
+			SayToArms(LineMemory.ChooseFor(humanoid, lines), VikingSpeech.AlarmTime, VikingSpeech.AlarmCull);
 		}
 
 		/// <summary>

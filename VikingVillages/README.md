@@ -198,7 +198,7 @@ In multiplayer, the server and every player need the same version of the mod. A 
 
 ## For Modders
 
-You can add your own buildings to the villages, and names, lines and talks for the Vikings, with or without writing code. Your plugin can also add village events, and find out about the villages and what their Vikings do. See the [modding guide](MODDING.md).
+You can add your own buildings to the villages, and add or remove names, lines and talks for the Vikings, with or without writing code. Your plugin can also add village events, and find out about the villages and what their Vikings do. See the [modding guide](MODDING.md).
 
 ## Credits
 

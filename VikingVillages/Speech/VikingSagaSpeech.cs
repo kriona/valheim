@@ -67,7 +67,7 @@ namespace VikingVillages
 			{
 				return(null);
 			}
-			return(string.Format(spoken[pick(spoken.Length)], player));
+			return(string.Format(LineMemory.PickBy(spoken, pick), player));
 		}
 	}
 }

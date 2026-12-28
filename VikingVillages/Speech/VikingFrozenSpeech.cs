@@ -142,7 +142,7 @@ namespace VikingVillages
 			{
 				return(null);
 			}
-			return(string.Format(lines[pick(lines.Length)], player));
+			return(string.Format(LineMemory.PickBy(lines, pick), player));
 		}
 
 		/// <summary>

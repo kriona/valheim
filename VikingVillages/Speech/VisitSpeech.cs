@@ -73,7 +73,7 @@ namespace VikingVillages
 		{
 			if (forFinale)
 			{
-				return(FinaleArrivalLines[Random.Range(0, FinaleArrivalLines.Length)]);
+				return(LineMemory.Choose(FinaleArrivalLines));
 			}
 			return(Named(Pick(ArrivalLines, kind), place));
 		}
@@ -90,11 +90,11 @@ namespace VikingVillages
 		{
 			if (forFinale)
 			{
-				return(FinaleStayLines[Random.Range(0, FinaleStayLines.Length)]);
+				return(LineMemory.Choose(FinaleStayLines));
 			}
 			if (npc && kind == QuestKind.TradeFood && Random.value < 0.5f)
 			{
-				return(NPCStayLines[Random.Range(0, NPCStayLines.Length)]);
+				return(LineMemory.Choose(NPCStayLines));
 			}
 			return(Named(Pick(StayLines, kind), place));
 		}
@@ -111,7 +111,7 @@ namespace VikingVillages
 			{
 				options = lines[QuestKind.SellTreasure];
 			}
-			return(options[Random.Range(0, options.Length)]);
+			return(LineMemory.Choose(options));
 		}
 
 		/// <summary>

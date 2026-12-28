@@ -16,12 +16,60 @@ namespace VikingVillages.Tests
 		/// <returns>What's wrong with it</returns>
 		private static List<string> AddLines(AddedLines lines, params string[] text)
 		{
+			return(AddLines(lines, new RemovedLines(), text));
+		}
+
+		/// <summary>
+		/// Adds a Lines.txt that takes lines out
+		/// </summary>
+		/// <param name="lines">Where its lines are added</param>
+		/// <param name="removed">Where its lines are taken out</param>
+		/// <param name="text">The file's lines</param>
+		/// <returns>What's wrong with it</returns>
+		private static List<string> AddLines(AddedLines lines, RemovedLines removed, string[] text)
+		{
 			List<string> problems = new List<string>();
 			foreach (PackText.Section section in PackText.Read(text))
 			{
-				ContentPacks.AddLines(section, lines, problems);
+				ContentPacks.AddLines(section, lines, removed, problems);
 			}
 			return(problems);
+		}
+
+		/// <summary>
+		/// Checks lines are taken out by the line, and by the moment for everyone or for who it names
+		/// </summary>
+		[Fact]
+		public void LinesAreTakenOut()
+		{
+			AddedLines lines = new AddedLines();
+			RemovedLines removed = new RemovedLines();
+			Assert.Empty(AddLines(lines, removed, new[] { "[Remove]", "Hail, {player}!", "", "Cold, {name}.", "[remove: GreetDay]", "[Remove: Busy: NPC, Dvergr]" }));
+			Assert.True(removed.Has("Hail, {0}!"));
+			Assert.True(removed.Has("Cold, {name}."));
+			string[] own = { "Hm." };
+			Assert.Empty(lines.With(VikingMoment.GreetDay, own, VikingSpeakers.Dvergr));
+			Assert.Empty(lines.With(VikingMoment.Busy, own, VikingSpeakers.NPC));
+			Assert.Equal(own, lines.With(VikingMoment.Busy, own, VikingSpeakers.PC));
+			Assert.Equal(4, AddLines(lines, removed, new[] { "[Remove: Lunch]", "[Remove: Busy: Trolls]", "[Remove: Raid: NPC]", "[Remove]", "{player}" }).Count);
+		}
+
+		/// <summary>
+		/// Checks names are taken out
+		/// </summary>
+		[Fact]
+		public void NamesAreTakenOut()
+		{
+			AddedNames names = new AddedNames();
+			List<string> problems = new List<string>();
+			foreach (PackText.Section section in PackText.Read(new[] { "[Female]", "Alice, Jane", "[Remove]", "Alice, " + VikingNames.MaleNames[0] }))
+			{
+				ContentPacks.AddNames(section, names, problems);
+			}
+			Assert.Empty(problems);
+			Assert.DoesNotContain("Alice", names.Free(true));
+			Assert.Contains("Jane", names.Free(true));
+			Assert.DoesNotContain(VikingNames.MaleNames[0], names.Free(false));
 		}
 
 		/// <summary>

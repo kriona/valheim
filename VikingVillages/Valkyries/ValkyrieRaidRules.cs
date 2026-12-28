@@ -246,9 +246,7 @@ namespace VikingVillages
 		/// <returns>The line</returns>
 		public static string PickLine(string[] lines, int seed, int index)
 		{
-			int count = lines.Length;
-			int at = ((seed % count) + count + index) % count;
-			return(lines[at]);
+			return(LineMemory.PickBy(lines, (int count) => ((seed % count) + count + index) % count));
 		}
 	}
 }

@@ -156,11 +156,12 @@ namespace VikingVillages
 		/// <param name="happened">What happened</param>
 		/// <param name="brought">Whether the viking starting the talk brought the news itself</param>
 		/// <param name="itemName">Gets an item's name as a viking says it, from its prefab name</param>
-		/// <returns>The talk's lines</returns>
+		/// <returns>The talk's lines, or null when there's nothing left to say</returns>
 		public static string[] Talk(NeighborEvent happened, bool brought, System.Func<string, string> itemName)
 		{
 			string[] replies = (Replies.TryGetValue(happened.Kind, out string[] found) ? found : new[] { "Is that so?" });
-			return(new[] { Line(happened, brought, UnityEngine.Random.value < RuneStickChance, itemName, Pick), Pick(replies) });
+			string line = Line(happened, brought, UnityEngine.Random.value < RuneStickChance, itemName, Pick);
+			return((line.Length > 0) ? new[] { line, Pick(replies) } : null);
 		}
 
 		/// <summary>
@@ -171,7 +172,7 @@ namespace VikingVillages
 		/// <param name="runeStick">Whether word came by rune stick rather than raven, when it didn't</param>
 		/// <param name="itemName">Gets an item's name as a viking says it, from its prefab name</param>
 		/// <param name="pick">Picks one of a set of lines</param>
-		/// <returns>The line</returns>
+		/// <returns>The line, or "" when either part has nothing left to say (see RemovedLines)</returns>
 		internal static string Line(NeighborEvent happened, bool brought, bool runeStick, System.Func<string, string> itemName, System.Func<string[], string> pick)
 		{
 			string[] ways = (brought ? TravelerLines : (runeStick ? RuneStickLines : RavenLines));
@@ -192,7 +193,8 @@ namespace VikingVillages
 				}
 			}
 			string body = pick(bodies).Replace("{who}", happened.Detail).Replace("{quest}", quest).Replace("{item}", item);
-			return(pick(ways).Replace("{village}", village) + body);
+			string way = pick(ways).Replace("{village}", village);
+			return((body.Length > 0 && way.Length > 0) ? way + body : "");
 		}
 	}
 }

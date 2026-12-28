@@ -526,11 +526,15 @@ namespace VikingVillages
 		/// <param name="village">The village</param>
 		/// <param name="speaker">The viking speaking first</param>
 		/// <param name="partner">The one it talks to</param>
-		/// <param name="talk">The talk's lines, with "{name}" for the one spoken to</param>
+		/// <param name="talk">The talk's lines, with "{name}" for the one spoken to, or null for none</param>
 		/// <param name="villageName">The village's name, or ""</param>
 		/// <param name="gathered">The vikings gathered at its fire</param>
 		private static void QueueTalk(Village village, Character speaker, Character partner, string[] talk, string villageName, List<Character> gathered)
 		{
+			if (talk == null)
+			{
+				return;
+			}
 			ZDOID id = village.Zdo.m_uid;
 			Queue<Turn> queue = new Queue<Turn>();
 			for (int i = 0; i < talk.Length; i++)

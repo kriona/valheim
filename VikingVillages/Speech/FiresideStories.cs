@@ -1236,7 +1236,7 @@ namespace VikingVillages
 		/// <returns>The stories</returns>
 		internal static List<Story> Tellable(ICollection<string> lately, string village, IList<string> names, IList<bool> npcs)
 		{
-			List<Story> would = new List<Story>(All).FindAll((Story story) => (story.Village == null || string.Equals(story.Village, village, StringComparison.OrdinalIgnoreCase)) && Tellers(story, names, npcs).Count > 0);
+			List<Story> would = new List<Story>(All).FindAll((Story story) => !RemovedLines.All.Has(story.Lines[0]) && (story.Village == null || string.Equals(story.Village, village, StringComparison.OrdinalIgnoreCase)) && Tellers(story, names, npcs).Count > 0);
 			List<Story> fresh = would.FindAll((Story story) => !lately.Contains(story.Lines[0]));
 			return(((fresh.Count > 0) ? fresh : would));
 		}
@@ -1314,7 +1314,7 @@ namespace VikingVillages
 			string namesake = Namesake(story, name);
 			if (namesake != null)
 			{
-				return((used.Contains(namesake) ? null : namesake));
+				return(((used.Contains(namesake) || RemovedLines.All.Has(namesake)) ? null : namesake));
 			}
 			if (Involves(story, name))
 			{
@@ -1384,8 +1384,8 @@ namespace VikingVillages
 		/// <returns>The comment, or null when every one has been said</returns>
 		internal static string PickComment(IList<string> own, IList<string> general, ICollection<string> used, float roll, float pick)
 		{
-			List<string> ownLeft = new List<string>(own).FindAll((string comment) => !used.Contains(comment));
-			List<string> generalLeft = new List<string>(general).FindAll((string comment) => !used.Contains(comment));
+			List<string> ownLeft = new List<string>(RemovedLines.All.Kept(own)).FindAll((string comment) => !used.Contains(comment));
+			List<string> generalLeft = new List<string>(RemovedLines.All.Kept(general)).FindAll((string comment) => !used.Contains(comment));
 			List<string> from = (((ownLeft.Count > 0 && roll < OwnCommentChance) || generalLeft.Count == 0) ? ownLeft : generalLeft);
 			if (from.Count == 0)
 			{

@@ -220,10 +220,10 @@ namespace VikingVillages
 			{
 				string name = player.GetPlayerName();
 				string news = VikingNewsStore.Tell(body, player, NewsBiome());
-				string chat = VikingFriendSpeech.Chat(VikingIdentity.OldFriends(nview, id), name) ?? VikingFrozenSpeech.Chat(name, VikingNames.Get(body)) ?? VikingLoreSpeech.Chat(transform.position, name, VikingNames.Get(body));
+				string chat = LineMemory.FirstSaid(() => VikingFriendSpeech.Chat(VikingIdentity.OldFriends(nview, id), name), () => VikingFrozenSpeech.Chat(name, VikingNames.Get(body)), () => VikingLoreSpeech.Chat(transform.position, name, VikingNames.Get(body)));
 				EnvoyLife withEnvoy = EnvoyOf();
 				string answer = ((withEnvoy != null) ? withEnvoy.Answer(player) : null);
-				VikingSpeech.Say(body, news ?? chat ?? answer ?? DvergrSpeech.Answer(player, EnvMan.IsNight(), OfAshlands()), VikingSpeech.TalkTime, VikingSpeech.TalkCull);
+				VikingSpeech.Say(body, LineMemory.FirstSaid(() => news, () => chat, () => answer, () => DvergrSpeech.Answer(player, EnvMan.IsNight(), OfAshlands())), VikingSpeech.TalkTime, VikingSpeech.TalkCull);
 				Face(player, TalkFaceTime);
 				VikingIdentity.Answered(nview, id, true);
 				return;
@@ -251,8 +251,8 @@ namespace VikingVillages
 			string friend = (known ? VikingFriendSpeech.Greeting(VikingIdentity.OldFriends(nview, id), player.GetPlayerName()) : null);
 			EnvoyLife withEnvoy = EnvoyOf();
 			string envoyLine = ((withEnvoy != null) ? withEnvoy.Greeting(player, known) : null);
-			string line = friend ?? envoyLine ?? DvergrSpeech.Greeting(player, EnvMan.IsNight(), known, VikingNames.Get(body), OfAshlands());
-			VikingSpeech.Say(body, news ?? line, VikingSpeech.TalkTime, VikingSpeech.TalkCull);
+			string line = LineMemory.FirstSaid(() => news, () => friend, () => envoyLine, () => DvergrSpeech.Greeting(player, EnvMan.IsNight(), known, VikingNames.Get(body), OfAshlands()));
+			VikingSpeech.Say(body, line, VikingSpeech.TalkTime, VikingSpeech.TalkCull);
 			VikingSpeech.Meet(body, id);
 			VikingIdentity.Answered(nview, id, talked);
 		}

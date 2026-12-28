@@ -293,7 +293,7 @@ namespace VikingVillages
 					fitting.Add(line);
 				}
 			}
-			return((fitting.Count > 0) ? string.Format(fitting[pick(fitting.Count)], player) : null);
+			return((fitting.Count > 0) ? string.Format(LineMemory.PickBy(fitting, pick), player) : null);
 		}
 
 		/// <summary>
@@ -315,7 +315,7 @@ namespace VikingVillages
 			{
 				return(null);
 			}
-			return(string.Format(spoken[pick(spoken.Length)], player));
+			return(string.Format(LineMemory.PickBy(spoken, pick), player));
 		}
 
 		/// <summary>

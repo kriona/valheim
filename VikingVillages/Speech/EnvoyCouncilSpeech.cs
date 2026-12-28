@@ -317,7 +317,7 @@ namespace VikingVillages
 		/// <returns>The lines, or null when the talk isn't had or has fewer than two lines left</returns>
 		internal static List<Line> Talk(string[] talk, Facts facts, Dictionary<string, string> names)
 		{
-			if (talk == null || talk.Length == 0 || !Fits(talk[0], facts, names) || !Present(talk[0][0], facts))
+			if (talk == null || talk.Length == 0 || RemovedLines.All.Has(Unmarked(talk[0])) || !Fits(talk[0], facts, names) || !Present(talk[0][0], facts))
 			{
 				return(null);
 			}
@@ -410,6 +410,16 @@ namespace VikingVillages
 				default:
 					return(mark == facts.MageMark);
 			}
+		}
+
+		/// <summary>
+		/// Gets a line the way DIALOG.md has it, without who says it or its marks
+		/// </summary>
+		/// <param name="line">The line, as it's written</param>
+		/// <returns>The line, with its names still to fill in</returns>
+		internal static string Unmarked(string line)
+		{
+			return(Tokens.Replace(line.Substring(SpeakerLength), (Match token) => (IsMark(token.Value) ? "" : token.Value)));
 		}
 
 		/// <summary>

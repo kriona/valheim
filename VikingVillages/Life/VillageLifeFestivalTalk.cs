@@ -112,7 +112,7 @@ namespace VikingVillages
 				return(null);
 			}
 			string[][] talks = FestivalSpeech.TalksFor(preparing, leader.CityLowOnFood());
-			return(talks[Random.Range(0, talks.Length)]);
+			return(LineMemory.ChooseFor(leader.humanoid, talks, VikingSpeech.FirstLine));
 		}
 	}
 }

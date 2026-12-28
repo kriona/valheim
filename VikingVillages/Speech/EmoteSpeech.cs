@@ -602,10 +602,16 @@ namespace VikingVillages
 		/// <param name="player">The player's name</param>
 		/// <param name="work">What they liked, like "my cooking"</param>
 		/// <param name="pick">A random roll, 0 to 1, for which talk</param>
-		/// <returns>The talk's lines, still with "{name}" for the viking it talks to</returns>
+		/// <returns>The talk's lines, still with "{name}" for the viking it talks to, or null when every one is taken out
+		/// (see RemovedLines)</returns>
 		internal static string[] PraiseTalk(string player, string work, float pick)
 		{
-			string[] talk = PraiseTalks[Mathf.Clamp(Mathf.FloorToInt(pick * PraiseTalks.Length), 0, PraiseTalks.Length - 1)];
+			IList<string[]> talks = RemovedLines.All.Kept(PraiseTalks);
+			if (talks.Count == 0)
+			{
+				return(null);
+			}
+			string[] talk = talks[Mathf.Clamp(Mathf.FloorToInt(pick * talks.Count), 0, talks.Count - 1)];
 			string[] filled = new string[talk.Length];
 			for (int i = 0; i < talk.Length; i++)
 			{

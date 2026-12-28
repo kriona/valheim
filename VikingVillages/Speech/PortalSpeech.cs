@@ -176,10 +176,7 @@ namespace VikingVillages
 		/// <returns>The one picked</returns>
 		private static string Pick(string[] lines, float roll)
 		{
-			List<string> fresh = LineMemory.Unrepeated(lines, (string line) => line, LineMemory.Last(VikingSpeech.Speaker));
-			string picked = fresh[Mathf.Clamp(Mathf.FloorToInt(roll * fresh.Count), 0, fresh.Count - 1)];
-			LineMemory.Picked(VikingSpeech.Speaker, picked);
-			return(picked);
+			return(LineMemory.PickRolled(lines, roll));
 		}
 	}
 }

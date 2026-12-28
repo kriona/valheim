@@ -808,7 +808,7 @@ namespace VikingVillages
 		/// <param name="evenAsleep">True for a line it says in its sleep or as it's woken</param>
 		public static void Chatter(Character viking, string text, float time, bool evenAsleep = false)
 		{
-			if (ZRoutedRpc.instance == null || viking == null || string.IsNullOrEmpty(text) || VillageDvergrSpeech.Muted(viking) || (!evenAsleep && (Asleep(viking) || FiresideSpeech.Hushed(viking))))
+			if (ZRoutedRpc.instance == null || viking == null || string.IsNullOrEmpty(text) || RemovedLines.All.Has(text) || VillageDvergrSpeech.Muted(viking) || (!evenAsleep && (Asleep(viking) || FiresideSpeech.Hushed(viking))))
 			{
 				return;
 			}
@@ -868,7 +868,7 @@ namespace VikingVillages
 		/// <param name="evenAsleep">True for a line it says in its sleep or as it's woken</param>
 		public static void Say(Character viking, string text, float time, float cull, bool evenAsleep = false)
 		{
-			if (ZRoutedRpc.instance == null || viking == null || string.IsNullOrEmpty(text) || VillageDvergrSpeech.Muted(viking) || (!evenAsleep && (Asleep(viking) || FiresideSpeech.Hushed(viking))))
+			if (ZRoutedRpc.instance == null || viking == null || string.IsNullOrEmpty(text) || RemovedLines.All.Has(text) || VillageDvergrSpeech.Muted(viking) || (!evenAsleep && (Asleep(viking) || FiresideSpeech.Hushed(viking))))
 			{
 				return;
 			}
@@ -892,7 +892,7 @@ namespace VikingVillages
 		/// <param name="cull">How far away it can be seen, in meters</param>
 		public static void SayFirst(Character viking, string text, float time, float cull)
 		{
-			if (string.IsNullOrEmpty(text) || VillageDvergrSpeech.Muted(viking))
+			if (string.IsNullOrEmpty(text) || RemovedLines.All.Has(text) || VillageDvergrSpeech.Muted(viking))
 			{
 				return;
 			}
@@ -1239,7 +1239,7 @@ namespace VikingVillages
 				return(Introduce(string.Format(Pick(WithAdded(VikingMoment.FirstMeeting, (night ? NightFirstGreetings : DayFirstGreetings)), village)), self));
 			}
 			string[] greetings = (night ? WithAdded(VikingMoment.GreetNight, NightGreetings) : WithAdded(VikingMoment.GreetDay, DayGreetings));
-			return(VikingWeatherSpeech.ForPlayer(player, night) ?? string.Format(Pick(greetings, village), player.GetPlayerName()));
+			return(LineMemory.FirstSaid(() => VikingWeatherSpeech.ForPlayer(player, night), () => string.Format(Pick(greetings, village), player.GetPlayerName())));
 		}
 
 		/// <summary>
@@ -1265,7 +1265,7 @@ namespace VikingVillages
 		/// <returns>The line, or "" when it says nothing first</returns>
 		internal static string Introduce(string first, string self)
 		{
-			return((first.Length > 0 && self.Length > 0) ? first + " " + string.Format(Pick(Introductions), self) : first);
+			return((first.Length > 0 && self.Length > 0) ? (first + " " + string.Format(Pick(Introductions), self)).TrimEnd() : first);
 		}
 
 		/// <summary>
@@ -1388,7 +1388,10 @@ namespace VikingVillages
 			List<int> left = new List<int>();
 			for (int i = 0; i < PowerLines.Length; i++)
 			{
-				left.Add(i);
+				if (!RemovedLines.All.Has(PowerLines[i]))
+				{
+					left.Add(i);
+				}
 			}
 			List<string> lines = new List<string>();
 			foreach (string player in players)
@@ -1547,7 +1550,7 @@ namespace VikingVillages
 		public static string Answer(Player player, bool night, string village)
 		{
 			string[] chat = (night ? WithAdded(VikingMoment.ChatNight, NightChat) : WithAdded(VikingMoment.ChatDay, DayChat));
-			return(VikingWeatherSpeech.ForPlayer(player, night) ?? string.Format(Pick(chat, village), player.GetPlayerName()));
+			return(LineMemory.FirstSaid(() => VikingWeatherSpeech.ForPlayer(player, night), () => string.Format(Pick(chat, village), player.GetPlayerName())));
 		}
 
 		/// <summary>
@@ -1663,21 +1666,20 @@ namespace VikingVillages
 		/// <param name="vikingBiome">The hardest biome either of the two vikings comes from, by VikingGear's order,
 		/// past which the talks only vikings from easier biomes have are left out (see EasyBiomeTalks)</param>
 		/// <returns>The talk's lines, in turn, to fill in (see Address), with the food at "{forage}" and the animal at
-		/// "{prey}" already filled in - a talk naming a food is left out where none grows</returns>
+		/// "{prey}" already filled in - a talk naming a food is left out where none grows - or null when every talk they
+		/// could have is taken out (see RemovedLines)</returns>
 		public static string[] Talk(bool night, bool wet, bool fought, bool hurt, bool other, bool material, bool fallen, bool bearded, bool named, string[][] linked, int biome, int vikingBiome)
 		{
 			List<string[]> remembered = Spoken(FallenTalks).FindAll((string[] lines) => named || !Names(lines));
-			if (fallen && remembered.Count > 0)
+			string[] mourning = (fallen ? LineMemory.Choose(remembered, FirstLine) : null);
+			if (mourning != null)
 			{
-				return(LineMemory.Choose(remembered, FirstLine));
+				return(mourning);
 			}
 			string forage = ForageFood(biome, (int count) => Random.Range(0, count));
-			string[] talk = PickTalk(night, wet, fought, hurt, other, bearded, named, linked, biome, vikingBiome);
-			while ((!material && System.Array.Exists(talk, (string line) => line.Contains("{item}"))) || (!named && Names(talk)) || (forage.Length == 0 && Forages(talk)))
-			{
-				talk = PickTalk(night, wet, fought, hurt, other, bearded, named, linked, biome, vikingBiome);
-			}
-			return(WithPrey(WithForage(talk, forage), biome));
+			System.Predicate<string[]> fits = (string[] lines) => (material || !System.Array.Exists(lines, (string line) => line.Contains("{item}"))) && (named || !Names(lines)) && (forage.Length > 0 || !Forages(lines));
+			string[] talk = PickTalk(night, wet, fought, hurt, other, bearded, named, linked, biome, vikingBiome, fits);
+			return((talk != null) ? WithPrey(WithForage(talk, forage), biome) : null);
 		}
 
 		/// <summary>
@@ -1766,13 +1768,17 @@ namespace VikingVillages
 		/// <param name="linked">The talks about the village on the other side of the village's portal, or null</param>
 		/// <param name="biome">The village's biome, by VikingGear's order, or -1 for none</param>
 		/// <param name="vikingBiome">The hardest biome either of the two vikings comes from, by VikingGear's order</param>
-		/// <returns>The talk's lines, in turn</returns>
-		private static string[] PickTalk(bool night, bool wet, bool fought, bool hurt, bool other, bool bearded, bool named, string[][] linked, int biome, int vikingBiome)
+		/// <param name="fits">Whether there's something to fill a talk in with</param>
+		/// <returns>The talk's lines, in turn, or null when there's none</returns>
+		private static string[] PickTalk(bool night, bool wet, bool fought, bool hurt, bool other, bool bearded, bool named, string[][] linked, int biome, int vikingBiome, System.Predicate<string[]> fits)
 		{
-			List<string[]> others = Spoken(OtherTalks);
-			if (other && others.Count > 0 && Random.value < OtherChance)
+			if (other && Random.value < OtherChance)
 			{
-				return(LineMemory.Choose(others, FirstLine));
+				string[] about = LineMemory.Choose(Spoken(OtherTalks).FindAll(fits), FirstLine);
+				if (about != null)
+				{
+					return(about);
+				}
 			}
 			List<string[]> context = new List<string[]>();
 			if (night)
@@ -1794,7 +1800,11 @@ namespace VikingVillages
 			}
 			if (context.Count > 0 && Random.value < ContextChance)
 			{
-				return(LineMemory.Choose(context, FirstLine));
+				string[] about = LineMemory.Choose(context.FindAll(fits), FirstLine);
+				if (about != null)
+				{
+					return(about);
+				}
 			}
 			List<string[]> talks = Spoken(Talks);
 			if (named)
@@ -1810,7 +1820,7 @@ namespace VikingVillages
 				talks.AddRange(Spoken(BiomeTalks[biome]));
 			}
 			talks.AddRange(AddedLines.All.Talks(AddedLines.KindOf(Speaker), AddedLines.KindOf(Listener), named));
-			talks.RemoveAll((string[] talk) => !EasyEnough(talk, vikingBiome));
+			talks.RemoveAll((string[] talk) => !EasyEnough(talk, vikingBiome) || !fits(talk));
 			return(LineMemory.Choose(talks, FirstLine));
 		}
 

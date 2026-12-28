@@ -659,19 +659,15 @@ namespace VikingVillages
 		internal static string[] PickTalk(string[][] talks, Dictionary<string, string> values)
 		{
 			List<string[]> fitting = new List<string[]>();
-			foreach (string[] talk in talks)
+			foreach (string[] talk in RemovedLines.All.Kept(talks))
 			{
 				if (System.Array.TrueForAll(talk, (string line) => Fits(line, values)))
 				{
 					fitting.Add(talk);
 				}
 			}
-			if (fitting.Count == 0)
-			{
-				return(null);
-			}
 			string[] picked = LineMemory.Choose(fitting, VikingSpeech.FirstLine);
-			return(System.Array.ConvertAll(picked, (string line) => Fill(line, values)));
+			return((picked != null) ? System.Array.ConvertAll(picked, (string line) => Fill(line, values)) : null);
 		}
 
 		/// <summary>

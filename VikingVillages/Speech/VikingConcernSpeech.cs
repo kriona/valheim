@@ -256,6 +256,10 @@ namespace VikingVillages
 					continue;
 				}
 				string line = LineMemory.ChooseFor(speaker, lines);
+				if (line.Length == 0)
+				{
+					continue;
+				}
 				string detail = ((concern.Detail != null) ? concern.Detail(player) : "");
 				VikingSpeech.Say(speaker, Said(line, player.GetPlayerName(), VikingSpeech.Knows(speaker, player.GetPlayerID()), detail), VikingSpeech.QuickTime, VikingSpeech.TalkCull);
 				return;

@@ -6,7 +6,7 @@ You can add to the villages with a [content pack](#content-packs), which is a fo
 - [Plugins](#plugins)
 - [Village Blueprints](#village-blueprints)
 - [Names](#names)
-- [Lines and Talks](#lines-and-talks), with [Moments](#moments)
+- [Lines and Talks](#lines-and-talks), with [Removing Lines](#removing-lines) and [Moments](#moments)
 - [Village Events](#village-events)
 - [Finding Vikings and Villages](#finding-vikings-and-villages)
 - [Notifications](#notifications)
@@ -99,6 +99,16 @@ VikingApi.AddMaleName("Oswin");
 - A name is one word of up to 24 characters. Vikings add their own bynames
 - A creature's, a god's or a place's name is never picked, since the Vikings turn those down
 
+To stop new Vikings being given a name, put it under `[Remove]` in `Names.txt`, or call `VikingApi.RemoveName`:
+
+```
+[Remove]
+Sigrid, Ulf
+```
+
+- Vikings who already have the name keep it
+- With no names left, new Vikings go without one
+
 ## Lines and Talks
 
 Vikings pick your lines and talks at random along with the [usual ones](DIALOG.md). A line is for one [moment](#moments), and a talk is a few lines two Vikings say in turn.
@@ -139,6 +149,31 @@ VikingApi.AddTalk(VikingSpeakers.PC | VikingSpeakers.NPC, "Is it soup again, {na
 - Both Vikings in a talk have to be ones it's for
 - In a talk, `{name}` is the one being spoken to, and `{village}` is their village. Dvergr never have a talk with `{village}` in it
 - A line with `{village}` is only said in a village with a name
+
+### Removing Lines
+
+`[Remove]` in `Lines.txt` takes out any line in [DIALOG.md](DIALOG.md). A talk or a story goes by its first line. To take out all of the usual lines for a [moment](#moments), name it after a colon, and who stops saying them after another:
+
+```
+[Remove]
+Not now, {player} - stand with us!
+
+[Remove: ChatDay]
+
+[Remove: Busy: NPC, Dvergr]
+```
+
+A plugin does the same:
+
+```csharp
+VikingApi.RemoveLine("Not now, {player} - stand with us!");
+VikingApi.RemoveLines(VikingMoment.ChatDay, VikingSpeakers.Everyone);
+```
+
+- Write a line as `DIALOG.md` has it, with its placeholders
+- Lines that mods and packs add for a moment stay when you take out the usual ones
+- When nothing is left to say, they say nothing
+- `ChatDay` and the other moments don't cover what Vikings say about the weather, quests and the like. Take those out line by line
 
 ### Moments
 

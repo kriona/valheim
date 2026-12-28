@@ -545,7 +545,7 @@ namespace VikingVillages
 		/// <returns>The lines that fit</returns>
 		internal static List<string> FittingLines(string[] lines, Dictionary<string, string> values)
 		{
-			List<string> fitting = new List<string>(lines).FindAll((string line) => Fits(line, values));
+			List<string> fitting = new List<string>(RemovedLines.All.Kept(lines)).FindAll((string line) => Fits(line, values));
 			return(fitting.ConvertAll((string line) => Fill(line, values)));
 		}
 
@@ -558,7 +558,7 @@ namespace VikingVillages
 		internal static List<string[]> Fitting(string[][] talks, Dictionary<string, string> values)
 		{
 			List<string[]> fitting = new List<string[]>();
-			foreach (string[] talk in talks)
+			foreach (string[] talk in RemovedLines.All.Kept(talks))
 			{
 				if (System.Array.TrueForAll(talk, (string line) => Fits(line, values)))
 				{

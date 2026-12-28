@@ -579,7 +579,32 @@ namespace VikingVillages
 			bool friends = VikingIdentity.OldFriends(nview, player.GetPlayerID());
 			string own = VikingNames.Get(humanoid);
 			string villageName = VillageNames.Get(village);
-			return(TrainingAnswer(name) ?? LookoutAnswer(name) ?? VikingClothesSpeech.Chat(player) ?? VikingTrainingSpeech.Chat(player) ?? CityColorSpeech.Chat(village, player) ?? JarlAwayAnswer(name) ?? QuestAnswer(player) ?? FestivalAnswer(player) ?? WeddingAnswer(player) ?? VisitAnswer(player) ?? VillageNamesakeSpeech.Chat(own, villageName, name) ?? VillagePortalSpeech.Chat(village, name) ?? CityPlayerHouse.OfferFor(village, nview.GetZDO(), humanoid, name) ?? CitySpouseSpeech.ChatFor(humanoid, nview.GetZDO(), name) ?? JarlOwnAnswer(name) ?? JarlSpouseAnswer(name) ?? SpouseAnswer(name) ?? JarlPraiseAnswer(name) ?? WorkAnswer(name) ?? FallenSpeech.ChatAbout(humanoid, village, name) ?? VikingFriendSpeech.Chat(friends, name) ?? VikingFrozenSpeech.Chat(name, own) ?? VikingSagaSpeech.Chat(name, own) ?? VikingLoreSpeech.Chat(transform.position, name, own) ?? VikingSpeech.Answer(player, IsNight(), villageName));
+			return(LineMemory.FirstSaid(
+				() => TrainingAnswer(name),
+				() => LookoutAnswer(name),
+				() => VikingClothesSpeech.Chat(player),
+				() => VikingTrainingSpeech.Chat(player),
+				() => CityColorSpeech.Chat(village, player),
+				() => JarlAwayAnswer(name),
+				() => QuestAnswer(player),
+				() => FestivalAnswer(player),
+				() => WeddingAnswer(player),
+				() => VisitAnswer(player),
+				() => VillageNamesakeSpeech.Chat(own, villageName, name),
+				() => VillagePortalSpeech.Chat(village, name),
+				() => CityPlayerHouse.OfferFor(village, nview.GetZDO(), humanoid, name),
+				() => CitySpouseSpeech.ChatFor(humanoid, nview.GetZDO(), name),
+				() => JarlOwnAnswer(name),
+				() => JarlSpouseAnswer(name),
+				() => SpouseAnswer(name),
+				() => JarlPraiseAnswer(name),
+				() => WorkAnswer(name),
+				() => FallenSpeech.ChatAbout(humanoid, village, name),
+				() => VikingFriendSpeech.Chat(friends, name),
+				() => VikingFrozenSpeech.Chat(name, own),
+				() => VikingSagaSpeech.Chat(name, own),
+				() => VikingLoreSpeech.Chat(transform.position, name, own),
+				() => VikingSpeech.Answer(player, IsNight(), villageName)));
 		}
 
 		/// <summary>
@@ -658,7 +683,7 @@ namespace VikingVillages
 			string sailing = (active ? null : SailingGreeting(player, known));
 			// A city's Jarl welcomes a stranger to the city (see WelcomePlayerJob)
 			string jarl = ((!known && active && IsCityJarl()) ? VikingSpeech.JarlWelcome(VikingNames.Get(humanoid), VillageNames.Get(village)) : null);
-			string line = friend ?? passing ?? sailing ?? jarl ?? (active ? VikingSpeech.Greeting(player, IsNight(), known, VikingNames.Get(humanoid), VillageNames.Get(village)) : VikingRoadSpeech.Greeting(player, IsNight(), known, VikingNames.Get(humanoid), road == Road.Confused));
+			string line = passing ?? sailing ?? LineMemory.FirstSaid(() => friend, () => jarl, () => (active ? VikingSpeech.Greeting(player, IsNight(), known, VikingNames.Get(humanoid), VillageNames.Get(village)) : VikingRoadSpeech.Greeting(player, IsNight(), known, VikingNames.Get(humanoid), road == Road.Confused)));
 			VikingSpeech.Say(humanoid, news ?? line, VikingSpeech.TalkTime, VikingSpeech.TalkCull);
 			VikingSpeech.Meet(humanoid, playerId);
 			VikingIdentity.Answered(nview, playerId, talked);
