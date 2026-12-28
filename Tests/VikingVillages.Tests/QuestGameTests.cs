@@ -1,8 +1,10 @@
+using System.Collections.Generic;
+
 namespace VikingVillages.Tests
 {
 	/// <summary>
-	/// Tests how many trees a quest chopping trees fells for the wood it cuts, which its other loot is rolled for, and
-	/// which forages pick only as many as the village wants
+	/// Tests how many trees a quest chopping trees fells for the wood it cuts, which its other loot is rolled for,
+	/// which forages pick only as many as the village wants, and when a viking is short of what it's to take along
 	/// </summary>
 	public class QuestGameTests
 	{
@@ -47,6 +49,21 @@ namespace VikingVillages.Tests
 			Assert.False(QuestGame.CapsForage(new QuestRecord { Kind = QuestKind.Forage, Item = QuestLoot.BranchWood, Amount = 5 }));
 			Assert.False(QuestGame.CapsForage(new QuestRecord { Kind = QuestKind.Forage, Item = QuestLoot.Flint, Amount = 2 }));
 			Assert.False(QuestGame.CapsForage(new QuestRecord { Kind = QuestKind.Hunt, Item = "LoxPelt", Amount = 10 }));
+		}
+
+		/// <summary>
+		/// Checks that a viking is short of what it's to take along while it carries less than all of any one thing, and
+		/// never with nothing to take
+		/// </summary>
+		[Fact]
+		public void IsShortUntilItCarriesAllOfEverything()
+		{
+			List<KeyValuePair<string, int>> wanted = new List<KeyValuePair<string, int>> { new KeyValuePair<string, int>("AncientSeed", 3), new KeyValuePair<string, int>("TrophyDeer", 2) };
+			Assert.True(QuestGame.ShortOf(wanted, new Dictionary<string, int>()));
+			Assert.True(QuestGame.ShortOf(wanted, new Dictionary<string, int> { { "AncientSeed", 3 } }));
+			Assert.True(QuestGame.ShortOf(wanted, new Dictionary<string, int> { { "AncientSeed", 2 }, { "TrophyDeer", 5 } }));
+			Assert.False(QuestGame.ShortOf(wanted, new Dictionary<string, int> { { "AncientSeed", 3 }, { "TrophyDeer", 5 } }));
+			Assert.False(QuestGame.ShortOf(new List<KeyValuePair<string, int>>(), new Dictionary<string, int>()));
 		}
 	}
 }

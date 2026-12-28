@@ -58,7 +58,7 @@ Everything the Vikings do, most important first. What's higher up stops what's l
 | [Gather at the fire](#gather-at-the-fire) | Dusk | Stand or sit in a ring around the fire | Yes |
 | [Tell a story](#tell-a-story) | Once an evening, with 3 of them gathered at a fire, or in a city's tavern | Tell the others a story, a line at a time | Yes - but none about their own adventures or fighting |
 | [Clear the way for a quest](#clear-the-way-for-a-quest) | Day, while an enemy holds back a village's quests | Go after the enemy, so the quest can set out | No |
-| [Leave on a quest](#leave-on-a-quest) | Day, first | Pack food, healing meads and a tool, then head out | Foraging, finding bees and trading only |
+| [Leave on a quest](#leave-on-a-quest) | Day, first | Pack what the quest spends, a tool, food and meads, then head out | Foraging, finding bees and trading only |
 | [Eat](#eat) | Day 1, and dusk and night while awake | Eat from the chests when hurt | Yes |
 | [Rest by the fire](#rest-by-the-fire) | Day 2, and in a city free time after dark | Sit by the fire when hurt until rested | Yes |
 | [Keep their foods up](#keep-their-foods-up) | Day 3, and dusk and night while awake | Eat while there's food to spare | Yes |
@@ -618,11 +618,13 @@ By day, a Viking does the first of these they can, in this order - but for light
 
 A quest of their village setting out with them on it - between 0.24 and 0.6 of the day, with no enemy holding it back (see [How a Quest Is Picked](QUESTS.md#how-a-quest-is-picked) in QUESTS.md), like one within 30 meters of the village that's after someone, or within 10 meters when it's after no one - drops whatever they're doing. Only lightening their load comes first. They jog about the village as they get ready. They:
 
-1. Take the quest's tool from the nearest chest that has it, or go without. A city's Woodcutter keeps an axe they take as their own (see [Gear](CITIES.md#gear) in CITIES.md)
-2. Pack the food they'd eat for as long as they're gone - by how long each food lasts, going on with what they've eaten already, up to 9 - up to 2 healing meads, a stamina mead unless they have one, and what the quest spends, like treasure to sell. For a quest that fights creatures that poison, one who doesn't resist poison and has no poison resistance mead takes one. For a quest that kills creatures they take their strongest food, and for the rest the food they'd keep their foods up on (see [Keep Their Foods Up](#keep-their-foods-up)). They take no more than half of any stack of food or potions, from each chest once
-3. The first of them says where they're going and when they'll be back
-4. When the quest takes the village's cart, the first of them hooks it up and pulls it along (see [Taking the Cart](QUESTS.md#taking-the-cart) in QUESTS.md)
-5. Jog out of the village to a spot outside it, and are gone
+1. Pack what the quest spends, like coins or treasure
+2. Take the quest's tool from the nearest chest that has it. A city's Woodcutter keeps an axe they take as their own (see [Gear](CITIES.md#gear) in CITIES.md)
+3. Pack the food they'd eat for as long as they're gone - by how long each food lasts, going on with what they've eaten already, up to 9 - up to 2 healing meads, and a stamina mead unless they have one. For a quest that fights creatures that poison, one who doesn't resist poison and has no poison resistance mead takes one. For a quest that kills creatures they take their strongest food, and for the rest the food they'd keep their foods up on (see [Keep Their Foods Up](#keep-their-foods-up)). They take no more than half of any stack of food or potions, from each chest once
+4. Look through the chests again every 10 seconds for the tool, or for what the quest spends when they haven't enough of it to trade or to leave there. After 90 seconds they go without
+5. The first of them says where they're going and when they'll be back
+6. When the quest takes the village's cart, the first of them hooks it up and pulls it along (see [Taking the Cart](QUESTS.md#taking-the-cart) in QUESTS.md)
+7. Jog out of the village to a spot outside it, and are gone
 
 After 90 seconds they leave from wherever they are - 150 seconds for the one pulling the cart, who takes it along from wherever they are too. The time starts over after a fight.
 

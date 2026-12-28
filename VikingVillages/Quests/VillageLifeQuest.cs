@@ -1470,11 +1470,12 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Getting ready for a quest and leaving the village - taking the tool it takes from a chest, packing food, crafting
-		/// another torch when its own won't last the quest, the first of the quest's vikings saying roughly when they'll
-		/// be back, then running to the spot they leave from, where it's taken
-		/// out of the world. One that hasn't got there in QuestRules.LeaveTimeout goes from wherever it is, so it still
-		/// goes when it's stuck
+		/// Getting ready for a quest and leaving the village - packing what it spends there, like coins or treasure, then
+		/// the tool it takes from a chest, then food and meads, crafting another torch when its own won't last the quest,
+		/// and looking again for what it spends or the tool while it lacks them (see LookAgain). The first of the quest's
+		/// vikings says roughly when they'll be back, and it runs to the spot they leave from, where it's taken out of the
+		/// world. One that hasn't got there in QuestRules.LeaveTimeout goes from wherever it is, so it still goes when
+		/// it's stuck
 		/// </summary>
 		private class QuestLeaveJob : Job
 		{
@@ -1491,13 +1492,40 @@ namespace VikingVillages
 			private readonly Vector3 exit;
 			private readonly float leaveBy;
 			private Container chest;
-			private bool toolDone;
 			private bool suppliesDone;
 			private int potionsWanted;
 			private bool poisonMeadWanted;
 			private bool staminaMeadWanted;
-			private readonly Dictionary<string, int> spendWanted = new Dictionary<string, int>();
 			private readonly HashSet<Container> searched = new HashSet<Container>();
+
+			/// <summary>
+			/// How many more of each thing it spends on the quest the viking wants, by prefab name, the chests it has
+			/// searched for them, and whether it needs no more of them
+			/// </summary>
+			private readonly Dictionary<string, int> spendWanted = new Dictionary<string, int>();
+			private readonly HashSet<Container> searchedForSpend = new HashSet<Container>();
+			private bool spendDone;
+
+			/// <summary>
+			/// Whether the viking has the tool, needs none or goes without it
+			/// </summary>
+			private bool toolDone;
+
+			/// <summary>
+			/// Whether the viking has looked through the chests for what it spends and for the tool since it last started
+			/// looking, when it looks again for what it lacks, in Time.time seconds, or -1 before it's waiting to, and when
+			/// it stops looking and goes without (see LookAgain)
+			/// </summary>
+			private bool spendLooked;
+			private bool toolLooked;
+			private float lookAgainAt = -1f;
+			private readonly float packBy;
+
+			/// <summary>
+			/// How long the viking waits before it looks through the chests again for what it lacks, in seconds
+			/// </summary>
+			private const float RetryPack = 10f;
+
 			private bool announced;
 			private float actAt = -1f;
 
@@ -1567,9 +1595,9 @@ namespace VikingVillages
 			/// Makes the job, working out what the viking takes along - the foods it would eat for as long as the quest is
 			/// gone, up to QuestGame.FoodMax (see PlanFood), up to QuestGame.PotionMax potions, a poison resistance mead
 			/// when it wants one and has none (see QuestFightGame.WantsPoisonMead), a stamina mead when it has none, what it
-			/// spends there, like
-			/// treasure to sell (see MemberPlan.Spend), less what it already carries for the quest, and the torches it
-			/// crafts when its own won't last the quest (see GetTorch), with TorchLeaveExtra more time to leave for each
+			/// spends there, like treasure to sell (see MemberPlan.Spend), less what it already carries for the quest, the
+			/// tool unless it carries that already (see CarriesTool), and the torches it crafts when its own won't last the
+			/// quest (see GetTorch), with TorchLeaveExtra more time to leave for each
 			/// </summary>
 			/// <param name="owner">The viking's life</param>
 			/// <param name="record">The quest</param>
@@ -1586,8 +1614,9 @@ namespace VikingVillages
 				torchBurn = QuestGame.TorchSeconds(record);
 				int torches = owner.QuestTorchesWanted(torchBurn);
 				torchDone = (torches == 0);
-				leaveBy = Time.time + QuestRules.LeaveTimeout + (record.BySea ? QuestRules.SailOffSeconds : 0f) + (wantsCart ? CartLeaveExtra : 0f) + Mathf.Min(torches, TorchLeaveMost) * TorchLeaveExtra;
-				toolDone = (tool.Length == 0);
+				packBy = Time.time + QuestRules.LeaveTimeout + Mathf.Min(torches, TorchLeaveMost) * TorchLeaveExtra;
+				leaveBy = packBy + (record.BySea ? QuestRules.SailOffSeconds : 0f) + (wantsCart ? CartLeaveExtra : 0f);
+				toolDone = (tool.Length == 0 || CarriesTool());
 				seconds = Mathf.Max(0f, (record.Due - record.SetOutAt) / (float)NetTime.Ticks(1f));
 				fights = QuestLoot.Fights(record.Kind);
 				int potions = 0;
@@ -1622,7 +1651,29 @@ namespace VikingVillages
 						spendWanted[spend.Key] = spend.Value - carried;
 					}
 				}
-				suppliesDone = (FoodLeft() == 0 && potionsWanted == 0 && !poisonMeadWanted && !staminaMeadWanted && spendWanted.Count == 0);
+				spendDone = HasAllSpend();
+				suppliesDone = HasSupplies();
+			}
+
+			/// <summary>
+			/// Checks whether the viking already carries the tool the quest has it take, as one that was interrupted after
+			/// taking it does - carried for the quest, or an axe a Woodcutter keeps (see CityGear.KeepsAxe)
+			/// </summary>
+			/// <returns>True when it does</returns>
+			private bool CarriesTool()
+			{
+				bool keepsAxe = CityGear.KeepsAxe(CityProfessions.OwnOf(life.nview.GetZDO()));
+				return(life.humanoid.GetInventory().GetAllItems().Exists((ItemDrop.ItemData item) => IsTool(item) && (IsCarriedFor(item, CarryQuest) || (keepsAxe && CityGear.Chops(item) && !VikingItems.IsCarried(item) && item.m_durability > 0f))));
+			}
+
+			/// <summary>
+			/// Checks whether an item is the tool the quest has the viking take
+			/// </summary>
+			/// <param name="item">The item</param>
+			/// <returns>True when it is</returns>
+			private bool IsTool(ItemDrop.ItemData item)
+			{
+				return(item.m_dropPrefab != null && PrefabNames.Of(item.m_dropPrefab) == tool);
 			}
 
 			/// <summary>
@@ -1641,7 +1692,37 @@ namespace VikingVillages
 			/// <returns>Its name</returns>
 			public override string Describe()
 			{
-				return("Leaving on a quest (" + questName + ")" + (!toolDone ? ", getting a " + tool : (!suppliesDone ? ", packing food" : (!torchDone ? ", crafting a torch" : ""))));
+				string doing = "";
+				if (!spendDone && !spendLooked)
+				{
+					doing = ", packing coins or treasure";
+				}
+				else if (!toolDone && !toolLooked)
+				{
+					doing = ", getting a " + tool;
+				}
+				else if (!suppliesDone)
+				{
+					doing = ", packing food";
+				}
+				else if (!torchDone)
+				{
+					doing = ", crafting a torch";
+				}
+				else if (!spendDone || !toolDone)
+				{
+					doing = ", waiting for " + Lacks();
+				}
+				return("Leaving on a quest (" + questName + ")" + doing);
+			}
+
+			/// <summary>
+			/// Names what the viking still looks for in the chests, for the debug hover text and the log
+			/// </summary>
+			/// <returns>Its name, like "coins or treasure and a PickaxeIron"</returns>
+			private string Lacks()
+			{
+				return((!spendDone ? "coins or treasure" : "") + ((!spendDone && !toolDone) ? " and " : "") + (!toolDone ? "a " + tool : ""));
 			}
 
 			/// <summary>
@@ -1664,8 +1745,9 @@ namespace VikingVillages
 			}
 
 			/// <summary>
-			/// Jogs around the village getting the tool, what it packs and a torch, has the first of the vikings say when
-			/// they'll be back, then jogs to the spot it leaves from, running once it's out of the village, and leaves
+			/// Jogs around the village getting what it spends, the tool, food and a torch, in that order, has the first of the
+			/// vikings say when they'll be back, then jogs to the spot it leaves from, running once it's out of the village,
+			/// and leaves
 			/// </summary>
 			/// <param name="dt">Seconds since the AI's last update</param>
 			/// <returns>True once it has left, or it's not to leave on the quest now (see MayLeave)</returns>
@@ -1679,14 +1761,19 @@ namespace VikingVillages
 				if (Time.time >= leaveBy)
 				{
 					StopTorch();
+					GoWithout();
 					LeaveNow();
 					return(true);
 				}
-				if (!toolDone || !suppliesDone || !torchDone)
+				if (!spendDone || !toolDone || !suppliesDone || !torchDone)
 				{
 					life.Hurry();
 				}
-				if (!toolDone && !FetchTool(dt))
+				if (!spendDone && !spendLooked && !FetchSpend(dt))
+				{
+					return(false);
+				}
+				if (!toolDone && !toolLooked && !FetchTool(dt))
 				{
 					return(false);
 				}
@@ -1695,6 +1782,10 @@ namespace VikingVillages
 					return(false);
 				}
 				if (!torchDone && !GetTorch(dt))
+				{
+					return(false);
+				}
+				if ((!spendDone || !toolDone) && LookAgain())
 				{
 					return(false);
 				}
@@ -2071,11 +2162,165 @@ namespace VikingVillages
 			}
 
 			/// <summary>
-			/// Walks to the nearest chest holding the tool and takes it, to carry on the quest, or for a Woodcutter's axe to
-			/// keep - going without it when no chest holds one any more
+			/// Waits to look through the chests again for what the viking spends or the tool while it lacks them, RetryPack
+			/// seconds at a time, as others may bring them home - until packBy, when it goes without
+			/// </summary>
+			/// <returns>True while it still means to get them, and false once it goes without</returns>
+			private bool LookAgain()
+			{
+				if (Time.time >= packBy)
+				{
+					GoWithout();
+					return(false);
+				}
+				life.ai.StopMoving();
+				life.mover = "waiting to look through the chests again for a quest";
+				if (lookAgainAt < 0f)
+				{
+					lookAgainAt = Time.time + RetryPack;
+				}
+				else if (Time.time >= lookAgainAt)
+				{
+					lookAgainAt = -1f;
+					spendLooked = false;
+					toolLooked = false;
+					searchedForSpend.Clear();
+				}
+				return(true);
+			}
+
+			/// <summary>
+			/// Has the viking stop looking for what it spends and the tool, writing what it goes without to the log during a
+			/// test run
+			/// </summary>
+			private void GoWithout()
+			{
+				// One with enough to trade isn't short, though it hasn't all it was to take
+				spendDone = (spendDone || !LacksSpend());
+				if (!spendDone || !toolDone)
+				{
+					if (TestLog.On)
+					{
+						Plugin.Log.LogInfo("Quest: " + life.LogName() + " goes without " + Lacks() + " on quest " + questId + " (" + questName + ")");
+					}
+					TestLog.Count("Quests", "vikings going without coins or treasure to spend", (!spendDone ? 1 : 0));
+					TestLog.Count("Quests", "vikings going without their tool", (!toolDone ? 1 : 0));
+				}
+				spendDone = true;
+				toolDone = true;
+			}
+
+			/// <summary>
+			/// Checks whether the viking carries too little of what it spends on the quest (see QuestGame.LacksSpend)
+			/// </summary>
+			/// <returns>True when it does</returns>
+			private bool LacksSpend()
+			{
+				QuestRecord record = Quest(false);
+				return(QuestGame.LacksSpend(record, record.PlanOf(self), life.humanoid.GetInventory().GetAllItems().FindAll((ItemDrop.ItemData item) => IsCarriedFor(item, CarryQuest) && item.m_dropPrefab != null)));
+			}
+
+			/// <summary>
+			/// Walks to the nearest chest it hasn't looked in yet holding something it spends on the quest, and takes all it
+			/// wants of it - done once it has it all, or no chest holds any more and it has enough (see LacksSpend)
 			/// </summary>
 			/// <param name="dt">Seconds since the AI's last update</param>
-			/// <returns>True once it has the tool or goes without it</returns>
+			/// <returns>True once it's done, or has looked through the chests</returns>
+			private bool FetchSpend(float dt)
+			{
+				long start;
+				if (chest == null || !life.Usable(chest))
+				{
+					start = PerfLog.Start();
+					chest = NearestHolding(Unsearched(searchedForSpend), Spends);
+					PerfLog.End(PerfLog.LifeGroup, "leaving on a quest: picking a chest", start);
+					actAt = -1f;
+					if (chest == null)
+					{
+						spendLooked = true;
+						spendDone = !LacksSpend();
+						return(true);
+					}
+				}
+				if (!ReachChest(dt))
+				{
+					return(false);
+				}
+				start = PerfLog.Start();
+				searchedForSpend.Add(chest);
+				if (life.OpenChest(chest))
+				{
+					Inventory store = chest.GetInventory();
+					foreach (ItemDrop.ItemData item in store.m_inventory.FindAll(Spends))
+					{
+						string name = PrefabNames.Of(item.m_dropPrefab);
+						int took = life.Carry(item, Mathf.Min(SpendLeft(name), item.m_stack), CarryQuest);
+						if (took > 0)
+						{
+							store.RemoveItem(item, took);
+							spendWanted[name] = SpendLeft(name) - took;
+						}
+					}
+				}
+				chest = null;
+				spendDone = HasAllSpend();
+				PerfLog.End(PerfLog.LifeGroup, "leaving on a quest: taking from a chest", start);
+				return(spendDone);
+			}
+
+			/// <summary>
+			/// Checks whether the viking has all it was to take to spend on the quest
+			/// </summary>
+			/// <returns>True when it has</returns>
+			private bool HasAllSpend()
+			{
+				foreach (int left in spendWanted.Values)
+				{
+					if (left > 0)
+					{
+						return(false);
+					}
+				}
+				return(true);
+			}
+
+			/// <summary>
+			/// Checks whether an item in a chest is something the viking still wants to take to spend on the quest
+			/// </summary>
+			/// <param name="item">The item</param>
+			/// <returns>True when it is</returns>
+			private bool Spends(ItemDrop.ItemData item)
+			{
+				return(item != null && item.m_dropPrefab != null && !VikingItems.IsCarried(item) && SpendLeft(PrefabNames.Of(item.m_dropPrefab)) > 0);
+			}
+
+			/// <summary>
+			/// Lists the village's chests the viking can use and get to that it hasn't searched yet
+			/// </summary>
+			/// <param name="done">The chests it has searched</param>
+			/// <returns>The chests</returns>
+			private List<Container> Unsearched(HashSet<Container> done)
+			{
+				return(life.UsableChests().FindAll((Container candidate) => !done.Contains(candidate) && !life.Avoided(candidate.m_nview.GetZDO().m_uid)));
+			}
+
+			/// <summary>
+			/// Finds the nearest of some chests holding something the viking wants
+			/// </summary>
+			/// <param name="chests">The chests</param>
+			/// <param name="wanted">Which items it wants</param>
+			/// <returns>The chest, or null when none holds any</returns>
+			private Container NearestHolding(List<Container> chests, System.Predicate<ItemDrop.ItemData> wanted)
+			{
+				return(life.Nearest(chests.FindAll((Container candidate) => candidate.GetInventory().GetAllItems().Exists(wanted))));
+			}
+
+			/// <summary>
+			/// Walks to the nearest chest holding the tool and takes it, to carry on the quest, or for a Woodcutter's axe to
+			/// keep - going without it when it has no room for it
+			/// </summary>
+			/// <param name="dt">Seconds since the AI's last update</param>
+			/// <returns>True once it has the tool, goes without it, or has found no chest holding one</returns>
 			private bool FetchTool(float dt)
 			{
 				if (chest == null || !life.Usable(chest))
@@ -2084,7 +2329,7 @@ namespace VikingVillages
 					actAt = -1f;
 					if (chest == null)
 					{
-						toolDone = true;
+						toolLooked = true;
 						return(true);
 					}
 				}
@@ -2092,7 +2337,13 @@ namespace VikingVillages
 				{
 					return(false);
 				}
-				ItemDrop.ItemData got = life.TakeTool(chest, (ItemDrop.ItemData item) => item.m_dropPrefab != null && item.m_dropPrefab.name == tool);
+				ItemDrop.ItemData got = life.TakeTool(chest, IsTool);
+				if (got == null && ToolsIn(chest, IsTool, out int _) == 0)
+				{
+					// Someone else took it first, so another chest is tried
+					chest = null;
+					return(false);
+				}
 				// A Woodcutter keeps the axe as their own from then on (see CityGear.KeepsAxe)
 				if (got != null && !(CityGear.Chops(got) && CityGear.KeepsAxe(CityProfessions.OwnOf(life.nview.GetZDO()))))
 				{
@@ -2105,10 +2356,9 @@ namespace VikingVillages
 			}
 
 			/// <summary>
-			/// Walks to the nearest chest it hasn't looked in yet holding food, a mead or something to spend it
-			/// still wants, and takes what it wants of them - of food the foods it picked (see PlanFood), and of food and
-			/// potions no more than half of each stack, so the village keeps some - going with what it has once no chest
-			/// holds any more
+			/// Walks to the nearest chest it hasn't looked in yet holding food or a mead it still wants, and takes what it
+			/// wants of them - of food the foods it picked (see PlanFood), and no more than half of each stack, so the
+			/// village keeps some - going with what it has once no chest holds any more
 			/// </summary>
 			/// <param name="dt">Seconds since the AI's last update</param>
 			/// <returns>True once it has packed</returns>
@@ -2118,10 +2368,10 @@ namespace VikingVillages
 				if (chest == null || !life.Usable(chest))
 				{
 					start = PerfLog.Start();
-					List<Container> left = life.UsableChests().FindAll((Container candidate) => !searched.Contains(candidate) && !life.Avoided(candidate.m_nview.GetZDO().m_uid));
+					List<Container> left = Unsearched(searched);
 					PlanFood(left);
 					start = PerfLog.Next(PerfLog.LifeGroup, "leaving on a quest: planning the food", start);
-					chest = life.Nearest(left.FindAll((Container candidate) => candidate.GetInventory().GetAllItems().Exists(Wanted)));
+					chest = NearestHolding(left, Wanted);
 					start = PerfLog.Next(PerfLog.LifeGroup, "leaving on a quest: picking a chest", start);
 					actAt = -1f;
 					if (chest == null)
@@ -2144,24 +2394,18 @@ namespace VikingVillages
 					foreach (ItemDrop.ItemData item in store.m_inventory.FindAll(Wanted))
 					{
 						string name = item.m_dropPrefab.name;
-						int spend = SpendLeft(name);
 						bool food = VikingFood.IsFood(item);
-						// What it spends it takes all of, and food and potions only half a stack
 						bool poisonMead = (!food && VikingMeads.GuardsPoison(item));
 						bool staminaMead = (!food && !poisonMead && VikingMeads.IsStaminaMead(item));
 						int potionsLeft = (poisonMead ? (poisonMeadWanted ? 1 : 0) : (staminaMead ? (staminaMeadWanted ? 1 : 0) : potionsWanted));
-						int wanted = ((spend > 0) ? Mathf.Min(spend, item.m_stack) : Mathf.Min((food ? FoodPicked(name) : potionsLeft), Mathf.Max(1, item.m_stack / 2)));
+						int wanted = Mathf.Min((food ? FoodPicked(name) : potionsLeft), Mathf.Max(1, item.m_stack / 2));
 						int took = life.Carry(item, wanted, CarryQuest);
 						if (took <= 0)
 						{
 							continue;
 						}
 						store.RemoveItem(item, took);
-						if (spend > 0)
-						{
-							spendWanted[name] = spend - took;
-						}
-						else if (food)
+						if (food)
 						{
 							foodPicks[name] = FoodPicked(name) - took;
 							QuestSim.Add(foodCarried, name, took);
@@ -2183,7 +2427,7 @@ namespace VikingVillages
 					}
 				}
 				chest = null;
-				suppliesDone = AllSpent();
+				suppliesDone = HasSupplies();
 				start = PerfLog.Next(PerfLog.LifeGroup, "leaving on a quest: taking from a chest", start);
 				if (suppliesDone)
 				{
@@ -2194,28 +2438,16 @@ namespace VikingVillages
 			}
 
 			/// <summary>
-			/// Checks whether the viking has all it wants to take along
+			/// Checks whether the viking has all the food and meads it wants to take along
 			/// </summary>
 			/// <returns>True when it has</returns>
-			private bool AllSpent()
+			private bool HasSupplies()
 			{
-				if (FoodLeft() > 0 || potionsWanted > 0 || poisonMeadWanted || staminaMeadWanted)
-				{
-					return(false);
-				}
-				foreach (int left in spendWanted.Values)
-				{
-					if (left > 0)
-					{
-						return(false);
-					}
-				}
-				return(true);
+				return(FoodLeft() == 0 && potionsWanted <= 0 && !poisonMeadWanted && !staminaMeadWanted);
 			}
 
 			/// <summary>
-			/// Checks whether an item in a chest is food, a mead or something to spend the viking still wants to
-			/// take along
+			/// Checks whether an item in a chest is food or a mead the viking still wants to take along
 			/// </summary>
 			/// <param name="item">The item</param>
 			/// <returns>True when it is</returns>
@@ -2226,7 +2458,7 @@ namespace VikingVillages
 					return(false);
 				}
 				string name = PrefabNames.Of(item.m_dropPrefab);
-				return(SpendLeft(name) > 0 || (VikingFood.IsFood(item) && FoodPicked(name) > 0) || (potionsWanted > 0 && VikingMeads.IsMead(item)) || (poisonMeadWanted && VikingMeads.GuardsPoison(item)) || (staminaMeadWanted && VikingMeads.IsStaminaMead(item)));
+				return((VikingFood.IsFood(item) && FoodPicked(name) > 0) || (potionsWanted > 0 && VikingMeads.IsMead(item)) || (poisonMeadWanted && VikingMeads.GuardsPoison(item)) || (staminaMeadWanted && VikingMeads.IsStaminaMead(item)));
 			}
 
 			/// <summary>

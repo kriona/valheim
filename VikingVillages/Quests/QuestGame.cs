@@ -1349,8 +1349,31 @@ namespace VikingVillages
 		/// <param name="outcome">How the quest goes for it, its loot and what it used filled in</param>
 		private static void Trade(QuestRecord record, List<ItemDrop.ItemData> carried, QuestOutcome outcome)
 		{
-			int coins = 0;
-			int value = 0;
+			List<ItemDrop.ItemData> purse = PurseOf(record, carried, out int coins, out int value);
+			outcome.Loot = TradeFor(record, coins, value, out bool spends);
+			if (!spends)
+			{
+				return;
+			}
+			foreach (ItemDrop.ItemData item in purse)
+			{
+				outcome.Used.Add(new KeyValuePair<string, int>(item.m_dropPrefab.name, item.m_stack));
+			}
+		}
+
+		/// <summary>
+		/// Finds what a viking on a quest that trades can pay with, of what it took along - coins, treasure, and at
+		/// another village the goods the quest trades there
+		/// </summary>
+		/// <param name="record">The quest</param>
+		/// <param name="carried">What it took along</param>
+		/// <param name="coins">Set to how many coins it has</param>
+		/// <param name="value">Set to what the treasure and goods are worth, in coins</param>
+		/// <returns>The items it pays with</returns>
+		private static List<ItemDrop.ItemData> PurseOf(QuestRecord record, List<ItemDrop.ItemData> carried, out int coins, out int value)
+		{
+			coins = 0;
+			value = 0;
 			List<ItemDrop.ItemData> purse = new List<ItemDrop.ItemData>();
 			foreach (ItemDrop.ItemData item in carried)
 			{
@@ -1372,15 +1395,46 @@ namespace VikingVillages
 					purse.Add(item);
 				}
 			}
-			outcome.Loot = TradeFor(record, coins, value, out bool spends);
-			if (!spends)
+			return(purse);
+		}
+
+		/// <summary>
+		/// Checks whether a viking carries too little of what it's to spend on a quest - on one that trades, not enough
+		/// to trade at all (see TradeFor), and on any other, less than its plan of anything
+		/// </summary>
+		/// <param name="record">The quest</param>
+		/// <param name="plan">The viking's plan, with what it's to spend</param>
+		/// <param name="carried">What it carries for the quest</param>
+		/// <returns>True when it does, and never for one with nothing to spend</returns>
+		internal static bool LacksSpend(QuestRecord record, MemberPlan plan, List<ItemDrop.ItemData> carried)
+		{
+			if (plan.Spend.Count == 0)
 			{
-				return;
+				return(false);
 			}
-			foreach (ItemDrop.ItemData item in purse)
+			if (ResourceBook.IsTrade(record.Kind))
 			{
-				outcome.Used.Add(new KeyValuePair<string, int>(item.m_dropPrefab.name, item.m_stack));
+				PurseOf(record, carried, out int coins, out int value);
+				TradeFor(record, coins, value, out bool spends);
+				return(!spends);
 			}
+			Dictionary<string, int> counts = new Dictionary<string, int>();
+			foreach (ItemDrop.ItemData item in carried)
+			{
+				QuestSim.Add(counts, item.m_dropPrefab.name, item.m_stack);
+			}
+			return(ShortOf(plan.Spend, counts));
+		}
+
+		/// <summary>
+		/// Checks whether any of what a viking is to take along is short
+		/// </summary>
+		/// <param name="wanted">What it's to take, each item's prefab name and how many</param>
+		/// <param name="carried">How many of each item it carries, by prefab name</param>
+		/// <returns>True when it carries less of any of them</returns>
+		internal static bool ShortOf(List<KeyValuePair<string, int>> wanted, Dictionary<string, int> carried)
+		{
+			return(wanted.Exists((KeyValuePair<string, int> entry) => !carried.TryGetValue(entry.Key, out int count) || count < entry.Value));
 		}
 
 		/// <summary>
