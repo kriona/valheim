@@ -236,6 +236,37 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Checks whether an archer aims at an enemy's weak spot rather than its middle - only when the arrow loosed
+		/// straight at the spot lands on it, enough of its arrows would hit the enemy at all, and they'd hurt it more
+		/// </summary>
+		/// <param name="straightOn">Whether the arrow loosed straight at the weak spot lands on it</param>
+		/// <param name="chance">The chance of hitting the enemy anywhere when aiming at the spot, from 0 to 1</param>
+		/// <param name="damage">What an arrow aimed at the spot deals on average, misses included</param>
+		/// <param name="middleDamage">What an arrow aimed at the enemy's middle deals on average, misses included</param>
+		/// <returns>True when it does</returns>
+		public static bool AimsAtWeakSpot(bool straightOn, float chance, float damage, float middleDamage)
+		{
+			return(straightOn && WorthShooting(chance) && damage > middleDamage);
+		}
+
+		/// <summary>
+		/// Works out how far gravity pulls an arrow down on its way, leaving out its drag
+		/// </summary>
+		/// <param name="distance">How far it flies, in meters</param>
+		/// <param name="speed">How fast it leaves the bow, in meters a second</param>
+		/// <param name="gravity">The arrow's gravity, in meters a second squared</param>
+		/// <returns>How far it drops, in meters</returns>
+		public static float Drop(float distance, float speed, float gravity)
+		{
+			if (speed <= 0f)
+			{
+				return(0f);
+			}
+			float time = distance / speed;
+			return(0.5f * gravity * time * time);
+		}
+
+		/// <summary>
 		/// Works out the nearest an archer stands to livestock it slaughters, from its middle - just far enough for its
 		/// arrow to start outside the animal, since one that starts inside it flies on through. The animal doesn't fight
 		/// back, so there's no need to keep SpotMinRange from it, which a pen seldom has the room for

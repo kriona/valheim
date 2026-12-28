@@ -39,6 +39,16 @@ namespace VikingVillages
 			public float Lift;
 			public float Ahead;
 			public float Side;
+
+			/// <summary>
+			/// The damage the bow and its arrow deal, or a mage's cast, for weighing an enemy's weak spots
+			/// </summary>
+			public HitData.DamageTypes Damage;
+
+			/// <summary>
+			/// How far a cast bursts from where it hits, in meters, or 0 for an arrow or a cast that only hurts what it hits
+			/// </summary>
+			public float Burst;
 		}
 
 		/// <summary>
@@ -104,15 +114,16 @@ namespace VikingVillages
 		/// <summary>
 		/// Weighs the archer's shot at the enemy it fights before its AI looses one - while its bow is in its hands and the
 		/// enemy is in bowshot, every ShotCheckInterval seconds - and lets the AI shoot when it's worth it (see
-		/// ShotRules.WorthShooting). When it isn't, it draws its melee weapon against an enemy that has reached it, for the
-		/// AI to fight with (see DrawsMeleeAt), and otherwise holds its fire and moves to the nearest spot with a clear shot
-		/// it can get to (see FindShotSpot), or with none, closes in through the paths (see ShotNearest), holding still
+		/// ShotRules.WorthShooting), moving for a shot at its weak spot in between (see UpdateWeakSpotShotWalk). When it
+		/// isn't, it draws its melee weapon against an enemy that has reached it, for the AI to fight with
+		/// (see DrawsMeleeAt), and otherwise holds its fire and moves to the nearest spot with a clear shot it can get to
+		/// (see FindShotSpot), or with none, closes in through the paths (see ShotNearest), holding still
 		/// facing the enemy once it's there, when it can't get any nearer, or when it's a monster it keeps away from that
 		/// isn't shut away from it in a pen (see HoldsOffFrom). Each weighing is tallied for the log (see TallyWeighing)
 		/// </summary>
 		/// <param name="dt">Seconds since the AI's last update</param>
 		/// <param name="target">The enemy</param>
-		/// <returns>True while it holds its fire, so the AI's own update is skipped</returns>
+		/// <returns>True while it holds its fire or moves between shots, so the AI's own update is skipped</returns>
 		private bool UpdateShotLine(float dt, Character target)
 		{
 			ItemDrop.ItemData weapon = humanoid.GetCurrentWeapon();
@@ -158,7 +169,7 @@ namespace VikingVillages
 				shotBlocked = false;
 				hasShotSpot = false;
 				shotNoSpot = false;
-				return(false);
+				return(UpdateWeakSpotShotWalk(dt, target, weapon, setup));
 			}
 			shotBlocked = true;
 			if (!hasShotSpot && Time.time >= nextShotSpotSearch)
@@ -273,16 +284,18 @@ namespace VikingVillages
 		/// Reads how the viking's shots with a bow fly, the way the game looses them (see Attack.FireProjectileBurst) -
 		/// with the ammo it would shoot, drawn fully (see VikingDrawPatch) - or a mage's casts, which take no ammo
 		/// </summary>
-		/// <param name="weapon">The bow, crossbow or mage's staff</param>
+		/// <param name="weapon">The bow, crossbow, mage's staff or Dvergr mage's spell</param>
 		/// <param name="setup">Set to how its shots fly</param>
+		/// <param name="loosing">The arrow or bolt it's loosing, already out of its pack, or null for the one it would
+		/// shoot next</param>
 		/// <returns>False when it has nothing to shoot</returns>
-		private bool ReadShot(ItemDrop.ItemData weapon, out ShotSetup setup)
+		private bool ReadShot(ItemDrop.ItemData weapon, out ShotSetup setup, ItemDrop.ItemData loosing = null)
 		{
 			setup = new ShotSetup();
 			Attack attack = weapon.m_shared.m_attack;
-			bool casts = VikingItems.IsAttackStaff(weapon);
-			ItemDrop.ItemData ammo = (casts ? null : humanoid.GetAmmoItem());
-			if (!casts && (ammo == null || !humanoid.GetInventory().ContainsItem(ammo) || ammo.m_shared.m_ammoType != weapon.m_shared.m_ammoType))
+			bool casts = (VikingItems.IsAttackStaff(weapon) || string.IsNullOrEmpty(weapon.m_shared.m_ammoType));
+			ItemDrop.ItemData ammo = (casts ? null : (loosing ?? humanoid.GetAmmoItem()));
+			if (!casts && loosing == null && (ammo == null || !humanoid.GetInventory().ContainsItem(ammo) || ammo.m_shared.m_ammoType != weapon.m_shared.m_ammoType))
 			{
 				ammo = humanoid.GetInventory().GetAmmoItem(weapon.m_shared.m_ammoType);
 			}
@@ -345,44 +358,95 @@ namespace VikingVillages
 			setup.Lift = origin.position.y - transform.position.y + attack.m_attackHeight;
 			setup.Ahead = attack.m_attackRange;
 			setup.Side = attack.m_attackOffset;
+			setup.Burst = projectile.m_aoe;
+			setup.Damage = weapon.GetDamage();
+			if (ammo != null)
+			{
+				setup.Damage.Add(ammo.GetDamage());
+			}
 			return(true);
+		}
+
+		/// <summary>
+		/// Works out where the viking's shot at an enemy would be loosed from, facing the enemy
+		/// </summary>
+		/// <param name="feet">Where the viking would stand</param>
+		/// <param name="target">The enemy</param>
+		/// <param name="setup">How its shots fly</param>
+		/// <returns>The point</returns>
+		private Vector3 ShotStart(Vector3 feet, Character target, ShotSetup setup)
+		{
+			Vector3 forward = target.GetCenterPoint() - feet;
+			forward.y = 0f;
+			forward = ((forward.sqrMagnitude < 0.0001f) ? transform.forward : forward.normalized);
+			Vector3 right = Vector3.Cross(Vector3.up, forward);
+			return(feet + Vector3.up * setup.Lift + forward * setup.Ahead + right * setup.Side);
 		}
 
 		/// <summary>
 		/// Works out the chance of the viking's shot hitting an enemy from where it would stand - facing the enemy and
 		/// aiming at its middle, the way its AI aims (see Attack.GetProjectileSpawnPoint), or ahead of a moving one when it
-		/// aims its next arrow so (see LeadOn) - by the share of the arrows tried across the bow's spread (see
-		/// ShotRules.Tries) that would hit it. It takes the enemy to be where it aims, so one who doesn't aim ahead shoots
-		/// at a moving enemy all the same
+		/// aims its next arrow so (see LeadOn), or at its weak spot when it picks one (see PicksWeakSpot) - by the share of
+		/// the arrows tried across the bow's spread that would hit it (see TryArrows). It takes the enemy to be where it
+		/// aims, so one who doesn't aim ahead shoots at a moving enemy all the same
 		/// </summary>
 		/// <param name="feet">Where the viking would stand</param>
 		/// <param name="target">The enemy</param>
 		/// <param name="setup">How its shots fly</param>
-		/// <param name="straightFirst">True to give up as soon as the arrow loosed straight where it aims misses, for
-		/// trying spots quickly</param>
+		/// <param name="straightFirst">True to give up as soon as the arrow loosed straight at its middle misses and leave
+		/// out its weak spots, for trying spots quickly</param>
 		/// <returns>The chance, from 0 to 1</returns>
 		private float ShotChance(Vector3 feet, Character target, ShotSetup setup, bool straightFirst)
 		{
-			Vector3 center = target.GetCenterPoint();
-			Vector3 forward = center - feet;
-			forward.y = 0f;
-			forward = ((forward.sqrMagnitude < 0.0001f) ? transform.forward : forward.normalized);
-			Vector3 right = Vector3.Cross(Vector3.up, forward);
-			Vector3 start = feet + Vector3.up * setup.Lift + forward * setup.Ahead + right * setup.Side;
-			Vector3 toward = center - start;
+			Vector3 start = ShotStart(feet, target, setup);
+			Vector3 toward = target.GetCenterPoint() - start;
 			if (toward.sqrMagnitude < 0.0001f)
 			{
 				return(1f);
 			}
 			Vector3 lead = LeadOn(start, target, setup.Speed);
-			Vector3 aim = ShotRules.Launch((toward + lead).normalized, setup.LaunchAngle);
+			float chance = TryArrows(start, toward + lead, setup, target, lead, straightFirst, out float damage, out WeakSpot _);
+			if (!straightFirst && PicksWeakSpot(start, target, setup, lead, damage, out Vector3 _, out float spotChance))
+			{
+				return(spotChance);
+			}
+			return(chance);
+		}
+
+		/// <summary>
+		/// Tries the arrows of a shot across the bow's spread (see ShotRules.Tries)
+		/// </summary>
+		/// <param name="start">Where they're loosed from</param>
+		/// <param name="toward">The way the viking aims</param>
+		/// <param name="setup">How they fly</param>
+		/// <param name="target">The enemy</param>
+		/// <param name="lead">How far from where the enemy is now to take it to be, when it's aimed ahead of</param>
+		/// <param name="straightFirst">True to give up as soon as the arrow loosed straight where it aims misses</param>
+		/// <param name="damage">Set to what an arrow deals the enemy on average, misses included, when the enemy has weak
+		/// spots to weigh it for</param>
+		/// <param name="straightOn">Set to the weak spot the arrow loosed straight where it aims lands on, or null</param>
+		/// <returns>The chance of an arrow hitting the enemy, from 0 to 1</returns>
+		private float TryArrows(Vector3 start, Vector3 toward, ShotSetup setup, Character target, Vector3 lead, bool straightFirst, out float damage, out WeakSpot straightOn)
+		{
+			damage = 0f;
+			straightOn = null;
+			bool weighsDamage = HasWeakSpots(target);
+			Vector3 aim = ShotRules.Launch(toward.normalized, setup.LaunchAngle);
 			List<Vector3> tries = ShotRules.Tries(aim, setup.Spread);
 			int hits = 0;
 			for (int i = 0; i < tries.Count; i++)
 			{
-				if (ArrowHits(start, tries[i], setup, target, lead))
+				if (ArrowHits(start, tries[i], setup, target, lead, out WeakSpot spot))
 				{
 					hits++;
+					if (weighsDamage)
+					{
+						damage += VikingCore.DamageThrough(setup.Damage, target.GetDamageModifiers(spot)) / tries.Count;
+					}
+					if (i == 0)
+					{
+						straightOn = spot;
+					}
 				}
 				else if (i == 0 && straightFirst)
 				{
@@ -390,6 +454,19 @@ namespace VikingVillages
 				}
 			}
 			return(ShotRules.Chance(hits, tries.Count));
+		}
+
+		/// <summary>
+		/// Flies an arrow at an enemy where it stands, and checks whether the first thing it hits is the enemy
+		/// </summary>
+		/// <param name="start">Where it's loosed from</param>
+		/// <param name="direction">Which way it's loosed, of unit length</param>
+		/// <param name="setup">How it flies</param>
+		/// <param name="target">The enemy</param>
+		/// <returns>True when it hits the enemy</returns>
+		private bool ArrowHits(Vector3 start, Vector3 direction, ShotSetup setup, Character target)
+		{
+			return(ArrowHits(start, direction, setup, target, Vector3.zero, out WeakSpot _));
 		}
 
 		/// <summary>
@@ -403,9 +480,12 @@ namespace VikingVillages
 		/// <param name="setup">How it flies</param>
 		/// <param name="target">The enemy</param>
 		/// <param name="lead">How far from where the enemy is now to take it to be, when it's aimed ahead of</param>
+		/// <param name="weakSpot">Set to the enemy's weak spot it hits, or that its burst counts as hit (see BurstPart), or
+		/// null</param>
 		/// <returns>True when it hits the enemy</returns>
-		private bool ArrowHits(Vector3 start, Vector3 direction, ShotSetup setup, Character target, Vector3 lead = default)
+		private bool ArrowHits(Vector3 start, Vector3 direction, ShotSetup setup, Character target, Vector3 lead, out WeakSpot weakSpot)
 		{
+			weakSpot = null;
 			int layers = ShotMask();
 			Vector3 position = start;
 			Vector3 velocity = direction * setup.Speed;
@@ -425,6 +505,8 @@ namespace VikingVillages
 					int count = ((setup.Radius > 0f) ? Physics.SphereCastNonAlloc(from, setup.Radius, way, shotHits, length, layers) : Physics.RaycastNonAlloc(from, way, shotHits, length, layers));
 					bool struck = false;
 					bool hitTarget = false;
+					Collider struckPart = null;
+					Vector3 struckAt = from;
 					float nearest = float.MaxValue;
 					for (int i = 0; i < count; i++)
 					{
@@ -446,14 +528,43 @@ namespace VikingVillages
 						struck = true;
 						nearest = shotHits[i].distance;
 						hitTarget = (character == target);
+						struckPart = collider;
+						// A cast that starts inside what it hits is given no point
+						struckAt = ((nearest > 0f) ? shotHits[i].point : from);
 					}
-					// Flying the arrow that much behind its way finds the enemy where it will be, by where its body is now
-					if (moved != null && moved.Raycast(new Ray(from - lead, way), out RaycastHit met, length) && met.distance < nearest)
+					if (moved != null)
 					{
-						return(true);
+						// Flying the arrow that much behind its way finds the enemy where it will be, by where its body is now
+						Ray behind = new Ray(from - lead, way);
+						if (moved.Raycast(behind, out RaycastHit met, length) && met.distance < nearest)
+						{
+							struck = true;
+							hitTarget = true;
+							nearest = met.distance;
+							struckPart = moved;
+							struckAt = met.point;
+						}
+						if (HasWeakSpots(target))
+						{
+							foreach (WeakSpot spot in target.m_weakSpots)
+							{
+								if (CanBeHit(spot) && spot.m_collider.Raycast(behind, out RaycastHit metSpot, length) && metSpot.distance < nearest)
+								{
+									struck = true;
+									hitTarget = true;
+									nearest = metSpot.distance;
+									struckPart = spot.m_collider;
+									struckAt = metSpot.point;
+								}
+							}
+						}
 					}
 					if (struck)
 					{
+						if (hitTarget && HasWeakSpots(target))
+						{
+							weakSpot = WeakSpotOf(target, ((setup.Burst > 0f) ? BurstPart(target, struckAt, setup.Burst) : struckPart));
+						}
 						return(hitTarget);
 					}
 				}
@@ -642,6 +753,11 @@ namespace VikingVillages
 		private readonly Dictionary<Projectile, string> tallyAims = new Dictionary<Projectile, string>();
 
 		/// <summary>
+		/// Which of those arrows were aimed at the enemy's weak spot (see weakSpotAim)
+		/// </summary>
+		private readonly HashSet<Projectile> tallyWeakSpotAims = new HashSet<Projectile>();
+
+		/// <summary>
 		/// Whether the last attack the archer started was a practice shot at a training dummy (see SparringWithBow). Its
 		/// arrow can leave the bow after the training has ended, like when an alarm breaks it off
 		/// </summary>
@@ -705,6 +821,11 @@ namespace VikingVillages
 				tallyAims[arrow] = leadAim;
 				TestLog.Count("Arrows at moving enemies, by skill and aim", leadAim + " - loosed");
 			}
+			if (weakSpotAim)
+			{
+				tallyWeakSpotAims.Add(arrow);
+				TestLog.Count("Arrows aimed at a weak spot", "loosed");
+			}
 		}
 
 		/// <summary>
@@ -727,6 +848,10 @@ namespace VikingVillages
 				if (tallyAims.TryGetValue(arrow, out string aimed))
 				{
 					TestLog.Count("Arrows at moving enemies, by skill and aim", aimed + " - hit it");
+				}
+				if (tallyWeakSpotAims.Contains(arrow))
+				{
+					TestLog.Count("Arrows aimed at a weak spot", ((WeakSpotOf(struck, collider) != null) ? "hit it" : "hit the enemy elsewhere"));
 				}
 				TestLog.Count("Arrows at an enemy weighed a shot at", "hit it");
 				return;
@@ -769,6 +894,7 @@ namespace VikingVillages
 			tallyStruck.Clear();
 			tallyArrows.Clear();
 			tallyAims.Clear();
+			tallyWeakSpotAims.Clear();
 		}
 
 		/// <summary>

@@ -216,21 +216,19 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Lets Icebolt go at an enemy from the viking's right hand, where the cast's throw ends (see HandStart), aimed
-		/// above it by how far the bolt falls on the way (see IceSpellRules.Lead)
+		/// Lets Icebolt go
 		/// </summary>
 		/// <param name="caster">The viking casting it</param>
-		/// <param name="target">The enemy</param>
+		/// <param name="start">Where it's let go from (see HandStart)</param>
+		/// <param name="aim">Which way, of unit length</param>
 		/// <returns>The frost damage it carries, or 0 when it isn't let go</returns>
-		public static float CastBolt(Humanoid caster, Character target)
+		public static float CastBolt(Humanoid caster, Vector3 start, Vector3 aim)
 		{
 			Projectile prefab = BoltProjectile(out float speed);
-			if (prefab == null || target == null || speed <= 0f)
+			if (prefab == null || speed <= 0f)
 			{
 				return(0f);
 			}
-			Vector3 start = HandStart(caster, target.GetCenterPoint());
-			Vector3 aim = Aim(start, target.GetCenterPoint(), speed, prefab.m_gravity);
 			GameObject shot = Object.Instantiate(prefab.gameObject, start, Quaternion.LookRotation(aim));
 			HitData hit = Hit(caster, bolt, bolt.m_shared.m_damages);
 			Projectile projectile = shot.GetComponent<Projectile>();

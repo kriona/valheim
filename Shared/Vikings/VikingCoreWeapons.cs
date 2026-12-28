@@ -941,6 +941,17 @@ namespace Kriona.Vikings
 		}
 
 		/// <summary>
+		/// Adds up the damage a blow deals through a creature's resistances, or those of one of its weak spots
+		/// </summary>
+		/// <param name="damage">The blow's damage</param>
+		/// <param name="resistances">The resistances</param>
+		/// <returns>The damage, leaving out chopping and mining</returns>
+		internal static float DamageThrough(HitData.DamageTypes damage, HitData.DamageModifiers resistances)
+		{
+			return(CombatDamage(Resisted(damage, resistances)));
+		}
+
+		/// <summary>
 		/// Adds up the damage an item deals to creatures
 		/// </summary>
 		/// <param name="item">The weapon or ammo</param>
@@ -1023,12 +1034,21 @@ namespace Kriona.Vikings
 			shared.m_aiAttackRange = (mage ? MageRange : RangedAttackRange);
 			shared.m_aiAttackRangeMin = 0f;
 			shared.m_aiAttackMaxAngle = RangedAttackAngle;
+			shared.m_aiAttackInterval = ShotInterval(weapon);
+		}
+
+		/// <summary>
+		/// Gets how long a viking's AI waits from one shot to the next
+		/// </summary>
+		/// <param name="weapon">The bow, crossbow, mage's staff or other weapon that shoots</param>
+		/// <returns>The wait, in seconds</returns>
+		internal static float ShotInterval(ItemDrop.ItemData weapon)
+		{
 			if (VikingItems.IsAttackStaff(weapon))
 			{
-				shared.m_aiAttackInterval = StaffInterval;
-				return;
+				return(StaffInterval);
 			}
-			shared.m_aiAttackInterval = (shared.m_attack.m_requiresReload ? ReloadAttackInterval : RangedAttackInterval);
+			return(weapon.m_shared.m_attack.m_requiresReload ? ReloadAttackInterval : RangedAttackInterval);
 		}
 
 		/// <summary>

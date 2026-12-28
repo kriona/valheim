@@ -166,6 +166,62 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that an archer aims at a weak spot only when its arrow lands on it, enough of its arrows would hit the
+		/// enemy, and they'd hurt it more than ones aimed at its middle
+		/// </summary>
+		/// <param name="straightOn">Whether the arrow loosed straight at the spot lands on it</param>
+		/// <param name="chance">The chance of hitting the enemy when aiming at the spot</param>
+		/// <param name="damage">What an arrow aimed at the spot deals on average</param>
+		/// <param name="middleDamage">What an arrow aimed at the enemy's middle deals on average</param>
+		/// <param name="expected">Whether it aims at the spot</param>
+		[Theory]
+		[InlineData(true, 1f, 100f, 50f, true)]
+		[InlineData(true, 0.6f, 60f, 0f, true)]
+		[InlineData(false, 1f, 100f, 50f, false)]
+		[InlineData(true, 0.4f, 80f, 50f, false)]
+		[InlineData(true, 0.6f, 40f, 50f, false)]
+		[InlineData(true, 1f, 50f, 50f, false)]
+		public void AimsAtWeakSpotOnlyWhenItPays(bool straightOn, float chance, float damage, float middleDamage, bool expected)
+		{
+			Assert.Equal(expected, ShotRules.AimsAtWeakSpot(straightOn, chance, damage, middleDamage));
+		}
+
+		/// <summary>
+		/// Checks that taking a launch angle off an aim leaves the shot flying the way it was meant to once the game tips
+		/// it up
+		/// </summary>
+		/// <param name="launchAngle">The launch angle</param>
+		[Theory]
+		[InlineData(0f)]
+		[InlineData(10f)]
+		[InlineData(-15f)]
+		public void AllowsForTheLaunchAngle(float launchAngle)
+		{
+			Vector3 meant = new Vector3(3f, 1f, 12f);
+			Vector3 flies = ShotRules.Launch(ShotRules.Launch(meant, -launchAngle), launchAngle);
+			Assert.True(Vector3.Distance(meant, flies) < 0.001f);
+		}
+
+		/// <summary>
+		/// Checks that an arrow aimed above a weak spot by its drop comes down on it, flown the way the game moves one
+		/// </summary>
+		[Fact]
+		public void AimingAboveByTheDropLandsOnTheSpot()
+		{
+			float speed = 60f;
+			float gravity = 5f;
+			Vector3 spot = new Vector3(0f, 0f, 18f);
+			Vector3 position = Vector3.zero;
+			Vector3 velocity = (spot + Vector3.up * ShotRules.Drop(18f, speed, gravity)).normalized * speed;
+			while (position.z < spot.z)
+			{
+				ShotRules.Step(ref position, ref velocity, gravity, 0f, 0.01f);
+			}
+			Assert.InRange(position.y, -0.05f, 0.05f);
+			Assert.Equal(0f, ShotRules.Drop(18f, 0f, gravity));
+		}
+
+		/// <summary>
 		/// Checks that an arrow has flown past its target only once it's past it and a little more
 		/// </summary>
 		[Fact]

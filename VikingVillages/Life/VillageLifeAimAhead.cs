@@ -73,8 +73,8 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Aims the arrow the archer is loosing ahead of the enemy, in place of the game's aim at where it is (see
-		/// Attack.GetProjectileSpawnPoint)
+		/// Aims the arrow the archer is loosing ahead of the enemy, and at its weak spot when it picks one (see
+		/// AimsShotAtWeakSpot), in place of the game's aim at the middle of where it is (see Attack.GetProjectileSpawnPoint)
 		/// </summary>
 		/// <param name="attack">The shot</param>
 		/// <param name="start">Where the arrow is loosed from</param>
@@ -82,6 +82,7 @@ namespace VikingVillages
 		public void AimAhead(Attack attack, Vector3 start, ref Vector3 aim)
 		{
 			leadAim = null;
+			weakSpotAim = false;
 			Character target = ((ai != null) ? ai.m_targetCreature : null);
 			if (target == null || attack.m_useCharacterFacing)
 			{
@@ -99,7 +100,12 @@ namespace VikingVillages
 			{
 				leadAim = DodgeRules.LevelBand("Bow", BowLevel()) + ", " + ((lead != Vector3.zero) ? "aimed ahead" : "aimed where it was");
 			}
-			if (lead != Vector3.zero)
+			if (AimsShotAtWeakSpot(attack, start, target, lead, out Vector3 atSpot))
+			{
+				weakSpotAim = true;
+				aim = atSpot;
+			}
+			else if (lead != Vector3.zero)
 			{
 				aim = Vector3.RotateTowards(transform.forward, (toward + lead).normalized, Mathf.PI / 2f, 1f);
 			}
@@ -112,6 +118,7 @@ namespace VikingVillages
 		{
 			leadShare = null;
 			leadAim = null;
+			weakSpotAim = false;
 		}
 	}
 }

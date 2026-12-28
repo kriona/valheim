@@ -134,27 +134,63 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Checks whether Icebolt would hit an enemy from where she stands, flying it through the world the way an
-		/// archer flies an arrow before shooting (see ArrowHits) - aimed as IceSpells aims it, with no spread, since the
-		/// spell flies true
+		/// archer flies an arrow before shooting (see ArrowHits) - aimed as she'd aim it (see BoltAim), with no spread,
+		/// since the spell flies true
 		/// </summary>
 		/// <param name="target">The enemy</param>
 		/// <returns>True when it would</returns>
 		private bool BoltClear(Character target)
 		{
-			Projectile projectile = IceSpells.BoltProjectile(out float speed);
-			if (projectile == null)
+			if (!ReadBolt(out ShotSetup setup))
 			{
 				return(false);
 			}
-			ShotSetup setup = new ShotSetup();
+			Vector3 start = IceSpells.Start(transform, target.GetCenterPoint());
+			return(ArrowHits(start, BoltAim(start, target, setup), setup, target));
+		}
+
+		/// <summary>
+		/// Works out which way she lets Icebolt go at an enemy - at its weak spot when that's better (see PicksWeakSpot),
+		/// or its middle
+		/// </summary>
+		/// <param name="start">Where it's let go from</param>
+		/// <param name="target">The enemy</param>
+		/// <param name="setup">How it flies</param>
+		/// <returns>The direction, of unit length</returns>
+		private Vector3 BoltAim(Vector3 start, Character target, ShotSetup setup)
+		{
+			Vector3 aim = IceSpells.Aim(start, target.GetCenterPoint(), setup.Speed, setup.Gravity);
+			if (HasWeakSpots(target))
+			{
+				TryArrows(start, aim, setup, target, Vector3.zero, false, out float damage, out WeakSpot _);
+				if (PicksWeakSpot(start, target, setup, Vector3.zero, damage, out Vector3 toward, out float _))
+				{
+					return(toward.normalized);
+				}
+			}
+			return(aim);
+		}
+
+		/// <summary>
+		/// Reads how Icebolt flies, with no spread
+		/// </summary>
+		/// <param name="setup">Set to how it flies</param>
+		/// <returns>False when the bolt can't be found</returns>
+		private static bool ReadBolt(out ShotSetup setup)
+		{
+			setup = new ShotSetup();
+			Projectile projectile = IceSpells.BoltProjectile(out float speed);
+			if (projectile == null || !IceSpells.FullDamage(IceSpells.Spell.Bolt, out setup.Damage))
+			{
+				return(false);
+			}
+			setup.Burst = projectile.m_aoe;
 			setup.Speed = speed;
 			setup.Gravity = projectile.m_gravity;
 			setup.Drag = projectile.m_drag;
 			setup.Radius = projectile.m_rayRadius;
 			setup.Life = ((projectile.m_ttl > 0f) ? projectile.m_ttl : ShotRules.MaxSteps * ShotRules.StepTime);
-			Vector3 center = target.GetCenterPoint();
-			Vector3 start = IceSpells.Start(transform, center);
-			return(ArrowHits(start, IceSpells.Aim(start, center, speed, projectile.m_gravity), setup, target));
+			return(true);
 		}
 
 		/// <summary>
@@ -269,9 +305,10 @@ namespace VikingVillages
 			{
 				frost = IceSpells.CastNova(humanoid);
 			}
-			else if (targetThere)
+			else if (targetThere && ReadBolt(out ShotSetup setup))
 			{
-				frost = IceSpells.CastBolt(humanoid, castTarget);
+				Vector3 start = IceSpells.HandStart(humanoid, castTarget.GetCenterPoint());
+				frost = IceSpells.CastBolt(humanoid, start, BoltAim(start, castTarget, setup));
 			}
 			if (frost > 0f)
 			{
