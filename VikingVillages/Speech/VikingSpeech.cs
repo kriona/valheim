@@ -1627,6 +1627,7 @@ namespace VikingVillages
 				known.RemoveAt(0);
 			}
 			zdo.Set(KnownKey, KnownPlayers.Write(known));
+			VikingApi.OnMetPlayer(viking, Player.GetPlayer(playerId));
 		}
 
 		/// <summary>

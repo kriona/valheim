@@ -3,7 +3,8 @@ namespace VikingVillages
 	/// <summary>
 	/// Notes a viking's death everywhere Viking Villages keeps track of one - its village bringing another in its place
 	/// and remembering its name, a city handing on its place, the watch it kept, the joker it was, the village a
-	/// traveler visits, the rest of a Dvergr envoy and the cart it took along on the road
+	/// traveler visits, the rest of a Dvergr envoy, the cart it took along on the road and the mods told of it (see
+	/// VikingApi.Died)
 	/// </summary>
 	internal static class VikingDeaths
 	{
@@ -21,6 +22,7 @@ namespace VikingVillages
 			Traveler.OnDeath(creature);
 			Envoy.OnDeath(creature);
 			RoadCarts.OnVikingDeath(creature);
+			VikingApi.OnDied(creature);
 		}
 	}
 }

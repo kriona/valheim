@@ -1191,6 +1191,10 @@ namespace VikingVillages
 				zdo.Set(QuestLootKey, true);
 				NoteChestCheck(village);
 			}
+			if (outcome != null)
+			{
+				VikingApi.OnReturnedFromQuest(humanoid, village);
+			}
 		}
 
 		/// <summary>

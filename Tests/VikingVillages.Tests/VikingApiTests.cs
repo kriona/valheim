@@ -1,4 +1,5 @@
 using Kriona.Tests;
+using UnityEngine;
 
 namespace VikingVillages.Tests
 {
@@ -20,8 +21,58 @@ namespace VikingVillages.Tests
 				"Boolean AddFemaleName(String name)",
 				"Boolean AddLine(VikingMoment when, VikingSpeakers who, String line)",
 				"Boolean AddMaleName(String name)",
-				"Boolean AddTalk(VikingSpeakers who, params String[] lines)"
+				"Boolean AddTalk(VikingSpeakers who, params String[] lines)",
+				"Boolean IsDvergr(Character character)",
+				"Boolean IsNPCViking(Character character)",
+				"Boolean IsViking(Character character)",
+				"Boolean Knows(Character viking, Player player)",
+				"List<VikingVillage> LoadedVillages()",
+				"String GetName(Character viking)",
+				"VikingVillage FindVillage(Vector3 point)",
+				"VikingVillage GetVillage(Character viking)",
+				"event Action<Character, Player> MetPlayer",
+				"event Action<Character, VikingVillage> Died",
+				"event Action<Character, VikingVillage> ReturnedFromQuest"
 			}, PublicMembers.List(typeof(VikingApi)));
+		}
+
+		/// <summary>
+		/// Checks VikingVillage's members
+		/// </summary>
+		[Fact]
+		public void AVillageKeepsItsMembers()
+		{
+			Assert.Equal(new[]
+			{
+				"Biome Biome { get; }",
+				"Boolean Contains(Vector3 point)",
+				"Boolean Equals(Object other)",
+				"Boolean Equals(VikingVillage other)",
+				"Boolean FindOpenSpot(out Vector3 spot)",
+				"Boolean IsCity { get; }",
+				"Boolean IsLoaded { get; }",
+				"Boolean RunsHere { get; }",
+				"Fireplace Fire()",
+				"Int32 GetHashCode()",
+				"List<Character> Vikings()",
+				"Single Radius { get; }",
+				"String Name { get; }",
+				"Vector3 Middle { get; }",
+				"Vector3 Position { get; }"
+			}, PublicMembers.List(typeof(VikingVillage)));
+		}
+
+		/// <summary>
+		/// Checks two looks at the same village are equal, so a mod can keep villages in a dictionary
+		/// </summary>
+		[Fact]
+		public void TheSameVillageIsEqual()
+		{
+			VikingVillage village = new VikingVillage(new Vector3(10f, 30f, -5f));
+			Assert.Equal(village, new VikingVillage(new Vector3(10f, 30f, -5f)));
+			Assert.Equal(village.GetHashCode(), new VikingVillage(new Vector3(10f, 30f, -5f)).GetHashCode());
+			Assert.NotEqual(village, new VikingVillage(new Vector3(10f, 30f, 5f)));
+			Assert.False(village.Equals(null));
 		}
 
 		/// <summary>

@@ -7,6 +7,8 @@ You can add to the villages with a [content pack](#content-packs), which is a fo
 - [Village Blueprints](#village-blueprints)
 - [Names](#names)
 - [Lines and Talks](#lines-and-talks), with [Moments](#moments)
+- [Finding Vikings and Villages](#finding-vikings-and-villages)
+- [Notifications](#notifications)
 - [Multiplayer](#multiplayer)
 
 ## Content Packs
@@ -154,6 +156,48 @@ VikingApi.AddTalk(VikingSpeakers.PC | VikingSpeakers.NPC, "Is it soup again, {na
 | `Raid` | They call the village to arms. Only PC Vikings and Dvergr | `{village}` |
 | `Flee` | They run from danger or a raid. Only NPC Vikings and Dvergr | |
 | `Cornered` | They're caught and fight back. Only NPC Vikings and Dvergr | |
+
+## Finding Vikings and Villages
+
+| Call | What it tells you |
+|---|---|
+| `VikingApi.IsViking(character)` | Whether it's one of the Vikings or Dvergr of the villages |
+| `VikingApi.IsNPCViking(character)` | Whether it's one who stays home and runs from danger |
+| `VikingApi.IsDvergr(character)` | Whether it's one of the villages' Dvergr |
+| `VikingApi.GetName(viking)` | Their name, or `""` |
+| `VikingApi.Knows(viking, player)` | Whether they've met the player |
+| `VikingApi.GetVillage(viking)` | The village they live in, or null |
+| `VikingApi.FindVillage(point)` | The village or city a point is in, or null |
+| `VikingApi.LoadedVillages()` | Every village and city loaded in this game |
+
+A village is a `VikingVillage`, which tells you its `Name`, `Biome`, `IsCity`, `Middle` and `Radius`, and has `Vikings()`, `Fire()`, `Contains(point)` and `FindOpenSpot(out spot)`:
+
+```csharp
+VikingVillage village = VikingApi.FindVillage(Player.m_localPlayer.transform.position);
+if (village != null)
+{
+	Logger.LogInfo(village.Name + " has " + village.Vikings().Count + " Vikings");
+}
+```
+
+- You can keep a `VikingVillage`. It's up to date each time you ask it, and `IsLoaded` is false while no one is near enough to have it loaded
+- `Position` never changes, so save anything about a village by that. Its name can change
+- Only change a village in the game that runs it, where `RunsHere` is true
+
+## Notifications
+
+```csharp
+VikingApi.MetPlayer += (Character viking, Player player) => Logger.LogInfo(VikingApi.GetName(viking) + " met " + player.GetPlayerName());
+```
+
+| Event | When |
+|---|---|
+| `MetPlayer(viking, player)` | A Viking meets a player for the first time |
+| `Died(viking, village)` | A Viking is dying. It isn't raised for one who falls on a quest |
+| `ReturnedFromQuest(viking, village)` | A Viking comes home alive from a quest |
+
+- Only the game that runs the Viking gets these, which can be any player's or the server. Your mod has to be in all of them to hear of every one
+- `village` is null for a Viking with no village, or when it isn't loaded
 
 ## Multiplayer
 

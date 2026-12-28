@@ -1,7 +1,14 @@
+using System;
+using System.Collections.Generic;
+using Kriona.Modding;
+using Kriona.Shared;
+using Kriona.Vikings;
+using UnityEngine;
+
 namespace VikingVillages
 {
 	/// <summary>
-	/// What other mods can add to Viking Villages. MODDING.md shows how to use it
+	/// What other mods can add to Viking Villages, look up in it and be told of. MODDING.md shows how to use it
 	/// </summary>
 	/// <remarks>
 	/// Mods are built against these members, so each is kept for as long as the mod is released - a new version can add
@@ -85,6 +92,166 @@ namespace VikingVillages
 				Plugin.Log.LogWarning("Couldn't add a talk - " + problem);
 			}
 			return(problem == null);
+		}
+
+		/// <summary>
+		/// Checks whether a creature is one of the Vikings or Dvergr of the villages and cities, or one traveling between
+		/// them
+		/// </summary>
+		/// <param name="character">The creature, or null</param>
+		/// <returns>True when it is</returns>
+		public static bool IsViking(Character character)
+		{
+			return(ModSwitch.IsOn && VikingCore.IsPlayerLikeViking(character));
+		}
+
+		/// <summary>
+		/// Checks whether a creature is one of the Vikings or Dvergr who stay home and run from danger
+		/// </summary>
+		/// <param name="character">The creature, or null</param>
+		/// <returns>True when it is</returns>
+		public static bool IsNPCViking(Character character)
+		{
+			return(ModSwitch.IsOn && VikingCore.IsNPCViking(character));
+		}
+
+		/// <summary>
+		/// Checks whether a creature is one of the Dvergr of the villages and cities
+		/// </summary>
+		/// <param name="character">The creature, or null</param>
+		/// <returns>True when it is</returns>
+		public static bool IsDvergr(Character character)
+		{
+			return(ModSwitch.IsOn && VikingCore.IsVillageDvergr(character));
+		}
+
+		/// <summary>
+		/// Gets a Viking's name
+		/// </summary>
+		/// <param name="viking">The Viking, or null</param>
+		/// <returns>The name, or "" when they have none or aren't a Viking</returns>
+		public static string GetName(Character viking)
+		{
+			return(IsViking(viking) ? VikingNames.Get(viking) : "");
+		}
+
+		/// <summary>
+		/// Checks whether a Viking has met a player
+		/// </summary>
+		/// <param name="viking">The Viking, or null</param>
+		/// <param name="player">The player, or null</param>
+		/// <returns>True when they have</returns>
+		public static bool Knows(Character viking, Player player)
+		{
+			return(IsViking(viking) && player != null && VikingSpeech.Knows(viking, player.GetPlayerID()));
+		}
+
+		/// <summary>
+		/// Finds the village a Viking lives in
+		/// </summary>
+		/// <param name="viking">The Viking, or null</param>
+		/// <returns>The village, or null when they have none or it isn't loaded</returns>
+		public static VikingVillage GetVillage(Character viking)
+		{
+			if (!IsViking(viking) || viking.m_nview == null || !viking.m_nview.IsValid() || !VillageRespawn.FarmOf(viking, out Vector3 farm))
+			{
+				return(null);
+			}
+			return(VikingVillage.Of(Village.ForFarm(farm)));
+		}
+
+		/// <summary>
+		/// Finds the village or city a point is in
+		/// </summary>
+		/// <param name="point">The point</param>
+		/// <returns>The village, or null when the point isn't in one that's loaded</returns>
+		public static VikingVillage FindVillage(Vector3 point)
+		{
+			Village village = (ModSwitch.IsOn ? Village.Find(point) : null);
+			return((village != null && village.Contains(point)) ? VikingVillage.Of(village) : null);
+		}
+
+		/// <summary>
+		/// Lists the villages and cities loaded in this game
+		/// </summary>
+		/// <returns>A new list of them</returns>
+		public static List<VikingVillage> LoadedVillages()
+		{
+			List<VikingVillage> villages = new List<VikingVillage>();
+			if (ModSwitch.IsOn)
+			{
+				foreach (Village village in Village.Loaded())
+				{
+					villages.Add(VikingVillage.Of(village));
+				}
+			}
+			return(villages);
+		}
+
+		/// <summary>
+		/// A Viking met a player for the first time. Raised only in the game that runs the Viking
+		/// </summary>
+		public static event Action<Character, Player> MetPlayer;
+
+		/// <summary>
+		/// A Viking is dying, with the village they lived in, or null when they had none or it isn't loaded. Raised only
+		/// in the game that runs the Viking, and not for one who falls on a quest, away from the world
+		/// </summary>
+		public static event Action<Character, VikingVillage> Died;
+
+		/// <summary>
+		/// A Viking came home alive from a quest, with their village, or null when it isn't loaded. Raised only in the
+		/// game that runs the Viking
+		/// </summary>
+		public static event Action<Character, VikingVillage> ReturnedFromQuest;
+
+		/// <summary>
+		/// Raises MetPlayer
+		/// </summary>
+		/// <param name="viking">The creature that met them, which it isn't raised for when it's no Viking</param>
+		/// <param name="player">The player</param>
+		internal static void OnMetPlayer(Character viking, Player player)
+		{
+			if (MetPlayer != null && player != null && IsViking(viking))
+			{
+				ModHandlers.Call(MetPlayer, (Action<Character, Player> handler) => handler(viking, player), Failed);
+			}
+		}
+
+		/// <summary>
+		/// Raises Died
+		/// </summary>
+		/// <param name="viking">The creature dying, which it isn't raised for when it's no Viking or another game runs it</param>
+		internal static void OnDied(Character viking)
+		{
+			if (Died != null && IsViking(viking) && viking.m_nview != null && viking.m_nview.IsValid() && viking.m_nview.IsOwner())
+			{
+				VikingVillage village = GetVillage(viking);
+				ModHandlers.Call(Died, (Action<Character, VikingVillage> handler) => handler(viking, village), Failed);
+			}
+		}
+
+		/// <summary>
+		/// Raises ReturnedFromQuest
+		/// </summary>
+		/// <param name="viking">The Viking</param>
+		/// <param name="village">Their village, or null</param>
+		internal static void OnReturnedFromQuest(Character viking, Village village)
+		{
+			if (ReturnedFromQuest != null)
+			{
+				VikingVillage home = VikingVillage.Of(village);
+				ModHandlers.Call(ReturnedFromQuest, (Action<Character, VikingVillage> handler) => handler(viking, home), Failed);
+			}
+		}
+
+		/// <summary>
+		/// Logs an exception from another mod's code, whose stack trace names the mod
+		/// </summary>
+		/// <param name="e">The exception</param>
+		internal static void Failed(Exception e)
+		{
+			Plugin.Log.LogError("A mod using VikingApi failed - " + e);
 		}
 
 		/// <summary>
