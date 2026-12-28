@@ -3269,6 +3269,10 @@ namespace VikingVillages
 			{
 				Interrupt("standing in");
 			}
+			if (!traveler)
+			{
+				UpdateJarlDelivery();
+			}
 			// Put off to a later frame while this one's looks for work have run long
 			if (!traveler && Time.time >= nextWorkCheck && MayLookForWork("checking for work"))
 			{
@@ -3322,7 +3326,7 @@ namespace VikingVillages
 					work = FindLootWork(true);
 				}
 				// A city's Jarl and Merchant drop what they're doing to host a Dvergr envoy, and the Jarl to wait for one
-				if (work == null && (job is IdleJob || job is StrollJob || job is PetJob || job is LookoutJob || job is MindShopJob))
+				if (work == null && (job is IdleJob || job is StrollJob || job is PetJob || job is LookoutJob || job is MindShopJob || DeliversInIdleTime()))
 				{
 					work = FindEnvoyHostWork(true);
 				}
@@ -3334,7 +3338,7 @@ namespace VikingVillages
 					work = FindEnvoyHostWork(true);
 				}
 				// A city's Jarl drops what it's doing to welcome a traveler new to the city
-				if (work == null && (job is IdleJob || job is StrollJob || job is PetJob || job is LookoutJob || job is MindShopJob))
+				if (work == null && (job is IdleJob || job is StrollJob || job is PetJob || job is LookoutJob || job is MindShopJob || DeliversInIdleTime()))
 				{
 					work = FindGuestToGreet();
 				}
@@ -3351,8 +3355,8 @@ namespace VikingVillages
 				}
 				// A city viking getting up stays home until its work starts, and a shopkeeper minding its shop in its work
 				// time takes up any work that comes along - and a city viking in its free time does after dark too, since the
-				// city is lit
-				if (work == null && (job is IdleJob || job is StrollJob || job is PetJob || job is LookoutJob || (job is MindShopJob minding && !minding.Tavern && CityActivity() == CitySchedule.Activity.Work)) && ((!IsNight() && !IsDusk()) || CityFreeTime()) && CityActivity() != CitySchedule.Activity.WakeUp)
+				// city is lit. A Jarl delivering food in their idle time takes up their own work the same way
+				if (work == null && (job is IdleJob || job is StrollJob || job is PetJob || job is LookoutJob || DeliversInIdleTime() || (job is MindShopJob minding && !minding.Tavern && CityActivity() == CitySchedule.Activity.Work)) && ((!IsNight() && !IsDusk()) || CityFreeTime()) && CityActivity() != CitySchedule.Activity.WakeUp)
 				{
 					work = FindWork();
 				}

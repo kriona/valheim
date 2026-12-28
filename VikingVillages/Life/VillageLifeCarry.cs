@@ -123,23 +123,23 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Finds the loot the viking carries for a chest, passing over the arrows a city's Smith holds on to for the
-		/// barracks (see HoldsCityArrows)
+		/// barracks (see HoldsCityArrows) and the food its Jarl is delivering (see HoldsDelivery)
 		/// </summary>
 		/// <returns>The loot, or null when it carries none</returns>
 		private ItemDrop.ItemData CarriedLoot()
 		{
-			return(humanoid.GetInventory().GetAllItems().Find((ItemDrop.ItemData item) => IsCarriedFor(item, CarryLoot) && !HoldsCityArrows(item)));
+			return(humanoid.GetInventory().GetAllItems().Find((ItemDrop.ItemData item) => IsCarriedFor(item, CarryLoot) && !HoldsCityArrows(item) && !HoldsDelivery(PrefabNames.Of(item))));
 		}
 
 		/// <summary>
-		/// Finds the loot the viking carries for a chest, passing over some stacks of it and the arrows a city's Smith
-		/// holds on to for the barracks (see HoldsCityArrows)
+		/// Finds the loot the viking carries for a chest, passing over some stacks of it, the arrows a city's Smith holds
+		/// on to for the barracks (see HoldsCityArrows) and the food its Jarl is delivering (see HoldsDelivery)
 		/// </summary>
 		/// <param name="skip">The stacks to pass over</param>
 		/// <returns>The loot, or null when it carries none but those</returns>
 		private ItemDrop.ItemData CarriedLoot(HashSet<ItemDrop.ItemData> skip)
 		{
-			return(humanoid.GetInventory().GetAllItems().Find((ItemDrop.ItemData item) => IsCarriedFor(item, CarryLoot) && !skip.Contains(item) && !HoldsCityArrows(item)));
+			return(humanoid.GetInventory().GetAllItems().Find((ItemDrop.ItemData item) => IsCarriedFor(item, CarryLoot) && !skip.Contains(item) && !HoldsCityArrows(item) && !HoldsDelivery(PrefabNames.Of(item))));
 		}
 
 		/// <summary>

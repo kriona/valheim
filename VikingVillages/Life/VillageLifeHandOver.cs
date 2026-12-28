@@ -260,8 +260,9 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Counts what a viking's items hold that it might hand over - its loot when it gives loot, and what it carries to
-		/// plant with when it keeps what the fields take
+		/// Counts what a viking's items hold that it might hand over - its loot when it gives loot, but for the food a
+		/// city's Jarl is delivering (see HoldsDelivery), and what it carries to plant with when it keeps what the fields
+		/// take
 		/// </summary>
 		/// <param name="life">The viking</param>
 		/// <param name="items">Its items</param>
@@ -278,7 +279,7 @@ namespace VikingVillages
 					continue;
 				}
 				Dictionary<string, int> counts = null;
-				if (givesLoot && IsCarriedFor(item, CarryLoot))
+				if (givesLoot && IsCarriedFor(item, CarryLoot) && !life.HoldsDelivery(PrefabNames.Of(item)))
 				{
 					counts = stock.Loot;
 				}
@@ -418,7 +419,7 @@ namespace VikingVillages
 				return(0);
 			}
 			bool keeps = KeepsForFields(zdo, home, job);
-			int loot = (GivesLoot(zdo, home, job) ? CarriedLootOf(name) : 0);
+			int loot = ((GivesLoot(zdo, home, job) && !HoldsDelivery(name)) ? CarriedLootOf(name) : 0);
 			int craft = (keeps ? CarriedCraft(name) : 0);
 			int give = Mathf.Min(wanted, HandOverSpare(loot, craft, keeps, (keeps ? FieldHeld(home, name) : 0)));
 			if (give <= 0)

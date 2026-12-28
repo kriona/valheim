@@ -9,7 +9,8 @@ namespace VikingVillages
 	/// and cloudberries and the Brewer the medium stamina and healing meads - from their own building's chests to
 	/// the barracks' and taverns' food chests and every house's misc chest, 3 days of it for those who live there. The
 	/// Chef and Baker leave out their own house, where their food is already kept, and the Baker keeps back the
-	/// cloudberries for their lox meat pies (see KeptBack)
+	/// cloudberries for their lox meat pies (see KeptBack). The Jarl carries the Chef's and Baker's food on short trips in
+	/// their idle time (see ShortTrip)
 	/// </summary>
 	internal static class CityDeliveries
 	{
@@ -151,6 +152,94 @@ namespace VikingVillages
 		internal static List<string> Delivered(List<string> held, List<string> dropItems)
 		{
 			return(held.FindAll((string item) => !dropItems.Contains(item)));
+		}
+
+		/// <summary>
+		/// The most buildings a city's Jarl delivers food to on one trip in their idle time (see ShortTrip), so they're
+		/// soon back to their own work
+		/// </summary>
+		internal const int JarlPlaces = 3;
+
+		/// <summary>
+		/// How long before the end of their work a city's Jarl starts their last trip, in hours, which leaves time for its
+		/// JarlPlaces buildings
+		/// </summary>
+		internal const float JarlLastStart = 1.5f;
+
+		/// <summary>
+		/// How short of food a building is, for picking where a short trip goes (see ShortTrip)
+		/// </summary>
+		internal struct PlaceNeed
+		{
+			/// <summary>
+			/// The smallest share the building holds of what it's stocked with, of the foods it's short of - 0 when it's
+			/// out of one
+			/// </summary>
+			public float Left;
+
+			/// <summary>
+			/// How many of the foods it's short of and has room for, all together
+			/// </summary>
+			public int Short;
+		}
+
+		/// <summary>
+		/// Picks the buildings a short trip goes to - those out of a food first, then those with the smallest share of one
+		/// left, and of those alike the one short of the most, then the one given first
+		/// </summary>
+		/// <param name="needs">How short each building is, the nearest first</param>
+		/// <param name="most">The most buildings the trip goes to</param>
+		/// <returns>The buildings' indexes, the one most in need first, leaving out those short of nothing</returns>
+		internal static List<int> ShortTrip(List<PlaceNeed> needs, int most)
+		{
+			List<int> places = new List<int>();
+			for (int i = 0; i < needs.Count; i++)
+			{
+				if (needs[i].Short > 0)
+				{
+					places.Add(i);
+				}
+			}
+			places.Sort((int a, int b) =>
+			{
+				int order = needs[a].Left.CompareTo(needs[b].Left);
+				if (order == 0)
+				{
+					order = needs[b].Short.CompareTo(needs[a].Short);
+				}
+				return((order != 0) ? order : a.CompareTo(b));
+			});
+			if (places.Count > most)
+			{
+				places.RemoveRange(most, places.Count - most);
+			}
+			return(places);
+		}
+
+		/// <summary>
+		/// Finds the stop a trip goes to next - the nearest one left, so it walks from each to the one nearest it
+		/// </summary>
+		/// <param name="from">Where the deliverer is</param>
+		/// <param name="stops">Where each stop is, or null for one it has nothing for</param>
+		/// <returns>The stop's index, the first of those as near, or -1 when there's none</returns>
+		internal static int NearestStop(Vector3 from, List<Vector3?> stops)
+		{
+			int nearest = -1;
+			float nearestDistance = float.MaxValue;
+			for (int i = 0; i < stops.Count; i++)
+			{
+				if (!stops[i].HasValue)
+				{
+					continue;
+				}
+				float distance = Vector3.Distance(stops[i].Value, from);
+				if (distance < nearestDistance)
+				{
+					nearest = i;
+					nearestDistance = distance;
+				}
+			}
+			return(nearest);
 		}
 
 		/// <summary>

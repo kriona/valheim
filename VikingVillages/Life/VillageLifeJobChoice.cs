@@ -390,6 +390,12 @@ namespace VikingVillages
 			bool greetEnvoy = false;
 			EnvoyLife envoy = ((visitor == null) ? FindEnvoyToTalk(out greetEnvoy) : null);
 			start = PerfLog.Next(PerfLog.FindGroup, "rolled: someone to talk to", start);
+			// A city's Jarl goes on with a delivery trip something broke into, once anyone new here has been greeted
+			Job trip = ((visitor == null && !greetEnvoy) ? ResumeJarlDelivery() : null);
+			if (trip != null)
+			{
+				return(trip);
+			}
 			Character animal = ((raining || OtherDoing(PettingKey)) ? null : FindPetAnimal());
 			start = PerfLog.Next(PerfLog.FindGroup, "rolled: an animal to pet", start);
 			Container store = ((Time.time >= noWoodUntil && CityLets(CityChores.Chore.Stock) && !OtherDoing(StockingKey)) ? FindStockChest() : null);
@@ -454,6 +460,15 @@ namespace VikingVillages
 			PerfLog.End(PerfLog.FindGroup, "rolled: a tower to look out from", start);
 			float stroll = (raining ? 0f : StrollWeight);
 			float roll = Random.value * (envoyTalk + talk + pet + stock + gather + rest + hunting + butcher + train + lookout + stroll + IdleWeight);
+			// In place of a chat, petting an animal, looking out from a tower, strolling or standing about, a city's Jarl
+			// makes a short delivery trip now and then
+			float idleFrom = envoyTalk + talk + pet + stock + gather + rest + hunting + butcher + train;
+			bool idles = (visitor == null && ((roll >= envoyTalk && roll < envoyTalk + talk + pet) || roll >= idleFrom));
+			Job delivery = (idles ? FindJarlDelivery() : null);
+			if (delivery != null)
+			{
+				return(delivery);
+			}
 			if (roll < envoyTalk)
 			{
 				return(TalkToEnvoy(envoy, greetEnvoy) ?? new IdleJob(this, Random.Range(IdleTimeMin, IdleTimeMax)));

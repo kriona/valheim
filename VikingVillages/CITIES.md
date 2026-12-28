@@ -318,6 +318,7 @@ PC or NPC, 50% each. Stays in the city and farm, is married, sleeps in the Jarl'
 
 - Shows "(Jarl)" after their name in pink, whether PC or NPC, even before you've met them (see [Name and Colors](#name-and-colors))
 - ✅Talks to the other Vikings more often, starting about twice as many talks in their free time ([Talk](JOBS.md#talk) in JOBS.md)
+- ✅Delivers the Chef's and Baker's food to the buildings most in need of it, in up to half of their idle time at work ([Deliver Food and Mead](JOBS.md#deliver-food-and-mead) in JOBS.md)
 - Only leaves on a quest to buy their own wider pockets - the Merchant buys them a strength belt
 
 ### Watch

@@ -69,7 +69,7 @@ A Viking still looks in the chests for what a job takes: a meal's ingredients, o
 | Kind | Example | Taken by | Urgent |
 | --- | --- | --- | --- |
 | Make | Bake 20 bread | Chef, Baker or Brewer | While food is low, but never the Brewer's meads |
-| Deliver | Take 40 cloudberries to the households | The item's deliverer, helped by the Maintenance Worker for the Chef or Baker further behind | While a household has none |
+| Deliver | Take 40 cloudberries to the households | The item's deliverer, helped by the Maintenance Worker for the Chef or Baker further behind, and by the Jarl in their idle time | While a household has none |
 | Fetch | Bring 50 onions from the Farmhouse to the Cookhouse | Chef or Maintenance Worker | Never |
 | Stock | Bring 40 lox meat from the Cookhouse to the Bakery | Maintenance Worker | Never |
 | Farm | Plant 30 spots of the fields | Farmers | While food is low |
@@ -98,7 +98,7 @@ Each Viking still does the work with its own jobs, like delivering or cooking. T
 - When a delivery can't wait for the end of work: an urgent Deliver order sends the deliverer out. The Baker leaves theirs to the Maintenance Worker while one is at work, and the Chef while the city has one
 - When the Maintenance Worker delivers ahead of loot and repairs: with an urgent Deliver order, or a cook's Deliver orders adding up to 100 or more (`CityDeliveries.ComesFirst`)
 - Who makes a run: a Viking claims the Fetch or Stock order before it sets out, and it's the only claim the run needs
-- Who carries each food or mead: a delivery trip claims the Deliver order of each item it takes, and leaves out an item someone else holds. It gives each back once that item's last chest has had its delivery
+- Who carries each food or mead: a delivery trip claims the Deliver order of each item it takes, and leaves out an item someone else holds. It gives each back once that item's last chest has had its delivery. The Jarl gives each back as soon as they've picked the item up, and the other trips leave out what they're bringing (`VillageLife.JarlBrings`)
 
 Make and Farm orders aren't claimed.
 
@@ -136,6 +136,7 @@ The planner tells the city's quests what it needs, and the quest code runs them.
 - ✅ How the anchor's ledger differs from each other game's own count (`City ledger differences from this game's own count, by what`)
 - ✅ The runs found with no order open, and the claims not held, refused and lost partway through a run, by order, in the totals
 - ✅ The delivery trips, by what sent them out, like a household out of something (`Delivery trips, by why`)
+- ✅ The food the Jarl delivers, what broke into their trips, and why an idle Jarl made none (`Jarl's idle looks with no delivery, by why`)
 - ✅ Each order's amount wanted against the amount done by the end of the day, in the daily summary (`Orders day`, from `Debug\CityOrderLog.cs`), with its profession, how many times it opened and closed, the longest it stayed open, whether it was open as its profession's work ended and how long it has been open if it still is
 - ✅ The order a Viking is working on, in their debug hover text (`DescribeOrders`), and every order of a city, listed by `vv_cityorders` (see [COMMANDS.md](COMMANDS.md#villages))
 

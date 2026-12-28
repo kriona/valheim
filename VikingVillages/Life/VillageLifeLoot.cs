@@ -249,14 +249,15 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Checks whether a chest takes any of the loot the viking carries (see FindChestFor), but for the arrows a city's
-		/// Smith holds on to (see HoldsCityArrows) - for a viking another game runs too (see CarriedBy)
+		/// Smith holds on to (see HoldsCityArrows) and the food its Jarl is delivering (see HoldsDelivery) - for a viking
+		/// another game runs too (see CarriedBy)
 		/// </summary>
 		/// <returns>True when one does</returns>
 		internal bool CarriedLootHasChest()
 		{
 			foreach (ItemDrop.ItemData item in CarriedBy(humanoid))
 			{
-				if (IsCarriedFor(item, CarryLoot) && !HoldsCityArrows(item) && FindChestFor(item) != null)
+				if (IsCarriedFor(item, CarryLoot) && !HoldsCityArrows(item) && !HoldsDelivery(PrefabNames.Of(item)) && FindChestFor(item) != null)
 				{
 					return(true);
 				}
@@ -376,10 +377,11 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Checks whether the viking drops its job to clear up loot after a fight - standing about, strolling, petting a
-		/// boar, talking, gathering at the fire or resting for the night, and the work loot comes ahead of (repairing,
-		/// rebuilding, keeping the fire stacked, stocking the chests with wood, crafting arrows and repairing its gear),
-		/// which it picks up again after. Not keeping watch, cooking, eating or resting while wounded, going out to hunt
-		/// or forage, or held back by what a piece it builds back takes (see HaulsForRebuild)
+		/// boar, talking, gathering at the fire or resting for the night, a city's Jarl delivering food in their idle time
+		/// (see DeliversInIdleTime), and the work loot comes ahead of (repairing, rebuilding, keeping the fire stacked,
+		/// stocking the chests with wood, crafting arrows and repairing its gear), which it picks up again after. Not
+		/// keeping watch, cooking, eating or resting while wounded, going out to hunt or forage, or held back by what a
+		/// piece it builds back takes (see HaulsForRebuild)
 		/// </summary>
 		/// <remarks>
 		/// A fight interrupts the viking's job, and the loot it leaves is still coming to rest when the viking picks the
@@ -396,7 +398,7 @@ namespace VikingVillages
 			{
 				return(true);
 			}
-			return(job is IdleJob || job is StrollJob || job is PetJob || job is LookoutJob || job is TalkJob || job is RestJob || (job is GatherJob gather && !gather.Heals() && !gather.Warms()));
+			return(job is IdleJob || job is StrollJob || job is PetJob || job is LookoutJob || job is TalkJob || job is RestJob || DeliversInIdleTime() || (job is GatherJob gather && !gather.Heals() && !gather.Warms()));
 		}
 
 		/// <summary>

@@ -1,13 +1,67 @@
 using System.Collections.Generic;
+using UnityEngine;
 using Xunit;
 
 namespace VikingVillages.Tests
 {
 	/// <summary>
-	/// Tests what a city's Chef, Baker and Brewer deliver, where and how much (see CityDeliveries)
+	/// Tests what a city's Chef, Baker and Brewer deliver, where and how much, and where the Jarl's short trips go (see
+	/// CityDeliveries)
 	/// </summary>
 	public class CityDeliveriesTests
 	{
+		/// <summary>
+		/// Makes a building's need of food
+		/// </summary>
+		/// <param name="left">The smallest share it has left of a food</param>
+		/// <param name="shortBy">How many of the foods it's short of</param>
+		/// <returns>The need</returns>
+		private static CityDeliveries.PlaceNeed Need(float left, int shortBy)
+		{
+			return(new CityDeliveries.PlaceNeed { Left = left, Short = shortBy });
+		}
+
+		/// <summary>
+		/// Checks that a short trip goes to the buildings out of a food first, then to those with the least of one left,
+		/// however many more another is short of, and to no more than its limit
+		/// </summary>
+		[Fact]
+		public void ShortTripsGoWhereFoodIsNeededMost()
+		{
+			List<CityDeliveries.PlaceNeed> needs = new List<CityDeliveries.PlaceNeed> { Need(0.8f, 200), Need(0.5f, 6), Need(0f, 3), Need(0.2f, 10), Need(0f, 12) };
+			Assert.Equal(new List<int> { 4, 2, 3 }, CityDeliveries.ShortTrip(needs, CityDeliveries.JarlPlaces));
+			Assert.Equal(new List<int> { 4, 2, 3, 1, 0 }, CityDeliveries.ShortTrip(needs, 10));
+		}
+
+		/// <summary>
+		/// Checks that a short trip leaves out the buildings short of nothing, and takes the nearest of those alike first
+		/// </summary>
+		[Fact]
+		public void ShortTripsLeaveOutStockedBuildings()
+		{
+			List<CityDeliveries.PlaceNeed> needs = new List<CityDeliveries.PlaceNeed> { Need(1f, 0), Need(0.5f, 6), Need(0.5f, 6), Need(0f, 0) };
+			Assert.Equal(new List<int> { 1, 2 }, CityDeliveries.ShortTrip(needs, CityDeliveries.JarlPlaces));
+			Assert.Empty(CityDeliveries.ShortTrip(new List<CityDeliveries.PlaceNeed> { Need(1f, 0) }, CityDeliveries.JarlPlaces));
+		}
+
+		/// <summary>
+		/// Checks that a trip walks from each stop to the nearest one left, passing over those it has nothing for
+		/// </summary>
+		[Fact]
+		public void TripsWalkToTheNearestStopLeft()
+		{
+			List<Vector3?> stops = new List<Vector3?> { new Vector3(40f, 0f, 0f), null, new Vector3(-12f, 0f, 0f), new Vector3(10f, 0f, 0f) };
+			Vector3 at = Vector3.zero;
+			List<int> walked = new List<int>();
+			for (int next = CityDeliveries.NearestStop(at, stops); next >= 0; next = CityDeliveries.NearestStop(at, stops))
+			{
+				walked.Add(next);
+				at = stops[next].Value;
+				stops[next] = null;
+			}
+			Assert.Equal(new List<int> { 3, 2, 0 }, walked);
+		}
+
 		/// <summary>
 		/// Checks that every delivered item has a chest it's kept in that keeps it, and every building delivered to keeps
 		/// it in one of its chests - but for the bread and cloudberries in the barracks, whose PC vikings don't eat them

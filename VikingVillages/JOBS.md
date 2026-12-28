@@ -74,7 +74,7 @@ Everything the Vikings do, most important first. What's higher up stops what's l
 | [Get the Jarl's crown](#get-the-jarls-crown) | In a city, after swapping capes | Take a Midsummer Crown from the wardrobe when they have none | Only a city's Jarl |
 | [Trade with the trader](#trade-with-the-trader) | Day 7 | While a wandering trader is there, sell them treasure, surplus and the dump pile, and buy what the village needs | First |
 | [Set out the feasts](#set-out-the-feasts) | In a city, ahead of delivering food | Put a Plains feast on each table without one | Only a city's Maintenance Worker, or the Baker with none at work |
-| [Deliver food and mead](#deliver-food-and-mead) | In a city, ahead of cooking, in the last 1.5 hours of their work, and whenever the chest a food or mead comes from fills - for the Maintenance Worker, ahead of picking up loot when it can't wait, and otherwise after the fire and the lights, ahead of bringing in the flour | Carry food and mead to the barracks, taverns and houses | Only a city's Chef, Baker and Brewer, and the Maintenance Worker for the Chef and Baker |
+| [Deliver food and mead](#deliver-food-and-mead) | In a city, ahead of cooking, in the last 1.5 hours of their work, and whenever the chest a food or mead comes from fills - for the Maintenance Worker, ahead of picking up loot when it can't wait, and otherwise after the fire and the lights, ahead of bringing in the flour. For the Jarl, in place of idling | Carry food and mead to the barracks, taverns and houses | Only a city's Chef, Baker and Brewer, and the Maintenance Worker and Jarl for the Chef and Baker |
 | [Brew](#brew) | In a city, after cooking a meal | Tap the Brewery's ready fermenters, set the empty ones on their days, make mead bases and take the beehives' honey | Only a city's Brewer |
 | [Fetch from the farm](#deliver-food-and-mead) | In a city, after cooking a meal - for the Maintenance Worker, after bringing in the flour | Carry onions and lox meat from the Farmhouse to the Cookhouse | Only a city's Chef and Maintenance Worker |
 | [Fetch flour](#grind-and-spin) | In a city, after cooking and before a meal, while the chests hold too little flour for a bread dough | Fill the windmills and take out the flour they've ground | Only a city's Baker |
@@ -953,6 +953,15 @@ A [city](CITIES.md#jobs)'s Chef, Baker and Brewer do this, ahead of their cookin
 
 The [Maintenance Worker](CITIES.md#maintenance-worker), or a Viking who took it up for the day, delivers for the Chef or the Baker, whichever has more of their orders undone (see [Work Orders](CITYPLANNER.md#work-orders)). They go in the last hour and a half of their work, when a place is out of a food, or when a chest the Chef's food comes from has filled. A trip comes ahead of picking up loot and repairing, once they've put away any loot they carry, when a place is out of a food or the places are short of 100 or more of the cook's foods in all. They pick at most one trip that way every 5 minutes. Any other trip comes after the repairs, the fire and the lights, and ahead of bringing in the flour. A trip is the one the cook would make. Only one Viking at a time carries each food or mead, and a trip leaves out what someone else is carrying (see [Work Orders](CITYPLANNER.md#work-orders)).
 
+The [Jarl](CITIES.md#jarl) delivers the Chef's and Baker's food too, in up to half of their idle time at work, whenever a place is short of it:
+
+- A trip takes the place of a chat, petting an animal, keeping a lookout, strolling or standing about. Everything else they do comes first, and breaks into a trip they're on. They go on with the trip afterward, keeping the food with them
+- They set out only while they've spent less time delivering than idling that day, so a trip may run a little over
+- A trip goes to at most 3 buildings - those out of a food first, then those with the smallest share of one left. They visit the nearest first
+- The food is the Chef's or the Baker's - whichever a place is out of, then whichever has more of their orders undone. They leave out any food someone else is carrying, and carry no backup food
+- Once they've picked a food up, the Maintenance Worker can carry more of it at the same time, leaving out what the Jarl is bringing
+- They make no trips on a day a Dvergr envoy is expected or visiting, during a celebration or after dark, and start none in the last hour and a half of their work. Food they still carry then goes back to the chest it came from
+
 The Chef also fetches what the Cookhouse cooks with from the farm, after their cooking and meals: onions from the Farmhouse's onion chests and lox meat from its chest of things passing through, as much as the Cookhouse's chest of it has room for and they can carry, until that chest is full. They leave the farm the onions its fields still need for planting, less what the Farmers carry (see [Tend the Fields](#tend-the-fields)). Once the Cookhouse's chest of either holds less than a stack, the fetch comes ahead of their cooking, since the meals they make while their food cooks come from the Cookhouse's chests.
 
 The [Maintenance Worker](CITIES.md#maintenance-worker) fetches the same, after bringing in the flour and ahead of sorting the chests. Only one Viking at a time takes the city's fetch of each (see [Work Orders](CITYPLANNER.md#work-orders)).
@@ -1180,7 +1189,7 @@ With no work, a Viking picks one of these at random, by weight among those they 
 | Stroll | 40 | It isn't raining |
 | Stand about | 25 | Always |
 
-So with nothing else to do, a Viking talks, strolls or stands about - 25, 40 and 25 in 90, or 65, 40 and 25 in 130 for a city's [Jarl](CITIES.md#jarl). Counting the time each takes, the Jarl starts about twice as many talks as another Viking with as much free time.
+So with nothing else to do, a Viking talks, strolls or stands about - 25, 40 and 25 in 90, or 65, 40 and 25 in 130 for a city's [Jarl](CITIES.md#jarl). Counting the time each takes, the Jarl starts about twice as many talks as another Viking with as much free time. In their work time, the Jarl [delivers food](#deliver-food-and-mead) in place of some of these while places are short of it.
 
 A Viking from a harder biome than the village's, by the gear they came with, is safer out of the village than the rest, so stocking the chests with wood, foraging and hunting each weigh 3 times as much for them - 45, or 180 short of food. The Swamp's own rain, which hardly lets up, doesn't stop them strolling, petting or talking outside, but it does keep them from getting rested again.
 

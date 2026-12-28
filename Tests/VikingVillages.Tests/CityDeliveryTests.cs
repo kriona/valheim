@@ -160,6 +160,7 @@ namespace VikingVillages.Tests
 		[InlineData("Hunter", "MaintenanceWorker", "Tavern", false)]
 		[InlineData("Hunter", "Farmer", "Work", false)]
 		[InlineData("Chef", "None", "Work", false)]
+		[InlineData("Jarl", "None", "Work", false)]
 		public void MaintenanceWorkersAtWorkHelpTheCooks(string profession, string dayProfession, string activity, bool expected)
 		{
 			CityProfessions.Profession own = (CityProfessions.Profession)System.Enum.Parse(typeof(CityProfessions.Profession), profession);

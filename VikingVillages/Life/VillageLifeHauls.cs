@@ -244,9 +244,10 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Counts what a viking is carrying to its village's chests - its loot, but not what its job takes elsewhere (see
-		/// Job.TakesElsewhere), the arrows a city's Smith holds on to (see HoldsCityArrows), what a viking tending the
-		/// fields is about to plant (see BoundForChests), or anything while it's away on the road. For a viking another
-		/// game runs, it's the loot it would hand over, from its saved inventory (see StockOf)
+		/// Job.TakesElsewhere), the arrows a city's Smith holds on to (see HoldsCityArrows), the food its Jarl is delivering
+		/// (see HoldsDelivery), what a viking tending the fields is about to plant (see BoundForChests), or anything while
+		/// it's away on the road. For a viking another game runs, it's the loot it would hand over, from its saved
+		/// inventory (see StockOf)
 		/// </summary>
 		/// <param name="life">The viking</param>
 		/// <param name="village">Its village</param>
@@ -265,7 +266,7 @@ namespace VikingVillages
 			Dictionary<string, int> haul = null;
 			foreach (ItemDrop.ItemData item in life.humanoid.GetInventory().GetAllItems())
 			{
-				if (item.m_dropPrefab == null || !IsCarriedFor(item, CarryLoot) || life.HoldsCityArrows(item) || (life.job != null && life.job.TakesElsewhere(item)))
+				if (item.m_dropPrefab == null || !IsCarriedFor(item, CarryLoot) || life.HoldsCityArrows(item) || life.HoldsDelivery(PrefabNames.Of(item)) || (life.job != null && life.job.TakesElsewhere(item)))
 				{
 					continue;
 				}
