@@ -530,6 +530,7 @@ PC and Dvergr Vikings roll out of the way of attacks that would hurt them badly,
 - They need no eitr to cast. They cast their attack staff at most every 5 seconds, and draw their melee weapon when an enemy comes within 3 meters or shrugs off the staff
 - A cast of the Staff of Frost is 8 shards
 - Their second staff is a Staff of Protection or, in the Deep North, maybe Northern Vengeance. They cast it for a tough monster or 3 or more enemies, before the enemy gets within 4 meters. It covers them and every Viking, Dvergr and player within 5 meters
+- Casting it comes before using a [forsaken power](#forsaken-powers), since any PC Viking can use a power but only a mage can use the staff. They use a power in a fight only while they have no shield to cast
 - Shielding costs them health, as it does you - 40% of what they have, less with Blood Magic skill. They cast it only with at least 80% of their health, and at most every 15 seconds
 - The Staff of Protection's shield holds as much as yours at their Blood Magic skill, from 515 damage in the Mistlands up to 700 in the Deep North. Northern Vengeance looses an orb of frost at whoever hits the one it circles
 - Their staffs and robes wear down and are repaired at a galdr table

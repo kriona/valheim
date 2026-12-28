@@ -687,6 +687,15 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Checks whether UpdateFight would look now at using a power, with the viking's cooldown over
+		/// </summary>
+		/// <returns>True when it would</returns>
+		public bool FightDue()
+		{
+			return(Time.time >= nextFightCheck && Ready());
+		}
+
+		/// <summary>
 		/// Uses a power for the fight the viking is in, every CheckInterval seconds, by the enemies within FightRange
 		/// and how hurt it is (see FightPowers) - the first of those it knows and may use
 		/// </summary>

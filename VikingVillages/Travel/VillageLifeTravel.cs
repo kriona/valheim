@@ -438,7 +438,7 @@ namespace VikingVillages
 					Scold(target);
 					if (body != null && body.Powers != null)
 					{
-						body.Powers.UpdateFight();
+						UpdateFightPower(target);
 					}
 					DrinkAway(false);
 					return(UpdateSpells(target));

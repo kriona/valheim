@@ -73,10 +73,7 @@ namespace VikingVillages
 			{
 				return(HoldWard("in the middle of an attack, staggered or otherwise not free to"));
 			}
-			float distance = Vector3.Distance(transform.position, target.transform.position);
-			CountAround(area, out int enemies, out int unshielded);
-			bool shielded = humanoid.GetSEMan().HaveStatusEffect(area.m_statusEffect.GetStableHashCode());
-			string held = MageWardRules.WhyHeld(viking.IsTough(target), enemies, distance, humanoid.GetHealthPercentage(), shielded, unshielded);
+			string held = WhyWardHeld(target, area);
 			if (held != null)
 			{
 				return(HoldWard(held));
@@ -86,6 +83,55 @@ namespace VikingVillages
 			wardEndsAt = Time.time + WardDrawTime;
 			wardReadyAt = Time.time + WardInterval;
 			return(CarryOnWard(target));
+		}
+
+		/// <summary>
+		/// Finds why the fight or who isn't shielded doesn't make a cast worth it (see MageWardRules.WhyHeld)
+		/// </summary>
+		/// <param name="target">The enemy it fights</param>
+		/// <param name="area">The staff's spell's area</param>
+		/// <returns>Why, or null when it's worth it</returns>
+		private string WhyWardHeld(Character target, Aoe area)
+		{
+			float distance = Vector3.Distance(transform.position, target.transform.position);
+			CountAround(area, out int enemies, out int unshielded);
+			bool shielded = humanoid.GetSEMan().HaveStatusEffect(area.m_statusEffect.GetStableHashCode());
+			return(MageWardRules.WhyHeld(viking.IsTough(target), enemies, distance, humanoid.GetHealthPercentage(), shielded, unshielded));
+		}
+
+		/// <summary>
+		/// Uses a forsaken power for the fight when one is worth it (see VikingPowers.UpdateFight) - for a mage only while
+		/// it has no shield to cast (see WardComesFirst), since any viking can use a power, but only a mage its staff
+		/// </summary>
+		/// <param name="target">The enemy it fights</param>
+		private void UpdateFightPower(Character target)
+		{
+			if (body.Powers.FightDue() && WardComesFirst(target))
+			{
+				return;
+			}
+			body.Powers.UpdateFight();
+		}
+
+		/// <summary>
+		/// Checks whether the viking is a mage casting its shield, or about to as soon as it's free to - never while it
+		/// swims, since it can't cast then
+		/// </summary>
+		/// <param name="target">The enemy it fights, or null</param>
+		/// <returns>True when it is</returns>
+		private bool WardComesFirst(Character target)
+		{
+			if (wardStaff != null)
+			{
+				return(true);
+			}
+			if (target == null || target.IsDead() || viking == null || Time.time < wardReadyAt || humanoid.IsSwimming() || ZombieState.IsRising(target))
+			{
+				return(false);
+			}
+			ItemDrop.ItemData staff = viking.WardStaff();
+			Aoe area = ((staff != null) ? MageWards.Area(staff) : null);
+			return(area != null && WhyWardHeld(target, area) == null);
 		}
 
 		/// <summary>

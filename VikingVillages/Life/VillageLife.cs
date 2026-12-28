@@ -2500,7 +2500,7 @@ namespace VikingVillages
 			{
 				if (body != null && body.Powers != null)
 				{
-					body.Powers.UpdateFight();
+					UpdateFightPower(ai.m_targetCreature);
 				}
 				DrinkAway(false);
 				return(UpdateSpells(ai.m_targetCreature));
@@ -2536,7 +2536,7 @@ namespace VikingVillages
 		/// UpdateLeaving), keeps a traveler riding its animal in the saddle (see UpdateRiding), sends a viking after an enemy holding back
 		/// its village's or city's quests, or keeping its city's Farmers in (see UpdateClearWay), and has it eat what it carries through a raid (see UpdateRaidEating), stops what it's doing when a fight starts, keeps it from chasing far
 		/// out of the village or into the water (see UpdateSwimAshore), brings it back when it has strayed, has the night watch raise the alarm, uses a forsaken
-		/// power for a fight worth one (see VikingPowers.UpdateFight), drinks a healing mead when it's badly hurt, fighting or running
+		/// power for a fight worth one (see UpdateFightPower), drinks a healing mead when it's badly hurt, fighting or running
 		/// from the fight, or for an NPC viking at any time (see VikingMeads.DrinkIfHurt), a stamina mead when it's too
 		/// tired to roll besides (see VikingMeads.DrinkToRoll), and a poison resistance mead
 		/// fighting something that poisons (see VikingMeads.DrinkAgainstPoison), has an Elsa cast the ice mage's spells (see
@@ -2746,7 +2746,7 @@ namespace VikingVillages
 				CallOut(target);
 				Scold(target);
 				partStart = PerfLog.Next(PerfLog.BeforeGroup, "fight: alarm and calling out", partStart);
-				body.Powers.UpdateFight();
+				UpdateFightPower(target);
 				DrinkFighting();
 				partStart = PerfLog.Next(PerfLog.BeforeGroup, "fight: powers and meads", partStart);
 				bool casting = UpdateSpells(target);
