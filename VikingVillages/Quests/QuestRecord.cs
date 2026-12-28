@@ -298,6 +298,17 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Works out how long the quest's vikings have left to get ready
+		/// </summary>
+		/// <param name="now">The time now, in ticks</param>
+		/// <param name="second">A second, in ticks</param>
+		/// <returns>How long, in seconds, below 0 once it's up, or double.MaxValue before it has started</returns>
+		public double PackLeft(long now, long second)
+		{
+			return((StartedAt != 0L) ? (PackedBy(second) - now) / (double)second : double.MaxValue);
+		}
+
+		/// <summary>
 		/// Starts the time the quest's vikings have to get ready, once all of them have started packing or some haven't for
 		/// QuestRules.StartWait
 		/// </summary>

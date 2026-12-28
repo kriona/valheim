@@ -25,7 +25,7 @@ A quest it can't go on now is passed over for the next in the order, so chopping
 
 ### Leaving Together
 
-The Vikings on a quest leave together. Each packs, goes to the spot they leave from and waits there for the rest (see [Leave on a Quest](JOBS.md#leave-on-a-quest) in JOBS.md).
+The Vikings on a quest leave together. Each puts away the loot they carry, packs, goes to the spot they leave from and waits there for the rest (see [Leave on a Quest](JOBS.md#leave-on-a-quest) in JOBS.md).
 
 They have 3 minutes to get ready, from when all of them have started packing or 3 minutes after they were called, whichever is sooner. The whole group gets more time when one of them takes the village's cart (a minute) or crafts torches (45 seconds for each, up to 3). When the time runs out:
 

@@ -86,7 +86,7 @@ namespace VikingVillages
 			foreach (Character other in village.Vikings())
 			{
 				VillageLife life = other.GetComponent<VillageLife>();
-				if (CityProfessions.Of(other.m_nview.GetZDO()) == CityProfessions.Profession.Forager && (other == humanoid || life == null || !(life.job is QuestLeaveJob)))
+				if (CityProfessions.Of(other.m_nview.GetZDO()) == CityProfessions.Profession.Forager && (other == humanoid || life == null || !life.SettingOutOnQuest()))
 				{
 					foragers.Add(other);
 				}

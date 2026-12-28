@@ -91,7 +91,7 @@ namespace VikingVillages
 				else if (otherProfession == CityProfessions.Profession.Adventurer)
 				{
 					VillageLife life = other.GetComponent<VillageLife>();
-					if (other == humanoid || life == null || !(life.job is QuestLeaveJob))
+					if (other == humanoid || life == null || !life.SettingOutOnQuest())
 					{
 						adventurers.Add(other);
 					}

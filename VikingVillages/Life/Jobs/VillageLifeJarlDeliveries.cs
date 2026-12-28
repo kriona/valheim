@@ -91,7 +91,7 @@ namespace VikingVillages
 			{
 				return("it's getting dark");
 			}
-			if (job is QuestLeaveJob || Travelling())
+			if (SettingOutOnQuest() || Travelling())
 			{
 				return("leaving on a quest");
 			}
@@ -133,9 +133,18 @@ namespace VikingVillages
 			{
 				Interrupt("no more deliveries by the Jarl, " + block);
 			}
+			EndJarlDelivery(block);
+		}
+
+		/// <summary>
+		/// Gives up what's left of the Jarl's trip, when there is any, so the food they carry for it is loot like any other
+		/// </summary>
+		/// <param name="why">Why, for the test log</param>
+		private void EndJarlDelivery(string why)
+		{
 			if (jarlDrops != null)
 			{
-				TestLog.Count("Jarl's delivery trips given up with food left to put back, by why", block);
+				TestLog.Count("Jarl's delivery trips given up with food left to put back, by why", why);
 				jarlDrops = null;
 			}
 		}

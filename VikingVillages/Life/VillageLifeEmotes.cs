@@ -848,7 +848,7 @@ namespace VikingVillages
 		/// <returns>True when it is</returns>
 		private static bool Refusable(Job work)
 		{
-			return(!(work is WatchJob || work is WispJob || work is GuardJob || work is MournJob || work is PartnerMournJob || work is EatJob || work is RestJob || work is GatherJob || work is TalkJob || work is IdleJob || work is StrollJob || work is PetJob || work is LookoutJob || work is TeachJob || work is QuestLeaveJob || work is TradeJob || work is LeaveJob || work is MerchantTradeJob || work is KeepByJob || work is PartyArriveJob || work is PartyLeaveJob || work is UnburdenJob || work is ComeJob || work is SitJob || work is DanceJob));
+			return(!(work is WatchJob || work is WispJob || work is GuardJob || work is MournJob || work is PartnerMournJob || work is EatJob || work is RestJob || work is GatherJob || work is TalkJob || work is IdleJob || work is StrollJob || work is PetJob || work is LookoutJob || work is TeachJob || work is QuestLeaveJob || work is QuestLootJob || work is TradeJob || work is LeaveJob || work is MerchantTradeJob || work is KeepByJob || work is PartyArriveJob || work is PartyLeaveJob || work is UnburdenJob || work is ComeJob || work is SitJob || work is DanceJob));
 		}
 
 		/// <summary>

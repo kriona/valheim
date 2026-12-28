@@ -172,7 +172,7 @@ namespace VikingVillages
 		/// <returns>Its rank, or null when it may not</returns>
 		private CityRespawnAid.Rank? AidRank(Village city, float distance)
 		{
-			if (!active || village != city || nview == null || !nview.IsValid() || !nview.IsOwner() || humanoid.IsDead() || IsTraveler() || ai.m_targetCreature != null || job is QuestLeaveJob || job is RespawnAidJob || CityRespawnAid.Helping(nview.GetZDO()))
+			if (!active || village != city || nview == null || !nview.IsValid() || !nview.IsOwner() || humanoid.IsDead() || IsTraveler() || ai.m_targetCreature != null || SettingOutOnQuest() || job is RespawnAidJob || CityRespawnAid.Helping(nview.GetZDO()))
 			{
 				return(null);
 			}

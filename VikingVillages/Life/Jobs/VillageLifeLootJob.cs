@@ -312,6 +312,16 @@ namespace VikingVillages
 			}
 
 			/// <summary>
+			/// Checks whether the viking holds on to what no chest takes (see HoldOn), rather than putting it down, handing it
+			/// out or carrying it out of the village
+			/// </summary>
+			/// <returns>True when it does (see QuestLootJob)</returns>
+			protected virtual bool KeepsUnstored()
+			{
+				return(false);
+			}
+
+			/// <summary>
 			/// Checks whether the job is clearing up after a fight, like picking up what an enemy the viking killed dropped,
 			/// rather than putting away loot lying around
 			/// </summary>
@@ -742,6 +752,10 @@ namespace VikingVillages
 					if (chest == null)
 					{
 						life.ai.StopMoving();
+						if (KeepsUnstored())
+						{
+							return(HoldOn(carried));
+						}
 						// What a missing piece takes to build back, like a destroyed barrel's hoop, it keeps to build it
 						if (life.KeepForRebuild(carried))
 						{

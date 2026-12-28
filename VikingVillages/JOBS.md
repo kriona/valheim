@@ -58,7 +58,7 @@ Everything the Vikings do, most important first. What's higher up stops what's l
 | [Gather at the fire](#gather-at-the-fire) | Dusk | Stand or sit in a ring around the fire | Yes |
 | [Tell a story](#tell-a-story) | Once an evening, with 3 of them gathered at a fire, or in a city's tavern | Tell the others a story, a line at a time | Yes - but none about their own adventures or fighting |
 | [Clear the way for a quest](#clear-the-way-for-a-quest) | Day, while an enemy holds back a village's quests | Go after the enemy, so the quest can set out | No |
-| [Leave on a quest](#leave-on-a-quest) | Day, first | Pack what the quest spends, a tool, food and meads, then head out | Foraging, finding bees and trading only |
+| [Leave on a quest](#leave-on-a-quest) | Day, first | Put away the loot they carry, pack what the quest spends, a tool, food and meads, then head out | Foraging, finding bees and trading only |
 | [Eat](#eat) | Day 1, and dusk and night while awake | Eat from the chests when hurt | Yes |
 | [Rest by the fire](#rest-by-the-fire) | Day 2, and in a city free time after dark | Sit by the fire when hurt until rested | Yes |
 | [Keep their foods up](#keep-their-foods-up) | Day 3, and dusk and night while awake | Eat while there's food to spare | Yes |
@@ -616,7 +616,9 @@ By day, a Viking does the first of these they can, in this order - but for light
 
 ### Leave on a Quest
 
-A quest of their village setting out with them on it - between 0.24 and 0.6 of the day, with no enemy holding it back (see [How a Quest Is Picked](QUESTS.md#how-a-quest-is-picked) in QUESTS.md), like one within 30 meters of the village that's after someone, or within 10 meters when it's after no one - drops whatever they're doing. Only lightening their load comes first. They jog about the village as they get ready. They:
+A quest of their village setting out with them on it - between 0.24 and 0.6 of the day, with no enemy holding it back (see [How a Quest Is Picked](QUESTS.md#how-a-quest-is-picked) in QUESTS.md), like one within 30 meters of the village that's after someone, or within 10 meters when it's after no one - drops whatever they're doing. Only lightening their load comes first. They jog about the village as they get ready, and grab no loot they go by.
+
+Before packing, they [put the loot they carry in the chests](#put-away-loot), a Jarl's deliveries included, so the village keeps it. They spend up to a minute on it, and stop once the group has only 2 minutes left to get ready. What no chest takes, or they don't get to, goes along with them. Then they:
 
 1. Pack what the quest spends, like coins or treasure
 2. Take the quest's tool from the nearest chest that has it. A city's Woodcutter keeps an axe they take as their own (see [Gear](CITIES.md#gear) in CITIES.md)
@@ -690,7 +692,7 @@ When they can't get any nearer to any other item they're after, or can't reach i
 
 For 2 minutes after a fight, picking up loot also comes before standing about, strolling, petting an animal, talking, gathering at the fire and resting for the night - and before repairing, rebuilding, stacking the fire, stocking wood, crafting arrows and repairing gear, which the Viking drops for it - going on through dusk and night. Not for a Viking below three quarters of their health or keeping watch.
 
-Whatever their job, a Viking also grabs loot they go by - within 2 meters of them, the reach of your own autopickup, lying within 10 meters past the village's edge, that they'd pick up and have room for and no other Viking is after - looking every half second. It goes in their pack at once, and they put it away later, the way they put away any loot they carry. Not while there's danger near, they're seated, in bed or swimming, or they're lightening their load.
+Whatever their job, a Viking also grabs loot they go by - within 2 meters of them, the reach of your own autopickup, lying within 10 meters past the village's edge, that they'd pick up and have room for and no other Viking is after - looking every half second. It goes in their pack at once, and they put it away later, the way they put away any loot they carry. Not while there's danger near, they're seated, in bed or swimming, they're lightening their load, or they're [leaving on a quest](#leave-on-a-quest).
 
 ### Celebrate in the Plaza
 
@@ -797,7 +799,7 @@ The Chef makes onion soup ahead of cooking more meat when the city runs short of
 
 For 45 seconds after an enemy they fought dies, a Viking who isn't below three quarters of their health or carrying more than they can picks up what it dropped within 8 meters of where it died - however far from the village, but not in a fire's flames or half a meter past them, or down in a city's moat - when no enemy is within 50 meters, and only as much as the village's chests have room for, except gear they'd put on themselves, then whatever else they can carry within 15 meters. This comes first, before any job, the night watch included, and goes on through dusk and night.
 
-For the first 10 seconds after a kill, they also pick up loot the way your autopickup does - anything within 2 meters of them that drops from a kill and picks itself up for you, that they'd pick up and have room for and no other Viking is after, pulled in toward them and taken once it reaches them, still fighting or not, anywhere. Not while they're seated, in bed or carrying more than they can.
+For the first 10 seconds after a kill, they also pick up loot the way your autopickup does - anything within 2 meters of them that drops from a kill and picks itself up for you, that they'd pick up and have room for and no other Viking is after, pulled in toward them and taken once it reaches them, still fighting or not, anywhere. Not while they're seated, in bed, carrying more than they can or [leaving on a quest](#leave-on-a-quest).
 
 ### Take Out a Wild Beehive
 

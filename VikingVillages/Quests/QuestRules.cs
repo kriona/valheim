@@ -72,6 +72,25 @@ namespace VikingVillages
 		public const float ClockStale = 30f;
 
 		/// <summary>
+		/// The longest a viking spends putting away the loot it carries before it packs for a quest, in all, and the least
+		/// time to pack it leaves itself once that time has started, in seconds
+		/// </summary>
+		public const float LootFirstMost = 60f;
+		public const float LootPackLeast = 120f;
+
+		/// <summary>
+		/// Checks whether a viking has time to put away the loot it carries before it packs for a quest
+		/// </summary>
+		/// <param name="spent">How long it has spent putting loot away for the quest already, in seconds</param>
+		/// <param name="packLeft">How long the quest's vikings have left to get ready, in seconds (see
+		/// QuestRecord.PackLeft)</param>
+		/// <returns>True when it has</returns>
+		public static bool PutsLootAwayFirst(float spent, double packLeft)
+		{
+			return(spent < LootFirstMost && packLeft > LootPackLeast);
+		}
+
+		/// <summary>
 		/// How long a village waits before it picks a quest again that was called off as its vikings weren't ready, as a
 		/// share of a day
 		/// </summary>

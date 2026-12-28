@@ -39,7 +39,8 @@ namespace VikingVillages
 		/// away later (see FindLootWork) - fighting or
 		/// not, anywhere, on its owner. An item another viking is after, set out as a piece, a fish, one a viking dropped
 		/// outside the village, feed for the hens, one stuck in tar or one that doesn't pick itself up for a player is
-		/// left alone, and another game's item is asked for and pulled in once it's this client's
+		/// left alone, and another game's item is asked for and pulled in once it's this client's. Not while it sets out on a
+		/// quest, which would take the loot along
 		/// </summary>
 		/// <param name="dt">Seconds since the AI's last update</param>
 		private void UpdateKillPickup(float dt)
@@ -48,7 +49,7 @@ namespace VikingVillages
 			{
 				return;
 			}
-			if (attachPoint != null || inBed || body.IsEncumbered())
+			if (attachPoint != null || inBed || body.IsEncumbered() || SettingOutOnQuest())
 			{
 				return;
 			}
@@ -135,7 +136,7 @@ namespace VikingVillages
 		/// that no other viking is after and that it wants and has room for (see WantsLoot and NeededToRebuild) - picking
 		/// up at once as much of it as the chests take (see LootAmount) as loot it carries, which it puts away later (see
 		/// FindLootWork), every GrabInterval seconds on its owner. Not while there's danger near, it's seated or swimming,
-		/// or it's lightening its load
+		/// it's lightening its load, or it's setting out on a quest, which would take the loot along
 		/// </summary>
 		private void UpdateGrab()
 		{
@@ -144,7 +145,7 @@ namespace VikingVillages
 				return;
 			}
 			nextGrab = Time.time + GrabInterval;
-			if (viking == null || !viking.NoDangerNear() || attachPoint != null || inBed || humanoid.IsSwimming() || job is UnburdenJob || body.IsEncumbered())
+			if (viking == null || !viking.NoDangerNear() || attachPoint != null || inBed || humanoid.IsSwimming() || job is UnburdenJob || SettingOutOnQuest() || body.IsEncumbered())
 			{
 				return;
 			}

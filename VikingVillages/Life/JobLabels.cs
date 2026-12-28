@@ -87,6 +87,7 @@ namespace VikingVillages
 			{ "PathJob", "make paths" },
 			{ "PetJob", "pet animals" },
 			{ "QuestLeaveJob", "leave on quest" },
+			{ "QuestLootJob", "put away loot" },
 			{ "RebuildJob", "rebuild" },
 			{ "RepairJob", "repair" },
 			{ "RestJob", "sleep" },

@@ -3281,9 +3281,10 @@ namespace VikingVillages
 				long lookStart = System.Diagnostics.Stopwatch.GetTimestamp();
 				long checkStart = PerfLog.Start();
 				Job work = null;
-				// Done food burns before long, so it's taken off ahead of loot, even partway through putting loot away - and
-				// by a viking at most other work, which only takes it off and goes back to its work
-				if ((job is LootJob || job is IdleJob || job is StrollJob || job is PetJob || job is LookoutJob) && !IsNight())
+				// Done food burns before long, so it's taken off ahead of loot, even partway through putting loot away, but for
+				// one whose quest waits for it - and by a viking at most other work, which only takes it off and goes back to
+				// its work
+				if (((job is LootJob && !(job is QuestLootJob)) || job is IdleJob || job is StrollJob || job is PetJob || job is LookoutJob) && !IsNight())
 				{
 					work = FindTendWork(true);
 				}

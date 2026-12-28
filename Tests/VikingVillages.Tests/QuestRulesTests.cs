@@ -486,6 +486,39 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that a viking puts loot away before it packs only for so long, and once the time to pack has started, only
+		/// while enough of it is left
+		/// </summary>
+		/// <param name="spent">How long it has spent on it already, in seconds</param>
+		/// <param name="startedAgo">How long ago the time to pack started, in seconds, or -1 before it has</param>
+		/// <param name="expected">Whether it puts loot away first</param>
+		[Theory]
+		[InlineData(0f, -1, true)]
+		[InlineData(QuestRules.LootFirstMost - 1f, -1, true)]
+		[InlineData(QuestRules.LootFirstMost, -1, false)]
+		[InlineData(0f, 0, true)]
+		[InlineData(0f, 59, true)]
+		[InlineData(0f, 60, false)]
+		[InlineData(0f, 200, false)]
+		public void LootIsPutAwayBeforePackingWhileThereIsTime(float spent, int startedAgo, bool expected)
+		{
+			QuestRecord record = new QuestRecord { CalledAt = 1000L, PackSeconds = QuestRules.LeaveTimeout };
+			record.StartedAt = ((startedAgo >= 0) ? 5000L - startedAgo * 10L : 0L);
+			Assert.Equal(expected, QuestRules.PutsLootAwayFirst(spent, record.PackLeft(5000L, 10L)));
+		}
+
+		/// <summary>
+		/// Checks that putting loot away is over well before the group's time to pack starts without those who haven't
+		/// started, and that one who starts on it as that time does can still use all the time it's given for it
+		/// </summary>
+		[Fact]
+		public void PuttingLootAwayFitsInTheTimeAQuestWaits()
+		{
+			Assert.True(QuestRules.LootFirstMost < QuestRules.StartWait);
+			Assert.True(QuestRules.LootFirstMost + QuestRules.LootPackLeast <= QuestRules.LeaveTimeout);
+		}
+
+		/// <summary>
 		/// Checks that the time to pack is taken for run out with nobody there only once it's well past
 		/// </summary>
 		[Fact]

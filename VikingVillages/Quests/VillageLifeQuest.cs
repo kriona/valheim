@@ -1005,7 +1005,8 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Finds the viking's part in a quest setting out from its village that it's on
+		/// Finds the viking's part in a quest setting out from its village that it's on - putting away the loot it carries
+		/// first (see FindLootBeforeQuest), unless the quest's vikings are leaving now
 		/// </summary>
 		/// <returns>The job, or null when it isn't on one setting out, or enemies hold it at home (see
 		/// QuestRecord.Leaves)</returns>
@@ -1017,7 +1018,8 @@ namespace VikingVillages
 			{
 				return(null);
 			}
-			return(FindCapeForQuest(record) ?? new QuestLeaveJob(this, record, me));
+			Job loot = (record.Going ? null : FindLootBeforeQuest(record));
+			return(loot ?? FindCapeForQuest(record) ?? new QuestLeaveJob(this, record, me));
 		}
 
 		/// <summary>
@@ -1151,6 +1153,7 @@ namespace VikingVillages
 			zdo.Set(VillageQuests.QuestHomeKey, zdo.GetVec3(Village.HomeKey, Vector3.zero));
 			TripStory.Begin(zdo, ride.Village, ride.Farm, "");
 			VikingItems.RemoveProps(humanoid.GetInventory());
+			LogLootLeaving(record);
 			ZPackage inventory = new ZPackage();
 			humanoid.GetInventory().Save(inventory);
 			zdo.Set(VikingCore.InventoryKey, inventory.GetArray());
@@ -1498,9 +1501,10 @@ namespace VikingVillages
 		/// Finds the job putting away what the viking brought home from a quest, which goes on through dusk and night -
 		/// cooking the raw food it brought first by day, when a cooking station has room for it, since this is picked
 		/// ahead of the cooking work it would otherwise leave the raw food for. One that came home pulling the village's
-		/// cart pulls it into the village first (see FindQuestCartWork)
+		/// cart pulls it into the village first (see FindQuestCartWork), and one whose next quest is setting out has only as
+		/// long as it gets before packing (see FindLootBeforeQuest)
 		/// </summary>
-		/// <returns>The job, or null when it carries none home</returns>
+		/// <returns>The job, or null when it carries none home, or its next quest is setting out</returns>
 		private Job FindQuestLootWork()
 		{
 			Job cart = FindQuestCartWork();
@@ -1517,6 +1521,11 @@ namespace VikingVillages
 			if (CarriedLoot() == null)
 			{
 				zdo.Set(QuestLootKey, false);
+				return(null);
+			}
+			QuestRecord next = VillageQuests.ReadFor(village, VikingIdentity.Get(zdo));
+			if (next != null && next.Leaves)
+			{
 				return(null);
 			}
 			if (!IsNight() && !IsDusk() && TendsStations() && FindCookStation(true) != null)
