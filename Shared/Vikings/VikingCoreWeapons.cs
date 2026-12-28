@@ -666,8 +666,8 @@ namespace Kriona.Vikings
 		/// Checks whether the viking can fight with an item - a weapon of its own, not loot it carries or a tool it holds
 		/// for show, other than a torch that isn't broken, has ammo when it takes ammo, doesn't need eitr unless it's a
 		/// mage's staff, and deals damage to more than tamed creatures. A PC viking keeps a pickaxe for mining and never
-		/// fights with one, no viking fights with a scythe, and an NPC viking only ever fights with a knife, or its fists
-		/// (see IsKnife)
+		/// fights with one, no viking fights with a scythe, an NPC viking only ever fights with a knife, or its fists
+		/// (see IsKnife), and a mage with no melee weapon but a knife (see IsMage)
 		/// </summary>
 		/// <param name="item">The item</param>
 		/// <returns>True when it can</returns>
@@ -677,13 +677,36 @@ namespace Kriona.Vikings
 		}
 
 		/// <summary>
-		/// Checks whether an item is a knife - a weapon of the Knives skill, the only kind an NPC viking takes up
+		/// Checks whether an item is a knife - a weapon of the Knives skill, the only kind an NPC viking takes up, and the
+		/// only melee weapon a mage does
 		/// </summary>
 		/// <param name="item">The item, or null</param>
 		/// <returns>True when it is</returns>
 		public static bool IsKnife(ItemDrop.ItemData item)
 		{
 			return(item != null && item.IsWeapon() && item.m_shared.m_skillType == Skills.SkillType.Knives);
+		}
+
+		/// <summary>
+		/// Checks whether a weapon is a melee weapon a mage never fights with - any but a knife, leaving out bows and
+		/// crossbows, staffs, which take eitr, and pickaxes, which are for mining
+		/// </summary>
+		/// <param name="item">The weapon</param>
+		/// <returns>True when it is</returns>
+		internal static bool IsMeleeButKnife(ItemDrop.ItemData item)
+		{
+			Attack attack = item.m_shared.m_attack;
+			return(item.IsWeapon() && !IsKnife(item) && !IsRanged(item) && !IsPickaxe(item) && (attack == null || attack.m_attackEitr <= 0f));
+		}
+
+		/// <summary>
+		/// Checks whether an item is the knife a mage fights up close with - its best one that isn't broken
+		/// </summary>
+		/// <param name="item">The item</param>
+		/// <returns>True when it is, false for anyone but a mage</returns>
+		public bool IsMageKnife(ItemDrop.ItemData item)
+		{
+			return(IsKnife(item) && IsMage() && item == BestOfKind(false, null));
 		}
 
 		/// <summary>
@@ -733,6 +756,10 @@ namespace Kriona.Vikings
 				return(false);
 			}
 			if (IsPickaxe(item) && IsPCViking(humanoid))
+			{
+				return(false);
+			}
+			if (IsMeleeButKnife(item) && IsMage())
 			{
 				return(false);
 			}

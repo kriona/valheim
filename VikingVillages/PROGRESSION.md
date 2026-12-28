@@ -111,7 +111,7 @@ What a PC Viking of each biome starts with, and what an NPC Viking of the biome 
 - Has just eaten cooked hare meat, cooked seeker meat and a meat platter, and carries 5-6 more of them - a mage seeker aspic, Yggdrasil porridge and a meat platter
 - Knows every power up to the Queen's, using the Queen's on quests against poison
 - Always both a melee weapon and a bow or crossbow, always their set's helmet and a cape, and always a shield
-- 20% are [mages](#mages), with a Staff of Embers or Frost and a Staff of Protection in place of the bow
+- 20% are [mages](#mages), with a Staff of Embers or Frost and a Staff of Protection in place of the bow, and a black metal knife
 - Always a Dverger circlet, and a wisp light worn on their belt against the mist
 - Always a strength belt, carried in their pack, since the wisp light takes its slot - worn for a quest outside the Mistlands
 - Always a trinket - the one they prefer of those up to the Mistlands'
@@ -130,7 +130,7 @@ What a PC Viking of each biome starts with, and what an NPC Viking of the biome 
 - Has just eaten cooked asksvin tail, cooked volture meat and fiery svinstew, and carries 5-6 more of them - a mage marinated greens, a Sparkling Shroomshake and fiery svinstew
 - Knows every power, up to Fader's, using Fader's on quests against fire
 - Always both a melee weapon and a bow or crossbow, always their set's helmet and a cape, and always a shield
-- 20% are [mages](#mages), with a Staff of Fracturing and a Staff of Protection in place of the bow
+- 20% are [mages](#mages), with a Staff of Fracturing and a Staff of Protection in place of the bow, and a black metal knife
 - Always a Dverger circlet
 - Always a strength belt, worn
 - Always a trinket - the one they prefer of those up to the Ashlands'
@@ -149,7 +149,7 @@ What a PC Viking of each biome starts with, and what an NPC Viking of the biome 
 - Has just eaten cooked moose meat, cooked seal blubber and smoked moose meat, and carries 5-6 more of them - a mage fish soup, meatballs with mashed poteitr and smoked moose meat
 - Knows every power, as in the Ashlands - Kall Fimbulbringer, the Deep North's boss, has no power to give
 - Always both a melee weapon and a bow or crossbow, always their set's helmet and a cape that resists frost, and always a shield
-- 20% are [mages](#mages), with a Lightning Strike and either a Staff of Protection or Northern Vengeance in place of the bow
+- 20% are [mages](#mages), with a Lightning Strike and either a Staff of Protection or Northern Vengeance in place of the bow, and a Nord dagger
 - Always a Dverger circlet
 - Always a strength belt, worn
 - Always a trinket - the one they prefer of them all
@@ -343,12 +343,12 @@ Every piece comes from the Viking's own biome, or the nearest biome below with o
 
 A share of the PC Vikings from the Mistlands on are mages (see [Mages](LOGIC.md#mages) in LOGIC.md). Where a biome has two staffs of a kind, each is as likely.
 
-| Biome | Mages | Attack staff | Shielding staff | Armor (cape) |
-| --- | --- | --- | --- | --- |
-| Meadows to Plains | None | | | |
-| Mistlands | 20% | `StaffFireball`, `StaffIceShards` | `StaffShield` | Eitr-weave (feather cape) |
-| Ashlands | 20% | `StaffClusterbomb` | `StaffShield` | Robes of Embla (Asksvin cloak or ashen cape) |
-| Deep North | 20% | `StaffThunderBlood` | `StaffShield`, `StaffFrostOrbs` | Robes of the Caller (its own cape) |
+| Biome | Mages | Attack staff | Shielding staff | Knife | Armor (cape) |
+| --- | --- | --- | --- | --- | --- |
+| Meadows to Plains | None | | | | |
+| Mistlands | 20% | `StaffFireball`, `StaffIceShards` | `StaffShield` | `KnifeBlackMetal` | Eitr-weave (feather cape) |
+| Ashlands | 20% | `StaffClusterbomb` | `StaffShield` | `KnifeBlackMetal` | Robes of Embla (Asksvin cloak or ashen cape) |
+| Deep North | 20% | `StaffThunderBlood` | `StaffShield`, `StaffFrostOrbs` | `KnifeGold` | Robes of the Caller (its own cape) |
 
 #### NPC Vikings' Clothes
 

@@ -841,9 +841,9 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Lists what a viking could work toward, in the order it's wanted - upgrades of the pieces it has on (see
-		/// HasOn), lowest quality first, then of each kind of gear in the order of CraftedGearKinds, the craftable pieces
-		/// it would take up over its own, least worth first, and last, with Zombie Apocalypse, lining the weapons it keeps with silver -
-		/// or in place of all of them, the trinket it prefers, while it wears none. A city viking's new cape is left to the
+		/// HasOn) and of a mage's knife, which it only draws up close, lowest quality first, then of each kind of gear in
+		/// the order of CraftedGearKinds, the craftable pieces it would take up over its own, least worth first, and last,
+		/// with Zombie Apocalypse, lining the weapons it keeps with silver - or in place of all of them, the trinket it prefers, while it wears none. A city viking's new cape is left to the
 		/// Weaver (see CityGear.FromWeaver), and a city's new piece is left out while no chest has room for it or one holds
 		/// gear of its kind the viking would take up (see WantsMade)
 		/// </summary>
@@ -868,7 +868,7 @@ namespace VikingVillages
 				}
 				return(candidates);
 			}
-			List<ItemDrop.ItemData> worn = humanoid.GetInventory().GetAllItems().FindAll((ItemDrop.ItemData item) => HasOn(humanoid, item) && item.m_dropPrefab != null && CraftedGearKind(item) != null && item.m_quality < item.m_shared.m_maxQuality);
+			List<ItemDrop.ItemData> worn = humanoid.GetInventory().GetAllItems().FindAll((ItemDrop.ItemData item) => item.m_dropPrefab != null && item.m_quality < item.m_shared.m_maxQuality && CraftedGearKind(item) != null && (HasOn(humanoid, item) || core.IsMageKnife(item)));
 			worn.Sort((ItemDrop.ItemData a, ItemDrop.ItemData b) => a.m_quality.CompareTo(b.m_quality));
 			foreach (ItemDrop.ItemData item in worn)
 			{

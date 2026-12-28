@@ -1,4 +1,6 @@
 using System.Collections.Generic;
+using System.Linq;
+using System.Runtime.CompilerServices;
 
 namespace Kriona.Vikings.Tests
 {
@@ -463,6 +465,53 @@ namespace Kriona.Vikings.Tests
 				Assert.DoesNotContain(gear.Weapons, (string name) => name.StartsWith("Staff"));
 				Assert.DoesNotContain(gear.Armor, (ArmorSet set) => set.Chest.Contains("Mage") || set.Legs.Contains("Mage"));
 			}
+		}
+
+		/// <summary>
+		/// Checks that a mage finds a knife a village viking may start with, in its own biome or one below
+		/// </summary>
+		[Fact]
+		public void MagesHaveAKnifeToStartWith()
+		{
+			for (int i = 0; i < VikingGear.Biomes.Length; i++)
+			{
+				if (VikingGear.HasMages(i))
+				{
+					Assert.Contains(VikingGear.Biomes.Take(i + 1).SelectMany((BiomeGear gear) => gear.Weapons), (string name) => name.StartsWith("Knife") && name != "KnifeSkollAndHati");
+				}
+			}
+		}
+
+		/// <summary>
+		/// Checks which weapons are melee weapons a mage never fights with
+		/// </summary>
+		/// <param name="type">The weapon's item type</param>
+		/// <param name="skill">Its skill</param>
+		/// <param name="ammo">The ammo it shoots, or ""</param>
+		/// <param name="eitr">The eitr it takes</param>
+		/// <param name="expected">Whether it's one</param>
+		[Theory]
+		[InlineData(ItemDrop.ItemData.ItemType.OneHandedWeapon, Skills.SkillType.Knives, "", 0f, false)]
+		[InlineData(ItemDrop.ItemData.ItemType.TwoHandedWeapon, Skills.SkillType.Knives, "", 0f, false)]
+		[InlineData(ItemDrop.ItemData.ItemType.OneHandedWeapon, Skills.SkillType.Swords, "", 0f, true)]
+		[InlineData(ItemDrop.ItemData.ItemType.TwoHandedWeapon, Skills.SkillType.Axes, "", 0f, true)]
+		[InlineData(ItemDrop.ItemData.ItemType.TwoHandedWeapon, Skills.SkillType.Unarmed, "", 0f, true)]
+		[InlineData(ItemDrop.ItemData.ItemType.Bow, Skills.SkillType.Bows, "$ammo_arrows", 0f, false)]
+		[InlineData(ItemDrop.ItemData.ItemType.TwoHandedWeapon, Skills.SkillType.BloodMagic, "", 60f, false)]
+		[InlineData(ItemDrop.ItemData.ItemType.Shield, Skills.SkillType.Blocking, "", 0f, false)]
+		public void MagesFightUpCloseOnlyWithKnives(ItemDrop.ItemData.ItemType type, Skills.SkillType skill, string ammo, float eitr, bool expected)
+		{
+			ItemDrop.ItemData item = new ItemDrop.ItemData();
+			item.m_shared = new ItemDrop.ItemData.SharedData();
+			item.m_shared.m_itemType = type;
+			item.m_shared.m_skillType = skill;
+			item.m_shared.m_ammoType = ammo;
+			// The game's constructor makes an animation curve, which only the engine can
+			Attack attack = (Attack)RuntimeHelpers.GetUninitializedObject(typeof(Attack));
+			attack.m_attackEitr = eitr;
+			attack.m_attackType = ((ammo.Length > 0) ? Attack.AttackType.Projectile : Attack.AttackType.Horizontal);
+			item.m_shared.m_attack = attack;
+			Assert.Equal(expected, VikingCore.IsMeleeButKnife(item));
 		}
 
 		/// <summary>

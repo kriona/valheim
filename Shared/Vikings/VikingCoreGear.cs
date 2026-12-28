@@ -291,9 +291,9 @@ namespace Kriona.Vikings
 		/// Has a PC or NPC viking put on a piece of gear a player picked for it, whether or not it's better than its own
 		/// - armor or a utility item where it goes, ammo as what it shoots, and a shield or weapon in its hands the way a
 		/// player wields one (see Draw), even while it leaves its gear as it is. An NPC viking only takes up a knife of
-		/// these, never another weapon, a shield or ammo, and a PC or NPC Dvergr no armor, utility item or trinket, which
-		/// wouldn't show or do it any good. Left to itself, it later switches to anything better it has
-		/// (see VillageLife.UpdatePutOn)
+		/// these, never another weapon, a shield or ammo, a mage no melee weapon but a knife, and a PC or NPC Dvergr no
+		/// armor, utility item or trinket, which wouldn't show or do it any good. Left to itself, it later switches to
+		/// anything better it has (see VillageLife.UpdatePutOn)
 		/// </summary>
 		/// <param name="item">The piece, in its inventory</param>
 		/// <returns>False when it isn't something the viking can put on</returns>
@@ -326,7 +326,7 @@ namespace Kriona.Vikings
 				return(true);
 			}
 			bool isShield = (type == ItemDrop.ItemData.ItemType.Shield);
-			if (!isShield && (!item.IsWeapon() || type == ItemDrop.ItemData.ItemType.Torch))
+			if (!isShield && (!item.IsWeapon() || type == ItemDrop.ItemData.ItemType.Torch || (IsMeleeButKnife(item) && IsMage())))
 			{
 				return(false);
 			}
@@ -421,8 +421,9 @@ namespace Kriona.Vikings
 		/// WantsCirclet), and a crown never. An NPC viking keeps to the clothes it was rolled with (see Viking Villages'
 		/// NPCVikings.Outfit), taking up only a circlet, a utility item like a strength belt, or a better knife than its
 		/// own, a dvergr viking takes up no utility item, and a PC or NPC Dvergr keeps to what it came with. Only a mage
-		/// (see IsMage) takes up eitr armor or a mage's staff, and it takes up no bow. A mod can have
-		/// a viking keep what it wears in a slot whatever comes along (see KeepsWorn)
+		/// (see IsMage) takes up eitr armor or a mage's staff, and it takes up no bow and no melee weapon but a knife, a
+		/// better one than its own, whatever biome it's from. A mod can have a viking keep what it wears in a slot whatever
+		/// comes along (see KeepsWorn)
 		/// </summary>
 		/// <param name="item">The item, in its inventory or not</param>
 		/// <returns>True when it would</returns>

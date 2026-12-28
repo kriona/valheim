@@ -32,7 +32,7 @@ namespace Kriona.Vikings
 
 	/// <summary>
 	/// The weapons a viking starts with - one of any kind, a melee weapon only, a bow or crossbow only, a bow or
-	/// crossbow and a melee weapon to fight up close with, or a mage's two staffs and a melee weapon
+	/// crossbow and a melee weapon to fight up close with, or a mage's two staffs and a knife
 	/// </summary>
 	internal enum Arms
 	{
@@ -713,11 +713,12 @@ namespace Kriona.Vikings
 					}
 				}
 			}
-			// A viking given both carries a melee weapon of its biome beside its bow or staff, to fight up close with
+			// A viking given both carries a melee weapon of its biome beside its bow or staff, to fight up close with - a
+			// mage always a knife
 			ItemDrop.ItemData sidearm = null;
 			if (both)
 			{
-				List<string> melee = Gather(index, ownBiome, (BiomeGear gear) => gear.Weapons, (string name) => allowed(name) && !IsRangedWeapon(name));
+				List<string> melee = Gather(index, ownBiome, (BiomeGear gear) => gear.Weapons, (string name) => allowed(name) && (magic ? IsKnife(name) : !IsRangedWeapon(name)));
 				sidearm = ((melee.Count > 0) ? MakeItem(melee[Random.Range(0, melee.Count)], quality, 1) : null);
 				if (sidearm != null && !inventory.AddItem(sidearm))
 				{
@@ -960,6 +961,16 @@ namespace Kriona.Vikings
 		private static bool IsRangedWeapon(string name)
 		{
 			return(VikingCore.IsRanged(MakeItem(name, 1, 1)));
+		}
+
+		/// <summary>
+		/// Checks whether a weapon is a knife, the only melee weapon a mage carries
+		/// </summary>
+		/// <param name="name">The weapon's prefab name</param>
+		/// <returns>True when it is</returns>
+		private static bool IsKnife(string name)
+		{
+			return(VikingCore.IsKnife(MakeItem(name, 1, 1)));
 		}
 
 		/// <summary>

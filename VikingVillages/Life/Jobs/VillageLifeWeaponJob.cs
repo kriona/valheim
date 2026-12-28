@@ -19,12 +19,17 @@ namespace VikingVillages
 		private const string FlintPrefab = "Flint";
 
 		/// <summary>
+		/// The knife a mage with no melee weapon crafts, since it fights up close with no other kind
+		/// </summary>
+		private const string FlintKnifePrefab = "KnifeFlint";
+
+		/// <summary>
 		/// Finds the weapon the viking is missing of the two every viking carries, for it to craft - for one with no bow,
 		/// a crude bow, once the village has the wood for it and a first batch of arrows, which its quiver then fills
 		/// with (see FindArrowWork); for one with a bow and no melee weapon, a flint axe, stone axe or club (see
-		/// FlintAxePrefab) - or else the job that gets what the village is short of for it, like a hunt for leather or
-		/// foraging for flint (see GatherFor), but for a city's, which crafts only from its chests. One viking arms itself
-		/// at a time
+		/// FlintAxePrefab), or for a mage a flint knife - or else the job that gets what the village is short of for it,
+		/// like a hunt for leather or foraging for flint (see GatherFor), but for a city's, which crafts only from its
+		/// chests. One viking arms itself at a time
 		/// </summary>
 		/// <returns>The job, or null when it has both, or can't get what it's missing</returns>
 		private Job FindSidearmWork()
@@ -34,11 +39,16 @@ namespace VikingVillages
 				return(null);
 			}
 			// A mage casts, and wants no bow
-			if (BowAmmo() != null || viking.IsMage())
+			bool mage = viking.IsMage();
+			if (BowAmmo() != null || mage)
 			{
 				if (viking.MeleeDamage() > 0f)
 				{
 					return(null);
+				}
+				if (mage)
+				{
+					return(CraftWeaponWork(FlintKnifePrefab, "Crafting a knife", false));
 				}
 				List<Container> chests = UsableChests();
 				List<string> picks = new List<string>();

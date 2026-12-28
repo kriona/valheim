@@ -838,7 +838,7 @@ A chest holding gear better than their own - never broken - they put on, carryin
 
 - Armor with more armor, or for an empty slot - and in freezing weather, a piece that resists frost when nothing they wear does. A city's Vikings get their capes another way (see [Swap Capes](#swap-capes))
 - A shield that blocks more - or any shield when they have none - unless their best melee weapon takes both hands
-- A weapon that does more damage than their best of its kind, melee or ranged
+- A weapon that does more damage than their best of its kind, melee or ranged - for a [mage](LOGIC.md#mages), only a knife
 - A utility item with a worn effect, for an empty utility slot. In a city, a Viking who takes a strength belt from a chest or finds one as loot hands it to the first in the city's order who is home and lacks one (see [Traders](QUESTS.md#traders) in QUESTS.md), and keeps it only when no one is ahead of them
 - A Dverger circlet, when a PC Viking or a city's Jarl has none
 - The trinket they prefer, by their gear and skills as they are now, when they don't wear it already (see [Trinkets and Adrenaline](LOGIC.md#trinkets-and-adrenaline)) - their old one going in a chest for whoever prefers it
@@ -1045,6 +1045,7 @@ One Viking at a time:
 
 - With no bow, when the village's chests and what they carry hold the wood for a crude bow and a batch of wood arrows, they craft a crude bow at the workbench - going out for leather scraps when the chests are short
 - With only a bow, they craft a flint axe when the village has any flint, going out for the rest - or a stone axe when there's stone in the chests or to be found, going out for it - or else a club, from wood
+- A [mage](LOGIC.md#mages) with no knife crafts a flint knife, going out for what the chests are short of
 
 In a [city](CITIES.md), they get the missing weapon ahead of picking up loot and the rest of their chores: one from the chests they'd take up, or else one they craft from what the chests hold, going out for nothing. A Viking on watch gets it before going to their post, looking at most every 2 minutes.
 
