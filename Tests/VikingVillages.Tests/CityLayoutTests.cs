@@ -22,7 +22,7 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
-		/// Reads one of the city's designs from the DLL
+		/// Reads one of the Plains city's designs from the DLL
 		/// </summary>
 		/// <param name="name">Its file name, without the extension</param>
 		/// <returns>The design</returns>
@@ -30,7 +30,7 @@ namespace VikingVillages.Tests
 		{
 			foreach (string resource in VillageBlueprints.ResourceNames(VillageBlueprints.CitiesFolder))
 			{
-				if (resource.Replace('\\', '/').EndsWith("/" + name + ".blueprint"))
+				if (resource.Replace('\\', '/').EndsWith("/" + CityKind.Plains.Folder + "/" + name + ".blueprint"))
 				{
 					return(VillageBlueprints.Parse(resource, VillageBlueprints.ReadResource(resource)));
 				}

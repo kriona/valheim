@@ -139,7 +139,17 @@ namespace VikingVillages
 			Quaternion turn = Quaternion.LookRotation(-facing);
 			Vector3 origin = player.transform.position + facing * (Ahead + layout.Max.z) - turn * Vector3.right * ((layout.Min.x + layout.Max.x) / 2f);
 			origin.y = water + DeckAbove;
-			string problem = BuiltProblem(origin, turn, layout.Min, layout.Max) ?? GroundProblem(origin, turn, layout.Min, layout.Max, water, "The buildings need");
+			Vector3 waterMax = new Vector3(layout.Max.x, layout.Max.y, Mathf.Min(layout.Max.z, layout.Shore));
+			string problem = BuiltProblem(origin, turn, layout.Min, layout.Max) ?? GroundProblem(origin, turn, layout.Min, waterMax, water, "The buildings need");
+			if (problem == null && layout.Shore < layout.Max.z)
+			{
+				problem = GroundProblem(origin, turn, new Vector3(layout.Min.x, layout.Min.y, layout.Shore), layout.Max, origin.y, null);
+			}
+			if (problem != null)
+			{
+				return(problem);
+			}
+			problem = StairsProblem(layout, origin, turn, out int stairs);
 			if (problem != null)
 			{
 				return(problem);
@@ -205,7 +215,7 @@ namespace VikingVillages
 			}
 			Vector3 size = layout.Max - layout.Min;
 			CalmWater.Add(origin + turn * ((layout.Min + layout.Max) / 2f), turn * Vector3.right, new Vector2(size.x / 2f + BoatRoom, size.z / 2f + BoatRoom));
-			string message = "Built " + (alone ?? "the test harbor") + " at " + Coords.Of(origin) + " from " + built + " pieces, its decks " + DeckAbove.ToString("F0") + " meters over the water, the waves around it kept to " + (CalmWater.WaveShare * 100f).ToString("F0") + "% and the seabed raised up to " + raised.ToString("F1") + " meters under its pillars" + boats;
+			string message = "Built " + (alone ?? "the test harbor") + " at " + Coords.Of(origin) + " from " + built + " pieces, its decks " + DeckAbove.ToString("F0") + " meters over the water, the waves around it kept to " + (CalmWater.WaveShare * 100f).ToString("F0") + "% and the seabed raised up to " + raised.ToString("F1") + " meters under its pillars" + ((stairs > 0) ? ", with " + stairs + " more stairs down into the ground" : "") + boats;
 			if (missing.Count > 0)
 			{
 				List<string> left = new List<string>();
@@ -271,6 +281,58 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Carries the layout's stairs on down into the ground (see HarborStairs), checking that nothing built is in the
+		/// way
+		/// </summary>
+		/// <param name="layout">The layout, the stairs added to it</param>
+		/// <param name="origin">Where the layout stands</param>
+		/// <param name="turn">How it's turned</param>
+		/// <param name="stairs">How many stairs were added</param>
+		/// <returns>What's wrong, or null when nothing is</returns>
+		private static string StairsProblem(HarborTryLayout layout, Vector3 origin, Quaternion turn, out int stairs)
+		{
+			Vector3? stopped = layout.CarryStairsOn((Vector3 spot) => GroundAt(origin + turn * spot, out float height) ? height - origin.y : (float?)null, out List<VillageBlueprints.Part> added);
+			stairs = added.Count / 2;
+			if (stopped != null)
+			{
+				Vector3 point = origin + turn * stopped.Value;
+				return(GroundAt(point, out _) ? "The stairs don't reach the ground within " + HarborStairs.Reach.ToString("F0") + " meters, at " + Coords.Of(point) + " - stand on the shore, facing the water" : NotLoaded(point));
+			}
+			Vector3 half = new Vector3(HarborStairs.HalfWidth, 0f, HarborStairs.HalfWidth);
+			foreach (VillageBlueprints.Part part in added.FindAll(HarborTryLayout.IsPillar))
+			{
+				string problem = BuiltProblem(origin, turn, part.Position - half, part.Position + half);
+				if (problem != null)
+				{
+					return(problem);
+				}
+			}
+			return(null);
+		}
+
+		/// <summary>
+		/// Finds the ground's height
+		/// </summary>
+		/// <param name="point">The spot</param>
+		/// <param name="height">The height there</param>
+		/// <returns>False when the ground there hasn't loaded</returns>
+		private static bool GroundAt(Vector3 point, out float height)
+		{
+			height = 0f;
+			return(ZoneSystem.instance.IsZoneLoaded(point) && Heightmap.GetHeight(point, out height));
+		}
+
+		/// <summary>
+		/// Words the problem of ground that hasn't loaded
+		/// </summary>
+		/// <param name="point">Where</param>
+		/// <returns>The problem</returns>
+		private static string NotLoaded(Vector3 point)
+		{
+			return("The ground at " + Coords.Of(point) + " hasn't loaded yet - try again in a moment");
+		}
+
+		/// <summary>
 		/// Checks that the ground under part of the layout has loaded and is low enough
 		/// </summary>
 		/// <param name="origin">Where the layout stands</param>
@@ -278,7 +340,8 @@ namespace VikingVillages
 		/// <param name="min">The part's low corner in the layout</param>
 		/// <param name="max">Its high corner</param>
 		/// <param name="highest">How high the ground can be</param>
-		/// <param name="needs">Who needs the water, for the start of the problem</param>
+		/// <param name="needs">Who needs the water, for the start of the problem, or null for a part that can stand on
+		/// land under the deck's height</param>
 		/// <returns>What's wrong, or null when nothing is</returns>
 		private static string GroundProblem(Vector3 origin, Quaternion turn, Vector3 min, Vector3 max, float highest, string needs)
 		{
@@ -287,9 +350,13 @@ namespace VikingVillages
 				for (float z = min.z; z < max.z + CheckStep; z += CheckStep)
 				{
 					Vector3 point = origin + turn * new Vector3(Mathf.Min(x, max.x), 0f, Mathf.Min(z, max.z));
-					if (!ZoneSystem.instance.IsZoneLoaded(point) || !Heightmap.GetHeight(point, out float height))
+					if (!GroundAt(point, out float height))
 					{
-						return("The ground at " + Coords.Of(point) + " hasn't loaded yet - try again in a moment");
+						return(NotLoaded(point));
+					}
+					if (height >= highest && needs == null)
+					{
+						return("The shore is higher than the deck at " + Coords.Of(point) + " - face the water from lower ground");
 					}
 					if (height >= highest)
 					{

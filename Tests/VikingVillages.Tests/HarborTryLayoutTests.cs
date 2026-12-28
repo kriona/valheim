@@ -338,14 +338,15 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
-		/// Checks that a Base can go edge to edge with one already built, and not a meter into it or on top of it,
-		/// whichever way both are turned
+		/// Checks that a Base can go half a meter from one already built, and not edge to edge, where their corner poles
+		/// would stand in the same spots, a meter into it or on top of it, whichever way both are turned
 		/// </summary>
 		/// <param name="apart">How far apart their middles are, in meters</param>
 		/// <param name="blocked">Whether the one built is in the way</param>
 		[Theory]
 		[InlineData(28f, false)]
-		[InlineData(18f, false)]
+		[InlineData(18.5f, false)]
+		[InlineData(18f, true)]
 		[InlineData(17f, true)]
 		[InlineData(9f, true)]
 		[InlineData(0f, true)]

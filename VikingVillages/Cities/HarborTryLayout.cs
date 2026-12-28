@@ -24,11 +24,11 @@ namespace VikingVillages
 		/// </summary>
 		private const string PillarPrefab = "blackmarble_column_3";
 		private const string PillarCopy = "DvergrMarbleColumnTall";
-		private const float HalfPillar = 4f;
+		internal const float HalfPillar = 4f;
 
 		/// <summary>
-		/// How far around the middles of a layout's outer pieces nothing else's middle can be, in meters - less than
-		/// between two decks standing edge to edge
+		/// How far around the middles of a layout's outer pieces nothing else's middle can be, in meters - half as thick as
+		/// a large pole, so the poles at two buildings' corners never stand in the same spot
 		/// </summary>
 		private const float Clearance = 0.4f;
 
@@ -61,6 +61,12 @@ namespace VikingVillages
 		/// </summary>
 		public Vector3 Min = new Vector3(float.MaxValue, float.MaxValue, float.MaxValue);
 		public Vector3 Max = new Vector3(float.MinValue, float.MinValue, float.MinValue);
+
+		/// <summary>
+		/// How far along z the deck reaches in a building with stairs down to land (see HarborStairs), what's past it
+		/// standing on the shore - or float.MaxValue when the whole layout stands in the water
+		/// </summary>
+		public float Shore = float.MaxValue;
 
 		/// <summary>
 		/// Lays out two buildings with the bridge between them - joining the first place each marks for one, or the middle
@@ -105,7 +111,8 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Lays out one building with the start of a bridge at each place it marks for one
+		/// Lays out one building with the start of a bridge at each place it marks for one, turned so any stairs down to
+		/// land come down along z
 		/// </summary>
 		/// <param name="building">The pieces of the building, as its blueprint has them</param>
 		/// <param name="tile">The pieces of a tile of the bridge</param>
@@ -121,13 +128,66 @@ namespace VikingVillages
 			}
 			HarborTryLayout layout = new HarborTryLayout();
 			Vector3 corner = new Vector3(deck.Low.x, deck.Top, deck.Low.z);
-			List<VillageBlueprints.Part> placed = layout.Add(deck.Parts, corner, Quaternion.identity, Vector3.zero);
+			List<HarborStairs> stairs = HarborStairs.Find(deck.Parts);
+			Quaternion turn = ((stairs.Count > 0) ? Turn(stairs[0].Outward, Vector3.forward) : Quaternion.identity);
+			List<VillageBlueprints.Part> placed = layout.Add(deck.Parts, corner, turn, Vector3.zero);
+			if (stairs.Count > 0)
+			{
+				layout.Shore = HarborDeck.Edge(placed, Vector3.forward, 0f);
+			}
 			foreach (HarborDeck.Joint joint in deck.Joints)
 			{
-				layout.AddBridge(tileDeck, new HarborDeck.Joint { Spot = joint.Spot - corner, Outward = joint.Outward }, StartTiles);
+				layout.AddBridge(tileDeck, new HarborDeck.Joint { Spot = turn * (joint.Spot - corner), Outward = turn * joint.Outward }, StartTiles);
 			}
 			layout.TakeBoats(placed, isBoat);
 			return(layout);
+		}
+
+		/// <summary>
+		/// Carries the layout's stairs on down into the ground, each on its pillar (see HarborStairs). The box of Min and
+		/// Max stays as it is
+		/// </summary>
+		/// <param name="ground">Gives the ground's height at a spot in the layout, or null where it isn't known</param>
+		/// <param name="added">The stairs and pillars added to the layout</param>
+		/// <returns>Null once the ground covers them all, or the spot where one had to stop before it did, with nothing
+		/// added to the layout</returns>
+		internal Vector3? CarryStairsOn(System.Func<Vector3, float?> ground, out List<VillageBlueprints.Part> added)
+		{
+			added = new List<VillageBlueprints.Part>();
+			foreach (HarborStairs stairs in HarborStairs.Find(Parts))
+			{
+				Vector3? stopped = stairs.CarryOn(ground, added);
+				if (stopped != null)
+				{
+					return(stopped);
+				}
+			}
+			Parts.AddRange(added);
+			foreach (VillageBlueprints.Part pillar in added.FindAll(IsPillar))
+			{
+				Feet.Add(Foot(pillar));
+			}
+			return(null);
+		}
+
+		/// <summary>
+		/// Checks whether a piece is a tall marble pillar, the game's or Dvergr Build Pieces' copy
+		/// </summary>
+		/// <param name="part">The piece</param>
+		/// <returns>True when it is</returns>
+		internal static bool IsPillar(VillageBlueprints.Part part)
+		{
+			return(part.Prefab == PillarPrefab || part.Prefab == PillarCopy);
+		}
+
+		/// <summary>
+		/// Finds the middle of a pillar's foot
+		/// </summary>
+		/// <param name="pillar">The pillar</param>
+		/// <returns>The spot</returns>
+		private static Vector3 Foot(VillageBlueprints.Part pillar)
+		{
+			return(pillar.Position - Vector3.up * HalfPillar);
 		}
 
 		/// <summary>
@@ -215,12 +275,13 @@ namespace VikingVillages
 			foreach (VillageBlueprints.Part part in parts)
 			{
 				Vector3 position = spot + turn * (part.Position - pivot);
-				added.Add(new VillageBlueprints.Part { Prefab = part.Prefab, Position = position, Rotation = turn * part.Rotation, Text = part.Text });
+				VillageBlueprints.Part placed = new VillageBlueprints.Part { Prefab = part.Prefab, Position = position, Rotation = turn * part.Rotation, Text = part.Text };
+				added.Add(placed);
 				Min = Vector3.Min(Min, position);
 				Max = Vector3.Max(Max, position);
-				if (part.Prefab == PillarPrefab || part.Prefab == PillarCopy)
+				if (IsPillar(placed))
 				{
-					Feet.Add(position - Vector3.up * HalfPillar);
+					Feet.Add(Foot(placed));
 				}
 			}
 			Parts.AddRange(added);
