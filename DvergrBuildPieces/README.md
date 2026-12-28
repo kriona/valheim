@@ -36,6 +36,8 @@ Allows Dvergr pieces to be built:
 
 Each wood piece costs as much Yggdrasil wood as its wood piece costs wood and requires a black forge to place. The Dvergr Wood Gate and Dvergr Town Gate also cost 1 copper, for their metal bands, and are as strong as a darkwood gate. Roofs also cost 1 black marble.
 
+Dvergr Wood pieces turn gray when they're worn, by rain and water or by damage.
+
 The Dvergr props cost what they do in More Vanilla Build Prefabs. The chests start empty. The regular chests hold as much as a reinforced chest, the large ones as much as a blackmetal chest, and the crate is a small chest (3x2). You can sit on the chairs and stools, but the bed can't be slept in.
 
 PlanBuild copies the Dvergr pieces like any other piece. Select both halves of a curved wall or beam to copy it.

@@ -341,6 +341,9 @@ namespace DvergrBuildPieces
 					townLook.IconShade = TownIconShade;
 				}
 				PropWoods.Find(darkLook.Colors, ((townLook != null) ? townLook.Colors : darkLook.Colors));
+				// The props and spiral staircases are drawn in the game's material, and the rest in the planks made from it
+				WornWood.Add(darkLook.Game);
+				WornWood.Add(darkLook.Planks);
 				DvergrSkin.Plank = new PlankMapping.Area
 				{
 					U0 = FloorPlankU0 / kept,
@@ -366,6 +369,10 @@ namespace DvergrBuildPieces
 					if (kind.Prefab != null)
 					{
 						built++;
+						if (WornWood.IsShownOn(kind))
+						{
+							WornWood.Show(kind.Prefab, null);
+						}
 					}
 				}
 			}
@@ -1452,6 +1459,10 @@ namespace DvergrBuildPieces
 			Material material = (kind.Wood ? null : LookOf(kind).Planks);
 			DvergrSkin skin = gameObject.AddComponent<DvergrSkin>();
 			skin.Dress(material, kind.Hexagonal, kind.ShipLadder, kind.Weathered, kind.SpiralBase, curve, kind.FloorSide, kind.FloorTurned, GateBands.MetalsOf(kind), TownShapeOf(kind), RoofShapes.Of(kind.Source), dressed.m_name, cost);
+			if (WornWood.IsShownOn(kind))
+			{
+				skin.ShowWorn();
+			}
 			GameObject source = ZNetScene.instance.GetPrefab(kind.SourceHash);
 			WearNTear sourceWear = ((source != null) ? source.GetComponent<WearNTear>() : null);
 			if (sourceWear != null)

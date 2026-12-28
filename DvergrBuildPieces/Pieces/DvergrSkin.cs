@@ -180,6 +180,16 @@ namespace DvergrBuildPieces
 		}
 
 		/// <summary>
+		/// Weathers the wood of the dressed piece's worn and broken looks (see WornWood)
+		/// </summary>
+		public void ShowWorn()
+		{
+			// What shaping the piece changed is put back first (see Undress), so this goes with it, or putting this back
+			// after would leave the shaped parts in the Dvergr wood
+			WornWood.Show(gameObject, ((curveChanges != null) ? curveChanges.Swapped : swapped));
+		}
+
+		/// <summary>
 		/// Gives the piece its own hit points and support strength
 		/// </summary>
 		/// <remarks>

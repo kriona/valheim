@@ -161,6 +161,10 @@ namespace DvergrBuildPieces
 			{
 				DvergrSkin.Recolor(gameObject, wood, null, detail);
 			}
+			if (WornWood.IsShownOn(kind))
+			{
+				WornWood.Show(gameObject, detail);
+			}
 			SpiralMetal.FillProp(gameObject, kind.Source, detail);
 			FarDetail.Keep(gameObject, detail, kind.Prop.ShownFar);
 			PieceDepth.Reshaped(gameObject);

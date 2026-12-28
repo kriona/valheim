@@ -148,5 +148,42 @@ namespace DvergrBuildPieces.Tests
 			Assert.Equal(new Color32(50, 50, 50, 0), pixels[0]);
 			Assert.Equal(new Color32(100, 100, 100, 74), pixels[1]);
 		}
+
+		/// <summary>
+		/// Checks that weathered wood is grayer and a little brighter, with its grain and see-through kept and nothing
+		/// brightened past white
+		/// </summary>
+		[Fact]
+		public void WeatheringGraysTheWood()
+		{
+			Color32[] pixels = { new Color32(80, 70, 40, 255), new Color32(40, 30, 20, 90), new Color32(250, 250, 250, 255) };
+			PlankMaterial.Gray(pixels);
+			Assert.Equal(new Color32(88, 83, 68, 255), pixels[0]);
+			Assert.Equal(new Color32(44, 39, 34, 90), pixels[1]);
+			Assert.Equal(new Color32(255, 255, 255, 255), pixels[2]);
+		}
+
+		/// <summary>
+		/// Checks which pieces turn gray as they wear - those in the dark wood, but not the tan ones, those in the game's
+		/// wood or the furniture, which has its own worn paint
+		/// </summary>
+		/// <param name="prefab">The piece's prefab name</param>
+		/// <param name="gray">Whether it turns gray</param>
+		[Theory]
+		[InlineData("DvergrWoodBeam", true)]
+		[InlineData("DvergrWoodWallCurvedInside", true)]
+		[InlineData("DvergrWoodStairs", true)]
+		[InlineData("DvergrWoodSpiralStairsLeft", true)]
+		[InlineData("DvergrWoodSpiralStairsRight", true)]
+		[InlineData("DvergrTownBeam", false)]
+		[InlineData("DvergrTownStairs", false)]
+		[InlineData("DvergrWoodBeamLarge", false)]
+		[InlineData("CurvedWoodBeam", false)]
+		[InlineData("DvergrWoodChair", false)]
+		public void DarkWoodTurnsGray(string prefab, bool gray)
+		{
+			DvergrPieces.Kind kind = System.Linq.Enumerable.Single(DvergrPieces.Kinds, (DvergrPieces.Kind other) => other.PrefabName == prefab);
+			Assert.Equal(gray, WornWood.IsShownOn(kind));
+		}
 	}
 }

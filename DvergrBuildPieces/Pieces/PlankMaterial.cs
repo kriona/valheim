@@ -20,6 +20,15 @@ namespace DvergrBuildPieces
 		internal const byte SolidAlpha = 128;
 
 		/// <summary>
+		/// How much of its color weathered wood keeps, how many times as bright it is and as deep its bumps are, and how
+		/// glossy it is at most (see Weathered)
+		/// </summary>
+		private const float WeatheredColor = 0.45f;
+		private const float WeatheredBrightness = 1.1f;
+		private const float WeatheredBumps = 1.5f;
+		private const float WeatheredGloss = 0.1f;
+
+		/// <summary>
 		/// Makes the pieces' material from the floor's
 		/// </summary>
 		/// <param name="floor">The floor's material</param>
@@ -107,6 +116,61 @@ namespace DvergrBuildPieces
 			Color32[] pixels = ReadPixels(source, source.width, source.height, false);
 			TintTo(pixels, source.width, source.height, wood, other, color);
 			return(Retextured(game, source, pixels, name));
+		}
+
+		/// <summary>
+		/// Makes a weathered copy of a wood material - grayer (see Gray), rougher and duller, the way the game's worn dark
+		/// wood differs from its new one
+		/// </summary>
+		/// <param name="wood">The material</param>
+		/// <returns>The copy, or the material itself without a screen to draw on, like on a dedicated server</returns>
+		public static Material Weathered(Material wood)
+		{
+			Texture source = wood.mainTexture;
+			if (source == null || SystemInfo.graphicsDeviceType == GraphicsDeviceType.Null)
+			{
+				return(wood);
+			}
+			Color32[] pixels = ReadPixels(source, source.width, source.height, false);
+			Gray(pixels);
+			Material material = Retextured(wood, source, pixels, wood.name + "_weathered");
+			if (material.HasProperty("_BumpScale"))
+			{
+				material.SetFloat("_BumpScale", material.GetFloat("_BumpScale") * WeatheredBumps);
+			}
+			if (material.HasProperty("_Glossiness"))
+			{
+				material.SetFloat("_Glossiness", Mathf.Min(material.GetFloat("_Glossiness"), WeatheredGloss));
+			}
+			return(material);
+		}
+
+		/// <summary>
+		/// Grays a wood's colors and brightens them a little, keeping its grain and see-through
+		/// </summary>
+		/// <param name="pixels">The wood's pixels, changed in place</param>
+		internal static void Gray(Color32[] pixels)
+		{
+			for (int i = 0; i < pixels.Length; i++)
+			{
+				Color32 pixel = pixels[i];
+				float top = Mathf.Max(pixel.r, Mathf.Max(pixel.g, pixel.b));
+				pixel.r = Grayed(pixel.r, top);
+				pixel.g = Grayed(pixel.g, top);
+				pixel.b = Grayed(pixel.b, top);
+				pixels[i] = pixel;
+			}
+		}
+
+		/// <summary>
+		/// Grays one channel of a pixel (see Gray)
+		/// </summary>
+		/// <param name="channel">The channel</param>
+		/// <param name="top">The pixel's brightest channel</param>
+		/// <returns>The channel, closer to the brightest and brightened</returns>
+		private static byte Grayed(byte channel, float top)
+		{
+			return((byte)Mathf.Clamp(Mathf.RoundToInt((top - ((top - channel) * WeatheredColor)) * WeatheredBrightness), 0, 255));
 		}
 
 		/// <summary>
