@@ -277,13 +277,13 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// The ZDOs around a point FindCircle looks through, kept from one look to the next since there are tens of
+		/// The ZDOs around a point FindAnchor looks through, kept from one look to the next since there are tens of
 		/// thousands around a city
 		/// </summary>
 		private static readonly List<ZDO> circleNear = new List<ZDO>();
 
 		/// <summary>
-		/// Finds the village a point is in, from the middles and radii noted on the generators around it
+		/// Finds the circle of the village a point is in (see FindAnchor)
 		/// </summary>
 		/// <param name="point">The point</param>
 		/// <param name="middle">Set to the village's middle</param>
@@ -291,9 +291,22 @@ namespace VikingVillages
 		/// <returns>False when it's in no village</returns>
 		public static bool FindCircle(Vector3 point, out Vector3 middle, out float radius)
 		{
+			return(FindAnchor(point, out middle, out radius) != null);
+		}
+
+		/// <summary>
+		/// Finds the village a point is in, from the middles and radii noted on the generators around it
+		/// </summary>
+		/// <param name="point">The point</param>
+		/// <param name="middle">Set to the village's middle</param>
+		/// <param name="radius">Set to its radius</param>
+		/// <returns>The ZDO of its generator or anchor, or null when it's in no village</returns>
+		public static ZDO FindAnchor(Vector3 point, out Vector3 middle, out float radius)
+		{
 			List<ZDO> zdos = circleNear;
 			zdos.Clear();
 			VillageRespawn.ZdosNear(point, FindReach, zdos);
+			List<ZDO> anchors = new List<ZDO>();
 			List<KeyValuePair<Vector3, float>> circles = new List<KeyValuePair<Vector3, float>>();
 			foreach (ZDO zdo in zdos)
 			{
@@ -305,6 +318,7 @@ namespace VikingVillages
 				float reach = zdo.GetFloat(RadiusKey, 0f);
 				if (reach > 0f)
 				{
+					anchors.Add(zdo);
 					circles.Add(new KeyValuePair<Vector3, float>(zdo.GetVec3(MiddleKey, zdo.GetPosition()), reach));
 				}
 			}
@@ -312,7 +326,7 @@ namespace VikingVillages
 			int picked = PickCircle(circles, point);
 			middle = ((picked >= 0) ? circles[picked].Key : Vector3.zero);
 			radius = ((picked >= 0) ? circles[picked].Value : 0f);
-			return(picked >= 0);
+			return((picked >= 0) ? anchors[picked] : null);
 		}
 
 		/// <summary>

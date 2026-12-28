@@ -195,6 +195,18 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Works out a village's biome (see VillageBiome) from its generator or anchor, for a server that hasn't loaded
+		/// the village
+		/// </summary>
+		/// <param name="anchor">The ZDO of its generator or anchor</param>
+		/// <returns>The index, from 0 for the Meadows</returns>
+		public static int BiomeOf(ZDO anchor)
+		{
+			CityKind city = CityKind.BaseOf(anchor);
+			return((city == CityKind.Harbor) ? city.Biome : BiomeAt(anchor.GetPosition()));
+		}
+
+		/// <summary>
 		/// Works out the level of the cauldron a village of a biome cooks with - 1 in the Black Forest, and one more for
 		/// each of its extensions after that
 		/// </summary>

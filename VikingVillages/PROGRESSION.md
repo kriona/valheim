@@ -549,6 +549,7 @@ What a village of each biome is built and stocked with. Every village has a work
 - Stranded with no axe and less wood than a stone axe takes, stocks its chests with the wood lying about, going foraging for wood among the Meadows' branches only when there's none - a village of any harder biome always forages for it, among its own biome's branches when they lie there and otherwise among an easier biome's
 - Goes foraging for flint in the Meadows when its goal needs some and there's none left around it, as a village of any harder biome does
 - 10% chance a day of a traveling Viking, and 10% of a wandering trader (see [Events](#events))
+- Raided by Eikthyr's boars and necks (see [Raids](#raids))
 
 ### Black Forest Village
 
@@ -566,6 +567,7 @@ What a village of each biome is built and stocked with. Every village has a work
 - A karve by the water, at a dock of wood floors and core wood poles
 - Stranded with no axe and less wood than a stone axe takes, forages for wood among the Black Forest's branches
 - 10% chance a day of a traveling Viking, and 10% of a wandering trader (see [Events](#events))
+- Raided by the Elder's greydwarfs and by trolls (see [Raids](#raids))
 
 ### Swamp Village
 
@@ -587,6 +589,7 @@ What a village of each biome is built and stocked with. Every village has a work
 - No beehives, as bees don't live in the Swamp
 - A karve by the water, at a dock of wood floors and core wood poles
 - 10% chance a day of a traveling Viking, and 10% of a wandering trader (see [Events](#events))
+- Raided by Bonemass's draugr and skeletons, trolls, blobs, ghosts, skeletons, surtlings, bats and the first of Hildir's bosses (see [Raids](#raids))
 
 ### Mountains Village
 
@@ -608,6 +611,7 @@ What a village of each biome is built and stocked with. Every village has a work
 - No beehives, as bees don't live in the Mountains
 - No boat and no dock
 - 10% chance a day of a traveling Viking, and 10% of a wandering trader (see [Events](#events))
+- Raided by Moder's drakes, bats, ghosts, skeletons, wolves and the first two of Hildir's bosses (see [Raids](#raids))
 
 ### Plains Village
 
@@ -629,6 +633,7 @@ What a village of each biome is built and stocked with. Every village has a work
 - A longship by the water, at a dock of wood floors and darkwood poles, whose tar it gathers at the tar pits
 - Stranded with no axe and less wood than a stone axe takes, forages for wood among the branches of the Meadows or the Black Forest, whichever its Vikings reach first, as none lie in the Plains
 - 10% chance a day of a traveling Viking, and 10% of a wandering trader (see [Events](#events))
+- Raided by fulings, trolls, blobs, ghosts, skeletons, surtlings, wolves, bats and any of Hildir's bosses (see [Raids](#raids))
 
 ### Mistlands Village
 
@@ -651,6 +656,7 @@ What a village of each biome is built and stocked with. Every village has a work
 - A longship by the water, at a dock of wood floors and darkwood poles, whose tar it gathers at the Plains' tar pits
 - Stranded with no axe and less wood than a stone axe takes, forages for wood among the branches of the Meadows or the Black Forest, whichever its Vikings reach first, as none lie in the Mistlands
 - 10% chance a day of a wandering trader, and 10% of a Dvergr envoy (see [Events](#events))
+- Raided by gjalls, seekers, skeletons, bats and any of Hildir's bosses (see [Raids](#raids))
 
 ### Ashlands Village
 
@@ -675,6 +681,7 @@ What a village of each biome is built and stocked with. Every village has a work
 - A drakkar by the water, at a dock of ashwood floors and ashwood poles
 - Stranded with no axe and less wood than a stone axe takes, forages for wood among the branches of the Meadows or the Black Forest, whichever its Vikings reach first, as none lie in the Ashlands
 - 10% chance a day of a wandering trader, and 10% of a Dvergr envoy (see [Events](#events))
+- Raided by the Charred, with or without their spawners, bats and any of Hildir's bosses (see [Raids](#raids))
 
 ### Deep North Village
 
@@ -698,6 +705,7 @@ What a village of each biome is built and stocked with. Every village has a work
 - A drakkar by the water, at a dock of wood floors and timberwood poles
 - Stranded with no axe and less wood than a stone axe takes, forages for wood among the branches of the Meadows or the Black Forest, whichever its Vikings reach first, as none lie in the Deep North
 - 10% chance a day of a wandering trader (see [Events](#events))
+- Raided by the jotnar, the Elaking, bats and any of Hildir's bosses (see [Raids](#raids))
 
 ## Village Features
 
@@ -915,6 +923,21 @@ A wandering trader's party, to a village or a city, by the road or through a por
 | Mistlands | 50% | 50%, on its own roll | 350, the Mistlands' |
 | Ashlands | 50% | 50%, on its own roll | 1,000, the Ashlands' |
 | Deep North | None | None | |
+
+### Raids
+
+The raids that can always come for a player in a village or city by its biome, whatever the player's own progress (see [Raids](LOGIC.md#raids) in LOGIC.md). The names are the ones the game's `event` command takes.
+
+| Biome | Raids |
+| --- | --- |
+| Meadows | `army_eikthyr` |
+| Black Forest | `army_theelder`, `foresttrolls` |
+| Swamp | `army_bonemass`, `foresttrolls`, `blobs`, `ghosts`, `skeletons`, `surtlings`, `bats`, `hildirboss1` |
+| Mountains | `army_moder`, `bats`, `ghosts`, `skeletons`, `wolves`, `hildirboss1`, `hildirboss2` |
+| Plains | `army_goblin`, `foresttrolls`, `blobs`, `ghosts`, `skeletons`, `surtlings`, `wolves`, `bats`, `hildirboss1`, `hildirboss2`, `hildirboss3` |
+| Mistlands | `army_gjall`, `army_seekers`, `skeletons`, `bats`, `hildirboss1`, `hildirboss2`, `hildirboss3` |
+| Ashlands | `army_charred`, `army_charredspawners`, `bats`, `hildirboss1`, `hildirboss2`, `hildirboss3` |
+| Deep North | `army_jotuns`, `army_elakingar`, `bats`, `hildirboss1`, `hildirboss2`, `hildirboss3` |
 
 ## Quests by Biome
 

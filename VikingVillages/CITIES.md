@@ -662,6 +662,7 @@ Whatever their profession - still kept to PC or NPC Vikings as today:
 
 ### Raids
 
+- ✅The raids of the city's biome can come for a player in it, whatever the player's own progress (see [Raids](LOGIC.md#raids) in LOGIC.md)
 - ✅A raid that reaches any of a city's ground grows to cover all of it, walls, moat and farms. You're in the raid anywhere in the city, and the map's circle shows it. Villages near the city are caught in it only as far as it reached before it grew (see [Raids](LOGIC.md#raids) in LOGIC.md)
 - ✅All Vikings outside the city drop their work and run inside. The gate guards close every gate but the one nearest each Viking still outside, and that one once they're in (see [Gates](LOGIC.md#gates) in LOGIC.md). The PC Vikings shout, and every Viking wakes up
 - No monster spawns inside the walls
