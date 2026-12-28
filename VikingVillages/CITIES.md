@@ -29,7 +29,7 @@ This file stays for good as the summary of cities. As each part is built, its de
 
 Each project ends with something that runs in game and can be tested, and each builds on the ones before it. Dialog for a project's features is written with that project rather than saved for the end.
 
-1. ✅**City generation** ([Cities](LOGIC.md#cities) and [Boats](LOGIC.md#boats) in LOGIC.md) - the city location, a new one of the mod's own on Plains ground, the flattened site left grass and cleared of trees and pickables, trees grown at the blueprints' tree markers, the plot grid built from your blueprints (corners first, doors facing a road), stone roads, stone paths to each door and down to a dock, walls with 4 towers, moat, gates and drawbridge, the 2 farms outside with their fields, pens, windmills, farmhouse, carts and signposts, the portal hub with its 4 new villages and their portals' signs, the city's name and color scheme (banners, capes, Light Color on wards and portals, Light Color bundled), starting chest contents, and "(Townsfolk)". The 63 Vikings move in running today's village AI, and a test run measures what 63 Vikings cost before anything else goes on top
+1. ✅**City generation** ([Cities](LOGIC.md#cities) and [Boats](LOGIC.md#boats) in LOGIC.md) - the city location, a new one of the mod's own on Plains ground, the flattened site left grass and cleared of trees and pickables, trees grown at the blueprints' tree markers, the plot grid built from your blueprints (corners first, doors facing a road), stone roads, stone paths to each door and down to a dock, walls with 4 towers, moat, gates and drawbridge, the 2 farms outside with their fields, pens, windmills, farmhouse, carts and signposts, the portal hub with its 4 new villages and their portals' signs, the city's name and color scheme (banners, capes, Light Color on wards and portals, Light Color bundled), starting chest contents, and "(Townsfolk)". The 61 Vikings move in running today's village AI, and a test run measures what 61 Vikings cost before anything else goes on top
 2. ✅**Professions and schedules** ([The People](LOGIC.md#the-people) in LOGIC.md, [Mind the Shop](JOBS.md#mind-the-shop), [Wake Up](JOBS.md#wake-up) and [Wait at the Gate](JOBS.md#wait-at-the-gate) in JOBS.md) - each Viking's profession, homes and beds (houses, barracks' shared beds, taverns), the schedule clock (wake up, work, free time, tavern, sleep), staying in the city or the city and farm, walking the roads rather than alleys, running when late, free time and Mind the Shop, gathering at the taverns, the wake-up jobs, profession gear (circlets by night, helmets by day and in fights, belts, pockets, capes, harvester clothes, no torches), and the profession audit log. Every profession only idles or does today's jobs for now
 3. ✅**The city's economy** ([Chests](LOGIC.md#chests) and [The People](LOGIC.md#the-people) in LOGIC.md, [Brew](JOBS.md#brew) and [Craft Better Gear](JOBS.md#craft-better-gear) in JOBS.md, [How a Quest Is Picked](QUESTS.md#how-a-quest-is-picked) in QUESTS.md) - each profession's work: fields on a 4-day rotation, the Baker, Chef, Brewer (fermenters on a 2-day rotation), Hunters, Woodcutters, Foragers, Farm Guards, Maintenance Worker, Smith (crafting new gear for the others), Weaver and Tavernkeepers, deliveries to the barracks, taverns and houses, the designated chests and "1 chest" stock targets, the food rules (eat at 60% worn off), a PC Viking taking up a needed profession for a day with nothing else to do, Adventurers hunting or farming in place of quests that aren't critical when food is very low, the Maintenance Worker sorting the chests, NPC Vikings putting the PC Vikings' food first, Farmers working late to finish their plots, keeping warm (lox capes, from lox hunts for the pelts), and the debug hover showing what each chest is for
 4. ✅**Quests through portals** ([Coming Home](QUESTS.md#coming-home) and [Selling a City's Excess](QUESTS.md#selling-a-citys-excess) in QUESTS.md) - every village's quests leaving and coming home through a portal inside its borders (the city's portal hub, an Ashlands or Deep North village's portal home, or one you built), several quests at once, Adventurer and Merchant quests, the treasury, swapping linen capes for lox capes, the Jarl's trip for pockets, and selling the excess
@@ -201,13 +201,13 @@ What the design takes for granted unless you say otherwise:
 
 ## Population
 
-The city has 63 Vikings, as many as its professions take.
+The city has 61 Vikings, as many as its professions take.
 
 | Profession | Kind | How many | Home |
 | --- | --- | --- | --- |
 | Jarl | PC or NPC, 50% each | 1 | Jarl's house, married |
 | Watch | PC | 24, 6 to a shift | Barracks |
-| Hunter | PC | 12 | Barracks, or a spouse's house |
+| Hunter | PC | 10 | Barracks, or a spouse's house |
 | Adventurer | PC | 7 | Barracks last, else a tavern, or a spouse's house |
 | Woodcutter | PC | 1 | Barracks |
 | Farm Guard | PC | 2 | Barracks, or a spouse's house |
@@ -218,7 +218,7 @@ The city has 63 Vikings, as many as its professions take.
 | Tavernkeeper | NPC | 2, 1 to each tavern | Their tavern |
 | Baker, Brewer, Chef, Merchant, Smith, Weaver | NPC | 1 each | Their shop's house, married |
 
-That's 47 PC Vikings, 15 NPC Vikings and the Jarl. The Jarl a city starts with always has a surname (a leader's byname).
+That's 45 PC Vikings, 15 NPC Vikings and the Jarl. The Jarl a city starts with always has a surname (a leader's byname).
 
 ## Homes and Beds
 
@@ -234,17 +234,17 @@ That's 47 PC Vikings, 15 NPC Vikings and the Jarl. The Jarl a city starts with a
 
 ### How Many Barracks Beds
 
-At most, 35 PC Vikings sleep in the barracks at once:
+At most, 33 PC Vikings sleep in the barracks at once:
 
 | Hours | Asleep in the barracks |
 | --- | --- |
-| 22:00-23:30 | Morning watch 6 + Day watch 6 + the other 23 PC Vikings = 35 |
-| 23:30-0:00 | Day watch 6 + the other 23 = 29 |
-| 0:00-5:00 | Day watch 6 + Afternoon watch 6 + the other 23 = 35 |
+| 22:00-23:30 | Morning watch 6 + Day watch 6 + the other 21 PC Vikings = 33 |
+| 23:30-0:00 | Day watch 6 + the other 21 = 27 |
+| 0:00-5:00 | Day watch 6 + Afternoon watch 6 + the other 21 = 33 |
 | 9:30-15:30 | Night watch 6 |
 | 15:30-17:30 | Night watch 6 + Morning watch 6 = 12 |
 
-The other 23 are the Hunters, Adventurers, the Woodcutter, the Farm Guards and the PC Forager. Each PC Viking married into a house is one fewer, up to 7, and each Adventurer away on a quest one fewer. The barracks has 36 beds, so it fits everyone.
+The other 21 are the Hunters, Adventurers, the Woodcutter, the Farm Guards and the PC Forager. Each PC Viking married into a house is one fewer, up to 7, and each Adventurer away on a quest one fewer. The barracks has 36 beds, so it fits everyone.
 
 ### How Many Tavern Beds
 
@@ -314,7 +314,7 @@ Unless the profession says otherwise:
 
 City Vikings do different jobs from village Vikings. Each Viking has a profession, which decides their jobs and schedule. The beds, stations and chests they use are listed by building in [Buildings](#buildings).
 
-✅Other mods can add professions (see [MODDING.md](MODDING.md#professions)). A new city has their Vikings on top of its 63. They live in a tavern or the barracks, and spend their work time in their profession's building.
+✅Other mods can add professions (see [MODDING.md](MODDING.md#professions)). A new city has their Vikings on top of its 61. They live in a tavern or the barracks, and spend their work time in their profession's building.
 
 ### Jarl
 
@@ -950,7 +950,7 @@ In debug mode, pointing at one of the city's chests shows what it's for - the it
   - Chests:
     - `Chest: Cloudberries` - 1 chest of cloudberries, from the Foragers - starts with 2 stacks
     - `Chest: Barley Flour` - 1 chest of barley flour (from barley) - starts with 2 stacks
-    - ✅`Chest: Feasts` - 1 black metal chest (32 slots) with up to 29 Plains feasts, 20 lox meat pies and 100 spice - starts with 16 feasts, 3 days of them
+    - ✅`Chest: Feasts` - 1 black metal chest (32 slots) with up to 29 Plains feasts, 20 lox meat pies and 100 spice - starts with 15 feasts, 3 days of them
     - `Chest: Bread` - 1 black metal chest (32 slots) of bread (barley flour) - starts with 3 days of it for the Vikings outside the barracks
     - `Chest: Wood` - 1 chest with up to 200 wood, and 10 stacks each of the bread dough and unbaked lox meat pies waiting for the ovens - starts with 50 wood
     - `Chest: Misc` - 1 chest for misc: 2 Celebratory Caps, 2 Tankards, delivered food, and 2 Serving Trays - starts with 1 spare, beside the Baker's own

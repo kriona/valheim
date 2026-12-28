@@ -1076,7 +1076,7 @@ They make only what a PC Viking would take up, never a second piece of a kind wh
 
 A piece of theirs below its top quality, lowest quality first, whose station is upgraded far enough for the next quality, with everything that quality takes in the chests besides what the village's goal needs - unless the upgrade is the goal - they take to the station and raise one quality, at full durability. One Viking at a time.
 
-In a [city](CITIES.md), 1 for every 25 Vikings upgrades at a time, so 3 in a city of 63. They leave alone what other Vikings are already crafting or upgrading with. They also keep 20 iron, 20 black metal, 20 needles, 10 bronze and 5 linen thread in the chests for tools and arrows, unless the upgrade is the goal.
+In a [city](CITIES.md), 1 for every 25 Vikings upgrades at a time, so 3 in a city of 61. They leave alone what other Vikings are already crafting or upgrading with. They also keep 20 iron, 20 black metal, 20 needles, 10 bronze and 5 linen thread in the chests for tools and arrows, unless the upgrade is the goal.
 
 The Watch upgrade in their free time, never on watch, and start none in the last 2.5 hours before a watch.
 

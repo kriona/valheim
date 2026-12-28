@@ -17,10 +17,10 @@ namespace VikingVillages.Tests
 		[Fact]
 		public void CountsEachCitysVikings()
 		{
-			Assert.Equal(63, CityKind.Plains.Population);
+			Assert.Equal(61, CityKind.Plains.Population);
 			Assert.Equal(CityKind.PlainsNPCs, CityKind.Plains.NPCs);
 			Assert.Equal(6, CityKind.Plains.PerShift);
-			Assert.Equal(49, CityKind.Plains.SharedSleepers);
+			Assert.Equal(47, CityKind.Plains.SharedSleepers);
 			Assert.Equal(37, CityKind.Harbor.Population);
 			Assert.Equal(9, CityKind.Harbor.NPCs);
 			Assert.Equal(3, CityKind.Harbor.PerShift);

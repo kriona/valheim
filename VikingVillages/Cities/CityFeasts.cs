@@ -31,10 +31,10 @@ namespace VikingVillages
 		internal const int PiesKept = 20;
 
 		/// <summary>
-		/// How many feasts a new city's Bakery starts with, beside the ones set out - 3 days of them for the 52 vikings
+		/// How many feasts a new city's Bakery starts with, beside the ones set out - 3 days of them for the 50 vikings
 		/// on the PC vikings' diet
 		/// </summary>
-		internal const int StartingFeasts = 16;
+		internal const int StartingFeasts = 15;
 
 		/// <summary>
 		/// How near a spot a feast stands to be the one set out there, in meters

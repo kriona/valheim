@@ -165,7 +165,7 @@ namespace VikingVillages.Tests
 		public void CountsWhoGoesOnEachQuest()
 		{
 			Assert.Equal(1, CityQuests.Staffed(CityKind.Plains, QuestKind.ChopTrees));
-			Assert.Equal(12, CityQuests.Staffed(CityKind.Plains, QuestKind.Hunt));
+			Assert.Equal(10, CityQuests.Staffed(CityKind.Plains, QuestKind.Hunt));
 			Assert.Equal(3, CityQuests.Staffed(CityKind.Plains, QuestKind.Forage));
 			Assert.Equal(7, CityQuests.Staffed(CityKind.Plains, QuestKind.MineSilver));
 		}

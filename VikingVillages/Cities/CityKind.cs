@@ -29,7 +29,7 @@ namespace VikingVillages
 		internal static readonly CityKind Plains = new CityKind(0, "city", ResourceBook.Plains, "Plains", VillageNames.CityNames, new[]
 		{
 			PC(CityProfessions.Profession.Watch, 24),
-			PC(CityProfessions.Profession.Hunter, 12),
+			PC(CityProfessions.Profession.Hunter, 10),
 			PC(CityProfessions.Profession.Adventurer, 7),
 			PC(CityProfessions.Profession.Woodcutter, 1),
 			PC(CityProfessions.Profession.FarmGuard, 2),

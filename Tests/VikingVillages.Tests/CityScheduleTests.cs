@@ -11,7 +11,7 @@ namespace VikingVillages.Tests
 	public class CityScheduleTests
 	{
 		/// <summary>
-		/// Checks that the professions add up to the city's 62 vikings besides the Jarl - 47 PC and 15 NPC - and that
+		/// Checks that the professions add up to the city's 60 vikings besides the Jarl - 45 PC and 15 NPC - and that
 		/// filling a city one viking at a time gives every profession its count, and the Watch 6 to each shift
 		/// </summary>
 		[Fact]
@@ -30,7 +30,7 @@ namespace VikingVillages.Tests
 					pcs += slot.Count;
 				}
 			}
-			Assert.Equal(47, pcs);
+			Assert.Equal(45, pcs);
 			Assert.Equal(CityKind.Plains.NPCs, npcs);
 			Assert.Equal(CityKind.Plains.Population - 1, pcs + npcs);
 			foreach (bool npc in new[] { false, true })

@@ -106,8 +106,8 @@ namespace VikingVillages.Tests
 
 		/// <summary>
 		/// Checks how many of a full city's Adventurers a barracks has room for through the night, by its beds and how many
-		/// of the city's Hunters married into houses - all 7 in the city's 36 beds, and 3 in 31 with no Hunter married,
-		/// since the Watch asleep at once and the rest need 28 - and that the count is the same whichever hour of the night
+		/// of the city's Hunters married into houses - all 7 in the city's 36 beds, and 3 in 29 with no Hunter married,
+		/// since the Watch asleep at once and the rest need 26 - and that the count is the same whichever hour of the night
 		/// an Adventurer goes to bed
 		/// </summary>
 		/// <param name="beds">How many beds the barracks has</param>
@@ -118,11 +118,11 @@ namespace VikingVillages.Tests
 		[InlineData(BarracksBeds, 0, 22f, 7)]
 		[InlineData(BarracksBeds, 0, 23.75f, 7)]
 		[InlineData(BarracksBeds, 0, 3f, 7)]
-		[InlineData(31, 0, 22f, 3)]
-		[InlineData(31, 0, 23.75f, 3)]
-		[InlineData(31, 0, 3f, 3)]
-		[InlineData(31, 2, 22f, 5)]
-		[InlineData(31, 4, 22f, 7)]
+		[InlineData(29, 0, 22f, 3)]
+		[InlineData(29, 0, 23.75f, 3)]
+		[InlineData(29, 0, 3f, 3)]
+		[InlineData(29, 2, 22f, 5)]
+		[InlineData(29, 4, 22f, 7)]
 		public void AdventurersTakeBarracksBedsLast(int beds, int married, float hour, int expected)
 		{
 			CityProfessions.Profession[] spouses = new CityProfessions.Profession[married];
