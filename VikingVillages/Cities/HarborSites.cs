@@ -71,6 +71,31 @@ namespace VikingVillages
 		private const int LandTries = 5;
 
 		/// <summary>
+		/// Gate.blueprint's size, in meters - how far out from the foot of its stairs its deck starts, how far that foot is
+		/// under the deck's top, how far the deck runs on out, how far it and the pieces on it reach either side, and how
+		/// far apart the ground under it is checked
+		/// </summary>
+		internal const float GateOut = 15f;
+		internal const float GateFoot = 1f;
+		internal const float GateDeck = 19f;
+		internal const float GateHalfWidth = 12f;
+		private const float GateStep = 6f;
+
+		/// <summary>
+		/// How little the ground past the Gate's stairs rises and falls for the search for its place to stop there, in
+		/// meters, and how many ways the Gate can be turned, those a player can turn a piece to
+		/// </summary>
+		internal const float GateRiseWanted = 3f;
+		private const int GateWays = 16;
+
+		/// <summary>
+		/// The ways to the points beside one on a grid, and how far apart the ground is read to find where it meets the
+		/// water between two, in meters
+		/// </summary>
+		private static readonly Vector2Int[] Sides = { new Vector2Int(0, 1), new Vector2Int(0, -1), new Vector2Int(-1, 0), new Vector2Int(1, 0) };
+		private const float ShoreStep = 2f;
+
+		/// <summary>
 		/// The world's plan as a harbor's spot is measured by it - the water's level, the ground's height and its biome at
 		/// a point, and whether the water there boils, each by the point's x and z
 		/// </summary>
@@ -112,12 +137,21 @@ namespace VikingVillages
 			/// </summary>
 			public Vector2 Land;
 			public float LandRise;
+
+			/// <summary>
+			/// Where the Gate's stairs come down on the shore and the way inland from there, seen from above, and how much
+			/// the ground past them rises and falls, in meters
+			/// </summary>
+			public Vector2 Gate;
+			public Vector2 GateInland;
+			public float GateRise;
 		}
 
 		/// <summary>
 		/// Measures a spot for a harbor - its middle over water a boat can sail, no part of it in the Ashlands, the Deep
 		/// North or boiling water, enough of it over water and deep enough for boats, ground on a Mistlands shore for its
-		/// buildings on land, and water that runs on to the sea. The quickest checks come first
+		/// buildings on land, water that runs on to the sea, and a place on the shore for the Gate. The quickest checks
+		/// come first
 		/// </summary>
 		/// <param name="spot">Where its middle would be, seen from above</param>
 		/// <param name="reach">How far from its middle it reaches over the water, in meters</param>
@@ -191,8 +225,158 @@ namespace VikingVillages
 			if (world.Landlocked.Contains(VillageBoatSite.FloodKey(middle)) || !VillageBoatSite.ReachesSea(middle, world.Water, world.Height, (float x, float z) => world.Biome(x, z) == Heightmap.Biome.Ocean, world.Landlocked, BoatDepth))
 			{
 				survey.Failed = "their water never reaching the sea";
+				return(survey);
+			}
+			if (!FindGate(spot, reach, heights, side, world, ref survey))
+			{
+				survey.Failed = "no shore with flat ground past the Gate's stairs";
 			}
 			return(survey);
+		}
+
+		/// <summary>
+		/// Finds a place for the Gate - its stairs coming down on a Mistlands shore that isn't a small island, the ground
+		/// past them flat enough to walk (see HarborLanding), and its deck out over the water. The shore's flattest places
+		/// by the harbor's own grid come first, and the search stops at one that rises and falls GateRiseWanted or less
+		/// </summary>
+		/// <param name="spot">The harbor's middle, seen from above</param>
+		/// <param name="reach">How far from it the harbor reaches over the water</param>
+		/// <param name="heights">The ground's heights on the harbor's grid</param>
+		/// <param name="side">How many points the grid goes out from its middle</param>
+		/// <param name="world">The world's plan</param>
+		/// <param name="survey">The survey the place is noted in</param>
+		/// <returns>False when there's none</returns>
+		private static bool FindGate(Vector2 spot, float reach, float[,] heights, int side, World world, ref Survey survey)
+		{
+			List<KeyValuePair<float, Vector2>> places = new List<KeyValuePair<float, Vector2>>();
+			for (int i = 1; i < side * 2; i++)
+			{
+				for (int j = 1; j < side * 2; j++)
+				{
+					Vector2 offset = new Vector2(i - side, j - side) * SampleStep;
+					float height = heights[i, j];
+					if (offset.magnitude > reach + LandBeyond || height < world.Water)
+					{
+						continue;
+					}
+					float steps = 0f;
+					bool shore = false;
+					foreach (Vector2Int way in Sides)
+					{
+						float beside = heights[i + way.x, j + way.y];
+						steps += ((beside >= world.Water) ? Mathf.Abs(beside - height) : 0f);
+						shore |= beside < world.Water;
+					}
+					if (height < world.Water + HarborDeck.DeckAbove)
+					{
+						places.Add(new KeyValuePair<float, Vector2>(steps, spot + offset));
+					}
+					if (!shore)
+					{
+						continue;
+					}
+					// The grid can step over the whole shore, so where it meets the water is read closely
+					foreach (Vector2Int way in Sides)
+					{
+						if (heights[i + way.x, j + way.y] < world.Water)
+						{
+							places.Add(new KeyValuePair<float, Vector2>(steps, WaterLine(spot + offset, way, world)));
+						}
+					}
+				}
+			}
+			places.Sort((KeyValuePair<float, Vector2> a, KeyValuePair<float, Vector2> b) => a.Key.CompareTo(b.Key));
+			survey.GateRise = float.PositiveInfinity;
+			Func<Vector3, float?> ground = (Vector3 point) => world.Height(point.x, point.z);
+			foreach (KeyValuePair<float, Vector2> place in places)
+			{
+				Vector3 foot = new Vector3(place.Value.x, 0f, place.Value.y);
+				float height = world.Height(foot.x, foot.z);
+				if (height >= world.Water + HarborDeck.DeckAbove)
+				{
+					continue;
+				}
+				foot.y = height;
+				bool? mainland = null;
+				for (int way = 0; way < GateWays; way++)
+				{
+					float yaw = way * VillageLayout.BuildStep * Mathf.Deg2Rad;
+					Vector3 inland = new Vector3(Mathf.Sin(yaw), 0f, Mathf.Cos(yaw));
+					if (!OverWater(foot, inland, height, world))
+					{
+						continue;
+					}
+					float rise = HarborLanding.Rise(ground, foot, inland, world.Water);
+					if (rise >= survey.GateRise)
+					{
+						continue;
+					}
+					mainland = mainland ?? (world.Biome(foot.x, foot.z) == Heightmap.Biome.Mistlands && IsMainland(place.Value, world));
+					if (mainland == false)
+					{
+						break;
+					}
+					survey.Gate = place.Value;
+					survey.GateInland = new Vector2(inland.x, inland.z);
+					survey.GateRise = rise;
+				}
+				if (survey.GateRise <= GateRiseWanted)
+				{
+					break;
+				}
+			}
+			return(!float.IsInfinity(survey.GateRise));
+		}
+
+		/// <summary>
+		/// Finds the last dry ground on the way from a point on land to the next point of the harbor's grid, in the water
+		/// </summary>
+		/// <param name="land">The point on land, seen from above</param>
+		/// <param name="way">The way to the next point</param>
+		/// <param name="world">The world's plan</param>
+		/// <returns>The spot</returns>
+		private static Vector2 WaterLine(Vector2 land, Vector2Int way, World world)
+		{
+			Vector2 dry = land;
+			for (float along = ShoreStep; along < SampleStep; along += ShoreStep)
+			{
+				Vector2 point = land + (Vector2)way * along;
+				if (world.Height(point.x, point.y) < world.Water)
+				{
+					break;
+				}
+				dry = point;
+			}
+			return(dry);
+		}
+
+		/// <summary>
+		/// Checks whether the Gate's deck stands over the water, with the shore under its stairs lower than the deck
+		/// </summary>
+		/// <param name="foot">Where its stairs come down</param>
+		/// <param name="inland">The way inland from there, level and 1 long</param>
+		/// <param name="height">The ground's height at the foot</param>
+		/// <param name="world">The world's plan</param>
+		/// <returns>True when it does</returns>
+		private static bool OverWater(Vector3 foot, Vector3 inland, float height, World world)
+		{
+			Vector3 side = new Vector3(inland.z, 0f, -inland.x);
+			float deck = world.Water + HarborDeck.DeckAbove;
+			// Lower ground takes more stairs to reach, which puts the deck farther out
+			float edge = GateOut + Mathf.Max(0f, deck - GateFoot - height) * HarborStairs.Run / HarborStairs.Drop;
+			for (float away = edge + GateDeck; away > 0f; away -= GateStep)
+			{
+				float highest = ((away >= edge) ? world.Water : deck);
+				for (float across = -GateHalfWidth; across <= GateHalfWidth; across += GateStep)
+				{
+					Vector3 point = foot - inland * away + side * across;
+					if (world.Height(point.x, point.z) >= highest)
+					{
+						return(false);
+					}
+				}
+			}
+			return(true);
 		}
 
 		/// <summary>
@@ -372,7 +556,7 @@ namespace VikingVillages
 			List<Survey> sorted = new List<Survey>(found);
 			sorted.Sort(Easier);
 			List<Vector2> any = sorted.ConvertAll((Survey survey) => survey.Spot);
-			List<Vector2> best = sorted.FindAll((Survey survey) => survey.WaterShare >= WaterWanted && survey.LandRise <= LandRiseWanted).ConvertAll((Survey survey) => survey.Spot);
+			List<Vector2> best = sorted.FindAll((Survey survey) => survey.WaterShare >= WaterWanted && survey.LandRise <= LandRiseWanted && survey.GateRise <= GateRiseWanted).ConvertAll((Survey survey) => survey.Spot);
 			return(new List<CitySites.Tier>
 			{
 				new CitySites.Tier { Name = "a good spot", Spots = best, Gap = CitySites.CityGap },

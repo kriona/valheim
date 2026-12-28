@@ -128,6 +128,60 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that the Gate's place has its stairs on land with flat ground past them and heads inland, and that the
+		/// Gate itself fits the shore there
+		/// </summary>
+		[Fact]
+		public void FindsTheGateAPlace()
+		{
+			HarborSites.World world = Coast();
+			world.Height = (float x, float z) => Water - Mathf.Clamp(x * 0.1f, -3f, 10f);
+			HarborSites.Survey survey = HarborSites.Measure(new Vector2(60f, 0f), Reach, world);
+			Assert.Null(survey.Failed);
+			Assert.InRange(survey.GateRise, 0f, HarborSites.GateRiseWanted);
+			Assert.InRange(world.Height(survey.Gate.x, survey.Gate.y), Water, Water + HarborDeck.DeckAbove);
+			Assert.True(survey.GateInland.x < -0.5f);
+			Func<Vector3, float?> ground = (Vector3 point) => world.Height(point.x, point.z);
+			HarborTryLayout gate = HarborTryLayout.Alone(HarborTryCommand.ReadParts("Gate"), null, (string text) => false);
+			Assert.True(HarborSite.OnShore(gate, ground, ground, new List<Vector3>(), new Vector3(survey.Gate.x, 0f, survey.Gate.y), Vector3.right, Water, Water + HarborDeck.DeckAbove, out _, out _));
+		}
+
+		/// <summary>
+		/// Checks that a shore that's a low ledge under a cliff has no place for the Gate, and a gap in the cliff makes one
+		/// </summary>
+		[Fact]
+		public void KeepsTheGateFromCliffs()
+		{
+			HarborSites.World world = Coast();
+			world.Height = (float x, float z) => ((x >= 0f) ? Water - 10f : ((x > -12f) ? Water + 2f : Water + 9f));
+			Assert.Contains("Gate's stairs", HarborSites.Measure(new Vector2(60f, 0f), Reach, world).Failed);
+			world.Height = (float x, float z) => ((x >= 0f) ? Water - 10f : ((x > -12f || Mathf.Abs(z - 40f) < 15f) ? Water + 2f : Water + 9f));
+			HarborSites.Survey survey = HarborSites.Measure(new Vector2(60f, 0f), Reach, world);
+			Assert.Null(survey.Failed);
+			Assert.InRange(survey.Gate.y, 25f, 55f);
+		}
+
+		/// <summary>
+		/// Checks that the Gate's size is what its blueprint has
+		/// </summary>
+		[Fact]
+		public void KnowsTheGatesSize()
+		{
+			HarborTryLayout gate = HarborTryLayout.Alone(HarborTryCommand.ReadParts("Gate"), null, (string text) => false);
+			foreach (HarborStairs stair in HarborStairs.Find(gate.Parts))
+			{
+				Assert.Equal(HarborSites.GateOut, stair.Next.z - HarborStairs.HalfRun - gate.Shore, 1);
+				Assert.Equal(-HarborSites.GateFoot, stair.Next.y + HarborStairs.Drop, 1);
+			}
+			Assert.Equal(HarborSites.GateDeck, gate.Shore - gate.Min.z, 1);
+			float middle = 0f;
+			List<HarborStairs> stairs = HarborStairs.Find(gate.Parts);
+			stairs.ForEach((HarborStairs stair) => middle += stair.Next.x / stairs.Count);
+			Assert.True(middle - gate.Min.x <= HarborSites.GateHalfWidth);
+			Assert.True(gate.Max.x - middle <= HarborSites.GateHalfWidth);
+		}
+
+		/// <summary>
 		/// Checks that good spots come before the rest, the easiest to build on first in each, and that harbors only go
 		/// nearer each other in the later steps
 		/// </summary>

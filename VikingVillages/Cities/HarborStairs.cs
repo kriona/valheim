@@ -12,12 +12,13 @@ namespace VikingVillages
 		private const string StairPrefab = "blackmarble_stair";
 
 		/// <summary>
-		/// How far a stair runs, how far it comes down over that, how high each of its steps is, and half its width, in
-		/// meters. Its origin is in the middle of its underside, and it comes down the way it faces
+		/// How far a stair runs, how far it comes down over that, how high each of its steps is, and half its run and its
+		/// width, in meters. Its origin is in the middle of its underside, and it comes down the way it faces
 		/// </summary>
-		private const float Run = 2f;
-		private const float Drop = 1f;
+		internal const float Run = 2f;
+		internal const float Drop = 1f;
 		private const float StepHeight = 0.125f;
+		internal const float HalfRun = Run / 2f;
 		internal const float HalfWidth = 1f;
 
 		/// <summary>

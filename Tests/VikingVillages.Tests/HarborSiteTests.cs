@@ -48,7 +48,8 @@ namespace VikingVillages.Tests
 			Vector3 sea = Way(seaYaw);
 			Vector3 player = sea * -10f;
 			HarborTryLayout layout = Harbor();
-			Assert.True(HarborSite.OnShore(layout, (Vector3 point) => Beach(point, sea), new List<Vector3> { player }, player, Way(faceYaw), Water, Deck, out Vector3 origin, out Quaternion turn));
+			System.Func<Vector3, float?> ground = (Vector3 point) => Beach(point, sea);
+			Assert.True(HarborSite.OnShore(layout, ground, ground, new List<Vector3> { player }, player, Way(faceYaw), Water, Deck, out Vector3 origin, out Quaternion turn));
 			Assert.Equal(Deck, origin.y);
 			Assert.True(Vector3.Dot(turn * Vector3.back, sea) > 0.7f);
 			foreach (VillageBlueprints.Part part in layout.Parts)
@@ -84,7 +85,7 @@ namespace VikingVillages.Tests
 			};
 			foreach (System.Func<Vector3, float?> ground in grounds)
 			{
-				Assert.False(HarborSite.OnShore(Harbor(), ground, new List<Vector3>(), Vector3.zero, Vector3.forward, Water, Deck, out _, out _));
+				Assert.False(HarborSite.OnShore(Harbor(), ground, ground, new List<Vector3>(), Vector3.zero, Vector3.forward, Water, Deck, out _, out _));
 			}
 		}
 
@@ -95,7 +96,8 @@ namespace VikingVillages.Tests
 		public void OnlyStairsNeedAShore()
 		{
 			HarborTryLayout layout = HarborTryLayout.Alone(HarborTryCommand.ReadParts("Base"), null, (string text) => false);
-			Assert.False(HarborSite.OnShore(layout, (Vector3 point) => Beach(point, Vector3.forward), new List<Vector3>(), Vector3.back * 10f, Vector3.forward, Water, Deck, out _, out _));
+			System.Func<Vector3, float?> ground = (Vector3 point) => Beach(point, Vector3.forward);
+			Assert.False(HarborSite.OnShore(layout, ground, ground, new List<Vector3>(), Vector3.back * 10f, Vector3.forward, Water, Deck, out _, out _));
 		}
 
 		/// <summary>
@@ -107,11 +109,51 @@ namespace VikingVillages.Tests
 			Vector3 player = Vector3.back * 10f;
 			System.Func<Vector3, float?> ground = (Vector3 point) => Beach(point, Vector3.forward);
 			HarborTryLayout layout = Harbor();
-			Assert.True(HarborSite.OnShore(layout, ground, new List<Vector3>(), player, Vector3.forward, Water, Deck, out Vector3 first, out Quaternion firstTurn));
+			Assert.True(HarborSite.OnShore(layout, ground, ground, new List<Vector3>(), player, Vector3.forward, Water, Deck, out Vector3 first, out Quaternion firstTurn));
 			Vector3 built = first + firstTurn * ((layout.Min + layout.Max) / 2f);
-			Assert.True(HarborSite.OnShore(layout, ground, new List<Vector3> { built }, player, Vector3.forward, Water, Deck, out Vector3 second, out Quaternion secondTurn));
+			Assert.True(HarborSite.OnShore(layout, ground, ground, new List<Vector3> { built }, player, Vector3.forward, Water, Deck, out Vector3 second, out Quaternion secondTurn));
 			Assert.True(Vector3.Distance(first, second) > 1f);
 			Assert.False(HarborTryLayout.Covers(built, second, secondTurn, layout.Min, layout.Max));
+		}
+
+		/// <summary>
+		/// Checks that the stairs never come down with a cliff behind them, whether it's ground or a rock standing on it -
+		/// with one behind the beach by the player, they come down farther along where there's none, and nowhere when it
+		/// runs on past their reach
+		/// </summary>
+		/// <param name="rock">Whether the cliff is a rock</param>
+		[Theory]
+		[InlineData(false)]
+		[InlineData(true)]
+		public void KeepsClearOfCliffs(bool rock)
+		{
+			Vector3 player = new Vector3(-10f, 0f, -5f);
+			HarborTryLayout layout = Harbor();
+			foreach (float end in new[] { 5f, 200f })
+			{
+				System.Func<Vector3, float?> beach = (Vector3 point) => Beach(point, Vector3.forward);
+				System.Func<Vector3, float?> cliff = (Vector3 point) => Beach(point, Vector3.forward) + ((point.z < -6f && point.x < end) ? 10f : 0f);
+				bool found = HarborSite.OnShore(layout, (rock ? beach : cliff), cliff, new List<Vector3>(), player, Vector3.forward, Water, Deck, out Vector3 origin, out Quaternion turn);
+				Assert.Equal(end < 100f, found);
+				if (found)
+				{
+					Vector3 foot = origin + turn * HarborStairs.Find(layout.Parts)[1].Next;
+					foot.y = 0f;
+					Assert.False(float.IsInfinity(HarborLanding.Rise(cliff, foot, turn * Vector3.forward, Water - 1f)));
+				}
+			}
+		}
+
+		/// <summary>
+		/// Checks that flatter ground farther off is picked over rougher ground by the player
+		/// </summary>
+		[Fact]
+		public void PicksTheFlattestShore()
+		{
+			System.Func<Vector3, float?> ground = (Vector3 point) => ((point.z >= 0f) ? Water - Mathf.Min(12f, point.z * 0.3f) : Water - point.z * ((point.x < 10f) ? 0.4f : 0.05f));
+			HarborTryLayout layout = Harbor();
+			Assert.True(HarborSite.OnShore(layout, ground, ground, new List<Vector3>(), new Vector3(-10f, 0f, -5f), Vector3.forward, Water, Deck, out Vector3 origin, out Quaternion turn));
+			Assert.True((origin + turn * HarborStairs.Find(layout.Parts)[1].Next).x > 10f);
 		}
 
 		/// <summary>

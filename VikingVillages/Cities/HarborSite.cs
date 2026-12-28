@@ -5,7 +5,7 @@ namespace VikingVillages
 {
 	/// <summary>
 	/// Finds where a harbor layout with stairs down to land (see HarborTryLayout.Shore) can stand on a shore near a
-	/// player - its stairs coming down on dry ground and its decks over the water
+	/// player - its stairs coming down on dry ground flat enough to walk on from and its decks over the water
 	/// </summary>
 	internal static class HarborSite
 	{
@@ -42,14 +42,22 @@ namespace VikingVillages
 			public Vector3 Origin;
 			public Quaternion Turn;
 			public float Cost;
+
+			/// <summary>
+			/// How much the ground inland from the stairs rises and falls, in whole meters
+			/// </summary>
+			public int Rise;
 		}
 
 		/// <summary>
-		/// Finds the spot nearest the player where a layout's stairs come down on land and its decks stand over the water,
-		/// rather one that heads out the way the player faces
+		/// Finds the spot near the player where a layout's stairs come down on land and its decks stand over the water with
+		/// the flattest ground inland from the stairs (see HarborLanding). Among those as flat to the meter, it's the
+		/// nearest, rather one that heads out the way the player faces
 		/// </summary>
 		/// <param name="layout">The layout</param>
 		/// <param name="ground">Gives the ground's height at a spot in the world, or null where it hasn't loaded</param>
+		/// <param name="solid">Gives the height of the ground or the rock standing on it, or null where it hasn't loaded -
+		/// many of the Mistlands' cliffs are rocks rather than ground</param>
 		/// <param name="taken">What's in the way, like pieces already built</param>
 		/// <param name="player">Where the player stands</param>
 		/// <param name="facing">The way they face, level and 1 long</param>
@@ -57,8 +65,8 @@ namespace VikingVillages
 		/// <param name="deck">How high the decks' tops go</param>
 		/// <param name="origin">Where the layout goes</param>
 		/// <param name="turn">How it's turned</param>
-		/// <returns>False when it has no stairs or fits nowhere near the player</returns>
-		internal static bool OnShore(HarborTryLayout layout, System.Func<Vector3, float?> ground, List<Vector3> taken, Vector3 player, Vector3 facing, float water, float deck, out Vector3 origin, out Quaternion turn)
+		/// <returns>False when it has no stairs, or fits nowhere near the player with ground flat enough to walk past them</returns>
+		internal static bool OnShore(HarborTryLayout layout, System.Func<Vector3, float?> ground, System.Func<Vector3, float?> solid, List<Vector3> taken, Vector3 player, Vector3 facing, float water, float deck, out Vector3 origin, out Quaternion turn)
 		{
 			origin = Vector3.zero;
 			turn = Quaternion.identity;
@@ -84,11 +92,25 @@ namespace VikingVillages
 				}
 				return(height);
 			};
-			List<Spot> spots = Spots(foot, rough, player, facing, water, deck);
-			spots.Sort((Spot first, Spot second) => first.Cost.CompareTo(second.Cost));
+			List<Spot> spots = new List<Spot>();
+			foreach (Spot spot in Spots(foot, rough, player, facing, water, deck))
+			{
+				if (!Fits(layout, rough, taken, spot, water, out List<VillageBlueprints.Part> added))
+				{
+					continue;
+				}
+				float rise = Landing(ground, spot, foot, added, water);
+				if (!float.IsInfinity(rise))
+				{
+					Spot flat = spot;
+					flat.Rise = Mathf.CeilToInt(rise);
+					spots.Add(flat);
+				}
+			}
+			spots.Sort((Spot first, Spot second) => ((first.Rise != second.Rise) ? first.Rise.CompareTo(second.Rise) : first.Cost.CompareTo(second.Cost)));
 			foreach (Spot spot in spots)
 			{
-				if (Fits(layout, rough, taken, spot, water) && Fits(layout, ground, taken, spot, water))
+				if (Fits(layout, ground, taken, spot, water, out _) && Fits(layout, solid, taken, spot, water, out List<VillageBlueprints.Part> added) && !float.IsInfinity(Landing(solid, spot, foot, added, water)))
 				{
 					origin = spot.Origin;
 					turn = spot.Turn;
@@ -96,6 +118,29 @@ namespace VikingVillages
 				}
 			}
 			return(false);
+		}
+
+		/// <summary>
+		/// Works out how much the ground inland from the foot of a layout's stairs rises and falls
+		/// </summary>
+		/// <param name="ground">Gives the height at a spot in the world, or null where it hasn't loaded</param>
+		/// <param name="spot">Where the layout stands</param>
+		/// <param name="next">Where the first stair added to it goes, in the middle of the row of them</param>
+		/// <param name="added">The stairs and pillars that carry its stairs on down, along the layout's z</param>
+		/// <param name="water">The sea's level</param>
+		/// <returns>How much, in meters, infinite when it can't be walked (see HarborLanding)</returns>
+		private static float Landing(System.Func<Vector3, float?> ground, Spot spot, Vector3 next, List<VillageBlueprints.Part> added, float water)
+		{
+			Vector3 end = next + new Vector3(0f, HarborStairs.Drop, -HarborStairs.HalfRun);
+			foreach (VillageBlueprints.Part part in added)
+			{
+				if (!HarborTryLayout.IsPillar(part) && part.Position.z + HarborStairs.HalfRun > end.z)
+				{
+					end.y = part.Position.y;
+					end.z = part.Position.z + HarborStairs.HalfRun;
+				}
+			}
+			return(HarborLanding.Rise(ground, spot.Origin + spot.Turn * end, spot.Turn * Vector3.forward, water - FootUnder));
 		}
 
 		/// <summary>
@@ -144,26 +189,29 @@ namespace VikingVillages
 		/// <param name="taken">What's in the way</param>
 		/// <param name="spot">The place</param>
 		/// <param name="water">The sea's level</param>
+		/// <param name="added">The stairs and pillars that carry its stairs on down into the ground there</param>
 		/// <returns>True when its stairs reach dry ground, its decks are over the water, the shore under its landing is
 		/// lower than the deck and nothing is in the way</returns>
-		private static bool Fits(HarborTryLayout layout, System.Func<Vector3, float?> ground, List<Vector3> taken, Spot spot, float water)
+		private static bool Fits(HarborTryLayout layout, System.Func<Vector3, float?> ground, List<Vector3> taken, Spot spot, float water, out List<VillageBlueprints.Part> added)
 		{
+			added = null;
 			Vector3 origin = spot.Origin;
 			Quaternion turn = spot.Turn;
 			if (TooHigh(ground, origin, turn, layout.Min, layout.WaterMax, water) != null || TooHigh(ground, origin, turn, layout.LandMin, layout.Max, origin.y) != null)
 			{
 				return(false);
 			}
-			if (layout.StairsDown((Vector3 point) => ground(origin + turn * point) - origin.y, out List<VillageBlueprints.Part> added) != null)
+			if (layout.StairsDown((Vector3 point) => ground(origin + turn * point) - origin.y, out List<VillageBlueprints.Part> carried) != null)
 			{
 				return(false);
 			}
-			if (added.Exists((VillageBlueprints.Part part) => !HarborTryLayout.IsPillar(part) && origin.y + part.Position.y < water - FootUnder))
+			added = carried;
+			if (carried.Exists((VillageBlueprints.Part part) => !HarborTryLayout.IsPillar(part) && origin.y + part.Position.y < water - FootUnder))
 			{
 				return(false);
 			}
 			Vector3 half = new Vector3(HarborStairs.HalfWidth, 0f, HarborStairs.HalfWidth);
-			return(!taken.Exists((Vector3 point) => HarborTryLayout.Covers(point, origin, turn, layout.Min, layout.Max) || added.Exists((VillageBlueprints.Part part) => HarborTryLayout.Covers(point, origin, turn, part.Position - half, part.Position + half))));
+			return(!taken.Exists((Vector3 point) => HarborTryLayout.Covers(point, origin, turn, layout.Min, layout.Max) || carried.Exists((VillageBlueprints.Part part) => HarborTryLayout.Covers(point, origin, turn, part.Position - half, part.Position + half))));
 		}
 
 		/// <summary>

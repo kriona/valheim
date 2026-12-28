@@ -208,7 +208,7 @@ namespace VikingVillages
 			{
 				Vector2 spot = taken[cities.Count + i];
 				HarborSites.Survey survey = found.Find((HarborSites.Survey one) => one.Spot == spot);
-				Say("  " + Where(spot) + " - " + why[i] + ", " + Mathf.RoundToInt(survey.WaterShare * 100f) + "% over water, " + survey.Depth.ToString("F0") + " m deep, " + survey.Deepest.ToString("F0") + " m at the deepest, ground on land at " + Where(survey.Land) + " rising and falling " + survey.LandRise.ToString("F1") + " m");
+				Say("  " + Where(spot) + " - " + why[i] + ", " + Mathf.RoundToInt(survey.WaterShare * 100f) + "% over water, " + survey.Depth.ToString("F0") + " m deep, " + survey.Deepest.ToString("F0") + " m at the deepest, ground on land at " + Where(survey.Land) + " rising and falling " + survey.LandRise.ToString("F1") + " m, the Gate's stairs at " + Where(survey.Gate) + " with ground past them rising and falling " + survey.GateRise.ToString("F1") + " m");
 			}
 		}
 

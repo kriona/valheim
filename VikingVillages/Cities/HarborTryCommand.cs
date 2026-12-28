@@ -139,7 +139,7 @@ namespace VikingVillages
 					taken.Add(piece.transform.position);
 				}
 			}
-			bool shore = HarborSite.OnShore(layout, Ground, taken, player.transform.position, facing, water, water + HarborDeck.DeckAbove, out Vector3 origin, out Quaternion turn);
+			bool shore = HarborSite.OnShore(layout, Ground, Solid, taken, player.transform.position, facing, water, water + HarborDeck.DeckAbove, out Vector3 origin, out Quaternion turn);
 			if (!shore)
 			{
 				turn = Quaternion.LookRotation(-facing);
@@ -222,7 +222,7 @@ namespace VikingVillages
 			}
 			Vector3 size = layout.Max - layout.Min;
 			CalmWater.Add(origin + turn * ((layout.Min + layout.Max) / 2f), turn * Vector3.right, new Vector2(size.x / 2f + BoatRoom, size.z / 2f + BoatRoom));
-			string message = "Built " + (alone ?? "the test harbor") + " at " + Coords.Of(origin) + " from " + built + " pieces, its decks " + HarborDeck.DeckAbove.ToString("F0") + " meters over the water, the waves around it kept to " + (CalmWater.WaveShare * 100f).ToString("F0") + "% and the seabed raised up to " + raised.ToString("F1") + " meters under its pillars" + ((stairs > 0) ? ", with " + stairs + " more stairs down into the ground" : "") + boats + ((hasStairs && !shore) ? ". Its stairs don't come down on land, since it fits on no shore within " + HarborSite.Reach.ToString("F0") + " meters of you" : "");
+			string message = "Built " + (alone ?? "the test harbor") + " at " + Coords.Of(origin) + " from " + built + " pieces, its decks " + HarborDeck.DeckAbove.ToString("F0") + " meters over the water, the waves around it kept to " + (CalmWater.WaveShare * 100f).ToString("F0") + "% and the seabed raised up to " + raised.ToString("F1") + " meters under its pillars" + ((stairs > 0) ? ", with " + stairs + " more stairs down into the ground" : "") + boats + ((hasStairs && !shore) ? ". Its stairs don't come down on land, since no shore within " + HarborSite.Reach.ToString("F0") + " meters of you has room for it and flat enough ground past the stairs" : "");
 			if (missing.Count > 0)
 			{
 				List<string> left = new List<string>();
@@ -331,6 +331,21 @@ namespace VikingVillages
 		private static float? Ground(Vector3 point)
 		{
 			return((ZoneSystem.instance.IsZoneLoaded(point) && Heightmap.GetHeight(point, out float height)) ? height : (float?)null);
+		}
+
+		/// <summary>
+		/// Finds the height of the ground, or of the rock standing on it
+		/// </summary>
+		/// <param name="point">The spot</param>
+		/// <returns>The height there, or null when the ground there hasn't loaded</returns>
+		private static float? Solid(Vector3 point)
+		{
+			float? ground = Ground(point);
+			if (ground == null)
+			{
+				return(null);
+			}
+			return(ZoneSystem.instance.GetStaticSolidHeight(new Vector3(point.x, ground.Value, point.z), out float height, out _) ? Mathf.Max(ground.Value, height) : ground);
 		}
 
 		/// <summary>
