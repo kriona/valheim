@@ -2777,14 +2777,64 @@ namespace VikingVillages.Tests
 		[Fact]
 		public void PathJustPastAFieldFenceRunsThroughIt()
 		{
-			Assert.True(VillageLife.PathThroughFence(true, true, 0.5f, 1.2f));
-			Assert.True(VillageLife.PathThroughFence(true, true, 0.8f, 1.8f));
+			Assert.True(VillageLife.PathThroughFence(true, true, false, 0.5f, 1.2f));
+			Assert.True(VillageLife.PathThroughFence(true, true, false, 0.8f, 1.8f));
 		}
 
 		/// <summary>
-		/// Checks that a path doesn't count as running through a fence when the fence isn't one it jumps, like a gate,
-		/// doesn't part a field or pen from outside it, stands off its knees, or the next corner lies short of it or more
-		/// than a meter past it
+		/// Checks that a path that starts past a fence with open ground on both sides counts as running through it, and
+		/// not when it's a gate - as in the strip between a city's moat and its farm's fence, where a viking half a meter
+		/// from the fence had the nearest navmesh 1.2m away across it
+		/// </summary>
+		[Fact]
+		public void PathStartingPastAFenceRunsThroughIt()
+		{
+			Vector3 feet = new Vector3(4362f, 41f, -1331.9f);
+			Vector3 corner = new Vector3(4362f, 41f, -1330.7f);
+			bool startsPast = VillageLife.StartsPastFence(feet, corner, corner, 0.5f);
+			Assert.True(startsPast);
+			Assert.True(VillageLife.PathThroughFence(true, false, startsPast, 0.5f, 1.2f));
+			Assert.False(VillageLife.PathThroughFence(false, false, startsPast, 0.5f, 1.2f));
+			Assert.False(VillageLife.PathThroughFence(true, false, startsPast, 1.2f, 1.6f));
+			Assert.False(VillageLife.PathThroughFence(true, false, startsPast, 0.5f, 1.6f));
+		}
+
+		/// <summary>
+		/// Checks that a path doesn't start past a fence when there's navmesh on the viking's own side of it - underfoot,
+		/// beside it along the fence, or just short of the fence with the corner just past it
+		/// </summary>
+		/// <param name="nearestX">How far along the fence the nearest navmesh is, in meters</param>
+		/// <param name="nearestZ">How far toward the fence it is, in meters</param>
+		/// <param name="cornerZ">How far past the viking its path's next corner is, in meters</param>
+		[Theory]
+		[InlineData(0f, 0f, 1.2f)]
+		[InlineData(1f, 0f, 1.2f)]
+		[InlineData(0f, -0.6f, 1.2f)]
+		[InlineData(0f, 0.45f, 0.6f)]
+		public void PathFromTheVikingsOwnSideDoesntStartPastAFence(float nearestX, float nearestZ, float cornerZ)
+		{
+			Assert.False(VillageLife.StartsPastFence(Vector3.zero, new Vector3(nearestX, 0f, nearestZ), new Vector3(0f, 0f, cornerZ), 0.5f));
+		}
+
+		/// <summary>
+		/// Checks that a jump out of the strip between a city's moat and its farm's fence is taken to land short of where
+		/// the farm's fields and pens start, even with the viking as near the fence as its body lets it and the corner as
+		/// far past it as counts, while any other jump is taken to land 2.5m on
+		/// </summary>
+		[Fact]
+		public void JumpFromBesideTheMoatLandsShortOfTheFarm()
+		{
+			float stands = CityPlan.MoatFenceOut - VikingDoors.BodyRadius;
+			Assert.Equal(1.2f, VillageLife.LandingDistance(true, 1.2f), 3);
+			Assert.True(stands + VillageLife.LandingDistance(true, VillageLife.FenceContact + VillageLife.FencePast) < CityFarms.StartPastMoat);
+			Assert.Equal(2.5f, VillageLife.LandingDistance(true, 4f), 3);
+			Assert.Equal(2.5f, VillageLife.LandingDistance(false, 1.2f), 3);
+		}
+
+		/// <summary>
+		/// Checks that a path that doesn't start past a fence doesn't count as running through it when the fence isn't one
+		/// it jumps, like a gate, doesn't part a field or pen from outside it, stands off its knees, or the next corner
+		/// lies short of it or more than a meter past it
 		/// </summary>
 		/// <param name="fence">Whether it's a fence it jumps</param>
 		/// <param name="fieldOrPen">Whether it parts a field or pen from outside it</param>
@@ -2798,7 +2848,7 @@ namespace VikingVillages.Tests
 		[InlineData(true, true, 0.5f, 1.6f)]
 		public void PathAroundAFenceDoesntRunThroughIt(bool fence, bool fieldOrPen, float toFence, float toCorner)
 		{
-			Assert.False(VillageLife.PathThroughFence(fence, fieldOrPen, toFence, toCorner));
+			Assert.False(VillageLife.PathThroughFence(fence, fieldOrPen, false, toFence, toCorner));
 		}
 
 		/// <summary>

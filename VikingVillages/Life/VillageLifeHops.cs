@@ -286,43 +286,82 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// How near a held-up viking's knees a field's or pen's fence stands for it to count as against them, and how far
-		/// past the fence its path's next corner can lie for that path to count as running through the fence, in meters
-		/// (see PathThroughFence)
+		/// How near a held-up viking's knees a fence stands for it to count as against them, and how far past the fence its
+		/// path's next corner can lie for that path to count as running through the fence, in meters (see
+		/// PathThroughFence)
 		/// </summary>
 		internal const float FenceContact = 0.8f;
 		internal const float FencePast = 1f;
 
 		/// <summary>
+		/// How far the navmesh nearest a held-up viking can lie from its path's next corner and still be where the path
+		/// starts, in meters (see StartsPastFence)
+		/// </summary>
+		internal const float PathStartSlack = 0.25f;
+
+		/// <summary>
 		/// Checks whether the whole path a held-up viking has runs through the fence in front of it rather than around
-		/// it - a field's or pen's fence it would jump, not a door or gate, against its knees, with the path's next corner
-		/// past it, no more than FencePast beyond it - so the path counts as none and the viking jumps the fence
+		/// it - a fence it would jump, not a door or gate, against its knees, that's a field's or pen's or that the path
+		/// starts past, with the path's next corner no more than FencePast beyond it - so the path counts as none and the
+		/// viking jumps the fence
 		/// </summary>
 		/// <param name="fence">Whether what its knees meet on the way to the corner is a fence it jumps, not a door or
 		/// gate</param>
 		/// <param name="fieldOrPen">Whether the fence parts a field or pen from the ground outside it - one of where the
 		/// viking stands and the corner in it, the other not</param>
+		/// <param name="startsPast">Whether the path starts past the fence (see StartsPastFence)</param>
 		/// <param name="toFence">How far the fence is from its knees, in meters</param>
 		/// <param name="toCorner">How far the corner is from it, seen from above, in meters</param>
 		/// <returns>True when it does</returns>
-		internal static bool PathThroughFence(bool fence, bool fieldOrPen, float toFence, float toCorner)
+		internal static bool PathThroughFence(bool fence, bool fieldOrPen, bool startsPast, float toFence, float toCorner)
 		{
-			return(fence && fieldOrPen && toFence <= FenceContact && toCorner > toFence && toCorner <= toFence + FencePast);
+			return(fence && (fieldOrPen || startsPast) && toFence <= FenceContact && toCorner > toFence && toCorner <= toFence + FencePast);
 		}
 
 		/// <summary>
-		/// Finds whether the held-up viking's path runs through a field's or pen's fence against its knees (see
-		/// PathThroughFence) - looking at its knees toward the path's next corner
+		/// Checks whether a held-up viking's path starts past the fence in front of it - the navmesh nearest it, which a
+		/// path starts from, being the path's next corner across the fence, as in the strip between a city's moat and the
+		/// fence of its farm, too narrow for navmesh
+		/// </summary>
+		/// <param name="feet">Where the viking stands</param>
+		/// <param name="nearest">The navmesh nearest it</param>
+		/// <param name="corner">Its path's next corner</param>
+		/// <param name="toFence">How far the fence is from its knees, in meters</param>
+		/// <returns>True when it does</returns>
+		internal static bool StartsPastFence(Vector3 feet, Vector3 nearest, Vector3 corner, float toFence)
+		{
+			return(Utils.DistanceXZ(nearest, corner) <= PathStartSlack && Utils.DistanceXZ(feet, nearest) > toFence);
+		}
+
+		/// <summary>
+		/// Works out how far from where a viking stands its jump over a fence is taken to land - at its path's next corner
+		/// when the path starts past the fence, since a field's fence can stand right behind the ground there, as it does
+		/// past the fence along a city's moat
+		/// </summary>
+		/// <param name="startsPast">Whether its path starts past the fence (see StartsPastFence)</param>
+		/// <param name="toCorner">How far the corner is from it, seen from above, in meters</param>
+		/// <returns>The distance in meters</returns>
+		internal static float LandingDistance(bool startsPast, float toCorner)
+		{
+			return(startsPast ? Mathf.Min(toCorner, HopReach + HopLanding) : HopReach + HopLanding);
+		}
+
+		/// <summary>
+		/// Finds whether the held-up viking's path runs through a fence against its knees (see PathThroughFence) - looking
+		/// at its knees toward the path's next corner, and for the navmesh nearest it only when a fence that isn't a
+		/// field's or pen's stands there
 		/// </summary>
 		/// <param name="corner">Given the path's next corner</param>
 		/// <param name="fence">Given the fence's collider</param>
 		/// <param name="at">Given where its knees meet the fence</param>
+		/// <param name="startsPast">Given whether the path starts past the fence (see StartsPastFence)</param>
 		/// <returns>True when it does</returns>
-		private bool FindPathThroughFence(out Vector3 corner, out Collider fence, out Vector3 at)
+		private bool FindPathThroughFence(out Vector3 corner, out Collider fence, out Vector3 at, out bool startsPast)
 		{
 			corner = Vector3.zero;
 			fence = null;
 			at = Vector3.zero;
+			startsPast = false;
 			if (ai == null || ai.m_path == null || ai.m_path.Count == 0)
 			{
 				return(false);
@@ -344,7 +383,8 @@ namespace VikingVillages
 			}
 			bool jumps = (Hoppable(hit.collider) && hit.collider.GetComponentInParent<Door>() == null);
 			bool fieldOrPen = (jumps && (Village.FencedIn(feet) != Village.FencedIn(corner) || Village.InFarmPlot(feet) != Village.InFarmPlot(corner)));
-			if (!PathThroughFence(jumps, fieldOrPen, hit.distance, toCorner))
+			startsPast = (!fieldOrPen && PathThroughFence(jumps, false, true, hit.distance, toCorner) && NavmeshPoints.FindValidPoint(out Vector3 nearest, feet, Vector3.Distance(feet, corner) + PathStartSlack, ai.m_pathAgentType) && StartsPastFence(feet, nearest, corner, hit.distance));
+			if (!PathThroughFence(jumps, fieldOrPen, startsPast, hit.distance, toCorner))
 			{
 				return(false);
 			}
@@ -1244,8 +1284,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Starts the viking's jump over something low right in front of it on its way to a spot, like a fence, when
-		/// there's no way around it, a whole path that only runs through the field's or pen's fence against its knees
-		/// counting as none (see FindPathThroughFence) - backing up and running at it, then jumping with its own jump
+		/// there's no way around it, a whole path that only runs through the fence against its knees counting as none
+		/// (see FindPathThroughFence) - backing up and running at it, then jumping with its own jump
 		/// (see UpdateHop) - or climbs out of a pen it can't jump out of (see ClimbOutOfPen). One walking through a doorway steps up onto a sill
 		/// there instead of jumping it (see StepOntoSill). One shut in a pen open to the sky that can't
 		/// jump the way it's going looks around it for the lowest side that leads out, at most every
@@ -1262,12 +1302,13 @@ namespace VikingVillages
 		{
 			hopRefusedFeet = transform.position;
 			hopRefusedThing = null;
-			// A whole path that only runs through the field's or pen's fence against its knees is no way around it
+			// A whole path that only runs through the fence against its knees is no way around it
 			Vector3 jumpToward = toward;
 			string pathNote = "finding no path there";
+			bool startsPast = false;
 			if (!fighting && Pathfinding.instance != null && Pathfinding.instance.HavePath(transform.position, toward, ai.m_pathAgentType))
 			{
-				if (!FindPathThroughFence(out Vector3 corner, out Collider fence, out Vector3 fenceAt))
+				if (!FindPathThroughFence(out Vector3 corner, out Collider fence, out Vector3 fenceAt, out startsPast))
 				{
 					hopRefused = HopRefusedPath;
 					return(false);
@@ -1345,7 +1386,7 @@ namespace VikingVillages
 				hopRefused = HopRefusedHigh;
 				return(false);
 			}
-			Vector3 landing = feet + direction * (HopReach + HopLanding);
+			Vector3 landing = feet + direction * LandingDistance(startsPast, Utils.DistanceXZ(feet, jumpToward));
 			landing.y = ZoneSystem.instance.GetSolidHeight(landing);
 			// It never jumps down a drop, like a wall walkway's parapet with the moat or a slope far below it
 			float lowest = LowestLanding(obstacle.point, direction, feet, out string lowestGround);
