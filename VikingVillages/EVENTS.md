@@ -13,6 +13,7 @@ Times of day are shares of the game's day, as the game counts it: 0 is midnight,
 - The biome a Traveling Viking or a Wandering Trader's party comes from is picked on the event's first try, saved on the village, and kept for every try that day until they come - so one held back on the road by an enemy near the village waits to come by the road, rather than coming through a city's [portal hub](CITIES.md#portal-hub) from another biome instead. It's picked again only once they can no longer come from there - the hub's portal to their biome is no longer joined, or at a city another traveler from that biome has arrived first
 - The rolls are kept only for as long as the game is running, and only by the game that runs the village. A village no player is near has no events, and one you leave before an event starts misses it - unless you're back before its window closes
 - The day an event starts is saved on the village, and its cooldown counts from that day, so a missed event doesn't count toward its cooldown. A cooldown of 6 days means the event can start again on the 6th day after the day it last started
+- Other mods can add events, which are rolled for along with these (see [MODDING.md](MODDING.md#village-events))
 
 ## Events
 

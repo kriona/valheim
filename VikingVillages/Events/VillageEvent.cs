@@ -71,6 +71,12 @@ namespace VikingVillages
 		public CityEdition City;
 
 		/// <summary>
+		/// Checks whether the event happens at a kind of village, given whether it's a city and its biome's index in
+		/// VikingGear's tables, on top of the biomes above - or null when those are all it goes by
+		/// </summary>
+		public System.Func<bool, int, bool> Fits;
+
+		/// <summary>
 		/// Checks whether it can start at a village now, and starts it, saying whether it did
 		/// </summary>
 		private readonly System.Func<Village, bool> canStart;
@@ -199,6 +205,10 @@ namespace VikingVillages
 		/// <returns>True when it does</returns>
 		public bool HappensAt(Village village, int biome)
 		{
+			if (Fits != null && !Fits(village.IsCity(), biome))
+			{
+				return(false);
+			}
 			return(EditionFor(village) != null || EventRules.InBiomes(biome, EasiestBiome, HardestBiome));
 		}
 

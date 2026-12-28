@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Kriona.Modding;
 using VikingVillages;
 
 namespace Kriona.Vikings
@@ -55,17 +56,61 @@ namespace Kriona.Vikings
 	}
 
 	/// <summary>
-	/// What Viking Villages forgets as it leaves a world
+	/// What Viking Villages compares with the server besides its version - the village events other mods add (see
+	/// VikingApi.AddEvent) - and what it forgets as it leaves a world
 	/// </summary>
 	internal static partial class ServerCheck
 	{
 		/// <summary>
-		/// Forgets what was noted in the world - the villages' timers, what was read from them and the server's answers
-		/// about them, which are by the world's ZDOs, the training dummies and who spars with them, the dvergr outposts
-		/// players were near, and how the crops grow and which do the villages good
+		/// Compares the added events by their IDs
+		/// </summary>
+		private static readonly AddedCheck events = new AddedCheck("kriona.VikingVillages.Events", AddedEvents.All.Ids);
+
+		/// <summary>
+		/// Listens for a client's added events
+		/// </summary>
+		/// <param name="client">The client's connection</param>
+		static partial void OnClient(ZRpc client)
+		{
+			events.Listen(client);
+		}
+
+		/// <summary>
+		/// Sends the server this client's added events
+		/// </summary>
+		/// <param name="server">The server's connection</param>
+		static partial void OnServer(ZRpc server)
+		{
+			events.Send(server);
+		}
+
+		/// <summary>
+		/// Refuses a player whose added events aren't the server's
+		/// </summary>
+		/// <param name="client">The player's connection</param>
+		/// <param name="problem">Set to why they can't join, or left null to let them in</param>
+		static partial void Compare(ZRpc client, ref string problem)
+		{
+			problem = events.Compare(client);
+		}
+
+		/// <summary>
+		/// Forgets the added events of a client that disconnected
+		/// </summary>
+		/// <param name="client">The client's connection</param>
+		static partial void OnClientGone(ZRpc client)
+		{
+			events.Forget(client);
+		}
+
+		/// <summary>
+		/// Forgets the clients' added events and what was noted in the world - the villages' timers, what was read from
+		/// them and the server's answers about them, which are by the world's ZDOs, the training dummies and who spars
+		/// with them, the dvergr outposts players were near, and how the crops grow and which do the villages good
 		/// </summary>
 		static partial void OnLeave()
 		{
+			events.Clear();
 			VillageSwitch.ForgetNoted();
 		}
 	}

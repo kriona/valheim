@@ -95,6 +95,27 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Adds an event villages can have on a day, rolled for along with the mod's own. Call it from your plugin's Awake
+		/// </summary>
+		/// <remarks>
+		/// The server and every player need your mod, or they can't join. When your code throws, that's logged and the
+		/// event left out until the game restarts
+		/// </remarks>
+		/// <param name="added">The event</param>
+		/// <returns>True when it's added, false when it can't be, which is logged</returns>
+		public static bool AddEvent(VikingEvent added)
+		{
+			string problem = ((ZNet.instance != null) ? "a world is already loaded, so add it from your plugin's Awake" : AddedEvents.All.Add(added, Failed));
+			if (problem != null)
+			{
+				Plugin.Log.LogWarning("Couldn't add the event \"" + added?.Id + "\" - " + problem);
+				return(false);
+			}
+			VillageEvents.All.Add(AddedEvents.All.Events[AddedEvents.All.Events.Count - 1]);
+			return(true);
+		}
+
+		/// <summary>
 		/// Checks whether a creature is one of the Vikings or Dvergr of the villages and cities, or one traveling between
 		/// them
 		/// </summary>

@@ -7,6 +7,7 @@ You can add to the villages with a [content pack](#content-packs), which is a fo
 - [Village Blueprints](#village-blueprints)
 - [Names](#names)
 - [Lines and Talks](#lines-and-talks), with [Moments](#moments)
+- [Village Events](#village-events)
 - [Finding Vikings and Villages](#finding-vikings-and-villages)
 - [Notifications](#notifications)
 - [Multiplayer](#multiplayer)
@@ -159,6 +160,46 @@ VikingApi.AddTalk(VikingSpeakers.PC | VikingSpeakers.NPC, "Is it soup again, {na
 
 ## Finding Vikings and Villages
 
+## Village Events
+
+A plugin can add an event that villages have on some days, like the [usual ones](EVENTS.md):
+
+```csharp
+VikingApi.AddEvent(new VikingEvent("mymod.gift", "Gift", GiveGift)
+{
+	Chance = 0.2f,
+	Biomes = Heightmap.Biome.Meadows | Heightmap.Biome.BlackForest
+});
+```
+
+```csharp
+private static bool GiveGift(VikingVillage village)
+{
+	if (!village.FindOpenSpot(out Vector3 spot))
+	{
+		return false;
+	}
+	ItemDrop coins = Instantiate(ZNetScene.instance.GetPrefab("Coins"), spot + Vector3.up, Quaternion.identity).GetComponent<ItemDrop>();
+	coins.SetStack(20);
+	return true;
+}
+```
+
+| Setting | Usually | |
+|---|---|---|
+| `Chance` | `0.1` | The chance a village has it on a day, up to 1 |
+| `CooldownDays` | `6` | The days until the village can have it again |
+| `Biomes` | `All` | The biomes of the villages that have it |
+| `InVillages`, `InCities` | `true` | Whether villages and cities have it |
+| `WindowStart`, `WindowEnd` | `0.25`, `0.75` | The time of day it can start in, from 0 at midnight to 1 |
+
+- The ID starts with your mod's name and a dot. The village's cooldown is saved by it, so never change it
+- Your code runs only in the game that runs the village. Use networked objects and messages for what every player should see
+- Return false when it can't start yet. You're asked again every 2 seconds until the window closes
+- If your code throws, the event is left out until the game restarts
+
+Start yours in the village you're in with `vv_event mymod.gift`.
+
 | Call | What it tells you |
 |---|---|
 | `VikingApi.IsViking(character)` | Whether it's one of the Vikings or Dvergr of the villages |
@@ -203,3 +244,4 @@ VikingApi.MetPlayer += (Character viking, Player player) => Logger.LogInfo(Vikin
 
 - **Names, lines and talks** - each Viking uses those of the player nearby whose game runs them, and everyone sees the result. Players without your mod can still join
 - **Blueprints** - only the game that builds a village uses them, which is the first to come near it, so give every player and the server the same ones. Everyone sees the village, whoever has them. A blueprint with pieces from another mod needs that mod on the server and in every player's game
+- **Events** - the server and every player need the same ones, or they can't join. They're told which are missing

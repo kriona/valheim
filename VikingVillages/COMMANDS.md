@@ -50,6 +50,7 @@ Each needs `devcommands` and works standing in a village. Only the player whose 
 - `vv_event envoy [now]` - starts the Dvergr Envoy there at once, the same way, whatever the village's biome - from the Ashlands' Dvergr in an Ashlands village, and from the Mistlands' anywhere else
 - `vv_event harvest` - starts a city preparing for a Harvest Festival at once, whatever its chance, cooldown, the 6 days a new city waits, its food and its coins, unless a celebration is already on or waiting - its cooldown counts from today as usual
 - `vv_event wedding` - starts a city preparing for a wedding at once, whatever the 3 days of engagement and its coins, unless a celebration is already on or waiting - for the couple engaged the longest, or with none engaged, a married couple, to see the ceremony
+- `vv_event <ID>` - starts an event another mod adds there at once, like `vv_event mymod.gift`, whatever its chance, cooldown, biome and time of day
 - `vv_event none` - sets the village to have no events today, clearing those rolled or started from the console
 - `vv_event sailing [biome]` - works anywhere, not only in a village. Sends a [Sailing](EVENTS.md#sailing) ship past you as soon as you're near the sea, whatever its chance and cooldown, anywhere in the world - the Ashlands, the Deep North and near the edge too - and its cooldown counts from the day it comes as usual
   - With a biome, like `vv_event sailing Ashlands`, its Vikings come from that biome - the Mountains, Plains, Mistlands, Ashlands or Deep North

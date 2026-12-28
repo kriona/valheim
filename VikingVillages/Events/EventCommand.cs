@@ -51,13 +51,22 @@ namespace VikingVillages
 		/// </summary>
 		public static void Register()
 		{
+			new Terminal.ConsoleCommand(Command, "[" + string.Join("|", Options()) + "] [biome] [" + DvergrWord + "|" + DvergrTraderWord + "|" + DvergrGuardWord + "] [pet] [" + NowWord + "] - says what events the village you're in has today and what the Sailing, Flight of the Valkyries and Valkyries Drake Raid Assist events have waiting, or starts an event there at once beside them, or sets it to have none today - a traveler or trader's party from the biome given, or one picked at random, a traveler always bringing their biome's animal with pet, and always one of the game's Dvergr with " + DvergrWord + ", from the Mistlands or the Ashlands - or for a trader's party, both of them Dvergr with " + DvergrWord + ", or only the trader or the guard with " + DvergrTraderWord + " or " + DvergrGuardWord + ", from any biome. With " + NowWord + ", a traveler, trader's party or envoy comes at once from outside the fence nearest you, without waiting to be out of sight or for enemies to clear. " + SailingEvent.Id + " [rescue|leviathan] [biome] sends a Sailing ship of Vikings from the biome given, or one picked at random, past you as soon as you're near the sea, anywhere in the world, or with rescue, to rescue you at once, or with leviathan, past you at once as if you stood on a leviathan. " + ValkyrieFlightEvent.Id + " sends a Flight of the Valkyries over you at once, whatever the time and weather. " + ValkyrieRaidEvent.Id + " sends the Valkyries Drake Raid Assist to the drake raid you're in at once, whatever the roll", Run, isCheat: true, optionsFetcher: Options);
+		}
+
+		/// <summary>
+		/// Lists the words the command takes first, with the events other mods have added by now (see AddedEvents)
+		/// </summary>
+		/// <returns>The words</returns>
+		private static List<string> Options()
+		{
 			List<string> options = VillageEvents.All.ConvertAll((VillageEvent happening) => happening.Id);
 			options.Add(WeddingWord);
 			options.Add(NoneWord);
 			options.Add(SailingEvent.Id);
 			options.Add(ValkyrieFlightEvent.Id);
 			options.Add(ValkyrieRaidEvent.Id);
-			new Terminal.ConsoleCommand(Command, "[" + string.Join("|", options) + "] [biome] [" + DvergrWord + "|" + DvergrTraderWord + "|" + DvergrGuardWord + "] [pet] [" + NowWord + "] - says what events the village you're in has today and what the Sailing, Flight of the Valkyries and Valkyries Drake Raid Assist events have waiting, or starts an event there at once beside them, or sets it to have none today - a traveler or trader's party from the biome given, or one picked at random, a traveler always bringing their biome's animal with pet, and always one of the game's Dvergr with " + DvergrWord + ", from the Mistlands or the Ashlands - or for a trader's party, both of them Dvergr with " + DvergrWord + ", or only the trader or the guard with " + DvergrTraderWord + " or " + DvergrGuardWord + ", from any biome. With " + NowWord + ", a traveler, trader's party or envoy comes at once from outside the fence nearest you, without waiting to be out of sight or for enemies to clear. " + SailingEvent.Id + " [rescue|leviathan] [biome] sends a Sailing ship of Vikings from the biome given, or one picked at random, past you as soon as you're near the sea, anywhere in the world, or with rescue, to rescue you at once, or with leviathan, past you at once as if you stood on a leviathan. " + ValkyrieFlightEvent.Id + " sends a Flight of the Valkyries over you at once, whatever the time and weather. " + ValkyrieRaidEvent.Id + " sends the Valkyries Drake Raid Assist to the drake raid you're in at once, whatever the roll", Run, isCheat: true, optionsFetcher: () => options);
+			return(options);
 		}
 
 		/// <summary>

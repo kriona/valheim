@@ -18,6 +18,7 @@ namespace VikingVillages.Tests
 			Assert.Equal(new[]
 			{
 				"Boolean AddBlueprints(String folder)",
+				"Boolean AddEvent(VikingEvent added)",
 				"Boolean AddFemaleName(String name)",
 				"Boolean AddLine(VikingMoment when, VikingSpeakers who, String line)",
 				"Boolean AddMaleName(String name)",
@@ -60,6 +61,27 @@ namespace VikingVillages.Tests
 				"Vector3 Middle { get; }",
 				"Vector3 Position { get; }"
 			}, PublicMembers.List(typeof(VikingVillage)));
+		}
+
+		/// <summary>
+		/// Checks VikingEvent's members
+		/// </summary>
+		[Fact]
+		public void AnEventKeepsItsMembers()
+		{
+			Assert.Equal(new[]
+			{
+				"Biome Biomes { get; set; }",
+				"Boolean InCities { get; set; }",
+				"Boolean InVillages { get; set; }",
+				"Func<VikingVillage, Boolean> Start { get; }",
+				"Int32 CooldownDays { get; set; }",
+				"Single Chance { get; set; }",
+				"Single WindowEnd { get; set; }",
+				"Single WindowStart { get; set; }",
+				"String Id { get; }",
+				"String Name { get; }"
+			}, PublicMembers.List(typeof(VikingEvent)));
 		}
 
 		/// <summary>
