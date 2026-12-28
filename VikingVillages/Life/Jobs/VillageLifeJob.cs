@@ -92,7 +92,8 @@ namespace VikingVillages
 			/// <summary>
 			/// When the viking last did a piece of the job's work where it stands, like putting food on a cooking station
 			/// or standing at the post it keeps watch, guard or shop from, so standing still to do it isn't taken for being
-			/// stuck (see LogIfStuck) - below 0 before it has
+			/// stuck (see LogIfStuck), nor a step back and forth between pieces of it for being held up (see
+			/// CountWalkingStill) - below 0 before it has
 			/// </summary>
 			public float WorkedAt { get; private set; } = -1f;
 

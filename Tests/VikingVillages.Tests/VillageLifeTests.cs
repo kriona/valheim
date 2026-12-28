@@ -1582,6 +1582,43 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that a viking's tries at walking without getting anywhere add up only while it walks, and start over
+		/// with each piece of work it does
+		/// </summary>
+		/// <param name="walked">Whether it tried to walk this update</param>
+		/// <param name="worked">Whether it did a piece of work since the last one</param>
+		/// <param name="expected">How long it has tried, in seconds</param>
+		[Theory]
+		[InlineData(true, false, 29.5f)]
+		[InlineData(false, false, 29f)]
+		[InlineData(true, true, 0f)]
+		[InlineData(false, true, 0f)]
+		public void WalkingStillStartsOverWithWork(bool walked, bool worked, float expected)
+		{
+			Assert.Equal(expected, VillageLife.CountWalkingStill(29f, 0.5f, walked, worked));
+		}
+
+		/// <summary>
+		/// Checks that a Baker who steps between the ovens and the food preparation table for ten minutes, working every
+		/// few seconds, never counts as held up, while one who walks as long with no work done does
+		/// </summary>
+		[Fact]
+		public void BakerAtWorkIsntHeldUp()
+		{
+			float working = 0f;
+			float stuck = 0f;
+			float longest = 0f;
+			for (int second = 1; second <= 600; second++)
+			{
+				working = VillageLife.CountWalkingStill(working, 1f, true, second % 5 == 0);
+				stuck = VillageLife.CountWalkingStill(stuck, 1f, true, false);
+				longest = Mathf.Max(longest, working);
+			}
+			Assert.Equal(4f, longest);
+			Assert.Equal(600f, stuck);
+		}
+
+		/// <summary>
 		/// Checks that the viking best able to block a tough monster's hits holds it off behind its shield, even one that
 		/// outruns it, throws vikings far or takes more than the village has, rather than keep clear or take cover - but
 		/// a group strong enough to charge one that doesn't throw them still charges

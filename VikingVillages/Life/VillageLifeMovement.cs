@@ -75,7 +75,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Whether the viking tried to walk somewhere this AI update (see Go), and for how many seconds it has tried
-		/// without getting anywhere (see GotAnywhere), for FreeIfTrapped
+		/// without getting anywhere (see GotAnywhere) or doing a piece of its job's work (see CountWalkingStill), for
+		/// FreeIfTrapped
 		/// </summary>
 		private bool walkedThisUpdate;
 		private float walkingStill;
@@ -221,6 +222,26 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Works out how long a viking that keeps within StillReach of a spot has tried to walk somewhere without getting
+		/// anywhere, for FreeIfTrapped - starting over with each piece of its job's work (see Job.WorkedAt), so a Baker
+		/// going a step back and forth between the ovens and the food preparation table, who reaches each before the spot
+		/// it walks to, isn't taken for held up
+		/// </summary>
+		/// <param name="before">How long it had tried before this update, in seconds</param>
+		/// <param name="passed">How long since the last update, in seconds</param>
+		/// <param name="walked">Whether it tried to walk somewhere this update</param>
+		/// <param name="worked">Whether it did a piece of its job's work since the last update</param>
+		/// <returns>How long it has tried, in seconds</returns>
+		internal static float CountWalkingStill(float before, float passed, bool walked, bool worked)
+		{
+			if (worked)
+			{
+				return(0f);
+			}
+			return(walked ? before + passed : before);
+		}
+
+		/// <summary>
 		/// Frees a viking in or around its village that has tried to walk somewhere for FreeAfter seconds without getting
 		/// anywhere (see GotAnywhere) - shut in beside its bed by the furniture, pacing about a patch of navmesh with no
 		/// way off it, at the far side of a pen too big to tell from open ground, held against a rock or tree out past the
@@ -232,7 +253,8 @@ namespace VikingVillages
 		/// already, where there's nowhere better to put it, it drops its job where it stands to pick another. One out
 		/// past the edge walking in from the wild or out of the village on purpose isn't freed (see WalkingInOrOut). The
 		/// time it tried counts only since it last rested, sat or lay down, so a night spent where it was held up isn't
-		/// added to the tries either side of it. One freed on its way to a crafting station for its job leaves the station
+		/// added to the tries either side of it, and since it last did a piece of its job's work (see CountWalkingStill).
+		/// One freed on its way to a crafting station for its job leaves the station
 		/// alone, the way a failed walk there does, and drops the job (see GiveUpStationWalk), and a Watch viking freed on
 		/// its way up to its post on the walls drops its job to keep watch on the ground below (see
 		/// KeepWatchBelowWhenFreed)

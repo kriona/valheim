@@ -3062,10 +3062,15 @@ namespace VikingVillages
 				stillSince = Time.time;
 				stepsStopped = 0;
 			}
-			else if (walkedThisUpdate)
+			else
 			{
+				bool worked = (job != null && job.WorkedAt > stillCheckedAt);
 				float walkedBefore = walkingStill;
-				walkingStill += Time.time - stillCheckedAt;
+				walkingStill = CountWalkingStill(walkingStill, Time.time - stillCheckedAt, walkedThisUpdate, worked);
+				if (worked)
+				{
+					walkingStillFrom = transform.position;
+				}
 				LogIfHeld(walkedBefore);
 			}
 			walkedThisUpdate = false;
