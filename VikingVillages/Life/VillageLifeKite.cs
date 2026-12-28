@@ -33,11 +33,19 @@ namespace VikingVillages
 			{
 				return(false);
 			}
-			if (InDeepWater(enemy) || enemy.IsFlying() || Kites(enemy) || OnCityWalls(enemy.transform.position))
-			{
-				return(true);
-			}
-			return(Crowded(enemy) || (ai != null && !ai.HavePath(enemy.transform.position)));
+			return(KeepsOutOfMelee(enemy) || Crowded(enemy) || (ai != null && !ai.HavePath(enemy.transform.position)));
+		}
+
+		/// <summary>
+		/// Checks whether an enemy is one the viking never goes up to hand to hand while it can shoot - out in deep water,
+		/// flying, one it keeps away from (see Kites), or outside its city's walls while it stands up on them (see
+		/// OnCityWalls)
+		/// </summary>
+		/// <param name="enemy">The enemy</param>
+		/// <returns>True when it is</returns>
+		private bool KeepsOutOfMelee(Character enemy)
+		{
+			return(InDeepWater(enemy) || enemy.IsFlying() || Kites(enemy) || OnCityWalls(enemy.transform.position));
 		}
 
 		/// <summary>

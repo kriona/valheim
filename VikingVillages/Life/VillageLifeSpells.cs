@@ -84,7 +84,7 @@ namespace VikingVillages
 				return(false);
 			}
 			bool peaceful = Peaceful();
-			if (!peaceful && Time.time >= novaReadyAt && IceSpells.Has(IceSpells.Spell.Nova) && IceSpellRules.WantsNova(EnemiesFrostHurts(IceSpells.NovaReach())))
+			if (!peaceful && Time.time >= novaReadyAt && IceSpells.Has(IceSpells.Spell.Nova) && IceSpellRules.WantsNova(EnemiesFrostHurts(IceSpells.NovaReach())) && MayCastNova())
 			{
 				StartCast(IceSpells.Spell.Nova, target, peaceful);
 				return(true);
@@ -135,7 +135,8 @@ namespace VikingVillages
 		/// <summary>
 		/// Checks whether Icebolt would hit an enemy from where she stands, flying it through the world the way an
 		/// archer flies an arrow before shooting (see ArrowHits) - aimed as she'd aim it (see BoltAim), with no spread,
-		/// since the spell flies true
+		/// since the spell flies true - and, when she's a mage, would hit no worn piece of the village (see
+		/// CastRules.MayCast)
 		/// </summary>
 		/// <param name="target">The enemy</param>
 		/// <returns>True when it would</returns>
@@ -146,7 +147,9 @@ namespace VikingVillages
 				return(false);
 			}
 			Vector3 start = IceSpells.Start(transform, target.GetCenterPoint());
-			return(ArrowHits(start, BoltAim(start, target, setup), setup, target));
+			Vector3 aim = BoltAim(start, target, setup);
+			castHarm = CastHarm.None;
+			return(ArrowHits(start, aim, setup, target) && CastRules.MayCast(castHarm));
 		}
 
 		/// <summary>
@@ -176,7 +179,7 @@ namespace VikingVillages
 		/// </summary>
 		/// <param name="setup">Set to how it flies</param>
 		/// <returns>False when the bolt can't be found</returns>
-		private static bool ReadBolt(out ShotSetup setup)
+		private bool ReadBolt(out ShotSetup setup)
 		{
 			setup = new ShotSetup();
 			Projectile projectile = IceSpells.BoltProjectile(out float speed);
@@ -185,6 +188,8 @@ namespace VikingVillages
 				return(false);
 			}
 			setup.Burst = projectile.m_aoe;
+			setup.Spares = (viking != null && viking.IsMage());
+			setup.Reach = projectile.m_aoe;
 			setup.Speed = speed;
 			setup.Gravity = projectile.m_gravity;
 			setup.Drag = projectile.m_drag;

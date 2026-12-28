@@ -2795,9 +2795,16 @@ namespace VikingVillages
 				}
 				// Caught outside its city's walls at night, it fights back rather than kite or take cover (see UpdateFlee)
 				bool caughtOutside = (Time.time < corneredUntil && ShutOutAtNight());
+				UpdateHeldCast(ai.m_targetCreature);
 				bool kiting = (!hangsBack && !caughtOutside && UpdateKite(dt, ai.m_targetCreature));
 				partStart = PerfLog.Next(PerfLog.BeforeGroup, "fight: kiting", partStart);
 				if (kiting)
+				{
+					return(true);
+				}
+				bool wary = (!hangsBack && !caughtOutside && !fromWalls && UpdateWaryMage(dt, ai.m_targetCreature));
+				partStart = PerfLog.Next(PerfLog.BeforeGroup, "fight: a mage keeping out of reach", partStart);
+				if (wary)
 				{
 					return(true);
 				}

@@ -98,6 +98,14 @@ namespace Kriona.Vikings
 		bool WantsBow(Character enemy);
 
 		/// <summary>
+		/// Checks whether the viking is a mage holding its staff's casts back at an enemy, so it fights it with its knife
+		/// until a shot opens up
+		/// </summary>
+		/// <param name="enemy">The enemy</param>
+		/// <returns>True while it is</returns>
+		bool HoldsCast(Character enemy);
+
+		/// <summary>
 		/// Checks whether the viking is holding an enemy off behind its shield, so it fights it with a one-handed weapon
 		/// beside its shield
 		/// </summary>

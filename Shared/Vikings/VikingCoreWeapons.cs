@@ -160,6 +160,27 @@ namespace Kriona.Vikings
 		}
 
 		/// <summary>
+		/// Finds the staff a mage attacks an enemy with, whether or not it's in its hands
+		/// </summary>
+		/// <param name="target">The enemy</param>
+		/// <returns>The staff, or null when it's no mage or has none it can use</returns>
+		internal ItemDrop.ItemData AttackStaff(Character target)
+		{
+			ItemDrop.ItemData staff = (IsMage() ? BestRanged(Resistances(target)) : null);
+			return(VikingItems.IsAttackStaff(staff) ? staff : null);
+		}
+
+		/// <summary>
+		/// Checks whether the viking is a mage with a melee weapon in its hands rather than a staff
+		/// </summary>
+		/// <returns>True when it is</returns>
+		internal bool IsMageInMelee()
+		{
+			ItemDrop.ItemData current = CurrentWeapon();
+			return(current != null && !IsRanged(current) && !VikingItems.IsWardStaff(current) && IsMage());
+		}
+
+		/// <summary>
 		/// Finds the staff a mage shields its fellows with, while it isn't broken
 		/// </summary>
 		/// <returns>The staff, or null when it has none it can use</returns>
@@ -300,10 +321,12 @@ namespace Kriona.Vikings
 		/// root, its melee weapon with its enemy up close (see CloseQuarters), the bow against an enemy it can't reach
 		/// or get to through the crowd around it, or one it's keeping away from (see VillageLife.WantsBow), and the bow
 		/// while it's below HurtRangedShare of its health, even one that hurts less - and otherwise the one that hurts
-		/// most, by its damage through the enemy's resistances and the viking's skill with it
+		/// most, by its damage through the enemy's resistances and the viking's skill with it. A mage keeps to its staff
+		/// up close too, and takes its knife while it holds its casts back (see VillageLife.HoldsCast) or when the staff
+		/// barely hurts the enemy (see PrefersStaff)
 		/// </summary>
 		/// <param name="melee">Its best melee weapon against the enemy</param>
-		/// <param name="ranged">Its best bow or crossbow it has ammo for against the enemy</param>
+		/// <param name="ranged">Its best bow or crossbow it has ammo for, or mage's staff, against the enemy</param>
 		/// <param name="target">The enemy, or null</param>
 		/// <returns>The weapon</returns>
 		private ItemDrop.ItemData ChooseForFight(ItemDrop.ItemData melee, ItemDrop.ItemData ranged, Character target)
@@ -314,7 +337,7 @@ namespace Kriona.Vikings
 				{
 					return(ranged);
 				}
-				if (CloseQuarters(target))
+				if (VikingItems.IsAttackStaff(ranged) ? (life != null && life.HoldsCast(target)) : CloseQuarters(target))
 				{
 					return(melee);
 				}

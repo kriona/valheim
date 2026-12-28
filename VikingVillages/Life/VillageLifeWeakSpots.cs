@@ -21,7 +21,7 @@ namespace VikingVillages
 		/// <returns>True when it has</returns>
 		private static bool HasWeakSpots(Character target)
 		{
-			return(target.m_weakSpots != null && target.m_weakSpots.Length > 0);
+			return(target != null && target.m_weakSpots != null && target.m_weakSpots.Length > 0);
 		}
 
 		/// <summary>
@@ -128,8 +128,13 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Finds the weak spot of an enemy the archer aims at rather than its middle, the one its arrows hurt most at
+		/// Finds the weak spot of an enemy the archer aims at rather than its middle, the one its arrows hurt most at. A
+		/// mage leaves out any where its cast would do worse to the village's pieces than one at the middle
 		/// </summary>
+		/// <remarks>
+		/// Called right after the shot at the middle is tried, it finds what that would do to the pieces in castHarm, and
+		/// leaves there what the shot it settles on would
+		/// </remarks>
 		/// <param name="start">Where the arrow is loosed from</param>
 		/// <param name="target">The enemy</param>
 		/// <param name="setup">How the archer's shots fly</param>
@@ -148,6 +153,7 @@ namespace VikingVillages
 			}
 			bool found = false;
 			float best = middleDamage;
+			CastHarm harm = castHarm;
 			float bodyDamage = VikingCore.DamageThrough(setup.Damage, target.GetDamageModifiers());
 			foreach (WeakSpot spot in target.m_weakSpots)
 			{
@@ -157,14 +163,16 @@ namespace VikingVillages
 				}
 				Vector3 way = WeakSpotWay(start, spot, setup, lead);
 				float spotChance = TryArrows(start, way, setup, target, lead, false, out float damage, out WeakSpot straightOn);
-				if (ShotRules.AimsAtWeakSpot(straightOn == spot, spotChance, damage, best))
+				if (castHarm <= harm && ShotRules.AimsAtWeakSpot(straightOn == spot, spotChance, damage, best))
 				{
 					found = true;
 					best = damage;
+					harm = castHarm;
 					toward = way;
 					chance = spotChance;
 				}
 			}
+			castHarm = harm;
 			return(found);
 		}
 	}

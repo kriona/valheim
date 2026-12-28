@@ -49,6 +49,13 @@ namespace VikingVillages
 			/// How far a cast bursts from where it hits, in meters, or 0 for an arrow or a cast that only hurts what it hits
 			/// </summary>
 			public float Burst;
+
+			/// <summary>
+			/// Whether a mage loosing it weighs what it would do to the village's pieces, and how far from where it hits it
+			/// reaches them, in meters, or 0 when it only hurts what it hits (see NoteStruck)
+			/// </summary>
+			public bool Spares;
+			public float Reach;
 		}
 
 		/// <summary>
@@ -116,10 +123,11 @@ namespace VikingVillages
 		/// enemy is in bowshot, every ShotCheckInterval seconds - and lets the AI shoot when it's worth it (see
 		/// ShotRules.WorthShooting), moving for a shot at its weak spot in between (see UpdateWeakSpotShotWalk). When it
 		/// isn't, it draws its melee weapon against an enemy that has reached it, for the AI to fight with
-		/// (see DrawsMeleeAt), and otherwise holds its fire and moves to the nearest spot with a clear shot it can get to
-		/// (see FindShotSpot), or with none, closes in through the paths (see ShotNearest), holding still
-		/// facing the enemy once it's there, when it can't get any nearer, or when it's a monster it keeps away from that
-		/// isn't shut away from it in a pen (see HoldsOffFrom). Each weighing is tallied for the log (see TallyWeighing)
+		/// (see DrawsMeleeAt), or a mage its knife (see DrawsKnifeAt), and otherwise holds its fire and moves to the
+		/// nearest spot with a clear shot it can get to (see FindShotSpot), or with none, closes in through the paths (see
+		/// ShotNearest), holding still facing the enemy once it's there, when it can't get any nearer, or when it's a
+		/// monster it keeps away from that isn't shut away from it in a pen (see HoldsOffFrom). Each weighing is tallied
+		/// for the log (see TallyWeighing)
 		/// </summary>
 		/// <param name="dt">Seconds since the AI's last update</param>
 		/// <param name="target">The enemy</param>
@@ -153,9 +161,10 @@ namespace VikingVillages
 					shotChance = 0f;
 				}
 				TallyWeighing(target, ShotRules.WorthShooting(shotChance));
-				if (!ShotRules.WorthShooting(shotChance) && DrawsMeleeAt(target))
+				bool worn = !CastRules.MayCast(castHarm);
+				if (!ShotRules.WorthShooting(shotChance) && (setup.Spares ? DrawsKnifeAt(target) : DrawsMeleeAt(target)))
 				{
-					LogShot(target, "draws its melee weapon, with it up close");
+					LogShot(target, (worn ? "draws its knife, to spare a worn piece of the village" : "draws its melee weapon, with it up close"));
 					ForgetShotLine();
 					return(false);
 				}
@@ -359,6 +368,10 @@ namespace VikingVillages
 			setup.Ahead = attack.m_attackRange;
 			setup.Side = attack.m_attackOffset;
 			setup.Burst = projectile.m_aoe;
+			// Training on a dummy, its casts leave every piece whole
+			setup.Spares = (VikingItems.IsAttackStaff(weapon) && viking != null && viking.IsMage() && !VillageTraining.SparesPieces(humanoid));
+			bool bomblets = (projectile.m_spawnOnHit != null && projectile.m_spawnOnHit.GetComponent<Projectile>() != null);
+			setup.Reach = (bomblets ? BombletReach : projectile.m_aoe);
 			setup.Damage = weapon.GetDamage();
 			if (ammo != null)
 			{
@@ -376,7 +389,19 @@ namespace VikingVillages
 		/// <returns>The point</returns>
 		private Vector3 ShotStart(Vector3 feet, Character target, ShotSetup setup)
 		{
-			Vector3 forward = target.GetCenterPoint() - feet;
+			return(ShotStart(feet, target.GetCenterPoint(), setup));
+		}
+
+		/// <summary>
+		/// Works out where the viking's shot at a point would be loosed from, facing the point
+		/// </summary>
+		/// <param name="feet">Where the viking would stand</param>
+		/// <param name="at">The point</param>
+		/// <param name="setup">How its shots fly</param>
+		/// <returns>Where it's loosed from</returns>
+		private Vector3 ShotStart(Vector3 feet, Vector3 at, ShotSetup setup)
+		{
+			Vector3 forward = at - feet;
 			forward.y = 0f;
 			forward = ((forward.sqrMagnitude < 0.0001f) ? transform.forward : forward.normalized);
 			Vector3 right = Vector3.Cross(Vector3.up, forward);
@@ -388,7 +413,8 @@ namespace VikingVillages
 		/// aiming at its middle, the way its AI aims (see Attack.GetProjectileSpawnPoint), or ahead of a moving one when it
 		/// aims its next arrow so (see LeadOn), or at its weak spot when it picks one (see PicksWeakSpot) - by the share of
 		/// the arrows tried across the bow's spread that would hit it (see TryArrows). It takes the enemy to be where it
-		/// aims, so one who doesn't aim ahead shoots at a moving enemy all the same
+		/// aims, so one who doesn't aim ahead shoots at a moving enemy all the same. A mage's cast that would hit a worn
+		/// piece of the village has no chance, with what it would do to the pieces left in castHarm
 		/// </summary>
 		/// <param name="feet">Where the viking would stand</param>
 		/// <param name="target">The enemy</param>
@@ -398,6 +424,7 @@ namespace VikingVillages
 		/// <returns>The chance, from 0 to 1</returns>
 		private float ShotChance(Vector3 feet, Character target, ShotSetup setup, bool straightFirst)
 		{
+			castHarm = CastHarm.None;
 			Vector3 start = ShotStart(feet, target, setup);
 			Vector3 toward = target.GetCenterPoint() - start;
 			if (toward.sqrMagnitude < 0.0001f)
@@ -408,13 +435,14 @@ namespace VikingVillages
 			float chance = TryArrows(start, toward + lead, setup, target, lead, straightFirst, out float damage, out WeakSpot _);
 			if (!straightFirst && PicksWeakSpot(start, target, setup, lead, damage, out Vector3 _, out float spotChance))
 			{
-				return(spotChance);
+				chance = spotChance;
 			}
-			return(chance);
+			return(CastRules.MayCast(castHarm) ? chance : 0f);
 		}
 
 		/// <summary>
-		/// Tries the arrows of a shot across the bow's spread (see ShotRules.Tries)
+		/// Tries the arrows of a shot across the bow's spread (see ShotRules.Tries), noting in castHarm what a mage's would
+		/// do to the village's pieces
 		/// </summary>
 		/// <param name="start">Where they're loosed from</param>
 		/// <param name="toward">The way the viking aims</param>
@@ -430,6 +458,7 @@ namespace VikingVillages
 		{
 			damage = 0f;
 			straightOn = null;
+			castHarm = CastHarm.None;
 			bool weighsDamage = HasWeakSpots(target);
 			Vector3 aim = ShotRules.Launch(toward.normalized, setup.LaunchAngle);
 			List<Vector3> tries = ShotRules.Tries(aim, setup.Spread);
@@ -473,12 +502,14 @@ namespace VikingVillages
 		/// Flies an arrow through the world step by step, the way the game does (see ShotRules.Step), and checks whether
 		/// the first thing it hits is the enemy. Like the game's arrows, it passes through the viking and anyone who
 		/// isn't its enemy, and stops at anything else - a wall, the ground, a tree, a rock or another enemy - and it
-		/// misses once it has flown past the enemy or its time is up
+		/// misses once it has flown past the enemy or its time is up. A mage's is flown on past the enemy, to note what it
+		/// would hit there (see NoteStruck)
 		/// </summary>
 		/// <param name="start">Where it's loosed from</param>
 		/// <param name="direction">Which way it's loosed, of unit length</param>
 		/// <param name="setup">How it flies</param>
-		/// <param name="target">The enemy</param>
+		/// <param name="target">The enemy, or null for a mage's cast at a point, flown only to note what it would
+		/// hit</param>
 		/// <param name="lead">How far from where the enemy is now to take it to be, when it's aimed ahead of</param>
 		/// <param name="weakSpot">Set to the enemy's weak spot it hits, or that its burst counts as hit (see BurstPart), or
 		/// null</param>
@@ -489,9 +520,10 @@ namespace VikingVillages
 			int layers = ShotMask();
 			Vector3 position = start;
 			Vector3 velocity = direction * setup.Speed;
-			Collider moved = ((lead != Vector3.zero) ? target.GetCollider() : null);
-			float toTarget = Utils.DistanceXZ(start, target.GetCenterPoint() + ((moved != null) ? lead : Vector3.zero));
-			float radius = target.GetRadius();
+			bool past = (target == null);
+			Collider moved = ((!past && lead != Vector3.zero) ? target.GetCollider() : null);
+			float toTarget = (past ? 0f : Utils.DistanceXZ(start, target.GetCenterPoint() + ((moved != null) ? lead : Vector3.zero)));
+			float radius = (past ? 0f : target.GetRadius());
 			int steps = Mathf.Min(ShotRules.MaxSteps, Mathf.CeilToInt(setup.Life / ShotRules.StepTime));
 			for (int step = 0; step < steps; step++)
 			{
@@ -561,6 +593,14 @@ namespace VikingVillages
 					}
 					if (struck)
 					{
+						if (setup.Spares)
+						{
+							NoteStruck(((hitTarget && moved != null) ? struckAt + lead : struckAt), struckPart, setup.Reach, setup.Damage);
+						}
+						if (past)
+						{
+							return(false);
+						}
 						if (hitTarget && HasWeakSpots(target))
 						{
 							weakSpot = WeakSpotOf(target, ((setup.Burst > 0f) ? BurstPart(target, struckAt, setup.Burst) : struckPart));
@@ -568,7 +608,8 @@ namespace VikingVillages
 						return(hitTarget);
 					}
 				}
-				if (ShotRules.FlownPast(Utils.DistanceXZ(start, position), toTarget, radius))
+				past = (past || ShotRules.FlownPast(Utils.DistanceXZ(start, position), toTarget, radius));
+				if (past && !setup.Spares)
 				{
 					return(false);
 				}

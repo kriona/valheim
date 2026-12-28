@@ -662,7 +662,7 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Checks whether an archer is ready to loose an arrow at a point - its bow is in its hands with arrows for it, or
-		/// a mage's staff is, and it faces the point
+		/// a mage's staff is, with a cast there sparing the village's worn pieces (see MayCastAt), and it faces the point
 		/// </summary>
 		/// <param name="aim">The point</param>
 		/// <returns>True when it is</returns>
@@ -677,7 +677,7 @@ namespace VikingVillages
 			toward.y = 0f;
 			Vector3 facing = transform.forward;
 			facing.y = 0f;
-			return(toward.sqrMagnitude < 0.01f || Vector3.Angle(toward, facing) <= BirdAimAngle);
+			return((toward.sqrMagnitude < 0.01f || Vector3.Angle(toward, facing) <= BirdAimAngle) && MayCastAt(aim));
 		}
 	}
 }

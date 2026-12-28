@@ -809,7 +809,8 @@ namespace VikingVillages
 			/// nearer while something stands
 			/// between them, then standing with its bow drawn, aiming ahead of it and above it for the arrow's drop the
 			/// way it aims at a bird, and loosing an arrow every BirdShotInterval seconds. Once the prey comes within
-			/// SnipeHandOver, or it has loosed SnipeShotsMax arrows, its AI takes the fight over (see HandOver)
+			/// SnipeHandOver, or it has loosed SnipeShotsMax arrows, or a mage's cast would hit a worn piece of the village
+			/// (see VillageLife.MayCastAt), its AI takes the fight over (see HandOver)
 			/// </summary>
 			/// <param name="dt">Seconds since the AI's last update</param>
 			/// <param name="position">Where the viking stands</param>
@@ -841,6 +842,11 @@ namespace VikingVillages
 				life.ai.StopMoving();
 				Vector3 aim = life.BirdAim(center, prey.GetVelocity());
 				life.ai.LookAt(aim);
+				if (!life.MayCastAt(aim))
+				{
+					HandOver();
+					return(false);
+				}
 				if (Time.time >= nextShot && life.ReadyToShoot(aim) && life.humanoid.StartAttack(null, false))
 				{
 					snipeShots++;
@@ -1021,6 +1027,11 @@ namespace VikingVillages
 				life.ai.StopMoving();
 				Vector3 aim = (landed ? life.BirdAim(position, Vector3.zero) : position);
 				life.ai.LookAt(aim);
+				if (step == BirdStep.Shoot && !life.MayCastAt(aim))
+				{
+					LetGoBird(false, "a cast at it would hit a worn piece");
+					return(false);
+				}
 				if (step == BirdStep.Shoot && Time.time >= nextShot && life.ReadyToShoot(aim) && life.humanoid.StartAttack(null, false))
 				{
 					shots++;

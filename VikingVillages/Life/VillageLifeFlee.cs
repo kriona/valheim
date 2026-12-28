@@ -973,8 +973,9 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Keeps a badly hurt viking out of the fight at home - backing away from an enemy too near it (see Crowding),
-		/// staying in the village's core, and otherwise standing facing the fight
+		/// Keeps a badly hurt viking, or a mage with its knife out (see UpdateWaryMage), out of the fight - backing away
+		/// from an enemy too near it (see Crowding), staying in the village's core when it's there, and otherwise standing
+		/// facing the fight
 		/// </summary>
 		/// <param name="dt">Seconds since the AI's last update</param>
 		/// <param name="archer">Whether the viking has a bow it can shoot</param>
@@ -993,7 +994,7 @@ namespace VikingVillages
 			Vector3 away = transform.position - enemy.transform.position;
 			away.y = 0f;
 			Vector3 spot = transform.position + ((away.sqrMagnitude < 0.01f) ? -transform.forward : away.normalized) * HangBackStep;
-			if (!AtHome(spot))
+			if (!AtHome(spot) && (hangingBack || AtHome(transform.position)))
 			{
 				// Cornered at the edge of the core, it backs off across the core instead
 				Vector3 across = village.CoreMiddle - enemy.transform.position;

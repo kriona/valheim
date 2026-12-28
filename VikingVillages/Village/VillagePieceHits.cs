@@ -11,7 +11,8 @@ namespace VikingVillages
 	/// bites as it fights off what comes at its pen, along with the game's trample damage a lox deals to whatever it
 	/// touches while moving faster than 5 m/s (see MovementDamage), falling or running. They would otherwise wear down the
 	/// walls, gates, fences and beehives the vikings fight and slaughter among and the livestock is kept among (see
-	/// VillagePieceHitPatch)
+	/// VillagePieceHitPatch). A mage's spells damage them, as a player's do, and the mage takes care where it casts
+	/// instead (see CastRules)
 	/// </summary>
 	internal static class VillagePieceHits
 	{
@@ -27,8 +28,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Checks whether a hit on a building piece leaves it whole - a living viking's or a farm's livestock's hit on a
-		/// piece in a loaded village, all but a wild beehive, which PC vikings take out (see WildHiveJob). Asked on the
-		/// client the hit comes from, which runs the viking or the animal
+		/// piece in a loaded village, all but a wild beehive, which PC vikings take out (see WildHiveJob), and all but a
+		/// mage's spells (see CastByMage). Asked on the client the hit comes from, which runs the viking or the animal
 		/// </summary>
 		/// <param name="piece">The piece hit</param>
 		/// <param name="hit">The hit</param>
@@ -40,26 +41,69 @@ namespace VikingVillages
 				return(false);
 			}
 			Character attacker = hit.GetAttacker();
-			if (attacker == null || Utils.GetPrefabName(piece.gameObject) == WildHives.Prefab)
+			if (attacker == null || (!VikingCore.IsLivingViking(attacker) && !FarmSpawns.IsLivestock(attacker)))
 			{
 				return(false);
 			}
-			if (!VikingCore.IsLivingViking(attacker) && !FarmSpawns.IsLivestock(attacker))
+			if (CastByMage(attacker, hit))
 			{
 				return(false);
+			}
+			Village village = VillageOf(piece);
+			if (village == null)
+			{
+				return(false);
+			}
+			ReportSpared(piece, attacker, attacker.GetComponent<VillageLife>(), village);
+			return(true);
+		}
+
+		/// <summary>
+		/// Checks whether a hit is a spell a mage cast (see VikingCore.IsMage), rather than a swing of its knife
+		/// </summary>
+		/// <param name="attacker">Who it's from</param>
+		/// <param name="hit">The hit</param>
+		/// <returns>True when it is</returns>
+		internal static bool CastByMage(Character attacker, HitData hit)
+		{
+			return(CastRules.IsMagic(hit.m_skill) && attacker.TryGetComponent(out VikingCore core) && core.IsMage());
+		}
+
+		/// <summary>
+		/// Checks whether damage would hurt a building piece, through the piece's resistances the way the game applies them
+		/// </summary>
+		/// <param name="piece">The piece</param>
+		/// <param name="damage">The damage</param>
+		/// <returns>True when it would</returns>
+		internal static bool Hurts(WearNTear piece, HitData.DamageTypes damage)
+		{
+			HitData hit = new HitData();
+			hit.m_damage = damage;
+			hit.ApplyResistance(piece.m_damages, out HitData.DamageModifier _);
+			return(hit.GetTotalDamage() > 0f);
+		}
+
+		/// <summary>
+		/// Finds the loaded village a building piece stands in - none for a wild beehive, which PC vikings take out (see
+		/// WildHiveJob)
+		/// </summary>
+		/// <param name="piece">The piece</param>
+		/// <returns>The village, or null</returns>
+		internal static Village VillageOf(WearNTear piece)
+		{
+			if (Utils.GetPrefabName(piece.gameObject) == WildHives.Prefab)
+			{
+				return(null);
 			}
 			Vector3 position = piece.transform.position;
 			foreach (Village village in Village.Loaded())
 			{
-				if (village.Zdo == null || !village.OwnsPiece(position))
+				if (village.Zdo != null && village.OwnsPiece(position))
 				{
-					continue;
+					return(village);
 				}
-				VillageLife life = attacker.GetComponent<VillageLife>();
-				ReportSpared(piece, attacker, life, village);
-				return(true);
 			}
-			return(false);
+			return(null);
 		}
 
 		/// <summary>
