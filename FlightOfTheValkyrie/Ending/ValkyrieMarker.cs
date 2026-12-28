@@ -158,7 +158,8 @@ namespace FlightOfTheValkyrie
 				sighting = new ValkyrieSighting();
 				sighting.Id = zdo.m_uid;
 				sighting.Position = zdo.GetPosition();
-				sighting.Color = ValkyrieColor.Get(zdo);
+				sighting.Color = ValkyrieColor.OwnColor(zdo);
+				sighting.AddedColor = ValkyrieColor.AddedColor(zdo);
 				sighting.Name = zdo.GetString(ValkyrieTalk.NameKey);
 				sighting.Known = KnownPlayers.Read(zdo.GetByteArray(ValkyrieTalk.KnownKey));
 			}
@@ -243,7 +244,8 @@ namespace FlightOfTheValkyrie
 				return;
 			}
 			string label = seen.Label(player.GetPlayerID());
-			if (pin != null && (pin.m_name != label || pinColor != seen.Color))
+			int color = ValkyrieColors.Resolve(seen.Color, seen.AddedColor, ValkyrieColors.Added);
+			if (pin != null && (pin.m_name != label || pinColor != color))
 			{
 				Hide();
 			}
@@ -251,7 +253,7 @@ namespace FlightOfTheValkyrie
 			Vector3 spot = ((loaded != null) ? loaded.transform.position : seen.Position);
 			if (pin == null)
 			{
-				Add(map, spot, label);
+				Add(map, spot, label, color);
 				return;
 			}
 			Vector3 next = ((loaded != null) ? spot : ValkyrieSighting.Glide(pin.m_pos, spot, Time.deltaTime));
@@ -268,13 +270,14 @@ namespace FlightOfTheValkyrie
 		/// <param name="map">The map</param>
 		/// <param name="spot">Where she is</param>
 		/// <param name="label">The name it shows</param>
-		private static void Add(Minimap map, Vector3 spot, string label)
+		/// <param name="color">Her color's index, or -1 when she has none yet</param>
+		private static void Add(Minimap map, Vector3 spot, string label, int color)
 		{
-			Sprite portrait = ValkyrieIcon.Get(seen.Color);
+			Sprite portrait = ValkyrieIcon.Get(color);
 			pin = map.AddPin(spot, Minimap.PinType.None, label, false, false);
 			pin.m_icon = ((portrait != null) ? portrait : map.GetSprite(Minimap.PinType.Icon3));
 			pin.m_doubleSize = portrait != null;
-			pinColor = seen.Color;
+			pinColor = color;
 		}
 
 		/// <summary>

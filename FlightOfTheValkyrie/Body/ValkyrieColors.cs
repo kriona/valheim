@@ -5,14 +5,18 @@ namespace FlightOfTheValkyrie
 {
 	/// <summary>
 	/// The colors a valkyrie can be - red, the game's own, or the red of her body's texture painted over in white,
-	/// yellow, sky blue, pink, black, purple or orange (see ValkyrieColor). Each recolored texture is made once, the first time a
-	/// valkyrie of that color loads, and shared by every valkyrie of it
+	/// yellow, sky blue, pink, black, purple or orange, or in a color another mod adds (see ValkyrieColor). Each recolored
+	/// texture is made once, the first time a valkyrie of that color loads, and shared by every valkyrie of it
 	/// </summary>
+	/// <remarks>
+	/// A color's index counts the mod's own colors first and then the added ones. An added color's index only means
+	/// something in this game, so it's never saved or sent (see Resolve)
+	/// </remarks>
 	internal static class ValkyrieColors
 	{
 		/// <summary>
-		/// Each color's name, for the log, and what the red is painted over in, by the index kept in a valkyrie's ZDO - in
-		/// a fixed order, since that index is saved. Red is left as it is
+		/// Each of the mod's own colors' name, for the log, and what the red is painted over in, by the index kept in a
+		/// valkyrie's ZDO - in a fixed order, since that index is saved. Red is left as it is
 		/// </summary>
 		internal static readonly string[] Names = { "red", "white", "yellow", "sky blue", "pink", "black", "purple", "orange" };
 		internal static readonly Color32[] Targets =
@@ -26,6 +30,11 @@ namespace FlightOfTheValkyrie
 			new Color32(150, 60, 230, 255),
 			new Color32(255, 130, 0, 255)
 		};
+
+		/// <summary>
+		/// The colors other mods add
+		/// </summary>
+		internal static readonly AddedColors Added = new AddedColors();
 
 		/// <summary>
 		/// The index of red, which needs no painting over
@@ -69,7 +78,80 @@ namespace FlightOfTheValkyrie
 		/// <returns>True when it is</returns>
 		internal static bool IsColor(int color)
 		{
+			return(color >= 0 && color < Count);
+		}
+
+		/// <summary>
+		/// How many colors there are, the added ones among them
+		/// </summary>
+		internal static int Count
+		{
+			get
+			{
+				return(Targets.Length + Added.Count);
+			}
+		}
+
+		/// <summary>
+		/// Checks whether a color index is one of the mod's own colors, whose index can be saved
+		/// </summary>
+		/// <param name="color">The index</param>
+		/// <returns>True when it is</returns>
+		internal static bool IsOwn(int color)
+		{
 			return(color >= 0 && color < Targets.Length);
+		}
+
+		/// <summary>
+		/// Gets a color's name
+		/// </summary>
+		/// <param name="color">The color's index</param>
+		/// <returns>The name</returns>
+		internal static string NameOf(int color)
+		{
+			return((IsOwn(color) ? Names[color] : Added.Name(color - Names.Length)));
+		}
+
+		/// <summary>
+		/// Gets what a color paints the red of her texture over in
+		/// </summary>
+		/// <param name="color">The color's index</param>
+		/// <returns>The color</returns>
+		private static Color32 TargetOf(int color)
+		{
+			return((IsOwn(color) ? Targets[color] : Added.Target(color - Targets.Length)));
+		}
+
+		/// <summary>
+		/// Lists every color's name, the added ones among them
+		/// </summary>
+		/// <returns>The names, by the colors' indexes</returns>
+		internal static string[] AllNames()
+		{
+			string[] names = new string[Count];
+			for (int i = 0; i < names.Length; i++)
+			{
+				names[i] = NameOf(i);
+			}
+			return(names);
+		}
+
+		/// <summary>
+		/// Finds the color a valkyrie shows from what's saved of it - the added color with the ID, or without the mod that
+		/// adds it, the one of the mod's own colors saved beside it
+		/// </summary>
+		/// <param name="own">The index of one of the mod's own colors, or -1</param>
+		/// <param name="id">An added color's ID, or ""</param>
+		/// <param name="added">The colors other mods add</param>
+		/// <returns>The color's index, or -1 when there's neither</returns>
+		internal static int Resolve(int own, string id, AddedColors added)
+		{
+			int index = (string.IsNullOrEmpty(id) ? -1 : added.IndexOf(id));
+			if (index >= 0)
+			{
+				return(Targets.Length + index);
+			}
+			return((IsOwn(own) ? own : -1));
 		}
 
 		/// <summary>
@@ -217,22 +299,22 @@ namespace FlightOfTheValkyrie
 			{
 				return(material);
 			}
-			long key = ((long)material.GetInstanceID() << 8) | (long)color;
+			long key = ((long)material.GetInstanceID() << 16) | (long)color;
 			if (materials.TryGetValue(key, out Material made) && made != null)
 			{
 				return(made);
 			}
-			Texture2D texture = RecoloredTexture(material.mainTexture, Targets[color]);
+			Texture2D texture = RecoloredTexture(material.mainTexture, TargetOf(color));
 			if (texture == null)
 			{
 				return(material);
 			}
-			texture.name = material.mainTexture.name + " " + Names[color];
+			texture.name = material.mainTexture.name + " " + NameOf(color);
 			made = new Material(material);
-			made.name = material.name + " " + Names[color];
+			made.name = material.name + " " + NameOf(color);
 			made.mainTexture = texture;
 			materials[key] = made;
-			Plugin.Log.LogInfo("Made the " + Names[color] + " valkyrie's " + material.mainTexture.name);
+			Plugin.Log.LogInfo("Made the " + NameOf(color) + " valkyrie's " + material.mainTexture.name);
 			return(made);
 		}
 

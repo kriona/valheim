@@ -82,9 +82,9 @@ namespace FlightOfTheValkyrie
 		/// </summary>
 		/// <param name="position">Where she stands</param>
 		/// <param name="facing">Which way she faces</param>
-		/// <param name="color">Her color's index, or -1 for the one she picks herself</param>
+		/// <param name="replaces">The ZDO of the valkyrie she takes the place of, whose color she has</param>
 		/// <returns>True when she was spawned</returns>
-		public static bool Spawn(Vector3 position, Quaternion facing, int color)
+		public static bool Spawn(Vector3 position, Quaternion facing, ZDO replaces)
 		{
 			GameObject prefab = ZNetScene.instance.GetPrefab(ValkyriePrefab.PrefabName);
 			if (prefab == null)
@@ -98,10 +98,7 @@ namespace FlightOfTheValkyrie
 			}
 			ZDO zdo = valkyrie.m_nview.GetZDO();
 			zdo.Set(EndingKey, true);
-			if (color >= 0)
-			{
-				zdo.Set(ValkyrieColor.ColorKey, color);
-			}
+			ValkyrieColor.Copy(replaces, zdo);
 			valkyrie.SetTamed(true);
 			ZoneSystem.instance.SetGlobalKey(WorldKey);
 			ValkyrieMarker.Tell(zdo.m_uid);

@@ -134,7 +134,7 @@ namespace FlightOfTheValkyrie
 			waited = 0f;
 			// The game's valkyrie's model faces back along its own forward (see ValkyriePrefab.Build)
 			Quaternion facing = Quaternion.Euler(0f, credits.transform.eulerAngles.y + 180f, 0f);
-			replaced = ValkyrieEnding.Spawn(credits.transform.position + Vector3.up * Lift, facing, ValkyrieColor.Get(nview.GetZDO())) || replaced;
+			replaced = ValkyrieEnding.Spawn(credits.transform.position + Vector3.up * Lift, facing, nview.GetZDO()) || replaced;
 		}
 
 		/// <summary>

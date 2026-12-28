@@ -30,6 +30,19 @@ namespace FlightOfTheValkyrie.Tests
 		}
 
 		[Fact]
+		public void AnAddedColorIsSentByItsId()
+		{
+			ValkyrieSighting teal = Make(0f);
+			teal.AddedColor = "mymod.teal";
+			ZPackage pkg = new ZPackage();
+			ValkyrieSighting.Write(pkg, teal);
+			ValkyrieSighting read = ValkyrieSighting.Read(new ZPackage(pkg.GetArray()));
+			Assert.Equal("mymod.teal", read.AddedColor);
+			Assert.Equal("Hrist", read.Name);
+			Assert.False(ValkyrieSighting.Same(Make(0f), teal));
+		}
+
+		[Fact]
 		public void NoValkyrieIsReadAsNone()
 		{
 			ZPackage pkg = new ZPackage();

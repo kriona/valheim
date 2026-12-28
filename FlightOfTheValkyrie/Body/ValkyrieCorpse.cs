@@ -237,13 +237,14 @@ namespace FlightOfTheValkyrie
 			{
 				return;
 			}
-			int color = ((valkyrie.m_nview != null && valkyrie.m_nview.IsValid()) ? ValkyrieColor.Get(valkyrie.m_nview.GetZDO()) : -1);
+			ZDO dying = ((valkyrie.m_nview != null && valkyrie.m_nview.IsValid()) ? valkyrie.m_nview.GetZDO() : null);
+			int color = ValkyrieColor.Get(dying);
 			if (color >= 0)
 			{
 				ValkyrieColors.Apply(m_model, originals, color);
 				if (nview != null && nview.IsValid())
 				{
-					nview.GetZDO().Set(ValkyrieColor.ColorKey, color);
+					ValkyrieColor.Copy(dying, nview.GetZDO());
 				}
 			}
 			ZPackage pose = new ZPackage();

@@ -49,7 +49,7 @@ namespace FlightOfTheValkyrie
 		private static List<string> Words()
 		{
 			List<string> words = new List<string>();
-			foreach (string name in ValkyrieColors.Names)
+			foreach (string name in ValkyrieColors.AllNames())
 			{
 				words.Add(name.Replace(" ", ""));
 			}
@@ -108,7 +108,7 @@ namespace FlightOfTheValkyrie
 				}
 				else if (!string.Equals(args[i], RandomWord, System.StringComparison.OrdinalIgnoreCase))
 				{
-					color = ParseColor(args[i], ValkyrieColors.Names);
+					color = ParseColor(args[i], ValkyrieColors.AllNames());
 					if (color < 0)
 					{
 						args.Context.AddString("Usage: " + Command + " [" + string.Join("|", Words()) + "|" + RandomWord + "] [amount]");
@@ -129,10 +129,10 @@ namespace FlightOfTheValkyrie
 				if (color >= 0 && view != null && view.IsValid())
 				{
 					// She picked her own color as she woke, which this takes the place of
-					view.GetZDO().Set(ValkyrieColor.ColorKey, color);
+					ValkyrieColor.Set(view.GetZDO(), color);
 				}
 			}
-			string message = "Spawned " + amount + " " + ((color >= 0) ? ValkyrieColors.Names[color] : "random") + " valkyrie" + ((amount == 1) ? "" : "s");
+			string message = "Spawned " + amount + " " + ((color >= 0) ? ValkyrieColors.NameOf(color) : "random") + " valkyrie" + ((amount == 1) ? "" : "s");
 			Plugin.Log.LogInfo(message);
 			args.Context.AddString(message);
 		}

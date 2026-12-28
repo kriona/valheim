@@ -22,12 +22,13 @@ namespace FlightOfTheValkyrie
 		internal const float JumpDistance = 400f;
 
 		/// <summary>
-		/// Her ZDO, where she is, her color's index or -1, her name or "" when she has none yet, and the IDs of the
-		/// players who know it
+		/// Her ZDO, where she is, her color as her ZDO holds it - the index of one of the mod's own or -1, and the ID of
+		/// one another mod adds or "" - her name or "" when she has none yet, and the IDs of the players who know it
 		/// </summary>
 		public ZDOID Id;
 		public Vector3 Position;
 		public int Color = -1;
+		public string AddedColor = "";
 		public string Name = "";
 		public List<long> Known = new List<long>();
 
@@ -43,7 +44,7 @@ namespace FlightOfTheValkyrie
 			{
 				return(a == b);
 			}
-			if (a.Id != b.Id || a.Color != b.Color || a.Name != b.Name || a.Known.Count != b.Known.Count)
+			if (a.Id != b.Id || a.Color != b.Color || a.AddedColor != b.AddedColor || a.Name != b.Name || a.Known.Count != b.Known.Count)
 			{
 				return(false);
 			}
@@ -72,6 +73,7 @@ namespace FlightOfTheValkyrie
 			pkg.Write(sighting.Id);
 			pkg.Write(sighting.Position);
 			pkg.Write(sighting.Color);
+			pkg.Write(sighting.AddedColor);
 			pkg.Write(sighting.Name);
 			pkg.Write(sighting.Known.Count);
 			foreach (long id in sighting.Known)
@@ -95,6 +97,7 @@ namespace FlightOfTheValkyrie
 			sighting.Id = pkg.ReadZDOID();
 			sighting.Position = pkg.ReadVector3();
 			sighting.Color = pkg.ReadInt();
+			sighting.AddedColor = pkg.ReadString();
 			sighting.Name = pkg.ReadString();
 			int count = pkg.ReadInt();
 			for (int i = 0; i < count; i++)

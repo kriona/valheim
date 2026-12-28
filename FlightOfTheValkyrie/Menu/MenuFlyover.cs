@@ -227,7 +227,7 @@ namespace FlightOfTheValkyrie
 			Object.Instantiate(model.gameObject, flier.transform, false);
 			if (color < 0)
 			{
-				color = Random.Range(0, ValkyrieColors.Names.Length);
+				color = Random.Range(0, ValkyrieColors.Count);
 			}
 			ValkyrieColors.Apply(flier.transform, originals, color);
 			Transform found = Utils.FindChild(flier.transform, TalonName);

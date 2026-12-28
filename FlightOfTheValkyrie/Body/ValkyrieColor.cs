@@ -12,9 +12,11 @@ namespace FlightOfTheValkyrie
 	internal class ValkyrieColor : MonoBehaviour
 	{
 		/// <summary>
-		/// The ZDO key holding her color, by its index in ValkyrieColors
+		/// The ZDO keys holding her color - one of the mod's own by its index in ValkyrieColors, and over it, a color
+		/// another mod adds by its ID, so she still has a color without that mod
 		/// </summary>
-		public static readonly int ColorKey = "fv_valkyrie_color".GetStableHashCode();
+		private static readonly int ColorKey = "fv_valkyrie_color".GetStableHashCode();
+		private static readonly int AddedColorKey = "fv_valkyrie_color_id".GetStableHashCode();
 
 		/// <summary>
 		/// How often her ZDO is checked for a color she doesn't show yet, in seconds
@@ -46,8 +48,62 @@ namespace FlightOfTheValkyrie
 		/// <returns>The color's index, or -1 when she has none yet</returns>
 		public static int Get(ZDO zdo)
 		{
-			int color = ((zdo != null) ? zdo.GetInt(ColorKey, -1) : -1);
-			return(ValkyrieColors.IsColor(color) ? color : -1);
+			return(((zdo != null) ? ValkyrieColors.Resolve(OwnColor(zdo), AddedColor(zdo), ValkyrieColors.Added) : -1));
+		}
+
+		/// <summary>
+		/// Gets which of the mod's own colors a valkyrie's ZDO holds, which she shows when she has no added color or its
+		/// mod isn't installed
+		/// </summary>
+		/// <param name="zdo">Her ZDO</param>
+		/// <returns>The color's index, or -1 when she has none yet</returns>
+		public static int OwnColor(ZDO zdo)
+		{
+			return(zdo.GetInt(ColorKey, -1));
+		}
+
+		/// <summary>
+		/// Gets the added color a valkyrie's ZDO holds, whether or not the mod that adds it is installed
+		/// </summary>
+		/// <param name="zdo">Her ZDO</param>
+		/// <returns>The color's ID, or "" when she has none</returns>
+		public static string AddedColor(ZDO zdo)
+		{
+			return(zdo.GetString(AddedColorKey));
+		}
+
+		/// <summary>
+		/// Saves a color in a valkyrie's ZDO - an added one by its ID, over one of the mod's own
+		/// </summary>
+		/// <param name="zdo">Her ZDO, on the client that owns it</param>
+		/// <param name="color">The color's index</param>
+		public static void Set(ZDO zdo, int color)
+		{
+			if (!ValkyrieColors.IsColor(color))
+			{
+				return;
+			}
+			bool own = ValkyrieColors.IsOwn(color);
+			if (own || !ValkyrieColors.IsOwn(OwnColor(zdo)))
+			{
+				zdo.Set(ColorKey, (own ? color : Random.Range(0, ValkyrieColors.Targets.Length)));
+			}
+			zdo.Set(AddedColorKey, (own ? "" : ValkyrieColors.Added.Id(color - ValkyrieColors.Targets.Length)));
+		}
+
+		/// <summary>
+		/// Gives a ZDO the color another holds, an added one too whose mod isn't installed here
+		/// </summary>
+		/// <param name="from">The ZDO with the color</param>
+		/// <param name="to">The ZDO given it, on the client that owns it</param>
+		public static void Copy(ZDO from, ZDO to)
+		{
+			if (!ValkyrieColors.IsOwn(OwnColor(from)))
+			{
+				return;
+			}
+			to.Set(ColorKey, OwnColor(from));
+			to.Set(AddedColorKey, AddedColor(from));
 		}
 
 		/// <summary>
@@ -91,7 +147,7 @@ namespace FlightOfTheValkyrie
 			{
 				return;
 			}
-			nview.GetZDO().Set(ColorKey, Random.Range(0, ValkyrieColors.Targets.Length));
+			Set(nview.GetZDO(), Random.Range(0, ValkyrieColors.Count));
 		}
 
 		/// <summary>
