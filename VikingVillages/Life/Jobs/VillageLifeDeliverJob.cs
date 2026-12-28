@@ -1054,6 +1054,15 @@ namespace VikingVillages
 			}
 
 			/// <summary>
+			/// Has the viking jog its round, which goes to chests all over the city
+			/// </summary>
+			/// <returns>True</returns>
+			public override bool Jogs()
+			{
+				return(true);
+			}
+
+			/// <summary>
 			/// Lists the city's Deliver orders it holds
 			/// </summary>
 			/// <param name="orders">The orders, added to</param>

@@ -71,7 +71,12 @@ namespace VikingVillages
 						{
 							return(true);
 						}
-						life.Go(dt, player.transform.position, ComeReach, distance > ComeRun);
+						bool far = (distance > ComeRun);
+						if (far)
+						{
+							life.Hurry();
+						}
+						life.Go(dt, player.transform.position, ComeReach, far);
 						if (life.moveFailed)
 						{
 							return(true);

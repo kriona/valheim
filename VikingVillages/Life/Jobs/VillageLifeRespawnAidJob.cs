@@ -801,7 +801,12 @@ namespace VikingVillages
 					float distance = Utils.DistanceXZ(life.transform.position, spot);
 					if (distance > AidReach)
 					{
-						life.Go(dt, spot, AidReach, distance > AidRunFrom);
+						bool far = (distance > AidRunFrom);
+						if (far)
+						{
+							life.Hurry();
+						}
+						life.Go(dt, spot, AidReach, far);
 						if (life.moveFailed)
 						{
 							life.moveFailed = false;
@@ -867,6 +872,7 @@ namespace VikingVillages
 					}
 					if (!life.AtChest(chest))
 					{
+						life.Hurry();
 						life.GoToChest(dt, chest, true);
 						if (life.moveFailed)
 						{

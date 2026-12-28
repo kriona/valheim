@@ -1124,9 +1124,8 @@ namespace VikingVillages
 		/// <summary>
 		/// Walks the viking toward a spot (see GoStraight) - a city viking at a job keeping to where its profession takes
 		/// it, giving up on a spot outside it (see CityRefuses), calling at the gate when it's shut out at night (see
-		/// CallAtGate), walking along the city's roads (see CityRoadStep), and running when it got up late (see
-		/// CitySchedule.RunsLate) or hurries through its work (see HurriesAtWork) - and a city viking always running while
-		/// it's outside the city (see OutsideCity)
+		/// CallAtGate), walking along the city's roads (see CityRoadStep), and jogging or running when it's in a hurry (see
+		/// CityPace) - and a city viking always running while it's outside the city (see OutsideCity)
 		/// </summary>
 		/// <param name="dt">Seconds since the AI's last update</param>
 		/// <param name="target">The spot</param>
@@ -1138,7 +1137,12 @@ namespace VikingVillages
 			long start = PerfLog.Start();
 			try
 			{
-				return(Walk(dt, target, reach, run || OutsideCity()));
+				bool outside = OutsideCity();
+				if (outside)
+				{
+					Hurry();
+				}
+				return(Walk(dt, target, reach, run || outside));
 			}
 			finally
 			{
@@ -1167,6 +1171,31 @@ namespace VikingVillages
 		private Vector3 jobWalkTarget;
 		private Job jobWalkFor;
 		private float jobWalkAt = -1f;
+
+		/// <summary>
+		/// Until when the viking is in a hurry, by Time.time, and how long each step of a hurried walk keeps it in one, in
+		/// seconds, so it lasts from one AI update to the next (see Hurry)
+		/// </summary>
+		private float hurryUntil = -1f;
+		private const float HurryHold = 0.5f;
+
+		/// <summary>
+		/// Keeps the viking from slowing to a walk at home for the next HurryHold seconds, so it jogs, or runs when its
+		/// walk has it run (see VikingCore.UpdateWalk)
+		/// </summary>
+		private void Hurry()
+		{
+			hurryUntil = Time.time + HurryHold;
+		}
+
+		/// <summary>
+		/// Checks whether the viking is in a hurry, so it jogs or runs at home rather than walks (see Hurry)
+		/// </summary>
+		/// <returns>True while it is</returns>
+		public bool Hurrying()
+		{
+			return(Time.time < hurryUntil);
+		}
 
 		/// <summary>
 		/// Walks the viking toward a spot for Go, which times it for the test log's PerfLog
@@ -1210,7 +1239,12 @@ namespace VikingVillages
 			{
 				return(gateCallGaveUp);
 			}
-			run = (run || CitySchedule.RunsLateNow(nview.GetZDO()) || HurriesAtWork());
+			WalkPace pace = CityPace();
+			run = (run || pace == WalkPace.Run);
+			if (pace != WalkPace.Walk)
+			{
+				Hurry();
+			}
 			long roadStart = PerfLog.Start();
 			bool onRoad = CityRoadStep(target, out Vector3 way);
 			PerfLog.End(PerfLog.LifeGroup, "city road step", roadStart);
@@ -1307,9 +1341,9 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Walks the viking straight toward a spot, through the doors in its way - running when it asks to, when it's
-		/// away from home or on a trip to another village (see AwayFromHome), or when it's climbing a slope - and resting
-		/// on the bank before a swim it's too tired for, or giving up at one too far for it on a job out of the village (see
-		/// RestBeforeSwim)
+		/// away from home or on a trip to another village (see AwayFromHome), or when it's climbing a slope, and jogging
+		/// at home in the rain (see HurriesInRain) - and resting on the bank before a swim it's too tired for, or giving
+		/// up at one too far for it on a job out of the village (see RestBeforeSwim)
 		/// </summary>
 		/// <param name="dt">Seconds since the AI's last update</param>
 		/// <param name="target">The spot</param>
@@ -1330,7 +1364,11 @@ namespace VikingVillages
 			{
 				return(swimGaveUp);
 			}
-			run = (run || AwayFromHome() || RunsInRain() || (viking != null && viking.Climbing()));
+			run = (run || AwayFromHome() || (viking != null && viking.Climbing()));
+			if (HurriesInRain())
+			{
+				Hurry();
+			}
 			// Something in a pen with no whole path to it is walked to by a side of its fence low enough to jump, rather
 			// than the nearest spot outside, which on a slope can stand at the foot of a bank below the fence
 			long partStart = PerfLog.Start();

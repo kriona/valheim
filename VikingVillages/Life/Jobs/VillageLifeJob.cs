@@ -174,6 +174,15 @@ namespace VikingVillages
 			}
 
 			/// <summary>
+			/// Checks whether the viking jogs about the city at this job rather than walks (see CityPace)
+			/// </summary>
+			/// <returns>True for a job it jogs at</returns>
+			public virtual bool Jogs()
+			{
+				return(false);
+			}
+
+			/// <summary>
 			/// Finds the creature the job is about, which the viking walks right up to rather than around - the viking
 			/// it's talking with, or the animal it's petting
 			/// </summary>

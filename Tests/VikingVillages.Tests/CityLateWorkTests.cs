@@ -126,19 +126,20 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
-		/// Checks that a Farmer, Chef or Baker hurries while working late or in the last hour of work, and no one else
-		/// does
+		/// Checks that a Farmer, Chef or Baker runs while working late, even in the last hour of its schedule's part, and
+		/// jogs in the last hour of work, and that no one else hurries
 		/// </summary>
 		[Fact]
-		public void HurriesLateOrInTheLastHour()
+		public void RunsLateAndJogsInTheLastHour()
 		{
-			Assert.True(CityLateWork.Hurries(CityProfessions.Profession.Farmer, true, CitySchedule.Activity.Work, 24f));
-			Assert.True(CityLateWork.Hurries(CityProfessions.Profession.Chef, false, CitySchedule.Activity.Work, 1f));
-			Assert.True(CityLateWork.Hurries(CityProfessions.Profession.Baker, false, CitySchedule.Activity.Work, 0.5f));
-			Assert.False(CityLateWork.Hurries(CityProfessions.Profession.Baker, false, CitySchedule.Activity.Work, 1.5f));
-			Assert.False(CityLateWork.Hurries(CityProfessions.Profession.Chef, false, CitySchedule.Activity.Free, 0.5f));
-			Assert.False(CityLateWork.Hurries(CityProfessions.Profession.FarmGuard, true, CitySchedule.Activity.Work, 0.5f));
-			Assert.False(CityLateWork.Hurries(CityProfessions.Profession.Brewer, false, CitySchedule.Activity.Work, 0.5f));
+			Assert.Equal(WalkPace.Run, CityLateWork.HurryPace(CityProfessions.Profession.Farmer, true, CitySchedule.Activity.Work, 24f));
+			Assert.Equal(WalkPace.Run, CityLateWork.HurryPace(CityProfessions.Profession.Chef, true, CitySchedule.Activity.Work, 0.5f));
+			Assert.Equal(WalkPace.Jog, CityLateWork.HurryPace(CityProfessions.Profession.Chef, false, CitySchedule.Activity.Work, 1f));
+			Assert.Equal(WalkPace.Jog, CityLateWork.HurryPace(CityProfessions.Profession.Baker, false, CitySchedule.Activity.Work, 0.5f));
+			Assert.Equal(WalkPace.Walk, CityLateWork.HurryPace(CityProfessions.Profession.Baker, false, CitySchedule.Activity.Work, 1.5f));
+			Assert.Equal(WalkPace.Walk, CityLateWork.HurryPace(CityProfessions.Profession.Chef, false, CitySchedule.Activity.Free, 0.5f));
+			Assert.Equal(WalkPace.Walk, CityLateWork.HurryPace(CityProfessions.Profession.FarmGuard, true, CitySchedule.Activity.Work, 0.5f));
+			Assert.Equal(WalkPace.Walk, CityLateWork.HurryPace(CityProfessions.Profession.Brewer, false, CitySchedule.Activity.Work, 0.5f));
 		}
 
 		/// <summary>

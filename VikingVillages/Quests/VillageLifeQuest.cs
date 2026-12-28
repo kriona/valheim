@@ -1664,8 +1664,8 @@ namespace VikingVillages
 			}
 
 			/// <summary>
-			/// Gets the tool, has the first of the vikings say when they'll be back, then runs to the spot it leaves from
-			/// and leaves
+			/// Gets the tool, has the first of the vikings say when they'll be back, then jogs through the village to the
+			/// spot it leaves from, running once it's out of the village, and leaves
 			/// </summary>
 			/// <param name="dt">Seconds since the AI's last update</param>
 			/// <returns>True once it has left, or it's not to leave on the quest now (see MayLeave)</returns>
@@ -1710,7 +1710,8 @@ namespace VikingVillages
 				}
 				if (Utils.DistanceXZ(exit, life.transform.position) > ExitReach)
 				{
-					life.Go(dt, exit, ExitReach, true);
+					life.Hurry();
+					life.Go(dt, exit, ExitReach, false);
 					if (!life.moveFailed)
 					{
 						return(false);
@@ -1909,7 +1910,8 @@ namespace VikingVillages
 				if (Utils.DistanceXZ(seaEdge, life.transform.position) > BuildReach)
 				{
 					life.mover = "walking down to the water to sail on a quest";
-					if (!life.Go(dt, seaEdge, BuildReach / 2f, true))
+					life.Hurry();
+					if (!life.Go(dt, seaEdge, BuildReach / 2f, false))
 					{
 						return(true);
 					}

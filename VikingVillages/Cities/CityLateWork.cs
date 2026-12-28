@@ -30,8 +30,8 @@ namespace VikingVillages
 		internal const float KitchenWorkRecent = 90f;
 
 		/// <summary>
-		/// How long before its work time ends a Farmer, Chef or Baker hurries through its work, running everywhere, in
-		/// hours (see Hurries)
+		/// How long before its work time ends a Farmer, Chef or Baker hurries through its work, jogging everywhere, in
+		/// hours (see HurryPace)
 		/// </summary>
 		internal const float HurryHours = 1f;
 
@@ -256,21 +256,25 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Checks whether a viking hurries through its work, running everywhere - a Farmer, Chef or Baker working late,
-		/// or at work with HurryHours or less until its work time ends
+		/// Works out how fast a viking goes about its work - a Farmer, Chef or Baker runs everywhere while working late,
+		/// and jogs everywhere at work with HurryHours or less until its work time ends
 		/// </summary>
 		/// <param name="profession">The viking's profession</param>
 		/// <param name="workingLate">Whether it's working late</param>
 		/// <param name="activity">What it's doing now, working late counting as work</param>
 		/// <param name="hoursLeft">How long until its work time ends, in hours</param>
-		/// <returns>True when it does</returns>
-		internal static bool Hurries(CityProfessions.Profession profession, bool workingLate, CitySchedule.Activity activity, float hoursLeft)
+		/// <returns>The pace, a walk when it doesn't hurry</returns>
+		internal static WalkPace HurryPace(CityProfessions.Profession profession, bool workingLate, CitySchedule.Activity activity, float hoursLeft)
 		{
 			if (profession != CityProfessions.Profession.Farmer && !CooksLate(profession))
 			{
-				return(false);
+				return(WalkPace.Walk);
 			}
-			return(workingLate || (activity == CitySchedule.Activity.Work && hoursLeft <= HurryHours));
+			if (workingLate)
+			{
+				return(WalkPace.Run);
+			}
+			return((activity == CitySchedule.Activity.Work && hoursLeft <= HurryHours) ? WalkPace.Jog : WalkPace.Walk);
 		}
 
 		/// <summary>

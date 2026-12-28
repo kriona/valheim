@@ -192,7 +192,7 @@ A gate guard goes out with each Farmer at night, but not with a Farm Guard.
 
 The Chef and Baker work late while the city's food is low or very low and the city has a Make order open for them, so their chests have room (`CityLateWork.KitchenWorkLeft`, see [CITYPLANNER.md](CITYPLANNER.md#work-orders)). They need to have cooked, made a meal or fueled the oven in the last 90s. Working late, they only cook, make meals and fuel the ovens (`LateChore`), through dusk and night. The Baker leaves the windmills for the day. They stop once the food is back to enough, their chests are full, or after 90s with none of that work.
 
-Farmers, the Chef and the Baker run everywhere while working late and in their last hour of work (`CityLateWork.Hurries`).
+Farmers, the Chef and the Baker jog everywhere in their last hour of work and run while working late (`CityLateWork.HurryPace`).
 
 ## Windmills and Flour
 

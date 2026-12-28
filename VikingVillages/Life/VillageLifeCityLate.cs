@@ -229,18 +229,25 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Checks whether a city viking hurries through its work, running everywhere (see CityLateWork.Hurries)
+		/// Works out how fast a city viking goes about its job in the city - running when it got up late (see
+		/// CitySchedule.RunsLate), hurrying as its work time ends or it works late (see CityLateWork.HurryPace), and
+		/// jogging at a job that has it jog (see Job.Jogs)
 		/// </summary>
-		/// <returns>True when it does</returns>
-		private bool HurriesAtWork()
+		/// <returns>The pace</returns>
+		private WalkPace CityPace()
 		{
-			CitySchedule.Activity? activity = CityActivity();
-			if (!activity.HasValue)
-			{
-				return(false);
-			}
 			ZDO zdo = nview.GetZDO();
-			return(CityLateWork.Hurries(CityProfessions.Of(zdo), workingLate, activity.Value, CitySchedule.UntilPartEndNow(zdo)));
+			if (CitySchedule.RunsLateNow(zdo))
+			{
+				return(WalkPace.Run);
+			}
+			CitySchedule.Activity? activity = CityActivity();
+			WalkPace pace = (activity.HasValue ? CityLateWork.HurryPace(CityProfessions.Of(zdo), workingLate, activity.Value, CitySchedule.UntilPartEndNow(zdo)) : WalkPace.Walk);
+			if (pace == WalkPace.Walk && job != null && job.Jogs())
+			{
+				return(WalkPace.Jog);
+			}
+			return(pace);
 		}
 
 		/// <summary>

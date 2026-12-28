@@ -43,6 +43,12 @@ namespace Kriona.Vikings
 		bool AwayFromHome();
 
 		/// <summary>
+		/// Checks whether the viking is in a hurry, so it jogs or runs at home rather than walks
+		/// </summary>
+		/// <returns>True while it is</returns>
+		bool Hurrying();
+
+		/// <summary>
 		/// Checks whether the viking is hopping over something in its way
 		/// </summary>
 		/// <returns>True while it is</returns>

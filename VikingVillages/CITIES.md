@@ -276,7 +276,7 @@ Unless the profession says otherwise:
 - ✅([How a Quest Is Picked](QUESTS.md#how-a-quest-is-picked) in QUESTS.md) Vikings leaving on a quest through a portal inside the walls get up at 5:00 that day, as the Farmers do. They still go to bed at 22:00
 - ✅Waking up, a Viking may yawn or stretch ([Wake Up](JOBS.md#wake-up) in JOBS.md)
 - A Viking late for work, or late to relieve someone on watch, runs rather than walks
-- ✅([The People](LOGIC.md#the-people) in LOGIC.md) A Farmer, Chef or Baker runs everywhere in the last hour of their work time and while working late
+- ✅([The People](LOGIC.md#the-people) in LOGIC.md) A Farmer, Chef or Baker jogs everywhere in the last hour of their work time and runs while working late
 - ✅([The People](LOGIC.md#the-people) in LOGIC.md) Outside the city - past the walls and the moat, in the fields, the wilds or on the road - a city's Vikings always run
 - ✅([The People](LOGIC.md#the-people) in LOGIC.md) A city stops while no player is near it. Coming back after a game hour or more, its Vikings start where their schedule has them now rather than where they stood, owing their wake-up jobs if they slept through it, and the food left cooking and the fires are paused for the time it was gone
 - ✅([Wait at the Gate](JOBS.md#wait-at-the-gate) in JOBS.md, [Farmers at the Gate](DIALOG.md#farmers-at-the-gate) in DIALOG.md) A Viking whose work starts outside the gates - the Farmers, and the Weaver on a day the flax is ready to harvest, waking at 5:00 like them - aims to reach the gate at 5:55, so they're out as the gates open at 6:00. While they wait, they chat briefly with the gate guards about starting the day, and the Farmers about the city's food stores too

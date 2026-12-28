@@ -1691,7 +1691,7 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Whether the viking was out from under a roof when it last looked, when it next looks, and how often, in
-		/// seconds, for hurrying through the rain (see RunsInRain)
+		/// seconds, for hurrying through the rain (see HurriesInRain)
 		/// </summary>
 		private bool roofless;
 		private float nextRainRoofCheck;
@@ -3111,11 +3111,11 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Checks whether the viking hurries through the rain, running rather than walking - while it's raining on it,
+		/// Checks whether the viking hurries through the rain, jogging rather than walking - while it's raining on it,
 		/// out from under a roof, looked at again every RainRoofCheck seconds since it casts for the roof
 		/// </summary>
 		/// <returns>True when it does</returns>
-		private bool RunsInRain()
+		private bool HurriesInRain()
 		{
 			// The Swamp's own drizzle, which hardly lets up, it walks through like any other day
 			if (!VikingWeather.KeepsIndoors(transform.position))
