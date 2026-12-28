@@ -91,14 +91,37 @@ namespace VikingVillages
 		/// just failed to get to, and no feast on it or one with no servings left
 		/// </summary>
 		/// <remarks>
-		/// IsAreaReady goes through every object around the place, so it's asked only where no feast with servings is found,
-		/// to tell a place without one from a place whose feast hasn't loaded yet
+		/// Everything around a place has to be loaded only where no feast is found, empty or not, to tell a place without one
+		/// from a place whose feast hasn't loaded yet
 		/// </remarks>
 		/// <returns>The places</returns>
 		private List<CityFeasts.Spot> BareFeastSpots()
 		{
 			List<Feast> feasts = CityFeasts.SetOut(village);
-			return(CityFeasts.Spots(village).FindAll((CityFeasts.Spot spot) => FeastBare(FeastAt(feasts, spot.Position)) && ZNetScene.instance.IsAreaReady(spot.Position) && TableOpen(TableAt(spot.Position))));
+			Dictionary<Vector2s, bool> zones = new Dictionary<Vector2s, bool>();
+			return(CityFeasts.Spots(village).FindAll((CityFeasts.Spot spot) =>
+			{
+				Feast feast = FeastAt(feasts, spot.Position);
+				return(FeastBare(feast) && TableOpen(TableAt(spot.Position)) && (feast != null || AreaReady(spot.Position, zones)));
+			}));
+		}
+
+		/// <summary>
+		/// Checks whether everything around a point is loaded, once for each zone - ZNetScene.IsAreaReady goes through every
+		/// object in the point's zone and those around it, with the same answer anywhere in the zone
+		/// </summary>
+		/// <param name="point">The point</param>
+		/// <param name="zones">The answers for the zones looked at in this update, added to</param>
+		/// <returns>True when it is</returns>
+		private static bool AreaReady(Vector3 point, Dictionary<Vector2s, bool> zones)
+		{
+			Vector2s zone = ZoneSystem.GetZone(point);
+			if (!zones.TryGetValue(zone, out bool ready))
+			{
+				ready = ZNetScene.instance.IsAreaReady(point);
+				zones[zone] = ready;
+			}
+			return(ready);
 		}
 
 		/// <summary>
