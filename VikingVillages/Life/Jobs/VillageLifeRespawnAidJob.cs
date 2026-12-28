@@ -36,7 +36,7 @@ namespace VikingVillages
 
 		/// <summary>
 		/// How far out from the house's doorstep a helper waits, how near that spot it gets, and how far off it runs
-		/// rather than walks, in meters
+		/// rather than jogs, in meters
 		/// </summary>
 		private const float AidStandOut = 1.5f;
 		private const float AidReach = 1.2f;
@@ -801,12 +801,8 @@ namespace VikingVillages
 					float distance = Utils.DistanceXZ(life.transform.position, spot);
 					if (distance > AidReach)
 					{
-						bool far = (distance > AidRunFrom);
-						if (far)
-						{
-							life.Hurry();
-						}
-						life.Go(dt, spot, AidReach, far);
+						life.Hurry();
+						life.Go(dt, spot, AidReach, distance > AidRunFrom);
 						if (life.moveFailed)
 						{
 							life.moveFailed = false;

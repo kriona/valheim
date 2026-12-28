@@ -161,6 +161,15 @@ namespace VikingVillages
 			}
 
 			/// <summary>
+			/// Checks whether the viking jogs to the chest, as it does everything it gets ready for a quest
+			/// </summary>
+			/// <returns>True when it's taking a lox cape for one</returns>
+			public override bool Jogs()
+			{
+				return(toLox);
+			}
+
+			/// <summary>
 			/// Walks to the chest and swaps capes
 			/// </summary>
 			/// <param name="dt">Seconds since the AI's last update</param>

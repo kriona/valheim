@@ -9,7 +9,7 @@ namespace VikingVillages
 	{
 		/// <summary>
 		/// How near a viking comes to a player who called it over, how far off it gives up on one who walks away, in
-		/// meters, how far off it runs rather than walks, and how long it tries to get there, in seconds
+		/// meters, how far off it runs rather than jogs, and how long it tries to get there, in seconds
 		/// </summary>
 		private const float ComeReach = 1.8f;
 		private const float ComeGiveUp = 40f;
@@ -71,12 +71,8 @@ namespace VikingVillages
 						{
 							return(true);
 						}
-						bool far = (distance > ComeRun);
-						if (far)
-						{
-							life.Hurry();
-						}
-						life.Go(dt, player.transform.position, ComeReach, far);
+						life.Hurry();
+						life.Go(dt, player.transform.position, ComeReach, distance > ComeRun);
 						if (life.moveFailed)
 						{
 							return(true);

@@ -1664,8 +1664,8 @@ namespace VikingVillages
 			}
 
 			/// <summary>
-			/// Gets the tool, has the first of the vikings say when they'll be back, then jogs through the village to the
-			/// spot it leaves from, running once it's out of the village, and leaves
+			/// Jogs around the village getting the tool, what it packs and a torch, has the first of the vikings say when
+			/// they'll be back, then jogs to the spot it leaves from, running once it's out of the village, and leaves
 			/// </summary>
 			/// <param name="dt">Seconds since the AI's last update</param>
 			/// <returns>True once it has left, or it's not to leave on the quest now (see MayLeave)</returns>
@@ -1681,6 +1681,10 @@ namespace VikingVillages
 					StopTorch();
 					LeaveNow();
 					return(true);
+				}
+				if (!toolDone || !suppliesDone || !torchDone)
+				{
+					life.Hurry();
 				}
 				if (!toolDone && !FetchTool(dt))
 				{

@@ -405,7 +405,7 @@ Afterwards, they take what the dead Viking left in their tombstone and dropped, 
 
 A Viking in their free time drops it to answer some of your emotes (see [Emotes](LOGIC.md#emotes) in LOGIC.md). Free time means strolling, standing about, petting an animal, keeping a lookout, talking, at the fire without needing its warmth, or already answering one:
 
-- **Come over** when you wave them over by day, once their village welcomes you (see [Being Welcome](LOGIC.md#being-welcome)): they walk, or run from more than 10 meters off, to 1.8 meters from you and stay facing you for 10 seconds. They give up after 20 seconds of trying, or when you get more than 40 meters away. The same happens when you cry or despair, with them comforting you.
+- **Come over** when you wave them over by day, once their village welcomes you (see [Being Welcome](LOGIC.md#being-welcome)): they jog, or run from more than 10 meters off, to 1.8 meters from you and stay facing you for 10 seconds. They give up after 20 seconds of trying, or when you get more than 40 meters away. The same happens when you cry or despair, with them comforting you.
 - **Sit with you** when you sit on the floor: they sit 1.1 meters to the side of you, facing your way. They give up after 20 seconds of trying to get there, sit where they got to when that's within 3 meters, and stay down until you get up, for 5 seconds to 3 minutes.
 - **Sit at the fire** when you rest or relax within 8 meters of a gathering fire: the 2 nearest within 25 meters come, sitting on the ring you're on, a step to either side of you, the same way. In a city, no one comes while it [gathers in its taverns](#gather-at-the-fire), and those already with you leave as the gathering begins.
 - **Dance** when you dance, headbang or vibe: they dance on the spot, facing you, until within 1.5 seconds of you stopping, or for 3 minutes at most.
@@ -616,7 +616,7 @@ By day, a Viking does the first of these they can, in this order - but for light
 
 ### Leave on a Quest
 
-A quest of their village setting out with them on it - between 0.24 and 0.6 of the day, with no enemy holding it back (see [How a Quest Is Picked](QUESTS.md#how-a-quest-is-picked) in QUESTS.md), like one within 30 meters of the village that's after someone, or within 10 meters when it's after no one - drops whatever they're doing. Only lightening their load comes first. They:
+A quest of their village setting out with them on it - between 0.24 and 0.6 of the day, with no enemy holding it back (see [How a Quest Is Picked](QUESTS.md#how-a-quest-is-picked) in QUESTS.md), like one within 30 meters of the village that's after someone, or within 10 meters when it's after no one - drops whatever they're doing. Only lightening their load comes first. They jog about the village as they get ready. They:
 
 1. Take the quest's tool from the nearest chest that has it, or go without. A city's Woodcutter keeps an axe they take as their own (see [Gear](CITIES.md#gear) in CITIES.md)
 2. Pack the food they'd eat for as long as they're gone - by how long each food lasts, going on with what they've eaten already, up to 9 - up to 2 healing meads, a stamina mead unless they have one, and what the quest spends, like treasure to sell. For a quest that fights creatures that poison, one who doesn't resist poison and has no poison resistance mead takes one. For a quest that kills creatures they take their strongest food, and for the rest the food they'd keep their foods up on (see [Keep Their Foods Up](#keep-their-foods-up)). They take no more than half of any stack of food or potions, from each chest once
@@ -738,7 +738,7 @@ The Weaver and Tavernkeepers count the caps and Tankards held by the Vikings of 
 
 ### Swap Capes
 
-In a [city](CITIES.md#quests), a Viking setting out on a quest to the Mountains or the Deep North first walks to the Weaver Shop's clothes chest, once a quest, and swaps the cape they wear for a lox cape, leaving their own in the chest - unless they already have a lox cape, or the chest holds none, when they go as they are. Back home, after putting away their loot, they swap it back for a linen cape from the same chest, looking every 30 seconds while the chest has none.
+In a [city](CITIES.md#quests), a Viking setting out on a quest to the Mountains or the Deep North first jogs to the Weaver Shop's clothes chest, once a quest, and swaps the cape they wear for a lox cape, leaving their own in the chest - unless they already have a lox cape, or the chest holds none, when they go as they are. Back home, after putting away their loot, they swap it back for a linen cape from the same chest, looking every 30 seconds while the chest has none.
 
 A city's Viking with no cape at all, like one you took it from, gets a linen cape from the same chest, looking as often. That's the only way they get a new one: the Smith makes no capes, and they take no other cape from the chests. They [upgrade](#upgrade-their-gear) the one they wear.
 
