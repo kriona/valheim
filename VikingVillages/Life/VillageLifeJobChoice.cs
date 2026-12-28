@@ -1066,7 +1066,8 @@ namespace VikingVillages
 		/// left by the village's old fire to take down for its wood, then the village's cart to take down an old one of,
 		/// fetch back or build (see FindCartWork), then another chest to build when the chests run low on room (see
 		/// FindChestWork), then a missing piece to rebuild, then the fire to
-		/// stack when it isn't full and no other viking is on it, then arrows to craft at the workbench when it has a bow
+		/// stack when it isn't full and no other viking is on it, then for a city's Maintenance Worker the city's trees
+		/// that were cut down to plant again (see FindTreeWork), then arrows to craft at the workbench when it has a bow
 		/// and is missing a batch, then a torch or a missing weapon to craft, then a weapon, armor or a shield better than
 		/// its own to craft (see FindGearCraftWork), then a piece of its gear to upgrade, each when the village has
 		/// everything it takes (see FindUpgradeWork) - a city's vikings only upgrade, leaving the new gear to the Smith
@@ -1538,6 +1539,13 @@ namespace VikingVillages
 			if (bakeryStock != null)
 			{
 				return(bakeryStock);
+			}
+			// It plants the city's trees that were cut down again before it sorts the rest
+			Job trees = (CityLets(CityChores.Chore.Trees) ? FindTreeWork() : null);
+			start = PerfLog.Next(PerfLog.FindGroup, "trees", start);
+			if (trees != null)
+			{
+				return(trees);
 			}
 			Job sort = (CityLets(CityChores.Chore.Sort) ? FindSortWork(false) : null);
 			start = PerfLog.Next(PerfLog.FindGroup, "sort", start);

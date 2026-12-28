@@ -185,6 +185,7 @@ namespace VikingVillages
 			repairListed = false;
 			toRepair.Clear();
 			CityGround.Forget();
+			CityRegrowth.Forget();
 		}
 
 		/// <summary>
@@ -1161,6 +1162,18 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Works out where one of a city's items stands in the world
+		/// </summary>
+		/// <param name="item">The item</param>
+		/// <param name="anchor">Where the city's anchor stands</param>
+		/// <param name="level">The height its ground is leveled to</param>
+		/// <returns>The spot</returns>
+		internal static Vector3 SpotOf(CityPlan.Item item, Vector3 anchor, float level)
+		{
+			return(new Vector3(anchor.x + item.Position.x, level + item.Position.y, anchor.z + item.Position.z));
+		}
+
+		/// <summary>
 		/// Builds one of a city's items - a design's piece, with its text when it's a sign, marked as the city's fire when
 		/// it's the plaza's, in the city's colors when it's a banner, ward or portal (see CityColors), an item or armor
 		/// stand with what its design shows on it, an armor stand's linen cape in the city's colors, a chest stocked and
@@ -1180,8 +1193,7 @@ namespace VikingVillages
 		/// <param name="scheme">The city's color scheme</param>
 		private static void Build(CityPlan plan, CityPlan.Item item, ZDO city, Vector3 anchor, float level, CityColors.Scheme scheme)
 		{
-			Vector3 position = anchor + new Vector3(item.Position.x, 0f, item.Position.z);
-			position.y = level + item.Position.y;
+			Vector3 position = SpotOf(item, anchor, level);
 			if (item.Kind == CityPlan.ItemKind.Tree)
 			{
 				GrowTree(item.Tree, position);
@@ -1400,13 +1412,14 @@ namespace VikingVillages
 		/// </summary>
 		/// <param name="kind">The tree's kind, one of CityPlan.TreeKinds</param>
 		/// <param name="position">Where it grows, on the ground</param>
-		private static void GrowTree(string kind, Vector3 position)
+		/// <returns>The tree, or null when the kind has no sapling</returns>
+		internal static GameObject GrowTree(string kind, Vector3 position)
 		{
 			Plant sapling = Sapling(kind);
 			if (sapling == null || sapling.m_grownPrefabs.Length == 0)
 			{
 				Plugin.Log.LogWarning("City: found no sapling for the " + kind + " tree at " + Coords.Of(position, "F1"));
-				return;
+				return(null);
 			}
 			List<Beehive> hives = HappyHivesNear(position);
 			float yaw = Random.Range(0f, 360f);
@@ -1463,6 +1476,7 @@ namespace VikingVillages
 			{
 				Plugin.Log.LogWarning("City: the " + kind + " tree at " + Coords.Of(position, "F1") + " leaves " + keptUnhappy + " beehive" + ((keptUnhappy == 1) ? "" : "s") + " near it too covered for their bees, whichever way it grows");
 			}
+			return(kept);
 		}
 
 		/// <summary>
@@ -1604,7 +1618,7 @@ namespace VikingVillages
 		/// </summary>
 		/// <param name="item">The bush's item</param>
 		/// <param name="position">Where it stands, on the ground</param>
-		private static void PlaceBush(CityPlan.Item item, Vector3 position)
+		internal static void PlaceBush(CityPlan.Item item, Vector3 position)
 		{
 			GameObject found = ZNetScene.instance.GetPrefab(item.Prefab);
 			if (found == null)
@@ -1625,7 +1639,7 @@ namespace VikingVillages
 		/// </summary>
 		/// <param name="kind">The tree's kind</param>
 		/// <returns>Its sapling, or null when there's none</returns>
-		private static Plant Sapling(string kind)
+		internal static Plant Sapling(string kind)
 		{
 			foreach (GameObject prefab in ZNetScene.instance.m_prefabs)
 			{

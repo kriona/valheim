@@ -99,6 +99,7 @@ Everything the Vikings do, most important first. What's higher up stops what's l
 | [Fuel the lights](#fuel-the-lights) | Day 23 | Put resin in the village's torches as they burn down | First - in a city, only its Maintenance Worker |
 | [Add lighting](#add-lighting) | Day 24 | Build a torch by a door or along a path that has none | First |
 | [Bring in the flour](#bring-in-the-flour) | In a city, after adding lighting | Empty the windmills and carry their flour to the Bakery | Only a city's Maintenance Worker |
+| [Plant trees](#plant-trees) | In a city, after bringing in the flour and fetching from the farm | Replant the city's trees that were cut down | Only a city's Maintenance Worker |
 | [Sort the chests](#sort-the-chests) | In a city, after delivering food - a shop's wood nearly out ahead of repairing, and the Bakery's lox meat nearly out ahead of picking up loot | Carry what's in the wrong chest to its own, and wood to the shops | Only a city's Maintenance Worker, and its Woodcutters for the shops' wood |
 | [Get resin for the lights](#get-resin-for-the-lights) | Day 25 | Out of resin, hunt greylings or greydwarfs near the village for it | No |
 | [Fill from the chests](#fill-from-the-chests) | With Torch Chores, on each of its rounds | Fill the village's fires and lights from its chests, without walking to them | Yes |
@@ -1000,6 +1001,17 @@ With no fermenter to tap or set, the Brewer makes mead bases at the Brewery's me
 With nothing else to brew, by day, the Brewer goes round the city's beehives - the Brewery's and the farms' apiaries. A round is due once the hives hold a honey each on average, which is about once a day, or once the city's chests hold fewer than 20 honey and the hives at least 8 between them. A hive makes a honey every 16 game hours and holds 4, and a full hive makes no more. So once a hive is ripe, holding 3 honey, the round comes ahead of putting away loot, cooking and brewing. They take the honey from each hive that holds any, the ripe ones first and then the nearest, until none is left that they can carry and a chest has room for. Then they put it in the Brewery's honey chest.
 
 On the [Harvest Festival](EVENTS.md#harvest-festival)'s day, the Brewer makes one round in the morning, starting before noon, and does no brewing. A hive counts as ripe at 2 honey that day, since it could fill before the next day's round. Once there's no honey left that they can take, they have the rest of the day off. With no one working as Brewer, one Forager takes the honey instead, once a hive is ripe.
+
+### Plant Trees
+
+A [city's](CITIES.md#maintenance-worker) Maintenance Worker replants the trees of the city that were cut down, nearest first, by day in their work time and not in a thunderstorm. A tree is noticed missing within a minute.
+
+1. They get what planting the tree takes you, 1 birch seed for a birch, from the city's chests. The Woodcutters bring seeds home from their [chop trees quests](QUESTS.md#a-citys-wood)
+2. They get a cultivator, leaving those set aside for the Farmers, Farm Guards and Weaver
+3. If the tree's stump is still there, or a log lies within 2 meters, they get a black metal axe from the Smithy and chop it up, swinging every 1.2 seconds. Their hits do an axe's damage and raise their Woodcutting skill, as yours do
+4. They plant the sapling with a swing of the cultivator
+
+Both tools wear down as yours do. They repair one that breaks before going on, and one below half its durability after the last tree, then put both back. Without the seeds or a tool, the tree waits until the city has them. They leave a tree they can't get to alone for 5 minutes, and never plant where you've built something.
 
 ### Sort the Chests
 

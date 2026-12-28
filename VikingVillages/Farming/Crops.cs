@@ -180,7 +180,7 @@ namespace VikingVillages
 		/// <param name="costAmount">Set to how many</param>
 		/// <param name="yield">Set to the prefab name of what its grown plant gives, or null</param>
 		/// <returns>Its plant, or null when there's no such sapling</returns>
-		private static Plant ReadSapling(string sapling, out string cost, out int costAmount, out string yield)
+		internal static Plant ReadSapling(string sapling, out string cost, out int costAmount, out string yield)
 		{
 			cost = null;
 			costAmount = 0;

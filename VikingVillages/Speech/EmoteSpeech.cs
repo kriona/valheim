@@ -41,6 +41,7 @@ namespace VikingVillages
 		internal const string CookWork = "my cooking";
 		internal const string ChestWork = "my new chest";
 		internal const string PathWork = "my new path";
+		internal const string TreeWork = "my new tree";
 		internal const string QuestWork = "what we brought home";
 
 		/// <summary>

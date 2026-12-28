@@ -856,7 +856,9 @@ namespace VikingVillages
 			poses.EndStretch();
 			Attack attack = ((tool != null) ? tool.m_shared.m_attack : null);
 			bool own = (attack != null && !string.IsNullOrEmpty(attack.m_attackAnimation));
-			poses.humanoid.m_zanim.SetTrigger((own ? attack.m_attackAnimation : SwingAnimation()));
+			// A weapon whose swings follow on from each other, like an axe, numbers its animations from 0
+			string number = ((own && tool.IsWeapon() && attack.m_attackChainLevels > 1) ? "0" : "");
+			poses.humanoid.m_zanim.SetTrigger((own ? attack.m_attackAnimation + number : SwingAnimation()));
 		}
 
 		/// <summary>
