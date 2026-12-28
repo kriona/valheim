@@ -1,7 +1,6 @@
 using System;
-using System.Collections.Generic;
 using System.Linq;
-using System.Reflection;
+using Kriona.Tests;
 using Xunit;
 
 namespace FlightOfTheValkyrie.Tests
@@ -12,48 +11,6 @@ namespace FlightOfTheValkyrie.Tests
 	/// </summary>
 	public class ValkyrieApiTests
 	{
-		private const BindingFlags Members = BindingFlags.Public | BindingFlags.Static | BindingFlags.Instance | BindingFlags.DeclaredOnly;
-
-		/// <summary>
-		/// Writes a type the way code does
-		/// </summary>
-		/// <param name="type">The type</param>
-		/// <returns>Its name, with the types it's made with</returns>
-		private static string Name(Type type)
-		{
-			if (!type.IsGenericType)
-			{
-				return(type.Name.TrimEnd('&'));
-			}
-			return(type.Name.Substring(0, type.Name.IndexOf('`')) + "<" + string.Join(", ", type.GetGenericArguments().Select(Name)) + ">");
-		}
-
-		/// <summary>
-		/// Writes a parameter the way code does
-		/// </summary>
-		/// <param name="parameter">The parameter</param>
-		/// <returns>Its type and name</returns>
-		private static string Describe(ParameterInfo parameter)
-		{
-			string kind = (parameter.IsOut ? "out " : (parameter.IsDefined(typeof(ParamArrayAttribute)) ? "params " : ""));
-			return(kind + Name(parameter.ParameterType) + " " + parameter.Name);
-		}
-
-		/// <summary>
-		/// Lists a class's public members
-		/// </summary>
-		/// <param name="type">The class</param>
-		/// <returns>The members, sorted</returns>
-		private static List<string> List(Type type)
-		{
-			List<string> members = new List<string>();
-			members.AddRange(type.GetFields(Members).Select((FieldInfo field) => Name(field.FieldType) + " " + field.Name + " = " + field.GetRawConstantValue()));
-			members.AddRange(type.GetEvents(Members).Select((EventInfo one) => "event " + Name(one.EventHandlerType) + " " + one.Name));
-			members.AddRange(type.GetMethods(Members).Where((MethodInfo method) => !method.IsSpecialName).Select((MethodInfo method) => Name(method.ReturnType) + " " + method.Name + "(" + string.Join(", ", method.GetParameters().Select(Describe)) + ")"));
-			members.Sort(StringComparer.Ordinal);
-			return(members);
-		}
-
 		[Fact]
 		public void TheApiKeepsItsMembers()
 		{
@@ -73,7 +30,7 @@ namespace FlightOfTheValkyrie.Tests
 				"event Action<Character, Player> Mounted",
 				"event Action<Character> Landed",
 				"event Action<Character> TookOff"
-			}, List(typeof(ValkyrieApi)));
+			}, PublicMembers.List(typeof(ValkyrieApi)));
 		}
 
 		[Fact]
@@ -93,7 +50,7 @@ namespace FlightOfTheValkyrie.Tests
 				"Void AnswerHelp(Vector3 where, Character attacker)",
 				"Void Pilot(Character valkyrie, Vector3 destination, Boolean land)",
 				"Void RoostSoon(Character valkyrie)"
-			}, List(typeof(Link)));
+			}, PublicMembers.List(typeof(Link)));
 		}
 
 		[Fact]
