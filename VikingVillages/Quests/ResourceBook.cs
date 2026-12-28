@@ -187,6 +187,17 @@ namespace VikingVillages
 		public bool OfferingKept;
 
 		/// <summary>
+		/// Gets the biome a village or its vikings' gear has to be up to for the quest to go for an item - the harder of
+		/// the quest's and the item's
+		/// </summary>
+		/// <param name="source">The way the quest gets the item, or null</param>
+		/// <returns>The biome, by VikingGear's order</returns>
+		public int BiomeFor(ResourceSource source)
+		{
+			return((source != null) ? System.Math.Max(MinBiome, source.MinBiome) : MinBiome);
+		}
+
+		/// <summary>
 		/// Gets how many vikings of a village go on the quest - from the Plains on, more where the monsters are worse, and
 		/// fewer on one easy enough in their gear for a viking alone, like raiding burial chambers
 		/// </summary>

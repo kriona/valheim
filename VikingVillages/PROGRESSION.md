@@ -546,6 +546,7 @@ What a village of each biome is built and stocked with. Every village has a work
 - Keeps beehives - one outside each farmhouse that had a wild hive, and up to 6 built with queen bees
 - A raft by the water, at a dock of wood floors and wood poles
 - Never goes mining ore, and goes mining stone only with a pickaxe in the village, as it starts with none
+- Goes on harder biomes' quests once its PC Vikings are given gear for them, as a village of any biome does (see [Quests Beyond the Village's Biome](QUESTS.md#quests-beyond-the-villages-biome))
 - Stranded with no axe and less wood than a stone axe takes, stocks its chests with the wood lying about, going foraging for wood among the Meadows' branches only when there's none - a village of any harder biome always forages for it, among its own biome's branches when they lie there and otherwise among an easier biome's
 - Goes foraging for flint in the Meadows when its goal needs some and there's none left around it, as a village of any harder biome does
 - 10% chance a day of a traveling Viking, and 10% of a wandering trader (see [Events](#events))
@@ -958,7 +959,7 @@ The raids that can always come for a player in a village or city by its biome, w
 
 ## Quests by Biome
 
-A village goes on a quest only from the quest's biome on, by the village's biome (see [QUESTS.md](QUESTS.md)). From the Plains on, more Vikings go on some quests, and one raids burial chambers alone, where 2 go from easier biomes. NPC Vikings only go foraging, finding bees, selling treasure, buying from Haldor, Hildir or the Bog Witch, trading for food, buying a city's barley and selling a city's excess, whatever the village's biome.
+A village goes on a quest only from the quest's biome on, by the village's biome (see [QUESTS.md](QUESTS.md)) or its PC Vikings' gear (see [Quests Beyond the Village's Biome](QUESTS.md#quests-beyond-the-villages-biome)). From the Plains on, more Vikings go on some quests, and one raids burial chambers alone, where 2 go from easier biomes. NPC Vikings only go foraging, finding bees, selling treasure, buying from Haldor, Hildir or the Bog Witch, trading for food, buying a city's barley and selling a city's excess, whatever the village's biome.
 
 | Biome from | Quests |
 | --- | --- |

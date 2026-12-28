@@ -37,6 +37,7 @@ This mod is BEEFY, so I expect there to be bugs. If you have a GitHub account, p
 - They greet you as you arrive, talk to you and each other, remember you, and become old friends over time (see [Meeting and Talking](LOGIC.md#meeting-and-talking) and [DIALOG.md](DIALOG.md))
 - They answer your emotes - waving back, coming when you wave them over, going after an enemy you point out, sitting with you, joining your dance, toasting a won raid at the fire and more - catch the yawn the mod adds, typed as `/yawn`, as they yawn at the fire themselves, shake the hand you hold out with `/shake`, and kiss you back with `/kiss` once they know you well (see [Emotes](LOGIC.md#emotes))
 - Open a Viking's inventory to hand them gear, take it back, and see their skills, health and status effects (see [Their Inventory](LOGIC.md#their-inventory))
+- Give a village's Vikings better gear to send them on harder quests (see [Quests Beyond the Village's Biome](QUESTS.md#quests-beyond-the-villages-biome))
 - A stray hit with PvP off doesn't turn the village on you, and a Viking you angered forgives you once they've slept on it (see [Hurting a Viking](LOGIC.md#hurting-a-viking))
 - A Viking who dies comes back in time, so a village wiped out fills up again (see [Coming Back and Joining](LOGIC.md#coming-back-and-joining))
 

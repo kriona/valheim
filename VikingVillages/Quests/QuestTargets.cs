@@ -135,6 +135,7 @@ namespace VikingVillages
 				}
 				return(new QuestPlaces(picked, null));
 			}
+			villageBiome = QuestGame.TargetsFrom(kind, item, villageBiome);
 			List<CityHub.FarEnd> ends = FarEndsFor(kind, item, from);
 			List<QuestPlaces.Place> places;
 			if (ResourceBook.BuysAtVillage(kind))

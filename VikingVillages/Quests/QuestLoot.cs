@@ -797,7 +797,7 @@ namespace VikingVillages
 			Skills.SkillType skill = FindSkill(record.Kind, record.Item);
 			if (record.Kind == QuestKind.Hunt || record.Kind == QuestKind.Forage)
 			{
-				int biome = WorksIn(record.Kind, record.Item, VillageCooking.VillageBiome(village), roadBiome);
+				int biome = WorksIn(record.Kind, record.Item, QuestGame.TargetsFrom(record.Kind, record.Item, VillageCooking.VillageBiome(village)), roadBiome);
 				if (record.Kind == QuestKind.Hunt)
 				{
 					List<string> prey = Hunted(biome, record.Item);

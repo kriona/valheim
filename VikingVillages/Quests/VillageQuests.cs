@@ -3143,8 +3143,9 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Checks whether a village can go on a quest - its biome isn't easier than the quest's or the item's, it has the
-		/// stations the quest takes, and the coins it costs, unless that's left out (see ResourceBook.AddQuests)
+		/// Checks whether a village can go on a quest - its biome isn't easier than the quest's or the item's, or enough of
+		/// its vikings are geared for it (see VillageHoldings.Reaches), it has the stations the quest takes,
+		/// and the coins it costs, unless that's left out (see ResourceBook.AddQuests)
 		/// </summary>
 		/// <param name="book">Every way to get each item</param>
 		/// <param name="holdings">What the village has</param>
@@ -3157,16 +3158,9 @@ namespace VikingVillages
 		{
 			QuestRule rule = book.RuleOf(kind);
 			ResourceSource source = QuestGame.SourceFor(book, kind, item);
-			if (rule == null || holdings.Biome < Mathf.Max(rule.MinBiome, source.MinBiome) || (paying && holdings.Coins < rule.Coins))
+			if (rule == null || !holdings.Reaches(rule, source) || (paying && holdings.Coins < rule.Coins) || holdings.LacksStation(rule, source, item) != null)
 			{
 				return(null);
-			}
-			foreach (string station in rule.Stations)
-			{
-				if (!holdings.HasStation(station, 1))
-				{
-					return(null);
-				}
 			}
 			return(new Choice { Kind = kind, Item = item, Amount = amount, Source = source });
 		}
@@ -3296,8 +3290,11 @@ namespace VikingVillages
 				taken.UnionWith(other.Members);
 			}
 			List<Character> vikings = village.Vikings().FindAll((Character viking) => viking != null && !viking.IsDead() && viking.m_nview != null && viking.m_nview.IsValid() && !taken.Contains(VikingIdentity.Get(viking.m_nview.GetZDO())));
-			int biome = VillageCooking.VillageBiome(village);
-			int questBiome = QuestGame.QuestBiomeOf(kind, (item ?? ""), biome, RouteBiome(village, kind, (item ?? "")), Mathf.Max(rule.MinBiome, source.MinBiome));
+			// A quest harder than the village's biome takes as many as from a village of the quest's own, all geared for it
+			int ruleBiome = rule.BiomeFor(source);
+			bool beyond = (VillageCooking.VillageBiome(village) < ruleBiome);
+			int biome = Mathf.Max(VillageCooking.VillageBiome(village), ruleBiome);
+			int questBiome = QuestGame.QuestBiomeOf(kind, (item ?? ""), biome, RouteBiome(village, kind, (item ?? "")), ruleBiome);
 			List<Humanoid> fit = new List<Humanoid>();
 			bool cityVeryLow = (village.IsCity() && CityFood.Of(village) == CityFood.Level.VeryLow);
 			// While its food is very low, a city's Adventurers join its hunts for lox and deer meat (see
@@ -3364,9 +3361,16 @@ namespace VikingVillages
 					tally?.Out(humanoid.m_nview.GetZDO(), "home for the Dvergr envoy");
 					continue;
 				}
-				// One whose gear is so far behind the quest that it would be expected to lose all its health stays home
 				VikingCore core = humanoid.GetComponent<VikingCore>();
-				if (QuestFightGame.ExpectedToDie(kind, questBiome, humanoid, rule.VikingsFor(biome), village) ?? QuestSim.ExpectedToDie(kind, questBiome - ((core != null) ? core.BiomeIndex() : biome)))
+				int gearBiome = ((core != null) ? core.GearBiome() : biome);
+				// NPC vikings, who never wear armor, go along to a trader with a PC viking who is geared for it
+				if (beyond && gearBiome < ruleBiome && !(VikingCore.IsNPCViking(humanoid) && NPCQuests.TradesWith(kind)))
+				{
+					tally?.Out(humanoid.m_nview.GetZDO(), "not geared for a quest harder than the village's biome");
+					continue;
+				}
+				// One whose gear is so far behind the quest that it would be expected to lose all its health stays home
+				if (QuestFightGame.ExpectedToDie(kind, questBiome, humanoid, rule.VikingsFor(biome), village) ?? QuestSim.ExpectedToDie(kind, questBiome - gearBiome))
 				{
 					tally?.Out(humanoid.m_nview.GetZDO(), "expected to die on it");
 					continue;
@@ -4703,7 +4707,7 @@ namespace VikingVillages
 			}
 			if (choice == null)
 			{
-				return("The village can't go on " + kind + " - its biome is too easy, or it's missing a station or the coins");
+				return("The village can't go on " + kind + " - its biome is too easy and too few of its vikings are geared for it, or it's missing a station or the coins");
 			}
 			if (RouteSeconds(village, choice.Kind, choice.Item) < 0f)
 			{

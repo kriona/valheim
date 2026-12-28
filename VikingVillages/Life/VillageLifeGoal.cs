@@ -1159,6 +1159,7 @@ namespace VikingVillages
 				}
 			}
 			holdings.Biome = VillageCooking.VillageBiome(village);
+			AddGearBiomes(holdings, village);
 			holdings.Hives = VillageHives.Count(village);
 			foreach (string treasure in ResourceBook.Treasure)
 			{
@@ -1178,6 +1179,51 @@ namespace VikingVillages
 				holdings.NoneNear.UnionWith(NoneNear(village));
 			}
 			return(holdings);
+		}
+
+		/// <summary>
+		/// The village's ZDO key for how many vikings it has and what its PC vikings are geared for, as they were before
+		/// its quest set out (see VillageHoldings.WriteGear)
+		/// </summary>
+		public static readonly int GearBiomesKey = "kriona.VikingVillages.villageGearBiomes".GetStableHashCode();
+
+		/// <summary>
+		/// Adds how many vikings a village has and the biome each of its PC vikings is geared for to what it has - while
+		/// a quest is out, as they were before it, so its goal doesn't change just because its best geared are away. A
+		/// city's are left out, since its quests go by its own biome
+		/// </summary>
+		/// <param name="holdings">What the village has, added to</param>
+		/// <param name="village">The village</param>
+		private static void AddGearBiomes(VillageHoldings holdings, Village village)
+		{
+			if (village.IsCity())
+			{
+				return;
+			}
+			foreach (Character character in village.Vikings())
+			{
+				if (character == null || character.IsDead())
+				{
+					continue;
+				}
+				holdings.Vikings++;
+				VikingCore core = (VikingCore.IsPCViking(character) ? character.GetComponent<VikingCore>() : null);
+				if (core != null)
+				{
+					holdings.GearBiomes.Add(core.GearBiome());
+				}
+			}
+			string kept = village.Zdo.GetString(GearBiomesKey, "");
+			if (VillageQuests.AnyOut(village))
+			{
+				holdings.ReadGear(kept);
+				return;
+			}
+			string now = holdings.WriteGear();
+			if (now != kept && village.IsOwner())
+			{
+				village.Zdo.Set(GearBiomesKey, now);
+			}
 		}
 
 		/// <summary>

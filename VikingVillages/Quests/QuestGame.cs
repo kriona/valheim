@@ -70,6 +70,21 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Gets the village biome a quest's target is picked by - the village's own, or for a quest harder than that,
+		/// which its vikings go on in better gear, the easiest that goes on it
+		/// </summary>
+		/// <param name="kind">The quest</param>
+		/// <param name="item">What it's for, or ""</param>
+		/// <param name="villageBiome">The village's biome, by VikingGear's order</param>
+		/// <returns>The biome, by VikingGear's order</returns>
+		internal static int TargetsFrom(QuestKind kind, string item, int villageBiome)
+		{
+			ResourceBook book = ResourceBookGame.Get();
+			QuestRule rule = ((book != null) ? book.RuleOf(kind) : null);
+			return((rule != null) ? Mathf.Max(villageBiome, rule.BiomeFor(SourceFor(book, kind, item ?? ""))) : villageBiome);
+		}
+
+		/// <summary>
 		/// Gets the biome a quest is dangerous by - where it works: the biome a hunt or foraging works in, the trees'
 		/// biome for chopping trees, the boulders' for mining stone (see QuestTargets.StoneBiome), the biome of the village
 		/// food or barley is bought at (see FoodTrade.TradeBiome), and the camp's biome of the trader treasure is sold to or something is bought from -
@@ -216,8 +231,8 @@ namespace VikingVillages
 				why = "its vikings aren't all here";
 				return(false);
 			}
-			int biome = VillageCooking.VillageBiome(village);
-			record.QuestBiome = QuestBiomeOf(record.Kind, record.Item, biome, roadBiome, Mathf.Max(rule.MinBiome, source.MinBiome));
+			int biome = TargetsFrom(record.Kind, record.Item, VillageCooking.VillageBiome(village));
+			record.QuestBiome = QuestBiomeOf(record.Kind, record.Item, biome, roadBiome, rule.BiomeFor(source));
 			record.Wanted = rule.VikingsFor(biome);
 			record.Plans.Clear();
 			record.Professions.Clear();
@@ -501,7 +516,7 @@ namespace VikingVillages
 			{
 				Humanoid humanoid = members[i];
 				VikingCore core = humanoid.GetComponent<VikingCore>();
-				int gap = record.QuestBiome - ((core != null) ? core.BiomeIndex() : 0);
+				int gap = record.QuestBiome - ((core != null) ? core.GearBiome() : 0);
 				float danger = QuestSim.HarmShare(QuestSim.Danger(record.Kind), gap, members.Count, record.Wanted, QuestRules.ActiveSeconds(record.Kind));
 				float swing = ((core != null) ? core.StrikeDamage() : 0f);
 				string spells = (QuestFightGame.SpellHits(humanoid, out float bolt, out float nova) ? ", Icebolt " + bolt.ToString("F0") + ", Nova " + nova.ToString("F0") : "");
@@ -609,7 +624,7 @@ namespace VikingVillages
 			{
 				return(0f);
 			}
-			int biome = QuestTargets.BiomeOf(record.Kind, record.Item, VillageCooking.VillageBiome(village));
+			int biome = QuestTargets.BiomeOf(record.Kind, record.Item, TargetsFrom(record.Kind, record.Item, VillageCooking.VillageBiome(village)));
 			List<CarrySpace> spaces = new List<CarrySpace>();
 			List<QuestTool> tools = new List<QuestTool>();
 			for (int i = 0; i < members.Count; i++)
@@ -1104,7 +1119,7 @@ namespace VikingVillages
 			outcome.Village = village;
 			float seconds = Mathf.Max(0f, (record.Due - record.SetOutAt) / (float)NetTime.Ticks(1f));
 			List<ItemDrop.ItemData> potions = carried.FindAll((ItemDrop.ItemData item) => VikingMeads.IsMead(item));
-			int gearBiome = ((core != null) ? core.BiomeIndex() : 0);
+			int gearBiome = ((core != null) ? core.GearBiome() : 0);
 			PlayerLikeVikingBody body = humanoid as PlayerLikeVikingBody;
 			List<QuestFood> foods = FoodsOf(carried, (ItemDrop.ItemData item) => item.m_stack);
 			List<QuestMeal> eating = ((body != null) ? body.Food.Eating() : new List<QuestMeal>());

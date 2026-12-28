@@ -21,7 +21,7 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Counts how far a village has come - its wood against what its chests keep, the quality of its PC vikings' gear,
-		/// how many vikings have each thing Haldor sells that a village in its biome can buy, by the rules it shops by (see
+		/// how many vikings have each thing Haldor sells that the village can go and buy, by the rules it shops by (see
 		/// VillageQuests.MeantFor), and its coins for them
 		/// </summary>
 		/// <param name="village">The village, wholly loaded</param>
@@ -50,7 +50,7 @@ namespace VikingVillages
 			foreach (KeyValuePair<QuestKind, string> purchase in GoalPurchases)
 			{
 				QuestRule rule = book.RuleOf(purchase.Key);
-				if (rule == null || holdings.Biome < rule.MinBiome)
+				if (rule == null || !holdings.Reaches(rule, null))
 				{
 					continue;
 				}

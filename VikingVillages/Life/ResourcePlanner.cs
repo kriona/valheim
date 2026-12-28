@@ -32,6 +32,82 @@ namespace VikingVillages
 		public readonly HashSet<string> NoneNear = new HashSet<string>();
 
 		/// <summary>
+		/// How many vikings the village has, and the biome each of its PC vikings is geared for (see
+		/// VikingCore.GearBiome), those out on its quest included - left at none for a city, whose quests go by its own
+		/// biome
+		/// </summary>
+		public int Vikings;
+		public readonly List<int> GearBiomes = new List<int>();
+
+		/// <summary>
+		/// Checks whether the village can go on quests as hard as one - when its own biome is hard enough, or when enough
+		/// of its PC vikings are geared for the quest's biome to go while QuestRules.MinHome stay home. A trip to a
+		/// trader takes only one so geared, who sees the others there
+		/// </summary>
+		/// <param name="rule">The quest's rule</param>
+		/// <param name="source">The way the quest gets its item, or null</param>
+		/// <returns>True when it can</returns>
+		public bool Reaches(QuestRule rule, ResourceSource source)
+		{
+			int needed = rule.BiomeFor(source);
+			if (Biome >= needed)
+			{
+				return(true);
+			}
+			int party = rule.VikingsFor(needed);
+			int geared = GearBiomes.FindAll((int biome) => biome >= needed).Count;
+			return(Vikings - QuestRules.MinHome >= party && geared >= (NPCQuests.TradesWith(rule.Kind) ? 1 : party));
+		}
+
+		/// <summary>
+		/// Checks whether the village has a quest's stations. One harder than its own biome that's only for coins takes
+		/// none, since the village has nothing to smelt what else it brings home in anyway
+		/// </summary>
+		/// <param name="rule">The quest's rule</param>
+		/// <param name="source">The way the quest gets its item, or null</param>
+		/// <param name="item">What the quest is for, or ""</param>
+		/// <returns>The first station it lacks, or null when it has them all</returns>
+		public string LacksStation(QuestRule rule, ResourceSource source, string item)
+		{
+			if (item == ResourceBook.Coins && Biome < rule.BiomeFor(source))
+			{
+				return(null);
+			}
+			return(System.Array.Find(rule.Stations, (string station) => !HasStation(station, 1)));
+		}
+
+		/// <summary>
+		/// Writes how many vikings the village has and what they're geared for, to be kept while some are out on a quest
+		/// </summary>
+		/// <returns>The text, like "5,4,4,0" for five vikings, three of them PC vikings</returns>
+		public string WriteGear()
+		{
+			List<int> numbers = new List<int> { Vikings };
+			numbers.AddRange(GearBiomes);
+			return(string.Join(",", numbers));
+		}
+
+		/// <summary>
+		/// Reads back what WriteGear wrote, leaving things as they are when it wrote nothing
+		/// </summary>
+		/// <param name="text">The text</param>
+		public void ReadGear(string text)
+		{
+			List<int> numbers = new List<int>();
+			foreach (string part in text.Split(','))
+			{
+				if (!int.TryParse(part, out int number))
+				{
+					return;
+				}
+				numbers.Add(number);
+			}
+			Vikings = numbers[0];
+			GearBiomes.Clear();
+			GearBiomes.AddRange(numbers.GetRange(1, numbers.Count - 1));
+		}
+
+		/// <summary>
 		/// Gets how many of an item the village has
 		/// </summary>
 		/// <param name="item">The item's prefab name</param>
@@ -81,7 +157,8 @@ namespace VikingVillages
 		/// <returns>The copy</returns>
 		public VillageHoldings Copy()
 		{
-			VillageHoldings copy = new VillageHoldings { Biome = Biome, Hives = Hives, Coins = Coins, TreasureWorth = TreasureWorth, GearBudget = GearBudget };
+			VillageHoldings copy = new VillageHoldings { Biome = Biome, Hives = Hives, Coins = Coins, TreasureWorth = TreasureWorth, GearBudget = GearBudget, Vikings = Vikings };
+			copy.GearBiomes.AddRange(GearBiomes);
 			foreach (KeyValuePair<string, int> item in Stock)
 			{
 				copy.Stock[item.Key] = item.Value;
@@ -482,9 +559,10 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Works out the first step of going on a quest for an item - Quest once the village is of a hard enough biome,
-		/// has the stations, coins, light, what the quest uses up there and a tool good enough, or the step to get the
-		/// light, what it uses up or the tool when it's short of one
+		/// Works out the first step of going on a quest for an item - Quest once the village is of a hard enough biome
+		/// or its vikings are geared for it (see VillageHoldings.Reaches), and it has the stations, coins, light,
+		/// what the quest uses up there and a tool good enough, or the step to get the light, what it uses up or the tool
+		/// when it's short of one
 		/// </summary>
 		/// <param name="source">The quest's way to get the item</param>
 		/// <param name="item">The item's prefab name</param>
@@ -498,16 +576,14 @@ namespace VikingVillages
 			{
 				return(PlanStep.Fail(item, "there's no quest " + source.Quest));
 			}
-			if (holdings.Biome < System.Math.Max(rule.MinBiome, source.MinBiome))
+			if (!holdings.Reaches(rule, source))
 			{
-				return(PlanStep.Fail(item, "the village's biome is too easy to go for it"));
+				return(PlanStep.Fail(item, "the village's biome is too easy to go for it, and too few of its vikings are geared for it"));
 			}
-			foreach (string station in rule.Stations)
+			string lacking = holdings.LacksStation(rule, source, item);
+			if (lacking != null)
 			{
-				if (!holdings.HasStation(station, 1))
-				{
-					return(PlanStep.Fail(item, "going for it takes a " + station));
-				}
+				return(PlanStep.Fail(item, "going for it takes a " + lacking));
 			}
 			if (rule.HivesBelow > 0 && holdings.Hives >= rule.HivesBelow)
 			{

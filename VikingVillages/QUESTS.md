@@ -16,12 +16,23 @@ Hunting, foraging and chopping trees are always home before night falls at 6 in 
 
 A village can only go on a quest when:
 
-- Its biome isn't easier than the quest's or the item's
+- Its biome isn't easier than the quest's or the item's, or enough of its Vikings have [better gear](#quests-beyond-the-villages-biome)
 - It has the stations the quest needs
 - It can spare the Vikings with 2 left at home. A Viking carrying loot that a chest has room for, like what they just brought home from a quest, isn't fit to go until they've put it away
 - For a quest that takes a tool, like chopping trees, one of the Vikings fit to go carries one or the chests hold one
 
 A quest it can't go on now is passed over for the next in the order, so chopping trees with no axe in the village doesn't hold up getting resin, barrel hoops or anything after it.
+
+### Quests Beyond the Village's Biome
+
+Give a village's PC Vikings better gear and it goes on harder quests, so a Meadows village in Plains gear can raid frost caves and hunt fulings.
+
+- A Viking is geared for the biome of the weakest of their chest armor, leg armor and best weapon, but never for less than the biome they came from. Give them all three
+- As many as the quest takes need gear for its biome, and 2 more Vikings have to stay home, so a quest for 3 takes a village of 5. A trip to a trader takes only one PC Viking geared for the trader's quest, and an NPC Viking can go along
+- Quests for coins need no stations there. Any other quest still does, like a smelter and kiln for mining ore
+- Gear or weapons from other mods count by their armor or damage
+- Food and plain wood still come from the village's own biome
+- A [city](CITIES.md#quests)'s quests go by its own biome only
 
 ### Leaving Together
 
@@ -169,7 +180,7 @@ A village short of coins for something it has to buy from Haldor - barrel hoops 
 
 It passes over a quest that goes underground when no Viking has a torch or circlet, and one whose Vikings would all be expected to die. Everything else those quests find comes home too (see [What They Bring Back](#what-they-bring-back)).
 
-A village goes for coins again after each, resting between them as after any quest, until the coins and treasure pay for what it wants, and then buys it. For circlets, belts and pockets, it waits a whole day after its last quest for coins came home, which has it out for them about every other day, and goes on none while it's low on food. A Meadows village never goes for coins, since everything it buys from Haldor is from the Black Forest on.
+A village goes for coins again after each, resting between them as after any quest, until the coins and treasure pay for what it wants, and then buys it. For circlets, belts and pockets, it waits a whole day after its last quest for coins came home, which has it out for them about every other day, and goes on none while it's low on food. A Meadows village goes for coins only once its Vikings have [better gear](#quests-beyond-the-villages-biome), since everything it buys from Haldor is from the Black Forest on.
 
 A [city](CITIES.md#merchant) goes by its own rules for them:
 
@@ -905,7 +916,7 @@ Coming home:
 
 ## How Hurt They Come Home
 
-The quests that kill creatures are worked out as fights, by the Vikings' own gear - see [Fights](#fights). Each of the other tables goes by the biome a Viking's gear comes from - the quest's own biome and the two after it - and for the fewest and the most of them that go, like "2:" and "3:", gives the harm a Viking takes, how much of their health is still missing when they get home ("hurt after"), and their chance of dying out there. A Viking's harm doubles for each biome the quest is harder than their gear and halves for each easier, and goes down with more of them along - rounded down to a whole percent, so far easier quests do none. The harm is a share of a Viking's own max health on the quest - what their food gives them out there (see [LOGIC.md](LOGIC.md#eating)) - so it's the same share however well they're fed, while a better-fed Viking has more health to lose it from and heals faster on the way home. In a fight it's worked out at the health shown. Their harm is spread over their time at the work, and their food heals them through it and on the way home the way it does at home - its healing every 10 seconds, while they're below their max health - so a Viking with good food comes home with little of it left and one who went hungry with all of it. The "hurt after" columns are for a Viking who heals 70% of it on the way home. One who falls below half their health drinks a healing mead if they took one - the weakest that heals all they're missing, or else the strongest - and another only once the last one's effect is over, 2 minutes for the minor, medium and major meads, as for you. Harm past what they have leaves them at 10% of their health. The hunts are for a full day's hunting - 10 prey's time, or the 8 that 3 lox take in the Plains - and go by the biome they hunt in, for the fewest and most hunters a village of that biome sends.
+The quests that kill creatures are worked out as fights, by the Vikings' own gear - see [Fights](#fights). Each of the other tables goes by the biome a Viking is geared for (see [Quests Beyond the Village's Biome](#quests-beyond-the-villages-biome)) - the quest's own biome and the two after it - and for the fewest and the most of them that go, like "2:" and "3:", gives the harm a Viking takes, how much of their health is still missing when they get home ("hurt after"), and their chance of dying out there. A Viking's harm doubles for each biome the quest is harder than their gear and halves for each easier, and goes down with more of them along - rounded down to a whole percent, so far easier quests do none. The harm is a share of a Viking's own max health on the quest - what their food gives them out there (see [LOGIC.md](LOGIC.md#eating)) - so it's the same share however well they're fed, while a better-fed Viking has more health to lose it from and heals faster on the way home. In a fight it's worked out at the health shown. Their harm is spread over their time at the work, and their food heals them through it and on the way home the way it does at home - its healing every 10 seconds, while they're below their max health - so a Viking with good food comes home with little of it left and one who went hungry with all of it. The "hurt after" columns are for a Viking who heals 70% of it on the way home. One who falls below half their health drinks a healing mead if they took one - the weakest that heals all they're missing, or else the strongest - and another only once the last one's effect is over, 2 minutes for the minor, medium and major meads, as for you. Harm past what they have leaves them at 10% of their health. The hunts are for a full day's hunting - 10 prey's time, or the 8 that 3 lox take in the Plains - and go by the biome they hunt in, for the fewest and most hunters a village of that biome sends.
 
 A Viking can die on a quest, though it's rare: 7.5% for the square of the share of their health the quest harms them by, less what the healing meads they drink there heal, and never when that's under 1% - shown as "-" - so only a quest that takes more than a third of their health can kill them, like raiding burial chambers with a bronze spear, at 2.4%. One who dies doesn't come home: the others mourn them by name as they get back, the village remembers them, the neighbors hear of it, and in time another Viking comes in their place - what they carried, and any tool they took, is lost with them. A city also hands on their place, as for a death at home (see [The People](LOGIC.md#the-people) in LOGIC.md). A Viking whose gear is so far behind the quest that they'd be expected to lose all their health never goes on it - like one in the Meadows' gear mining silver, or one who'd lose it all in a quest's fight beside others as strong as them, after the healing meads they'd take along, like one with only a bronze mace and no mead against trolls, who shrug off blunt damage - and the quest waits for enough Vikings who can.
 
