@@ -13,6 +13,21 @@ namespace FlightOfTheValkyrie
 	public static class ValkyrieApi
 	{
 		/// <summary>
+		/// The usual valkyrie's prefab name, which never changes. Kinds other mods add have their own (see AddKind)
+		/// </summary>
+		public const string PrefabName = ValkyriePrefab.PrefabName;
+
+		/// <summary>
+		/// Checks whether a creature is a valkyrie, of any kind
+		/// </summary>
+		/// <param name="character">The creature, or null</param>
+		/// <returns>True when it is</returns>
+		public static bool IsValkyrie(Character character)
+		{
+			return(character != null && character.GetComponent<ValkyrieFlight>() != null);
+		}
+
+		/// <summary>
 		/// Adds a color valkyries can be, picked at random as often as each of the others. Call it from your plugin's Awake
 		/// </summary>
 		/// <remarks>

@@ -36,14 +36,24 @@ namespace Kriona.Vikings
 		private static readonly ModLink link = new ModLink(Guid, "FlightOfTheValkyrie.Link");
 
 		/// <summary>
-		/// Checks whether a creature is a valkyrie, by its ZDO
+		/// Checks whether a creature is a valkyrie - by its ZDO, or as Flight of the Valkyrie says for the kinds of
+		/// valkyrie other mods add to it, which have their own prefabs
 		/// </summary>
 		/// <param name="character">The creature, or null</param>
 		/// <returns>True when it is</returns>
 		public static bool IsValkyrie(Character character)
 		{
 			ZNetView view = ((character != null) ? character.m_nview : null);
-			return(view != null && view.IsValid() && view.GetZDO().GetPrefab() == PrefabHash);
+			if (view == null || !view.IsValid())
+			{
+				return(false);
+			}
+			if (view.GetZDO().GetPrefab() == PrefabHash)
+			{
+				return(true);
+			}
+			Func<Character, bool> isValkyrie = link.Get<Func<Character, bool>>("IsValkyrie");
+			return(isValkyrie != null && isValkyrie(character));
 		}
 
 		/// <summary>

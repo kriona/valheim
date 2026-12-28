@@ -17,6 +17,16 @@ namespace FlightOfTheValkyrie
 	public static class Link
 	{
 		/// <summary>
+		/// Checks whether a creature is a valkyrie, of any kind (see ValkyrieApi.AddKind)
+		/// </summary>
+		/// <param name="character">The creature, or null</param>
+		/// <returns>True when it is, false when it isn't or the mod is off</returns>
+		public static bool IsValkyrie(Character character)
+		{
+			return(ModSwitch.IsOn && ValkyrieApi.IsValkyrie(character));
+		}
+
+		/// <summary>
 		/// The prefab one of the mod's creatures rises as when it dies and comes back as a zombie - a valkyrie rises as a
 		/// Fallen Valkyrie
 		/// </summary>
