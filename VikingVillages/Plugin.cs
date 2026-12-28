@@ -44,7 +44,8 @@ namespace VikingVillages
 		private ConfigWatcher watcher;
 
 		/// <summary>
-		/// Binds the settings, Enabled first, watches the config file for changes and applies the patches
+		/// Binds the settings, Enabled first, watches the config file for changes, adds the content packs and applies the
+		/// patches
 		/// </summary>
 		private void Awake()
 		{
@@ -78,6 +79,7 @@ namespace VikingVillages
 			KeyClaims.Add(CityPlayerHouse.BuyKey, CityPlayerHouse.KeyTaken);
 			KeyClaims.Add(VillageDebugPanel.PanelKey, VillageDebugPanel.KeyTaken);
 			KeyClaims.Add(DebugCopy.CopyKey, DebugCopy.KeyTaken);
+			ContentPacks.Load(Paths.PluginPath);
 			ModSwitch.Start(PluginGuid, VillageSwitch.OnSwitched);
 			Logger.LogInfo(PluginName + " " + PluginVersion + " loaded");
 		}

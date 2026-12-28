@@ -168,6 +168,12 @@ namespace VikingVillages
 			public string City;
 
 			/// <summary>
+			/// For a village design another mod or a content pack added, the folder it was read from, or null for one of
+			/// the mod's own (see AddedBlueprints)
+			/// </summary>
+			public string AddedFrom;
+
+			/// <summary>
 			/// Its tier, the letter its file name ends with (see BlueprintPlan), or '\0'
 			/// </summary>
 			public char Tier;
@@ -258,8 +264,16 @@ namespace VikingVillages
 		private static readonly Dictionary<string, List<Design>> designs = new Dictionary<string, List<Design>>();
 
 		/// <summary>
-		/// Lists every design in a folder, reading them from the DLL the first time, and finding their pieces once the
-		/// game has its prefabs
+		/// Forgets the village designs, so they're read again with those of a folder just added (see AddedBlueprints)
+		/// </summary>
+		public static void ForgetVillages()
+		{
+			designs.Remove(VillagesFolder);
+		}
+
+		/// <summary>
+		/// Lists every design in a folder, reading them the first time, and finding their pieces once the game has its
+		/// prefabs
 		/// </summary>
 		/// <param name="folder">VillagesFolder or CitiesFolder</param>
 		/// <returns>The designs</returns>
@@ -272,22 +286,54 @@ namespace VikingVillages
 			}
 			if (ZNetScene.instance != null)
 			{
+				bool looked = false;
 				foreach (Design design in list)
 				{
 					if (!design.Checked)
 					{
 						Resolve(design, folder == VillagesFolder);
+						looked = true;
 					}
+				}
+				if (looked && folder == VillagesFolder)
+				{
+					CheckAdded(list);
 				}
 			}
 			return(list);
 		}
 
 		/// <summary>
+		/// Leaves out the added designs villages can't use (see AddedBlueprints.Problem), and logs what's wrong with each
+		/// added design, for whoever made it
+		/// </summary>
+		/// <param name="list">Every village design, their pieces looked up</param>
+		private static void CheckAdded(List<Design> list)
+		{
+			foreach (Design design in list)
+			{
+				if (design.AddedFrom == null)
+				{
+					continue;
+				}
+				string problem = (design.Usable ? AddedBlueprints.Problem(design, list) : null);
+				if (problem != null)
+				{
+					design.Problems.Add(problem + " - not used");
+					design.Usable = false;
+				}
+				if (design.Problems.Count > 0)
+				{
+					Plugin.Log.LogWarning("The added blueprint " + design.File + " from " + design.AddedFrom + ": " + string.Join(", ", design.Problems));
+				}
+			}
+		}
+
+		/// <summary>
 		/// Lists the usable designs a village of a biome is built with - its station buildings, a list for each station
 		/// folder, its cookhouse first and the rest in name order (see BlueprintPlan.StationOrder), and its houses, which
-		/// are the Meadows' when the biome has none of its own. A biome past the Meadows with no cookhouse of its own
-		/// borrows those of the hardest easier biome that has one
+		/// are the Meadows' when the mod has none for the biome, with any added for it (see AddedBlueprints). A biome past
+		/// the Meadows with no cookhouse of its own borrows those of the hardest easier biome that has one
 		/// </summary>
 		/// <param name="biome">The village's biome</param>
 		/// <param name="stationFolders">Set to the designs of each station folder</param>
@@ -332,7 +378,7 @@ namespace VikingVillages
 			{
 				stationFolders.Add(byKind[kind]);
 			}
-			if (houses.Count == 0 && biome != Heightmap.Biome.Meadows)
+			if (!houses.Exists((Design design) => design.AddedFrom == null) && biome != Heightmap.Biome.Meadows)
 			{
 				foreach (Design design in All(VillagesFolder))
 				{
@@ -454,6 +500,10 @@ namespace VikingVillages
 				string size = (design.Half.x * 2f).ToString("F0") + "x" + (design.Half.y * 2f).ToString("F0") + "m";
 				string where = ((design.Biome != null) ? design.Biome + "/" + design.Kind + ", tier " + ((design.Tier != '\0') ? design.Tier.ToString() : "none") + ", " : "");
 				context.AddString((design.Usable ? "  " : "  (not used) ") + design.Name + " - " + design.File + ": " + where + design.Parts.Count + " pieces, " + size + ", " + design.Doors + " doors, " + design.Beds + " beds, " + design.Chests + " chests");
+				if (design.AddedFrom != null)
+				{
+					context.AddString("      added from " + design.AddedFrom);
+				}
 				foreach (string problem in design.Problems)
 				{
 					context.AddString("      " + problem);
@@ -462,10 +512,10 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Reads every design in a folder from the DLL
+		/// Reads every design in a folder from the DLL, and for the villages, those added after them
 		/// </summary>
 		/// <param name="folder">VillagesFolder or CitiesFolder</param>
-		/// <returns>The designs, in file name order</returns>
+		/// <returns>The designs, the DLL's in file name order</returns>
 		private static List<Design> Load(string folder)
 		{
 			List<Design> loaded = new List<Design>();
@@ -474,17 +524,13 @@ namespace VikingVillages
 				try
 				{
 					string path = name.Replace('\\', '/');
-					Design design = Parse(path, ReadResource(name));
 					if (folder == VillagesFolder)
 					{
-						PlaceInFolders(design, path.Substring((ResourcePrefix + folder + "/").Length));
-						StandOnBlockFloor(design);
-						StandRaised(design);
+						loaded.Add(ReadVillage(path.Substring((ResourcePrefix + folder + "/").Length), ReadResource(name)));
+						continue;
 					}
-					else
-					{
-						design.City = CityOf(path);
-					}
+					Design design = Parse(path, ReadResource(name));
+					design.City = CityOf(path);
 					loaded.Add(design);
 				}
 				catch (System.Exception e)
@@ -493,7 +539,32 @@ namespace VikingVillages
 				}
 			}
 			Plugin.Log.LogInfo("Read " + loaded.Count + " blueprints from " + ResourcePrefix + folder);
+			if (folder == VillagesFolder)
+			{
+				List<Design> added = AddedBlueprints.Read((string file, System.Exception e) => Plugin.Log.LogWarning("Couldn't read the added blueprint " + file + ": " + e.Message));
+				if (added.Count > 0)
+				{
+					Plugin.Log.LogInfo("Read " + added.Count + " blueprints added by other mods and content packs");
+					loaded.AddRange(added);
+				}
+			}
 			return(loaded);
+		}
+
+		/// <summary>
+		/// Reads a village design from the lines of a blueprint, noting the folders it's in and standing it the way it's
+		/// built
+		/// </summary>
+		/// <param name="relative">Its path in the villages' folder, like Meadows/Houses/Meadows_House_A_1.blueprint</param>
+		/// <param name="lines">The blueprint's lines</param>
+		/// <returns>The design</returns>
+		internal static Design ReadVillage(string relative, IEnumerable<string> lines)
+		{
+			Design design = Parse(relative, lines);
+			PlaceInFolders(design, relative);
+			StandOnBlockFloor(design);
+			StandRaised(design);
+			return(design);
 		}
 
 		/// <summary>

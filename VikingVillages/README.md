@@ -196,6 +196,10 @@ By hand:
 
 In multiplayer, the server and every player need the same version of the mod. A server with it turns away a player without it, or with another version, and says why. On a server without it, the mod stays off and the player can still join - and its console commands don't work there, and its Vikings and village anchors can't be spawned there, since no one else would have them.
 
+## For Modders
+
+You can add your own buildings to the villages, with or without writing code - see the [modding guide](MODDING.md).
+
 ## Credits
 
 - The building blueprints were built by aletheia and me
