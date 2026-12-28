@@ -213,7 +213,8 @@ namespace FlightOfTheValkyrie
 	/// only means she's willing to carry someone
 	/// </summary>
 	/// <remarks>
-	/// Every line here, and every name, is listed in the mod's README.md, which changes along with them
+	/// Every line here, and every name, is listed in the mod's README.md, which changes along with them. Other mods add
+	/// theirs through ValkyrieApi
 	/// </remarks>
 	internal static class ValkyrieLines
 	{
@@ -271,14 +272,54 @@ namespace FlightOfTheValkyrie
 		internal static readonly string[] PointLines = { "I see it.", "Leave it to me.", "Mine." };
 
 		/// <summary>
-		/// Picks what she says to a player's emote
+		/// The lines and names other mods add
 		/// </summary>
-		/// <param name="lines">The lines for the emote</param>
+		internal static readonly AddedLines Added = new AddedLines();
+
+		/// <summary>
+		/// Gets the mod's own lines for when she says them
+		/// </summary>
+		/// <param name="when">When she says them</param>
+		/// <returns>The lines</returns>
+		internal static string[] Own(ValkyrieLine when)
+		{
+			switch (when)
+			{
+				case ValkyrieLine.WildIntroduction:
+					return(WildIntroductions);
+				case ValkyrieLine.BefriendedIntroduction:
+					return(TamedIntroductions);
+				case ValkyrieLine.WildAnswer:
+					return(WildAnswers);
+				case ValkyrieLine.BefriendedAnswer:
+					return(TamedAnswers);
+				case ValkyrieLine.TravelerAnswer:
+					return(TravelerAnswers);
+				case ValkyrieLine.HungryAnswer:
+					return(HungryAnswers);
+				case ValkyrieLine.Catch:
+					return(CatchLines);
+				case ValkyrieLine.NotHere:
+					return(NotHereLines);
+				case ValkyrieLine.Wave:
+					return(WaveLines);
+				case ValkyrieLine.ComeHere:
+					return(ComeLines);
+				case ValkyrieLine.Point:
+					return(PointLines);
+			}
+			throw new System.ArgumentOutOfRangeException(nameof(when), when, "No lines for it");
+		}
+
+		/// <summary>
+		/// Picks a line from the mod's own and the ones other mods add
+		/// </summary>
+		/// <param name="when">When she says it</param>
 		/// <param name="roll">A random number from 0 to 1</param>
 		/// <returns>The line</returns>
-		internal static string Emote(string[] lines, float roll)
+		internal static string Say(ValkyrieLine when, float roll)
 		{
-			return(Pick(lines, roll));
+			return(Pick(Added.With(when, Own(when)), roll));
 		}
 
 		/// <summary>
@@ -288,7 +329,7 @@ namespace FlightOfTheValkyrie
 		/// <returns>The name</returns>
 		internal static string PickName(float roll)
 		{
-			return(Pick(Names, roll));
+			return(Pick(Added.WithNames(Names), roll));
 		}
 
 		/// <summary>
@@ -300,7 +341,7 @@ namespace FlightOfTheValkyrie
 		/// <returns>The line</returns>
 		internal static string Introduction(string name, bool tamed, float roll)
 		{
-			return(string.Format(Pick((tamed ? TamedIntroductions : WildIntroductions), roll), name));
+			return(Say((tamed ? ValkyrieLine.BefriendedIntroduction : ValkyrieLine.WildIntroduction), roll).Replace(AddedLines.NamePlace, name));
 		}
 
 		/// <summary>
@@ -316,33 +357,13 @@ namespace FlightOfTheValkyrie
 		{
 			if (hungry && tamed)
 			{
-				return(Pick(HungryAnswers, roll));
+				return(Say(ValkyrieLine.HungryAnswer, roll));
 			}
 			if (!tamed)
 			{
-				return(Pick(WildAnswers, roll));
+				return(Say(ValkyrieLine.WildAnswer, roll));
 			}
-			return(Pick((travelers ? TravelerAnswers : TamedAnswers), roll));
-		}
-
-		/// <summary>
-		/// Picks what she says as she catches her rider falling
-		/// </summary>
-		/// <param name="roll">A random number from 0 to 1</param>
-		/// <returns>The line</returns>
-		internal static string Catch(float roll)
-		{
-			return(Pick(CatchLines, roll));
-		}
-
-		/// <summary>
-		/// Picks what she says when she won't spin among buildings
-		/// </summary>
-		/// <param name="roll">A random number from 0 to 1</param>
-		/// <returns>The line</returns>
-		internal static string NotHere(float roll)
-		{
-			return(Pick(NotHereLines, roll));
+			return(Say((travelers ? ValkyrieLine.TravelerAnswer : ValkyrieLine.BefriendedAnswer), roll));
 		}
 
 		/// <summary>

@@ -369,7 +369,7 @@ namespace FlightOfTheValkyrie
 		/// softens their fall - over a dangerous fall (see DangerousFall), to carry them down, or more than CatchHeight
 		/// above deep water with land within LandReach, to carry them there (see NearestLand) - and she shouts so, a call
 		/// that's seen from far off, with nothing she says covering it (see ValkyrieSpeech.SayFirst and
-		/// ValkyrieLines.Catch)
+		/// ValkyrieLine.Catch)
 		/// </summary>
 		/// <param name="saddle">Her saddle</param>
 		/// <param name="player">The player getting off</param>
@@ -405,7 +405,7 @@ namespace FlightOfTheValkyrie
 			}
 			if (ValkyrieCarried.Catch(player, valkyrie.GetZDOID(), target))
 			{
-				ValkyrieSpeech.SayFirst(valkyrie, ValkyrieLines.Catch(Random.value), ValkyrieSpeech.CallTime, ValkyrieSpeech.CallCull);
+				ValkyrieSpeech.SayFirst(valkyrie, ValkyrieLines.Say(ValkyrieLine.Catch, Random.value), ValkyrieSpeech.CallTime, ValkyrieSpeech.CallCull);
 			}
 		}
 

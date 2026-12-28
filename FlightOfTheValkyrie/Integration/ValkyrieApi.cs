@@ -31,5 +31,44 @@ namespace FlightOfTheValkyrie
 			}
 			return(problem == null);
 		}
+
+		/// <summary>
+		/// Adds lines valkyries say, picked at random along with the mod's own. Call it from your plugin's Awake
+		/// </summary>
+		/// <remarks>
+		/// Everyone near her sees the line, whether or not they have your mod
+		/// </remarks>
+		/// <param name="when">When she says them</param>
+		/// <param name="lines">The lines. Hers are at most five words. One that can't be added is logged and left out</param>
+		public static void AddLines(ValkyrieLine when, params string[] lines)
+		{
+			foreach (string line in lines)
+			{
+				string problem = ValkyrieLines.Added.Add(when, line);
+				if (problem != null)
+				{
+					Plugin.Log.LogWarning("Couldn't add the valkyrie's " + when + " line \"" + line + "\" - " + problem);
+				}
+			}
+		}
+
+		/// <summary>
+		/// Adds names valkyries are given, picked at random along with the mod's own. Call it from your plugin's Awake
+		/// </summary>
+		/// <remarks>
+		/// A valkyrie keeps her name without your mod
+		/// </remarks>
+		/// <param name="names">The names. An empty one is logged and left out</param>
+		public static void AddNames(params string[] names)
+		{
+			foreach (string name in names)
+			{
+				string problem = ValkyrieLines.Added.AddName(name);
+				if (problem != null)
+				{
+					Plugin.Log.LogWarning("Couldn't add a valkyrie's name - " + problem);
+				}
+			}
+		}
 	}
 }

@@ -76,14 +76,14 @@ namespace FlightOfTheValkyrie
 					ZDO zdo = nview.GetZDO();
 					zdo.Set(WaveLeftKey, Vector3.Dot(player.transform.position - transform.position, transform.right) < 0f);
 					zdo.Set(WaveAtKey, NetTime.Now());
-					SayEmote(ValkyrieLines.WaveLines);
+					SayEmote(ValkyrieLine.Wave);
 					return;
 				case "comehere":
 					if (flight != null && flight.Free())
 					{
 						comeTo = player;
 						comeUntil = Time.time + ComeTime;
-						SayEmote(ValkyrieLines.ComeLines);
+						SayEmote(ValkyrieLine.ComeHere);
 					}
 					return;
 				case "point":
@@ -98,7 +98,7 @@ namespace FlightOfTheValkyrie
 					ai.SetAlerted(true);
 					ai.SetTarget(enemy);
 					ai.m_timeSinceSensedTargetCreature = 0f;
-					SayEmote(ValkyrieLines.PointLines);
+					SayEmote(ValkyrieLine.Point);
 					return;
 			}
 		}
@@ -106,10 +106,10 @@ namespace FlightOfTheValkyrie
 		/// <summary>
 		/// Says one of her lines for an emote
 		/// </summary>
-		/// <param name="lines">The lines</param>
-		private void SayEmote(string[] lines)
+		/// <param name="when">Which emote's lines</param>
+		private void SayEmote(ValkyrieLine when)
 		{
-			ValkyrieSpeech.Say(character, ValkyrieLines.Emote(lines, Random.value), ValkyrieSpeech.TalkTime, ValkyrieSpeech.TalkCull);
+			ValkyrieSpeech.Say(character, ValkyrieLines.Say(when, Random.value),ValkyrieSpeech.TalkTime, ValkyrieSpeech.TalkCull);
 		}
 
 		/// <summary>

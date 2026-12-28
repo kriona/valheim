@@ -649,7 +649,7 @@ namespace FlightOfTheValkyrie
 			}
 			if (name == SpinName && ValkyrieSpinGuard.Holds(body, attack))
 			{
-				ValkyrieSpeech.Say(body, ValkyrieLines.NotHere(Random.value), ValkyrieSpeech.QuickTime, ValkyrieSpeech.TalkCull);
+				ValkyrieSpeech.Say(body, ValkyrieLines.Say(ValkyrieLine.NotHere, Random.value), ValkyrieSpeech.QuickTime, ValkyrieSpeech.TalkCull);
 				return;
 			}
 			if (!body.IsItemEquiped(attack))
