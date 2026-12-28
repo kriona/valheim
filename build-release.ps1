@@ -11,6 +11,9 @@ zips:
   CHANGELOG.md at its root. The README's images and links point at GitHub, and the manifest's description is the mod's
   description in the root README's table
 
+A mod whose .csproj turns on GenerateDocumentationFile, like FlightOfTheValkyrie, has <Mod>.xml beside its DLL in both, so
+modders building against it see its docs in their editors
+
 The mods named in <Mod>\bundled-mods.txt, one folder name a line, ship with it: each is built and tested too, its DLL
 goes in the first zip beside the mod's own, and the Thunderstore package depends on its version in its Plugin.cs, which
 has to be on Thunderstore before -Publish or -ThunderstoreOnly goes ahead. A player who installs one on its own as well
@@ -376,6 +379,9 @@ foreach ($other in $bundled)
 
 $dll = Join-Path $modDir ('bin\Release\netstandard2.1\' + $mod + '.dll')
 $dllEntry = 'BepInEx/plugins/' + $mod + '/' + $mod + '.dll'
+# A mod other mods are built against has its docs beside its DLL, where their editors look for them
+$docs = [System.IO.Path]::ChangeExtension($dll, '.xml')
+$docsEntry = [System.IO.Path]::ChangeExtension($dllEntry, '.xml')
 $packagesDir = Join-Path $root 'release\packages'
 New-Item -ItemType Directory -Force $packagesDir | Out-Null
 $zipPath = Join-Path $packagesDir ($mod + '-' + $version + '.zip')
@@ -391,6 +397,10 @@ $zip = [System.IO.Compression.ZipFile]::Open($zipPath, 'Create')
 try
 {
 	[System.IO.Compression.ZipFileExtensions]::CreateEntryFromFile($zip, $dll, $dllEntry) | Out-Null
+	if (Test-Path $docs)
+	{
+		[System.IO.Compression.ZipFileExtensions]::CreateEntryFromFile($zip, $docs, $docsEntry) | Out-Null
+	}
 	# A player who also installs a bundled mod on its own gets two copies of it, and BepInEx loads only the newer one
 	foreach ($other in $bundled)
 	{
@@ -430,6 +440,10 @@ try
 		Add-ZipText $zip 'CHANGELOG.md' ([IO.File]::ReadAllText($changelogFile))
 	}
 	[System.IO.Compression.ZipFileExtensions]::CreateEntryFromFile($zip, $dll, $dllEntry) | Out-Null
+	if (Test-Path $docs)
+	{
+		[System.IO.Compression.ZipFileExtensions]::CreateEntryFromFile($zip, $docs, $docsEntry) | Out-Null
+	}
 }
 finally
 {
