@@ -15,7 +15,8 @@ namespace VikingVillages
 	/// TripForage) once they've found it, each found thing spread evenly over the road. What they eat comes out of their
 	/// inventory, the foods they still have eaten are noted to last past their arrival, and their health is what their
 	/// food healed it to. A group out on a quest has its food worked out as it set out (see QuestGame.OutcomeFor), so
-	/// it's left alone here
+	/// it's left alone here. A PC or NPC Dvergr among them has its own max health and eats only while it's hurt, the food
+	/// that heals most first (see QuestSim.EatToHeal)
 	/// </remarks>
 	internal static class TripFood
 	{
@@ -80,17 +81,22 @@ namespace VikingVillages
 				inventory.Load(new ZPackage(held));
 			}
 			List<QuestFood> foods = Foods(inventory.GetAllItems(), found, seconds);
-			QuestSim.Rank(foods, false, DvergrFoodsFirst(values));
 			List<QuestMeal> eating = VikingFood.Eating(VikingFood.Decode(Get(values.Bytes, VikingFood.MealsKey, null)), unloaded);
-			QuestMeals meals = QuestSim.Eat(eating, foods, seconds);
+			float setMax = SetMaxHealth(VillageDeparted.PrefabIn(values), data.MaxHealth, Get(values.Ints, ZDOVars.s_level, 1));
+			QuestMeals meals = Meals(eating, foods, seconds, setMax, DvergrFoodsFirst(values));
+			float start = Get(values.Floats, ZDOVars.s_health, float.MaxValue);
+			// A Dvergr eats as its health is worked out, so what the viking ate is known only after
+			float health = QuestSim.Health(meals, start, 0f, 0f, 0f, seconds, 0, 0f, 0f, out int _, out float _);
 			foreach (KeyValuePair<string, int> meal in meals.Eaten)
 			{
 				Remove(inventory, meal.Key, meal.Value);
 				TestLog.Count("Eaten on the road", meal.Key, meal.Value);
 				eaten += meal.Value;
+				if (setMax > 0f)
+				{
+					TestLog.Count("Dvergr foods", "eaten on the road", meal.Value);
+				}
 			}
-			float start = Get(values.Floats, ZDOVars.s_health, float.MaxValue);
-			float health = QuestSim.Health(meals, start, 0f, 0f, 0f, seconds, 0, 0f, 0f, out int _, out float _);
 			ZPackage pkg = new ZPackage();
 			inventory.Save(pkg);
 			Set(values.Bytes, VikingCore.InventoryKey, pkg.GetArray());
@@ -99,6 +105,39 @@ namespace VikingVillages
 			Set(values.Floats, ZDOVars.s_health, health);
 			Set(values.Floats, ZDOVars.s_maxHealth, meals.EndMaxHealth);
 			return(VillageDeparted.Encode(values, new HashSet<int>()));
+		}
+
+		/// <summary>
+		/// Gets the max health of a viking whose food doesn't set it - a PC or NPC Dvergr (see PCDvergr.MaxHealth)
+		/// </summary>
+		/// <param name="prefab">The viking's prefab (see VillageDeparted.PrefabIn)</param>
+		/// <param name="health">Its health with no stars, from its data</param>
+		/// <param name="level">Its level, 1 with no stars</param>
+		/// <returns>The max health, or 0 for a viking whose food sets it</returns>
+		internal static float SetMaxHealth(int prefab, float health, int level)
+		{
+			return(VikingCore.IsVillageDvergrPrefab(prefab) ? PCDvergr.MaxHealth(health, level) : 0f);
+		}
+
+		/// <summary>
+		/// Works out what a viking eats on its road - keeping its foods up the way it does at home, or for a PC or NPC
+		/// Dvergr, only once it's hurt, as its health is worked out (see QuestSim.EatToHeal)
+		/// </summary>
+		/// <param name="eating">The foods it has eaten as it sets out, with the time each has left</param>
+		/// <param name="foods">The foods it has on its road (see Foods), sorted into the order it eats them</param>
+		/// <param name="seconds">How long it's on the road, in seconds</param>
+		/// <param name="setMax">Its max health when its food doesn't set it, or 0 (see SetMaxHealth)</param>
+		/// <param name="dvergrFirst">Whether it eats the Dvergr foods first (see DvergrFoodsFirst)</param>
+		/// <returns>What it eats, to work out its health with (see QuestSim.Health)</returns>
+		internal static QuestMeals Meals(List<QuestMeal> eating, List<QuestFood> foods, float seconds, float setMax, bool dvergrFirst)
+		{
+			if (setMax > 0f)
+			{
+				QuestSim.RankHealing(foods);
+				return(QuestSim.EatToHeal(eating, foods, setMax));
+			}
+			QuestSim.Rank(foods, false, dvergrFirst);
+			return(QuestSim.Eat(eating, foods, seconds));
 		}
 
 		/// <summary>

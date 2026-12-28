@@ -1688,11 +1688,12 @@ namespace VikingVillages
 
 			/// <summary>
 			/// Makes the job, working out what the viking takes along - the foods it would eat for as long as the quest is
-			/// gone, up to QuestGame.FoodMax (see PlanFood), up to QuestGame.PotionMax potions, a poison resistance mead
-			/// when it wants one and has none (see QuestFightGame.WantsPoisonMead), a stamina mead when it has none, what it
-			/// spends there, like treasure to sell (see MemberPlan.Spend), less what it already carries for the quest, the
-			/// tool unless it carries that already (see CarriesTool), and the torches it crafts when its own won't last the
-			/// quest (see GetTorch) - and notes that it has started packing (see NoteProgress)
+			/// gone, up to QuestGame.FoodMax, or a PC or NPC Dvergr's three that heal most (see PlanFood), up to
+			/// QuestGame.PotionMax potions, a poison resistance mead when it wants one and has none (see
+			/// QuestFightGame.WantsPoisonMead), a stamina mead when it has none, what it spends there, like treasure to
+			/// sell (see MemberPlan.Spend), less what it already carries for the quest, the tool unless it carries that
+			/// already (see CarriesTool), and the torches it crafts when its own won't last the quest (see GetTorch) - and
+			/// notes that it has started packing (see NoteProgress)
 			/// </summary>
 			/// <param name="owner">The viking's life</param>
 			/// <param name="record">The quest</param>
@@ -2657,6 +2658,10 @@ namespace VikingVillages
 							QuestSim.Add(foodCarried, name, took);
 							QuestSim.Add(foodPacked, name, took);
 							FoodLedger.Out(life.village, "packed for quests", item, took);
+							if (life.IsDvergr())
+							{
+								TestLog.Count("Dvergr foods", "packed for quests", took);
+							}
 						}
 						else if (poisonMead)
 						{
@@ -2714,7 +2719,8 @@ namespace VikingVillages
 			/// that still does it good, going on with what it has eaten already, up to QuestGame.FoodMax (see
 			/// QuestSim.Pack). A city viking takes only the foods of its diet (see CityFood.InDiet), and out of a fight, one
 			/// on the PC vikings' diet the Dvergr foods first (see DvergrFoodsFirst), leaving the honey, berries and
-			/// mushrooms its chests keep for the Brewery and the Bakery
+			/// mushrooms its chests keep for the Brewery and the Bakery. A PC or NPC Dvergr, who eats only to heal, takes
+			/// one each of the three foods that heal most (see QuestSim.PackHealing)
 			/// </summary>
 			/// <param name="chests">The chests it hasn't searched yet</param>
 			private void PlanFood(List<Container> chests)
@@ -2728,6 +2734,12 @@ namespace VikingVillages
 					stacks.AddRange(candidate.GetInventory().GetAllItems().FindAll((ItemDrop.ItemData item) => item.m_dropPrefab != null && !VikingItems.IsCarried(item) && (!city || !VikingFood.IsFood(item) || CityFood.InDiet(PrefabNames.Of(item.m_dropPrefab), npc, diet))));
 				}
 				List<QuestFood> foods = QuestGame.FoodsOf(stacks, (ItemDrop.ItemData item) => (IsCarriedFor(item, CarryQuest) ? item.m_stack : Mathf.Max(1, item.m_stack / 2)));
+				if (life.IsDvergr())
+				{
+					QuestSim.RankHealing(foods);
+					foodPicks = QuestSim.PackHealing(foods, foodCarried);
+					return;
+				}
 				QuestSim.Rank(foods, fights, life.DvergrFoodsFirst());
 				foodPicks = QuestSim.Pack(life.body.Food.Eating(), foods, seconds, QuestGame.FoodMax, foodCarried);
 			}

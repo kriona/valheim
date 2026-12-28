@@ -1,10 +1,12 @@
 using System.Collections.Generic;
+using Kriona.Vikings;
 using Xunit;
 
 namespace VikingVillages.Tests
 {
 	/// <summary>
-	/// Tests what vikings out of every player's reach pick along their road - a handful, never stacks
+	/// Tests what vikings out of every player's reach pick along their road - a handful, never stacks - and what they eat
+	/// on it
 	/// </summary>
 	public class TripForageTests
 	{
@@ -113,6 +115,33 @@ namespace VikingVillages.Tests
 			Assert.Equal(300f, TripFood.FoundAt(0, 2, 900f), 3);
 			Assert.Equal(600f, TripFood.FoundAt(1, 2, 900f), 3);
 			Assert.Equal(0f, TripFood.FoundAt(0, 1, -5f), 3);
+		}
+
+		[Fact]
+		public void OnlyDvergrHaveASetMaxHealthOnTheRoad()
+		{
+			Assert.Equal(350f, TripFood.SetMaxHealth(VikingCore.PCDvergrPrefabHash, 350f, 1), 3);
+			Assert.Equal(2000f, TripFood.SetMaxHealth(VikingCore.NPCDvergrPrefabHash, 1000f, 2), 3);
+			Assert.Equal(0f, TripFood.SetMaxHealth(VikingCore.PCPrefabHash, 350f, 1), 3);
+			Assert.Equal(0f, TripFood.SetMaxHealth(VikingCore.NPCPrefabHash, 350f, 1), 3);
+		}
+
+		[Fact]
+		public void DvergrOnTheRoadEatOnlyWhenTheyreHurt()
+		{
+			List<QuestFood> foods = new List<QuestFood> { new QuestFood { Item = "Raspberry", Health = 7f, Regen = 1f, Burn = 600f, Count = 3 }, new QuestFood { Item = "MeatPlatter", Health = 80f, Regen = 5f, Burn = 1800f, Count = 1 } };
+			QuestMeals well = TripFood.Meals(new List<QuestMeal>(), foods, 300f, 350f, false);
+			Assert.Equal(350f, QuestSim.Health(well, 350f, 0f, 0f, 0f, 300f, 0, 0f, 0f, out int _, out float _), 3);
+			Assert.Empty(well.Eaten);
+			// Healed 6 a tick for 30 ticks
+			QuestMeals hurt = TripFood.Meals(new List<QuestMeal>(), foods, 300f, 350f, false);
+			Assert.Equal(280f, QuestSim.Health(hurt, 100f, 0f, 0f, 0f, 300f, 0, 0f, 0f, out int _, out float _), 2);
+			Assert.Equal(new Dictionary<string, int> { { "MeatPlatter", 1 }, { "Raspberry", 1 } }, hurt.Eaten);
+			Assert.Equal(350f, hurt.EndMaxHealth, 3);
+			// A Viking on the same road keeps their foods up, hurt or not
+			QuestMeals viking = TripFood.Meals(new List<QuestMeal>(), foods, 300f, 0f, false);
+			Assert.Equal(new Dictionary<string, int> { { "Raspberry", 1 }, { "MeatPlatter", 1 } }, viking.Eaten);
+			Assert.InRange(viking.EndMaxHealth, VikingFood.BaseHealth + 1f, VikingFood.BaseHealth + 87f);
 		}
 
 		[Fact]

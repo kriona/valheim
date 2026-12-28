@@ -1251,7 +1251,7 @@ PC Dvergr live as PC Vikings do, in a Dvergr rogue's body. They join a village, 
 - One from the Ashlands has the red hair or beard of the Ashlands' rogues
 - Some are mages, who cast a Dvergr mage's spells instead of carrying weapons (see [PC Dvergr Mages](#pc-dvergr-mages))
 - They wear no armor, and never take up, craft or upgrade gear. Their weapons and shield never wear down, and their arrows and bolts never run out. Their tools do wear down
-- They eat only to heal, below 75% health and out of a fight
+- They eat only to heal, below 75% health and out of a fight - up to 3 different foods at once, as a Viking does. On the road they eat the food they carry the same way, and on a quest they take 3 foods for it (see [On the Way](QUESTS.md#on-the-way) in QUESTS.md)
 - They don't count toward the food a village or city needs, or toward its [Providers](#providers). Homes in a city get no food delivered for them, only mead
 - They get wet, but never cold
 - Resting by a fire heals them faster, but they never get the rested bonus

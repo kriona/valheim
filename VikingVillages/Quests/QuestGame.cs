@@ -1072,8 +1072,9 @@ namespace VikingVillages
 		/// <summary>
 		/// Works out how a quest goes for one of its vikings as it leaves - what it brings home and its tool's wear from
 		/// the quest's plan, the foods it eats of what it took along (see QuestSim.Eat), whose health sets its max health
-		/// while it's out and as it comes home, then the harm it takes - the fight's on a quest that kills creatures (see
-		/// QuestFight), and otherwise the quest's danger for its gear - its health through it as its foods heal it, faster
+		/// while it's out and as it comes home, or for a PC or NPC Dvergr, whose max health is its own, those it eats
+		/// once it's hurt (see QuestSim.EatToHeal), then the harm it takes - the fight's on a quest that kills creatures
+		/// (see QuestFight), and otherwise the quest's danger for its gear - its health through it as its foods heal it, faster
 		/// under the Elder's power, and the healing meads it drinks (see QuestSim.Health), the fight's harm eased by a
 		/// poison resistance mead it has with it, whether it dies of the harm the
 		/// meads and the Elder's power leave (see QuestSim.DeathChance), how long it holds a torch out (see TorchSeconds),
@@ -1106,13 +1107,19 @@ namespace VikingVillages
 			int gearBiome = ((core != null) ? core.BiomeIndex() : 0);
 			PlayerLikeVikingBody body = humanoid as PlayerLikeVikingBody;
 			List<QuestFood> foods = FoodsOf(carried, (ItemDrop.ItemData item) => item.m_stack);
-			QuestSim.Rank(foods, QuestLoot.Fights(record.Kind), CityFood.OnPCDiet(humanoid.m_nview.GetZDO()));
-			QuestMeals meals = QuestSim.Eat(((body != null) ? body.Food.Eating() : new List<QuestMeal>()), foods, seconds);
-			foreach (KeyValuePair<string, int> eaten in meals.Eaten)
+			List<QuestMeal> eating = ((body != null) ? body.Food.Eating() : new List<QuestMeal>());
+			bool dvergr = (body != null && body.IsVillageDvergr());
+			QuestMeals meals;
+			if (dvergr)
 			{
-				outcome.Used.Add(eaten);
+				QuestSim.RankHealing(foods);
+				meals = QuestSim.EatToHeal(eating, foods, humanoid.GetMaxHealth());
 			}
-			lasting = meals.Lasting;
+			else
+			{
+				QuestSim.Rank(foods, QuestLoot.Fights(record.Kind), CityFood.OnPCDiet(humanoid.m_nview.GetZDO()));
+				meals = QuestSim.Eat(eating, foods, seconds);
+			}
 			int potionCount = 0;
 			float heal = 0f;
 			float cooldown = 0f;
@@ -1125,10 +1132,11 @@ namespace VikingVillages
 					cooldown = VikingMeads.CooldownOf(potion);
 				}
 			}
-			// Its food sets its health while it's out, and the foods it still has eaten its health as it comes home
+			// Its food sets its health while it's out, and the foods it still has eaten its health as it comes home - but a
+			// PC or NPC Dvergr's is the same fed or not
 			float max = meals.MaxHealth;
 			float endMax = meals.EndMaxHealth;
-			// The quest's danger harms it by a share of the max health its food gives it out there
+			// The quest's danger harms it by a share of its max health out there
 			float fightHarm = plan.BareFightHarm;
 			ItemDrop.ItemData poisonMead = ((plan.FightHarm < plan.BareFightHarm) ? VikingMeads.PoisonMeadOf(humanoid) : null);
 			if (poisonMead != null)
@@ -1147,6 +1155,16 @@ namespace VikingVillages
 			float regenBoost = ((elderStats != null) ? Mathf.Max(1f, elderStats.m_healthRegenMultiplier) : 1f);
 			float health = QuestSim.Health(meals, humanoid.GetHealth(), harm, workFrom, workFrom + record.ActiveSeconds, seconds, potionCount, heal, cooldown, elder, regenBoost, out int drunk, out float mead, out float boosted);
 			float healed = mead + boosted;
+			// What a PC or NPC Dvergr eats is known only now, since it eats once it's hurt
+			foreach (KeyValuePair<string, int> eaten in meals.Eaten)
+			{
+				outcome.Used.Add(eaten);
+				if (dvergr)
+				{
+					TestLog.Count("Dvergr foods", "eaten on quests", eaten.Value);
+				}
+			}
+			lasting = meals.Lasting;
 			outcome.UsedPower = plan.UsedPower;
 			outcome.PowerReady = plan.PowerReady;
 			outcome.PowersFelt = record.PowersFelt;

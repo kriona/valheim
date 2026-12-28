@@ -336,11 +336,12 @@ namespace VikingVillages
 		private const float GatherSeatTaken = 0.6f;
 
 		/// <summary>
-		/// The share of its health below which a viking rests by the fire before anything else by day, how far inside
-		/// the fire's warmth and outside its flames it sits, in meters, how often it checks whether it's resting, and how
-		/// long it leaves resting by the fire after it couldn't get a seat there, in seconds
+		/// The share of its health below which a viking rests by the fire before anything else by day, and a PC or NPC
+		/// Dvergr eats, at home and on quests and trips (see QuestSim.EatToHeal), how far inside the fire's warmth and
+		/// outside its flames it sits, in meters, how often it checks whether it's resting, and how long it leaves resting
+		/// by the fire after it couldn't get a seat there, in seconds
 		/// </summary>
-		private const float WoundedShare = 0.75f;
+		internal const float WoundedShare = 0.75f;
 		private const float WarmthMargin = 0.5f;
 		private const float RestCheckInterval = 1f;
 		private const float RestRetryTime = 60f;

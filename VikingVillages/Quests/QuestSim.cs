@@ -110,6 +110,12 @@ namespace VikingVillages
 	/// it's out and as it gets there, the foods it has eaten that still last then, with the time each has left, and
 	/// every food it eats along the way
 	/// </summary>
+	/// <remarks>
+	/// A PC or NPC Dvergr's max health is set whatever it eats (see SetMaxHealth, 0 for a viking whose food sets it), and
+	/// it eats only to heal, so what it eats depends on how hurt it gets. It starts out with what it carries in Carried,
+	/// how many of each it has left in CarriedLeft, by the same index, and QuestSim.Health fills in what it eats and what
+	/// lasts (see QuestSim.EatToHeal)
+	/// </remarks>
 	internal class QuestMeals
 	{
 		public Dictionary<string, int> Eaten = new Dictionary<string, int>();
@@ -117,6 +123,9 @@ namespace VikingVillages
 		public float EndMaxHealth;
 		public List<QuestMeal> Lasting = new List<QuestMeal>();
 		public List<QuestBite> Bites = new List<QuestBite>();
+		public float SetMaxHealth;
+		public List<QuestFood> Carried = new List<QuestFood>();
+		public int[] CarriedLeft = new int[0];
 	}
 
 	/// <summary>
@@ -621,6 +630,53 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Puts foods in the order a PC or NPC Dvergr wants them on a quest or trip, where it eats only to heal - those
+		/// that heal the most every tick first, and of those alike the ones that last longest, then in order of their names
+		/// </summary>
+		/// <param name="foods">The foods, sorted</param>
+		public static void RankHealing(List<QuestFood> foods)
+		{
+			foods.Sort((QuestFood a, QuestFood b) =>
+			{
+				int order = b.Regen.CompareTo(a.Regen);
+				order = ((order != 0) ? order : b.Burn.CompareTo(a.Burn));
+				return((order != 0) ? order : string.CompareOrdinal(a.Item, b.Item));
+			});
+		}
+
+		/// <summary>
+		/// Works out which foods a PC or NPC Dvergr takes along on a quest, however long it's gone - one each of the
+		/// different foods it may take, in the order given, until it has as many as it can eat at once (see FoodsAtOnce),
+		/// counting what it already carries for the quest
+		/// </summary>
+		/// <param name="ranked">The foods it may take and those it already carries for the quest, one of each item, those
+		/// that heal most first (see RankHealing)</param>
+		/// <param name="carried">How many of each food it already carries for the quest, by item</param>
+		/// <returns>How many more of each food it takes, by item</returns>
+		public static Dictionary<string, int> PackHealing(List<QuestFood> ranked, Dictionary<string, int> carried)
+		{
+			Dictionary<string, int> picks = new Dictionary<string, int>();
+			int held = 0;
+			foreach (int count in carried.Values)
+			{
+				held += System.Math.Max(0, count);
+			}
+			foreach (QuestFood food in ranked)
+			{
+				if (held >= FoodsAtOnce)
+				{
+					break;
+				}
+				if (food.Count > 0 && food.Regen > 0f && food.Burn > 0f && !picks.ContainsKey(food.Item) && !(carried.TryGetValue(food.Item, out int has) && has > 0))
+				{
+					picks[food.Item] = 1;
+					held++;
+				}
+			}
+			return(picks);
+		}
+
+		/// <summary>
 		/// Works out which foods a viking takes along on a quest - what it would eat of the foods it may take, in the order
 		/// it wants them, for as long as the quest is gone (see Eat), going on with the foods it has eaten as it sets out,
 		/// up to most foods in all - less what it already carries for it
@@ -662,21 +718,9 @@ namespace VikingVillages
 			QuestMeals result = new QuestMeals();
 			float length = System.Math.Max(0f, seconds);
 			List<QuestBite> bites = result.Bites;
-			List<QuestBite> up = new List<QuestBite>();
-			foreach (QuestMeal meal in eating)
-			{
-				if (meal.Left > 0f && meal.Burn > 0f && up.Count < FoodsAtOnce && !up.Exists((QuestBite bite) => bite.Item == meal.Item))
-				{
-					QuestBite bite = new QuestBite { Item = meal.Item, Health = meal.Health, Regen = meal.Regen, Burn = meal.Burn, Start = meal.Left - meal.Burn, End = meal.Left };
-					bites.Add(bite);
-					up.Add(bite);
-				}
-			}
-			int[] counts = new int[carried.Count];
-			for (int i = 0; i < carried.Count; i++)
-			{
-				counts[i] = System.Math.Max(0, carried[i].Count);
-			}
+			GoOnEating(bites, eating);
+			List<QuestBite> up = new List<QuestBite>(bites);
+			int[] counts = CountsOf(carried);
 			int eatenCount = 0;
 			float now = 0f;
 			while (true)
@@ -689,13 +733,9 @@ namespace VikingVillages
 					{
 						break;
 					}
-					QuestFood food = carried[pick];
 					counts[pick]--;
 					eatenCount++;
-					QuestBite bite = new QuestBite { Item = food.Item, Health = food.Health, Regen = food.Regen, Burn = food.Burn, Start = now, End = now + food.Burn };
-					bites.Add(bite);
-					up.Add(bite);
-					Add(result.Eaten, food.Item, 1);
+					up.Add(Bite(result, carried[pick], now));
 				}
 				// The next moment anything changes - one of its foods wearing off, or with a place free, a food it finds
 				float next = float.MaxValue;
@@ -734,14 +774,117 @@ namespace VikingVillages
 				}
 				result.MaxHealth = total / samples;
 			}
-			foreach (QuestBite bite in bites)
+			NoteLasting(result, length);
+			return(result);
+		}
+
+		/// <summary>
+		/// Sets a PC or NPC Dvergr out on a quest or trip going on with the foods it has eaten, its max health set
+		/// whatever it eats - it eats what it carries only once it's hurt, as its health is worked out (see Health and
+		/// EatIfHurt), so nothing of it is eaten yet
+		/// </summary>
+		/// <param name="eating">The foods it has eaten as it sets out, with the time each has left</param>
+		/// <param name="carried">The foods it carries, in the order it eats them (see RankHealing), left as they are</param>
+		/// <param name="maxHealth">Its max health (see PCDvergr.MaxHealth)</param>
+		/// <returns>What it has eaten and carries, for one Health to fill in</returns>
+		public static QuestMeals EatToHeal(List<QuestMeal> eating, List<QuestFood> carried, float maxHealth)
+		{
+			QuestMeals result = new QuestMeals { MaxHealth = maxHealth, EndMaxHealth = maxHealth, SetMaxHealth = maxHealth };
+			GoOnEating(result.Bites, eating);
+			result.Carried = carried.FindAll((QuestFood food) => food.Regen > 0f);
+			result.CarriedLeft = CountsOf(result.Carried);
+			return(result);
+		}
+
+		/// <summary>
+		/// Has a viking who eats only to heal eat what it carries while it's hurt - below VillageLife.WoundedShare of its
+		/// max health, as at home - filling its free places, never with two of one food at once
+		/// </summary>
+		/// <param name="meals">What it has eaten and carries (see EatToHeal), added to - left alone for a viking whose food
+		/// sets its max health</param>
+		/// <param name="health">Its health</param>
+		/// <param name="now">The time, in seconds from when it set out</param>
+		private static void EatIfHurt(QuestMeals meals, float health, float now)
+		{
+			if (meals.SetMaxHealth <= 0f || health >= meals.SetMaxHealth * VillageLife.WoundedShare)
+			{
+				return;
+			}
+			List<QuestBite> up = meals.Bites.FindAll((QuestBite bite) => bite.End > now);
+			while (up.Count < FoodsAtOnce)
+			{
+				int pick = NextFood(meals.Carried, meals.CarriedLeft, up, now);
+				if (pick < 0)
+				{
+					return;
+				}
+				meals.CarriedLeft[pick]--;
+				up.Add(Bite(meals, meals.Carried[pick], now));
+			}
+		}
+
+		/// <summary>
+		/// Notes the foods a viking has eaten as it sets out as the first it eats on its way - up to FoodsAtOnce, one of
+		/// each item
+		/// </summary>
+		/// <param name="bites">The foods it eats, added to</param>
+		/// <param name="eating">The foods it has eaten as it sets out, with the time each has left</param>
+		private static void GoOnEating(List<QuestBite> bites, List<QuestMeal> eating)
+		{
+			foreach (QuestMeal meal in eating)
+			{
+				if (meal.Left > 0f && meal.Burn > 0f && bites.Count < FoodsAtOnce && !bites.Exists((QuestBite bite) => bite.Item == meal.Item))
+				{
+					bites.Add(new QuestBite { Item = meal.Item, Health = meal.Health, Regen = meal.Regen, Burn = meal.Burn, Start = meal.Left - meal.Burn, End = meal.Left });
+				}
+			}
+		}
+
+		/// <summary>
+		/// Lists how many of each food a viking carries
+		/// </summary>
+		/// <param name="carried">The foods</param>
+		/// <returns>How many of each, by the same index</returns>
+		private static int[] CountsOf(List<QuestFood> carried)
+		{
+			int[] counts = new int[carried.Count];
+			for (int i = 0; i < carried.Count; i++)
+			{
+				counts[i] = System.Math.Max(0, carried[i].Count);
+			}
+			return(counts);
+		}
+
+		/// <summary>
+		/// Notes a viking eating one of a food it carries
+		/// </summary>
+		/// <param name="meals">What it eats, added to</param>
+		/// <param name="food">The food</param>
+		/// <param name="now">The time, in seconds from when it set out</param>
+		/// <returns>The food as it eats it</returns>
+		private static QuestBite Bite(QuestMeals meals, QuestFood food, float now)
+		{
+			QuestBite bite = new QuestBite { Item = food.Item, Health = food.Health, Regen = food.Regen, Burn = food.Burn, Start = now, End = now + food.Burn };
+			meals.Bites.Add(bite);
+			Add(meals.Eaten, food.Item, 1);
+			return(bite);
+		}
+
+		/// <summary>
+		/// Notes the foods a viking has eaten that still last as it gets there, with the time each has left
+		/// </summary>
+		/// <param name="meals">What it eats, its lasting foods set</param>
+		/// <param name="length">How long it's gone, in seconds</param>
+		private static void NoteLasting(QuestMeals meals, float length)
+		{
+			meals.Lasting.Clear();
+			foreach (QuestBite bite in meals.Bites)
 			{
 				if (bite.End > length)
 				{
-					result.Lasting.Add(new QuestMeal { Item = bite.Item, Health = bite.Health, Regen = bite.Regen, Burn = bite.Burn, Left = bite.End - length });
+					meals.Lasting.Add(new QuestMeal { Item = bite.Item, Health = bite.Health, Regen = bite.Regen, Burn = bite.Burn, Left = bite.End - length });
 				}
 			}
-			return(result);
 		}
 
 		/// <summary>
@@ -784,6 +927,18 @@ namespace VikingVillages
 				}
 			}
 			return(VikingFood.MaxHealth(food));
+		}
+
+		/// <summary>
+		/// Works out a viking's max health at a moment on a quest or trip - the one it's set at, for a PC or NPC Dvergr, or
+		/// else what its food gives it then
+		/// </summary>
+		/// <param name="meals">What it eats</param>
+		/// <param name="at">The moment, in seconds from when it set out</param>
+		/// <returns>The max health</returns>
+		private static float MaxHealthAt(QuestMeals meals, float at)
+		{
+			return((meals.SetMaxHealth > 0f) ? meals.SetMaxHealth : MaxHealthAt(meals.Bites, at));
 		}
 
 		/// <summary>
@@ -833,9 +988,11 @@ namespace VikingVillages
 		/// its foods healing it each TickSeconds while it's below its max health, which follows its food and its health
 		/// with it (see VikingFood.Update), its harm spread evenly over the time it's at its work, drinking a healing
 		/// mead whenever that leaves it badly hurt (see MeadRules.Hurt), no sooner than the mead's cooldown after the
-		/// last, and never below HealthFloor of it
+		/// last, and never below HealthFloor of it. A PC or NPC Dvergr's max health stays as it's set, and it eats along
+		/// the way whenever it's hurt (see EatIfHurt), each food healing it from the next tick on
 		/// </summary>
-		/// <param name="meals">What it eats (see Eat)</param>
+		/// <param name="meals">What it eats (see Eat), or for a PC or NPC Dvergr what it carries, filled in with what it
+		/// eats (see EatToHeal)</param>
 		/// <param name="start">Its health as it set out</param>
 		/// <param name="harm">The harm it takes, in health</param>
 		/// <param name="harmFrom">When its work starts, in seconds from when it set out</param>
@@ -856,7 +1013,8 @@ namespace VikingVillages
 		/// Works out a viking's health through a quest or trip as the other Health does, its foods healing it faster
 		/// through some stretches of it, as the Elder's power has them (see SE_Stats.ModifyHealthRegen)
 		/// </summary>
-		/// <param name="meals">What it eats (see Eat)</param>
+		/// <param name="meals">What it eats (see Eat), or for a PC or NPC Dvergr what it carries, filled in with what it
+		/// eats (see EatToHeal)</param>
 		/// <param name="start">Its health as it set out</param>
 		/// <param name="harm">The harm it takes, in health</param>
 		/// <param name="harmFrom">When its work starts, in seconds from when it set out</param>
@@ -880,15 +1038,19 @@ namespace VikingVillages
 			boosted = 0f;
 			float ready = 0f;
 			float length = System.Math.Max(0f, seconds);
-			float health = System.Math.Min(start, MaxHealthAt(meals.Bites, 0f));
+			float health = System.Math.Min(start, MaxHealthAt(meals, 0f));
 			float from = System.Math.Max(0f, System.Math.Min(harmFrom, length));
 			float to = System.Math.Max(from, System.Math.Min(harmTo, length));
 			float prev = 0f;
 			bool harmed = (harm <= 0f);
+			if (length > 0f)
+			{
+				EatIfHurt(meals, health, 0f);
+			}
 			while (true)
 			{
 				float at = System.Math.Min(prev + TickSeconds, length);
-				float max = MaxHealthAt(meals.Bites, at);
+				float max = MaxHealthAt(meals, at);
 				health = System.Math.Min(health, max);
 				float dealt = 0f;
 				if (!harmed && to > from)
@@ -931,7 +1093,12 @@ namespace VikingVillages
 				{
 					break;
 				}
+				EatIfHurt(meals, health, at);
 				prev = at;
+			}
+			if (meals.SetMaxHealth > 0f)
+			{
+				NoteLasting(meals, length);
 			}
 			float endMax = meals.EndMaxHealth;
 			return(System.Math.Max(endMax * HealthFloor, System.Math.Min(endMax, health)));

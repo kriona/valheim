@@ -510,6 +510,113 @@ namespace VikingVillages.Tests
 			Assert.Equal(100f, QuestSim.Health(steady, 100f, 0f, 0f, 0f, 100f, 0, 0f, 0f, out int _, out float _), 2);
 		}
 
+		/// <summary>
+		/// Works out what a Dvergr of 350 health carrying four foods eats and its health as it gets home, harmed at once
+		/// as it sets out
+		/// </summary>
+		/// <param name="start">Its health as it sets out</param>
+		/// <param name="harm">The harm it takes, in health</param>
+		/// <param name="seconds">How long it's gone, in seconds</param>
+		/// <param name="meals">Set to what it ate</param>
+		/// <returns>Its health as it gets home</returns>
+		private static float DvergrHealth(float start, float harm, float seconds, out QuestMeals meals)
+		{
+			List<QuestFood> carried = new List<QuestFood> { Food("A", 80f, 3000f, 2, 5f), Food("B", 10f, 3000f, 1, 4f), Food("C", 40f, 3000f, 1, 3f), Food("D", 90f, 3000f, 1, 2f) };
+			meals = QuestSim.EatToHeal(new List<QuestMeal>(), carried, 350f);
+			return(QuestSim.Health(meals, start, harm, 0f, 0f, seconds, 0, 0f, 0f, out int _, out float _));
+		}
+
+		[Fact]
+		public void ADvergrsMaxHealthIsItsOwnWhateverItEats()
+		{
+			float health = DvergrHealth(1000f, 0f, 100f, out QuestMeals meals);
+			Assert.Equal(350f, meals.MaxHealth, 3);
+			Assert.Equal(350f, meals.EndMaxHealth, 3);
+			Assert.Equal(350f, health, 3);
+			// Eating and going hungry leave it alike
+			DvergrHealth(100f, 0f, 100f, out QuestMeals hurt);
+			Assert.Equal(350f, hurt.EndMaxHealth, 3);
+			Assert.Equal(1000f, QuestSim.Health(QuestSim.EatToHeal(new List<QuestMeal>(), new List<QuestFood>(), 1000f), 1000f, 0f, 0f, 0f, 100f, 0, 0f, 0f, out int _, out float _), 3);
+		}
+
+		[Fact]
+		public void DvergrEatNothingWhileTheyreNotHurt()
+		{
+			// Three quarters of 350 is 262.5
+			Assert.Equal(270f, DvergrHealth(270f, 0f, 1000f, out QuestMeals meals), 3);
+			Assert.Empty(meals.Eaten);
+			Assert.Empty(meals.Lasting);
+			DvergrHealth(350f, 80f, 1000f, out QuestMeals scratched);
+			Assert.Empty(scratched.Eaten);
+		}
+
+		[Fact]
+		public void HurtDvergrEatThreeFoodsAndHealByThem()
+		{
+			// The three heal 12 a tick - from the start when it sets out hurt, for 10 ticks
+			Assert.Equal(220f, DvergrHealth(100f, 0f, 100f, out QuestMeals meals), 2);
+			Assert.Equal(new[] { "A", "B", "C" }, new List<string>(meals.Eaten.Keys));
+			Assert.All(meals.Eaten.Values, (int count) => Assert.Equal(1, count));
+			Assert.Equal(3, meals.Lasting.Count);
+			Assert.Equal(2900f, meals.Lasting[0].Left, 2);
+			// Harmed in the first tick, it eats as that ends and heals for the other 9
+			Assert.Equal(208f, DvergrHealth(350f, 250f, 100f, out QuestMeals harmed), 2);
+			Assert.Equal(3, harmed.Eaten.Count);
+		}
+
+		[Fact]
+		public void DvergrLeaveTheRestOfTheirFoodOnceTheyreHealed()
+		{
+			// Its foods wear off after 100 seconds, healing it from 200 to 300, past three quarters
+			List<QuestFood> carried = new List<QuestFood> { Food("A", 0f, 105f, 5, 10f) };
+			QuestMeals meals = QuestSim.EatToHeal(new List<QuestMeal>(), carried, 350f);
+			Assert.Equal(300f, QuestSim.Health(meals, 200f, 0f, 0f, 0f, 1000f, 0, 0f, 0f, out int _, out float _), 2);
+			Assert.Equal(1, meals.Eaten["A"]);
+			Assert.Equal(5, carried[0].Count);
+		}
+
+		[Fact]
+		public void DvergrGoOnWithWhatTheyveEaten()
+		{
+			// One food up already leaves two places, never for a second of the same
+			List<QuestMeal> eating = new List<QuestMeal> { new QuestMeal { Item = "A", Regen = 5f, Burn = 3000f, Left = 3000f } };
+			List<QuestFood> carried = new List<QuestFood> { Food("A", 0f, 3000f, 1, 5f), Food("B", 0f, 3000f, 1, 4f), Food("C", 0f, 3000f, 1, 3f), Food("D", 0f, 3000f, 1, 2f) };
+			QuestMeals meals = QuestSim.EatToHeal(eating, carried, 350f);
+			QuestSim.Health(meals, 100f, 0f, 0f, 0f, 100f, 0, 0f, 0f, out int _, out float _);
+			Assert.Equal(new[] { "B", "C" }, new List<string>(meals.Eaten.Keys));
+		}
+
+		[Fact]
+		public void DvergrDrinkAMeadBelowHalfTheirOwnHealth()
+		{
+			// Left at 200 of 350 it isn't badly hurt, and at 150 it is
+			QuestSim.Health(QuestSim.EatToHeal(new List<QuestMeal>(), new List<QuestFood>(), 350f), 350f, 150f, 0f, 0f, 100f, 1, 50f, 120f, out int unhurt, out float _);
+			QuestSim.Health(QuestSim.EatToHeal(new List<QuestMeal>(), new List<QuestFood>(), 350f), 350f, 200f, 0f, 0f, 100f, 1, 50f, 120f, out int hurt, out float _);
+			Assert.Equal(0, unhurt);
+			Assert.Equal(1, hurt);
+		}
+
+		[Fact]
+		public void DvergrPackTheThreeFoodsThatHealMost()
+		{
+			List<QuestFood> foods = new List<QuestFood> { Food("Strong", 90f, 1000f, 9, 2f), Food("B", 10f, 1000f, 9, 4f), Food("Long", 10f, 2000f, 9, 4f), Food("C", 10f, 1000f, 9, 3f), Food("A", 10f, 1000f, 9, 6f), Food("None", 90f, 1000f, 9) };
+			QuestSim.RankHealing(foods);
+			Assert.Equal(new[] { "A", "Long", "B", "C", "Strong", "None" }, foods.ConvertAll((QuestFood food) => food.Item));
+			Dictionary<string, int> picks = QuestSim.PackHealing(foods, new Dictionary<string, int>());
+			Assert.Equal(new Dictionary<string, int> { { "A", 1 }, { "Long", 1 }, { "B", 1 } }, picks);
+		}
+
+		[Fact]
+		public void DvergrPackCountingTheFoodTheyCarry()
+		{
+			List<QuestFood> foods = new List<QuestFood> { Food("A", 0f, 1000f, 9, 6f), Food("B", 0f, 1000f, 9, 4f), Food("C", 0f, 1000f, 9, 3f) };
+			Assert.Equal(new Dictionary<string, int> { { "B", 1 }, { "C", 1 } }, QuestSim.PackHealing(foods, new Dictionary<string, int> { { "A", 1 } }));
+			Assert.Equal(new Dictionary<string, int> { { "B", 1 } }, QuestSim.PackHealing(foods, new Dictionary<string, int> { { "A", 2 } }));
+			Assert.Empty(QuestSim.PackHealing(foods, new Dictionary<string, int> { { "D", 3 } }));
+			// Food that heals nothing is never taken, and no food leaves it without any
+			Assert.Empty(QuestSim.PackHealing(new List<QuestFood> { Food("None", 90f, 1000f, 9) }, new Dictionary<string, int>()));
+		}
+
 		[Fact]
 		public void HungryVikingsAreAtTheBaseHealth()
 		{
