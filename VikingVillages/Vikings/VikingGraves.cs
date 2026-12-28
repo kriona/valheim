@@ -1,3 +1,4 @@
+using Kriona.Vikings;
 using UnityEngine;
 
 namespace VikingVillages
@@ -61,6 +62,26 @@ namespace VikingVillages
 		internal static bool Expires(double standing, bool inBase, bool playerNear, bool inTar)
 		{
 			return(standing >= ItemDrop.c_AutoDestroyTimeout && !inBase && !playerNear && !inTar);
+		}
+
+		/// <summary>
+		/// Destroys every loaded viking's tombstone this client owns, with what's in it, as the game's removedrops command
+		/// destroys the items on the ground - players' tombstones stay
+		/// </summary>
+		/// <returns>How many it destroyed</returns>
+		public static int RemoveAll()
+		{
+			int removed = 0;
+			foreach (TombStone grave in Object.FindObjectsByType<TombStone>(FindObjectsSortMode.None))
+			{
+				ZNetView view = grave.m_nview;
+				if (view != null && view.IsValid() && view.IsOwner() && view.GetZDO().GetBool(VikingCore.GraveKey))
+				{
+					view.Destroy();
+					removed++;
+				}
+			}
+			return(removed);
 		}
 	}
 }

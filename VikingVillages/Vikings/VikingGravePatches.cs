@@ -26,4 +26,34 @@ namespace VikingVillages
 			return(false);
 		}
 	}
+
+	/// <summary>
+	/// Has the game's removedrops command, which L runs in debug mode, remove vikings' tombstones along with the items on
+	/// the ground (see VikingGraves.RemoveAll)
+	/// </summary>
+	[HarmonyPatch(typeof(Terminal.ConsoleCommand), nameof(Terminal.ConsoleCommand.RunAction))]
+	public static class VikingGraveRemoveDropsPatch
+	{
+		/// <summary>
+		/// The command's name
+		/// </summary>
+		private const string Command = "removedrops";
+
+		/// <summary>
+		/// Removes the tombstones once the command has run, and tells the player how many when there were any
+		/// </summary>
+		/// <param name="__instance">The command that ran</param>
+		private static void Postfix(Terminal.ConsoleCommand __instance)
+		{
+			if (!string.Equals(__instance.Command, Command, System.StringComparison.OrdinalIgnoreCase))
+			{
+				return;
+			}
+			int removed = VikingGraves.RemoveAll();
+			if (removed > 0 && Player.m_localPlayer != null)
+			{
+				Player.m_localPlayer.Message(MessageHud.MessageType.TopLeft, "Removed Viking tombstones: " + removed);
+			}
+		}
+	}
 }
