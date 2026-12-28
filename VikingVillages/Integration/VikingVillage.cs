@@ -178,6 +178,24 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Finds one of a city's buildings
+		/// </summary>
+		/// <param name="name">The name of its blueprint without a number, like "Bakery" or "Chapel"</param>
+		/// <param name="middle">Set to its middle</param>
+		/// <returns>False when the city has none, or the village isn't a city</returns>
+		public bool FindBuilding(string name, out Vector3 middle)
+		{
+			Village village = Find();
+			if (village != null && !string.IsNullOrEmpty(name) && CityHomes.Find(village, name, out CityHomes.Place place))
+			{
+				middle = place.House.Center;
+				return(true);
+			}
+			middle = Vector3.zero;
+			return(false);
+		}
+
+		/// <summary>
 		/// Checks whether this is the same village as another
 		/// </summary>
 		/// <param name="other">The other, or null</param>

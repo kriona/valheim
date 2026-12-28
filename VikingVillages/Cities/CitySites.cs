@@ -429,7 +429,7 @@ namespace VikingVillages
 		/// <returns>Their ZDOs</returns>
 		public static List<ZDO> OfKind(CityKind city)
 		{
-			return(All().FindAll((ZDO anchor) => CityKind.Of(anchor) == city));
+			return(All().FindAll((ZDO anchor) => CityKind.BaseOf(anchor) == city));
 		}
 
 		/// <summary>

@@ -362,7 +362,7 @@ namespace VikingVillages
 					continue;
 				}
 				shaped.Add(anchor);
-				CityPlan plan = CityBuilder.PlanAt(CityKind.Of(zdo), zdo.GetInt(CityAnchor.SeedKey), zdo.GetString(CityAnchor.DesignsKey), anchor);
+				CityPlan plan = CityBuilder.PlanAt(CityKind.BaseOf(zdo), zdo.GetInt(CityAnchor.SeedKey), zdo.GetString(CityAnchor.DesignsKey), anchor);
 				if (plan != null)
 				{
 					ShapeCity(map, plan, anchor, zdo.GetFloat(CityAnchor.LevelKey, anchor.y));
@@ -450,7 +450,7 @@ namespace VikingVillages
 				zdo.Set(CityAnchor.SeedKey, seed);
 				zdo.Set(CityAnchor.DesignsKey, city.GetString(CityAnchor.DesignsKey));
 				zdo.Set(CityAnchor.LevelKey, level);
-				CityKind.Of(city).Note(zdo);
+				CityKind.BaseOf(city).Note(zdo);
 				missing++;
 				string others = string.Join(", ", markers.ConvertAll((ZDO marker) => "one of the city at " + Coords.Of(marker.GetVec3(AnchorKey, Vector3.zero)) + " at " + Coords.Of(marker.GetPosition())));
 				Plugin.Log.LogWarning("City: the zone " + zone.x + "," + zone.y + " of the city at " + Coords.Of(anchor) + " had none of the city's ground markers, so its ground lay as the world made it - left one at " + Coords.Of(zdo.GetPosition()) + ((markers.Count > 0) ? ", beside " + others : ""));

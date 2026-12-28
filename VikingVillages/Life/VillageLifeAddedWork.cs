@@ -48,7 +48,7 @@ namespace VikingVillages
 			{
 				return(null);
 			}
-			List<AddedJobs.Entry> jobs = AddedJobs.All.For(when, AddedLines.KindOf(humanoid), village.IsCity(), VikingGear.Get(VillageCooking.VillageBiome(village)).Biome);
+			List<AddedJobs.Entry> jobs = AddedJobs.All.For(when, AddedLines.KindOf(humanoid), village.IsCity(), VikingGear.Get(VillageCooking.VillageBiome(village)).Biome, CityProfessions.Of(nview.GetZDO()));
 			bool idle = (when == VikingJobTime.WhenIdle);
 			while (jobs.Count > 0)
 			{

@@ -73,6 +73,12 @@ namespace VikingVillages
 		/// </summary>
 		public static readonly int NPCsKey = "kriona.VikingVillages.cityNPCs".GetStableHashCode();
 
+		/// <summary>
+		/// On the anchor, the professions other mods had added as it was saved (see AddedProfessions.Write), which the city
+		/// has places for from then on, unset with none
+		/// </summary>
+		public static readonly int ProfessionsKey = "kriona.VikingVillages.cityProfessions".GetStableHashCode();
+
 		private static GameObject prefab;
 		private static GameObject layoutPrefab;
 		private static GameObject prefabHolder;
@@ -159,7 +165,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Saves an anchor for a city at a spot, without showing it, the way a zone's objects are saved as it's
-		/// generated out of sight, with a color scheme picked for its kind (see CityColors.PickNew)
+		/// generated out of sight, with a color scheme picked for its kind (see CityColors.PickNew) and the professions
+		/// other mods add
 		/// </summary>
 		/// <param name="city">The kind of city</param>
 		/// <param name="spot">Where the city's plaza stands, on the ground</param>
@@ -191,6 +198,10 @@ namespace VikingVillages
 				zdo.Set(DesignsKey, CityBuilder.Fitting(city, seed, CityDesigns.Pick(city, seed), spot));
 				zdo.Set(ColorKey, CityColors.PickNew(city, zdo));
 				city.Note(zdo);
+				if (AddedProfessions.All.Professions.Count > 0)
+				{
+					zdo.Set(ProfessionsKey, AddedProfessions.All.Write());
+				}
 			}
 			Object.Destroy(instance);
 			return(zdo);

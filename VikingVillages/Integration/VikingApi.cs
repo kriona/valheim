@@ -205,6 +205,24 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Adds a profession for the Vikings of new cities. Call it from your plugin's Awake, before adding its jobs
+		/// </summary>
+		/// <remarks>
+		/// The server and every player need your mod, or they can't join
+		/// </remarks>
+		/// <param name="added">The profession</param>
+		/// <returns>True when it's added, false when it can't be, which is logged</returns>
+		public static bool AddProfession(VikingProfession added)
+		{
+			string problem = ((ZNet.instance != null) ? "a world is already loaded, so add it from your plugin's Awake" : AddedProfessions.All.Add(added));
+			if (problem != null)
+			{
+				Plugin.Log.LogWarning("Couldn't add the profession \"" + added?.Id + "\" - " + problem);
+			}
+			return(problem == null);
+		}
+
+		/// <summary>
 		/// Checks whether a creature is one of the Vikings or Dvergr of the villages and cities, or one traveling between
 		/// them
 		/// </summary>

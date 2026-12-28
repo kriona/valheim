@@ -159,6 +159,33 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks a job for a profession is only given to its vikings, and turned down when the profession hasn't been
+		/// added or none of its vikings could do it
+		/// </summary>
+		[Fact]
+		public void AProfessionsJobGoesToItsVikings()
+		{
+			AddedProfessions professions = new AddedProfessions();
+			AddedJobs jobs = new AddedJobs((Exception e) => { }, professions);
+			VikingJob sweep = Sweep();
+			sweep.Profession = "mymod.sweeper";
+			Assert.NotNull(jobs.Add(sweep));
+			Assert.Null(professions.Add(new VikingProfession("mymod.sweeper", "Sweeper")));
+			sweep.Who = VikingKinds.PC;
+			Assert.NotNull(jobs.Add(sweep));
+			sweep.Who = VikingKinds.Vikings;
+			sweep.InCities = false;
+			Assert.NotNull(jobs.Add(sweep));
+			sweep.InCities = true;
+			Assert.Null(jobs.Add(sweep));
+			Assert.Single(jobs.For(VikingJobTime.AfterChores, VikingKinds.NPC, true, Heightmap.Biome.Plains, AddedProfessions.NumberOf("mymod.sweeper")));
+			Assert.Empty(jobs.For(VikingJobTime.AfterChores, VikingKinds.NPC, true, Heightmap.Biome.Plains, CityProfessions.Profession.Baker));
+			Assert.Empty(AfterChores(jobs));
+			Assert.Null(jobs.Add(Sweep("mymod.dust")));
+			Assert.Equal(2, jobs.For(VikingJobTime.AfterChores, VikingKinds.NPC, true, Heightmap.Biome.Plains, AddedProfessions.NumberOf("mymod.sweeper")).Count);
+		}
+
+		/// <summary>
 		/// Checks a job whose mod's code fails is told of once and left out from then on, while others are still done
 		/// </summary>
 		[Fact]

@@ -6,8 +6,8 @@ using VikingVillages;
 namespace ExampleVikings
 {
 	/// <summary>
-	/// An example of a mod that adds to Viking Villages - names, lines, a talk, a chapel in new cities, a village event and
-	/// a job, and a message as a Viking comes home from a quest
+	/// An example of a mod that adds to Viking Villages - names, lines, a talk, a chapel in new cities with a Priest who
+	/// prays there, a village event and a job, and a message as a Viking comes home from a quest
 	/// </summary>
 	[BepInPlugin("example.ExampleVikings", "Example Vikings", "1.0.0")]
 	[BepInDependency("kriona.VikingVillages", "1.0.0")]
@@ -25,6 +25,12 @@ namespace ExampleVikings
 		private const float ToastTime = 4f;
 
 		/// <summary>
+		/// How near the middle of the chapel a Priest prays, in meters, and how long it takes, in seconds
+		/// </summary>
+		private const float PrayReach = 2f;
+		private const float PrayTime = 5f;
+
+		/// <summary>
 		/// What a Viking making a toast keeps in their worker's Data - the fire, and when they raised their tankard, in
 		/// Time.time seconds, or 0 while they're on their way
 		/// </summary>
@@ -32,6 +38,16 @@ namespace ExampleVikings
 		{
 			public Fireplace Fire;
 			public float RaisedAt;
+		}
+
+		/// <summary>
+		/// What a Priest praying keeps in their worker's Data - the middle of the chapel, and when they bowed, in Time.time
+		/// seconds, or 0 while they're on their way
+		/// </summary>
+		private class Prayer
+		{
+			public Vector3 Middle;
+			public float BowedAt;
 		}
 
 		/// <summary>
@@ -55,6 +71,17 @@ namespace ExampleVikings
 			{
 				When = VikingJobTime.WhenIdle,
 				Pause = 600f
+			});
+			// The profession goes before the job that's only for its Vikings
+			VikingApi.AddProfession(new VikingProfession("example.priest", "Priest")
+			{
+				Building = "Chapel"
+			});
+			VikingApi.AddJob(new VikingJob("example.pray", "pray", FindPrayer, Pray)
+			{
+				Profession = "example.priest",
+				When = VikingJobTime.WhenIdle,
+				Pause = 120f
 			});
 			VikingApi.ReturnedFromQuest += OnReturnedFromQuest;
 		}
@@ -126,6 +153,44 @@ namespace ExampleVikings
 				worker.Hold("Tankard");
 				worker.Emote("toast");
 				worker.Say("To the village!");
+			}
+			return(walk == VikingStep.Failed);
+		}
+
+		/// <summary>
+		/// Looks for the city's chapel for a Priest to pray in
+		/// </summary>
+		/// <param name="worker">The Priest</param>
+		/// <returns>True when there's one, and no one else is praying in it</returns>
+		private static bool FindPrayer(VikingWorker worker)
+		{
+			if (!worker.Village.FindBuilding("Chapel", out Vector3 middle) || !worker.WorksAt(middle) || !worker.Claim("chapel"))
+			{
+				return(false);
+			}
+			worker.Data = new Prayer { Middle = middle };
+			return(true);
+		}
+
+		/// <summary>
+		/// Walks a Priest into the chapel, where they bow and say a prayer
+		/// </summary>
+		/// <param name="worker">The Priest</param>
+		/// <returns>True once they're done, or can't get there</returns>
+		private static bool Pray(VikingWorker worker)
+		{
+			Prayer prayer = (Prayer)worker.Data;
+			if (prayer.BowedAt > 0f)
+			{
+				return(Time.time - prayer.BowedAt >= PrayTime);
+			}
+			VikingStep walk = worker.WalkTo(prayer.Middle, PrayReach);
+			if (walk == VikingStep.Done)
+			{
+				prayer.BowedAt = Time.time;
+				worker.Face(prayer.Middle);
+				worker.Emote("bow");
+				worker.Say("Watch over this city.");
 			}
 			return(walk == VikingStep.Failed);
 		}

@@ -129,12 +129,17 @@ namespace VikingVillages
 		/// Finds a city viking's shop to mind, when its schedule has it there - a Tavernkeeper's tavern all through its
 		/// work, unless there's a Tankard or the Horn of Celebration to craft (see FindCityCraftWork), a shopkeeper's shop
 		/// in its work time, but not at night, when there's no work for it (see FindWork) - only ever in the building of
-		/// its own profession
+		/// its own profession. One of a profession another mod added minds the building it works in (see
+		/// FindAddedShopWork)
 		/// </summary>
 		/// <returns>The job - work found in a shopkeeper's work time, or minding the shop - or null when it doesn't mind
 		/// one now</returns>
 		private Job FindShopWork()
 		{
+			if (AddedProfessions.IsAdded(CityProfessions.Of(nview.GetZDO())))
+			{
+				return(FindAddedShopWork());
+			}
 			long start = PerfLog.Start();
 			VillagePaths.House house = default(VillagePaths.House);
 			bool housed = (CityActivity() == CitySchedule.Activity.Work && Home(out house));
@@ -162,6 +167,26 @@ namespace VikingVillages
 				return(null);
 			}
 			return(FindWork() ?? new MindShopJob(this, house, false));
+		}
+
+		/// <summary>
+		/// Finds what a city viking of a profession another mod added does in its work time while the building it works in
+		/// stands - its work, then a job a mod added for when it's idle, and otherwise minding the building
+		/// </summary>
+		/// <returns>The job, or null when it's not at work or has no building, and goes about its day as any other</returns>
+		private Job FindAddedShopWork()
+		{
+			string building = AddedProfessions.All.Of(CityProfessions.Of(nview.GetZDO()))?.Building;
+			if (building == null || IsNight() || CityActivity() != CitySchedule.Activity.Work || !CityHomes.Find(village, building, out CityHomes.Place place))
+			{
+				return(null);
+			}
+			Vector3 middle = place.House.Center;
+			if (!VillageRecords.StandingCore(village).Exists((VillagePaths.House standing) => Utils.DistanceXZ(standing.Center, middle) <= CityHomes.Match))
+			{
+				return(null);
+			}
+			return(FindWork() ?? FindAddedWork(VikingJobTime.WhenIdle) ?? new MindShopJob(this, place.House, false, building.Replace('_', ' ')));
 		}
 
 		/// <summary>
@@ -316,6 +341,7 @@ namespace VikingVillages
 		{
 			private readonly VillagePaths.House shop;
 			private readonly bool tavern;
+			private readonly string called;
 
 			/// <summary>
 			/// Gets whether it's a Tavernkeeper minding its tavern, rather than a shopkeeper its shop
@@ -355,10 +381,12 @@ namespace VikingVillages
 			/// <param name="owner">The viking's life</param>
 			/// <param name="shop">Its shop or tavern</param>
 			/// <param name="tavern">True for a Tavernkeeper's tavern</param>
-			public MindShopJob(VillageLife owner, VillagePaths.House shop, bool tavern) : base(owner)
+			/// <param name="called">What the building is called, for one a profession another mod added works in</param>
+			public MindShopJob(VillageLife owner, VillagePaths.House shop, bool tavern, string called = "Shop") : base(owner)
 			{
 				this.shop = shop;
 				this.tavern = tavern;
+				this.called = (tavern ? "Tavern" : called);
 			}
 
 			/// <summary>
@@ -532,7 +560,7 @@ namespace VikingVillages
 				{
 					return("Mind the Shop" + (forging ? ", working at the forge for show" : ", on the way to the forge"));
 				}
-				return((tavern ? "Mind the Tavern" : "Mind the Shop") + (there ? (Sitting() ? ", sitting" : "") : ", on the way"));
+				return("Mind the " + called + (there ? (Sitting() ? ", sitting" : "") : ", on the way"));
 			}
 
 			/// <summary>

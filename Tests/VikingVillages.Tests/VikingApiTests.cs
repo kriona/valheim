@@ -23,6 +23,7 @@ namespace VikingVillages.Tests
 				"Boolean AddJob(VikingJob added)",
 				"Boolean AddLine(VikingMoment when, VikingKinds who, String line)",
 				"Boolean AddMaleName(String name)",
+				"Boolean AddProfession(VikingProfession added)",
 				"Boolean AddTalk(VikingKinds who, params String[] lines)",
 				"Boolean IsDvergr(Character character)",
 				"Boolean IsNPCViking(Character character)",
@@ -54,6 +55,7 @@ namespace VikingVillages.Tests
 				"Boolean Contains(Vector3 point)",
 				"Boolean Equals(Object other)",
 				"Boolean Equals(VikingVillage other)",
+				"Boolean FindBuilding(String name, out Vector3 middle)",
 				"Boolean FindOpenSpot(out Vector3 spot)",
 				"Boolean IsCity { get; }",
 				"Boolean IsLoaded { get; }",
@@ -108,9 +110,47 @@ namespace VikingVillages.Tests
 				"Single Pause { get; set; }",
 				"String Id { get; }",
 				"String Name { get; }",
+				"String Profession { get; set; }",
 				"VikingJobTime When { get; set; }",
 				"VikingKinds Who { get; set; }"
 			}, PublicMembers.List(typeof(VikingJob)));
+		}
+
+		/// <summary>
+		/// Checks VikingProfession's members
+		/// </summary>
+		[Fact]
+		public void AProfessionKeepsItsMembers()
+		{
+			Assert.Equal(new[]
+			{
+				"Boolean RisesEarly { get; set; }",
+				"Int32 Count { get; set; }",
+				"String Building { get; set; }",
+				"String Id { get; }",
+				"String Name { get; }",
+				"VikingChores Chores { get; set; }",
+				"VikingKinds Who { get; set; }",
+				"VikingRange Range { get; set; }"
+			}, PublicMembers.List(typeof(VikingProfession)));
+		}
+
+		/// <summary>
+		/// Checks a profession's ranges and chores keep their numbers, which a mod built against them holds
+		/// </summary>
+		[Fact]
+		public void TheRangesAndChoresKeepTheirNumbers()
+		{
+			Assert.Equal(new[] { "City", "CityAndFarms", "Anywhere" }, System.Enum.GetNames(typeof(VikingRange)));
+			Assert.Equal(0, (int)VikingRange.City);
+			Assert.Equal(1, (int)VikingRange.CityAndFarms);
+			Assert.Equal(2, (int)VikingRange.Anywhere);
+			Assert.Equal(new[] { "None", "Repairs", "Fires", "Lights", "Chests" }, System.Enum.GetNames(typeof(VikingChores)));
+			Assert.Equal(0, (int)VikingChores.None);
+			Assert.Equal(1, (int)VikingChores.Repairs);
+			Assert.Equal(2, (int)VikingChores.Fires);
+			Assert.Equal(4, (int)VikingChores.Lights);
+			Assert.Equal(8, (int)VikingChores.Chests);
 		}
 
 		/// <summary>

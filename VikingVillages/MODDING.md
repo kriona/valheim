@@ -11,6 +11,7 @@ You can add to the villages with a [content pack](#content-packs), which is a fo
 - [Lines and Talks](#lines-and-talks), with [Removing Lines](#removing-lines) and [Moments](#moments)
 - [Village Events](#village-events)
 - [Jobs](#jobs)
+- [Professions](#professions)
 - [Finding Vikings and Villages](#finding-vikings-and-villages)
 - [Notifications](#notifications)
 - [Multiplayer](#multiplayer)
@@ -324,6 +325,7 @@ private static bool MakeOffering(VikingWorker worker)
 | `When` | `AfterChores` | `BeforeChores`, `AfterChores`, or `WhenIdle` for now and then when they have nothing to do |
 | `Biomes` | `All` | The biomes of the villages that have it |
 | `InVillages`, `InCities` | `true` | Whether villages and cities have it |
+| `Profession` | none | The ID of [your profession](#professions) that does it, when it isn't for everyone |
 | `Chance` | `0.25` | For `WhenIdle`, the chance an idle Viking looks for it, up to 1 |
 | `Pause` | `30` | The seconds until the same Viking looks for it again |
 | `Longest` | `300` | The most seconds they spend on it at a time |
@@ -354,6 +356,42 @@ The `VikingWorker` is the Viking at work:
 - Your code runs only in the game that runs the Viking. Use networked objects and messages for what every player should see
 - If your code throws, the job is left out until the game restarts
 
+## Professions
+
+A plugin can add a profession, which gives each new city more Vikings. This one adds a Priest who works in [your chapel](#city-blueprints), with a job only Priests do:
+
+```csharp
+VikingApi.AddProfession(new VikingProfession("mymod.priest", "Priest")
+{
+	Building = "Chapel"
+});
+VikingApi.AddJob(new VikingJob("mymod.pray", "pray", FindPrayer, Pray)
+{
+	Profession = "mymod.priest",
+	When = VikingJobTime.WhenIdle
+});
+```
+
+| Setting | Usually | |
+|---|---|---|
+| `Count` | `1` | How many each city has, up to 4 |
+| `Who` | `NPC` | `NPC` for Vikings who stay home and run from danger, or `PC` for those who fight |
+| `Building` | none | The city building they work in. They spend their work time there when they have nothing else to do |
+| `RisesEarly` | `false` | Whether they get up at 5:00 and start work at 6:00, an hour before most |
+| `Range` | `City` | How far they go for work: `City`, `CityAndFarms` or `Anywhere` |
+| `Chores` | `None` | The city's chores they help with: `Repairs`, `Fires`, `Lights` and `Chests`, with `\|` between them |
+
+- The ID starts with your mod's name and a dot. Cities are saved with it, so never change it
+- Add a profession before its jobs
+- Find their building in a job with `worker.Village.FindBuilding("Chapel", out Vector3 middle)`
+- NPC Vikings live in a tavern and PC Vikings in the barracks. One can sleep where they work if you [mark a bed](Blueprints/README.md#how-a-city-is-built) in your building
+- The taverns have only 2 beds to spare, so don't add many NPC Vikings
+- When one dies, the city gets another. No one stands in for them until then
+- Cities that were in the world before your mod don't get them
+- Without your mod, those already in a city stay as Townsfolk with no work
+
+[ExampleVikings](../Examples/ExampleVikings) has the whole Priest.
+
 ## Finding Vikings and Villages
 
 | Call | What it tells you |
@@ -367,7 +405,7 @@ The `VikingWorker` is the Viking at work:
 | `VikingApi.FindVillage(point)` | The village or city a point is in, or null |
 | `VikingApi.LoadedVillages()` | Every village and city loaded in this game |
 
-A village is a `VikingVillage`, which tells you its `Name`, `Biome`, `IsCity`, `Middle` and `Radius`, and has `Vikings()`, `Fire()`, `Contains(point)` and `FindOpenSpot(out spot)`:
+A village is a `VikingVillage`, which tells you its `Name`, `Biome`, `IsCity`, `Middle` and `Radius`, and has `Vikings()`, `Fire()`, `Contains(point)`, `FindOpenSpot(out spot)` and, for a city's buildings, `FindBuilding(name, out middle)`:
 
 ```csharp
 VikingVillage village = VikingApi.FindVillage(Player.m_localPlayer.transform.position);
@@ -398,7 +436,7 @@ VikingApi.MetPlayer += (Character viking, Player player) => Logger.LogInfo(Vikin
 
 ## Multiplayer
 
-- **Events and jobs** - the server and every player need the same ones, or they can't join. They're told which are missing
+- **Events, jobs and professions** - the server and every player need the same ones, or they can't join. They're told which are missing
 - **Names, lines and talks** - each Viking uses those of the player nearby whose game runs them, and everyone sees the result. Players without your mod can still join
 - **City blueprints** - the server and every player need the same ones, or they can't join. They're told which differ
 - **Village blueprints** - only the game that builds a village uses them, which is the first to come near it, so give every player and the server the same ones. Everyone sees the village, whoever has them. A blueprint with pieces from another mod needs that mod on the server and in every player's game

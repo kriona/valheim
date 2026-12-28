@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+
 namespace VikingVillages
 {
 	/// <summary>
@@ -238,13 +240,51 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Reads a city's kind
+		/// Reads which of All a city is, for how it's built and where it stands
 		/// </summary>
 		/// <param name="zdo">The ZDO of its anchor or one of its ground markers</param>
 		/// <returns>The kind</returns>
-		public static CityKind Of(ZDO zdo)
+		public static CityKind BaseOf(ZDO zdo)
 		{
 			return((zdo != null) ? ById(zdo.GetInt(KindKey)) : Plains);
+		}
+
+		/// <summary>
+		/// Reads a city's kind, with places for the professions other mods had added when the city was picked (see With),
+		/// for who lives in it. Compare BaseOf with one of All instead
+		/// </summary>
+		/// <param name="zdo">The ZDO of its anchor</param>
+		/// <returns>The kind</returns>
+		public static CityKind Of(ZDO zdo)
+		{
+			CityKind kind = BaseOf(zdo);
+			return((zdo != null) ? kind.With(zdo.GetString(CityAnchor.ProfessionsKey)) : kind);
+		}
+
+		/// <summary>
+		/// The kinds with places for added professions, by their Id and the professions noted
+		/// </summary>
+		private static readonly Dictionary<(int, string), CityKind> widened = new Dictionary<(int, string), CityKind>();
+
+		/// <summary>
+		/// Gets this kind with places for added professions too, after its own
+		/// </summary>
+		/// <param name="noted">The professions as they're noted on an anchor (see AddedProfessions.Write), or "" for none</param>
+		/// <returns>The kind, the same each time for the same professions</returns>
+		internal CityKind With(string noted)
+		{
+			if (noted.Length == 0)
+			{
+				return(this);
+			}
+			if (!widened.TryGetValue((Id, noted), out CityKind kind))
+			{
+				List<CityProfessions.Slot> slots = new List<CityProfessions.Slot>(Slots);
+				slots.AddRange(AddedProfessions.Read(noted));
+				kind = new CityKind(Id, Name, Biome, Folder, Names, slots.ToArray());
+				widened[(Id, noted)] = kind;
+			}
+			return(kind);
 		}
 
 		/// <summary>

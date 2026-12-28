@@ -604,7 +604,14 @@ namespace VikingVillages
 					}
 					bool inHome = (!traveler && Village.InHouse(home, view.transform.position, 0.5f));
 					string design = (city ? CityHomes.DesignAt(places, view.transform.position, 0.5f) : null);
-					if (city && (CityPlayerHouse.HasBed(places, zdo) || !CityHomes.MaySleepIn(design, inHome)))
+					// A bed a sign marks is only ever the bed of the one who works in its building, who takes it whoever else
+					// holds it, and wherever they live
+					bool workBed = CityMarks.IsWorkBed(workBeds, zdo, out CityHomes.Place workPlace);
+					if (workBed && !CityHomes.WorksIn(self, workPlace))
+					{
+						continue;
+					}
+					if (city && (CityPlayerHouse.HasBed(places, zdo) || (!workBed && !CityHomes.MaySleepIn(design, inHome))))
 					{
 						continue;
 					}
@@ -620,13 +627,6 @@ namespace VikingVillages
 						}
 					}
 					bool shared = (city && CityHomes.SharedBed(design));
-					// A bed a sign marks is only ever the bed of the one who works in its building, who takes it whoever else
-					// holds it
-					bool workBed = CityMarks.IsWorkBed(workBeds, zdo, out CityHomes.Place workPlace);
-					if (workBed && !CityHomes.WorksIn(self, workPlace))
-					{
-						continue;
-					}
 					ZDO holder = ((shared || workBed) ? null : VillageBeds.Holder(zdo, life.village));
 					if (holder != null && holder != self)
 					{

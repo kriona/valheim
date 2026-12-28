@@ -304,7 +304,7 @@ namespace VikingVillages
 					CityClearing.Clear(anchor, plan, level);
 					timer.Lap("clearing");
 					// The markers go first, so the ground is shaped as LevelBatch has its heightmaps built again
-					int zones = CityGround.Place(CityKind.Of(zdo), anchor, zdo.GetInt(CityAnchor.SeedKey), zdo.GetString(CityAnchor.DesignsKey), level, plan);
+					int zones = CityGround.Place(CityKind.BaseOf(zdo), anchor, zdo.GetInt(CityAnchor.SeedKey), zdo.GetString(CityAnchor.DesignsKey), level, plan);
 					timer.Lap("placing the ground markers");
 					zdo.Set(CityAnchor.MarkedKey, true);
 					if (EnvMan.instance != null)
@@ -423,7 +423,7 @@ namespace VikingVillages
 			{
 				return(plan);
 			}
-			plan = PlanAt(CityKind.Of(zdo), zdo.GetInt(CityAnchor.SeedKey), zdo.GetString(CityAnchor.DesignsKey), zdo.GetPosition());
+			plan = PlanAt(CityKind.BaseOf(zdo), zdo.GetInt(CityAnchor.SeedKey), zdo.GetString(CityAnchor.DesignsKey), zdo.GetPosition());
 			if (plan == null)
 			{
 				return(null);

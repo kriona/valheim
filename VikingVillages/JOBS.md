@@ -143,7 +143,7 @@ A Viking does one job at a time, and picks the next once it's done. A Viking who
 9. By day: the first of the [day's work](#day-work) they can do, in order
 10. By day, with no work: one of the [rolled jobs](#rolled-jobs) at random, by weight
 
-Other mods can add jobs (see [MODDING.md](MODDING.md#jobs)). Each comes ahead of the village's chores, just before [putting away loot](#put-away-loot), or after all of the day's work, or before the rolled jobs, by its own chance. One done before the rolled jobs is dropped for work like strolling is. Vikings do them by day - in a [city](CITIES.md#schedules) in their work time, or for one before the rolled jobs, their free time too - and never during a raid.
+Other mods can add jobs (see [MODDING.md](MODDING.md#jobs)). Each comes ahead of the village's chores, just before [putting away loot](#put-away-loot), or after all of the day's work, or before the rolled jobs, by its own chance. One done before the rolled jobs is dropped for work like strolling is. Vikings do them by day - in a [city](CITIES.md#schedules) in their work time, or for one before the rolled jobs, their free time too - and never during a raid. A job can be for only one [added profession](MODDING.md#professions). With no work, those Vikings mind their profession's building through their work time.
 
 On top of all of this come the things they do [whatever their job](#whatever-their-job) - running out of flames, fighting, running home and the like - which drop the job they're on. Once a fight is over, they pick a job again from the top.
 

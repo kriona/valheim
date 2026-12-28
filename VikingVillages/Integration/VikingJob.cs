@@ -81,6 +81,12 @@ namespace VikingVillages
 		public bool InCities { get; set; } = true;
 
 		/// <summary>
+		/// The ID of the profession whose Vikings do it, one you've already added (see VikingApi.AddProfession), or null for
+		/// anyone's
+		/// </summary>
+		public string Profession { get; set; }
+
+		/// <summary>
 		/// For a job done when idle, the chance a Viking with nothing to do looks for it, above 0 and up to 1
 		/// </summary>
 		public float Chance { get; set; } = 0.25f;

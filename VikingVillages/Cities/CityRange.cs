@@ -51,7 +51,7 @@ namespace VikingVillages
 				case CityProfessions.Profession.Weaver:
 					return(Range.CityAndFarm);
 				default:
-					return(Range.City);
+					return(AddedProfessions.All.Of(profession)?.Range ?? Range.City);
 			}
 		}
 

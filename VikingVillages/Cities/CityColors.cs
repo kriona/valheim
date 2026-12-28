@@ -248,7 +248,7 @@ namespace VikingVillages
 		/// <param name="name">Its name</param>
 		internal static void Named(ZDO own, string name)
 		{
-			if (CityKind.Of(own) != CityKind.Plains)
+			if (CityKind.BaseOf(own) != CityKind.Plains)
 			{
 				return;
 			}

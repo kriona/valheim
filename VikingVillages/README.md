@@ -198,7 +198,7 @@ In multiplayer, the server and every player need the same version of the mod. A 
 
 ## For Modders
 
-You can add or remove the buildings of villages and cities, and names, lines and talks for the Vikings, with or without writing code. Your plugin can also add village events and jobs, and find out about the villages and what their Vikings do. See the [modding guide](MODDING.md).
+You can add or remove the buildings of villages and cities, and names, lines and talks for the Vikings, with or without writing code. Your plugin can also add village events, jobs and city professions, and find out about the villages and what their Vikings do. See the [modding guide](MODDING.md).
 
 ## Credits
 

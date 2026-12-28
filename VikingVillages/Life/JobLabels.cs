@@ -113,9 +113,14 @@ namespace VikingVillages
 		};
 
 		/// <summary>
+		/// How the description of minding a building starts, before what the building is called and a comma
+		/// </summary>
+		private const string MindStart = "Mind the ";
+
+		/// <summary>
 		/// Gets a job's short name - by its class, but for sitting at the fire to warm up, rest or linger, a traveler
 		/// resting the night there, gathering indoors or in a city's tavern rather than at the fire, slaughtering
-		/// livestock rather than hunting, minding a tavern rather than a shop, spinning flax rather than grinding barley,
+		/// livestock rather than hunting, which building is minded, spinning flax rather than grinding barley,
 		/// and a merchant standing at its spot to trade, which its description tells apart. A job another mod added goes by
 		/// the name its mod gives it, which is its description
 		/// </summary>
@@ -159,9 +164,9 @@ namespace VikingVillages
 				}
 				return((description.StartsWith("Gather inside") ? "gather indoors" : "gather at fire"));
 			}
-			if (job == "MindShopJob" && description.StartsWith("Mind the Tavern"))
+			if (job == "MindShopJob" && description.StartsWith(MindStart))
 			{
-				return("mind tavern");
+				return("mind " + description.Substring(MindStart.Length).Split(',')[0].ToLowerInvariant());
 			}
 			if (job == "SortChestsJob")
 			{

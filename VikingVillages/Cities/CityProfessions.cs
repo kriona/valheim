@@ -8,7 +8,8 @@ namespace VikingVillages
 	/// profession of its kind furthest short of its count, so they fill up together as the city moves in, while one
 	/// replacing one who died takes the profession most needed and its kind (see CityFolk.Next). In a harbor, each
 	/// place is a Viking's or a Dvergr's too, so its peoples keep their share of each profession. A Watch viking also
-	/// takes the watch shift with the fewest
+	/// takes the watch shift with the fewest. The professions other mods add have numbers past the city's own (see
+	/// AddedProfessions), so a list by profession has no place for them
 	/// </summary>
 	internal static class CityProfessions
 	{
@@ -352,12 +353,43 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Names a profession for the log and the debug hover
+		/// Reads one of the city's own professions from its name, whatever its case and with or without spaces - so
+		/// "farm guard" and "FarmGuard" both read as the Farm Guard
+		/// </summary>
+		/// <param name="name">The name</param>
+		/// <param name="profession">Set to the profession, or None</param>
+		/// <returns>True when it names one</returns>
+		internal static bool TryOwn(string name, out Profession profession)
+		{
+			string joined = AddedProfessions.Joined(name);
+			foreach (Profession each in System.Enum.GetValues(typeof(Profession)))
+			{
+				if (each != Profession.None && string.Equals(each.ToString(), joined, System.StringComparison.OrdinalIgnoreCase))
+				{
+					profession = each;
+					return(true);
+				}
+			}
+			profession = Profession.None;
+			return(false);
+		}
+
+		/// <summary>
+		/// What an added profession is called without its mod
+		/// </summary>
+		internal const string UnknownName = "Townsfolk";
+
+		/// <summary>
+		/// Names a profession, for the mark after its vikings' names, the log and the debug hover
 		/// </summary>
 		/// <param name="profession">The profession</param>
-		/// <returns>Its name, in words</returns>
+		/// <returns>Its name, in words - UnknownName for an added one whose mod is gone</returns>
 		internal static string Name(Profession profession)
 		{
+			if (AddedProfessions.IsAdded(profession))
+			{
+				return(AddedProfessions.All.Of(profession)?.Name ?? UnknownName);
+			}
 			switch (profession)
 			{
 				case Profession.FarmGuard:

@@ -191,7 +191,7 @@ namespace VikingVillages
 		public static int VillageBiome(Village village)
 		{
 			CityKind city = CityKind.Of(village);
-			return((city == CityKind.Harbor) ? city.Biome : BiomeAt(village.Farm));
+			return((city != null && city.Id == CityKind.Harbor.Id) ? city.Biome : BiomeAt(village.Farm));
 		}
 
 		/// <summary>

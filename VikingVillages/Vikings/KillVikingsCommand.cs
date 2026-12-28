@@ -41,7 +41,7 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Lists the city professions as the command takes them, in lowercase
+		/// Lists the city professions as the command takes them, in lowercase, those other mods add last
 		/// </summary>
 		/// <returns>The professions</returns>
 		internal static List<string> ProfessionWords()
@@ -54,29 +54,25 @@ namespace VikingVillages
 					words.Add(profession.ToString().ToLowerInvariant());
 				}
 			}
+			words.AddRange(AddedProfessions.All.Professions.ConvertAll((AddedProfessions.Entry added) => AddedProfessions.Joined(added.Name).ToLowerInvariant()));
 			return(words);
 		}
 
 		/// <summary>
-		/// Reads a city profession from what was typed, whatever its case and with or without spaces - so "farm guard"
-		/// and "FarmGuard" both read as the Farm Guard
+		/// Reads a city profession from what was typed, one of the city's own (see CityProfessions.TryOwn) or one another
+		/// mod added
 		/// </summary>
 		/// <param name="text">What was typed</param>
 		/// <param name="profession">Set to the profession, or None</param>
 		/// <returns>True when it names one</returns>
 		internal static bool TryProfession(string text, out CityProfessions.Profession profession)
 		{
-			string joined = text.Replace(" ", "");
-			foreach (CityProfessions.Profession each in System.Enum.GetValues(typeof(CityProfessions.Profession)))
+			if (CityProfessions.TryOwn(text, out profession))
 			{
-				if (each != CityProfessions.Profession.None && string.Equals(each.ToString(), joined, System.StringComparison.OrdinalIgnoreCase))
-				{
-					profession = each;
-					return(true);
-				}
+				return(true);
 			}
-			profession = CityProfessions.Profession.None;
-			return(false);
+			profession = AddedProfessions.All.Named(text)?.Number ?? CityProfessions.Profession.None;
+			return(profession != CityProfessions.Profession.None);
 		}
 
 		/// <summary>

@@ -312,6 +312,8 @@ Unless the profession says otherwise:
 
 City Vikings do different jobs from village Vikings. Each Viking has a profession, which decides their jobs and schedule. The beds, stations and chests they use are listed by building in [Buildings](#buildings).
 
+✅Other mods can add professions (see [MODDING.md](MODDING.md#professions)). A new city has their Vikings on top of its 63. They live in a tavern or the barracks, and spend their work time in their profession's building.
+
 ### Jarl
 
 PC or NPC, 50% each. Stays in the city and farm, is married, sleeps in the Jarl's house.

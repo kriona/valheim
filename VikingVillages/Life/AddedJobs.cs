@@ -30,6 +30,11 @@ namespace VikingVillages
 			public Heightmap.Biome Biomes;
 			public bool InVillages;
 			public bool InCities;
+
+			/// <summary>
+			/// The profession whose vikings do it (see AddedProfessions), or None for anyone's
+			/// </summary>
+			public CityProfessions.Profession Profession;
 			public float Chance;
 			public float Pause;
 			public float Longest;
@@ -51,12 +56,19 @@ namespace VikingVillages
 		private readonly Action<Exception> failed;
 
 		/// <summary>
+		/// The professions a job can be for
+		/// </summary>
+		private readonly AddedProfessions professions;
+
+		/// <summary>
 		/// Makes a list of jobs
 		/// </summary>
 		/// <param name="failed">Told of an exception a job's mod throws, or null to write it to the log</param>
-		public AddedJobs(Action<Exception> failed = null)
+		/// <param name="professions">The professions a job can be for, or null for every one added</param>
+		public AddedJobs(Action<Exception> failed = null, AddedProfessions professions = null)
 		{
 			this.failed = failed ?? VikingApi.Failed;
+			this.professions = professions ?? AddedProfessions.All;
 		}
 
 		/// <summary>
@@ -83,6 +95,7 @@ namespace VikingVillages
 				Biomes = added.Biomes,
 				InVillages = added.InVillages,
 				InCities = added.InCities,
+				Profession = ((added.Profession != null) ? AddedProfessions.NumberOf(added.Profession) : CityProfessions.Profession.None),
 				Chance = added.Chance,
 				Pause = added.Pause,
 				Longest = added.Longest
@@ -106,10 +119,11 @@ namespace VikingVillages
 		/// <param name="kind">What the viking is (see AddedLines.KindOf)</param>
 		/// <param name="city">Whether it lives in a city</param>
 		/// <param name="biome">Its village's biome</param>
+		/// <param name="profession">Its profession in a city, or None</param>
 		/// <returns>The jobs</returns>
-		public List<Entry> For(VikingJobTime when, VikingKinds kind, bool city, Heightmap.Biome biome)
+		public List<Entry> For(VikingJobTime when, VikingKinds kind, bool city, Heightmap.Biome biome, CityProfessions.Profession profession = CityProfessions.Profession.None)
 		{
-			return(Jobs.FindAll((Entry job) => !job.Broken && job.When == when && AddedLines.Suits(job.Who, kind) && AddedEvents.Fits(job.Biomes, job.InVillages, job.InCities, city, biome)));
+			return(Jobs.FindAll((Entry job) => !job.Broken && job.When == when && (job.Profession == CityProfessions.Profession.None || job.Profession == profession) && AddedLines.Suits(job.Who, kind) && AddedEvents.Fits(job.Biomes, job.InVillages, job.InCities, city, biome)));
 		}
 
 		/// <summary>
@@ -216,6 +230,29 @@ namespace VikingVillages
 			if ((!added.InVillages && !added.InCities) || !Array.Exists(VikingGear.Biomes, (BiomeGear gear) => (gear.Biome & added.Biomes) != 0))
 			{
 				return("no village could have it");
+			}
+			return((added.Profession != null) ? ProfessionProblem(added) : null);
+		}
+
+		/// <summary>
+		/// Finds what's wrong with the profession a job is for
+		/// </summary>
+		/// <param name="added">The job, with a profession</param>
+		/// <returns>What's wrong, or null when its vikings can do it</returns>
+		private string ProfessionProblem(VikingJob added)
+		{
+			AddedProfessions.Entry profession = professions.WithId(added.Profession);
+			if (profession == null)
+			{
+				return("there's no profession \"" + added.Profession + "\" - add it before its jobs");
+			}
+			if (!added.InCities)
+			{
+				return("it's for a profession, which only cities have, but cities don't have it");
+			}
+			if ((added.Who & (profession.NPC ? VikingKinds.NPC : VikingKinds.PC)) == 0)
+			{
+				return("the Vikings it's for never have the profession " + profession.Name);
 			}
 			return(null);
 		}

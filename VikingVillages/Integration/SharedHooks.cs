@@ -56,19 +56,20 @@ namespace Kriona.Vikings
 	}
 
 	/// <summary>
-	/// What Viking Villages compares with the server besides its version - the village events, jobs and city blueprints
-	/// other mods and content packs add (see VikingApi) - and what it forgets as it leaves a world
+	/// What Viking Villages compares with the server besides its version - the village events, jobs, professions and city
+	/// blueprints other mods and content packs add (see VikingApi) - and what it forgets as it leaves a world
 	/// </summary>
 	internal static partial class ServerCheck
 	{
 		/// <summary>
-		/// Compares what's added - the events and jobs by their IDs, and the city blueprints by their names and what's in
-		/// them
+		/// Compares what's added - the events, jobs and professions by their IDs, and the city blueprints by their names and
+		/// what's in them
 		/// </summary>
 		private static readonly AddedCheck[] added =
 		{
 			new AddedCheck("kriona.VikingVillages.Events", AddedEvents.All.Ids),
 			new AddedCheck("kriona.VikingVillages.Jobs", AddedJobs.All.Ids),
+			new AddedCheck("kriona.VikingVillages.Professions", AddedProfessions.All.Ids),
 			new AddedCheck("kriona.VikingVillages.CityBlueprints", AddedBlueprints.CityNames)
 		};
 

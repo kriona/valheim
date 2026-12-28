@@ -96,13 +96,17 @@ namespace VikingVillages
 		};
 
 		/// <summary>
-		/// Checks whether a profession takes on a chore
+		/// Checks whether a profession takes on a chore, one another mod added too
 		/// </summary>
 		/// <param name="profession">The profession</param>
 		/// <param name="chore">The chore</param>
 		/// <returns>True when it does</returns>
 		internal static bool Takes(CityProfessions.Profession profession, Chore chore)
 		{
+			if (AddedProfessions.IsAdded(profession))
+			{
+				return(AddedProfessions.All.Takes(profession, chore));
+			}
 			return(Takers.TryGetValue(chore, out CityProfessions.Profession[] takers) && System.Array.IndexOf(takers, profession) >= 0);
 		}
 

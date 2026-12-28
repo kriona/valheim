@@ -6,9 +6,10 @@ namespace VikingVillages
 	/// <summary>
 	/// Which of a city's buildings each profession calls home (see CITIES.md's Homes and Beds) - the Jarl the Jarl's
 	/// house, each shopkeeper their shop's house, the Tavernkeepers and the other NPC vikings a tavern, and the PC
-	/// vikings the barracks - and where each sleeps: in their home, or a tavern when it has no bed free, with the
-	/// barracks' beds shared. A harbor's Maintenance Worker lives with the Smith, both Dvergr. A viking whose building the
-	/// city doesn't have calls home the house the fewest do, as a village's viking does
+	/// vikings the barracks, those of professions other mods add too, for the food and gear kept there - and where each
+	/// sleeps: in their home, or a tavern when it has no bed free, with the barracks' beds shared. A harbor's Maintenance
+	/// Worker lives with the Smith, both Dvergr. A viking whose building the city doesn't have calls home the house the
+	/// fewest do, as a village's viking does
 	/// </summary>
 	internal static class CityHomes
 	{
@@ -83,28 +84,59 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Checks whether a profession is the one that works in a building of a design - the Jarl in the Jarl's house, a
-		/// Tavernkeeper in a tavern and a shopkeeper in its shop - whose bed a sign in the design can mark (see
-		/// CityPlan.BedSign)
+		/// Tavernkeeper in a tavern, a shopkeeper in its shop and one another mod added in the building its mod says - whose
+		/// bed a sign in the design can mark (see CityPlan.BedSign). An added one helping in one of the city's usual
+		/// buildings isn't, so the bed there stays its keeper's
 		/// </summary>
 		/// <param name="profession">The profession</param>
 		/// <param name="design">The design's file name, or null</param>
 		/// <returns>True when it is</returns>
 		internal static bool WorksIn(CityProfessions.Profession profession, string design)
 		{
+			if (design == null)
+			{
+				return(false);
+			}
+			if (AddedProfessions.IsAdded(profession))
+			{
+				return(AddedProfessions.All.WorksIn(profession, design) && !HasOwnWorker(design));
+			}
 			bool runs = (profession == CityProfessions.Profession.Jarl || profession == CityProfessions.Profession.Tavernkeeper || CityProfessions.KeepsShop(profession));
-			return(runs && design != null && CityDesigns.Is(design, DesignFor(profession, true)));
+			return(runs && CityDesigns.Is(design, DesignFor(profession, true)));
 		}
 
 		/// <summary>
 		/// Checks whether a viking is the one who works in one of the city's buildings - of the profession that works
-		/// there (see WorksIn), calling it home
+		/// there (see WorksIn), calling it home, or of one another mod added, which lives in a tavern or the barracks
 		/// </summary>
 		/// <param name="viking">The viking's ZDO</param>
 		/// <param name="place">The building</param>
 		/// <returns>True when it is</returns>
 		internal static bool WorksIn(ZDO viking, Place place)
 		{
-			return(WorksIn(CityProfessions.OwnOf(viking), place.Design) && Utils.DistanceXZ(viking.GetVec3(Village.HomeKey, Vector3.zero), place.House.Center) <= Match);
+			CityProfessions.Profession profession = CityProfessions.OwnOf(viking);
+			return(WorksIn(profession, place.Design) && (AddedProfessions.IsAdded(profession) || Utils.DistanceXZ(viking.GetVec3(Village.HomeKey, Vector3.zero), place.House.Center) <= Match));
+		}
+
+		/// <summary>
+		/// Finds a city's building by its name, the first of a city with more
+		/// </summary>
+		/// <param name="village">The city</param>
+		/// <param name="name">The name, like "Bakery", which a design's file name is or starts with (see CityDesigns.Is)</param>
+		/// <param name="found">Set to the building</param>
+		/// <returns>False when the city has none</returns>
+		internal static bool Find(Village village, string name, out Place found)
+		{
+			foreach (Place place in Places(village))
+			{
+				if (CityDesigns.Is(place.Design, name))
+				{
+					found = place;
+					return(true);
+				}
+			}
+			found = default(Place);
+			return(false);
 		}
 
 		/// <summary>
@@ -113,6 +145,16 @@ namespace VikingVillages
 		/// <param name="design">The design's file name, or null</param>
 		/// <returns>True when one does</returns>
 		internal static bool HasWorker(string design)
+		{
+			return(HasOwnWorker(design) || (design != null && AddedProfessions.All.HasWorker(design)));
+		}
+
+		/// <summary>
+		/// Checks whether one of the city's own professions works in a building of a design (see WorksIn)
+		/// </summary>
+		/// <param name="design">The design's file name, or null</param>
+		/// <returns>True when one does</returns>
+		private static bool HasOwnWorker(string design)
 		{
 			foreach (CityProfessions.Profession profession in System.Enum.GetValues(typeof(CityProfessions.Profession)))
 			{

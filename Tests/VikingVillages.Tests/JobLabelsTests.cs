@@ -51,6 +51,7 @@ namespace VikingVillages.Tests
 			Assert.Equal("gather at tavern", JobLabels.For("GatherJob", "Gather inside the tavern, standing", false));
 			Assert.Equal("mind shop", JobLabels.For("MindShopJob", "Mind the Shop", false));
 			Assert.Equal("mind tavern", JobLabels.For("MindShopJob", "Mind the Tavern, on the way", false));
+			Assert.Equal("mind chapel", JobLabels.For("MindShopJob", "Mind the Chapel, sitting", false));
 			Assert.Equal("sort chests", JobLabels.For("SortChestsJob", "Sorting the chests (24 TrophyLox)", false));
 			Assert.Equal("stock shop wood", JobLabels.For("SortChestsJob", "Stocking a shop's wood (150 Wood)", false));
 			Assert.Equal("fetch from farm", JobLabels.For("SortChestsJob", "Fetching from the farm (50 Onion)", false));

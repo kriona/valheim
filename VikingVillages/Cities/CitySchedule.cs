@@ -96,8 +96,19 @@ namespace VikingVillages
 				case CityProfessions.Profession.Weaver:
 					return(Early);
 				default:
-					return(Usual);
+					return(RisesEarly(profession) ? Early : Usual);
 			}
+		}
+
+		/// <summary>
+		/// Checks whether an added profession's mod has it up at 5:00
+		/// </summary>
+		/// <param name="profession">The profession</param>
+		/// <returns>True when it does, false for one of the city's own</returns>
+		private static bool RisesEarly(CityProfessions.Profession profession)
+		{
+			AddedProfessions.Entry added = AddedProfessions.All.Of(profession);
+			return(added != null && added.RisesEarly);
 		}
 
 		/// <summary>
@@ -117,7 +128,7 @@ namespace VikingVillages
 				case CityProfessions.Profession.Watch:
 					return(WatchLateMost);
 				default:
-					return(LateMost);
+					return(RisesEarly(profession) ? 0f : LateMost);
 			}
 		}
 
