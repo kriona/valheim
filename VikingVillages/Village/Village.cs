@@ -1630,6 +1630,20 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Counts the village's loaded mages (see VikingCore.IsMage), who its eitr food is for (see MageDiet)
+		/// </summary>
+		/// <returns>How many</returns>
+		public int Mages()
+		{
+			int mages = 0;
+			foreach (Character viking in Vikings())
+			{
+				mages += ((viking.TryGetComponent(out VikingCore core) && core.IsMage()) ? 1 : 0);
+			}
+			return(mages);
+		}
+
+		/// <summary>
 		/// Finds a random spot on open ground in the village's core - outside its houses and pens, out of the water and
 		/// where a viking can walk to the rest of the village from
 		/// </summary>

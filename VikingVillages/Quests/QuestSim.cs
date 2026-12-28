@@ -65,8 +65,9 @@ namespace VikingVillages
 
 	/// <summary>
 	/// A food a viking carries on a quest or trip - the item, the health it adds, how much it heals every
-	/// QuestSim.TickSeconds, how long it lasts at the world's food rate, in seconds, how many of it, and how far into the
-	/// trip it has it, in seconds - 0 for what it set out with, later for what it finds on the way
+	/// QuestSim.TickSeconds, how long it lasts at the world's food rate, in seconds, what kind of food it is, how many of
+	/// it, and how far into the trip it has it, in seconds - 0 for what it set out with, later for what it finds on the
+	/// way
 	/// </summary>
 	internal class QuestFood
 	{
@@ -74,13 +75,14 @@ namespace VikingVillages
 		public float Health;
 		public float Regen;
 		public float Burn;
+		public FoodKind Kind;
 		public int Count;
 		public float From;
 	}
 
 	/// <summary>
 	/// A food a viking has eaten - the item, the health it adds, how much it heals every QuestSim.TickSeconds, how long
-	/// it lasts at the world's food rate and how long it has left, in seconds
+	/// it lasts at the world's food rate, what kind of food it is and how long it has left, in seconds
 	/// </summary>
 	internal class QuestMeal
 	{
@@ -88,6 +90,7 @@ namespace VikingVillages
 		public float Health;
 		public float Regen;
 		public float Burn;
+		public FoodKind Kind;
 		public float Left;
 	}
 
@@ -101,6 +104,7 @@ namespace VikingVillages
 		public float Health;
 		public float Regen;
 		public float Burn;
+		public FoodKind Kind;
 		public float Start;
 		public float End;
 	}
@@ -614,17 +618,24 @@ namespace VikingVillages
 		/// Puts foods in the order a viking wants them on a quest - for a fight, the strongest first (see
 		/// VikingFood.StrongestOrder), and otherwise the way it keeps its foods up at home (see VikingFood.TopUpOrder), so
 		/// it travels on the weakest food and leaves the strongest for the wounded, or for a city's viking on the PC
-		/// vikings' diet, on the Dvergr foods first (see CityFood.KeepUpOrder) - with foods alike in order of their names
+		/// vikings' diet, on the Dvergr foods first (see CityFood.KeepUpOrder) - with foods alike in order of their names.
+		/// A mage goes by the strongest first on any quest, since it has only one health food (see MageDiet), and anyone
+		/// else has eitr food last
 		/// </summary>
 		/// <param name="foods">The foods, sorted</param>
 		/// <param name="fight">Whether the quest fights (see QuestLoot.Fights)</param>
 		/// <param name="dvergrFirst">Whether the viking eats the Dvergr foods first out of a fight (see
 		/// CityFood.OnPCDiet)</param>
-		public static void Rank(List<QuestFood> foods, bool fight, bool dvergrFirst)
+		/// <param name="mage">Whether the viking is a mage</param>
+		public static void Rank(List<QuestFood> foods, bool fight, bool dvergrFirst, bool mage = false)
 		{
 			foods.Sort((QuestFood a, QuestFood b) =>
 			{
-				int order = CityFood.KeepUpOrder(a.Item, a.Health, a.Regen, b.Item, b.Health, b.Regen, fight, dvergrFirst && !fight);
+				if (!mage && (a.Kind == FoodKind.Eitr) != (b.Kind == FoodKind.Eitr))
+				{
+					return((a.Kind == FoodKind.Eitr) ? 1 : -1);
+				}
+				int order = CityFood.KeepUpOrder(a.Item, a.Health, a.Regen, b.Item, b.Health, b.Regen, fight || mage, dvergrFirst && !fight);
 				return((order != 0) ? order : string.CompareOrdinal(a.Item, b.Item));
 			});
 		}
@@ -687,11 +698,12 @@ namespace VikingVillages
 		/// <param name="seconds">How long the quest is gone, in seconds</param>
 		/// <param name="most">The most foods it takes along</param>
 		/// <param name="carried">How many of each food it already carries for the quest, by item</param>
+		/// <param name="mage">Whether the viking is a mage, who keeps to its diet (see MageDiet)</param>
 		/// <returns>How many more of each food it takes, by item</returns>
-		public static Dictionary<string, int> Pack(List<QuestMeal> eating, List<QuestFood> ranked, float seconds, int most, Dictionary<string, int> carried)
+		public static Dictionary<string, int> Pack(List<QuestMeal> eating, List<QuestFood> ranked, float seconds, int most, Dictionary<string, int> carried, bool mage = false)
 		{
 			Dictionary<string, int> picks = new Dictionary<string, int>();
-			foreach (KeyValuePair<string, int> eaten in Eat(eating, ranked, seconds, most).Eaten)
+			foreach (KeyValuePair<string, int> eaten in Eat(eating, ranked, seconds, most, mage).Eaten)
 			{
 				int more = eaten.Value - (carried.TryGetValue(eaten.Key, out int held) ? held : 0);
 				if (more > 0)
@@ -712,8 +724,9 @@ namespace VikingVillages
 		/// <param name="carried">The foods it carries, in the order it eats them, left as they are</param>
 		/// <param name="seconds">How long it's gone, in seconds</param>
 		/// <param name="most">The most foods it eats of what it carries</param>
+		/// <param name="mage">Whether the viking is a mage, who eats what its diet is short of first (see MageDiet)</param>
 		/// <returns>What it eats</returns>
-		public static QuestMeals Eat(List<QuestMeal> eating, List<QuestFood> carried, float seconds, int most = int.MaxValue)
+		public static QuestMeals Eat(List<QuestMeal> eating, List<QuestFood> carried, float seconds, int most = int.MaxValue, bool mage = false)
 		{
 			QuestMeals result = new QuestMeals();
 			float length = System.Math.Max(0f, seconds);
@@ -728,7 +741,7 @@ namespace VikingVillages
 				up.RemoveAll((QuestBite bite) => bite.End <= now);
 				while (up.Count < FoodsAtOnce && eatenCount < most)
 				{
-					int pick = NextFood(carried, counts, up, now);
+					int pick = NextFood(carried, counts, up, now, mage);
 					if (pick < 0)
 					{
 						break;
@@ -813,7 +826,7 @@ namespace VikingVillages
 			List<QuestBite> up = meals.Bites.FindAll((QuestBite bite) => bite.End > now);
 			while (up.Count < FoodsAtOnce)
 			{
-				int pick = NextFood(meals.Carried, meals.CarriedLeft, up, now);
+				int pick = NextFood(meals.Carried, meals.CarriedLeft, up, now, false);
 				if (pick < 0)
 				{
 					return;
@@ -835,7 +848,7 @@ namespace VikingVillages
 			{
 				if (meal.Left > 0f && meal.Burn > 0f && bites.Count < FoodsAtOnce && !bites.Exists((QuestBite bite) => bite.Item == meal.Item))
 				{
-					bites.Add(new QuestBite { Item = meal.Item, Health = meal.Health, Regen = meal.Regen, Burn = meal.Burn, Start = meal.Left - meal.Burn, End = meal.Left });
+					bites.Add(new QuestBite { Item = meal.Item, Health = meal.Health, Regen = meal.Regen, Burn = meal.Burn, Kind = meal.Kind, Start = meal.Left - meal.Burn, End = meal.Left });
 				}
 			}
 		}
@@ -864,7 +877,7 @@ namespace VikingVillages
 		/// <returns>The food as it eats it</returns>
 		private static QuestBite Bite(QuestMeals meals, QuestFood food, float now)
 		{
-			QuestBite bite = new QuestBite { Item = food.Item, Health = food.Health, Regen = food.Regen, Burn = food.Burn, Start = now, End = now + food.Burn };
+			QuestBite bite = new QuestBite { Item = food.Item, Health = food.Health, Regen = food.Regen, Burn = food.Burn, Kind = food.Kind, Start = now, End = now + food.Burn };
 			meals.Bites.Add(bite);
 			Add(meals.Eaten, food.Item, 1);
 			return(bite);
@@ -882,31 +895,46 @@ namespace VikingVillages
 			{
 				if (bite.End > length)
 				{
-					meals.Lasting.Add(new QuestMeal { Item = bite.Item, Health = bite.Health, Regen = bite.Regen, Burn = bite.Burn, Left = bite.End - length });
+					meals.Lasting.Add(new QuestMeal { Item = bite.Item, Health = bite.Health, Regen = bite.Regen, Burn = bite.Burn, Kind = bite.Kind, Left = bite.End - length });
 				}
 			}
 		}
 
 		/// <summary>
 		/// Finds the next food a viking eats of what it carries - the first, in the order given, it has by now, has any
-		/// of left and isn't eating already
+		/// of left and isn't eating already, or for a mage the first of those its diet is shortest of (see MageDiet.Rank)
 		/// </summary>
 		/// <param name="carried">The foods it carries, in the order it eats them</param>
 		/// <param name="counts">How many of each it has left, by the same index</param>
 		/// <param name="up">The foods it's eating</param>
 		/// <param name="now">The time, in seconds from when it set out</param>
+		/// <param name="mage">Whether it's a mage</param>
 		/// <returns>The food's index, or -1 when there's none</returns>
-		private static int NextFood(List<QuestFood> carried, int[] counts, List<QuestBite> up, float now)
+		private static int NextFood(List<QuestFood> carried, int[] counts, List<QuestBite> up, float now, bool mage)
 		{
+			int eitr = (mage ? up.FindAll((QuestBite bite) => bite.Kind == FoodKind.Eitr).Count : 0);
+			int health = (mage ? up.FindAll((QuestBite bite) => bite.Kind == FoodKind.Health).Count : 0);
+			int next = -1;
+			int nextRank = int.MaxValue;
 			for (int i = 0; i < carried.Count; i++)
 			{
 				string item = carried[i].Item;
-				if (counts[i] > 0 && carried[i].Burn > 0f && carried[i].From <= now && !up.Exists((QuestBite bite) => bite.Item == item))
+				if (counts[i] <= 0 || carried[i].Burn <= 0f || carried[i].From > now || up.Exists((QuestBite bite) => bite.Item == item))
+				{
+					continue;
+				}
+				if (!mage)
 				{
 					return(i);
 				}
+				int rank = MageDiet.Rank(carried[i].Kind, eitr, health, false);
+				if (rank < nextRank)
+				{
+					next = i;
+					nextRank = rank;
+				}
 			}
-			return(-1);
+			return(next);
 		}
 
 		/// <summary>

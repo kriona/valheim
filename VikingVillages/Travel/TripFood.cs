@@ -83,7 +83,9 @@ namespace VikingVillages
 			List<QuestFood> foods = Foods(inventory.GetAllItems(), found, seconds);
 			List<QuestMeal> eating = VikingFood.Eating(VikingFood.Decode(Get(values.Bytes, VikingFood.MealsKey, null)), unloaded);
 			float setMax = SetMaxHealth(VillageDeparted.PrefabIn(values), data.MaxHealth, Get(values.Ints, ZDOVars.s_level, 1));
-			QuestMeals meals = Meals(eating, foods, seconds, setMax, DvergrFoodsFirst(values));
+			// Only a PC viking whose food sets its max health is a mage (see VikingCore.IsMage)
+			bool mage = (setMax <= 0f && VikingCore.IsPCPrefab(VillageDeparted.PrefabIn(values)) && VikingCore.HasMageStaff(inventory));
+			QuestMeals meals = Meals(eating, foods, seconds, setMax, DvergrFoodsFirst(values), mage);
 			float start = Get(values.Floats, ZDOVars.s_health, float.MaxValue);
 			// A Dvergr eats as its health is worked out, so what the viking ate is known only after
 			float health = QuestSim.Health(meals, start, 0f, 0f, 0f, seconds, 0, 0f, 0f, out int _, out float _);
@@ -128,16 +130,17 @@ namespace VikingVillages
 		/// <param name="seconds">How long it's on the road, in seconds</param>
 		/// <param name="setMax">Its max health when its food doesn't set it, or 0 (see SetMaxHealth)</param>
 		/// <param name="dvergrFirst">Whether it eats the Dvergr foods first (see DvergrFoodsFirst)</param>
+		/// <param name="mage">Whether it's a mage, who eats what its diet is short of first (see MageDiet)</param>
 		/// <returns>What it eats, to work out its health with (see QuestSim.Health)</returns>
-		internal static QuestMeals Meals(List<QuestMeal> eating, List<QuestFood> foods, float seconds, float setMax, bool dvergrFirst)
+		internal static QuestMeals Meals(List<QuestMeal> eating, List<QuestFood> foods, float seconds, float setMax, bool dvergrFirst, bool mage = false)
 		{
 			if (setMax > 0f)
 			{
 				QuestSim.RankHealing(foods);
 				return(QuestSim.EatToHeal(eating, foods, setMax));
 			}
-			QuestSim.Rank(foods, false, dvergrFirst);
-			return(QuestSim.Eat(eating, foods, seconds));
+			QuestSim.Rank(foods, false, dvergrFirst, mage);
+			return(QuestSim.Eat(eating, foods, seconds, int.MaxValue, mage));
 		}
 
 		/// <summary>
@@ -175,7 +178,7 @@ namespace VikingVillages
 					continue;
 				}
 				carried.Count--;
-				finds.Add(new QuestFood { Item = carried.Item, Health = carried.Health, Regen = carried.Regen, Burn = carried.Burn, Count = 1, From = FoundAt(i, found.Count, seconds) });
+				finds.Add(new QuestFood { Item = carried.Item, Health = carried.Health, Regen = carried.Regen, Burn = carried.Burn, Kind = carried.Kind, Count = 1, From = FoundAt(i, found.Count, seconds) });
 			}
 			foods.RemoveAll((QuestFood food) => food.Count <= 0);
 			foods.AddRange(finds);

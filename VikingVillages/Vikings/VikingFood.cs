@@ -153,6 +153,66 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Checks whether an item is eitr food - food that gives more eitr than health or stamina, like seeker aspic (see
+		/// MageDiet.KindOf)
+		/// </summary>
+		/// <param name="item">The item</param>
+		/// <returns>True when it is</returns>
+		public static bool IsEitrFood(ItemDrop.ItemData item)
+		{
+			return(IsFood(item) && KindOf(item.m_shared) == FoodKind.Eitr);
+		}
+
+		/// <summary>
+		/// Gets what kind of food one is (see MageDiet.KindOf)
+		/// </summary>
+		/// <param name="food">The food</param>
+		/// <returns>The kind</returns>
+		internal static FoodKind KindOf(ItemDrop.ItemData.SharedData food)
+		{
+			return(MageDiet.KindOf(food.m_food, food.m_foodStamina, food.m_foodEitr));
+		}
+
+		/// <summary>
+		/// Works out how well a food feeds, for choosing what to cook first - its health, stamina and eitr together
+		/// </summary>
+		/// <param name="food">The food</param>
+		/// <returns>How well</returns>
+		internal static float Feeds(ItemDrop.ItemData.SharedData food)
+		{
+			return(food.m_food + food.m_foodStamina + food.m_foodEitr);
+		}
+
+		/// <summary>
+		/// Ranks a food by how much the viking, a mage, wants it now, by the other foods it has eaten that still last (see
+		/// MageDiet.Rank)
+		/// </summary>
+		/// <param name="item">The food</param>
+		/// <param name="wounded">Whether it's eating for its wounds</param>
+		/// <returns>The rank, 0 for what it wants most</returns>
+		public int MageRank(ItemDrop.ItemData item, bool wounded)
+		{
+			int eitr = 0;
+			int health = 0;
+			if (viking.m_nview != null && viking.m_nview.IsValid() && ObjectDB.instance != null)
+			{
+				int prefab = PrefabNames.HashOf(item.m_dropPrefab);
+				foreach (Meal meal in ReadShared(viking.m_nview.GetZDO()))
+				{
+					ItemDrop.ItemData food = ((meal.Prefab != prefab) ? FoodOf(meal) : null);
+					if (food == null)
+					{
+						continue;
+					}
+					FoodKind kind = KindOf(food.m_shared);
+					eitr += ((kind == FoodKind.Eitr) ? 1 : 0);
+					health += ((kind == FoodKind.Health) ? 1 : 0);
+				}
+			}
+			return(MageDiet.Rank(KindOf(item.m_shared), eitr, health, wounded));
+		}
+
+		/// <summary>
 		/// Checks whether the viking is eating a stamina food now
 		/// </summary>
 		/// <returns>True when it is</returns>
@@ -630,7 +690,7 @@ namespace VikingVillages
 				float left = (float)(meal.Until - at) / System.TimeSpan.TicksPerSecond;
 				if (food != null && food.m_shared.m_foodBurnTime > 0f && left > 0f)
 				{
-					eating.Add(new QuestMeal { Item = prefab.name, Health = food.m_shared.m_food, Regen = food.m_shared.m_foodRegen, Burn = BurnTime(food), Left = left });
+					eating.Add(new QuestMeal { Item = prefab.name, Health = food.m_shared.m_food, Regen = food.m_shared.m_foodRegen, Burn = BurnTime(food), Kind = KindOf(food.m_shared), Left = left });
 				}
 			}
 			return(eating);

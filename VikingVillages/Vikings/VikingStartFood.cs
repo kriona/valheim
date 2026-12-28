@@ -37,6 +37,17 @@ namespace VikingVillages
 		};
 
 		/// <summary>
+		/// The foods a mage of each biome with mages starts out with (see MageDiet), by the index of its biome - two eitr
+		/// foods and the strongest of its biome's Foods
+		/// </summary>
+		internal static readonly Dictionary<int, string[]> MageFoods = new Dictionary<int, string[]>
+		{
+			{ ResourceBook.Mistlands, new[] { "SeekerAspic", "YggdrasilPorridge", "MeatPlatter" } },
+			{ ResourceBook.AshLands, new[] { "MarinatedGreens", "SparklingShroomshake", "FierySvinstew" } },
+			{ ResourceBook.DeepNorth, new[] { "FishSoup", "MeatballsMashedPoteitr", "SmokedMooseMeat" } }
+		};
+
+		/// <summary>
 		/// How many foods a PC or NPC viking starts out having eaten
 		/// </summary>
 		internal const int EatenCount = 3;
@@ -80,14 +91,20 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Gets the foods a PC or NPC viking starts out with - a city's viking the NPC vikings' diet or the deer diet (see
-		/// CityFood), whichever diet the city is on, since a feast can't be carried, and any other viking its biome's
+		/// CityFood), whichever diet the city is on, since a feast can't be carried, and any other viking its biome's - or a
+		/// mage, in a city or not, its biome's MageFoods
 		/// </summary>
 		/// <param name="biome">The biome's index in VikingGear's tables</param>
 		/// <param name="townsfolk">Whether the viking is one of a city's (see CityFolk.IsTownsfolk)</param>
 		/// <param name="npc">Whether it eats the NPC vikings' diet (see CityFood.OnNPCDiet)</param>
+		/// <param name="mage">Whether it's a mage</param>
 		/// <returns>The foods' prefab names</returns>
-		internal static string[] StartFoods(int biome, bool townsfolk, bool npc)
+		internal static string[] StartFoods(int biome, bool townsfolk, bool npc, bool mage = false)
 		{
+			if (mage && MageFoods.TryGetValue(biome, out string[] foods))
+			{
+				return(foods);
+			}
 			if (townsfolk)
 			{
 				return((npc ? CityFood.NPCDiet : CityFood.DeerDiet));
@@ -151,9 +168,10 @@ namespace VikingVillages
 		/// <param name="biome">The biome's index in VikingGear's tables</param>
 		/// <param name="carriedMin">The fewest foods it carries</param>
 		/// <param name="carriedMax">The most foods it carries</param>
-		internal static void Give(ZDO zdo, Inventory gear, int biome, int carriedMin, int carriedMax)
+		/// <param name="mage">Whether it's a mage</param>
+		internal static void Give(ZDO zdo, Inventory gear, int biome, int carriedMin, int carriedMax, bool mage = false)
 		{
-			string[] foods = StartFoods(biome, CityFolk.IsTownsfolk(zdo), CityFood.OnNPCDiet(zdo));
+			string[] foods = StartFoods(biome, CityFolk.IsTownsfolk(zdo), CityFood.OnNPCDiet(zdo), mage);
 			List<KeyValuePair<string, float>> eaten = new List<KeyValuePair<string, float>>();
 			for (int i = 0; i < foods.Length && i < EatenCount; i++)
 			{

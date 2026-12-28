@@ -146,7 +146,17 @@ namespace Kriona.Vikings
 		/// <returns>True when it is</returns>
 		public bool IsMage()
 		{
-			return(IsPCViking(humanoid) && !IsVillageDvergr(humanoid) && humanoid.GetInventory().GetAllItems().Exists((ItemDrop.ItemData item) => (VikingItems.IsAttackStaff(item) || VikingItems.IsWardStaff(item)) && !VikingItems.IsCarried(item)));
+			return(IsPCViking(humanoid) && !IsVillageDvergr(humanoid) && HasMageStaff(humanoid.GetInventory()));
+		}
+
+		/// <summary>
+		/// Checks whether an inventory holds a mage's staff of the viking's own, broken or not (see IsMage)
+		/// </summary>
+		/// <param name="inventory">The viking's inventory</param>
+		/// <returns>True when it does</returns>
+		internal static bool HasMageStaff(Inventory inventory)
+		{
+			return(inventory.GetAllItems().Exists((ItemDrop.ItemData item) => (VikingItems.IsAttackStaff(item) || VikingItems.IsWardStaff(item)) && !VikingItems.IsCarried(item)));
 		}
 
 		/// <summary>

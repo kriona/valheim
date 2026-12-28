@@ -1493,7 +1493,8 @@ namespace VikingVillages
 		/// Eats the food the viking carries that it eats now, the way it eats from a chest at home (see FoodIn) - wounded,
 		/// the one that heals it fastest, and otherwise keeping its foods up on the weakest that does it good, or in a city
 		/// low on food the strongest (see StrongestFirst), with the Dvergr foods ahead of both for a city's viking on the
-		/// PC vikings' diet (see DvergrFoodsFirst)
+		/// PC vikings' diet (see DvergrFoodsFirst), and for a mage what its diet is short of ahead of all that (see
+		/// MageDiet)
 		/// </summary>
 		/// <param name="counted">What it's counted as in the test log's totals</param>
 		/// <param name="ownOnly">True to eat only food of its own, leaving what it carries for the village</param>
@@ -1516,7 +1517,7 @@ namespace VikingVillages
 				{
 					continue;
 				}
-				if (best == null || (topUp ? EatsBefore(item, best, strongest, dvergrFirst) : item.m_shared.m_foodRegen > best.m_shared.m_foodRegen))
+				if (best == null || (topUp ? EatsBefore(item, best, strongest, dvergrFirst) : HealsBefore(item, best)))
 				{
 					best = item;
 				}

@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Kriona.Vikings;
 
 namespace VikingVillages.Tests
 {
@@ -95,6 +96,28 @@ namespace VikingVillages.Tests
 			Assert.Equal(new KeyValuePair<string, int>(CityFood.Cloudberry, 2), carried[2]);
 			Assert.Equal(3, carried.Count);
 			Assert.True(VikingStartFood.EatenCount >= CityFood.DeerDiet.Length);
+		}
+
+		/// <summary>
+		/// Checks that a mage of a biome with mages starts out with its own foods, in a city or not, the last of them the
+		/// strongest of its biome's, and one of any other biome with what everyone eats
+		/// </summary>
+		[Fact]
+		public void MagesStartWithTheirOwnFoods()
+		{
+			for (int biome = 0; biome < VikingStartFood.Foods.Length; biome++)
+			{
+				string[] foods = VikingStartFood.StartFoods(biome, false, false, true);
+				if (!VikingGear.HasMages(biome))
+				{
+					Assert.Same(VikingStartFood.FoodsFor(biome), foods);
+					continue;
+				}
+				Assert.Same(VikingStartFood.MageFoods[biome], foods);
+				Assert.Same(foods, VikingStartFood.StartFoods(biome, true, false, true));
+				Assert.Equal(VikingStartFood.EatenCount, new HashSet<string>(foods).Count);
+				Assert.Equal(VikingStartFood.FoodsFor(biome)[2], foods[2]);
+			}
 		}
 	}
 }

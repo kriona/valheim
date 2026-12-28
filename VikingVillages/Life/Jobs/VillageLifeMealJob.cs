@@ -19,14 +19,23 @@ namespace VikingVillages
 		/// <summary>
 		/// Works out how many of a meal the village keeps in its chests before its vikings stop making more of it - one
 		/// for each of its vikings of a stamina food (see VikingFood.IsStamina), so it doesn't make too much of what's
-		/// mostly for its NPC vikings and the wounded, and MealKeep of any other
+		/// mostly for its NPC vikings and the wounded, what its mages need of an eitr food (see MageDiet.Keep), and
+		/// MealKeep of any other
 		/// </summary>
 		/// <param name="village">The village</param>
 		/// <param name="food">The meal</param>
 		/// <returns>How many</returns>
 		private static int MealKeepFor(Village village, ItemDrop.ItemData.SharedData food)
 		{
-			return(VikingFood.IsStamina(food.m_food, food.m_foodStamina) ? StaminaKeep(village.Eaters()) : MealKeep);
+			switch (VikingFood.KindOf(food))
+			{
+				case FoodKind.Eitr:
+					return(MageDiet.Keep(village.Mages()));
+				case FoodKind.Stamina:
+					return(StaminaKeep(village.Eaters()));
+				default:
+					return(MealKeep);
+			}
 		}
 
 		/// <summary>
@@ -89,13 +98,13 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Finds a meal for the viking to make by day, or while it's working late (see KitchenDayOver), at one of the
-		/// village's meal stations - its cookhouse's cauldron,
-		/// or from the Plains on its food preparation table - the one that feeds best,
-		/// by its health and stamina, among the foods whose recipe the station's level allows - counting the dough or
-		/// uncooked pie an oven of the village's bakes by the food it bakes into, like bread dough by the bread - the
-		/// chests hold what it takes without what the fields hold back (see TakesFromFields), and the chests hold fewer
-		/// than the village keeps of (see MealKeepFor) - claiming the station, so one viking cooks at each at a time. A
-		/// city's Chef or Baker makes as many of it in one go as CityMealCrafts allows
+		/// village's meal stations - its cookhouse's cauldron, or from the Plains on its food preparation table - the one
+		/// that feeds best, by its health, stamina and eitr (see VikingFood.Feeds), among the foods whose recipe the
+		/// station's level allows - counting the dough or uncooked pie an oven of the village's bakes by the food it bakes
+		/// into, like bread dough by the bread - the chests hold what it takes without what the fields hold back (see
+		/// TakesFromFields), and the chests hold fewer than the village keeps of (see MealKeepFor) - claiming the station,
+		/// so one viking cooks at each at a time. A city's Chef or Baker makes as many of it in one go as CityMealCrafts
+		/// allows
 		/// </summary>
 		/// <param name="near">The only chests it takes what the meal takes from, like those by a cook's stations while
 		/// its food cooks (see CookJob), or null for all the village's chests the viking may use</param>
@@ -165,7 +174,7 @@ namespace VikingVillages
 				// Dough counts by the food the oven bakes it into, along with the dough already made, and a feast by what a
 				// serving of it feeds once it's set out
 				ItemDrop.ItemData.SharedData food = feast ?? ((baked != null) ? baked.m_itemData.m_shared : recipe.m_item.m_itemData.m_shared);
-				float feeds = food.m_food + food.m_foodStamina;
+				float feeds = VikingFood.Feeds(food);
 				string prefab = recipe.m_item.gameObject.name;
 				string made = ((baked != null) ? baked.gameObject.name : prefab);
 				// A city's Chef and Baker make only their own foods, while the city's Make order for each is open

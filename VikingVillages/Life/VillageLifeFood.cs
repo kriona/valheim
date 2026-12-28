@@ -233,7 +233,7 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Works out how well what a cooking station cooks a raw food into feeds - its health and stamina together
+		/// Works out how well what a cooking station cooks a raw food into feeds (see VikingFood.Feeds)
 		/// </summary>
 		/// <param name="station">The station</param>
 		/// <param name="raw">The raw food</param>
@@ -245,8 +245,7 @@ namespace VikingVillages
 			{
 				return(0f);
 			}
-			ItemDrop.ItemData.SharedData food = conversion.m_to.m_itemData.m_shared;
-			return(food.m_food + food.m_foodStamina);
+			return(VikingFood.Feeds(conversion.m_to.m_itemData.m_shared));
 		}
 
 		/// <summary>
@@ -677,7 +676,9 @@ namespace VikingVillages
 		/// up, the weakest (see VikingFood.TopUpOrder), so the strongest food is left for the wounded, or in a city low on
 		/// food the strongest (see StrongestFirst), with the Dvergr foods ahead of both for a city's viking on the PC
 		/// vikings' diet (see CityFood.KeepUpOrder) - leaving the food the village's fields are planted with, like the
-		/// carrots its seed plants grow from, while its fields need all the chests hold (see FieldsNeed)
+		/// carrots its seed plants grow from, while its fields need all the chests hold (see FieldsNeed). A mage eats what
+		/// its diet is short of ahead of all that (see MageDiet), and anyone else keeping its foods up leaves the eitr food
+		/// to the mages (see LeavesForMages)
 		/// </summary>
 		/// <param name="chest">The chest</param>
 		/// <param name="topUp">True when it's keeping its foods up rather than eating for its wounds</param>
@@ -703,7 +704,7 @@ namespace VikingVillages
 					continue;
 				}
 				// The diet is checked before the fields, since FieldsNeed counts what every chest holds
-				if (topUp && CityLeavesFood(item))
+				if (topUp && (CityLeavesFood(item) || LeavesForMages(item)))
 				{
 					continue;
 				}
@@ -711,7 +712,7 @@ namespace VikingVillages
 				{
 					continue;
 				}
-				if (best == null || (topUp ? EatsBefore(item, best, strongest, dvergrFirst) : (item.m_shared.m_foodRegen > best.m_shared.m_foodRegen || (item.m_shared.m_foodRegen == best.m_shared.m_foodRegen && item.m_shared.m_food > best.m_shared.m_food))))
+				if (best == null || (topUp ? EatsBefore(item, best, strongest, dvergrFirst) : HealsBefore(item, best)))
 				{
 					best = item;
 				}
@@ -720,17 +721,37 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Checks whether the viking is a mage, who keeps to a mage's diet (see MageDiet)
+		/// </summary>
+		/// <returns>True when it is</returns>
+		private bool EatsAsMage()
+		{
+			return(viking != null && viking.IsMage());
+		}
+
+		/// <summary>
+		/// Checks whether the viking leaves a food in the chests to the village's mages - eitr food, while it isn't a mage
+		/// and the village has any
+		/// </summary>
+		/// <param name="item">The food</param>
+		/// <returns>True when it does</returns>
+		private bool LeavesForMages(ItemDrop.ItemData item)
+		{
+			return(VikingFood.IsEitrFood(item) && !EatsAsMage() && village != null && village.Mages() > 0);
+		}
+
+		/// <summary>
 		/// Finds the stamina food in a chest the viking eats now ahead of any other - keeping its foods up on the NPC
 		/// vikings' diet (see NPCDiet), the one giving the most stamina that fits beside its foods, or wounded with a
 		/// place free and no stamina food eaten yet, the one that heals fastest - leaving what the fields hold back (see
-		/// FieldsNeed)
+		/// FieldsNeed). A mage never does, its places being for eitr and health food (see MageDiet)
 		/// </summary>
 		/// <param name="chest">The chest</param>
 		/// <param name="topUp">True when it's keeping its foods up rather than eating for its wounds</param>
 		/// <returns>The food, or null when it eats no stamina food first or the chest has none</returns>
 		private ItemDrop.ItemData StaminaFoodIn(Container chest, bool topUp)
 		{
-			if (topUp ? !NPCDiet() : (!body.Food.HasFreePlace() || body.Food.EatingStamina()))
+			if (topUp ? !NPCDiet() : (!body.Food.HasFreePlace() || body.Food.EatingStamina() || EatsAsMage()))
 			{
 				return(null);
 			}
@@ -759,13 +780,13 @@ namespace VikingVillages
 		/// <summary>
 		/// Checks whether a city viking keeping its foods up leaves a food - one it doesn't eat (see CityFood.Eats), or
 		/// for one on the NPC vikings' diet, one it leaves to the PC vikings' diet while the city is low on food (see
-		/// CityFood)
+		/// CityFood). A mage leaves no eitr food (see MageDiet)
 		/// </summary>
 		/// <param name="item">The food</param>
 		/// <returns>True when it leaves it, and false outside a city</returns>
 		private bool CityLeavesFood(ItemDrop.ItemData item)
 		{
-			if (village == null || !village.IsCity() || item.m_dropPrefab == null)
+			if (village == null || !village.IsCity() || item.m_dropPrefab == null || (VikingFood.IsEitrFood(item) && EatsAsMage()))
 			{
 				return(false);
 			}
@@ -798,16 +819,55 @@ namespace VikingVillages
 		/// Checks whether a viking keeping its foods up eats one food before another - the weakest first (see
 		/// VikingFood.TopUpOrder), or the strongest first (see VikingFood.StrongestOrder) when it makes the most of a
 		/// city's food while it's low (see StrongestFirst), and the Dvergr foods ahead of any other for a city's viking on
-		/// the PC vikings' diet (see CityFood.KeepUpOrder)
+		/// the PC vikings' diet (see CityFood.KeepUpOrder). A mage eats what its diet is short of first (see MageDiet), the
+		/// strongest of it, since it has only one health food, and anyone else eats eitr food last, so it keeps for a mage
+		/// who's away
 		/// </summary>
 		/// <param name="item">The food</param>
 		/// <param name="other">The other food</param>
 		/// <param name="strongest">Whether it eats the strongest first</param>
 		/// <param name="dvergrFirst">Whether it eats the Dvergr foods ahead of the rest (see DvergrFoodsFirst)</param>
 		/// <returns>True when it eats the first first</returns>
-		private static bool EatsBefore(ItemDrop.ItemData item, ItemDrop.ItemData other, bool strongest, bool dvergrFirst)
+		private bool EatsBefore(ItemDrop.ItemData item, ItemDrop.ItemData other, bool strongest, bool dvergrFirst)
 		{
+			if (EatsAsMage())
+			{
+				int rank = body.Food.MageRank(item, false);
+				int otherRank = body.Food.MageRank(other, false);
+				if (rank != otherRank)
+				{
+					return(rank < otherRank);
+				}
+				strongest |= (rank < MageDiet.Filler);
+			}
+			else if (VikingFood.IsEitrFood(item) != VikingFood.IsEitrFood(other))
+			{
+				return(VikingFood.IsEitrFood(other));
+			}
 			return(CityFood.KeepUpOrder(PrefabNames.Of(item.m_dropPrefab), item.m_shared.m_food, item.m_shared.m_foodRegen, PrefabNames.Of(other.m_dropPrefab), other.m_shared.m_food, other.m_shared.m_foodRegen, strongest, dvergrFirst) < 0);
+		}
+
+		/// <summary>
+		/// Checks whether a wounded viking eats one food before another - the one that heals it fastest first, and of those
+		/// alike the one that adds the most health. A mage eats what its diet is short of first (see MageDiet)
+		/// </summary>
+		/// <param name="item">The food</param>
+		/// <param name="other">The other food</param>
+		/// <returns>True when it eats the first first</returns>
+		private bool HealsBefore(ItemDrop.ItemData item, ItemDrop.ItemData other)
+		{
+			if (EatsAsMage())
+			{
+				int rank = body.Food.MageRank(item, true);
+				int otherRank = body.Food.MageRank(other, true);
+				if (rank != otherRank)
+				{
+					return(rank < otherRank);
+				}
+			}
+			ItemDrop.ItemData.SharedData food = item.m_shared;
+			ItemDrop.ItemData.SharedData otherFood = other.m_shared;
+			return(food.m_foodRegen > otherFood.m_foodRegen || (food.m_foodRegen == otherFood.m_foodRegen && food.m_food > otherFood.m_food));
 		}
 
 		/// <summary>

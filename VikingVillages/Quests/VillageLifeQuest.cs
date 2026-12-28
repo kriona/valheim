@@ -2729,7 +2729,8 @@ namespace VikingVillages
 			/// QuestSim.Pack). A city viking takes only the foods of its diet (see CityFood.InDiet), and out of a fight, one
 			/// on the PC vikings' diet the Dvergr foods first (see DvergrFoodsFirst), leaving the honey, berries and
 			/// mushrooms its chests keep for the Brewery and the Bakery. A PC or NPC Dvergr, who eats only to heal, takes
-			/// one each of the three foods that heal most (see QuestSim.PackHealing)
+			/// one each of the three foods that heal most (see QuestSim.PackHealing). A mage takes what its diet is short of
+			/// first (see MageDiet), and the others leave the eitr food to the village's mages (see LeavesForMages)
 			/// </summary>
 			/// <param name="chests">The chests it hasn't searched yet</param>
 			private void PlanFood(List<Container> chests)
@@ -2737,10 +2738,11 @@ namespace VikingVillages
 				List<ItemDrop.ItemData> stacks = life.humanoid.GetInventory().GetAllItems().FindAll((ItemDrop.ItemData item) => IsCarriedFor(item, CarryQuest));
 				bool city = (life.village != null && life.village.IsCity());
 				bool npc = life.NPCDiet();
+				bool mage = life.EatsAsMage();
 				CityFood.Diet diet = CityFood.DietOf(life.village);
 				foreach (Container candidate in chests)
 				{
-					stacks.AddRange(candidate.GetInventory().GetAllItems().FindAll((ItemDrop.ItemData item) => item.m_dropPrefab != null && !VikingItems.IsCarried(item) && (!city || !VikingFood.IsFood(item) || CityFood.InDiet(PrefabNames.Of(item.m_dropPrefab), npc, diet))));
+					stacks.AddRange(candidate.GetInventory().GetAllItems().FindAll((ItemDrop.ItemData item) => item.m_dropPrefab != null && !VikingItems.IsCarried(item) && !life.LeavesForMages(item) && (!city || !VikingFood.IsFood(item) || CityFood.InDiet(PrefabNames.Of(item.m_dropPrefab), npc, diet) || (mage && VikingFood.IsEitrFood(item)))));
 				}
 				List<QuestFood> foods = QuestGame.FoodsOf(stacks, (ItemDrop.ItemData item) => (IsCarriedFor(item, CarryQuest) ? item.m_stack : Mathf.Max(1, item.m_stack / 2)));
 				if (life.IsDvergr())
@@ -2749,8 +2751,8 @@ namespace VikingVillages
 					foodPicks = QuestSim.PackHealing(foods, foodCarried);
 					return;
 				}
-				QuestSim.Rank(foods, fights, life.DvergrFoodsFirst());
-				foodPicks = QuestSim.Pack(life.body.Food.Eating(), foods, seconds, QuestGame.FoodMax, foodCarried);
+				QuestSim.Rank(foods, fights, life.DvergrFoodsFirst(), mage);
+				foodPicks = QuestSim.Pack(life.body.Food.Eating(), foods, seconds, QuestGame.FoodMax, foodCarried, mage);
 			}
 
 			/// <summary>

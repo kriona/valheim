@@ -108,7 +108,7 @@ What a PC Viking of each biome starts with, and what an NPC Viking of the biome 
 
 - Skills of 63-75, and 270 max health fully fed
 - Dodges 42% of the attacks worth dodging
-- Has just eaten cooked hare meat, cooked seeker meat and a meat platter, and carries 5-6 more of them
+- Has just eaten cooked hare meat, cooked seeker meat and a meat platter, and carries 5-6 more of them - a mage seeker aspic, Yggdrasil porridge and a meat platter
 - Knows every power up to the Queen's, using the Queen's on quests against poison
 - Always both a melee weapon and a bow or crossbow, always their set's helmet and a cape, and always a shield
 - 20% are [mages](#mages), with a Staff of Embers or Frost and a Staff of Protection in place of the bow
@@ -127,7 +127,7 @@ What a PC Viking of each biome starts with, and what an NPC Viking of the biome 
 
 - Skills of 76-87, and 325 max health fully fed
 - Dodges 54% of the attacks worth dodging
-- Has just eaten cooked asksvin tail, cooked volture meat and fiery svinstew, and carries 5-6 more of them
+- Has just eaten cooked asksvin tail, cooked volture meat and fiery svinstew, and carries 5-6 more of them - a mage marinated greens, a Sparkling Shroomshake and fiery svinstew
 - Knows every power, up to Fader's, using Fader's on quests against fire
 - Always both a melee weapon and a bow or crossbow, always their set's helmet and a cape, and always a shield
 - 20% are [mages](#mages), with a Staff of Fracturing and a Staff of Protection in place of the bow
@@ -146,7 +146,7 @@ What a PC Viking of each biome starts with, and what an NPC Viking of the biome 
 
 - Skills of 88-100, and 350 max health fully fed
 - Dodges 73% of the attacks worth dodging
-- Has just eaten cooked moose meat, cooked seal blubber and smoked moose meat, and carries 5-6 more of them
+- Has just eaten cooked moose meat, cooked seal blubber and smoked moose meat, and carries 5-6 more of them - a mage fish soup, meatballs with mashed poteitr and smoked moose meat
 - Knows every power, as in the Ashlands - Kall Fimbulbringer, the Deep North's boss, has no power to give
 - Always both a melee weapon and a bow or crossbow, always their set's helmet and a cape that resists frost, and always a shield
 - 20% are [mages](#mages), with a Lightning Strike and either a Staff of Protection or Northern Vengeance in place of the bow
@@ -268,6 +268,14 @@ A PC or NPC Viking starts out having just eaten their biome's three foods, each 
 | Mistlands | Cooked hare meat, cooked seeker meat, meat platter |
 | Ashlands | Cooked asksvin tail, cooked volture meat, fiery svinstew |
 | Deep North | Cooked moose meat, cooked seal blubber, smoked moose meat |
+
+A mage starts with two eitr foods and one health food instead, in a city too:
+
+| Biome | A mage's foods | Max health |
+| --- | --- | --- |
+| Mistlands | Seeker aspic, Yggdrasil porridge, meat platter | 160 |
+| Ashlands | Marinated greens, Sparkling Shroomshake, fiery svinstew | 182 |
+| Deep North | Fish soup, meatballs with mashed poteitr, smoked moose meat | 202 |
 
 ### Melee Damage
 

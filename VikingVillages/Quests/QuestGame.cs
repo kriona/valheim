@@ -1117,8 +1117,9 @@ namespace VikingVillages
 			}
 			else
 			{
-				QuestSim.Rank(foods, QuestLoot.Fights(record.Kind), CityFood.OnPCDiet(humanoid.m_nview.GetZDO()));
-				meals = QuestSim.Eat(eating, foods, seconds);
+				bool mage = (core != null && core.IsMage());
+				QuestSim.Rank(foods, QuestLoot.Fights(record.Kind), CityFood.OnPCDiet(humanoid.m_nview.GetZDO()), mage);
+				meals = QuestSim.Eat(eating, foods, seconds, int.MaxValue, mage);
 			}
 			int potionCount = 0;
 			float heal = 0f;
@@ -1568,7 +1569,7 @@ namespace VikingVillages
 		/// <returns>The food</returns>
 		public static QuestFood FoodOf(ItemDrop.ItemData item)
 		{
-			return(new QuestFood { Item = item.m_dropPrefab.name, Health = item.m_shared.m_food, Regen = item.m_shared.m_foodRegen, Burn = VikingFood.Lasts(item.m_shared.m_foodBurnTime, Game.m_foodRate) });
+			return(new QuestFood { Item = item.m_dropPrefab.name, Health = item.m_shared.m_food, Regen = item.m_shared.m_foodRegen, Burn = VikingFood.Lasts(item.m_shared.m_foodBurnTime, Game.m_foodRate), Kind = VikingFood.KindOf(item.m_shared) });
 		}
 
 		/// <summary>

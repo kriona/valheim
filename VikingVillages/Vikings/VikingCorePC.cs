@@ -213,12 +213,12 @@ namespace Kriona.Vikings
 			if (traveler)
 			{
 				bool party = Merchant.InParty(zdo);
-				VikingStartFood.Give(zdo, gear, index, (party ? VikingStartFood.CarriedMin : Traveler.FoodMin), (party ? VikingStartFood.CarriedMax : Traveler.FoodMax));
+				VikingStartFood.Give(zdo, gear, index, (party ? VikingStartFood.CarriedMin : Traveler.FoodMin), (party ? VikingStartFood.CarriedMax : Traveler.FoodMax), arms == Arms.Magic);
 				VikingNames.GiveTravelerName(zdo, rolled, Traveler.HostOf(zdo));
 			}
 			else
 			{
-				VikingStartFood.Give(zdo, gear, index, VikingStartFood.CarriedMin, VikingStartFood.CarriedMax);
+				VikingStartFood.Give(zdo, gear, index, VikingStartFood.CarriedMin, VikingStartFood.CarriedMax, arms == Arms.Magic);
 				VikingNames.GiveName(zdo, rolled, false);
 			}
 			StyleAfterName(zdo, rolled);
