@@ -34,6 +34,30 @@ namespace FlightOfTheValkyrie
 		}
 
 		/// <summary>
+		/// Adds a kind of valkyrie, with its own prefab, that's befriended, ridden and fights like the usual one but for
+		/// what you change. Call it from your plugin's Awake
+		/// </summary>
+		/// <remarks>
+		/// The server and every player need your mod, or they can't join. Taking your mod out of a world destroys its
+		/// valkyries of this kind, with what's in their inventories
+		/// </remarks>
+		/// <param name="prefabName">Its prefab's name, which never changes and that no other mod uses, like
+		/// "MyMod_StormValkyrie" - only letters, digits and underscores. The game's spawn command takes it</param>
+		/// <param name="change">Changes a copy of the valkyrie's prefab into yours - its Humanoid's m_name, health and
+		/// attacks, its scale, your own components. It's called once, as the first world loads, with ZNetScene.instance
+		/// ready to find the game's prefabs in. When it throws, that's logged and the kind left out</param>
+		/// <returns>True when it's added, false when it can't be, which is logged</returns>
+		public static bool AddKind(string prefabName, Action<GameObject> change)
+		{
+			string problem = ValkyriePrefab.Kinds.Add(prefabName, change);
+			if (problem != null)
+			{
+				Plugin.Log.LogWarning("Couldn't add the valkyrie \"" + prefabName + "\" - " + problem);
+			}
+			return(problem == null);
+		}
+
+		/// <summary>
 		/// Adds lines valkyries say, picked at random along with the mod's own. Call it from your plugin's Awake
 		/// </summary>
 		/// <remarks>

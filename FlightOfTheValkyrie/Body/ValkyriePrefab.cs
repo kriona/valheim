@@ -104,8 +104,13 @@ namespace FlightOfTheValkyrie
 		public static EndCredits Ending { get; private set; }
 
 		/// <summary>
-		/// Adds the valkyrie's prefab, her corpse, her attacks and their effects to a world's prefabs, building them the
-		/// first time
+		/// The kinds of valkyrie other mods add
+		/// </summary>
+		internal static readonly AddedKinds Kinds = new AddedKinds();
+
+		/// <summary>
+		/// Adds the valkyrie's prefab, her corpse, her attacks and their effects and the kinds other mods add to a world's
+		/// prefabs, building them the first time
 		/// </summary>
 		/// <param name="scene">The world's ZNetScene, as it wakes</param>
 		public static void Register(ZNetScene scene)
@@ -124,6 +129,50 @@ namespace FlightOfTheValkyrie
 			{
 				AddToScene(scene, corpse);
 			}
+			foreach (AddedKinds.Kind kind in Kinds.All)
+			{
+				if (kind.Prefab == null && !kind.Failed)
+				{
+					kind.Prefab = BuildKind(scene, kind);
+					kind.Failed = kind.Prefab == null;
+				}
+				if (kind.Prefab != null)
+				{
+					AddToScene(scene, kind.Prefab);
+				}
+			}
+		}
+
+		/// <summary>
+		/// Builds the prefab of a kind another mod adds, from a copy of the valkyrie's that the mod changes, logging why
+		/// when it can't
+		/// </summary>
+		/// <param name="scene">The world's ZNetScene</param>
+		/// <param name="kind">The kind</param>
+		/// <returns>The prefab, or null when its name is taken or the mod's change failed</returns>
+		private static GameObject BuildKind(ZNetScene scene, AddedKinds.Kind kind)
+		{
+			if (scene.m_namedPrefabs.ContainsKey(kind.PrefabName.GetStableHashCode()))
+			{
+				Plugin.Log.LogWarning("Couldn't add the valkyrie " + kind.PrefabName + " - there's already a prefab with its name");
+				return(null);
+			}
+			GameObject built = Object.Instantiate(prefab, holder.transform, false);
+			built.name = kind.PrefabName;
+			try
+			{
+				kind.Change(built);
+			}
+			catch (System.Exception e)
+			{
+				Plugin.Log.LogError("Couldn't add the valkyrie " + kind.PrefabName + " - the mod adding it failed - " + e);
+				Object.Destroy(built);
+				return(null);
+			}
+			// The world's ZDOs find it by the name it was added under, whatever the change named it
+			built.name = kind.PrefabName;
+			Plugin.Log.LogInfo("Added the valkyrie " + kind.PrefabName);
+			return(built);
 		}
 
 		/// <summary>

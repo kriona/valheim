@@ -80,14 +80,23 @@ namespace FlightOfTheValkyrie
 		}
 
 		/// <summary>
-		/// The name the local player sees her by - hers once she's told them it, and plain valkyrie until then
+		/// The name the local player sees her by - hers once she's told them it, and what she is until then (see KindName)
 		/// </summary>
 		/// <returns>The name</returns>
 		public string ShownName()
 		{
 			Player player = Player.m_localPlayer;
 			string name = Name();
-			return(((player != null && name.Length > 0 && Knows(player.GetPlayerID())) ? name : ValkyriePrefab.DisplayName));
+			return(((player != null && name.Length > 0 && Knows(player.GetPlayerID())) ? name : KindName()));
+		}
+
+		/// <summary>
+		/// What she is - plain valkyrie, or what another mod calls the kind it adds (see ValkyrieApi.AddKind)
+		/// </summary>
+		/// <returns>The name</returns>
+		private string KindName()
+		{
+			return(((character != null && !string.IsNullOrEmpty(character.m_name)) ? Localization.instance.Localize(character.m_name) : ValkyriePrefab.DisplayName));
 		}
 
 		/// <summary>
@@ -163,7 +172,7 @@ namespace FlightOfTheValkyrie
 			{
 				Meet(closest.GetPlayerID());
 				string name = Name();
-				closest.Message(MessageHud.MessageType.Center, ((name.Length > 0) ? name : ValkyriePrefab.DisplayName) + " has been befriended");
+				closest.Message(MessageHud.MessageType.Center, ((name.Length > 0) ? name : KindName()) + " has been befriended");
 			}
 			ValkyrieApi.OnBefriended(character, closest);
 		}

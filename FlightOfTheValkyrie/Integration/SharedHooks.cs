@@ -9,7 +9,8 @@ namespace Kriona.Vikings
 	internal static partial class CommandGuard
 	{
 		/// <summary>
-		/// Names its console command, starting "fv_", and the valkyrie and her corpse - it has no raids
+		/// Names its console command, starting "fv_", and the valkyrie, the kinds of her other mods add and her corpse -
+		/// it has no raids
 		/// </summary>
 		/// <param name="commandPrefixes">The starts of its commands' names, added to</param>
 		/// <param name="prefabs">Its prefabs and items, added to</param>
@@ -19,6 +20,7 @@ namespace Kriona.Vikings
 			commandPrefixes.Add(ValkyrieSpawnCommand.CommandPrefix);
 			prefabs.Add(ValkyriePrefab.PrefabName);
 			prefabs.Add(ValkyrieCorpse.PrefabName);
+			prefabs.AddRange(ValkyriePrefab.Kinds.Names());
 		}
 	}
 

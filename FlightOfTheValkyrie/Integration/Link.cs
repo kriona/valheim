@@ -24,7 +24,7 @@ namespace FlightOfTheValkyrie
 		/// <returns>The prefab name it rises as, or null when it rises as itself or the mod is off</returns>
 		public static string RisesAs(string prefabName)
 		{
-			return(((ModSwitch.IsOn && prefabName == ValkyriePrefab.PrefabName) ? ValkyrieCombat.FallenPrefab : null));
+			return(((ModSwitch.IsOn && (prefabName == ValkyriePrefab.PrefabName || ValkyriePrefab.Kinds.Has(prefabName))) ? ValkyrieCombat.FallenPrefab : null));
 		}
 
 		/// <summary>
