@@ -143,6 +143,21 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Works out how many pieces of ore or fuel a viking puts in a smelter each time it reaches in (see
+		/// QuickFill.PerReach) - only whole pieces it has room for, so 19.5 of 20 fuel leaves room for none, as it does for
+		/// a player
+		/// </summary>
+		/// <param name="left">How many of its load it still has to put in</param>
+		/// <param name="carried">How many it carries</param>
+		/// <param name="room">How much more the smelter holds, which may be less than 0</param>
+		/// <param name="quickFill">Whether Quick Fill is installed</param>
+		/// <returns>How many, or 0 when it has none to put in or none fits</returns>
+		internal static int SmelterReachCount(int left, int carried, float room, bool quickFill)
+		{
+			return(QuickFill.PerReach(carried, Mathf.Min(left, Mathf.FloorToInt(room)), quickFill));
+		}
+
+		/// <summary>
 		/// Finds a smelter of the village's that still has ore to work through but too little fuel for it, when the
 		/// village's chests hold the fuel - for the viking to top it up
 		/// </summary>
@@ -338,6 +353,17 @@ namespace VikingVillages
 			private bool emptied;
 
 			/// <summary>
+			/// Whether the viking has put ore in the station it's at, and whether it has filled it up since
+			/// </summary>
+			private bool fedOre;
+			private bool filled;
+
+			/// <summary>
+			/// Whether the station had no room for anything the viking brought, before it put any in
+			/// </summary>
+			private bool foundFull;
+
+			/// <summary>
 			/// Whether the viking couldn't get to the station it was last done at
 			/// </summary>
 			private bool unreached;
@@ -423,7 +449,24 @@ namespace VikingVillages
 			public override bool Tick(float dt)
 			{
 				unreached = false;
-				return(TickStation(dt) && !NextStation(unreached));
+				if (!TickStation(dt))
+				{
+					return(false);
+				}
+				NoteFull();
+				return(!NextStation(unreached));
+			}
+
+			/// <summary>
+			/// Counts a station the viking is done at that it found full, for the test log - one it takes out what it makes
+			/// from apart, since it goes to those for that whether they're full or not
+			/// </summary>
+			private void NoteFull()
+			{
+				if (foundFull && smelter != null)
+				{
+					TestLog.Count("Stations found full", Utils.GetPrefabName(smelter.gameObject) + ((made != null) ? ", emptied" : ""));
+				}
 			}
 
 			/// <summary>
@@ -448,6 +491,9 @@ namespace VikingVillages
 				}
 				smelter = next;
 				emptied = false;
+				fedOre = false;
+				filled = false;
+				foundFull = false;
 				pickUntil = -1f;
 				life.moveFailed = false;
 				nextRenew = Time.time + ClaimRenew;
@@ -468,8 +514,8 @@ namespace VikingVillages
 			/// makes, empties it out and picks that up (see EmptyOut and PickUpMade)
 			/// </summary>
 			/// <param name="dt">Seconds since the AI's last update</param>
-			/// <returns>True once it has put in all it carries, or all a station it empties has room for, and taken out what
-			/// it was to, or can't get to the smelter, or it's dusk</returns>
+			/// <returns>True once it has put in all it carries that the station has room for and taken out what it was to, or
+			/// can't get to the smelter, or it's dusk</returns>
 			private bool TickStation(float dt)
 			{
 				if (IsNight() || IsDusk() || smelter == null || smelter.m_nview == null || !smelter.m_nview.IsValid())
@@ -489,12 +535,26 @@ namespace VikingVillages
 					}
 					fetching = false;
 				}
-				bool fuelLeft = (fuel != null && fuelAdded < fuelCount && life.CarriedCraft(fuel) > 0);
-				// What a full station it empties has no room for is kept for the next one, even when that station makes room
-				// again while the viking picks up what it emptied
-				bool full = (made != null && smelter.GetQueueSize() >= smelter.m_maxOre);
-				bool oreLeft = (ore != null && !full && !emptied && oreAdded < oreCount && life.CarriedCraft(ore) > 0);
-				if (!fuelLeft && !oreLeft)
+				// With Quick Fill, all of it goes in in one reach, as a player fills a station (see QuickFill)
+				bool quickFill = QuickFill.Installed();
+				int fuelCarried = ((fuel != null) ? life.CarriedCraft(fuel) : 0);
+				int oreCarried = ((ore != null) ? life.CarriedCraft(ore) : 0);
+				float oreRoom = smelter.m_maxOre - smelter.GetQueueSize();
+				int fuelAdding = SmelterReachCount(fuelCount - fuelAdded, fuelCarried, smelter.m_maxFuel - smelter.GetFuel(), quickFill);
+				int oreAdding = SmelterReachCount(oreCount - oreAdded, oreCarried, oreRoom, quickFill);
+				// What a station has no room for is kept for the next one, or goes back to a chest - even when the station
+				// makes room again as it uses up a piece, once the viking has filled it or emptied it out
+				filled = (filled || (fedOre && oreRoom <= 0f));
+				if (filled || emptied)
+				{
+					oreAdding = 0;
+				}
+				if (!emptied)
+				{
+					bool brought = ((fuelAdded < fuelCount && fuelCarried > 0) || (oreAdded < oreCount && oreCarried > 0));
+					foundFull = (brought && !fedOre && fuelAdded == 0 && fuelAdding == 0 && oreAdding == 0);
+				}
+				if (fuelAdding == 0 && oreAdding == 0)
 				{
 					if (made == null)
 					{
@@ -514,28 +574,22 @@ namespace VikingVillages
 				}
 				feedAt = Time.time + FeedInterval;
 				VikingPoses.Interact(life.humanoid);
-				// Fuel goes in first, so the ore starts smelting as soon as it's in - with Quick Fill, all of it in one reach
-				// and then all the ore in the next, as a player fills each through its own opening (see QuickFill)
-				bool quickFill = QuickFill.Installed();
-				if (fuelLeft)
+				// Fuel goes in first, so the ore starts smelting as soon as it's in, each in a reach through its own opening
+				if (fuelAdding > 0)
 				{
-					int adding = Mathf.Max(1, QuickFill.PerReach(life.CarriedCraft(fuel), Mathf.Min(fuelCount - fuelAdded, Mathf.FloorToInt(smelter.m_maxFuel - smelter.GetFuel())), quickFill));
-					if (life.UseCarriedCraft(fuel, adding))
+					if (life.UseCarriedCraft(fuel, fuelAdding))
 					{
-						PutInFuel(smelter, adding);
-						fuelAdded += adding;
-						TestLog.Count("Work done", "fuel put in smelters", adding);
+						PutInFuel(smelter, fuelAdding);
+						fuelAdded += fuelAdding;
+						TestLog.Count("Work done", "fuel put in smelters", fuelAdding);
 					}
 				}
-				else if (oreLeft)
+				else if (life.UseCarriedCraft(ore, oreAdding))
 				{
-					int adding = Mathf.Max(1, QuickFill.PerReach(life.CarriedCraft(ore), Mathf.Min(oreCount - oreAdded, smelter.m_maxOre - smelter.GetQueueSize()), quickFill));
-					if (life.UseCarriedCraft(ore, adding))
-					{
-						PutInOre(smelter, ore, adding);
-						oreAdded += adding;
-						TestLog.Count("Work done", PutInName(), adding);
-					}
+					PutInOre(smelter, ore, oreAdding);
+					fedOre = true;
+					oreAdded += oreAdding;
+					TestLog.Count("Work done", PutInName(), oreAdding);
 				}
 				return(false);
 			}

@@ -2739,6 +2739,33 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that a viking puts in no more each time it reaches into a smelter than it carries, has left to put in and
+		/// the smelter has whole room for, and none once it's full
+		/// </summary>
+		/// <param name="left">How many of its load it still has to put in</param>
+		/// <param name="carried">How many it carries</param>
+		/// <param name="room">How much more the smelter holds</param>
+		/// <param name="expected">How many go in with Quick Fill</param>
+		/// <param name="expectedWithout">How many go in without it</param>
+		[Theory]
+		[InlineData(10, 10, 20f, 10, 1)]
+		[InlineData(10, 6, 20f, 6, 1)]
+		[InlineData(4, 10, 20f, 4, 1)]
+		[InlineData(10, 10, 3.9f, 3, 1)]
+		[InlineData(10, 10, 1f, 1, 1)]
+		[InlineData(10, 10, 0.5f, 0, 0)]
+		[InlineData(10, 10, 0f, 0, 0)]
+		[InlineData(10, 10, -0.5f, 0, 0)]
+		[InlineData(10, 10, -1f, 0, 0)]
+		[InlineData(0, 10, 20f, 0, 0)]
+		[InlineData(10, 0, 20f, 0, 0)]
+		public void PutsInOnlyWhatFitsInASmelter(int left, int carried, float room, int expected, int expectedWithout)
+		{
+			Assert.Equal(expected, VillageLife.SmelterReachCount(left, carried, room, true));
+			Assert.Equal(expectedWithout, VillageLife.SmelterReachCount(left, carried, room, false));
+		}
+
+		/// <summary>
 		/// Checks that every village keeps axes, and only one that can go mining keeps pickaxes
 		/// </summary>
 		[Fact]
