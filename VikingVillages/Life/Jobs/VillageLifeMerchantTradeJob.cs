@@ -428,7 +428,7 @@ namespace VikingVillages
 		/// running low but wood, each up to half of what its chests keep - while the city is low on food, only what it buys then
 		/// (see CityBuying.BuysWhileLow). It buys only the arrows its archers would use (see CityArrows.Buys), and queen
 		/// bees only to build back destroyed beehives (see QueensWanted). Past the first round, never what it leaves to its
-		/// Chef, Baker and Brewer (see CityBuying.LeftToTheCooks), nor treasure, the loot kept with it to sell (see
+		/// Chef, Baker, Brewer and Weaver (see CityBuying.LeftToItsMakers), nor treasure, the loot kept with it to sell (see
 		/// CityTraderDeal.LootStock) or coins
 		/// </summary>
 		/// <param name="chests">The city's chests the viking may use</param>
@@ -479,7 +479,7 @@ namespace VikingVillages
 					{
 						continue;
 					}
-					if (ware.Prefab == TraderTrade.CoinPrefab || ware.Prefab == VillageHives.QueenBeePrefab || TraderStock.Treasure.ContainsKey(ware.Prefab) || CityTraderDeal.LootStock(ware.Prefab) || CityBuying.LeftToTheCooks(ware.Prefab))
+					if (ware.Prefab == TraderTrade.CoinPrefab || ware.Prefab == VillageHives.QueenBeePrefab || TraderStock.Treasure.ContainsKey(ware.Prefab) || CityTraderDeal.LootStock(ware.Prefab) || CityBuying.LeftToItsMakers(ware.Prefab))
 					{
 						continue;
 					}

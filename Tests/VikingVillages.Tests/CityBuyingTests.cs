@@ -97,20 +97,22 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
-		/// Checks that every meal the city sells is left to its cooks rather than bought, and that the crops they cook from
-		/// and the rest of what its chests keep aren't
+		/// Checks that every meal the city sells is left to its cooks, and its linen thread to its Weaver, rather than
+		/// bought, and that the crops they're made from and the rest of what its chests keep aren't
 		/// </summary>
 		[Fact]
-		public void LeavesTheMealsItSellsToItsCooks()
+		public void LeavesWhatItMakesAndSellsToItsMakers()
 		{
 			foreach (string food in TraderStock.CityFoodBought)
 			{
-				Assert.Equal(food != "Barley" && food != "Onion", CityBuying.LeftToTheCooks(food));
+				Assert.Equal(food != "Barley" && food != "Onion", CityBuying.LeftToItsMakers(food));
 			}
-			Assert.True(CityBuying.LeftToTheCooks("MeadHealthMedium"));
-			Assert.False(CityBuying.LeftToTheCooks("Cloudberry"));
-			Assert.False(CityBuying.LeftToTheCooks("LoxMeat"));
-			Assert.False(CityBuying.LeftToTheCooks("Stone"));
+			Assert.True(CityBuying.LeftToItsMakers("MeadHealthMedium"));
+			Assert.True(CityBuying.LeftToItsMakers("LinenThread"));
+			Assert.False(CityBuying.LeftToItsMakers("Flax"));
+			Assert.False(CityBuying.LeftToItsMakers("Cloudberry"));
+			Assert.False(CityBuying.LeftToItsMakers("LoxMeat"));
+			Assert.False(CityBuying.LeftToItsMakers("Stone"));
 		}
 
 		/// <summary>

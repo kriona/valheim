@@ -222,6 +222,16 @@ namespace VikingVillages
 		private const string CityFlourChest = "Bakery:1";
 
 		/// <summary>
+		/// The chests that keep what a city's windmills and spinning wheels make, by their roles' names, for each thing they
+		/// make by prefab name - a city makes more of it until they're full (see MillWanted)
+		/// </summary>
+		internal static readonly Dictionary<string, string[]> CityMillChests = new Dictionary<string, string[]>
+		{
+			{ CityFlour, new[] { CityFlourChest } },
+			{ CityExcess.ThreadPrefab, new[] { CityHomes.WeaverName + ":0", CityHomes.WeaverName + ":1" } }
+		};
+
+		/// <summary>
 		/// When the viking next looks at the village's windmill, spinning wheel and oven, by Time.time
 		/// </summary>
 		private float nextMillCheck;
@@ -1274,23 +1284,44 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Works out how many more of what a windmill or spinning wheel makes the village wants in its chests - in a city,
-		/// as much flour as the Bakery's barley flour chest has room for, so the Baker has enough to bake with, and
-		/// otherwise, or while that chest isn't loaded, up to MillKeep
+		/// as much as the chests that keep it have room for (see CityMillChests), so the Baker has enough flour to bake with
+		/// and the Merchant has linen thread to sell, and otherwise, or while none of those chests is loaded, up to MillKeep
 		/// </summary>
 		/// <param name="made">The prefab name of what the station makes</param>
 		/// <param name="chests">The village's chests the viking may use</param>
 		/// <returns>How many, which may be 0 or less</returns>
 		private int MillWanted(string made, List<Container> chests)
 		{
-			if (village.IsCity() && made == CityFlour)
+			if (village.IsCity() && CityMillChests.TryGetValue(made, out string[] roles))
 			{
-				int room = RoleRoom(CityFlourChest, made, chests);
+				int room = MillChestRoom(System.Array.ConvertAll(roles, (string role) => RoleRoom(role, made, chests)));
 				if (room != int.MaxValue)
 				{
 					return(room);
 				}
 			}
 			return(MillKeep - Stored(made, chests));
+		}
+
+		/// <summary>
+		/// Adds up the room in the chests that keep what a city's windmill or spinning wheel makes, leaving out those that
+		/// aren't loaded
+		/// </summary>
+		/// <param name="rooms">How many more each takes, int.MaxValue for one that isn't loaded (see RoleRoom)</param>
+		/// <returns>How many more they take between them, or int.MaxValue when none is loaded</returns>
+		internal static int MillChestRoom(int[] rooms)
+		{
+			int total = 0;
+			bool loaded = false;
+			foreach (int room in rooms)
+			{
+				if (room != int.MaxValue)
+				{
+					total += room;
+					loaded = true;
+				}
+			}
+			return(loaded ? total : int.MaxValue);
 		}
 
 		/// <summary>

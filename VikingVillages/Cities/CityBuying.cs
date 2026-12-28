@@ -74,16 +74,17 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Checks whether the Merchant leaves an item to the city's own cooks and Brewer rather than buy it to keep its
-		/// chests stocked - the food and mead they deliver (see CityChests.DeliveredFood), and the lox meat pies the Baker
-		/// makes for the feasts. The pies' chest keeps so few that it's running very low as soon as it's under half, right
-		/// where selling the spare ones leaves it (see CityTraderDeal.FoodSale)
+		/// Checks whether the Merchant leaves an item to the city's own cooks, Brewer and Weaver rather than buy it to keep
+		/// its chests stocked - the food and mead they deliver (see CityChests.DeliveredFood), the lox meat pies the Baker
+		/// makes for the feasts, and the linen thread the Weaver spins. The pies' chest keeps so few that it's running very
+		/// low as soon as it's under half, right where selling the spare ones leaves it (see CityTraderDeal.FoodSale), and
+		/// the thread is sold while its chests are still running low (see CityExcess.ThreadKept)
 		/// </summary>
 		/// <param name="prefab">The item's prefab name</param>
 		/// <returns>True when they do</returns>
-		internal static bool LeftToTheCooks(string prefab)
+		internal static bool LeftToItsMakers(string prefab)
 		{
-			return(prefab == CityFood.LoxPie || System.Array.IndexOf(CityChests.DeliveredFood, prefab) >= 0);
+			return(prefab == CityFood.LoxPie || prefab == CityExcess.ThreadPrefab || System.Array.IndexOf(CityChests.DeliveredFood, prefab) >= 0);
 		}
 
 		/// <summary>

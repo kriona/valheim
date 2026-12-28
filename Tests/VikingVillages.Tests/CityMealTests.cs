@@ -135,6 +135,35 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that the chests a city fills with flour and linen thread are ones that keep them
+		/// </summary>
+		[Fact]
+		public void CityMillChestsKeepWhatsMade()
+		{
+			Assert.Equal(new[] { "BarleyFlour", "LinenThread" }, VillageLife.CityMillChests.Keys);
+			foreach (KeyValuePair<string, string[]> made in VillageLife.CityMillChests)
+			{
+				foreach (string role in made.Value)
+				{
+					Assert.Contains(CityChests.RoleFrom(role), (CityChests.Kept kept) => kept.Item == made.Key);
+				}
+			}
+		}
+
+		/// <summary>
+		/// Checks that the room in a city's chests for what it grinds or spins adds up, leaving out a chest that isn't
+		/// loaded, and isn't known with none loaded
+		/// </summary>
+		[Fact]
+		public void MillChestRoomAddsUpTheLoadedChests()
+		{
+			Assert.Equal(1500, VillageLife.MillChestRoom(new[] { 300, 1200 }));
+			Assert.Equal(300, VillageLife.MillChestRoom(new[] { 300, int.MaxValue }));
+			Assert.Equal(0, VillageLife.MillChestRoom(new[] { 0, 0 }));
+			Assert.Equal(int.MaxValue, VillageLife.MillChestRoom(new[] { int.MaxValue, int.MaxValue }));
+		}
+
+		/// <summary>
 		/// Checks that a trip to a windmill or spinning wheel is worth it with a load of at least the least a trip fills,
 		/// or with all the chests want or spare, and never with nothing to put in - so a windmill nearly full isn't topped
 		/// up a few barley at a time while the chests want far more

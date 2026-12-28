@@ -566,6 +566,7 @@ The Merchant and an Adventurer go to the Bog Witch's camp in the Swamp for the P
 - They go through one of the portal hub's portals, picked at random, to the village on its other side, and come home out of it - a very short trip: about a minute selling, plus the short walk from the portal on the far side to the village and back. With the portals off or none of them joined, they walk there, or to a village made up 5 minutes away each way. The village they go to gives nothing up, and its name is what they say there
 - Each takes along as much of the excess as they can carry, leaving 50 weight free for what they pack, in the order wood, stone, feathers, resin, and comes home with a coin for each, the price trading for food gives them (see [Trading for Food](#trading-for-food))
 - A Plains city also keeps up to 400 tar, which it gathers last of all - on a Gather tar quest when there's nothing else it can go on, for as much as it's short of 400 (see [Tar Pits](#tar-pits)). It sells the tar past 200 to a wandering trader in town and to players in its Merchant's shop (see [The City's Merchant](TRADER.md#the-citys-merchant) in TRADER.md), but never takes it on a Sell excess quest
+- Linen thread past 200 it sells the same way as tar. Its Weaver [spins it](JOBS.md#grind-and-spin) from the farms' flax, so it never buys any
 
 ### Greydwarf Nests
 

@@ -7,7 +7,7 @@ namespace VikingVillages
 	/// <summary>
 	/// What a city sells as excess - the wood its wood chests have no room for, and the stone, feathers and resin past
 	/// half their chest - to a Wandering Trader in town, or else on a Sell excess quest to the village through one of the
-	/// hub's portals (see CITIES.md's Merchant)
+	/// hub's portals (see CITIES.md's Merchant). Its spare tar and linen thread it sells only in town
 	/// </summary>
 	internal static class CityExcess
 	{
@@ -31,6 +31,14 @@ namespace VikingVillages
 		internal const int TarKept = 200;
 
 		/// <summary>
+		/// The linen thread a city's Weaver spins until its chests are full (see VillageLife.MillWanted), and how much of it
+		/// the city keeps for its gear when a player or a wandering merchant in town buys it - it's never taken on a Sell
+		/// excess quest
+		/// </summary>
+		internal const string ThreadPrefab = "LinenThread";
+		internal const int ThreadKept = 200;
+
+		/// <summary>
 		/// How much of their carry weight the Vikings on a Sell excess quest leave free for their food and the rest of
 		/// what they pack
 		/// </summary>
@@ -49,7 +57,7 @@ namespace VikingVillages
 		/// <summary>
 		/// Gets how many of an item the city keeps before selling the rest - as much wood as its chests keep, which its
 		/// Woodcutters go on quests to fill (see CityNeeds.WantsWood), half a chest of each other of Goods, TarKept of tar,
-		/// and all of anything else
+		/// ThreadKept of linen thread, and all of anything else
 		/// </summary>
 		/// <param name="prefab">The item's prefab name</param>
 		/// <param name="maxStack">How many a stack holds</param>
@@ -61,6 +69,10 @@ namespace VikingVillages
 			if (prefab == TarPrefab)
 			{
 				return(TarKept);
+			}
+			if (prefab == ThreadPrefab)
+			{
+				return(ThreadKept);
 			}
 			if (prefab == CityNeeds.Wood)
 			{

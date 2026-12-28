@@ -9,7 +9,7 @@ namespace VikingVillages.Tests
 	public class CityExcessTests
 	{
 		/// <summary>
-		/// Checks that stone, feathers and resin are sold past half a chest, and nothing else but wood and tar
+		/// Checks that stone, feathers and resin are sold past half a chest, and nothing else but wood, tar and linen thread
 		/// </summary>
 		[Fact]
 		public void SellsGoodsPastHalfAChest()
@@ -86,6 +86,19 @@ namespace VikingVillages.Tests
 			Assert.Equal(200, CityExcess.Excess("Tar", 400, 100, 2200));
 			Assert.Equal(0, CityExcess.Excess("Tar", 150, 100, 2200));
 			Assert.False(CityExcess.IsGood("Tar"));
+		}
+
+		/// <summary>
+		/// Checks that a city keeps 200 linen thread and sells a merchant the rest in whole stacks, but never takes it on a
+		/// Sell excess quest
+		/// </summary>
+		[Fact]
+		public void SellsLinenThreadPastTwoHundred()
+		{
+			Assert.Equal(0, CityExcess.Excess("LinenThread", 200, 50, 2200));
+			Assert.Equal(60, CityExcess.Excess("LinenThread", 260, 50, 2200));
+			Assert.Equal(50, CityTraderDeal.ExcessSale("LinenThread", 260, 50, 50, 2200));
+			Assert.False(CityExcess.IsGood("LinenThread"));
 		}
 
 		/// <summary>
