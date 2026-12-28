@@ -14,6 +14,7 @@ A valkyrie is the one who brings you to the world, and once you've befriended he
 - [What She Says](#what-she-says) and [her names](#names)
 - [With Viking Villages](#with-viking-villages) and [with Zombie Apocalypse](#with-zombie-apocalypse)
 - [Console Commands](#console-commands), [Configuration](#configuration), [Installation](#installation) and [Multiplayer](#multiplayer)
+- [For Modders](#for-modders)
 
 ## Bugs
 
@@ -282,3 +283,9 @@ By hand:
 ## Multiplayer
 
 In multiplayer, the server and every player need the same version of the mod. A server with it turns away a player without it, or with another version, and says why. On a server without it, the player can still join - but its console command doesn't work there, and valkyries can't be spawned there, since no one else would have them. While it's turned off on the server (see [Configuration](#configuration)), the server lets in players without it.
+
+A mod that adds its own kind of valkyrie is needed by the server and every player too.
+
+## For Modders
+
+Your mod can add colors, lines, names and new kinds of valkyrie, and be told what valkyries do - see the [modding guide](MODDING.md).
