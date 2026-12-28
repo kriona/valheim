@@ -695,6 +695,7 @@ namespace VikingVillages
 				}
 				else
 				{
+					long start = PerfLog.Start();
 					VillageCooking.Add(roomy, raw.m_dropPrefab.name);
 					TestLog.Count("Put on to cook", TestLog.ItemName(raw));
 					FoodLedger.Out(life.village, "put on to cook", raw, 1);
@@ -702,6 +703,7 @@ namespace VikingVillages
 					life.RaiseSkill(StationSkill(roomy.m_skill), CookAddSkill);
 					putOn++;
 					Worked();
+					PerfLog.End(PerfLog.LifeGroup, "cook: put food on", start);
 				}
 				return(false);
 			}
@@ -713,6 +715,7 @@ namespace VikingVillages
 			/// <param name="done">The station, with done food on it</param>
 			private void TakeOff(CookingStation done)
 			{
+				long start = PerfLog.Start();
 				int freeBefore = VillageCooking.FreeSlots(done);
 				LogBurnt(done, life.TakeCooked(done));
 				takenOff += VillageCooking.FreeSlots(done) - freeBefore;
@@ -722,6 +725,7 @@ namespace VikingVillages
 				mealAheadMissed = false;
 				Worked();
 				life.NoteWorkDone(EmoteSpeech.CookWork);
+				PerfLog.End(PerfLog.LifeGroup, "cook: take food off", start);
 			}
 
 			/// <summary>

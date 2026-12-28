@@ -2324,6 +2324,7 @@ namespace VikingVillages
 					{
 						return(false);
 					}
+					long start = PerfLog.Start();
 					ItemDrop.ItemData gives = ItemOf(harvest.m_itemPrefab.name);
 					Vector3 at = harvest.transform.position;
 					int got = ((gives != null) ? life.Pick(harvest, gives) : 0);
@@ -2332,6 +2333,7 @@ namespace VikingVillages
 					{
 						QueueReplant(at);
 					}
+					PerfLog.End(PerfLog.LifeGroup, "fields: pick by hand", start);
 					done++;
 					ReleaseHarvest();
 					return(false);
@@ -2415,7 +2417,9 @@ namespace VikingVillages
 						return;
 					}
 					hitAt = -1f;
+					long start = PerfLog.Start();
 					Swept(scythe);
+					PerfLog.End(PerfLog.LifeGroup, "fields: a scythe's swing", start);
 					return;
 				}
 				float range = Mathf.Max(ItemReach, scythe.m_shared.m_attack.m_attackRange);
@@ -2748,9 +2752,11 @@ namespace VikingVillages
 				{
 					cultivator.m_durability = Mathf.Max(0f, cultivator.m_durability - cultivator.m_shared.m_useDurabilityDrain * Game.m_durabilityRate);
 				}
+				long start = PerfLog.Start();
 				if (!FarmFields.Tilled(spot.Position))
 				{
 					FarmFields.Till(spot.Position);
+					PerfLog.End(PerfLog.LifeGroup, "fields: till a spot", start);
 					TestLog.Count("Field spots tilled again", spot.Crop);
 					// What already grows there grows once its ground is tilled
 					if (FarmFields.Growing(spot))
@@ -2768,6 +2774,7 @@ namespace VikingVillages
 					done++;
 					planted++;
 				}
+				PerfLog.End(PerfLog.LifeGroup, "fields: plant a spot", start);
 				NextSpot();
 			}
 
@@ -2885,12 +2892,14 @@ namespace VikingVillages
 			{
 				if (planting != null)
 				{
+					long start = PerfLog.Start();
 					Release(plantingKey);
 					Vector3Int key = plantingKey;
 					FieldLook look = LookAtFields(life.village);
 					look.Empty.RemoveAll((FarmPlots.Spot spot) => SpotKey(spot) == key);
 					look.Other.RemoveAll((FarmPlots.Spot spot) => SpotKey(spot) == key);
 					look.Untilled.Remove(key);
+					PerfLog.End(PerfLog.LifeGroup, "fields: let go of a spot", start);
 				}
 				planting = null;
 				plantingHarvested = -1f;
