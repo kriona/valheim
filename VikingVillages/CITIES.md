@@ -98,6 +98,7 @@ What the design takes for granted unless you say otherwise:
 - Every zone under the walls, the moat and the farms has all four of its corners in the Plains too, since the game gives the ground of a zone the biome of its nearest corner, and the farms' crops only grow in the Plains
 - Placing the world's cities, the `vv_scancities` report and `vv_spawncity` all check a spot's ground the same way
 - No city stands within 546 meters of another - placed by the world or `vv_spawncity`, `confirm` or not - so a player running one city never runs another too (see [Where Cities Stand](LOGIC.md#where-cities-stand))
+- Cities with large buildings from other mods or content packs are bigger, on spots with room for them, and stand a little farther apart (see [Where Cities Stand](LOGIC.md#where-cities-stand))
 - A city is never placed within reach of the world's start, a dungeon's entrance, a boss's altar, the Ashlands' Charred Fortress and tombs, a trader's camp or one of Hildir's locations. It may go over any other location, like a fuling village, a tar pit or ruins whose only use is their vegvisir, which is taken away as the city is built - a vegvisir shows the way to a boss whose map the wandering traders sell, and the city's Merchant sells Yagluth's
 
 ### Layout

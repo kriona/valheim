@@ -240,10 +240,11 @@ namespace VikingVillages
 		private static void CatchUp(ZDO anchor, long from, long now)
 		{
 			Vector3 middle = anchor.GetPosition();
+			float reach = CitySize.Of(anchor).Site;
 			float zoneSize = ((ZoneSystem.instance != null) ? ZoneSystem.instance.m_zoneSize : ZoneSystem.c_ZoneSize);
 			List<ZDO> objects = new List<ZDO>();
 			HashSet<ZoneSystem.SectorIndex> visited = new HashSet<ZoneSystem.SectorIndex>();
-			foreach (Vector2s zone in AreaCircles.ZonesTouching(middle, CitySites.SiteReach, zoneSize))
+			foreach (Vector2s zone in AreaCircles.ZonesTouching(middle, reach, zoneSize))
 			{
 				ZDOMan.instance.FindObjects(zone, objects, visited);
 			}
@@ -256,7 +257,7 @@ namespace VikingVillages
 			foreach (ZDO zdo in objects)
 			{
 				Vector3 position = zdo.GetPosition();
-				if (Utils.DistanceXZ(position, middle) > CitySites.SiteReach)
+				if (Utils.DistanceXZ(position, middle) > reach)
 				{
 					continue;
 				}

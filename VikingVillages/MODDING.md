@@ -96,7 +96,8 @@ When you build one:
 - A gate needs a Darkwood gate and a drawbridge. Gates, towers and wall pieces need the same double stone walls as the usual ones, so they join up
 - Mark the ground with a layer of Wood Floor (2x2), which isn't built. [How a City Is Built](Blueprints/README.md#how-a-city-is-built) has the rest, like signs that mark chests and trees
 - Keep the ground floor within 0.3 meters of the ground, or add steps, so Vikings can walk in
-- A city has only so much ground, so the largest added buildings are left out when they don't all fit
+- New cities grow to make room for your buildings, with walls up to 83 meters from the middle in place of the usual 75. That fits a 30x30 meter building or four 20x20 ones, and usually a 40x40 one
+- When a city still can't fit them all, it leaves out the largest added buildings. It always has every usual building, so one yours would have replaced is built instead
 - A city already built keeps your building if your mod is taken out
 
 To see them built, spawn a city with `vv_spawncity`.

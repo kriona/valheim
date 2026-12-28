@@ -67,12 +67,14 @@ namespace VikingVillages.Tests
 		public void RefusesCityWithinRunGap()
 		{
 			Vector3 other = new Vector3(-3100f, 35f, 3250f);
-			string near = CitySpawnCommand.CityTooNear(other, false, new Vector3(-2675f, 38f, 3021f));
+			string near = CitySpawnCommand.CityTooNear(other, false, new Vector3(-2675f, 38f, 3021f), CitySites.RunGap);
 			Assert.NotNull(near);
 			Assert.Contains("483 meters away", near);
 			Assert.Contains(CitySites.RunGap.ToString("F0"), near);
-			Assert.Contains("city's layout", CitySpawnCommand.CityTooNear(other, true, other + new Vector3(100f, 0f, 0f)));
-			Assert.Null(CitySpawnCommand.CityTooNear(other, false, other + new Vector3(CitySites.RunGap, 50f, 0f)));
+			Assert.Contains("city's layout", CitySpawnCommand.CityTooNear(other, true, other + new Vector3(100f, 0f, 0f), CitySites.RunGap));
+			Vector3 atGap = other + new Vector3(CitySites.RunGap, 50f, 0f);
+			Assert.Null(CitySpawnCommand.CityTooNear(other, false, atGap, CitySites.RunGap));
+			Assert.NotNull(CitySpawnCommand.CityTooNear(other, false, atGap, CitySize.RunGap(CitySize.Usual, CitySize.Largest)));
 		}
 	}
 }

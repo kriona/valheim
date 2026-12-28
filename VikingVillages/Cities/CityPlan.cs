@@ -320,14 +320,29 @@ namespace VikingVillages
 		public List<CityLayout.Box> Areas = new List<CityLayout.Box>();
 
 		/// <summary>
-		/// Whether its ground and walls reach no farther than its site is picked for (see CitySites.SiteReach and
-		/// WalledReach)
+		/// How far it may reach, which its site is picked for
+		/// </summary>
+		public CitySize Size = CitySize.Usual;
+
+		/// <summary>
+		/// Whether its ground and walls reach no farther than its site is picked for (see CitySize)
 		/// </summary>
 		public bool FitsSite
 		{
 			get
 			{
-				return(ReachOf(Site) <= CitySites.SiteReach && ReachOf(Walls.Line) <= CitySites.WalledReach);
+				return(ReachOf(Site) <= Size.Site + 0.001f && WallsReach <= Size.Walls + 0.001f);
+			}
+		}
+
+		/// <summary>
+		/// How far its walls reach from its middle, along either side, in meters
+		/// </summary>
+		public float WallsReach
+		{
+			get
+			{
+				return(ReachOf(Walls.Line));
 			}
 		}
 
@@ -513,33 +528,22 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Works a city out from its designs and seed, and the world's ground around it
+		/// Lays out what's inside a city's moat - its plaza, roads and buildings, and its walls around them - with its
+		/// gates by the plan's GateRatings and GateWays
 		/// </summary>
+		/// <param name="plan">The city's plan, whose Layout and Walls are set</param>
 		/// <param name="designs">The city's designs, measured</param>
 		/// <param name="seed">The city's seed</param>
-		/// <param name="isDoor">Checks whether a design's piece is a door</param>
-		/// <param name="spacing">The spacing of a crop's plants, in meters, by its key</param>
-		/// <param name="gateRatings">Each side's rating for a gate by the world's ground past it (see CityGateSides), or
-		/// null to rate them all the same</param>
-		/// <param name="worldHeight">The world's own height at a point in the city's coordinates, for the city's height
-		/// and its farms' terraces, or null to take the world as flat</param>
-		/// <param name="gateWays">Whether each side has a way out for a gate with no farm (see CityGateSides.RateWays), or
-		/// null to give one to the sides rated open</param>
-		/// <param name="water">The water's height - the farms' terraces take ground less than CitySites.AboveWater over it
-		/// as standing that high, so a farm by the water or in it is raised out of it</param>
-		/// <returns>The plan</returns>
-		public static CityPlan Make(CityDesigns designs, int seed, System.Predicate<VillageBlueprints.Part> isDoor, System.Func<string, float> spacing, int[] gateRatings = null, System.Func<Vector2, float> worldHeight = null, bool[] gateWays = null, float water = float.NegativeInfinity)
+		/// <param name="toLayOut">The buildings to lay out (see CityDesigns.ToLayOut), whose doors and hives are turned
+		/// about on those mirrored</param>
+		/// <returns>The buildings that are mirrored</returns>
+		private static HashSet<CityLayout.Building> LayInside(CityPlan plan, CityDesigns designs, int seed, List<KeyValuePair<int, CityLayout.Building>> toLayOut)
 		{
 			System.Random random = new System.Random(seed);
 			System.Func<int, int> pick = (int count) => random.Next(count);
 			// Which buildings are mirrored and which side of a gateless wall's gate spot its stairs stand on, from a
-			// random of their own, so they leave the layout's picks as they are
+			// separate random, so they leave the layout's picks as they are
 			System.Random mirrors = new System.Random(seed ^ MirrorSalt);
-			CityPlan plan = new CityPlan();
-			plan.GateRatings = gateRatings;
-			plan.GateWays = gateWays;
-			plan.BumpSeed = seed ^ CityBanks.BumpSalt;
-			List<KeyValuePair<int, CityLayout.Building>> toLayOut = designs.ToLayOut();
 			HashSet<CityLayout.Building> mirrored = new HashSet<CityLayout.Building>();
 			foreach (KeyValuePair<int, CityLayout.Building> entry in toLayOut)
 			{
@@ -556,9 +560,52 @@ namespace VikingVillages
 				stairsHigh[side] = (mirrors.Next(2) == 1);
 			}
 			List<CityLayout.Building> buildings = toLayOut.ConvertAll((KeyValuePair<int, CityLayout.Building> entry) => entry.Value);
-			plan.Layout = CityLayout.LaySmallest(designs.Plaza.Half, buildings, pick, gateRatings, gateWays);
+			plan.Layout = CityLayout.LaySmallest(designs.Plaza.Half, buildings, pick, plan.GateRatings, plan.GateWays);
 			plan.Walls = CityWalls.Lay(plan.Layout, designs.WallPiece, designs.GatePiece, designs.TowerPiece, designs.StairsPiece, stairsHigh);
 			CityWalls.BuildingsUpToRing(plan.Layout, plan.Walls);
+			return(mirrored);
+		}
+
+		/// <summary>
+		/// Works out how far a city's walls would reach, without the rest of its plan
+		/// </summary>
+		/// <param name="designs">The city's designs, measured</param>
+		/// <param name="seed">The city's seed</param>
+		/// <param name="gateRatings">Each side's rating for a gate, with a way out only on the sides rated open</param>
+		/// <returns>How far, in meters (see WallsReach)</returns>
+		internal static float WallsReachOf(CityDesigns designs, int seed, int[] gateRatings)
+		{
+			CityPlan plan = new CityPlan { GateRatings = gateRatings };
+			LayInside(plan, designs, seed, designs.ToLayOut());
+			return(plan.WallsReach);
+		}
+
+		/// <summary>
+		/// Works a city out from its designs and seed, and the world's ground around it
+		/// </summary>
+		/// <param name="designs">The city's designs, measured</param>
+		/// <param name="seed">The city's seed</param>
+		/// <param name="isDoor">Checks whether a design's piece is a door</param>
+		/// <param name="spacing">The spacing of a crop's plants, in meters, by its key</param>
+		/// <param name="gateRatings">Each side's rating for a gate by the world's ground past it (see CityGateSides), or
+		/// null to rate them all the same</param>
+		/// <param name="worldHeight">The world's own height at a point in the city's coordinates, for the city's height
+		/// and its farms' terraces, or null to take the world as flat</param>
+		/// <param name="gateWays">Whether each side has a way out for a gate with no farm (see CityGateSides.RateWays), or
+		/// null to give one to the sides rated open</param>
+		/// <param name="water">The water's height - the farms' terraces take ground less than CitySites.AboveWater over it
+		/// as standing that high, so a farm by the water or in it is raised out of it</param>
+		/// <param name="size">How far the city may reach, or null for the usual size</param>
+		/// <returns>The plan</returns>
+		public static CityPlan Make(CityDesigns designs, int seed, System.Predicate<VillageBlueprints.Part> isDoor, System.Func<string, float> spacing, int[] gateRatings = null, System.Func<Vector2, float> worldHeight = null, bool[] gateWays = null, float water = float.NegativeInfinity, CitySize size = null)
+		{
+			CityPlan plan = new CityPlan();
+			plan.Size = (size ?? CitySize.Usual);
+			plan.GateRatings = gateRatings;
+			plan.GateWays = gateWays;
+			plan.BumpSeed = seed ^ CityBanks.BumpSalt;
+			List<KeyValuePair<int, CityLayout.Building>> toLayOut = designs.ToLayOut();
+			HashSet<CityLayout.Building> mirrored = LayInside(plan, designs, seed, toLayOut);
 			plan.StakesFrom = CityParts.WallFace;
 			plan.MoatFrom = plan.StakesFrom + StakeStrip;
 			plan.MoatTo = plan.MoatFrom + MoatWidth;
@@ -580,7 +627,7 @@ namespace VikingVillages
 			Vector2 farmhouseHalf = ((farmhouse != null) ? farmhouse.Half : Vector2.zero);
 			Vector2 farmhouseDoor = ((farmhouse != null) ? new Vector2(farmhouse.DoorDirection.x, farmhouse.DoorDirection.z) : new Vector2(0f, 1f));
 			Vector2 apiaryHalf = ((designs.Apiary != null) ? designs.Apiary.Half : Vector2.zero);
-			plan.Farms = CityFarms.Lay(plan.Walls, plan.MoatTo + CityFarms.StartPastMoat, farmhouseHalf, farmhouseDoor, apiaryHalf, spacing, CityFarms.Measure(designs), dryFromLevel);
+			plan.Farms = CityFarms.Lay(plan.Walls, plan.MoatTo + CityFarms.StartPastMoat, farmhouseHalf, farmhouseDoor, apiaryHalf, spacing, CityFarms.Measure(designs), dryFromLevel, plan.Size);
 			// Inside the ground the walls' Areas already take in, so they add none of their own
 			plan.Landings = CityFarms.Landings(plan.Walls, plan.MoatTo + CityFarms.StartPastMoat);
 			plan.Trails = CityFarms.Trails(plan.Walls, plan.MoatTo);

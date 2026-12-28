@@ -37,7 +37,7 @@ namespace VikingVillages
 		/// <summary>
 		/// Where the ground past a side is read - from how far out from the city's middle to how far, how far either side
 		/// of the side's middle, and how far apart the points are, in meters. It reaches past the walls to the far edge
-		/// of the city's ground, as wide as a farm
+		/// of the city's ground, as wide as a farm - To and WayTo are for a city of the usual size (see CitySize)
 		/// </summary>
 		internal const float From = 50f;
 		internal const float To = CitySites.SiteReach;
@@ -62,8 +62,9 @@ namespace VikingVillages
 		/// Rates each side of a city by the world's ground out past it, for a gate with a farm
 		/// </summary>
 		/// <param name="anchor">Where the city's anchor stands, on the ground</param>
+		/// <param name="size">How far the city may reach</param>
 		/// <returns>Each side's rating, by its index into CityLayout.Sides, or null with no world to read</returns>
-		public static int[] Rate(Vector3 anchor)
+		public static int[] Rate(Vector3 anchor, CitySize size)
 		{
 			WorldGenerator world = WorldGenerator.instance;
 			if (world == null)
@@ -72,13 +73,13 @@ namespace VikingVillages
 			}
 			float water = ((ZoneSystem.instance != null) ? ZoneSystem.instance.m_waterLevel : ZoneSystem.c_WaterLevel);
 			Vector2 spot = new Vector2(anchor.x, anchor.z);
-			float level = CitySites.LevelAt(spot);
+			float level = CitySites.LevelAt(spot, size);
 			bool[] plains = new bool[CityLayout.Sides.Length];
 			float[] rises = new float[CityLayout.Sides.Length];
 			for (int side = 0; side < rises.Length; side++)
 			{
-				plains[side] = Farmable(spot, side);
-				rises[side] = (plains[side] ? FarmGround(spot, side, level, water) : float.PositiveInfinity);
+				plains[side] = Farmable(spot, side, size);
+				rises[side] = (plains[side] ? FarmGround(spot, side, level, water, size) : float.PositiveInfinity);
 			}
 			return(RateFarms(plains, rises));
 		}
@@ -123,9 +124,10 @@ namespace VikingVillages
 		/// IsWay), whatever its biome or room for a farm
 		/// </summary>
 		/// <param name="anchor">Where the city's anchor stands, on the ground</param>
+		/// <param name="size">How far the city may reach</param>
 		/// <returns>Whether each side has a way out, by its index into CityLayout.Sides, or null with no world to
 		/// read</returns>
-		public static bool[] RateWays(Vector3 anchor)
+		public static bool[] RateWays(Vector3 anchor, CitySize size)
 		{
 			WorldGenerator world = WorldGenerator.instance;
 			if (world == null)
@@ -133,13 +135,13 @@ namespace VikingVillages
 				return(null);
 			}
 			float water = ((ZoneSystem.instance != null) ? ZoneSystem.instance.m_waterLevel : ZoneSystem.c_WaterLevel);
-			float level = CitySites.LevelAt(new Vector2(anchor.x, anchor.z));
+			float level = CitySites.LevelAt(new Vector2(anchor.x, anchor.z), size);
 			bool[] ways = new bool[CityLayout.Sides.Length];
 			for (int side = 0; side < ways.Length; side++)
 			{
 				List<float> heights = new List<float>();
 				bool mountains = false;
-				foreach (Vector2 offset in WayPointLists[side])
+				foreach (Vector2 offset in size.WayPoints[side])
 				{
 					float x = anchor.x + offset.x;
 					float z = anchor.z + offset.y;
@@ -152,40 +154,22 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Where the ground past each side is read for a gate with no farm, by side (see MakeWayPoints)
-		/// </summary>
-		private static readonly List<Vector2>[] WayPointLists = MakeAllWayPoints();
-
-		/// <summary>
-		/// Lists where the ground past each side is read for a gate with no farm
-		/// </summary>
-		/// <returns>The points, by side</returns>
-		private static List<Vector2>[] MakeAllWayPoints()
-		{
-			List<Vector2>[] all = new List<Vector2>[CityLayout.Sides.Length];
-			for (int side = 0; side < all.Length; side++)
-			{
-				all[side] = MakeWayPoints(side);
-			}
-			return(all);
-		}
-
-		/// <summary>
 		/// Lists where the ground past a side is read for a gate with no farm, out from the city's middle - a strip
-		/// WayAside either side of the side's middle line, which the gate and its road sit on, from From to WayTo in rows
-		/// spaced evenly at most WayStep apart, so the last row lies at WayTo
+		/// WayAside either side of the side's middle line, which the gate and its road sit on, from From out in rows
+		/// spaced evenly at most WayStep apart, so the last row lies at the farthest
 		/// </summary>
 		/// <param name="side">The side, an index into CityLayout.Sides</param>
+		/// <param name="to">How far out the points go, in meters (see WayTo)</param>
 		/// <returns>The points, from the city's middle</returns>
-		internal static List<Vector2> MakeWayPoints(int side)
+		internal static List<Vector2> MakeWayPoints(int side, float to)
 		{
 			List<Vector2> points = new List<Vector2>();
 			Vector2 outward = CityLayout.Sides[side];
 			Vector2 across = new Vector2(outward.y, -outward.x);
-			int rows = Mathf.CeilToInt((WayTo - From) / WayStep - 0.001f);
+			int rows = Mathf.CeilToInt((to - From) / WayStep - 0.001f);
 			for (int row = 0; row <= rows; row++)
 			{
-				float distance = Mathf.Lerp(From, WayTo, row / (float)rows);
+				float distance = Mathf.Lerp(From, to, row / (float)rows);
 				for (float aside = -WayAside; aside <= WayAside + 0.001f; aside += WayStep)
 				{
 					points.Add(outward * distance + across * aside);
@@ -203,16 +187,17 @@ namespace VikingVillages
 		/// <param name="side">The side, an index into CityLayout.Sides</param>
 		/// <param name="level">The city's height</param>
 		/// <param name="water">The water's height</param>
+		/// <param name="size">How far the city may reach</param>
 		/// <returns>How far, in meters</returns>
-		internal static float FarmGround(Vector2 spot, int side, float level, float water)
+		internal static float FarmGround(Vector2 spot, int side, float level, float water, CitySize size)
 		{
-			if (!Farmable(spot, side))
+			if (!Farmable(spot, side, size))
 			{
 				return(float.PositiveInfinity);
 			}
 			WorldGenerator world = WorldGenerator.instance;
 			float most = 0f;
-			IReadOnlyList<Vector2> points = SidePoints(side);
+			List<Vector2> points = size.SidePoints[side];
 			for (int i = 0; i < points.Count; i++)
 			{
 				float height = world.GetHeight(spot.x + points[i].x, spot.y + points[i].y);
@@ -232,11 +217,12 @@ namespace VikingVillages
 		/// </summary>
 		/// <param name="spot">Where the city's plaza stands, seen from above</param>
 		/// <param name="side">The side, an index into CityLayout.Sides</param>
+		/// <param name="size">How far the city may reach</param>
 		/// <returns>True when it is</returns>
-		internal static bool Farmable(Vector2 spot, int side)
+		internal static bool Farmable(Vector2 spot, int side, CitySize size)
 		{
 			WorldGenerator world = WorldGenerator.instance;
-			IReadOnlyList<Vector2> points = SidePoints(side);
+			List<Vector2> points = size.SidePoints[side];
 			for (int i = 0; i < points.Count; i++)
 			{
 				if (world.GetBiome(spot.x + points[i].x, spot.y + points[i].y) != Heightmap.Biome.Plains)
@@ -244,7 +230,7 @@ namespace VikingVillages
 					return(false);
 				}
 			}
-			CityLayout.Box strip = Strip(side);
+			CityLayout.Box strip = Strip(side, size.Site);
 			List<Vector2> corners = CitySites.ScratchFarmCorners();
 			CitySites.ZoneCorners(spot + strip.Min, spot + strip.Max, corners);
 			for (int i = 0; i < corners.Count; i++)
@@ -261,55 +247,27 @@ namespace VikingVillages
 		/// Gets the strip of ground past a side whose points are read, out from the city's middle
 		/// </summary>
 		/// <param name="side">The side, an index into CityLayout.Sides</param>
+		/// <param name="to">How far out the points go, in meters (see To)</param>
 		/// <returns>The strip</returns>
-		internal static CityLayout.Box Strip(int side)
+		internal static CityLayout.Box Strip(int side, float to)
 		{
 			Vector2 outward = CityLayout.Sides[side];
 			Vector2 across = new Vector2(outward.y, -outward.x);
-			return(CityLayout.Box.Of(outward * From - across * Aside, outward * To + across * Aside));
-		}
-
-		/// <summary>
-		/// Where the ground past each side is read, by side (see MakeSidePoints)
-		/// </summary>
-		private static readonly List<Vector2>[] SidePointLists = MakeAllSidePoints();
-
-		/// <summary>
-		/// Lists where the ground past each side is read
-		/// </summary>
-		/// <returns>The points, by side</returns>
-		private static List<Vector2>[] MakeAllSidePoints()
-		{
-			List<Vector2>[] all = new List<Vector2>[CityLayout.Sides.Length];
-			for (int side = 0; side < all.Length; side++)
-			{
-				all[side] = MakeSidePoints(side);
-			}
-			return(all);
-		}
-
-		/// <summary>
-		/// Gets where the ground past a side is read, out from the city's middle - the same list each time, which
-		/// mustn't be changed
-		/// </summary>
-		/// <param name="side">The side, an index into CityLayout.Sides</param>
-		/// <returns>The points, from the city's middle</returns>
-		internal static IReadOnlyList<Vector2> SidePoints(int side)
-		{
-			return(SidePointLists[side]);
+			return(CityLayout.Box.Of(outward * From - across * Aside, outward * to + across * Aside));
 		}
 
 		/// <summary>
 		/// Lists where the ground past a side is read, out from the city's middle
 		/// </summary>
 		/// <param name="side">The side, an index into CityLayout.Sides</param>
+		/// <param name="to">How far out the points go, in meters (see To)</param>
 		/// <returns>The points, from the city's middle</returns>
-		internal static List<Vector2> MakeSidePoints(int side)
+		internal static List<Vector2> MakeSidePoints(int side, float to)
 		{
 			List<Vector2> points = new List<Vector2>();
 			Vector2 outward = CityLayout.Sides[side];
 			Vector2 across = new Vector2(outward.y, -outward.x);
-			for (float distance = From; distance <= To + 0.001f; distance += Step)
+			foreach (float distance in CitySize.Steps(From, to))
 			{
 				for (float aside = -Aside; aside <= Aside + 0.001f; aside += Step)
 				{

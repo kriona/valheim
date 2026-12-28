@@ -31,10 +31,8 @@ namespace VikingVillages
 		private const float HildirGap = 30f;
 
 		/// <summary>
-		/// How far from a city's middle its ground reaches, to its square's corners, and the farthest a location reaches
-		/// from its middle, in meters
+		/// The farthest a location reaches from its middle, in meters
 		/// </summary>
-		private const float SiteRadius = CitySites.SiteReach * 1.42f;
 		private const float MostLocationReach = 64f;
 
 		/// <summary>
@@ -84,25 +82,26 @@ namespace VikingVillages
 			}
 			Vector3 spot = player.transform.position;
 			spot.y = ZoneSystem.instance.GetGroundHeight(spot);
-			string hildir = NearHildir(spot);
+			CitySize size = CityBuilder.SizeAt(CityKind.Plains, seed, spot);
+			string hildir = NearHildir(spot, size);
 			if (hildir != null)
 			{
 				args.Context.AddString(hildir);
 				return;
 			}
-			string city = NearCity(spot);
+			string city = NearCity(spot, size);
 			if (city != null)
 			{
 				args.Context.AddString(city);
 				return;
 			}
-			string problem = CitySites.GroundProblem(spot);
+			string problem = CitySites.GroundProblem(spot, size);
 			if (problem != null && !confirmed)
 			{
 				args.Context.AddString("A city wouldn't go here: " + problem + ". Add " + ConfirmOption + " to build it anyway");
 				return;
 			}
-			if (CityAnchor.Save(CityKind.Plains, spot, seed, layout) == null)
+			if (CityAnchor.Save(CityKind.Plains, spot, seed, size, layout) == null)
 			{
 				args.Context.AddString("Couldn't find the city's anchor's prefab");
 				return;
@@ -118,8 +117,9 @@ namespace VikingVillages
 		/// looked through, and the location proxies loaded around the spot, since a client knows only those
 		/// </summary>
 		/// <param name="spot">Where the city's plaza would stand</param>
+		/// <param name="size">How far the city may reach</param>
 		/// <returns>Why a city can't go there, or null when it can</returns>
-		internal static string NearHildir(Vector3 spot)
+		internal static string NearHildir(Vector3 spot, CitySize size)
 		{
 			if (ZoneSystem.instance == null)
 			{
@@ -127,7 +127,7 @@ namespace VikingVillages
 			}
 			foreach (ZoneSystem.LocationInstance instance in ZoneSystem.instance.m_locationInstances.Values)
 			{
-				string found = HildirTooNear(instance.m_location, instance.m_position, spot);
+				string found = HildirTooNear(instance.m_location, instance.m_position, spot, size);
 				if (found != null)
 				{
 					return(found);
@@ -140,14 +140,14 @@ namespace VikingVillages
 			}
 			int proxyHash = proxy.name.GetStableHashCode();
 			List<ZDO> zdos = new List<ZDO>();
-			VillageRespawn.ZdosNear(spot, SiteRadius + MostLocationReach + HildirGap, zdos);
+			VillageRespawn.ZdosNear(spot, size.SiteRadius + MostLocationReach + HildirGap, zdos);
 			foreach (ZDO zdo in zdos)
 			{
 				if (zdo.GetPrefab() != proxyHash)
 				{
 					continue;
 				}
-				string found = HildirTooNear(ZoneSystem.instance.GetLocation(zdo.GetInt(ZDOVars.s_location)), zdo.GetPosition(), spot);
+				string found = HildirTooNear(ZoneSystem.instance.GetLocation(zdo.GetInt(ZDOVars.s_location)), zdo.GetPosition(), spot, size);
 				if (found != null)
 				{
 					return(found);
@@ -158,12 +158,13 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Checks whether a city started at a spot would stand near enough another city, or a city's layout, for a player
-		/// running either to run both (see CitySites.RunGap) - on the server every city in the world, on a client those
+		/// running either to run both (see CitySize.RunGap) - on the server every city in the world, on a client those
 		/// loaded, since a client knows only those
 		/// </summary>
 		/// <param name="spot">Where the city's plaza would stand</param>
+		/// <param name="size">How far the city may reach</param>
 		/// <returns>Why a city can't go there, or null when it can</returns>
-		internal static string NearCity(Vector3 spot)
+		internal static string NearCity(Vector3 spot, CitySize size)
 		{
 			if (ZDOMan.instance == null)
 			{
@@ -174,35 +175,34 @@ namespace VikingVillages
 			while (!ZDOMan.instance.GetAllZDOsWithPrefabIterative(CityAnchor.LayoutPrefabName, anchors, ref index))
 			{
 			}
-			ZDO nearest = null;
-			float nearestDistance = float.MaxValue;
+			anchors.Sort((ZDO a, ZDO b) => Utils.DistanceXZ(a.GetPosition(), spot).CompareTo(Utils.DistanceXZ(b.GetPosition(), spot)));
 			foreach (ZDO anchor in anchors)
 			{
-				float distance = Utils.DistanceXZ(anchor.GetPosition(), spot);
-				if (distance < nearestDistance)
+				string found = CityTooNear(anchor.GetPosition(), CityAnchor.IsLayout(anchor.GetPrefab()), spot, CitySize.RunGap(size, CitySize.Of(anchor)));
+				if (found != null)
 				{
-					nearest = anchor;
-					nearestDistance = distance;
+					return(found);
 				}
 			}
-			return((nearest != null) ? CityTooNear(nearest.GetPosition(), CityAnchor.IsLayout(nearest.GetPrefab()), spot) : null);
+			return(null);
 		}
 
 		/// <summary>
-		/// Says why a city can't go at a spot near another city, when the two would stand nearer than CitySites.RunGap
+		/// Says why a city can't go at a spot near another city, when the two would stand nearer than a gap
 		/// </summary>
 		/// <param name="other">Where the other city's anchor stands</param>
 		/// <param name="layout">Whether the other is only a city's layout</param>
 		/// <param name="spot">Where the new city's plaza would stand</param>
+		/// <param name="gap">How far apart the two have to be, in meters (see CitySize.RunGap)</param>
 		/// <returns>Why a city can't go there, or null when it can</returns>
-		internal static string CityTooNear(Vector3 other, bool layout, Vector3 spot)
+		internal static string CityTooNear(Vector3 other, bool layout, Vector3 spot, float gap)
 		{
 			float distance = Utils.DistanceXZ(other, spot);
-			if (distance >= CitySites.RunGap)
+			if (distance >= gap)
 			{
 				return(null);
 			}
-			return("A city can't go here: the " + (layout ? "city's layout" : "city") + " at " + Coords.Of(other) + " is " + distance.ToString("F0") + " meters away, near enough that a player running either city would run both - move at least " + CitySites.RunGap.ToString("F0") + " meters from it");
+			return("A city can't go here: the " + (layout ? "city's layout" : "city") + " at " + Coords.Of(other) + " is " + distance.ToString("F0") + " meters away, near enough that a player running either city would run both - move at least " + gap.ToString("F0") + " meters from it");
 		}
 
 		/// <summary>
@@ -211,20 +211,21 @@ namespace VikingVillages
 		/// <param name="location">The location, or null</param>
 		/// <param name="position">Where it stands</param>
 		/// <param name="spot">Where the city's plaza would stand</param>
+		/// <param name="size">How far the city may reach</param>
 		/// <returns>Why a city can't go there, or null when it can</returns>
-		private static string HildirTooNear(ZoneSystem.ZoneLocation location, Vector3 position, Vector3 spot)
+		private static string HildirTooNear(ZoneSystem.ZoneLocation location, Vector3 position, Vector3 spot, CitySize size)
 		{
 			if (location == null || location.m_prefabName == null || !location.m_prefabName.StartsWith(HildirPrefix, System.StringComparison.OrdinalIgnoreCase))
 			{
 				return(null);
 			}
-			float reach = Mathf.Max(location.m_exteriorRadius, location.m_interiorRadius);
+			float least = size.SiteRadius + Mathf.Max(location.m_exteriorRadius, location.m_interiorRadius) + HildirGap;
 			float distance = Utils.DistanceXZ(position, spot);
-			if (distance >= SiteRadius + reach + HildirGap)
+			if (distance >= least)
 			{
 				return(null);
 			}
-			return("A city can't go here: Hildir's " + location.m_prefabName + " at " + Coords.Of(position) + " is " + distance.ToString("F0") + " meters away, and building the city would take it away with its creatures - move at least " + (SiteRadius + reach + HildirGap).ToString("F0") + " meters from it");
+			return("A city can't go here: Hildir's " + location.m_prefabName + " at " + Coords.Of(position) + " is " + distance.ToString("F0") + " meters away, and building the city would take it away with its creatures - move at least " + least.ToString("F0") + " meters from it");
 		}
 	}
 }

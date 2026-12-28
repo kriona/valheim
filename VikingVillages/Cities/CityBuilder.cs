@@ -92,9 +92,9 @@ namespace VikingVillages
 		private static readonly Dictionary<ZDOID, List<int>> orders = new Dictionary<ZDOID, List<int>>();
 
 		/// <summary>
-		/// The cities' plans as worked out, by their seeds, designs and where their anchors stand
+		/// The cities' plans as worked out, by their seeds, designs, where their anchors stand and their sizes
 		/// </summary>
-		private static readonly Dictionary<(CityKind, int, string, Vector3), CityPlan> byPlace = new Dictionary<(CityKind, int, string, Vector3), CityPlan>();
+		private static readonly Dictionary<(CityKind, int, string, Vector3, CitySize), CityPlan> byPlace = new Dictionary<(CityKind, int, string, Vector3, CitySize), CityPlan>();
 
 		/// <summary>
 		/// When each city's ground was leveled, by its anchor
@@ -423,7 +423,7 @@ namespace VikingVillages
 			{
 				return(plan);
 			}
-			plan = PlanAt(CityKind.BaseOf(zdo), zdo.GetInt(CityAnchor.SeedKey), zdo.GetString(CityAnchor.DesignsKey), zdo.GetPosition());
+			plan = PlanAt(CityKind.BaseOf(zdo), zdo.GetInt(CityAnchor.SeedKey), zdo.GetString(CityAnchor.DesignsKey), zdo.GetPosition(), CitySize.Of(zdo));
 			if (plan == null)
 			{
 				return(null);
@@ -442,10 +442,11 @@ namespace VikingVillages
 		/// <param name="seed">The city's seed</param>
 		/// <param name="picks">Which designs it's built from (see CityAnchor.DesignsKey)</param>
 		/// <param name="anchor">Where its anchor stands</param>
+		/// <param name="size">How far it may reach (see CitySize.Of)</param>
 		/// <returns>The plan, or null when the city's designs are missing</returns>
-		internal static CityPlan PlanAt(CityKind city, int seed, string picks, Vector3 anchor)
+		internal static CityPlan PlanAt(CityKind city, int seed, string picks, Vector3 anchor, CitySize size)
 		{
-			if (byPlace.TryGetValue((city, seed, picks, anchor), out CityPlan plan))
+			if (byPlace.TryGetValue((city, seed, picks, anchor, size), out CityPlan plan))
 			{
 				return(plan);
 			}
@@ -455,8 +456,8 @@ namespace VikingVillages
 				return(null);
 			}
 			StepTimer timer = new StepTimer();
-			int[] ratings = CityGateSides.Rate(anchor);
-			bool[] ways = CityGateSides.RateWays(anchor);
+			int[] ratings = CityGateSides.Rate(anchor, size);
+			bool[] ways = CityGateSides.RateWays(anchor, size);
 			timer.Lap("rating the gate sides");
 			WorldGenerator world = WorldGenerator.instance;
 			System.Func<Vector2, float> worldHeight = null;
@@ -465,13 +466,39 @@ namespace VikingVillages
 				worldHeight = (Vector2 point) => world.GetHeight(anchor.x + point.x, anchor.z + point.y);
 			}
 			float water = ((ZoneSystem.instance != null) ? ZoneSystem.instance.m_waterLevel : ZoneSystem.c_WaterLevel);
-			plan = CityPlan.Make(designs, seed, CityDesigns.IsDoor, CropSpacing, ratings, worldHeight, ways, water);
+			plan = CityPlan.Make(designs, seed, CityDesigns.IsDoor, CropSpacing, ratings, worldHeight, ways, water, size);
 			timer.Lap("laying it out");
-			byPlace[(city, seed, picks, anchor)] = plan;
+			byPlace[(city, seed, picks, anchor, size)] = plan;
 			// The seed and what the ground gave its gate sides are what lay the city out, so it can be laid out again
 			string ground = ((ratings != null) ? ", gate ratings " + string.Join(" ", ratings) : "") + ((ways != null) ? ", ways out " + string.Join(" ", System.Array.ConvertAll(ways, (bool way) => (way ? "yes" : "no"))) : "");
-			Plugin.Log.LogInfo("City timing: the plan of the city at " + Coords.Of(anchor) + " (seed " + seed + ", designs " + picks + ground + ") took " + timer.Describe() + ", with " + plan.Items.Count + " items");
+			Plugin.Log.LogInfo("City timing: the plan of the city at " + Coords.Of(anchor) + " (seed " + seed + ", designs " + picks + ((size.Room > 0) ? ", " + size.Room + " meters larger each way than usual" : "") + ground + ") took " + timer.Describe() + ", with " + plan.Items.Count + " items");
 			return(plan);
+		}
+
+		/// <summary>
+		/// Works out how large a new city has to be at a spot already chosen - the usual size, unless it's built from
+		/// designs other mods or content packs add that need more room. A larger city's ground can suit its gates on other
+		/// sides, so it's laid out again at each size until it fits
+		/// </summary>
+		/// <param name="city">The kind of city</param>
+		/// <param name="seed">The city's seed</param>
+		/// <param name="anchor">Where its anchor would stand</param>
+		/// <returns>The size, or the largest there is when it fits none</returns>
+		internal static CitySize SizeAt(CityKind city, int seed, Vector3 anchor)
+		{
+			string picks = CityDesigns.Pick(city, seed);
+			CitySize size = CitySize.Usual;
+			while (CitySizing.HasAdded(picks) && size != CitySize.Largest)
+			{
+				CityPlan plan = PlanAt(city, seed, picks, anchor, size);
+				CitySize needed = ((plan != null) ? CitySize.ForWalls(plan.WallsReach) : size);
+				if (needed.Room <= size.Room)
+				{
+					break;
+				}
+				size = needed;
+			}
+			return(size);
 		}
 
 		/// <summary>
@@ -482,12 +509,13 @@ namespace VikingVillages
 		/// <param name="seed">The city's seed</param>
 		/// <param name="picks">Its picks (see CityDesigns.Pick)</param>
 		/// <param name="anchor">Where its anchor stands</param>
+		/// <param name="size">How far it may reach</param>
 		/// <returns>The picks it's built from</returns>
-		internal static string Fitting(CityKind city, int seed, string picks, Vector3 anchor)
+		internal static string Fitting(CityKind city, int seed, string picks, Vector3 anchor, CitySize size)
 		{
 			while (CityPicks.Read(picks).Exists((string pick) => CityPicks.StandIn(pick) != null))
 			{
-				CityPlan plan = PlanAt(city, seed, picks, anchor);
+				CityPlan plan = PlanAt(city, seed, picks, anchor, size);
 				if (plan == null || plan.FitsSite)
 				{
 					break;

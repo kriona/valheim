@@ -30,7 +30,7 @@ namespace VikingVillages.Tests
 		[Fact]
 		public void FindsWhatWasFoundAtASpot()
 		{
-			CitySiteSearch search = new CitySiteSearch(5000f);
+			CitySiteSearch search = new CitySiteSearch(5000f, CitySize.Usual);
 			search.Passed.Add(new CitySites.Survey { Spot = new Vector2(100f, 200f), BankRise = 4f, FarmRise = 9f });
 			search.Passed.Add(new CitySites.Survey { Spot = new Vector2(300f, 200f), BankRise = 7f, FarmRise = 2f });
 			Assert.True(search.Found(new Vector2(300f, 200f), out CitySites.Survey survey));

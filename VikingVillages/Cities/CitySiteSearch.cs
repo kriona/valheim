@@ -18,6 +18,11 @@ namespace VikingVillages
 		private int next;
 
 		/// <summary>
+		/// How far a city on one of the spots may reach, which each is measured for
+		/// </summary>
+		internal readonly CitySize Size;
+
+		/// <summary>
 		/// What was found at each spot nothing turned down, how many spots were turned down for each reason, and how
 		/// many of those not turned down have each flaw (see CitySites.Survey.Flaw)
 		/// </summary>
@@ -36,9 +41,11 @@ namespace VikingVillages
 		/// Starts a search of the spots on a grid across the world
 		/// </summary>
 		/// <param name="step">How far apart the spots are, in meters</param>
-		internal CitySiteSearch(float step)
+		/// <param name="size">How far a city on one may reach</param>
+		internal CitySiteSearch(float step, CitySize size)
 		{
 			spots = Grid(step, CitySites.WorldReach);
+			Size = size;
 		}
 
 		/// <summary>
@@ -80,7 +87,7 @@ namespace VikingVillages
 			long most = (long)(budget * Stopwatch.Frequency / 1000.0);
 			while (next < spots.Count && Stopwatch.GetTimestamp() - start < most)
 			{
-				CitySites.Survey survey = CitySites.Measure(spots[next]);
+				CitySites.Survey survey = CitySites.Measure(spots[next], Size);
 				if (survey.Failed == null)
 				{
 					Passed.Add(survey);

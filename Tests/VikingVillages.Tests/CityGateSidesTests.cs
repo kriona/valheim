@@ -69,21 +69,27 @@ namespace VikingVillages.Tests
 		/// Checks that the ground read past a side lies out past it and no farther from its middle than a farm reaches
 		/// aside, reaching the edge of the city's ground
 		/// </summary>
-		[Fact]
-		public void ReadsGroundPastEachSide()
+		/// <param name="room">How far the city may reach past the usual size</param>
+		[Theory]
+		[InlineData(0)]
+		[InlineData(1)]
+		[InlineData(CitySize.MostRoom)]
+		public void ReadsGroundPastEachSide(int room)
 		{
+			CitySize size = CitySize.Of(room);
+			Assert.Equal(CityGateSides.To + room, size.Site);
 			for (int side = 0; side < 4; side++)
 			{
 				Vector2 outward = CityLayout.Sides[side];
 				float farthest = 0f;
-				foreach (Vector2 point in CityGateSides.SidePoints(side))
+				foreach (Vector2 point in size.SidePoints[side])
 				{
 					float distance = Vector2.Dot(point, outward);
-					Assert.InRange(distance, CityGateSides.From - 0.01f, CityGateSides.To + 0.01f);
+					Assert.InRange(distance, CityGateSides.From - 0.01f, size.Site + 0.01f);
 					Assert.True(Mathf.Abs(Vector2.Dot(point, new Vector2(outward.y, -outward.x))) <= CityGateSides.Aside + 0.01f);
 					farthest = Mathf.Max(farthest, distance);
 				}
-				Assert.Equal(CityGateSides.To, farthest, 2);
+				Assert.InRange(farthest, size.Site - CityGateSides.Step / 4f, size.Site + 0.01f);
 			}
 		}
 
@@ -91,37 +97,30 @@ namespace VikingVillages.Tests
 		/// Checks that the ground read past a side for a gate with no farm lies along the gate's road, narrower than a
 		/// farm, and reaches past the farthest the moat's bank does, where the way out meets the world's ground
 		/// </summary>
-		[Fact]
-		public void ReadsAWayOutPastEachSide()
+		/// <param name="room">How far the city may reach past the usual size</param>
+		[Theory]
+		[InlineData(0)]
+		[InlineData(1)]
+		[InlineData(CitySize.MostRoom)]
+		public void ReadsAWayOutPastEachSide(int room)
 		{
+			CitySize size = CitySize.Of(room);
+			float to = CityGateSides.WayTo + room;
 			Assert.True(CityGateSides.WayAside < CityGateSides.Aside);
 			Assert.True(CityGateSides.WayAside > CityLayout.GateRoadWidth / 2f);
-			Assert.True(CityGateSides.WayTo > CitySites.BankReach);
+			Assert.True(to > size.Bank);
 			for (int side = 0; side < 4; side++)
 			{
 				Vector2 outward = CityLayout.Sides[side];
 				float farthest = 0f;
-				foreach (Vector2 point in CityGateSides.MakeWayPoints(side))
+				foreach (Vector2 point in size.WayPoints[side])
 				{
 					float distance = Vector2.Dot(point, outward);
-					Assert.InRange(distance, CityGateSides.From - 0.01f, CityGateSides.WayTo + 0.01f);
+					Assert.InRange(distance, CityGateSides.From - 0.01f, to + 0.01f);
 					Assert.True(Mathf.Abs(Vector2.Dot(point, new Vector2(outward.y, -outward.x))) <= CityGateSides.WayAside + 0.01f);
 					farthest = Mathf.Max(farthest, distance);
 				}
-				Assert.Equal(CityGateSides.WayTo, farthest, 2);
-			}
-		}
-
-		/// <summary>
-		/// Checks that the points kept for each side are the same list each time and match the points worked out fresh
-		/// </summary>
-		[Fact]
-		public void KeepsEachSidesPoints()
-		{
-			for (int side = 0; side < 4; side++)
-			{
-				Assert.Same(CityGateSides.SidePoints(side), CityGateSides.SidePoints(side));
-				Assert.Equal(CityGateSides.MakeSidePoints(side), CityGateSides.SidePoints(side));
+				Assert.Equal(to, farthest, 2);
 			}
 		}
 
@@ -129,17 +128,21 @@ namespace VikingVillages.Tests
 		/// Checks that the strip whose zones a farm's ground is checked by takes in every point read past its side, and
 		/// that it reaches as far as a city's ground
 		/// </summary>
-		[Fact]
-		public void StripTakesInThePointsRead()
+		/// <param name="room">How far the city may reach past the usual size</param>
+		[Theory]
+		[InlineData(0)]
+		[InlineData(CitySize.MostRoom)]
+		public void StripTakesInThePointsRead(int room)
 		{
+			CitySize size = CitySize.Of(room);
 			for (int side = 0; side < 4; side++)
 			{
-				CityLayout.Box strip = CityGateSides.Strip(side);
-				foreach (Vector2 point in CityGateSides.SidePoints(side))
+				CityLayout.Box strip = CityGateSides.Strip(side, size.Site);
+				foreach (Vector2 point in size.SidePoints[side])
 				{
 					Assert.True(strip.Grow(0.01f).Contains(point));
 				}
-				Assert.Equal(CitySites.SiteReach, CityLayout.Reach(strip, side), 2);
+				Assert.Equal(CitySites.SiteReach + room, CityLayout.Reach(strip, side), 2);
 			}
 		}
 

@@ -37,9 +37,11 @@ namespace VikingVillages
 		private const int BestShown = 10;
 
 		/// <summary>
-		/// The console the command was given in, the search while it runs and when the next progress line is due
+		/// The console the command was given in, the working out of how large a city may be and then the search, while each
+		/// runs, and when the next progress line is due
 		/// </summary>
 		private static Terminal context;
+		private static CitySizing sizing;
 		private static CitySiteSearch search;
 		private static float step;
 		private static int nextProgress;
@@ -63,6 +65,11 @@ namespace VikingVillages
 				args.Context.AddString("Load a world first");
 				return;
 			}
+			if (sizing != null)
+			{
+				args.Context.AddString("Still working out how much room the added buildings need");
+				return;
+			}
 			if (search != null)
 			{
 				args.Context.AddString("Still scanning - " + search.Measured + " of " + search.Count + " spots looked at");
@@ -75,9 +82,22 @@ namespace VikingVillages
 				return;
 			}
 			context = args.Context;
-			search = new CitySiteSearch(step);
+			sizing = new CitySizing(CityKind.Plains, CitySites.CityCount);
+			if (!sizing.Done)
+			{
+				Say("Working out how much room the buildings other mods and content packs add need");
+			}
+		}
+
+		/// <summary>
+		/// Starts measuring the spots, once how large a city may be has been worked out
+		/// </summary>
+		private static void StartSearch()
+		{
+			search = new CitySiteSearch(step, sizing.Result());
+			sizing = null;
 			nextProgress = 1;
-			Say("Scanning " + search.Count + " spots " + step + " meters apart across the world for cities - a few seconds to a minute or two");
+			Say("Scanning " + search.Count + " spots " + step + " meters apart across the world for cities" + ((search.Size.Room > 0) ? " up to " + search.Size.Room + " meters larger each way than usual, for the buildings other mods and content packs add" : "") + " - a few seconds to a minute or two");
 		}
 
 		/// <summary>
@@ -86,13 +106,22 @@ namespace VikingVillages
 		/// </summary>
 		public static void Update()
 		{
-			if (search == null)
+			if (search == null && sizing == null)
 			{
 				return;
 			}
 			if (WorldGenerator.instance == null || ZoneSystem.instance == null)
 			{
+				sizing = null;
 				search = null;
+				return;
+			}
+			if (sizing != null)
+			{
+				if (sizing.Done)
+				{
+					StartSearch();
+				}
 				return;
 			}
 			bool finished = search.Step(CitySites.FrameBudget);
@@ -133,14 +162,14 @@ namespace VikingVillages
 				foreach (float farm in FarmLimits)
 				{
 					List<Vector2> fits = search.Fitting(bank, farm);
-					List<Vector2> clear = fits.FindAll((Vector2 spot) => CitySites.AwayFromLocations(new Vector3(spot.x, 0f, spot.y)));
+					List<Vector2> clear = fits.FindAll((Vector2 spot) => CitySites.AwayFromLocations(new Vector3(spot.x, 0f, spot.y), search.Size.SiteRadius));
 					bool used = (bank == CitySites.BankRise && farm == CitySites.FarmRise);
 					counts.Add("farms " + farm + " m" + (used ? " (what cities use)" : "") + ": " + fits.Count + " spots, " + Room(fits) + " cities (" + clear.Count + ", " + Room(clear) + ")");
 				}
 				Say("  around the walls " + bank + " m - " + string.Join("; ", counts));
 			}
 			List<string> why = new List<string>();
-			List<Vector2> cities = CitySites.PickCities(CitySites.TiersOf(search), new List<Vector2>(), why);
+			List<Vector2> cities = CitySites.PickCities(CitySites.TiersOf(search, search.Size), new List<Vector2>(), why, search.Size);
 			Say("Where the world's cities would go, picked as they are for a new world" + ((cities.Count == 0) ? ": nowhere" : " - go and look with: goto x z"));
 			for (int i = 0; i < cities.Count; i++)
 			{
@@ -168,7 +197,7 @@ namespace VikingVillages
 		/// <returns>The words, or nothing when it keeps clear of them all</returns>
 		private static string KeptLocationNote(Vector2 spot)
 		{
-			string near = CitySites.KeptLocationWords(new Vector3(spot.x, 0f, spot.y));
+			string near = CitySites.KeptLocationWords(new Vector3(spot.x, 0f, spot.y), search.Size.SiteRadius);
 			return((near == null) ? "" : " - too near " + near);
 		}
 		/// <summary>

@@ -238,14 +238,14 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Gets a city's circle - its anchor, where its plaza stands, and CitySites.SiteReach around it, which takes in
-		/// its walls, moat and farms
+		/// Gets a city's circle - its anchor, where its plaza stands, and its size's Site around it, which takes in its
+		/// walls, moat and farms
 		/// </summary>
 		/// <param name="zdo">The city's anchor, or a layout's</param>
 		/// <returns>Its middle and radius</returns>
 		private static KeyValuePair<Vector3, float> CityCircle(ZDO zdo)
 		{
-			return(new KeyValuePair<Vector3, float>(zdo.GetPosition(), CitySites.SiteReach));
+			return(new KeyValuePair<Vector3, float>(zdo.GetPosition(), CitySize.Of(zdo).Site));
 		}
 
 		/// <summary>

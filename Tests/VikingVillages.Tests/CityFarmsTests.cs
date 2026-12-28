@@ -361,15 +361,19 @@ namespace VikingVillages.Tests
 		/// Checks that a farm's thing keeps the city's ground within the reach its site is picked for, on either axis and
 		/// either side, counting the ground leveled and banked past it
 		/// </summary>
-		[Fact]
-		public void KeepsThingsInSite()
+		/// <param name="room">How far the city may reach past the usual size</param>
+		[Theory]
+		[InlineData(0)]
+		[InlineData(CitySize.MostRoom)]
+		public void KeepsThingsInSite(int room)
 		{
-			float reach = CitySites.SiteReach - CityPlan.FarmMargin - CityPlan.FarmBankMax;
-			Assert.True(CityFarms.InSite(CityLayout.Box.Of(new Vector2(reach - 10f, -20f), new Vector2(reach, 20f))));
-			Assert.True(CityFarms.InSite(CityLayout.Box.Of(new Vector2(-20f, -reach), new Vector2(20f, -reach + 10f))));
-			Assert.False(CityFarms.InSite(CityLayout.Box.Of(new Vector2(reach - 10f, -20f), new Vector2(reach + 0.5f, 20f))));
-			Assert.False(CityFarms.InSite(CityLayout.Box.Of(new Vector2(-reach - 0.5f, 0f), new Vector2(-reach + 10f, 10f))));
-			Assert.False(CityFarms.InSite(CityLayout.Box.Of(new Vector2(0f, reach - 10f), new Vector2(10f, reach + 0.5f))));
+			CitySize size = CitySize.Of(room);
+			float reach = CitySites.SiteReach + room - CityPlan.FarmMargin - CityPlan.FarmBankMax;
+			Assert.True(CityFarms.InSite(CityLayout.Box.Of(new Vector2(reach - 10f, -20f), new Vector2(reach, 20f)), size));
+			Assert.True(CityFarms.InSite(CityLayout.Box.Of(new Vector2(-20f, -reach), new Vector2(20f, -reach + 10f)), size));
+			Assert.False(CityFarms.InSite(CityLayout.Box.Of(new Vector2(reach - 10f, -20f), new Vector2(reach + 0.5f, 20f)), size));
+			Assert.False(CityFarms.InSite(CityLayout.Box.Of(new Vector2(-reach - 0.5f, 0f), new Vector2(-reach + 10f, 10f)), size));
+			Assert.False(CityFarms.InSite(CityLayout.Box.Of(new Vector2(0f, reach - 10f), new Vector2(10f, reach + 0.5f)), size));
 		}
 
 		/// <summary>

@@ -31,7 +31,8 @@ namespace VikingVillages
 		/// <summary>
 		/// How far from its plaza a city's ground reaches - its walls, moat, banks and farms - how far its walls reach,
 		/// and how far out all of its ground has to be Plains - its walls and its moat - in meters. The largest of the
-		/// layouts reach 144.5 and 71, which leaves room for the buildings' blueprints to grow
+		/// layouts reach 144.5 and 71, which leaves room for the buildings' blueprints to grow. This and the reaches worked
+		/// out from it are for a city of the usual size - one with larger added buildings reaches farther (see CitySize)
 		/// </summary>
 		internal const float SiteReach = 150f;
 		internal const float WalledReach = 75f;
@@ -88,7 +89,8 @@ namespace VikingVillages
 		/// How far apart two cities' middles keep so a player running one never runs the other too, in meters - a city's
 		/// wards stand within SiteReach of its middle, each at most half a zone from the middle of its zone, the area the
 		/// game runs around a ward reaches ActiveAreaZones from there, out to the square's corners, and a city is run
-		/// whole as soon as one of those areas comes within a zone of its ground (see WardSimulation.Reached)
+		/// whole as soon as one of those areas comes within a zone of its ground (see WardSimulation.Reached). For cities
+		/// larger than the usual size, see CitySize.RunGap
 		/// </summary>
 		internal const float RunGap = SiteReach + (0.5f + ActiveAreaZones) * ZoneSystem.c_ZoneSize * 1.42f + ZoneSystem.c_ZoneSize + SiteReach;
 
@@ -224,9 +226,11 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Whether this server has picked this world's cities yet, and the search for them while it runs
+		/// Whether this server has picked this world's cities yet, and while it's picking them, their seeds with the size
+		/// they need, and the search for their spots
 		/// </summary>
 		private static bool done;
+		private static CitySizing sizing;
 		private static CitySiteSearch search;
 
 		/// <summary>
@@ -247,13 +251,14 @@ namespace VikingVillages
 		public static void Forget()
 		{
 			done = false;
+			sizing = null;
 			search = null;
 		}
 
 		/// <summary>
 		/// Picks the world's cities, on the server, once its locations are planned - while it has fewer than CityCount,
-		/// measuring the spots across the world a few milliseconds a frame, then saving an anchor at each spot picked -
-		/// call it from the plugin's Update
+		/// working out how large the rest have to be (see CitySizing), then measuring the spots across the world a few
+		/// milliseconds a frame, then saving an anchor at each spot picked - call it from the plugin's Update
 		/// </summary>
 		public static void Update()
 		{
@@ -263,27 +268,46 @@ namespace VikingVillages
 			}
 			if (search == null)
 			{
-				int had = OfKind(CityKind.Plains).Count;
-				if (had >= CityCount)
+				if (sizing == null)
 				{
-					done = true;
-					Plugin.Log.LogInfo("The world has " + had + " cities");
+					int had = OfKind(CityKind.Plains).Count;
+					if (had >= CityCount)
+					{
+						done = true;
+						Plugin.Log.LogInfo("The world has " + had + " cities");
+						return;
+					}
+					sizing = new CitySizing(CityKind.Plains, CityCount - had);
+				}
+				if (!sizing.Done)
+				{
 					return;
 				}
-				search = new CitySiteSearch(SearchStep);
+				search = new CitySiteSearch(SearchStep, sizing.Result());
+				if (search.Size.Room > 0)
+				{
+					Plugin.Log.LogInfo("Looking for spots with room for cities " + search.Size.Room + " meters larger each way than usual, for the buildings other mods and content packs add");
+				}
 			}
 			if (!search.Step(FrameBudget))
 			{
 				return;
 			}
 			done = true;
-			List<Vector2> existing = OfKind(CityKind.Plains).ConvertAll((ZDO zdo) => new Vector2(zdo.GetPosition().x, zdo.GetPosition().z));
+			List<ZDO> cities = OfKind(CityKind.Plains);
+			List<Vector2> existing = cities.ConvertAll((ZDO zdo) => new Vector2(zdo.GetPosition().x, zdo.GetPosition().z));
+			CitySize largest = search.Size;
+			foreach (ZDO city in cities)
+			{
+				CitySize size = CitySize.Of(city);
+				largest = ((size.Room > largest.Room) ? size : largest);
+			}
 			List<string> why = new List<string>();
-			List<Vector2> spots = PickCities(TiersOf(search), existing, why);
+			List<Vector2> spots = PickCities(TiersOf(search, largest), existing, why, search.Size);
 			for (int i = 0; i < spots.Count; i++)
 			{
 				Vector3 spot = new Vector3(spots[i].x, WorldGenerator.instance.GetHeight(spots[i].x, spots[i].y), spots[i].y);
-				ZDO anchor = CityAnchor.Save(CityKind.Plains, spot, Random.Range(1, int.MaxValue));
+				ZDO anchor = CityAnchor.Save(CityKind.Plains, spot, sizing.Seeds[i], search.Size);
 				Plugin.Log.LogInfo("Picked the spot at " + Coords.Of(spot) + " for a city, " + why[i] + ((anchor == null) ? ", but couldn't save its anchor" : ""));
 			}
 			if (existing.Count + spots.Count < CityCount)
@@ -293,17 +317,20 @@ namespace VikingVillages
 			double frequency = System.Diagnostics.Stopwatch.Frequency;
 			Plugin.Log.LogInfo("Picked " + spots.Count + " spots for cities, with " + existing.Count + " the world had, of the " + CityCount + " a world gets, from " + search.Measured + " spots " + SearchStep + " meters apart, taking " + StepTimer.Format(search.Ticks * 1000.0 / frequency) + " over " + search.Frames + " frames, the slowest " + StepTimer.Format(search.Worst * 1000.0 / frequency));
 			search = null;
+			sizing = null;
 		}
 
 		/// <summary>
 		/// Lists the steps of spots a world's cities are picked from, the best first, each taken only once the ones before
 		/// it have no more room - the spots that fit, CityGap apart; then those whose ground around the walls and past the
 		/// farms' sides stands any distance from the city's height; then those NearCityGap apart; then those with another
-		/// biome under their walls or moat; then those reaching into the water; and last, all of those LeastCityGap apart
+		/// biome under their walls or moat; then those reaching into the water; and last, all of those only as far apart as
+		/// cities have to be (see CitySize.RunGap)
 		/// </summary>
 		/// <param name="search">The finished search of the world's spots</param>
+		/// <param name="largest">The size of the largest city in the world, those searched for included</param>
 		/// <returns>The steps</returns>
-		internal static List<Tier> TiersOf(CitySiteSearch search)
+		internal static List<Tier> TiersOf(CitySiteSearch search, CitySize largest)
 		{
 			List<Vector2> unflawed = search.Usable(NoFlaw);
 			List<Vector2> anyBiome = search.Usable(BiomeFlaw);
@@ -315,7 +342,7 @@ namespace VikingVillages
 				new Tier { Name = "nearer another city than a city wants", Spots = unflawed, Gap = NearCityGap },
 				new Tier { Name = "with another biome under its walls or moat", Spots = anyBiome, Gap = NearCityGap },
 				new Tier { Name = "with water under its walls or moat", Spots = any, Gap = NearCityGap },
-				new Tier { Name = "close by another city", Spots = any, Gap = LeastCityGap }
+				new Tier { Name = "close by another city", Spots = any, Gap = CitySize.RunGap(search.Size, largest) }
 			});
 		}
 
@@ -327,14 +354,15 @@ namespace VikingVillages
 		/// <param name="tiers">The steps of spots to pick from, the best first (see TiersOf)</param>
 		/// <param name="existing">Where the cities the world has stand, seen from above</param>
 		/// <param name="why">What's said of each spot picked, added to in order</param>
+		/// <param name="size">How far the new cities may reach</param>
 		/// <returns>The new spots, as many as the world needs to have CityCount cities, or as many as it has room for</returns>
-		internal static List<Vector2> PickCities(List<Tier> tiers, List<Vector2> existing, List<string> why)
+		internal static List<Vector2> PickCities(List<Tier> tiers, List<Vector2> existing, List<string> why, CitySize size)
 		{
 			List<Vector2> taken = new List<Vector2>(existing);
 			List<System.Predicate<Vector2>> rules = new List<System.Predicate<Vector2>>
 			{
-				(Vector2 spot) => AwayFromLocations(At(spot)) && ZonesFit(At(spot), true),
-				(Vector2 spot) => AwayFromLocations(At(spot)) && NothingBuilt(At(spot))
+				(Vector2 spot) => AwayFromLocations(At(spot), size.SiteRadius) && ZonesFit(At(spot), true, size.Site),
+				(Vector2 spot) => AwayFromLocations(At(spot), size.SiteRadius) && NothingBuilt(At(spot), size.SiteRadius)
 			};
 			PickInTiers(tiers, taken, rules, CityCount, why);
 			return(taken.GetRange(existing.Count, taken.Count - existing.Count));
@@ -433,64 +461,10 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// The points the ground under a spot's walls and moat is read at, from the spot - the middle and the corners
-		/// first, so most spots are turned down after a few looks, then every SampleStep out to PlainsReach
-		/// </summary>
-		private static readonly List<Vector2> SamplePoints = MakeSamplePoints();
-
-		/// <summary>
-		/// The points the ground around a spot's walls is read at, from the spot - every SampleStep past WalledReach out
-		/// to BankReach
-		/// </summary>
-		private static readonly List<Vector2> BankPoints = MakeBankPoints();
-
-		/// <summary>
-		/// Lists the points the ground under a spot's walls and moat is read at (see SamplePoints)
-		/// </summary>
-		/// <returns>The points, from the spot</returns>
-		private static List<Vector2> MakeSamplePoints()
-		{
-			List<Vector2> points = new List<Vector2>();
-			points.Add(Vector2.zero);
-			foreach (Vector2 corner in new[] { new Vector2(1f, 1f), new Vector2(-1f, 1f), new Vector2(1f, -1f), new Vector2(-1f, -1f) })
-			{
-				points.Add(corner * PlainsReach);
-			}
-			for (float x = -PlainsReach; x <= PlainsReach; x += SampleStep)
-			{
-				for (float z = -PlainsReach; z <= PlainsReach; z += SampleStep)
-				{
-					points.Add(new Vector2(x, z));
-				}
-			}
-			return(points);
-		}
-
-		/// <summary>
-		/// Lists the points the ground around a spot's walls is read at (see BankPoints)
-		/// </summary>
-		/// <returns>The points, from the spot</returns>
-		private static List<Vector2> MakeBankPoints()
-		{
-			List<Vector2> points = new List<Vector2>();
-			for (float x = -BankReach; x <= BankReach + 0.001f; x += SampleStep)
-			{
-				for (float z = -BankReach; z <= BankReach + 0.001f; z += SampleStep)
-				{
-					if (Mathf.Max(Mathf.Abs(x), Mathf.Abs(z)) > WalledReach)
-					{
-						points.Add(new Vector2(x, z));
-					}
-				}
-			}
-			return(points);
-		}
-
-		/// <summary>
 		/// Measures the ground across a city's spot - the one check of it, for picking the world's cities, the scan and
 		/// spawning one. Its middle has to be Plains, and at least FarmSidesNeeded of its sides need Plains above the
-		/// water past them for a farm (see CityGateSides.FarmGround), or it's turned down. All of its ground out to
-		/// PlainsReach, under its walls and moat, should be Plains at least AboveWater over the water, with every corner of
+		/// water past them for a farm (see CityGateSides.FarmGround), or it's turned down. All of its ground under its
+		/// walls and moat (see CitySize.Plains) should be Plains at least AboveWater over the water, with every corner of
 		/// the zones under it Plains too - ground that isn't is noted as its flaw, the worst found, which a city only goes
 		/// on when the world has nowhere better (see TiersOf). It notes the height its ground would be leveled to, how far
 		/// the ground around its walls stands from that, and how far the ground past each side does, for the limits to be
@@ -502,17 +476,18 @@ namespace VikingVillages
 		/// Plains the ground itself is
 		/// </remarks>
 		/// <param name="spot">Where the city's plaza would stand, seen from above</param>
+		/// <param name="size">How far the city may reach</param>
 		/// <returns>What was found</returns>
-		internal static Survey Measure(Vector2 spot)
+		internal static Survey Measure(Vector2 spot, CitySize size)
 		{
 			WorldGenerator world = WorldGenerator.instance;
 			Survey survey = new Survey { Spot = spot };
 			float water = ZoneSystem.instance.m_waterLevel;
 			// Only a flaw worse than the one noted is kept, so nothing is worked out for the rest, and once the worst is
 			// noted no other point can change what was found
-			for (int i = 0; i < SamplePoints.Count && survey.FlawRank < WaterFlaw; i++)
+			for (int i = 0; i < size.SamplePoints.Count && survey.FlawRank < WaterFlaw; i++)
 			{
-				Vector2 offset = SamplePoints[i];
+				Vector2 offset = size.SamplePoints[i];
 				float x = spot.x + offset.x;
 				float z = spot.y + offset.y;
 				Heightmap.Biome biome = world.GetBiome(x, z);
@@ -537,7 +512,7 @@ namespace VikingVillages
 			if (survey.FlawRank == NoFlaw)
 			{
 				List<Vector2> corners = ScratchCorners();
-				ZoneCorners(spot - Vector2.one * PlainsReach, spot + Vector2.one * PlainsReach, corners);
+				ZoneCorners(spot - Vector2.one * size.Plains, spot + Vector2.one * size.Plains, corners);
 				for (int i = 0; i < corners.Count; i++)
 				{
 					Vector2 corner = corners[i];
@@ -549,11 +524,11 @@ namespace VikingVillages
 					}
 				}
 			}
-			survey.Level = LevelAt(spot);
+			survey.Level = LevelAt(spot, size);
 			survey.Sides = new float[CityLayout.Sides.Length];
 			for (int side = 0; side < survey.Sides.Length; side++)
 			{
-				survey.Sides[side] = CityGateSides.FarmGround(spot, side, survey.Level, water);
+				survey.Sides[side] = CityGateSides.FarmGround(spot, side, survey.Level, water, size);
 			}
 			survey.FarmRise = FarmRiseOf(survey.Sides);
 			if (float.IsPositiveInfinity(survey.FarmRise))
@@ -561,7 +536,7 @@ namespace VikingVillages
 				survey.Failed = "fewer than " + FarmSidesNeeded + " of its sides have Plains above the water past them for a farm";
 				return(survey);
 			}
-			foreach (Vector2 offset in BankPoints)
+			foreach (Vector2 offset in size.BankPoints)
 			{
 				survey.BankRise = Mathf.Max(survey.BankRise, Stands(world.GetHeight(spot.x + offset.x, spot.y + offset.y), survey.Level, water));
 			}
@@ -587,12 +562,13 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Works out about the height a city's ground would be leveled to at a spot - the middle of the world's heights
-		/// inside WalledReach, read every SampleStep, the way the city's own is worked out inside its moat (see
-		/// CityPlan.Level)
+		/// inside the farthest its walls may reach, read every SampleStep, the way the city's own is worked out inside its
+		/// moat (see CityPlan.Level)
 		/// </summary>
 		/// <param name="spot">Where the city's plaza would stand, seen from above</param>
+		/// <param name="size">How far the city may reach</param>
 		/// <returns>The height</returns>
-		internal static float LevelAt(Vector2 spot)
+		internal static float LevelAt(Vector2 spot, CitySize size)
 		{
 			WorldGenerator world = WorldGenerator.instance;
 			if (levelHeights == null)
@@ -601,11 +577,12 @@ namespace VikingVillages
 			}
 			List<float> heights = levelHeights;
 			heights.Clear();
-			for (float x = -WalledReach; x <= WalledReach; x += SampleStep)
+			List<float> steps = size.LevelSteps;
+			for (int x = 0; x < steps.Count; x++)
 			{
-				for (float z = -WalledReach; z <= WalledReach; z += SampleStep)
+				for (int z = 0; z < steps.Count; z++)
 				{
-					heights.Add(world.GetHeight(spot.x + x, spot.y + z));
+					heights.Add(world.GetHeight(spot.x + steps[x], spot.y + steps[z]));
 				}
 			}
 			heights.Sort();
@@ -676,10 +653,11 @@ namespace VikingVillages
 		/// Says what's wrong with the ground at a spot for a city, measured as the world's cities are picked (see Measure)
 		/// </summary>
 		/// <param name="spot">Where the city's plaza would stand</param>
+		/// <param name="size">How far the city may reach</param>
 		/// <returns>What's wrong with it, or null when it fits</returns>
-		internal static string GroundProblem(Vector3 spot)
+		internal static string GroundProblem(Vector3 spot, CitySize size)
 		{
-			return(Problem(Measure(new Vector2(spot.x, spot.z))));
+			return(Problem(Measure(new Vector2(spot.x, spot.z), size)));
 		}
 
 		/// <summary>
@@ -826,18 +804,19 @@ namespace VikingVillages
 		/// </summary>
 		/// <param name="spot">Where the city's plaza would stand</param>
 		/// <param name="ungenerated">True for zones never generated</param>
+		/// <param name="siteReach">How far from its plaza its ground reaches along x and z</param>
 		/// <returns>True when they are</returns>
-		internal static bool ZonesFit(Vector3 spot, bool ungenerated)
+		internal static bool ZonesFit(Vector3 spot, bool ungenerated, float siteReach = SiteReach)
 		{
 			if (!ungenerated)
 			{
 				return(true);
 			}
-			for (float x = -SiteReach; x <= SiteReach + ZoneSystem.c_ZoneSize; x += ZoneSystem.c_ZoneSize)
+			for (float x = -siteReach; x <= siteReach + ZoneSystem.c_ZoneSize; x += ZoneSystem.c_ZoneSize)
 			{
-				for (float z = -SiteReach; z <= SiteReach + ZoneSystem.c_ZoneSize; z += ZoneSystem.c_ZoneSize)
+				for (float z = -siteReach; z <= siteReach + ZoneSystem.c_ZoneSize; z += ZoneSystem.c_ZoneSize)
 				{
-					Vector3 at = spot + new Vector3(Mathf.Min(x, SiteReach), 0f, Mathf.Min(z, SiteReach));
+					Vector3 at = spot + new Vector3(Mathf.Min(x, siteReach), 0f, Mathf.Min(z, siteReach));
 					if (ZoneSystem.instance.IsZoneGenerated(ZoneSystem.GetZone(at)))
 					{
 						return(false);
@@ -863,11 +842,12 @@ namespace VikingVillages
 		/// Says which location a city's ground at a spot would come too near, for the scan (see NearKeptLocation)
 		/// </summary>
 		/// <param name="spot">Where the city's plaza would stand</param>
+		/// <param name="siteRadius">How far from there its ground reaches</param>
 		/// <returns>The location's name, where it stands and how far from the spot, or null when it keeps clear of them
 		/// all</returns>
-		internal static string KeptLocationWords(Vector3 spot)
+		internal static string KeptLocationWords(Vector3 spot, float siteRadius)
 		{
-			if (!NearKeptLocation(spot, out ZoneSystem.LocationInstance near))
+			if (!NearKeptLocation(spot, out ZoneSystem.LocationInstance near, siteRadius))
 			{
 				return(null);
 			}
@@ -945,12 +925,12 @@ namespace VikingVillages
 		/// portal, and no village's generator or anchor
 		/// </summary>
 		/// <param name="spot">Where the city's plaza would stand</param>
+		/// <param name="siteRadius">How far from there its ground reaches</param>
 		/// <returns>True when there's nothing</returns>
-		internal static bool NothingBuilt(Vector3 spot)
+		internal static bool NothingBuilt(Vector3 spot, float siteRadius = SiteRadius)
 		{
 			List<ZDO> zdos = new List<ZDO>();
-			float reach = SiteReach * 1.42f + LocationGap;
-			VillageRespawn.ZdosNear(spot, reach, zdos);
+			VillageRespawn.ZdosNear(spot, siteRadius + LocationGap, zdos);
 			foreach (ZDO zdo in zdos)
 			{
 				int prefab = zdo.GetPrefab();

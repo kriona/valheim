@@ -38,6 +38,12 @@ namespace VikingVillages
 		public static readonly int DesignsKey = "kriona.VikingVillages.cityDesigns".GetStableHashCode();
 
 		/// <summary>
+		/// On the anchor, how far the city may reach past the usual size, in whole meters (see CitySize), unset for a
+		/// city of the usual size
+		/// </summary>
+		public static readonly int RoomKey = "kriona.VikingVillages.cityRoom".GetStableHashCode();
+
+		/// <summary>
 		/// On the anchor, how far building the city has got (see CityBuilder.Stage), and how many of the current stage's
 		/// pieces are built, so a build cut short carries on where it stopped
 		/// </summary>
@@ -171,9 +177,10 @@ namespace VikingVillages
 		/// <param name="city">The kind of city</param>
 		/// <param name="spot">Where the city's plaza stands, on the ground</param>
 		/// <param name="seed">The seed its layout comes from</param>
+		/// <param name="size">How far the city may reach, which its spot was picked for</param>
 		/// <param name="layout">True for a layout's anchor, built without becoming a village</param>
 		/// <returns>The anchor's ZDO, or null when its prefab is missing</returns>
-		public static ZDO Save(CityKind city, Vector3 spot, int seed, bool layout = false)
+		public static ZDO Save(CityKind city, Vector3 spot, int seed, CitySize size, bool layout = false)
 		{
 			GameObject found = ((ZNetScene.instance != null) ? ZNetScene.instance.GetPrefab(layout ? LayoutHash : AnchorHash) : null);
 			if (found == null)
@@ -195,7 +202,8 @@ namespace VikingVillages
 			if (zdo != null)
 			{
 				zdo.Set(SeedKey, seed);
-				zdo.Set(DesignsKey, CityBuilder.Fitting(city, seed, CityDesigns.Pick(city, seed), spot));
+				zdo.Set(DesignsKey, CityBuilder.Fitting(city, seed, CityDesigns.Pick(city, seed), spot, size));
+				size.Note(zdo);
 				zdo.Set(ColorKey, CityColors.PickNew(city, zdo));
 				city.Note(zdo);
 				if (AddedProfessions.All.Professions.Count > 0)

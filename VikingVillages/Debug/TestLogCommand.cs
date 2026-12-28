@@ -101,7 +101,7 @@ namespace VikingVillages
 			Village village = Village.Find(player.transform.position);
 			if (spawn != Spawn.None)
 			{
-				string trouble = ((spawn == Spawn.City) ? CitySpawnTrouble(context, village, player.transform.position, options) : SpawnTrouble(context, village, player.transform.position, options));
+				string trouble = ((spawn == Spawn.City) ? CitySpawnTrouble(context, village, player.transform.position, ref options) : SpawnTrouble(context, village, player.transform.position, options));
 				if (trouble != null)
 				{
 					context.AddString(trouble);
@@ -171,9 +171,10 @@ namespace VikingVillages
 		/// <param name="context">The console</param>
 		/// <param name="village">The village the player is in or near, or null</param>
 		/// <param name="position">Where the player stands</param>
-		/// <param name="options">The city's seed and confirm, as typed, or ""</param>
+		/// <param name="options">The city's seed and confirm, as typed, or "" - given a random seed when it has none, so
+		/// the city spawned is the one checked</param>
 		/// <returns>Why it can't be, or null when it can</returns>
-		private static string CitySpawnTrouble(Terminal context, Village village, UnityEngine.Vector3 position, string options)
+		private static string CitySpawnTrouble(Terminal context, Village village, UnityEngine.Vector3 position, ref string options)
 		{
 			if (!context.IsCheatsEnabled())
 			{
@@ -189,34 +190,49 @@ namespace VikingVillages
 				return("A city can't be built: " + ((designs == null) ? "the game's prefabs aren't loaded" : designs.Missing));
 			}
 			bool confirmed = false;
+			int? seed = null;
 			foreach (string option in options.Split(new[] { ' ' }, System.StringSplitOptions.RemoveEmptyEntries))
 			{
 				if (string.Equals(option, CitySpawnCommand.ConfirmOption, System.StringComparison.OrdinalIgnoreCase))
 				{
 					confirmed = true;
 				}
-				else if (!int.TryParse(option, out int _))
+				else if (int.TryParse(option, out int typed))
+				{
+					seed = typed;
+				}
+				else
 				{
 					return("A city for a run takes only a seed, a whole number, and " + CitySpawnCommand.ConfirmOption);
 				}
 			}
-			string hildir = CitySpawnCommand.NearHildir(position);
+			if (ZoneSystem.instance == null || WorldGenerator.instance == null)
+			{
+				return("Load a world first");
+			}
+			if (seed == null)
+			{
+				seed = UnityEngine.Random.Range(1, int.MaxValue);
+				options = (seed + " " + options).Trim();
+			}
+			UnityEngine.Vector3 spot = position;
+			spot.y = ZoneSystem.instance.GetGroundHeight(spot);
+			CitySize size = CityBuilder.SizeAt(CityKind.Plains, seed.Value, spot);
+			string hildir = CitySpawnCommand.NearHildir(spot, size);
 			if (hildir != null)
 			{
 				return(hildir);
 			}
-			string city = CitySpawnCommand.NearCity(position);
+			string city = CitySpawnCommand.NearCity(spot, size);
 			if (city != null)
 			{
 				return(city);
 			}
-			if (confirmed || ZoneSystem.instance == null || WorldGenerator.instance == null)
+			if (confirmed)
 			{
 				return(null);
 			}
-			UnityEngine.Vector3 spot = position;
-			spot.y = ZoneSystem.instance.GetGroundHeight(spot);
-			string problem = CitySites.GroundProblem(spot);
+			string problem = CitySites.GroundProblem(spot, size);
 			return((problem != null) ? "A city wouldn't go here: " + problem + ". Add " + CitySpawnCommand.ConfirmOption + " to build it anyway" : null);
 		}
 	}
