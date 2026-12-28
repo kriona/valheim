@@ -52,7 +52,8 @@ namespace FlightOfTheValkyrie
 	}
 
 	/// <summary>
-	/// Has a valkyrie catch a rider who gets off her in the air over a dangerous fall (see ValkyrieCatch)
+	/// Has a valkyrie catch a rider who gets off her in the air over a dangerous fall (see ValkyrieCatch), once other mods
+	/// are told they're off her (see ValkyrieApi.Dismounted)
 	/// </summary>
 	[HarmonyPatch(typeof(Sadle), nameof(Sadle.OnUseStop))]
 	internal static class ValkyrieCatchPatch
@@ -64,6 +65,10 @@ namespace FlightOfTheValkyrie
 		/// <param name="player">The rider getting off</param>
 		private static void Postfix(Sadle __instance, Player player)
 		{
+			if (__instance.m_character != null && __instance.m_character.GetComponent<ValkyrieFlight>() != null)
+			{
+				ValkyrieApi.OnDismounted(__instance.m_character, player);
+			}
 			ValkyrieCatch.AfterDismount(__instance, player);
 		}
 	}

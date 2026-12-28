@@ -34,6 +34,11 @@ namespace FlightOfTheValkyrie
 		private bool wasOwner;
 
 		/// <summary>
+		/// Whether she flew when other mods were last told (see ValkyrieApi.TookOff), or null before she's first looked at
+		/// </summary>
+		private bool? toldFlying;
+
+		/// <summary>
 		/// Whether her rider holds jump and crouch, and when that was last read
 		/// </summary>
 		private bool climbHeld;
@@ -795,7 +800,8 @@ namespace FlightOfTheValkyrie
 
 		/// <summary>
 		/// On the client that owns her, carries on flying or not as her ZDO says once she becomes this client's, and keeps
-		/// her ZDO up to date with it after
+		/// her ZDO up to date with it after - and on every client, tells other mods as she takes off and lands (see
+		/// ValkyrieApi.TookOff), but not which she was doing as she loaded
 		/// </summary>
 		private void FixedUpdate()
 		{
@@ -812,6 +818,13 @@ namespace FlightOfTheValkyrie
 			if (owner && IsFlying() != character.m_flying)
 			{
 				nview.GetZDO().Set(FlyingKey, character.m_flying);
+			}
+			bool flying = IsFlying();
+			bool changed = toldFlying.HasValue && toldFlying.Value != flying;
+			toldFlying = flying;
+			if (changed)
+			{
+				ValkyrieApi.OnFlying(character, flying);
 			}
 		}
 

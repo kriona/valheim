@@ -380,6 +380,22 @@ namespace FlightOfTheValkyrie
 			{
 				flight.TakeOff();
 			}
+			Character enemy = FindCharacter(grabbed);
+			if (enemy != null)
+			{
+				ValkyrieApi.OnGrabbed(body, enemy);
+			}
+		}
+
+		/// <summary>
+		/// Finds a loaded creature or player
+		/// </summary>
+		/// <param name="id">Its ZDO</param>
+		/// <returns>The creature or player, or null when it isn't loaded</returns>
+		private static Character FindCharacter(ZDOID id)
+		{
+			GameObject found = ZNetScene.instance.FindInstance(id);
+			return(((found != null) ? found.GetComponent<Character>() : null));
 		}
 
 		/// <summary>
@@ -398,6 +414,7 @@ namespace FlightOfTheValkyrie
 				dropped = carried;
 				droppedAt = Time.time;
 				carried = ZDOID.None;
+				ValkyrieApi.OnDropped(body, FindCharacter(dropped));
 				return;
 			}
 			body.SetMoveDir(transform.forward * 0.001f + Vector3.up);

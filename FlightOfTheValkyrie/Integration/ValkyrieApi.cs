@@ -1,3 +1,4 @@
+using System;
 using UnityEngine;
 
 namespace FlightOfTheValkyrie
@@ -69,6 +70,128 @@ namespace FlightOfTheValkyrie
 					Plugin.Log.LogWarning("Couldn't add a valkyrie's name - " + problem);
 				}
 			}
+		}
+
+		/// <summary>
+		/// A valkyrie was befriended, with the nearest player within 30 meters, or null when there's none. Raised only for
+		/// the player whose game runs her
+		/// </summary>
+		public static event Action<Character, Player> Befriended;
+
+		/// <summary>
+		/// A player got on a valkyrie. Raised only for that player
+		/// </summary>
+		public static event Action<Character, Player> Mounted;
+
+		/// <summary>
+		/// A player got off a valkyrie, in the air or on the ground. Raised only for that player, and not when she dies
+		/// under them
+		/// </summary>
+		public static event Action<Character, Player> Dismounted;
+
+		/// <summary>
+		/// A valkyrie caught a player who got off her in the air, right after Dismounted. Raised only for that player
+		/// </summary>
+		public static event Action<Character, Player> CaughtRider;
+
+		/// <summary>
+		/// A valkyrie took off. Raised for every player near her
+		/// </summary>
+		public static event Action<Character> TookOff;
+
+		/// <summary>
+		/// A valkyrie landed. Raised for every player near her
+		/// </summary>
+		public static event Action<Character> Landed;
+
+		/// <summary>
+		/// A valkyrie grabbed an enemy, which can be a player. Raised only for the player whose game runs her
+		/// </summary>
+		public static event Action<Character, Character> Grabbed;
+
+		/// <summary>
+		/// A valkyrie dropped the enemy she grabbed, which is null when it's gone by then. Raised only for the player
+		/// whose game runs her
+		/// </summary>
+		public static event Action<Character, Character> Dropped;
+
+		/// <summary>
+		/// Raises Befriended
+		/// </summary>
+		/// <param name="valkyrie">The valkyrie</param>
+		/// <param name="player">The nearest player, or null</param>
+		internal static void OnBefriended(Character valkyrie, Player player)
+		{
+			ModHandlers.Call(Befriended, (Action<Character, Player> handler) => handler(valkyrie, player), Failed);
+		}
+
+		/// <summary>
+		/// Raises Mounted
+		/// </summary>
+		/// <param name="valkyrie">The valkyrie</param>
+		/// <param name="player">Her rider</param>
+		internal static void OnMounted(Character valkyrie, Player player)
+		{
+			ModHandlers.Call(Mounted, (Action<Character, Player> handler) => handler(valkyrie, player), Failed);
+		}
+
+		/// <summary>
+		/// Raises Dismounted
+		/// </summary>
+		/// <param name="valkyrie">The valkyrie</param>
+		/// <param name="player">Who rode her</param>
+		internal static void OnDismounted(Character valkyrie, Player player)
+		{
+			ModHandlers.Call(Dismounted, (Action<Character, Player> handler) => handler(valkyrie, player), Failed);
+		}
+
+		/// <summary>
+		/// Raises CaughtRider
+		/// </summary>
+		/// <param name="valkyrie">The valkyrie</param>
+		/// <param name="player">Who she caught</param>
+		internal static void OnCaughtRider(Character valkyrie, Player player)
+		{
+			ModHandlers.Call(CaughtRider, (Action<Character, Player> handler) => handler(valkyrie, player), Failed);
+		}
+
+		/// <summary>
+		/// Raises TookOff or Landed
+		/// </summary>
+		/// <param name="valkyrie">The valkyrie</param>
+		/// <param name="flying">Whether she's in the air now</param>
+		internal static void OnFlying(Character valkyrie, bool flying)
+		{
+			ModHandlers.Call((flying ? TookOff : Landed), (Action<Character> handler) => handler(valkyrie), Failed);
+		}
+
+		/// <summary>
+		/// Raises Grabbed
+		/// </summary>
+		/// <param name="valkyrie">The valkyrie</param>
+		/// <param name="enemy">What she grabbed</param>
+		internal static void OnGrabbed(Character valkyrie, Character enemy)
+		{
+			ModHandlers.Call(Grabbed, (Action<Character, Character> handler) => handler(valkyrie, enemy), Failed);
+		}
+
+		/// <summary>
+		/// Raises Dropped
+		/// </summary>
+		/// <param name="valkyrie">The valkyrie</param>
+		/// <param name="enemy">What she dropped, or null when it's gone</param>
+		internal static void OnDropped(Character valkyrie, Character enemy)
+		{
+			ModHandlers.Call(Dropped, (Action<Character, Character> handler) => handler(valkyrie, enemy), Failed);
+		}
+
+		/// <summary>
+		/// Logs an exception from another mod's code, whose stack trace names the mod
+		/// </summary>
+		/// <param name="e">The exception</param>
+		private static void Failed(Exception e)
+		{
+			Plugin.Log.LogError("A mod using ValkyrieApi failed - " + e);
 		}
 	}
 }

@@ -81,6 +81,8 @@ namespace FlightOfTheValkyrie
 			}
 			player.StopDoodadControl();
 			SetDown(player);
+			// The patch that tells other mods so is off by now (see ValkyrieCatchPatch)
+			ValkyrieApi.OnDismounted(saddle.m_character, player);
 		}
 
 		/// <summary>

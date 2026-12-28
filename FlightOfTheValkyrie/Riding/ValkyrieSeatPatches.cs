@@ -33,6 +33,27 @@ namespace FlightOfTheValkyrie
 	}
 
 	/// <summary>
+	/// Tells other mods when the local player gets on a valkyrie (see ValkyrieApi.Mounted)
+	/// </summary>
+	[HarmonyPatch(typeof(Sadle), nameof(Sadle.RPC_RequestRespons))]
+	internal static class ValkyrieMountedPatch
+	{
+		/// <summary>
+		/// Raises the event once the player's on her
+		/// </summary>
+		/// <param name="__instance">The saddle</param>
+		/// <param name="granted">Whether the player got on</param>
+		private static void Postfix(Sadle __instance, bool granted)
+		{
+			Player player = Player.m_localPlayer;
+			if (granted && player != null && __instance.m_character != null && __instance.m_character.GetComponent<ValkyrieFlight>() != null)
+			{
+				ValkyrieApi.OnMounted(__instance.m_character, player);
+			}
+		}
+	}
+
+	/// <summary>
 	/// Shows a valkyrie's seat as the prompts to ride her, open her inventory and journey to Valhalla with the one from
 	/// the end of the game, by her name as the local player knows her and whether she's hungry, and nothing while she
 	/// can't be ridden by them - but in debug mode, the prompt to open her inventory, and the prompt to ride a befriended

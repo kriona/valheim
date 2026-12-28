@@ -406,6 +406,7 @@ namespace FlightOfTheValkyrie
 			if (ValkyrieCarried.Catch(player, valkyrie.GetZDOID(), target))
 			{
 				ValkyrieSpeech.SayFirst(valkyrie, ValkyrieLines.Say(ValkyrieLine.Catch, Random.value), ValkyrieSpeech.CallTime, ValkyrieSpeech.CallCull);
+				ValkyrieApi.OnCaughtRider(valkyrie, player);
 			}
 		}
 

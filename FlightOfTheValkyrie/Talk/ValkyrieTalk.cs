@@ -159,13 +159,13 @@ namespace FlightOfTheValkyrie
 			tameable.m_monsterAI.MakeTame();
 			tameable.m_tamedEffect.Create(transform.position, transform.rotation);
 			Player closest = Player.GetClosestPlayer(transform.position, 30f);
-			if (closest == null)
+			if (closest != null)
 			{
-				return;
+				Meet(closest.GetPlayerID());
+				string name = Name();
+				closest.Message(MessageHud.MessageType.Center, ((name.Length > 0) ? name : ValkyriePrefab.DisplayName) + " has been befriended");
 			}
-			Meet(closest.GetPlayerID());
-			string name = Name();
-			closest.Message(MessageHud.MessageType.Center, ((name.Length > 0) ? name : ValkyriePrefab.DisplayName) + " has been befriended");
+			ValkyrieApi.OnBefriended(character, closest);
 		}
 
 		/// <summary>
