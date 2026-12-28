@@ -59,7 +59,7 @@ namespace VikingVillages
 		/// for from and stand at least, and how long until another look when there's none, in seconds
 		/// </summary>
 		private const float DeckFarthest = 40f;
-		private const float DeckHighest = 3.5f;
+		private const float DeckHighest = HarborDeck.DeckAbove + 1.5f;
 		private const float DeckLowest = 0.3f;
 		private const float LookInterval = 2f;
 

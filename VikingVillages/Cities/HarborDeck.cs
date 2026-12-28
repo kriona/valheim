@@ -35,6 +35,11 @@ namespace VikingVillages
 		internal const string SignPrefab = "sign";
 
 		/// <summary>
+		/// How high over the water a harbor's decks' tops stand, in meters
+		/// </summary>
+		internal const float DeckAbove = 4f;
+
+		/// <summary>
 		/// What the signs of a Valkyrie Roost read, in any case - in the middle of each perch, and where a valkyrie lands
 		/// for her rider
 		/// </summary>

@@ -9,7 +9,7 @@ namespace VikingVillages.Tests
 	public class HarborSiteTests
 	{
 		private const float Water = 30f;
-		private const float Deck = 32f;
+		private const float Deck = Water + HarborDeck.DeckAbove;
 
 		/// <summary>
 		/// Lays out the Gate joined to the Roost
@@ -57,7 +57,7 @@ namespace VikingVillages.Tests
 				Assert.True(part.Position.z > layout.Shore || Beach(spot, sea) < Water);
 			}
 			Assert.Null(layout.CarryStairsOn((Vector3 spot) => Beach(origin + turn * spot, sea) - origin.y, out List<VillageBlueprints.Part> added));
-			Assert.InRange(added.Count, 0, 6);
+			Assert.All(added.FindAll((VillageBlueprints.Part part) => !HarborTryLayout.IsPillar(part)), (VillageBlueprints.Part stair) => Assert.InRange(origin.y + stair.Position.y, Water - 0.1f, Deck));
 			foreach (HarborStairs stair in HarborStairs.Find(layout.Parts))
 			{
 				Vector3 foot = origin + turn * stair.Next;

@@ -32,10 +32,8 @@ namespace VikingVillages
 		private static readonly int TriedKey = "kriona.VikingVillages.tryHarbor".GetStableHashCode();
 
 		/// <summary>
-		/// How high over the water the decks' tops stand, how far in front of the player the buildings start, and how far
-		/// from the player clear reaches, in meters
+		/// How far in front of the player the buildings start, and how far from the player clear reaches, in meters
 		/// </summary>
-		private const float DeckAbove = 2f;
 		private const float Ahead = 10f;
 		private const float ClearReach = 150f;
 
@@ -141,12 +139,12 @@ namespace VikingVillages
 					taken.Add(piece.transform.position);
 				}
 			}
-			bool shore = HarborSite.OnShore(layout, Ground, taken, player.transform.position, facing, water, water + DeckAbove, out Vector3 origin, out Quaternion turn);
+			bool shore = HarborSite.OnShore(layout, Ground, taken, player.transform.position, facing, water, water + HarborDeck.DeckAbove, out Vector3 origin, out Quaternion turn);
 			if (!shore)
 			{
 				turn = Quaternion.LookRotation(-facing);
 				origin = player.transform.position + facing * (Ahead + layout.Max.z) - turn * Vector3.right * ((layout.Min.x + layout.Max.x) / 2f);
-				origin.y = water + DeckAbove;
+				origin.y = water + HarborDeck.DeckAbove;
 			}
 			string problem = BuiltProblem(origin, turn, layout.Min, layout.Max) ?? GroundProblem(origin, turn, layout.Min, layout.WaterMax, water, "The buildings need");
 			if (problem == null && layout.Shore < layout.Max.z)
@@ -224,7 +222,7 @@ namespace VikingVillages
 			}
 			Vector3 size = layout.Max - layout.Min;
 			CalmWater.Add(origin + turn * ((layout.Min + layout.Max) / 2f), turn * Vector3.right, new Vector2(size.x / 2f + BoatRoom, size.z / 2f + BoatRoom));
-			string message = "Built " + (alone ?? "the test harbor") + " at " + Coords.Of(origin) + " from " + built + " pieces, its decks " + DeckAbove.ToString("F0") + " meters over the water, the waves around it kept to " + (CalmWater.WaveShare * 100f).ToString("F0") + "% and the seabed raised up to " + raised.ToString("F1") + " meters under its pillars" + ((stairs > 0) ? ", with " + stairs + " more stairs down into the ground" : "") + boats + ((hasStairs && !shore) ? ". Its stairs don't come down on land, since it fits on no shore within " + HarborSite.Reach.ToString("F0") + " meters of you" : "");
+			string message = "Built " + (alone ?? "the test harbor") + " at " + Coords.Of(origin) + " from " + built + " pieces, its decks " + HarborDeck.DeckAbove.ToString("F0") + " meters over the water, the waves around it kept to " + (CalmWater.WaveShare * 100f).ToString("F0") + "% and the seabed raised up to " + raised.ToString("F1") + " meters under its pillars" + ((stairs > 0) ? ", with " + stairs + " more stairs down into the ground" : "") + boats + ((hasStairs && !shore) ? ". Its stairs don't come down on land, since it fits on no shore within " + HarborSite.Reach.ToString("F0") + " meters of you" : "");
 			if (missing.Count > 0)
 			{
 				List<string> left = new List<string>();
