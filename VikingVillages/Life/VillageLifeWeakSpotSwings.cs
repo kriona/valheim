@@ -23,8 +23,9 @@ namespace VikingVillages
 		private static readonly List<GameObject> swingMet = new List<GameObject>();
 
 		/// <summary>
-		/// Turns the viking's swing so it lands on its enemy's weak spot, when the weapon hurts the spot more than the part
-		/// the swing would land on, and turned that way it hits as many enemies
+		/// Turns the viking's swing at its enemy, or at the dummy it trains on, so it lands on a weak spot (see
+		/// AimAtWeakSpot) and, unless it fights for its life (see FightsForLife), off a city's trees and bushes (see
+		/// TurnFromTrees)
 		/// </summary>
 		/// <param name="attack">The swing</param>
 		/// <param name="origin">Where the swing starts from, before its height and offset</param>
@@ -32,17 +33,37 @@ namespace VikingVillages
 		public void AimSwing(Attack attack, Transform origin, ref Vector3 direction)
 		{
 			Character target = ((ai != null) ? ai.m_targetCreature : null);
-			if (target == null || target.IsDead() || !HasWeakSpots(target) || origin == null || attack.m_weapon == null || attack.m_weapon.m_shared.m_tamedOnly)
+			if (target == null)
+			{
+				target = SparringPartner();
+			}
+			if (target == null || target.IsDead() || origin == null || attack.m_weapon == null || attack.m_weapon.m_shared.m_tamedOnly || !Sweeps(attack))
 			{
 				return;
 			}
-			if (attack.m_attackType != Attack.AttackType.Horizontal && attack.m_attackType != Attack.AttackType.Vertical)
+			Vector3 start = origin.position + Vector3.up * attack.m_attackHeight + transform.right * attack.m_attackOffset;
+			if (HasWeakSpots(target))
 			{
-				return;
+				AimAtWeakSpot(attack, start, target, ref direction);
 			}
+			if (!FightsForLife(target) && CityTrees.Minds(attack.m_weapon, transform.position))
+			{
+				TurnFromTrees(attack, attack.m_weapon, start, target, ref direction);
+			}
+		}
+
+		/// <summary>
+		/// Turns the viking's swing so it lands on its enemy's weak spot, when the weapon hurts the spot more than the part
+		/// the swing would land on, and turned that way it hits as many enemies
+		/// </summary>
+		/// <param name="attack">The swing</param>
+		/// <param name="start">Where it starts from</param>
+		/// <param name="target">The enemy</param>
+		/// <param name="direction">The way it swings, changed here</param>
+		private void AimAtWeakSpot(Attack attack, Vector3 start, Character target, ref Vector3 direction)
+		{
 			HitData.DamageTypes damage = attack.m_weapon.GetDamage();
 			float bodyDamage = VikingCore.DamageThrough(damage, target.GetDamageModifiers());
-			Vector3 start = origin.position + Vector3.up * attack.m_attackHeight + transform.right * attack.m_attackOffset;
 			WeakSpot best = null;
 			float bestDamage = bodyDamage;
 			foreach (WeakSpot spot in target.m_weakSpots)
@@ -225,7 +246,7 @@ namespace VikingVillages
 				return(false);
 			}
 			character = met.GetComponent<Character>();
-			return(character == null || (BaseAI.IsEnemy(humanoid, character) && !(attack.m_weapon.m_shared.m_dodgeable && character.IsDodgeInvincible())));
+			return(character == null || (BaseAI.IsEnemy(humanoid, character) && !(attack.m_weapon != null && attack.m_weapon.m_shared.m_dodgeable && character.IsDodgeInvincible())));
 		}
 	}
 }

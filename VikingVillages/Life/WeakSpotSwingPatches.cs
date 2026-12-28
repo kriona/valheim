@@ -5,7 +5,8 @@ using UnityEngine;
 namespace VikingVillages
 {
 	/// <summary>
-	/// Has a viking land its swing on its enemy's weak spot when it can reach it (see VillageLife.AimSwing)
+	/// Has a viking land its swing on its enemy's weak spot when it can reach it, and off a city's trees and
+	/// bushes (see VillageLife.AimSwing)
 	/// </summary>
 	[HarmonyPatch(typeof(Attack), nameof(Attack.GetMeleeAttackDir))]
 	internal static class WeakSpotSwingPatch

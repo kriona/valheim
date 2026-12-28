@@ -2814,6 +2814,12 @@ namespace VikingVillages
 				{
 					return(true);
 				}
+				bool sparing = (!hangsBack && !fromWalls && UpdateTreeStep(dt, ai.m_targetCreature));
+				partStart = PerfLog.Next(PerfLog.BeforeGroup, "fight: around to spare a tree", partStart);
+				if (sparing)
+				{
+					return(true);
+				}
 				bool shooting = (fromWalls ? UpdateWallShot(dt, ai.m_targetCreature) : UpdateShotLine(dt, ai.m_targetCreature));
 				PerfLog.End(PerfLog.BeforeGroup, "fight: shot line", partStart);
 				return(shooting);

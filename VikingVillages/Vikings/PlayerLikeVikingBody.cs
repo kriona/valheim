@@ -143,6 +143,17 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Holds back a spin that would cut a city's trees or bushes (see VillageLife.SpinCuts)
+		/// </summary>
+		/// <param name="target">The enemy it attacks</param>
+		/// <returns>True when it does</returns>
+		protected override bool SparesTrees(Character target)
+		{
+			VillageLife own = Life();
+			return(own != null && own.SpinCuts(target));
+		}
+
+		/// <summary>
 		/// Gets the stamina the viking's food gives it, on top of a player's base stamina
 		/// </summary>
 		/// <returns>The stamina</returns>

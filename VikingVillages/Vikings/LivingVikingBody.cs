@@ -786,6 +786,17 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Checks whether the viking makes a normal blow in place of its weapon's power attack to spare the trees and
+		/// bushes around it
+		/// </summary>
+		/// <param name="target">The enemy it attacks</param>
+		/// <returns>True when it does</returns>
+		protected virtual bool SparesTrees(Character target)
+		{
+			return(false);
+		}
+
+		/// <summary>
 		/// Checks whether the attack the viking has started still waits for its animation to begin, like a swing held up
 		/// while its shield goes down (see SwingRules.AwaitsAnimation)
 		/// </summary>
@@ -797,8 +808,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Makes the viking's blow at an enemy its weapon's power attack when that's a smart move (see
-		/// VikingPowerAttacks.Uses), and otherwise the blow it was asked for - neither while the last attack it started
-		/// still waits for its animation (see AwaitsSwing)
+		/// VikingPowerAttacks.Uses) and it doesn't hold it back (see SparesTrees), and otherwise the blow it was asked for -
+		/// neither while the last attack it started still waits for its animation (see AwaitsSwing)
 		/// </summary>
 		/// <param name="target">What it attacks, or null</param>
 		/// <param name="secondaryAttack">Whether it's the weapon's secondary attack</param>
@@ -809,7 +820,7 @@ namespace VikingVillages
 			{
 				return(false);
 			}
-			if (!secondaryAttack && MayPowerAttack() && PowerAttacks.Uses(target) && Strike(target, true))
+			if (!secondaryAttack && MayPowerAttack() && PowerAttacks.Uses(target) && !SparesTrees(target) && Strike(target, true))
 			{
 				PowerAttacks.Made(target);
 				return(true);

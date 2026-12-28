@@ -46,23 +46,24 @@ namespace VikingVillages.Tests
 		[InlineData((int)CastHarm.Worn, false, true, true)]
 		public void MagesTakeTheirKnifeOnlyWithNoShotToTake(int harm, bool clear, bool close, bool expected)
 		{
-			Assert.Equal(expected, CastRules.TakesKnife((CastHarm)harm, clear, close));
+			Assert.Equal(expected, CastRules.TakesKnife((CastHarm)harm, clear, close, false));
 		}
 
 		/// <summary>
-		/// Checks which skills make a hit a spell's, since a mage's spells damage building pieces and its knife doesn't
+		/// Checks that a mage fighting for its life casts whatever that does to the pieces, and takes its knife only when
+		/// an enemy it has no clear shot at is up close
 		/// </summary>
-		/// <param name="skill">The hit's skill</param>
-		/// <param name="expected">Whether it's a spell's</param>
+		/// <param name="harm">What the cast would do to the pieces, as a CastHarm</param>
 		[Theory]
-		[InlineData(Skills.SkillType.ElementalMagic, true)]
-		[InlineData(Skills.SkillType.BloodMagic, true)]
-		[InlineData(Skills.SkillType.Knives, false)]
-		[InlineData(Skills.SkillType.Bows, false)]
-		[InlineData(Skills.SkillType.None, false)]
-		public void OnlyStaffSkillsAreMagic(Skills.SkillType skill, bool expected)
+		[InlineData((int)CastHarm.None)]
+		[InlineData((int)CastHarm.Sound)]
+		[InlineData((int)CastHarm.Worn)]
+		public void MagesNearDeathCastOverAnyPiece(int harm)
 		{
-			Assert.Equal(expected, CastRules.IsMagic(skill));
+			Assert.True(CastRules.MayCast((CastHarm)harm, true));
+			Assert.False(CastRules.TakesKnife((CastHarm)harm, true, true, true));
+			Assert.False(CastRules.TakesKnife((CastHarm)harm, false, false, true));
+			Assert.True(CastRules.TakesKnife((CastHarm)harm, false, true, true));
 		}
 
 		/// <summary>

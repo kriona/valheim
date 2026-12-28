@@ -3,9 +3,8 @@ using HarmonyLib;
 namespace VikingVillages
 {
 	/// <summary>
-	/// Leaves a village's pieces whole when a living viking or a farm's livestock hits them (see
-	/// VillagePieceHits.SparesPiece), all but a mage's spells - stopped where the hit is sent, on the client the swing,
-	/// throw, arrow, bite or trample comes from
+	/// Leaves a village's pieces whole when a farm's livestock hits them (see VillagePieceHits.SparesPiece) - stopped
+	/// where the hit is sent, on the client the bite or trample comes from
 	/// </summary>
 	[HarmonyPatch(typeof(WearNTear), nameof(WearNTear.Damage))]
 	public static class VillagePieceHitPatch

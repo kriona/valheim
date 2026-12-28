@@ -129,7 +129,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Finds the weak spot of an enemy the archer aims at rather than its middle, the one its arrows hurt most at. A
-		/// mage leaves out any where its cast would do worse to the village's pieces than one at the middle
+		/// mage leaves out any where its cast would do worse to the village's pieces than one at the middle, unless it
+		/// fights for its life (see FightsForLife)
 		/// </summary>
 		/// <remarks>
 		/// Called right after the shot at the middle is tried, it finds what that would do to the pieces in castHarm, and
@@ -154,6 +155,7 @@ namespace VikingVillages
 			bool found = false;
 			float best = middleDamage;
 			CastHarm harm = castHarm;
+			bool forLife = FightsForLife(target);
 			float bodyDamage = VikingCore.DamageThrough(setup.Damage, target.GetDamageModifiers());
 			foreach (WeakSpot spot in target.m_weakSpots)
 			{
@@ -163,7 +165,7 @@ namespace VikingVillages
 				}
 				Vector3 way = WeakSpotWay(start, spot, setup, lead);
 				float spotChance = TryArrows(start, way, setup, target, lead, false, out float damage, out WeakSpot straightOn);
-				if (castHarm <= harm && ShotRules.AimsAtWeakSpot(straightOn == spot, spotChance, damage, best))
+				if ((forLife || castHarm <= harm) && ShotRules.AimsAtWeakSpot(straightOn == spot, spotChance, damage, best))
 				{
 					found = true;
 					best = damage;

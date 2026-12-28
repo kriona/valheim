@@ -1,8 +1,8 @@
 namespace VikingVillages.Tests
 {
 	/// <summary>
-	/// Tests which of the things the game breaks as a Destructible count as the trees and bushes the Vikings leave
-	/// standing inside a city's walls
+	/// Tests which of the things the game breaks as a Destructible count as the trees and bushes valkyries leave standing
+	/// inside a city's walls
 	/// </summary>
 	public class CityTreesTests
 	{

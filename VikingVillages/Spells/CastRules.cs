@@ -33,16 +33,6 @@ namespace VikingVillages
 		public const float WornShare = 0.5f;
 
 		/// <summary>
-		/// Checks whether a hit's skill is one of the two a staff's spells use
-		/// </summary>
-		/// <param name="skill">The skill</param>
-		/// <returns>True when it is</returns>
-		internal static bool IsMagic(Skills.SkillType skill)
-		{
-			return(skill == Skills.SkillType.ElementalMagic || skill == Skills.SkillType.BloodMagic);
-		}
-
-		/// <summary>
 		/// Adds a piece a cast would hit to what the cast would do
 		/// </summary>
 		/// <param name="harm">What it would do to the pieces before this one</param>
@@ -58,13 +48,14 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Checks whether a mage may cast - whenever the cast hits no worn piece
+		/// Checks whether a mage may cast - whenever the cast hits no worn piece, or its life depends on it
 		/// </summary>
 		/// <param name="harm">What the cast would do to the village's pieces</param>
+		/// <param name="forLife">Whether it's near death and the cast hits an enemy after it</param>
 		/// <returns>True when it may</returns>
-		internal static bool MayCast(CastHarm harm)
+		internal static bool MayCast(CastHarm harm, bool forLife)
 		{
-			return(harm != CastHarm.Worn);
+			return(forLife || harm != CastHarm.Worn);
 		}
 
 		/// <summary>
@@ -74,10 +65,11 @@ namespace VikingVillages
 		/// <param name="harm">What the cast would do to the village's pieces</param>
 		/// <param name="clear">Whether enough of its shots would hit the enemy</param>
 		/// <param name="close">Whether the enemy is close enough to fight hand to hand</param>
+		/// <param name="forLife">Whether it's near death and the enemy is after it</param>
 		/// <returns>True when it does</returns>
-		internal static bool TakesKnife(CastHarm harm, bool clear, bool close)
+		internal static bool TakesKnife(CastHarm harm, bool clear, bool close, bool forLife)
 		{
-			return(!MayCast(harm) || (!clear && close));
+			return(!MayCast(harm, forLife) || (!clear && close));
 		}
 	}
 }

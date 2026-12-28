@@ -1023,9 +1023,9 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Writes to the log, in test or debug mode, a hit taking health from one of a village's noted pieces by a
-		/// monster, a player, a mage's spell or anything else but the hits of a living viking or a farm's livestock that
-		/// leave a village's pieces whole (see VillagePieceHits) - who hit it and what it was after, the piece, the damage
-		/// and the health before and after - counting it by the piece's prefab and by who hit it
+		/// monster, a player, a viking or anything else but a farm's livestock, whose hits leave a village's pieces whole
+		/// (see VillagePieceHits) - who hit it and what it was after, the piece, the damage and the health before and
+		/// after - counting it by the piece's prefab and by who hit it
 		/// </summary>
 		/// <param name="wear">The piece hit</param>
 		/// <param name="hit">The hit</param>
@@ -1033,7 +1033,7 @@ namespace VikingVillages
 		public static void ReportHit(WearNTear wear, HitData hit, float before)
 		{
 			Character attacker = ((hit != null) ? hit.GetAttacker() : null);
-			if (!(TestLog.On || Player.m_debugMode) || wear == null || attacker == null || (VikingCore.IsLivingViking(attacker) && !VillagePieceHits.CastByMage(attacker, hit)))
+			if (!(TestLog.On || Player.m_debugMode) || wear == null || attacker == null)
 			{
 				return;
 			}

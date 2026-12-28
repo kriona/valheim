@@ -23,7 +23,8 @@ namespace VikingVillages
 		private const float CastLookInterval = 1f;
 
 		/// <summary>
-		/// What the shot last tried would do to the village's pieces, always None for anyone but a mage (see TryArrows)
+		/// What the shot last tried would do to the village's pieces, always None for anyone but a mage or an Elsa
+		/// (see TryArrows)
 		/// </summary>
 		private CastHarm castHarm;
 
@@ -104,26 +105,45 @@ namespace VikingVillages
 				{
 					Vector3 start = ShotStart(transform.position, aim, setup);
 					TryArrows(start, aim - start, setup, null, Vector3.zero, false, out float _, out WeakSpot _);
-					aimSpares = CastRules.MayCast(castHarm);
+					aimSpares = CastRules.MayCast(castHarm, false);
 				}
 			}
 			return(aimSpares);
 		}
 
 		/// <summary>
-		/// Checks whether an Elsa who's a mage may cast Nova where she stands, sparing the village's worn pieces around her
-		/// (see CastRules.MayCast) - always for one who isn't
+		/// Checks whether hurting an enemy could save the viking's life - it's badly hurt, so the next hit could bring it
+		/// down (see BadlyHurtLine), and the enemy is after it, or is a player it's fighting. It then attacks the
+		/// enemy whatever that does to the village's pieces (see CastRules.MayCast) and a city's trees and bushes (see
+		/// AimSwing, UpdateTreeStep and SpinCuts)
+		/// </summary>
+		/// <param name="enemy">The enemy</param>
+		/// <returns>True when it could</returns>
+		private bool FightsForLife(Character enemy)
+		{
+			// Whether an NPC viking is badly hurt isn't weighed up, so it goes by the line alone
+			if (enemy == null || !(BadlyHurt() || humanoid.GetHealthPercentage() < badlyHurtLine))
+			{
+				return(false);
+			}
+			BaseAI enemyAI = enemy.GetBaseAI();
+			return(enemyAI == null || enemyAI.GetTargetCreature() == humanoid);
+		}
+
+		/// <summary>
+		/// Checks whether an Elsa may cast Nova where she stands, sparing the village's worn pieces around her (see
+		/// CastRules.MayCast) unless it hurts an enemy she fights for her life (see FightsForLife)
 		/// </summary>
 		/// <returns>True when she may</returns>
 		private bool MayCastNova()
 		{
-			if (viking == null || !viking.IsMage() || !IceSpells.FullDamage(IceSpells.Spell.Nova, out HitData.DamageTypes damage))
+			if (!IceSpells.FullDamage(IceSpells.Spell.Nova, out HitData.DamageTypes damage))
 			{
 				return(true);
 			}
 			castHarm = CastHarm.None;
 			NoteStruck(transform.position, null, IceSpells.NovaReach(), damage);
-			return(CastRules.MayCast(castHarm));
+			return(CastRules.MayCast(castHarm, false) || FrostHurts(IceSpells.NovaReach()).Exists(FightsForLife));
 		}
 
 		/// <summary>
@@ -166,7 +186,7 @@ namespace VikingVillages
 				castHeldAt = null;
 				return(false);
 			}
-			TestLog.Count("Fights", (CastRules.MayCast(castHarm) ? "mages drawing a knife with no clear shot" : "mages drawing a knife to spare a worn piece"));
+			TestLog.Count("Fights", (CastRules.MayCast(castHarm, FightsForLife(target)) ? "mages drawing a knife with no clear shot" : "mages drawing a knife to spare a worn piece"));
 			return(true);
 		}
 
@@ -180,7 +200,8 @@ namespace VikingVillages
 		/// <returns>True when it does</returns>
 		private bool WantsKnife(Character target, bool clear)
 		{
-			if (viking == null || !CastRules.TakesKnife(castHarm, clear, viking.CloseQuarters(target)))
+			bool forLife = FightsForLife(target);
+			if (viking == null || !CastRules.TakesKnife(castHarm, clear, viking.CloseQuarters(target), forLife))
 			{
 				return(false);
 			}
@@ -189,7 +210,7 @@ namespace VikingVillages
 				return(false);
 			}
 			// An enemy just the other side of a wall is out of its knife's reach
-			if (CastRules.MayCast(castHarm) && PieceAcross(transform.position, target.transform.position))
+			if (CastRules.MayCast(castHarm, forLife) && PieceAcross(transform.position, target.transform.position))
 			{
 				return(false);
 			}

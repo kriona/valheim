@@ -122,9 +122,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Checks whether the viking's swings at the livestock it's slaughtering have gone on for SlaughterBlockedTime
-		/// seconds without the animal losing any health (see SwingsBlocked) - landing on a village's piece, which a
-		/// viking's swings leave whole, or missing it - starting the count over whenever it loses some, or the viking
-		/// goes after another
+		/// seconds without the animal losing any health (see SwingsBlocked) - landing on a village's piece, or missing it -
+		/// starting the count over whenever it loses some, or the viking goes after another
 		/// </summary>
 		/// <param name="animal">The livestock it's slaughtering</param>
 		/// <param name="fresh">True when the viking has just gone after it</param>

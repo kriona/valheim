@@ -161,7 +161,7 @@ namespace VikingVillages
 					shotChance = 0f;
 				}
 				TallyWeighing(target, ShotRules.WorthShooting(shotChance));
-				bool worn = !CastRules.MayCast(castHarm);
+				bool worn = !CastRules.MayCast(castHarm, FightsForLife(target));
 				if (!ShotRules.WorthShooting(shotChance) && (setup.Spares ? DrawsKnifeAt(target) : DrawsMeleeAt(target)))
 				{
 					LogShot(target, (worn ? "draws its knife, to spare a worn piece of the village" : "draws its melee weapon, with it up close"));
@@ -414,7 +414,8 @@ namespace VikingVillages
 		/// aims its next arrow so (see LeadOn), or at its weak spot when it picks one (see PicksWeakSpot) - by the share of
 		/// the arrows tried across the bow's spread that would hit it (see TryArrows). It takes the enemy to be where it
 		/// aims, so one who doesn't aim ahead shoots at a moving enemy all the same. A mage's cast that would hit a worn
-		/// piece of the village has no chance, with what it would do to the pieces left in castHarm
+		/// piece of the village has no chance unless it fights for its life (see FightsForLife), with what it would do to
+		/// the pieces left in castHarm
 		/// </summary>
 		/// <param name="feet">Where the viking would stand</param>
 		/// <param name="target">The enemy</param>
@@ -437,7 +438,7 @@ namespace VikingVillages
 			{
 				chance = spotChance;
 			}
-			return(CastRules.MayCast(castHarm) ? chance : 0f);
+			return(CastRules.MayCast(castHarm, FightsForLife(target)) ? chance : 0f);
 		}
 
 		/// <summary>
