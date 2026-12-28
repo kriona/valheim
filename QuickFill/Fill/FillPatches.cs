@@ -78,23 +78,47 @@ namespace QuickFill
 		}
 
 		/// <summary>
-		/// Runs addOne up to count times, stopping at the first failure
+		/// Runs addOne up to count times, stopping at the first failure - with the station's effects and the game's log
+		/// lines only for the first item, since making a set of them for each item stalls the game for a moment
 		/// </summary>
+		/// <remarks>
+		/// This only quiets a station this game owns, where each item is added before addOne returns. Another player's
+		/// game makes the effects for the stations it owns
+		/// </remarks>
 		/// <param name="addOne">Adds a single item, returning whether it was added</param>
 		/// <param name="count">Most items to add</param>
+		/// <param name="effects">The effects the station makes for each item added</param>
 		/// <returns>Whether at least one item was added</returns>
-		public static bool Repeat(Func<bool> addOne, int count)
+		public static bool Repeat(Func<bool> addOne, int count, EffectList effects)
 		{
-			bool added = false;
-			for (int i = 0; i < count; i++)
+			if (count <= 0 || !addOne())
 			{
-				if (!addOne())
-				{
-					break;
-				}
-				added = true;
+				return(false);
 			}
-			return(added);
+			EffectList.EffectData[] shown = effects.m_effectPrefabs;
+			LogType logged = Debug.unityLogger.filterLogType;
+			try
+			{
+				effects.m_effectPrefabs = Array.Empty<EffectList.EffectData>();
+				if (logged == LogType.Log)
+				{
+					// Warnings and errors are still logged
+					Debug.unityLogger.filterLogType = LogType.Warning;
+				}
+				for (int i = 1; i < count; i++)
+				{
+					if (!addOne())
+					{
+						break;
+					}
+				}
+			}
+			finally
+			{
+				effects.m_effectPrefabs = shown;
+				Debug.unityLogger.filterLogType = logged;
+			}
+			return(true);
 		}
 	}
 
@@ -123,12 +147,12 @@ namespace QuickFill
 			{
 				return(true);
 			}
-			int space = GetSpace(__instance);
+			int space = GetSpace(__instance, out EffectList effects);
 			if (space <= 0)
 			{
 				return(true);
 			}
-			__result = Fill.Repeat(() => __instance.m_onUse(__instance, character, null), space);
+			__result = Fill.Repeat(() => __instance.m_onUse(__instance, character, null), space, effects);
 			return(false);
 		}
 
@@ -136,9 +160,12 @@ namespace QuickFill
 		/// How many more items the station behind this switch accepts, or 0 if it isn't a fillable switch
 		/// </summary>
 		/// <param name="sw">The switch being used</param>
+		/// <param name="effects">Set to the effects the station makes for each item added, or null if it isn't a
+		/// fillable switch</param>
 		/// <returns>The number of items that fit</returns>
-		private static int GetSpace(Switch sw)
+		private static int GetSpace(Switch sw, out EffectList effects)
 		{
+			effects = null;
 			Smelter smelter = sw.GetComponentInParent<Smelter>();
 			if (smelter != null)
 			{
@@ -148,10 +175,12 @@ namespace QuickFill
 				}
 				if (sw == smelter.m_addOreSwitch)
 				{
+					effects = smelter.m_oreAddedEffects;
 					return(smelter.m_maxOre - smelter.GetQueueSize());
 				}
 				if (sw == smelter.m_addWoodSwitch)
 				{
+					effects = smelter.m_fuelAddedEffects;
 					return(Mathf.FloorToInt(smelter.m_maxFuel - smelter.GetFuel()));
 				}
 				return(0);
@@ -159,11 +188,13 @@ namespace QuickFill
 			CookingStation station = sw.GetComponentInParent<CookingStation>();
 			if (station != null && station.m_nview.IsValid() && sw == station.m_addFuelSwitch)
 			{
+				effects = station.m_fuelAddedEffects;
 				return(Mathf.FloorToInt(station.m_maxFuel - station.GetFuel()));
 			}
 			ShieldGenerator generator = sw.GetComponentInParent<ShieldGenerator>();
 			if (generator != null && generator.m_nview.IsValid() && sw == generator.m_addFuelSwitch)
 			{
+				effects = generator.m_fuelAddedEffects;
 				return(Mathf.FloorToInt(generator.m_maxFuel - generator.GetFuel()));
 			}
 			return(0);
@@ -215,7 +246,7 @@ namespace QuickFill
 			filling = true;
 			try
 			{
-				__result = Fill.Repeat(() => __instance.Interact(user, false, true), space);
+				__result = Fill.Repeat(() => __instance.Interact(user, false, true), space, __instance.m_fuelAddedEffects);
 			}
 			finally
 			{

@@ -2,6 +2,7 @@
 
 ## 1.5.1
 - Added an Enabled setting
+- Filling a windmill, smelter, etc. no longer makes the game stutter
 
 ## 1.5.0
 - Add support for shield generators (suggested by sandyy96)
