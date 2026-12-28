@@ -23,6 +23,7 @@ For leveling ground, undoing what you built, showing where the Vikings can walk 
   - Run it again facing elsewhere to build more
   - The seabed is raised under the marble pillars as far as it takes, past the game's 8 meters where it has to be. It can't be dug back down, and it says how far it went up
   - The waves at its decks and boats are at most a tenth of their size, even in a storm. They're back to about half their size 60 meters out, and nearly all of it at 100
+  - All of it counts as the Mistlands, wherever you build it (see [A Harbor's Biome](LOGIC.md#a-harbors-biome))
   - Water and rain don't wear down its large Dvergr poles
   - A sign saying Karve, with the wood pole it's on, becomes a karve moored along that edge, on the side facing away from you
   - A sign saying Bridge, on a wood pole at the deck's edge with its text facing out, marks where a bridge can join. The bridge joins the first in each building, the second building turning to face it, and each other one gets a 6 meter start of a bridge. Without one, the bridge between the two buildings joins the middle of a side

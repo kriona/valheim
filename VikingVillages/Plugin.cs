@@ -127,6 +127,8 @@ namespace VikingVillages
 			start = PerfLog.Next(PerfLog.ModGroup, "HarborSiteScan", start);
 			CalmWater.Update();
 			start = PerfLog.Next(PerfLog.ModGroup, "CalmWater", start);
+			HarborBiome.Update();
+			start = PerfLog.Next(PerfLog.ModGroup, "HarborBiome", start);
 			CityNaming.Update();
 			start = PerfLog.Next(PerfLog.ModGroup, "CityNaming", start);
 			CityBuilder.Update();

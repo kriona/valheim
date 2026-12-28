@@ -1322,6 +1322,17 @@ NPC Dvergr are the Dvergr's peaceful villagers. They live and work as NPC Viking
 - They run inside from danger, and fight back only when they're caught
 - They don't guard, hunt or go on quests that fight
 
+### A Harbor's Biome
+
+A harbor is all Mistlands, even over water that would be the ocean:
+
+- It has the Mistlands' weather, music and raids, and the map names it as Mistlands
+- The Mistlands' creatures and fish come there in place of the ocean's, so no serpents do. They still swim the sea around it
+- This covers every 64 meter square of the world the harbor touches, and 32 meters past them
+- The seabed, trees and rocks stay as they were, and no mist is added
+
+For now that's only the harbor `vv_tryharbor` builds (see [COMMANDS.md](COMMANDS.md)).
+
 ### Dvergr in a Harbor
 
 No harbor is placed in a world yet. These are the rules for the Mistlands' cities once they are:

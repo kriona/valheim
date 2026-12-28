@@ -105,6 +105,17 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// The areas as last read, a new list each time they change
+		/// </summary>
+		internal static List<Area> Areas
+		{
+			get
+			{
+				return(areas);
+			}
+		}
+
+		/// <summary>
 		/// Whether there's any calm water in the world
 		/// </summary>
 		internal static bool Any
@@ -182,7 +193,7 @@ namespace VikingVillages
 		/// </summary>
 		internal static void Forget()
 		{
-			areas.Clear();
+			areas = new List<Area>();
 			limits.Clear();
 			nextRead = 0f;
 			changing = false;
