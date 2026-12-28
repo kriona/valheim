@@ -881,8 +881,8 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Checks whether the viking keeps its foods up on the strongest first, from the chests and from what it carries -
-		/// in a city low on food (see CityFood.StrongestFirst)
+		/// Checks whether the viking keeps its foods up on the strongest first, from the chests, from what it carries and
+		/// on a quest - in a city low on food (see CityFood.StrongestFirst)
 		/// </summary>
 		/// <returns>True when it does</returns>
 		private bool StrongestFirst()

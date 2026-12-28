@@ -442,6 +442,18 @@ namespace VikingVillages.Tests
 			Assert.Equal(new[] { "MisthareSupreme", "MeatPlatter", "LoxPie", "OnionSoup" }, foods.ConvertAll((QuestFood food) => food.Item));
 		}
 
+		/// <summary>
+		/// Checks that a viking from a city low on food takes the strongest food on a quest that doesn't fight too, after
+		/// the Dvergr foods, even one stronger than they are
+		/// </summary>
+		[Fact]
+		public void VikingsFromACityLowOnFoodTravelOnTheStrongestFood()
+		{
+			List<QuestFood> foods = new List<QuestFood> { Food("OnionSoup", 12f, 1f, 1), Food("LoxPie", 95f, 4f, 1), Food("CookedLoxMeat", 50f, 4f, 1), Food("MeatPlatter", 80f, 5f, 1) };
+			QuestSim.Rank(foods, false, true, false, true);
+			Assert.Equal(new[] { "MeatPlatter", "LoxPie", "CookedLoxMeat", "OnionSoup" }, foods.ConvertAll((QuestFood food) => food.Item));
+		}
+
 		[Fact]
 		public void FoodHealsVikingsOnTheWay()
 		{

@@ -1102,9 +1102,11 @@ namespace VikingVillages
 		/// <param name="member">Its GUID</param>
 		/// <param name="carried">What it takes along for the quest - food, potions and what it spends</param>
 		/// <param name="village">The name of the village it sets out from</param>
+		/// <param name="strongest">Whether it eats its strongest food first out of a fight too (see
+		/// CityFood.StrongestFirst)</param>
 		/// <param name="lasting">Set to the foods it still has eaten as it comes home, with the time each has left</param>
 		/// <returns>How it goes</returns>
-		public static QuestOutcome OutcomeFor(Humanoid humanoid, VikingCore core, QuestRecord record, string member, List<ItemDrop.ItemData> carried, string village, out List<QuestMeal> lasting)
+		public static QuestOutcome OutcomeFor(Humanoid humanoid, VikingCore core, QuestRecord record, string member, List<ItemDrop.ItemData> carried, string village, bool strongest, out List<QuestMeal> lasting)
 		{
 			MemberPlan plan = record.PlanOf(member);
 			QuestOutcome outcome = new QuestOutcome();
@@ -1133,7 +1135,7 @@ namespace VikingVillages
 			else
 			{
 				bool mage = (core != null && core.IsMage());
-				QuestSim.Rank(foods, QuestLoot.Fights(record.Kind), CityFood.OnPCDiet(humanoid.m_nview.GetZDO()), mage);
+				QuestSim.Rank(foods, QuestLoot.Fights(record.Kind), CityFood.OnPCDiet(humanoid.m_nview.GetZDO()), mage, strongest);
 				meals = QuestSim.Eat(eating, foods, seconds, int.MaxValue, mage);
 			}
 			int potionCount = 0;

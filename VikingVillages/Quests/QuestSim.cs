@@ -618,7 +618,8 @@ namespace VikingVillages
 		/// Puts foods in the order a viking wants them on a quest - for a fight, the strongest first (see
 		/// VikingFood.StrongestOrder), and otherwise the way it keeps its foods up at home (see VikingFood.TopUpOrder), so
 		/// it travels on the weakest food and leaves the strongest for the wounded, or for a city's viking on the PC
-		/// vikings' diet, on the Dvergr foods first (see CityFood.KeepUpOrder) - with foods alike in order of their names.
+		/// vikings' diet, on the Dvergr foods first and then the strongest while the city is low on food (see
+		/// CityFood.KeepUpOrder) - with foods alike in order of their names.
 		/// A mage goes by the strongest first on any quest, since it has only one health food (see MageDiet), and anyone
 		/// else has eitr food last
 		/// </summary>
@@ -627,7 +628,9 @@ namespace VikingVillages
 		/// <param name="dvergrFirst">Whether the viking eats the Dvergr foods first out of a fight (see
 		/// CityFood.OnPCDiet)</param>
 		/// <param name="mage">Whether the viking is a mage</param>
-		public static void Rank(List<QuestFood> foods, bool fight, bool dvergrFirst, bool mage = false)
+		/// <param name="strongest">Whether the viking eats the strongest first out of a fight too (see
+		/// CityFood.StrongestFirst)</param>
+		public static void Rank(List<QuestFood> foods, bool fight, bool dvergrFirst, bool mage = false, bool strongest = false)
 		{
 			foods.Sort((QuestFood a, QuestFood b) =>
 			{
@@ -635,7 +638,7 @@ namespace VikingVillages
 				{
 					return((a.Kind == FoodKind.Eitr) ? 1 : -1);
 				}
-				int order = CityFood.KeepUpOrder(a.Item, a.Health, a.Regen, b.Item, b.Health, b.Regen, fight || mage, dvergrFirst && !fight);
+				int order = CityFood.KeepUpOrder(a.Item, a.Health, a.Regen, b.Item, b.Health, b.Regen, fight || mage || strongest, dvergrFirst && !fight);
 				return((order != 0) ? order : string.CompareOrdinal(a.Item, b.Item));
 			});
 		}

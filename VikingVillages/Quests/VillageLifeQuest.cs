@@ -1117,7 +1117,7 @@ namespace VikingVillages
 			ZDO zdo = nview.GetZDO();
 			string me = VikingIdentity.Get(zdo);
 			List<ItemDrop.ItemData> carried = humanoid.GetInventory().GetAllItems().FindAll((ItemDrop.ItemData item) => IsCarriedFor(item, CarryQuest) && item.m_dropPrefab != null);
-			QuestOutcome outcome = QuestGame.OutcomeFor(humanoid, viking, record, me, carried, ride.Village, out List<QuestMeal> lasting);
+			QuestOutcome outcome = QuestGame.OutcomeFor(humanoid, viking, record, me, carried, ride.Village, StrongestFirst(), out List<QuestMeal> lasting);
 			// The village's cart goes along with the one pulling it, bringing home what it holds - and when it didn't come
 			// along, what it would have held is left behind
 			List<KeyValuePair<string, int>> cartLoot = record.PlanOf(me).CartLoot;
@@ -2724,13 +2724,14 @@ namespace VikingVillages
 			/// <summary>
 			/// Picks the foods the viking takes from chests it hasn't searched yet - what it would eat for as long as the
 			/// quest is gone of those and what it already carries for it, half of each stack in the chests at most, in the
-			/// order it wants them for the quest (see QuestSim.Rank), the strongest for a fight and otherwise the weakest
-			/// that still does it good, going on with what it has eaten already, up to QuestGame.FoodMax (see
-			/// QuestSim.Pack). A city viking takes only the foods of its diet (see CityFood.InDiet), and out of a fight, one
-			/// on the PC vikings' diet the Dvergr foods first (see DvergrFoodsFirst), leaving the honey, berries and
-			/// mushrooms its chests keep for the Brewery and the Bakery. A PC or NPC Dvergr, who eats only to heal, takes
-			/// one each of the three foods that heal most (see QuestSim.PackHealing). A mage takes what its diet is short of
-			/// first (see MageDiet), and the others leave the eitr food to the village's mages (see LeavesForMages)
+			/// order it wants them for the quest (see QuestSim.Rank), the strongest for a fight or in a city low on food (see
+			/// StrongestFirst), and otherwise the weakest that still does it good, going on with what it has eaten already,
+			/// up to QuestGame.FoodMax (see QuestSim.Pack). A city viking takes only the foods of its diet (see
+			/// CityFood.InDiet), and out of a fight, one on the PC vikings' diet the Dvergr foods first (see
+			/// DvergrFoodsFirst), leaving the honey, berries and mushrooms its chests keep for the Brewery and the Bakery. A
+			/// PC or NPC Dvergr, who eats only to heal, takes one each of the three foods that heal most (see
+			/// QuestSim.PackHealing). A mage takes what its diet is short of first (see MageDiet), and the others leave the
+			/// eitr food to the village's mages (see LeavesForMages)
 			/// </summary>
 			/// <param name="chests">The chests it hasn't searched yet</param>
 			private void PlanFood(List<Container> chests)
@@ -2751,7 +2752,7 @@ namespace VikingVillages
 					foodPicks = QuestSim.PackHealing(foods, foodCarried);
 					return;
 				}
-				QuestSim.Rank(foods, fights, life.DvergrFoodsFirst(), mage);
+				QuestSim.Rank(foods, fights, life.DvergrFoodsFirst(), mage, life.StrongestFirst());
 				foodPicks = QuestSim.Pack(life.body.Food.Eating(), foods, seconds, QuestGame.FoodMax, foodCarried, mage);
 			}
 
