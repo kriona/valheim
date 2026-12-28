@@ -8,8 +8,8 @@ namespace VikingVillages
 	/// What a PC viking has eaten, the way a player's foods work - up to MaxMeals different foods at once, each
 	/// lasting its burn time at the world's food rate, adding its health to the viking's max health, fading as it
 	/// wears off, and healing its food regen every TickTime seconds, boosted by resting and being rested the same as a
-	/// player's, and eaten again once half of it has worn off while it's wounded, or once it has nearly run out to keep
-	/// its foods up (see TopUpShare)
+	/// player's, and eaten again or making way for a better one once half of it has worn off while it's wounded, or once
+	/// it has nearly run out to keep its foods up (see TopUpShare)
 	/// </summary>
 	/// <remarks>
 	/// The meals are noted in the viking's ZDO, so they carry over to whichever client owns it next. The food adds to
@@ -81,6 +81,16 @@ namespace VikingVillages
 		{
 			public int Prefab;
 			public long Until;
+		}
+
+		/// <summary>
+		/// What a viking eats a food for - its wounds, keeping its foods up, or keeping them up on stamina food
+		/// </summary>
+		internal enum EatFor
+		{
+			Wounds,
+			KeepUp,
+			Stamina
 		}
 
 		/// <summary>
@@ -192,14 +202,26 @@ namespace VikingVillages
 		/// <returns>The rank, 0 for what it wants most</returns>
 		public int MageRank(ItemDrop.ItemData item, bool wounded)
 		{
+			return(MageRank(item.m_shared, PrefabNames.HashOf(item.m_dropPrefab), wounded));
+		}
+
+		/// <summary>
+		/// Ranks a food by how much the viking, a mage, wants it with one of the foods it has eaten left out (see
+		/// MageDiet.Rank)
+		/// </summary>
+		/// <param name="ranked">The food</param>
+		/// <param name="leftOut">The prefab hash of the food eaten that doesn't count</param>
+		/// <param name="wounded">Whether it's eating for its wounds</param>
+		/// <returns>The rank, 0 for what it wants most</returns>
+		private int MageRank(ItemDrop.ItemData.SharedData ranked, int leftOut, bool wounded)
+		{
 			int eitr = 0;
 			int health = 0;
 			if (viking.m_nview != null && viking.m_nview.IsValid() && ObjectDB.instance != null)
 			{
-				int prefab = PrefabNames.HashOf(item.m_dropPrefab);
 				foreach (Meal meal in ReadShared(viking.m_nview.GetZDO()))
 				{
-					ItemDrop.ItemData food = ((meal.Prefab != prefab) ? FoodOf(meal) : null);
+					ItemDrop.ItemData food = ((meal.Prefab != leftOut) ? FoodOf(meal) : null);
 					if (food == null)
 					{
 						continue;
@@ -209,7 +231,7 @@ namespace VikingVillages
 					health += ((kind == FoodKind.Health) ? 1 : 0);
 				}
 			}
-			return(MageDiet.Rank(KindOf(item.m_shared), eitr, health, wounded));
+			return(MageDiet.Rank(KindOf(ranked), eitr, health, wounded));
 		}
 
 		/// <summary>
@@ -258,17 +280,17 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Checks whether the viking eats a stamina food to keep its foods up - one that fits beside its others, eaten
-		/// again once it has nearly run out (see TopUpShare), or once it wouldn't last as long as it has to (see
-		/// AgainShare), whatever it does for its max health, the way an NPC viking keeps its foods up (see
-		/// VillageLife.FoodIn)
+		/// Checks whether the viking eats a stamina food to keep its foods up - one that fits beside its others or gives
+		/// more stamina than the one it takes the place of (see Fits), eaten again once it has nearly run out (see
+		/// TopUpShare), or once it wouldn't last as long as it has to (see AgainShare), whatever it does for its max
+		/// health, the way an NPC viking keeps its foods up (see VillageLife.FoodIn)
 		/// </summary>
 		/// <param name="item">The food</param>
 		/// <param name="lastFor">How long its foods have to last, in seconds - until dawn at dusk and at night, or 0</param>
 		/// <returns>True when it does</returns>
 		public bool CanTopUpStamina(ItemDrop.ItemData item, float lastFor = 0f)
 		{
-			return(!viking.IsVillageDvergr() && IsStaminaFood(item) && Fits(item, TopUpAt(InCity(), lastFor, BurnTime(item))));
+			return(!viking.IsVillageDvergr() && IsStaminaFood(item) && Fits(item, EatFor.Stamina, lastFor));
 		}
 
 		/// <summary>
@@ -295,30 +317,31 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Checks whether the viking can eat a food now - a food it hasn't eaten that fits beside the others, or one it
-		/// has eaten that's half worn off
+		/// Checks whether the viking eats a food for its wounds now - a food it hasn't eaten that fits beside the others,
+		/// one it has eaten that's half worn off, or one that heals it faster than the half worn off food it takes the
+		/// place of (see Fits)
 		/// </summary>
 		/// <param name="item">The food</param>
-		/// <returns>True when it can</returns>
+		/// <returns>True when it does</returns>
 		public bool CanEat(ItemDrop.ItemData item)
 		{
-			return(Fits(item, EatAgainShare));
+			return(Fits(item, EatFor.Wounds, 0f));
 		}
 
 		/// <summary>
 		/// Checks whether the viking eats a food to keep its foods up when it isn't wounded - a food it hasn't eaten that
 		/// fits beside the others, or one it has eaten that has nearly run out (see TopUpShare), or that wouldn't last as
-		/// long as it has to (see AgainShare), or for a city's viking, that's 60% worn off (see TopUpAt) - when it does the
-		/// viking good: raising its max health, or healing it while
-		/// it's below its max health. A food that does neither is left for the wounded, and a PC or NPC Dvergr, who eats
-		/// only to heal, keeps none up
+		/// long as it has to (see AgainShare), or for a city's viking, that's 60% worn off (see TopUpAt), or a stronger
+		/// food in the place of one worn off that far (see Fits) - when it does the viking good: raising its max health,
+		/// or healing it while it's below its max health. A food that does neither is left for the wounded, and a PC or NPC
+		/// Dvergr, who eats only to heal, keeps none up
 		/// </summary>
 		/// <param name="item">The food</param>
 		/// <param name="lastFor">How long its foods have to last, in seconds - until dawn at dusk and at night, or 0</param>
 		/// <returns>True when it does</returns>
 		public bool CanTopUp(ItemDrop.ItemData item, float lastFor = 0f)
 		{
-			if (viking.IsVillageDvergr() || !IsFood(item) || !Fits(item, TopUpAt(InCity(), lastFor, BurnTime(item))))
+			if (viking.IsVillageDvergr() || !Fits(item, EatFor.KeepUp, lastFor))
 			{
 				return(false);
 			}
@@ -356,33 +379,31 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Checks whether eating a food raises the viking's max health, by what it has eaten - the food's health in place
-		/// of what's left of it, for one it has eaten already (see RaisesMaxHealth)
+		/// of what's left of the one it takes the place of, if any (see PlaceFor and RaisesMaxHealth)
 		/// </summary>
-		/// <param name="item">The food</param>
+		/// <param name="item">The food, which fits (see Fits)</param>
 		/// <returns>True when it does</returns>
 		private bool RaisesMaxHealth(ItemDrop.ItemData item)
 		{
 			long now = NetTime.Now();
-			int prefab = PrefabNames.HashOf(item.m_dropPrefab);
+			List<Meal> meals = ReadShared(viking.m_nview.GetZDO());
+			int place = PlaceFor(meals, PrefabNames.HashOf(item.m_dropPrefab), now, HalfLeft);
+			ItemDrop.ItemData food = ((place >= 0 && place < meals.Count) ? FoodOf(meals[place]) : null);
 			float replaced = 0f;
-			foreach (Meal meal in ReadShared(viking.m_nview.GetZDO()))
+			if (food != null && food.m_shared.m_foodBurnTime > 0f)
 			{
-				ItemDrop.ItemData food = ((meal.Prefab == prefab) ? FoodOf(meal) : null);
-				if (food != null && food.m_shared.m_foodBurnTime > 0f)
-				{
-					replaced = food.m_shared.m_food * HealthShare((float)(meal.Until - now) / System.TimeSpan.TicksPerSecond, BurnTime(food));
-				}
+				replaced = food.m_shared.m_food * HealthShare((float)(meals[place].Until - now) / System.TimeSpan.TicksPerSecond, BurnTime(food));
 			}
 			return(RaisesMaxHealth(FoodHealth(), replaced, item.m_shared.m_food));
 		}
 
 		/// <summary>
 		/// Checks whether eating a food raises a viking's max health by at least RaiseLeast - its max health with the
-		/// food's health on top of what its foods add, less what's left of the same food eaten already, against its max
+		/// food's health on top of what its foods add, less what's left of the one it takes the place of, against its max
 		/// health now (see MaxHealth)
 		/// </summary>
 		/// <param name="foodHealth">What its foods add now (see FoodHealth)</param>
-		/// <param name="replaced">What's left of the same food eaten already, which the food takes the place of</param>
+		/// <param name="replaced">What's left of the food eaten already that this one takes the place of, 0 for none</param>
 		/// <param name="added">The food's health</param>
 		/// <returns>True when it does</returns>
 		internal static bool RaisesMaxHealth(float foodHealth, float replaced, float added)
@@ -391,46 +412,142 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Checks whether a food fits beside the meals the viking has eaten, eating one it has eaten again once a share of
-		/// it is left (see HasRoom)
+		/// Checks whether the viking has a place for a food (see PlaceFor) and it's worth eating there - in a free place,
+		/// or in place of a food worn off as far as it lets one wear off (see AgainAt), the same food or a better one (see
+		/// IsBetterThan)
 		/// </summary>
 		/// <param name="item">The food</param>
-		/// <param name="againShare">The share of its burn time left at which a food it has eaten is eaten again</param>
+		/// <param name="reason">What it eats it for</param>
+		/// <param name="lastFor">How long its foods have to last when keeping them up, in seconds, or 0</param>
 		/// <returns>True when it fits</returns>
-		private bool Fits(ItemDrop.ItemData item, float againShare)
+		private bool Fits(ItemDrop.ItemData item, EatFor reason, float lastFor)
 		{
-			if (!IsFood(item) || viking.m_nview == null || !viking.m_nview.IsValid())
+			if (!IsFood(item) || viking.m_nview == null || !viking.m_nview.IsValid() || ObjectDB.instance == null)
 			{
 				return(false);
 			}
 			List<Meal> meals = ReadShared(viking.m_nview.GetZDO());
+			long now = NetTime.Now();
 			int prefab = PrefabNames.HashOf(item.m_dropPrefab);
-			return(HasRoom(meals, prefab, NetTime.Now(), NetTime.Ticks(BurnTime(item) * againShare)));
+			int place = PlaceFor(meals, prefab, now, HalfLeft);
+			if (place < 0 || place >= meals.Count)
+			{
+				return(place >= 0);
+			}
+			Meal worn = meals[place];
+			ItemDrop.ItemData food = FoodOf(worn);
+			float burn = ((food != null) ? BurnTime(food) : 0f);
+			if (worn.Until - now >= NetTime.Ticks(burn * AgainAt(reason, InCity(), lastFor, burn)))
+			{
+				return(false);
+			}
+			return(worn.Prefab == prefab || IsBetterThan(item.m_shared, food.m_shared, worn.Prefab, reason));
 		}
 
 		/// <summary>
-		/// Checks whether a food fits beside the meals a viking has eaten - one it has eaten when less than a share of it
-		/// is left, or one it hasn't when it has eaten fewer than MaxMeals foods
+		/// Finds the place a food takes among those a viking has eaten, the way a player's does (see Player.EatFood) - for
+		/// one it has eaten, its own once it's half worn off, and for one it hasn't, a free place, or with MaxMeals eaten,
+		/// that of the half worn off food that runs out soonest
 		/// </summary>
 		/// <param name="meals">The meals that still last</param>
 		/// <param name="prefab">The food's prefab hash</param>
 		/// <param name="now">The time now, in ZNet time ticks</param>
-		/// <param name="eatAgain">How much of a food it has eaten is left when it eats it again, in ticks</param>
-		/// <returns>True when it fits</returns>
-		internal static bool HasRoom(List<Meal> meals, int prefab, long now, long eatAgain)
+		/// <param name="halfOf">Gives how much of a food is left once it's half worn off, in ticks, by its prefab
+		/// hash</param>
+		/// <returns>The place in the list of the meal it replaces, the list's count for a free place, or -1 for
+		/// none</returns>
+		internal static int PlaceFor(List<Meal> meals, int prefab, long now, System.Func<int, long> halfOf)
 		{
-			foreach (Meal meal in meals)
+			int worn = -1;
+			for (int i = 0; i < meals.Count; i++)
 			{
-				if (meal.Prefab == prefab)
+				bool half = (meals[i].Until - now < halfOf(meals[i].Prefab));
+				if (meals[i].Prefab == prefab)
 				{
-					return(meal.Until - now < eatAgain);
+					return(half ? i : -1);
+				}
+				if (half && (worn < 0 || meals[i].Until < meals[worn].Until))
+				{
+					worn = i;
 				}
 			}
-			return(meals.Count < MaxMeals);
+			return((meals.Count < MaxMeals) ? meals.Count : worn);
 		}
 
 		/// <summary>
-		/// Checks whether any food could fit beside the meals a viking has eaten (see HasRoom) - with fewer than MaxMeals
+		/// Works out how much of a food is left once it's half worn off, when a player can eat another in its place (see
+		/// EatAgainShare)
+		/// </summary>
+		/// <param name="prefab">The food's prefab hash</param>
+		/// <returns>How much, in ZNet time ticks, or 0 when the food can't be found</returns>
+		private static long HalfLeft(int prefab)
+		{
+			ItemDrop.ItemData food = FoodOf(ObjectDB.instance.GetItemPrefab(prefab));
+			return((food != null) ? NetTime.Ticks(BurnTime(food) * EatAgainShare) : 0L);
+		}
+
+		/// <summary>
+		/// Works out the share of a food's burn time left at which a viking eats another in its place - as a player can
+		/// when it's wounded (see EatAgainShare), and otherwise as TopUpAt works it out
+		/// </summary>
+		/// <param name="reason">What it eats for</param>
+		/// <param name="city">Whether the viking is one of a city's</param>
+		/// <param name="lastFor">How long its foods have to last when keeping them up, in seconds, or 0</param>
+		/// <param name="burnTime">How long the food lasts, in seconds</param>
+		/// <returns>The share</returns>
+		private static float AgainAt(EatFor reason, bool city, float lastFor, float burnTime)
+		{
+			return((reason == EatFor.Wounds) ? EatAgainShare : TopUpAt(city, lastFor, burnTime));
+		}
+
+		/// <summary>
+		/// Checks whether a food the viking hasn't eaten is better for it than one it has - for a mage, the one its diet
+		/// is shorter of with neither eaten (see MageDiet), and for anyone else or when it's as short of both, as IsBetter
+		/// has it
+		/// </summary>
+		/// <param name="food">The food</param>
+		/// <param name="worn">The one it has eaten</param>
+		/// <param name="wornPrefab">The prefab hash of the one it has eaten</param>
+		/// <param name="reason">What it eats it for</param>
+		/// <returns>True when it is</returns>
+		private bool IsBetterThan(ItemDrop.ItemData.SharedData food, ItemDrop.ItemData.SharedData worn, int wornPrefab, EatFor reason)
+		{
+			if (viking.TryGetComponent(out VikingCore core) && core.IsMage())
+			{
+				int rank = MageRank(food, wornPrefab, (reason == EatFor.Wounds));
+				int wornRank = MageRank(worn, wornPrefab, (reason == EatFor.Wounds));
+				if (rank != wornRank)
+				{
+					return(rank < wornRank);
+				}
+			}
+			return(IsBetter(food, worn, reason));
+		}
+
+		/// <summary>
+		/// Checks whether a food is better than another for what it's eaten for - for wounds, the one that heals faster, or
+		/// of two alike the one with more health, for keeping foods up, the stronger one (see StrongestOrder), and for
+		/// stamina, the one giving more of it
+		/// </summary>
+		/// <param name="food">The food</param>
+		/// <param name="other">The other food</param>
+		/// <param name="reason">What it's eaten for</param>
+		/// <returns>True when it is</returns>
+		internal static bool IsBetter(ItemDrop.ItemData.SharedData food, ItemDrop.ItemData.SharedData other, EatFor reason)
+		{
+			if (reason == EatFor.Stamina)
+			{
+				return(food.m_foodStamina > other.m_foodStamina);
+			}
+			if (reason == EatFor.Wounds && food.m_foodRegen != other.m_foodRegen)
+			{
+				return(food.m_foodRegen > other.m_foodRegen);
+			}
+			return(StrongestOrder(food.m_food, food.m_foodRegen, other.m_food, other.m_foodRegen) < 0);
+		}
+
+		/// <summary>
+		/// Checks whether any food could fit beside the meals a viking has eaten (see Fits) - with fewer than MaxMeals
 		/// foods eaten, or with one of them less than its share left - so when it's false, no food fits
 		/// </summary>
 		/// <param name="meals">The meals that still last</param>
@@ -478,7 +595,7 @@ namespace VikingVillages
 					return(0L);
 				}
 				float burn = BurnTime(food);
-				return(NetTime.Ticks(burn * (topUp ? TopUpAt(city, lastFor, burn) : EatAgainShare)));
+				return(NetTime.Ticks(burn * AgainAt((topUp ? EatFor.KeepUp : EatFor.Wounds), city, lastFor, burn)));
 			}));
 		}
 
@@ -519,20 +636,28 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Has the viking eat a food, when it can - lasting the food's burn time from now
+		/// Has the viking eat a food, when it has a place for it (see PlaceFor) - lasting the food's burn time from now
 		/// </summary>
 		/// <param name="item">The food</param>
 		/// <returns>False when it can't eat it, or this client doesn't own it</returns>
 		public bool Eat(ItemDrop.ItemData item)
 		{
-			if (!CanEat(item) || !viking.m_nview.IsOwner())
+			if (!IsFood(item) || viking.m_nview == null || !viking.m_nview.IsValid() || ObjectDB.instance == null || !viking.m_nview.IsOwner())
 			{
 				return(false);
 			}
 			ZDO zdo = viking.m_nview.GetZDO();
 			List<Meal> meals = Read(zdo);
 			int prefab = PrefabNames.HashOf(item.m_dropPrefab);
-			meals.RemoveAll((Meal meal) => meal.Prefab == prefab);
+			int place = PlaceFor(meals, prefab, NetTime.Now(), HalfLeft);
+			if (place < 0)
+			{
+				return(false);
+			}
+			if (place < meals.Count)
+			{
+				meals.RemoveAt(place);
+			}
 			meals.Add(new Meal { Prefab = prefab, Until = NetTime.Now() + NetTime.Ticks(BurnTime(item)) });
 			Write(zdo, meals);
 			UpdateMaxHealth();

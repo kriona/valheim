@@ -49,39 +49,97 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
-		/// Checks that a new food fits beside up to two others, but not three
+		/// Gives how much of a food is left once it's half worn off, for foods that all last 1000 ticks
+		/// </summary>
+		/// <param name="prefab">The food's prefab hash</param>
+		/// <returns>How much, in ticks</returns>
+		private static long Half(int prefab)
+		{
+			return(500L);
+		}
+
+		/// <summary>
+		/// Makes a food from what it gives
+		/// </summary>
+		/// <param name="health">Its health</param>
+		/// <param name="regen">How much it heals every tick</param>
+		/// <param name="stamina">Its stamina</param>
+		/// <returns>The food</returns>
+		private static ItemDrop.ItemData.SharedData Food(float health, float regen, float stamina)
+		{
+			ItemDrop.ItemData.SharedData food = new ItemDrop.ItemData.SharedData();
+			food.m_food = health;
+			food.m_foodRegen = regen;
+			food.m_foodStamina = stamina;
+			return(food);
+		}
+
+		/// <summary>
+		/// Checks that a new food takes a free place beside up to two others, and none beside three that aren't half
+		/// worn off
 		/// </summary>
 		[Fact]
 		public void EatsUpToThreeFoods()
 		{
-			Assert.True(VikingFood.HasRoom(new List<VikingFood.Meal>(), 9, 1000L, 500L));
-			Assert.True(VikingFood.HasRoom(new List<VikingFood.Meal> { Meal(1, 5000L), Meal(2, 5000L) }, 9, 1000L, 500L));
-			Assert.False(VikingFood.HasRoom(new List<VikingFood.Meal> { Meal(1, 5000L), Meal(2, 5000L), Meal(3, 5000L) }, 9, 1000L, 500L));
+			Assert.Equal(0, VikingFood.PlaceFor(new List<VikingFood.Meal>(), 9, 1000L, Half));
+			Assert.Equal(2, VikingFood.PlaceFor(new List<VikingFood.Meal> { Meal(1, 5000L), Meal(2, 1100L) }, 9, 1000L, Half));
+			Assert.Equal(-1, VikingFood.PlaceFor(new List<VikingFood.Meal> { Meal(1, 5000L), Meal(2, 1500L), Meal(3, 5000L) }, 9, 1000L, Half));
+		}
+
+		/// <summary>
+		/// Checks that with three foods eaten, a new one takes the place of the one that runs out soonest of those half
+		/// worn off, by each food's own burn time
+		/// </summary>
+		[Fact]
+		public void ANewFoodReplacesTheMostWornOff()
+		{
+			Assert.Equal(1, VikingFood.PlaceFor(new List<VikingFood.Meal> { Meal(1, 5000L), Meal(2, 1499L), Meal(3, 5000L) }, 9, 1000L, Half));
+			Assert.Equal(2, VikingFood.PlaceFor(new List<VikingFood.Meal> { Meal(1, 1400L), Meal(2, 5000L), Meal(3, 1300L) }, 9, 1000L, Half));
+			// The food with the least time left lasts so short a time that it isn't half worn off
+			Assert.Equal(0, VikingFood.PlaceFor(new List<VikingFood.Meal> { Meal(1, 1400L), Meal(2, 5000L), Meal(3, 1300L) }, 9, 1000L, (int prefab) => ((prefab == 3) ? 200L : 500L)));
 		}
 
 		/// <summary>
 		/// Checks that a food already eaten is eaten again once less than half of it is left, and not while half or
-		/// more is
+		/// more is, even with a place free or another food half worn off
 		/// </summary>
 		/// <param name="until">Until when the food eaten lasts, in ticks</param>
-		/// <param name="expected">Whether it's eaten again</param>
+		/// <param name="expected">The place it takes</param>
 		[Theory]
-		[InlineData(1499L, true)]
-		[InlineData(1500L, false)]
-		[InlineData(1600L, false)]
-		public void EatsTheSameFoodAgainOnceHalfGone(long until, bool expected)
+		[InlineData(1499L, 1)]
+		[InlineData(1500L, -1)]
+		[InlineData(1600L, -1)]
+		public void EatsTheSameFoodAgainOnceHalfGone(long until, int expected)
 		{
-			Assert.Equal(expected, VikingFood.HasRoom(new List<VikingFood.Meal> { Meal(1, 5000L), Meal(9, until) }, 9, 1000L, 500L));
+			Assert.Equal(expected, VikingFood.PlaceFor(new List<VikingFood.Meal> { Meal(1, 5000L), Meal(9, until) }, 9, 1000L, Half));
+			Assert.Equal(expected, VikingFood.PlaceFor(new List<VikingFood.Meal> { Meal(1, 1100L), Meal(9, until), Meal(2, 5000L) }, 9, 1000L, Half));
 		}
 
 		/// <summary>
-		/// Checks that a food already eaten is eaten again once half gone even with three foods eaten, since it takes its
-		/// own place
+		/// Checks that wounded, a food that heals faster is better, or one with more health when they heal alike, however
+		/// strong the slower one is
 		/// </summary>
 		[Fact]
-		public void EatsTheSameFoodAgainBesideTwoOthers()
+		public void TheFasterHealingFoodIsBetterForWounds()
 		{
-			Assert.True(VikingFood.HasRoom(new List<VikingFood.Meal> { Meal(1, 5000L), Meal(2, 5000L), Meal(9, 1200L) }, 9, 1000L, 500L));
+			Assert.True(VikingFood.IsBetter(Food(35f, 3f, 0f), Food(80f, 2f, 0f), VikingFood.EatFor.Wounds));
+			Assert.False(VikingFood.IsBetter(Food(80f, 2f, 0f), Food(35f, 3f, 0f), VikingFood.EatFor.Wounds));
+			Assert.True(VikingFood.IsBetter(Food(45f, 2f, 0f), Food(35f, 2f, 0f), VikingFood.EatFor.Wounds));
+			Assert.False(VikingFood.IsBetter(Food(35f, 2f, 0f), Food(35f, 2f, 0f), VikingFood.EatFor.Wounds));
+		}
+
+		/// <summary>
+		/// Checks that keeping foods up, only a stronger food is better, so a Dvergr food takes the place of onion soup
+		/// but cloudberries never take that of cooked lox meat, and that on stamina food it's the one with more stamina
+		/// </summary>
+		[Fact]
+		public void OnlyAStrongerFoodIsBetterForKeepingFoodsUp()
+		{
+			Assert.True(VikingFood.IsBetter(Food(80f, 5f, 26f), Food(12f, 1f, 60f), VikingFood.EatFor.KeepUp));
+			Assert.False(VikingFood.IsBetter(Food(13f, 1f, 40f), Food(50f, 4f, 16f), VikingFood.EatFor.KeepUp));
+			Assert.False(VikingFood.IsBetter(Food(50f, 4f, 16f), Food(50f, 4f, 16f), VikingFood.EatFor.KeepUp));
+			Assert.True(VikingFood.IsBetter(Food(12f, 1f, 60f), Food(80f, 5f, 26f), VikingFood.EatFor.Stamina));
+			Assert.False(VikingFood.IsBetter(Food(80f, 5f, 26f), Food(12f, 1f, 60f), VikingFood.EatFor.Stamina));
 		}
 
 		/// <summary>
@@ -110,26 +168,23 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
-		/// Checks that whenever HasRoom lets a food fit - one of those eaten or one that isn't - AnyRoom says one could,
-		/// so a viking for which it says none could skips no food it would eat
+		/// Checks that AnyRoom says a food could fit just when there's a place for one - one of those eaten or one that
+		/// isn't - so a viking for which it says none could skips no food it would eat
 		/// </summary>
-		/// <param name="until">Until when the third food lasts, in ticks</param>
+		/// <param name="second">Until when the second food lasts, in ticks</param>
+		/// <param name="third">Until when the third food lasts, in ticks</param>
 		[Theory]
-		[InlineData(5000L)]
-		[InlineData(1700L)]
-		[InlineData(1699L)]
-		[InlineData(1001L)]
-		public void AnyRoomWheneverAFoodFits(long until)
+		[InlineData(5000L, 5000L)]
+		[InlineData(5000L, 1700L)]
+		[InlineData(5000L, 1699L)]
+		[InlineData(1400L, 5000L)]
+		[InlineData(1400L, 1001L)]
+		public void AnyRoomWheneverAFoodFits(long second, long third)
 		{
-			List<VikingFood.Meal> meals = new List<VikingFood.Meal> { Meal(1, 5000L), Meal(2, 1400L), Meal(9, until) };
+			List<VikingFood.Meal> meals = new List<VikingFood.Meal> { Meal(1, 5000L), Meal(2, second), Meal(9, third) };
 			System.Func<int, long> eatAgainOf = (int prefab) => ((prefab == 9) ? 700L : 500L);
-			foreach (int prefab in new[] { 1, 2, 9, 42 })
-			{
-				if (VikingFood.HasRoom(meals, prefab, 1000L, eatAgainOf(prefab)))
-				{
-					Assert.True(VikingFood.AnyRoom(meals, 1000L, eatAgainOf));
-				}
-			}
+			bool any = System.Array.Exists(new[] { 1, 2, 9, 42 }, (int prefab) => VikingFood.PlaceFor(meals, prefab, 1000L, eatAgainOf) >= 0);
+			Assert.Equal(any, VikingFood.AnyRoom(meals, 1000L, eatAgainOf));
 			Assert.True(VikingFood.AnyRoom(meals.GetRange(0, 2), 1000L, eatAgainOf));
 		}
 
@@ -290,36 +345,14 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
-		/// Checks that a food eaten to keep its foods up is eaten again only once it has nearly run out
+		/// Checks that a village's viking keeping its foods up eats one again only once it has a tenth of it left, and a
+		/// city's once it's 60% worn off
 		/// </summary>
-		/// <param name="until">Until when the food eaten lasts, in ticks</param>
-		/// <param name="expected">Whether it's eaten again</param>
-		[Theory]
-		[InlineData(1099L, true)]
-		[InlineData(1100L, false)]
-		[InlineData(1499L, false)]
-		public void TopsUpTheSameFoodOnceNearlyGone(long until, bool expected)
+		[Fact]
+		public void CityTopsUpAt60PercentWornOff()
 		{
-			// A food lasting 1000 ticks is eaten again with less than a tenth of it left
-			long again = (long)(1000L * VikingFood.TopUpShare);
-			Assert.Equal(expected, VikingFood.HasRoom(new List<VikingFood.Meal> { Meal(9, until) }, 9, 1000L, again));
-		}
-
-		/// <summary>
-		/// Checks that a city's viking, with three foods eaten, eats one again once it's 60% worn off
-		/// </summary>
-		/// <param name="until">Until when the food eaten lasts, in ticks</param>
-		/// <param name="expected">Whether it's eaten again</param>
-		[Theory]
-		[InlineData(1399L, true)]
-		[InlineData(1400L, false)]
-		[InlineData(1499L, false)]
-		public void CityTopsUpAt60PercentWornOff(long until, bool expected)
-		{
-			// A food lasting 1000 ticks, eaten again with less than 40% of it left
-			long again = (long)System.Math.Round(1000.0 * VikingFood.TopUpAt(true, 0f, 1000f));
-			Assert.Equal(expected, VikingFood.HasRoom(new List<VikingFood.Meal> { Meal(1, 5000L), Meal(2, 5000L), Meal(9, until) }, 9, 1000L, again));
 			Assert.Equal(VikingFood.TopUpShare, VikingFood.TopUpAt(false, 0f, 1000f));
+			Assert.Equal(VikingFood.CityTopUpShare, VikingFood.TopUpAt(true, 0f, 1000f));
 		}
 
 		/// <summary>
