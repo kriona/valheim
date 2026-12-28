@@ -24,7 +24,14 @@ namespace VikingVillages
 		public static readonly int QuestLootKey = "kriona.VikingVillages.vikingQuestLoot".GetStableHashCode();
 
 		/// <summary>
-		/// How near the spot a quest's vikings leave from one has to get before it goes, in meters
+		/// On a viking, how far it has got with getting ready for a quest of its village, for the client that runs the
+		/// village (see QuestMuster.Encode), or ""
+		/// </summary>
+		public static readonly int QuestPackKey = "kriona.VikingVillages.vikingQuestPack".GetStableHashCode();
+
+		/// <summary>
+		/// How near the spot a quest's vikings leave from one on a quest that sails has to get before it goes when it
+		/// walks out instead, and the one pulling the village's cart before it waits there, in meters
 		/// </summary>
 		private const float ExitReach = 3f;
 
@@ -1013,6 +1020,54 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Finds the viking's part in a quest whose vikings are leaving the village together now, for one that wasn't at
+		/// the spot they leave from - and clears what it noted while getting ready (see QuestPackKey) once it's on no quest
+		/// </summary>
+		/// <returns>The job, or null when it isn't on one leaving now</returns>
+		private Job FindQuestGoing()
+		{
+			ZDO zdo = nview.GetZDO();
+			if (village == null || zdo.GetString(QuestPackKey, "").Length == 0)
+			{
+				return(null);
+			}
+			string me = VikingIdentity.Get(zdo);
+			QuestRecord record = VillageQuests.ReadFor(village, me);
+			if (record == null)
+			{
+				zdo.Set(QuestPackKey, "");
+				zdo.Set(QuestWalkOutKey, "");
+				return(null);
+			}
+			return((record.Going && !record.BySea) ? new QuestLeaveJob(this, record, me) : null);
+		}
+
+		/// <summary>
+		/// Has the vikings of a quest on this client leave on it now, wherever they are, stopping whatever else they're
+		/// doing (see FindQuestGoing) - those run on another client leave as they next read the quest
+		/// </summary>
+		/// <param name="village">The village</param>
+		/// <param name="record">The quest</param>
+		internal static void HeadOut(Village village, QuestRecord record)
+		{
+			foreach (VillageLife life in All)
+			{
+				if (life == null || !life.active || life.village != village || life.nview == null || !life.nview.IsValid() || !life.nview.IsOwner() || !record.Members.Contains(VikingIdentity.Get(life.nview.GetZDO())))
+				{
+					continue;
+				}
+				if (life.job is QuestLeaveJob leaving)
+				{
+					leaving.ReadAgain();
+				}
+				else
+				{
+					life.Interrupt("its quest leaving");
+				}
+			}
+		}
+
+		/// <summary>
 		/// Finds the nearest of the village's chests holding a tool
 		/// </summary>
 		/// <param name="prefab">The tool's prefab name</param>
@@ -1085,6 +1140,7 @@ namespace VikingVillages
 			questCart = null;
 			VikingFood.Note(zdo, lasting, record.Due);
 			zdo.Set(QuestWalkOutKey, "");
+			zdo.Set(QuestPackKey, "");
 			zdo.Set(VillageQuests.QuestOutcomeKey, outcome.Encode());
 			zdo.Set(VillageQuests.QuestIdKey, record.Id);
 			zdo.Set(VillageQuests.QuestGoneKey, true);
@@ -1475,10 +1531,12 @@ namespace VikingVillages
 		/// <summary>
 		/// Getting ready for a quest and leaving the village - packing what it spends there, like coins or treasure, then
 		/// the tool it takes from a chest, then food and meads, crafting another torch when its own won't last the quest,
-		/// and looking again for what it spends or the tool while it lacks them (see LookAgain). The first of the quest's
-		/// vikings says roughly when they'll be back, and it runs to the spot they leave from, where it's taken out of the
-		/// world. One that hasn't got there in QuestRules.LeaveTimeout goes from wherever it is, so it still goes when
-		/// it's stuck
+		/// and looking again for what it can't leave without while it lacks any (see LookAgain). The first of the quest's
+		/// vikings says roughly when they'll be back, and it jogs to the spot they leave from and waits there for the
+		/// others, noting how far it has got for the client that runs the village (see NoteProgress). Once the village has
+		/// them go (see VillageQuests.LookAtMuster), it's taken out of the world from wherever it is, so one that's stuck
+		/// goes too. On a quest that sails from the village, each viking goes to its boat as soon as it's ready, and one
+		/// that hasn't sailed in the time it has goes from wherever it is
 		/// </summary>
 		private class QuestLeaveJob : Job
 		{
@@ -1493,7 +1551,34 @@ namespace VikingVillages
 			private readonly string tool;
 			private readonly bool leader;
 			private readonly Vector3 exit;
+
+			/// <summary>
+			/// Whether the quest's vikings wait for each other and leave together, as all do but those that sail from the
+			/// village, and for one that sails, when the viking goes from wherever it is, in Time.time seconds
+			/// </summary>
+			private readonly bool together;
 			private readonly float leaveBy;
+
+			/// <summary>
+			/// Whether the viking waits at the spot they leave from, when it tries a walk there that gave up again, in
+			/// Time.time seconds, how long it waits before it does, in seconds, and how much further from the spot it can
+			/// drift and still be there, in meters
+			/// </summary>
+			private bool there;
+			private float walkAgainAt = -1f;
+			private const float WalkRetry = 5f;
+			private const float ThereSlack = 2f;
+
+			/// <summary>
+			/// How far the viking has got as it was last noted on it, whether it has enough of what it spends and any food
+			/// for the quest, packed or eaten, or needs none, as of when that was last looked at, in Time.time seconds (see
+			/// NoteProgress)
+			/// </summary>
+			private QuestMuster.PackState noted = QuestMuster.PackState.None;
+			private bool hasSpend;
+			private bool hasFood;
+			private float progressAt = -1f;
+
 			private Container chest;
 			private bool suppliesDone;
 			private int potionsWanted;
@@ -1516,8 +1601,8 @@ namespace VikingVillages
 
 			/// <summary>
 			/// Whether the viking has looked through the chests for what it spends and for the tool since it last started
-			/// looking, when it looks again for what it lacks, in Time.time seconds, or -1 before it's waiting to, and when
-			/// it stops looking and goes without (see LookAgain)
+			/// looking, when it looks again for what it lacks, in Time.time seconds, or -1 before it's waiting to, and on a
+			/// quest that sails, when it stops looking and goes without (see LookAgain)
 			/// </summary>
 			private bool spendLooked;
 			private bool toolLooked;
@@ -1600,7 +1685,7 @@ namespace VikingVillages
 			/// when it wants one and has none (see QuestFightGame.WantsPoisonMead), a stamina mead when it has none, what it
 			/// spends there, like treasure to sell (see MemberPlan.Spend), less what it already carries for the quest, the
 			/// tool unless it carries that already (see CarriesTool), and the torches it crafts when its own won't last the
-			/// quest (see GetTorch), with TorchLeaveExtra more time to leave for each
+			/// quest (see GetTorch) - and notes that it has started packing (see NoteProgress)
 			/// </summary>
 			/// <param name="owner">The viking's life</param>
 			/// <param name="record">The quest</param>
@@ -1615,10 +1700,12 @@ namespace VikingVillages
 				exit = record.Exit;
 				wantsCart = (record.PlanOf(member).CartLoot.Count > 0);
 				torchBurn = QuestGame.TorchSeconds(record);
-				int torches = owner.QuestTorchesWanted(torchBurn);
-				torchDone = (torches == 0);
-				packBy = Time.time + QuestRules.LeaveTimeout + Mathf.Min(torches, TorchLeaveMost) * TorchLeaveExtra;
-				leaveBy = packBy + (record.BySea ? QuestRules.SailOffSeconds : 0f) + (wantsCart ? CartLeaveExtra : 0f);
+				torchDone = (owner.QuestTorchesWanted(torchBurn) == 0);
+				together = !record.BySea;
+				leaveBy = (together ? float.MaxValue : Time.time + record.PackSeconds);
+				packBy = (together ? float.MaxValue : leaveBy - QuestRules.SailOffSeconds);
+				quest = record;
+				questReadAt = Time.time;
 				toolDone = (tool.Length == 0 || CarriesTool());
 				seconds = Mathf.Max(0f, (record.Due - record.SetOutAt) / (float)NetTime.Ticks(1f));
 				fights = QuestLoot.Fights(record.Kind);
@@ -1656,6 +1743,51 @@ namespace VikingVillages
 				}
 				spendDone = HasAllSpend();
 				suppliesDone = HasSupplies();
+				NoteProgress();
+			}
+
+			/// <summary>
+			/// Notes on the viking how far it has got with getting ready, when that has changed (see QuestMuster.PackState) -
+			/// looking at what it carries every QuestReadInterval seconds
+			/// </summary>
+			private void NoteProgress()
+			{
+				if (progressAt < 0f || Time.time - progressAt >= QuestReadInterval)
+				{
+					progressAt = Time.time;
+					hasSpend = !LacksSpend();
+					// A PC or NPC Dvergr has the same health fed or not, and eats only to heal
+					hasFood = (VikingCore.IsVillageDvergr(life.humanoid) || foodCarried.Count > 0 || life.body.Food.Eating().Count > 0);
+				}
+				QuestMuster.PackState state = QuestMuster.PackState.Started;
+				state |= ((spendDone || hasSpend) ? QuestMuster.PackState.HasSpend : QuestMuster.PackState.None);
+				state |= (toolDone ? QuestMuster.PackState.HasTool : QuestMuster.PackState.None);
+				state |= (hasFood ? QuestMuster.PackState.HasFood : QuestMuster.PackState.None);
+				state |= ((spendDone && toolDone && suppliesDone && torchDone) ? QuestMuster.PackState.Packed : QuestMuster.PackState.None);
+				state |= (there ? QuestMuster.PackState.There : QuestMuster.PackState.None);
+				if (state != noted)
+				{
+					noted = state;
+					life.nview.GetZDO().Set(QuestPackKey, QuestMuster.Encode(questId, state));
+				}
+			}
+
+			/// <summary>
+			/// Checks whether the viking has no food at all, packed or eaten, for a quest it can't go on without any, as its
+			/// vikings wait for each other - never for a PC or NPC Dvergr (see NoteProgress)
+			/// </summary>
+			/// <returns>True when it has none</returns>
+			private bool LacksFood()
+			{
+				return(together && fights && !hasFood);
+			}
+
+			/// <summary>
+			/// Has the job read the quest from the village again on its next tick
+			/// </summary>
+			public void ReadAgain()
+			{
+				questReadAt = -1f;
 			}
 
 			/// <summary>
@@ -1712,9 +1844,13 @@ namespace VikingVillages
 				{
 					doing = ", crafting a torch";
 				}
-				else if (!spendDone || !toolDone)
+				else if (!spendDone || !toolDone || LacksFood())
 				{
 					doing = ", waiting for " + Lacks();
+				}
+				else if (there)
+				{
+					doing = ", waiting for the others";
 				}
 				return("Leaving on a quest (" + questName + ")" + doing);
 			}
@@ -1725,7 +1861,20 @@ namespace VikingVillages
 			/// <returns>Its name, like "coins or treasure and a PickaxeIron"</returns>
 			private string Lacks()
 			{
-				return((!spendDone ? "coins or treasure" : "") + ((!spendDone && !toolDone) ? " and " : "") + (!toolDone ? "a " + tool : ""));
+				List<string> lacks = new List<string>();
+				if (!spendDone)
+				{
+					lacks.Add("coins or treasure");
+				}
+				if (!toolDone)
+				{
+					lacks.Add("a " + tool);
+				}
+				if (LacksFood())
+				{
+					lacks.Add("food");
+				}
+				return(string.Join(" and ", lacks));
 			}
 
 			/// <summary>
@@ -1750,7 +1899,7 @@ namespace VikingVillages
 			/// <summary>
 			/// Jogs around the village getting what it spends, the tool, food and a torch, in that order, has the first of the
 			/// vikings say when they'll be back, then jogs to the spot it leaves from, running once it's out of the village,
-			/// and leaves
+			/// waits there for the others (see WaitForOthers) and leaves with them
 			/// </summary>
 			/// <param name="dt">Seconds since the AI's last update</param>
 			/// <returns>True once it has left, or it's not to leave on the quest now (see MayLeave)</returns>
@@ -1761,13 +1910,14 @@ namespace VikingVillages
 				{
 					return(true);
 				}
-				if (Time.time >= leaveBy)
+				if (together ? record.Going : Time.time >= leaveBy)
 				{
 					StopTorch();
 					GoWithout();
 					LeaveNow();
 					return(true);
 				}
+				NoteProgress();
 				if (!spendDone || !toolDone || !suppliesDone || !torchDone)
 				{
 					life.Hurry();
@@ -1788,7 +1938,7 @@ namespace VikingVillages
 				{
 					return(false);
 				}
-				if ((!spendDone || !toolDone) && LookAgain())
+				if ((!spendDone || !toolDone || LacksFood()) && LookAgain())
 				{
 					return(false);
 				}
@@ -1798,13 +1948,14 @@ namespace VikingVillages
 					string line = QuestSpeech.NameTrader(QuestSpeech.Departure(record.Kind, VillageQuests.DuePhrase(record)), VillageQuests.TraderOf(life.village, record.Kind));
 					VikingSpeech.Say(life.humanoid, line, VikingSpeech.TalkTime, VikingSpeech.TalkCull);
 				}
-				if (record.BySea && SailOff(dt, record))
+				if (together)
 				{
+					WaitForOthers(dt, record);
 					return(false);
 				}
-				if (wantsCart && PullCartOut(dt))
+				if (SailOff(dt, record))
 				{
-					return(cartPull == null);
+					return(false);
 				}
 				if (Utils.DistanceXZ(exit, life.transform.position) > ExitReach)
 				{
@@ -1861,12 +2012,54 @@ namespace VikingVillages
 			}
 
 			/// <summary>
-			/// Pulls the village's cart out to the spot the quest's vikings leave from, and leaves there with it - or, when
-			/// the cart isn't at home or the viking can't get it there, goes without it
+			/// Jogs to the spot the quest's vikings leave from, pulling the village's cart when it means to, and stands there
+			/// for the others - trying again WalkRetry seconds after a walk there gave up
 			/// </summary>
 			/// <param name="dt">Seconds since the AI's last update</param>
-			/// <returns>True while it's pulling the cart out, or once it has left with it, which clears cartPull - false
-			/// once it goes without the cart</returns>
+			/// <param name="record">The quest</param>
+			private void WaitForOthers(float dt, QuestRecord record)
+			{
+				if (wantsCart && PullCartOut(dt))
+				{
+					return;
+				}
+				float reach = QuestRules.WaitReach(record.Members.Count);
+				there = (Utils.DistanceXZ(exit, life.transform.position) <= (there ? reach + ThereSlack : reach));
+				if (there)
+				{
+					StandBy();
+					return;
+				}
+				if (Time.time < walkAgainAt)
+				{
+					life.ai.StopMoving();
+					life.mover = "stuck on its way to leave on a quest";
+					return;
+				}
+				life.Hurry();
+				life.Go(dt, exit, reach, false);
+				if (life.moveFailed)
+				{
+					life.moveFailed = false;
+					walkAgainAt = Time.time + WalkRetry;
+				}
+			}
+
+			/// <summary>
+			/// Has the viking stand where it is while it waits for the others
+			/// </summary>
+			private void StandBy()
+			{
+				life.ai.StopMoving();
+				life.mover = "waiting for the others to leave on a quest";
+			}
+
+			/// <summary>
+			/// Pulls the village's cart out to the spot the quest's vikings leave from, and stands there with it hooked up
+			/// for the others - or, when the cart isn't at home or the viking can't get it there, goes without it
+			/// </summary>
+			/// <param name="dt">Seconds since the AI's last update</param>
+			/// <returns>True while it pulls the cart out or waits there with it, and false once it goes without it</returns>
 			private bool PullCartOut(float dt)
 			{
 				if (cartPull == null)
@@ -1881,6 +2074,12 @@ namespace VikingVillages
 					cartPull = new CartPull(life, status.Cart);
 					life.questCart = status.Cart;
 				}
+				there = (there && cartPull.Hitched() && Utils.DistanceXZ(exit, life.transform.position) <= ExitReach + ThereSlack);
+				if (there)
+				{
+					StandBy();
+					return(true);
+				}
 				if (!cartPull.Tick(dt, exit, ExitReach))
 				{
 					return(true);
@@ -1888,16 +2087,11 @@ namespace VikingVillages
 				if (cartPull.Failed)
 				{
 					DropCart();
+					life.moveFailed = false;
 					wantsCart = false;
 					return(false);
 				}
-				QuestRecord record = Quest(true);
-				if (!MayLeave(record))
-				{
-					return(true);
-				}
-				cartPull = null;
-				life.LeaveOnQuest(record);
+				there = true;
 				return(true);
 			}
 
@@ -1967,10 +2161,18 @@ namespace VikingVillages
 			}
 
 			/// <summary>
-			/// Lets go of the village's cart, and stops crafting a torch, when the viking stops before leaving
+			/// Lets go of the village's cart, stops crafting a torch and notes that the viking isn't waiting at the spot they
+			/// leave from, when it stops before leaving
 			/// </summary>
 			public override void End()
 			{
+				if (there && life.nview != null && life.nview.IsValid() && life.nview.IsOwner())
+				{
+					// What it carries isn't looked at again, as the village may no longer have the quest
+					there = false;
+					progressAt = Time.time;
+					NoteProgress();
+				}
 				DropCart();
 				StopTorch();
 			}
@@ -2165,8 +2367,9 @@ namespace VikingVillages
 			}
 
 			/// <summary>
-			/// Waits to look through the chests again for what the viking spends or the tool while it lacks them, RetryPack
-			/// seconds at a time, as others may bring them home - until packBy, when it goes without
+			/// Waits to look through the chests again for what the viking can't leave without while it lacks any, RetryPack
+			/// seconds at a time, as others may bring them home - until the village has them go or calls the quest off, or on
+			/// a quest that sails, until packBy, when it goes without
 			/// </summary>
 			/// <returns>True while it still means to get them, and false once it goes without</returns>
 			private bool LookAgain()
@@ -2176,6 +2379,7 @@ namespace VikingVillages
 					GoWithout();
 					return(false);
 				}
+				there = false;
 				life.ai.StopMoving();
 				life.mover = "waiting to look through the chests again for a quest";
 				if (lookAgainAt < 0f)
@@ -2188,6 +2392,11 @@ namespace VikingVillages
 					spendLooked = false;
 					toolLooked = false;
 					searchedForSpend.Clear();
+					if (LacksFood())
+					{
+						suppliesDone = false;
+						searched.Clear();
+					}
 				}
 				return(true);
 			}
@@ -2320,10 +2529,10 @@ namespace VikingVillages
 
 			/// <summary>
 			/// Walks to the nearest chest holding the tool and takes it, to carry on the quest, or for a Woodcutter's axe to
-			/// keep - going without it when it has no room for it
+			/// keep. One with no room for it tries again (see LookAgain), or on a quest that sails goes without it
 			/// </summary>
 			/// <param name="dt">Seconds since the AI's last update</param>
-			/// <returns>True once it has the tool, goes without it, or has found no chest holding one</returns>
+			/// <returns>True once it has the tool, goes without it, or has to try again</returns>
 			private bool FetchTool(float dt)
 			{
 				if (chest == null || !life.Usable(chest))
@@ -2354,7 +2563,8 @@ namespace VikingVillages
 					life.humanoid.GetInventory().Changed();
 				}
 				chest = null;
-				toolDone = true;
+				toolLooked = true;
+				toolDone = (got != null || !together);
 				return(true);
 			}
 

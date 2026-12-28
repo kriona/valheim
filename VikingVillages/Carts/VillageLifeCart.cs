@@ -98,12 +98,6 @@ namespace VikingVillages
 		private Vagon questCart;
 
 		/// <summary>
-		/// How much longer a quest's first viking has to get out of the village when it pulls the village's cart along, in
-		/// seconds
-		/// </summary>
-		internal const float CartLeaveExtra = 60f;
-
-		/// <summary>
 		/// Finds the job pulling the village's cart into the village, for a viking that came home from a quest or the road
 		/// pulling it - until the cart stands in the village, is gone or a player took it
 		/// </summary>

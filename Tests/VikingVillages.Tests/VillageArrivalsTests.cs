@@ -222,6 +222,20 @@ namespace VikingVillages.Tests
 			Assert.Equal("Quest: Hunt, waiting, waiting for the morning", VillageQuests.Headline(record, Now, "tomorrow"));
 		}
 
+		/// <summary>
+		/// Checks that a quest setting out says how long its vikings still have to get ready, until they leave
+		/// </summary>
+		[Fact]
+		public void QuestSettingOutCountsDownToWhenTheyLeave()
+		{
+			QuestRecord record = new QuestRecord { Kind = QuestKind.Hunt, Phase = QuestPhase.Leaving, Due = Now + 392L * Second, PackSeconds = 180f };
+			Assert.StartsWith("Quest: Hunt, leaving (called to pack), due back", VillageQuests.Headline(record, Now, ""));
+			record.StartedAt = Now - 60L * Second;
+			Assert.StartsWith("Quest: Hunt, leaving (leaving together within 120s), due back", VillageQuests.Headline(record, Now, ""));
+			record.GoAt = Now;
+			Assert.StartsWith("Quest: Hunt, leaving, due back", VillageQuests.Headline(record, Now, ""));
+		}
+
 		[Fact]
 		public void MemberLineSaysWhatTheVikingTakesAndBringsHome()
 		{

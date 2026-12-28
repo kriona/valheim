@@ -621,12 +621,12 @@ A quest of their village setting out with them on it - between 0.24 and 0.6 of t
 1. Pack what the quest spends, like coins or treasure
 2. Take the quest's tool from the nearest chest that has it. A city's Woodcutter keeps an axe they take as their own (see [Gear](CITIES.md#gear) in CITIES.md)
 3. Pack the food they'd eat for as long as they're gone - by how long each food lasts, going on with what they've eaten already, up to 9 - up to 2 healing meads, and a stamina mead unless they have one. For a quest that fights creatures that poison, one who doesn't resist poison and has no poison resistance mead takes one. For a quest that kills creatures they take their strongest food, and for the rest the food they'd keep their foods up on (see [Keep Their Foods Up](#keep-their-foods-up)). They take no more than half of any stack of food or potions, from each chest once
-4. Look through the chests again every 10 seconds for the tool, or for what the quest spends when they haven't enough of it to trade or to leave there. After 90 seconds they go without
+4. Look through the chests again every 10 seconds for the tool, for what the quest spends when they haven't enough of it to trade or to leave there, or for food when they have none at all for a quest that fights
 5. The first of them says where they're going and when they'll be back
 6. When the quest takes the village's cart, the first of them hooks it up and pulls it along (see [Taking the Cart](QUESTS.md#taking-the-cart) in QUESTS.md)
-7. Jog out of the village to a spot outside it, and are gone
+7. Jog out of the village to a spot outside it and wait there until everyone on the quest is ready, then they're all gone
 
-After 90 seconds they leave from wherever they are - 150 seconds for the one pulling the cart, who takes it along from wherever they are too. The time starts over after a fight.
+They have 3 minutes, longer with the cart or torches to craft. When it runs out they leave from wherever they are, or the quest is called off (see [Leaving Together](QUESTS.md#leaving-together) in QUESTS.md). One still fighting or asleep leaves as soon as they're done, until half the trip is over. The time stands still while an enemy holds the quest back.
 
 When an enemy comes before they've left, those still home stay and go about their day, defending the village, until it's gone (see [How a Quest Is Picked](QUESTS.md#how-a-quest-is-picked) in QUESTS.md). One whose quest is called off, or goes on without them, puts what they packed back in the chests. See [QUESTS.md](QUESTS.md) for the rest.
 

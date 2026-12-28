@@ -143,9 +143,9 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Seconds past when it's due a group out on a quest waits for the rest of its vikings to leave the village - long
-		/// enough for one that left late to catch up, as each leaves within QuestRules.LeaveTimeout of setting out
+		/// enough for one a fight kept from leaving with the others to catch up
 		/// </summary>
-		private const float QuestGrace = QuestRules.LeaveTimeout * 2f;
+		private const float QuestGrace = QuestRules.LeaveTimeout;
 
 		/// <summary>
 		/// Seconds a client holds a group handed to it for a village it no longer runs before handing it back

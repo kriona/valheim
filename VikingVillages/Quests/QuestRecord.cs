@@ -157,6 +157,27 @@ namespace VikingVillages
 		public bool ByNight;
 
 		/// <summary>
+		/// While its vikings get ready, how long they have once they've started packing, in seconds (see
+		/// QuestRules.PackTime), when they were called and when that time started, or 0 before it has, in ZNet time
+		/// ticks (see VillageQuests.LookAtMuster)
+		/// </summary>
+		public float PackSeconds;
+		public long CalledAt;
+		public long StartedAt;
+
+		/// <summary>
+		/// When its vikings were let go to leave together, in ZNet time ticks, or 0 while they wait for each other - for one
+		/// that sails from its village, when it set out
+		/// </summary>
+		public long GoAt;
+
+		/// <summary>
+		/// Whether it takes along something to spend, and whether its work takes a tool, noted as it sets out
+		/// </summary>
+		public bool NeedsSpend;
+		public bool NeedsTool;
+
+		/// <summary>
 		/// While enemies hold those of its vikings still at home there as it sets out, since when, in ZNet time ticks, and
 		/// otherwise 0 (see VillageQuests.LookAtLeaving)
 		/// </summary>
@@ -257,6 +278,91 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Checks whether the quest's vikings are to leave now, rather than wait for the others
+		/// </summary>
+		public bool Going
+		{
+			get
+			{
+				return(Leaves && GoAt != 0L);
+			}
+		}
+
+		/// <summary>
+		/// Works out when the time the quest's vikings have to get ready is up
+		/// </summary>
+		/// <param name="second">A second, in ticks</param>
+		/// <returns>When, in ticks, or long.MaxValue before it has started</returns>
+		public long PackedBy(long second)
+		{
+			return((StartedAt != 0L) ? StartedAt + (long)(PackSeconds * (double)second) : long.MaxValue);
+		}
+
+		/// <summary>
+		/// Starts the time the quest's vikings have to get ready, once all of them have started packing or some haven't for
+		/// QuestRules.StartWait
+		/// </summary>
+		/// <param name="allStarted">Whether all of them that can have started packing</param>
+		/// <param name="now">The time now, in ticks</param>
+		/// <param name="second">A second, in ticks</param>
+		/// <returns>True when it starts now</returns>
+		public bool StartClock(bool allStarted, long now, long second)
+		{
+			if (StartedAt != 0L || (!allStarted && now - CalledAt < (long)(QuestRules.StartWait * (double)second)))
+			{
+				return(false);
+			}
+			StartedAt = now;
+			return(true);
+		}
+
+		/// <summary>
+		/// Checks whether the time the quest's vikings have to get ready ran out more than QuestRules.ClockStale ago with
+		/// nobody there to see to it, as while the village wasn't loaded or the players slept
+		/// </summary>
+		/// <param name="now">The time now, in ticks</param>
+		/// <param name="second">A second, in ticks</param>
+		/// <returns>True when it did</returns>
+		public bool ClockStale(long now, long second)
+		{
+			return(StartedAt != 0L && now - PackedBy(second) > (long)(QuestRules.ClockStale * (double)second));
+		}
+
+		/// <summary>
+		/// Starts the wait for the quest's vikings to get ready over
+		/// </summary>
+		/// <param name="now">The time now, in ticks</param>
+		public void RestartClock(long now)
+		{
+			CalledAt = now;
+			StartedAt = 0L;
+		}
+
+		/// <summary>
+		/// Lets the quest's vikings go after enemies held them at home, leaving the time they were held out of the time
+		/// they have to get ready
+		/// </summary>
+		/// <param name="now">The time now, in ticks</param>
+		public void LetGo(long now)
+		{
+			long held = ((HeldSince != 0L) ? System.Math.Max(0L, now - HeldSince) : 0L);
+			CalledAt += held;
+			StartedAt = ((StartedAt != 0L) ? StartedAt + held : 0L);
+			HeldSince = 0L;
+		}
+
+		/// <summary>
+		/// Has the quest's vikings leave now, putting off when it's due back by how long they took to get ready
+		/// </summary>
+		/// <param name="now">The time now, in ticks</param>
+		public void Go(long now)
+		{
+			Due += now - SetOutAt;
+			SetOutAt = now;
+			GoAt = now;
+		}
+
+		/// <summary>
 		/// Checks whether the quest keeps its vikings at home for now - waiting to set out, or held there by enemies as it
 		/// sets out
 		/// </summary>
@@ -323,7 +429,7 @@ namespace VikingVillages
 		/// <summary>
 		/// The version of how a record is written, which a reader skips a record written another way by
 		/// </summary>
-		private const int FormatVersion = 15;
+		private const int FormatVersion = 16;
 
 		/// <summary>
 		/// Gets the tool a viking on the quest takes from a chest
@@ -528,6 +634,12 @@ namespace VikingVillages
 				pkg.Write(member);
 			}
 			pkg.Write(ByNight);
+			pkg.Write(PackSeconds);
+			pkg.Write(CalledAt);
+			pkg.Write(StartedAt);
+			pkg.Write(GoAt);
+			pkg.Write(NeedsSpend);
+			pkg.Write(NeedsTool);
 			return(pkg.GetArray());
 		}
 
@@ -604,6 +716,12 @@ namespace VikingVillages
 					record.Gone.Add(pkg.ReadString());
 				}
 				record.ByNight = pkg.ReadBool();
+				record.PackSeconds = pkg.ReadSingle();
+				record.CalledAt = pkg.ReadLong();
+				record.StartedAt = pkg.ReadLong();
+				record.GoAt = pkg.ReadLong();
+				record.NeedsSpend = pkg.ReadBool();
+				record.NeedsTool = pkg.ReadBool();
 				return(record);
 			}
 			catch (System.Exception)

@@ -38,10 +38,10 @@ namespace VikingVillages
 		public const float Jitter = 0.02f;
 
 		/// <summary>
-		/// How long a viking leaving on a quest has to get out of the village before it goes from wherever it is, in
-		/// seconds, so one that's stuck still goes
+		/// How long a quest's vikings have to pack and get to the spot they leave from, in seconds, before those ready go
+		/// or the quest is called off (see QuestMuster) - with more for some quests (see PackTime)
 		/// </summary>
-		public const float LeaveTimeout = 90f;
+		public const float LeaveTimeout = 180f;
 
 		/// <summary>
 		/// How much longer a quest that sails from its village takes to set out, in seconds - for its vikings to build
@@ -49,6 +49,57 @@ namespace VikingVillages
 		/// vikings have to leave
 		/// </summary>
 		public const float SailOffSeconds = 90f;
+
+		/// <summary>
+		/// How much longer a quest's vikings have to get out of the village when one of them pulls the village's cart
+		/// along, and for each torch the one short of the most crafts first, in seconds, and the most torches that adds
+		/// time for
+		/// </summary>
+		public const float CartLeaveExtra = 60f;
+		public const float TorchLeaveExtra = 45f;
+		public const int TorchLeaveMost = 3;
+
+		/// <summary>
+		/// How long after a quest's vikings are called the time they have to pack starts without those who haven't started
+		/// packing, in seconds
+		/// </summary>
+		public const float StartWait = 180f;
+
+		/// <summary>
+		/// How long past the time a quest's vikings had to pack it can be before the village takes it that nobody was there
+		/// to see to it, in seconds, so the time starts over (see QuestRecord.ClockStale)
+		/// </summary>
+		public const float ClockStale = 30f;
+
+		/// <summary>
+		/// How long a village waits before it picks a quest again that was called off as its vikings weren't ready, as a
+		/// share of a day
+		/// </summary>
+		public const float CalledOffRest = 0.25f;
+
+		/// <summary>
+		/// Works out how long a quest's vikings have to pack and get out of the village together - LeaveTimeout, and more
+		/// for sailing, the village's cart and the torches they craft
+		/// </summary>
+		/// <param name="sails">Whether it sails from the village</param>
+		/// <param name="cart">Whether one of them pulls the village's cart along</param>
+		/// <param name="torches">The most torches any of them crafts first</param>
+		/// <returns>How long, in seconds</returns>
+		public static float PackTime(bool sails, bool cart, int torches)
+		{
+			return(LeaveTimeout + (sails ? SailOffSeconds : 0f) + (cart ? CartLeaveExtra : 0f) + System.Math.Max(0, System.Math.Min(TorchLeaveMost, torches)) * TorchLeaveExtra);
+		}
+
+		/// <summary>
+		/// Works out how near the spot a quest's vikings leave from each has to get to wait there for the others, in
+		/// meters - further for a bigger group, so they all fit around it
+		/// </summary>
+		/// <param name="count">How many are on the quest</param>
+		/// <returns>How near</returns>
+		public static float WaitReach(int count)
+		{
+			return(System.Math.Min(6f, 3f + 0.3f * System.Math.Max(0, count - 1)));
+		}
 
 		/// <summary>
 		/// How long enemies can hold a quest that's setting out at home before it's called off, in seconds, when none of

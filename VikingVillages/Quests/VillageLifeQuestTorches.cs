@@ -10,11 +10,17 @@ namespace VikingVillages
 	internal partial class VillageLife
 	{
 		/// <summary>
-		/// How much longer a viking leaving on a quest has to get out of the village for each torch it crafts first, in
-		/// seconds, and the most torches that adds time for
+		/// Works out how many more torches a viking crafts before it leaves on a quest, for the time its group is given to
+		/// get ready (see QuestRules.PackTime)
 		/// </summary>
-		private const float TorchLeaveExtra = 45f;
-		private const int TorchLeaveMost = 3;
+		/// <param name="viking">The viking, or null</param>
+		/// <param name="record">The quest, its work and roads worked out</param>
+		/// <returns>How many, or 0 when its own will do or it isn't loaded here</returns>
+		internal static int QuestTorchesFor(Character viking, QuestRecord record)
+		{
+			VillageLife life = ((viking != null) ? viking.GetComponent<VillageLife>() : null);
+			return((life != null) ? life.QuestTorchesWanted(QuestGame.TorchSeconds(record)) : 0);
+		}
 
 		/// <summary>
 		/// Checks whether the viking's own torches won't burn as long as it holds one out on a quest - which they never
@@ -32,8 +38,8 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Works out how many more torches the viking crafts before it leaves on a quest, for the time it gives itself to
-		/// craft them - as many as burning that long takes on top of its own, if new ones were all it crafted
+		/// Works out how many more torches the viking crafts before it leaves on a quest - as many as burning that long
+		/// takes on top of its own, if new ones were all it crafted
 		/// </summary>
 		/// <param name="seconds">How long it holds one out, in seconds (see QuestGame.TorchSeconds)</param>
 		/// <returns>How many, or 0 when its own will do</returns>

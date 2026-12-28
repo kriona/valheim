@@ -92,6 +92,11 @@ namespace VikingVillages
 		private static readonly Dictionary<ZDOID, float> runSince = new Dictionary<ZDOID, float>();
 
 		/// <summary>
+		/// Who the vikings of each quest getting ready last waited for, by its ID, for the log (see LookAtMuster)
+		/// </summary>
+		private static readonly Dictionary<string, string> waitedFor = new Dictionary<string, string>();
+
+		/// <summary>
 		/// When each village last wrote to the log that it passed over a quest, by its ZDO and the quest with what it's
 		/// for, in ZNet time ticks (see NotePassedOver)
 		/// </summary>
@@ -207,6 +212,34 @@ namespace VikingVillages
 		private static int LastOfKey(QuestKind kind, string item)
 		{
 			return((RouteName(kind, item) + ".last").GetStableHashCode());
+		}
+
+		/// <summary>
+		/// Gets the key on a village's ZDO of when a quest of a kind, for a thing, was last called off as its vikings
+		/// weren't ready, in ZNet time ticks (see CallOff)
+		/// </summary>
+		/// <param name="kind">The quest</param>
+		/// <param name="item">What it's for, or ""</param>
+		/// <returns>The key</returns>
+		private static int CalledOffKey(QuestKind kind, string item)
+		{
+			return((RouteName(kind, item) + ".off").GetStableHashCode());
+		}
+
+		/// <summary>
+		/// Checks whether a village's quest was called off too lately to pick it again (see QuestRules.CalledOffRest)
+		/// </summary>
+		/// <param name="village">The village</param>
+		/// <param name="kind">The quest</param>
+		/// <param name="item">What it's for, or "" or null</param>
+		/// <returns>True when it was, and false when the time of day isn't known</returns>
+		private static bool CalledOffLately(Village village, QuestKind kind, string item)
+		{
+			if (EnvMan.instance == null)
+			{
+				return(false);
+			}
+			return(!QuestRules.Rested(village.Zdo.GetLong(CalledOffKey(kind, (item ?? "")), 0L), NetTime.Now(), NetTime.Ticks(EnvMan.instance.m_dayLengthSec), QuestRules.CalledOffRest));
 		}
 
 		/// <summary>
@@ -483,6 +516,7 @@ namespace VikingVillages
 			List<QuestRecord> records = ReadAll(village);
 			records.RemoveAll((QuestRecord record) => record.Id == id);
 			village.Zdo.Set(QuestKey, QuestRecord.EncodeAll(records));
+			waitedFor.Remove(id);
 		}
 
 		/// <summary>
@@ -552,6 +586,7 @@ namespace VikingVillages
 			nextLook.Clear();
 			nextLeavingLook.Clear();
 			runSince.Clear();
+			waitedFor.Clear();
 			exits.Clear();
 			exitUnknown.Clear();
 			gateUnknown.Clear();
@@ -731,8 +766,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Gives up on a quest none of whose vikings has left - a trip to Haldor still waiting to set out, or any quest
-		/// enemies hold at home (see LookAtLeaving) - leaving what a trip was to buy as never bought so it's next in turn
-		/// (see GearTrips.PocketsNext), and writes why to the log
+		/// enemies hold at home (see LookAtLeaving) or whose vikings aren't ready (see CallOff) - leaving what a trip was
+		/// to buy as never bought so it's next in turn (see GearTrips.PocketsNext), and writes why to the log
 		/// </summary>
 		/// <param name="village">The village, run by this client</param>
 		/// <param name="record">The quest</param>
@@ -790,11 +825,12 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Looks after a quest that's setting out - holding those of its vikings still at home there while enemies hold the
-		/// village's quests back (see QuestHold.HoldingBack), and noting it gone once none of them is still there to leave.
-		/// Held too long with none gone, it's called off (see QuestRules.CalledOff), and with the others too far along, those
-		/// held are left behind (see QuestRules.TooLateToFollow). Those on board its boats sail on. One standing frozen out
-		/// of every player's simulated area can't walk out, so it's left behind (see VillageLife.RunByNobody), and a quest
-		/// none of whose vikings left, all of them frozen like that, is given up on
+		/// village's quests back (see QuestHold.HoldingBack), having them leave together (see LookAtMuster), and noting it
+		/// gone once none of them is still there to leave. Held too long with none gone, it's called off (see
+		/// QuestRules.CalledOff), and with the others too far along, those still at home are left behind (see
+		/// QuestRules.TooLateToFollow). Those on board its boats sail on. One standing frozen out of every player's
+		/// simulated area can't walk out, so it's left behind (see VillageLife.RunByNobody), and a quest none of whose
+		/// vikings left, all of them frozen like that, is given up on
 		/// </summary>
 		/// <param name="village">The village, run by this client</param>
 		/// <param name="record">The quest, leaving</param>
@@ -836,6 +872,11 @@ namespace VikingVillages
 					TestLog.Count("Quests", "held at home by an enemy near while setting out");
 				}
 			}
+			if (record.GoAt == 0L)
+			{
+				LookAtMuster(village, record, found, missing, runFor, holding.Count > 0);
+				return;
+			}
 			if (runFor < SettleTime && (record.HeldSince != 0L || missing.Count > 0))
 			{
 				return;
@@ -850,26 +891,212 @@ namespace VikingVillages
 			{
 				return;
 			}
-			if (aboard || found.Exists((Character viking) => !VillageLife.RunByNobody(viking)))
+			// One a fight or its bed kept home when the others left on foot follows them until the trip is half over
+			bool free = found.Exists((Character viking) => !VillageLife.RunByNobody(viking));
+			if (aboard || (free && (record.BySea || !QuestRules.TooLateToFollow(record.SetOutAt, record.Due, NetTime.Now()))))
 			{
 				return;
 			}
 			if (found.Count > 0 && found.Count == record.Members.Count)
 			{
-				Plugin.Log.LogWarning("Quest: " + record.Kind + " from the village at " + Coords.Of(village.Farm) + " was given up on, as none of its vikings can leave - " + string.Join(", ", found.ConvertAll((Character viking) => TestLog.Name(viking))) + " standing frozen out of every player's simulated area");
-				TestLog.Count("Quests", record.Kind + " given up on, its vikings frozen");
-				Remove(village, record.Id);
+				if (free)
+				{
+					GiveUpWaiting(village, record, "none of its vikings had left by the time the trip was half over", "none of its vikings leaving in time");
+				}
+				else
+				{
+					GiveUpFrozen(village, record, found);
+				}
 				return;
 			}
 			record.Phase = QuestPhase.Away;
 			TakeOff(record, found.ConvertAll((Character viking) => VikingIdentity.Get(viking.m_nview.GetZDO())));
 			Write(village, record);
-			string behind = ((found.Count > 0) ? ", leaving behind " + string.Join(", ", found.ConvertAll((Character viking) => TestLog.Name(viking))) + ", standing frozen out of every player's simulated area" : "");
+			string behind = ((found.Count > 0) ? ", leaving behind " + string.Join(", ", found.ConvertAll((Character viking) => TestLog.Name(viking))) + ", " + (free ? "still home with the trip half over" : "standing frozen out of every player's simulated area") : "");
 			Plugin.Log.LogInfo("Quest: " + record.Kind + " from the village at " + Coords.Of(village.Farm) + " has set out, due back " + DuePhrase(record) + behind);
 			if (found.Count > 0)
 			{
-				TestLog.Count("Quests", "vikings left behind frozen", found.Count);
+				TestLog.Count("Quests", (free ? "vikings left behind, still home with the trip half over" : "vikings left behind frozen"), found.Count);
 			}
+		}
+
+		/// <summary>
+		/// Gives up on a quest that's setting out, as all its vikings stand frozen out of every player's simulated area
+		/// </summary>
+		/// <param name="village">The village, run by this client</param>
+		/// <param name="record">The quest</param>
+		/// <param name="vikings">Its vikings</param>
+		private static void GiveUpFrozen(Village village, QuestRecord record, List<Character> vikings)
+		{
+			Plugin.Log.LogWarning("Quest: " + record.Kind + " from the village at " + Coords.Of(village.Farm) + " was given up on, as none of its vikings can leave - " + string.Join(", ", vikings.ConvertAll((Character viking) => TestLog.Name(viking))) + " standing frozen out of every player's simulated area");
+			TestLog.Count("Quests", record.Kind + " given up on, its vikings frozen");
+			Remove(village, record.Id);
+		}
+
+		/// <summary>
+		/// Looks after a quest whose vikings get ready to leave together - having them go once all of them are packed and at
+		/// the spot they leave from, or once the time they have is up with those ready, or calling the quest off when one of
+		/// them lacks what it can't go without (see QuestMuster.Decide). The time runs from when all of them have started
+		/// packing (see QuestRecord.StartClock), stands still while enemies hold them at home (see QuestRecord.LetGo), and
+		/// starts over when it ran out with nobody there to see to it (see QuestRecord.ClockStale)
+		/// </summary>
+		/// <param name="village">The village, run by this client</param>
+		/// <param name="record">The quest, leaving with none of its vikings gone</param>
+		/// <param name="found">Those of its vikings loaded in the village</param>
+		/// <param name="missing">The GUIDs of the others</param>
+		/// <param name="runFor">How long this client has run the village without a break, in seconds</param>
+		/// <param name="holds">Whether an enemy holds them at home</param>
+		private static void LookAtMuster(Village village, QuestRecord record, List<Character> found, List<string> missing, float runFor, bool holds)
+		{
+			if (runFor < SettleTime)
+			{
+				return;
+			}
+			if (missing.Count > 0)
+			{
+				// Those that died are taken off it once the server answers (see NoteGone)
+				VillageTravel.AskQuestGone(village.Farm, record.Id, missing);
+			}
+			if (record.HeldSince != 0L && (!LookAtHeld(village, record, found, record.Gone.Count > 0, holds) || record.HeldSince != 0L))
+			{
+				return;
+			}
+			if (found.Count > 0 && found.Count == record.Members.Count && found.TrueForAll(VillageLife.RunByNobody))
+			{
+				GiveUpFrozen(village, record, found);
+				return;
+			}
+			long now = NetTime.Now();
+			long second = NetTime.Ticks(1f);
+			List<QuestMuster.Member> members = MusterOf(village, record);
+			bool allStarted = members.Exists((QuestMuster.Member member) => member.CanGo()) && members.TrueForAll((QuestMuster.Member member) => !member.Here || member.Frozen || member.Has(QuestMuster.PackState.Started));
+			if (record.ClockStale(now, second))
+			{
+				record.RestartClock(now);
+				Write(village, record);
+				return;
+			}
+			if (record.StartClock(allStarted, now, second))
+			{
+				Write(village, record);
+			}
+			bool fights = QuestLoot.Fights(record.Kind);
+			QuestMuster.Verdict verdict = QuestMuster.Decide(members, fights, now >= record.PackedBy(second), record.NeedsSpend, record.NeedsTool);
+			if (verdict.Call == QuestMuster.Call.Go)
+			{
+				LeaveTogether(village, record, verdict.LeftBehind, now);
+			}
+			else if (verdict.Call == QuestMuster.Call.CallOff)
+			{
+				CallOff(village, record, verdict, now);
+			}
+			else
+			{
+				waitedFor[record.Id] = string.Join(", ", members.FindAll((QuestMuster.Member member) => !member.Ready(fights)).ConvertAll((QuestMuster.Member member) => NameOf(record, member.Id)));
+			}
+		}
+
+		/// <summary>
+		/// Lists how far each of a quest's vikings has got with getting ready (see QuestMuster.Decide)
+		/// </summary>
+		/// <param name="village">The village</param>
+		/// <param name="record">The quest, leaving</param>
+		/// <returns>The vikings, by the same index as the quest's Members</returns>
+		private static List<QuestMuster.Member> MusterOf(Village village, QuestRecord record)
+		{
+			return(record.Members.ConvertAll((string id) =>
+			{
+				Character viking = FindMember(village, id);
+				MemberPlan plan = record.PlanOf(id);
+				bool brings = (record.ToolOf(id).Length > 0);
+				return(new QuestMuster.Member
+				{
+					Id = id,
+					Here = (viking != null && !viking.IsDead()),
+					Frozen = VillageLife.RunByNobody(viking),
+					State = ((viking != null) ? QuestMuster.Decode(viking.m_nview.GetZDO().GetString(VillageLife.QuestPackKey, ""), record.Id) : QuestMuster.PackState.None),
+					BringsSpend = (plan.Spend.Count > 0),
+					BringsTool = brings,
+					OwnsTool = (!brings && plan.Tool.Length > 0)
+				});
+			}));
+		}
+
+		/// <summary>
+		/// Gets the name of a viking on a quest by its GUID (see MemberName)
+		/// </summary>
+		/// <param name="record">The quest</param>
+		/// <param name="member">The viking's GUID</param>
+		/// <returns>The name, or the GUID when it isn't on the quest</returns>
+		private static string NameOf(QuestRecord record, string member)
+		{
+			int index = record.Members.IndexOf(member);
+			return((index >= 0) ? MemberName(record, index) : member);
+		}
+
+		/// <summary>
+		/// Has a quest's vikings leave together now, without those left behind, and due back that much later than was worked
+		/// out as they were called (see QuestRecord.Go)
+		/// </summary>
+		/// <param name="village">The village, run by this client</param>
+		/// <param name="record">The quest</param>
+		/// <param name="leftBehind">The GUIDs of those left behind</param>
+		/// <param name="now">The time now, in ZNet time ticks</param>
+		private static void LeaveTogether(Village village, QuestRecord record, List<string> leftBehind, long now)
+		{
+			double took = (now - record.SetOutAt) / (double)NetTime.Ticks(1f);
+			bool waited = waitedFor.TryGetValue(record.Id, out string last);
+			waitedFor.Remove(record.Id);
+			string without = string.Join(", ", leftBehind.ConvertAll((string member) => NameOf(record, member)));
+			TakeOff(record, leftBehind);
+			record.Go(now);
+			Write(village, record);
+			Plugin.Log.LogInfo("Quest: " + record.Kind + " from the village at " + Coords.Of(village.Farm) + " leaves together after " + took.ToString("F0") + "s" + ((waited && last.Length > 0) ? ", waiting last for " + last : "") + ((leftBehind.Count > 0) ? " - without " + without + ", not packing by the time they had to go" : ""));
+			TestLog.Count("Quests", "groups leaving together");
+			if (leftBehind.Count > 0)
+			{
+				TestLog.Count("Quests", "vikings left behind, not packing by the time they had to go", leftBehind.Count);
+			}
+			VillageLife.HeadOut(village, record);
+		}
+
+		/// <summary>
+		/// Calls off a quest as its vikings aren't ready in the time they have, so those who packed put it all back (see
+		/// VillageLife.UnpackQuest) and it isn't picked again for a while (see QuestRules.CalledOffRest)
+		/// </summary>
+		/// <param name="village">The village, run by this client</param>
+		/// <param name="record">The quest</param>
+		/// <param name="verdict">What it's called off for</param>
+		/// <param name="now">The time now, in ZNet time ticks</param>
+		private static void CallOff(Village village, QuestRecord record, QuestMuster.Verdict verdict, long now)
+		{
+			string who = ((verdict.Who.Length > 0) ? NameOf(record, verdict.Who) : "nobody who can go");
+			string has = ((verdict.Who.Length > 0) ? " lacks " : " brings ");
+			string why = "";
+			string count = "";
+			switch (verdict.Lack)
+			{
+				case QuestMuster.Lack.Spend:
+					string spend = string.Join(", ", record.PlanOf(verdict.Who).Spend.ConvertAll((KeyValuePair<string, int> entry) => entry.Value + " " + entry.Key));
+					why = who + has + ((spend.Length > 0) ? spend : "what it spends");
+					count = "its coins or treasure not packed in time";
+					break;
+				case QuestMuster.Lack.Tool:
+					string tool = record.ToolOf(verdict.Who);
+					why = who + has + ((tool.Length > 0) ? tool : "a tool for it");
+					count = "a tool not packed in time";
+					break;
+				case QuestMuster.Lack.Food:
+					why = who + has + "any food for the fight";
+					count = "no food for the fight";
+					break;
+				default:
+					why = "none of its vikings had started packing by the time they had to go";
+					count = "none of its vikings packing in time";
+					break;
+			}
+			village.Zdo.Set(CalledOffKey(record.Kind, record.Item), now);
+			GiveUpWaiting(village, record, why, count);
 		}
 
 		/// <summary>
@@ -900,7 +1127,7 @@ namespace VikingVillages
 			{
 				return(true);
 			}
-			record.HeldSince = 0L;
+			record.LetGo(now);
 			if (late)
 			{
 				string names = string.Join(", ", home.ConvertAll((Character viking) => TestLog.Name(viking)));
@@ -3043,6 +3270,11 @@ namespace VikingVillages
 				why = "the last of that quest came back too lately";
 				return(null);
 			}
+			if (CalledOffLately(village, kind, item))
+			{
+				why = "that quest was called off too lately, as its vikings weren't ready";
+				return(null);
+			}
 			HashSet<string> taken = new HashSet<string>();
 			foreach (QuestRecord other in others)
 			{
@@ -3419,6 +3651,18 @@ namespace VikingVillages
 			{
 				record.Due += NetTime.Ticks(QuestRules.SailOffSeconds);
 			}
+			int torches = 0;
+			foreach (string member in record.Members)
+			{
+				torches = Mathf.Max(torches, VillageLife.QuestTorchesFor(FindMember(village, member), record));
+			}
+			record.PackSeconds = QuestRules.PackTime(record.BySea, record.Plans.Exists((MemberPlan plan) => plan.CartLoot.Count > 0), torches);
+			record.CalledAt = record.SetOutAt;
+			record.StartedAt = 0L;
+			// Those who sail go to their boats as each is ready, rather than wait for the others at a spot
+			record.GoAt = (record.BySea ? record.SetOutAt : 0L);
+			record.NeedsSpend = record.Plans.Exists((MemberPlan plan) => plan.Spend.Count > 0);
+			record.NeedsTool = record.Plans.Exists((MemberPlan plan) => plan.Tool.Length > 0);
 			// The Jarl is out of the world while away, so the city knows from the quest who's gone (see QuestRecord.JarlName)
 			record.Jarl = record.Members.Find((string member) => IsJarl(FindMember(village, member))) ?? "";
 			Write(village, record);
@@ -4463,6 +4707,7 @@ namespace VikingVillages
 				choice.Buys = new List<KeyValuePair<string, int>> { new KeyValuePair<string, int>(ResourceBook.Spice, sets) };
 				choice.Amount = sets * spice.Stack;
 			}
+			village.Zdo.Set(CalledOffKey(choice.Kind, (choice.Item ?? "")), 0L);
 			QuestRecord record = Plan(village, choice.Kind, choice.Item, choice.Amount, choice.Source, choice.Buys);
 			if (record == null)
 			{
@@ -4567,12 +4812,27 @@ namespace VikingVillages
 						text.Append("  " + ((record.Phase == QuestPhase.Leaving) ? "None of them has left the village yet" : "None of them is on the road") + "\n");
 					}
 				}
+				if (record.Leaves && !record.Going)
+				{
+					text.Append("  " + ReadyLine(village, record) + "\n");
+				}
 				if (record.Members.Count > 0)
 				{
 					text.Append("  " + MembersLine(record) + "\n");
 				}
 			}
 			return(text.ToString());
+		}
+
+		/// <summary>
+		/// Lists how far each of a quest's vikings has got with getting ready on one line
+		/// </summary>
+		/// <param name="village">The village</param>
+		/// <param name="record">The quest, its vikings getting ready to leave together</param>
+		/// <returns>The line, like "Getting ready: Arne (Started, HasSpend), Erna (not packing yet)"</returns>
+		private static string ReadyLine(Village village, QuestRecord record)
+		{
+			return("Getting ready: " + string.Join(", ", MusterOf(village, record).ConvertAll((QuestMuster.Member member) => NameOf(record, member.Id) + " (" + (!member.Here ? "not here" : (member.Frozen ? "standing frozen" : ((member.State != QuestMuster.PackState.None) ? member.State.ToString() : "not packing yet"))) + ")")));
 		}
 
 		/// <summary>
@@ -4607,7 +4867,12 @@ namespace VikingVillages
 			{
 				due = "due back " + VillageArrivals.Countdown(record.Due, now) + ((gameTime.Length > 0 && gameTime != "now") ? " (game time: " + gameTime + ")" : "");
 			}
-			return("Quest: " + record.Kind + ((record.Item.Length > 0) ? " for " + record.Item : "") + ", " + record.Phase.ToString().ToLowerInvariant() + ((record.HeldSince != 0L) ? " (held at home by enemies)" : "") + ", " + due + (record.Trapped ? ", trapped" : ""));
+			string ready = "";
+			if (record.Phase == QuestPhase.Leaving && record.HeldSince == 0L && record.GoAt == 0L)
+			{
+				ready = " (" + ((record.StartedAt != 0L) ? "leaving together within " + System.Math.Max(0.0, (record.PackedBy(NetTime.Ticks(1f)) - now) / (double)NetTime.Ticks(1f)).ToString("F0") + "s" : "called to pack") + ")";
+			}
+			return("Quest: " + record.Kind + ((record.Item.Length > 0) ? " for " + record.Item : "") + ", " + record.Phase.ToString().ToLowerInvariant() + ((record.HeldSince != 0L) ? " (held at home by enemies)" : "") + ready + ", " + due + (record.Trapped ? ", trapped" : ""));
 		}
 
 		/// <summary>

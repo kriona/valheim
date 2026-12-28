@@ -132,6 +132,13 @@ namespace VikingVillages
 			{
 				return(envoyHost);
 			}
+			// One whose quest's vikings are leaving goes with them before anything else, even bed
+			Job heading = FindQuestGoing();
+			start = PerfLog.Next(PerfLog.FindGroup, "first: leaving with its quest", start);
+			if (heading != null)
+			{
+				return(heading);
+			}
 			// What an enemy it killed dropped, or the gear of one of its village it has just mourned, is picked up before
 			// it takes up anything else
 			Job loot = (PicksUpKillLoot() ? FindKillLoot() : null);

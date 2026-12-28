@@ -248,7 +248,7 @@ namespace VikingVillages
 			{
 				// Pulling the cart, the daylight has to last for hooking it up and a road home slowed by a full load - and
 				// when that leaves too little for the work, the cart stays home
-				float cartDaylight = daylight - VillageLife.CartLeaveExtra;
+				float cartDaylight = daylight - QuestRules.CartLeaveExtra;
 				float cartBack = back * CartRules.Slowdown(CartRules.FullWeight);
 				if (QuestRules.WorkBeforeNight(cartDaylight, there, cartBack) >= QuestRules.LeastWork(record.Kind))
 				{

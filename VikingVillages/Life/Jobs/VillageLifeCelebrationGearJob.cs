@@ -126,7 +126,8 @@ namespace VikingVillages
 		/// it wants, from the chest that holds one nearest it, or the first it holds, to the chest with room for it nearest
 		/// it - looking every CelebrationGearLook seconds. One of a wedding's couple the Jarl couldn't hand its Midsummer
 		/// Crown to takes it from a chest of its own home, where the Jarl leaves it (see FindWeddingCrownsWork), and after
-		/// the wedding gives it back to the Jarl (see CrownJarl), who puts it away
+		/// the wedding gives it back to the Jarl (see CrownJarl), who puts it away. One getting ready for a quest leaves it
+		/// until it's back, so the others don't wait for it
 		/// </summary>
 		/// <returns>The job, or null when it has none</returns>
 		private Job FindCelebrationGearWork()
@@ -141,6 +142,11 @@ namespace VikingVillages
 				return(null);
 			}
 			nextCelebrationGearLook = Time.time + CelebrationGearLook;
+			QuestRecord quest = VillageQuests.ReadFor(village, VikingIdentity.Get(nview.GetZDO()));
+			if (quest != null && quest.Leaves)
+			{
+				return(null);
+			}
 			VillagePaths.House? house = null;
 			if (!CityFestiveGear.LivesShared(village, nview.GetZDO()) && Home(out VillagePaths.House home))
 			{

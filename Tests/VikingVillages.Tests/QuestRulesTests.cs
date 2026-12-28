@@ -283,8 +283,8 @@ namespace VikingVillages.Tests
 		[Fact]
 		public void DaylightLeavesTimeToSetOut()
 		{
-			Assert.Equal(1170f, QuestRules.Daylight(0.25f, 1800f, false), 1);
-			Assert.Equal(1080f, QuestRules.Daylight(0.25f, 1800f, true), 1);
+			Assert.Equal(1080f, QuestRules.Daylight(0.25f, 1800f, false), 1);
+			Assert.Equal(990f, QuestRules.Daylight(0.25f, 1800f, true), 1);
 			Assert.Equal(0f, QuestRules.Daylight(0.74f, 1800f, false));
 			Assert.Equal(0f, QuestRules.Daylight(0.9f, 1800f, true));
 		}
@@ -298,10 +298,10 @@ namespace VikingVillages.Tests
 		/// <param name="picks">How many plants each forager picks</param>
 		[Theory]
 		[InlineData(30f, 10, 12)]
-		[InlineData(100f, 10, 12)]
-		[InlineData(200f, 8, 10)]
-		[InlineData(300f, 6, 7)]
-		[InlineData(400f, 4, 4)]
+		[InlineData(100f, 9, 11)]
+		[InlineData(200f, 7, 9)]
+		[InlineData(300f, 5, 6)]
+		[InlineData(350f, 4, 5)]
 		public void AMorningsWorkByTheRoad(float road, int kills, int picks)
 		{
 			float daylight = QuestRules.Daylight(0.25f, 1800f, false);
@@ -415,6 +415,132 @@ namespace VikingVillages.Tests
 			Assert.True(QuestRecord.Decode(record.Encode()).ByNight);
 		}
 
+		/// <summary>
+		/// Checks that a quest's vikings have 3 minutes to pack, and longer to sail, pull the cart or craft up to 3 torches
+		/// </summary>
+		[Fact]
+		public void SomeQuestsTakeLongerToPackFor()
+		{
+			Assert.Equal(180f, QuestRules.PackTime(false, false, 0));
+			Assert.Equal(270f, QuestRules.PackTime(true, false, 0));
+			Assert.Equal(330f, QuestRules.PackTime(false, true, 2));
+			Assert.Equal(315f, QuestRules.PackTime(false, false, 5));
+			Assert.Equal(180f, QuestRules.PackTime(false, false, -1));
+		}
+
+		/// <summary>
+		/// Checks that a bigger group waits further around the spot it leaves from, up to 6 meters
+		/// </summary>
+		[Fact]
+		public void ABigGroupWaitsFurtherOut()
+		{
+			Assert.Equal(3f, QuestRules.WaitReach(0));
+			Assert.Equal(3f, QuestRules.WaitReach(1));
+			Assert.Equal(3.9f, QuestRules.WaitReach(4), 3);
+			Assert.Equal(6f, QuestRules.WaitReach(20));
+		}
+
+		/// <summary>
+		/// Checks that what a quest notes while its vikings get ready is written and read back
+		/// </summary>
+		[Fact]
+		public void GettingReadySurvivesBeingWrittenAndRead()
+		{
+			QuestRecord record = FullRecord();
+			record.PackSeconds = 225f;
+			record.CalledAt = 11L;
+			record.StartedAt = 12L;
+			record.GoAt = 13L;
+			record.NeedsSpend = true;
+			QuestRecord read = QuestRecord.Decode(record.Encode());
+			Assert.Equal(225f, read.PackSeconds);
+			Assert.Equal(11L, read.CalledAt);
+			Assert.Equal(12L, read.StartedAt);
+			Assert.Equal(13L, read.GoAt);
+			Assert.True(read.NeedsSpend);
+			Assert.False(read.NeedsTool);
+			record.NeedsSpend = false;
+			record.NeedsTool = true;
+			read = QuestRecord.Decode(record.Encode());
+			Assert.False(read.NeedsSpend);
+			Assert.True(read.NeedsTool);
+		}
+
+		/// <summary>
+		/// Checks that the time to pack starts once all have started, or without those who haven't after StartWait, and
+		/// only once
+		/// </summary>
+		[Fact]
+		public void TheTimeToPackStartsOnceAllHaveStarted()
+		{
+			QuestRecord record = new QuestRecord { CalledAt = 1000L, PackSeconds = 180f };
+			Assert.Equal(long.MaxValue, record.PackedBy(10L));
+			Assert.False(record.StartClock(false, 1000L + 1799L, 10L));
+			Assert.True(record.StartClock(true, 1500L, 10L));
+			Assert.Equal(1500L + 1800L, record.PackedBy(10L));
+			Assert.False(record.StartClock(true, 1600L, 10L));
+			Assert.Equal(1500L, record.StartedAt);
+			record.RestartClock(1000L);
+			Assert.Equal(long.MaxValue, record.PackedBy(10L));
+			Assert.True(record.StartClock(false, 1000L + 1800L, 10L));
+		}
+
+		/// <summary>
+		/// Checks that the time to pack is taken for run out with nobody there only once it's well past
+		/// </summary>
+		[Fact]
+		public void TimeLongRunOutStartsOver()
+		{
+			QuestRecord record = new QuestRecord { CalledAt = 1000L, PackSeconds = 180f };
+			Assert.False(record.ClockStale(1000000L, 10L));
+			record.StartedAt = 1000L;
+			Assert.False(record.ClockStale(1000L + 1800L + 300L, 10L));
+			Assert.True(record.ClockStale(1000L + 1800L + 301L, 10L));
+			record.RestartClock(5000L);
+			Assert.Equal(5000L, record.CalledAt);
+			Assert.Equal(0L, record.StartedAt);
+		}
+
+		/// <summary>
+		/// Checks that the time enemies hold a quest at home is left out of the time its vikings have to pack, before and
+		/// after that has started
+		/// </summary>
+		[Fact]
+		public void TimeHeldAtHomeDoesntCount()
+		{
+			QuestRecord record = new QuestRecord { CalledAt = 1000L, PackSeconds = 180f, HeldSince = 1200L };
+			record.LetGo(1500L);
+			Assert.Equal(1300L, record.CalledAt);
+			Assert.Equal(0L, record.StartedAt);
+			Assert.Equal(0L, record.HeldSince);
+			record.StartedAt = 1600L;
+			record.HeldSince = 1700L;
+			record.LetGo(1900L);
+			Assert.Equal(1800L, record.StartedAt);
+			record.LetGo(2500L);
+			Assert.Equal(1800L, record.StartedAt);
+		}
+
+		/// <summary>
+		/// Checks that a quest's vikings leaving together puts off when they're due back by how long they took, and that
+		/// they're only going while the quest is setting out and nothing holds them
+		/// </summary>
+		[Fact]
+		public void LeavingTogetherPutsOffWhenTheyreBack()
+		{
+			QuestRecord record = new QuestRecord { Phase = QuestPhase.Leaving, SetOutAt = 1000L, Due = 9000L };
+			Assert.False(record.Going);
+			record.Go(1700L);
+			Assert.True(record.Going);
+			Assert.Equal(1700L, record.SetOutAt);
+			Assert.Equal(9700L, record.Due);
+			record.HeldSince = 1800L;
+			Assert.False(record.Going);
+			record.HeldSince = 0L;
+			record.Phase = QuestPhase.Away;
+			Assert.False(record.Going);
+		}
+
 		[Theory]
 		[InlineData(900f, 60f, 60f, 8)]
 		[InlineData(5000f, 60f, 60f, 10)]
@@ -484,7 +610,7 @@ namespace VikingVillages.Tests
 
 		/// <summary>
 		/// Checks that an everyday quest has to be home by night only while its road leaves daylight enough for the
-		/// least it's worth when it sets out in the morning - 1117 seconds of it on a 30 minute day, or 1027 when it
+		/// least it's worth when it sets out in the morning - 1027 seconds of it on a 30 minute day, or 937 when it
 		/// sails - and is gone overnight when its road is longer, and that no other quest is ever bound by night
 		/// </summary>
 		/// <param name="kind">The quest, as its QuestKind's number</param>
@@ -493,15 +619,15 @@ namespace VikingVillages.Tests
 		/// <param name="sails">Whether it sails from the village</param>
 		/// <param name="expected">Whether it has to be home by night</param>
 		[Theory]
-		[InlineData((int)QuestKind.Hunt, 420f, 420f, false, true)]
-		[InlineData((int)QuestKind.Hunt, 430f, 430f, false, false)]
-		[InlineData((int)QuestKind.Hunt, 800f, 0f, false, true)]
-		[InlineData((int)QuestKind.Hunt, 420f, 420f, true, false)]
-		[InlineData((int)QuestKind.Hunt, 370f, 370f, true, true)]
-		[InlineData((int)QuestKind.Forage, 400f, 400f, false, true)]
-		[InlineData((int)QuestKind.Forage, 420f, 420f, false, false)]
-		[InlineData((int)QuestKind.ChopTrees, 460f, 460f, false, true)]
-		[InlineData((int)QuestKind.ChopTrees, 480f, 480f, false, false)]
+		[InlineData((int)QuestKind.Hunt, 375f, 375f, false, true)]
+		[InlineData((int)QuestKind.Hunt, 385f, 385f, false, false)]
+		[InlineData((int)QuestKind.Hunt, 750f, 0f, false, true)]
+		[InlineData((int)QuestKind.Hunt, 375f, 375f, true, false)]
+		[InlineData((int)QuestKind.Hunt, 330f, 330f, true, true)]
+		[InlineData((int)QuestKind.Forage, 360f, 360f, false, true)]
+		[InlineData((int)QuestKind.Forage, 370f, 370f, false, false)]
+		[InlineData((int)QuestKind.ChopTrees, 420f, 420f, false, true)]
+		[InlineData((int)QuestKind.ChopTrees, 430f, 430f, false, false)]
 		[InlineData((int)QuestKind.MineCopper, 100f, 100f, false, false)]
 		[InlineData((int)QuestKind.RaidCrypts, 1000f, 1000f, false, false)]
 		public void LongRoadsAreGoneOvernight(int kind, float there, float back, bool sails, bool expected)
