@@ -37,4 +37,20 @@ namespace VikingVillages
 			CityGround.Shape(__instance);
 		}
 	}
+
+	/// <summary>
+	/// Sizes the waves over a city's ground by its depth once its heightmap is built again (see CityGround.Rebuilt)
+	/// </summary>
+	[HarmonyPatch(typeof(Heightmap), nameof(Heightmap.Regenerate))]
+	public static class CityGroundWavesPatch
+	{
+		/// <summary>
+		/// Has the water take on the new ground's depth, which the game has just worked out for the zone's corners
+		/// </summary>
+		/// <param name="__instance">The heightmap built again</param>
+		private static void Postfix(Heightmap __instance)
+		{
+			CityGround.Rebuilt(__instance);
+		}
+	}
 }

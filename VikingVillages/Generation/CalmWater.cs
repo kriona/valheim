@@ -189,6 +189,22 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Gives a zone's water the waves it should have over ground that has just changed height, since the game sizes
+		/// them only as the water loads
+		/// </summary>
+		/// <param name="ground">The zone's heightmap, built again</param>
+		internal static void MatchGround(Heightmap ground)
+		{
+			foreach (WaterVolume water in WaterVolume.Instances)
+			{
+				if (water != null && water.m_heightmap == ground)
+				{
+					Apply(water, 1f);
+				}
+			}
+		}
+
+		/// <summary>
 		/// Forgets the areas read, as the world is left
 		/// </summary>
 		internal static void Forget()

@@ -75,6 +75,12 @@ namespace VikingVillages
 		private static readonly Queue<Vector3> toPoke = new Queue<Vector3>();
 
 		/// <summary>
+		/// The heightmaps about to be built again for a marker (see Poke), whose water takes on the waves of the new
+		/// ground's depth once they are (see Rebuilt)
+		/// </summary>
+		private static readonly HashSet<Heightmap> poked = new HashSet<Heightmap>();
+
+		/// <summary>
 		/// Adds the marker's prefab to a world's prefabs, building it the first time, with its markers kept out of the
 		/// world while the mod is turned off (see HiddenPrefabs)
 		/// </summary>
@@ -185,6 +191,20 @@ namespace VikingVillages
 		public static void Forget()
 		{
 			toPoke.Clear();
+			poked.Clear();
+		}
+
+		/// <summary>
+		/// Gives the water over a heightmap built again for a marker the waves of its new depth, so ground raised out of
+		/// deep water isn't washed over by the waves of the deep sea (see CalmWater.MatchGround)
+		/// </summary>
+		/// <param name="map">The heightmap, built again</param>
+		public static void Rebuilt(Heightmap map)
+		{
+			if (poked.Remove(map))
+			{
+				CalmWater.MatchGround(map);
+			}
 		}
 
 		/// <summary>
@@ -313,6 +333,7 @@ namespace VikingVillages
 			Heightmap map = Heightmap.FindHeightmap(position);
 			if (map != null)
 			{
+				poked.Add(map);
 				map.Poke(2);
 			}
 			if (ClutterSystem.instance != null)
