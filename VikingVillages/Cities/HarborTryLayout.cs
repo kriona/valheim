@@ -69,8 +69,16 @@ namespace VikingVillages
 		public float Shore = float.MaxValue;
 
 		/// <summary>
+		/// The high corner of the part of the box that stands in the water, and the low corner of the part past the shore,
+		/// which is the same as Max when there's none
+		/// </summary>
+		internal Vector3 WaterMax => new Vector3(Max.x, Max.y, Mathf.Min(Max.z, Shore));
+		internal Vector3 LandMin => ((Shore < Max.z) ? new Vector3(Min.x, Min.y, Shore) : Max);
+
+		/// <summary>
 		/// Lays out two buildings with the bridge between them - joining the first place each marks for one, or the middle
-		/// of a side of one that marks none - and the start of a bridge at each other place marked
+		/// of a side of one that marks none - and the start of a bridge at each other place marked. The first is turned so
+		/// any stairs down to land come down along z
 		/// </summary>
 		/// <param name="first">The pieces of the first building, as its blueprint has them</param>
 		/// <param name="second">The pieces of the second</param>
@@ -88,8 +96,8 @@ namespace VikingVillages
 			}
 			HarborTryLayout layout = new HarborTryLayout();
 			Vector3 corner = new Vector3(firstDeck.Low.x, firstDeck.Top, firstDeck.Low.z);
-			List<VillageBlueprints.Part> firstPlaced = layout.Add(firstDeck.Parts, corner, Quaternion.identity, Vector3.zero);
-			List<HarborDeck.Joint> firstJoints = Placed(firstDeck, Vector3.right, corner, Quaternion.identity, Vector3.zero);
+			List<VillageBlueprints.Part> firstPlaced = layout.AddFirst(firstDeck, corner, out Quaternion firstTurn);
+			List<HarborDeck.Joint> firstJoints = Placed(firstDeck, Vector3.right, corner, firstTurn, Vector3.zero);
 			HarborDeck.Joint from = firstJoints[0];
 			HarborDeck.Joint to = ((secondDeck.Joints.Count > 0) ? secondDeck.Joints[0] : secondDeck.MiddleOf(Vector3.left));
 			Quaternion turn = Turn(to.Outward, -from.Outward);
@@ -112,35 +120,70 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Lays out one building with the start of a bridge at each place it marks for one, turned so any stairs down to
-		/// land come down along z
+		/// land come down along z. One that marks none gets the start of one at the middle of each side, but for a side
+		/// with stairs down to land or a boat
 		/// </summary>
 		/// <param name="building">The pieces of the building, as its blueprint has them</param>
-		/// <param name="tile">The pieces of a tile of the bridge</param>
+		/// <param name="tile">The pieces of a tile of the bridge, or null to start no bridges</param>
 		/// <param name="isBoat">Whether a sign's text names a boat</param>
 		/// <returns>The layout, or null when a blueprint has none of the large beams that hold a deck up</returns>
 		internal static HarborTryLayout Alone(List<VillageBlueprints.Part> building, List<VillageBlueprints.Part> tile, System.Func<string, bool> isBoat)
 		{
 			HarborDeck deck = HarborDeck.Find(building);
-			HarborDeck tileDeck = HarborDeck.Find(tile);
-			if (deck == null || tileDeck == null)
+			HarborDeck tileDeck = ((tile != null) ? HarborDeck.Find(tile) : null);
+			if (deck == null || (tile != null && tileDeck == null))
 			{
 				return(null);
 			}
 			HarborTryLayout layout = new HarborTryLayout();
 			Vector3 corner = new Vector3(deck.Low.x, deck.Top, deck.Low.z);
+			List<VillageBlueprints.Part> placed = layout.AddFirst(deck, corner, out Quaternion turn);
+			layout.TakeBoats(placed, isBoat);
+			if (tileDeck == null)
+			{
+				return(layout);
+			}
+			List<HarborStairs> stairs = HarborStairs.Find(placed);
+			foreach (HarborDeck.Joint joint in deck.Connections)
+			{
+				Vector3 outward = turn * joint.Outward;
+				if (deck.Joints.Count > 0 || !(stairs.Exists((HarborStairs stair) => SameWay(stair.Outward, outward)) || layout.Berths.Exists((Berth berth) => SameWay(berth.Outward, outward))))
+				{
+					layout.AddBridge(tileDeck, new HarborDeck.Joint { Spot = turn * (joint.Spot - corner), Outward = outward }, StartTiles);
+				}
+			}
+			return(layout);
+		}
+
+		/// <summary>
+		/// Adds the first building, turned so any stairs down to land come down along z, and notes where its deck ends
+		/// there
+		/// </summary>
+		/// <param name="deck">The building's deck</param>
+		/// <param name="corner">The spot in the blueprint that goes at the layout's 0</param>
+		/// <param name="turn">How it's turned</param>
+		/// <returns>The pieces added</returns>
+		private List<VillageBlueprints.Part> AddFirst(HarborDeck deck, Vector3 corner, out Quaternion turn)
+		{
 			List<HarborStairs> stairs = HarborStairs.Find(deck.Parts);
-			Quaternion turn = ((stairs.Count > 0) ? Turn(stairs[0].Outward, Vector3.forward) : Quaternion.identity);
-			List<VillageBlueprints.Part> placed = layout.Add(deck.Parts, corner, turn, Vector3.zero);
+			turn = ((stairs.Count > 0) ? Turn(stairs[0].Outward, Vector3.forward) : Quaternion.identity);
+			List<VillageBlueprints.Part> placed = Add(deck.Parts, corner, turn, Vector3.zero);
 			if (stairs.Count > 0)
 			{
-				layout.Shore = HarborDeck.Edge(placed, Vector3.forward, 0f);
+				Shore = HarborDeck.Edge(placed, Vector3.forward, 0f);
 			}
-			foreach (HarborDeck.Joint joint in deck.Joints)
-			{
-				layout.AddBridge(tileDeck, new HarborDeck.Joint { Spot = turn * (joint.Spot - corner), Outward = turn * joint.Outward }, StartTiles);
-			}
-			layout.TakeBoats(placed, isBoat);
-			return(layout);
+			return(placed);
+		}
+
+		/// <summary>
+		/// Checks whether two ways out from a deck leave by the same side
+		/// </summary>
+		/// <param name="first">One way, level and 1 long</param>
+		/// <param name="second">The other</param>
+		/// <returns>True when they do</returns>
+		private static bool SameWay(Vector3 first, Vector3 second)
+		{
+			return(Vector3.Dot(first, second) > 0.75f);
 		}
 
 		/// <summary>
@@ -153,6 +196,28 @@ namespace VikingVillages
 		/// added to the layout</returns>
 		internal Vector3? CarryStairsOn(System.Func<Vector3, float?> ground, out List<VillageBlueprints.Part> added)
 		{
+			Vector3? stopped = StairsDown(ground, out added);
+			if (stopped != null)
+			{
+				return(stopped);
+			}
+			Parts.AddRange(added);
+			foreach (VillageBlueprints.Part pillar in added.FindAll(IsPillar))
+			{
+				Feet.Add(Foot(pillar));
+			}
+			return(null);
+		}
+
+		/// <summary>
+		/// Works out the stairs and pillars that carry the layout's stairs on down into the ground, leaving the layout as
+		/// it is
+		/// </summary>
+		/// <param name="ground">Gives the ground's height at a spot in the layout, or null where it isn't known</param>
+		/// <param name="added">The stairs and pillars</param>
+		/// <returns>Null when the ground covers them all in the end, or the spot where one had to stop before it did</returns>
+		internal Vector3? StairsDown(System.Func<Vector3, float?> ground, out List<VillageBlueprints.Part> added)
+		{
 			added = new List<VillageBlueprints.Part>();
 			foreach (HarborStairs stairs in HarborStairs.Find(Parts))
 			{
@@ -161,11 +226,6 @@ namespace VikingVillages
 				{
 					return(stopped);
 				}
-			}
-			Parts.AddRange(added);
-			foreach (VillageBlueprints.Part pillar in added.FindAll(IsPillar))
-			{
-				Feet.Add(Foot(pillar));
 			}
 			return(null);
 		}

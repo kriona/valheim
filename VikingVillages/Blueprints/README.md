@@ -56,7 +56,10 @@ A Swamp design whose fire stands on the ground, like a cookhouse with its fire i
 3. Select it and save it again under the same name
 4. Copy it over the old file here and rebuild the mod
 
-Saving a design again rewrites its first 4 lines, its name, creator, description and category. `keep-blueprint-headers.bat` in this folder puts back the lines from the last commit in every changed design.
+`keep-blueprint-headers.bat` in this folder puts back what saving a design again loses, from the last commit, in every changed design:
+
+- Its first 4 lines - its name, creator, description and category
+- Its snap points and the origin they count from, unless you saved it with new snap points. If less than half the design is still where it was, it leaves them out and says so
 
 ## How Every Design Is Built
 

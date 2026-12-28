@@ -5,10 +5,11 @@ using UnityEngine;
 namespace VikingVillages
 {
 	/// <summary>
-	/// The vv_tryharbor console command, for trying out harbor buildings before there are harbors - two buildings over the
-	/// water in front of the player joined by a bridge, or the one named alone (see HarborTryLayout), the seabed raised
-	/// under their pillars (see RaisedGround), a boat moored where a sign names one and the waves around them kept small
-	/// (see CalmWater) - and taking them all away again
+	/// The vv_tryharbor console command, for trying out harbor buildings before there are harbors - the Gate and the Roost
+	/// joined by a bridge, or the blueprint named alone (see HarborTryLayout), the Gate on the shore when the player is
+	/// near one (see HarborSite) and the rest over the water, the seabed raised under their pillars (see RaisedGround), a
+	/// boat moored where a sign names one and the waves around them kept small (see CalmWater) - and taking them all away
+	/// again
 	/// </summary>
 	internal static class HarborTryCommand
 	{
@@ -19,8 +20,8 @@ namespace VikingVillages
 		/// <summary>
 		/// The blueprints of the two buildings and the bridge, in Blueprints\Cities\Mistlands
 		/// </summary>
-		private const string FirstBuilding = "Harbor_Test_1";
-		private const string SecondBuilding = "Harbor_Test_2";
+		private const string FirstBuilding = "Gate";
+		private const string SecondBuilding = "Roost";
 		private const string BridgeTile = "Bridge";
 		private const string Folder = "/Mistlands/";
 		private const string Extension = ".blueprint";
@@ -50,16 +51,11 @@ namespace VikingVillages
 		private const float BoatRoom = 6f;
 
 		/// <summary>
-		/// How far apart the ground under the buildings and boats is checked, in meters
-		/// </summary>
-		private const float CheckStep = 2f;
-
-		/// <summary>
 		/// Adds the command to the console
 		/// </summary>
 		public static void Register()
 		{
-			new Terminal.ConsoleCommand(Command, Options + " - builds the two test harbor buildings over the water in front of you, joined by a bridge, with the seabed raised under their pillars, a karve moored on the far side and the waves kept small. With the name of a Mistlands blueprint, like Base, builds that one alone. Run it again facing elsewhere to build more. " + ClearWord + " takes them all away, lets the seabed back down and brings the waves back", Run, isCheat: true, optionsFetcher: Words);
+			new Terminal.ConsoleCommand(Command, Options + " - builds the Gate on the shore near you and the Roost out over the water, joined by a bridge, with the seabed raised under their pillars and the waves kept small. Away from a shore, builds them over the water in front of you. With the name of a Mistlands blueprint, like Base, builds that one alone. Run it again facing elsewhere to build more. " + ClearWord + " takes them all away, lets the seabed back down and brings the waves back", Run, isCheat: true, optionsFetcher: Words);
 		}
 
 		/// <summary>
@@ -114,7 +110,8 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Builds the buildings, bridge and boats in front of the player, the side with the boats facing away from them
+		/// Builds the buildings, bridge and boats - with their stairs down on the shore when the player is near one they
+		/// fit on, or else in front of the player, the side with the boats facing away from them
 		/// </summary>
 		/// <param name="player">The player</param>
 		/// <param name="alone">The blueprint to build alone, or null for the two test buildings</param>
@@ -129,26 +126,38 @@ namespace VikingVillages
 				return("Couldn't find the blueprints " + ((alone == null) ? FirstBuilding + ", " + SecondBuilding : alone) + " and " + BridgeTile);
 			}
 			System.Func<string, bool> isBoat = (string text) => TravelTime.BiomeOfBoat(text) >= 0;
-			HarborTryLayout layout = ((alone == null) ? HarborTryLayout.Make(first, second, tile, isBoat) : HarborTryLayout.Alone(first, tile, isBoat));
+			HarborTryLayout layout = ((alone == null) ? HarborTryLayout.Make(first, second, tile, isBoat) : HarborTryLayout.Alone(first, ((alone == BridgeTile) ? null : tile), isBoat));
 			if (layout == null)
 			{
 				return(((alone == null) ? "One of the blueprints" : alone) + " has no large Dvergr beams under its deck");
 			}
 			float water = ZoneSystem.instance.m_waterLevel;
 			Vector3 facing = HarborTryLayout.HammerWay(player.transform.forward);
-			Quaternion turn = Quaternion.LookRotation(-facing);
-			Vector3 origin = player.transform.position + facing * (Ahead + layout.Max.z) - turn * Vector3.right * ((layout.Min.x + layout.Max.x) / 2f);
-			origin.y = water + DeckAbove;
-			Vector3 waterMax = new Vector3(layout.Max.x, layout.Max.y, Mathf.Min(layout.Max.z, layout.Shore));
-			string problem = BuiltProblem(origin, turn, layout.Min, layout.Max) ?? GroundProblem(origin, turn, layout.Min, waterMax, water, "The buildings need");
+			List<Vector3> taken = new List<Vector3> { player.transform.position };
+			foreach (Piece piece in Piece.s_allPieces)
+			{
+				if (IsBuilt(piece))
+				{
+					taken.Add(piece.transform.position);
+				}
+			}
+			bool shore = HarborSite.OnShore(layout, Ground, taken, player.transform.position, facing, water, water + DeckAbove, out Vector3 origin, out Quaternion turn);
+			if (!shore)
+			{
+				turn = Quaternion.LookRotation(-facing);
+				origin = player.transform.position + facing * (Ahead + layout.Max.z) - turn * Vector3.right * ((layout.Min.x + layout.Max.x) / 2f);
+				origin.y = water + DeckAbove;
+			}
+			string problem = BuiltProblem(origin, turn, layout.Min, layout.Max) ?? GroundProblem(origin, turn, layout.Min, layout.WaterMax, water, "The buildings need");
 			if (problem == null && layout.Shore < layout.Max.z)
 			{
-				problem = GroundProblem(origin, turn, new Vector3(layout.Min.x, layout.Min.y, layout.Shore), layout.Max, origin.y, null);
+				problem = GroundProblem(origin, turn, layout.LandMin, layout.Max, origin.y, null);
 			}
 			if (problem != null)
 			{
 				return(problem);
 			}
+			bool hasStairs = HarborStairs.Find(layout.Parts).Count > 0;
 			problem = StairsProblem(layout, origin, turn, out int stairs);
 			if (problem != null)
 			{
@@ -215,7 +224,7 @@ namespace VikingVillages
 			}
 			Vector3 size = layout.Max - layout.Min;
 			CalmWater.Add(origin + turn * ((layout.Min + layout.Max) / 2f), turn * Vector3.right, new Vector2(size.x / 2f + BoatRoom, size.z / 2f + BoatRoom));
-			string message = "Built " + (alone ?? "the test harbor") + " at " + Coords.Of(origin) + " from " + built + " pieces, its decks " + DeckAbove.ToString("F0") + " meters over the water, the waves around it kept to " + (CalmWater.WaveShare * 100f).ToString("F0") + "% and the seabed raised up to " + raised.ToString("F1") + " meters under its pillars" + ((stairs > 0) ? ", with " + stairs + " more stairs down into the ground" : "") + boats;
+			string message = "Built " + (alone ?? "the test harbor") + " at " + Coords.Of(origin) + " from " + built + " pieces, its decks " + DeckAbove.ToString("F0") + " meters over the water, the waves around it kept to " + (CalmWater.WaveShare * 100f).ToString("F0") + "% and the seabed raised up to " + raised.ToString("F1") + " meters under its pillars" + ((stairs > 0) ? ", with " + stairs + " more stairs down into the ground" : "") + boats + ((hasStairs && !shore) ? ". Its stairs don't come down on land, since it fits on no shore within " + HarborSite.Reach.ToString("F0") + " meters of you" : "");
 			if (missing.Count > 0)
 			{
 				List<string> left = new List<string>();
@@ -268,11 +277,7 @@ namespace VikingVillages
 		{
 			foreach (Piece piece in Piece.s_allPieces)
 			{
-				if (piece == null || piece.m_nview == null || !piece.m_nview.IsValid() || (!piece.IsPlacedByPlayer() && !piece.m_nview.GetZDO().GetBool(TriedKey)))
-				{
-					continue;
-				}
-				if (HarborTryLayout.Covers(piece.transform.position, origin, turn, min, max))
+				if (IsBuilt(piece) && HarborTryLayout.Covers(piece.transform.position, origin, turn, min, max))
 				{
 					return("There's already something built at " + Coords.Of(piece.transform.position) + " - face open water with nothing in it, starting " + Ahead.ToString("F0") + " meters ahead of you");
 				}
@@ -281,8 +286,18 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Checks whether a piece is one the command or a player built
+		/// </summary>
+		/// <param name="piece">The piece</param>
+		/// <returns>True when it is</returns>
+		private static bool IsBuilt(Piece piece)
+		{
+			return(piece != null && piece.m_nview != null && piece.m_nview.IsValid() && (piece.IsPlacedByPlayer() || piece.m_nview.GetZDO().GetBool(TriedKey)));
+		}
+
+		/// <summary>
 		/// Carries the layout's stairs on down into the ground (see HarborStairs), checking that nothing built is in the
-		/// way
+		/// way. Over water too deep for them to reach the seabed, they stay as drawn
 		/// </summary>
 		/// <param name="layout">The layout, the stairs added to it</param>
 		/// <param name="origin">Where the layout stands</param>
@@ -291,12 +306,12 @@ namespace VikingVillages
 		/// <returns>What's wrong, or null when nothing is</returns>
 		private static string StairsProblem(HarborTryLayout layout, Vector3 origin, Quaternion turn, out int stairs)
 		{
-			Vector3? stopped = layout.CarryStairsOn((Vector3 spot) => GroundAt(origin + turn * spot, out float height) ? height - origin.y : (float?)null, out List<VillageBlueprints.Part> added);
-			stairs = added.Count / 2;
+			Vector3? stopped = layout.CarryStairsOn((Vector3 spot) => Ground(origin + turn * spot) - origin.y, out List<VillageBlueprints.Part> added);
+			stairs = ((stopped == null) ? added.Count / 2 : 0);
 			if (stopped != null)
 			{
 				Vector3 point = origin + turn * stopped.Value;
-				return(GroundAt(point, out _) ? "The stairs don't reach the ground within " + HarborStairs.Reach.ToString("F0") + " meters, at " + Coords.Of(point) + " - stand on the shore, facing the water" : NotLoaded(point));
+				return((Ground(point) != null) ? null : NotLoaded(point));
 			}
 			Vector3 half = new Vector3(HarborStairs.HalfWidth, 0f, HarborStairs.HalfWidth);
 			foreach (VillageBlueprints.Part part in added.FindAll(HarborTryLayout.IsPillar))
@@ -314,12 +329,10 @@ namespace VikingVillages
 		/// Finds the ground's height
 		/// </summary>
 		/// <param name="point">The spot</param>
-		/// <param name="height">The height there</param>
-		/// <returns>False when the ground there hasn't loaded</returns>
-		private static bool GroundAt(Vector3 point, out float height)
+		/// <returns>The height there, or null when the ground there hasn't loaded</returns>
+		private static float? Ground(Vector3 point)
 		{
-			height = 0f;
-			return(ZoneSystem.instance.IsZoneLoaded(point) && Heightmap.GetHeight(point, out height));
+			return((ZoneSystem.instance.IsZoneLoaded(point) && Heightmap.GetHeight(point, out float height)) ? height : (float?)null);
 		}
 
 		/// <summary>
@@ -345,26 +358,20 @@ namespace VikingVillages
 		/// <returns>What's wrong, or null when nothing is</returns>
 		private static string GroundProblem(Vector3 origin, Quaternion turn, Vector3 min, Vector3 max, float highest, string needs)
 		{
-			for (float x = min.x; x < max.x + CheckStep; x += CheckStep)
+			Vector3? high = HarborSite.TooHigh(Ground, origin, turn, min, max, highest);
+			if (high == null)
 			{
-				for (float z = min.z; z < max.z + CheckStep; z += CheckStep)
-				{
-					Vector3 point = origin + turn * new Vector3(Mathf.Min(x, max.x), 0f, Mathf.Min(z, max.z));
-					if (!GroundAt(point, out float height))
-					{
-						return(NotLoaded(point));
-					}
-					if (height >= highest && needs == null)
-					{
-						return("The shore is higher than the deck at " + Coords.Of(point) + " - face the water from lower ground");
-					}
-					if (height >= highest)
-					{
-						return(needs + " water at least " + (ZoneSystem.instance.m_waterLevel - highest).ToString("F1") + " meters deep, and it's too shallow at " + Coords.Of(point) + " - face open water, farther out");
-					}
-				}
+				return(null);
 			}
-			return(null);
+			if (Ground(high.Value) == null)
+			{
+				return(NotLoaded(high.Value));
+			}
+			if (needs == null)
+			{
+				return("The shore is higher than the deck at " + Coords.Of(high.Value) + " - face the water from lower ground");
+			}
+			return(needs + " water at least " + (ZoneSystem.instance.m_waterLevel - highest).ToString("F1") + " meters deep, and it's too shallow at " + Coords.Of(high.Value) + " - face open water, farther out");
 		}
 
 		/// <summary>

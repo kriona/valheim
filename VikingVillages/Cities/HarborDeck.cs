@@ -35,6 +35,13 @@ namespace VikingVillages
 		internal const string SignPrefab = "sign";
 
 		/// <summary>
+		/// What the signs of a Valkyrie Roost read, in any case - in the middle of each perch, and where a valkyrie lands
+		/// for her rider
+		/// </summary>
+		private const string ValkyrieSign = "Valkyrie";
+		private const string LandingSign = "Landing";
+
+		/// <summary>
 		/// A place a bridge can join - the middle of a tile's side at the deck's edge, level with its top, and the way out
 		/// </summary>
 		internal struct Joint
@@ -44,7 +51,7 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// The blueprint's pieces, with the bridge signs and their poles left out
+		/// The blueprint's pieces, with the bridge, valkyrie and landing signs and their poles left out
 		/// </summary>
 		public readonly List<VillageBlueprints.Part> Parts;
 
@@ -52,6 +59,11 @@ namespace VikingVillages
 		/// The marked places, in the signs' order in the blueprint
 		/// </summary>
 		public readonly List<Joint> Joints = new List<Joint>();
+
+		/// <summary>
+		/// Everywhere a bridge can join - the marked places, or the middle of each of the 4 sides when none is marked
+		/// </summary>
+		internal List<Joint> Connections => ((Joints.Count > 0) ? Joints : new List<Joint> { MiddleOf(Vector3.right), MiddleOf(Vector3.left), MiddleOf(Vector3.forward), MiddleOf(Vector3.back) });
 
 		/// <summary>
 		/// The lowest x, y and z of the middles of the beams under the planks, and the highest
@@ -84,14 +96,30 @@ namespace VikingVillages
 			HashSet<VillageBlueprints.Part> markers = new HashSet<VillageBlueprints.Part>();
 			foreach (VillageBlueprints.Part sign in parts)
 			{
-				if (sign.Prefab == SignPrefab && string.Equals(sign.Text.Trim(), BridgeSign, System.StringComparison.OrdinalIgnoreCase))
+				bool bridge = Reads(sign, BridgeSign);
+				if (!bridge && !Reads(sign, ValkyrieSign) && !Reads(sign, LandingSign))
 				{
-					markers.Add(sign);
-					CityPlan.PoleUnder(parts, sign, markers);
+					continue;
+				}
+				markers.Add(sign);
+				CityPlan.PoleUnder(parts, sign, markers);
+				if (bridge)
+				{
 					Joints.Add(JointAt(parts, sign.Position, Cardinal(sign.Rotation * Vector3.forward)));
 				}
 			}
 			Parts = parts.FindAll((VillageBlueprints.Part part) => !markers.Contains(part));
+		}
+
+		/// <summary>
+		/// Checks whether a piece is a sign with a text
+		/// </summary>
+		/// <param name="part">The piece</param>
+		/// <param name="text">The text, in any case</param>
+		/// <returns>True when it is</returns>
+		private static bool Reads(VillageBlueprints.Part part, string text)
+		{
+			return(part.Prefab == SignPrefab && string.Equals(part.Text.Trim(), text, System.StringComparison.OrdinalIgnoreCase));
 		}
 
 		/// <summary>

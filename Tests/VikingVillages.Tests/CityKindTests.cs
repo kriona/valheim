@@ -266,7 +266,7 @@ namespace VikingVillages.Tests
 		/// <param name="folder">The folder</param>
 		[Theory]
 		[InlineData("Blueprints/Cities/Plains/Gate.blueprint", "Plains")]
-		[InlineData("Blueprints/Cities/Mistlands/Harbor_Test_1.blueprint", "Mistlands")]
+		[InlineData("Blueprints/Cities/Mistlands/Roost.blueprint", "Mistlands")]
 		[InlineData("Blueprints/Cities/Gate.blueprint", "")]
 		public void ReadsADesignsCity(string path, string folder)
 		{
@@ -282,11 +282,11 @@ namespace VikingVillages.Tests
 			List<VillageBlueprints.Design> all = new List<VillageBlueprints.Design>
 			{
 				new VillageBlueprints.Design { Name = "Gate", City = "Plains" },
-				new VillageBlueprints.Design { Name = "Harbor_Test_1", City = "Mistlands" },
+				new VillageBlueprints.Design { Name = "Roost", City = "Mistlands" },
 				new VillageBlueprints.Design { Name = "Loose", City = "" }
 			};
 			Assert.Equal("Gate", Assert.Single(CityDesigns.Of(CityKind.Plains, all)).Name);
-			Assert.Equal("Harbor_Test_1", Assert.Single(CityDesigns.Of(CityKind.Harbor, all)).Name);
+			Assert.Equal("Roost", Assert.Single(CityDesigns.Of(CityKind.Harbor, all)).Name);
 		}
 	}
 }

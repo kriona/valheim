@@ -44,6 +44,11 @@ namespace VikingVillages
 		internal readonly Vector3 Outward;
 
 		/// <summary>
+		/// Where the first stair added under it goes
+		/// </summary>
+		internal Vector3 Next => stair.Position + Offset(Outward, 1);
+
+		/// <summary>
 		/// Notes a stair and the pillar under it
 		/// </summary>
 		/// <param name="stair">The stair</param>
