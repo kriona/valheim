@@ -497,7 +497,7 @@ Marked **(guess)** where the code reading doesn't settle the effect, **Fixed** w
 
 37. **Deliveries move little.** Partly fixed: the Maintenance Worker delivers for the cooks, a household out of a food gets it at once, and a trip takes everything with a Deliver order open (see [Deliveries](#deliveries)). In testlog-34 there were 32 delivery trips in 18 days, 29 of them at the end of work. The Baker delivered on 3 days. Most vikings ate from the Cookhouse and Bakery chests once home had nothing **(guess at why so few)**
 
-38. **NPC Foragers put the PC Vikings first too.** CITIES.md asks it only of NPC Vikings whose profession keeps them in the city. The code has everyone on the NPC diet do it (`CityLeavesFood`), including the NPC Foragers, whose work takes them out of it
+38. **Settled: NPC Foragers put the PC Vikings first too.** CITIES.md asks it of all NPC Vikings but the Farmers, and the code has everyone on the NPC diet do it (`CityLeavesFood`)
 
 ### Buying
 
