@@ -18,7 +18,7 @@ A village can only go on a quest when:
 
 - Its biome isn't easier than the quest's or the item's
 - It has the stations the quest needs
-- It can spare the Vikings with 2 left at home. A Viking carrying loot that a chest has room for isn't fit to go until they've put it away
+- It can spare the Vikings with 2 left at home. A Viking carrying loot that a chest has room for, like what they just brought home from a quest, isn't fit to go until they've put it away
 - For a quest that takes a tool, like chopping trees, one of the Vikings fit to go carries one or the chests hold one
 
 A quest it can't go on now is passed over for the next in the order, so chopping trees with no axe in the village doesn't hold up getting resin, barrel hoops or anything after it.

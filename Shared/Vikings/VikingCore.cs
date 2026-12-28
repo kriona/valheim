@@ -848,9 +848,19 @@ namespace Kriona.Vikings
 		}
 
 		/// <summary>
+		/// Checks whether this client runs the viking and has read its inventory from its ZDO since it took it over - its
+		/// AI can update once before then (see Update)
+		/// </summary>
+		/// <returns>True when what it carries here is what it really carries</returns>
+		internal bool InventoryRead()
+		{
+			return(loaded && wasOwner);
+		}
+
+		/// <summary>
 		/// Writes the viking's inventory to its ZDO when it has changed - arrows shot, weapons worn down
 		/// </summary>
-		private void SaveInventory()
+		internal void SaveInventory()
 		{
 			ZPackage pkg = new ZPackage();
 			humanoid.GetInventory().Save(pkg);

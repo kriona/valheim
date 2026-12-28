@@ -1191,6 +1191,9 @@ namespace VikingVillages
 				zdo.Set(QuestLootKey, true);
 				NoteChestCheck(village);
 			}
+			// Saved at once, so another game picking the village's next quest learns that it's back and what it has to put
+			// away together (see VillageQuests.Plan)
+			viking.SaveInventory();
 			if (outcome != null)
 			{
 				VikingApi.OnReturnedFromQuest(humanoid, village);

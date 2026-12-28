@@ -2987,8 +2987,8 @@ namespace VikingVillages
 		/// QuestRules.PocketsGroup), in a city by its order (see CityGearOrder), with one of the Watch or Farm Guards at
 		/// most (see CityGuardRelief.InLine). A city's Merchant takes their spouse
 		/// along ahead of the other Adventurers (see CityQuests.SpouseFirst). Who goes of NPC and PC vikings is picked by
-		/// NPCQuests.Pick. A viking with loot to put away first isn't fit to go (see VillageLife.CarriedLootHasChest). A
-		/// quest that takes a tool needs at least one
+		/// NPCQuests.Pick. A viking with loot to put away first isn't fit to go (see VillageLife.CarriedLootHasChest), nor
+		/// is one only just back from a quest (see QuestGoneKey). A quest that takes a tool needs at least one
 		/// </summary>
 		/// <param name="village">The village</param>
 		/// <param name="kind">The quest</param>
@@ -3125,7 +3125,14 @@ namespace VikingVillages
 					continue;
 				}
 				// One carrying loot a chest would take puts it away first, so what the last quest brought home isn't carried
-				// off on the next - loot no chest has room for doesn't keep it home
+				// off on the next - loot no chest has room for doesn't keep it home. What one only just back brought isn't
+				// marked as loot until its quest is played out (see VillageLife.ReturnFromQuest)
+				if (humanoid.m_nview.GetZDO().GetBool(QuestGoneKey))
+				{
+					laden++;
+					tally?.Out(humanoid.m_nview.GetZDO(), "only just back from a quest");
+					continue;
+				}
 				VillageLife life = humanoid.GetComponent<VillageLife>();
 				if (life != null && life.CarriedLootHasChest())
 				{

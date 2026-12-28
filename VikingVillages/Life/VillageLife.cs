@@ -3195,7 +3195,7 @@ namespace VikingVillages
 			{
 				return(true);
 			}
-			if (!questChecked && !traveler)
+			if (!questChecked && !traveler && viking.InventoryRead())
 			{
 				questChecked = true;
 				ReturnFromQuest();
