@@ -245,6 +245,51 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Puts ore in a smelter, windmill or the like - on the game that runs it, all but the last piece go into its queue
+		/// at once, and the last goes in the way a player's does (see Smelter.RPC_AddOre), so its sound, puff and log line,
+		/// which cost far more than queueing, come once for the whole load. Sent to another game, or for an item the
+		/// station would turn away, each piece goes in by itself
+		/// </summary>
+		/// <param name="smelter">The station</param>
+		/// <param name="ore">The ore's prefab name</param>
+		/// <param name="count">How many pieces</param>
+		private static void PutInOre(Smelter smelter, string ore, int count)
+		{
+			int sent = count;
+			if (count > 1 && smelter.m_nview.IsOwner() && smelter.IsItemAllowed(ore))
+			{
+				for (int i = 1; i < count; i++)
+				{
+					smelter.QueueOre(ore, false);
+				}
+				sent = 1;
+			}
+			for (int i = 0; i < sent; i++)
+			{
+				smelter.m_nview.InvokeRPC("RPC_AddOre", ore, false);
+			}
+		}
+
+		/// <summary>
+		/// Puts fuel in a smelter, all but the last piece at once on the game that runs it, the way PutInOre puts in ore
+		/// </summary>
+		/// <param name="smelter">The smelter</param>
+		/// <param name="count">How many pieces</param>
+		private static void PutInFuel(Smelter smelter, int count)
+		{
+			int sent = count;
+			if (count > 1 && smelter.m_nview.IsOwner())
+			{
+				smelter.SetFuel(smelter.GetFuel() + count - 1);
+				sent = 1;
+			}
+			for (int i = 0; i < sent; i++)
+			{
+				smelter.m_nview.InvokeRPC("RPC_AddFuel");
+			}
+		}
+
+		/// <summary>
 		/// How far from a station's output point what it made may lie for the viking taking it out to pick it up, in
 		/// meters, how long it waits for what it emptied out to show up, and how long it keeps at picking it up, in seconds
 		/// </summary>
@@ -474,27 +519,23 @@ namespace VikingVillages
 				bool quickFill = QuickFill.Installed();
 				if (fuelLeft)
 				{
-					int adding = QuickFill.PerReach(life.CarriedCraft(fuel), Mathf.Min(fuelCount - fuelAdded, Mathf.FloorToInt(smelter.m_maxFuel - smelter.GetFuel())), quickFill);
-					int added = 0;
-					while (added < Mathf.Max(1, adding) && life.UseOneCraft(fuel))
+					int adding = Mathf.Max(1, QuickFill.PerReach(life.CarriedCraft(fuel), Mathf.Min(fuelCount - fuelAdded, Mathf.FloorToInt(smelter.m_maxFuel - smelter.GetFuel())), quickFill));
+					if (life.UseCarriedCraft(fuel, adding))
 					{
-						smelter.m_nview.InvokeRPC("RPC_AddFuel");
-						added++;
+						PutInFuel(smelter, adding);
+						fuelAdded += adding;
+						TestLog.Count("Work done", "fuel put in smelters", adding);
 					}
-					fuelAdded += added;
-					TestLog.Count("Work done", "fuel put in smelters", added);
 				}
 				else if (oreLeft)
 				{
-					int adding = QuickFill.PerReach(life.CarriedCraft(ore), Mathf.Min(oreCount - oreAdded, smelter.m_maxOre - smelter.GetQueueSize()), quickFill);
-					int added = 0;
-					while (added < Mathf.Max(1, adding) && life.UseOneCraft(ore))
+					int adding = Mathf.Max(1, QuickFill.PerReach(life.CarriedCraft(ore), Mathf.Min(oreCount - oreAdded, smelter.m_maxOre - smelter.GetQueueSize()), quickFill));
+					if (life.UseCarriedCraft(ore, adding))
 					{
-						smelter.m_nview.InvokeRPC("RPC_AddOre", ore, false);
-						added++;
+						PutInOre(smelter, ore, adding);
+						oreAdded += adding;
+						TestLog.Count("Work done", PutInName(), adding);
 					}
-					oreAdded += added;
-					TestLog.Count("Work done", PutInName(), added);
 				}
 				return(false);
 			}

@@ -315,12 +315,9 @@ namespace VikingVillages
 					}
 					ZNetView view = fire.GetComponent<ZNetView>();
 					int adding = QuickFill.PerReach(life.CarriedWood(), Mathf.Min(FuelNeeded(fire), FuelTripsMax - trips), QuickFill.Installed());
-					if (view != null && view.IsValid())
+					if (adding > 0 && view != null && view.IsValid())
 					{
-						for (int i = 0; i < adding; i++)
-						{
-							view.InvokeRPC("RPC_AddFuel");
-						}
+						AddAutoFuel(fire, adding, true);
 						life.UseWood(adding);
 						TestLog.Count("Work done", "wood put on fires", adding);
 					}

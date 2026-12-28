@@ -348,10 +348,7 @@ namespace VikingVillages
 					int adding = QuickFill.PerReach(life.CarriedCraft(fuel), Mathf.Min(VillageLighting.FuelWanted(light), LightFuelMax - added), QuickFill.Installed());
 					if (adding > 0 && light.m_nview != null && light.m_nview.IsValid() && life.UseCarriedCraft(fuel, adding))
 					{
-						for (int i = 0; i < adding; i++)
-						{
-							light.m_nview.InvokeRPC("RPC_AddFuel");
-						}
+						AddAutoFuel(light, adding, true);
 						if (VillageLighting.SwitchOn(light))
 						{
 							TestLog.Count("Work done", "lights switched back on");

@@ -595,7 +595,7 @@ namespace VikingVillages
 		/// <summary>
 		/// Switches a light that can be put out, like a resin candle, back on after fuel is put on it - through the game's
 		/// own toggle, as a player's E does - leaving one that's wet off, since the game would only put it out again. The
-		/// fuel's RPC_AddFuel goes to the light's owner ahead of the toggle, so the light already has it when it comes on,
+		/// fuel's RPC_AddFuelAmount goes to the light's owner ahead of the toggle, so the light already has it when it comes on,
 		/// even while this peer's copy of its fuel hasn't caught up
 		/// </summary>
 		/// <param name="light">The light</param>
