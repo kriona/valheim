@@ -27,6 +27,7 @@ namespace VikingVillages.Tests
 				"Boolean IsNPCViking(Character character)",
 				"Boolean IsViking(Character character)",
 				"Boolean Knows(Character viking, Player player)",
+				"Boolean RemoveBlueprint(String name)",
 				"Boolean RemoveLine(String line)",
 				"Boolean RemoveLines(VikingMoment when, VikingSpeakers who)",
 				"Boolean RemoveName(String name)",

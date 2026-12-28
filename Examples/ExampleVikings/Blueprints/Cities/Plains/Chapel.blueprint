@@ -1,0 +1,16 @@
+#Name:Chapel
+#Creator:Kriona
+#Description:"An example city building - a stone floor with a sign on it. The wood floor marks the ground and isn't built"
+#Category:Plains City
+#Pieces
+stone_floor_2x2;BuildingStonecutter;-2;0.5;-2;0;0;0;1;"";1;1;1
+stone_floor_2x2;BuildingStonecutter;0;0.5;-2;0;0;0;1;"";1;1;1
+stone_floor_2x2;BuildingStonecutter;2;0.5;-2;0;0;0;1;"";1;1;1
+stone_floor_2x2;BuildingStonecutter;-2;0.5;0;0;0;0;1;"";1;1;1
+stone_floor_2x2;BuildingStonecutter;0;0.5;0;0;0;0;1;"";1;1;1
+stone_floor_2x2;BuildingStonecutter;2;0.5;0;0;0;0;1;"";1;1;1
+stone_floor_2x2;BuildingStonecutter;-2;0.5;2;0;0;0;1;"";1;1;1
+stone_floor_2x2;BuildingStonecutter;0;0.5;2;0;0;0;1;"";1;1;1
+stone_floor_2x2;BuildingStonecutter;2;0.5;2;0;0;0;1;"";1;1;1
+wood_floor;BuildingWorkbench;0;0.9;0;0;0;0;1;"";1;1;1
+sign;Furniture;0;1.25;0;0;0;0;1;"Chapel";1;1;1

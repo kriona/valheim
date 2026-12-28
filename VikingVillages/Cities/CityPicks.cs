@@ -1,19 +1,34 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
+using UnityEngine;
 
 namespace VikingVillages
 {
 	/// <summary>
 	/// Picks which designs a city is built from when there's more than one of the same kind, like Gate, Gate2 and
 	/// Gate_Stone - one of each kind, and CityDesigns.Taverns taverns. A city's picks are kept beside its seed (see
-	/// CityAnchor.DesignsKey), so a design added to the mod later leaves the cities already in a world as they are
+	/// CityAnchor.DesignsKey), so a design added to the mod later leaves the cities already built as they are
 	/// </summary>
+	/// <remarks>
+	/// A pick is a design's ID (see VillageBlueprints.Design.Id) - Gate2 for one of the mod's own, and Gate2@3f9a1c07 for
+	/// one another mod or a content pack added, whose last part is worked out from what's in it. A building's is followed
+	/// by its footprint, like Chapel@3f9a1c07:4,4,0,1,0,0, so a city whose mod is gone is still laid out as it was built
+	/// </remarks>
 	internal static class CityPicks
 	{
 		/// <summary>
 		/// What separates the designs' names in a city's picks, which no file name can have
 		/// </summary>
 		private const char Separator = '|';
+
+		/// <summary>
+		/// What starts the part of an added design's ID worked out from what's in it, the footprint after an ID, and each
+		/// number of the footprint after its first
+		/// </summary>
+		private const char ContentMark = '@';
+		private const char FootprintMark = ':';
+		private const char NumberGap = ',';
 
 		/// <summary>
 		/// What a city's seed is mixed with for the random that picks its designs, so they leave its layout's picks as
@@ -39,13 +54,113 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Works out an added design's ID, the same in every game that has the same blueprint
+		/// </summary>
+		/// <param name="name">Its file name, without the extension</param>
+		/// <param name="lines">The blueprint's lines</param>
+		/// <returns>The ID</returns>
+		internal static string IdOf(string name, IEnumerable<string> lines)
+		{
+			List<string> trimmed = new List<string>();
+			foreach (string line in lines)
+			{
+				trimmed.Add(line.Trim());
+			}
+			return(name + ContentMark + string.Join("\n", trimmed).GetStableHashCode().ToString("x8"));
+		}
+
+		/// <summary>
+		/// Gets the ID in a pick
+		/// </summary>
+		/// <param name="pick">The pick</param>
+		/// <returns>The design's ID</returns>
+		internal static string IdIn(string pick)
+		{
+			int mark = pick.IndexOf(FootprintMark);
+			return((mark >= 0) ? pick.Substring(0, mark) : pick);
+		}
+
+		/// <summary>
+		/// Gets the design's name in a pick or an ID
+		/// </summary>
+		/// <param name="pick">The pick or ID</param>
+		/// <returns>The design's file name, without its extension</returns>
+		internal static string NameIn(string pick)
+		{
+			int mark = pick.IndexOfAny(new[] { ContentMark, FootprintMark });
+			return((mark >= 0) ? pick.Substring(0, mark) : pick);
+		}
+
+		/// <summary>
+		/// Checks whether a pick is an added design
+		/// </summary>
+		/// <param name="pick">The pick</param>
+		/// <returns>True when it is</returns>
+		internal static bool IsAdded(string pick)
+		{
+			return(pick.IndexOf(ContentMark) >= 0);
+		}
+
+		/// <summary>
+		/// Writes the pick of an added building, with its footprint
+		/// </summary>
+		/// <param name="design">The design, its pieces looked up</param>
+		/// <returns>The pick</returns>
+		internal static string WithFootprint(VillageBlueprints.Design design)
+		{
+			float[] numbers = { design.Half.x, design.Half.y, design.DoorDirection.x, design.DoorDirection.z, design.HiveDirection.x, design.HiveDirection.z };
+			return(design.Id + FootprintMark + string.Join(NumberGap.ToString(), Array.ConvertAll(numbers, (float number) => number.ToString("R", CultureInfo.InvariantCulture))));
+		}
+
+		/// <summary>
+		/// Makes a design with a picked building's footprint and no pieces, which holds its place in the layout of a city
+		/// built with it once the mod that added it is gone
+		/// </summary>
+		/// <param name="pick">The pick</param>
+		/// <returns>The design, or null when the pick has no footprint</returns>
+		internal static VillageBlueprints.Design StandIn(string pick)
+		{
+			int mark = pick.IndexOf(FootprintMark);
+			if (mark < 0)
+			{
+				return(null);
+			}
+			string[] fields = pick.Substring(mark + 1).Split(NumberGap);
+			float[] numbers = new float[6];
+			if (fields.Length != numbers.Length)
+			{
+				return(null);
+			}
+			for (int i = 0; i < numbers.Length; i++)
+			{
+				if (!float.TryParse(fields[i], NumberStyles.Float, CultureInfo.InvariantCulture, out numbers[i]))
+				{
+					return(null);
+				}
+			}
+			string name = NameIn(pick);
+			return(new VillageBlueprints.Design
+			{
+				Name = name,
+				File = name + VillageBlueprints.ResourceExtension,
+				Id = IdIn(pick),
+				Half = new Vector2(numbers[0], numbers[1]),
+				DoorDirection = new Vector3(numbers[2], 0f, numbers[3]),
+				HiveDirection = new Vector3(numbers[4], 0f, numbers[5]),
+				Usable = true,
+				GroundMarked = true
+			});
+		}
+
+		/// <summary>
 		/// Gets the kind of design one is - a kind the mod knows by name, or for any other, its name without the number at
 		/// its end
 		/// </summary>
-		/// <param name="name">The design's file name, without its extension</param>
+		/// <param name="pick">The design's file name without its extension, its ID or a pick of it</param>
 		/// <returns>The kind, like Gate for Gate, Gate2 and Gate_Stone</returns>
-		internal static string KindOf(string name)
+		internal static string KindOf(string pick)
 		{
+			string name = NameIn(pick);
 			string kind = known.Find((string candidate) => CityDesigns.Is(name, candidate));
 			if (kind != null)
 			{
@@ -99,7 +214,7 @@ namespace VikingVillages
 		/// <returns>The picks, in the order of their kinds</returns>
 		internal static List<string> Pick(IEnumerable<string> names, int seed)
 		{
-			Random random = new Random(seed ^ Salt);
+			System.Random random = new System.Random(seed ^ Salt);
 			List<string> picks = new List<string>();
 			foreach (KeyValuePair<string, List<string>> kind in ByKind(names))
 			{
@@ -130,28 +245,68 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Finds a city's picks among the designs there are, with the first of its kind in place of one that's gone
+		/// Finds a city's picks among the designs there are - for one that's gone, the pick itself when it has a footprint
+		/// (see StandIn), and otherwise the first of its kind
 		/// </summary>
 		/// <param name="picks">The city's picks</param>
-		/// <param name="names">The names of the designs there are</param>
-		/// <returns>The designs, in the picks' order, each once, without the picks whose kind has none left</returns>
+		/// <param name="names">The IDs of the designs there are</param>
+		/// <returns>The IDs, in the picks' order, each once, without the picks whose kind has none left</returns>
 		internal static List<string> Found(List<string> picks, IEnumerable<string> names)
 		{
 			SortedDictionary<string, List<string>> kinds = ByKind(names);
 			List<string> found = new List<string>();
 			foreach (string pick in picks)
 			{
-				if (!kinds.TryGetValue(KindOf(pick), out List<string> list))
+				kinds.TryGetValue(KindOf(pick), out List<string> list);
+				string id = IdIn(pick);
+				string name = list?.Find((string candidate) => string.Equals(candidate, id, StringComparison.OrdinalIgnoreCase));
+				if (name == null)
 				{
-					continue;
+					name = ((StandIn(pick) != null) ? pick : list?[0]);
 				}
-				string name = (list.Find((string candidate) => string.Equals(candidate, pick, StringComparison.OrdinalIgnoreCase)) ?? list[0]);
-				if (!found.Contains(name))
+				if (name != null && !found.Contains(name))
 				{
 					found.Add(name);
 				}
 			}
 			return(found);
+		}
+
+		/// <summary>
+		/// Takes the added building with the largest footprint out of a city's picks, for a city that wouldn't fit its
+		/// ground with it (see CityBuilder.Fitting), putting one of the mod's own of its kind in its place when it has one
+		/// </summary>
+		/// <param name="picks">The picks, changed</param>
+		/// <param name="names">The IDs of the designs there are</param>
+		/// <returns>The pick taken out, or null when none is an added building</returns>
+		internal static string TakeLargest(List<string> picks, IEnumerable<string> names)
+		{
+			int largest = -1;
+			float most = 0f;
+			for (int i = 0; i < picks.Count; i++)
+			{
+				VillageBlueprints.Design footprint = StandIn(picks[i]);
+				if (footprint != null && footprint.Half.x * footprint.Half.y > most)
+				{
+					most = footprint.Half.x * footprint.Half.y;
+					largest = i;
+				}
+			}
+			if (largest < 0)
+			{
+				return(null);
+			}
+			string taken = picks[largest];
+			picks.RemoveAt(largest);
+			if (ByKind(names).TryGetValue(KindOf(taken), out List<string> kind))
+			{
+				string own = kind.Find((string name) => !IsAdded(name) && !picks.Contains(name));
+				if (own != null)
+				{
+					picks.Insert(largest, own);
+				}
+			}
+			return(taken);
 		}
 
 		/// <summary>

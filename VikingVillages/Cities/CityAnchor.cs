@@ -188,7 +188,7 @@ namespace VikingVillages
 			if (zdo != null)
 			{
 				zdo.Set(SeedKey, seed);
-				zdo.Set(DesignsKey, CityDesigns.Pick(city, seed));
+				zdo.Set(DesignsKey, CityBuilder.Fitting(city, seed, CityDesigns.Pick(city, seed), spot));
 				zdo.Set(ColorKey, CityColors.PickNew(city, zdo));
 				city.Note(zdo);
 			}

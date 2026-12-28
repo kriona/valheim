@@ -30,6 +30,11 @@
 		</Reference>
 	</ItemGroup>
 
+	<!-- The blueprints go beside the DLL, where the plugin adds them from -->
+	<ItemGroup>
+		<None Update="Blueprints\**" CopyToOutputDirectory="PreserveNewest" />
+	</ItemGroup>
+
 	<!-- Built from its source in Viking Villages' repository, and against the installed mod anywhere else -->
 	<PropertyGroup>
 		<VikingVillagesProject>..\..\VikingVillages\VikingVillages.csproj</VikingVillagesProject>

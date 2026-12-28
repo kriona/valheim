@@ -197,7 +197,42 @@ namespace VikingVillages
 		public static string Pick(CityKind city, int seed)
 		{
 			List<VillageBlueprints.Design> pool = PoolOf(city);
-			return((pool != null) ? CityPicks.Write(CityPicks.Pick(pool.ConvertAll(NameOf), seed)) : "");
+			return((pool != null) ? CityPicks.Write(PickFrom(pool, seed)) : "");
+		}
+
+		/// <summary>
+		/// Picks the designs a new city is built from, noting the footprint of each added building (see CityPicks)
+		/// </summary>
+		/// <param name="pool">The designs there are</param>
+		/// <param name="seed">The city's seed</param>
+		/// <returns>The picks</returns>
+		internal static List<string> PickFrom(List<VillageBlueprints.Design> pool, int seed)
+		{
+			List<VillageBlueprints.Design> kept = pool.FindAll((VillageBlueprints.Design design) => !design.TakenOut);
+			return(CityPicks.Pick(kept.ConvertAll(IdOf), seed).ConvertAll((string id) =>
+			{
+				VillageBlueprints.Design design = kept.Find((VillageBlueprints.Design candidate) => IdOf(candidate) == id);
+				return((design.AddedFrom != null && IsBuilding(NameOf(design))) ? CityPicks.WithFootprint(design) : id);
+			}));
+		}
+
+		/// <summary>
+		/// Takes the largest added building out of a new city's picks (see CityPicks.TakeLargest)
+		/// </summary>
+		/// <param name="city">The kind of city</param>
+		/// <param name="picks">The picks, as they're kept, changed to those left</param>
+		/// <returns>The name of the building taken out, or null when none is an added one</returns>
+		public static string TakeLargest(CityKind city, ref string picks)
+		{
+			List<VillageBlueprints.Design> pool = PoolOf(city);
+			if (pool == null)
+			{
+				return(null);
+			}
+			List<string> left = CityPicks.Read(picks);
+			string taken = CityPicks.TakeLargest(left, pool.ConvertAll(IdOf));
+			picks = CityPicks.Write(left);
+			return((taken != null) ? CityPicks.NameIn(taken) : null);
 		}
 
 		/// <summary>
@@ -205,12 +240,41 @@ namespace VikingVillages
 		/// </summary>
 		/// <param name="pool">The designs there are</param>
 		/// <param name="picks">The picks, as they're kept, or "" for the first design of each kind</param>
-		/// <returns>The designs, in the picks' order</returns>
+		/// <returns>The designs, in the picks' order, with a stand-in for each added building that's gone (see
+		/// CityPicks.StandIn)</returns>
 		internal static List<VillageBlueprints.Design> Picked(List<VillageBlueprints.Design> pool, string picks)
 		{
-			List<string> names = pool.ConvertAll(NameOf);
-			List<string> picked = ((picks.Length > 0) ? CityPicks.Found(CityPicks.Read(picks), names) : CityPicks.First(names));
-			return(picked.ConvertAll((string name) => pool.Find((VillageBlueprints.Design design) => NameOf(design) == name)));
+			List<string> picked = ((picks.Length > 0) ? CityPicks.Found(CityPicks.Read(picks), pool.ConvertAll(IdOf)) : CityPicks.First(pool.FindAll((VillageBlueprints.Design design) => !design.TakenOut).ConvertAll(IdOf)));
+			return(picked.ConvertAll((string pick) => pool.Find((VillageBlueprints.Design design) => IdOf(design) == pick) ?? CityPicks.StandIn(pick)));
+		}
+
+		/// <summary>
+		/// Gets what a city's picks call a design
+		/// </summary>
+		/// <param name="design">The design</param>
+		/// <returns>Its ID, or its name when it has none</returns>
+		internal static string IdOf(VillageBlueprints.Design design)
+		{
+			return(design.Id ?? NameOf(design));
+		}
+
+		/// <summary>
+		/// Checks whether a design is one of the city's buildings, rather than its plaza, a part of its walls or its farms
+		/// </summary>
+		/// <param name="name">The design's file name, without its extension</param>
+		/// <returns>True when it is</returns>
+		internal static bool IsBuilding(string name)
+		{
+			return(!System.Array.Exists(new[] { PlazaName, GateName, TowerName, WallName, StairsName, FarmhouseName, ApiaryName }, (string other) => Is(name, other)));
+		}
+
+		/// <summary>
+		/// Forgets the designs, so they're read again (see VillageBlueprints.Forget)
+		/// </summary>
+		public static void Forget()
+		{
+			System.Array.Clear(pools, 0, pools.Length);
+			read.Clear();
 		}
 
 		/// <summary>

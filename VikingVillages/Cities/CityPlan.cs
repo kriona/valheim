@@ -320,6 +320,28 @@ namespace VikingVillages
 		public List<CityLayout.Box> Areas = new List<CityLayout.Box>();
 
 		/// <summary>
+		/// Whether its ground and walls reach no farther than its site is picked for (see CitySites.SiteReach and
+		/// WalledReach)
+		/// </summary>
+		public bool FitsSite
+		{
+			get
+			{
+				return(ReachOf(Site) <= CitySites.SiteReach && ReachOf(Walls.Line) <= CitySites.WalledReach);
+			}
+		}
+
+		/// <summary>
+		/// Measures how far a box reaches from the city's middle, along either side
+		/// </summary>
+		/// <param name="box">The box</param>
+		/// <returns>The distance, in meters</returns>
+		private static float ReachOf(CityLayout.Box box)
+		{
+			return(Mathf.Max(Mathf.Max(-box.Min.x, box.Max.x), Mathf.Max(-box.Min.y, box.Max.y)));
+		}
+
+		/// <summary>
 		/// The farm outside each of the first two gates (see CityFarms), whose ground starts at the city's height by the
 		/// moat and steps up or down in terraces with the world's ground farther out
 		/// </summary>

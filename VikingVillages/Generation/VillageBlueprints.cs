@@ -88,7 +88,7 @@ namespace VikingVillages
 		/// The start of the name every blueprint embedded in the DLL has, before its folder, and the end of it
 		/// </summary>
 		private const string ResourcePrefix = "Blueprints/";
-		private const string ResourceExtension = ".blueprint";
+		internal const string ResourceExtension = ".blueprint";
 
 		/// <summary>
 		/// The start of the names of PlanBuild's markers - its center, snap point and terrain pieces - which aren't
@@ -168,10 +168,21 @@ namespace VikingVillages
 			public string City;
 
 			/// <summary>
-			/// For a village design another mod or a content pack added, the folder it was read from, or null for one of
-			/// the mod's own (see AddedBlueprints)
+			/// For a city design, what a city's picks call it (see CityPicks) - its file name without the extension, and
+			/// for one another mod or a content pack added, what's in it too, so two of the same name are told apart
+			/// </summary>
+			public string Id;
+
+			/// <summary>
+			/// For a design another mod or a content pack added, the folder it was read from, or null for one of the mod's
+			/// own (see AddedBlueprints)
 			/// </summary>
 			public string AddedFrom;
+
+			/// <summary>
+			/// Whether another mod or a content pack took it out, so nothing new is built with it (see RemovedBlueprints)
+			/// </summary>
+			public bool TakenOut;
 
 			/// <summary>
 			/// Its tier, the letter its file name ends with (see BlueprintPlan), or '\0'
@@ -264,11 +275,13 @@ namespace VikingVillages
 		private static readonly Dictionary<string, List<Design>> designs = new Dictionary<string, List<Design>>();
 
 		/// <summary>
-		/// Forgets the village designs, so they're read again with those of a folder just added (see AddedBlueprints)
+		/// Forgets the designs, so they're read again with those of a folder just added (see AddedBlueprints) and without
+		/// those just taken out (see RemovedBlueprints)
 		/// </summary>
-		public static void ForgetVillages()
+		public static void Forget()
 		{
-			designs.Remove(VillagesFolder);
+			designs.Clear();
+			CityDesigns.Forget();
 		}
 
 		/// <summary>
@@ -295,19 +308,20 @@ namespace VikingVillages
 						looked = true;
 					}
 				}
-				if (looked && folder == VillagesFolder)
+				if (looked)
 				{
 					CheckAdded(list);
+					RemovedBlueprints.TakeOut(list);
 				}
 			}
 			return(list);
 		}
 
 		/// <summary>
-		/// Leaves out the added designs villages can't use (see AddedBlueprints.Problem), and logs what's wrong with each
-		/// added design, for whoever made it
+		/// Leaves out the added designs villages or cities can't use (see AddedBlueprints.Problem and CityProblem), and
+		/// logs what's wrong with each added design, for whoever made it
 		/// </summary>
-		/// <param name="list">Every village design, their pieces looked up</param>
+		/// <param name="list">Every village design or every city design, their pieces looked up</param>
 		private static void CheckAdded(List<Design> list)
 		{
 			foreach (Design design in list)
@@ -316,7 +330,11 @@ namespace VikingVillages
 				{
 					continue;
 				}
-				string problem = (design.Usable ? AddedBlueprints.Problem(design, list) : null);
+				string problem = null;
+				if (design.Usable)
+				{
+					problem = ((design.City != null) ? AddedBlueprints.CityProblem(design, list, CityDesigns.IsDoor) : AddedBlueprints.Problem(design, list));
+				}
 				if (problem != null)
 				{
 					design.Problems.Add(problem + " - not used");
@@ -499,7 +517,7 @@ namespace VikingVillages
 			{
 				string size = (design.Half.x * 2f).ToString("F0") + "x" + (design.Half.y * 2f).ToString("F0") + "m";
 				string where = ((design.Biome != null) ? design.Biome + "/" + design.Kind + ", tier " + ((design.Tier != '\0') ? design.Tier.ToString() : "none") + ", " : "");
-				context.AddString((design.Usable ? "  " : "  (not used) ") + design.Name + " - " + design.File + ": " + where + design.Parts.Count + " pieces, " + size + ", " + design.Doors + " doors, " + design.Beds + " beds, " + design.Chests + " chests");
+				context.AddString(((design.Usable && !design.TakenOut) ? "  " : "  (not used) ") + design.Name + " - " + design.File + ": " + where + design.Parts.Count + " pieces, " + size + ", " + design.Doors + " doors, " + design.Beds + " beds, " + design.Chests + " chests");
 				if (design.AddedFrom != null)
 				{
 					context.AddString("      added from " + design.AddedFrom);
@@ -512,7 +530,7 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Reads every design in a folder from the DLL, and for the villages, those added after them
+		/// Reads every design in a folder from the DLL, and those added after them
 		/// </summary>
 		/// <param name="folder">VillagesFolder or CitiesFolder</param>
 		/// <returns>The designs, the DLL's in file name order</returns>
@@ -529,9 +547,7 @@ namespace VikingVillages
 						loaded.Add(ReadVillage(path.Substring((ResourcePrefix + folder + "/").Length), ReadResource(name)));
 						continue;
 					}
-					Design design = Parse(path, ReadResource(name));
-					design.City = CityOf(path);
-					loaded.Add(design);
+					loaded.Add(ReadCity(path.Substring(ResourcePrefix.Length), ReadResource(name)));
 				}
 				catch (System.Exception e)
 				{
@@ -539,16 +555,37 @@ namespace VikingVillages
 				}
 			}
 			Plugin.Log.LogInfo("Read " + loaded.Count + " blueprints from " + ResourcePrefix + folder);
+			List<Design> added = AddedBlueprints.Read(folder == CitiesFolder, (string file, System.Exception e) => Plugin.Log.LogWarning("Couldn't read the added blueprint " + file + ": " + e.Message));
+			if (added.Count > 0)
+			{
+				Plugin.Log.LogInfo("Read " + added.Count + " blueprints added by other mods and content packs to " + folder);
+				loaded.AddRange(added);
+			}
 			if (folder == VillagesFolder)
 			{
-				List<Design> added = AddedBlueprints.Read((string file, System.Exception e) => Plugin.Log.LogWarning("Couldn't read the added blueprint " + file + ": " + e.Message));
-				if (added.Count > 0)
+				List<string> paths = AddedBlueprints.Paths();
+				paths.AddRange(ResourceNames(VillagesFolder));
+				paths.AddRange(ResourceNames(CitiesFolder));
+				foreach (string name in RemovedBlueprints.Unknown(paths.ConvertAll(RemovedBlueprints.Tidy)))
 				{
-					Plugin.Log.LogInfo("Read " + added.Count + " blueprints added by other mods and content packs");
-					loaded.AddRange(added);
+					Plugin.Log.LogWarning("Couldn't take out the blueprint " + name + " - there's none by that name");
 				}
 			}
 			return(loaded);
+		}
+
+		/// <summary>
+		/// Reads a city design from the lines of a blueprint, noting the kind of city it's for
+		/// </summary>
+		/// <param name="relative">Its path among the blueprints, like Cities/Plains/Gate.blueprint</param>
+		/// <param name="lines">The blueprint's lines</param>
+		/// <returns>The design</returns>
+		internal static Design ReadCity(string relative, IEnumerable<string> lines)
+		{
+			Design design = Parse(relative, lines);
+			design.City = CityOf(ResourcePrefix + relative);
+			design.Id = Path.GetFileNameWithoutExtension(relative);
+			return(design);
 		}
 
 		/// <summary>

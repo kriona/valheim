@@ -17,16 +17,18 @@ namespace VikingVillages
 	public static class VikingApi
 	{
 		/// <summary>
-		/// Adds the village buildings in a folder, picked at random along with the mod's own as new villages are built.
-		/// Call it from your plugin's Awake
+		/// Adds the village and city buildings in a folder, picked at random along with the mod's own as new villages and
+		/// cities are built. Call it from your plugin's Awake
 		/// </summary>
 		/// <remarks>
-		/// Only the game that builds a village needs your blueprints, and the village keeps its buildings without them.
-		/// Build them from the game's own pieces, or everyone needs the mod that adds the others
+		/// Only the game that builds a village needs your village blueprints, and the village keeps its buildings without
+		/// them. The server and every player need the same city blueprints, or they can't join. Build them from the game's
+		/// own pieces, or everyone needs the mod that adds the others
 		/// </remarks>
 		/// <param name="folder">The folder's full path. In it are a folder for each biome, like Meadows, and in those,
-		/// Houses and a folder for each station building, like Workbench, with the .blueprint files. MODDING.md has the
-		/// rules they follow, and the vv_blueprints command lists what's wrong with them</param>
+		/// Houses and a folder for each station building, like Workbench, with the .blueprint files. City buildings go in
+		/// Cities\Plains. MODDING.md has the rules they follow, and the vv_blueprints command lists what's wrong with
+		/// them</param>
 		/// <returns>True when it's added, false when it's missing, has no blueprints or is already added, which is
 		/// logged</returns>
 		public static bool AddBlueprints(string folder)
@@ -35,6 +37,26 @@ namespace VikingVillages
 			if (problem != null)
 			{
 				Plugin.Log.LogWarning("Couldn't add the blueprints in \"" + folder + "\" - " + problem);
+			}
+			return(problem == null);
+		}
+
+		/// <summary>
+		/// Takes out a village or city building, so new villages and cities are never built with it. Those already in the
+		/// world stay as they are. Call it from your plugin's Awake
+		/// </summary>
+		/// <remarks>
+		/// The last blueprint of something every village or city needs stays, which is logged. Add another to replace it
+		/// </remarks>
+		/// <param name="name">The blueprint's file name as vv_blueprints lists it, like Meadows_House_A_1. When there's
+		/// more than one by that name, put its folder before it, like Plains/Gate</param>
+		/// <returns>True when it's taken out, false when it's empty, which is logged</returns>
+		public static bool RemoveBlueprint(string name)
+		{
+			string problem = RemovedBlueprints.Remove(name);
+			if (problem != null)
+			{
+				Plugin.Log.LogWarning("Couldn't take out the blueprint \"" + name + "\" - " + problem);
 			}
 			return(problem == null);
 		}

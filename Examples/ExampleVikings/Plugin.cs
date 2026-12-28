@@ -1,3 +1,4 @@
+using System.IO;
 using BepInEx;
 using UnityEngine;
 using VikingVillages;
@@ -5,8 +6,8 @@ using VikingVillages;
 namespace ExampleVikings
 {
 	/// <summary>
-	/// An example of a mod that adds to Viking Villages - names, lines, a talk and a village event, and a message as a
-	/// Viking comes home from a quest
+	/// An example of a mod that adds to Viking Villages - names, lines, a talk, a chapel in new cities and a village event,
+	/// and a message as a Viking comes home from a quest
 	/// </summary>
 	[BepInPlugin("example.ExampleVikings", "Example Vikings", "1.0.0")]
 	[BepInDependency("kriona.VikingVillages", "1.0.0")]
@@ -27,6 +28,8 @@ namespace ExampleVikings
 			VikingApi.AddLine(VikingMoment.ChatDay, VikingSpeakers.Vikings, "Have you tried the stew, {player}?");
 			VikingApi.AddLine(VikingMoment.Spotted, VikingSpeakers.PC | VikingSpeakers.Dvergr, "{enemy}! Leave it to me!");
 			VikingApi.AddTalk(VikingSpeakers.Everyone, "Is it soup again, {name}?", "It's always soup.");
+			// Every new city gets the chapel in Blueprints\Cities\Plains
+			VikingApi.AddBlueprints(Path.Combine(Path.GetDirectoryName(Info.Location), "Blueprints"));
 			VikingApi.AddEvent(new VikingEvent("example.gift", "Gift from the Gods", GiveGift)
 			{
 				Chance = 0.2f,

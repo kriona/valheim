@@ -56,61 +56,86 @@ namespace Kriona.Vikings
 	}
 
 	/// <summary>
-	/// What Viking Villages compares with the server besides its version - the village events other mods add (see
-	/// VikingApi.AddEvent) - and what it forgets as it leaves a world
+	/// What Viking Villages compares with the server besides its version - the village events and city blueprints other
+	/// mods and content packs add (see VikingApi) - and what it forgets as it leaves a world
 	/// </summary>
 	internal static partial class ServerCheck
 	{
 		/// <summary>
-		/// Compares the added events by their IDs
+		/// Compares what's added - the events by their IDs, and the city blueprints by their names and what's in them
 		/// </summary>
-		private static readonly AddedCheck events = new AddedCheck("kriona.VikingVillages.Events", AddedEvents.All.Ids);
+		private static readonly AddedCheck[] added =
+		{
+			new AddedCheck("kriona.VikingVillages.Events", AddedEvents.All.Ids),
+			new AddedCheck("kriona.VikingVillages.CityBlueprints", AddedBlueprints.CityNames)
+		};
 
 		/// <summary>
-		/// Listens for a client's added events
+		/// Listens for what a client has added
 		/// </summary>
 		/// <param name="client">The client's connection</param>
 		static partial void OnClient(ZRpc client)
 		{
-			events.Listen(client);
+			foreach (AddedCheck check in added)
+			{
+				check.Listen(client);
+			}
 		}
 
 		/// <summary>
-		/// Sends the server this client's added events
+		/// Sends the server what this client has added
 		/// </summary>
 		/// <param name="server">The server's connection</param>
 		static partial void OnServer(ZRpc server)
 		{
-			events.Send(server);
+			foreach (AddedCheck check in added)
+			{
+				check.Send(server);
+			}
 		}
 
 		/// <summary>
-		/// Refuses a player whose added events aren't the server's
+		/// Refuses a player whose additions aren't the server's
 		/// </summary>
 		/// <param name="client">The player's connection</param>
 		/// <param name="problem">Set to why they can't join, or left null to let them in</param>
 		static partial void Compare(ZRpc client, ref string problem)
 		{
-			problem = events.Compare(client);
+			List<string> problems = new List<string>();
+			foreach (AddedCheck check in added)
+			{
+				string difference = check.Compare(client);
+				if (difference != null)
+				{
+					problems.Add(difference);
+				}
+			}
+			problem = ((problems.Count > 0) ? string.Join("\n", problems) : null);
 		}
 
 		/// <summary>
-		/// Forgets the added events of a client that disconnected
+		/// Forgets what a client that disconnected has added
 		/// </summary>
 		/// <param name="client">The client's connection</param>
 		static partial void OnClientGone(ZRpc client)
 		{
-			events.Forget(client);
+			foreach (AddedCheck check in added)
+			{
+				check.Forget(client);
+			}
 		}
 
 		/// <summary>
-		/// Forgets the clients' added events and what was noted in the world - the villages' timers, what was read from
+		/// Forgets what the clients have added and what was noted in the world - the villages' timers, what was read from
 		/// them and the server's answers about them, which are by the world's ZDOs, the training dummies and who spars
 		/// with them, the dvergr outposts players were near, and how the crops grow and which do the villages good
 		/// </summary>
 		static partial void OnLeave()
 		{
-			events.Clear();
+			foreach (AddedCheck check in added)
+			{
+				check.Clear();
+			}
 			VillageSwitch.ForgetNoted();
 		}
 	}

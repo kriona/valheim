@@ -475,6 +475,34 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Leaves the largest of the buildings other mods and content packs add out of a new city, one after another,
+		/// until the city fits the ground its site is picked for (see CityPlan.FitsSite)
+		/// </summary>
+		/// <param name="city">The kind of city</param>
+		/// <param name="seed">The city's seed</param>
+		/// <param name="picks">Its picks (see CityDesigns.Pick)</param>
+		/// <param name="anchor">Where its anchor stands</param>
+		/// <returns>The picks it's built from</returns>
+		internal static string Fitting(CityKind city, int seed, string picks, Vector3 anchor)
+		{
+			while (CityPicks.Read(picks).Exists((string pick) => CityPicks.StandIn(pick) != null))
+			{
+				CityPlan plan = PlanAt(city, seed, picks, anchor);
+				if (plan == null || plan.FitsSite)
+				{
+					break;
+				}
+				string taken = CityDesigns.TakeLargest(city, ref picks);
+				if (taken == null)
+				{
+					break;
+				}
+				Plugin.Log.LogWarning("City: left the added building " + taken + " out of the city at " + Coords.Of(anchor) + ", which would be too large for its ground with it");
+			}
+			return(picks);
+		}
+
+		/// <summary>
 		/// Says for the log which sides a city's gates are on, which have farms, how each side was rated for a gate with a
 		/// farm, and which have a way out for one without
 		/// </summary>

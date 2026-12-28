@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using UnityEngine;
 using VikingVillages;
 using Xunit;
 
@@ -108,6 +109,73 @@ namespace VikingVillages.Tests
 			{
 				Assert.Contains(needed, kinds);
 			}
+		}
+
+		/// <summary>
+		/// Checks an added design goes by its name and what's in it, whatever its line endings, and is of the kind its name
+		/// says
+		/// </summary>
+		[Fact]
+		public void AnAddedDesignGoesByWhatsInIt()
+		{
+			string id = CityPicks.IdOf("Gate2", new[] { "#Name:Gate", "#Pieces" });
+			Assert.Equal(id, CityPicks.IdOf("Gate2", new[] { "#Name:Gate\r", "#Pieces\r" }));
+			Assert.NotEqual(id, CityPicks.IdOf("Gate2", new[] { "#Name:Other", "#Pieces" }));
+			Assert.Equal("Gate2", CityPicks.NameIn(id));
+			Assert.Equal("Gate", CityPicks.KindOf(id));
+			Assert.True(CityPicks.IsAdded(id));
+			Assert.False(CityPicks.IsAdded("Gate2"));
+		}
+
+		/// <summary>
+		/// Makes an added city design
+		/// </summary>
+		/// <param name="name">Its file name, without the extension</param>
+		/// <param name="half">Half its size each way</param>
+		/// <returns>The design</returns>
+		private static VillageBlueprints.Design Added(string name, float half)
+		{
+			return(new VillageBlueprints.Design { Name = name, File = name + ".blueprint", Id = name + "@0000abcd", AddedFrom = "pack", Usable = true, Half = new Vector2(half, half + 0.1f), DoorDirection = new Vector3(0.6f, 0f, -0.8f) });
+		}
+
+		/// <summary>
+		/// Checks a city is built from an added building as long as the mod adding it is there, and from an empty stand-in
+		/// with its exact footprint once it's gone, while an added gate that's gone gives way to the usual one
+		/// </summary>
+		[Fact]
+		public void AStandInHoldsAGoneBuildingsPlace()
+		{
+			VillageBlueprints.Design chapel = Added("Chapel", 4.1f);
+			VillageBlueprints.Design gate = Added("Gate2", 6f);
+			VillageBlueprints.Design own = new VillageBlueprints.Design { Name = "Gate", File = "Gate.blueprint", Id = "Gate", Usable = true, TakenOut = true };
+			List<VillageBlueprints.Design> pool = new List<VillageBlueprints.Design> { own, chapel, gate };
+			string picks = CityPicks.Write(CityDesigns.PickFrom(pool, 1));
+			Assert.Equal(new[] { chapel, gate }, CityDesigns.Picked(pool, picks));
+			List<VillageBlueprints.Design> left = CityDesigns.Picked(new List<VillageBlueprints.Design> { own }, picks);
+			Assert.Equal(2, left.Count);
+			Assert.Equal("Chapel", CityDesigns.NameOf(left[0]));
+			Assert.Empty(left[0].Parts);
+			Assert.Equal(chapel.Half.x, left[0].Half.x);
+			Assert.Equal(chapel.Half.y, left[0].Half.y);
+			Assert.Equal(chapel.DoorDirection.x, left[0].DoorDirection.x);
+			Assert.Equal(chapel.DoorDirection.z, left[0].DoorDirection.z);
+			Assert.Same(own, left[1]);
+		}
+
+		/// <summary>
+		/// Checks the largest added building goes first from a city too large for its ground, with the mod's own of its kind
+		/// back in its place, and that the mod's own buildings stay
+		/// </summary>
+		[Fact]
+		public void TakesTheLargestAddedBuildingFirst()
+		{
+			List<string> picks = new List<string> { CityPicks.WithFootprint(Added("Bakery2", 20f)), CityPicks.WithFootprint(Added("Chapel", 4f)), "Gate" };
+			string[] names = { "Bakery", "Bakery2@0000abcd", "Chapel@0000abcd", "Gate" };
+			Assert.Equal("Bakery2", CityPicks.NameIn(CityPicks.TakeLargest(picks, names)));
+			Assert.Equal("Bakery", picks[0]);
+			Assert.Equal("Chapel", CityPicks.NameIn(CityPicks.TakeLargest(picks, names)));
+			Assert.Equal(new[] { "Bakery", "Gate" }, picks);
+			Assert.Null(CityPicks.TakeLargest(picks, names));
 		}
 
 		/// <summary>

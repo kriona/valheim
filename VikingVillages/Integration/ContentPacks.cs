@@ -16,9 +16,11 @@ namespace VikingVillages
 		internal const string FolderName = "VikingVillagesPack";
 
 		/// <summary>
-		/// The folder in a pack that holds its village buildings (see VikingApi.AddBlueprints)
+		/// The folder in a pack that holds its village and city buildings (see VikingApi.AddBlueprints), and the file in it
+		/// listing those to take out, a name a line (see VikingApi.RemoveBlueprint)
 		/// </summary>
 		internal const string BlueprintsFolder = "Blueprints";
+		internal const string RemovedBlueprintsFile = "Remove.txt";
 
 		/// <summary>
 		/// The files in a pack that hold names for new vikings, and lines and talks (see PackText)
@@ -75,10 +77,12 @@ namespace VikingVillages
 		private static void Add(string pack)
 		{
 			string blueprints = Path.Combine(pack, BlueprintsFolder);
-			if (Directory.Exists(blueprints))
+			string removed = Path.Combine(blueprints, RemovedBlueprintsFile);
+			if (Directory.Exists(blueprints) && (!File.Exists(removed) || AddedBlueprints.Files(blueprints).Count > 0))
 			{
 				VikingApi.AddBlueprints(blueprints);
 			}
+			AddText(removed, RemoveBlueprints);
 			AddText(Path.Combine(pack, NamesFile), AddName);
 			AddText(Path.Combine(pack, LinesFile), AddLines);
 		}
@@ -102,6 +106,23 @@ namespace VikingVillages
 			foreach (string problem in problems)
 			{
 				Plugin.Log.LogWarning("In " + path + ", " + problem);
+			}
+		}
+
+		/// <summary>
+		/// Takes out the blueprints a section of a pack's Remove.txt lists
+		/// </summary>
+		/// <param name="section">The section</param>
+		/// <param name="problems">The list its problems are added to</param>
+		private static void RemoveBlueprints(PackText.Section section, List<string> problems)
+		{
+			foreach (string name in section.Lines())
+			{
+				string problem = RemovedBlueprints.Remove(name);
+				if (problem != null)
+				{
+					problems.Add("the blueprint \"" + name + "\" isn't taken out - " + problem);
+				}
 			}
 		}
 

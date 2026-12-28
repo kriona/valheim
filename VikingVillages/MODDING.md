@@ -5,6 +5,8 @@ You can add to the villages with a [content pack](#content-packs), which is a fo
 - [Content Packs](#content-packs)
 - [Plugins](#plugins)
 - [Village Blueprints](#village-blueprints)
+- [City Blueprints](#city-blueprints)
+- [Removing Blueprints](#removing-blueprints)
 - [Names](#names)
 - [Lines and Talks](#lines-and-talks), with [Removing Lines](#removing-lines) and [Moments](#moments)
 - [Village Events](#village-events)
@@ -21,7 +23,9 @@ BepInEx\plugins\MyPack\VikingVillagesPack\
 	Names.txt
 	Lines.txt
 	Blueprints\
+		Remove.txt
 		Meadows\Houses\My_House_A_1.blueprint
+		Cities\Plains\Gate2.blueprint
 ```
 
 Each part is optional. [ExampleVikingPack](../Examples/ExampleVikingPack) has names, lines and talks to copy.
@@ -76,6 +80,42 @@ Each goes in a folder for its biome, and in that, a folder for what it is:
 [Making a Design](Blueprints/README.md#making-a-design) has the finer points, like houses on stilts.
 
 Check your buildings with `vv_blueprints`, which says what's wrong with each. To see them built, spawn a village with `vv_spawnvillage`.
+
+## City Blueprints
+
+New cities use your buildings too. They go in `Cities\Plains` in the same `Blueprints` folder, and a building's file name says what it is:
+
+- **Another of the usual ones** - add a number to [its name](Blueprints/README.md#how-a-city-is-built), like `Gate2` or `Bakery2`. Each new city picks one of them at random
+- **A new kind of building** - give it any other name, like `Chapel`. Every new city gets one. [ExampleVikings](../Examples/ExampleVikings) has one to copy
+
+When you build one:
+
+- Another of the usual buildings needs the same crafting stations as the first, a door if that has one, and at least as many beds and chests
+- A gate needs a Darkwood gate and a drawbridge. Gates, towers and wall pieces need the same double stone walls as the usual ones, so they join up
+- Mark the ground with a layer of Wood Floor (2x2), which isn't built. [How a City Is Built](Blueprints/README.md#how-a-city-is-built) has the rest, like signs that mark chests and trees
+- Keep the ground floor within 0.3 meters of the ground, or add steps, so Vikings can walk in
+- A city has only so much ground, so the largest added buildings are left out when they don't all fit
+- A city already built keeps your building if your mod is taken out
+
+To see them built, spawn a city with `vv_spawncity`.
+
+## Removing Blueprints
+
+Take out any building that `vv_blueprints` lists, and new villages and cities are built without it. In a pack, list them in `Blueprints\Remove.txt`, one on each line:
+
+```
+Meadows_House_A_1
+Plains/Gate
+```
+
+A plugin takes them out one at a time:
+
+```csharp
+VikingApi.RemoveBlueprint("Plains/Gate");
+```
+
+- Put the folder first when there's more than one by that name
+- The last blueprint of something every village or city needs stays, like the only gate. Add your own and you can take out the usual one
 
 ## Names
 
@@ -281,4 +321,5 @@ VikingApi.MetPlayer += (Character viking, Player player) => Logger.LogInfo(Vikin
 
 - **Events** - the server and every player need the same ones, or they can't join. They're told which are missing
 - **Names, lines and talks** - each Viking uses those of the player nearby whose game runs them, and everyone sees the result. Players without your mod can still join
-- **Blueprints** - only the game that builds a village uses them, which is the first to come near it, so give every player and the server the same ones. Everyone sees the village, whoever has them. A blueprint with pieces from another mod needs that mod on the server and in every player's game
+- **City blueprints** - the server and every player need the same ones, or they can't join. They're told which differ
+- **Village blueprints** - only the game that builds a village uses them, which is the first to come near it, so give every player and the server the same ones. Everyone sees the village, whoever has them. A blueprint with pieces from another mod needs that mod on the server and in every player's game
