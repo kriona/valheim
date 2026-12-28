@@ -396,6 +396,12 @@ namespace VikingVillages
 			{
 				return(trip);
 			}
+			Job addedIdle = ((visitor == null && !greetEnvoy) ? FindAddedWork(VikingJobTime.WhenIdle) : null);
+			start = PerfLog.Next(PerfLog.FindGroup, "rolled: jobs mods add", start);
+			if (addedIdle != null)
+			{
+				return(addedIdle);
+			}
 			Character animal = ((raining || OtherDoing(PettingKey)) ? null : FindPetAnimal());
 			start = PerfLog.Next(PerfLog.FindGroup, "rolled: an animal to pet", start);
 			Container store = ((Time.time >= noWoodUntil && CityLets(CityChores.Chore.Stock) && !OtherDoing(StockingKey)) ? FindStockChest() : null);
@@ -945,8 +951,9 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Finds work for the viking - its own (see FindOwnWork), or for a city's PC viking whose own work has run out,
-		/// the work of a needed profession it takes up for the day (see FindDayWork)
+		/// Finds work for the viking - its own (see FindOwnWork), or once that has run out, a job another mod added to come
+		/// after it (see FindAddedWork), or for a city's PC viking the work of a needed profession it takes up for the day
+		/// (see FindDayWork)
 		/// </summary>
 		/// <returns>The job, or null when there's nothing to do</returns>
 		private Job FindWork()
@@ -960,6 +967,12 @@ namespace VikingVillages
 				NoteHoneyPutOff(own);
 				PerfLog.End(PerfLog.FindGroup, "noting work put off", start);
 				return(own);
+			}
+			Job added = FindAddedWork(VikingJobTime.AfterChores);
+			start = PerfLog.Next(PerfLog.FindGroup, "jobs mods add, after the chores", start);
+			if (added != null)
+			{
+				return(added);
 			}
 			Job day = FindDayWork();
 			PerfLog.End(PerfLog.FindGroup, "day work", start);
@@ -1128,6 +1141,12 @@ namespace VikingVillages
 			if (cityWeapon != null)
 			{
 				return(cityWeapon);
+			}
+			Job addedFirst = (own ? FindAddedWork(VikingJobTime.BeforeChores) : null);
+			start = PerfLog.Next(PerfLog.FindGroup, "jobs mods add, before the chores", start);
+			if (addedFirst != null)
+			{
+				return(addedFirst);
 			}
 			// A ripe beehive sends a city's Brewer round the hives ahead of the loot and the cooking, since a full hive makes
 			// no more until its honey is taken - after putting away any loot it carries. On the Harvest Festival's morning any

@@ -539,7 +539,7 @@ namespace VikingVillages
 			VikingMoment? added = AddedMoment(moment, EnvMan.IsNight());
 			if (added != null)
 			{
-				lines = AddedLines.All.With(added.Value, lines, VikingSpeakers.Dvergr);
+				lines = AddedLines.All.With(added.Value, lines, VikingKinds.Dvergr);
 			}
 			// Only added lines name the village
 			string village = "";

@@ -146,7 +146,7 @@ namespace VikingVillages
 			{
 				return;
 			}
-			bool idle = (job is IdleJob || job is StrollJob || job is PetJob || job is LookoutJob || job is TalkJob);
+			bool idle = (job is IdleJob || job is StrollJob || job is PetJob || job is LookoutJob || AtIdleAddedJob() || job is TalkJob);
 			bool free = (idle && !IsNight() && !IsDusk() && village != null && village.Contains(transform.position) && !Wounded() && !StayingUp());
 			if (free == notedFree && (!free || Time.time < nextFreeNote))
 			{

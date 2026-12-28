@@ -89,15 +89,15 @@ namespace VikingVillages.Tests
 		{
 			AddedLines lines = new AddedLines();
 			string[] own = { "Not now!" };
-			Assert.Null(lines.Clear(VikingMoment.Busy, VikingSpeakers.PC));
-			Assert.Empty(lines.With(VikingMoment.Busy, own, VikingSpeakers.PC));
-			Assert.Equal(own, lines.With(VikingMoment.Busy, own, VikingSpeakers.NPC));
-			Assert.Equal(own, lines.With(VikingMoment.Sleepy, own, VikingSpeakers.PC));
-			Assert.Null(lines.Clear(VikingMoment.Busy, VikingSpeakers.NPC));
-			Assert.Null(lines.Add(VikingMoment.Busy, VikingSpeakers.Vikings, "Later!"));
-			Assert.Equal(new[] { "Later!" }, lines.With(VikingMoment.Busy, own, VikingSpeakers.Vikings));
-			Assert.NotNull(lines.Clear(VikingMoment.Raid, VikingSpeakers.NPC));
-			Assert.NotNull(lines.Clear((VikingMoment)99, VikingSpeakers.PC));
+			Assert.Null(lines.Clear(VikingMoment.Busy, VikingKinds.PC));
+			Assert.Empty(lines.With(VikingMoment.Busy, own, VikingKinds.PC));
+			Assert.Equal(own, lines.With(VikingMoment.Busy, own, VikingKinds.NPC));
+			Assert.Equal(own, lines.With(VikingMoment.Sleepy, own, VikingKinds.PC));
+			Assert.Null(lines.Clear(VikingMoment.Busy, VikingKinds.NPC));
+			Assert.Null(lines.Add(VikingMoment.Busy, VikingKinds.Vikings, "Later!"));
+			Assert.Equal(new[] { "Later!" }, lines.With(VikingMoment.Busy, own, VikingKinds.Vikings));
+			Assert.NotNull(lines.Clear(VikingMoment.Raid, VikingKinds.NPC));
+			Assert.NotNull(lines.Clear((VikingMoment)99, VikingKinds.PC));
 			Assert.NotNull(lines.Clear(VikingMoment.Busy, 0));
 		}
 

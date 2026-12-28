@@ -40,7 +40,7 @@ namespace VikingVillages
 		/// </summary>
 		private class Rule
 		{
-			public VikingSpeakers Who;
+			public VikingKinds Who;
 			public string[] Tokens;
 			public string Formatted;
 		}
@@ -50,23 +50,23 @@ namespace VikingVillages
 		/// </summary>
 		private static readonly Dictionary<VikingMoment, Rule> Rules = new Dictionary<VikingMoment, Rule>
 		{
-			{ VikingMoment.FirstMeeting, new Rule { Who = VikingSpeakers.Everyone, Tokens = new[] { VikingSpeech.VillageToken } } },
-			{ VikingMoment.GreetDay, new Rule { Who = VikingSpeakers.Everyone, Tokens = new[] { PlayerToken, VikingSpeech.VillageToken }, Formatted = PlayerToken } },
-			{ VikingMoment.GreetNight, new Rule { Who = VikingSpeakers.Everyone, Tokens = new[] { PlayerToken, VikingSpeech.VillageToken }, Formatted = PlayerToken } },
-			{ VikingMoment.ChatDay, new Rule { Who = VikingSpeakers.Everyone, Tokens = new[] { PlayerToken, VikingSpeech.VillageToken }, Formatted = PlayerToken } },
-			{ VikingMoment.ChatNight, new Rule { Who = VikingSpeakers.Everyone, Tokens = new[] { PlayerToken, VikingSpeech.VillageToken }, Formatted = PlayerToken } },
-			{ VikingMoment.Busy, new Rule { Who = VikingSpeakers.Everyone, Tokens = new string[0] } },
-			{ VikingMoment.Swimming, new Rule { Who = VikingSpeakers.Everyone, Tokens = new string[0] } },
-			{ VikingMoment.Sleepy, new Rule { Who = VikingSpeakers.Everyone, Tokens = new string[0] } },
-			{ VikingMoment.Named, new Rule { Who = VikingSpeakers.Everyone, Tokens = new[] { NameToken }, Formatted = NameToken } },
-			{ VikingMoment.Goodnight, new Rule { Who = VikingSpeakers.Everyone, Tokens = new[] { VikingSpeech.VillageToken } } },
-			{ VikingMoment.Mourn, new Rule { Who = VikingSpeakers.Vikings, Tokens = new[] { FallenToken } } },
-			{ VikingMoment.Spotted, new Rule { Who = VikingSpeakers.Everyone, Tokens = new[] { EnemyToken }, Formatted = EnemyToken } },
-			{ VikingMoment.Help, new Rule { Who = VikingSpeakers.Everyone, Tokens = new string[0] } },
-			{ VikingMoment.Alarm, new Rule { Who = VikingSpeakers.PC | VikingSpeakers.Dvergr, Tokens = new[] { EnemyToken, VikingSpeech.VillageToken }, Formatted = EnemyToken } },
-			{ VikingMoment.Raid, new Rule { Who = VikingSpeakers.PC | VikingSpeakers.Dvergr, Tokens = new[] { VikingSpeech.VillageToken } } },
-			{ VikingMoment.Flee, new Rule { Who = VikingSpeakers.NPC | VikingSpeakers.Dvergr, Tokens = new string[0] } },
-			{ VikingMoment.Cornered, new Rule { Who = VikingSpeakers.NPC | VikingSpeakers.Dvergr, Tokens = new string[0] } }
+			{ VikingMoment.FirstMeeting, new Rule { Who = VikingKinds.Everyone, Tokens = new[] { VikingSpeech.VillageToken } } },
+			{ VikingMoment.GreetDay, new Rule { Who = VikingKinds.Everyone, Tokens = new[] { PlayerToken, VikingSpeech.VillageToken }, Formatted = PlayerToken } },
+			{ VikingMoment.GreetNight, new Rule { Who = VikingKinds.Everyone, Tokens = new[] { PlayerToken, VikingSpeech.VillageToken }, Formatted = PlayerToken } },
+			{ VikingMoment.ChatDay, new Rule { Who = VikingKinds.Everyone, Tokens = new[] { PlayerToken, VikingSpeech.VillageToken }, Formatted = PlayerToken } },
+			{ VikingMoment.ChatNight, new Rule { Who = VikingKinds.Everyone, Tokens = new[] { PlayerToken, VikingSpeech.VillageToken }, Formatted = PlayerToken } },
+			{ VikingMoment.Busy, new Rule { Who = VikingKinds.Everyone, Tokens = new string[0] } },
+			{ VikingMoment.Swimming, new Rule { Who = VikingKinds.Everyone, Tokens = new string[0] } },
+			{ VikingMoment.Sleepy, new Rule { Who = VikingKinds.Everyone, Tokens = new string[0] } },
+			{ VikingMoment.Named, new Rule { Who = VikingKinds.Everyone, Tokens = new[] { NameToken }, Formatted = NameToken } },
+			{ VikingMoment.Goodnight, new Rule { Who = VikingKinds.Everyone, Tokens = new[] { VikingSpeech.VillageToken } } },
+			{ VikingMoment.Mourn, new Rule { Who = VikingKinds.Vikings, Tokens = new[] { FallenToken } } },
+			{ VikingMoment.Spotted, new Rule { Who = VikingKinds.Everyone, Tokens = new[] { EnemyToken }, Formatted = EnemyToken } },
+			{ VikingMoment.Help, new Rule { Who = VikingKinds.Everyone, Tokens = new string[0] } },
+			{ VikingMoment.Alarm, new Rule { Who = VikingKinds.PC | VikingKinds.Dvergr, Tokens = new[] { EnemyToken, VikingSpeech.VillageToken }, Formatted = EnemyToken } },
+			{ VikingMoment.Raid, new Rule { Who = VikingKinds.PC | VikingKinds.Dvergr, Tokens = new[] { VikingSpeech.VillageToken } } },
+			{ VikingMoment.Flee, new Rule { Who = VikingKinds.NPC | VikingKinds.Dvergr, Tokens = new string[0] } },
+			{ VikingMoment.Cornered, new Rule { Who = VikingKinds.NPC | VikingKinds.Dvergr, Tokens = new string[0] } }
 		};
 
 		/// <summary>
@@ -79,7 +79,7 @@ namespace VikingVillages
 		/// </summary>
 		private class Added
 		{
-			public VikingSpeakers Who;
+			public VikingKinds Who;
 			public string[] Lines;
 		}
 
@@ -89,7 +89,7 @@ namespace VikingVillages
 		/// <summary>
 		/// Who doesn't say the mod's own lines for a moment, by moment
 		/// </summary>
-		private readonly Dictionary<VikingMoment, VikingSpeakers> cleared = new Dictionary<VikingMoment, VikingSpeakers>();
+		private readonly Dictionary<VikingMoment, VikingKinds> cleared = new Dictionary<VikingMoment, VikingKinds>();
 
 		/// <summary>
 		/// Adds a line
@@ -98,7 +98,7 @@ namespace VikingVillages
 		/// <param name="who">Who says it</param>
 		/// <param name="line">The line</param>
 		/// <returns>Why it can't be added, or null once it's added</returns>
-		public string Add(VikingMoment when, VikingSpeakers who, string line)
+		public string Add(VikingMoment when, VikingKinds who, string line)
 		{
 			if (!Rules.TryGetValue(when, out Rule rule))
 			{
@@ -134,7 +134,7 @@ namespace VikingVillages
 		/// <param name="who">Who can have it</param>
 		/// <param name="talk">Its lines, each said by the other of the two in turn</param>
 		/// <returns>Why it can't be added, or null once it's added</returns>
-		public string AddTalk(VikingSpeakers who, string[] talk)
+		public string AddTalk(VikingKinds who, string[] talk)
 		{
 			string problem = WhoProblem(who);
 			if (problem != null)
@@ -163,7 +163,7 @@ namespace VikingVillages
 		/// <param name="when">The moment</param>
 		/// <param name="who">Who stops saying them</param>
 		/// <returns>Why they can't be taken out, or null once they are</returns>
-		public string Clear(VikingMoment when, VikingSpeakers who)
+		public string Clear(VikingMoment when, VikingKinds who)
 		{
 			if (!Rules.TryGetValue(when, out Rule rule))
 			{
@@ -178,7 +178,7 @@ namespace VikingVillages
 			{
 				return("only " + rule.Who + " have lines for " + when);
 			}
-			cleared.TryGetValue(when, out VikingSpeakers already);
+			cleared.TryGetValue(when, out VikingKinds already);
 			cleared[when] = already | who;
 			return(null);
 		}
@@ -191,9 +191,9 @@ namespace VikingVillages
 		/// <param name="own">The mod's own lines</param>
 		/// <param name="speaker">What the viking is (see KindOf)</param>
 		/// <returns>The lines, as they're written for where the mod's own are picked</returns>
-		public string[] With(VikingMoment when, string[] own, VikingSpeakers speaker)
+		public string[] With(VikingMoment when, string[] own, VikingKinds speaker)
 		{
-			if (cleared.TryGetValue(when, out VikingSpeakers silent) && Suits(silent, speaker))
+			if (cleared.TryGetValue(when, out VikingKinds silent) && Suits(silent, speaker))
 			{
 				own = new string[0];
 			}
@@ -219,7 +219,7 @@ namespace VikingVillages
 		/// <param name="partner">What the other is</param>
 		/// <param name="named">Whether their village has a name to fill in</param>
 		/// <returns>The talks' lines</returns>
-		public List<string[]> Talks(VikingSpeakers leader, VikingSpeakers partner, bool named)
+		public List<string[]> Talks(VikingKinds leader, VikingKinds partner, bool named)
 		{
 			List<string[]> suited = new List<string[]>();
 			foreach (Added talk in talks)
@@ -238,7 +238,7 @@ namespace VikingVillages
 		/// <param name="who">Who it was added for</param>
 		/// <param name="speaker">What the viking is, 0 for one who says nothing added</param>
 		/// <returns>True when it is</returns>
-		internal static bool Suits(VikingSpeakers who, VikingSpeakers speaker)
+		internal static bool Suits(VikingKinds who, VikingKinds speaker)
 		{
 			return(speaker != 0 && (who & speaker) == speaker);
 		}
@@ -249,21 +249,21 @@ namespace VikingVillages
 		/// <param name="viking">The viking, or null when it isn't known who's speaking</param>
 		/// <returns>What it is - PC and NPC together when it isn't known, for only lines both say, or 0 for one of any
 		/// other kind, like a hired Dvergr</returns>
-		public static VikingSpeakers KindOf(Character viking)
+		public static VikingKinds KindOf(Character viking)
 		{
 			if (viking == null)
 			{
-				return(VikingSpeakers.Vikings);
+				return(VikingKinds.Vikings);
 			}
 			if (VikingCore.IsVillageDvergr(viking))
 			{
-				return(VikingSpeakers.Dvergr);
+				return(VikingKinds.Dvergr);
 			}
 			if (VikingCore.IsNPCViking(viking))
 			{
-				return(VikingSpeakers.NPC);
+				return(VikingKinds.NPC);
 			}
-			return(VikingCore.IsPCViking(viking) ? VikingSpeakers.PC : 0);
+			return(VikingCore.IsPCViking(viking) ? VikingKinds.PC : 0);
 		}
 
 		/// <summary>
@@ -271,9 +271,9 @@ namespace VikingVillages
 		/// </summary>
 		/// <param name="who">Who it's for</param>
 		/// <returns>What's wrong, or null</returns>
-		private static string WhoProblem(VikingSpeakers who)
+		private static string WhoProblem(VikingKinds who)
 		{
-			return(((who & VikingSpeakers.Everyone) == 0 || (who & ~VikingSpeakers.Everyone) != 0) ? "it's for nobody who can say it" : null);
+			return(((who & VikingKinds.Everyone) == 0 || (who & ~VikingKinds.Everyone) != 0) ? "it's for nobody who can say it" : null);
 		}
 
 		/// <summary>

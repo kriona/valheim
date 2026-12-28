@@ -89,7 +89,7 @@ namespace VikingVillages
 		/// <param name="line">The line, of up to 200 characters. It can use the placeholders listed for the moment, like
 		/// {player}</param>
 		/// <returns>True when it's added, false when it can't be said, which is logged</returns>
-		public static bool AddLine(VikingMoment when, VikingSpeakers who, string line)
+		public static bool AddLine(VikingMoment when, VikingKinds who, string line)
 		{
 			string problem = AddedLines.All.Add(when, who, line);
 			if (problem != null)
@@ -106,7 +106,7 @@ namespace VikingVillages
 		/// <param name="lines">Its 2 to 4 lines, which the two say in turn. {name} is the one being spoken to, and
 		/// {village} their village. Dvergr never have a talk that names the village</param>
 		/// <returns>True when it's added, false when it can't be said, which is logged</returns>
-		public static bool AddTalk(VikingSpeakers who, params string[] lines)
+		public static bool AddTalk(VikingKinds who, params string[] lines)
 		{
 			string problem = AddedLines.All.AddTalk(who, lines);
 			if (problem != null)
@@ -154,7 +154,7 @@ namespace VikingVillages
 		/// <param name="when">When they say them</param>
 		/// <param name="who">Who stops saying them</param>
 		/// <returns>True when they're taken out, false when they can't be, which is logged</returns>
-		public static bool RemoveLines(VikingMoment when, VikingSpeakers who)
+		public static bool RemoveLines(VikingMoment when, VikingKinds who)
 		{
 			string problem = AddedLines.All.Clear(when, who);
 			if (problem != null)
@@ -183,6 +183,25 @@ namespace VikingVillages
 			}
 			VillageEvents.All.Add(AddedEvents.All.Events[AddedEvents.All.Events.Count - 1]);
 			return(true);
+		}
+
+		/// <summary>
+		/// Adds a job Vikings can do, along with their own. Call it from your plugin's Awake
+		/// </summary>
+		/// <remarks>
+		/// The server and every player need your mod, or they can't join. When your code throws, that's logged and the job
+		/// left out until the game restarts
+		/// </remarks>
+		/// <param name="added">The job</param>
+		/// <returns>True when it's added, false when it can't be, which is logged</returns>
+		public static bool AddJob(VikingJob added)
+		{
+			string problem = ((ZNet.instance != null) ? "a world is already loaded, so add it from your plugin's Awake" : AddedJobs.All.Add(added));
+			if (problem != null)
+			{
+				Plugin.Log.LogWarning("Couldn't add the job \"" + added?.Id + "\" - " + problem);
+			}
+			return(problem == null);
 		}
 
 		/// <summary>

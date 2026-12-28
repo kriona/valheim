@@ -48,9 +48,9 @@ namespace VikingVillages.Tests
 			Assert.True(removed.Has("Hail, {0}!"));
 			Assert.True(removed.Has("Cold, {name}."));
 			string[] own = { "Hm." };
-			Assert.Empty(lines.With(VikingMoment.GreetDay, own, VikingSpeakers.Dvergr));
-			Assert.Empty(lines.With(VikingMoment.Busy, own, VikingSpeakers.NPC));
-			Assert.Equal(own, lines.With(VikingMoment.Busy, own, VikingSpeakers.PC));
+			Assert.Empty(lines.With(VikingMoment.GreetDay, own, VikingKinds.Dvergr));
+			Assert.Empty(lines.With(VikingMoment.Busy, own, VikingKinds.NPC));
+			Assert.Equal(own, lines.With(VikingMoment.Busy, own, VikingKinds.PC));
 			Assert.Equal(4, AddLines(lines, removed, new[] { "[Remove: Lunch]", "[Remove: Busy: Trolls]", "[Remove: Raid: NPC]", "[Remove]", "{player}" }).Count);
 		}
 
@@ -96,11 +96,11 @@ namespace VikingVillages.Tests
 		{
 			AddedLines lines = new AddedLines();
 			Assert.Empty(AddLines(lines, "[chatday]", "Hello, {player}.", "[Busy: npc, dvergr]", "No!", "[Talk]", "Cold.", "It is.", "", "Hungry, {name}?", "Always.", "Me too."));
-			Assert.Equal(new[] { "Hello, {0}." }, lines.With(VikingMoment.ChatDay, new string[0], VikingSpeakers.PC));
-			Assert.Empty(lines.With(VikingMoment.ChatDay, new string[0], VikingSpeakers.Dvergr));
-			Assert.Equal(new[] { "No!" }, lines.With(VikingMoment.Busy, new string[0], VikingSpeakers.Dvergr));
-			Assert.Empty(lines.With(VikingMoment.Busy, new string[0], VikingSpeakers.PC));
-			List<string[]> talks = lines.Talks(VikingSpeakers.PC, VikingSpeakers.NPC, false);
+			Assert.Equal(new[] { "Hello, {0}." }, lines.With(VikingMoment.ChatDay, new string[0], VikingKinds.PC));
+			Assert.Empty(lines.With(VikingMoment.ChatDay, new string[0], VikingKinds.Dvergr));
+			Assert.Equal(new[] { "No!" }, lines.With(VikingMoment.Busy, new string[0], VikingKinds.Dvergr));
+			Assert.Empty(lines.With(VikingMoment.Busy, new string[0], VikingKinds.PC));
+			List<string[]> talks = lines.Talks(VikingKinds.PC, VikingKinds.NPC, false);
 			Assert.Equal(2, talks.Count);
 			Assert.Equal(3, talks[1].Length);
 		}
@@ -114,7 +114,7 @@ namespace VikingVillages.Tests
 			AddedLines lines = new AddedLines();
 			List<string> problems = AddLines(lines, "Loose line", "[Lunch]", "Hungry.", "[3]", "Hm.", "[Busy: Trolls]", "No!", "[Busy]", "Not now, {player}!", "Not now!", "[Talk]", "Alone.");
 			Assert.Equal(6, problems.Count);
-			Assert.Equal(new[] { "Not now!" }, lines.With(VikingMoment.Busy, new string[0], VikingSpeakers.PC));
+			Assert.Equal(new[] { "Not now!" }, lines.With(VikingMoment.Busy, new string[0], VikingKinds.PC));
 		}
 
 		/// <summary>
@@ -150,7 +150,7 @@ namespace VikingVillages.Tests
 			Assert.Empty(problems);
 			AddedLines lines = new AddedLines();
 			Assert.Empty(AddLines(lines, File.ReadAllLines(Path.Combine(pack, ContentPacks.LinesFile))));
-			Assert.Equal(2, lines.Talks(VikingSpeakers.PC, VikingSpeakers.NPC, true).Count);
+			Assert.Equal(2, lines.Talks(VikingKinds.PC, VikingKinds.NPC, true).Count);
 		}
 	}
 }

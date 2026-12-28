@@ -114,17 +114,17 @@ namespace VikingVillages
 		/// <param name="who">What it says, like "PC, Dvergr", or "" for every viking who isn't a Dvergr</param>
 		/// <param name="speakers">Set to who it's for</param>
 		/// <returns>True when every word of it is known</returns>
-		internal static bool TrySpeakers(string who, out VikingSpeakers speakers)
+		internal static bool TrySpeakers(string who, out VikingKinds speakers)
 		{
 			speakers = 0;
 			if (who.Length == 0)
 			{
-				speakers = VikingSpeakers.Vikings;
+				speakers = VikingKinds.Vikings;
 				return(true);
 			}
 			foreach (string word in who.Split(','))
 			{
-				if (!TryName(word.Trim(), out VikingSpeakers one))
+				if (!TryName(word.Trim(), out VikingKinds one))
 				{
 					return(false);
 				}

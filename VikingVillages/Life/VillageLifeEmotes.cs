@@ -536,7 +536,7 @@ namespace VikingVillages
 			{
 				return(false);
 			}
-			return(job == null || job is IdleJob || job is StrollJob || job is PetJob || job is LookoutJob || job is TalkJob || job is ComeJob || job is SitJob || job is DanceJob || (job is GatherJob gather && !gather.Heals() && !gather.Warms()));
+			return(job == null || job is IdleJob || job is StrollJob || job is PetJob || job is LookoutJob || AtIdleAddedJob() || job is TalkJob || job is ComeJob || job is SitJob || job is DanceJob || (job is GatherJob gather && !gather.Heals() && !gather.Warms()));
 		}
 
 		/// <summary>

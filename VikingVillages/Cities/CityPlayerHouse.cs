@@ -788,15 +788,16 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Works out how many coins a chest has room for, in its empty slots and on its unfinished stacks of them
+		/// Works out how many of an item, like coins, a chest has room for, in its empty slots and on its unfinished
+		/// stacks of them
 		/// </summary>
 		/// <param name="chest">The chest</param>
-		/// <param name="coin">The coins, for their stack size</param>
+		/// <param name="item">The item, for its stack size</param>
 		/// <returns>How many</returns>
-		private static int RoomIn(Container chest, ItemDrop.ItemData coin)
+		internal static int RoomIn(Container chest, ItemDrop.ItemData item)
 		{
 			Inventory inventory = chest.GetInventory();
-			return(inventory.GetEmptySlots() * coin.m_shared.m_maxStackSize + inventory.FindFreeStackSpace(coin.m_shared.m_name, Game.m_worldLevel));
+			return(inventory.GetEmptySlots() * item.m_shared.m_maxStackSize + inventory.FindFreeStackSpace(item.m_shared.m_name, Game.m_worldLevel));
 		}
 
 		/// <summary>

@@ -143,6 +143,8 @@ A Viking does one job at a time, and picks the next once it's done. A Viking who
 9. By day: the first of the [day's work](#day-work) they can do, in order
 10. By day, with no work: one of the [rolled jobs](#rolled-jobs) at random, by weight
 
+Other mods can add jobs (see [MODDING.md](MODDING.md#jobs)). Each comes ahead of the village's chores, just before [putting away loot](#put-away-loot), or after all of the day's work, or before the rolled jobs, by its own chance. One done before the rolled jobs is dropped for work like strolling is. Vikings do them by day - in a [city](CITIES.md#schedules) in their work time, or for one before the rolled jobs, their free time too - and never during a raid.
+
 On top of all of this come the things they do [whatever their job](#whatever-their-job) - running out of flames, fighting, running home and the like - which drop the job they're on. Once a fight is over, they pick a job again from the top.
 
 A [city](CITIES.md#schedules)'s Vikings keep to their schedule first: right after putting away what a quest brought home, and going on with [bringing a player food after a respawn](#bring-food-after-a-respawn) when something cut it short, then putting back what's left of it and restocking, they go to bed by day when it says, [keep the city's watch](#keep-the-citys-watch) on their shift, [mind the shop](#mind-the-shop) when it has them there, and while getting up do their [wake-up jobs](#wake-up) and nothing else. Of the village's chores, each takes on only their own profession's, in their work time (see [The People](LOGIC.md#the-people) in LOGIC.md), and the Maintenance Worker also [sorts the chests](#sort-the-chests).

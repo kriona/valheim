@@ -15,11 +15,11 @@ namespace VikingVillages.Tests
 		public void AnAddedLineJoinsTheModsOwnForItsMomentAndSpeakers()
 		{
 			AddedLines added = new AddedLines();
-			Assert.Null(added.Add(VikingMoment.ChatDay, VikingSpeakers.NPC, " {village} is quiet, {player}. "));
+			Assert.Null(added.Add(VikingMoment.ChatDay, VikingKinds.NPC, " {village} is quiet, {player}. "));
 			string[] own = { "Hm." };
-			Assert.Equal(new[] { "Hm.", "{village} is quiet, {0}." }, added.With(VikingMoment.ChatDay, own, VikingSpeakers.NPC));
-			Assert.Equal(own, added.With(VikingMoment.ChatDay, own, VikingSpeakers.PC));
-			Assert.Equal(own, added.With(VikingMoment.ChatNight, own, VikingSpeakers.NPC));
+			Assert.Equal(new[] { "Hm.", "{village} is quiet, {0}." }, added.With(VikingMoment.ChatDay, own, VikingKinds.NPC));
+			Assert.Equal(own, added.With(VikingMoment.ChatDay, own, VikingKinds.PC));
+			Assert.Equal(own, added.With(VikingMoment.ChatNight, own, VikingKinds.NPC));
 		}
 
 		/// <summary>
@@ -30,12 +30,12 @@ namespace VikingVillages.Tests
 		/// <param name="speaker">What the speaker is</param>
 		/// <param name="suits">Whether it's said</param>
 		[Theory]
-		[InlineData(VikingSpeakers.Everyone, VikingSpeakers.Dvergr, true)]
-		[InlineData(VikingSpeakers.Vikings, VikingSpeakers.Dvergr, false)]
-		[InlineData(VikingSpeakers.Vikings, VikingSpeakers.Vikings, true)]
-		[InlineData(VikingSpeakers.PC, VikingSpeakers.Vikings, false)]
-		[InlineData(VikingSpeakers.Everyone, (VikingSpeakers)0, false)]
-		public void OnlyThoseALineIsForSayIt(VikingSpeakers who, VikingSpeakers speaker, bool suits)
+		[InlineData(VikingKinds.Everyone, VikingKinds.Dvergr, true)]
+		[InlineData(VikingKinds.Vikings, VikingKinds.Dvergr, false)]
+		[InlineData(VikingKinds.Vikings, VikingKinds.Vikings, true)]
+		[InlineData(VikingKinds.PC, VikingKinds.Vikings, false)]
+		[InlineData(VikingKinds.Everyone, (VikingKinds)0, false)]
+		public void OnlyThoseALineIsForSayIt(VikingKinds who, VikingKinds speaker, bool suits)
 		{
 			Assert.Equal(suits, AddedLines.Suits(who, speaker));
 		}
@@ -47,21 +47,21 @@ namespace VikingVillages.Tests
 		/// <param name="who">Who it's for</param>
 		/// <param name="line">The line</param>
 		[Theory]
-		[InlineData(VikingMoment.Busy, VikingSpeakers.PC, "")]
-		[InlineData(VikingMoment.Busy, VikingSpeakers.PC, null)]
-		[InlineData(VikingMoment.Busy, VikingSpeakers.PC, "Not\nnow")]
-		[InlineData(VikingMoment.Busy, VikingSpeakers.PC, "Not now, {player}")]
-		[InlineData(VikingMoment.ChatDay, VikingSpeakers.PC, "Hello, {0}")]
-		[InlineData(VikingMoment.ChatDay, VikingSpeakers.PC, "Hello, {player")]
-		[InlineData(VikingMoment.ChatDay, VikingSpeakers.PC, "Hello, player}")]
-		[InlineData(VikingMoment.ChatDay, VikingSpeakers.PC, "Hello, {{player}}")]
-		[InlineData(VikingMoment.ChatDay, VikingSpeakers.PC, "Hello, {Player}")]
-		[InlineData(VikingMoment.ChatDay, (VikingSpeakers)0, "Hello")]
-		[InlineData(VikingMoment.ChatDay, (VikingSpeakers)8, "Hello")]
-		[InlineData(VikingMoment.Raid, VikingSpeakers.NPC, "To arms!")]
-		[InlineData(VikingMoment.Mourn, VikingSpeakers.Dvergr, "Rest, {fallen}")]
-		[InlineData((VikingMoment)99, VikingSpeakers.PC, "Lost")]
-		public void ALineThatCantBeSaidIsLeftOut(VikingMoment when, VikingSpeakers who, string line)
+		[InlineData(VikingMoment.Busy, VikingKinds.PC, "")]
+		[InlineData(VikingMoment.Busy, VikingKinds.PC, null)]
+		[InlineData(VikingMoment.Busy, VikingKinds.PC, "Not\nnow")]
+		[InlineData(VikingMoment.Busy, VikingKinds.PC, "Not now, {player}")]
+		[InlineData(VikingMoment.ChatDay, VikingKinds.PC, "Hello, {0}")]
+		[InlineData(VikingMoment.ChatDay, VikingKinds.PC, "Hello, {player")]
+		[InlineData(VikingMoment.ChatDay, VikingKinds.PC, "Hello, player}")]
+		[InlineData(VikingMoment.ChatDay, VikingKinds.PC, "Hello, {{player}}")]
+		[InlineData(VikingMoment.ChatDay, VikingKinds.PC, "Hello, {Player}")]
+		[InlineData(VikingMoment.ChatDay, (VikingKinds)0, "Hello")]
+		[InlineData(VikingMoment.ChatDay, (VikingKinds)8, "Hello")]
+		[InlineData(VikingMoment.Raid, VikingKinds.NPC, "To arms!")]
+		[InlineData(VikingMoment.Mourn, VikingKinds.Dvergr, "Rest, {fallen}")]
+		[InlineData((VikingMoment)99, VikingKinds.PC, "Lost")]
+		public void ALineThatCantBeSaidIsLeftOut(VikingMoment when, VikingKinds who, string line)
 		{
 			Assert.NotNull(new AddedLines().Add(when, who, line));
 		}
@@ -74,8 +74,8 @@ namespace VikingVillages.Tests
 		{
 			foreach (VikingMoment when in Enum.GetValues(typeof(VikingMoment)))
 			{
-				Assert.Null(new AddedLines().Add(when, VikingSpeakers.Everyone, new string('a', AddedLines.MaxLength)));
-				Assert.NotNull(new AddedLines().Add(when, VikingSpeakers.Everyone, new string('a', AddedLines.MaxLength + 1)));
+				Assert.Null(new AddedLines().Add(when, VikingKinds.Everyone, new string('a', AddedLines.MaxLength)));
+				Assert.NotNull(new AddedLines().Add(when, VikingKinds.Everyone, new string('a', AddedLines.MaxLength + 1)));
 			}
 		}
 
@@ -86,8 +86,8 @@ namespace VikingVillages.Tests
 		public void AnAddedLineIsReadyToFillIn()
 		{
 			AddedLines added = new AddedLines();
-			Assert.Null(added.Add(VikingMoment.Alarm, VikingSpeakers.PC, "{enemy}! {enemy} in {village}!"));
-			string line = added.With(VikingMoment.Alarm, new string[0], VikingSpeakers.PC)[0];
+			Assert.Null(added.Add(VikingMoment.Alarm, VikingKinds.PC, "{enemy}! {enemy} in {village}!"));
+			string line = added.With(VikingMoment.Alarm, new string[0], VikingKinds.PC)[0];
 			Assert.Equal("Troll! Troll in {Home}!", string.Format(VikingSpeech.WithVillage(line, "{Home}"), "Troll"));
 		}
 
@@ -98,12 +98,12 @@ namespace VikingVillages.Tests
 		public void ATalkIsForBothWhoHaveIt()
 		{
 			AddedLines added = new AddedLines();
-			Assert.Null(added.AddTalk(VikingSpeakers.PC, new[] { "Cold, {name}.", "It is." }));
-			Assert.Null(added.AddTalk(VikingSpeakers.Everyone, new[] { "I like {village}.", "So do I, {name}." }));
-			Assert.Equal(2, added.Talks(VikingSpeakers.PC, VikingSpeakers.PC, true).Count);
-			Assert.Single(added.Talks(VikingSpeakers.PC, VikingSpeakers.PC, false));
-			Assert.Single(added.Talks(VikingSpeakers.PC, VikingSpeakers.NPC, true));
-			Assert.Empty(added.Talks(VikingSpeakers.PC, VikingSpeakers.Dvergr, false));
+			Assert.Null(added.AddTalk(VikingKinds.PC, new[] { "Cold, {name}.", "It is." }));
+			Assert.Null(added.AddTalk(VikingKinds.Everyone, new[] { "I like {village}.", "So do I, {name}." }));
+			Assert.Equal(2, added.Talks(VikingKinds.PC, VikingKinds.PC, true).Count);
+			Assert.Single(added.Talks(VikingKinds.PC, VikingKinds.PC, false));
+			Assert.Single(added.Talks(VikingKinds.PC, VikingKinds.NPC, true));
+			Assert.Empty(added.Talks(VikingKinds.PC, VikingKinds.Dvergr, false));
 		}
 
 		/// <summary>
@@ -118,7 +118,7 @@ namespace VikingVillages.Tests
 		[InlineData(new object[] { new[] { "Hello, {player}.", "Hm." } })]
 		public void ATalkThatCantBeHadIsLeftOut(string[] lines)
 		{
-			Assert.NotNull(new AddedLines().AddTalk(VikingSpeakers.PC, lines));
+			Assert.NotNull(new AddedLines().AddTalk(VikingKinds.PC, lines));
 		}
 
 		/// <summary>

@@ -399,7 +399,7 @@ namespace VikingVillages
 			{
 				return(true);
 			}
-			return(job is IdleJob || job is StrollJob || job is PetJob || job is LookoutJob || job is TalkJob || job is RestJob || DeliversInIdleTime() || (job is GatherJob gather && !gather.Heals() && !gather.Warms()));
+			return(job is IdleJob || job is StrollJob || job is PetJob || job is LookoutJob || AtIdleAddedJob() || job is TalkJob || job is RestJob || DeliversInIdleTime() || (job is GatherJob gather && !gather.Heals() && !gather.Warms()));
 		}
 
 		/// <summary>

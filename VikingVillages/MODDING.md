@@ -10,6 +10,7 @@ You can add to the villages with a [content pack](#content-packs), which is a fo
 - [Names](#names)
 - [Lines and Talks](#lines-and-talks), with [Removing Lines](#removing-lines) and [Moments](#moments)
 - [Village Events](#village-events)
+- [Jobs](#jobs)
 - [Finding Vikings and Villages](#finding-vikings-and-villages)
 - [Notifications](#notifications)
 - [Multiplayer](#multiplayer)
@@ -173,8 +174,8 @@ Then stand closer to the fire, {name}.
 A plugin adds them one at a time:
 
 ```csharp
-VikingApi.AddLine(VikingMoment.ChatDay, VikingSpeakers.Vikings, "Have you tried the stew, {player}?");
-VikingApi.AddTalk(VikingSpeakers.PC | VikingSpeakers.NPC, "Is it soup again, {name}?", "It's always soup.");
+VikingApi.AddLine(VikingMoment.ChatDay, VikingKinds.Vikings, "Have you tried the stew, {player}?");
+VikingApi.AddTalk(VikingKinds.PC | VikingKinds.NPC, "Is it soup again, {name}?", "It's always soup.");
 ```
 
 | Who | |
@@ -207,7 +208,7 @@ A plugin does the same:
 
 ```csharp
 VikingApi.RemoveLine("Not now, {player} - stand with us!");
-VikingApi.RemoveLines(VikingMoment.ChatDay, VikingSpeakers.Everyone);
+VikingApi.RemoveLines(VikingMoment.ChatDay, VikingKinds.Everyone);
 ```
 
 - Write a line as `DIALOG.md` has it, with its placeholders
@@ -275,6 +276,84 @@ private static bool GiveGift(VikingVillage village)
 
 Start yours in the village you're in with `vv_event mymod.gift`.
 
+## Jobs
+
+A plugin can add a job that Vikings do along with their [usual ones](JOBS.md). It has two parts: one finds work for a Viking, and the other does it a step at a time. In this one, Vikings with nothing to do bring wood to a shrine:
+
+```csharp
+VikingApi.AddJob(new VikingJob("mymod.offering", "make an offering", FindOffering, MakeOffering)
+{
+	When = VikingJobTime.WhenIdle,
+	Pause = 600f
+});
+```
+
+```csharp
+private static bool FindOffering(VikingWorker worker)
+{
+	GameObject shrine = FindShrine(worker.Village);
+	Container chest = worker.FindChestWith("Wood");
+	if (shrine == null || chest == null || !worker.WorksAt(shrine.transform.position) || !worker.Claim(shrine))
+	{
+		return false;
+	}
+	worker.Data = (shrine, chest);
+	return true;
+}
+
+private static bool MakeOffering(VikingWorker worker)
+{
+	(GameObject shrine, Container chest) = ((GameObject, Container))worker.Data;
+	if (worker.Carried("Wood") == 0)
+	{
+		return worker.TakeFrom(chest, "Wood", 1) == VikingStep.Failed;
+	}
+	VikingStep walk = worker.WalkTo(shrine);
+	if (walk == VikingStep.Done)
+	{
+		worker.Interact();
+		worker.Use("Wood", 1);
+	}
+	return walk != VikingStep.Going;
+}
+```
+
+| Setting | Usually | |
+|---|---|---|
+| `Who` | `Everyone` | Which [kinds of Vikings](#lines-and-talks) do it |
+| `When` | `AfterChores` | `BeforeChores`, `AfterChores`, or `WhenIdle` for now and then when they have nothing to do |
+| `Biomes` | `All` | The biomes of the villages that have it |
+| `InVillages`, `InCities` | `true` | Whether villages and cities have it |
+| `Chance` | `0.25` | For `WhenIdle`, the chance an idle Viking looks for it, up to 1 |
+| `Pause` | `30` | The seconds until the same Viking looks for it again |
+| `Longest` | `300` | The most seconds they spend on it at a time |
+| `Ended` | none | Called as the work ends, even when a fight cuts it short |
+
+The `VikingWorker` is the Viking at work:
+
+| Call | What it does |
+|---|---|
+| `Viking`, `Village` | Who they are and where they live |
+| `Data` | Keeps anything you like until the work ends |
+| `WorkedFor` | How many seconds they've been at it |
+| `WorksAt(spot)` | Whether it's somewhere they'd work, with no enemy near and no player's ward |
+| `Claim(thing)`, `Claim(name)` | Keeps other Vikings off it until the work ends |
+| `WalkTo(spot, within, run)`, `WalkTo(thing)` | Walks them there |
+| `FindChestWith(item)` | The nearest of the village's chests with the item, or null |
+| `TakeFrom(chest, item, count)`, `PutIn(chest, item, count)` | Walks them to the chest, and takes items out or puts them in |
+| `Carried(item)`, `Carry(item, count)`, `Use(item, count)` | Counts, gives them or uses up items they carry for the village |
+| `Hold(item)`, `Swing()`, `Interact()` | Puts a tool in their hand for show, swings it, or has them reach out |
+| `Sit()`, `SitOn(seat)`, `StandUp()` | Sits them on the floor or a seat, or gets them up |
+| `Face(spot)`, `Say(line)`, `Emote(emote)` | Turns them, or has them speak or do an emote |
+
+- The ID starts with your mod's name and a dot. The name after it shows under a Viking's own name while they're at it
+- Walking, chests and seats take a while, so they return a `VikingStep`. Call them every step while it's `Going`, until it's `Done` or `Failed`
+- While they look for work, they can only check and claim things
+- Whatever they still carry when the work ends goes in the village's chests
+- They do it by day in villages, and in their work time in cities, or their free time too for `WhenIdle`. Fights, meals and raids come first
+- Your code runs only in the game that runs the Viking. Use networked objects and messages for what every player should see
+- If your code throws, the job is left out until the game restarts
+
 ## Finding Vikings and Villages
 
 | Call | What it tells you |
@@ -319,7 +398,7 @@ VikingApi.MetPlayer += (Character viking, Player player) => Logger.LogInfo(Vikin
 
 ## Multiplayer
 
-- **Events** - the server and every player need the same ones, or they can't join. They're told which are missing
+- **Events and jobs** - the server and every player need the same ones, or they can't join. They're told which are missing
 - **Names, lines and talks** - each Viking uses those of the player nearby whose game runs them, and everyone sees the result. Players without your mod can still join
 - **City blueprints** - the server and every player need the same ones, or they can't join. They're told which differ
 - **Village blueprints** - only the game that builds a village uses them, which is the first to come near it, so give every player and the server the same ones. Everyone sees the village, whoever has them. A blueprint with pieces from another mod needs that mod on the server and in every player's game

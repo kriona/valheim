@@ -97,11 +97,11 @@ namespace VikingVillages
 	}
 
 	/// <summary>
-	/// Who says an added line or has an added talk (see VikingApi.AddLine and VikingApi.AddTalk). Put them together with
-	/// | for more than one
+	/// The kinds of Vikings something added is for, like who says a line or does a job (see VikingApi). Put them together
+	/// with | for more than one
 	/// </summary>
 	[Flags]
-	public enum VikingSpeakers
+	public enum VikingKinds
 	{
 		/// <summary>
 		/// The Vikings who fight and go on quests

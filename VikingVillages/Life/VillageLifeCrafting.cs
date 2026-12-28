@@ -619,8 +619,9 @@ namespace VikingVillages
 		/// <param name="name">The ingredient's prefab name</param>
 		/// <param name="wanted">How many it needs</param>
 		/// <param name="laden">True to take as many as it has slots for, however laden that leaves it</param>
+		/// <param name="purpose">What it carries it for</param>
 		/// <returns>How many it took</returns>
-		private int TakeCraft(Container chest, string name, int wanted, bool laden = false)
+		private int TakeCraft(Container chest, string name, int wanted, bool laden = false, string purpose = CarryCraft)
 		{
 			if (wanted <= 0 || !OpenChest(chest))
 			{
@@ -635,7 +636,7 @@ namespace VikingVillages
 					break;
 				}
 				int amount = Mathf.Min(wanted - taken, item.m_stack);
-				int took = (laden ? CarryLaden(item, amount, CarryCraft) : Carry(item, amount, CarryCraft));
+				int took = (laden ? CarryLaden(item, amount, purpose) : Carry(item, amount, purpose));
 				if (took <= 0)
 				{
 					break;

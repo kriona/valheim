@@ -14,6 +14,7 @@ namespace VikingVillages
 		/// </summary>
 		internal static readonly Dictionary<string, string> Names = new Dictionary<string, string>
 		{
+			{ "AddedJob", "work" },
 			{ "AmmoJob", "fill quiver" },
 			{ "ArrowJob", "make arrows" },
 			{ "CartBuildJob", "build cart" },
@@ -115,7 +116,8 @@ namespace VikingVillages
 		/// Gets a job's short name - by its class, but for sitting at the fire to warm up, rest or linger, a traveler
 		/// resting the night there, gathering indoors or in a city's tavern rather than at the fire, slaughtering
 		/// livestock rather than hunting, minding a tavern rather than a shop, spinning flax rather than grinding barley,
-		/// and a merchant standing at its spot to trade, which its description tells apart
+		/// and a merchant standing at its spot to trade, which its description tells apart. A job another mod added goes by
+		/// the name its mod gives it, which is its description
 		/// </summary>
 		/// <param name="job">The name of the job's class</param>
 		/// <param name="description">The job's description for debug mode (see VillageLife.DebugJob)</param>
@@ -127,6 +129,10 @@ namespace VikingVillages
 			if (trading && (job == "IdleJob" || job == "KeepByJob"))
 			{
 				return("trade");
+			}
+			if (job == "AddedJob" && description.Length > 0)
+			{
+				return(description);
 			}
 			if (job == "GatherJob")
 			{

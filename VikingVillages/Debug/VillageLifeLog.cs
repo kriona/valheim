@@ -389,7 +389,8 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Names a kind of job for the totals - its class without "Job" at the end
+		/// Names a kind of job for the totals - its class without "Job" at the end, or what its mod calls it for one another
+		/// mod added
 		/// </summary>
 		/// <param name="kind">The job</param>
 		/// <returns>The kind, like "Fuel", or "no job"</returns>
@@ -398,6 +399,10 @@ namespace VikingVillages
 			if (kind == null)
 			{
 				return("no job");
+			}
+			if (kind is AddedJob added)
+			{
+				return(added.Name);
 			}
 			string name = kind.GetType().Name;
 			return(name.EndsWith("Job") ? name.Substring(0, name.Length - 3) : name);

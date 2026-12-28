@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Linq;
 using Kriona.Vikings;
 
 namespace VikingVillages
@@ -106,18 +105,10 @@ namespace VikingVillages
 			{
 				return("there's no event");
 			}
-			if (string.IsNullOrEmpty(added.Id) || !added.Id.All((char letter) => char.IsLetterOrDigit(letter) || letter == '.' || letter == '-' || letter == '_'))
+			string idProblem = AddedIds.Problem(added.Id, Ids(), "an event", "mymod.feast");
+			if (idProblem != null)
 			{
-				return("its ID can only have letters, digits, dots, dashes and underscores");
-			}
-			if (added.Id.IndexOf('.') <= 0)
-			{
-				// The mod's own events and the vv_event command's words have no dot, so an added one is never taken for them
-				return("its ID needs your mod's name and a dot at the start, like mymod.feast");
-			}
-			if (Events.Exists((VillageEvent other) => string.Equals(other.Id, added.Id, StringComparison.OrdinalIgnoreCase)))
-			{
-				return("there's already an event with its ID");
+				return(idProblem);
 			}
 			if (string.IsNullOrWhiteSpace(added.Name))
 			{

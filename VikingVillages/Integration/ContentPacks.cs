@@ -204,7 +204,7 @@ namespace VikingVillages
 				int colon = section.Who.IndexOf(':');
 				string moment = ((colon < 0) ? section.Who : section.Who.Substring(0, colon)).Trim();
 				string speakers = ((colon < 0) ? "" : section.Who.Substring(colon + 1)).Trim();
-				VikingSpeakers who = VikingSpeakers.Everyone;
+				VikingKinds who = VikingKinds.Everyone;
 				string problem = null;
 				if (!PackText.TryName(moment, out VikingMoment when))
 				{
@@ -212,7 +212,7 @@ namespace VikingVillages
 				}
 				else if (speakers.Length > 0 && !PackText.TrySpeakers(speakers, out who))
 				{
-					problem = "\"" + speakers + "\" isn't any of " + string.Join(", ", Enum.GetNames(typeof(VikingSpeakers)));
+					problem = "\"" + speakers + "\" isn't any of " + string.Join(", ", Enum.GetNames(typeof(VikingKinds)));
 				}
 				else
 				{
@@ -247,9 +247,9 @@ namespace VikingVillages
 				RemoveLines(section, lines, removed, problems);
 				return;
 			}
-			if (!PackText.TrySpeakers(section.Who, out VikingSpeakers who))
+			if (!PackText.TrySpeakers(section.Who, out VikingKinds who))
 			{
-				problems.Add("[" + section.Title + "] is for \"" + section.Who + "\", which isn't any of " + string.Join(", ", Enum.GetNames(typeof(VikingSpeakers))));
+				problems.Add("[" + section.Title + "] is for \"" + section.Who + "\", which isn't any of " + string.Join(", ", Enum.GetNames(typeof(VikingKinds))));
 				return;
 			}
 			if (string.Equals(section.Title, TalkTitle, StringComparison.OrdinalIgnoreCase))

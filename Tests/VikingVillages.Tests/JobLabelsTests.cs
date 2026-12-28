@@ -68,6 +68,15 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that a job another mod added goes by the name its mod gives it
+		/// </summary>
+		[Fact]
+		public void AnAddedJobGoesByItsModsName()
+		{
+			Assert.Equal("make a toast", JobLabels.For("AddedJob", "make a toast", false));
+		}
+
+		/// <summary>
 		/// Checks that a job with no short name shows nothing
 		/// </summary>
 		[Fact]
