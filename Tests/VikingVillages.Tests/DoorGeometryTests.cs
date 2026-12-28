@@ -419,6 +419,56 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that a viking or its target is in a pen when a room of either is on its gate's pen side, whichever side
+		/// that is, and not when it's on the gate's other side or both are only in a house's rooms
+		/// </summary>
+		/// <param name="frontPen">Whether the pen is on the side the gate faces, rather than behind it</param>
+		/// <param name="side">The side of the gate the room is on</param>
+		/// <param name="expected">Whether it's in the pen</param>
+		[Theory]
+		[InlineData(true, 1, true)]
+		[InlineData(true, -1, false)]
+		[InlineData(false, -1, true)]
+		[InlineData(false, 1, false)]
+		public void EitherInPenGoesByTheGatesPenSide(bool frontPen, int side, bool expected)
+		{
+			VikingDoors.DoorInfo gate = NorthDoor();
+			gate.FrontPen = frontPen;
+			gate.BackPen = !frontPen;
+			List<VikingDoors.Room> house = TwoRooms(false);
+			List<VikingDoors.Room> pen = new List<VikingDoors.Room> { house[0], new VikingDoors.Room { Info = gate, Side = side } };
+			Assert.Equal(expected, DoorGeometry.EitherInPen(pen, house));
+			Assert.Equal(expected, DoorGeometry.EitherInPen(house, pen));
+			Assert.False(DoorGeometry.EitherInPen(house, house));
+			Assert.False(DoorGeometry.EitherInPen(new List<VikingDoors.Room>(), new List<VikingDoors.Room>()));
+		}
+
+		/// <summary>
+		/// Checks, with a city's onion fields' numbers, that a viking in one field sees a spot in another over the stone
+		/// fence at the heights a room is looked across at, while the fence stands in the way of every line a pen is
+		/// looked across along
+		/// </summary>
+		[Fact]
+		public void PenSightMeetsTheFenceBetweenFieldsThatRoomSightPassesOver()
+		{
+			Vector3[] ends = new Vector3[2];
+			Vector3 viking = new Vector3(4207.5f, 41f, -1370f);
+			Vector3 spot = new Vector3(4185.2f, 41f, -1414.6f);
+			const float fenceAlong = 0.02f;
+			const float fenceTop = 41.97f;
+			foreach (float height in VikingDoors.SightHeights)
+			{
+				Assert.True(Vector3.Lerp(viking + Vector3.up * height, spot + Vector3.up * height, fenceAlong).y > fenceTop);
+			}
+			foreach (float height in VikingDoors.PenSightHeights)
+			{
+				int count = DoorGeometry.PenSightEnds(viking, spot, height, ends);
+				Assert.Equal(1, count);
+				Assert.True(Vector3.Lerp(viking + Vector3.up * height, ends[0], fenceAlong).y < fenceTop);
+			}
+		}
+
+		/// <summary>
 		/// Checks when a viking going in looks to the house's outer doors - only going in, to a target seen in rooms, once
 		/// every one of their doors was left out, like a bed on a tavern's top floor seen only through a loft's door
 		/// </summary>

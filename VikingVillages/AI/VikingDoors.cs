@@ -2693,7 +2693,7 @@ namespace VikingVillages
 				NoteRoute("neither it nor the target in a room");
 				return(true);
 			}
-			bool together = (vikingRooms.Count > 0 && targetRooms.Count > 0 && (SharesRoom() || InSight(position, target, null)));
+			bool together = (vikingRooms.Count > 0 && targetRooms.Count > 0 && (SharesRoom() || SeesTarget(position, target)));
 			part = PerfLog.Next(PerfLog.LifeGroup, "doors: route: in the same room or sight", part);
 			if (together)
 			{
@@ -4190,7 +4190,7 @@ namespace VikingVillages
 		/// Describes for the log how two points stand toward the houses' rooms, the way FindRoute sees them - how many
 		/// rooms each is in, which of them is in its house's rooms only through the house's outer doors (see
 		/// FindHouseRooms) or is inside a house in none of its outer doors' rooms, whether they share one, and whether
-		/// they can see each other past building pieces
+		/// they can see each other past building pieces (see SeesTarget)
 		/// </summary>
 		/// <param name="from">One point, like where a viking stands</param>
 		/// <param name="to">The other, like where it's heading</param>
@@ -4203,7 +4203,7 @@ namespace VikingVillages
 			FindDoors(to, DoorRange);
 			FindRooms(to, targetRooms);
 			int toDoors = FindHouseRooms(to, targetRooms, null);
-			return("in " + vikingRooms.Count + " and " + targetRooms.Count + " rooms" + HouseRoomsNote("the first", fromDoors, vikingRooms.Count) + HouseRoomsNote("the second", toDoors, targetRooms.Count) + ", " + (SharesRoom() ? "sharing one" : "sharing none") + ", " + (InSight(from, to, null) ? "in sight" : "out of sight"));
+			return("in " + vikingRooms.Count + " and " + targetRooms.Count + " rooms" + HouseRoomsNote("the first", fromDoors, vikingRooms.Count) + HouseRoomsNote("the second", toDoors, targetRooms.Count) + ", " + (SharesRoom() ? "sharing one" : "sharing none") + ", " + (SeesTarget(from, to) ? "in sight" : "out of sight"));
 		}
 
 		/// <summary>
@@ -4435,8 +4435,9 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Checks whether two points stand together the way FindRoute sees them - in one of the same rooms, or in sight
-		/// of each other past building pieces other than chests (see InSight) - rather than with a wall between them
+		/// Checks whether two points stand together - in one of the same rooms by sight (see FindRooms), or in sight of
+		/// each other past building pieces other than chests (see InSight) - rather than with a wall between them. A
+		/// pen's fence is low enough to see over, so two points either side of one stand together too
 		/// </summary>
 		/// <param name="from">One point, like a spot to stand at</param>
 		/// <param name="to">The other, like the chest used from there</param>
@@ -4819,20 +4820,20 @@ namespace VikingVillages
 		/// <param name="info">The door</param>
 		/// <param name="side">1 for the side the door faces or -1 for behind it</param>
 		/// <returns>True when it is</returns>
-		private static bool IsPenSide(DoorInfo info, int side)
+		internal static bool IsPenSide(DoorInfo info, int side)
 		{
 			return((side > 0) ? info.FrontPen : info.BackPen);
 		}
 
 		/// <summary>
-		/// Checks whether a point stands in the pen inside a gate - the lines to it from just inside the gate clear of
-		/// building pieces other than the gate's own at every one of the PenSightHeights, below the fence's top, and to
-		/// each of the ends DoorGeometry.PenSightEnds gives, so the pen's own fence stands in the way of anywhere outside
-		/// it, the ground there higher than the pen's floor or lower
+		/// Checks whether a point stands in the same pen as another, like the point just inside its gate - the lines
+		/// between them clear of building pieces other than the gate's own at every one of the PenSightHeights, below the
+		/// fence's top, and to each of the ends DoorGeometry.PenSightEnds gives, so the pen's own fence stands in the way
+		/// of anywhere outside it, the ground there higher than the pen's floor or lower
 		/// </summary>
-		/// <param name="inside">The point just inside the gate</param>
+		/// <param name="inside">The point looked from, like the one just inside the gate</param>
 		/// <param name="point">The point</param>
-		/// <param name="door">The gate</param>
+		/// <param name="door">The gate whose pieces don't block the lines, or null</param>
 		/// <returns>True when nothing blocks any of the lines at any of the heights</returns>
 		private static bool InPenSight(Vector3 inside, Vector3 point, Door door)
 		{
@@ -4868,6 +4869,21 @@ namespace VikingVillages
 				}
 			}
 			return(false);
+		}
+
+		/// <summary>
+		/// Checks whether a viking and its target, each in a room and sharing none, see each other with nothing between
+		/// them it would have to go around (see FindRoute) - with either in a pen, along the low lines a pen's fence blocks
+		/// (see InPenSight), since a viking in one field sees a spot in the next over both fences, and only their gates
+		/// lead there, or else at one of the SightHeights (see InSight). Their rooms are the ones in vikingRooms and
+		/// targetRooms
+		/// </summary>
+		/// <param name="from">Where the viking stands</param>
+		/// <param name="to">Where it's heading</param>
+		/// <returns>True when they do</returns>
+		private static bool SeesTarget(Vector3 from, Vector3 to)
+		{
+			return(DoorGeometry.EitherInPen(vikingRooms, targetRooms) ? InPenSight(from, to, null) : InSight(from, to, null));
 		}
 
 		/// <summary>
@@ -7240,6 +7256,32 @@ namespace VikingVillages
 		internal static bool Leaves(bool inRoom, bool targetInRoom, bool targetOver, bool doorInHouse)
 		{
 			return(inRoom && !(targetInRoom && (targetOver || doorInHouse)));
+		}
+
+		/// <summary>
+		/// Checks whether a viking or its target is in a pen - whether any of the rooms either is in is the pen inside a
+		/// gate (see VikingDoors.IsPenSide), whose fence they see over
+		/// </summary>
+		/// <param name="rooms">The rooms the viking is in</param>
+		/// <param name="targetRooms">The rooms its target is in</param>
+		/// <returns>True when one is</returns>
+		internal static bool EitherInPen(List<VikingDoors.Room> rooms, List<VikingDoors.Room> targetRooms)
+		{
+			foreach (VikingDoors.Room room in rooms)
+			{
+				if (VikingDoors.IsPenSide(room.Info, room.Side))
+				{
+					return(true);
+				}
+			}
+			foreach (VikingDoors.Room room in targetRooms)
+			{
+				if (VikingDoors.IsPenSide(room.Info, room.Side))
+				{
+					return(true);
+				}
+			}
+			return(false);
 		}
 
 		/// <summary>
