@@ -795,7 +795,8 @@ namespace VikingVillages
 		/// <summary>
 		/// Works out what a reach ray met - the thing itself, something to look past (the viking itself, a trigger that
 		/// isn't the thing's, another crop, plant or item lying about, which a viking reaches past into a field or a
-		/// heap of loot, or one of the cooking stations the check looks past), or something in the way
+		/// heap of loot, one of the cooking stations the check looks past, or a hanging decoration), or something in the
+		/// way
 		/// </summary>
 		/// <param name="collider">The collider it met</param>
 		/// <param name="owner">The transform the thing's colliders lie under, or null when the ray is to a point</param>
@@ -826,7 +827,24 @@ namespace VikingVillages
 					return(ReachHit.Skip);
 				}
 			}
+			Piece piece = collider.GetComponentInParent<Piece>();
+			if (piece != null && HangsForShow(piece.m_comfortGroup))
+			{
+				return(ReachHit.Skip);
+			}
 			return(ReachHit.Blocker);
+		}
+
+		/// <summary>
+		/// Checks whether a piece only hangs there for show, going by its comfort group - a garland, fairy lights,
+		/// mistletoe, a crown, a banner or a cloth hanging, which a viking reaches past. Their layers can't tell them
+		/// apart, since walls and the parts of stations a viking uses lie on the same ones
+		/// </summary>
+		/// <param name="group">The piece's comfort group</param>
+		/// <returns>True when it does</returns>
+		internal static bool HangsForShow(Piece.ComfortGroup group)
+		{
+			return(group == Piece.ComfortGroup.Garland || group == Piece.ComfortGroup.Banner);
 		}
 
 		/// <summary>

@@ -148,6 +148,27 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that a viking reaches past garlands and banners, the comfort groups of the pieces that only hang there
+		/// for show, and not past a wall, which has no comfort group, or furniture
+		/// </summary>
+		/// <param name="group">The piece's comfort group</param>
+		/// <param name="expected">Whether the viking reaches past it</param>
+		[Theory]
+		[InlineData(Piece.ComfortGroup.Garland, true)]
+		[InlineData(Piece.ComfortGroup.Banner, true)]
+		[InlineData(Piece.ComfortGroup.None, false)]
+		[InlineData(Piece.ComfortGroup.Fire, false)]
+		[InlineData(Piece.ComfortGroup.Chair, false)]
+		[InlineData(Piece.ComfortGroup.Table, false)]
+		[InlineData(Piece.ComfortGroup.Carpet, false)]
+		[InlineData(Piece.ComfortGroup.Display, false)]
+		[InlineData(Piece.ComfortGroup.Lantern, false)]
+		public void ReachesPastHangingDecorations(Piece.ComfortGroup group, bool expected)
+		{
+			Assert.Equal(expected, VillageLife.HangsForShow(group));
+		}
+
+		/// <summary>
 		/// Checks that a ray to a point to build at is clear with nothing in the way, or only something within half a
 		/// meter of the point, like the floor under it, and not with something farther short of it
 		/// </summary>
