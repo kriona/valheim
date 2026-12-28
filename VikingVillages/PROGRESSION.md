@@ -100,6 +100,7 @@ What a PC Viking of each biome starts with, and what an NPC Viking of the biome 
 - 40% wider pockets
 - With Zombie Apocalypse, 50% silver-lined weapons
 - Adds lox and deathsquitos (archers only) to their prey, and hunts as a party of 3-4 for anything an archer doesn't hunt alone
+- Raids burial chambers alone, as from every harder biome, bringing home as much as 2 Vikings
 - A wandering trader's party from the Plains is an NPC Dvergr trader and a PC Dvergr guard 20% of the time, both of the Mistlands (see [Dvergr Traders](EVENTS.md#dvergr-traders))
 - NPC Vikings wear a brown, blue or yellow dress or a blue, red or yellow tunic with beads, or a harvest tunic or dress with the straw hat, 50% with the red twisted headscarf, gray fur cap or extravagant orange cap otherwise, and always a linen cape of any color, carrying a black metal knife
 
@@ -909,7 +910,7 @@ A wandering trader's party, to a village or a city, by the road or through a por
 
 ## Quests by Biome
 
-A village goes on a quest only from the quest's biome on, by the village's biome (see [QUESTS.md](QUESTS.md)). From the Plains on, more Vikings go on some quests. NPC Vikings only go foraging, finding bees, selling treasure, buying from Haldor, Hildir or the Bog Witch, trading for food, buying a city's barley and selling a city's excess, whatever the village's biome.
+A village goes on a quest only from the quest's biome on, by the village's biome (see [QUESTS.md](QUESTS.md)). From the Plains on, more Vikings go on some quests, and one raids burial chambers alone, where 2 go from easier biomes. NPC Vikings only go foraging, finding bees, selling treasure, buying from Haldor, Hildir or the Bog Witch, trading for food, buying a city's barley and selling a city's excess, whatever the village's biome.
 
 | Biome from | Quests |
 | --- | --- |
@@ -924,7 +925,7 @@ A village goes on a quest only from the quest's biome on, by the village's biome
 
 ### Buying From Haldor
 
-As often as the coins and treasure pay for them, while the village isn't low on food (see [Trips to Haldor for Gear](QUESTS.md#trips-to-haldor-for-gear) in QUESTS.md) - and barrel hoops whenever destroyed barrels need them. A trip buys as many as the coins and treasure will pay for - Haldor's own price, read from his list. When they don't pay for even one, the village goes for coins first, raiding and hunting for them until they do (see [Going for Coins](QUESTS.md#going-for-coins) in QUESTS.md). One trip buys circlets and belts for every Viking who lacks them, circlets first, and hands them out at home, PC Vikings first, so an NPC Viking only gets one once every PC Viking has one. Pockets are sewn in at Haldor's, so every Viking they're bought for goes along, as many as the village can spare. Unlike you, they don't need to have beaten Moder for wider pockets or the Queen for deeper ones.
+As often as the coins and treasure pay for them, while the village isn't low on food (see [Trips to Haldor for Gear](QUESTS.md#trips-to-haldor-for-gear) in QUESTS.md) - and barrel hoops whenever destroyed barrels need them. A trip buys as many as the coins and treasure will pay for - Haldor's own price, read from his list. When they don't pay for even one, the village goes for coins first, raiding and hunting for them until they do, and a city keeps at it until they pay for all the pockets its Vikings lack (see [Going for Coins](QUESTS.md#going-for-coins) in QUESTS.md). One trip buys circlets and belts for every Viking who lacks them, circlets first, and hands them out at home, PC Vikings first, so an NPC Viking only gets one once every PC Viking has one. Pockets are sewn in at Haldor's, so every Viking they're bought for goes along, as many as the village can spare. Unlike you, they don't need to have beaten Moder for wider pockets or the Queen for deeper ones.
 
 | Purchase | Biome from | Price | For a Viking with |
 | --- | --- | --- | --- |

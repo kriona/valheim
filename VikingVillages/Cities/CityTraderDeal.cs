@@ -157,7 +157,7 @@ namespace VikingVillages
 		/// <summary>
 		/// The most stacks of each item a wandering trader buys from a city in one visit, however many deals they strike
 		/// </summary>
-		internal const int VisitStacks = 2;
+		internal const int VisitStacks = 4;
 
 		/// <summary>
 		/// Holds a sale to what the trader still buys of an item this visit (see VisitStacks), in whole sets

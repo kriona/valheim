@@ -187,13 +187,14 @@ namespace VikingVillages
 		public bool OfferingKept;
 
 		/// <summary>
-		/// Gets how many vikings of a village go on the quest - more from the Plains on, where the monsters are worse
+		/// Gets how many vikings of a village go on the quest - from the Plains on, more where the monsters are worse, and
+		/// fewer on one easy enough in their gear for a viking alone, like raiding burial chambers
 		/// </summary>
 		/// <param name="biome">The village's biome, by VikingGear's order</param>
 		/// <returns>How many</returns>
 		public int VikingsFor(int biome)
 		{
-			return((biome >= ResourceBook.Plains) ? System.Math.Max(Vikings, PlainsVikings) : Vikings);
+			return((biome >= ResourceBook.Plains) ? PlainsVikings : Vikings);
 		}
 
 		/// <summary>
@@ -543,7 +544,8 @@ namespace VikingVillages
 			Rule(QuestKind.MineTin, BlackForest, 2, 2, 4, false, mining);
 			Rule(QuestKind.MineSilver, Mountain, 3, 3, 5, false, mining);
 			Rule(QuestKind.RaidCrypts, Swamp, 3, 3, 5, true, mining);
-			Rule(QuestKind.RaidBurialChambers, BlackForest, 2, 2, 2, true, new string[0]);
+			// One viking clears them alone from the Plains on, for as much as 2 bring home (see QuestLoot.Sources)
+			Rule(QuestKind.RaidBurialChambers, BlackForest, 2, 1, 2, true, new string[0]).PlainsMaxVikings = 1;
 			Rule(QuestKind.HuntTrolls, BlackForest, 3, 3, 3, true, new string[0]);
 			Rule(QuestKind.HuntGoblins, Plains, 3, 3, 5, false, new[] { BlastFurnace, Kiln });
 			Rule(QuestKind.SellTreasure, Meadows, 2, 2, 2, false, new string[0]);

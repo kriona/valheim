@@ -460,9 +460,31 @@ namespace VikingVillages.Tests
 		public void RaidsFightEveryCreatureOfThePlace()
 		{
 			Assert.Equal(Creatures("Skeleton", 8, "Skeleton_Poison", 2, "Ghost", 1), QuestFightGame.Fought(QuestKind.RaidBurialChambers, 2));
+			// One who goes alone fights as many as 2 do, for the same loot
+			Assert.Equal(Creatures("Skeleton", 8, "Skeleton_Poison", 2, "Ghost", 1), QuestFightGame.Fought(QuestKind.RaidBurialChambers, 1));
 			Assert.Equal(Creatures("Ghost", 6, "Skeleton", 9, "Skeleton_Poison", 3), QuestFightGame.Fought(QuestKind.HuntGhosts, 3));
 			Assert.Equal(Creatures("Draugr", 9, "Draugr_Elite", 2, "Blob", 3), QuestFightGame.Fought(QuestKind.RaidCrypts, 3));
 			Assert.Equal(Creatures("Ulv", 9, "Fenring_Cultist", 3, "Bat", 6), QuestFightGame.Fought(QuestKind.RaidFrostCaves, 3));
+		}
+
+		/// <summary>
+		/// Checks that a viking in Plains gear can clear burial chambers alone at no risk of dying - harmed by less than a
+		/// third of its health, with no meads and no blocking, by 8 skeletons, 2 rancid remains and a ghost that attack
+		/// as often as any enemy can
+		/// </summary>
+		[Fact]
+		public void OnePlainsVikingClearsBurialChambersAlone()
+		{
+			List<Enemy> dead = new List<Enemy> { OneAttack(40f, QuestFight.AttackSeconds, false), OneAttack(100f, QuestFight.AttackSeconds, false), OneAttack(60f, QuestFight.AttackSeconds, false) };
+			// A black metal sword at a Plains viking's skill, which ghosts resist, and lox armor
+			Fighter viking = new Fighter { Health = 195f, Armor = 60f };
+			viking.Swings.AddRange(new[] { 60f, 60f, 30f });
+			viking.Blows.Add(new List<Blow> { new Blow { Direct = 25f } });
+			viking.Blows.Add(new List<Blow> { new Blow { Direct = 20f, OverTime = 30f } });
+			viking.Blows.Add(new List<Blow> { new Blow { Direct = 25f } });
+			FightResult result = QuestFight.Fight(dead, QuestFight.Order(new List<int> { 8, 2, 1 }), 2, new List<Fighter> { viking });
+			Assert.InRange(result.HarmShares[0], 0f, 0.33f);
+			Assert.InRange(result.Seconds, 1f, 60f);
 		}
 
 		[Fact]

@@ -253,7 +253,8 @@ namespace VikingVillages
 				case QuestKind.RaidCrypts:
 					return(new List<LootSource> { new LootSource("TreasureChest_sunkencrypt", 1f, 1, false), new LootSource("Draugr", 3f, 3, true), new LootSource("Draugr_Elite", 0.5f, 1, true), new LootSource("Blob", 1f, 1, true), new LootSource(YellowMushroom, 2f, 2, false) });
 				case QuestKind.RaidBurialChambers:
-					return(new List<LootSource> { new LootSource("TreasureChest_forestcrypt", 2f, 2, false), new LootSource("Skeleton", 4f, 4, true), new LootSource("Skeleton_Poison", 1f, 1, true), new LootSource("Ghost", 0.5f, 1, true), new LootSource("Pickable_SurtlingCoreStand", 1f, 1, false), new LootSource(YellowMushroom, 10f, 10, false) });
+					// The least is what 2 vikings find, so one who goes alone clears the whole place
+					return(new List<LootSource> { new LootSource("TreasureChest_forestcrypt", 2f, 4, false), new LootSource("Skeleton", 4f, 8, true), new LootSource("Skeleton_Poison", 1f, 2, true), new LootSource("Ghost", 0.5f, 1, true), new LootSource("Pickable_SurtlingCoreStand", 1f, 2, false), new LootSource(YellowMushroom, 10f, 20, false) });
 				case QuestKind.RaidFrostCaves:
 					return(new List<LootSource> { new LootSource("TreasureChest_mountaincave", 1f, 1, false), new LootSource("Pickable_MountainCaveCrystal", 6.67f, 20, false), new LootSource("hanging_hairstrands", 1.67f, 5, false), new LootSource("Ulv", 3f, 3, true), new LootSource("Fenring_Cultist", 1f, 1, true), new LootSource("Bat", 2f, 2, true) });
 				case QuestKind.HuntTrolls:

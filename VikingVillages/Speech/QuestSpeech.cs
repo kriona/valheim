@@ -441,7 +441,7 @@ namespace VikingVillages
 			{ QuestKind.MineTin, new[] { "Down to the shore for tin. Back {when}." } },
 			{ QuestKind.MineSilver, new[] { "Up the mountain for silver! Look for us {when}." } },
 			{ QuestKind.RaidCrypts, new[] { "Into the sunken crypts for iron. Back {when}, if the draugr allow." } },
-			{ QuestKind.RaidBurialChambers, new[] { "We're off to raid a burial chamber. Back {when}." } },
+			{ QuestKind.RaidBurialChambers, new[] { "Off to raid a burial chamber. Back {when}." } },
 			{ QuestKind.HuntTrolls, new[] { "Troll hunting! We'll be back {when}." } },
 			{ QuestKind.HuntGoblins, new[] { "We're off to raid the fulings. Back {when}, with black metal." } },
 			{ QuestKind.SellTreasure, new[] { "We're taking our treasure to {trader}. Back {when}." } },

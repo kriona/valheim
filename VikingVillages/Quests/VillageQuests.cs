@@ -98,6 +98,12 @@ namespace VikingVillages
 		private static readonly Dictionary<(ZDOID, string), long> passedOver = new Dictionary<(ZDOID, string), long>();
 
 		/// <summary>
+		/// The quests the village now looking for one wants but couldn't go on yet, but for those already out (see Spared
+		/// and SecondCoinChoice)
+		/// </summary>
+		private static readonly List<Choice> passedNow = new List<Choice>();
+
+		/// <summary>
 		/// When each village last wrote to the log why it didn't pick a quest, by its ZDO and the reason, in ZNet time
 		/// ticks (see NoteNoPick)
 		/// </summary>
@@ -1283,12 +1289,12 @@ namespace VikingVillages
 		/// buying from him, while it has food enough, a Dverger circlet for a viking still using torches, a strength belt
 		/// for one without, or wider or deeper pockets for one without (see HaldorChoice), and going for coins when it
 		/// can't pay for one of those (see ShortOfCoins) - a city buying the spice it's short of ahead of all of these,
-		/// then going for the coins it keeps for spice (see SpiceCoinsChoice), and buying more spice to stockpile near the
-		/// last (see SpiceChoice) - setting out at once by day, or waiting for the
-		/// morning or for the village's way out to be known, like a city's gates to open (see SetOut), and writing to the
-		/// log why it picks none when an enemy holds it back (see QuestHold) or it finds none it can go on (see NoteNoPick).
-		/// While enemies hold every gate of a city, but none is inside its walls, it picks only a quest leaving through a
-		/// portal inside them (see WaitsForGate)
+		/// then going for the coins it keeps for spice (see SpiceCoinsChoice), buying more spice to stockpile near the
+		/// last (see SpiceChoice), and going on a second quest for coins for its vikings' pockets last of all (see
+		/// SecondCoinChoice) - setting out at once by day, or waiting for the morning or for the village's way out to be
+		/// known, like a city's gates to open (see SetOut), and writing to the log why it picks none when an enemy holds it
+		/// back (see QuestHold) or it finds none it can go on (see NoteNoPick). While enemies hold every gate of a city, but
+		/// none is inside its walls, it picks only a quest leaving through a portal inside them (see WaitsForGate)
 		/// </summary>
 		/// <param name="village">The village, run by this client</param>
 		/// <param name="enemies">The enemies near the village that hold its quests back (see QuestHold.Look)</param>
@@ -1501,12 +1507,29 @@ namespace VikingVillages
 		/// <summary>
 		/// Keeps a quest a village could go on when it can spare the vikings for it now (see Plan), so one it can't - like
 		/// chopping trees with no axe among its vikings or in its chests - is passed over for the next rather than holding
-		/// up the rest, writing why to the log (see NotePassedOver)
+		/// up the rest, writing why to the log (see NotePassedOver) and noting that it waits, unless it's out already
 		/// </summary>
 		/// <param name="village">The village, run by this client</param>
 		/// <param name="choice">The quest, or null</param>
 		/// <returns>The quest, or null when it was null or the village can't go on it now</returns>
 		private static Choice Spared(Village village, Choice choice)
+		{
+			Choice spared = SparedNow(village, choice);
+			if (choice != null && spared == null && !ReadAll(village).Exists((QuestRecord record) => record.Kind == choice.Kind && record.Item == (choice.Item ?? "")))
+			{
+				passedNow.Add(choice);
+			}
+			return(spared);
+		}
+
+		/// <summary>
+		/// Checks whether a village can go on a quest now and spare the vikings for it, writing to the log why when it
+		/// can't (see Spared)
+		/// </summary>
+		/// <param name="village">The village, run by this client</param>
+		/// <param name="choice">The quest, or null</param>
+		/// <returns>The quest, or null when it was null or the village can't go on it now</returns>
+		private static Choice SparedNow(Village village, Choice choice)
 		{
 			if (choice == null || WaitsForFood(village, choice) || GearHeld(village, choice))
 			{
@@ -2157,6 +2180,7 @@ namespace VikingVillages
 			{
 				return(null);
 			}
+			passedNow.Clear();
 			VillageHoldings holdings = VillageLife.HoldingsOf(village);
 			// A city short of the spice its feasts take goes for it ahead of everything, however low its food is
 			Choice spice = Spared(village, SpiceChoice(village, book, holdings, false));
@@ -2374,13 +2398,76 @@ namespace VikingVillages
 					return(coins);
 				}
 			}
-			return(Spared(village, SpiceChoice(village, book, holdings, true)) ?? Spared(village, TarChoice(village, book, holdings)) ?? CityWoodChoice(village, book, holdings));
+			return(Spared(village, SpiceChoice(village, book, holdings, true)) ?? Spared(village, TarChoice(village, book, holdings)) ?? CityWoodChoice(village, book, holdings) ?? SecondCoinChoice(village, book, holdings, purse));
 		}
 
 		/// <summary>
-		/// Finds a city's quest chopping trees to fill its wood chests (see CityNeeds.WantsWood). It's picked last, so an
-		/// Adventurer who took up Woodcutter for the day goes on their own quests first, but ahead of the city's goal
-		/// while wood is low (see CityNeeds.WoodLow)
+		/// Finds a second quest for coins for a city whose vikings lack pockets it can't pay for yet, beside the one
+		/// that's out (see GearTrips.GoesForMoreCoins) - the next of ResourceBook.CoinQuests it can go on. It's picked
+		/// after every other quest, and only when it leaves Adventurers enough for those still waiting for them (see
+		/// GearTrips.LeavesEnough)
+		/// </summary>
+		/// <param name="village">The village</param>
+		/// <param name="book">Every way to get each item</param>
+		/// <param name="holdings">What the village has</param>
+		/// <param name="purse">What it has, its coins those it can spend on gear</param>
+		/// <returns>The quest, or null when it isn't a city or doesn't go on one now</returns>
+		private static Choice SecondCoinChoice(Village village, ResourceBook book, VillageHoldings holdings, VillageHoldings purse)
+		{
+			if (!village.IsCity() || !System.Array.Exists(PocketQuests, (QuestKind kind) => ShortOfCoinsFor(village, book, purse, kind)))
+			{
+				return(null);
+			}
+			List<QuestRecord> records = ReadAll(village);
+			int coinsOut = records.FindAll((QuestRecord record) => record.Item == ResourceBook.Coins).Count;
+			if (!GearTrips.GoesForMoreCoins(VillageLife.FoodLow(village), CityStandIns.AdventurersNeeded(village), coinsOut, CoinsRested(village)))
+			{
+				return(null);
+			}
+			Choice second = CoinChoice(village, book, holdings);
+			QuestRecord planned = ((second != null) ? Plan(village, second.Kind, second.Item, second.Amount, second.Source) : null);
+			if (planned == null)
+			{
+				return(null);
+			}
+			HashSet<string> questing = CityStandIns.Questing(records);
+			questing.UnionWith(planned.Members);
+			int staying = village.Vikings().FindAll((Character viking) => FreeAdventurer(village, viking, questing)).Count;
+			// The Merchant's trips take one Adventurer along
+			List<Choice> theirs = passedNow.FindAll(TakesAdventurers);
+			List<int> parties = theirs.ConvertAll((Choice choice) => (CityQuests.Goes(choice.Kind, CityProfessions.Profession.Merchant) ? 1 : book.RuleOf(choice.Kind).VikingsFor(holdings.Biome)));
+			if (!GearTrips.LeavesEnough(staying, parties))
+			{
+				NotePassedOver(village, second, "a second quest for coins would leave only " + staying + " Adventurers free, with " + theirs.Count + " other quests waiting for them");
+				return(null);
+			}
+			second.Why = "for pockets, beside another quest for coins, leaving " + staying + " Adventurers free";
+			return(second);
+		}
+
+		/// <summary>
+		/// Checks whether a viking is an Adventurer free to go on the city's next quest - one who could take over from a
+		/// guard (see CityStandIns.FreeForGuard) and isn't kept home by the city's work orders
+		/// </summary>
+		/// <param name="village">The city</param>
+		/// <param name="viking">The viking</param>
+		/// <param name="questing">The GUIDs of the vikings on the city's quests or picked for one</param>
+		/// <returns>True when it is</returns>
+		private static bool FreeAdventurer(Village village, Character viking, HashSet<string> questing)
+		{
+			ZDO zdo = ((viking != null && viking.m_nview != null && viking.m_nview.IsValid()) ? viking.m_nview.GetZDO() : null);
+			if (zdo == null || viking.IsDead() || !CityStandIns.FreeForGuard(village, zdo, questing))
+			{
+				return(false);
+			}
+			CityProfessions.Profession dayWork = ((EnvMan.instance != null) ? CityDayWork.Of(zdo, EnvMan.instance.GetDay()) : CityProfessions.Profession.None);
+			return(!CityWorkOrders.KeepsHome(CityWorkOrders.Of(village), CityOrderClaims.Of(village.Zdo), zdo.m_uid, dayWork, NetTime.Now()));
+		}
+
+		/// <summary>
+		/// Finds a city's quest chopping trees to fill its wood chests (see CityNeeds.WantsWood). It's picked behind the
+		/// Adventurers' own quests, so one who took up Woodcutter for the day goes on those first, but ahead of the city's
+		/// goal while wood is low (see CityNeeds.WoodLow)
 		/// </summary>
 		/// <param name="village">The village</param>
 		/// <param name="book">Every way to get each item</param>
@@ -2508,16 +2595,17 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Checks whether a village wants something from Haldor its coins and treasure don't pay for one of - a Dverger
-		/// circlet, strength belt, or wider or deeper pockets for a viking that lacks them (see Wanting), when no
-		/// wandering merchant in the village has it - so it goes for coins (see CoinChoice), one such quest at a time,
-		/// resting after each, and only with food enough and nothing a city puts first needing its Adventurers (see
-		/// GearTrips.GoesForCoins)
+		/// Checks whether a village wants something from Haldor its coins and treasure don't pay for (see
+		/// GearTrips.ShortOfCoins) - a Dverger circlet, strength belt, or wider or deeper pockets for a viking that lacks
+		/// them, when no wandering merchant in the village has it - so it goes for coins (see CoinChoice), one such quest
+		/// at a time, resting after each, and only with food enough and nothing a city puts first needing its Adventurers
+		/// (see GearTrips.GoesForCoins). A city goes on with it while a trip for pockets is out, since one trip rarely
+		/// buys them all
 		/// </summary>
 		/// <param name="village">The village</param>
 		/// <param name="book">Every way to get each item</param>
 		/// <param name="holdings">What the village has, its coins those it can spend on them</param>
-		/// <returns>True when it's short of coins for one</returns>
+		/// <returns>True when it's short of coins for any of them</returns>
 		private static bool ShortOfCoins(Village village, ResourceBook book, VillageHoldings holdings)
 		{
 			bool city = village.IsCity();
@@ -2525,15 +2613,28 @@ namespace VikingVillages
 			{
 				return(false);
 			}
-			foreach (QuestKind kind in new[] { QuestKind.BuyCirclet, QuestKind.BuyBelt, QuestKind.BuyWiderPockets, QuestKind.BuyDeeperPockets })
+			return(System.Array.Exists(new[] { QuestKind.BuyCirclet, QuestKind.BuyBelt, QuestKind.BuyWiderPockets, QuestKind.BuyDeeperPockets }, (QuestKind kind) => ShortOfCoinsFor(village, book, holdings, kind)));
+		}
+
+		/// <summary>
+		/// Checks whether a village's coins and treasure don't pay for what its vikings lack of one thing from Haldor (see
+		/// GearTrips.ShortOfCoins), when no wandering merchant in the village has it
+		/// </summary>
+		/// <param name="village">The village</param>
+		/// <param name="book">Every way to get each item</param>
+		/// <param name="holdings">What the village has, its coins those it can spend on it</param>
+		/// <param name="kind">The quest that buys it</param>
+		/// <returns>True when they don't</returns>
+		private static bool ShortOfCoinsFor(Village village, ResourceBook book, VillageHoldings holdings, QuestKind kind)
+		{
+			if (VillageLife.MerchantStocks(village, ResourceBook.Bought(kind)))
 			{
-				bool unpaid = (holdings.Coins < PriceOf(book, kind));
-				if (unpaid && !VillageLife.MerchantStocks(village, ResourceBook.Bought(kind)) && Wanting(village, book, holdings, kind, false) > 0)
-				{
-					return(true);
-				}
+				return(false);
 			}
-			return(false);
+			bool city = village.IsCity();
+			bool pockets = ResourceBook.BuysPockets(kind);
+			int lacking = ((city && pockets) ? LackingPockets(village, book, holdings, kind) : Wanting(village, book, holdings, kind, false));
+			return(GearTrips.ShortOfCoins(city, pockets, holdings.Coins, PriceOf(book, kind), lacking));
 		}
 
 		/// <summary>
@@ -2593,7 +2694,7 @@ namespace VikingVillages
 			{
 				return(0);
 			}
-			int lacking = village.Vikings().FindAll((Character viking) => viking is Humanoid humanoid && Lacks(kind, humanoid)).Count;
+			int lacking = CountLacking(village, kind);
 			if (item == null)
 			{
 				return(lacking);
@@ -2601,6 +2702,31 @@ namespace VikingVillages
 			// What the village holds counts what its vikings wear, which none of the others can have
 			int owners = village.Vikings().FindAll((Character viking) => viking is Humanoid humanoid && HasOwn(humanoid, item)).Count;
 			return(GearTrips.Missing(lacking, holdings.Count(item), owners));
+		}
+
+		/// <summary>
+		/// Counts the vikings at home who lack wider or deeper pockets the village could buy, whether or not a trip for
+		/// them is out or its coins pay for any. A trip still packing hasn't taken its coins yet, so its vikings count too
+		/// </summary>
+		/// <param name="village">The village</param>
+		/// <param name="book">Every way to get each item</param>
+		/// <param name="holdings">What the village has</param>
+		/// <param name="kind">The quest - wider or deeper pockets</param>
+		/// <returns>How many, or 0 when the village's biome is easier than the quest's</returns>
+		private static int LackingPockets(Village village, ResourceBook book, VillageHoldings holdings, QuestKind kind)
+		{
+			return((Possible(book, holdings, kind, "", 1, false) != null) ? CountLacking(village, kind) : 0);
+		}
+
+		/// <summary>
+		/// Counts a village's vikings at home who lack what a quest to Haldor buys and are meant to have it (see Lacks)
+		/// </summary>
+		/// <param name="village">The village</param>
+		/// <param name="kind">The quest</param>
+		/// <returns>How many</returns>
+		private static int CountLacking(Village village, QuestKind kind)
+		{
+			return(village.Vikings().FindAll((Character viking) => viking is Humanoid humanoid && Lacks(kind, humanoid)).Count);
 		}
 
 		/// <summary>

@@ -483,7 +483,10 @@ namespace VikingVillages.Tests
 		[InlineData((int)QuestKind.Forage, ResourceBook.Plains, 2)]
 		[InlineData((int)QuestKind.RaidCrypts, ResourceBook.Swamp, 3)]
 		[InlineData((int)QuestKind.FindBees, ResourceBook.AshLands, 1)]
-		public void QuestsTakeMoreVikingsFromThePlains(int kind, int biome, int expected)
+		[InlineData((int)QuestKind.RaidBurialChambers, ResourceBook.BlackForest, 2)]
+		[InlineData((int)QuestKind.RaidBurialChambers, ResourceBook.Mountain, 2)]
+		[InlineData((int)QuestKind.RaidBurialChambers, ResourceBook.Plains, 1)]
+		public void QuestsTakeTheirOwnNumberFromThePlains(int kind, int biome, int expected)
 		{
 			Assert.Equal(expected, MakeBook().RuleOf((QuestKind)kind).VikingsFor(biome));
 		}

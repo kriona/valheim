@@ -181,5 +181,53 @@ namespace VikingVillages
 			}
 			return(!foodLow || (city && CitySpice.PastReserve(coins) < CityBuying.CoinReserve));
 		}
+
+		/// <summary>
+		/// Checks whether a city or village is short of coins for something from Haldor - a city for pockets until it can
+		/// pay for all of those its vikings lack, and for anything else, or in a village, until it can pay for one
+		/// </summary>
+		/// <param name="city">Whether it's a city</param>
+		/// <param name="pockets">Whether it's wider or deeper pockets</param>
+		/// <param name="coins">The coins it can spend (see Budget)</param>
+		/// <param name="price">What one costs, in coins</param>
+		/// <param name="lacking">How many it still has to buy</param>
+		/// <returns>True when it is, false when it has none to buy</returns>
+		internal static bool ShortOfCoins(bool city, bool pockets, int coins, int price, int lacking)
+		{
+			long paidFor = ((city && pockets) ? lacking : 1);
+			return(lacking > 0 && coins < price * paidFor);
+		}
+
+		/// <summary>
+		/// Checks whether a city whose vikings lack pockets looks for a second quest for coins, to run beside the one
+		/// that's out - never while it's low on food or a quest it puts ahead of its goal waits for its Adventurers, and
+		/// once it has rested since the last quest for coins came back
+		/// </summary>
+		/// <param name="foodLow">Whether it's low on food</param>
+		/// <param name="firstWaits">Whether a quest it puts ahead of its goal waits for its Adventurers</param>
+		/// <param name="coinsOut">How many quests for coins are out or waiting to set out</param>
+		/// <param name="rested">Whether it has rested since the last quest for coins came back</param>
+		/// <returns>True when it does</returns>
+		internal static bool GoesForMoreCoins(bool foodLow, bool firstWaits, int coinsOut, bool rested)
+		{
+			return(coinsOut == 1 && !foodLow && !firstWaits && rested);
+		}
+
+		/// <summary>
+		/// Checks whether a second quest for coins leaves enough Adventurers free for the city's other quests - as many as
+		/// the largest of those waiting for them takes, and always one for the Merchant's next trip
+		/// </summary>
+		/// <param name="staying">How many free Adventurers it leaves home</param>
+		/// <param name="waiting">How many Adventurers each of the quests waiting takes</param>
+		/// <returns>True when it does</returns>
+		internal static bool LeavesEnough(int staying, IEnumerable<int> waiting)
+		{
+			int kept = 1;
+			foreach (int party in waiting)
+			{
+				kept = System.Math.Max(kept, party);
+			}
+			return(staying >= kept);
+		}
 	}
 }

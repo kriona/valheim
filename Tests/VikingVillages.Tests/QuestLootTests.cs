@@ -172,19 +172,20 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
-		/// Checks that each viking on a burial chamber raid picks 10 yellow mushrooms and on a sunken crypt raid 2, however
-		/// many go, for its Farming skill
+		/// Checks that each viking on a burial chamber raid picks 10 yellow mushrooms, or all 20 alone, and on a sunken
+		/// crypt raid 2, however many go, for its Farming skill
 		/// </summary>
 		/// <param name="vikings">How many went</param>
+		/// <param name="inChambers">How many each picks in burial chambers</param>
 		[Theory]
-		[InlineData(1)]
-		[InlineData(2)]
-		[InlineData(3)]
-		public void EachRaiderPicksTheirMushrooms(int vikings)
+		[InlineData(1, 20)]
+		[InlineData(2, 10)]
+		[InlineData(3, 10)]
+		public void EachRaiderPicksTheirMushrooms(int vikings, int inChambers)
 		{
 			for (int i = 0; i < vikings; i++)
 			{
-				Assert.Equal(10, QuestLoot.PlantsPicked(QuestKind.RaidBurialChambers, vikings, i));
+				Assert.Equal(inChambers, QuestLoot.PlantsPicked(QuestKind.RaidBurialChambers, vikings, i));
 				Assert.Equal(2, QuestLoot.PlantsPicked(QuestKind.RaidCrypts, vikings, i));
 			}
 		}

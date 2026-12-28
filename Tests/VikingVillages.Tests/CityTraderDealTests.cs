@@ -211,7 +211,7 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
-		/// Checks that a trader buys at most 2 stacks of an item a visit, counting what earlier deals sold, in whole sets
+		/// Checks that a trader buys at most 4 stacks of an item a visit, counting what earlier deals sold, in whole sets
 		/// </summary>
 		/// <param name="count">How many the city would sell</param>
 		/// <param name="bought">How many the trader has bought this visit</param>
@@ -219,13 +219,13 @@ namespace VikingVillages.Tests
 		/// <param name="set">How many make a set</param>
 		/// <param name="expected">How many it sells</param>
 		[Theory]
-		[InlineData(1800, 0, 100, 20, 200)]
+		[InlineData(1800, 0, 100, 20, 400)]
 		[InlineData(40, 0, 100, 20, 40)]
-		[InlineData(1800, 160, 100, 20, 40)]
-		[InlineData(1800, 190, 100, 20, 0)]
-		[InlineData(1800, 200, 100, 20, 0)]
-		[InlineData(50, 300, 100, 20, 0)]
-		[InlineData(5, 0, 1, 1, 2)]
+		[InlineData(1800, 360, 100, 20, 40)]
+		[InlineData(1800, 390, 100, 20, 0)]
+		[InlineData(1800, 400, 100, 20, 0)]
+		[InlineData(50, 500, 100, 20, 0)]
+		[InlineData(5, 0, 1, 1, 4)]
 		[InlineData(0, 0, 50, 50, 0)]
 		public void HoldsSalesToTheVisitsMost(int count, int bought, int maxStack, int set, int expected)
 		{

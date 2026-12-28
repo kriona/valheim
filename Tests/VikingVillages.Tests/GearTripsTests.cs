@@ -145,6 +145,60 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that a city is short of coins until it can pay for all the pockets its vikings lack, that one of anything
+		/// else is enough, as it is for a village's pockets, and that nothing to buy never leaves it short
+		/// </summary>
+		/// <param name="city">Whether it's a city</param>
+		/// <param name="pockets">Whether it's pockets</param>
+		/// <param name="coins">The coins it can spend</param>
+		/// <param name="lacking">How many it still has to buy, at 1000 coins each</param>
+		/// <param name="expected">Whether it's short</param>
+		[Theory]
+		[InlineData(true, true, 999, 1, true)]
+		[InlineData(true, true, 1000, 1, false)]
+		[InlineData(true, true, 1000, 22, true)]
+		[InlineData(true, true, 21999, 22, true)]
+		[InlineData(true, true, 22000, 22, false)]
+		[InlineData(true, false, 999, 8, true)]
+		[InlineData(true, false, 1000, 8, false)]
+		[InlineData(false, true, 999, 8, true)]
+		[InlineData(false, true, 1000, 8, false)]
+		[InlineData(true, true, 0, 0, false)]
+		[InlineData(false, false, 0, 0, false)]
+		public void ACityStaysShortUntilItPaysForEveryPocket(bool city, bool pockets, int coins, int lacking, bool expected)
+		{
+			Assert.Equal(expected, GearTrips.ShortOfCoins(city, pockets, coins, 1000, lacking));
+		}
+
+		/// <summary>
+		/// Checks that a city looks for a second quest for coins only beside one that's out, and never a third, while it's
+		/// low on food, ahead of what it puts first or before it has rested
+		/// </summary>
+		[Fact]
+		public void ASecondQuestForCoinsGoesBesideTheFirst()
+		{
+			Assert.True(GearTrips.GoesForMoreCoins(false, false, 1, true));
+			Assert.False(GearTrips.GoesForMoreCoins(false, false, 0, true));
+			Assert.False(GearTrips.GoesForMoreCoins(false, false, 2, true));
+			Assert.False(GearTrips.GoesForMoreCoins(true, false, 1, true));
+			Assert.False(GearTrips.GoesForMoreCoins(false, true, 1, true));
+			Assert.False(GearTrips.GoesForMoreCoins(false, false, 1, false));
+		}
+
+		/// <summary>
+		/// Checks that a second quest for coins leaves one Adventurer free for the Merchant, and as many as the largest
+		/// quest waiting for them takes
+		/// </summary>
+		[Fact]
+		public void ASecondQuestForCoinsLeavesAdventurersForTheRest()
+		{
+			Assert.False(GearTrips.LeavesEnough(0, new int[0]));
+			Assert.True(GearTrips.LeavesEnough(1, new int[0]));
+			Assert.False(GearTrips.LeavesEnough(2, new[] { 1, 3 }));
+			Assert.True(GearTrips.LeavesEnough(3, new[] { 1, 3 }));
+		}
+
+		/// <summary>
 		/// Checks that a village back from a quest for coins in the evening stays home the whole next day before it goes
 		/// for more, while a city is ready for its next by the morning
 		/// </summary>
