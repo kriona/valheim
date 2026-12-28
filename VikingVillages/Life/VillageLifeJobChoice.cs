@@ -1009,8 +1009,9 @@ namespace VikingVillages
 		/// weapon it's missing (see FindCityWeaponWork), then for a city's Brewer not
 		/// carrying loot a round of the beehives once one is ripe (see FindBrewerHoneyWork), then for a city's Farmer or
 		/// Farm Guard in its work time waiting at a gate while an enemy is near its farm and then the fields to tend (see
-		/// FarmsFirst), then putting away loot it already carries, then loot lying around the village to put in a chest -
-		/// which a city's Chef, Baker, Farmers and Farm Guards leave to others in their work time - then for a
+		/// FarmsFirst), then putting away loot it already carries, then for a city's Maintenance Worker a delivery that
+		/// can't wait (see FindDeliveryHelpWork), then loot lying around the village to put in a chest - which a city's
+		/// Chef, Baker, Farmers and Farm Guards leave to others in their work time - then for a
 		/// city's Chef a fetch from the farm for a Cookhouse chest that has run short (see FindFetchWork), then cooking
 		/// the raw food it carries or the chests hold at a cooking station, then for a city's Baker short of flour the
 		/// windmills to fill and empty (see BakerShortOfFlour), then a meal at the cauldron (see
@@ -1141,6 +1142,14 @@ namespace VikingVillages
 			if (bakeryUrgent != null)
 			{
 				return(bakeryUrgent);
+			}
+			// Then a city's Maintenance Worker delivers for a cook whose food can't wait for the loot and repairs to be done
+			// (see CityDeliveries.ComesFirst)
+			Job deliverFirst = ((!carrying && CityLets(CityChores.Chore.Deliver)) ? FindDeliveryHelpWork(true) : null);
+			start = PerfLog.Next(PerfLog.FindGroup, "delivery help first", start);
+			if (deliverFirst != null)
+			{
+				return(deliverFirst);
 			}
 			// Loot comes ahead of cooking, so it doesn't lie about while the cooks are busy - done food on a station is
 			// still taken off before it burns, by a viking at loot work too (see Idle), and raw meat picked up as loot goes
@@ -1452,15 +1461,14 @@ namespace VikingVillages
 				return(lights);
 			}
 			// Once the fires, lights and repairs are seen to, a city's Maintenance Worker sets out feasts on the tables
-			// without one, then delivers the cooks' food, first of its chores as the Chef hands all their deliveries over to
-			// it (see FindDeliveryHelpWork)
+			// without one, then makes the cooks' deliveries that didn't come ahead of the loot (see FindDeliveryHelpWork)
 			Job feastHelp = (CityLets(CityChores.Chore.Deliver) ? FindFeastServeWork() : null);
 			start = PerfLog.Next(PerfLog.FindGroup, "feasts", start);
 			if (feastHelp != null)
 			{
 				return(feastHelp);
 			}
-			Job deliverHelp = (CityLets(CityChores.Chore.Deliver) ? FindDeliveryHelpWork() : null);
+			Job deliverHelp = (CityLets(CityChores.Chore.Deliver) ? FindDeliveryHelpWork(false) : null);
 			start = PerfLog.Next(PerfLog.FindGroup, "delivery help", start);
 			if (deliverHelp != null)
 			{

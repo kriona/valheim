@@ -27,6 +27,12 @@ namespace VikingVillages
 		private float nextDeliveryLook;
 
 		/// <summary>
+		/// When the viking next looks for a delivery for a cook ahead of loot and repairs, by Time.time - apart from
+		/// nextDeliveryLook, so finding none there doesn't put off the look after the repairs
+		/// </summary>
+		private float nextFirstDelivery;
+
+		/// <summary>
 		/// A chest a deliverer stops at - one it takes something from, or delivers something to - with the item and how
 		/// many
 		/// </summary>
@@ -148,10 +154,12 @@ namespace VikingVillages
 		/// filled (see CityDeliveries.HandsOver), the way the cook would make it (see DeliveryFor). The claims on the
 		/// city's Deliver orders keep it and the cook from carrying the same food or mead at once
 		/// </summary>
+		/// <param name="firstOnly">True to find only a delivery that comes ahead of loot and repairs (see
+		/// CityDeliveries.ComesFirst), at most one every CityDeliveries.FirstRest seconds</param>
 		/// <returns>The job, or null when nothing is due to go out or every place has its food</returns>
-		private Job FindDeliveryHelpWork()
+		private Job FindDeliveryHelpWork(bool firstOnly)
 		{
-			if (village == null || !village.IsCity() || Time.time < nextDeliveryLook)
+			if (village == null || !village.IsCity() || Time.time < (firstOnly ? nextFirstDelivery : nextDeliveryLook))
 			{
 				return(null);
 			}
@@ -165,6 +173,10 @@ namespace VikingVillages
 			List<Container> chests = UsableChests();
 			foreach (CityProfessions.Profession cook in CityWorkOrders.MostBehind(orders, CityDeliveries.Helped))
 			{
+				if (firstOnly && !CityDeliveries.ComesFirst(orders, cook, window))
+				{
+					continue;
+				}
 				if (!window && !CityDeliveries.HandsOver(cook) && !orders.Exists((CityWorkOrders.Order order) => order.Kind == CityWorkOrders.Kind.Deliver && order.Urgent && order.Profession == cook))
 				{
 					continue;
@@ -172,10 +184,22 @@ namespace VikingVillages
 				Job job = DeliveryFor(cook, true, window, false, chests, orders);
 				if (job != null)
 				{
+					if (firstOnly)
+					{
+						nextFirstDelivery = Time.time + CityDeliveries.FirstRest;
+						TestLog.Count("City", "Delivery trips made ahead of loot and repairs");
+					}
 					return(job);
 				}
 			}
-			nextDeliveryLook = Time.time + DeliveryLookInterval;
+			if (firstOnly)
+			{
+				nextFirstDelivery = Time.time + DeliveryLookInterval;
+			}
+			else
+			{
+				nextDeliveryLook = Time.time + DeliveryLookInterval;
+			}
 			return(null);
 		}
 

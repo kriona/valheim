@@ -6,8 +6,8 @@ namespace VikingVillages.Tests
 	/// <summary>
 	/// Tests a city's deliveries of food and mead (see VillageLife.FindDeliveryWork) - when a chest they're delivered
 	/// from counts as full, when an item is due to go out and what goes along with it, which Deliver orders a trip gives
-	/// back, who delivers for the cooks, how much a deliverer takes for each chest on a trip, and when a chest the Chef
-	/// fetches for from the farm counts as short
+	/// back, who delivers for the cooks and when that comes ahead of loot and repairs, how much a deliverer takes for
+	/// each chest on a trip, and when a chest the Chef fetches for from the farm counts as short
 	/// </summary>
 	public class CityDeliveryTests
 	{
@@ -49,6 +49,66 @@ namespace VikingVillages.Tests
 		{
 			Assert.Equal(new[] { CityProfessions.Profession.Chef }, System.Array.FindAll(CityDeliveries.Helped, CityDeliveries.HandsOver));
 			Assert.False(CityDeliveries.HandsOver(CityProfessions.Profession.Brewer));
+		}
+
+		/// <summary>
+		/// Makes a work order for each of a cook's first two foods
+		/// </summary>
+		/// <param name="kind">What the orders ask for</param>
+		/// <param name="cook">The cook's profession</param>
+		/// <param name="first">How many of the first food</param>
+		/// <param name="second">How many of the second food</param>
+		/// <param name="urgent">Whether the second food's order is urgent</param>
+		/// <returns>The two orders</returns>
+		private static List<CityWorkOrders.Order> OrdersOf(CityWorkOrders.Kind kind, CityProfessions.Profession cook, int first, int second, bool urgent = false)
+		{
+			string[] items = CityDeliveries.Delivers(cook);
+			return(new List<CityWorkOrders.Order>
+			{
+				new CityWorkOrders.Order { Kind = kind, Item = items[0], Amount = first, Profession = cook },
+				new CityWorkOrders.Order { Kind = kind, Item = items[1], Amount = second, Profession = cook, Urgent = urgent }
+			});
+		}
+
+		/// <summary>
+		/// Checks that a household out of a food puts any cook's deliveries ahead of loot and repairs, however few it's
+		/// short of
+		/// </summary>
+		[Fact]
+		public void HouseholdOutOfAFoodComesFirst()
+		{
+			Assert.True(CityDeliveries.ComesFirst(OrdersOf(CityWorkOrders.Kind.Deliver, CityProfessions.Profession.Chef, 1, 1, true), CityProfessions.Profession.Chef, false));
+			Assert.True(CityDeliveries.ComesFirst(OrdersOf(CityWorkOrders.Kind.Deliver, CityProfessions.Profession.Baker, 1, 1, true), CityProfessions.Profession.Baker, false));
+		}
+
+		/// <summary>
+		/// Checks that with no household out of a food, the Chef's deliveries come first once the households are short of
+		/// FirstShort of their foods together, and the Baker's only at the end of work too
+		/// </summary>
+		[Fact]
+		public void ManyShortComeFirst()
+		{
+			CityProfessions.Profession chef = CityProfessions.Profession.Chef;
+			CityProfessions.Profession baker = CityProfessions.Profession.Baker;
+			int rest = CityDeliveries.FirstShort - 60;
+			Assert.True(CityDeliveries.ComesFirst(OrdersOf(CityWorkOrders.Kind.Deliver, chef, 60, rest), chef, false));
+			Assert.False(CityDeliveries.ComesFirst(OrdersOf(CityWorkOrders.Kind.Deliver, chef, 60, rest - 1), chef, false));
+			Assert.False(CityDeliveries.ComesFirst(OrdersOf(CityWorkOrders.Kind.Deliver, chef, 60, rest - 1), chef, true));
+			Assert.False(CityDeliveries.ComesFirst(OrdersOf(CityWorkOrders.Kind.Deliver, baker, 60, rest), baker, false));
+			Assert.True(CityDeliveries.ComesFirst(OrdersOf(CityWorkOrders.Kind.Deliver, baker, 60, rest), baker, true));
+		}
+
+		/// <summary>
+		/// Checks that only the cook's own Deliver orders put their deliveries first - not what's still to make, another
+		/// cook's deliveries or no orders at all
+		/// </summary>
+		[Fact]
+		public void OnlyTheCooksDeliverOrdersComeFirst()
+		{
+			CityProfessions.Profession chef = CityProfessions.Profession.Chef;
+			Assert.False(CityDeliveries.ComesFirst(OrdersOf(CityWorkOrders.Kind.Make, chef, 300, 300, true), chef, true));
+			Assert.False(CityDeliveries.ComesFirst(OrdersOf(CityWorkOrders.Kind.Deliver, CityProfessions.Profession.Baker, 300, 300, true), chef, true));
+			Assert.False(CityDeliveries.ComesFirst(new List<CityWorkOrders.Order>(), chef, true));
 		}
 
 		/// <summary>

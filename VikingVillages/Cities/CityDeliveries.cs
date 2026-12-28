@@ -69,6 +69,45 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// How many of a cook's foods the households are short of between them before a helper delivers for the cook ahead
+		/// of loot and repairs (see ComesFirst), which is about half a day of the Chef's
+		/// </summary>
+		internal const int FirstShort = 100;
+
+		/// <summary>
+		/// How long after a helper picks a trip ahead of loot and repairs before it may pick another that way, in seconds,
+		/// so the loot and repairs get their turn too
+		/// </summary>
+		internal const float FirstRest = 300f;
+
+		/// <summary>
+		/// Checks whether a helper looks for a cook's deliveries ahead of loot and repairs - while a household is out of
+		/// one of their foods, or once the households are short of FirstShort of them, for a cook who hands all their
+		/// deliveries over or in the last Window hours of the helper's work. What goes out is still up to Due
+		/// </summary>
+		/// <param name="orders">The city's orders</param>
+		/// <param name="cook">The cook's profession</param>
+		/// <param name="window">Whether the helper is in the last Window hours of its work</param>
+		/// <returns>True when it does</returns>
+		internal static bool ComesFirst(List<CityWorkOrders.Order> orders, CityProfessions.Profession cook, bool window)
+		{
+			int shortBy = 0;
+			foreach (CityWorkOrders.Order order in orders)
+			{
+				if (order.Kind != CityWorkOrders.Kind.Deliver || order.Profession != cook)
+				{
+					continue;
+				}
+				if (order.Urgent)
+				{
+					return(true);
+				}
+				shortBy += order.Amount;
+			}
+			return((HandsOver(cook) || window) && shortBy >= FirstShort);
+		}
+
+		/// <summary>
 		/// Checks whether an item a deliverer delivers is due to go out - once the chest it's delivered from has filled,
 		/// so the deliverer's making goes on, and in the last Window hours of its work or while a household is out of it,
 		/// unless a cook leaves those to a helper (see IsHelper), and the filled chest too when it hands them all over
