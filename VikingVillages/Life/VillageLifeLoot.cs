@@ -250,7 +250,7 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Checks whether a chest takes any of the loot the viking carries (see FindChestFor), but for the arrows a city's
-		/// Smith holds on to (see HoldsCityArrows) and the food its Jarl is delivering (see HoldsDelivery) - for a viking
+		/// Smith holds on to (see HoldsCityArrows) and the food its Jarl is delivering (see CarriesForTrip) - for a viking
 		/// another game runs too (see CarriedBy)
 		/// </summary>
 		/// <returns>True when one does</returns>
@@ -258,7 +258,7 @@ namespace VikingVillages
 		{
 			foreach (ItemDrop.ItemData item in CarriedBy(humanoid))
 			{
-				if (IsCarriedFor(item, CarryLoot) && !HoldsCityArrows(item) && !HoldsDelivery(PrefabNames.Of(item)) && FindChestFor(item) != null)
+				if (IsCarriedFor(item, CarryLoot) && !HoldsCityArrows(item) && !CarriesForTrip(PrefabNames.Of(item)) && FindChestFor(item) != null)
 				{
 					return(true);
 				}

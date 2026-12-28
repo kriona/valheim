@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Kriona.Shared;
+using Kriona.Vikings;
 using UnityEngine;
 
 namespace VikingVillages
@@ -45,7 +46,7 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Checks whether an item is food the Jarl carries for a trip they're on or go on with later, so it isn't put away
-		/// or handed over meanwhile
+		/// or handed over meanwhile, on the game running them (see CarriesForTrip for any other)
 		/// </summary>
 		/// <param name="item">The item's prefab name</param>
 		/// <returns>True when it is</returns>
@@ -55,24 +56,112 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Counts how many of an item the city's Jarl is bringing to a chest's building, on a trip they're on or go on
-		/// with later, so another trip doesn't bring it too - they give the city's Deliver order back once they've picked
-		/// the food up
+		/// Checks whether an item is food the Jarl carries for a trip, whichever game runs them - by the trip itself on
+		/// the game running them (see HoldsDelivery), and on any other by the note on their ZDO (see CityJarlTrip)
 		/// </summary>
-		/// <param name="to">The chest</param>
 		/// <param name="item">The item's prefab name</param>
-		/// <returns>How many</returns>
-		private int JarlBrings(Container to, string item)
+		/// <returns>True when it is</returns>
+		private bool CarriesForTrip(string item)
 		{
-			int brings = 0;
+			if (nview == null || !nview.IsValid())
+			{
+				return(false);
+			}
+			return(nview.IsOwner() ? HoldsDelivery(item) : CityJarlTrip.Bringing(CityJarlTrip.Of(nview.GetZDO()), NetTime.Now()).Exists((CityJarlTrip.Stop stop) => stop.Item == item));
+		}
+
+		/// <summary>
+		/// Lists what the city's Jarl is bringing to its chests, on a trip they're on or go on with later, by the note on
+		/// their ZDO (see CityJarlTrip), so it's the same on every game
+		/// </summary>
+		/// <returns>The deliveries, only read</returns>
+		private List<CityJarlTrip.Stop> JarlBringing()
+		{
+			List<CityJarlTrip.Stop> bringing = new List<CityJarlTrip.Stop>();
+			long now = NetTime.Now();
 			foreach (VillageLife life in All)
 			{
-				if (life != null && life.village == village && life.HoldsDelivery(item))
+				if (life == null || life.nview == null || !life.nview.IsValid())
 				{
-					brings += PlannedInBuilding(life.jarlDrops.FindAll((DeliveryStop drop) => drop.Chest != null), to, item);
+					continue;
+				}
+				ZDO zdo = life.nview.GetZDO();
+				List<CityJarlTrip.Stop> stops = CityJarlTrip.Bringing(CityJarlTrip.Of(zdo), now);
+				if (stops.Count > 0 && Village.Of(zdo) is Village home && home.Zdo.m_uid == village.Zdo.m_uid)
+				{
+					bringing.AddRange(stops);
+				}
+			}
+			return(bringing);
+		}
+
+		/// <summary>
+		/// Counts how much food the city's Jarl is bringing to a chest's building, so another trip doesn't bring it too -
+		/// they give the city's Deliver order back once they've picked the food up
+		/// </summary>
+		/// <param name="to">The chest</param>
+		/// <param name="counts">Whether an item counts, by its prefab name</param>
+		/// <param name="bringing">What the Jarl is bringing (see JarlBringing)</param>
+		/// <returns>How many</returns>
+		private int JarlBrings(Container to, System.Predicate<string> counts, List<CityJarlTrip.Stop> bringing)
+		{
+			if (bringing.Count == 0)
+			{
+				return(0);
+			}
+			bool inHouse = BuildingOf(to, out VillagePaths.House home);
+			int brings = 0;
+			foreach (CityJarlTrip.Stop stop in bringing)
+			{
+				if (counts(stop.Item) && (CityJarlTrip.GoesTo(stop, to.transform.position) || (inHouse && Village.InHouse(home, stop.At, DeliveryHousePadding))))
+				{
+					brings += stop.Count;
 				}
 			}
 			return(brings);
+		}
+
+		/// <summary>
+		/// Lists what's left of the Jarl's trip for the note on their ZDO, leaving out any chest that's gone
+		/// </summary>
+		/// <returns>The deliveries, none without a trip</returns>
+		private List<CityJarlTrip.Stop> JarlTripStops()
+		{
+			List<CityJarlTrip.Stop> stops = new List<CityJarlTrip.Stop>();
+			if (jarlDrops == null)
+			{
+				return(stops);
+			}
+			foreach (DeliveryStop drop in jarlDrops)
+			{
+				if (drop.Chest != null)
+				{
+					stops.Add(new CityJarlTrip.Stop { At = drop.Chest.transform.position, Item = drop.Item, Count = drop.Count });
+				}
+			}
+			return(stops);
+		}
+
+		/// <summary>
+		/// Notes what's left of the Jarl's trip on their ZDO for every game to count, or clears the note without one,
+		/// writing it only when it's due (see CityJarlTrip.Note)
+		/// </summary>
+		private void NoteJarlTrip()
+		{
+			if (nview != null && nview.IsValid())
+			{
+				CityJarlTrip.Note(nview.GetZDO(), JarlTripStops());
+			}
+		}
+
+		/// <summary>
+		/// Checks whether another game ran the Jarl since their trip was last noted and gave the trip up (see
+		/// CityJarlTrip.TakenOver) - it had no trip to go on with, so the food was loot like any other there
+		/// </summary>
+		/// <returns>True when one did</returns>
+		private bool JarlTripTakenOver()
+		{
+			return(CityJarlTrip.TakenOver(CityJarlTrip.Of(nview.GetZDO()), JarlTripStops()));
 		}
 
 		/// <summary>
@@ -101,7 +190,8 @@ namespace VikingVillages
 		/// <summary>
 		/// Counts the time a city's Jarl spends idle and delivering at work, every JarlCheckInterval seconds, and ends the
 		/// trip they're on or go on with later once they may make no more deliveries (see JarlDeliveryBlock) - the food
-		/// they still carry is then loot like any other, which goes back to the chest it's delivered from
+		/// they still carry is then loot like any other, which goes back to the chest it's delivered from. It keeps the note
+		/// of the trip from running out, and clears one left by another game that ran the Jarl
 		/// </summary>
 		private void UpdateJarlDelivery()
 		{
@@ -112,9 +202,13 @@ namespace VikingVillages
 			}
 			bool counted = (jarlCheckedAt >= 0f && since <= JarlCheckGap);
 			jarlCheckedAt = Time.time;
-			if (jarlDrops == null && !IsCityJarl())
+			if (jarlDrops == null)
 			{
-				return;
+				NoteJarlTrip();
+				if (!IsCityJarl())
+				{
+					return;
+				}
 			}
 			if (counted && EnvMan.instance != null && CityActivity() == CitySchedule.Activity.Work)
 			{
@@ -124,9 +218,10 @@ namespace VikingVillages
 			{
 				return;
 			}
-			string block = JarlDeliveryBlock();
+			string block = (JarlTripTakenOver() ? "another player's game ran them meanwhile" : JarlDeliveryBlock());
 			if (block == null)
 			{
+				NoteJarlTrip();
 				return;
 			}
 			if (DeliversInIdleTime())
@@ -137,7 +232,8 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Gives up what's left of the Jarl's trip, when there is any, so the food they carry for it is loot like any other
+		/// Gives up what's left of the Jarl's trip, when there is any, so the food they carry for it is loot like any
+		/// other, and clears its note
 		/// </summary>
 		/// <param name="why">Why, for the test log</param>
 		private void EndJarlDelivery(string why)
@@ -146,6 +242,7 @@ namespace VikingVillages
 			{
 				TestLog.Count("Jarl's delivery trips given up with food left to put back, by why", why);
 				jarlDrops = null;
+				NoteJarlTrip();
 			}
 		}
 
@@ -169,6 +266,7 @@ namespace VikingVillages
 			{
 				jarlDrops = null;
 			}
+			NoteJarlTrip();
 		}
 
 		/// <summary>

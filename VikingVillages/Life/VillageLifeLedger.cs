@@ -120,13 +120,13 @@ namespace VikingVillages
 		/// <summary>
 		/// Checks whether what a viking carries is loot on its way to one of the city's chests or stations, for counting
 		/// the food under way - not what it's away on the road with, delivers, sets out on a table or takes out of the city
-		/// (see Job.TakesElsewhere and HoldsDelivery). Unbaked food counts wherever it's bound, since a cook takes it to
+		/// (see Job.TakesElsewhere and CarriesForTrip). Unbaked food counts wherever it's bound, since a cook takes it to
 		/// the ovens
 		/// </summary>
 		/// <param name="life">The viking's life, or null</param>
 		/// <param name="item">The item it carries</param>
 		/// <param name="name">The item's prefab name</param>
-		/// <returns>True when it is - for a viking another game runs, whenever it's loot</returns>
+		/// <returns>True when it is - for a viking another game runs, whenever it's loot no Jarl is delivering</returns>
 		private static bool BringsFood(VillageLife life, ItemDrop.ItemData item, string name)
 		{
 			if (!IsCarriedFor(item, CarryLoot))
@@ -135,9 +135,9 @@ namespace VikingVillages
 			}
 			if (life == null || life.nview == null || !life.nview.IsValid() || !life.nview.IsOwner())
 			{
-				return(true);
+				return(life == null || !life.CarriesForTrip(name));
 			}
-			return(!life.Travelling() && !life.HoldsDelivery(name) && (CityFood.Unbaked.ContainsKey(name) || life.job == null || !life.job.TakesElsewhere(item)));
+			return(!life.Travelling() && !life.CarriesForTrip(name) && (CityFood.Unbaked.ContainsKey(name) || life.job == null || !life.job.TakesElsewhere(item)));
 		}
 
 		/// <summary>

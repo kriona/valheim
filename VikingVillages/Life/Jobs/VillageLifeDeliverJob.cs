@@ -364,9 +364,10 @@ namespace VikingVillages
 			float weightLeft = body.GetMaxCarryWeight() - inventory.GetTotalWeight();
 			int slotsLeft = inventory.m_width * inventory.m_height - inventory.m_inventory.Count;
 			CityLedger ledger = CityLedger.Of(village);
+			List<CityJarlTrip.Stop> bringing = JarlBringing();
 			if (most != int.MaxValue)
 			{
-				destinations = MostInNeed(destinations, items, chests, ledger, residents, dayLength, most);
+				destinations = MostInNeed(destinations, items, chests, ledger, residents, bringing, dayLength, most);
 			}
 			foreach (string item in items)
 			{
@@ -383,7 +384,7 @@ namespace VikingVillages
 				foreach (Container to in destinations)
 				{
 					Vector3Int living = LivingAt(to, residents);
-					int shortBy = CityDeliveries.Target(item, living.x, living.y, dayLength, burnTime, CityFood.DietOf(village), living.z) - HeldInBuilding(chests, to, item) - JarlBrings(to, item) - PlannedInBuilding(drops, to, item);
+					int shortBy = CityDeliveries.Target(item, living.x, living.y, dayLength, burnTime, CityFood.DietOf(village), living.z) - HeldInBuilding(chests, to, item) - JarlBrings(to, (string name) => name == item, bringing) - PlannedInBuilding(drops, to, item);
 					shortBy = Mathf.Min(shortBy, CityChests.RoomIn(CityChests.KeepsOf(to), to, sample));
 					int take = DeliveryTake(shortBy, sourceHeld - planned, weightLeft, sample.m_shared.m_weight, planned, maxStack, slotsLeft);
 					if (take <= 0)
@@ -402,7 +403,7 @@ namespace VikingVillages
 			}
 			if (backup)
 			{
-				PlanBackupDeliveries(destinations, chests, residents, dayLength, drops, pickups, weightLeft, slotsLeft);
+				PlanBackupDeliveries(destinations, chests, residents, bringing, dayLength, drops, pickups, weightLeft, slotsLeft);
 			}
 			return(drops);
 		}
@@ -449,10 +450,11 @@ namespace VikingVillages
 		/// <param name="chests">The city's chests the viking may use</param>
 		/// <param name="ledger">The city's ledger, or null before it's counted</param>
 		/// <param name="residents">Those living in each chest's building already counted (see LivingAt), added to</param>
+		/// <param name="bringing">What a city's Jarl is bringing already (see JarlBringing)</param>
 		/// <param name="dayLength">How long a day lasts, in seconds</param>
 		/// <param name="most">The most buildings to keep</param>
 		/// <returns>The chests of the buildings it goes to</returns>
-		private List<Container> MostInNeed(List<Container> destinations, List<string> items, List<Container> chests, CityLedger ledger, Dictionary<Container, Vector3Int> residents, float dayLength, int most)
+		private List<Container> MostInNeed(List<Container> destinations, List<string> items, List<Container> chests, CityLedger ledger, Dictionary<Container, Vector3Int> residents, List<CityJarlTrip.Stop> bringing, float dayLength, int most)
 		{
 			List<ItemDrop.ItemData> samples = new List<ItemDrop.ItemData>();
 			foreach (string item in items)
@@ -484,7 +486,7 @@ namespace VikingVillages
 				{
 					string item = sample.m_dropPrefab.name;
 					int target = CityDeliveries.Target(item, living.x, living.y, dayLength, (CityFood.DietFood(item) ? CityFood.BurnTime(item) : 0f), diet, living.z);
-					int has = HeldInBuilding(chests, place[0], item) + JarlBrings(place[0], item);
+					int has = HeldInBuilding(chests, place[0], item) + JarlBrings(place[0], (string name) => name == item, bringing);
 					int room = 0;
 					foreach (Container chest in place)
 					{
@@ -529,12 +531,13 @@ namespace VikingVillages
 		/// <param name="chests">The city's chests the viking may use</param>
 		/// <param name="residents">Those living in each chest's building already counted, on the PC and NPC vikings'
 		/// diets and the Dvergr on neither, filled in for the rest</param>
+		/// <param name="bringing">What a city's Jarl is bringing already (see JarlBringing)</param>
 		/// <param name="dayLength">How long a day lasts, in seconds</param>
 		/// <param name="drops">The trip's deliveries so far, added to</param>
 		/// <param name="pickups">The chests it takes from so far, added to</param>
 		/// <param name="weightLeft">How much more weight the viking can carry</param>
 		/// <param name="slotsLeft">How many of its inventory's slots are free, past what the trip already takes</param>
-		private void PlanBackupDeliveries(List<Container> destinations, List<Container> chests, Dictionary<Container, Vector3Int> residents, float dayLength, List<DeliveryStop> drops, List<DeliveryStop> pickups, float weightLeft, int slotsLeft)
+		private void PlanBackupDeliveries(List<Container> destinations, List<Container> chests, Dictionary<Container, Vector3Int> residents, List<CityJarlTrip.Stop> bringing, float dayLength, List<DeliveryStop> drops, List<DeliveryStop> pickups, float weightLeft, int slotsLeft)
 		{
 			List<BackupStock> stocks = BackupStocks(chests);
 			if (stocks.Count == 0)
@@ -554,7 +557,7 @@ namespace VikingVillages
 				}
 				Vector3Int living = LivingAt(to, residents);
 				places.Add(to);
-				needs.Add(CityDeliveries.BackupTarget(living.x, mealsPerDay) - PCFoodInBuilding(chests, to, drops));
+				needs.Add(CityDeliveries.BackupTarget(living.x, mealsPerDay) - PCFoodInBuilding(chests, to, drops) - JarlBrings(to, PCFood, bringing));
 			}
 			int available = 0;
 			foreach (BackupStock stock in stocks)
@@ -713,6 +716,26 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Finds the city's building a chest is in
+		/// </summary>
+		/// <param name="chest">The chest</param>
+		/// <param name="building">Set to the building</param>
+		/// <returns>False when it's in none</returns>
+		private bool BuildingOf(Container chest, out VillagePaths.House building)
+		{
+			foreach (VillagePaths.House house in village.Houses)
+			{
+				if (Village.InHouse(house, chest.transform.position, DeliveryHousePadding))
+				{
+					building = house;
+					return(true);
+				}
+			}
+			building = default;
+			return(false);
+		}
+
+		/// <summary>
 		/// Counts how many of an item a trip already delivers to a chest, or to the other chests in its building (see
 		/// HeldInBuilding)
 		/// </summary>
@@ -722,17 +745,7 @@ namespace VikingVillages
 		/// <returns>How many</returns>
 		private int PlannedInBuilding(List<DeliveryStop> drops, Container to, string item)
 		{
-			VillagePaths.House home = default;
-			bool inHouse = false;
-			foreach (VillagePaths.House house in village.Houses)
-			{
-				if (Village.InHouse(house, to.transform.position, DeliveryHousePadding))
-				{
-					home = house;
-					inHouse = true;
-					break;
-				}
-			}
+			bool inHouse = BuildingOf(to, out VillagePaths.House home);
 			int planned = 0;
 			foreach (DeliveryStop drop in drops)
 			{
@@ -1179,13 +1192,15 @@ namespace VikingVillages
 			}
 
 			/// <summary>
-			/// Notes what the city's Jarl is bringing to each chest, so other trips count it (see JarlBrings)
+			/// Notes what the city's Jarl is bringing to each chest, so other trips count it on every game (see
+			/// CityJarlTrip), while they still hold the claims on the city's Deliver orders for it
 			/// </summary>
 			public override void Begin()
 			{
 				if (IdleTime)
 				{
 					life.jarlDrops = drops;
+					life.NoteJarlTrip();
 				}
 			}
 
@@ -1293,6 +1308,10 @@ namespace VikingVillages
 				}
 				drops.RemoveAt(current);
 				current = -1;
+				if (IdleTime)
+				{
+					life.NoteJarlTrip();
+				}
 				foreach (string item in CityDeliveries.Delivered(held, drops.ConvertAll((DeliveryStop left) => left.Item)))
 				{
 					life.GiveBackOrder(CityWorkOrders.Kind.Deliver, item);

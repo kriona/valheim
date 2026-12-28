@@ -727,6 +727,7 @@ namespace VikingVillages
 			if (village != null && village.IsCity())
 			{
 				CityOrderClaims.GiveBackAll(village, zdo.m_uid);
+				CityJarlTrip.Clear(zdo);
 			}
 			CityDeaths.OnDeath(farm, village, CityDeaths.Of(zdo), zdo);
 			ZRoutedRpc.instance.InvokeRoutedRPC(ZRoutedRpc.Everybody, DeathRpc, farm, NetTime.Now(), KilledByPlayer(character));

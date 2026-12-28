@@ -545,6 +545,7 @@ namespace VikingVillages
 			nextCompare.Clear();
 			VillageLife.ForgetLedgerCarried();
 			CityOrderClaims.Forget();
+			CityJarlTrip.Forget();
 		}
 	}
 }

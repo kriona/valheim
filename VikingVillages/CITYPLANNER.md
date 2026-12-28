@@ -104,6 +104,8 @@ Make and Farm orders aren't claimed.
 
 A Viking run by the anchor's game claims an order directly (`Cities\CityOrderClaims.cs`). A Viking run by another game asks the anchor's game by RPC, and takes the order on a later look once its claim shows on the anchor. Claims are kept on the anchor's ZDO, so they hold across every game. A Viking renews its claim every 10 seconds while its run goes on, even after the run has taken what the order counted. The claim is written again only once it's past half its time. A Viking gives its claim back as its run ends, the same way, and every claim it holds as it dies. A claim it never gives back, like one whose message was lost, lasts 2 minutes.
 
+What the Jarl is bringing is noted on their own ZDO instead, so every game leaves it out (`Cities\CityJarlTrip.cs`). The note lists each chest's position, the food and how many. The game running the Jarl writes it as the trip starts, while the Jarl still holds the claims, and again as each chest gets its delivery. It's renewed like a claim, and cleared as the trip ends or the Jarl dies. If another player's game takes over the Jarl partway, it clears the note and the Jarl puts the food back.
+
 ### What Goes Without an Order
 
 - Tapping the fermenters, and setting them with the mead bases already made, which the Make orders have counted. The base set is the one whose mead has the largest share of its place in the chest left to fill, and only with room for all 6 meads (`CityBrewing.BrewNext`)

@@ -261,7 +261,7 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Counts what a viking's items hold that it might hand over - its loot when it gives loot, but for the food a
-		/// city's Jarl is delivering (see HoldsDelivery), and what it carries to plant with when it keeps what the fields
+		/// city's Jarl is delivering (see CarriesForTrip), and what it carries to plant with when it keeps what the fields
 		/// take
 		/// </summary>
 		/// <param name="life">The viking</param>
@@ -279,7 +279,7 @@ namespace VikingVillages
 					continue;
 				}
 				Dictionary<string, int> counts = null;
-				if (givesLoot && IsCarriedFor(item, CarryLoot) && !life.HoldsDelivery(PrefabNames.Of(item)))
+				if (givesLoot && IsCarriedFor(item, CarryLoot) && !life.CarriesForTrip(PrefabNames.Of(item)))
 				{
 					counts = stock.Loot;
 				}
