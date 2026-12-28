@@ -485,17 +485,18 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Gets whether a name is a woman's or a man's, by which of FemaleNames and MaleNames lists it
+		/// Gets whether a name is a woman's or a man's, by which of FemaleNames and MaleNames, or of the names added to
+		/// each (see AddedNames), lists it
 		/// </summary>
 		/// <param name="name">The name, without a byname</param>
 		/// <returns>1 for a woman's, 0 for a man's, or -1 when neither lists it</returns>
 		internal static int ModelFor(string name)
 		{
-			if (System.Array.Exists(FemaleNames, (string female) => string.Equals(female, name, System.StringComparison.OrdinalIgnoreCase)))
+			if (AddedNames.Has(AddedNames.All.With(true), name))
 			{
 				return(1);
 			}
-			if (System.Array.Exists(MaleNames, (string male) => string.Equals(male, name, System.StringComparison.OrdinalIgnoreCase)))
+			if (AddedNames.Has(AddedNames.All.With(false), name))
 			{
 				return(0);
 			}
@@ -523,7 +524,7 @@ namespace VikingVillages
 				firsts.Add(kept.ToLowerInvariant());
 			}
 			List<string> free = new List<string>();
-			foreach (string choice in ((data.Model == 1) ? FemaleNames : MaleNames))
+			foreach (string choice in AddedNames.All.With(data.Model == 1))
 			{
 				if (!firsts.Contains(choice.ToLowerInvariant()) && Judge(null, null, choice) == Verdict.Taken)
 				{

@@ -349,7 +349,7 @@ namespace VikingVillages
 			string named = VikingNames.Get(humanoid);
 			if (named.Length > 0 && !VillageDvergrSpeech.Say(humanoid, DvergrMoment.Named, VikingSpeech.TalkTime, VikingSpeech.TalkCull, false, named))
 			{
-				VikingSpeech.Say(humanoid, VikingSpeech.Named(named, renamed), VikingSpeech.TalkTime, VikingSpeech.TalkCull);
+				VikingSpeech.Say(humanoid, VikingSpeech.Named(humanoid, named, renamed), VikingSpeech.TalkTime, VikingSpeech.TalkCull);
 			}
 		}
 

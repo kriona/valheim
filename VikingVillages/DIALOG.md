@@ -1,6 +1,6 @@
 # Viking Villages - What Vikings Say
 
-Every line the PC and NPC Vikings of [Viking Villages](README.md) say, and when they say it - to you, to each other, and as they pass on the news of what you've done. A line written for a village that doesn't fit a city has a city version, or is only said there by the professions it suits (see [Lines in a City](#lines-in-a-city)). What the valkyries say is in [Flight of the Valkyrie](../FlightOfTheValkyrie/README.md#what-she-says)'s README.
+Every line the PC and NPC Vikings of [Viking Villages](README.md) say, and when they say it - to you, to each other, and as they pass on the news of what you've done. A line written for a village that doesn't fit a city has a city version, or is only said there by the professions it suits (see [Lines in a City](#lines-in-a-city)). What the valkyries say is in [Flight of the Valkyrie](../FlightOfTheValkyrie/README.md#what-she-says)'s README. Other mods and content packs can add lines and talks (see [MODDING.md](MODDING.md#lines-and-talks)).
 
 - [Speech](#speech)
 - [Talks](#talks)

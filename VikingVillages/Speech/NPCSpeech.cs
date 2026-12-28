@@ -129,7 +129,7 @@ namespace VikingVillages
 		/// <returns>The line</returns>
 		public static string Flee()
 		{
-			return(VikingSpeech.Pick(FleeLines, ""));
+			return(VikingSpeech.Pick(VikingSpeech.WithAdded(VikingMoment.Flee, FleeLines), ""));
 		}
 
 		/// <summary>
@@ -138,7 +138,7 @@ namespace VikingVillages
 		/// <returns>The line</returns>
 		public static string Cornered()
 		{
-			return(VikingSpeech.Pick(CorneredLines, ""));
+			return(VikingSpeech.Pick(VikingSpeech.WithAdded(VikingMoment.Cornered, CorneredLines), ""));
 		}
 
 		/// <summary>
@@ -148,7 +148,7 @@ namespace VikingVillages
 		/// <returns>The line</returns>
 		public static string Hide(string village)
 		{
-			return(string.Format(VikingSpeech.Pick(HideLines, village)));
+			return(string.Format(VikingSpeech.Pick(VikingSpeech.WithAdded(VikingMoment.Flee, HideLines), village)));
 		}
 
 		/// <summary>

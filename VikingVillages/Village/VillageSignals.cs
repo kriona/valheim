@@ -292,7 +292,7 @@ namespace VikingVillages
 			}
 			if (!VillageDvergrSpeech.CallForHelp(viking, enemy))
 			{
-				VikingSpeech.CallForHelp(viking, VikingSpeech.Help(), enemy);
+				VikingSpeech.CallForHelp(viking, VikingSpeech.Help(viking), enemy);
 			}
 		}
 

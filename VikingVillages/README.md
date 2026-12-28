@@ -198,7 +198,7 @@ In multiplayer, the server and every player need the same version of the mod. A 
 
 ## For Modders
 
-You can add your own buildings to the villages, with or without writing code - see the [modding guide](MODDING.md).
+You can add your own buildings to the villages, and names, lines and talks for the Vikings, with or without writing code - see the [modding guide](MODDING.md).
 
 ## Credits
 

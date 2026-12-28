@@ -1,3 +1,5 @@
+using System;
+using System.Collections.Generic;
 using System.IO;
 
 namespace VikingVillages
@@ -17,6 +19,19 @@ namespace VikingVillages
 		/// The folder in a pack that holds its village buildings (see VikingApi.AddBlueprints)
 		/// </summary>
 		internal const string BlueprintsFolder = "Blueprints";
+
+		/// <summary>
+		/// The files in a pack that hold names for new vikings, and lines and talks (see PackText)
+		/// </summary>
+		internal const string NamesFile = "Names.txt";
+		internal const string LinesFile = "Lines.txt";
+
+		/// <summary>
+		/// The headings names go under, and the one talks do
+		/// </summary>
+		private const string FemaleTitle = "Female";
+		private const string MaleTitle = "Male";
+		private const string TalkTitle = "Talk";
 
 		/// <summary>
 		/// Finds every pack and adds what's in it
@@ -58,6 +73,121 @@ namespace VikingVillages
 			if (Directory.Exists(blueprints))
 			{
 				VikingApi.AddBlueprints(blueprints);
+			}
+			AddText(Path.Combine(pack, NamesFile), AddName);
+			AddText(Path.Combine(pack, LinesFile), AddLines);
+		}
+
+		/// <summary>
+		/// Adds what's in one of a pack's text files, when it has it, logging what couldn't be added
+		/// </summary>
+		/// <param name="path">The file's path</param>
+		/// <param name="add">Adds a section, noting its problems</param>
+		private static void AddText(string path, Action<PackText.Section, List<string>> add)
+		{
+			if (!File.Exists(path))
+			{
+				return;
+			}
+			List<string> problems = new List<string>();
+			foreach (PackText.Section section in PackText.Read(File.ReadAllLines(path)))
+			{
+				add(section, problems);
+			}
+			foreach (string problem in problems)
+			{
+				Plugin.Log.LogWarning("In " + path + ", " + problem);
+			}
+		}
+
+		/// <summary>
+		/// Adds the names of a section of a pack's Names.txt
+		/// </summary>
+		/// <param name="section">The section</param>
+		/// <param name="problems">The list its problems are added to</param>
+		private static void AddName(PackText.Section section, List<string> problems)
+		{
+			AddNames(section, AddedNames.All, problems);
+		}
+
+		/// <summary>
+		/// Adds the lines or talks of a section of a pack's Lines.txt
+		/// </summary>
+		/// <param name="section">The section</param>
+		/// <param name="problems">The list its problems are added to</param>
+		private static void AddLines(PackText.Section section, List<string> problems)
+		{
+			AddLines(section, AddedLines.All, problems);
+		}
+
+		/// <summary>
+		/// Adds a section's names, which can be a line each or several on a line with commas between them
+		/// </summary>
+		/// <param name="section">The section, titled Female or Male</param>
+		/// <param name="names">Where they're added</param>
+		/// <param name="problems">The list its problems are added to</param>
+		internal static void AddNames(PackText.Section section, AddedNames names, List<string> problems)
+		{
+			bool woman = string.Equals(section.Title, FemaleTitle, StringComparison.OrdinalIgnoreCase);
+			if (!woman && !string.Equals(section.Title, MaleTitle, StringComparison.OrdinalIgnoreCase))
+			{
+				problems.Add("names go under [" + FemaleTitle + "] or [" + MaleTitle + "], not [" + section.Title + "]");
+				return;
+			}
+			foreach (string line in section.Lines())
+			{
+				foreach (string name in line.Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries))
+				{
+					if (name.Trim().Length == 0)
+					{
+						continue;
+					}
+					string problem = names.Add(name, woman);
+					if (problem != null)
+					{
+						problems.Add("the name \"" + name.Trim() + "\" is left out - " + problem);
+					}
+				}
+			}
+		}
+
+		/// <summary>
+		/// Adds a section's lines, or its talks, which have a blank line between them
+		/// </summary>
+		/// <param name="section">The section, titled with one of VikingMoment's names or Talk</param>
+		/// <param name="lines">Where they're added</param>
+		/// <param name="problems">The list its problems are added to</param>
+		internal static void AddLines(PackText.Section section, AddedLines lines, List<string> problems)
+		{
+			if (!PackText.TrySpeakers(section.Who, out VikingSpeakers who))
+			{
+				problems.Add("[" + section.Title + "] is for \"" + section.Who + "\", which isn't any of " + string.Join(", ", Enum.GetNames(typeof(VikingSpeakers))));
+				return;
+			}
+			if (string.Equals(section.Title, TalkTitle, StringComparison.OrdinalIgnoreCase))
+			{
+				foreach (List<string> talk in section.Groups)
+				{
+					string problem = lines.AddTalk(who, talk.ToArray());
+					if (problem != null)
+					{
+						problems.Add("the talk starting \"" + talk[0] + "\" is left out - " + problem);
+					}
+				}
+				return;
+			}
+			if (!PackText.TryName(section.Title, out VikingMoment when))
+			{
+				problems.Add("[" + section.Title + "] isn't " + TalkTitle + " or any of " + string.Join(", ", Enum.GetNames(typeof(VikingMoment))));
+				return;
+			}
+			foreach (string line in section.Lines())
+			{
+				string problem = lines.Add(when, who, line);
+				if (problem != null)
+				{
+					problems.Add("the line \"" + line + "\" is left out - " + problem);
+				}
 			}
 		}
 	}

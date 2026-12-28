@@ -1065,7 +1065,7 @@ namespace VikingVillages
 		/// <returns>The line</returns>
 		public static string Alarm(Character enemy, string village)
 		{
-			return(string.Format(Pick(AlarmLines, village), enemy.GetHoverName()));
+			return(string.Format(Pick(WithAdded(VikingMoment.Alarm, AlarmLines), village), enemy.GetHoverName()));
 		}
 
 		/// <summary>
@@ -1075,7 +1075,7 @@ namespace VikingVillages
 		/// <returns>The line</returns>
 		public static string RaidAlarm(string village)
 		{
-			return(string.Format(Pick(RaidAlarmLines, village)));
+			return(string.Format(Pick(WithAdded(VikingMoment.Raid, RaidAlarmLines), village)));
 		}
 
 		/// <summary>
@@ -1085,7 +1085,7 @@ namespace VikingVillages
 		/// <returns>The line</returns>
 		public static string RaidCall(string village)
 		{
-			return(string.Format(Pick(RaidCallLines, village)));
+			return(string.Format(Pick(WithAdded(VikingMoment.Raid, RaidCallLines), village)));
 		}
 
 		/// <summary>
@@ -1095,7 +1095,7 @@ namespace VikingVillages
 		/// <returns>The line</returns>
 		public static string Spotted(Character enemy)
 		{
-			return(string.Format(Pick(SpotLines), enemy.GetHoverName()));
+			return(string.Format(Pick(WithAdded(VikingMoment.Spotted, SpotLines)), enemy.GetHoverName()));
 		}
 
 		/// <summary>
@@ -1132,7 +1132,11 @@ namespace VikingVillages
 		/// <returns>The line</returns>
 		public static string Mourn(string fallen)
 		{
-			return((fallen.Length > 0) ? Pick(MournLines).Replace("{fallen}", fallen) : Pick(NamelessMournLines));
+			if (fallen.Length > 0)
+			{
+				return(Pick(WithAdded(VikingMoment.Mourn, MournLines)).Replace(AddedLines.FallenToken, fallen));
+			}
+			return(Pick(System.Array.FindAll(WithAdded(VikingMoment.Mourn, NamelessMournLines), (string line) => !line.Contains(AddedLines.FallenToken))));
 		}
 
 		/// <summary>
@@ -1199,10 +1203,23 @@ namespace VikingVillages
 		/// <summary>
 		/// Picks a badly hurt viking's shout for help
 		/// </summary>
+		/// <param name="viking">The viking</param>
 		/// <returns>The line</returns>
-		public static string Help()
+		public static string Help(Character viking)
 		{
-			return(Pick(HelpLines));
+			return(Pick(AddedLines.All.With(VikingMoment.Help, HelpLines, AddedLines.KindOf(viking))));
+		}
+
+		/// <summary>
+		/// Lists the lines the viking lines are picked for (see Speaker) could say at a moment, with those other mods and
+		/// content packs add
+		/// </summary>
+		/// <param name="when">The moment</param>
+		/// <param name="own">The mod's own lines</param>
+		/// <returns>The lines</returns>
+		internal static string[] WithAdded(VikingMoment when, string[] own)
+		{
+			return(AddedLines.All.With(when, own, AddedLines.KindOf(Speaker)));
 		}
 
 		/// <summary>
@@ -1219,9 +1236,10 @@ namespace VikingVillages
 		{
 			if (!known)
 			{
-				return(Introduce(string.Format(Pick(night ? NightFirstGreetings : DayFirstGreetings, village)), self));
+				return(Introduce(string.Format(Pick(WithAdded(VikingMoment.FirstMeeting, (night ? NightFirstGreetings : DayFirstGreetings)), village)), self));
 			}
-			return(VikingWeatherSpeech.ForPlayer(player, night) ?? string.Format(Pick(night ? NightGreetings : DayGreetings, village), player.GetPlayerName()));
+			string[] greetings = (night ? WithAdded(VikingMoment.GreetNight, NightGreetings) : WithAdded(VikingMoment.GreetDay, DayGreetings));
+			return(VikingWeatherSpeech.ForPlayer(player, night) ?? string.Format(Pick(greetings, village), player.GetPlayerName()));
 		}
 
 		/// <summary>
@@ -1253,12 +1271,13 @@ namespace VikingVillages
 		/// <summary>
 		/// Picks what a viking says when a player names it
 		/// </summary>
+		/// <param name="viking">The viking</param>
 		/// <param name="name">Its new name</param>
 		/// <param name="renamed">Whether it had a name before</param>
 		/// <returns>The line</returns>
-		public static string Named(string name, bool renamed)
+		public static string Named(Character viking, string name, bool renamed)
 		{
-			return(string.Format(Pick(renamed ? RenamedLines : NamedLines), name));
+			return(string.Format(Pick(AddedLines.All.With(VikingMoment.Named, (renamed ? RenamedLines : NamedLines), AddedLines.KindOf(viking))), name));
 		}
 
 		/// <summary>
@@ -1527,7 +1546,8 @@ namespace VikingVillages
 		/// <returns>The line</returns>
 		public static string Answer(Player player, bool night, string village)
 		{
-			return(VikingWeatherSpeech.ForPlayer(player, night) ?? string.Format(Pick(night ? NightChat : DayChat, village), player.GetPlayerName()));
+			string[] chat = (night ? WithAdded(VikingMoment.ChatNight, NightChat) : WithAdded(VikingMoment.ChatDay, DayChat));
+			return(VikingWeatherSpeech.ForPlayer(player, night) ?? string.Format(Pick(chat, village), player.GetPlayerName()));
 		}
 
 		/// <summary>
@@ -1536,7 +1556,7 @@ namespace VikingVillages
 		/// <returns>The line</returns>
 		public static string Sleepy()
 		{
-			return(Pick(SleepyChat));
+			return(Pick(WithAdded(VikingMoment.Sleepy, SleepyChat)));
 		}
 
 		/// <summary>
@@ -1545,7 +1565,7 @@ namespace VikingVillages
 		/// <returns>The line</returns>
 		public static string Busy()
 		{
-			return(Pick(BusyChat));
+			return(Pick(WithAdded(VikingMoment.Busy, BusyChat)));
 		}
 
 		/// <summary>
@@ -1554,7 +1574,7 @@ namespace VikingVillages
 		/// <returns>The line</returns>
 		public static string Swimming()
 		{
-			return(Pick(SwimmingChat));
+			return(Pick(WithAdded(VikingMoment.Swimming, SwimmingChat)));
 		}
 
 		/// <summary>
@@ -1788,6 +1808,7 @@ namespace VikingVillages
 			{
 				talks.AddRange(Spoken(BiomeTalks[biome]));
 			}
+			talks.AddRange(AddedLines.All.Talks(AddedLines.KindOf(Speaker), AddedLines.KindOf(Listener), named));
 			talks.RemoveAll((string[] talk) => !EasyEnough(talk, vikingBiome));
 			return(LineMemory.Choose(talks, FirstLine));
 		}

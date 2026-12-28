@@ -485,7 +485,9 @@ namespace VikingVillages
 			{
 				return(null);
 			}
-			string[][] talks = TalksFor(leads, (leads && OfAshlands(leader)), answers, (answers && OfAshlands(partner)));
+			List<string[]> talks = new List<string[]>(TalksFor(leads, (leads && OfAshlands(leader)), answers, (answers && OfAshlands(partner))));
+			// A Dvergr's talk is said without the village's name (see VillageLife.TalkSession.SpeakTurn)
+			talks.AddRange(AddedLines.All.Talks(AddedLines.KindOf(leader), AddedLines.KindOf(partner), false));
 			return(LineMemory.ChooseFor(leader, talks, VikingSpeech.FirstLine));
 		}
 
@@ -528,7 +530,68 @@ namespace VikingVillages
 		/// <returns>The line</returns>
 		private static string Line(Character viking, DvergrMoment moment, params object[] values)
 		{
-			return(string.Format(LineMemory.ChooseFor(viking, For(moment, OfAshlands(viking))), values));
+			string[] lines = For(moment, OfAshlands(viking));
+			VikingMoment? added = AddedMoment(moment, EnvMan.IsNight());
+			if (added != null)
+			{
+				lines = AddedLines.All.With(added.Value, lines, VikingSpeakers.Dvergr);
+			}
+			// Only added lines name the village
+			string village = "";
+			if (System.Array.Exists(lines, (string line) => line.Contains(VikingSpeech.VillageToken)))
+			{
+				village = VillageNames.Get(Village.Of((viking.m_nview != null) ? viking.m_nview.GetZDO() : null));
+				if (village.Length == 0)
+				{
+					lines = System.Array.FindAll(lines, (string line) => !line.Contains(VikingSpeech.VillageToken));
+				}
+			}
+			return(string.Format(VikingSpeech.WithVillage(LineMemory.ChooseFor(viking, lines), village), values));
+		}
+
+		/// <summary>
+		/// Gets the moment lines are added for (see VikingApi.AddLine) that a Dvergr's moment is
+		/// </summary>
+		/// <param name="moment">The Dvergr's moment</param>
+		/// <param name="night">Whether it's night</param>
+		/// <returns>The moment, or null when none can be added for it</returns>
+		internal static VikingMoment? AddedMoment(DvergrMoment moment, bool night)
+		{
+			switch (moment)
+			{
+				case DvergrMoment.First:
+					return(VikingMoment.FirstMeeting);
+				case DvergrMoment.Greet:
+					return(night ? VikingMoment.GreetNight : VikingMoment.GreetDay);
+				case DvergrMoment.ChatDay:
+					return(VikingMoment.ChatDay);
+				case DvergrMoment.ChatNight:
+					return(VikingMoment.ChatNight);
+				case DvergrMoment.Busy:
+					return(VikingMoment.Busy);
+				case DvergrMoment.Swimming:
+					return(VikingMoment.Swimming);
+				case DvergrMoment.Sleepy:
+					return(VikingMoment.Sleepy);
+				case DvergrMoment.Named:
+					return(VikingMoment.Named);
+				case DvergrMoment.Goodnight:
+					return(VikingMoment.Goodnight);
+				case DvergrMoment.Spotted:
+					return(VikingMoment.Spotted);
+				case DvergrMoment.Help:
+					return(VikingMoment.Help);
+				case DvergrMoment.Alarm:
+					return(VikingMoment.Alarm);
+				case DvergrMoment.ToArms:
+					return(VikingMoment.Raid);
+				case DvergrMoment.Flee:
+					return(VikingMoment.Flee);
+				case DvergrMoment.Cornered:
+					return(VikingMoment.Cornered);
+				default:
+					return(null);
+			}
 		}
 
 		/// <summary>

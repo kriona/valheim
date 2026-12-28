@@ -789,7 +789,7 @@ namespace VikingVillages
 				return;
 			}
 			string villageName = VillageNames.Get(village);
-			List<string> lines = new List<string>(GoodnightLines);
+			List<string> lines = new List<string>(AddedLines.All.With(VikingMoment.Goodnight, GoodnightLines, AddedLines.KindOf(viking)));
 			if (villageName.Length == 0)
 			{
 				lines.RemoveAll((string line) => line.Contains(VikingSpeech.VillageToken));
