@@ -19,6 +19,12 @@ namespace VikingVillages
 		public const float SwimSpeed = 2f;
 
 		/// <summary>
+		/// How fast a viking flies on a valkyrie, in meters a second - her fast flying speed, as she's ridden (see
+		/// Character.m_flyFastSpeed)
+		/// </summary>
+		public const float FlySpeed = 15f;
+
+		/// <summary>
 		/// The boats vikings cross the sea in - by the first biome, by VikingGear's order, each is the best boat of - how
 		/// fast each goes on average with the wind as it comes, in meters a second, each one's prefab, and whether it
 		/// holds up in the Ashlands' boiling sea (see Ship.m_ashlandsReady), for when its prefab can't be read

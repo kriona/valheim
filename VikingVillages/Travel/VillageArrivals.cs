@@ -321,6 +321,8 @@ namespace VikingVillages
 					return("by sea");
 				case TravelLeg.Portal:
 					return("through a portal");
+				case TravelLeg.Flight:
+					return("on a valkyrie");
 			}
 			return("on foot");
 		}

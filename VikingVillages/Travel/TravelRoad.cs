@@ -4,19 +4,20 @@ using UnityEngine;
 namespace VikingVillages
 {
 	/// <summary>
-	/// How a viking gets to a waypoint of its road from the one before - on foot, by boat across the sea, or through a
-	/// portal from the one before, which stands at the portal it steps into
+	/// How a viking gets to a waypoint of its road from the one before - on foot, by boat across the sea, through a
+	/// portal from the one before, which stands at the portal it steps into, or flying on a valkyrie
 	/// </summary>
 	internal enum TravelLeg
 	{
 		Foot,
 		Sea,
-		Portal
+		Portal,
+		Flight
 	}
 
 	/// <summary>
 	/// A viking's road to a village - its waypoints, from where it set out to the village, and how each leg between them
-	/// is crossed, on foot, by boat or through a portal
+	/// is crossed, on foot, by boat, through a portal or on a valkyrie
 	/// </summary>
 	internal class TravelRoad
 	{
@@ -153,8 +154,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Works out how long the rest of the road takes from a point on it - from the point to the next waypoint, then on
-		/// along the rest, on foot at TravelTime.Speed, by sea at a boat's speed and through a portal in
-		/// TravelTime.PortalSeconds
+		/// along the rest, on foot at TravelTime.Speed, by sea at a boat's speed, through a portal in
+		/// TravelTime.PortalSeconds and flying at TravelTime.FlySpeed
 		/// </summary>
 		/// <param name="next">The index of the waypoint the viking is heading for</param>
 		/// <param name="position">Where the viking is</param>
@@ -186,7 +187,7 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Works out how long the road is from a point on it, on foot and by sea alike - a portal covering no ground
+		/// Works out how long the road is from a point on it, on foot, by sea and flying alike - a portal covering no ground
 		/// </summary>
 		/// <param name="next">The index of the waypoint the viking is heading for</param>
 		/// <param name="position">Where the viking is</param>
@@ -239,6 +240,8 @@ namespace VikingVillages
 					return(meters / Mathf.Max(0.1f, boatSpeed));
 				case TravelLeg.Portal:
 					return(TravelTime.PortalSeconds);
+				case TravelLeg.Flight:
+					return(meters / TravelTime.FlySpeed);
 				default:
 					return(TravelTime.Seconds(meters));
 			}
@@ -304,7 +307,7 @@ namespace VikingVillages
 						continue;
 					}
 					int leg = pkg.ReadInt();
-					road.Add(point, ((leg >= (int)TravelLeg.Foot && leg <= (int)TravelLeg.Portal) ? (TravelLeg)leg : TravelLeg.Foot));
+					road.Add(point, ((leg >= (int)TravelLeg.Foot && leg <= (int)TravelLeg.Flight) ? (TravelLeg)leg : TravelLeg.Foot));
 				}
 			}
 			catch (System.Exception)

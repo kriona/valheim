@@ -581,17 +581,23 @@ namespace VikingVillages
 		/// <returns>The description, like "road, sea and 2 portals"</returns>
 		internal static string DescribeRoad(TravelRoad road)
 		{
-			bool foot = road.Legs.Contains(TravelLeg.Foot) && road.Count > 1;
+			// The first waypoint, where the road starts, has no leg to it and always counts as on foot
+			bool foot = road.Count > 1 && road.Legs.IndexOf(TravelLeg.Foot, 1) > 0;
 			bool sea = road.Legs.Contains(TravelLeg.Sea);
+			bool flight = road.Legs.Contains(TravelLeg.Flight);
 			int portals = road.PortalCount();
 			List<string> parts = new List<string>();
-			if (foot || (!sea && portals == 0))
+			if (foot || (!sea && !flight && portals == 0))
 			{
 				parts.Add("road");
 			}
 			if (sea)
 			{
 				parts.Add("sea");
+			}
+			if (flight)
+			{
+				parts.Add("air");
 			}
 			if (portals > 0)
 			{
@@ -1041,6 +1047,11 @@ namespace VikingVillages
 				return;
 			}
 			string label = "a quest " + kind + " from the village";
+			if (QuestFlight.CanFly(kind, Teleportable(item)))
+			{
+				QuestFlight.Trip trip = QuestFlight.Plan(from, targets, (Vector3 spot) => QuestTargets.SecondStops(kind, item, from, spot));
+				Plugin.Log.LogInfo("Travel: " + label + " at " + Coords.Of(from) + " would take " + trip.ThereSeconds.ToString("F0") + "s there and " + trip.BackSeconds.ToString("F0") + "s back on valkyries, to " + Coords.Of(trip.Target));
+			}
 			Search there = new Search { From = from, Party = TravelParty.Of(biome), Targets = targets, Label = label, Quest = true };
 			there.Local = (Answer outward) =>
 			{
