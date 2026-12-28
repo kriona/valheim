@@ -131,18 +131,19 @@ namespace VikingVillages.Tests
 			List<string> names = new List<string> { "Rolf", "Astrid", "Ulf" };
 			List<bool> pcs = new List<bool> { false, false, false };
 			List<string> lately = new List<string>();
-			List<FiresideStories.Story> pc = FiresideStories.Tellable(lately, "Eikvik", names, pcs);
+			int swamp = ResourceBook.Swamp;
+			List<FiresideStories.Story> pc = FiresideStories.Tellable(lately, "Eikvik", swamp, names, pcs);
 			Assert.NotEmpty(pc);
 			FiresideStories.Told(lately, pc[0]);
-			Assert.DoesNotContain(pc[0], FiresideStories.Tellable(lately, "Eikvik", names, pcs));
+			Assert.DoesNotContain(pc[0], FiresideStories.Tellable(lately, "Eikvik", swamp, names, pcs));
 			for (int i = 1; i <= FiresideStories.LatelyMost; i++)
 			{
 				FiresideStories.Told(lately, pc[i]);
 			}
 			Assert.Equal(FiresideStories.LatelyMost, lately.Count);
-			Assert.Contains(pc[0], FiresideStories.Tellable(lately, "Eikvik", names, pcs));
-			Assert.DoesNotContain(pc[1], FiresideStories.Tellable(lately, "Eikvik", names, pcs));
-			List<FiresideStories.Story> npc = FiresideStories.Tellable(new List<string>(), "Eikvik", names, new List<bool> { true, true, true });
+			Assert.Contains(pc[0], FiresideStories.Tellable(lately, "Eikvik", swamp, names, pcs));
+			Assert.DoesNotContain(pc[1], FiresideStories.Tellable(lately, "Eikvik", swamp, names, pcs));
+			List<FiresideStories.Story> npc = FiresideStories.Tellable(new List<string>(), "Eikvik", swamp, names, new List<bool> { true, true, true });
 			Assert.NotEmpty(npc);
 			Assert.True(npc.Count < pc.Count);
 			Assert.DoesNotContain(npc, (FiresideStories.Story story) => NPCSpeech.PCOnly(story.Lines[0]));
@@ -161,7 +162,56 @@ namespace VikingVillages.Tests
 			{
 				lately.Add(story.Lines[0]);
 			}
-			Assert.Equal(FiresideStories.Tellable(new List<string>(), "Eikvik", names, pcs).Count, FiresideStories.Tellable(lately, "Eikvik", names, pcs).Count);
+			Assert.Equal(FiresideStories.Tellable(new List<string>(), "Eikvik", ResourceBook.Meadows, names, pcs).Count, FiresideStories.Tellable(lately, "Eikvik", ResourceBook.Meadows, names, pcs).Count);
+		}
+
+		/// <summary>
+		/// Checks that every story told in any village belongs to exactly one biome from the Meadows through the Plains,
+		/// that each biome has as many as the others, and that no biome lists a story there isn't
+		/// </summary>
+		[Fact]
+		public void StoriesSplitEvenlyBetweenBiomes()
+		{
+			List<string> firsts = new List<string>();
+			foreach (FiresideStories.Story story in FiresideStories.All)
+			{
+				if (story.Village == null)
+				{
+					firsts.Add(story.Lines[0]);
+				}
+			}
+			Assert.Equal(ResourceBook.Plains + 1, FiresideBiomes.Stories.Length);
+			List<string> split = new List<string>();
+			foreach (string[] stories in FiresideBiomes.Stories)
+			{
+				Assert.Equal(firsts.Count / FiresideBiomes.Stories.Length, stories.Length);
+				split.AddRange(stories);
+			}
+			firsts.Sort(System.StringComparer.Ordinal);
+			split.Sort(System.StringComparer.Ordinal);
+			Assert.Equal(firsts, split);
+		}
+
+		/// <summary>
+		/// Checks that a village tells only its own biome's stories, and one a player started past the Plains every
+		/// biome's
+		/// </summary>
+		[Fact]
+		public void VillagesTellTheirBiomesStories()
+		{
+			List<string> names = new List<string> { "Rolf", "Astrid", "Ulf" };
+			List<bool> pcs = new List<bool> { false, false, false };
+			int all = 0;
+			for (int biome = ResourceBook.Meadows; biome <= ResourceBook.Plains; biome++)
+			{
+				List<FiresideStories.Story> told = FiresideStories.Tellable(new List<string>(), "Eikvik", biome, names, pcs);
+				Assert.Equal(FiresideBiomes.Stories[biome].Length, told.Count);
+				Assert.All(told, (FiresideStories.Story story) => Assert.Contains(story.Lines[0], FiresideBiomes.Stories[biome]));
+				all += told.Count;
+			}
+			Assert.Equal(all, FiresideStories.Tellable(new List<string>(), "Eikvik", ResourceBook.Mistlands, names, pcs).Count);
+			Assert.Contains(Find("Deep in the swamp"), FiresideStories.Tellable(new List<string>(), "Eikvik", ResourceBook.Swamp, names, pcs));
+			Assert.DoesNotContain(Find("Deep in the swamp"), FiresideStories.Tellable(new List<string>(), "Eikvik", ResourceBook.Meadows, names, pcs));
 		}
 
 		/// <summary>
@@ -172,8 +222,8 @@ namespace VikingVillages.Tests
 		{
 			List<string> names = new List<string> { "Rolf", "Astrid", "Ulf" };
 			List<bool> pcs = new List<bool> { false, false, false };
-			List<FiresideStories.Story> elsewhere = FiresideStories.Tellable(new List<string>(), "Eikvik", names, pcs);
-			List<FiresideStories.Story> arendelle = FiresideStories.Tellable(new List<string>(), "arendelle", names, pcs);
+			List<FiresideStories.Story> elsewhere = FiresideStories.Tellable(new List<string>(), "Eikvik", ResourceBook.Mountain, names, pcs);
+			List<FiresideStories.Story> arendelle = FiresideStories.Tellable(new List<string>(), "arendelle", ResourceBook.Mountain, names, pcs);
 			Assert.DoesNotContain(elsewhere, (FiresideStories.Story story) => story.Village != null);
 			Assert.Contains(arendelle, (FiresideStories.Story story) => story.Village == "Arendelle");
 			Assert.Contains(arendelle, (FiresideStories.Story story) => story.Village == null);

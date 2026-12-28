@@ -10,16 +10,15 @@ namespace VikingVillages
 	/// telling one beside it about a player who praised its work that day, or telling a story to those at its fire, which
 	/// they hush for (see Hushed) and say what they made of once it's over (see FiresideStories) - under their health
 	/// bars like their other talk - with one yawning or stretching now and then while it's quiet or a story goes on
-	/// (see QuietMoment). While a city gathers in its taverns, its evening's story is told in one of them instead (see
-	/// InTaverns). Run by whoever runs the village, so the vikings on every client take turns. The lines are in DIALOG.md
-	/// too
+	/// (see QuietMoment). A city's vikings tell no stories, and none of them talk by its fire while it gathers in its
+	/// taverns (see InTaverns). Run by whoever runs the village, so the vikings on every client take turns. The lines are
+	/// in DIALOG.md too
 	/// </summary>
 	internal static class FiresideSpeech
 	{
 		/// <summary>
 		/// On a village's generator, until when a story is told at one of its fires, in network ticks (see NetTime), the
-		/// position of the fire, or of the middle of the tavern it's told in, and the viking telling it, so the vikings of
-		/// every client keep quiet there meanwhile
+		/// position of the fire and the viking telling it, so the vikings of every client keep quiet there meanwhile
 		/// </summary>
 		private static readonly int StoryUntilKey = "kriona.VikingVillages.storyUntil".GetStableHashCode();
 		private static readonly int StoryFireKey = "kriona.VikingVillages.storyFire".GetStableHashCode();
@@ -278,9 +277,15 @@ namespace VikingVillages
 					continue;
 				}
 				ZDOID id = village.Zdo.m_uid;
-				// While a city gathers in its taverns, a player resting at its fire has no one talk there
-				bool inTaverns = InTaverns(village);
-				bool resting = (!inTaverns && restUntil.TryGetValue(id, out float until) && Time.time < until);
+				// While a city gathers in its taverns, no one talks at its fire, even with a player resting there
+				if (InTaverns(village))
+				{
+					restTalk.Remove(id);
+					nextQuietAt.Remove(id);
+					EndTurns(village, true);
+					continue;
+				}
+				bool resting = (restUntil.TryGetValue(id, out float until) && Time.time < until);
 				if (!evening && !resting)
 				{
 					storyHad.Remove(id);
@@ -291,8 +296,7 @@ namespace VikingVillages
 					EndTurns(village, true);
 					continue;
 				}
-				List<VillagePaths.House> taverns = (inTaverns ? Taverns(village) : null);
-				List<Character> gathered = ((taverns != null) ? GatheredIn(village, taverns) : Gathered(village));
+				List<Character> gathered = Gathered(village);
 				// Danger at the fire ends a story, so those there can call it out
 				if (telling.Contains(id) && gathered.Exists(Alerted))
 				{
@@ -302,18 +306,6 @@ namespace VikingVillages
 				if (telling.Contains(id))
 				{
 					QuietMoment(village, gathered);
-					continue;
-				}
-				// In a tavern only the story is told here, over the talks those at its tables have (see
-				// VillageLife.GatherJob), which stop for it
-				if (taverns != null)
-				{
-					// A rest at the fire that's over may not have had its talk, which a story there waits for
-					restTalk.Remove(id);
-					if (!turnGoing)
-					{
-						TryStory(village, gathered, taverns.ConvertAll((VillagePaths.House tavern) => tavern.Center));
-					}
 					continue;
 				}
 				if (turnGoing || gathered.Exists((Character viking) => VikingSpeech.Chattering(viking, out string _)))
@@ -327,7 +319,7 @@ namespace VikingVillages
 					QuietMoment(village, gathered);
 					continue;
 				}
-				if (TryStory(village, gathered, village.GatherFires().FindAll((Fireplace fire) => fire != null).ConvertAll((Fireplace fire) => fire.transform.position)))
+				if (!village.IsCity() && TryStory(village, gathered))
 				{
 					continue;
 				}
@@ -548,19 +540,18 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Has one of the vikings at a village's fire, or in a city's tavern, tell a story to the others there as soon as
-		/// StoryListenersLeast others are with it - once an evening, and once each time a player rests at the fire by day,
-		/// after the talk that starts it - a story the village hasn't heard lately (see FiresideStories.Tellable), told by
-		/// the one it's about in their own words when they're there (see FiresideStories.Tellers), a line at a time, then a
+		/// Has one of the vikings at a village's fire tell a story to the others there as soon as StoryListenersLeast
+		/// others are with it - once an evening, and once each time a player rests at the fire by day, after the talk that
+		/// starts it - a story of the village's biome it hasn't heard lately (see FiresideStories.Tellable), told by the
+		/// one it's about in their own words when they're there (see FiresideStories.Tellers), a line at a time, then a
 		/// comment each from one to three of those listening, and from every namesake who always comments on it, those
 		/// there hushed from its first line until the last comment stops showing, with the next line at the fire said a
 		/// while after that. A PC or NPC Dvergr only listens, and isn't counted
 		/// </summary>
 		/// <param name="village">The village</param>
-		/// <param name="gathered">The vikings gathered at its fires or in its taverns</param>
-		/// <param name="spots">Where its fires, or the middles of its taverns, are</param>
+		/// <param name="gathered">The vikings gathered at its fires</param>
 		/// <returns>True when one starts</returns>
-		private static bool TryStory(Village village, List<Character> gathered, List<Vector3> spots)
+		private static bool TryStory(Village village, List<Character> gathered)
 		{
 			ZDOID id = village.Zdo.m_uid;
 			if (storyHad.Contains(id) || restTalk.Contains(id))
@@ -569,8 +560,13 @@ namespace VikingVillages
 			}
 			List<Character> there = null;
 			Vector3 at = Vector3.zero;
-			foreach (Vector3 spot in spots)
+			foreach (Fireplace fire in village.GatherFires())
 			{
+				if (fire == null)
+				{
+					continue;
+				}
+				Vector3 spot = fire.transform.position;
 				List<Character> near = gathered.FindAll((Character viking) => Utils.DistanceXZ(spot, viking.transform.position) <= GatherReach && !VillageDvergrSpeech.Is(viking));
 				if (near.Count > StoryListenersLeast)
 				{
@@ -591,7 +587,7 @@ namespace VikingVillages
 				lately = new List<string>();
 				toldLately[id] = lately;
 			}
-			List<FiresideStories.Story> tellable = FiresideStories.Tellable(lately, villageName, names, npcs);
+			List<FiresideStories.Story> tellable = FiresideStories.Tellable(lately, villageName, VillageCooking.VillageBiome(village), names, npcs);
 			if (tellable.Count == 0)
 			{
 				return(false);
@@ -824,35 +820,6 @@ namespace VikingVillages
 		internal static bool InTaverns(Village village)
 		{
 			return(village.IsCity() && CitySchedule.GathersInTaverns(CityCelebration.Of(village), EnvMan.instance.GetDayFraction() * 24f));
-		}
-
-		/// <summary>
-		/// Lists a city's taverns
-		/// </summary>
-		/// <param name="village">The city</param>
-		/// <returns>The taverns</returns>
-		private static List<VillagePaths.House> Taverns(Village village)
-		{
-			return(CityHomes.Places(village).FindAll((CityHomes.Place place) => CityDesigns.Is(place.Design, CityDesigns.TavernName)).ConvertAll((CityHomes.Place place) => place.House));
-		}
-
-		/// <summary>
-		/// Lists a city's vikings in its taverns - awake, alive and on the ground floor of one of them
-		/// </summary>
-		/// <param name="village">The city</param>
-		/// <param name="taverns">Its taverns</param>
-		/// <returns>The vikings</returns>
-		private static List<Character> GatheredIn(Village village, List<VillagePaths.House> taverns)
-		{
-			List<Character> gathered = new List<Character>();
-			foreach (Character viking in village.Vikings())
-			{
-				if (viking != null && !viking.IsDead() && !VikingSpeech.Asleep(viking) && taverns.Exists((VillagePaths.House tavern) => CityMusicCrowd.OnFirstFloor(tavern, viking.transform.position)))
-				{
-					gathered.Add(viking);
-				}
-			}
-			return(gathered);
 		}
 
 		/// <summary>

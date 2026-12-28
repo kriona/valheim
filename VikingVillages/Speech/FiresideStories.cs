@@ -9,7 +9,8 @@ namespace VikingVillages
 	/// to the films' Thor and Loki and, in a village named Arendelle, the tales of Frozen - each a few lines it says in
 	/// turn, with the comments those listening say once it's over, and the lines said around one (see
 	/// FiresideSpeech.TryStory). A story about the teller's own adventures, and a comment about fighting, is in
-	/// NPCSpeech.PCOnlyLines by its first line, so NPC vikings never tell or say it
+	/// NPCSpeech.PCOnlyLines by its first line, so NPC vikings never tell or say it. FiresideBiomes has which biome's
+	/// villages tell each
 	/// </summary>
 	/// <remarks>
 	/// Every line here is listed in the mod's DIALOG.md, which changes along with them
@@ -1225,18 +1226,19 @@ namespace VikingVillages
 		};
 
 		/// <summary>
-		/// Lists the stories that could be told at a fire - those of the village, or of every village, that one of the
-		/// vikings there would tell (see Tellers), leaving out those told in the village lately, or every one they would
-		/// tell when they all were
+		/// Lists the stories that could be told at a fire - those only told in the village, and those of its biome (see
+		/// FiresideBiomes.Tells), that one of the vikings there would tell (see Tellers), leaving out those told in the
+		/// village lately, or every one they would tell when they all were
 		/// </summary>
 		/// <param name="lately">The first lines of the stories told in the village lately</param>
 		/// <param name="village">The village's name, or ""</param>
+		/// <param name="biome">The village's biome, by VikingGear's order</param>
 		/// <param name="names">The first names of the vikings at the fire</param>
 		/// <param name="npcs">Whether each of them is an NPC viking</param>
 		/// <returns>The stories</returns>
-		internal static List<Story> Tellable(ICollection<string> lately, string village, IList<string> names, IList<bool> npcs)
+		internal static List<Story> Tellable(ICollection<string> lately, string village, int biome, IList<string> names, IList<bool> npcs)
 		{
-			List<Story> would = new List<Story>(All).FindAll((Story story) => !RemovedLines.All.Has(story.Lines[0]) && (story.Village == null || string.Equals(story.Village, village, StringComparison.OrdinalIgnoreCase)) && Tellers(story, names, npcs).Count > 0);
+			List<Story> would = new List<Story>(All).FindAll((Story story) => !RemovedLines.All.Has(story.Lines[0]) && ((story.Village != null) ? string.Equals(story.Village, village, StringComparison.OrdinalIgnoreCase) : FiresideBiomes.Tells(story.Lines[0], biome)) && Tellers(story, names, npcs).Count > 0);
 			List<Story> fresh = would.FindAll((Story story) => !lately.Contains(story.Lines[0]));
 			return(((fresh.Count > 0) ? fresh : would));
 		}

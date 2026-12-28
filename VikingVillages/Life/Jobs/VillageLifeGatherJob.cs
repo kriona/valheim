@@ -1352,8 +1352,8 @@ namespace VikingVillages
 			/// <summary>
 			/// Talks with another viking gathered in the same tavern - starting a talk now and then while it isn't in one
 			/// (see TavernPartner), each staying on its seat or where it stands and taking turns to speak the way a talk
-			/// does (see TalkJob), until the talk's time is up, either leaves the gathering, a traveler or the Jarl comes
-			/// up to talk with it, or a story starts there (see FiresideSpeech.AtStory)
+			/// does (see TalkJob), until the talk's time is up, either leaves the gathering, or a traveler or the Jarl
+			/// comes up to talk with it
 			/// </summary>
 			private void UpdateTavernTalk()
 			{
@@ -1368,7 +1368,7 @@ namespace VikingVillages
 						return;
 					}
 					nextTalkLook = Time.time + Random.Range(TavernTalkLookMin, TavernTalkLookMax);
-					GatherJob partner = ((Random.value < TavernTalkChance && !FiresideSpeech.AtStory(life.humanoid)) ? TavernPartner() : null);
+					GatherJob partner = ((Random.value < TavernTalkChance) ? TavernPartner() : null);
 					if (partner == null)
 					{
 						return;
@@ -1394,13 +1394,13 @@ namespace VikingVillages
 
 			/// <summary>
 			/// Checks whether the viking's talk in the tavern goes on - its time isn't up, the other is still gathered
-			/// with it in the same talk, and neither a fight, a traveler or the Jarl coming up to talk nor a story has taken it
+			/// with it in the same talk, and neither a fight nor a traveler or the Jarl coming up to talk has taken it
 			/// </summary>
 			/// <returns>True while it goes on</returns>
 			private bool KeepsTavernTalk()
 			{
 				VillageLife other = talk.Other(life);
-				if (talk.Over || Time.time >= talk.Until || other == null || !other.active || life.SeatedTalker() != null || life.ai.m_targetCreature != null || FiresideSpeech.AtStory(life.humanoid))
+				if (talk.Over || Time.time >= talk.Until || other == null || !other.active || life.SeatedTalker() != null || life.ai.m_targetCreature != null)
 				{
 					return(false);
 				}
