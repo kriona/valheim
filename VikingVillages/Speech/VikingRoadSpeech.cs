@@ -335,6 +335,25 @@ namespace VikingVillages
 		};
 
 		/// <summary>
+		/// What a viking in a harbor's water shouts when it can't reach a way out, and what the one who takes a boat out to
+		/// it calls back, by its name
+		/// </summary>
+		internal static readonly string[] StrandedLines =
+		{
+			"Help! I can't get out of the water!",
+			"Someone bring a boat! I can't climb up!",
+			"Down here! I'm in the water!",
+			"Help! There's no way up from here!"
+		};
+		internal static readonly string[] FetchLines =
+		{
+			"Hold on, {0}! I'm bringing a boat!",
+			"Stay afloat, {0}! I'm coming!",
+			"{0}'s in the water! I'll take the boat!",
+			"I see you, {0}! Don't go anywhere!"
+		};
+
+		/// <summary>
 		/// What a viking says as its boat goes down under it at sea
 		/// </summary>
 		internal static readonly string[] WreckedLines =
@@ -701,6 +720,25 @@ namespace VikingVillages
 		public static string TreadWater()
 		{
 			return(VikingSpeech.Pick(TreadWaterLines, ""));
+		}
+
+		/// <summary>
+		/// Picks what a viking in a harbor's water shouts when it can't reach a way out
+		/// </summary>
+		/// <returns>The line</returns>
+		public static string Stranded()
+		{
+			return(VikingSpeech.Pick(StrandedLines, ""));
+		}
+
+		/// <summary>
+		/// Picks what a viking taking a boat out to one in a harbor's water calls to it
+		/// </summary>
+		/// <param name="name">The name of the one in the water</param>
+		/// <returns>The line</returns>
+		public static string Fetch(string name)
+		{
+			return(string.Format(VikingSpeech.Pick(FetchLines, ""), name));
 		}
 
 		/// <summary>

@@ -2299,6 +2299,7 @@ namespace VikingVillages
 		{
 			LogUnloaded();
 			All.Remove(this);
+			offDecks.Remove(humanoid);
 			StopJobFor("unloading");
 			ReleaseWork();
 			if (openChest != null)
@@ -2532,7 +2533,7 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Runs before the viking's AI on its owner - keeps a rider of a Flight of the Valkyries in its valkyrie's saddle
-		/// (see UpdateValkyrieRider), has one leaving a disbanded village say goodbye and run off (see
+		/// (see UpdateValkyrieRider), gets one out of a harbor's water or has it fetch another by boat (see UpdateHarbor), has one leaving a disbanded village say goodbye and run off (see
 		/// UpdateLeaving), keeps a traveler riding its animal in the saddle (see UpdateRiding), sends a viking after an enemy holding back
 		/// its village's or city's quests, or keeping its city's Farmers in (see UpdateClearWay), and has it eat what it carries through a raid (see UpdateRaidEating), stops what it's doing when a fight starts, keeps it from chasing far
 		/// out of the village or into the water (see UpdateSwimAshore), brings it back when it has strayed, has the night watch raise the alarm, uses a forsaken
@@ -2561,6 +2562,11 @@ namespace VikingVillages
 			if (IsValkyrieRider())
 			{
 				return(UpdateValkyrieRider(dt));
+			}
+			// In a harbor's water, or fetching someone out of it, that comes before the rest of its life
+			if (UpdateHarbor(dt))
+			{
+				return(true);
 			}
 			// A stand-in for a viking out trading only walks in, trades and walks off again (see QuestVisits)
 			if (nview != null && nview.IsValid() && QuestVisits.Is(nview.GetZDO()))

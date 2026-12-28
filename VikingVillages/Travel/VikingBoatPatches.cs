@@ -74,14 +74,16 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Counts the players on board the ship being moved - at least one for a vikings' boat under way
+		/// Counts the players on board the ship being moved - at least one for a vikings' boat under way, or a harbor's boat
+		/// out for someone in the water (see HarborBoat)
 		/// </summary>
 		/// <param name="players">The players on board</param>
 		/// <returns>How many the ship counts</returns>
 		public static int Riders(List<Player> players)
 		{
 			VikingBoat boat = VikingBoat.Of(moving);
-			return((boat != null && boat.Sails()) ? Mathf.Max(1, players.Count) : players.Count);
+			bool sails = ((boat != null) ? boat.Sails() : (CalmWater.Any && HarborBoat.Working(moving)));
+			return(sails ? Mathf.Max(1, players.Count) : players.Count);
 		}
 	}
 

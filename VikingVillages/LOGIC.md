@@ -781,9 +781,13 @@ How PC Vikings see, fight, get around and look after themselves. What they do wi
 - A PC Viking who sees a greydwarf nest, body pile or other spawner of monsters near home, day or night, is alerted and takes it out, fighting what it sends at them. They leave alone one that spawns animals or the Bog Witch's Kvastur, and NPC Vikings leave them all alone (see [Take Out a Spawner](JOBS.md#take-out-a-spawner) in JOBS.md)
 - Their paths keep clear of sharp stakes, Dvergr sharp stakes and Ashwood stakewalls - three quarters of a meter clear of the ground their spikes hit - while monsters still walk into them. A Viking pushed in among them can still walk out (see [Hazards](CITIES.md#hazards) in CITIES.md)
 - They never go into a city's moat (see [How a City Is Built](#how-a-city-is-built))
-- An invisible barrier keeps the Vikings, the Dvergr and a traveler's animals from walking, falling or being knocked off a harbor's decks and bridges into the water. Players and monsters pass through it
+- An invisible barrier keeps the Vikings, the Dvergr and a traveler's animals from walking or falling off a harbor's decks and bridges into the water. Players and monsters pass through it, and a hit can knock a Viking off
   - Vikings still board boats from the decks and jump back onto them, and everyone can wade at the shore, up to 1.2 meters deep
-  - Anyone who ends up in the water anyway, like when the deck under them breaks, is lifted onto the nearest deck or shore within 40 meters
+  - A Viking in the water swims to the nearest tall ladder, stairs, shore or boat within 60 meters that their stamina gets them to
+  - One who can't reach any treads water, which takes no stamina, and shouts for help every 20 seconds. A Viking who's awake and in no danger, within 80 meters of a moored boat, takes it out to them, brings them aboard and sails it back to its berth. They never take a player's boat
+  - They get off a boat up a tall ladder in reach of it, and otherwise are put on the deck beside it
+  - One no boat gets to in 3 minutes, or 6 with a boat on its way, is lifted onto the nearest deck or shore within 40 meters. A traveler's animals and the game's own Dvergr are lifted there at once
+  - The log has a warning starting "Harbor:" whenever a Viking can't reach a tall ladder, stairs or shore without drowning, with where they were, the deck they came off and the nearest way out
   - PC and NPC Vikings plan their ways over the decks and bridges, never by swimming or jumping between them
   - A Viking who dies within a meter of a deck's edge drops their things farther in
 - With Zombie Apocalypse, they keep clear of poison clouds and of the corpses that might leave one (see [The Dead](#the-dead))

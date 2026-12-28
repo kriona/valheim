@@ -2154,12 +2154,13 @@ namespace VikingVillages
 		/// <summary>
 		/// Describes the viking's crossing for the debug hover text and the test run's snapshot
 		/// </summary>
-		/// <returns>The description, or "" when it isn't crossing the sea</returns>
+		/// <returns>The description, what it does about a harbor's water (see DescribeHarbor) when it isn't crossing the sea,
+		/// or ""</returns>
 		private string DescribeCrossing()
 		{
 			if (crossing == Crossing.None)
 			{
-				return("");
+				return(DescribeHarbor());
 			}
 			string line = "Crossing: " + crossing.ToString().ToLowerInvariant() + " for " + (Time.time - crossingSince).ToString("F0") + "s";
 			if (myBoat != null)

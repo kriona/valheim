@@ -2322,15 +2322,28 @@ namespace VikingVillages
 		private void Glide(float dt, Vector3 velocity, float turn)
 		{
 			Hold();
-			Rigidbody body = Ship.m_body;
-			if (body == null)
-			{
-				return;
-			}
 			float ahead = Vector3.Dot(velocity, transform.forward);
 			if (Mathf.Abs(ahead) > BoatRules.DockBackSpeed / 2f)
 			{
 				Ship.m_speed = ((ahead > 0f) ? Ship.Speed.Slow : Ship.Speed.Back);
+			}
+			Push(Ship, dt, velocity, turn);
+		}
+
+		/// <summary>
+		/// Brings a ship's own speed and turning toward those given, a little at a time, leaving how it rises, falls and
+		/// rolls on the waves alone
+		/// </summary>
+		/// <param name="ship">The ship, owned by this client</param>
+		/// <param name="dt">Seconds since the last update</param>
+		/// <param name="velocity">How fast it goes and which way, flat, in meters a second</param>
+		/// <param name="turn">How fast it turns, in degrees a second, to the right above 0</param>
+		internal static void Push(Ship ship, float dt, Vector3 velocity, float turn)
+		{
+			Rigidbody body = ship.m_body;
+			if (body == null)
+			{
+				return;
 			}
 			Vector3 now = body.linearVelocity;
 			Vector3 flat = Vector3.MoveTowards(new Vector3(now.x, 0f, now.z), velocity, BrakeRate * dt);

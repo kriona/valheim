@@ -27,7 +27,9 @@ namespace VikingVillages
 		Alarm,
 		ToArms,
 		Flee,
-		Cornered
+		Cornered,
+		Stranded,
+		Fetch
 	}
 
 	/// <summary>
@@ -64,7 +66,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// What they say at each moment - "{0}" being the player's name in First to Swimming, the Dvergr's own in
-		/// Introduce, the name a player gives them in Named and Refused, and the enemy in Spotted and Alarm
+		/// Introduce, the name a player gives them in Named and Refused, the enemy in Spotted and Alarm, and
+		/// the name of the one in the water in Fetch
 		/// </summary>
 		internal static readonly Dictionary<DvergrMoment, Lines> Moments = new Dictionary<DvergrMoment, Lines>
 		{
@@ -219,6 +222,20 @@ namespace VikingVillages
 				{
 					Mist = new[] { "Hands off!", "Get back! I'm warning you!", "I bite, you know!" },
 					Ash = new[] { "You picked the wrong Redbeard!", "Back! I've faced worse than you!", "Fine! Let's roll the dice!" }
+				}
+			},
+			{
+				DvergrMoment.Stranded, new Lines
+				{
+					Mist = new[] { "Help! Who built this without a ladder?", "Get me out! I sink like marble!", "A boat! Someone fetch a boat!" },
+					Ash = new[] { "Help! Ten coins for a boat! Twenty!", "I explored too far! Bring a boat!", "Down here! The water's winning!" }
+				}
+			},
+			{
+				DvergrMoment.Fetch, new Lines
+				{
+					Mist = new[] { "Hold still, {0}. I'm getting a boat.", "Yes, yes, {0}, I heard you. I'm coming.", "{0}'s in the water. Of course it falls to me." },
+					Ash = new[] { "Keep floating, {0}! I'll bet I'm there in no time!", "{0}! A rescue! I've always wanted one of those!", "Hold on, {0}! The boat's on its way!" }
 				}
 			}
 		};

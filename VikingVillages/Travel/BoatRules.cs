@@ -655,7 +655,7 @@ namespace VikingVillages
 		/// </summary>
 		private const float DockTurnReach = 4f;
 		private const float DockLineReach = 1f;
-		private const float DockLineAngle = 8f;
+		internal const float DockLineAngle = 8f;
 		internal const float DockedReach = 0.5f;
 		private const float DockLaneReach = 3f;
 
@@ -788,6 +788,39 @@ namespace VikingVillages
 				return(Ship.Speed.Stop);
 			}
 			return((distance <= RescueSlow) ? Ship.Speed.Slow : Ship.Speed.Half);
+		}
+
+		/// <summary>
+		/// How fast a boat goes through a harbor to someone in the water, in meters a second, slow enough that bumping a
+		/// deck hurts neither, how fast it turns at most, in degrees a second, and how near a point it counts as there, in
+		/// meters
+		/// </summary>
+		internal const float HarborSpeed = 3.5f;
+		internal const float HarborTurnMost = 30f;
+		internal const float HarborReach = 0.6f;
+
+		/// <summary>
+		/// Works out how a boat moves toward a point in a harbor, keeping to the line there - slowing as it nears it, and
+		/// turning before it goes
+		/// </summary>
+		/// <param name="at">Where the boat's middle is</param>
+		/// <param name="forward">Which way it faces</param>
+		/// <param name="to">The point</param>
+		/// <param name="facing">Which way it faces as it goes there sideways, or zero to turn toward the point and sail</param>
+		/// <param name="velocity">Set to how fast it moves and which way, flat, in meters a second</param>
+		/// <param name="turn">Set to how fast it turns, in degrees a second, to the right above 0</param>
+		/// <returns>True once it's there, facing the way it's meant to</returns>
+		internal static bool HarborStep(Vector3 at, Vector3 forward, Vector3 to, Vector3 facing, out Vector3 velocity, out float turn)
+		{
+			Vector3 way = Flat(to - at);
+			bool sideways = (facing != Vector3.zero);
+			Vector3 toward = (sideways ? Flat(facing) : way);
+			bool there = (way.magnitude <= HarborReach);
+			float off = ((there && !sideways) ? 0f : Vector3.SignedAngle(Flat(forward), toward, Vector3.up));
+			turn = Mathf.Clamp(off, -HarborTurnMost, HarborTurnMost);
+			float speed = Mathf.Min(way.magnitude, (sideways ? DockBackSpeed : HarborSpeed * Mathf.Max(0f, Mathf.Cos(off * Mathf.Deg2Rad))));
+			velocity = way.normalized * speed;
+			return(there && Mathf.Abs(off) <= DockLineAngle);
 		}
 
 		/// <summary>

@@ -26,7 +26,8 @@ namespace VikingVillages.Tests
 			{ DvergrMoment.Named, 1 },
 			{ DvergrMoment.Refused, 1 },
 			{ DvergrMoment.Spotted, 1 },
-			{ DvergrMoment.Alarm, 1 }
+			{ DvergrMoment.Alarm, 1 },
+			{ DvergrMoment.Fetch, 1 }
 		};
 
 		/// <summary>
@@ -106,7 +107,7 @@ namespace VikingVillages.Tests
 		[Fact]
 		public void IntroductionsAndNamesSayTheName()
 		{
-			foreach (DvergrMoment moment in new[] { DvergrMoment.Introduce, DvergrMoment.Named, DvergrMoment.Refused, DvergrMoment.Spotted, DvergrMoment.Alarm })
+			foreach (DvergrMoment moment in new[] { DvergrMoment.Introduce, DvergrMoment.Named, DvergrMoment.Refused, DvergrMoment.Spotted, DvergrMoment.Alarm, DvergrMoment.Fetch })
 			{
 				Assert.All(VillageDvergrSpeech.For(moment, false), (string line) => Assert.Contains("{0}", line));
 				Assert.All(VillageDvergrSpeech.For(moment, true), (string line) => Assert.Contains("{0}", line));

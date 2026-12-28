@@ -7,8 +7,9 @@ namespace VikingVillages
 {
 	/// <summary>
 	/// The invisible barrier at the edges of a harbor's decks and bridges - the Vikings, the Dvergr and the traveler's
-	/// animals can't walk, fall or be knocked off into the water, while players and monsters pass, and one who ends up
-	/// in the water anyway is lifted onto the nearest deck (see HarborEdgePatches)
+	/// animals can't walk or fall off into the water, while players and monsters pass (see HarborEdgePatches). A hit can
+	/// knock a PC or NPC Viking off, who then gets out of the water by themselves or is fetched by boat (see
+	/// VillageLife.UpdateHarbor), and anyone else in the water is lifted onto the nearest deck
 	/// </summary>
 	/// <remarks>
 	/// A harbor is where the water is kept calm (see CalmWater). The barrier follows whatever stands there: each creature
@@ -121,14 +122,22 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// The last spot a creature had a deck under it, whether it has one since it was last on a boat, and when a deck
-		/// is next looked for to lift it onto, in Time.time seconds
+		/// How long after a hit a Viking it pushes over an edge isn't put back, in seconds
+		/// </summary>
+		private const float KnockTime = 1f;
+
+		/// <summary>
+		/// The last spot a creature had something under it, whether that was a deck, whether it has had a deck under it
+		/// since it was last on a boat or in the water, when a deck is next looked for to lift it onto, and until when a hit
+		/// can knock it off, in Time.time seconds
 		/// </summary>
 		private class Stand
 		{
 			public Vector3 Spot;
+			public bool OnDeck;
 			public bool Known;
 			public float NextLook;
+			public float KnockedUntil;
 		}
 
 		/// <summary>
@@ -170,11 +179,48 @@ namespace VikingVillages
 		/// <returns>What it does with it</returns>
 		internal static Keeping KeepingOf(Character character)
 		{
-			if (!CityMoat.KeepsOut(character) || character.IsDead() || character.IsAttached())
+			if (!CityMoat.KeepsOut(character) || character.IsDead() || character.IsAttached() || VillageLife.OffDecks(character))
 			{
 				return(Keeping.Free);
 			}
 			return(KeepingOf(VikingBoat.BoardOf(character.m_nview.GetZDO())));
+		}
+
+		/// <summary>
+		/// Notes that a hit pushes a creature, so it can knock it off a deck (see KnockTime)
+		/// </summary>
+		/// <param name="character">The creature</param>
+		internal static void NoteHit(Character character)
+		{
+			if (stands.TryGetValue(character, out Stand stand))
+			{
+				stand.KnockedUntil = Time.time + KnockTime;
+			}
+		}
+
+		/// <summary>
+		/// Finds the last spot on a deck a creature stood at
+		/// </summary>
+		/// <param name="character">The creature</param>
+		/// <param name="spot">Set to the spot</param>
+		/// <returns>False when it hasn't stood on one, or it stood on something else since</returns>
+		internal static bool LastDeck(Character character, out Vector3 spot)
+		{
+			bool found = (stands.TryGetValue(character, out Stand stand) && stand.OnDeck);
+			spot = (found ? stand.Spot : Vector3.zero);
+			return(found);
+		}
+
+		/// <summary>
+		/// Finds the spot on a deck or the shore nearest a point that a Viking can stand on
+		/// </summary>
+		/// <param name="from">The point</param>
+		/// <param name="farthest">How far off it can be, in meters</param>
+		/// <param name="spot">Set to the spot</param>
+		/// <returns>False when there's none</returns>
+		internal static bool DeckBy(Vector3 from, float farthest, out Vector3 spot)
+		{
+			return(NearestDeck(from, LiftClear, out spot, farthest));
 		}
 
 		/// <summary>
@@ -206,12 +252,18 @@ namespace VikingVillages
 			Footing footing = Under(position, SpotRadius, out float height);
 			if (footing != Footing.None)
 			{
-				stand.Known = (footing == Footing.Deck);
+				stand.OnDeck = (footing == Footing.Deck);
+				stand.Known = stand.OnDeck;
 				stand.Spot = new Vector3(position.x, height, position.z);
 				return(false);
 			}
 			float water = ZoneSystem.instance.m_waterLevel;
 			bool above = (Under(position, HeldRadius, out height) != Footing.None);
+			if (!above && stand.Known && Time.time < stand.KnockedUntil && VillageLife.GetsOutOfWater(character))
+			{
+				// Knocked over the edge, it falls rather than being put back
+				stand.Known = false;
+			}
 			if (keeping == Keeping.Held && stand.Known && Utils.DistanceXZ(stand.Spot, position) <= SlipMost && Under(stand.Spot, SpotRadius, out height) == Footing.Deck)
 			{
 				if (above && position.y >= stand.Spot.y - SinkMost)
@@ -228,6 +280,10 @@ namespace VikingVillages
 				return(false);
 			}
 			if (position.y >= water || Time.time < stand.NextLook)
+			{
+				return(false);
+			}
+			if (keeping == Keeping.Held && VillageLife.GetsOutOfWater(character))
 			{
 				return(false);
 			}
@@ -375,11 +431,12 @@ namespace VikingVillages
 		/// <param name="from">The point</param>
 		/// <param name="clear">How far in from the edges the spot has to be, in meters</param>
 		/// <param name="spot">Set to the spot</param>
-		/// <returns>False when there's none within DeckFarthest</returns>
-		private static bool NearestDeck(Vector3 from, float clear, out Vector3 spot)
+		/// <param name="farthest">How far off it can be, in meters</param>
+		/// <returns>False when there's none that near</returns>
+		private static bool NearestDeck(Vector3 from, float clear, out Vector3 spot, float farthest = DeckFarthest)
 		{
 			float water = ZoneSystem.instance.m_waterLevel;
-			foreach (Vector2 offset in Around(DeckFarthest))
+			foreach (Vector2 offset in Around(farthest))
 			{
 				Vector3 above = new Vector3(from.x + offset.x, water + DeckHighest, from.z + offset.y);
 				if (Under(new Vector3(above.x, water + DeckHighest - LookAbove, above.z), SpotRadius, out float _) != Footing.Deck)

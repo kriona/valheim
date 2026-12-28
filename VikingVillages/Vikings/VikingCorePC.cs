@@ -480,7 +480,7 @@ namespace Kriona.Vikings
 		/// <summary>
 		/// Gets the navmesh areas the PC viking's paths leave out - always the lava, the boiling sea (see
 		/// DangerousGround), a city's moat (see CityMoat) and a harbor's deep water unless it's boarding or getting off a
-		/// boat there (see HarborEdge), the ground stakes hit (see StakeSafety) and the ground in a
+		/// boat there or swimming out of it (see HarborEdge), the ground stakes hit (see StakeSafety) and the ground in a
 		/// fire's flames (see NavmeshRoofs.FireArea) unless it stands in one of those two already, so it can walk out,
 		/// and roofs while it keeps off them (see AvoidsRoofs)
 		/// </summary>
