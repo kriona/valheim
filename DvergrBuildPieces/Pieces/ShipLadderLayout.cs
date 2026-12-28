@@ -32,6 +32,16 @@ namespace DvergrBuildPieces
 		private static readonly float[] Sides = { 0f, 0.6f, -0.6f, 1.2f, -1.2f };
 
 		/// <summary>
+		/// How far another ladder can be to the side of one and in front of or behind it and still carry it on, how far
+		/// apart their ends can be, and how much higher it has to reach, in meters - enough for ladders joined at either
+		/// face's snap points
+		/// </summary>
+		private const float ChainAside = 0.2f;
+		private const float ChainThrough = 0.25f;
+		private const float ChainGap = 0.25f;
+		private const float ChainRise = 0.5f;
+
+		/// <summary>
 		/// A board of the ladder
 		/// </summary>
 		internal struct Board
@@ -84,6 +94,16 @@ namespace DvergrBuildPieces
 					normals.Add(facing);
 				}
 			}
+		}
+
+		/// <summary>
+		/// Checks whether another ladder carries this one on upward - right above it, or overlapping it and reaching higher
+		/// </summary>
+		/// <param name="offset">Where the other's middle is from this one's, x across it, y up it and z through it</param>
+		/// <returns>True when it does</returns>
+		internal static bool CarriesOn(Vector3 offset)
+		{
+			return(Mathf.Abs(offset.x) <= ChainAside && Mathf.Abs(offset.z) <= ChainThrough && offset.y >= ChainRise && offset.y <= HalfHeight * 2f + ChainGap);
 		}
 
 		/// <summary>

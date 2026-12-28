@@ -76,6 +76,30 @@ namespace DvergrBuildPieces.Tests
 		}
 
 		/// <summary>
+		/// Checks that a ladder is carried on by one right above it, joined at either face or overlapping it, and not by
+		/// itself, one below, one beside it or one with a gap between them
+		/// </summary>
+		/// <param name="x">Where the other is across the ladder</param>
+		/// <param name="y">How much higher it is</param>
+		/// <param name="z">Where it is through the ladder</param>
+		/// <param name="carries">Whether it carries the ladder on</param>
+		[Theory]
+		[InlineData(0f, 4f, 0f, true)]
+		[InlineData(0f, 4f, 0.17f, true)]
+		[InlineData(0f, 4f, -0.17f, true)]
+		[InlineData(0.1f, 4.1f, 0f, true)]
+		[InlineData(0f, 2f, 0.17f, true)]
+		[InlineData(0f, 0f, 0f, false)]
+		[InlineData(0f, -4f, 0f, false)]
+		[InlineData(0.72f, 4f, 0f, false)]
+		[InlineData(0f, 4f, 1f, false)]
+		[InlineData(0f, 5f, 0f, false)]
+		public void LaddersCarryEachOtherOn(float x, float y, float z, bool carries)
+		{
+			Assert.Equal(carries, ShipLadderLayout.CarriesOn(new Vector3(x, y, z)));
+		}
+
+		/// <summary>
 		/// Checks that there's one ship ladder in each wood, each keeping the skin worlds hold it by
 		/// </summary>
 		[Fact]

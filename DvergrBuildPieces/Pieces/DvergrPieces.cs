@@ -165,7 +165,7 @@ namespace DvergrBuildPieces
 			new Kind { Source = "piece_dvergr_spiralstair", PrefabName = "DvergrWoodSpiralStairsBaseLeft", DisplayName = "Dvergr Wood Spiral Staircase Base Left", Group = "spiral", Weathered = true, SpiralBase = 1, Skin = 70 },
 			new Kind { Source = "piece_dvergr_spiralstair_right", PrefabName = "DvergrWoodSpiralStairsBaseRight", DisplayName = "Dvergr Wood Spiral Staircase Base Right", Group = "spiral", Weathered = true, SpiralBase = -1, MirroredIcon = true, Skin = 72 },
 			new Kind { Source = "wood_stepladder", PrefabName = "DvergrWoodLadder", DisplayName = "Dvergr Wood Ladder", Group = "ladder" },
-			new Kind { Source = "wood_pole2", PrefabName = "DvergrWoodShipLadder", DisplayName = "Dvergr Wood Ship Ladder", Group = "ladder", ShipLadder = true, Skin = 80 },
+			new Kind { Source = "wood_pole2", PrefabName = "DvergrWoodShipLadder", DisplayName = "Dvergr Wood Tall Ladder", Group = "ladder", ShipLadder = true, Skin = 80 },
 			new Kind { Source = "wood_door", PrefabName = "DvergrWoodDoor", DisplayName = "Dvergr Wood Door", Group = "door" },
 			new Kind { Source = "wood_gate", PrefabName = "DvergrWoodGate", DisplayName = "Dvergr Wood Gate", Group = "gate", Bands = true, ExtraCost = Pay("Copper", 1), Health = 1000f, Support = WearNTear.MaterialType.HardWood },
 			new Kind { Source = HexagonalGate.PrefabName, PrefabName = "DvergrWoodHexagonalGate", DisplayName = "Dvergr Wood Hexagonal Gate", Group = "gate", Hexagonal = true, TownPiece = HexagonalGate.PrefabName },
