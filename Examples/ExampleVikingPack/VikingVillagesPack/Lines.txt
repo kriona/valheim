@@ -1,0 +1,20 @@
+# What Vikings say. Each heading is a moment, or Talk, and who says it comes after a colon
+
+[GreetDay]
+Good to see you, {player}. There's bread by the fire.
+{player}! {village} is glad to have you.
+
+[ChatNight: Everyone]
+You should be asleep, {player}. So should I.
+
+[Flee: NPC, Dvergr]
+I left something indoors!
+
+# Each talk has a blank line after it, and the two Vikings take turns saying its lines
+[Talk]
+Cold morning, {name}.
+Then stand closer to the fire.
+
+Did you move my stool, {name}?
+It's where you left it.
+It has three legs. It can't have gone far.

@@ -1,0 +1,9 @@
+# Names new Vikings can be given, a line each or with commas between them
+
+[Female]
+Maud, Edith
+Jane
+
+[Male]
+Edric, Godwin
+Wystan

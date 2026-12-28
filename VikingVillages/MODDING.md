@@ -24,13 +24,15 @@ BepInEx\plugins\MyPack\VikingVillagesPack\
 		Meadows\Houses\My_House_A_1.blueprint
 ```
 
-Each part is optional.
+Each part is optional. [ExampleVikingPack](../Examples/ExampleVikingPack) has names, lines and talks to copy.
 
 Every pack installed is added as the game starts. `BepInEx\LogOutput.log` lists the packs found and anything in them that couldn't be used.
 
 To share a pack on Thunderstore, put the `VikingVillagesPack` folder in a folder called `plugins` in your zip, and add `Kriona-VikingVillages` to the dependencies in your `manifest.json`.
 
 ## Plugins
+
+[ExampleVikings](../Examples/ExampleVikings) is a complete mod that uses most of this. Copy its folder to start your own.
 
 1. Reference `VikingVillages.dll` in your project. `VikingVillages.xml` beside it shows the docs in your editor
 2. Add the dependency to your plugin, so Viking Villages loads first:
@@ -158,8 +160,6 @@ VikingApi.AddTalk(VikingSpeakers.PC | VikingSpeakers.NPC, "Is it soup again, {na
 | `Flee` | They run from danger or a raid. Only NPC Vikings and Dvergr | |
 | `Cornered` | They're caught and fight back. Only NPC Vikings and Dvergr | |
 
-## Finding Vikings and Villages
-
 ## Village Events
 
 A plugin can add an event that villages have on some days, like the [usual ones](EVENTS.md):
@@ -199,6 +199,8 @@ private static bool GiveGift(VikingVillage village)
 - If your code throws, the event is left out until the game restarts
 
 Start yours in the village you're in with `vv_event mymod.gift`.
+
+## Finding Vikings and Villages
 
 | Call | What it tells you |
 |---|---|
@@ -242,6 +244,6 @@ VikingApi.MetPlayer += (Character viking, Player player) => Logger.LogInfo(Vikin
 
 ## Multiplayer
 
+- **Events** - the server and every player need the same ones, or they can't join. They're told which are missing
 - **Names, lines and talks** - each Viking uses those of the player nearby whose game runs them, and everyone sees the result. Players without your mod can still join
 - **Blueprints** - only the game that builds a village uses them, which is the first to come near it, so give every player and the server the same ones. Everyone sees the village, whoever has them. A blueprint with pieces from another mod needs that mod on the server and in every player's game
-- **Events** - the server and every player need the same ones, or they can't join. They're told which are missing

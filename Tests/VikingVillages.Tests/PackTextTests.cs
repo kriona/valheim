@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.IO;
 
 namespace VikingVillages.Tests
 {
@@ -83,6 +84,25 @@ namespace VikingVillages.Tests
 			Assert.Equal(new[] { "Alice", "Jane", "Maud" }, names.With(true).GetRange(VikingNames.FemaleNames.Length, 3));
 			Assert.Contains("Oswin", names.With(false));
 			Assert.Equal(2, problems.Count);
+		}
+
+		/// <summary>
+		/// Checks everything in the example pack for other modders to copy can be used
+		/// </summary>
+		[Fact]
+		public void TheExamplePackIsRight()
+		{
+			string pack = Path.Combine(VillageBlueprintsTests.RepositoryFolder(), "Examples", "ExampleVikingPack", ContentPacks.FolderName);
+			AddedNames names = new AddedNames();
+			List<string> problems = new List<string>();
+			foreach (PackText.Section section in PackText.Read(File.ReadAllLines(Path.Combine(pack, ContentPacks.NamesFile))))
+			{
+				ContentPacks.AddNames(section, names, problems);
+			}
+			Assert.Empty(problems);
+			AddedLines lines = new AddedLines();
+			Assert.Empty(AddLines(lines, File.ReadAllLines(Path.Combine(pack, ContentPacks.LinesFile))));
+			Assert.Equal(2, lines.Talks(VikingSpeakers.PC, VikingSpeakers.NPC, true).Count);
 		}
 	}
 }

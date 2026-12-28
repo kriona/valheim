@@ -1,0 +1,47 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+	<PropertyGroup>
+		<TargetFramework>netstandard2.1</TargetFramework>
+		<LangVersion>latest</LangVersion>
+		<!-- Change these to where the game and Viking Villages are installed. A mod manager keeps its plugins in its profile's
+		folder -->
+		<ValheimPath Condition="'$(ValheimPath)' == ''">C:\Program Files (x86)\Steam\steamapps\common\Valheim</ValheimPath>
+		<VikingVillagesPath Condition="'$(VikingVillagesPath)' == ''">$(ValheimPath)\BepInEx\plugins\VikingVillages</VikingVillagesPath>
+		<!-- The game's DLLs reference newer System.* versions than netstandard2.1 has, which Unity resolves in the game -->
+		<MSBuildWarningsAsMessages>MSB3277</MSBuildWarningsAsMessages>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<Reference Include="BepInEx">
+			<HintPath>$(ValheimPath)\BepInEx\core\BepInEx.dll</HintPath>
+			<Private>false</Private>
+		</Reference>
+		<Reference Include="assembly_valheim">
+			<HintPath>$(ValheimPath)\valheim_Data\Managed\assembly_valheim.dll</HintPath>
+			<Private>false</Private>
+		</Reference>
+		<Reference Include="UnityEngine">
+			<HintPath>$(ValheimPath)\valheim_Data\Managed\UnityEngine.dll</HintPath>
+			<Private>false</Private>
+		</Reference>
+		<Reference Include="UnityEngine.CoreModule">
+			<HintPath>$(ValheimPath)\valheim_Data\Managed\UnityEngine.CoreModule.dll</HintPath>
+			<Private>false</Private>
+		</Reference>
+	</ItemGroup>
+
+	<!-- Built from its source in Viking Villages' repository, and against the installed mod anywhere else -->
+	<PropertyGroup>
+		<VikingVillagesProject>..\..\VikingVillages\VikingVillages.csproj</VikingVillagesProject>
+	</PropertyGroup>
+	<ItemGroup Condition="Exists('$(VikingVillagesProject)')">
+		<ProjectReference Include="$(VikingVillagesProject)" Private="false" />
+	</ItemGroup>
+	<ItemGroup Condition="!Exists('$(VikingVillagesProject)')">
+		<Reference Include="VikingVillages">
+			<HintPath>$(VikingVillagesPath)\VikingVillages.dll</HintPath>
+			<Private>false</Private>
+		</Reference>
+	</ItemGroup>
+
+</Project>
