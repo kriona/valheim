@@ -11,7 +11,8 @@ namespace VikingVillages
 		/// <summary>
 		/// How far a viking has got with getting ready for a quest - whether it has started packing, has what it's to
 		/// spend there, the tool it takes and any food at all (each noted for one that needs none too, like a PC or NPC
-		/// Dvergr its food), needs nothing more from the chests, and stands at the spot they leave from
+		/// Dvergr its food), needs nothing more from the chests, and stands at the spot they leave from or is on board its
+		/// boat
 		/// </summary>
 		[System.Flags]
 		internal enum PackState

@@ -166,8 +166,7 @@ namespace VikingVillages
 		public long StartedAt;
 
 		/// <summary>
-		/// When its vikings were let go to leave together, in ZNet time ticks, or 0 while they wait for each other - for one
-		/// that sails from its village, when it set out
+		/// When its vikings were let go to leave together, in ZNet time ticks, or 0 while they wait for each other
 		/// </summary>
 		public long GoAt;
 

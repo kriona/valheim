@@ -148,6 +148,12 @@ namespace VikingVillages
 		private const float QuestGrace = QuestRules.LeaveTimeout;
 
 		/// <summary>
+		/// Seconds after the first of a quest's vikings has left that its trip is planned without the rest, who leave
+		/// together
+		/// </summary>
+		private const float PlanWait = 5f;
+
+		/// <summary>
 		/// Seconds a client holds a group handed to it for a village it no longer runs before handing it back
 		/// </summary>
 		private const float HoldTime = 30f;
@@ -665,6 +671,7 @@ namespace VikingVillages
 				Load();
 			}
 			TakeBackLeft();
+			UpdatePlans();
 			TravelPlanner.Update();
 			UpdateSweep();
 			QuestVisits.Update(queue);
@@ -759,12 +766,17 @@ namespace VikingVillages
 			}
 			record.SetOwner(ZDOMan.GetSessionID());
 			queue = TravelEntry.DecodeAll(record.GetByteArray(QueueKey));
-			// A group whose search for another village was cut short by the world closing looks again
+			// A group whose search for another village was cut short by the world closing looks again, and one out on a
+			// quest whose trip wasn't planned by then has it planned now
 			foreach (TravelEntry entry in queue)
 			{
 				if (entry.Due == long.MaxValue)
 				{
 					entry.Due = NetTime.Now();
+				}
+				if (entry.NeedsPlan(NetTime.Now()))
+				{
+					entry.PlanBy = Time.time + PlanWait;
 				}
 			}
 			if (queue.Count > 0)
@@ -1697,7 +1709,7 @@ namespace VikingVillages
 		/// left before it, so they come back together
 		/// </summary>
 		/// <param name="entry">The group</param>
-		/// <param name="settingOut">Whether it's just setting out, so a quest's trip is planned (see PlanQuest), rather
+		/// <param name="settingOut">Whether it's just setting out, so a quest's trip is planned (see UpdatePlans), rather
 		/// than handed back once it was due</param>
 		private static void TakeIn(TravelEntry entry, bool settingOut)
 		{
@@ -1721,23 +1733,47 @@ namespace VikingVillages
 			else
 			{
 				queue.Add(entry);
-				if (settingOut && entry.OnQuest && entry.Journey == null && !entry.Returning)
+				if (settingOut && entry.OnQuestRoad && entry.Journey == null)
 				{
-					PlanQuest(entry);
+					entry.PlanBy = Time.time + PlanWait;
 				}
 			}
 			Save();
 		}
 
 		/// <summary>
-		/// Plans the trip of a group out on a quest, on the server, as its first viking leaves - the road from where they
-		/// left (see TravelEntry.QuestRoadStart), the village's edge or the far shore of a sea they sailed across with a
-		/// player riding along, so the sea they already crossed isn't counted again, to whichever place the quest could go they get to soonest (see QuestTargets), the work there,
-		/// for a quest that goes on to a second place (see QuestTargets.SecondStops) the road on to whichever of those they
-		/// get to soonest and the work split between the two, and the road home, without the portals that won't take what
-		/// they bring back - due back once it's done, rather than when the village guessed as it sent them, which it's told
-		/// (see OnQuestDue). A trip that can't be planned leaves the group due when the village guessed, and one that can't
-		/// reach its second place stays at the first
+		/// Plans the trips of the groups out on a quest waiting for it, on the server - once each, for the whole group as
+		/// the last of its vikings joins it, or for those who left within PlanWait of the first
+		/// </summary>
+		private static void UpdatePlans()
+		{
+			long now = NetTime.Now();
+			foreach (TravelEntry entry in queue.FindAll((TravelEntry other) => other.PlansNow(Time.time)))
+			{
+				entry.PlanBy = -1f;
+				if (!entry.NeedsPlan(now))
+				{
+					continue;
+				}
+				if (!entry.Complete())
+				{
+					Plugin.Log.LogInfo("Travel: the quest " + (QuestKind)entry.QuestKind + " from the village at " + Coords.Of(entry.Destination) + " has its trip planned with " + entry.Vikings.Count + " of its " + entry.QuestMembers + " vikings on the road");
+					TestLog.Count("Travel", "quest trips planned before all had left");
+				}
+				PlanQuest(entry);
+			}
+		}
+
+		/// <summary>
+		/// Plans the trip of a group out on a quest, on the server - the road from where they left (see
+		/// TravelEntry.QuestRoadStart), the village's edge or the far shore of a sea they sailed across with a player
+		/// riding along, so the sea they already crossed isn't counted again, to whichever place the quest could go they
+		/// get to soonest (see QuestTargets), the work there, for a quest that goes on to a second place (see
+		/// QuestTargets.SecondStops) the road on to whichever of those they get to soonest and the work split between the
+		/// two, and the road home, without the portals that won't take what they bring back - due back once it's done,
+		/// rather than when the village guessed as it sent them, which it's told (see OnQuestDue). A trip that can't be
+		/// planned leaves the group due when the village guessed, and one that can't reach its second place stays at the
+		/// first
 		/// </summary>
 		/// <param name="entry">The group, kept in the queue meanwhile</param>
 		private static void PlanQuest(TravelEntry entry)

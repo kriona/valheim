@@ -121,6 +121,13 @@ namespace VikingVillages
 		public TravelJourney Journey;
 
 		/// <summary>
+		/// For a group out on a quest on the server, when its trip is planned with those who have left by then, in Time.time
+		/// seconds, or -1 when it isn't waiting to be (see VillageTravel.UpdatePlans) - not written with the entry, so one
+		/// read back without a trip has it planned again (see NeedsPlan)
+		/// </summary>
+		public float PlanBy = -1f;
+
+		/// <summary>
 		/// Whether the group has been given what it picked along its road (see TripForage)
 		/// </summary>
 		public bool Foraged;
@@ -165,6 +172,36 @@ namespace VikingVillages
 		internal static bool QuestWaiting(int have, int expected, long now, long due, long grace)
 		{
 			return(have < expected && now < due + grace);
+		}
+
+		/// <summary>
+		/// Checks whether the group is out on a quest with its trip not planned and still to come home, so its trip is
+		/// worth planning
+		/// </summary>
+		/// <param name="now">The time now, in ticks</param>
+		/// <returns>True when it is</returns>
+		internal bool NeedsPlan(long now)
+		{
+			return(OnQuestRoad && Journey == null && Due > now);
+		}
+
+		/// <summary>
+		/// Checks whether all the vikings who set out on the group's quest are with it
+		/// </summary>
+		/// <returns>True when they are</returns>
+		internal bool Complete()
+		{
+			return(Vikings.Count >= QuestMembers);
+		}
+
+		/// <summary>
+		/// Checks whether the group's trip is planned now - once all who set out are with it, or else at PlanBy
+		/// </summary>
+		/// <param name="time">The time now, in Time.time seconds</param>
+		/// <returns>True when it is, and false while it waits or isn't waiting to be planned</returns>
+		internal bool PlansNow(float time)
+		{
+			return(PlanBy >= 0f && (Complete() || time >= PlanBy));
 		}
 
 		/// <summary>

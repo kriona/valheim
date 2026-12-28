@@ -624,9 +624,9 @@ A quest of their village setting out with them on it - between 0.24 and 0.6 of t
 4. Look through the chests again every 10 seconds for the tool, for what the quest spends when they haven't enough of it to trade or to leave there, or for food when they have none at all for a quest that fights
 5. The first of them says where they're going and when they'll be back
 6. When the quest takes the village's cart, the first of them hooks it up and pulls it along (see [Taking the Cart](QUESTS.md#taking-the-cart) in QUESTS.md)
-7. Jog out of the village to a spot outside it and wait there until everyone on the quest is ready, then they're all gone
+7. Jog out of the village to a spot outside it and wait there until everyone on the quest is ready, then they're all gone. When the quest sails from the village, they wait on board their boat instead (see [Sailing From the Village](QUESTS.md#sailing-from-the-village) in QUESTS.md)
 
-They have 3 minutes, longer with the cart or torches to craft. When it runs out they leave from wherever they are, or the quest is called off (see [Leaving Together](QUESTS.md#leaving-together) in QUESTS.md). One still fighting or asleep leaves as soon as they're done, until half the trip is over. The time stands still while an enemy holds the quest back.
+They have 3 minutes, longer with the cart, torches to craft or a boat to board. When it runs out they leave from wherever they are, or the quest is called off (see [Leaving Together](QUESTS.md#leaving-together) in QUESTS.md). One still fighting or asleep leaves as soon as they're done, until half the trip is over. The time stands still while an enemy holds the quest back.
 
 When an enemy comes before they've left, those still home stay and go about their day, defending the village, until it's gone (see [How a Quest Is Picked](QUESTS.md#how-a-quest-is-picked) in QUESTS.md). One whose quest is called off, or goes on without them, puts what they packed back in the chests. See [QUESTS.md](QUESTS.md) for the rest.
 

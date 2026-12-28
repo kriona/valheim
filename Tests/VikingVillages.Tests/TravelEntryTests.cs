@@ -150,6 +150,45 @@ namespace VikingVillages.Tests
 			Assert.Equal(waits, TravelEntry.QuestWaiting(have, expected, now, 40L, 60L));
 		}
 
+		/// <summary>
+		/// Checks that a quest's trip is planned as the last of its vikings joins the group, or without the rest at PlanBy,
+		/// and never for a group not waiting for it
+		/// </summary>
+		[Fact]
+		public void AQuestsTripIsPlannedForTheWholeGroup()
+		{
+			TravelEntry entry = new TravelEntry { QuestId = "quest", QuestMembers = 2, PlanBy = 105f };
+			entry.Vikings.Add(new byte[] { 1 });
+			Assert.False(entry.PlansNow(100f));
+			Assert.True(entry.PlansNow(105f));
+			entry.Vikings.Add(new byte[] { 2 });
+			Assert.True(entry.PlansNow(100f));
+			entry.PlanBy = -1f;
+			Assert.False(entry.PlansNow(200f));
+		}
+
+		/// <summary>
+		/// Checks that a quest's group read back from the world has its trip planned only when it wasn't yet and the group
+		/// is still to come home, and that a group on the road never has
+		/// </summary>
+		[Fact]
+		public void OnlyAnUnplannedQuestIsPlannedAgain()
+		{
+			TravelEntry entry = new TravelEntry { QuestId = "quest", QuestMembers = 1, Due = 100L, PlanBy = 5f };
+			entry.Vikings.Add(new byte[] { 1 });
+			TravelEntry read = TravelEntry.Decode(entry.Encode());
+			Assert.Equal(-1f, read.PlanBy);
+			Assert.True(read.NeedsPlan(99L));
+			Assert.False(read.NeedsPlan(100L));
+			entry.Journey = new TravelJourney();
+			entry.Journey.AddStay(10f);
+			Assert.False(TravelEntry.Decode(entry.Encode()).NeedsPlan(50L));
+			entry.Journey = null;
+			entry.Returning = true;
+			Assert.False(entry.NeedsPlan(50L));
+			Assert.False(new TravelEntry { Due = 100L }.NeedsPlan(50L));
+		}
+
 		[Fact]
 		public void EntryWrittenBeforeQuestSizesWaitsForNoOne()
 		{

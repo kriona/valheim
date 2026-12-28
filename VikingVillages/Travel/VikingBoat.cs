@@ -104,19 +104,34 @@ namespace VikingVillages
 		public static readonly int VillageOwnedKey = "kriona.VikingVillages.boatVillageOwned".GetStableHashCode();
 
 		/// <summary>
-		/// On a quest's boat setting out, that it got stuck within BoatRules.QuestSailAway of where it set sail, so its
-		/// crew goes back ashore by the village to walk out on the quest the way they would without a boat (see
-		/// TurnedBack)
+		/// On a quest's boat, where the village it sails from stands, so the boat finds the quest there and sets off with
+		/// the quest's other boats (see LookAtQuest)
+		/// </summary>
+		public static readonly int QuestFarmKey = "kriona.VikingVillages.boatQuestFarm".GetStableHashCode();
+
+		/// <summary>
+		/// On a quest's boat setting out, that its crew goes back ashore by the village - to walk out on the quest the way
+		/// they would without a boat, when it got stuck within BoatRules.QuestSailAway of where it set sail or never set
+		/// off, or back to their lives, when the quest was called off (see TurnedBack)
 		/// </summary>
 		public static readonly int TurnedBackKey = "kriona.VikingVillages.boatTurnedBack".GetStableHashCode();
 
 		/// <summary>
-		/// How long a quest's boat waits at the shore for its crew to get packed and on board before it gives up on them,
-		/// in seconds, and how far out a quest's boat has to be with nobody left on it to count as gone with the quest,
-		/// in meters - any nearer, it's left at the shore
+		/// How far out a quest's boat has to be with nobody left on it to count as gone with the quest, in meters - any
+		/// nearer, it's left at the shore
 		/// </summary>
-		private const float QuestBoardTime = QuestRules.LeaveTimeout + QuestRules.SailOffSeconds + BoardTime;
 		private const float QuestGoneOut = 40f;
+
+		/// <summary>
+		/// What a quest's boat waiting at the shore last found out about its quest, when it looks again, in Time.time
+		/// seconds, how often it does, in seconds, since when the village isn't loaded, or -1 while it is, and since when
+		/// the village no longer has the quest, or -1 while it does (see LookAtQuest)
+		/// </summary>
+		private BoatRules.QuestLaunch launch;
+		private float nextQuestLook;
+		private const float QuestLookInterval = 1f;
+		private float unseenSince = -1f;
+		private float calledOffSince = -1f;
 
 		/// <summary>
 		/// On a PC viking, the boat it's crossing the sea in, as its group and the boat's index, or "", and how far
@@ -598,8 +613,9 @@ namespace VikingVillages
 		/// <param name="route">Its road across the sea, from where it's moored</param>
 		/// <param name="land">The shore past the sea</param>
 		/// <param name="quest">The quest's ID</param>
+		/// <param name="farm">Where the village stands (see QuestFarmKey)</param>
 		/// <returns>The boat, or null when the ship couldn't be taken over</returns>
-		public static VikingBoat Enlist(Ship ship, string group, int index, List<string> crew, TravelRoad route, Vector3 land, string quest)
+		public static VikingBoat Enlist(Ship ship, string group, int index, List<string> crew, TravelRoad route, Vector3 land, string quest, Vector3 farm)
 		{
 			ZNetView view = ship.GetComponent<ZNetView>();
 			if (view == null || !view.IsValid())
@@ -622,8 +638,11 @@ namespace VikingVillages
 			zdo.Set(PhaseKey, (int)Phase.Boarding);
 			zdo.Set(PhaseAtKey, NetTime.Now());
 			zdo.Set(QuestKey, quest);
+			zdo.Set(QuestFarmKey, farm);
 			zdo.Set(HomewardKey, false);
 			zdo.Set(VillageOwnedKey, true);
+			// One an earlier quest's crew got off again by the village still has this set
+			zdo.Set(TurnedBackKey, false);
 			Take(ship);
 			return(Of(ship));
 		}
@@ -634,7 +653,8 @@ namespace VikingVillages
 		/// <param name="quest">The quest's ID</param>
 		/// <param name="homeward">Whether it sails home from the quest</param>
 		/// <param name="owned">Whether it's one of the village's own</param>
-		public void MarkQuest(string quest, bool homeward, bool owned)
+		/// <param name="farm">Where the village stands (see QuestFarmKey)</param>
+		public void MarkQuest(string quest, bool homeward, bool owned, Vector3 farm)
 		{
 			if (!Valid())
 			{
@@ -642,6 +662,7 @@ namespace VikingVillages
 			}
 			ZDO zdo = nview.GetZDO();
 			zdo.Set(QuestKey, quest);
+			zdo.Set(QuestFarmKey, farm);
 			zdo.Set(HomewardKey, homeward);
 			zdo.Set(VillageOwnedKey, owned);
 		}
@@ -759,10 +780,10 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Checks whether the boat, setting out on a quest, got stuck by the shore it set sail from, so its crew goes
-		/// back ashore there (see TurnedBackKey)
+		/// Checks whether the boat lets its crew off by the shore it was to set sail from, rather than taking them out on
+		/// their quest (see TurnedBackKey)
 		/// </summary>
-		/// <returns>True when it did</returns>
+		/// <returns>True when it does</returns>
 		public bool TurnedBack()
 		{
 			return(Valid() && nview.GetZDO().GetBool(TurnedBackKey));
@@ -781,8 +802,8 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Notes the boat turned back by the shore it set sail from and has it let its crew off there, on its owner - a
-		/// boat of the village's own kept for the village (see TurnBack)
+		/// Has the boat let its crew off by the shore it was to set sail from (see TurnedBackKey), on its owner - a boat of
+		/// the village's own kept for the village
 		/// </summary>
 		private void LetCrewOffAtLaunch()
 		{
@@ -796,19 +817,93 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Checks whether the boat, setting out on a quest, has been boarding so long it never will set off (see
-		/// BoatRules.LaunchStalled) - one that isn't running, so its crew would sit on board for good
+		/// Looks up the quest the boat waits at the shore to set out on, every QuestLookInterval seconds - whether its
+		/// village is loaded and still has it, when its vikings were let go to leave together, and whether any of them is
+		/// still getting on board its boats
 		/// </summary>
-		/// <returns>True when it has</returns>
+		/// <returns>What the boat knows of its quest, for when it sets off</returns>
+		private BoatRules.QuestLaunch LookAtQuest()
+		{
+			launch.Waited = PhaseSeconds;
+			if (Time.time < nextQuestLook)
+			{
+				return(launch);
+			}
+			nextQuestLook = Time.time + QuestLookInterval;
+			ZDO zdo = nview.GetZDO();
+			Village village = Village.ForFarm(zdo.GetVec3(QuestFarmKey, Vector3.zero));
+			QuestRecord record = ((village != null) ? VillageQuests.Read(village, zdo.GetString(QuestKey, "")) : null);
+			bool calledOff = (village != null && record == null);
+			calledOffSince = (calledOff ? ((calledOffSince < 0f) ? Time.time : calledOffSince) : -1f);
+			unseenSince = ((village != null) ? -1f : ((unseenSince < 0f) ? Time.time : unseenSince));
+			launch.Seen = (village != null);
+			launch.UnseenFor = ((village != null) ? 0f : Time.time - unseenSince);
+			launch.CalledOffFor = (calledOff ? Time.time - calledOffSince : -1f);
+			launch.SinceGo = ((record != null && record.GoAt != 0L) ? Mathf.Max(0f, (NetTime.Now() - record.GoAt) / (float)NetTime.Ticks(1f)) : -1f);
+			launch.Boarding = (record != null && AnyBoarding(record));
+			return(launch);
+		}
+
+		/// <summary>
+		/// Checks whether any of a quest's vikings loaded on this client is still getting on board one of its boats, leaving
+		/// out those standing frozen (see VillageLife.RunByNobody)
+		/// </summary>
+		/// <param name="record">The quest</param>
+		/// <returns>True when one is</returns>
+		private static bool AnyBoarding(QuestRecord record)
+		{
+			foreach (Character character in Character.GetAllCharacters())
+			{
+				ZDO zdo = ((character != null && character.m_nview != null && character.m_nview.IsValid()) ? character.m_nview.GetZDO() : null);
+				if (zdo != null && !character.IsDead() && BoardOf(zdo) == Crossing.Boarding && !VillageLife.RunByNobody(character) && record.Members.Contains(VikingIdentity.Get(zdo)))
+				{
+					return(true);
+				}
+			}
+			return(false);
+		}
+
+		/// <summary>
+		/// Holds a quest's boat at the shore until its vikings leave together, then sets off along with the quest's other
+		/// boats, or lets the crew off when the quest was called off (see BoatRules.QuestLaunch) - a boat of the village's
+		/// own left where it is, and one they built broken up
+		/// </summary>
+		private void UpdateQuestLaunch()
+		{
+			switch (LookAtQuest().Decide())
+			{
+				case BoatRules.LaunchCall.Sail:
+					nextAsk = 0f;
+					if (!launch.Seen)
+					{
+						Plugin.Log.LogInfo("Boat: " + Key + " at " + Coords.Of(transform.position) + " sets off after boarding for " + PhaseSeconds.ToString("F0") + "s, its village not loaded to say when");
+						TestLog.Count("Boats", "set off on a quest with their village not loaded");
+					}
+					SetPhase(Phase.Sailing);
+					break;
+				case BoatRules.LaunchCall.LetOff:
+					Plugin.Log.LogInfo("Boat: " + Key + " at " + Coords.Of(transform.position) + " lets its crew off, " + CrewAboard() + " of " + Crew.Count + " on board, as their quest was called off");
+					TestLog.Count("Boats", "crews let off a quest called off");
+					LetCrewOffAtLaunch();
+					break;
+			}
+		}
+
+		/// <summary>
+		/// Checks whether the boat, setting out on a quest, still boards so long after it was to set off or let its crew
+		/// off that it never will (see BoatRules.QuestLaunch.Stalled) - one that isn't running, so its crew would sit on
+		/// board for good
+		/// </summary>
+		/// <returns>True when it does</returns>
 		public bool StalledAtLaunch()
 		{
-			return(Valid() && OnQuest() && !Homeward() && CurrentPhase == Phase.Boarding && BoatRules.LaunchStalled(PhaseSeconds, QuestBoardTime));
+			return(Valid() && OnQuest() && !Homeward() && CurrentPhase == Phase.Boarding && LookAtQuest().Stalled());
 		}
 
 		/// <summary>
 		/// Gives up on setting out in a quest's boat that never set off, taking it over to let its crew off by the shore it
 		/// was to set sail from, to walk out on the quest from the village the way a crew whose boat got stuck there does
-		/// (see TurnBack)
+		/// (see TurnBack), or go back to their lives when the quest was called off
 		/// </summary>
 		/// <param name="helm">The viking at its helm, who gives up on it</param>
 		public void GiveUpLaunch(Character helm)
@@ -821,8 +916,8 @@ namespace VikingVillages
 			{
 				nview.ClaimOwnership();
 			}
-			Plugin.Log.LogInfo("Boat: " + Key + " never set off from " + Coords.Of(transform.position) + ", still boarding after " + PhaseSeconds.ToString("F0") + "s, so " + TestLog.Name(helm) + " at its helm lets its crew off to walk out on their quest from the village");
-			TestLog.Count("Boats", "never set off, crew walking out");
+			Plugin.Log.LogInfo("Boat: " + Key + " never set off from " + Coords.Of(transform.position) + ", still boarding after " + PhaseSeconds.ToString("F0") + "s, so " + TestLog.Name(helm) + " at its helm lets its crew off " + ((launch.CalledOffFor >= 0f) ? "their quest, which was called off" : "to walk out on their quest from the village"));
+			TestLog.Count("Boats", "never set off, crew let off");
 			LetCrewOffAtLaunch();
 		}
 
@@ -1516,12 +1611,16 @@ namespace VikingVillages
 				case Phase.Boarding:
 					Hold();
 					WelcomeRiders();
-					// A quest's boat waits for its crew to pack, and sets off without asking a player along, since its crew
-					// is soon gone from the world (see UpdateQuestOutbound)
-					if (CrewAboard() >= Crew.Count || PhaseSeconds > (OnQuest() ? QuestBoardTime : BoardTime + 10f))
+					// A quest's boat waits for all the quest's vikings, and sets off without asking a player along, since
+					// its crew is soon gone from the world (see UpdateQuestOutbound)
+					if (OnQuest())
+					{
+						UpdateQuestLaunch();
+					}
+					else if (CrewAboard() >= Crew.Count || PhaseSeconds > BoardTime + 10f)
 					{
 						nextAsk = 0f;
-						SetPhase(OnQuest() ? Phase.Sailing : Phase.Waiting);
+						SetPhase(Phase.Waiting);
 					}
 					break;
 				case Phase.Waiting:

@@ -493,8 +493,9 @@ namespace VikingVillages
 		public static readonly int QuestAshoreKey = "kriona.VikingVillages.vikingQuestAshore".GetStableHashCode();
 
 		/// <summary>
-		/// On a village's viking whose quest's boat got stuck by the village (see VikingBoat.TurnedBack), the quest's ID,
-		/// so it walks out on that quest from the village rather than sailing (see QuestJob.SailOff), or ""
+		/// On a village's viking whose quest's boat let it off by the village (see VikingBoat.TurnedBack) or can't take it,
+		/// the quest's ID, so it walks out on that quest from the village rather than sailing (see QuestLeaveJob.SailOff),
+		/// or ""
 		/// </summary>
 		public static readonly int QuestWalkOutKey = "kriona.VikingVillages.vikingQuestWalkOut".GetStableHashCode();
 
@@ -582,6 +583,7 @@ namespace VikingVillages
 			if (ride == null)
 			{
 				ForgetQuestRide(zdo);
+				questCalledOff = true;
 				StartSwim(zdo, Crossing.Wrecked, Vector3.zero);
 				return;
 			}
@@ -632,7 +634,7 @@ namespace VikingVillages
 		/// <summary>
 		/// Checks whether the viking's quest crossing runs while its village isn't loaded - on its owner, alive, and
 		/// sailing out on its village's quest or walking off on it past the sea (see QuestRideKey), as a player riding
-		/// along takes it far from home
+		/// along takes it far from home, or swimming ashore from a quest that was called off (see questCalledOff)
 		/// </summary>
 		/// <returns>True when it runs</returns>
 		private bool QuestRideRuns()
@@ -641,7 +643,53 @@ namespace VikingVillages
 			{
 				return(false);
 			}
-			return(RidingOutOnQuest(nview.GetZDO()));
+			return(RidingOutOnQuest(nview.GetZDO()) || questCalledOff);
+		}
+
+		/// <summary>
+		/// Whether the viking is on its way ashore from its quest's boat with the quest called off, until it's there (see
+		/// Ashore)
+		/// </summary>
+		private bool questCalledOff;
+
+		/// <summary>
+		/// Notes what the viking does ashore as its quest's boat lets it off by the shore it was to set sail from (see
+		/// VikingBoat.TurnedBack) - walking out on the quest from the village (see QuestWalkOutKey), or going back to its
+		/// life when the quest was called off
+		/// </summary>
+		/// <param name="zdo">Its ZDO</param>
+		private void NoteTurnedBack(ZDO zdo)
+		{
+			QuestRide ride = CurrentQuestRide(zdo);
+			if (ride == null)
+			{
+				ForgetQuestRide(zdo);
+				questCalledOff = true;
+				return;
+			}
+			zdo.Set(QuestWalkOutKey, ride.Record.Id);
+		}
+
+		/// <summary>
+		/// Stops a village's viking getting on board its quest's boat, as the boat is gone or lets its crew off - one in the
+		/// water or on a deck already gets back ashore first (see SwimAshore), and any other goes back to its village's work,
+		/// getting ready for the quest again while the village still has it
+		/// </summary>
+		/// <param name="zdo">Its ZDO</param>
+		private void StopQuestBoarding(ZDO zdo)
+		{
+			jumped = false;
+			hasEdge = false;
+			myBoat = null;
+			if (humanoid.InWater() || humanoid.GetStandingOnShip() != null)
+			{
+				StartSwim(zdo, Crossing.Wrecked, NearestShore(transform.position));
+				return;
+			}
+			ForgetQuestRide(zdo);
+			questCalledOff = false;
+			zdo.Set(VikingBoat.BoatKey, "");
+			SetCrossing(zdo, Crossing.None);
 		}
 
 		/// <summary>
@@ -837,9 +885,20 @@ namespace VikingVillages
 				if (myBoat == null)
 				{
 					// Its boat broke or unloaded before it got on
+					if (RidingOutOnQuest(zdo))
+					{
+						StopQuestBoarding(zdo);
+						return(true);
+					}
 					SetCrossing(zdo, Crossing.Gathering);
 					return(true);
 				}
+			}
+			if (RidingOutOnQuest(zdo) && myBoat.TurnedBack())
+			{
+				NoteTurnedBack(zdo);
+				StopQuestBoarding(zdo);
+				return(true);
 			}
 			// Timed from when it came to board as well as from the boat's launch, so one coming late to a quest's boat that
 			// has waited long for its crew still gets its try
@@ -1356,6 +1415,10 @@ namespace VikingVillages
 			{
 				StopDefending(false);
 				GetOffBoard();
+				if (myBoat.TurnedBack())
+				{
+					NoteTurnedBack(zdo);
+				}
 				Vector3 shore = LandingShore();
 				shore = ((shore != Vector3.zero) ? shore : NearestShore(transform.position));
 				if (myBoat.Berth(out Vector3 _) && VillageDocks.JumpSpot(myBoat.transform.position, out Vector3 deck))
@@ -1589,7 +1652,7 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Gets where the crew of the viking's boat swims to as it lands - the far shore, or the nearest dry ground when
-		/// the boat got stuck by the village it set out from (see VikingBoat.TurnedBack)
+		/// the boat lets it off by the village it sails from (see VikingBoat.TurnedBack)
 		/// </summary>
 		/// <returns>The spot, or zero for the nearest dry ground</returns>
 		private Vector3 LandingShore()
@@ -1639,6 +1702,10 @@ namespace VikingVillages
 			}
 			if (myBoat.CurrentPhase == VikingBoat.Phase.Landing)
 			{
+				if (myBoat.TurnedBack())
+				{
+					NoteTurnedBack(zdo);
+				}
 				StartSwim(zdo, Crossing.Landing, LandingShore());
 				return(true);
 			}
@@ -1981,32 +2048,35 @@ namespace VikingVillages
 		/// or for one wrecked, planning its road again from where it washed up. A village's viking, home from a quest by
 		/// boat, goes back to its life in the village, the one at the helm breaking up a boat that isn't left for it, and
 		/// one sailing out on a quest walks off on it (see ComeAshoreOnQuest), unless it washed up by its village or its
-		/// boat got stuck there (see VikingBoat.TurnedBack), when it goes back to its life and walks out on the quest from
-		/// the village (see QuestWalkOutKey)
+		/// boat let it off there (see VikingBoat.TurnedBack), when it goes back to its life and walks out on the quest from
+		/// the village (see QuestWalkOutKey) - or with the quest called off, only goes back to its life
 		/// </summary>
 		/// <param name="zdo">Its ZDO</param>
 		private void Ashore(ZDO zdo)
 		{
 			bool wrecked = (crossing == Crossing.Wrecked);
-			bool turnedBack = (!wrecked && active && myBoat != null && myBoat.TurnedBack());
+			QuestRide ride = (RidingOutOnQuest(zdo) ? CurrentQuestRide(zdo) : null);
+			bool offQuest = (questCalledOff || (ride == null && RidingOutOnQuest(zdo)));
+			questCalledOff = false;
+			// The quest's other boats are off already when it washes up after they left together
+			bool walksOut = (ride != null && active && (zdo.GetString(QuestWalkOutKey, "") == ride.Record.Id || (wrecked && ride.Record.GoAt != 0L)));
 			zdo.Set(VikingBoat.BoatKey, "");
 			SetCrossing(zdo, Crossing.None);
-			// One that washed up by its village gets ready for its quest again there, and one whose boat got stuck by
+			// One that washed up by its village before they left gets ready for its quest again there, and one let off by
 			// the village walks out on it the way it would without a boat
-			if (RidingOutOnQuest(zdo) && !(wrecked && active) && !turnedBack)
+			if (ride != null && !(wrecked && active) && !walksOut)
 			{
 				ComeAshoreOnQuest(zdo, wrecked);
 				return;
 			}
-			if (turnedBack)
+			if (walksOut)
 			{
-				QuestRide ride = QuestRide.Decode(zdo.GetByteArray(QuestRideKey));
-				zdo.Set(QuestWalkOutKey, ((ride != null && ride.Record != null) ? ride.Record.Id : ""));
+				zdo.Set(QuestWalkOutKey, ride.Record.Id);
 			}
 			ForgetQuestRide(zdo);
-			if (active)
+			if (active || offQuest)
 			{
-				Plugin.Log.LogInfo(LogName() + " came ashore at " + Coords.Of(transform.position) + " by its village" + (turnedBack ? ", to walk out on its quest" : ""));
+				Plugin.Log.LogInfo(LogName() + " came ashore at " + Coords.Of(transform.position) + " by its village" + (walksOut ? ", to walk out on its quest" : (offQuest ? ", its quest called off" : "")));
 				if (!wrecked && myBoat != null && mySeat == 0 && !myBoat.Kept())
 				{
 					swings = 0;

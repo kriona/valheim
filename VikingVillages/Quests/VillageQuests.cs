@@ -828,9 +828,10 @@ namespace VikingVillages
 		/// village's quests back (see QuestHold.HoldingBack), having them leave together (see LookAtMuster), and noting it
 		/// gone once none of them is still there to leave. Held too long with none gone, it's called off (see
 		/// QuestRules.CalledOff), and with the others too far along, those still at home are left behind (see
-		/// QuestRules.TooLateToFollow). Those on board its boats sail on. One standing frozen out of every player's
-		/// simulated area can't walk out, so it's left behind (see VillageLife.RunByNobody), and a quest none of whose
-		/// vikings left, all of them frozen like that, is given up on
+		/// QuestRules.TooLateToFollow). Those on board its boats count as at home until they're let go to leave, and sail
+		/// on whatever enemy is near after that. One standing frozen out of every player's simulated area can't walk out,
+		/// so it's left behind (see VillageLife.RunByNobody), and a quest none of whose vikings left, all of them frozen
+		/// like that, is given up on
 		/// </summary>
 		/// <param name="village">The village, run by this client</param>
 		/// <param name="record">The quest, leaving</param>
@@ -851,7 +852,7 @@ namespace VikingVillages
 						missing.Add(member);
 					}
 				}
-				else if (!VillageLife.RunByNobody(viking) && VillageLife.RidingOutOnQuest(viking.m_nview.GetZDO()))
+				else if (record.GoAt != 0L && !VillageLife.RunByNobody(viking) && VillageLife.RidingOutOnQuest(viking.m_nview.GetZDO()))
 				{
 					aboard = true;
 				}
@@ -891,9 +892,9 @@ namespace VikingVillages
 			{
 				return;
 			}
-			// One a fight or its bed kept home when the others left on foot follows them until the trip is half over
+			// One a fight or its bed kept home when the others left follows them until the trip is half over
 			bool free = found.Exists((Character viking) => !VillageLife.RunByNobody(viking));
-			if (aboard || (free && (record.BySea || !QuestRules.TooLateToFollow(record.SetOutAt, record.Due, NetTime.Now()))))
+			if (aboard || (free && !QuestRules.TooLateToFollow(record.SetOutAt, record.Due, NetTime.Now())))
 			{
 				return;
 			}
@@ -938,10 +939,11 @@ namespace VikingVillages
 		/// the spot they leave from, or once the time they have is up with those ready, or calling the quest off when one of
 		/// them lacks what it can't go without (see QuestMuster.Decide). The time runs from when all of them have started
 		/// packing (see QuestRecord.StartClock), stands still while enemies hold them at home (see QuestRecord.LetGo), and
-		/// starts over when it ran out with nobody there to see to it (see QuestRecord.ClockStale)
+		/// starts over when it ran out with nobody there to see to it (see QuestRecord.ClockStale). When a boat set off
+		/// without the village loaded to see to it (see BoatRules.QuestLaunch), the rest who are packed follow at once
 		/// </summary>
 		/// <param name="village">The village, run by this client</param>
-		/// <param name="record">The quest, leaving with none of its vikings gone</param>
+		/// <param name="record">The quest, its vikings not let go to leave yet</param>
 		/// <param name="found">Those of its vikings loaded in the village</param>
 		/// <param name="missing">The GUIDs of the others</param>
 		/// <param name="runFor">How long this client has run the village without a break, in seconds</param>
@@ -968,7 +970,13 @@ namespace VikingVillages
 			}
 			long now = NetTime.Now();
 			long second = NetTime.Ticks(1f);
+			bool fights = QuestLoot.Fights(record.Kind);
 			List<QuestMuster.Member> members = MusterOf(village, record);
+			if (record.Gone.Count > 0 || (record.BySea && record.Members.Exists((string member) => VikingBoat.FindFor(record.BoatGroup, member, out int _)?.CurrentPhase == VikingBoat.Phase.Sailing)))
+			{
+				LeaveTogether(village, record, members.FindAll((QuestMuster.Member member) => member.Here && (!member.CanGo() || member.Lacks(fights) != QuestMuster.Lack.None)).ConvertAll((QuestMuster.Member member) => member.Id), now);
+				return;
+			}
 			bool allStarted = members.Exists((QuestMuster.Member member) => member.CanGo()) && members.TrueForAll((QuestMuster.Member member) => !member.Here || member.Frozen || member.Has(QuestMuster.PackState.Started));
 			if (record.ClockStale(now, second))
 			{
@@ -980,7 +988,6 @@ namespace VikingVillages
 			{
 				Write(village, record);
 			}
-			bool fights = QuestLoot.Fights(record.Kind);
 			QuestMuster.Verdict verdict = QuestMuster.Decide(members, fights, now >= record.PackedBy(second), record.NeedsSpend, record.NeedsTool);
 			if (verdict.Call == QuestMuster.Call.Go)
 			{
@@ -997,7 +1004,8 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Lists how far each of a quest's vikings has got with getting ready (see QuestMuster.Decide)
+		/// Lists how far each of a quest's vikings has got with getting ready (see QuestMuster.Decide) - one on board its
+		/// quest's boat being where it leaves from
 		/// </summary>
 		/// <param name="village">The village</param>
 		/// <param name="record">The quest, leaving</param>
@@ -1009,12 +1017,18 @@ namespace VikingVillages
 				Character viking = FindMember(village, id);
 				MemberPlan plan = record.PlanOf(id);
 				bool brings = (record.ToolOf(id).Length > 0);
+				ZDO zdo = ((viking != null) ? viking.m_nview.GetZDO() : null);
+				QuestMuster.PackState state = ((zdo != null) ? QuestMuster.Decode(zdo.GetString(VillageLife.QuestPackKey, ""), record.Id) : QuestMuster.PackState.None);
+				if (zdo != null && VillageLife.RidingOutOnQuest(zdo) && VikingBoat.BoardOf(zdo) == Crossing.Aboard)
+				{
+					state |= QuestMuster.PackState.There;
+				}
 				return(new QuestMuster.Member
 				{
 					Id = id,
 					Here = (viking != null && !viking.IsDead()),
 					Frozen = VillageLife.RunByNobody(viking),
-					State = ((viking != null) ? QuestMuster.Decode(viking.m_nview.GetZDO().GetString(VillageLife.QuestPackKey, ""), record.Id) : QuestMuster.PackState.None),
+					State = state,
 					BringsSpend = (plan.Spend.Count > 0),
 					BringsTool = brings,
 					OwnsTool = (!brings && plan.Tool.Length > 0)
@@ -3215,7 +3229,8 @@ namespace VikingVillages
 		/// most (see CityGuardRelief.InLine). A city's Merchant takes their spouse
 		/// along ahead of the other Adventurers (see CityQuests.SpouseFirst). Who goes of NPC and PC vikings is picked by
 		/// NPCQuests.Pick. A viking with loot to put away first isn't fit to go (see VillageLife.CarriedLootHasChest), nor
-		/// is one only just back from a quest (see QuestGoneKey). A quest that takes a tool needs at least one
+		/// is one only just back from a quest (see QuestGoneKey) or still on board the boat of one called off. A quest
+		/// that takes a tool needs at least one
 		/// </summary>
 		/// <param name="village">The village</param>
 		/// <param name="kind">The quest</param>
@@ -3363,6 +3378,12 @@ namespace VikingVillages
 				{
 					laden++;
 					tally?.Out(humanoid.m_nview.GetZDO(), "only just back from a quest");
+					continue;
+				}
+				// One still on board the boat of a quest called off gets ashore first
+				if (VillageLife.RidingOutOnQuest(humanoid.m_nview.GetZDO()))
+				{
+					tally?.Out(humanoid.m_nview.GetZDO(), "getting off a quest's boat");
 					continue;
 				}
 				VillageLife life = humanoid.GetComponent<VillageLife>();
@@ -3659,8 +3680,7 @@ namespace VikingVillages
 			record.PackSeconds = QuestRules.PackTime(record.BySea, record.Plans.Exists((MemberPlan plan) => plan.CartLoot.Count > 0), torches);
 			record.CalledAt = record.SetOutAt;
 			record.StartedAt = 0L;
-			// Those who sail go to their boats as each is ready, rather than wait for the others at a spot
-			record.GoAt = (record.BySea ? record.SetOutAt : 0L);
+			record.GoAt = 0L;
 			record.NeedsSpend = record.Plans.Exists((MemberPlan plan) => plan.Spend.Count > 0);
 			record.NeedsTool = record.Plans.Exists((MemberPlan plan) => plan.Tool.Length > 0);
 			// The Jarl is out of the world while away, so the city knows from the quest who's gone (see QuestRecord.JarlName)
@@ -3729,7 +3749,7 @@ namespace VikingVillages
 						route.Add(sea.Points[p], TravelLeg.Sea);
 					}
 				}
-				VikingBoat.Enlist(own[i], record.BoatGroup, i, ownCrews[i], route, land, record.Id);
+				VikingBoat.Enlist(own[i], record.BoatGroup, i, ownCrews[i], route, land, record.Id, village.Farm);
 			}
 			foreach (List<string> crew in builtCrews)
 			{
@@ -3886,7 +3906,7 @@ namespace VikingVillages
 					continue;
 				}
 				placed++;
-				boat.MarkQuest(record.Id, true, plan.Owned);
+				boat.MarkQuest(record.Id, true, plan.Owned, village.Farm);
 				boat.SetKept(kept);
 				if (docks)
 				{

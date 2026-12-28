@@ -314,17 +314,93 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Makes what a quest's boat knows of its quest with the village loaded
+		/// </summary>
+		/// <param name="sinceGo">How long ago its vikings were let go to leave, in seconds, or less than 0 before</param>
+		/// <param name="boarding">Whether any of them is still getting on board</param>
+		/// <param name="calledOffFor">How long the quest has been called off, in seconds, or less than 0 when it isn't</param>
+		/// <returns>What it knows</returns>
+		private static BoatRules.QuestLaunch Launch(float sinceGo, bool boarding = false, float calledOffFor = -1f)
+		{
+			return(new BoatRules.QuestLaunch { Seen = true, SinceGo = sinceGo, Boarding = boarding, CalledOffFor = calledOffFor, Waited = 36000f });
+		}
+
+		/// <summary>
+		/// Checks that a quest's boat waits until its vikings are let go to leave, however long it has been boarding
+		/// </summary>
+		[Fact]
+		public void AQuestBoatWaitsUntilTheyLeaveTogether()
+		{
+			Assert.Equal(BoatRules.LaunchCall.Wait, Launch(-1f).Decide());
+			Assert.Equal(BoatRules.LaunchCall.Wait, Launch(-1f, true).Decide());
+			Assert.False(Launch(-1f).Stalled());
+		}
+
+		/// <summary>
+		/// Checks that a quest's boats sail once nobody is getting on board them any more, or after the time to board
+		/// </summary>
+		[Fact]
+		public void AQuestBoatSailsOnceNobodyIsBoarding()
+		{
+			Assert.Equal(BoatRules.LaunchCall.Sail, Launch(0f).Decide());
+			Assert.Equal(BoatRules.LaunchCall.Wait, Launch(0f, true).Decide());
+			Assert.Equal(BoatRules.LaunchCall.Wait, Launch(VikingBoat.BoardTime - 1f, true).Decide());
+			Assert.Equal(BoatRules.LaunchCall.Sail, Launch(VikingBoat.BoardTime, true).Decide());
+		}
+
+		/// <summary>
+		/// Checks that a quest's boat lets its crew off once the quest has been called off for a moment
+		/// </summary>
+		[Fact]
+		public void AQuestBoatLetsItsCrewOffAQuestCalledOff()
+		{
+			Assert.Equal(BoatRules.LaunchCall.Wait, Launch(-1f, false, 0f).Decide());
+			Assert.Equal(BoatRules.LaunchCall.LetOff, Launch(-1f, false, BoatRules.CalledOffSettle).Decide());
+			Assert.Equal(BoatRules.LaunchCall.LetOff, Launch(-1f, true, BoatRules.CalledOffSettle).Decide());
+		}
+
+		/// <summary>
+		/// Checks that a quest's boat whose village isn't loaded sails after as long as its vikings can take to get on
+		/// board
+		/// </summary>
+		[Fact]
+		public void AQuestBoatWithItsVillageNotLoadedSailsInTheEnd()
+		{
+			BoatRules.QuestLaunch launch = new BoatRules.QuestLaunch { UnseenFor = 36000f, SinceGo = -1f, CalledOffFor = -1f, Waited = BoatRules.QuestBoardMost - 1f };
+			Assert.Equal(BoatRules.LaunchCall.Wait, launch.Decide());
+			launch.Waited = BoatRules.QuestBoardMost;
+			Assert.Equal(BoatRules.LaunchCall.Sail, launch.Decide());
+			Assert.False(launch.Stalled());
+			launch.Waited = BoatRules.QuestBoardMost + BoatRules.LaunchStallGrace + 1f;
+			Assert.True(launch.Stalled());
+			Assert.True(BoatRules.QuestBoardMost >= QuestRules.StartWait + QuestRules.PackTime(true, false, 3));
+		}
+
+		/// <summary>
+		/// Checks that a quest's boat that has been boarding for long gives its village a while to load as well before it
+		/// sails without it
+		/// </summary>
+		[Fact]
+		public void AQuestBoatThatLoadsBeforeItsVillageWaitsForIt()
+		{
+			BoatRules.QuestLaunch launch = new BoatRules.QuestLaunch { SinceGo = -1f, CalledOffFor = -1f, Waited = 36000f };
+			Assert.Equal(BoatRules.LaunchCall.Wait, launch.Decide());
+			Assert.False(launch.Stalled());
+			launch.UnseenFor = BoatRules.UnseenSettle;
+			Assert.Equal(BoatRules.LaunchCall.Sail, launch.Decide());
+		}
+
+		/// <summary>
 		/// Checks that a quest's boat still boarding counts as never setting off only once it's LaunchStallGrace past the
-		/// time it boards for
+		/// latest it was to set off or let its crew off
 		/// </summary>
 		[Fact]
 		public void AQuestBoatStillBoardingLongPastItsTimeStalled()
 		{
-			Assert.False(BoatRules.LaunchStalled(0f, 210f));
-			Assert.False(BoatRules.LaunchStalled(210f, 210f));
-			Assert.False(BoatRules.LaunchStalled(210f + BoatRules.LaunchStallGrace, 210f));
-			Assert.True(BoatRules.LaunchStalled(210f + BoatRules.LaunchStallGrace + 1f, 210f));
-			Assert.True(BoatRules.LaunchStalled(36000f, 210f));
+			Assert.False(Launch(VikingBoat.BoardTime + BoatRules.LaunchStallGrace).Stalled());
+			Assert.True(Launch(VikingBoat.BoardTime + BoatRules.LaunchStallGrace + 1f).Stalled());
+			Assert.False(Launch(-1f, false, BoatRules.CalledOffSettle + BoatRules.LaunchStallGrace).Stalled());
+			Assert.True(Launch(-1f, false, BoatRules.CalledOffSettle + BoatRules.LaunchStallGrace + 1f).Stalled());
 		}
 
 		/// <summary>

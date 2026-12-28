@@ -988,7 +988,8 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Stops what the vikings of a quest on this client are doing, so they get ready to go
+		/// Stops what the vikings of a quest on this client are doing, so they get ready to go - but for those on board its
+		/// boats, or getting on
 		/// </summary>
 		/// <param name="village">The village</param>
 		/// <param name="record">The quest</param>
@@ -996,7 +997,7 @@ namespace VikingVillages
 		{
 			foreach (VillageLife life in All)
 			{
-				if (life != null && life.active && life.village == village && life.nview != null && life.nview.IsValid() && life.nview.IsOwner() && record.Members.Contains(VikingIdentity.Get(life.nview.GetZDO())))
+				if (life != null && life.active && life.village == village && life.nview != null && life.nview.IsValid() && life.nview.IsOwner() && life.crossing == Crossing.None && record.Members.Contains(VikingIdentity.Get(life.nview.GetZDO())))
 				{
 					life.Interrupt("called to a quest");
 				}
@@ -1039,12 +1040,13 @@ namespace VikingVillages
 				zdo.Set(QuestWalkOutKey, "");
 				return(null);
 			}
-			return((record.Going && !record.BySea) ? new QuestLeaveJob(this, record, me) : null);
+			return(record.Going ? new QuestLeaveJob(this, record, me) : null);
 		}
 
 		/// <summary>
 		/// Has the vikings of a quest on this client leave on it now, wherever they are, stopping whatever else they're
-		/// doing (see FindQuestGoing) - those run on another client leave as they next read the quest
+		/// doing (see FindQuestGoing) - those run on another client leave as they next read the quest, and those on board
+		/// its boats, or getting on, sail with them (see VikingBoat.UpdateQuestLaunch)
 		/// </summary>
 		/// <param name="village">The village</param>
 		/// <param name="record">The quest</param>
@@ -1052,7 +1054,7 @@ namespace VikingVillages
 		{
 			foreach (VillageLife life in All)
 			{
-				if (life == null || !life.active || life.village != village || life.nview == null || !life.nview.IsValid() || !life.nview.IsOwner() || !record.Members.Contains(VikingIdentity.Get(life.nview.GetZDO())))
+				if (life == null || !life.active || life.village != village || life.nview == null || !life.nview.IsValid() || !life.nview.IsOwner() || life.crossing != Crossing.None || !record.Members.Contains(VikingIdentity.Get(life.nview.GetZDO())))
 				{
 					continue;
 				}
@@ -1535,8 +1537,9 @@ namespace VikingVillages
 		/// vikings says roughly when they'll be back, and it jogs to the spot they leave from and waits there for the
 		/// others, noting how far it has got for the client that runs the village (see NoteProgress). Once the village has
 		/// them go (see VillageQuests.LookAtMuster), it's taken out of the world from wherever it is, so one that's stuck
-		/// goes too. On a quest that sails from the village, each viking goes to its boat as soon as it's ready, and one
-		/// that hasn't sailed in the time it has goes from wherever it is
+		/// goes too. On a quest that sails from the village, each viking gets on board its boat as soon as it's ready and
+		/// waits for the others there (see SailOff), and one with no boat to take it waits at the spot those on foot leave
+		/// from
 		/// </summary>
 		private class QuestLeaveJob : Job
 		{
@@ -1549,15 +1552,20 @@ namespace VikingVillages
 			private readonly string questName;
 
 			private readonly string tool;
-			private readonly bool leader;
 			private readonly Vector3 exit;
 
 			/// <summary>
-			/// Whether the quest's vikings wait for each other and leave together, as all do but those that sail from the
-			/// village, and for one that sails, when the viking goes from wherever it is, in Time.time seconds
+			/// Whether the viking is the first of the quest's vikings, who says when they'll be back and builds the new
+			/// boats of a quest that sails - another once the first is taken off the quest
 			/// </summary>
-			private readonly bool together;
-			private readonly float leaveBy;
+			private bool leader;
+
+			/// <summary>
+			/// Since when the quest's vikings are leaving, in Time.time seconds, or -1 before they are, and the longest one
+			/// walking out on a quest that sails still walks to the spot it leaves from after that, in seconds (see WalkOut)
+			/// </summary>
+			private float goingSince = -1f;
+			private const float WalkOutMost = 60f;
 
 			/// <summary>
 			/// Whether the viking waits at the spot they leave from, when it tries a walk there that gave up again, in
@@ -1601,13 +1609,12 @@ namespace VikingVillages
 
 			/// <summary>
 			/// Whether the viking has looked through the chests for what it spends and for the tool since it last started
-			/// looking, when it looks again for what it lacks, in Time.time seconds, or -1 before it's waiting to, and on a
-			/// quest that sails, when it stops looking and goes without (see LookAgain)
+			/// looking, and when it looks again for what it lacks, in Time.time seconds, or -1 before it's waiting to (see
+			/// LookAgain)
 			/// </summary>
 			private bool spendLooked;
 			private bool toolLooked;
 			private float lookAgainAt = -1f;
-			private readonly float packBy;
 
 			/// <summary>
 			/// How long the viking waits before it looks through the chests again for what it lacks, in seconds
@@ -1696,14 +1703,11 @@ namespace VikingVillages
 				questName = record.Kind + ((record.Item.Length > 0) ? " for " + record.Item : "");
 				self = member;
 				tool = record.ToolOf(member);
-				leader = (record.Members.Count > 0 && record.Members[0] == member);
+				leader = Leads(record);
 				exit = record.Exit;
 				wantsCart = (record.PlanOf(member).CartLoot.Count > 0);
 				torchBurn = QuestGame.TorchSeconds(record);
 				torchDone = (owner.QuestTorchesWanted(torchBurn) == 0);
-				together = !record.BySea;
-				leaveBy = (together ? float.MaxValue : Time.time + record.PackSeconds);
-				packBy = (together ? float.MaxValue : leaveBy - QuestRules.SailOffSeconds);
 				quest = record;
 				questReadAt = Time.time;
 				toolDone = (tool.Length == 0 || CarriesTool());
@@ -1747,6 +1751,16 @@ namespace VikingVillages
 			}
 
 			/// <summary>
+			/// Checks whether the viking is the first of the quest's vikings
+			/// </summary>
+			/// <param name="record">The quest</param>
+			/// <returns>True when it is</returns>
+			private bool Leads(QuestRecord record)
+			{
+				return(record.Members.Count > 0 && record.Members[0] == self);
+			}
+
+			/// <summary>
 			/// Notes on the viking how far it has got with getting ready, when that has changed (see QuestMuster.PackState) -
 			/// looking at what it carries every QuestReadInterval seconds
 			/// </summary>
@@ -1773,13 +1787,13 @@ namespace VikingVillages
 			}
 
 			/// <summary>
-			/// Checks whether the viking has no food at all, packed or eaten, for a quest it can't go on without any, as its
-			/// vikings wait for each other - never for a PC or NPC Dvergr (see NoteProgress)
+			/// Checks whether the viking has no food at all, packed or eaten, for a quest it can't go on without any - never
+			/// for a PC or NPC Dvergr (see NoteProgress)
 			/// </summary>
 			/// <returns>True when it has none</returns>
 			private bool LacksFood()
 			{
-				return(together && fights && !hasFood);
+				return(fights && !hasFood);
 			}
 
 			/// <summary>
@@ -1898,8 +1912,8 @@ namespace VikingVillages
 
 			/// <summary>
 			/// Jogs around the village getting what it spends, the tool, food and a torch, in that order, has the first of the
-			/// vikings say when they'll be back, then jogs to the spot it leaves from, running once it's out of the village,
-			/// waits there for the others (see WaitForOthers) and leaves with them
+			/// vikings say when they'll be back, then gets on board its boat (see SailOff), or jogs to the spot it leaves
+			/// from, running once it's out of the village, waits there for the others (see WaitForOthers) and leaves with them
 			/// </summary>
 			/// <param name="dt">Seconds since the AI's last update</param>
 			/// <returns>True once it has left, or it's not to leave on the quest now (see MayLeave)</returns>
@@ -1910,9 +1924,14 @@ namespace VikingVillages
 				{
 					return(true);
 				}
-				if (together ? record.Going : Time.time >= leaveBy)
+				leader = Leads(record);
+				if (record.Going)
 				{
 					StopTorch();
+					if (WalkOut(dt, record))
+					{
+						return(false);
+					}
 					GoWithout();
 					LeaveNow();
 					return(true);
@@ -1938,8 +1957,9 @@ namespace VikingVillages
 				{
 					return(false);
 				}
-				if ((!spendDone || !toolDone || LacksFood()) && LookAgain())
+				if (!spendDone || !toolDone || LacksFood())
 				{
+					LookAgain();
 					return(false);
 				}
 				if (leader && !announced)
@@ -1948,27 +1968,44 @@ namespace VikingVillages
 					string line = QuestSpeech.NameTrader(QuestSpeech.Departure(record.Kind, VillageQuests.DuePhrase(record)), VillageQuests.TraderOf(life.village, record.Kind));
 					VikingSpeech.Say(life.humanoid, line, VikingSpeech.TalkTime, VikingSpeech.TalkCull);
 				}
-				if (together)
+				if (!SailOff(dt, record))
 				{
 					WaitForOthers(dt, record);
-					return(false);
 				}
-				if (SailOff(dt, record))
+				return(false);
+			}
+
+			/// <summary>
+			/// Checks whether the viking goes on foot though its quest sails from the village (see
+			/// VillageLife.QuestWalkOutKey)
+			/// </summary>
+			/// <param name="record">The quest</param>
+			/// <returns>True when it does</returns>
+			private bool WalksOut(QuestRecord record)
+			{
+				return(record.BySea && life.nview.GetZDO().GetString(QuestWalkOutKey, "") == record.Id);
+			}
+
+			/// <summary>
+			/// Walks a viking who goes on foot though its quest sails (see WalksOut) the rest of the way out of the village as
+			/// the others leave, so one its boat let off after they left walks out like any other
+			/// </summary>
+			/// <param name="dt">Seconds since the AI's last update</param>
+			/// <param name="record">The quest, its vikings leaving</param>
+			/// <returns>True while it walks, and false once it's there, its walk gave up or it has walked for WalkOutMost
+			/// seconds, or for any other viking</returns>
+			private bool WalkOut(float dt, QuestRecord record)
+			{
+				goingSince = ((goingSince < 0f) ? Time.time : goingSince);
+				float reach = QuestRules.WaitReach(record.Members.Count) + ThereSlack;
+				if (!WalksOut(record) || Time.time - goingSince > WalkOutMost || Utils.DistanceXZ(exit, life.transform.position) <= reach)
 				{
 					return(false);
 				}
-				if (Utils.DistanceXZ(exit, life.transform.position) > ExitReach)
-				{
-					life.Hurry();
-					life.Go(dt, exit, ExitReach, false);
-					if (!life.moveFailed)
-					{
-						return(false);
-					}
-					life.moveFailed = false;
-				}
-				LeaveNow();
-				return(true);
+				life.Hurry();
+				bool done = life.Go(dt, exit, reach, false);
+				life.moveFailed = false;
+				return(!done);
 			}
 
 			/// <summary>
@@ -2181,24 +2218,28 @@ namespace VikingVillages
 			/// Sets off on a quest that sails from the village - walking down to the water's edge where the quest sets sail,
 			/// the quest's first viking swinging its hammer there once to build the new boats it needs (see
 			/// VillageQuests.PlanBoats), and once its own boat is there, getting on board (see StartQuestBoarding), from
-			/// which its crossing takes over until it sails off on the quest (see SailOffOnQuest)
+			/// which its crossing takes over, waiting there for the others (see VikingBoat.UpdateQuestLaunch) until it sails
+			/// off on the quest (see SailOffOnQuest)
 			/// </summary>
 			/// <param name="dt">Seconds since the AI's last update</param>
 			/// <param name="record">The quest</param>
 			/// <returns>True while it's setting off by sea, and false when it sails in no boat and walks out instead, as it
-			/// does once its boat got stuck by the village (see VillageLife.QuestWalkOutKey) or it can't get down to the water
-			/// (see WalkOutWithoutWater)</returns>
+			/// does once its boat let it off by the village (see WalksOut) or it can't get down to the water (see
+			/// WalkOutWithoutWater)</returns>
 			private bool SailOff(float dt, QuestRecord record)
 			{
-				if (record.BoatOf(self) < 0 || life.nview.GetZDO().GetString(QuestWalkOutKey, "") == record.Id)
+				if (record.BoatOf(self) < 0 || WalksOut(record))
 				{
 					return(false);
 				}
+				there = false;
 				string group = record.BoatGroup;
 				bool unbuilt = record.Boats.Exists((QuestBoat boat) => !boat.Owned && boat.Crew.Count > 0 && VikingBoat.FindFor(group, boat.Crew[0], out int _) == null);
 				VikingBoat mine = VikingBoat.FindFor(group, self, out int seat);
 				if (mine != null && !(leader && unbuilt && !boatsBuilt))
 				{
+					// What it has packed isn't noted again once its crossing takes over
+					NoteProgress();
 					life.StartQuestBoarding(mine, seat, record);
 					return(true);
 				}
@@ -2323,7 +2364,7 @@ namespace VikingVillages
 					VikingBoat boat = VikingBoat.Build(prefab, spot, facing, group, i, plan.Crew, route, land, 0, 0);
 					if (boat != null)
 					{
-						boat.MarkQuest(record.Id, false, false);
+						boat.MarkQuest(record.Id, false, false, life.village.Farm);
 						placed++;
 					}
 				}
@@ -2368,17 +2409,10 @@ namespace VikingVillages
 
 			/// <summary>
 			/// Waits to look through the chests again for what the viking can't leave without while it lacks any, RetryPack
-			/// seconds at a time, as others may bring them home - until the village has them go or calls the quest off, or on
-			/// a quest that sails, until packBy, when it goes without
+			/// seconds at a time, as others may bring them home - until the village has them go or calls the quest off
 			/// </summary>
-			/// <returns>True while it still means to get them, and false once it goes without</returns>
-			private bool LookAgain()
+			private void LookAgain()
 			{
-				if (Time.time >= packBy)
-				{
-					GoWithout();
-					return(false);
-				}
 				there = false;
 				life.ai.StopMoving();
 				life.mover = "waiting to look through the chests again for a quest";
@@ -2398,7 +2432,6 @@ namespace VikingVillages
 						searched.Clear();
 					}
 				}
-				return(true);
 			}
 
 			/// <summary>
@@ -2529,10 +2562,10 @@ namespace VikingVillages
 
 			/// <summary>
 			/// Walks to the nearest chest holding the tool and takes it, to carry on the quest, or for a Woodcutter's axe to
-			/// keep. One with no room for it tries again (see LookAgain), or on a quest that sails goes without it
+			/// keep. One with no room for it tries again (see LookAgain)
 			/// </summary>
 			/// <param name="dt">Seconds since the AI's last update</param>
-			/// <returns>True once it has the tool, goes without it, or has to try again</returns>
+			/// <returns>True once it has the tool or has to try again</returns>
 			private bool FetchTool(float dt)
 			{
 				if (chest == null || !life.Usable(chest))
@@ -2564,7 +2597,7 @@ namespace VikingVillages
 				}
 				chest = null;
 				toolLooked = true;
-				toolDone = (got != null || !together);
+				toolDone = (got != null);
 				return(true);
 			}
 

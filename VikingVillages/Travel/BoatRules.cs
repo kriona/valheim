@@ -299,21 +299,97 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// How long past its time to board a quest's boat can still be boarding before its crew gives up on it, in seconds
-		/// - a boat that runs sets off by then, so one still boarding never will
+		/// How long past its time to set off a quest's boat can still be boarding before its crew gives up on it, in
+		/// seconds - a boat that runs sets off by then, so one still boarding never will
 		/// </summary>
 		internal const float LaunchStallGrace = 60f;
 
 		/// <summary>
-		/// Checks whether a quest's boat setting out has been boarding so long it never will set off, so its crew goes
-		/// back ashore to walk out on the quest from the village - LaunchStallGrace past the time it boards for
+		/// The longest a quest's boat waits for its crew while its village isn't loaded to say when they leave, in seconds
+		/// - as long as a sailing quest's vikings can take to start packing, pack and get on board
 		/// </summary>
-		/// <param name="boarding">How long it has been boarding, in seconds</param>
-		/// <param name="boardTime">How long it boards for before it sets off with whoever is on board, in seconds</param>
-		/// <returns>True when it has</returns>
-		internal static bool LaunchStalled(float boarding, float boardTime)
+		internal static readonly float QuestBoardMost = QuestRules.StartWait + QuestRules.PackTime(true, false, QuestRules.TorchLeaveMost) + VikingBoat.BoardTime;
+
+		/// <summary>
+		/// How long a loaded village has to be without a quest before its boat takes it for called off, in seconds, as what
+		/// the village notes can reach the boat's game a moment after the boat does
+		/// </summary>
+		internal const float CalledOffSettle = 3f;
+
+		/// <summary>
+		/// How long a boat has to be without its quest's village before it takes it for not loaded, in seconds, as the boat
+		/// can load before the village does
+		/// </summary>
+		internal const float UnseenSettle = 30f;
+
+		/// <summary>
+		/// What a quest's boat waiting at the shore does (see QuestLaunch)
+		/// </summary>
+		internal enum LaunchCall
 		{
-			return(boarding > boardTime + LaunchStallGrace);
+			Wait,
+			Sail,
+			LetOff
+		}
+
+		/// <summary>
+		/// What a quest's boat waiting at the shore knows of its quest (see VikingBoat.LookAtQuest) - whether the village
+		/// is loaded, how long it hasn't been, how long the village hasn't had the quest any more, as it was called off, or
+		/// less than 0 while it has it, how long ago its vikings were let go to leave together (see QuestRecord.GoAt), or
+		/// less than 0 before they are, whether any of them is still getting on board, and how long the boat has been
+		/// boarding, in seconds
+		/// </summary>
+		internal struct QuestLaunch
+		{
+			public bool Seen;
+			public float UnseenFor;
+			public float CalledOffFor;
+			public float SinceGo;
+			public bool Boarding;
+			public float Waited;
+
+			/// <summary>
+			/// Works out what the boat does - waiting until the quest's vikings are let go, then sailing once all of them
+			/// getting on board its boats have, so the boats sail together, or VikingBoat.BoardTime after they were let go.
+			/// It lets its crew off when the quest was called off, and with its village not loaded, sails after
+			/// QuestBoardMost
+			/// </summary>
+			/// <returns>What it does</returns>
+			public LaunchCall Decide()
+			{
+				if (Overdue() < 0f && (!Seen || CalledOffFor >= 0f || SinceGo < 0f || Boarding))
+				{
+					return(LaunchCall.Wait);
+				}
+				return((Seen && CalledOffFor >= 0f) ? LaunchCall.LetOff : LaunchCall.Sail);
+			}
+
+			/// <summary>
+			/// Checks whether the boat is still boarding so long after it was to set off or let its crew off that it never
+			/// will - LaunchStallGrace past the latest it does
+			/// </summary>
+			/// <returns>True when it is</returns>
+			public bool Stalled()
+			{
+				return(Overdue() > LaunchStallGrace);
+			}
+
+			/// <summary>
+			/// Works out how long ago the boat was to have set off or let its crew off at the latest
+			/// </summary>
+			/// <returns>How long, in seconds, less than 0 before then</returns>
+			private float Overdue()
+			{
+				if (!Seen)
+				{
+					return(System.Math.Min(Waited - QuestBoardMost, UnseenFor - UnseenSettle));
+				}
+				if (CalledOffFor >= 0f)
+				{
+					return(CalledOffFor - CalledOffSettle);
+				}
+				return((SinceGo >= 0f) ? SinceGo - VikingBoat.BoardTime : -1f);
+			}
 		}
 
 		/// <summary>
