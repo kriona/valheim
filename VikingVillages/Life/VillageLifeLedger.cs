@@ -106,6 +106,10 @@ namespace VikingVillages
 			ledger.Kept[CityFood.DeerMeat] = CityFood.DeerMeatWanted(ledger.Diet, CityNeeds.KeptLimit(chests, CityFood.DeerMeat), dietPCs);
 			ledger.LoxMeatShort = CityFood.LoxMeatShort(chests);
 			CountOrderNeeds(village, chests, ledger);
+			if (ledger.Room.TryGetValue(CityFood.CookedDeerMeat, out int deerRoom))
+			{
+				ledger.Room[CityFood.CookedDeerMeat] = CityFood.CookedDeerRoom(ledger.Diet, deerRoom, CityLedger.Get(ledger.Stored, CityFood.CookedDeerMeat), dietPCs);
+			}
 			bool known = (previous != null && previous.FoodCounted);
 			ledger.FoodCounted = CityFood.CountFood(village, chests, ledger.Carried, servings, ledger.Diet, known, (known ? previous.Food : CityFood.Level.Enough), out ledger.Food, out ledger.FoodCount, out ledger.PCFoodLeft);
 			if (!ledger.FoodCounted && known)

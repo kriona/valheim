@@ -78,7 +78,7 @@ Each order has:
 
 - The profession that takes it
 - An amount:
-  - Make: the room in the food's or mead's chest, less what's on the way and under way in the city. The cooks and the Brewer stock each food and mead until its chest is full, however many days of it the city has
+  - Make: the room in the food's or mead's chest, less what's on the way and under way in the city. The cooks and the Brewer stock each food and mead until its chest is full, however many days of it the city has. On the feast diet, cooked deer meat stops at the emergency stockpile (see [The Chain at a Glance](CITYFOOD.md#the-chain-at-a-glance) in CITYFOOD.md)
   - Deliver: what the households lack, up to what the chests it comes from hold past what they keep back
   - Fetch: the Cookhouse's room, up to what the farm's chests can spare past the planting. What the city's Vikings carry counts toward the planting
   - Stock: what the Bakery is short of, up to what the Cookhouse holds

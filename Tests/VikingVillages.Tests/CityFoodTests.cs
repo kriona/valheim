@@ -196,6 +196,20 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that the Chef cooks deer meat only up to the emergency stockpile on the feast diet, however much more the
+		/// pantry has room for, and until the pantry is full on the deer diet
+		/// </summary>
+		[Fact]
+		public void CooksDeerMeatUpToTheStockpile()
+		{
+			Assert.Equal(0, CityFood.CookedDeerRoom(CityFood.Diet.Feast, 60, 260, 52));
+			Assert.Equal(0, CityFood.CookedDeerRoom(CityFood.Diet.Feast, 40, 280, 52));
+			Assert.Equal(100, CityFood.CookedDeerRoom(CityFood.Diet.Feast, 160, 160, 52));
+			Assert.Equal(30, CityFood.CookedDeerRoom(CityFood.Diet.Feast, 30, 160, 52));
+			Assert.Equal(60, CityFood.CookedDeerRoom(CityFood.Diet.Deer, 60, 260, 52));
+		}
+
+		/// <summary>
 		/// Checks that a cook picks the foods the city has the least of, all of them when they're even
 		/// </summary>
 		[Fact]

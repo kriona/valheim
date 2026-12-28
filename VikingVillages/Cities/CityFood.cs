@@ -172,6 +172,21 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Works out how much more cooked deer meat a city's Chef stocks the pantry with - on the deer diet all it has room
+		/// for, and on the feast diet no more than its emergency stockpile lacks, whatever its food level, as its Hunters
+		/// bring no more than that (see DeerMeatWanted)
+		/// </summary>
+		/// <param name="diet">The city's diet</param>
+		/// <param name="room">How much more the pantry has room for</param>
+		/// <param name="stored">How much the city's stores hold</param>
+		/// <param name="pcs">How many of its vikings are on the PC vikings' diet (see CountDiets)</param>
+		/// <returns>How much</returns>
+		internal static int CookedDeerRoom(Diet diet, int room, int stored, int pcs)
+		{
+			return((diet == Diet.Feast) ? System.Math.Min(room, System.Math.Max(0, DeerMeatEach * pcs - stored)) : room);
+		}
+
+		/// <summary>
 		/// The NPC vikings' meals, which the city's food is counted in - their diet but the cloudberries, whose 24-slot
 		/// chest in the Bakery would hold far more days of them than the kitchens' chests hold of the meals
 		/// </summary>

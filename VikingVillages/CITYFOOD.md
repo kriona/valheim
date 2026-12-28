@@ -23,7 +23,7 @@ A chest is named `Building:index`, in the order `CityChests.Roles` lists them.
 
 The PC diet's third food goes by the city's diet, kept in its ledger (`CityFood.Diet`). A new city is on the feast diet.
 
-- **Feast diet:** the third food is the Plains feast. The city keeps 5 cooked deer meat for each viking on the PC diet, not counted as food and eaten only while food is very low (`CityFood.DeerMeatKept`)
+- **Feast diet:** the third food is the Plains feast. The city keeps 5 cooked deer meat for each viking on the PC diet, not counted as food and eaten only while food is very low (`CityFood.DeerMeatKept`). The Chef cooks no more than that (`CityFood.CookedDeerRoom`)
 - **Deer diet:** the third food is cooked deer meat. The stockpile goes out to the households with the next delivery, due at once since they hold none. The Hunters go for deer until the pantry's raw deer meat is full
 
 The city changes diets each time its ledger is counted (`VillageLife.CountDiet`, `CityFood.NextDiet`):

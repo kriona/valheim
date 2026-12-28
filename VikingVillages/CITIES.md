@@ -448,7 +448,7 @@ NPC. Stays in the city and farm, is married, sleeps in the Brewery's house.
 NPC. Stays in the city and farm, is married, sleeps in the Cookhouse's house.
 
 - Wakes up at 5:00 (fixed)
-- With the onion soup, cooked lox meat and cooked deer meat chests full, counting what's on its way to them, or without what it takes (onions, lox meat, deer meat), they mind the shop (see [Free Time](#free-time)). The food is still delivered at the end of the shift
+- With the onion soup, cooked lox meat and cooked deer meat chests full (the deer meat only up to its stockpile while the city eats feasts, see [Food](#food)), counting what's on its way to them, or without what it takes (onions, lox meat, deer meat), they mind the shop (see [Free Time](#free-time)). The food is still delivered at the end of the shift
 - Work:
   - Cook lox and deer meat, whichever the city has less of cooked first, putting on none near the end of the shift that wouldn't be done before it ends
   - Go to the farm for onions and lox meat - ahead of the cooking once the Cookhouse runs short of either
