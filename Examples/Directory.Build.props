@@ -1,0 +1,10 @@
+<Project>
+
+	<!-- Keeps the root Directory.Build.props off the examples, so each builds from its own .csproj the way it does in
+	another modder's folder. Without the game installed, builds use the copy of its DLLs in external\Valheim -->
+	<PropertyGroup>
+		<ValheimPath Condition="'$(ValheimPath)' == ''">C:\Program Files (x86)\Steam\steamapps\common\Valheim</ValheimPath>
+		<ValheimPath Condition="!Exists('$(ValheimPath)')">$(MSBuildThisFileDirectory)..\external\Valheim</ValheimPath>
+	</PropertyGroup>
+
+</Project>

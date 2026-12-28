@@ -1,4 +1,7 @@
 <Solution>
+  <Folder Name="/Examples/">
+    <Project Path="Examples/ExampleValkyries/ExampleValkyries.csproj" />
+  </Folder>
   <Folder Name="/Tests/">
     <Project Path="Tests/BuildWater.Tests/BuildWater.Tests.csproj" />
     <Project Path="Tests/CraftingSearch.Tests/CraftingSearch.Tests.csproj" />
