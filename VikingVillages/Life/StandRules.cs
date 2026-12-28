@@ -65,6 +65,12 @@ namespace VikingVillages
 		internal const float RingOut = 1.25f;
 
 		/// <summary>
+		/// How far out the spots around a thing on a table are when none RingOut out from it will do, in meters - past an
+		/// open gate's leaf that fills the gap beside the table
+		/// </summary>
+		internal const float RingFar = 1.8f;
+
+		/// <summary>
 		/// How long a good spot is kept before it's looked for again, a worse one or none, and one looked for where there
 		/// was no floor at all, as before the navmesh there is built, in seconds - and the least time between two looks
 		/// for a thing that moved or whose spot couldn't be walked to
@@ -180,17 +186,18 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Lists the spots tried around a thing on one floor - RingOut out from it, in front of it first and then turning
-		/// to either side around to behind it (see FireSafety.SpotSides)
+		/// Lists the spots tried around a thing on one floor - in front of it first and then turning to either side around
+		/// to behind it (see FireSafety.SpotSides)
 		/// </summary>
 		/// <param name="at">Where the thing stands</param>
 		/// <param name="forward">The way it faces, flat and a meter long</param>
 		/// <param name="height">The floor's height</param>
+		/// <param name="distance">How far out from it they are, in meters - RingOut or RingFar</param>
 		/// <returns>The spots</returns>
-		internal static List<Vector3> RingSpots(Vector3 at, Vector3 forward, float height)
+		internal static List<Vector3> RingSpots(Vector3 at, Vector3 forward, float height, float distance = RingOut)
 		{
 			Vector3 middle = new Vector3(at.x, height, at.z);
-			return(FireSafety.SpotSides(forward).ConvertAll((Vector3 side) => middle + side * RingOut));
+			return(FireSafety.SpotSides(forward).ConvertAll((Vector3 side) => middle + side * distance));
 		}
 
 		/// <summary>

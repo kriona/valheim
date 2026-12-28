@@ -224,6 +224,20 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that the floor past the open leaf of the gate at the end of a city barracks' long table is found from
+		/// the farther spots around the feast there, as none of the nearer ones has floor
+		/// </summary>
+		[Fact]
+		public void FloorPastAnOpenGateIsFoundFromFartherOut()
+		{
+			Vector3 feast = new Vector3(4248.5f, 42.7f, -1422.7f);
+			Vector3 floor = new Vector3(4249.9f, 42f, -1421.6f);
+			float height = StandRules.LowerFloors(feast.y, new[] { 0f, 1f }, new List<float> { 43f }, 0.5f)[0];
+			Assert.DoesNotContain(StandRules.RingSpots(feast, Vector3.forward, height), (Vector3 spot) => StandRules.OnFloor(spot, floor, 0.5f));
+			Assert.Contains(StandRules.RingSpots(feast, Vector3.forward, height, StandRules.RingFar), (Vector3 spot) => StandRules.OnFloor(spot, floor, 0.5f));
+		}
+
+		/// <summary>
 		/// Checks that a house's floor is the patch most samples lie on, even when the first sample is on a smaller one,
 		/// like the niche between a Cookhouse's hearths and its wall, and that no samples give no floor
 		/// </summary>

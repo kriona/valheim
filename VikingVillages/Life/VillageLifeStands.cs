@@ -325,8 +325,10 @@ namespace VikingVillages
 		/// <summary>
 		/// Looks for the spot to use a thing from on the floor under it, when no spot by the floors found nearest it
 		/// passed the tests - as for a feast on a long table, whose top has its own navmesh that hides the floor from a
-		/// look down through it. Only a spot that joins the floor of the thing's house, or outdoors the open ground, is
-		/// taken, never one reached from outside the house
+		/// look down through it. With no spot near the thing, those farther out are tried (see StandRules.RingFar), as for
+		/// the feast at the end of a barracks' table by a gate whose open leaf fills the gap beside it. Only a spot that
+		/// joins the floor of the thing's house, or outdoors the open ground, is taken, never one reached from outside the
+		/// house
 		/// </summary>
 		/// <param name="look">What the look found, given the spot</param>
 		/// <param name="thing">The thing</param>
@@ -339,10 +341,33 @@ namespace VikingVillages
 		/// <param name="misses">Given what's wrong with each spot, for the log, or null</param>
 		private void LookLower(StandLook look, GameObject thing, StandKind kind, List<CookingStation> past, bool hasHouse, VillagePaths.House house, List<float> floors, List<Vector3> tried, List<string> misses)
 		{
-			Vector3 forward = Flat(thing.transform.forward);
-			foreach (float floor in StandRules.LowerFloors(look.At.y, ChestStandDrops, floors, StandRise))
+			List<float> lower = StandRules.LowerFloors(look.At.y, ChestStandDrops, floors, StandRise);
+			LookAround(look, thing, kind, past, hasHouse, house, lower, StandRules.RingOut, tried, misses);
+			if (look.Rank == StandRules.Rank.None)
 			{
-				foreach (Vector3 candidate in StandRules.RingSpots(look.At, forward, floor))
+				LookAround(look, thing, kind, past, hasHouse, house, lower, StandRules.RingFar, tried, misses);
+			}
+		}
+
+		/// <summary>
+		/// Tries the spots around a thing at one distance on the floors under it, up to the first good one (see LookLower)
+		/// </summary>
+		/// <param name="look">What the look found, given the best spot</param>
+		/// <param name="thing">The thing</param>
+		/// <param name="kind">What kind of thing it is</param>
+		/// <param name="past">Cooking stations the viking reaches past, or null</param>
+		/// <param name="hasHouse">Whether the thing is in one of the village's houses</param>
+		/// <param name="house">The house</param>
+		/// <param name="lower">The heights its floor is looked for at (see StandRules.LowerFloors)</param>
+		/// <param name="distance">How far out from the thing the spots are, in meters</param>
+		/// <param name="tried">The spots already tried, added to</param>
+		/// <param name="misses">Given what's wrong with each spot, for the log, or null</param>
+		private void LookAround(StandLook look, GameObject thing, StandKind kind, List<CookingStation> past, bool hasHouse, VillagePaths.House house, List<float> lower, float distance, List<Vector3> tried, List<string> misses)
+		{
+			Vector3 forward = Flat(thing.transform.forward);
+			foreach (float floor in lower)
+			{
+				foreach (Vector3 candidate in StandRules.RingSpots(look.At, forward, floor, distance))
 				{
 					if (!StandFloor(candidate, StandRise, out Vector3 spot))
 					{
