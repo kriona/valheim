@@ -140,15 +140,13 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Checks whether a creature is still a traveling viking's animal - its traveler alive and with it - and so not
-		/// yet anyone else's to ride or open (see TravelerPet.Orphaned)
+		/// Checks whether a creature is a traveling viking's animal, and so nobody else's to ride or open
 		/// </summary>
 		/// <param name="animal">The creature</param>
 		/// <returns>True when it is</returns>
 		public static bool TravelersAnimal(Character animal)
 		{
-			TravelerPet pet = (ModSwitch.IsOn ? TravelerPet.Of(animal) : null);
-			return(pet != null && !pet.Orphaned());
+			return(ModSwitch.IsOn && TravelerPet.Of(animal) != null);
 		}
 
 		/// <summary>

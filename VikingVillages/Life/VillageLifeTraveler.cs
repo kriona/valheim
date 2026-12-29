@@ -267,7 +267,7 @@ namespace VikingVillages
 				return;
 			}
 			TravelerPet pet = TravelerPet.Of(TravelerPets.PetOf(zdo));
-			Character enemy = ((pet != null && !pet.Orphaned()) ? pet.Target() : null);
+			Character enemy = ((pet != null) ? pet.Target() : null);
 			if (enemy != null && !enemy.IsPlayer() && BaseAI.IsEnemy(humanoid, enemy) && !LetsGoOfTarget(enemy))
 			{
 				ai.m_targetCreature = enemy;
@@ -800,7 +800,7 @@ namespace VikingVillages
 				}
 				Character mount = (walking ? null : TravelerPets.PetOf(life.nview.GetZDO()));
 				TravelerPet pet = TravelerPet.Of(mount);
-				if (mount != null && pet != null && !pet.Orphaned() && !mount.IsDead() && TravelerPets.IsRidden(mount))
+				if (mount != null && pet != null && !mount.IsDead() && TravelerPets.IsRidden(mount))
 				{
 					// A valkyrie is called down by name from her roof, and waited for until she's landed near
 					if (ValkyrieLink.IsValkyrie(mount))

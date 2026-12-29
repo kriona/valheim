@@ -246,6 +246,7 @@ namespace VikingVillages
 			zdo.Set(Traveler.FromKey, fromName);
 			zdo.Set(Traveler.ToKey, toName);
 			zdo.Set(VillageLife.ArrivingKey, outside);
+			NoLoot.Mark(zdo);
 			TravelerPlaces.AskFolk(zdo);
 			TravelerPets.Bring(zdo, animal, from, petSpot, village);
 			TestLog.Count("Events", asDvergr ? "Traveling Viking (Dvergr)" : "Traveling Viking");

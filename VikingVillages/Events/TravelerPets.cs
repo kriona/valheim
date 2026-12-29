@@ -31,9 +31,8 @@ namespace VikingVillages
 		/// <summary>
 		/// On a traveler's animal, the link to the traveler, the farm of the village they visit, the spot at the village's edge it
 		/// keeps to while there, when the traveler leaves in ZNet time ticks, whether it keeps by the traveler rather than
-		/// at its spot, whether the traveler has walked into the village, and whether the traveler died, leaving it to the
-		/// village. Creature Marker reads HostKey and OrphanKey to mark a traveler's animal as theirs rather than a
-		/// player's, so those two can never change
+		/// at its spot, and whether the traveler has walked into the village. Creature Marker reads HostKey to mark a
+		/// traveler's animal as theirs rather than a player's, so it can never change
 		/// </summary>
 		public static readonly ZdoLink OwnerLink = new ZdoLink("kriona.VikingVillages.petOwner");
 		public static readonly int HostKey = "kriona.VikingVillages.petHost".GetStableHashCode();
@@ -41,7 +40,6 @@ namespace VikingVillages
 		public static readonly int LeaveAtKey = "kriona.VikingVillages.petLeaveAt".GetStableHashCode();
 		public static readonly int FollowsKey = "kriona.VikingVillages.petFollows".GetStableHashCode();
 		public static readonly int SettledKey = "kriona.VikingVillages.petSettled".GetStableHashCode();
-		public static readonly int OrphanKey = "kriona.VikingVillages.petOrphan".GetStableHashCode();
 
 		/// <summary>
 		/// On a traveler's wolf visiting a city, where it lies in the farmhouse of the farm it keeps to (see WolfDen) and
@@ -172,7 +170,7 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Checks whether a creature is kept from players who haven't turned on PVP, the way a player is - a traveler's
-		/// valkyrie, until she's left to the village, and a traveler who brought one, even once she's gone
+		/// valkyrie, and a traveler who brought one, even once she's gone
 		/// </summary>
 		/// <param name="character">The creature</param>
 		/// <returns>True when it is</returns>
@@ -189,7 +187,7 @@ namespace VikingVillages
 				return(kind != null && kind.Flies && PetLink.IsSet(zdo));
 			}
 			Kind own = KindOf(character);
-			return(own != null && own.Flies && IsPet(zdo) && !zdo.GetBool(OrphanKey));
+			return(own != null && own.Flies && IsPet(zdo));
 		}
 
 		/// <summary>
@@ -309,6 +307,7 @@ namespace VikingVillages
 			zdo.Set(SpotKey, spot);
 			zdo.Set(LeaveAtKey, traveler.GetLong(Traveler.LeaveAtKey, 0L));
 			zdo.Set(FollowsKey, kind.Follows);
+			NoLoot.Mark(zdo);
 			Tameable tameable = instance.GetComponent<Tameable>();
 			if (kind.Saddled && tameable != null && tameable.m_saddle != null)
 			{
@@ -330,7 +329,7 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Checks whether a creature is an animal a traveler brought, its traveler alive, or left to the village
+		/// Checks whether a creature is an animal a traveler brought
 		/// </summary>
 		/// <param name="zdo">The creature's ZDO, or null</param>
 		/// <returns>True when it is</returns>
@@ -340,8 +339,8 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Checks whether a creature is an animal a traveler brought to a village, or left to it, that the village's
-		/// vikings and travelers pet - alive and tamed, in the village or within PetReach past its edge. A valkyrie isn't
+		/// Checks whether a creature is an animal a traveler brought to a village that the village's vikings and
+		/// travelers pet - alive and tamed, in the village or within PetReach past its edge. A valkyrie isn't
 		/// petted by anyone, being a creature of her own mind
 		/// </summary>
 		/// <param name="character">The creature</param>
@@ -370,11 +369,11 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Leaves a traveler's animal to the village as the traveler dies - an ordinary tamed animal from then on, keeping
-		/// its name and saddle, staying where it is
+		/// Has a traveler's animal head off out of sight as the traveler dies, by making its time to leave now (see
+		/// TravelerPet). One that isn't loaded heads off when its traveler was due to leave
 		/// </summary>
 		/// <param name="traveler">The traveler's ZDO</param>
-		public static void Orphan(ZDO traveler)
+		public static void SendOff(ZDO traveler)
 		{
 			Character animal = PetOf(traveler);
 			if (animal == null || animal.IsDead())
@@ -385,8 +384,8 @@ namespace VikingVillages
 			{
 				animal.m_nview.ClaimOwnership();
 			}
-			animal.m_nview.GetZDO().Set(OrphanKey, true);
-			Plugin.Log.LogInfo("A traveler's " + Utils.GetPrefabName(animal.gameObject) + " stays on with the village, its owner dead");
+			animal.m_nview.GetZDO().Set(LeaveAtKey, 0L);
+			Plugin.Log.LogInfo("A traveler's " + Utils.GetPrefabName(animal.gameObject) + " heads off, its owner dead");
 		}
 	}
 }

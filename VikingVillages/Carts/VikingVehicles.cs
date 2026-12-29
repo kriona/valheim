@@ -19,6 +19,11 @@ namespace VikingVillages
 	internal static class VikingVehicles
 	{
 		/// <summary>
+		/// On a ship, that a player took it from the vikings, who built it from nothing
+		/// </summary>
+		private static readonly int TakenKey = "kriona.VikingVillages.boatTaken".GetStableHashCode();
+
+		/// <summary>
 		/// How near a PC or NPC viking keeps a player from taking a vikings' cart or boat, in meters
 		/// </summary>
 		internal const float GuardReach = 100f;
@@ -188,8 +193,27 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Checks whether the vikings built a ship - one still theirs, or one a player took from them
+		/// </summary>
+		/// <param name="ship">The ship, or null</param>
+		/// <returns>True when they did</returns>
+		public static bool BuiltByVikings(Ship ship)
+		{
+			return(IsVikingShip(ship) || (ship != null && ship.m_nview != null && ship.m_nview.IsValid() && ship.m_nview.GetZDO().GetBool(TakenKey)));
+		}
+
+		/// <summary>
+		/// Notes on a vikings' ship that a player takes it, so it still drops nothing when it breaks
+		/// </summary>
+		/// <param name="ship">The ship, owned by this client</param>
+		public static void NoteTaken(Ship ship)
+		{
+			ship.m_nview.GetZDO().Set(TakenKey, true);
+		}
+
+		/// <summary>
 		/// Notes a player as who built a cart or boat they took, the way the game notes who places a piece (see
-		/// Player.PlacePiece) - so it drops what it's built of when it breaks, and no village counts it as its own
+		/// Player.PlacePiece) - so a cart drops what it's built of when it breaks, and no village counts either as its own
 		/// </summary>
 		/// <param name="piece">The cart's or boat's piece, owned by this client</param>
 		/// <param name="player">The player</param>

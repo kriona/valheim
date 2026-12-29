@@ -13,9 +13,8 @@ namespace VikingVillages
 	/// </summary>
 	/// <remarks>
 	/// It's no player's and not one of the village's pieces, so the vikings build it back only when it's lost on a quest
-	/// (see BoatHomes), and it drops what it's built from when it breaks - a third of it, as the game drops from any
-	/// piece no player built (see Piece.DropResources). A player takes its helm only with no viking near, which makes it theirs (see
-	/// VikingVehicles). The ground is read from the loaded terrain where it's loaded, so the
+	/// (see BoatHomes), and like any boat they build, it drops nothing when it breaks (see VikingBoatDropPatch). A player
+	/// takes its helm only with no viking near, which makes it theirs (see VikingVehicles). The ground is read from the loaded terrain where it's loaded, so the
 	/// ground a village raised out of the water counts, and from the world's plan past that. Its spot can be past the
 	/// village's edge, so once the zone the spot is in has loaded, the spot is looked for again with that zone's terrain,
 	/// and the boat is put there when its zone is loaded too

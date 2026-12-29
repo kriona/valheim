@@ -409,6 +409,56 @@ namespace Kriona.Vikings
 		}
 
 		/// <summary>
+		/// Marks what a dying viking has as kept, so neither it nor the zombie it rises as leaves it behind (see NoLoot)
+		/// </summary>
+		/// <param name="leaveGiven">Whether it still leaves what came from players (see NoLoot.IsGiven)</param>
+		public void KeepItems(bool leaveGiven)
+		{
+			if (!loaded)
+			{
+				Load();
+			}
+			if (!loaded)
+			{
+				return;
+			}
+			foreach (ItemDrop.ItemData item in humanoid.GetInventory().GetAllItems())
+			{
+				if (leaveGiven && NoLoot.IsGiven(item))
+				{
+					continue;
+				}
+				item.m_customData.Remove(VikingItems.CarryKey);
+				item.m_customData[KeptKey] = "1";
+			}
+		}
+
+		/// <summary>
+		/// Has a dying PC or NPC Dvergr, who leaves no tombstone, drop its tools (see PCDvergr.IsTool) and what came from
+		/// players (see NoLoot.IsGiven) on the ground with what it carries for its village - but nothing marked as kept (see
+		/// KeepItems)
+		/// </summary>
+		public void DropDvergrThings()
+		{
+			if (!loaded)
+			{
+				Load();
+			}
+			if (!loaded)
+			{
+				return;
+			}
+			foreach (ItemDrop.ItemData item in humanoid.GetInventory().GetAllItems())
+			{
+				if (!IsKept(item) && !VikingItems.IsProp(item) && (NoLoot.IsGiven(item) || PCDvergr.IsTool(item)))
+				{
+					item.m_equipped = false;
+					item.m_customData[VikingItems.CarryKey] = "dropped";
+				}
+			}
+		}
+
+		/// <summary>
 		/// Adds the PC viking's ID (see VikingIdentity) and door line (see VikingDoors.DebugLine) to its debug summary
 		/// </summary>
 		/// <param name="text">The summary so far</param>

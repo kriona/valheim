@@ -198,7 +198,7 @@ A guest is one who visits a village or city as an envoy, a traveler or a trader.
 | Can be renamed | ✅ | ✅ | ❌ | ❌ | ❌ | ✅ | ✅ |
 | Can be talked to (E) | ✅ | ✅ | ✅ | ❌ | ✅ | ✅ | ✅ |
 | Greets you and passes on your news | ✅ | ✅ | ✅ | ❌ | ❌ | ✅ | ✅ |
-| Inventory can be opened (I) | ✅ But not a traveler's | ✅ | ❌ | ❌ | ❌ | ✅ | ✅ |
+| Inventory can be opened (I) | ✅ But not a traveler's or a Sailing ship's | ✅ | ❌ | ❌ | ❌ | ✅ | ✅ |
 | Talks with the others in their village | ✅ | ✅ | Only as a guest | ❌ | ❌ | ✅ | ✅ |
 | Shakes hands | ✅ | ✅ | ✅ | ❌ | ✅ | ✅ | ✅ |
 | Answers your other emotes | ✅ | ✅ | ✅ Most | ❌ | ❌ | ✅ | ✅ |
@@ -220,10 +220,12 @@ A guest is one who visits a village or city as an envoy, a traveler or a trader.
 | Drops coins | ❌ | ❌ | ✅ 100-140, or 140-200 in the Ashlands | ✅ By biome | ✅ 2-15 | ✅ | ✅ |
 | Drops materials or a trophy | ❌ | ❌ | ❌ | ✅ Entrails, from the Swamp on | ✅ Black marble, soft tissue and a trophy | ✅ Black marble, soft tissue and a trophy | ✅ Black marble, soft tissue and a trophy |
 | Has a chance to drop each piece of gear | ❌ | ❌ | ✅ 5% each, at most 2 | ✅ 5% each, at most 2 | ❌ | ❌ | ❌ |
+| Drops their tools and what you gave them | In their tombstone | In their tombstone | ❌ | ❌ | ❌ | ✅ | ✅ |
 | Is replaced by someone new | ✅ | ✅ | ❌ | ❌ | ❌ | ✅ | ✅ |
 | Rises as a zombie Viking (with Zombie Apocalypse) | ✅ | ✅ | ✅ | ❌ | ❌ Rises as a zombie Dvergr | ❌ Rises as a zombie Dvergr | ❌ Rises as a zombie Dvergr |
 
 - **Coins** are multiplied by stars
+- **Away from home:** travelers and Sailing ships' Vikings leave nothing. Any other PC or NPC Viking or Dvergr who dies in an easier biome than their own leaves only what came from players (see [The Dead](LOGIC.md#the-dead) in LOGIC.md)
 - **Replacements** come after a day, or three if a player killed them, with a new name and fresh skills. The newcomer is whichever kind keeps one in five of the village's Vikings NPC Vikings. An outpost never hires another Dvergr Viking
 - **Risen Vikings** keep their looks, name, gear and skills. PC and Dvergr Vikings drop their silver as they rise. A PC or NPC Viking's zombie leaves everything in a tombstone
 

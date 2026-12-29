@@ -165,8 +165,8 @@ namespace Kriona.Vikings
 		/// a zombie viking risen from one, in its own tombstone, the wood and loot it carried included, along with the
 		/// zombie's coins and remains on the ground - or the coins and maybe some of the gear of a viking of the world or a
 		/// dvergr viking, and the wood and loot it carried, on the ground. A PC or NPC Dvergr drops the wood and loot it
-		/// carried and none of its gear. A living viking that will rise as a zombie viking keeps everything for its zombie,
-		/// which drops it in turn
+		/// carried and none of its gear but what players gave it (see Viking Villages' NoLoot). A living
+		/// viking that will rise as a zombie viking keeps everything for its zombie, which drops it in turn
 		/// </summary>
 		/// <param name="rises">Whether the viking's corpse will rise</param>
 		public void DropGrave(bool rises)

@@ -264,6 +264,31 @@ namespace VikingVillages.Tests
 			Assert.Equal(0.44f, TryOutSeat.Beds["dvergrprops_bed"].y, 3);
 		}
 
+		/// <summary>
+		/// Checks that a dying Dvergr's tools are told from the weapons it fights with, axes included
+		/// </summary>
+		/// <param name="prefab">The item's prefab name</param>
+		/// <param name="toolType">Whether the game counts it as a tool</param>
+		/// <param name="pickaxe">Whether it's a pickaxe</param>
+		/// <param name="chops">Whether it chops trees</param>
+		/// <param name="expected">Whether it's a tool</param>
+		[Theory]
+		[InlineData("Hammer", true, false, false, true)]
+		[InlineData("Scythe", false, false, false, true)]
+		[InlineData("KnifeButcher", false, false, false, true)]
+		[InlineData("PickaxeBlackMetal", false, true, false, true)]
+		[InlineData("AxeBlackMetal", false, false, true, true)]
+		[InlineData("AxeIron", false, false, true, true)]
+		[InlineData("AxeJotunBane", false, false, true, false)]
+		[InlineData("BattleaxeSkullSplittur", false, false, true, false)]
+		[InlineData("AxeBerzerkr", false, false, true, false)]
+		[InlineData("SwordMistwalker", false, false, false, false)]
+		[InlineData("CrossbowArbalest", false, false, false, false)]
+		public void DropsToolsButNotWeapons(string prefab, bool toolType, bool pickaxe, bool chops, bool expected)
+		{
+			Assert.Equal(expected, PCDvergr.IsTool(prefab, toolType, pickaxe, chops));
+		}
+
 		[Theory]
 		[InlineData("")]
 		[InlineData(null)]

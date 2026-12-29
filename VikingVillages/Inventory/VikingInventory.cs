@@ -106,15 +106,15 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Checks whether a player can open a viking's inventory as a rule - a PC or NPC viking they can talk to, and not
-		/// a traveler or one of a Dvergr envoy, whose packs are theirs, or one shown at a quest's trader (see QuestVisits),
-		/// whose pack is still out on the quest
+		/// a traveler, one of a Sailing ship's crew (see NoLoot) or one of a Dvergr envoy, whose packs are theirs, or one
+		/// shown at a quest's trader (see QuestVisits), whose pack is still out on the quest
 		/// </summary>
 		/// <param name="target">The viking</param>
 		/// <param name="player">The player</param>
 		/// <returns>True when they can</returns>
 		private static bool CanOpen(Humanoid target, Player player)
 		{
-			return(target != null && target.TryGetComponent(out VillageLife found) && found.CanTalkTo(player) && !found.IsTraveler() && !QuestVisits.Is(target) && !Envoy.Is(target));
+			return(target != null && target.TryGetComponent(out VillageLife found) && found.CanTalkTo(player) && !found.IsTraveler() && !NoLoot.Is(target) && !QuestVisits.Is(target) && !Envoy.Is(target));
 		}
 
 		/// <summary>
@@ -200,6 +200,47 @@ namespace VikingVillages
 		public static bool IsVikingInventory(Inventory inventory)
 		{
 			return(proxy != null && viking != null && inventory != null && inventory == viking.GetInventory());
+		}
+
+		/// <summary>
+		/// Checks whether an item moving between inventories is the player handing it to the open viking
+		/// </summary>
+		/// <param name="to">The inventory it moves to</param>
+		/// <param name="from">The inventory it moves from</param>
+		/// <returns>True when it is</returns>
+		private static bool IsGiving(Inventory to, Inventory from)
+		{
+			return(Player.m_localPlayer != null && from == Player.m_localPlayer.GetInventory() && IsVikingInventory(to));
+		}
+
+		/// <summary>
+		/// Notes an item the player hands to the open viking as given, before it moves, since what lands in the viking's
+		/// inventory may be a copy of it
+		/// </summary>
+		/// <param name="to">The inventory it moves to</param>
+		/// <param name="from">The inventory it moves from</param>
+		/// <param name="item">The item, or null</param>
+		public static void BeforeMove(Inventory to, Inventory from, ItemDrop.ItemData item)
+		{
+			if (item != null && IsGiving(to, from))
+			{
+				NoLoot.NoteGiven(item);
+			}
+		}
+
+		/// <summary>
+		/// Takes the note back off what the player still has once an item has moved, when only some of a stack or none of
+		/// it did
+		/// </summary>
+		/// <param name="to">The inventory it moved to</param>
+		/// <param name="from">The inventory it moved from</param>
+		/// <param name="item">The item, or null</param>
+		public static void AfterMove(Inventory to, Inventory from, ItemDrop.ItemData item)
+		{
+			if (item != null && IsGiving(to, from) && from.ContainsItem(item))
+			{
+				NoLoot.ForgetGiven(item);
+			}
 		}
 
 		/// <summary>

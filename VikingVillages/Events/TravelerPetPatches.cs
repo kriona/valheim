@@ -25,7 +25,7 @@ namespace VikingVillages
 
 	/// <summary>
 	/// Lets players pet a traveler's animal, but not tell it to follow or stay, or rename it, since it's the
-	/// traveler's - until it's left to the village
+	/// traveler's
 	/// </summary>
 	[HarmonyPatch(typeof(Tameable), nameof(Tameable.Interact))]
 	public static class TravelerPetInteractPatch
@@ -43,7 +43,7 @@ namespace VikingVillages
 		{
 			TravelerPet pet = TravelerPet.Of(__instance.m_character);
 			// A valkyrie is talked to rather than petted, which Flight of the Valkyrie sees to
-			if (pet == null || pet.Orphaned() || ValkyrieLink.IsValkyrie(__instance.m_character))
+			if (pet == null || ValkyrieLink.IsValkyrie(__instance.m_character))
 			{
 				return(true);
 			}
@@ -62,7 +62,7 @@ namespace VikingVillages
 	}
 
 	/// <summary>
-	/// Shows a traveler's animal with only the prompt to pet it, until it's left to the village
+	/// Shows a traveler's animal with only the prompt to pet it
 	/// </summary>
 	[HarmonyPatch(typeof(Tameable), nameof(Tameable.GetHoverText))]
 	public static class TravelerPetHoverPatch
@@ -76,7 +76,7 @@ namespace VikingVillages
 		{
 			TravelerPet pet = TravelerPet.Of(__instance.m_character);
 			// A valkyrie shows her own hover text, from Flight of the Valkyrie
-			if (pet == null || pet.Orphaned() || !__instance.IsTamed() || ValkyrieLink.IsValkyrie(__instance.m_character))
+			if (pet == null || !__instance.IsTamed() || ValkyrieLink.IsValkyrie(__instance.m_character))
 			{
 				return;
 			}
@@ -85,9 +85,9 @@ namespace VikingVillages
 	}
 
 	/// <summary>
-	/// Keeps players from riding a traveler's saddled animal, since it's the traveler's - until it's left to the village,
-	/// or for a valkyrie in debug mode (see TravelerPet.DebugRideable). Using its saddle does what using the animal does
-	/// instead - petting it, or talking to a valkyrie
+	/// Keeps players from riding a traveler's saddled animal, since it's the traveler's - but for a valkyrie in debug
+	/// mode (see TravelerPet.DebugRideable). Using its saddle does what using the animal does instead - petting it, or
+	/// talking to a valkyrie
 	/// </summary>
 	[HarmonyPatch(typeof(Sadle), nameof(Sadle.Interact))]
 	public static class TravelerPetSaddlePatch
@@ -106,7 +106,7 @@ namespace VikingVillages
 		private static bool Prefix(Sadle __instance, Humanoid character, bool repeat, bool alt, ref bool __result)
 		{
 			TravelerPet pet = TravelerPet.Of(__instance.m_character);
-			if (pet == null || pet.Orphaned() || (!alt && pet.DebugRideable()))
+			if (pet == null || (!alt && pet.DebugRideable()))
 			{
 				return(true);
 			}
@@ -118,8 +118,8 @@ namespace VikingVillages
 
 	/// <summary>
 	/// Shows a traveler's saddled animal's back with what its body shows - the prompt to pet it, or to talk to a
-	/// valkyrie - rather than the prompts to ride it or take its saddle off, until it's left to the village. In debug
-	/// mode, a valkyrie keeps her prompt to ride her, with "(Debug)" after it (see TravelerPet.DebugRideable)
+	/// valkyrie - rather than the prompts to ride it or take its saddle off. In debug mode, a valkyrie keeps her prompt
+	/// to ride her, with "(Debug)" after it (see TravelerPet.DebugRideable)
 	/// </summary>
 	[HarmonyPatch(typeof(Sadle), nameof(Sadle.GetHoverText))]
 	public static class TravelerPetSaddleHoverPatch
@@ -145,7 +145,7 @@ namespace VikingVillages
 		private static void Postfix(Sadle __instance, ref string __result)
 		{
 			TravelerPet pet = TravelerPet.Of(__instance.m_character);
-			if (pet == null || pet.Orphaned())
+			if (pet == null)
 			{
 				return;
 			}

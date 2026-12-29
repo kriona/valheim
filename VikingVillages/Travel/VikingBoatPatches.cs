@@ -169,19 +169,20 @@ namespace VikingVillages
 	}
 
 	/// <summary>
-	/// Keeps a vikings' boat from dropping what it's built of when it breaks, since they built it from nothing
+	/// Keeps a boat the vikings built from dropping what it's built of when it breaks, a player's by then or not, since
+	/// they built it from nothing (see VikingVehicles.BuiltByVikings)
 	/// </summary>
 	[HarmonyPatch(typeof(Piece), nameof(Piece.DropResources))]
 	public static class VikingBoatDropPatch
 	{
 		/// <summary>
-		/// Skips the drop for a vikings' boat
+		/// Skips the drop for a boat the vikings built
 		/// </summary>
 		/// <param name="__instance">The piece</param>
 		/// <returns>False to skip it</returns>
 		private static bool Prefix(Piece __instance)
 		{
-			return(__instance.GetComponent<VikingBoat>() == null);
+			return(!VikingVehicles.BuiltByVikings(__instance.GetComponent<Ship>()));
 		}
 	}
 
@@ -256,6 +257,7 @@ namespace VikingVillages
 				ship.m_nview.ClaimOwnership();
 				Plugin.Log.LogInfo("Boat: " + player.GetPlayerName() + " took a Vikings' ship at " + Coords.Of(ship.transform.position));
 			}
+			VikingVehicles.NoteTaken(ship);
 			VikingVehicles.SetCreator(ship.GetComponent<Piece>(), player);
 			VikingVehicles.Forget(ship.m_nview);
 			return(true);

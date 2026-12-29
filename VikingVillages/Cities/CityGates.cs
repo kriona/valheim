@@ -1204,7 +1204,7 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Checks whether a creature is one a city's gates and drawbridges never move on - a player, a living viking, one of
-		/// the game's Dvergr visiting (see EnvoyLife), or a traveler's animal, until it's left to the village
+		/// the game's Dvergr visiting (see EnvoyLife), or a traveler's animal
 		/// </summary>
 		/// <param name="character">The creature</param>
 		/// <returns>True when it is</returns>
@@ -1214,8 +1214,7 @@ namespace VikingVillages
 			{
 				return(true);
 			}
-			TravelerPet pet = character.GetComponent<TravelerPet>();
-			return(pet != null && !pet.Orphaned());
+			return(character.GetComponent<TravelerPet>() != null);
 		}
 
 		/// <summary>

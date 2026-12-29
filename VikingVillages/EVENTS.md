@@ -31,6 +31,7 @@ A PC Viking from a biome at least three harder than the village's stops by for t
 - 20% of the Vikings who come from the Mistlands, Ashlands or Deep North are mages (see [Mages](LOGIC.md#mages))
 - They arrive having just eaten three of their biome's foods, and carrying 25-30 more (see [Starting Food](PROGRESSION.md#starting-food))
 - They're only visiting, so they're never one of the village's own - they take no bed, keep no watch, go on no quests and don't count toward its Vikings. One who dies isn't mourned or brought back, and with Zombie Apocalypse rises as a zombie like any PC Viking
+- One who dies leaves no tombstone and drops nothing, so you can't get a harder biome's gear from them. A zombie risen from one drops only a zombie Viking's coins and remains
 - They never learn, use or teach a forsaken power
 - You can talk to them, and they greet you and pass on your news, but you can't rename them or open their inventory
 - Once they know you, they have "(Traveler)" after their name in pink, and with `debugmode` on, always
@@ -70,10 +71,11 @@ The valkyries are [Flight of the Valkyrie](../FlightOfTheValkyrie/README.md)'s, 
 - As they leave, a traveler with a lox, asksvin or moose walks out to it, gets on and rides off away from the village, gone once no player is within 40 meters of them. A traveler with a valkyrie calls her by name from where they stand, 3 seconds after saying goodbye (see [Travelers](DIALOG.md#travelers) in DIALOG.md), and waits for her - she comes down from her roof to open ground near them, they walk over and get on, and she flies them off, gone once no player is within 80 meters, since she's seen far off in the sky. One whose valkyrie hasn't come within a minute, or who can't get to their animal, walks
 - It fights off anything that threatens its traveler or the village, and whatever its traveler fights it takes up too, however far off - and its traveler takes up whatever it fights, unless it's farther from the village than they'd follow an enemy or outside a city's walls at night. A wolf goes back to its traveler after a fight, a valkyrie up to a roof, and any other animal to its spot
 - It's angry at you whenever its traveler is, and hurting it counts as hurting its traveler - it angers them, however far off, and every Viking within 20 meters of either of them, and they forgive you the same way. It's never at odds with the Vikings, angry or not
-- You can't hurt a valkyrie or her traveler without PVP turned on, the same as another player - her traveler even once she's dead, and she until she stays on with the village. With your PvP off, your Staff of Protection shields them both, unless her traveler is angry at you
+- You can't hurt a valkyrie or her traveler without PVP turned on, the same as another player - her traveler even once she's dead. With your PvP off, your Staff of Protection shields them both, unless her traveler is angry at you
 - You can pet it, and so can the village's Vikings and its traveler, but you can't tell it to follow or stay, rename it or ride it - looking at its back or saddle, you pet it the same way. A valkyrie you talk to rather than pet, her back too, and neither the village's Vikings nor her traveler pet her
 - It goes with its traveler as they set off - a wolf at their side, a lox, asksvin or moose carrying them and a valkyrie flying them - and heads off out of your sight once they're gone, gone once no player is within 40 meters of it, or for a valkyrie, flies off and is gone once no player is within 80 meters. A traveler who leaves while you're away takes it too
-- When its traveler dies, it stays on with the village as an ordinary tamed animal, keeping its name and saddle, and you can tell it what to do, rename it and ride it like any of your own. The Vikings still pet it, and it's still never at odds with them
+- When its traveler dies, it heads off out of your sight the same way
+- It drops nothing when it dies, its saddle included
 
 **When you leave**
 
@@ -362,6 +364,7 @@ A ship of Vikings sails past a player out at sea on its way to sail off the edge
 
 - A drakkar whose way leads into the Ashlands takes no player until it's there, like any Vikings' boat (see [Sailing](LOGIC.md#sailing)). It holds for no swimmer on the way
 - A player can never take a drakkar's helm, even with its Vikings dead - "The Vikings let nobody take their drakkar"
+- You can't open its Vikings' inventories. They leave no tombstone when they die, and the ship drops nothing when it breaks
 - A player can climb aboard any other ship. While a player who isn't on board swims within 15 meters of the ship, it holds still for up to 40 seconds for each, and one of its Vikings calls them up the ladder. It doesn't hold for anyone near the edge of the world
 - One of them welcomes each player who comes aboard, and every 25-40 seconds while it sails one of them talks to a player on board - about a boss that has fallen in the world, a village they passed through, one of the world's cities by name, the sea serpents and leviathans they hunt, or Valhalla. While a player is on board, the Vikings don't shout to those outside
 - A player who falls off is come about for, as on any Vikings' boat

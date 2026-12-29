@@ -105,11 +105,9 @@ namespace CreatureMarker
 		private static readonly int ZombieHash = "kriona.ZombieApocalypse.zombie".GetStableHashCode();
 
 		/// <summary>
-		/// The ZDO keys Viking Villages sets on an animal a traveling Viking brings - the farm of the village they visit,
-		/// and whether it has been left to the village, its Viking dead
+		/// The ZDO key Viking Villages sets on an animal a traveling Viking brings - the farm of the village they visit
 		/// </summary>
 		private static readonly int VikingPetHostHash = "kriona.VikingVillages.petHost".GetStableHashCode();
-		private static readonly int VikingPetOrphanHash = "kriona.VikingVillages.petOrphan".GetStableHashCode();
 		private const string DefaultPassiveColor = "#40D940";
 		private const string DefaultHostileColor = "#FFD91A";
 		private const string DefaultAngryColor = "#FF801A";
@@ -1846,8 +1844,8 @@ namespace CreatureMarker
 
 		/// <summary>
 		/// Whether a tamed creature is a Viking Villages traveling Viking's animal rather than a player's - one it brought,
-		/// like a wolf or a valkyrie, until it's left to the village when its Viking dies - read from the keys Viking
-		/// Villages stores in the creature's ZDO so neither mod needs the other
+		/// like a wolf or a valkyrie - read from the key Viking Villages stores in the creature's ZDO so neither mod needs
+		/// the other
 		/// </summary>
 		/// <param name="character">The creature</param>
 		/// <returns>True when it's a Viking's</returns>
@@ -1859,7 +1857,7 @@ namespace CreatureMarker
 				return(false);
 			}
 			ZDO zdo = nview.GetZDO();
-			return(zdo.GetVec3(VikingPetHostHash, Vector3.zero) != Vector3.zero && !zdo.GetBool(VikingPetOrphanHash));
+			return(zdo.GetVec3(VikingPetHostHash, Vector3.zero) != Vector3.zero);
 		}
 
 		/// <summary>

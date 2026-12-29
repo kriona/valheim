@@ -338,6 +338,7 @@ namespace VikingVillages
 			zdo.Set(VillageTravel.GroupKey, group);
 			zdo.Set(VikingBoat.BoatKey, boat.Key);
 			zdo.Set(VikingBoat.BoardKey, (int)Crossing.Aboard);
+			NoLoot.Mark(zdo);
 			ids.Add(id);
 			zdos.Add(zdo.m_uid);
 			VillageLife life = instance.GetComponent<VillageLife>();

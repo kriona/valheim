@@ -109,7 +109,8 @@ namespace Kriona.Vikings
 		public static readonly int LeavesGraveKey = "kriona.Vikings.vikingLeavesGrave".GetStableHashCode();
 
 		/// <summary>
-		/// Custom data on an item the player kept when they died, which the viking uses but never drops
+		/// Custom data on an item the viking uses but never drops - one the player kept when they died, or one of a viking
+		/// that leaves nothing behind (see Viking Villages' NoLoot)
 		/// </summary>
 		private const string KeptKey = "kriona.ZombieApocalypse.kept";
 

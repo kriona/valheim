@@ -53,6 +53,38 @@ namespace VikingVillages
 		internal static readonly string[] AshlandsRanged = { "BowAshlands", "CrossbowRipper" };
 
 		/// <summary>
+		/// Checks whether an item is a tool, which a PC or NPC Dvergr drops as it dies, rather than a weapon it fights with
+		/// </summary>
+		/// <param name="item">The item</param>
+		/// <returns>True when it is</returns>
+		internal static bool IsTool(ItemDrop.ItemData item)
+		{
+			if (item == null || item.m_dropPrefab == null)
+			{
+				return(false);
+			}
+			return(IsTool(PrefabNames.Of(item.m_dropPrefab), item.m_shared.m_itemType == ItemDrop.ItemData.ItemType.Tool, VikingCore.IsPickaxe(item), CityGear.Chops(item)));
+		}
+
+		/// <summary>
+		/// Checks whether an item is a tool - what the game counts as one, like a hammer or hoe, a pickaxe, a scythe or
+		/// butcher knife, or an axe that isn't one of the weapons a Dvergr starts with
+		/// </summary>
+		/// <param name="prefab">The item's prefab name</param>
+		/// <param name="toolType">Whether the game counts it as a tool</param>
+		/// <param name="pickaxe">Whether it's a pickaxe</param>
+		/// <param name="chops">Whether it chops trees</param>
+		/// <returns>True when it is</returns>
+		internal static bool IsTool(string prefab, bool toolType, bool pickaxe, bool chops)
+		{
+			if (toolType || pickaxe || CityTools.KeptAsTool(CityTools.SmithyChest, prefab))
+			{
+				return(true);
+			}
+			return(chops && System.Array.IndexOf(MistlandsMelee, prefab) < 0 && System.Array.IndexOf(AshlandsMelee, prefab) < 0);
+		}
+
+		/// <summary>
 		/// The Dvergr's own beds - Dvergr Build Pieces' and the one in the Dvergr's towns it's made from
 		/// </summary>
 		private static readonly HashSet<int> Beds = new HashSet<int> { "DvergrWoodBed".GetStableHashCode(), "dvergrprops_bed".GetStableHashCode() };

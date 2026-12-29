@@ -116,6 +116,7 @@ Each day, each of a nearby village's biome events that isn't on cooldown gets it
 
 ## Other Mechanics
 
+- **Biome Progression** - nothing in this mod lets you skip ahead in biome progression (except a small amount of food).
 - **Emotes** - added yawn, stretch, handshake and kiss emotes. Hold out your hand or lean in to kiss whoever you face - another player agrees by pressing the use key at you or doing it back, a Viking comes to shake your hand, and one who knows you well kisses you back (see [Emotes](LOGIC.md#emotes)).
 - **News** - word of what you do gets around - the bosses you kill, your deaths, your firsts and achievements - and the Vikings of every village pass it on, while the villages hear about each other too (see [News](LOGIC.md#news) and [DIALOG.md](DIALOG.md)).
 - **Dvergr Vikings** - some Vikings have taken work with the Dvergr in the Mistlands and the Ashlands, keeping to their outposts and patrols (see [Dvergr Vikings](LOGIC.md#dvergr-vikings)).

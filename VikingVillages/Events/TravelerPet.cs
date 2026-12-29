@@ -12,9 +12,8 @@ namespace VikingVillages
 	/// door of a house they go into. A valkyrie flies them in to open ground near the village's middle, then roosts on a
 	/// roof, and comes down to them when they call her as they leave. It fights what its traveler fights and its
 	/// traveler fights what it fights, turns on a player its traveler is angry at, and a player hurting it angers its
-	/// traveler and the village. It goes with its traveler as they leave, and once they're gone it heads off out of
-	/// sight too, the way they do, a valkyrie flying. Left to the village when its traveler dies, it's an ordinary tamed
-	/// animal from then on. At a city, a wolf keeps to the farmhouse of one of its farms instead, lying down inside and
+	/// traveler and the village. It goes with its traveler as they leave, and once they're gone or dead it heads off out
+	/// of sight too, the way they do, a valkyrie flying. At a city, a wolf keeps to the farmhouse of one of its farms instead, lying down inside and
 	/// getting up to fight (see Den), and a valkyrie lands her traveler outside the walls
 	/// </summary>
 	/// <remarks>
@@ -212,15 +211,6 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Checks whether the animal has been left to the village, its traveler dead
-		/// </summary>
-		/// <returns>True when it has</returns>
-		public bool Orphaned()
-		{
-			return(nview != null && nview.IsValid() && nview.GetZDO().GetBool(TravelerPets.OrphanKey));
-		}
-
-		/// <summary>
 		/// Checks whether a player may ride a traveler's valkyrie, in debug mode, though she's still her traveler's - while
 		/// she isn't carrying her traveler, coming down to them or heading off after them
 		/// </summary>
@@ -287,12 +277,12 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Checks whether the animal walks through doors the way PC vikings do (see VikingDoors) - a wolf at a city with a
-		/// den in a farmhouse, until it's left to the village
+		/// den in a farmhouse
 		/// </summary>
 		/// <returns>True when it does</returns>
 		public bool UsesDoors()
 		{
-			return(nview != null && nview.IsValid() && nview.GetZDO().GetVec3(TravelerPets.DenKey, Vector3.zero) != Vector3.zero && !Orphaned());
+			return(nview != null && nview.IsValid() && nview.GetZDO().GetVec3(TravelerPets.DenKey, Vector3.zero) != Vector3.zero);
 		}
 
 		/// <summary>
@@ -396,12 +386,12 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Checks whether the animal is angry at the players - while its traveler is, and never once it's the village's
+		/// Checks whether the animal is angry at the players - while its traveler is
 		/// </summary>
 		/// <returns>True when it is</returns>
 		public bool Angry()
 		{
-			if (owner == null || Orphaned())
+			if (owner == null)
 			{
 				return(false);
 			}
@@ -487,16 +477,6 @@ namespace VikingVillages
 		/// <param name="zdo">The animal's ZDO, owned by this client</param>
 		private void Think(ZDO zdo)
 		{
-			if (zdo.GetBool(TravelerPets.OrphanKey))
-			{
-				if (owner != null || ai.GetFollowTarget() != null)
-				{
-					owner = null;
-					ai.SetFollowTarget(null);
-					ai.SetPatrolPoint();
-				}
-				return;
-			}
 			owner = FindOwner();
 			GiveName(zdo);
 			carrying = Carries(zdo);
@@ -511,7 +491,8 @@ namespace VikingVillages
 			}
 			if (owner == null)
 			{
-				// Its traveler is gone once its time to leave has passed, whether it left in sight or out of reach
+				// Its traveler is gone once its time to leave has passed, whether it left in sight, left out of reach or
+				// died (see TravelerPets.SendOff)
 				if (NetTime.Now() >= zdo.GetLong(TravelerPets.LeaveAtKey, 0L))
 				{
 					Depart();
@@ -1052,7 +1033,7 @@ namespace VikingVillages
 			{
 				hurtAt = Time.time;
 			}
-			if (damage <= 0f || attacker == null || !attacker.IsPlayer() || Orphaned())
+			if (damage <= 0f || attacker == null || !attacker.IsPlayer())
 			{
 				return;
 			}

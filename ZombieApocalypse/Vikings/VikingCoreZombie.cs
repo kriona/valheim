@@ -330,7 +330,7 @@ namespace Kriona.Vikings
 		/// Drops the weapons and ammo that deal spirit damage from what a corpse holds for its viking, on the ground where
 		/// it rises, since the undead can't bear them - a PC viking's silver-lined weapons and shields, silver arrows and
 		/// a bow that deals it, like the Mistlands' and the Deep North's. A player's tombstone already kept theirs back
-		/// (see StaysInGrave)
+		/// (see StaysInGrave). One marked as kept is gone rather than dropped
 		/// </summary>
 		/// <param name="corpse">The corpse's ZDO, owned by this client</param>
 		/// <param name="position">Where the viking rises</param>
@@ -353,7 +353,7 @@ namespace Kriona.Vikings
 			{
 				carried.m_inventory.Remove(item);
 				item.m_equipped = false;
-				if (item.m_dropPrefab != null)
+				if (item.m_dropPrefab != null && !IsKept(item))
 				{
 					Vector3 spot = position + Vector3.up * 0.5f + Random.insideUnitSphere * 0.3f;
 					ItemDrop.DropItem(item, item.m_stack, spot, Quaternion.Euler(0f, Random.Range(0f, 360f), 0f));
