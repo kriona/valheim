@@ -35,11 +35,6 @@ namespace VikingVillages
 		public static readonly int BiomeKey = "vv_spawn_biome".GetStableHashCode();
 
 		/// <summary>
-		/// The ZDO key on a spawned PC viking that's rolled up as a mage
-		/// </summary>
-		public static readonly int MageKey = "vv_spawn_mage".GetStableHashCode();
-
-		/// <summary>
 		/// The words for each biome, as the game names them and as players might
 		/// </summary>
 		internal static readonly Dictionary<string, Heightmap.Biome> BiomeWords = new Dictionary<string, Heightmap.Biome>
@@ -194,7 +189,7 @@ namespace VikingVillages
 					}
 					if (vikingMage)
 					{
-						view.GetZDO().Set(MageKey, true);
+						view.GetZDO().Set(VikingCore.BecomesMageKey, true);
 					}
 					if (still)
 					{

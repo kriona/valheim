@@ -202,7 +202,7 @@ namespace VikingVillages
 
 		/// <summary>
 		/// On a trip for pockets, the GUID of the one of the city's Watch or Farm Guards on it, or "", the shift of the
-		/// Watch it's on (see CityGuardRelief), and whether it's that shift's mage
+		/// Watch it's on (see CityGuardRelief), and whether it's a mage
 		/// </summary>
 		public string Guard = "";
 		public CityProfessions.Shift GuardShift;

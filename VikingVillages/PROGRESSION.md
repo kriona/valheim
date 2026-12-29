@@ -341,7 +341,7 @@ Every piece comes from the Viking's own biome, or the nearest biome below with o
 
 #### Mages
 
-A share of the PC Vikings from the Mistlands on are mages (see [Mages](LOGIC.md#mages) in LOGIC.md). Where a biome has two staffs of a kind, each is as likely.
+A share of the PC Vikings from the Mistlands on are mages (see [Mages](LOGIC.md#mages) in LOGIC.md). A harbor's Watch can have more (see [Dvergr in a Harbor](LOGIC.md#dvergr-in-a-harbor) in LOGIC.md). Where a biome has two staffs of a kind, each is as likely.
 
 | Biome | Mages | Attack staff | Shielding staff | Knife | Armor (cape) |
 | --- | --- | --- | --- | --- | --- |

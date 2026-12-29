@@ -21,15 +21,26 @@ namespace Kriona.Vikings
 			{
 				return(true);
 			}
+			Inventory inventory = SavedInventory(zdo);
+			return(inventory != null && inventory.GetAllItems().Exists((ItemDrop.ItemData item) => IsBow(item) && !VikingItems.IsCarried(item)));
+		}
+
+		/// <summary>
+		/// Reads what a viking carries from its ZDO
+		/// </summary>
+		/// <param name="zdo">The viking's ZDO</param>
+		/// <returns>Its inventory as last saved, or null before its gear is rolled</returns>
+		private static Inventory SavedInventory(ZDO zdo)
+		{
 			VikingData saved = VikingData.FromBytes(zdo.GetByteArray(DataKey));
 			byte[] bytes = zdo.GetByteArray(InventoryKey);
 			if (saved == null || bytes == null)
 			{
-				return(false);
+				return(null);
 			}
 			Inventory inventory = new Inventory(ZombiePrefabName, null, saved.Width, saved.Height);
 			inventory.Load(new ZPackage(bytes));
-			return(inventory.GetAllItems().Exists((ItemDrop.ItemData item) => IsBow(item) && !VikingItems.IsCarried(item)));
+			return(inventory);
 		}
 
 		/// <summary>

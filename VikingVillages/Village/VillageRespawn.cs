@@ -2005,13 +2005,14 @@ namespace VikingVillages
 			// The mark only gives a viking a ranged weapon as its gear is first rolled, and one coming back already has
 			// its gear, so it's left to the next new viking when no one in the village has a ranged weapon
 			bool returned = VillageDeparted.TakeReturning(village, zdo);
-			if (village.IsCity())
-			{
-				CityFolk.Mark(village, zdo, profession, vikings);
-			}
 			if (!returned && kind == VikingCore.PCPrefabHash && !vikings.Exists((ZDO other) => VikingCore.HasRanged(other)))
 			{
 				zdo.Set(VikingCore.NeedsRangedKey, true);
+			}
+			// Marked after its ranged weapon, since one of a city's Watch that needs one never becomes a mage
+			if (village.IsCity())
+			{
+				CityFolk.Mark(village, zdo, profession, vikings);
 			}
 			// The first viking of a village, and a new one of a village none of whose vikings has a hammer, starts with one
 			if (!returned && !vikings.Exists((ZDO other) => VikingHammers.Has(other)))

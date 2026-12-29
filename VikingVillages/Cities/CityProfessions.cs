@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Kriona.Vikings;
 
 namespace VikingVillages
 {
@@ -202,14 +203,15 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Picks a new Watch viking's shift - the one with the fewest, then the one with the fewest of its people, then
-		/// the earliest. A harbor's Dvergr takes one short of a viking with no mage first, whom it becomes, and a Viking
-		/// leaves those for the Dvergr when another shift has as few
+		/// the earliest. A mage takes one short of a viking with no mage first, and anyone else leaves those for a mage
+		/// when another shift has as few
 		/// </summary>
 		/// <param name="others">The city's other Watch vikings</param>
 		/// <param name="dvergr">Whether the new one is one of a harbor's Dvergr</param>
+		/// <param name="mage">Whether it's a mage, or a Dvergr who becomes one where there's none (see BecomesMage)</param>
 		/// <param name="perShift">How many keep each shift</param>
 		/// <returns>The shift</returns>
-		internal static Shift PickShift(List<Watcher> others, bool dvergr, int perShift)
+		internal static Shift PickShift(List<Watcher> others, bool dvergr, bool mage, int perShift)
 		{
 			Shift best = Shift.Morning;
 			(bool Later, int Have, bool Leaves, int People) fewest = (true, int.MaxValue, true, int.MaxValue);
@@ -218,8 +220,8 @@ namespace VikingVillages
 				Shift shift = (Shift)i;
 				List<Watcher> on = others.FindAll((Watcher other) => other.Shift == shift);
 				bool lacksMage = LacksMage(others, shift);
-				bool later = (dvergr && !(lacksMage && on.Count < perShift));
-				(bool Later, int Have, bool Leaves, int People) score = (later, on.Count, !dvergr && lacksMage, on.FindAll((Watcher other) => other.Dvergr == dvergr).Count);
+				bool later = (mage && !(lacksMage && on.Count < perShift));
+				(bool Later, int Have, bool Leaves, int People) score = (later, on.Count, !mage && lacksMage, on.FindAll((Watcher other) => other.Dvergr == dvergr).Count);
 				if (score.CompareTo(fewest) < 0)
 				{
 					best = shift;
@@ -241,13 +243,33 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Works out whether a harbor's new Watch viking is a mage, so each shift has at least one - a Dvergr when its
+		/// shift has none, and a Viking when one was rolled for it or it takes its shift's last place with none there
+		/// </summary>
+		/// <param name="others">The city's other Watch vikings</param>
+		/// <param name="shift">The new one's shift</param>
+		/// <param name="dvergr">Whether it's a Dvergr</param>
+		/// <param name="rolled">Whether a Viking was rolled as a mage (see VikingGear.PCMage)</param>
+		/// <param name="perShift">How many keep each shift</param>
+		/// <returns>True when it is</returns>
+		internal static bool BecomesMage(List<Watcher> others, Shift shift, bool dvergr, bool rolled, int perShift)
+		{
+			bool lacksMage = LacksMage(others, shift);
+			if (dvergr)
+			{
+				return(lacksMage);
+			}
+			return(rolled || (lacksMage && others.FindAll((Watcher other) => other.Shift == shift).Count >= perShift - 1));
+		}
+
+		/// <summary>
 		/// Reads what a city's viking is there, by its own profession
 		/// </summary>
 		/// <param name="zdo">Its ZDO</param>
 		/// <returns>What it is</returns>
 		public static Role RoleOf(ZDO zdo)
 		{
-			return(new Role { Profession = OwnOf(zdo), NPC = Kriona.Vikings.VikingCore.IsNPCPrefab(zdo.GetPrefab()), Dvergr = PCDvergr.Is(zdo) });
+			return(new Role { Profession = OwnOf(zdo), NPC = VikingCore.IsNPCPrefab(zdo.GetPrefab()), Dvergr = PCDvergr.Is(zdo) });
 		}
 
 		/// <summary>
@@ -265,8 +287,8 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Gives a city's new viking its profession, and a Watch viking its shift. A harbor's new Dvergr of the Watch
-		/// becomes its shift's mage when it has none
+		/// Gives a city's new viking its profession, and a Watch viking its shift. In a city of a biome with mages, one
+		/// of the Watch may become a mage along with it (see BecomesMage), but never one marked to bring the city a bow
 		/// </summary>
 		/// <param name="village">The city</param>
 		/// <param name="zdo">The new viking's ZDO</param>
@@ -282,16 +304,28 @@ namespace VikingVillages
 				{
 					if (other != zdo && OwnOf(other) == Profession.Watch)
 					{
-						watch.Add(new Watcher { Shift = ShiftOf(other), Dvergr = PCDvergr.Is(other), Mage = (PCDvergrMage.Of(other) != PCDvergrMage.None) });
+						watch.Add(new Watcher { Shift = ShiftOf(other), Dvergr = PCDvergr.Is(other), Mage = VikingCore.IsMage(other) });
 					}
 				}
 				CityKind city = CityKind.Of(village);
 				bool dvergr = (city.HasDvergr && PCDvergr.Is(zdo));
-				Shift shift = PickShift(watch, dvergr, city.PerShift);
+				bool mages = VikingGear.HasMages(city.Biome);
+				bool mayBecome = (mages && mayBeMage && !zdo.GetBool(VikingCore.NeedsRangedKey));
+				bool rolled = (mayBecome && !dvergr && VikingGear.PCMage(city.Biome, UnityEngine.Random.value));
+				// One from outside the city may be a mage already
+				bool mage = (rolled || (mayBecome && dvergr) || (mages && VikingCore.IsMage(zdo)));
+				Shift shift = PickShift(watch, dvergr, mage, city.PerShift);
 				zdo.Set(ShiftKey, (int)shift);
-				if (mayBeMage && dvergr && LacksMage(watch, shift))
+				if (mayBecome && BecomesMage(watch, shift, dvergr, rolled, city.PerShift))
 				{
-					zdo.Set(PCDvergrMage.Key, PCDvergrMage.Pick(UnityEngine.Random.value));
+					if (dvergr)
+					{
+						zdo.Set(PCDvergrMage.Key, PCDvergrMage.Pick(UnityEngine.Random.value));
+					}
+					else
+					{
+						zdo.Set(VikingCore.BecomesMageKey, true);
+					}
 				}
 			}
 			zdo.Set(ProfessionKey, (int)profession);

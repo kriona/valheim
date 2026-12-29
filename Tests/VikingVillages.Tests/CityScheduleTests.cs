@@ -44,7 +44,7 @@ namespace VikingVillages.Tests
 					taken.Add(picked);
 					if (picked.Profession == Profession.Watch)
 					{
-						watch.Add(new CityProfessions.Watcher { Shift = CityProfessions.PickShift(watch, false, CityKind.Plains.PerShift) });
+						watch.Add(new CityProfessions.Watcher { Shift = CityProfessions.PickShift(watch, false, false, CityKind.Plains.PerShift) });
 					}
 				}
 				foreach (CityProfessions.Slot slot in CityKind.Plains.Slots)

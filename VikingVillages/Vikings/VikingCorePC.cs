@@ -169,9 +169,10 @@ namespace Kriona.Vikings
 			// village where no viking has a ranged weapon has one
 			bool needsRanged = (!traveler && nview.GetZDO().GetBool(NeedsRangedKey));
 			Arms arms = VikingGear.PCArms(index, needsRanged, Random.value);
-			// One its village doesn't need a bow from may be a mage, by its profession in a city
-			bool mage = (!needsRanged && CityGear.MayBeMage(profession) &&VikingGear.PCMage(index, Random.value));
-			if (mage || nview.GetZDO().GetBool(VikingSpawnCommand.MageKey))
+			// One its village doesn't need a bow from may be a mage, by its profession in a city - one of a city's Watch
+			// was marked as a mage or not along with its shift (see CityProfessions.Assign)
+			bool rollsMage = (!needsRanged && profession != CityProfessions.Profession.Watch && CityGear.MayBeMage(profession));
+			if (nview.GetZDO().GetBool(BecomesMageKey) || (rollsMage && VikingGear.PCMage(index, Random.value)))
 			{
 				arms = Arms.Magic;
 			}

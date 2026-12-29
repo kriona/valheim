@@ -138,11 +138,16 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
-		/// Checks that a harbor's Watch has a mage and an even share of vikings on every shift, in whatever order they
-		/// come, and again once those who died are replaced
+		/// Checks that a harbor's Watch has a mage and an even share of vikings on every shift, however many of its
+		/// Vikings are rolled as mages and in whatever order they come, and again once those who died are replaced - and
+		/// that no Dvergr is a second mage on a shift
 		/// </summary>
-		[Fact]
-		public void KeepsAMageOnEachShift()
+		/// <param name="percent">How many of 100 Vikings are rolled as mages</param>
+		[Theory]
+		[InlineData(0)]
+		[InlineData(20)]
+		[InlineData(100)]
+		public void KeepsAMageOnEachShift(int percent)
 		{
 			int perShift = CityKind.Harbor.PerShift;
 			for (int seed = 1; seed <= 200; seed++)
@@ -157,14 +162,17 @@ namespace VikingVillages.Tests
 						int next = pick(coming.Count);
 						bool dvergr = coming[next];
 						coming.RemoveAt(next);
-						CityProfessions.Shift shift = CityProfessions.PickShift(watch, dvergr, perShift);
-						watch.Add(new CityProfessions.Watcher { Shift = shift, Dvergr = dvergr, Mage = dvergr && CityProfessions.LacksMage(watch, shift) });
+						bool rolled = (!dvergr && pick(100) < percent);
+						CityProfessions.Shift shift = CityProfessions.PickShift(watch, dvergr, dvergr || rolled, perShift);
+						bool mage = CityProfessions.BecomesMage(watch, shift, dvergr, rolled, perShift);
+						Assert.False(dvergr && mage && !CityProfessions.LacksMage(watch, shift));
+						watch.Add(new CityProfessions.Watcher { Shift = shift, Dvergr = dvergr, Mage = mage });
 					}
 					for (int shift = 0; shift < CityProfessions.Shifts; shift++)
 					{
 						List<CityProfessions.Watcher> on = watch.FindAll((CityProfessions.Watcher other) => (int)other.Shift == shift);
 						Assert.Equal(perShift, on.Count);
-						Assert.Single(on, (CityProfessions.Watcher other) => other.Mage);
+						Assert.Contains(on, (CityProfessions.Watcher other) => other.Mage);
 					}
 					for (int i = 0; i < 4; i++)
 					{
@@ -174,6 +182,35 @@ namespace VikingVillages.Tests
 					}
 				}
 			}
+		}
+
+		/// <summary>
+		/// Checks that a Viking becomes a mage without being rolled as one only in a shift's last place with no mage on it,
+		/// and a mage takes a shift with none ahead of one with fewer vikings
+		/// </summary>
+		[Fact]
+		public void MakesAVikingTheMageAShiftLacks()
+		{
+			int perShift = CityKind.Harbor.PerShift;
+			CityProfessions.Shift night = CityProfessions.Shift.Night;
+			List<CityProfessions.Watcher> watch = new List<CityProfessions.Watcher>();
+			for (int i = 0; i < perShift - 1; i++)
+			{
+				Assert.False(CityProfessions.BecomesMage(watch, night, false, false, perShift));
+				Assert.True(CityProfessions.BecomesMage(watch, night, false, true, perShift));
+				Assert.True(CityProfessions.BecomesMage(watch, night, true, false, perShift));
+				watch.Add(new CityProfessions.Watcher { Shift = night });
+			}
+			Assert.True(CityProfessions.BecomesMage(watch, night, false, false, perShift));
+			for (int shift = 0; shift < (int)night; shift++)
+			{
+				watch.Add(new CityProfessions.Watcher { Shift = (CityProfessions.Shift)shift, Mage = true });
+			}
+			Assert.Equal(night, CityProfessions.PickShift(watch, false, true, perShift));
+			Assert.NotEqual(night, CityProfessions.PickShift(watch, false, false, perShift));
+			watch[0] = new CityProfessions.Watcher { Shift = night, Mage = true };
+			Assert.False(CityProfessions.BecomesMage(watch, night, false, false, perShift));
+			Assert.False(CityProfessions.BecomesMage(watch, night, true, false, perShift));
 		}
 
 		/// <summary>

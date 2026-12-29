@@ -3569,7 +3569,7 @@ namespace VikingVillages
 				{
 					record.Guard = VikingIdentity.Get(member.m_nview.GetZDO());
 					record.GuardShift = CityProfessions.ShiftOf(member.m_nview.GetZDO());
-					record.GuardMage = PCDvergrMage.Is(member);
+					record.GuardMage = VikingCore.IsMage(member.m_nview.GetZDO());
 				}
 			}
 			return(record);

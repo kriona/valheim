@@ -181,7 +181,7 @@ namespace VikingVillages
 					profession = CityProfessions.Pick(city, CityProfessions.FilledIn(village, vikings), (CityProfessions.Role role) => role.NPC == npc && city.SamePeople(role.Dvergr, dvergr)).Profession;
 				}
 				CityProfessions.Assign(village, zdo, profession, vikings, !returning);
-				Plugin.Log.LogInfo("City: a new " + (npc ? "NPC" : "PC") + (dvergr ? " Dvergr" : " viking") + " became " + CityProfessions.NameWithArticle(profession) + ((profession == CityProfessions.Profession.Watch) ? " on the " + CityProfessions.ShiftOf(zdo) + " shift" : "") + ((PCDvergrMage.Of(zdo) != PCDvergrMage.None) ? ", its mage" : ""));
+				Plugin.Log.LogInfo("City: a new " + (npc ? "NPC" : "PC") + (dvergr ? " Dvergr" : " viking") + " became " + CityProfessions.NameWithArticle(profession) + ((profession == CityProfessions.Profession.Watch) ? " on the " + CityProfessions.ShiftOf(zdo) + " shift" : "") + (VikingCore.IsMage(zdo) ? ", a mage" : ""));
 			}
 		}
 
