@@ -165,6 +165,29 @@ Built, all but the harbor's fire rule. The details are in `LOGIC.md`. They use a
 - **Fire at a harbor (to build with the harbors):** the decks are wood, so a Fireball there should hurt only what it hits and leave no fire, as it does by the Plains city's farms now
 - **Left out:** the fire mage's clusterbomb, since it burns what's around it, and the player's troll and skeleton summons, which don't suit guests in a city
 
+### What They Say
+
+Decided, not built. These are for Mistlands cities only.
+
+The city's Dvergr talk about living in a harbor:
+
+- How odd it is to live above the water and not underground
+- The water is safer than land, with fewer seeker attacks
+- Maybe they should convince their brethren to give harbors a try
+- Being under Viking leadership, positive and a little sarcastic
+- Admiring how clever Viking boats are
+- Wondering if they'll ever get over being seasick
+
+While an envoy visits, the city's Dvergr and the envoy's have their own lines for each other:
+
+- Either: it's good to see you again
+- The envoy's: how's living on the water?
+
+The envoy's Dvergr, from the Ashlands, also talk about the water:
+
+- How odd it is that it's cold
+- How weird it is that you can't cook meat in it
+
 ## The Harbor
 
 ### The Site
@@ -533,7 +556,7 @@ About 16 minutes of the 19 a Chef works in a day, on one iron cooking station. T
 9. **The Fisher**
 10. **Food:** the Mistlands feast, the diets, the [mages' eitr food](#mages-eitr-food), the stockpile and foraging for jotun puffs and magecaps
 11. **Supplies:** trips for carrots, barley, spice, bait, honey and sap, and mine raids for royal jelly
-12. **Dialog** for Vikings and Dvergr who live together
+12. **Dialog** for Vikings and Dvergr who live together, and the Dvergr's lines about [harbors and envoys](#what-they-say)
 13. **Valkyries:** the [roost](#valkyries), flying to quests and defending the harbor, which need the harbors placed. The travel sim's timing is done
 14. **Docs and tests** with each step
 
