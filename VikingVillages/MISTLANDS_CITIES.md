@@ -367,6 +367,7 @@ Decided: Vikings and Dvergr can't walk or fall off the decks and bridges into th
 Decided, not built: Wandering Traders and Dvergr envoys come to a harbor by ship.
 
 - **Traders come from the Black Forest to the Mistlands.** None come from a harder biome than the harbor's, or from the Meadows, whose raft is too dangerous to sail. A Plains city gets the easier biomes' traders through its portal hub, and a harbor has none
+  - **Half are from the Mistlands** (decided), about one every 3 days. The other half are split evenly between the Black Forest, Swamp, Mountains and Plains
 - **No Traveling Vikings** come to a harbor
 - **Berths to keep open: 3,** on top of the city's own 10, so 13 in all:
   - 1 for a visitor, big enough for a drakkar
@@ -583,24 +584,32 @@ Buy what takes little and can't be found nearby, and leave meat to the Hunters.
 | Plain bait | 9 | Haldor, 10 for 20 |
 | Sap | 64 | A trader, at 8 each. Free with a sap extractor |
 
-- Everything here but the sap comes to 125 coins a day. 2 mine raids a week bring about 58 a day, and 4 bring 115. [Selling what else they find](#sell) makes up the rest
+- Everything here but the sap comes to 125 coins a day. 2 mine raids a week bring about 58 a day, and 4 bring 115. [Selling spare finds](#sell) makes up the rest, and pays for the sap
 - **Sap extractor:** one is enough, at a sap a minute, but it needs an ancient root near the harbor. Buying the sap means the site search can leave roots out
 - **Honey is the big unknown.** Bees don't live in the Mistlands, and 6 meads take 10 honey, about 90 coins' worth. How much the city needs depends on how often its Vikings get hurt
 - **When a supply runs out:** a Dvergr envoy sells Misthare Supreme at 40 coins, which saves the feasts' carrots and puffs
 
 ### Sell
 
-Decided: the Merchants sell the spare carapace, royal jelly, mandibles and trophies that mine raids bring home, to a Mistlands trader in town. Still to build: a city only sells its treasure, idols, fuling totems, surtling cores, and spare wood, stone, feathers, resin, tar and linen thread now.
+Decided: the Merchants sell the spare carapace, royal jelly, mandibles and trophies that mine raids and hunts bring home, to a Mistlands trader in town. Still to build: a city only sells its treasure, idols, fuling totems, surtling cores, and spare wood, stone, feathers, resin, tar and linen thread now.
 
-| Spare find | Price each | Coins a day, from 2 raids a week |
-| --- | --- | --- |
-| Carapace | 8 | About 62, if none goes to gear |
-| Royal jelly | 6 | About 35, once the healing mead's chest is full |
-| Tick, seeker and seeker soldier trophies | 30, 20 and 50 | About 14 |
-| Mandibles | 10 | About 4 |
+| Spare find | Comes in | Keep (decided) | Price each | Coins a day |
+| --- | --- | --- | --- | --- |
+| Carapace | 62 a day - 54 from the Hunters' 6 hunts, 8 from 2 mine raids a week | 150 | 8 | About 490, before what goes to gear |
+| Royal jelly | 104 a week from 2 mine raids | 100 | 6 | About 35, once the healing mead's chest is full |
+| Tick, seeker and seeker soldier trophies | About 2 a day, mostly seekers' from hunts | 2 seeker trophies | 30, 20 and 50 | About 50 |
+| Mandibles | 3 a week from 2 mine raids | 20 | 10 | About 4 |
 
-- **What it keeps first:** carapace and mandibles for gear and arrows, and royal jelly for the feasts, the mages' food and the healing mead. How much of each is still to work out
-- **In all:** about 173 coins a day with the coins from the mines, against 125 for supplies without sap. That's the most it could be, since it takes a trader in town to buy it, and one buys at most 4 stacks of each item in a visit
+These are on top of what the city's goal has set aside.
+
+- **Why 150 carapace:** a Viking who has lost everything takes 76 for new armor and a shield. The biggest upgrade, a chest or legs to quality 4, takes 40. A full quiver of 100 carapace arrows takes 20. That's 136, or 3 stacks. The hunts bring that back in under 3 days
+- **Why 100 royal jelly:** the feasts, 3 mages and the healing mead use up to 14 a day, so it lasts a week with no mine raid. Once the mead's chest is full, it's 11 days
+- **Why 20 mandibles:** they come in slowly, so this covers one Viking's gear in full - 16 for a Himminafl taken to quality 4, 2 for a helmet and 1 for a trinket
+- **Why 2 seeker trophies:** the same trinket takes one
+- **Gear comes first at the start:** armor and a shield taken from new to top quality use about 300 carapace for each Viking, and 11 or 12 of them wear it. Upgrades take what they can use as it comes in, and only what they leave past 150 is sold
+- **How much carapace sells:** nearly all of it. A [Mistlands trader](#visitors-by-ship) comes about every 3 days and buys at most 4 stacks, 200, in a visit, and about 190 come in between visits
+- **Its chest:** carapace needs one in the Smithy, for the 150 it keeps and what comes in between visits, which can be further apart. A chest holds 1,200
+- **In all:** about 640 coins a day with the coins from the mines, once the gear is done. The supplies cost 189, sap included
 - **Not sold:** no trader buys black cores or blood clots, and the city eats the seeker meat
 
 ### Cooking
