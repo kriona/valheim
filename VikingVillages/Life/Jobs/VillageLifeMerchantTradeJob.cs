@@ -171,20 +171,21 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Checks whether the village never sells an item to a merchant - gear and anything else that doesn't stack, a
-		/// circlet or belt, which go to its vikings, treasure, sold on its own trip, and coins
+		/// Checks whether the village never sells an item to a merchant - gear and anything else that doesn't stack but what
+		/// summons a boss, like a dragon egg (see BossItems), a circlet or belt, which go to its vikings, treasure, sold on
+		/// its own trip, and coins
 		/// </summary>
 		/// <param name="ware">The item</param>
 		/// <returns>True when it never sells it</returns>
 		private static bool KeepsAlways(TraderTrade.Ware ware)
 		{
-			return(ware.Item.m_shared.m_maxStackSize <= 1 || TraderStock.Treasure.ContainsKey(ware.Prefab) || ware.Prefab == TraderTrade.CoinPrefab || ware.Prefab == VikingGear.CircletPrefab || ware.Prefab == VikingUpgrades.BeltPrefab);
+			return((ware.Item.m_shared.m_maxStackSize <= 1 && !BossItems.Has(ware.Prefab)) || TraderStock.Treasure.ContainsKey(ware.Prefab) || ware.Prefab == TraderTrade.CoinPrefab || ware.Prefab == VikingGear.CircletPrefab || ware.Prefab == VikingUpgrades.BeltPrefab);
 		}
 
 		/// <summary>
 		/// Lists what the chests hold past what the village keeps of it, in whole sets, for the viking to fetch and sell -
-		/// as much as it can carry, never what summons a boss (see BossItems), and food only while the chests stay well
-		/// stocked with it (see SpareFood)
+		/// as much as it can carry, what summons a boss without keeping stacks of it (see BossItems.Sale), and food only
+		/// while the chests stay well stocked with it (see SpareFood)
 		/// </summary>
 		/// <param name="chests">The village's chests the viking may use</param>
 		/// <param name="wares">What the merchant trades, by prefab</param>
@@ -197,13 +198,13 @@ namespace VikingVillages
 			foreach (KeyValuePair<string, int> pair in HeldWares(chests, wares))
 			{
 				TraderTrade.Ware ware = wares[pair.Key];
-				if (KeepsAlways(ware) || BossItems.Has(pair.Key))
+				if (KeepsAlways(ware))
 				{
 					continue;
 				}
 				bool trophy = (ware.Item.m_shared.m_itemType == ItemDrop.ItemData.ItemType.Trophy);
 				int kept = TraderVillage.Kept(pair.Key, trophy, ware.Item.m_shared.m_maxStackSize);
-				int sets = TraderVillage.SurplusSets(pair.Value, kept, ware.Set);
+				int sets = (BossItems.Has(pair.Key) ? BossItems.Sale(pair.Key, pair.Value, ware.Set, ResourceBookGame.Get()) / Mathf.Max(1, ware.Set) : TraderVillage.SurplusSets(pair.Value, kept, ware.Set));
 				bool food = VikingFood.IsFood(ware.Item);
 				if (food)
 				{

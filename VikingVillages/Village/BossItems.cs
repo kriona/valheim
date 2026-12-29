@@ -3,9 +3,9 @@ using System.Collections.Generic;
 namespace VikingVillages
 {
 	/// <summary>
-	/// The items a player gathers to face a boss, which villages and cities never make, bring home from quests or sell, so
-	/// no player gets them there instead of finding them, though vikings pick up any they find lying on the ground like
-	/// other loot. The vikings face every boss without them, but for the deer trophies
+	/// The items a player gathers to face a boss, which villages and cities never make or bring home from quests, so no
+	/// player gets them there instead of finding them. The vikings pick up any they find lying on the ground like other
+	/// loot, and sell them to traders (see Sale). They face every boss without them, but for the deer trophies
 	/// Eikthyr's altar takes (see QuestRule.Offering). What the bosses drop goes in a village's hidden store instead (see
 	/// BossStore), and so do the ancient seeds the vikings gather for a trinket, where no player can take them
 	/// </summary>
@@ -42,6 +42,20 @@ namespace VikingVillages
 		internal static bool NeverGathered(string prefab)
 		{
 			return(Has(prefab) && !BossStore.IsBossDrop(prefab));
+		}
+
+		/// <summary>
+		/// Works out how many of one of Items a village or city sells a trader - all of them but the ancient seeds one Heart
+		/// of the Forest takes (see BossStore.SeedsFor), in whole sets
+		/// </summary>
+		/// <param name="prefab">The item's prefab name</param>
+		/// <param name="held">How many its chests hold</param>
+		/// <param name="set">How many make a set</param>
+		/// <param name="book">Every way to get each item, or null before the game has loaded it</param>
+		/// <returns>How many</returns>
+		internal static int Sale(string prefab, int held, int set, ResourceBook book)
+		{
+			return(CityTraderDeal.WholeSets(held - ((prefab == BossStore.Seed) ? BossStore.SeedsFor(book) : 0), set));
 		}
 
 		/// <summary>

@@ -2,10 +2,10 @@ namespace VikingVillages
 {
 	/// <summary>
 	/// What a city's Merchant sells a wandering trader in their deal (see VillageLife.SettleCityDeal) - its treasure but
-	/// what its treasury keeps (see CityTreasury.ToSell), the idols and surtling cores kept with it (see LootSale), its
-	/// excess (see CityExcess.Excess), its fine wood and core wood past half their chests (see WoodSale), the trophies it
-	/// has no use for (see TrophySale) and the food past half its chests, its meals only while it has food enough (see
-	/// FoodSale), in whole sets
+	/// what its treasury keeps (see CityTreasury.ToSell), the idols and surtling cores kept with it (see LootSale), what
+	/// summons a boss (see BossItems.Sale), its excess (see CityExcess.Excess), its fine wood and core wood past half
+	/// their chests (see WoodSale), the trophies it has no use for (see TrophySale) and the food past half its chests, its
+	/// meals only while it has food enough (see FoodSale), in whole sets
 	/// </summary>
 	internal static class CityTraderDeal
 	{

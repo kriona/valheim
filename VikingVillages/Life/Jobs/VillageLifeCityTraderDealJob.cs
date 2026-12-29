@@ -47,9 +47,9 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Lists what the city sells the trader - its treasure but what its treasury keeps, its idols and surtling
-		/// cores, its excess, its fine wood and core wood past half their chests, the trophies it has no use for, its
-		/// barley and onions past half their chests, and its meals past half theirs while it has food enough, in whole
-		/// sets (see CityTraderDeal) - never gear, a circlet or belt, or coins (see KeepsAlways), and no more of each than
+		/// cores, what its vikings picked up that summons a boss (see BossItems.Sale), its excess, its fine wood and core
+		/// wood past half their chests, the trophies it has no use for, its barley and onions past half their chests, and
+		/// its meals past half theirs while it has food enough, in whole sets (see CityTraderDeal) - never gear, a circlet or belt, or coins (see KeepsAlways), and no more of each than
 		/// the trader still buys this visit (see CityTraderDeal.VisitSale)
 		/// </summary>
 		/// <param name="chests">The city's chests the Merchant may use</param>
@@ -98,6 +98,10 @@ namespace VikingVillages
 				else if (KeepsAlways(ware))
 				{
 					continue;
+				}
+				else if (BossItems.Has(pair.Key))
+				{
+					count = BossItems.Sale(pair.Key, pair.Value, ware.Set, ResourceBookGame.Get());
 				}
 				else if (foods.Contains(pair.Key))
 				{

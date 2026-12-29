@@ -111,10 +111,7 @@ namespace VikingVillages.Tests
 		{
 			ResourceBook book = MakeBook();
 			Assert.Equal(0, BossStore.SeedRoom(QuestKind.RaidGreydwarfNests, book, 0));
-			ResourceSource trinket = new ResourceSource { Kind = SourceKind.Craft };
-			trinket.Ingredients.Add(new KeyValuePair<string, int>("Bronze", 5));
-			trinket.Ingredients.Add(new KeyValuePair<string, int>(BossStore.Seed, 5));
-			book.Add(BossStore.SeedTrinket, trinket);
+			AddSeedTrinket(book);
 			Assert.Equal(5, BossStore.SeedRoom(QuestKind.RaidGreydwarfNests, book, 0));
 			Assert.Equal(1, BossStore.SeedRoom(QuestKind.RaidGreydwarfNests, book, 4));
 			Assert.Equal(0, BossStore.SeedRoom(QuestKind.RaidGreydwarfNests, book, 7));
@@ -123,6 +120,53 @@ namespace VikingVillages.Tests
 			Dictionary<string, int> found = new Dictionary<string, int> { { BossStore.Seed, 4 }, { "Wood", 14 } };
 			Assert.Equal(new List<KeyValuePair<string, int>> { new KeyValuePair<string, int>(BossStore.Seed, 4) }, QuestGame.TakeBossDrops(found));
 			Assert.Single(found);
+		}
+
+		/// <summary>
+		/// Adds Heart of the Forest's recipe to a book, taking 5 ancient seeds
+		/// </summary>
+		/// <param name="book">The book</param>
+		private static void AddSeedTrinket(ResourceBook book)
+		{
+			ResourceSource trinket = new ResourceSource { Kind = SourceKind.Craft };
+			trinket.Ingredients.Add(new KeyValuePair<string, int>("Bronze", 5));
+			trinket.Ingredients.Add(new KeyValuePair<string, int>(BossStore.Seed, 5));
+			book.Add(BossStore.SeedTrinket, trinket);
+		}
+
+		/// <summary>
+		/// Checks that those the vikings picked up are all sold in whole sets, down to a single totem, but for the seeds one
+		/// Heart of the Forest takes
+		/// </summary>
+		[Fact]
+		public void PickedUpOnesAreSold()
+		{
+			ResourceBook book = MakeBook();
+			AddSeedTrinket(book);
+			Assert.Equal(1, BossItems.Sale(BossItems.Totem, 1, 1, book));
+			Assert.Equal(2, BossItems.Sale("DragonEgg", 2, 1, null));
+			Assert.Equal(0, BossItems.Sale("WitheredBone", 29, 30, book));
+			Assert.Equal(30, BossItems.Sale("WitheredBone", 45, 30, book));
+			Assert.Equal(0, BossItems.Sale(BossStore.Seed, 54, 50, book));
+			Assert.Equal(50, BossItems.Sale(BossStore.Seed, 55, 50, book));
+		}
+
+		/// <summary>
+		/// Checks that no trader comes with any of them to sell, so one only has what it was sold
+		/// </summary>
+		[Fact]
+		public void NoTraderBringsThem()
+		{
+			for (int biome = TraderStock.Meadows; biome <= TraderStock.DeepNorth; biome++)
+			{
+				foreach (bool city in new[] { false, true })
+				{
+					foreach (TraderStock.Line line in TraderStock.LinesFor(biome, false, city))
+					{
+						Assert.True(line.BuyOnly || !BossItems.Has(line.Prefab), line.Prefab);
+					}
+				}
+			}
 		}
 
 		/// <summary>

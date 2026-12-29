@@ -602,11 +602,11 @@ Vikings need nothing to summon a boss but Eikthyr, in villages and cities alike.
 
 An antler pickaxe takes a hard antler, so a village goes after Eikthyr when it needs a pickaxe and its store has no antler left. One kill of Fader keeps a village in ribs for 5 pyres. No village piece takes the swamp key, wishbone, dragon tear or majestic carapace yet, so a village goes after the Elder, Bonemass, Moder and the Queen only once one does.
 
-Vikings leave what summons the other bosses for you to find. They never make it, bring it home from a quest or sell it - withered bones, dragon eggs, fuling totems, sealbreakers, bells and the fragments of both. For each fuling totem a hunt would find, they get 100 coins instead (see [Fulings](#fulings)).
+Vikings leave what summons the other bosses for you to find. They never make it or bring it home from a quest - withered bones, dragon eggs, fuling totems, sealbreakers, bells and the fragments of both. For each fuling totem a hunt would find, they get 100 coins instead (see [Fulings](#fulings)).
 
 They gather ancient seeds only for Heart of the Forest, which takes 5. [Breaking greydwarf nests](#greydwarf-nests) brings home as many as one trinket still needs, and they go into the hidden store. Any in the village's chests count too.
 
-They still pick up any of these items they find lying on the ground, and put them in their chests like other loot.
+They still pick up any of these items they find lying on the ground, and put them in their chests like other loot. They sell them to a Wandering Trader who buys them, but for the 5 ancient seeds a Heart of the Forest takes (see [Trade With the Trader](JOBS.md#trade-with-the-trader) in JOBS.md).
 
 ### Bees
 

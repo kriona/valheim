@@ -69,11 +69,22 @@ namespace VikingVillages
 		/// <returns>The most it brings home</returns>
 		internal static int SeedRoom(QuestKind kind, ResourceBook book, int has)
 		{
-			if (kind != QuestKind.RaidGreydwarfNests || book == null)
-			{
-				return(0);
-			}
+			return((kind == QuestKind.RaidGreydwarfNests) ? System.Math.Max(0, SeedsFor(book) - has) : 0);
+		}
+
+		/// <summary>
+		/// Works out how many ancient seeds one Heart of the Forest takes
+		/// </summary>
+		/// <param name="book">Every way to get each item, with the trinket's recipe, or null before the game has loaded
+		/// it</param>
+		/// <returns>How many, 0 when there's no recipe for it</returns>
+		internal static int SeedsFor(ResourceBook book)
+		{
 			int takes = 0;
+			if (book == null)
+			{
+				return(takes);
+			}
 			foreach (ResourceSource source in book.SourcesOf(SeedTrinket))
 			{
 				if (source.Kind != SourceKind.Craft)
@@ -85,7 +96,7 @@ namespace VikingVillages
 					takes = System.Math.Max(takes, ((ingredient.Key == Seed) ? ingredient.Value : 0));
 				}
 			}
-			return(System.Math.Max(0, takes - has));
+			return(takes);
 		}
 
 		/// <summary>

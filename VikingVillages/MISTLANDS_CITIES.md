@@ -612,7 +612,7 @@ These are on top of what the city's goal has set aside.
 - **How much carapace sells:** nearly all of it. A [Mistlands trader](#visitors-by-ship) comes about every 3 days and buys at most 4 stacks, 200, in a visit, and about 190 come in between visits
 - **Its chest:** carapace needs one in the Smithy, for the 150 it keeps and what comes in between visits, which can be further apart. A chest holds 1,200
 - **In all:** about 640 coins a day with the coins from the mines, once the gear is done. The supplies cost 189, sap included
-- **Never sold** (decided): [what summons a boss](QUESTS.md#boss-drops), which a city doesn't keep. A mine raid finds a black core in place of each sealbreaker fragment (built)
+- **Boss items** (decided, built): [what summons a boss](QUESTS.md#boss-drops) is sold only when a Viking picked it up. No quest brings any home, and a mine raid finds a black core in place of each sealbreaker fragment
 - **Not sold:** no trader buys black cores or blood clots, and the city eats the seeker meat
 
 ### Cooking
