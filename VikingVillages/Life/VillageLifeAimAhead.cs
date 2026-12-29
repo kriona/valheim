@@ -26,6 +26,12 @@ namespace VikingVillages
 		private string leadAim;
 
 		/// <summary>
+		/// For the test log, whether the archer aimed the arrow it's loosing above the enemy's middle, since it's hidden
+		/// (see PicksHigher)
+		/// </summary>
+		private bool higherAim;
+
+		/// <summary>
 		/// Gets how far ahead of a moving enemy the archer aims its next arrow, settling it by its skill with the bow in
 		/// its hands when it hasn't been yet (see ShotRules.LeadShare)
 		/// </summary>
@@ -74,7 +80,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Aims the arrow the archer is loosing ahead of the enemy, and at its weak spot when it picks one (see
-		/// AimsShotAtWeakSpot), in place of the game's aim at the middle of where it is (see Attack.GetProjectileSpawnPoint)
+		/// AimsShotAtWeakSpot) or its chest or head when its middle is hidden (see AimsShotHigher), in place of the game's
+		/// aim at the middle of where it is (see Attack.GetProjectileSpawnPoint)
 		/// </summary>
 		/// <param name="attack">The shot</param>
 		/// <param name="start">Where the arrow is loosed from</param>
@@ -83,6 +90,7 @@ namespace VikingVillages
 		{
 			leadAim = null;
 			weakSpotAim = false;
+			higherAim = false;
 			Character target = ((ai != null) ? ai.m_targetCreature : null);
 			if (target == null || attack.m_useCharacterFacing)
 			{
@@ -105,6 +113,11 @@ namespace VikingVillages
 				weakSpotAim = true;
 				aim = atSpot;
 			}
+			else if (AimsShotHigher(attack, start, target, lead, out Vector3 higher))
+			{
+				higherAim = true;
+				aim = higher;
+			}
 			else if (lead != Vector3.zero)
 			{
 				aim = Vector3.RotateTowards(transform.forward, (toward + lead).normalized, Mathf.PI / 2f, 1f);
@@ -119,6 +132,7 @@ namespace VikingVillages
 			leadShare = null;
 			leadAim = null;
 			weakSpotAim = false;
+			higherAim = false;
 		}
 	}
 }

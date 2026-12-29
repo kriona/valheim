@@ -84,8 +84,9 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Checks whether jumping a fence on its way toward an enemy would get the viking to it - not when the enemy flies
-		/// higher overhead than its swing reaches (see FlierOutOfReach), nor when there's no way from where it would land
-		/// to the ground below the enemy, like an enemy past the city's walls - counting each one it doesn't jump for
+		/// higher overhead than its swing reaches (see FlierOutOfReach), nor for an archer with the enemy up high, which it
+		/// shoots from farther off (see UpOutOfReach), nor when there's no way from where it would land to the ground below
+		/// the enemy, like an enemy past the city's walls - counting each one it doesn't jump for
 		/// </summary>
 		/// <param name="target">The enemy</param>
 		/// <returns>True when it would</returns>
@@ -96,6 +97,11 @@ namespace VikingVillages
 			if (FlierOutOfReach(target.IsFlying(), spot.y - feet.y))
 			{
 				TestLog.Count("Fence jumps refused", "an enemy flying out of reach");
+				return(false);
+			}
+			if (VikingCore.IsRanged(humanoid.GetCurrentWeapon()) && UpOutOfReach(target))
+			{
+				TestLog.Count("Fence jumps refused", "an enemy up high, for an archer");
 				return(false);
 			}
 			Vector3 direction = spot - feet;

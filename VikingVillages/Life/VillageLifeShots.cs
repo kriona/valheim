@@ -125,9 +125,8 @@ namespace VikingVillages
 		/// isn't, it draws its melee weapon against an enemy that has reached it, for the AI to fight with
 		/// (see DrawsMeleeAt), or a mage its knife (see DrawsKnifeAt), and otherwise holds its fire and moves to the
 		/// nearest spot with a clear shot it can get to (see FindShotSpot), or with none, closes in through the paths (see
-		/// ShotNearest), holding still facing the enemy once it's there, when it can't get any nearer, or when it's a
-		/// monster it keeps away from that isn't shut away from it in a pen (see HoldsOffFrom). Each weighing is tallied
-		/// for the log (see TallyWeighing)
+		/// ShotNearest), holding still facing the enemy once it's there, when it can't get any nearer, or when it's an
+		/// enemy it doesn't close in on (see HoldsOffFrom). Each weighing is tallied for the log (see TallyWeighing)
 		/// </summary>
 		/// <param name="dt">Seconds since the AI's last update</param>
 		/// <param name="target">The enemy</param>
@@ -155,8 +154,9 @@ namespace VikingVillages
 				shotTarget = target;
 				nextShotCheck = Time.time + ShotCheckInterval;
 				shotChance = ShotChance(transform.position, target, setup, false);
-				// The AI walks up to an enemy it doesn't see, so one hanging back holds its fire until it does
-				if (target == hurtShot && !ai.CanSeeTarget(target))
+				// The AI walks up to an enemy it doesn't see, so one hanging back, or shooting at an enemy up high, holds
+				// its fire until it does
+				if ((target == hurtShot || UpOutOfReach(target)) && !ai.CanSeeTarget(target))
 				{
 					shotChance = 0f;
 				}
@@ -187,7 +187,7 @@ namespace VikingVillages
 				hasShotSpot = FindShotSpot(target, setup, out shotSpot);
 				shotNoSpot = !hasShotSpot;
 				// One keeping clear of the monster holds where it stands rather than closing in, unless the monster is shut
-				// away from it in a pen
+				// away from it in a pen, and so does one with the enemy up high
 				string noSpot = (HoldsOffFrom(target) ? "finds no spot with a clear shot, so it holds its fire where it stands" : "finds no spot with a clear shot, so it closes in");
 				LogShot(target, (hasShotSpot ? "moves to " + Coords.Of(shotSpot, "F1") + " for a clear shot" : noSpot));
 			}
@@ -244,14 +244,54 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Checks whether an archer with no spot for a clear shot holds its fire where it stands rather than closing in -
-		/// at an enemy it shoots while it hangs back badly hurt (see ShootHangingBack), or a monster it keeps clear of (see
-		/// Kites), unless the monster is shut away from it in a pen (see ShutAwayFromHere)
+		/// at an enemy it shoots while it hangs back badly hurt (see ShootHangingBack), one up high with no way to it (see
+		/// UpOutOfReach), or a monster it keeps clear of (see Kites), unless the monster is shut away from it in a pen (see
+		/// ShutAwayFromHere)
 		/// </summary>
 		/// <param name="target">The enemy</param>
 		/// <returns>True when it holds where it stands</returns>
 		private bool HoldsOffFrom(Character target)
 		{
-			return(target == hurtShot || (Kites(target) && !ShutAwayFromHere(target)));
+			return(target == hurtShot || UpOutOfReach(target) || (Kites(target) && !ShutAwayFromHere(target)));
+		}
+
+		/// <summary>
+		/// The enemy the archer last looked at standing up high out of its reach, when it looks again, in Time.time
+		/// seconds, and whether it was (see UpOutOfReach)
+		/// </summary>
+		private Character upHighEnemy;
+		private float nextUpHighCheck;
+		private bool enemyUpHigh;
+
+		/// <summary>
+		/// Checks whether an enemy stands up high over the archer (see ShotRules.IsUpHigh) with no way to it, like a Fuling
+		/// in its camp's tower, looked at again every ShotSpotSearchInterval seconds
+		/// </summary>
+		/// <param name="target">The enemy</param>
+		/// <returns>True when it does</returns>
+		private bool UpOutOfReach(Character target)
+		{
+			if (target != upHighEnemy || Time.time >= nextUpHighCheck)
+			{
+				upHighEnemy = target;
+				nextUpHighCheck = Time.time + ShotSpotSearchInterval;
+				enemyUpHigh = (ShotRules.IsUpHigh(target.transform.position.y - transform.position.y, target.IsFlying()) && !ai.HavePath(target.transform.position));
+			}
+			return(enemyUpHigh);
+		}
+
+		/// <summary>
+		/// Checks whether the archer would see an enemy from a spot - its eyes from the archer's, past the same things the
+		/// game's AI looks past (see BaseAI.CanSeeTarget)
+		/// </summary>
+		/// <param name="feet">Where the archer would stand</param>
+		/// <param name="target">The enemy</param>
+		/// <returns>True when it would</returns>
+		private bool SeesFrom(Vector3 feet, Character target)
+		{
+			Vector3 eye = feet + Vector3.up * (humanoid.m_eye.position.y - transform.position.y);
+			Vector3 at = (target.IsCrouching() ? target.GetCenterPoint() : target.m_eye.position);
+			return(!Physics.Linecast(eye, at, BaseAI.m_viewBlockMask));
 		}
 
 		/// <summary>
@@ -412,16 +452,16 @@ namespace VikingVillages
 		/// Works out the chance of the viking's shot hitting an enemy from where it would stand - facing the enemy and
 		/// aiming at its middle, the way its AI aims (see Attack.GetProjectileSpawnPoint), or ahead of a moving one when it
 		/// aims its next arrow so (see LeadOn), or at its weak spot when it picks one (see PicksWeakSpot) - by the share of
-		/// the arrows tried across the bow's spread that would hit it (see TryArrows). It takes the enemy to be where it
-		/// aims, so one who doesn't aim ahead shoots at a moving enemy all the same. A mage's cast that would hit a worn
-		/// piece of the village has no chance unless it fights for its life (see FightsForLife), with what it would do to
-		/// the pieces left in castHarm
+		/// the arrows tried across the bow's spread that would hit it (see TryArrows). When too few would, it aims higher
+		/// if that's worth shooting (see PicksHigher). It takes the enemy to be where it aims, so one who doesn't aim ahead
+		/// shoots at a moving enemy all the same. A mage's cast that would hit a worn piece of the village has no chance
+		/// unless it fights for its life (see FightsForLife), with what it would do to the pieces left in castHarm
 		/// </summary>
 		/// <param name="feet">Where the viking would stand</param>
 		/// <param name="target">The enemy</param>
 		/// <param name="setup">How its shots fly</param>
-		/// <param name="straightFirst">True to give up as soon as the arrow loosed straight at its middle misses and leave
-		/// out its weak spots, for trying spots quickly</param>
+		/// <param name="straightFirst">True to give up on each aim as soon as the arrow loosed right where it's aimed misses
+		/// and leave out its weak spots, for trying spots quickly</param>
 		/// <returns>The chance, from 0 to 1</returns>
 		private float ShotChance(Vector3 feet, Character target, ShotSetup setup, bool straightFirst)
 		{
@@ -438,7 +478,99 @@ namespace VikingVillages
 			{
 				chance = spotChance;
 			}
-			return(CastRules.MayCast(castHarm, FightsForLife(target)) ? chance : 0f);
+			if (!CastRules.MayCast(castHarm, FightsForLife(target)))
+			{
+				chance = 0f;
+			}
+			if (!ShotRules.WorthShooting(chance) && PicksHigher(start, target, setup, lead, straightFirst, out Vector3 _, out float higherChance))
+			{
+				chance = higherChance;
+			}
+			return(chance);
+		}
+
+		/// <summary>
+		/// Finds where above an enemy's middle the archer aims when its middle is hidden, like behind a wall or the edge of
+		/// the floor it stands on - the lowest of ShotRules.HigherAims with a shot worth taking. A mage leaves out any
+		/// where its cast would hit a worn piece of the village, unless it fights for its life (see FightsForLife)
+		/// </summary>
+		/// <remarks>
+		/// It leaves what the shot it picks would do to the village's pieces in castHarm, or with none, what was there
+		/// </remarks>
+		/// <param name="start">Where the arrow is loosed from</param>
+		/// <param name="target">The enemy</param>
+		/// <param name="setup">How the archer's shots fly</param>
+		/// <param name="lead">How far ahead of the enemy it aims</param>
+		/// <param name="straightFirst">True to give up on each aim as soon as the arrow loosed right where it's aimed
+		/// misses</param>
+		/// <param name="toward">Set to the way to aim, from where the arrow is loosed</param>
+		/// <param name="chance">Set to the chance of hitting the enemy, from 0 to 1</param>
+		/// <returns>True when it aims at one</returns>
+		private bool PicksHigher(Vector3 start, Character target, ShotSetup setup, Vector3 lead, bool straightFirst, out Vector3 toward, out float chance)
+		{
+			CastHarm harm = castHarm;
+			bool forLife = FightsForLife(target);
+			Vector3 middle = target.GetCenterPoint();
+			float toTop = target.GetCollider().bounds.extents.y;
+			foreach (float share in ShotRules.HigherAims)
+			{
+				toward = WayToPoint(start, middle + Vector3.up * (toTop * share) + lead, setup);
+				chance = TryArrows(start, toward, setup, target, lead, straightFirst, out float _, out WeakSpot _);
+				if (ShotRules.WorthShooting(chance) && CastRules.MayCast(castHarm, forLife))
+				{
+					return(true);
+				}
+			}
+			castHarm = harm;
+			toward = Vector3.zero;
+			chance = 0f;
+			return(false);
+		}
+
+		/// <summary>
+		/// Works out which way to aim a shot being loosed at an enemy whose middle is hidden, when it's better aimed higher
+		/// (see PicksHigher)
+		/// </summary>
+		/// <param name="attack">The shot</param>
+		/// <param name="start">Where it's loosed from</param>
+		/// <param name="target">The enemy</param>
+		/// <param name="lead">How far ahead of the enemy it's aimed</param>
+		/// <param name="aim">Set to the way to aim, no farther round than behind the viking's shoulder, as the game aims a
+		/// creature's shot (see Attack.GetProjectileSpawnPoint)</param>
+		/// <returns>True when it's aimed higher</returns>
+		private bool AimsShotHigher(Attack attack, Vector3 start, Character target, Vector3 lead, out Vector3 aim)
+		{
+			aim = Vector3.zero;
+			if (!ReadShot(attack.m_weapon, out ShotSetup setup, attack.m_ammoItem))
+			{
+				return(false);
+			}
+			float chance = TryArrows(start, target.GetCenterPoint() + lead - start, setup, target, lead, false, out float _, out WeakSpot _);
+			if (ShotRules.WorthShooting(chance) && CastRules.MayCast(castHarm, FightsForLife(target)))
+			{
+				return(false);
+			}
+			if (!PicksHigher(start, target, setup, lead, false, out Vector3 toward, out float _))
+			{
+				return(false);
+			}
+			aim = Vector3.RotateTowards(transform.forward, toward.normalized, Mathf.PI / 2f, 1f);
+			return(true);
+		}
+
+		/// <summary>
+		/// Works out which way to aim a shot for it to come down on a point
+		/// </summary>
+		/// <param name="start">Where it's loosed from</param>
+		/// <param name="point">The point</param>
+		/// <param name="setup">How it flies</param>
+		/// <returns>The way to aim</returns>
+		private static Vector3 WayToPoint(Vector3 start, Vector3 point, ShotSetup setup)
+		{
+			Vector3 way = point - start;
+			way += Vector3.up * ShotRules.Drop(way.magnitude, setup.Speed, setup.Gravity);
+			// The game tips the shot up by its launch angle after it's aimed
+			return(ShotRules.Launch(way, -setup.LaunchAngle));
 		}
 
 		/// <summary>
@@ -623,7 +755,9 @@ namespace VikingVillages
 		/// ShotRules.Spots), on ground it walks on, out of deep water and in bowshot, no nearer the enemy than ShotNearest,
 		/// or than the archer already is from a monster it's keeping away from (see Kites), unless that monster is shut
 		/// away from the spot (see ShutAway). One hanging back badly hurt keeps away from any enemy, and to the village's
-		/// core. Livestock in a pen is shot from a spot in the pen with it
+		/// core. Livestock in a pen is shot from a spot in the pen with it. For an enemy up high with no way to it (see
+		/// UpOutOfReach), it tries spots farther out around the enemy instead (see ShotRules.SpotsAround), and only takes
+		/// one it would see the enemy from
 		/// </summary>
 		/// <param name="target">The enemy</param>
 		/// <param name="setup">How the archer's shots fly</param>
@@ -648,9 +782,22 @@ namespace VikingVillages
 				minRange = Mathf.Max(minRange, standing);
 			}
 			float maxRange = target.GetRadius() + VikingCore.RangedAttackRange * ShotRules.SpotRangeShare;
-			foreach (Vector3 tried in ShotRules.Spots(transform.position, target.transform.position, minRange, maxRange))
+			Vector3 at = target.transform.position;
+			bool upHigh = UpOutOfReach(target);
+			List<Vector3> spots = (upHigh ? ShotRules.SpotsAround(transform.position, at, minRange, CityWallSpots.ReachAcross(maxRange, at.y - transform.position.y)) : ShotRules.Spots(transform.position, at, minRange, maxRange));
+			foreach (Vector3 each in spots)
 			{
+				Vector3 tried = each;
+				// These lie far enough off for the ground to be well above or below the archer
+				if (upHigh && ZoneSystem.instance != null && ZoneSystem.instance.GetGroundHeight(each, out float height))
+				{
+					tried.y = height;
+				}
 				if (!Pathfinding.instance.FindValidPoint(out Vector3 ground, tried, ShotSpotSnap, ai.m_pathAgentType))
+				{
+					continue;
+				}
+				if (upHigh && (Vector3.Distance(ground, at) - target.GetRadius() > VikingCore.RangedAttackRange || !SeesFrom(ground, target)))
 				{
 					continue;
 				}
@@ -800,6 +947,11 @@ namespace VikingVillages
 		private readonly HashSet<Projectile> tallyWeakSpotAims = new HashSet<Projectile>();
 
 		/// <summary>
+		/// Which of those arrows were aimed above the enemy's middle, since it was hidden (see higherAim)
+		/// </summary>
+		private readonly HashSet<Projectile> tallyHigherAims = new HashSet<Projectile>();
+
+		/// <summary>
 		/// Whether the last attack the archer started was a practice shot at a training dummy (see SparringWithBow). Its
 		/// arrow can leave the bow after the training has ended, like when an alarm breaks it off
 		/// </summary>
@@ -868,6 +1020,11 @@ namespace VikingVillages
 				tallyWeakSpotAims.Add(arrow);
 				TestLog.Count("Arrows aimed at a weak spot", "loosed");
 			}
+			if (higherAim)
+			{
+				tallyHigherAims.Add(arrow);
+				TestLog.Count("Arrows aimed at the chest or head, the middle hidden", "loosed");
+			}
 		}
 
 		/// <summary>
@@ -894,6 +1051,10 @@ namespace VikingVillages
 				if (tallyWeakSpotAims.Contains(arrow))
 				{
 					TestLog.Count("Arrows aimed at a weak spot", ((WeakSpotOf(struck, collider) != null) ? "hit it" : "hit the enemy elsewhere"));
+				}
+				if (tallyHigherAims.Contains(arrow))
+				{
+					TestLog.Count("Arrows aimed at the chest or head, the middle hidden", "hit it");
 				}
 				TestLog.Count("Arrows at an enemy weighed a shot at", "hit it");
 				return;
@@ -937,6 +1098,7 @@ namespace VikingVillages
 			tallyArrows.Clear();
 			tallyAims.Clear();
 			tallyWeakSpotAims.Clear();
+			tallyHigherAims.Clear();
 		}
 
 		/// <summary>

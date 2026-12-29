@@ -121,10 +121,7 @@ namespace VikingVillages
 		/// <returns>The way to aim</returns>
 		private static Vector3 WeakSpotWay(Vector3 start, WeakSpot spot, ShotSetup setup, Vector3 lead)
 		{
-			Vector3 way = spot.m_collider.bounds.center + lead - start;
-			way += Vector3.up * ShotRules.Drop(way.magnitude, setup.Speed, setup.Gravity);
-			// The game tips the shot up by its launch angle after it's aimed
-			return(ShotRules.Launch(way, -setup.LaunchAngle));
+			return(WayToPoint(start, spot.m_collider.bounds.center + lead, setup));
 		}
 
 		/// <summary>

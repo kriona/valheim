@@ -269,6 +269,70 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that an archer at the foot of a tower steps back for a shot at an enemy up on it - to spots no nearer the
+		/// enemy than it's high and in bowshot, the nearest to the archer first
+		/// </summary>
+		[Fact]
+		public void StepsBackFromAnEnemyUpHigh()
+		{
+			Vector3 target = new Vector3(2f, 8f, 1f);
+			List<Vector3> spots = ShotRules.SpotsAround(Vector3.zero, target, 4f, 16f);
+			Assert.NotEmpty(spots);
+			float last = 0f;
+			foreach (Vector3 spot in spots)
+			{
+				Assert.Equal(0f, spot.y, 3);
+				Assert.InRange(Vector2.Distance(new Vector2(spot.x, spot.z), new Vector2(2f, 1f)), 7.99f, 16.01f);
+				Assert.InRange(spot.magnitude, last - 0.001f, 16.01f);
+				last = spot.magnitude;
+			}
+		}
+
+		/// <summary>
+		/// Checks that an archer already far off from an enemy up high has spots close by, and none that take it around to
+		/// the enemy's far side
+		/// </summary>
+		[Fact]
+		public void KeepsToItsSideOfAnEnemyUpHigh()
+		{
+			Vector3 from = new Vector3(0f, 0f, -17f);
+			List<Vector3> spots = ShotRules.SpotsAround(from, new Vector3(0f, 10f, 0f), 4f, 15f);
+			Assert.Equal(2f, Vector3.Distance(spots[0], from), 3);
+			Assert.DoesNotContain(spots, (Vector3 spot) => spot.z > 0f);
+		}
+
+		/// <summary>
+		/// Checks that an archer far below an enemy still has the farthest spots it shoots from to try, but none for an
+		/// enemy higher than its bow reaches
+		/// </summary>
+		[Fact]
+		public void SpotsFarBelowAreTheFarthest()
+		{
+			List<Vector3> spots = ShotRules.SpotsAround(Vector3.zero, new Vector3(0f, 16f, 0f), 4f, 9f);
+			Assert.Equal(ShotRules.SpotsPerRingAround, spots.Count);
+			Assert.All(spots, (Vector3 spot) => Assert.Equal(9f, spot.magnitude, 3));
+			Assert.Empty(ShotRules.SpotsAround(Vector3.zero, new Vector3(0f, 25f, 0f), 4f, 0f));
+		}
+
+		/// <summary>
+		/// Checks that an enemy counts as up high from a tower's or platform's floor, but not from a low ledge, nor when it
+		/// flies
+		/// </summary>
+		/// <param name="above">How far above the archer's feet the enemy stands, in meters</param>
+		/// <param name="flying">Whether it's flying</param>
+		/// <param name="expected">Whether it counts</param>
+		[Theory]
+		[InlineData(8f, false, true)]
+		[InlineData(2.5f, false, true)]
+		[InlineData(1f, false, false)]
+		[InlineData(-8f, false, false)]
+		[InlineData(8f, true, false)]
+		public void UpHighOnlyOnAFloorWellAbove(float above, bool flying, bool expected)
+		{
+			Assert.Equal(expected, ShotRules.IsUpHigh(above, flying));
+		}
+
+		/// <summary>
 		/// Checks that an archer beside livestock it slaughters has a spot one ring off to step back to, and that its arrow
 		/// starts outside the animal from there - with the sizes of the game's deer and lox, whose radius the game counts
 		/// as their collider's times the length of their scale, and its bows, whose arrows start 1m ahead

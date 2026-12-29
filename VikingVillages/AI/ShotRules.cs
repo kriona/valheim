@@ -47,6 +47,19 @@ namespace VikingVillages
 		public const float SpotMinRange = 4f;
 
 		/// <summary>
+		/// How far above an archer an enemy it can't walk to has to stand to count as up high, like a Fuling in its
+		/// camp's tower, in meters, and how many spots the archer tries on each ring around it (see SpotsAround)
+		/// </summary>
+		public const float UpHighLeast = 2.5f;
+		public const int SpotsPerRingAround = 16;
+
+		/// <summary>
+		/// Where an archer aims at an enemy whose middle is hidden, as shares of the way from its middle to its top - its
+		/// chest, then its head
+		/// </summary>
+		public static readonly float[] HigherAims = { 0.45f, 0.8f };
+
+		/// <summary>
 		/// How much farther than its arrow needs an archer stands from livestock it slaughters, in meters
 		/// </summary>
 		public const float LivestockMargin = 0.25f;
@@ -337,6 +350,53 @@ namespace VikingVillages
 				onRing.Sort((Vector3 a, Vector3 b) => Sideways(a - from, toward).CompareTo(Sideways(b - from, toward)));
 				spots.AddRange(onRing);
 			}
+			return(spots);
+		}
+
+		/// <summary>
+		/// Checks whether an enemy an archer can't walk to stands up high over it, so the floor under it hides it from
+		/// nearer by and closing in only takes the shot away
+		/// </summary>
+		/// <param name="above">How far above the archer's feet the enemy stands, in meters</param>
+		/// <param name="flying">Whether the enemy is flying, with no floor under it</param>
+		/// <returns>True when it does</returns>
+		public static bool IsUpHigh(float above, bool flying)
+		{
+			return(!flying && above >= UpHighLeast);
+		}
+
+		/// <summary>
+		/// Lists the spots an archer tries for a clear shot at an enemy up high - rings SpotRingStep apart around the
+		/// enemy, SpotsPerRingAround spots on each, from the farthest it shoots from in to as far from the enemy as the
+		/// enemy is high, so it never looks up at it steeper than halfway - keeping those no farther from the archer than
+		/// it shoots, nearest to it first
+		/// </summary>
+		/// <param name="from">Where the archer stands</param>
+		/// <param name="target">Where the target stands</param>
+		/// <param name="minRange">The nearest a spot can be to the target, seen from above, in meters</param>
+		/// <param name="maxRange">The farthest a spot can be from the target, seen from above, in meters</param>
+		/// <returns>The spots, in the order they're tried, at the archer's height</returns>
+		public static List<Vector3> SpotsAround(Vector3 from, Vector3 target, float minRange, float maxRange)
+		{
+			List<Vector3> spots = new List<Vector3>();
+			Vector3 middle = new Vector3(target.x, from.y, target.z);
+			Vector3 away = from - middle;
+			away = ((away.sqrMagnitude < 0.0001f) ? Vector3.forward : away.normalized);
+			// From lower down than bowshot reaches across, only the farthest ring is tried
+			float nearest = Mathf.Max(minRange, Mathf.Min(target.y - from.y, maxRange));
+			for (float ring = maxRange; ring >= nearest; ring -= SpotRingStep)
+			{
+				for (int i = 0; i < SpotsPerRingAround; i++)
+				{
+					Vector3 spot = middle + Turn(away, Vector3.up, 360f * i / SpotsPerRingAround) * ring;
+					// From right below the enemy, the farthest ring is just that far off, give or take rounding
+					if (Vector3.Distance(spot, from) <= maxRange + 0.01f)
+					{
+						spots.Add(spot);
+					}
+				}
+			}
+			spots.Sort((Vector3 a, Vector3 b) => (a - from).sqrMagnitude.CompareTo((b - from).sqrMagnitude));
 			return(spots);
 		}
 
