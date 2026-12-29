@@ -53,6 +53,11 @@ namespace VikingVillages
 		private const float BoatRoom = 6f;
 
 		/// <summary>
+		/// The most tiles LayoutWord's buildings go farther apart to leave room for both their boats' ways out and bridges
+		/// </summary>
+		private const int MostSpread = 3;
+
+		/// <summary>
 		/// Adds the command to the console
 		/// </summary>
 		public static void Register()
@@ -178,6 +183,22 @@ namespace VikingVillages
 				}
 				moorings.Add(spot);
 			}
+			if (layout.Berths.Count > 0)
+			{
+				float floor = water;
+				foreach (HarborTryLayout.Berth berth in layout.Berths)
+				{
+					floor = Mathf.Min(floor, water - VillageShoreBoat.Draft(TravelTime.BoatPrefab(TravelTime.BiomeOfBoat(berth.Boat))));
+				}
+				// Water too far off to have loaded counts as deep
+				HarborLanes lanes = layout.Lanes(BerthRoom, (Vector3 spot) => !(Ground(origin + turn * spot) > floor));
+				List<int> shut = lanes.ShutIn();
+				if (shut.Count > 0)
+				{
+					return("The " + layout.Berths[shut[0]].Boat + " at " + Coords.Of(origin + turn * moorings[shut[0]]) + " would be shut in, with no way out to open water between the buildings, bridges, other boats and shallows - face open water, or move its sign in the blueprint");
+				}
+				layout.PointBows(lanes);
+			}
 			List<RaisedGround.Mound> mounds = new List<RaisedGround.Mound>();
 			foreach (Vector3 foot in layout.Feet)
 			{
@@ -270,7 +291,7 @@ namespace VikingVillages
 			{
 				layout = HarborTryLayout.Joined(Plots(parts, BerthRoom), parts[BridgeTile], parts[Crossroads], isBoat, out HarborBridges bridges);
 				int posts = bridges.Tiles.FindAll((HarborBridges.Tile spot) => spot.Post).Count;
-				joined = ", with " + (bridges.Tiles.Count - posts) + " tiles of bridge and " + posts + " crossroads";
+				joined = ", with " + (bridges.Tiles.Count - posts) + " tiles of bridge and " + posts + " crossroads" + ((bridges.Unreached.Count > 0) ? ", and " + bridges.Unreached.Count + " buildings no bridge reaches without shutting a boat in or crossing something" : "");
 			}
 			else if (alone == null)
 			{
@@ -285,7 +306,9 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Places the buildings of the harbor LayoutWord builds on the grid - the Gate with its stairs to land, a Base in
-		/// front of it with two more to its sides farther out, turned each a different way, and the Roost out past them
+		/// front of it with two more to its sides farther out, turned each a different way, and the Roost out past them -
+		/// each turned on from there when a boat would be shut in otherwise (see HarborPlot.Beside), and all of them farther
+		/// apart when that isn't enough
 		/// </summary>
 		/// <param name="parts">The blueprints' pieces, by name</param>
 		/// <param name="berth">Gives how much water a boat a sign names needs (see HarborPlot)</param>
@@ -300,14 +323,20 @@ namespace VikingVillages
 			{
 				quarters++;
 			}
-			return(new List<HarborPlot>
+			List<HarborPlot> plots = null;
+			for (int more = 0; more <= MostSpread; more++)
 			{
-				new HarborPlot(gate, new Vector2Int(0, 0), quarters, berth),
-				new HarborPlot(plain, new Vector2Int(0, -5), 0, berth),
-				new HarborPlot(plain, new Vector2Int(-5, -7), 1, berth),
-				new HarborPlot(plain, new Vector2Int(5, -7), 2, berth),
-				new HarborPlot(HarborDeck.Find(parts[SecondBuilding]), new Vector2Int(0, -10), 3, berth)
-			});
+				plots = new List<HarborPlot> { new HarborPlot(gate, new Vector2Int(0, 0), quarters, berth) };
+				plots.Add(HarborPlot.Beside(plots, plain, new Vector2Int(0, -5 - more), 0, berth));
+				plots.Add(HarborPlot.Beside(plots, plain, new Vector2Int(-5 - more, -7 - more), 1, berth));
+				plots.Add(HarborPlot.Beside(plots, plain, new Vector2Int(5 + more, -7 - more), 2, berth));
+				plots.Add(HarborPlot.Beside(plots, HarborDeck.Find(parts[SecondBuilding]), new Vector2Int(0, -10 - more * 2), 3, berth));
+				if (HarborLanes.For(plots).ShutIn().Count == 0 && HarborPlot.Bridges(plots).Unreached.Count == 0)
+				{
+					break;
+				}
+			}
+			return(plots);
 		}
 
 		/// <summary>

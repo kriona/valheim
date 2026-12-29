@@ -14,7 +14,7 @@ namespace VikingVillages
 		/// How far a building's pieces can reach over a tile's edge and still leave room for a bridge there, in meters,
 		/// like the Roost's perches do over the edges of its deck
 		/// </summary>
-		private const float Overhang = 1.2f;
+		internal const float Overhang = 1.2f;
 
 		/// <summary>
 		/// How far apart the under-beams of a tile are from its sides, across them, in meters
@@ -43,6 +43,12 @@ namespace VikingVillages
 		internal readonly HashSet<Vector2Int> Covered = new HashSet<Vector2Int>();
 
 		/// <summary>
+		/// The tiles boats can't cross - the deck's and those its other pieces reach over - and the berths of its boats
+		/// </summary>
+		internal readonly HashSet<Vector2Int> Solid = new HashSet<Vector2Int>();
+		internal readonly List<HarborLanes.Berth> Berths = new List<HarborLanes.Berth>();
+
+		/// <summary>
 		/// Places a building on the grid
 		/// </summary>
 		/// <param name="deck">The building's deck</param>
@@ -67,24 +73,71 @@ namespace VikingVillages
 			{
 				for (int z = 0; z < Size.y; z++)
 				{
-					Covered.Add(low + new Vector2Int(x, z));
+					Solid.Add(low + new Vector2Int(x, z));
 				}
 			}
+			List<VillageBlueprints.Part> signs = deck.Parts.FindAll((VillageBlueprints.Part part) => part.Prefab == HarborDeck.SignPrefab && berth(part.Text) != null);
 			foreach (VillageBlueprints.Part part in deck.Parts)
 			{
-				Vector2? room = ((part.Prefab == HarborDeck.SignPrefab) ? berth(part.Text) : null);
-				if (room == null)
+				if (!signs.Contains(part))
 				{
-					Cover(At(part.Position), Vector3.zero);
-					continue;
+					Cover(At(part.Position), Vector3.zero, Solid);
 				}
+			}
+			Covered.UnionWith(Solid);
+			foreach (VillageBlueprints.Part part in signs)
+			{
+				Vector2? room = berth(part.Text);
 				Vector3 way = HarborDeck.Cardinal(part.Rotation * Vector3.forward);
 				Vector3 outward = Turn * way;
 				Vector3 along = new Vector3(Mathf.Abs(outward.z), 0f, Mathf.Abs(outward.x));
 				float edge = HarborDeck.Edge(deck.Parts, way, deck.Top) - Vector3.Dot(part.Position, way);
 				Vector3 half = new Vector3(Mathf.Abs(outward.x), 0f, Mathf.Abs(outward.z)) * (room.Value.x / 2f) + along * room.Value.y;
-				Cover(At(part.Position) + outward * (edge + room.Value.x / 2f), half + new Vector3(Overhang, 0f, Overhang));
+				Cover(At(part.Position) + outward * (edge + room.Value.x / 2f), half + new Vector3(Overhang, 0f, Overhang), Covered);
+				Berths.Add(HarborLanes.BerthAt(part.Text, At(part.Position) + outward * edge, outward, room.Value, Overhang));
 			}
+		}
+
+		/// <summary>
+		/// Places a building beside those already placed, turned so that every boat has a way out to open water (see
+		/// HarborLanes) - the way asked for when that leaves them one, or the first quarter turn on from it that does
+		/// </summary>
+		/// <param name="placed">The buildings already placed</param>
+		/// <param name="deck">The building's deck</param>
+		/// <param name="low">The tile its deck's low corner goes on</param>
+		/// <param name="quarters">How many quarter turns clockwise it's turned if it can be, seen from above</param>
+		/// <param name="berth">Gives how much water a boat a sign names needs, as the constructor takes it</param>
+		/// <returns>The building, turned the way asked for when a boat is shut in whichever way it's turned</returns>
+		internal static HarborPlot Beside(List<HarborPlot> placed, HarborDeck deck, Vector2Int low, int quarters, System.Func<string, Vector2?> berth)
+		{
+			HarborPlot asked = null;
+			for (int i = 0; i < 4; i++)
+			{
+				HarborPlot plot = new HarborPlot(deck, low, (quarters + i) % 4, berth);
+				asked = asked ?? plot;
+				if (!placed.Exists((HarborPlot other) => other.Solid.Overlaps(plot.Solid)) && HarborLanes.For(new List<HarborPlot>(placed) { plot }).ShutIn().Count == 0)
+				{
+					return(plot);
+				}
+			}
+			return(asked);
+		}
+
+		/// <summary>
+		/// Plans the bridges that join buildings, leaving their boats a way out
+		/// </summary>
+		/// <param name="plots">The buildings, the first the one the rest are reached from</param>
+		/// <returns>The bridges</returns>
+		internal static HarborBridges Bridges(List<HarborPlot> plots)
+		{
+			List<HarborBridges.Door> doors = new List<HarborBridges.Door>();
+			HashSet<Vector2Int> covered = new HashSet<Vector2Int>();
+			for (int i = 0; i < plots.Count; i++)
+			{
+				doors.AddRange(plots[i].Doors(i));
+				covered.UnionWith(plots[i].Covered);
+			}
+			return(HarborBridges.Plan(plots.Count, doors, covered.Contains, HarborLanes.For(plots)));
 		}
 
 		/// <summary>
@@ -143,7 +196,8 @@ namespace VikingVillages
 		/// </summary>
 		/// <param name="middle">Its middle in the harbor</param>
 		/// <param name="half">How far it reaches from there each way</param>
-		private void Cover(Vector3 middle, Vector3 half)
+		/// <param name="tiles">The tiles, added to</param>
+		private static void Cover(Vector3 middle, Vector3 half, HashSet<Vector2Int> tiles)
 		{
 			Vector2Int from = TileAt(middle - half);
 			Vector2Int to = TileAt(middle + half);
@@ -155,7 +209,7 @@ namespace VikingVillages
 					float inside = HarborDeck.Tile / 2f - Overhang;
 					if (Mathf.Abs(middle.x - center.x) - half.x < inside && Mathf.Abs(middle.z - center.z) - half.z < inside)
 					{
-						Covered.Add(new Vector2Int(x, z));
+						tiles.Add(new Vector2Int(x, z));
 					}
 				}
 			}

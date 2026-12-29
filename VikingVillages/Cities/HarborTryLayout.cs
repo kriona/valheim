@@ -35,6 +35,19 @@ namespace VikingVillages
 		private const float Clearance = 0.4f;
 
 		/// <summary>
+		/// The side of the squares the pieces take as the boats' lanes are looked for, and how far a large beam reaches from
+		/// its middle there, in meters. The squares divide both a tile and HarborPlot.Overhang evenly, so a lane left as the
+		/// bridges are planned is found here too
+		/// </summary>
+		private const float LaneCell = 0.4f;
+		private const float LaneBeam = 2.5f;
+
+		/// <summary>
+		/// How far toward its stern a boat's lane has to leave for the boat to be turned around, in meters
+		/// </summary>
+		private const float BowTurn = 1f;
+
+		/// <summary>
 		/// A boat to moor - the boat its sign names, where its sign stood moved out to the deck's edge, the way out from
 		/// the deck there, and which way along the edge its bow points
 		/// </summary>
@@ -227,19 +240,15 @@ namespace VikingVillages
 			}
 			HarborTryLayout layout = new HarborTryLayout();
 			List<List<VillageBlueprints.Part>> placed = new List<List<VillageBlueprints.Part>>();
-			List<HarborBridges.Door> doors = new List<HarborBridges.Door>();
-			HashSet<Vector2Int> covered = new HashSet<Vector2Int>();
 			foreach (HarborPlot plot in plots)
 			{
-				doors.AddRange(plot.Doors(placed.Count));
-				covered.UnionWith(plot.Covered);
 				placed.Add(layout.Add(plot.Deck.Parts, plot.Pivot, plot.Turn, plot.Spot));
 				if (placed.Count == 1 && HarborStairs.Find(plot.Deck.Parts).Count > 0)
 				{
 					layout.SplitAtShore(placed[0]);
 				}
 			}
-			bridges = HarborBridges.Plan(plots.Count, doors, covered.Contains);
+			bridges = HarborPlot.Bridges(plots);
 			foreach (HarborBridges.Tile spot in bridges.Tiles)
 			{
 				Vector3 way = HarborPlot.WayOf(spot.Way);
@@ -251,6 +260,47 @@ namespace VikingVillages
 				layout.TakeBoats(building, isBoat);
 			}
 			return(layout);
+		}
+
+		/// <summary>
+		/// Finds the lanes of the layout's boats out to open water, between the pieces themselves
+		/// </summary>
+		/// <param name="room">Gives how much water a boat a sign names needs, out from the deck by x and along it either
+		/// way by y</param>
+		/// <param name="deep">Whether the water is deep enough for the boats at a spot in the layout</param>
+		/// <returns>The lanes, a berth's number being its place in Berths</returns>
+		internal HarborLanes Lanes(System.Func<string, Vector2?> room, System.Predicate<Vector3> deep)
+		{
+			HashSet<Vector2Int> solid = new HashSet<Vector2Int>();
+			foreach (VillageBlueprints.Part part in Parts)
+			{
+				Vector3 along = (HarborDeck.IsLargeBeam(part) ? part.Rotation * Vector3.right : Vector3.zero);
+				for (float reach = -LaneBeam; reach <= LaneBeam; reach += LaneCell / 2f)
+				{
+					Vector3 spot = part.Position + along * reach;
+					solid.Add(new Vector2Int(Mathf.FloorToInt(spot.x / LaneCell), Mathf.FloorToInt(spot.z / LaneCell)));
+				}
+			}
+			List<HarborLanes.Berth> berths = Berths.ConvertAll((Berth berth) => HarborLanes.BerthAt(berth.Boat, berth.Edge, berth.Outward, room(berth.Boat).Value));
+			return(new HarborLanes(LaneCell, solid, berths, (Vector2 at) => at.y < Shore && deep(new Vector3(at.x, 0f, at.y))));
+		}
+
+		/// <summary>
+		/// Turns each boat along its deck so its bow points the way its lane leaves
+		/// </summary>
+		/// <param name="lanes">The boats' lanes</param>
+		internal void PointBows(HarborLanes lanes)
+		{
+			for (int i = 0; i < Berths.Count; i++)
+			{
+				Berth berth = Berths[i];
+				Vector2 way = lanes.WayOut(i);
+				if (berth.Bow.x * way.x + berth.Bow.z * way.y < -BowTurn)
+				{
+					berth.Bow = -berth.Bow;
+					Berths[i] = berth;
+				}
+			}
 		}
 
 		/// <summary>

@@ -19,13 +19,15 @@ For leveling ground, undoing what you built, showing where the Vikings can walk 
   - Away from a shore, or where they don't fit on it, they're built over the water in front of you, starting 10 meters ahead and about 70 meters long, and it says so
   - With the name of a blueprint in `Blueprints\Cities\Mistlands`, like `vv_tryharbor Base`, it builds that one alone. Each sign saying Bridge gets a 6 meter start of a bridge. With no such sign, the middle of each side gets one, but for a side with a boat or stairs down to land
   - With `layout`, it builds the Gate, three Bases and the Roost, with bridges planned between them the way a harbor's will be. Each building but the Gate can be reached two ways, and a crossroads on its own pillars goes wherever bridges turn or meet and at least every 18 meters. It takes about 80 meters of open water out from the shore
+    - Every boat keeps a way out to open water. A building whose boat would be shut in is turned, the buildings go farther apart when that isn't enough, and bridges go around the boats' ways out, even when that leaves a building with one bridge or none
+  - When a boat would still be shut in by buildings, bridges, other boats or shallows, nothing is built, and it says which boat and where
   - Black marble stairs with a tall marble pillar under them, like Gate's, carry on down until they're buried in the ground, for up to 40 meters. Over water too deep for that, they stay as drawn. `vv_tryharbor Gate` looks for a shore too
   - Run it again facing elsewhere to build more
   - The seabed is raised under the marble pillars as far as it takes, past the game's 8 meters where it has to be. It can't be dug back down, and it says how far it went up
   - The waves at its decks and boats are at most a tenth of their size, even in a storm. They're back to about half their size 60 meters out, and nearly all of it at 100
   - All of it counts as the Mistlands, wherever you build it (see [A Harbor's Biome](LOGIC.md#a-harbors-biome))
   - Water and rain don't wear down its large Dvergr poles
-  - A sign saying Karve, with the wood pole it's on, becomes a karve moored along that edge, on the side facing away from you
+  - A sign saying Karve, with the wood pole it's on, becomes a karve moored along that edge, its bow toward its way out to open water. A sign saying Longship becomes a longship
   - A sign saying Bridge, on a wood pole at the deck's edge with its text facing out, marks where a bridge can join. The bridge joins the first in each building, the second building turning to face it, and each other one gets a 6 meter start of a bridge. Without one, the bridge between the two buildings joins the middle of a side
   - Signs saying Valkyrie or Landing, like the Roost's, are taken away with their wood poles
   - It refuses a spot that's too shallow or already built on, saying where

@@ -7,8 +7,9 @@ namespace VikingVillages
 	/// <summary>
 	/// Plans the bridges between a harbor's buildings on its grid of tiles (see HarborDeck.Tile) - first joining every
 	/// building to the rest the shortest way, then adding ways around, so that losing any one tile leaves every building
-	/// reached where there's room for it. A crossroads, which stands on its own pillars, goes wherever bridges turn or
-	/// meet and at least every MostSpan tiles
+	/// reached where there's room for it. No bridge shuts a moored boat in, even when that leaves a building with one way
+	/// or none (see HarborLanes). A crossroads, which stands on its own pillars, goes wherever bridges turn or meet and at
+	/// least every MostSpan tiles
 	/// </summary>
 	internal class HarborBridges
 	{
@@ -93,11 +94,12 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// A way found between two parts of the harbor - its new tiles in order, and what its first and last join to: a
-		/// building, by its number, or a tile already there
+		/// A way found between two parts of the harbor - what it costs, its new tiles in order, and what its first and last
+		/// join to: a building, by its number, or a tile already there
 		/// </summary>
 		private class Route
 		{
+			public int Cost;
 			public readonly List<Vector2Int> Tiles = new List<Vector2Int>();
 			public int FromBuilding = -1;
 			public int ToBuilding = -1;
@@ -113,6 +115,12 @@ namespace VikingVillages
 		private readonly int buildings;
 		private readonly List<Door> doors;
 		private readonly Predicate<Vector2Int> blocked;
+
+		/// <summary>
+		/// The moored boats' lanes, or null with no boats, and the tiles left free for them in the search under way
+		/// </summary>
+		private readonly HarborLanes lanes;
+		private HashSet<Vector2Int> free = None;
 		private readonly Dictionary<Vector2Int, Tile> tiles = new Dictionary<Vector2Int, Tile>();
 		private Vector2Int low = new Vector2Int(int.MaxValue, int.MaxValue);
 		private Vector2Int high = new Vector2Int(int.MinValue, int.MinValue);
@@ -133,8 +141,10 @@ namespace VikingVillages
 		/// <param name="buildings">How many there are</param>
 		/// <param name="doors">Where bridges can join them</param>
 		/// <param name="blocked">Whether a tile can't have a bridge, like one under a building or at a berth</param>
-		private HarborBridges(int buildings, List<Door> doors, Predicate<Vector2Int> blocked)
+		/// <param name="lanes">The moored boats' lanes, or null</param>
+		private HarborBridges(int buildings, List<Door> doors, Predicate<Vector2Int> blocked, HarborLanes lanes)
 		{
+			this.lanes = lanes;
 			this.buildings = buildings;
 			this.doors = doors;
 			this.blocked = blocked;
@@ -153,10 +163,11 @@ namespace VikingVillages
 		/// <param name="buildings">How many buildings there are, the first the one the rest are reached from</param>
 		/// <param name="doors">Where bridges can join them</param>
 		/// <param name="blocked">Whether a tile can't have a bridge, like one under a building or at a berth</param>
+		/// <param name="lanes">The lanes of the boats moored at them, kept open, or null when there are none</param>
 		/// <returns>The bridges</returns>
-		internal static HarborBridges Plan(int buildings, List<Door> doors, Predicate<Vector2Int> blocked)
+		internal static HarborBridges Plan(int buildings, List<Door> doors, Predicate<Vector2Int> blocked, HarborLanes lanes = null)
 		{
-			HarborBridges bridges = new HarborBridges(buildings, doors, blocked);
+			HarborBridges bridges = new HarborBridges(buildings, doors, blocked, lanes);
 			bridges.JoinAll();
 			bridges.AddWaysAround();
 			bridges.AddPosts();
@@ -182,7 +193,7 @@ namespace VikingVillages
 			for (int i = 1; i < buildings; i++)
 			{
 				Parts(None, out int[] parts, out Dictionary<Vector2Int, int> partOf);
-				Route route = Find(parts, partOf, parts[0], None);
+				Route route = FindOpen(parts, partOf, parts[0], None);
 				if (route == null)
 				{
 					break;
@@ -266,7 +277,7 @@ namespace VikingVillages
 			Parts(lost, out int[] parts, out Dictionary<Vector2Int, int> partOf);
 			foreach (int building in CutOff(parts))
 			{
-				Route route = Find(parts, partOf, parts[building], lost);
+				Route route = FindOpen(parts, partOf, parts[building], lost);
 				if (route != null)
 				{
 					return(route);
@@ -372,6 +383,36 @@ namespace VikingVillages
 					}
 				}
 			}
+		}
+
+		/// <summary>
+		/// Finds the cheapest way from one group of buildings and bridges to another that shuts no moored boat in - the
+		/// cheapest of all when it doesn't, or else the cheapest that leaves the boats' lanes free
+		/// </summary>
+		/// <param name="parts">Each building's group</param>
+		/// <param name="partOf">Each tile's group</param>
+		/// <param name="from">The group it starts at</param>
+		/// <param name="lost">The tiles left out of the groups, which it can't use</param>
+		/// <returns>The way, or null when there's no room for one</returns>
+		private Route FindOpen(int[] parts, Dictionary<Vector2Int, int> partOf, int from, HashSet<Vector2Int> lost)
+		{
+			Route route = Find(parts, partOf, from, lost);
+			if (route == null || lanes == null || lanes.Allows(route.Tiles))
+			{
+				return(route);
+			}
+			route = null;
+			foreach (HashSet<Vector2Int> choice in lanes.Choices())
+			{
+				free = choice;
+				Route found = Find(parts, partOf, from, lost);
+				if (found != null && (route == null || found.Cost < route.Cost))
+				{
+					route = found;
+				}
+			}
+			free = None;
+			return(route);
 		}
 
 		/// <summary>
@@ -507,6 +548,10 @@ namespace VikingVillages
 					}
 				}
 			}
+			if (route != null)
+			{
+				route.Cost = best;
+			}
 			return(route);
 		}
 
@@ -546,6 +591,7 @@ namespace VikingVillages
 		/// <param name="route">The way</param>
 		private void Lay(Route route)
 		{
+			lanes?.Take(route.Tiles);
 			List<Vector2Int> spots = new List<Vector2Int>(route.Tiles);
 			foreach (Vector2Int spot in route.Tiles)
 			{
@@ -645,7 +691,7 @@ namespace VikingVillages
 		/// <returns>True when it can</returns>
 		private bool IsOpen(Vector2Int spot)
 		{
-			return(spot.x >= low.x && spot.y >= low.y && spot.x <= high.x && spot.y <= high.y && !tiles.ContainsKey(spot) && !blocked(spot));
+			return(spot.x >= low.x && spot.y >= low.y && spot.x <= high.x && spot.y <= high.y && !tiles.ContainsKey(spot) && !blocked(spot) && !free.Contains(spot));
 		}
 
 		/// <summary>

@@ -118,6 +118,7 @@ A Swamp design whose fire stands on the ground, like a cookhouse with its fire i
   - `Storage_Hall`: Wood, Stone, Feathers, Resin, Fine Wood, Core Wood, Trophies, Parts, Extra Resources x2, Anything Else x2
   - `Tavern`: Food, Tankards (black metal)
   - `Weaver`: Linen Thread x2, Clothes, Caps x2 (black metal), Misc
+- In a harbor blueprint, a sign on a wood pole at the deck's edge reading Karve or Longship, facing the water, marks where that boat is moored. Neither is built. Boats don't fit under decks or bridges, so leave each a way out of its own building, about 10 meters wide for a karve and 15 for a longship. The mod keeps other buildings and bridges out of its way from there
 - Any other sign is built with its text
 - An item stand is built with the item the design shows on it, which PlanBuild saves with the stand, like a trophy on the wall or bread on a shelf
 - An armor stand is built with the gear and pose the design shows on it, which PlanBuild saves the same way, any linen cape on it swapped for the city's colors

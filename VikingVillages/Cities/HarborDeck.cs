@@ -211,7 +211,7 @@ namespace VikingVillages
 		/// </summary>
 		/// <param name="part">The piece</param>
 		/// <returns>True when it is</returns>
-		private static bool IsLargeBeam(VillageBlueprints.Part part)
+		internal static bool IsLargeBeam(VillageBlueprints.Part part)
 		{
 			return(part.Prefab == "dvergrprops_wood_beam" || part.Prefab == "DvergrWoodBeamLarge");
 		}

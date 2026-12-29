@@ -30,13 +30,28 @@ namespace VikingVillages
 		/// <returns>The points it turns at, from the start to the end, or null when there's no way</returns>
 		internal static List<Vector2> Find(Vector2 from, Vector2 to, float reach, float step, int most, System.Func<Vector2, bool> clear)
 		{
+			return(Find(from, step, most, clear, (Vector2 at) => Vector2.Distance(at, to) <= reach, (Vector2 at) => Vector2.Distance(at, to)));
+		}
+
+		/// <summary>
+		/// Finds the shortest way from a point to anywhere that counts as there, the same way
+		/// </summary>
+		/// <param name="from">Where it starts, clear or not, x east and y north</param>
+		/// <param name="step">The side of a square, in meters</param>
+		/// <param name="most">How many squares are looked at before it gives up</param>
+		/// <param name="clear">Checks whether the boat has room at a point</param>
+		/// <param name="there">Checks whether a point is there</param>
+		/// <param name="left">Gives how far a point has left to go at least, in meters</param>
+		/// <returns>The points it turns at, from the start to the end, or null when there's no way</returns>
+		internal static List<Vector2> Find(Vector2 from, float step, int most, System.Func<Vector2, bool> clear, System.Func<Vector2, bool> there, System.Func<Vector2, float> left)
+		{
 			Dictionary<Vector2Int, bool> looked = new Dictionary<Vector2Int, bool> { { Vector2Int.zero, true } };
 			Dictionary<Vector2Int, float> costs = new Dictionary<Vector2Int, float> { { Vector2Int.zero, 0f } };
 			Dictionary<Vector2Int, Vector2Int> before = new Dictionary<Vector2Int, Vector2Int>();
 			HashSet<Vector2Int> done = new HashSet<Vector2Int>();
 			SortedSet<(float Cost, int Order, int X, int Y)> open = new SortedSet<(float Cost, int Order, int X, int Y)>();
 			int order = 0;
-			open.Add((Vector2.Distance(from, to), order, 0, 0));
+			open.Add((left(from), order, 0, 0));
 			bool Open(Vector2Int square)
 			{
 				if (!looked.TryGetValue(square, out bool room))
@@ -56,7 +71,7 @@ namespace VikingVillages
 					continue;
 				}
 				Vector2 point = from + new Vector2(at.x, at.y) * step;
-				if (Vector2.Distance(point, to) <= reach)
+				if (there(point))
 				{
 					List<Vector2> way = new List<Vector2> { point };
 					while (before.TryGetValue(at, out Vector2Int last))
@@ -82,7 +97,7 @@ namespace VikingVillages
 					costs[square] = cost;
 					before[square] = at;
 					order++;
-					open.Add((cost + Vector2.Distance(from + new Vector2(square.x, square.y) * step, to), order, square.x, square.y));
+					open.Add((cost + left(from + new Vector2(square.x, square.y) * step), order, square.x, square.y));
 				}
 			}
 			return(null);
