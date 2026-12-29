@@ -24,7 +24,7 @@ namespace VikingVillages
 		/// </summary>
 		internal const string FirstBuilding = "Gate";
 		internal const string SecondBuilding = "Roost";
-		internal const string PlainBuilding = "Base";
+		internal const string PlainBuilding = "Base_3x3";
 		internal const string BridgeTile = "Bridge";
 		internal const string Crossroads = "Bridge_Crossroads";
 		private const string Folder = "/Mistlands/";
@@ -62,7 +62,7 @@ namespace VikingVillages
 		/// </summary>
 		public static void Register()
 		{
-			new Terminal.ConsoleCommand(Command, Options + " - builds the Gate on the shore near you and the Roost out over the water, joined by a bridge, with the seabed raised under their pillars and the waves kept small. Away from a shore, builds them over the water in front of you. With the name of a Mistlands blueprint, like Base, builds that one alone. " + LayoutWord + " builds five buildings with bridges planned between them all. Run it again facing elsewhere to build more. " + ClearWord + " takes them all away, lets the seabed back down and brings the waves back", Run, isCheat: true, optionsFetcher: Words);
+			new Terminal.ConsoleCommand(Command, Options + " - builds the Gate on the shore near you and the Roost out over the water, joined by a bridge, with the seabed raised under their pillars and the waves kept small. Away from a shore, builds them over the water in front of you. With the name of a Mistlands blueprint, like " + PlainBuilding + ", builds that one alone. " + LayoutWord + " builds five buildings with bridges planned between them all. Run it again facing elsewhere to build more. " + ClearWord + " takes them all away, lets the seabed back down and brings the waves back", Run, isCheat: true, optionsFetcher: Words);
 		}
 
 		/// <summary>

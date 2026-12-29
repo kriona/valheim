@@ -95,7 +95,7 @@ namespace VikingVillages.Tests
 		[Fact]
 		public void OnlyStairsNeedAShore()
 		{
-			HarborTryLayout layout = HarborTryLayout.Alone(HarborTryCommand.ReadParts("Base"), null, (string text) => false);
+			HarborTryLayout layout = HarborTryLayout.Alone(HarborTryCommand.ReadParts("Base_3x3"), null, (string text) => false);
 			System.Func<Vector3, float?> ground = (Vector3 point) => Beach(point, Vector3.forward);
 			Assert.False(HarborSite.OnShore(layout, ground, ground, new List<Vector3>(), Vector3.back * 10f, Vector3.forward, Water, Deck, out _, out _));
 		}

@@ -34,7 +34,7 @@ namespace VikingVillages.Tests
 		/// <returns>The pieces</returns>
 		private static List<VillageBlueprints.Part> Dock(string boat)
 		{
-			List<VillageBlueprints.Part> parts = HarborTryCommand.ReadParts("Base");
+			List<VillageBlueprints.Part> parts = HarborTryCommand.ReadParts("Base_3x3");
 			parts.Add(new VillageBlueprints.Part { Prefab = "sign", Position = new Vector3(0f, 1.65f, -8.4f), Rotation = HarborTryLayout.Turn(Vector3.forward, Vector3.back), Text = boat });
 			return(parts);
 		}
@@ -161,7 +161,7 @@ namespace VikingVillages.Tests
 		[Fact]
 		public void BridgesLeaveEveryBoatAWayOut()
 		{
-			HarborDeck[] docks = { HarborDeck.Find(Dock("Karve")), HarborDeck.Find(Dock("Longship")), HarborDeck.Find(HarborTryCommand.ReadParts("Base")) };
+			HarborDeck[] docks = { HarborDeck.Find(Dock("Karve")), HarborDeck.Find(Dock("Longship")), HarborDeck.Find(HarborTryCommand.ReadParts("Base_3x3")) };
 			int buildings = 0;
 			int unreached = 0;
 			int changed = 0;
@@ -212,7 +212,7 @@ namespace VikingVillages.Tests
 		public void TurnsABuildingWhoseBoatIsShutIn()
 		{
 			HarborDeck dock = HarborDeck.Find(Dock("Karve"));
-			List<HarborPlot> placed = new List<HarborPlot> { new HarborPlot(HarborDeck.Find(HarborTryCommand.ReadParts("Base")), Vector2Int.zero, 0, Room) };
+			List<HarborPlot> placed = new List<HarborPlot> { new HarborPlot(HarborDeck.Find(HarborTryCommand.ReadParts("Base_3x3")), Vector2Int.zero, 0, Room) };
 			// The boat's water is on the low z side as drawn, where the other building is right beside it
 			Assert.Single(HarborLanes.For(new List<HarborPlot>(placed) { new HarborPlot(dock, new Vector2Int(0, 3), 0, Room) }).ShutIn());
 			HarborPlot plot = HarborPlot.Beside(placed, dock, new Vector2Int(0, 3), 0, Room);
@@ -234,7 +234,7 @@ namespace VikingVillages.Tests
 		public void TheTestHarborsBoatsGetOut(string boat)
 		{
 			Dictionary<string, List<VillageBlueprints.Part>> parts = new[] { "Gate", "Roost", "Bridge", "Bridge_Crossroads" }.ToDictionary((string name) => name, HarborTryCommand.ReadParts);
-			parts["Base"] = Dock(boat);
+			parts["Base_3x3"] = Dock(boat);
 			List<HarborPlot> plots = HarborTryCommand.Plots(parts, Room);
 			HarborTryLayout layout = HarborTryLayout.Joined(plots, parts["Bridge"], parts["Bridge_Crossroads"], (string text) => Room(text) != null, out HarborBridges bridges);
 			Assert.Equal(3, layout.Berths.Count);

@@ -154,7 +154,7 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Gets the kind of design one is - a kind the mod knows by name, or for any other, its name without the number at
-		/// its end
+		/// its end, which the last of a size like 3x3 isn't
 		/// </summary>
 		/// <param name="pick">The design's file name without its extension, its ID or a pick of it</param>
 		/// <returns>The kind, like Gate for Gate, Gate2 and Gate_Stone</returns>
@@ -167,7 +167,8 @@ namespace VikingVillages
 				return(kind);
 			}
 			string bare = name.TrimEnd('0', '1', '2', '3', '4', '5', '6', '7', '8', '9').TrimEnd('_');
-			return((bare.Length > 0) ? bare : name);
+			bool sized = (bare.Length > 1 && bare[bare.Length - 1] == 'x' && char.IsDigit(bare[bare.Length - 2]));
+			return((bare.Length > 0 && !sized) ? bare : name);
 		}
 
 		/// <summary>

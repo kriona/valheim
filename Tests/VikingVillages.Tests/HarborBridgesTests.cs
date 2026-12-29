@@ -163,8 +163,10 @@ namespace VikingVillages.Tests
 		/// <param name="size">How many tiles its deck is on a side</param>
 		/// <param name="doors">How many doors it has</param>
 		[Theory]
-		[InlineData("Base", 3, 4)]
-		[InlineData("Base_Extension", 3, 4)]
+		[InlineData("Base_3x3", 3, 4)]
+		[InlineData("Base_2x2", 2, 4)]
+		[InlineData("Base_Extension_3x3", 3, 4)]
+		[InlineData("Base_Extension_2x2", 2, 4)]
 		[InlineData("Roost", 3, 4)]
 		[InlineData("Bridge", 1, 4)]
 		[InlineData("Bridge_Crossroads", 1, 4)]
@@ -200,7 +202,7 @@ namespace VikingVillages.Tests
 		[Fact]
 		public void KeepsClearOfBoats()
 		{
-			List<VillageBlueprints.Part> parts = HarborTryCommand.ReadParts("Base");
+			List<VillageBlueprints.Part> parts = HarborTryCommand.ReadParts("Base_3x3");
 			parts.Add(new VillageBlueprints.Part { Prefab = "sign", Position = new Vector3(0f, 1.65f, -8.4f), Rotation = HarborTryLayout.Turn(Vector3.forward, Vector3.back), Text = "Karve" });
 			HarborPlot plot = new HarborPlot(HarborDeck.Find(parts), Vector2Int.zero, 0, (string text) => ((text == "Karve") ? new Vector2(5f, 5f) : (Vector2?)null));
 			Assert.Equal(3, plot.Doors(0).Count);
@@ -216,7 +218,7 @@ namespace VikingVillages.Tests
 		[Fact]
 		public void JoinsTheTestHarbor()
 		{
-			Dictionary<string, List<VillageBlueprints.Part>> parts = new[] { "Gate", "Roost", "Base", "Bridge", "Bridge_Crossroads" }.ToDictionary((string name) => name, HarborTryCommand.ReadParts);
+			Dictionary<string, List<VillageBlueprints.Part>> parts = new[] { "Gate", "Roost", "Base_3x3", "Bridge", "Bridge_Crossroads" }.ToDictionary((string name) => name, HarborTryCommand.ReadParts);
 			List<HarborPlot> plots = HarborTryCommand.Plots(parts, (string text) => null);
 			HarborTryLayout layout = HarborTryLayout.Joined(plots, parts["Bridge"], parts["Bridge_Crossroads"], (string text) => false, out HarborBridges bridges);
 			HashSet<Vector2Int> covered = new HashSet<Vector2Int>(plots.SelectMany((HarborPlot plot) => plot.Covered));

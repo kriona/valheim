@@ -28,7 +28,11 @@ namespace VikingVillages.Tests
 		[InlineData("Portal_Hub2", "Portal_Hub")]
 		[InlineData("Player_House_2", "Player_House")]
 		[InlineData("Chapel_2", "Chapel")]
-		[InlineData("Base_Extension", "Base_Extension")]
+		[InlineData("Base_3x3", "Base_3x3")]
+		[InlineData("Base_3x3_2", "Base_3x3")]
+		[InlineData("Base_2x2", "Base_2x2")]
+		[InlineData("Base_Extension_3x3", "Base_Extension_3x3")]
+		[InlineData("Base_Extension_2x2", "Base_Extension_2x2")]
 		[InlineData("Bridge_Crossroads", "Bridge_Crossroads")]
 		[InlineData("12", "12")]
 		public void KnowsADesignsKind(string name, string kind)

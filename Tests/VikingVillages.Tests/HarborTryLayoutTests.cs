@@ -105,29 +105,36 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
-		/// Checks that Base stands alone with every piece it's drawn with, its planks level at 0 and its 4 pillars ending
-		/// about 13 meters under them
+		/// Checks that each Base stands alone with every piece it's drawn with, its planks level at 0 and its 4 pillars
+		/// ending about 13 meters under them
 		/// </summary>
-		[Fact]
-		public void BaseStandsAlone()
+		/// <param name="name">The blueprint</param>
+		/// <param name="planks">How many walking beams it has</param>
+		[Theory]
+		[InlineData("Base_3x3", 54)]
+		[InlineData("Base_2x2", 24)]
+		public void BasesStandAlone(string name, int planks)
 		{
-			List<VillageBlueprints.Part> parts = HarborTryCommand.ReadParts("Base");
+			List<VillageBlueprints.Part> parts = HarborTryCommand.ReadParts(name);
 			HarborTryLayout layout = HarborTryLayout.Alone(parts, null, (string text) => false);
 			Assert.Equal(parts.Count, layout.Parts.Count);
-			Assert.Equal(54, layout.Parts.FindAll((VillageBlueprints.Part part) => (part.Prefab == "dvergrprops_wood_beam" || part.Prefab == "DvergrWoodBeamLarge") && Mathf.Abs(part.Position.y + 0.4f) < 0.05f).Count);
+			Assert.Equal(planks, layout.Parts.FindAll((VillageBlueprints.Part part) => (part.Prefab == "dvergrprops_wood_beam" || part.Prefab == "DvergrWoodBeamLarge") && Mathf.Abs(part.Position.y + 0.4f) < 0.05f).Count);
 			Assert.Equal(4, layout.Feet.Count);
 			Assert.All(layout.Feet, (Vector3 foot) => Assert.InRange(foot.y, -13.7f, -12.7f));
 		}
 
 		/// <summary>
-		/// Checks that Base, Roost, Bridge and Bridge_Crossroads are built on the same grid of 6 meter tiles, whichever way each
-		/// was turned when it was saved - their walking beams 1 meter apart, their support beams 4.2 meters apart and
-		/// centered under each tile, touching the walking beams
+		/// Checks that the Bases, their extensions, Roost, Bridge and Bridge_Crossroads are built on the same grid of 6 meter
+		/// tiles, whichever way each was turned when it was saved - their walking beams 1 meter apart, their support beams
+		/// 4.2 meters apart and centered under each tile, touching the walking beams
 		/// </summary>
 		/// <param name="name">The blueprint</param>
 		/// <param name="tiles">How many tiles it is on a side</param>
 		[Theory]
-		[InlineData("Base", 3)]
+		[InlineData("Base_3x3", 3)]
+		[InlineData("Base_2x2", 2)]
+		[InlineData("Base_Extension_3x3", 3)]
+		[InlineData("Base_Extension_2x2", 2)]
 		[InlineData("Roost", 3)]
 		[InlineData("Bridge", 1)]
 		[InlineData("Bridge_Crossroads", 1)]
@@ -179,26 +186,68 @@ namespace VikingVillages.Tests
 		/// <param name="placed">The blueprint being placed</param>
 		/// <param name="standing">The one already built</param>
 		[Theory]
-		[InlineData("Base", "Base")]
-		[InlineData("Base", "Bridge")]
-		[InlineData("Base", "Bridge_Crossroads")]
-		[InlineData("Roost", "Base")]
+		[InlineData("Base_3x3", "Base_3x3")]
+		[InlineData("Base_3x3", "Bridge")]
+		[InlineData("Base_3x3", "Bridge_Crossroads")]
+		[InlineData("Roost", "Base_3x3")]
 		[InlineData("Roost", "Roost")]
 		[InlineData("Roost", "Bridge")]
 		[InlineData("Roost", "Bridge_Crossroads")]
-		[InlineData("Base", "Roost")]
+		[InlineData("Base_3x3", "Roost")]
 		[InlineData("Bridge", "Roost")]
 		[InlineData("Bridge_Crossroads", "Roost")]
-		[InlineData("Bridge", "Base")]
+		[InlineData("Bridge", "Base_3x3")]
 		[InlineData("Bridge", "Bridge")]
 		[InlineData("Bridge", "Bridge_Crossroads")]
-		[InlineData("Bridge_Crossroads", "Base")]
+		[InlineData("Bridge_Crossroads", "Base_3x3")]
 		[InlineData("Bridge_Crossroads", "Bridge")]
 		[InlineData("Bridge_Crossroads", "Bridge_Crossroads")]
+		[InlineData("Base_2x2", "Base_2x2")]
+		[InlineData("Base_2x2", "Base_3x3")]
+		[InlineData("Base_2x2", "Roost")]
+		[InlineData("Base_2x2", "Bridge")]
+		[InlineData("Base_2x2", "Bridge_Crossroads")]
+		[InlineData("Base_3x3", "Base_2x2")]
+		[InlineData("Roost", "Base_2x2")]
+		[InlineData("Bridge", "Base_2x2")]
+		[InlineData("Bridge_Crossroads", "Base_2x2")]
+		[InlineData("Base_Extension_3x3", "Base_3x3")]
+		[InlineData("Base_Extension_2x2", "Base_2x2")]
 		public void SnapsTogetherByAnySide(string placed, string standing)
 		{
 			Vector3[] ways = { Vector3.right, Vector3.left, Vector3.forward, Vector3.back };
 			AssertSnaps(placed, ways, standing, ways);
+		}
+
+		/// <summary>
+		/// Checks that a Base's extension, whichever way it was turned when it was saved, is the Base without the posts at
+		/// the 2 corners of one side its walking beams end at, so it joins there onto the posts of the Base it extends
+		/// </summary>
+		/// <param name="name">The extension's blueprint</param>
+		/// <param name="extended">The Base's</param>
+		/// <param name="edge">How far the posts are from the deck's middle each way, in meters</param>
+		[Theory]
+		[InlineData("Base_Extension_3x3", "Base_3x3", 9f)]
+		[InlineData("Base_Extension_2x2", "Base_2x2", 6f)]
+		public void ExtensionsLeaveOneSideToTheBase(string name, string extended, float edge)
+		{
+			List<VillageBlueprints.Part> extension = HarborTryCommand.ReadParts(name);
+			List<VillageBlueprints.Part> whole = HarborTryCommand.ReadParts(extended);
+			List<VillageBlueprints.Part> missing = whole;
+			foreach (Vector3 way in new[] { Vector3.forward, Vector3.right, Vector3.back, Vector3.left })
+			{
+				Vector3 right = new Vector3(way.z, 0f, -way.x);
+				List<VillageBlueprints.Part> left = whole.FindAll((VillageBlueprints.Part part) => !extension.Exists((VillageBlueprints.Part other) => other.Prefab == part.Prefab && Vector3.Distance(right * other.Position.x + Vector3.up * other.Position.y + way * other.Position.z, part.Position) < 0.01f));
+				missing = ((left.Count < missing.Count) ? left : missing);
+			}
+			Assert.Equal(whole.Count - extension.Count, missing.Count);
+			Assert.Equal(14, missing.Count);
+			VillageBlueprints.Part plank = whole.Find((VillageBlueprints.Part part) => part.Prefab == "DvergrWoodBeamLarge" && Mathf.Abs(part.Position.y + 0.4f) < 0.01f);
+			Vector3 along = plank.Rotation * Vector3.right;
+			float side = Vector3.Dot(missing[0].Position, along);
+			Assert.Equal(edge, Mathf.Abs(side), 2);
+			Assert.All(missing, (VillageBlueprints.Part part) => Assert.Equal(side, Vector3.Dot(part.Position, along), 2));
+			Assert.All(missing, (VillageBlueprints.Part part) => Assert.Equal(edge, Mathf.Abs(Vector3.Dot(part.Position, new Vector3(along.z, 0f, along.x))), 2));
 		}
 
 		/// <summary>
@@ -218,7 +267,8 @@ namespace VikingVillages.Tests
 		/// </summary>
 		/// <param name="other">The blueprint it's joined to</param>
 		[Theory]
-		[InlineData("Base")]
+		[InlineData("Base_3x3")]
+		[InlineData("Base_2x2")]
 		[InlineData("Roost")]
 		[InlineData("Bridge")]
 		[InlineData("Bridge_Crossroads")]
@@ -319,13 +369,16 @@ namespace VikingVillages.Tests
 
 		/// <summary>
 		/// Checks that a building alone with no Bridge sign gets the start of a bridge at the middle of all 4 sides, none
-		/// laid through its own beams
+		/// laid through its own beams - lined up with a tile next to the middle on a side with two
 		/// </summary>
 		/// <param name="name">The blueprint</param>
+		/// <param name="reach">How far the deck's edge is from its middle, in meters</param>
+		/// <param name="aside">How far along the edge from its middle the bridge starts, in meters</param>
 		[Theory]
-		[InlineData("Base")]
-		[InlineData("Roost")]
-		public void WithNoSignEverySideStartsABridge(string name)
+		[InlineData("Base_3x3", 9f, 0f)]
+		[InlineData("Base_2x2", 6f, 3f)]
+		[InlineData("Roost", 9f, 0f)]
+		public void WithNoSignEverySideStartsABridge(string name, float reach, float aside)
 		{
 			List<VillageBlueprints.Part> parts = HarborTryCommand.ReadParts(name);
 			List<VillageBlueprints.Part> tile = HarborTryCommand.ReadParts("Bridge");
@@ -336,7 +389,7 @@ namespace VikingVillages.Tests
 			Vector3 middle = (deck.Low + deck.High) / 2f;
 			middle.y = deck.Top;
 			Assert.Equal(4, deck.Connections.Count);
-			Assert.All(deck.Connections, (HarborDeck.Joint joint) => Assert.True(Vector3.Distance(joint.Spot, middle + joint.Outward * 9f) < 0.01f));
+			Assert.All(deck.Connections, (HarborDeck.Joint joint) => Assert.InRange(Vector3.Distance(joint.Spot, middle + joint.Outward * reach), aside - 0.01f, aside + 0.01f));
 		}
 
 		/// <summary>
@@ -345,7 +398,7 @@ namespace VikingVillages.Tests
 		[Fact]
 		public void StartsNoBridgeThroughABoat()
 		{
-			List<VillageBlueprints.Part> parts = WithKarve(HarborTryCommand.ReadParts("Base"));
+			List<VillageBlueprints.Part> parts = WithKarve(HarborTryCommand.ReadParts("Base_3x3"));
 			List<VillageBlueprints.Part> tile = HarborTryCommand.ReadParts("Bridge");
 			HarborTryLayout layout = HarborTryLayout.Alone(parts, tile, (string text) => text == "Karve");
 			Assert.Single(layout.Berths);
@@ -359,8 +412,8 @@ namespace VikingVillages.Tests
 		public void OneAloneStartsABridgeAtItsSign()
 		{
 			List<VillageBlueprints.Part> tile = HarborTryCommand.ReadParts("Bridge");
-			int drawn = HarborTryCommand.ReadParts("Base").Count;
-			HarborTryLayout layout = HarborTryLayout.Alone(WithBridge(HarborTryCommand.ReadParts("Base"), 9f, 0f, Vector3.right), tile, (string text) => false);
+			int drawn = HarborTryCommand.ReadParts("Base_3x3").Count;
+			HarborTryLayout layout = HarborTryLayout.Alone(WithBridge(HarborTryCommand.ReadParts("Base_3x3"), 9f, 0f, Vector3.right), tile, (string text) => false);
 			Assert.Equal(drawn + tile.Count, layout.Parts.Count);
 			Assert.InRange(MostInOnePlace(layout), 1, 1);
 		}
@@ -372,7 +425,7 @@ namespace VikingVillages.Tests
 		public void TakesTheBlueprintsByName()
 		{
 			List<string> words = HarborTryCommand.Words();
-			Assert.Contains("Base", words);
+			Assert.Contains("Base_3x3", words);
 			Assert.Contains("clear", words);
 			Assert.DoesNotContain(words, (string word) => word.Contains("/") || word.Contains("."));
 		}
@@ -463,7 +516,7 @@ namespace VikingVillages.Tests
 		[Fact]
 		public void BridgesLineUpWithTheTiles()
 		{
-			HarborDeck deck = HarborDeck.Find(WithBridge(WithBridge(HarborTryCommand.ReadParts("Base"), 8f, 4.5f, Vector3.right), -7f, 8f, Vector3.forward));
+			HarborDeck deck = HarborDeck.Find(WithBridge(WithBridge(HarborTryCommand.ReadParts("Base_3x3"), 8f, 4.5f, Vector3.right), -7f, 8f, Vector3.forward));
 			Assert.Equal(2, deck.Joints.Count);
 			Assert.True(Vector3.Distance(deck.Joints[0].Spot, new Vector3(9f, 0f, 6f)) < 0.05f);
 			Assert.True(Vector3.Distance(deck.Joints[1].Spot, new Vector3(-6f, 0f, 9f)) < 0.05f);
@@ -484,7 +537,7 @@ namespace VikingVillages.Tests
 		[InlineData(0f, true)]
 		public void BuildsBesideWhatStandsButNotInIt(float apart, bool blocked)
 		{
-			HarborTryLayout layout = HarborTryLayout.Alone(HarborTryCommand.ReadParts("Base"), null, (string text) => false);
+			HarborTryLayout layout = HarborTryLayout.Alone(HarborTryCommand.ReadParts("Base_3x3"), null, (string text) => false);
 			Vector3[] ways = { Vector3.right, Vector3.left, Vector3.forward, Vector3.back };
 			for (int step = 0; step < 16; step++)
 			{
