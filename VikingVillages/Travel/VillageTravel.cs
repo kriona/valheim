@@ -35,7 +35,7 @@ namespace VikingVillages
 		/// <summary>
 		/// On a PC viking on the road, where the village it's going to stands, its name and who gave it, its road (see
 		/// TravelRoad.Encode), the index of the waypoint it's heading for, the group it set out with, or "", the easiest
-		/// biome of its group, which the road keeps to, the hardest, which picks the boat they cross the sea in, whether
+		/// biome of its group, which the road keeps to, the one with the best boat, which picks the boat they cross the sea in, whether
 		/// any of them carries something a portal won't take, and that it has reached the sea and is setting sail, or
 		/// reached a portal on its road and is stepping into it, so the server takes it off the road at once
 		/// </summary>
@@ -371,7 +371,7 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Gets the biome a viking on the road picks its boat by - its group's hardest, or the one it keeps to when it set
+		/// Gets the biome a viking on the road picks its boat by - the one in its group with the best boat, or the one it keeps to when it set
 		/// out before the two were told apart
 		/// </summary>
 		/// <param name="viking">The viking's ZDO</param>
@@ -1124,7 +1124,7 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Packs a group taken off the road into an entry - due at its village once the farthest behind of them has
-		/// covered the rest of its road, on foot, by sea in the boat of the group's hardest biome and through portals,
+		/// covered the rest of its road, on foot, by sea in the best boat of the group's biomes and through portals,
 		/// faster under Moder's power (see UseModer), and arriving from the way the road comes in
 		/// </summary>
 		/// <param name="members">The group's vikings</param>
@@ -1143,7 +1143,7 @@ namespace VikingVillages
 			{
 				TravelParty own = PartyOf(members[i]);
 				party.Add(own.Easiest, own.Unteleportable, (i == 0));
-				party.Hardest = Mathf.Max(party.Hardest, own.Hardest);
+				party.Hardest = TravelTime.BetterBoat(party.Hardest, own.Hardest);
 			}
 			entry.Biome = party.Easiest;
 			entry.BoatBiome = party.Hardest;
@@ -2226,7 +2226,7 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Describes a group walking the road to a village in the world - due once the farthest behind of them has covered
-		/// the rest of its road, on foot, by sea in the boat of the group's hardest biome and through portals, the same as
+		/// the rest of its road, on foot, by sea in the best boat of the group's biomes and through portals, the same as
 		/// when the group is taken off the road (see Pack)
 		/// </summary>
 		/// <param name="members">The group's vikings</param>
@@ -2237,7 +2237,7 @@ namespace VikingVillages
 			int boatBiome = 0;
 			foreach (ZDO zdo in members)
 			{
-				boatBiome = Mathf.Max(boatBiome, BoatBiome(zdo));
+				boatBiome = TravelTime.BetterBoat(boatBiome, BoatBiome(zdo));
 			}
 			float boat = TravelTime.BoatSpeed(boatBiome);
 			VillageArrivals.Arrival arrival = new VillageArrivals.Arrival { Count = members.Count, What = VillageArrivals.OnTheRoad(members[0].GetString(FromNameKey, "")) };

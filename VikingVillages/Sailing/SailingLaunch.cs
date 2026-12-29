@@ -100,7 +100,7 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Starts sending a ship to rescue this game's player, stranded at sea (see SailingStranded) - its Vikings from the
-		/// biome given, or any whose ship takes players aboard (see SailingRules.RescueBiome)
+		/// biome given, or one picked by where the player is (see SailingRules.RescueBiome)
 		/// </summary>
 		/// <param name="player">The player</param>
 		/// <param name="biome">The biome its Vikings come from, by VikingGear's order, or -1 to pick one</param>
@@ -112,7 +112,7 @@ namespace VikingVillages
 			}
 			if (biome < 0)
 			{
-				biome = SailingRules.RescueBiome(Random.value);
+				biome = SailingRules.RescueBiome(VikingGear.IndexOf(player.GetCurrentBiome()), SailingStranded.Boils(player), Random.value);
 			}
 			Plugin.Log.LogInfo("Sailing: sending a ship to rescue " + player.GetPlayerName() + " at " + Coords.Of(player.transform.position));
 			TestLog.Count("Events", "Sailing rescues asked for");
@@ -136,6 +136,8 @@ namespace VikingVillages
 				Finish(kind, token, SailingEvent.Outcome.NoRoute);
 				return;
 			}
+			// A rescue keeps out of the boiling sea unless the player is in it, so it never takes them to the Ashlands
+			bool boiling = (TravelTime.BoatSurvivesAshlands(biome) && (kind != SailingEvent.Kind.Rescue || SailingStranded.Boils(player)));
 			sending = new Sending
 			{
 				Kind = kind,
@@ -144,7 +146,7 @@ namespace VikingVillages
 				Player = player,
 				Pass = pass,
 				Cities = cities,
-				Route = SailingRoute.ToEdge(pass, TravelTime.BoatSurvivesAshlands(biome), TravelPlanner.Sample)
+				Route = SailingRoute.ToEdge(pass, boiling, TravelPlanner.Sample)
 			};
 			Plugin.Log.LogInfo("Sailing: a " + TravelTime.BoatName(biome) + " from " + Traveler.HomeName(biome) + " is coming to " + player.GetPlayerName() + ", passing them at " + Coords.Of(pass) + " - planning its way to the edge of the world");
 		}

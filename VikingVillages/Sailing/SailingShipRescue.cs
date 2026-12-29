@@ -106,18 +106,19 @@ namespace VikingVillages
 		/// <summary>
 		/// Turns a Sailing ship this game runs back to rescue a player stranded at sea, so no other is sent - the nearest
 		/// within TurnBackReach of them that has nobody on board and isn't rescuing, stopping or near the edge of the world,
-		/// nor a drakkar, which takes nobody aboard
+		/// nor on its way to the Ashlands, and holds up in the sea they're in
 		/// </summary>
 		/// <param name="player">The player</param>
 		/// <returns>True when one turned back</returns>
 		public static bool TurnBack(Player player)
 		{
+			bool boils = SailingStranded.Boils(player);
 			SailingShip best = null;
 			float nearest = TurnBackReach;
 			foreach (VikingBoat boat in VikingBoat.All)
 			{
 				SailingShip sailing = ((boat != null) ? boat.Sailing : null);
-				if (sailing == null || !sailing.Valid() || !sailing.nview.IsOwner() || sailing.gone || sailing.OffLimits || sailing.RescueNow != Rescue.None || sailing.ship.m_players.Count > 0 || sailing.Celebrating || sailing.nview.GetZDO().GetVec3(StopKey, Vector3.zero) != Vector3.zero)
+				if (sailing == null || !sailing.Valid() || !sailing.nview.IsOwner() || sailing.gone || sailing.boat.OffLimits || (boils && !sailing.Drakkar) || sailing.RescueNow != Rescue.None || sailing.ship.m_players.Count > 0 || sailing.Celebrating || sailing.nview.GetZDO().GetVec3(StopKey, Vector3.zero) != Vector3.zero)
 				{
 					continue;
 				}
@@ -271,7 +272,7 @@ namespace VikingVillages
 			if (carryWay == null)
 			{
 				float water = ZoneSystem.instance.m_waterLevel;
-				carryWay = SailingRoute.ToNearest(transform.position, Fireproof, TravelPlanner.Sample, (Vector3 point) => SafeShoreAt(point, safe, water));
+				carryWay = SailingRoute.ToNearest(transform.position, ThroughBoiling, TravelPlanner.Sample, (Vector3 point) => SafeShoreAt(point, safe, water));
 			}
 			if (!carryWay.Step(CarryBudget))
 			{

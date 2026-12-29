@@ -77,7 +77,7 @@ namespace VikingVillages
 			record.Way.AddRange(rest.GetRange(1, rest.Count - 1));
 			foreach (Player player in ship.m_players)
 			{
-				if (player != null && !OffLimits)
+				if (player != null && !boat.OffLimits)
 				{
 					record.Riders.Add(player.GetPlayerID());
 				}

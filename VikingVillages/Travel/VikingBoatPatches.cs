@@ -186,9 +186,39 @@ namespace VikingVillages
 	}
 
 	/// <summary>
+	/// Keeps a player from climbing the ladders of a vikings' boat on its way to the Ashlands (see
+	/// VikingBoat.IsOffLimits)
+	/// </summary>
+	[HarmonyPatch(typeof(Ladder), nameof(Ladder.Interact))]
+	public static class VikingBoatLadderPatch
+	{
+		/// <summary>
+		/// Turns the player away from the ladder, saying why
+		/// </summary>
+		/// <param name="__instance">The ladder</param>
+		/// <param name="character">Who's using it</param>
+		/// <param name="hold">Whether the use key is held down</param>
+		/// <param name="__result">Whether it was used</param>
+		/// <returns>False to skip the game's own for a boat no player boards</returns>
+		private static bool Prefix(Ladder __instance, Humanoid character, bool hold, ref bool __result)
+		{
+			if (!(character is Player player) || !VikingBoat.IsOffLimits(__instance.GetComponentInParent<Ship>()))
+			{
+				return(true);
+			}
+			if (!hold)
+			{
+				player.Message(MessageHud.MessageType.Center, VikingBoat.AshlandsRefusal);
+			}
+			__result = false;
+			return(false);
+		}
+	}
+
+	/// <summary>
 	/// Keeps a player from taking the helm of a vikings' boat while a viking is near or its village doesn't welcome them
-	/// - they ride along as a passenger - and makes it theirs when they take it otherwise (see VikingVehicles). A Sailing
-	/// drakkar's helm is never theirs (see SailingShip.IsOffLimits)
+	/// - they ride along as a passenger - and makes it theirs when they take it otherwise (see VikingVehicles). The helm
+	/// of a boat on its way to the Ashlands (see VikingBoat.IsOffLimits) or of a Sailing drakkar is never theirs
 	/// </summary>
 	[HarmonyPatch(typeof(ShipControlls), nameof(ShipControlls.Interact))]
 	public static class VikingBoatHelmPatch
@@ -209,7 +239,8 @@ namespace VikingVillages
 			{
 				return(true);
 			}
-			string why = (SailingShip.IsOffLimits(ship) ? SailingShip.DrakkarRefusal : VikingVehicles.Refusal(ship.m_nview, VikingVehicles.BoatRefusal));
+			string why = (VikingBoat.IsOffLimits(ship) ? VikingBoat.AshlandsRefusal : VikingVehicles.Refusal(ship.m_nview, VikingVehicles.BoatRefusal));
+			why = (why ?? (SailingShip.IsDrakkar(ship) ? SailingShip.DrakkarRefusal : null));
 			if (why != null)
 			{
 				player.Message(MessageHud.MessageType.Center, why);

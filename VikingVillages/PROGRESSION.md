@@ -535,8 +535,8 @@ On the road to another village, a Viking sails the best boat their biome has (se
 | --- | --- |
 | Meadows | Raft |
 | Black Forest and Swamp | Karve |
-| Mountains to the Mistlands | Longship |
-| Ashlands and Deep North | Drakkar, the only boat the boiling sea doesn't burn |
+| Mountains to the Mistlands, and Deep North | Longship |
+| Ashlands | Drakkar, the only boat the boiling sea doesn't burn |
 
 ## Villages by Biome
 
@@ -718,7 +718,7 @@ What a village of each biome is built and stocked with. Every village has a work
 - No beehives, as bees don't live in the Deep North
 - A stone portal home to an easier village
 - Its Vikings clear the heavy snow off its pieces and the deep snow off its ground
-- A drakkar by the water, at a dock of wood floors and timberwood poles
+- A longship by the water, at a dock of wood floors and timberwood poles
 - Stranded with no axe and less wood than a stone axe takes, forages for wood among the branches of the Meadows or the Black Forest, whichever its Vikings reach first, as none lie in the Deep North
 - 10% chance a day of a wandering trader (see [Events](#events))
 - Tells every biome's stories by the fire (see [Fireside Stories](#fireside-stories))
@@ -879,8 +879,8 @@ The village's boat by the water is the best boat of its biome - a drakkar wherev
 | Meadows | Raft |
 | Black Forest and Swamp | Karve |
 | Mountains | None |
-| Plains and Mistlands | Longship |
-| Ashlands and Deep North | Drakkar |
+| Plains, Mistlands and Deep North | Longship |
+| Ashlands | Drakkar |
 
 ### Dock
 

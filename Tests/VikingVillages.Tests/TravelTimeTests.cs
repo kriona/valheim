@@ -32,7 +32,7 @@ namespace VikingVillages.Tests
 		[InlineData(3, "longship")]
 		[InlineData(5, "longship")]
 		[InlineData(6, "drakkar")]
-		[InlineData(7, "drakkar")]
+		[InlineData(7, "longship")]
 		public void EachBiomeSailsItsBestBoat(int biome, string boat)
 		{
 			Assert.Equal(boat, TravelTime.BoatName(biome));
@@ -43,6 +43,7 @@ namespace VikingVillages.Tests
 		[InlineData(2, "Karve", false)]
 		[InlineData(5, "VikingShip", false)]
 		[InlineData(6, "VikingShip_Ashlands", true)]
+		[InlineData(7, "VikingShip", false)]
 		public void OnlyTheDrakkarHoldsUpInTheAshlandsSea(int biome, string prefab, bool fireproof)
 		{
 			Assert.Equal(prefab, TravelTime.BoatPrefab(biome));

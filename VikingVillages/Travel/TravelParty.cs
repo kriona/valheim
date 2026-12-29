@@ -4,7 +4,7 @@ namespace VikingVillages
 {
 	/// <summary>
 	/// What a group of vikings setting out together can do on the road - the easiest biome among them, which the road
-	/// keeps to and the village they go to is no harder than, the hardest, whose best boat they all sail in, whether
+	/// keeps to and the village they go to is no harder than, the one with the best boat, which they all sail in, whether
 	/// any of them carries something a portal won't take, like ore, how far the weakest swimmer among them swims,
 	/// whether any of them pulls a cart, and how many of them are PC and NPC vikings, which a city needs places for (see
 	/// CityJoining)
@@ -12,7 +12,8 @@ namespace VikingVillages
 	internal class TravelParty
 	{
 		/// <summary>
-		/// The easiest and hardest biomes among them, by VikingGear's order
+		/// The easiest biome among them, and the one with the best boat, by VikingGear's order - the hardest, but for the
+		/// Ashlands over the Deep North (see TravelTime.BetterBoat)
 		/// </summary>
 		public int Easiest;
 		public int Hardest;
@@ -85,7 +86,7 @@ namespace VikingVillages
 		public void Add(int biome, bool unteleportable, bool first)
 		{
 			Easiest = (first ? biome : System.Math.Min(Easiest, biome));
-			Hardest = (first ? biome : System.Math.Max(Hardest, biome));
+			Hardest = (first ? biome : TravelTime.BetterBoat(Hardest, biome));
 			Unteleportable |= unteleportable;
 		}
 

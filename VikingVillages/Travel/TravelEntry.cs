@@ -56,8 +56,8 @@ namespace VikingVillages
 		public string FromName = "";
 
 		/// <summary>
-		/// The easiest biome among them, by VikingGear's order, for finding another village they can go to, the hardest,
-		/// whose best boat they sail in, and whether any of them carries something a portal won't take
+		/// The easiest biome among them, by VikingGear's order, for finding another village they can go to, the one with
+		/// the best boat, which they sail in, and whether any of them carries something a portal won't take
 		/// </summary>
 		public int Biome;
 		public int BoatBiome;

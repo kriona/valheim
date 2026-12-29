@@ -106,7 +106,8 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Picks the viking that builds a group's boats - the one of the hardest biome, the lowest ID among those
+		/// Picks the viking that builds a group's boats - the one whose biome has the best boat (see
+		/// TravelTime.BetterBoat), the lowest ID among those
 		/// </summary>
 		/// <param name="ids">The vikings' IDs</param>
 		/// <param name="biomes">Each one's biome, by VikingGear's order</param>
@@ -116,7 +117,7 @@ namespace VikingVillages
 			int best = -1;
 			for (int i = 0; i < ids.Count; i++)
 			{
-				if (best < 0 || biomes[i] > biomes[best] || (biomes[i] == biomes[best] && string.CompareOrdinal(ids[i], ids[best]) < 0))
+				if (best < 0 || (biomes[i] != biomes[best] && TravelTime.BetterBoat(biomes[i], biomes[best]) == biomes[i]) || (biomes[i] == biomes[best] && string.CompareOrdinal(ids[i], ids[best]) < 0))
 				{
 					best = i;
 				}
@@ -936,6 +937,66 @@ namespace VikingVillages
 				at++;
 			}
 			return(at);
+		}
+
+		/// <summary>
+		/// Works out where in the water beside a ship a player who got on it is put - off the side they're nearest, or the
+		/// other, as far along the ship as they stand
+		/// </summary>
+		/// <param name="middle">The ship's middle</param>
+		/// <param name="forward">Which way it points</param>
+		/// <param name="player">Where the player is</param>
+		/// <param name="aside">How far to the side of its middle they're put, in meters</param>
+		/// <param name="halfLength">How far the ship reaches from its middle to its bow, in meters</param>
+		/// <param name="otherSide">Whether to use the side they're farther from</param>
+		/// <returns>The spot, at the height of the ship's middle</returns>
+		internal static Vector3 AsideSpot(Vector3 middle, Vector3 forward, Vector3 player, float aside, float halfLength, bool otherSide)
+		{
+			forward.y = 0f;
+			forward = ((forward.sqrMagnitude > 0.0001f) ? forward.normalized : Vector3.forward);
+			Vector3 right = Vector3.Cross(Vector3.up, forward);
+			Vector3 from = player - middle;
+			from.y = 0f;
+			float side = (((Vector3.Dot(from, right) >= 0f) != otherSide) ? 1f : -1f);
+			float along = Mathf.Clamp(Vector3.Dot(from, forward), -halfLength, halfLength);
+			return(middle + right * (side * aside) + forward * along);
+		}
+
+		/// <summary>
+		/// Finds the last leg of a boat's way that takes it into the Ashlands or their boiling sea from outside them - a
+		/// way that starts there and leaves, or never leaves, has none
+		/// </summary>
+		/// <param name="points">The way's points, from where the boat is</param>
+		/// <param name="land">Where the boat goes past the last of them</param>
+		/// <param name="ashlands">Whether a point, by its x and z, is in the Ashlands or their sea</param>
+		/// <param name="step">How far apart the points looked at along each leg are at most, in meters</param>
+		/// <returns>The index of the point the leg leads to, the number of points for the one to land, or 0 for none</returns>
+		internal static int AshlandsLeg(List<Vector3> points, Vector3 land, System.Func<float, float, bool> ashlands, float step)
+		{
+			if (points.Count == 0)
+			{
+				return(0);
+			}
+			int last = 0;
+			Vector3 from = points[0];
+			bool within = ashlands(from.x, from.z);
+			for (int i = 1; i <= points.Count; i++)
+			{
+				Vector3 to = ((i < points.Count) ? points[i] : land);
+				int samples = Mathf.Max(1, Mathf.CeilToInt(TravelRoad.Flat(from, to) / step));
+				for (int s = 1; s <= samples; s++)
+				{
+					Vector3 point = Vector3.Lerp(from, to, (float)s / samples);
+					bool now = ashlands(point.x, point.z);
+					if (now && !within)
+					{
+						last = i;
+					}
+					within = now;
+				}
+				from = to;
+			}
+			return(last);
 		}
 	}
 }

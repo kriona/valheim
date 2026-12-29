@@ -45,6 +45,9 @@ namespace VikingVillages.Tests
 			Assert.Equal(1, BoatRules.Builder(new List<string> { "a", "b", "c" }, new List<int> { 1, 3, 2 }));
 			// A tie goes to the lowest ID
 			Assert.Equal(2, BoatRules.Builder(new List<string> { "c", "b", "a" }, new List<int> { 3, 1, 3 }));
+			// The Ashlands' drakkar over the Deep North's longship, and the Deep North over the Mistlands with a longship each
+			Assert.Equal(1, BoatRules.Builder(new List<string> { "a", "b", "c" }, new List<int> { 7, 6, 5 }));
+			Assert.Equal(1, BoatRules.Builder(new List<string> { "a", "b" }, new List<int> { 5, 7 }));
 			Assert.Equal(-1, BoatRules.Builder(new List<string>(), new List<int>()));
 		}
 
@@ -194,6 +197,49 @@ namespace VikingVillages.Tests
 			road.Add(new Vector3(70f, 0f, 0f), TravelLeg.Sea);
 			Assert.Equal(2, BoatRules.Ashore(road, 1, out lastSea));
 			Assert.Equal(1, lastSea);
+		}
+
+		/// <summary>
+		/// Finds the leg into the Ashlands, taken as everywhere past 1000 meters south, of a way through the points given
+		/// by how far south each is, in meters, the last of them where the boat lands
+		/// </summary>
+		/// <param name="south">How far south each point is</param>
+		/// <returns>The leg</returns>
+		private static int LegIn(params float[] south)
+		{
+			List<Vector3> points = new List<float>(south).ConvertAll((float at) => new Vector3(0f, 0f, -at));
+			Vector3 land = points[points.Count - 1];
+			points.RemoveAt(points.Count - 1);
+			return(BoatRules.AshlandsLeg(points, land, (float x, float z) => z < -1000f, 16f));
+		}
+
+		/// <summary>
+		/// Checks that a way into the Ashlands is known by the leg that leads in, to a point at sea or the land past it,
+		/// and one that keeps out or only leaves has none
+		/// </summary>
+		[Fact]
+		public void AWayIntoTheAshlandsIsKnownByTheLegIn()
+		{
+			Assert.Equal(0, LegIn(0f, 400f, 900f));
+			Assert.Equal(2, LegIn(0f, 800f, 1200f, 1300f));
+			Assert.Equal(2, LegIn(0f, 900f, 1100f));
+			Assert.Equal(0, LegIn(1500f, 1200f, 800f, 0f));
+			Assert.Equal(3, LegIn(1500f, 800f, 500f, 1200f, 1300f));
+			Assert.Equal(0, BoatRules.AshlandsLeg(new List<Vector3>(), Vector3.zero, (float x, float z) => true, 16f));
+		}
+
+		/// <summary>
+		/// Checks that a leg only crossing a corner of the Ashlands between its points counts, and the last such leg is
+		/// the one found
+		/// </summary>
+		[Fact]
+		public void AWayThroughTheAshlandsCounts()
+		{
+			System.Func<float, float, bool> middle = (float x, float z) => x > 200f && x < 300f;
+			List<Vector3> way = new List<Vector3> { Vector3.zero, new Vector3(500f, 0f, 0f), new Vector3(900f, 0f, 0f) };
+			Assert.Equal(1, BoatRules.AshlandsLeg(way, new Vector3(950f, 0f, 0f), middle, 16f));
+			way.Add(new Vector3(0f, 0f, 0f));
+			Assert.Equal(3, BoatRules.AshlandsLeg(way, Vector3.zero, middle, 16f));
 		}
 
 		[Theory]

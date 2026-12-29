@@ -22,6 +22,23 @@ namespace VikingVillages.Tests
 			Assert.False(party.Unteleportable);
 		}
 
+		/// <summary>
+		/// Checks that a party with a viking of the Ashlands sails their drakkar, whoever else is along and whichever of
+		/// them is added first, and one of the Deep North without them a longship
+		/// </summary>
+		[Fact]
+		public void PartySailsTheBestBoatAmongThem()
+		{
+			TravelParty party = new TravelParty();
+			party.Add(7, false, true);
+			party.Add(5, false, false);
+			Assert.Equal("longship", TravelTime.BoatName(party.Hardest));
+			party.Add(6, false, false);
+			Assert.Equal("drakkar", TravelTime.BoatName(party.Hardest));
+			party.Add(7, false, false);
+			Assert.Equal("drakkar", TravelTime.BoatName(party.Hardest));
+		}
+
 		[Fact]
 		public void OneVikingWithOreHoldsTheWholePartyBack()
 		{

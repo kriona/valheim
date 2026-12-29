@@ -180,17 +180,6 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Gets whether the ship's way keeps out of the Ashlands' boiling water - a drakkar's doesn't
-		/// </summary>
-		private bool Fireproof
-		{
-			get
-			{
-				return(TravelTime.BoatSurvivesAshlands(nview.GetZDO().GetInt(BiomeKey, SailingRules.FirstBiome)));
-			}
-		}
-
-		/// <summary>
 		/// Looks after the players on board, on the ship's owner - welcoming each as they come aboard and wishing them luck
 		/// as they get off where it lets them off, talking with them, looking for the last land they're safe in on its way
 		/// and turning for it, and calling out to see everyone in Valhalla at the edge of the world
@@ -200,7 +189,7 @@ namespace VikingVillages
 			List<Player> now = new List<Player>();
 			foreach (Player player in ship.m_players)
 			{
-				if (player != null && !player.IsDead() && !OffLimits)
+				if (player != null && !player.IsDead() && !boat.OffLimits)
 				{
 					now.Add(player);
 				}
@@ -510,7 +499,7 @@ namespace VikingVillages
 			ZDO zdo = nview.GetZDO();
 			zdo.Set(StopKey, stop);
 			zdo.Set(StoppedAtKey, 0L);
-			stopWay = SailingRoute.ToNearest(transform.position, Fireproof, TravelPlanner.Sample, (Vector3 point) => Utils.DistanceXZ(point, stop) <= SailingRoute.CellSize * 1.5f);
+			stopWay = SailingRoute.ToNearest(transform.position, ThroughBoiling, TravelPlanner.Sample, (Vector3 point) => Utils.DistanceXZ(point, stop) <= SailingRoute.CellSize * 1.5f);
 			stopNext = 1;
 			onWay = null;
 			emptySince = -1f;
@@ -546,14 +535,14 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Holds the ship still while a player not on it swims within BoardReach of it, for up to BoardHoldMost seconds
-		/// each, braking to a stop so they can climb aboard - the crew calling them up the first time. A drakkar, which
-		/// takes nobody aboard, holds for no one
+		/// each, braking to a stop so they can climb aboard - the crew calling them up the first time. One on its
+		/// way to the Ashlands, which takes nobody aboard, holds for no one
 		/// </summary>
 		/// <param name="dt">Seconds since the last update</param>
 		/// <returns>True while it holds</returns>
 		private bool HoldForSwimmer(float dt)
 		{
-			if (Celebrating || OffLimits)
+			if (Celebrating || boat.OffLimits)
 			{
 				return(false);
 			}
@@ -654,7 +643,7 @@ namespace VikingVillages
 				{
 					return;
 				}
-				onWay = SailingRoute.ToEdge(transform.position, Fireproof, TravelPlanner.Sample);
+				onWay = SailingRoute.ToEdge(transform.position, ThroughBoiling, TravelPlanner.Sample);
 			}
 			if (!onWay.Step(SailingLaunch.SearchBudget))
 			{

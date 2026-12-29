@@ -590,7 +590,7 @@ namespace VikingVillages
 			{
 				TravelParty group = VillageTravel.PartyOf(zdo);
 				party.Add(group.Easiest, group.Unteleportable, false);
-				party.Hardest = Mathf.Max(party.Hardest, group.Hardest);
+				party.Hardest = TravelTime.BetterBoat(party.Hardest, group.Hardest);
 				party.GoingTo = zdo.GetVec3(VillageTravel.DestinationKey, Vector3.zero);
 			}
 			return(party);

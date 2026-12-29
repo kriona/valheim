@@ -54,37 +54,38 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
-		/// Checks that rescuers come from any biome from the Mountains on whose ship isn't a drakkar, which takes nobody
-		/// aboard
+		/// Checks that rescuers in the Ashlands and the Deep North come from there, elsewhere from any biome from the
+		/// Mountains on, and in the boiling sea always in a ship that holds up in it
 		/// </summary>
 		[Fact]
-		public void RescuersNeverSailADrakkar()
+		public void RescuersFromTheirWaters()
 		{
+			Assert.Equal(SailingRules.AshlandsBiome, SailingRules.RescueBiome(SailingRules.AshlandsBiome, false, 0f));
+			Assert.Equal(SailingRules.DeepNorthBiome, SailingRules.RescueBiome(SailingRules.DeepNorthBiome, false, 0.9f));
 			HashSet<int> picked = new HashSet<int>();
 			for (int i = 0; i <= 100; i++)
 			{
-				int biome = SailingRules.RescueBiome(i / 100f);
+				int biome = SailingRules.RescueBiome(0, false, i / 100f);
 				Assert.InRange(biome, SailingRules.FirstBiome, SailingRules.LastBiome);
-				Assert.NotEqual("VikingShip_Ashlands", TravelTime.BoatPrefab(biome));
 				picked.Add(biome);
+				Assert.True(TravelTime.BoatSurvivesAshlands(SailingRules.RescueBiome(0, true, i / 100f)));
 			}
-			Assert.Contains(SailingRules.FirstBiome, picked);
-			Assert.True(picked.Count >= 3);
+			Assert.Equal(SailingRules.LastBiome - SailingRules.FirstBiome + 1, picked.Count);
 		}
 
 		/// <summary>
-		/// Checks that a player who got on a drakkar is put in the water off the side they're nearest, or the other with
+		/// Checks that a player who got on a ship that takes none is put in the water off the side they're nearest, or the other with
 		/// a ship in the way, as far along it as they stand but never past its ends
 		/// </summary>
 		[Fact]
 		public void PutOffTheSideTheyreNearest()
 		{
 			Vector3 middle = new Vector3(100f, 30f, 200f);
-			Vector3 near = SailingRules.AsideSpot(middle, Vector3.forward, middle + new Vector3(2f, 3f, 5f), 10f, 18f, false);
+			Vector3 near = BoatRules.AsideSpot(middle, Vector3.forward, middle + new Vector3(2f, 3f, 5f), 10f, 18f, false);
 			Assert.Equal(new Vector3(110f, 30f, 205f), near);
-			Vector3 other = SailingRules.AsideSpot(middle, Vector3.forward, middle + new Vector3(2f, 3f, 5f), 10f, 18f, true);
+			Vector3 other = BoatRules.AsideSpot(middle, Vector3.forward, middle + new Vector3(2f, 3f, 5f), 10f, 18f, true);
 			Assert.Equal(new Vector3(90f, 30f, 205f), other);
-			Vector3 past = SailingRules.AsideSpot(middle, Vector3.right, middle + new Vector3(40f, 0f, 1f), 10f, 18f, false);
+			Vector3 past = BoatRules.AsideSpot(middle, Vector3.right, middle + new Vector3(40f, 0f, 1f), 10f, 18f, false);
 			Assert.Equal(118f, past.x, 3);
 			Assert.Equal(210f, past.z, 3);
 		}

@@ -6,13 +6,13 @@ using UnityEngine;
 namespace VikingVillages
 {
 	/// <summary>
-	/// A PC viking on the road crossing the sea in the world - its group gathering at the shore, the one of the
-	/// hardest biome among them building the boats, the rest getting on board, riding to the far shore and swimming in
+	/// A PC viking on the road crossing the sea in the world - its group gathering at the shore, the one with the
+	/// best boat among them building the boats, the rest getting on board, riding to the far shore and swimming in
 	/// (see VikingBoat)
 	/// </summary>
 	/// <remarks>
 	/// Reaching the sea on its road, a viking waits at the shore for the rest of its group, for up to GatherMax seconds.
-	/// The one of the hardest biome among them then takes out a hammer, swings it once and builds as many boats of
+	/// The one with the best boat among them then takes out a hammer, swings it once and builds as many boats of
 	/// the best kind their biome has as they need - each with one of them at the helm - from nothing. Each tries once to
 	/// jump on board from the shore, and swims to the boat's ladder when it misses; once VikingBoat.BoardTime seconds
 	/// have passed, those still off it are put on board. On board it sits where it's put until the boat reaches the far
@@ -329,7 +329,7 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Waits at the shore for the rest of the group, facing the water - until they're all there or GatherMax seconds
-		/// have passed, when the one of the hardest biome among those still gathering there starts building the boats for
+		/// have passed, when the one with the best boat among those still gathering there starts building the boats for
 		/// them. Those on a boat's crew already are left out, and while another of the group is building, it waits for
 		/// them to finish, for up to BoatWait seconds after it reached the shore (see BoatRules.CrewToBuildFor)
 		/// </summary>
@@ -379,7 +379,7 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Gets the biome the boats for the viking's crossing are picked by (see TravelTime.CrossingBoatBiome) - the best
-		/// boat of its group's hardest biome, or a karve for one crossing alone, unless the sea ahead of it boils
+		/// boat of its group's biomes, or a karve for one crossing alone, unless the sea ahead of it boils
 		/// </summary>
 		/// <param name="zdo">Its ZDO</param>
 		/// <param name="crew">How many cross</param>
@@ -828,7 +828,7 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Puts the group's boats in the water side by side, each sailing the sea legs of the road from here - the best
-		/// boat of the group's hardest biome, or a karve for one crossing alone (see CrossingBoat) - numbered after those
+		/// boat of the group's biomes, or a karve for one crossing alone (see CrossingBoat) - numbered after those
 		/// the group has in the water, clear of them, and leaving out anyone on the crew of one of those
 		/// </summary>
 		/// <param name="zdo">Its ZDO</param>

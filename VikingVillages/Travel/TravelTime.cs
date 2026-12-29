@@ -36,6 +36,12 @@ namespace VikingVillages
 		private static readonly bool[] BoatFireproof = { false, false, false, true };
 
 		/// <summary>
+		/// The Deep North, by VikingGear's order, and the boat its vikings sail, by its index into Boats - the longship
+		/// </summary>
+		private const int DeepNorthBiome = 7;
+		private const int DeepNorthBoat = 2;
+
+		/// <summary>
 		/// How many vikings each boat carries, the one at the helm included - each seat laid out in BoatSeats
 		/// </summary>
 		private static readonly int[] BoatCrews = { 6, 10, 25, 44 };
@@ -62,12 +68,17 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Finds the best boat vikings of a biome have - a raft in the Meadows, a karve in the Black Forest and the Swamp,
-		/// a longship from the Mountains to the Mistlands, and a drakkar from the Ashlands on
+		/// a longship from the Mountains to the Mistlands and in the Deep North, and a drakkar in the Ashlands, whose sea
+		/// boils
 		/// </summary>
 		/// <param name="biome">The biome, by VikingGear's order</param>
 		/// <returns>The boat's index into Boats</returns>
 		private static int Boat(int biome)
 		{
+			if (biome >= DeepNorthBiome)
+			{
+				return(DeepNorthBoat);
+			}
 			int boat = 0;
 			for (int i = 0; i < BoatFrom.Length; i++)
 			{
@@ -77,6 +88,23 @@ namespace VikingVillages
 				}
 			}
 			return(boat);
+		}
+
+		/// <summary>
+		/// Picks which of two biomes' vikings have the better boat, for a group of both to sail in
+		/// </summary>
+		/// <param name="one">One biome, by VikingGear's order</param>
+		/// <param name="other">The other</param>
+		/// <returns>The biome whose best boat is better, or the harder one when it's the same boat</returns>
+		public static int BetterBoat(int one, int other)
+		{
+			int boat = Boat(one);
+			int otherBoat = Boat(other);
+			if (boat == otherBoat)
+			{
+				return(System.Math.Max(one, other));
+			}
+			return((boat > otherBoat) ? one : other);
 		}
 
 		/// <summary>

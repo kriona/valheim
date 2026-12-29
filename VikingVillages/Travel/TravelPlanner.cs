@@ -14,7 +14,7 @@ namespace VikingVillages
 	/// asks it (see Ask and AskQuestRoute) and it plans the road over the world's map (see TravelRoute) to whichever
 	/// place it can get to soonest - a village no harder than the easiest biome of the party (see TravelParty), or one of
 	/// the places a quest could go (see QuestTargets). The road keeps out of biomes harder than the easiest of them where
-	/// it can, crosses the sea in the best boat of the hardest of them, never across the Ashlands' boiling sea in a boat
+	/// it can, crosses the sea in the best boat any of them has, never across the Ashlands' boiling sea in a boat
 	/// it would burn, and goes through any pair of connected portals that would take what they carry - by the world's
 	/// rules and the portal's own (see TeleportWorld.m_allowAllItems). Searches run one at a time, a little each update
 	/// (see TravelRoute.Step)
@@ -613,7 +613,7 @@ namespace VikingVillages
 		/// <summary>
 		/// Starts a search - the road search out from the party to every village in the world that's no harder than its
 		/// easiest biome and isn't left out, a city only when it has a place open for each of the party (see
-		/// CityJoining.MayGo), or to the spots a quest could go to, crossing the sea in the best boat of its hardest biome
+		/// CityJoining.MayGo), or to the spots a quest could go to, crossing the sea in the best boat any of it has
 		/// and through the portals it can use
 		/// </summary>
 		/// <param name="search">The search</param>

@@ -19,9 +19,10 @@ namespace VikingVillages
 	/// steers for each waypoint in turn, backing off when it's stuck, and once it's near the shore its crew jumps off and
 	/// swims to land, and one of them breaks it up - waiting for any player on board to get off, for up to BreakWait
 	/// seconds. One sailing home to its village's dock backs into its berth there and is left in it (see DockIn). A player
-	/// can ride along, but not take the helm (see VikingBoatPatches)
+	/// can ride along, but not take the helm (see VikingBoatPatches), and not even that on the way to the Ashlands (see
+	/// OffLimits)
 	/// </remarks>
-	internal class VikingBoat : MonoBehaviour
+	internal partial class VikingBoat : MonoBehaviour
 	{
 		/// <summary>
 		/// What the boat is doing - waiting for its crew to board, for a player to come aboard, sailing, or letting its
@@ -583,6 +584,7 @@ namespace VikingVillages
 			zdo.Set(RouteKey, route.Encode());
 			zdo.Set(LegKey, 1);
 			zdo.Set(LandKey, land);
+			NoteAshlands(ship, zdo, route, land);
 			zdo.Set(SeaStartKey, seaStart);
 			zdo.Set(AshoreKey, ashore);
 			zdo.Set(PhaseKey, (int)Phase.Boarding);
@@ -634,6 +636,7 @@ namespace VikingVillages
 			zdo.Set(RouteKey, route.Encode());
 			zdo.Set(LegKey, 1);
 			zdo.Set(LandKey, land);
+			NoteAshlands(ship, zdo, route, land);
 			zdo.Set(SeaStartKey, 0);
 			zdo.Set(AshoreKey, 0);
 			zdo.Set(PhaseKey, (int)Phase.Boarding);
@@ -1053,6 +1056,7 @@ namespace VikingVillages
 			zdo.Set(RouteKey, road.Encode());
 			zdo.Set(LegKey, 1);
 			zdo.Set(LandKey, road.Points[road.Count - 1]);
+			NoteAshlands(Ship, zdo, road, road.Points[road.Count - 1]);
 			ForgetStuck();
 		}
 
@@ -1601,7 +1605,7 @@ namespace VikingVillages
 		/// <summary>
 		/// Sails the boat on the client that owns it - waiting for its crew and any player near, steering along its road,
 		/// and letting its crew off and breaking up at the far shore - and on every client, drops this once the boat is a
-		/// ship like any other
+		/// ship like any other, and keeps this game's player off it on its way to the Ashlands (see TurnAway)
 		/// </summary>
 		private void Update()
 		{
@@ -1610,6 +1614,7 @@ namespace VikingVillages
 				Destroy(this);
 				return;
 			}
+			TurnAway();
 			if (!Valid() || !nview.IsOwner() || Ship == null || (Game.instance != null && Game.instance.IsShuttingDown()))
 			{
 				return;
@@ -1664,11 +1669,12 @@ namespace VikingVillages
 		/// Waits for a player near the boat to come aboard - asking them after AskAfter seconds and again every AskEvery
 		/// seconds, and setting off DepartAfter seconds after the crew got on, or SwimmerWait for a player swimming out to
 		/// it, with the one at the helm calling out a farewell to whoever it leaves behind - or once no player near is
-		/// still off it, BoardedDelay seconds after that with a player on board, and at once with none
+		/// still off it, BoardedDelay seconds after that with a player on board, and at once with none, or on its way to
+		/// the Ashlands, where it takes no player
 		/// </summary>
 		private void UpdateWaiting()
 		{
-			Player waiting = PlayerAshore();
+			Player waiting = (OffLimits ? null : PlayerAshore());
 			if (waiting == null)
 			{
 				if (Ship.m_players.Count > 0)
@@ -1761,8 +1767,8 @@ namespace VikingVillages
 				}
 				return;
 			}
-			// A player put off a Sailing drakkar isn't overboard (see SailingShip.TurnAway)
-			bool takesRiders = (Sailing == null || !Sailing.OffLimits);
+			// A player put off a boat on its way to the Ashlands isn't overboard (see TurnAway)
+			bool takesRiders = !OffLimits;
 			foreach (Player player in Ship.m_players)
 			{
 				if (player != null && takesRiders)
@@ -2080,11 +2086,12 @@ namespace VikingVillages
 		/// <summary>
 		/// Has the one at the helm of a quest's boat setting out welcome each player who comes aboard, once, telling them
 		/// they'll be put ashore on the far side - with a player on board, its crew rides the boat there rather than being
-		/// gone at sea (see VillageLife.SailedAway). A boat whose road ends at sea puts nobody ashore, so it says nothing
+		/// gone at sea (see VillageLife.SailedAway). A boat whose road ends at sea puts nobody ashore, so it says nothing,
+		/// nor does one on its way to the Ashlands, which takes no player
 		/// </summary>
 		private void WelcomeRiders()
 		{
-			if (!OnQuest() || Homeward() || Ship.m_players.Count == 0 || EndsAtSea())
+			if (!OnQuest() || Homeward() || Ship.m_players.Count == 0 || EndsAtSea() || OffLimits)
 			{
 				return;
 			}
@@ -2704,6 +2711,7 @@ namespace VikingVillages
 			zdo.Set(KeptKey, false);
 			zdo.Set(BerthKey, Vector3.zero);
 			zdo.Set(BreakAtKey, 0L);
+			zdo.Set(AshlandsLegKey, 0);
 			zdo.Set(QuestKey, "");
 			zdo.Set(HomewardKey, false);
 			zdo.Set(VillageOwnedKey, false);
