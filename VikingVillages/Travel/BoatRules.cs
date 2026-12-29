@@ -940,6 +940,23 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Turns a boat's way around once it's at the end of it, back to where it set sail from
+		/// </summary>
+		/// <param name="way">The way it came</param>
+		/// <param name="from">Where the boat is</param>
+		/// <returns>The way back, all of it by sea</returns>
+		internal static TravelRoad WayBack(TravelRoad way, Vector3 from)
+		{
+			TravelRoad back = new TravelRoad();
+			back.Add(from, TravelLeg.Foot);
+			for (int i = Mathf.Max(0, way.Count - 2); i >= 0 && i < way.Count; i--)
+			{
+				back.Add(way.Points[i], TravelLeg.Sea);
+			}
+			return(back);
+		}
+
+		/// <summary>
 		/// Works out where in the water beside a ship a player who got on it is put - off the side they're nearest, or the
 		/// other, as far along the ship as they stand
 		/// </summary>

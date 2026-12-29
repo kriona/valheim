@@ -9,7 +9,8 @@ namespace VikingVillages
 	/// Keeps players from taking the vikings' carts and boats while a viking is near enough to see - a player can take
 	/// things out of a vikings' cart any time, though never put any in, but only pulls it or takes a vikings' boat's helm
 	/// with no PC or NPC viking within GuardReach, and in or near a village only once it welcomes them (see
-	/// VillageFavor), and then it's theirs, the vikings' no longer (see VillageCarts.Claim and VikingBoat.Claim)
+	/// VillageFavor), and then it's theirs, the vikings' no longer (see VillageCarts.Claim and VikingBoat.Claim). A
+	/// vikings' drakkar is never theirs, so none sails to the Ashlands before they can build one
 	/// </summary>
 	/// <remarks>
 	/// A vikings' boat is one sailing with its crew (see VikingBoat), or any ship no player built, like a village's
@@ -33,6 +34,7 @@ namespace VikingVillages
 		/// </summary>
 		internal const string CartRefusal = "The Vikings would see you take their cart";
 		internal const string BoatRefusal = "The Vikings would see you take their boat";
+		internal const string DrakkarRefusal = "The Vikings let nobody take their drakkar";
 
 		/// <summary>
 		/// What's shown to a player who tries to put something in a vikings' cart
@@ -89,6 +91,30 @@ namespace VikingVillages
 				return(null);
 			}
 			return(VillageFavor.WhyNotLocal(Village.Find(view.transform.position)));
+		}
+
+		/// <summary>
+		/// Says why the local player can't take the helm of a vikings' ship - it's on its way to the Ashlands (see
+		/// VikingBoat.IsOffLimits), a viking is near enough to see, the village it's by doesn't welcome them, or it's a
+		/// drakkar. One with build costs off can take a drakkar no vikings sail, since a ship spawned from the console has
+		/// no builder either and passes for a village's
+		/// </summary>
+		/// <param name="ship">The vikings' ship</param>
+		/// <param name="player">The local player</param>
+		/// <returns>Why, or null when they can take it</returns>
+		public static string HelmRefusal(Ship ship, Player player)
+		{
+			if (VikingBoat.IsOffLimits(ship))
+			{
+				return(VikingBoat.AshlandsRefusal);
+			}
+			string why = Refusal(ship.m_nview, BoatRefusal);
+			if (why != null)
+			{
+				return(why);
+			}
+			bool free = (player.NoCostCheat() && VikingBoat.Of(ship) == null);
+			return((ship.m_ashlandsReady && !free) ? DrakkarRefusal : null);
 		}
 
 		/// <summary>

@@ -1793,6 +1793,7 @@ namespace VikingVillages
 			{
 				return;
 			}
+			BringRidersBack();
 			WelcomeRiders();
 			// A Sailing ship can steer itself in place of its way (see SailingShip.Steer)
 			if (Sailing != null && Sailing.Steer(dt))

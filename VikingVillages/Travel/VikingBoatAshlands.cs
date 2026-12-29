@@ -77,6 +77,28 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Turns a quest's drakkar back for the shore it set sail from, on its owner, once it's at the end of a road that
+		/// ends at sea with a player on board - who could never take its helm (see VikingVehicles.HelmRefusal), so its crew
+		/// takes them back and walks out on the quest from the village (see TurnedBackKey)
+		/// </summary>
+		private void BringRidersBack()
+		{
+			if (!Ship.m_ashlandsReady || Ship.m_players.Count == 0 || !OnQuest() || Homeward() || TurnedBack() || !OnLastLeg() || !EndsAtSea())
+			{
+				return;
+			}
+			ZDO zdo = nview.GetZDO();
+			Reroute(BoatRules.WayBack(Route(), transform.position));
+			zdo.Set(TurnedBackKey, true);
+			if (VillageOwned())
+			{
+				zdo.Set(KeptKey, true);
+			}
+			Plugin.Log.LogInfo("Boat: " + Key + " is at the end of its road out at sea at " + Coords.Of(transform.position) + " with " + Ship.m_players.Count + " players on board, and takes them back to where it set sail");
+			TestLog.Count("Boats", "drakkars taking players back from sea");
+		}
+
+		/// <summary>
 		/// Checks whether a point is in the Ashlands or the sea that boils around them, by the world's map
 		/// </summary>
 		/// <param name="x">Its x</param>

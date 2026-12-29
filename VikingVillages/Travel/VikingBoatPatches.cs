@@ -218,7 +218,7 @@ namespace VikingVillages
 	/// <summary>
 	/// Keeps a player from taking the helm of a vikings' boat while a viking is near or its village doesn't welcome them
 	/// - they ride along as a passenger - and makes it theirs when they take it otherwise (see VikingVehicles). The helm
-	/// of a boat on its way to the Ashlands (see VikingBoat.IsOffLimits) or of a Sailing drakkar is never theirs
+	/// of a drakkar is never theirs (see VikingVehicles.HelmRefusal)
 	/// </summary>
 	[HarmonyPatch(typeof(ShipControlls), nameof(ShipControlls.Interact))]
 	public static class VikingBoatHelmPatch
@@ -239,8 +239,7 @@ namespace VikingVillages
 			{
 				return(true);
 			}
-			string why = (VikingBoat.IsOffLimits(ship) ? VikingBoat.AshlandsRefusal : VikingVehicles.Refusal(ship.m_nview, VikingVehicles.BoatRefusal));
-			why = (why ?? (SailingShip.IsDrakkar(ship) ? SailingShip.DrakkarRefusal : null));
+			string why = VikingVehicles.HelmRefusal(ship, player);
 			if (why != null)
 			{
 				player.Message(MessageHud.MessageType.Center, why);

@@ -547,7 +547,8 @@ namespace VikingVillages
 		/// BoatRules.QuestSailAway from the shore it set sail from, or QuestSightOut once no player is near enough to see
 		/// it, looking every SailCheckInterval seconds. With a player on board, its crew rides the boat all the way to the
 		/// far shore and leaves from there (see UpdateQuestWalkOff) - or, when the sea its road crosses has no shore past
-		/// it, is gone once the boat is past the last of its waypoints
+		/// it, is gone once the boat is past the last of its waypoints, but for a drakkar, which takes the player back (see
+		/// VikingBoat.BringRidersBack)
 		/// </summary>
 		/// <returns>True when it has</returns>
 		private bool SailedAway()
@@ -559,7 +560,7 @@ namespace VikingVillages
 			nextSailCheck = Time.time + SailCheckInterval;
 			if (myBoat.Ship.m_players.Count > 0)
 			{
-				return(myBoat.EndsAtSea() && myBoat.OnLastLeg());
+				return(!myBoat.Ship.m_ashlandsReady && myBoat.EndsAtSea() && myBoat.OnLastLeg());
 			}
 			float distance = Utils.DistanceXZ(myBoat.transform.position, myBoat.Launch);
 			if (distance >= BoatRules.QuestSailAway)

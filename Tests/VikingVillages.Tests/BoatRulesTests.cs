@@ -229,6 +229,28 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that a way back starts where the boat is and goes by sea through the points it came by to where it set
+		/// sail, leaving out the last, which it's at
+		/// </summary>
+		[Fact]
+		public void TheWayBackEndsWhereTheBoatSetSail()
+		{
+			TravelRoad way = new TravelRoad();
+			way.Add(Vector3.zero, TravelLeg.Foot);
+			way.Add(new Vector3(100f, 0f, 0f), TravelLeg.Sea);
+			way.Add(new Vector3(200f, 0f, 0f), TravelLeg.Sea);
+			Vector3 at = new Vector3(195f, 0f, 3f);
+			TravelRoad back = BoatRules.WayBack(way, at);
+			Assert.Equal(new List<Vector3> { at, new Vector3(100f, 0f, 0f), Vector3.zero }, back.Points);
+			Assert.True(back.SeaLeg(1));
+			Assert.True(back.SeaLeg(2));
+			TravelRoad only = new TravelRoad();
+			only.Add(Vector3.zero, TravelLeg.Foot);
+			Assert.Equal(new List<Vector3> { at, Vector3.zero }, BoatRules.WayBack(only, at).Points);
+			Assert.Single(BoatRules.WayBack(new TravelRoad(), at).Points);
+		}
+
+		/// <summary>
 		/// Checks that a leg only crossing a corner of the Ashlands between its points counts, and the last such leg is
 		/// the one found
 		/// </summary>
