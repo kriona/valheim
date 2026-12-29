@@ -6,7 +6,7 @@ namespace DvergrBuildPieces
 	/// <summary>
 	/// The Tall Ladder, like a ship's, for climbing out of the water onto a dock - using it puts a player on the deck at
 	/// its top at once, as the game's ship ladders do (see Ladder), or at the top of the highest of the ladders that carry
-	/// it on
+	/// it on. Using it at the top puts them at the bottom of the lowest, on the ground or afloat in the water
 	/// </summary>
 	/// <remarks>
 	/// Without the mod it's the game's 2 meter wood pole. A ship's ladder leads to one spot on its ship, but this one can
@@ -57,6 +57,13 @@ namespace DvergrBuildPieces
 		private const float BodyRadius = 0.35f;
 		private const float BodyHeight = 1.8f;
 		private const float OffDeck = 0.1f;
+
+		/// <summary>
+		/// How far under the top anywhere to stand at the bottom has to be, and how far apart water is looked for down the
+		/// ladder, in meters - closer than the 1 meter Build Water's water is tall
+		/// </summary>
+		private const float DownLeast = 1f;
+		private const float WaterStep = 0.5f;
 
 		/// <summary>
 		/// The ladder's meshes, by where the part that shows each sits in the piece, shared by every ladder
@@ -206,7 +213,8 @@ namespace DvergrBuildPieces
 		}
 
 		/// <summary>
-		/// Puts whoever uses the ladder on the deck at its top, the way the game's ladder does
+		/// Puts whoever uses the ladder on the deck at its top, the way the game's ladder does, or a player already there at
+		/// its bottom
 		/// </summary>
 		/// <param name="character">Who uses it</param>
 		/// <param name="hold">Whether the key is held down</param>
@@ -214,11 +222,36 @@ namespace DvergrBuildPieces
 		/// <returns>False, as the game's ladder has it</returns>
 		public new bool Interact(Humanoid character, bool hold, bool alt)
 		{
-			if (!hold && InUseDistance(character))
+			if (hold || !InUseDistance(character))
 			{
-				FindSpot();
+				return(base.Interact(character, hold, alt));
 			}
-			return(base.Interact(character, hold, alt));
+			FindSpot();
+			bool down = StandsAtTop(character);
+			if (down && !FindBottom(character))
+			{
+				character.Message(MessageHud.MessageType.Center, "There's no room at the bottom of the ladder");
+				return(false);
+			}
+			base.Interact(character, hold, alt);
+			if (down)
+			{
+				// The way down isn't a fall, which the game would hurt them for from 4 meters up
+				character.m_maxAirAltitude = character.transform.position.y;
+				character.m_body.linearVelocity = Vector3.zero;
+			}
+			return(false);
+		}
+
+		/// <summary>
+		/// Checks whether a player stands at the spot the ladder leads up to (see FindSpot). One in the water or on a boat
+		/// is on the way up, however high the waves carry them, and so is a viking, who only uses a ladder to climb
+		/// </summary>
+		/// <param name="character">Who uses the ladder</param>
+		/// <returns>True when they do</returns>
+		private bool StandsAtTop(Humanoid character)
+		{
+			return(character.IsPlayer() && !character.IsSwimming() && character.GetStandingOnShip() == null && ShipLadderLayout.AtTop(character.transform.position.y - m_targetPos.position.y));
 		}
 
 		/// <summary>
@@ -231,7 +264,7 @@ namespace DvergrBuildPieces
 			{
 				solidMask = LayerMask.GetMask("Default", "static_solid", "Default_small", "piece", "terrain", "vehicle");
 			}
-			List<ShipLadder> chain = Chain();
+			List<ShipLadder> chain = Chain(true);
 			for (int i = chain.Count - 1; i >= 0; i--)
 			{
 				if (chain[i].FindDeck(out Vector3 feet, out Quaternion facing))
@@ -245,24 +278,138 @@ namespace DvergrBuildPieces
 		}
 
 		/// <summary>
-		/// Lists the ladders from this one up, each carrying on the one before (see ShipLadderLayout.CarriesOn)
+		/// Moves the spot the ladder leads to from its top (see FindSpot) to the bottom of the lowest ladder it carries on -
+		/// on the ground or a floor there, or afloat where the water is too deep to stand in, facing the ladder
 		/// </summary>
-		/// <returns>The ladders, this one first and the highest last</returns>
-		private List<ShipLadder> Chain()
+		/// <param name="character">Who goes down</param>
+		/// <returns>False when there's no room, leaving the spot at the top</returns>
+		private bool FindBottom(Humanoid character)
 		{
+			List<ShipLadder> chain = Chain(false);
+			Vector3 middle = chain[chain.Count - 1].transform.position;
+			float bottom = middle.y - ShipLadderLayout.HalfHeight;
+			float top = m_targetPos.position.y;
+			Vector3 across = transform.right;
+			Vector3 through = transform.forward;
+			foreach (Vector2 at in ShipLadderLayout.SpotsAcross(Vector3.Dot(character.transform.position - transform.position, through)))
+			{
+				Vector3 aside = middle + across * at.x;
+				Vector3 place = aside + through * at.y;
+				float afloat = WaterSurface(place, top, bottom - ShipLadderLayout.DropMost) - character.m_swimDepth;
+				float ground = ZoneSystem.instance.GetGroundHeight(place);
+				List<float> surfaces = Surfaces(place, top - DownLeast, ShipLadderLayout.LookDownTo(bottom, ground, afloat));
+				foreach (float height in ShipLadderLayout.BottomFeet(surfaces, bottom, ground, afloat))
+				{
+					Vector3 feet = new Vector3(place.x, height + OffDeck, place.z);
+					Vector3 from = new Vector3(middle.x, height + DeckAbove, middle.z);
+					Vector3 beside = new Vector3(aside.x, from.y, aside.z);
+					if (HasRoom(feet) && IsClear(from, beside) && IsClear(beside, new Vector3(place.x, from.y, place.z)))
+					{
+						m_targetPos.SetPositionAndRotation(feet, Quaternion.LookRotation(through * -Mathf.Sign(at.y)));
+						return(true);
+					}
+				}
+			}
+			return(false);
+		}
+
+		/// <summary>
+		/// Finds the surface of the water at a place, looking down from the ladder's top, since the game only finds water from
+		/// a point in it
+		/// </summary>
+		/// <param name="place">The place</param>
+		/// <param name="top">The height to look from</param>
+		/// <param name="lowest">The lowest the surface can be</param>
+		/// <returns>The surface's height, or negative infinity when there's none</returns>
+		private static float WaterSurface(Vector3 place, float top, float lowest)
+		{
+			for (float height = top; height >= lowest; height -= WaterStep)
+			{
+				float surface = Floating.GetLiquidLevel(new Vector3(place.x, height, place.z));
+				if (surface >= lowest)
+				{
+					return(surface);
+				}
+			}
+			return(float.NegativeInfinity);
+		}
+
+		/// <summary>
+		/// Lists the heights at a place flat enough to stand on
+		/// </summary>
+		/// <param name="place">The place</param>
+		/// <param name="highest">The highest one can be</param>
+		/// <param name="lowest">The lowest one can be</param>
+		/// <returns>The heights</returns>
+		private static List<float> Surfaces(Vector3 place, float highest, float lowest)
+		{
+			List<float> surfaces = new List<float>();
+			foreach (RaycastHit hit in Physics.RaycastAll(new Vector3(place.x, highest, place.z), Vector3.down, highest - lowest, solidMask, QueryTriggerInteraction.Ignore))
+			{
+				if (hit.normal.y >= FlatEnough)
+				{
+					surfaces.Add(hit.point.y);
+				}
+			}
+			return(surfaces);
+		}
+
+		/// <summary>
+		/// Checks whether there's room for a player's body
+		/// </summary>
+		/// <param name="feet">Where the feet go</param>
+		/// <returns>True when nothing solid is in the way</returns>
+		private static bool HasRoom(Vector3 feet)
+		{
+			return(!Physics.CheckCapsule(feet + Vector3.up * BodyRadius, feet + Vector3.up * (BodyHeight - BodyRadius), BodyRadius, solidMask, QueryTriggerInteraction.Ignore));
+		}
+
+		/// <summary>
+		/// Checks whether nothing solid but tall ladders is between two points
+		/// </summary>
+		/// <param name="from">The one</param>
+		/// <param name="to">The other</param>
+		/// <returns>True when nothing is</returns>
+		private static bool IsClear(Vector3 from, Vector3 to)
+		{
+			foreach (RaycastHit hit in Physics.RaycastAll(from, to - from, Vector3.Distance(from, to), solidMask, QueryTriggerInteraction.Ignore))
+			{
+				if (hit.collider.GetComponent<ShipLadder>() == null)
+				{
+					return(false);
+				}
+			}
+			return(true);
+		}
+
+		/// <summary>
+		/// Lists the ladders from this one up or down, each carrying on the one before or carried on by it (see
+		/// ShipLadderLayout.CarriesOn)
+		/// </summary>
+		/// <param name="up">Whether to follow them up rather than down</param>
+		/// <returns>The ladders, this one first and the highest or lowest last</returns>
+		private List<ShipLadder> Chain(bool up)
+		{
+			float way = (up ? 1f : -1f);
 			List<ShipLadder> chain = new List<ShipLadder> { this };
 			while (chain.Count < ChainMost)
 			{
 				Transform last = chain[chain.Count - 1].transform;
 				ShipLadder next = null;
-				foreach (Collider collider in Physics.OverlapSphere(last.position + Vector3.up * ShipLadderLayout.HalfHeight, ChainReach, 1 << gameObject.layer, QueryTriggerInteraction.Ignore))
+				foreach (Collider collider in Physics.OverlapSphere(last.position + Vector3.up * (way * ShipLadderLayout.HalfHeight), ChainReach, 1 << gameObject.layer, QueryTriggerInteraction.Ignore))
 				{
 					ShipLadder other = collider.GetComponent<ShipLadder>();
-					if (other == null || Mathf.Abs(Vector3.Dot(other.transform.forward, last.forward)) < ChainFacing || !ShipLadderLayout.CarriesOn(last.InverseTransformPoint(other.transform.position)))
+					if (other == null || Mathf.Abs(Vector3.Dot(other.transform.forward, last.forward)) < ChainFacing)
 					{
 						continue;
 					}
-					if (next == null || other.transform.position.y > next.transform.position.y)
+					Transform lower = (up ? last : other.transform);
+					Transform upper = (up ? other.transform : last);
+					if (!ShipLadderLayout.CarriesOn(lower.InverseTransformPoint(upper.position)))
+					{
+						continue;
+					}
+					if (next == null || (other.transform.position.y - next.transform.position.y) * way > 0f)
 					{
 						next = other;
 					}
@@ -296,7 +443,7 @@ namespace DvergrBuildPieces
 					continue;
 				}
 				Vector3 feet = hit.point + Vector3.up * OffDeck;
-				if (Physics.CheckCapsule(feet + Vector3.up * BodyRadius, feet + Vector3.up * (BodyHeight - BodyRadius), BodyRadius, solidMask, QueryTriggerInteraction.Ignore))
+				if (!HasRoom(feet))
 				{
 					continue;
 				}

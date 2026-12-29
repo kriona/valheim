@@ -100,6 +100,103 @@ namespace DvergrBuildPieces.Tests
 		}
 
 		/// <summary>
+		/// Checks that someone on the deck a ladder leads to is at its top, and someone swimming, a rung down or well over
+		/// it isn't
+		/// </summary>
+		/// <param name="over">How far their feet are over the spot the ladder leads up to</param>
+		/// <param name="atTop">Whether they're at the top</param>
+		[Theory]
+		[InlineData(-0.1f, true)]
+		[InlineData(-0.4f, true)]
+		[InlineData(0.9f, true)]
+		[InlineData(-1f, false)]
+		[InlineData(-3.5f, false)]
+		[InlineData(2f, false)]
+		public void KnowsTheTop(float over, bool atTop)
+		{
+			Assert.Equal(atTop, ShipLadderLayout.AtTop(over));
+		}
+
+		/// <summary>
+		/// Checks that the bottom is looked for across the ladder from whoever goes down first, the nearest spot first,
+		/// then on their side, leaving no spot out
+		/// </summary>
+		/// <param name="side">How far out from the ladder they are</param>
+		[Theory]
+		[InlineData(0.8f)]
+		[InlineData(-0.8f)]
+		public void LooksAcrossTheLadderFirst(float side)
+		{
+			List<Vector2> spots = ShipLadderLayout.SpotsAcross(side).ToList();
+			int half = spots.Count / 2;
+			Assert.Equal(new Vector2(0f, -Mathf.Sign(side) * 0.6f), spots[0]);
+			Assert.All(spots.Take(half), spot => Assert.True(spot.y * side < 0f));
+			Assert.All(spots.Skip(half), spot => Assert.True(spot.y * side > 0f));
+			Assert.Equal(ShipLadderLayout.StandSpots().Count(), spots.Distinct().Count());
+			Assert.Equal(spots.Count, ShipLadderLayout.SpotsAcross(0f).Count());
+		}
+
+		/// <summary>
+		/// Checks where someone going down a ladder ends up, by what's at its bottom
+		/// </summary>
+		/// <param name="surfaces">The heights that can be stood on, apart by spaces</param>
+		/// <param name="bottom">The height of the ladder's bottom</param>
+		/// <param name="ground">The height of the ground</param>
+		/// <param name="afloat">The height of a swimmer's feet, 1.5 under the water</param>
+		/// <param name="best">Where the feet go first</param>
+		[Theory]
+		// On land, with the ladder's end on the ground, sunk in it and short of it
+		[InlineData("10", 10f, 10f, float.NegativeInfinity, 10f)]
+		[InlineData("11.5", 10f, 11.5f, float.NegativeInfinity, 11.5f)]
+		[InlineData("7", 10f, 7f, float.NegativeInfinity, 7f)]
+		// On the floor it ends at rather than one below it, and never on a floor buried in the ground
+		[InlineData("10.2 7 5", 10f, 5f, float.NegativeInfinity, 10.2f)]
+		[InlineData("12 10", 10f, 12f, float.NegativeInfinity, 12f)]
+		// Afloat in deep water, with the ladder's end far under it, near its surface and over it
+		[InlineData("20", 24f, 20f, 28.5f, 28.5f)]
+		[InlineData("20", 29f, 20f, 28.5f, 28.5f)]
+		[InlineData("", 31f, 20f, 28.5f, 28.5f)]
+		// On the bottom in water shallow enough to stand in
+		[InlineData("29.2", 28f, 29.2f, 28.5f, 29.2f)]
+		// On a landing over the water that the ladder ends at
+		[InlineData("31", 31f, 20f, 28.5f, 31f)]
+		public void GoesDownToTheRightHeight(string surfaces, float bottom, float ground, float afloat, float best)
+		{
+			List<float> heights = surfaces.Split(' ').Where(height => height.Length > 0).Select(height => float.Parse(height, System.Globalization.CultureInfo.InvariantCulture)).ToList();
+			Assert.Equal(best, ShipLadderLayout.BottomFeet(heights, bottom, ground, afloat)[0], 3);
+		}
+
+		/// <summary>
+		/// Checks how far down something to stand on is looked for - as deep as someone can stand in water within reach, and
+		/// never to the ground or seabed far under a ladder that ends high over it
+		/// </summary>
+		/// <param name="bottom">The height of the ladder's bottom</param>
+		/// <param name="ground">The height of the ground</param>
+		/// <param name="afloat">The height of a swimmer's feet</param>
+		/// <param name="lowest">The lowest height looked at</param>
+		[Theory]
+		[InlineData(40f, 5f, float.NegativeInfinity, 36f)]
+		[InlineData(30f, 30f, float.NegativeInfinity, 26f)]
+		[InlineData(33.5f, 29f, 28.5f, 28.95f)]
+		[InlineData(33.5f, 5f, 28.5f, 28.45f)]
+		[InlineData(28f, 5f, 28.5f, 24f)]
+		public void LooksNoDeeperThanItLeads(float bottom, float ground, float afloat, float lowest)
+		{
+			Assert.Equal(lowest, ShipLadderLayout.LookDownTo(bottom, ground, afloat), 3);
+		}
+
+		/// <summary>
+		/// Checks that a boat or landing by a ladder in deep water is tried after floating there, for when it's in the way,
+		/// and that nothing under a swimmer's feet ever is
+		/// </summary>
+		[Fact]
+		public void TriesABoatInTheWay()
+		{
+			Assert.Equal(new[] { 28.5f, 30.8f }, ShipLadderLayout.BottomFeet(new[] { 30.8f, 27f, 20f }, 26f, 20f, 28.5f));
+			Assert.Empty(ShipLadderLayout.BottomFeet(new float[0], 10f, 10f, float.NegativeInfinity));
+		}
+
+		/// <summary>
 		/// Checks that there's one ship ladder in each wood, each keeping the skin worlds hold it by
 		/// </summary>
 		[Fact]

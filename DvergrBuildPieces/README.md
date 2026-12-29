@@ -5,7 +5,7 @@ Allows Dvergr pieces to be built:
 - In both dark ("Wood") and tan ("Town"):
 	- Floors (1x1, 2x2)
 	- Stairs and ladder
-	- Tall ladder (4 m), which takes you up to the floor at its top when you use it, even from the water. Stack them to climb higher in one go. Rain and water never wear it down
+	- Tall ladder (4 m), which takes you up to the floor at its top when you use it, even from the water. Use it at the top to go back down. Stack them to climb higher in one go. Rain and water never wear it down
 	- Beams (1 m, 2 m, 26°, 45° and 67°)
 	- Poles (1 m and 2 m)
 	- Walls (1x1, half, full, 26°, 45° and 67°, and 26°, 45° and 67° inverted)

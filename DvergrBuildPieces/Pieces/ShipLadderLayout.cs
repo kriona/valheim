@@ -4,7 +4,7 @@ using UnityEngine;
 namespace DvergrBuildPieces
 {
 	/// <summary>
-	/// Where a ship ladder's boards go, and where someone using it is looked for room to stand (see ShipLadder) - the
+	/// Where a ship ladder's boards go, and where someone going up or down it is looked for room (see ShipLadder) - the
 	/// Drakkar's ladder made upright and twice as long, so it reaches from a deck 2 meters over the water to 2 meters
 	/// under it. Places are from the middle of the ladder, in meters, with x across it, y up it and z through it
 	/// </summary>
@@ -40,6 +40,24 @@ namespace DvergrBuildPieces
 		private const float ChainThrough = 0.25f;
 		private const float ChainGap = 0.25f;
 		private const float ChainRise = 0.5f;
+
+		/// <summary>
+		/// How far under the spot a ladder leads up to someone can stand, and how far over it, and be at the top already, in
+		/// meters
+		/// </summary>
+		private const float TopBelow = 0.5f;
+		private const float TopAbove = 1f;
+
+		/// <summary>
+		/// How far under the terrain or a swimmer's feet a surface can be found and still count, in meters, as rays and
+		/// waves aren't exact
+		/// </summary>
+		private const float Slack = 0.05f;
+
+		/// <summary>
+		/// How far under a ladder's bottom the ground or the water's surface can be to go down to it, in meters
+		/// </summary>
+		internal const float DropMost = 4f;
 
 		/// <summary>
 		/// A board of the ladder
@@ -120,6 +138,81 @@ namespace DvergrBuildPieces
 					yield return(new Vector2(side, -away));
 				}
 			}
+		}
+
+		/// <summary>
+		/// Checks whether someone is at a ladder's top already, so using it takes them down
+		/// </summary>
+		/// <param name="over">How far their feet are over the spot the ladder leads up to</param>
+		/// <returns>True when they are</returns>
+		internal static bool AtTop(float over)
+		{
+			return(over >= -TopBelow && over <= TopAbove);
+		}
+
+		/// <summary>
+		/// Lists the places a spot at the ladder's bottom is looked for - all of those across the ladder from whoever is
+		/// going down first, which keeps them out from under the deck they're on, then those on their side
+		/// </summary>
+		/// <param name="side">How far out from the ladder they are, negative behind it</param>
+		/// <returns>The places, as StandSpots gives them</returns>
+		internal static IEnumerable<Vector2> SpotsAcross(float side)
+		{
+			foreach (bool across in new[] { true, false })
+			{
+				foreach (Vector2 at in StandSpots())
+				{
+					if ((at.y * side < 0f) == across)
+					{
+						yield return(at);
+					}
+				}
+			}
+		}
+
+		/// <summary>
+		/// Works out how far down a place by a ladder's bottom is looked for something to stand on - DropMost under the
+		/// bottom, or as deep as someone can stand in water within reach. A ladder that ends high over the sea or the ground
+		/// never leads to the bottom of either
+		/// </summary>
+		/// <param name="bottom">The height of the ladder's bottom</param>
+		/// <param name="ground">The height of the ground there</param>
+		/// <param name="afloat">The height of a swimmer's feet there, or negative infinity with no water within reach</param>
+		/// <returns>The lowest height to look at</returns>
+		internal static float LookDownTo(float bottom, float ground, float afloat)
+		{
+			float reach = bottom - DropMost;
+			return(float.IsNegativeInfinity(afloat) ? reach : Mathf.Min(reach, Mathf.Max(ground, afloat) - Slack));
+		}
+
+		/// <summary>
+		/// Lists how high the feet of someone going down a ladder can be at a place by its bottom, the best first - on the
+		/// surface nearest the ladder's bottom, or afloat in water too deep to stand in, never under the ground or deeper
+		/// than a swimmer floats
+		/// </summary>
+		/// <param name="surfaces">The heights that can be stood on there</param>
+		/// <param name="bottom">The height of the ladder's bottom</param>
+		/// <param name="ground">The height of the ground there</param>
+		/// <param name="afloat">The height of a swimmer's feet there, or negative infinity with no water</param>
+		/// <returns>The heights</returns>
+		internal static List<float> BottomFeet(IEnumerable<float> surfaces, float bottom, float ground, float afloat)
+		{
+			float lowest = Mathf.Max(ground, afloat) - Slack;
+			List<float> feet = new List<float>();
+			foreach (float surface in surfaces)
+			{
+				if (surface >= lowest)
+				{
+					feet.Add(surface);
+				}
+			}
+			if (afloat > ground)
+			{
+				feet.Add(afloat);
+			}
+			float nearest = Mathf.Max(bottom, afloat);
+			feet.Sort((float a, float b) => Mathf.Abs(a - nearest).CompareTo(Mathf.Abs(b - nearest)));
+			return(feet);
 		}
 	}
 }
