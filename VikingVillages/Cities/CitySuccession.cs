@@ -129,6 +129,19 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Checks whether a place in a city is the only one whose viking can take up a dead shopkeeper's (see PickHeir),
+		/// like a harbor's NPC Forager's
+		/// </summary>
+		/// <param name="city">The kind of city</param>
+		/// <param name="slot">The place, one of its Slots</param>
+		/// <returns>True when it is</returns>
+		internal static bool IsOnlyShopHeir(CityKind city, CityProfessions.Slot slot)
+		{
+			CityProfessions.Slot[] heirs = System.Array.FindAll(city.Slots, (CityProfessions.Slot one) => Among(new Member { Profession = one.Profession, NPC = one.NPC, Dvergr = one.Dvergr }, ShopHeirs));
+			return(heirs.Length == 1 && heirs[0].Count == 1 && heirs[0].Role.Equals(slot.Role));
+		}
+
+		/// <summary>
 		/// Picks who takes up a dead viking's profession - for a shopkeeper an NPC Forager, Farmer or Maintenance Worker
 		/// not married, for the Jarl a Watch, Adventurer, NPC Forager, Farmer or Maintenance Worker not married, or with
 		/// none of those, anyone not married, or with everyone married, anyone - at random. The dead viking's widow or

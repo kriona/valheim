@@ -101,6 +101,21 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that a harbor's Woodcutter is a Viking and its PC Foragers are Dvergr, with a Viking for its NPC Forager,
+		/// who can take up a dead shopkeeper's place
+		/// </summary>
+		[Fact]
+		public void HarborsPCForagersAreDvergr()
+		{
+			List<CityProfessions.Role> city = Fill(CityKind.Harbor);
+			Assert.False(Assert.Single(city, (CityProfessions.Role one) => one.Profession == Profession.Woodcutter).Dvergr);
+			List<CityProfessions.Role> foragers = city.FindAll((CityProfessions.Role one) => one.Profession == Profession.Forager);
+			Assert.Equal(3, foragers.Count);
+			Assert.False(Assert.Single(foragers, (CityProfessions.Role one) => one.NPC).Dvergr);
+			Assert.Equal(2, foragers.FindAll((CityProfessions.Role one) => !one.NPC && one.Dvergr).Count);
+		}
+
+		/// <summary>
 		/// Checks that however many of a harbor's vikings die, each is replaced by one of its people
 		/// </summary>
 		[Fact]
@@ -253,7 +268,7 @@ namespace VikingVillages.Tests
 		/// <summary>
 		/// Checks that a harbor's Jarl and shopkeepers all find a spouse among its Vikings, with no more of any profession
 		/// than it has, and that none is picked for those who share a shop with a Dvergr, or for a Weaver, whom it doesn't
-		/// have
+		/// have. Its NPC Forager is never picked, as the only one who can take up a dead shopkeeper's place
 		/// </summary>
 		[Fact]
 		public void MarriesAHarborsShopkeepers()
@@ -267,11 +282,25 @@ namespace VikingVillages.Tests
 					Profession profession = (Profession)married;
 					Assert.Equal(CityMarriage.IsMarried(profession) && profession != Profession.Weaver && !CityKind.Harbor.SharesHome(profession), spouses[married] != Profession.None);
 				}
+				Assert.DoesNotContain(Profession.Forager, spouses);
 				foreach (CityProfessions.Slot slot in CityKind.Harbor.Slots)
 				{
 					Assert.True(slot.Dvergr || !CityMarriage.IsCandidate(slot.Profession, slot.NPC) || System.Array.FindAll(spouses, (Profession spouse) => spouse == slot.Profession).Length <= slot.Count);
 				}
 			}
+		}
+
+		/// <summary>
+		/// Checks that a harbor's NPC Forager is the only one who can take up a dead shopkeeper's place, and that a Plains
+		/// city has several
+		/// </summary>
+		[Fact]
+		public void OnlyAHarborsNPCForagerTakesUpAShop()
+		{
+			CityProfessions.Slot heir = Assert.Single(CityKind.Harbor.Slots, (CityProfessions.Slot slot) => CitySuccession.IsOnlyShopHeir(CityKind.Harbor, slot));
+			Assert.Equal(Profession.Forager, heir.Profession);
+			Assert.True(heir.NPC);
+			Assert.DoesNotContain(CityKind.Plains.Slots, (CityProfessions.Slot slot) => CitySuccession.IsOnlyShopHeir(CityKind.Plains, slot));
 		}
 
 		/// <summary>

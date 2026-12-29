@@ -180,7 +180,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Picks the profession of the spouse of one of the married vikings a city starts with, among those they can marry
-		/// (see CanWed) that the city has more Vikings of than are picked already, each as likely
+		/// (see CanWed) that the city has more Vikings of than are picked already, each as likely. The only one who can
+		/// take up a dead shopkeeper's place is left unmarried for it (see CitySuccession.IsOnlyShopHeir)
 		/// </summary>
 		/// <param name="city">The kind of city</param>
 		/// <param name="married">The married one's profession</param>
@@ -190,7 +191,7 @@ namespace VikingVillages
 		private static CityProfessions.Profession PickFirstSpouse(CityKind city, CityProfessions.Profession married, CityProfessions.Profession[] spouses, System.Func<int, int> pick)
 		{
 			// The married one's own kind makes no difference to whom they can marry
-			CityProfessions.Slot[] matches = System.Array.FindAll(city.Slots, (CityProfessions.Slot slot) => !slot.Dvergr && CanWed(married, false, slot.Profession, slot.NPC) && System.Array.FindAll(spouses, (CityProfessions.Profession spouse) => spouse == slot.Profession).Length < slot.Count);
+			CityProfessions.Slot[] matches = System.Array.FindAll(city.Slots, (CityProfessions.Slot slot) => !slot.Dvergr && CanWed(married, false, slot.Profession, slot.NPC) && !CitySuccession.IsOnlyShopHeir(city, slot) && System.Array.FindAll(spouses, (CityProfessions.Profession spouse) => spouse == slot.Profession).Length < slot.Count);
 			return(matches[pick(matches.Length)].Profession);
 		}
 

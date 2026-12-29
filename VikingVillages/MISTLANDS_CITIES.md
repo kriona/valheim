@@ -44,8 +44,8 @@ The plan for the cities of the Mistlands: harbors where Vikings and Dvergr live 
 | Watch, 3 to a shift | PC | 6 | 6 |
 | Hunter | PC | 3 | 3 |
 | Adventurer | PC | 3 | 3 |
-| Forager | PC | 1 | 1 |
-| Woodcutter | PC | | 1 |
+| Forager | PC | | 2 |
+| Woodcutter | PC | 1 | |
 | Forager | NPC | 1 | |
 | Fisher | NPC | 1 | 1 |
 | Merchant | NPC | 1 | 1 |
@@ -56,6 +56,9 @@ The plan for the cities of the Mistlands: harbors where Vikings and Dvergr live 
 - **Mages** (built): each of the Watch's shifts has at least one, a Viking or a Dvergr. `LOGIC.md` has the rules. A new harbor usually has 3 or 4 Dvergr mages, and 2 or 3 once many of its dead have been replaced. The other PC Dvergr are rogues
 - **The Watch's posts** (decided): 2 of each shift guard the Gate, and the third patrols the city. Two shifts are on at any hour, which fills the Gate's 4 idle spots and leaves 2 on patrol. `CityWatch` only has the Plains city's posts, on its towers and walls, so the harbor's are still to build
 - There are 2 Merchants because this city buys so much more
+- **The Foragers** (decided): the 2 Dvergr forage in the Mistlands, and the Viking in the Meadows. The Viking also takes over for good when the Baker, Brewer or Chef dies. Only someone unmarried can, so a new harbor's couples leave them out (built)
+  - **Cloudberries** (decided): the Dvergr go to the Plains for them only when the Brewery runs low (see [Mead](#mead)). Nobody forages for thistle
+  - **Still to do:** the quests for jotun puffs and magecaps, and having only the Viking go to the Meadows. A city already sends its NPC Foragers there first, but a PC Forager can go along
 - **No Weaver** (decided): there's no flax, and linen thread can be bought. Quests to freezing biomes would use feather capes instead of lox capes. Suggested: the Smith makes the Midsummer Crowns and spare linen capes, the harbor starts with its Celebratory Caps, and the Storage Hall gets a chest for clothes and one for caps
 - Food depends mostly on how many Vikings there are. If the city needs more hands, add Dvergr first. If food or room runs short, cut PC Vikings first
 - So far food allows 20 of each. The harbor's room for beds isn't known until its blueprints are, and could change the count more
@@ -148,7 +151,7 @@ PC and NPC Dvergr are their own kinds of Viking, with a Viking's body hidden und
 - **How often they swing** matters more than the damage of a hit. A melee weapon swung every 2 seconds does 3 times the crossbow's damage over a fight
 - **Mages:** they cast the game's Dvergr mages' spells and carry no other weapons
 - **Beds:** Dvergr sleep in the Dvergr beds from Dvergr Build Pieces, and Vikings and players never do
-- **Looks:** 6 NPC Dvergr share 2 models, Haldor's and Hildir's, whose clothes come in several colors
+- **Looks:** 5 NPC Dvergr share 2 models, Haldor's and Hildir's, whose clothes come in several colors
 - **Replacements:** a dead Dvergr is replaced by a Dvergr and a Viking by a Viking, so the city stays half and half
 
 ### Ashlands Mages
@@ -494,13 +497,43 @@ For 3 mages, that's about 23 magecaps, 5 royal jelly, 6 blood clots, 12 turnips 
 - **Royal jelly:** 35 more a week, which is 2-3 more mine raids. Yggdrasil porridge in place of the shrooms would take 84 a week and 24 sap a day, so it's a poor choice
 - **Magecaps:** Foragers pick them wild, along with the jotun puffs
 - **Turnips:** bought from a village
-- **Blood clots:** a mine raid brings about 3, so where the rest come from is still open
+- **Blood clots:** 42 a week, from [hunting ticks](#blood-clots-and-royal-jelly) and raiding mines
 - **Who makes it:** the Chef makes the aspic at the cauldron, and the Baker bakes the shrooms in the oven
 - **Its chest:** it needs a place in the Cookhouse, with 3 days' worth kept
 
+### Mead
+
+Decided: the Brewer makes major healing mead in place of medium, and medium stamina mead. The Merchants buy poison resistance mead.
+
+| Mead | 6 of them take | From |
+| --- | --- | --- |
+| Major healing | 10 honey, 4 blood clots, 5 royal jelly | Honey is bought, the rest comes from [quests](#blood-clots-and-royal-jelly) |
+| Medium stamina | 10 honey, 10 cloudberries, 10 yellow mushrooms | The Dvergr Foragers bring cloudberries, and Adventurers yellow mushrooms from burial chambers |
+| Poison resistance | -- | A trader from the Swamp, at 20 coins each |
+
+- **How much:** 4 fermenters on the Plains city's rotation make up to 6 healing meads a day. That takes 28 blood clots and 35 royal jelly a week, but only until the chest is full. After that, it goes by how many the city drinks
+- **Cloudberries:** a full day's trip by 2 Foragers brings enough for about 240 stamina meads
+- **Poison resistance:** only the Queen's attacks poison in the Mistlands, so the mead is mostly for quests elsewhere, like the Swamp's crypts
+- **The Viking Forager** (suggested): goes to the Meadows for wild bees' honey, and for the dandelions the Midsummer Crowns take. No mead takes raspberries or dandelions now
+
+### Blood Clots and Royal Jelly
+
+Only ticks drop blood clots, one each, and royal jelly is only in infested mines.
+
+| | Mages' food | Healing mead, at most | Feasts | In all, a week |
+| --- | --- | --- | --- | --- |
+| Blood clots | 42 | 28 | -- | 70 |
+| Royal jelly | 35 | 35 | 28 | 98 |
+
+- **Raid infested mines:** built. Each raid brings about 15 royal jelly and 3 blood clots, so the most the city could need is 6-7 a week
+- **Hunt ticks** (suggested): a new quest to a giant's remains in the Mistlands, on foot through the gate, for 3 or 4 PC Vikings and Dvergr. Some remains have 5 ticks around them. At about 10 blood clots a hunt, a guess, that's up to 5 hunts a week on top of 7 mine raids
+- **Hunt gjalls:** built, but only for their bilebags. A gjall drops no blood clots, but it lays eggs that hatch ticks, one every 50 seconds at most, so a hunt should bring home a few (suggested)
+  - **Who goes** (decided): only those with a ranged attack - a bow, a crossbow or a mage's staff - since a gjall flies out of reach. Still to do: the hunt takes anyone who can fight now, in villages too
+- **When they run short** (suggested): the feasts get royal jelly first, then the mages, then the mead
+
 ### What the City Needs a Day
 
-For 14 PC Vikings, 6 NPC Vikings and 20 Dvergr:
+For 14 PC Vikings, 6 NPC Vikings and 20 Dvergr, with a PC Jarl. An NPC Jarl takes about 2.5 less seeker meat and 2.5 more hare meat:
 
 | Food | Amount | For |
 | --- | --- | --- |
@@ -535,8 +568,8 @@ The Dvergr's 0.5 is a guess, a little under one a day for each PC Dvergr. With 4
 - **Seeker and hare meat:** 6 Hunters, who bring about 54 seeker meat and 24 hare meat a day
 - **Fish:** 2 Fishers (see [The Fisher](#the-fisher))
 - **Jotun puffs:** Foragers pick them wild in the Mistlands, 2-3 trips a week at the 18 a trip other plants give. Vikings on the road already find them there, but there's no quest for them yet
-- **Royal jelly:** 2 raids on infested mines a week, about 30 jelly
-- **Mead ingredients:** Foragers already bring raspberries, dandelions, cloudberries and thistle
+- **Royal jelly:** 2 raids on infested mines a week for the feasts, about 30 jelly. The mages' food and the mead take [more](#blood-clots-and-royal-jelly)
+- **Mead ingredients:** see [Mead](#mead)
 
 ### Buy
 
@@ -584,8 +617,8 @@ About 16 minutes of the 19 a Chef works in a day, on one iron cooking station. T
 7. **Place the harbors** in the world with their [colors](#colors), [names](#names) and rule for [being welcome](#being-welcome), and build the whole city, with the [Dock](#boats) out by open water and the Shop closest to it. Its bridges, its envoy from the Ashlands and counting it as [Mistlands throughout](#always-mistlands) are built
 8. **Boats:** sailing out of and in to a harbor's berths between its decks, and [traders and envoys coming by ship](#visitors-by-ship), which need the harbors placed. Taking the smallest that fits, going back home and building lost boats back are done
 9. **[The Fisher](#the-fisher)** and the fishing spots they move between, which need the harbors placed
-10. **Food:** the Mistlands feast, the diets, the [mages' eitr food](#mages-eitr-food), the stockpile and foraging for jotun puffs and magecaps
-11. **Supplies:** trips for carrots, barley, spice, bait, honey and sap, and mine raids for royal jelly
+10. **Food:** the Mistlands feast, the diets, the [mages' eitr food](#mages-eitr-food), the [mead](#mead), the stockpile and foraging for jotun puffs and magecaps
+11. **Supplies:** trips for carrots, barley, spice, bait, honey, sap and poison resistance mead, mine raids for royal jelly, tick hunts for blood clots, and only those with ranged attacks hunting gjalls
 12. **Dialog** for Vikings and Dvergr who live together, and the Dvergr's lines about [harbors and envoys](#what-they-say)
 13. **Valkyries:** the [roost](#valkyries), flying to quests and defending the harbor, which need the harbors placed. The travel sim's timing is done
 14. **Docs and tests** with each step
@@ -599,7 +632,7 @@ Steps 2 and 3 don't depend on each other, so either can go first.
 - **Dvergr Build Pieces' pieces:** the city builder places them and the Vikings build them back, but a harbor needs that mod installed. Most cost Yggdrasil wood, and roofs also black marble, so the harbor has to buy or gather enough to keep repairs going
 - **Mirrored buildings:** half of a city's buildings are built mirrored, and `BlueprintMirror` doesn't know how to turn Dvergr Build Pieces' sloped, gate, curved and spiral pieces. Either teach it or build harbor designs as drawn
 - **Raised ground:** the game keeps the seabed within 8 meters of where the world made it, so going past that needs its limit worked around, and Vikings and boats have to cope with the steep mounds
-- **Mines:** 2 raids a week is a lot. Check how many mines are in reach and how soon one can be raided again
+- **Mines:** 2 raids a week is a lot, and the mages' food and healing mead could take it to 7. Check how many mines are in reach and how soon one can be raided again
 - **Seekers:** the PC Vikings' meals, the feasts and the Dvergr's healing all use them. If hunts fall short, the feasts should get the meat first
 
 ## Later: Ashlands Cities

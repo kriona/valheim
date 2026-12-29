@@ -1369,8 +1369,8 @@ No harbor is placed in a world yet. These are the rules for the Mistlands' citie
 | Watch | 6 | 6 |
 | Hunter | 3 | 3 |
 | Adventurer | 3 | 3 |
-| Woodcutter | | 1 |
-| Forager | 1 PC and 1 NPC | 1 PC |
+| Woodcutter | 1 | |
+| Forager | 1 NPC | 2 PC |
 | Baker, Brewer, Chef | 1 each | |
 | Smith, Tavernkeeper, Maintenance Worker | | 1 each |
 | Merchant | 1 | 1 |
@@ -1380,6 +1380,7 @@ No harbor is placed in a world yet. These are the rules for the Mistlands' citie
   - A new Dvergr becomes one when their shift has none, with fire, ice or support magic at random. The rest carry weapons
   - A new Viking who takes a shift's last place becomes one when it still has none
 - A Viking who dies is replaced by a Viking, and a Dvergr by a new Dvergr
+- The NPC Forager takes up a dead Baker's, Brewer's or Chef's place, so a new harbor's Jarl and shopkeepers marry only Adventurers and Hunters. If the Forager has married since, the place waits for the new Viking
 - A Viking from outside can take a dead Viking's place, but never a Dvergr's. No Dvergr from outside joins
 - Dvergr never marry. The Smith and the Maintenance Worker, both Dvergr, live in the Smithy. The 2 Merchants, a Viking and a Dvergr, share the Shop, so that Viking doesn't marry either
 - The other Dvergr live in the barracks and the tavern, in Dvergr beds. Those in the tavern can't be rented
