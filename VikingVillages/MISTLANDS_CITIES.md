@@ -9,6 +9,7 @@ The plan for the cities of the Mistlands: harbors where Vikings and Dvergr live 
 - Every world has at least 6 Mistlands cities, and no Mistlands villages
 - Mistlands cities have professions, like Plains cities
 - Half Vikings and half Dvergr, very roughly 20 of each. The count can change with what the food and the harbor allow
+- No Dvergr live in Plains cities, so what Dvergr eat and heal with has to come from a harbor's own food
 - They're harbors, built over the water of the ocean or a big lake that joins the sea. A bridge connects them to land, where a blueprint or two can stand
 - You make the blueprints for everything, and bridges connect them
 - The blueprints say where the boats go. There are probably a lot of karves and a couple of longships
@@ -75,7 +76,7 @@ That leaves 11 Vikings and 16 Dvergr for the barracks and tavern, with the Fishe
 
 ### The Fisher
 
-**Recommended.** With Fishers, the city needs no fields, hens or slaughtering, which suits a harbor with no Farmers.
+Decided, not built: 2 Fishers, a Viking and a Dvergr. With them, the city needs no fields, hens or slaughtering, which suits a harbor with no Farmers.
 
 - **What they catch:** anglerfish and pufferfish, which both live in the Mistlands' water. Each gives 3 raw fish with no stars, and 3 more for each star
 - **Fish levels:** a catch rolls its stars at the game's own odds, which averages 3.75 raw fish. Cooked fish feeds the same whatever the fish's level
@@ -123,6 +124,7 @@ PC and NPC Dvergr are their own kinds of Viking, with a Viking's body hidden und
 
 - `vv_spawnviking mistlands dvergr still` spawns one who stays put instead of setting out for a village, and `vv_trydvergr` has them walk, run, swim, hammer, cultivate, fish, sit and sleep
 - Only their legs are shorter than a Viking's, a little over half as long, so their feet slide the most
+- **To check:** a PC Dvergr's feet sometimes sank into the ground when you looked at one on 2026-12-26. The rest looked good
 
 ### Rules
 
