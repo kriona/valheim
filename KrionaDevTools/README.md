@@ -18,6 +18,7 @@ To use the commands on a server you join, you need to be an admin and have Serve
 - `zz_navmesh [once|path|edge] [meters]` - shows where creatures can walk (see [Navmesh](#navmesh))
 - `heal tame`, `heal friendly` and `heal all` - the game's `heal`, for more than just you: every tamed creature, every creature that isn't your enemy, or every creature
 - With `debugmode` on, Ctrl + middle-click teleports you to where you're looking, like it does on the map
+	- With FarLands ([Thunderstore](https://thunderstore.io/c/valheim/p/Ivvty/FarLands/), [Hexium](https://valheim.hexium.gg/mods/Ivvty/FarLands), [Nexus Mods](https://www.nexusmods.com/valheim/mods/4606)) installed, you can teleport to the distant land it shows
 - With `nocost` on:
 	- The hammer, hoe, cultivator and other building tools don't wear down
 	- The hammer shows every build piece in color, since you can place it without its materials
