@@ -23,20 +23,20 @@ namespace VikingVillages
 
 	/// <summary>
 	/// Keeps an Ashlands mage from casting a spell its enemy shrugs off, like fire at the Charred (see
-	/// AshlandsMage.Wasted)
+	/// AshlandsMage.Wasted), and a clusterbomb that would burn a village or city (see AshlandsMageBombs)
 	/// </summary>
 	[HarmonyPatch(typeof(BaseAI), nameof(BaseAI.CanUseAttack))]
 	public static class AshlandsMageSpellPatch
 	{
 		/// <summary>
-		/// Refuses the spell when it's wasted on the mage's enemy
+		/// Refuses the spell when it's wasted on the mage's enemy or would harm a village's or city's pieces
 		/// </summary>
 		/// <param name="__instance">The mage's AI</param>
 		/// <param name="item">The attack</param>
 		/// <param name="__result">Whether it can use the attack, cleared here</param>
 		private static void Postfix(BaseAI __instance, ItemDrop.ItemData item, ref bool __result)
 		{
-			if (__result && AshlandsMage.Wasted(item, __instance.GetTargetCreature()))
+			if (__result && (AshlandsMage.Wasted(item, __instance.GetTargetCreature()) || AshlandsMageBombs.HarmsPieces(__instance, item)))
 			{
 				__result = false;
 			}

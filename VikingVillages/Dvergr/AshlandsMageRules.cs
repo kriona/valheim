@@ -1,3 +1,5 @@
+using UnityEngine;
+
 namespace VikingVillages
 {
 	/// <summary>
@@ -7,8 +9,8 @@ namespace VikingVillages
 	internal static class AshlandsMageRules
 	{
 		/// <summary>
-		/// How many times harder it casts the Mistlands mages' fireball, icebolt and nova - as much harder as the
-		/// Ashlands' rogue's crossbow hits than the Mistlands' rogue's, 210 to 110
+		/// How many times harder it casts the Mistlands mages' fireball, icebolt, nova and clusterbomb - as much harder as
+		/// the Ashlands' rogue's crossbow hits than the Mistlands' rogue's, 210 to 110
 		/// </summary>
 		internal const float DamageScale = 1.9f;
 
@@ -34,6 +36,49 @@ namespace VikingVillages
 		/// </summary>
 		internal const int RootsCount = 3;
 		internal const float RootsSpread = 2f;
+
+		/// <summary>
+		/// How far past where its clusterbomb's bombs can land and burn it leaves room for its enemy moving as it casts, in
+		/// degrees to either side and in meters
+		/// </summary>
+		internal const float BombSpreadMargin = 15f;
+		internal const float BombMargin = 2f;
+
+		/// <summary>
+		/// Works out the farthest something thrown lands, whatever angle it's thrown at
+		/// </summary>
+		/// <param name="speed">How fast it's thrown, in meters a second</param>
+		/// <param name="gravity">How hard it's pulled down, in meters a second each second</param>
+		/// <param name="height">How far below where it's thrown from it lands, in meters</param>
+		/// <returns>How far off, in meters</returns>
+		internal static float ThrowRange(float speed, float gravity, float height)
+		{
+			return(speed / gravity * Mathf.Sqrt(speed * speed + 2f * gravity * height));
+		}
+
+		/// <summary>
+		/// Works out how far a spot is from where the bombs can land - anywhere up to a range off, to either side of the
+		/// aim by the spread
+		/// </summary>
+		/// <param name="spot">The spot from above, counted from the mage</param>
+		/// <param name="aim">The way the mage aims from above</param>
+		/// <param name="range">The farthest a bomb lands, in meters</param>
+		/// <param name="spread">How far to either side one can go, in degrees up to 90</param>
+		/// <returns>How far, in meters, 0 where one can land</returns>
+		internal static float FromBombs(Vector2 spot, Vector2 aim, float range, float spread)
+		{
+			float off = spot.magnitude;
+			float past = Vector2.Angle(aim, spot) - spread;
+			if (past <= 0f)
+			{
+				return(Mathf.Max(0f, off - range));
+			}
+			// Beside them, it's how far the spot is from the line the outermost bombs land along
+			float along = off * Mathf.Cos(past * Mathf.Deg2Rad);
+			float aside = off * Mathf.Sin(past * Mathf.Deg2Rad);
+			float over = along - Mathf.Clamp(along, 0f, range);
+			return(Mathf.Sqrt(over * over + aside * aside));
+		}
 
 		/// <summary>
 		/// Checks whether a spell is wasted on an enemy - every kind of damage it does is one the enemy is immune to,

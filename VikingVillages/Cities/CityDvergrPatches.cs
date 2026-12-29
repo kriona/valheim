@@ -4,7 +4,7 @@ using UnityEngine;
 namespace VikingVillages
 {
 	/// <summary>
-	/// Keeps a Dvergr fire mage from casting a clusterbomb at an enemy by a city's farms (see CityDvergr)
+	/// Keeps a Dvergr mage from casting a clusterbomb at an enemy by a city's farms (see CityDvergr)
 	/// </summary>
 	[HarmonyPatch(typeof(BaseAI), nameof(BaseAI.CanUseAttack))]
 	public static class CityDvergrClusterbombPatch
@@ -17,7 +17,7 @@ namespace VikingVillages
 		/// <param name="__result">Whether it can use the attack, cleared here</param>
 		private static void Postfix(BaseAI __instance, ItemDrop.ItemData item, ref bool __result)
 		{
-			if (!__result || !CityDvergr.IsAttack(item, CityDvergr.ClusterbombItem) || __instance.m_character == null || __instance.m_character.GetFaction() != Character.Faction.Dverger)
+			if (!__result || !(CityDvergr.IsAttack(item, CityDvergr.ClusterbombItem) || CityDvergr.IsAttack(item, AshlandsMage.ClusterbombSpell)) || __instance.m_character == null || __instance.m_character.GetFaction() != Character.Faction.Dverger)
 			{
 				return;
 			}

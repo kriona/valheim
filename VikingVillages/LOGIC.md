@@ -1273,10 +1273,12 @@ The Ashlands' Dvergr have mages too, with the red hair or beard of the Ashlands'
 | Mistile | An enemy | 15 m, or 50 m at a city | 35 s | A Mistlands support mage's |
 | Heal | A hurt friend | 15 m | 10 s | A Mistlands support mage's, 400 health over 4 s |
 | War blessing | A friend | 15 m | 45 s | A Mistlands support mage's, 20% more damage for 20 s |
+| Clusterbomb | An enemy, away from villages and cities | 5-30 m | 35 s | 9 bombs scattered ahead, each 190 fire within 3 m, and the same burning ground a Mistlands mage's leave |
 
-- Their fireball, icebolt and nova hit 1.9 times as hard as a Mistlands mage's, as the Ashlands' rogue's crossbow does next to the Mistlands' rogue's
-- They wait at least 4 seconds between casts, and pick at random among the spells that are ready and in range, the war blessing first
-- They don't cast a spell when all its damage is of kinds the enemy is immune or very resistant to, so they never cast fireballs at the Charred
+- Their fireball, icebolt, nova and clusterbomb hit 1.9 times as hard as a Mistlands mage's, as the Ashlands' rogue's crossbow does next to the Mistlands' rogue's
+- They wait at least 4 seconds between casts, and pick at random among the spells that are ready and in range, the war blessing first and then the clusterbomb
+- They never cast a clusterbomb where it could damage a village's or city's build pieces, so it's mostly for the wild
+- They don't cast a spell when all its damage is of kinds the enemy is immune or very resistant to, so they never cast fireballs or clusterbombs at the Charred
 - Their roots are on the Dvergr's side, and turn on a player only when the mage has
 - Each wears one of the Mistlands mages' suits with its staff
 - The console's `spawn DvergerMageAshlands` makes one. A [PC Dvergr mage](#pc-dvergr-mages) from the Ashlands, like those of the envoy to a Mistlands city, casts the same spells

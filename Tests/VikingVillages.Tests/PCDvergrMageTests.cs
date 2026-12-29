@@ -56,7 +56,8 @@ namespace VikingVillages.Tests
 		{
 			foreach (int kind in Kinds)
 			{
-				Assert.Equal(8, PCDvergrMage.Spells(kind, true).Distinct().Count());
+				Assert.Equal(9, PCDvergrMage.Spells(kind, true).Distinct().Count());
+				Assert.Contains(AshlandsMage.ClusterbombSpell, PCDvergrMage.Spells(kind, true));
 			}
 		}
 

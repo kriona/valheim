@@ -156,14 +156,16 @@ Built, all but the harbor's fire rule. The details are in `LOGIC.md`. They use a
 | Mistile | Mistlands support mage | An enemy | 15 m, or 50 m at a city | 35 s | Bombs that chase the enemy |
 | Heal | Mistlands support mage | A hurt friend | 15 m | 10 s | 400 health over 4 s |
 | War blessing | Mistlands support mage | Friends within 8 m | 15 m | 45 s | 20% more damage for 20 s |
+| Clusterbomb | Mistlands fire mage | An enemy in the wild | 5-30 m | 35 s | 9 bombs of 190 fire that leave the ground burning |
 
 - **Damage:** the Mistlands spells hit 1.9 times as hard, as an Ashlands rogue's crossbow does next to a Mistlands rogue's
 - **Why so many kinds:** Charred are very resistant to fire and immune to poison, so frost and lightning do the work there. A mage should skip a spell its enemy resists that much
 - **Choosing:** the game already picks at random among the spells that are ready and in range, and handles heals and blessings the same way. Mixing them needs no new brain
-- **Pace:** at least 4 seconds between casts. With 8 spells and no limit, one would always be ready
+- **Pace:** at least 4 seconds between casts. With 9 spells and no limit, one would always be ready
 - **Animations:** a Dvergr has none for Lightning or Roots. Lightning would use the Fireball's and Roots the Mistile's
 - **Fire at a harbor (to build with the harbors):** the decks are wood, so a Fireball there should hurt only what it hits and leave no fire, as it does by the Plains city's farms now
-- **Left out:** the fire mage's clusterbomb, since it burns what's around it, and the player's troll and skeleton summons, which don't suit guests in a city
+- **Clusterbomb:** they never cast it where it could damage a city's or village's build pieces. A harbor is all build pieces, so it's mostly for the wild
+- **Left out:** the player's troll and skeleton summons, which don't suit guests in a city
 
 ### What They Say
 

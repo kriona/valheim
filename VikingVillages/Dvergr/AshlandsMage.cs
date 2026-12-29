@@ -7,8 +7,8 @@ namespace VikingVillages
 	/// <summary>
 	/// The Ashlands' Dvergr mage, which the game doesn't have - a Dvergr mage with the red hair and the health of the
 	/// Ashlands' rogue, who casts every kind of magic where a Mistlands mage keeps to fire, ice or support. It has the
-	/// Mistlands mages' fireball, icebolt, nova, Mistile, heal and war blessing, and the lightning and roots of the
-	/// player's Dundr and Staff of the Wild (see AshlandsMageRules)
+	/// Mistlands mages' fireball, icebolt, nova, Mistile, heal, war blessing and clusterbomb, and the lightning and roots
+	/// of the player's Dundr and Staff of the Wild (see AshlandsMageRules)
 	/// </summary>
 	/// <remarks>
 	/// Its prefab's name starts as the game's Dvergr mages' do, which is how the mod knows a mage. The game's own AI picks
@@ -54,12 +54,18 @@ namespace VikingVillages
 		private const string OwnPrefix = "vv_ashlandsmage_";
 
 		/// <summary>
-		/// Every spell the mage casts, by its item's prefab name
+		/// The mage's clusterbomb (see AshlandsMageBombs)
+		/// </summary>
+		internal const string ClusterbombSpell = OwnPrefix + "clusterbomb";
+
+		/// <summary>
+		/// Every spell the mage casts, by its item's prefab name. The game casts the war blessing and the clusterbomb ahead
+		/// of the rest, the first of them that's ready
 		/// </summary>
 		internal static readonly string[] SpellNames =
 		{
 			OwnPrefix + "fireball", OwnPrefix + "icebolt", OwnPrefix + "nova", OwnPrefix + "lightning", OwnPrefix + "roots",
-			CityDvergr.MistileItem, HealSpell, BlessingSpell
+			CityDvergr.MistileItem, HealSpell, BlessingSpell, ClusterbombSpell
 		};
 
 		/// <summary>
@@ -239,7 +245,7 @@ namespace VikingVillages
 		{
 			missing = "";
 			Dictionary<string, GameObject> found = new Dictionary<string, GameObject>();
-			foreach (string name in new[] { FireballSpell, IceboltSpell, NovaSpell, HealSpell, BlessingSpell, CityDvergr.MistileItem })
+			foreach (string name in new[] { FireballSpell, IceboltSpell, NovaSpell, HealSpell, BlessingSpell, CityDvergr.MistileItem, CityDvergr.ClusterbombItem })
 			{
 				found[name] = FindCarried(mage, name);
 			}
@@ -271,7 +277,8 @@ namespace VikingVillages
 				roots,
 				found[CityDvergr.MistileItem],
 				found[HealSpell],
-				found[BlessingSpell]
+				found[BlessingSpell],
+				Stronger(found[CityDvergr.ClusterbombItem], "clusterbomb")
 			});
 		}
 
