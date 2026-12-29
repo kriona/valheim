@@ -370,7 +370,7 @@ Decided, not built: Wandering Traders and Dvergr envoys come to a harbor by ship
   - 1 for a visitor, big enough for a longship (suggested, it was drakkar-sized)
   - 1 for a player, big enough for a longship (decided). There's no room kept for a player's drakkar
 - **Guards** (built): a trader from the Plains brings 2 and from the Mistlands 3. From anywhere easier it's 1. The largest party is 4, so the Tavern needs beds for that many
-- **No one can take, break or ride a visitor's ship** (see [Keeping Players off the Drakkars](#keeping-players-off-the-drakkars))
+- **No one can take or ride a visitor's ship,** or break it while its crew is alive (see [Keeping Players off the Drakkars](#keeping-players-off-the-drakkars))
 
 | From | Ship | Length | Water it needs out from the deck |
 | --- | --- | --- | --- |
@@ -403,15 +403,16 @@ Decided, not built: a player can never use a visitor's drakkar to skip ahead. Th
 
 - **Every visitor's ship,** not only the drakkars, so one rule leaves nothing to miss
 - **The helm** never lets a player steer, whether or not a Viking is near or its crew is alive. The Vikings' other boats can be taken once no one is within 100 meters
-- **Hits and the hammer** do nothing to it. If anything still breaks it, it drops nothing
+- **Hits and the hammer** do nothing to it while any of its crew is alive. However it breaks, it drops nothing
 - **Kriona Dev Tools' hammer** can still destroy it (decided), with build costs off and nobody aboard
 - **An envoy whose ship is destroyed** builds a new one in its berth before setting sail (decided), with one swing of the hammer as for any boat. Traders do the same (suggested). The new ship is kept from players the same way
 - **Its storage** can't be opened
 - **Its berth holds it,** so no one can push it out with their own ship
 - **Riding:** a player on board as it sets off is put back on the Dock. So is one who climbs on after
 - **It never sails to the Ashlands.** It goes out of sight of the harbor and is gone, always within a few hundred meters
-- **When its crew dies,** it's taken away. It's never left behind for a player
-- **It's never saved with the world,** as the Sailing event's ships aren't. So turning the mod off or removing it can't leave an ordinary drakkar at the Dock. It's put back in its berth when the harbor loads with its visitors still there
+- **When its crew dies,** it's left behind (decided). Players can break it, but it drops nothing, and they still can't steer it or open its storage
+  - **Clearing the berth** (decided): if it's still there when the next visitor needs the berth, the city's Maintenance Worker takes it apart
+- **It's never saved with the world,** as the Sailing event's ships aren't. So turning the mod off or removing it can't leave an ordinary drakkar at the Dock. It's put back in its berth when the harbor loads with its visitors still there, or when it was left behind and nobody has broken it
 
 ### Valkyries
 
