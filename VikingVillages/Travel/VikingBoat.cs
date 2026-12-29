@@ -284,13 +284,14 @@ namespace VikingVillages
 		/// <summary>
 		/// Turns off every vikings' boat loaded, for when the mod is turned off, leaving each an ordinary ship with its sail
 		/// down, as its crew is gone - kept rather than taken away, so it picks up where it left off, with the players it
-		/// carried and those it was coming about for, once the mod is turned back on (see TakeLoaded)
+		/// carried and those it was coming about for, once the mod is turned back on (see TakeLoaded). A Sailing drakkar
+		/// leaves the world instead (see SailingShip.GoneWithMod)
 		/// </summary>
 		public static void TurnOffAll()
 		{
 			foreach (VikingBoat boat in new List<VikingBoat>(All))
 			{
-				if (boat == null)
+				if (boat == null || (boat.Sailing != null && boat.Sailing.GoneWithMod()))
 				{
 					continue;
 				}
@@ -1760,9 +1761,11 @@ namespace VikingVillages
 				}
 				return;
 			}
+			// A player put off a Sailing drakkar isn't overboard (see SailingShip.TurnAway)
+			bool takesRiders = (Sailing == null || !Sailing.OffLimits);
 			foreach (Player player in Ship.m_players)
 			{
-				if (player != null)
+				if (player != null && takesRiders)
 				{
 					riders.Add(player.GetZDOID());
 				}

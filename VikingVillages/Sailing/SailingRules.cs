@@ -49,12 +49,6 @@ namespace VikingVillages
 		internal const int LastBiome = 7;
 
 		/// <summary>
-		/// The biomes of the Ashlands and the Deep North, by VikingGear's order, where no ship comes but to a rescue
-		/// </summary>
-		internal const int AshlandsBiome = 6;
-		internal const int DeepNorthBiome = 7;
-
-		/// <summary>
 		/// How soon after an unseen ship another tries again at the earliest, in game hours
 		/// </summary>
 		internal const float RetrySoonestHours = 1f;
@@ -410,19 +404,45 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Picks the biome a rescue ship's Vikings come from - those of the Ashlands or the Deep North for a player in
-		/// their waters, with that biome's drakkar, and otherwise any from the Mountains on
+		/// Picks the biome a rescue ship's Vikings come from - any from the Mountains on whose ship isn't a drakkar, which
+		/// takes nobody aboard (see SailingShip.OffLimits), each as likely
 		/// </summary>
-		/// <param name="where">The biome the player is in, by VikingGear's order</param>
 		/// <param name="roll">A random number from 0 to 1</param>
 		/// <returns>The biome, by VikingGear's order</returns>
-		internal static int RescueBiome(int where, float roll)
+		internal static int RescueBiome(float roll)
 		{
-			if (where == AshlandsBiome || where == DeepNorthBiome)
+			List<int> biomes = new List<int>();
+			for (int biome = FirstBiome; biome <= LastBiome; biome++)
 			{
-				return(where);
+				if (!TravelTime.BoatSurvivesAshlands(biome))
+				{
+					biomes.Add(biome);
+				}
 			}
-			return(PickBiome(roll));
+			return(biomes[PickBetween(0, biomes.Count - 1, roll)]);
+		}
+
+		/// <summary>
+		/// Works out where in the water beside a ship a player who got on it is put - off the side they're nearest, or the
+		/// other, as far along the ship as they stand
+		/// </summary>
+		/// <param name="middle">The ship's middle</param>
+		/// <param name="forward">Which way it points</param>
+		/// <param name="player">Where the player is</param>
+		/// <param name="aside">How far to the side of its middle they're put, in meters</param>
+		/// <param name="halfLength">How far the ship reaches from its middle to its bow, in meters</param>
+		/// <param name="otherSide">Whether to use the side they're farther from</param>
+		/// <returns>The spot, at the height of the ship's middle</returns>
+		internal static Vector3 AsideSpot(Vector3 middle, Vector3 forward, Vector3 player, float aside, float halfLength, bool otherSide)
+		{
+			forward.y = 0f;
+			forward = ((forward.sqrMagnitude > 0.0001f) ? forward.normalized : Vector3.forward);
+			Vector3 right = Vector3.Cross(Vector3.up, forward);
+			Vector3 from = player - middle;
+			from.y = 0f;
+			float side = (((Vector3.Dot(from, right) >= 0f) != otherSide) ? 1f : -1f);
+			float along = Mathf.Clamp(Vector3.Dot(from, forward), -halfLength, halfLength);
+			return(middle + right * (side * aside) + forward * along);
 		}
 
 		/// <summary>

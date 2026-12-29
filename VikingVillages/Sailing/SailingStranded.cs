@@ -82,7 +82,7 @@ namespace VikingVillages
 				return;
 			}
 			// A harbor has stairs out of the water and boats moored in the way of a ship
-			if (CalmWater.Near(player.transform.position, HarborReach))
+			if (CalmWater.Near(player.transform.position, HarborReach) || Boils(player))
 			{
 				strandedSince = -1f;
 				return;
@@ -110,6 +110,17 @@ namespace VikingVillages
 			{
 				SailingLaunch.SendRescue(player, -1);
 			}
+		}
+
+		/// <summary>
+		/// Checks whether the sea a player is in boils, where no ship comes for them - it burns every ship but a drakkar,
+		/// and a drakkar takes nobody aboard (see SailingShip.OffLimits)
+		/// </summary>
+		/// <param name="player">The player</param>
+		/// <returns>True when it does</returns>
+		public static bool Boils(Player player)
+		{
+			return(TravelPlanner.Sample(player.transform.position.x, player.transform.position.z).Burning);
 		}
 
 		/// <summary>
@@ -148,7 +159,7 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Finds how far the nearest shore or boat is from a point - any ship loaded, and ground shallow enough to
+		/// Finds how far the nearest shore or boat is from a point - any ship loaded that takes players, and ground shallow enough to
 		/// stand up on by the world's shape, looked for in rings out to how far is needed, ShoreFarthest at most
 		/// </summary>
 		/// <param name="at">The point</param>
@@ -159,7 +170,10 @@ namespace VikingVillages
 			float nearest = float.MaxValue;
 			foreach (Ship ship in VikingBoat.Ships())
 			{
-				nearest = Mathf.Min(nearest, Utils.DistanceXZ(at, ship.transform.position));
+				if (!SailingShip.IsOffLimits(ship))
+				{
+					nearest = Mathf.Min(nearest, Utils.DistanceXZ(at, ship.transform.position));
+				}
 			}
 			float water = ZoneSystem.instance.m_waterLevel;
 			float farthest = Mathf.Min(Mathf.Min(needed, ShoreFarthest), nearest);

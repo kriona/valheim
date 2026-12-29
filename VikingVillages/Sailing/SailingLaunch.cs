@@ -100,8 +100,7 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Starts sending a ship to rescue this game's player, stranded at sea (see SailingStranded) - its Vikings from the
-		/// Ashlands or the Deep North in their waters, and otherwise from the biome given or any from the Mountains on (see
-		/// SailingRules.RescueBiome)
+		/// biome given, or any whose ship takes players aboard (see SailingRules.RescueBiome)
 		/// </summary>
 		/// <param name="player">The player</param>
 		/// <param name="biome">The biome its Vikings come from, by VikingGear's order, or -1 to pick one</param>
@@ -113,7 +112,7 @@ namespace VikingVillages
 			}
 			if (biome < 0)
 			{
-				biome = SailingRules.RescueBiome(VikingGear.IndexOf(player.GetCurrentBiome()), Random.value);
+				biome = SailingRules.RescueBiome(Random.value);
 			}
 			Plugin.Log.LogInfo("Sailing: sending a ship to rescue " + player.GetPlayerName() + " at " + Coords.Of(player.transform.position));
 			TestLog.Count("Events", "Sailing rescues asked for");

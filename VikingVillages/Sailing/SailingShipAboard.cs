@@ -200,7 +200,7 @@ namespace VikingVillages
 			List<Player> now = new List<Player>();
 			foreach (Player player in ship.m_players)
 			{
-				if (player != null && !player.IsDead())
+				if (player != null && !player.IsDead() && !OffLimits)
 				{
 					now.Add(player);
 				}
@@ -546,13 +546,14 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Holds the ship still while a player not on it swims within BoardReach of it, for up to BoardHoldMost seconds
-		/// each, braking to a stop so they can climb aboard - the crew calling them up the first time
+		/// each, braking to a stop so they can climb aboard - the crew calling them up the first time. A drakkar, which
+		/// takes nobody aboard, holds for no one
 		/// </summary>
 		/// <param name="dt">Seconds since the last update</param>
 		/// <returns>True while it holds</returns>
 		private bool HoldForSwimmer(float dt)
 		{
-			if (Celebrating)
+			if (Celebrating || OffLimits)
 			{
 				return(false);
 			}

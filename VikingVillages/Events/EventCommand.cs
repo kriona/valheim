@@ -98,6 +98,16 @@ namespace VikingVillages
 				args.Context.AddString("A Sailing ship" + ((biome >= 0) ? " from " + Traveler.HomeName(biome) : "") + " sails past you as if you stood on a leviathan");
 				return;
 			}
+			if (rescue && biome >= 0 && TravelTime.BoatSurvivesAshlands(biome))
+			{
+				args.Context.AddString("Vikings of " + Traveler.HomeName(biome) + " sail a drakkar, which takes nobody aboard - try the Mountains, Plains or Mistlands");
+				return;
+			}
+			if (rescue && Player.m_localPlayer != null && SailingStranded.Boils(Player.m_localPlayer))
+			{
+				args.Context.AddString("No ship comes to rescue you in the Ashlands' boiling sea");
+				return;
+			}
 			if (rescue)
 			{
 				args.Context.AddString(SailingStranded.Force(biome) ? "A Sailing ship" + ((biome >= 0) ? " from " + Traveler.HomeName(biome) : "") + " comes to rescue you" : "Another Sailing ship is being sent - try again in a moment");

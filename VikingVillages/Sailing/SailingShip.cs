@@ -142,10 +142,11 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Runs the ship on its owner - its crew's torches, Moder's power and shouts, whether the player sees it, and its
-		/// leaving the world
+		/// leaving the world - and on every client, keeps this game's player off a drakkar (see TurnAway)
 		/// </summary>
 		private void Update()
 		{
+			TurnAway();
 			owned = (Valid() && nview.IsOwner());
 			if (!owned || gone || (Game.instance != null && Game.instance.IsShuttingDown()))
 			{

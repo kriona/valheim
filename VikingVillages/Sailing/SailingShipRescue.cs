@@ -105,7 +105,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Turns a Sailing ship this game runs back to rescue a player stranded at sea, so no other is sent - the nearest
-		/// within TurnBackReach of them that has nobody on board and isn't rescuing, stopping or near the edge of the world
+		/// within TurnBackReach of them that has nobody on board and isn't rescuing, stopping or near the edge of the world,
+		/// nor a drakkar, which takes nobody aboard
 		/// </summary>
 		/// <param name="player">The player</param>
 		/// <returns>True when one turned back</returns>
@@ -116,7 +117,7 @@ namespace VikingVillages
 			foreach (VikingBoat boat in VikingBoat.All)
 			{
 				SailingShip sailing = ((boat != null) ? boat.Sailing : null);
-				if (sailing == null || !sailing.Valid() || !sailing.nview.IsOwner() || sailing.gone || sailing.RescueNow != Rescue.None || sailing.ship.m_players.Count > 0 || sailing.Celebrating || sailing.nview.GetZDO().GetVec3(StopKey, Vector3.zero) != Vector3.zero)
+				if (sailing == null || !sailing.Valid() || !sailing.nview.IsOwner() || sailing.gone || sailing.OffLimits || sailing.RescueNow != Rescue.None || sailing.ship.m_players.Count > 0 || sailing.Celebrating || sailing.nview.GetZDO().GetVec3(StopKey, Vector3.zero) != Vector3.zero)
 				{
 					continue;
 				}
