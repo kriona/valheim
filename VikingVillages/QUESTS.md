@@ -175,8 +175,8 @@ A village short of coins for something it has to buy from Haldor - barrel hoops 
 | Raid burial chambers | Black Forest | 57 | 141 - amber, rubies and silver necklaces | 198 |
 | Raid sunken crypts | Swamp | 52 | 98 - amber, pearls and rubies | 150 |
 | Raid frost caves | Mountains | 66 | 81 - rubies and silver necklaces | 147 |
+| Hunt goblins | Plains | 139, with the coins for the totem (see [Fulings](#fulings)) | | 139 |
 | Hunt trolls | Black Forest | 50 | | 50 |
-| Hunt goblins | Plains | 29 | | 29 |
 
 It passes over a quest that goes underground when no Viking has a torch or circlet, and one whose Vikings would all be expected to die. Everything else those quests find comes home too (see [What They Bring Back](#what-they-bring-back)).
 
@@ -233,13 +233,13 @@ Vikings is how many go - the second number from the Plains on - and up to how ma
 | Hunt Barka | Deep North | 3 PC, up to 4 | | Ground of the Deep North, at least 150 m away when it's the village's own | 15 min | 12 h | A fight - see [Fights](#fights) | See [Barka](#barka) |
 | Hunt Bonemaw serpents | Ashlands | 4 PC | | The nearest deep water of the Ashlands sea, sailed out to in the village's boat (see [Sailing From the Village](#sailing-from-the-village)) | 20 min | 16 h | A fight - see [Fights](#fights) | See [Bonemaw serpents](#bonemaw-serpents) |
 | Raid the Deep North's ruins | Deep North | 3 PC, up to 4 | | Whichever they get to soonest of the nearest memorial places, the Hole and the winding tunnels | 20 min | 16 h | A fight - see [Fights](#fights) | See [The Deep North's ruins](#the-deep-norths-ruins) |
-| Kill Eikthyr | Meadows | 2 PC | 2 deer trophies, which they leave on his altar to summon him - hunted for first when the village has fewer | Eikthyr's altar | 5 min, or as long as the fight takes when that's longer | 4 h | A fight - see [Fights](#fights) | See [Eikthyr](#eikthyr) |
-| Kill the Elder | Black Forest | 3 PC | A destroyed piece taking his swamp key, and 3 ancient seeds, which they leave at his altar to summon him - got raiding greydwarf nests first when the village has fewer | The Elder's altar | 5 min, or as long as the fight takes when that's longer | 4 h | A fight - see [Fights](#fights) | See [Boss Drops](#boss-drops) |
-| Kill Bonemass | Swamp | 3 PC, up to 4 | A destroyed piece taking his wishbone, and 10 withered bones, which they leave on his altar - got raiding sunken crypts first when the village has fewer | Bonemass's altar | 10 min, or as long as the fight takes when that's longer | 8 h | A fight - see [Fights](#fights) | See [Boss Drops](#boss-drops) |
-| Kill Moder | Mountains | 3 PC, up to 4 | A destroyed piece taking her tear | Moder's altar, carrying up the dragon eggs from the drakes' nests around it | 15 min, or as long as the fight takes when that's longer | 12 h | A fight - see [Fights](#fights) | See [Boss Drops](#boss-drops) |
-| Kill Yagluth | Plains | 4 PC, up to 5 | A destroyed piece taking his torn spirit, like a wisp fountain, and 3 fuling totems, which they leave on his altar - got hunting fulings first when the village has fewer | Yagluth's altar | 10 min, or as long as the fight takes when that's longer | 8 h | A fight - see [Fights](#fights) | See [Boss Drops](#boss-drops) |
-| Kill the Queen | Mistlands | 4 PC, up to 5 | A destroyed piece taking her majestic carapace, a sealbreaker, which opens her door and comes home again - crafted at the galdr table from 9 sealbreaker fragments when the village has none - and a torch or circlet | The sealed door below an infested mine | 20 min, or as long as the fight takes when that's longer | 16 h | A fight - see [Fights](#fights) | See [Boss Drops](#boss-drops) |
-| Kill Fader | Ashlands | 4 PC, up to 5 | A destroyed piece taking his kindled ribs, like an Eternal Pyre, and 3 bells, which they leave on his altar - crafted at the black forge from 3 bell fragments each when the village has fewer | Fader's altar | 15 min, or as long as the fight takes when that's longer | 12 h | A fight - see [Fights](#fights) | See [Boss Drops](#boss-drops) |
+| Kill Eikthyr | Meadows | 2 PC | | Eikthyr's altar | 5 min, or as long as the fight takes when that's longer | 4 h | A fight - see [Fights](#fights) | See [Eikthyr](#eikthyr) |
+| Kill the Elder | Black Forest | 3 PC | A destroyed piece taking his swamp key | The Elder's altar | 5 min, or as long as the fight takes when that's longer | 4 h | A fight - see [Fights](#fights) | See [Boss Drops](#boss-drops) |
+| Kill Bonemass | Swamp | 3 PC, up to 4 | A destroyed piece taking his wishbone | Bonemass's altar | 10 min, or as long as the fight takes when that's longer | 8 h | A fight - see [Fights](#fights) | See [Boss Drops](#boss-drops) |
+| Kill Moder | Mountains | 3 PC, up to 4 | A destroyed piece taking her tear | Moder's altar | 15 min, or as long as the fight takes when that's longer | 12 h | A fight - see [Fights](#fights) | See [Boss Drops](#boss-drops) |
+| Kill Yagluth | Plains | 4 PC, up to 5 | A destroyed piece taking his torn spirit, like a wisp fountain | Yagluth's altar | 10 min, or as long as the fight takes when that's longer | 8 h | A fight - see [Fights](#fights) | See [Boss Drops](#boss-drops) |
+| Kill the Queen | Mistlands | 4 PC, up to 5 | A destroyed piece taking her majestic carapace, and a torch or circlet | The sealed door below an infested mine | 20 min, or as long as the fight takes when that's longer | 16 h | A fight - see [Fights](#fights) | See [Boss Drops](#boss-drops) |
+| Kill Fader | Ashlands | 4 PC, up to 5 | A destroyed piece taking his kindled ribs, like an Eternal Pyre | Fader's altar | 15 min, or as long as the fight takes when that's longer | 12 h | A fight - see [Fights](#fights) | See [Boss Drops](#boss-drops) |
 | Gather tar | Plains | 3 PC, up to 4 | | The nearest tar pits | 10 min | 8 h | A fight - see [Fights](#fights) | See [Tar Pits](#tar-pits) |
 | Find bees | Meadows | 1 - NPC first, then PC | Fewer than 6 beehives in the village | Ground of the Meadows | 10 min | 8 h | 15% | See [Bees](#bees) |
 | Sell treasure | Meadows | 2 - 1 PC and 1 NPC, or 2 PC when the village has no NPC to spare, and never 2 NPC | | Whichever trader they get to soonest of those the village can sell to - Hildir from the Meadows on, Haldor from the Black Forest on and the Bog Witch from the Swamp on | 2 min | 1 h 36 min | 5% | See [Traders](#traders) |
@@ -468,7 +468,6 @@ Iron scrap from the muddy scrap piles, as much as they can carry - about 24 each
 - Rubies - 2.6
 - Amber pearls - 2.6
 - Draugr trophy - 0.9
-- Withered bones - 0.7
 - Blob trophy - 0.3
 - Draugr elite trophy - 0.2
 - Bronze protection idol - 0.2
@@ -564,41 +563,50 @@ What 4 greydwarfs, a greydwarf shaman and half a greydwarf brute for each of the
 - Pukeberries - 3
 - Dandelions - 1
 - Greydwarf trophy - 0.4
-- Ancient seeds - 0.3
 - Greydwarf shaman trophy - 0.2
 - Greydwarf brute trophy - 0.1
 
 ### Fulings
 
-What 2 fulings, 1 fuling archer and a third of a fuling berserker for each of them drop, at least 2, 1 and 1, the wild barley growing in the village, picked once, however many go, raising the Farming skill of whoever picks it, and the fuling totem on the village's totem pole, which Yagluth is summoned with (see [Boss Drops](#boss-drops)). The numbers are for 3 Vikings, with 6 fulings, 3 archers and 1 berserker - 5 Vikings take on 10, 5 and 2, and bring home about 1.7 times as much of all but the barley and the totem.
+What 2 fulings, 1 fuling archer and a third of a fuling berserker for each of them drop, at least 2, 1 and 1, the wild barley growing in the village, picked once, however many go, raising the Farming skill of whoever picks it, and 100 coins for each fuling totem they'd find, there and on the village's totem pole - what a Plains trader pays for one. They leave the totems themselves for you (see [Boss Drops](#boss-drops)). The numbers are for 3 Vikings, with 6 fulings, 3 archers and 1 berserker - 5 Vikings take on 10, 5 and 2, and bring home about 1.7 times as much of all but the barley and the coins for the totem.
 
-- Coins - 29
+- Coins - 139, 110 of them for totems
 - Black metal scrap - 18
 - Barley - 2
 - Fuling trophy - 0.9
-- Fuling totem - 1.1
 - Fuling berserker trophy - 1 in 20
 
 ### Eikthyr
 
-What Eikthyr drops, but never his trophy - no boss's trophy ever comes home from a quest, and it never counts as you having killed him. The first of them takes 2 deer trophies from the village's chests and leaves them on his altar to summon him, as you would. A village with fewer goes hunting deer for their trophies first, as the next step toward what it wanted the hard antlers for - each deer drops one half the time, so one hunt nearly always brings back enough.
+What Eikthyr drops, but never his trophy - no boss's trophy ever comes home from a quest, and it never counts as you having killed him. The antlers go into the village's hidden store, where only the Vikings can use them (see [Boss Drops](#boss-drops)).
 
 - Hard antlers - 3
 
+The first of them takes 2 deer trophies from the village's chests and leaves them on his altar to summon him, as you would. A village with fewer goes hunting deer for their trophies first. Each deer drops one half the time, so one hunt nearly always brings back enough.
+
 ### Boss Drops
 
-A village goes to kill the other bosses only when a destroyed piece of its own takes the boss's drop to build back and its hidden store holds too little of it - an Eternal Pyre in the Deep North takes Fader's kindled ribs, and a wisp fountain in the Mistlands Yagluth's torn spirit. A boss's drop never comes home as an item: it goes into the village's hidden store, a count kept on the village that only building takes from, and a piece of the village's own that takes one puts it back in the store when it breaks, rather than dropping it (see [Repairing and Rebuilding](LOGIC.md#repairing-and-rebuilding) in LOGIC.md) - so a village whose pyre is destroyed builds it back from the ribs it dropped, and only goes after Fader for a piece the store has nothing for. As with Eikthyr, no boss's trophy comes home, and it never counts as you having killed them. Each boss is summoned the way you summon them, and a village short of what it takes gets that first, as the next step toward the drop:
+A village goes to kill the other bosses only when a destroyed piece of its own takes the boss's drop to build back and its hidden store holds too little of it - an Eternal Pyre in the Deep North takes Fader's kindled ribs, and a wisp fountain in the Mistlands Yagluth's torn spirit. A boss's drop never comes home as an item: it goes into the village's hidden store, a count kept on the village that you can't open and only the Vikings' building and crafting takes from, and a piece of the village's own that takes one puts it back in the store when it breaks, rather than dropping it (see [Repairing and Rebuilding](LOGIC.md#repairing-and-rebuilding) in LOGIC.md) - so a village whose pyre is destroyed builds it back from the ribs it dropped, and only goes after Fader for a piece the store has nothing for. As with Eikthyr, no boss's trophy comes home, and it never counts as you having killed them.
 
-| Boss | Drop | Summoned with | Got by |
-| --- | --- | --- | --- |
-| The Elder | Swamp key | 3 ancient seeds, left at his altar | Raiding greydwarf nests (see [Greydwarf Nests](#greydwarf-nests)) |
-| Bonemass | Wishbone | 10 withered bones, left on his altar | Raiding sunken crypts (see [Sunken Crypts](#sunken-crypts)) |
-| Moder | Dragon tear | 3 dragon eggs, carried up to her altar from the drakes' nests around it on the way | The quest itself |
-| Yagluth | Torn spirit | 3 fuling totems, left on his altar | Hunting fulings (see [Fulings](#fulings)) |
-| The Queen | Majestic carapace | A sealbreaker, which opens the sealed door to her and comes home again | Crafted at the galdr table from 9 sealbreaker fragments |
-| Fader | Kindled ribs | 3 bells, left on his altar | Crafted at the black forge, each from 3 bell fragments |
+Vikings need nothing to summon a boss but Eikthyr, in villages and cities alike. Each kill brings home what the boss drops, into the village's store:
 
-Each brings home what the boss drops, into the village's store - 1 swamp key, 1 wishbone, 10 dragon tears, 3 torn spirits, 5 majestic carapaces or 5 kindled ribs - so one kill of Fader keeps a village in ribs for 5 pyres. No village piece takes the swamp key, wishbone, dragon tear or majestic carapace yet, so a village goes after the Elder, Bonemass, Moder and the Queen only once one does.
+| Boss | Drop |
+| --- | --- |
+| Eikthyr | 3 hard antlers |
+| The Elder | 1 swamp key |
+| Bonemass | 1 wishbone |
+| Moder | 10 dragon tears |
+| Yagluth | 3 torn spirits |
+| The Queen | 5 majestic carapaces |
+| Fader | 5 kindled ribs |
+
+An antler pickaxe takes a hard antler, so a village goes after Eikthyr when it needs a pickaxe and its store has no antler left. One kill of Fader keeps a village in ribs for 5 pyres. No village piece takes the swamp key, wishbone, dragon tear or majestic carapace yet, so a village goes after the Elder, Bonemass, Moder and the Queen only once one does.
+
+Vikings leave what summons the other bosses for you to find. They never make it, bring it home from a quest or sell it - withered bones, dragon eggs, fuling totems, sealbreakers, bells and the fragments of both. For each fuling totem a hunt would find, they get 100 coins instead (see [Fulings](#fulings)).
+
+They gather ancient seeds only for Heart of the Forest, which takes 5. [Breaking greydwarf nests](#greydwarf-nests) brings home as many as one trinket still needs, and they go into the hidden store. Any in the village's chests count too.
+
+They still pick up any of these items they find lying on the ground, and put them in their chests like other loot.
 
 ### Bees
 
@@ -654,7 +662,7 @@ The Merchant and an Adventurer go to the Bog Witch's camp in the Swamp for the P
 
 ### Selling a City's Excess
 
-- A [city](CITIES.md#merchant) keeps as much wood as its wood chests hold, 2,200, and half a chest - 12 stacks - of its stone, feathers and resin, and sells the rest. While a wandering trader is in town, the Merchant sells it to them, along with the city's spare treasure, idols, surtling cores, fuling totems, trophies, fine wood, core wood and food (see [Trade With the Trader](JOBS.md#trade-with-the-trader) in JOBS.md). Otherwise the Merchant and an Adventurer take it on a quest, once a day at most, until the Shop's three coin chests are full (71,928 coins)
+- A [city](CITIES.md#merchant) keeps as much wood as its wood chests hold, 2,200, and half a chest - 12 stacks - of its stone, feathers and resin, and sells the rest. While a wandering trader is in town, the Merchant sells it to them, along with the city's spare treasure, idols, surtling cores, trophies, fine wood, core wood and food (see [Trade With the Trader](JOBS.md#trade-with-the-trader) in JOBS.md). Otherwise the Merchant and an Adventurer take it on a quest, once a day at most, until the Shop's three coin chests are full (71,928 coins)
 - They go through one of the portal hub's portals, picked at random, to the village on its other side, and come home out of it - a very short trip: about a minute selling, plus the short walk from the portal on the far side to the village and back. With the portals off or none of them joined, they walk there, or to a village made up 5 minutes away each way. The village they go to gives nothing up, and its name is what they say there
 - Each takes along as much of the excess as they can carry, leaving 50 weight free for what they pack, in the order wood, stone, feathers, resin, and comes home with a coin for each, the price trading for food gives them (see [Trading for Food](#trading-for-food))
 - A Plains city also keeps up to 400 tar, which it gathers near the last of [its order](#a-citys-order), for as much as it's short of 400 (see [Tar Pits](#tar-pits)). It sells the tar past 200 to a wandering trader in town and to players in its Merchant's shop (see [The City's Merchant](TRADER.md#the-citys-merchant) in TRADER.md), but never takes it on a Sell excess quest
@@ -662,7 +670,7 @@ The Merchant and an Adventurer go to the Bog Witch's camp in the Swamp for the P
 
 ### Greydwarf Nests
 
-What 2 greydwarf nests, 3 greydwarfs, a greydwarf shaman and half a greydwarf brute for each of them drop, at least 1 brute - every creature fought (see [Fights](#fights)), and each nest broken for the ancient seed it drops, which Heart of the Forest takes 5 of. The numbers are for 2 Vikings, with 4 nests, 6 greydwarfs, 2 shamans and a brute.
+What 2 greydwarf nests, 3 greydwarfs, a greydwarf shaman and half a greydwarf brute for each of them drop, at least 1 brute - every creature fought (see [Fights](#fights)). A village goes for the 5 ancient seeds and the shaman trophy Heart of the Forest takes. Each nest drops a seed. They bring home only as many as one trinket still needs, into the village's hidden store where you can't take them (see [Boss Drops](#boss-drops)). The numbers are for 2 Vikings, with 4 nests, 6 greydwarfs, 2 shamans and a brute.
 
 - Ancient seeds - 4
 - Greydwarf shaman trophy - 0.2

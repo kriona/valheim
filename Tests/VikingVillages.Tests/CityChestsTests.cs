@@ -523,9 +523,9 @@ namespace VikingVillages.Tests
 			CityChests.Kept[] materials = CityChests.RoleFrom("Storage_Hall:7");
 			CityChests.Kept tar = CityChests.KeptBy(materials, Item("Tar", CityChests.Group.None, 100));
 			Assert.NotNull(tar);
-			Assert.Equal(400, CityChests.Limit(materials, tar, 24, 100));
+			Assert.Equal(400, CityChests.Limit(materials, tar, 32, 100));
 			CityChests.Kept obsidian = CityChests.KeptBy(materials, Item("Obsidian"));
-			Assert.Equal(50, CityChests.Limit(materials, obsidian, 24, 50));
+			Assert.Equal(100, CityChests.Limit(materials, obsidian, 32, 50));
 		}
 	}
 }

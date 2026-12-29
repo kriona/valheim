@@ -286,8 +286,7 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Adds the boss drops in a village's hidden store to what it has, for building, the only thing they're used for
-		/// (see BossStore)
+		/// Adds the boss drops in a village's hidden store to what it has, for building and crafting (see BossStore)
 		/// </summary>
 		/// <param name="holdings">What the village has, added to</param>
 		/// <param name="village">The village</param>
@@ -1028,10 +1027,10 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Works out what a village has to work with - the items in its chests, carried by its vikings and lying in the
-		/// village, the ore in its smelters as the bars it will be, its stations at their levels, as stations and as one
-		/// of each StationNeed they meet, with its Eternal Pyre or wisp fountain as a station of level 1, its biome, its
-		/// beehives, its coins counting what its treasure sells for and, but for a city, the flint or stone there's none
-		/// left of around it
+		/// village, the boss drops in its hidden store (see BossStore), the ore in its smelters as the bars it will be, its
+		/// stations at their levels, as stations and as one of each StationNeed they meet, with its Eternal Pyre or wisp
+		/// fountain as a station of level 1, its biome, its beehives, its coins counting what its treasure sells for and,
+		/// but for a city, the flint or stone there's none left of around it
 		/// </summary>
 		/// <param name="village">The village</param>
 		/// <returns>What it has, a copy of its own to change</returns>
@@ -1053,16 +1052,13 @@ namespace VikingVillages
 		/// <summary>
 		/// Works out what a village has to build back its missing pieces with - what it has (see HoldingsOf) but for what
 		/// lies on the ground, the way a viking building one back takes only what it carries and what's in the chests (see
-		/// HasBuildNeeds), so something lying where no one can get to it is made again rather than waited on, with the
-		/// boss drops in its hidden store (see AddBossStore)
+		/// HasBuildNeeds), so something lying where no one can get to it is made again rather than waited on
 		/// </summary>
 		/// <param name="village">The village</param>
 		/// <returns>What it has, of its own to change</returns>
 		private static VillageHoldings RebuildHoldings(Village village)
 		{
-			VillageHoldings holdings = ListHoldings(village, false);
-			AddBossStore(holdings, village);
-			return(holdings);
+			return(ListHoldings(village, false));
 		}
 
 		/// <summary>
@@ -1081,6 +1077,7 @@ namespace VikingVillages
 		private static VillageHoldings ListHoldings(Village village, bool groundDrops)
 		{
 			VillageHoldings holdings = new VillageHoldings();
+			AddBossStore(holdings, village);
 			foreach (Container chest in VillageChests(village))
 			{
 				foreach (ItemDrop.ItemData item in chest.GetInventory().GetAllItems())

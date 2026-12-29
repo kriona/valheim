@@ -303,7 +303,7 @@ What each one has to have for the mod to place it:
 - **Cookhouse:** a mortar and pestle, since the feast's Yggdrasil porridge needs a level 5 cauldron, and 2 iron cooking stations. The Plains city's Cookhouse has the mortar and pestle. It also needs a chest marked `Chest: Raw Fish` for the [Fishers](#the-fisher)
 - **Storage Hall:** a chest marked `Chest: Tools`, which starts with the 2 spare fishing rods and 2 stacks of bait, 12 days' worth (the bait is suggested)
 - **Smithy:** a black forge with its Mistlands upgrades beside the forge and workbench. The Mistlands' weapons, shields, armor and most of its arrows and bolts are made there
-- **A galdr table and an eitr refinery** (suggested): the table makes the mages' staffs and armor and the Queen's sealbreaker, and the refinery makes the eitr that carapace and mage gear take. The refinery stands outside, away from walls and walkways, since its sparks do damage
+- **A galdr table and an eitr refinery** (suggested): the table makes the mages' staffs and armor, and the refinery makes the eitr that carapace and mage gear take. The refinery stands outside, away from walls and walkways, since its sparks do damage
 - **Barracks or Tavern:** 3 spots for feasts
 
 ### Bridges
@@ -593,7 +593,7 @@ Buy what takes little and can't be found nearby, and leave meat to the Hunters.
 
 ### Sell
 
-Decided: the Merchants sell the spare carapace, royal jelly, mandibles and trophies that mine raids and hunts bring home, to a Mistlands trader in town. Still to build: a city only sells its treasure, idols, fuling totems, surtling cores, and spare wood, stone, feathers, resin, tar and linen thread now.
+Decided: the Merchants sell the spare carapace, royal jelly, mandibles and trophies that mine raids and hunts bring home, to a Mistlands trader in town. Still to build: a city only sells its treasure, idols, surtling cores, and spare wood, stone, feathers, resin, tar and linen thread now.
 
 | Spare find | Comes in | Keep (decided) | Price each | Coins a day |
 | --- | --- | --- | --- | --- |
@@ -612,6 +612,7 @@ These are on top of what the city's goal has set aside.
 - **How much carapace sells:** nearly all of it. A [Mistlands trader](#visitors-by-ship) comes about every 3 days and buys at most 4 stacks, 200, in a visit, and about 190 come in between visits
 - **Its chest:** carapace needs one in the Smithy, for the 150 it keeps and what comes in between visits, which can be further apart. A chest holds 1,200
 - **In all:** about 640 coins a day with the coins from the mines, once the gear is done. The supplies cost 189, sap included
+- **Never sold** (decided): [what summons a boss](QUESTS.md#boss-drops), which a city doesn't keep. A mine raid finds a black core in place of each sealbreaker fragment (built)
 - **Not sold:** no trader buys black cores or blood clots, and the city eats the seeker meat
 
 ### Cooking

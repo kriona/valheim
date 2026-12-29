@@ -7,12 +7,12 @@ namespace VikingVillages
 	/// <summary>
 	/// A village's hidden store of boss drops - counts noted on its ZDO, never items in the world, so no player can take
 	/// them from its chests or break its pieces for them. A boss quest puts the drop it brings home here, a village piece
-	/// that takes a boss drop puts it back here when it's destroyed (see PieceDropPatches), and only building takes from
-	/// it (see PieceCosts.BossDropsOf)
+	/// that takes a boss drop puts it back here when it's destroyed (see PieceDropPatches), and only building (see
+	/// PieceCosts.BossDropsOf) and crafting (see VillageLife.UseCraft) take from it. It also keeps the ancient seeds of
+	/// the greydwarf nests the vikings break (see SeedRoom)
 	/// </summary>
 	/// <remarks>
-	/// Only the client that owns the village's ZDO changes the counts - another asks it to (see Add). Eikthyr's antlers
-	/// aren't kept here, as they're an item the vikings make a pickaxe of
+	/// Only the client that owns the village's ZDO changes the counts - another asks it to (see Add)
 	/// </remarks>
 	internal static class BossStore
 	{
@@ -22,10 +22,18 @@ namespace VikingVillages
 		public static readonly int StoreKey = "kriona.VikingVillages.bossStore".GetStableHashCode();
 
 		/// <summary>
-		/// The boss drops kept in the store, each the drop of a boss there's a quest to kill - the Elder's swamp key,
-		/// Bonemass's wishbone, Moder's tear, Yagluth's torn spirit, the Queen's majestic carapace and Fader's kindled ribs
+		/// The boss drops kept in the store, each the drop of a boss there's a quest to kill - Eikthyr's hard antlers, the
+		/// Elder's swamp key, Bonemass's wishbone, Moder's tear, Yagluth's torn spirit, the Queen's majestic carapace and
+		/// Fader's kindled ribs
 		/// </summary>
-		internal static readonly string[] Drops = { "CryptKey", "Wishbone", "DragonTear", "YagluthDrop", "QueenDrop", "FaderDrop" };
+		internal static readonly string[] Drops = { "HardAntler", "CryptKey", "Wishbone", "DragonTear", "YagluthDrop", "QueenDrop", "FaderDrop" };
+
+		/// <summary>
+		/// The ancient seed's prefab name, kept in the store like a boss drop, since players summon the Elder with it, and
+		/// the trinket the vikings craft with it, Heart of the Forest
+		/// </summary>
+		internal const string Seed = "AncientSeed";
+		internal const string SeedTrinket = "TrinketBronzeHealth";
 
 		/// <summary>
 		/// The routed RPC that has the client owning a village's ZDO change its store, with the ZDO, the drop and by how
@@ -42,13 +50,42 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Checks whether an item is a boss drop kept in the store rather than as an item
+		/// Checks whether an item is a boss drop, or an ancient seed, kept in the store rather than as an item
 		/// </summary>
 		/// <param name="item">The item's prefab name, or null</param>
 		/// <returns>True when it is</returns>
 		internal static bool IsBossDrop(string item)
 		{
-			return(item != null && System.Array.IndexOf(Drops, item) >= 0);
+			return(item != null && (item == Seed || System.Array.IndexOf(Drops, item) >= 0));
+		}
+
+		/// <summary>
+		/// Works out how many ancient seeds a quest brings home for the store - from greydwarf nests, what one Heart of the
+		/// Forest takes past what the village has, and from any other quest none
+		/// </summary>
+		/// <param name="kind">The quest</param>
+		/// <param name="book">Every way to get each item, with the trinket's recipe</param>
+		/// <param name="has">How many the village has, in its store and its chests</param>
+		/// <returns>The most it brings home</returns>
+		internal static int SeedRoom(QuestKind kind, ResourceBook book, int has)
+		{
+			if (kind != QuestKind.RaidGreydwarfNests || book == null)
+			{
+				return(0);
+			}
+			int takes = 0;
+			foreach (ResourceSource source in book.SourcesOf(SeedTrinket))
+			{
+				if (source.Kind != SourceKind.Craft)
+				{
+					continue;
+				}
+				foreach (KeyValuePair<string, int> ingredient in source.Ingredients)
+				{
+					takes = System.Math.Max(takes, ((ingredient.Key == Seed) ? ingredient.Value : 0));
+				}
+			}
+			return(System.Math.Max(0, takes - has));
 		}
 
 		/// <summary>
@@ -98,7 +135,8 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Takes boss drops out of a village's store when it keeps enough of them, for building a piece that takes them
+		/// Takes boss drops out of a village's store when it keeps enough of them, for building or crafting something
+		/// that takes them
 		/// </summary>
 		/// <param name="village">The village</param>
 		/// <param name="item">The drop's prefab name</param>

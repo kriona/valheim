@@ -183,7 +183,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Lists what the chests hold past what the village keeps of it, in whole sets, for the viking to fetch and sell -
-		/// as much as it can carry, and food only while the chests stay well stocked with it (see SpareFood)
+		/// as much as it can carry, never what summons a boss (see BossItems), and food only while the chests stay well
+		/// stocked with it (see SpareFood)
 		/// </summary>
 		/// <param name="chests">The village's chests the viking may use</param>
 		/// <param name="wares">What the merchant trades, by prefab</param>
@@ -196,7 +197,7 @@ namespace VikingVillages
 			foreach (KeyValuePair<string, int> pair in HeldWares(chests, wares))
 			{
 				TraderTrade.Ware ware = wares[pair.Key];
-				if (KeepsAlways(ware))
+				if (KeepsAlways(ware) || BossItems.Has(pair.Key))
 				{
 					continue;
 				}
@@ -569,7 +570,8 @@ namespace VikingVillages
 		/// <summary>
 		/// Works out what the trinkets a village's PC vikings without one prefer take, past what the village has - each
 		/// recipe's items, and for one it smelts or crafts, like refined eitr, what that takes in turn, so the merchant can
-		/// sell whichever of them it has
+		/// sell whichever of them it has. A trinket short of what the village never gets more of is left out (see
+		/// BossItems.NeverGathered)
 		/// </summary>
 		/// <param name="village">The village</param>
 		/// <returns>How many of each item, by prefab, the trinkets take that the village doesn't have</returns>
@@ -581,6 +583,7 @@ namespace VikingVillages
 			{
 				return(needs);
 			}
+			VillageHoldings holdings = HoldingsOf(village);
 			foreach (Character character in village.Vikings())
 			{
 				VikingCore core = ((character != null) ? character.GetComponent<VikingCore>() : null);
@@ -590,7 +593,7 @@ namespace VikingVillages
 				}
 				string preferred = core.PreferredTrinket();
 				GoalCandidate trinket = ((preferred != null) ? GoalNeeds(preferred, 1) : null);
-				if (trinket == null)
+				if (trinket == null || trinket.Needs.Exists((KeyValuePair<string, int> need) => BossItems.NeverGathered(need.Key) && holdings.Count(need.Key) < need.Value))
 				{
 					continue;
 				}
@@ -618,7 +621,6 @@ namespace VikingVillages
 					}
 				}
 			}
-			VillageHoldings holdings = HoldingsOf(village);
 			Dictionary<string, int> lacking = new Dictionary<string, int>();
 			foreach (KeyValuePair<string, int> need in needs)
 			{

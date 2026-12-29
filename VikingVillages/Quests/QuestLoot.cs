@@ -216,8 +216,8 @@ namespace VikingVillages
 		private const string WildBarley = "Pickable_Barley_Wild";
 
 		/// <summary>
-		/// The totem pole standing in fuling villages, which a hunt there picks the fuling totem from that Yagluth is
-		/// summoned with
+		/// The totem pole standing in fuling villages, which a hunt there gets coins for the fuling totem of (see
+		/// BossItems.SellTotems)
 		/// </summary>
 		private const string TotemPole = "goblin_totempole";
 

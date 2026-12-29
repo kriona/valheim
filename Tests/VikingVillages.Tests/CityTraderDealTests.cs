@@ -30,14 +30,13 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
-		/// Checks that idols and fuling totems are all sold, and surtling cores past the 5 the city keeps, in whole sets
+		/// Checks that idols are all sold, and surtling cores past the 5 the city keeps, in whole sets
 		/// </summary>
 		[Fact]
-		public void SellsIdolsCoresAndTotems()
+		public void SellsIdolsAndCores()
 		{
 			Assert.Equal(3, CityTraderDeal.LootSale("Upgrader0Armor", 3, 1));
 			Assert.Equal(1, CityTraderDeal.LootSale("Upgrader4Weapon", 1, 1));
-			Assert.Equal(4, CityTraderDeal.LootSale("GoblinTotem", 4, 1));
 			Assert.Equal(0, CityTraderDeal.LootSale("SurtlingCore", 3, 5));
 			Assert.Equal(0, CityTraderDeal.LootSale("SurtlingCore", 9, 5));
 			Assert.Equal(10, CityTraderDeal.LootSale("SurtlingCore", 17, 5));
@@ -50,11 +49,12 @@ namespace VikingVillages.Tests
 		[Fact]
 		public void KnowsTheLootItSells()
 		{
-			foreach (string prefab in new[] { "Upgrader0Armor", "Upgrader4Weapon", "SurtlingCore", "GoblinTotem" })
+			foreach (string prefab in new[] { "Upgrader0Armor", "Upgrader4Weapon", "SurtlingCore" })
 			{
 				Assert.True(CityTraderDeal.LootStock(prefab));
 				Assert.Contains(TraderStock.CityLinesFor(TraderStock.Plains, false), (TraderStock.Line line) => line.Prefab == prefab);
 			}
+			Assert.False(CityTraderDeal.LootStock("GoblinTotem"));
 			Assert.False(CityTraderDeal.LootStock("Ruby"));
 			Assert.False(CityTraderDeal.LootStock("Wood"));
 			Assert.False(CityTraderDeal.LootStock("TrophyGoblin"));
@@ -71,7 +71,6 @@ namespace VikingVillages.Tests
 			Assert.Equal(4, CityTraderDeal.TrophySale("TrophyLox", 5, 1, 1));
 			Assert.Equal(0, CityTraderDeal.TrophySale("TrophyLox", 1, 1, 1));
 			Assert.Equal(3, CityTraderDeal.TrophySale("TrophyDeer", 5, 0, 1));
-			Assert.Equal(0, CityTraderDeal.TrophySale("TrophyDeer", 5, 8, 1));
 			Assert.Equal(2, CityTraderDeal.TrophySale("TrophyDeer", 10, 8, 1));
 		}
 

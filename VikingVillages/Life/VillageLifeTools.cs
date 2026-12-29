@@ -106,15 +106,20 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Works out how many more of an item a village keeps - all the wood and food it's brought, and of anything else,
-		/// as much as fills the stacks of it the village keeps (see KeptStacks), less what its chests hold already, the
-		/// rest of which its vikings would carry out and drop
+		/// Works out how many more of an item a village wants from a quest - all the wood and food it's brought, and of
+		/// anything else, as much as fills the stacks of it the village keeps (see KeptStacks), less what its chests hold
+		/// already, the rest of which its vikings would carry out and drop. It wants none of what summons a boss (see
+		/// BossItems)
 		/// </summary>
 		/// <param name="village">The village</param>
 		/// <param name="prefabName">The item's prefab name</param>
 		/// <returns>How many more, or int.MaxValue for wood, food or an item that isn't known</returns>
 		internal static int KeepRoom(Village village, string prefabName)
 		{
+			if (BossItems.Has(prefabName))
+			{
+				return(0);
+			}
 			ItemDrop.ItemData item = ItemOf(prefabName);
 			if (item == null || KindOf(item) != StoreKind.Other)
 			{
@@ -304,7 +309,7 @@ namespace VikingVillages
 			{
 				return(false);
 			}
-			return(plan.Others.TrueForAll((KeyValuePair<string, int> other) => HasSpare(other.Key, other.Value, chests, prefab, 1, gear, counted)));
+			return(plan.Others.TrueForAll((KeyValuePair<string, int> other) => HasSpare(other.Key, other.Value, chests, prefab, 1, gear, counted)) && plan.BossDrops.TrueForAll((KeyValuePair<string, int> drop) => HasStored(drop.Key, drop.Value, prefab, 1)));
 		}
 
 		/// <summary>

@@ -160,8 +160,8 @@ namespace VikingVillages
 			{ QuestKind.KillBonemass, new[] { new[] { "Bonemass tomorrow, {name}. Bring a mace.", "And something for the stink, if we had it." } } },
 			{ QuestKind.KillModer, new[] { new[] { "Moder tomorrow, {name}. Bring your bow.", "I'll bring every arrow we have." } } },
 			{ QuestKind.KillYagluth, new[] { new[] { "Yagluth tomorrow, {name}. Keep moving when he calls the fire down.", "I'll be faster than you, at least." } } },
-			{ QuestKind.KillQueen, new[] { new[] { "The Queen tomorrow, {name}. The sealbreaker's in my pack.", "Then don't lose it in the dark." } } },
-			{ QuestKind.KillFader, new[] { new[] { "Fader tomorrow, {name}. Three bells for his altar.", "Then ring them loud." } } },
+			{ QuestKind.KillQueen, new[] { new[] { "The Queen tomorrow, {name}. Bring a torch.", "Two. You always drop yours." } } },
+			{ QuestKind.KillFader, new[] { new[] { "Fader tomorrow, {name}. Stay out of his fire.", "I'll stay behind you, then." } } },
 			{ QuestKind.GatherTar, new[] { new[] { "Tar pits tomorrow, {name}. Wear something you don't mind ruining.", "Everything I own is ruined already." } } },
 			{ QuestKind.None, new[] { new[] { "Ready for the morning, {name}?", "As ready as I'll ever be." }, new[] { "Have you packed for the morning, {name}?", "Food, a torch and a sharp edge.", "That'll do." } } }
 		};
@@ -195,7 +195,7 @@ namespace VikingVillages
 			{ QuestKind.RaidFrostCaves, new[] { new[] { "Up to the frost caves in the morning, {name}?", "Past the snow line, at first light." } } },
 			{ QuestKind.HuntGreylings, new[] { new[] { "Off after greylings in the morning, {name}?", "The torches are thirsty for resin." } } },
 			{ QuestKind.HuntGreydwarfs, new[] { new[] { "Into the forest after greydwarfs tomorrow, {name}?", "Their resin keeps our torches burning." } } },
-			{ QuestKind.RaidGreydwarfNests, new[] { new[] { "Breaking nests in the morning, {name}?", "Their ancient seeds are what we're after." } } },
+			{ QuestKind.RaidGreydwarfNests, new[] { new[] { "Breaking nests in the morning, {name}?", "Before there are any more greydwarfs about." } } },
 			{ QuestKind.HuntFenrings, new[] { new[] { "Fenrings, {name}? Up the mountain at night?", "Their trophy won't come any other way." } } },
 			{ QuestKind.HuntGolems, new[] { new[] { "A stone golem, {name}? You're sure?", "Its trophy is for a trinket. And its crystals for luck." } } },
 			{ QuestKind.HuntSeekers, new[] { new[] { "Into the mist after seekers in the morning, {name}?", "Their mandibles are wanted at the forge." } } },
@@ -218,11 +218,11 @@ namespace VikingVillages
 			{ QuestKind.HuntSerpents, new[] { new[] { "Sailing after a bonemaw in the morning, {name}?", "We need its teeth." } } },
 			{ QuestKind.RaidDeepNorthRuins, new[] { new[] { "Off to the ruins in the morning, {name}?", "The old ones buried their molds there." } } },
 			{ QuestKind.BlastGold, new[] { new[] { "Off to blast the gammeltrolls in the morning, {name}?", "No pick will break them, so the embers will have to." } } },
-			{ QuestKind.KillElder, new[] { new[] { "The Elder in the morning, {name}?", "We've the seeds to wake him. The rest is up to our axes." } } },
-			{ QuestKind.KillBonemass, new[] { new[] { "Bonemass in the morning, {name}?", "We've ten withered bones for his altar. That's the easy part." } } },
-			{ QuestKind.KillModer, new[] { new[] { "Moder in the morning, {name}?", "We'll carry the drakes' eggs up to her altar ourselves." } } },
+			{ QuestKind.KillElder, new[] { new[] { "The Elder in the morning, {name}?", "At first light. I've already sharpened my axe." } } },
+			{ QuestKind.KillBonemass, new[] { new[] { "Bonemass in the morning, {name}?", "If the smell doesn't turn us back first." } } },
+			{ QuestKind.KillModer, new[] { new[] { "Moder in the morning, {name}?", "We'll climb until we hear her wings." } } },
 			{ QuestKind.KillYagluth, new[] { new[] { "Yagluth in the morning, {name}?", "We need what he leaves behind for the wisps' fountain." } } },
-			{ QuestKind.KillQueen, new[] { new[] { "The Queen in the morning, {name}?", "Behind the sealed door. We've the key at last." } } },
+			{ QuestKind.KillQueen, new[] { new[] { "The Queen in the morning, {name}?", "Down below the mines. Save me some supper." } } },
 			{ QuestKind.KillFader, new[] { new[] { "Fader in the morning, {name}?", "We need his kindled ribs for the pyre." } } },
 			{ QuestKind.GatherTar, new[] { new[] { "Off to the tar pits in the morning, {name}?", "The dock's poles won't build themselves." } } },
 			{ QuestKind.None, new[] { new[] { "Off at first light, {name}?", "At first light." }, new[] { "Come back to us, {name}.", "I mean to." } } }
@@ -283,7 +283,7 @@ namespace VikingVillages
 			{ QuestKind.KillElder, new[] { new[] { "{away} will face the Elder at first light.", "Then the forest will be quieter for it." } } },
 			{ QuestKind.KillBonemass, new[] { new[] { "{away} will face Bonemass at first light.", "Better them than me. The stink alone would drop me." } } },
 			{ QuestKind.KillModer, new[] { new[] { "{away} will face Moder at first light.", "Then pray she stays on the ground." } } },
-			{ QuestKind.KillYagluth, new[] { new[] { "{away} will face Yagluth at first light.", "With the fulings' own totems on his altar. Fitting." } } },
+			{ QuestKind.KillYagluth, new[] { new[] { "{away} will face Yagluth at first light.", "The fulings' king? I'll have a mead waiting for them." } } },
 			{ QuestKind.KillQueen, new[] { new[] { "{away} will face the Queen at first light.", "Down there, among all those seekers? Brave." } } },
 			{ QuestKind.KillFader, new[] { new[] { "{away} will face Fader at first light.", "In all that ash and fire. I don't envy them." } } },
 			{ QuestKind.GatherTar, new[] { new[] { "{away} will go to the tar pits at first light.", "They'll come back black from head to toe." } } },
@@ -319,7 +319,7 @@ namespace VikingVillages
 			{ QuestKind.RaidFrostCaves, new[] { "I'm off to raid the frost caves at first light, {player}." } },
 			{ QuestKind.HuntGreylings, new[] { "I'm off to hunt greylings for resin at first light, {player}. The torches need it." } },
 			{ QuestKind.HuntGreydwarfs, new[] { "I'm off into the forest after greydwarfs at first light, {player}. We need their resin." } },
-			{ QuestKind.RaidGreydwarfNests, new[] { "I'm off to break greydwarf nests at first light, {player}. We need their ancient seeds." } },
+			{ QuestKind.RaidGreydwarfNests, new[] { "I'm off to break greydwarf nests at first light, {player}. There are too many of them about." } },
 			{ QuestKind.HuntFenrings, new[] { "I'm off up the mountain after fenrings in the morning, {player}." } },
 			{ QuestKind.HuntGolems, new[] { "I'm going after a stone golem at first light, {player}. Wish me a strong arm." } },
 			{ QuestKind.HuntSeekers, new[] { "I'm off into the mist after seekers in the morning, {player}." } },
@@ -342,9 +342,9 @@ namespace VikingVillages
 			{ QuestKind.HuntSerpents, new[] { "I'm sailing out after a bonemaw at first light, {player}." } },
 			{ QuestKind.RaidDeepNorthRuins, new[] { "I'm off to raid the old ruins for molds at first light, {player}." } },
 			{ QuestKind.BlastGold, new[] { "I'm off to blow a petrified gammeltroll apart for its gold at first light, {player}." } },
-			{ QuestKind.KillElder, new[] { "I go to face the Elder at first light, {player}. We have the seeds to wake him." } },
+			{ QuestKind.KillElder, new[] { "I go to face the Elder at first light, {player}. My axe is sharp enough." } },
 			{ QuestKind.KillBonemass, new[] { "I go to face Bonemass at first light, {player}. Wish us luck in the swamp." } },
-			{ QuestKind.KillModer, new[] { "I go to face Moder at first light, {player}. We'll carry her eggs up to her altar." } },
+			{ QuestKind.KillModer, new[] { "I go to face Moder at first light, {player}. I've packed every arrow I have." } },
 			{ QuestKind.KillYagluth, new[] { "I go to face Yagluth at first light, {player}. We need his torn spirit for the wisps' fountain." } },
 			{ QuestKind.KillQueen, new[] { "I go to face the Queen at first light, {player}. Under the mines, behind the sealed door." } },
 			{ QuestKind.KillFader, new[] { "I go to face Fader at first light, {player}. We need his kindled ribs for the pyre." } },
@@ -539,7 +539,7 @@ namespace VikingVillages
 			{ QuestKind.RaidFrostCaves, new[] { new[] { "{away} went up into the frost caves.", "Cultists and wolves in the dark. I hope they took a torch." }, new[] { "The frost caves are colder than the mountain itself, {name}.", "Then let's hope {away} wrapped up warm." } } },
 			{ QuestKind.HuntGreylings, new[] { new[] { "{away} went after greylings for resin.", "Better than sitting in the dark." }, new[] { "How much trouble can a greyling be, {name}?", "Ask {away} when they're back." } } },
 			{ QuestKind.HuntGreydwarfs, new[] { new[] { "{away} went into the forest after greydwarfs.", "For resin, they said. And their eyes." }, new[] { "Greydwarfs never come alone, {name}.", "Neither did {away}." } } },
-			{ QuestKind.RaidGreydwarfNests, new[] { new[] { "{away} went to break greydwarf nests.", "For ancient seeds, they said." }, new[] { "A nest keeps spitting greydwarfs until it's broken, {name}.", "Then I hope {away} swings hard." } } },
+			{ QuestKind.RaidGreydwarfNests, new[] { new[] { "{away} went to break greydwarf nests.", "Good. There were too many of them about." }, new[] { "A nest keeps spitting greydwarfs until it's broken, {name}.", "Then I hope {away} swings hard." } } },
 			{ QuestKind.HuntFenrings, new[] { new[] { "{away} went up the mountain after fenrings.", "At night? Under the moon?", "That's when they come out." }, new[] { "Hear that howling, {name}?", "I hope it's the fenrings and not {away}." } } },
 			{ QuestKind.HuntGolems, new[] { new[] { "{away} went after a stone golem.", "A golem? With what, a hammer?", "A big one, I hope." }, new[] { "The mountain shook just now, {name}.", "That'll be {away} and the golem." } } },
 			{ QuestKind.HuntSeekers, new[] { new[] { "{away} went into the mist after seekers.", "Those things with too many legs?", "And mandibles, they said." }, new[] { "Can you see anything in that mist, {name}?", "No. I hope {away} can." } } },
@@ -562,12 +562,12 @@ namespace VikingVillages
 			{ QuestKind.HuntSerpents, new[] { new[] { "{away} sailed out after a bonemaw.", "For its teeth, they said." }, new[] { "How big is a bonemaw, {name}?", "Bigger than the boat {away} took, I'd guess." } } },
 			{ QuestKind.RaidDeepNorthRuins, new[] { new[] { "{away} went digging in the old ruins.", "For molds, they said." }, new[] { "Who do you think buried those chests, {name}?", "Whoever it was, {away} is digging them up now." } } },
 			{ QuestKind.BlastGold, new[] { new[] { "{away} took the ember charges out to the gammeltrolls.", "For the gold in them, they said." }, new[] { "Did you hear that rumble, {name}?", "That'll be {away} at the gammeltrolls." } } },
-			{ QuestKind.KillElder, new[] { new[] { "{away} went to face the Elder.", "With ancient seeds for his altar?", "Three of them, they said." }, new[] { "Smell that, {name}? Smoke from the forest.", "That'll be {away} at the Elder." } } },
-			{ QuestKind.KillBonemass, new[] { new[] { "{away} went to face Bonemass.", "In the swamp? With withered bones?", "Ten of them, for his altar." }, new[] { "I hope {away} took enough poison mead, {name}.", "They took all we had." } } },
-			{ QuestKind.KillModer, new[] { new[] { "{away} went up the mountain to face Moder.", "The dragon herself?", "With her own eggs to call her down." }, new[] { "Is it colder today, {name}?", "That'll be Moder's breath. {away} must have found her." } } },
-			{ QuestKind.KillYagluth, new[] { new[] { "{away} went to face Yagluth.", "With the fuling totems?", "Three of them, for his altar." }, new[] { "Fire on the horizon, {name}. See it?", "That'll be {away} and Yagluth." } } },
-			{ QuestKind.KillQueen, new[] { new[] { "{away} went down to face the Queen.", "Under the mines? With the sealbreaker?", "They'll bring it back, they said." }, new[] { "I keep thinking of {away} down in the dark, {name}.", "Then think of them coming back up." } } },
-			{ QuestKind.KillFader, new[] { new[] { "{away} went to face Fader.", "In the Ashlands?", "With three bells for his altar." }, new[] { "The sky's red to the south, {name}.", "That'll be {away} and Fader." } } },
+			{ QuestKind.KillElder, new[] { new[] { "{away} went to face the Elder.", "The great tree himself?", "With sharp axes and plenty of fire." }, new[] { "Smell that, {name}? Smoke from the forest.", "That'll be {away} at the Elder." } } },
+			{ QuestKind.KillBonemass, new[] { new[] { "{away} went to face Bonemass.", "In the swamp?", "Where else? Nobody would have him any nearer." }, new[] { "I hope {away} took enough poison mead, {name}.", "They took all we had." } } },
+			{ QuestKind.KillModer, new[] { new[] { "{away} went up the mountain to face Moder.", "The dragon herself?", "In all that snow, too." }, new[] { "Is it colder today, {name}?", "That'll be Moder's breath. {away} must have found her." } } },
+			{ QuestKind.KillYagluth, new[] { new[] { "{away} went to face Yagluth.", "The fulings' king?", "What's left of him." }, new[] { "Fire on the horizon, {name}. See it?", "That'll be {away} and Yagluth." } } },
+			{ QuestKind.KillQueen, new[] { new[] { "{away} went down to face the Queen.", "Under the mines? In the dark?", "They took plenty of torches." }, new[] { "I keep thinking of {away} down in the dark, {name}.", "Then think of them coming back up." } } },
+			{ QuestKind.KillFader, new[] { new[] { "{away} went to face Fader.", "In the Ashlands?", "Where else would you keep a fire dragon?" }, new[] { "The sky's red to the south, {name}.", "That'll be {away} and Fader." } } },
 			{ QuestKind.GatherTar, new[] { new[] { "{away} went to the tar pits.", "With the growths about?", "And every bucket we have." }, new[] { "Can you smell tar, {name}?", "That'll be {away} coming home, I hope." } } },
 			{ QuestKind.None, new[] { new[] { "Any word from {away}?", "Not yet. They'll be back {when}." }, new[] { "It's quiet without {away}, {name}.", "Too quiet. I'll be glad when they're back." } } }
 		};
@@ -601,7 +601,7 @@ namespace VikingVillages
 			{ QuestKind.RaidFrostCaves, new[] { "{away} went raiding the frost caves, {player}. Up past the snow line." } },
 			{ QuestKind.HuntGreylings, new[] { "{away} went hunting greylings for resin, {player}. For the torches." } },
 			{ QuestKind.HuntGreydwarfs, new[] { "{away} went into the forest after greydwarfs, {player}. The torches need their resin." } },
-			{ QuestKind.RaidGreydwarfNests, new[] { "{away} went to break greydwarf nests, {player}. For their ancient seeds." } },
+			{ QuestKind.RaidGreydwarfNests, new[] { "{away} went to break greydwarf nests, {player}. There were too many of them about." } },
 			{ QuestKind.HuntFenrings, new[] { "{away} went up the mountain after fenrings, {player}." } },
 			{ QuestKind.HuntGolems, new[] { "{away} went after a stone golem, {player}. A walking mountain." } },
 			{ QuestKind.HuntSeekers, new[] { "{away} went into the mist after seekers, {player}." } },
@@ -663,7 +663,7 @@ namespace VikingVillages
 			{ QuestKind.RaidFrostCaves, new[] { new[] { "The frost caves were full of cultists, {name}. {with} took on the worst of them.", "Was it worth it?", "Red jute, crystals and a chill I can't shake." }, new[] { "Bats everywhere in those caves, {name}.", "Better bats than fenrings.", "There were those too." } } },
 			{ QuestKind.HuntGreylings, new[] { new[] { "Greylings everywhere, {name}. {with} kept count.", "And the resin?", "Enough to keep the torches lit." }, new[] { "Those little things bite, {name}.", "Then I hope the resin was worth it." } } },
 			{ QuestKind.HuntGreydwarfs, new[] { new[] { "We broke a whole pack of greydwarfs, {name}. {with} took down the shaman.", "Any resin?", "Plenty." }, new[] { "Stones bounced off my shield all day, {name}.", "But the torches will burn tonight." } } },
-			{ QuestKind.RaidGreydwarfNests, new[] { new[] { "We broke the nests, {name}. {with} smashed the last one.", "And the seeds?", "Ancient ones. Every nest had one." }, new[] { "Greydwarfs kept crawling out until the nest fell, {name}.", "Then it's good you broke it." } } },
+			{ QuestKind.RaidGreydwarfNests, new[] { new[] { "We broke the nests, {name}. {with} smashed the last one.", "All of them?", "Every one we could find." }, new[] { "Greydwarfs kept crawling out until the nest fell, {name}.", "Then it's good you broke it." } } },
 			{ QuestKind.HuntFenrings, new[] { new[] { "Fenrings, {name}! {with} and I fought them under the moon.", "And you're still in one piece?", "Mostly." }, new[] { "I'll hear that howling in my sleep, {name}.", "At least you're home to sleep." } } },
 			{ QuestKind.HuntGolems, new[] { new[] { "We broke a stone golem, {name}. {with} hit it until it crumbled.", "And it didn't crush you?", "Not quite." }, new[] { "My arms are still ringing from that golem, {name}.", "Stone doesn't bruise. You do." } } },
 			{ QuestKind.HuntSeekers, new[] { new[] { "Seekers everywhere in that mist, {name}. {with} kept them off my back.", "Did you get the mandibles?", "Still twitching." }, new[] { "I keep hearing clicking, {name}.", "That's just the fire.", "I hope so." } } },
@@ -725,7 +725,7 @@ namespace VikingVillages
 			{ QuestKind.RaidFrostCaves, new[] { "We raided a frost cave, {player}! {with} and I brought back red jute and crystals." } },
 			{ QuestKind.HuntGreylings, new[] { "We brought back resin from the greylings, {player}. {with} got more of them than I did." } },
 			{ QuestKind.HuntGreydwarfs, new[] { "We hunted greydwarfs in the forest, {player}. {with} and I brought back resin for the torches." } },
-			{ QuestKind.RaidGreydwarfNests, new[] { "We broke greydwarf nests, {player}. {with} and I brought back their ancient seeds." } },
+			{ QuestKind.RaidGreydwarfNests, new[] { "We broke greydwarf nests, {player}. {with} and I smashed every one we found." } },
 			{ QuestKind.HuntFenrings, new[] { "We hunted fenrings under the moon, {player}! {with} and I made it back." } },
 			{ QuestKind.HuntGolems, new[] { "We brought down a stone golem, {player}! {with} struck the last blow." } },
 			{ QuestKind.HuntSeekers, new[] { "We hunted seekers in the mist, {player}. {with} and I brought back their mandibles." } },
@@ -879,7 +879,7 @@ namespace VikingVillages
 			{
 				return(null);
 			}
-			return(FillAll(talks[roll % talks.Length], "", (leaderGoes ? "" : joined), (leaderGoes ? joined : ""), ""));
+			return(FillAll(PickRolled(talks, VikingSpeech.FirstLine, roll), "", (leaderGoes ? "" : joined), (leaderGoes ? joined : ""), ""));
 		}
 
 		/// <summary>
@@ -914,7 +914,7 @@ namespace VikingVillages
 			{
 				return(null);
 			}
-			return(Fill(lines[roll % lines.Count], "", (goes ? "" : joined), (goes ? joined : ""), player));
+			return(Fill(PickRolled(lines, (string line) => line, roll), "", (goes ? "" : joined), (goes ? joined : ""), player));
 		}
 
 		/// <summary>
@@ -941,7 +941,7 @@ namespace VikingVillages
 		{
 			string names = JoinNames(away);
 			string[][] talks = Candidates(AwayTalks, kind, names.Length > 0, AwayToken);
-			return((talks.Length > 0) ? FillAll(talks[roll % talks.Length], when, names, "", "") : null);
+			return((talks.Length > 0) ? FillAll(PickRolled(talks, VikingSpeech.FirstLine, roll), when, names, "", "") : null);
 		}
 
 		/// <summary>
@@ -982,7 +982,7 @@ namespace VikingVillages
 		{
 			string names = JoinNames(companions);
 			string[][] talks = Candidates(BackTalks, kind, names.Length > 0, WithToken);
-			return((talks.Length > 0) ? FillAll(talks[roll % talks.Length], "", "", names, "") : null);
+			return((talks.Length > 0) ? FillAll(PickRolled(talks, VikingSpeech.FirstLine, roll), "", "", names, "") : null);
 		}
 
 		/// <summary>
@@ -1201,6 +1201,22 @@ namespace VikingVillages
 		private static string[] FillAll(string[] talk, string when, string away, string with, string player)
 		{
 			return(System.Array.ConvertAll(talk, (string line) => Fill(line, when, away, with, player)));
+		}
+
+		/// <summary>
+		/// Picks one of some lines or talks by a roll for the viking lines are picked for (see VikingSpeech.Speaker) - in a
+		/// city, out of those said there and as said there (see CityLines)
+		/// </summary>
+		/// <typeparam name="T">What's picked from, a line or a talk</typeparam>
+		/// <param name="options">What it could say, at least one</param>
+		/// <param name="key">The line each starts with</param>
+		/// <param name="roll">A roll from 0 up</param>
+		/// <returns>One of them</returns>
+		private static T PickRolled<T>(IList<T> options, System.Func<T, string> key, int roll)
+		{
+			CityLines.Place place = CityLines.Of(VikingSpeech.Speaker, VikingSpeech.Listener);
+			List<T> said = CityLines.Fitting(options, key, place);
+			return(CityLines.Placed(said[roll % said.Count], key, place));
 		}
 
 		/// <summary>

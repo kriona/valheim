@@ -72,17 +72,16 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
-		/// Checks that every boss with a quest to kill it has its drop kept in the store, but Eikthyr's antlers, the
-		/// trophies and anything else aren't
+		/// Checks that every boss with a quest to kill it has its drop kept in the store, and ancient seeds are too, but
+		/// the trophies and anything else aren't
 		/// </summary>
 		[Fact]
 		public void OnlyBossDropsAreStored()
 		{
-			foreach (string drop in new[] { "CryptKey", "Wishbone", "DragonTear", "YagluthDrop", "QueenDrop", "FaderDrop" })
+			foreach (string drop in new[] { "HardAntler", "CryptKey", "Wishbone", "DragonTear", "YagluthDrop", "QueenDrop", "FaderDrop", "AncientSeed" })
 			{
 				Assert.True(BossStore.IsBossDrop(drop), drop + " isn't stored");
 			}
-			Assert.False(BossStore.IsBossDrop("HardAntler"));
 			Assert.False(BossStore.IsBossDrop("TrophyFader"));
 			Assert.False(BossStore.IsBossDrop("Stone"));
 			Assert.False(BossStore.IsBossDrop(null));
@@ -122,9 +121,9 @@ namespace VikingVillages.Tests
 		[Fact]
 		public void QuestCarriesNoBossDrops()
 		{
-			Dictionary<string, int> found = new Dictionary<string, int> { { "FaderDrop", 1 }, { "Coins", 30 }, { "CryptKey", 1 } };
+			Dictionary<string, int> found = new Dictionary<string, int> { { "FaderDrop", 1 }, { "Coins", 30 }, { "CryptKey", 1 }, { "HardAntler", 3 } };
 			List<KeyValuePair<string, int>> drops = QuestGame.TakeBossDrops(found);
-			Assert.Equal(new List<KeyValuePair<string, int>> { Of("CryptKey", 1), Of("FaderDrop", 1) }, drops);
+			Assert.Equal(new List<KeyValuePair<string, int>> { Of("CryptKey", 1), Of("FaderDrop", 1), Of("HardAntler", 3) }, drops);
 			Assert.Single(found);
 			Assert.Equal(30, found["Coins"]);
 		}
@@ -139,6 +138,7 @@ namespace VikingVillages.Tests
 		/// <param name="biome">The boss's biome, by VikingGear's order</param>
 		/// <param name="location">The boss's place</param>
 		[Theory]
+		[InlineData("HardAntler", (int)QuestKind.KillEikthyr, "Eikthyr", ResourceBook.Meadows, "eikthyrnir")]
 		[InlineData("CryptKey", (int)QuestKind.KillElder, "gd_king", ResourceBook.BlackForest, "gdking")]
 		[InlineData("Wishbone", (int)QuestKind.KillBonemass, "Bonemass", ResourceBook.Swamp, "bonemass")]
 		[InlineData("DragonTear", (int)QuestKind.KillModer, "Dragon", ResourceBook.Mountain, "dragonqueen")]
@@ -160,34 +160,24 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
-		/// Checks that each boss is summoned with what the game's altar takes, and that only the Queen's sealbreaker comes
-		/// home again
+		/// Checks that the vikings take 2 deer trophies along to summon Eikthyr and nothing for any other boss, and a light
+		/// only to the Queen
 		/// </summary>
 		[Fact]
-		public void BossesAreSummonedAsTheGameHasIt()
+		public void OnlyEikthyrTakesAnOffering()
 		{
 			ResourceBook book = MakeBook();
-			Assert.Equal("AncientSeed", book.RuleOf(QuestKind.KillElder).Offering);
-			Assert.Equal(3, book.RuleOf(QuestKind.KillElder).OfferingCount);
-			Assert.Equal("WitheredBone", book.RuleOf(QuestKind.KillBonemass).Offering);
-			Assert.Equal(10, book.RuleOf(QuestKind.KillBonemass).OfferingCount);
-			Assert.Equal("", book.RuleOf(QuestKind.KillModer).Offering);
-			Assert.Equal("GoblinTotem", book.RuleOf(QuestKind.KillYagluth).Offering);
-			Assert.Equal(3, book.RuleOf(QuestKind.KillYagluth).OfferingCount);
-			Assert.Equal("DvergrKey", book.RuleOf(QuestKind.KillQueen).Offering);
-			Assert.True(book.RuleOf(QuestKind.KillQueen).OfferingKept);
-			Assert.True(book.RuleOf(QuestKind.KillQueen).NeedsLight);
-			Assert.Equal("Bell", book.RuleOf(QuestKind.KillFader).Offering);
-			Assert.Equal(3, book.RuleOf(QuestKind.KillFader).OfferingCount);
-			foreach (QuestKind kind in new[] { QuestKind.KillElder, QuestKind.KillBonemass, QuestKind.KillYagluth, QuestKind.KillFader })
+			Assert.Equal(2, book.RuleOf(QuestKind.KillEikthyr).OfferingCount);
+			foreach (QuestKind kind in new[] { QuestKind.KillEikthyr, QuestKind.KillElder, QuestKind.KillBonemass, QuestKind.KillModer, QuestKind.KillYagluth, QuestKind.KillQueen, QuestKind.KillFader })
 			{
-				Assert.False(book.RuleOf(kind).OfferingKept, kind + " keeps its offering");
+				Assert.Equal(((kind == QuestKind.KillEikthyr) ? "TrophyDeer" : ""), book.RuleOf(kind).Offering);
+				Assert.Equal(kind == QuestKind.KillQueen, book.RuleOf(kind).NeedsLight);
 			}
 		}
 
 		/// <summary>
-		/// Checks that a village short of the kindled ribs for its pyre goes to face Fader once it has the bells, and
-		/// can't from a biome easier than the Ashlands
+		/// Checks that a village short of the kindled ribs for its pyre goes to face Fader, and can't from a biome easier
+		/// than the Ashlands
 		/// </summary>
 		[Fact]
 		public void PyreSendsTheVillageToFader()
@@ -195,24 +185,21 @@ namespace VikingVillages.Tests
 			List<KeyValuePair<string, int>> needs = new List<KeyValuePair<string, int>> { Of("Stone", 10), Of("FaderDrop", 1) };
 			VillageHoldings holdings = new VillageHoldings { Biome = ResourceBook.DeepNorth };
 			holdings.Put("Stone", 10);
-			holdings.Put("Bell", 3);
 			PlanStep step = ResourcePlanner.Next(MakeBook(), holdings, needs);
 			Assert.Equal(StepKind.Quest, step.Kind);
 			Assert.Equal(QuestKind.KillFader, step.Quest);
 			holdings.Put("FaderDrop", 1);
 			Assert.Equal(StepKind.Ready, ResourcePlanner.Next(MakeBook(), holdings, needs).Kind);
 			VillageHoldings easy = new VillageHoldings { Biome = ResourceBook.Mistlands };
-			easy.Put("Bell", 3);
 			Assert.Equal(StepKind.Impossible, ResourcePlanner.Next(MakeBook(), easy, "FaderDrop", 1).Kind);
 		}
 
 		/// <summary>
-		/// Checks that hunting fulings brings home the totems Yagluth is summoned with, from their totem poles
+		/// Checks that hunting fulings finds the totems on their totem poles, which bring coins (see BossItems.SellTotems)
 		/// </summary>
 		[Fact]
-		public void FulingsGiveTotems()
+		public void FulingsHaveTotems()
 		{
-			Assert.Contains(MakeBook().SourcesOf("GoblinTotem"), (ResourceSource source) => source.Kind == SourceKind.Quest && source.Quest == QuestKind.HuntGoblins);
 			Assert.Contains(QuestLoot.Sources(QuestKind.HuntGoblins), (QuestLoot.LootSource source) => source.Prefab == "goblin_totempole" && !source.Kill);
 		}
 	}

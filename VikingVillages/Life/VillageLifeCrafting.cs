@@ -107,8 +107,9 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Works out what an item the viking crafts for itself takes, like its torch or a hoe, from the game's recipe for
-		/// it - the wood, everything else, which has to be carried for crafting or in the village's chests, and the
-		/// station it's crafted at, if any, which the village has to have at the recipe's level
+		/// it - the wood, any boss drops, which come from the village's hidden store as far as it holds them (see
+		/// BossStore), everything else, which has to be carried for crafting or in the village's chests, and the station
+		/// it's crafted at, if any, which the village has to have at the recipe's level
 		/// </summary>
 		/// <param name="prefab">The item's prefab name</param>
 		/// <param name="missing">Set to the first ingredient the village is short of, or null</param>
@@ -151,14 +152,23 @@ namespace VikingVillages
 				{
 					plan.Wood += amount;
 				}
-				else if (CraftStock(name, chests, counted) + (givers ? SpareWithOthers(name) : 0) >= amount)
-				{
-					plan.Others.Add(new KeyValuePair<string, int>(name, amount));
-				}
 				else
 				{
-					missing = name;
-					return(null);
+					int stored = (BossStore.IsBossDrop(name) ? Mathf.Min(amount, BossStore.Count(village, name)) : 0);
+					if (stored > 0)
+					{
+						plan.BossDrops.Add(new KeyValuePair<string, int>(name, stored));
+						amount -= stored;
+					}
+					if (amount > 0 && CraftStock(name, chests, counted) + (givers ? SpareWithOthers(name) : 0) < amount)
+					{
+						missing = name;
+						return(null);
+					}
+					if (amount > 0)
+					{
+						plan.Others.Add(new KeyValuePair<string, int>(name, amount));
+					}
 				}
 			}
 			return(plan);
@@ -221,6 +231,13 @@ namespace VikingVillages
 		/// </summary>
 		private class ArrowPlan
 		{
+			/// <summary>
+			/// What it takes out of the village's hidden store as it's finished, like an antler pickaxe's hard antler (see
+			/// BossStore)
+			/// </summary>
+			public readonly List<KeyValuePair<string, int>> BossDrops = new List<KeyValuePair<string, int>>();
+
+
 			public bool ForCity;
 			public System.Func<bool> CityWanted;
 			public bool Practice;
@@ -388,6 +405,20 @@ namespace VikingVillages
 				return(false);
 			}
 			return(stock - held - reserve - PromisedToOthers(name) >= amount);
+		}
+
+		/// <summary>
+		/// Checks whether the village's hidden store holds enough of a boss drop to craft or upgrade something with,
+		/// beyond what the village's goal needs of it (see BossStore and GoalHold)
+		/// </summary>
+		/// <param name="drop">The drop's prefab name</param>
+		/// <param name="amount">How many it takes</param>
+		/// <param name="crafting">The prefab name of what it would craft or upgrade</param>
+		/// <param name="quality">The quality it would craft or upgrade it to - 1 for a new item</param>
+		/// <returns>True when it does</returns>
+		private bool HasStored(string drop, int amount, string crafting, int quality)
+		{
+			return(BossStore.Count(village, drop) - GoalHold(drop, crafting, quality) >= amount);
 		}
 
 		/// <summary>
@@ -648,15 +679,20 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Uses up the ingredients other than wood a batch of arrows takes from what the viking carries for crafting
+		/// Uses up the ingredients other than wood something takes to craft - from what the viking carries for crafting,
+		/// and boss drops from the village's hidden store (see BossStore)
 		/// </summary>
-		/// <param name="plan">The arrows</param>
-		/// <returns>False when it didn't carry them all, and nothing was used</returns>
+		/// <param name="plan">What it crafts</param>
+		/// <returns>False when it didn't carry them all or the store holds too few, and nothing was used</returns>
 		private bool UseCraft(ArrowPlan plan)
 		{
-			if (MissingCraft(plan, out string _, out int _))
+			if (MissingCraft(plan, out string _, out int _) || plan.BossDrops.Exists((KeyValuePair<string, int> drop) => BossStore.Count(village, drop.Key) < drop.Value))
 			{
 				return(false);
+			}
+			foreach (KeyValuePair<string, int> drop in plan.BossDrops)
+			{
+				BossStore.Take(village, drop.Key, drop.Value, "to craft its " + plan.Prefab);
 			}
 			Inventory inventory = humanoid.GetInventory();
 			foreach (KeyValuePair<string, int> other in plan.Others)

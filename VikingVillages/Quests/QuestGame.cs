@@ -155,9 +155,10 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Leaves behind what a quest finds that its village wouldn't keep - past the stacks it keeps of something its
-		/// vikings don't use (see VillageLife.KeepRoom) - so they don't carry it home only to drop it outside the village
-		/// again, never leaving behind the item the quest is for, or a boss drop, which goes into the village's hidden
-		/// store (see BossStore)
+		/// vikings don't use, or what summons a boss (see VillageLife.KeepRoom) - so they don't carry it home only to
+		/// drop it outside the village again, never leaving behind the item the quest is for, or a boss drop, which goes
+		/// into the village's hidden store (see BossStore). Of ancient seeds, it brings home only those the store has a use
+		/// for, even on a quest for them (see BossStore.SeedRoom)
 		/// </summary>
 		/// <param name="village">The village</param>
 		/// <param name="record">The quest</param>
@@ -166,11 +167,12 @@ namespace VikingVillages
 		{
 			foreach (string item in new List<string>(found.Keys))
 			{
-				if (item == record.Item || BossStore.IsBossDrop(item))
+				bool seeds = (item == BossStore.Seed);
+				if (!seeds && (item == record.Item || BossStore.IsBossDrop(item)))
 				{
 					continue;
 				}
-				int room = VillageLife.KeepRoom(village, item);
+				int room = (seeds ? BossStore.SeedRoom(record.Kind, ResourceBookGame.Get(), VillageLife.HoldingsOf(village).Count(item)) : VillageLife.KeepRoom(village, item));
 				if (found[item] <= room)
 				{
 					continue;
@@ -325,6 +327,7 @@ namespace VikingVillages
 					TestLog.Count("Left behind on quests", record.Item, cut);
 				}
 			}
+			BossItems.SellTotems(found);
 			LeaveUnwanted(village, record, found);
 			// A quest that would bring home nothing the village wants isn't needed - but for a trade, worked out from what
 			// its vikings take along
@@ -333,7 +336,7 @@ namespace VikingVillages
 				why = NothingWanted;
 				return(false);
 			}
-			if (rule.Offering.Length > 0 && offered > 0 && !rule.OfferingKept && record.Plans.Count > 0)
+			if (rule.Offering.Length > 0 && offered > 0 && record.Plans.Count > 0)
 			{
 				// The first of them takes along what the quest uses up there, from the village's chests
 				record.Plans[0].Spend.Add(new KeyValuePair<string, int>(rule.Offering, offered));

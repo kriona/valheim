@@ -46,9 +46,9 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Lists what the city sells the trader - its treasure but what its treasury keeps, its idols, surtling cores and
-		/// fuling totems, its excess, its fine wood and core wood past half their chests, the trophies it has no use for,
-		/// its barley and onions past half their chests, and its meals past half theirs while it has food enough, in whole
+		/// Lists what the city sells the trader - its treasure but what its treasury keeps, its idols and surtling
+		/// cores, its excess, its fine wood and core wood past half their chests, the trophies it has no use for, its
+		/// barley and onions past half their chests, and its meals past half theirs while it has food enough, in whole
 		/// sets (see CityTraderDeal) - never gear, a circlet or belt, or coins (see KeepsAlways), and no more of each than
 		/// the trader still buys this visit (see CityTraderDeal.VisitSale)
 		/// </summary>

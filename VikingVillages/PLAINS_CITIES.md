@@ -561,7 +561,7 @@ See [Harvest Festival](EVENTS.md#harvest-festival) in EVENTS.md.
 | Trophies | Storage Hall | Hunters, Farmers, Adventurers |
 | Dungeon loot | Storage Hall | Adventurers |
 | Tar, up to 400 | Storage Hall | Adventurers (gather tar, in a Plains city) |
-| Treasure, idols, surtling cores, fuling totems | Shop | Adventurers |
+| Treasure, idols, surtling cores | Shop | Adventurers |
 | Queen bees | Brewery | Foragers (find bees) |
 | Coins | Shop | Adventurers, Merchant (selling) |
 | Dverger circlets, strength belts | On the Vikings | Merchant (Haldor) |
@@ -684,7 +684,7 @@ In debug mode, pointing at one of the city's chests shows what it's for - the it
   - 2 beds
   - A counter
   - Chests:
-    - `Chest: Treasure` - 2 chests of treasure: rubies, amber, amber pearls and silver necklaces (keeping 10 of each, selling the rest), and ✅protection and battle idols, surtling cores and fuling totems, sold to any Wandering Trader who buys them (a Plains trader buys fuling totems, for 100 coins) but for 5 surtling cores, kept for a celebration's finale and for building back a smelter, kiln or blast furnace. Full, with the coin chests full too, no more quests go out only for treasure (burial chamber raids still go for yellow mushrooms). Full with the coin chests not full, the Merchant goes on a Sell quest
+    - `Chest: Treasure` - 2 chests of treasure: rubies, amber, amber pearls and silver necklaces (keeping 10 of each, selling the rest), and ✅protection and battle idols and surtling cores, sold to any Wandering Trader who buys them but for 5 surtling cores, kept for a celebration's finale and for building back a smelter, kiln or blast furnace. Full, with the coin chests full too, no more quests go out only for treasure (burial chamber raids still go for yellow mushrooms). Full with the coin chests not full, the Merchant goes on a Sell quest
     - `Chest: Coins` - 3 chests of coins - starting with 1 stack. Once 1 chest is full, about 24,000 coins, no more quests go out to gather coins; once all 3 are full, no more Sell quests go out either. The city still sells to players and traders then, and the coins with no room are gone
     - `Chest: Misc` - 1 chest for misc: 2 Celebratory Caps, 2 Tankards, delivered food, and the fireworks and a finale's thunderstone until they're needed
 - **Smithy**
@@ -711,7 +711,7 @@ In debug mode, pointing at one of the city's chests shows what it's for - the it
     - `Chest: Fine Wood` - 1 chest of fine wood - full means no more fine wood is needed - starts with 2 stacks
     - `Chest: Core Wood` - 1 chest of core wood - full means no more core wood is needed - starts with 2 stacks
     - ✅`Chest: Trophies` - 1 chest of trophies - those not needed are sold to any Wandering Trader who buys them (see [Trade With the Trader](JOBS.md#trade-with-the-trader) in JOBS.md)
-    - `Chest: Parts` - 1 black metal chest (32 slots) of loot from frost caves, sunken crypts and burial chambers: obsidian, crystals, wolf fangs, red jute, leather scraps, ancient bark, entrails, ooze, chains, withered bones, flinthead arrows (which can be used for archery training), bone fragments and ectoplasm - and up to 400 tar, which a Plains city gathers when there's nothing else to go on and sells past 200 (see [Selling a City's Excess](QUESTS.md#selling-a-citys-excess) in QUESTS.md), and up to 100 each of black marble and Yggdrasil wood, bought from a Dvergr envoy and stocked without being used (see [Dvergr Envoys in a City](TRADER.md#dvergr-envoys-in-a-city) in TRADER.md)
+    - `Chest: Parts` - 1 black metal chest (32 slots) of loot from frost caves, sunken crypts and burial chambers: obsidian, crystals, wolf fangs, red jute, leather scraps, ancient bark, entrails, ooze, chains, flinthead arrows (which can be used for archery training), bone fragments and ectoplasm - and up to 400 tar, which a Plains city gathers when there's nothing else to go on and sells past 200 (see [Selling a City's Excess](QUESTS.md#selling-a-citys-excess) in QUESTS.md), and up to 100 each of black marble and Yggdrasil wood, bought from a Dvergr envoy and stocked without being used (see [Dvergr Envoys in a City](TRADER.md#dvergr-envoys-in-a-city) in TRADER.md)
     - ✅`Chest: Extra Resources` - 2 chests of resources beyond what their own chests hold, sold to the Wandering Trader, fine wood and core wood included (see [Trade With the Trader](JOBS.md#trade-with-the-trader) in JOBS.md)
     - `Chest: Anything Else` - 2 chests for everything with no home of its own (see [Items](#items)), and the backup food and raw deer meat the Cookhouse's pantry has no room for
 - **Taverns** (2, each 2 plots) - one by a gate, one by the plaza

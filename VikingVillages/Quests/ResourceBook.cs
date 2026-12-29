@@ -172,19 +172,13 @@ namespace VikingVillages
 		public bool HalfStayHome;
 
 		/// <summary>
-		/// What the quest uses up where it goes, by prefab name, or "" for nothing, and how many - like the deer trophies
-		/// Eikthyr's altar takes to summon him, which the vikings take along from the village's chests and leave there,
-		/// or the most ember charges blasting gold takes, of which they take along only what their haul needs (see
-		/// QuestGame.Blast)
+		/// What the quest uses up where it goes, by prefab name, or "" for nothing, and how many - the deer trophies
+		/// Eikthyr's altar takes to summon him, which the vikings take along from the village's chests and leave there, or
+		/// the most ember charges blasting gold takes, of which they take along only what their haul needs (see
+		/// QuestGame.Blast). The other bosses take none (see BossItems)
 		/// </summary>
 		public string Offering = "";
 		public int OfferingCount;
-
-		/// <summary>
-		/// Whether the offering is only shown where the quest goes and comes home again, like the sealbreaker that opens
-		/// the Queen's door, so the village has to have it but doesn't use it up
-		/// </summary>
-		public bool OfferingKept;
 
 		/// <summary>
 		/// Gets the biome a village or its vikings' gear has to be up to for the quest to go for an item - the harder of
@@ -318,10 +312,10 @@ namespace VikingVillages
 		/// <summary>
 		/// The quests that bring coins home, those whose coins and treasure are worth the most on average first (see
 		/// QUESTS.md) - Mörkhalla 1257, charred fortresses 1041, putrid holes 245, infested mines 202, burial chambers 198,
-		/// sunken crypts 150, frost caves 147, trolls 50 and fulings 29 - which a village short of the coins for what it
-		/// has to buy goes on, the first of them it can
+		/// sunken crypts 150, frost caves 147, fulings 139 with the coins for their totem (see BossItems.SellTotems) and
+		/// trolls 50 - which a village short of the coins for what it has to buy goes on, the first of them it can
 		/// </summary>
-		public static readonly QuestKind[] CoinQuests = { QuestKind.RaidMorkhalla, QuestKind.RaidCharredFortresses, QuestKind.RaidPutridHoles, QuestKind.RaidInfestedMines, QuestKind.RaidBurialChambers, QuestKind.RaidCrypts, QuestKind.RaidFrostCaves, QuestKind.HuntTrolls, QuestKind.HuntGoblins };
+		public static readonly QuestKind[] CoinQuests = { QuestKind.RaidMorkhalla, QuestKind.RaidCharredFortresses, QuestKind.RaidPutridHoles, QuestKind.RaidInfestedMines, QuestKind.RaidBurialChambers, QuestKind.RaidCrypts, QuestKind.RaidFrostCaves, QuestKind.HuntGoblins, QuestKind.HuntTrolls };
 
 		/// <summary>
 		/// The fighting quests more vikings than they need go on while at least half the village stays home, for a safer
@@ -706,27 +700,13 @@ namespace VikingVillages
 			blast.Offering = EmberCharge;
 			blast.OfferingCount = GoldBlasts.ChargesPerVein;
 			// Killing the bosses whose drops a village piece takes, which go into the village's hidden store (see
-			// BossStore) - each summoned with what the game's altar takes: the Elder with 3 ancient seeds, Bonemass with
-			// 10 withered bones, Yagluth with 3 fuling totems and Fader with 3 bells, Moder with the dragon eggs the
-			// vikings carry up to her altar from the drakes' nests about it, and the Queen behind the door her
-			// sealbreaker opens, which they bring home again
-			QuestRule elder = Rule(QuestKind.KillElder, BlackForest, 3, 3, 3, false, new string[0]);
-			elder.Offering = "AncientSeed";
-			elder.OfferingCount = 3;
-			QuestRule bonemass = Rule(QuestKind.KillBonemass, Swamp, 3, 3, 4, false, new string[0]);
-			bonemass.Offering = "WitheredBone";
-			bonemass.OfferingCount = 10;
+			// BossStore), none of which takes what a player summons them with (see BossItems)
+			Rule(QuestKind.KillElder, BlackForest, 3, 3, 3, false, new string[0]);
+			Rule(QuestKind.KillBonemass, Swamp, 3, 3, 4, false, new string[0]);
 			Rule(QuestKind.KillModer, Mountain, 3, 3, 4, false, new string[0]);
-			QuestRule yagluth = Rule(QuestKind.KillYagluth, Plains, 4, 4, 5, false, new string[0]);
-			yagluth.Offering = "GoblinTotem";
-			yagluth.OfferingCount = 3;
-			QuestRule queen = Rule(QuestKind.KillQueen, Mistlands, 4, 4, 5, true, new string[0]);
-			queen.Offering = "DvergrKey";
-			queen.OfferingCount = 1;
-			queen.OfferingKept = true;
-			QuestRule fader = Rule(QuestKind.KillFader, AshLands, 4, 4, 5, false, new string[0]);
-			fader.Offering = "Bell";
-			fader.OfferingCount = 3;
+			Rule(QuestKind.KillYagluth, Plains, 4, 4, 5, false, new string[0]);
+			Rule(QuestKind.KillQueen, Mistlands, 4, 4, 5, true, new string[0]);
+			Rule(QuestKind.KillFader, AshLands, 4, 4, 5, false, new string[0]);
 			foreach (QuestKind kind in HalfHomeQuests)
 			{
 				Quests[kind].HalfStayHome = true;
@@ -737,8 +717,6 @@ namespace VikingVillages
 			Brings("YagluthDrop", QuestKind.KillYagluth, Plains);
 			Brings("QueenDrop", QuestKind.KillQueen, Mistlands);
 			Brings("FaderDrop", QuestKind.KillFader, AshLands);
-			// The fuling totems Yagluth is summoned with, picked from the totem poles of the fuling villages hunted in
-			Brings("GoblinTotem", QuestKind.HuntGoblins, Plains);
 			Brings("RawMeat", QuestKind.Hunt, Meadows);
 			Brings("LeatherScraps", QuestKind.Hunt, Meadows);
 			Brings("DeerHide", QuestKind.Hunt, Meadows);
@@ -774,7 +752,6 @@ namespace VikingVillages
 			Mines("SilverOre", QuestKind.MineSilver, Mountain, "silvervein");
 			Mines("IronScrap", QuestKind.RaidCrypts, Swamp, "mudpile2");
 			Mines("Softtissue", QuestKind.MineSoftTissue, Mistlands, "giant_brain");
-			Brings("WitheredBone", QuestKind.RaidCrypts, Swamp);
 			Brings("MushroomYellow", QuestKind.RaidCrypts, Swamp);
 			Brings("SurtlingCore", QuestKind.RaidBurialChambers, BlackForest);
 			Brings("BoneFragments", QuestKind.RaidBurialChambers, BlackForest);
@@ -819,7 +796,8 @@ namespace VikingVillages
 			Brings("TrophyLox", QuestKind.Hunt, Plains);
 			Brings("ScaleHide", QuestKind.Hunt, Mistlands);
 			Brings("TrophyMoose", QuestKind.Hunt, DeepNorth);
-			Brings("AncientSeed", QuestKind.RaidGreydwarfNests, BlackForest);
+			// The seeds go into the village's hidden store, only as many as Heart of the Forest takes (see BossStore.SeedRoom)
+			Brings(BossStore.Seed, QuestKind.RaidGreydwarfNests, BlackForest);
 			Brings("TrophyGreydwarfShaman", QuestKind.RaidGreydwarfNests, BlackForest);
 			Brings("TrophyFenring", QuestKind.HuntFenrings, Mountain);
 			Brings("TrophySGolem", QuestKind.HuntGolems, Mountain);

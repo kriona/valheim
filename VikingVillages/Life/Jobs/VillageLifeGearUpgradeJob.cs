@@ -38,8 +38,9 @@ namespace VikingVillages
 		/// <summary>
 		/// Works out what upgrading a piece of the viking's gear to its next quality takes, the way it does for a player -
 		/// the station its recipe is crafted at, upgraded far enough for that quality, and the recipe's ingredients for
-		/// it, everything but wood in the village's chests or carried for crafting beyond what the village's goal needs
-		/// unless the upgrade is the goal itself (see HasSpare), and the wood in the village too
+		/// it, everything but wood in the village's chests or carried for crafting, or for a boss drop in its hidden store
+		/// (see HasStored), beyond what the village's goal needs unless the upgrade is the goal itself (see HasSpare), and
+		/// the wood in the village too
 		/// </summary>
 		/// <param name="item">The piece</param>
 		/// <returns>The upgrade, or null when the piece can't be upgraded, the village has no station for it, or it's
@@ -70,6 +71,10 @@ namespace VikingVillages
 				if (WoodItems.Contains(name))
 				{
 					plan.Wood += amount;
+				}
+				else if (BossStore.IsBossDrop(name) && HasStored(name, amount, plan.Prefab, quality))
+				{
+					plan.BossDrops.Add(new KeyValuePair<string, int>(name, amount));
 				}
 				else if (HasSpare(name, amount, chests, plan.Prefab, quality, true))
 				{

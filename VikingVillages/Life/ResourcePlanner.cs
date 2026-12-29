@@ -384,7 +384,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Follows an item back - Ready when the village has enough, or else the first step of the first way to get the
-		/// rest that isn't impossible
+		/// rest that isn't impossible, as getting more of what summons a boss is but for ancient seeds (see
+		/// BossItems.NeverGathered)
 		/// </summary>
 		/// <param name="item">The item's prefab name</param>
 		/// <param name="amount">How many</param>
@@ -396,6 +397,10 @@ namespace VikingVillages
 			if (missing <= 0)
 			{
 				return(PlanStep.Of(StepKind.Ready, item, 0, null));
+			}
+			if (BossItems.NeverGathered(item))
+			{
+				return(PlanStep.Fail(item, "it's left for players to find"));
 			}
 			if (depth > MaxDepth || !following.Add(item))
 			{
