@@ -60,6 +60,12 @@ namespace DvergrBuildPieces
 		internal const float DropMost = 4f;
 
 		/// <summary>
+		/// How much nearer the ladder's bottom a place has to be to be picked over one tried before it, in meters - more
+		/// than uneven ground differs between them, and less than a deck is from the water or ground seen through its gaps
+		/// </summary>
+		private const float NearerBy = 0.5f;
+
+		/// <summary>
 		/// A board of the ladder
 		/// </summary>
 		internal struct Board
@@ -213,6 +219,31 @@ namespace DvergrBuildPieces
 			float nearest = Mathf.Max(bottom, afloat);
 			feet.Sort((float a, float b) => Mathf.Abs(a - nearest).CompareTo(Mathf.Abs(b - nearest)));
 			return(feet);
+		}
+
+		/// <summary>
+		/// Works out how far what someone would stand on or float in is from a ladder's bottom. In water, wading or afloat,
+		/// that's its surface, which a ladder that ends under it reaches
+		/// </summary>
+		/// <param name="feet">The height of their feet</param>
+		/// <param name="bottom">The height of the ladder's bottom</param>
+		/// <param name="water">The height of the water's surface there, or negative infinity with no water</param>
+		/// <returns>How far, in meters</returns>
+		internal static float OffBottom(float feet, float bottom, float water)
+		{
+			return(Mathf.Abs(Mathf.Max(feet, water) - Mathf.Max(bottom, water)));
+		}
+
+		/// <summary>
+		/// Checks whether a place is enough nearer a ladder's bottom to be picked over the best one tried before it, so a
+		/// deck at its foot is picked over the sea seen through a gap in the deck
+		/// </summary>
+		/// <param name="off">How far the place is from the bottom (see OffBottom)</param>
+		/// <param name="best">How far the best one is, or positive infinity with none</param>
+		/// <returns>True when it is</returns>
+		internal static bool IsNearer(float off, float best)
+		{
+			return(off < best - NearerBy);
 		}
 	}
 }

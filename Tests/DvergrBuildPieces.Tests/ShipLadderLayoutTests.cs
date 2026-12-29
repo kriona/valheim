@@ -197,6 +197,34 @@ namespace DvergrBuildPieces.Tests
 		}
 
 		/// <summary>
+		/// Checks which of two places by a ladder's bottom someone going down it is put at, the first tried or the second
+		/// </summary>
+		/// <param name="bottom">The height of the ladder's bottom</param>
+		/// <param name="water">The height of the water's surface, or negative infinity with none</param>
+		/// <param name="first">The height of their feet at the first place</param>
+		/// <param name="second">The height of their feet at the second</param>
+		/// <param name="picksSecond">Whether the second is picked</param>
+		[Theory]
+		// The deck a ladder is sunk in, over the sea or the ground seen through a gap in the deck, whichever is tried first
+		[InlineData(33.33f, 30f, 28.5f, 34f, true)]
+		[InlineData(33.33f, 30f, 34f, 28.5f, false)]
+		[InlineData(33.33f, float.NegativeInfinity, 31.9f, 34f, true)]
+		// The first of two on uneven ground
+		[InlineData(34f, float.NegativeInfinity, 33.7f, 34f, false)]
+		// The first when a ladder ends at the water or under it, whether they'd wade or float at either
+		[InlineData(29.95f, 30f, 28.5f, 29.2f, false)]
+		[InlineData(29.95f, 30f, 29.2f, 28.5f, false)]
+		[InlineData(28f, 30f, 28.5f, 28.5f, false)]
+		// The first when both are in the water under a ladder that ends over it
+		[InlineData(32f, 30f, 28.5f, 29.2f, false)]
+		public void PicksThePlaceTheLadderEndsAt(float bottom, float water, float first, float second, bool picksSecond)
+		{
+			float best = ShipLadderLayout.OffBottom(first, bottom, water);
+			Assert.True(ShipLadderLayout.IsNearer(best, float.PositiveInfinity));
+			Assert.Equal(picksSecond, ShipLadderLayout.IsNearer(ShipLadderLayout.OffBottom(second, bottom, water), best));
+		}
+
+		/// <summary>
 		/// Checks that there's one ship ladder in each wood, each keeping the skin worlds hold it by
 		/// </summary>
 		[Fact]

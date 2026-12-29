@@ -279,7 +279,8 @@ namespace DvergrBuildPieces
 
 		/// <summary>
 		/// Moves the spot the ladder leads to from its top (see FindSpot) to the bottom of the lowest ladder it carries on -
-		/// on the ground or a floor there, or afloat where the water is too deep to stand in, facing the ladder
+		/// on the ground or a floor there, or afloat where the water is too deep to stand in, facing the ladder. The first
+		/// place with room is picked unless another is well nearer the ladder's bottom (see ShipLadderLayout.IsNearer)
 		/// </summary>
 		/// <param name="character">Who goes down</param>
 		/// <returns>False when there's no room, leaving the spot at the top</returns>
@@ -291,26 +292,38 @@ namespace DvergrBuildPieces
 			float top = m_targetPos.position.y;
 			Vector3 across = transform.right;
 			Vector3 through = transform.forward;
+			float best = float.PositiveInfinity;
 			foreach (Vector2 at in ShipLadderLayout.SpotsAcross(Vector3.Dot(character.transform.position - transform.position, through)))
 			{
+				if (!ShipLadderLayout.IsNearer(0f, best))
+				{
+					break;
+				}
 				Vector3 aside = middle + across * at.x;
 				Vector3 place = aside + through * at.y;
-				float afloat = WaterSurface(place, top, bottom - ShipLadderLayout.DropMost) - character.m_swimDepth;
+				float water = WaterSurface(place, top, bottom - ShipLadderLayout.DropMost);
+				float afloat = water - character.m_swimDepth;
 				float ground = ZoneSystem.instance.GetGroundHeight(place);
 				List<float> surfaces = Surfaces(place, top - DownLeast, ShipLadderLayout.LookDownTo(bottom, ground, afloat));
 				foreach (float height in ShipLadderLayout.BottomFeet(surfaces, bottom, ground, afloat))
 				{
+					float off = ShipLadderLayout.OffBottom(height, bottom, water);
+					if (!ShipLadderLayout.IsNearer(off, best))
+					{
+						continue;
+					}
 					Vector3 feet = new Vector3(place.x, height + OffDeck, place.z);
 					Vector3 from = new Vector3(middle.x, height + DeckAbove, middle.z);
 					Vector3 beside = new Vector3(aside.x, from.y, aside.z);
 					if (HasRoom(feet) && IsClear(from, beside) && IsClear(beside, new Vector3(place.x, from.y, place.z)))
 					{
 						m_targetPos.SetPositionAndRotation(feet, Quaternion.LookRotation(through * -Mathf.Sign(at.y)));
-						return(true);
+						best = off;
+						break;
 					}
 				}
 			}
-			return(false);
+			return(!float.IsPositiveInfinity(best));
 		}
 
 		/// <summary>
