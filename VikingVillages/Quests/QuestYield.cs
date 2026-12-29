@@ -6,13 +6,19 @@ namespace VikingVillages
 	/// Works out how many of an item a quest can be expected to bring home, from what the game's creatures drop on
 	/// average, and which of several quests brings the most - apart from the game, so it can be tested. A village picks
 	/// its quest for resin by it (see VillageQuests.MostResinChoice), and a viking the prey it hunts for resin near home
-	/// (see VillageLife.FindPrey)
+	/// (see VillageLife.FindPrey). Its quests for coins go by it too (see CoinWorth)
 	/// </summary>
 	internal static class QuestYield
 	{
 		/// <summary>
-		/// Works out how many of an item a loot table drops on average each time it's rolled (see QuestSim.Roll) - for a
-		/// table that picks one of each drop at most, taking each pick as if the drops before it were still there
+		/// The most drops a table that picks one of each at most can have for its picks to be followed one by one (see
+		/// PickedOnce), which takes twice as long for each drop more. A longer one takes each pick as if the drops before
+		/// it were still there
+		/// </summary>
+		private const int MostFollowed = 20;
+
+		/// <summary>
+		/// Works out how many of an item a loot table drops on average each time it's rolled (see QuestSim.Roll)
 		/// </summary>
 		/// <param name="table">The table</param>
 		/// <param name="item">The item's prefab name</param>
@@ -20,22 +26,84 @@ namespace VikingVillages
 		internal static float AverageOf(LootTable table, string item)
 		{
 			float average = 0f;
+			if (table.Drops.Exists((LootDrop drop) => drop.Item == item))
+			{
+				float[] times = TimesDropped(table);
+				for (int i = 0; i < times.Length; i++)
+				{
+					LootDrop drop = table.Drops[i];
+					average += ((drop.Item == item) ? times[i] * (drop.Min + System.Math.Max(drop.Min, drop.Max)) / 2f : 0f);
+				}
+			}
+			return(average * table.Chance + ((table.Also != null) ? AverageOf(table.Also, item) : 0f));
+		}
+
+		/// <summary>
+		/// Works out how many times each of a loot table's drops drops on average when the table drops anything - by its
+		/// chance, or for a table that picks its drops, by their weights and how many it picks
+		/// </summary>
+		/// <param name="table">The table</param>
+		/// <returns>How many times each, in the table's order</returns>
+		private static float[] TimesDropped(LootTable table)
+		{
+			float[] times = new float[table.Drops.Count];
+			if (table.Picks && table.OneOfEach && times.Length <= MostFollowed)
+			{
+				return(PickedOnce(table));
+			}
 			float weights = 0f;
 			foreach (LootDrop drop in table.Drops)
 			{
-				float weight = System.Math.Max(0f, drop.Weight);
-				weights += weight;
-				if (drop.Item == item)
-				{
-					average += (table.Picks ? weight : drop.Chance) * (drop.Min + System.Math.Max(drop.Min, drop.Max)) / 2f;
-				}
+				weights += System.Math.Max(0f, drop.Weight);
 			}
-			if (table.Picks)
+			float picks = (table.PicksMin + System.Math.Max(table.PicksMin, table.PicksMax)) / 2f;
+			for (int i = 0; i < times.Length; i++)
 			{
-				float picks = (table.PicksMin + System.Math.Max(table.PicksMin, table.PicksMax)) / 2f;
-				average = ((weights > 0f) ? average * picks / weights : 0f);
+				LootDrop drop = table.Drops[i];
+				times[i] = ((!table.Picks) ? drop.Chance : ((weights > 0f) ? System.Math.Max(0f, drop.Weight) * picks / weights : 0f));
 			}
-			return(average * table.Chance + ((table.Also != null) ? AverageOf(table.Also, item) : 0f));
+			return(times);
+		}
+
+		/// <summary>
+		/// Works out how likely a table that picks one of each drop at most is to pick each - following its picks one by
+		/// one, with how likely each set of drops is to have been picked by then, a bit for each drop
+		/// </summary>
+		/// <param name="table">The table</param>
+		/// <returns>How likely each is, from 0 to 1, in the table's order</returns>
+		private static float[] PickedOnce(LootTable table)
+		{
+			float[] chances = new float[table.Drops.Count];
+			int most = System.Math.Max(table.PicksMin, table.PicksMax);
+			Dictionary<int, double> picked = new Dictionary<int, double> { { 0, 1.0 } };
+			for (int pick = 1; pick <= System.Math.Min(most, chances.Length); pick++)
+			{
+				// How likely the table makes this many picks, any number from the least to the most being as likely
+				double made = (most - System.Math.Max(pick, table.PicksMin) + 1) / (double)(most - table.PicksMin + 1);
+				Dictionary<int, double> next = new Dictionary<int, double>();
+				foreach (KeyValuePair<int, double> set in picked)
+				{
+					double weights = 0.0;
+					for (int i = 0; i < chances.Length; i++)
+					{
+						weights += (((set.Key & (1 << i)) == 0) ? System.Math.Max(0f, table.Drops[i].Weight) : 0f);
+					}
+					for (int i = 0; i < chances.Length; i++)
+					{
+						double weight = System.Math.Max(0f, table.Drops[i].Weight);
+						if ((set.Key & (1 << i)) != 0 || weight <= 0.0)
+						{
+							continue;
+						}
+						double chance = set.Value * weight / weights;
+						chances[i] += (float)(chance * made);
+						int with = set.Key | (1 << i);
+						next[with] = (next.TryGetValue(with, out double before) ? before : 0.0) + chance;
+					}
+				}
+				picked = next;
+			}
+			return(chances);
 		}
 
 		/// <summary>

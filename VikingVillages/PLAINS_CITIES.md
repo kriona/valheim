@@ -684,7 +684,7 @@ In debug mode, pointing at one of the city's chests shows what it's for - the it
   - 2 beds
   - A counter
   - Chests:
-    - `Chest: Treasure` - 2 chests of treasure: rubies, amber, amber pearls and silver necklaces (keeping 10 of each, selling the rest), and ✅protection and battle idols and surtling cores, sold to any Wandering Trader who buys them but for 5 surtling cores, kept for a celebration's finale and for building back a smelter, kiln or blast furnace. Full, with the coin chests full too, no more quests go out only for treasure (burial chamber raids still go for yellow mushrooms). Full with the coin chests not full, the Merchant goes on a Sell quest
+    - `Chest: Treasure` - 2 chests of treasure: rubies, amber, amber pearls and silver necklaces (keeping 10 of each, selling the rest), and ✅protection and battle idols and surtling cores, sold to any Wandering Trader who buys them but for 2 stacks of surtling cores (20), kept for a celebration's finale and for building back a smelter, kiln or blast furnace. Full, with the coin chests full too, no more quests go out only for treasure (burial chamber raids still go for yellow mushrooms). Full with the coin chests not full, the Merchant goes on a Sell quest
     - `Chest: Coins` - 3 chests of coins - starting with 1 stack. Once 1 chest is full, about 24,000 coins, no more quests go out to gather coins; once all 3 are full, no more Sell quests go out either. The city still sells to players and traders then, and the coins with no room are gone
     - `Chest: Misc` - 1 chest for misc: 2 Celebratory Caps, 2 Tankards, delivered food, and the fireworks and a finale's thunderstone until they're needed
 - **Smithy**

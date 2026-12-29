@@ -267,26 +267,26 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Reads what a merchant has bought from the city it's visiting
+		/// Reads what a merchant has bought from the village or city it's visiting, leaving out what players sold it
 		/// </summary>
 		/// <param name="merchant">The merchant's ZDO</param>
 		/// <returns>How many of each item, by prefab</returns>
-		public static Dictionary<string, int> CityBoughtOf(ZDO merchant)
+		public static Dictionary<string, int> VisitBoughtOf(ZDO merchant)
 		{
-			return(TraderStock.Read(merchant.GetString(Merchant.CityBoughtKey)));
+			return(TraderStock.Read(merchant.GetString(Merchant.VisitBoughtKey)));
 		}
 
 		/// <summary>
-		/// Adds to what a merchant has bought from the city it's visiting, on the client that owns it
+		/// Adds to what a merchant has bought from the village or city it's visiting, on the client that owns it
 		/// </summary>
 		/// <param name="merchant">The merchant's ZDO, owned by this client</param>
 		/// <param name="prefab">The item's prefab</param>
 		/// <param name="count">How many more it bought</param>
-		public static void AddCityBought(ZDO merchant, string prefab, int count)
+		public static void AddVisitBought(ZDO merchant, string prefab, int count)
 		{
-			Dictionary<string, int> bought = CityBoughtOf(merchant);
+			Dictionary<string, int> bought = VisitBoughtOf(merchant);
 			bought[prefab] = (bought.TryGetValue(prefab, out int before) ? before : 0) + count;
-			merchant.Set(Merchant.CityBoughtKey, TraderStock.Write(bought));
+			merchant.Set(Merchant.VisitBoughtKey, TraderStock.Write(bought));
 		}
 
 		/// <summary>

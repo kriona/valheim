@@ -164,19 +164,21 @@ NPC Vikings only go foraging, finding bees, selling treasure, buying from Haldor
 
 ### Going for Coins
 
-A village short of coins for something it has to buy from Haldor - barrel hoops for its destroyed barrels, or a circlet, strength belt or pockets for a Viking without them, when no wandering trader in the village has it - goes on the quest whose coins and treasure are worth the most on average that it can go on and spare the Vikings for, PC Vikings only, since each of them fights - treasure counting at what a trader pays for it, since Haldor takes it at that too. In that order:
+A village short of coins for something it has to buy from Haldor - barrel hoops for its destroyed barrels, or a circlet, strength belt or pockets for a Viking without them, when no wandering trader in the village has it - goes on the quest worth the most on average that it can go on and spare the Vikings for, PC Vikings only, since each of them fights. A quest is worth the coins it finds, and what a wandering trader in the village pays for its treasure, trophies and idols. In that order:
 
-| Quest | Biome from | Coins on average | Treasure worth | In all |
-| --- | --- | --- | --- | --- |
-| Raid Mörkhalla | Deep North | 45 | 1212 - ancient coins and gems | 1257 |
-| Raid charred fortresses | Ashlands | 1041 | | 1041 |
-| Raid putrid holes | Ashlands | 245 | | 245 |
-| Raid infested mines | Mistlands | 202 | | 202 |
-| Raid burial chambers | Black Forest | 57 | 141 - amber, rubies and silver necklaces | 198 |
-| Raid sunken crypts | Swamp | 52 | 98 - amber, pearls and rubies | 150 |
-| Raid frost caves | Mountains | 66 | 81 - rubies and silver necklaces | 147 |
-| Hunt goblins | Plains | 139, with the coins for the totem (see [Fulings](#fulings)) | | 139 |
-| Hunt trolls | Black Forest | 50 | | 50 |
+| Quest | Biome from | Coins on average | Treasure worth | Trophies worth | Idols worth | In all |
+| --- | --- | --- | --- | --- | --- | --- |
+| Raid Mörkhalla | Deep North | 45 | 1212 - ancient coins and gems | 39 | 299 | 1595 |
+| Raid charred fortresses | Ashlands | 1042 | | 36 | 211 | 1289 |
+| Raid putrid holes | Ashlands | 245 | | 4 | 95 | 344 |
+| Raid frost caves | Mountains | 66 | 81 - rubies and silver necklaces | 39 | 123 | 309 |
+| Raid infested mines | Mistlands | 202 | | 51 | 20 | 273 |
+| Raid burial chambers | Black Forest | 57 | 141 - amber, rubies and silver necklaces | 19 | 19 | 236 |
+| Raid sunken crypts | Swamp | 52 | 98 - amber, pearls and rubies | 22 | 12 | 184 |
+| Hunt trolls | Black Forest | 92 | 46 - amber, pearls and rubies | 40 | 4 | 182 |
+| Hunt goblins | Plains | 139, with the coins for the totem (see [Fulings](#fulings)) | | 16 | | 155 |
+
+These numbers are from the game's own drops, which the village reads for itself, so a mod that changes them can change the order.
 
 It passes over a quest that goes underground when no Viking has a torch or circlet, and one whose Vikings would all be expected to die. Everything else those quests find comes home too (see [What They Bring Back](#what-they-bring-back)).
 
@@ -186,7 +188,7 @@ A [city](CITIES.md#merchant) goes by its own rules for them:
 
 - It keeps going until it can pay for all the pockets its Vikings lack, even while some of them are out buying theirs. It stops once its chests hold one coin chest's worth, 23,976 coins
 - It goes again a quarter of a day after the last quest for coins came home at the soonest, so gathering tar gets its turn
-- While its Vikings lack pockets it can't pay for, it has two quests for coins out at once, the second to the next place in the table. The second only goes when it leaves enough Adventurers free for any quest still waiting for them, and always one to go along with the Merchant. It never goes while the city is low on food
+- While its Vikings lack pockets it can't pay for, it has two quests for coins out at once, the second to the next place in its order. The second only goes when it leaves enough Adventurers free for any quest still waiting for them, and always one to go along with the Merchant. It never goes while the city is low on food
 - It goes on none while buying spice, barley or fireworks or keeping warm waits for its Adventurers. While it's low on food, it goes only with fewer than the 980 coins it keeps for food and spice
 - With less than the 480 it keeps for spice, it goes for coins ahead of its other quests instead (see [Buying Spice](#buying-spice))
 
@@ -250,7 +252,7 @@ Vikings is how many go - the second number from the Plains on - and up to how ma
 | Buy fireworks | Meadows, or the Black Forest going on to Haldor | 2 - the Merchant carrying the purse and an Adventurer | A city preparing for a Harvest Festival or wedding, short of its fireworks or its finale's thunderstone | Hildir, then Haldor for a thunderstone | 2 min, split between the two | 1 h 36 min | 5% | See [Traders](#traders) |
 | Buy spice | Plains | 2 - the Merchant carrying the purse and an Adventurer | A [city](PLAINS_CITIES.md#food) with under 16 spice and coins and spare treasure enough for 5, or with more than 2,000 coins and room to stockpile 20 more | The Bog Witch | 2 min | 1 h 36 min | 5% | See [Buying Spice](#buying-spice) |
 | Buy Ymir flesh | Black Forest | 2 - an NPC carrying the purse and a PC, or 2 PC when there's no NPC to spare, and never 2 NPC | The village's goal short of Ymir flesh, and coins and treasure enough for one | Haldor | 2 min | 1 h 36 min | 5% | See [Traders](#traders) |
-| Go for coins | Black Forest | As for the quest it goes on | Too few coins and treasure for barrel hoops, a circlet, a belt or pockets it wants, or for a city's spice | Whatever the quest goes to - raiding Mörkhalla, charred fortresses, putrid holes, infested mines, burial chambers, sunken crypts or frost caves, hunting trolls or hunting goblins, whichever brings home the coins and treasure worth the most that it can go on - see [Going for Coins](#going-for-coins) | As for the quest | As for the quest | A fight - see [Fights](#fights) | The quest's coins and everything else it finds |
+| Go for coins | Black Forest | As for the quest it goes on | Too few coins and treasure for barrel hoops, a circlet, a belt or pockets it wants, or for a city's spice | Whatever the quest goes to - raiding Mörkhalla, charred fortresses, putrid holes, infested mines, burial chambers, sunken crypts or frost caves, hunting trolls or hunting goblins, whichever is worth the most to it that it can go on - see [Going for Coins](#going-for-coins) | As for the quest | As for the quest | A fight - see [Fights](#fights) | The quest's coins and everything else it finds |
 | Trade for food | Meadows | 2 - 1 PC and 1 NPC, or 2 PC when the village has no NPC to spare, and never 2 NPC | Short of food after a hunt or forage, and coins, treasure or goods to spare enough for at least 10 foods - or a [city](PLAINS_CITIES.md#food) low on food, with coins and spare treasure enough for 10 meals | The nearest village of the same biome with fields or pens - or one made up | 2 min | 1 h 36 min | 5% | See [Trading for Food](#trading-for-food) |
 | Buy barley | A [city](PLAINS_CITIES.md#food) | 2, as for trading for food | Less barley than its fields hold back to replant with, by at least a stack, and coins enough for a stack | The nearest Plains village with fields - or one made up | 2 min | 1 h 36 min | 5% | See [Buying Barley](#buying-barley) |
 | Sell excess | A [city](CITIES.md#merchant) | 2, as for trading for food | More wood than its wood chests keep, or stone, feathers or resin past half their chest, a day since the last came back, no wandering trader in town, and the Shop's three coin chests not full | The village through one of the hub's portals, picked at random | 1 min | Just the work, through the portal | 5% | See [Selling a City's Excess](#selling-a-citys-excess) |
@@ -606,7 +608,7 @@ Vikings leave what summons the other bosses for you to find. They never make it 
 
 They gather ancient seeds only for Heart of the Forest, which takes 5. [Breaking greydwarf nests](#greydwarf-nests) brings home as many as one trinket still needs, and they go into the hidden store. Any in the village's chests count too.
 
-They still pick up any of these items they find lying on the ground, and put them in their chests like other loot. They sell them to a Wandering Trader who buys them, but for the 5 ancient seeds a Heart of the Forest takes (see [Trade With the Trader](JOBS.md#trade-with-the-trader) in JOBS.md).
+They still pick up any of these items they find lying on the ground, and put them in their chests like other loot. They sell them to a Wandering Trader who buys them, but for the 5 ancient seeds a Heart of the Forest takes (see [Trade With the Trader](JOBS.md#trade-with-the-trader) in JOBS.md). They sell any swamp key or wishbone in their chests too, since they raid crypts and mine silver without one.
 
 ### Bees
 

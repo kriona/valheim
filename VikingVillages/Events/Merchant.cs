@@ -49,10 +49,10 @@ namespace VikingVillages
 		public static readonly int WaresBiomeKey = "kriona.VikingVillages.merchantWaresBiome".GetStableHashCode();
 
 		/// <summary>
-		/// On a merchant at a city, how many of each item it has bought from the city this visit (see TraderStock.Write and
-		/// CityTraderDeal.VisitSale)
+		/// On a merchant, how many of each item it has bought from the village or city this visit (see TraderStock.Write
+		/// and CityTraderDeal.VisitSale)
 		/// </summary>
-		public static readonly int CityBoughtKey = "kriona.VikingVillages.merchantCityBought".GetStableHashCode();
+		public static readonly int VisitBoughtKey = "kriona.VikingVillages.merchantVisitBought".GetStableHashCode();
 
 		/// <summary>
 		/// On a merchant, whether it's stocked for a city (see TraderStock.CityLinesFor)

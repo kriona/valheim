@@ -13,9 +13,9 @@ namespace VikingVillages
 	/// <remarks>
 	/// A village gets the list for every biome, its own biome's list, and each "and harder" list from an easier biome
 	/// or its own - so a Swamp merchant doesn't sell the Meadows' raspberries, though it buys them, as it buys everything
-	/// a merchant of an easier biome sells (see LinesFor), and the protection and battle idols of its biome's tier and
-	/// every easier one (see Idols). What a merchant only buys starts with none in stock, and once sold to it can be
-	/// bought back like the rest
+	/// a merchant of an easier biome sells and the trophies one buys (see LinesFor), and the protection and battle idols
+	/// of its biome's tier and every easier one (see Idols). What a merchant only buys starts with none in stock, and once
+	/// sold to it can be bought back like the rest
 	/// </remarks>
 	internal static class TraderStock
 	{
@@ -186,7 +186,17 @@ namespace VikingVillages
 		};
 
 		/// <summary>
-		/// Every list of what a merchant trades
+		/// Checks whether an item is a trophy, by how the game names their prefabs
+		/// </summary>
+		/// <param name="prefab">The item's prefab name</param>
+		/// <returns>True when it is</returns>
+		internal static bool IsTrophy(string prefab)
+		{
+			return(prefab.StartsWith("Trophy", System.StringComparison.Ordinal));
+		}
+
+		/// <summary>
+		/// Every list of what a merchant trades. The Black Forest's trolls drop TrophyFrostTroll, whatever its name says
 		/// </summary>
 		internal static readonly StockList[] Lists = new StockList[]
 		{
@@ -203,7 +213,7 @@ namespace VikingVillages
 				Count("Copper", 10, 10f), Count("Tin", 10, 8f), Count("KnifeCopper", 1, 60f), Stack("ArrowFlint", 2, 2f), Stack("ArrowFire", 2, 2f), Stack("ArrowBronze", 2, 3f),
 				Stack("Blueberries", 1, 2f), Stack("Carrot", 1, 4f), Stack("MinceMeatSauce", 1, 12f), Count("FirCone", 10, 3f), Count("PineCone", 10, 3f), Count("CarrotSeeds", 10, 5f), Stack("Thistle", 1, 3f),
 				Count("MeadHealthMinor", 5, 12f), Count("MeadStaminaMinor", 5, 12f), Count("BjornHide", 10, 8f), Count("TrollHide", 10, 10f), Count("MushroomYellow", 50, 4f),
-				Buys("CookedBjornMeat", 10f), Buys("TrophyGreydwarf", 5f), Buys("TrophyGreydwarfBrute", 15f), Buys("TrophyGreydwarfShaman", 10f), Buys("TrophyForestTroll", 40f),
+				Buys("CookedBjornMeat", 10f), Buys("TrophyGreydwarf", 5f), Buys("TrophyGreydwarfBrute", 15f), Buys("TrophyGreydwarfShaman", 10f), Buys("TrophyFrostTroll", 40f),
 				Buys("TrophyBjorn", 25f), Buys("TrophySkeleton", 10f), Buys("TrophySkeletonPoison", 40f), Buys("TrophyGhost", 30f), Buys("BjornPaw", 6f), Buys("AncientSeed", 15f)),
 			For(Reach.AndHarder, BlackForest,
 				Count("HelmetDverger", 1, 620f), Count("BeltStrength", 1, 950f), Count("FishingRod", 1, 350f), Count("FishingBait", 2 * BaitSet, 0.5f), Count("AxeBronze", 2, 150f),
@@ -252,7 +262,7 @@ namespace VikingVillages
 				Stack("SealSoup", 1, 50f), Stack("MooseKebab", 1, 50f), Stack("Frostwood", 1, 6f), Count("FirConeFrost", 10, 12f), Count("KaleSeeds", 10, 12f), Count("OatSeeds", 10, 12f), Count("PoteitrSeeds", 10, 12f),
 				Stack("CookedSealBlubber", 1, 30f),
 				Buys("TrophyBarka", 40f), Buys("TrophyElaking", 80f), Buys("TrophyMole", 60f), Buys("TrophyJotunWarrior", 80f), Buys("TrophyJotunWitch", 80f), Buys("TrophyMoose", 40f), Buys("TrophySeal", 30f),
-				Buys("TrophyBlob_Morkhalla", 50f), Buys("TrophyFrostTroll", 60f), Buys("BarkaBranch", 8f), Buys("ElakingHairBundle", 12f), Buys("MoleClaws", 12f), Buys("OozeMork", 10f), Buys("NornThread", 15f),
+				Buys("TrophyBlob_Morkhalla", 50f), Buys("BarkaBranch", 8f), Buys("ElakingHairBundle", 12f), Buys("MoleClaws", 12f), Buys("OozeMork", 10f), Buys("NornThread", 15f),
 				Buys("MooseHide", 12f), Buys("MooseSinew", 10f), Buys("SealHide", 10f), Buys("BloodGoldKey", 300f)),
 			Idols(Meadows),
 			Idols(BlackForest),
@@ -285,8 +295,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Gathers what a merchant at a village of a biome trades (see OwnLinesFor), and buys besides everything a
-		/// merchant of an easier biome sells that it doesn't trade itself - in the same set and at the same price as the
-		/// nearest easier biome selling it
+		/// merchant of an easier biome sells, and every trophy and boss item (see BossItems.Sells) one buys, that it doesn't
+		/// trade itself - in the same set and at the same price as the nearest easier biome trading it
 		/// </summary>
 		/// <param name="biome">The village's biome</param>
 		/// <param name="zombies">Whether Zombie Apocalypse runs in the world (see ZombieLink.Active)</param>
@@ -304,7 +314,7 @@ namespace VikingVillages
 			{
 				foreach (Line line in OwnLinesFor(easier, zombies))
 				{
-					if (!line.BuyOnly && traded.Add(line.Prefab))
+					if ((!line.BuyOnly || IsTrophy(line.Prefab) || BossItems.Sells(line.Prefab)) && traded.Add(line.Prefab))
 					{
 						Line bought = line.Copy();
 						bought.BuyOnly = true;

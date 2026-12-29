@@ -45,17 +45,34 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Works out how many of one of Items a village or city sells a trader - all of them but the ancient seeds one Heart
-		/// of the Forest takes (see BossStore.SeedsFor), in whole sets
+		/// The Elder's swamp key and Bonemass's wishbone, which vikings raid crypts and mine silver without. What their own
+		/// quests bring home of them goes in the village's hidden store (see BossStore), so any in the chests came from a
+		/// player or off the ground
+		/// </summary>
+		internal static readonly string[] Unneeded = { "CryptKey", "Wishbone" };
+
+		/// <summary>
+		/// Checks whether a village or city sells an item without keeping stacks of it - one of Items or Unneeded (see
+		/// Sale)
+		/// </summary>
+		/// <param name="prefab">The item's prefab name, or null</param>
+		/// <returns>True when it does</returns>
+		internal static bool Sells(string prefab)
+		{
+			return(Has(prefab) || (prefab != null && System.Array.IndexOf(Unneeded, prefab) >= 0));
+		}
+
+		/// <summary>
+		/// Works out how many of an item it Sells a village or city sells a trader - all of them but the ancient seeds one
+		/// Heart of the Forest takes (see BossStore.SeedsFor)
 		/// </summary>
 		/// <param name="prefab">The item's prefab name</param>
 		/// <param name="held">How many its chests hold</param>
-		/// <param name="set">How many make a set</param>
 		/// <param name="book">Every way to get each item, or null before the game has loaded it</param>
 		/// <returns>How many</returns>
-		internal static int Sale(string prefab, int held, int set, ResourceBook book)
+		internal static int Sale(string prefab, int held, ResourceBook book)
 		{
-			return(CityTraderDeal.WholeSets(held - ((prefab == BossStore.Seed) ? BossStore.SeedsFor(book) : 0), set));
+			return(TraderVillage.Surplus(held, ((prefab == BossStore.Seed) ? BossStore.SeedsFor(book) : 0)));
 		}
 
 		/// <summary>

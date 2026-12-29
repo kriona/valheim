@@ -82,6 +82,60 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that a table that picks one of each drop at most counts each pick as made from what's left - of a heavy
+		/// drop and two light ones, the second pick finds a light one more often than their weights alone give
+		/// </summary>
+		[Fact]
+		public void APickedDropIsGoneForTheNextPick()
+		{
+			LootTable chest = new LootTable
+			{
+				Picks = true,
+				OneOfEach = true,
+				PicksMin = 2,
+				PicksMax = 2,
+				Drops = new List<LootDrop> { new LootDrop { Item = "Coins", Weight = 2f }, new LootDrop { Item = "Ruby" }, new LootDrop { Item = "Amber" } }
+			};
+			Assert.Equal(5f / 6f, QuestYield.AverageOf(chest, "Coins"), 4);
+			Assert.Equal(7f / 12f, QuestYield.AverageOf(chest, "Ruby"), 4);
+			chest.PicksMin = 1;
+			Assert.Equal((0.5f + 5f / 6f) / 2f, QuestYield.AverageOf(chest, "Coins"), 4);
+			chest.PicksMin = 5;
+			chest.PicksMax = 7;
+			Assert.Equal(1f, QuestYield.AverageOf(chest, "Coins"), 4);
+			Assert.Equal(1f, QuestYield.AverageOf(chest, "Amber"), 4);
+		}
+
+		/// <summary>
+		/// Checks that the average of a table that picks one of each at most matches what rolling it many times brings
+		/// </summary>
+		[Fact]
+		public void TheAverageMatchesTheRolls()
+		{
+			LootTable chest = new LootTable
+			{
+				Picks = true,
+				OneOfEach = true,
+				PicksMin = 2,
+				PicksMax = 4,
+				Chance = 0.8f,
+				Drops = new List<LootDrop> { new LootDrop { Item = "AncientCoin", Min = 5, Max = 11, Weight = 2f }, new LootDrop { Item = "Ruby", Weight = 0.2f }, new LootDrop { Item = "Copper", Min = 1, Max = 5 }, new LootDrop { Item = "Tin" }, new LootDrop { Item = "BlackCore", Weight = 0.5f } }
+			};
+			Dictionary<string, int> tally = new Dictionary<string, int>();
+			System.Random rng = new System.Random(5);
+			const int rolls = 200000;
+			for (int i = 0; i < rolls; i++)
+			{
+				QuestSim.Roll(chest, rng, tally);
+			}
+			foreach (LootDrop drop in chest.Drops)
+			{
+				float average = QuestYield.AverageOf(chest, drop.Item);
+				Assert.InRange(tally[drop.Item] / (float)rolls, average * 0.97f, average * 1.03f);
+			}
+		}
+
+		/// <summary>
 		/// Checks that a table with no drops, or none with any weight, gives nothing
 		/// </summary>
 		[Fact]

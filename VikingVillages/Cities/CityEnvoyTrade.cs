@@ -142,7 +142,7 @@ namespace VikingVillages
 		{
 			if (CityTraderDeal.FoodStock(prefab))
 			{
-				return(CityTraderDeal.FoodSale(prefab, held, capacity, reserve, foodLow, 1));
+				return(CityTraderDeal.FoodSale(prefab, held, capacity, reserve, foodLow));
 			}
 			if (CityExcess.IsGood(prefab) || prefab == CityExcess.TarPrefab)
 			{

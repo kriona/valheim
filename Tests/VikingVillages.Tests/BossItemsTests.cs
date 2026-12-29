@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using Xunit;
 
 namespace VikingVillages.Tests
@@ -71,15 +72,6 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
-		/// Checks that a village short of coins hunts fulings, whose totem brings more, before trolls
-		/// </summary>
-		[Fact]
-		public void FulingsAreHuntedBeforeTrolls()
-		{
-			Assert.True(System.Array.IndexOf(ResourceBook.CoinQuests, QuestKind.HuntGoblins) < System.Array.IndexOf(ResourceBook.CoinQuests, QuestKind.HuntTrolls));
-		}
-
-		/// <summary>
 		/// Checks that a village can't plan on getting any of them but ancient seeds, which it breaks greydwarf nests for,
 		/// though it uses those it was given
 		/// </summary>
@@ -135,20 +127,38 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
-		/// Checks that those the vikings picked up are all sold in whole sets, down to a single totem, but for the seeds one
-		/// Heart of the Forest takes
+		/// Checks that those the vikings picked up are all sold, but for the seeds one Heart of the Forest takes
 		/// </summary>
 		[Fact]
 		public void PickedUpOnesAreSold()
 		{
 			ResourceBook book = MakeBook();
 			AddSeedTrinket(book);
-			Assert.Equal(1, BossItems.Sale(BossItems.Totem, 1, 1, book));
-			Assert.Equal(2, BossItems.Sale("DragonEgg", 2, 1, null));
-			Assert.Equal(0, BossItems.Sale("WitheredBone", 29, 30, book));
-			Assert.Equal(30, BossItems.Sale("WitheredBone", 45, 30, book));
-			Assert.Equal(0, BossItems.Sale(BossStore.Seed, 54, 50, book));
-			Assert.Equal(50, BossItems.Sale(BossStore.Seed, 55, 50, book));
+			Assert.Equal(1, BossItems.Sale(BossItems.Totem, 1, book));
+			Assert.Equal(2, BossItems.Sale("DragonEgg", 2, null));
+			Assert.Equal(29, BossItems.Sale("WitheredBone", 29, book));
+			Assert.Equal(0, BossItems.Sale(BossStore.Seed, 5, book));
+			Assert.Equal(1, BossItems.Sale(BossStore.Seed, 6, book));
+		}
+
+		/// <summary>
+		/// Checks that swamp keys and wishbones are all sold too, that a trader buys them, and that the other boss drops
+		/// aren't sold this way
+		/// </summary>
+		[Fact]
+		public void SellsKeysAndWishbones()
+		{
+			foreach (string item in BossItems.Unneeded)
+			{
+				Assert.True(BossItems.Sells(item), item);
+				Assert.False(BossItems.Has(item), item);
+				Assert.Equal(1, BossItems.Sale(item, 1, MakeBook()));
+				Assert.Contains(Enumerable.Range(TraderStock.Meadows, TraderStock.DeepNorth - TraderStock.Meadows + 1), (int biome) => TraderStock.LinesFor(biome, false).Exists((TraderStock.Line line) => line.Prefab == item));
+			}
+			Assert.True(BossItems.Sells("DragonEgg"));
+			Assert.False(BossItems.Sells("YagluthDrop"));
+			Assert.False(BossItems.Sells("AxeBronze"));
+			Assert.False(BossItems.Sells(null));
 		}
 
 		/// <summary>

@@ -1134,7 +1134,7 @@ namespace VikingVillages
 		/// </summary>
 		/// <param name="prefab">The prefab name</param>
 		/// <returns>The table, empty when it can't be read</returns>
-		private static LootTable TableOf(string prefab)
+		internal static LootTable TableOf(string prefab)
 		{
 			GameObject found = ((ZNetScene.instance != null) ? ZNetScene.instance.GetPrefab(prefab) : null);
 			if (found == null)

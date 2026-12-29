@@ -10,28 +10,44 @@ namespace VikingVillages.Tests
 	public class TraderVillageTests
 	{
 		/// <summary>
-		/// Checks that a village sells only whole sets of what it holds past what it keeps
+		/// Checks that a village sells all it holds past what it keeps, down to one
 		/// </summary>
 		[Fact]
-		public void SellsWholeSetsPastWhatItKeeps()
+		public void SellsAllPastWhatItKeeps()
 		{
-			Assert.Equal(1, TraderVillage.SurplusSets(160, 100, 50));
-			Assert.Equal(0, TraderVillage.SurplusSets(140, 100, 50));
-			Assert.Equal(0, TraderVillage.SurplusSets(30, 100, 50));
-			Assert.Equal(3, TraderVillage.SurplusSets(3, 0, 1));
+			Assert.Equal(60, TraderVillage.Surplus(160, 100));
+			Assert.Equal(1, TraderVillage.Surplus(101, 100));
+			Assert.Equal(0, TraderVillage.Surplus(100, 100));
+			Assert.Equal(0, TraderVillage.Surplus(30, 100));
+			Assert.Equal(3, TraderVillage.Surplus(3, 0));
 		}
 
 		/// <summary>
-		/// Checks that a village sells only as many sets of a food as leave it well stocked, and none when it isn't
+		/// Checks that a village sells only as much of a food as leaves it well stocked, and none when it isn't
 		/// </summary>
 		[Fact]
 		public void SellsFoodOnlyWhileWellStocked()
 		{
-			Assert.Equal(3, TraderVillage.FoodSurplusSets(3, 20, 200));
-			Assert.Equal(2, TraderVillage.FoodSurplusSets(3, 20, 59));
-			Assert.Equal(0, TraderVillage.FoodSurplusSets(3, 20, 19));
-			Assert.Equal(0, TraderVillage.FoodSurplusSets(3, 20, -40));
-			Assert.Equal(0, TraderVillage.FoodSurplusSets(0, 20, 200));
+			Assert.Equal(60, TraderVillage.FoodSurplus(60, 200));
+			Assert.Equal(19, TraderVillage.FoodSurplus(60, 19));
+			Assert.Equal(0, TraderVillage.FoodSurplus(60, -40));
+			Assert.Equal(0, TraderVillage.FoodSurplus(0, 200));
+		}
+
+		/// <summary>
+		/// Checks that a village keeps no idols and two stacks of surtling cores, and that a city sells both the same way
+		/// </summary>
+		[Fact]
+		public void KeepsNoIdolsAndTwoStacksOfCores()
+		{
+			foreach (string idol in new[] { "Upgrader0Armor", "Upgrader7Weapon" })
+			{
+				Assert.Equal(0, TraderVillage.Kept(idol, false, 20));
+				Assert.Equal(3, CityTraderDeal.LootSale(idol, 3, 20));
+			}
+			Assert.Equal(20, TraderVillage.Kept("SurtlingCore", false, 10));
+			Assert.Equal(0, CityTraderDeal.LootSale("SurtlingCore", 20, 10));
+			Assert.Equal(3, CityTraderDeal.LootSale("SurtlingCore", 23, 10));
 		}
 
 		/// <summary>

@@ -310,10 +310,8 @@ namespace VikingVillages
 		public static readonly QuestKind[] Purchases = { QuestKind.BuyCirclet, QuestKind.BuyBelt, QuestKind.BuyWiderPockets, QuestKind.BuyDeeperPockets, QuestKind.BuyBarrelHoops, QuestKind.BuyYmirFlesh, QuestKind.BuyFireworks, QuestKind.BuySpice };
 
 		/// <summary>
-		/// The quests that bring coins home, those whose coins and treasure are worth the most on average first (see
-		/// QUESTS.md) - Mörkhalla 1257, charred fortresses 1041, putrid holes 245, infested mines 202, burial chambers 198,
-		/// sunken crypts 150, frost caves 147, fulings 139 with the coins for their totem (see BossItems.SellTotems) and
-		/// trolls 50 - which a village short of the coins for what it has to buy goes on, the first of them it can
+		/// The quests that bring coins home, which a village short of the coins for what it has to buy goes on - the one
+		/// worth the most to it that it can go on (see CoinWorth.Rank)
 		/// </summary>
 		public static readonly QuestKind[] CoinQuests = { QuestKind.RaidMorkhalla, QuestKind.RaidCharredFortresses, QuestKind.RaidPutridHoles, QuestKind.RaidInfestedMines, QuestKind.RaidBurialChambers, QuestKind.RaidCrypts, QuestKind.RaidFrostCaves, QuestKind.HuntGoblins, QuestKind.HuntTrolls };
 

@@ -89,15 +89,14 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
-		/// Checks that a city keeps 200 linen thread and sells a merchant the rest in whole stacks, but never takes it on a
-		/// Sell excess quest
+		/// Checks that a city keeps 200 linen thread and sells a merchant the rest, but never takes it on a Sell excess
+		/// quest
 		/// </summary>
 		[Fact]
 		public void SellsLinenThreadPastTwoHundred()
 		{
 			Assert.Equal(0, CityExcess.Excess("LinenThread", 200, 50, 2200));
 			Assert.Equal(60, CityExcess.Excess("LinenThread", 260, 50, 2200));
-			Assert.Equal(50, CityTraderDeal.ExcessSale("LinenThread", 260, 50, 50, 2200));
 			Assert.False(CityExcess.IsGood("LinenThread"));
 		}
 

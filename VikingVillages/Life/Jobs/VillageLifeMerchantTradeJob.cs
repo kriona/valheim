@@ -91,14 +91,15 @@ namespace VikingVillages
 			{
 				return(FindCityTraderDeal(merchant, wares, chests));
 			}
-			List<Fetch> fetches = TreasureFetches(chests, wares);
+			Dictionary<string, int> visitBought = TraderTrade.VisitBoughtOf(merchant.WaresView().GetZDO());
+			List<Fetch> fetches = TreasureFetches(chests, wares, visitBought);
 			if (fetches.Count == 0)
 			{
-				fetches = SurplusFetches(chests, wares);
+				fetches = SurplusFetches(chests, wares, visitBought);
 			}
 			if (fetches.Count == 0)
 			{
-				fetches = PileFetches(wares);
+				fetches = PileFetches(wares, visitBought);
 			}
 			if (fetches.Count > 0)
 			{
@@ -148,12 +149,30 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Lists the treasure in the chests for the viking to fetch and sell
+		/// Works out how many of an item the village or city still sells a merchant this visit (see
+		/// CityTraderDeal.VisitSale), and adds them to what it has bought, so what's fetched from the next chest counts them
+		/// </summary>
+		/// <param name="ware">The item</param>
+		/// <param name="count">How many the village would sell</param>
+		/// <param name="visitBought">How many of each item the merchant has bought from the village this visit, by prefab,
+		/// added to</param>
+		/// <returns>How many</returns>
+		private static int VisitTake(TraderTrade.Ware ware, int count, Dictionary<string, int> visitBought)
+		{
+			int already = (visitBought.TryGetValue(ware.Prefab, out int bought) ? bought : 0);
+			int take = CityTraderDeal.VisitSale(count, already, ware.Item.m_shared.m_maxStackSize, ware.Set, ware.Price);
+			visitBought[ware.Prefab] = already + take;
+			return(take);
+		}
+
+		/// <summary>
+		/// Lists the treasure in the chests for the viking to fetch and sell, as much as the merchant still buys this visit
 		/// </summary>
 		/// <param name="chests">The village's chests the viking may use</param>
 		/// <param name="wares">What the merchant trades, by prefab</param>
+		/// <param name="visitBought">What the merchant has bought from the village this visit (see VisitTake)</param>
 		/// <returns>What it fetches</returns>
-		private static List<Fetch> TreasureFetches(List<Container> chests, Dictionary<string, TraderTrade.Ware> wares)
+		private static List<Fetch> TreasureFetches(List<Container> chests, Dictionary<string, TraderTrade.Ware> wares, Dictionary<string, int> visitBought)
 		{
 			List<Fetch> fetches = new List<Fetch>();
 			foreach (Container chest in chests)
@@ -161,9 +180,14 @@ namespace VikingVillages
 				foreach (ItemDrop.ItemData item in chest.GetInventory().GetAllItems())
 				{
 					string prefab = ((item.m_dropPrefab != null) ? item.m_dropPrefab.name : "");
-					if (TraderStock.Treasure.ContainsKey(prefab) && wares.ContainsKey(prefab))
+					if (!TraderStock.Treasure.ContainsKey(prefab) || !wares.TryGetValue(prefab, out TraderTrade.Ware ware))
 					{
-						fetches.Add(new Fetch { Chest = chest, Prefab = prefab, Count = item.m_stack });
+						continue;
+					}
+					int take = VisitTake(ware, item.m_stack, visitBought);
+					if (take > 0)
+					{
+						fetches.Add(new Fetch { Chest = chest, Prefab = prefab, Count = take });
 					}
 				}
 			}
@@ -171,26 +195,28 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Checks whether the village never sells an item to a merchant - gear and anything else that doesn't stack but what
-		/// summons a boss, like a dragon egg (see BossItems), a circlet or belt, which go to its vikings, treasure, sold on
-		/// its own trip, and coins
+		/// Checks whether the village never sells an item to a merchant - gear and tools its vikings use, circlets and belts
+		/// among them, but not ammo, which stacks, or a wishbone (see BossItems.Unneeded), treasure, sold on its own trip,
+		/// and coins
 		/// </summary>
 		/// <param name="ware">The item</param>
 		/// <returns>True when it never sells it</returns>
 		private static bool KeepsAlways(TraderTrade.Ware ware)
 		{
-			return((ware.Item.m_shared.m_maxStackSize <= 1 && !BossItems.Has(ware.Prefab)) || TraderStock.Treasure.ContainsKey(ware.Prefab) || ware.Prefab == TraderTrade.CoinPrefab || ware.Prefab == VikingGear.CircletPrefab || ware.Prefab == VikingUpgrades.BeltPrefab);
+			bool used = (ware.Item.m_shared.m_maxStackSize <= 1 && ware.Item.IsEquipable() && !BossItems.Sells(ware.Prefab));
+			return(used || TraderStock.Treasure.ContainsKey(ware.Prefab) || ware.Prefab == TraderTrade.CoinPrefab);
 		}
 
 		/// <summary>
-		/// Lists what the chests hold past what the village keeps of it, in whole sets, for the viking to fetch and sell -
-		/// as much as it can carry, what summons a boss without keeping stacks of it (see BossItems.Sale), and food only
-		/// while the chests stay well stocked with it (see SpareFood)
+		/// Lists what the chests hold past what the village keeps of it, for the viking to fetch and sell - as much as it
+		/// can carry and the merchant still buys this visit, boss items without keeping stacks of them (see
+		/// BossItems.Sells), and food only while the chests stay well stocked with it (see SpareFood)
 		/// </summary>
 		/// <param name="chests">The village's chests the viking may use</param>
 		/// <param name="wares">What the merchant trades, by prefab</param>
+		/// <param name="visitBought">What the merchant has bought from the village this visit (see VisitTake)</param>
 		/// <returns>What it fetches</returns>
-		private List<Fetch> SurplusFetches(List<Container> chests, Dictionary<string, TraderTrade.Ware> wares)
+		private List<Fetch> SurplusFetches(List<Container> chests, Dictionary<string, TraderTrade.Ware> wares, Dictionary<string, int> visitBought)
 		{
 			List<Fetch> fetches = new List<Fetch>();
 			float room = body.GetMaxCarryWeight() - humanoid.GetInventory().GetTotalWeight();
@@ -204,23 +230,19 @@ namespace VikingVillages
 				}
 				bool trophy = (ware.Item.m_shared.m_itemType == ItemDrop.ItemData.ItemType.Trophy);
 				int kept = TraderVillage.Kept(pair.Key, trophy, ware.Item.m_shared.m_maxStackSize);
-				int sets = (BossItems.Has(pair.Key) ? BossItems.Sale(pair.Key, pair.Value, ware.Set, ResourceBookGame.Get()) / Mathf.Max(1, ware.Set) : TraderVillage.SurplusSets(pair.Value, kept, ware.Set));
+				int wanted = (BossItems.Sells(pair.Key) ? BossItems.Sale(pair.Key, pair.Value, ResourceBookGame.Get()) : TraderVillage.Surplus(pair.Value, kept));
 				bool food = VikingFood.IsFood(ware.Item);
 				if (food)
 				{
-					sets = TraderVillage.FoodSurplusSets(sets, ware.Set, spareFood);
+					wanted = TraderVillage.FoodSurplus(wanted, spareFood);
 				}
-				float setWeight = ware.Set * ware.Item.m_shared.m_weight;
-				if (setWeight > 0f)
-				{
-					sets = Mathf.Min(sets, Mathf.FloorToInt(room / setWeight));
-				}
-				if (sets <= 0)
+				float weight = ware.Item.m_shared.m_weight;
+				wanted = VisitTake(ware, Carriable(wanted, weight, room), visitBought);
+				if (wanted <= 0)
 				{
 					continue;
 				}
-				room -= sets * setWeight;
-				int wanted = sets * ware.Set;
+				room -= wanted * weight;
 				spareFood -= (food ? wanted : 0);
 				foreach (Container chest in chests)
 				{
@@ -245,6 +267,18 @@ namespace VikingVillages
 				}
 			}
 			return(fetches);
+		}
+
+		/// <summary>
+		/// Works out how many of an item fit in the weight the viking can still carry
+		/// </summary>
+		/// <param name="count">How many there are</param>
+		/// <param name="weight">What one weighs</param>
+		/// <param name="room">The weight the viking can still carry</param>
+		/// <returns>How many, up to all of them</returns>
+		private static int Carriable(int count, float weight, float room)
+		{
+			return((weight > 0f) ? Mathf.Clamp(Mathf.FloorToInt(room / weight), 0, count) : count);
 		}
 
 		/// <summary>
@@ -288,11 +322,12 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Lists what lies on the village's dump pile that the merchant buys, for the viking to pick up and sell - as much
-		/// as it can carry
+		/// as it can carry and the merchant still buys this visit, leaving the rest of a stack there
 		/// </summary>
 		/// <param name="wares">What the merchant trades, by prefab</param>
+		/// <param name="visitBought">What the merchant has bought from the village this visit (see VisitTake)</param>
 		/// <returns>What it fetches</returns>
-		private List<Fetch> PileFetches(Dictionary<string, TraderTrade.Ware> wares)
+		private List<Fetch> PileFetches(Dictionary<string, TraderTrade.Ware> wares, Dictionary<string, int> visitBought)
 		{
 			List<Fetch> fetches = new List<Fetch>();
 			float room = body.GetMaxCarryWeight() - humanoid.GetInventory().GetTotalWeight();
@@ -304,17 +339,18 @@ namespace VikingVillages
 					continue;
 				}
 				string prefab = Utils.GetPrefabName(drop.gameObject);
-				if (!wares.TryGetValue(prefab, out TraderTrade.Ware ware) || KeepsAlways(ware) || drop.m_itemData.m_stack < ware.Set)
+				if (!wares.TryGetValue(prefab, out TraderTrade.Ware ware) || KeepsAlways(ware))
 				{
 					continue;
 				}
-				float weight = drop.m_itemData.m_stack * drop.m_itemData.m_shared.m_weight;
-				if (weight > room)
+				float weight = drop.m_itemData.m_shared.m_weight;
+				int take = VisitTake(ware, Carriable(drop.m_itemData.m_stack, weight, room), visitBought);
+				if (take <= 0)
 				{
 					continue;
 				}
-				room -= weight;
-				fetches.Add(new Fetch { Drop = drop, Prefab = prefab, Count = drop.m_itemData.m_stack });
+				room -= take * weight;
+				fetches.Add(new Fetch { Drop = drop, Prefab = prefab, Count = take });
 			}
 			return(fetches);
 		}
@@ -762,7 +798,7 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Trades with the merchant what the viking carries for it, on this client, which runs the merchant too - selling
-		/// every whole set it carries that the merchant buys, then buying what it came for, as much as its coins pay for,
+		/// everything it carries that the merchant buys, then buying what it came for, as much as its coins pay for,
 		/// the merchant has and it can carry, as loot it puts away, and handing out any circlets and belts it bought (see
 		/// HandOutBought). The coins left, and whatever it couldn't sell, it puts away too
 		/// </summary>
@@ -781,14 +817,15 @@ namespace VikingVillages
 			{
 				string prefab = item.m_dropPrefab.name;
 				TraderTrade.Ware ware = TraderTrade.WareOf(merchantZdo, prefab);
-				int count = ((ware != null) ? (item.m_stack / ware.Set) * ware.Set : 0);
-				if (count <= 0)
+				int count = item.m_stack;
+				int price = ((ware != null) ? TraderAmounts.SalePay(ware.Set, ware.Price, count) : 0);
+				if (price <= 0)
 				{
-					missed.Add("selling " + item.m_stack + " " + prefab + ((ware == null) ? ", which the trader doesn't buy" : ", short of a set of " + ware.Set));
+					missed.Add("selling " + count + " " + prefab + ((ware == null) ? ", which the trader doesn't buy" : ", worth less than a coin"));
 					continue;
 				}
 				TraderTrade.ChangeStock(merchantZdo, prefab, count);
-				int price = count / ware.Set * ware.Price;
+				TraderTrade.AddVisitBought(merchantZdo, prefab, count);
 				earned += price;
 				sold += count;
 				inventory.RemoveItem(item, count);
@@ -1050,7 +1087,7 @@ namespace VikingVillages
 						}
 						return;
 					}
-					int taken = life.Carry(drop.m_itemData, drop.m_itemData.m_stack, CarryTrade);
+					int taken = life.Carry(drop.m_itemData, Mathf.Min(fetch.Count, drop.m_itemData.m_stack), CarryTrade);
 					if (taken >= drop.m_itemData.m_stack)
 					{
 						if (!drop.m_nview.IsOwner())

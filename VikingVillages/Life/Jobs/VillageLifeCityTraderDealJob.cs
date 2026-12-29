@@ -47,10 +47,10 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Lists what the city sells the trader - its treasure but what its treasury keeps, its idols and surtling
-		/// cores, what its vikings picked up that summons a boss (see BossItems.Sale), its excess, its fine wood and core
-		/// wood past half their chests, the trophies it has no use for, its barley and onions past half their chests, and
-		/// its meals past half theirs while it has food enough, in whole sets (see CityTraderDeal) - never gear, a circlet or belt, or coins (see KeepsAlways), and no more of each than
-		/// the trader still buys this visit (see CityTraderDeal.VisitSale)
+		/// cores, its boss items (see BossItems.Sells), its excess, its fine wood and core wood past half their chests, the
+		/// trophies it has no use for, its barley and onions past half their chests, and its meals past half
+		/// theirs while it has food enough (see CityTraderDeal) - never gear, a circlet or belt, or coins (see
+		/// KeepsAlways), and no more of each than the trader still buys this visit (see VisitTake)
 		/// </summary>
 		/// <param name="chests">The city's chests the Merchant may use</param>
 		/// <param name="wares">What the trader trades, by prefab</param>
@@ -59,7 +59,7 @@ namespace VikingVillages
 		/// <returns>How many of each it sells, by prefab</returns>
 		private List<KeyValuePair<string, int>> CitySales(List<Container> chests, Dictionary<string, TraderTrade.Ware> wares, IWares merchant, out int earned)
 		{
-			Dictionary<string, int> visitBought = TraderTrade.CityBoughtOf(merchant.WaresView().GetZDO());
+			Dictionary<string, int> visitBought = TraderTrade.VisitBoughtOf(merchant.WaresView().GetZDO());
 			List<KeyValuePair<string, int>> sales = new List<KeyValuePair<string, int>>();
 			earned = 0;
 			Dictionary<string, int> held = HeldWares(chests, wares);
@@ -89,42 +89,42 @@ namespace VikingVillages
 				int count;
 				if (TraderStock.Treasure.ContainsKey(pair.Key))
 				{
-					count = CityTraderDeal.TreasureSale(pair.Key, pair.Value, ware.Set);
+					count = CityTreasury.ToSell(pair.Key, pair.Value);
 				}
 				else if (CityTraderDeal.LootStock(pair.Key))
 				{
-					count = CityTraderDeal.LootSale(pair.Key, pair.Value, ware.Set);
+					count = CityTraderDeal.LootSale(pair.Key, pair.Value, ware.Item.m_shared.m_maxStackSize);
 				}
 				else if (KeepsAlways(ware))
 				{
 					continue;
 				}
-				else if (BossItems.Has(pair.Key))
+				else if (BossItems.Sells(pair.Key))
 				{
-					count = BossItems.Sale(pair.Key, pair.Value, ware.Set, ResourceBookGame.Get());
+					count = BossItems.Sale(pair.Key, pair.Value, ResourceBookGame.Get());
 				}
 				else if (foods.Contains(pair.Key))
 				{
-					count = CityTraderDeal.FoodSale(pair.Key, pair.Value, (capacity.TryGetValue(pair.Key, out int keeps) ? keeps : 0), FieldHeld(village, pair.Key), foodLow, ware.Set);
+					count = CityTraderDeal.FoodSale(pair.Key, pair.Value, (capacity.TryGetValue(pair.Key, out int keeps) ? keeps : 0), FieldHeld(village, pair.Key), foodLow);
 				}
 				else if (halved.Contains(pair.Key))
 				{
-					count = CityTraderDeal.WoodSale(pair.Key, pair.Value, (capacity.TryGetValue(pair.Key, out int keeps) ? keeps : 0), ware.Item.m_shared.m_maxStackSize, ware.Set);
+					count = CityTraderDeal.WoodSale(pair.Key, pair.Value, (capacity.TryGetValue(pair.Key, out int keeps) ? keeps : 0), ware.Item.m_shared.m_maxStackSize);
 				}
 				else if (IsTrophy(ware.Item))
 				{
 					trophyNeeds = (trophyNeeds ?? TrophyNeeds(village));
-					count = CityTraderDeal.TrophySale(pair.Key, pair.Value, (trophyNeeds.TryGetValue(pair.Key, out int needed) ? needed : 0), ware.Set);
+					count = CityTraderDeal.TrophySale(pair.Key, pair.Value, (trophyNeeds.TryGetValue(pair.Key, out int needed) ? needed : 0));
 				}
 				else
 				{
-					count = CityTraderDeal.ExcessSale(pair.Key, pair.Value, ware.Item.m_shared.m_maxStackSize, ware.Set, woodKept);
+					count = CityExcess.Excess(pair.Key, pair.Value, ware.Item.m_shared.m_maxStackSize, woodKept);
 				}
-				count = CityTraderDeal.VisitSale(count, (visitBought.TryGetValue(pair.Key, out int already) ? already : 0), ware.Item.m_shared.m_maxStackSize, ware.Set);
+				count = VisitTake(ware, count, visitBought);
 				if (count > 0)
 				{
 					sales.Add(new KeyValuePair<string, int>(pair.Key, count));
-					earned += count / Mathf.Max(1, ware.Set) * ware.Price;
+					earned += TraderAmounts.SalePay(ware.Set, ware.Price, count);
 				}
 			}
 			return(sales);
@@ -259,8 +259,8 @@ namespace VikingVillages
 					continue;
 				}
 				TraderTrade.ChangeStock(traderZdo, sale.Key, sale.Value);
-				TraderTrade.AddCityBought(traderZdo, sale.Key, sale.Value);
-				int price = sale.Value / Mathf.Max(1, ware.Set) * ware.Price;
+				TraderTrade.AddVisitBought(traderZdo, sale.Key, sale.Value);
+				int price = TraderAmounts.SalePay(ware.Set, ware.Price, sale.Value);
 				earned += price;
 				sold += sale.Value;
 				TestLog.Count("Sold to traders", TestLog.ItemName(ware.Item), sale.Value);

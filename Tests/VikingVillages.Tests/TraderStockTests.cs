@@ -55,12 +55,38 @@ namespace VikingVillages.Tests
 		{
 			Assert.False(Find(TraderStock.Meadows, "Raspberry").BuyOnly);
 			Assert.True(Find(TraderStock.Swamp, "Raspberry").BuyOnly);
-			Assert.Null(Find(TraderStock.BlackForest, "TrophyDeer"));
+			Assert.Null(Find(TraderStock.BlackForest, "HardAntler"));
+		}
+
+		/// <summary>
+		/// Checks that a merchant buys every trophy one of its biome or an easier one buys, once each and at the same price,
+		/// and none that only a merchant of a harder biome does
+		/// </summary>
+		[Fact]
+		public void TrophiesOfEveryEasierBiomeAreBought()
+		{
+			Dictionary<string, float> expected = new Dictionary<string, float>();
+			for (int biome = TraderStock.Meadows; biome <= TraderStock.DeepNorth; biome++)
+			{
+				foreach (TraderStock.StockList list in TraderStock.Lists.Where((TraderStock.StockList list) => list.Reach == TraderStock.Reach.Only && list.Biome == biome))
+				{
+					foreach (TraderStock.Line line in list.Lines.Where((TraderStock.Line line) => TraderStock.IsTrophy(line.Prefab)))
+					{
+						Assert.True(!expected.TryGetValue(line.Prefab, out float price) || price == line.Price, line.Prefab + " has two prices");
+						expected[line.Prefab] = line.Price;
+					}
+				}
+				List<TraderStock.Line> trophies = TraderStock.LinesFor(biome, false).FindAll((TraderStock.Line line) => TraderStock.IsTrophy(line.Prefab));
+				Assert.All(trophies, (TraderStock.Line line) => Assert.True(line.BuyOnly));
+				Assert.Equal(expected.Count, trophies.Count);
+				Assert.Equal(expected, trophies.ToDictionary((TraderStock.Line line) => line.Prefab, (TraderStock.Line line) => line.Price));
+			}
 		}
 
 		/// <summary>
 		/// Checks that a merchant buys what a merchant of an easier biome sells, in the same set and at the price of the
-		/// nearest easier biome selling it, but never what an easier merchant only buys, nor what a harder one sells
+		/// nearest easier biome selling it, but nothing an easier merchant only buys besides trophies and boss items, nor
+		/// what a harder one sells
 		/// </summary>
 		[Fact]
 		public void EasierBiomesWaresAreBought()
@@ -72,9 +98,38 @@ namespace VikingVillages.Tests
 			Assert.Equal(0, TraderStock.StartCount(copper, 30));
 			Assert.True(Find(TraderStock.DeepNorth, "AxeStone").BuyOnly);
 			Assert.Equal(12f, Find(TraderStock.Mistlands, "MeadStaminaMinor").Price);
-			Assert.Null(Find(TraderStock.Swamp, "TrophyDeer"));
+			Assert.Null(Find(TraderStock.Swamp, "HardAntler"));
 			Assert.Null(Find(TraderStock.Meadows, "Copper"));
 			Assert.False(Find(TraderStock.Mountains, "Iron").BuyOnly);
+		}
+
+		/// <summary>
+		/// Checks that boss items are bought from their own biome on, at the same price in each, and never in an easier one
+		/// </summary>
+		/// <param name="item">The item's prefab name</param>
+		/// <param name="from">The biome whose merchants buy it first</param>
+		/// <param name="price">What each is worth</param>
+		[Theory]
+		[InlineData("AncientSeed", TraderStock.BlackForest, 15f)]
+		[InlineData("WitheredBone", TraderStock.Swamp, 20f)]
+		[InlineData("CryptKey", TraderStock.Swamp, 50f)]
+		[InlineData("DragonEgg", TraderStock.Mountains, 100f)]
+		[InlineData("Wishbone", TraderStock.Mountains, 300f)]
+		[InlineData("GoblinTotem", TraderStock.Plains, 100f)]
+		[InlineData("DvergrKey", TraderStock.Mistlands, 200f)]
+		public void BossItemsAreBoughtFromTheirBiomeOn(string item, int from, float price)
+		{
+			for (int biome = TraderStock.Meadows; biome <= TraderStock.DeepNorth; biome++)
+			{
+				TraderStock.Line line = Find(biome, item);
+				if (biome < from)
+				{
+					Assert.Null(line);
+					continue;
+				}
+				Assert.True(line.BuyOnly);
+				Assert.Equal(price, line.Price);
+			}
 		}
 
 		/// <summary>

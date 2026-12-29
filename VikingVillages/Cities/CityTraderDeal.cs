@@ -2,10 +2,10 @@ namespace VikingVillages
 {
 	/// <summary>
 	/// What a city's Merchant sells a wandering trader in their deal (see VillageLife.SettleCityDeal) - its treasure but
-	/// what its treasury keeps (see CityTreasury.ToSell), the idols and surtling cores kept with it (see LootSale), what
-	/// summons a boss (see BossItems.Sale), its excess (see CityExcess.Excess), its fine wood and core wood past half
+	/// what its treasury keeps (see CityTreasury.ToSell), the idols and surtling cores kept with it (see LootSale), its
+	/// boss items (see BossItems.Sells), its excess (see CityExcess.Excess), its fine wood and core wood past half
 	/// their chests (see WoodSale), the trophies it has no use for (see TrophySale) and the food past half its chests, its
-	/// meals only while it has food enough (see FoodSale), in whole sets
+	/// meals only while it has food enough (see FoodSale)
 	/// </summary>
 	internal static class CityTraderDeal
 	{
@@ -15,10 +15,15 @@ namespace VikingVillages
 		private const string IdolPrefix = "Upgrader";
 
 		/// <summary>
-		/// How many surtling cores the city keeps - one for its fireworks' finale (see CityFireworks.PickFinale), and
-		/// enough to build back a smelter, kiln or blast furnace, which each take 5
+		/// Checks whether an item is a protection or battle idol, which a village or city keeps none of, since its vikings
+		/// have no use for them
 		/// </summary>
-		internal const int CoresKept = 5;
+		/// <param name="prefab">The item's prefab name</param>
+		/// <returns>True when it is</returns>
+		internal static bool IsIdol(string prefab)
+		{
+			return(prefab.StartsWith(IdolPrefix, System.StringComparison.Ordinal));
+		}
 
 		/// <summary>
 		/// Checks whether an item is loot the Shop's treasure chests keep to sell a wandering trader, besides treasure - a
@@ -28,46 +33,20 @@ namespace VikingVillages
 		/// <returns>True when it is</returns>
 		internal static bool LootStock(string prefab)
 		{
-			return(prefab == CityFireworks.SurtlingCore || prefab.StartsWith(IdolPrefix, System.StringComparison.Ordinal));
+			return(prefab == CityFireworks.SurtlingCore || IsIdol(prefab));
 		}
 
 		/// <summary>
-		/// Works out how many of its idols or surtling cores the city sells (see LootStock) - all of them but CoresKept of
-		/// the cores, in whole sets
-		/// </summary>
-		/// <param name="prefab">The item's prefab name</param>
-		/// <param name="held">How many the city's chests hold</param>
-		/// <param name="set">How many make a set</param>
-		/// <returns>How many</returns>
-		internal static int LootSale(string prefab, int held, int set)
-		{
-			return(WholeSets(held - ((prefab == CityFireworks.SurtlingCore) ? CoresKept : 0), set));
-		}
-
-		/// <summary>
-		/// Works out how many of a treasure the city sells - what its treasury doesn't keep, in whole sets
-		/// </summary>
-		/// <param name="prefab">The treasure's prefab name</param>
-		/// <param name="held">How many the city's chests hold</param>
-		/// <param name="set">How many make a set</param>
-		/// <returns>How many</returns>
-		internal static int TreasureSale(string prefab, int held, int set)
-		{
-			return(WholeSets(CityTreasury.ToSell(prefab, held), set));
-		}
-
-		/// <summary>
-		/// Works out how many of anything but treasure the city sells - its excess, in whole sets
+		/// Works out how many of its idols or surtling cores the city sells (see LootStock) - all past what a village keeps
+		/// too (see TraderVillage.Kept)
 		/// </summary>
 		/// <param name="prefab">The item's prefab name</param>
 		/// <param name="held">How many the city's chests hold</param>
 		/// <param name="maxStack">How many make a stack</param>
-		/// <param name="set">How many make a set</param>
-		/// <param name="woodKept">The most wood the chests keeping it keep (see CityExcess.Kept)</param>
 		/// <returns>How many</returns>
-		internal static int ExcessSale(string prefab, int held, int maxStack, int set, int woodKept)
+		internal static int LootSale(string prefab, int held, int maxStack)
 		{
-			return(WholeSets(CityExcess.Excess(prefab, held, maxStack, woodKept), set));
+			return(TraderVillage.Surplus(held, TraderVillage.Kept(prefab, false, maxStack)));
 		}
 
 		/// <summary>
@@ -89,7 +68,7 @@ namespace VikingVillages
 		/// <summary>
 		/// Works out how many of its meals, barley or onions the city sells (see FoodStock) - what its chests hold past
 		/// half of what the chests that keep it by name keep, or past what its fields hold back to plant with when that's
-		/// more, in whole sets. It sells none of what no chest keeps by name, and no meals while it's low on food. What's
+		/// more. It sells none of what no chest keeps by name, and no meals while it's low on food. What's
 		/// left of its crops is never under what the Merchant buys them up to (see CityBuying.Wanted), nor under what a
 		/// quest buys barley up to (see FoodTrade.BarleyToBuy)
 		/// </summary>
@@ -98,15 +77,14 @@ namespace VikingVillages
 		/// <param name="capacity">How many the chests that keep it by name keep at most</param>
 		/// <param name="reserve">How many its fields hold back to plant with (see VillageLife.FieldHeld)</param>
 		/// <param name="foodLow">Whether the city is low on food (see CityFood.Of)</param>
-		/// <param name="set">How many make a set</param>
 		/// <returns>How many</returns>
-		internal static int FoodSale(string prefab, int held, int capacity, int reserve, bool foodLow, int set)
+		internal static int FoodSale(string prefab, int held, int capacity, int reserve, bool foodLow)
 		{
 			if (capacity <= 0 || (foodLow && System.Array.IndexOf(Crops, prefab) < 0))
 			{
 				return(0);
 			}
-			return(WholeSets(held - System.Math.Max(reserve, (int)(capacity * CityBuying.FillShare)), set));
+			return(TraderVillage.Surplus(held, System.Math.Max(reserve, (int)(capacity * CityBuying.FillShare))));
 		}
 
 		/// <summary>
@@ -121,66 +99,56 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Works out how much of its fine wood or core wood the city sells (see WoodStock) - what it has in excess for the
-		/// Dvergr envoy (see CityEnvoyTrade.Excess), past half of what the chests that keep it by name keep, in whole sets
+		/// Dvergr envoy (see CityEnvoyTrade.Excess), past half of what the chests that keep it by name keep
 		/// </summary>
 		/// <param name="prefab">The wood's prefab name</param>
 		/// <param name="held">How many the city's chests hold</param>
 		/// <param name="capacity">How many the chests that keep it by name keep at most</param>
 		/// <param name="maxStack">How many make a stack</param>
-		/// <param name="set">How many make a set</param>
 		/// <returns>How many</returns>
-		internal static int WoodSale(string prefab, int held, int capacity, int maxStack, int set)
+		internal static int WoodSale(string prefab, int held, int capacity, int maxStack)
 		{
-			return(WholeSets(CityEnvoyTrade.Excess(prefab, held, capacity, maxStack, false, 0), set));
+			return(CityEnvoyTrade.Excess(prefab, held, capacity, maxStack, false, 0));
 		}
 
 		/// <summary>
 		/// Works out how many of a trophy the city sells - all past the most any one thing it makes takes, or past what it
-		/// summons Eikthyr with when that's more (see TraderVillage.KeptTrophies), in whole sets, and never a boss's (see
+		/// summons Eikthyr with when that's more (see TraderVillage.KeptTrophies), and never a boss's (see
 		/// QuestLoot.BossTrophies)
 		/// </summary>
 		/// <param name="prefab">The trophy's prefab name</param>
 		/// <param name="held">How many the city's chests hold</param>
 		/// <param name="needed">The most of it any one thing the city makes takes (see VillageLife.TrophyNeeds)</param>
-		/// <param name="set">How many make a set</param>
 		/// <returns>How many</returns>
-		internal static int TrophySale(string prefab, int held, int needed, int set)
+		internal static int TrophySale(string prefab, int held, int needed)
 		{
 			if (System.Array.IndexOf(QuestLoot.BossTrophies, prefab) >= 0)
 			{
 				return(0);
 			}
-			return(WholeSets(held - System.Math.Max(needed, TraderVillage.Kept(prefab, true, 1)), set));
+			return(TraderVillage.Surplus(held, System.Math.Max(needed, TraderVillage.Kept(prefab, true, 1))));
 		}
 
 		/// <summary>
-		/// The most stacks of each item a wandering trader buys from a city in one visit, however many deals they strike
+		/// The most stacks of each item a wandering trader buys from a village or city in one visit, however many deals
+		/// they strike - what players sell doesn't count toward it
 		/// </summary>
 		internal const int VisitStacks = 4;
 
 		/// <summary>
-		/// Holds a sale to what the trader still buys of an item this visit (see VisitStacks), in whole sets
+		/// Holds a sale to what the trader still buys of an item this visit (see VisitStacks) - any number of it that pays
+		/// at least a coin (see TraderAmounts.LeastSale)
 		/// </summary>
-		/// <param name="count">How many the city would sell</param>
-		/// <param name="bought">How many the trader has bought from the city this visit</param>
+		/// <param name="count">How many the village or city would sell</param>
+		/// <param name="bought">How many the trader has bought from it this visit</param>
 		/// <param name="maxStack">How many make a stack</param>
-		/// <param name="set">How many make a set</param>
+		/// <param name="set">How many the trader's price is for</param>
+		/// <param name="price">What the trader pays for a set</param>
 		/// <returns>How many</returns>
-		internal static int VisitSale(int count, int bought, int maxStack, int set)
+		internal static int VisitSale(int count, int bought, int maxStack, int set, int price)
 		{
-			return(WholeSets(System.Math.Min(count, VisitStacks * System.Math.Max(1, maxStack) - bought), set));
-		}
-
-		/// <summary>
-		/// Rounds a count down to whole sets
-		/// </summary>
-		/// <param name="count">The count</param>
-		/// <param name="set">How many make a set</param>
-		/// <returns>The count in whole sets, never below 0</returns>
-		internal static int WholeSets(int count, int set)
-		{
-			int each = System.Math.Max(1, set);
-			return(System.Math.Max(0, count) / each * each);
+			int sold = System.Math.Min(count, VisitStacks * System.Math.Max(1, maxStack) - bought);
+			return((sold >= TraderAmounts.LeastSale(set, price)) ? sold : 0);
 		}
 	}
 }

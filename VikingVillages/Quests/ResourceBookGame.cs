@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace VikingVillages
@@ -13,6 +14,12 @@ namespace VikingVillages
 		/// The book made for the world loaded, or null until it's made
 		/// </summary>
 		private static ResourceBook book;
+
+		/// <summary>
+		/// The quests for coins in the order a village or city goes on them, by its biome, worked out the first time one is
+		/// short of coins (see CoinQuestsFor)
+		/// </summary>
+		private static readonly Dictionary<int, List<QuestKind>> coinQuests = new Dictionary<int, List<QuestKind>>();
 
 		/// <summary>
 		/// Gets the book, making it the first time once the game has loaded its items and prefabs
@@ -38,6 +45,26 @@ namespace VikingVillages
 		public static void Forget()
 		{
 			book = null;
+			coinQuests.Clear();
+		}
+
+		/// <summary>
+		/// Gets the quests for coins in the order a village or city goes on them, the one worth the most to it first (see
+		/// CoinWorth.Rank), by the game's own drops
+		/// </summary>
+		/// <param name="made">The book</param>
+		/// <param name="biome">The village's biome, by VikingGear's order</param>
+		/// <returns>The quests</returns>
+		public static List<QuestKind> CoinQuestsFor(ResourceBook made, int biome)
+		{
+			if (!coinQuests.TryGetValue(biome, out List<QuestKind> order))
+			{
+				List<KeyValuePair<QuestKind, float>> ranked = CoinWorth.Rank(made, biome, QuestLoot.TableOf);
+				order = ranked.ConvertAll((KeyValuePair<QuestKind, float> quest) => quest.Key);
+				coinQuests[biome] = order;
+				Plugin.Log.LogInfo("Quests for coins in biome " + biome + ": " + string.Join(", ", ranked.ConvertAll((KeyValuePair<QuestKind, float> quest) => quest.Key + " " + Mathf.RoundToInt(quest.Value))));
+			}
+			return(order);
 		}
 
 		/// <summary>

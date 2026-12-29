@@ -13,11 +13,11 @@ What a wandering trader trades, and for how much. [EVENTS.md](EVENTS.md#wanderin
 - Selling takes the items from your inventory however they lie, across several stacks, leaving out what you have equipped - only items that haven't been upgraded, the most worn first
 - Buying takes the coins from your inventory, and needs room for what you buy. The trader never runs out of coins, and keeps no coins in their stock
 - What you bought - like "Bought Coal x50" or "Bought Map: Swamp" - shows for 3 seconds at the top of the window in place of the trader's name, as does "Sold out" when another player bought the last set first. Once you've closed the window, it shows in the middle of the screen instead
-- What a trader has in stock is all there is to buy - buying takes it out, and selling puts it in, with no limit to how much they buy. They come with 75% to 100% of what the lists below give of each item, picked anew for each item and each visit and rounded up, and always at least one. What they only buy starts with none in stock
+- What a trader has in stock is all there is to buy - buying takes it out, and selling puts it in, with no limit to how much they buy from you. From the village or city itself they buy at most 4 stacks of each item in a visit, and what you sell them doesn't count toward it. They come with 75% to 100% of what the lists below give of each item, picked anew for each item and each visit and rounded up, and always at least one. What they only buy starts with none in stock
 - Sell Treasure, at the bottom left, sells all of your treasure at once - amber, amber pearls, rubies, silver necklaces, ancient coins and the ancient gems Grimvarn, Solryth, Veydris and Draumyx - at what it's worth, as Haldor pays
 - A row they have none of shows its item half see-through with 0 in stock. One they have but you can't afford shows its price in red, and one you have no room for has its Buy button off - with "No room in your inventory" in red at the bottom of the window, in the middle, while any item they have and you can afford has no room. A row you can neither buy nor sell - a map you can't afford too - shows only a quarter as strong, buttons and all. Pointing at a button that's off says why
 - What a trader trades goes by the village's biome, not their own. A village gets the list for every biome, its own biome's list, and every "and harder" list of its biome or an easier one
-- A trader also buys everything a trader of an easier biome sells that isn't on their own lists - a Swamp trader buys the Meadows' raspberries and the Black Forest's copper - in the same set and at the same price as the nearest easier biome that sells it, starting with none in stock. These aren't repeated in the lists below
+- A trader also buys everything a trader of an easier biome sells that isn't on their own lists - a Swamp trader buys the Meadows' raspberries and the Black Forest's copper - in the same set and at the same price as the nearest easier biome that sells it, starting with none in stock. In the same way, they buy the trophies an easier biome's trader buys, and the swamp keys, wishbones and what summons a boss, like dragon eggs. These aren't repeated in the lists below
 - A trader buys the protection and battle idols of their village's biome and every easier one, one at a time (see [Idols](#idols))
 
 ## Maps
@@ -392,7 +392,6 @@ A city's or village's pin is the one it gets once you find it, which you can't r
 | Smoked Moose Meat | 1 stack (10) | 10 | 350 | 35 |
 | Timberwood | 1 stack (50) | 50 | 300 | 6 |
 | Timberwood Cone | 10 | 10 | 120 | 12 |
-| Troll Trophy | -- | 1 | 60 | 60 |
 
 ### Idols
 
@@ -419,7 +418,7 @@ A trader coming to a [city](PLAINS_CITIES.md#wandering-trader) by the road trade
 | Barley | 20, twice a Plains trader's, in a set of 20 for 120 |
 | Cloudberries | 2 stacks, sold rather than only bought |
 
-What easier biomes' traders sell, like the Meadows' raspberries, the Black Forest's copper or the Mountains' silver, they only buy, as a Plains trader does.
+What easier biomes' traders sell, like the Meadows' raspberries, the Black Forest's copper or the Mountains' silver, they only buy, as a Plains trader does, along with easier biomes' trophies, swamp keys, wishbones and what summons their bosses.
 
 A trader who comes to a city through its portal hub from an easier biome trades what that biome's traders do, with its maps, as if the city were a village of their biome (see [In a City](EVENTS.md#in-a-city-1) in EVENTS.md).
 
@@ -428,8 +427,6 @@ While the city is low on food, every trader there gives it their food rather tha
 Every trader in a city, by the road or through the hub, also buys the city's food: onion soup, cooked lox meat, lox meat pie, bread, barley and onions. They buy each in the set and at the price of the easiest biome's trader that sells it, but a trader by the road buys barley 20 at a time. Lox meat pie, which no trader sells, goes for 30. This lets the Merchant sell the city's spare food to any trader (see [Trade With the Trader](JOBS.md#trade-with-the-trader) in JOBS.md). The Dvergr envoy buys the same food at the same prices (see [Dvergr Envoys in a City](#dvergr-envoys-in-a-city)).
 
 Every trader in a city also buys its spare fine wood and core wood, a stack of 50 at a time for 2 coins each - a Meadows trader too, who doesn't trade them in a village.
-
-A trader buys at most 4 stacks of each item from the city in a visit. What you sell them has no limit and doesn't count toward it.
 
 ## The City's Merchant
 

@@ -141,14 +141,13 @@ namespace VikingVillages.Tests
 
 		/// <summary>
 		/// Checks that every quest a village goes on for coins brings them home, from no easier a biome than the quest
-		/// itself, the one bringing the most first
+		/// itself
 		/// </summary>
 		[Fact]
 		public void EveryCoinQuestBringsCoins()
 		{
 			ResourceBook book = new ResourceBook();
 			book.AddQuests();
-			Assert.Equal(QuestKind.RaidMorkhalla, ResourceBook.CoinQuests[0]);
 			foreach (QuestKind kind in ResourceBook.CoinQuests)
 			{
 				ResourceSource source = book.SourcesOf(ResourceBook.Coins).Find((ResourceSource candidate) => candidate.Quest == kind);

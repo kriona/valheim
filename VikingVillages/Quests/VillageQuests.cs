@@ -2064,8 +2064,8 @@ namespace VikingVillages
 		/// <summary>
 		/// Finds the quest for coins a village goes on when it's short of them for what it has to buy - barrel hoops (see
 		/// HoopsChoice), a circlet, strength belt or pockets (see ShortOfCoins), or a city's spice (see SpiceCoinsChoice) -
-		/// the first of ResourceBook.CoinQuests, whose coins and treasure are worth the most on average first, that it can
-		/// go on and has the vikings for, with a torch or circlet when the quest goes underground
+		/// the one of ResourceBook.CoinQuests worth the most to it (see ResourceBookGame.CoinQuestsFor) that it can go on
+		/// and has the vikings for, with a torch or circlet when the quest goes underground
 		/// </summary>
 		/// <param name="village">The village</param>
 		/// <param name="book">Every way to get each item</param>
@@ -2080,7 +2080,7 @@ namespace VikingVillages
 			}
 			// Until a city can keep warm, it raids anywhere but the frost caves
 			bool cold = (village.IsCity() && !CityNeeds.RaidsFrostCaves(CityKind.Of(village), VillageLife.CityKeepsWarm(VillageLife.VillageChests(village))));
-			foreach (QuestKind kind in ResourceBook.CoinQuests)
+			foreach (QuestKind kind in ResourceBookGame.CoinQuestsFor(book, holdings.Biome))
 			{
 				if (cold && kind == QuestKind.RaidFrostCaves)
 				{
@@ -2686,8 +2686,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Finds a second quest for coins for a city whose vikings lack pockets it can't pay for yet, beside the one
-		/// that's out (see GearTrips.GoesForMoreCoins) - the next of ResourceBook.CoinQuests it can go on. It's picked
-		/// after every other quest, and only when it leaves Adventurers enough for those still waiting for them (see
+		/// that's out (see GearTrips.GoesForMoreCoins) - the one worth the next most (see CoinChoice) it can go on.
+		/// It's picked after every other quest, and only when it leaves Adventurers enough for those still waiting for them (see
 		/// GearTrips.LeavesEnough)
 		/// </summary>
 		/// <param name="village">The village</param>

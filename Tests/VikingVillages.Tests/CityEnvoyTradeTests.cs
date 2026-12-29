@@ -76,8 +76,8 @@ namespace VikingVillages.Tests
 				CityEnvoyTrade.Ware ware = System.Array.Find(CityEnvoyTrade.Bought, (CityEnvoyTrade.Ware bought) => bought.Prefab == food);
 				Assert.Equal(food, ware.Prefab);
 				Assert.Equal((int)TraderStock.CityFoodLine(food).Price, ware.Price);
-				Assert.Equal(CityTraderDeal.FoodSale(food, 300, 480, 100, false, 1), CityEnvoyTrade.Excess(food, 300, 480, 50, false, 100));
-				Assert.Equal(CityTraderDeal.FoodSale(food, 300, 480, 100, true, 1), CityEnvoyTrade.Excess(food, 300, 480, 50, true, 100));
+				Assert.Equal(CityTraderDeal.FoodSale(food, 300, 480, 100, false), CityEnvoyTrade.Excess(food, 300, 480, 50, false, 100));
+				Assert.Equal(CityTraderDeal.FoodSale(food, 300, 480, 100, true), CityEnvoyTrade.Excess(food, 300, 480, 50, true, 100));
 			}
 			Assert.Equal(0, CityEnvoyTrade.Excess("Onion", 100, 0, 50, false, 0));
 		}

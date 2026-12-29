@@ -44,34 +44,32 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Works out how many sets of an item a village sells - what it holds past what it keeps, in whole sets
+		/// Works out how many of an item a village or city sells - what it holds past what it keeps
 		/// </summary>
 		/// <param name="held">How many its chests hold</param>
 		/// <param name="kept">How many it keeps</param>
-		/// <param name="set">How many a set is</param>
-		/// <returns>How many sets</returns>
-		internal static int SurplusSets(int held, int kept, int set)
+		/// <returns>How many</returns>
+		internal static int Surplus(int held, int kept)
 		{
-			return(Mathf.Max(0, held - Mathf.Max(0, kept)) / Mathf.Max(1, set));
+			return(Mathf.Max(0, held - Mathf.Max(0, kept)));
 		}
 
 		/// <summary>
-		/// Works out how many sets of a food a village sells of those it has to sell - only as many as leave its chests
-		/// well stocked with food, so it doesn't sell food it's soon short of and buys back
+		/// Works out how many of a food a village sells of those it has to sell - only as many as leave its chests well
+		/// stocked with food, so it doesn't sell food it's soon short of and buys back
 		/// </summary>
-		/// <param name="sets">How many sets it has to sell (see SurplusSets)</param>
-		/// <param name="set">How many a set is</param>
+		/// <param name="count">How many it has to sell (see Surplus)</param>
 		/// <param name="spare">How much food of every kind its chests hold past what keeps them well stocked, below 0
 		/// when they aren't</param>
-		/// <returns>How many sets</returns>
-		internal static int FoodSurplusSets(int sets, int set, int spare)
+		/// <returns>How many</returns>
+		internal static int FoodSurplus(int count, int spare)
 		{
-			return(Mathf.Clamp(Mathf.Max(0, spare) / Mathf.Max(1, set), 0, Mathf.Max(0, sets)));
+			return(Mathf.Clamp(spare, 0, Mathf.Max(0, count)));
 		}
 
 		/// <summary>
-		/// Works out how many of an item the village keeps - KeptStacks full stacks of anything, and of a trophy only those
-		/// in KeptTrophies
+		/// Works out how many of an item the village keeps - KeptStacks full stacks of anything, of a trophy only those in
+		/// KeptTrophies, and no idols (see CityTraderDeal.IsIdol)
 		/// </summary>
 		/// <param name="prefab">The item's prefab</param>
 		/// <param name="trophy">Whether it's a trophy</param>
@@ -83,7 +81,7 @@ namespace VikingVillages
 			{
 				return(KeptTrophies.TryGetValue(prefab, out int kept) ? kept : 0);
 			}
-			return(KeptStacks * Mathf.Max(1, maxStack));
+			return(CityTraderDeal.IsIdol(prefab) ? 0 : KeptStacks * Mathf.Max(1, maxStack));
 		}
 
 		/// <summary>
