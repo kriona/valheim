@@ -51,7 +51,8 @@ namespace VikingVillages
 
 	/// <summary>
 	/// Keeps the local player from taking a piece down with the hammer in a city that doesn't welcome them, telling them
-	/// why - but not from repairing it, which asks the same (see CityBuildingRepairPatch)
+	/// why - but not from repairing it, which asks the same (see CityBuildingRepairPatch), nor from taking down a boat,
+	/// which the game never lets the hammer do and only Kriona Dev Tools does, for testing
 	/// </summary>
 	[HarmonyPatch(typeof(Player), nameof(Player.CheckCanRemovePiece))]
 	public static class CityBuildingRemovePatch
@@ -64,7 +65,7 @@ namespace VikingVillages
 		/// <param name="__result">Whether it can be removed</param>
 		private static void Postfix(Player __instance, Piece piece, ref bool __result)
 		{
-			if (!__result || __instance != Player.m_localPlayer || piece == null || CityBuilding.Repairing)
+			if (!__result || __instance != Player.m_localPlayer || piece == null || CityBuilding.Repairing || piece.GetComponent<Ship>() != null)
 			{
 				return;
 			}
