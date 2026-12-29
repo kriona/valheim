@@ -3,7 +3,7 @@ using UnityEngine;
 namespace VikingVillages
 {
 	/// <summary>
-	/// Where a city's PC Vikings, its guests and a Dvergr envoy stand through a raid (see CITIES.md's Raids) - the
+	/// Where a city's PC Vikings, its guests and a Dvergr envoy stand through a raid (see PLAINS_CITIES.md's Raids) - the
 	/// gate's guards, 3 Adventurers, a Dvergr envoy's support mages and those with nothing to shoot with hold the gate
 	/// nearest the raid, and every other archer and the rest of the envoy go up on the walls on the raid's side to shoot
 	/// down at it

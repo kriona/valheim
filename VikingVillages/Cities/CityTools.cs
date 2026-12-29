@@ -3,7 +3,7 @@ using System.Collections.Generic;
 namespace VikingVillages
 {
 	/// <summary>
-	/// The farm tools a city keeps (see CITIES.md's Farmer) - each Farmhouse, one to each farm, keeps 4 scythes, 5
+	/// The farm tools a city keeps (see PLAINS_CITIES.md's Farmer) - each Farmhouse, one to each farm, keeps 4 scythes, 5
 	/// cultivators and a butcher knife, which a new city's Farmhouses start with. When the city has fewer of one than its
 	/// Farmhouses keep between them - one lost, or never made - its goal is making another (see
 	/// VillageLife.CityToolStep), which the Smith crafts and takes to the Farmhouse short of it. The Smithy keeps 2

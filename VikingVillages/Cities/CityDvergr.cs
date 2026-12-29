@@ -5,8 +5,8 @@ using UnityEngine;
 namespace VikingVillages
 {
 	/// <summary>
-	/// How the Dvergr mages fight at a city (see CITIES.md's Raids) - never a clusterbomb at an enemy by the farms, whose
-	/// fields and pens it would burn, a fireball there that hurts only what it hits, and Mistiles at an enemy 1 to 50
+	/// How the Dvergr mages fight at a city (see PLAINS_CITIES.md's Raids) - never a clusterbomb at an enemy by the farms,
+	/// whose fields and pens it would burn, a fireball there that hurts only what it hits, and Mistiles at an enemy 1 to 50
 	/// meters away, which chase it over the gate and walls
 	/// </summary>
 	internal static class CityDvergr

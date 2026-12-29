@@ -1,7 +1,7 @@
 namespace VikingVillages
 {
 	/// <summary>
-	/// A city's "too few fighting" call (see CITIES.md's Combat) - its sleeping vikings sleep through a fight until 5
+	/// A city's "too few fighting" call (see PLAINS_CITIES.md's Combat) - its sleeping vikings sleep through a fight until 5
 	/// or fewer of its PC vikings are awake and in it, fewer than the enemies they're after take, when one of those
 	/// shouts and wakes everyone, and the woken shout to wake the others
 	/// </summary>

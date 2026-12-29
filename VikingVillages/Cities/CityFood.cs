@@ -6,7 +6,7 @@ using UnityEngine;
 namespace VikingVillages
 {
 	/// <summary>
-	/// What a city's vikings eat and how much food it has (see CITIES.md's Food) - PC vikings and the Farmers keep up
+	/// What a city's vikings eat and how much food it has (see PLAINS_CITIES.md's Food) - PC vikings and the Farmers keep up
 	/// the foods of the city's diet (see Diet), the other NPC vikings onion soup, bread and cloudberries, each eaten
 	/// again once it's 60% worn off (see VikingFood.CityTopUpShare). A PC viking eats cloudberries only with none of its
 	/// own food to eat. A city is low on food when its chests hold less than 3 days of its meals for every viking - the
@@ -806,7 +806,7 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Lists the foods a profession makes (see CITIES.md's Chef and Baker) - the Chef cooking lox and deer meat and
+		/// Lists the foods a profession makes (see PLAINS_CITIES.md's Chef and Baker) - the Chef cooking lox and deer meat and
 		/// making onion soup, the Baker baking bread and lox meat pies and making Plains feasts from them. The list is
 		/// shared, so it's only read
 		/// </summary>

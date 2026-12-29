@@ -1,9 +1,9 @@
 namespace VikingVillages
 {
 	/// <summary>
-	/// What a city's Weaver and Tavernkeepers craft, and how many of each the city keeps (see CITIES.md's Weaver and
-	/// Tavernkeeper) - the Weaver's Celebratory Caps, lox capes, linen capes and Midsummer Crowns, and the Tavernkeepers'
-	/// Tankards and Horn of Celebration
+	/// What a city's Weaver and Tavernkeepers craft, and how many of each the city keeps (see PLAINS_CITIES.md's Weaver
+	/// and CITIES.md's Tavernkeeper) - the Weaver's Celebratory Caps, lox capes, linen capes and Midsummer Crowns, and the
+	/// Tavernkeepers' Tankards and Horn of Celebration
 	/// </summary>
 	internal static class CityCrafts
 	{

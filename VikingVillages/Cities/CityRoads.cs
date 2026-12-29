@@ -4,7 +4,7 @@ using UnityEngine;
 namespace VikingVillages
 {
 	/// <summary>
-	/// A city's roads as a network its vikings walk along rather than cutting between the buildings (see CITIES.md's
+	/// A city's roads as a network its vikings walk along rather than cutting between the buildings (see PLAINS_CITIES.md's
 	/// Layout) - the middle of the road around the plaza, of each road from it out to the ring road, of the ring road
 	/// inside the walls, of each gate's stretch from the ring road to the gate and of each farm's path out from it, and
 	/// each building's paths from its doors and from the floors and stairs at its design's edges out to a road

@@ -5,7 +5,7 @@ namespace VikingVillages
 {
 	/// <summary>
 	/// The professions of a city's vikings, of which each kind of city has its own number (see CityKind.Slots and
-	/// CITIES.md's Population), and which each new viking takes - the Jarl first, then for a PC or NPC viking the
+	/// PLAINS_CITIES.md's Population), and which each new viking takes - the Jarl first, then for a PC or NPC viking the
 	/// profession of its kind furthest short of its count, so they fill up together as the city moves in, while one
 	/// replacing one who died takes the profession most needed and its kind (see CityFolk.Next). In a harbor, each
 	/// place is a Viking's or a Dvergr's too, so its peoples keep their share of each profession. A Watch viking also

@@ -4,7 +4,7 @@ using UnityEngine;
 namespace VikingVillages
 {
 	/// <summary>
-	/// Whether a city can keep its vikings warm in freezing weather (see CITIES.md's Keeping Warm) - it can while its
+	/// Whether a city can keep its vikings warm in freezing weather (see PLAINS_CITIES.md's Keeping Warm) - it can while its
 	/// chests hold a cape or mead that protects from freezing, like a lox cape or frost resistance mead. Until it can,
 	/// its quests go for what the Weaver's lox capes lack, like lox pelts from a hunt (see CityNeeds.Warmth). Inside a
 	/// city's walls, weather that's only cold or freezing at night doesn't get to anyone, player or viking (see

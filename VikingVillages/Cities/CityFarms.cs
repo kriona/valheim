@@ -59,7 +59,7 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// The fields each farm has (see CITIES.md's The Farms)
+		/// The fields each farm has (see PLAINS_CITIES.md's The Farms)
 		/// </summary>
 		internal static readonly FieldSize[] Fields =
 		{

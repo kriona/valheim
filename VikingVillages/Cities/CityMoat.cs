@@ -6,8 +6,8 @@ using UnityEngine.AI;
 namespace VikingVillages
 {
 	/// <summary>
-	/// The invisible barrier over a city's moat (see CITIES.md's The Moat) - the Vikings, the Dvergr and the traveler's
-	/// animals can't walk or be pushed into the moat, while players and monsters pass. A creature it keeps out that
+	/// The invisible barrier over a city's moat (see PLAINS_CITIES.md's The Moat) - the Vikings, the Dvergr and the
+	/// traveler's animals can't walk or be pushed into the moat, while players and monsters pass. A creature it keeps out that
 	/// ends up over the moat is put back on the nearer bank, and one that ends up down at its floor anyway is put out
 	/// past its far side (see CityMoatPatches), and a PC or NPC Viking's paths leave the moat out (see Mark)
 	/// </summary>

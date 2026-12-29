@@ -3,8 +3,8 @@ using UnityEngine;
 namespace VikingVillages
 {
 	/// <summary>
-	/// A city's day of the Harvest Festival (see CITIES.md's Harvest Festival) - a day off from chores but the Farmers'
-	/// morning in the onion and barley fields, with an Adventurer helping each, and the Brewer's morning round of the
+	/// A city's day of the Harvest Festival (see PLAINS_CITIES.md's Harvest Festival) - a day off from chores but the
+	/// Farmers' morning in the onion and barley fields, with an Adventurer helping each, and the Brewer's morning round of the
 	/// beehives (see VillageLife.FestivalHoneyLeft), the tavern's evening as on any day, and everyone
 	/// in the plaza from 21:00 for the Jarl's speech and the fireworks until bed, with the patrols and one of each
 	/// gate's two leaving their posts from 20:00 to join in

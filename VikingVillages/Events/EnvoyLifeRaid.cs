@@ -3,7 +3,7 @@ using UnityEngine;
 namespace VikingVillages
 {
 	/// <summary>
-	/// One of a Dvergr envoy through a raid (see CITIES.md's Raids and Dvergr Envoy) - in a village going after the
+	/// One of a Dvergr envoy through a raid (see PLAINS_CITIES.md's Raids and Dvergr Envoy) - in a village going after the
 	/// raiders with its vikings, and in a city taking a place as the city's own do, up on the walls, holding the gate for
 	/// a support mage, or against fliers clustered together in the plaza
 	/// </summary>

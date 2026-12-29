@@ -3,7 +3,7 @@
 The `.blueprint` files here are the designs the mod builds with, in two folders:
 
 - `Villages` - the designs village farmhouses are built with, in a folder per biome (see [Village Folders](#village-folders))
-- `Cities` - the city's buildings, walls and gate (see [Buildings](../CITIES.md#buildings) in CITIES.md), in a folder per biome, like `Plains` (see [How a City Is Built](#how-a-city-is-built))
+- `Cities` - the city's buildings, walls and gate (see [Buildings](../PLAINS_CITIES.md#buildings) in PLAINS_CITIES.md), in a folder per biome, like `Plains` (see [How a City Is Built](#how-a-city-is-built))
 
 The build embeds every `.blueprint` file in both folders in `VikingVillages.dll`, but for those in a `Template` or `Templates` folder at any depth, and the mod reads them from there, so a new or changed design takes a rebuild. The `.png` beside each is PlanBuild's picture of it and isn't embedded.
 

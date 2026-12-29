@@ -5,7 +5,7 @@ namespace VikingVillages
 {
 	/// <summary>
 	/// A city's Viking bringing food and potions to a player who respawns in its Player House after a death that drained
-	/// their skills (see CITIES.md's Player House) - what's brought, who brings it, and the player's side: noting the
+	/// their skills (see PLAINS_CITIES.md's Player House) - what's brought, who brings it, and the player's side: noting the
 	/// death and the respawn, and keeping the ask on the player's own ZDO until it's answered, given up or no longer
 	/// wanted. The Viking's side is VillageLife's (see VillageLifeRespawnAidJob)
 	/// </summary>

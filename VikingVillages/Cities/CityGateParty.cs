@@ -6,7 +6,7 @@ using UnityEngine;
 namespace VikingVillages
 {
 	/// <summary>
-	/// Guests who come to a city together and are shut out at night (see CITIES.md's Gates) - a Dvergr envoy, or a
+	/// Guests who come to a city together and are shut out at night (see PLAINS_CITIES.md's Gates) - a Dvergr envoy, or a
 	/// wandering trader and their guard. One of those near a gate shouts and waves for all of them while the others wait
 	/// beside them, and each keeps the gate open for themselves until they're through it (see CityGateHolds), so it
 	/// doesn't close between them

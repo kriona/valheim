@@ -4,7 +4,7 @@ using UnityEngine;
 namespace VikingVillages
 {
 	/// <summary>
-	/// A city's Jarl, the Jarl's spouse and the Merchant with a Dvergr envoy (see CITIES.md's Dvergr Envoy) - the Jarl
+	/// A city's Jarl, the Jarl's spouse and the Merchant with a Dvergr envoy (see PLAINS_CITIES.md's Dvergr Envoy) - the Jarl
 	/// and the spouse waiting at the gate on the morning the envoy is expected, each to walk in one of the mages keeping
 	/// with the Jarl and see it out again, and all keeping to their house while the envoy's mages keep with them there
 	/// (see HostEnvoyJob, AwaitEnvoyJob and SeeOffEnvoyJob)

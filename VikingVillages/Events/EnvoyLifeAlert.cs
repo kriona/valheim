@@ -4,7 +4,7 @@ namespace VikingVillages
 {
 	/// <summary>
 	/// An envoy's rogues and mages staying alert, their weapons drawn (see VikingCore.UpdateSheath), from when a raid on
-	/// the city they visit begins until it's over, with an enemy in sight or not (see CITIES.md's Dvergr Envoy)
+	/// the city they visit begins until it's over, with an enemy in sight or not (see PLAINS_CITIES.md's Dvergr Envoy)
 	/// </summary>
 	internal partial class EnvoyLife
 	{

@@ -7,7 +7,7 @@ namespace VikingVillages
 	/// <summary>
 	/// A city's dock out to its moored boat and the stone path down to it - the dock planned the way a village's is (see
 	/// VillageDocks) the first time the city's boat is looked for, and built with the boat, with a stone path from the
-	/// moat's outer side at the gate nearest where the dock meets the land, down to the dock (see CITIES.md's Layout)
+	/// moat's outer side at the gate nearest where the dock meets the land, down to the dock (see PLAINS_CITIES.md's Layout)
 	/// </summary>
 	/// <remarks>
 	/// The city is built whole before its boat is looked for, so the dock is planned over the ground as the city left it.

@@ -2,7 +2,7 @@ namespace VikingVillages
 {
 	/// <summary>
 	/// Which crops a viking tending the fields works, and in what order - in a city the flax waits until a farm's other
-	/// crops are done, for all but the Weaver, who tends only the flax (see CITIES.md's Farmer)
+	/// crops are done, for all but the Weaver, who tends only the flax (see PLAINS_CITIES.md's Farmer)
 	/// </summary>
 	internal static class CityFieldWork
 	{

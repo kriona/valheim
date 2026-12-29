@@ -4,7 +4,7 @@ using Kriona.Vikings;
 namespace VikingVillages
 {
 	/// <summary>
-	/// The vikings a city built with the name Arendelle starts with (see CITIES.md's Name and Colors) - Elsa, its NPC
+	/// The vikings a city built with the name Arendelle starts with (see PLAINS_CITIES.md's Name and Colors) - Elsa, its NPC
 	/// Jarl, married to Honeymaren, and Anna and Kristoff, married to each other, one of them keeping a shop whose house
 	/// they share. Each is one of the city's first vikings, named as the one of its profession and kind moves in, so the
 	/// city has as many of each as any other. Olaf comes along too, as the first with no part in either couple. Each comes

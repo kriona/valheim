@@ -347,7 +347,7 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Lists what a profession fetches from the farm (see CITIES.md's Chef) - the Chef and the Maintenance Worker the
+		/// Lists what a profession fetches from the farm (see PLAINS_CITIES.md's Chef) - the Chef and the Maintenance Worker the
 		/// onions and lox meat from the Farmhouse, until the Cookhouse's chests of them are full
 		/// </summary>
 		/// <param name="profession">The profession</param>

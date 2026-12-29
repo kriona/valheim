@@ -5,8 +5,8 @@ using UnityEngine;
 namespace VikingVillages
 {
 	/// <summary>
-	/// The 2-day rotation of the Brewery's fermenters (see CITIES.md's Brewer) - mead takes 1.33 days to ferment, so each
-	/// fermenter is set to ferment on one day and tapped on the next, with the Brewery's 4 in 2 pairs a day apart, so 2
+	/// The 2-day rotation of the Brewery's fermenters (see PLAINS_CITIES.md's Brewer) - mead takes 1.33 days to ferment, so
+	/// each fermenter is set to ferment on one day and tapped on the next, with the Brewery's 4 in 2 pairs a day apart, so 2
 	/// are tapped and set again each day. A new city starts with each pair holding a medium healing and a medium stamina
 	/// mead base, the first pair just set and the second set a day before. Each fermenter keeps the day it's set on,
 	/// odd or even, and the Brewer only sets it on such a day, waiting when setting it then would break the pattern

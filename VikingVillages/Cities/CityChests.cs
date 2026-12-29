@@ -7,7 +7,7 @@ using UnityEngine;
 namespace VikingVillages
 {
 	/// <summary>
-	/// What each of a city's chests keeps and how much of it (see CITIES.md's Buildings and Who Keeps Each Item
+	/// What each of a city's chests keeps and how much of it (see PLAINS_CITIES.md's Buildings and Who Keeps Each Item
 	/// Stocked) - by building, its chests in the order CityStock takes them. An item named by a chest has its home there,
 	/// and goes in no other city chest; one with no named home goes to a chest keeping its group, like the barracks'
 	/// chest of extra weapons or the Cookhouse's pantry of backup food, and anything else to the Storage Hall's chests

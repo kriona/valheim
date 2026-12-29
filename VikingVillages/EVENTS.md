@@ -10,7 +10,7 @@ Times of day are shares of the game's day, as the game counts it: 0 is midnight,
 - Each event of the village's biome that's off its cooldown gets a roll of its own against its chance, so a village can have several events on a day, or none
 - Each event rolled starts at a random time within its window - or from now to the end of its window when the village is rolled partway through it. Rolled after its window has closed, it doesn't happen that day
 - An event waits past its time while it can't start yet, like the Traveling Viking during a raid. One that still can't start by the end of its window is missed - but one whose time falls in its window's last moments, or that's rolled then, always gets a try, so it can start a moment after its window closes
-- The biome a Traveling Viking or a Wandering Trader's party comes from is picked on the event's first try, saved on the village, and kept for every try that day until they come - so one held back on the road by an enemy near the village waits to come by the road, rather than coming through a city's [portal hub](CITIES.md#portal-hub) from another biome instead. It's picked again only once they can no longer come from there - the hub's portal to their biome is no longer joined, or at a city another traveler from that biome has arrived first
+- The biome a Traveling Viking or a Wandering Trader's party comes from is picked on the event's first try, saved on the village, and kept for every try that day until they come - so one held back on the road by an enemy near the village waits to come by the road, rather than coming through a city's [portal hub](PLAINS_CITIES.md#portal-hub) from another biome instead. It's picked again only once they can no longer come from there - the hub's portal to their biome is no longer joined, or at a city another traveler from that biome has arrived first
 - The rolls are kept only for as long as the game is running, and only by the game that runs the village. A village no player is near has no events, and one you leave before an event starts misses it - unless you're back before its window closes
 - The day an event starts is saved on the village, and its cooldown counts from that day, so a missed event doesn't count toward its cooldown. A cooldown of 6 days means the event can start again on the 6th day after the day it last started
 - Other mods can add events, which are rolled for along with these (see [MODDING.md](MODDING.md#village-events))
@@ -89,11 +89,11 @@ A traveler from the Mistlands or the Ashlands is a [PC Dvergr](LOGIC.md#pc-dverg
 - They carry 5-6 of their biome's foods, and eat them only to heal
 - In a city they sit all night in a tavern chair, since the taverns have no beds for a Dvergr
 - They speak as the game's Dvergr do, chatty and grumbling about their knees, the noise and the Vikings' wooden walls, while the Ashlands' Dvergr brag and explore. The village talks about them while they're there and after they've gone (see [Dvergr Travelers](DIALOG.md#dvergr-travelers) in DIALOG.md)
-- `vv_event traveler <biome> dvergr` sends one at once (see [COMMANDS.md](COMMANDS.md#vv_event))
+- `vv_event traveler <biome> dvergr` sends one at once (see [COMMANDS.md](COMMANDS.md#events))
 
 #### In a City
 
-A [city](CITIES.md#traveling-viking) has its own edition of the event:
+A [city](PLAINS_CITIES.md#traveling-viking) has its own edition of the event:
 
 | Chance a day | Cooldown | Arrives |
 | --- | --- | --- |
@@ -166,17 +166,17 @@ They visit the way a party of Vikings does, with these differences:
 - They pull the cart with its handle lowered to their height, 0.6 meters off the ground
 - In a city they sit all night in a tavern chair, since the taverns have no beds for a Dvergr
 - They speak as the game's Dvergr do, chatty and grumbling about the cart, their knees and the noise, while the Ashlands' Dvergr brag and explore. The trader hears about looking like Haldor or Hildir now and then (see [Dvergr Traders](DIALOG.md#dvergr-traders) in DIALOG.md)
-- `vv_event trader dvergr` sends a party of only Dvergr at once. With `dvergrtrader` only the trader is one, and with `dvergrguard` only the guards (see [COMMANDS.md](COMMANDS.md#vv_event))
+- `vv_event trader dvergr` sends a party of only Dvergr at once. With `dvergrtrader` only the trader is one, and with `dvergrguard` only the guards (see [COMMANDS.md](COMMANDS.md#events))
 
 #### In a City
 
-A [city](CITIES.md#wandering-trader) has its own edition of the event:
+A [city](PLAINS_CITIES.md#wandering-trader) has its own edition of the event:
 
 | Chance a day | Cooldown | Arrives | Leaves |
 | --- | --- | --- | --- |
 | 66% | 1 day, so at most one comes a day, on days in a row too, but never while another trader is still in the city | Between 9 and 11 in the morning (0.375 to 0.458), at least half a game hour after the last guest of the day | The next morning, as a traveler does, at least half a game hour apart from the city's other guests |
 
-- Half the time, when the city's [portal hub](CITIES.md#portal-hub) has a joined portal to a biome easier than the Plains, the trader and their guard come out of it from one of those biomes, each as likely - and otherwise they come by the road, from the Plains. The way they come is picked once for the day, so a party held back on the road keeps waiting to come by the road (see [How Events Are Rolled](#how-events-are-rolled)). A party coming out of a portal waits only until no raid is on and no hostile creature is within 20 meters of it, wherever else around the city one is, as a traveler out of one does
+- Half the time, when the city's [portal hub](PLAINS_CITIES.md#portal-hub) has a joined portal to a biome easier than the Plains, the trader and their guard come out of it from one of those biomes, each as likely - and otherwise they come by the road, from the Plains. The way they come is picked once for the day, so a party held back on the road keeps waiting to come by the road (see [How Events Are Rolled](#how-events-are-rolled)). A party coming out of a portal waits only until no raid is on and no hostile creature is within 20 meters of it, wherever else around the city one is, as a traveler out of one does
 - One who comes by the road comes stocked for the city: a Plains trader's wares with twice the bread, cooked lox meat and barley and 2 stacks of cloudberries (see [TRADER.md](TRADER.md#in-a-city)). One who comes through a portal trades what their own biome's traders do, buying and selling its goods, like the raspberries, copper or silver the city keeps
 - The first guard of a party that came by the road sets the cart down in the middle of the city's farm nearest where they came in, outside the walls, and pulls it away from there the next morning. A party that came through a portal has no cart, and goes home through the same portal the next morning
 - The guard of a party that came through a portal stays at its spot beside the trader's all day, walking back to it after a talk, never off about the city or its farms
@@ -187,7 +187,7 @@ A [city](CITIES.md#wandering-trader) has its own edition of the event:
 - They keep the city's evening together: in the tavern nearest the plaza from 20:00, and from 22:00 in a free bed there - never one a Viking calls their own, and never in any other house, the one the trader shelters in through the rain included - or, with none free, on a chair or the ground floor. They're up at 6:00
 - The city's Merchant trades with them without leaving the shop, calling the trader over to strike a deal settled through the city's chests - selling its spare treasure and excess, buying what the city is low on - and shakes the trader's hand on each deal, the trader going back to their spot after (see [Trade With the Trader](JOBS.md#trade-with-the-trader) and [Shake Hands](JOBS.md#shake-hands) in JOBS.md)
 - What they say about leaving in the afternoon, or about the middle of the village, they say about staying the night and the Merchant's shop instead (see [Wandering Traders in a City](DIALOG.md#wandering-traders-in-a-city))
-- While the city is low on food, the trader gives it all the food they have for sale, before trading, or as soon as it turns low with them there. They still sell what the city's cooks make food from, like onions and barley. Each food goes in the nearest chest with room for it, a food without its own chest in the Cookhouse's pantry (see [Food](CITIES.md#food) in CITIES.md). What there's no room for they keep for sale, looking for room again every 5 minutes. They and the guards are sorry for its hard times (see [Wandering Traders in a City](DIALOG.md#wandering-traders-in-a-city))
+- While the city is low on food, the trader gives it all the food they have for sale, before trading, or as soon as it turns low with them there. They still sell what the city's cooks make food from, like onions and barley. Each food goes in the nearest chest with room for it, a food without its own chest in the Cookhouse's pantry (see [Food](PLAINS_CITIES.md#food) in PLAINS_CITIES.md). What there's no room for they keep for sale, looking for room again every 5 minutes. They and the guards are sorry for its hard times (see [Wandering Traders in a City](DIALOG.md#wandering-traders-in-a-city))
 
 ### Dvergr Envoy
 
@@ -229,7 +229,7 @@ They wait where they are while no player is near, like the village's own Vikings
 
 #### In a City
 
-A [city](CITIES.md#dvergr-envoy-city-edition) has its own edition of the event:
+A [city](PLAINS_CITIES.md#dvergr-envoy-city-edition) has its own edition of the event:
 
 | Chance a day | Cooldown | Arrives | Leaves |
 | --- | --- | --- | --- |
@@ -255,7 +255,7 @@ A [city](CITIES.md#dvergr-envoy-city-edition) has its own edition of the event:
 
 ### Harvest Festival
 
-Only a [city](CITIES.md#prepare-for-harvest-festival) has it. The city prepares for a day, holds the festival once every Viking is home, and cleans up the day after.
+Only a [city](PLAINS_CITIES.md#prepare-for-harvest-festival) has it. The city prepares for a day, holds the festival once every Viking is home, and cleans up the day after.
 
 | Chance a day | Cooldown | Starts |
 | --- | --- | --- |
@@ -264,7 +264,7 @@ Only a [city](CITIES.md#prepare-for-harvest-festival) has it. The city prepares 
 **Prepare for Harvest Festival**
 
 - A new city waits 6 days for its first, counted from the first day its events are rolled
-- It only starts when the city has the food for every Viking to skip a day's chores: 2 days of each food they eat, for all 61 of them. That's about 305 onion soup, 250 cooked lox meat, 100 servings of its feasts (or 250 cooked deer meat on the deer diet, see [Food](CITIES.md#food)), 50 bread and 80 cloudberries. Raw lox meat, dough and the like don't count, since nobody cooks that day
+- It only starts when the city has the food for every Viking to skip a day's chores: 2 days of each food they eat, for all 61 of them. That's about 305 onion soup, 250 cooked lox meat, 100 servings of its feasts (or 250 cooked deer meat on the deer diet, see [Food](PLAINS_CITIES.md#food)), 50 bread and 80 cloudberries. Raw lox meat, dough and the like don't count, since nobody cooks that day
 - It also takes the coins for its fireworks: 10 at most 60 coins each, or 5 when it's low on food (see [The People](LOGIC.md#the-people)), and the finale's 2 more and a 50-coin thunderstone
 - Wood and resin aren't checked, since the city's fires and lights burn only about 6 wood and 13 resin a day
 - It never starts while another celebration is on or waiting

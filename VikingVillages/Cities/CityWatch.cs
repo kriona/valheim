@@ -4,8 +4,8 @@ using UnityEngine;
 namespace VikingVillages
 {
 	/// <summary>
-	/// The city's watch (see CITIES.md's Watch) - the 12 roles of those on watch at any hour, a lookout by each of the 4
-	/// towers, 2 at each gate, and with 2 gates 2 patrolling the walls and 2 the streets, each gate past the second
+	/// The city's watch (see PLAINS_CITIES.md's Watch) - the 12 roles of those on watch at any hour, a lookout by each of
+	/// the 4 towers, 2 at each gate, and with 2 gates 2 patrolling the walls and 2 the streets, each gate past the second
 	/// taking one of each for its guards - and where each stands or walks. Two shifts are
 	/// on watch at any hour, the Morning or Afternoon shift with the Day or Night shift, so each pair takes half of the
 	/// roles, given out at random each day and kept all shift

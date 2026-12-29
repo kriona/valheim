@@ -3,7 +3,7 @@ using System.Collections.Generic;
 namespace VikingVillages
 {
 	/// <summary>
-	/// What a city's crafters want that its quests go for (see CITIES.md's Keeping Warm, Weaver and Brewer) - keeping
+	/// What a city's crafters want that its quests go for (see PLAINS_CITIES.md's Keeping Warm, Weaver and Brewer) - keeping
 	/// warm first, with lox capes for the Adventurers, and after that the rest of what the Weaver, Tavernkeepers and
 	/// Brewer keep. Each is worked back through ResourcePlanner, so a quest goes for the first thing it lacks, like lox
 	/// pelts for the capes, which the Hunters hunt

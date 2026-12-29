@@ -4,8 +4,8 @@ using UnityEngine;
 namespace VikingVillages
 {
 	/// <summary>
-	/// What a new city's chests start with, by building - each building's chests given the roles CITIES.md lists for them
-	/// by the signs in its design (see ChestSigns), or for those with no signs, in the order they stand in it, from the
+	/// What a new city's chests start with, by building - each building's chests given the roles PLAINS_CITIES.md lists for
+	/// them by the signs in its design (see ChestSigns), or for those with no signs, in the order they stand in it, from the
 	/// bottom up and then along its x and z. A building with more chests than roles leaves the rest empty
 	/// </summary>
 	/// <remarks>

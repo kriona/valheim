@@ -5,9 +5,9 @@ using UnityEngine;
 namespace VikingVillages
 {
 	/// <summary>
-	/// One of a Dvergr envoy shut out of a city at night (see CITIES.md's Gates) - it goes to the gate the city's vikings
-	/// would pick (see CityGateWait.PickGate), stands where they call from, and waves and shouts for the guards to let it
-	/// in, one of its party calling for all of them (see CityGateParty). It follows the same times and
+	/// One of a Dvergr envoy shut out of a city at night (see PLAINS_CITIES.md's Gates) - it goes to the gate the city's
+	/// vikings would pick (see CityGateWait.PickGate), stands where they call from, and waves and shouts for the guards to
+	/// let it in, one of its party calling for all of them (see CityGateParty). It follows the same times and
 	/// reaches as the city's vikings do (see VillageLife.CallAtGate)
 	/// </summary>
 	internal partial class EnvoyLife

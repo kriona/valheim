@@ -4,10 +4,11 @@ using UnityEngine;
 namespace VikingVillages
 {
 	/// <summary>
-	/// Where the Jarl and their guests sit while a Dvergr envoy's mages keep with them in the Jarl's house (see CITIES.md's
-	/// Dvergr Envoy) - the Jarl on the throne, the Ambassador in the chair across from it, the other mage in a chair
-	/// beside the Ambassador's and the Jarl's spouse in the chair across from that mage's. Every client works the seats
-	/// out the same way from where the house's chairs stand, so the mages and the Jarl needn't be run by the same one
+	/// Where the Jarl and their guests sit while a Dvergr envoy's mages keep with them in the Jarl's house (see
+	/// PLAINS_CITIES.md's Dvergr Envoy) - the Jarl on the throne, the Ambassador in the chair across from it, the other
+	/// mage in a chair beside the Ambassador's and the Jarl's spouse in the chair across from that mage's. Every client
+	/// works the seats out the same way from where the house's chairs stand, so the mages and the Jarl needn't be run by
+	/// the same one
 	/// </summary>
 	internal static class EnvoySeating
 	{

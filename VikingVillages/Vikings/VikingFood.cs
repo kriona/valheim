@@ -59,7 +59,7 @@ namespace VikingVillages
 
 		/// <summary>
 		/// The share of a food's burn time left at which a city's viking eats it again to keep its foods up - once it's
-		/// 60% worn off, since a city keeps its folk fed (see CITIES.md's Food)
+		/// 60% worn off, since a city keeps its folk fed (see PLAINS_CITIES.md's Food)
 		/// </summary>
 		internal const float CityTopUpShare = 0.4f;
 

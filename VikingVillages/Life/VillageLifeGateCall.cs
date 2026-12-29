@@ -5,8 +5,8 @@ using UnityEngine;
 namespace VikingVillages
 {
 	/// <summary>
-	/// A city's viking passing through a gate at night (see CITIES.md's Gates), whatever job takes it there. Outside the
-	/// walls heading somewhere inside them, it goes to the nearest gate with guards (see GateToEnter), and while that's
+	/// A city's viking passing through a gate at night (see PLAINS_CITIES.md's Gates), whatever job takes it there. Outside
+	/// the walls heading somewhere inside them, it goes to the nearest gate with guards (see GateToEnter), and while that's
 	/// closed, stands outside it, past the moat - or beside the drawbridge when it's on the stakes' strip between the
 	/// walls and the moat (see CityGates.CallPoint) - and shouts and waves until the guards open it (see
 	/// CityGates.VikingWaved). A Farmer working late, or the gate guard going out with them, inside heading out waves

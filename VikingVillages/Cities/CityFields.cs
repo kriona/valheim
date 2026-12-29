@@ -5,7 +5,7 @@ using UnityEngine;
 namespace VikingVillages
 {
 	/// <summary>
-	/// The 4-day rotation of a city's fields (see CITIES.md's Farmer) - each field split into 4 quarters by its rows,
+	/// The 4-day rotation of a city's fields (see PLAINS_CITIES.md's Farmer) - each field split into 4 quarters by its rows,
 	/// and each day one quarter ready to harvest and plant again, the others growing. A new city's crops are planted a
 	/// quarter at each stage, so the rotation runs from its first day: the last quarter grown already, the third
 	/// planted RotationStep seconds before the second, the second RotationStep before the first, and the first just

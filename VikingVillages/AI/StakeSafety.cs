@@ -6,7 +6,7 @@ namespace VikingVillages
 {
 	/// <summary>
 	/// Keeps the PC and NPC Vikings' paths clear of sharp stakes, Dvergr sharp stakes and Ashwood stakewalls (see
-	/// CITIES.md's Hazards) - the ground their spikes hit, with Margin around it, is built into a navmesh area of its own
+	/// PLAINS_CITIES.md's Hazards) - the ground their spikes hit, with Margin around it, is built into its own navmesh area
 	/// that a Viking's paths leave out, unless it stands in it already (see VikingCore.AvoidedAreas), so one pushed into
 	/// stakes can still walk out
 	/// </summary>

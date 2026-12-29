@@ -1,0 +1,560 @@
+# Viking Villages - Mistlands Cities
+
+The plan for the cities of the Mistlands: harbors where Vikings and Dvergr live together. [CITIES.md](CITIES.md) has what every city shares, and [PLAINS_CITIES.md](PLAINS_CITIES.md) the walled towns it's compared with here.
+
+**Status, 2026-12-28:** the harbors wait for your blueprints. Built so far are the harbor site search, the bridges between buildings, counting a harbor as Mistlands, quests taking the smallest boat, the timing of valkyrie flights, the 100 meter gap between villages and the Mistlands, and the PC and NPC Dvergr, who already visit as travelers, traders and envoys. How a harbor's people split between Vikings and Dvergr is built too, and takes effect once harbors are placed. The numbers are worked out on paper, not from a test run.
+
+## Decided
+
+- Every world has at least 6 Mistlands cities, and no Mistlands villages
+- Mistlands cities have professions, like Plains cities
+- Half Vikings and half Dvergr, very roughly 20 of each. The count can change with what the food and the harbor allow
+- They're harbors, built over the water of the ocean or a big lake that joins the sea. A bridge connects them to land, where a blueprint or two can stand
+- You make the blueprints for everything, and bridges connect them
+- The blueprints say where the boats go. There are probably a lot of karves and a couple of longships
+- There's little room to grow food, so buying supplies from other biomes is an important part of the city
+- Probably no Farmers, and more Foragers in their place
+- Fishers can catch fish whether or not any are swimming there, and use plain bait for everything
+- The Jarl is a Viking
+- Vikings and Dvergr share the barracks and tavern, but Dvergr have their own beds
+- Only Vikings marry, and only each other. Dvergr can share a home without being married, possibly with single Vikings too
+- PC Dvergr take professions, go on quests and use tools like the hammer and cultivator
+- PC and NPC Dvergr have no skills, stamina, dodge or armor. [VIKINGS.md](VIKINGS.md) has everything they do and don't do
+- PC Dvergr can use any weapon or shield from the Mistlands, with damage based on the Dvergr's crossbow. NPC Dvergr always have a knife
+- PC and NPC Dvergr get wet, but not cold
+- PC Dvergr take the place of the game's Dvergr as travelers, so those can have more kinds of weapons. Travelers from the Ashlands have 1,000 health and Ashlands weapons
+- PC and NPC Dvergr take the place of the game's Dvergr in envoys and trading parties too
+- NPC Dvergr use Haldor's and Hildir's models
+- Dvergr keep a sleep schedule
+- Dvergr never need their weapons repaired
+- Dvergr's health doesn't come from food. They eat only to heal, below 75% health
+- Vikings can buy the Bog Witch's Mistlands spice whether or not the Queen is dead
+- Each harbor has a roost with 4 valkyries, each a different color. PC and NPC Vikings and Dvergr ride them on quests, and they defend the harbor when it's attacked
+
+"PC Dvergr" and "NPC Dvergr" are the city's Dvergr here. "Dvergr Vikings" already means the Vikings who work for the Dvergr, and they're something else.
+
+## Who Lives There
+
+39 in all, built but for the Fishers. The Plains city has 63.
+
+| Profession | Kind | Vikings | Dvergr |
+| --- | --- | --- | --- |
+| Jarl | PC or NPC | 1 | |
+| Watch, 3 to a shift | PC | 6 | 6 |
+| Hunter | PC | 3 | 3 |
+| Adventurer | PC | 3 | 3 |
+| Forager | PC | 1 | 1 |
+| Woodcutter | PC | | 1 |
+| Forager | NPC | 1 | |
+| Fisher | NPC | 1 | 1 |
+| Merchant | NPC | 1 | 1 |
+| Baker, Brewer, Chef | NPC | 1 each | |
+| Smith, Maintenance Worker, Tavernkeeper | NPC | | 1 each |
+
+- With the Fishers, that's 20 Vikings and 19 Dvergr. Without them, it's 19 and 18
+- **Mages** (built): each of the Watch's shifts has at least one, a Viking or a Dvergr. `LOGIC.md` has the rules. A new harbor usually has 3 or 4 Dvergr mages, and 2 or 3 once many of its dead have been replaced. The other PC Dvergr are rogues
+- **The Watch's posts** (decided): 2 of each shift guard the Gate, and the third patrols the city. Two shifts are on at any hour, which fills the Gate's 4 idle spots and leaves 2 on patrol. `CityWatch` only has the Plains city's posts, on its towers and walls, so the harbor's are still to build
+- There are 2 Merchants because this city buys so much more
+- **No Weaver** (decided): there's no flax, and linen thread can be bought. Quests to freezing biomes would use feather capes instead of lox capes. Suggested: the Smith makes the Midsummer Crowns and spare linen capes, the harbor starts with its Celebratory Caps, and the Storage Hall gets a chest for clothes and one for caps
+- Food depends mostly on how many Vikings there are. If the city needs more hands, add Dvergr first. If food or room runs short, cut PC Vikings first
+- So far food allows 20 of each. The harbor's room for beds isn't known until its blueprints are, and could change the count more
+
+### Homes
+
+**Built: the professions decide who lives where,** so each blueprint needs the right kind of bed.
+
+| Building | Beds | Who lives there |
+| --- | --- | --- |
+| Jarl's house, Cookhouse, Bakery, Brewery | 2 Viking beds each | A married couple |
+| Smithy | 2 Dvergr beds | The Smith and the Maintenance Worker |
+| Shop | 1 of each | The 2 Merchants |
+| Tavern | Both kinds | The Tavernkeeper, whose marked bed is a Dvergr bed, and others |
+| Barracks | Both kinds | The PC Vikings and PC Dvergr |
+
+That leaves 11 Vikings and 16 Dvergr for the barracks and tavern, with the Fishers. They need fewer beds than that, since the Watch's shifts share them, as they do in the Plains.
+
+### The Fisher
+
+**Recommended.** With Fishers, the city needs no fields, hens or slaughtering, which suits a harbor with no Farmers.
+
+- **What they catch:** anglerfish and pufferfish, which both live in the Mistlands' water. Each gives 3 raw fish with no stars, and 3 more for each star
+- **Fish levels:** a catch rolls its stars at the game's own odds, which averages 3.75 raw fish. Cooked fish feeds the same whatever the fish's level
+
+| Stars | Raw fish | Chance |
+| --- | --- | --- |
+| None | 3 | 80% |
+| 1 | 6 | 16% |
+| 2 | 9 | 3.2% |
+| 3 | 12 | 0.64% |
+| 4 | 15 | 0.16% |
+
+- **Where:** from a fishing spot marked on the docks' blueprint, with water below it
+- **How they catch:** a Fisher casts, waits and reels one in, and the mod makes the fish. The two kinds come up at random
+- **How fast:** about 13 catches a day feed the city. 2 Fishers landing one each about every 2 minutes would make 17, which leaves about 13 raw fish a day to spare. The mod sets the pace, so it can change with the city's size
+- **Skill** (decided): a Viking Fisher starts 20 higher in Fishing, as other professions do in their work. That's 83-95 in the Mistlands, 89 on average
+- **What the skill does:** they reel in faster with it, as you do. The game's reeling goes from 2 meters a second at skill 0 to 6 at 100
+- **Skill and the pace** (decided): reeling alone takes a few seconds of the 2 minutes, so the whole time for a catch goes by the reeling speed, with 2 minutes at skill 89
+- **The Dvergr Fisher** (decided): Dvergr have no skills, so theirs always takes 2 minutes
+- **Bait:** a plain bait for each catch, about 9 coins a day at 17 catches
+- **What's there already:** every Viking has a Fishing skill, which nothing uses yet, and Vikings now leave fish lying on purpose
+
+| Fishing skill | Reeling, meters a second | Time for a catch | Catches a day |
+| --- | --- | --- | --- |
+| 69, the average without the 20 | 4.8 | 2:20 | 7.3 |
+| 83, the lowest a Fisher starts at | 5.3 | 2:05 | 8.1 |
+| 89, the average | 5.6 | 2:00 | 8.5 |
+| 95, the highest | 5.8 | 1:55 | 8.9 |
+| 100 | 6 | 1:51 | 9.2 |
+
+## The Dvergr
+
+### How They're Built
+
+PC and NPC Dvergr are their own kinds of Viking, with a Viking's body hidden under a Dvergr's model that follows its movements. So they already have the Vikings' jobs, quests, tools and beds. `LOGIC.md` has the details of both, and of the mages.
+
+- `vv_spawnviking mistlands dvergr still` spawns one who stays put instead of setting out for a village, and `vv_trydvergr` has them walk, run, swim, hammer, cultivate, fish, sit and sleep
+- Only their legs are shorter than a Viking's, a little over half as long, so their feet slide the most
+
+### Rules
+
+- **Health:** 350 for PC Dvergr, whatever they've eaten
+- **Eating:** only below 75% health and out of a fight. One cooked seeker or hare meat heals 5 every 10 seconds for 20 minutes, which is 600 in all, so one is enough. Cooked fish heals 2, so it's a poor choice for them
+- **Wear:** they keep their weapons for good, with no wear and no trips to the Smith. Their tools wear out and get repaired
+- **Damage:** the Dvergr's crossbow hits for 110, once every 6 seconds. The Mistlands' melee weapons are already near that before any upgrades, so those are left alone and the two ranged ones are brought down to 110
+
+| Weapon | Damage before upgrades |
+| --- | --- |
+| Mistwalker | 115 |
+| Carapace spear | 115 |
+| Jotun Bane | 120 |
+| Himminafl | 125 |
+| Demolisher | 145 |
+| Krom | 150 |
+| Spinesnap, with a carapace arrow | 149 |
+| Arbalest, with a carapace bolt | 272 |
+
+- **With no skills,** a Dvergr's hits land at about 93% of a weapon's damage. A Mistlands Viking's, at skill 63-75, land at about 81%
+- **How often they swing** matters more than the damage of a hit. A melee weapon swung every 2 seconds does 3 times the crossbow's damage over a fight
+- **Mages:** they cast the game's Dvergr mages' spells and carry no other weapons
+- **Beds:** Dvergr sleep in the Dvergr beds from Dvergr Build Pieces, and Vikings and players never do
+- **Looks:** 6 NPC Dvergr share 2 models, Haldor's and Hildir's, whose clothes come in several colors
+- **Replacements:** a dead Dvergr is replaced by a Dvergr and a Viking by a Viking, so the city stays half and half
+
+### Ashlands Mages
+
+The Ashlands envoy has red-haired mages, who will be used elsewhere later. They have the same body as every Dvergr, with the Ashlands rogue's red hair or beard and 1,000 health. There's no Ashlands mage suit, so each wears one of the 3 Mistlands ones at random.
+
+Built, all but the harbor's fire rule. The details are in `LOGIC.md`. They use a wide range of magic, where a Mistlands mage has fire, ice or support. Every Ashlands mage has all of these:
+
+| Spell | From | Used on | Range | Again after | What it does |
+| --- | --- | --- | --- | --- | --- |
+| Fireball | Mistlands fire mage | An enemy | 15 m | 6 s | 250 fire |
+| Icebolt | Mistlands ice mage | An enemy | 15 m | 6 s | 380 frost |
+| Nova | Mistlands ice mage | Enemies close around them | 7 m | 7 s | 285 frost |
+| Lightning | The player's Dundr | An enemy | 10 m | 8 s | 12 bolts of 20 lightning |
+| Roots | The player's Staff of the Wild | An enemy | 15 m | 30 s | Three roots that hold and hit enemies |
+| Mistile | Mistlands support mage | An enemy | 15 m, or 50 m at a city | 35 s | Bombs that chase the enemy |
+| Heal | Mistlands support mage | A hurt friend | 15 m | 10 s | 400 health over 4 s |
+| War blessing | Mistlands support mage | Friends within 8 m | 15 m | 45 s | 20% more damage for 20 s |
+
+- **Damage:** the Mistlands spells hit 1.9 times as hard, as an Ashlands rogue's crossbow does next to a Mistlands rogue's
+- **Why so many kinds:** Charred are very resistant to fire and immune to poison, so frost and lightning do the work there. A mage should skip a spell its enemy resists that much
+- **Choosing:** the game already picks at random among the spells that are ready and in range, and handles heals and blessings the same way. Mixing them needs no new brain
+- **Pace:** at least 4 seconds between casts. With 8 spells and no limit, one would always be ready
+- **Animations:** a Dvergr has none for Lightning or Roots. Lightning would use the Fireball's and Roots the Mistile's
+- **Fire at a harbor (to build with the harbors):** the decks are wood, so a Fireball there should hurt only what it hits and leave no fire, as it does by the Plains city's farms now
+- **Left out:** the fire mage's clusterbomb, since it burns what's around it, and the player's troll and skeleton summons, which don't suit guests in a city
+
+## The Harbor
+
+### The Site
+
+`vv_scanharbors` finds the sites in a world. A site needs:
+
+- Mistlands shore beside the ocean, or a big lake that joins it, and never in the Ashlands or its boiling water
+- At least half of it over water, and 70% for a good site. The harbor is taken as 80 meters from its middle to its edge until the blueprints say otherwise
+- Water at least 2.5 meters deep under a fifth of it, for the boats
+- Ground on the shore 30 meters across for the land blueprints, rising and falling 16 meters at most, and 6 for a good site. It can't be on a small island
+
+- A place for the Gate's stairs to come down on fairly flat ground, clear of cliffs. When a harbor is built, they go where the first 16 meters inland are flattest
+
+Deep water is fine, since the ground can be raised under the pillars. The shallowest sites are picked first.
+
+**6 a world is realistic.** In 48 made-up worlds, the fewest good sites 1,500 meters apart was 18, and most had about 27. That leaves out rivers and the dungeons and other places a city keeps clear of, so run the command in a few real worlds too.
+
+**The ground will need raising more than 8 meters nearly everywhere.** The deepest point under a picked site was usually about 13 meters, and 30 at worst. Half the water under one was usually under 6 meters.
+
+### Always Mistlands
+
+Built in `HarborBiome`, wherever a harbor's water is kept calm, so it works around the test harbor. A zone's trees, rocks and plants still go by the game's own biomes, so no Mistlands cliffs rise out of the harbor's water.
+
+Decided: the whole harbor counts as Mistlands, even where the game would make it ocean. The game calls any deep enough water ocean, so without this most of a harbor would be.
+
+- **What it gives:** Mistlands weather, music and raids over the whole harbor. The mod's own biome rules, like gear and lighting, treat it all as Mistlands too
+- **Serpents:** none would spawn in the harbor, only in the open sea around it
+- **Leave the seabed's shape alone:** the game also uses the biome to work out how high the ground is, so forcing it there would reshape the seabed under the harbor. Everything but the ground's height should be told Mistlands
+- **Where it applies:** the game keeps the biome by the corners of 64 meter squares, so it covers every square the harbor touches and reaches a little past its edge
+- **When:** only once the harbors' sites are picked, so it doesn't change what else the world places
+- **Multiplayer:** the server and every player need to know where the harbors are, so they all agree
+- **Mist:** none is added. It doesn't come with the biome, so the harbor only has what drifts over from the Mistlands' own mist sources
+
+### Colors
+
+Decided: harbors pick their colors separately from the Plains cities. A harbor can have the same color as a Plains city, and neither uses up the other's.
+
+Each new harbor gets a random color no other harbor has. Once every color is used, they all open up again for the next round. With 6 colors, the first 6 harbors all differ, the 7th to 12th all differ, and so on.
+
+- **How:** pick at random among the colors the fewest harbors have. That keeps the rounds without saving anything new
+- **What changes:** a Plains city picks from any color once all 6 are taken, so one could come up twice before another. Harbors need their own pick, and the Plains cities' has to skip harbors
+- **Which colors:** the same 6 as the Plains cities, on banners, capes and wards
+- **Arendelle:** the always-green city is only ever a Plains city, and it doesn't stop a harbor from being green
+
+### Names
+
+Decided: every harbor's name ends in -ness, like Skegness or Drangness. No harbor is named Arendelle.
+
+- **Which names:** the 23 in [NAMES.md](NAMES.md) that end in -ness, now kept for Mistlands villages. The world no longer places any of those, so harbors can have them
+- **What changes:** cities pick from the Plains cities' list now, so harbors need to pick from this one
+- **Villages players start:** one in the Mistlands takes a -ness name too. No two places share a name, and 23 is plenty for both
+
+### Being Welcome
+
+Decided: a harbor welcomes a player the way a village does, once they've introduced themselves to 9 in 10 of the Vikings and Dvergr who live there. That's 36 of 40. Like any village or city, it welcomes no one while any of them is angry.
+
+- **What changes:** a city welcomes only the owner of its Player House now, so `VillageFavor` needs to go by the villages' rule for a harbor
+- **What it says:** the villages' message, "Introduce yourself to 4 more of the Vikings here to be welcome", should name the Dvergr too
+- **The Jarl:** never offers a house for sale
+
+### No Mistlands Villages
+
+Built: no village the world places has its fence within 100 meters of the Mistlands, those behind portals included. Cities can be nearer. A village a player starts can be anywhere.
+
+The envoy to a Mistlands city comes from the Ashlands. It has 4 red-haired mages (see [Ashlands Mages](#ashlands-mages)) and 2 Ashlands rogues. The mages take the parts they have in a Plains city's envoy: the Ambassador and another with the Jarl, and 2 trading with the Merchant.
+
+### Blueprints
+
+You'd need these. The Plains city's list is the starting point, without its farmhouse, apiary, portal hub, Player House, moat and gates:
+
+- **Homes:** Barracks and Tavern with both kinds of bed, and the Jarl's house
+- **Work:** Cookhouse, Bakery, Brewery, Smithy, Shop, Storage Hall, and a fishing dock with a chest for the catch
+- **The rest:** plaza. No watchtowers, the gatehouse does that job
+- **Boats:** docks with a berth for each boat, 2 for [visitors' ships](#visitors-by-ship), one of them drakkar-sized, and a longship-sized one for a player's
+- **Valkyries:** a [Valkyrie Roost](#valkyries)
+- **Bridges:** a piece that repeats to fill any gap, and one where bridges meet
+- **On land:** a gatehouse where the bridge meets the shore, since it's the one way in on foot
+
+What each one has to have for the mod to place it:
+
+- **The same deck height** on every blueprint, so the bridges are level
+- **A sign reading Bridge** wherever a bridge can join it, on a wood pole at the deck's edge, in the middle of a deck tile's side, its text facing out over the water. The mod takes the sign and pole away. `vv_tryharbor` reads them
+- **Marble pillars down into the water.** The mod raises the seabed to meet them, more than the game's 8 meters where it has to. Longer pillars mean less raising
+- **Open water at the berths.** The seabed can't be raised under a boat, so keep the pillars clear of them
+- **Stairs or tall ladders out of the water** (the 4 meter Dvergr Wood and Dvergr Town Tall Ladders in Dvergr Build Pieces, with the top one level with the deck and a second under it to reach below the surface), since no rescue ship comes for anyone within 100 meters of a harbor
+- **A sign at each berth** saying Karve or Longship, since PlanBuild leaves boats out when it saves a blueprint. Signs already mark trees this way in the Plains blueprints
+  - Put it on a wood pole at the dock's edge, facing the water. The mod takes the sign and pole away and moors the boat along that edge, its middle in front of the sign and its bow toward open water
+- **Cookhouse:** a mortar and pestle, since the feast's Yggdrasil porridge needs a level 5 cauldron, and 2 iron cooking stations. The Plains city's Cookhouse has the mortar and pestle
+- **Smithy:** a black forge with its Mistlands upgrades beside the forge and workbench. The Mistlands' weapons, shields, armor and most of its arrows and bolts are made there
+- **A galdr table and an eitr refinery** (suggested): the table makes feather capes and the Queen's sealbreaker, and the refinery makes the eitr the capes take. The refinery stands outside, away from walls and walkways, since its sparks do damage
+- **Barracks or Tavern:** 3 spots for feasts
+
+### Bridges
+
+The mod places the buildings, then joins the marks with bridges so every building can be reached two ways where possible. A burned or broken bridge would otherwise cut Vikings off from their beds and food.
+
+The planning is built in `HarborBridges`, and `vv_tryharbor layout` builds 5 buildings with it. It joins the buildings the cheapest way first, then adds a second way round wherever losing one tile would cut a building off. A building with one joint, like the Gate, gets one bridge. Where the buildings go is still to do, once their blueprints are made.
+
+Worked out from the test blueprints with the game's support rules:
+
+- **`Bridge` needs no posts.** Its large beams hold like iron, not wood. Joined to a deck at both ends, it stands at 36 meters or more
+- **`Bridge_Crossroads` joins several bridges,** one on each of its 4 sides. It's one tile on 4 marble pillars, so it also holds up a long run of bridge.
+- **Extensions:** `Base_Extension_3x3` and `Base_Extension_2x2` are each a Base with no posts on one side, where they join the posts of a Base the same size
+- **The Bases, their extensions, `Bridge` and `Bridge_Crossroads` share one grid.** In each 6 meter tile the walking beams' middles are 1 meter apart from 0.5 to 5.5, and the support beams' are at 0.9 and 5.1, 0.8 meters lower. The posts' middles are on the corners of a Base's deck, and 0.35 meters in from both sides of `Bridge_Crossroads`' corners
+- **Keep gaps to 18 meters or less,** 3 tiles, so a bridge still stands after losing one end
+- **The 2 beams under the planks carry it.** The planks are too far apart to hold each other up, so those beams have to meet the deck's own at each end
+- **Line bridges up with the deck's tiles.** A deck has a place to join for each tile along its side, so `Base_3x3` has 3 a side and `Base_2x2` has 2
+- **Deck height:** the pillars end 13.3 meters below the deck's top. With the deck 4 meters above the water, they reach the seabed at 9 meters deep without raising it
+
+### Deck Edges
+
+Built in `HarborEdge`, wherever a harbor's water is kept calm, so it works around the test harbor. Jumps across gaps between decks are left out of paths too.
+
+Decided: Vikings and Dvergr can't walk or fall off the decks and bridges into the water, but a hit can knock them off. An invisible barrier keeps them on, as the one over the Plains city's moat does. Players and monsters pass through it, so the blueprints don't need railings.
+
+- **The edge:** the moat's barrier is a square ring around the walls. This one has to follow the decks and bridges, whatever their shape
+- **How:** remember the last spot on a deck where each one stood, and put them back there when a step takes them over the water
+- **Paths:** leave the harbor's water out of them, as the moat is now, so no one swims between decks as a shortcut
+- **Boats:** let them through to board a boat, ride it and jump off onto the dock
+- **In the water:** they swim to the nearest tall ladder, stairs, shore or boat. When they can't reach one without drowning, they shout for help and someone fetches them in a moored boat (see `VillageLifeHarbor`)
+- **Finding blueprints to fix:** search the log for "can't reach any stairs, shore or tall ladder". Every building needs a way out of the water, and every berth a tall ladder in reach of its boat
+- **Broken decks:** the barrier only covers what's standing, so no one is put back over a hole
+- **On land:** the shore has no barrier, so they can still wade there
+- **Loot:** a Viking who dies at the edge drops their things on the deck, as they do on the moat's bank
+
+### Boats
+
+- **Where the Dock goes** (decided, not built): farthest from the Gate and closest to open water, with no other blueprint blocking its boats
+  - **Where the two differ** (suggested): on a curved shore, the spot farthest from the Gate can face land. Open water comes first there, then the distance from the Gate
+  - **Order** (suggested): place the Gate, then the Dock, then the Shop, then the rest. That way the Dock gets the best spot and the others work around its boats
+  - **Its sea side** (suggested): nothing goes past the Dock on that side, not even a bridge
+- **Where the Shop goes** (decided, not built): closest to the Dock of all the buildings, for traders who come by boat
+- **Way out:** decided and built in `HarborLanes`. Every moored boat keeps a lane to open water, and no other building, bridge or boat can block it. The code that places the buildings should use `HarborPlot.Beside`, which turns a building when a boat would be shut in, and move the building when no turn works (`HarborLanes.For(plots).ShutIn()` says so)
+  - **Still to do:** `HarborLanes.For` takes all the water on the Gate's sea side as deep, and counts 30 meters past the last building as open water. A real harbor also has to check its lanes against the seabed and shore, and that they reach the sea
+- **How many:** 8 karves and 2 longships are a good start. About 8 parties could be out at once: 2 of Hunters, 2 or 3 of Adventurers, and 1 or 2 each of Foragers and Merchants. The longships are to spare
+- **Karves suit nearly every trip.** The mod seats 10 Vikings on a karve and 25 on a longship, and quests take 5 at most. A karve sails at 6 meters a second and a longship at 7.5
+- **Which boat they take** is built: the smallest moored boat that holds the whole party, which leaves the longships for big ones. With none moored, they still build the biome's best. A quest's time still goes by the biome's best boat, so a Mistlands party in a karve is timed at a longship's speed
+- **Ways out** (decided): a quest leaves through the gate, by valkyrie or in any of the city's boats
+- **Coming home** (decided): every boat goes back to its home. Built in `BoatHomes` for villages and cities. Still to do for a harbor: note each berth as its boat's home, and sail in and out between the decks along `HarborLanes`' lanes
+- **Lost boats** (decided): one lost on a quest is built back, by the Maintenance Worker in a city, and with no boat to take, the party builds one. Both are built
+- Trips for supplies go by valkyrie, by sea or on foot, whichever is soonest
+
+### Visitors by Ship
+
+Decided, not built: Wandering Traders and Dvergr envoys come to a harbor by ship.
+
+- **Traders come from the Black Forest to the Mistlands.** None come from a harder biome than the harbor's, or from the Meadows, whose raft is too dangerous to sail. A Plains city gets the easier biomes' traders through its portal hub, and a harbor has none
+- **No Traveling Vikings** come to a harbor
+- **Berths to keep open: 3,** on top of the city's own 10, so 13 in all:
+  - 1 for a visitor, big enough for a drakkar
+  - 1 for a visitor, big enough for a longship (suggested, it was drakkar-sized)
+  - 1 for a player, big enough for a longship (decided). There's no room kept for a player's drakkar
+- **Guards** (built): a trader from the Plains brings 2 and from the Mistlands 3. From anywhere easier it's 1. The largest party is 4, so the Tavern needs beds for that many
+- **No one can take, break or ride a visitor's ship** (see [Keeping Players off the Drakkars](#keeping-players-off-the-drakkars))
+
+| From | Ship | Length | Water it needs out from the deck |
+| --- | --- | --- | --- |
+| Black Forest and Swamp | Karve | 10 m | 9 m |
+| Mountains, Plains and Mistlands | Longship | 23 m | 10 m |
+| Every envoy, from the Ashlands | Drakkar | 36 m | 16 m |
+
+**Why 2 for visitors:** a Plains city's timing allows one trader and one envoy at once, never more. Only the envoy sails a drakkar, so the drakkar berth is theirs and the longship one is the traders'.
+
+| Visitor | How often | Arrives | Leaves |
+| --- | --- | --- | --- |
+| Trader | 66% of days | 9:00 to 11:00 | 7:00 to 8:00 the next morning |
+| Envoy | 10% of days, then not for 6 days | About 6:30 to 8:00 | About 15:30 the same day |
+
+- **The next trader waits** (decided) until the last one's ship has left its berth. The next one can come now as soon as the last one is due to leave, so a slow start could put 3 ships in the harbor
+- **The city's boats keep out of these berths** (decided), and visitors out of the city's and the player's
+- **A sign reading Visitor** (decided) marks each of the 2 in the blueprint, on a wood pole as for the city's boats. The mod keeps the water open there and moors nothing. The drakkar-sized one could read Visitor Drakkar (suggested). Until that's built, signs reading Drakkar and Longship show the sizes in `vv_tryharbor`
+- **A sign reading Player** (suggested) marks the player's berth the same way
+- **Backing in:** Vikings can already reverse a ship as players do, and back into a berth when they dock, so a visitor's bow faces open water for leaving
+- **A player's ship in a visitor's berth** (suggested): visitors take the other one, or wait at sea until one is free
+- **Put them at the Dock's outer end** (decided). A drakkar needs a lane about 24 meters wide to turn in, against 15 for a longship and 10 for a karve
+- **Which biome a trader is from** (decided): each of the 5 as likely, from the Black Forest to the Mistlands
+- **What a trader sells** (decided): its own biome's goods, never anything harder than the Mistlands', so no one can buy Ashlands items here
+- **No cart** (decided): they walk from the ship to the Shop
+- **The Jarl meets the envoy at the Dock** (decided), in place of the gate
+
+### Keeping Players off the Drakkars
+
+Decided, not built: a player can never use a visitor's drakkar to skip ahead. They can't take it, get its materials or sail to the Ashlands on it. How it works is suggested:
+
+- **Every visitor's ship,** not only the drakkars, so one rule leaves nothing to miss
+- **The helm** never lets a player steer, whether or not a Viking is near or its crew is alive. The Vikings' other boats can be taken once no one is within 100 meters
+- **Hits and the hammer** do nothing to it. If anything still breaks it, it drops nothing
+- **Kriona Dev Tools' hammer** can still destroy it (decided), with build costs off and nobody aboard
+- **An envoy whose ship is destroyed** builds a new one in its berth before setting sail (decided), with one swing of the hammer as for any boat. Traders do the same (suggested). The new ship is kept from players the same way
+- **Its storage** can't be opened
+- **Its berth holds it,** so no one can push it out with their own ship
+- **Riding:** a player on board as it sets off is put back on the Dock. So is one who climbs on after
+- **It never sails to the Ashlands.** It goes out of sight of the harbor and is gone, always within a few hundred meters
+- **When its crew dies,** it's taken away. It's never left behind for a player
+- **It's never saved with the world,** as the Sailing event's ships aren't. So turning the mod off or removing it can't leave an ordinary drakkar at the Dock. It's put back in its berth when the harbor loads with its visitors still there
+
+### Valkyries
+
+Decided: a Valkyrie Roost with 4 valkyries, for quests and for defending the harbor. The rest of this section is suggested.
+
+**The blueprint,** `Valkyrie_Roost`:
+
+- **Deck:** an open one 18 by 18 meters, the size of the test decks, at the same height as the rest and on marble pillars
+- **Perches:** 4 flat platforms 4 by 4 meters, one near each corner, their tops 3 meters above the deck and their middles 12 meters apart. Her wings are about 8 meters across, so that's room for each to spread them
+- **Landing spot:** the middle of the deck, left empty, where a valkyrie comes down for her rider. The perches need no stairs
+- **Open sky:** nothing over the perches or the landing spot. A perch needs 5 meters clear above it at the least
+- **No open fires.** Lanterns at the deck's edge
+- **Signs on wood poles,** which the mod takes away: `Valkyrie` in the middle of each perch, its text facing the way she should look, and `Landing` in the middle of the deck
+- **Bridge signs** at the deck's edge, only if bridges shouldn't join it on all 4 sides
+- **Where it goes** (decided): anywhere in the harbor
+
+**How it works:**
+
+- **How many** (decided): 4 in each harbor, one to a perch, each with her own name
+- **Colors** (decided): no two of a harbor's valkyries share a color. Each gets a random one of the 8 that the others don't have
+- **Perches need the signs.** A valkyrie takes anything built 2.5 meters above the ground for a roof, and over water the ground is the seabed. So every deck and bridge would count, and she'd land in the walkways
+- **Riders** (decided): the harbor's PC and NPC Vikings and Dvergr, one to a valkyrie. Players can't ride them
+- **All or none** (decided): a quest takes valkyries only when everyone on it can ride one. No party is ever split between flying and walking. That's parties of up to 4, and all the valkyries can be out at once
+- **Which quests:** those where flying is soonest. Not those that bring back heavy loads like wood or ore, which go by boat
+- **Setting out:** each valkyrie lands, her rider walks up and gets on, and they fly off until they're out of sight. They come home the same way, and she goes back to her perch
+- **Defense:** they fight as any valkyrie at a city does, from the air, resting on a perch below 30% health. She answers calls for help from 40 meters off now, which is only half way across a harbor, so the roost's own answer from anywhere in it
+- **Dead valkyries:** another flies in after a few days, in a color the others don't have
+- **Food:** the harbor doesn't feed them, since seeker meat is already its tightest food
+- **Without Flight of the Valkyrie:** the perches stand empty and quests go by boat
+
+**The travel sim** (decided: it has to time flight, not walking). Flying is a fourth kind of leg, beside foot, sea and portal. The timing and the choice are built in `QuestFlight`, and the log says how long each quest would take on valkyries. No quest flies until the roost and its valkyries are built:
+
+- **Speed:** 15 meters a second, her fast flying speed in the game's files. That's 3 times as fast as on foot and twice as fast as a longship. Hunting ground 1 km off is 67 seconds away rather than 200
+- **The road:** one straight line there and one back, over sea, mountains and harder biomes, with no portals. The Ashlands' boiling sea doesn't matter either
+- **Choosing:** the server times the flight and the usual road, and the party flies when that's sooner and there are enough valkyries. Quests can then reach places a road can't
+- **Work:** hunting and foraging have to be home by nightfall, so a shorter trip leaves more time for them
+- **On the way:** no picking plants, hunting or swimming along the road, no boat, and no cart
+- **Time to leave:** getting on and flying out of sight counts, as boarding a boat does. It's 60 seconds for now, against 90 for a boat
+- **Valkyries out on a quest** are kept with it and saved, as its boats are, so they come home with their names and colors and aren't replaced as if they'd died
+- **If a rider dies on the quest,** their valkyrie still comes home with the rest, or on her own when they're all dead
+- **Seen flying:** only as they leave and come home. In between they're gone from the world, as any quest is
+
+### Danger
+
+- Water takes the place of the moat, and the gatehouse guards the bridge to land. Seekers fly, so neither keeps them out
+- Serpents live in the ocean, so they're a danger to its boats once they leave the harbor
+- Vikings and Dvergr only see 10 meters in the mist, so any deck the shore's mist reaches needs wisp torches or Dvergr demisters
+
+## Food
+
+### The Diets
+
+| Who | Foods | Max health | Max stamina |
+| --- | --- | --- | --- |
+| PC Vikings | Mistlands feast, cooked seeker meat, cooked fish | 195 | 150 |
+| NPC Vikings | Mistlands feast, cooked hare meat, cooked fish | 195 | 150 |
+| PC Vikings with no feasts | Cooked seeker meat, cooked hare meat, cooked fish | 190 | 105 |
+| Dvergr | Cooked seeker or hare meat, when injured | 350 for PC | -- |
+
+- Fish in place of chicken costs PC Vikings 15 health, and saves about 20 hens and the work of slaughtering them
+- The feast gives 65 health and 65 stamina for one serving a day, where a 20-minute food is eaten about 2.5 times a day
+- A Plains city's feast diet gives 150 health and its deer diet 130
+
+### Mages' Eitr Food
+
+Decided: a Viking mage eats 2 eitr foods and 1 health food, and Mistlands and later cities make the eitr food. The eating is built. A harbor's cooking of it comes with step 10.
+
+About 2 or 3 of the harbor's Vikings are mages, 20% of the 12 in the Watch, Hunters and Adventurers, and sometimes one more to give a shift its mage. The Dvergr mages eat only to heal, so they need none.
+
+Suggested: seeker aspic, magically stuffed shrooms and the Mistlands feast. That gives 143 max health.
+
+| Eitr food | Each mage eats a day | It takes, for each mage a day |
+| --- | --- | --- |
+| Seeker aspic | 1.7 | 1.7 seeker meat, 1.7 magecaps, 1.7 royal jelly |
+| Magically stuffed shroom | 2 | 6 magecaps, 2 blood clots, 4 turnips |
+
+For 3 mages, that's about 23 magecaps, 5 royal jelly, 6 blood clots, 12 turnips and 5 seeker meat a day. They save 7.5 raw fish and 7.5 seeker meat of the usual diet.
+
+- **Royal jelly:** 35 more a week, which is 2-3 more mine raids. Yggdrasil porridge in place of the shrooms would take 84 a week and 24 sap a day, so it's a poor choice
+- **Magecaps:** Foragers pick them wild, along with the jotun puffs
+- **Turnips:** bought from a village
+- **Blood clots:** a mine raid brings about 3, so where the rest come from is still open
+- **Who makes it:** the Chef makes the aspic at the cauldron, and the Baker bakes the shrooms in the oven
+- **Its chest:** it needs a place in the Cookhouse, with 3 days' worth kept
+
+### What the City Needs a Day
+
+For 14 PC Vikings, 6 NPC Vikings and 20 Dvergr:
+
+| Food | Amount | For |
+| --- | --- | --- |
+| Mistlands feasts | 2 | 20 servings, 10 to a feast |
+| Seeker meat | 51 | 35 for PC Vikings, 6 for the feasts, about 10 to heal Dvergr |
+| Raw fish | 50 | All the Vikings, from about 13 catches |
+| Hare meat | 17 | 15 for NPC Vikings, 2 for the feasts |
+
+The feasts also take these:
+
+| Ingredient | A day | A week |
+| --- | --- | --- |
+| Sap | 8 | 56 |
+| Barley | 6 | 42 |
+| Jotun puffs | 6 | 42 |
+| Royal jelly | 4 | 28 |
+| Carrots | 4 | 28 |
+| Mistlands spice | 2 | 14 |
+
+To work it out for another size, each one adds this a day, their share of the feasts included:
+
+| Who | Seeker meat | Hare meat | Raw fish |
+| --- | --- | --- | --- |
+| PC Viking | 2.8 | 0.1 | 2.5 |
+| NPC Viking | 0.3 | 2.6 | 2.5 |
+| Dvergr | About 0.5 | -- | -- |
+
+The Dvergr's 0.5 is a guess, a little under one a day for each PC Dvergr. With 40 Vikings and no Dvergr, the city would need 82 seeker meat and 100 raw fish.
+
+### Hunt, Fish or Forage
+
+- **Seeker and hare meat:** 6 Hunters, who bring about 54 seeker meat and 24 hare meat a day
+- **Fish:** 2 Fishers (see [The Fisher](#the-fisher))
+- **Jotun puffs:** Foragers pick them wild in the Mistlands, 2-3 trips a week at the 18 a trip other plants give. Vikings on the road already find them there, but there's no quest for them yet
+- **Royal jelly:** 2 raids on infested mines a week, about 30 jelly
+- **Mead ingredients:** Foragers already bring raspberries, dandelions, cloudberries and thistle
+
+### Buy
+
+Buy what takes little and can't be found nearby, and leave meat to the Hunters.
+
+| Supply | Coins a day | From |
+| --- | --- | --- |
+| Mistlands spice | 72 | The Bog Witch, 180 for 5 |
+| Carrots | 32 | A village, at 8 each |
+| Barley | 12 | A Plains village, at 2 each |
+| Plain bait | 9 | Haldor, 10 for 20 |
+| Sap | 64 | A trader, at 8 each. Free with a sap extractor |
+
+- The 2 mine raids a week bring about 145 coins a day, which pays for everything but the sap
+- **Sap extractor:** one is enough, at a sap a minute, but it needs an ancient root near the harbor. Buying the sap means the site search can leave roots out
+- **Honey is the big unknown.** Bees don't live in the Mistlands, and 6 meads take 10 honey, about 90 coins' worth. How much the city needs depends on how often its Vikings get hurt
+- **When a supply runs out:** a Dvergr envoy sells Misthare Supreme at 40 coins, which saves the feasts' carrots and puffs
+
+### Cooking
+
+About 16 minutes of the 19 a Chef works in a day, on one iron cooking station. Two leave time for the feasts and for cutting up the fish.
+
+### Stockpile
+
+70 cooked hare meat, which gives 14 PC Vikings 2 days in place of the feast. The Hunters bring about 7 more hare meat a day than the city eats, so it fills in about 10 days.
+
+### Why Not the Others
+
+| PC Viking diet | Max health | Why not |
+| --- | --- | --- |
+| Misthare Supreme, meat platter, honey glazed chicken | 270 | Needs honey, lox meat and carrots every day |
+| Feast, seeker, Misthare Supreme | 235 | 28 carrots a day for the PC Vikings, or about 225 coins, and 42 puffs |
+| Feast, seeker, honey glazed chicken | 230 | Needs hens and about 70 honey a day |
+| Feast, seeker, fish wraps | 220 | 112 barley a day, or about 225 coins |
+| Feast, seeker, cooked chicken | 210 | Needs about 20 hens. The best choice if fishing doesn't work out |
+
+## The Work
+
+1. **Build the PC and NPC Dvergr** (see [How They're Built](#how-theyre-built)), which is done
+2. **Search a few worlds for harbor sites** with `vv_scanharbors`, which is built, and look at some of them
+3. **Finish the Plains feast** (see [Food](PLAINS_CITIES.md#food) in PLAINS_CITIES.md), built to take any feast, which is done
+4. **Let a city be more than Plains:** done for its professions, counts, names, colors and blueprint folder (see `CityKind`). A harbor still uses the Plains city's layout and ground until step 7, and its diets and chests until step 10
+5. **Try two blueprints and a bridge** in the water, one of them a dock with a karve, before you make the rest. It settles the deck height, marks, berths, pillars and raised seabed, and shows whether Vikings can walk it. `vv_tryharbor` builds `Gate`, on the shore when you're near one, and `Roost` joined by `Bridge`, ready to try, with the barrier at the [deck edges](#deck-edges)
+6. **Finish the Dvergr:** shared homes, replacements and the Watch's mages, which is done
+7. **Place the harbors** in the world with their [colors](#colors), [names](#names) and rule for [being welcome](#being-welcome), and build the whole city, with the [Dock](#boats) out by open water and the Shop closest to it. Its bridges, its envoy from the Ashlands and counting it as [Mistlands throughout](#always-mistlands) are built
+8. **Boats:** sailing out of and in to a harbor's berths between its decks, and [traders and envoys coming by ship](#visitors-by-ship), which need the harbors placed. Taking the smallest that fits, going back home and building lost boats back are done
+9. **The Fisher**
+10. **Food:** the Mistlands feast, the diets, the [mages' eitr food](#mages-eitr-food), the stockpile and foraging for jotun puffs and magecaps
+11. **Supplies:** trips for carrots, barley, spice, bait, honey and sap, and mine raids for royal jelly
+12. **Dialog** for Vikings and Dvergr who live together
+13. **Valkyries:** the [roost](#valkyries), flying to quests and defending the harbor, which need the harbors placed. The travel sim's timing is done
+14. **Docs and tests** with each step
+
+Steps 2 and 3 don't depend on each other, so either can go first.
+
+## Risks
+
+- **Walking on decks:** a whole city over water is far more than a dock. Paths and the [barrier at the edges](#deck-edges) need testing, most of all around boats and broken decks
+- **Waves:** a storm's waves reach 9 meters or more, far over a deck 4 meters up, so a harbor keeps the waves around it to 10% with `CalmWater`, as `vv_tryharbor` does. Try the deck height and berths in a storm
+- **Dvergr Build Pieces' pieces:** the city builder places them and the Vikings build them back, but a harbor needs that mod installed. Most cost Yggdrasil wood, and roofs also black marble, so the harbor has to buy or gather enough to keep repairs going
+- **Mirrored buildings:** half of a city's buildings are built mirrored, and `BlueprintMirror` doesn't know how to turn Dvergr Build Pieces' sloped, gate, curved and spiral pieces. Either teach it or build harbor designs as drawn
+- **Raised ground:** the game keeps the seabed within 8 meters of where the world made it, so going past that needs its limit worked around, and Vikings and boats have to cope with the steep mounds
+- **Mines:** 2 raids a week is a lot. Check how many mines are in reach and how soon one can be raided again
+- **Seekers:** the PC Vikings' meals, the feasts and the Dvergr's healing all use them. If hunts fall short, the feasts should get the meat first
+
+## Later: Ashlands Cities
+
+- **Sap** (decided): traders from the Mistlands visit Ashlands cities more often than they visit other places, and bring sap. Every Ashlands eitr food takes sap, and a mage eats two eitr foods at once
+
+## Where the Numbers Come From
+
+- **From the game's files:** food stats, recipes, cook times, station slots, animal drops, fish with their baits and level odds, extractor speed, spice prices, and Dvergr health and speed
+- **From the mod:** hunt, forage and raid yields in `QUESTS.md`, prices in `TRADER.md` and `FoodTrade.PriceOf`, docks in `LOGIC.md`, and eating a food again at 60% worn off (`VikingFood.CityTopUpShare`)
+- **Estimates:** a day's needs, the profession counts, and the Hunters and Fishers worked out from them

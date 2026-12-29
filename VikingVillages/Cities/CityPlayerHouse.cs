@@ -7,9 +7,9 @@ using UnityEngine;
 namespace VikingVillages
 {
 	/// <summary>
-	/// A city's Player House (see CITIES.md's Player House) - built from its blueprint like the city's other buildings,
-	/// but no viking's home: its doors start closed to the vikings and its chests are never theirs, before it's sold or
-	/// after. A player buys it from the Jarl by pressing BuyKey at them, which their hover text shows while it's for sale,
+	/// A city's Player House (see PLAINS_CITIES.md's Player House) - built from its blueprint like the city's other
+	/// buildings, but no viking's home: its doors start closed to the vikings and its chests are never theirs, before it's
+	/// sold or after. A player buys it from the Jarl by pressing BuyKey at them, which their hover text shows while it's for sale,
 	/// or by using coins on them, once they've introduced themselves to half the vikings living in the city, for Price
 	/// coins, paid into the Shop's coin chests, the city's treasury. Its doors and chests then become the player's, as if
 	/// they had built them, so they can open its doors to the vikings. Until it's sold, no player can use its chests, beds,

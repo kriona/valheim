@@ -5,8 +5,8 @@ namespace VikingVillages
 {
 	/// <summary>
 	/// The deal a city's Merchant strikes with a Dvergr envoy's mages keeping with them in their shop, once a visit (see
-	/// CITIES.md's Dvergr Envoy and TRADER.md's Dvergr Envoys in a City) - the Dvergr buying what the city has in excess,
-	/// as far as the coins they brought go, then the city buying what the Dvergr brought with its coins, up to 2 stacks
+	/// PLAINS_CITIES.md's Dvergr Envoy and TRADER.md's Dvergr Envoys in a City) - the Dvergr buying what the city has in
+	/// excess, as far as the coins they brought go, then the city buying what the Dvergr brought with its coins, up to 2 stacks
 	/// of each, keeping the coins it keeps back for food for their foods (see CityBuying.CoinReserve). While the city is
 	/// low on food, the Dvergr give it their foods and it buys nothing
 	/// </summary>

@@ -1,6 +1,6 @@
 # How a City Feeds Itself
 
-This is how the code makes a city feed itself today. The plan it's built from is in [CITIES.md](CITIES.md). Each step names the code that runs it, and a function named without its class is in `VillageLife` or one of its jobs. [Where the Rules Break Their Spirit](#where-the-rules-break-their-spirit) at the end lists each place the code works against what its rule is for, with what it did in the testlog-34 test run.
+This is how the code makes a city feed itself today. The plan it's built from is in [PLAINS_CITIES.md](PLAINS_CITIES.md) and [CITIES.md](CITIES.md). Each step names the code that runs it, and a function named without its class is in `VillageLife` or one of its jobs. [Where the Rules Break Their Spirit](#where-the-rules-break-their-spirit) at the end lists each place the code works against what its rule is for, with what it did in the testlog-34 test run.
 
 A chest is named `Building:index`, in the order `CityChests.Roles` lists them.
 
@@ -404,7 +404,7 @@ Each entry gives:
 - what the code does
 - what it did in testlog-34
 
-Marked **(guess)** where the code reading doesn't settle the effect, **Fixed** where the code follows the rule, and **Settled** where the rule in CITIES.md is what the code does. Entries keep their numbers.
+Marked **(guess)** where the code reading doesn't settle the effect, **Fixed** where the code follows the rule, and **Settled** where the rule in PLAINS_CITIES.md is what the code does. Entries keep their numbers.
 
 ### Planting Stock
 
@@ -423,7 +423,7 @@ Marked **(guess)** where the code reading doesn't settle the effect, **Fixed** w
 
 5. **Fixed: the city couldn't catch up.** While behind, every quarter's ripe crops were harvested too, which left more spots empty. The barley harvested beside today's quarter while food was low wasn't replanted, which put the city behind. Now harvests keep to today's quarter, but for that barley, and every harvested spot is replanted at once (`QueueReplant`). Seed spots still need onions from usable chests, which entries 1-3 can keep empty
 
-6. **The barley hold-back stops the grinding.** Partly fixed: a city short of the hold-back by 50 or more buys the rest at a Plains village on a Buy barley quest, as far as its coins go (see [How the City Judges "Enough"](#how-the-city-judges-enough)). Grinding nothing below the hold-back is CITIES.md's rule, so the windmills still stand idle until the barley is back above a full replanting (`FindMillWork`). testlog-37 ran out of barley to replant with when the hold-back counted only the empty spots. testlog-34: on days 33 and 35 the Baker had no work for three quarters of its time, with no flour and the windmills nearly empty (`testlog-34.log`, day 33 10:09) **(guess at how much this caused)**
+6. **The barley hold-back stops the grinding.** Partly fixed: a city short of the hold-back by 50 or more buys the rest at a Plains village on a Buy barley quest, as far as its coins go (see [How the City Judges "Enough"](#how-the-city-judges-enough)). Grinding nothing below the hold-back is PLAINS_CITIES.md's rule, so the windmills still stand idle until the barley is back above a full replanting (`FindMillWork`). testlog-37 ran out of barley to replant with when the hold-back counted only the empty spots. testlog-34: on days 33 and 35 the Baker had no work for three quarters of its time, with no flour and the windmills nearly empty (`testlog-34.log`, day 33 10:09) **(guess at how much this caused)**
 
 7. **A spot growing on untilled ground is charged its full planting cost** in what a farmer sets out with, though it only needs tilling (`PlanSpots`, `FetchMore`). Small in testlog-34
 
@@ -443,7 +443,7 @@ Marked **(guess)** where the code reading doesn't settle the effect, **Fixed** w
 
 13. **Fixed: the Baker couldn't reach lox meat.** Bakery:5 now keeps 40 lox meat, enough for two batches of 10 pies, and starts with it. The Maintenance Worker keeps it stocked from Cookhouse:3, and the Chef doesn't cook it (see [The Baker](#the-baker)). It's within 15m of the oven, so the Baker's side meal can make pies. The rule: the Baker has lox meat for pies 10 at a time. In testlog-34 no Bakery chest kept any, so the Baker made pies only from a meal after the oven work ended, which bread kept going all day. testlog-34: pies fell from 275 to 19, and "LoxPie: short of LoxMeat" came up 253 times, while lox meat in the city rose from 40 to 508 **(guess at where those 508 sat)**
 
-14. **Settled: lox meat "needed" counts only raw meat.** CITIES.md has the Hunters stockpile lox meat until there's enough to fill its chest, however much food is made from it. The code does the same: it counts raw lox meat in loaded chests against 640 (`CityFood.LoxMeatShort`), whatever the cooked meat, pies and food level. Hunting and slaughter stop once 640 raw meat sits anywhere, even where the cooks don't reach it
+14. **Settled: lox meat "needed" counts only raw meat.** PLAINS_CITIES.md has the Hunters stockpile lox meat until there's enough to fill its chest, however much food is made from it. The code does the same: it counts raw lox meat in loaded chests against 640 (`CityFood.LoxMeatShort`), whatever the cooked meat, pies and food level. Hunting and slaughter stop once 640 raw meat sits anywhere, even where the cooks don't reach it
 
 15. **The Chef's regular farm fetch is nearly always onions.** Partly fixed: the fetch goes for lox meat when the onions can't be fetched, as when Cookhouse:0 is full, the farm has none to spare or the Maintenance Worker holds the onion order (`FindFetchWork`). The Maintenance Worker fetches lox meat too. Onions still come first otherwise. testlog-34 fetched 1,395 onions and no lox meat. Little lox meat sits in Farmhouse:9 anyway, so the effect is small **(guess)**
 
@@ -451,7 +451,7 @@ Marked **(guess)** where the code reading doesn't settle the effect, **Fixed** w
 
 ### Cooking
 
-17. **Settled: the cooks' "enough" is only "the source chest is full".** CITIES.md has the cooks stop once their own chests are full, counting what's on its way, whatever the households hold. The code does the same (`CityWorkOrders.MakeRoom`). A cook with more than one meal to make still picks the one that feeds most, not the one the city lacks (`FindMealWork`)
+17. **Settled: the cooks' "enough" is only "the source chest is full".** PLAINS_CITIES.md has the cooks stop once their own chests are full, counting what's on its way, whatever the households hold. The code does the same (`CityWorkOrders.MakeRoom`). A cook with more than one meal to make still picks the one that feeds most, not the one the city lacks (`FindMealWork`)
 
 18. **Fixed: the Chef's farm fetch ignored the hold-back.** It moved onions from the Farmhouse into the Cookhouse up to Cookhouse:0's room, so the planting onions left the farm and the farmers walked into the city for them. Now it takes only what the farm can spare past the hold-back (see [The Chef](#the-chef))
 
@@ -465,13 +465,13 @@ Marked **(guess)** where the code reading doesn't settle the effect, **Fixed** w
 
 22. **Fixed: Adventurers kept going on quests while food was very low.** They tried Hunter, then Farmer, but Hunter hardly ever finds a chore. They now take up Hunter for the city's hunt quests when it's shortest of lox meat, or Farmer when it's shortest of onions or barley, and go only on that profession's quests, or along to buy barley or trade for meals. One picked for another quest before taking up either still goes on it
 
-23. **Settled: Farmers work whatever the food level.** CITIES.md has them harvest the day's quarter however much food the city has, and the code does
+23. **Settled: Farmers work whatever the food level.** PLAINS_CITIES.md has them harvest the day's quarter however much food the city has, and the code does
 
-24. **A crop is left standing when no single chest has room for it.** It's harvested while one chest has room for the viking's carried stack plus the pick (`Harvests`, `AnyHasRoom`). Harvesting however full the meal chests are is CITIES.md's rule (entry 23), so this check is what's left. A farmer carrying more onions than the roomiest onion chest can take stops harvesting onions, even with room spread over other chests
+24. **A crop is left standing when no single chest has room for it.** It's harvested while one chest has room for the viking's carried stack plus the pick (`Harvests`, `AnyHasRoom`). Harvesting however full the meal chests are is PLAINS_CITIES.md's rule (entry 23), so this check is what's left. A farmer carrying more onions than the roomiest onion chest can take stops harvesting onions, even with room spread over other chests
 
 25. **Fixed: slaughter came before the fields.** A Farmer's chores put slaughter and the windmills ahead of tending the fields. Lox meat is "needed" nearly always (entry 14), so the first free Farmer often slaughtered first, against "harvesting happens as early in the day as it can". The fields now come ahead of loot, slaughter and the windmills for Farmers and Farm Guards (see [Who Farms](#who-farms)). Taking up Farmer for the day keeps the old order
 
-26. **Settled: Farm Guards start an hour after the Farmers.** CITIES.md has them work 7:00-17:00, and so does the code (`CitySchedule`)
+26. **Settled: Farm Guards start an hour after the Farmers.** PLAINS_CITIES.md has them work 7:00-17:00, and so does the code (`CitySchedule`)
 
 27. **Fixed: those who took up Farmer took the keepers' and the Weaver's tools.** Only cultivators were held back, and from everyone but the Weaver, so in testlog-37 Farmers and Farm Guards reached empty tool chests, and Farmers missed scythes. Each Farmhouse now keeps a third scythe, and everyone but the Farmers, Farm Guards and Weaver takes only the extra scythe and cultivator of each Farmhouse. With 10-12 Vikings taking up Farmer a day, most still harvest by hand or plant nothing. That's the rule working as meant, since 2 of each tool are left to them. testlog-34: 165 farm jobs planted nothing for want of a cultivator, and 187 harvests were by hand for want of a scythe
 
@@ -497,7 +497,7 @@ Marked **(guess)** where the code reading doesn't settle the effect, **Fixed** w
 
 37. **Deliveries move little.** Partly fixed: the Maintenance Worker delivers for the cooks, a household out of a food gets it at once, and a trip takes everything with a Deliver order open (see [Deliveries](#deliveries)). In testlog-34 there were 32 delivery trips in 18 days, 29 of them at the end of work. The Baker delivered on 3 days. Most vikings ate from the Cookhouse and Bakery chests once home had nothing **(guess at why so few)**
 
-38. **Settled: NPC Foragers put the PC Vikings first too.** CITIES.md asks it of all NPC Vikings but the Farmers, and the code has everyone on the NPC diet do it (`CityLeavesFood`)
+38. **Settled: NPC Foragers put the PC Vikings first too.** PLAINS_CITIES.md asks it of all NPC Vikings but the Farmers, and the code has everyone on the NPC diet do it (`CityLeavesFood`)
 
 ### Buying
 
@@ -505,7 +505,7 @@ Marked **(guess)** where the code reading doesn't settle the effect, **Fixed** w
 
 40. **Fixed: most traders sold no city meals.** The Merchant only bought the three meals, which only Plains and Mountains traders carry. On day 38, with food low, a Meadows trader came and the Merchant bought resin, arrows and wood (`testlog-34.log`, 10:27). Every trader now gives the city all their food while food is low, and the Merchant also goes to trade for meals (see [Buying Food](#buying-food))
 
-41. **Fixed: coins past the reserve went on stock the city should sell.** The Merchant topped up any chest that keeps an item by name, the Shop's treasure chest included. It bought Surtling Cores 3 times, which CITIES.md says are sold to the trader. The treasury sat near 500 all run, so food could only be bought with the reserve. The Merchant now never buys what the treasure chests keep, and sells the trader its surtling cores past 5 (`CityTraderDeal.LootStock`)
+41. **Fixed: coins past the reserve went on stock the city should sell.** The Merchant topped up any chest that keeps an item by name, the Shop's treasure chest included. It bought Surtling Cores 3 times, which PLAINS_CITIES.md says are sold to the trader. The treasury sat near 500 all run, so food could only be bought with the reserve. The Merchant now never buys what the treasure chests keep, and sells the trader its surtling cores past 5 (`CityTraderDeal.LootStock`)
 
 42. **Fixed: a city never traded for food on a quest.** Food could only be bought when a trader happened to come. A city low on food now sends its Merchant to trade for meals (see [Trading at a Village](#trading-at-a-village))
 

@@ -9,7 +9,7 @@ namespace VikingVillages
 	/// <summary>
 	/// Works out when a city's gates should be open - from 6:00 until night falls, at night each only while it's held for
 	/// someone who waved at it (see CityGateHolds), and shut for a raid but for the gate nearest each of its vikings
-	/// still outside (see CITIES.md's Gates) - on the client that owns the city's anchor, noting it on the anchor (see
+	/// still outside (see PLAINS_CITIES.md's Gates) - on the client that owns the city's anchor, noting it on the anchor (see
 	/// WantOpenKey). A city just built starts with them as they should be, and after that a gate guard on watch opens or
 	/// closes them (see VillageLife.FindGateWork and Work) - the gates never move on their own. By day, as they close at
 	/// nightfall, and through a raid while they should all be open or all shut, every piece of every gate moves together

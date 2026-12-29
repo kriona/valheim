@@ -5,7 +5,7 @@ using UnityEngine;
 namespace VikingVillages
 {
 	/// <summary>
-	/// The day of one of a Dvergr envoy in a city (see CITIES.md's Dvergr Envoy) - two of its mages keeping with the
+	/// The day of one of a Dvergr envoy in a city (see PLAINS_CITIES.md's Dvergr Envoy) - two of its mages keeping with the
 	/// Merchant in their shop and two with the Jarl in their house, talking with them, and its rogues and Dvergr vikings
 	/// strolling the city - the Dvergr vikings its farms too - and going into its shops, but the Merchant's, to talk with
 	/// the shopkeepers, and its Dvergr vikings and rogues sitting a while in its taverns (see EnvoyLifeTavern)

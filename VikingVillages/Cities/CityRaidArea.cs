@@ -4,8 +4,8 @@ using UnityEngine;
 namespace VikingVillages
 {
 	/// <summary>
-	/// Grows a raid that reaches a city's ground to cover all of it (see CITIES.md's Raids), so a player anywhere in the
-	/// city is in the raid - its spawns, its music and keeping it running - and the map's circle shows the whole city
+	/// Grows a raid that reaches a city's ground to cover all of it (see PLAINS_CITIES.md's Raids), so a player anywhere in
+	/// the city is in the raid - its spawns, its music and keeping it running - and the map's circle shows the whole city
 	/// </summary>
 	/// <remarks>
 	/// The server and each client run their own copy of the world's raid, made from the game's own when it starts, so
