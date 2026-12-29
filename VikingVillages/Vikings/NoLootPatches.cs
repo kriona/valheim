@@ -27,8 +27,7 @@ namespace VikingVillages
 	}
 
 	/// <summary>
-	/// Keeps the player from taking a viking's own things out of its inventory in an easier biome than its own (see
-	/// NoLoot.Locks)
+	/// Keeps the player from taking what a viking doesn't part with out of its inventory (see NoLoot.Locks)
 	/// </summary>
 	[HarmonyPatch(typeof(InventoryGui), nameof(InventoryGui.OnSelectedItem))]
 	public static class LockedItemPatch
@@ -47,7 +46,7 @@ namespace VikingVillages
 			{
 				return(true);
 			}
-			VillageFavor.Refuse(NoLoot.LockedNote);
+			VillageFavor.Refuse(NoLoot.Refusal(LivingVikingBody.NameOf(VikingInventory.OpenViking())));
 			return(false);
 		}
 	}

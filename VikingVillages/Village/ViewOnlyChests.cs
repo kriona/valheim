@@ -3,7 +3,8 @@ namespace VikingVillages
 	/// <summary>
 	/// The chests the inventory window shows only to look at - nothing taken out or put in, and no take-all or
 	/// place-stacks (see VillageStockPatches): a village's stock (see VillageStock), a city's own chests while the city
-	/// doesn't welcome the local player, and the inventory of a viking whose village doesn't (see VillageFavor)
+	/// doesn't welcome the local player, and the inventory of a viking living in or visiting a village that doesn't (see
+	/// VillageFavor)
 	/// </summary>
 	internal static class ViewOnlyChests
 	{
@@ -32,7 +33,7 @@ namespace VikingVillages
 			}
 			if (VikingInventory.Showing(gui))
 			{
-				return(VillageFavor.WhyNotLocal(VillageFavor.HomeOf(VikingInventory.OpenViking())));
+				return(VillageFavor.WhyNotLocal(VillageFavor.HostOrHomeOf(VikingInventory.OpenViking())));
 			}
 			return(WhyNot(chest));
 		}

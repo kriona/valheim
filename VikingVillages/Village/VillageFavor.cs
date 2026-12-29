@@ -124,7 +124,7 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Finds the village a viking lives in - the one its ZDO notes - for whether its inventory opens only to look at
+		/// Finds the village a viking lives in - the one its ZDO notes
 		/// </summary>
 		/// <param name="viking">The viking</param>
 		/// <returns>The village, or null when it has none or it isn't loaded</returns>
@@ -137,6 +137,25 @@ namespace VikingVillages
 			}
 			Vector3 farm = view.GetZDO().GetVec3(Village.VillageKey, Vector3.zero);
 			return((farm != Vector3.zero) ? Village.ForFarm(farm) : null);
+		}
+
+		/// <summary>
+		/// Finds the village whose welcome decides whether a viking's inventory opens only to look at - the one it visits,
+		/// for a traveler, a trader's party or a Dvergr envoy, or else the one it lives in
+		/// </summary>
+		/// <param name="viking">The viking</param>
+		/// <returns>The village, or null when it has none or it isn't loaded</returns>
+		public static Village HostOrHomeOf(Character viking)
+		{
+			if (Traveler.Is(viking))
+			{
+				return(Village.ForFarm(Traveler.HostOf(viking.m_nview.GetZDO())));
+			}
+			if (Envoy.Is(viking))
+			{
+				return(Village.ForFarm(Envoy.HostOf(viking.m_nview.GetZDO())));
+			}
+			return(HomeOf(viking));
 		}
 
 		/// <summary>

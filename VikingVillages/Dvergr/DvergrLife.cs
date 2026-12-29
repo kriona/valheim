@@ -289,6 +289,52 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Greets a player it doesn't know yet as they open its inventory, so it gets to know them - unless it's in a fight
+		/// or swimming
+		/// </summary>
+		/// <param name="player">The player, or null</param>
+		public void GreetIfStranger(Player player)
+		{
+			if (player == null || VikingSpeech.Knows(body, player.GetPlayerID()) || (ai != null && ai.m_targetCreature != null) || body.IsSwimming())
+			{
+				return;
+			}
+			Character before = VikingSpeech.Speaker;
+			VikingSpeech.Speaker = body;
+			try
+			{
+				Greet(player, GreetFaceTime, false);
+			}
+			finally
+			{
+				VikingSpeech.Speaker = before;
+			}
+		}
+
+		/// <summary>
+		/// Has the viking stand facing a player who has its inventory open - called every frame it's open, on the viking's
+		/// owner, which the player's client is
+		/// </summary>
+		/// <param name="player">The player, or null</param>
+		public void HoldForInventory(Player player)
+		{
+			if (player == null)
+			{
+				return;
+			}
+			Face(player, VikingInventory.HoldTime);
+			playerLastNear[player.GetZDOID()] = Time.time;
+		}
+
+		/// <summary>
+		/// Lets the viking go back to what it was doing soon after a player has closed its inventory
+		/// </summary>
+		public void ReleaseInventory()
+		{
+			greetUntil = Mathf.Min(greetUntil, Time.time + VikingInventory.LingerTime);
+		}
+
+		/// <summary>
 		/// Checks whether the dvergr hired the viking in the Ashlands, for the lines it has of its own there (see
 		/// DvergrSpeech.Lines)
 		/// </summary>

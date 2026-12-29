@@ -280,6 +280,26 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that the tools a city's viking works with are the city's, but an axe it wields is its own
+		/// </summary>
+		/// <param name="prefab">The item's prefab name</param>
+		/// <param name="carried">Whether the viking carries it rather than owns it</param>
+		/// <param name="expected">Whether it's the city's</param>
+		[Theory]
+		[InlineData(VikingHammers.Prefab, false, true)]
+		[InlineData(VillageLife.ScythePrefab, false, true)]
+		[InlineData(VillageLife.CultivatorPrefab, true, true)]
+		[InlineData(CityTools.PickaxePrefab, false, true)]
+		[InlineData(CityTools.AxePrefab, true, true)]
+		[InlineData(CityTools.AxePrefab, false, false)]
+		[InlineData("SwordIron", true, false)]
+		[InlineData(null, false, false)]
+		public void KnowsTheCitysTools(string prefab, bool carried, bool expected)
+		{
+			Assert.Equal(expected, CityTools.IsCitys(prefab, carried));
+		}
+
+		/// <summary>
 		/// Checks that the Smithy's chest takes each hammer, hoe and axe it keeps and no more
 		/// </summary>
 		[Fact]

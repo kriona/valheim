@@ -13,7 +13,7 @@ namespace VikingVillages
 	/// </summary>
 	/// <remarks>
 	/// They're all travelers (see Traveler), marked with the village they visit, so they're never the village's own - no bed,
-	/// watch, quests or chores, no forsaken powers, renaming or inventory - with a role on top that gives them their own
+	/// watch, quests or chores, no forsaken powers or renaming - with a role on top that gives them their own
 	/// day. The merchant keeps its wares on its ZDO, apart from its inventory, so they weigh nothing and never drop
 	/// </remarks>
 	internal static class Merchant

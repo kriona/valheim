@@ -66,6 +66,19 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Checks whether an item a city's viking has is one of the city's tools, which it works with but doesn't give away
+		/// - of the kinds the Smithy and the Farmhouses keep, an axe only when it carries it, since one it wields is its
+		/// own weapon
+		/// </summary>
+		/// <param name="prefab">The item's prefab name, or null</param>
+		/// <param name="carried">Whether the viking carries it rather than owns it (see VikingItems.IsCarried)</param>
+		/// <returns>True when it is</returns>
+		internal static bool IsCitys(string prefab, bool carried)
+		{
+			return(KeptAsTool(SmithyChest, prefab) && (carried || prefab != AxePrefab));
+		}
+
+		/// <summary>
 		/// Gets how many of a tool the Smithy keeps for the city
 		/// </summary>
 		/// <param name="prefab">The tool's prefab name</param>

@@ -68,6 +68,16 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that a cart kept from a player names whose it is, or the vikings when none of them is near
+		/// </summary>
+		[Fact]
+		public void ShutCartNamesItsOwner()
+		{
+			Assert.Equal("Alice does not want to share this with you.", CartRules.ShutRefusal("Alice"));
+			Assert.Equal("The Vikings do not want to share this with you.", CartRules.ShutRefusal(null));
+		}
+
+		/// <summary>
 		/// Checks that only a click that leaves something of the player's in a vikings' cart counts as putting it in
 		/// </summary>
 		/// <param name="holding">Whether an item is held</param>

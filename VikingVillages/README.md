@@ -89,7 +89,7 @@ This mod is BEEFY, so I expect there to be bugs. If you have a GitHub account, p
 | E | A PC or NPC Viking | Talk to them |
 | E | A Dvergr Viking, or any of the game's Dvergr who aren't your enemy | Talk to them - the Dvergr tell you their names (see [The Game's Dvergr](LOGIC.md#the-games-dvergr)) |
 | Shift+E | A PC or NPC Viking of a village you or another player started | Rename them |
-| I | A PC or NPC Viking | Open their inventory |
+| I | A PC, NPC or Dvergr Viking | Open their inventory |
 | E or T | A city's Merchant | Open their shop |
 | E | A city's Viking who brought you food after you respawned in its Player House | Take the food and potions |
 | E | A city's tavern bed | Rent it for the night for 10 coins, as your spawn point until morning, then sleep in it |

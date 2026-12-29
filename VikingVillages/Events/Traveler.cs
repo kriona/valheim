@@ -12,7 +12,7 @@ namespace VikingVillages
 	/// <remarks>
 	/// A traveler is marked with the farm of the village it visits, and never noted as one of the village's own, so it
 	/// takes no bed, keeps no watch, goes on no quests and isn't counted, mourned or brought back. It never learns,
-	/// uses or teaches a forsaken power, and players can't name it or open its inventory. One from the Mistlands or the
+	/// uses or teaches a forsaken power, and players can't name it. One from the Mistlands or the
 	/// Ashlands is now and then a PC Dvergr instead (see DvergrComes)
 	/// </remarks>
 	internal static class Traveler

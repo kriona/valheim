@@ -37,16 +37,23 @@ namespace VikingVillages
 	public static class MerchantCartOpenPatch
 	{
 		/// <summary>
-		/// Skips the game's use of a merchant cart's container
+		/// Skips the game's use of a merchant cart's container, telling the player the merchant won't share it
 		/// </summary>
 		/// <param name="__instance">The container</param>
+		/// <param name="character">Who's using it</param>
+		/// <param name="hold">Whether the use key is held down</param>
 		/// <param name="__result">Whether the use was handled</param>
 		/// <returns>False to skip the game's use</returns>
-		private static bool Prefix(Container __instance, ref bool __result)
+		private static bool Prefix(Container __instance, Humanoid character, bool hold, ref bool __result)
 		{
-			if (!Merchant.IsMerchantCart(__instance.GetComponentInParent<Vagon>()))
+			Vagon cart = __instance.GetComponentInParent<Vagon>();
+			if (!Merchant.IsMerchantCart(cart))
 			{
 				return(true);
+			}
+			if (!hold)
+			{
+				character.Message(MessageHud.MessageType.Center, VikingVehicles.ShutRefusal(cart));
 			}
 			__result = true;
 			return(false);

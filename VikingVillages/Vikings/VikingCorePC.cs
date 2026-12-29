@@ -409,10 +409,10 @@ namespace Kriona.Vikings
 		}
 
 		/// <summary>
-		/// Marks what a dying viking has as kept, so neither it nor the zombie it rises as leaves it behind (see NoLoot)
+		/// Marks what a dying viking has as kept, so neither it nor the zombie it rises as leaves it behind (see NoLoot) -
+		/// all but what came from players (see NoLoot.IsGiven)
 		/// </summary>
-		/// <param name="leaveGiven">Whether it still leaves what came from players (see NoLoot.IsGiven)</param>
-		public void KeepItems(bool leaveGiven)
+		public void KeepItems()
 		{
 			if (!loaded)
 			{
@@ -424,7 +424,7 @@ namespace Kriona.Vikings
 			}
 			foreach (ItemDrop.ItemData item in humanoid.GetInventory().GetAllItems())
 			{
-				if (leaveGiven && NoLoot.IsGiven(item))
+				if (NoLoot.IsGiven(item))
 				{
 					continue;
 				}
@@ -434,11 +434,12 @@ namespace Kriona.Vikings
 		}
 
 		/// <summary>
-		/// Has a dying PC or NPC Dvergr, who leaves no tombstone, drop its tools (see PCDvergr.IsTool) and what came from
-		/// players (see NoLoot.IsGiven) on the ground with what it carries for its village - but nothing marked as kept (see
-		/// KeepItems)
+		/// Has a dying viking who leaves no tombstone - a PC or NPC Dvergr or a dvergr viking - drop what came from players
+		/// (see NoLoot.IsGiven) on the ground with what it carries for its village, and its tools (see PCDvergr.IsTool)
+		/// when it leaves those - but nothing marked as kept (see KeepItems)
 		/// </summary>
-		public void DropDvergrThings()
+		/// <param name="tools">Whether it drops its tools</param>
+		public void DropDvergrThings(bool tools)
 		{
 			if (!loaded)
 			{
@@ -450,7 +451,7 @@ namespace Kriona.Vikings
 			}
 			foreach (ItemDrop.ItemData item in humanoid.GetInventory().GetAllItems())
 			{
-				if (!IsKept(item) && !VikingItems.IsProp(item) && (NoLoot.IsGiven(item) || PCDvergr.IsTool(item)))
+				if (!IsKept(item) && !VikingItems.IsProp(item) && (NoLoot.IsGiven(item) || (tools && PCDvergr.IsTool(item))))
 				{
 					item.m_equipped = false;
 					item.m_customData[VikingItems.CarryKey] = "dropped";

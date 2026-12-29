@@ -9,15 +9,16 @@ namespace VikingVillages
 	/// nothing behind, and who leaves only what players gave them
 	/// </summary>
 	/// <remarks>
-	/// Travelers and their animals, and the crews of Sailing ships, are marked to leave nothing, since they come to
-	/// players wherever they are. Any other PC or NPC viking who dies in an easier biome than its own leaves only what
-	/// came from players (see OutOfBiome), and while it lives there, a player can take only that out of its inventory (see
-	/// Locks). The zombies they rise as leave no more of it than they would have
+	/// Travelers and their animals, and the crews of Sailing ships, are marked to leave nothing of their own, since they
+	/// come to players wherever they are. Any other PC or NPC viking who dies in an easier biome than its own leaves
+	/// nothing of its own either (see OutOfBiome). All of them still leave what came from players, and while they live,
+	/// that's all a player can take out of their inventories (see Locks). The zombies they rise as leave no more of it
+	/// than they would have
 	/// </remarks>
 	internal static class NoLoot
 	{
 		/// <summary>
-		/// On a creature, that it leaves nothing behind when it dies
+		/// On a creature, that it leaves nothing of its own behind when it dies
 		/// </summary>
 		private static readonly int Key = "kriona.VikingVillages.noLoot".GetStableHashCode();
 
@@ -32,12 +33,17 @@ namespace VikingVillages
 		private const float HomeReach = 100f;
 
 		/// <summary>
-		/// What the player is told when they try to take a viking's own things out of its inventory (see Locks)
+		/// Words what the player is told when they try to take something a viking keeps out of its inventory (see Locks)
 		/// </summary>
-		internal const string LockedNote = "In an easier biome than theirs, they only give back what players gave them";
+		/// <param name="name">The viking's name, as the player knows it</param>
+		/// <returns>The message</returns>
+		internal static string Refusal(string name)
+		{
+			return(name + " does not want to give that to you.");
+		}
 
 		/// <summary>
-		/// Notes that a creature leaves nothing behind when it dies
+		/// Notes that a creature leaves nothing of its own behind when it dies
 		/// </summary>
 		/// <param name="zdo">The creature's ZDO, owned by this client</param>
 		public static void Mark(ZDO zdo)
@@ -46,10 +52,10 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Checks whether a creature leaves nothing behind when it dies
+		/// Checks whether a creature leaves nothing of its own behind when it dies
 		/// </summary>
 		/// <param name="character">The creature, or null</param>
-		/// <returns>True when it leaves nothing</returns>
+		/// <returns>True when it leaves nothing of its own</returns>
 		public static bool Is(Character character)
 		{
 			return(character != null && character.m_nview != null && character.m_nview.IsValid() && character.m_nview.GetZDO().GetBool(Key));
@@ -146,8 +152,10 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Checks whether a player is kept from taking an item out of a living viking's inventory, since it's the viking's
-		/// own and from a harder biome than the one it's in - but in debug mode, where they can take anything
+		/// Checks whether a player is kept from taking an item out of a living viking's inventory - anything that didn't
+		/// come from players, for a viking that leaves nothing of its own (see Is), one in an easier biome than its own and
+		/// a dvergr viking, whose gear only drops by a chance, and a city viking's tools, which are the city's (see
+		/// CityTools.IsCitys). In debug mode they can take anything
 		/// </summary>
 		/// <param name="viking">The viking, or null</param>
 		/// <param name="item">The item, or null</param>
@@ -158,37 +166,41 @@ namespace VikingVillages
 			{
 				return(false);
 			}
-			return(VikingCore.IsPlayerLikeViking(viking) && viking.TryGetComponent(out VikingCore core) && LeavesOnlyGiven(viking, core));
+			if (Is(viking) || VikingCore.IsDvergrViking(viking))
+			{
+				return(true);
+			}
+			if (!VikingCore.IsPlayerLikeViking(viking))
+			{
+				return(false);
+			}
+			if (CityProfessions.OwnOf(viking.m_nview.GetZDO()) != CityProfessions.Profession.None && CityTools.IsCitys(PrefabNames.Of(item), VikingItems.IsCarried(item)))
+			{
+				return(true);
+			}
+			return(viking.TryGetComponent(out VikingCore core) && LeavesOnlyGiven(viking, core));
 		}
 
 		/// <summary>
-		/// Takes away what a dying creature mustn't leave, before anything is dropped
+		/// Takes away what a dying creature mustn't leave, before anything is dropped, and has one that leaves no
+		/// tombstone drop what came from players
 		/// </summary>
 		/// <param name="character">The creature, owned by this client</param>
 		public static void OnDeath(Character character)
 		{
 			character.TryGetComponent(out VikingCore viking);
-			if (Is(character))
+			if (Is(character) || (viking != null && VikingCore.IsPlayerLikeViking(character) && LeavesOnlyGiven(character, viking)))
 			{
 				StripDrops(character);
 				if (viking != null)
 				{
-					viking.KeepItems(false);
+					viking.KeepItems();
 				}
-				return;
 			}
-			if (viking == null || !VikingCore.IsPlayerLikeViking(character))
+			bool villageDvergr = VikingCore.IsVillageDvergr(character);
+			if (viking != null && (villageDvergr || VikingCore.IsDvergrViking(character)))
 			{
-				return;
-			}
-			if (LeavesOnlyGiven(character, viking))
-			{
-				StripDrops(character);
-				viking.KeepItems(true);
-			}
-			if (VikingCore.IsVillageDvergr(character))
-			{
-				viking.DropDvergrThings();
+				viking.DropDvergrThings(villageDvergr);
 			}
 		}
 

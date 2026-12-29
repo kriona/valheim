@@ -47,11 +47,6 @@ namespace VikingVillages
 		internal const string LoadRefusal = "The Vikings keep this cart for their own loads";
 
 		/// <summary>
-		/// What's shown to a player who tries to open or pull a vikings' cart that's shut (see IsShut)
-		/// </summary>
-		internal const string ShutRefusal = "The Vikings keep this cart shut in an easier biome than theirs";
-
-		/// <summary>
 		/// Whether a viking was near each cart or boat as last looked at, and until when that's kept, in Time.time
 		/// seconds, by its ZDO
 		/// </summary>
@@ -111,7 +106,20 @@ namespace VikingVillages
 		/// <returns>Why, or null when they can</returns>
 		public static string PullRefusal(Vagon cart)
 		{
-			return(Refusal(cart.m_nview, CartRefusal) ?? (IsShut(cart) ? ShutRefusal : null));
+			return(Refusal(cart.m_nview, CartRefusal) ?? (IsShut(cart) ? ShutRefusal(cart) : null));
+		}
+
+		/// <summary>
+		/// Says why the local player can't open a trader's cart, or open or pull a vikings' cart that's shut (see IsShut),
+		/// naming the trader, one of the guards once the trader is dead, or the viking bringing the cart along
+		/// </summary>
+		/// <param name="cart">The cart</param>
+		/// <returns>Why</returns>
+		public static string ShutRefusal(Vagon cart)
+		{
+			ZDO zdo = cart.m_nview.GetZDO();
+			Character owner = (MerchantParty.HasParty(zdo) ? MerchantParty.CartOwner(zdo) : VillageLife.Bringer(zdo));
+			return(CartRules.ShutRefusal((owner != null) ? LivingVikingBody.NameOf(owner) : null));
 		}
 
 		/// <summary>

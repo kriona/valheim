@@ -81,6 +81,37 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Tells a player it doesn't know yet its name as they open its inventory (see AnswerPlayer)
+		/// </summary>
+		/// <param name="player">The player, or null</param>
+		public void GreetIfStranger(Player player)
+		{
+			if (player != null && !VikingSpeech.Knows(character, player.GetPlayerID()))
+			{
+				AnswerPlayer(player);
+			}
+		}
+
+		/// <summary>
+		/// Turns it to a player who has its inventory open while it's free to (see UpdateFacing) - called every frame it's
+		/// open, on its owner, which the player's client is
+		/// </summary>
+		/// <param name="player">The player, or null</param>
+		public void HoldForInventory(Player player)
+		{
+			facing = player;
+			faceUntil = Time.time + VikingInventory.HoldTime;
+		}
+
+		/// <summary>
+		/// Lets it go back to its day soon after a player has closed its inventory
+		/// </summary>
+		public void ReleaseInventory()
+		{
+			faceUntil = Mathf.Min(faceUntil, Time.time + VikingInventory.LingerTime);
+		}
+
+		/// <summary>
 		/// Picks the lines an envoy's Dvergr or its Ambassador answers a player from - in a city low on food, its sympathy
 		/// for the city's hard times EnvoySpeech.LowFoodAnswerChance of the time, and otherwise its lines about the visit
 		/// </summary>

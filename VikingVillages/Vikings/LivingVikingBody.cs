@@ -1214,6 +1214,16 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Gets a viking's name as the local player knows it (see KnownName), for messages about it
+		/// </summary>
+		/// <param name="viking">The viking</param>
+		/// <returns>Its name</returns>
+		public static string NameOf(Character viking)
+		{
+			return((viking is LivingVikingBody body) ? body.KnownName() : viking.GetHoverName());
+		}
+
+		/// <summary>
 		/// Checks whether the viking doesn't know the local player yet - hasn't greeted them, been talked to or been named
 		/// by them
 		/// </summary>

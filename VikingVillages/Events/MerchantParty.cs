@@ -231,6 +231,26 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Finds whose a party's cart is, of those loaded and alive - the merchant, or else one of the guards
+		/// </summary>
+		/// <param name="cart">The cart's ZDO</param>
+		/// <returns>The viking, or null when none of them is</returns>
+		internal static Character CartOwner(ZDO cart)
+		{
+			for (int number = MerchantNumber; number >= 0; number--)
+			{
+				ZDO member = CartLinks[number].Find(cart, ZdoLink.LoadedCharacters());
+				GameObject found = ((member != null && ZNetScene.instance != null) ? ZNetScene.instance.FindInstance(member.m_uid) : null);
+				Character owner = ((found != null) ? found.GetComponent<Character>() : null);
+				if (owner != null && !owner.IsDead())
+				{
+					return(owner);
+				}
+			}
+			return(null);
+		}
+
+		/// <summary>
 		/// Takes a cart's links to its party off it
 		/// </summary>
 		/// <param name="cart">The cart's ZDO</param>

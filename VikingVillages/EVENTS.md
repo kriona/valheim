@@ -31,9 +31,9 @@ A PC Viking from a biome at least three harder than the village's stops by for t
 - 20% of the Vikings who come from the Mistlands, Ashlands or Deep North are mages (see [Mages](LOGIC.md#mages))
 - They arrive having just eaten three of their biome's foods, and carrying 25-30 more (see [Starting Food](PROGRESSION.md#starting-food))
 - They're only visiting, so they're never one of the village's own - they take no bed, keep no watch, go on no quests and don't count toward its Vikings. One who dies isn't mourned or brought back, and with Zombie Apocalypse rises as a zombie like any PC Viking
-- One who dies leaves no tombstone and drops nothing, so you can't get a harder biome's gear from them. A zombie risen from one drops only a zombie Viking's coins and remains
+- One who dies leaves only what came from players, so you can't get a harder biome's gear from them. A zombie risen from one drops only a zombie Viking's coins and remains
 - They never learn, use or teach a forsaken power
-- You can talk to them, and they greet you and pass on your news, but you can't rename them or open their inventory
+- You can talk to them, and they greet you and pass on your news, but you can't rename them. You can open their inventory, but they give back only what came from players (see [Their Inventory](LOGIC.md#their-inventory))
 - Once they know you, they have "(Traveler)" after their name in pink, and with `debugmode` on, always
 
 **Where they come from and go**
@@ -130,7 +130,7 @@ An NPC Viking trader comes to trade, with 1-4 PC Vikings who guard them and pull
 - All of them are from the same biome, never one harder than the village's. It's the village's own half the time, one easier a quarter of the time and two easier a quarter. A Black Forest village's are from the Black Forest or the Meadows, each as likely, and a Meadows village's always from the Meadows
 - Each is rolled up as a Viking of that biome, the trader as an NPC Viking and the guards as PC Vikings, never given a bow because the village has none, with a name no Viking of the village or their own party goes by and no byname. They arrive having eaten three of their biome's foods, and carrying 5-6 more
 - They're only visiting, so they're never the village's own - no bed, watch, quests or chores, and they don't count toward its Vikings. One who dies isn't brought back, and with Zombie Apocalypse rises as a zombie like any PC or NPC Viking
-- They never learn, use or teach a forsaken power, and you can't rename them or open their inventory. The trader's wares are kept apart from their inventory, so they weigh nothing and never drop
+- They never learn, use or teach a forsaken power, and you can't rename them. You can open their inventory (see [Their Inventory](LOGIC.md#their-inventory)). The trader's wares are kept apart from their inventory, so they weigh nothing and never drop
 - The trader always has "(Trader)" after their name in yellow, so they show as Viking (?) (Trader) until they know you. A guard shows as Viking (?) until then, and after with "(Guard)" in yellow after their name - with `debugmode` on, always
 
 **Their visit**
@@ -364,7 +364,7 @@ A ship of Vikings sails past a player out at sea on its way to sail off the edge
 
 - A drakkar whose way leads into the Ashlands takes no player until it's there, like any Vikings' boat (see [Sailing](LOGIC.md#sailing)). It holds for no swimmer on the way
 - A player can never take a drakkar's helm, even with its Vikings dead - "The Vikings let nobody take their drakkar"
-- You can't open its Vikings' inventories. They leave no tombstone when they die, and the ship drops nothing when it breaks
+- You can open its Vikings' inventories, but they give back only what came from players (see [Their Inventory](LOGIC.md#their-inventory)). That's also all they leave when they die, and the ship drops nothing when it breaks
 - A player can climb aboard any other ship. While a player who isn't on board swims within 15 meters of the ship, it holds still for up to 40 seconds for each, and one of its Vikings calls them up the ladder. It doesn't hold for anyone near the edge of the world
 - One of them welcomes each player who comes aboard, and every 25-40 seconds while it sails one of them talks to a player on board - about a boss that has fallen in the world, a village they passed through, one of the world's cities by name, the sea serpents and leviathans they hunt, or Valhalla. While a player is on board, the Vikings don't shout to those outside
 - A player who falls off is come about for, as on any Vikings' boat

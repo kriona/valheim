@@ -171,11 +171,12 @@ namespace VikingVillages
 		/// <returns>False to skip the game's use</returns>
 		private static bool Prefix(Container __instance, Humanoid character, bool hold, ref bool __result)
 		{
-			if (hold || !VikingVehicles.IsShut(__instance.GetComponentInParent<Vagon>()))
+			Vagon cart = __instance.GetComponentInParent<Vagon>();
+			if (hold || !VikingVehicles.IsShut(cart))
 			{
 				return(true);
 			}
-			character.Message(MessageHud.MessageType.Center, VikingVehicles.ShutRefusal);
+			character.Message(MessageHud.MessageType.Center, VikingVehicles.ShutRefusal(cart));
 			__result = true;
 			return(false);
 		}

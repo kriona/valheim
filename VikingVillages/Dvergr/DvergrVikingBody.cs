@@ -3,7 +3,8 @@ namespace VikingVillages
 	/// <summary>
 	/// A dvergr viking's body - a living viking's, with the forsaken powers it knows and uses and its name as the local
 	/// player knows it, but no village life to feed or rest it, so its health is its biome's and its stars', and no
-	/// naming it or opening its inventory - only talking to it
+	/// naming it - only talking to it and opening its inventory, which gives back only what came from players (see
+	/// NoLoot.Locks)
 	/// </summary>
 	internal class DvergrVikingBody : LivingVikingBody
 	{
@@ -66,8 +67,9 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Puts the viking's name and the key to talk to it ahead of the game's hover text, when the local player isn't
-		/// its enemy, and in debug mode the key to open its inventory (see VikingInventory.MayOpen)
+		/// Puts the viking's name and the keys to talk to it and open its inventory ahead of the game's hover text, when
+		/// the local player isn't its enemy - in debug mode, the key to open its inventory even then (see
+		/// VikingInventory.MayOpen)
 		/// </summary>
 		/// <param name="text">The game's hover text</param>
 		/// <returns>The hover text</returns>

@@ -45,6 +45,15 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that a viking who won't part with something is named in the message that says so
+		/// </summary>
+		[Fact]
+		public void RefusalNamesTheViking()
+		{
+			Assert.Equal("Alice does not want to give that to you.", NoLoot.Refusal("Alice"));
+		}
+
+		/// <summary>
 		/// Checks that an item counts as given once a player hands it over or when a player crafted it, and otherwise not
 		/// </summary>
 		[Fact]

@@ -198,7 +198,7 @@ A guest is one who visits a village or city as an envoy, a traveler or a trader.
 | Can be renamed | ✅ | ✅ | ❌ | ❌ | ❌ | ✅ | ✅ |
 | Can be talked to (E) | ✅ | ✅ | ✅ | ❌ | ✅ | ✅ | ✅ |
 | Greets you and passes on your news | ✅ | ✅ | ✅ | ❌ | ❌ | ✅ | ✅ |
-| Inventory can be opened (I) | ✅ But not a traveler's or a Sailing ship's | ✅ | ❌ | ❌ | ❌ | ✅ | ✅ |
+| Inventory can be opened (I) | ✅ | ✅ | ✅ | ❌ | ❌ | ✅ | ✅ |
 | Talks with the others in their village | ✅ | ✅ | Only as a guest | ❌ | ❌ | ✅ | ✅ |
 | Shakes hands | ✅ | ✅ | ✅ | ❌ | ✅ | ✅ | ✅ |
 | Answers your other emotes | ✅ | ✅ | ✅ Most | ❌ | ❌ | ✅ | ✅ |

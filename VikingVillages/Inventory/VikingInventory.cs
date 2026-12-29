@@ -5,7 +5,7 @@ using UnityEngine;
 namespace VikingVillages
 {
 	/// <summary>
-	/// Opens a PC viking's inventory beside the player's, the way a chest opens - the player's on the left and the
+	/// Opens a living viking's inventory beside the player's, the way a chest opens - the player's on the left and the
 	/// viking's on the right - with InventoryKey while looking at the viking, so the player can move things between them
 	/// by dragging or with ctrl-click, and make the viking take off what it has equipped with right-click
 	/// </summary>
@@ -14,8 +14,8 @@ namespace VikingVillages
 	/// never woken - its own saving and networking never run, and the viking saves its inventory as it changes the way
 	/// it always does. This client takes the viking over while it's open, so its changes are the viking's own. The
 	/// viking stands facing the player and leaves its gear as it is until the window closes, which it does like a
-	/// chest's when the viking gets too far away - called away to a fight, say. In debug mode, any living viking's opens
-	/// (see MayOpen)
+	/// chest's when the viking gets too far away - called away to a fight, say. What the viking keeps can't be taken (see
+	/// NoLoot.Locks). In debug mode, any living viking's opens (see MayOpen)
 	/// </remarks>
 	internal static class VikingInventory
 	{
@@ -25,10 +25,14 @@ namespace VikingVillages
 		public const KeyCode InventoryKey = KeyCode.I;
 
 		/// <summary>
-		/// The viking whose inventory is open, its life, and the chest that hands its inventory to the window
+		/// The viking whose inventory is open, its life - in a village, with the dvergr for a dvergr viking and with a
+		/// Dvergr envoy for one of an envoy, each null for a viking without it - and the chest that hands its inventory to
+		/// the window
 		/// </summary>
 		private static Humanoid viking;
 		private static VillageLife life;
+		private static DvergrLife dvergrLife;
+		private static EnvoyLife envoyLife;
 		private static Container proxy;
 
 		/// <summary>
@@ -50,6 +54,13 @@ namespace VikingVillages
 		private static float restoreAt = -1f;
 
 		/// <summary>
+		/// How long a dvergr viking or one of an envoy keeps facing the player after the last frame its inventory was
+		/// open, and how long once it has closed, in seconds
+		/// </summary>
+		internal const float HoldTime = 2.5f;
+		internal const float LingerTime = 1.5f;
+
+		/// <summary>
 		/// Opens the inventory of the viking the player looks at when the key is pressed, and keeps an open one going -
 		/// call it from the plugin's Update
 		/// </summary>
@@ -69,7 +80,7 @@ namespace VikingVillages
 			if (KeyTarget(out Humanoid target))
 			{
 				RestoreLayout();
-				Open(target, target.GetComponent<VillageLife>());
+				Open(target);
 			}
 		}
 
@@ -105,8 +116,7 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Checks whether a player can open a viking's inventory as a rule - a PC or NPC viking they can talk to, and not
-		/// a traveler, one of a Sailing ship's crew (see NoLoot) or one of a Dvergr envoy, whose packs are theirs, or one
+		/// Checks whether a player can open a viking's inventory as a rule - any living viking they can talk to, but one
 		/// shown at a quest's trader (see QuestVisits), whose pack is still out on the quest
 		/// </summary>
 		/// <param name="target">The viking</param>
@@ -114,12 +124,20 @@ namespace VikingVillages
 		/// <returns>True when they can</returns>
 		private static bool CanOpen(Humanoid target, Player player)
 		{
-			return(target != null && target.TryGetComponent(out VillageLife found) && found.CanTalkTo(player) && !found.IsTraveler() && !NoLoot.Is(target) && !QuestVisits.Is(target) && !Envoy.Is(target));
+			if (target == null || QuestVisits.Is(target))
+			{
+				return(false);
+			}
+			if (target.TryGetComponent(out VillageLife found))
+			{
+				return(found.CanTalkTo(player));
+			}
+			return(target.TryGetComponent(out DvergrLife dvergr) && dvergr.CanTalkTo(player));
 		}
 
 		/// <summary>
 		/// Checks whether a player can open a viking's inventory, as a rule or in debug mode, where any living viking's
-		/// opens - an angry one's, a traveler's or a dvergr viking's
+		/// opens, like an angry one's
 		/// </summary>
 		/// <param name="target">The viking</param>
 		/// <param name="player">The player</param>
@@ -339,8 +357,7 @@ namespace VikingVillages
 		/// Takes the viking over, so its inventory changes are its own, and shows its inventory beside the player's
 		/// </summary>
 		/// <param name="target">The viking</param>
-		/// <param name="targetLife">Its life, or null for a dvergr viking's, which only opens in debug mode</param>
-		private static void Open(Humanoid target, VillageLife targetLife)
+		private static void Open(Humanoid target)
 		{
 			ZNetView view = target.m_nview;
 			if (view == null || !view.IsValid())
@@ -352,12 +369,10 @@ namespace VikingVillages
 				view.ClaimOwnership();
 			}
 			viking = target;
-			life = targetLife;
-			// A viking that doesn't know the player greets them, now that this client runs it
-			if (life != null)
-			{
-				life.GreetIfStranger(Player.m_localPlayer);
-			}
+			life = target.GetComponent<VillageLife>();
+			dvergrLife = target.GetComponent<DvergrLife>();
+			envoyLife = target.GetComponent<EnvoyLife>();
+			GreetIfStranger(Player.m_localPlayer);
 			Inventory inventory = target.GetInventory();
 			// A prop it holds for show, like a hammer, isn't its own to hand over
 			VikingItems.RemoveProps(inventory);
@@ -373,12 +388,50 @@ namespace VikingVillages
 			proxy.m_name = inventory.m_name;
 			proxy.m_nview = view;
 			proxy.m_inventory = inventory;
-			if (life != null)
-			{
-				life.HoldForInventory(Player.m_localPlayer);
-			}
+			Hold(Player.m_localPlayer);
 			InventoryGui.instance.Show(proxy, 1);
 			VikingInventoryLayout.Apply(InventoryGui.instance, target, inventory.m_name);
+		}
+
+		/// <summary>
+		/// Has the open viking greet a player it doesn't know, once this client runs it - one of an envoy's Dvergr in the
+		/// envoy's own words
+		/// </summary>
+		/// <param name="player">The player</param>
+		private static void GreetIfStranger(Player player)
+		{
+			if (life != null && envoyLife != null)
+			{
+				envoyLife.GreetIfStranger(player);
+			}
+			else if (life != null)
+			{
+				life.GreetIfStranger(player);
+			}
+			else if (dvergrLife != null)
+			{
+				dvergrLife.GreetIfStranger(player);
+			}
+		}
+
+		/// <summary>
+		/// Has the open viking stand facing the player a moment more - called every frame its inventory is open
+		/// </summary>
+		/// <param name="player">The player</param>
+		private static void Hold(Player player)
+		{
+			if (life != null)
+			{
+				life.HoldForInventory(player);
+			}
+			if (dvergrLife != null)
+			{
+				dvergrLife.HoldForInventory(player);
+			}
+			if (envoyLife != null)
+			{
+				envoyLife.HoldForInventory(player);
+			}
 		}
 
 		/// <summary>
@@ -406,10 +459,7 @@ namespace VikingVillages
 				Close();
 				return;
 			}
-			if (life != null)
-			{
-				life.HoldForInventory(Player.m_localPlayer);
-			}
+			Hold(Player.m_localPlayer);
 			TakeOffMissing();
 			FollowMainWeapon();
 			VikingInventoryLayout.Update(viking);
@@ -521,6 +571,14 @@ namespace VikingVillages
 			{
 				life.ReleaseInventory();
 			}
+			if (dvergrLife != null)
+			{
+				dvergrLife.ReleaseInventory();
+			}
+			if (envoyLife != null)
+			{
+				envoyLife.ReleaseInventory();
+			}
 			if (proxy != null)
 			{
 				Object.Destroy(proxy.gameObject);
@@ -528,6 +586,8 @@ namespace VikingVillages
 			proxy = null;
 			viking = null;
 			life = null;
+			dvergrLife = null;
+			envoyLife = null;
 			inventoryName = null;
 			mainWeapon = null;
 		}

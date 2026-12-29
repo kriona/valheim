@@ -24,6 +24,17 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Words what a player is told when they try to open or pull a cart that's kept from them (see
+		/// VikingVehicles.ShutRefusal)
+		/// </summary>
+		/// <param name="name">The name of the viking whose cart it is, as the player knows it, or null when none is near</param>
+		/// <returns>The message</returns>
+		internal static string ShutRefusal(string name)
+		{
+			return((name ?? "The Vikings") + ((name != null) ? " does" : " do") + " not want to share this with you.");
+		}
+
+		/// <summary>
 		/// What a village's cart is up to, as its village sees it (see VillageCarts)
 		/// </summary>
 		internal enum CartState

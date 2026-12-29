@@ -140,15 +140,25 @@ namespace VikingVillages
 		/// <returns>True when one is</returns>
 		internal static bool BroughtAlong(ZDO cart)
 		{
+			return(Bringer(cart) != null);
+		}
+
+		/// <summary>
+		/// Finds the living viking loaded here that's still bringing a cart along, home from a quest or on the road
+		/// </summary>
+		/// <param name="cart">The cart's ZDO</param>
+		/// <returns>The viking, or null when none is</returns>
+		internal static Character Bringer(ZDO cart)
+		{
 			foreach (Character character in Character.GetAllCharacters())
 			{
 				ZDO zdo = ((character != null && !character.IsDead() && character.m_nview != null && character.m_nview.IsValid()) ? character.m_nview.GetZDO() : null);
 				if (zdo != null && (QuestCartLink.Points(zdo, cart) || RoadCarts.CartLink.Points(zdo, cart)))
 				{
-					return(true);
+					return(character);
 				}
 			}
-			return(false);
+			return(null);
 		}
 
 		/// <summary>
