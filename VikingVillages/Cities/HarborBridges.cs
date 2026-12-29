@@ -8,15 +8,28 @@ namespace VikingVillages
 	/// Plans the bridges between a harbor's buildings on its grid of tiles (see HarborDeck.Tile) - first joining every
 	/// building to the rest the shortest way, then adding ways around, so that losing any one tile leaves every building
 	/// reached where there's room for it. No bridge shuts a moored boat in, even when that leaves a building with one way
-	/// or none (see HarborLanes). A crossroads, which stands on its own pillars, goes wherever bridges turn or meet and at
-	/// least every MostSpan tiles
+	/// or none (see HarborLanes). A crossroads, which stands on marble pillars, goes only where each bridge joining it is
+	/// LeastToCrossroads tiles or longer, or where the bridges would break without it
 	/// </summary>
 	internal class HarborBridges
 	{
 		/// <summary>
-		/// The most tiles a bridge runs between two decks or crossroads, so it still stands after losing one end
+		/// The fewest tiles each bridge joining a crossroads has, unless it's there to hold them up, as pillars look out
+		/// of place on shorter ones
 		/// </summary>
-		internal const int MostSpan = 3;
+		internal const int LeastToCrossroads = 2;
+
+		/// <summary>
+		/// The most tiles a bridge runs on without a crossroads - with one more, it can have one with LeastToCrossroads
+		/// tiles on each side
+		/// </summary>
+		internal const int MostSpan = LeastToCrossroads * 2;
+
+		/// <summary>
+		/// How many tiles from a deck or a crossroads, along the bridges, the game's support rules hold a tile up, even from
+		/// the middle of a Base_3x3's side, the farthest from its posts
+		/// </summary>
+		internal const int Reach = 3;
 
 		/// <summary>
 		/// The ways out of a tile, each opposite the one two after it
@@ -24,11 +37,12 @@ namespace VikingVillages
 		internal static readonly Vector2Int[] Ways = { new Vector2Int(0, 1), new Vector2Int(1, 0), new Vector2Int(0, -1), new Vector2Int(-1, 0) };
 
 		/// <summary>
-		/// What a new tile costs, what a turn or a new junction does on top, as they need a crossroads, and what each deck
-		/// or bridge right beside a tile does, which keeps bridges from running along them
+		/// What a new tile costs, what a turn or a new junction does on top, which keeps bridges from turning and meeting
+		/// more than they need to, and what each deck or bridge right beside a tile does, which keeps bridges from running
+		/// along them
 		/// </summary>
 		private const int TileCost = 2;
-		private const int PostCost = 3;
+		private const int TurnCost = 3;
 		private const int BesideCost = 1;
 
 		/// <summary>
@@ -451,9 +465,9 @@ namespace VikingVillages
 				}
 				if (partOf.TryGetValue(door.Tile, out int there))
 				{
-					if (isEnd(there) && PostCost < best)
+					if (isEnd(there) && TurnCost < best)
 					{
-						best = PostCost;
+						best = TurnCost;
 						route = new Route { FromBuilding = door.Building, ToTile = door.Tile };
 					}
 					continue;
@@ -477,14 +491,14 @@ namespace VikingVillages
 					Reached first = new Reached { Spot = tile.Spot + Ways[way], Way = way };
 					if (partOf.TryGetValue(first.Spot, out int there))
 					{
-						if (isEnd(there) &&PostCost * 2 < best)
+						if (isEnd(there) &&TurnCost * 2 < best)
 						{
-							best = PostCost * 2;
+							best = TurnCost * 2;
 							route = new Route { FromTile = tile.Spot, ToTile = first.Spot };
 						}
 						continue;
 					}
-					int cost = PostCost + TileCost + BesideCost * Beside(first.Spot);
+					int cost = TurnCost + TileCost + BesideCost * Beside(first.Spot);
 					if (IsOpen(first.Spot) &&(!costs.TryGetValue(first, out int known) || cost < known))
 					{
 						firstBuilding.Remove(first);
@@ -513,7 +527,7 @@ namespace VikingVillages
 				}
 				foreach (Door door in doors)
 				{
-					int end = cost + ((door.Way == Opposite(at.Way)) ? 0 : PostCost);
+					int end = cost + ((door.Way == Opposite(at.Way)) ? 0 : TurnCost);
 					if (door.Tile == at.Spot && parts[door.Building] != from && end < best)
 					{
 						best = end;
@@ -528,12 +542,12 @@ namespace VikingVillages
 					{
 						continue;
 					}
-					int turn = ((way == at.Way) ? 0 : PostCost);
+					int turn = ((way == at.Way) ? 0 : TurnCost);
 					if (partOf.TryGetValue(next.Spot, out int there))
 					{
-						if (isEnd(there) && cost + turn + PostCost < best)
+						if (isEnd(there) && cost + turn + TurnCost < best)
 						{
-							best = cost + turn + PostCost;
+							best = cost + turn + TurnCost;
 							route = Trace(at, before, firstBuilding);
 							route.ToTile = next.Spot;
 						}
@@ -636,20 +650,60 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Marks the crossroads - every tile where bridges turn or meet, and those that split a longer run into even spans
-		/// of MostSpan tiles or fewer
+		/// Marks the crossroads - the tiles where bridges turn or meet with each LeastToCrossroads tiles or longer, those
+		/// that split a longer run into even spans of MostSpan tiles or fewer, and any more it takes to hold the bridges up
 		/// </summary>
 		private void AddPosts()
 		{
 			foreach (Tile tile in Tiles)
 			{
-				tile.Post = !tile.RunsOn;
 				tile.Way = Mathf.Max(0, Array.IndexOf(tile.Joined, true));
+				for (int way = 0; way < 2; way++)
+				{
+					if (tile.Joined[way] && tile.Joined[Opposite(way)])
+					{
+						tile.Way = way;
+						break;
+					}
+				}
+				tile.Post = !tile.RunsOn;
+				for (int way = 0; way < Ways.Length; way++)
+				{
+					if (tile.Joined[way] && Length(tile, way) < LeastToCrossroads)
+					{
+						tile.Post = false;
+					}
+				}
 			}
+			SplitRuns();
+			HoldUp();
+		}
+
+		/// <summary>
+		/// Counts the tiles of the bridge that joins a side of a tile, up to the next deck, turn or junction
+		/// </summary>
+		/// <param name="tile">The tile</param>
+		/// <param name="way">The way out of it</param>
+		/// <returns>How many, 0 for a deck, turn or junction right beside it</returns>
+		private int Length(Tile tile, int way)
+		{
+			int count = 0;
+			while (Next(tile, way, out tile))
+			{
+				count++;
+			}
+			return(count);
+		}
+
+		/// <summary>
+		/// Marks the crossroads that split each run longer than MostSpan tiles into even spans no longer than that
+		/// </summary>
+		private void SplitRuns()
+		{
 			HashSet<Tile> seen = new HashSet<Tile>();
 			foreach (Tile tile in Tiles)
 			{
-				if (tile.Post || seen.Contains(tile))
+				if (!tile.RunsOn || seen.Contains(tile))
 				{
 					continue;
 				}
@@ -673,12 +727,81 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Marks a crossroads at a time until every tile is held up, each where it holds up the most tiles that would
+		/// break, at a turn or junction when one does as well
+		/// </summary>
+		private void HoldUp()
+		{
+			List<Tile> breaking = Breaking();
+			while (breaking.Count > 0)
+			{
+				Tile best = null;
+				int most = 0;
+				foreach (Tile tile in Tiles)
+				{
+					if (tile.Post)
+					{
+						continue;
+					}
+					HashSet<Tile> near = Within(new List<Tile> { tile }, Reach);
+					int held = breaking.FindAll(near.Contains).Count;
+					if (held > most || (held == most && best != null && best.RunsOn && !tile.RunsOn))
+					{
+						best = tile;
+						most = held;
+					}
+				}
+				best.Post = true;
+				breaking = Breaking();
+			}
+		}
+
+		/// <summary>
+		/// Lists the tiles too far along the bridges from any deck or crossroads to be held up (see Reach)
+		/// </summary>
+		/// <returns>The tiles</returns>
+		internal List<Tile> Breaking()
+		{
+			HashSet<Tile> held = Within(Tiles.FindAll((Tile tile) => tile.Post), Reach);
+			held.UnionWith(Within(Tiles.FindAll((Tile tile) => tile.Buildings.Count > 0), Reach - 1));
+			return(Tiles.FindAll((Tile tile) => !held.Contains(tile)));
+		}
+
+		/// <summary>
+		/// Finds the tiles near others along the bridges
+		/// </summary>
+		/// <param name="from">The tiles to start at</param>
+		/// <param name="steps">How many tiles away they can be</param>
+		/// <returns>The tiles, those started at too</returns>
+		private HashSet<Tile> Within(List<Tile> from, int steps)
+		{
+			HashSet<Tile> near = new HashSet<Tile>(from);
+			List<Tile> edge = from;
+			for (int i = 0; i < steps; i++)
+			{
+				List<Tile> next = new List<Tile>();
+				foreach (Tile tile in edge)
+				{
+					for (int way = 0; way < Ways.Length; way++)
+					{
+						if (tile.Joined[way] && tiles.TryGetValue(tile.Spot + Ways[way], out Tile beside) && near.Add(beside))
+						{
+							next.Add(beside);
+						}
+					}
+				}
+				edge = next;
+			}
+			return(near);
+		}
+
+		/// <summary>
 		/// Finds the tile a run of bridge goes on to
 		/// </summary>
 		/// <param name="tile">The tile</param>
 		/// <param name="way">The way it runs</param>
 		/// <param name="next">Set to the next tile</param>
-		/// <returns>False when the next is a deck or a crossroads</returns>
+		/// <returns>False when the next is a deck, or a tile where bridges turn or meet</returns>
 		private bool Next(Tile tile, int way, out Tile next)
 		{
 			return(tiles.TryGetValue(tile.Spot + Ways[way], out next) && tile.Joined[way] && next.RunsOn);

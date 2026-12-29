@@ -292,11 +292,13 @@ The planning is built in `HarborBridges`, and `vv_tryharbor layout` builds 5 bui
 
 Worked out from the test blueprints with the game's support rules:
 
-- **`Bridge` needs no posts.** Its large beams hold like iron, not wood. Joined to a deck at both ends, it stands at 36 meters or more
-- **`Bridge_Crossroads` joins several bridges,** one on each of its 4 sides. It's one tile on 4 marble pillars, so it also holds up a long run of bridge.
+- **`Bridge` needs no posts.** Its large beams hold like iron, not wood. Joined to a deck at both ends, it stands at 36 meters. With one end open, it stands at 18
+- **`Bridge` can turn and meet other bridges too.** Another joins on any of its 4 sides, and it holds as long as a deck or a crossroads is within 18 meters along the bridges
+- **`Bridge_Crossroads` goes only between longer bridges,** since its 4 marble pillars look out of place on short ones. Each bridge joining it is 2 tiles or longer, 12 meters. A shorter one gets it only where the bridges would break without it
 - **Extensions:** `Base_Extension_3x3` and `Base_Extension_2x2` are each a Base with no posts on one side, where they join the posts of a Base the same size
 - **The Bases, their extensions, `Bridge` and `Bridge_Crossroads` share one grid.** In each 6 meter tile the walking beams' middles are 1 meter apart from 0.5 to 5.5, and the support beams' are at 0.9 and 5.1, 0.8 meters lower. The posts' middles are on the corners of a Base's deck, and 0.35 meters in from both sides of `Bridge_Crossroads`' corners
-- **Keep gaps to 18 meters or less,** 3 tiles, so a bridge still stands after losing one end
+- **A bridge runs up to 24 meters without a crossroads,** 4 tiles. A longer one gets crossroads spaced evenly along it
+- **Losing a tile can bring down the ones beside it,** when no other deck or crossroads is near enough to hold them. In about 1 in 100 cases that cuts a building off until it's rebuilt
 - **The 2 beams under the planks carry it.** The planks are too far apart to hold each other up, so those beams have to meet the deck's own at each end
 - **Line bridges up with the deck's tiles.** A deck has a place to join for each tile along its side, so `Base_3x3` has 3 a side and `Base_2x2` has 2
 - **Deck height:** the pillars end 13.3 meters below the deck's top. With the deck 4 meters above the water, they reach the seabed at 9 meters deep without raising it

@@ -43,18 +43,20 @@ namespace VikingVillages.Tests
 
 		/// <summary>
 		/// Checks what every plan has to keep to - no tile under a building or twice in one spot, each joined to the tile
-		/// beside it both ways, a crossroads at every turn and junction, and no more than MostSpan tiles between two
+		/// beside it both ways, no more than MostSpan tiles in a run without a crossroads, none too far from what holds it
+		/// up, and a crossroads only between bridges of LeastToCrossroads tiles or longer or where they'd break without it
 		/// </summary>
 		/// <param name="bridges">The bridges</param>
 		/// <param name="covered">The tiles under the buildings</param>
 		private static void CheckRules(HarborBridges bridges, HashSet<Vector2Int> covered)
 		{
 			Dictionary<Vector2Int, HarborBridges.Tile> tiles = bridges.Tiles.ToDictionary((HarborBridges.Tile tile) => tile.Spot);
+			Assert.Empty(bridges.Breaking());
 			foreach (HarborBridges.Tile tile in bridges.Tiles)
 			{
 				Assert.DoesNotContain(tile.Spot, covered);
-				Assert.True(tile.Post || tile.RunsOn);
 				Assert.True(tile.Joined[tile.Way]);
+				int shortest = int.MaxValue;
 				for (int way = 0; way < 4; way++)
 				{
 					if (!tile.Joined[way])
@@ -64,30 +66,36 @@ namespace VikingVillages.Tests
 					Vector2Int next = tile.Spot + HarborBridges.Ways[way];
 					Assert.True(covered.Contains(next) || tiles[next].Joined[HarborBridges.Opposite(way)]);
 					int span = 0;
-					Vector2Int at = tile.Spot;
-					while (tiles.TryGetValue(at, out HarborBridges.Tile along) && !along.Post)
+					while (tiles.TryGetValue(next, out HarborBridges.Tile along) && along.RunsOn && !along.Post)
 					{
 						span++;
-						at += HarborBridges.Ways[way];
+						next += HarborBridges.Ways[way];
 					}
 					Assert.True(span <= HarborBridges.MostSpan);
+					shortest = Mathf.Min(shortest, span);
+				}
+				if (tile.Post && shortest < HarborBridges.LeastToCrossroads)
+				{
+					tile.Post = false;
+					Assert.NotEmpty(bridges.Breaking());
+					tile.Post = true;
 				}
 			}
 		}
 
 		/// <summary>
-		/// Checks that two buildings across from each other get the shortest bridge, held up by a crossroads once it's
-		/// longer than MostSpan
+		/// Checks that two buildings across from each other get the shortest bridge, with a crossroads once it's longer
+		/// than MostSpan
 		/// </summary>
 		/// <param name="gap">How many tiles are between them</param>
-		/// <param name="posts">How many crossroads the bridge needs</param>
+		/// <param name="posts">How many crossroads the bridge has</param>
 		[Theory]
 		[InlineData(1, 0)]
-		[InlineData(3, 0)]
-		[InlineData(4, 1)]
-		[InlineData(7, 1)]
-		[InlineData(8, 2)]
-		[InlineData(11, 2)]
+		[InlineData(4, 0)]
+		[InlineData(5, 1)]
+		[InlineData(9, 1)]
+		[InlineData(10, 2)]
+		[InlineData(14, 2)]
 		public void SpansAGap(int gap, int posts)
 		{
 			HarborBridges bridges = Plan(new[] { Vector2Int.zero, new Vector2Int(0, 3 + gap) }, out HashSet<Vector2Int> covered, new[] { new[] { 0 }, new[] { 2 } });
@@ -95,6 +103,89 @@ namespace VikingVillages.Tests
 			Assert.Equal(posts, bridges.Tiles.Count((HarborBridges.Tile tile) => tile.Post));
 			Assert.Empty(bridges.Unreached);
 			CheckRules(bridges, covered);
+		}
+
+		/// <summary>
+		/// Checks that where the bridges of three buildings meet, there's a crossroads only when they're all long enough
+		/// </summary>
+		/// <param name="ahead">How many tiles the first building is from where they meet</param>
+		/// <param name="aside">How many tiles the two to its sides are</param>
+		/// <param name="post">Whether there's a crossroads</param>
+		[Theory]
+		[InlineData(1, 1, false)]
+		[InlineData(2, 1, false)]
+		[InlineData(1, 2, false)]
+		[InlineData(2, 2, true)]
+		[InlineData(3, 4, true)]
+		public void MeetsAtACrossroadsWhenLongEnough(int ahead, int aside, bool post)
+		{
+			Vector2Int[] lows = { Vector2Int.zero, new Vector2Int(-2 - aside, -2 - ahead), new Vector2Int(2 + aside, -2 - ahead) };
+			Vector2Int meet = new Vector2Int(1, -1 - ahead);
+			HarborBridges bridges = Plan(lows, out HashSet<Vector2Int> covered, new[] { new[] { 2 }, new[] { 1 }, new[] { 3 } }, (Vector2Int spot) => spot.x != meet.x && spot.y != meet.y);
+			CheckRules(bridges, covered);
+			Assert.Empty(bridges.Unreached);
+			Assert.Equal(ahead + aside * 2 + 1, bridges.Tiles.Count);
+			Assert.Equal((post ? 1 : 0), bridges.Tiles.Count((HarborBridges.Tile tile) => tile.Post));
+			Assert.Equal(post, bridges.Tiles.Find((HarborBridges.Tile tile) => tile.Spot == meet).Post);
+		}
+
+		/// <summary>
+		/// Checks that none of the decks' and bridges' pieces break under the game's support rules, in many made-up
+		/// harbors of Bases turned different ways
+		/// </summary>
+		[Fact]
+		public void EveryPieceIsHeldUp()
+		{
+			Dictionary<string, List<VillageBlueprints.Part>> parts = new[] { "Base_3x3", "Base_2x2", "Bridge", "Bridge_Crossroads" }.ToDictionary((string name) => name, HarborTryCommand.ReadParts);
+			for (int seed = 0; seed < 30; seed++)
+			{
+				System.Random random = new System.Random(seed);
+				List<HarborPlot> plots = new List<HarborPlot>();
+				while (plots.Count < 2 + seed % 5)
+				{
+					Vector2Int low = new Vector2Int(random.Next(-9, 10), random.Next(-16, 1));
+					if (plots.TrueForAll((HarborPlot other) => Mathf.Abs(other.Low.x - low.x) >= 4 || Mathf.Abs(other.Low.y - low.y) >= 4))
+					{
+						plots.Add(new HarborPlot(HarborDeck.Find(parts[((random.Next(3) == 0) ? "Base_2x2" : "Base_3x3")]), low, random.Next(4), (string text) => null));
+					}
+				}
+				HarborTryLayout layout = HarborTryLayout.Joined(plots, parts["Bridge"], parts["Bridge_Crossroads"], (string text) => false, out HarborBridges bridges);
+				Assert.NotEmpty(bridges.Tiles);
+				Assert.Empty(HarborSupport.Breaking(layout.Parts));
+			}
+		}
+
+		/// <summary>
+		/// Checks how far a bridge holds from the middle of a Base's side with the far end open, or joined to another Base,
+		/// which HarborBridges.Reach goes by
+		/// </summary>
+		[Fact]
+		public void BridgesHoldAsFarAsReach()
+		{
+			HarborDeck deck = HarborDeck.Find(HarborTryCommand.ReadParts("Base_3x3"));
+			HarborDeck tile = HarborDeck.Find(HarborTryCommand.ReadParts("Bridge"));
+			for (int length = 1; length <= HarborBridges.Reach * 2 + 2; length++)
+			{
+				HarborPlot near = new HarborPlot(deck, Vector2Int.zero, 0, (string text) => null);
+				HarborPlot far = new HarborPlot(deck, new Vector2Int(0, 3 + length), 0, (string text) => null);
+				List<VillageBlueprints.Part> open = Placed(near);
+				for (int i = 0; i < length; i++)
+				{
+					open.AddRange(Placed(new HarborPlot(tile, new Vector2Int(1, 3 + i), 0, (string text) => null)));
+				}
+				Assert.Equal(length <= HarborBridges.Reach, HarborSupport.Breaking(open).Count == 0);
+				Assert.Equal(length <= HarborBridges.Reach * 2, HarborSupport.Breaking(open.Concat(Placed(far)).ToList()).Count == 0);
+			}
+		}
+
+		/// <summary>
+		/// Lists a building's pieces where they stand in the harbor
+		/// </summary>
+		/// <param name="plot">The building</param>
+		/// <returns>The pieces</returns>
+		private static List<VillageBlueprints.Part> Placed(HarborPlot plot)
+		{
+			return(plot.Deck.Parts.ConvertAll((VillageBlueprints.Part part) => new VillageBlueprints.Part { Prefab = part.Prefab, Position = plot.At(part.Position), Rotation = plot.Turn * part.Rotation, Text = part.Text }));
 		}
 
 		/// <summary>
@@ -232,6 +323,7 @@ namespace VikingVillages.Tests
 			Assert.All(HarborStairs.Find(layout.Parts), (HarborStairs stair) => Assert.True(Vector3.Distance(stair.Outward, Vector3.forward) < 0.001f));
 			Assert.Equal(3, HarborStairs.Find(layout.Parts).Count);
 			Assert.Single(layout.OnLand);
+			Assert.Empty(HarborSupport.Breaking(layout.Parts));
 			List<VillageBlueprints.Part> beams = layout.Parts.FindAll((VillageBlueprints.Part part) => part.Prefab == "DvergrWoodBeamLarge" && part.Position.y < 0f);
 			Assert.All(beams, (VillageBlueprints.Part beam) => Assert.True(Mathf.Abs(beam.Position.y + 0.4f) < 0.05f || Mathf.Abs(beam.Position.y + 1.2f) < 0.05f));
 			// Each of a tile's beams, 6 meters long and 0.8 thick, has to come within the 0.15 meters the game allows of
