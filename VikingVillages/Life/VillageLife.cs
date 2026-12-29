@@ -3676,6 +3676,10 @@ namespace VikingVillages
 				}
 			}
 			wanted = (wanted && village != null);
+			if (wanted)
+			{
+				LeftBehind.Update(humanoid, village);
+			}
 			if (!wanted && active)
 			{
 				Interrupt("leaving village life");

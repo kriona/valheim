@@ -49,6 +49,13 @@ namespace VikingVillages
 		/// </summary>
 		private bool disbandLootDone;
 		private HashSet<ZDOID> disbandChests;
+
+		/// <summary>
+		/// The biome the viking comes from and that of the village it's going to as it empties a disbanded village's
+		/// chests, by index, worked out with disbandChests (see WantsDisbandLoot)
+		/// </summary>
+		private int disbandFrom;
+		private int disbandTo;
 		private Container lootChest;
 		private float lootActAt = -1f;
 		private Vagon lootCart;
@@ -364,8 +371,10 @@ namespace VikingVillages
 			if (disbandChests == null)
 			{
 				disbandChests = VillageChestUse.DisbandChests(fire);
+				disbandFrom = NoLoot.HardestBiome(humanoid);
+				disbandTo = VillageCooking.BiomeAt(VillageDisband.Destination(fire).Destination);
 			}
-			if (lootChest == null || !DisbandChest(lootChest, middle) || lootChest.GetInventory().NrOfItems() == 0)
+			if (lootChest == null || !DisbandChest(lootChest, middle) || !HoldsDisbandLoot(lootChest))
 			{
 				lootChest = NextLootChest(middle);
 				lootActAt = -1f;
@@ -437,13 +446,34 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Finds the nearest of a disbanded village's chests the viking empties that holds something
+		/// Checks whether the viking takes an item out of a disbanded village's chests - all but what vikings moving to an
+		/// easier biome leave behind (see LeftBehind)
+		/// </summary>
+		/// <param name="item">The item</param>
+		/// <returns>True when it does</returns>
+		private bool WantsDisbandLoot(ItemDrop.ItemData item)
+		{
+			return(item.m_dropPrefab != null && !LeftBehind.Leaves(item, disbandFrom, disbandTo));
+		}
+
+		/// <summary>
+		/// Checks whether a chest of a disbanded village holds anything the viking takes (see WantsDisbandLoot)
+		/// </summary>
+		/// <param name="chest">The chest</param>
+		/// <returns>True when it does</returns>
+		private bool HoldsDisbandLoot(Container chest)
+		{
+			return(chest.GetInventory().GetAllItems().Exists(WantsDisbandLoot));
+		}
+
+		/// <summary>
+		/// Finds the nearest of a disbanded village's chests the viking empties that holds something it takes
 		/// </summary>
 		/// <param name="middle">Where the village's fire stands</param>
 		/// <returns>The chest, or null when none is left</returns>
 		private Container NextLootChest(Vector3 middle)
 		{
-			return(Nearest(LoadedChests().FindAll((Container chest) => DisbandChest(chest, middle) && chest.GetInventory().NrOfItems() > 0)));
+			return(Nearest(LoadedChests().FindAll((Container chest) => DisbandChest(chest, middle) && HoldsDisbandLoot(chest))));
 		}
 
 		/// <summary>
@@ -503,7 +533,7 @@ namespace VikingVillages
 			int took = 0;
 			foreach (ItemDrop.ItemData item in items)
 			{
-				if (item.m_dropPrefab == null)
+				if (!WantsDisbandLoot(item))
 				{
 					continue;
 				}

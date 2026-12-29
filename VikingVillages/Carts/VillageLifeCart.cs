@@ -793,7 +793,7 @@ namespace VikingVillages
 				}
 				if (store.NrOfItems() == 0)
 				{
-					VillageCarts.NoteEmptied(cart.m_nview.GetZDO(), life.village);
+					cart.m_nview.GetZDO().Set(VillageCarts.UnloadKey, false);
 				}
 				else if (took == 0)
 				{

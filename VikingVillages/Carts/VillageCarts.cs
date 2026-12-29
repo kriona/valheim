@@ -268,17 +268,6 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Notes that a village has put away all a cart that came to it held, so whatever it holds next is the village's
-		/// </summary>
-		/// <param name="cart">The cart's ZDO</param>
-		/// <param name="village">The village</param>
-		public static void NoteEmptied(ZDO cart, Village village)
-		{
-			cart.Set(UnloadKey, false);
-			NoteBiome(cart, VillageCooking.VillageBiome(village));
-		}
-
-		/// <summary>
 		/// Checks whether the vikings put a cart up (see VikingKey)
 		/// </summary>
 		/// <param name="cart">The cart</param>
@@ -435,7 +424,7 @@ namespace VikingVillages
 				bool unload = zdo.GetBool(UnloadKey);
 				if (unload && !holds)
 				{
-					NoteEmptied(zdo, village);
+					zdo.Set(UnloadKey, false);
 				}
 				// Until the village's owner has noted one as its own, any of its carts may be the one
 				bool own = (status.Cart == cart || (!recorded && allowed));
@@ -666,19 +655,19 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Makes a cart that came to a village one of its own - marked to have what it holds put away, and noted as the
-		/// village's cart when the village keeps one and has none, or else an old one, taken down once it's emptied
+		/// village's cart when the village keeps one and has none, or else an old one, taken down once it's emptied. What
+		/// it holds from biomes harder than the village's is left behind (see LeftBehind)
 		/// </summary>
 		/// <param name="village">The village</param>
 		/// <param name="cart">The cart</param>
 		public static void Adopt(Village village, Vagon cart)
 		{
+			LeftBehind.Empty(cart, village);
 			ZDO zdo = cart.m_nview.GetZDO();
-			bool holds = HoldsAnything(cart);
-			int biome = VillageCooking.VillageBiome(village);
 			zdo.Set(VillageKey, village.Farm);
-			zdo.Set(UnloadKey, holds);
+			zdo.Set(UnloadKey, HoldsAnything(cart));
 			zdo.Set(AbandonedKey, false);
-			NoteBiome(zdo, (holds ? Mathf.Max(BiomeOf(zdo), biome) : biome));
+			NoteBiome(zdo, VillageCooking.VillageBiome(village));
 			if (!CartLink.IsSet(village.Zdo) && village.Zdo.GetLong(OnQuestUntilKey, 0L) == 0L && Allowed(village))
 			{
 				Record(village, zdo);

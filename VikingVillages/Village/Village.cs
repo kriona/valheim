@@ -411,6 +411,7 @@ namespace VikingVillages
 				{
 					FallenMemory.CatchUp(viking, VillageRespawn.FindGenerator(from));
 				}
+				LeftBehind.NoteJoined(viking, from, this);
 				VillageJoker.Joining(viking, from);
 				VillageTravel.Clear(viking);
 				if (viking.GetBool(VillageFounding.LeavingKey))

@@ -511,6 +511,94 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// The easiest biome each item can be got in, by its prefab name, or null until it's first asked for (see BiomeOf)
+		/// </summary>
+		private Dictionary<string, int> biomes;
+
+		/// <summary>
+		/// Gets the easiest biome an item can be got in - the easiest of those its quests go from, or the hardest any of
+		/// what it's crafted or smelted from takes. Worked out for every item the first time, so the book has to be
+		/// filled by then
+		/// </summary>
+		/// <param name="item">The item's prefab name</param>
+		/// <returns>The biome, by VikingGear's order, or -1 for an item the book has no way to get</returns>
+		public int BiomeOf(string item)
+		{
+			if (biomes == null)
+			{
+				biomes = FindBiomes();
+			}
+			return(biomes.TryGetValue(item, out int biome) ? biome : -1);
+		}
+
+		/// <summary>
+		/// Works out the easiest biome each item can be got in, going over the book until nothing gets easier, since an
+		/// item's ingredients may be listed after it and items can be made from each other
+		/// </summary>
+		/// <returns>The biomes, by the items' prefab names, without those the book has no way to get</returns>
+		private Dictionary<string, int> FindBiomes()
+		{
+			Dictionary<string, int> found = new Dictionary<string, int>();
+			bool changed = true;
+			while (changed)
+			{
+				changed = false;
+				foreach (KeyValuePair<string, List<ResourceSource>> entry in Sources)
+				{
+					// What's gathered around a village grows in its biome, which its quests know
+					bool quested = entry.Value.Exists((ResourceSource source) => source.Kind == SourceKind.Quest);
+					foreach (ResourceSource source in entry.Value)
+					{
+						int biome = ((quested && source.Kind == SourceKind.Gather) ? -1 : SourceBiome(source, found));
+						if (biome >= 0 && (!found.TryGetValue(entry.Key, out int known) || biome < known))
+						{
+							found[entry.Key] = biome;
+							changed = true;
+						}
+					}
+				}
+			}
+			return(found);
+		}
+
+		/// <summary>
+		/// Works out the easiest biome one way of getting an item can be used in
+		/// </summary>
+		/// <param name="source">The way</param>
+		/// <param name="found">The biomes found so far</param>
+		/// <returns>The biome, or -1 while something it takes has none</returns>
+		private int SourceBiome(ResourceSource source, Dictionary<string, int> found)
+		{
+			if (source.Kind == SourceKind.Gather)
+			{
+				return((source.Station == EmberPyre) ? DeepNorth : Meadows);
+			}
+			if (source.Kind == SourceKind.Quest)
+			{
+				return(Quests.TryGetValue(source.Quest, out QuestRule rule) ? rule.BiomeFor(source) : source.MinBiome);
+			}
+			List<string> takes = source.Ingredients.ConvertAll((KeyValuePair<string, int> ingredient) => ingredient.Key);
+			if (source.Kind == SourceKind.Smelt)
+			{
+				takes.Add(source.From);
+				if (source.Fuel != null)
+				{
+					takes.Add(source.Fuel);
+				}
+			}
+			int hardest = -1;
+			foreach (string item in takes)
+			{
+				if (!found.TryGetValue(item, out int biome))
+				{
+					return(-1);
+				}
+				hardest = System.Math.Max(hardest, biome);
+			}
+			return(hardest);
+		}
+
+		/// <summary>
 		/// Adds a tool, keeping the list in order of tier
 		/// </summary>
 		/// <param name="prefab">The tool's prefab name</param>
