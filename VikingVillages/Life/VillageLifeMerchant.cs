@@ -6,11 +6,11 @@ using UnityEngine;
 namespace VikingVillages
 {
 	/// <summary>
-	/// A wandering merchant's party's day in the village it visits (see Merchant) - the guard pulling the cart in and
-	/// setting it down at the village's edge, both walking to the middle and introducing themselves, the merchant
-	/// standing at its spot by the fire to trade while the guard strolls about, talks and comes back to it, the
-	/// merchant hiding and the guard keeping by it through a raid, either mourning the other, and both leaving in the
-	/// afternoon, the guard pulling the cart away
+	/// A wandering merchant's party's day in the village it visits (see Merchant) - the first guard pulling the cart in
+	/// and setting it down at the village's edge, all walking to the middle and introducing themselves, the merchant
+	/// standing at its spot by the fire to trade while its guards stroll about, talk and come back to it, the merchant
+	/// hiding and the guards keeping by it through a raid, the rest mourning one who dies, and all leaving in the
+	/// afternoon, a guard pulling the cart away
 	/// </summary>
 	internal partial class VillageLife : IWares
 	{
@@ -109,9 +109,11 @@ namespace VikingVillages
 		private readonly HashSet<ZDOID> greetedVisitors = new HashSet<ZDOID>();
 
 		/// <summary>
-		/// The name of the other of the party, given as it dies, for mourning it
+		/// The name and number of the last of its party to die (see MerchantParty), given as it dies, for mourning it, or ""
+		/// and -1 while none has
 		/// </summary>
 		private string partnerName = "";
+		private int partnerNumber = -1;
 
 		/// <summary>
 		/// Checks whether the viking is of a merchant's party
@@ -153,7 +155,7 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Checks whether the merchant trades now - it has come to the village's middle, its time to leave hasn't come,
-		/// the other of its party lives, it isn't in danger (see InDanger) and it isn't asleep, as it won't talk then
+		/// all of its party live, it isn't in danger (see InDanger) and it isn't asleep, as it won't talk then
 		/// either (see VikingSpeech.Asleep)
 		/// </summary>
 		/// <returns>True when it does</returns>
@@ -194,7 +196,7 @@ namespace VikingVillages
 		/// </summary>
 		private void RegisterMerchantRpcs()
 		{
-			nview.Register<Vector3, string>(Merchant.PartnerDiedRpc, RPC_PartnerDied);
+			nview.Register<Vector3, string, int>(Merchant.PartnerDiedRpc, RPC_PartnerDied);
 			nview.Register<int, string, int>(TradeRpc, RPC_Trade);
 			nview.Register<int, bool>(TradedRpc, RPC_Traded);
 			nview.Register<ZDOID>(BrowseRpc, RPC_Browse);
@@ -241,7 +243,7 @@ namespace VikingVillages
 		/// <summary>
 		/// Has the merchant stand still facing a player who has its wares open, on its owner, for BrowseHold seconds -
 		/// held the way it faces a player who talks to it, so it doesn't walk off, even once its time to leave has come,
-		/// until they close them. Not in danger (see InDanger), nor once the other of its party has died
+		/// until they close them. Not in danger (see InDanger), nor once one of its party has died
 		/// </summary>
 		/// <param name="sender">The client that sent it</param>
 		/// <param name="browser">The player's ZDO</param>
@@ -314,33 +316,38 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Notes that the other of the viking's party died, and where, on its owner, so it mourns it and leaves
+		/// Notes that another of the viking's party died, and where, on its owner, so it mourns it and leaves - or goes on
+		/// leaving when it has mourned one already
 		/// </summary>
 		/// <param name="sender">The client that sent it</param>
 		/// <param name="at">Where it died</param>
 		/// <param name="name">Its name</param>
-		private void RPC_PartnerDied(long sender, Vector3 at, string name)
+		/// <param name="number">Its number (see MerchantParty)</param>
+		private void RPC_PartnerDied(long sender, Vector3 at, string name, int number)
 		{
 			if (!nview.IsOwner())
 			{
 				return;
 			}
-			nview.GetZDO().Set(Merchant.PartnerDiedKey, at);
+			ZDO zdo = nview.GetZDO();
+			MerchantParty.NoteDead(zdo, number);
+			zdo.Set(Merchant.PartnerDiedKey, at);
 			partnerName = name ?? "";
-			if (ai.m_targetCreature == null)
+			partnerNumber = number;
+			if (ai.m_targetCreature == null && !zdo.GetBool(Merchant.MournedKey))
 			{
-				Interrupt("the other of its party died");
+				Interrupt("one of its party died");
 			}
 		}
 
 		/// <summary>
-		/// Picks what a merchant's party does next - through a raid the merchant hiding and the guard keeping by it, or in a
-		/// city taking a place at its walls, gates or houses (see CityRaidPost), mourning
-		/// the other of the two once it has died, then leaving, leaving too once the afternoon comes, and until it has
-		/// come to the village's middle, arriving - and by day the merchant standing at its spot by the fire to trade, and
-		/// the guard strolling about, standing about, talking, petting the village's animals and going back to stand by
-		/// the merchant now and then. A party that came to a city through its portal hub leaves through it as soon as a
-		/// raid comes, and its guard keeps by the merchant all day
+		/// Picks what one of a merchant's party does next - through a raid the merchant hiding and its guards keeping by it,
+		/// or in a city taking a place at its walls, gates or houses (see CityRaidPost), mourning one of them who has died,
+		/// then leaving, leaving too once the afternoon comes, and until it has come to the village's middle, arriving - and
+		/// by day the merchant standing at its spot by the fire to trade, and a guard strolling about, standing about,
+		/// talking, petting the village's animals and going back to stand by the merchant now and then. A party that came to
+		/// a city through its portal hub leaves through it as soon as a raid comes, and its guards keep by the merchant all
+		/// day
 		/// </summary>
 		/// <returns>The job</returns>
 		private Job ChooseMerchantJob()
@@ -480,10 +487,10 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Gets the merchant's spot by the fire - StallFromFire from the village's gathering fire, toward where the cart was
-		/// set down, on ground a viking can stand on - or else the village's middle. For the guard, the spot beside the
-		/// merchant's. At a city, the party's spot in the Merchant's shop (see CityShopSpot and GuardShopSpot), but the one
-		/// by the plaza's fire while a Dvergr envoy's mages keep with the Merchant - and for the merchant, beside the city's
-		/// Merchant while they call it over to trade (see CityTraderCall)
+		/// set down, on ground a viking can stand on - or else the village's middle. For a guard, its spot around the
+		/// merchant's (see MerchantParty.GuardPlace). At a city, the party's spot in the Merchant's shop (see CityShopSpot
+		/// and GuardShopSpot), but the one by the plaza's fire while a Dvergr envoy's mages keep with the Merchant - and for
+		/// the merchant, beside the city's Merchant while they call it over to trade (see CityTraderCall)
 		/// </summary>
 		/// <returns>The spot</returns>
 		private Vector3 StallSpot()
@@ -520,7 +527,11 @@ namespace VikingVillages
 				}
 				if (!IsMerchant())
 				{
-					spot += Vector3.Cross(Vector3.up, way) * GuardBeside;
+					spot += MerchantParty.GuardPlace(MerchantParty.NumberOf(nview.GetZDO()), way, GuardBeside);
+					if (Pathfinding.instance != null && NavmeshPoints.FindValidPoint(out Vector3 beside, spot, 1.5f, Pathfinding.AgentType.Humanoid))
+					{
+						spot = beside;
+					}
 				}
 				stallSpot = spot;
 				hasStall = true;
@@ -577,13 +588,17 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Gets the guard's spot in a city's Merchant's shop - GuardBeside from the spot its merchant noted, toward the
-		/// shop's middle (see BesideTrader), on ground a viking can stand on - or its own spot on the floor while the
-		/// merchant hasn't noted one
+		/// Gets a guard's spot in a city's Merchant's shop - for the first guard, GuardBeside from the spot its merchant
+		/// noted, toward the shop's middle (see BesideTrader), on ground a viking can stand on. The others have their own
+		/// spots on the floor, as the first does while the merchant hasn't noted one
 		/// </summary>
 		/// <returns>The spot</returns>
 		private Vector3 GuardShopSpot()
 		{
+			if (MerchantParty.NumberOf(nview.GetZDO()) != MerchantParty.LeadGuard)
+			{
+				return(partyShopSpot);
+			}
 			ZDO merchant = Merchant.PartnerZdoOf(nview.GetZDO());
 			Vector3 trader = ((merchant != null) ? merchant.GetVec3(Merchant.ShopSpotKey, Vector3.zero) : Vector3.zero);
 			if (trader == Vector3.zero)
@@ -653,29 +668,30 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Gets where the party's cart was set down - noted on the guard, and on the merchant once it comes to the middle
-		/// (see PartyArriveJob)
+		/// Gets where the party's cart was set down - noted on the first guard, and on the others once they come to the
+		/// middle (see PartyArriveJob)
 		/// </summary>
 		/// <returns>The spot, or zero when it hasn't been</returns>
 		private Vector3 PartyCartSpot()
 		{
 			ZDO zdo = nview.GetZDO();
 			Vector3 own = zdo.GetVec3(Merchant.CartSpotKey, Vector3.zero);
-			if (!IsMerchant() || own != Vector3.zero)
+			if (own != Vector3.zero)
 			{
 				return(own);
 			}
-			ZDO guard = Merchant.PartnerZdoOf(zdo);
+			ZDO guard = MerchantParty.MemberZdo(zdo, MerchantParty.LeadGuard);
 			return((guard != null) ? guard.GetVec3(Merchant.CartSpotKey, Vector3.zero) : Vector3.zero);
 		}
 
 		/// <summary>
-		/// Checks whether the viking pulls the party's cart - the guard, or the merchant once its guard has died
+		/// Checks whether the viking is the one who pulls the party's cart away (see MerchantParty.Puller)
 		/// </summary>
-		/// <returns>True when it does</returns>
+		/// <returns>True when it is</returns>
 		private bool PullsPartyCart()
 		{
-			return(!IsMerchant() || nview.GetZDO().GetVec3(Merchant.PartnerDiedKey, Vector3.zero) != Vector3.zero);
+			ZDO zdo = nview.GetZDO();
+			return(MerchantParty.PullerNumber(zdo) == MerchantParty.NumberOf(zdo));
 		}
 
 		/// <summary>
@@ -772,9 +788,20 @@ namespace VikingVillages
 			ZDO zdo = nview.GetZDO();
 			ZDO partner = Merchant.PartnerZdoOf(zdo);
 			string own = VikingNames.Get(humanoid);
-			string other = ((partner != null) ? VikingNames.Get(partner) : partnerName);
 			bool merchant = IsMerchant();
-			return(MerchantSpeech.Values(player, VillageNames.Get(village), (merchant ? own : other), (merchant ? other : own), other, Traveler.HomeName(zdo.GetInt(Traveler.OriginKey, -1))));
+			// The last to die may be another guard rather than the one it speaks of as the trader or guard
+			bool partnerDied = (merchant || partnerNumber == MerchantParty.MerchantNumber);
+			string other = ((partner != null) ? VikingNames.Get(partner) : (partnerDied ? partnerName : ""));
+			return(MerchantSpeech.Values(player, VillageNames.Get(village), (merchant ? own : other), (merchant ? other : own), ((partnerName.Length > 0) ? partnerName : other), Traveler.HomeName(zdo.GetInt(Traveler.OriginKey, -1))));
+		}
+
+		/// <summary>
+		/// Checks whether the viking mourns another guard as a guard itself, rather than its merchant
+		/// </summary>
+		/// <returns>True when it does</returns>
+		private bool MournsFellowGuard()
+		{
+			return(!IsMerchant() && partnerNumber >= 0 && partnerNumber != MerchantParty.MerchantNumber);
 		}
 
 		/// <summary>
@@ -831,7 +858,7 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Picks a talk with or about a merchant's party - one the merchant and guard have with each other, one either
+		/// Picks a talk with or about a merchant's party - one two of the party have with each other, one either
 		/// starts with a viking of the village, one a viking of the village starts with either, or now and then one two of
 		/// the village's vikings have about the merchant visiting, or that visited lately (see
 		/// MerchantSpeech.VillageTalkChance)
@@ -841,9 +868,13 @@ namespace VikingVillages
 		/// <returns>The talk's lines, or null for a talk about anything else</returns>
 		private static string[] MerchantTalk(VillageLife leader, VillageLife partner)
 		{
-			// The merchant and the guard came the whole way together, so with each other they talk about the day, not the road
+			// The party came the whole way together, so with each other they talk about the day, not the road
 			if (leader.InMerchantParty() && partner.InMerchantParty())
 			{
+				if (!leader.IsMerchant() && !partner.IsMerchant())
+				{
+					return(MerchantSpeech.PickTalk(MerchantSpeech.FellowGuardTalks, leader.MerchantValues("")));
+				}
 				return(MerchantSpeech.PickTalk(MerchantSpeech.ForPortal(leader.IsMerchant() ? MerchantSpeech.MerchantPartyTalks : MerchantSpeech.GuardPartyTalks, null, leader.CamePortal()), leader.MerchantValues("")));
 			}
 			bool city = (leader.village != null && leader.village.IsCity());
@@ -888,10 +919,10 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// The party's arrival - the guard pulling the cart in from where they came to the village's edge and setting it
-		/// down there, then both walking to the merchant's spot by the fire (see StallSpot) and introducing themselves
-		/// (see Introduce). The merchant keeps by the guard while it pulls the cart in, and walks in alone without one. A
-		/// party that came through a city's portal hub has no cart, and both walk straight in from the portal
+		/// The party's arrival - the first guard pulling the cart in from where they came to the village's edge and setting
+		/// it down there, then all walking to the merchant's spot by the fire (see StallSpot) and introducing themselves
+		/// (see Introduce). The others keep by the first guard while it pulls the cart in, and walk in alone without it. A
+		/// party that came through a city's portal hub has no cart, and walks in from the portal at once
 		/// </summary>
 		private class PartyArriveJob : Job
 		{
@@ -908,7 +939,7 @@ namespace VikingVillages
 			}
 
 			/// <summary>
-			/// Walks in, the guard pulling the cart to the village's edge first
+			/// Walks in, the first guard pulling the cart to the village's edge first
 			/// </summary>
 			/// <param name="dt">Seconds since the AI's last update</param>
 			/// <returns>True once it has come to the middle, or can't get there</returns>
@@ -917,26 +948,24 @@ namespace VikingVillages
 				ZDO zdo = life.nview.GetZDO();
 				// A party that came through a city's portal hub has no cart, and walks in together from the portal
 				bool portal = Traveler.ByPortal(zdo);
-				if (!life.IsMerchant() && !portal && zdo.GetVec3(Merchant.CartSpotKey, Vector3.zero) == Vector3.zero)
+				int number = MerchantParty.NumberOf(zdo);
+				bool pulls = (number == MerchantParty.LeadGuard);
+				if (pulls && !portal && zdo.GetVec3(Merchant.CartSpotKey, Vector3.zero) == Vector3.zero)
 				{
 					return(PullIn(dt, zdo));
 				}
-				if (life.IsMerchant() && !portal)
+				if (!pulls && !portal)
 				{
-					ZDO guard = Merchant.PartnerZdoOf(zdo);
-					Character partner = Merchant.PartnerOf(zdo);
-					if (guard != null && partner != null && guard.GetVec3(Merchant.CartSpotKey, Vector3.zero) == Vector3.zero)
+					ZDO guard = MerchantParty.MemberZdo(zdo, MerchantParty.LeadGuard);
+					Character puller = MerchantParty.Member(zdo, MerchantParty.LeadGuard);
+					if (guard != null && puller != null && guard.GetVec3(Merchant.CartSpotKey, Vector3.zero) == Vector3.zero)
 					{
-						life.mover = "keeping by its guard as it pulls the cart in";
-						if (Vector3.Distance(life.transform.position, partner.transform.position) > FollowReach)
-						{
-							life.Go(dt, partner.transform.position, FollowReach - 0.5f, false);
-							life.moveFailed = false;
-						}
+						life.mover = "keeping by the guard who pulls the cart in";
+						life.KeepNear(dt, puller, FollowReach + MerchantParty.FollowFarther(number));
 						return(false);
 					}
-					// The merchant notes where the cart was set down too, to find it by when its guard dies and it pulls the
-					// cart away itself
+					// The others note where the cart was set down too, to find it by when the first guard dies and one of
+					// them pulls the cart away
 					Vector3 cartSpot = ((guard != null) ? guard.GetVec3(Merchant.CartSpotKey, Vector3.zero) : Vector3.zero);
 					if (cartSpot != Vector3.zero && zdo.GetVec3(Merchant.CartSpotKey, Vector3.zero) != cartSpot)
 					{
@@ -1020,8 +1049,23 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Walking back to the merchant's spot by the fire - the merchant to trade there, the guard to stand beside it - and
-		/// standing there a while, facing out, through a raid for the guard
+		/// Walks after another of the party while they're farther than a distance away, standing where it is otherwise
+		/// </summary>
+		/// <param name="dt">Seconds since the AI's last update</param>
+		/// <param name="other">The other</param>
+		/// <param name="reach">The distance, in meters</param>
+		private void KeepNear(float dt, Character other, float reach)
+		{
+			if (Vector3.Distance(transform.position, other.transform.position) > reach)
+			{
+				Go(dt, other.transform.position, reach - 0.5f, false);
+				moveFailed = false;
+			}
+		}
+
+		/// <summary>
+		/// Walking back to the merchant's spot by the fire - the merchant to trade there, a guard to stand by it - and
+		/// standing there a while, facing out, through a raid for a guard
 		/// </summary>
 		private class KeepByJob : Job
 		{
@@ -1118,8 +1162,8 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Mourning the other of the party where it died - standing there facing it, grieving now and then and saying a
-		/// word of farewell - then noting it has, so the viking leaves
+		/// Mourning another of the party where it died - standing there facing it, grieving now and then and saying a word
+		/// of farewell - then noting it has, so the viking leaves
 		/// </summary>
 		private class PartnerMournJob : Job
 		{
@@ -1177,10 +1221,11 @@ namespace VikingVillages
 				if (speakAt >= 0f && Time.time >= speakAt)
 				{
 					speakAt = -1f;
-					string[] words = (life.IsMerchant() ? MerchantSpeech.MerchantMourning : MerchantSpeech.GuardMourning);
+					bool fellow = life.MournsFellowGuard();
+					string[] words = (life.IsMerchant() ? MerchantSpeech.MerchantMourning : (fellow ? MerchantSpeech.FellowGuardMourning : MerchantSpeech.GuardMourning));
 					if (life.IsDvergr())
 					{
-						words = life.PartyLines(life.IsMerchant() ? DvergrMerchantSpeech.MerchantMourning : DvergrMerchantSpeech.GuardMourning);
+						words = life.PartyLines(life.IsMerchant() ? DvergrMerchantSpeech.MerchantMourning : (fellow ? DvergrMerchantSpeech.FellowGuardMourning : DvergrMerchantSpeech.GuardMourning));
 					}
 					string line = MerchantSpeech.Pick(words, life.MerchantValues(""));
 					if (!string.IsNullOrEmpty(line))
@@ -1202,14 +1247,14 @@ namespace VikingVillages
 			/// <returns>What it's doing</returns>
 			public override string Describe()
 			{
-				return((until < 0f) ? "Mourn the other of its party, walking there" : "Mourn the other of its party, " + Mathf.Max(0f, until - Time.time).ToString("F0") + "s left");
+				return((until < 0f) ? "Mourn one of its party, walking there" : "Mourn one of its party, " + Mathf.Max(0f, until - Time.time).ToString("F0") + "s left");
 			}
 		}
 
 		/// <summary>
-		/// The party setting off - saying goodbye, the guard walking to the cart, hooking it up and pulling it out past the
-		/// village's edge, away from the middle, and the merchant keeping by the guard, or pulling the cart out itself once
-		/// its guard has died, then heading off out of every player's sight, the way the game's night monsters leave at
+		/// The party setting off - the merchant and the one pulling the cart (see PullsPartyCart) saying goodbye, that one
+		/// walking to the cart, hooking it up and pulling it out past the village's edge, away from the middle, and the
+		/// others keeping by it, then heading off out of every player's sight, the way the game's night monsters leave at
 		/// dawn, until no player is within VillageDeparted.GoneReach and it's gone, with its cart. A party that came through
 		/// a city's portal hub walks back to the portal, each of them gone through it once there
 		/// </summary>
@@ -1244,7 +1289,10 @@ namespace VikingVillages
 				{
 					farewells = life.PartyLines(life.IsMerchant() ? DvergrMerchantSpeech.MerchantFarewells : DvergrMerchantSpeech.GuardFarewells);
 				}
-				life.SayAsTraveler(MerchantSpeech.Pick(farewells, life.MerchantValues("")));
+				if (life.IsMerchant() || life.PullsPartyCart())
+				{
+					life.SayAsTraveler(MerchantSpeech.Pick(farewells, life.MerchantValues("")));
+				}
 				Vector3 cart = life.PartyCartSpot();
 				Vector3 from = ((cart != Vector3.zero) ? cart : life.transform.position);
 				away = Merchant.EdgeSpot(life.village.Middle, life.village.Radius + CartLeaveReach, from, 0f);
@@ -1284,15 +1332,11 @@ namespace VikingVillages
 				{
 					return(LeaveWithCart(dt, zdo));
 				}
-				Character guard = Merchant.PartnerOf(zdo);
-				if (guard != null && !guard.IsDead())
+				Character puller = MerchantParty.Member(zdo, MerchantParty.PullerNumber(zdo));
+				if (puller != null && !puller.IsDead())
 				{
-					life.mover = "keeping by its guard as they leave";
-					if (Vector3.Distance(life.transform.position, guard.transform.position) > FollowReach)
-					{
-						life.Go(dt, guard.transform.position, FollowReach - 0.5f, false);
-						life.moveFailed = false;
-					}
+					life.mover = "keeping by the one pulling the cart as they leave";
+					life.KeepNear(dt, puller, FollowReach + MerchantParty.FollowFarther(MerchantParty.NumberOf(zdo)));
 					return(false);
 				}
 				return(WalkOut(dt));
@@ -1302,7 +1346,7 @@ namespace VikingVillages
 			/// Walks to the cart, hooks it up and pulls it out, or walks out without it once it's gone or can't be got to
 			/// </summary>
 			/// <param name="dt">Seconds since the AI's last update</param>
-			/// <param name="zdo">The ZDO of the guard, or of the merchant once its guard has died</param>
+			/// <param name="zdo">The ZDO of the viking</param>
 			/// <returns>False - it goes on until the viking is gone</returns>
 			private bool LeaveWithCart(float dt, ZDO zdo)
 			{

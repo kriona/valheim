@@ -151,6 +151,16 @@ namespace VikingVillages
 		};
 
 		/// <summary>
+		/// The talks two of a trader's guards have with each other when both are Dvergr, a line each in turn
+		/// </summary>
+		internal static readonly string[][] FellowGuardTalks =
+		{
+			new[] { "How many of us does it take to guard one trader?", "One to guard. The rest to complain." },
+			new[] { "Quiet today.", "Quiet? With all these Vikings about?" },
+			new[] { "Any ale left?", "There was." }
+		};
+
+		/// <summary>
 		/// The talks one of the village's vikings starts with the trader and with the guard, a line each in turn, the
 		/// village's viking first
 		/// </summary>
@@ -183,7 +193,7 @@ namespace VikingVillages
 		};
 
 		/// <summary>
-		/// What the trader and the guard say mourning the other of the party
+		/// What the trader says mourning a guard, and a guard mourning the trader or another guard
 		/// </summary>
 		internal static readonly string[] MerchantMourning =
 		{
@@ -194,6 +204,11 @@ namespace VikingVillages
 		{
 			"I was meant to keep you safe, {partner}. Tettå.",
 			"No more trading for you, {partner}. I'll tell your kin."
+		};
+		internal static readonly string[] FellowGuardMourning =
+		{
+			"You guarded well, {partner}. Tettå, old friend.",
+			"One less to share the ale with, {partner}. I'd rather have shared it."
 		};
 
 		/// <summary>

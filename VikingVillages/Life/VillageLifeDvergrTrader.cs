@@ -104,6 +104,10 @@ namespace VikingVillages
 		{
 			if (leader.DvergrOfParty() && partner.DvergrOfParty())
 			{
+				if (!leader.IsMerchant() && !partner.IsMerchant())
+				{
+					return(MerchantSpeech.PickTalk(leader.PartyTalks(DvergrMerchantSpeech.FellowGuardTalks), leader.MerchantValues("")));
+				}
 				return(MerchantSpeech.PickTalk(leader.PartyTalks(leader.IsMerchant() ? DvergrMerchantSpeech.MerchantPartyTalks : DvergrMerchantSpeech.GuardPartyTalks), leader.MerchantValues("")));
 			}
 			if ((leader.DvergrOfParty() && partner.InMerchantParty()) || (partner.DvergrOfParty() && leader.InMerchantParty()))

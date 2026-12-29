@@ -489,7 +489,7 @@ namespace VikingVillages
 
 		/// <summary>
 		/// How long after a group of guests a guest alone leaves the tavern's gathering for bed, in game hours, so a group,
-		/// like a merchant and their guard, claims its tavern beds first
+		/// like a merchant and their guards, claims its tavern beds first
 		/// </summary>
 		internal const float AloneBedLater = 0.25f;
 

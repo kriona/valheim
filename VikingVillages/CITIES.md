@@ -253,10 +253,10 @@ The taverns have 12 shared beds, besides the Tavernkeepers' own. These may want 
 | Who | At most |
 | --- | --- |
 | The 4 Farmers, the 2 NPC Foragers and the Maintenance Worker | 7 |
-| A Wandering Trader and their guard | 2 |
+| A Wandering Trader from the Plains and their 2 guards | 3 |
 | A traveler | 1 |
 
-Each of those NPC Vikings married into a house is one fewer. A Dvergr guest sleeps on a chair rather than in a bed. At most 10 beds are taken at once, leaving at least 2 for players to rent. A third player renting on a night with every guest in leaves one Viking or guest sleeping on a chair or the floor.
+Each of those NPC Vikings married into a house is one fewer. A Dvergr guest sleeps on a chair rather than in a bed. At most 11 beds are taken at once, leaving at least 1 for a player to rent. Each more a player rents on a night with every guest in leaves one Viking or guest sleeping on a chair or the floor.
 
 ## Schedules
 
@@ -596,7 +596,7 @@ Whatever their profession - still kept to PC or NPC Vikings as today:
 - **Keep watch** - by day too
 - **Mind the Shop** - stand in the shop, idling in a spot of their own
 - **Mind the Tavern** - the Tavernkeepers' work, through the evening and the tavern gathering
-- ✅**Gather at the tavern** - the evening's gathering, always in a tavern and never at the plaza's fire, even with a player resting there (see [Gather at the Fire](JOBS.md#gather-at-the-fire) in JOBS.md). A Viking with a tavern bed gathers at that tavern; the rest split evenly between the two. The Wandering Trader and their guard go to the same tavern, and so do married couples. They sit on its free chairs and talk with those near them. With no chair free, or no way in, they go to the other tavern, and with no way into either, they spend the evening at home. Those who live in a tavern go to the nearest building that's neither a tavern nor the Player House
+- ✅**Gather at the tavern** - the evening's gathering, always in a tavern and never at the plaza's fire, even with a player resting there (see [Gather at the Fire](JOBS.md#gather-at-the-fire) in JOBS.md). A Viking with a tavern bed gathers at that tavern; the rest split evenly between the two. The Wandering Trader and their guards go to the same tavern, and so do married couples. They sit on its free chairs and talk with those near them. With no chair free, or no way in, they go to the other tavern, and with no way into either, they spend the evening at home. Those who live in a tavern go to the nearest building that's neither a tavern nor the Player House
 - **Grind and spin** - no longer fuels the oven
 - **Fuel the oven** - a job of its own
 - **Collect food from the Farmer** - the Chef goes to the farm for the onions and lox meat they cook
@@ -666,13 +666,13 @@ Whatever their profession - still kept to PC or NPC Vikings as today:
 - ✅A raid that reaches any of a city's ground grows to cover all of it, walls, moat and farms. You're in the raid anywhere in the city, and the map's circle shows it. Villages near the city are caught in it only as far as it reached before it grew (see [Raids](LOGIC.md#raids) in LOGIC.md)
 - ✅All Vikings outside the city drop their work and run inside. The gate guards close every gate but the one nearest each Viking still outside, and that one once they're in (see [Gates](LOGIC.md#gates) in LOGIC.md). The PC Vikings shout, and every Viking wakes up
 - No monster spawns inside the walls
-- ✅The gate guards, 3 Adventurers and any Dvergr support mages hold the gate (see [Defend the City](JOBS.md#defend-the-city) in JOBS.md, and [In a City](EVENTS.md#in-a-city-2) in EVENTS.md for the Dvergr). Everyone else who fights - PC Vikings, Dvergr mages and rogues, Dvergr Vikings, traveling Vikings and the Wandering Trader's guard - goes up on the walls to shoot: shooting from the side nearest the outside, moving along the side nearest the city, and never standing in the way of those moving. Valkyries fight from the air, out of reach of everything but fliers, and once badly hurt rest on a roof inside the walls until they're healed, fighting only what comes in through the gates (see [Defending a City](LOGIC.md#defending-a-city) in LOGIC.md)
+- ✅The gate guards, 3 Adventurers and any Dvergr support mages hold the gate (see [Defend the City](JOBS.md#defend-the-city) in JOBS.md, and [In a City](EVENTS.md#in-a-city-2) in EVENTS.md for the Dvergr). Everyone else who fights - PC Vikings, Dvergr mages and rogues, Dvergr Vikings, traveling Vikings and the Wandering Trader's guards - goes up on the walls to shoot: shooting from the side nearest the outside, moving along the side nearest the city, and never standing in the way of those moving. Valkyries fight from the air, out of reach of everything but fliers, and once badly hurt rest on a roof inside the walls until they're healed, fighting only what comes in through the gates (see [Defending a City](LOGIC.md#defending-a-city) in LOGIC.md)
 - ✅An NPC Viking named Elsa goes up on the walls and casts Icebolt at the enemy
 - ✅A Viking who runs out of arrows runs to the barracks for more - the best they can take, then practice arrows - or, with none there or an enemy inside the walls on the way, to the nearest other chest with some. With none in any chest, they craft wood arrows at the Smithy's workbench. With nothing to take or craft, they go to the gate. Once every archer is out of arrows, the drawbridge is lowered, the gates opened, and the Vikings go out to fight
 - ✅Dvergr mages don't cast Fireball or Clusterbomb where it would hit the farms, fields or pens. They may cast a Fireball that doesn't explode when it hits the ground, doing damage only on a direct hit
 - ✅Dvergr mages can cast Mistile at an enemy 1-50 meters away. Mistiles chase the enemy - from the gate, they fly over the gate and walls to them
 - ✅The valkyries of the Valkyries Drake Raid Assist never come to a drake raid on a city (see [Valkyries Drake Raid Assist](EVENTS.md#valkyries-drake-raid-assist) in EVENTS.md)
-- ✅A raid with fliers has the NPC Vikings run to the barracks and hide there, upstairs as well as down, shutting its doors behind them, and the sleeping watch shift wakes up and goes to the walls or a gate. The Adventurers, Elsa (an NPC Viking), traveling Vikings and the Wandering Trader's guard stay inside the city too rather than going to the gates, guarding the barracks and shooting the fliers, and the Dvergr envoy - mages, rogues and Dvergr Vikings - clusters together in the plaza. Until the barracks is built, the NPC Vikings hide in the houses instead and those guarding them guard the houses
+- ✅A raid with fliers has the NPC Vikings run to the barracks and hide there, upstairs as well as down, shutting its doors behind them, and the sleeping watch shift wakes up and goes to the walls or a gate. The Adventurers, Elsa (an NPC Viking), traveling Vikings and the Wandering Trader's guards stay inside the city too rather than going to the gates, guarding the barracks and shooting the fliers, and the Dvergr envoy - mages, rogues and Dvergr Vikings - clusters together in the plaza. Until the barracks is built, the NPC Vikings hide in the houses instead and those guarding them guard the houses
 
 ## Marriage
 
@@ -728,7 +728,7 @@ Whatever their profession - still kept to PC or NPC Vikings as today:
 
 ✅Arrivals and departures are staggered, so 2 traveling Vikings, a Wandering Trader and a Dvergr envoy never all arrive at once.
 
-✅Guests staying the night claim tavern beds once the tavern gathering ends - larger groups first, so a trader and guard claim theirs before a lone traveling Viking - and give them up as they wake. With no beds left, they stay seated downstairs in the tavern.
+✅Guests staying the night claim tavern beds once the tavern gathering ends - larger groups first, so a trader and their guards claim theirs before a lone traveling Viking - and give them up as they wake. With no beds left, they stay seated downstairs in the tavern.
 
 ### Traveling Viking
 
@@ -746,13 +746,13 @@ See [In a City](EVENTS.md#in-a-city-1) in EVENTS.md, [In a City](TRADER.md#in-a-
 
 - ✅66% chance a day, 1 day cooldown, so at most one comes a day, on days in a row too
 - ✅Arrives between 9 and 11 in the morning
-- ✅Never comes from the Mistlands on the day of a Dvergr envoy, whose home that is
+- ✅Comes from the Plains by the road, never from a harder biome
 - ✅A Wandering Trader coming to a city by the road sells twice as much food as one coming to a Plains village - twice the bread, cooked lox meat, cloudberries and barley - so the city can stock up. It carries only what's right for the Plains, so it only buys the easier biomes' goods, like raspberries, copper and silver
 - ✅Half the time, when the portal hub has a joined portal to a biome easier than the Plains, the trader comes through one of them instead, each as likely - picked once for the day, so a trader held back on the road waits to come by the road - buying and selling what their own biome's traders do - so the city gets the raspberries, dandelions, honey and deer hides of the Meadows, the copper and tin of the Black Forest, and the onions, onion seeds and silver of the Mountains from them
 - ✅The Merchant buys what the city is low on from it, staying in the shop and calling the trader over to strike each deal (see [Merchant](#merchant) and [Trade With the Trader](JOBS.md#trade-with-the-trader) in JOBS.md)
 - ✅The cart is left on a farm, and the trader idles in the Merchant's shop, talking with the Merchant. When Dvergr are in the shop, or arrive to talk with the Merchant, the trader leaves and idles in the plaza. A trader who came through a portal has no cart
-- ✅The trader and guard spend the night in the same tavern, the plaza's when they can, and leave in the morning - through the portal they came out of, for those who came through one
-- ✅The guard stays in the city and farm; the trader stays in the city. The guard of a trader who came through a portal stays with the trader, and doesn't help defend the city - when a raid comes, both leave through their portal at once
+- ✅The trader and guards spend the night in the same tavern, the plaza's when they can, and leave in the morning - through the portal they came out of, for those who came through one
+- ✅The guards stay in the city and farm; the trader stays in the city. The guard of a trader who came through a portal stays with the trader, and doesn't help defend the city - when a raid comes, both leave through their portal at once
 - ✅The Jarl comes to find them and say hello, unless busy with a Dvergr envoy
 
 ### Dvergr Envoy (City Edition)

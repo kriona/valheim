@@ -105,7 +105,7 @@ namespace VikingVillages.Tests
 			HashSet<string> traveler = new HashSet<string> { "{from}", "{to}", "{fromfolk}", "{tofolk}", "{home}", "{traveler}", "{village}", "{player}", "{name}" };
 			HashSet<string> party = new HashSet<string> { "{trader}", "{guard}", "{partner}", "{home}", "{village}", "{player}", "{name}" };
 			HashSet<string[]> travelers = new HashSet<string[]> { DvergrTravelerSpeech.TradeLines, DvergrTravelerSpeech.IdleTalk, DvergrTravelerSpeech.CityIdleTalk, DvergrTravelerSpeech.Greets };
-			HashSet<string[]> parties = new HashSet<string[]> { DvergrMerchantSpeech.MerchantAnswers, DvergrMerchantSpeech.HaldorAnswers, DvergrMerchantSpeech.HildirAnswers, DvergrMerchantSpeech.MerchantDangerAnswers, DvergrMerchantSpeech.GuardAnswers, DvergrMerchantSpeech.LowFoodMerchantAnswers, DvergrMerchantSpeech.LowFoodGuardAnswers, DvergrMerchantSpeech.FoodGift, DvergrMerchantSpeech.FestivalGift, DvergrMerchantSpeech.FestivalStockedAnswers, DvergrMerchantSpeech.FestivalLowAnswers, DvergrMerchantSpeech.MerchantFarewells, DvergrMerchantSpeech.GuardFarewells, DvergrMerchantSpeech.MerchantMourning, DvergrMerchantSpeech.GuardMourning, DvergrMerchantSpeech.MerchantIdleTalk, DvergrMerchantSpeech.GuardIdleTalk, DvergrMerchantSpeech.MerchantGreets, DvergrMerchantSpeech.GuardGreets };
+			HashSet<string[]> parties = new HashSet<string[]> { DvergrMerchantSpeech.MerchantAnswers, DvergrMerchantSpeech.HaldorAnswers, DvergrMerchantSpeech.HildirAnswers, DvergrMerchantSpeech.MerchantDangerAnswers, DvergrMerchantSpeech.GuardAnswers, DvergrMerchantSpeech.LowFoodMerchantAnswers, DvergrMerchantSpeech.LowFoodGuardAnswers, DvergrMerchantSpeech.FoodGift, DvergrMerchantSpeech.FestivalGift, DvergrMerchantSpeech.FestivalStockedAnswers, DvergrMerchantSpeech.FestivalLowAnswers, DvergrMerchantSpeech.MerchantFarewells, DvergrMerchantSpeech.GuardFarewells, DvergrMerchantSpeech.MerchantMourning, DvergrMerchantSpeech.GuardMourning, DvergrMerchantSpeech.FellowGuardMourning, DvergrMerchantSpeech.MerchantIdleTalk, DvergrMerchantSpeech.GuardIdleTalk, DvergrMerchantSpeech.MerchantGreets, DvergrMerchantSpeech.GuardGreets };
 			HashSet<string[]> shielded = new HashSet<string[]> { ShieldSpeech.DvergrThanks, ShieldSpeech.Thanks };
 			foreach (KeyValuePair<string[], string[]> pair in AshlandsDvergrSpeech.Lines)
 			{
@@ -116,7 +116,7 @@ namespace VikingVillages.Tests
 				}
 				Assert.Subset(known, TokensOf(pair.Value));
 			}
-			HashSet<string[][]> parting = new HashSet<string[][]> { MerchantSpeech.JarlWelcomes, DvergrMerchantSpeech.MerchantTalks, DvergrMerchantSpeech.GuardTalks, DvergrMerchantSpeech.MerchantPartyTalks, DvergrMerchantSpeech.GuardPartyTalks, DvergrMerchantSpeech.VillagerMerchantTalks, DvergrMerchantSpeech.VillagerGuardTalks };
+			HashSet<string[][]> parting = new HashSet<string[][]> { MerchantSpeech.JarlWelcomes, DvergrMerchantSpeech.MerchantTalks, DvergrMerchantSpeech.GuardTalks, DvergrMerchantSpeech.MerchantPartyTalks, DvergrMerchantSpeech.GuardPartyTalks, DvergrMerchantSpeech.FellowGuardTalks, DvergrMerchantSpeech.VillagerMerchantTalks, DvergrMerchantSpeech.VillagerGuardTalks };
 			foreach (KeyValuePair<string[][], string[][]> pair in AshlandsDvergrSpeech.Talks)
 			{
 				HashSet<string> known = (parting.Contains(pair.Key) ? party : ((pair.Key == DvergrTravelerSpeech.JarlWelcomes) ? traveler : envoy));
@@ -170,7 +170,7 @@ namespace VikingVillages.Tests
 			{
 				Assert.All(talks, (string[] talk) => Assert.InRange(talk.Length, 2, 4));
 			}
-			foreach (string[][] talks in new[] { AshlandsDvergrSpeech.TraderPartyTalks, AshlandsDvergrSpeech.GuardPartyTalks })
+			foreach (string[][] talks in new[] { AshlandsDvergrSpeech.TraderPartyTalks, AshlandsDvergrSpeech.GuardPartyTalks, AshlandsDvergrSpeech.FellowGuardTalks })
 			{
 				Assert.All(talks, (string[] talk) => Assert.DoesNotContain("{name}", TokensOf(talk)));
 			}

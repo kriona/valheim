@@ -7,41 +7,37 @@ using UnityEngine;
 namespace VikingVillages
 {
 	/// <summary>
-	/// A wandering merchant's party - an NPC viking merchant and the PC viking who guards them and pulls their cart of
-	/// wares - that comes to a village in the morning, sets the cart down at its edge, trades from its middle and leaves
-	/// in the afternoon (see MerchantEvent, EVENTS.md and TRADER.md)
+	/// A wandering merchant's party - an NPC viking merchant and the PC vikings who guard them, one of whom pulls their
+	/// cart of wares - that comes to a village in the morning, sets the cart down at its edge, trades from its middle and
+	/// leaves in the afternoon (see MerchantEvent, MerchantParty, EVENTS.md and TRADER.md)
 	/// </summary>
 	/// <remarks>
-	/// Both are travelers (see Traveler), marked with the village they visit, so they're never the village's own - no bed,
+	/// They're all travelers (see Traveler), marked with the village they visit, so they're never the village's own - no bed,
 	/// watch, quests or chores, no forsaken powers, renaming or inventory - with a role on top that gives them their own
 	/// day. The merchant keeps its wares on its ZDO, apart from its inventory, so they weigh nothing and never drop
 	/// </remarks>
 	internal static class Merchant
 	{
 		/// <summary>
-		/// What a traveler is to its party - a plain traveler, the guard or the merchant
+		/// What a traveler is to its party - a plain traveler, a guard or the merchant
 		/// </summary>
 		internal const int TravelerRole = 0;
 		internal const int GuardRole = 1;
 		internal const int MerchantRole = 2;
 
 		/// <summary>
-		/// On a traveler, its role in a merchant's party, and the link to the other of the two (see ZdoLink)
+		/// On a traveler, its role in a merchant's party
 		/// </summary>
 		public static readonly int RoleKey = "kriona.VikingVillages.merchantRole".GetStableHashCode();
-		public static readonly ZdoLink PartnerLink = new ZdoLink("kriona.VikingVillages.merchantPartner");
 
 		/// <summary>
-		/// On the guard and the merchant, the link to the party's cart and where the guard set it down, and on the cart,
-		/// the links to the guard who pulls it and the merchant, who pulls it once the guard has died
+		/// On each of a party, the link to its cart and where the first guard set it down
 		/// </summary>
 		public static readonly ZdoLink CartLink = new ZdoLink("kriona.VikingVillages.merchantCart");
 		public static readonly int CartSpotKey = "kriona.VikingVillages.merchantCartSpot".GetStableHashCode();
-		public static readonly ZdoLink CartGuardLink = new ZdoLink("kriona.VikingVillages.merchantCartGuard");
-		public static readonly ZdoLink CartMerchantLink = new ZdoLink("kriona.VikingVillages.merchantCartMerchant");
 
 		/// <summary>
-		/// On the merchant at a city, its spot in the city's Merchant's shop, which its guard stands beside
+		/// On the merchant at a city, its spot in the city's Merchant's shop, which its first guard stands beside
 		/// </summary>
 		public static readonly int ShopSpotKey = "kriona.VikingVillages.merchantShopSpot".GetStableHashCode();
 
@@ -64,15 +60,15 @@ namespace VikingVillages
 		public static readonly int CityWaresKey = "kriona.VikingVillages.merchantCityWares".GetStableHashCode();
 
 		/// <summary>
-		/// On either, whether it has come to the village's middle and introduced itself, where the other died, or zero
-		/// while it lives, and whether it has mourned it
+		/// On each of a party, whether it has come to the village's middle and introduced itself, where another of them
+		/// died, or zero while they all live, and whether it has mourned them
 		/// </summary>
 		public static readonly int ArrivedKey = "kriona.VikingVillages.merchantArrived".GetStableHashCode();
 		public static readonly int PartnerDiedKey = "kriona.VikingVillages.merchantPartnerDied".GetStableHashCode();
 		public static readonly int MournedKey = "kriona.VikingVillages.merchantMourned".GetStableHashCode();
 
 		/// <summary>
-		/// On a farm's generator, the link to the last merchant to visit, it and its guard by name, the biome they came
+		/// On a farm's generator, the link to the last merchant to visit, it and its first guard by name, the biome they came
 		/// from, and until when in ZNet time ticks the village talks about them
 		/// </summary>
 		public static readonly ZdoLink VisitLink = new ZdoLink("kriona.VikingVillages.merchantVisit");
@@ -82,54 +78,72 @@ namespace VikingVillages
 		public static readonly int VisitUntilKey = "kriona.VikingVillages.merchantVisitUntil".GetStableHashCode();
 
 		/// <summary>
-		/// How likely a party from the Meadows to the Plains is to be two Dvergr, and how likely the merchant and the guard
+		/// How likely a party from the Meadows to the Plains is to be all Dvergr, and how likely the merchant and the guards
 		/// of a party from the Mistlands or the Ashlands each are to be one
 		/// </summary>
 		internal const float DvergrPartyChance = 0.2f;
 		internal const float DvergrEachChance = 0.5f;
 
 		/// <summary>
-		/// Which of a merchant's party are Dvergr rather than vikings - the merchant an NPC Dvergr, the guard a PC Dvergr
+		/// Which of a merchant's party are Dvergr rather than vikings - the merchant an NPC Dvergr, the guards PC Dvergr
 		/// </summary>
 		internal struct DvergrParty
 		{
+			/// <summary>
+			/// Whether the merchant is one, and whether each guard is, by its number
+			/// </summary>
 			public bool Merchant;
-			public bool Guard;
+			public bool[] Guards;
+
+			/// <summary>
+			/// Makes a party whose guards are either all Dvergr or all vikings
+			/// </summary>
+			/// <param name="merchant">Whether the merchant is a Dvergr</param>
+			/// <param name="guards">Whether the guards are</param>
+			public DvergrParty(bool merchant, bool guards)
+			{
+				Merchant = merchant;
+				Guards = new bool[MerchantParty.MostGuards];
+				for (int i = 0; i < Guards.Length; i++)
+				{
+					Guards[i] = guards;
+				}
+			}
 		}
 
 		/// <summary>
-		/// Works out which of a party from a biome are Dvergr - from the Meadows to the Plains both of them
-		/// DvergrPartyChance of the time and neither otherwise, from the Mistlands or the Ashlands each of them
-		/// DvergrEachChance of the time, and from the Deep North neither
+		/// Works out which of a party from a biome are Dvergr - from the Meadows to the Plains all of them
+		/// DvergrPartyChance of the time and none otherwise, from the Mistlands or the Ashlands each of them
+		/// DvergrEachChance of the time, and from the Deep North none
 		/// </summary>
 		/// <param name="origin">The biome the party comes from, by its index in VikingGear's tables</param>
 		/// <param name="partyRoll">A random number from 0 to 1, for a party from the Meadows to the Plains</param>
 		/// <param name="merchantRoll">A random number from 0 to 1, for the merchant of a party from the Mistlands or the
 		/// Ashlands</param>
-		/// <param name="guardRoll">A random number from 0 to 1, for its guard</param>
+		/// <param name="guardRolls">Random numbers from 0 to 1, for each of its guards, MerchantParty.MostGuards at
+		/// most</param>
 		/// <returns>Which are Dvergr</returns>
-		internal static DvergrParty PickDvergr(int origin, float partyRoll, float merchantRoll, float guardRoll)
+		internal static DvergrParty PickDvergr(int origin, float partyRoll, float merchantRoll, params float[] guardRolls)
 		{
-			DvergrParty party = new DvergrParty();
 			if (Traveler.DvergrHome(origin))
 			{
-				party.Merchant = (merchantRoll < DvergrEachChance);
-				party.Guard = (guardRoll < DvergrEachChance);
+				DvergrParty party = new DvergrParty(merchantRoll < DvergrEachChance, false);
+				for (int i = 0; i < guardRolls.Length; i++)
+				{
+					party.Guards[i] = (guardRolls[i] < DvergrEachChance);
+				}
+				return(party);
 			}
-			else if (origin >= 0 && origin <= VikingGear.IndexOf(Heightmap.Biome.Plains))
-			{
-				party.Merchant = (partyRoll < DvergrPartyChance);
-				party.Guard = party.Merchant;
-			}
-			return(party);
+			bool all = (origin >= 0 && origin <= VikingGear.IndexOf(Heightmap.Biome.Plains) && partyRoll < DvergrPartyChance);
+			return(new DvergrParty(all, all));
 		}
 
 		/// <summary>
-		/// How likely a merchant is to be from the village's own biome, one harder or two harder - none harder than the
-		/// Deep North, where the two harder ones are counted as the hardest there is
+		/// How likely a merchant is to be from the village's own biome or one easier, and from two easier otherwise - with
+		/// none easier than the Meadows, which count for any past them
 		/// </summary>
 		internal const float SameBiomeChance = 0.5f;
-		internal const float OneHarderChance = 0.25f;
+		internal const float OneEasierChance = 0.25f;
 
 		/// <summary>
 		/// The time of day the party sets off again, and how many game hours it stays at least, for one sent late in the
@@ -144,7 +158,7 @@ namespace VikingVillages
 		internal const float TalkDays = 2f;
 
 		/// <summary>
-		/// How far from players a cart left without its guard and merchant has to be before it's taken away, in meters,
+		/// How far from players a cart left without its party has to be before it's taken away, in meters,
 		/// and how often carts are checked, in seconds
 		/// </summary>
 		internal const float CartGoneReach = 40f;
@@ -207,41 +221,16 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Picks the biome a merchant and its guard come from for a village - the village's own half the time, one harder a
-		/// quarter and two harder a quarter, never past the hardest. With one of them barred, the others keep their odds
-		/// against each other
+		/// Picks the biome a merchant and its guards come from for a village - the village's own half the time, one easier a
+		/// quarter and two easier a quarter, never past the Meadows, and never a harder one
 		/// </summary>
 		/// <param name="village">The village's biome</param>
-		/// <param name="hardest">The hardest biome's index</param>
 		/// <param name="roll">A random number from 0 to 1</param>
-		/// <param name="barred">A biome none can come from, or -1 for none</param>
-		/// <returns>The biome - the village's own when there's no other to pick than the one barred</returns>
-		internal static int PickBiome(int village, int hardest, float roll, int barred = -1)
+		/// <returns>The biome</returns>
+		internal static int PickBiome(int village, float roll)
 		{
-			float[] chances = { SameBiomeChance, OneHarderChance, 1f - SameBiomeChance - OneHarderChance };
-			int[] biomes = new int[chances.Length];
-			float total = 0f;
-			for (int i = 0; i < chances.Length; i++)
-			{
-				biomes[i] = Mathf.Clamp(village + i, 0, Mathf.Max(0, hardest));
-				total += ((biomes[i] != barred) ? chances[i] : 0f);
-			}
-			float left = roll * total;
-			int picked = biomes[0];
-			for (int i = 0; i < chances.Length; i++)
-			{
-				if (biomes[i] == barred)
-				{
-					continue;
-				}
-				picked = biomes[i];
-				if (left < chances[i])
-				{
-					break;
-				}
-				left -= chances[i];
-			}
-			return(picked);
+			int easier = ((roll < SameBiomeChance) ? 0 : ((roll < SameBiomeChance + OneEasierChance) ? 1 : 2));
+			return(Mathf.Max(0, village - easier));
 		}
 
 		/// <summary>
@@ -251,41 +240,37 @@ namespace VikingVillages
 		internal const float CityPortalChance = 0.5f;
 
 		/// <summary>
-		/// Picks the biome a merchant and its guard come to a city from - CityPortalChance of the time one of the easier
-		/// biomes the city's portal hub has a joined portal to, each as likely, coming through it, and otherwise one picked
-		/// as for a village of the city's biome (see PickBiome), coming by the road
+		/// Picks the biome a merchant and its guards come to a city from - CityPortalChance of the time one of the easier
+		/// biomes the city's portal hub has a joined portal to, each as likely, coming through it, and otherwise the city's
+		/// own, coming by the road. Never a harder one
 		/// </summary>
 		/// <param name="city">The city's biome</param>
-		/// <param name="hardest">The hardest biome's index</param>
 		/// <param name="portals">The biomes the hub's joined portals lead to</param>
 		/// <param name="portalRoll">A random number from 0 to 1, for whether it comes through a portal</param>
-		/// <param name="roll">A random number from 0 to 1, for the biome</param>
-		/// <param name="barred">A biome none can come from, like an envoy's in the city that day, or -1 for none</param>
+		/// <param name="roll">A random number from 0 to 1, for which portal's biome</param>
 		/// <returns>The biome</returns>
-		internal static int PickCityBiome(int city, int hardest, List<int> portals, float portalRoll, float roll, int barred = -1)
+		internal static int PickCityBiome(int city, List<int> portals, float portalRoll, float roll)
 		{
-			List<int> easier = portals.FindAll((int biome) => biome < city && biome != barred);
+			List<int> easier = portals.FindAll((int biome) => biome < city);
 			if (easier.Count > 0 && portalRoll < CityPortalChance)
 			{
 				easier.Sort();
 				return(Traveler.PickOf(easier, roll));
 			}
-			return(PickBiome(city, hardest, roll, barred));
+			return(city);
 		}
 
 		/// <summary>
 		/// Checks whether a merchant can still come to a city from a biome picked for it - by the road from the city's
-		/// biome or a harder one, and from an easier one only while the city's portal hub has a joined portal to it - and
-		/// never from a barred one
+		/// own, and from an easier one only while the city's portal hub has a joined portal to it
 		/// </summary>
 		/// <param name="city">The city's biome</param>
 		/// <param name="origin">The biome picked</param>
 		/// <param name="portals">The biomes the hub's joined portals lead to</param>
-		/// <param name="barred">A biome none can come from, like an envoy's in the city that day, or -1 for none</param>
 		/// <returns>True when it can</returns>
-		internal static bool CityOriginOpen(int city, int origin, List<int> portals, int barred = -1)
+		internal static bool CityOriginOpen(int city, int origin, List<int> portals)
 		{
-			return(origin != barred && (origin >= city || portals.Contains(origin)));
+			return(origin == city || (origin < city && portals.Contains(origin)));
 		}
 
 		/// <summary>
@@ -361,7 +346,7 @@ namespace VikingVillages
 		internal static readonly float[] AwayTurns = { 0f, 45f, -45f, 90f, -90f };
 
 		/// <summary>
-		/// Heads a trader or its guard on out once past the village's edge, away from its middle, for the caller to be gone
+		/// Heads a trader or one of its guards on out once past the village's edge, away from its middle, for the caller to be gone
 		/// once no player is near - the way out turned aside when the ground straight out can't be walked, and away from
 		/// the nearest player when none can (see BaseAI.MoveAwayAndDespawn)
 		/// </summary>
@@ -450,26 +435,39 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Finds a viking's partner in its party, when it's loaded
+		/// Finds a viking's partner in its party, when it's loaded (see PartnerNumber)
 		/// </summary>
 		/// <param name="zdo">The viking's ZDO</param>
 		/// <returns>The partner, or null</returns>
 		public static Character PartnerOf(ZDO zdo)
 		{
-			ZDO partner = PartnerZdoOf(zdo);
-			GameObject found = ((partner != null && ZNetScene.instance != null) ? ZNetScene.instance.FindInstance(partner.m_uid) : null);
-			return((found != null) ? found.GetComponent<Character>() : null);
+			return(MerchantParty.Member(zdo, PartnerNumber(zdo)));
 		}
 
 		/// <summary>
-		/// Finds the ZDO of a viking's partner in its party - the one it last found by its ID, loaded or not, or else
-		/// one loaded here
+		/// Finds the ZDO of a viking's partner in its party, loaded or not (see PartnerNumber and MerchantParty.MemberZdo)
 		/// </summary>
 		/// <param name="zdo">The viking's ZDO</param>
 		/// <returns>The partner's ZDO, or null</returns>
 		public static ZDO PartnerZdoOf(ZDO zdo)
 		{
-			return(PartnerLink.Find(zdo, ZdoLink.LoadedCharacters()));
+			return(MerchantParty.MemberZdo(zdo, PartnerNumber(zdo)));
+		}
+
+		/// <summary>
+		/// Gets the number of the one of its party a viking keeps to and speaks of - for a guard the merchant, and for the
+		/// merchant the first of its guards who's alive
+		/// </summary>
+		/// <param name="zdo">The viking's ZDO</param>
+		/// <returns>The number, or -1 when it knows them to have died</returns>
+		private static int PartnerNumber(ZDO zdo)
+		{
+			if (IsMerchant(zdo))
+			{
+				int puller = MerchantParty.PullerNumber(zdo);
+				return((puller == MerchantParty.MerchantNumber) ? -1 : puller);
+			}
+			return(MerchantParty.KnowsDead(zdo, MerchantParty.MerchantNumber) ? -1 : MerchantParty.MerchantNumber);
 		}
 
 		/// <summary>
@@ -533,8 +531,7 @@ namespace VikingVillages
 			{
 				return(false);
 			}
-			ZDO zdo = cart.m_nview.GetZDO();
-			return(CartGuardLink.IsSet(zdo) || CartMerchantLink.IsSet(zdo));
+			return(MerchantParty.HasParty(cart.m_nview.GetZDO()));
 		}
 
 		/// <summary>
@@ -566,10 +563,10 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Takes away the merchants' carts this client owns that have lost both their guard and their merchant, once no
-		/// player is within CartGoneReach - one is lost when it isn't the one last found by its ID, isn't loaded here and
-		/// isn't within CartGoneReach of the cart, loaded or not. A cart whose guard and merchant both died is no longer a
-		/// merchant's (see LeaveCart), so it stays. Call it from the plugin's Update
+		/// Takes away the merchants' carts this client owns that have lost all of their party, once no player is within
+		/// CartGoneReach - one is lost when it isn't the one last found by its ID, isn't loaded here and isn't within
+		/// CartGoneReach of the cart, loaded or not. A cart whose party all died is no longer a merchant's (see LeaveCart),
+		/// so it stays. Call it from the plugin's Update
 		/// </summary>
 		public static void Update()
 		{
@@ -584,8 +581,7 @@ namespace VikingVillages
 				{
 					continue;
 				}
-				ZDO cartZdo = cart.m_nview.GetZDO();
-				if (PullerOf(cartZdo, CartGuardLink, cart.transform.position) != null || PullerOf(cartZdo, CartMerchantLink, cart.transform.position) != null)
+				if (MerchantParty.AnyLeft(cart.m_nview.GetZDO(), cart.transform.position, CartGoneReach))
 				{
 					continue;
 				}
@@ -595,20 +591,7 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Finds one of the party a cart links to - the one last found by its ID, or else one within CartGoneReach of the
-		/// cart, loaded or not
-		/// </summary>
-		/// <param name="cartZdo">The cart's ZDO</param>
-		/// <param name="link">The link to the guard or the merchant</param>
-		/// <param name="at">Where the cart is</param>
-		/// <returns>The viking's ZDO, or null when it's lost</returns>
-		private static ZDO PullerOf(ZDO cartZdo, ZdoLink link, Vector3 at)
-		{
-			return(link.Find(cartZdo, ZdoLink.LoadedCharacters()) ?? link.FindNear(cartZdo, at, CartGoneReach));
-		}
-
-		/// <summary>
-		/// Leaves the party's cart where it stands once both of the party have died - an empty cart of the vikings', no
+		/// Leaves the party's cart where it stands once all of the party have died - an empty cart of the vikings', no
 		/// longer a merchant's, so it opens and is never taken away (see Update). It's done on this client when the cart
 		/// is loaded here, taking it over
 		/// </summary>
@@ -624,10 +607,8 @@ namespace VikingVillages
 			{
 				cart.m_nview.ClaimOwnership();
 			}
-			ZDO cartZdo = cart.m_nview.GetZDO();
-			CartGuardLink.Clear(cartZdo);
-			CartMerchantLink.Clear(cartZdo);
-			Plugin.Log.LogInfo("A trader's cart was left at " + Coords.Of(cart.transform.position) + " with both of the party dead");
+			MerchantParty.UnlinkCart(cart.m_nview.GetZDO());
+			Plugin.Log.LogInfo("A trader's cart was left at " + Coords.Of(cart.transform.position) + " with all of the party dead");
 		}
 
 		/// <summary>
@@ -692,9 +673,9 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Tells the other of a party that one of them died, on the client that owns it, so it mourns and leaves (see
-		/// VillageLife.ChooseMerchantJob) - or leaves the cart behind when the other died already (see LeaveCart) - and
-		/// has the village stop talking about a merchant that died
+		/// Tells the others of a party that one of them died, on the clients that own them, so they mourn and leave (see
+		/// VillageLife.ChooseMerchantJob) - or leaves the cart behind when the others all died already (see LeaveCart) -
+		/// and has the village stop talking about a merchant that died
 		/// </summary>
 		/// <param name="character">The viking that died</param>
 		public static void OnDeath(Character character)
@@ -704,18 +685,13 @@ namespace VikingVillages
 				return;
 			}
 			ZDO zdo = character.m_nview.GetZDO();
-			if (zdo.GetVec3(PartnerDiedKey, Vector3.zero) != Vector3.zero)
+			if (MerchantParty.IsLast(zdo))
 			{
 				LeaveCart(zdo);
 			}
-			ZDO partner = PartnerZdoOf(zdo);
-			if (partner != null)
+			foreach (Character other in MerchantParty.Others(zdo))
 			{
-				Character loaded = PartnerOf(zdo);
-				if (loaded != null && loaded.m_nview != null && loaded.m_nview.IsValid())
-				{
-					loaded.m_nview.InvokeRPC(PartnerDiedRpc, character.transform.position, VikingNames.Get(zdo));
-				}
+				other.m_nview.InvokeRPC(PartnerDiedRpc, character.transform.position, VikingNames.Get(zdo), MerchantParty.NumberOf(zdo));
 			}
 			Plugin.Log.LogInfo("A " + ((zdo.GetInt(RoleKey, 0) == MerchantRole) ? "trader" : "trader's guard") + " died at " + Coords.Of(character.transform.position));
 			if (!IsMerchant(zdo))
@@ -730,7 +706,7 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// The RPC a party's viking is told by that its partner died, with where and its name
+		/// The RPC a party's viking is told by that another of them died, with where, its name and its number
 		/// </summary>
 		public const string PartnerDiedRpc = "vv_MerchantPartnerDied";
 	}

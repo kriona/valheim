@@ -370,20 +370,46 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Gives a traveler a name of its own - one picked at random for whether it's a man or a woman that no viking of
-		/// the village it visits goes by, with no byname, noted as given by no player
+		/// the village it visits goes by, nor any other visiting it, with no byname, noted as given by no player
 		/// </summary>
 		/// <param name="viking">The traveler's ZDO, owned by this client</param>
 		/// <param name="data">Its looks, for whether it's a woman</param>
 		/// <param name="host">The farm of the village it visits</param>
 		public static void GiveTravelerName(ZDO viking, VikingData data, UnityEngine.Vector3 host)
 		{
-			string picked = PickFirstName(data, NamesAt(viking, host), host);
+			HashSet<string> taken = NamesAt(viking, host);
+			AddVisitorNames(taken, viking, host);
+			string picked = PickFirstName(data, taken, host);
 			if (picked.Length == 0)
 			{
 				return;
 			}
 			viking.Set(NameKey, picked);
 			viking.Set(AuthorKey, "");
+		}
+
+		/// <summary>
+		/// Adds the names of the travelers visiting a village that are loaded here, in lowercase, so a merchant and its
+		/// guards all go by different ones
+		/// </summary>
+		/// <param name="taken">The names to add to</param>
+		/// <param name="viking">The ZDO of the viking to leave out</param>
+		/// <param name="host">The farm of the village they visit</param>
+		private static void AddVisitorNames(HashSet<string> taken, ZDO viking, UnityEngine.Vector3 host)
+		{
+			foreach (Character character in Character.GetAllCharacters())
+			{
+				ZDO other = ((character != null && character.m_nview != null && character.m_nview.IsValid()) ? character.m_nview.GetZDO() : null);
+				if (other == null || other == viking || !VikingCore.IsPlayerLikePrefab(other.GetPrefab()) || Utils.DistanceXZ(other.GetVec3(Traveler.HostKey, UnityEngine.Vector3.zero), host) > FarmMatch)
+				{
+					continue;
+				}
+				string name = Plain(other.GetString(NameKey)).Trim();
+				if (name.Length > 0)
+				{
+					taken.Add(name.ToLowerInvariant());
+				}
+			}
 		}
 
 		/// <summary>

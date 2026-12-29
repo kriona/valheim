@@ -135,7 +135,7 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Finds the others of a guest's party loaded here - a trader's guard or a guard's trader, or the rest of an envoy
+		/// Finds the others of a guest's party loaded here - the rest of a trader and their guards, or of an envoy
 		/// </summary>
 		/// <param name="guest">The guest</param>
 		/// <returns>The others, alive</returns>
@@ -149,12 +149,7 @@ namespace VikingVillages
 			}
 			if (Merchant.InParty(zdo))
 			{
-				Character partner = Merchant.PartnerOf(zdo);
-				if (partner != null && !partner.IsDead() && partner.m_nview != null && partner.m_nview.IsValid())
-				{
-					others.Add(partner);
-				}
-				return(others);
+				return(MerchantParty.Others(zdo));
 			}
 			EnvoyLife life = EnvoyLife.Of(guest);
 			if (life == null)

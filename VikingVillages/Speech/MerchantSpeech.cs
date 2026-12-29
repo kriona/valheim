@@ -12,8 +12,8 @@ namespace VikingVillages
 	/// </summary>
 	/// <remarks>
 	/// Every line here is listed in the mod's DIALOG.md, which changes along with them. "{trader}" is the merchant's
-	/// name, "{guard}" its guard's, "{partner}" the other of the two, "{home}" the biome they come from, "{village}" the
-	/// village they visit and "{player}" the player spoken to - a line with one of them that has nothing to fill it in
+	/// name, "{guard}" its guard's, "{partner}" the one of the party mourned, "{home}" the biome they come from,
+	/// "{village}" the village they visit and "{player}" the player spoken to - a line with one of them that has nothing to fill it in
 	/// is left out. "{name}" in a talk is the viking spoken to (see VikingSpeech.Address)
 	/// </remarks>
 	internal static class MerchantSpeech
@@ -149,6 +149,17 @@ namespace VikingVillages
 			new[] { "My arms still ache from that cart, {name}.", "You'll have the whole road back to stretch them." },
 			new[] { "Where to after {village}, {name}?", "Wherever the coin is.", "So, somewhere far." },
 			new[] { "Glad we made it here before dark, {name}.", "So am I. I don't like that road at night." }
+		};
+
+		/// <summary>
+		/// The talks two of a merchant's guards have with each other, a line each in turn
+		/// </summary>
+		internal static readonly string[][] FellowGuardTalks =
+		{
+			new[] { "You watch the left, {name}. I'll watch the right.", "And behind us?", "That's what the shield's for." },
+			new[] { "Quiet day so far, {name}.", "Quiet pays the same." },
+			new[] { "How many guards does one trader need, {name}?", "One more than there are trolls." },
+			new[] { "Would {trader} notice if we sat down a while, {name}?", "{trader} notices everything.", "Then I'll stand." }
 		};
 
 		/// <summary>
@@ -471,7 +482,7 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// What the merchant says mourning its guard, and the guard mourning its merchant
+		/// What the merchant says mourning a guard, and a guard mourning its merchant or another guard
 		/// </summary>
 		internal static readonly string[] MerchantMourning =
 		{
@@ -482,6 +493,11 @@ namespace VikingVillages
 		{
 			"I was meant to keep you safe, {partner}.",
 			"Farewell, {partner}. Your last trade is done."
+		};
+		internal static readonly string[] FellowGuardMourning =
+		{
+			"You stood your ground to the end, {partner}.",
+			"Save me a seat in Valhalla, {partner}."
 		};
 
 		/// <summary>

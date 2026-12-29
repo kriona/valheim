@@ -28,17 +28,17 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
-		/// Checks that a party from the Meadows to the Plains is both Dvergr or neither, by one roll at DvergrPartyChance
+		/// Checks that a party from the Meadows to the Plains is all Dvergr or none, by one roll at DvergrPartyChance
 		/// </summary>
 		[Fact]
-		public void AnEasyBiomesPartyIsBothDvergrOrNeither()
+		public void AnEasyBiomesPartyIsAllDvergrOrNone()
 		{
 			foreach (Heightmap.Biome biome in new[] { Heightmap.Biome.Meadows, Heightmap.Biome.BlackForest, Heightmap.Biome.Swamp, Heightmap.Biome.Mountain, Heightmap.Biome.Plains })
 			{
 				Merchant.DvergrParty dvergr = Merchant.PickDvergr(Index(biome), Merchant.DvergrPartyChance - 0.01f, 0.9f, 0.9f);
-				Assert.True(dvergr.Merchant && dvergr.Guard, biome + " should be both Dvergr");
+				Assert.True(dvergr.Merchant && System.Array.TrueForAll(dvergr.Guards, (bool guard) => guard), biome + " should be all Dvergr");
 				Merchant.DvergrParty vikings = Merchant.PickDvergr(Index(biome), Merchant.DvergrPartyChance + 0.01f, 0f, 0f);
-				Assert.False(vikings.Merchant || vikings.Guard, biome + " should be neither");
+				Assert.False(vikings.Merchant || System.Array.Exists(vikings.Guards, (bool guard) => guard), biome + " should be none");
 			}
 		}
 
@@ -50,12 +50,14 @@ namespace VikingVillages.Tests
 		{
 			foreach (Heightmap.Biome biome in new[] { Heightmap.Biome.Mistlands, Heightmap.Biome.AshLands })
 			{
-				Merchant.DvergrParty trader = Merchant.PickDvergr(Index(biome), 0.99f, Merchant.DvergrEachChance - 0.01f, Merchant.DvergrEachChance + 0.01f);
+				float dvergr = Merchant.DvergrEachChance - 0.01f;
+				float viking = Merchant.DvergrEachChance + 0.01f;
+				Merchant.DvergrParty trader = Merchant.PickDvergr(Index(biome), 0.99f, dvergr, viking, viking, viking, viking);
 				Assert.True(trader.Merchant);
-				Assert.False(trader.Guard);
-				Merchant.DvergrParty guard = Merchant.PickDvergr(Index(biome), 0f, Merchant.DvergrEachChance + 0.01f, Merchant.DvergrEachChance - 0.01f);
-				Assert.False(guard.Merchant);
-				Assert.True(guard.Guard);
+				Assert.Equal(new[] { false, false, false, false }, trader.Guards);
+				Merchant.DvergrParty guards = Merchant.PickDvergr(Index(biome), 0f, viking, dvergr, viking, dvergr, viking);
+				Assert.False(guards.Merchant);
+				Assert.Equal(new[] { true, false, true, false }, guards.Guards);
 			}
 		}
 
@@ -68,7 +70,7 @@ namespace VikingVillages.Tests
 			foreach (int origin in new[] { Index(Heightmap.Biome.DeepNorth), -1 })
 			{
 				Merchant.DvergrParty party = Merchant.PickDvergr(origin, 0f, 0f, 0f);
-				Assert.False(party.Merchant || party.Guard);
+				Assert.False(party.Merchant || System.Array.Exists(party.Guards, (bool guard) => guard));
 			}
 		}
 
@@ -100,7 +102,7 @@ namespace VikingVillages.Tests
 		private static List<string> EveryLine()
 		{
 			List<string> lines = new List<string>();
-			foreach (string[] set in new[] { DvergrMerchantSpeech.MerchantAnswers, DvergrMerchantSpeech.HaldorAnswers, DvergrMerchantSpeech.HildirAnswers, DvergrMerchantSpeech.MerchantDangerAnswers, DvergrMerchantSpeech.GuardAnswers, DvergrMerchantSpeech.LowFoodMerchantAnswers, DvergrMerchantSpeech.LowFoodGuardAnswers, DvergrMerchantSpeech.FoodGift, DvergrMerchantSpeech.FestivalGift, DvergrMerchantSpeech.FestivalStockedAnswers, DvergrMerchantSpeech.FestivalLowAnswers, DvergrMerchantSpeech.MerchantFarewells, DvergrMerchantSpeech.GuardFarewells, DvergrMerchantSpeech.MerchantMourning, DvergrMerchantSpeech.GuardMourning, DvergrMerchantSpeech.MerchantIdleTalk, DvergrMerchantSpeech.GuardIdleTalk, DvergrMerchantSpeech.MerchantGreets, DvergrMerchantSpeech.GuardGreets })
+			foreach (string[] set in new[] { DvergrMerchantSpeech.MerchantAnswers, DvergrMerchantSpeech.HaldorAnswers, DvergrMerchantSpeech.HildirAnswers, DvergrMerchantSpeech.MerchantDangerAnswers, DvergrMerchantSpeech.GuardAnswers, DvergrMerchantSpeech.LowFoodMerchantAnswers, DvergrMerchantSpeech.LowFoodGuardAnswers, DvergrMerchantSpeech.FoodGift, DvergrMerchantSpeech.FestivalGift, DvergrMerchantSpeech.FestivalStockedAnswers, DvergrMerchantSpeech.FestivalLowAnswers, DvergrMerchantSpeech.MerchantFarewells, DvergrMerchantSpeech.GuardFarewells, DvergrMerchantSpeech.MerchantMourning, DvergrMerchantSpeech.GuardMourning, DvergrMerchantSpeech.FellowGuardMourning, DvergrMerchantSpeech.MerchantIdleTalk, DvergrMerchantSpeech.GuardIdleTalk, DvergrMerchantSpeech.MerchantGreets, DvergrMerchantSpeech.GuardGreets })
 			{
 				lines.AddRange(set);
 			}
@@ -118,7 +120,7 @@ namespace VikingVillages.Tests
 		private static List<string[]> EveryTalk()
 		{
 			List<string[]> talks = new List<string[]>();
-			foreach (string[][] group in new[] { DvergrMerchantSpeech.MerchantTalks, DvergrMerchantSpeech.GuardTalks, DvergrMerchantSpeech.MerchantPartyTalks, DvergrMerchantSpeech.GuardPartyTalks, DvergrMerchantSpeech.VillagerMerchantTalks, DvergrMerchantSpeech.VillagerGuardTalks })
+			foreach (string[][] group in new[] { DvergrMerchantSpeech.MerchantTalks, DvergrMerchantSpeech.GuardTalks, DvergrMerchantSpeech.MerchantPartyTalks, DvergrMerchantSpeech.GuardPartyTalks, DvergrMerchantSpeech.FellowGuardTalks, DvergrMerchantSpeech.VillagerMerchantTalks, DvergrMerchantSpeech.VillagerGuardTalks })
 			{
 				talks.AddRange(group);
 			}
@@ -182,7 +184,7 @@ namespace VikingVillages.Tests
 			{
 				Assert.InRange(talk.Length, 2, 3);
 			}
-			foreach (string[][] group in new[] { DvergrMerchantSpeech.MerchantPartyTalks, DvergrMerchantSpeech.GuardPartyTalks })
+			foreach (string[][] group in new[] { DvergrMerchantSpeech.MerchantPartyTalks, DvergrMerchantSpeech.GuardPartyTalks, DvergrMerchantSpeech.FellowGuardTalks })
 			{
 				foreach (string[] talk in group)
 				{

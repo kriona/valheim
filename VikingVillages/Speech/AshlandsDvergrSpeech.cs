@@ -620,6 +620,16 @@ namespace VikingVillages
 		};
 
 		/// <summary>
+		/// The talks two of a trader's guards have with each other when both are Dvergr, a line each in turn
+		/// </summary>
+		internal static readonly string[][] FellowGuardTalks =
+		{
+			new[] { "Race you to that roof.", "Up or down?", "Up. Down's the easy part." },
+			new[] { "Has anything tried to bite you yet?", "Not once. Slow day." },
+			new[] { "Bet you I spot the first troll.", "I'll take that. What's the stake?", "Loser wrestles it." }
+		};
+
+		/// <summary>
 		/// The talks one of the village's vikings starts with the trader and with the guard, a line each in turn, the viking
 		/// first
 		/// </summary>
@@ -659,7 +669,7 @@ namespace VikingVillages
 		};
 
 		/// <summary>
-		/// What the trader and the guard say mourning the other of the party
+		/// What the trader says mourning a guard, and a guard mourning the trader or another guard
 		/// </summary>
 		internal static readonly string[] TraderMourning =
 		{
@@ -670,6 +680,11 @@ namespace VikingVillages
 		{
 			"One more unknown land, {partner}. You always did go first.",
 			"I should've been quicker, {partner}. Rest where it's cool."
+		};
+		internal static readonly string[] FellowGuardMourning =
+		{
+			"Nobody ran at trouble faster than you, {partner}.",
+			"We had one more mountain to climb, {partner}. I'll climb it for you."
 		};
 
 		/// <summary>
@@ -764,6 +779,7 @@ namespace VikingVillages
 			{ DvergrMerchantSpeech.GuardFarewells, GuardFarewells },
 			{ DvergrMerchantSpeech.MerchantMourning, TraderMourning },
 			{ DvergrMerchantSpeech.GuardMourning, GuardMourning },
+			{ DvergrMerchantSpeech.FellowGuardMourning, FellowGuardMourning },
 			{ DvergrMerchantSpeech.MerchantIdleTalk, TraderIdleTalk },
 			{ DvergrMerchantSpeech.GuardIdleTalk, GuardIdleTalk },
 			{ DvergrMerchantSpeech.MerchantGreets, TraderGreets },
@@ -792,6 +808,7 @@ namespace VikingVillages
 			{ DvergrMerchantSpeech.GuardTalks, GuardTalks },
 			{ DvergrMerchantSpeech.MerchantPartyTalks, TraderPartyTalks },
 			{ DvergrMerchantSpeech.GuardPartyTalks, GuardPartyTalks },
+			{ DvergrMerchantSpeech.FellowGuardTalks, FellowGuardTalks },
 			{ DvergrMerchantSpeech.VillagerMerchantTalks, VillagerTraderTalks },
 			{ DvergrMerchantSpeech.VillagerGuardTalks, VillagerGuardTalks }
 		};

@@ -15,90 +15,83 @@ namespace VikingVillages.Tests
 		private const long Day = 1800;
 
 		/// <summary>
-		/// Checks that half the rolls give the village's own biome, a quarter one harder and a quarter two harder
+		/// Checks that half the rolls give the village's own biome, a quarter one easier and a quarter two easier
 		/// </summary>
 		[Fact]
 		public void HalfAreOfTheVillagesOwnBiome()
 		{
-			Assert.Equal(TraderStock.Swamp, Merchant.PickBiome(TraderStock.Swamp, TraderStock.DeepNorth, 0.1f));
-			Assert.Equal(TraderStock.Swamp, Merchant.PickBiome(TraderStock.Swamp, TraderStock.DeepNorth, 0.49f));
-			Assert.Equal(TraderStock.Mountains, Merchant.PickBiome(TraderStock.Swamp, TraderStock.DeepNorth, 0.5f));
-			Assert.Equal(TraderStock.Mountains, Merchant.PickBiome(TraderStock.Swamp, TraderStock.DeepNorth, 0.74f));
-			Assert.Equal(TraderStock.Plains, Merchant.PickBiome(TraderStock.Swamp, TraderStock.DeepNorth, 0.75f));
-			Assert.Equal(TraderStock.Plains, Merchant.PickBiome(TraderStock.Swamp, TraderStock.DeepNorth, 1f));
+			Assert.Equal(TraderStock.Swamp, Merchant.PickBiome(TraderStock.Swamp, 0.1f));
+			Assert.Equal(TraderStock.Swamp, Merchant.PickBiome(TraderStock.Swamp, 0.49f));
+			Assert.Equal(TraderStock.BlackForest, Merchant.PickBiome(TraderStock.Swamp, 0.5f));
+			Assert.Equal(TraderStock.BlackForest, Merchant.PickBiome(TraderStock.Swamp, 0.74f));
+			Assert.Equal(TraderStock.Meadows, Merchant.PickBiome(TraderStock.Swamp, 0.75f));
+			Assert.Equal(TraderStock.Meadows, Merchant.PickBiome(TraderStock.Swamp, 1f));
 		}
 
 		/// <summary>
-		/// Checks that no merchant comes from past the hardest biome - an Ashlands village gets Ashlands or Deep North
-		/// merchants, half and half, and a Deep North village only its own
+		/// Checks that a Black Forest village gets Black Forest or Meadows merchants, half and half, and a Meadows village
+		/// only its own
 		/// </summary>
 		[Fact]
-		public void NoneComesFromPastTheDeepNorth()
+		public void NoneComesFromPastTheMeadows()
 		{
-			Assert.Equal(TraderStock.Ashlands, Merchant.PickBiome(TraderStock.Ashlands, TraderStock.DeepNorth, 0.2f));
-			Assert.Equal(TraderStock.DeepNorth, Merchant.PickBiome(TraderStock.Ashlands, TraderStock.DeepNorth, 0.6f));
-			Assert.Equal(TraderStock.DeepNorth, Merchant.PickBiome(TraderStock.Ashlands, TraderStock.DeepNorth, 0.9f));
-			Assert.Equal(TraderStock.DeepNorth, Merchant.PickBiome(TraderStock.DeepNorth, TraderStock.DeepNorth, 0.9f));
+			Assert.Equal(TraderStock.BlackForest, Merchant.PickBiome(TraderStock.BlackForest, 0.2f));
+			Assert.Equal(TraderStock.Meadows, Merchant.PickBiome(TraderStock.BlackForest, 0.6f));
+			Assert.Equal(TraderStock.Meadows, Merchant.PickBiome(TraderStock.BlackForest, 0.9f));
+			Assert.Equal(TraderStock.Meadows, Merchant.PickBiome(TraderStock.Meadows, 0.9f));
+		}
+
+		/// <summary>
+		/// Checks that no merchant comes to a village or a city from a harder biome, whatever portals the city has joined
+		/// </summary>
+		[Fact]
+		public void NoneComesFromAHarderBiome()
+		{
+			List<int> every = new List<int>();
+			for (int biome = TraderStock.Meadows; biome <= TraderStock.DeepNorth; biome++)
+			{
+				every.Add(biome);
+			}
+			foreach (int home in every)
+			{
+				for (float roll = 0f; roll <= 1f; roll += 0.05f)
+				{
+					Assert.InRange(Merchant.PickBiome(home, roll), TraderStock.Meadows, home);
+					Assert.InRange(Merchant.PickCityBiome(home, every, 0f, roll), TraderStock.Meadows, home);
+					Assert.Equal(home, Merchant.PickCityBiome(home, every, 1f, roll));
+				}
+			}
 		}
 
 		/// <summary>
 		/// Checks that half the merchants coming to a city come through its hub from an easier biome it has a joined
-		/// portal to, each as likely, and the rest come by the road as to a village of the city's biome - all of them by
-		/// the road when no easier biome's portal is joined
+		/// portal to, each as likely, and the rest come by the road from the city's own biome - all of them by the road
+		/// when no easier biome's portal is joined
 		/// </summary>
 		[Fact]
 		public void HalfComeToACityThroughItsPortals()
 		{
 			List<int> portals = new List<int> { TraderStock.Mountains, TraderStock.Meadows, TraderStock.Mistlands };
-			Assert.Equal(TraderStock.Meadows, Merchant.PickCityBiome(TraderStock.Plains, TraderStock.DeepNorth, portals, 0.1f, 0.2f));
-			Assert.Equal(TraderStock.Mountains, Merchant.PickCityBiome(TraderStock.Plains, TraderStock.DeepNorth, portals, 0.49f, 0.8f));
-			Assert.Equal(TraderStock.Plains, Merchant.PickCityBiome(TraderStock.Plains, TraderStock.DeepNorth, portals, 0.5f, 0.2f));
-			Assert.Equal(TraderStock.Mistlands, Merchant.PickCityBiome(TraderStock.Plains, TraderStock.DeepNorth, portals, 0.9f, 0.6f));
-			Assert.Equal(TraderStock.Plains, Merchant.PickCityBiome(TraderStock.Plains, TraderStock.DeepNorth, new List<int> { TraderStock.Mistlands }, 0.1f, 0.2f));
+			Assert.Equal(TraderStock.Meadows, Merchant.PickCityBiome(TraderStock.Plains, portals, 0.1f, 0.2f));
+			Assert.Equal(TraderStock.Mountains, Merchant.PickCityBiome(TraderStock.Plains, portals, 0.49f, 0.8f));
+			Assert.Equal(TraderStock.Plains, Merchant.PickCityBiome(TraderStock.Plains, portals, 0.5f, 0.2f));
+			Assert.Equal(TraderStock.Plains, Merchant.PickCityBiome(TraderStock.Plains, portals, 0.9f, 0.9f));
+			Assert.Equal(TraderStock.Plains, Merchant.PickCityBiome(TraderStock.Plains, new List<int> { TraderStock.Mistlands }, 0.1f, 0.2f));
 		}
 
 		/// <summary>
-		/// Checks that a merchant picked to come to a city by the road can always still come from there, and one picked to
-		/// come through a portal only while the hub has that portal joined
+		/// Checks that a merchant picked to come to a city by the road can always still come from there, one picked to come
+		/// through a portal only while the hub has that portal joined, and one from a harder biome never
 		/// </summary>
 		[Fact]
 		public void ACityOriginStaysOpenWhileItsWayInDoes()
 		{
 			List<int> portals = new List<int> { TraderStock.Mountains, TraderStock.Mistlands };
 			Assert.True(Merchant.CityOriginOpen(TraderStock.Plains, TraderStock.Plains, portals));
-			Assert.True(Merchant.CityOriginOpen(TraderStock.Plains, TraderStock.Ashlands, new List<int>()));
 			Assert.True(Merchant.CityOriginOpen(TraderStock.Plains, TraderStock.Mountains, portals));
 			Assert.False(Merchant.CityOriginOpen(TraderStock.Plains, TraderStock.Swamp, portals));
 			Assert.False(Merchant.CityOriginOpen(TraderStock.Plains, TraderStock.Mountains, new List<int>()));
-		}
-
-		/// <summary>
-		/// Checks that no merchant comes from the biome of a city's envoy, the others keeping their odds against each other -
-		/// at a Plains city with one from the Mistlands and a Mistlands city with one from the Ashlands
-		/// </summary>
-		[Fact]
-		public void NoneComesFromTheEnvoysBiome()
-		{
-			List<int> none = new List<int>();
-			Assert.Equal(TraderStock.Plains, Merchant.PickCityBiome(TraderStock.Plains, TraderStock.DeepNorth, none, 0f, 0.66f, TraderStock.Mistlands));
-			Assert.Equal(TraderStock.Ashlands, Merchant.PickCityBiome(TraderStock.Plains, TraderStock.DeepNorth, none, 0f, 0.67f, TraderStock.Mistlands));
-			Assert.Equal(TraderStock.Mistlands, Merchant.PickCityBiome(TraderStock.Mistlands, TraderStock.DeepNorth, none, 0f, 0.66f, TraderStock.Ashlands));
-			Assert.Equal(TraderStock.DeepNorth, Merchant.PickCityBiome(TraderStock.Mistlands, TraderStock.DeepNorth, none, 0f, 1f, TraderStock.Ashlands));
-			Assert.Equal(TraderStock.DeepNorth, Merchant.PickBiome(TraderStock.Ashlands, TraderStock.DeepNorth, 0f, TraderStock.Ashlands));
-			List<int> portals = new List<int> { TraderStock.Mountains, TraderStock.Mistlands };
-			Assert.Equal(TraderStock.Mountains, Merchant.PickCityBiome(TraderStock.Ashlands, TraderStock.DeepNorth, portals, 0f, 0.9f, TraderStock.Mistlands));
-		}
-
-		/// <summary>
-		/// Checks that a merchant picked to come from the biome of an envoy that comes after can't come from there any more,
-		/// by the road or a portal
-		/// </summary>
-		[Fact]
-		public void AnEnvoyClosesItsBiome()
-		{
-			Assert.False(Merchant.CityOriginOpen(TraderStock.Plains, TraderStock.Mistlands, new List<int>(), TraderStock.Mistlands));
-			Assert.True(Merchant.CityOriginOpen(TraderStock.Plains, TraderStock.Ashlands, new List<int>(), TraderStock.Mistlands));
-			Assert.False(Merchant.CityOriginOpen(TraderStock.Ashlands, TraderStock.Mistlands, new List<int> { TraderStock.Mistlands }, TraderStock.Mistlands));
+			Assert.False(Merchant.CityOriginOpen(TraderStock.Plains, TraderStock.Mistlands, portals));
 		}
 
 		/// <summary>
