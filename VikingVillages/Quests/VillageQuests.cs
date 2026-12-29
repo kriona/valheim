@@ -3713,7 +3713,8 @@ namespace VikingVillages
 		/// BoatRules.QuestSea) - the village's own boats, no player's, that are loaded with nobody on board, the smallest
 		/// that holds its vikings (see BoatRules.QuestBoats) and only those that hold up in the sea it crosses, each taken
 		/// over for the quest (see VikingBoat.Enlist), and new boats of the best kind the village's biome has, or a drakkar
-		/// on a sea that boils, for the rest, which its first viking builds at the shore (see BoatRules.QuestCrews)
+		/// on a sea that boils, for the rest, which its first viking builds at the shore (see BoatRules.QuestCrews). Where
+		/// each of the village's own goes back to is noted (see BoatHomes)
 		/// </summary>
 		/// <param name="village">The village, run by this client</param>
 		/// <param name="record">The quest, its vikings picked, given its sea and boats</param>
@@ -3745,7 +3746,9 @@ namespace VikingVillages
 			Vector3 land = sea.Points[sea.Count - 1];
 			for (int i = 0; i < ownCrews.Count; i++)
 			{
-				record.Boats.Add(new QuestBoat { Prefab = Utils.GetPrefabName(own[i].gameObject), Owned = true, Crew = ownCrews[i] });
+				own[i].m_nview.ClaimOwnership();
+				BoatHome home = BoatHomes.Leave(village, own[i], record.Id);
+				record.Boats.Add(new QuestBoat { Prefab = home.Prefab, Owned = true, Home = home.Spot, HomeFacing = home.Facing, Crew = ownCrews[i] });
 				TravelRoad route = new TravelRoad();
 				route.Add(own[i].transform.position, TravelLeg.Foot);
 				for (int p = 1; p < sea.Count; p++)
@@ -3759,7 +3762,9 @@ namespace VikingVillages
 			}
 			foreach (List<string> crew in builtCrews)
 			{
-				record.Boats.Add(new QuestBoat { Prefab = built, Owned = false, Crew = crew });
+				// It takes the place of one lost on an earlier quest, when there is one
+				BoatHome lost = BoatHomes.Replace(village, built, record.Id);
+				record.Boats.Add(new QuestBoat { Prefab = built, Owned = false, Home = ((lost != null) ? lost.Spot : Vector3.zero), HomeFacing = ((lost != null) ? lost.Facing : Vector3.zero), Crew = crew });
 			}
 			Plugin.Log.LogInfo("Quest: " + record.Kind + " from the village at " + Coords.Of(village.Farm) + " sails from " + Coords.Of(sea.Points[0]) + " in " + ownCrews.Count + " of the village's boats and " + builtCrews.Count + " new " + TravelTime.BoatName(biome) + ((builtCrews.Count == 1) ? "" : "s"));
 			return(true);
@@ -3767,8 +3772,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Finds a village's own boats a quest can sail in - ships of the vikings' kinds no player built, within
-		/// OwnBoatReach of its edge, loaded with nobody on board and not out with other vikings, and on a sea that boils
-		/// only those that hold up in it
+		/// OwnBoatReach of its edge, loaded with nobody on board and not out with other vikings or fetching someone out of
+		/// the water, and on a sea that boils only those that hold up in it
 		/// </summary>
 		/// <param name="village">The village</param>
 		/// <param name="burning">Whether the sea the quest crosses boils</param>
@@ -3791,7 +3796,7 @@ namespace VikingVillages
 				}
 				ZNetView instance = ZNetScene.instance.FindInstance(zdo);
 				Ship ship = ((instance != null) ? instance.GetComponent<Ship>() : null);
-				if (ship == null || ship.m_players.Count > 0 || VikingBoat.Of(ship) != null)
+				if (ship == null || ship.m_players.Count > 0 || VikingBoat.Of(ship) != null || HarborBoat.Working(ship))
 				{
 					continue;
 				}
@@ -3848,8 +3853,9 @@ namespace VikingVillages
 		/// <summary>
 		/// Brings a quest that sailed from its village home by boat while a player is near enough to see - each of its
 		/// boats with any of its crew still living back out at sea (see SailInStart), with them on board. One left for the
-		/// village (see KeepsBoat) sails in to an empty berth at its dock (see DockWay), and any other to the shore it set
-		/// sail from, where it's left or broken up. A boat whose crew all died is lost with them
+		/// village (see KeepsBoat) sails in to its home or an empty berth at its dock (see DockWay), and any other to the
+		/// shore it set sail from, where it's left, to be put back at its home later (see BoatHomes.Update), or broken up. A
+		/// boat whose crew all died is lost with them
 		/// </summary>
 		/// <param name="village">The village, whose generator this client owns</param>
 		/// <param name="vikings">Its PC vikings' ZDOs, added to</param>
@@ -3889,7 +3895,8 @@ namespace VikingVillages
 				QuestBoat plan = record.Boats[i];
 				List<string> crew = plan.Crew.FindAll((string member) => alive.ContainsKey(member));
 				GameObject prefab = ZNetScene.instance.GetPrefab(plan.Prefab);
-				if (crew.Count == 0 || prefab == null)
+				// One that got stuck by the village never left, so its crew comes home the way they went, on foot
+				if (crew.Count == 0 || prefab == null || (plan.Home != Vector3.zero && BoatHomes.Standing(village, plan.Home)))
 				{
 					continue;
 				}
@@ -3904,7 +3911,7 @@ namespace VikingVillages
 				bool kept = KeepsBoat(village, plan, keptKinds);
 				Vector3 land = shore;
 				Vector3 berth = Vector3.zero;
-				bool docks = (kept && DockWay(village, plan.Prefab, ref route, ref land, out berth));
+				bool docks = (kept && DockWay(village, plan, ref route, ref land, out berth));
 				VikingBoat boat = VikingBoat.Build(prefab, spot, facing, group, i, crew, route, land, 0, 0);
 				if (boat == null)
 				{
@@ -3913,6 +3920,7 @@ namespace VikingVillages
 				placed++;
 				boat.MarkQuest(record.Id, true, plan.Owned, village.Farm);
 				boat.SetKept(kept);
+				boat.SetHome(plan.Home, plan.HomeFacing);
 				if (docks)
 				{
 					boat.SetBerth(berth);
@@ -3930,24 +3938,36 @@ namespace VikingVillages
 				}
 				boat.StartHomeward();
 			}
+			if (placed == 0)
+			{
+				return(false);
+			}
+			BoatHomes.SailIn(village, record.Id);
 			Plugin.Log.LogInfo("Quest: " + record.Kind + " sails home to the village at " + Coords.Of(village.Farm) + " in " + placed + " boats, from " + Coords.Of(start) + ", " + reach.ToString("F0") + "m out along its sea");
 			TestLog.Count("Quests", record.Kind + " sailed home");
-			return(placed > 0);
+			return(true);
 		}
 
 		/// <summary>
-		/// Finds the way for a boat sailing home to an empty berth at its village's dock (see VillageDocks.FreeBerth and
-		/// VillageDocks.WayIn), when a game runs both the berth and where it turns to back in to it
+		/// Finds the way for a boat sailing home to its village's dock - to its home when that's an empty berth there, or
+		/// else any empty berth (see VillageDocks.FreeBerth and VillageDocks.WayIn) - when a game runs both the berth and
+		/// where it turns to back in to it
 		/// </summary>
 		/// <param name="village">The village</param>
-		/// <param name="prefab">The boat's prefab</param>
+		/// <param name="plan">The boat</param>
 		/// <param name="route">Its road home to the shore, changed to end where it turns when it has a berth</param>
 		/// <param name="land">Where it lands, changed to the spot ashore beside the dock when it has a berth</param>
 		/// <param name="berth">Set to where its middle goes in the berth</param>
 		/// <returns>False when it has no berth it can get to</returns>
-		private static bool DockWay(Village village, string prefab, ref TravelRoad route, ref Vector3 land, out Vector3 berth)
+		private static bool DockWay(Village village, QuestBoat plan, ref TravelRoad route, ref Vector3 land, out Vector3 berth)
 		{
-			if (!VillageDocks.FreeBerth(village, prefab, out berth, out Vector3 _) || !VillageDocks.WayIn(village, prefab, route, berth, out TravelRoad road, out Vector3 ashore))
+			berth = plan.Home;
+			bool home = (berth != Vector3.zero && VillageDocks.AtDock(village, berth) && !VillageDocks.Taken(berth));
+			if (!home && !VillageDocks.FreeBerth(village, plan.Prefab, out berth, out Vector3 _))
+			{
+				return(false);
+			}
+			if (!VillageDocks.WayIn(village, plan.Prefab, route, berth, out TravelRoad road, out Vector3 ashore))
 			{
 				return(false);
 			}
@@ -4062,16 +4082,19 @@ namespace VikingVillages
 			HashSet<string> keptKinds = new HashSet<string>();
 			foreach (QuestBoat plan in record.Boats)
 			{
-				if (plan.Crew.Exists((string member) => alive.ContainsKey(member)) && KeepsBoat(village, plan, keptKinds))
+				// One that got stuck by the village never left
+				bool stayed = (plan.Home != Vector3.zero && BoatHomes.Standing(village, plan.Home));
+				if (!stayed && plan.Crew.Exists((string member) => alive.ContainsKey(member)) && KeepsBoat(village, plan, keptKinds))
 				{
-					VillageShoreBoat.MoorAnother(village, plan.Prefab);
+					VillageShoreBoat.MoorAnother(village, plan.Prefab, plan.Home, plan.HomeFacing);
 				}
 			}
 		}
 
 		/// <summary>
 		/// Checks whether a quest's boat is left for its village once its vikings are home - the village's own always, and
-		/// a new one when the village has no boat of its kind yet, nor another of the quest's boats of that kind kept
+		/// a new one when it takes a lost one's place, or the village has no boat of its kind yet, out on another quest or
+		/// lost ones included, nor another of the quest's boats of that kind kept
 		/// </summary>
 		/// <param name="village">The village</param>
 		/// <param name="plan">The boat</param>
@@ -4079,7 +4102,7 @@ namespace VikingVillages
 		/// <returns>True when it's left</returns>
 		private static bool KeepsBoat(Village village, QuestBoat plan, HashSet<string> keptKinds)
 		{
-			bool kept = (plan.Owned || (!keptKinds.Contains(plan.Prefab) && !VikingBoat.HasSuchBoat(village, plan.Prefab.GetStableHashCode(), null)));
+			bool kept = (plan.Owned || plan.Home != Vector3.zero || (!keptKinds.Contains(plan.Prefab) && !BoatHomes.Has(village, plan.Prefab) && !VikingBoat.HasSuchBoat(village, plan.Prefab.GetStableHashCode(), null)));
 			if (kept)
 			{
 				keptKinds.Add(plan.Prefab);

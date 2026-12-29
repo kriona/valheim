@@ -83,12 +83,15 @@ namespace VikingVillages
 
 	/// <summary>
 	/// A boat a quest sails in from its village and back (see VillageQuests.PlanBoats) - its prefab, whether it's one of
-	/// the village's own, no player's, rather than one its vikings build, and its crew's GUIDs (see VikingIdentity)
+	/// the village's own, no player's, rather than one its vikings build, its home by the village and which way it faces
+	/// there, zero for a new boat that has none (see BoatHomes), and its crew's GUIDs (see VikingIdentity)
 	/// </summary>
 	internal class QuestBoat
 	{
 		public string Prefab = "";
 		public bool Owned;
+		public Vector3 Home;
+		public Vector3 HomeFacing;
 		public List<string> Crew = new List<string>();
 
 		/// <summary>
@@ -99,6 +102,8 @@ namespace VikingVillages
 		{
 			pkg.Write(Prefab);
 			pkg.Write(Owned);
+			pkg.Write(Home);
+			pkg.Write(HomeFacing);
 			pkg.Write(Crew.Count);
 			foreach (string member in Crew)
 			{
@@ -116,6 +121,8 @@ namespace VikingVillages
 			QuestBoat boat = new QuestBoat();
 			boat.Prefab = pkg.ReadString();
 			boat.Owned = pkg.ReadBool();
+			boat.Home = pkg.ReadVector3();
+			boat.HomeFacing = pkg.ReadVector3();
 			int count = pkg.ReadInt();
 			for (int i = 0; i < count; i++)
 			{
@@ -439,7 +446,7 @@ namespace VikingVillages
 		/// <summary>
 		/// The version of how a record is written, which a reader skips a record written another way by
 		/// </summary>
-		private const int FormatVersion = 16;
+		private const int FormatVersion = 17;
 
 		/// <summary>
 		/// Gets the tool a viking on the quest takes from a chest

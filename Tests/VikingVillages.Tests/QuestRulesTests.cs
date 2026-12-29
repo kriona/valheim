@@ -997,7 +997,7 @@ namespace VikingVillages.Tests
 			record.Sea.Add(new Vector3(0f, 30f, 0f), TravelLeg.Foot);
 			record.Sea.Add(new Vector3(100f, 30f, 0f), TravelLeg.Sea);
 			record.Sea.Add(new Vector3(300f, 30f, 0f), TravelLeg.Foot);
-			record.Boats.Add(new QuestBoat { Prefab = "Karve", Owned = true, Crew = new List<string> { "a", "b" } });
+			record.Boats.Add(new QuestBoat { Prefab = "Karve", Owned = true, Home = new Vector3(5f, 30f, 7f), HomeFacing = Vector3.right, Crew = new List<string> { "a", "b" } });
 			record.Boats.Add(new QuestBoat { Prefab = "Raft", Owned = false, Crew = new List<string> { "c" } });
 			QuestRecord read = QuestRecord.Decode(record.Encode());
 			Assert.True(read.BySea);
@@ -1007,6 +1007,9 @@ namespace VikingVillages.Tests
 			Assert.Equal("Karve", read.Boats[0].Prefab);
 			Assert.True(read.Boats[0].Owned);
 			Assert.Equal(new List<string> { "a", "b" }, read.Boats[0].Crew);
+			Assert.Equal(new Vector3(5f, 30f, 7f), read.Boats[0].Home);
+			Assert.Equal(Vector3.right, read.Boats[0].HomeFacing);
+			Assert.Equal(Vector3.zero, read.Boats[1].Home);
 			Assert.False(read.Boats[1].Owned);
 			Assert.Equal(1, read.BoatOf("c"));
 			Assert.Equal(-1, read.BoatOf("z"));

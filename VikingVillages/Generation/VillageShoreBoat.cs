@@ -12,9 +12,9 @@ namespace VikingVillages
 	/// one the first time its boat is looked for (see CityDock), it lies at the dock, which is built along with it
 	/// </summary>
 	/// <remarks>
-	/// It's no player's and not one of the village's pieces, so the vikings don't build it back, and it drops what it's
-	/// built from when it breaks - a third of it, as the game drops from any piece no player built (see
-	/// Piece.DropResources). A player takes its helm only with no viking near, which makes it theirs (see
+	/// It's no player's and not one of the village's pieces, so the vikings build it back only when it's lost on a quest
+	/// (see BoatHomes), and it drops what it's built from when it breaks - a third of it, as the game drops from any
+	/// piece no player built (see Piece.DropResources). A player takes its helm only with no viking near, which makes it theirs (see
 	/// VikingVehicles). The ground is read from the loaded terrain where it's loaded, so the
 	/// ground a village raised out of the water counts, and from the world's plan past that. Its spot can be past the
 	/// village's edge, so once the zone the spot is in has loaded, the spot is looked for again with that zone's terrain,
@@ -139,19 +139,26 @@ namespace VikingVillages
 		/// <summary>
 		/// Moors a boat by a village the way its own boat is moored - at its dock while it has an empty berth there (see
 		/// VillageDocks.FreeBerth), or else where VillageBoatSite finds room - a quest's boat its vikings came home in
-		/// while no player was near to see them sail in (see VillageQuests.SailHome)
+		/// while no player was near to see them sail in (see VillageQuests.SailHome). One with a home goes back there, or
+		/// when another ship lies in it, somewhere else until it's free (see BoatHomes.Update)
 		/// </summary>
 		/// <param name="village">The village</param>
 		/// <param name="prefab">The boat's prefab</param>
-		public static void MoorAnother(Village village, string prefab)
+		/// <param name="home">Its home, or zero when it has none yet</param>
+		/// <param name="homeFacing">Which way it faces there</param>
+		public static void MoorAnother(Village village, string prefab, Vector3 home, Vector3 homeFacing)
 		{
 			if (ZNetScene.instance == null || ZoneSystem.instance == null || WorldGenerator.instance == null)
 			{
 				return;
 			}
+			if (home != Vector3.zero && !VillageDocks.Taken(home) && Build(village, prefab, home, homeFacing, true) != null)
+			{
+				return;
+			}
 			if (VillageDocks.FreeBerth(village, prefab, out Vector3 berth, out Vector3 outward))
 			{
-				Build(village, prefab, berth, outward, true);
+				SetHome(Build(village, prefab, berth, outward, true), home, homeFacing);
 				return;
 			}
 			if (!Find(village, prefab, out Vector3 spot, out Vector3 facing))
@@ -159,7 +166,40 @@ namespace VikingVillages
 				Plugin.Log.LogInfo("The village at " + Coords.Of(village.Farm) + " has no water by it with room to moor a " + prefab);
 				return;
 			}
-			Build(village, prefab, spot, facing, false);
+			SetHome(Build(village, prefab, spot, facing, false), home, homeFacing);
+		}
+
+		/// <summary>
+		/// Builds back a village's boat that was lost on a quest
+		/// </summary>
+		/// <param name="village">The village</param>
+		/// <param name="home">The boat's home</param>
+		/// <param name="spot">Where it's built, on the water - its home, or the nearest water a viking can build it in</param>
+		/// <returns>False when something stands in its way there</returns>
+		internal static bool BuildBack(Village village, BoatHome home, Vector3 spot)
+		{
+			if (ZNetScene.instance == null)
+			{
+				return(false);
+			}
+			GameObject boat = Build(village, home.Prefab, spot, home.Facing, true);
+			SetHome(boat, home.Spot, home.Facing);
+			return(boat != null);
+		}
+
+		/// <summary>
+		/// Notes on a boat just put on the water where its home is (see BoatHomes)
+		/// </summary>
+		/// <param name="boat">The boat, or null</param>
+		/// <param name="home">Its home, or zero to leave it as it is</param>
+		/// <param name="facing">Which way it faces there</param>
+		private static void SetHome(GameObject boat, Vector3 home, Vector3 facing)
+		{
+			ZNetView view = ((boat != null && home != Vector3.zero) ? boat.GetComponent<ZNetView>() : null);
+			if (view != null && view.IsValid())
+			{
+				BoatHomes.SetHome(view.GetZDO(), home, facing);
+			}
 		}
 
 		/// <summary>
@@ -292,19 +332,21 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Puts a village's boat on the water, unless something stands in its way there, like a player's ship - at a dock,
-		/// only another ship where its own hull would lie, since the dock stands beside it
+		/// only another ship where its own hull would lie, since the dock stands beside it. The spot is its home from then on
+		/// (see BoatHomes)
 		/// </summary>
 		/// <param name="village">The village</param>
 		/// <param name="prefabName">The boat's prefab</param>
 		/// <param name="spot">Where it goes, on the water</param>
 		/// <param name="facing">Which way it faces</param>
 		/// <param name="atDock">True when it lies at the village's dock</param>
-		private static void Build(Village village, string prefabName, Vector3 spot, Vector3 facing, bool atDock)
+		/// <returns>The boat, or null when it wasn't put there</returns>
+		private static GameObject Build(Village village, string prefabName, Vector3 spot, Vector3 facing, bool atDock)
 		{
 			GameObject prefab = ZNetScene.instance.GetPrefab(prefabName);
 			if (prefab == null || prefab.GetComponent<Ship>() == null)
 			{
-				return;
+				return(null);
 			}
 			facing.y = 0f;
 			Quaternion rotation = ((facing.sqrMagnitude > 0.01f) ? Quaternion.LookRotation(facing) : Quaternion.identity);
@@ -324,7 +366,7 @@ namespace VikingVillages
 			if (Physics.CheckBox(center, halfSize, rotation, (atDock ? shipMask : clearMask), QueryTriggerInteraction.Ignore))
 			{
 				Plugin.Log.LogInfo("Something stands where the boat of the village at " + Coords.Of(village.Farm) + " would go, at " + Coords.Of(spot));
-				return;
+				return(null);
 			}
 			GameObject instance = Object.Instantiate(prefab, spot, rotation);
 			WearNTear wear = instance.GetComponent<WearNTear>();
@@ -332,7 +374,9 @@ namespace VikingVillages
 			{
 				wear.OnPlaced();
 			}
+			SetHome(instance, spot, facing);
 			Plugin.Log.LogInfo("Moored a " + prefabName + " at " + Coords.Of(spot) + " by the village at " + Coords.Of(village.Farm));
+			return(instance);
 		}
 	}
 }

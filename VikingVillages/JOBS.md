@@ -93,6 +93,7 @@ Everything the Vikings do, most important first. What's higher up stops what's l
 | [Rebuild the fire](#rebuild-the-fire) | Day 17 | Build back the village's fire | First |
 | [Take down a sitting log](#take-down-a-sitting-log) | Day 18 | Take down the logs by an old fire for their core wood | First |
 | [Look after the cart](#look-after-the-cart) | Day 19 | Unload, fetch back or build the village's cart, and empty and take down old ones | First |
+| [Build back a lost boat](#build-back-a-lost-boat) | Day 19, after the cart | Build back a boat of the village's that was lost on a quest | First - in a city, only its Maintenance Worker |
 | [Build more chests](#build-more-chests) | Day 20 | Build a chest when the chests run low on room | First |
 | [Rebuild the village](#rebuild-the-village) | Day 21 - a pen's fence ahead of putting away loot | Build back destroyed pieces | First |
 | [Stack the fire](#stack-the-fire) | Day 22 | Put wood on the fire | First |
@@ -923,6 +924,14 @@ Every village from the Black Forest on keeps a cart, which you can open but not 
 They go out to an old cart only while another Viking is home, in a village of more than 2, with no enemy within 50 meters of it but harmless prey or a lone greyling, and never to one in a ward. A city's Farm Guards go no farther than its farms.
 
 Building, fetching, taking one down and emptying one outside the village end at dusk, and a fight unhooks the cart where it stands. A Viking who came home from a quest pulling the cart brings it into the village before anything else, even at night, as part of [putting away what a quest brought home](#put-away-what-a-quest-brought-home).
+
+### Build Back a Lost Boat
+
+A boat of the village's that was lost on a quest is built back where it was moored (see [Boats](LOGIC.md#boats) in LOGIC.md) - from nothing, like all their boats, with one swing of a hammer from the dock beside it, or from the shore. One Viking at a time, each looking every 10 seconds.
+
+Where they can't get within 8 meters of its home, they build it from the water's edge instead, in the nearest water deep enough, and it's moved to its home once no player is near.
+
+They go only while another Viking is home, in a village of more than 2, with no enemy near the spot, and never to one in a ward or with a ship lying in it. One who can't get there, or finds no water deep enough, tries again after 5 minutes. It ends at dusk.
 
 ### Build More Chests
 

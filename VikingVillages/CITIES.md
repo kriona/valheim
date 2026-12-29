@@ -494,7 +494,7 @@ NPC. Stays in the city and farm, can be married, sleeps in a tavern or their spo
 
 NPC. Goes wherever their work takes them, can be married, sleeps in a tavern or their spouse's house.
 
-- Jobs: See to a Fire That's Out, Rebuild the Fire, Stack the Fire, Repair the Village, Clear Snow, Rebuild the Village, Bring In the Flour, Fetch From the Farm, Deliver Food, Plant Trees, Sort the Chests
+- Jobs: See to a Fire That's Out, Rebuild the Fire, Stack the Fire, Repair the Village, Clear Snow, Rebuild the Village, [Build Back a Lost Boat](JOBS.md#build-back-a-lost-boat), Bring In the Flour, Fetch From the Farm, Deliver Food, Plant Trees, Sort the Chests
 - Outside the walls, they keep away from enemies rather than repair or build back a piece with one near it (see [Repair the Village](JOBS.md#repair-the-village) in JOBS.md)
 - ✅**Clear Snow** ([Clear Snow](JOBS.md#clear-snow) in JOBS.md) - only for a city in the Deep North, where none are built yet
 - ✅**Bring In the Flour** ([Bring In the Flour](JOBS.md#bring-in-the-flour) in JOBS.md) - once the fires, lights and repairs are seen to, makes a round of the windmills of the farm with the most flour, taking barley along for them, and carries the flour to the Bakery's flour chest, so the Baker's flour doesn't wait on the Baker

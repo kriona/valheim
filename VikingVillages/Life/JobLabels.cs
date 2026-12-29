@@ -17,6 +17,7 @@ namespace VikingVillages
 			{ "AddedJob", "work" },
 			{ "AmmoJob", "fill quiver" },
 			{ "ArrowJob", "make arrows" },
+			{ "BoatRebuildJob", "build boat" },
 			{ "CartBuildJob", "build cart" },
 			{ "CartFetchJob", "fetch cart" },
 			{ "CartTakeDownJob", "take down cart" },

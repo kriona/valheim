@@ -415,6 +415,7 @@ namespace VikingVillages
 					if (VillageRecords.IsNoted(village))
 					{
 						Timed("mooring a boat", village, () => VillageShoreBoat.TryPlace(village));
+						Timed("looking after its boats", village, () => BoatHomes.Update(village));
 					}
 					break;
 				case 8:

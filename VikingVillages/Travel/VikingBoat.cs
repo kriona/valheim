@@ -668,6 +668,19 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Notes on a boat just built where its home by its village is (see BoatHomes)
+		/// </summary>
+		/// <param name="home">Its home, or zero when it has none</param>
+		/// <param name="facing">Which way it faces there</param>
+		public void SetHome(Vector3 home, Vector3 facing)
+		{
+			if (Valid() && home != Vector3.zero)
+			{
+				BoatHomes.SetHome(nview.GetZDO(), home, facing);
+			}
+		}
+
+		/// <summary>
 		/// Sets a boat just built with its crew already on board under way - a quest's vikings coming home, or a Sailing
 		/// ship - holding still a moment for them to load onto it
 		/// </summary>

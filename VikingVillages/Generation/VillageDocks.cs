@@ -826,6 +826,17 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Checks whether a boat's middle at a spot lies at a village's dock
+		/// </summary>
+		/// <param name="village">The village</param>
+		/// <param name="boat">The spot</param>
+		/// <returns>False when it doesn't, or the village has no dock</returns>
+		internal static bool AtDock(Village village, Vector3 boat)
+		{
+			return(Read(village.Zdo, out Plan plan) && JumpSpot(plan, boat, out Vector3 _));
+		}
+
+		/// <summary>
 		/// Finds an empty berth at a village's dock for a boat coming home - its own side first, then its other side
 		/// when a boat like its own has room there - that no other boat is sailing in to (see Taken)
 		/// </summary>
@@ -870,7 +881,7 @@ namespace VikingVillages
 		/// </summary>
 		/// <param name="berth">Where a boat's middle goes in it</param>
 		/// <returns>True when it is</returns>
-		private static bool Taken(Vector3 berth)
+		internal static bool Taken(Vector3 berth)
 		{
 			return(ShipNear(berth, null) || VikingBoat.All.Exists((VikingBoat boat) => boat != null && boat.Berth(out Vector3 theirs) && Utils.DistanceXZ(theirs, berth) <= BerthReach));
 		}

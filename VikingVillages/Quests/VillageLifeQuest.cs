@@ -2375,6 +2375,7 @@ namespace VikingVillages
 					if (boat != null)
 					{
 						boat.MarkQuest(record.Id, false, false, life.village.Farm);
+						boat.SetHome(plan.Home, plan.HomeFacing);
 						placed++;
 					}
 				}

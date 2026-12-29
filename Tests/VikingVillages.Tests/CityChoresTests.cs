@@ -22,6 +22,8 @@ namespace VikingVillages.Tests
 		[InlineData("Farmer", "Farm", true)]
 		[InlineData("FarmGuard", "Farm", true)]
 		[InlineData("FarmGuard", "Cart", true)]
+		[InlineData("MaintenanceWorker", "Boats", true)]
+		[InlineData("FarmGuard", "Boats", false)]
 		[InlineData("Hunter", "Hunt", true)]
 		[InlineData("Adventurer", "Hunt", false)]
 		[InlineData("Forager", "Forage", true)]
