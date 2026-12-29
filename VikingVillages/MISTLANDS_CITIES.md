@@ -347,13 +347,17 @@ Decided: Vikings and Dvergr can't walk or fall off the decks and bridges into th
 - **Where the Shop goes** (decided, not built): closest to the Dock of all the buildings, for traders who come by boat
 - **Way out:** decided and built in `HarborLanes`. Every moored boat keeps a lane to open water, and no other building, bridge or boat can block it. The code that places the buildings should use `HarborPlot.Beside`, which turns a building when a boat would be shut in, and move the building when no turn works (`HarborLanes.For(plots).ShutIn()` says so)
   - **Still to do:** `HarborLanes.For` takes all the water on the Gate's sea side as deep, and counts 30 meters past the last building as open water. A real harbor also has to check its lanes against the seabed and shore, and that they reach the sea
-- **How many:** 8 karves and 2 longships are a good start. About 8 parties could be out at once: 2 of Hunters, 2 or 3 of Adventurers, and 1 or 2 each of Foragers and Merchants. The longships are to spare
+- **How many:** 8 karves and 2 longships are a good start. About 8 parties could be out at once: 2 of Hunters, 2 or 3 of Adventurers, and 1 or 2 each of Foragers and Merchants. Hunters and Foragers walk in the Mistlands, so some karves are to spare too, along with the longships
 - **Karves suit nearly every trip.** The mod seats 10 Vikings on a karve and 25 on a longship, and quests take 5 at most. A karve sails at 6 meters a second and a longship at 7.5
 - **Which boat they take** is built: the smallest moored boat that holds the whole party, which leaves the longships for big ones. With none moored, they still build the biome's best. A quest is timed by the boat it sails in, so a party in a karve goes at a karve's speed
-- **Ways out** (decided): a quest leaves through the gate, by valkyrie or in any of the city's boats
+- **Ways out** (decided, not built): quests leave by boat or valkyrie. Only a quest to the Mistlands can leave through the gate
+  - **Boat or valkyrie** (decided): whichever is sooner, trips for supplies included
+  - **Hunting and foraging in the Mistlands** (decided): always on foot, through the gate
+  - **Other quests to the Mistlands** (decided): on foot when that's sooner than flying or sailing
+  - **With no way by sea** (decided): a quest to another biome that can't fly goes to a place its boat can reach. With none, it isn't picked
+  - **Still to do:** the server plans the soonest road of any kind, so it has to plan one from the Dock that starts by sea
 - **Coming home** (decided): every boat goes back to its home. Built in `BoatHomes` for villages and cities. Still to do for a harbor: note each berth as its boat's home, and sail in and out between the decks along `HarborLanes`' lanes
 - **Lost boats** (decided): one lost on a quest is built back, by the Maintenance Worker in a city, and with no boat to take, the party builds one. Both are built
-- Trips for supplies go by valkyrie, by sea or on foot, whichever is soonest
 
 ### Visitors by Ship
 
@@ -431,7 +435,7 @@ Decided: a Valkyrie Roost with 4 valkyries, for quests and for defending the har
 - **Perches need the signs.** A valkyrie takes anything built 2.5 meters above the ground for a roof, and over water the ground is the seabed. So every deck and bridge would count, and she'd land in the walkways
 - **Riders** (decided): the harbor's PC and NPC Vikings and Dvergr, one to a valkyrie. Players can't ride them
 - **All or none** (decided): a quest takes valkyries only when everyone on it can ride one. No party is ever split between flying and walking. That's parties of up to 4, and all the valkyries can be out at once
-- **Which quests:** those where flying is soonest. Not those that bring back heavy loads like wood or ore, which go by boat
+- **Which quests:** those where flying is soonest. Not hunting or foraging in the Mistlands, or those that bring back heavy loads like wood or ore, which go by the other [ways out](#boats)
 - **Setting out:** each valkyrie lands, her rider walks up and gets on, and they fly off until they're out of sight. They come home the same way, and she goes back to her perch
 - **Defense:** they fight as any valkyrie at a city does, from the air, resting on a perch below 30% health. She answers calls for help from 40 meters off now, which is only half way across a harbor, so the roost's own answer from anywhere in it
 - **Dead valkyries:** another flies in after a few days, in a color the others don't have
@@ -440,10 +444,10 @@ Decided: a Valkyrie Roost with 4 valkyries, for quests and for defending the har
 
 **The travel sim** (decided: it has to time flight, not walking). Flying is a fourth kind of leg, beside foot, sea and portal. The timing and the choice are built in `QuestFlight`, and the log says how long each quest would take on valkyries. No quest flies until the roost and its valkyries are built:
 
-- **Speed:** 15 meters a second, her fast flying speed in the game's files. That's 3 times as fast as on foot and twice as fast as a longship. Hunting ground 1 km off is 67 seconds away rather than 200
+- **Speed:** 15 meters a second, her fast flying speed in the game's files. That's 3 times as fast as on foot and twice as fast as a longship. A place 1 km off is 67 seconds away rather than 200
 - **The road:** one straight line there and one back, over sea, mountains and harder biomes, with no portals. The Ashlands' boiling sea doesn't matter either
-- **Choosing:** the server times the flight and the usual road, and the party flies when that's sooner and there are enough valkyries. Quests can then reach places a road can't
-- **Work:** hunting and foraging have to be home by nightfall, so a shorter trip leaves more time for them
+- **Choosing:** the server times the flight and the road, which only goes through the gate for a quest to the Mistlands. The party flies when that's sooner and there are enough valkyries. Quests can then reach places a road can't
+- **Work:** foraging in other biomes has to be home by nightfall, so a shorter trip leaves more time for it
 - **On the way:** no picking plants, hunting or swimming along the road, no boat, and no cart
 - **Time to leave:** getting on and flying out of sight counts, as boarding a boat does. It's 60 seconds for now, against 90 for a boat
 - **Valkyries out on a quest** are kept with it and saved, as its boats are, so they come home with their names and colors and aren't replaced as if they'd died
