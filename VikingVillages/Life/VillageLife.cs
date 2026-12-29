@@ -2826,6 +2826,12 @@ namespace VikingVillages
 				{
 					return(true);
 				}
+				bool climbing = (!hangsBack && !fromWalls && UpdateClimbAfter(dt, ai.m_targetCreature));
+				partStart = PerfLog.Next(PerfLog.BeforeGroup, "fight: climbing after an enemy", partStart);
+				if (climbing)
+				{
+					return(true);
+				}
 				bool shooting = (fromWalls ? UpdateWallShot(dt, ai.m_targetCreature) : UpdateShotLine(dt, ai.m_targetCreature));
 				PerfLog.End(PerfLog.BeforeGroup, "fight: shot line", partStart);
 				return(shooting);

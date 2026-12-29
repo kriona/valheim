@@ -7,10 +7,10 @@ using UnityEngine.AI;
 namespace VikingVillages
 {
 	/// <summary>
-	/// Joins the floors at the foot and head of each run of wooden stepladders and grausten steep stairs (see LadderRuns)
-	/// with a navmesh link, so a viking's paths go up and down them, which the navmesh itself doesn't - their steps are
-	/// too high and they're too narrow. A viking walks the link up by walking into the ladder, which lifts it from step to
-	/// step the way it does a player (see AutoJumpLedge), and down by stepping off its head
+	/// Joins the floors at the foot and head of each run of wooden stepladders, Fuling stepladders and grausten steep
+	/// stairs (see LadderRuns) with a navmesh link, so a viking's paths go up and down them, which the navmesh itself
+	/// doesn't - their steps are too high and they're too narrow. A viking walks the link up by walking into the ladder,
+	/// which lifts it from step to step the way it does a player (see AutoJumpLedge), and down by stepping off its head
 	/// </summary>
 	/// <remarks>
 	/// The links are in a navmesh area of their own, which the humanoids' area masks leave out, so the other creatures
@@ -45,6 +45,15 @@ namespace VikingVillages
 		};
 
 		/// <summary>
+		/// The ladders no player builds, by their prefabs' hashes, since they have no Piece to name them - the stepladder
+		/// in the towers of Fuling camps, shaped like the wooden one
+		/// </summary>
+		private static readonly Dictionary<int, Shape> PrefabShapes = new Dictionary<int, Shape>
+		{
+			{ "goblin_stepladder".GetStableHashCode(), Shapes["$piece_woodstepladder"] }
+		};
+
+		/// <summary>
 		/// How often the loaded pieces are looked through for ladders, in seconds
 		/// </summary>
 		private const float ScanInterval = 2f;
@@ -69,6 +78,14 @@ namespace VikingVillages
 		private const float SunkLeast = 0.3f;
 		private const float OutOfPieceLift = 0.05f;
 		private const int OutOfPieceTries = 3;
+
+		/// <summary>
+		/// The room a viking's body needs on the floor past a run's head - how wide it is to either side, how high, and
+		/// how high a thing on the floor it steps over, in meters, as the humanoids' navmesh has them (see HasRoom)
+		/// </summary>
+		private const float RoomRadius = 0.4f;
+		private const float RoomHeight = 1.8f;
+		private const float RoomStep = 0.3f;
 
 		/// <summary>
 		/// The ladders found in the last look, sorted by where their feet are, and the links made for them, each with its
@@ -169,8 +186,7 @@ namespace VikingVillages
 				{
 					continue;
 				}
-				Vector3 above = LadderRuns.Above(note.Run);
-				if (Floor(above, above.y + FloorAbove, out Vector3 _) && FootFloor(note.Run, out Vector3 _, out float _))
+				if (HeadFloor(note.Run, out Vector3 _) && FootFloor(note.Run, out Vector3 _, out float _))
 				{
 					return(true);
 				}
@@ -179,7 +195,8 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Finds the ladders among the loaded pieces, leaving out the ghosts of pieces being placed
+		/// Finds the ladders among the loaded pieces, leaving out the ghosts of pieces being placed, and among the parts of
+		/// the world's own buildings (see PrefabShapes)
 		/// </summary>
 		/// <returns>The ladders, sorted by where their feet are</returns>
 		private static List<LadderRuns.Ladder> Find()
@@ -191,10 +208,30 @@ namespace VikingVillages
 				{
 					continue;
 				}
-				found.Add(new LadderRuns.Ladder { Foot = piece.transform.TransformPoint(shape.Foot), Head = piece.transform.TransformPoint(shape.Head) });
+				found.Add(Standing(piece.transform, shape));
+			}
+			foreach (WearNTear part in WearNTear.s_allInstances)
+			{
+				ZNetView view = ((part != null) ? part.m_nview : null);
+				if (view == null || !view.IsValid() || !PrefabShapes.TryGetValue(view.GetZDO().GetPrefab(), out Shape shape))
+				{
+					continue;
+				}
+				found.Add(Standing(part.transform, shape));
 			}
 			found.Sort((LadderRuns.Ladder a, LadderRuns.Ladder b) => (a.Foot.x != b.Foot.x) ? a.Foot.x.CompareTo(b.Foot.x) : ((a.Foot.z != b.Foot.z) ? a.Foot.z.CompareTo(b.Foot.z) : a.Foot.y.CompareTo(b.Foot.y)));
 			return(found);
+		}
+
+		/// <summary>
+		/// Gets where a ladder's foot and head are in the world
+		/// </summary>
+		/// <param name="ladder">The ladder's transform</param>
+		/// <param name="shape">Where its foot and head are on it</param>
+		/// <returns>The ladder</returns>
+		private static LadderRuns.Ladder Standing(Transform ladder, Shape shape)
+		{
+			return(new LadderRuns.Ladder { Foot = ladder.TransformPoint(shape.Foot), Head = ladder.TransformPoint(shape.Head) });
 		}
 
 		/// <summary>
@@ -236,8 +273,7 @@ namespace VikingVillages
 				RunNote note = new RunNote { Run = run, Ladders = ladders.FindAll((LadderRuns.Ladder ladder) => LadderRuns.CarriesOn(run, ladder)).Count };
 				notes.Add(note);
 				bool hasBelow = FootFloor(run, out note.Below, out note.Sunk);
-				Vector3 above = LadderRuns.Above(run);
-				bool hasAbove = Floor(above, above.y + FloorAbove, out note.Above);
+				bool hasAbove = HeadFloor(run, out note.Above);
 				if (!hasBelow || !hasAbove)
 				{
 					note.Why = ((!hasBelow && !hasAbove) ? "no floor out from its foot or past its head" : (!hasBelow ? "no floor out from its foot" : "no floor past its head"));
@@ -301,6 +337,35 @@ namespace VikingVillages
 				return(true);
 			}
 			return(Floor(below, below.y + FloorAbove, out floor));
+		}
+
+		/// <summary>
+		/// Finds the floor a run's way up ends on, past its head where a body has room (see LadderRuns.AboveWithRoom)
+		/// </summary>
+		/// <param name="run">The run</param>
+		/// <param name="floor">Set to where the way up ends on the floor</param>
+		/// <returns>False when there's no floor past its head</returns>
+		private static bool HeadFloor(LadderRuns.Ladder run, out Vector3 floor)
+		{
+			Vector3 above = LadderRuns.AboveWithRoom(run, HasRoom);
+			return(Floor(above, above.y + FloorAbove, out floor));
+		}
+
+		/// <summary>
+		/// Checks whether a spot by a ladder has a floor under it with room for a viking's body on it, so the navmesh
+		/// reaches it
+		/// </summary>
+		/// <param name="spot">The spot, about at the floor's height</param>
+		/// <returns>True when it does</returns>
+		private static bool HasRoom(Vector3 spot)
+		{
+			if (!Floor(spot, spot.y + FloorAbove, out Vector3 floor))
+			{
+				return(false);
+			}
+			Vector3 low = floor + Vector3.up * (RoomStep + RoomRadius);
+			Vector3 high = floor + Vector3.up * (RoomHeight - RoomRadius);
+			return(!Physics.CheckCapsule(low, high, RoomRadius, floorMask, QueryTriggerInteraction.Ignore));
 		}
 
 		/// <summary>

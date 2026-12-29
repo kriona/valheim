@@ -57,7 +57,8 @@ namespace VikingVillages
 				}
 				return(ChaseOverFence(dt, target));
 			}
-			if (target != chased || distance < chaseBest - 0.5f || humanoid.InAttack())
+			// Climbing after it, its way up can lead no nearer seen from above
+			if (target != chased || distance < chaseBest - 0.5f || humanoid.InAttack() || ClimbingAfter(target))
 			{
 				chased = target;
 				chaseBest = distance;

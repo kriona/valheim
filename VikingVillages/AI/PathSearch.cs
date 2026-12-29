@@ -381,6 +381,34 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Checks whether there's a whole path for a kind of agent from one point to another (see HavePath) with the ways up
+		/// and down ladders let in or left out (see LadderLinks), whichever the agent's paths have now
+		/// </summary>
+		/// <param name="from">Where the path starts</param>
+		/// <param name="to">Where it goes</param>
+		/// <param name="agentType">The kind of agent whose navmesh the path runs over</param>
+		/// <param name="ladders">True to let the path go over ladders, false to keep it off them</param>
+		/// <returns>True when there's a whole path</returns>
+		public static bool HavePathOverLadders(Vector3 from, Vector3 to, Pathfinding.AgentType agentType, bool ladders)
+		{
+			Pathfinding.AgentSettings settings = ((Pathfinding.instance != null) ? Pathfinding.instance.GetSettings(agentType) : null);
+			if (settings == null)
+			{
+				return(false);
+			}
+			int mask = settings.m_areaMask;
+			settings.m_areaMask = (ladders ? (mask | LadderLinks.AreaMask) : (mask & ~LadderLinks.AreaMask));
+			try
+			{
+				return(HavePath(from, to, agentType));
+			}
+			finally
+			{
+				settings.m_areaMask = mask;
+			}
+		}
+
+		/// <summary>
 		/// Checks whether there's a whole path for a humanoid out of a spot likely to be cut off, like a closed-in
 		/// balcony, to a point - the way HavePath does, but searching first from the spot itself, so one with little
 		/// navmesh around it costs little. That search runs the way the path does, so it crosses the jumps out of the spot

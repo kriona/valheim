@@ -125,8 +125,9 @@ namespace VikingVillages
 		/// isn't, it draws its melee weapon against an enemy that has reached it, for the AI to fight with
 		/// (see DrawsMeleeAt), or a mage its knife (see DrawsKnifeAt), and otherwise holds its fire and moves to the
 		/// nearest spot with a clear shot it can get to (see FindShotSpot), or with none, closes in through the paths (see
-		/// ShotNearest), holding still facing the enemy once it's there, when it can't get any nearer, or when it's an
-		/// enemy it doesn't close in on (see HoldsOffFrom). Each weighing is tallied for the log (see TallyWeighing)
+		/// ShotNearest), up a ladder when that's the only way (see ClimbAfter), holding still facing the enemy once it's
+		/// there, when it can't get any nearer, or when it's an enemy it doesn't close in on (see HoldsOffFrom). Each
+		/// weighing is tallied for the log (see TallyWeighing)
 		/// </summary>
 		/// <param name="dt">Seconds since the AI's last update</param>
 		/// <param name="target">The enemy</param>
@@ -181,14 +182,15 @@ namespace VikingVillages
 				return(UpdateWeakSpotShotWalk(dt, target, weapon, setup));
 			}
 			shotBlocked = true;
-			if (!hasShotSpot && Time.time >= nextShotSpotSearch)
+			// Once it climbs after the enemy it goes on up, rather than back down to a spot on the ground
+			if (!hasShotSpot && Time.time >= nextShotSpotSearch && !ClimbingAfter(target))
 			{
 				nextShotSpotSearch = Time.time + ShotSpotSearchInterval;
 				hasShotSpot = FindShotSpot(target, setup, out shotSpot);
 				shotNoSpot = !hasShotSpot;
 				// One keeping clear of the monster holds where it stands rather than closing in, unless the monster is shut
-				// away from it in a pen, and so does one with the enemy up high
-				string noSpot = (HoldsOffFrom(target) ? "finds no spot with a clear shot, so it holds its fire where it stands" : "finds no spot with a clear shot, so it closes in");
+				// away from it in a pen, and so does one with the enemy up high and no ladder to climb after it
+				string noSpot = "finds no spot with a clear shot, so it " + (HoldsOffFrom(target) ? "holds its fire where it stands" : (ClimbsAfter(target) ? "climbs after the enemy" : "closes in"));
 				LogShot(target, (hasShotSpot ? "moves to " + Coords.Of(shotSpot, "F1") + " for a clear shot" : noSpot));
 			}
 			if (hasShotSpot)
@@ -201,6 +203,10 @@ namespace VikingVillages
 					moveFailed = false;
 					nextShotCheck = 0f;
 				}
+				return(true);
+			}
+			if (!HoldsOffFrom(target) && ClimbAfter(dt, target, ShotNearest(target, setup)))
+			{
 				return(true);
 			}
 			mover = "closing in for a clear shot at " + target.GetHoverName();
@@ -244,40 +250,72 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Checks whether an archer with no spot for a clear shot holds its fire where it stands rather than closing in -
-		/// at an enemy it shoots while it hangs back badly hurt (see ShootHangingBack), one up high with no way to it (see
-		/// UpOutOfReach), or a monster it keeps clear of (see Kites), unless the monster is shut away from it in a pen (see
-		/// ShutAwayFromHere)
+		/// at an enemy it shoots while it hangs back badly hurt (see ShootHangingBack), one up high (see UpOutOfReach) that
+		/// it doesn't climb after (see ClimbsAfter), or a monster it keeps clear of (see Kites), unless the monster is shut
+		/// away from it in a pen (see ShutAwayFromHere)
 		/// </summary>
 		/// <param name="target">The enemy</param>
 		/// <returns>True when it holds where it stands</returns>
 		private bool HoldsOffFrom(Character target)
 		{
-			return(target == hurtShot || UpOutOfReach(target) || (Kites(target) && !ShutAwayFromHere(target)));
+			return(target == hurtShot || (UpOutOfReach(target) && !ClimbsAfter(target) && !ClimbingAfter(target)) || (Kites(target) && !ShutAwayFromHere(target)));
 		}
 
 		/// <summary>
-		/// The enemy the archer last looked at standing up high out of its reach, when it looks again, in Time.time
-		/// seconds, and whether it was (see UpOutOfReach)
+		/// The enemy the viking last looked for a way on foot to, when it looks again, in Time.time seconds, whether it
+		/// was up high out of its reach (see UpOutOfReach), and whether only a ladder led to it (see UpALadder)
 		/// </summary>
 		private Character upHighEnemy;
 		private float nextUpHighCheck;
 		private bool enemyUpHigh;
+		private bool enemyUpALadder;
 
 		/// <summary>
-		/// Checks whether an enemy stands up high over the archer (see ShotRules.IsUpHigh) with no way to it, like a Fuling
-		/// in its camp's tower, looked at again every ShotSpotSearchInterval seconds
+		/// Checks whether an enemy stands up high over the viking (see ShotRules.IsUpHigh) with no way to it, or only one
+		/// up a ladder, like a Fuling in its camp's tower
 		/// </summary>
 		/// <param name="target">The enemy</param>
 		/// <returns>True when it does</returns>
 		private bool UpOutOfReach(Character target)
 		{
-			if (target != upHighEnemy || Time.time >= nextUpHighCheck)
-			{
-				upHighEnemy = target;
-				nextUpHighCheck = Time.time + ShotSpotSearchInterval;
-				enemyUpHigh = (ShotRules.IsUpHigh(target.transform.position.y - transform.position.y, target.IsFlying()) && !ai.HavePath(target.transform.position));
-			}
+			LookForWayTo(target);
 			return(enemyUpHigh);
+		}
+
+		/// <summary>
+		/// Checks whether an enemy stands on another floor than the viking, above it or below, that only a ladder leads to
+		/// </summary>
+		/// <param name="target">The enemy</param>
+		/// <returns>True when it does</returns>
+		private bool UpALadder(Character target)
+		{
+			LookForWayTo(target);
+			return(enemyUpALadder);
+		}
+
+		/// <summary>
+		/// Looks for a way to an enemy more than ArriveBelow above or below the viking, off the ladders and over them (see
+		/// UpOutOfReach and UpALadder), again every ShotSpotSearchInterval seconds
+		/// </summary>
+		/// <param name="target">The enemy</param>
+		private void LookForWayTo(Character target)
+		{
+			if (target == upHighEnemy && Time.time < nextUpHighCheck)
+			{
+				return;
+			}
+			upHighEnemy = target;
+			nextUpHighCheck = Time.time + ShotSpotSearchInterval;
+			enemyUpHigh = false;
+			enemyUpALadder = false;
+			Vector3 spot = target.transform.position;
+			float above = spot.y - transform.position.y;
+			if (target.IsFlying() || Mathf.Abs(above) <= ArriveBelow || PathSearch.HavePathOverLadders(transform.position, spot, ai.m_pathAgentType, false))
+			{
+				return;
+			}
+			enemyUpHigh = ShotRules.IsUpHigh(above, false);
+			enemyUpALadder = PathSearch.HavePathOverLadders(transform.position, spot, ai.m_pathAgentType, true);
 		}
 
 		/// <summary>

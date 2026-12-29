@@ -69,6 +69,39 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that the four stepladders in a Fuling camp's tower, standing as they do in the game's room, make three
+		/// runs - the lower two one flight up to the first floor, the third back the other way to the second, and the last
+		/// up to the top
+		/// </summary>
+		[Fact]
+		public void JoinsAFulingTowersFlights()
+		{
+			LadderRuns.Ladder third = new LadderRuns.Ladder { Foot = new Vector3(-0.44f, 3.65f, -0.96f), Head = new Vector3(-0.44f, 5.65f, 1.04f) };
+			List<LadderRuns.Ladder> runs = LadderRuns.Join(new List<LadderRuns.Ladder> { Stepladder(0.59f, 5.65f, -0.79f), third, Stepladder(0.53f, -0.24f, 1.99f), Stepladder(0.53f, 1.76f, -0.01f) });
+			Assert.Equal(3, runs.Count);
+			runs.Sort((LadderRuns.Ladder a, LadderRuns.Ladder b) => a.Foot.y.CompareTo(b.Foot.y));
+			Near(new Vector3(0.53f, -0.24f, 2.99f), runs[0].Foot);
+			Near(new Vector3(0.53f, 3.76f, -1.01f), runs[0].Head);
+			Near(third.Foot, runs[1].Foot);
+			Near(third.Head, runs[1].Head);
+			Near(new Vector3(0.59f, 7.65f, -1.79f), runs[2].Head);
+		}
+
+		/// <summary>
+		/// Checks that the way up a run ends HeadClear past its head when there's room there, nearer the head when a wall
+		/// stands close behind that, but no nearer than HeadClearLeast, and HeadClear past it when there's room nowhere
+		/// </summary>
+		[Fact]
+		public void EndsTheWayUpWhereABodyHasRoom()
+		{
+			LadderRuns.Ladder run = Stepladder(0f, 0f, 0f);
+			Near(LadderRuns.Above(run), LadderRuns.AboveWithRoom(run, (Vector3 spot) => true));
+			Near(new Vector3(0f, 2f, -1.4f), LadderRuns.AboveWithRoom(run, (Vector3 spot) => spot.z > -1.45f));
+			Near(new Vector3(0f, 2f, -1f - LadderRuns.HeadClearLeast), LadderRuns.AboveWithRoom(run, (Vector3 spot) => spot.z > -1.35f));
+			Near(LadderRuns.Above(run), LadderRuns.AboveWithRoom(run, (Vector3 spot) => spot.z > -1.25f));
+		}
+
+		/// <summary>
 		/// Checks that the way up a run starts out from its foot and ends past its head, along its heading
 		/// </summary>
 		[Fact]

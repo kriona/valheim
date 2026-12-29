@@ -40,6 +40,13 @@ namespace VikingVillages
 		internal const float HeadClear = 0.6f;
 
 		/// <summary>
+		/// How near a run's head the way up it can end where a body has no room HeadClear past it, and how much nearer
+		/// each spot tried is than the last, in meters (see AboveWithRoom)
+		/// </summary>
+		internal const float HeadClearLeast = 0.3f;
+		internal const float HeadClearStep = 0.1f;
+
+		/// <summary>
 		/// How far a corner of a path can be from the end of a link and still be that end, in meters
 		/// </summary>
 		internal const float LinkEndReach = 0.5f;
@@ -221,6 +228,29 @@ namespace VikingVillages
 		internal static Vector3 Above(Ladder run)
 		{
 			return(run.Head + Heading(run) * HeadClear);
+		}
+
+		/// <summary>
+		/// Gets where the way up a run ends, past its head, with room for a body - HeadClear past it, or nearer, down to
+		/// HeadClearLeast, where a wall stands close behind that, as on the narrow landing of a Fuling tower, since the
+		/// navmesh keeps a body's width back from it
+		/// </summary>
+		/// <param name="run">The run</param>
+		/// <param name="hasRoom">Checks whether a spot has a floor with room for a body on it</param>
+		/// <returns>The first spot with room, or the one HeadClear past the head when none has</returns>
+		internal static Vector3 AboveWithRoom(Ladder run, System.Func<Vector3, bool> hasRoom)
+		{
+			Vector3 heading = Heading(run);
+			int tries = Mathf.RoundToInt((HeadClear - HeadClearLeast) / HeadClearStep);
+			for (int i = 0; i <= tries; i++)
+			{
+				Vector3 spot = run.Head + heading * (HeadClear - i * HeadClearStep);
+				if (hasRoom(spot))
+				{
+					return(spot);
+				}
+			}
+			return(Above(run));
 		}
 
 		/// <summary>
