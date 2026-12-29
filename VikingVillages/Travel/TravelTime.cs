@@ -162,6 +162,38 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Finds the slowest of the boats a group sails in, which the whole group is timed by as they sail together
+		/// </summary>
+		/// <param name="prefabs">The boats' prefabs, like "Karve"</param>
+		/// <param name="fallback">The biome to go by when none of them is a boat vikings sail</param>
+		/// <returns>The biome whose best boat it is, by VikingGear's order</returns>
+		internal static int SlowestBoat(System.Collections.Generic.IEnumerable<string> prefabs, int fallback)
+		{
+			int slowest = -1;
+			foreach (string prefab in prefabs)
+			{
+				int biome = BiomeOfBoat(prefab);
+				if (biome >= 0 && (slowest < 0 || BoatSpeed(biome) < BoatSpeed(slowest)))
+				{
+					slowest = biome;
+				}
+			}
+			return((slowest >= 0) ? slowest : fallback);
+		}
+
+		/// <summary>
+		/// Works out how much longer a stretch of sea takes in one boat than in another
+		/// </summary>
+		/// <param name="meters">How long the stretch is, in meters</param>
+		/// <param name="planned">The biome whose best boat it was timed in, by VikingGear's order</param>
+		/// <param name="sailed">The biome whose best boat it's sailed in</param>
+		/// <returns>The time to add, in seconds - less than 0 when the boat it's sailed in is faster</returns>
+		internal static float ExtraSeaSeconds(float meters, int planned, int sailed)
+		{
+			return(System.Math.Max(0f, meters) / BoatSpeed(sailed) - System.Math.Max(0f, meters) / BoatSpeed(planned));
+		}
+
+		/// <summary>
 		/// Finds the first biome whose best boat is the one given - by its prefab, like "VikingShip", or its name as the
 		/// vikings say it, like "longship"
 		/// </summary>

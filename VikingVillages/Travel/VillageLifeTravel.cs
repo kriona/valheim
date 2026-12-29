@@ -1011,8 +1011,9 @@ namespace VikingVillages
 			if (!zdo.GetBool(VillageTravel.SailingKey))
 			{
 				VillageTravel.SetSail(zdo);
-				VikingSpeech.Say(humanoid, VikingRoadSpeech.Sail(TravelTime.BoatName(VillageTravel.BoatBiome(zdo))), VikingSpeech.TalkTime, VikingSpeech.TalkCull);
-				Plugin.Log.LogInfo(LogName() + " reached the sea at " + Coords.Of(transform.position) + ", and sets sail in a " + TravelTime.BoatName(VillageTravel.BoatBiome(zdo)));
+				string boat = TravelTime.BoatName(CrossingBoat(zdo, CrossingMembers(zdo).Count));
+				VikingSpeech.Say(humanoid, VikingRoadSpeech.Sail(boat), VikingSpeech.TalkTime, VikingSpeech.TalkCull);
+				Plugin.Log.LogInfo(LogName() + " reached the sea at " + Coords.Of(transform.position) + ", and sets sail in a " + boat);
 			}
 			Face(travelRoad.Points[roadLeg]);
 			return(true);
@@ -1784,7 +1785,7 @@ namespace VikingVillages
 			if (VillageTravel.OnRoad(zdo))
 			{
 				string name = VillageTravel.DestinationName(zdo);
-				int biome = VillageTravel.BoatBiome(zdo);
+				int biome = CrossingBoat(zdo, CrossingMembers(zdo).Count);
 				line += " to " + ((name.Length > 0) ? name + " " : "") + "at " + Coords.Of(zdo.GetVec3(VillageTravel.DestinationKey, Vector3.zero)) + ", " + travelRoad.Meters(roadLeg, transform.position).ToString("F0") + "m and " + travelRoad.Seconds(roadLeg, transform.position, TravelTime.BoatSpeed(biome)).ToString("F0") + "s left by " + TravelPlanner.DescribeRoad(travelRoad) + ", " + VillageTravel.PartyOf(zdo).Describe() + ", waypoint " + roadLeg + " of " + travelRoad.Count + (zdo.GetBool(VillageTravel.SailingKey) ? ", setting sail" : "") + (zdo.GetBool(VillageTravel.PortalKey) ? ", stepping through a portal" : "");
 			}
 			text.Append(line + "\n");

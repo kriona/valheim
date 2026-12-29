@@ -1123,9 +1123,43 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Gets the biome whose best boat a kept group's time at sea goes by - the boats a quest sails in, or for a group
+		/// on the road the ones it would build in the world, a karve for one crossing alone unless the sea boils (see
+		/// TravelTime.CrossingBoatBiome)
+		/// </summary>
+		/// <param name="entry">The group</param>
+		/// <param name="road">The road it takes</param>
+		/// <returns>The biome, by VikingGear's order</returns>
+		internal static int SailBiome(TravelEntry entry, TravelRoad road)
+		{
+			if (entry.OnQuest || entry.Vikings.Count != 1)
+			{
+				return(entry.BoatBiome);
+			}
+			return(TravelTime.CrossingBoatBiome(entry.BoatBiome, 1, TravelPlanner.SeaBurns(road)));
+		}
+
+		/// <summary>
+		/// Gets the biome whose best boat the time at sea of a group on the road in the world goes by, like a kept group's
+		/// </summary>
+		/// <param name="members">The group's vikings</param>
+		/// <param name="best">The biome of the best boat among them, by VikingGear's order</param>
+		/// <returns>The biome, by VikingGear's order</returns>
+		private static int SailBiome(List<ZDO> members, int best)
+		{
+			if (members.Count != 1)
+			{
+				return(best);
+			}
+			ZDO alone = members[0];
+			TravelRoad rest = Rest(TravelRoad.Decode(alone.GetByteArray(RouteKey)), alone.GetInt(LegKey, 1), alone.GetPosition());
+			return(TravelTime.CrossingBoatBiome(best, 1, TravelPlanner.SeaBurns(rest)));
+		}
+
+		/// <summary>
 		/// Packs a group taken off the road into an entry - due at its village once the farthest behind of them has
-		/// covered the rest of its road, on foot, by sea in the best boat of the group's biomes and through portals,
-		/// faster under Moder's power (see UseModer), and arriving from the way the road comes in
+		/// covered the rest of its road, on foot, by sea in the boat it sails (see SailBiome) and through portals, faster
+		/// under Moder's power (see UseModer), and arriving from the way the road comes in
 		/// </summary>
 		/// <param name="members">The group's vikings</param>
 		/// <returns>The entry</returns>
@@ -1148,7 +1182,8 @@ namespace VikingVillages
 			entry.Biome = party.Easiest;
 			entry.BoatBiome = party.Hardest;
 			entry.Unteleportable = party.Unteleportable;
-			float boat = TravelTime.BoatSpeed(entry.BoatBiome);
+			int sails = SailBiome(members, entry.BoatBiome);
+			float boat = TravelTime.BoatSpeed(sails);
 			float total = 0f;
 			string how = "went out of every player's reach";
 			string counted = "out of reach";
@@ -1167,7 +1202,7 @@ namespace VikingVillages
 				}
 				if (zdo.GetBool(SailingKey))
 				{
-					how = "set sail in a " + TravelTime.BoatName(entry.BoatBiome);
+					how = "set sail in a " + TravelTime.BoatName(sails);
 					counted = "set sail";
 				}
 				else if (zdo.GetBool(PortalKey))
@@ -1310,6 +1345,7 @@ namespace VikingVillages
 					replaced.Add(to, TravelLeg.Foot);
 				}
 				current.Stages[at] = new TravelJourney.Stage { Road = replaced, Unteleportable = current.Stages[at].Unteleportable, Homeward = current.Stages[at].Homeward, Pace = current.Stages[at].Pace };
+				current.BoatSpeed = TravelTime.BoatSpeed(SailBiome(entry, replaced));
 				entry.Events |= TravelEntry.ReroutedEvent;
 				StayOutAtNight(entry, label, current, now);
 				entry.Restart(current, now, ticksPerSecond, entry.OnQuest);
@@ -1463,7 +1499,7 @@ namespace VikingVillages
 					NoteTrip(entry, null, 0L);
 					entry.Destination = answer.Destination;
 					entry.Name = answer.Name;
-					entry.Restart(TravelJourney.Along(answer.Road, TravelTime.BoatSpeed(entry.BoatBiome), entry.Unteleportable), now, NetTime.Ticks(1f), false);
+					entry.Restart(TravelJourney.Along(answer.Road, TravelTime.BoatSpeed(SailBiome(entry, answer.Road)), entry.Unteleportable), now, NetTime.Ticks(1f), false);
 					Plugin.Log.LogInfo("Travel: " + entry.Vikings.Count + " vikings that found " + found + " at " + Coords.Of(from) + " go on to " + (disbanded ? "a village picked at random" : "the nearest village") + " at " + Coords.Of(answer.Destination) + ", " + answer.Seconds.ToString("F0") + "s away");
 					TestLog.Count("Travel", "groups rerouted on the road");
 				}
@@ -1496,7 +1532,7 @@ namespace VikingVillages
 					road.Add(from, TravelLeg.Foot);
 					road.Add(anchor, TravelLeg.Foot);
 				}
-				entry.Restart(TravelJourney.Along(road, TravelTime.BoatSpeed(entry.BoatBiome), entry.Unteleportable), now, NetTime.Ticks(1f), false);
+				entry.Restart(TravelJourney.Along(road, TravelTime.BoatSpeed(SailBiome(entry, road)), entry.Unteleportable), now, NetTime.Ticks(1f), false);
 				Plugin.Log.LogInfo("Travel: " + entry.Vikings.Count + " vikings got to the village at " + Coords.Of(from) + " and turn around for home at " + Coords.Of(anchor) + ", started again at their bonfire, " + entry.Remaining.ToString("F0") + "s away");
 				TestLog.Count("Travel", "groups turned around for home");
 				Save();
@@ -1514,7 +1550,7 @@ namespace VikingVillages
 		private static void NoteTrip(TravelEntry entry, int[] foraged, long arrivedAt)
 		{
 			int portals = 0;
-			bool sailed = false;
+			string boat = "";
 			List<int> biomes = new List<int>();
 			if (entry.Journey != null)
 			{
@@ -1523,7 +1559,10 @@ namespace VikingVillages
 					if (stage.Road != null)
 					{
 						portals += stage.Road.PortalCount();
-						sailed |= stage.Road.Legs.Contains(TravelLeg.Sea);
+						if (boat.Length == 0 && stage.Road.Legs.Contains(TravelLeg.Sea))
+						{
+							boat = TravelTime.BoatName(SailBiome(entry, stage.Road));
+						}
 					}
 				}
 				if (WorldGenerator.instance != null)
@@ -1538,14 +1577,13 @@ namespace VikingVillages
 					});
 				}
 			}
-			string boat = TravelTime.BoatName(entry.BoatBiome);
 			for (int i = 0; i < entry.Vikings.Count; i++)
 			{
 				int picked = ((foraged != null && i < foraged.Length) ? foraged[i] : 0);
 				entry.Vikings[i] = TripStory.Edit(entry.Vikings[i], (TripStory story) =>
 				{
 					story.Portals += portals;
-					if (sailed && story.Boat.Length == 0)
+					if (story.Boat.Length == 0)
 					{
 						story.Boat = boat;
 					}
@@ -2226,8 +2264,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Describes a group walking the road to a village in the world - due once the farthest behind of them has covered
-		/// the rest of its road, on foot, by sea in the best boat of the group's biomes and through portals, the same as
-		/// when the group is taken off the road (see Pack)
+		/// the rest of its road, on foot, by sea in the boat it sails (see SailBiome) and through portals, the same as when
+		/// the group is taken off the road (see Pack)
 		/// </summary>
 		/// <param name="members">The group's vikings</param>
 		/// <param name="now">The time now, in ZNet time ticks</param>
@@ -2239,7 +2277,7 @@ namespace VikingVillages
 			{
 				boatBiome = TravelTime.BetterBoat(boatBiome, BoatBiome(zdo));
 			}
-			float boat = TravelTime.BoatSpeed(boatBiome);
+			float boat = TravelTime.BoatSpeed(SailBiome(members, boatBiome));
 			VillageArrivals.Arrival arrival = new VillageArrivals.Arrival { Count = members.Count, What = VillageArrivals.OnTheRoad(members[0].GetString(FromNameKey, "")) };
 			float left = -1f;
 			foreach (ZDO zdo in members)

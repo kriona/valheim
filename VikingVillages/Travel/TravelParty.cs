@@ -91,13 +91,28 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Gets the biome whose best boat the party's road is timed in - its own best boat, or for one viking on its own
+		/// that's setting out, the boat it takes across a sea that doesn't boil (see TravelTime.CrossingBoatBiome)
+		/// </summary>
+		/// <param name="quest">Whether it's out on a quest, whose boats are picked already (see
+		/// VillageQuests.PickBoats)</param>
+		/// <returns>The biome, by VikingGear's order</returns>
+		public int SailBiome(bool quest)
+		{
+			// One already on the road may have others of its group along, who aren't counted
+			bool alone = (PCs + NPCs == 1 && GoingTo == Vector3.zero);
+			return((quest || !alone) ? Hardest : TravelTime.CrossingBoatBiome(Hardest, 1, false));
+		}
+
+		/// <summary>
 		/// Describes the party for the log
 		/// </summary>
+		/// <param name="quest">Whether it's out on a quest</param>
 		/// <returns>The description, like "biomes 1-3, sails a karve, swimming 50m, carrying what no portal takes" - the
 		/// boat it would sail where its road crosses the sea, whether or not it does</returns>
-		public string Describe()
+		public string Describe(bool quest = false)
 		{
-			return("biomes " + Easiest + ((Hardest != Easiest) ? "-" + Hardest : "") + ", sails a " + TravelTime.BoatName(Hardest) + ((SwimMeters > 0f) ? ", swimming " + SwimMeters.ToString("F0") + "m" : "") + (Unteleportable ? ", carrying what no portal takes" : "") + (Cart ? ", pulling a cart" : ""));
+			return("biomes " + Easiest + ((Hardest != Easiest) ? "-" + Hardest : "") + ", sails a " + TravelTime.BoatName(SailBiome(quest)) + ((SwimMeters > 0f) ? ", swimming " + SwimMeters.ToString("F0") + "m" : "") + (Unteleportable ? ", carrying what no portal takes" : "") + (Cart ? ", pulling a cart" : ""));
 		}
 
 		/// <summary>

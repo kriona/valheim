@@ -179,6 +179,20 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Gets the keys of how far a quest's road there and its road back go by sea, in meters (see
+		/// TravelPlanner.SeaMeters)
+		/// </summary>
+		/// <param name="kind">The quest</param>
+		/// <param name="item">What it's for, or ""</param>
+		/// <param name="there">Set to the key of the road there</param>
+		/// <param name="back">Set to the key of the road back</param>
+		private static void SeaMetersKeys(QuestKind kind, string item, out int there, out int back)
+		{
+			there = (RouteName(kind, item) + ".seaThere").GetStableHashCode();
+			back = (RouteName(kind, item) + ".seaBack").GetStableHashCode();
+		}
+
+		/// <summary>
 		/// Gets the key of the portal inside its village a quest's road starts through - the spot in front of it, or zero
 		/// when it starts through none
 		/// </summary>
@@ -386,7 +400,8 @@ namespace VikingVillages
 			int seaKey = SeaKey(kind, item);
 			int portalKey = PortalKey(kind, item);
 			int homeKey = PortalHomeKey(kind, item);
-			long askId = TravelPlanner.AskQuestRoute(village.Farm, CityDock.SeaReach(village), VillageCooking.VillageBiome(village), kind, item, (float answerThere, float answerBack, int answerBiome, TravelRoad answerSea, TravelPlanner.QuestPortal answerPortal) =>
+			SeaMetersKeys(kind, item, out int seaThereKey, out int seaBackKey);
+			long askId = TravelPlanner.AskQuestRoute(village.Farm, CityDock.SeaReach(village), VillageCooking.VillageBiome(village), kind, item, (float answerThere, float answerBack, int answerBiome, TravelRoad answerSea, TravelPlanner.SeaMeters answerMeters, TravelPlanner.QuestPortal answerPortal) =>
 			{
 				routesAsked.Remove(asked);
 				ZDO zdo = ((ZDOMan.instance != null) ? ZDOMan.instance.GetZDO(id) : null);
@@ -399,6 +414,8 @@ namespace VikingVillages
 					zdo.Set(atKey, NetTime.Now());
 					zdo.Set(biomeKey, answerBiome);
 					zdo.Set(seaKey, (inside ? new byte[0] : answerSea.Encode()));
+					zdo.Set(seaThereKey, answerMeters.There);
+					zdo.Set(seaBackKey, answerMeters.Back);
 					zdo.Set(portalKey, (inside ? answerPortal.Entry : Vector3.zero));
 					zdo.Set(homeKey, (inside && answerPortal.HomeThrough));
 				}
@@ -420,6 +437,30 @@ namespace VikingVillages
 		private static float RouteSeconds(Village village, QuestKind kind, string item)
 		{
 			return(RouteSeconds(village, kind, item, out float _));
+		}
+
+		/// <summary>
+		/// Gets how long the road to a quest takes its vikings, there and back - the road's time in the best boat of the
+		/// village's biome (see RouteSeconds), and for one that sails from the village, the more or less time its sea takes
+		/// in the slowest of the boats they'd sail in now (see PickBoats)
+		/// </summary>
+		/// <param name="village">The village, run by this client</param>
+		/// <param name="record">The quest, its vikings picked</param>
+		/// <param name="back">Set to the time back, in seconds, or less than 0 while the server hasn't answered</param>
+		/// <returns>The time there, in seconds, or less than 0 while the server hasn't answered</returns>
+		private static float SailedSeconds(Village village, QuestRecord record, out float back)
+		{
+			float there = RouteSeconds(village, record.Kind, record.Item, out back);
+			BoatPick pick = ((there >= 0f && back >= 0f) ? PickBoats(village, record, SeaOf(village, record.Kind, record.Item)) : null);
+			if (pick == null)
+			{
+				return(there);
+			}
+			int planned = VillageCooking.VillageBiome(village);
+			int sailed = TravelTime.SlowestBoat(pick.Prefabs(), planned);
+			SeaMetersKeys(record.Kind, record.Item, out int thereKey, out int backKey);
+			back = Mathf.Max(0f, back + TravelTime.ExtraSeaSeconds(village.Zdo.GetFloat(backKey, 0f), planned, sailed));
+			return(Mathf.Max(0f, there + TravelTime.ExtraSeaSeconds(village.Zdo.GetFloat(thereKey, 0f), planned, sailed)));
 		}
 
 		/// <summary>
@@ -1297,14 +1338,15 @@ namespace VikingVillages
 			{
 				return(true);
 			}
-			float there = RouteSeconds(village, record.Kind, record.Item, out float back);
+			float there = SailedSeconds(village, record, out float back);
 			there = ((there >= 0f) ? there : QuestRules.DefaultTravel);
 			back = ((back >= 0f) ? back : there);
 			float dayLength = EnvMan.instance.m_dayLengthSec;
 			bool sails = Sails(village, record.Kind, record.Item);
 			if (!QuestRules.BoundByNight(record.Kind, there, back, dayLength, sails))
 			{
-				return(true);
+				// In the boats it would sail in, it can be too slow to be home before night in a city that needs it to be
+				return(!village.IsCity() || !CityCelebration.HomeByNightOnly(village));
 			}
 			return(QuestRules.WorkBeforeNight(QuestRules.Daylight(dayFraction, dayLength, sails), there, back) >= QuestRules.LeastWork(record.Kind));
 		}
@@ -3651,7 +3693,9 @@ namespace VikingVillages
 			record.ByPortal = (byPortal && village.Zdo.GetBool(PortalHomeKey(record.Kind, record.Item)));
 			record.Phase = QuestPhase.Leaving;
 			record.SetOutAt = NetTime.Now();
-			float travel = RouteSeconds(village, record.Kind, record.Item, out float back);
+			// The boats it's timed in here are the ones PlanBoats takes below
+			float back;
+			float travel = ((!record.Trapped && !byPortal) ? SailedSeconds(village, record, out back) : RouteSeconds(village, record.Kind, record.Item, out back));
 			travel = ((travel >= 0f) ? travel : QuestRules.DefaultTravel);
 			back = ((back >= 0f) ? back : travel);
 			ResourceSource source = QuestGame.SourceFor(ResourceBookGame.Get(), record.Kind, record.Item);
@@ -3709,12 +3753,69 @@ namespace VikingVillages
 		private const float OwnBoatReach = 80f;
 
 		/// <summary>
-		/// Plans the boats a quest sails in from its village, when its road sets out across the sea there (see
+		/// The boats picked for a quest to sail in (see PickBoats) - the village's own with the crew of each, the crews of
+		/// the new ones, and the biome whose best boat the new ones are, by VikingGear's order
+		/// </summary>
+		private class BoatPick
+		{
+			public List<Ship> Own;
+			public List<List<string>> OwnCrews;
+			public List<List<string>> BuiltCrews;
+			public int BuiltBiome;
+
+			/// <summary>
+			/// Lists the prefabs of the boats that sail
+			/// </summary>
+			/// <returns>The prefabs' names, like "Karve"</returns>
+			public List<string> Prefabs()
+			{
+				List<string> prefabs = Own.GetRange(0, OwnCrews.Count).ConvertAll((Ship ship) => Utils.GetPrefabName(ship.gameObject));
+				if (BuiltCrews.Count > 0)
+				{
+					prefabs.Add(TravelTime.BoatPrefab(BuiltBiome));
+				}
+				return(prefabs);
+			}
+		}
+
+		/// <summary>
+		/// Picks the boats a quest sails in from its village, when its road sets out across the sea there (see
 		/// BoatRules.QuestSea) - the village's own boats, no player's, that are loaded with nobody on board, the smallest
-		/// that holds its vikings (see BoatRules.QuestBoats) and only those that hold up in the sea it crosses, each taken
-		/// over for the quest (see VikingBoat.Enlist), and new boats of the best kind the village's biome has, or a drakkar
-		/// on a sea that boils, for the rest, which its first viking builds at the shore (see BoatRules.QuestCrews). Where
-		/// each of the village's own goes back to is noted (see BoatHomes)
+		/// that holds its vikings (see BoatRules.QuestBoats) and only those that hold up in the sea it crosses, and new
+		/// boats of the best kind the village's biome has, or a drakkar on a sea that boils, for the rest (see
+		/// BoatRules.QuestCrews)
+		/// </summary>
+		/// <param name="village">The village, run by this client</param>
+		/// <param name="record">The quest, its vikings picked</param>
+		/// <param name="sea">The sea its road sets out across, with no waypoints when it goes on foot</param>
+		/// <returns>The boats, or null when it doesn't sail</returns>
+		private static BoatPick PickBoats(Village village, QuestRecord record, TravelRoad sea)
+		{
+			if (sea.Count < 2 || ZNetScene.instance == null)
+			{
+				return(null);
+			}
+			bool burning = TravelPlanner.SeaBurns(sea);
+			int biome = VillageCooking.VillageBiome(village);
+			if (burning && !TravelTime.BoatSurvivesAshlands(biome))
+			{
+				biome = TravelTime.BiomeOfBoat("drakkar");
+			}
+			if (ZNetScene.instance.GetPrefab(TravelTime.BoatPrefab(biome)) == null)
+			{
+				return(null);
+			}
+			System.Converter<Ship, int> seats = (Ship ship) => TravelTime.BoatCrew(TravelTime.BiomeOfBoat(Utils.GetPrefabName(ship.gameObject)));
+			List<Ship> moored = OwnBoats(village, burning);
+			List<Ship> own = BoatRules.QuestBoats(moored.ConvertAll(seats), record.Members.Count).ConvertAll((int boat) => moored[boat]);
+			List<List<string>> builtCrews = BoatRules.QuestCrews(record.Members, own.ConvertAll(seats), TravelTime.BoatCrew(biome), out List<List<string>> ownCrews);
+			return(new BoatPick { Own = own, OwnCrews = ownCrews, BuiltCrews = builtCrews, BuiltBiome = biome });
+		}
+
+		/// <summary>
+		/// Plans the boats a quest sails in from its village (see PickBoats) - each of the village's own taken over for the
+		/// quest (see VikingBoat.Enlist), where it goes back to noted (see BoatHomes), and the new ones built by its first
+		/// viking at the shore
 		/// </summary>
 		/// <param name="village">The village, run by this client</param>
 		/// <param name="record">The quest, its vikings picked, given its sea and boats</param>
@@ -3722,25 +3823,15 @@ namespace VikingVillages
 		/// <returns>True when it sails</returns>
 		private static bool PlanBoats(Village village, QuestRecord record, TravelRoad sea)
 		{
-			if (sea.Count < 2 || ZNetScene.instance == null)
+			BoatPick pick = PickBoats(village, record, sea);
+			if (pick == null)
 			{
 				return(false);
 			}
-			bool burning = SeaBurns(sea);
-			int biome = VillageCooking.VillageBiome(village);
-			if (burning && !TravelTime.BoatSurvivesAshlands(biome))
-			{
-				biome = TravelTime.BiomeOfBoat("drakkar");
-			}
-			string built = TravelTime.BoatPrefab(biome);
-			if (ZNetScene.instance.GetPrefab(built) == null)
-			{
-				return(false);
-			}
-			System.Converter<Ship, int> seats = (Ship ship) => TravelTime.BoatCrew(TravelTime.BiomeOfBoat(Utils.GetPrefabName(ship.gameObject)));
-			List<Ship> moored = OwnBoats(village, burning);
-			List<Ship> own = BoatRules.QuestBoats(moored.ConvertAll(seats), record.Members.Count).ConvertAll((int boat) => moored[boat]);
-			List<List<string>> builtCrews = BoatRules.QuestCrews(record.Members, own.ConvertAll(seats), TravelTime.BoatCrew(biome), out List<List<string>> ownCrews);
+			List<Ship> own = pick.Own;
+			List<List<string>> ownCrews = pick.OwnCrews;
+			List<List<string>> builtCrews = pick.BuiltCrews;
+			string built = TravelTime.BoatPrefab(pick.BuiltBiome);
 			record.Sea = sea;
 			record.Boats.Clear();
 			Vector3 land = sea.Points[sea.Count - 1];
@@ -3766,7 +3857,7 @@ namespace VikingVillages
 				BoatHome lost = BoatHomes.Replace(village, built, record.Id);
 				record.Boats.Add(new QuestBoat { Prefab = built, Owned = false, Home = ((lost != null) ? lost.Spot : Vector3.zero), HomeFacing = ((lost != null) ? lost.Facing : Vector3.zero), Crew = crew });
 			}
-			Plugin.Log.LogInfo("Quest: " + record.Kind + " from the village at " + Coords.Of(village.Farm) + " sails from " + Coords.Of(sea.Points[0]) + " in " + ownCrews.Count + " of the village's boats and " + builtCrews.Count + " new " + TravelTime.BoatName(biome) + ((builtCrews.Count == 1) ? "" : "s"));
+			Plugin.Log.LogInfo("Quest: " + record.Kind + " from the village at " + Coords.Of(village.Farm) + " sails from " + Coords.Of(sea.Points[0]) + " in " + ownCrews.Count + " of the village's boats and " + builtCrews.Count + " new " + TravelTime.BoatName(pick.BuiltBiome) + ((builtCrews.Count == 1) ? "" : "s"));
 			return(true);
 		}
 
@@ -3808,29 +3899,6 @@ namespace VikingVillages
 				found.Add(ship);
 			}
 			return(found);
-		}
-
-		/// <summary>
-		/// Checks whether a quest's sea boils anywhere along it, burning a boat not made for it (see
-		/// TravelPlanner.Sample)
-		/// </summary>
-		/// <param name="sea">The sea</param>
-		/// <returns>True when it does</returns>
-		private static bool SeaBurns(TravelRoad sea)
-		{
-			for (int i = 1; i < sea.Count; i++)
-			{
-				int samples = Mathf.Max(1, Mathf.CeilToInt(TravelRoad.Flat(sea.Points[i - 1], sea.Points[i]) / (TravelRoute.CellSize / 2f)));
-				for (int s = 1; s <= samples; s++)
-				{
-					Vector3 point = Vector3.Lerp(sea.Points[i - 1], sea.Points[i], (float)s / samples);
-					if (WorldGenerator.GetAshlandsOceanGradient(point.x, point.z) > 0f)
-					{
-						return(true);
-					}
-				}
-			}
-			return(false);
 		}
 
 		/// <summary>

@@ -57,7 +57,9 @@ namespace VikingVillages
 
 		/// <summary>
 		/// The easiest biome among them, by VikingGear's order, for finding another village they can go to, the one with
-		/// the best boat, which they sail in, and whether any of them carries something a portal won't take
+		/// the best boat, which they sail in - or out on a quest, the one whose best boat is the slowest they sail in (see
+		/// QuestRecord.BoatBiome) - and whether any of them carries something a portal won't take. One on the road alone
+		/// can take a smaller boat than that (see VillageTravel.SailBiome)
 		/// </summary>
 		public int Biome;
 		public int BoatBiome;

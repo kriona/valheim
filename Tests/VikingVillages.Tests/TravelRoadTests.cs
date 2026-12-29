@@ -24,6 +24,13 @@ namespace VikingVillages.Tests
 		}
 
 		[Fact]
+		public void OnlySeaLegsCountTowardSeaMeters()
+		{
+			Assert.Equal(40f, Mixed().SeaMeters(), 3);
+			Assert.Equal(0f, new TravelRoad().SeaMeters());
+		}
+
+		[Fact]
 		public void SecondsTakeEachLegAtItsSpeed()
 		{
 			TravelRoad road = Mixed();

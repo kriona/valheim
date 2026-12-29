@@ -350,6 +350,47 @@ namespace VikingVillages.Tests
 			Assert.Equal(expected, TravelTime.CrossingBoatBiome(best, crew, burning));
 		}
 
+		/// <summary>
+		/// Checks that a group is timed by the slowest boat it sails in, and by its own biome's when it sails in none
+		/// </summary>
+		[Fact]
+		public void AGroupGoesByItsSlowestBoat()
+		{
+			Assert.Equal("karve", TravelTime.BoatName(TravelTime.SlowestBoat(new[] { "VikingShip", "Karve" }, 5)));
+			Assert.Equal("longship", TravelTime.BoatName(TravelTime.SlowestBoat(new[] { "VikingShip" }, 1)));
+			Assert.Equal("drakkar", TravelTime.BoatName(TravelTime.SlowestBoat(new[] { "VikingShip_Ashlands" }, 5)));
+			Assert.Equal(5, TravelTime.SlowestBoat(new string[0], 5));
+			Assert.Equal(5, TravelTime.SlowestBoat(new[] { "canoe" }, 5));
+		}
+
+		/// <summary>
+		/// Checks that 900 meters of sea planned in a Mistlands longship take 150 seconds in a karve rather than 120, and
+		/// less in a faster boat
+		/// </summary>
+		[Fact]
+		public void ASlowerBoatTakesLonger()
+		{
+			Assert.Equal(30f, TravelTime.ExtraSeaSeconds(900f, 5, 1), 3);
+			Assert.Equal(-30f, TravelTime.ExtraSeaSeconds(900f, 1, 3), 3);
+			Assert.Equal(0f, TravelTime.ExtraSeaSeconds(900f, 5, 3), 3);
+			Assert.Equal(0f, TravelTime.ExtraSeaSeconds(0f, 5, 1), 3);
+		}
+
+		/// <summary>
+		/// Checks that a quest is timed by the slowest boat with anyone in it, and by its village's biome on foot
+		/// </summary>
+		[Fact]
+		public void AQuestGoesByTheBoatsItSailsIn()
+		{
+			QuestRecord record = new QuestRecord();
+			Assert.Equal(5, record.BoatBiome(5));
+			record.Boats.Add(new QuestBoat { Prefab = "VikingShip", Crew = new List<string> { "a" } });
+			record.Boats.Add(new QuestBoat { Prefab = "Karve", Crew = new List<string> { "b" } });
+			Assert.Equal("karve", TravelTime.BoatName(record.BoatBiome(5)));
+			record.Boats[1].Crew.Clear();
+			Assert.Equal("longship", TravelTime.BoatName(record.BoatBiome(5)));
+		}
+
 		[Fact]
 		public void SwimLeftGoesByTheStaminaLeft()
 		{

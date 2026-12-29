@@ -211,6 +211,23 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Works out how much of the road is by sea
+		/// </summary>
+		/// <returns>How far it goes by sea, in meters</returns>
+		public float SeaMeters()
+		{
+			float meters = 0f;
+			for (int i = 1; i < Points.Count; i++)
+			{
+				if (LegTo(i) == TravelLeg.Sea)
+				{
+					meters += Flat(Points[i - 1], Points[i]);
+				}
+			}
+			return(meters);
+		}
+
+		/// <summary>
 		/// Works out how long the leg to a waypoint takes, from the waypoint before
 		/// </summary>
 		/// <param name="index">The waypoint's index</param>

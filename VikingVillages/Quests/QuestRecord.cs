@@ -444,6 +444,17 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Gets the biome whose best boat the quest's time at sea goes by - the slowest of the boats it sails in from its
+		/// village (see TravelTime.SlowestBoat)
+		/// </summary>
+		/// <param name="fallback">The biome to go by when it sets out on foot</param>
+		/// <returns>The biome, by VikingGear's order</returns>
+		public int BoatBiome(int fallback)
+		{
+			return(TravelTime.SlowestBoat(Boats.FindAll((QuestBoat boat) => boat.Crew.Count > 0).ConvertAll((QuestBoat boat) => boat.Prefab), fallback));
+		}
+
+		/// <summary>
 		/// The version of how a record is written, which a reader skips a record written another way by
 		/// </summary>
 		private const int FormatVersion = 17;

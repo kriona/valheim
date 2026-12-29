@@ -39,6 +39,25 @@ namespace VikingVillages.Tests
 			Assert.Equal("drakkar", TravelTime.BoatName(party.Hardest));
 		}
 
+		/// <summary>
+		/// Checks that one viking setting out alone is timed in a karve, but not with another along, on a quest or when
+		/// it's on the road already, where others of its group may be along
+		/// </summary>
+		[Fact]
+		public void OneVikingAloneIsTimedInAKarve()
+		{
+			TravelParty party = TravelParty.Of(5);
+			Assert.Equal(5, party.SailBiome(false));
+			party.Count(false);
+			Assert.Equal("karve", TravelTime.BoatName(party.SailBiome(false)));
+			Assert.Equal(5, party.SailBiome(true));
+			party.GoingTo = new Vector3(100f, 0f, 0f);
+			Assert.Equal(5, party.SailBiome(false));
+			party.GoingTo = Vector3.zero;
+			party.Count(true);
+			Assert.Equal(5, party.SailBiome(false));
+		}
+
 		[Fact]
 		public void OneVikingWithOreHoldsTheWholePartyBack()
 		{

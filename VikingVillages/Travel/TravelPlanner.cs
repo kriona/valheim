@@ -249,7 +249,7 @@ namespace VikingVillages
 		/// question's ID
 		/// </summary>
 		private static readonly Dictionary<long, System.Action<Answer>> asked = new Dictionary<long, System.Action<Answer>>();
-		private static readonly Dictionary<long, System.Action<float, float, int, TravelRoad, QuestPortal>> askedRoutes = new Dictionary<long, System.Action<float, float, int, TravelRoad, QuestPortal>>();
+		private static readonly Dictionary<long, System.Action<float, float, int, TravelRoad, SeaMeters, QuestPortal>> askedRoutes = new Dictionary<long, System.Action<float, float, int, TravelRoad, SeaMeters, QuestPortal>>();
 
 		/// <summary>
 		/// The portal a quest's road starts through, walking to it from its village with no sea on the way (see
@@ -263,6 +263,16 @@ namespace VikingVillages
 			public float There;
 			public float Back;
 			public bool HomeThrough;
+		}
+
+		/// <summary>
+		/// How far a quest's road there and its road back go by sea, in meters, for timing it in the boats its vikings
+		/// sail in (see TravelTime.ExtraSeaSeconds)
+		/// </summary>
+		internal struct SeaMeters
+		{
+			public float There;
+			public float Back;
 		}
 
 		/// <summary>
@@ -557,7 +567,7 @@ namespace VikingVillages
 					CityJoining.Sent(found.City, done.Party);
 				}
 			}
-			Plugin.Log.LogInfo("Travel: " + done.Label + " at " + Coords.Of(done.From) + " (" + done.Party.Describe() + ")" + (answer.Found ? " is going to " + ((done.Targets != null) ? "" : "the village at ") + Coords.Of(answer.Destination) + ((answer.Name.Length > 0) ? " (" + answer.Name + ")" : "") + ", " + answer.Length.ToString("F0") + "m away, " + answer.Seconds.ToString("F0") + "s by " + DescribeRoad(answer.Road) + ", the soonest of " + done.Candidates.Count : " found nowhere it can reach, of " + done.Candidates.Count));
+			Plugin.Log.LogInfo("Travel: " + done.Label + " at " + Coords.Of(done.From) + " (" + done.Party.Describe(done.Quest) + ")" + (answer.Found ? " is going to " + ((done.Targets != null) ? "" : "the village at ") + Coords.Of(answer.Destination) + ((answer.Name.Length > 0) ? " (" + answer.Name + ")" : "") + ", " + answer.Length.ToString("F0") + "m away, " + answer.Seconds.ToString("F0") + "s by " + DescribeRoad(answer.Road) + ", the soonest of " + done.Candidates.Count : " found nowhere it can reach, of " + done.Candidates.Count));
 			TestLog.Count("Travel", (answer.Found ? "roads planned" : "roads not found"));
 			if (answer.Road.PortalCount() > 0)
 			{
@@ -647,7 +657,7 @@ namespace VikingVillages
 			}
 			List<Vector3> targets = search.Candidates.ConvertAll((Candidate candidate) => candidate.Position);
 			int boat = search.Party.Hardest;
-			search.Route = new TravelRoute(search.From, search.Party.Easiest, TravelTime.BoatSpeed(boat), BoatFireproof(boat), search.Party.SwimMeters, targets, Sample, UsablePortals(search.Party, search.Quest));
+			search.Route = new TravelRoute(search.From, search.Party.Easiest, TravelTime.BoatSpeed(search.Party.SailBiome(search.Quest)), BoatFireproof(boat), search.Party.SwimMeters, targets, Sample, UsablePortals(search.Party, search.Quest));
 			search.Route.Cart = search.Party.Cart;
 		}
 
@@ -678,6 +688,36 @@ namespace VikingVillages
 			GameObject prefab = ((ZNetScene.instance != null) ? ZNetScene.instance.GetPrefab(TravelTime.BoatPrefab(biome)) : null);
 			Ship ship = ((prefab != null) ? prefab.GetComponent<Ship>() : null);
 			return((ship != null) ? ship.m_ashlandsReady : TravelTime.BoatSurvivesAshlands(biome));
+		}
+
+		/// <summary>
+		/// Checks whether the sea a road crosses boils anywhere along it, burning a boat not made for it (see Sample)
+		/// </summary>
+		/// <param name="road">The road</param>
+		/// <returns>True when it does</returns>
+		public static bool SeaBurns(TravelRoad road)
+		{
+			if (WorldGenerator.instance == null)
+			{
+				return(false);
+			}
+			for (int i = 1; i < road.Count; i++)
+			{
+				if (road.LegTo(i) != TravelLeg.Sea)
+				{
+					continue;
+				}
+				int samples = Mathf.Max(1, Mathf.CeilToInt(TravelRoad.Flat(road.Points[i - 1], road.Points[i]) / (TravelRoute.CellSize / 2f)));
+				for (int s = 1; s <= samples; s++)
+				{
+					Vector3 point = Vector3.Lerp(road.Points[i - 1], road.Points[i], (float)s / samples);
+					if (WorldGenerator.GetAshlandsOceanGradient(point.x, point.z) > 0f)
+					{
+						return(true);
+					}
+				}
+			}
+			return(false);
 		}
 
 		/// <summary>
@@ -985,9 +1025,10 @@ namespace VikingVillages
 		/// <param name="item">What it's for, or ""</param>
 		/// <param name="done">What to do with the answer - the time there and the time back, in seconds, the biome the road
 		/// goes to, by VikingGear's order, or -1 when it goes nowhere, the sea it sets out across from the village (see
-		/// BoatRules.QuestSea), with no waypoints when it goes on foot, and the portal it starts through</param>
+		/// BoatRules.QuestSea), with no waypoints when it goes on foot, how far it goes by sea, and the portal it starts
+		/// through</param>
 		/// <returns>The question's ID, to forget it by (see ForgetQuestRoute), or 0 when there's no server to ask</returns>
-		public static long AskQuestRoute(Vector3 from, float seaReach, int biome, QuestKind kind, string item, System.Action<float, float, int, TravelRoad, QuestPortal> done)
+		public static long AskQuestRoute(Vector3 from, float seaReach, int biome, QuestKind kind, string item, System.Action<float, float, int, TravelRoad, SeaMeters, QuestPortal> done)
 		{
 			if (ZRoutedRpc.instance == null)
 			{
@@ -1043,7 +1084,7 @@ namespace VikingVillages
 			if (targets.Count == 0)
 			{
 				Plugin.Log.LogInfo("Travel: a quest " + kind + " from the village at " + Coords.Of(from) + " has nowhere to go, so it takes " + QuestRules.DefaultTravel.ToString("F0") + "s each way");
-				ZRoutedRpc.instance.InvokeRoutedRPC(sender, QuestRoutedRpc, id, QuestRules.DefaultTravel, QuestRules.DefaultTravel, -1, RoutePackage(new byte[0], new QuestPortal()));
+				ZRoutedRpc.instance.InvokeRoutedRPC(sender, QuestRoutedRpc, id, QuestRules.DefaultTravel, QuestRules.DefaultTravel, -1, RoutePackage(new byte[0], new SeaMeters(), new QuestPortal()));
 				return;
 			}
 			string label = "a quest " + kind + " from the village";
@@ -1061,19 +1102,21 @@ namespace VikingVillages
 				int reached = ((WorldGenerator.instance != null) ? VikingGear.IndexOf(WorldGenerator.instance.GetBiome(target)) : -1);
 				TravelRoad seaOut = (outward.Found ? BoatRules.QuestSea(outward.Road, from, seaReach) : null);
 				byte[] sea = ((seaOut != null) ? seaOut.Encode() : new byte[0]);
+				float bySea = outward.Road.SeaMeters();
+				SeaMeters meters = new SeaMeters { There = bySea, Back = bySea };
 				TravelParty home = TravelParty.Of(biome);
 				home.Unteleportable = !Teleportable(item);
 				QuestPortal portal = StartPortalOf(outward, home.Unteleportable);
 				List<Vector3> onward = QuestTargets.SecondStops(kind, item, from, target);
 				if (onward.Count > 0)
 				{
-					GoOnTo(sender, id, label, from, target, seconds, reached, sea, portal, onward, home);
+					GoOnTo(sender, id, label, from, target, seconds, reached, sea, meters, portal, onward, home);
 					return;
 				}
 				if (!outward.Found || outward.Road.PortalCount() == 0 || !home.Unteleportable)
 				{
 					Plugin.Log.LogInfo("Travel: " + label + " at " + Coords.Of(from) + " goes to " + Coords.Of(target) + ", " + seconds.ToString("F0") + "s each way" + (portal.Found ? ", " + portal.There.ToString("F0") + "s from the portal at " + Coords.Of(portal.Entry) : ""));
-					ZRoutedRpc.instance.InvokeRoutedRPC(sender, QuestRoutedRpc, id, seconds, seconds, reached, RoutePackage(sea, portal));
+					ZRoutedRpc.instance.InvokeRoutedRPC(sender, QuestRoutedRpc, id, seconds, seconds, reached, RoutePackage(sea, meters, portal));
 					return;
 				}
 				Search back = new Search { From = target, Party = home, Targets = new List<Vector3> { from }, Label = label + " coming home with " + item, Quest = true };
@@ -1081,8 +1124,9 @@ namespace VikingVillages
 				{
 					float returning = (homeward.Found ? homeward.Seconds : TravelTime.Seconds(Utils.DistanceXZ(from, target)));
 					portal.Back = returning;
+					meters.Back = homeward.Road.SeaMeters();
 					Plugin.Log.LogInfo("Travel: " + label + " at " + Coords.Of(from) + " goes to " + Coords.Of(target) + ", " + seconds.ToString("F0") + "s there and " + returning.ToString("F0") + "s back, as no portal on the way takes " + item);
-					ZRoutedRpc.instance.InvokeRoutedRPC(sender, QuestRoutedRpc, id, seconds, returning, reached, RoutePackage(sea, portal));
+					ZRoutedRpc.instance.InvokeRoutedRPC(sender, QuestRoutedRpc, id, seconds, returning, reached, RoutePackage(sea, meters, portal));
 				};
 				searches.Enqueue(back);
 			};
@@ -1103,10 +1147,11 @@ namespace VikingVillages
 		/// <param name="seconds">How long the road there takes, in seconds</param>
 		/// <param name="reached">The first place's biome, by VikingGear's order, or -1 when it isn't known</param>
 		/// <param name="sea">The sea the road sets out across from the village, as TravelRoad.Encode writes it</param>
+		/// <param name="meters">How far the road there goes by sea</param>
 		/// <param name="portal">The portal the road starts through</param>
 		/// <param name="onward">The places it could go on to, nearest the first place first</param>
 		/// <param name="home">Who comes home, and what they carry</param>
-		private static void GoOnTo(long sender, long id, string label, Vector3 from, Vector3 first, float seconds, int reached, byte[] sea, QuestPortal portal, List<Vector3> onward, TravelParty home)
+		private static void GoOnTo(long sender, long id, string label, Vector3 from, Vector3 first, float seconds, int reached, byte[] sea, SeaMeters meters, QuestPortal portal, List<Vector3> onward, TravelParty home)
 		{
 			Search next = new Search { From = first, Party = home, Targets = onward, Label = label + " going on from " + Coords.Of(first), Quest = true };
 			next.Local = (Answer between) =>
@@ -1125,8 +1170,10 @@ namespace VikingVillages
 						portal.Back = returning;
 						portal.HomeThrough = false;
 					}
+					meters.There += between.Road.SeaMeters();
+					meters.Back = homeward.Road.SeaMeters();
 					Plugin.Log.LogInfo("Travel: " + label + " at " + Coords.Of(from) + " goes to " + Coords.Of(first) + " and on to " + Coords.Of(second) + ", " + (seconds + on).ToString("F0") + "s there and " + returning.ToString("F0") + "s back");
-					ZRoutedRpc.instance.InvokeRoutedRPC(sender, QuestRoutedRpc, id, seconds + on, returning, hardest, RoutePackage(sea, portal));
+					ZRoutedRpc.instance.InvokeRoutedRPC(sender, QuestRoutedRpc, id, seconds + on, returning, hardest, RoutePackage(sea, meters, portal));
 				};
 				searches.Enqueue(back);
 			};
@@ -1159,12 +1206,15 @@ namespace VikingVillages
 		/// </summary>
 		/// <param name="sea">The sea the road sets out across from the village, as TravelRoad.Encode writes it - empty
 		/// when it goes on foot</param>
+		/// <param name="meters">How far the road goes by sea</param>
 		/// <param name="portal">The portal it starts through</param>
 		/// <returns>The package</returns>
-		private static ZPackage RoutePackage(byte[] sea, QuestPortal portal)
+		private static ZPackage RoutePackage(byte[] sea, SeaMeters meters, QuestPortal portal)
 		{
 			ZPackage pkg = new ZPackage();
 			pkg.Write(sea);
+			pkg.Write(meters.There);
+			pkg.Write(meters.Back);
 			pkg.Write(portal.Found);
 			pkg.Write(portal.Entry);
 			pkg.Write(portal.There);
@@ -1181,18 +1231,19 @@ namespace VikingVillages
 		/// <param name="there">How long it takes there, in seconds</param>
 		/// <param name="back">How long it takes back, in seconds</param>
 		/// <param name="biome">The biome the road goes to, by VikingGear's order, or -1 when it goes nowhere</param>
-		/// <param name="pkg">The sea the road sets out across from the village and the portal it starts through (see
-		/// RoutePackage)</param>
+		/// <param name="pkg">The sea the road sets out across from the village, how far it goes by sea and the portal it
+		/// starts through (see RoutePackage)</param>
 		internal static void OnQuestRouted(long sender, long id, float there, float back, int biome, ZPackage pkg)
 		{
-			if (!askedRoutes.TryGetValue(id, out System.Action<float, float, int, TravelRoad, QuestPortal> done))
+			if (!askedRoutes.TryGetValue(id, out System.Action<float, float, int, TravelRoad, SeaMeters, QuestPortal> done))
 			{
 				return;
 			}
 			askedRoutes.Remove(id);
 			byte[] sea = pkg.ReadByteArray();
+			SeaMeters meters = new SeaMeters { There = pkg.ReadSingle(), Back = pkg.ReadSingle() };
 			QuestPortal portal = new QuestPortal { Found = pkg.ReadBool(), Entry = pkg.ReadVector3(), There = pkg.ReadSingle(), Back = pkg.ReadSingle(), HomeThrough = pkg.ReadBool() };
-			done(there, back, biome, TravelRoad.Decode(sea), portal);
+			done(there, back, biome, TravelRoad.Decode(sea), meters, portal);
 		}
 
 		/// <summary>

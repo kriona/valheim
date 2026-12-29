@@ -1167,7 +1167,7 @@ namespace VikingVillages
 			entry.Unloaded = now;
 			entry.Remaining = Mathf.Max(0f, (record.Due - now) / (float)NetTime.Ticks(1f));
 			entry.Biome = ride.Biome;
-			entry.BoatBiome = entry.Biome;
+			entry.BoatBiome = record.BoatBiome(entry.Biome);
 			entry.Unteleportable = !TravelPlanner.Teleportable(record.Item);
 			entry.QuestId = record.Id;
 			entry.QuestItem = record.Item;

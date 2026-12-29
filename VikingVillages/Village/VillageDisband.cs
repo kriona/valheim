@@ -194,13 +194,13 @@ namespace VikingVillages
 			entry.From = answer.Road.Approach();
 			entry.OriginFire = fire.GetPosition();
 			entry.Unloaded = fire.GetLong(DisbandAtKey, 0L) + NetTime.Ticks(GatherMax + fire.GetFloat(RemainKey, RemainMax) + SetOutDelay);
-			entry.Remaining = answer.Seconds;
-			entry.Due = entry.Unloaded + NetTime.Ticks(answer.Seconds);
 			entry.FromName = VillageNames.AtFire(fire);
 			TravelParty party = PartyOf(fire, 0);
 			entry.Biome = party.Easiest;
 			entry.BoatBiome = party.Hardest;
 			entry.Unteleportable = party.Unteleportable;
+			entry.Remaining = answer.Road.TotalSeconds(TravelTime.BoatSpeed(VillageTravel.SailBiome(entry, answer.Road)));
+			entry.Due = entry.Unloaded + NetTime.Ticks(entry.Remaining);
 			VillageTravel.Queue(entry);
 			Plugin.Log.LogInfo("Travel: " + kept.Count + " vikings of the village disbanded at " + Coords.Of(fire.GetPosition()) + " that no player was near set out for the village at " + Coords.Of(answer.Destination));
 		}
