@@ -10,10 +10,19 @@ namespace KrionaDevTools
 	internal static class LookRay
 	{
 		/// <summary>
-		/// The shortest step along the look, in meters, and how much longer the steps get for each meter out
+		/// The shortest and longest steps along the look, in meters, and how much longer the steps get for each meter out.
+		/// A ridge thinner than a step can be passed through, and the longest is short enough that what's missed of one
+		/// far off is too small to see
 		/// </summary>
 		private const float ShortStep = 2f;
+		private const float LongStep = 10f;
 		private const float StepGrowth = 0.01f;
+
+		/// <summary>
+		/// How far from the world's center the game starts pushing players off its edge, in meters (see
+		/// Player.EdgeOfWorldKill)
+		/// </summary>
+		private const float WorldEdge = 10420f;
 
 		/// <summary>
 		/// How many times the step that goes under the ground is halved to find where it does
@@ -34,7 +43,7 @@ namespace KrionaDevTools
 			float distance = 0f;
 			while (distance < reach)
 			{
-				distance = Mathf.Min(reach, distance + Mathf.Max(ShortStep, distance * StepGrowth));
+				distance = Mathf.Min(reach, distance + Mathf.Clamp(distance * StepGrowth, ShortStep, LongStep));
 				if (!IsUnder(from + direction * distance, heightAt))
 				{
 					above = distance;
@@ -72,6 +81,16 @@ namespace KrionaDevTools
 				return(float.PositiveInfinity);
 			}
 			return((from.y - level) / -direction.y);
+		}
+
+		/// <summary>
+		/// Checks whether a spot is so far out that the game would push a player there off the world's edge
+		/// </summary>
+		/// <param name="spot">The spot</param>
+		/// <returns>True when it is</returns>
+		internal static bool IsPastEdge(Vector3 spot)
+		{
+			return(new Vector2(spot.x, spot.z).magnitude > WorldEdge);
 		}
 
 		/// <summary>

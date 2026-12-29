@@ -8,7 +8,7 @@ namespace KrionaDevTools
 	internal static class LookSpot
 	{
 		/// <summary>
-		/// How far off the player can look, in meters
+		/// How far off the player can look, in meters, or farther when FarLands draws the land farther (see FarLandsLink)
 		/// </summary>
 		private const float Reach = 3000f;
 
@@ -30,7 +30,7 @@ namespace KrionaDevTools
 		/// </summary>
 		/// <param name="player">The local player</param>
 		/// <param name="spot">Set to where to set them down</param>
-		/// <returns>False when they look at nothing within reach, like the sky</returns>
+		/// <returns>False when they look at nothing within reach, like the sky, or past the world's edge</returns>
 		public static bool Find(Player player, out Vector3 spot)
 		{
 			spot = Vector3.zero;
@@ -40,17 +40,22 @@ namespace KrionaDevTools
 			}
 			Vector3 from = GameCamera.instance.transform.position;
 			Vector3 direction = GameCamera.instance.transform.forward;
+			float reach = Mathf.Max(Reach, FarLandsLink.Reach());
 			int layers = ZoneSystem.instance.m_solidRayMask;
-			bool found = Physics.Raycast(from, direction, out RaycastHit hit, Reach, layers, QueryTriggerInteraction.Ignore);
+			bool found = Physics.Raycast(from, direction, out RaycastHit hit, reach, layers, QueryTriggerInteraction.Ignore);
 			float solid = (found ? hit.distance : float.PositiveInfinity);
 			float sea = LookRay.SeaDistance(from, direction, ZoneSystem.c_WaterLevel);
-			float far = (player.InInterior() ? float.PositiveInfinity : LookRay.GroundDistance(from, direction, Mathf.Min(Reach, solid), FarHeight));
+			float far = (player.InInterior() ? float.PositiveInfinity : LookRay.GroundDistance(from, direction, Mathf.Min(reach, solid), FarHeight));
 			float nearest = Mathf.Min(solid, Mathf.Min(sea, far));
-			if (nearest > Reach)
+			if (nearest > reach)
 			{
 				return(false);
 			}
 			spot = from + direction * nearest;
+			if (LookRay.IsPastEdge(spot))
+			{
+				return(false);
+			}
 			if (nearest == far)
 			{
 				spot += Vector3.up * FarLift;

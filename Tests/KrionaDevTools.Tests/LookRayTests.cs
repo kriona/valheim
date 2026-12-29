@@ -29,6 +29,33 @@ namespace KrionaDevTools.Tests
 		}
 
 		/// <summary>
+		/// Checks that a level look meets a thin ridge however far off it is, wherever the steps fall
+		/// </summary>
+		/// <param name="ridge">How far off the ridge starts, in meters</param>
+		[Theory]
+		[InlineData(2503f)]
+		[InlineData(5007f)]
+		[InlineData(8001f)]
+		[InlineData(9984f)]
+		public void MeetsAThinFarRidge(float ridge)
+		{
+			float distance = LookRay.GroundDistance(new Vector3(0f, 50f, 0f), Vector3.forward, 10000f, (Vector3 spot) => ((spot.z >= ridge && spot.z < ridge + 11f) ? 60f : 30f));
+			Assert.InRange(distance, ridge - 0.1f, ridge + 0.2f);
+		}
+
+		/// <summary>
+		/// Checks that only a spot past the world's edge is past it, whatever its height
+		/// </summary>
+		[Fact]
+		public void FindsTheWorldsEdge()
+		{
+			Assert.False(LookRay.IsPastEdge(new Vector3(0f, 5000f, 10400f)));
+			Assert.False(LookRay.IsPastEdge(new Vector3(-7000f, 30f, 7000f)));
+			Assert.True(LookRay.IsPastEdge(new Vector3(0f, 30f, -10450f)));
+			Assert.True(LookRay.IsPastEdge(new Vector3(8000f, 30f, 8000f)));
+		}
+
+		/// <summary>
 		/// Checks that a look at the sky, and one at ground past its reach, meet nothing
 		/// </summary>
 		[Fact]
