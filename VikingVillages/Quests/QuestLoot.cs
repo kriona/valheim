@@ -292,7 +292,8 @@ namespace VikingVillages
 				case QuestKind.RaidPutridHoles:
 					return(new List<LootSource> { new LootSource("Morgen", 0.34f, 1, true), new LootSource("Pickable_MoltenCoreStand", 1f, 1, false), new LootSource("TreasureChest_ashland_stone", 1f, 1, false) });
 				case QuestKind.RaidInfestedMines:
-					return(new List<LootSource> { new LootSource("TreasureChest_dvergrtown", 1f, 1, false), new LootSource("Pickable_DvergrMineTreasure", 1f, 1, false), new LootSource("Pickable_BlackCoreStand", 1f, 1, false), new LootSource("Pickable_RoyalJelly", 1f, 1, false), new LootSource("Seeker", 3f, 3, true), new LootSource("SeekerBrute", 0.5f, 1, true), new LootSource("Tick", 1f, 1, true) });
+					// A whole mine's, on average, however many go - with every egg smashed or hatched, half of them into a brood
+					return(new List<LootSource> { new LootSource("TreasureChest_dvergrtown", 0f, 2, false), new LootSource("Pickable_DvergrMineTreasure", 0f, 1, false), new LootSource("Pickable_BlackCoreStand", 0f, 4, false), new LootSource("Pickable_RoyalJelly", 0f, 7, false), new LootSource("Seeker", 0f, 16, true), new LootSource("SeekerBrute", 0f, 1, true), new LootSource("Tick", 0f, 22, true), new LootSource("SeekerBrood", 0f, 34, true) });
 				case QuestKind.RaidCharredFortresses:
 					return(new List<LootSource> { new LootSource("TreasureChest_charredfortress", 1f, 1, false), new LootSource("Pickable_MoltenCoreStand", 2f, 2, false), new LootSource("Charred_Archer", 1.25f, 1, true), new LootSource("Charred_Mage", 0.75f, 1, true), new LootSource("Charred_Melee", 1f, 1, true) });
 				case QuestKind.RaidMorkhalla:
@@ -326,6 +327,18 @@ namespace VikingVillages
 				default:
 					return(new List<LootSource>());
 			}
+		}
+
+		/// <summary>
+		/// Works out how many kills creatures count for in raising the vikings' weapon skills - one each, taking
+		/// HitsPerKill hits, but for the weak ones that swarm, which take one hit each
+		/// </summary>
+		/// <param name="prefab">The creature's prefab name</param>
+		/// <param name="count">How many of it they killed</param>
+		/// <returns>How many kills</returns>
+		internal static int KillsWorth(string prefab, int count)
+		{
+			return(QuestFightGame.Swarms(prefab) ? (int)System.Math.Ceiling(count / HitsPerKill) : count);
 		}
 
 		/// <summary>
@@ -843,7 +856,7 @@ namespace VikingVillages
 				{
 					QuestSim.Roll(table, rng, rolled);
 				}
-				kills += (source.Kill ? count : 0);
+				kills += (source.Kill ? KillsWorth(source.Prefab, count) : 0);
 			}
 			// A boss's trophy is the players' to win, not the vikings'
 			foreach (string trophy in BossTrophies)

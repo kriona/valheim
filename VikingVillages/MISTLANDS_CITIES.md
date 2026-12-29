@@ -494,10 +494,10 @@ Suggested: seeker aspic, magically stuffed shrooms and the Mistlands feast. That
 
 For 3 mages, that's about 23 magecaps, 5 royal jelly, 6 blood clots, 12 turnips and 5 seeker meat a day. They save 7.5 raw fish and 7.5 seeker meat of the usual diet.
 
-- **Royal jelly:** 35 more a week, which is 2-3 more mine raids. Yggdrasil porridge in place of the shrooms would take 84 a week and 24 sap a day, so it's a poor choice
+- **Royal jelly:** 35 more a week, less than one mine raid brings. Yggdrasil porridge in place of the shrooms would take 84 a week and 24 sap a day, so it's a poor choice
 - **Magecaps:** Foragers pick them wild, along with the jotun puffs
 - **Turnips:** bought from a village
-- **Blood clots:** 42 a week, from [hunting ticks](#blood-clots-and-royal-jelly) and raiding mines
+- **Blood clots:** 42 a week, from the ticks in [2 mine raids](#blood-clots-and-royal-jelly)
 - **Who makes it:** the Chef makes the aspic at the cauldron, and the Baker bakes the shrooms in the oven
 - **Its chest:** it needs a place in the Cookhouse, with 3 days' worth kept
 
@@ -518,15 +518,15 @@ Decided: the Brewer makes major healing mead in place of medium, and medium stam
 
 ### Blood Clots and Royal Jelly
 
-Only ticks drop blood clots, one each, and royal jelly is only in infested mines.
+Only ticks drop blood clots, one each. Royal jelly is only in infested mines, in piles and from half the seeker broods that hatch from the eggs there.
 
 | | Mages' food | Healing mead, at most | Feasts | In all, a week |
 | --- | --- | --- | --- | --- |
 | Blood clots | 42 | 28 | -- | 70 |
 | Royal jelly | 35 | 35 | 28 | 98 |
 
-- **Raid infested mines:** built. Each raid brings about 15 royal jelly and 3 blood clots, so the most the city could need is 6-7 a week
-- **Hunt ticks** (suggested): a new quest to a giant's remains in the Mistlands, on foot through the gate, for 3 or 4 PC Vikings and Dvergr. Some remains have 5 ticks around them. At about 10 blood clots a hunt, a guess, that's up to 5 hunts a week on top of 7 mine raids
+- **Raid infested mines:** built. A raid clears a whole mine and brings about 52 royal jelly and 22 blood clots (see [Infested Mines](QUESTS.md#infested-mines) in QUESTS.md). The blood clots take 3-4 raids a week at most, which bring more jelly than the city needs. Once the healing mead's chest is full, 2 a week are enough
+  - **Who goes** (built): 4 PC Vikings or Dvergr, or 5 when they can be spared, so the 6 Adventurers can only raid one mine at a time. A mage's fireballs clear ticks and broods before they do much harm
 - **Hunt gjalls:** built, but only for their bilebags. A gjall drops no blood clots, but it lays eggs that hatch ticks, one every 50 seconds at most, so a hunt should bring home a few (suggested)
   - **Who goes** (decided): only those with a ranged attack - a bow, a crossbow or a mage's staff - since a gjall flies out of reach. Still to do: the hunt takes anyone who can fight now, in villages too
 - **When they run short** (suggested): the feasts get royal jelly first, then the mages, then the mead
@@ -568,7 +568,7 @@ The Dvergr's 0.5 is a guess, a little under one a day for each PC Dvergr. With 4
 - **Seeker and hare meat:** 6 Hunters, who bring about 54 seeker meat and 24 hare meat a day
 - **Fish:** 2 Fishers (see [The Fisher](#the-fisher))
 - **Jotun puffs:** Foragers pick them wild in the Mistlands, 2-3 trips a week at the 18 a trip other plants give. Vikings on the road already find them there, but there's no quest for them yet
-- **Royal jelly:** 2 raids on infested mines a week for the feasts, about 30 jelly. The mages' food and the mead take [more](#blood-clots-and-royal-jelly)
+- **Royal jelly:** one raid on an infested mine brings about 52, and the feasts take 28 a week. The mages' food and the mead take [more](#blood-clots-and-royal-jelly)
 - **Mead ingredients:** see [Mead](#mead)
 
 ### Buy
@@ -583,10 +583,25 @@ Buy what takes little and can't be found nearby, and leave meat to the Hunters.
 | Plain bait | 9 | Haldor, 10 for 20 |
 | Sap | 64 | A trader, at 8 each. Free with a sap extractor |
 
-- The 2 mine raids a week bring about 145 coins a day, which pays for everything but the sap
+- Everything here but the sap comes to 125 coins a day. 2 mine raids a week bring about 58 a day, and 4 bring 115. [Selling what else they find](#sell) makes up the rest
 - **Sap extractor:** one is enough, at a sap a minute, but it needs an ancient root near the harbor. Buying the sap means the site search can leave roots out
 - **Honey is the big unknown.** Bees don't live in the Mistlands, and 6 meads take 10 honey, about 90 coins' worth. How much the city needs depends on how often its Vikings get hurt
 - **When a supply runs out:** a Dvergr envoy sells Misthare Supreme at 40 coins, which saves the feasts' carrots and puffs
+
+### Sell
+
+Decided: the Merchants sell the spare carapace, royal jelly, mandibles and trophies that mine raids bring home, to a Mistlands trader in town. Still to build: a city only sells its treasure, idols, fuling totems, surtling cores, and spare wood, stone, feathers, resin, tar and linen thread now.
+
+| Spare find | Price each | Coins a day, from 2 raids a week |
+| --- | --- | --- |
+| Carapace | 8 | About 62, if none goes to gear |
+| Royal jelly | 6 | About 35, once the healing mead's chest is full |
+| Tick, seeker and seeker soldier trophies | 30, 20 and 50 | About 14 |
+| Mandibles | 10 | About 4 |
+
+- **What it keeps first:** carapace and mandibles for gear and arrows, and royal jelly for the feasts, the mages' food and the healing mead. How much of each is still to work out
+- **In all:** about 173 coins a day with the coins from the mines, against 125 for supplies without sap. That's the most it could be, since it takes a trader in town to buy it, and one buys at most 4 stacks of each item in a visit
+- **Not sold:** no trader buys black cores or blood clots, and the city eats the seeker meat
 
 ### Cooking
 
@@ -618,7 +633,7 @@ About 16 minutes of the 19 a Chef works in a day, on one iron cooking station. T
 8. **Boats:** sailing out of and in to a harbor's berths between its decks, and [traders and envoys coming by ship](#visitors-by-ship), which need the harbors placed. Taking the smallest that fits, going back home and building lost boats back are done
 9. **[The Fisher](#the-fisher)** and the fishing spots they move between, which need the harbors placed
 10. **Food:** the Mistlands feast, the diets, the [mages' eitr food](#mages-eitr-food), the [mead](#mead), the stockpile and foraging for jotun puffs and magecaps
-11. **Supplies:** trips for carrots, barley, spice, bait, honey, sap and poison resistance mead, mine raids for royal jelly, tick hunts for blood clots, and only those with ranged attacks hunting gjalls
+11. **Supplies:** trips for carrots, barley, spice, bait, honey, sap and poison resistance mead, mine raids for royal jelly and blood clots, [selling the spare finds](#sell), and only those with ranged attacks hunting gjalls
 12. **Dialog** for Vikings and Dvergr who live together, and the Dvergr's lines about [harbors and envoys](#what-they-say)
 13. **Valkyries:** the [roost](#valkyries), flying to quests and defending the harbor, which need the harbors placed. The travel sim's timing is done
 14. **Docs and tests** with each step
@@ -632,7 +647,7 @@ Steps 2 and 3 don't depend on each other, so either can go first.
 - **Dvergr Build Pieces' pieces:** the city builder places them and the Vikings build them back, but a harbor needs that mod installed. Most cost Yggdrasil wood, and roofs also black marble, so the harbor has to buy or gather enough to keep repairs going
 - **Mirrored buildings:** half of a city's buildings are built mirrored, and `BlueprintMirror` doesn't know how to turn Dvergr Build Pieces' sloped, gate, curved and spiral pieces. Either teach it or build harbor designs as drawn
 - **Raised ground:** the game keeps the seabed within 8 meters of where the world made it, so going past that needs its limit worked around, and Vikings and boats have to cope with the steep mounds
-- **Mines:** 2 raids a week is a lot, and the mages' food and healing mead could take it to 7. Check how many mines are in reach and how soon one can be raided again
+- **Mines:** the city needs 2 raids a week, and up to 4 while it fills its healing mead's chest. Check how many mines are in reach and how soon one can be raided again. In the game, a mine's eggs never come back, and its jelly and some of its seekers and ticks take 8 days
 - **Seekers:** the PC Vikings' meals, the feasts and the Dvergr's healing all use them. If hunts fall short, the feasts should get the meat first
 
 ## Later: Ashlands Cities

@@ -170,8 +170,8 @@ A village short of coins for something it has to buy from Haldor - barrel hoops 
 | --- | --- | --- | --- | --- |
 | Raid Mörkhalla | Deep North | 45 | 1212 - ancient coins and gems | 1257 |
 | Raid charred fortresses | Ashlands | 1041 | | 1041 |
-| Raid infested mines | Mistlands | 511 | | 511 |
 | Raid putrid holes | Ashlands | 245 | | 245 |
+| Raid infested mines | Mistlands | 202 | | 202 |
 | Raid burial chambers | Black Forest | 57 | 141 - amber, rubies and silver necklaces | 198 |
 | Raid sunken crypts | Swamp | 52 | 98 - amber, pearls and rubies | 150 |
 | Raid frost caves | Mountains | 66 | 81 - rubies and silver necklaces | 147 |
@@ -221,7 +221,7 @@ Vikings is how many go - the second number from the Plains on - and up to how ma
 | Hunt lava blobs | Ashlands | 2 PC, 3 PC from the Plains | | Ground of the Ashlands, at least 150 m away when it's the village's own | 10 min | 8 h | A fight - see [Fights](#fights) | See [Lava blobs](#lava-blobs) |
 | Hunt the jotnar | Deep North | 3 PC, up to 4 | | Ground of the Deep North, at least 150 m away when it's the village's own | 20 min | 16 h | A fight - see [Fights](#fights) | See [The jotnar](#the-jotnar) |
 | Hunt eyeless ones | Deep North | 2 PC, 3 PC from the Plains | | Ground of the Deep North, at least 150 m away when it's the village's own | 15 min | 12 h | A fight - see [Fights](#fights) | See [Eyeless ones](#eyeless-ones) |
-| Raid infested mines | Mistlands | 3 PC, up to 4 | A torch or circlet | The nearest infested mines | 20 min | 16 h | A fight - see [Fights](#fights) | See [Infested mines](#infested-mines) |
+| Raid infested mines | Mistlands | 4 PC, up to 5 | A torch or circlet | The nearest infested mines | 20 min | 16 h | A fight - see [Fights](#fights) | See [Infested mines](#infested-mines) |
 | Raid charred fortresses | Ashlands | 4 PC | | The nearest charred fortresses | 20 min | 16 h | A fight - see [Fights](#fights) | See [Charred fortresses](#charred-fortresses) |
 | Raid Mörkhalla | Deep North | 3 PC, up to 4 | A torch or circlet | The nearest Mörkhalla | 20 min | 16 h | A fight - see [Fights](#fights) | See [Mörkhalla](#mörkhalla) |
 | Hunt bears | Black Forest | 3 PC | | Ground of the Black Forest, at least 150 m away when it's the village's own | 15 min | 12 h | A fight - see [Fights](#fights) | See [Bears](#bears) |
@@ -250,7 +250,7 @@ Vikings is how many go - the second number from the Plains on - and up to how ma
 | Buy fireworks | Meadows, or the Black Forest going on to Haldor | 2 - the Merchant carrying the purse and an Adventurer | A city preparing for a Harvest Festival or wedding, short of its fireworks or its finale's thunderstone | Hildir, then Haldor for a thunderstone | 2 min, split between the two | 1 h 36 min | 5% | See [Traders](#traders) |
 | Buy spice | Plains | 2 - the Merchant carrying the purse and an Adventurer | A [city](PLAINS_CITIES.md#food) with under 16 spice and coins and spare treasure enough for 5, or with more than 2,000 coins and room to stockpile 20 more | The Bog Witch | 2 min | 1 h 36 min | 5% | See [Buying Spice](#buying-spice) |
 | Buy Ymir flesh | Black Forest | 2 - an NPC carrying the purse and a PC, or 2 PC when there's no NPC to spare, and never 2 NPC | The village's goal short of Ymir flesh, and coins and treasure enough for one | Haldor | 2 min | 1 h 36 min | 5% | See [Traders](#traders) |
-| Go for coins | Black Forest | As for the quest it goes on | Too few coins and treasure for barrel hoops, a circlet, a belt or pockets it wants, or for a city's spice | Whatever the quest goes to - raiding Mörkhalla, charred fortresses, infested mines, putrid holes, burial chambers, sunken crypts or frost caves, hunting trolls or hunting goblins, whichever brings home the coins and treasure worth the most that it can go on - see [Going for Coins](#going-for-coins) | As for the quest | As for the quest | A fight - see [Fights](#fights) | The quest's coins and everything else it finds |
+| Go for coins | Black Forest | As for the quest it goes on | Too few coins and treasure for barrel hoops, a circlet, a belt or pockets it wants, or for a city's spice | Whatever the quest goes to - raiding Mörkhalla, charred fortresses, putrid holes, infested mines, burial chambers, sunken crypts or frost caves, hunting trolls or hunting goblins, whichever brings home the coins and treasure worth the most that it can go on - see [Going for Coins](#going-for-coins) | As for the quest | As for the quest | A fight - see [Fights](#fights) | The quest's coins and everything else it finds |
 | Trade for food | Meadows | 2 - 1 PC and 1 NPC, or 2 PC when the village has no NPC to spare, and never 2 NPC | Short of food after a hunt or forage, and coins, treasure or goods to spare enough for at least 10 foods - or a [city](PLAINS_CITIES.md#food) low on food, with coins and spare treasure enough for 10 meals | The nearest village of the same biome with fields or pens - or one made up | 2 min | 1 h 36 min | 5% | See [Trading for Food](#trading-for-food) |
 | Buy barley | A [city](PLAINS_CITIES.md#food) | 2, as for trading for food | Less barley than its fields hold back to replant with, by at least a stack, and coins enough for a stack | The nearest Plains village with fields - or one made up | 2 min | 1 h 36 min | 5% | See [Buying Barley](#buying-barley) |
 | Sell excess | A [city](CITIES.md#merchant) | 2, as for trading for food | More wood than its wood chests keep, or stone, feathers or resin past half their chest, a day since the last came back, no wandering trader in town, and the Shop's three coin chests not full | The village through one of the hub's portals, picked at random | 1 min | Just the work, through the portal | 5% | See [Selling a City's Excess](#selling-a-citys-excess) |
@@ -708,25 +708,33 @@ What a third of a Morgen for each of them drops, at least 1 - fought (see [Fight
 
 ### Infested Mines
 
-What 1 of the Dvergr's chests, 1 treasure pile, 1 black core stand, 1 royal jelly, 3 seekers, half a seeker soldier and a tick for each of them drop or give, at least 1 soldier - every creature fought (see [Fights](#fights)). The treasure piles, heaps of the Dvergr's coins, bring home the most. The numbers are for 3 Vikings, with 3 chests, 3 piles, 3 stands, 3 royal jellies, 9 seekers, 2 soldiers and 3 ticks.
+What they find clearing a whole mine, the same however many go. The game builds each mine differently, so these are an average mine's:
 
-- Coins - 511
-- Carapace - 19.5
-- Needle arrows - 19
-- Bug meat - 16.5
-- Royal jelly - 15
-- Sausages - 8.6
-- Black cores - 3
-- Blood clots - 3
-- Mandibles - 3
-- Minor healing meads - 2.9
-- Minor stamina meads - 2.9
-- Poison resistance meads - 2.9
-- Hooks - 1.2
-- Seeker trophy - 0.5
-- Dvergr tankards - 0.3
-- Wooden greatswords - 0.3
-- And now and then a protection or battle idol, or a tick's or seeker soldier's trophy
+- 16 seekers, 1 seeker soldier and 22 ticks
+- 34 seeker broods, from about 50 eggs on the ground and ceiling. Half the eggs hatch as someone comes near or smashes them, and half the broods drop royal jelly
+- 7 piles of royal jelly, 5 in each
+- 4 black core stands, 2 of the Dvergr's chests and 1 treasure pile, a heap of their coins
+
+They fight every creature there (see [Fights](#fights)). On average, that brings home:
+
+- Coins - 202
+- Royal jelly - 52
+- Carapace - 27
+- Bug meat - 25.5
+- Blood clots - 22
+- Needle arrows - 12.7
+- Sausages - 5.7
+- Black cores - 4
+- Minor healing meads - 1.9
+- Minor stamina meads - 1.9
+- Poison resistance meads - 1.9
+- Mandibles - 1.5
+- Tick trophy - 1.1
+- Seeker trophy - 0.8
+- Hooks - 0.8
+- Dvergr tankards - 0.2
+- Wooden greatswords - 0.2
+- And now and then a protection or battle idol, or a seeker soldier's trophy
 
 ### Charred Fortresses
 
@@ -922,11 +930,14 @@ A Viking can die on a quest, though it's rare: 7.5% for the square of the share 
 
 ### Fights
 
-A quest that kills creatures - raiding sunken crypts, burial chambers, frost caves, greydwarf nests, putrid holes, infested mines, charred fortresses, Mörkhalla and the Deep North's ruins, hunting ghosts, trolls, fulings, greylings, greydwarfs, fenrings, stone golems, seekers, lava blobs, the jotnar, eyeless ones, bears, viles, abominations, writhans, gjall, the Elaking, Barka and Bonemaw serpents, gathering tar, and killing Eikthyr, the Elder, Bonemass, Moder, Yagluth, the Queen and Fader - works out the fight as it sets out. They fight every creature they bring home the drops of, as many as [What They Bring Back](#what-they-bring-back) lists for each of them - like 3 draugr, half a draugr elite and a blob each in a sunken crypt. The fight goes by each creature's own health, resistances and attacks and each Viking's weapons, skills, armor, shield and health:
+A quest that kills creatures - raiding sunken crypts, burial chambers, frost caves, greydwarf nests, putrid holes, infested mines, charred fortresses, Mörkhalla and the Deep North's ruins, hunting ghosts, trolls, fulings, greylings, greydwarfs, fenrings, stone golems, seekers, lava blobs, the jotnar, eyeless ones, bears, viles, abominations, writhans, gjall, the Elaking, Barka and Bonemaw serpents, gathering tar, and killing Eikthyr, the Elder, Bonemass, Moder, Yagluth, the Queen and Fader - works out the fight as it sets out. They fight every creature they bring home the drops of, as many as [What They Bring Back](#what-they-bring-back) lists - like 3 draugr, half a draugr elite and a blob for each of them in a sunken crypt. The fight goes by each creature's own health, resistances and attacks and each Viking's weapons, skills, armor, shield and health:
 
-- The creatures come at them a few at a time, one of each kind in turn: the dead of a crypt or burial chamber, greylings, lava blobs, the jotnar, eyeless ones, Mörkhalla's captive fulings, jotnar and shapeless pulps, writhans and the Elaking of the Deep North's ruins in twos, a frost cave's beasts and cultists, fulings, greydwarfs, at their nests too, seekers, an infested mine's seekers and ticks, a charred fortress's Charred and the Elaking in threes, and trolls, fenrings, stone golems, Morgen, bears, viles, abominations, gjall, Barka, Bonemaw serpents and Eikthyr alone. The Vikings bring down one at a time while the rest keep attacking
+- The creatures come at them a few at a time, one of each kind in turn: the dead of a crypt or burial chamber, greylings, lava blobs, the jotnar, eyeless ones, Mörkhalla's captive fulings, jotnar and shapeless pulps, writhans and the Elaking of the Deep North's ruins in twos, a frost cave's beasts and cultists, fulings, greydwarfs, at their nests too, seekers, an infested mine's too, a charred fortress's Charred and the Elaking in threes, and trolls, fenrings, stone golems, Morgen, bears, viles, abominations, gjall, Barka, Bonemaw serpents and Eikthyr alone. The Vikings bring down one at a time while the rest keep attacking
 - Each Viking swings every 1.6 seconds with whatever hits the creature hardest through its resistances - their best melee weapon, their bow at 60% of its damage since it shoots more slowly, or their fists when they have neither - scaled by their skill with it the way yours is, as hard as yours would hit, and 75% of their swings land
 - A Viking named Elsa casts her spells between her swings (see [Ice Spells](PROGRESSION.md#ice-spells) in PROGRESSION.md), as hard as her own biome's, at the middle of what her Elemental Magic rolls, and 75% of them land too. She casts Icebolt half the times it's ready, every 8 seconds, since the other half her enemy is too close for it, and Nova every 15 seconds while 2 or more of the creatures coming at once are still up, catching every one of them - so in threes, two thirds of the time, catching 2.5 on average. She swings only in the time she isn't casting: 1.5 seconds for each Icebolt and 1.7 for each Nova, with the rest before she takes up her weapon again. Neither spell counts against a creature immune or very resistant to frost
+- An infested mine's ticks and seeker broods are weak, and come in swarms of 6, apart from the rest. Each Viking takes on one at a time, bringing down no more than one with a hit
+- A mage whose spell blasts, like a Staff of Embers' fireball, catches every one of a swarm that's still up. Their first blast lands before the swarm reaches anyone, 75% of the time, so with a mage along, ticks and broods do hardly any harm. They then cast every 5 seconds, or fight with their knife when that brings down more
+- A PC Dvergr mage throws their strongest spell at whatever comes, a fireball or an Icebolt every 6 seconds. Both blast a swarm the same way
 - Each creature uses each of its attacks as often as its own interval between them lets it, never more than once every 2 seconds, and 30% of them land. A creature that spawns with one of a few weapons, like a draugr's axe or bow, is weighed by the chance it has each. An attack that strikes all around, like Eikthyr's stomp or a blob's, hits every Viking, and the rest go to the strongest more - each Viking draws them by the square of how many of its hits they could take, their health over what a hit deals them through their shield and armor, so the strongest steps in front, losing a bigger share of their health to spare the rest: a Viking who could take twice as many hits draws 4 times as many, so one from a harder biome than the village's keeps the others on the quest safer. Alike Vikings share them evenly, and one a hit can't hurt at all draws every one of them. Poison, fire and spirit damage harm over time, and a new dose only takes the place of the last, so each attack's lands once at most
 - A Viking with a shield blocks more of the hits that land the better their Blocking skill - 13% in the middle of the Meadows' range, 17% in the Black Forest's, 21% in the Swamp's, 25% in the Mountains' and 28% in the Plains', up to 42% at 100. Those go through its block power first, the way a block does for you - and every hit then goes through their armor, the way yours does. The world's player and enemy damage rates scale both sides' hits, and every creature counts as one with no stars
 - A PC Viking dodges a share of the hits that would take 30% of their max health, by their Dodge skill (see [Dodging](PROGRESSION.md#dodging) in PROGRESSION.md)
@@ -1116,7 +1127,7 @@ A quest is gone for the road there, the work and the road back, one after the ot
 - Out there they go on with the foods they had eaten as they set out, and eat what they took as each runs out, never two of one food at once - and those foods set their max health while they're out, the same as at home. They come home still having eaten what hasn't worn off yet
 - They're hurt by the quest's danger for as long as they're at it - twice as much for each biome the quest is harder than their gear, half for each easier, however many, and more with fewer of them than the quest takes, rounded down to a whole percent of their max health on the quest, what their food gives them there, so a quest far easier than their gear does them no harm - or on a quest that kills creatures, by the fight (see [Fights](#fights)), and come home as hurt as their food couldn't keep up with, drinking a healing mead when they fall below half their health. Their health as they set out counts, so one who leaves hurt comes home more hurt. A quest's biome is where it works - a hunt's or foraging's the biome they go to, so a Plains village's lox hunt is a Plains quest and its boar hunt a Meadows one, chopping trees the trees' biome, and selling treasure the trader's camp's. Those who come home come home at 10% health at least, and now and then one dies out there and doesn't come home at all - see [How Hurt They Come Home](#how-hurt-they-come-home)
 - They pick a few things along the road - one for every 3 minutes they walk through a biome where something grows, up to 5 each - and hunters take a prey for every 5 minutes they walk through a biome with prey, up to 2 each - a lox three eighths as often and a moose or seal half as often - bringing home what it drops. Only biomes no harder than each Viking's own count, so a Meadows Viking crossing the Plains finds nothing there. Those out to mine, raid, gather tar, hunt ghosts or kill the Queen only pick on the way home, except those raiding greydwarf nests
-- What they bring home is scaled by the world's resource rate, and their skills rise for the work they did - their weapon skill for every enemy they killed
+- What they bring home is scaled by the world's resource rate, and their skills rise for the work they did - their weapon skill for every enemy they killed, a quarter as much for a tick or seeker brood
 
 ## Taking the Cart
 

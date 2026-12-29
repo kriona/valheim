@@ -18,12 +18,14 @@ namespace VikingVillages
 
 	/// <summary>
 	/// A kind of enemy in a quest's fight - its health, the least time it waits between any two attacks, in seconds,
-	/// and its attacks
+	/// its attacks, and whether it's a weak one that comes in a swarm, like a tick or a seeker brood (see
+	/// QuestFight.SwarmSize)
 	/// </summary>
 	internal class Enemy
 	{
 		public float Health;
 		public float MinInterval;
+		public bool Swarms;
 		public List<EnemyAttack> Attacks = new List<EnemyAttack>();
 	}
 
@@ -40,12 +42,14 @@ namespace VikingVillages
 	/// <summary>
 	/// A viking in a quest's fight - its most health, its armor, its shield's block power, 0 without one, and the share
 	/// of the hits landing on it that it blocks with it (see QuestFight.BlockShare), the share of the hits worth a roll
-	/// that it dodges, 0 for one who doesn't roll (see DodgeRules.ClearShare), and for each kind of enemy, by the
-	/// same index as the fight's enemies, what a swing of its deals that enemy through its resistances, what a hit of
-	/// each of that enemy's attacks deals it, in the order of the attacks, and for an Elsa, what a hit of her Icebolt
-	/// and of her Nova deals that enemy through its resistances (see IceSpells), 0 for one she doesn't cast at and for
-	/// every other viking, and the healing meads it takes along - how many, how much the best of them heals and how
-	/// long it waits after drinking one to drink another, in seconds
+	/// that it dodges, 0 for one who doesn't roll (see DodgeRules.ClearShare), how long it takes from one swing to the
+	/// next, or from one spell to the next for a Dvergr mage, in seconds, and for each kind of enemy, by the same index
+	/// as the fight's enemies, what a swing of its deals that enemy through its resistances, what a hit of each of that
+	/// enemy's attacks deals it, in the order of the attacks, and for an Elsa, what a hit of her Icebolt and of her Nova
+	/// deals that enemy through its resistances (see IceSpells), 0 for one she doesn't cast at and for every other
+	/// viking. Blasts is what the spell of a mage whose spell blasts, like a fireball, deals each kind of enemy, 0 for
+	/// everyone else, and BlastSeconds how long it waits from one to the next. Meads is how many healing meads it takes
+	/// along, with how much the best of them heals and how long it waits after drinking one to drink another, in seconds
 	/// </summary>
 	internal class Fighter
 	{
@@ -54,10 +58,13 @@ namespace VikingVillages
 		public float BlockPower;
 		public float BlockShare;
 		public float DodgeShare;
+		public float SwingSeconds = QuestSim.SwingSeconds;
 		public List<float> Swings = new List<float>();
 		public List<List<Blow>> Blows = new List<List<Blow>>();
 		public List<float> Bolts = new List<float>();
 		public List<float> Novas = new List<float>();
+		public List<float> Blasts = new List<float>();
+		public float BlastSeconds;
 		public int Meads;
 		public float MeadHeal;
 		public float MeadCooldown;
@@ -85,14 +92,17 @@ namespace VikingVillages
 	/// </summary>
 	/// <remarks>
 	/// It goes by averages rather than playing out each blow: the vikings all swing at one enemy at a time, each
-	/// every QuestSim.SwingSeconds, an Elsa casting between her swings (see PerSecond), every enemy of a pack attacks
-	/// until it's down, using each attack as often as its interval lets it, and LandShare, EnemyLandShare, BlockShare
-	/// and BoltShare stand in for what the numbers can't show - missed swings, enemies staggered or turning
-	/// between vikings, shields raised in time and enemies too close for Icebolt. A blocked hit goes through the
+	/// every QuestSim.SwingSeconds, a Dvergr mage throwing a spell instead as often as it can, an Elsa
+	/// casting between her swings (see PerSecond), every enemy of a pack attacks until it's down, using each attack as
+	/// often as its interval lets it, and LandShare, EnemyLandShare, BlockShare and BoltShare stand in for what the
+	/// numbers can't show - missed swings, enemies staggered or turning between vikings, shields raised in time and
+	/// enemies too close for Icebolt. A blocked hit goes through the
 	/// shield's block power the way the game's does, as if it were armor (see Humanoid.BlockAttack), and every hit
 	/// then through the viking's armor (see HitData.DamageTypes.ApplyArmor). Poison, fire and spirit damage are dealt
 	/// over time, and a new dose only takes the place of the last rather than adding to it (see SE_Poison.AddDamage),
-	/// so each of an enemy's attacks deals a viking that part of its hit once at most
+	/// so each of an enemy's attacks deals a viking that part of its hit once at most. Weak enemies that swarm are fought
+	/// apart from the rest, SwarmSize at a time, each viking taking on its own and a mage's blast catching all of them (see
+	/// SwarmSeconds)
 	/// </remarks>
 	internal static class QuestFight
 	{
@@ -139,8 +149,15 @@ namespace VikingVillages
 		public const float MostSeconds = 1800f;
 
 		/// <summary>
+		/// How many weak enemies come at once in a swarm, like the ticks on a mine's walls or the broods a cluster of
+		/// seeker eggs hatches
+		/// </summary>
+		public const int SwarmSize = 6;
+
+		/// <summary>
 		/// Works out a fight - the enemies coming at the vikings pack by pack, in the order given, and the vikings
-		/// bringing down each pack's one at a time while the rest of it keeps attacking. Each enemy's attacks that strike
+		/// bringing down each pack's one at a time while the rest of it keeps attacking, with those that swarm fought apart
+		/// from them (see SwarmSeconds). Each enemy's attacks that strike
 		/// all around land on every viking, and the rest are shared out among them by how well each stands up to them
 		/// (see Draws), the strongest stepping in front of the others to spare them. Each viking drinks its healing
 		/// meads as the fight wears it down (see MeadHealing)
@@ -153,6 +170,8 @@ namespace VikingVillages
 		public static FightResult Fight(List<Enemy> kinds, List<int> foes, int pack, List<Fighter> fighters)
 		{
 			FightResult result = new FightResult();
+			List<int> swarm = foes.FindAll((int foe) => kinds[foe].Swarms);
+			foes = foes.FindAll((int foe) => !kinds[foe].Swarms);
 			List<float> killSeconds = new List<float>();
 			int size = ((pack > 0) ? System.Math.Min(pack, foes.Count) : foes.Count);
 			for (int k = 0; k < kinds.Count; k++)
@@ -165,6 +184,9 @@ namespace VikingVillages
 				killSeconds.Add(FightSeconds(kinds[k].Health, perSecond));
 			}
 			List<float> alive = AliveSeconds(foes, killSeconds, pack, out float seconds);
+			alive.AddRange(SwarmSeconds(kinds, swarm, fighters, out float swarmed));
+			foes.AddRange(swarm);
+			seconds = System.Math.Min(MostSeconds, seconds + swarmed);
 			result.Seconds = seconds;
 			// Each fighter's share of each kind's attacks that strike one viking, by the kind and the attack
 			List<List<List<float>>> draws = new List<List<List<float>>>();
@@ -319,6 +341,97 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Works out how long each of the weak enemies that swarm attacks, SwarmSize of them coming at a time. Each mage's
+		/// first blast lands among a swarm before it reaches the vikings, LandShare of the time, so only what's left of it
+		/// attacks. The vikings then bring those down, each taking on its own (see Downs)
+		/// </summary>
+		/// <param name="kinds">The kinds of enemy</param>
+		/// <param name="swarm">The enemies that swarm, in the order they come, each by its kind's index</param>
+		/// <param name="fighters">The vikings</param>
+		/// <param name="seconds">Set to how long the swarms take in all, in seconds</param>
+		/// <returns>How long each attacks on average, in seconds, in the order of the enemies</returns>
+		internal static List<float> SwarmSeconds(List<Enemy> kinds, List<int> swarm, List<Fighter> fighters, out float seconds)
+		{
+			List<float> alive = new List<float>();
+			seconds = 0f;
+			for (int start = 0; start < swarm.Count; start += SwarmSize)
+			{
+				List<int> group = swarm.GetRange(start, System.Math.Min(SwarmSize, swarm.Count - start));
+				List<float> left = group.ConvertAll((int kind) => LeftAfterBlasts(fighters, kind, kinds[kind].Health));
+				float up = 0f;
+				foreach (float share in left)
+				{
+					up += share;
+				}
+				float groupTime = 0f;
+				for (int i = 0; i < group.Count; i++)
+				{
+					float downs = 0f;
+					foreach (Fighter fighter in fighters)
+					{
+						downs += Downs(fighter, group[i], kinds[group[i]].Health, up);
+					}
+					groupTime += FightSeconds(left[i], downs);
+					alive.Add(System.Math.Min(MostSeconds, left[i] * groupTime));
+				}
+				seconds += groupTime;
+			}
+			seconds = System.Math.Min(MostSeconds, seconds);
+			return(alive);
+		}
+
+		/// <summary>
+		/// Works out the chance an enemy of a swarm is still up once each mage's first blast has gone off among them
+		/// </summary>
+		/// <param name="fighters">The vikings</param>
+		/// <param name="kind">The enemy's kind, by its index</param>
+		/// <param name="health">Its health</param>
+		/// <returns>The chance, 1 with no mage among them</returns>
+		internal static float LeftAfterBlasts(List<Fighter> fighters, int kind, float health)
+		{
+			float left = 1f;
+			foreach (Fighter fighter in fighters)
+			{
+				left *= 1f - LandShare * Felled(At(fighter.Blasts, kind), health);
+			}
+			return(left);
+		}
+
+		/// <summary>
+		/// Works out how many of a swarm a viking brings down each second, on average - no more than one with each hit,
+		/// however hard, but for an Elsa's Nova and a mage's blast, which catch all of the swarm still up. A mage casts or
+		/// swings, whichever brings down more
+		/// </summary>
+		/// <param name="fighter">The viking</param>
+		/// <param name="kind">The enemy's kind, by its index</param>
+		/// <param name="health">Its health</param>
+		/// <param name="up">How many of the swarm are up as the vikings set about them</param>
+		/// <returns>How many a second</returns>
+		internal static float Downs(Fighter fighter, int kind, float health, float up)
+		{
+			float swings = Dealt(fighter.SwingSeconds, Felled(At(fighter.Swings, kind), health), Felled(At(fighter.Bolts, kind), health), Felled(At(fighter.Novas, kind), health), (int)System.Math.Round(up));
+			float blast = Felled(At(fighter.Blasts, kind), health);
+			if (blast <= 0f || fighter.BlastSeconds <= 0f)
+			{
+				return(swings);
+			}
+			// From all of them up to the last one, as they go down
+			float caught = System.Math.Max(1f, (up + 1f) / 2f);
+			return(System.Math.Max(swings, blast * caught * LandShare / fighter.BlastSeconds));
+		}
+
+		/// <summary>
+		/// Works out how much of an enemy's health a hit takes, no more than all of it
+		/// </summary>
+		/// <param name="hit">What the hit deals it</param>
+		/// <param name="health">Its health</param>
+		/// <returns>The share, from 0 to 1</returns>
+		private static float Felled(float hit, float health)
+		{
+			return((health > 0f) ? System.Math.Max(0f, System.Math.Min(1f, hit / health)) : 1f);
+		}
+
+		/// <summary>
 		/// Works out the harm an enemy does a viking while it attacks - each of its attacks used as often as it can be
 		/// (see Uses), landing EnemyLandShare of the time, on every viking for one that strikes all around and on the
 		/// viking its share of the time otherwise (see Draws), through the viking's shield and armor (see Taken), with
@@ -369,11 +482,7 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Works out what a viking deals an enemy of a kind each second, on average, LandShare of it landing - a swing
-		/// every QuestSim.SwingSeconds, and for an Elsa her spells (see IceSpellRules): Icebolt BoltShare of the times its
-		/// cooldown lets her, and Nova each time its cooldown lets her while enough of the pack are up (see NovaUp),
-		/// catching every one of them that is (see NovaCaught). She swings only in the time she isn't casting or resting
-		/// her weapon after
+		/// Works out what a viking deals an enemy of a kind each second, on average (see Dealt)
 		/// </summary>
 		/// <param name="fighter">The viking</param>
 		/// <param name="kind">The enemy's kind, by its index</param>
@@ -381,13 +490,28 @@ namespace VikingVillages
 		/// <returns>The damage, in health a second</returns>
 		internal static float PerSecond(Fighter fighter, int kind, int pack)
 		{
-			float swing = System.Math.Max(0f, At(fighter.Swings, kind));
-			float bolt = System.Math.Max(0f, At(fighter.Bolts, kind));
-			float nova = System.Math.Max(0f, At(fighter.Novas, kind));
+			return(Dealt(fighter.SwingSeconds, System.Math.Max(0f, At(fighter.Swings, kind)), System.Math.Max(0f, At(fighter.Bolts, kind)), System.Math.Max(0f, At(fighter.Novas, kind)), pack));
+		}
+
+		/// <summary>
+		/// Works out what a viking's hits come to each second, on average, LandShare of them landing - its swings, one after
+		/// another, and for an Elsa her spells (see IceSpellRules): Icebolt BoltShare of the times its
+		/// cooldown lets her, and Nova each time its cooldown lets her while enough of the pack are up (see NovaUp),
+		/// catching every one of them that is (see NovaCaught). She swings only in the time she isn't casting or resting
+		/// her weapon after
+		/// </summary>
+		/// <param name="swingSeconds">How long it takes from one swing to the next, in seconds</param>
+		/// <param name="swing">What a swing counts for</param>
+		/// <param name="bolt">What a hit of Icebolt counts for, 0 for a viking who doesn't cast it</param>
+		/// <param name="nova">What a hit of Nova counts for, 0 for a viking who doesn't cast it</param>
+		/// <param name="pack">How many of the enemies come at once</param>
+		/// <returns>The sum, a second</returns>
+		private static float Dealt(float swingSeconds, float swing, float bolt, float nova, int pack)
+		{
 			float bolts = ((bolt > 0f) ? BoltShare / IceSpellRules.BoltCooldown : 0f);
 			float novas = ((nova > 0f) ? NovaUp(pack) / IceSpellRules.NovaCooldown : 0f);
 			float casting = bolts * (IceSpellRules.BoltCastTime + IceSpellRules.WeaponRest) + novas * (IceSpellRules.NovaCastTime + IceSpellRules.WeaponRest);
-			float swings = System.Math.Max(0f, 1f - casting) / QuestSim.SwingSeconds;
+			float swings = System.Math.Max(0f, 1f - casting) / swingSeconds;
 			return((swing * swings + bolt * bolts + nova * novas * NovaCaught(pack)) * LandShare);
 		}
 

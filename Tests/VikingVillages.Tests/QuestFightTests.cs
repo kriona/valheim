@@ -442,6 +442,93 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Makes a brood, weak and coming in swarms - 20 health, and an attack every 3 seconds
+		/// </summary>
+		/// <returns>The brood</returns>
+		private static Enemy Brood()
+		{
+			Enemy brood = OneAttack(20f, 3f, false);
+			brood.Swarms = true;
+			return(brood);
+		}
+
+		/// <summary>
+		/// Makes a mage whose blast fells a brood, cast every 5 seconds, and who swings a knife that does too
+		/// </summary>
+		/// <returns>The mage</returns>
+		private static Fighter Mage()
+		{
+			Fighter mage = Viking(30f, 100f, 0f, 0f, 20f);
+			mage.Blasts.Add(150f);
+			mage.BlastSeconds = 5f;
+			return(mage);
+		}
+
+		[Fact]
+		public void ASwingBringsDownOneOfASwarmHoweverHard()
+		{
+			float one = QuestFight.LandShare / QuestSim.SwingSeconds;
+			Assert.Equal(one, QuestFight.Downs(Viking(20f, 100f, 0f, 0f), 0, 20f, 6f), 4);
+			Assert.Equal(one, QuestFight.Downs(Viking(200f, 100f, 0f, 0f), 0, 20f, 6f), 4);
+			Assert.Equal(one / 2f, QuestFight.Downs(Viking(10f, 100f, 0f, 0f), 0, 20f, 6f), 4);
+		}
+
+		[Fact]
+		public void ABlastCatchesAllOfASwarmStillUp()
+		{
+			// 3.5 of 6 up on average, against a swing's one every 1.6 seconds
+			Assert.Equal(3.5f * QuestFight.LandShare / 5f, QuestFight.Downs(Mage(), 0, 20f, 6f), 4);
+			// With only one up, the knife is quicker
+			Assert.Equal(QuestFight.LandShare / QuestSim.SwingSeconds, QuestFight.Downs(Mage(), 0, 20f, 1f), 4);
+		}
+
+		[Fact]
+		public void FirstBlastsThinASwarmBeforeItAttacks()
+		{
+			Assert.Equal(1f, QuestFight.LeftAfterBlasts(new List<Fighter> { Viking(30f, 100f, 0f, 0f) }, 0, 20f), 4);
+			Assert.Equal(0.25f, QuestFight.LeftAfterBlasts(new List<Fighter> { Mage() }, 0, 20f), 4);
+			Assert.Equal(0.0625f, QuestFight.LeftAfterBlasts(new List<Fighter> { Mage(), Mage() }, 0, 20f), 4);
+		}
+
+		[Fact]
+		public void AMageSparesTheVikingsMostOfASwarmsHarm()
+		{
+			List<int> broods = new List<int>(new int[12]);
+			FightResult plain = QuestFight.Fight(new List<Enemy> { Brood() }, broods, 3, Alike(4, () => Viking(30f, 100f, 0f, 0f, 20f)));
+			List<Fighter> withMage = Alike(3, () => Viking(30f, 100f, 0f, 0f, 20f));
+			withMage.Add(Mage());
+			FightResult mage = QuestFight.Fight(new List<Enemy> { Brood() }, broods, 3, withMage);
+			Assert.InRange(mage.Harms[0], 0.01f, plain.Harms[0] / 5f);
+			Assert.True(mage.Seconds < plain.Seconds);
+		}
+
+		[Fact]
+		public void SwarmsAreFoughtApartFromTheRest()
+		{
+			List<Enemy> kinds = new List<Enemy> { OneAttack(200f, 5f, false), Brood() };
+			List<Fighter> fighters = Alike(3, () =>
+			{
+				Fighter viking = Viking(30f, 100f, 0f, 0f, 20f);
+				viking.Swings.Add(30f);
+				viking.Blows.Add(new List<Blow> { new Blow { Direct = 20f } });
+				return(viking);
+			});
+			FightResult seekers = QuestFight.Fight(kinds, new List<int> { 0, 0, 0 }, 3, fighters);
+			FightResult broods = QuestFight.Fight(kinds, new List<int> { 1, 1, 1, 1 }, 3, fighters);
+			FightResult both = QuestFight.Fight(kinds, QuestFight.Order(new List<int> { 3, 4 }), 3, fighters);
+			Assert.Equal(seekers.Seconds + broods.Seconds, both.Seconds, 3);
+			Assert.Equal(seekers.Harms[0] + broods.Harms[0], both.Harms[0], 3);
+		}
+
+		[Fact]
+		public void ADvergrMageThrowsSpellsAsOftenAsTheirIntervalLetsThem()
+		{
+			Fighter mage = Viking(130f, 350f, 0f, 0f);
+			mage.SwingSeconds = 6f;
+			Assert.Equal(130f * QuestFight.LandShare / 6f, QuestFight.PerSecond(mage, 0, 3), 3);
+		}
+
+		/// <summary>
 		/// Makes a list of creatures and how many of each
 		/// </summary>
 		/// <param name="pairs">Each creature's prefab name followed by how many</param>

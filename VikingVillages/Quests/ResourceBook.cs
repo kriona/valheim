@@ -317,15 +317,16 @@ namespace VikingVillages
 
 		/// <summary>
 		/// The quests that bring coins home, those whose coins and treasure are worth the most on average first (see
-		/// QUESTS.md) - Mörkhalla 1257, charred fortresses 1041, infested mines 511, putrid holes 245, burial chambers 198,
+		/// QUESTS.md) - Mörkhalla 1257, charred fortresses 1041, putrid holes 245, infested mines 202, burial chambers 198,
 		/// sunken crypts 150, frost caves 147, trolls 50 and fulings 29 - which a village short of the coins for what it
 		/// has to buy goes on, the first of them it can
 		/// </summary>
-		public static readonly QuestKind[] CoinQuests = { QuestKind.RaidMorkhalla, QuestKind.RaidCharredFortresses, QuestKind.RaidInfestedMines, QuestKind.RaidPutridHoles, QuestKind.RaidBurialChambers, QuestKind.RaidCrypts, QuestKind.RaidFrostCaves, QuestKind.HuntTrolls, QuestKind.HuntGoblins };
+		public static readonly QuestKind[] CoinQuests = { QuestKind.RaidMorkhalla, QuestKind.RaidCharredFortresses, QuestKind.RaidPutridHoles, QuestKind.RaidInfestedMines, QuestKind.RaidBurialChambers, QuestKind.RaidCrypts, QuestKind.RaidFrostCaves, QuestKind.HuntTrolls, QuestKind.HuntGoblins };
 
 		/// <summary>
 		/// The fighting quests more vikings than they need go on while at least half the village stays home, for a safer
-		/// fight and, but for the bosses and the rarest monsters, more to bring home (see QuestRules.GroupSize)
+		/// fight and, but for infested mines, the bosses and the rarest monsters, more to bring home (see
+		/// QuestRules.GroupSize)
 		/// </summary>
 		public static readonly QuestKind[] HalfHomeQuests = { QuestKind.HuntGoblins, QuestKind.HuntGolems, QuestKind.HuntSeekers, QuestKind.RaidPutridHoles, QuestKind.HuntJotnar, QuestKind.RaidInfestedMines, QuestKind.RaidMorkhalla, QuestKind.HuntViles, QuestKind.HuntGjall, QuestKind.HuntElaking, QuestKind.HuntBarka, QuestKind.RaidDeepNorthRuins, QuestKind.GatherTar, QuestKind.KillBonemass, QuestKind.KillModer, QuestKind.KillYagluth, QuestKind.KillQueen, QuestKind.KillFader };
 
@@ -682,7 +683,7 @@ namespace VikingVillages
 			Rule(QuestKind.HuntMoles, DeepNorth, 2, 3, 3, false, new string[0]);
 			// Raiding the places of the Mistlands on that hold the most coins - infested mines, charred fortresses, whose 4
 			// chests take 4 vikings, and Mörkhalla
-			Rule(QuestKind.RaidInfestedMines, Mistlands, 3, 3, 4, true, new string[0]);
+			Rule(QuestKind.RaidInfestedMines, Mistlands, 4, 4, 5, true, new string[0]);
 			Rule(QuestKind.RaidCharredFortresses, AshLands, 4, 4, 4, false, new string[0]);
 			Rule(QuestKind.RaidMorkhalla, DeepNorth, 3, 3, 4, true, new string[0]);
 			// Getting what the vikings' gear takes that nothing else brings home - the hides, roots and parts of each

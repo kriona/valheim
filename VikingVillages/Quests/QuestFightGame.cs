@@ -6,8 +6,8 @@ namespace VikingVillages
 {
 	/// <summary>
 	/// Works out a quest's fight from the game - the creatures it kills (see Fought), with their health, resistances and
-	/// attacks from their prefabs, and each viking's weapons, skills, armor, shield and health, and an Elsa's spells -
-	/// with QuestFight doing the sums
+	/// attacks from their prefabs, and each viking's weapons, skills, armor, shield and health, and an Elsa's or a mage's
+	/// spells - with QuestFight doing the sums
 	/// </summary>
 	/// <remarks>
 	/// Both sides' hits go through the world's modifiers the way the game's do (see Character.RPC_Damage and
@@ -22,8 +22,8 @@ namespace VikingVillages
 		/// How many of a quest's enemies come at the vikings at once, for those where it's more than one - a crypt's or
 		/// burial chamber's dead, greylings, lava blobs, the jotnar, eyeless ones, Mörkhalla's foes, writhans and the Elaking
 		/// of the Deep North's ruins in twos, and a frost cave's beasts and cultists, a fuling village's, greydwarfs, at
-		/// their nests too, seekers, an infested mine's seekers and ticks, a charred fortress's Charred and the Elaking in
-		/// threes
+		/// their nests too, seekers, an infested mine's too, a charred fortress's Charred and the Elaking in threes. Those
+		/// that swarm come QuestFight.SwarmSize at a time whatever the quest (see Swarming)
 		/// </summary>
 		private static readonly Dictionary<QuestKind, int> Packs = new Dictionary<QuestKind, int>
 		{
@@ -46,6 +46,22 @@ namespace VikingVillages
 			{ QuestKind.HuntElaking, 3 },
 			{ QuestKind.RaidDeepNorthRuins, 2 }
 		};
+
+		/// <summary>
+		/// The weak creatures that come at the vikings in swarms, by prefab name - an infested mine's ticks and the broods
+		/// that hatch from its eggs, each brought down with a hit or two (see QuestFight.SwarmSeconds)
+		/// </summary>
+		private static readonly HashSet<string> Swarming = new HashSet<string> { "Tick", "SeekerBrood" };
+
+		/// <summary>
+		/// Checks whether a creature is one of the weak ones that come in swarms
+		/// </summary>
+		/// <param name="prefab">The creature's prefab name</param>
+		/// <returns>True when it is</returns>
+		internal static bool Swarms(string prefab)
+		{
+			return(Swarming.Contains(prefab));
+		}
 
 		/// <summary>
 		/// The monster a viking is most likely to run into in each biome, by prefab name in VikingGear's order, which
@@ -375,8 +391,71 @@ namespace VikingVillages
 				fighter.Novas.Add(WorldScaled(SpellHit(IceSpells.Spell.Nova, spellScale, foe.Resistances)));
 				fighter.Blows.Add(BlowsOf(foe, resistances));
 			}
+			AddMageSpells(fighter, humanoid, core, foes);
 			AddTrinket(fighter, humanoid, core);
 			return(fighter);
+		}
+
+		/// <summary>
+		/// Adds what a mage's spells do in a quest's fight - for a viking, the blast of its staff's shot, cast every
+		/// VikingCore.StaffInterval, and for a PC Dvergr, those of its own it throws at enemies, each as often as its
+		/// interval lets it (see PCDvergrMage.Spells). A Dvergr mage has no weapon but its spells, so it throws the best of
+		/// them in place of swinging
+		/// </summary>
+		/// <param name="fighter">The viking's side of the fight, changed here</param>
+		/// <param name="humanoid">The viking</param>
+		/// <param name="core">Its core, or null</param>
+		/// <param name="foes">The kinds of enemy</param>
+		private static void AddMageSpells(Fighter fighter, Humanoid humanoid, VikingCore core, List<Foe> foes)
+		{
+			if (core == null)
+			{
+				return;
+			}
+			if (!PCDvergrMage.Is(humanoid))
+			{
+				fighter.BlastSeconds = VikingCore.StaffInterval;
+				fighter.Blasts.AddRange(foes.ConvertAll((Foe foe) => WorldScaled(core.StaffBlast(foe.Resistances))));
+				return;
+			}
+			ZDO zdo = humanoid.m_nview.GetZDO();
+			float bestHit = 0f;
+			float bestBlast = 0f;
+			foreach (string name in PCDvergrMage.Spells(PCDvergrMage.Of(zdo), PCDvergr.IsAshlands(zdo)))
+			{
+				ItemDrop.ItemData spell = QuestGame.ItemData(name);
+				if (spell == null || spell.m_shared.m_aiTargetType != ItemDrop.ItemData.AiTarget.Enemy || spell.m_shared.m_aiAttackInterval <= 0f || !Throws(spell))
+				{
+					continue;
+				}
+				float interval = spell.m_shared.m_aiAttackInterval;
+				List<float> hits = foes.ConvertAll((Foe foe) => WorldScaled(VikingSilver.Hurt(spell.GetDamage(), foe.Resistances)));
+				float perSecond = spell.GetDamage().GetTotalDamage() / interval;
+				if (perSecond > bestHit)
+				{
+					bestHit = perSecond;
+					fighter.SwingSeconds = interval;
+					fighter.Swings = new List<float>(hits);
+				}
+				if (VikingCore.BlastRadius(spell) >= VikingCore.SwarmBlast && perSecond > bestBlast)
+				{
+					bestBlast = perSecond;
+					fighter.BlastSeconds = interval;
+					fighter.Blasts = hits;
+				}
+			}
+		}
+
+		/// <summary>
+		/// Checks whether a spell is one thrown at an enemy, like a fireball or an Icebolt, rather than let go around the
+		/// mage or sent off as a creature
+		/// </summary>
+		/// <param name="spell">The spell</param>
+		/// <returns>True when it is</returns>
+		private static bool Throws(ItemDrop.ItemData spell)
+		{
+			GameObject shot = spell.m_shared.m_attack?.m_attackProjectile;
+			return(shot != null && shot.GetComponent<Projectile>() != null);
 		}
 
 		/// <summary>
@@ -643,6 +722,7 @@ namespace VikingVillages
 			Foe foe = new Foe { Resistances = humanoid.m_damageModifiers };
 			foe.Enemy.Health = humanoid.GetMaxHealthBase();
 			foe.Enemy.MinInterval = ((ai != null) ? ai.m_minAttackInterval : 0f);
+			foe.Enemy.Swarms = Swarms(name);
 			AddAttacks(foe, humanoid.m_defaultItems, 1f);
 			GameObject[] randomWeapons = (humanoid.m_randomWeapon ?? new GameObject[0]);
 			foreach (GameObject weapon in randomWeapons)

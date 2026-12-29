@@ -76,18 +76,56 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
-		/// Checks that an infested mine raid fights its seekers, soldiers and ticks, and opens and picks its treasure
-		/// without counting it as a fight
+		/// Checks that an infested mine raid fights a whole mine's seekers, soldiers, ticks and broods however many go, and
+		/// opens and picks its treasure without counting it as a fight
+		/// </summary>
+		/// <param name="vikings">How many go</param>
+		[Theory]
+		[InlineData(4)]
+		[InlineData(5)]
+		public void InfestedMineRaidFightsAWholeMine(int vikings)
+		{
+			List<KeyValuePair<string, int>> fought = QuestFightGame.Fought(QuestKind.RaidInfestedMines, vikings);
+			Assert.Equal(new List<KeyValuePair<string, int>>
+			{
+				new KeyValuePair<string, int>("Seeker", 16),
+				new KeyValuePair<string, int>("SeekerBrute", 1),
+				new KeyValuePair<string, int>("Tick", 22),
+				new KeyValuePair<string, int>("SeekerBrood", 34)
+			}, fought);
+			Assert.Equal(3, QuestFightGame.PackOf(QuestKind.RaidInfestedMines));
+		}
+
+		/// <summary>
+		/// Checks that an infested mine raid takes 4 vikings, or 5 when they can be spared, who find a whole mine's jelly
+		/// and treasure between them
 		/// </summary>
 		[Fact]
-		public void InfestedMineRaidFightsItsBugs()
+		public void InfestedMineRaidTakesFourOrFive()
 		{
-			List<KeyValuePair<string, int>> fought = QuestFightGame.Fought(QuestKind.RaidInfestedMines, 3);
-			Assert.Contains(new KeyValuePair<string, int>("Seeker", 9), fought);
-			Assert.Contains(new KeyValuePair<string, int>("SeekerBrute", 2), fought);
-			Assert.Contains(new KeyValuePair<string, int>("Tick", 3), fought);
-			Assert.DoesNotContain(fought, (KeyValuePair<string, int> pair) => pair.Key.StartsWith("Pickable_") || pair.Key.StartsWith("TreasureChest_"));
-			Assert.Equal(3, QuestFightGame.PackOf(QuestKind.RaidInfestedMines));
+			QuestRule rule = Book().RuleOf(QuestKind.RaidInfestedMines);
+			Assert.Equal(4, rule.Vikings);
+			Assert.Equal(4, rule.PlainsVikings);
+			Assert.Equal(5, rule.MaxVikings);
+			List<QuestLoot.LootSource> sources = QuestLoot.Sources(QuestKind.RaidInfestedMines);
+			Assert.Equal(7, sources.Find((QuestLoot.LootSource source) => source.Prefab == "Pickable_RoyalJelly").CountFor(5));
+			Assert.Equal(2, sources.Find((QuestLoot.LootSource source) => source.Prefab == "TreasureChest_dvergrtown").CountFor(5));
+		}
+
+		/// <summary>
+		/// Checks that ticks and broods, which take a hit each, raise the vikings' skills a quarter as much as a creature
+		/// that takes several
+		/// </summary>
+		/// <param name="prefab">The creature</param>
+		/// <param name="count">How many they killed</param>
+		/// <param name="expected">How many kills they count for</param>
+		[Theory]
+		[InlineData("Seeker", 16, 16)]
+		[InlineData("Tick", 22, 6)]
+		[InlineData("SeekerBrood", 34, 9)]
+		public void SwarmsRaiseSkillsLess(string prefab, int count, int expected)
+		{
+			Assert.Equal(expected, QuestLoot.KillsWorth(prefab, count));
 		}
 
 		/// <summary>
