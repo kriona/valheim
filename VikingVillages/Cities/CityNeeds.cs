@@ -12,7 +12,8 @@ namespace VikingVillages
 	{
 		/// <summary>
 		/// Works out what a city wants to keep warm - a lox cape for every Adventurer, which the Weaver makes, so while
-		/// nothing in its chests keeps the cold off its quests go for what the capes lack, like lox pelts from a hunt
+		/// nothing in its chests keeps the cold off its quests go for what the capes lack, like lox pelts from a hunt. A
+		/// harbor wants none (see CityCrafts.Target)
 		/// </summary>
 		/// <param name="village">The city</param>
 		/// <param name="holdings">What it has</param>
@@ -29,6 +30,18 @@ namespace VikingVillages
 			}
 			int capes = CapesWanted(CityCrafts.Target(CityKind.Of(village), CityCrafts.LoxCape), CapesOut(VillageQuests.ReadAll(village), here));
 			return((holdings.Count(CityCrafts.LoxCape) < capes) ? new KeyValuePair<string, int>(CityCrafts.LoxCape, capes) : (KeyValuePair<string, int>?)null);
+		}
+
+		/// <summary>
+		/// Checks whether a city's vikings can raid frost caves - once its chests hold something that protects from
+		/// freezing, or at any time when it keeps no lox capes, as a harbor doesn't, since its vikings never need one
+		/// </summary>
+		/// <param name="city">The kind of city</param>
+		/// <param name="keepsWarm">Whether its chests hold something that protects from freezing</param>
+		/// <returns>True when they can</returns>
+		internal static bool RaidsFrostCaves(CityKind city, bool keepsWarm)
+		{
+			return(keepsWarm || CityCrafts.Target(city, CityCrafts.LoxCape) == 0);
 		}
 
 		/// <summary>

@@ -75,6 +75,20 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that a harbor keeps no spare capes, so it goes for no lox pelts, and raids frost caves whatever its
+		/// chests hold, while a Plains city waits until it can keep warm
+		/// </summary>
+		[Fact]
+		public void HarborsNeedNoCapes()
+		{
+			Assert.Equal(0, CityCrafts.Target(CityKind.Harbor, CityCrafts.LoxCape));
+			Assert.Equal(0, CityCrafts.Target(CityKind.Harbor, CityCrafts.LinenCape));
+			Assert.True(CityNeeds.RaidsFrostCaves(CityKind.Harbor, false));
+			Assert.False(CityNeeds.RaidsFrostCaves(CityKind.Plains, false));
+			Assert.True(CityNeeds.RaidsFrostCaves(CityKind.Plains, true));
+		}
+
+		/// <summary>
 		/// Checks that a Jarl with no crown has the city want one more, which the wardrobe has room for beside those kept
 		/// for a wedding, and which is the only one the Jarl may take
 		/// </summary>

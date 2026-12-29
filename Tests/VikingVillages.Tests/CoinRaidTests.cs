@@ -98,7 +98,7 @@ namespace VikingVillages.Tests
 
 		/// <summary>
 		/// Checks that an infested mine raid takes 4 vikings, or 5 when they can be spared, who find a whole mine's jelly
-		/// and treasure between them
+		/// and treasure between them, with a black core in place of each of the 2 sealbreaker fragments beside the 4 there
 		/// </summary>
 		[Fact]
 		public void InfestedMineRaidTakesFourOrFive()
@@ -110,6 +110,7 @@ namespace VikingVillages.Tests
 			List<QuestLoot.LootSource> sources = QuestLoot.Sources(QuestKind.RaidInfestedMines);
 			Assert.Equal(7, sources.Find((QuestLoot.LootSource source) => source.Prefab == "Pickable_RoyalJelly").CountFor(5));
 			Assert.Equal(2, sources.Find((QuestLoot.LootSource source) => source.Prefab == "TreasureChest_dvergrtown").CountFor(5));
+			Assert.Equal(6, sources.Find((QuestLoot.LootSource source) => source.Prefab == "Pickable_BlackCoreStand").CountFor(5));
 		}
 
 		/// <summary>

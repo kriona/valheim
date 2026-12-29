@@ -75,7 +75,8 @@ namespace VikingVillages
 		/// <summary>
 		/// Works out how many of an item the city keeps - a cap and a Tankard for every Viking sleeping in the taverns and
 		/// barracks, a lox cape for every Adventurer, 2 linen capes, 2 Midsummer Crowns and 1 Horn of Celebration. Every
-		/// city Viking arrives in a linen cape (see CityGear.AddCape), so the spares are only for one who has lost theirs
+		/// city Viking arrives in a linen cape (see CityGear.AddCape), so the spares are only for one who has lost theirs. A
+		/// harbor keeps no capes, since its Vikings' feather capes keep them warm and the cold never gets to Dvergr
 		/// </summary>
 		/// <param name="city">The kind of city</param>
 		/// <param name="item">The item's prefab name</param>
@@ -88,9 +89,9 @@ namespace VikingVillages
 				case Tankard:
 					return(city.SharedSleepers);
 				case LoxCape:
-					return(city.CountOf(CityProfessions.Profession.Adventurer, false));
+					return((city.Id == CityKind.Harbor.Id) ? 0 : city.CountOf(CityProfessions.Profession.Adventurer, false));
 				case LinenCape:
-					return(2);
+					return((city.Id == CityKind.Harbor.Id) ? 0 : 2);
 				case Crown:
 					return(WeddingCrowns);
 				case Horn:

@@ -714,6 +714,7 @@ What they find clearing a whole mine, the same however many go. The game builds 
 - 34 seeker broods, from about 50 eggs on the ground and ceiling. Half the eggs hatch as someone comes near or smashes them, and half the broods drop royal jelly
 - 7 piles of royal jelly, 5 in each
 - 4 black core stands, 2 of the Dvergr's chests and 1 treasure pile, a heap of their coins
+- 2 crystals with a sealbreaker fragment in each. They leave the fragments for you, and find a black core in place of each
 
 They fight every creature there (see [Fights](#fights)). On average, that brings home:
 
@@ -724,7 +725,7 @@ They fight every creature there (see [Fights](#fights)). On average, that brings
 - Blood clots - 22
 - Needle arrows - 12.7
 - Sausages - 5.7
-- Black cores - 4
+- Black cores - 6
 - Minor healing meads - 1.9
 - Minor stamina meads - 1.9
 - Poison resistance meads - 1.9

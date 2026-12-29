@@ -59,7 +59,9 @@ The plan for the cities of the Mistlands: harbors where Vikings and Dvergr live 
 - **The Foragers** (decided): the 2 Dvergr forage in the Mistlands, and the Viking in the Meadows. The Viking also takes over for good when the Baker, Brewer or Chef dies. Only someone unmarried can, so a new harbor's couples leave them out (built)
   - **Cloudberries** (decided): the Dvergr go to the Plains for them only when the Brewery runs low (see [Mead](#mead)). Nobody forages for thistle
   - **Still to do:** the quests for jotun puffs and magecaps, and having only the Viking go to the Meadows. A city already sends its NPC Foragers there first, but a PC Forager can go along
-- **No Weaver** (decided): there's no flax, and linen thread can be bought. Quests to freezing biomes would use feather capes instead of lox capes. Suggested: the Smith makes the Midsummer Crowns and spare linen capes, the harbor starts with its Celebratory Caps, and the Storage Hall gets a chest for clothes and one for caps
+- **No Weaver** (decided): there's no flax, and linen thread can be bought. Suggested: the Smith makes the Midsummer Crowns, the harbor starts with its Celebratory Caps, and the Storage Hall gets a chest for clothes and armor and one for caps
+- **No spare capes** (decided): every Viking arrives in a feather cape, which also keeps them warm on quests to freezing biomes, and the cold never gets to Dvergr
+  - So a harbor never goes for lox pelts for capes, and raids frost caves for coins whatever its chests hold (built)
 - Food depends mostly on how many Vikings there are. If the city needs more hands, add Dvergr first. If food or room runs short, cut PC Vikings first
 - So far food allows 20 of each. The harbor's room for beds isn't known until its blueprints are, and could change the count more
 
@@ -301,7 +303,7 @@ What each one has to have for the mod to place it:
 - **Cookhouse:** a mortar and pestle, since the feast's Yggdrasil porridge needs a level 5 cauldron, and 2 iron cooking stations. The Plains city's Cookhouse has the mortar and pestle. It also needs a chest marked `Chest: Raw Fish` for the [Fishers](#the-fisher)
 - **Storage Hall:** a chest marked `Chest: Tools`, which starts with the 2 spare fishing rods and 2 stacks of bait, 12 days' worth (the bait is suggested)
 - **Smithy:** a black forge with its Mistlands upgrades beside the forge and workbench. The Mistlands' weapons, shields, armor and most of its arrows and bolts are made there
-- **A galdr table and an eitr refinery** (suggested): the table makes feather capes and the Queen's sealbreaker, and the refinery makes the eitr the capes take. The refinery stands outside, away from walls and walkways, since its sparks do damage
+- **A galdr table and an eitr refinery** (suggested): the table makes the mages' staffs and armor and the Queen's sealbreaker, and the refinery makes the eitr that carapace and mage gear take. The refinery stands outside, away from walls and walkways, since its sparks do damage
 - **Barracks or Tavern:** 3 spots for feasts
 
 ### Bridges

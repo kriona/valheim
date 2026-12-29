@@ -2078,8 +2078,8 @@ namespace VikingVillages
 			{
 				return(null);
 			}
-			// Until a city can keep warm, it raids anywhere but the frost caves (see CityNeeds)
-			bool cold = (village.IsCity() && !VillageLife.CityKeepsWarm(VillageLife.VillageChests(village)));
+			// Until a city can keep warm, it raids anywhere but the frost caves
+			bool cold = (village.IsCity() && !CityNeeds.RaidsFrostCaves(CityKind.Of(village), VillageLife.CityKeepsWarm(VillageLife.VillageChests(village))));
 			foreach (QuestKind kind in ResourceBook.CoinQuests)
 			{
 				if (cold && kind == QuestKind.RaidFrostCaves)
