@@ -88,9 +88,18 @@ That leaves 11 Vikings and 16 Dvergr for the barracks and tavern, with the Fishe
 | 3 | 12 | 0.64% |
 | 4 | 15 | 0.16% |
 
-- **Where:** from a fishing spot marked on the docks' blueprint, with water below it
+- **Where** (decided): from fishing spots across the city, each marked with a [Fishing sign](#blueprints)
+- **Moving around** (decided): a Fisher picks a spot at random as their shift starts and moves to another twice, so each gets a third of the shift. That's about 7:00, 10:20 and 13:40, with 3 catches or so at each
+- **Picking the next one** (suggested): one they haven't fished that day, and never one the other Fisher is at. That takes at least 4 spots
+- **Between spots** (decided): they jog. They reel in what's on the line first (suggested), so no catch is lost
+- **What moving costs:** about 1 of the city's 17 catches a day with spots 100 meters apart, which leaves about 10 raw fish a day to spare instead of 13. Walking would cost 2
+- **The catch:** it goes in the Cookhouse's raw fish chest, which holds 480 (decided). They carry it from spot to spot, and take it there at the end of their shift (suggested)
+- **Filling the chest** (decided): they fish every day until it's full, not only for what the city eats
+- **Selling the excess** (decided): the Merchants sell it. They keep half the chest, 240, and sell what's past that (suggested), as for a Plains city's stone and feathers. About 10 a day at a coin each pays for the bait
+- **A stand-in** (decided): when a Fisher dies, someone takes over their work until the new one comes, as for a [Farmer, Chef or Baker](CITIES.md#deaths). An NPC Forager is first in line (suggested), then the same order as for those
+- **Spare rods** (decided): 2 fishing rods in the Storage Hall's tool chest, for stand-ins. Rods never wear out. The Merchants buy another from Haldor for 350 coins when one is lost (suggested)
 - **How they catch:** a Fisher casts, waits and reels one in, and the mod makes the fish. The two kinds come up at random
-- **How fast:** about 13 catches a day feed the city. 2 Fishers landing one each about every 2 minutes would make 17, which leaves about 13 raw fish a day to spare. The mod sets the pace, so it can change with the city's size
+- **How fast:** about 13 catches a day feed the city. 2 Fishers landing one each about every 2 minutes would make 17 without moving, which leaves about 13 raw fish a day to spare. The mod sets the pace, so it can change with the city's size
 - **Skill** (decided): a Viking Fisher starts 20 higher in Fishing, as other professions do in their work. That's 83-95 in the Mistlands, 89 on average
 - **What the skill does:** they reel in faster with it, as you do. The game's reeling goes from 2 meters a second at skill 0 to 6 at 100
 - **Skill and the pace** (decided): reeling alone takes a few seconds of the 2 minutes, so the whole time for a catch goes by the reeling speed, with 2 minutes at skill 89
@@ -261,7 +270,7 @@ The envoy to a Mistlands city comes from the Ashlands. It has 4 red-haired mages
 You'd need these. The Plains city's list is the starting point, without its farmhouse, apiary, portal hub, Player House, moat and gates:
 
 - **Homes:** Barracks and Tavern with both kinds of bed, and the Jarl's house
-- **Work:** Cookhouse, Bakery, Brewery, Smithy, Shop, Storage Hall, and a fishing dock with a chest for the catch
+- **Work:** Cookhouse, Bakery, Brewery, Smithy, Shop, Storage Hall
 - **The rest:** plaza. No watchtowers, the gatehouse does that job
 - **Boats:** docks with 13 berths - 8 karve-sized, 4 longship-sized and 1 drakkar-sized:
   - 8 karves and 2 longships, the city's own [boats](#boats)
@@ -281,7 +290,11 @@ What each one has to have for the mod to place it:
 - **Stairs or tall ladders out of the water** (the 4 meter Dvergr Wood and Dvergr Town Tall Ladders in Dvergr Build Pieces, with the top one level with the deck and a second under it to reach below the surface), since no rescue ship comes for anyone within 100 meters of a harbor
 - **A sign at each berth** saying Karve or Longship, since PlanBuild leaves boats out when it saves a blueprint. Signs already mark trees this way in the Plains blueprints
   - Put it on a wood pole at the dock's edge, facing the water. The mod takes the sign and pole away and moors the boat along that edge, its middle in front of the sign and its bow toward open water
-- **Cookhouse:** a mortar and pestle, since the feast's Yggdrasil porridge needs a level 5 cauldron, and 2 iron cooking stations. The Plains city's Cookhouse has the mortar and pestle
+- **A sign reading Fishing** (decided) at each fishing spot, on any blueprint with a deck. Make at least 4 across the city, so 2 Fishers always have a new one to move to (suggested)
+  - Put it on a wood pole at the deck's edge, its text facing the water to fish in. The mod takes the sign and pole away (suggested), and the Fisher stands there
+  - Keep about 10 meters of water in front of it clear of berths, bridges and other decks (suggested)
+- **Cookhouse:** a mortar and pestle, since the feast's Yggdrasil porridge needs a level 5 cauldron, and 2 iron cooking stations. The Plains city's Cookhouse has the mortar and pestle. It also needs a chest marked `Chest: Raw Fish` for the [Fishers](#the-fisher)
+- **Storage Hall:** a chest marked `Chest: Tools`, which starts with the 2 spare fishing rods and 2 stacks of bait, 12 days' worth (the bait is suggested)
 - **Smithy:** a black forge with its Mistlands upgrades beside the forge and workbench. The Mistlands' weapons, shields, armor and most of its arrows and bolts are made there
 - **A galdr table and an eitr refinery** (suggested): the table makes feather capes and the Queen's sealbreaker, and the refinery makes the eitr the capes take. The refinery stands outside, away from walls and walkways, since its sparks do damage
 - **Barracks or Tavern:** 3 spots for feasts
@@ -561,7 +574,7 @@ About 16 minutes of the 19 a Chef works in a day, on one iron cooking station. T
 6. **Finish the Dvergr:** shared homes, replacements and the Watch's mages, which is done
 7. **Place the harbors** in the world with their [colors](#colors), [names](#names) and rule for [being welcome](#being-welcome), and build the whole city, with the [Dock](#boats) out by open water and the Shop closest to it. Its bridges, its envoy from the Ashlands and counting it as [Mistlands throughout](#always-mistlands) are built
 8. **Boats:** sailing out of and in to a harbor's berths between its decks, and [traders and envoys coming by ship](#visitors-by-ship), which need the harbors placed. Taking the smallest that fits, going back home and building lost boats back are done
-9. **The Fisher**
+9. **[The Fisher](#the-fisher)** and the fishing spots they move between, which need the harbors placed
 10. **Food:** the Mistlands feast, the diets, the [mages' eitr food](#mages-eitr-food), the stockpile and foraging for jotun puffs and magecaps
 11. **Supplies:** trips for carrots, barley, spice, bait, honey and sap, and mine raids for royal jelly
 12. **Dialog** for Vikings and Dvergr who live together, and the Dvergr's lines about [harbors and envoys](#what-they-say)
