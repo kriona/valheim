@@ -38,6 +38,11 @@ namespace VikingVillages
 		public static readonly int KeptKey = "kriona.VikingVillages.vikingRoadCartKept".GetStableHashCode();
 
 		/// <summary>
+		/// On a PC viking with a cart kept, the hardest biome what the cart holds may come from (see VillageCarts.BiomeOf)
+		/// </summary>
+		private static readonly int KeptBiomeKey = "kriona.VikingVillages.vikingRoadCartBiome".GetStableHashCode();
+
+		/// <summary>
 		/// How far behind a viking its cart is put back, and how far above the ground, in meters
 		/// </summary>
 		private const float BehindDistance = 2.5f;
@@ -150,6 +155,7 @@ namespace VikingVillages
 			byte[] items = cart.GetByteArray(ZDOVars.s_items);
 			viking.Set(LoadKey, items ?? new byte[0]);
 			viking.Set(KeptKey, true);
+			viking.Set(KeptBiomeKey, VillageCarts.BiomeOf(cart));
 			ZDOMan.instance.DestroyZDO(cart);
 		}
 
@@ -167,6 +173,7 @@ namespace VikingVillages
 			cart.m_container.GetInventory().Save(items);
 			viking.Set(LoadKey, items.GetArray());
 			viking.Set(KeptKey, true);
+			viking.Set(KeptBiomeKey, VillageCarts.BiomeOf(cart.m_nview.GetZDO()));
 			CartLink.Clear(viking);
 			// It's taken down whole, so nothing drops - it goes along with the viking
 			cart.m_nview.ClaimOwnership();
@@ -245,6 +252,8 @@ namespace VikingVillages
 			{
 				return(null);
 			}
+			ZDO cartZdo = cart.m_nview.GetZDO();
+			VillageCarts.NoteBiome(cartZdo, Mathf.Max(VillageCarts.BiomeOf(cartZdo), viking.GetInt(KeptBiomeKey, 0)));
 			if (items != null && items.Length > 0)
 			{
 				cart.m_container.GetInventory().Load(new ZPackage(items));
@@ -280,6 +289,7 @@ namespace VikingVillages
 				return(null);
 			}
 			VillageCarts.MarkViking(view.GetZDO());
+			VillageCarts.NoteBiome(view.GetZDO(), NoLoot.HardestBiome(puller));
 			if (village != null)
 			{
 				view.GetZDO().Set(VillageCarts.VillageKey, village.Farm);

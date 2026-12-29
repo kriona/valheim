@@ -11,6 +11,19 @@ namespace VikingVillages
 	internal static class CartRules
 	{
 		/// <summary>
+		/// Checks whether a vikings' cart is shut to players where it stands, since what it holds comes from a harder
+		/// biome (see VikingVehicles.IsShut)
+		/// </summary>
+		/// <param name="load">The index of the biome its load comes from</param>
+		/// <param name="village">The index of the biome of the village it stands in or near, or -1 away from any</param>
+		/// <param name="ground">The index of the biome it stands in, where the ocean counts as the Meadows</param>
+		/// <returns>True when it is</returns>
+		internal static bool Shut(int load, int village, int ground)
+		{
+			return(load > Mathf.Max(village, ground));
+		}
+
+		/// <summary>
 		/// What a village's cart is up to, as its village sees it (see VillageCarts)
 		/// </summary>
 		internal enum CartState

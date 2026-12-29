@@ -54,6 +54,12 @@ namespace VikingVillages
 		private static readonly int VikingKey = "kriona.VikingVillages.vikingCart".GetStableHashCode();
 
 		/// <summary>
+		/// On a cart, the index of the hardest biome what it holds may come from, which keeps it shut to players in an
+		/// easier one (see VikingVehicles.IsShut)
+		/// </summary>
+		private static readonly int BiomeKey = "kriona.VikingVillages.cartBiome".GetStableHashCode();
+
+		/// <summary>
 		/// On a cart a viking took along on the road, that the viking has died or gone on without it, so a village near it
 		/// takes it on (see AdoptAbandoned)
 		/// </summary>
@@ -242,6 +248,37 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Notes the hardest biome what a cart holds may come from (see BiomeKey)
+		/// </summary>
+		/// <param name="cart">The cart's ZDO</param>
+		/// <param name="biome">The biome's index</param>
+		public static void NoteBiome(ZDO cart, int biome)
+		{
+			cart.Set(BiomeKey, biome);
+		}
+
+		/// <summary>
+		/// Gets the hardest biome what a cart holds may come from (see BiomeKey)
+		/// </summary>
+		/// <param name="cart">The cart's ZDO</param>
+		/// <returns>The biome's index</returns>
+		public static int BiomeOf(ZDO cart)
+		{
+			return(cart.GetInt(BiomeKey, 0));
+		}
+
+		/// <summary>
+		/// Notes that a village has put away all a cart that came to it held, so whatever it holds next is the village's
+		/// </summary>
+		/// <param name="cart">The cart's ZDO</param>
+		/// <param name="village">The village</param>
+		public static void NoteEmptied(ZDO cart, Village village)
+		{
+			cart.Set(UnloadKey, false);
+			NoteBiome(cart, VillageCooking.VillageBiome(village));
+		}
+
+		/// <summary>
 		/// Checks whether the vikings put a cart up (see VikingKey)
 		/// </summary>
 		/// <param name="cart">The cart</param>
@@ -398,7 +435,7 @@ namespace VikingVillages
 				bool unload = zdo.GetBool(UnloadKey);
 				if (unload && !holds)
 				{
-					zdo.Set(UnloadKey, false);
+					NoteEmptied(zdo, village);
 				}
 				// Until the village's owner has noted one as its own, any of its carts may be the one
 				bool own = (status.Cart == cart || (!recorded && allowed));
@@ -586,6 +623,7 @@ namespace VikingVillages
 			MarkViking(view.GetZDO());
 			view.GetZDO().Set(VillageKey, village.Farm);
 			view.GetZDO().Set(UnloadKey, true);
+			NoteBiome(view.GetZDO(), VillageCooking.VillageBiome(village));
 			WearNTear wear = made.GetComponent<WearNTear>();
 			if (wear != null)
 			{
@@ -635,9 +673,12 @@ namespace VikingVillages
 		public static void Adopt(Village village, Vagon cart)
 		{
 			ZDO zdo = cart.m_nview.GetZDO();
+			bool holds = HoldsAnything(cart);
+			int biome = VillageCooking.VillageBiome(village);
 			zdo.Set(VillageKey, village.Farm);
-			zdo.Set(UnloadKey, HoldsAnything(cart));
+			zdo.Set(UnloadKey, holds);
 			zdo.Set(AbandonedKey, false);
+			NoteBiome(zdo, (holds ? Mathf.Max(BiomeOf(zdo), biome) : biome));
 			if (!CartLink.IsSet(village.Zdo) && village.Zdo.GetLong(OnQuestUntilKey, 0L) == 0L && Allowed(village))
 			{
 				Record(village, zdo);
@@ -685,6 +726,7 @@ namespace VikingVillages
 			}
 			ZNetView view = made.m_nview;
 			view.GetZDO().Set(VillageKey, village.Farm);
+			NoteBiome(view.GetZDO(), VillageCooking.VillageBiome(village));
 			Record(village, view.GetZDO());
 			Plugin.Log.LogInfo("Cart: put up the cart of the village at " + Coords.Of(village.Farm) + " at " + Coords.Of(spot, "F1"));
 			Refresh(village);

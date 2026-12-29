@@ -49,6 +49,25 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that a vikings' cart is shut only where both the ground and any village it's by are easier than its load
+		/// </summary>
+		/// <param name="load">The biome its load comes from</param>
+		/// <param name="village">The biome of the village it's by, or -1</param>
+		/// <param name="ground">The biome it stands in</param>
+		/// <param name="expected">Whether it's shut</param>
+		[Theory]
+		[InlineData(ResourceBook.AshLands, -1, ResourceBook.Mistlands, true)]
+		[InlineData(ResourceBook.AshLands, -1, ResourceBook.AshLands, false)]
+		[InlineData(ResourceBook.Swamp, -1, ResourceBook.Plains, false)]
+		[InlineData(ResourceBook.BlackForest, ResourceBook.BlackForest, ResourceBook.Meadows, false)]
+		[InlineData(ResourceBook.Plains, ResourceBook.Swamp, ResourceBook.Meadows, true)]
+		[InlineData(ResourceBook.Meadows, -1, ResourceBook.Meadows, false)]
+		public void ShutInAnEasierBiomeThanItsLoad(int load, int village, int ground, bool expected)
+		{
+			Assert.Equal(expected, CartRules.Shut(load, village, ground));
+		}
+
+		/// <summary>
 		/// Checks that only a click that leaves something of the player's in a vikings' cart counts as putting it in
 		/// </summary>
 		/// <param name="holding">Whether an item is held</param>

@@ -21,8 +21,8 @@ namespace VikingVillages
 	}
 
 	/// <summary>
-	/// Keeps a player from hooking up a vikings' cart while a viking is near or its village doesn't welcome them, and
-	/// makes it theirs when they hook it up otherwise (see VikingVehicles)
+	/// Keeps a player from hooking up a vikings' cart while a viking is near, its village doesn't welcome them or it's
+	/// shut, and makes it theirs when they hook it up otherwise (see VikingVehicles)
 	/// </summary>
 	[HarmonyPatch(typeof(Vagon), nameof(Vagon.Interact))]
 	public static class VikingCartPullPatch
@@ -42,7 +42,7 @@ namespace VikingVillages
 			{
 				return(true);
 			}
-			string why = VikingVehicles.Refusal(__instance.m_nview, VikingVehicles.CartRefusal);
+			string why = VikingVehicles.PullRefusal(__instance);
 			if (why != null)
 			{
 				player.Message(MessageHud.MessageType.Center, why);
@@ -62,13 +62,13 @@ namespace VikingVillages
 	public static class VikingCartHoverPatch
 	{
 		/// <summary>
-		/// Shows only the name of a vikings' cart with a viking near or in a village that doesn't welcome the player
+		/// Shows only the name of a vikings' cart with a viking near, in a village that doesn't welcome the player or shut
 		/// </summary>
 		/// <param name="__instance">The cart</param>
 		/// <param name="__result">Its hover text</param>
 		private static void Postfix(Vagon __instance, ref string __result)
 		{
-			if (VillageCarts.IsVikingCart(__instance) && VikingVehicles.Refusal(__instance.m_nview, VikingVehicles.CartRefusal) != null)
+			if (VillageCarts.IsVikingCart(__instance) && VikingVehicles.PullRefusal(__instance) != null)
 			{
 				__result = Localization.instance.Localize(__instance.m_name);
 			}
@@ -156,19 +156,72 @@ namespace VikingVillages
 	}
 
 	/// <summary>
-	/// Leaves the prompt for placing stacks off a vikings' cart's box
+	/// Keeps players from opening a vikings' cart that's shut (see VikingVehicles.IsShut)
+	/// </summary>
+	[HarmonyPatch(typeof(Container), nameof(Container.Interact))]
+	public static class VikingCartOpenPatch
+	{
+		/// <summary>
+		/// Turns the player away from a shut cart's box, saying why
+		/// </summary>
+		/// <param name="__instance">The container</param>
+		/// <param name="character">Who's using it</param>
+		/// <param name="hold">Whether the use key is held down</param>
+		/// <param name="__result">Whether the use was handled</param>
+		/// <returns>False to skip the game's use</returns>
+		private static bool Prefix(Container __instance, Humanoid character, bool hold, ref bool __result)
+		{
+			if (hold || !VikingVehicles.IsShut(__instance.GetComponentInParent<Vagon>()))
+			{
+				return(true);
+			}
+			character.Message(MessageHud.MessageType.Center, VikingVehicles.ShutRefusal);
+			__result = true;
+			return(false);
+		}
+	}
+
+	/// <summary>
+	/// Keeps a vikings' cart that's shut (see VikingVehicles.IsShut) from spilling what it holds when it breaks
+	/// </summary>
+	[HarmonyPatch(typeof(Container), nameof(Container.OnDestroyed))]
+	public static class VikingCartSpillPatch
+	{
+		/// <summary>
+		/// Empties a shut cart's box before the game drops what it holds
+		/// </summary>
+		/// <param name="__instance">The container</param>
+		private static void Prefix(Container __instance)
+		{
+			if (__instance.m_nview.IsOwner() && VikingVehicles.IsShut(__instance.GetComponentInParent<Vagon>()))
+			{
+				__instance.GetInventory().RemoveAll();
+			}
+		}
+	}
+
+	/// <summary>
+	/// Leaves the prompt for placing stacks off a vikings' cart's box, and every prompt off one that's shut
 	/// </summary>
 	[HarmonyPatch(typeof(Container), nameof(Container.GetHoverText))]
 	public static class VikingCartBoxHoverPatch
 	{
 		/// <summary>
-		/// Takes the prompt out of the box's hover text
+		/// Takes the prompt out of the box's hover text, or shows only its name when it's shut
 		/// </summary>
 		/// <param name="__instance">The container</param>
 		/// <param name="__result">Its hover text</param>
 		private static void Postfix(Container __instance, ref string __result)
 		{
-			if (!string.IsNullOrEmpty(__result) && VikingVehicles.IsCartBox(__instance))
+			if (string.IsNullOrEmpty(__result) || !VikingVehicles.IsCartBox(__instance))
+			{
+				return;
+			}
+			if (VikingVehicles.IsShut(__instance.GetComponentInParent<Vagon>()))
+			{
+				__result = Localization.instance.Localize(__instance.m_name);
+			}
+			else
 			{
 				__result = __result.Replace(" " + Localization.instance.Localize("$msg_stackall_hover"), "");
 			}

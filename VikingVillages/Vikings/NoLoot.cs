@@ -112,19 +112,37 @@ namespace VikingVillages
 				return(false);
 			}
 			Vector3 spot = character.transform.position;
-			Vector3 farm = character.m_nview.GetZDO().GetVec3(Village.VillageKey, Vector3.zero);
 			Village village = VillageFavor.HomeOf(character);
-			int home = -1;
+			bool nearHome = (village != null && village.Within(spot, HomeReach));
+			return(OutOfBiome(viking.BiomeIndex(), HomeBiome(character, village), nearHome, VikingGear.IndexOf(WorldGenerator.instance.GetBiome(spot))));
+		}
+
+		/// <summary>
+		/// Works out the biome of the village a viking lives in, loaded or not
+		/// </summary>
+		/// <param name="character">The viking</param>
+		/// <param name="village">Its village, or null when it has none or it isn't loaded</param>
+		/// <returns>The biome's index, or -1 when it has no village</returns>
+		private static int HomeBiome(Character character, Village village)
+		{
 			if (village != null)
 			{
-				home = VillageCooking.VillageBiome(village);
+				return(VillageCooking.VillageBiome(village));
 			}
-			else if (farm != Vector3.zero)
-			{
-				home = VillageCooking.BiomeAt(farm);
-			}
-			bool nearHome = (village != null && village.Within(spot, HomeReach));
-			return(OutOfBiome(viking.BiomeIndex(), home, nearHome, VikingGear.IndexOf(WorldGenerator.instance.GetBiome(spot))));
+			Vector3 farm = character.m_nview.GetZDO().GetVec3(Village.VillageKey, Vector3.zero);
+			return((farm != Vector3.zero) ? VillageCooking.BiomeAt(farm) : -1);
+		}
+
+		/// <summary>
+		/// Works out the hardest biome a PC or NPC viking's things may come from - its own, or its village's when that's
+		/// harder
+		/// </summary>
+		/// <param name="character">The viking</param>
+		/// <returns>The biome's index</returns>
+		public static int HardestBiome(Character character)
+		{
+			int own = (character.TryGetComponent(out VikingCore viking) ? viking.BiomeIndex() : 0);
+			return(Mathf.Max(own, HomeBiome(character, VillageFavor.HomeOf(character))));
 		}
 
 		/// <summary>

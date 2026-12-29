@@ -7,10 +7,10 @@ namespace VikingVillages
 {
 	/// <summary>
 	/// Keeps players from taking the vikings' carts and boats while a viking is near enough to see - a player can take
-	/// things out of a vikings' cart any time, though never put any in, but only pulls it or takes a vikings' boat's helm
-	/// with no PC or NPC viking within GuardReach, and in or near a village only once it welcomes them (see
-	/// VillageFavor), and then it's theirs, the vikings' no longer (see VillageCarts.Claim and VikingBoat.Claim). A
-	/// vikings' drakkar is never theirs, so none sails to the Ashlands before they can build one
+	/// things out of a vikings' cart any time it isn't shut (see IsShut), though never put any in, but only pulls it or
+	/// takes a vikings' boat's helm with no PC or NPC viking within GuardReach, and in or near a village only once it
+	/// welcomes them (see VillageFavor), and then it's theirs, the vikings' no longer (see VillageCarts.Claim and
+	/// VikingBoat.Claim). A vikings' drakkar is never theirs, so none sails to the Ashlands before they can build one
 	/// </summary>
 	/// <remarks>
 	/// A vikings' boat is one sailing with its crew (see VikingBoat), or any ship no player built, like a village's
@@ -45,6 +45,11 @@ namespace VikingVillages
 		/// What's shown to a player who tries to put something in a vikings' cart
 		/// </summary>
 		internal const string LoadRefusal = "The Vikings keep this cart for their own loads";
+
+		/// <summary>
+		/// What's shown to a player who tries to open or pull a vikings' cart that's shut (see IsShut)
+		/// </summary>
+		internal const string ShutRefusal = "The Vikings keep this cart shut in an easier biome than theirs";
 
 		/// <summary>
 		/// Whether a viking was near each cart or boat as last looked at, and until when that's kept, in Time.time
@@ -96,6 +101,46 @@ namespace VikingVillages
 				return(null);
 			}
 			return(VillageFavor.WhyNotLocal(Village.Find(view.transform.position)));
+		}
+
+		/// <summary>
+		/// Says why the local player can't pull a vikings' cart - what Refusal says, or that it's shut (see IsShut), since
+		/// pulling it would make it and its load theirs
+		/// </summary>
+		/// <param name="cart">The vikings' cart</param>
+		/// <returns>Why, or null when they can</returns>
+		public static string PullRefusal(Vagon cart)
+		{
+			return(Refusal(cart.m_nview, CartRefusal) ?? (IsShut(cart) ? ShutRefusal : null));
+		}
+
+		/// <summary>
+		/// Checks whether a vikings' cart is shut to players - one holding things that may come from a harder biome than
+		/// the one it stands in, or than the village it stands in or near when that's harder - but in debug mode
+		/// </summary>
+		/// <param name="cart">The cart, or null</param>
+		/// <returns>True when it is</returns>
+		public static bool IsShut(Vagon cart)
+		{
+			if (Player.m_debugMode || WorldGenerator.instance == null || !VillageCarts.IsVikingCart(cart) || cart.m_container == null)
+			{
+				return(false);
+			}
+			// A cart just loaded reads empty until its container has read what it holds
+			cart.m_container.Load();
+			if (!VillageCarts.HoldsAnything(cart))
+			{
+				return(false);
+			}
+			Vector3 spot = cart.transform.position;
+			int load = VillageCarts.BiomeOf(cart.m_nview.GetZDO());
+			int ground = VikingGear.IndexOf(WorldGenerator.instance.GetBiome(spot));
+			if (!CartRules.Shut(load, -1, ground))
+			{
+				return(false);
+			}
+			Village village = Village.Find(spot);
+			return(village == null || CartRules.Shut(load, VillageCooking.VillageBiome(village), ground));
 		}
 
 		/// <summary>
