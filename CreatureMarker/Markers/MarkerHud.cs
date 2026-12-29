@@ -364,7 +364,31 @@ namespace CreatureMarker
 				}
 			}
 			PutInOrder();
-			for (int i = used; i < markers.Count; i++)
+			HideFrom(used);
+			HideUnusedMasks();
+		}
+
+		/// <summary>
+		/// Hides every marker and puts the game's names and health bars behind the loading screen, until the next Update
+		/// </summary>
+		public void Hide()
+		{
+			// The markers are destroyed along with the HUD root their canvas is under
+			if (layer == null)
+			{
+				return;
+			}
+			HideFrom(0);
+			SortGameHud(true);
+		}
+
+		/// <summary>
+		/// Hides the markers from an index on
+		/// </summary>
+		/// <param name="first">The index of the first marker hidden</param>
+		private void HideFrom(int first)
+		{
+			for (int i = first; i < markers.Count; i++)
 			{
 				markers[i].source = null;
 				markers[i].shownName = null;
@@ -373,7 +397,6 @@ namespace CreatureMarker
 				SetActive(markers[i].label.gameObject, false);
 				SetActive(markers[i].alarm.gameObject, false);
 			}
-			HideUnusedMasks();
 		}
 
 		/// <summary>

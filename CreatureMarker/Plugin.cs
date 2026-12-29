@@ -106,6 +106,17 @@ namespace CreatureMarker
 		}
 
 		/// <summary>
+		/// Hides the markers on screen as the game starts logging out or quitting (see GameShutdownPatch)
+		/// </summary>
+		internal static void HideMarkers()
+		{
+			if (instance != null)
+			{
+				instance.markers.Hide();
+			}
+		}
+
+		/// <summary>
 		/// Removes the markers, stops watching the config file and removes the patches when the plugin unloads
 		/// </summary>
 		private void OnDestroy()
