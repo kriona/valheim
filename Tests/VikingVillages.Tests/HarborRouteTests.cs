@@ -130,6 +130,24 @@ namespace VikingVillages.Tests
 			Assert.Null(HarborWayOut.Pick(new List<HarborWayOut>(), float.MaxValue));
 		}
 
+		/// <summary>
+		/// Checks that a viking in the water, its feet 1.5 meters under it, can use every tall ladder hung from a building's
+		/// deck, and none of those that stand on the deck
+		/// </summary>
+		/// <param name="name">The blueprint</param>
+		/// <param name="hung">How many hang from its deck</param>
+		/// <param name="standing">How many stand on it</param>
+		[Theory]
+		[InlineData("Gate", 2, 0)]
+		[InlineData("Roost", 4, 4)]
+		public void ReachesTheLaddersFromTheWater(string name, int hung, int standing)
+		{
+			List<VillageBlueprints.Part> ladders = HarborTryCommand.ReadParts(name).FindAll((VillageBlueprints.Part part) => part.Prefab == "DvergrTownShipLadder");
+			Assert.Equal(hung, ladders.FindAll((VillageBlueprints.Part part) => part.Position.y < 0f).Count);
+			Assert.Equal(standing, ladders.FindAll((VillageBlueprints.Part part) => part.Position.y > 0f).Count);
+			Assert.All(ladders, (VillageBlueprints.Part part) => Assert.Equal(part.Position.y < 0f, HarborWayOut.InReach(HarborDeck.DeckAbove + part.Position.y + 1.5f, 4.5f)));
+		}
+
 		[Fact]
 		public void MeasuresAWayWithoutItsHeight()
 		{

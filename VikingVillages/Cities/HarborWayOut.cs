@@ -45,9 +45,9 @@ namespace VikingVillages
 
 		/// <summary>
 		/// How much of a ladder's use distance is kept to spare for the viking being beside it rather than right at it, in
-		/// meters
+		/// meters - at the 4 left of a tall ladder's 4.5, one 2 meters to its side can still use it
 		/// </summary>
-		private const float LadderSpare = 1f;
+		private const float LadderSpare = 0.5f;
 
 		public Kind Out;
 		public Vector3 At;
@@ -88,7 +88,7 @@ namespace VikingVillages
 			foreach (Collider collider in Physics.OverlapSphere(from, Farthest, LayerMask.GetMask("piece"), QueryTriggerInteraction.Ignore))
 			{
 				Ladder ladder = collider.GetComponent<Ladder>();
-				if (ladder != null && Mathf.Abs(ladder.transform.position.y - feet) <= ladder.m_useDistance - LadderSpare && ladder.GetComponentInParent<Ship>() == null && ladders.Add(ladder))
+				if (ladder != null && InReach(ladder.transform.position.y - feet, ladder.m_useDistance) && ladder.GetComponentInParent<Ship>() == null && ladders.Add(ladder))
 				{
 					Add(found, new HarborWayOut { Out = Kind.Ladder, At = ladder.transform.position, Ladder = ladder }, from, passedOver);
 				}
@@ -103,6 +103,17 @@ namespace VikingVillages
 			}
 			AddGround(found, from, home, passedOver);
 			return(found);
+		}
+
+		/// <summary>
+		/// Checks whether a swimmer beside a ladder can use it
+		/// </summary>
+		/// <param name="over">How far the ladder's middle is over the swimmer's feet, in meters</param>
+		/// <param name="useDistance">How far from its middle the ladder can be used, in meters</param>
+		/// <returns>True when it can</returns>
+		internal static bool InReach(float over, float useDistance)
+		{
+			return(Mathf.Abs(over) <= useDistance - LadderSpare);
 		}
 
 		/// <summary>
