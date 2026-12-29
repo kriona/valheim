@@ -53,7 +53,7 @@ The plan for the cities of the Mistlands: harbors where Vikings and Dvergr live 
 | Smith, Maintenance Worker, Tavernkeeper | NPC | | 1 each |
 
 - With the Fishers, that's 20 Vikings and 19 Dvergr. Without them, it's 19 and 18
-- **Mages** (built): each of the Watch's shifts has at least one, a Viking or a Dvergr. `LOGIC.md` has the rules. A new harbor usually has 3 or 4 Dvergr mages, and 2 or 3 once many of its dead have been replaced. The other PC Dvergr are rogues
+- **Mages** (built): each of the Watch's shifts has at least one, a Viking or a Dvergr. `LOGIC.md` has the rules. A harbor usually has 3 or 4 Dvergr mages, and keeps as many as it starts with, since only a mage replaces a mage. The other PC Dvergr are rogues
 - **The Watch's posts** (decided): 2 of each shift guard the Gate, and the third patrols the city. Two shifts are on at any hour, which fills the Gate's 4 idle spots and leaves 2 on patrol. `CityWatch` only has the Plains city's posts, on its towers and walls, so the harbor's are still to build
 - There are 2 Merchants because this city buys so much more
 - **The Foragers** (decided): the 2 Dvergr forage in the Mistlands, and the Viking in the Meadows. The Viking also takes over for good when the Baker, Brewer or Chef dies. Only someone unmarried can, so a new harbor's couples leave them out (built)

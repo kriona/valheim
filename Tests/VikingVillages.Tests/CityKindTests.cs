@@ -76,7 +76,7 @@ namespace VikingVillages.Tests
 		/// </summary>
 		/// <param name="kind">The kind of city</param>
 		/// <returns>What each is, the Jarl first</returns>
-		private static List<CityProfessions.Role> Fill(CityKind kind)
+		internal static List<CityProfessions.Role> Fill(CityKind kind)
 		{
 			List<CityProfessions.Role> city = new List<CityProfessions.Role>();
 			while (city.Count < kind.Population)
@@ -154,8 +154,8 @@ namespace VikingVillages.Tests
 
 		/// <summary>
 		/// Checks that a harbor's Watch has a mage and an even share of vikings on every shift, however many of its
-		/// Vikings are rolled as mages and in whatever order they come, and again once those who died are replaced - and
-		/// that no Dvergr is a second mage on a shift
+		/// Vikings are rolled as mages and in whatever order they come - and that no Dvergr is a second mage on a shift.
+		/// CityMagesTests checks it once those who died are replaced
 		/// </summary>
 		/// <param name="percent">How many of 100 Vikings are rolled as mages</param>
 		[Theory]
@@ -170,31 +170,22 @@ namespace VikingVillages.Tests
 				System.Func<int, int> pick = CityLayoutTests.Seeded(seed);
 				List<bool> coming = Fill(CityKind.Harbor).FindAll((CityProfessions.Role one) => one.Profession == Profession.Watch).ConvertAll((CityProfessions.Role one) => one.Dvergr);
 				List<CityProfessions.Watcher> watch = new List<CityProfessions.Watcher>();
-				for (int round = 0; round < 5; round++)
+				while (coming.Count > 0)
 				{
-					while (coming.Count > 0)
-					{
-						int next = pick(coming.Count);
-						bool dvergr = coming[next];
-						coming.RemoveAt(next);
-						bool rolled = (!dvergr && pick(100) < percent);
-						CityProfessions.Shift shift = CityProfessions.PickShift(watch, dvergr, dvergr || rolled, perShift);
-						bool mage = CityProfessions.BecomesMage(watch, shift, dvergr, rolled, perShift);
-						Assert.False(dvergr && mage && !CityProfessions.LacksMage(watch, shift));
-						watch.Add(new CityProfessions.Watcher { Shift = shift, Dvergr = dvergr, Mage = mage });
-					}
-					for (int shift = 0; shift < CityProfessions.Shifts; shift++)
-					{
-						List<CityProfessions.Watcher> on = watch.FindAll((CityProfessions.Watcher other) => (int)other.Shift == shift);
-						Assert.Equal(perShift, on.Count);
-						Assert.Contains(on, (CityProfessions.Watcher other) => other.Mage);
-					}
-					for (int i = 0; i < 4; i++)
-					{
-						int dead = pick(watch.Count);
-						coming.Add(watch[dead].Dvergr);
-						watch.RemoveAt(dead);
-					}
+					int next = pick(coming.Count);
+					bool dvergr = coming[next];
+					coming.RemoveAt(next);
+					bool rolled = (!dvergr && pick(100) < percent);
+					CityProfessions.Shift shift = CityProfessions.PickShift(watch, dvergr, dvergr || rolled, perShift);
+					bool mage = CityProfessions.BecomesMage(watch, shift, dvergr, rolled, perShift);
+					Assert.False(dvergr && mage && !CityProfessions.LacksMage(watch, shift));
+					watch.Add(new CityProfessions.Watcher { Shift = shift, Dvergr = dvergr, Mage = mage });
+				}
+				for (int shift = 0; shift < CityProfessions.Shifts; shift++)
+				{
+					List<CityProfessions.Watcher> on = watch.FindAll((CityProfessions.Watcher other) => (int)other.Shift == shift);
+					Assert.Equal(perShift, on.Count);
+					Assert.Contains(on, (CityProfessions.Watcher other) => other.Mage);
 				}
 			}
 		}

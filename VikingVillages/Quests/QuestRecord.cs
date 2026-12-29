@@ -201,12 +201,16 @@ namespace VikingVillages
 		public string Jarl = "";
 
 		/// <summary>
-		/// On a trip for pockets, the GUID of the one of the city's Watch or Farm Guards on it, or "", the shift of the
-		/// Watch it's on (see CityGuardRelief), and whether it's a mage
+		/// On a trip for pockets, the GUID of the one of the city's Watch or Farm Guards on it, or "", and the shift of the
+		/// Watch it's on (see CityGuardRelief)
 		/// </summary>
 		public string Guard = "";
 		public CityProfessions.Shift GuardShift;
-		public bool GuardMage;
+
+		/// <summary>
+		/// Whether each viking is a mage (see VikingCore.IsMage), by the same index as Members
+		/// </summary>
+		public List<bool> Mages = new List<bool>();
 
 		/// <summary>
 		/// The tools each viking takes from a chest, by the same index as Members - a tool's prefab name, or "" for none
@@ -407,6 +411,7 @@ namespace VikingVillages
 			Members.RemoveAt(index);
 			RemoveAt(Names, index);
 			RemoveAt(Tools, index);
+			RemoveAt(Mages, index);
 			RemoveAt(Professions, index);
 			RemoveAt(Plans, index);
 			Gone.Remove(member);
@@ -457,7 +462,7 @@ namespace VikingVillages
 		/// <summary>
 		/// The version of how a record is written, which a reader skips a record written another way by
 		/// </summary>
-		private const int FormatVersion = 17;
+		private const int FormatVersion = 18;
 
 		/// <summary>
 		/// Gets the tool a viking on the quest takes from a chest
@@ -475,8 +480,9 @@ namespace VikingVillages
 		/// </summary>
 		/// <param name="records">The quests</param>
 		/// <param name="here">The GUIDs of the vikings at home</param>
+		/// <param name="magesOnly">Whether to list only the mages</param>
 		/// <returns>What each one is</returns>
-		internal static List<CityProfessions.Role> ProfessionsAway(List<QuestRecord> records, HashSet<string> here)
+		internal static List<CityProfessions.Role> ProfessionsAway(List<QuestRecord> records, HashSet<string> here, bool magesOnly = false)
 		{
 			List<CityProfessions.Role> away = new List<CityProfessions.Role>();
 			foreach (QuestRecord record in records)
@@ -487,7 +493,7 @@ namespace VikingVillages
 				}
 				for (int i = 0; i < record.Members.Count; i++)
 				{
-					if (!here.Contains(record.Members[i]))
+					if (!here.Contains(record.Members[i]) && (!magesOnly || record.IsMage(i)))
 					{
 						away.Add((i < record.Professions.Count) ? record.Professions[i] : default(CityProfessions.Role));
 					}
@@ -511,10 +517,20 @@ namespace VikingVillages
 				int index = record.Members.IndexOf(record.Guard);
 				if (index >= 0 && index < record.Professions.Count && (record.Phase == QuestPhase.Leaving || (record.Phase == QuestPhase.Away && !here.Contains(record.Guard))))
 				{
-					away.Add(new CityGuardRelief.Post { Guard = record.Guard, Profession = record.Professions[index].Profession, Shift = record.GuardShift, Dvergr = record.Professions[index].Dvergr, Mage = record.GuardMage });
+					away.Add(new CityGuardRelief.Post { Guard = record.Guard, Profession = record.Professions[index].Profession, Shift = record.GuardShift, Dvergr = record.Professions[index].Dvergr, Mage = record.IsMage(index) });
 				}
 			}
 			return(away);
+		}
+
+		/// <summary>
+		/// Checks whether a viking on the quest is a mage
+		/// </summary>
+		/// <param name="index">The viking's index in Members</param>
+		/// <returns>True when it is</returns>
+		private bool IsMage(int index)
+		{
+			return(index < Mages.Count && Mages[index]);
 		}
 
 		/// <summary>
@@ -617,6 +633,7 @@ namespace VikingVillages
 				pkg.Write(Members[i]);
 				pkg.Write((i < Names.Count) ? Names[i] : "");
 				pkg.Write((i < Tools.Count) ? Tools[i] : "");
+				pkg.Write(IsMage(i));
 				pkg.Write((i < Professions.Count) ? (int)Professions[i].Profession : 0);
 				pkg.Write(i < Professions.Count && Professions[i].NPC);
 				pkg.Write(i < Professions.Count && Professions[i].Dvergr);
@@ -654,7 +671,6 @@ namespace VikingVillages
 			pkg.Write(Jarl);
 			pkg.Write(Guard);
 			pkg.Write((int)GuardShift);
-			pkg.Write(GuardMage);
 			pkg.Write(HeldSince);
 			pkg.Write(Gone.Count);
 			foreach (string member in Gone)
@@ -701,6 +717,7 @@ namespace VikingVillages
 					record.Members.Add(pkg.ReadString());
 					record.Names.Add(pkg.ReadString());
 					record.Tools.Add(pkg.ReadString());
+					record.Mages.Add(pkg.ReadBool());
 					record.Professions.Add(new CityProfessions.Role { Profession = (CityProfessions.Profession)pkg.ReadInt(), NPC = pkg.ReadBool(), Dvergr = pkg.ReadBool() });
 				}
 				record.SetOutAt = pkg.ReadLong();
@@ -736,7 +753,6 @@ namespace VikingVillages
 				record.Jarl = pkg.ReadString();
 				record.Guard = pkg.ReadString();
 				record.GuardShift = (CityProfessions.Shift)pkg.ReadInt();
-				record.GuardMage = pkg.ReadBool();
 				record.HeldSince = pkg.ReadLong();
 				int gone = pkg.ReadInt();
 				for (int i = 0; i < gone; i++)

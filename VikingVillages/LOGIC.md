@@ -1377,10 +1377,11 @@ No harbor is placed in a world yet. These are the rules for the Mistlands' citie
 | Merchant | 1 | 1 |
 
 - Each of the Watch's 4 shifts has at least one mage, a Viking or a Dvergr:
-  - 20% of its Vikings are [mages](#mages), as elsewhere, and join a shift with no mage first
-  - A new Dvergr becomes one when their shift has none, with fire, ice or support magic at random. The rest carry weapons
-  - A new Viking who takes a shift's last place becomes one when it still has none
+  - 20% of the Vikings it starts with are [mages](#mages), as elsewhere, and join a shift with no mage first
+  - A Dvergr it starts with becomes one when their shift has none, with fire, ice or support magic at random. The rest carry weapons
+  - A Viking who takes a shift's last place becomes one when it still has none
 - A Viking who dies is replaced by a Viking, and a Dvergr by a new Dvergr
+- A mage who dies is replaced by a mage, and no one else is, so a harbor keeps as many mages as it starts with. If someone else in the city takes up the dead mage's place, the new Viking who comes instead is the mage
 - The NPC Forager takes up a dead Baker's, Brewer's or Chef's place, so a new harbor's Jarl and shopkeepers marry only Adventurers and Hunters. If the Forager has married since, the place waits for the new Viking
 - A Viking from outside can take a dead Viking's place, but never a Dvergr's. No Dvergr from outside joins
 - Dvergr never marry. The Smith and the Maintenance Worker, both Dvergr, live in the Smithy. The 2 Merchants, a Viking and a Dvergr, share the Shop, so that Viking doesn't marry either

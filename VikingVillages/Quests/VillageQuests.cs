@@ -3607,11 +3607,11 @@ namespace VikingVillages
 					chestTools.RemoveAt(0);
 				}
 				record.Tools.Add(tool);
+				record.Mages.Add(VikingCore.IsMage(member.m_nview.GetZDO()));
 				if (pockets && CityGuardRelief.IsGuard(OwnProfession(member)))
 				{
 					record.Guard = VikingIdentity.Get(member.m_nview.GetZDO());
 					record.GuardShift = CityProfessions.ShiftOf(member.m_nview.GetZDO());
-					record.GuardMage = VikingCore.IsMage(member.m_nview.GetZDO());
 				}
 			}
 			return(record);
@@ -4516,6 +4516,17 @@ namespace VikingVillages
 				here.Add(VikingIdentity.Get(zdo));
 			}
 			return(QuestRecord.ProfessionsAway(ReadAll(village), here));
+		}
+
+		/// <summary>
+		/// Lists what each of a city's mages out on its quests is, so no new mage comes for one who is coming back
+		/// </summary>
+		/// <param name="village">The city</param>
+		/// <param name="vikings">Its PC and NPC vikings' ZDOs</param>
+		/// <returns>What each one is</returns>
+		public static List<CityProfessions.Role> MagesAway(Village village, List<ZDO> vikings)
+		{
+			return(QuestRecord.ProfessionsAway(ReadAll(village), new HashSet<string>(vikings.ConvertAll((ZDO zdo) => VikingIdentity.Get(zdo))), true));
 		}
 
 		/// <summary>

@@ -719,7 +719,7 @@ namespace VikingVillages.Tests
 			record.Jarl = "a";
 			record.Guard = "b";
 			record.GuardShift = CityProfessions.Shift.Night;
-			record.GuardMage = true;
+			record.Mages.AddRange(new[] { false, true });
 			return(record);
 		}
 
@@ -778,6 +778,8 @@ namespace VikingVillages.Tests
 			List<QuestRecord> records = new List<QuestRecord> { waiting, FullRecord() };
 			Assert.Equal(new CityProfessions.Role { Profession = CityProfessions.Profession.Forager, NPC = true, Dvergr = true }, Assert.Single(QuestRecord.ProfessionsAway(records, new HashSet<string> { "a" })));
 			Assert.Equal(2, QuestRecord.ProfessionsAway(records, new HashSet<string>()).Count);
+			Assert.True(Assert.Single(QuestRecord.ProfessionsAway(records, new HashSet<string>(), true)).Dvergr);
+			Assert.Empty(QuestRecord.ProfessionsAway(records, new HashSet<string> { "b" }, true));
 		}
 
 		[Fact]
@@ -801,7 +803,7 @@ namespace VikingVillages.Tests
 			Assert.Equal(record.Jarl, read.Jarl);
 			Assert.Equal(record.Guard, read.Guard);
 			Assert.Equal(record.GuardShift, read.GuardShift);
-			Assert.True(read.GuardMage);
+			Assert.Equal(record.Mages, read.Mages);
 			Assert.Equal(0L, read.HeldSince);
 			Assert.Empty(read.Gone);
 		}
@@ -860,6 +862,7 @@ namespace VikingVillages.Tests
 			Assert.Equal(new List<string> { "b" }, record.Members);
 			Assert.Equal(new List<string> { "" }, record.Names);
 			Assert.Equal(new List<string> { "" }, record.Tools);
+			Assert.True(Assert.Single(record.Mages));
 			Assert.Equal(CityProfessions.Profession.Forager, Assert.Single(record.Professions).Profession);
 			Assert.Equal(2, record.PlanOf("b").Kills);
 			Assert.Equal(new List<string> { "b" }, record.Boats[0].Crew);
