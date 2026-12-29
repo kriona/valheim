@@ -799,7 +799,12 @@ How PC Vikings see, fight, get around and look after themselves. What they do wi
   - They get off a boat up a tall ladder in reach of it, and otherwise are put on the deck beside it
   - One no boat gets to in 3 minutes, or 6 with a boat on its way, is lifted onto the nearest deck or shore within 40 meters. A traveler's animals and the game's own Dvergr are lifted there at once
   - The log has a warning starting "Harbor:" whenever a Viking can't reach a tall ladder, stairs or shore without drowning, with where they were, the deck they came off and the nearest way out
-  - PC and NPC Vikings plan their ways over the decks and bridges, never by swimming or jumping between them
+  - PC and NPC Vikings plan their ways over the decks and bridges, never by swimming or jumping between them, as long as one leads where they're going
+  - With every bridge there gone for 5 seconds, they jump off the deck and swim to a tall ladder on the other side, then go on with what they were doing
+    - With no ladder in reach, they swim to stairs or shore. When the place is too far to swim to, they go by way of a building at least 10 meters nearer it
+    - Too tired for the swim, they rest at the edge first, for up to 40 seconds. They don't set off on one that takes more than three quarters of their full stamina. Dvergr never tire
+    - They don't jump in with danger near, while encumbered, pulling a cart, or in freezing weather their gear doesn't resist
+    - After a swim that doesn't get them there, they wait 2 minutes before trying again
   - A Viking who dies within a meter of a deck's edge drops their things farther in
 - With Zombie Apocalypse, they keep clear of poison clouds and of the corpses that might leave one (see [The Dead](#the-dead))
 

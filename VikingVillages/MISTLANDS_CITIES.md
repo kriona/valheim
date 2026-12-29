@@ -305,6 +305,8 @@ What each one has to have for the mod to place it:
 
 The mod places the buildings, then joins the marks with bridges so every building can be reached two ways where possible. A burned or broken bridge would otherwise cut Vikings off from their beds and food.
 
+When every bridge there is gone, they jump into the water and swim to a tall ladder on the other side (decided). Built in `HarborCrossing` and `VillageLifeHarborCross`, see [Hazards](LOGIC.md#hazards) in LOGIC.md. Still to do: leaving a cut-off harbor on foot for somewhere more than 200 meters away.
+
 The planning is built in `HarborBridges`, and `vv_tryharbor layout` builds 5 buildings with it. It joins the buildings the cheapest way first, then adds a second way round wherever losing one tile would cut a building off. A building with one joint, like the Gate, gets one bridge. Where the buildings go is still to do, once their blueprints are made.
 
 Worked out from the test blueprints with the game's support rules:
@@ -328,7 +330,7 @@ Decided: Vikings and Dvergr can't walk or fall off the decks and bridges into th
 
 - **The edge:** the moat's barrier is a square ring around the walls. This one has to follow the decks and bridges, whatever their shape
 - **How:** remember the last spot on a deck where each one stood, and put them back there when a step takes them over the water
-- **Paths:** leave the harbor's water out of them, as the moat is now, so no one swims between decks as a shortcut
+- **Paths:** leave the harbor's water out of them, as the moat is now, so no one swims between decks as a shortcut. They only swim when [no bridge is left](#bridges)
 - **Boats:** let them through to board a boat, ride it and jump off onto the dock
 - **In the water:** they swim to the nearest tall ladder, stairs, shore or boat. When they can't reach one without drowning, they shout for help and someone fetches them in a moored boat (see `VillageLifeHarbor`)
 - **Finding blueprints to fix:** search the log for "can't reach any stairs, shore or tall ladder". Every building needs a way out of the water, and every berth a tall ladder in reach of its boat

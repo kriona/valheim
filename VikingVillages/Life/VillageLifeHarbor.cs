@@ -15,13 +15,14 @@ namespace VikingVillages
 	/// decks then takes the nearest moored boat out to it (see HarborBoat), the swimmer climbs on, and the boat goes back
 	/// to its berth. How far along each is isn't saved, since it all follows from where they are: loading in the water,
 	/// one looks for a way out again, and loading on a boat, one takes it back to its berth. It works the same with or
-	/// without a village
+	/// without a village. One who jumps in to get to the other side swims for a way out picked beforehand (see
+	/// StartsAcrossHarbor)
 	/// </remarks>
 	internal partial class VillageLife
 	{
 		/// <summary>
 		/// What a viking does about a harbor's water - nothing, swim for a way out, sit on a boat that's fetching it, walk
-		/// to a boat to fetch someone, or steer it
+		/// to a boat to fetch someone, steer it, or jump in to swim across
 		/// </summary>
 		private enum HarborPart
 		{
@@ -29,7 +30,8 @@ namespace VikingVillages
 			Swimming,
 			Aboard,
 			Fetching,
-			Helm
+			Helm,
+			Crossing
 		}
 
 		/// <summary>
@@ -211,6 +213,8 @@ namespace VikingVillages
 					return(WalkToHarborBoat(dt, zdo));
 				case HarborPart.Helm:
 					return(SteerHarborBoat(dt, zdo));
+				case HarborPart.Crossing:
+					return(CrossHarbor(dt, zdo));
 			}
 			if (!CalmWater.Near(transform.position, 0f))
 			{
@@ -279,7 +283,7 @@ namespace VikingVillages
 			if (!humanoid.IsSwimming() && humanoid.IsOnGround() && !HarborEdge.InWater(transform.position))
 			{
 				Plugin.Log.LogInfo("Harbor: " + LogName() + " got out of the water at " + Coords.Of(transform.position) + " after " + (Time.time - harborSince).ToString("F0") + "s");
-				TestLog.Count("City", "Got out of a harbor's water");
+				TestLog.Count("City", (harborAcross ? "Swam across a harbor" : "Got out of a harbor's water"));
 				EndHarbor(zdo);
 				return(false);
 			}
@@ -303,7 +307,17 @@ namespace VikingVillages
 		/// <returns>How far, in meters</returns>
 		private float HarborSwimLeft()
 		{
-			return((body != null && body.TiresSwimming()) ? BoatRules.SwimMetersLeft(body.Stamina(), humanoid.GetSkillFactor(Skills.SkillType.Swim), LivingVikingBody.SwimStaminaRate(), humanoid.m_swimSpeed) : float.MaxValue);
+			return(HarborSwimMeters((body != null) ? body.Stamina() : 0f));
+		}
+
+		/// <summary>
+		/// Works out how far the viking can swim on some stamina
+		/// </summary>
+		/// <param name="stamina">The stamina</param>
+		/// <returns>How far, in meters</returns>
+		private float HarborSwimMeters(float stamina)
+		{
+			return((body != null && body.TiresSwimming()) ? BoatRules.SwimMetersLeft(stamina, humanoid.GetSkillFactor(Skills.SkillType.Swim), LivingVikingBody.SwimStaminaRate(), humanoid.m_swimSpeed) : float.MaxValue);
 		}
 
 		/// <summary>
@@ -312,6 +326,7 @@ namespace VikingVillages
 		/// </summary>
 		private void FindHarborWayOut()
 		{
+			StopSwimAcross();
 			lastHarborLook = Time.time;
 			nextHarborLook = Time.time + HarborLook;
 			List<HarborWayOut> ways = HarborWayOut.Find(humanoid, harborHome, (Vector3 at) => harborPassed.Exists((Vector3 passed) => Vector3.Distance(passed, at) < HarborPassedReach));
@@ -496,6 +511,7 @@ namespace VikingVillages
 		private void SitOnHarborBoat(ZDO zdo, Ship ship)
 		{
 			bool swam = (harborPart == HarborPart.Swimming);
+			StopSwimAcross();
 			if (harborPart == HarborPart.None)
 			{
 				Interrupt("being on a harbor's boat");
@@ -1074,6 +1090,8 @@ namespace VikingVillages
 			harborWay = null;
 			harborRoute = null;
 			harborShip = null;
+			harborCross = null;
+			harborAcross = false;
 		}
 
 		/// <summary>
@@ -1094,6 +1112,10 @@ namespace VikingVillages
 			else if (harborPart == HarborPart.Helm)
 			{
 				line += (harborHomeward ? ", back to the berth" : ", out to fetch someone");
+			}
+			else if (harborPart == HarborPart.Crossing && harborCross != null)
+			{
+				line += ", off the deck at " + Coords.Of(harborCross.Stand) + " for " + harborCross.Way.Describe();
 			}
 			return(line);
 		}

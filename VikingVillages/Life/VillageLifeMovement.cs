@@ -1365,7 +1365,8 @@ namespace VikingVillages
 		/// Walks the viking straight toward a spot, through the doors in its way - running when it asks to, when it's
 		/// away from home or on a trip to another village (see AwayFromHome), or when it's climbing a slope, and jogging
 		/// at home in the rain (see HurriesInRain) - and resting on the bank before a swim it's too tired for, or giving
-		/// up at one too far for it on a job out of the village (see RestBeforeSwim)
+		/// up at one too far for it on a job out of the village (see RestBeforeSwim) - and swimming across a harbor whose
+		/// bridges there are gone (see StartsAcrossHarbor)
 		/// </summary>
 		/// <param name="dt">Seconds since the AI's last update</param>
 		/// <param name="target">The spot</param>
@@ -1426,7 +1427,13 @@ namespace VikingVillages
 				return(gaveUp);
 			}
 			straightAt = -1f;
-			long leafStart = PerfLog.Start();
+			long acrossStart = PerfLog.Start();
+			bool swimsAcross = StartsAcrossHarbor(waypoint, (viaDoor ? 0.5f : reach));
+			long leafStart = PerfLog.Next(PerfLog.LifeGroup, "walk straight: across a harbor", acrossStart);
+			if (swimsAcross)
+			{
+				return(false);
+			}
 			bool aroundLeaf = WalkAroundGateLeaf(dt, waypoint);
 			long moveStart = PerfLog.Next(PerfLog.LifeGroup, "walk straight: around a gate's leaf", leafStart);
 			if (aroundLeaf)

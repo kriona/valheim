@@ -16,7 +16,8 @@ namespace VikingVillages
 	/// is put back by the last spot it had a deck under it, a little in from the edge, so a hole in a broken deck has no
 	/// barrier under it, and the shore, which counts as a deck out to where it's WadeDepth deep, has none either. It lets
 	/// a creature through onto a boat, and off one until it next stands on a deck. A PC or NPC Viking's paths leave the
-	/// harbor's deep water out (see Mark), and they stop short of a deck's edge (see Ledges)
+	/// harbor's deep water out (see Mark), and they stop short of a deck's edge (see Ledges) - but one with no bridge left
+	/// to where it's going is let through to swim there (see HarborCrossing)
 	/// </remarks>
 	internal static class HarborEdge
 	{
@@ -122,6 +123,23 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// A spot a Viking can jump into the water from, and where it lands, on the water
+		/// </summary>
+		internal struct JumpSpot
+		{
+			public Vector3 Stand;
+			public Vector3 Landing;
+		}
+
+		/// <summary>
+		/// How far out a Viking jumps, how deep the water under a deck has to be for that, in meters, and how many ways
+		/// around a landing the deck is looked for
+		/// </summary>
+		private const float JumpOut = 1.5f;
+		private const float JumpDepth = 3f;
+		private const int JumpWays = 8;
+
+		/// <summary>
 		/// How long after a hit a Viking it pushes over an edge isn't put back, in seconds
 		/// </summary>
 		private const float KnockTime = 1f;
@@ -221,6 +239,57 @@ namespace VikingVillages
 		internal static bool DeckBy(Vector3 from, float farthest, out Vector3 spot)
 		{
 			return(NearestDeck(from, LiftClear, out spot, farthest));
+		}
+
+		/// <summary>
+		/// Finds the spots at the edges of the decks around a point where a Viking can jump into deep water, at the height
+		/// of the point or lower, with nothing in the way
+		/// </summary>
+		/// <param name="from">The point</param>
+		/// <param name="farthest">How far off they can be, in meters</param>
+		/// <returns>The spots, nearest first</returns>
+		internal static List<JumpSpot> JumpSpots(Vector3 from, float farthest)
+		{
+			List<JumpSpot> spots = new List<JumpSpot>();
+			float water = ZoneSystem.instance.m_waterLevel;
+			foreach (Vector2 offset in Around(farthest))
+			{
+				Vector3 landing = new Vector3(from.x + offset.x, from.y, from.z + offset.y);
+				if (!OverWater(landing) || !Heightmap.GetHeight(landing, out float ground))
+				{
+					continue;
+				}
+				for (int i = 0; i < JumpWays; i++)
+				{
+					float turn = 2f * Mathf.PI * i / JumpWays;
+					Vector3 way = new Vector3(Mathf.Sin(turn), 0f, Mathf.Cos(turn));
+					Vector3 stand = landing - way * JumpOut;
+					if (Under(stand, SpotRadius, out float height) != Footing.Deck || water - ground < DepthToJump(height - water))
+					{
+						continue;
+					}
+					stand.y = height;
+					Vector3 low = stand + Vector3.up * (BodyRadius + LookAbove);
+					Vector3 high = stand + Vector3.up * (BodyHeight - BodyRadius);
+					if (!HasRoom(stand) || Physics.CapsuleCast(low, high, BodyRadius, way, JumpOut, solidMask, QueryTriggerInteraction.Ignore))
+					{
+						continue;
+					}
+					spots.Add(new JumpSpot { Stand = stand, Landing = new Vector3(landing.x, water, landing.z) });
+					break;
+				}
+			}
+			return(spots);
+		}
+
+		/// <summary>
+		/// Works out how deep the water has to be for a Viking to jump in without hitting the bottom
+		/// </summary>
+		/// <param name="over">How far over the water it jumps from, in meters</param>
+		/// <returns>The depth, in meters</returns>
+		internal static float DepthToJump(float over)
+		{
+			return((over > WadeDepth) ? JumpDepth : WadeDepth);
 		}
 
 		/// <summary>

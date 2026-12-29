@@ -77,21 +77,10 @@ namespace VikingVillages
 			{
 				return(found);
 			}
-			if (groundMask == 0)
+			Vector3 from = OnWater(viking.transform.position);
+			foreach (Ladder ladder in LaddersBy(from, viking.m_swimDepth))
 			{
-				groundMask = LayerMask.GetMask("Default", "static_solid", "Default_small", "piece", "terrain");
-			}
-			Vector3 from = viking.transform.position;
-			from.y = ZoneSystem.instance.m_waterLevel;
-			float feet = from.y - viking.m_swimDepth;
-			HashSet<Ladder> ladders = new HashSet<Ladder>();
-			foreach (Collider collider in Physics.OverlapSphere(from, Farthest, LayerMask.GetMask("piece"), QueryTriggerInteraction.Ignore))
-			{
-				Ladder ladder = collider.GetComponent<Ladder>();
-				if (ladder != null && InReach(ladder.transform.position.y - feet, ladder.m_useDistance) && ladder.GetComponentInParent<Ship>() == null && ladders.Add(ladder))
-				{
-					Add(found, new HarborWayOut { Out = Kind.Ladder, At = ladder.transform.position, Ladder = ladder }, from, passedOver);
-				}
+				Add(found, new HarborWayOut { Out = Kind.Ladder, At = ladder.transform.position, Ladder = ladder }, from, passedOver);
 			}
 			foreach (Ship ship in VikingBoat.Ships())
 			{
@@ -101,8 +90,91 @@ namespace VikingVillages
 					Add(found, new HarborWayOut { Out = Kind.Boat, At = at, Ship = ship }, from, passedOver);
 				}
 			}
-			AddGround(found, from, home, passedOver);
+			AddGround(found, from, home, passedOver, false);
 			return(found);
+		}
+
+		/// <summary>
+		/// Finds the tall ladders near a point that a swimmer beside them can use
+		/// </summary>
+		/// <param name="point">The point</param>
+		/// <param name="swimDepth">How deep the swimmer's feet are, in meters</param>
+		/// <returns>The ladders within Farthest of it</returns>
+		internal static HashSet<Ladder> LaddersBy(Vector3 point, float swimDepth)
+		{
+			Vector3 from = OnWater(point);
+			HashSet<Ladder> ladders = new HashSet<Ladder>();
+			foreach (Collider collider in Physics.OverlapSphere(from, Farthest, LayerMask.GetMask("piece"), QueryTriggerInteraction.Ignore))
+			{
+				Ladder ladder = collider.GetComponent<Ladder>();
+				if (ladder != null && InReach(ladder.transform.position.y - (from.y - swimDepth), ladder.m_useDistance) && ladder.GetComponentInParent<Ship>() == null)
+				{
+					ladders.Add(ladder);
+				}
+			}
+			return(ladders);
+		}
+
+		/// <summary>
+		/// Finds the ways through the water from a spot to some tall ladders, for a viking still on a deck
+		/// </summary>
+		/// <param name="landing">The spot</param>
+		/// <param name="ladders">The ladders</param>
+		/// <returns>The ways to those that have one</returns>
+		internal static List<HarborWayOut> ToLadders(Vector3 landing, List<Ladder> ladders)
+		{
+			List<HarborWayOut> found = new List<HarborWayOut>();
+			ThroughWater(() =>
+			{
+				foreach (Ladder ladder in ladders)
+				{
+					Add(found, new HarborWayOut { Out = Kind.Ladder, At = ladder.transform.position, Ladder = ladder }, OnWater(landing), (Vector3 at) => false);
+				}
+			});
+			return(found);
+		}
+
+		/// <summary>
+		/// Finds the way through the water from a spot to the nearest stairs or shore with a dry way on to somewhere, for a
+		/// viking still on a deck
+		/// </summary>
+		/// <param name="landing">The spot</param>
+		/// <param name="goal">Where they have to lead</param>
+		/// <returns>The way, or none</returns>
+		internal static List<HarborWayOut> ToGround(Vector3 landing, Vector3 goal)
+		{
+			List<HarborWayOut> found = new List<HarborWayOut>();
+			ThroughWater(() => AddGround(found, OnWater(landing), goal, (Vector3 at) => false, true));
+			return(found);
+		}
+
+		/// <summary>
+		/// Lets paths through a harbor's deep water while something is looked for, whichever the viking's paths leave out now
+		/// </summary>
+		/// <param name="look">What looks</param>
+		private static void ThroughWater(System.Action look)
+		{
+			Pathfinding.AgentSettings settings = Pathfinding.instance.GetSettings(Pathfinding.AgentType.Humanoid);
+			int mask = settings.m_areaMask;
+			settings.m_areaMask = mask | (1 << HarborEdge.WaterArea);
+			try
+			{
+				look();
+			}
+			finally
+			{
+				settings.m_areaMask = mask;
+			}
+		}
+
+		/// <summary>
+		/// Moves a point up or down to the water's surface
+		/// </summary>
+		/// <param name="point">The point</param>
+		/// <returns>The point on the water</returns>
+		private static Vector3 OnWater(Vector3 point)
+		{
+			return(new Vector3(point.x, ZoneSystem.instance.m_waterLevel, point.z));
 		}
 
 		/// <summary>
@@ -206,8 +278,13 @@ namespace VikingVillages
 		/// <param name="from">Where the swimmer is, on the water</param>
 		/// <param name="home">The deck it came off</param>
 		/// <param name="passedOver">Checks whether a way out is left alone</param>
-		private static void AddGround(List<HarborWayOut> found, Vector3 from, Vector3 home, System.Func<Vector3, bool> passedOver)
+		/// <param name="onlyHome">Whether the shore too only counts with a dry way from it to that deck</param>
+		private static void AddGround(List<HarborWayOut> found, Vector3 from, Vector3 home, System.Func<Vector3, bool> passedOver, bool onlyHome)
 		{
+			if (groundMask == 0)
+			{
+				groundMask = LayerMask.GetMask("Default", "static_solid", "Default_small", "piece", "terrain");
+			}
 			around = around ?? Offsets(Farthest, GroundStep);
 			List<Vector3> tried = new List<Vector3>();
 			foreach (Vector2 offset in around)
@@ -226,7 +303,7 @@ namespace VikingVillages
 				HarborWayOut way = new HarborWayOut { Out = Kind.Ground, At = spot };
 				List<Vector3> dry = new List<Vector3>();
 				bool leadsHome = DryPath(spot, home, dry);
-				if ((leadsHome || hit.collider.GetComponentInParent<Heightmap>() != null) && Pathfinding.instance.GetPath(from, spot, way.Path, Pathfinding.AgentType.Humanoid, true))
+				if ((leadsHome || (!onlyHome && hit.collider.GetComponentInParent<Heightmap>() != null)) && Pathfinding.instance.GetPath(from, spot, way.Path, Pathfinding.AgentType.Humanoid, true))
 				{
 					way.Meters = Length(from, way.Path);
 					way.Path.AddRange(dry);

@@ -6,7 +6,8 @@ namespace VikingVillages.Tests
 {
 	/// <summary>
 	/// Tests a harbor's boat fetching someone out of the water - its way between the pillars (see HarborRoute), how it
-	/// moves along it (see BoatRules.HarborStep) - and which way out of the water a swimmer picks (see HarborWayOut)
+	/// moves along it (see BoatRules.HarborStep) - which way out of the water a swimmer picks (see HarborWayOut), and where
+	/// one jumps in to swim across (see HarborCrossing)
 	/// </summary>
 	public class HarborRouteTests
 	{
@@ -146,6 +147,42 @@ namespace VikingVillages.Tests
 			Assert.Equal(hung, ladders.FindAll((VillageBlueprints.Part part) => part.Position.y < 0f).Count);
 			Assert.Equal(standing, ladders.FindAll((VillageBlueprints.Part part) => part.Position.y > 0f).Count);
 			Assert.All(ladders, (VillageBlueprints.Part part) => Assert.Equal(part.Position.y < 0f, HarborWayOut.InReach(HarborDeck.DeckAbove + part.Position.y + 1.5f, 4.5f)));
+		}
+
+		[Fact]
+		public void JumpsInAtTheEdgeFacingTheOtherSide()
+		{
+			// A deck 10 meters wide around the viking, the ladder it swims for 18 meters off its east side
+			HarborEdge.JumpSpot east = new HarborEdge.JumpSpot { Stand = new Vector3(5f, 4f, 0f), Landing = new Vector3(6.5f, 0f, 0f) };
+			HarborEdge.JumpSpot west = new HarborEdge.JumpSpot { Stand = new Vector3(-5f, 4f, 0f), Landing = new Vector3(-6.5f, 0f, 0f) };
+			List<HarborEdge.JumpSpot> spots = new List<HarborEdge.JumpSpot> { west, east };
+			HarborCrossing.Sort(spots, new Vector3(-4f, 4f, 0f), new List<Vector3> { new Vector3(23f, 1f, 0f) });
+			Assert.Equal(east.Stand, spots[0].Stand);
+			// With a ladder off the west side as well, it takes the one it's beside
+			HarborCrossing.Sort(spots, new Vector3(-4f, 4f, 0f), new List<Vector3> { new Vector3(23f, 1f, 0f), new Vector3(-23f, 1f, 0f) });
+			Assert.Equal(west.Stand, spots[0].Stand);
+		}
+
+		[Fact]
+		public void WalksFartherForAShorterSwim()
+		{
+			Assert.True(HarborCrossing.Cost(15f, 18f) < HarborCrossing.Cost(1f, 30f));
+			Assert.True(HarborCrossing.Cost(40f, 18f) > HarborCrossing.Cost(1f, 20f));
+		}
+
+		[Fact]
+		public void NeverSwimsBackToABuildingItCameFrom()
+		{
+			Assert.True(HarborCrossing.IsStep(80f, 50f));
+			Assert.False(HarborCrossing.IsStep(50f, 45f));
+			Assert.False(HarborCrossing.IsStep(50f, 80f));
+		}
+
+		[Fact]
+		public void JumpsOffADeckOnlyIntoDeeperWaterThanItWadesInto()
+		{
+			Assert.Equal(HarborEdge.WadeDepth, HarborEdge.DepthToJump(0.2f));
+			Assert.True(HarborEdge.DepthToJump(HarborDeck.DeckAbove) > HarborEdge.WadeDepth);
 		}
 
 		[Fact]
