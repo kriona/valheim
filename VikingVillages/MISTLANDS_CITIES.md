@@ -261,7 +261,11 @@ You'd need these. The Plains city's list is the starting point, without its farm
 - **Homes:** Barracks and Tavern with both kinds of bed, and the Jarl's house
 - **Work:** Cookhouse, Bakery, Brewery, Smithy, Shop, Storage Hall, and a fishing dock with a chest for the catch
 - **The rest:** plaza. No watchtowers, the gatehouse does that job
-- **Boats:** docks with a berth for each boat, 2 for [visitors' ships](#visitors-by-ship), one of them drakkar-sized, and a longship-sized one for a player's
+- **Boats:** docks with 13 berths - 8 karve-sized, 4 longship-sized and 1 drakkar-sized:
+  - 8 karves and 2 longships, the city's own [boats](#boats)
+  - 1 longship-sized berth left empty for a trader's ship (see [Visitors by Ship](#visitors-by-ship))
+  - 1 drakkar-sized berth left empty for an envoy's ship
+  - 1 longship-sized berth left empty for a player's ship
 - **Valkyries:** a [Valkyrie Roost](#valkyries)
 - **Bridges:** a piece that repeats to fill any gap, and one where bridges meet
 - **On land:** a gatehouse where the bridge meets the shore, since it's the one way in on foot
