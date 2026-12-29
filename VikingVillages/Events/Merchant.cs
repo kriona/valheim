@@ -208,16 +208,40 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Picks the biome a merchant and its guard come from for a village - the village's own half the time, one harder a
-		/// quarter and two harder a quarter, never past the hardest
+		/// quarter and two harder a quarter, never past the hardest. With one of them barred, the others keep their odds
+		/// against each other
 		/// </summary>
 		/// <param name="village">The village's biome</param>
 		/// <param name="hardest">The hardest biome's index</param>
 		/// <param name="roll">A random number from 0 to 1</param>
-		/// <returns>The biome</returns>
-		internal static int PickBiome(int village, int hardest, float roll)
+		/// <param name="barred">A biome none can come from, or -1 for none</param>
+		/// <returns>The biome - the village's own when there's no other to pick than the one barred</returns>
+		internal static int PickBiome(int village, int hardest, float roll, int barred = -1)
 		{
-			int harder = ((roll < SameBiomeChance) ? 0 : ((roll < SameBiomeChance + OneHarderChance) ? 1 : 2));
-			return(Mathf.Clamp(village + harder, 0, Mathf.Max(0, hardest)));
+			float[] chances = { SameBiomeChance, OneHarderChance, 1f - SameBiomeChance - OneHarderChance };
+			int[] biomes = new int[chances.Length];
+			float total = 0f;
+			for (int i = 0; i < chances.Length; i++)
+			{
+				biomes[i] = Mathf.Clamp(village + i, 0, Mathf.Max(0, hardest));
+				total += ((biomes[i] != barred) ? chances[i] : 0f);
+			}
+			float left = roll * total;
+			int picked = biomes[0];
+			for (int i = 0; i < chances.Length; i++)
+			{
+				if (biomes[i] == barred)
+				{
+					continue;
+				}
+				picked = biomes[i];
+				if (left < chances[i])
+				{
+					break;
+				}
+				left -= chances[i];
+			}
+			return(picked);
 		}
 
 		/// <summary>
@@ -236,29 +260,32 @@ namespace VikingVillages
 		/// <param name="portals">The biomes the hub's joined portals lead to</param>
 		/// <param name="portalRoll">A random number from 0 to 1, for whether it comes through a portal</param>
 		/// <param name="roll">A random number from 0 to 1, for the biome</param>
+		/// <param name="barred">A biome none can come from, like an envoy's in the city that day, or -1 for none</param>
 		/// <returns>The biome</returns>
-		internal static int PickCityBiome(int city, int hardest, List<int> portals, float portalRoll, float roll)
+		internal static int PickCityBiome(int city, int hardest, List<int> portals, float portalRoll, float roll, int barred = -1)
 		{
-			List<int> easier = portals.FindAll((int biome) => biome < city);
+			List<int> easier = portals.FindAll((int biome) => biome < city && biome != barred);
 			if (easier.Count > 0 && portalRoll < CityPortalChance)
 			{
 				easier.Sort();
 				return(Traveler.PickOf(easier, roll));
 			}
-			return(PickBiome(city, hardest, roll));
+			return(PickBiome(city, hardest, roll, barred));
 		}
 
 		/// <summary>
 		/// Checks whether a merchant can still come to a city from a biome picked for it - by the road from the city's
-		/// biome or a harder one, and from an easier one only while the city's portal hub has a joined portal to it
+		/// biome or a harder one, and from an easier one only while the city's portal hub has a joined portal to it - and
+		/// never from a barred one
 		/// </summary>
 		/// <param name="city">The city's biome</param>
 		/// <param name="origin">The biome picked</param>
 		/// <param name="portals">The biomes the hub's joined portals lead to</param>
+		/// <param name="barred">A biome none can come from, like an envoy's in the city that day, or -1 for none</param>
 		/// <returns>True when it can</returns>
-		internal static bool CityOriginOpen(int city, int origin, List<int> portals)
+		internal static bool CityOriginOpen(int city, int origin, List<int> portals, int barred = -1)
 		{
-			return(origin >= city || portals.Contains(origin));
+			return(origin != barred && (origin >= city || portals.Contains(origin)));
 		}
 
 		/// <summary>

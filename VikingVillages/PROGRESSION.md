@@ -905,6 +905,8 @@ What a trader trades goes by the village's biome - see [TRADER.md](TRADER.md) fo
 | Ashlands | Ashlands 50%, Deep North 50% |
 | Deep North | Deep North |
 
+No trader comes to a city from its Dvergr envoy's biome on the day of the envoy. A Plains city's envoy is from the Mistlands, so its traders by the road that day are from the Plains 67% of the time and the Ashlands 33%.
+
 Half the travelers from a biome with an animal bring one, with 0-2 stars (see [Their Animals](EVENTS.md#their-animals)):
 
 | Traveler's biome | Animal |

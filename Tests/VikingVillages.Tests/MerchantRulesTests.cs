@@ -73,6 +73,35 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that no merchant comes from the biome of a city's envoy, the others keeping their odds against each other -
+		/// at a Plains city with one from the Mistlands and a Mistlands city with one from the Ashlands
+		/// </summary>
+		[Fact]
+		public void NoneComesFromTheEnvoysBiome()
+		{
+			List<int> none = new List<int>();
+			Assert.Equal(TraderStock.Plains, Merchant.PickCityBiome(TraderStock.Plains, TraderStock.DeepNorth, none, 0f, 0.66f, TraderStock.Mistlands));
+			Assert.Equal(TraderStock.Ashlands, Merchant.PickCityBiome(TraderStock.Plains, TraderStock.DeepNorth, none, 0f, 0.67f, TraderStock.Mistlands));
+			Assert.Equal(TraderStock.Mistlands, Merchant.PickCityBiome(TraderStock.Mistlands, TraderStock.DeepNorth, none, 0f, 0.66f, TraderStock.Ashlands));
+			Assert.Equal(TraderStock.DeepNorth, Merchant.PickCityBiome(TraderStock.Mistlands, TraderStock.DeepNorth, none, 0f, 1f, TraderStock.Ashlands));
+			Assert.Equal(TraderStock.DeepNorth, Merchant.PickBiome(TraderStock.Ashlands, TraderStock.DeepNorth, 0f, TraderStock.Ashlands));
+			List<int> portals = new List<int> { TraderStock.Mountains, TraderStock.Mistlands };
+			Assert.Equal(TraderStock.Mountains, Merchant.PickCityBiome(TraderStock.Ashlands, TraderStock.DeepNorth, portals, 0f, 0.9f, TraderStock.Mistlands));
+		}
+
+		/// <summary>
+		/// Checks that a merchant picked to come from the biome of an envoy that comes after can't come from there any more,
+		/// by the road or a portal
+		/// </summary>
+		[Fact]
+		public void AnEnvoyClosesItsBiome()
+		{
+			Assert.False(Merchant.CityOriginOpen(TraderStock.Plains, TraderStock.Mistlands, new List<int>(), TraderStock.Mistlands));
+			Assert.True(Merchant.CityOriginOpen(TraderStock.Plains, TraderStock.Ashlands, new List<int>(), TraderStock.Mistlands));
+			Assert.False(Merchant.CityOriginOpen(TraderStock.Ashlands, TraderStock.Mistlands, new List<int> { TraderStock.Mistlands }, TraderStock.Mistlands));
+		}
+
+		/// <summary>
 		/// Checks that a party arriving in the morning leaves the same day at 15:36 on the clock, 71% of the way through
 		/// the world's day
 		/// </summary>

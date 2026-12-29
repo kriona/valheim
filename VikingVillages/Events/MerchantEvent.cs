@@ -91,7 +91,7 @@ namespace VikingVillages
 				if (TestLog.On)
 				{
 					bool byPortal = (village.IsCity() && origin < VillageCooking.BiomeAt(village.Farm));
-					Plugin.Log.LogInfo("A trader's party for " + VillageNames.Get(village) + " today is from " + Traveler.HomeName(origin) + (byPortal ? ", coming through the portal" : ", coming by the road") + ((held >= 0) ? ", in place of " + Traveler.HomeName(held) + ", whose portal isn't joined any more" : "") + " - kept until they come");
+					Plugin.Log.LogInfo("A trader's party for " + VillageNames.Get(village) + " today is from " + Traveler.HomeName(origin) + (byPortal ? ", coming through the portal" : ", coming by the road") + ((held >= 0) ? ", in place of " + Traveler.HomeName(held) + ", whose portal isn't joined any more or whose Dvergr have an envoy there today" : "") + " - kept until they come");
 				}
 			}
 			if (!Send(village, origin, false))
@@ -103,8 +103,25 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Gets the biome no merchant comes to a city from today - the one its Dvergr envoy comes from, on a day it has one
+		/// </summary>
+		/// <param name="village">The village</param>
+		/// <returns>The biome, by its index in VikingGear's tables, or -1 when merchants can come from any</returns>
+		private static int EnvoyOrigin(Village village)
+		{
+			if (!village.IsCity() || EnvMan.instance == null)
+			{
+				return(-1);
+			}
+			// The day is noted on the city too, for a client that takes over running it after the envoy came
+			bool envoy = (VillageEvents.Today(village, EnvoyEvent.Event) || EnvoyEvent.Event.LastDay(village) == EnvMan.instance.GetDay());
+			return(envoy ? Envoy.HomeIndex(VillageCooking.BiomeAt(village.Farm), true) : -1);
+		}
+
+		/// <summary>
 		/// Picks the biome a merchant's party comes to a village from - at a city through its portal hub or by the road
-		/// (see Merchant.PickCityBiome), and at a village as for its biome (see Merchant.PickBiome)
+		/// (see Merchant.PickCityBiome), never from the biome of an envoy there today (see EnvoyOrigin), and at a village
+		/// as for its biome (see Merchant.PickBiome)
 		/// </summary>
 		/// <param name="village">The village</param>
 		/// <returns>The biome, by its index in VikingGear's tables</returns>
@@ -113,21 +130,22 @@ namespace VikingVillages
 			int biome = VillageCooking.BiomeAt(village.Farm);
 			if (village.IsCity())
 			{
-				return(Merchant.PickCityBiome(biome, VikingGear.Biomes.Length - 1, CityHub.JoinedBiomes(village), Random.value, Random.value));
+				return(Merchant.PickCityBiome(biome, VikingGear.Biomes.Length - 1, CityHub.JoinedBiomes(village), Random.value, Random.value, EnvoyOrigin(village)));
 			}
 			return(Merchant.PickBiome(biome, VikingGear.Biomes.Length - 1, Random.value));
 		}
 
 		/// <summary>
 		/// Checks whether a merchant's party can still come to a village from a biome picked for it - always but at a city
-		/// from a biome whose portal its hub no longer has joined (see Merchant.CityOriginOpen)
+		/// from a biome whose portal its hub no longer has joined, or that has an envoy there today (see
+		/// Merchant.CityOriginOpen)
 		/// </summary>
 		/// <param name="village">The village</param>
 		/// <param name="origin">The biome, by its index in VikingGear's tables</param>
 		/// <returns>True when it can</returns>
 		private static bool OriginOpen(Village village, int origin)
 		{
-			return(!village.IsCity() || Merchant.CityOriginOpen(VillageCooking.BiomeAt(village.Farm), origin, CityHub.JoinedBiomes(village)));
+			return(!village.IsCity() || Merchant.CityOriginOpen(VillageCooking.BiomeAt(village.Farm), origin, CityHub.JoinedBiomes(village), EnvoyOrigin(village)));
 		}
 
 		/// <summary>
