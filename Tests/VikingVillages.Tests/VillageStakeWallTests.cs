@@ -23,7 +23,104 @@ namespace VikingVillages.Tests
 		/// <returns>The stake walls</returns>
 		private static List<VillageStakeWall.Piece> LayWall(List<VillageStakeWall.PenBack> pens)
 		{
-			return(VillageStakeWall.Lay(Radius, pens, new List<List<Vector2>>(), () => 0f));
+			return(LayWall(Radius, pens, new List<List<Vector2>>()));
+		}
+
+		/// <summary>
+		/// Lays out a wall, its first opening to the east when no path crosses it
+		/// </summary>
+		/// <param name="radius">The wall's distance from the village's middle</param>
+		/// <param name="pens">The pens against it</param>
+		/// <param name="paths">The village's paths</param>
+		/// <returns>The stake walls</returns>
+		private static List<VillageStakeWall.Piece> LayWall(float radius, List<VillageStakeWall.PenBack> pens, List<List<Vector2>> paths)
+		{
+			return(VillageStakeWall.Lay(radius, pens, VillageStakeWall.Ways(radius, pens, paths, () => 0f)));
+		}
+
+		/// <summary>
+		/// The middle of the village whose wall is planned over ground in the tests
+		/// </summary>
+		private static readonly Vector3 Farm = new Vector3(40f, 0f, 40f);
+
+		/// <summary>
+		/// Plans a wall over a village with one path, running east and west just north of its middle
+		/// </summary>
+		/// <param name="height">The ground's height at a point</param>
+		/// <param name="pens">The pens against the wall, whose ground is kept clear of paths the way FarmPens.Keep does</param>
+		/// <returns>The plan</returns>
+		private static VillageStakeWall.Plan PlanWall(System.Func<Vector3, float> height, List<VillageStakeWall.PenBack> pens)
+		{
+			VillagePaths.Grid grid = new VillagePaths.Grid(Vector3.zero, new Vector3(80f, 0f, 80f), 0f, height);
+			grid.Mark(pens.ConvertAll((VillageStakeWall.PenBack pen) => new VillagePaths.Blocker { Center = Farm + new Vector3(pen.Center.x, 0f, pen.Center.y), Radius = pen.Half.magnitude + 1.5f, Kind = VillagePaths.Kind.Avoid }));
+			grid.MarkBridgeable();
+			List<Vector3> path = new List<Vector3>();
+			for (float x = 30f; x <= 50f; x++)
+			{
+				path.Add(new Vector3(x, 1f, 45f));
+			}
+			grid.MarkPath(path);
+			return(VillageStakeWall.Find(grid, Farm, Radius, pens, new List<List<Vector3>> { path }, Farm, () => 0f));
+		}
+
+		/// <summary>
+		/// Checks that a path crosses the wall once, through the middle of a way in, and ends well inside it
+		/// </summary>
+		/// <param name="plan">The wall's plan</param>
+		/// <param name="leg">The path</param>
+		private static void RunsThroughAGate(VillageStakeWall.Plan plan, List<Vector3> leg)
+		{
+			List<Vector2> path = leg.ConvertAll((Vector3 point) => new Vector2(point.x - Farm.x, point.z - Farm.z));
+			List<float> crossings = VillageStakeWall.Crossings(Radius, new List<List<Vector2>> { path });
+			Assert.Single(crossings);
+			Assert.True(VillageStakeWall.Unserved(Radius, plan.Ways, crossings).Count == plan.Ways.Count - 1, "the path crosses the wall at " + crossings[0] + " radians, away from every way in");
+			Assert.True(path[0].magnitude > Radius + 1f, "the path starts " + path[0].magnitude + " meters out");
+			Assert.True(path[path.Count - 1].magnitude < Radius / 2f, "the path ends " + path[path.Count - 1].magnitude + " meters out");
+		}
+
+		/// <summary>
+		/// Checks that every way in no path runs through gets a path from outside the wall to the village's paths
+		/// </summary>
+		[Fact]
+		public void GatesWithoutPathsGetOne()
+		{
+			VillageStakeWall.Plan plan = PlanWall((Vector3 point) => 1f, new List<VillageStakeWall.PenBack>());
+			Assert.True(plan.Ways.Count >= 4, plan.Ways.Count + " ways in");
+			Assert.Equal(plan.Ways.Count, plan.Legs.Count);
+			Assert.All(plan.Legs, (List<Vector3> leg) => RunsThroughAGate(plan, leg));
+		}
+
+		/// <summary>
+		/// Checks that a way in moved just past a pen, onto the ground kept clear around it, still gets its path
+		/// </summary>
+		[Fact]
+		public void GatesBesidePensGetAPath()
+		{
+			VillageStakeWall.Plan plan = PlanWall((Vector3 point) => 1f, new List<VillageStakeWall.PenBack> { PenAt(0f, new Vector2(4f, 4f)) });
+			Assert.Equal(plan.Ways.Count, plan.Legs.Count);
+			Assert.All(plan.Legs, (List<Vector3> leg) => RunsThroughAGate(plan, leg));
+		}
+
+		/// <summary>
+		/// Checks that a way in standing in the water, where no gate goes up, gets no path
+		/// </summary>
+		[Fact]
+		public void GatesInTheWaterGetNoPath()
+		{
+			VillageStakeWall.Plan plan = PlanWall((Vector3 point) => ((point.x > 65f) ? -5f : 1f), new List<VillageStakeWall.PenBack>());
+			Assert.Equal(plan.Ways.Count - 1, plan.Legs.Count);
+			Assert.All(plan.Legs, (List<Vector3> leg) => Assert.All(leg, (Vector3 point) => Assert.True(point.x <= 66f, point + " is in the water")));
+		}
+
+		/// <summary>
+		/// Checks that a way in counts as having a path only when one crosses the wall near its middle
+		/// </summary>
+		[Fact]
+		public void PathsServeOnlyTheGatesTheyRunThrough()
+		{
+			List<float> ways = new List<float> { 0f, Mathf.PI };
+			Assert.Equal(new List<float> { Mathf.PI }, VillageStakeWall.Unserved(Radius, ways, new List<float> { 2f * Mathf.PI - 0.01f }));
+			Assert.Equal(ways, VillageStakeWall.Unserved(Radius, ways, new List<float> { 3f / Radius }));
 		}
 
 		/// <summary>
@@ -113,7 +210,7 @@ namespace VikingVillages.Tests
 		public void PathsRunThroughGates()
 		{
 			List<List<Vector2>> paths = new List<List<Vector2>> { new List<Vector2> { Vector2.zero, new Vector2(0f, Radius * 2f) } };
-			List<VillageStakeWall.Piece> pieces = VillageStakeWall.Lay(Radius, new List<VillageStakeWall.PenBack>(), paths, () => 0f);
+			List<VillageStakeWall.Piece> pieces = LayWall(Radius, new List<VillageStakeWall.PenBack>(), paths);
 			Assert.Contains(Ways(pieces), (Vector2 way) => Mathf.Abs(way.x) < 0.01f && way.y > 0f);
 			Assert.All(pieces.Where((VillageStakeWall.Piece piece) => !piece.Gate), (VillageStakeWall.Piece piece) => Assert.True(VillageStakeWall.DistanceToSegment(piece.Center, paths[0][0], paths[0][1]) >= VillageStakeWall.GateWidth / 2f, piece.Center + " is on the path"));
 		}
@@ -142,7 +239,7 @@ namespace VikingVillages.Tests
 		[InlineData(34f)]
 		public void GatesStandOnTheRing(float radius)
 		{
-			List<VillageStakeWall.Piece> gates = VillageStakeWall.Lay(radius, new List<VillageStakeWall.PenBack>(), new List<List<Vector2>>(), () => 0f).Where((VillageStakeWall.Piece piece) => piece.Gate).ToList();
+			List<VillageStakeWall.Piece> gates = LayWall(radius, new List<VillageStakeWall.PenBack>(), new List<List<Vector2>>()).Where((VillageStakeWall.Piece piece) => piece.Gate).ToList();
 			Assert.NotEmpty(gates);
 			Assert.All(gates, (VillageStakeWall.Piece gate) => Assert.True(VillageStakeWall.OnRing(gate.Center.magnitude, radius), gate.Center.magnitude + " meters out"));
 			Assert.False(VillageStakeWall.OnRing(radius - 2f, radius));

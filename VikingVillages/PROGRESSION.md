@@ -602,7 +602,7 @@ What a village of each biome is built and stocked with. Every village has a work
 - Grows onions in stone-fenced fields, and the easier biomes' crops its meals need, starting with a cultivator and 10 of what each is planted with - all on the Meadows ground by its farm, as nothing grows on Mountains ground, so a farm out in the Mountains has no fields
 - Added to the world at any height, anywhere in the Mountains, on ground rising and falling up to 10 meters when nowhere is as even as the game puts a farm on (see [Added Villages](#added-villages))
 - Keeps wolves in a roundpole pen, and the easier biomes' animals its meals need
-- A stake wall around it, with its pens backed against it (see [Farms](LOGIC.md#farms))
+- A stake wall around it, with its pens backed against it and a path in from each pair of gates (see [Farms](LOGIC.md#farms))
 - Its buildings stand on ground rising and falling up to 4 meters under them, rather than 2, which is leveled under their floors
 - No woodpiles on its farm, leaving the room to its fields and pens
 - Barrels outside its houses, holding its wood, stone and resin
@@ -626,7 +626,7 @@ What a village of each biome is built and stocked with. Every village has a work
 - Grows barley and flax in stone-fenced fields, and the easier biomes' crops its meals need, starting with a cultivator and 10 of what each is planted with
 - A forage patch of 8 cloudberry bushes
 - Keeps lox in a big pen walled in with stone two meters high and hens in a roundpole pen, and the easier biomes' animals its meals need
-- A stake wall around it, with its pens backed against it (see [Farms](LOGIC.md#farms))
+- A stake wall around it, with its pens backed against it and a path in from each pair of gates (see [Farms](LOGIC.md#farms))
 - No woodpiles on its farm, leaving the room to its fields and pens
 - Barrels outside its houses, holding its wood, stone and resin
 - Half the time, a training circle with a training dummy
@@ -847,7 +847,7 @@ A village keeps a pen for every animal of its own biome, and an easier biome's o
 | Feature | Biomes |
 | --- | --- |
 | Ground raised out of the water, with fields and pens taking ground as much as 2.7 meters under it | Swamp, Plains |
-| A stake wall around the village, with the pens backed against it | Mountains, Plains |
+| A stake wall around the village, with the pens backed against it and a path in from each pair of gates | Mountains, Plains |
 | Buildings on ground rising and falling up to 4 meters under them, rather than 2 | Mountains |
 | No woodpiles, leaving their room to the fields and pens | Swamp on |
 | Grausten bridges, 4 grausten from the chests for each floor | Ashlands, Deep North |

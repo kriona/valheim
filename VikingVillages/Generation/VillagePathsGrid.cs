@@ -1724,20 +1724,7 @@ namespace VikingVillages
 				{
 					return(null);
 				}
-				List<Vector3> path = null;
-				for (int i = 0; i < BridgeTries && path == null; i++)
-				{
-					path = Search(start, goal, false);
-					if (path == null)
-					{
-						break;
-					}
-					if (ShutWideWater(path))
-					{
-						path = null;
-					}
-				}
-				path = (path ?? Search(start, goal, true));
+				List<Vector3> path = Route(start, goal);
 				if (path == null)
 				{
 					return(null);
@@ -1751,6 +1738,56 @@ namespace VikingVillages
 					path.Add(OnGround(toDoor.Value));
 				}
 				return(path);
+			}
+
+			/// <summary>
+			/// Finds the cheapest path from a point to the open ground nearest another, through what paths steer around only
+			/// when there's no way around it (see FindPath) - starting right at the point, even on ground kept clear of paths
+			/// </summary>
+			/// <param name="from">The point it starts at</param>
+			/// <param name="to">The point it ends at</param>
+			/// <returns>The path's points on the ground, or null when there's no way through</returns>
+			public List<Vector3> FindPathFrom(Vector3 from, Vector3 to)
+			{
+				int start = Cell(from);
+				int goal = Doorstep(new House { Center = to }, null, from);
+				return((start < 0 || goal < 0) ? null : Route(start, goal));
+			}
+
+			/// <summary>
+			/// Finds the cheapest way between two cells, keeping off water too wide to bridge, and through what paths steer
+			/// around only when there's no other way
+			/// </summary>
+			/// <param name="start">The cell it starts at</param>
+			/// <param name="goal">The cell it ends at</param>
+			/// <returns>The way's points on the ground, or null when there's no way through</returns>
+			private List<Vector3> Route(int start, int goal)
+			{
+				for (int i = 0; i < BridgeTries; i++)
+				{
+					List<Vector3> path = Search(start, goal, false);
+					if (path == null)
+					{
+						break;
+					}
+					if (!ShutWideWater(path))
+					{
+						return(path);
+					}
+				}
+				return(Search(start, goal, true));
+			}
+
+			/// <summary>
+			/// Checks whether a point stands on dry ground with nothing solid measured there - ground only kept clear by its
+			/// reach, like the margin around a pen, counts as clear
+			/// </summary>
+			/// <param name="point">The point</param>
+			/// <returns>True when it does, false off the grid</returns>
+			internal bool IsClear(Vector3 point)
+			{
+				int cell = Cell(point);
+				return(cell >= 0 && !wet[cell] && (!solid[cell] || kept[cell]));
 			}
 
 			/// <summary>
@@ -2017,7 +2054,7 @@ namespace VikingVillages
 			/// </summary>
 			/// <param name="point">The point</param>
 			/// <returns>The point at the ground's height</returns>
-			private Vector3 OnGround(Vector3 point)
+			internal Vector3 OnGround(Vector3 point)
 			{
 				int cell = Cell(point);
 				point.y = ((cell >= 0) ? heights[cell] : ZoneSystem.instance.GetGroundHeight(point));

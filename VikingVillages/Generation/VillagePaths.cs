@@ -1045,6 +1045,18 @@ namespace VikingVillages
 					path.AddRange(dockLeg);
 				}
 			}
+			// A walled village's gates go where its other paths cross the wall, and those no path runs through get their own
+			VillageStakeWall.Plan wall = null;
+			if (VillageStakeWall.GetsWall(VillageCooking.BiomeAt(farm)))
+			{
+				wall = VillageStakeWall.Find(grid, farm, zdo.GetFloat(VillageFarmhouses.FenceKey, 0f), VillageStakeWall.Backs(pens, farm), legs, (hasFire ? standingFire : fireSpot), () => Random.Range(0f, 2f * Mathf.PI));
+				foreach (List<Vector3> gateLeg in wall.Legs)
+				{
+					bridges.AddRange(grid.FindBridges(gateLeg));
+					legs.Add(gateLeg);
+					path.AddRange(gateLeg);
+				}
+			}
 			// A village of the Mistlands lights its ground with wisps, found once the portal's path is in
 			VillageWisps.Plan wisps = null;
 			if (VillageWisps.GetsWisps(biome))
@@ -1178,10 +1190,10 @@ namespace VikingVillages
 				layingParts?.Lap("the pens");
 				FarmMill.Build(zdo, farm);
 				layingParts?.Lap("the mill");
-				// After the pens, whose backs it runs along, and open wherever the paths cross it
-				if (VillageStakeWall.GetsWall(VillageCooking.BiomeAt(farm)))
+				// After the pens, whose backs it runs along
+				if (wall != null)
 				{
-					VillageStakeWall.Build(farm, zdo.GetFloat(VillageFarmhouses.FenceKey, 0f), pens, legs);
+					VillageStakeWall.Build(farm, wall, pens);
 					layingParts?.Lap("the stake wall");
 				}
 			}
