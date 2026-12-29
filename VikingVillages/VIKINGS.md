@@ -219,7 +219,7 @@ A guest is one who visits a village or city as an envoy, a traveler or a trader.
 | Drops a tombstone with everything they had | ✅ | ✅ | ❌ | Only one risen from you or a PC or NPC Viking | ❌ | ❌ | ❌ |
 | Drops coins | ❌ | ❌ | ✅ 100-140, or 140-200 in the Ashlands | ✅ By biome | ✅ 2-15 | ✅ | ✅ |
 | Drops materials or a trophy | ❌ | ❌ | ❌ | ✅ Entrails, from the Swamp on | ✅ Black marble, soft tissue and a trophy | ✅ Black marble, soft tissue and a trophy | ✅ Black marble, soft tissue and a trophy |
-| Has a chance to drop each piece of gear | ❌ | ❌ | ✅ 5% each, at most 2 | ✅ 5% each, at most 2 | ❌ | ✅ | ✅ |
+| Has a chance to drop each piece of gear | ❌ | ❌ | ✅ 5% each, at most 2 | ✅ 5% each, at most 2 | ❌ | ❌ | ❌ |
 | Is replaced by someone new | ✅ | ✅ | ❌ | ❌ | ❌ | ✅ | ✅ |
 | Rises as a zombie Viking (with Zombie Apocalypse) | ✅ | ✅ | ✅ | ❌ | ❌ Rises as a zombie Dvergr | ❌ Rises as a zombie Dvergr | ❌ Rises as a zombie Dvergr |
 

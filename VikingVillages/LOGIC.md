@@ -1296,7 +1296,7 @@ PC Dvergr live as PC Vikings do, in a Dvergr rogue's body. They join a village, 
 - Resting by a fire heals them faster, but they never get the rested bonus
 - They sleep only in a Dvergr's bed, like the one in Dvergr Build Pieces. Vikings leave those beds to them
 - They never train, marry, kiss, become Jarl or dress up for a celebration
-- When they die, they drop 2-15 coins, black marble, soft tissue and maybe a trophy as the game's Dvergr do, and maybe a piece of their gear
+- When they die, they drop 2-15 coins, black marble, soft tissue and maybe a trophy as the game's Dvergr do, and any wood and loot they were carrying for the village. They never drop their gear
 - They have their own lines, one set for those of the Mistlands and another for those of the Ashlands, and say none of the Vikings' (see [PC and NPC Dvergr](DIALOG.md#pc-and-npc-dvergr) in DIALOG.md). A traveler has [a traveler's lines](DIALOG.md#dvergr-travelers) too, and a trader and their guard [a trader's party's](DIALOG.md#dvergr-traders), and an envoy's rogues and mages [the envoy's](DIALOG.md#dvergr-envoys). One spawned for any other biome talks like those of the Mistlands
 - They start fewer talks than a Viking, and leave the news, the fire's stories and the envoys to the Vikings
 - They have a Dvergr's name, and are a man or a woman as likely
