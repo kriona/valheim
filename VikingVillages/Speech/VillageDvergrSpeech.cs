@@ -33,11 +33,11 @@ namespace VikingVillages
 	}
 
 	/// <summary>
-	/// What PC and NPC Dvergr say (see PCDvergr) - a small set of lines and talks, none of them the vikings', with one
-	/// half for the Dvergr of the Mistlands, who grumble and know their stone, and one for those of the Ashlands, who
-	/// brag, bet and explore. Those of the Deep North have the Ashlands' until they're given lines (see North). They say
-	/// nothing else: VikingSpeech drops any line a Dvergr is given that doesn't come from
-	/// here (see Muted), so they keep quiet wherever they have no words
+	/// What PC and NPC Dvergr say (see PCDvergr) - a small set of lines and talks, none of them the vikings', with a part
+	/// for the Dvergr of each land: the Whitebeards of the Mistlands grumble and know their stone, the Redbeards of the
+	/// Ashlands brag, bet and explore, and the Brownbeards of the Deep North are calm and kind, keep their word and shrug
+	/// off the cold. They say nothing else: VikingSpeech drops any line a Dvergr is given that doesn't come from here (see
+	/// Muted), so they keep quiet wherever they have no words
 	/// </summary>
 	/// <remarks>
 	/// Every line here is listed in the mod's DIALOG.md, which changes along with them. PC and NPC Dvergr share the lines,
@@ -48,8 +48,7 @@ namespace VikingVillages
 	internal static class VillageDvergrSpeech
 	{
 		/// <summary>
-		/// What the Dvergr of each land say at a moment, for string.Format - North is null when the Deep North's say what the
-		/// Ashlands' do
+		/// What the Dvergr of each land say at a moment, for string.Format
 		/// </summary>
 		internal class Lines
 		{
@@ -64,7 +63,7 @@ namespace VikingVillages
 			/// <returns>The lines</returns>
 			public string[] Of(int home)
 			{
-				if (North != null && PCDvergr.OfDeepNorth(home))
+				if (PCDvergr.OfDeepNorth(home))
 				{
 					return(North);
 				}
@@ -73,8 +72,8 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// The talks of the Dvergr of each land, a line a turn, with "{name}" for the one spoken to - North is null when the
-		/// Deep North's have the Ashlands'
+		/// The talks of the Dvergr of each land, a line a turn, with "{name}" for the one spoken to - a land with none is
+		/// null
 		/// </summary>
 		internal class Talks
 		{
@@ -89,7 +88,7 @@ namespace VikingVillages
 			/// <returns>The talks</returns>
 			public string[][] Of(int home)
 			{
-				if (North != null && PCDvergr.OfDeepNorth(home))
+				if (PCDvergr.OfDeepNorth(home))
 				{
 					return(North);
 				}
@@ -108,28 +107,32 @@ namespace VikingVillages
 				DvergrMoment.First, new Lines
 				{
 					Mist = new[] { "A human. Mind your head on the lanterns.", "Hm. You're a tall one.", "Åtett, stranger. Wipe your boots.", "Yes, yes, a Dvergr. You may stop staring." },
-					Ash = new[] { "Ho there! You don't look singed at all!", "A new face! Do you play dice?", "Hello, stranger! Come far? Not as far as me, I'd bet.", "Ha! A visitor! Seen anything worth drawing on a map?" }
+					Ash = new[] { "Ho there! You don't look singed at all!", "A new face! Do you play dice?", "Hello, stranger! Come far? Not as far as me, I'd bet.", "Ha! A visitor! Seen anything worth drawing on a map?" },
+					North = new[] { "Welcome, stranger. You look cold. Everyone does.", "A traveler! Sit, get warm. Then we'll talk.", "Not a jotunn. Good. Then you're a friend.", "Easy, stranger. We don't bite. Only the frost does." }
 				}
 			},
 			{
 				DvergrMoment.Introduce, new Lines
 				{
 					Mist = new[] { "I'm {0}. I'll say it once.", "The name's {0}, of the Whitebeards.", "{0}. It's an old name, so say it properly." },
-					Ash = new[] { "{0}, of the Redbeards!", "I'm {0}. You'll have heard of me. No? You will.", "Call me {0}. Everyone who owes me coins does." }
+					Ash = new[] { "{0}, of the Redbeards!", "I'm {0}. You'll have heard of me. No? You will.", "Call me {0}. Everyone who owes me coins does." },
+					North = new[] { "I'm {0}, of the Brownbeards.", "{0} is my name. Now we're not strangers.", "They call me {0}. You're welcome at my fire." }
 				}
 			},
 			{
 				DvergrMoment.Greet, new Lines
 				{
 					Mist = new[] { "{0}. You've tracked mud in again.", "Oh, good. It's {0}.", "Åtett, {0}. Still in one piece, I see.", "Back already, {0}? I'd only just got used to the quiet." },
-					Ash = new[] { "{0}! I had coins on you coming back!", "Ha! {0}! What did you find out there?", "There you are, {0}! You missed a fine dice game.", "{0}! Not a scorch on you. Try harder!" }
+					Ash = new[] { "{0}! I had coins on you coming back!", "Ha! {0}! What did you find out there?", "There you are, {0}! You missed a fine dice game.", "{0}! Not a scorch on you. Try harder!" },
+					North = new[] { "{0}! Good. I saved you a seat.", "Ah, {0}. Fingers and toes all there?", "There's {0}. Now everyone's accounted for.", "Welcome back, {0}. The fire's still going." }
 				}
 			},
 			{
 				DvergrMoment.Wave, new Lines
 				{
 					Mist = new[] { "Yes, {0}, I see you.", "Hm. Hello, {0}.", "Åtett, {0}." },
-					Ash = new[] { "Ho, {0}!", "Up here, {0}! No? Down here, then!", "Hello again, {0}!" }
+					Ash = new[] { "Ho, {0}!", "Up here, {0}! No? Down here, then!", "Hello again, {0}!" },
+					North = new[] { "Well met, {0}.", "I see you, {0}. It's good to.", "Hello, {0}. Keep warm." }
 				}
 			},
 			{
@@ -144,7 +147,8 @@ namespace VikingVillages
 						"They asked me to chop wood. Me. I've cut marble finer than their bread.",
 						"It's too bright out. Nobody warned me about the sun.",
 						"I hear no clicking in the walls. That's how I know I'm far from the old mines.",
-						"Everyone here is so cheerful, {0}. It wears me out."
+						"Everyone here is so cheerful, {0}. It wears me out.",
+						"The Brownbeards went north to dig, {0}, and stayed for the company. I'll never understand it."
 					},
 					Ash = new[]
 					{
@@ -155,7 +159,19 @@ namespace VikingVillages
 						"You can swim in the water here, and it doesn't even cook you!",
 						"A Whitebeard would dig a hole and sit in it. A Redbeard asks what's over there.",
 						"I've lost three hats to the lava, {0}. I only miss the second.",
-						"They say I exaggerate. I've never exaggerated in all my nine hundred journeys."
+						"They say I exaggerate. I've never exaggerated in all my nine hundred journeys.",
+						"The Brownbeards live on ice, {0}! Actual ice! I'm almost jealous."
+					},
+					North = new[]
+					{
+						"In the Deep North you share your fire with whoever knocks. Nobody keeps count.",
+						"I once waited out a storm for eleven days, {0}. I finished my song.",
+						"Jotnar stomp when they walk, {0}. It gives you time to leave.",
+						"Bright clothes are for snowdrifts, {0}. Your friends know where to dig.",
+						"Ice is honest, {0}. It always tells you before it breaks.",
+						"Give a Brownbeard your word, {0}, and you'll be asked about it in forty years.",
+						"I've kin locked up in Mörkhalla. I set out a bowl for them every evening.",
+						"The ground up north won't break for a pick. We stopped asking it to."
 					}
 				}
 			},
@@ -163,112 +179,128 @@ namespace VikingVillages
 				DvergrMoment.ChatNight, new Lines
 				{
 					Mist = new[] { "Dark at last. Now I can see properly.", "Someone should trim that lantern. I suppose it'll be me.", "So those are stars, {0}. We don't see many through the mist.", "Keep your voice down, {0}. Some of us like the quiet." },
-					Ash = new[] { "It's gone dark, {0}! Back home the lava never lets it.", "It's chilly tonight. I love it.", "A clear night, {0}. A good one for drawing maps by the stars.", "Can't sleep, {0}? Fetch the dice!" }
+					Ash = new[] { "It's gone dark, {0}! Back home the lava never lets it.", "It's chilly tonight. I love it.", "A clear night, {0}. A good one for drawing maps by the stars.", "Can't sleep, {0}? Fetch the dice!" },
+					North = new[] { "This is a short night, {0}. I've known them to last for weeks.", "When the green lights dance in the sky, {0}, we stop and watch. Every time.", "Quiet tonight. Good. Quiet means nothing's stomping.", "You should be asleep, {0}. So should I. Something warm to drink?" }
 				}
 			},
 			{
 				DvergrMoment.Busy, new Lines
 				{
 					Mist = new[] { "Does this look like a good time?", "After! Talk after!", "Not now, human!" },
-					Ash = new[] { "One moment - I'm winning!", "Later! This is the good part!", "Place your bets and stand back!" }
+					Ash = new[] { "One moment - I'm winning!", "Later! This is the good part!", "Place your bets and stand back!" },
+					North = new[] { "Not now. Stay close!", "In a moment, friend!", "Keep behind me! We'll talk after!" }
 				}
 			},
 			{
 				DvergrMoment.Swimming, new Lines
 				{
 					Mist = new[] { "Dvergr aren't made to float!", "Wet. Cold. Don't ask.", "Stone doesn't do this!" },
-					Ash = new[] { "It's not even boiling!", "Ha! A cold bath at last!", "Swim now, talk later!" }
+					Ash = new[] { "It's not even boiling!", "Ha! A cold bath at last!", "Swim now, talk later!" },
+					North = new[] { "This is warm! No, truly!", "I've cut holes in ice for a colder bath!", "Come in, it's lovely! Mind the depth!" }
 				}
 			},
 			{
 				DvergrMoment.Sleepy, new Lines
 				{
 					Mist = new[] { "Mmph. The mine had better be flooding.", "Go away. I'm counting marble.", "Whatever it is, it's not worth it." },
-					Ash = new[] { "Mmm... double or nothing...", "Wake me when there's treasure.", "Five more minutes, or I'll bet you ten." }
+					Ash = new[] { "Mmm... double or nothing...", "Wake me when there's treasure.", "Five more minutes, or I'll bet you ten." },
+					North = new[] { "Mmm... is the fire out?", "Is it spring? No? Then goodnight.", "Let me sleep, friend. The snow will keep." }
 				}
 			},
 			{
 				DvergrMoment.Hush, new Lines
 				{
 					Mist = new[] { "Shh. For once they're worth hearing.", "Quiet. I'm listening.", "Hush, human. Sit." },
-					Ash = new[] { "Shh! I've coins on how this ends!", "Quiet, this is the good part!", "Later! I want to hear this!" }
+					Ash = new[] { "Shh! I've coins on how this ends!", "Quiet, this is the good part!", "Later! I want to hear this!" },
+					North = new[] { "Hush, friend. A story's worth sitting still for.", "Sit by me and listen.", "Shh. My grandmother told one like this." }
 				}
 			},
 			{
 				DvergrMoment.Named, new Lines
 				{
 					Mist = new[] { "{0}? Hm. I've been called worse.", "{0}. Short, and hard to misspell. Fine.", "{0} it is. Carve it somewhere." },
-					Ash = new[] { "{0}! Now that's a name for a map!", "{0}! I'd have paid for that one!", "Ha! {0}! Wait until they hear that at the dice table!" }
+					Ash = new[] { "{0}! Now that's a name for a map!", "{0}! I'd have paid for that one!", "Ha! {0}! Wait until they hear that at the dice table!" },
+					North = new[] { "{0}? A gift's a gift. Thank you.", "{0}. I'll take good care of it.", "{0}, then. I won't forget who gave it to me." }
 				}
 			},
 			{
 				DvergrMoment.Refused, new Lines
 				{
 					Mist = new[] { "{0}? No. I have some pride left.", "I won't answer to {0}. Try again.", "{0}? That's no name for a Dvergr." },
-					Ash = new[] { "{0}? You've lost that bet. Try another.", "{0}? Ha! No.", "I'd sooner swim in lava than be called {0}." }
+					Ash = new[] { "{0}? You've lost that bet. Try another.", "{0}? Ha! No.", "I'd sooner swim in lava than be called {0}." },
+					North = new[] { "{0}? Kindly meant, I'm sure. No.", "My mother chose better than {0}. I'll keep hers.", "Not {0}, friend. Ask me again when the ice melts." }
 				}
 			},
 			{
 				DvergrMoment.Goodnight, new Lines
 				{
 					Mist = new[] { "That's enough company for one day.", "I'm off to bed. Mind the lanterns.", "Goodnight. Keep it down, all of you." },
-					Ash = new[] { "I'm off to bed, and I'm keeping my winnings!", "Goodnight! Don't find anything without me!", "Goodnight, all! Wake me if something explodes!" }
+					Ash = new[] { "I'm off to bed, and I'm keeping my winnings!", "Goodnight! Don't find anything without me!", "Goodnight, all! Wake me if something explodes!" },
+					North = new[] { "Goodnight, friends. Mind the fire.", "I'm for bed. Wake me if anyone's cold.", "Sleep well, all of you. Blankets are for sharing." }
 				}
 			},
 			{
 				DvergrMoment.Spotted, new Lines
 				{
 					Mist = new[] { "{0}! It never ends!", "{0}! Into formation!", "Pests! {0}!", "{0}! Steady now!" },
-					Ash = new[] { "{0}! That one's mine!", "Ha! {0}! Ten coins says I hit it first!", "{0}! At last, some fun!", "{0}! Come and get it!" }
+					Ash = new[] { "{0}! That one's mine!", "Ha! {0}! Ten coins says I hit it first!", "{0}! At last, some fun!", "{0}! Come and get it!" },
+					North = new[] { "{0}! Stand together!", "{0}! Not one step back!", "{0}! I've felled bigger!", "Behind me! {0}!" }
 				}
 			},
 			{
 				DvergrMoment.Help, new Lines
 				{
 					Mist = new[] { "Dvergr down! Nearly!", "I need help here, blast it!", "Some help! Any day now!" },
-					Ash = new[] { "I'm losing this bet! Help!", "Help! I've still got maps to draw!", "A hand here! Quickly!" }
+					Ash = new[] { "I'm losing this bet! Help!", "Help! I've still got maps to draw!", "A hand here! Quickly!" },
+					North = new[] { "I'm hurt! To me, friends!", "Help me! I'd do the same for you!", "I can't hold on much longer! Help!" }
 				}
 			},
 			{
 				DvergrMoment.Alarm, new Lines
 				{
 					Mist = new[] { "Up! {0}! Everybody up!", "{0}! Out of your beds!", "Wake up, you lumps! {0}!" },
-					Ash = new[] { "Up, up! {0}! You're missing it!", "{0}! Everyone out of bed!", "Wake up! {0}, and plenty to go around!" }
+					Ash = new[] { "Up, up! {0}! You're missing it!", "{0}! Everyone out of bed!", "Wake up! {0}, and plenty to go around!" },
+					North = new[] { "Up, friends! {0}!", "{0}! Wake your neighbors!", "{0}! Everyone up, and leave no one asleep!" }
 				}
 			},
 			{
 				DvergrMoment.ToArms, new Lines
 				{
 					Mist = new[] { "To arms! All of you!", "They're coming! Hold like stone!", "Everyone up! Into formation!" },
-					Ash = new[] { "To arms! This'll be a story!", "Here they come! All bets are off!", "Everyone up! We've got company!" }
+					Ash = new[] { "To arms! This'll be a story!", "Here they come! All bets are off!", "Everyone up! We've got company!" },
+					North = new[] { "Shoulder to shoulder! Here they come!", "To arms! Nobody stands alone!", "Hold together! They'll break before we do!" }
 				}
 			},
 			{
 				DvergrMoment.Flee, new Lines
 				{
 					Mist = new[] { "Inside! Bolt the door!", "No, no, no. I'm going in!", "This is why we live underground!" },
-					Ash = new[] { "I know a losing bet when I see one!", "Inside! I'll explore that way!", "Run! I've outrun lava, I can outrun this!" }
+					Ash = new[] { "I know a losing bet when I see one!", "Inside! I'll explore that way!", "Run! I've outrun lava, I can outrun this!" },
+					North = new[] { "Inside, friends! Count heads!", "Indoors, all of you! Leave no one out!", "Run! I've hidden from jotnar, I can hide from this!" }
 				}
 			},
 			{
 				DvergrMoment.Cornered, new Lines
 				{
 					Mist = new[] { "Hands off!", "Get back! I'm warning you!", "I bite, you know!" },
-					Ash = new[] { "You picked the wrong Redbeard!", "Back! I've faced worse than you!", "Fine! Let's roll the dice!" }
+					Ash = new[] { "You picked the wrong Redbeard!", "Back! I've faced worse than you!", "Fine! Let's roll the dice!" },
+					North = new[] { "No one's locking me up!", "Back! I'm tougher than I look!", "Leave me be! My friends are coming!" }
 				}
 			},
 			{
 				DvergrMoment.Stranded, new Lines
 				{
 					Mist = new[] { "Help! Who built this without a ladder?", "Get me out! I sink like marble!", "A boat! Someone fetch a boat!" },
-					Ash = new[] { "Help! Ten coins for a boat! Twenty!", "I explored too far! Bring a boat!", "Down here! The water's winning!" }
+					Ash = new[] { "Help! Ten coins for a boat! Twenty!", "I explored too far! Bring a boat!", "Down here! The water's winning!" },
+					North = new[] { "Help! It's not the cold, it's the depth!", "A boat, friends! When you've a moment! Soon!", "Can anyone reach me? I can't climb out!" }
 				}
 			},
 			{
 				DvergrMoment.Fetch, new Lines
 				{
 					Mist = new[] { "Hold still, {0}. I'm getting a boat.", "Yes, yes, {0}, I heard you. I'm coming.", "{0}'s in the water. Of course it falls to me." },
-					Ash = new[] { "Keep floating, {0}! I'll bet I'm there in no time!", "{0}! A rescue! I've always wanted one of those!", "Hold on, {0}! The boat's on its way!" }
+					Ash = new[] { "Keep floating, {0}! I'll bet I'm there in no time!", "{0}! A rescue! I've always wanted one of those!", "Hold on, {0}! The boat's on its way!" },
+					North = new[] { "Hold on, {0}! Nobody gets left in the water!", "I'm coming, {0}! Keep your head up!", "Stay there, {0}! I'll have you by the fire in no time!" }
 				}
 			}
 		};
@@ -295,13 +327,38 @@ namespace VikingVillages
 				new[] { "You still owe me from the last game, {name}.", "I paid you in maps!", "Of places you made up!" },
 				new[] { "I named a hill after you, {name}.", "Really? Which one?", "The one that smells." },
 				new[] { "Do you ever think of settling down, {name}?", "Every time I sit. Then I stand up again." }
+			},
+			North = new[]
+			{
+				new[] { "Are your toes all there, {name}?", "All nine.", "Good. Same as yesterday." },
+				new[] { "Do you think our kin in Mörkhalla know we haven't forgotten them, {name}?", "They're Brownbeards. They know." },
+				new[] { "Remember the winter the door froze shut, {name}?", "Eight of us and one cheese.", "That was a good winter." },
+				new[] { "You're humming again, {name}.", "It's the one my grandmother sang to keep the jotnar asleep.", "Keep humming, then." },
+				new[] { "Someone left a blanket on my bed, {name}.", "You looked cold.", "I've never been cold in my life.", "Then give it back." },
+				new[] { "I told a neighbor I'd carry their firewood.", "That was last winter, {name}.", "And I've carried it every day since." }
 			}
 		};
 
 		/// <summary>
-		/// The talks two Dvergr of different lands have, by the land of the one who starts it
+		/// The talks a Dvergr has with one of another land - of the Mistlands, the Ashlands and the Deep North in turn - each
+		/// by the land of the one who starts it
 		/// </summary>
-		internal static readonly Talks Across = new Talks
+		internal static readonly Talks WithWhitebeard = new Talks
+		{
+			Ash = new[]
+			{
+				new[] { "Come exploring with me, Whitebeard!", "I've explored this chair. I like it." },
+				new[] { "How do you find anything in that mist, {name}?", "Slowly, and with both hands." },
+				new[] { "Ten coins says you can't smile, {name}.", "Keep your coins." }
+			},
+			North = new[]
+			{
+				new[] { "You look gloomy, Whitebeard. Come and sit by the fire.", "This is my happy face.", "Then you'll want two blankets." },
+				new[] { "Is it true there's no snow in the mist, {name}?", "None. It's the one thing we can't complain about." },
+				new[] { "We looked after that mine you left up north, {name}.", "Is it any good yet?", "No. But it's swept." }
+			}
+		};
+		internal static readonly Talks WithRedbeard = new Talks
 		{
 			Mist = new[]
 			{
@@ -309,11 +366,26 @@ namespace VikingVillages
 				new[] { "Is it true you people live beside lava?", "Beside it, over it. Once, briefly, in it." },
 				new[] { "Put the dice away, Redbeard.", "Afraid you'd win?", "Afraid you'd cry." }
 			},
+			North = new[]
+			{
+				new[] { "Slow down, Redbeard. The hill will still be there tomorrow.", "But somebody else might climb it first!" },
+				new[] { "You left a map with us once, {name}.", "Was it useful?", "Very. It burned for an hour." },
+				new[] { "Is it true you can't get warm by a fire, Redbeard?", "I can't get warm by anything less than a volcano!", "Then sit closer." }
+			}
+		};
+		internal static readonly Talks WithBrownbeard = new Talks
+		{
+			Mist = new[]
+			{
+				new[] { "Do you Brownbeards ever complain about anything?", "Not that I recall.", "Unnatural." },
+				new[] { "How do you live where the ground won't break, {name}?", "We stopped hitting it." },
+				new[] { "I hear you Brownbeards sing to keep warm.", "We do. Would you like to hear one?", "No. I'm warm enough." }
+			},
 			Ash = new[]
 			{
-				new[] { "Come exploring with me, Whitebeard!", "I've explored this chair. I like it." },
-				new[] { "How do you find anything in that mist, {name}?", "Slowly, and with both hands." },
-				new[] { "Ten coins says you can't smile, {name}.", "Keep your coins." }
+				new[] { "What's past the ice, Brownbeard?", "More ice. Nobody's come back to say what's past that.", "I'll get my boots!" },
+				new[] { "Ten coins says you've got cold feet, {name}!", "Keep them, and buy yourself some socks." },
+				new[] { "How do you get away from a jotunn, {name}?", "You wait until it sleeps, and then you walk.", "That's all? I'd have put a chase in it!" }
 			}
 		};
 
@@ -337,6 +409,14 @@ namespace VikingVillages
 				new[] { "Have you ever seen the sea boil, {name}?", "No. Does it smell?", "Of soup. Terrible soup." },
 				new[] { "What's behind those hills, {name}?", "More hills.", "Wonderful!" },
 				new[] { "You call this hot, {name}?", "It's a cooking fire.", "Adorable." }
+			},
+			North = new[]
+			{
+				new[] { "Do you need another blanket, {name}?", "I've got four.", "Five, then." },
+				new[] { "Who do you sit with in the evenings, {name}?", "Whoever's at the fire.", "Then tonight you'll sit with me." },
+				new[] { "I found your comb, {name}.", "I lost that months ago!", "I said I'd look for it." },
+				new[] { "How do you sing when the nights get long, {name}?", "Loudly.", "That's the right way." },
+				new[] { "Have you ever seen a jotunn up close, {name}?", "No, and I'm not sorry.", "You wouldn't see much. Knees, mostly." }
 			}
 		};
 
@@ -360,6 +440,14 @@ namespace VikingVillages
 				new[] { "Are you warm enough, {name}?", "I haven't been this comfortable in years!" },
 				new[] { "What's the best thing you ever found, {name}?", "The way out." },
 				new[] { "Is that story true, {name}?", "Parts of it! The parts with me in them." }
+			},
+			North = new[]
+			{
+				new[] { "Don't you ever get cold, {name}?", "Once. I was very young." },
+				new[] { "Why do you wear such bright clothes, {name}?", "So you can find me in the snow.", "Has that ever happened?", "Twice." },
+				new[] { "How did you come to live with us, {name}?", "You had a fire and an empty seat." },
+				new[] { "What's Mörkhalla like, {name}?", "The ceilings are high and the neighbors are worse." },
+				new[] { "What's that you're humming, {name}?", "A song for someone who isn't back yet.", "Will they be?", "That's what the song's for." }
 			}
 		};
 
@@ -547,8 +635,7 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Gets the talks two could have, at least one of them a Dvergr. The Ashlands' and the Deep North's Dvergr talk as
-		/// though from one land, since the talks across lands are between the Mistlands' and those past them
+		/// Gets the talks two could have, at least one of them a Dvergr
 		/// </summary>
 		/// <param name="leads">Whether the one who starts it is a Dvergr</param>
 		/// <param name="leaderHome">The index of the biome that Dvergr is from (see PCDvergr.Home)</param>
@@ -561,9 +648,25 @@ namespace VikingVillages
 			{
 				return(FromViking.Of(partnerHome));
 			}
-			bool alike = (PCDvergr.PastMistlands(leaderHome) == PCDvergr.PastMistlands(partnerHome));
-			Talks talks = (!answers ? WithViking : (alike ? Among : Across));
-			return(talks.Of(leaderHome));
+			if (!answers)
+			{
+				return(WithViking.Of(leaderHome));
+			}
+			return(((leaderHome == partnerHome) ? Among : With(partnerHome)).Of(leaderHome));
+		}
+
+		/// <summary>
+		/// Gets the talks Dvergr of the other lands start with one of a land
+		/// </summary>
+		/// <param name="home">The index of the biome the one they talk to is from (see PCDvergr.Home)</param>
+		/// <returns>The talks</returns>
+		private static Talks With(int home)
+		{
+			if (PCDvergr.OfDeepNorth(home))
+			{
+				return(WithBrownbeard);
+			}
+			return(PCDvergr.PastMistlands(home) ? WithRedbeard : WithWhitebeard);
 		}
 
 		/// <summary>

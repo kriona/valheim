@@ -705,12 +705,12 @@ Built, with the details in [PC Dvergr](LOGIC.md#pc-dvergr) in `LOGIC.md`:
 - **NPC Dvergr** (decided): a man wears Haldor's clothes in the same three colors, less vibrant than a PC Dvergr's, with brown hair and unfrayed hems. A woman wears Hildir's dress in the blue, purple or green the other biomes' women wear, with brown hair and gold armbands
 - **Health and weapons:** 1,500 health, as the prisoners have, and the Nord weapons, with shots of 250 damage at most
 - **Mages:** they cast everything an Ashlands mage does
+- **Dialog:** they call themselves Brownbeards, and are calm and kind, keep their word and shrug off the cold. Some of the Mistlands' Dvergr went north to dig and stayed. Their lines are in [PC and NPC Dvergr](DIALOG.md#pc-and-npc-dvergr) in `DIALOG.md`
 - **Trying them:** `vv_spawnviking deepnorth 9 dvergr`, with `mage` for mages or `npc dvergr` for NPC Dvergr
 
 Still to decide or build:
 
-- **Dialog:** they say the Ashlands' lines for now, and call themselves Redbeards in some. Their own go in `DeepNorthDvergrSpeech` and in the `North` lines of `VillageDvergrSpeech`, and can be written a set at a time
-- **Guests:** Dvergr travelers, traders and envoys from the Deep North
+- **Guests:** Dvergr travelers, traders and envoys from the Deep North. Their lines go in `DeepNorthDvergrSpeech`, and can be written a set at a time - a set not written yet is the Ashlands'
 - **Replacements:** whether freeing Mörkhalla's prisoners is how a city replaces its dead Dvergr
 - **Prisoners:** they keep the game's look, and its lines, unless they're freed
 - **Numbers:** how many Dvergr a city has, and their professions

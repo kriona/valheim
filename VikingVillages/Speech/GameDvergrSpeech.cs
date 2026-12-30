@@ -55,6 +55,7 @@ namespace VikingVillages
 			"You've got strong arms for a human. Ever thought about digging for a living?",
 			"Our kin in Nidavellir must think us long dead by now. Maybe they're right.",
 			"Back in Nidavellir, they'd never believe the things we've seen out here...",
+			"Some of our lot stayed up in the Deep North. Brownbeards, they are now. They say they like it. Daft.",
 			"{mistlands}We were digging these mines long before your people came, you know.",
 			"{mistlands}You never know what's lurking in this mist. Keep your wits about you.",
 			"{mistlands}Black marble's heavy work, but there's nothing finer to build with.",

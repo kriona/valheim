@@ -9,8 +9,8 @@ using Xunit;
 namespace VikingVillages.Tests
 {
 	/// <summary>
-	/// Tests the PC and NPC Dvergr's lines - that the two lands share none, that none is a viking's, and that each fills
-	/// in only what its moment has
+	/// Tests the PC and NPC Dvergr's lines - that the three lands share none, that none is a viking's, and that each
+	/// fills in only what its moment has
 	/// </summary>
 	public class VillageDvergrSpeechTests
 	{
@@ -20,6 +20,7 @@ namespace VikingVillages.Tests
 		private static readonly int Mistlands = VikingGear.IndexOf(Heightmap.Biome.Mistlands);
 		private static readonly int Ashlands = VikingGear.IndexOf(Heightmap.Biome.AshLands);
 		private static readonly int DeepNorth = VikingGear.IndexOf(Heightmap.Biome.DeepNorth);
+		private static readonly int[] Homes = { Mistlands, Ashlands, DeepNorth };
 
 		/// <summary>
 		/// The most values each moment's lines are filled in with, for those that have any
@@ -44,26 +45,35 @@ namespace VikingVillages.Tests
 		/// <returns>The sets</returns>
 		private static VillageDvergrSpeech.Talks[] TalkSets()
 		{
-			return(new[] { VillageDvergrSpeech.Among, VillageDvergrSpeech.Across, VillageDvergrSpeech.WithViking, VillageDvergrSpeech.FromViking });
+			return(new[] { VillageDvergrSpeech.Among, VillageDvergrSpeech.WithWhitebeard, VillageDvergrSpeech.WithRedbeard, VillageDvergrSpeech.WithBrownbeard, VillageDvergrSpeech.WithViking, VillageDvergrSpeech.FromViking });
 		}
 
 		/// <summary>
 		/// Lists every line of a land's Dvergr, their talks' included
 		/// </summary>
-		/// <param name="ashlands">Whether to list the Ashlands' or the Mistlands'</param>
+		/// <param name="home">The index of the biome they're from</param>
 		/// <returns>The lines</returns>
-		private static List<string> EveryLine(bool ashlands)
+		private static List<string> EveryLine(int home)
 		{
 			List<string> lines = new List<string>();
 			foreach (DvergrMoment moment in Enum.GetValues(typeof(DvergrMoment)))
 			{
-				lines.AddRange(VillageDvergrSpeech.For(moment, (ashlands ? Ashlands : Mistlands)));
+				lines.AddRange(VillageDvergrSpeech.For(moment, home));
 			}
 			foreach (VillageDvergrSpeech.Talks talks in TalkSets())
 			{
-				lines.AddRange((ashlands ? talks.Ash : talks.Mist).SelectMany((string[] talk) => talk));
+				lines.AddRange((talks.Of(home) ?? new string[0][]).SelectMany((string[] talk) => talk));
 			}
 			return(lines);
+		}
+
+		/// <summary>
+		/// Lists every line of every land's Dvergr, their talks' included
+		/// </summary>
+		/// <returns>The lines</returns>
+		private static List<string> EveryLine()
+		{
+			return(Homes.SelectMany(EveryLine).ToList());
 		}
 
 		/// <summary>
@@ -93,13 +103,14 @@ namespace VikingVillages.Tests
 		}
 
 		[Theory]
-		[InlineData(false)]
-		[InlineData(true)]
-		public void EveryMomentHasLinesThatFormat(bool ashlands)
+		[InlineData(Heightmap.Biome.Mistlands)]
+		[InlineData(Heightmap.Biome.AshLands)]
+		[InlineData(Heightmap.Biome.DeepNorth)]
+		public void EveryMomentHasLinesThatFormat(Heightmap.Biome biome)
 		{
 			foreach (DvergrMoment moment in Enum.GetValues(typeof(DvergrMoment)))
 			{
-				string[] lines = VillageDvergrSpeech.For(moment, (ashlands ? Ashlands : Mistlands));
+				string[] lines = VillageDvergrSpeech.For(moment, VikingGear.IndexOf(biome));
 				int most = (Values.TryGetValue(moment, out int count) ? count : 0);
 				Assert.True(lines.Length >= 3, moment + " has fewer than 3 lines");
 				foreach (string line in lines)
@@ -117,8 +128,7 @@ namespace VikingVillages.Tests
 		{
 			foreach (DvergrMoment moment in new[] { DvergrMoment.Introduce, DvergrMoment.Named, DvergrMoment.Refused, DvergrMoment.Spotted, DvergrMoment.Alarm, DvergrMoment.Fetch })
 			{
-				Assert.All(VillageDvergrSpeech.For(moment, Mistlands), (string line) => Assert.Contains("{0}", line));
-				Assert.All(VillageDvergrSpeech.For(moment, Ashlands), (string line) => Assert.Contains("{0}", line));
+				Assert.All(Homes.SelectMany((int home) => VillageDvergrSpeech.For(moment, home)), (string line) => Assert.Contains("{0}", line));
 			}
 		}
 
@@ -127,7 +137,7 @@ namespace VikingVillages.Tests
 		{
 			foreach (VillageDvergrSpeech.Talks talks in TalkSets())
 			{
-				foreach (string[][] land in new[] { talks.Mist, talks.Ash })
+				foreach (string[][] land in Homes.Select(talks.Of).Where((string[][] land) => land != null))
 				{
 					Assert.True(land.Length >= 3);
 					foreach (string[] talk in land)
@@ -142,13 +152,13 @@ namespace VikingVillages.Tests
 		[Fact]
 		public void TheLandsShareNoLine()
 		{
-			Assert.Empty(EveryLine(false).Intersect(EveryLine(true)));
+			Assert.Empty(EveryLine().GroupBy((string line) => line).Where((IGrouping<string, string> same) => same.Count() > 1).Select((IGrouping<string, string> same) => same.Key));
 		}
 
 		[Fact]
 		public void NoLineIsAVikingsOrAnotherDvergrs()
 		{
-			HashSet<string> own = new HashSet<string>(EveryLine(false).Concat(EveryLine(true)));
+			HashSet<string> own = new HashSet<string>(EveryLine());
 			foreach (Type type in new[] { typeof(VikingSpeech), typeof(NPCSpeech), typeof(DvergrSpeech), typeof(GameDvergrSpeech), typeof(EnvoySpeech), typeof(AshlandsDvergrSpeech), typeof(FiresideSpeech) })
 			{
 				Assert.DoesNotContain(LinesOf(type), own.Contains);
@@ -158,7 +168,7 @@ namespace VikingVillages.Tests
 		[Fact]
 		public void LinesUseNoDashOrEllipsisCharacters()
 		{
-			Assert.All(EveryLine(false).Concat(EveryLine(true)), (string line) => Assert.DoesNotMatch("[\u2010-\u2015\u2026]", line));
+			Assert.All(EveryLine(), (string line) => Assert.DoesNotMatch("[\u2010-\u2015\u2026]", line));
 		}
 
 		[Fact]
@@ -166,33 +176,28 @@ namespace VikingVillages.Tests
 		{
 			Assert.Same(VillageDvergrSpeech.Among.Mist, VillageDvergrSpeech.TalksFor(true, Mistlands, true, Mistlands));
 			Assert.Same(VillageDvergrSpeech.Among.Ash, VillageDvergrSpeech.TalksFor(true, Ashlands, true, Ashlands));
-			Assert.Same(VillageDvergrSpeech.Across.Mist, VillageDvergrSpeech.TalksFor(true, Mistlands, true, Ashlands));
-			Assert.Same(VillageDvergrSpeech.Across.Ash, VillageDvergrSpeech.TalksFor(true, Ashlands, true, Mistlands));
+			Assert.Same(VillageDvergrSpeech.Among.North, VillageDvergrSpeech.TalksFor(true, DeepNorth, true, DeepNorth));
+			Assert.Same(VillageDvergrSpeech.WithWhitebeard.Ash, VillageDvergrSpeech.TalksFor(true, Ashlands, true, Mistlands));
+			Assert.Same(VillageDvergrSpeech.WithWhitebeard.North, VillageDvergrSpeech.TalksFor(true, DeepNorth, true, Mistlands));
+			Assert.Same(VillageDvergrSpeech.WithRedbeard.Mist, VillageDvergrSpeech.TalksFor(true, Mistlands, true, Ashlands));
+			Assert.Same(VillageDvergrSpeech.WithRedbeard.North, VillageDvergrSpeech.TalksFor(true, DeepNorth, true, Ashlands));
+			Assert.Same(VillageDvergrSpeech.WithBrownbeard.Mist, VillageDvergrSpeech.TalksFor(true, Mistlands, true, DeepNorth));
+			Assert.Same(VillageDvergrSpeech.WithBrownbeard.Ash, VillageDvergrSpeech.TalksFor(true, Ashlands, true, DeepNorth));
 			Assert.Same(VillageDvergrSpeech.WithViking.Mist, VillageDvergrSpeech.TalksFor(true, Mistlands, false, Mistlands));
 			Assert.Same(VillageDvergrSpeech.WithViking.Ash, VillageDvergrSpeech.TalksFor(true, Ashlands, false, Mistlands));
+			Assert.Same(VillageDvergrSpeech.WithViking.North, VillageDvergrSpeech.TalksFor(true, DeepNorth, false, Mistlands));
 			Assert.Same(VillageDvergrSpeech.FromViking.Mist, VillageDvergrSpeech.TalksFor(false, Mistlands, true, Mistlands));
 			Assert.Same(VillageDvergrSpeech.FromViking.Ash, VillageDvergrSpeech.TalksFor(false, Mistlands, true, Ashlands));
+			Assert.Same(VillageDvergrSpeech.FromViking.North, VillageDvergrSpeech.TalksFor(false, Mistlands, true, DeepNorth));
 		}
 
 		[Fact]
-		public void TheDeepNorthSaysTheAshlandsLinesUntilItHasItsOwn()
+		public void EveryPairHasTalks()
 		{
-			string[] ash = { "ash" };
-			string[] north = { "north" };
-			string[][] northTalks = { north };
-			VillageDvergrSpeech.Lines lines = new VillageDvergrSpeech.Lines { Mist = new[] { "mist" }, Ash = ash };
-			VillageDvergrSpeech.Talks talks = new VillageDvergrSpeech.Talks { Mist = new[] { new[] { "mist" } }, Ash = new[] { ash } };
-			Assert.Same(ash, lines.Of(DeepNorth));
-			Assert.Same(talks.Ash, talks.Of(DeepNorth));
-			lines.North = north;
-			talks.North = northTalks;
-			Assert.Same(north, lines.Of(DeepNorth));
-			Assert.Same(ash, lines.Of(Ashlands));
-			Assert.Same(lines.Mist, lines.Of(Mistlands));
-			Assert.Same(northTalks, talks.Of(DeepNorth));
-			Assert.Same(talks.Ash, talks.Of(Ashlands));
-			Assert.Same(VillageDvergrSpeech.Among.Of(DeepNorth), VillageDvergrSpeech.TalksFor(true, DeepNorth, true, Ashlands));
-			Assert.Same(VillageDvergrSpeech.Across.Mist, VillageDvergrSpeech.TalksFor(true, Mistlands, true, DeepNorth));
+			foreach (int leader in Homes)
+			{
+				Assert.All(Homes, (int partner) => Assert.NotEmpty(VillageDvergrSpeech.TalksFor(true, leader, true, partner)));
+			}
 		}
 	}
 }

@@ -47,6 +47,7 @@ namespace VikingVillages
 			"Don't fish here, {player}. The sea boils. Saves time cooking, mind.",
 			"An asksvin looked at me kindly this morning. I'm going to name it.",
 			"A Whitebeard would've turned back at the beach. Not us.",
+			"The Brownbeards live as far north as we do south, {player}. One day I'll go and ask which of us is madder.",
 			"There's a whole fallen fortress over there, {player}, and nobody's drawn it yet. Nobody!"
 		};
 
@@ -149,6 +150,7 @@ namespace VikingVillages
 			"I should bring back a souvenir. A cold one.",
 			"Two coins says it rains before supper. Rain! Imagine that.",
 			"The Whitebeards never told us it was this nice up here. Typical.",
+			"I call this cool. A Brownbeard would call it a heat wave.",
 			"My boots have stopped smoking. I hardly know what to do with myself.",
 			"Note for the journal: the chickens here do not breathe fire.",
 			"I'll need a bigger map."
@@ -236,6 +238,7 @@ namespace VikingVillages
 			new[] { "What's the strangest thing you've ever dug up?", "A turnip with a face, once.", "Ha! I'd have paid good coin for that." },
 			new[] { "I'll bet you five coins I can guess your trade.", "Go on, then.", "You... stand near fires. Am I close?" },
 			new[] { "Have you met any Whitebeards? Pale, gloomy, never leave their mines?", "They seemed nice enough.", "Oh, they're nice. They're just never anywhere." },
+			new[] { "Ever met a Brownbeard? They live on the ice, up in the Deep North.", "Don't they freeze?", "I asked one that once. They gave me a blanket." },
 			new[] { "I rode an asksvin once. For about a heartbeat.", "What threw you off?", "The second heartbeat." },
 			new[] { "Anyone here ever wonder what's across the sea?", "Some of us sail out to look.", "Knew it! There's Redbeard in you somewhere." }
 		};

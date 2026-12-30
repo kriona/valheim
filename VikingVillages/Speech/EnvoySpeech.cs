@@ -272,6 +272,7 @@ namespace VikingVillages
 			new[] { "Welcome to {village}, friend!", "Thank you kindly. Åtett, as we say." },
 			new[] { "{mistlands}How are things in the mist?", "Damp. And the seekers are worse than ever." },
 			new[] { "Is it true you live underground?", "Most of us. It's cozy down there, once you get used to the dark.", "Fair enough." },
+			new[] { "Do any Dvergr live in the Deep North?", "The Brownbeards. The ground wouldn't break, so we went home. They stayed and made friends with it." },
 			new[] { "Would you like some bread?", "I wouldn't say no... Oh, that's good bread." },
 			new[] { "That's a fine lantern you have.", "It is, isn't it? And no, it's not for sale." },
 			new[] { "What brings the Dvergr to {village}?", "Talk, trade, and your mead, if I'm honest.", "Mostly the mead?", "Mostly the mead." }
@@ -369,6 +370,7 @@ namespace VikingVillages
 			"Don't mind me, I'm only admiring your woodwork. Odd stuff, wood.",
 			"We'll be gone by the afternoon. Don't look so relieved.",
 			"Ever heard of Nidavellir, {player}? Finest halls in all the realms. Not that any of us will see them again.",
+			"The Brownbeards sent us a letter from the Deep North once. It was mostly about snow.",
 			"{mistlands}I do miss the mist. Everything here is so... visible."
 		};
 		internal static readonly string[] DvergrBusy =
