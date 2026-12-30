@@ -696,7 +696,7 @@ The cities aren't planned yet, but the Dvergr for them are ready. The game's own
 Built, with the details in [PC Dvergr](LOGIC.md#pc-dvergr) in `LOGIC.md`:
 
 - **Looks** (decided): brown hair, and unfrayed clothes in bright blue, royal purple or forest green, at random for each PC Dvergr. Rogues have rounded hoods and white trim. Mages have gold trim and gold hat brims
-- **NPC Dvergr:** they look like the other biomes' NPC Dvergr, in Haldor's and Hildir's clothes
+- **NPC Dvergr** (decided for the men): a man wears Haldor's clothes in the same three colors, less vibrant than a PC Dvergr's, with brown hair and unfrayed hems. A woman looks like the other biomes' NPC Dvergr, in Hildir's clothes
 - **Health and weapons:** 1,500 health, as the prisoners have, and the Nord weapons, with shots of 250 damage at most
 - **Mages:** they cast everything an Ashlands mage does
 - **Trying them:** `vv_spawnviking deepnorth 9 dvergr`, with `mage` for mages or `npc dvergr` for NPC Dvergr

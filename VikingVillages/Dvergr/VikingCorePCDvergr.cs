@@ -70,20 +70,30 @@ namespace Kriona.Vikings
 		}
 
 		/// <summary>
-		/// Finds the biome a new PC or NPC Dvergr is rolled for - the one a traveler or an envoy is from, or it's spawned for
-		/// or in - and the Mistlands for any easier biome (see PCDvergr.HomeOf)
+		/// Finds the biome a new PC or NPC Dvergr comes from - the one a traveler or an envoy is from, or it's spawned for or
+		/// in, which may be easier than the Mistlands
 		/// </summary>
 		/// <returns>The biome's index</returns>
-		private int DvergrHome()
+		private int DvergrOrigin()
 		{
 			ZDO zdo = nview.GetZDO();
 			if (Envoy.Is(zdo))
 			{
-				return(PCDvergr.HomeOf(Envoy.HomeIndex(zdo.GetInt(Envoy.BiomeKey, -1))));
+				return(Envoy.HomeIndex(zdo.GetInt(Envoy.BiomeKey, -1)));
 			}
 			int mistlands = VikingGear.IndexOf(Heightmap.Biome.Mistlands);
 			int from = (Traveler.Is(zdo) ? zdo.GetInt(Traveler.OriginKey, mistlands) : VikingGear.IndexOf(WorldGenerator.instance.GetBiome(transform.position)));
-			return(PCDvergr.HomeOf(VikingSpawnCommand.BiomeFor(zdo, from)));
+			return(VikingSpawnCommand.BiomeFor(zdo, from));
+		}
+
+		/// <summary>
+		/// Finds the biome a new PC or NPC Dvergr is rolled for - the one it comes from, and the Mistlands for any easier
+		/// biome (see PCDvergr.HomeOf)
+		/// </summary>
+		/// <returns>The biome's index</returns>
+		private int DvergrHome()
+		{
+			return(PCDvergr.HomeOf(DvergrOrigin()));
 		}
 
 		/// <summary>
@@ -98,7 +108,7 @@ namespace Kriona.Vikings
 			ZDO zdo = nview.GetZDO();
 			bool pastMistlands = PCDvergr.PastMistlands(index);
 			int mage = PCDvergrMage.Of(zdo);
-			PCDvergr.NoteHome(zdo, index);
+			PCDvergr.NoteHome(zdo, DvergrOrigin());
 			VikingData rolled = VikingGear.RollData(index);
 			VikingGear.SetModel(rolled, Mathf.Max(0, VikingNames.PresetModel(zdo)));
 			rolled.MaxHealth = PCDvergr.HealthOf(index);

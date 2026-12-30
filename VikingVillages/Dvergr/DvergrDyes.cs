@@ -214,13 +214,23 @@ namespace VikingVillages
 			Color32[] brown = (Color32[])body.Clone();
 			for (int i = 0; i < brown.Length; i++)
 			{
-				DvergrTraderDress.ToHsv(body[i], out float _, out float saturation, out float value);
+				DvergrTraderDress.ToHsv(body[i], out float _, out float saturation, out float _);
 				if (i % Size > 86 && i / Size > 25 && saturation < 0.22f)
 				{
-					brown[i] = Shaded(Brown, Mathf.Clamp(value / 0.7f, 0f, 1.1f), body[i].a);
+					brown[i] = BrownHair(body[i]);
 				}
 			}
 			return(brown);
+		}
+
+		/// <summary>
+		/// Turns a pixel of gray hair the Deep North's brown, as bright as it was
+		/// </summary>
+		/// <param name="pixel">The pixel</param>
+		/// <returns>The pixel in brown</returns>
+		internal static Color32 BrownHair(Color32 pixel)
+		{
+			return(Shaded(Brown, Mathf.Clamp(Value(pixel) / 0.7f, 0f, 1.1f), pixel.a));
 		}
 
 		/// <summary>
@@ -303,7 +313,7 @@ namespace VikingVillages
 		/// </summary>
 		/// <param name="pixel">The pixel</param>
 		/// <returns>True when it is</returns>
-		private static bool IsHole(Color32 pixel)
+		internal static bool IsHole(Color32 pixel)
 		{
 			return(pixel.a < 128);
 		}
@@ -351,6 +361,18 @@ namespace VikingVillages
 		/// <returns>The pixel's index, or the hole's when there's nothing but holes</returns>
 		private static int Nearest(Color32[] own, int x, int y)
 		{
+			return(Nearest(x, y, (int index) => !IsHole(own[index])));
+		}
+
+		/// <summary>
+		/// Finds the nearest pixel around one that passes a check
+		/// </summary>
+		/// <param name="x">The pixel's column</param>
+		/// <param name="y">The pixel's row</param>
+		/// <param name="passes">Checks a pixel, by its index</param>
+		/// <returns>The nearest's index, or the pixel's when none passes</returns>
+		internal static int Nearest(int x, int y, System.Func<int, bool> passes)
+		{
 			int best = y * Size + x;
 			int bestDistance = int.MaxValue;
 			// A pixel on a square ring this many steps out is at least that far away
@@ -362,7 +384,7 @@ namespace VikingVillages
 					for (int across = -ring; across <= ring; across += step)
 					{
 						int distance = across * across + down * down;
-						if (distance < bestDistance && Inside(x + across, y + down) && !IsHole(own[(y + down) * Size + x + across]))
+						if (distance < bestDistance && Inside(x + across, y + down) && passes((y + down) * Size + x + across))
 						{
 							best = (y + down) * Size + x + across;
 							bestDistance = distance;
@@ -585,7 +607,7 @@ namespace VikingVillages
 		/// <param name="boxes">The boxes</param>
 		/// <param name="index">The pixel's index</param>
 		/// <returns>True when it is</returns>
-		private static bool InBoxes(int[][] boxes, int index)
+		internal static bool InBoxes(int[][] boxes, int index)
 		{
 			int x = index % Size;
 			int y = index / Size;
@@ -604,7 +626,7 @@ namespace VikingVillages
 		/// </summary>
 		/// <param name="rows">The rows, each its row, first column and last, the last left out</param>
 		/// <returns>Whether each pixel is in one</returns>
-		private static bool[] Rows(int[][] rows)
+		internal static bool[] Rows(int[][] rows)
 		{
 			bool[] marked = new bool[Size * Size];
 			foreach (int[] row in rows)
@@ -622,7 +644,7 @@ namespace VikingVillages
 		/// </summary>
 		/// <param name="pixel">The pixel</param>
 		/// <returns>Its brightness, from 0 to 1</returns>
-		private static float Value(Color32 pixel)
+		internal static float Value(Color32 pixel)
 		{
 			return(Mathf.Max(pixel.r, Mathf.Max(pixel.g, pixel.b)) / 255f);
 		}

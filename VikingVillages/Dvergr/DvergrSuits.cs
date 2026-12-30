@@ -86,7 +86,7 @@ namespace VikingVillages
 		/// <param name="color">The color's name</param>
 		/// <param name="recolor">Gets the new pixels from the material's own, both listed from the top left, or null to keep
 		/// them</param>
-		private static void Recolor(GameObject worn, string material, string color, System.Func<Color32[], Color32[]> recolor)
+		internal static void Recolor(GameObject worn, string material, string color, System.Func<Color32[], Color32[]> recolor)
 		{
 			DvergrTraderDress.Swap(worn, material, color, (Color32[] pixels, int width, int height) =>
 			{
