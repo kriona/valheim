@@ -277,17 +277,18 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Gets the food a serving of the Plains feast is, for the recipe that makes the feast
+		/// Gets the food a serving of the viking's city's feast is, for the recipe that makes the feast (see CityFeasts.Of)
 		/// </summary>
 		/// <param name="recipe">The recipe</param>
 		/// <returns>The food, or null for any other recipe or while the game has it turned off</returns>
-		private static ItemDrop.ItemData.SharedData FeastFood(Recipe recipe)
+		private ItemDrop.ItemData.SharedData FeastFood(Recipe recipe)
 		{
-			if (!Crafts(recipe) || recipe.m_item.gameObject.name != CityFeasts.Item)
+			CityFeasts.Kind feast = CityFeasts.Of(village);
+			if (!Crafts(recipe) || recipe.m_item.gameObject.name != feast.Item)
 			{
 				return(null);
 			}
-			ItemDrop.ItemData serving = RoomSample(CityFood.PlainsFeast);
+			ItemDrop.ItemData serving = RoomSample(feast.Served);
 			return((serving != null) ? serving.m_shared : null);
 		}
 
@@ -671,6 +672,7 @@ namespace VikingVillages
 			CookingStation oven = VillageOven();
 			List<Container> chests = UsableChests();
 			bool city = (village != null && village.IsCity());
+			bool harbor = CityKind.IsHarbor(village);
 			bool logged = (TestLog.On || Player.m_debugMode);
 			foreach (Recipe recipe in ObjectDB.instance.m_recipes)
 			{
@@ -681,7 +683,7 @@ namespace VikingVillages
 				}
 				ItemDrop meal = ((baked != null) ? baked : recipe.m_item);
 				ItemDrop.ItemData.SharedData food = meal.m_itemData.m_shared;
-				if (!CityFood.HoldsBackFor(city, meal.gameObject.name) || !levels.TryGetValue(recipe.m_craftingStation.gameObject.name, out int level) || recipe.m_minStationLevel > level || Stored(recipe.m_item.gameObject.name, chests) >= MealKeepFor(village, food))
+				if (!CityFood.HoldsBackFor(city, meal.gameObject.name, harbor) || !levels.TryGetValue(recipe.m_craftingStation.gameObject.name, out int level) || recipe.m_minStationLevel > level || Stored(recipe.m_item.gameObject.name, chests) >= MealKeepFor(village, food))
 				{
 					continue;
 				}

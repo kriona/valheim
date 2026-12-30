@@ -101,7 +101,7 @@ namespace VikingVillages.Tests
 		{
 			CityPlan plan = CityPlanTests.Make(1);
 			Dictionary<string, int> counts = new Dictionary<string, int>();
-			List<CityFeasts.Spot> spots = CityFeasts.SpotsIn(plan);
+			List<CityFeasts.Spot> spots = CityFeasts.SpotsIn(plan, CityFeasts.Plains);
 			foreach (CityFeasts.Spot spot in spots)
 			{
 				string name = plan.Buildings[spot.Building].Design.Name;

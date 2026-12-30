@@ -4,17 +4,19 @@ using UnityEngine;
 namespace VikingVillages
 {
 	/// <summary>
-	/// The Plains feasts of a city on the feast diet (see CITYFOOD.md) - made by the Baker, kept in the Bakery's chest and
-	/// set out in the barracks and taverns where the city's designs have one, each with Servings servings for those on
-	/// the PC vikings' diet to eat a day's of. The Mountains feast in the Jarl's house is decoration, which no one eats
-	/// and nothing counts
+	/// The feasts of a city on the feast diet (see CITYFOOD.md), a Plains city's Plains feasts and a harbor's Mistlands
+	/// feasts (see Kind) - made by the Baker, kept in the Bakery's chest and set out in the barracks and taverns where the
+	/// city's designs have one, each with Servings servings for those whose diet has it to eat a day's of. The Mountains
+	/// feast in the Jarl's house is decoration, which no one eats and nothing counts
 	/// </summary>
 	internal static class CityFeasts
 	{
 		/// <summary>
-		/// The feast as it's carried and kept in a chest, and the Serving Tray one is set out with
+		/// The Plains feast and the Mistlands feast as they're carried and kept in a chest, and the Serving Tray one is set
+		/// out with
 		/// </summary>
 		internal const string Item = "FeastPlains_Material";
+		internal const string HarborItem = "FeastMistlands_Material";
 		internal const string TrayPrefab = "Feaster";
 
 		/// <summary>
@@ -23,18 +25,81 @@ namespace VikingVillages
 		internal const int Servings = 10;
 
 		/// <summary>
-		/// The chest the feasts, the pies for them and their spice are kept in (see CityChests.Roles), and how many feasts
-		/// and pies it keeps
+		/// The chest the feasts, what's made only for them and their spice are kept in (see CityChests.Roles), and how many
+		/// feasts and lox meat pies a Plains city's keeps
 		/// </summary>
 		internal const string Chest = "Bakery:2";
 		internal const int Kept = 29;
 		internal const int PiesKept = 20;
 
 		/// <summary>
-		/// How many feasts a new city's Bakery starts with, beside the ones set out - 3 days of them for the 50 vikings
-		/// on the PC vikings' diet
+		/// How many feasts a harbor's chest keeps, 5 days of them at 2 a day, and how much of what the Baker and Chef make
+		/// for them - a stack of each, which is 5 days of Misthare Supreme and Yggdrasil porridge and 3 of cooked seeker
+		/// meat
+		/// </summary>
+		internal const int HarborKept = 10;
+		internal const int HarborMisthareKept = 10;
+		internal const int HarborPorridgeKept = 10;
+		internal const int HarborSeekerKept = 20;
+
+		/// <summary>
+		/// How many feasts a new city's Bakery starts with, beside the ones set out - 3 days of them, for the 50 vikings
+		/// of a Plains city on the PC vikings' diet or for a harbor's 20 vikings
 		/// </summary>
 		internal const int StartingFeasts = 15;
+		internal const int HarborStartingFeasts = 6;
+
+		/// <summary>
+		/// The feast a kind of city sets out - its prefab in a chest, its prefab once it's set out, whose food a serving is,
+		/// with that prefab's hash, and how many a new city's Bakery starts with
+		/// </summary>
+		internal sealed class Kind
+		{
+			public readonly string Item;
+			public readonly string Served;
+			public readonly int ServedHash;
+			public readonly int Starting;
+
+			/// <summary>
+			/// Makes a kind of feast
+			/// </summary>
+			/// <param name="item">Its prefab in a chest</param>
+			/// <param name="served">Its prefab once it's set out</param>
+			/// <param name="starting">How many a new city's Bakery starts with</param>
+			public Kind(string item, string served, int starting)
+			{
+				Item = item;
+				Served = served;
+				ServedHash = served.GetStableHashCode();
+				Starting = starting;
+			}
+		}
+
+		/// <summary>
+		/// A Plains city's feast and a harbor's
+		/// </summary>
+		internal static readonly Kind Plains = new Kind(Item, CityFood.PlainsFeast, StartingFeasts);
+		internal static readonly Kind Harbor = new Kind(HarborItem, CityFood.MistlandsFeast, HarborStartingFeasts);
+
+		/// <summary>
+		/// Gets the feast a city sets out
+		/// </summary>
+		/// <param name="village">The city</param>
+		/// <returns>The feast</returns>
+		internal static Kind Of(Village village)
+		{
+			return(CityKind.IsHarbor(village) ? Harbor : Plains);
+		}
+
+		/// <summary>
+		/// Checks whether a prefab is a feast some kind of city sets out
+		/// </summary>
+		/// <param name="prefab">The prefab's hash</param>
+		/// <returns>True when it is</returns>
+		internal static bool IsServed(int prefab)
+		{
+			return(prefab == Plains.ServedHash || prefab == Harbor.ServedHash);
+		}
 
 		/// <summary>
 		/// How near a spot a feast stands to be the one set out there, in meters
@@ -45,11 +110,6 @@ namespace VikingVillages
 		/// On a feast of a city's, that it's the city's own rather than one a player put down
 		/// </summary>
 		public static readonly int FeastKey = "kriona.VikingVillages.cityFeast".GetStableHashCode();
-
-		/// <summary>
-		/// The Plains feast's prefab hash once it's set out
-		/// </summary>
-		private static readonly int feastHash = CityFood.PlainsFeast.GetStableHashCode();
 
 		/// <summary>
 		/// A place in a city's barracks or taverns a feast is set out at - where it stands, how it's turned and which of
@@ -126,13 +186,14 @@ namespace VikingVillages
 		/// level in height
 		/// </summary>
 		/// <param name="plan">The city's plan</param>
+		/// <param name="feast">The feast it sets out (see Of)</param>
 		/// <returns>The places</returns>
-		internal static List<Spot> SpotsIn(CityPlan plan)
+		internal static List<Spot> SpotsIn(CityPlan plan, Kind feast)
 		{
 			List<Spot> spots = new List<Spot>();
 			foreach (CityPlan.Item item in plan.Items)
 			{
-				if (item.Kind == CityPlan.ItemKind.Piece && item.Part != null && item.Part.Prefab == CityFood.PlainsFeast)
+				if (item.Kind == CityPlan.ItemKind.Piece && item.Part != null && item.Part.Prefab == feast.Served)
 				{
 					spots.Add(new Spot { Position = item.Position, Rotation = item.Rotation, Building = item.Building });
 				}
@@ -160,7 +221,7 @@ namespace VikingVillages
 			}
 			if (!ReferenceEquals(plan, spotsPlan))
 			{
-				planSpots = SpotsIn(plan);
+				planSpots = SpotsIn(plan, Of(village));
 				spotsPlan = plan;
 			}
 			Vector3 anchor = village.Zdo.GetPosition();
@@ -206,9 +267,10 @@ namespace VikingVillages
 		internal static List<Feast> SetOut(Village village)
 		{
 			List<Feast> feasts = new List<Feast>();
+			int served = Of(village).ServedHash;
 			foreach (Feast feast in LoadedObjects.Feasts.Loaded())
 			{
-				if (IsCitys(feast.m_nview) && feast.m_nview.GetZDO().GetPrefab() == feastHash && village.OwnsPiece(feast.transform.position))
+				if (IsCitys(feast.m_nview) && feast.m_nview.GetZDO().GetPrefab() == served && village.OwnsPiece(feast.transform.position))
 				{
 					feasts.Add(feast);
 				}
@@ -274,12 +336,13 @@ namespace VikingVillages
 		/// <summary>
 		/// Sets a feast out at a place, taking away the empty one there
 		/// </summary>
+		/// <param name="feast">The feast (see Of)</param>
 		/// <param name="spot">The place</param>
 		/// <param name="old">The empty feast there, or null when there's none</param>
 		/// <returns>False when the game has no such feast</returns>
-		internal static bool Place(Spot spot, Feast old)
+		internal static bool Place(Kind feast, Spot spot, Feast old)
 		{
-			GameObject prefab = ZNetScene.instance.GetPrefab(CityFood.PlainsFeast);
+			GameObject prefab = ZNetScene.instance.GetPrefab(feast.Served);
 			if (prefab == null)
 			{
 				return(false);
@@ -403,7 +466,8 @@ namespace VikingVillages
 		/// <returns>True when it is - never in a chest with no role, like the Player House's</returns>
 		internal static bool KeptFromPlayers(Container chest, ItemDrop.ItemData item)
 		{
-			return(chest != null && item != null && item.m_dropPrefab != null && PrefabNames.Of(item.m_dropPrefab) == Item && CityChests.RoleNameOf(chest).Length > 0);
+			string prefab = ((chest != null && item != null && item.m_dropPrefab != null) ? PrefabNames.Of(item.m_dropPrefab) : null);
+			return((prefab == Item || prefab == HarborItem) && CityChests.RoleNameOf(chest).Length > 0);
 		}
 	}
 }

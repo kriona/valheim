@@ -43,6 +43,22 @@ namespace VikingVillages
 			public bool Overflow;
 			public bool Passing;
 			public bool Delivered;
+
+			/// <summary>
+			/// Whether it's a harbor's chest's, so what has a home goes by a harbor's chests (see HarborRoles)
+			/// </summary>
+			public bool Harbor;
+
+			/// <summary>
+			/// Copies it for a harbor's chest
+			/// </summary>
+			/// <returns>The copy</returns>
+			public Kept ForHarbor()
+			{
+				Kept copy = (Kept)MemberwiseClone();
+				copy.Harbor = true;
+				return(copy);
+			}
 		}
 
 		/// <summary>
@@ -64,6 +80,11 @@ namespace VikingVillages
 		/// On every chest a city was built with, roles or none - the houses' private chests and barrels among them
 		/// </summary>
 		public static readonly int BuiltKey = "kriona.VikingVillages.cityChestBuilt".GetStableHashCode();
+
+		/// <summary>
+		/// On every chest a harbor was built with, so it keeps what a harbor's does (see HarborRoles)
+		/// </summary>
+		public static readonly int HarborKey = "kriona.VikingVillages.cityChestHarbor".GetStableHashCode();
 
 		/// <summary>
 		/// The meals and mead the Chef, Baker and Brewer deliver, which every misc chest and tavern keeps a share of (see
@@ -463,50 +484,99 @@ namespace VikingVillages
 		};
 
 		/// <summary>
-		/// The prefabs and prefab starts some chest names, and the groups some chest keeps, worked out from Roles the
-		/// first time they're needed. The names are volatile and set last, so a thread that sees them sees all three
+		/// The chests that keep something else in a harbor than Roles has, by their roles' names - the Bakery's chest of
+		/// feasts, with the Mistlands feasts and what's made for them alone, and its chest of wood, with unbaked Misthare
+		/// Supreme waiting for the ovens
 		/// </summary>
-		private static volatile HashSet<string> named;
-		private static List<string> namedStarts;
-		private static HashSet<Group> grouped;
+		internal static readonly Dictionary<string, Kept[]> HarborRoles = new Dictionary<string, Kept[]>(System.StringComparer.OrdinalIgnoreCase)
+		{
+			{
+				CityFeasts.Chest,
+				new[]
+				{
+					N(CityFeasts.HarborItem, CityFeasts.HarborKept),
+					N(CityFood.MisthareSupreme, CityFeasts.HarborMisthareKept),
+					N(CityFood.CookedSeekerMeat, CityFeasts.HarborSeekerKept),
+					N(CityFood.Porridge, CityFeasts.HarborPorridgeKept),
+					N(ResourceBook.MistlandsSpice, CitySpice.Harbor.Stockpile)
+				}
+			},
+			{ "Bakery:4", new[] { N("Wood", 200), S("BreadDough", BakeWaitSlots), S(CityFood.UnbakedMisthare, BakeWaitSlots) } }
+		};
 
 		/// <summary>
-		/// Lists what Roles names and groups, once - each list set only when it's whole, since the tests ask for them from
-		/// several threads at once
+		/// What has a home in one kind of city's chests - the prefabs and prefab starts some chest names, and the groups
+		/// some chest keeps
 		/// </summary>
-		private static void ListHomes()
+		private class Homes
 		{
-			if (named != null)
+			public readonly HashSet<string> Named = new HashSet<string>();
+			public readonly List<string> Starts = new List<string>();
+			public readonly HashSet<Group> Groups = new HashSet<Group>();
+		}
+
+		/// <summary>
+		/// A Plains city's homes and a harbor's, each worked out the first time it's needed. They're volatile, so a thread
+		/// that sees one sees it whole
+		/// </summary>
+		private static volatile Homes plainsHomes;
+		private static volatile Homes harborHomes;
+
+		/// <summary>
+		/// Gets what has a home in a kind of city's chests
+		/// </summary>
+		/// <param name="harbor">Whether the city is a harbor</param>
+		/// <returns>The homes, only read</returns>
+		private static Homes HomesIn(bool harbor)
+		{
+			Homes homes = (harbor ? harborHomes : plainsHomes);
+			if (homes != null)
 			{
-				return;
+				return(homes);
 			}
-			HashSet<string> names = new HashSet<string>();
-			List<string> starts = new List<string>();
-			HashSet<Group> groups = new HashSet<Group>();
-			foreach (Kept[][] building in Roles.Values)
+			homes = ListHomes(harbor);
+			if (harbor)
 			{
-				foreach (Kept[] chest in building)
+				harborHomes = homes;
+			}
+			else
+			{
+				plainsHomes = homes;
+			}
+			return(homes);
+		}
+
+		/// <summary>
+		/// Lists what a kind of city's chests name and group, from Roles, and HarborRoles for a harbor
+		/// </summary>
+		/// <param name="harbor">Whether the city is a harbor</param>
+		/// <returns>The homes</returns>
+		private static Homes ListHomes(bool harbor)
+		{
+			Homes homes = new Homes();
+			foreach (KeyValuePair<string, Kept[][]> building in Roles)
+			{
+				for (int i = 0; i < building.Value.Length; i++)
 				{
+					Kept[] chest = ((harbor && HarborRoles.TryGetValue(RoleName(building.Key, i), out Kept[] own)) ? own : building.Value[i]);
 					foreach (Kept kept in chest)
 					{
 						if (kept.Item == null)
 						{
-							groups.Add(kept.Group);
+							homes.Groups.Add(kept.Group);
 						}
 						else if (kept.Item.EndsWith("*"))
 						{
-							starts.Add(kept.Item.Substring(0, kept.Item.Length - 1));
+							homes.Starts.Add(kept.Item.Substring(0, kept.Item.Length - 1));
 						}
 						else
 						{
-							names.Add(kept.Item);
+							homes.Named.Add(kept.Item);
 						}
 					}
 				}
 			}
-			grouped = groups;
-			namedStarts = starts;
-			named = names;
+			return(homes);
 		}
 
 		/// <summary>
@@ -534,15 +604,16 @@ namespace VikingVillages
 		/// Checks whether some city chest keeps an item by its name
 		/// </summary>
 		/// <param name="prefab">The item's prefab</param>
+		/// <param name="harbor">Whether the city is a harbor</param>
 		/// <returns>True when it does</returns>
-		internal static bool HasNamedHome(string prefab)
+		internal static bool HasNamedHome(string prefab, bool harbor = false)
 		{
-			ListHomes();
-			if (named.Contains(prefab))
+			Homes homes = HomesIn(harbor);
+			if (homes.Named.Contains(prefab))
 			{
 				return(true);
 			}
-			foreach (string start in namedStarts)
+			foreach (string start in homes.Starts)
 			{
 				if (StartsWith(prefab, start, start.Length))
 				{
@@ -557,11 +628,11 @@ namespace VikingVillages
 		/// Storage Hall's chests for anything with no home take
 		/// </summary>
 		/// <param name="item">The item</param>
+		/// <param name="harbor">Whether the city is a harbor</param>
 		/// <returns>True when it does</returns>
-		internal static bool HasHome(Facts item)
+		internal static bool HasHome(Facts item, bool harbor = false)
 		{
-			ListHomes();
-			return(HasNamedHome(item.Prefab) || (item.Group != Group.None && grouped.Contains(item.Group)));
+			return(HasNamedHome(item.Prefab, harbor) || (item.Group != Group.None && HomesIn(harbor).Groups.Contains(item.Group)));
 		}
 
 		/// <summary>
@@ -625,11 +696,12 @@ namespace VikingVillages
 					return(kept);
 				}
 			}
-			if (HasNamedHome(item.Prefab))
+			bool harbor = (keeps.Length > 0 && keeps[0].Harbor);
+			if (HasNamedHome(item.Prefab, harbor))
 			{
 				return(null);
 			}
-			bool home = HasHome(item);
+			bool home = HasHome(item, harbor);
 			foreach (Kept kept in keeps)
 			{
 				if ((kept.Group != Group.None && kept.Group == item.Group) || (kept.Group == Group.Anything && !home))
@@ -826,24 +898,41 @@ namespace VikingVillages
 		/// up from several threads at once
 		/// </summary>
 		private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, Kept[]> rolesFound = new System.Collections.Concurrent.ConcurrentDictionary<string, Kept[]>();
+		private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, Kept[]> harborRolesFound = new System.Collections.Concurrent.ConcurrentDictionary<string, Kept[]>();
 
 		/// <summary>
 		/// Finds a role by its name, from those found before when it has been (see ParseRole)
 		/// </summary>
 		/// <param name="role">The role's name (see RoleName)</param>
+		/// <param name="harbor">Whether the chest is a harbor's (see HarborRoles)</param>
 		/// <returns>What the chest keeps, or null for no role</returns>
-		internal static Kept[] RoleFrom(string role)
+		internal static Kept[] RoleFrom(string role, bool harbor = false)
 		{
 			if (string.IsNullOrEmpty(role))
 			{
 				return(null);
 			}
-			if (!rolesFound.TryGetValue(role, out Kept[] keeps))
+			System.Collections.Concurrent.ConcurrentDictionary<string, Kept[]> found = (harbor ? harborRolesFound : rolesFound);
+			if (!found.TryGetValue(role, out Kept[] keeps))
 			{
 				keeps = ParseRole(role);
-				rolesFound[role] = keeps;
+				// Every caller gets the first one added, since an entry is told from the others by being the same one
+				keeps = found.GetOrAdd(role, ((harbor && keeps != null) ? InHarbor(role, keeps) : keeps));
 			}
 			return(keeps);
+		}
+
+		/// <summary>
+		/// Works out what a chest keeps in a harbor - its own there (see HarborRoles), or what a Plains city's does without
+		/// the Misthare Supreme, which only the chest of feasts keeps there
+		/// </summary>
+		/// <param name="role">The role's name (see RoleName)</param>
+		/// <param name="keeps">What it keeps in a Plains city</param>
+		/// <returns>What it keeps, marked as a harbor's</returns>
+		private static Kept[] InHarbor(string role, Kept[] keeps)
+		{
+			Kept[] kept = (HarborRoles.TryGetValue(role, out Kept[] own) ? own : System.Array.FindAll(keeps, (Kept entry) => entry.Item != CityFood.MisthareSupreme));
+			return(System.Array.ConvertAll(kept, (Kept entry) => entry.ForHarbor()));
 		}
 
 		/// <summary>
@@ -869,7 +958,18 @@ namespace VikingVillages
 		internal static Kept[] KeepsOf(Container chest)
 		{
 			ZNetView view = chest.m_nview;
-			return((view != null && view.IsValid()) ? RoleFrom(view.GetZDO().GetString(RoleKey)) : null);
+			return((view != null && view.IsValid()) ? RoleFrom(view.GetZDO().GetString(RoleKey), view.GetZDO().GetBool(HarborKey)) : null);
+		}
+
+		/// <summary>
+		/// Checks whether a chest is one a harbor was built with
+		/// </summary>
+		/// <param name="chest">The chest</param>
+		/// <returns>True when it is</returns>
+		internal static bool HarborBuilt(Container chest)
+		{
+			ZNetView view = chest.m_nview;
+			return(view != null && view.IsValid() && view.GetZDO().GetBool(HarborKey));
 		}
 
 		/// <summary>
@@ -900,9 +1000,14 @@ namespace VikingVillages
 		/// </summary>
 		/// <param name="zdo">The chest's ZDO, owned by this client</param>
 		/// <param name="stock">What the design gives the chest, or null for one that takes no role</param>
-		internal static void Mark(ZDO zdo, CityStock.Chest stock)
+		/// <param name="harbor">Whether the city is a harbor</param>
+		internal static void Mark(ZDO zdo, CityStock.Chest stock, bool harbor)
 		{
 			zdo.Set(BuiltKey, true);
+			if (harbor)
+			{
+				zdo.Set(HarborKey, true);
+			}
 			if (stock == null)
 			{
 				return;
@@ -976,7 +1081,7 @@ namespace VikingVillages
 			{
 				return(false);
 			}
-			Mark(view.GetZDO(), item.Stock);
+			Mark(view.GetZDO(), item.Stock, CityKind.IsHarbor(village));
 			if (CityPlayerHouse.Has(plan, item) && !CityPlayerHouse.IsSold(village))
 			{
 				CityPlayerHouse.Mark(instance, view.GetZDO());

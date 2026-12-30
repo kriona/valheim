@@ -147,9 +147,10 @@ namespace VikingVillages
 				return(true);
 			}
 			CityProfessions.Profession profession = CityProfessions.Of(nview.GetZDO());
+			bool harbor = CityKind.IsHarbor(village);
 			foreach (CookingStation.ItemConversion conversion in station.m_conversion)
 			{
-				if (conversion.m_to != null && CityFood.Makes(profession, PrefabNames.Of(conversion.m_to.gameObject)))
+				if (conversion.m_to != null && CityFood.Makes(profession, PrefabNames.Of(conversion.m_to.gameObject), harbor))
 				{
 					return(true);
 				}
@@ -416,17 +417,23 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Works out how many days all a city has of a food lasts those who live there and eat it (see CityFood.Eaten)
+		/// Works out how many days all a city has of a food lasts those who live there and eat it (see CityFood.Eaten), or
+		/// for a food none of them eats, its feasts, like a harbor's Yggdrasil porridge (see FeastsADay)
 		/// </summary>
 		/// <param name="ledger">The city's ledger</param>
 		/// <param name="food">The food's prefab name</param>
 		/// <param name="pcs">How many of its vikings eat the PC vikings' diet (see CityFood.CountDiets)</param>
 		/// <param name="npcs">How many of its vikings eat the NPC vikings' diet</param>
-		/// <returns>The days, or float.MaxValue for a food no one eats</returns>
-		private static float DaysHeld(CityLedger ledger, string food, int pcs, int npcs)
+		/// <returns>The days, or float.MaxValue for a food no one eats and no feast takes</returns>
+		private float DaysHeld(CityLedger ledger, string food, int pcs, int npcs)
 		{
 			float dayLength = ((EnvMan.instance != null) ? EnvMan.instance.m_dayLengthSec : 1800f);
-			return(CityFood.Days(ledger.Total(food), CityFood.Eaten(food, 1f, pcs, npcs, dayLength, CityFood.BurnTime(food), ledger.Diet)));
+			float eaten = CityFood.Eaten(food, 1f, pcs, npcs, dayLength, CityFood.BurnTime(food), ledger.Diet);
+			if (eaten <= 0f)
+			{
+				eaten = FeastsADay(pcs, npcs, ledger.Diet) * AmountIn(CraftRecipe(CityFeasts.Of(village).Item), food);
+			}
+			return(CityFood.Days(ledger.Total(food), eaten));
 		}
 
 		/// <summary>
@@ -454,7 +461,7 @@ namespace VikingVillages
 			CityFood.CountDiets(village, out int pcs, out int npcs);
 			string meal = null;
 			float mealDays = float.MaxValue;
-			foreach (string made in CityFood.Makes(CityProfessions.Of(nview.GetZDO())))
+			foreach (string made in CityFood.Makes(CityProfessions.Of(nview.GetZDO()), CityKind.IsHarbor(village)))
 			{
 				if (station.m_conversion.Exists((CookingStation.ItemConversion conversion) => conversion.m_to != null && conversion.m_to.gameObject.name == made))
 				{

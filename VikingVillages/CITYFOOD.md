@@ -44,9 +44,21 @@ The city's 50 Vikings on the PC diet eat about 5 feasts a day, a serving each.
 - The food level counts the servings set out and 10 for each feast in the chests (`CityFeasts.ServingsIn`)
 - A player can't eat the city's feasts, take them from its chests or take them down (`CityFeastPatches`)
 
+### A Harbor's Feasts
+
+A [harbor](MISTLANDS_CITIES.md#the-feasts) makes Mistlands feasts in place of the Plains feasts (`CityFeasts.Of`). No harbors are placed yet.
+
+- **Its diets:** the PC diet's third food is the Mistlands feast, or cooked deer meat without it (`Diet.HarborFeast`, `Diet.Harbor`). It changes between them as a Plains city does, by its Mistlands spice
+- **A feast takes** 1 Misthare Supreme, 3 cooked seeker meat, 1 Yggdrasil porridge and 1 Mistlands spice, and feeds 10
+- **The Baker** makes the feasts and bakes the Misthare Supreme, from 1 hare meat, 3 jotun puffs and 2 carrots, and makes no lox meat pies (`CityFood.Makes`)
+- **The Chef** cooks the seeker meat and makes the porridge at the cauldron, from 4 sap, 3 barley and 2 royal jelly. They make porridge ahead of cooking by the days of feasts it's enough for (`VillageLife.DaysHeld`)
+- **The Misthare Supreme** is left for the feasts, even one an envoy sold them (`CityFood.EatsDvergrFood`)
+
+### Other Food
+
 A viking on the PC diet eats cloudberries only to fill a free place when none of its own food can (`FindFoodChest`).
 
-While food is low, those on the PC diet also eat backup food. That's any food no chest keeps by name, like a trader's sausages (`CityFood.BackupFood`). A harbor's raw carrots and royal jelly are left for its Chef.
+While food is low, those on the PC diet also eat backup food. That's any food no chest keeps by name, like a trader's sausages (`CityFood.BackupFood`). A harbor's raw carrots and royal jelly are left for its Chef and Baker, and the food made for its feasts for them.
 
 A viking eats a food again once 60% of it has worn off (`VikingFood.CityTopUpShare`).
 
@@ -74,6 +86,13 @@ Something a chest keeps by name goes only into the chests that name it, never in
 | Bakery:3 | Bread |
 | Bakery:4 | Wood, bread dough and unbaked pies |
 | Bakery:6 | 40 lox meat for the pies |
+
+A harbor's chests keep the same, apart from these (`CityChests.HarborRoles`):
+
+| Chest | Keeps |
+| --- | --- |
+| Bakery:2 | 10 Mistlands feasts, 10 Misthare Supreme, 10 Yggdrasil porridge, 20 cooked seeker meat and 40 Mistlands spice |
+| Bakery:4 | Wood, bread dough and unbaked Misthare Supreme |
 
 The last two chests of the Storage Hall take the backup food and raw deer meat the pantry has no room for. The Maintenance Worker moves the deer meat to the pantry once it has room.
 

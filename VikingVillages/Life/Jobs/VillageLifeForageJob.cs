@@ -172,7 +172,7 @@ namespace VikingVillages
 			{
 				// A city forages only what one of its chests keeps by name, so what it doesn't need isn't gathered into
 				// the Storage Hall's chests for anything with no home
-				if (city && !CityChests.HasNamedHome(group.Key))
+				if (city && !CityChests.HasNamedHome(group.Key, CityKind.IsHarbor(village)))
 				{
 					continue;
 				}

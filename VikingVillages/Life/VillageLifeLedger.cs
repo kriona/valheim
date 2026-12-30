@@ -17,7 +17,7 @@ namespace VikingVillages
 		/// <returns>The ledger</returns>
 		internal static CityLedger CountLedger(Village village, CityLedger previous)
 		{
-			CityLedger ledger = new CityLedger { At = NetTime.Now(), Diet = ((previous != null) ? previous.Diet : CityFood.StartingDiet) };
+			CityLedger ledger = new CityLedger { At = NetTime.Now(), Diet = CityFood.DietFor(CityKind.IsHarbor(village), previous == null || CityFood.OnFeasts(previous.Diet)) };
 			List<Container> chests = VillageChests(village);
 			foreach (Container chest in chests)
 			{
@@ -79,8 +79,9 @@ namespace VikingVillages
 				}
 			}
 			// The feasts count by their servings too, those set out and those yet to be, as the food they are
-			int servings = CityFeasts.ServingsIn(CityFeasts.ServingsSetOut(village), ledger.Total(CityFeasts.Item));
-			CityLedger.Add(ledger.Stored, CityFood.PlainsFeast, servings);
+			CityFeasts.Kind feast = CityFeasts.Of(village);
+			int servings = CityFeasts.ServingsIn(CityFeasts.ServingsSetOut(village), ledger.Total(feast.Item));
+			CityLedger.Add(ledger.Stored, feast.Served, servings);
 			foreach (QuestRecord quest in VillageQuests.ReadAll(village))
 			{
 				foreach (KeyValuePair<string, int> item in QuestBringsHome(quest))
@@ -171,8 +172,9 @@ namespace VikingVillages
 				return;
 			}
 			float dayLength = ((EnvMan.instance != null) ? EnvMan.instance.m_dayLengthSec : 1800f);
-			int perDay = CityFood.Eaten(CityFood.PlainsFeast, 1f, pcs, npcs, dayLength, CityFood.BurnTime(CityFood.PlainsFeast), CityFood.Diet.Feast);
-			int spice = ledger.Total(ResourceBook.Spice);
+			string served = CityFeasts.Of(village).Served;
+			int perDay = CityFood.Eaten(served, 1f, pcs, npcs, dayLength, CityFood.BurnTime(served), CityFood.DietFor(CityKind.IsHarbor(village), true));
+			int spice = ledger.Total(CitySpice.For(CityKind.BaseOf(village.Zdo)).Item);
 			CityFood.Diet next = ((perDay > 0) ? CityFood.NextDiet(ledger.Diet, servings, spice, perDay) : ledger.Diet);
 			if (next == ledger.Diet)
 			{
@@ -187,8 +189,8 @@ namespace VikingVillages
 			}
 			dietCalls.Remove(city);
 			ledger.Diet = next;
-			TestLog.Count("City", ((next == CityFood.Diet.Feast) ? "Changes to the feast diet" : "Changes to the deer diet"));
-			Plugin.Log.LogInfo("City: the city at " + Coords.Of(village.Farm) + " goes on the " + ((next == CityFood.Diet.Feast) ? "feast" : "deer") + " diet, with " + servings + " servings of its feasts, " + perDay + " eaten a day, and " + spice + " spice");
+			TestLog.Count("City", (CityFood.OnFeasts(next) ? "Changes to the feast diet" : "Changes to the deer diet"));
+			Plugin.Log.LogInfo("City: the city at " + Coords.Of(village.Farm) + " goes on the " + (CityFood.OnFeasts(next) ? "feast" : "deer") + " diet, with " + servings + " servings of its feasts, " + perDay + " eaten a day, and " + spice + " spice");
 		}
 
 		/// <summary>

@@ -264,7 +264,7 @@ namespace VikingVillages
 			}
 			string why = ((window && !leftToHelpers) ? "end of work" : (urgent ? "a household out of it" : "a chest it's delivered from full"));
 			TestLog.Count("Delivery trips, by why", (helping ? "for the " + CityProfessions.Name(profession) + ", " : "") + why);
-			if (drops.Exists((DeliveryStop drop) => CityFood.BackupFood(drop.Item)))
+			if (drops.Exists((DeliveryStop drop) => CityFood.BackupFood(drop.Item, CityKind.IsHarbor(village))))
 			{
 				TestLog.Count("City", "Delivery trips carrying backup food while the city is low on food");
 			}
@@ -1351,7 +1351,7 @@ namespace VikingVillages
 				{
 					TestLog.Count("Food the Jarl delivered in their idle time", drop.Item, before - life.CarriedLootOf(drop.Item));
 				}
-				if (CityFood.BackupFood(drop.Item))
+				if (CityFood.BackupFood(drop.Item, CityKind.IsHarbor(life.village)))
 				{
 					TestLog.Count("City", "Backup food delivered while the city is low on food", before - life.CarriedLootOf(drop.Item));
 				}

@@ -308,7 +308,7 @@ What each one has to have for the mod to place it:
 - **Smithy:** a black forge with its Mistlands upgrades beside the forge and workbench. The Mistlands' weapons, shields, armor and most of its arrows and bolts are made there
 - **A galdr table and an eitr refinery** (suggested): the table makes the mages' staffs and armor, and the refinery makes the eitr that carapace and mage gear take. The refinery stands on its own deck, in a black marble room with an iron gate that keeps its sparks in
   - ✅What the Vikings do around it is in [The Eitr Refinery](LOGIC.md#the-eitr-refinery) in LOGIC.md
-- **Barracks or Tavern:** 3 spots for feasts
+- **Barracks or Tavern:** 3 spots for feasts, each with a Mistlands feast set out on a table. The mod keeps one wherever a blueprint has one
 
 ### Bridges
 
@@ -516,6 +516,15 @@ Decided, not built: valkyries go along on hunts in the Mistlands to fight, with 
 - The feast gives 65 health and 65 stamina for one serving a day, where a 20-minute food is eaten about 2.5 times a day
 - A Plains city's feast diet gives 150 health and its deer diet 130
 
+### The Feasts
+
+Making, setting out and eating the Mistlands feasts is built (see [A Harbor's Feasts](CITYFOOD.md#a-harbors-feasts) in CITYFOOD.md). Until the rest of the diets are, a harbor's PC Vikings eat them with onion soup and cooked lox meat, and its NPC Vikings don't eat them yet. These choices are suggested:
+
+- **Who makes what:** the Baker bakes the Misthare Supreme and makes the feasts. The Chef cooks the seeker meat and makes the porridge
+- **What the Bakery keeps:** 10 feasts, 10 Misthare Supreme, 10 Yggdrasil porridge, 20 cooked seeker meat and 40 Mistlands spice, all in its feast chest. The feasts last 5 days, and there's enough seeker meat to make 3 days' more and enough of the rest for at least 5
+- **What a new harbor starts with:** 6 feasts, 3 days of them
+- **Kept for the feasts:** no one eats the Misthare Supreme, even one bought from an envoy, or the cooked seeker meat until the diets have it. Only a mage eats the porridge
+
 ### Mages' Eitr Food
 
 Decided: a Viking mage eats 2 eitr foods and 1 health food, and Mistlands and later cities make the eitr food. The eating is built. A harbor's cooking of it comes with step 10.
@@ -712,7 +721,7 @@ About 16 minutes of the 19 a Chef works in a day, on one iron cooking station. T
 7. **Place the harbors** in the world with their [colors](#colors) and [names](#names), and build the whole city, with the Visitors' Dock out by open water, the Shop closest to it and the City Dock on another side (see [Boats](#boats)). Its bridges, its envoy from the Ashlands, its rule for [being welcome](#being-welcome) and counting it as [Mistlands throughout](#always-mistlands) are built
 8. **Boats:** sailing out of and in to a harbor's berths between its decks, and [traders and envoys coming by ship](#visitors-by-ship), which need the harbors placed. Taking the smallest that fits, going back home and building lost boats back are done
 9. **[The Fisher](#the-fisher)** and the fishing spots they move between, which need the harbors placed
-10. **Food:** the Mistlands feast, the diets, the [mages' eitr food](#mages-eitr-food), the [mead](#mead), the stockpile and the Cookhouse's chests for jotun puffs and magecaps. Foraging for both is done
+10. **Food:** the rest of the [diets](#the-diets), the [mages' eitr food](#mages-eitr-food), the [mead](#mead), the stockpile and the Cookhouse's chests for jotun puffs and magecaps. Foraging for both and the [Mistlands feasts](#the-feasts) are done
 11. **Supplies:** the [sap](#sap) chest. The [trips](#buy) for carrots, barley, spice, bait and honey, [mine raids](#blood-clots-and-royal-jelly) for royal jelly and blood clots, only those with ranged attacks hunting gjalls, buying poison resistance mead and sap from traders, and [selling the spare finds](#sell) are done, but traders from the Swamp bring the mead only once they [come by ship](#visitors-by-ship)
 12. **Dialog** for Vikings and Dvergr who live together, and the Dvergr's lines about [harbors and envoys](#what-they-say)
 13. **Valkyries:** the [roost](#valkyries), flying to quests, [helping on hunts](#valkyries-on-hunts) and defending the harbor, which need the harbors placed. The travel sim's timing and feeding them are done, but the roost has to set `HarborValkyries.HomeKey` to the harbor's farm on each valkyrie, or she isn't fed. The quest [for a hook](#grappling-hooks) starts as soon as one has it, so getting on and flying off have to be built along with it, or its Viking leaves on foot

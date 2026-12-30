@@ -41,7 +41,7 @@ namespace VikingVillages
 			nextFeastServe = Time.time + DeliveryLookInterval;
 			CityProfessions.Profession profession = CityProfessions.Of(nview.GetZDO());
 			bool baker = (profession == CityProfessions.Profession.Baker);
-			if (!CityFood.InDiet(CityFood.PlainsFeast, false, CityFood.DietOf(village)) || (CityDeliveries.Delivers(profession).Length > 0 && !baker) || (baker && DeliveryHelper(false)))
+			if (!CityFood.OnFeasts(CityFood.DietOf(village)) || (CityDeliveries.Delivers(profession).Length > 0 && !baker) || (baker && DeliveryHelper(false)))
 			{
 				return(null);
 			}
@@ -50,10 +50,11 @@ namespace VikingVillages
 			{
 				return(null);
 			}
+			CityFeasts.Kind feast = CityFeasts.Of(village);
 			Container store = null;
-			if (CarriedLootOf(CityFeasts.Item) <= 0)
+			if (CarriedLootOf(feast.Item) <= 0)
 			{
-				store = FeastChest();
+				store = FeastChest(feast);
 				if (store == null)
 				{
 					TestLog.Count("Feasts not set out, by why", "none in the Bakery");
@@ -70,20 +71,21 @@ namespace VikingVillages
 					return(null);
 				}
 			}
-			if (!HoldOrder(CityWorkOrders.Kind.Deliver, CityFeasts.Item))
+			if (!HoldOrder(CityWorkOrders.Kind.Deliver, feast.Item))
 			{
 				return(null);
 			}
-			return(new FeastServeJob(this, spots, store, trays));
+			return(new FeastServeJob(this, feast, spots, store, trays));
 		}
 
 		/// <summary>
 		/// Finds the Bakery's chest of feasts the viking may take from
 		/// </summary>
+		/// <param name="feast">The city's feast (see CityFeasts.Of)</param>
 		/// <returns>The chest, or null when it holds none or can't be used</returns>
-		private Container FeastChest()
+		private Container FeastChest(CityFeasts.Kind feast)
 		{
-			return(Nearest(UsableChests().FindAll((Container chest) => CityChests.RoleNameOf(chest) == CityFeasts.Chest && !Avoided(chest.m_nview.GetZDO().m_uid) && CityChests.Held(chest, CityFeasts.Item) > 0)));
+			return(Nearest(UsableChests().FindAll((Container chest) => CityChests.RoleNameOf(chest) == CityFeasts.Chest && !Avoided(chest.m_nview.GetZDO().m_uid) && CityChests.Held(chest, feast.Item) > 0)));
 		}
 
 		/// <summary>
@@ -225,6 +227,7 @@ namespace VikingVillages
 		/// </summary>
 		private class FeastServeJob : Job
 		{
+			private readonly CityFeasts.Kind feast;
 			private readonly List<CityFeasts.Spot> spots;
 			private readonly ItemRun trayRun;
 			private readonly ToolRepair repair;
@@ -238,11 +241,13 @@ namespace VikingVillages
 			/// Makes the job, with the city's Deliver order for feasts already claimed
 			/// </summary>
 			/// <param name="owner">The viking's life</param>
+			/// <param name="setting">The feast the city sets out (see CityFeasts.Of)</param>
 			/// <param name="bare">The places to set feasts out at</param>
 			/// <param name="from">The chest it takes the feasts from, or null when it carries some already</param>
 			/// <param name="trays">The chest it takes a Serving Tray from, or null when it has one</param>
-			public FeastServeJob(VillageLife owner, List<CityFeasts.Spot> bare, Container from, Container trays) : base(owner)
+			public FeastServeJob(VillageLife owner, CityFeasts.Kind setting, List<CityFeasts.Spot> bare, Container from, Container trays) : base(owner)
 			{
+				feast = setting;
 				spots = bare;
 				store = from;
 				trayRun = ((trays != null) ? new ItemRun(owner, trays, (ItemDrop.ItemData item) => item.m_dropPrefab != null && item.m_dropPrefab.name == CityFeasts.TrayPrefab, CityFeasts.TrayPrefab, null, false) : null);
@@ -265,7 +270,7 @@ namespace VikingVillages
 			/// <returns>True when it is</returns>
 			public override bool TakesElsewhere(ItemDrop.ItemData item)
 			{
-				return(PrefabNames.Of(item) == CityFeasts.Item);
+				return(PrefabNames.Of(item) == feast.Item);
 			}
 
 			/// <summary>
@@ -274,7 +279,7 @@ namespace VikingVillages
 			/// <param name="orders">The orders, added to</param>
 			public override void AddOrders(List<CityWorkOrders.Order> orders)
 			{
-				orders.Add(new CityWorkOrders.Order { Kind = CityWorkOrders.Kind.Deliver, Item = CityFeasts.Item });
+				orders.Add(new CityWorkOrders.Order { Kind = CityWorkOrders.Kind.Deliver, Item = feast.Item });
 			}
 
 			/// <summary>
@@ -287,7 +292,7 @@ namespace VikingVillages
 				if (Time.time >= renewAt)
 				{
 					renewAt = Time.time + OrderRenewInterval;
-					life.HoldOrder(CityWorkOrders.Kind.Deliver, CityFeasts.Item);
+					life.HoldOrder(CityWorkOrders.Kind.Deliver, feast.Item);
 					if (trayRun != null)
 					{
 						trayRun.Renew();
@@ -355,7 +360,7 @@ namespace VikingVillages
 					return;
 				}
 				actAt = -1f;
-				life.TakeAsLoot(store, CityFeasts.Item, spots.Count - life.CarriedLootOf(CityFeasts.Item));
+				life.TakeAsLoot(store, feast.Item, spots.Count - life.CarriedLootOf(feast.Item));
 				store = null;
 			}
 
@@ -366,7 +371,7 @@ namespace VikingVillages
 			/// <returns>Its index among the places, or -1 when there's none</returns>
 			private int NextSpot()
 			{
-				if (life.CarriedLootOf(CityFeasts.Item) <= 0)
+				if (life.CarriedLootOf(feast.Item) <= 0)
 				{
 					return(-1);
 				}
@@ -443,18 +448,18 @@ namespace VikingVillages
 			private void Place(CityFeasts.Spot spot, ItemDrop.ItemData tray)
 			{
 				Feast old = FeastAt(CityFeasts.SetOut(life.village), spot.Position);
-				if (!FeastBare(old) || life.CarriedLootOf(CityFeasts.Item) <= 0 || !CityFeasts.Place(spot, old))
+				if (!FeastBare(old) || life.CarriedLootOf(feast.Item) <= 0 || !CityFeasts.Place(feast, spot, old))
 				{
 					return;
 				}
-				life.RemoveCarried(CityFeasts.Item, CarryLoot, 1);
+				life.RemoveCarried(feast.Item, CarryLoot, 1);
 				if (tray.m_shared.m_useDurability)
 				{
 					tray.m_durability = Mathf.Max(0f, tray.m_durability - tray.m_shared.m_useDurabilityDrain * Game.m_durabilityRate);
 				}
 				TestLog.Count("City", "Feasts set out");
-				FoodLedger.In(life.village, "set out", CityFood.PlainsFeast, CityFeasts.Servings);
-				CityOrderLog.Done(life.village, CityWorkOrders.Kind.Deliver, CityFeasts.Item, 1);
+				FoodLedger.In(life.village, "set out", feast.Served, CityFeasts.Servings);
+				CityOrderLog.Done(life.village, CityWorkOrders.Kind.Deliver, feast.Item, 1);
 			}
 
 			/// <summary>
@@ -488,7 +493,7 @@ namespace VikingVillages
 				{
 					life.PutToolAway(CityFeasts.TrayPrefab);
 				}
-				life.GiveBackOrder(CityWorkOrders.Kind.Deliver, CityFeasts.Item);
+				life.GiveBackOrder(CityWorkOrders.Kind.Deliver, feast.Item);
 			}
 		}
 	}

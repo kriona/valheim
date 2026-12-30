@@ -673,7 +673,7 @@ namespace VikingVillages
 			{
 				return(true);
 			}
-			return(System.Array.IndexOf(CityFood.Makes(CityProfessions.Of(nview.GetZDO())), food) >= 0);
+			return(CityFood.Makes(CityProfessions.Of(nview.GetZDO()), food, CityKind.IsHarbor(village)));
 		}
 
 		/// <summary>

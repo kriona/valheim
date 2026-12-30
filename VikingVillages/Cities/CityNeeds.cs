@@ -190,7 +190,7 @@ namespace VikingVillages
 		private static int DeerMeatHeld(CityLedger ledger)
 		{
 			int raw = ledger.Usable(CityFood.DeerMeat) + CityLedger.Get(ledger.OnTheWay, CityFood.DeerMeat);
-			return(raw + ((ledger.Diet == CityFood.Diet.Feast) ? ledger.Usable(CityFood.CookedDeerMeat) : 0));
+			return(raw + (CityFood.OnFeasts(ledger.Diet) ? ledger.Usable(CityFood.CookedDeerMeat) : 0));
 		}
 
 		/// <summary>

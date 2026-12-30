@@ -1280,11 +1280,11 @@ namespace VikingVillages
 			Container container = instance.GetComponent<Container>();
 			if (container != null)
 			{
-				CityChests.Mark(zdo, item.Stock);
+				CityKind kind = CityKind.BaseOf(city);
+				CityChests.Mark(zdo, item.Stock, kind == CityKind.Harbor);
 				if (item.Stock != null)
 				{
-					CityStock.Fill(container, item.Stock.Entries);
-					CityStock.Fill(container, CityStock.ExtrasFor(CityKind.BaseOf(city), item.Stock.Role));
+					CityStock.Fill(container, CityStock.EntriesFor(kind, item.Stock));
 				}
 			}
 			if (item.Fermenter > 0)

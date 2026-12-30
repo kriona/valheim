@@ -249,6 +249,16 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Checks whether a village is a harbor
+		/// </summary>
+		/// <param name="village">The village, or null</param>
+		/// <returns>True when it is, false for any other city or village</returns>
+		public static bool IsHarbor(Village village)
+		{
+			return(village != null && village.IsCity() && BaseOf(village.Zdo) == Harbor);
+		}
+
+		/// <summary>
 		/// Reads a city's kind, with places for the professions other mods had added when the city was picked (see With),
 		/// for who lives in it. Compare BaseOf with one of All instead
 		/// </summary>

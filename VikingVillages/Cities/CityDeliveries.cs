@@ -259,12 +259,17 @@ namespace VikingVillages
 		/// <summary>
 		/// The chest of each item the city makes but delivers to no chest, by its role's name - the poison resistance mead,
 		/// which the Vikings going on a quest take from the Brewery, the feasts, which are set out on tables, and the lox
-		/// meat pies they're made from
+		/// meat pies they're made from, or in a harbor the Misthare Supreme, cooked seeker meat and Yggdrasil porridge. A
+		/// chest has no room for the other kind of city's (see CityChests.HarborRoles)
 		/// </summary>
 		private static readonly Dictionary<string, string> Undelivered = new Dictionary<string, string>
 		{
 			{ CityFeasts.Item, CityFeasts.Chest },
 			{ CityFood.LoxPie, CityFeasts.Chest },
+			{ CityFeasts.HarborItem, CityFeasts.Chest },
+			{ CityFood.MisthareSupreme, CityFeasts.Chest },
+			{ CityFood.CookedSeekerMeat, CityFeasts.Chest },
+			{ CityFood.Porridge, CityFeasts.Chest },
 			{ CityBrewing.PoisonMead, "Brewery:3" }
 		};
 
@@ -332,7 +337,7 @@ namespace VikingVillages
 		/// <returns>True when it does</returns>
 		internal static bool GoesOut(string item, CityFood.Diet diet)
 		{
-			return(item != CityFood.CookedDeerMeat || diet == CityFood.Diet.Deer);
+			return(item != CityFood.CookedDeerMeat || !CityFood.OnFeasts(diet));
 		}
 
 		/// <summary>

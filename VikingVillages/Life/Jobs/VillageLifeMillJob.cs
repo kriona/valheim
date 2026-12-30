@@ -1040,14 +1040,15 @@ namespace VikingVillages
 			}
 			float dayLength = ((EnvMan.instance != null) ? EnvMan.instance.m_dayLengthSec : 1800f);
 			CityFood.Diet diet = CityFood.DietOf(village);
-			Recipe feast = CraftRecipe(CityFeasts.Item);
-			float feasts = CityFood.Eaten(CityFood.PlainsFeast, 1f, count.PCs, count.NPCs, dayLength, CityFood.BurnTime(CityFood.PlainsFeast), diet) / (float)CityFeasts.Servings;
+			Recipe feast = CraftRecipe(CityFeasts.Of(village).Item);
+			float feasts = FeastsADay(count.PCs, count.NPCs, diet);
+			bool harbor = CityKind.IsHarbor(village);
 			int total = Mathf.CeilToInt(feasts * AmountIn(feast, ingredient));
 			foreach (Recipe recipe in ObjectDB.instance.m_recipes)
 			{
 				ItemDrop baked = BakedFrom(recipe, oven);
 				string food = ((baked != null) ? baked.gameObject.name : null);
-				if (food == null || !CityFood.Makes(CityProfessions.Profession.Baker, food))
+				if (food == null || !CityFood.Makes(CityProfessions.Profession.Baker, food, harbor))
 				{
 					continue;
 				}
@@ -1060,6 +1061,20 @@ namespace VikingVillages
 				total += Mathf.CeilToInt(perDay / Mathf.Max(1, recipe.m_amount)) * perCraft;
 			}
 			return(total);
+		}
+
+		/// <summary>
+		/// Works out how many of its feasts the viking's city eats in a day
+		/// </summary>
+		/// <param name="pcs">How many of its vikings eat the PC vikings' diet (see CityFood.CountDiets)</param>
+		/// <param name="npcs">How many of its vikings eat the NPC vikings' diet</param>
+		/// <param name="diet">The city's diet</param>
+		/// <returns>How many, a part of one included, and 0 on a diet without them</returns>
+		private float FeastsADay(int pcs, int npcs, CityFood.Diet diet)
+		{
+			string served = CityFeasts.Of(village).Served;
+			float dayLength = ((EnvMan.instance != null) ? EnvMan.instance.m_dayLengthSec : 1800f);
+			return(CityFood.Eaten(served, 1f, pcs, npcs, dayLength, CityFood.BurnTime(served), diet) / (float)CityFeasts.Servings);
 		}
 
 		/// <summary>

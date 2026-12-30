@@ -67,14 +67,15 @@ namespace VikingVillages
 		};
 
 		/// <summary>
-		/// Lists what a profession makes for the households - the Chef's and Baker's foods (see CityFood.Makes) and the
-		/// Brewer's meads (see CityBrewing.Meads)
+		/// Lists what a profession makes for the households - the Chef's and Baker's foods in any kind of city (see
+		/// CityFood.MakesAnywhere), as a city's ledger has room only for its own, and the Brewer's meads (see
+		/// CityBrewing.Meads)
 		/// </summary>
 		/// <param name="profession">The profession</param>
 		/// <returns>The items' prefab names, none for a profession that makes none of them</returns>
 		internal static string[] Makes(CityProfessions.Profession profession)
 		{
-			return((profession == CityProfessions.Profession.Brewer) ? CityBrewing.Meads : CityFood.Makes(profession));
+			return((profession == CityProfessions.Profession.Brewer) ? CityBrewing.Meads : CityFood.MakesAnywhere(profession));
 		}
 
 		/// <summary>

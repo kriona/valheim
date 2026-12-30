@@ -482,13 +482,13 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Checks whether the vikings build a noted piece back once it's gone - a building piece (see WoodCost), but not a
-		/// pile of wood (see IsWoodPile) or a Plains feast, which those delivering a city's food set out (see CityFeasts)
+		/// pile of wood (see IsWoodPile) or a city's feast, which those delivering its food set out (see CityFeasts)
 		/// </summary>
 		/// <param name="record">The piece</param>
 		/// <returns>True when they do</returns>
 		private static bool BuiltBack(PieceRecord record)
 		{
-			return(!IsWoodPile(record.Prefab) && record.Prefab != plainsFeast && WoodCost(record.Prefab, record.Skin) >= 0);
+			return(!IsWoodPile(record.Prefab) && !CityFeasts.IsServed(record.Prefab) && WoodCost(record.Prefab, record.Skin) >= 0);
 		}
 
 		/// <summary>
@@ -506,11 +506,6 @@ namespace VikingVillages
 			GameObject prefab = ((ZNetScene.instance != null) ? ZNetScene.instance.GetPrefab(record.Prefab) : null);
 			return((prefab != null) ? prefab.name : null);
 		}
-
-		/// <summary>
-		/// The Plains feast's prefab hash (see BuiltBack)
-		/// </summary>
-		private static readonly int plainsFeast = CityFood.PlainsFeast.GetStableHashCode();
 
 		/// <summary>
 		/// Checks whether a prefab is a pile of wood - one the vikings leave gone once it's taken down or burned, rather

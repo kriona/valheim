@@ -60,7 +60,7 @@ namespace VikingVillages
 		/// <returns>The items' prefab names, only read</returns>
 		internal static string[] Items(CityFood.Diet diet)
 		{
-			return((diet == CityFood.Diet.Feast) ? FeastItems : DeerItems);
+			return(CityFood.OnFeasts(diet) ? FeastItems : DeerItems);
 		}
 
 		/// <summary>

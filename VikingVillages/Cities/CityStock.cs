@@ -511,6 +511,25 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Lists all a chest starts with in a kind of city - its own entries, with the harbor's feasts in place of the
+		/// Plains feasts in a harbor's Bakery, and what only that kind has there (see ExtrasFor)
+		/// </summary>
+		/// <param name="kind">The kind of city</param>
+		/// <param name="chest">The chest</param>
+		/// <returns>The entries</returns>
+		internal static List<Entry> EntriesFor(CityKind kind, Chest chest)
+		{
+			List<Entry> entries = new List<Entry>(chest.Entries);
+			if (kind.Id == CityKind.Harbor.Id && chest.Role == CityFeasts.Chest)
+			{
+				entries.RemoveAll((Entry entry) => entry.Item == CityFeasts.Item);
+				entries.Add(N(CityFeasts.HarborItem, CityFeasts.Harbor.Starting));
+			}
+			entries.AddRange(ExtrasFor(kind, chest.Role));
+			return(entries);
+		}
+
+		/// <summary>
 		/// Puts a chest's starting items in it as it's built - full stacks at the item's own stack size
 		/// </summary>
 		/// <param name="container">The chest, just built and owned by this client</param>

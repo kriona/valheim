@@ -38,11 +38,11 @@ namespace VikingVillages
 		/// <returns>The job, or null when it doesn't eat one now or none has a serving left for it</returns>
 		private Job FindFeastEatWork(bool wakingUp)
 		{
-			if (IsDvergr() || Time.time < nextFeastEat || body == null || village == null || !village.IsCity() || nview == null || !nview.IsValid() || !CityFood.OnPCDiet(nview.GetZDO()) || !CityFood.InDiet(CityFood.PlainsFeast, false, CityFood.DietOf(village)))
+			if (IsDvergr() || Time.time < nextFeastEat || body == null || village == null || !village.IsCity() || nview == null || !nview.IsValid() || !CityFood.OnPCDiet(nview.GetZDO()) || !CityFood.OnFeasts(CityFood.DietOf(village)))
 			{
 				return(null);
 			}
-			ItemDrop.ItemData serving = RoomSample(CityFood.PlainsFeast);
+			ItemDrop.ItemData serving = RoomSample(CityFeasts.Of(village).Served);
 			if (serving == null || !(wakingUp ? body.Food.CanEat(serving) : body.Food.CanTopUp(serving)))
 			{
 				return(null);
@@ -115,7 +115,7 @@ namespace VikingVillages
 					continue;
 				}
 				life.feastAnswered = true;
-				ItemDrop.ItemData serving = RoomSample(CityFood.PlainsFeast);
+				ItemDrop.ItemData serving = RoomSample(CityFeasts.Of(life.village).Served);
 				if (!served || serving == null || life.body == null || !life.body.Food.Eat(serving))
 				{
 					return;
