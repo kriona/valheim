@@ -86,6 +86,12 @@ What test runs show that's been looked into and isn't a bug. Triage leaves these
 - **Why it's fine:** each of a city's ~84 resin lights burns about a tenth of a piece a day ("Fuel per game day" in the village snapshot), and Torch Chores only adds whole pieces, so lights built full together all have room for their next piece on the same day, about 11 days on
 - **An issue when:** the drop comes again within a few days, is bigger than the city's resin lights, or the chests run out of resin with nothing bringing more - the Merchant buys a resin set only with 100 coins in hand, and the resin quest only goes out once the chests hold none
 
+## A village's resin going into fire arrows
+
+- **Looks like:** a village's resin falling by 8 or 16 in one day as `Fire Arrow` shows up in the totals' `Crafted`, then Vikings hunting greylings or greydwarfs for resin over the next few days. Run 55's Stormnes, in the Meadows, went from 20 to 2 on day 107
+- **Why it's fine:** archers make the best arrows they can and leave only what the village's goal and missing pieces need (JOBS.md, Craft Arrows), not the lights' fuel. A full wood torch burns for about 22 game days and Torch Chores tops it up while there's resin, so the lights outlast a short gap. The hunts are mostly for more arrows and the Vikings' own hand torches
+- **An issue when:** the village's lights go dark, or the chests stay out of resin for 10 game days or more with no hunt or quest bringing any back
+
 ## Monsters breaking a city's windmills
 
 - **Looks like:** now and then a `Piece hit:` line naming a Plains monster (goblin, deathsquito) hitting a village's windmill, followed by a `Defend:` line sending a Farm Guard or another defender after it, and the windmill repaired or rebuilt within the day
