@@ -412,15 +412,15 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Checks whether a food is a city's backup food - for a harbor, any but the raw carrots it buys for its feasts
-		/// (see HarborSupplies)
+		/// Checks whether a food is a city's backup food - for a harbor, any but what its Chef cooks with, the raw carrots
+		/// it buys (see HarborSupplies) and the royal jelly it raids mines for (see HarborMines)
 		/// </summary>
 		/// <param name="prefab">The food's prefab</param>
 		/// <param name="harbor">Whether the city is a harbor</param>
 		/// <returns>True when it is</returns>
 		internal static bool BackupFood(string prefab, bool harbor)
 		{
-			return(!(harbor && prefab == HarborSupplies.Carrot) && BackupFood(prefab));
+			return(!(harbor && (prefab == HarborSupplies.Carrot || prefab == HarborMines.RoyalJelly)) && BackupFood(prefab));
 		}
 
 		/// <summary>

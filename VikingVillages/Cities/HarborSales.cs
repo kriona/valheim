@@ -22,10 +22,10 @@ namespace VikingVillages
 		{
 			{ "Carapace", 150 },
 			{ SapExtractors.Sap, SapExtractors.Kept },
-			{ "RoyalJelly", 200 },
+			{ HarborMines.RoyalJelly, HarborMines.KeptOf(HarborMines.RoyalJelly) },
 			{ "Mandible", 20 },
 			{ "BlackCore", 15 },
-			{ "GiantBloodSack", 50 },
+			{ HarborMines.BloodClot, HarborMines.KeptOf(HarborMines.BloodClot) },
 			{ SpireHooks.Hook, 2 }
 		};
 

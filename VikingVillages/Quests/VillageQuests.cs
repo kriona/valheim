@@ -2207,7 +2207,7 @@ namespace VikingVillages
 				}
 				Choice choice = Possible(book, holdings, kind, ResourceBook.Coins, 0);
 				QuestRule rule = book.RuleOf(kind);
-				if (choice == null || (rule.NeedsLight && holdings.Count(ResourceBook.Torch) <= 0 && holdings.Count(ResourceBook.Circlet) <= 0))
+				if (choice == null || LacksLight(rule, holdings))
 				{
 					continue;
 				}
@@ -2540,6 +2540,49 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Finds a harbor's raid on an infested mine for the royal jelly or blood clots it wants (see HarborMines.Wanted),
+		/// with a torch or circlet for the dark - unless a raid on one is already out, whatever it's for, since each brings
+		/// home both
+		/// </summary>
+		/// <param name="village">The village, run by this client</param>
+		/// <param name="book">Every way to get each item</param>
+		/// <param name="holdings">What it has</param>
+		/// <param name="onlyLow">Whether it goes only while it's low on one of them</param>
+		/// <returns>The quest, or null when it wants neither or isn't a harbor</returns>
+		private static Choice MineChoice(Village village, ResourceBook book, VillageHoldings holdings, bool onlyLow)
+		{
+			CityLedger ledger = (IsHarbor(village) ? CityLedger.Of(village) : null);
+			if (ledger == null || LacksLight(book.RuleOf(QuestKind.RaidInfestedMines), holdings) || ReadAll(village).Exists((QuestRecord record) => record.Kind == QuestKind.RaidInfestedMines))
+			{
+				return(null);
+			}
+			HarborMines.Find? wanted = HarborMines.Wanted((string item) => HarborSupplies.Held(ledger, item), out bool low);
+			if (wanted == null || (onlyLow && !low))
+			{
+				return(null);
+			}
+			int held = HarborSupplies.Held(ledger, wanted.Value.Item);
+			Choice choice = Possible(book, holdings, QuestKind.RaidInfestedMines, wanted.Value.Item, wanted.Value.Kept - held);
+			if (choice != null)
+			{
+				choice.PastComing = true;
+				choice.Why = "with " + held + " held of the " + wanted.Value.Kept + " it keeps" + (low ? ", and low on it" : "");
+			}
+			return(choice);
+		}
+
+		/// <summary>
+		/// Checks whether a village has neither a torch nor a circlet for a quest that goes underground
+		/// </summary>
+		/// <param name="rule">The quest's rule</param>
+		/// <param name="holdings">What the village has</param>
+		/// <returns>True when the quest takes a light and it has none</returns>
+		private static bool LacksLight(QuestRule rule, VillageHoldings holdings)
+		{
+			return(rule.NeedsLight && holdings.Count(ResourceBook.Torch) <= 0 && holdings.Count(ResourceBook.Circlet) <= 0);
+		}
+
+		/// <summary>
 		/// Checks whether a village is a harbor
 		/// </summary>
 		/// <param name="village">The village</param>
@@ -2618,7 +2661,8 @@ namespace VikingVillages
 		/// <summary>
 		/// Checks whether a city has a quest for its Adventurers that it puts ahead of its goal (see Choose) - buying the
 		/// spice, barley or harbor's supplies it's short of, going for the coins it keeps for spice, a celebration's
-		/// fireworks, or what keeping warm takes - whether or not it can spare the vikings for it now
+		/// fireworks, what keeping warm takes, or the royal jelly or blood clots a harbor is low on - whether or not it can
+		/// spare the vikings for it now
 		/// </summary>
 		/// <param name="village">The city, run by this client</param>
 		/// <returns>True when it has</returns>
@@ -2630,7 +2674,7 @@ namespace VikingVillages
 				return(false);
 			}
 			VillageHoldings holdings = VillageLife.HoldingsOf(village);
-			if (TakesAdventurers(SpiceChoice(village, book, holdings, false)) || (CoinsRested(village) && TakesAdventurers(SpiceCoinsChoice(village, book, holdings, false))) || TakesAdventurers(BarleyChoice(village, book, holdings)) || TakesAdventurers(SuppliesChoice(village, book, holdings)) || TakesAdventurers(BaitChoice(village, book, holdings)) || TakesAdventurers(FireworksChoice(village, book, holdings)))
+			if (TakesAdventurers(SpiceChoice(village, book, holdings, false)) || (CoinsRested(village) && TakesAdventurers(SpiceCoinsChoice(village, book, holdings, false))) || TakesAdventurers(BarleyChoice(village, book, holdings)) || TakesAdventurers(SuppliesChoice(village, book, holdings)) || TakesAdventurers(BaitChoice(village, book, holdings)) || TakesAdventurers(FireworksChoice(village, book, holdings)) || TakesAdventurers(MineChoice(village, book, holdings, true)))
 			{
 				return(true);
 			}
@@ -2739,6 +2783,12 @@ namespace VikingVillages
 				{
 					return(lowWood);
 				}
+				// A harbor nearly out of royal jelly or blood clots raids a mine for them (see HarborMines)
+				Choice lowMine = Spared(village, MineChoice(village, book, holdings, true));
+				if (lowMine != null)
+				{
+					return(lowMine);
+				}
 			}
 			Choice goal = Spared(village, StepChoice(book, holdings, VillageLife.CurrentGoalStep(village)));
 			if (goal != null)
@@ -2799,6 +2849,11 @@ namespace VikingVillages
 				if (crafts != null)
 				{
 					return(crafts);
+				}
+				Choice mine = Spared(village, MineChoice(village, book, holdings, false));
+				if (mine != null)
+				{
+					return(mine);
 				}
 			}
 			Choice hoops = Spared(village, HoopsChoice(village, book, holdings));

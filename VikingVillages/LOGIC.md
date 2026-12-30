@@ -410,7 +410,7 @@ Large walled towns in the Plains, each home to 61 Vikings. [PLAINS_CITIES.md](PL
 - A city's dead are replaced quickly: a Viking who died by day between 6:30 and 7:30 the next morning, and one who died overnight between 15:30 and 16:30 the next afternoon - only by day, at most 5 a day, the rest coming on the days after. A new Viking of a married profession, or a marriage candidate, brings their spouse with them when another Viking is waiting to be replaced and the city is short of a profession on the other side of a marriage - the two arrive together, married, even past the day's 5, the spouse taking the most needed profession of that side. Each new Viking takes the most needed profession the city is short of - the Hunters first, then the Farmers, the Watch and the Merchant, then the rest, the emptiest profession first - and comes as a PC or NPC Viking to match it, so each profession keeps its number. A Viking out on a quest keeps their place. A new Viking never becomes Jarl while anyone else lives in the city
 - Until a new Farmer, Chef or Baker comes, another Viking stands in for each one the city is short of, the first free of these:
   - A PC Viking helping out at a profession for the day, one helping out as that profession first
-  - An Adventurer in the city, while no quest the city puts ahead of its goal waits for the Adventurers - buying spice, barley or a harbor's supplies, going for the spice's coins, a celebration's fireworks or keeping warm
+  - An Adventurer in the city, while no quest the city puts ahead of its goal waits for the Adventurers - buying spice, barley or a harbor's supplies, going for the spice's coins, a celebration's fireworks, keeping warm or a harbor's raid for royal jelly or blood clots it's low on
   - The Brewer
   - A Tavernkeeper
   - The Jarl, unless a Dvergr envoy comes or the city celebrates that day
@@ -1163,7 +1163,7 @@ What they can't get at home, they go out on a quest for, out of your sight - whe
 | Hunt lava blobs | Ashlands | 2, 3 from the Plains | | Sulfur and proustite powder |
 | Hunt the jotnar | Deep North | 3, up to 4 | | Nornathread and Hexen trophies, and what the Krigen drop |
 | Hunt eyeless ones | Deep North | 2, 3 from the Plains | | Long claws |
-| Raid infested mines | Mistlands | 4, up to 5 | A torch or circlet | Coins from the Dvergr's chests and treasure piles, black cores, royal jelly, and what the seekers, seeker soldiers, ticks and the broods from the eggs there drop |
+| Raid infested mines | Mistlands | 4, up to 5 | A torch or circlet | Coins from the Dvergr's chests and treasure piles, black cores, royal jelly, and what the seekers, seeker soldiers, ticks and the broods from the eggs there drop. A [harbor](MISTLANDS_CITIES.md#blood-clots-and-royal-jelly) goes for the royal jelly and the ticks' blood clots |
 | Raid charred fortresses | Ashlands | 4 | | Coins, flametal ore and bloodstone from the fortress's 4 chests, molten cores, and what the Charred there drop |
 | Raid Mörkhalla | Deep North | 3, up to 4 | A torch or circlet | Ancient coins, ancient gems and coins from its chests and the treasure lying about, and what the captive fulings, Krigen, Hexen and shapeless pulps there drop - leaving its Dvergr be |
 | Hunt bears | Black Forest | 3 | | Bear hide, paws and meat |

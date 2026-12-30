@@ -840,6 +840,9 @@ namespace VikingVillages
 			Brings("TrophyDraugrElite", QuestKind.RaidCrypts, Swamp);
 			Brings("Carapace", QuestKind.HuntSeekers, Mistlands);
 			Brings("Carapace", QuestKind.RaidInfestedMines, Mistlands);
+			// What a harbor's food and meads take (see HarborMines)
+			Brings(HarborMines.RoyalJelly, QuestKind.RaidInfestedMines, Mistlands);
+			Brings(HarborMines.BloodClot, QuestKind.RaidInfestedMines, Mistlands);
 			// The flight for one comes first, as it takes one viking a few minutes, and a raid when no valkyrie can go
 			Brings(SpireHooks.Hook, QuestKind.FetchHook, Mistlands);
 			Brings(SpireHooks.Hook, QuestKind.RaidInfestedMines, Mistlands);

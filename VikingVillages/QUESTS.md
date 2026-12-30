@@ -94,22 +94,24 @@ A [city](CITIES.md#quests) picks the first of these that it can go on, then look
 | 6 | [Keep warm](PLAINS_CITIES.md#keeping-warm), with what the Weaver's lox capes take | Fewer lox capes than Adventurers, less those away in the cold wearing one | Hunters for the pelts, or whoever the quest goes with |
 | 7 | [Hunt and forage](#hunting-and-foraging-for-a-city) | Its chests are short of meat or plants | Hunters or Foragers |
 | 8 | [Chop trees](#a-citys-wood) while wood is low | Under 550 wood | Woodcutters |
-| 9 | The next step of its goal, as for [a village](#a-villages-order) (4) | That step is a quest | Mostly Adventurers |
-| 10 | Forage for wood | No axe, and too little wood for a stone axe | Foragers |
-| 11 | Mine stone | Out of stone, as for a village (6) | Adventurers |
-| 12 | Get resin, as for a village (7) | Lights to fuel and no resin | Adventurers or Woodcutters, whichever bring home more |
-| 13 | What the Midsummer Crowns, Celebratory Caps, Horn of Celebration, Tankards and medium healing and stamina mead bases take, in that order | Its Weaver, Tavernkeepers or Brewer are short of them | Whoever the quest goes with |
-| 14 | Buy barrel hoops, or go for the coins for them, as for a village (8) | Barrels are destroyed | The Merchant and an Adventurer, or Adventurers for coins |
-| 15 | Sell treasure, all but 10 each of the rubies, amber, amber pearls and silver necklaces | The Shop's two treasure chests have no empty slot, and its three coin chests aren't full (71,928 coins) | The Merchant and an Adventurer |
-| 16 | [Sell its excess](#selling-a-citys-excess) | It has some, no wandering trader is in town, and the coin chests aren't full. Once a day at most | The Merchant and an Adventurer |
-| 17 | [Buy circlets, belts and pockets](#trips-to-haldor-for-gear) | Its coins and treasure pay for them | The Merchant and an Adventurer, or for pockets, whoever they're for |
-| 18 | [Go for coins](#going-for-coins) for gear | They don't pay for a circlet or belt, or for all the pockets its Vikings lack | Adventurers |
-| 19 | [Stockpile spice](#buying-spice) | Over 2,000 coins, and at least 20 spice short of its stockpile | The Merchant and an Adventurer |
-| 20 | [Gather tar](#tar-pits) | A Plains city with less than 400 tar | Adventurers |
-| 21 | [Collect sap](#sap) to spare | A harbor with no plants to forage for, and room for 100 more sap | Foragers, with Adventurers filling in |
-| 22 | [Chop trees](#a-citys-wood) to fill its wood chests | Room for 300 more wood | Woodcutters |
-| 23 | A [second party](#second-parties) for something a quest is already out for | What's on its way home isn't enough, and a whole party is free | Whoever the quest goes with |
-| 24 | A second quest [for coins](#going-for-coins) | Its Vikings lack pockets it can't pay for, one quest for coins is out, and enough Adventurers stay free | Adventurers |
+| 9 | [Raid infested mines](#infested-mines) for royal jelly or blood clots while low | A harbor with under 78 royal jelly or 12 blood clots | Adventurers |
+| 10 | The next step of its goal, as for [a village](#a-villages-order) (4) | That step is a quest | Mostly Adventurers |
+| 11 | Forage for wood | No axe, and too little wood for a stone axe | Foragers |
+| 12 | Mine stone | Out of stone, as for a village (6) | Adventurers |
+| 13 | Get resin, as for a village (7) | Lights to fuel and no resin | Adventurers or Woodcutters, whichever bring home more |
+| 14 | What the Midsummer Crowns, Celebratory Caps, Horn of Celebration, Tankards and medium healing and stamina mead bases take, in that order | Its Weaver, Tavernkeepers or Brewer are short of them | Whoever the quest goes with |
+| 15 | [Raid infested mines](#infested-mines) for more royal jelly or blood clots | A harbor with 148 royal jelly or 28 blood clots at most | Adventurers |
+| 16 | Buy barrel hoops, or go for the coins for them, as for a village (8) | Barrels are destroyed | The Merchant and an Adventurer, or Adventurers for coins |
+| 17 | Sell treasure, all but 10 each of the rubies, amber, amber pearls and silver necklaces | The Shop's two treasure chests have no empty slot, and its three coin chests aren't full (71,928 coins) | The Merchant and an Adventurer |
+| 18 | [Sell its excess](#selling-a-citys-excess) | It has some, no wandering trader is in town, and the coin chests aren't full. Once a day at most | The Merchant and an Adventurer |
+| 19 | [Buy circlets, belts and pockets](#trips-to-haldor-for-gear) | Its coins and treasure pay for them | The Merchant and an Adventurer, or for pockets, whoever they're for |
+| 20 | [Go for coins](#going-for-coins) for gear | They don't pay for a circlet or belt, or for all the pockets its Vikings lack | Adventurers |
+| 21 | [Stockpile spice](#buying-spice) | Over 2,000 coins, and at least 20 spice short of its stockpile | The Merchant and an Adventurer |
+| 22 | [Gather tar](#tar-pits) | A Plains city with less than 400 tar | Adventurers |
+| 23 | [Collect sap](#sap) to spare | A harbor with no plants to forage for, and room for 100 more sap | Foragers, with Adventurers filling in |
+| 24 | [Chop trees](#a-citys-wood) to fill its wood chests | Room for 300 more wood | Woodcutters |
+| 25 | A [second party](#second-parties) for something a quest is already out for | What's on its way home isn't enough, and a whole party is free | Whoever the quest goes with |
+| 26 | A second quest [for coins](#going-for-coins) | Its Vikings lack pockets it can't pay for, one quest for coins is out, and enough Adventurers stay free | Adventurers |
 
 - While a city is low on food, it buys no circlets, belts, pockets, barrel hoops or Ymir flesh from Haldor, keeping its coins for food
 - While it prepares for a Harvest Festival or a wedding or holds one, every quest but the trip for fireworks waits, unless it's hunting, foraging or chopping trees with daylight enough to be home before nightfall
@@ -133,7 +135,7 @@ A village or city buys its Vikings' circlets, belts and pockets by its coins and
 - Pockets take turns with circlets and belts. When it's their turn and the coins don't pay for them, it saves up for them
 - A village can spend every coin and piece of treasure in its chests. Everything else it buys comes earlier in its order and costs less than any gear, and it pays for food with its goods to spare too
 - A city keeps 1,250 coins back: the 480 it keeps for spice, the 500 it keeps for food, and enough on top of the food's for the fireworks of a [Harvest Festival](EVENTS.md#harvest-festival). It spends the rest, and its treasure but for the 10 each of rubies, amber, amber pearls and silver necklaces it keeps
-- A city also buys none while buying spice, barley or a harbor's supplies, going for the spice's coins, a celebration's fireworks or keeping warm waits for its Adventurers
+- A city also buys none while buying spice, barley or a harbor's supplies, going for the spice's coins, a celebration's fireworks, keeping warm or a harbor's raid for royal jelly or blood clots it's low on waits for its Adventurers
 - A city has only one trip for the same thing out at a time. The next trip is picked once the last has left with its coins, and one for the same thing waits a quarter of a day after the last comes home
 
 ### Who Goes
@@ -204,7 +206,7 @@ A [city](CITIES.md#merchant) goes by its own rules for them:
 - It keeps going until it can pay for all the pockets its Vikings lack, even while some of them are out buying theirs. It stops once its chests hold one coin chest's worth, 23,976 coins
 - It goes again a quarter of a day after the last quest for coins came home at the soonest, so gathering tar gets its turn
 - While its Vikings lack pockets it can't pay for, it has two quests for coins out at once, the second to the next place in its order. The second only goes when it leaves enough Adventurers free for any quest still waiting for them, and always one to go along with the Merchant. It never goes while the city is low on food
-- It goes on none while buying spice, barley, a harbor's supplies or fireworks or keeping warm waits for its Adventurers. While it's low on food, it goes only with fewer than the 980 coins it keeps for food and spice
+- It goes on none while buying spice, barley, a harbor's supplies or fireworks, keeping warm or a harbor's raid for royal jelly or blood clots it's low on waits for its Adventurers. While it's low on food, it goes only with fewer than the 980 coins it keeps for food and spice
 - With less than the 480 it keeps for spice, it goes for coins ahead of its other quests instead (see [Buying Spice](#buying-spice))
 
 ## The Quests
@@ -787,6 +789,16 @@ They fight every creature there (see [Fights](#fights)). On average, that brings
 - Dvergr tankards - 0.2
 - Wooden greatswords - 0.2
 - And now and then a protection or battle idol, or a seeker soldier's trophy
+
+A [harbor](MISTLANDS_CITIES.md#blood-clots-and-royal-jelly) raids mines for its royal jelly and blood clots:
+
+| Find | They go with at most | Ahead of its goal under | It keeps |
+| --- | --- | --- | --- |
+| Royal jelly | 148 | 78, 3 days | 200 |
+| Blood clots | 28 | 12, 3 days | 50 |
+
+- What's on its way home counts, and it never goes while another raid on a mine is out, even one for coins
+- No one eats the royal jelly raw, even while food is low
 
 ### Charred Fortresses
 
