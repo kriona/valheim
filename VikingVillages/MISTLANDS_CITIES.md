@@ -280,11 +280,11 @@ You'd need these. The Plains city's list is the starting point, without its farm
 - **Homes:** Barracks and Tavern with both kinds of bed, and the Jarl's house
 - **Work:** Cookhouse, Bakery, Brewery, Smithy, Shop, Storage Hall
 - **The rest:** plaza. No watchtowers, the gatehouse does that job
-- **Boats:** docks with 13 berths - 8 karve-sized, 4 longship-sized and 1 drakkar-sized:
-  - 8 karves and 2 longships, the city's own [boats](#boats)
-  - 1 longship-sized berth left empty for a trader's ship (see [Visitors by Ship](#visitors-by-ship))
-  - 1 drakkar-sized berth left empty for an envoy's ship
-  - 1 longship-sized berth left empty for a player's ship
+- **Boats:** 2 docks with 13 berths between them (decided). `City_Dock` and `Visitors_Dock` are first versions to try in `vv_tryharbor`, with bare decks:
+  - **City Dock:** the city's own [boats](#boats), 8 karves and 2 longships. It's 3 tiles wide and 11 long, with a longship across its sea end, 5 karves on one side, and 3 karves and a longship on the other
+  - **Visitors' Dock:** 3 berths left empty for [ships that visit](#visitors-by-ship). It's 3 tiles wide and 7 long, with the envoy's drakkar across its sea end, and longship-sized berths for a trader and a player on its sides
+  - **Bridges:** 2 can join each dock, both on its land end
+  - **Changing one:** keep its deck a plain rectangle, since a boat is moored at the deck's outermost edge on its sign's side. Keep it 3 tiles wide too. With one bridge in the middle of a 2 tile side, the grid counts the water beside the deck as taken, which shuts in the boats there
 - **Valkyries:** a [Valkyrie Roost](#valkyries)
 - **Bridges:** a piece that repeats to fill any gap, and one where bridges meet
 - **On land:** a gatehouse where the bridge meets the shore, since it's the one way in on foot
@@ -348,11 +348,14 @@ Decided: Vikings and Dvergr can't walk or fall off the decks and bridges into th
 
 ### Boats
 
-- **Where the Dock goes** (decided, not built): farthest from the Gate and closest to open water, with no other blueprint blocking its boats
+- **Why 2 docks:** all 13 boats end to end are 208 meters long, too much for one dock in a harbor about 160 meters across. Quest parties and visitors also keep out of each other's way, and a fire at one dock leaves the other working
+- **Where the Visitors' Dock goes** (decided, not built): farthest from the Gate and closest to open water, with no other blueprint blocking its boats
   - **Where the two differ** (suggested): on a curved shore, the spot farthest from the Gate can face land. Open water comes first there, then the distance from the Gate
-  - **Order** (suggested): place the Gate, then the Dock, then the Shop, then the rest. That way the Dock gets the best spot and the others work around its boats
-  - **Its sea side** (suggested): nothing goes past the Dock on that side, not even a bridge
-- **Where the Shop goes** (decided, not built): closest to the Dock of all the buildings, for traders who come by boat
+  - **Its sea end** (suggested): nothing goes past it, not even a bridge
+- **Where the City Dock goes** (suggested): on another side of the harbor, away from the Gate and the shore. It can be closer in, as long as its boats have a way out. Near the Barracks and Storage Hall suits quest parties
+  - **With no second spot** (suggested): the docks go next to each other on the sea side
+- **Where the Shop goes** (decided, not built): closest to the Visitors' Dock of all the buildings, for traders who come by boat
+- **Order** (suggested): place the Gate, then the Visitors' Dock, the City Dock, the Shop and the rest. That way the docks get the best spots and the others work around their boats
 - **Way out:** decided and built in `HarborLanes`. Every moored boat keeps a lane to open water, and no other building, bridge or boat can block it. The code that places the buildings should use `HarborPlot.Beside`, which turns a building when a boat would be shut in, and move the building when no turn works (`HarborLanes.For(plots).ShutIn()` says so)
   - **Still to do:** `HarborLanes.For` takes all the water on the Gate's sea side as deep, and counts 30 meters past the last building as open water. A real harbor also has to check its lanes against the seabed and shore, and that they reach the sea
 - **How many:** 8 karves and 2 longships are a good start. About 8 parties could be out at once: 2 of Hunters, 2 or 3 of Adventurers, and 1 or 2 each of Foragers and Merchants. Hunters and Foragers walk in the Mistlands, so some karves are to spare too, along with the longships
@@ -363,7 +366,7 @@ Decided: Vikings and Dvergr can't walk or fall off the decks and bridges into th
   - **Hunting and foraging in the Mistlands** (decided): always on foot, through the gate
   - **Other quests to the Mistlands** (decided): on foot when that's sooner than flying or sailing
   - **With no way by sea** (decided): a quest to another biome that can't fly goes to a place its boat can reach. With none, it isn't picked
-  - **Still to do:** the server plans the soonest road of any kind, so it has to plan one from the Dock that starts by sea
+  - **Still to do:** the server plans the soonest road of any kind, so it has to plan one from the City Dock that starts by sea
 - **Coming home** (decided): every boat goes back to its home. Built in `BoatHomes` for villages and cities. Still to do for a harbor: note each berth as its boat's home, and sail in and out between the decks along `HarborLanes`' lanes
 - **Lost boats** (decided): one lost on a quest is built back, by the Maintenance Worker in a city, and with no boat to take, the party builds one. Both are built
 
@@ -374,7 +377,7 @@ Decided, not built: Wandering Traders and Dvergr envoys come to a harbor by ship
 - **Traders come from the Black Forest to the Mistlands.** None come from a harder biome than the harbor's, or from the Meadows, whose raft is too dangerous to sail. A Plains city gets the easier biomes' traders through its portal hub, and a harbor has none
   - **Half are from the Mistlands** (decided), about one every 3 days. The other half are split evenly between the Black Forest, Swamp, Mountains and Plains
 - **No Traveling Vikings** come to a harbor
-- **Berths to keep open: 3,** on top of the city's own 10, so 13 in all:
+- **Berths to keep open: 3,** all at the Visitors' Dock:
   - 1 for a visitor, big enough for a drakkar
   - 1 for a visitor, big enough for a longship (suggested, it was drakkar-sized)
   - 1 for a player, big enough for a longship (decided). There's no room kept for a player's drakkar
@@ -398,13 +401,14 @@ Decided, not built: Wandering Traders and Dvergr envoys come to a harbor by ship
 - **The city's boats keep out of these berths** (decided), and visitors out of the city's and the player's
 - **A sign reading Visitor** (decided) marks each of the 2 in the blueprint, on a wood pole as for the city's boats. The mod keeps the water open there and moors nothing. The drakkar-sized one could read Visitor Drakkar (suggested). Until that's built, signs reading Drakkar and Longship show the sizes in `vv_tryharbor`
 - **A sign reading Player** (suggested) marks the player's berth the same way
-- **Backing in:** Vikings can already reverse a ship as players do, and back into a berth when they dock, so a visitor's bow faces open water for leaving
+- **Backing in:** Vikings can already reverse a ship as players do, and back into a berth when they dock, so a trader's bow faces open water for leaving
 - **A player's ship in a visitor's berth** (suggested): visitors take the other one, or wait at sea until one is free
-- **Put them at the Dock's outer end** (decided). A drakkar needs a lane about 24 meters wide to turn in, against 15 for a longship and 10 for a karve
+- **The drakkar lies across the dock's sea end** (decided), so it comes alongside from open water and sails off forward. In a lane between decks it would need about 24 meters to turn, against 15 for a longship and 10 for a karve
+  - **The longships start 15 meters back from that end** (suggested), since the drakkar sticks out about 9 meters past each side of the dock
 - **Which biome a trader is from** (decided): each of the 5 as likely, from the Black Forest to the Mistlands
 - **What a trader sells** (decided): its own biome's goods, never anything harder than the Mistlands', so no one can buy Ashlands items here
 - **No cart** (decided): they walk from the ship to the Shop
-- **The Jarl meets the envoy at the Dock** (decided), in place of the gate
+- **The Jarl meets the envoy at the Visitors' Dock** (decided), in place of the gate
 
 ### Keeping Players off the Drakkars
 
@@ -417,11 +421,11 @@ Decided, not built: a player can never use a visitor's drakkar to skip ahead. Th
 - **An envoy whose ship is destroyed** builds a new one in its berth before setting sail (decided), with one swing of the hammer as for any boat. Traders do the same (suggested). The new ship is kept from players the same way
 - **Its storage** can't be opened
 - **Its berth holds it,** so no one can push it out with their own ship
-- **Riding:** a player on board as it sets off is put back on the Dock. So is one who climbs on after
+- **Riding:** a player on board as it sets off is put back on the Visitors' Dock. So is one who climbs on after
 - **It never sails to the Ashlands.** It goes out of sight of the harbor and is gone, always within a few hundred meters
 - **When its crew dies,** it's left behind (decided). Players can break it, but it drops nothing, and they still can't steer it or open its storage
   - **Clearing the berth** (decided): if it's still there when the next visitor needs the berth, the city's Maintenance Worker takes it apart
-- **It's never saved with the world,** as the Sailing event's ships aren't. So turning the mod off or removing it can't leave an ordinary drakkar at the Dock. It's put back in its berth when the harbor loads with its visitors still there, or when it was left behind and nobody has broken it
+- **It's never saved with the world,** as the Sailing event's ships aren't. So turning the mod off or removing it can't leave an ordinary drakkar at the Visitors' Dock. It's put back in its berth when the harbor loads with its visitors still there, or when it was left behind and nobody has broken it
 
 ### Valkyries
 
@@ -667,7 +671,7 @@ About 16 minutes of the 19 a Chef works in a day, on one iron cooking station. T
 4. **Let a city be more than Plains:** done for its professions, counts, names, colors and blueprint folder (see `CityKind`). A harbor still uses the Plains city's layout and ground until step 7, and its diets and chests until step 10
 5. **Try two blueprints and a bridge** in the water, one of them a dock with a karve, before you make the rest. It settles the deck height, marks, berths, pillars and raised seabed, and shows whether Vikings can walk it. `vv_tryharbor` builds `Gate`, on the shore when you're near one, and `Roost` joined by `Bridge`, ready to try, with the barrier at the [deck edges](#deck-edges)
 6. **Finish the Dvergr:** shared homes, replacements and the Watch's mages, which is done
-7. **Place the harbors** in the world with their [colors](#colors), [names](#names) and rule for [being welcome](#being-welcome), and build the whole city, with the [Dock](#boats) out by open water and the Shop closest to it. Its bridges, its envoy from the Ashlands and counting it as [Mistlands throughout](#always-mistlands) are built
+7. **Place the harbors** in the world with their [colors](#colors), [names](#names) and rule for [being welcome](#being-welcome), and build the whole city, with the Visitors' Dock out by open water, the Shop closest to it and the City Dock on another side (see [Boats](#boats)). Its bridges, its envoy from the Ashlands and counting it as [Mistlands throughout](#always-mistlands) are built
 8. **Boats:** sailing out of and in to a harbor's berths between its decks, and [traders and envoys coming by ship](#visitors-by-ship), which need the harbors placed. Taking the smallest that fits, going back home and building lost boats back are done
 9. **[The Fisher](#the-fisher)** and the fishing spots they move between, which need the harbors placed
 10. **Food:** the Mistlands feast, the diets, the [mages' eitr food](#mages-eitr-food), the [mead](#mead), the stockpile and foraging for jotun puffs and magecaps
