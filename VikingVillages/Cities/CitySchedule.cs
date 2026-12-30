@@ -55,9 +55,16 @@ namespace VikingVillages
 		private static readonly Part[] Early = { new Part(0f, Activity.Sleep), new Part(5f, Activity.WakeUp), new Part(6f, Activity.Work), new Part(17f, Activity.Tavern), new Part(22f, Activity.Sleep) };
 
 		/// <summary>
-		/// The Tavernkeepers' day, working the tavern from 17:00 to 2:00
+		/// When the Tavernkeepers start work, an hour ahead of the evening's gathering so they're in their taverns as it
+		/// starts, and how long into a gathering they wait for its crowd (see TavernkeeperWaits), in hours
 		/// </summary>
-		private static readonly Part[] Tavernkeeper = { new Part(0f, Activity.Work), new Part(2f, Activity.Sleep), new Part(10f, Activity.WakeUp), new Part(11f, Activity.Free), new Part(17f, Activity.Work) };
+		internal const float TavernOpens = 16f;
+		private const float CrowdWait = 1f;
+
+		/// <summary>
+		/// The Tavernkeepers' day, working the tavern from TavernOpens to 2:00
+		/// </summary>
+		private static readonly Part[] Tavernkeeper = { new Part(0f, Activity.Work), new Part(2f, Activity.Sleep), new Part(10f, Activity.WakeUp), new Part(11f, Activity.Free), new Part(TavernOpens, Activity.Work) };
 
 		/// <summary>
 		/// The days of the four watch shifts, by Shift
@@ -207,6 +214,23 @@ namespace VikingVillages
 				return(hour < CityFestival.PlazaHour);
 			}
 			return(stage != CityCelebration.Stage.Wedding || hour >= CityWedding.EndHour);
+		}
+
+		/// <summary>
+		/// Checks whether a Tavernkeeper at work waits at its music spot for the evening's crowd, rather than crafting or
+		/// minding its tavern - from TavernOpens until CrowdWait into the gathering, which starts again once a wedding is
+		/// over
+		/// </summary>
+		/// <param name="stage">Where the city's celebrations stand that day</param>
+		/// <param name="hour">The hour of the day, 0 to 24</param>
+		/// <returns>True when it does</returns>
+		internal static bool TavernkeeperWaits(CityCelebration.Stage stage, float hour)
+		{
+			if (hour < TavernOpens)
+			{
+				return(false);
+			}
+			return(!GathersInTaverns(stage, hour - CrowdWait) && (hour < TavernOpens + CrowdWait || GathersInTaverns(stage, hour)));
 		}
 
 		/// <summary>

@@ -229,7 +229,7 @@ namespace VikingVillages.Tests
 		{
 			Assert.Equal(1.5f, CitySchedule.SincePartStart(Profession.Hunter, Shift.Morning, 18.5f), 3);
 			Assert.Equal(3f, CitySchedule.SincePartStart(Profession.Hunter, Shift.Morning, 1f), 3);
-			Assert.Equal(8f, CitySchedule.SincePartStart(Profession.Tavernkeeper, Shift.Morning, 1f), 3);
+			Assert.Equal(9f, CitySchedule.SincePartStart(Profession.Tavernkeeper, Shift.Morning, 1f), 3);
 		}
 
 		/// <summary>
@@ -1251,6 +1251,44 @@ namespace VikingVillages.Tests
 		public void GathersInTavernsThroughTheEvening(int stage, float hour, bool expected)
 		{
 			Assert.Equal(expected, CitySchedule.GathersInTaverns((CityCelebration.Stage)stage, hour));
+		}
+
+		/// <summary>
+		/// Checks that the Tavernkeepers start work an hour ahead of the gathering
+		/// </summary>
+		[Fact]
+		public void TavernkeepersStartAheadOfTheGathering()
+		{
+			Assert.Equal(Activity.Free, CitySchedule.OnTime(Profession.Tavernkeeper, Shift.Morning, 15.9f));
+			Assert.Equal(Activity.Work, CitySchedule.OnTime(Profession.Tavernkeeper, Shift.Morning, 16f));
+			Assert.False(CitySchedule.GathersInTaverns(CityCelebration.Stage.None, CitySchedule.TavernOpens + 0.9f));
+			Assert.True(CitySchedule.GathersInTaverns(CityCelebration.Stage.None, CitySchedule.TavernOpens + 1f));
+		}
+
+		/// <summary>
+		/// Checks that a Tavernkeeper waits for the evening's crowd from the start of its work until an hour into the
+		/// gathering, and again for an hour once a wedding is over
+		/// </summary>
+		/// <param name="stage">Where the city's celebrations stand</param>
+		/// <param name="hour">The hour</param>
+		/// <param name="expected">Whether it waits</param>
+		[Theory]
+		[InlineData((int)CityCelebration.Stage.None, 1f, false)]
+		[InlineData((int)CityCelebration.Stage.None, 15.9f, false)]
+		[InlineData((int)CityCelebration.Stage.None, 16f, true)]
+		[InlineData((int)CityCelebration.Stage.None, 17.9f, true)]
+		[InlineData((int)CityCelebration.Stage.None, 18.1f, false)]
+		[InlineData((int)CityCelebration.Stage.None, 22.5f, false)]
+		[InlineData((int)CityCelebration.Stage.None, 23.5f, false)]
+		[InlineData((int)CityCelebration.Stage.Harvest, 16.5f, true)]
+		[InlineData((int)CityCelebration.Stage.Harvest, 22.5f, false)]
+		[InlineData((int)CityCelebration.Stage.Wedding, 16.5f, true)]
+		[InlineData((int)CityCelebration.Stage.Wedding, 17.5f, false)]
+		[InlineData((int)CityCelebration.Stage.Wedding, 18.5f, true)]
+		[InlineData((int)CityCelebration.Stage.Wedding, 19.5f, false)]
+		public void TavernkeepersWaitForTheCrowd(int stage, float hour, bool expected)
+		{
+			Assert.Equal(expected, CitySchedule.TavernkeeperWaits((CityCelebration.Stage)stage, hour));
 		}
 
 		/// <summary>

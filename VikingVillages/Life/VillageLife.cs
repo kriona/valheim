@@ -3392,6 +3392,16 @@ namespace VikingVillages
 				{
 					work = (FindBedtimeGearWork() ?? new RestJob(this));
 				}
+				// A Tavernkeeper whose work time has come leaves its free time for its tavern, to be there ahead of the gathering
+				if (work == null && LeavesForTavern())
+				{
+					work = FindShopWork();
+				}
+				// A Tavernkeeper minding its tavern goes to play music once there's a crowd for it
+				if (work == null && job is MindShopJob keeping && keeping.Tavern)
+				{
+					work = FindMusicWork(keeping.Shop);
+				}
 				// A city viking getting up stays home until its work starts, and a shopkeeper minding its shop in its work
 				// time takes up any work that comes along - and a city viking in its free time does after dark too, since the
 				// city is lit. A Jarl delivering food in their idle time takes up their own work the same way

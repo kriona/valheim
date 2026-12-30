@@ -127,13 +127,13 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Finds a city viking's shop to mind, when its schedule has it there - a Tavernkeeper's tavern all through its
-		/// work, unless there's a Tankard or the Horn of Celebration to craft (see FindCityCraftWork), a shopkeeper's shop
-		/// in its work time, but not at night, when there's no work for it (see FindWork) - only ever in the building of
-		/// its own profession. One of a profession another mod added minds the building it works in (see
-		/// FindAddedShopWork)
+		/// work, unless there's a crowd to play music or wait for (see FindMusicWork) or a Tankard or the Horn of
+		/// Celebration to craft (see FindCityCraftWork), a shopkeeper's shop in its work time, but not at night, when
+		/// there's no work for it (see FindWork) - only ever in the building of its own profession. One of a profession
+		/// another mod added minds the building it works in (see FindAddedShopWork)
 		/// </summary>
-		/// <returns>The job - work found in a shopkeeper's work time, or minding the shop - or null when it doesn't mind
-		/// one now</returns>
+		/// <returns>The job - work found in a shopkeeper's work time, a Tavernkeeper's music or crafting, or minding the
+		/// shop - or null when it doesn't mind one now</returns>
 		private Job FindShopWork()
 		{
 			if (AddedProfessions.IsAdded(CityProfessions.Of(nview.GetZDO())))
@@ -158,6 +158,12 @@ namespace VikingVillages
 			}
 			if (tavernkeeper)
 			{
+				Job music = FindMusicWork(house);
+				start = PerfLog.Next(PerfLog.FindGroup, "shop: tavern music", start);
+				if (music != null)
+				{
+					return(music);
+				}
 				Job craft = FindCityCraftWork();
 				PerfLog.End(PerfLog.FindGroup, "city crafts", start);
 				return(craft ?? new MindShopJob(this, house, true));
@@ -347,6 +353,11 @@ namespace VikingVillages
 			/// Gets whether it's a Tavernkeeper minding its tavern, rather than a shopkeeper its shop
 			/// </summary>
 			public bool Tavern => tavern;
+
+			/// <summary>
+			/// Gets the shop or tavern it minds
+			/// </summary>
+			public VillagePaths.House Shop => shop;
 
 			private Vector3 spot;
 			private float facing = float.NaN;

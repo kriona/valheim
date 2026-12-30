@@ -688,6 +688,37 @@ namespace VikingVillages.Tests
 			Assert.Equal(new Vector2(10f, 20f) + CityLayout.Turn(new Vector2(2f, 3f), 90f), new Vector2(built.Position.x, built.Position.z));
 			Assert.Single(plan.Items.FindAll((CityPlan.Item item) => item.Kind == CityPlan.ItemKind.Piece && item.Part == plain));
 			Assert.DoesNotContain(plan.Items, (CityPlan.Item item) => item.Part == pole || item.Part == music);
+			CityPlan.Mark musician = Assert.Single(plan.MusicianSpots);
+			Assert.Equal(built.Position, musician.Position);
+			Assert.Equal(90f, musician.Yaw, 3);
+			Assert.Equal(3, musician.Building);
+		}
+
+		/// <summary>
+		/// Checks that music needing no crowd marks no spot for a musician
+		/// </summary>
+		[Fact]
+		public void OnlyMusicWithACrowdHasAMusician()
+		{
+			VillageBlueprints.Design design = new VillageBlueprints.Design { Name = "Test" };
+			design.Parts.Add(new VillageBlueprints.Part { Prefab = CityPlan.SignPrefab, Position = new Vector3(1f, 1f, 1f), Rotation = Quaternion.identity, Text = "Music: Barracks" });
+			CityPlan plan = new CityPlan();
+			plan.AddDesign(design, Vector2.zero, 0f, 0f, 0, null);
+			Assert.Single(plan.Items.FindAll((CityPlan.Item item) => item.Prefab == CityMusic.PrefabName));
+			Assert.Empty(plan.MusicianSpots);
+		}
+
+		/// <summary>
+		/// Checks that the Tavern marks one spot for its Tavernkeeper to play music at, on its ground floor
+		/// </summary>
+		[Fact]
+		public void TavernMarksItsMusicSpot()
+		{
+			VillageBlueprints.Design tavern = CityLayoutTests.Design("Tavern");
+			CityPlan plan = new CityPlan();
+			plan.AddDesign(tavern, Vector2.zero, 0f, 0f, 0, null);
+			CityPlan.Mark musician = Assert.Single(plan.MusicianSpots);
+			Assert.True(musician.Position.y < CityWallTops.MinRise);
 		}
 
 		/// <summary>

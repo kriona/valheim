@@ -1,11 +1,13 @@
+using Kriona.Vikings;
 using UnityEngine;
 
 namespace VikingVillages
 {
 	/// <summary>
-	/// When a city's music plays, by how many Vikings are in its building - a tavern's starts once at least TavernCrowd
-	/// Vikings are on its first floor and stops once fewer have been for StopDelay seconds, so one walking out the door
-	/// and back doesn't cut it off. Other kinds of music play whenever a player is near
+	/// When a city's music plays, by how many Vikings are in its building - a tavern's Tavernkeeper goes to play once at
+	/// least TavernCrowd Vikings are on its first floor and stops once fewer have been for StopDelay seconds, so one
+	/// walking out the door and back doesn't cut it off (see VillageLife.PlayMusicJob). Other kinds of music need no one
+	/// to play them, and play whenever a player is near
 	/// </summary>
 	internal static class CityMusicCrowd
 	{
@@ -45,6 +47,24 @@ namespace VikingVillages
 		internal static bool OnFirstFloor(VillagePaths.House house, Vector3 feet)
 		{
 			return(Village.InHouse(house, feet, 0f) && feet.y < house.Center.y + VillageLife.UpstairsRise && feet.y > house.Center.y - BelowGround);
+		}
+
+		/// <summary>
+		/// Counts the living Vikings on a building's first floor
+		/// </summary>
+		/// <param name="house">The building</param>
+		/// <returns>How many</returns>
+		internal static int Count(VillagePaths.House house)
+		{
+			int crowd = 0;
+			foreach (Character character in Character.GetAllCharacters())
+			{
+				if (!character.IsDead() && VikingCore.IsLivingViking(character) && OnFirstFloor(house, character.transform.position))
+				{
+					crowd++;
+				}
+			}
+			return(crowd);
 		}
 
 		/// <summary>

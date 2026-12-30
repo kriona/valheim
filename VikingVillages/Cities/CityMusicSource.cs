@@ -1,5 +1,4 @@
 using System.Collections.Generic;
-using Kriona.Vikings;
 using UnityEngine;
 
 namespace VikingVillages
@@ -7,14 +6,15 @@ namespace VikingVillages
 	/// <summary>
 	/// Runs a city's music object (see CityMusic) - plays it on Haldor's camp music's mixer group, picks one of the tracks
 	/// of the kind of music its sign named and starts reading it from the DLL, then turns the game's MusicLocation on
-	/// while the music should play (see CityMusicCrowd), fading it out when it stops. A dedicated server never plays it
+	/// while the music should play, fading it out when it stops. A tavern's plays while its Tavernkeeper does, heard from
+	/// where they stand (see VillageLife.PlayMusicJob). A dedicated server never plays it
 	/// </summary>
 	internal class CityMusicSource : MonoBehaviour
 	{
 		/// <summary>
-		/// How often it counts the Vikings in its building, in seconds
+		/// How often it looks for the viking playing it, in seconds
 		/// </summary>
-		private const float CheckEvery = 1f;
+		private const float CheckEvery = 0.5f;
 
 		/// <summary>
 		/// How long the music takes to fade out when it stops, in seconds
@@ -29,25 +29,23 @@ namespace VikingVillages
 		private MusicLocation location;
 
 		/// <summary>
-		/// The track it plays, by its name in the DLL, null until picked, and how many Vikings in its building its kind
-		/// of music needs (see CityMusicCrowd.Needed)
+		/// The track it plays, by its name in the DLL, null until picked, and whether it plays only while a viking plays it
+		/// (see CityMusicCrowd.Needed)
 		/// </summary>
 		private string track;
-		private int needed;
+		private bool played;
 
 		/// <summary>
-		/// The building it stands in, once found
+		/// The spot its sign marks, where a viking stands to play it, and the viking playing it, or null
 		/// </summary>
-		private VillagePaths.House house;
-		private bool houseFound;
+		private Vector3 spot;
+		private Character musician;
 
 		/// <summary>
-		/// Whether the music should play as last checked, when it next checks, and since when the crowd has been too
-		/// small, or -1 while it's big enough
+		/// Whether the music should play as last checked, and when it next checks
 		/// </summary>
 		private bool wanted;
 		private float nextCheck;
-		private float shortSince = -1f;
 
 		/// <summary>
 		/// While it's fading out, how far, from 1 down to 0, and the volume it fades from
@@ -65,13 +63,15 @@ namespace VikingVillages
 			view = GetComponent<ZNetView>();
 			source = GetComponent<AudioSource>();
 			location = GetComponent<MusicLocation>();
+			spot = transform.position;
 			source.outputAudioMixerGroup = CityMusic.Mixer();
 			enabled = !CityMusic.Headless();
 		}
 
 		/// <summary>
 		/// Picks a track once the object's kind of music is saved on it and waits for it to be read, then turns the
-		/// MusicLocation on while the music should play and fades it out when it shouldn't
+		/// MusicLocation on while the music should play, keeping it at the viking playing it, and fades it out when it
+		/// shouldn't
 		/// </summary>
 		private void Update()
 		{
@@ -92,6 +92,11 @@ namespace VikingVillages
 			}
 			if (wanted)
 			{
+				if (musician != null)
+				{
+					// Only this client's copy moves - the ZDO keeps the spot
+					transform.position = musician.transform.position;
+				}
 				location.enabled = true;
 				fading = false;
 				return;
@@ -135,75 +140,25 @@ namespace VikingVillages
 				return(false);
 			}
 			track = tracks[Random.Range(0, tracks.Count)];
-			needed = CityMusicCrowd.Needed(kind);
+			played = (CityMusicCrowd.Needed(kind) > 0);
 			return(true);
 		}
 
 		/// <summary>
-		/// Checks whether the music should play now, counting the Vikings in its building when its kind needs a crowd
+		/// Checks whether the music should play now, finding the viking playing it when its kind needs one
 		/// </summary>
 		/// <returns>True when it should</returns>
 		private bool Wanted()
 		{
-			if (needed == 0)
+			if (!played)
 			{
 				return(true);
 			}
-			int crowd = Crowd();
-			if (crowd >= needed)
+			if (!VillageLife.PlaysMusicAt(musician, spot))
 			{
-				shortSince = -1f;
+				musician = Character.GetAllCharacters().Find((Character character) => VillageLife.PlaysMusicAt(character, spot));
 			}
-			else if (shortSince < 0f)
-			{
-				shortSince = Time.time;
-			}
-			return(CityMusicCrowd.ShouldPlay(location.enabled, crowd, needed, ((shortSince < 0f) ? 0f : Time.time - shortSince)));
-		}
-
-		/// <summary>
-		/// Counts the living Vikings on the first floor of the building the object stands in, finding the building the
-		/// first time its city is loaded
-		/// </summary>
-		/// <returns>How many, or 0 before the building is found</returns>
-		private int Crowd()
-		{
-			if (!houseFound && !FindHouse())
-			{
-				return(0);
-			}
-			int crowd = 0;
-			foreach (Character character in Character.GetAllCharacters())
-			{
-				if (!character.IsDead() && VikingCore.IsLivingViking(character) && CityMusicCrowd.OnFirstFloor(house, character.transform.position))
-				{
-					crowd++;
-				}
-			}
-			return(crowd);
-		}
-
-		/// <summary>
-		/// Finds the building of its city the object stands in
-		/// </summary>
-		/// <returns>True once found</returns>
-		private bool FindHouse()
-		{
-			Village village = Village.Find(transform.position);
-			if (village == null)
-			{
-				return(false);
-			}
-			foreach (VillagePaths.House candidate in village.Houses)
-			{
-				if (Village.InHouse(candidate, transform.position, 0f))
-				{
-					house = candidate;
-					houseFound = true;
-					return(true);
-				}
-			}
-			return(false);
+			return(musician != null);
 		}
 	}
 }

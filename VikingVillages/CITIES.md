@@ -236,10 +236,11 @@ NPC. Stays in the city, sleeps in their tavern.
 | --- | --- |
 | 2:00-10:00 | Sleep |
 | 10:00-11:00 | Wake up |
-| 11:00-17:00 | Free |
-| 17:00-2:00 | Work - minding the tavern |
+| 11:00-16:00 | Free |
+| 16:00-2:00 | Work - minding the tavern |
 
-- Work: Mind the Tavern, craft Tankards at the Smith's, and craft the Horn of Celebration
+- Work: Mind the Tavern, play music, craft Tankards at the Smith's, and craft the Horn of Celebration
+- ✅They're at the tavern's music spot before the evening's gathering starts at 17:00, and play once there's a crowd (see [Play Music](JOBS.md#play-music) in JOBS.md). Still to come: an instrument to hold and an animation for playing it
 - They don't gather at the tavern with the others - they're minding it
 - **Craft Horn of Celebration** - when the Jarl's wardrobe has none, from its recipe's ingredients, fetching or sending for whichever are missing
 

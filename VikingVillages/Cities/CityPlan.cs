@@ -272,12 +272,25 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// A spot a design marks for music to play from, in the design - its pole's foot, how its sign is turned, and the
+		/// kind of music the sign names (see MusicSign)
+		/// </summary>
+		internal struct MusicMark
+		{
+			public Vector3 Position;
+			public Quaternion Rotation;
+			public string Kind;
+		}
+
+		/// <summary>
 		/// The spots the designs mark for vikings to stand idle at (see IdleSign), those marking a bed as the bed of the
-		/// viking who works in its building (see BedSign), and those the training dummies stand at (see DummySign)
+		/// viking who works in its building (see BedSign), those the training dummies stand at (see DummySign), and those
+		/// a viking stands at to play the music a crowd gathers for (see MusicSign and CityMusicCrowd.Needed)
 		/// </summary>
 		public List<Mark> IdleSpots = new List<Mark>();
 		public List<Mark> BedMarks = new List<Mark>();
 		public List<Mark> DummySpots = new List<Mark>();
+		public List<Mark> MusicianSpots = new List<Mark>();
 
 		public CityLayout.Plan Layout;
 		public CityWalls.Plan Walls;
@@ -907,8 +920,8 @@ namespace VikingVillages
 		/// Adds a design's pieces to the items, turning a tree's, wild plant's or training dummy's marker into it, leaving
 		/// out a piece another design already put in the same spot when they share their pieces, and setting a fire on no
 		/// floor on the ground, adds the squares of ground it marks to be painted dirt and paved, and notes the spots it
-		/// marks to stand idle at, the beds it marks and where its training dummies stand (see IdleSpots, BedMarks and
-		/// DummySpots)
+		/// marks to stand idle at, the beds it marks, where its training dummies stand and where its musician does (see
+		/// IdleSpots, BedMarks, DummySpots and MusicianSpots)
 		/// </summary>
 		/// <param name="design">The design</param>
 		/// <param name="at">Where its middle stands on the ground</param>
@@ -943,10 +956,15 @@ namespace VikingVillages
 			{
 				BedMarks.Add(new Mark { Position = Place(bed.Key, at, yaw, up), Yaw = SignYaw(bed.Value, yaw), Building = building, Wall = wall });
 			}
-			foreach (KeyValuePair<Vector3, string> music in MusicMarkers(design.Parts, markers))
+			foreach (MusicMark music in MusicMarkers(design.Parts, markers))
 			{
-				Items.Add(new Item { Kind = ItemKind.Prefab, Prefab = CityMusic.PrefabName, Position = Place(music.Key, at, yaw, up), Rotation = Quaternion.identity, Building = building, Music = music.Value });
+				Vector3 spot = Place(music.Position, at, yaw, up);
+				Items.Add(new Item { Kind = ItemKind.Prefab, Prefab = CityMusic.PrefabName, Position = spot, Rotation = Quaternion.identity, Building = building, Music = music.Kind });
 				added++;
+				if (CityMusicCrowd.Needed(music.Kind) > 0)
+				{
+					MusicianSpots.Add(new Mark { Position = spot, Yaw = SignYaw(music.Rotation, yaw), Building = building, Wall = wall });
+				}
 			}
 			foreach (KeyValuePair<VillageBlueprints.Part, string> growth in grown)
 			{
@@ -1291,10 +1309,10 @@ namespace VikingVillages
 		/// <param name="parts">The design's pieces</param>
 		/// <param name="markers">The signs and poles taken as markers, added to</param>
 		/// <returns>Each spot in the design - its pole's foot, or the design's ground under its sign when it has no pole or
-		/// one of a height not in PoleHeights - and the kind of music its sign names</returns>
-		internal static List<KeyValuePair<Vector3, string>> MusicMarkers(List<VillageBlueprints.Part> parts, HashSet<VillageBlueprints.Part> markers)
+		/// one of a height not in PoleHeights - with its sign's rotation and the kind of music it names</returns>
+		internal static List<MusicMark> MusicMarkers(List<VillageBlueprints.Part> parts, HashSet<VillageBlueprints.Part> markers)
 		{
-			List<KeyValuePair<Vector3, string>> spots = new List<KeyValuePair<Vector3, string>>();
+			List<MusicMark> spots = new List<MusicMark>();
 			foreach (VillageBlueprints.Part sign in parts)
 			{
 				string kind = (string.Equals(sign.Prefab, SignPrefab, System.StringComparison.OrdinalIgnoreCase) ? MusicKind(sign.Text) : null);
@@ -1302,7 +1320,7 @@ namespace VikingVillages
 				{
 					continue;
 				}
-				spots.Add(new KeyValuePair<Vector3, string>(TakeMarker(parts, sign, markers), kind));
+				spots.Add(new MusicMark { Position = TakeMarker(parts, sign, markers), Rotation = sign.Rotation, Kind = kind });
 			}
 			return(spots);
 		}

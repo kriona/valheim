@@ -6,7 +6,8 @@ namespace VikingVillages
 	/// <summary>
 	/// The spots a city's designs mark with signs on poles, found in the world (see CityPlan.IdleSpots and BedMarks) -
 	/// where its shopkeepers and Tavernkeepers stand minding their buildings and its lookouts keep watch, the bed of the
-	/// viking who works in each building, and where its training dummies stand (see CityPlan.DummySpots)
+	/// viking who works in each building, where its training dummies stand (see CityPlan.DummySpots), and where a
+	/// Tavernkeeper plays music (see CityPlan.MusicianSpots)
 	/// </summary>
 	internal static class CityMarks
 	{
@@ -107,14 +108,40 @@ namespace VikingVillages
 		/// <returns>The spots, none for a building that marks none or a village that isn't a city</returns>
 		internal static List<Spot> IdleIn(Village village, VillagePaths.House house)
 		{
-			List<Spot> spots = new List<Spot>();
 			CityPlan plan = PlanOf(village);
-			if (plan == null || plan.IdleSpots.Count == 0)
+			return(SpotsIn(village, house, plan, plan?.IdleSpots));
+		}
+
+		/// <summary>
+		/// Lists the spots a city's building marks for a viking to stand at and play its music (see
+		/// CityPlan.MusicianSpots)
+		/// </summary>
+		/// <param name="village">The city</param>
+		/// <param name="house">The building's house</param>
+		/// <returns>The spots, none for a building that marks none or a village that isn't a city</returns>
+		internal static List<Spot> MusicianIn(Village village, VillagePaths.House house)
+		{
+			CityPlan plan = PlanOf(village);
+			return(SpotsIn(village, house, plan, plan?.MusicianSpots));
+		}
+
+		/// <summary>
+		/// Lists those of a city's marked spots that are in one of its buildings
+		/// </summary>
+		/// <param name="village">The city</param>
+		/// <param name="house">The building's house</param>
+		/// <param name="plan">The city's plan, or null for a village that isn't a city</param>
+		/// <param name="marks">The plan's spots to look through, or null without a plan</param>
+		/// <returns>The spots in the building</returns>
+		private static List<Spot> SpotsIn(Village village, VillagePaths.House house, CityPlan plan, List<CityPlan.Mark> marks)
+		{
+			List<Spot> spots = new List<Spot>();
+			if (plan == null || marks.Count == 0)
 			{
 				return(spots);
 			}
 			int building = BuildingOf(plan, village.Zdo.GetPosition(), house);
-			foreach (CityPlan.Mark mark in plan.IdleSpots)
+			foreach (CityPlan.Mark mark in marks)
 			{
 				if (building >= 0 && mark.Building == building)
 				{
