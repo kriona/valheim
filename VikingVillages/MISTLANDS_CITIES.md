@@ -506,7 +506,9 @@ Decided, not built: valkyries go along on hunts in the Mistlands to fight, with 
 
 Decided: a Viking mage eats 2 eitr foods and 1 health food, and Mistlands and later cities make the eitr food. The eating is built. A harbor's cooking of it comes with step 10.
 
-About 2 or 3 of the harbor's Vikings are mages, 20% of the 12 in the Watch, Hunters and Adventurers, and sometimes one more to give a shift its mage. The Dvergr mages eat only to heal, so they need none.
+A harbor usually has about 6 mages: 2 or 3 Vikings and 3 or 4 Dvergr. Only the Viking mages need eitr food, since Dvergr eat only to heal.
+
+Only the Watch, Hunters and Adventurers can be mages. That's 12 Vikings, and each has a 20% chance.
 
 Decided: seeker aspic, Yggdrasil porridge and the Mistlands feast. That gives 145 max health.
 
