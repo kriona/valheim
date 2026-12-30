@@ -76,8 +76,23 @@ namespace VikingVillages.Tests
 		[InlineData(150f, 2, 4, 30f, false, false)]
 		public void FliesWhenItsSoonerAndAllCan(float far, int vikings, int valkyries, float road, bool sails, bool flies)
 		{
-			Assert.Equal(flies, QuestFlight.Flies(PlanEast(far), vikings, valkyries, road, road, sails));
-			Assert.False(QuestFlight.Flies(null, vikings, valkyries, road, road, sails));
+			Assert.Equal(flies, QuestFlight.Flies(PlanEast(far), vikings, valkyries, road, road, sails, ResourceBook.Plains));
+			Assert.False(QuestFlight.Flies(null, vikings, valkyries, road, road, sails, ResourceBook.Plains));
+		}
+
+		/// <summary>
+		/// Checks that a quest in the Mistlands, like a mine raid, never flies however long its road is, on foot or by sea,
+		/// while a trip up a rock spire always does
+		/// </summary>
+		/// <param name="sails">Whether the road sets out by sea</param>
+		[Theory]
+		[InlineData(false)]
+		[InlineData(true)]
+		public void LeavesTheMistlandsToTheRoad(bool sails)
+		{
+			Assert.True(QuestFlight.Flies(PlanEast(3000f), 4, 4, 900f, 900f, sails, ResourceBook.Swamp));
+			Assert.False(QuestFlight.Flies(PlanEast(3000f), 4, 4, 900f, 900f, sails, ResourceBook.Mistlands));
+			Assert.True(QuestFlight.OnlyFlies(QuestKind.FetchHook));
 		}
 
 		/// <summary>

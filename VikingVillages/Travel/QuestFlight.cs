@@ -158,7 +158,9 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Works out whether a quest's vikings fly - when there's a valkyrie for each of them, as they never split up, and
-		/// flying is sooner than the road, with the time each takes to set out
+		/// flying is sooner than the road, with the time each takes to set out. In the Mistlands they go on foot, or sail
+		/// where there's no way by land, leaving the valkyries to help on the hunts for food - but for the quests that only
+		/// fly, which don't ask this (see OnlyFlies)
 		/// </summary>
 		/// <param name="trip">The flight, or null when there's none</param>
 		/// <param name="vikings">How many vikings go</param>
@@ -166,10 +168,11 @@ namespace VikingVillages
 		/// <param name="roadThere">How long the road there takes, in seconds</param>
 		/// <param name="roadBack">How long the road back takes, in seconds</param>
 		/// <param name="sails">Whether the road sets out by sea from the village</param>
+		/// <param name="biome">The biome it goes to, by VikingGear's order</param>
 		/// <returns>True when they fly</returns>
-		internal static bool Flies(Trip trip, int vikings, int valkyries, float roadThere, float roadBack, bool sails)
+		internal static bool Flies(Trip trip, int vikings, int valkyries, float roadThere, float roadBack, bool sails, int biome)
 		{
-			if (trip == null || vikings <= 0 || vikings > valkyries)
+			if (trip == null || vikings <= 0 || vikings > valkyries || biome == ResourceBook.Mistlands)
 			{
 				return(false);
 			}

@@ -363,9 +363,10 @@ Decided: Vikings and Dvergr can't walk or fall off the decks and bridges into th
 - **How many:** 8 karves and 2 longships are a good start. About 8 parties could be out at once: 2 of Hunters, 2 or 3 of Adventurers, and 1 or 2 each of Foragers and Merchants. Quests in the Mistlands go on foot, so some karves are to spare too, along with the longships
 - **Karves suit nearly every trip.** The mod seats 10 Vikings on a karve and 25 on a longship, and quests take 5 at most. A karve sails at 6 meters a second and a longship at 7.5
 - **Which boat they take** is built: the smallest moored boat that holds the whole party, which leaves the longships for big ones. With none moored, they still build the biome's best. A quest is timed by the boat it sails in, so a party in a karve goes at a karve's speed
-- **Ways out** (decided, not built): quests to other biomes leave by boat or valkyrie, and quests in the Mistlands on foot through the gate
+- **Ways out** (decided, not built): quests to other biomes leave by boat or valkyrie, and most quests in the Mistlands on foot through the gate
   - **Boat or valkyrie** (decided): whichever is sooner, trips for supplies included
-  - **In the Mistlands** (decided): every quest goes on foot, and flies or sails only when there's no way by land. Flying to a mine 1 km off would save about 4 minutes of a 27 minute raid with [grappling hooks](#grappling-hooks), or 7 of 30 without, and bring home nothing more
+  - **In the Mistlands** (decided): quests like mine raids go on foot, and sail when there's no way by land. Only a trip up a [rock spire](QUESTS.md#rock-spires) for a hook flies, and it always does
+    - **Why not fly:** the valkyries are worth more helping on [hunts](#valkyries-on-hunts), as food matters most. A raid brings home the same however it gets there, and flying to a mine 1 km off would only save about 4 minutes of 27 with [grappling hooks](#grappling-hooks), or 7 of 30 without
   - **With no way by sea** (decided): a quest to another biome that can't fly goes to a place its boat can reach. With none, it isn't picked
   - **Still to do:** the server plans the soonest road of any kind, so it has to plan one from the City Dock that starts by sea
 - **Coming home** (decided): every boat goes back to its home. Built in `BoatHomes` for villages and cities. Still to do for a harbor: note each berth as its boat's home, and sail in and out between the decks along `HarborLanes`' lanes
@@ -462,7 +463,7 @@ Decided: a Valkyrie Roost with 4 valkyries, for quests, hunts and defending the 
 - **Perches need the signs.** A valkyrie takes anything built 2.5 meters above the ground for a roof, and over water the ground is the seabed. So every deck and bridge would count, and she'd land in the walkways
 - **Riders** (decided): the harbor's PC and NPC Vikings and Dvergr, one to a valkyrie. Players can't ride them
 - **All or none** (decided): a quest takes valkyries only when everyone on it can ride one. No party is ever split between flying and walking. That's parties of up to 4, and all the valkyries can be out at once
-- **Which quests they carry:** those to other biomes, when flying is sooner than sailing. Not those that bring back heavy loads like wood or ore, or those in the Mistlands with a way by land (see [Boats](#boats)). A trip up a [rock spire](QUESTS.md#rock-spires) for a hook always flies
+- **Which quests they carry:** those to other biomes, when flying is sooner than sailing. Not those that bring back heavy loads like wood or ore. In the Mistlands, only a trip up a [rock spire](QUESTS.md#rock-spires) for a hook, which always flies (see [Boats](#boats))
 - **Setting out:** each valkyrie lands, her rider walks up and gets on, and they fly off until they're out of sight. They come home the same way, and she goes back to her perch
 - **Defense:** they fight as any valkyrie at a city does, from the air, resting on a perch below 30% health. She answers calls for help from 40 meters off now, which is only half way across a harbor, so the roost's own answer from anywhere in it
 - **Dead valkyries:** another flies in after a few days, in a color the others don't have
@@ -473,8 +474,7 @@ Decided: a Valkyrie Roost with 4 valkyries, for quests, hunts and defending the 
 
 - **Speed:** 15 meters a second, her fast flying speed in the game's files. That's 3 times as fast as on foot and twice as fast as a longship. A place 1 km off is 67 seconds away rather than 200, or 300 through the Mistlands
 - **The road:** one straight line there and one back, over sea, mountains and harder biomes, with no portals. The Ashlands' boiling sea doesn't matter either
-- **Choosing:** the server times the flight and the way by sea. The party flies when that's sooner and there are enough valkyries. In the Mistlands, it does this only when there's no way by land. Quests can then reach places a road can't
-  - **Still to do:** `QuestFlight.Flies` goes only by which is sooner, in the Mistlands too
+- **Choosing:** the server times the flight and the way by sea. The party flies when that's sooner and there are enough valkyries, but never to a quest in the [Mistlands](#boats), rock spires aside
 - **Work:** foraging in other biomes has to be home by nightfall, so a shorter trip leaves more time for it
 - **On the way:** no picking plants, hunting or swimming along the road, no boat, and no cart
 - **Time to leave:** getting on and flying out of sight counts, as boarding a boat does. It's 60 seconds for now, against 90 for a boat
