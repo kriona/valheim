@@ -5,8 +5,8 @@ namespace VikingVillages
 {
 	/// <summary>
 	/// Gives a Dvergr in Haldor's model a hood, robe and cape in one of the colors of the biome he comes from - Haldor's
-	/// brown and gray plaid is one of the Ashlands' - and one from the Deep North solid hems and a brown beard (see
-	/// PCDvergrLook)
+	/// brown and gray plaid is one of the Ashlands' - with a red beard for the Ashlands, and a brown one and solid hems for
+	/// the Deep North (see PCDvergrLook)
 	/// </summary>
 	/// <remarks>
 	/// Haldor's body has one 128x128 texture, Haldor_d, with his skin, beard, boots, belt and gold beside the plaid. The
@@ -79,7 +79,7 @@ namespace VikingVillages
 			public Heightmap.Biome Biome;
 
 			/// <summary>
-			/// Whether it's Haldor's own, which keeps his texture as it is
+			/// Whether it's Haldor's own, which keeps the plaid as it is
 			/// </summary>
 			public bool Haldors;
 
@@ -116,10 +116,7 @@ namespace VikingVillages
 		public static void Apply(GameObject model, int index)
 		{
 			Robe robe = Robes[Mathf.Clamp(index, 0, Robes.Length - 1)];
-			if (!robe.Haldors)
-			{
-				DvergrSuits.Recolor(model, MaterialName, robe.Name, (Color32[] pixels) => Recolored(pixels, robe));
-			}
+			DvergrSuits.Recolor(model, MaterialName, robe.Name, (Color32[] pixels) => Recolored(pixels, robe));
 		}
 
 		/// <summary>
@@ -150,8 +147,22 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Colors Haldor's texture for a robe - the plaid dyed, and for the Deep North its frayed ends filled in and his
-		/// beard and eyebrows brown
+		/// Gets the color of the beard and eyebrows of the Dvergr who wear a robe
+		/// </summary>
+		/// <param name="robe">The robe</param>
+		/// <returns>The color, or null for Haldor's gray</returns>
+		private static Color? HairOf(Robe robe)
+		{
+			if (robe.Biome == Heightmap.Biome.AshLands)
+			{
+				return(DvergrDyes.Red);
+			}
+			return((robe.Biome == Heightmap.Biome.DeepNorth) ? DvergrDyes.Brown : (Color?)null);
+		}
+
+		/// <summary>
+		/// Colors Haldor's texture for a robe - the plaid dyed unless it's Haldor's own, its frayed ends filled in for the
+		/// Deep North, and his beard and eyebrows in its biome's color (see HairOf)
 		/// </summary>
 		/// <param name="own">The texture's pixels</param>
 		/// <param name="robe">The robe</param>
@@ -159,6 +170,7 @@ namespace VikingVillages
 		internal static Color32[] Recolored(Color32[] own, Robe robe)
 		{
 			bool deepNorth = (robe.Biome == Heightmap.Biome.DeepNorth);
+			Color? hair = HairOf(robe);
 			bool[] tips = DvergrDyes.Rows(BeardTips);
 			bool[] plaid = new bool[own.Length];
 			for (int i = 0; i < own.Length; i++)
@@ -170,12 +182,15 @@ namespace VikingVillages
 			{
 				if (plaid[i])
 				{
-					Color32 cloth = (deepNorth ? Solid(own, plaid, i) : own[i]);
-					recolored[i] = Dyed(cloth, robe, (deepNorth ? DeepNorthShare : Share));
+					if (!robe.Haldors)
+					{
+						Color32 cloth = (deepNorth ? Solid(own, plaid, i) : own[i]);
+						recolored[i] = Dyed(cloth, robe, (deepNorth ? DeepNorthShare : Share));
+					}
 				}
-				else if (deepNorth && IsHair(own[i], i))
+				else if (hair.HasValue && IsHair(own[i], i))
 				{
-					recolored[i] = DvergrDyes.BrownHair(own[i]);
+					recolored[i] = DvergrDyes.Hair(own[i], hair.Value);
 				}
 			}
 			return(recolored);

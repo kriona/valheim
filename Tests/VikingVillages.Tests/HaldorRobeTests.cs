@@ -106,6 +106,24 @@ namespace VikingVillages.Tests
 		}
 
 		[Fact]
+		public void EveryAshlandsRobeHasARedBeard()
+		{
+			int beard = At(45, 40);
+			int tip = At(75, 95);
+			int cloth = At(10, 100);
+			Color32[] own = Plain(Brown);
+			own[beard] = Gray;
+			own[tip] = Gray;
+			foreach (string name in new[] { "plaid", "red", "orange" })
+			{
+				Color32[] robe = HaldorRobe.Recolored(own, Named(name));
+				Assert.Equal(DvergrDyes.Hair(Gray, DvergrDyes.Red), robe[beard]);
+				Assert.Equal(DvergrDyes.Hair(Gray, DvergrDyes.Red), robe[tip]);
+				Assert.Equal(name == "plaid", robe[cloth].Equals(Brown));
+			}
+		}
+
+		[Fact]
 		public void OnlyTheDeepNorthHasSolidHemsAndABrownBeard()
 		{
 			int hole = At(110, 118);
@@ -118,7 +136,7 @@ namespace VikingVillages.Tests
 			Color32[] north = HaldorRobe.Recolored(own, Named("forest green"));
 			Assert.Equal(north[At(10, 100)], north[hole]);
 			Assert.Equal(north[At(10, 100)], north[hem]);
-			Assert.Equal(DvergrDyes.BrownHair(Gray), north[beard]);
+			Assert.Equal(DvergrDyes.Hair(Gray, DvergrDyes.Brown), north[beard]);
 			Color32[] green = HaldorRobe.Recolored(own, Named("green"));
 			Assert.Equal(0, green[hole].a);
 			Assert.True(DvergrDyes.Value(green[hem]) < 0.05f);

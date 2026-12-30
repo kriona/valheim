@@ -1345,7 +1345,7 @@ A PC Dvergr mage lives like any other PC Dvergr, but fights only with spells. Th
 NPC Dvergr are the Dvergr's peaceful villagers. They live and work as NPC Vikings do, keeping out of fights and seeing to the chores. They're meant for the Mistlands' cities. Until those are built, one comes to a village now and then as a [trader](EVENTS.md#dvergr-traders), and the console makes one too (see [COMMANDS.md](COMMANDS.md)). They're like [PC Dvergr](#pc-dvergr) in their health, eating, sleeping, lines and what they drop, with these differences:
 
 - A man looks like Haldor without his pipe, and a woman like Hildir
-- A man's robe is in one of the colors of the biome he comes from, each as likely (see [NPC Dvergr's Robes](PROGRESSION.md#npc-dvergrs-robes) in PROGRESSION.md). A man from the Deep North has brown hair and a brown beard too, and his clothes aren't frayed
+- A man's robe is in one of the colors of the biome he comes from, each as likely (see [NPC Dvergr's Robes](PROGRESSION.md#npc-dvergrs-robes) in PROGRESSION.md). A man from the Ashlands has a red beard. One from the Deep North has a brown beard, and his clothes aren't frayed
 - Half the women wear Hildir's red dress, and the rest one in blue, green, purple, ochre or charcoal
 - Their only weapon is an NPC Viking's knife of their biome
 - They also start with a hammer, a little food, a healing mead, and a wisp light in the Mistlands

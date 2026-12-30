@@ -51,11 +51,13 @@ namespace VikingVillages
 		};
 
 		/// <summary>
-		/// The colors of a mage's trim, a rogue's trim and the Deep North's hair
+		/// The colors of a mage's trim, a rogue's trim, the Deep North's hair and the Ashlands' hair, as red as the game's
+		/// Dvergr's from there
 		/// </summary>
 		internal static readonly Color Gold = new Color(0.7f, 0.5f, 0.24f);
 		internal static readonly Color White = new Color(0.8f, 0.83f, 0.87f);
 		internal static readonly Color Brown = new Color(0.4f, 0.235f, 0.125f);
+		internal static readonly Color Red = new Color(0.652f, 0.317f, 0.21f);
 
 		/// <summary>
 		/// How much brighter than Gold the edges of a mage's robe and hat are
@@ -217,20 +219,21 @@ namespace VikingVillages
 				DvergrTraderDress.ToHsv(body[i], out float _, out float saturation, out float _);
 				if (i % Size > 86 && i / Size > 25 && saturation < 0.22f)
 				{
-					brown[i] = BrownHair(body[i]);
+					brown[i] = Hair(body[i], Brown);
 				}
 			}
 			return(brown);
 		}
 
 		/// <summary>
-		/// Turns a pixel of gray hair the Deep North's brown, as bright as it was
+		/// Turns a pixel of gray hair another color, keeping its shading
 		/// </summary>
 		/// <param name="pixel">The pixel</param>
-		/// <returns>The pixel in brown</returns>
-		internal static Color32 BrownHair(Color32 pixel)
+		/// <param name="color">The color of the hair</param>
+		/// <returns>The pixel in that color</returns>
+		internal static Color32 Hair(Color32 pixel, Color color)
 		{
-			return(Shaded(Brown, Mathf.Clamp(Value(pixel) / 0.7f, 0f, 1.1f), pixel.a));
+			return(Shaded(color, Mathf.Clamp(Value(pixel) / 0.7f, 0f, 1.1f), pixel.a));
 		}
 
 		/// <summary>
