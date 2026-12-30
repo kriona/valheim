@@ -511,19 +511,22 @@ namespace VikingVillages
 		/// <returns>True when they do</returns>
 		internal static bool FoodScarce(Village village)
 		{
-			return(FoodScarceFor(ChestFoodOf(village), village.Eaters()));
+			return(FoodScarceFor(ChestFoodOf(village), village.Eaters(), VillageRespawn.Settled(village)));
 		}
 
 		/// <summary>
 		/// Checks whether there's so little food that a village sends vikings out for more - less than a food for each of
-		/// its vikings
+		/// its vikings, once it has settled. While it's still loading its chests may not all be there yet, so its food
+		/// doesn't count as scarce
 		/// </summary>
 		/// <param name="food">How much food the chests hold</param>
 		/// <param name="vikings">How many vikings the village has loaded</param>
+		/// <param name="settled">Whether every zone the village reaches across has settled (see
+		/// VillageRespawn.Settled)</param>
 		/// <returns>True when there is</returns>
-		internal static bool FoodScarceFor(int food, int vikings)
+		internal static bool FoodScarceFor(int food, int vikings, bool settled)
 		{
-			return(food < Mathf.Max(1, vikings));
+			return(settled && food < Mathf.Max(1, vikings));
 		}
 
 		/// <summary>

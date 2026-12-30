@@ -2079,17 +2079,20 @@ namespace VikingVillages.Tests
 
 		/// <summary>
 		/// Checks that food counts as scarce with less than a food for each viking, so the village sends vikings out for
-		/// more, and that a village with no vikings loaded counts as one
+		/// more, that a village with no vikings loaded counts as one, and that food never counts as scarce while the
+		/// village is still loading
 		/// </summary>
 		[Theory]
-		[InlineData(7, 8, true)]
-		[InlineData(8, 8, false)]
-		[InlineData(20, 8, false)]
-		[InlineData(0, 0, true)]
-		[InlineData(1, 0, false)]
-		public void FoodScarceBelowOneEach(int food, int vikings, bool expected)
+		[InlineData(7, 8, true, true)]
+		[InlineData(8, 8, true, false)]
+		[InlineData(20, 8, true, false)]
+		[InlineData(0, 0, true, true)]
+		[InlineData(1, 0, true, false)]
+		[InlineData(7, 8, false, false)]
+		[InlineData(0, 8, false, false)]
+		public void FoodScarceBelowOneEach(int food, int vikings, bool settled, bool expected)
 		{
-			Assert.Equal(expected, VillageLife.FoodScarceFor(food, vikings));
+			Assert.Equal(expected, VillageLife.FoodScarceFor(food, vikings, settled));
 		}
 
 		/// <summary>
