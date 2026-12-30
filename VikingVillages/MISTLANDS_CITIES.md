@@ -710,7 +710,6 @@ Steps 2 and 3 don't depend on each other, so either can go first.
 - **Walking on decks:** a whole city over water is far more than a dock. Paths and the [barrier at the edges](#deck-edges) need testing, most of all around boats and broken decks
 - **Waves:** a storm's waves reach 9 meters or more, far over a deck 4 meters up, so a harbor keeps the waves around it to 10% with `CalmWater`, as `vv_tryharbor` does. Try the deck height and berths in a storm
 - **Dvergr Build Pieces' pieces:** the city builder places them and the Vikings build them back, but a harbor needs that mod installed. Most cost Yggdrasil wood, and roofs also black marble, so the harbor has to buy or gather enough to keep repairs going
-- **Mirrored buildings:** half of a city's buildings are built mirrored, and `BlueprintMirror` doesn't know how to turn Dvergr Build Pieces' sloped, gate, curved and spiral pieces. Either teach it or build harbor designs as drawn
 - **Raised ground:** the game keeps the seabed within 8 meters of where the world made it, so going past that needs its limit worked around. `RaisedGround` does it for `vv_tryharbor`. A real harbor needs the ground loaded about 25 meters past its buildings too, for the raised seabed's sides
 - **Seekers:** the PC Vikings' meals, the feasts and the Dvergr's healing all use them. If hunts fall short, the feasts should get the meat first
 

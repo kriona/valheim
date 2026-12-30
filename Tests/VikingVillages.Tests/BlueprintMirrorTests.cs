@@ -88,6 +88,126 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that Dvergr Build Pieces' sloped pieces and gates turn as the game's pieces they're drawn over do, and
+		/// its roof corners as the game's
+		/// </summary>
+		/// <param name="dvergr">The Dvergr piece's name</param>
+		/// <param name="game">The game's piece</param>
+		/// <param name="turn">How far both turn, in degrees</param>
+		[Theory]
+		[InlineData("DvergrTownBeam26", "wood_beam_26", 180f)]
+		[InlineData("DvergrWoodBeam45", "wood_beam_45", 180f)]
+		[InlineData("DvergrTownWall26", "wood_wall_roof_a", 180f)]
+		[InlineData("DvergrTownWall45Inverted", "wood_wall_roof_45_upsidedown", 180f)]
+		[InlineData("DvergrWoodWall67Inverted", "wood_wall_roof_67_upsidedown", 180f)]
+		[InlineData("DvergrTownGate", "wood_gate", 180f)]
+		[InlineData("DvergrWoodHexagonalGate", "piece_hexagonal_door", 180f)]
+		[InlineData("DvergrTownShutter", "wood_window", 180f)]
+		[InlineData("DvergrTownRoofOuterCorner45", "darkwood_roof_ocorner_45", -90f)]
+		[InlineData("DvergrTownRoofInnerCorner45", "darkwood_roof_icorner_45", -90f)]
+		[InlineData("DvergrTownRoof45", "darkwood_roof_45", 0f)]
+		[InlineData("DvergrTownShipLadder", "wood_pole2", 0f)]
+		public void DvergrPieceTurnsLikeGames(string dvergr, string game, float turn)
+		{
+			Assert.Equal(turn, BlueprintMirror.TurnOf(dvergr));
+			Assert.Equal(turn, BlueprintMirror.TurnOf(game));
+			Assert.Equal(dvergr, BlueprintMirror.SwapOf(dvergr));
+			Assert.Equal(Vector3.zero, BlueprintMirror.SpotOf(dvergr));
+		}
+
+		/// <summary>
+		/// Checks that a spiral staircase and its base swap with the ones climbing the other way, and back, turning only
+		/// the other way
+		/// </summary>
+		/// <param name="left">The left one's prefab</param>
+		/// <param name="right">The right one's</param>
+		[Theory]
+		[InlineData("piece_dvergr_spiralstair", "piece_dvergr_spiralstair_right")]
+		[InlineData("DvergrWoodSpiralStairsLeft", "DvergrWoodSpiralStairsRight")]
+		[InlineData("DvergrWoodSpiralStairsBaseLeft", "DvergrWoodSpiralStairsBaseRight")]
+		[InlineData("DvergrTownSpiralStairsBaseLeft", "DvergrTownSpiralStairsBaseRight")]
+		public void SwapsSpirals(string left, string right)
+		{
+			Assert.Equal(right, BlueprintMirror.SwapOf(left));
+			Assert.Equal(left, BlueprintMirror.SwapOf(right));
+			Assert.Equal(0f, BlueprintMirror.TurnOf(left));
+			Assert.Equal(0f, BlueprintMirror.TurnOf(right));
+		}
+
+		/// <summary>
+		/// Checks that a curved floor's cut corner lands on its mirror image, and that it swaps with the floor whose
+		/// planks run the other way, so once turned a quarter they still run the way the mirror image's do
+		/// </summary>
+		/// <param name="floor">The floor's prefab, without the end that turns its planks</param>
+		[Theory]
+		[InlineData("DvergrTownFloor2x2Concave")]
+		[InlineData("DvergrWoodFloor2x2Convex")]
+		[InlineData("CurvedWoodFloor2x2Convex")]
+		public void MirrorsCurvedFloor(string floor)
+		{
+			// The pole's corner and the curve's two ends
+			AssertMirrors(floor, new Vector3[] { new Vector3(-1f, 0f, -1f), new Vector3(1f, 0.1f, -1f), new Vector3(-1f, 0.1f, 1f) });
+			Assert.Equal(floor + "Turned", BlueprintMirror.SwapOf(floor));
+			Assert.Equal(floor, BlueprintMirror.SwapOf(floor + "Turned"));
+		}
+
+		/// <summary>
+		/// Checks that a curved wall or beam bends around the mirror image of its pole, between the mirror images of its
+		/// ends, whichever side it bends to and however far around
+		/// </summary>
+		/// <param name="prefab">The piece's prefab</param>
+		/// <param name="halfWall">Half the length of each half's wall</param>
+		/// <param name="angle">How many degrees the curve covers</param>
+		/// <param name="side">Which side of the first half the pole is on</param>
+		[Theory]
+		[InlineData("DvergrTownWallCurved", 1f, 90f, 1)]
+		[InlineData("DvergrTownBeamCurved", 1f, 90f, 1)]
+		[InlineData("DvergrWoodWallHalfCurvedOutside", 1f, 90f, -1)]
+		[InlineData("DvergrTownWallQuarterCurved", 0.5f, 45f, 1)]
+		[InlineData("DvergrTownBeamCurved2", 0.5f, 45f, 1)]
+		[InlineData("CurvedWoodWallQuarterOutside", 0.5f, 45f, -1)]
+		public void MirrorsCurve(string prefab, float halfWall, float angle, int side)
+		{
+			Vector3 pole = new Vector3(-halfWall, 0f, side * 2f);
+			Vector3 start = new Vector3(-halfWall, 0.1f, 0f);
+			Vector3 end = pole + new Vector3(2f * Mathf.Sin(angle * Mathf.Deg2Rad), 0.1f, -side * 2f * Mathf.Cos(angle * Mathf.Deg2Rad));
+			AssertMirrors(prefab, new Vector3[] { pole, start, end });
+			VillageBlueprints.Part drawn = new VillageBlueprints.Part { Prefab = prefab, Position = new Vector3(3f, 1f, -2f), Rotation = CityPlan.Yaw(37f) };
+			VillageBlueprints.Part back = BlueprintMirror.MirrorPart(BlueprintMirror.MirrorPart(drawn));
+			Assert.True(Vector3.Distance(drawn.Position, back.Position) < 0.001f, prefab + " mirrored twice stands at " + back.Position);
+			Assert.True(Vector3.Distance(drawn.Rotation * Vector3.forward, back.Rotation * Vector3.forward) < 0.001f, prefab + " mirrored twice faces another way");
+		}
+
+		/// <summary>
+		/// Checks that pieces from one side of the harbor's gate, whose stairs were drawn as mirror images of each other,
+		/// mirror to the pieces drawn on its other side - with the gate turned so the two sides are across x
+		/// </summary>
+		/// <param name="prefab">The piece's prefab on one side</param>
+		/// <param name="x">Where it stands along x</param>
+		/// <param name="z">Where it stands along z</param>
+		/// <param name="yaw">How it's turned, in degrees</param>
+		/// <param name="otherPrefab">The piece's prefab on the other side</param>
+		/// <param name="otherX">Where that stands along x</param>
+		/// <param name="otherZ">Where that stands along z</param>
+		/// <param name="otherYaw">How that's turned, in degrees</param>
+		[Theory]
+		[InlineData("DvergrTownWallCurved", -5f, -7f, 90f, "DvergrTownWallCurved", -4f, 8f, 180f)]
+		[InlineData("DvergrTownWallCurved", -2f, -8f, 0f, "DvergrTownWallCurved", -1f, 7f, -90f)]
+		[InlineData("piece_dvergr_spiralstair_right", -3f, -6f, 90f, "piece_dvergr_spiralstair", -3f, 6f, 90f)]
+		[InlineData("DvergrTownSpiralStairsBaseRight", -3f, -6f, 0f, "DvergrTownSpiralStairsBaseLeft", -3f, 6f, 180f)]
+		[InlineData("DvergrTownFloor2x2ConcaveTurned", -2f, -7f, 90f, "DvergrTownFloor2x2Concave", -2f, 7f, 0f)]
+		public void MirrorsLikeDrawnGate(string prefab, float x, float z, float yaw, string otherPrefab, float otherX, float otherZ, float otherYaw)
+		{
+			Quaternion quarter = CityPlan.Yaw(90f);
+			VillageBlueprints.Part copy = BlueprintMirror.MirrorPart(new VillageBlueprints.Part { Prefab = prefab, Position = quarter * new Vector3(x, 0f, z), Rotation = quarter * CityPlan.Yaw(yaw) });
+			Vector3 expected = quarter * new Vector3(otherX, 0f, otherZ);
+			Vector3 facing = quarter * CityPlan.Yaw(otherYaw) * Vector3.forward;
+			Assert.Equal(otherPrefab, copy.Prefab);
+			Assert.True(Vector3.Distance(expected, copy.Position) < 0.001f, prefab + " stands at " + copy.Position + " mirrored, not " + expected);
+			Assert.True(Vector3.Distance(facing, copy.Rotation * Vector3.forward) < 0.001f, prefab + " faces " + copy.Rotation * Vector3.forward + " mirrored, not " + facing);
+		}
+
+		/// <summary>
 		/// Checks that a forge, turned half round to stand as its mirror image, faces away from the mirror image of the
 		/// way it faced as drawn - so a mirrored Smithy's forge, drawn facing its yard, faces the wall behind it, and the
 		/// vikings work at it from behind (see VillageLife.StationFrontBehind)
