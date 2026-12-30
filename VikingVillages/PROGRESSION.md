@@ -165,6 +165,7 @@ What a PC Viking of each biome starts with, and what an NPC Viking of the biome 
 - With Zombie Apocalypse, always silver-lined weapons
 - Adds moose and seals to their prey, hunting as a party
 - A wandering trader from the Deep North has 4 guards
+- A PC or NPC Dvergr from the Deep North has 1,500 health, and a PC Dvergr the Deep North's weapons, with shots of 250 damage at most. Only the console makes one for now (see [PC Dvergr](LOGIC.md#pc-dvergr))
 - NPC Vikings wear the Plains' clothes, since the Deep North has none of its own, with a moose hide cape against the frost in place of the linen one, carrying a Nord dagger
 
 ### NPC Vikings
@@ -925,6 +926,14 @@ Half the travelers from a biome with an animal bring one, with 0-2 stars (see [T
 | Mistlands | Saddled valkyrie, with Flight of the Valkyrie |
 | Ashlands | Saddled asksvin |
 | Deep North | Saddled moose |
+
+A PC or NPC Dvergr's health and a PC Dvergr's weapons go by the biome they're from (see [PC Dvergr](LOGIC.md#pc-dvergr)):
+
+| Dvergr's biome | Health | Weapons | Most a shot deals | Found |
+| --- | --- | --- | --- | --- |
+| Meadows to the Mistlands | 350 | The Mistlands' | 110 | As travelers, traders, guards and envoys |
+| Ashlands | 1,000 | The Ashlands' | 210 | As travelers, traders, guards and envoys |
+| Deep North | 1,500 | The Deep North's, but no fists | 250 | Only from the console |
 
 A traveler from the Mistlands or the Ashlands, to a village or by the road to a city, is a PC Dvergr 20% of the time, riding or flying in on the same animal (see [Dvergr Travelers](EVENTS.md#dvergr-travelers)):
 

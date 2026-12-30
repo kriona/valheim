@@ -20,12 +20,12 @@ namespace VikingVillages
 		private const float MageCastTime = 4f;
 
 		/// <summary>
-		/// The mage's own copies of its spells, once made, its kind, whether it's from the Ashlands, and the least time
-		/// between any two of its casts, in seconds
+		/// The mage's own copies of its spells, once made, its kind, whether it's from past the Mistlands, and the least
+		/// time between any two of its casts, in seconds
 		/// </summary>
 		private List<ItemDrop.ItemData> mageSpells;
 		private int mageKind;
-		private bool mageOfAshlands;
+		private bool magePastMistlands;
 		private float mageInterval;
 
 		/// <summary>
@@ -202,7 +202,7 @@ namespace VikingVillages
 			float farthest = shared.m_aiAttackRange;
 			if (CityDvergr.IsAttack(spell, CityDvergr.MistileItem))
 			{
-				if (!PCDvergrMage.CastsMistile(mageKind, mageOfAshlands, atCity))
+				if (!PCDvergrMage.CastsMistile(mageKind, magePastMistlands, atCity))
 				{
 					return(null);
 				}
@@ -228,9 +228,9 @@ namespace VikingVillages
 			}
 			ZDO zdo = nview.GetZDO();
 			mageKind = PCDvergrMage.Of(zdo);
-			mageOfAshlands = PCDvergr.IsAshlands(zdo);
-			mageSpells = PCDvergrMage.MakeSpells(mageKind, mageOfAshlands);
-			GameObject mage = ZNetScene.instance.GetPrefab(PCDvergrMage.GameMage(mageKind, mageOfAshlands));
+			magePastMistlands = PCDvergr.PastMistlands(zdo);
+			mageSpells = PCDvergrMage.MakeSpells(mageKind, magePastMistlands);
+			GameObject mage = ZNetScene.instance.GetPrefab(PCDvergrMage.GameMage(mageKind, magePastMistlands));
 			MonsterAI mind = ((mage != null) ? mage.GetComponent<MonsterAI>() : null);
 			mageInterval = ((mind != null) ? mind.m_minAttackInterval : 0f);
 		}

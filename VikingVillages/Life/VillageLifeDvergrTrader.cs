@@ -26,7 +26,7 @@ namespace VikingVillages
 		/// <returns>The lines it can say</returns>
 		private string[] PartyLines(string[] lines)
 		{
-			return(DvergrMerchantSpeech.Keep(AshlandsDvergrSpeech.For(lines, IsAshlandsDvergr()), CamePortal()));
+			return(DvergrMerchantSpeech.Keep(AshlandsDvergrSpeech.For(lines, DvergrHome()), CamePortal()));
 		}
 
 		/// <summary>
@@ -36,7 +36,7 @@ namespace VikingVillages
 		/// <returns>The talks it can have</returns>
 		private string[][] PartyTalks(string[][] talks)
 		{
-			return(DvergrMerchantSpeech.Keep(AshlandsDvergrSpeech.For(talks, IsAshlandsDvergr()), CamePortal()));
+			return(DvergrMerchantSpeech.Keep(AshlandsDvergrSpeech.For(talks, DvergrHome()), CamePortal()));
 		}
 
 		/// <summary>
@@ -59,7 +59,7 @@ namespace VikingVillages
 			{
 				return(MerchantSpeech.Pick(PartyLines(city), values));
 			}
-			List<string> answers = new List<string>(trader ? DvergrMerchantSpeech.MerchantAnswersFor(nview.GetZDO().GetInt(PCDvergr.Key, 0), CamePortal(), IsAshlandsDvergr()) : PartyLines(DvergrMerchantSpeech.GuardAnswers));
+			List<string> answers = new List<string>(trader ? DvergrMerchantSpeech.MerchantAnswersFor(nview.GetZDO().GetInt(PCDvergr.Key, 0), CamePortal(), PCDvergr.PastMistlands(DvergrHome())) : PartyLines(DvergrMerchantSpeech.GuardAnswers));
 			if (!IsNight())
 			{
 				answers.AddRange(PartyLines(trader ? DvergrMerchantSpeech.MerchantIdleTalk : DvergrMerchantSpeech.GuardIdleTalk));

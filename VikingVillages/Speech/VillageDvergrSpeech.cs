@@ -35,7 +35,8 @@ namespace VikingVillages
 	/// <summary>
 	/// What PC and NPC Dvergr say (see PCDvergr) - a small set of lines and talks, none of them the vikings', with one
 	/// half for the Dvergr of the Mistlands, who grumble and know their stone, and one for those of the Ashlands, who
-	/// brag, bet and explore. They say nothing else: VikingSpeech drops any line a Dvergr is given that doesn't come from
+	/// brag, bet and explore. Those of the Deep North have the Ashlands' until they're given lines (see North). They say
+	/// nothing else: VikingSpeech drops any line a Dvergr is given that doesn't come from
 	/// here (see Muted), so they keep quiet wherever they have no words
 	/// </summary>
 	/// <remarks>
@@ -47,21 +48,53 @@ namespace VikingVillages
 	internal static class VillageDvergrSpeech
 	{
 		/// <summary>
-		/// What the Dvergr of each land say at a moment, for string.Format
+		/// What the Dvergr of each land say at a moment, for string.Format - North is null when the Deep North's say what the
+		/// Ashlands' do
 		/// </summary>
 		internal class Lines
 		{
 			public string[] Mist;
 			public string[] Ash;
+			public string[] North;
+
+			/// <summary>
+			/// Gets the lines of one land's Dvergr
+			/// </summary>
+			/// <param name="home">The index of the biome they're from (see PCDvergr.Home)</param>
+			/// <returns>The lines</returns>
+			public string[] Of(int home)
+			{
+				if (North != null && PCDvergr.OfDeepNorth(home))
+				{
+					return(North);
+				}
+				return(PCDvergr.PastMistlands(home) ? Ash : Mist);
+			}
 		}
 
 		/// <summary>
-		/// The talks of the Dvergr of each land, a line a turn, with "{name}" for the one spoken to
+		/// The talks of the Dvergr of each land, a line a turn, with "{name}" for the one spoken to - North is null when the
+		/// Deep North's have the Ashlands'
 		/// </summary>
 		internal class Talks
 		{
 			public string[][] Mist;
 			public string[][] Ash;
+			public string[][] North;
+
+			/// <summary>
+			/// Gets the talks of one land's Dvergr
+			/// </summary>
+			/// <param name="home">The index of the biome they're from (see PCDvergr.Home)</param>
+			/// <returns>The talks</returns>
+			public string[][] Of(int home)
+			{
+				if (North != null && PCDvergr.OfDeepNorth(home))
+				{
+					return(North);
+				}
+				return(PCDvergr.PastMistlands(home) ? Ash : Mist);
+			}
 		}
 
 		/// <summary>
@@ -507,40 +540,41 @@ namespace VikingVillages
 			{
 				return(null);
 			}
-			List<string[]> talks = new List<string[]>(TalksFor(leads, (leads && OfAshlands(leader)), answers, (answers && OfAshlands(partner))));
+			List<string[]> talks = new List<string[]>(TalksFor(leads, HomeOf(leader), answers, HomeOf(partner)));
 			// A Dvergr's talk is said without the village's name (see VillageLife.TalkSession.SpeakTurn)
 			talks.AddRange(AddedLines.All.Talks(AddedLines.KindOf(leader), AddedLines.KindOf(partner), false));
 			return(LineMemory.ChooseFor(leader, talks, VikingSpeech.FirstLine) ?? new string[0]);
 		}
 
 		/// <summary>
-		/// Gets the talks two could have, at least one of them a Dvergr
+		/// Gets the talks two could have, at least one of them a Dvergr. The Ashlands' and the Deep North's Dvergr talk as
+		/// though from one land, since the talks across lands are between the Mistlands' and those past them
 		/// </summary>
 		/// <param name="leads">Whether the one who starts it is a Dvergr</param>
-		/// <param name="leaderAsh">Whether that Dvergr is of the Ashlands</param>
+		/// <param name="leaderHome">The index of the biome that Dvergr is from (see PCDvergr.Home)</param>
 		/// <param name="answers">Whether the one it talks to is a Dvergr</param>
-		/// <param name="partnerAsh">Whether that Dvergr is of the Ashlands</param>
+		/// <param name="partnerHome">The index of the biome that Dvergr is from</param>
 		/// <returns>The talks</returns>
-		internal static string[][] TalksFor(bool leads, bool leaderAsh, bool answers, bool partnerAsh)
+		internal static string[][] TalksFor(bool leads, int leaderHome, bool answers, int partnerHome)
 		{
 			if (!leads)
 			{
-				return(partnerAsh ? FromViking.Ash : FromViking.Mist);
+				return(FromViking.Of(partnerHome));
 			}
-			Talks talks = (!answers ? WithViking : ((leaderAsh == partnerAsh) ? Among : Across));
-			return(leaderAsh ? talks.Ash : talks.Mist);
+			bool alike = (PCDvergr.PastMistlands(leaderHome) == PCDvergr.PastMistlands(partnerHome));
+			Talks talks = (!answers ? WithViking : (alike ? Among : Across));
+			return(talks.Of(leaderHome));
 		}
 
 		/// <summary>
 		/// Gets the lines a Dvergr picks from at a moment
 		/// </summary>
 		/// <param name="moment">The moment</param>
-		/// <param name="ashlands">Whether it's of the Ashlands</param>
+		/// <param name="home">The index of the biome it's from (see PCDvergr.Home)</param>
 		/// <returns>The lines</returns>
-		internal static string[] For(DvergrMoment moment, bool ashlands)
+		internal static string[] For(DvergrMoment moment, int home)
 		{
-			Lines lines = Moments[moment];
-			return(ashlands ? lines.Ash : lines.Mist);
+			return(Moments[moment].Of(home));
 		}
 
 		/// <summary>
@@ -552,7 +586,7 @@ namespace VikingVillages
 		/// <returns>The line</returns>
 		private static string Line(Character viking, DvergrMoment moment, params object[] values)
 		{
-			string[] lines = For(moment, OfAshlands(viking));
+			string[] lines = For(moment, HomeOf(viking));
 			VikingMoment? added = AddedMoment(moment, EnvMan.IsNight());
 			if (added != null)
 			{
@@ -617,14 +651,13 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Checks whether a Dvergr is of the Ashlands - any other is of the Mistlands
+		/// Gets the biome a Dvergr is from (see PCDvergr.Home)
 		/// </summary>
-		/// <param name="viking">The Dvergr</param>
-		/// <returns>True when it is</returns>
-		private static bool OfAshlands(Character viking)
+		/// <param name="viking">The Dvergr, or a viking, whose answer is the Mistlands</param>
+		/// <returns>The biome's index</returns>
+		private static int HomeOf(Character viking)
 		{
-			VikingCore core = viking.GetComponent<VikingCore>();
-			return(core != null && core.OfAshlands());
+			return(PCDvergr.Home((viking.m_nview != null) ? viking.m_nview.GetZDO() : null));
 		}
 
 		/// <summary>

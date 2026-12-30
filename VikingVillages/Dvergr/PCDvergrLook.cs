@@ -25,9 +25,8 @@ namespace VikingVillages
 		private const string DvergrPrefab = "Dverger";
 
 		/// <summary>
-		/// The child of a piece of a Dvergr's gear that it wears, and the name the model's given on the viking
+		/// The name the model's given on the viking
 		/// </summary>
-		private const string SkinChild = "attach_skin";
 		private const string ModelName = "PCDvergrModel";
 
 		/// <summary>
@@ -61,7 +60,8 @@ namespace VikingVillages
 		private static readonly HashSet<VisEquipment> Dressed = new HashSet<VisEquipment>();
 
 		/// <summary>
-		/// The body materials of starred Dvergr, by the model's prefab and their level, shared by every one alike
+		/// The body materials of starred Dvergr, by the model's prefab, their level and whether their hair is brown, shared by
+		/// every one alike
 		/// </summary>
 		private static readonly Dictionary<string, Material> StarSkins = new Dictionary<string, Material>();
 
@@ -125,9 +125,7 @@ namespace VikingVillages
 				return;
 			}
 			PCDvergrLook look = instance.AddComponent<PCDvergrLook>();
-			ZDO zdo = view.GetZDO();
-			int mark = zdo.GetInt(PCDvergr.Key, 0);
-			if (!look.Dress(mark, zdo.GetInt(PCDvergr.ColorKey, 0), zdo.GetInt(ZDOVars.s_level, 1), PCDvergrModel.Wears(mark, PCDvergrMage.Of(zdo), PCDvergr.IsAshlands(zdo))))
+			if (!look.Dress(view.GetZDO()))
 			{
 				Plugin.Log.LogWarning("A PC or NPC Dvergr at " + Coords.Of(instance.transform.position) + " couldn't be given a Dvergr's model - it shows as a viking");
 				Destroy(look);
@@ -148,13 +146,14 @@ namespace VikingVillages
 		/// <summary>
 		/// Puts the model on over the viking's body, hiding the body
 		/// </summary>
-		/// <param name="mark">Which model it is (see PCDvergr.Key)</param>
-		/// <param name="color">The color of its robe or dress (see PCDvergr.ColorKey)</param>
-		/// <param name="level">Its level, 1 with no stars</param>
-		/// <param name="pieces">The pieces of a Dvergr's gear it wears (see PCDvergrModel.Wears)</param>
+		/// <param name="zdo">Its ZDO, which says what it looks like (see PCDvergr)</param>
 		/// <returns>False when something it needs can't be found</returns>
-		private bool Dress(int mark, int color, int level, string[] pieces)
+		private bool Dress(ZDO zdo)
 		{
+			int mark = zdo.GetInt(PCDvergr.Key, 0);
+			int color = zdo.GetInt(PCDvergr.ColorKey, 0);
+			int mage = PCDvergrMage.Of(zdo);
+			int home = PCDvergr.Home(zdo);
 			kind = PCDvergrModel.For(mark);
 			gear = GetComponent<VisEquipment>();
 			character = GetComponent<Character>();
@@ -174,11 +173,23 @@ namespace VikingVillages
 				return(false);
 			}
 			SkinnedMeshRenderer body = model.transform.Find(kind.Body).GetComponent<SkinnedMeshRenderer>();
-			foreach (string piece in pieces)
+			string[] pieces = PCDvergrModel.Wears(mark, mage, home);
+			bool dyed = (pieces.Length > 0 && PCDvergr.OfDeepNorth(home));
+			for (int i = 0; i < pieces.Length; i++)
 			{
-				Wear(body, piece);
+				GameObject worn = Wear(body, pieces[i]);
+				if (i == 0 && dyed && worn != null)
+				{
+					DvergrSuits.DyeDeepNorth(worn, mage, color);
+					PutBrim(body, worn, mage);
+				}
 			}
-			ShowStars(body, level);
+			if (dyed)
+			{
+				DvergrSuits.BrownHair(model);
+			}
+			// Copies the body's skin, so it comes after the eyebrows on it are brown
+			ShowStars(body, zdo.GetInt(ZDOVars.s_level, 1), dyed);
 			if (mark == PCDvergr.Haldor)
 			{
 				HaldorRobe.Apply(model, color);
@@ -213,13 +224,14 @@ namespace VikingVillages
 		/// </summary>
 		/// <param name="body">The model's body</param>
 		/// <param name="level">Its level, 1 with no stars</param>
-		private void ShowStars(SkinnedMeshRenderer body, int level)
+		/// <param name="brown">Whether its hair is the Deep North's brown</param>
+		private void ShowStars(SkinnedMeshRenderer body, int level, bool brown)
 		{
 			if (level <= 1)
 			{
 				return;
 			}
-			string key = kind.Prefab + level;
+			string key = kind.Prefab + level + (brown ? " brown" : "");
 			if (!StarSkins.TryGetValue(key, out Material skin) || skin == null)
 			{
 				GameObject prefab = ZNetScene.instance.GetPrefab(kind.Prefab);
@@ -553,14 +565,15 @@ namespace VikingVillages
 		/// </summary>
 		/// <param name="body">The model's body</param>
 		/// <param name="prefab">The piece's prefab name</param>
-		private static void Wear(SkinnedMeshRenderer body, string prefab)
+		/// <returns>The piece on the model, or null when it can't be found</returns>
+		private static GameObject Wear(SkinnedMeshRenderer body, string prefab)
 		{
 			GameObject item = ((ObjectDB.instance != null) ? ObjectDB.instance.GetItemPrefab(prefab) : null);
-			Transform skin = ((item != null) ? item.transform.Find(SkinChild) : null);
+			Transform skin = ((item != null) ? item.transform.Find(DvergrSuits.SkinChild) : null);
 			if (skin == null)
 			{
 				Plugin.Log.LogWarning("Couldn't find " + prefab + " for a PC Dvergr, who goes without it");
-				return;
+				return(null);
 			}
 			GameObject worn = Instantiate(skin.gameObject, body.transform.position, body.transform.parent.rotation, body.transform.parent);
 			worn.SetActive(true);
@@ -570,6 +583,35 @@ namespace VikingVillages
 				renderer.bones = body.bones;
 			}
 			VisEquipment.CleanupInstance(worn);
+			return(worn);
+		}
+
+		/// <summary>
+		/// Puts the gold band on the brim of a Deep North mage's hat (see DvergrHatBrim)
+		/// </summary>
+		/// <param name="body">The model's body</param>
+		/// <param name="suit">The mage's suit, on the model</param>
+		/// <param name="mage">The kind of mage, None for a rogue, whose hood has no brim</param>
+		private void PutBrim(SkinnedMeshRenderer body, GameObject suit, int mage)
+		{
+			if (mage == PCDvergrMage.None)
+			{
+				return;
+			}
+			string[] names = DvergrHatBrim.BoneNames;
+			Transform[] bones = new Transform[names.Length];
+			Matrix4x4[] binds = new Matrix4x4[names.Length];
+			for (int i = 0; i < names.Length; i++)
+			{
+				bones[i] = System.Array.Find(body.bones, (Transform bone) => bone != null && bone.name == names[i]);
+				if (bones[i] == null || !dvergrRest.TryGetValue(names[i], out RestBone rest))
+				{
+					Plugin.Log.LogWarning("Couldn't find the bone " + names[i] + " for a Dvergr mage's hat, which has no gold brim");
+					return;
+				}
+				binds[i] = Matrix4x4.TRS(rest.Position, rest.Rotation, Vector3.one * rest.Scale).inverse;
+			}
+			DvergrHatBrim.Put(suit, mage, bones, binds);
 		}
 
 		/// <summary>

@@ -2303,7 +2303,7 @@ The lines above were written for a village, where every Viking cooks at the fire
 
 ## PC and NPC Dvergr
 
-The Dvergr who live among the Vikings (see [PC Dvergr](LOGIC.md#pc-dvergr) in LOGIC.md) say only these lines, none of them the Vikings', and those of the Mistlands and the Ashlands share none. The Mistlands' Dvergr grumble and know their stone, and the Ashlands' brag, bet and explore. They leave the rest of the talking to the Vikings: they pass on no news, tell no stories, and say nothing about quests, trips, weather or the envoys. {player} is your name, {name} their own, and {enemy} the enemy's name.
+The Dvergr who live among the Vikings (see [PC Dvergr](LOGIC.md#pc-dvergr) in LOGIC.md) say only these lines, none of them the Vikings', and those of the Mistlands and the Ashlands share none. The Mistlands' Dvergr grumble and know their stone, and the Ashlands' brag, bet and explore. The Deep North's say the Ashlands' lines, here and as a guest, until they have their own. They leave the rest of the talking to the Vikings: they pass on no news, tell no stories, and say nothing about quests, trips, weather or the envoys. {player} is your name, {name} their own, and {enemy} the enemy's name.
 
 | When | Seen within | Mistlands | Ashlands | Who |
 |---|---|---|---|---|

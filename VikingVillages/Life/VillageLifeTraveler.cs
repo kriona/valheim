@@ -441,7 +441,7 @@ namespace VikingVillages
 			}
 			chest.m_closeEffects.Create(chest.transform.position, chest.transform.rotation);
 			Plugin.Log.LogInfo(LogName() + " traded food at " + VillageNames.Get(village) + ", taking " + string.Join(", ", took) + " and leaving " + given);
-			SayAsTraveler(TravelerSpeech.Pick((IsDvergr() ? AshlandsDvergrSpeech.For(DvergrTravelerSpeech.TradeLines, IsAshlandsDvergr()) : TravelerSpeech.TradeLines), TravelerValues("")));
+			SayAsTraveler(TravelerSpeech.Pick((IsDvergr() ? AshlandsDvergrSpeech.For(DvergrTravelerSpeech.TradeLines, DvergrHome()) : TravelerSpeech.TradeLines), TravelerValues("")));
 		}
 
 		/// <summary>
@@ -509,7 +509,7 @@ namespace VikingVillages
 		private TravelerSpeech.LineSet TravelerLines()
 		{
 			bool city = (village != null && village.IsCity());
-			return(IsDvergr() ? DvergrTravelerSpeech.Lines(city, IsAshlandsDvergr()) : TravelerSpeech.Lines(city, Traveler.ByPortal(nview.GetZDO())));
+			return(IsDvergr() ? DvergrTravelerSpeech.Lines(city, PCDvergr.PastMistlands(DvergrHome())) : TravelerSpeech.Lines(city, Traveler.ByPortal(nview.GetZDO())));
 		}
 
 		/// <summary>

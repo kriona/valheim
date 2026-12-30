@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Text.RegularExpressions;
+using Kriona.Vikings;
 using Xunit;
 
 namespace VikingVillages.Tests
@@ -77,6 +78,25 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that one of the Deep North's Dvergr picks from its own lists where there are any, and otherwise from the
+		/// Ashlands', whose lists don't take the place of the same ones twice
+		/// </summary>
+		[Fact]
+		public void TheDeepNorthFallsBackToTheAshlands()
+		{
+			int deepNorth = VikingGear.IndexOf(Heightmap.Biome.DeepNorth);
+			foreach (KeyValuePair<string[], string[]> pair in AshlandsDvergrSpeech.Lines)
+			{
+				Assert.Same((DeepNorthDvergrSpeech.Lines.TryGetValue(pair.Key, out string[] own) ? own : pair.Value), AshlandsDvergrSpeech.For(pair.Key, deepNorth));
+			}
+			foreach (KeyValuePair<string[][], string[][]> pair in AshlandsDvergrSpeech.Talks)
+			{
+				Assert.Same((DeepNorthDvergrSpeech.Talks.TryGetValue(pair.Key, out string[][] own) ? own : pair.Value), AshlandsDvergrSpeech.For(pair.Key, deepNorth));
+			}
+			Assert.Same(EnvoySpeech.VikingFarewells, AshlandsDvergrSpeech.For(EnvoySpeech.VikingFarewells, deepNorth));
+		}
+
+		/// <summary>
 		/// Checks that one of the Ashlands' Dvergr picks from its own lists, one of the Mistlands' from theirs, and that a
 		/// list that isn't the game's Dvergr's is left as it is
 		/// </summary>
@@ -89,6 +109,12 @@ namespace VikingVillages.Tests
 			Assert.Same(AshlandsDvergrSpeech.EnvoyTalks, AshlandsDvergrSpeech.For(EnvoySpeech.DvergrTalks, true));
 			Assert.Same(EnvoySpeech.DvergrTalks, AshlandsDvergrSpeech.For(EnvoySpeech.DvergrTalks, false));
 			Assert.Same(EnvoySpeech.VikingGiftTalks, AshlandsDvergrSpeech.For(EnvoySpeech.VikingGiftTalks, true));
+			int ashlands = VikingGear.IndexOf(Heightmap.Biome.AshLands);
+			int mistlands = VikingGear.IndexOf(Heightmap.Biome.Mistlands);
+			Assert.Same(AshlandsDvergrSpeech.EnvoyAnswers, AshlandsDvergrSpeech.For(EnvoySpeech.DvergrAnswers, ashlands));
+			Assert.Same(EnvoySpeech.DvergrAnswers, AshlandsDvergrSpeech.For(EnvoySpeech.DvergrAnswers, mistlands));
+			Assert.Same(AshlandsDvergrSpeech.EnvoyTalks, AshlandsDvergrSpeech.For(EnvoySpeech.DvergrTalks, ashlands));
+			Assert.Same(EnvoySpeech.DvergrTalks, AshlandsDvergrSpeech.For(EnvoySpeech.DvergrTalks, mistlands));
 			Assert.True(DvergrNames.IsAshlandsPrefab(AshlandsMage.RoguePrefab));
 			Assert.True(DvergrNames.IsAshlandsPrefab(AshlandsMage.PrefabName));
 			Assert.All(new[] { "Dverger", PCDvergrMage.FireMage, PCDvergrMage.IceMage, PCDvergrMage.SupportMage }, (string prefab) => Assert.False(DvergrNames.IsAshlandsPrefab(prefab)));

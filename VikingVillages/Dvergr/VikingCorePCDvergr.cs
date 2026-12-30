@@ -70,8 +70,8 @@ namespace Kriona.Vikings
 		}
 
 		/// <summary>
-		/// Finds the biome a new PC or NPC Dvergr is rolled for - the Ashlands for one spawned for it, or a traveler or
-		/// one of an envoy from it, and otherwise the Mistlands (see PCDvergr.HomeOf)
+		/// Finds the biome a new PC or NPC Dvergr is rolled for - the one a traveler or an envoy is from, or it's spawned for
+		/// or in - and the Mistlands for any easier biome (see PCDvergr.HomeOf)
 		/// </summary>
 		/// <returns>The biome's index</returns>
 		private int DvergrHome()
@@ -88,29 +88,30 @@ namespace Kriona.Vikings
 
 		/// <summary>
 		/// Starts rolling up a PC or NPC Dvergr - a man or a woman by its look, with the game's Dvergr's health of its
-		/// biome, no skills or forsaken power - and notes whether it's from the Ashlands (see PCDvergr.AshlandsKey) and
-		/// which of the game's Dvergr it rises as with Zombie Apocalypse
+		/// biome, no skills or forsaken power - and notes the biome it's from (see PCDvergr.HomeKey) and which of the
+		/// game's Dvergr it rises as with Zombie Apocalypse
 		/// </summary>
 		/// <param name="index">The index of its biome</param>
 		/// <returns>Its data</returns>
 		private VikingData RollDvergrData(int index)
 		{
 			ZDO zdo = nview.GetZDO();
-			bool ashlands = PCDvergr.OfAshlands(index);
+			bool pastMistlands = PCDvergr.PastMistlands(index);
 			int mage = PCDvergrMage.Of(zdo);
-			zdo.Set(PCDvergr.AshlandsKey, ashlands);
+			PCDvergr.NoteHome(zdo, index);
 			VikingData rolled = VikingGear.RollData(index);
 			VikingGear.SetModel(rolled, Mathf.Max(0, VikingNames.PresetModel(zdo)));
-			rolled.MaxHealth = (ashlands ? PCDvergr.AshlandsHealth : PCDvergr.Health);
+			rolled.MaxHealth = PCDvergr.HealthOf(index);
 			rolled.Skills.Clear();
 			rolled.Skill = 0f;
 			rolled.Power = 0;
 			if (mage != PCDvergrMage.None)
 			{
-				zdo.Set(DvergrRisesKey, PCDvergrMage.GameMage(mage, ashlands).GetStableHashCode());
+				zdo.Set(DvergrRisesKey, PCDvergrMage.GameMage(mage, pastMistlands).GetStableHashCode());
 			}
-			else if (ashlands)
+			else if (pastMistlands)
 			{
+				// The game's own rogue of the Deep North is a prisoner, named as one, so one from there rises as the Ashlands'
 				zdo.Set(DvergrRisesKey, AshlandsMage.RoguePrefab.GetStableHashCode());
 			}
 			return(rolled);
@@ -126,13 +127,13 @@ namespace Kriona.Vikings
 		{
 			ZDO zdo = nview.GetZDO();
 			int index = DvergrHome();
-			bool ashlands = PCDvergr.OfAshlands(index);
+			bool pastMistlands = PCDvergr.PastMistlands(index);
 			VikingData rolled = RollDvergrData(index);
 			Inventory gear = new Inventory(ZombiePrefabName, null, rolled.Width, rolled.Height);
 			int mage = PCDvergrMage.Of(zdo);
 			if (mage != PCDvergrMage.None)
 			{
-				ItemDrop.ItemData staff = AddOneOf(gear, new[] { PCDvergrMage.Staff(mage, ashlands) });
+				ItemDrop.ItemData staff = AddOneOf(gear, new[] { PCDvergrMage.Staff(mage, pastMistlands) });
 				if (staff != null)
 				{
 					rolled.WeaponSlot = staff.m_gridPos;
@@ -140,10 +141,10 @@ namespace Kriona.Vikings
 			}
 			else
 			{
-				AddRogueWeapons(gear, rolled, index, ashlands);
+				AddRogueWeapons(gear, rolled, index);
 			}
 			VikingHammers.Give(zdo, gear, index, Random.value);
-			if (!ashlands)
+			if (!pastMistlands)
 			{
 				VikingGear.AddWisp(gear);
 			}
@@ -153,7 +154,7 @@ namespace Kriona.Vikings
 			SaveGenerated(rolled, gear);
 			if (TestLog.On)
 			{
-				Plugin.Log.LogInfo("New PC Dvergr: " + TestLog.Name(humanoid) + ((mage != PCDvergrMage.None) ? ", a mage like " + PCDvergrMage.GameMage(mage, ashlands) : "") + ", rolled up for the " + VikingGear.Biomes[index].Biome);
+				Plugin.Log.LogInfo("New PC Dvergr: " + TestLog.Name(humanoid) + ((mage != PCDvergrMage.None) ? ", a mage like " + PCDvergrMage.GameMage(mage, pastMistlands) : "") + ", rolled up for the " + VikingGear.Biomes[index].Biome);
 			}
 		}
 
@@ -164,11 +165,10 @@ namespace Kriona.Vikings
 		/// <param name="gear">Its inventory</param>
 		/// <param name="rolled">Its data, given the melee weapon's slot</param>
 		/// <param name="index">The index of its biome</param>
-		/// <param name="ashlands">Whether it's from the Ashlands</param>
-		private static void AddRogueWeapons(Inventory gear, VikingData rolled, int index, bool ashlands)
+		private static void AddRogueWeapons(Inventory gear, VikingData rolled, int index)
 		{
-			ItemDrop.ItemData melee = AddOneOf(gear, (ashlands ? PCDvergr.AshlandsMelee : PCDvergr.MistlandsMelee));
-			ItemDrop.ItemData ranged = AddOneOf(gear, (ashlands ? PCDvergr.AshlandsRanged : PCDvergr.MistlandsRanged));
+			ItemDrop.ItemData melee = AddOneOf(gear, PCDvergr.MeleeOf(index));
+			ItemDrop.ItemData ranged = AddOneOf(gear, PCDvergr.RangedOf(index));
 			if (melee != null)
 			{
 				rolled.WeaponSlot = melee.m_gridPos;

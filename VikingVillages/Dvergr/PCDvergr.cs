@@ -23,21 +23,24 @@ namespace VikingVillages
 
 		/// <summary>
 		/// On an NPC Dvergr, and on its corpse, the color of its robe or dress, by its place in HaldorRobe.Robes or
-		/// DvergrTraderDress.Dresses
+		/// DvergrTraderDress.Dresses, and on a PC Dvergr from the Deep North the color of its suit, by its place in
+		/// DvergrDyes.Dyes
 		/// </summary>
-		public static readonly int ColorKey = "kriona.VikingVillages.npcDvergrColor".GetStableHashCode();
+		public static readonly int ColorKey = "kriona.VikingVillages.dvergrColor".GetStableHashCode();
 
 		/// <summary>
-		/// On a PC or NPC Dvergr rolled up for the Ashlands, and on its corpse, that it's from there - a PC Dvergr has the red
-		/// hair or beard of the Ashlands' rogues
+		/// On a PC or NPC Dvergr, and on its corpse, the biome it's from (see HomeOf), by its index in VikingGear's tables,
+		/// which its health, gear, looks and lines go by
 		/// </summary>
-		public static readonly int AshlandsKey = "kriona.VikingVillages.pcDvergrAshlands".GetStableHashCode();
+		public static readonly int HomeKey = "kriona.VikingVillages.dvergrHome".GetStableHashCode();
 
 		/// <summary>
-		/// A PC or NPC Dvergr's health, as much as the game's Dvergr have, by whether it's from the Ashlands
+		/// A PC or NPC Dvergr's health, as much as the game's Dvergr have, from the Mistlands, the Ashlands and the Deep
+		/// North
 		/// </summary>
 		internal const float Health = 350f;
 		internal const float AshlandsHealth = 1000f;
+		internal const float DeepNorthHealth = 1500f;
 
 		/// <summary>
 		/// The melee weapons a PC Dvergr of the Mistlands may carry, and the bows and crossbows - any the players make
@@ -51,6 +54,13 @@ namespace VikingVillages
 		/// </summary>
 		internal static readonly string[] AshlandsMelee = { "AxeBerzerkr", "MaceEldner", "SwordNiedhogg", "SpearSplitner" };
 		internal static readonly string[] AshlandsRanged = { "BowAshlands", "CrossbowRipper" };
+
+		/// <summary>
+		/// The melee weapons a PC Dvergr of the Deep North may carry, and the bows and crossbows - the bloodgold ones, but
+		/// for the fists, which are gloves fitted to a player's hands
+		/// </summary>
+		internal static readonly string[] DeepNorthMelee = { "AxeGold", "BattleaxeGold", "MaceGold", "SledgeGold", "AtgeirGold", "SpearGold", "SwordGold", "THSwordGold", "KnifeGold" };
+		internal static readonly string[] DeepNorthRanged = { "BowGold", "CrossbowGold" };
 
 		/// <summary>
 		/// Checks whether an item is a tool, which a PC or NPC Dvergr drops as it dies, rather than a weapon it fights with
@@ -81,7 +91,7 @@ namespace VikingVillages
 			{
 				return(true);
 			}
-			return(chops && System.Array.IndexOf(MistlandsMelee, prefab) < 0 && System.Array.IndexOf(AshlandsMelee, prefab) < 0);
+			return(chops && System.Array.IndexOf(MistlandsMelee, prefab) < 0 && System.Array.IndexOf(AshlandsMelee, prefab) < 0 && System.Array.IndexOf(DeepNorthMelee, prefab) < 0);
 		}
 
 		/// <summary>
@@ -102,35 +112,114 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Checks whether a biome's PC Dvergr are the Ashlands' rather than the Mistlands' - the Ashlands and the Deep
-		/// North, by VikingGear's order
+		/// Checks whether a biome is past the Mistlands, by VikingGear's order - the Ashlands or the Deep North, whose
+		/// Dvergr mages cast every kind of magic
 		/// </summary>
 		/// <param name="biome">The biome's index</param>
-		/// <returns>True for the Ashlands'</returns>
-		internal static bool OfAshlands(int biome)
+		/// <returns>True when it is</returns>
+		internal static bool PastMistlands(int biome)
 		{
-			return(biome >= VikingGear.IndexOf(Heightmap.Biome.AshLands));
+			return(biome > VikingGear.IndexOf(Heightmap.Biome.Mistlands));
 		}
 
 		/// <summary>
-		/// Checks whether a PC or NPC Dvergr, or its corpse, is from the Ashlands (see AshlandsKey)
+		/// Checks whether a PC or NPC Dvergr, or its corpse, is from a biome past the Mistlands
 		/// </summary>
 		/// <param name="zdo">Its ZDO, or null</param>
 		/// <returns>True when it is</returns>
-		public static bool IsAshlands(ZDO zdo)
+		public static bool PastMistlands(ZDO zdo)
 		{
-			return(zdo != null && zdo.GetBool(AshlandsKey));
+			return(PastMistlands(Home(zdo)));
 		}
 
 		/// <summary>
-		/// Gets the biome a PC Dvergr is rolled for - the Ashlands for one from there or beyond, and the Mistlands for one
-		/// from anywhere else
+		/// Checks whether a biome is the Deep North
+		/// </summary>
+		/// <param name="biome">The biome's index</param>
+		/// <returns>True when it is</returns>
+		internal static bool OfDeepNorth(int biome)
+		{
+			return(biome == VikingGear.IndexOf(Heightmap.Biome.DeepNorth));
+		}
+
+		/// <summary>
+		/// Gets the biome a PC or NPC Dvergr, or its corpse, is from (see HomeKey)
+		/// </summary>
+		/// <param name="zdo">Its ZDO, or null</param>
+		/// <returns>The biome's index, the Mistlands' for one with none noted</returns>
+		public static int Home(ZDO zdo)
+		{
+			int mistlands = VikingGear.IndexOf(Heightmap.Biome.Mistlands);
+			return((zdo != null) ? HomeOf(zdo.GetInt(HomeKey, mistlands)) : mistlands);
+		}
+
+		/// <summary>
+		/// Gets the biome a PC or NPC Dvergr is rolled for - the one it comes from from the Mistlands on, and the Mistlands
+		/// for one from any easier biome
 		/// </summary>
 		/// <param name="biome">The index of the biome it comes from</param>
 		/// <returns>The biome's index</returns>
 		internal static int HomeOf(int biome)
 		{
-			return(VikingGear.IndexOf(OfAshlands(biome) ? Heightmap.Biome.AshLands : Heightmap.Biome.Mistlands));
+			return(Mathf.Clamp(biome, VikingGear.IndexOf(Heightmap.Biome.Mistlands), VikingGear.Biomes.Length - 1));
+		}
+
+		/// <summary>
+		/// Gets the health a PC or NPC Dvergr has with no stars
+		/// </summary>
+		/// <param name="home">The index of the biome it's from</param>
+		/// <returns>The health</returns>
+		internal static float HealthOf(int home)
+		{
+			if (OfDeepNorth(home))
+			{
+				return(DeepNorthHealth);
+			}
+			return(PastMistlands(home) ? AshlandsHealth : Health);
+		}
+
+		/// <summary>
+		/// Gets the melee weapons a PC Dvergr may carry
+		/// </summary>
+		/// <param name="home">The index of the biome it's from</param>
+		/// <returns>The weapons' prefab names</returns>
+		internal static string[] MeleeOf(int home)
+		{
+			if (OfDeepNorth(home))
+			{
+				return(DeepNorthMelee);
+			}
+			return(PastMistlands(home) ? AshlandsMelee : MistlandsMelee);
+		}
+
+		/// <summary>
+		/// Gets the bows and crossbows a PC Dvergr may carry
+		/// </summary>
+		/// <param name="home">The index of the biome it's from</param>
+		/// <returns>The weapons' prefab names</returns>
+		internal static string[] RangedOf(int home)
+		{
+			if (OfDeepNorth(home))
+			{
+				return(DeepNorthRanged);
+			}
+			return(PastMistlands(home) ? AshlandsRanged : MistlandsRanged);
+		}
+
+		/// <summary>
+		/// Notes the biome a PC or NPC Dvergr being rolled is from, and picks the color of a PC Dvergr's suit from the Deep
+		/// North, each as likely
+		/// </summary>
+		/// <param name="zdo">Its ZDO, marked with its look (see Key)</param>
+		/// <param name="home">The index of the biome</param>
+		public static void NoteHome(ZDO zdo, int home)
+		{
+			zdo.Set(HomeKey, home);
+			int mark = zdo.GetInt(Key, 0);
+			if (OfDeepNorth(home) && (mark == Man || mark == Woman))
+			{
+				zdo.Set(ColorKey, DvergrDyes.Pick(Random.value));
+			}
 		}
 
 		/// <summary>
@@ -225,7 +314,7 @@ namespace VikingVillages
 		/// <summary>
 		/// Works out a PC or NPC Dvergr's max health - multiplied by its stars like any creature's
 		/// </summary>
-		/// <param name="health">Its health with no stars (see Health and AshlandsHealth)</param>
+		/// <param name="health">Its health with no stars (see HealthOf)</param>
 		/// <param name="level">Its level, 1 with no stars</param>
 		/// <returns>The max health</returns>
 		internal static float MaxHealth(float health, int level)
@@ -248,7 +337,7 @@ namespace VikingVillages
 			}
 			corpse.Set(Key, zdo.GetInt(Key, 0));
 			corpse.Set(ColorKey, zdo.GetInt(ColorKey, 0));
-			corpse.Set(AshlandsKey, IsAshlands(zdo));
+			corpse.Set(HomeKey, Home(zdo));
 			corpse.Set(PCDvergrMage.Key, PCDvergrMage.Of(zdo));
 			corpse.Set(ZDOVars.s_level, dying.GetLevel());
 			PCDvergrLook.Attach(ragdoll.gameObject);

@@ -31,7 +31,7 @@ namespace Kriona.Vikings
 	{
 		/// <summary>
 		/// Names its console commands, all starting "vv_", the anchor of a village a player started, the Viking ward,
-		/// the PC, NPC and dvergr vikings, the PC and NPC Dvergr, and the Ashlands' Dvergr mage with its spells - it has no raids of its own
+		/// the PC, NPC and dvergr vikings, the PC and NPC Dvergr, and the Ashlands' Dvergr mage with its suits and spells - it has no raids of its own
 		/// </summary>
 		/// <param name="commandPrefixes">The starts of its commands' names, added to</param>
 		/// <param name="prefabs">Its prefabs and items, added to</param>

@@ -421,7 +421,7 @@ namespace VikingVillages
 			ZDO zdo = humanoid.m_nview.GetZDO();
 			float bestHit = 0f;
 			float bestBlast = 0f;
-			foreach (string name in PCDvergrMage.Spells(PCDvergrMage.Of(zdo), PCDvergr.IsAshlands(zdo)))
+			foreach (string name in PCDvergrMage.Spells(PCDvergrMage.Of(zdo), PCDvergr.PastMistlands(zdo)))
 			{
 				ItemDrop.ItemData spell = QuestGame.ItemData(name);
 				if (spell == null || spell.m_shared.m_aiTargetType != ItemDrop.ItemData.AiTarget.Enemy || spell.m_shared.m_aiAttackInterval <= 0f || !Throws(spell))

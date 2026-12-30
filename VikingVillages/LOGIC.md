@@ -1287,25 +1287,26 @@ The Ashlands' Dvergr have mages too, with the red hair or beard of the Ashlands'
 - They never cast a clusterbomb where it could damage a village's or city's build pieces, so it's mostly for the wild
 - They don't cast a spell when all its damage is of kinds the enemy is immune or very resistant to, so they never cast fireballs or clusterbombs at the Charred
 - Their roots are on the Dvergr's side, and turn on a player only when the mage has
-- Each wears one of the Mistlands mages' suits with its staff
+- Each carries a Mistlands mage's staff and wears a suit to match - red for fire, yellow for ice and orange for support
 - The console's `spawn DvergerMageAshlands` makes one. A [PC Dvergr mage](#pc-dvergr-mages) from the Ashlands, like those of the envoy to a Mistlands city, casts the same spells
 
 ### PC Dvergr
 
 PC Dvergr live as PC Vikings do, in a Dvergr rogue's body. They join a village, work, fight and go on quests. They're meant for the Mistlands' cities. Until those are built, one comes to a village now and then as a [traveler](EVENTS.md#dvergr-travelers), a [trader's guard](EVENTS.md#dvergr-traders) or one of an [envoy](EVENTS.md#dvergr-envoy), and the console makes one too (see [COMMANDS.md](COMMANDS.md)). [VIKINGS.md](VIKINGS.md) compares them with every other kind.
 
-- They have 350 health, or 1,000 from the Ashlands, whatever they eat. They have no skills, stamina or forsaken powers, and never dodge
-- They come from the Mistlands, or the Ashlands when they're spawned there or for a biome past the Mistlands
+- They have 350 health, 1,000 from the Ashlands or 1,500 from the Deep North, whatever they eat. They have no skills, stamina or forsaken powers, and never dodge
+- They come from the Ashlands or the Deep North when they're spawned there or for that biome, and otherwise from the Mistlands. None come from the Deep North on their own until its cities are built (see [Deep North Cities](MISTLANDS_CITIES.md#later-deep-north-cities)), but `vv_spawnviking deepnorth dvergr` makes one
 - They start with a melee weapon and a bow or crossbow from their biome, a shield if the melee weapon is one-handed, a hammer, and a wisp light in the Mistlands:
 
-| | Mistlands | Ashlands |
-| --- | --- | --- |
-| Melee | Mistwalker, Carapace Spear, Jotun Bane, Himminafl, Demolisher, Krom, Skull Splittur, Skoll and Hati | Berserkir Axes, Flametal Mace, Nidhögg, Splitnir |
-| Ranged | Spinesnap, Arbalest | Ash Fang, Ripper |
-| Most a shot deals | 110 | 210 |
+| | Mistlands | Ashlands | Deep North |
+| --- | --- | --- | --- |
+| Melee | Mistwalker, Carapace Spear, Jotun Bane, Himminafl, Demolisher, Krom, Skull Splittur, Skoll and Hati | Berserkir Axes, Flametal Mace, Nidhögg, Splitnir | Every Nord weapon but the fists |
+| Ranged | Spinesnap, Arbalest | Ash Fang, Ripper | Nord Bow, Nord Crossbow |
+| Most a shot deals | 110 | 210 | 250 |
 
 - Those limits are what the game's Dvergr deal with their crossbows. Melee weapons deal their full damage
 - One from the Ashlands has the red hair or beard of the Ashlands' rogues
+- One from the Deep North has brown hair, and clothes in bright blue, royal purple or forest green, picked at random and kept for good. They have none of the frayed ends of the other Dvergr's clothes. A rogue's have white trim, and a mage's gold trim with a gold brim on the hat
 - Some are mages, who cast a Dvergr mage's spells instead of carrying weapons (see [PC Dvergr Mages](#pc-dvergr-mages))
 - They wear no armor, and never take up, craft or upgrade gear. Their weapons and shield never wear down, and their arrows and bolts never run out. Their tools do wear down
 - They eat only to heal, below 75% health and out of a fight - up to 3 different foods at once, as a Viking does. On the road they eat the food they carry the same way, and on a quest they take 3 foods for it (see [On the Way](QUESTS.md#on-the-way) in QUESTS.md)
@@ -1315,7 +1316,7 @@ PC Dvergr live as PC Vikings do, in a Dvergr rogue's body. They join a village, 
 - They sleep only in a Dvergr's bed, like the one in Dvergr Build Pieces. Vikings leave those beds to them
 - They never train, marry, kiss, become Jarl or dress up for a celebration
 - When they die, they drop 2-15 coins, black marble, soft tissue and maybe a trophy as the game's Dvergr do, their tools, any wood and loot they were carrying for the village, and any gear you gave them. They never drop their own weapons or shield, and in an easier biome than their own they drop only what came from players (see [The Dead](#the-dead))
-- They have their own lines, one set for those of the Mistlands and another for those of the Ashlands, and say none of the Vikings' (see [PC and NPC Dvergr](DIALOG.md#pc-and-npc-dvergr) in DIALOG.md). A traveler has [a traveler's lines](DIALOG.md#dvergr-travelers) too, and a trader and their guards [a trader's party's](DIALOG.md#dvergr-traders), and an envoy's rogues and mages [the envoy's](DIALOG.md#dvergr-envoys). One spawned for any other biome talks like those of the Mistlands
+- They have their own lines, one set for those of the Mistlands and another for those of the Ashlands, and say none of the Vikings' (see [PC and NPC Dvergr](DIALOG.md#pc-and-npc-dvergr) in DIALOG.md). A traveler has [a traveler's lines](DIALOG.md#dvergr-travelers) too, and a trader and their guards [a trader's party's](DIALOG.md#dvergr-traders), and an envoy's rogues and mages [the envoy's](DIALOG.md#dvergr-envoys). One from the Deep North talks like those of the Ashlands
 - They start fewer talks than a Viking, and leave the news, the fire's stories and the envoys to the Vikings
 - They have a Dvergr's name, and are a man or a woman as likely
 - With Zombie Apocalypse, they rise as a zombie Dvergr
@@ -1330,7 +1331,7 @@ A PC Dvergr mage lives like any other PC Dvergr, but fights only with spells. Th
 | Ice | Staff of Frost | Icebolt and nova, and Mistiles at a city |
 | Support | Staff of Protection | Heal, war blessing and Mistiles |
 
-- A mage from the Ashlands wears any of the three suits, holds the Staff of the Wild and casts everything an [Ashlands mage](#ashlands-mages) does
+- A mage from the Ashlands or the Deep North is of any of the three kinds by their suit alone. They hold the Staff of the Wild and cast everything an [Ashlands mage](#ashlands-mages) does
 - They keep about 12 meters from their enemy, and stand still facing whom they cast at
 - They heal and bless those fighting beside them, Vikings included
 - They never throw a clusterbomb at an enemy by a city's farms

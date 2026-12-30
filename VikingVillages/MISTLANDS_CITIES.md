@@ -159,7 +159,7 @@ PC and NPC Dvergr are their own kinds of Viking, with a Viking's body hidden und
 
 ### Ashlands Mages
 
-The Ashlands envoy has red-haired mages, who will be used elsewhere later. They have the same body as every Dvergr, with the Ashlands rogue's red hair or beard and 1,000 health. There's no Ashlands mage suit, so each wears one of the 3 Mistlands ones at random.
+The Ashlands envoy has red-haired mages, who will be used elsewhere later. They have the same body as every Dvergr, with the Ashlands rogue's red hair or beard and 1,000 health. The game has no Ashlands mage suit, so each wears a Mistlands one at random, in red for fire, yellow for ice or orange for support.
 
 Built, all but the harbor's fire rule. The details are in `LOGIC.md`. They use a wide range of magic, where a Mistlands mage has fire, ice or support. Every Ashlands mage has all of these:
 
@@ -688,6 +688,26 @@ Steps 2 and 3 don't depend on each other, so either can go first.
 ## Later: Ashlands Cities
 
 - **Sap** (decided): traders from the Mistlands visit Ashlands cities more often than they visit other places, and bring sap. Every Ashlands eitr food takes sap, and a mage eats two eitr foods at once
+
+## Later: Deep North Cities
+
+The cities aren't planned yet, but the Dvergr for them are ready. The game's own Deep North Dvergr are only prisoners in Mörkhalla.
+
+Built, with the details in [PC Dvergr](LOGIC.md#pc-dvergr) in `LOGIC.md`:
+
+- **Looks** (decided): brown hair, and unfrayed clothes in bright blue, royal purple or forest green, at random for each PC Dvergr. Rogues have rounded hoods and white trim. Mages have gold trim and gold hat brims
+- **NPC Dvergr:** they look like the other biomes' NPC Dvergr, in Haldor's and Hildir's clothes
+- **Health and weapons:** 1,500 health, as the prisoners have, and the Nord weapons, with shots of 250 damage at most
+- **Mages:** they cast everything an Ashlands mage does
+- **Trying them:** `vv_spawnviking deepnorth 9 dvergr`, with `mage` for mages or `npc dvergr` for NPC Dvergr
+
+Still to decide or build:
+
+- **Dialog:** they say the Ashlands' lines for now, and call themselves Redbeards in some. Their own go in `DeepNorthDvergrSpeech` and in the `North` lines of `VillageDvergrSpeech`, and can be written a set at a time
+- **Guests:** Dvergr travelers, traders and envoys from the Deep North
+- **Replacements:** whether freeing Mörkhalla's prisoners is how a city replaces its dead Dvergr
+- **Prisoners:** they keep the game's look, and its lines, unless they're freed
+- **Numbers:** how many Dvergr a city has, and their professions
 
 ## Where the Numbers Come From
 

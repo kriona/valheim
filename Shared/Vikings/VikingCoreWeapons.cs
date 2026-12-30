@@ -899,10 +899,11 @@ namespace Kriona.Vikings
 		}
 
 		/// <summary>
-		/// What a shot from the crossbow of the game's Dvergr deals, in the Mistlands and in the Ashlands
+		/// What a shot from the crossbow of the game's Dvergr deals, in the Mistlands, the Ashlands and the Deep North
 		/// </summary>
 		internal const float DvergrShot = 110f;
 		internal const float AshlandsDvergrShot = 210f;
+		internal const float DeepNorthDvergrShot = 250f;
 
 		/// <summary>
 		/// Gets the share of a weapon's damage a PC or NPC Dvergr deals with it - a bow or crossbow no more than the
@@ -916,18 +917,26 @@ namespace Kriona.Vikings
 			{
 				return(1f);
 			}
-			return(ShotShare(Damage(weapon), BiomeIndex() >= VikingGear.IndexOf(Heightmap.Biome.AshLands)));
+			return(ShotShare(Damage(weapon), BiomeIndex()));
 		}
 
 		/// <summary>
 		/// Works out the share of a shot's damage that brings it down to the game's Dvergr's crossbow
 		/// </summary>
 		/// <param name="damage">What the shot deals, with its ammo</param>
-		/// <param name="ashlands">Whether the Dvergr is the Ashlands'</param>
+		/// <param name="biome">The index of the biome the Dvergr is from</param>
 		/// <returns>The share, from 0 to 1 - all of it for a weaker shot</returns>
-		internal static float ShotShare(float damage, bool ashlands)
+		internal static float ShotShare(float damage, int biome)
 		{
-			float most = (ashlands ? AshlandsDvergrShot : DvergrShot);
+			float most = DvergrShot;
+			if (biome == VikingGear.IndexOf(Heightmap.Biome.DeepNorth))
+			{
+				most = DeepNorthDvergrShot;
+			}
+			else if (biome == VikingGear.IndexOf(Heightmap.Biome.AshLands))
+			{
+				most = AshlandsDvergrShot;
+			}
 			return((damage > most) ? most / damage : 1f);
 		}
 

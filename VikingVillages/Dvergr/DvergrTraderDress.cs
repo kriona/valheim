@@ -22,7 +22,7 @@ namespace VikingVillages
 		/// The name of Hildir's material, and of the texture property her colors come from
 		/// </summary>
 		private const string MaterialName = "HildirBody_mat";
-		private const string MainTexture = "_MainTex";
+		internal const string MainTexture = "_MainTex";
 
 		/// <summary>
 		/// The size of Hildir's texture in pixels, that the areas are given in
@@ -201,13 +201,53 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Copies a texture in another color - drawing it into a render texture and reading that back
+		/// Copies a texture in another color
 		/// </summary>
 		/// <param name="source">The texture</param>
 		/// <param name="color">The color's name</param>
 		/// <param name="recolor">Recolors its pixels in place, given them and its width and height</param>
 		/// <returns>The copy, or null when it couldn't be read</returns>
 		private static Texture2D Recolor(Texture source, string color, System.Action<Color32[], int, int> recolor)
+		{
+			Texture2D copy = Copy(source);
+			if (copy == null)
+			{
+				return(null);
+			}
+			Color32[] pixels = copy.GetPixels32();
+			recolor(pixels, copy.width, copy.height);
+			copy.SetPixels32(pixels);
+			copy.filterMode = source.filterMode;
+			copy.wrapMode = source.wrapMode;
+			copy.anisoLevel = source.anisoLevel;
+			copy.name = source.name + " (" + color + ")";
+			copy.Apply(true, true);
+			return(copy);
+		}
+
+		/// <summary>
+		/// Reads the pixels of one of the game's textures
+		/// </summary>
+		/// <param name="source">The texture, or null</param>
+		/// <returns>The pixels, rows from the bottom, or null when it couldn't be read</returns>
+		internal static Color32[] Read(Texture source)
+		{
+			Texture2D copy = ((source != null) ? Copy(source) : null);
+			if (copy == null)
+			{
+				return(null);
+			}
+			Color32[] pixels = copy.GetPixels32();
+			Object.Destroy(copy);
+			return(pixels);
+		}
+
+		/// <summary>
+		/// Copies a texture into one that can be read, by drawing it into a render texture and reading that back
+		/// </summary>
+		/// <param name="source">The texture</param>
+		/// <returns>The copy, or null when it has no size</returns>
+		private static Texture2D Copy(Texture source)
 		{
 			int width = source.width;
 			int height = source.height;
@@ -223,14 +263,6 @@ namespace VikingVillages
 			copy.ReadPixels(new Rect(0, 0, width, height), 0, 0);
 			RenderTexture.active = before;
 			RenderTexture.ReleaseTemporary(target);
-			Color32[] pixels = copy.GetPixels32();
-			recolor(pixels, width, height);
-			copy.SetPixels32(pixels);
-			copy.filterMode = source.filterMode;
-			copy.wrapMode = source.wrapMode;
-			copy.anisoLevel = source.anisoLevel;
-			copy.name = source.name + " (" + color + ")";
-			copy.Apply(true, true);
 			return(copy);
 		}
 

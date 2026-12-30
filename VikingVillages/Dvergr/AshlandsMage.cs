@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using Kriona.Shared;
 using UnityEngine;
+using UnityEngine.Rendering;
 
 namespace VikingVillages
 {
@@ -49,7 +50,7 @@ namespace VikingVillages
 		private const string RootsStaff = "StaffGreenRoots";
 
 		/// <summary>
-		/// The start of the names of the spells, bursts and roots made for it
+		/// The start of the names of the suits, spells, bursts and roots made for it
 		/// </summary>
 		private const string OwnPrefix = "vv_ashlandsmage_";
 
@@ -69,28 +70,38 @@ namespace VikingVillages
 		};
 
 		/// <summary>
-		/// The mage, the spells made for it, and what they let go, once they're built, kept across worlds under an inactive
-		/// object so none of them ever wakes
+		/// The suits made for the Ashlands' mages from the Mistlands' ice and support mages' (see DvergrSuits), which its
+		/// PC Dvergr mages wear too
+		/// </summary>
+		internal const string YellowSuit = OwnPrefix + "suit_yellow";
+		internal const string OrangeSuit = OwnPrefix + "suit_orange";
+
+		/// <summary>
+		/// The mage, the suits and spells made for it, and what the spells let go, once they're built, kept across worlds
+		/// under an inactive object so none of them ever wakes
 		/// </summary>
 		private static GameObject prefab;
+		private static readonly List<GameObject> suits = new List<GameObject>();
 		private static readonly List<GameObject> spells = new List<GameObject>();
 		private static readonly List<GameObject> released = new List<GameObject>();
 		private static GameObject prefabHolder;
 
 		/// <summary>
 		/// Adds the mage and what its spells let go to a world's prefabs, building them the first time, kept out of the
-		/// world while the mod is turned off (see HiddenPrefabs), and its spells to ObjectDB
+		/// world while the mod is turned off (see HiddenPrefabs), and its suits and spells to ObjectDB
 		/// </summary>
 		/// <param name="scene">The world's ZNetScene, as it wakes</param>
 		public static void Register(ZNetScene scene)
 		{
 			if (prefab == null)
 			{
+				suits.Clear();
 				spells.Clear();
 				released.Clear();
 				prefab = Build(scene, out string missing);
 				if (prefab == null)
 				{
+					suits.Clear();
 					spells.Clear();
 					released.Clear();
 					Plugin.Log.LogWarning("The Ashlands have no Dvergr mages - " + missing + " is missing");
@@ -102,37 +113,44 @@ namespace VikingVillages
 			{
 				AddToScene(scene, one);
 			}
-			RegisterSpells(ObjectDB.instance);
+			RegisterItems(ObjectDB.instance);
 		}
 
 		/// <summary>
-		/// Adds the spells to an ObjectDB's items, once they're built
+		/// Adds the suits and spells to an ObjectDB's items, once they're built
 		/// </summary>
 		/// <param name="db">The ObjectDB, or null</param>
-		public static void RegisterSpells(ObjectDB db)
+		public static void RegisterItems(ObjectDB db)
 		{
 			if (db == null)
 			{
 				return;
 			}
-			foreach (GameObject spell in spells)
+			foreach (List<GameObject> items in new[] { suits, spells })
 			{
-				int hash = spell.name.GetStableHashCode();
-				if (!db.m_itemByHash.ContainsKey(hash))
+				foreach (GameObject item in items)
 				{
-					db.m_items.Add(spell);
-					db.m_itemByHash[hash] = spell;
+					int hash = item.name.GetStableHashCode();
+					if (!db.m_itemByHash.ContainsKey(hash))
+					{
+						db.m_items.Add(item);
+						db.m_itemByHash[hash] = item;
+					}
 				}
 			}
 		}
 
 		/// <summary>
-		/// Lists the names of the mage, its spells and what they let go, once they're built
+		/// Lists the names of the mage, its suits, its spells and what they let go, once they're built
 		/// </summary>
 		/// <returns>The names</returns>
 		public static List<string> Names()
 		{
 			List<string> names = new List<string> { PrefabName };
+			foreach (GameObject suit in suits)
+			{
+				names.Add(suit.name);
+			}
 			foreach (GameObject spell in spells)
 			{
 				names.Add(spell.name);
@@ -173,8 +191,8 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Builds the mage from the game's - the Ashlands' rogue's hair, health and talk, every spell, and one of the
-		/// Mistlands mages' suits with the staff worn with it, picked as the game picks a mage's kind
+		/// Builds the mage from the game's - the Ashlands' rogue's hair, health and talk, every spell, and a red, yellow or
+		/// orange suit with the staff worn with it, picked as the game picks a mage's kind
 		/// </summary>
 		/// <param name="scene">The world's ZNetScene</param>
 		/// <param name="missing">Set to the name of the first prefab that's missing, or ""</param>
@@ -206,13 +224,59 @@ namespace VikingVillages
 			body.m_health = rogueBody.m_health;
 			body.m_randomShield = (GameObject[])rogueBody.m_randomShield.Clone();
 			body.m_defaultItems = cast;
+			MakeSuits(sourceBody);
 			foreach (Humanoid.ItemSet set in body.m_randomSets)
 			{
-				set.m_items = System.Array.FindAll(set.m_items, (GameObject item) => item != null && !item.GetComponent<ItemDrop>().m_itemData.IsWeapon());
+				GameObject[] worn = System.Array.FindAll(set.m_items, (GameObject item) => item != null && !item.GetComponent<ItemDrop>().m_itemData.IsWeapon());
+				set.m_items = System.Array.ConvertAll(worn, OwnSuit);
 			}
 			built.GetComponent<MonsterAI>().m_minAttackInterval = AshlandsMageRules.CastInterval;
 			TakeTalk(built.GetComponent<NpcTalk>(), rogue.GetComponent<NpcTalk>());
 			return(built);
+		}
+
+		/// <summary>
+		/// Makes the yellow and orange suits, colored only where there's a screen to draw on
+		/// </summary>
+		/// <param name="mage">The game's mage, whose sets hold the Mistlands mages' suits</param>
+		private static void MakeSuits(Humanoid mage)
+		{
+			GameObject ice = FindCarried(mage, PCDvergrMage.MistlandsSuit(PCDvergrMage.Ice));
+			GameObject support = FindCarried(mage, PCDvergrMage.MistlandsSuit(PCDvergrMage.Support));
+			if (ice == null || support == null)
+			{
+				Plugin.Log.LogWarning("The Ashlands' Dvergr mages have no yellow or orange suits - a Mistlands mage's suit is missing");
+				return;
+			}
+			GameObject yellow = Copy(ice, YellowSuit);
+			GameObject orange = Copy(support, OrangeSuit);
+			if (SystemInfo.graphicsDeviceType != GraphicsDeviceType.Null)
+			{
+				DvergrSuits.Yellow(yellow, support);
+				DvergrSuits.Orange(orange, ice);
+			}
+			suits.Add(yellow);
+			suits.Add(orange);
+		}
+
+		/// <summary>
+		/// Gets the Ashlands' suit made from one of the Mistlands mages'
+		/// </summary>
+		/// <param name="item">The Mistlands mage's suit, or anything else it wears</param>
+		/// <returns>The Ashlands' suit, or the item when none is made from it</returns>
+		private static GameObject OwnSuit(GameObject item)
+		{
+			string name = null;
+			if (item.name == PCDvergrMage.MistlandsSuit(PCDvergrMage.Ice))
+			{
+				name = YellowSuit;
+			}
+			else if (item.name == PCDvergrMage.MistlandsSuit(PCDvergrMage.Support))
+			{
+				name = OrangeSuit;
+			}
+			GameObject own = ((name != null) ? suits.Find((GameObject suit) => suit.name == name) : null);
+			return((own != null) ? own : item);
 		}
 
 		/// <summary>
@@ -283,11 +347,11 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Finds one of the spells among a mage's sets
+		/// Finds one of the spells or suits among a mage's sets
 		/// </summary>
 		/// <param name="mage">The mage</param>
-		/// <param name="name">The spell's prefab name</param>
-		/// <returns>The spell, or null</returns>
+		/// <param name="name">The item's prefab name</param>
+		/// <returns>The item, or null</returns>
 		private static GameObject FindCarried(Humanoid mage, string name)
 		{
 			foreach (Humanoid.ItemSet set in mage.m_randomSets)

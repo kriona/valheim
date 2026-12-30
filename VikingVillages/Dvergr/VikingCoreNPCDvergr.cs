@@ -53,7 +53,7 @@ namespace Kriona.Vikings
 			}
 			VikingSilver.Arm(gear, index);
 			VikingHammers.Give(zdo, gear, index, Random.value);
-			if (!PCDvergr.OfAshlands(index))
+			if (!PCDvergr.PastMistlands(index))
 			{
 				VikingGear.AddWisp(gear);
 			}

@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
+using Kriona.Vikings;
 using Xunit;
 
 namespace VikingVillages.Tests
@@ -13,6 +14,13 @@ namespace VikingVillages.Tests
 		/// Every kind of mage
 		/// </summary>
 		private static readonly int[] Kinds = { PCDvergrMage.Fire, PCDvergrMage.Ice, PCDvergrMage.Support };
+
+		/// <summary>
+		/// The indexes of the biomes Dvergr are from
+		/// </summary>
+		private static readonly int Mistlands = VikingGear.IndexOf(Heightmap.Biome.Mistlands);
+		private static readonly int Ashlands = VikingGear.IndexOf(Heightmap.Biome.AshLands);
+		private static readonly int DeepNorth = VikingGear.IndexOf(Heightmap.Biome.DeepNorth);
 
 		/// <summary>
 		/// Makes the spells a mage could cast now
@@ -38,7 +46,7 @@ namespace VikingVillages.Tests
 		[Fact]
 		public void EachKindHasItsOwnSuitStaffAndMage()
 		{
-			Assert.Equal(3, Kinds.Select(PCDvergrMage.Suit).Distinct().Count());
+			Assert.All(new[] { Mistlands, Ashlands, DeepNorth }, (int home) => Assert.Equal(3, Kinds.Select((int kind) => PCDvergrMage.Suit(kind, home)).Distinct().Count()));
 			Assert.Equal(3, Kinds.Select((int kind) => PCDvergrMage.Staff(kind, false)).Distinct().Count());
 			Assert.Equal(3, Kinds.Select((int kind) => PCDvergrMage.GameMage(kind, false)).Distinct().Count());
 			foreach (int kind in Kinds)
@@ -104,11 +112,15 @@ namespace VikingVillages.Tests
 		[Fact]
 		public void DressesByKindAndHome()
 		{
-			Assert.Equal(new[] { "DvergerSuitArbalest", "DvergerHairMale" }, PCDvergrModel.Wears(PCDvergr.Man, PCDvergrMage.None, false));
-			Assert.Equal(new[] { "DvergerSuitArbalest_Ashlands", "DvergerHairFemale_Redhair" }, PCDvergrModel.Wears(PCDvergr.Woman, PCDvergrMage.None, true));
-			Assert.Equal(new[] { "DvergerSuitIce", "DvergerHairMale_Redbeard" }, PCDvergrModel.Wears(PCDvergr.Man, PCDvergrMage.Ice, true));
-			Assert.Empty(PCDvergrModel.Wears(PCDvergr.Haldor, PCDvergrMage.None, true));
-			Assert.Empty(PCDvergrModel.Wears(PCDvergr.Hildir, PCDvergrMage.None, false));
+			Assert.Equal(new[] { "DvergerSuitArbalest", "DvergerHairMale" }, PCDvergrModel.Wears(PCDvergr.Man, PCDvergrMage.None, Mistlands));
+			Assert.Equal(new[] { "DvergerSuitArbalest_Ashlands", "DvergerHairFemale_Redhair" }, PCDvergrModel.Wears(PCDvergr.Woman, PCDvergrMage.None, Ashlands));
+			Assert.Equal(new[] { "DvergerSuitFire", "DvergerHairFemale_Redhair" }, PCDvergrModel.Wears(PCDvergr.Woman, PCDvergrMage.Fire, Ashlands));
+			Assert.Equal(new[] { AshlandsMage.YellowSuit, "DvergerHairMale_Redbeard" }, PCDvergrModel.Wears(PCDvergr.Man, PCDvergrMage.Ice, Ashlands));
+			Assert.Equal(new[] { AshlandsMage.OrangeSuit, "DvergerHairMale_Redbeard" }, PCDvergrModel.Wears(PCDvergr.Man, PCDvergrMage.Support, Ashlands));
+			Assert.Equal(new[] { "DvergerSuitArbalest", "DvergerHairFemale" }, PCDvergrModel.Wears(PCDvergr.Woman, PCDvergrMage.None, DeepNorth));
+			Assert.Equal(new[] { "DvergerSuitIce", "DvergerHairMale" }, PCDvergrModel.Wears(PCDvergr.Man, PCDvergrMage.Ice, DeepNorth));
+			Assert.Empty(PCDvergrModel.Wears(PCDvergr.Haldor, PCDvergrMage.None, Ashlands));
+			Assert.Empty(PCDvergrModel.Wears(PCDvergr.Hildir, PCDvergrMage.None, DeepNorth));
 		}
 	}
 }

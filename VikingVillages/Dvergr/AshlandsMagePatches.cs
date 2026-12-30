@@ -4,20 +4,20 @@ using Kriona.Shared;
 namespace VikingVillages
 {
 	/// <summary>
-	/// Adds the Ashlands mage's spells to ObjectDB as it wakes, when they're already built (see AshlandsMage) - also while
-	/// the mod is turned off, so ObjectDB keeps every item the mod adds
+	/// Adds the Ashlands mage's suits and spells to ObjectDB as it wakes, when they're already built (see AshlandsMage) -
+	/// also while the mod is turned off, so ObjectDB keeps every item the mod adds
 	/// </summary>
 	[HarmonyPatch(typeof(ObjectDB), nameof(ObjectDB.Awake))]
 	[KeepPatched]
 	public static class AshlandsMageObjectDBPatch
 	{
 		/// <summary>
-		/// Adds the spells to the items
+		/// Adds the suits and spells to the items
 		/// </summary>
 		/// <param name="__instance">The ObjectDB</param>
 		private static void Postfix(ObjectDB __instance)
 		{
-			AshlandsMage.RegisterSpells(__instance);
+			AshlandsMage.RegisterItems(__instance);
 		}
 	}
 

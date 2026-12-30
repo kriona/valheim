@@ -7,13 +7,13 @@ namespace VikingVillages
 	/// <summary>
 	/// The PC Dvergr who are mages - which kind each is, the suit it wears, the staff it holds and the spells it casts.
 	/// They cast the game's Dvergr mages' own spells (see VillageLife.UpdateMageSpells) with a player's staff in their
-	/// hands, and those from the Ashlands cast the Ashlands mage's (see AshlandsMage)
+	/// hands, and those from the Ashlands and the Deep North cast the Ashlands mage's (see AshlandsMage)
 	/// </summary>
 	internal static class PCDvergrMage
 	{
 		/// <summary>
 		/// On a PC Dvergr who's a mage, and on its corpse, its kind of mage, by the values below - missing on a rogue. A
-		/// mage from the Ashlands casts every kind of magic, and its kind is only the suit it wears
+		/// mage from the Ashlands or the Deep North casts every kind of magic, and its kind is only the suit it wears
 		/// </summary>
 		public static readonly int Key = "kriona.VikingVillages.pcDvergrMage".GetStableHashCode();
 		internal const int None = 0;
@@ -29,7 +29,7 @@ namespace VikingVillages
 		internal const string SupportMage = "DvergerMageSupport";
 
 		/// <summary>
-		/// The staff an Ashlands mage holds, the Staff of the Wild
+		/// The staff a mage from past the Mistlands holds, the Staff of the Wild
 		/// </summary>
 		private const string AshlandsStaff = "StaffGreenRoots";
 
@@ -65,10 +65,10 @@ namespace VikingVillages
 		/// Gets the kind of mage a PC Dvergr from the Mistlands is, by the magic it casts
 		/// </summary>
 		/// <param name="zdo">Its ZDO, or null</param>
-		/// <returns>The kind, None for a rogue, an Ashlands mage, who casts every kind, or anyone else</returns>
+		/// <returns>The kind, None for a rogue, a mage from past the Mistlands, who casts every kind, or anyone else</returns>
 		public static int MistlandsKind(ZDO zdo)
 		{
-			return((zdo != null && !PCDvergr.IsAshlands(zdo)) ? Of(zdo) : None);
+			return(PCDvergr.PastMistlands(zdo) ? None : Of(zdo));
 		}
 
 		/// <summary>
@@ -95,11 +95,11 @@ namespace VikingVillages
 		/// Gets the game's mage of a kind, or the Ashlands' mage
 		/// </summary>
 		/// <param name="kind">The kind</param>
-		/// <param name="ashlands">Whether the mage is from the Ashlands</param>
+		/// <param name="pastMistlands">Whether the mage is from past the Mistlands</param>
 		/// <returns>The prefab's name</returns>
-		internal static string GameMage(int kind, bool ashlands)
+		internal static string GameMage(int kind, bool pastMistlands)
 		{
-			if (ashlands)
+			if (pastMistlands)
 			{
 				return(AshlandsMage.PrefabName);
 			}
@@ -111,11 +111,27 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Gets the suit a mage wears
+		/// Gets the suit a mage wears - the Ashlands' own yellow and orange ones for the ice and support mages from there,
+		/// and the Mistlands' for any other, which one from the Deep North wears dyed (see DvergrSuits)
+		/// </summary>
+		/// <param name="kind">The mage's kind</param>
+		/// <param name="home">The index of the biome it's from (see PCDvergr.Home)</param>
+		/// <returns>The suit's prefab name</returns>
+		internal static string Suit(int kind, int home)
+		{
+			if (kind != Fire && PCDvergr.PastMistlands(home) && !PCDvergr.OfDeepNorth(home))
+			{
+				return((kind == Ice) ? AshlandsMage.YellowSuit : AshlandsMage.OrangeSuit);
+			}
+			return(MistlandsSuit(kind));
+		}
+
+		/// <summary>
+		/// Gets the suit a mage of the Mistlands wears
 		/// </summary>
 		/// <param name="kind">The mage's kind</param>
 		/// <returns>The suit's prefab name</returns>
-		internal static string Suit(int kind)
+		internal static string MistlandsSuit(int kind)
 		{
 			if (kind == Fire)
 			{
@@ -125,15 +141,15 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Gets the player's staff a mage holds - the Staff of Embers, Frost or Protection, or the Staff of the Wild from the
-		/// Ashlands
+		/// Gets the player's staff a mage holds - the Staff of Embers, Frost or Protection, or the Staff of the Wild from
+		/// past the Mistlands
 		/// </summary>
 		/// <param name="kind">The mage's kind</param>
-		/// <param name="ashlands">Whether the mage is from the Ashlands</param>
+		/// <param name="pastMistlands">Whether the mage is from past the Mistlands</param>
 		/// <returns>The staff's prefab name</returns>
-		internal static string Staff(int kind, bool ashlands)
+		internal static string Staff(int kind, bool pastMistlands)
 		{
-			if (ashlands)
+			if (pastMistlands)
 			{
 				return(AshlandsStaff);
 			}
@@ -156,14 +172,14 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Lists the spells a mage casts, by their items' prefab names - its kind's from the Mistlands, with the Mistile a
-		/// fire or ice mage only has at a city (see CastsMistile), and all of the Ashlands mage's from the Ashlands
+		/// fire or ice mage only has at a city (see CastsMistile), and all of the Ashlands mage's from past the Mistlands
 		/// </summary>
 		/// <param name="kind">The mage's kind</param>
-		/// <param name="ashlands">Whether the mage is from the Ashlands</param>
+		/// <param name="pastMistlands">Whether the mage is from past the Mistlands</param>
 		/// <returns>The spells</returns>
-		internal static string[] Spells(int kind, bool ashlands)
+		internal static string[] Spells(int kind, bool pastMistlands)
 		{
-			if (ashlands)
+			if (pastMistlands)
 			{
 				return(AshlandsMage.SpellNames);
 			}
@@ -179,16 +195,16 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Checks whether a mage casts Mistiles - a support mage and an Ashlands mage anywhere, and a fire or ice mage only
-		/// at a city (see CityDvergr)
+		/// Checks whether a mage casts Mistiles - a support mage and one from past the Mistlands anywhere, and a fire or ice
+		/// mage only at a city (see CityDvergr)
 		/// </summary>
 		/// <param name="kind">The mage's kind</param>
-		/// <param name="ashlands">Whether the mage is from the Ashlands</param>
+		/// <param name="pastMistlands">Whether the mage is from past the Mistlands</param>
 		/// <param name="atCity">Whether it's at a city</param>
 		/// <returns>True when it does</returns>
-		internal static bool CastsMistile(int kind, bool ashlands, bool atCity)
+		internal static bool CastsMistile(int kind, bool pastMistlands, bool atCity)
 		{
-			return(ashlands || atCity || kind == Support);
+			return(pastMistlands || atCity || kind == Support);
 		}
 
 		/// <summary>
@@ -247,12 +263,12 @@ namespace VikingVillages
 		/// player's staff cast
 		/// </summary>
 		/// <param name="kind">The mage's kind</param>
-		/// <param name="ashlands">Whether the mage is from the Ashlands</param>
+		/// <param name="pastMistlands">Whether the mage is from past the Mistlands</param>
 		/// <returns>The spells, leaving out any the game doesn't have</returns>
-		public static List<ItemDrop.ItemData> MakeSpells(int kind, bool ashlands)
+		public static List<ItemDrop.ItemData> MakeSpells(int kind, bool pastMistlands)
 		{
 			List<ItemDrop.ItemData> made = new List<ItemDrop.ItemData>();
-			foreach (string name in Spells(kind, ashlands))
+			foreach (string name in Spells(kind, pastMistlands))
 			{
 				GameObject prefab = ((ObjectDB.instance != null) ? ObjectDB.instance.GetItemPrefab(name) : null);
 				ItemDrop drop = ((prefab != null) ? prefab.GetComponent<ItemDrop>() : null);

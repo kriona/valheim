@@ -834,5 +834,36 @@ namespace VikingVillages
 		{
 			return((ashlands && talks != null && Talks.TryGetValue(talks, out string[][] own)) ? own : talks);
 		}
+
+		/// <summary>
+		/// Gets the lines a PC or NPC Dvergr picks from - the Deep North's for one from there, or the Ashlands' while there
+		/// are none (see DeepNorthDvergrSpeech)
+		/// </summary>
+		/// <param name="lines">The Mistlands Dvergr's lines, or any others, which are left as they are</param>
+		/// <param name="home">The index of the biome it's from (see PCDvergr.Home)</param>
+		/// <returns>The lines</returns>
+		internal static string[] For(string[] lines, int home)
+		{
+			if (lines != null && PCDvergr.OfDeepNorth(home) && DeepNorthDvergrSpeech.Lines.TryGetValue(lines, out string[] own))
+			{
+				return(own);
+			}
+			return(For(lines, PCDvergr.PastMistlands(home)));
+		}
+
+		/// <summary>
+		/// Gets the talks a PC or NPC Dvergr picks from, the same way
+		/// </summary>
+		/// <param name="talks">The Mistlands Dvergr's talks, or any others, which are left as they are</param>
+		/// <param name="home">The index of the biome it's from (see PCDvergr.Home)</param>
+		/// <returns>The talks</returns>
+		internal static string[][] For(string[][] talks, int home)
+		{
+			if (talks != null && PCDvergr.OfDeepNorth(home) && DeepNorthDvergrSpeech.Talks.TryGetValue(talks, out string[][] own))
+			{
+				return(own);
+			}
+			return(For(talks, PCDvergr.PastMistlands(home)));
+		}
 	}
 }

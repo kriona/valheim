@@ -69,22 +69,24 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Lists the pieces of a Dvergr's gear a PC Dvergr wears - a rogue's suit or its kind of mage's, and its hair, red
-		/// from the Ashlands. An NPC Dvergr's model has its own clothes
+		/// from the Ashlands. One from the Deep North wears the Mistlands' in other colors (see DvergrSuits), and an NPC
+		/// Dvergr's model has its own clothes
 		/// </summary>
 		/// <param name="mark">What PCDvergr.Key holds</param>
 		/// <param name="mage">Its kind of mage (see PCDvergrMage.Key)</param>
-		/// <param name="ashlands">Whether it's from the Ashlands</param>
-		/// <returns>The pieces, as their items' prefab names</returns>
-		public static string[] Wears(int mark, int mage, bool ashlands)
+		/// <param name="home">The index of the biome it's from (see PCDvergr.Home)</param>
+		/// <returns>The pieces, as their items' prefab names, the suit first</returns>
+		public static string[] Wears(int mark, int mage, int home)
 		{
 			if (mark == PCDvergr.Haldor || mark == PCDvergr.Hildir)
 			{
 				return(new string[0]);
 			}
+			bool ashlands = (PCDvergr.PastMistlands(home) && !PCDvergr.OfDeepNorth(home));
 			string suit = (ashlands ? "DvergerSuitArbalest_Ashlands" : "DvergerSuitArbalest");
 			if (mage != PCDvergrMage.None)
 			{
-				suit = PCDvergrMage.Suit(mage);
+				suit = PCDvergrMage.Suit(mage, home);
 			}
 			if (mark == PCDvergr.Woman)
 			{

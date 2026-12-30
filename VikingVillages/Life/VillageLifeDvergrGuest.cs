@@ -21,12 +21,12 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Checks whether the viking is a Dvergr of the Ashlands
+		/// Gets the biome a Dvergr is from, which its lines go by (see PCDvergr.Home)
 		/// </summary>
-		/// <returns>True when it is</returns>
-		private bool IsAshlandsDvergr()
+		/// <returns>The biome's index</returns>
+		private int DvergrHome()
 		{
-			return(IsDvergr() && viking != null && viking.OfAshlands());
+			return(PCDvergr.Home(nview.GetZDO()));
 		}
 
 		/// <summary>
@@ -61,7 +61,7 @@ namespace VikingVillages
 			List<string> answers = new List<string>(IsNight() ? lines.NightAnswers : lines.DayAnswers);
 			if (!IsNight())
 			{
-				answers.AddRange(AshlandsDvergrSpeech.For((village != null && village.IsCity()) ? DvergrTravelerSpeech.CityIdleTalk : DvergrTravelerSpeech.IdleTalk, IsAshlandsDvergr()));
+				answers.AddRange(AshlandsDvergrSpeech.For((village != null && village.IsCity()) ? DvergrTravelerSpeech.CityIdleTalk : DvergrTravelerSpeech.IdleTalk, DvergrHome()));
 			}
 			return(TravelerSpeech.Pick(answers.ToArray(), TravelerValues(player.GetPlayerName())));
 		}
@@ -78,7 +78,7 @@ namespace VikingVillages
 			{
 				return(MerchantSpeech.Pick(PartyLines(IsMerchant() ? DvergrMerchantSpeech.MerchantGreets : DvergrMerchantSpeech.GuardGreets), MerchantValues(player.GetPlayerName())));
 			}
-			return(DvergrGuest() ? TravelerSpeech.Pick(AshlandsDvergrSpeech.For(DvergrTravelerSpeech.Greets, IsAshlandsDvergr()), TravelerValues(player.GetPlayerName())) : null);
+			return(DvergrGuest() ? TravelerSpeech.Pick(AshlandsDvergrSpeech.For(DvergrTravelerSpeech.Greets, DvergrHome()), TravelerValues(player.GetPlayerName())) : null);
 		}
 
 		/// <summary>
@@ -89,8 +89,8 @@ namespace VikingVillages
 		{
 			if (IsDvergr() && IsTraveler() && !headingOut)
 			{
-				bool ashlands = IsAshlandsDvergr();
-				return(EnvoySpeech.Pick(AshlandsDvergrSpeech.For(EnvoySpeech.DvergrGateCalls, ashlands), EnvoySpeech.Values("", VillageNames.Get(village), "", "", ashlands)));
+				int home = DvergrHome();
+				return(EnvoySpeech.Pick(AshlandsDvergrSpeech.For(EnvoySpeech.DvergrGateCalls, home), EnvoySpeech.Values("", VillageNames.Get(village), "", "", PCDvergr.PastMistlands(home))));
 			}
 			return(LineMemory.ChooseFor(humanoid, (headingOut ? CityGates.LetMeOut : CityGates.LetMeIn)));
 		}

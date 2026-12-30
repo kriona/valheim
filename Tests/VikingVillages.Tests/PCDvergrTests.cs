@@ -212,10 +212,38 @@ namespace VikingVillages.Tests
 		[InlineData(Heightmap.Biome.Meadows, Heightmap.Biome.Mistlands)]
 		[InlineData(Heightmap.Biome.Mistlands, Heightmap.Biome.Mistlands)]
 		[InlineData(Heightmap.Biome.AshLands, Heightmap.Biome.AshLands)]
-		[InlineData(Heightmap.Biome.DeepNorth, Heightmap.Biome.AshLands)]
-		public void ComesFromTheMistlandsOrTheAshlands(Heightmap.Biome from, Heightmap.Biome home)
+		[InlineData(Heightmap.Biome.DeepNorth, Heightmap.Biome.DeepNorth)]
+		public void ComesFromTheMistlandsOrPastThem(Heightmap.Biome from, Heightmap.Biome home)
 		{
 			Assert.Equal(VikingGear.IndexOf(home), PCDvergr.HomeOf(VikingGear.IndexOf(from)));
+		}
+
+		[Fact]
+		public void OneWithNoHomeNotedIsFromTheMistlands()
+		{
+			Assert.Equal(VikingGear.IndexOf(Heightmap.Biome.Mistlands), PCDvergr.Home(null));
+			Assert.False(PCDvergr.PastMistlands(null));
+		}
+
+		[Theory]
+		[InlineData(Heightmap.Biome.Mistlands, 350f, "SwordMistwalker", "CrossbowArbalest", false)]
+		[InlineData(Heightmap.Biome.AshLands, 1000f, "MaceEldner", "CrossbowRipper", true)]
+		[InlineData(Heightmap.Biome.DeepNorth, 1500f, "SwordGold", "CrossbowGold", true)]
+		public void EachHomeHasItsHealthAndWeapons(Heightmap.Biome biome, float health, string melee, string ranged, bool past)
+		{
+			int home = VikingGear.IndexOf(biome);
+			Assert.Equal(health, PCDvergr.HealthOf(home));
+			Assert.Contains(melee, PCDvergr.MeleeOf(home));
+			Assert.Contains(ranged, PCDvergr.RangedOf(home));
+			Assert.Equal(past, PCDvergr.PastMistlands(home));
+			Assert.Equal(biome == Heightmap.Biome.DeepNorth, PCDvergr.OfDeepNorth(home));
+		}
+
+		[Fact]
+		public void TheDeepNorthsCarryNoFistsMadeForAPlayersHands()
+		{
+			Assert.DoesNotContain("FistGold", PCDvergr.DeepNorthMelee);
+			Assert.Equal(PCDvergr.DeepNorthMelee.Length, new HashSet<string>(PCDvergr.DeepNorthMelee).Count);
 		}
 
 		[Fact]
@@ -230,14 +258,16 @@ namespace VikingVillages.Tests
 		}
 
 		[Theory]
-		[InlineData(200f, false, 0.55f)]
-		[InlineData(110f, false, 1f)]
-		[InlineData(80f, false, 1f)]
-		[InlineData(200f, true, 1f)]
-		[InlineData(420f, true, 0.5f)]
-		public void ShootsNoHarderThanADvergrsCrossbow(float damage, bool ashlands, float share)
+		[InlineData(200f, Heightmap.Biome.Mistlands, 0.55f)]
+		[InlineData(110f, Heightmap.Biome.Mistlands, 1f)]
+		[InlineData(80f, Heightmap.Biome.Mistlands, 1f)]
+		[InlineData(200f, Heightmap.Biome.AshLands, 1f)]
+		[InlineData(420f, Heightmap.Biome.AshLands, 0.5f)]
+		[InlineData(250f, Heightmap.Biome.DeepNorth, 1f)]
+		[InlineData(500f, Heightmap.Biome.DeepNorth, 0.5f)]
+		public void ShootsNoHarderThanADvergrsCrossbow(float damage, Heightmap.Biome biome, float share)
 		{
-			Assert.Equal(share, VikingCore.ShotShare(damage, ashlands), 3);
+			Assert.Equal(share, VikingCore.ShotShare(damage, VikingGear.IndexOf(biome)), 3);
 		}
 
 		[Fact]

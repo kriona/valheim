@@ -30,7 +30,7 @@ A guest is one who visits a village or city as an envoy, a traveler or a trader.
 | From | Viking Villages | Viking Villages | Viking Villages | Zombie Apocalypse | The game | Viking Villages | Viking Villages |
 | Where they're found | Villages, and the road between them | Villages, and the road between them | The Dvergr's outposts, patrols and envoys | In the world, by biome and time of day | The Mistlands and the Ashlands | Mistlands cities, and villages and cities as travelers, envoys and traders' guards | Mistlands cities, and villages and cities as traders |
 | Console command | `spawn Viking` | `spawn NPCViking` | `spawn DvergrViking` | `spawn ZombieViking` | `spawn Dverger` | `spawn PCDvergr` | `spawn NPCDvergr` |
-| Biome of their gear and stats | Their village's | Their village's | The Mistlands, or the Ashlands for those hired there | Where they spawn | Their own | The Mistlands, or the Ashlands for those from there | The Mistlands, or the Ashlands for those from there |
+| Biome of their gear and stats | Their village's | Their village's | The Mistlands, or the Ashlands for those hired there | Where they spawn | Their own | The Mistlands, or the Ashlands or Deep North for those from there | The Mistlands, or the Ashlands or Deep North for those from there |
 
 - **PC Vikings** are in the Meadows' farms and in villages of their own. Now and then one from a harder biome visits a village for the night as a traveler (see [EVENTS.md](EVENTS.md#traveling-viking))
 - **NPC Vikings** are one in every five of a village's Vikings - its 5th, 10th and so on
@@ -41,7 +41,7 @@ A guest is one who visits a village or city as an envoy, a traveler or a trader.
 
 | | PC Viking | NPC Viking | Dvergr Viking | Zombie Viking | Game Dvergr | PC Dvergr | NPC Dvergr |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| Set health, whatever they eat | ❌ | ❌ | ✅ By biome and stars | ✅ By biome and stars | ✅ 350, or 1,000 in the Ashlands | ✅ 350, or 1,000 from the Ashlands | ✅ 350, or 1,000 from the Ashlands |
+| Set health, whatever they eat | ❌ | ❌ | ✅ By biome and stars | ✅ By biome and stars | ✅ 350, 1,000 in the Ashlands or 1,500 in the Deep North's prisons | ✅ 350, 1,000 from the Ashlands or 1,500 from the Deep North | ✅ 350, 1,000 from the Ashlands or 1,500 from the Deep North |
 | Max health comes from food | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
 | Heals slowly without food - all their health in an hour | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
 | Can be starred | ❌ | ❌ | ✅ 1 star | ✅ Up to 2 stars | ✅ | Only a city's Ambassador, with 2 stars | ❌ |
@@ -70,8 +70,8 @@ A guest is one who visits a village or city as an envoy, a traveler or a trader.
 | Wears armor that protects them | ✅ | ❌ Only clothes | ✅ | ✅ Half as well | ❌ Their suit is only for looks | ❌ | ❌ |
 | Armor or clothes wear down | ✅ | ✅ | ✅ | ✅ | ❌ | ❌ | ❌ |
 | Wears a cape in their city's color | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
-| Uses the weapons you can use | ✅ | Only a knife | ✅ | ✅ | ❌ They have their own | ✅ Any from the Mistlands, or the Ashlands for a traveler from there | Only a knife |
-| Uses a shield | ✅ | ❌ | ✅ | ✅ | ❌ | ✅ Any from the Mistlands | ❌ |
+| Uses the weapons you can use | ✅ | Only a knife | ✅ | ✅ | ❌ They have their own | ✅ Any from the biome they're from, but no fists from the Deep North | Only a knife |
+| Uses a shield | ✅ | ❌ | ✅ | ✅ | ❌ | ✅ Any from the biome they're from | ❌ |
 | Casts magic | Mages, from the Mistlands on, and Elsa | Only Elsa | ❌ | ❌ | Mages only | Mages only | ❌ |
 | Uses up arrows or bolts | ✅ | ❌ | ✅ | ✅ | ❌ | ❌ | ❌ |
 | Weapons wear down | ✅ | ✅ | ✅ | ✅ | ❌ | ❌ | ❌ |

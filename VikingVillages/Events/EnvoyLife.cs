@@ -265,24 +265,23 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Checks whether it's one of the Ashlands' Dvergr, rather than the Mistlands' or a Dvergr viking (see
-		/// PCDvergr.IsAshlands)
+		/// Gets the biome one of the envoy's Dvergr is from, which its lines go by (see PCDvergr.Home)
 		/// </summary>
-		/// <returns>True when it is</returns>
-		private bool IsAshlandsDvergr()
+		/// <returns>The biome's index, the Mistlands' for a Dvergr viking</returns>
+		private int DvergrHome()
 		{
-			return(VikingCore.IsVillageDvergr(character) && PCDvergr.IsAshlands(Zdo()));
+			return(PCDvergr.Home(VikingCore.IsVillageDvergr(character) ? Zdo() : null));
 		}
 
 		/// <summary>
-		/// Gets the lines it says out of some - the Ashlands' Dvergr's own in place of the Mistlands' Dvergr's when it's one
+		/// Gets the lines it says out of some - its own land's Dvergr's in place of the Mistlands' Dvergr's when it's one
 		/// of them (see AshlandsDvergrSpeech)
 		/// </summary>
 		/// <param name="lines">The lines</param>
 		/// <returns>Its lines</returns>
 		internal string[] Own(string[] lines)
 		{
-			return(AshlandsDvergrSpeech.For(lines, IsAshlandsDvergr()));
+			return(AshlandsDvergrSpeech.For(lines, DvergrHome()));
 		}
 
 		/// <summary>
@@ -292,7 +291,7 @@ namespace VikingVillages
 		/// <returns>Its talks</returns>
 		internal string[][] Own(string[][] talks)
 		{
-			return(AshlandsDvergrSpeech.For(talks, IsAshlandsDvergr()));
+			return(AshlandsDvergrSpeech.For(talks, DvergrHome()));
 		}
 
 		/// <summary>

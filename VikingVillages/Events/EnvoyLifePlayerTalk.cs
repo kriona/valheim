@@ -60,7 +60,7 @@ namespace VikingVillages
 				else
 				{
 					VikingSpeech.Meet(character, id);
-					line = GameDvergrSpeech.Introduction(VikingNames.Get(character), ambassador, IsAshlandsDvergr(), values);
+					line = GameDvergrSpeech.Introduction(VikingNames.Get(character), ambassador, PCDvergr.PastMistlands(DvergrHome()), values);
 					if (ambassador)
 					{
 						EnvoyAmbassador.NoteKnown(village, id);
