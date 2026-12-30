@@ -209,8 +209,8 @@ namespace VikingVillages
 		/// <summary>
 		/// Checks whether the viking reaches a point to swing its hammer at from where it stands, the way a player places
 		/// or repairs a piece - within HammerReach of its eyes, with the ray there meeting the thing the point lies on,
-		/// or nothing on the game's interact layers but the characters' more than PointReachSlack short of it. Kept for
-		/// the frame
+		/// or nothing on the game's interact layers but the characters' more than PointReachSlack short of it. Crafting
+		/// stations and their upgrades don't stand in the way of a point where something is to be built. Kept for the frame
 		/// </summary>
 		/// <param name="point">The point</param>
 		/// <param name="thing">The thing the point lies on, like a piece to repair or a cart to take down, whose own
@@ -795,11 +795,12 @@ namespace VikingVillages
 		/// <summary>
 		/// Works out what a reach ray met - the thing itself, something to look past (the viking itself, a trigger that
 		/// isn't the thing's, another crop, plant or item lying about, which a viking reaches past into a field or a
-		/// heap of loot, one of the cooking stations the check looks past, or a hanging decoration), or something in the
-		/// way
+		/// heap of loot, one of the cooking stations the check looks past, a hanging decoration, or a crafting station or
+		/// its upgrade when the ray is to where something is to be built), or something in the way
 		/// </summary>
 		/// <param name="collider">The collider it met</param>
-		/// <param name="owner">The transform the thing's colliders lie under, or null when the ray is to a point</param>
+		/// <param name="owner">The transform the thing's colliders lie under, or null when the ray is to a point where
+		/// something is to be built</param>
 		/// <returns>What it met</returns>
 		private ReachHit ClassifyHit(Collider collider, Transform owner)
 		{
@@ -832,7 +833,22 @@ namespace VikingVillages
 			{
 				return(ReachHit.Skip);
 			}
+			if (owner == null && piece != null && IsStationPiece(piece))
+			{
+				return(ReachHit.Skip);
+			}
 			return(ReachHit.Blocker);
+		}
+
+		/// <summary>
+		/// Checks whether a piece is a crafting station, like a workbench, or an upgrade of one, which a viking looks past
+		/// to where it builds, as a player's camera sees over them
+		/// </summary>
+		/// <param name="piece">The piece</param>
+		/// <returns>True when it is</returns>
+		private static bool IsStationPiece(Piece piece)
+		{
+			return(piece.GetComponentInChildren<CraftingStation>() != null || piece.GetComponentInChildren<StationExtension>() != null);
 		}
 
 		/// <summary>
