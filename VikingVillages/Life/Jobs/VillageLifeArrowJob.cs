@@ -755,7 +755,8 @@ namespace VikingVillages
 
 			/// <summary>
 			/// Walks to the nearest chest holding an ingredient it needs and takes it - giving up when no chest holds it
-			/// any more, or it can't get to the chest
+			/// any more, or it can't get to the chest. When the village can't spare the ingredient any more (see
+			/// StillSpare), it takes none and crafts other arrows with what it carries, or gives up (see CraftWithCarried)
 			/// </summary>
 			/// <param name="dt">Seconds since the AI's last update</param>
 			/// <param name="ingredient">The ingredient's prefab name</param>
@@ -795,6 +796,12 @@ namespace VikingVillages
 				{
 					return(false);
 				}
+				if (!StillSpare(ingredient))
+				{
+					chest = null;
+					actAt = -1f;
+					return(!CraftWithCarried());
+				}
 				// A chest it took nothing from - no room to carry it, say - is left alone for a while
 				if (life.TakeCraft(chest, ingredient, needed) <= 0)
 				{
@@ -803,6 +810,45 @@ namespace VikingVillages
 				chest = null;
 				actAt = -1f;
 				return(false);
+			}
+
+			/// <summary>
+			/// Checks whether the village still has enough of an ingredient for the batch beyond what its goal and missing
+			/// pieces need (see HasSpare), as other archers may have taken some since the batch was planned. Every chest of
+			/// the village counts, even one that's open or left alone, so a batch refused here is one PlanArrows, which
+			/// counts fewer, refuses too. Always true in a city, whose vikings leave each other's ingredients as they plan
+			/// (see PromisedToOthers), and for silver arrows and those to train with, which are planned without the goal
+			/// </summary>
+			/// <param name="ingredient">The ingredient's prefab name</param>
+			/// <returns>True when it has</returns>
+			private bool StillSpare(string ingredient)
+			{
+				if (plan.Silver || plan.Training || life.village == null || life.village.IsCity())
+				{
+					return(true);
+				}
+				int amount = plan.Others.Find((KeyValuePair<string, int> other) => other.Key == ingredient).Value;
+				return(life.HasSpare(ingredient, amount, VillageChests(life.village), plan.Prefab, 1));
+			}
+
+			/// <summary>
+			/// Goes on to the best arrows the village can make now at this station, when the viking already carries some of
+			/// what its batch takes, so it uses what it can of that rather than carry it all back
+			/// </summary>
+			/// <returns>False when it carries none of it, or there's nothing to craft at this station</returns>
+			private bool CraftWithCarried()
+			{
+				if (!plan.Others.Exists((KeyValuePair<string, int> other) => life.CarriedCraft(other.Key) > 0))
+				{
+					return(false);
+				}
+				ArrowPlan next = life.PlanArrows();
+				if (next == null || next.Station != bench)
+				{
+					return(false);
+				}
+				plan = next;
+				return(true);
 			}
 
 			/// <summary>
