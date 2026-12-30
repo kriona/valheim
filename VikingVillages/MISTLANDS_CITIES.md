@@ -30,7 +30,7 @@ The plan for the cities of the Mistlands: harbors where Vikings and Dvergr live 
 - Dvergr never need their weapons repaired
 - Dvergr's health doesn't come from food. They eat only to heal, below 75% health
 - Vikings can buy the Bog Witch's Mistlands spice whether or not the Queen is dead
-- Each harbor has a roost with 4 valkyries, each a different color. PC and NPC Vikings and Dvergr ride them on quests, and they defend the harbor when it's attacked
+- Each harbor has a roost with 4 valkyries, each a different color. PC and NPC Vikings and Dvergr ride them on quests to other biomes. They also help on hunts in the Mistlands, and defend the harbor when it's attacked
 
 "PC Dvergr" and "NPC Dvergr" are the city's Dvergr here. "Dvergr Vikings" already means the Vikings who work for the Dvergr, and they're something else.
 
@@ -358,13 +358,12 @@ Decided: Vikings and Dvergr can't walk or fall off the decks and bridges into th
 - **Order** (suggested): place the Gate, then the Visitors' Dock, the City Dock, the Shop and the rest. That way the docks get the best spots and the others work around their boats
 - **Way out:** decided and built in `HarborLanes`. Every moored boat keeps a lane to open water, and no other building, bridge or boat can block it. The code that places the buildings should use `HarborPlot.Beside`, which turns a building when a boat would be shut in, and move the building when no turn works (`HarborLanes.For(plots).ShutIn()` says so)
   - **Still to do:** `HarborLanes.For` takes all the water on the Gate's sea side as deep, and counts 30 meters past the last building as open water. A real harbor also has to check its lanes against the seabed and shore, and that they reach the sea
-- **How many:** 8 karves and 2 longships are a good start. About 8 parties could be out at once: 2 of Hunters, 2 or 3 of Adventurers, and 1 or 2 each of Foragers and Merchants. Hunters and Foragers walk in the Mistlands, so some karves are to spare too, along with the longships
+- **How many:** 8 karves and 2 longships are a good start. About 8 parties could be out at once: 2 of Hunters, 2 or 3 of Adventurers, and 1 or 2 each of Foragers and Merchants. Quests in the Mistlands go on foot, so some karves are to spare too, along with the longships
 - **Karves suit nearly every trip.** The mod seats 10 Vikings on a karve and 25 on a longship, and quests take 5 at most. A karve sails at 6 meters a second and a longship at 7.5
 - **Which boat they take** is built: the smallest moored boat that holds the whole party, which leaves the longships for big ones. With none moored, they still build the biome's best. A quest is timed by the boat it sails in, so a party in a karve goes at a karve's speed
-- **Ways out** (decided, not built): quests leave by boat or valkyrie. Only a quest to the Mistlands can leave through the gate
+- **Ways out** (decided, not built): quests to other biomes leave by boat or valkyrie, and quests in the Mistlands on foot through the gate
   - **Boat or valkyrie** (decided): whichever is sooner, trips for supplies included
-  - **Hunting and foraging in the Mistlands** (decided): always on foot, through the gate
-  - **Other quests to the Mistlands** (decided): on foot when that's sooner than flying or sailing
+  - **In the Mistlands** (decided): every quest goes on foot, and flies or sails only when there's no way by land. Flying to a mine 1 km off would save about 3.5 minutes of a 27 minute raid, and bring home nothing more
   - **With no way by sea** (decided): a quest to another biome that can't fly goes to a place its boat can reach. With none, it isn't picked
   - **Still to do:** the server plans the soonest road of any kind, so it has to plan one from the City Dock that starts by sea
 - **Coming home** (decided): every boat goes back to its home. Built in `BoatHomes` for villages and cities. Still to do for a harbor: note each berth as its boat's home, and sail in and out between the decks along `HarborLanes`' lanes
@@ -429,7 +428,7 @@ Decided, not built: a player can never use a visitor's drakkar to skip ahead. Th
 
 ### Valkyries
 
-Decided: a Valkyrie Roost with 4 valkyries, for quests and for defending the harbor. The rest of this section is suggested.
+Decided: a Valkyrie Roost with 4 valkyries, for quests, hunts and defending the harbor. The rest of this section is suggested.
 
 **The blueprint,** `Valkyrie_Roost`:
 
@@ -449,7 +448,7 @@ Decided: a Valkyrie Roost with 4 valkyries, for quests and for defending the har
 - **Perches need the signs.** A valkyrie takes anything built 2.5 meters above the ground for a roof, and over water the ground is the seabed. So every deck and bridge would count, and she'd land in the walkways
 - **Riders** (decided): the harbor's PC and NPC Vikings and Dvergr, one to a valkyrie. Players can't ride them
 - **All or none** (decided): a quest takes valkyries only when everyone on it can ride one. No party is ever split between flying and walking. That's parties of up to 4, and all the valkyries can be out at once
-- **Which quests:** those where flying is soonest. Not hunting or foraging in the Mistlands, or those that bring back heavy loads like wood or ore, which go by the other [ways out](#boats)
+- **Which quests they carry:** those to other biomes, when flying is sooner than sailing. Not those that bring back heavy loads like wood or ore, or those in the Mistlands with a way by land (see [Boats](#boats))
 - **Setting out:** each valkyrie lands, her rider walks up and gets on, and they fly off until they're out of sight. They come home the same way, and she goes back to her perch
 - **Defense:** they fight as any valkyrie at a city does, from the air, resting on a perch below 30% health. She answers calls for help from 40 meters off now, which is only half way across a harbor, so the roost's own answer from anywhere in it
 - **Dead valkyries:** another flies in after a few days, in a color the others don't have
@@ -460,13 +459,27 @@ Decided: a Valkyrie Roost with 4 valkyries, for quests and for defending the har
 
 - **Speed:** 15 meters a second, her fast flying speed in the game's files. That's 3 times as fast as on foot and twice as fast as a longship. A place 1 km off is 67 seconds away rather than 200
 - **The road:** one straight line there and one back, over sea, mountains and harder biomes, with no portals. The Ashlands' boiling sea doesn't matter either
-- **Choosing:** the server times the flight and the road, which only goes through the gate for a quest to the Mistlands. The party flies when that's sooner and there are enough valkyries. Quests can then reach places a road can't
+- **Choosing:** the server times the flight and the way by sea. The party flies when that's sooner and there are enough valkyries. In the Mistlands, it does this only when there's no way by land. Quests can then reach places a road can't
+  - **Still to do:** `QuestFlight.Flies` goes only by which is sooner, in the Mistlands too
 - **Work:** foraging in other biomes has to be home by nightfall, so a shorter trip leaves more time for it
 - **On the way:** no picking plants, hunting or swimming along the road, no boat, and no cart
 - **Time to leave:** getting on and flying out of sight counts, as boarding a boat does. It's 60 seconds for now, against 90 for a boat
 - **Valkyries out on a quest** are kept with it and saved, as its boats are, so they come home with their names and colors and aren't replaced as if they'd died
 - **If a rider dies on the quest,** their valkyrie still comes home with the rest, or on her own when they're all dead
 - **Seen flying:** only as they leave and come home. In between they're gone from the world, as any quest is
+
+#### Valkyries on Hunts
+
+Decided, not built: valkyries go along on hunts in the Mistlands to fight, with no riders. The party still goes on foot. The numbers and how it works are suggested.
+
+- **Hunts for meat** (decided): every valkyrie not needed for a quest goes along, but one stays home to defend the harbor. While the city is low on food, with less than 3 days of meals, she goes too. Two parties split them as evenly as they can
+  - **More meat:** each valkyrie brings down 6 more prey for her party in the same 15 minutes. That's about 5 more seeker meat and 2 more hare meat
+  - **In all:** the harbor's hunts go from about 54 seeker meat and 24 hare meat a day to 70 and 31 with 3 valkyries, or 76 and 34 with all 4. The Hunters have room to carry it all
+- **Hunts for gjalls** (decided): a valkyrie goes along, since she fights in the air and goes for enemies that shoot first. One is enough
+  - **The fight:** she counts as one of the party, with her own health and attacks, and takes her share of the gjall's
+- **Too hurt to go:** any valkyrie below 30% health. She doesn't count as the one defending the harbor
+- **Setting out:** they fly out over the gate with the party, and come home with it
+- **The catch:** those out on a hunt can't carry a quest picked later that day, which goes by boat if too few are left. While the city is low on food, none may be home to defend it
 
 ### Danger
 
@@ -540,6 +553,7 @@ Only ticks drop blood clots, one each. Royal jelly is only in infested mines, in
   - **Who goes** (built): 4 PC Vikings or Dvergr, or 5 when they can be spared, so the 6 Adventurers can only raid one mine at a time. A mage's fireballs clear ticks and broods before they do much harm
 - **Hunt gjalls:** built, but only for their bilebags. A gjall drops no blood clots, but it lays eggs that hatch ticks, one every 50 seconds at most, so a hunt should bring home a few (suggested)
   - **Who goes** (decided): only those with a ranged attack - a bow, a crossbow or a mage's staff - since a gjall flies out of reach. Still to do: the hunt takes anyone who can fight now, in villages too
+  - **With a valkyrie** (decided, not built): see [Valkyries on Hunts](#valkyries-on-hunts)
 - **When they run short** (suggested): the feasts get royal jelly first, then the mages, then the mead
 
 ### Sap
@@ -599,7 +613,7 @@ The Dvergr's 0.5 is a guess, a little under one a day for each PC Dvergr. With 4
 
 ### Hunt, Fish or Forage
 
-- **Seeker and hare meat:** 6 Hunters, who bring about 54 seeker meat and 24 hare meat a day
+- **Seeker and hare meat:** 6 Hunters, who bring about 54 seeker meat and 24 hare meat a day, and more with [valkyries along](#valkyries-on-hunts)
 - **Fish:** 2 Fishers (see [The Fisher](#the-fisher))
 - **Jotun puffs:** Foragers pick them wild in the Mistlands, 2-3 trips a week at the 18 a trip other plants give. Vikings on the road already find them there, but there's no quest for them yet
 - **Royal jelly:** one raid on an infested mine brings about 52, and the feasts take 28 a week. The mages' food and the mead take [more](#blood-clots-and-royal-jelly)
@@ -677,7 +691,7 @@ About 16 minutes of the 19 a Chef works in a day, on one iron cooking station. T
 10. **Food:** the Mistlands feast, the diets, the [mages' eitr food](#mages-eitr-food), the [mead](#mead), the stockpile and foraging for jotun puffs and magecaps
 11. **Supplies:** trips for carrots, barley, spice, bait, honey and poison resistance mead, the [sap](#sap) quest and its chest, mine raids for royal jelly and blood clots, [selling the spare finds](#sell), and only those with ranged attacks hunting gjalls
 12. **Dialog** for Vikings and Dvergr who live together, and the Dvergr's lines about [harbors and envoys](#what-they-say)
-13. **Valkyries:** the [roost](#valkyries), flying to quests and defending the harbor, which need the harbors placed. The travel sim's timing and feeding them are done, but the roost has to set `HarborValkyries.HomeKey` to the harbor's farm on each valkyrie, or she isn't fed
+13. **Valkyries:** the [roost](#valkyries), flying to quests, [helping on hunts](#valkyries-on-hunts) and defending the harbor, which need the harbors placed. The travel sim's timing and feeding them are done, but the roost has to set `HarborValkyries.HomeKey` to the harbor's farm on each valkyrie, or she isn't fed
 14. **Docs and tests** with each step
 
 Steps 2 and 3 don't depend on each other, so either can go first.
