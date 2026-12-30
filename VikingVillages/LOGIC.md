@@ -1371,7 +1371,7 @@ No harbor is placed in a world yet. These are the rules for the Mistlands' citie
 | Hunter | 3 | 3 |
 | Adventurer | 3 | 3 |
 | Woodcutter | 1 | |
-| Forager | 1 NPC | 2 PC |
+| Forager | 1 NPC | 3 PC |
 | Baker, Brewer, Chef | 1 each | |
 | Smith, Tavernkeeper, Maintenance Worker | | 1 each |
 | Merchant | 1 | 1 |

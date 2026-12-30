@@ -2,7 +2,7 @@
 
 The plan for the cities of the Mistlands: harbors where Vikings and Dvergr live together. [CITIES.md](CITIES.md) has what every city shares, and [PLAINS_CITIES.md](PLAINS_CITIES.md) the walled towns it's compared with here.
 
-**Status, 2026-12-28:** the harbors wait for your blueprints. Built so far are the harbor site search, the bridges between buildings, counting a harbor as Mistlands, quests taking the smallest boat, the timing of valkyrie flights, the 100 meter gap between villages and the Mistlands, and the PC and NPC Dvergr, who already visit as travelers, traders and envoys. How a harbor's people split between Vikings and Dvergr is built too, and takes effect once harbors are placed. The numbers are worked out on paper, not from a test run.
+**Status, 2026-12-29:** the harbors wait for your blueprints. Built so far are the harbor site search, the bridges between buildings, counting a harbor as Mistlands, quests taking the smallest boat, the timing of valkyrie flights, the 100 meter gap between villages and the Mistlands, and the PC and NPC Dvergr, who already visit as travelers, traders and envoys. How a harbor's people split between Vikings and Dvergr is built too, and takes effect once harbors are placed. The numbers are worked out on paper, not from a test run.
 
 ## Decided
 
@@ -36,7 +36,7 @@ The plan for the cities of the Mistlands: harbors where Vikings and Dvergr live 
 
 ## Who Lives There
 
-39 in all, built but for the Fishers. The Plains city has 63.
+40 in all, built but for the Fishers. The Plains city has 63.
 
 | Profession | Kind | Vikings | Dvergr |
 | --- | --- | --- | --- |
@@ -44,7 +44,7 @@ The plan for the cities of the Mistlands: harbors where Vikings and Dvergr live 
 | Watch, 3 to a shift | PC | 6 | 6 |
 | Hunter | PC | 3 | 3 |
 | Adventurer | PC | 3 | 3 |
-| Forager | PC | | 2 |
+| Forager | PC | | 3 |
 | Woodcutter | PC | 1 | |
 | Forager | NPC | 1 | |
 | Fisher | NPC | 1 | 1 |
@@ -52,13 +52,14 @@ The plan for the cities of the Mistlands: harbors where Vikings and Dvergr live 
 | Baker, Brewer, Chef | NPC | 1 each | |
 | Smith, Maintenance Worker, Tavernkeeper | NPC | | 1 each |
 
-- With the Fishers, that's 20 Vikings and 19 Dvergr. Without them, it's 19 and 18
+- With the Fishers, that's 20 Vikings and 20 Dvergr. Without them, it's 19 of each
 - **Mages** (built): each of the Watch's shifts has at least one, a Viking or a Dvergr. `LOGIC.md` has the rules. A harbor usually has 3 or 4 Dvergr mages, and keeps as many as it starts with, since only a mage replaces a mage. The other PC Dvergr are rogues
 - **The Watch's posts** (decided): 2 of each shift guard the Gate, and the third patrols the city. Two shifts are on at any hour, which fills the Gate's 4 idle spots and leaves 2 on patrol. `CityWatch` only has the Plains city's posts, on its towers and walls, so the harbor's are still to build
 - There are 2 Merchants because this city buys so much more
-- **The Foragers** (decided): the 2 Dvergr forage in the Mistlands, and the Viking in the Meadows. The Viking also takes over for good when the Baker, Brewer or Chef dies. Only someone unmarried can, so a new harbor's couples leave them out (built)
+- **The Foragers** (decided): the 3 Dvergr forage and collect [sap](#sap) in the Mistlands, and the Viking forages in the Meadows. The Viking also takes over for good when the Baker, Brewer or Chef dies. Only someone unmarried can, so a new harbor's couples leave them out (built)
   - **Cloudberries** (decided): the Dvergr go to the Plains for them only when the Brewery runs low (see [Mead](#mead)). Nobody forages for thistle
-  - **Still to do:** the quests for jotun puffs and magecaps, and having only the Viking go to the Meadows. A city already sends its NPC Foragers there first, but a PC Forager can go along
+  - **Why 3** (decided): 2 can collect sap while the third picks jotun puffs and magecaps. Food takes about 9 of the 21 trips they can make in a week, and the rest can bring sap for gear
+  - **Still to do:** the quests for jotun puffs, magecaps and sap, and having only the Viking go to the Meadows. A city already sends its NPC Foragers there first, but a PC Forager can go along
 - **No Weaver** (decided): there's no flax, and linen thread can be bought. Suggested: the Smith makes the Midsummer Crowns, the harbor starts with its Celebratory Caps, and the Storage Hall gets a chest for clothes and armor and one for caps
 - **No spare capes** (decided): every Viking arrives in a feather cape, which also keeps them warm on quests to freezing biomes, and the cold never gets to Dvergr
   - So a harbor never goes for lox pelts for capes, and raids frost caves for coins whatever its chests hold (built)
@@ -77,7 +78,7 @@ The plan for the cities of the Mistlands: harbors where Vikings and Dvergr live 
 | Tavern | Both kinds | The Tavernkeeper, whose marked bed is a Dvergr bed, and others |
 | Barracks | Both kinds | The PC Vikings and PC Dvergr |
 
-That leaves 11 Vikings and 16 Dvergr for the barracks and tavern, with the Fishers. They need fewer beds than that, since the Watch's shifts share them, as they do in the Plains.
+That leaves 11 Vikings and 17 Dvergr for the barracks and tavern, with the Fishers. They need fewer beds than that, since the Watch's shifts share them, as they do in the Plains.
 
 ### The Fisher
 
@@ -300,7 +301,7 @@ What each one has to have for the mod to place it:
 - **A sign reading Fishing** (decided) at each fishing spot, on any blueprint with a deck. Make at least 4 across the city, so 2 Fishers always have a new one to move to (suggested)
   - Put it on a wood pole at the deck's edge, its text facing the water to fish in. The mod takes the sign and pole away (suggested), and the Fisher stands there
   - Keep about 10 meters of water in front of it clear of berths, bridges and other decks (suggested)
-- **Cookhouse:** a mortar and pestle, since the feast's Yggdrasil porridge needs a level 5 cauldron, and 2 iron cooking stations. The Plains city's Cookhouse has the mortar and pestle. It also needs a chest marked `Chest: Raw Fish` for the [Fishers](#the-fisher)
+- **Cookhouse:** a mortar and pestle, since the feast's Yggdrasil porridge needs a level 5 cauldron, and 2 iron cooking stations. The Plains city's Cookhouse has the mortar and pestle. It also needs a chest marked `Chest: Raw Fish` for the [Fishers](#the-fisher), and one marked `Chest: Sap` for the [Foragers](#sap)
 - **Storage Hall:** a chest marked `Chest: Tools`, which starts with the 2 spare fishing rods and 2 stacks of bait, 12 days' worth (the bait is suggested)
 - **Smithy:** a black forge with its Mistlands upgrades beside the forge and workbench. The Mistlands' weapons, shields, armor and most of its arrows and bolts are made there
 - **A galdr table and an eitr refinery** (suggested): the table makes the mages' staffs and armor, and the refinery makes the eitr that carapace and mage gear take. The refinery stands outside, away from walls and walkways, since its sparks do damage
@@ -488,20 +489,21 @@ Decided: a Viking mage eats 2 eitr foods and 1 health food, and Mistlands and la
 
 About 2 or 3 of the harbor's Vikings are mages, 20% of the 12 in the Watch, Hunters and Adventurers, and sometimes one more to give a shift its mage. The Dvergr mages eat only to heal, so they need none.
 
-Suggested: seeker aspic, magically stuffed shrooms and the Mistlands feast. That gives 143 max health.
+Decided: seeker aspic, Yggdrasil porridge and the Mistlands feast. That gives 145 max health.
 
 | Eitr food | Each mage eats a day | It takes, for each mage a day |
 | --- | --- | --- |
 | Seeker aspic | 1.7 | 1.7 seeker meat, 1.7 magecaps, 1.7 royal jelly |
-| Magically stuffed shroom | 2 | 6 magecaps, 2 blood clots, 4 turnips |
+| Yggdrasil porridge | 2 | 8 sap, 6 barley, 4 royal jelly |
 
-For 3 mages, that's about 23 magecaps, 5 royal jelly, 6 blood clots, 12 turnips and 5 seeker meat a day. They save 7.5 raw fish and 7.5 seeker meat of the usual diet.
+For 3 mages, that's about 24 sap, 18 barley, 17 royal jelly, 5 magecaps and 5 seeker meat a day. They save 7.5 raw fish and 7.5 seeker meat of the usual diet.
 
-- **Royal jelly:** 35 more a week, less than one mine raid brings. Yggdrasil porridge in place of the shrooms would take 84 a week and 24 sap a day, so it's a poor choice
-- **Magecaps:** Foragers pick them wild, along with the jotun puffs
-- **Turnips:** bought from a village
-- **Blood clots:** 42 a week, from the ticks in [2 mine raids](#blood-clots-and-royal-jelly)
-- **Who makes it:** the Chef makes the aspic at the cauldron, and the Baker bakes the shrooms in the oven
+- **Royal jelly:** about 119 a week, from [mine raids](#blood-clots-and-royal-jelly)
+- **Sap:** 168 a week, which the Foragers [collect](#sap)
+- **Magecaps:** Foragers pick them wild, along with the jotun puffs. 2 trips a week bring enough
+- **Barley:** bought from a Plains village, with the feasts'
+- **Why not magically stuffed shrooms:** they'd take 126 more magecaps a week, or 7 forage trips, and turnips the city would have to buy
+- **Who makes it:** the Chef, at the cauldron
 - **Its chest:** it needs a place in the Cookhouse, with 3 days' worth kept
 
 ### Mead
@@ -525,14 +527,37 @@ Only ticks drop blood clots, one each. Royal jelly is only in infested mines, in
 
 | | Mages' food | Healing mead, at most | Feasts | In all, a week |
 | --- | --- | --- | --- | --- |
-| Blood clots | 42 | 28 | -- | 70 |
-| Royal jelly | 35 | 35 | 28 | 98 |
+| Blood clots | -- | 28 | -- | 28 |
+| Royal jelly | 119 | 35 | 28 | 182 |
 
-- **Raid infested mines:** built. A raid clears a whole mine and brings about 52 royal jelly and 22 blood clots (see [Infested Mines](QUESTS.md#infested-mines) in QUESTS.md). The blood clots take 3-4 raids a week at most, which bring more jelly than the city needs. Once the healing mead's chest is full, 2 a week are enough
+- **Raid infested mines:** built. Every raid clears a whole mine, however often they go, and brings about 52 royal jelly and 22 blood clots (see [Infested Mines](QUESTS.md#infested-mines) in QUESTS.md). The jelly takes 3-4 raids a week at most, which bring more blood clots than the city needs. Once the healing mead's chest is full, 3 a week are enough
   - **Who goes** (built): 4 PC Vikings or Dvergr, or 5 when they can be spared, so the 6 Adventurers can only raid one mine at a time. A mage's fireballs clear ticks and broods before they do much harm
 - **Hunt gjalls:** built, but only for their bilebags. A gjall drops no blood clots, but it lays eggs that hatch ticks, one every 50 seconds at most, so a hunt should bring home a few (suggested)
   - **Who goes** (decided): only those with a ranged attack - a bow, a crossbow or a mage's staff - since a gjall flies out of reach. Still to do: the hunt takes anyone who can fight now, in villages too
 - **When they run short** (suggested): the feasts get royal jelly first, then the mages, then the mead
+
+### Sap
+
+Decided, not built: the Foragers collect sap as a quest, from 10 extractors on ancient roots out in the Mistlands. None are placed in the world, so a harbor doesn't need roots nearby.
+
+- **The extractors:** a new harbor has all 10 set up. They're only a number the harbor keeps, so players can't take them
+- **Who goes:** 2 Dvergr Foragers, on foot. Adventurers fill in when the Foragers are busy
+- **What they bring:** up to 10 sap from each extractor, or 100 a trip, for 6-7 minutes of work and the road there and back
+- **When:** ahead of other foraging while the city has less than 250 sap, or less than the next gear upgrade needs. Above that, only when nothing else needs foraging and the chest has room for a trip's sap
+- **Moving extractors:** part of the same quest. They move an extractor to a new root when its root won't fill it by the next trip
+- **Its chest:** in the Cookhouse, with room for 1,200. The city keeps 250, about a week's worth for food, and [sells](#sell) the rest
+- **If it runs out:** the Merchants buy sap from a trader, at 8 coins each
+
+The food takes 224 sap a week: 56 for the feasts and 168 for the mages' porridge.
+
+| Trips | Sap a week | Left after food | Moving extractors |
+| --- | --- | --- | --- |
+| Every 3 days | 230 | 6 | Never |
+| Every 2 days | 350 | 126 | Hardly ever |
+| Daily | 700 | 476 | Each one about every 9 days |
+
+- **The roots set the pace.** A root holds 50 sap and grows back about 4.5 a game day. An extractor draws 1 a minute and stops at 10, and a second one on the same root brings no more in the long run
+- **For gear:** taking 11 or 12 Vikings' carapace armor and shields from new to top quality uses about 600 sap for refined eitr. Daily trips bring that in about 9 days, on top of the food's
 
 ### What the City Needs a Day
 
@@ -582,36 +607,35 @@ Buy what takes little and can't be found nearby, and leave meat to the Hunters.
 | --- | --- | --- |
 | Mistlands spice | 72 | The Bog Witch, 180 for 5 |
 | Carrots | 32 | A village, at 8 each |
-| Barley | 12 | A Plains village, at 2 each |
+| Barley | 48 | A Plains village, at 2 each. 6 a day for the feasts and 18 for the mages |
 | Plain bait | 9 | Haldor, 10 for 20 |
-| Sap | 64 | A trader, at 8 each. Free with a sap extractor |
 
-- Everything here but the sap comes to 125 coins a day. 2 mine raids a week bring about 58 a day, and 4 bring 115. [Selling spare finds](#sell) makes up the rest, and pays for the sap
-- **Sap extractor:** one is enough, at a sap a minute, but it needs an ancient root near the harbor. Buying the sap means the site search can leave roots out
+- Everything here comes to 161 coins a day. 3 mine raids a week bring about 87 a day, and 4 bring 115. [Selling spare finds](#sell) makes up the rest
 - **Honey is the big unknown.** Bees don't live in the Mistlands, and 6 meads take 10 honey, about 90 coins' worth. How much the city needs depends on how often its Vikings get hurt
 - **When a supply runs out:** a Dvergr envoy sells Misthare Supreme at 40 coins, which saves the feasts' carrots and puffs
 
 ### Sell
 
-Decided: the Merchants sell the spare carapace, royal jelly, mandibles and trophies that mine raids and hunts bring home, to a Mistlands trader in town. Still to build: a city only sells its treasure, idols, surtling cores, and spare wood, stone, feathers, resin, tar and linen thread now.
+Decided: the Merchants sell the spare carapace, royal jelly, mandibles and trophies that mine raids and hunts bring home, and the spare sap, to a Mistlands trader in town. Still to build: a city only sells its treasure, idols, surtling cores, and spare wood, stone, feathers, resin, tar and linen thread now.
 
 | Spare find | Comes in | Keep (decided) | Price each | Coins a day |
 | --- | --- | --- | --- | --- |
-| Carapace | 62 a day - 54 from the Hunters' 6 hunts, 8 from 2 mine raids a week | 150 | 8 | About 490, before what goes to gear |
-| Royal jelly | 104 a week from 2 mine raids | 100 | 6 | About 35, once the healing mead's chest is full |
-| Tick, seeker and seeker soldier trophies | About 2 a day, mostly seekers' from hunts | 2 seeker trophies | 30, 20 and 50 | About 50 |
-| Mandibles | 3 a week from 2 mine raids | 20 | 10 | About 4 |
+| Carapace | 66 a day - 54 from the Hunters' 6 hunts, 12 from 3 mine raids a week | 150 | 8 | About 525, before what goes to gear |
+| Sap | 50 a day from a trip every 2 days, 32 of it for food | 250 | 8 | About 145, before what goes to gear |
+| Royal jelly | 156 a week from 3 mine raids | 200 | 6 | About 8, once the healing mead's chest is full |
+| Tick, seeker and seeker soldier trophies | About 2 a day, mostly seekers' from hunts | 2 seeker trophies | 30, 20 and 50 | About 55 |
+| Mandibles | 4-5 a week from 3 mine raids | 20 | 10 | About 6 |
 
 These are on top of what the city's goal has set aside.
 
 - **Why 150 carapace:** a Viking who has lost everything takes 76 for new armor and a shield. The biggest upgrade, a chest or legs to quality 4, takes 40. A full quiver of 100 carapace arrows takes 20. That's 136, or 3 stacks. The hunts bring that back in under 3 days
-- **Why 100 royal jelly:** the feasts, 3 mages and the healing mead use up to 14 a day, so it lasts a week with no mine raid. Once the mead's chest is full, it's 11 days
+- **Why 200 royal jelly:** the feasts, 3 mages and the healing mead use up to 26 a day, so it lasts a week with no mine raid. Once the mead's chest is full, it's 9 days
 - **Why 20 mandibles:** they come in slowly, so this covers one Viking's gear in full - 16 for a Himminafl taken to quality 4, 2 for a helmet and 1 for a trinket
 - **Why 2 seeker trophies:** the same trinket takes one
 - **Gear comes first at the start:** armor and a shield taken from new to top quality use about 300 carapace for each Viking, and 11 or 12 of them wear it. Upgrades take what they can use as it comes in, and only what they leave past 150 is sold
-- **How much carapace sells:** nearly all of it. A [Mistlands trader](#visitors-by-ship) comes about every 3 days and buys at most 4 stacks, 200, in a visit, and about 190 come in between visits
+- **How much carapace sells:** nearly all of it. A [Mistlands trader](#visitors-by-ship) comes about every 3 days and buys at most 4 stacks, 200, in a visit, and about 200 come in between visits
 - **Its chest:** carapace needs one in the Smithy, for the 150 it keeps and what comes in between visits, which can be further apart. A chest holds 1,200
-- **In all:** about 640 coins a day with the coins from the mines, once the gear is done. The supplies cost 189, sap included
+- **In all:** about 825 coins a day with the coins from the mines, once the gear is done. The supplies cost 161
 - **Boss items** (decided, built): [what summons a boss](QUESTS.md#boss-drops) is sold only when a Viking picked it up. No quest brings any home, and a mine raid finds a black core in place of each sealbreaker fragment
 - **Not sold:** no trader buys black cores or blood clots, and the city eats the seeker meat
 
@@ -645,7 +669,7 @@ About 16 minutes of the 19 a Chef works in a day, on one iron cooking station. T
 8. **Boats:** sailing out of and in to a harbor's berths between its decks, and [traders and envoys coming by ship](#visitors-by-ship), which need the harbors placed. Taking the smallest that fits, going back home and building lost boats back are done
 9. **[The Fisher](#the-fisher)** and the fishing spots they move between, which need the harbors placed
 10. **Food:** the Mistlands feast, the diets, the [mages' eitr food](#mages-eitr-food), the [mead](#mead), the stockpile and foraging for jotun puffs and magecaps
-11. **Supplies:** trips for carrots, barley, spice, bait, honey, sap and poison resistance mead, mine raids for royal jelly and blood clots, [selling the spare finds](#sell), and only those with ranged attacks hunting gjalls
+11. **Supplies:** trips for carrots, barley, spice, bait, honey and poison resistance mead, the [sap](#sap) quest and its chest, mine raids for royal jelly and blood clots, [selling the spare finds](#sell), and only those with ranged attacks hunting gjalls
 12. **Dialog** for Vikings and Dvergr who live together, and the Dvergr's lines about [harbors and envoys](#what-they-say)
 13. **Valkyries:** the [roost](#valkyries), flying to quests and defending the harbor, which need the harbors placed. The travel sim's timing is done
 14. **Docs and tests** with each step
@@ -659,7 +683,6 @@ Steps 2 and 3 don't depend on each other, so either can go first.
 - **Dvergr Build Pieces' pieces:** the city builder places them and the Vikings build them back, but a harbor needs that mod installed. Most cost Yggdrasil wood, and roofs also black marble, so the harbor has to buy or gather enough to keep repairs going
 - **Mirrored buildings:** half of a city's buildings are built mirrored, and `BlueprintMirror` doesn't know how to turn Dvergr Build Pieces' sloped, gate, curved and spiral pieces. Either teach it or build harbor designs as drawn
 - **Raised ground:** the game keeps the seabed within 8 meters of where the world made it, so going past that needs its limit worked around, and Vikings and boats have to cope with the steep mounds
-- **Mines:** the city needs 2 raids a week, and up to 4 while it fills its healing mead's chest. Check how many mines are in reach and how soon one can be raided again. In the game, a mine's eggs never come back, and its jelly and some of its seekers and ticks take 8 days
 - **Seekers:** the PC Vikings' meals, the feasts and the Dvergr's healing all use them. If hunts fall short, the feasts should get the meat first
 
 ## Later: Ashlands Cities
@@ -668,6 +691,6 @@ Steps 2 and 3 don't depend on each other, so either can go first.
 
 ## Where the Numbers Come From
 
-- **From the game's files:** food stats, recipes, cook times, station slots, animal drops, fish with their baits and level odds, extractor speed, spice prices, and Dvergr health and speed
+- **From the game's files:** food stats, recipes, cook times, station slots, animal drops, fish with their baits and level odds, how fast extractors draw sap and roots grow it back, spice prices, and Dvergr health and speed
 - **From the mod:** hunt, forage and raid yields in `QUESTS.md`, prices in `TRADER.md` and `FoodTrade.PriceOf`, docks in `LOGIC.md`, and eating a food again at 60% worn off (`VikingFood.CityTopUpShare`)
 - **Estimates:** a day's needs, the profession counts, and the Hunters and Fishers worked out from them

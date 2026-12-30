@@ -21,10 +21,10 @@ namespace VikingVillages.Tests
 			Assert.Equal(CityKind.PlainsNPCs, CityKind.Plains.NPCs);
 			Assert.Equal(6, CityKind.Plains.PerShift);
 			Assert.Equal(47, CityKind.Plains.SharedSleepers);
-			Assert.Equal(37, CityKind.Harbor.Population);
+			Assert.Equal(38, CityKind.Harbor.Population);
 			Assert.Equal(9, CityKind.Harbor.NPCs);
 			Assert.Equal(3, CityKind.Harbor.PerShift);
-			Assert.Equal(25, CityKind.Harbor.SharedSleepers);
+			Assert.Equal(26, CityKind.Harbor.SharedSleepers);
 		}
 
 		/// <summary>
@@ -95,8 +95,8 @@ namespace VikingVillages.Tests
 			Assert.True(CityKind.Harbor.HasDvergr);
 			Assert.False(CityKind.Plains.HasDvergr);
 			List<CityProfessions.Role> dvergr = Fill(CityKind.Harbor).FindAll((CityProfessions.Role one) => one.Dvergr);
-			Assert.Equal(18, dvergr.Count);
-			Assert.Equal(14, dvergr.FindAll((CityProfessions.Role one) => !one.NPC).Count);
+			Assert.Equal(19, dvergr.Count);
+			Assert.Equal(15, dvergr.FindAll((CityProfessions.Role one) => !one.NPC).Count);
 			Assert.DoesNotContain(Fill(CityKind.Plains), (CityProfessions.Role one) => one.Dvergr);
 		}
 
@@ -110,9 +110,9 @@ namespace VikingVillages.Tests
 			List<CityProfessions.Role> city = Fill(CityKind.Harbor);
 			Assert.False(Assert.Single(city, (CityProfessions.Role one) => one.Profession == Profession.Woodcutter).Dvergr);
 			List<CityProfessions.Role> foragers = city.FindAll((CityProfessions.Role one) => one.Profession == Profession.Forager);
-			Assert.Equal(3, foragers.Count);
+			Assert.Equal(4, foragers.Count);
 			Assert.False(Assert.Single(foragers, (CityProfessions.Role one) => one.NPC).Dvergr);
-			Assert.Equal(2, foragers.FindAll((CityProfessions.Role one) => !one.NPC && one.Dvergr).Count);
+			Assert.Equal(3, foragers.FindAll((CityProfessions.Role one) => !one.NPC && one.Dvergr).Count);
 		}
 
 		/// <summary>

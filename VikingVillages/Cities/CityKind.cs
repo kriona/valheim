@@ -59,7 +59,7 @@ namespace VikingVillages
 			PC(CityProfessions.Profession.Adventurer, 3),
 			Dvergr(PC(CityProfessions.Profession.Adventurer, 3)),
 			PC(CityProfessions.Profession.Woodcutter, 1),
-			Dvergr(PC(CityProfessions.Profession.Forager, 2)),
+			Dvergr(PC(CityProfessions.Profession.Forager, 3)),
 			NPC(CityProfessions.Profession.Baker, 1),
 			NPC(CityProfessions.Profession.Chef, 1),
 			NPC(CityProfessions.Profession.Forager, 1),
