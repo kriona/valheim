@@ -104,6 +104,12 @@ namespace VikingVillages
 		internal const int SapPerChest = 250;
 
 		/// <summary>
+		/// How many jotun puffs and how many magecaps each of the Storage Hall's 2 chests for anything keeps - a stack of
+		/// each, which between them last a harbor's feasts and its mages' food about 2 weeks
+		/// </summary>
+		internal const int MushroomsPerChest = 50;
+
+		/// <summary>
 		/// Keeps an item, sharing the chest's slots evenly with the other items it keeps that way
 		/// </summary>
 		/// <param name="item">The item's prefab, or the start of it followed by "*"</param>
@@ -377,9 +383,9 @@ namespace VikingVillages
 					All("Obsidian", "Crystal", "WolfFang", "JuteRed", "LeatherScraps", "ElderBark", "Entrails", "Ooze", "Chain", "ArrowFlint", "BoneFragments", "Ectoplasm").Concat(new[] { N(CityExcess.TarPrefab, CityExcess.TarWanted), N(CityEnvoyTrade.MarblePrefab, CityEnvoyTrade.StockKept), N(CityEnvoyTrade.YggdrasilPrefab, CityEnvoyTrade.StockKept) }).ToArray(),
 					System.Array.ConvertAll(Resources, O),
 					System.Array.ConvertAll(Resources, O),
-					// The deer meat and backup food the pantry has no room for, and a harbor's grappling hooks and sap
-					new[] { G(Group.Anything), GO(Group.Food), PN(CityFood.DeerMeat, DeerMeatPassing), N(VikingGear.HookPrefab, HooksPerChest), N(SapExtractors.Sap, SapPerChest) },
-					new[] { G(Group.Anything), GO(Group.Food), PN(CityFood.DeerMeat, DeerMeatPassing), N(VikingGear.HookPrefab, HooksPerChest), N(SapExtractors.Sap, SapPerChest) }
+					// The deer meat and backup food the pantry has no room for, and a harbor's grappling hooks, sap and mushrooms
+					new[] { G(Group.Anything), GO(Group.Food), PN(CityFood.DeerMeat, DeerMeatPassing), N(VikingGear.HookPrefab, HooksPerChest), N(SapExtractors.Sap, SapPerChest), N(QuestLoot.JotunPuffs, MushroomsPerChest), N(QuestLoot.Magecap, MushroomsPerChest) },
+					new[] { G(Group.Anything), GO(Group.Food), PN(CityFood.DeerMeat, DeerMeatPassing), N(VikingGear.HookPrefab, HooksPerChest), N(SapExtractors.Sap, SapPerChest), N(QuestLoot.JotunPuffs, MushroomsPerChest), N(QuestLoot.Magecap, MushroomsPerChest) }
 				}
 			},
 			{

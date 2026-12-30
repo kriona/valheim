@@ -449,7 +449,7 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
-		/// Checks that the PC Forager goes for a city's cloudberries first and the NPC Foragers for its other plants, with
+		/// Checks that the PC Forager goes for a city's cloudberries and mushrooms first and the NPC Foragers for the rest, with
 		/// a PC Viking who took up Forager for the day ahead of whoever the plant isn't for, and that anyone fit to go
 		/// fills in for those who aren't
 		/// </summary>
@@ -463,6 +463,8 @@ namespace VikingVillages.Tests
 			Assert.Equal(new List<string> { "Alice", "NPC1" }, Foraging("Cloudberry", npc1, npc2, alice));
 			Assert.Equal(new List<string> { "Alice", "Jane" }, Foraging("Cloudberry", npc1, jane, npc2, alice));
 			Assert.Equal(new List<string> { "NPC1", "NPC2" }, Foraging("Cloudberry", npc1, npc2));
+			Assert.Equal(new List<string> { "Alice", "Jane" }, Foraging(QuestLoot.JotunPuffs, npc1, jane, alice));
+			Assert.Equal(new List<string> { "Alice", "NPC1" }, Foraging(QuestLoot.Magecap, npc1, npc2, alice));
 			foreach (string plant in new[] { "Raspberry", "Dandelion" })
 			{
 				Assert.Equal(new List<string> { "NPC1", "NPC2" }, Foraging(plant, alice, jane, npc1, npc2));
@@ -473,9 +475,9 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
-		/// Checks how many go on a Plains city's forage by who's fit to go - one alone or two to the Meadows, with two left
-		/// home for a cloudberry trip that has yet to go where there are more, and always two to the Plains and the biomes
-		/// between - and that two always stay home
+		/// Checks how many go on a city's forage by who's fit to go - one alone or two to the Meadows, with two left home
+		/// for a cloudberry trip that has yet to go where there are more, always two to the Plains and the biomes between,
+		/// and always one to the Mistlands - and that two always stay home
 		/// </summary>
 		/// <param name="biome">The biome it forages in</param>
 		/// <param name="available">How many are fit to go</param>
@@ -497,7 +499,10 @@ namespace VikingVillages.Tests
 		[InlineData(ResourceBook.Plains, 1, 60, false, 0)]
 		[InlineData(ResourceBook.Plains, 2, 60, false, 2)]
 		[InlineData(ResourceBook.Plains, 3, 60, false, 2)]
-		public void OneForagerCanGoToTheMeadows(int biome, int available, int village, bool cloudberriesWait, int expected)
+		[InlineData(ResourceBook.Mistlands, 0, 60, false, 0)]
+		[InlineData(ResourceBook.Mistlands, 1, 60, true, 1)]
+		[InlineData(ResourceBook.Mistlands, 4, 60, false, 1)]
+		public void OneForagerCanGoToTheMeadowsOrTheMistlands(int biome, int available, int village, bool cloudberriesWait, int expected)
 		{
 			QuestRule forage = new QuestRule { Kind = QuestKind.Forage, Vikings = 1, PlainsVikings = 2, MaxVikings = 2 };
 			int spare = System.Math.Min(available, village - QuestRules.MinHome);

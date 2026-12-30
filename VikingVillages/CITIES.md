@@ -322,7 +322,7 @@ Whatever their profession - still kept to PC or NPC Vikings as today:
 - ✅As in a village, its Vikings leave what summons a boss for you to find, except deer trophies, and get coins in place of fuling totems. What a boss drops, and the ancient seeds a trinket takes, go into a hidden store only they can use (see [Boss Drops](QUESTS.md#boss-drops) in QUESTS.md)
 - ✅A quest that takes extra Vikings can take every Adventurer (see [Who Goes](QUESTS.md#who-goes) in QUESTS.md)
 - ✅Each quest goes with a profession (see [Who Goes](QUESTS.md#who-goes) in QUESTS.md) - the Hunters hunt, the Woodcutters chop trees, and the Adventurers go on every quest no other profession does
-- ✅Forage - goes with the Forager profession, in the Plains and every easier biome
+- ✅Forage - goes with the Forager profession, in the Plains and every easier biome, and from a harbor in the Mistlands too
 - ✅Find bees - goes with the Forager profession
 - ✅Collect sap - goes with a harbor's Foragers, with Adventurers filling in (see [Sap](QUESTS.md#sap) in QUESTS.md)
 - ✅Sell treasure, buy circlets and belts - go with the Merchant

@@ -233,6 +233,22 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that each of the Storage Hall's chests for anything keeps a stack of jotun puffs and one of magecaps, for
+		/// the cooks rather than to eat as backup food
+		/// </summary>
+		[Fact]
+		public void KeepsMushroomsForTheCooks()
+		{
+			foreach (string mushroom in new[] { QuestLoot.JotunPuffs, QuestLoot.Magecap })
+			{
+				CityChests.Facts facts = Item(mushroom, CityChests.Group.Food, 50);
+				Assert.Equal(CityChests.MushroomsPerChest, CityChests.Room(CityChests.RoleFrom("Storage_Hall:10"), facts, 24, 0, 0, 0));
+				Assert.Equal(CityChests.MushroomsPerChest, CityChests.Room(CityChests.RoleFrom("Storage_Hall:11"), facts, 24, 0, 0, 0));
+				Assert.False(CityFood.BackupFood(mushroom));
+			}
+		}
+
+		/// <summary>
 		/// Checks that the pantry's shares fill its 32 slots - 320 cooked deer meat, 200 raw and 6 slots of backup food
 		/// between all of it, whatever else the chest has free - and that the raw meat past its share waits in the Storage
 		/// Hall

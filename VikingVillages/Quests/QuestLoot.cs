@@ -60,8 +60,15 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// The prefab names of the forage that grows back, by the biome it grows in, by VikingGear's order - the Swamp's
-		/// turnip seeds and the Mountains' onion seeds being no food, so only foraging for them goes there
+		/// The Mistlands' wild mushrooms, which a harbor's Foragers pick for its cooks (see CityNeeds.Forages)
+		/// </summary>
+		internal const string JotunPuffs = "MushroomJotunPuffs";
+		internal const string Magecap = "MushroomMagecap";
+
+		/// <summary>
+		/// The prefab names of what foraging picks, by the biome it grows in, by VikingGear's order - the Swamp's turnip
+		/// seeds and the Mountains' onion seeds being no food, and the Mistlands' mushrooms picked only by name (see
+		/// OnlyByName), so only foraging for them goes there
 		/// </summary>
 		private static readonly string[][] Forage =
 		{
@@ -69,7 +76,8 @@ namespace VikingVillages
 			new[] { "Blueberries", "Thistle" },
 			new[] { "TurnipSeeds" },
 			new[] { "OnionSeeds" },
-			new[] { "Cloudberry" }
+			new[] { "Cloudberry" },
+			new[] { JotunPuffs, Magecap }
 		};
 
 		/// <summary>
@@ -176,11 +184,14 @@ namespace VikingVillages
 		/// <summary>
 		/// The forage that gives other than PerPickLeast to PerPickMost each pick, with how many least and most -
 		/// cloudberries, growing so thickly across the Plains that each pick strips a patch of them, about 200 in a full
-		/// day's foraging, wood, one from each branch, and flint, one from each piece lying about
+		/// day's foraging, the Mistlands' mushrooms, 3 from each plant as a player gets (Pickable's m_amount and
+		/// m_extraDrops), wood, one from each branch, and flint, one from each piece lying about
 		/// </summary>
 		private static readonly Dictionary<string, int[]> PatchPicks = new Dictionary<string, int[]>
 		{
 			{ "Cloudberry", new[] { 15, 18 } },
+			{ JotunPuffs, new[] { 3, 3 } },
+			{ Magecap, new[] { 3, 3 } },
 			{ BranchWood, new[] { 1, 1 } },
 			{ Flint, new[] { 1, 1 } }
 		};
@@ -562,7 +573,8 @@ namespace VikingVillages
 		/// <summary>
 		/// Lists the plants foraging in a biome picks - the one it's for, wood from the branches lying there (see
 		/// BranchGrowth), flint in the Meadows (see Flint), or going for food, every plant growing there but what it
-		/// brings home along with them (see PickedAlong), thistle among the Black Forest's blueberries
+		/// brings home along with them (see PickedAlong) and what's picked only by name (see OnlyByName), thistle among the
+		/// Black Forest's blueberries
 		/// </summary>
 		/// <param name="biome">The biome, by VikingGear's order</param>
 		/// <param name="item">What it's for, or "" for food</param>
@@ -593,7 +605,7 @@ namespace VikingVillages
 			Dictionary<string, float> along = AlongWith(biome, "");
 			foreach (string plant in Forage[biome])
 			{
-				bool wanted = ((item.Length > 0) ? (plant == item) : !along.ContainsKey(plant));
+				bool wanted = ((item.Length > 0) ? (plant == item) : (!along.ContainsKey(plant) && !OnlyByName(plant)));
 				if (wanted)
 				{
 					plants.Add(plant);
@@ -616,6 +628,17 @@ namespace VikingVillages
 				return(new Dictionary<string, float>());
 			}
 			return(along);
+		}
+
+		/// <summary>
+		/// Checks whether foraging picks a plant only when it's for that plant - the Mistlands' mushrooms, as foraging for
+		/// food brings home far more from the Plains' cloudberries
+		/// </summary>
+		/// <param name="plant">The plant's prefab name</param>
+		/// <returns>True when it does</returns>
+		internal static bool OnlyByName(string plant)
+		{
+			return(plant == JotunPuffs || plant == Magecap);
 		}
 
 		/// <summary>

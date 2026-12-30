@@ -58,8 +58,8 @@ The plan for the cities of the Mistlands: harbors where Vikings and Dvergr live 
 - There are 2 Merchants because this city buys so much more
 - **The Foragers** (decided): the 3 Dvergr forage and collect [sap](#sap) in the Mistlands, and the Viking forages in the Meadows. The Viking also takes over for good when the Baker, Brewer or Chef dies. Only someone unmarried can, so a new harbor's couples leave them out (built)
   - **Cloudberries** (decided): the Dvergr go to the Plains for them only when the Brewery runs low (see [Mead](#mead)). Nobody forages for thistle
-  - **Why 3** (decided): 2 can collect sap while the third picks jotun puffs and magecaps. Food takes about 9 of the 21 trips they can make in a week, and the rest can bring sap for gear
-  - **Still to do:** the quests for jotun puffs and magecaps, and having only the Viking go to the Meadows. A city already sends its NPC Foragers there first, but a PC Forager can go along
+  - **Why 3** (decided): 2 can collect sap while the third picks jotun puffs and magecaps. Food takes about 7 of the 21 trips they can make in a week, and the rest can bring sap for gear
+  - **Still to do:** having only the Viking go to the Meadows. A city already sends its NPC Foragers there first, but a PC Forager can go along
 - **No Weaver** (decided): there's no flax, and linen thread can be bought. Suggested: the Smith makes the Midsummer Crowns, the harbor starts with its Celebratory Caps, and the Storage Hall gets a chest for clothes and armor and one for caps
 - **No spare capes** (decided): every Viking arrives in a feather cape, which also keeps them warm on quests to freezing biomes, and the cold never gets to Dvergr
   - So a harbor never goes for lox pelts for capes, and raids frost caves for coins whatever its chests hold (built)
@@ -534,9 +534,9 @@ For 3 mages, that's about 24 sap, 18 barley, 17 royal jelly, 5 magecaps and 5 se
 
 - **Royal jelly:** about 119 a week, from [mine raids](#blood-clots-and-royal-jelly)
 - **Sap:** 168 a week, which the Foragers [collect](#sap)
-- **Magecaps:** Foragers pick them wild, along with the jotun puffs. 2 trips a week bring enough
+- **Magecaps** (the quest is built): one Forager picks them wild in the Mistlands, 36 a trip, so a trip a week brings enough
 - **Barley:** bought from a Plains village, with the feasts'
-- **Why not magically stuffed shrooms:** they'd take 126 more magecaps a week, or 7 forage trips, and turnips the city would have to buy
+- **Why not magically stuffed shrooms:** they'd take 126 more magecaps a week, or 3-4 forage trips, and turnips the city would have to buy
 - **Who makes it:** the Chef, at the cauldron
 - **Its chest:** it needs a place in the Cookhouse, with 3 days' worth kept
 
@@ -626,7 +626,8 @@ The Dvergr's 0.5 is a guess, a little under one a day for each PC Dvergr. With 4
 
 - **Seeker and hare meat:** 6 Hunters, who bring about 54 seeker meat and 24 hare meat a day, and more with [valkyries along](#valkyries-on-hunts)
 - **Fish:** 2 Fishers (see [The Fisher](#the-fisher))
-- **Jotun puffs:** Foragers pick them wild in the Mistlands, 2-3 trips a week at the 18 a trip other plants give. Vikings on the road already find them there, but there's no quest for them yet
+- **Jotun puffs** (the quest is built): one Forager picks them wild in the Mistlands, 36 a trip, so 1-2 trips a week bring enough (see [Hunting and Foraging for a City](QUESTS.md#hunting-and-foraging-for-a-city) in QUESTS.md)
+  - **Where they're kept:** until the Cookhouse's blueprint has chests for them, 50 in each of the Storage Hall's 2 `Chest: Anything Else` chests, and 50 magecaps in each too. No one eats them raw, even while food is low
 - **Royal jelly:** one raid on an infested mine brings about 52, and the feasts take 28 a week. The mages' food and the mead take [more](#blood-clots-and-royal-jelly)
 - **Mead ingredients:** see [Mead](#mead)
 
@@ -706,7 +707,7 @@ About 16 minutes of the 19 a Chef works in a day, on one iron cooking station. T
 7. **Place the harbors** in the world with their [colors](#colors), [names](#names) and rule for [being welcome](#being-welcome), and build the whole city, with the Visitors' Dock out by open water, the Shop closest to it and the City Dock on another side (see [Boats](#boats)). Its bridges, its envoy from the Ashlands and counting it as [Mistlands throughout](#always-mistlands) are built
 8. **Boats:** sailing out of and in to a harbor's berths between its decks, and [traders and envoys coming by ship](#visitors-by-ship), which need the harbors placed. Taking the smallest that fits, going back home and building lost boats back are done
 9. **[The Fisher](#the-fisher)** and the fishing spots they move between, which need the harbors placed
-10. **Food:** the Mistlands feast, the diets, the [mages' eitr food](#mages-eitr-food), the [mead](#mead), the stockpile and foraging for jotun puffs and magecaps
+10. **Food:** the Mistlands feast, the diets, the [mages' eitr food](#mages-eitr-food), the [mead](#mead), the stockpile and the Cookhouse's chests for jotun puffs and magecaps. Foraging for both is done
 11. **Supplies:** trips for carrots, barley, spice, bait, honey and poison resistance mead, the [sap](#sap) chest, mine raids for royal jelly and blood clots, [selling the spare finds](#sell), and only those with ranged attacks hunting gjalls
 12. **Dialog** for Vikings and Dvergr who live together, and the Dvergr's lines about [harbors and envoys](#what-they-say)
 13. **Valkyries:** the [roost](#valkyries), flying to quests, [helping on hunts](#valkyries-on-hunts) and defending the harbor, which need the harbors placed. The travel sim's timing and feeding them are done, but the roost has to set `HarborValkyries.HomeKey` to the harbor's farm on each valkyrie, or she isn't fed

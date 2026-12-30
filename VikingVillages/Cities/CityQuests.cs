@@ -251,10 +251,10 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Orders those fit to go on a city's forage by who it's for first - cloudberries, out in the Plains, for the PC
-		/// Forager, then PC Vikings who took up Forager for the day, then NPC Vikings, and any other plant for NPC Vikings,
-		/// then PC Vikings who took up Forager, then the PC Forager, who is left free for the cloudberries. It leaves no
-		/// one out, so whoever is fit to go fills in for those who aren't
+		/// Orders those fit to go on a city's forage by who it's for first - cloudberries, out in the Plains, and the
+		/// Mistlands' mushrooms for the PC Foragers, then PC Vikings who took up Forager for the day, then NPC Vikings, and
+		/// any other plant for NPC Vikings, then PC Vikings who took up Forager, then the PC Foragers, who are left free
+		/// for the harder biomes. It leaves no one out, so whoever is fit to go fills in for those who aren't
 		/// </summary>
 		/// <typeparam name="T">The Vikings</typeparam>
 		/// <param name="fit">Those fit to go, each group kept in the order it's in</param>
@@ -267,10 +267,10 @@ namespace VikingVillages
 			List<T> foragers = fit.FindAll((T viking) => !npc(viking) && professionOf(viking) == CityProfessions.Profession.Forager);
 			List<T> helpers = fit.FindAll((T viking) => !npc(viking) && professionOf(viking) != CityProfessions.Profession.Forager);
 			List<T> townsfolk = fit.FindAll(npc);
-			bool cloudberries = (item == CityFood.Cloudberry);
-			List<T> order = new List<T>(cloudberries ? foragers : townsfolk);
+			bool pcFirst = (item == CityFood.Cloudberry || QuestLoot.OnlyByName(item));
+			List<T> order = new List<T>(pcFirst ? foragers : townsfolk);
 			order.AddRange(helpers);
-			order.AddRange(cloudberries ? townsfolk : foragers);
+			order.AddRange(pcFirst ? townsfolk : foragers);
 			return(order);
 		}
 
@@ -309,7 +309,8 @@ namespace VikingVillages
 		/// <summary>
 		/// Works out how many Vikings a city's forage needs - to the Meadows, the quest's own number while they can be
 		/// spared, but only those left over from its cloudberry trip while that has yet to go, and one alone when that's
-		/// all there is, PC or NPC - and anywhere harder, always the quest's own number
+		/// all there is, PC or NPC - for a harbor's mushrooms in the Mistlands one, leaving the others for its sap - and to
+		/// the biomes between, always the quest's own number
 		/// </summary>
 		/// <param name="biome">The biome it forages in, by VikingGear's order</param>
 		/// <param name="party">The quest's own number (see QuestRule.VikingsFor)</param>
@@ -319,6 +320,10 @@ namespace VikingVillages
 		/// <returns>How many</returns>
 		internal static int ForageParty(int biome, int party, int spare, bool cloudberriesWait)
 		{
+			if (biome == ResourceBook.Mistlands)
+			{
+				return(1);
+			}
 			if (biome > ResourceBook.Meadows)
 			{
 				return(party);

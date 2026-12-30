@@ -67,18 +67,44 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// The plants a city's Foragers go on quests for, in the order they're gone for - the Bakery's cloudberries from
-		/// the Plains, then the Brewery's raspberries and dandelions from the Meadows
+		/// The plants a city's Foragers go on quests for, in the order they're gone for - a harbor's jotun puffs and
+		/// magecaps from the Mistlands, each a trip for one Forager, the Bakery's cloudberries from the Plains, then the
+		/// Brewery's raspberries and dandelions from the Meadows
 		/// </summary>
-		internal static readonly string[] Foraged = { "Cloudberry", "Raspberry", "Dandelion" };
+		internal static readonly string[] Foraged = { QuestLoot.JotunPuffs, QuestLoot.Magecap, "Cloudberry", "Raspberry", "Dandelion" };
+
+		/// <summary>
+		/// Checks whether a kind of city's Foragers go on quests for a plant - for the Mistlands' mushrooms only a
+		/// harbor's, though every city's chests have a place for them
+		/// </summary>
+		/// <param name="city">The kind of city</param>
+		/// <param name="plant">The plant's prefab name, one of Foraged</param>
+		/// <returns>True when they do</returns>
+		internal static bool Forages(CityKind city, string plant)
+		{
+			return(!QuestLoot.OnlyByName(plant) || city.Id == CityKind.Harbor.Id);
+		}
+
+		/// <summary>
+		/// Works out the least room for a plant that's worth a forage - what one forager brings home at the least from the
+		/// fewest plants a forage picks, or for the Mistlands' mushrooms, from a full day's, so they aren't gone for a few
+		/// at a time
+		/// </summary>
+		/// <param name="plant">The plant's prefab name</param>
+		/// <returns>How many</returns>
+		internal static int LeastHaul(string plant)
+		{
+			int picks = (QuestLoot.OnlyByName(plant) ? QuestRules.ForagePicksMost : QuestRules.ForagePicksLeast);
+			return(picks * QuestLoot.FruitPerPick(plant)[0]);
+		}
 
 		/// <summary>
 		/// Lists the plants a city's Foragers go on quests for that the chests keeping them have room for, past what the
 		/// city already has of them lying about or carried and what its quests are bringing home, each with how many more
-		/// they take - only when that's at least what one forager brings home from the fewest plants a forage picks (see
-		/// ForageRoom). The cloudberries the Baker has delivered are left out of both, since the Foragers bring theirs to
-		/// the Bakery (see KeptLimit). A city's Foragers pick nothing wild at home (see CityChores.PicksWild), so past
-		/// the beehives these quests are all their work
+		/// they take - only when that's worth a forage (see LeastHaul and ForageRoom). The cloudberries the Baker has
+		/// delivered are left out of both, since the Foragers bring theirs to the Bakery (see KeptLimit). A city's Foragers
+		/// pick nothing wild at home (see CityChores.PicksWild), so past the beehives and a harbor's sap these quests are
+		/// all their work
 		/// </summary>
 		/// <param name="ledger">The city's ledger (see CityLedger), or null</param>
 		/// <returns>Each plant and how many more its chests take, in the order they're gone for</returns>
@@ -92,7 +118,7 @@ namespace VikingVillages
 			foreach (string item in Foraged)
 			{
 				int held = ledger.Usable(item) + CityLedger.Get(ledger.OnTheWay, item);
-				int room = ForageRoom(CityLedger.Get(ledger.Kept, item), held, QuestRules.ForagePicksLeast * QuestLoot.FruitPerPick(item)[0]);
+				int room = ForageRoom(CityLedger.Get(ledger.Kept, item), held, LeastHaul(item));
 				if (room > 0)
 				{
 					wanted.Add(new KeyValuePair<string, int>(item, room));

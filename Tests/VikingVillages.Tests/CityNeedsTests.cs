@@ -302,6 +302,34 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that only a harbor's Foragers go for the Mistlands' mushrooms, once there's room for a full day's, 36,
+		/// and that both kinds of city go for the other plants
+		/// </summary>
+		[Fact]
+		public void OnlyAHarborForagesForMushrooms()
+		{
+			foreach (string mushroom in new[] { QuestLoot.JotunPuffs, QuestLoot.Magecap })
+			{
+				Assert.True(CityNeeds.Forages(CityKind.Harbor, mushroom));
+				Assert.False(CityNeeds.Forages(CityKind.Plains, mushroom));
+				Assert.Equal(36, CityNeeds.LeastHaul(mushroom));
+				CityLedger ledger = new CityLedger();
+				ledger.Kept[mushroom] = 2 * CityChests.MushroomsPerChest;
+				ledger.Stored[mushroom] = 2 * CityChests.MushroomsPerChest - 36;
+				Assert.Equal(new List<KeyValuePair<string, int>> { new KeyValuePair<string, int>(mushroom, 36) }, CityNeeds.Forage(ledger));
+				ledger.OnTheWay[mushroom] = 1;
+				Assert.Empty(CityNeeds.Forage(ledger));
+			}
+			foreach (string plant in new[] { "Cloudberry", "Raspberry", "Dandelion" })
+			{
+				Assert.True(CityNeeds.Forages(CityKind.Harbor, plant));
+				Assert.True(CityNeeds.Forages(CityKind.Plains, plant));
+			}
+			Assert.Equal(60, CityNeeds.LeastHaul("Cloudberry"));
+			Assert.Equal(4, CityNeeds.LeastHaul("Raspberry"));
+		}
+
+		/// <summary>
 		/// Checks that a harbor is low on sap below 250, what its quests are bringing home counted, and collects more past
 		/// that only with nothing else to forage and room for a whole trip's
 		/// </summary>

@@ -3619,7 +3619,8 @@ namespace VikingVillages
 			int needed = (village.IsCity() ? CityQuests.Staffed(CityKind.Of(village), kind) : int.MaxValue);
 			if (cityForage)
 			{
-				// One Forager can go to the Meadows alone, so a trip there and one for cloudberries can be out together
+				// One Forager can go to the Meadows or the Mistlands alone, so a trip there and one for cloudberries or sap can
+				// be out together
 				List<string> wanted = CityNeeds.Forage(CityLedger.Of(village)).ConvertAll((KeyValuePair<string, int> plant) => plant.Key);
 				List<string> gone = others.FindAll((QuestRecord other) => other.Kind == QuestKind.Forage).ConvertAll((QuestRecord other) => other.Item);
 				int spare = Mathf.Min(fit.Count, vikings.Count - QuestRules.MinHome);
@@ -3657,7 +3658,7 @@ namespace VikingVillages
 			record.Kind = kind;
 			record.Item = (item ?? "");
 			record.Amount = amount;
-			// A city's PC Forager goes for cloudberries first and its NPC Foragers for the other plants
+			// A city's PC Foragers go for cloudberries and the Mistlands' mushrooms first and its NPC Foragers for the rest
 			if (cityForage)
 			{
 				fit = CityQuests.ForageOrder(fit, record.Item, (Humanoid viking) => CityProfessions.Of(viking.m_nview.GetZDO()), (Humanoid viking) => VikingCore.IsNPCViking(viking));

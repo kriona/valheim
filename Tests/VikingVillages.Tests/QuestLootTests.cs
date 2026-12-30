@@ -404,6 +404,28 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that the Mistlands' mushrooms are picked only by name, 36 in a full day's foraging at a player's 3 a
+		/// plant, and that foraging for food still goes to the Plains
+		/// </summary>
+		/// <param name="mushroom">The mushroom's prefab name</param>
+		[Theory]
+		[InlineData(QuestLoot.JotunPuffs)]
+		[InlineData(QuestLoot.Magecap)]
+		public void MistlandsMushroomsArePickedOnlyByName(string mushroom)
+		{
+			List<string> plants = QuestLoot.PlantsFor(ResourceBook.Mistlands, mushroom);
+			Assert.Equal(new List<string> { mushroom }, plants);
+			Assert.Empty(QuestLoot.PlantsFor(ResourceBook.Mistlands, ""));
+			Assert.False(QuestLoot.ForageGives(ResourceBook.Mistlands, ""));
+			Assert.Empty(QuestLoot.PlantsFor(ResourceBook.Plains, mushroom));
+			Dictionary<string, int> haul = QuestLoot.ForageHaul(plants, QuestLoot.AlongWith(ResourceBook.Mistlands, mushroom), QuestRules.ForagePicksMost, new System.Random(7));
+			Assert.Equal(new Dictionary<string, int> { { mushroom, 36 } }, haul);
+			ResourceBook book = new ResourceBook();
+			book.AddQuests();
+			Assert.Contains(book.SourcesOf(mushroom), (ResourceSource source) => source.Kind == SourceKind.Quest && source.MinBiome == ResourceBook.Mistlands);
+		}
+
+		/// <summary>
 		/// Checks that only foraging for food brings home what grows along with its plants
 		/// </summary>
 		[Fact]
@@ -504,6 +526,9 @@ namespace VikingVillages.Tests
 		[InlineData("Raspberry", ResourceBook.Plains, ResourceBook.Meadows)]
 		[InlineData("Thistle", ResourceBook.Mountain, ResourceBook.BlackForest)]
 		[InlineData("Cloudberry", ResourceBook.AshLands, ResourceBook.Plains)]
+		[InlineData(QuestLoot.JotunPuffs, ResourceBook.Mistlands, ResourceBook.Mistlands)]
+		[InlineData(QuestLoot.Magecap, ResourceBook.DeepNorth, ResourceBook.Mistlands)]
+		[InlineData("", ResourceBook.Mistlands, ResourceBook.Plains)]
 		[InlineData("", ResourceBook.Meadows, ResourceBook.Meadows)]
 		[InlineData("", ResourceBook.Mountain, ResourceBook.BlackForest)]
 		[InlineData("", ResourceBook.Plains, ResourceBook.Plains)]

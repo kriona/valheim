@@ -100,7 +100,7 @@ namespace VikingVillages
 			CityLedger.Add(ledger.HeldBack, CityFood.CookedDeerMeat, CityFood.DeerMeatKept(ledger.Diet, ((previous != null) ? previous.Food : CityFood.Level.Enough), dietPCs));
 			foreach (string plant in CityNeeds.Foraged)
 			{
-				ledger.Kept[plant] = CityNeeds.KeptLimit(chests, plant);
+				ledger.Kept[plant] = (CityNeeds.Forages(CityKind.BaseOf(village.Zdo), plant) ? CityNeeds.KeptLimit(chests, plant) : 0);
 			}
 			ledger.Kept[CityNeeds.Wood] = CityNeeds.KeptLimit(chests, CityNeeds.Wood);
 			ledger.Kept[SapExtractors.Sap] = CityNeeds.KeptLimit(chests, SapExtractors.Sap);

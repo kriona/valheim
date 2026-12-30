@@ -738,6 +738,8 @@ namespace VikingVillages
 			Brings("TurnipSeeds", QuestKind.Forage, Swamp);
 			Brings("OnionSeeds", QuestKind.Forage, Mountain);
 			Brings("Cloudberry", QuestKind.Forage, Plains);
+			Brings(QuestLoot.JotunPuffs, QuestKind.Forage, Mistlands);
+			Brings(QuestLoot.Magecap, QuestKind.Forage, Mistlands);
 			Chops("Wood", Meadows, "Beech1");
 			Chops("FineWood", Meadows, "Birch1");
 			Chops("RoundLog", BlackForest, "Pinetree_01");
