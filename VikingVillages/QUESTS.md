@@ -86,10 +86,10 @@ A [city](CITIES.md#quests) picks the first of these that it can go on, then look
 
 | | Quest | When | Who goes |
 | --- | --- | --- | --- |
-| 1 | [Buy spice](#buying-spice) | Under 16 spice, 3 days of it | The Merchant and an Adventurer |
+| 1 | [Buy spice](#buying-spice) | Under 3 days of it - 16 for a Plains city, 6 for a harbor | The Merchant and an Adventurer |
 | 2 | [Go for coins](#going-for-coins) for spice | Its coins and spare treasure are worth less than 480 | Adventurers |
 | 3 | [Hunt and forage](#hunting-and-foraging-for-a-city) while food is low | Food is [low](PLAINS_CITIES.md#food), and its chests are short of meat or plants | Hunters or Foragers |
-| 4 | [Buy barley](#buying-barley), or [trade for meals](#a-citys-meals) | Less barley than replanting its fields takes, or food is low. The one that brings home more food for the time it takes goes first | The Merchant and an Adventurer |
+| 4 | [Buy barley](#buying-barley), or [trade for meals](#a-citys-meals), then a harbor's [supplies and bait](#buying-a-harbors-supplies) | Less barley than replanting its fields takes, or food is low. The one that brings home more food for the time it takes goes first. A harbor goes once it's low on barley, carrots, honey or bait | The Merchant and an Adventurer |
 | 5 | Buy fireworks, with the finale's thunderstone (see [Traders](#traders)) | It prepares for a [Harvest Festival](EVENTS.md#harvest-festival) or a [wedding](EVENTS.md#wedding) and is short of them | The Merchant and an Adventurer |
 | 6 | [Keep warm](PLAINS_CITIES.md#keeping-warm), with what the Weaver's lox capes take | Fewer lox capes than Adventurers, less those away in the cold wearing one | Hunters for the pelts, or whoever the quest goes with |
 | 7 | [Hunt and forage](#hunting-and-foraging-for-a-city) | Its chests are short of meat or plants | Hunters or Foragers |
@@ -104,7 +104,7 @@ A [city](CITIES.md#quests) picks the first of these that it can go on, then look
 | 16 | [Sell its excess](#selling-a-citys-excess) | It has some, no wandering trader is in town, and the coin chests aren't full. Once a day at most | The Merchant and an Adventurer |
 | 17 | [Buy circlets, belts and pockets](#trips-to-haldor-for-gear) | Its coins and treasure pay for them | The Merchant and an Adventurer, or for pockets, whoever they're for |
 | 18 | [Go for coins](#going-for-coins) for gear | They don't pay for a circlet or belt, or for all the pockets its Vikings lack | Adventurers |
-| 19 | [Stockpile spice](#buying-spice) | Over 2,000 coins, and room for 20 more spice | The Merchant and an Adventurer |
+| 19 | [Stockpile spice](#buying-spice) | Over 2,000 coins, and at least 20 spice short of its stockpile | The Merchant and an Adventurer |
 | 20 | [Gather tar](#tar-pits) | A Plains city with less than 400 tar | Adventurers |
 | 21 | [Collect sap](#sap) to spare | A harbor with no plants to forage for, and room for 100 more sap | Foragers, with Adventurers filling in |
 | 22 | [Chop trees](#a-citys-wood) to fill its wood chests | Room for 300 more wood | Woodcutters |
@@ -133,7 +133,7 @@ A village or city buys its Vikings' circlets, belts and pockets by its coins and
 - Pockets take turns with circlets and belts. When it's their turn and the coins don't pay for them, it saves up for them
 - A village can spend every coin and piece of treasure in its chests. Everything else it buys comes earlier in its order and costs less than any gear, and it pays for food with its goods to spare too
 - A city keeps 1,250 coins back: the 480 it keeps for spice, the 500 it keeps for food, and enough on top of the food's for the fireworks of a [Harvest Festival](EVENTS.md#harvest-festival). It spends the rest, and its treasure but for the 10 each of rubies, amber, amber pearls and silver necklaces it keeps
-- A city also buys none while buying spice or barley, going for the spice's coins, a celebration's fireworks or keeping warm waits for its Adventurers
+- A city also buys none while buying spice, barley or a harbor's supplies, going for the spice's coins, a celebration's fireworks or keeping warm waits for its Adventurers
 - A city has only one trip for the same thing out at a time. The next trip is picked once the last has left with its coins, and one for the same thing waits a quarter of a day after the last comes home
 
 ### Who Goes
@@ -148,7 +148,7 @@ A [city](CITIES.md#quests)'s quests go with its professions, and only Vikings of
 | Chopping trees | Woodcutters |
 | Foraging, finding bees | Foragers |
 | Collecting sap | PC Foragers first, then those who took up Forager for the day, then Adventurers |
-| Selling treasure, buying circlets, belts, barrel hoops, Ymir flesh, fireworks or spice, trading for food, buying barley, selling the excess | The Merchant, with an Adventurer along as the one PC Viking a trip to a trader takes - the Merchant's spouse first, when they're an Adventurer fit to go |
+| Selling treasure, buying circlets, belts, barrel hoops, Ymir flesh, fireworks, spice or bait, trading for food, buying barley or a harbor's supplies, selling the excess | The Merchant, with an Adventurer along as the one PC Viking a trip to a trader takes - the Merchant's spouse first, when they're an Adventurer fit to go |
 | Buying wider pockets | Whoever they're for: Adventurers first, then the other PC Vikings - Hunters, Woodcutters, the PC Forager, a PC Jarl, and one of the Watch or Farm Guards at a time - then the NPC Foragers and an NPC Jarl, with an Adventurer along when only NPC Vikings need them |
 | Buying deeper pockets | The same, without the Jarl |
 | Every other quest | Adventurers |
@@ -165,7 +165,7 @@ A city's PC [Forager](PLAINS_CITIES.md#forager) goes first for cloudberries, and
 
 A city with several quests out has each out for something else - a hunt for lox, one for deer and a forage, say - unless it needs a [second party](#second-parties). No Viking is on two of them. A Viking picked for one, or out on one, isn't counted among those it can spare for the next, nor among the 2 left at home, and only one quest at a time takes the cart.
 
-NPC Vikings only go foraging, finding bees, selling treasure, buying from Haldor or Hildir, trading for food, buying a city's barley and selling a city's excess - every other quest fights or takes a weapon to the work, so they stay home from it, and those who can go count among those the village can spare. They go foraging and finding bees before the PC Vikings, and a trip to a trader takes one PC Viking and NPC Vikings in every other place while there are any - a trip to a trader, selling or buying, never goes with NPC Vikings alone, and waits for a PC Viking fit to go. On a trip for circlets and belts, barrel hoops or Ymir flesh, an NPC Viking goes first when one can, carrying the purse, and hands out or puts away what it bought once it's home - one each to the Vikings who lack them, PC Vikings first, or for a city's belts in the city's order (see [Traders](#traders)), so those who lack them needn't go. Pockets are sewn into the buyer's own clothes, so on a trip for them every Viking it buys them for goes - PC Vikings first, with more going than the quest's usual 2 when more need them, as long as 2 stay home - and a PC Viking beside them when none of them is one.
+NPC Vikings only go foraging, finding bees, selling treasure, buying from Haldor or Hildir, trading for food, buying a city's barley, spice and supplies and selling a city's excess - every other quest fights or takes a weapon to the work, so they stay home from it, and those who can go count among those the village can spare. They go foraging and finding bees before the PC Vikings, and a trip to a trader takes one PC Viking and NPC Vikings in every other place while there are any - a trip to a trader, selling or buying, never goes with NPC Vikings alone, and waits for a PC Viking fit to go. On a trip for circlets and belts, barrel hoops or Ymir flesh, an NPC Viking goes first when one can, carrying the purse, and hands out or puts away what it bought once it's home - one each to the Vikings who lack them, PC Vikings first, or for a city's belts in the city's order (see [Traders](#traders)), so those who lack them needn't go. Pockets are sewn into the buyer's own clothes, so on a trip for them every Viking it buys them for goes - PC Vikings first, with more going than the quest's usual 2 when more need them, as long as 2 stay home - and a PC Viking beside them when none of them is one.
 
 ### Second Parties
 
@@ -204,7 +204,7 @@ A [city](CITIES.md#merchant) goes by its own rules for them:
 - It keeps going until it can pay for all the pockets its Vikings lack, even while some of them are out buying theirs. It stops once its chests hold one coin chest's worth, 23,976 coins
 - It goes again a quarter of a day after the last quest for coins came home at the soonest, so gathering tar gets its turn
 - While its Vikings lack pockets it can't pay for, it has two quests for coins out at once, the second to the next place in its order. The second only goes when it leaves enough Adventurers free for any quest still waiting for them, and always one to go along with the Merchant. It never goes while the city is low on food
-- It goes on none while buying spice, barley or fireworks or keeping warm waits for its Adventurers. While it's low on food, it goes only with fewer than the 980 coins it keeps for food and spice
+- It goes on none while buying spice, barley, a harbor's supplies or fireworks or keeping warm waits for its Adventurers. While it's low on food, it goes only with fewer than the 980 coins it keeps for food and spice
 - With less than the 480 it keeps for spice, it goes for coins ahead of its other quests instead (see [Buying Spice](#buying-spice))
 
 ## The Quests
@@ -268,6 +268,9 @@ Vikings is how many go - the second number from the Plains on - and up to how ma
 | Buy barrel hoops | Black Forest | 2 - an NPC carrying the purse and a PC, or 2 PC when there's no NPC to spare, and never 2 NPC | Destroyed barrels, and coins and treasure enough for 3 hoops | Haldor | 2 min | 1 h 36 min | 5% | See [Traders](#traders) |
 | Buy fireworks | Meadows, or the Black Forest going on to Haldor | 2 - the Merchant carrying the purse and an Adventurer | A city preparing for a Harvest Festival or wedding, short of its fireworks or its finale's thunderstone | Hildir, then Haldor for a thunderstone | 2 min, split between the two | 1 h 36 min | 5% | See [Traders](#traders) |
 | Buy spice | Plains | 2 - the Merchant carrying the purse and an Adventurer | A [city](PLAINS_CITIES.md#food) with under 16 spice and coins and spare treasure enough for 5, or with more than 2,000 coins and room to stockpile 20 more | The Bog Witch | 2 min | 1 h 36 min | 5% | See [Buying Spice](#buying-spice) |
+| Buy Mistlands spice | Mistlands | 2, as for buying spice | A [harbor](MISTLANDS_CITIES.md#buy) with under 6 of it and coins and spare treasure enough for 5, or with more than 2,000 coins and under 21 of it | The Bog Witch | 2 min | 1 h 36 min | 5% | See [Buying Spice](#buying-spice) |
+| Buy bait | Mistlands | 2, as for buying spice | A harbor with under 51 bait | Haldor | 2 min | 1 h 36 min | 5% | See [Buying a Harbor's Supplies](#buying-a-harbors-supplies) |
+| Buy supplies | Mistlands | 2, as for buying spice | A harbor with under 72 barley, 12 carrots or 20 honey | The nearest Plains village with fields - or one made up | 2 min | 1 h 36 min | 5% | See [Buying a Harbor's Supplies](#buying-a-harbors-supplies) |
 | Buy Ymir flesh | Black Forest | 2 - an NPC carrying the purse and a PC, or 2 PC when there's no NPC to spare, and never 2 NPC | The village's goal short of Ymir flesh, and coins and treasure enough for one | Haldor | 2 min | 1 h 36 min | 5% | See [Traders](#traders) |
 | Go for coins | Black Forest | As for the quest it goes on | Too few coins and treasure for barrel hoops, a circlet, a belt or pockets it wants, or for a city's spice | Whatever the quest goes to - raiding Mörkhalla, charred fortresses, putrid holes, infested mines, burial chambers, sunken crypts or frost caves, hunting trolls or hunting goblins, whichever is worth the most to it that it can go on - see [Going for Coins](#going-for-coins) | As for the quest | As for the quest | A fight - see [Fights](#fights) | The quest's coins and everything else it finds |
 | Trade for food | Meadows | 2 - 1 PC and 1 NPC, or 2 PC when the village has no NPC to spare, and never 2 NPC | Short of food after a hunt or forage, and coins, treasure or goods to spare enough for at least 10 foods - or a [city](PLAINS_CITIES.md#food) low on food, with coins and spare treasure enough for 10 meals | The nearest village of the same biome with fields or pens - or one made up | 2 min | 1 h 36 min | 5% | See [Trading for Food](#trading-for-food) |
@@ -680,6 +683,25 @@ The Merchant and an Adventurer go to the Bog Witch's camp in the Swamp for the P
 - With less than that, its Adventurers go for coins ahead of every quest but the trip for spice, low food or not (see [Going for Coins](#going-for-coins)). They go on one such quest at a time, resting a quarter of a day between them. A burial chambers raid brings home 198 coins and treasure on average
 - With more than 2,000 coins, they stockpile up to a full stack (100) when the city has little else to go on, once there's room for at least 4 sets. That leaves the 480 for spice and the 500 for food
 - The spice goes in the Bakery's feast chest
+- A [harbor](MISTLANDS_CITIES.md#buy) buys the Mistlands spice the same way, at 180 coins for 5, whether or not the Queen is dead. Its feasts take less, so it goes under 6, buys up to 14 and stockpiles up to 40. The 480 coins it keeps pay for its next 2 sets
+
+### Buying a Harbor's Supplies
+
+A [harbor](MISTLANDS_CITIES.md#buy)'s Merchant and an Adventurer buy what the Mistlands have none of. Low food doesn't hold these trips back.
+
+| Supply | From | They go under | And buy up to | What it's for |
+| --- | --- | --- | --- | --- |
+| Barley | A Plains village, 2 coins each | 72, 3 days | 168, a week | 3 for each Yggdrasil porridge, which the feasts and the mages take |
+| Carrots | The same village, 8 coins each | 12, 3 days | 28, a week | The feasts |
+| Honey | The same village, 9 coins each | 20, 2 batches of mead | 50, a stack | Mead |
+| Bait | Haldor, 10 coins for 20 | 51, 3 days | 200, 2 stacks | Fishing |
+
+- Barley, carrots and honey come home from one trip. When it's low on one, they buy all three
+- What's on its way home counts, and only one trip for bait and one to a village are out at a time
+- They pay with the harbor's coins past the 480 kept for spice, then with its treasure past what it keeps. When that doesn't pay for all three, they buy less of what they want the most of
+- The Merchant carries what the village sells them, so they buy no more than the Merchant has room for, and go for no fewer than 10 in all
+- They go to the same villages as for [barley](#buying-barley)
+- No one eats the carrots raw, even while food is low
 
 ### Selling a City's Excess
 
@@ -1235,7 +1257,7 @@ The quest command, which needs `devcommands` - every other command is in [COMMAN
 
 - `vv_quest` - standing in a village, shows everything behind its quests - its goal and the next thing it does toward it, the quest it's on, what each Viking on it takes, works with and brings home, whether its food and wood are running out, its treasure, whether it's trapped, the roads to quests it knows and when its last quest came back
 - `vv_quest <kind> [item]` - starts a quest of that kind at once, whatever the village wants, however long since its last and whatever the time of day - as long as its biome isn't too easy for the quest, it has the stations and coins the quest needs and it can spare the Vikings. Only the player whose game runs the village can start its quests - in single player, always you
-  - The kinds are `Hunt`, `Forage`, `ChopTrees`, `MineStone`, `MineCopper`, `MineTin`, `MineSilver`, `MineSoftTissue`, `RaidCrypts`, `RaidBurialChambers`, `RaidFrostCaves`, `RaidGreydwarfNests`, `RaidPutridHoles`, `RaidInfestedMines`, `RaidCharredFortresses`, `RaidMorkhalla`, `RaidDeepNorthRuins`, `HuntGhosts`, `HuntTrolls`, `HuntGoblins`, `HuntGreylings`, `HuntGreydwarfs`, `HuntFenrings`, `HuntGolems`, `HuntSeekers`, `HuntLavaBlobs`, `HuntJotnar`, `HuntMoles`, `HuntBears`, `HuntViles`, `HuntAbominations`, `HuntWrithans`, `HuntGjall`, `HuntElaking`, `HuntBarka`, `HuntSerpents`, `BlastGold`, `KillEikthyr`, `KillElder`, `KillBonemass`, `KillModer`, `KillYagluth`, `KillQueen`, `KillFader`, `GatherTar`, `CollectSap`, `FetchHook`, `FindBees`, `SellTreasure`, `SellExcess`, `BuyCirclet`, `BuyBelt`, `BuyWiderPockets`, `BuyDeeperPockets`, `BuyBarrelHoops`, `BuyYmirFlesh`, `BuyFireworks`, `BuyBarley`, `BuySpice` and `TradeFood`, in any case - and a kind that isn't one lists them
+  - The kinds are `Hunt`, `Forage`, `ChopTrees`, `MineStone`, `MineCopper`, `MineTin`, `MineSilver`, `MineSoftTissue`, `RaidCrypts`, `RaidBurialChambers`, `RaidFrostCaves`, `RaidGreydwarfNests`, `RaidPutridHoles`, `RaidInfestedMines`, `RaidCharredFortresses`, `RaidMorkhalla`, `RaidDeepNorthRuins`, `HuntGhosts`, `HuntTrolls`, `HuntGoblins`, `HuntGreylings`, `HuntGreydwarfs`, `HuntFenrings`, `HuntGolems`, `HuntSeekers`, `HuntLavaBlobs`, `HuntJotnar`, `HuntMoles`, `HuntBears`, `HuntViles`, `HuntAbominations`, `HuntWrithans`, `HuntGjall`, `HuntElaking`, `HuntBarka`, `HuntSerpents`, `BlastGold`, `KillEikthyr`, `KillElder`, `KillBonemass`, `KillModer`, `KillYagluth`, `KillQueen`, `KillFader`, `GatherTar`, `CollectSap`, `FetchHook`, `FindBees`, `SellTreasure`, `SellExcess`, `BuyCirclet`, `BuyBelt`, `BuyWiderPockets`, `BuyDeeperPockets`, `BuyBarrelHoops`, `BuyYmirFlesh`, `BuyFireworks`, `BuyBarley`, `BuySpice`, `BuyMistlandsSpice`, `BuyBait`, `BuySupplies` and `TradeFood`, in any case - and a kind that isn't one lists them
   - `item` is what it's for, by its prefab name in any case, and the quest is after 20 of it - `vv_quest ChopTrees FineWood` or `vv_quest Hunt DeerHide`, say. With none, it goes for the first thing the quest brings back that the village can go for. An item the quest doesn't bring back lists the ones it does
   - The first time for a quest, the village asks the server for the road, and the quest starts on its own as soon as the server answers, saying so in the console and at the top left of the screen - or is given up on after 30 seconds
 - `vv_quest due` - brings the village's quest home now, once its Vikings have left - only in single player, for the host or for an admin of the server, since the server keeps them

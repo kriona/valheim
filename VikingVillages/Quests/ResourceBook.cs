@@ -67,7 +67,10 @@ namespace VikingVillages
 		BuyBarley,
 		BuySpice,
 		CollectSap,
-		FetchHook
+		FetchHook,
+		BuyMistlandsSpice,
+		BuyBait,
+		BuySupplies
 	}
 
 	/// <summary>
@@ -287,9 +290,10 @@ namespace VikingVillages
 		public const string Fireworks = "FireworksRocket_White";
 
 		/// <summary>
-		/// The spice a Plains feast takes, which the Bog Witch sells (see CitySpice)
+		/// The spices a Plains feast and a Mistlands feast take, which the Bog Witch sells (see CitySpice)
 		/// </summary>
 		public const string Spice = "SpicePlains";
+		public const string MistlandsSpice = "SpiceMistlands";
 
 		/// <summary>
 		/// The neck tails a city's poison resistance mead base takes
@@ -309,7 +313,7 @@ namespace VikingVillages
 		/// <summary>
 		/// The quests that buy something from a trader - Haldor, Hildir for fireworks, or the Bog Witch for spice
 		/// </summary>
-		public static readonly QuestKind[] Purchases = { QuestKind.BuyCirclet, QuestKind.BuyBelt, QuestKind.BuyWiderPockets, QuestKind.BuyDeeperPockets, QuestKind.BuyBarrelHoops, QuestKind.BuyYmirFlesh, QuestKind.BuyFireworks, QuestKind.BuySpice };
+		public static readonly QuestKind[] Purchases = { QuestKind.BuyCirclet, QuestKind.BuyBelt, QuestKind.BuyWiderPockets, QuestKind.BuyDeeperPockets, QuestKind.BuyBarrelHoops, QuestKind.BuyYmirFlesh, QuestKind.BuyFireworks, QuestKind.BuySpice, QuestKind.BuyMistlandsSpice, QuestKind.BuyBait };
 
 		/// <summary>
 		/// The quests that bring coins home, which a village short of the coins for what it has to buy goes on - the one
@@ -349,6 +353,10 @@ namespace VikingVillages
 					return(Fireworks);
 				case QuestKind.BuySpice:
 					return(Spice);
+				case QuestKind.BuyMistlandsSpice:
+					return(MistlandsSpice);
+				case QuestKind.BuyBait:
+					return(HarborSupplies.Bait);
 				default:
 					return(null);
 			}
@@ -421,13 +429,13 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Checks whether a quest buys what it went for at another village, paying for it there (see FoodTrade.Buy) -
-		/// trading for food, or a city buying barley
+		/// trading for food, a city buying barley, or a harbor its supplies
 		/// </summary>
 		/// <param name="kind">The quest</param>
 		/// <returns>True when it does</returns>
 		public static bool BuysAtVillage(QuestKind kind)
 		{
-			return(kind == QuestKind.TradeFood || kind == QuestKind.BuyBarley);
+			return(kind == QuestKind.TradeFood || kind == QuestKind.BuyBarley || kind == QuestKind.BuySupplies);
 		}
 
 		/// <summary>
@@ -655,6 +663,11 @@ namespace VikingVillages
 			Rule(QuestKind.BuyBarley, Plains, 2, 2, 2, false, new string[0]);
 			// A city buying the spice its Plains feasts take from the Bog Witch (see CitySpice)
 			Rule(QuestKind.BuySpice, Plains, 2, 2, 2, false, new string[0]);
+			// A harbor buying its feasts' spice from her, bait from Haldor and barley, carrots and honey at a Plains village
+			// (see HarborSupplies)
+			Rule(QuestKind.BuyMistlandsSpice, Mistlands, 2, 2, 2, false, new string[0]);
+			Rule(QuestKind.BuyBait, Mistlands, 2, 2, 2, false, new string[0]);
+			Rule(QuestKind.BuySupplies, Mistlands, 2, 2, 2, false, new string[0]);
 			// Eikthyr's altar takes 2 deer trophies to summon him, as the game's offeraltar_deer has it
 			QuestRule eikthyr = Rule(QuestKind.KillEikthyr, Meadows, 2, 2, 2, false, new string[0]);
 			eikthyr.Offering = "TrophyDeer";
@@ -861,6 +874,8 @@ namespace VikingVillages
 			Brings("TrophyBarka", QuestKind.HuntBarka, DeepNorth);
 			Brings(YmirFlesh, QuestKind.BuyYmirFlesh, BlackForest);
 			Brings(Spice, QuestKind.BuySpice, Plains);
+			Brings(MistlandsSpice, QuestKind.BuyMistlandsSpice, Mistlands);
+			Brings(HarborSupplies.Bait, QuestKind.BuyBait, Mistlands);
 			Brings("BonemawSerpentTooth", QuestKind.HuntSerpents, AshLands);
 			Brings("TrophyBonemawSerpent", QuestKind.HuntSerpents, AshLands);
 			foreach (string mold in RuinMolds)

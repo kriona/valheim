@@ -46,7 +46,7 @@ The city's 50 Vikings on the PC diet eat about 5 feasts a day, a serving each.
 
 A viking on the PC diet eats cloudberries only to fill a free place when none of its own food can (`FindFoodChest`).
 
-While food is low, those on the PC diet also eat backup food. That's any food no chest keeps by name, like a trader's sausages (`CityFood.BackupFood`).
+While food is low, those on the PC diet also eat backup food. That's any food no chest keeps by name, like a trader's sausages (`CityFood.BackupFood`). A harbor's raw carrots are left for its feasts.
 
 A viking eats a food again once 60% of it has worn off (`VikingFood.CityTopUpShare`).
 

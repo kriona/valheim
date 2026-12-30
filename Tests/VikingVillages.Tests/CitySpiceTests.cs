@@ -25,7 +25,38 @@ namespace VikingVillages.Tests
 		[InlineData(0, -10, 0)]
 		public void BuysAWeekOfSpice(int held, int purse, int expected)
 		{
-			Assert.Equal(expected, CitySpice.SetsNeeded(held, 5, 160, purse));
+			Assert.Equal(expected, CitySpice.SetsNeeded(CitySpice.Plains, held, 5, 160, purse));
+		}
+
+		/// <summary>
+		/// Checks that a harbor, whose feasts take less, goes for its own spice under 3 days of it, buying up to a week's
+		/// </summary>
+		/// <param name="held">The spice it has</param>
+		/// <param name="purse">What it can pay</param>
+		/// <param name="expected">How many sets it buys</param>
+		[Theory]
+		[InlineData(0, 5000, 3)]
+		[InlineData(5, 5000, 2)]
+		[InlineData(6, 5000, 0)]
+		[InlineData(0, 480, 2)]
+		[InlineData(0, 179, 0)]
+		public void AHarborBuysLessSpice(int held, int purse, int expected)
+		{
+			Assert.Equal(expected, CitySpice.SetsNeeded(CitySpice.Harbor, held, 5, 180, purse));
+		}
+
+		/// <summary>
+		/// Checks which spice each kind of city's feasts take, and that both trips count as spice
+		/// </summary>
+		[Fact]
+		public void EachCityBuysItsOwnSpice()
+		{
+			Assert.Equal(ResourceBook.Spice, CitySpice.For(CityKind.Plains).Item);
+			Assert.Equal(ResourceBook.MistlandsSpice, CitySpice.For(CityKind.Harbor).Item);
+			Assert.True(CitySpice.IsTrip(QuestKind.BuySpice));
+			Assert.True(CitySpice.IsTrip(QuestKind.BuyMistlandsSpice));
+			Assert.False(CitySpice.IsTrip(QuestKind.BuyBait));
+			Assert.Equal(6, CitySpice.SetsToStockpile(CitySpice.Harbor, 10, 5, 180, 10000, 10000));
 		}
 
 		/// <summary>
@@ -45,7 +76,7 @@ namespace VikingVillages.Tests
 		[InlineData(120, 10000, 0)]
 		public void StockpilesWithCoinsToSpare(int held, int coins, int expected)
 		{
-			Assert.Equal(expected, CitySpice.SetsToStockpile(held, 5, 160, coins, coins));
+			Assert.Equal(expected, CitySpice.SetsToStockpile(CitySpice.Plains, held, 5, 160, coins, coins));
 		}
 
 		/// <summary>
@@ -54,9 +85,9 @@ namespace VikingVillages.Tests
 		[Fact]
 		public void BuysNoneWithoutAPrice()
 		{
-			Assert.Equal(0, CitySpice.SetsNeeded(0, 5, 0, 5000));
-			Assert.Equal(0, CitySpice.SetsNeeded(0, 0, 160, 5000));
-			Assert.Equal(0, CitySpice.SetsToStockpile(0, 5, 0, 5000, 5000));
+			Assert.Equal(0, CitySpice.SetsNeeded(CitySpice.Plains, 0, 5, 0, 5000));
+			Assert.Equal(0, CitySpice.SetsNeeded(CitySpice.Plains, 0, 0, 160, 5000));
+			Assert.Equal(0, CitySpice.SetsToStockpile(CitySpice.Plains, 0, 5, 0, 5000, 5000));
 		}
 
 		/// <summary>

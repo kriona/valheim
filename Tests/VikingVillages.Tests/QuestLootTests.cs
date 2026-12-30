@@ -119,7 +119,7 @@ namespace VikingVillages.Tests
 			foreach (QuestKind kind in ResourceBook.Purchases)
 			{
 				Assert.Equal(2, book.RuleOf(kind).VikingsFor(ResourceBook.DeepNorth));
-				if (kind == QuestKind.BuyFireworks || kind == QuestKind.BuySpice)
+				if (kind == QuestKind.BuyFireworks || CitySpice.IsTrip(kind))
 				{
 					continue;
 				}
@@ -137,6 +137,10 @@ namespace VikingVillages.Tests
 			Assert.Equal("bogwitch_camp", QuestTargets.LocationOf(QuestKind.BuySpice));
 			Assert.Equal(ResourceBook.Swamp, QuestTargets.BiomeOf(QuestKind.BuySpice, "", ResourceBook.Plains));
 			Assert.Equal(ResourceBook.Swamp, QuestGame.QuestBiomeOf(QuestKind.BuySpice, "", ResourceBook.Plains, ResourceBook.Swamp, book.RuleOf(QuestKind.BuySpice).MinBiome));
+			// A harbor's comes from her too
+			Assert.Equal(ResourceBook.Mistlands, book.RuleOf(QuestKind.BuyMistlandsSpice).MinBiome);
+			Assert.Equal("bogwitch_camp", QuestTargets.LocationOf(QuestKind.BuyMistlandsSpice));
+			Assert.Equal(ResourceBook.Swamp, QuestTargets.BiomeOf(QuestKind.BuyMistlandsSpice, "", ResourceBook.Mistlands));
 		}
 
 		[Theory]

@@ -27,6 +27,9 @@ namespace VikingVillages
 			{ QuestKind.TradeFood, new[] { "Hail, {trader}! We've come to trade for food.", "We've goods to trade for food, {trader}, if you have any to spare." } },
 			{ QuestKind.BuyBarley, new[] { "Hail, {trader}! We've come to buy barley.", "We've coins for barley, {trader}, if you have any to spare." } },
 			{ QuestKind.BuySpice, new[] { "We've come for spice, Bog Witch. The kind for a feast.", "Bog Witch! Our kitchens need your spice." } },
+			{ QuestKind.BuyMistlandsSpice, new[] { "We've come from the mist for your spice, Bog Witch.", "Bog Witch! What do you have that goes with seeker?" } },
+			{ QuestKind.BuyBait, new[] { "We've come for bait, Haldor. Plenty of it.", "Haldor! Our hooks are bare." } },
+			{ QuestKind.BuySupplies, new[] { "Hail, {trader}! We've come for barley, carrots and honey.", "We've coins for what grows in your fields, {trader}." } },
 			{ QuestKind.SellExcess, new[] { "Hail, {trader}! We've wood and stone to sell.", "We've brought what the city can spare, {trader}, if you have the coins for it." } }
 		};
 
@@ -46,6 +49,9 @@ namespace VikingVillages
 			{ QuestKind.TradeFood, new[] { "Their fields are bigger than ours.", "That's good bread. Let's take some.", "Don't give away all the iron." } },
 			{ QuestKind.BuyBarley, new[] { "Their barley stands taller than ours.", "Sacks of it, not handfuls.", "Count the coins twice. They will." } },
 			{ QuestKind.BuySpice, new[] { "Smell that. It's worth every coin.", "Don't ask what's in the cauldron.", "Tie it up tight. The swamp gets into everything." } },
+			{ QuestKind.BuyMistlandsSpice, new[] { "That's the one. It smells like home.", "Is it meant to glow?" } },
+			{ QuestKind.BuyBait, new[] { "Is it still moving?", "Keep that away from the food." } },
+			{ QuestKind.BuySupplies, new[] { "Look at all this sun.", "Pack the honey on top.", "I'd forgotten what a field looks like." } },
 			{ QuestKind.SellExcess, new[] { "Coins weigh less than stone.", "They'll have a wall built by winter with all this.", "Mind the resin. It sticks to everything." } }
 		};
 

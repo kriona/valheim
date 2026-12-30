@@ -49,6 +49,9 @@ namespace VikingVillages
 				case QuestKind.TradeFood:
 				case QuestKind.BuyBarley:
 				case QuestKind.BuySpice:
+				case QuestKind.BuyMistlandsSpice:
+				case QuestKind.BuyBait:
+				case QuestKind.BuySupplies:
 				case QuestKind.SellExcess:
 					return(Traders);
 				case QuestKind.BuyWiderPockets:
@@ -124,7 +127,7 @@ namespace VikingVillages
 		{
 			if (veryLow && !spiceCoins && (day == CityProfessions.Profession.Hunter || day == CityProfessions.Profession.Farmer))
 			{
-				return(Goes(kind, day) || (day == CityProfessions.Profession.Hunter && (ResourceBook.BuysAtVillage(kind) || kind == QuestKind.BuySpice) && Goes(kind, own)));
+				return(Goes(kind, day) || (day == CityProfessions.Profession.Hunter && (ResourceBook.BuysAtVillage(kind) || CitySpice.IsTrip(kind)) && Goes(kind, own)));
 			}
 			return(Goes(kind, own, day));
 		}

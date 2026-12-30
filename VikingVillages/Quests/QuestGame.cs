@@ -109,6 +109,7 @@ namespace VikingVillages
 					return(QuestTargets.BiomeOf(kind, item, villageBiome));
 				case QuestKind.TradeFood:
 				case QuestKind.BuyBarley:
+				case QuestKind.BuySupplies:
 					return(FoodTrade.TradeBiome(kind, villageBiome));
 				case QuestKind.SellTreasure:
 				case QuestKind.SellExcess:
@@ -120,6 +121,8 @@ namespace VikingVillages
 				case QuestKind.BuyYmirFlesh:
 				case QuestKind.BuyFireworks:
 				case QuestKind.BuySpice:
+				case QuestKind.BuyMistlandsSpice:
+				case QuestKind.BuyBait:
 					return((roadBiome >= 0) ? roadBiome : QuestTargets.BiomeOf(kind, item, villageBiome));
 				default:
 					return(ruleBiome);
@@ -332,7 +335,7 @@ namespace VikingVillages
 			}
 			// A trade's goods are bought only once it's there, and never go in the cart (see TradeFor)
 			int taken = QuestLoot.Roll(village, record, members, (ResourceBook.IsTrade(record.Kind) ? spaces : roomy), most, found, roadBiome, farmingLevels);
-			if ((record.Kind == QuestKind.BuyBarley || (record.Kind == QuestKind.TradeFood && village.IsCity())) && record.Amount <= 0)
+			if ((record.Kind == QuestKind.BuyBarley || (village.IsCity() && ResourceBook.BuysAtVillage(record.Kind))) && record.Amount <= 0)
 			{
 				why = NothingWanted;
 				return(false);

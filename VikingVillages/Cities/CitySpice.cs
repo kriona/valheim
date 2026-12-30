@@ -3,71 +3,110 @@ using System.Collections.Generic;
 namespace VikingVillages
 {
 	/// <summary>
-	/// The rules of a city's trips to the Bog Witch for the spice its Plains feasts take (see QUESTS.md's Buying Spice) -
-	/// when it goes, how much it buys, and the coins only spice may spend
+	/// The rules of a city's trips to the Bog Witch for the spice its feasts take (see QUESTS.md's Buying Spice) - which
+	/// spice, when it goes, how much it buys, and the coins only spice may spend
 	/// </summary>
 	/// <remarks>
-	/// She sells players the spice only once Yagluth is dead, which the vikings' trips don't wait for
+	/// She sells players the Plains spice only once Yagluth is dead and the Mistlands' once the Queen is, which the
+	/// vikings' trips don't wait for
 	/// </remarks>
 	internal static class CitySpice
 	{
 		/// <summary>
-		/// The spice below which a city goes for more ahead of its other quests, 3 days of it, and how much such a trip
-		/// brings it up to, a week of it
+		/// The spice a kind of city's feasts take - the quest that buys it, its prefab name, the spice below which a city
+		/// goes for more ahead of its other quests, 3 days of it, how much such a trip brings it up to, a week of it, and
+		/// how much a city with more than StockpileCoins coins buys up to, 20 days of it
 		/// </summary>
-		internal const int LowAt = 16;
-		internal const int Week = 40;
+		internal struct Feasts
+		{
+			public QuestKind Trip;
+			public string Item;
+			public int LowAt;
+			public int Week;
+			public int Stockpile;
+		}
 
 		/// <summary>
-		/// The spice a city with more than StockpileCoins coins buys up to, a full stack, and the fewest sets a trip for
-		/// that is worth
+		/// The spice a Plains city stockpiles, a full stack, which its Bakery's chest keeps
 		/// </summary>
 		internal const int Stockpile = 100;
+
+		/// <summary>
+		/// A Plains city's spice, 5 or so a day, and a harbor's, 2 a day
+		/// </summary>
+		internal static readonly Feasts Plains = new Feasts { Trip = QuestKind.BuySpice, Item = ResourceBook.Spice, LowAt = 16, Week = 40, Stockpile = Stockpile };
+		internal static readonly Feasts Harbor = new Feasts { Trip = QuestKind.BuyMistlandsSpice, Item = ResourceBook.MistlandsSpice, LowAt = 6, Week = 14, Stockpile = 40 };
+
+		/// <summary>
+		/// The coins past which a city stockpiles spice, and the fewest sets a trip for that is worth
+		/// </summary>
 		internal const int StockpileCoins = 2000;
 		internal const int StockpileSetsLeast = 4;
 
 		/// <summary>
 		/// The coins a city keeps back for spice alone, beside those it keeps for food (see CityBuying.CoinReserve) - the
-		/// next 3 sets at the Bog Witch's 160 each
+		/// next 3 sets of a Plains city's at the Bog Witch's 160 each, or 2 of a harbor's at 180
 		/// </summary>
 		internal const int CoinReserve = 480;
 
 		/// <summary>
-		/// Works out how many sets of spice a city short of it buys - as many as bring it up to Week that its whole purse
-		/// pays for, the coins it keeps back for food among them
+		/// Gets the spice a kind of city's feasts take
 		/// </summary>
+		/// <param name="city">The kind of city, one of CityKind.All</param>
+		/// <returns>The spice</returns>
+		internal static Feasts For(CityKind city)
+		{
+			return((city == CityKind.Harbor) ? Harbor : Plains);
+		}
+
+		/// <summary>
+		/// Checks whether a quest buys spice for a city's feasts
+		/// </summary>
+		/// <param name="kind">The quest</param>
+		/// <returns>True when it does</returns>
+		internal static bool IsTrip(QuestKind kind)
+		{
+			return(kind == Plains.Trip || kind == Harbor.Trip);
+		}
+
+		/// <summary>
+		/// Works out how many sets of spice a city short of it buys - as many as bring it up to a week's that its whole
+		/// purse pays for, the coins it keeps back for food among them
+		/// </summary>
+		/// <param name="spice">The spice its feasts take</param>
 		/// <param name="held">The spice the city has</param>
 		/// <param name="stack">How much spice makes a set</param>
 		/// <param name="price">What a set costs, in coins</param>
 		/// <param name="purse">What the city's coins and spare treasure are worth</param>
-		/// <returns>How many sets, 0 while it has LowAt or more or can't pay for one</returns>
-		internal static int SetsNeeded(int held, int stack, int price, int purse)
+		/// <returns>How many sets, 0 while it isn't low or can't pay for one</returns>
+		internal static int SetsNeeded(Feasts spice, int held, int stack, int price, int purse)
 		{
-			if (held >= LowAt || stack <= 0 || price <= 0)
+			if (held >= spice.LowAt || stack <= 0 || price <= 0)
 			{
 				return(0);
 			}
-			int wanted = (Week - held + stack - 1) / stack;
+			int wanted = (spice.Week - held + stack - 1) / stack;
 			return(System.Math.Min(wanted, System.Math.Max(0, purse) / price));
 		}
 
 		/// <summary>
-		/// Works out how many sets of spice a city with plenty of coins stockpiles - as many whole sets as fit under
-		/// Stockpile that its purse pays for past what it keeps back for spice and food
+		/// Works out how many sets of spice a city with plenty of coins stockpiles - as many whole sets as fit under its
+		/// stockpile that its purse pays for past what it keeps back for spice and food
 		/// </summary>
+		/// <param name="spice">The spice its feasts take</param>
 		/// <param name="held">The spice the city has</param>
 		/// <param name="stack">How much spice makes a set</param>
 		/// <param name="price">What a set costs, in coins</param>
 		/// <param name="coins">The coins the city has</param>
 		/// <param name="purse">What its coins and spare treasure are worth</param>
 		/// <returns>How many sets, 0 with StockpileCoins or fewer or when it comes to fewer than StockpileSetsLeast</returns>
-		internal static int SetsToStockpile(int held, int stack, int price, int coins, int purse)
+		internal static int SetsToStockpile(Feasts spice, int held, int stack, int price, int coins, int purse)
 		{
 			if (coins <= StockpileCoins || stack <= 0 || price <= 0)
 			{
 				return(0);
 			}
-			int sets = System.Math.Min((Stockpile - held) / stack, (purse - CoinReserve - CityBuying.CoinReserve) / price);
+			int sets = System.Math.Min((spice.Stockpile - held) / stack, (purse - CoinReserve - CityBuying.CoinReserve) / price);
 			return((sets >= StockpileSetsLeast) ? sets : 0);
 		}
 

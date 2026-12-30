@@ -470,9 +470,9 @@ namespace VikingVillages
 		/// (see CityBuying.CoinReserve), then from either what its chests keep by name that's running very low, then what's
 		/// running low but wood, each up to half of what its chests keep - while the city is low on food, only what it buys then
 		/// (see CityBuying.BuysWhileLow). It buys only the arrows its archers would use (see CityArrows.Buys), and queen
-		/// bees only to build back destroyed beehives (see QueensWanted). Past the first round, never what it leaves to its
-		/// Chef, Baker, Brewer and Weaver (see CityBuying.LeftToItsMakers), nor treasure, the loot kept with it to sell (see
-		/// CityTraderDeal.LootStock) or coins
+		/// bees only to build back destroyed beehives (see QueensWanted). A harbor buys sap only when it's nearly out (see
+		/// HarborSupplies.SapToBuy). Past the first round, never what it leaves to its Chef, Baker, Brewer and Weaver (see
+		/// CityBuying.LeftToItsMakers), nor treasure, the loot kept with it to sell (see CityTraderDeal.LootStock) or coins
 		/// </summary>
 		/// <param name="chests">The city's chests the viking may use</param>
 		/// <param name="wares">What the merchant trades, by prefab</param>
@@ -483,6 +483,7 @@ namespace VikingVillages
 		{
 			List<TraderVillage.Want> wants = new List<TraderVillage.Want>();
 			bool foodLow = FoodLow(village);
+			bool harbor = (CityKind.BaseOf(village.Zdo) == CityKind.Harbor);
 			CityLedger ledger = ((foodLow && stock == null) ? CityLedger.Of(village) : null);
 			if (ledger != null)
 			{
@@ -522,6 +523,10 @@ namespace VikingVillages
 					{
 						continue;
 					}
+					if (harbor && ware.Prefab == SapExtractors.Sap)
+					{
+						continue;
+					}
 					if (ware.Prefab == TraderTrade.CoinPrefab || ware.Prefab == VillageHives.QueenBeePrefab || TraderStock.Treasure.ContainsKey(ware.Prefab) || CityTraderDeal.LootStock(ware.Prefab) || CityBuying.LeftToItsMakers(ware.Prefab))
 					{
 						continue;
@@ -533,6 +538,11 @@ namespace VikingVillages
 			if (!foodLow && wares.ContainsKey(VillageHives.QueenBeePrefab))
 			{
 				AddWant(wants, wares, stock, VillageHives.QueenBeePrefab, QueensWanted(chests), CityBuying.ShortRound);
+			}
+			CityLedger counted = ((harbor && !foodLow && wares.ContainsKey(SapExtractors.Sap)) ? CityLedger.Of(village) : null);
+			if (counted != null)
+			{
+				AddWant(wants, wares, stock, SapExtractors.Sap, HarborSupplies.SapToBuy(HarborSupplies.Held(counted, SapExtractors.Sap)), CityBuying.ShortRound);
 			}
 			List<CityArrows.Stored> arrows = StoredArrows(chests);
 			foreach (int round in new[] { CityBuying.ShortRound, CityBuying.LowRound })

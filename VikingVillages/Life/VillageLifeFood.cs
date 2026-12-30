@@ -793,7 +793,7 @@ namespace VikingVillages
 			bool npc = NPCDiet();
 			CityFood.Level level = CityFood.Of(village);
 			CityFood.Diet diet = CityFood.DietOf(village);
-			if (!CityFood.Eats(PrefabNames.Of(item.m_dropPrefab), npc, ownFoodGone, level, diet))
+			if (!CityFood.Eats(PrefabNames.Of(item.m_dropPrefab), npc, ownFoodGone, level, diet, CityKind.BaseOf(village.Zdo) == CityKind.Harbor))
 			{
 				return(true);
 			}

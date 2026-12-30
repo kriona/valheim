@@ -331,15 +331,15 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Gets the biome a trip to buy at another village goes to - the Plains for a city's barley, where barley grows,
-		/// and the village's own for trading for food
+		/// Gets the biome a trip to buy at another village goes to - the Plains for a city's barley and a harbor's
+		/// supplies, where barley grows, and the village's own for trading for food
 		/// </summary>
 		/// <param name="kind">The quest</param>
 		/// <param name="villageBiome">The village's biome, by VikingGear's order</param>
 		/// <returns>The biome, by VikingGear's order</returns>
 		internal static int TradeBiome(QuestKind kind, int villageBiome)
 		{
-			return((kind == QuestKind.BuyBarley) ? ResourceBook.Plains : villageBiome);
+			return((kind == QuestKind.BuyBarley || kind == QuestKind.BuySupplies) ? ResourceBook.Plains : villageBiome);
 		}
 
 		/// <summary>

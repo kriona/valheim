@@ -615,6 +615,7 @@ namespace VikingVillages
 		private List<BackupStock> BackupStocks(List<Container> chests)
 		{
 			Dictionary<string, BackupStock> found = new Dictionary<string, BackupStock>();
+			bool harbor = (CityKind.BaseOf(village.Zdo) == CityKind.Harbor);
 			Vector3 here = transform.position;
 			List<Container> stores = chests.FindAll((Container chest) => CityChests.KeepsOf(chest) is CityChests.Kept[] keeps && CityChests.StoresBackupFood(keeps) && !Avoided(chest.m_nview.GetZDO().m_uid));
 			stores.Sort((Container a, Container b) => Vector3.Distance(a.transform.position, here).CompareTo(Vector3.Distance(b.transform.position, here)));
@@ -623,7 +624,7 @@ namespace VikingVillages
 				Dictionary<string, int> held = new Dictionary<string, int>();
 				foreach (ItemDrop.ItemData stored in chest.GetInventory().GetAllItems())
 				{
-					if (!VikingFood.IsFood(stored) || !CityFood.BackupFood(PrefabNames.Of(stored.m_dropPrefab)))
+					if (!VikingFood.IsFood(stored) || !CityFood.BackupFood(PrefabNames.Of(stored.m_dropPrefab), harbor))
 					{
 						continue;
 					}
@@ -712,7 +713,7 @@ namespace VikingVillages
 		/// <returns>True when it is</returns>
 		private bool PCFood(string prefab)
 		{
-			return(prefab != null && (CityFood.InDiet(prefab, false, CityFood.DietOf(village)) || CityFood.BackupFood(prefab)));
+			return(prefab != null && (CityFood.InDiet(prefab, false, CityFood.DietOf(village)) || CityFood.BackupFood(prefab, CityKind.BaseOf(village.Zdo) == CityKind.Harbor)));
 		}
 
 		/// <summary>

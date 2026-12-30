@@ -141,8 +141,8 @@ namespace VikingVillages
 			if (ResourceBook.BuysAtVillage(kind))
 			{
 				// Trading for food and buying barley go only to villages there are, or else to one made up, with no place to
-				// go to - barley only to a Plains village with fields
-				List<Vector3> villages = FoodTrade.Villages(from, FoodTrade.TradeBiome(kind, villageBiome), kind == QuestKind.BuyBarley);
+				// go to - barley and a harbor's supplies only to a Plains village with fields
+				List<Vector3> villages = FoodTrade.Villages(from, FoodTrade.TradeBiome(kind, villageBiome), kind != QuestKind.TradeFood);
 				places = NearestPlaces(new List<List<Vector3>> { villages }, FoodTrade.VillageChoices, from, ends);
 			}
 			else
@@ -199,6 +199,10 @@ namespace VikingVillages
 				if (bought != null && bought != item)
 				{
 					carried.Add(bought);
+				}
+				if (kind == QuestKind.BuySupplies)
+				{
+					carried.AddRange(System.Array.ConvertAll(HarborSupplies.FromVillage, (HarborSupplies.Supply supply) => supply.Item));
 				}
 				carried.Add(ResourceBook.Coins);
 				carried.AddRange(ResourceBook.Treasure);
@@ -443,10 +447,12 @@ namespace VikingVillages
 				case QuestKind.BuyDeeperPockets:
 				case QuestKind.BuyBarrelHoops:
 				case QuestKind.BuyYmirFlesh:
+				case QuestKind.BuyBait:
 					return("vendor_blackforest");
 				case QuestKind.BuyFireworks:
 					return("hildir_camp");
 				case QuestKind.BuySpice:
+				case QuestKind.BuyMistlandsSpice:
 					return("bogwitch_camp");
 				case QuestKind.KillEikthyr:
 					return("eikthyrnir");
@@ -496,6 +502,7 @@ namespace VikingVillages
 				case QuestKind.BuyDeeperPockets:
 				case QuestKind.BuyBarrelHoops:
 				case QuestKind.BuyYmirFlesh:
+				case QuestKind.BuyBait:
 				case QuestKind.HuntBears:
 				case QuestKind.KillElder:
 					return(ResourceBook.BlackForest);
@@ -535,6 +542,7 @@ namespace VikingVillages
 				case QuestKind.HuntWrithans:
 				case QuestKind.KillBonemass:
 				case QuestKind.BuySpice:
+				case QuestKind.BuyMistlandsSpice:
 					return(ResourceBook.Swamp);
 				case QuestKind.HuntGoblins:
 				case QuestKind.HuntViles:

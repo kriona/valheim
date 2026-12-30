@@ -579,7 +579,7 @@ Decided and built: 2 Foragers collect sap on a quest, up to 100 a trip from the 
 
 - **Its chest** (decided, not built): in the Cookhouse, with room for 1,200. Until the Cookhouse's blueprint has it, the Storage Hall's 2 `Chest: Anything Else` chests keep 250 each
 - **The spare sap** (decided and built): the city keeps 250, about a week's worth for food, and [sells](#sell) the rest
-- **If it runs out** (decided, not built): the Merchants buy sap from a trader, at 8 coins each
+- **If it runs out** (decided and built): the Merchants buy sap from a trader, at 8 coins each. They buy only with less than 96, 3 days of it, and only up to that (suggested)
 
 The food takes 224 sap a week: 56 for the feasts and 168 for the mages' porridge.
 
@@ -644,6 +644,7 @@ Buy what takes little and can't be found nearby, and leave meat to the Hunters.
 | Barley | 48 | A Plains village, at 2 each. 6 a day for the feasts and 18 for the mages |
 | Plain bait | 9 | Haldor, 10 for 20 |
 
+- **The trips** (built): see [Buying a Harbor's Supplies](QUESTS.md#buying-a-harbors-supplies) and [Buying Spice](QUESTS.md#buying-spice) in QUESTS.md. Buying barley, carrots and honey on one trip, and how low each runs before they go, are suggested. The harbor keeps 480 coins that only spice may spend, as a Plains city does
 - Everything here comes to 161 coins a day. 3 mine raids a week bring about 87 a day, and 4 bring 115. [Selling spare finds](#sell) makes up the rest
 - **Honey is the big unknown.** Bees don't live in the Mistlands, and 6 meads take 10 honey, about 90 coins' worth. How much the city needs depends on how often its Vikings get hurt
 - **When a supply runs out:** a Dvergr envoy sells Misthare Supreme at 40 coins, which saves the feasts' carrots and puffs
@@ -712,7 +713,7 @@ About 16 minutes of the 19 a Chef works in a day, on one iron cooking station. T
 8. **Boats:** sailing out of and in to a harbor's berths between its decks, and [traders and envoys coming by ship](#visitors-by-ship), which need the harbors placed. Taking the smallest that fits, going back home and building lost boats back are done
 9. **[The Fisher](#the-fisher)** and the fishing spots they move between, which need the harbors placed
 10. **Food:** the Mistlands feast, the diets, the [mages' eitr food](#mages-eitr-food), the [mead](#mead), the stockpile and the Cookhouse's chests for jotun puffs and magecaps. Foraging for both is done
-11. **Supplies:** trips for carrots, barley, spice, bait, honey and poison resistance mead, the [sap](#sap) chest, mine raids for royal jelly and blood clots, and only those with ranged attacks hunting gjalls. [Selling the spare finds](#sell) is done
+11. **Supplies:** the [sap](#sap) chest, mine raids for royal jelly and blood clots, and only those with ranged attacks hunting gjalls. The [trips](#buy) for carrots, barley, spice, bait and honey, buying poison resistance mead and sap from traders, and [selling the spare finds](#sell) are done, but traders from the Swamp bring the mead only once they [come by ship](#visitors-by-ship)
 12. **Dialog** for Vikings and Dvergr who live together, and the Dvergr's lines about [harbors and envoys](#what-they-say)
 13. **Valkyries:** the [roost](#valkyries), flying to quests, [helping on hunts](#valkyries-on-hunts) and defending the harbor, which need the harbors placed. The travel sim's timing and feeding them are done, but the roost has to set `HarborValkyries.HomeKey` to the harbor's farm on each valkyrie, or she isn't fed. The quest [for a hook](#grappling-hooks) starts as soon as one has it, so getting on and flying off have to be built along with it, or its Viking leaves on foot
 14. **Docs and tests** with each step

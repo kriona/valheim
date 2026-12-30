@@ -412,6 +412,18 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Checks whether a food is a city's backup food - for a harbor, any but the raw carrots it buys for its feasts
+		/// (see HarborSupplies)
+		/// </summary>
+		/// <param name="prefab">The food's prefab</param>
+		/// <param name="harbor">Whether the city is a harbor</param>
+		/// <returns>True when it is</returns>
+		internal static bool BackupFood(string prefab, bool harbor)
+		{
+			return(!(harbor && prefab == HarborSupplies.Carrot) && BackupFood(prefab));
+		}
+
+		/// <summary>
 		/// Checks whether a city viking keeping its foods up eats a food - its diet's (see InDiet), for one on the PC
 		/// vikings' diet with none of its own food to eat the cloudberries, and for one on the PC vikings' diet, the city's
 		/// backup food while it's low on food (see BackupFood) and its stockpiled deer meat while it's very low (see
@@ -422,14 +434,15 @@ namespace VikingVillages
 		/// <param name="ownFoodGone">Whether a viking on the PC vikings' diet has none of its own food to eat</param>
 		/// <param name="level">The city's food level</param>
 		/// <param name="diet">The city's diet</param>
+		/// <param name="harbor">Whether the city is a harbor</param>
 		/// <returns>True when it does</returns>
-		internal static bool Eats(string prefab, bool npc, bool ownFoodGone, Level level, Diet diet)
+		internal static bool Eats(string prefab, bool npc, bool ownFoodGone, Level level, Diet diet, bool harbor = false)
 		{
 			if (InDiet(prefab, npc, diet))
 			{
 				return(true);
 			}
-			return(!npc && ((ownFoodGone && prefab == Cloudberry) || (level != Level.Enough && BackupFood(prefab)) || (level == Level.VeryLow && prefab == CookedDeerMeat)));
+			return(!npc && ((ownFoodGone && prefab == Cloudberry) || (level != Level.Enough && BackupFood(prefab, harbor)) || (level == Level.VeryLow && prefab == CookedDeerMeat)));
 		}
 
 		/// <summary>
@@ -609,6 +622,7 @@ namespace VikingVillages
 		{
 			level = KeptLevel(known, was);
 			count = default;
+			bool harbor = (CityKind.BaseOf(village.Zdo) == CityKind.Harbor);
 			int food = (CityMeal(PlainsFeast, diet) ? servings : 0);
 			int pcFood = food;
 			foreach (Container chest in chests)
@@ -621,7 +635,7 @@ namespace VikingVillages
 						food += item.m_stack;
 						pcFood += (InDiet(name, false, diet) ? item.m_stack : 0);
 					}
-					else if (name != null && VikingFood.IsFood(item) && (BackupFood(name) || (name == CookedDeerMeat && known && was == Level.VeryLow)))
+					else if (name != null && VikingFood.IsFood(item) && (BackupFood(name, harbor) || (name == CookedDeerMeat && known && was == Level.VeryLow)))
 					{
 						pcFood += item.m_stack;
 					}
