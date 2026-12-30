@@ -3788,6 +3788,12 @@ namespace VikingVillages
 					}
 					continue;
 				}
+				// A harbor's Dvergr leave the Meadows to its Viking Forager (see CityQuests.GoesTo)
+				if (village.IsCity() && !CityQuests.GoesTo(CityKind.BaseOf(village.Zdo), kind, questBiome, own, VikingCore.IsVillageDvergr(humanoid)))
+				{
+					tally?.Out(humanoid.m_nview.GetZDO(), "leaving the Meadows to the harbor's Viking Forager");
+					continue;
+				}
 				// One the city's work orders need stays home for them (see CityWorkOrders.KeepsHome) - for a quest for the
 				// spice's coins, only one holding a claim on an order
 				if (village.IsCity() && CityWorkOrders.KeepsHome(CityWorkOrders.Of(village), CityOrderClaims.Of(village.Zdo), humanoid.m_nview.GetZDO().m_uid, (spiceCoins ? CityProfessions.Profession.None : dayWork), NetTime.Now()))

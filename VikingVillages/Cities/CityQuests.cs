@@ -133,6 +133,26 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Checks whether a Viking whose profession goes on a city's quest goes on it to a biome - to the Meadows, a
+		/// harbor's Viking Forager forages and finds bees alone, leaving its Dvergr Foragers and those who took up Forager
+		/// for the day to the harder biomes
+		/// </summary>
+		/// <param name="city">The kind of city (see CityKind.BaseOf)</param>
+		/// <param name="kind">The quest</param>
+		/// <param name="biome">The biome it works in, by VikingGear's order</param>
+		/// <param name="works">The profession the Viking works at - the one they stand in for, or else their own</param>
+		/// <param name="dvergr">Whether they're a Dvergr</param>
+		/// <returns>True when they do</returns>
+		internal static bool GoesTo(CityKind city, QuestKind kind, int biome, CityProfessions.Profession works, bool dvergr)
+		{
+			if (city != CityKind.Harbor || biome != ResourceBook.Meadows || (kind != QuestKind.Forage && kind != QuestKind.FindBees))
+			{
+				return(true);
+			}
+			return(works == CityProfessions.Profession.Forager && !dvergr);
+		}
+
+		/// <summary>
 		/// Checks whether a city's quest goes with a Viking's professions at all, for the log's count of those who can't go
 		/// now (see QuestTally) - with their own even while they stand in for another, the one they stand in for, or the
 		/// one they took up for the day. Everyone who goes on it (see Goes) is among them

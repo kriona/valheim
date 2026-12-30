@@ -125,6 +125,7 @@ A city's Vikings never hunt wild prey past its ground, and its Foragers pick not
 - They hunt deer while it holds less raw deer meat than the Cookhouse's pantry keeps, or on the feast diet, less than its emergency stockpile, raw and cooked together (see [CITYFOOD.md](CITYFOOD.md#the-chain-at-a-glance)). Of lox and deer, the one it's shorter of goes first
 - Its [Foragers](PLAINS_CITIES.md#forager) forage for cloudberries, then raspberries, then dandelions, for as many as the chests keeping them have room for, less what lies about the city or its Vikings carry. They go only when that's at least what one of them brings home from 4 plants (60 cloudberries, 4 raspberries or dandelions)
 - A [harbor's](MISTLANDS_CITIES.md#hunt-fish-or-forage) Foragers forage for jotun puffs, then magecaps, ahead of those plants. It keeps 100 of each, and they go only when it has room for a full day's, 36
+- Only a [harbor's](MISTLANDS_CITIES.md#who-lives-there) Viking Forager goes to the Meadows, for plants or bees. Its Dvergr Foragers keep to the harder biomes
 - A [harbor's](MISTLANDS_CITIES.md#sap) Foragers [collect sap](#sap) ahead of those plants while it has less than 250, or less than the next step of its goal takes
 
 ### Trips to Haldor for Gear

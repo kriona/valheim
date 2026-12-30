@@ -511,6 +511,30 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that only a harbor's Viking Forager forages and finds bees in the Meadows, while its Dvergr Foragers and
+		/// those who took up Forager for the day still forage in the harder biomes and hunt in any, and that a Plains
+		/// city sends anyone
+		/// </summary>
+		[Fact]
+		public void OnlyAHarborsVikingForagerGoesToTheMeadows()
+		{
+			const CityProfessions.Profession Forager = CityProfessions.Profession.Forager;
+			const CityProfessions.Profession Adventurer = CityProfessions.Profession.Adventurer;
+			foreach (QuestKind kind in new[] { QuestKind.Forage, QuestKind.FindBees })
+			{
+				Assert.True(CityQuests.GoesTo(CityKind.Harbor, kind, ResourceBook.Meadows, Forager, false));
+				Assert.False(CityQuests.GoesTo(CityKind.Harbor, kind, ResourceBook.Meadows, Forager, true));
+				Assert.False(CityQuests.GoesTo(CityKind.Harbor, kind, ResourceBook.Meadows, Adventurer, false));
+				Assert.True(CityQuests.GoesTo(CityKind.Plains, kind, ResourceBook.Meadows, Adventurer, false));
+			}
+			foreach (int biome in new[] { ResourceBook.BlackForest, ResourceBook.Plains, ResourceBook.Mistlands })
+			{
+				Assert.True(CityQuests.GoesTo(CityKind.Harbor, QuestKind.Forage, biome, Forager, true));
+			}
+			Assert.True(CityQuests.GoesTo(CityKind.Harbor, QuestKind.Hunt, ResourceBook.Meadows, CityProfessions.Profession.Hunter, true));
+		}
+
+		/// <summary>
 		/// Checks that a forage leaves Vikings home for the cloudberry trip only while the city needs cloudberries, none
 		/// are being fetched, and it isn't that trip itself
 		/// </summary>

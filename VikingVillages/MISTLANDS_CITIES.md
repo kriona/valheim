@@ -59,7 +59,7 @@ The plan for the cities of the Mistlands: harbors where Vikings and Dvergr live 
 - **The Foragers** (decided): the 3 Dvergr forage and collect [sap](#sap) in the Mistlands, and the Viking forages in the Meadows. The Viking also takes over for good when the Baker, Brewer or Chef dies. Only someone unmarried can, so a new harbor's couples leave them out (built)
   - **Cloudberries** (decided): the Dvergr go to the Plains for them only when the Brewery runs low (see [Mead](#mead)). Nobody forages for thistle
   - **Why 3** (decided): 2 can collect sap while the third picks jotun puffs and magecaps. Food takes about 7 of the 21 trips they can make in a week, and the rest can bring sap for gear
-  - **Still to do:** having only the Viking go to the Meadows. A city already sends its NPC Foragers there first, but a PC Forager can go along
+  - **The Meadows** (built): only the Viking goes there, for plants or bees. While they're away or hurt, those quests wait
 - **No Weaver** (decided): there's no flax, and linen thread can be bought. Suggested: the Smith makes the Midsummer Crowns, the harbor starts with its Celebratory Caps, and the Storage Hall gets a chest for clothes and armor and one for caps
 - **No spare capes** (decided): every Viking arrives in a feather cape, which also keeps them warm on quests to freezing biomes, and the cold never gets to Dvergr
   - So a harbor never goes for lox pelts for capes, and raids frost caves for coins whatever its chests hold (built)
