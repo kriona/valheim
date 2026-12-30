@@ -59,7 +59,7 @@ namespace VikingVillages
 		/// Forgets what was noted in the world - the villages' timers, what was read from them and the server's answers
 		/// about them, which are by the world's ZDOs, the pieces waiting to be built back shown to the player, whether each
 		/// village welcomes them, the training
-		/// dummies and who spars with them, the dvergr outposts
+		/// dummies and who spars with them, the lookout towers, the dvergr outposts
 		/// players were near, how the crops grow and which do the villages good, the Viking wards and which each player
 		/// reaches, the cities' sites, plans and Watch vikings, the villages counted in each biome, the vv_villagemap pins, the fires whose path blockers were written to the log as
 		/// fitted to their flames, the ladders linked for the vikings to climb, the links across the navmesh tiles'
@@ -77,6 +77,7 @@ namespace VikingVillages
 			VillageLocations.Forget();
 			VillagePortals.Forget();
 			VillageTraining.Forget();
+			VillageLookout.Forget();
 			VillageDisband.Forget();
 			VillageLayout.Forget();
 			FireBlockers.Forget();

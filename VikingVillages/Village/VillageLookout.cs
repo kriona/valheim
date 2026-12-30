@@ -213,5 +213,16 @@ namespace VikingVillages
 			}
 			return(found);
 		}
+
+		/// <summary>
+		/// Forgets the towers and floors of the world being left, which are by its generators' ZDOIDs - another world
+		/// numbers its ZDOs afresh, so the same ZDOID can be another farm's there
+		/// </summary>
+		public static void Forget()
+		{
+			towers.Clear();
+			floors.Clear();
+			foundAt.Clear();
+		}
 	}
 }
