@@ -1137,6 +1137,10 @@ namespace VikingVillages
 			string without = string.Join(", ", leftBehind.ConvertAll((string member) => NameOf(record, member)));
 			TakeOff(record, leftBehind);
 			record.Go(now);
+			if (record.Kind == QuestKind.CollectSap)
+			{
+				SapExtractors.Empty(village, record, now);
+			}
 			Write(village, record);
 			Plugin.Log.LogInfo("Quest: " + record.Kind + " from the village at " + Coords.Of(village.Farm) + " leaves together after " + took.ToString("F0") + "s" + ((waited && last.Length > 0) ? ", waiting last for " + last : "") + ((leftBehind.Count > 0) ? " - without " + without + ", not packing by the time they had to go" : ""));
 			TestLog.Count("Quests", "groups leaving together");
@@ -2346,9 +2350,10 @@ namespace VikingVillages
 		/// <summary>
 		/// Finds a quest for a city's Hunters or Foragers - a hunt while it needs lox or deer meat past what its quests
 		/// are bringing home (see CityNeeds.Hunt and CityNeeds.HuntDeer), for the one it has the smaller share of first
-		/// and leaving Hunters for the other (see CityQuests.HuntParty), then a forage for the first plant its chests have
-		/// room for (see CityNeeds.Forage). These quests are the only way they get either, since a city's Hunters hunt
-		/// nothing past its ground and its Foragers pick nothing wild at home. Each goes only with its profession (see
+		/// and leaving Hunters for the other (see CityQuests.HuntParty), then a harbor's sap while it's low on it or its
+		/// goal takes more (see CityNeeds.SapLow), then a forage for the first plant its chests have room for (see
+		/// CityNeeds.Forage). These quests are the only way they get any of them, since a city's Hunters hunt nothing past
+		/// its ground and its Foragers pick nothing wild at home. A hunt or forage goes only with its profession (see
 		/// CityQuests), so neither takes anyone from the city's other quests
 		/// </summary>
 		/// <param name="village">The city</param>
@@ -2375,6 +2380,15 @@ namespace VikingVillages
 				if (hunt != null)
 				{
 					return(hunt);
+				}
+			}
+			PlanStep goal = VillageLife.CurrentGoalStep(village);
+			if (CityNeeds.SapLow(ledger) || (goal != null && goal.Kind == StepKind.Quest && goal.Quest == QuestKind.CollectSap))
+			{
+				Choice sap = Spared(village, SapChoice(book, holdings));
+				if (sap != null)
+				{
+					return(sap);
 				}
 			}
 			foreach (KeyValuePair<string, int> plant in CityNeeds.Forage(ledger))
@@ -2735,7 +2749,7 @@ namespace VikingVillages
 					return(coins);
 				}
 			}
-			return(Spared(village, SpiceChoice(village, book, holdings, true)) ?? Spared(village, TarChoice(village, book, holdings)) ?? CityWoodChoice(village, book, holdings) ?? SecondCoinChoice(village, book, holdings, purse));
+			return(Spared(village, SpiceChoice(village, book, holdings, true)) ?? Spared(village, TarChoice(village, book, holdings)) ?? Spared(village, SpareSapChoice(village, book, holdings)) ?? CityWoodChoice(village, book, holdings) ?? SecondCoinChoice(village, book, holdings, purse));
 		}
 
 		/// <summary>
@@ -2898,6 +2912,30 @@ namespace VikingVillages
 		{
 			int missing = TarShort(village.IsCity(), holdings.Biome, holdings.Count(CityExcess.TarPrefab));
 			return((missing > 0) ? Possible(book, holdings, QuestKind.GatherTar, CityExcess.TarPrefab, missing) : null);
+		}
+
+		/// <summary>
+		/// Finds a quest to collect sap from a harbor's extractors, for as much as they hold (see SapExtractors)
+		/// </summary>
+		/// <param name="book">Every way to get each item</param>
+		/// <param name="holdings">What the village has</param>
+		/// <returns>The quest, or null when it isn't a harbor</returns>
+		private static Choice SapChoice(ResourceBook book, VillageHoldings holdings)
+		{
+			return(Possible(book, holdings, QuestKind.CollectSap, SapExtractors.Sap, SapExtractors.TripHaul));
+		}
+
+		/// <summary>
+		/// Finds a quest for the sap a harbor collects past what it keeps, when there's nothing else to go on (see
+		/// CityNeeds.SapSpare)
+		/// </summary>
+		/// <param name="village">The village</param>
+		/// <param name="book">Every way to get each item</param>
+		/// <param name="holdings">What the village has</param>
+		/// <returns>The quest, or null when it isn't a harbor, has other plants to forage or has no room for the sap</returns>
+		private static Choice SpareSapChoice(Village village, ResourceBook book, VillageHoldings holdings)
+		{
+			return((village.IsCity() && CityNeeds.SapSpare(CityLedger.Of(village))) ? SapChoice(book, holdings) : null);
 		}
 
 		/// <summary>
@@ -3623,6 +3661,11 @@ namespace VikingVillages
 			if (cityForage)
 			{
 				fit = CityQuests.ForageOrder(fit, record.Item, (Humanoid viking) => CityProfessions.Of(viking.m_nview.GetZDO()), (Humanoid viking) => VikingCore.IsNPCViking(viking));
+			}
+			if (kind == QuestKind.CollectSap)
+			{
+				int today = ((EnvMan.instance != null) ? EnvMan.instance.GetDay() : 0);
+				fit = CityQuests.SapOrder(fit, (Humanoid viking) => CityProfessions.Of(viking.m_nview.GetZDO()), (Humanoid viking) => CityDayWork.Of(viking.m_nview.GetZDO(), today));
 			}
 			// NPC vikings forage and find bees first, and a trip to a trader takes one PC viking with NPC vikings - waiting
 			// for a PC viking fit to go

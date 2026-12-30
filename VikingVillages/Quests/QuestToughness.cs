@@ -20,14 +20,14 @@ namespace VikingVillages
 	internal static class QuestToughness
 	{
 		/// <summary>
-		/// Checks whether a quest takes the toughest first - any but foraging and trading trips, which have their own
-		/// order (see NPCQuests.Pick and CityQuests.ForageOrder)
+		/// Checks whether a quest takes the toughest first - any but foraging, collecting sap and trading trips, which have
+		/// their own order (see NPCQuests.Pick, CityQuests.ForageOrder and CityQuests.SapOrder)
 		/// </summary>
 		/// <param name="kind">The quest</param>
 		/// <returns>True when it does</returns>
 		internal static bool TakesToughest(QuestKind kind)
 		{
-			return(kind != QuestKind.Forage && !NPCQuests.TradesWith(kind));
+			return(kind != QuestKind.Forage && kind != QuestKind.CollectSap && !NPCQuests.TradesWith(kind));
 		}
 
 		/// <summary>

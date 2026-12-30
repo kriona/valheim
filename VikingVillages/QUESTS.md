@@ -106,8 +106,9 @@ A [city](CITIES.md#quests) picks the first of these that it can go on, then look
 | 18 | [Go for coins](#going-for-coins) for gear | They don't pay for a circlet or belt, or for all the pockets its Vikings lack | Adventurers |
 | 19 | [Stockpile spice](#buying-spice) | Over 2,000 coins, and room for 20 more spice | The Merchant and an Adventurer |
 | 20 | [Gather tar](#tar-pits) | A Plains city with less than 400 tar | Adventurers |
-| 21 | [Chop trees](#a-citys-wood) to fill its wood chests | Room for 300 more wood | Woodcutters |
-| 22 | A second quest [for coins](#going-for-coins) | Its Vikings lack pockets it can't pay for, one quest for coins is out, and enough Adventurers stay free | Adventurers |
+| 21 | [Collect sap](#sap) to spare | A harbor with no plants to forage for, and room for 100 more sap | Foragers, with Adventurers filling in |
+| 22 | [Chop trees](#a-citys-wood) to fill its wood chests | Room for 300 more wood | Woodcutters |
+| 23 | A second quest [for coins](#going-for-coins) | Its Vikings lack pockets it can't pay for, one quest for coins is out, and enough Adventurers stay free | Adventurers |
 
 - While a city is low on food, it buys no circlets, belts, pockets, barrel hoops or Ymir flesh from Haldor, keeping its coins for food
 - While it prepares for a Harvest Festival or a wedding or holds one, every quest but the trip for fireworks waits, unless it's hunting, foraging or chopping trees with daylight enough to be home before nightfall
@@ -120,6 +121,7 @@ A city's Vikings never hunt wild prey past its ground, and its Foragers pick not
 - Its [Hunters](PLAINS_CITIES.md#hunter) hunt lox while all its chests hold less lox meat than fills the Cookhouse's chest of it
 - They hunt deer while it holds less raw deer meat than the Cookhouse's pantry keeps, or on the feast diet, less than its emergency stockpile, raw and cooked together (see [CITYFOOD.md](CITYFOOD.md#the-chain-at-a-glance)). Of lox and deer, the one it's shorter of goes first
 - Its [Foragers](PLAINS_CITIES.md#forager) forage for cloudberries, then raspberries, then dandelions, for as many as the chests keeping them have room for, less what lies about the city or its Vikings carry. They go only when that's at least what one of them brings home from 4 plants (60 cloudberries, 4 raspberries or dandelions)
+- A [harbor's](MISTLANDS_CITIES.md#sap) Foragers [collect sap](#sap) ahead of those plants while it has less than 250, or less than the next step of its goal takes
 
 ### Trips to Haldor for Gear
 
@@ -143,6 +145,7 @@ A [city](CITIES.md#quests)'s quests go with its professions, and only Vikings of
 | Hunting | Hunters, and Adventurers while food is very low |
 | Chopping trees | Woodcutters |
 | Foraging, finding bees | Foragers |
+| Collecting sap | PC Foragers first, then those who took up Forager for the day, then Adventurers |
 | Selling treasure, buying circlets, belts, barrel hoops, Ymir flesh, fireworks or spice, trading for food, buying barley, selling the excess | The Merchant, with an Adventurer along as the one PC Viking a trip to a trader takes - the Merchant's spouse first, when they're an Adventurer fit to go |
 | Buying wider pockets | Whoever they're for: Adventurers first, then the other PC Vikings - Hunters, Woodcutters, the PC Forager, a PC Jarl, and one of the Watch or Farm Guards at a time - then the NPC Foragers and an NPC Jarl, with an Adventurer along when only NPC Vikings need them |
 | Buying deeper pockets | The same, without the Jarl |
@@ -243,6 +246,7 @@ Vikings is how many go - the second number from the Plains on - and up to how ma
 | Kill the Queen | Mistlands | 4 PC, up to 5 | A destroyed piece taking her majestic carapace, and a torch or circlet | The sealed door below an infested mine | 20 min, or as long as the fight takes when that's longer | 16 h | A fight - see [Fights](#fights) | See [Boss Drops](#boss-drops) |
 | Kill Fader | Ashlands | 4 PC, up to 5 | A destroyed piece taking his kindled ribs, like an Eternal Pyre | Fader's altar | 15 min, or as long as the fight takes when that's longer | 12 h | A fight - see [Fights](#fights) | See [Boss Drops](#boss-drops) |
 | Gather tar | Plains | 3 PC, up to 4 | | The nearest tar pits | 10 min | 8 h | A fight - see [Fights](#fights) | See [Tar Pits](#tar-pits) |
+| Collect sap | Mistlands | 2 PC | A [harbor](MISTLANDS_CITIES.md#sap) | Ground of the Mistlands, always on foot | 6 min 40 s | 5 h 20 min | 10% | See [Sap](#sap) |
 | Find bees | Meadows | 1 - NPC first, then PC | Fewer than 6 beehives in the village | Ground of the Meadows | 10 min | 8 h | 15% | See [Bees](#bees) |
 | Sell treasure | Meadows | 2 - 1 PC and 1 NPC, or 2 PC when the village has no NPC to spare, and never 2 NPC | | Whichever trader they get to soonest of those the village can sell to - Hildir from the Meadows on, Haldor from the Black Forest on and the Bog Witch from the Swamp on | 2 min | 1 h 36 min | 5% | See [Traders](#traders) |
 | Buy circlets and belts | Black Forest | 2 - an NPC carrying the purse and a PC, or 2 PC when there's no NPC to spare, and never 2 NPC | Coins and treasure enough | Haldor | 2 min | 1 h 36 min | 5% | See [Traders](#traders) |
@@ -843,6 +847,16 @@ What 2 small tar piles and a growth for each of them give, with a third of a big
 - Tar - 42 (24 from the small piles, 15 from the big one and 3 from the growths)
 - Growth trophy - 0.3
 
+### Sap
+
+What a [harbor's](MISTLANDS_CITIES.md#sap) 10 extractors on ancient roots hold when they get there, up to 100. A new harbor's are full.
+
+- An extractor holds 10 sap and draws 1 a minute from its root
+- A root holds 50 sap and grows back about 4.5 a game day
+- They move an extractor to a new root when its root won't fill it by the next day
+- The extractors are out of your sight, so you can't find or take them
+- What they can't carry stays in the extractors
+
 ### Abominations
 
 What a third of an abomination for each of them drops, at least 1 - every one fought (see [Fights](#fights)). The numbers are for 3 Vikings, with 1 abomination.
@@ -1186,7 +1200,7 @@ The quest command, which needs `devcommands` - every other command is in [COMMAN
 
 - `vv_quest` - standing in a village, shows everything behind its quests - its goal and the next thing it does toward it, the quest it's on, what each Viking on it takes, works with and brings home, whether its food and wood are running out, its treasure, whether it's trapped, the roads to quests it knows and when its last quest came back
 - `vv_quest <kind> [item]` - starts a quest of that kind at once, whatever the village wants, however long since its last and whatever the time of day - as long as its biome isn't too easy for the quest, it has the stations and coins the quest needs and it can spare the Vikings. Only the player whose game runs the village can start its quests - in single player, always you
-  - The kinds are `Hunt`, `Forage`, `ChopTrees`, `MineStone`, `MineCopper`, `MineTin`, `MineSilver`, `MineSoftTissue`, `RaidCrypts`, `RaidBurialChambers`, `RaidFrostCaves`, `RaidGreydwarfNests`, `RaidPutridHoles`, `RaidInfestedMines`, `RaidCharredFortresses`, `RaidMorkhalla`, `RaidDeepNorthRuins`, `HuntGhosts`, `HuntTrolls`, `HuntGoblins`, `HuntGreylings`, `HuntGreydwarfs`, `HuntFenrings`, `HuntGolems`, `HuntSeekers`, `HuntLavaBlobs`, `HuntJotnar`, `HuntMoles`, `HuntBears`, `HuntViles`, `HuntAbominations`, `HuntWrithans`, `HuntGjall`, `HuntElaking`, `HuntBarka`, `HuntSerpents`, `BlastGold`, `KillEikthyr`, `KillElder`, `KillBonemass`, `KillModer`, `KillYagluth`, `KillQueen`, `KillFader`, `GatherTar`, `FindBees`, `SellTreasure`, `SellExcess`, `BuyCirclet`, `BuyBelt`, `BuyWiderPockets`, `BuyDeeperPockets`, `BuyBarrelHoops`, `BuyYmirFlesh`, `BuyFireworks`, `BuyBarley`, `BuySpice` and `TradeFood`, in any case - and a kind that isn't one lists them
+  - The kinds are `Hunt`, `Forage`, `ChopTrees`, `MineStone`, `MineCopper`, `MineTin`, `MineSilver`, `MineSoftTissue`, `RaidCrypts`, `RaidBurialChambers`, `RaidFrostCaves`, `RaidGreydwarfNests`, `RaidPutridHoles`, `RaidInfestedMines`, `RaidCharredFortresses`, `RaidMorkhalla`, `RaidDeepNorthRuins`, `HuntGhosts`, `HuntTrolls`, `HuntGoblins`, `HuntGreylings`, `HuntGreydwarfs`, `HuntFenrings`, `HuntGolems`, `HuntSeekers`, `HuntLavaBlobs`, `HuntJotnar`, `HuntMoles`, `HuntBears`, `HuntViles`, `HuntAbominations`, `HuntWrithans`, `HuntGjall`, `HuntElaking`, `HuntBarka`, `HuntSerpents`, `BlastGold`, `KillEikthyr`, `KillElder`, `KillBonemass`, `KillModer`, `KillYagluth`, `KillQueen`, `KillFader`, `GatherTar`, `CollectSap`, `FindBees`, `SellTreasure`, `SellExcess`, `BuyCirclet`, `BuyBelt`, `BuyWiderPockets`, `BuyDeeperPockets`, `BuyBarrelHoops`, `BuyYmirFlesh`, `BuyFireworks`, `BuyBarley`, `BuySpice` and `TradeFood`, in any case - and a kind that isn't one lists them
   - `item` is what it's for, by its prefab name in any case, and the quest is after 20 of it - `vv_quest ChopTrees FineWood` or `vv_quest Hunt DeerHide`, say. With none, it goes for the first thing the quest brings back that the village can go for. An item the quest doesn't bring back lists the ones it does
   - The first time for a quest, the village asks the server for the road, and the quest starts on its own as soon as the server answers, saying so in the console and at the top left of the screen - or is given up on after 30 seconds
 - `vv_quest due` - brings the village's quest home now, once its Vikings have left - only in single player, for the host or for an admin of the server, since the server keeps them

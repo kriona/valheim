@@ -510,6 +510,7 @@ namespace VikingVillages
 				case QuestKind.RaidInfestedMines:
 				case QuestKind.HuntGjall:
 				case QuestKind.MineSoftTissue:
+				case QuestKind.CollectSap:
 				case QuestKind.KillQueen:
 					return(ResourceBook.Mistlands);
 				case QuestKind.RaidPutridHoles:

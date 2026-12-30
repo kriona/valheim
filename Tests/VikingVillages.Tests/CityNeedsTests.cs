@@ -300,5 +300,30 @@ namespace VikingVillages.Tests
 			Assert.False(CityNeeds.FoodFirst(ledger));
 			Assert.False(CityNeeds.FoodFirst(null));
 		}
+
+		/// <summary>
+		/// Checks that a harbor is low on sap below 250, what its quests are bringing home counted, and collects more past
+		/// that only with nothing else to forage and room for a whole trip's
+		/// </summary>
+		[Fact]
+		public void CollectsSpareSapOnlyWithRoomForATrip()
+		{
+			CityLedger ledger = new CityLedger();
+			ledger.Kept[SapExtractors.Sap] = 2 * CityChests.SapPerChest;
+			ledger.Stored[SapExtractors.Sap] = 149;
+			ledger.OnTheWay[SapExtractors.Sap] = 100;
+			Assert.True(CityNeeds.SapLow(ledger));
+			ledger.Stored[SapExtractors.Sap] = 150;
+			Assert.False(CityNeeds.SapLow(ledger));
+			Assert.True(CityNeeds.SapSpare(ledger));
+			ledger.Stored[SapExtractors.Sap] = 301;
+			Assert.False(CityNeeds.SapSpare(ledger));
+			ledger.Stored[SapExtractors.Sap] = 300;
+			Assert.True(CityNeeds.SapSpare(ledger));
+			ledger.Kept["Raspberry"] = 500;
+			Assert.False(CityNeeds.SapSpare(ledger));
+			Assert.False(CityNeeds.SapLow(null));
+			Assert.False(CityNeeds.SapSpare(null));
+		}
 	}
 }

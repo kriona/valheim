@@ -109,7 +109,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Checks whether a quest can be flown at all - not one that brings back heavy loads, like wood, stone and
-		/// whatever no portal takes, nor a hunt for serpents, which are fought from a boat
+		/// whatever no portal takes, nor a hunt for serpents, which are fought from a boat, nor one for sap, which goes on
+		/// foot and leaves the valkyries to the quests that need them
 		/// </summary>
 		/// <param name="kind">The quest</param>
 		/// <param name="teleportable">Whether a portal takes what it's for (see TravelPlanner.Teleportable)</param>
@@ -124,6 +125,7 @@ namespace VikingVillages
 				case QuestKind.MineTin:
 				case QuestKind.MineSilver:
 				case QuestKind.HuntSerpents:
+				case QuestKind.CollectSap:
 					return(false);
 				default:
 					return(teleportable);

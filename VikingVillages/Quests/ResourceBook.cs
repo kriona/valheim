@@ -65,7 +65,8 @@ namespace VikingVillages
 		SellExcess,
 		BuyFireworks,
 		BuyBarley,
-		BuySpice
+		BuySpice,
+		CollectSap
 	}
 
 	/// <summary>
@@ -694,6 +695,7 @@ namespace VikingVillages
 			Rule(QuestKind.HuntSerpents, AshLands, 4, 4, 4, false, new string[0]);
 			Rule(QuestKind.RaidDeepNorthRuins, DeepNorth, 3, 3, 4, false, new string[0]);
 			Rule(QuestKind.GatherTar, Plains, 3, 3, 4, false, new string[0]);
+			Rule(QuestKind.CollectSap, Mistlands, 2, 2, 2, false, new[] { SapExtractors.Station });
 			QuestRule blast = Rule(QuestKind.BlastGold, DeepNorth, 3, 3, 3, false, new[] { BlastFurnace, Kiln });
 			blast.Offering = EmberCharge;
 			blast.OfferingCount = GoldBlasts.ChargesPerVein;
@@ -862,6 +864,7 @@ namespace VikingVillages
 			Brings(PetrifiedTissue, QuestKind.BlastGold, DeepNorth);
 			Brings("Tar", QuestKind.GatherTar, Plains);
 			Brings("TrophyGrowth", QuestKind.GatherTar, Plains);
+			Brings(SapExtractors.Sap, QuestKind.CollectSap, Mistlands);
 			Add("Honey", new ResourceSource { Kind = SourceKind.Gather });
 		}
 

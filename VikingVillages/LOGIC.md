@@ -1181,6 +1181,7 @@ What they can't get at home, they go out on a quest for, out of your sight - whe
 | Kill the Queen | Mistlands | 4, up to 5 | A destroyed piece taking her carapace, and a torch or circlet | 5 majestic carapaces, into the hidden store |
 | Kill Fader | Ashlands | 4, up to 5 | A destroyed piece taking his kindled ribs, like an Eternal Pyre | 5 kindled ribs, into the hidden store |
 | Gather tar | Plains | 3, up to 4 | | Tar from the tar pits and the growths in them, for darkwood poles |
+| Collect sap | Mistlands | 2 | A [harbor](MISTLANDS_CITIES.md#sap) | Up to 100 sap from its extractors, for eitr |
 
 - The quests above bring home what the village's goal needs to make and upgrade its Vikings' gear, with the furnaces and refinery you build. No pickaxe breaks a petrified gammeltroll, so the Vikings blow it apart with ember charges, crafted at the workbench from seal hides and the embers they pick at the village's Eternal Pyre (see [The Eternal Pyre](#the-eternal-pyre)). Dyrnwyn is only upgraded, with the bloodstone of charred fortresses, never made from its fragments
 - Vikings face every boss but Eikthyr without what you summon it with, and leave those items for you to find, but for the ancient seeds a trinket takes (see [Boss Drops](QUESTS.md#boss-drops) in QUESTS.md)

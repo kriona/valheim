@@ -4,7 +4,8 @@ namespace VikingVillages
 {
 	/// <summary>
 	/// Who goes on each of a city's quests, by profession (see CITIES.md's Quests) - the Hunters hunt, the Woodcutters
-	/// chop trees, the Foragers forage and find bees, the Merchant trades with an Adventurer along, their spouse first
+	/// chop trees, the Foragers forage and find bees, and collect a harbor's sap with the Adventurers filling in for
+	/// those who are busy, the Merchant trades with an Adventurer along, their spouse first
 	/// when they're one, the Adventurers, Hunters, Woodcutters, Foragers and the Jarl buy their own pockets, as do the
 	/// Watch and the Farm Guards, one at a time and on no other quest (see CityGuardRelief), and the Adventurers go on the
 	/// rest, every one of them on a quest that takes extra Vikings. A Viking who took up another profession for the day
@@ -15,6 +16,7 @@ namespace VikingVillages
 		private static readonly CityProfessions.Profession[] Hunters = { CityProfessions.Profession.Hunter };
 		private static readonly CityProfessions.Profession[] Woodcutters = { CityProfessions.Profession.Woodcutter };
 		private static readonly CityProfessions.Profession[] Foragers = { CityProfessions.Profession.Forager };
+		private static readonly CityProfessions.Profession[] SapCollectors = { CityProfessions.Profession.Forager, CityProfessions.Profession.Adventurer };
 		private static readonly CityProfessions.Profession[] Traders = { CityProfessions.Profession.Merchant, CityProfessions.Profession.Adventurer };
 		private static readonly CityProfessions.Profession[] WiderPockets = { CityProfessions.Profession.Adventurer, CityProfessions.Profession.Hunter, CityProfessions.Profession.Woodcutter, CityProfessions.Profession.Forager, CityProfessions.Profession.Jarl, CityProfessions.Profession.Watch, CityProfessions.Profession.FarmGuard };
 		private static readonly CityProfessions.Profession[] DeeperPockets = { CityProfessions.Profession.Adventurer, CityProfessions.Profession.Hunter, CityProfessions.Profession.Woodcutter, CityProfessions.Profession.Forager, CityProfessions.Profession.Watch, CityProfessions.Profession.FarmGuard };
@@ -36,6 +38,8 @@ namespace VikingVillages
 				case QuestKind.Forage:
 				case QuestKind.FindBees:
 					return(Foragers);
+				case QuestKind.CollectSap:
+					return(SapCollectors);
 				case QuestKind.SellTreasure:
 				case QuestKind.BuyCirclet:
 				case QuestKind.BuyBelt:
@@ -267,6 +271,25 @@ namespace VikingVillages
 			List<T> order = new List<T>(cloudberries ? foragers : townsfolk);
 			order.AddRange(helpers);
 			order.AddRange(cloudberries ? townsfolk : foragers);
+			return(order);
+		}
+
+		/// <summary>
+		/// Orders those fit to collect a harbor's sap by who goes first - its Foragers, then those who took up Forager for
+		/// the day, then the Adventurers who fill in
+		/// </summary>
+		/// <typeparam name="T">The Vikings</typeparam>
+		/// <param name="fit">Those fit to go, each group kept in the order it's in</param>
+		/// <param name="professionOf">Gets a Viking's own profession</param>
+		/// <param name="dayOf">Gets the profession a Viking took up for the day, or None</param>
+		/// <returns>Them in the order they go</returns>
+		internal static List<T> SapOrder<T>(List<T> fit, System.Func<T, CityProfessions.Profession> professionOf, System.Func<T, CityProfessions.Profession> dayOf)
+		{
+			System.Predicate<T> forager = (T viking) => professionOf(viking) == CityProfessions.Profession.Forager;
+			System.Predicate<T> helper = (T viking) => !forager(viking) && dayOf(viking) == CityProfessions.Profession.Forager;
+			List<T> order = fit.FindAll(forager);
+			order.AddRange(fit.FindAll(helper));
+			order.AddRange(fit.FindAll((T viking) => !forager(viking) && !helper(viking)));
 			return(order);
 		}
 

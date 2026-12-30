@@ -313,6 +313,16 @@ namespace VikingVillages
 				float share = powers.UseThrough(new List<int> { VikingPowers.Yagluth }, thereTaken, thereTaken + window)[0];
 				farmingLevels = share * SkillLevelsOf(VikingPowers.Yagluth, Skills.SkillType.Farming);
 			}
+			if (record.Kind == QuestKind.CollectSap)
+			{
+				// It brings home what the extractors hold by the time it gets to them (see SapExtractors.Empty)
+				record.Amount = SapExtractors.Of(village, record.SetOutAt + NetTime.Ticks(thereTaken)).Ready;
+				if (record.Amount <= 0)
+				{
+					why = NothingWanted;
+					return(false);
+				}
+			}
 			// A trade's goods are bought only once it's there, and never go in the cart (see TradeFor)
 			int taken = QuestLoot.Roll(village, record, members, (ResourceBook.IsTrade(record.Kind) ? spaces : roomy), most, found, roadBiome, farmingLevels);
 			if ((record.Kind == QuestKind.BuyBarley || (record.Kind == QuestKind.TradeFood && village.IsCity())) && record.Amount <= 0)

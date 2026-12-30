@@ -324,6 +324,7 @@ Whatever their profession - still kept to PC or NPC Vikings as today:
 - ✅Each quest goes with a profession (see [Who Goes](QUESTS.md#who-goes) in QUESTS.md) - the Hunters hunt, the Woodcutters chop trees, and the Adventurers go on every quest no other profession does
 - ✅Forage - goes with the Forager profession, in the Plains and every easier biome
 - ✅Find bees - goes with the Forager profession
+- ✅Collect sap - goes with a harbor's Foragers, with Adventurers filling in (see [Sap](QUESTS.md#sap) in QUESTS.md)
 - ✅Sell treasure, buy circlets and belts - go with the Merchant
 - ✅Circlets, belts and pockets are bought as often as the coins allow, never ahead of food, fireworks or keeping warm (see [Trips to Haldor for Gear](QUESTS.md#trips-to-haldor-for-gear) in QUESTS.md)
 - ✅Sell excess - goes with the Merchant. A very short quest, through one of the hub's portals picked at random, once a day at most, while no Wandering Trader is in town to sell it to (see [Selling a City's Excess](QUESTS.md#selling-a-citys-excess) in QUESTS.md)

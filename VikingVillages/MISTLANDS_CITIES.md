@@ -59,7 +59,7 @@ The plan for the cities of the Mistlands: harbors where Vikings and Dvergr live 
 - **The Foragers** (decided): the 3 Dvergr forage and collect [sap](#sap) in the Mistlands, and the Viking forages in the Meadows. The Viking also takes over for good when the Baker, Brewer or Chef dies. Only someone unmarried can, so a new harbor's couples leave them out (built)
   - **Cloudberries** (decided): the Dvergr go to the Plains for them only when the Brewery runs low (see [Mead](#mead)). Nobody forages for thistle
   - **Why 3** (decided): 2 can collect sap while the third picks jotun puffs and magecaps. Food takes about 9 of the 21 trips they can make in a week, and the rest can bring sap for gear
-  - **Still to do:** the quests for jotun puffs, magecaps and sap, and having only the Viking go to the Meadows. A city already sends its NPC Foragers there first, but a PC Forager can go along
+  - **Still to do:** the quests for jotun puffs and magecaps, and having only the Viking go to the Meadows. A city already sends its NPC Foragers there first, but a PC Forager can go along
 - **No Weaver** (decided): there's no flax, and linen thread can be bought. Suggested: the Smith makes the Midsummer Crowns, the harbor starts with its Celebratory Caps, and the Storage Hall gets a chest for clothes and armor and one for caps
 - **No spare capes** (decided): every Viking arrives in a feather cape, which also keeps them warm on quests to freezing biomes, and the cold never gets to Dvergr
   - So a harbor never goes for lox pelts for capes, and raids frost caves for coins whatever its chests hold (built)
@@ -378,7 +378,7 @@ Decided and built: hooks get quests over the Mistlands' cliffs faster (see [Grap
 - **How many:** a harbor starts with 4 and its goal is 16, one for each Viking and Dvergr who goes on quests on foot in the Mistlands - 6 Hunters, 6 Adventurers, 3 Foragers and the Woodcutter
 - **What one takes:** 10 Yggdrasil wood, 10 eitr, 4 mandibles and a hook, at the black forge. Infested mines and hunts for seekers bring the mandibles, and mines bring a hook about 4 times in 5
 - **How soon:** 3 mine raids a week bring mandibles for about 1 grappling hook. So the city crafts one ahead of its Vikings' gear once everything is at hand, and goes out for what it's short of only when it has no other goal
-- **Until the [sap](#sap) quest is built**, a harbor has no way to make eitr, so it can't craft any
+- **Its eitr** takes the [sap](#sap) the Foragers collect, and an eitr refinery in the city
 - **Where they're kept:** 8 in each of the Storage Hall's `Chest: Anything Else` chests, until its `Chest: Tools` is made in step 10. Hooks don't stack, so 16 take 16 slots
 - **The pace is an estimate:** 1.5 times as long on foot in the Mistlands, 1.1 with hooks
 
@@ -573,15 +573,11 @@ Only ticks drop blood clots, one each. Royal jelly is only in infested mines, in
 
 ### Sap
 
-Decided, not built: the Foragers collect sap as a quest, from 10 extractors on ancient roots out in the Mistlands. None are placed in the world, so a harbor doesn't need roots nearby.
+Decided and built: 2 Foragers collect sap on a quest, up to 100 a trip from the harbor's 10 extractors on ancient roots out in the Mistlands (see [Sap](QUESTS.md#sap) in QUESTS.md, and [A City's Order](QUESTS.md#a-citys-order) for when they go). None are placed in the world, so a harbor doesn't need roots nearby.
 
-- **The extractors:** a new harbor has all 10 set up. They're only a number the harbor keeps, so players can't take them
-- **Who goes:** 2 Dvergr Foragers, on foot. Adventurers fill in when the Foragers are busy
-- **What they bring:** up to 10 sap from each extractor, or 100 a trip, for 6-7 minutes of work and the road there and back
-- **When:** ahead of other foraging while the city has less than 250 sap, or less than the next gear upgrade needs. Above that, only when nothing else needs foraging and the chest has room for a trip's sap
-- **Moving extractors:** part of the same quest. They move an extractor to a new root when its root won't fill it by the next trip
-- **Its chest:** in the Cookhouse, with room for 1,200. The city keeps 250, about a week's worth for food, and [sells](#sell) the rest
-- **If it runs out:** the Merchants buy sap from a trader, at 8 coins each
+- **Its chest** (decided, not built): in the Cookhouse, with room for 1,200. Until the Cookhouse's blueprint has it, the Storage Hall's 2 `Chest: Anything Else` chests keep 250 each
+- **The spare sap** (decided, not built): the city keeps 250, about a week's worth for food, and [sells](#sell) the rest
+- **If it runs out** (decided, not built): the Merchants buy sap from a trader, at 8 coins each
 
 The food takes 224 sap a week: 56 for the feasts and 168 for the mages' porridge.
 
@@ -591,7 +587,7 @@ The food takes 224 sap a week: 56 for the feasts and 168 for the mages' porridge
 | Every 2 days | 350 | 126 | Hardly ever |
 | Daily | 700 | 476 | Each one about every 9 days |
 
-- **The roots set the pace.** A root holds 50 sap and grows back about 4.5 a game day. An extractor draws 1 a minute and stops at 10, and a second one on the same root brings no more in the long run
+- **The roots set the pace**, so a second extractor on the same root brings no more in the long run
 - **For gear:** taking 11 or 12 Vikings' carapace armor and shields from new to top quality uses about 600 sap for refined eitr. Daily trips bring that in about 9 days, on top of the food's
 
 ### What the City Needs a Day
@@ -711,7 +707,7 @@ About 16 minutes of the 19 a Chef works in a day, on one iron cooking station. T
 8. **Boats:** sailing out of and in to a harbor's berths between its decks, and [traders and envoys coming by ship](#visitors-by-ship), which need the harbors placed. Taking the smallest that fits, going back home and building lost boats back are done
 9. **[The Fisher](#the-fisher)** and the fishing spots they move between, which need the harbors placed
 10. **Food:** the Mistlands feast, the diets, the [mages' eitr food](#mages-eitr-food), the [mead](#mead), the stockpile and foraging for jotun puffs and magecaps
-11. **Supplies:** trips for carrots, barley, spice, bait, honey and poison resistance mead, the [sap](#sap) quest and its chest, mine raids for royal jelly and blood clots, [selling the spare finds](#sell), and only those with ranged attacks hunting gjalls
+11. **Supplies:** trips for carrots, barley, spice, bait, honey and poison resistance mead, the [sap](#sap) chest, mine raids for royal jelly and blood clots, [selling the spare finds](#sell), and only those with ranged attacks hunting gjalls
 12. **Dialog** for Vikings and Dvergr who live together, and the Dvergr's lines about [harbors and envoys](#what-they-say)
 13. **Valkyries:** the [roost](#valkyries), flying to quests, [helping on hunts](#valkyries-on-hunts) and defending the harbor, which need the harbors placed. The travel sim's timing and feeding them are done, but the roost has to set `HarborValkyries.HomeKey` to the harbor's farm on each valkyrie, or she isn't fed
 14. **Docs and tests** with each step

@@ -24,6 +24,28 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that a harbor's sap goes with 2 Vikings - its Foragers first, then those who took up Forager for the
+		/// day, then the Adventurers, and no other profession - and never an NPC Viking
+		/// </summary>
+		[Fact]
+		public void ForagersCollectSapBeforeAdventurers()
+		{
+			CityProfessions.Profession[] professions = { CityProfessions.Profession.Adventurer, CityProfessions.Profession.Hunter, CityProfessions.Profession.Forager, CityProfessions.Profession.Adventurer, CityProfessions.Profession.Forager };
+			List<int> order = CityQuests.SapOrder(new List<int> { 0, 1, 2, 3, 4 }, (int viking) => professions[viking], (int viking) => ((viking == 1) ? CityProfessions.Profession.Forager : CityProfessions.Profession.None));
+			Assert.Equal(new List<int> { 2, 4, 1, 0, 3 }, order);
+			Assert.True(CityQuests.Goes(QuestKind.CollectSap, CityProfessions.Profession.Forager));
+			Assert.True(CityQuests.Goes(QuestKind.CollectSap, CityProfessions.Profession.Adventurer));
+			Assert.False(CityQuests.Goes(QuestKind.CollectSap, CityProfessions.Profession.Hunter));
+			Assert.False(NPCQuests.Allows(QuestKind.CollectSap));
+			ResourceBook book = new ResourceBook();
+			book.AddQuests();
+			QuestRule rule = book.RuleOf(QuestKind.CollectSap);
+			int staffed = CityQuests.Staffed(CityKind.Harbor, QuestKind.CollectSap);
+			Assert.Equal(2, QuestRules.GroupSize(rule, ResourceBook.Mistlands, 0, 9, 40, true, staffed));
+			Assert.Equal(0, QuestRules.GroupSize(rule, ResourceBook.Mistlands, 0, 1, 40, true, staffed));
+		}
+
+		/// <summary>
 		/// Lists what some Vikings' schedules have them doing at an hour
 		/// </summary>
 		/// <param name="hour">The hour of the day, 0 to 24</param>

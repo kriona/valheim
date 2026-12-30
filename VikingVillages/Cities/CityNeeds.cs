@@ -102,6 +102,38 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Counts the sap a city has or will soon - in its chests, carried, lying about and on its quests' way home
+		/// </summary>
+		/// <param name="ledger">The city's ledger (see CityLedger)</param>
+		/// <returns>How much</returns>
+		private static int SapHeld(CityLedger ledger)
+		{
+			return(ledger.Usable(SapExtractors.Sap) + CityLedger.Get(ledger.OnTheWay, SapExtractors.Sap));
+		}
+
+		/// <summary>
+		/// Checks whether a harbor has less sap than it keeps (see SapExtractors.Kept), so collecting more comes ahead of
+		/// its other foraging
+		/// </summary>
+		/// <param name="ledger">The city's ledger (see CityLedger), or null</param>
+		/// <returns>True when it has</returns>
+		internal static bool SapLow(CityLedger ledger)
+		{
+			return(ledger != null && SapHeld(ledger) < SapExtractors.Kept);
+		}
+
+		/// <summary>
+		/// Checks whether a harbor's Foragers collect sap past what it keeps - with nothing else for them to forage, and
+		/// room for a whole trip's sap in the chests that keep it
+		/// </summary>
+		/// <param name="ledger">The city's ledger (see CityLedger), or null</param>
+		/// <returns>True when they do</returns>
+		internal static bool SapSpare(CityLedger ledger)
+		{
+			return(ledger != null && Forage(ledger).Count == 0 && ForageRoom(CityLedger.Get(ledger.Kept, SapExtractors.Sap), SapHeld(ledger), SapExtractors.TripHaul) > 0);
+		}
+
+		/// <summary>
 		/// Works out how much lox meat a city's Hunters go on a hunt for - how much less its chests hold than the
 		/// Cookhouse's chest of it keeps (see CityFood.LoxMeatShort), less what its quests are bringing home
 		/// </summary>

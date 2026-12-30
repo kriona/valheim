@@ -1202,7 +1202,8 @@ namespace VikingVillages
 		/// Works out what a village has to work with - the items in its chests, carried by its vikings and lying in the
 		/// village, the boss drops in its hidden store (see BossStore), the ore in its smelters as the bars it will be, its
 		/// stations at their levels, as stations and as one of each StationNeed they meet, with its Eternal Pyre or wisp
-		/// fountain as a station of level 1, its biome, its beehives, its coins counting what its treasure sells for and,
+		/// fountain as a station of level 1, a harbor's sap extractors as one too, its biome, its beehives, its coins
+		/// counting what its treasure sells for and,
 		/// but for a city, the flint or stone there's none left of around it
 		/// </summary>
 		/// <param name="village">The village</param>
@@ -1300,6 +1301,10 @@ namespace VikingVillages
 				{
 					holdings.AddStation(Utils.GetPrefabName(spawner.gameObject), 1);
 				}
+			}
+			if (village.IsCity() && CityKind.BaseOf(village.Zdo).Id == CityKind.Harbor.Id)
+			{
+				holdings.AddStation(SapExtractors.Station, 1);
 			}
 			if (groundDrops)
 			{

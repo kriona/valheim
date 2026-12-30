@@ -120,6 +120,7 @@ namespace VikingVillages
 			{ QuestKind.KillQueen, "facing the Queen" },
 			{ QuestKind.KillFader, "facing Fader" },
 			{ QuestKind.GatherTar, "gathering tar" },
+			{ QuestKind.CollectSap, "collecting sap" },
 			{ QuestKind.ChopTrees, "a timber run" },
 			{ QuestKind.MineStone, "quarrying stone" },
 			{ QuestKind.Forage, "foraging" },
