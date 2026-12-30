@@ -168,7 +168,8 @@ What a PC Viking of each biome starts with, and what an NPC Viking of the biome 
 - Always wider pockets, and 60% deeper pockets as well
 - With Zombie Apocalypse, always silver-lined weapons
 - Adds moose and seals to their prey, hunting as a party
-- A wandering trader from the Deep North has 4 guards
+- A wandering trader from the Deep North has 4 guards, and comes only to the Deep North's own villages and cities
+- A wandering trader from the Deep North is an NPC Dvergr half the time, and each of their guards a PC Dvergr half the time on its own roll (see [Dvergr Traders](EVENTS.md#dvergr-traders))
 - A PC or NPC Dvergr from the Deep North has 1,500 health, and a PC Dvergr the Deep North's weapons, with shots of 250 damage at most (see [PC Dvergr](LOGIC.md#pc-dvergr))
 - A traveler from the Deep North is a PC Dvergr 20% of the time (see [Dvergr Travelers](EVENTS.md#dvergr-travelers))
 - A PC Dvergr from the Deep North wears bright blue, royal purple or forest green, a rogue's trimmed in white and a mage's in gold
@@ -940,7 +941,7 @@ A PC or NPC Dvergr's health and a PC Dvergr's weapons go by the biome they're fr
 | --- | --- | --- | --- | --- |
 | Meadows to the Mistlands | 350 | The Mistlands' | 110 | As travelers, traders, guards and envoys |
 | Ashlands | 1,000 | The Ashlands' | 210 | As travelers, traders, guards and envoys |
-| Deep North | 1,500 | The Deep North's, but no fists | 250 | As travelers |
+| Deep North | 1,500 | The Deep North's, but no fists | 250 | As travelers, traders and guards |
 
 A traveler from the Mistlands, the Ashlands or the Deep North, to a village or by the road to a city, is a PC Dvergr 20% of the time, riding or flying in on the same animal (see [Dvergr Travelers](EVENTS.md#dvergr-travelers)):
 
@@ -959,7 +960,7 @@ A wandering trader's party, to a village or a city, by the road or through a por
 | Plains | 2 | 20%, always with only Dvergr guards | 20%, both at once, always with a Dvergr trader | 350, the Mistlands' |
 | Mistlands | 3 | 50% | 50% each, on its own roll | 350, the Mistlands' |
 | Ashlands | 4 | 50% | 50% each, on its own roll | 1,000, the Ashlands' |
-| Deep North | 4 | None | None | |
+| Deep North | 4 | 50% | 50% each, on its own roll | 1,500, the Deep North's, but no fists |
 
 ### PC Dvergr's Clothes
 

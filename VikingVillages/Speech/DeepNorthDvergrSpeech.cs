@@ -205,6 +205,226 @@ namespace VikingVillages
 		};
 
 		/// <summary>
+		/// What a wandering trader says to a player it knows talking to it, and besides them, one wearing Haldor's model and
+		/// one wearing Hildir's. Traders never go anywhere easier than home, so they're only ever in the Deep North's own
+		/// villages and cities, coming by the road with their cart
+		/// </summary>
+		internal static readonly string[] TraderAnswers =
+		{
+			"The snow's never too deep to get to {village}, {player}. I said I'd come.",
+			"I ask what a thing is worth, {player}, and not a coin more. I have to look you in the eye next winter.",
+			"If it breaks, tell me, {player}. I'll be sorry about it for years.",
+			"{guard} digs the cart out, and I make the soup. It's a good arrangement.",
+			"Old treasure, {player}? I'll give it a good home, and give you good coin.",
+			"I don't sell to strangers, {player}. By the second cup, there aren't any.",
+			"I go from fire to fire, {player}, all across the north. Somebody has to carry the greetings."
+		};
+		internal static readonly string[] HaldorAnswers =
+		{
+			"Haldor? We built a snow fort together once, {player}. He charged me to get in.",
+			"They say I look like Haldor, {player}. He'd want a coin for saying so."
+		};
+		internal static readonly string[] HildirAnswers =
+		{
+			"Hildir taught me to sew, {player}. The dress is mine. The patience was hers.",
+			"If you ever find a chest of Hildir's, {player}, do take it back to her. She worries."
+		};
+
+		/// <summary>
+		/// What the trader says to a player talking to it while it's in danger
+		/// </summary>
+		internal static readonly string[] TraderDangerAnswers =
+		{
+			"Never mind the wares, {player}! Are you hurt?",
+			"Get somewhere safe, {player}! I'll still be selling after!"
+		};
+
+		/// <summary>
+		/// What the guard says to a player it knows talking to it
+		/// </summary>
+		internal static readonly string[] GuardAnswers =
+		{
+			"The cart got stuck four times today, {player}. Each time, somebody came out to help. I love it up here.",
+			"I promised {trader}'s mother I'd bring them home safe. You don't break a promise to a mother.",
+			"If you hear stomping, {player}, tell me first. I'd rather know.",
+			"Nine winters I've guarded traders, {player}. Two thieves in all that time. Both stayed for supper.",
+			"Stand on this side, {player}. I'll keep the wind off you."
+		};
+
+		/// <summary>
+		/// What the trader and the guard say to a player they know talking to them at a city low on food
+		/// </summary>
+		internal static readonly string[] LowFoodTraderAnswers =
+		{
+			"A hungry winter, {player}? We've all had one. What food I brought is yours.",
+			"Nobody pays for food in a hungry hall, {player}. That rule's older than coins."
+		};
+		internal static readonly string[] LowFoodGuardAnswers =
+		{
+			"I've eaten enough for two today, {player}. Give my share to whoever's hungriest.",
+			"We'll get you through it, {player}. That's what neighbors are for."
+		};
+
+		/// <summary>
+		/// What the trader says as it puts the first of the food it gives a city low on food in a chest, and on the Harvest
+		/// Festival's day
+		/// </summary>
+		internal static readonly string[] FoodGift =
+		{
+			"Here. Eat first. There's no need for thanks.",
+			"It's all yours. Someone did the same for us once."
+		};
+		internal static readonly string[] FestivalGift =
+		{
+			"For the table. Save a seat for whoever comes late.",
+			"You don't come to a feast empty-handed. My mother would know."
+		};
+
+		/// <summary>
+		/// What the trader and the guard say to a player they know on the Harvest Festival's day, with the city's stores full
+		/// and with them low
+		/// </summary>
+		internal static readonly string[] FestivalStockedAnswers =
+		{
+			"Full stores, this far north! You've earned every bite, {player}.",
+			"A good harvest, a big fire and everyone in one place. I could stay all winter, {player}."
+		};
+		internal static readonly string[] FestivalLowAnswers =
+		{
+			"It isn't the food that makes a feast, {player}. Look who's here.",
+			"We've had thinner tables than this, {player}, and sung all the louder."
+		};
+
+		/// <summary>
+		/// The talks the trader and the guard start with one of the village's vikings, a line each in turn, the Dvergr first
+		/// </summary>
+		internal static readonly string[][] TraderTalks =
+		{
+			new[] { "Is your roof holding, {name}?", "So far.", "Come and find me if it changes its mind." },
+			new[] { "I've set something aside for you, {name}.", "For me? Why?", "You looked at it twice." },
+			new[] { "How deep was the snow this winter, {name}?", "Up to the windows.", "Ah. A mild one." }
+		};
+		internal static readonly string[][] GuardTalks =
+		{
+			new[] { "Which way did the last jotunn go, {name}?", "North.", "It's all north, {name}. Which part of it?" },
+			new[] { "Shall I help you clear that snow, {name}?", "You've been pulling a cart all day.", "Yes. My arms are nice and warm." },
+			new[] { "Do you know any songs, {name}?", "A few. Why?", "It's a long way home, and we've worn ours out." }
+		};
+
+		/// <summary>
+		/// The talks the trader and the guard have with each other when both are Dvergr, a line each in turn, the one who
+		/// starts it first - the trader's, then the guard's
+		/// </summary>
+		internal static readonly string[][] TraderPartyTalks =
+		{
+			new[] { "Have you eaten?", "I have.", "Have you truly?" },
+			new[] { "I've no blanket for tonight.", "Did you sell it?", "Someone looked cold." },
+			new[] { "Have I told you you're good company?", "Every morning.", "Good. I'd hate to forget." }
+		};
+		internal static readonly string[][] GuardPartyTalks =
+		{
+			new[] { "Did we make any coin today?", "Some.", "You gave it back, didn't you?" },
+			new[] { "The wheel's frozen again.", "Breathe on it.", "I've been breathing on it since yesterday." },
+			new[] { "Are we stopping at your sister's on the way home?", "I said we would.", "Then we'd better save her some cheese." }
+		};
+
+		/// <summary>
+		/// The talks two of a trader's guards have with each other when both are Dvergr, a line each in turn
+		/// </summary>
+		internal static readonly string[][] FellowGuardTalks =
+		{
+			new[] { "Here, take my dry socks.", "What will you wear?", "Yours. They'll dry." },
+			new[] { "Did you hear stomping?", "That was my stomach.", "Then let's find you some soup." },
+			new[] { "I'll take the first watch.", "You had it last night. Go and sit down." }
+		};
+
+		/// <summary>
+		/// The talks one of the village's vikings starts with the trader and with the guard, a line each in turn, the viking
+		/// first
+		/// </summary>
+		internal static readonly string[][] VillagerTraderTalks =
+		{
+			new[] { "You came through all that snow, {name}?", "I said I would." },
+			new[] { "What's good today, {name}?", "The company. But the wares aren't bad either." },
+			new[] { "Is that your best price, {name}?", "It was my best price before you asked." }
+		};
+		internal static readonly string[][] VillagerGuardTalks =
+		{
+			new[] { "Any jotnar on the road, {name}?", "One. We let it go first." },
+			new[] { "Come and get warm, {name}.", "In a moment. I like to see everyone else settled first." }
+		};
+
+		/// <summary>
+		/// The talks a city's Jarl welcomes the trader with, the Jarl first
+		/// </summary>
+		internal static readonly string[][] TraderJarlWelcomes =
+		{
+			new[] { "The road's brought us good company. I'm the Jarl of {village}, {name}.", "And good wares, Jarl. A few of them are presents.", "Then you'll have one back before you go." },
+			new[] { "You came all this way through the snow, {name}?", "My guards pulled the cart, Jarl. I told them how well they were doing.", "Then there's mead for all of you." }
+		};
+
+		/// <summary>
+		/// What the trader and the guard say as they set off
+		/// </summary>
+		internal static readonly string[] TraderFarewells =
+		{
+			"Good trading, {village}. I'll be back. You have my word.",
+			"That's us away. If I've missed anyone, shout, and I'll turn around."
+		};
+		internal static readonly string[] GuardFarewells =
+		{
+			"All loaded, and everyone's counted. Keep your fires high, {village}.",
+			"Thank you for the soup. I've washed the bowl."
+		};
+
+		/// <summary>
+		/// What the trader says mourning a guard, and a guard mourning the trader or another guard
+		/// </summary>
+		internal static readonly string[] TraderMourning =
+		{
+			"You always walked on the windy side, {partner}. I noticed. I always noticed.",
+			"I'll set out your bowl tonight, {partner}, and every night after."
+		};
+		internal static readonly string[] GuardMourning =
+		{
+			"I gave my word I'd bring you home, {partner}. Forgive me.",
+			"Your fire won't go out, {partner}. I'll see to it."
+		};
+		internal static readonly string[] FellowGuardMourning =
+		{
+			"I'll take your watch from here, {partner}. You rest.",
+			"Save me a place by the fire, {partner}."
+		};
+
+		/// <summary>
+		/// What the trader and the guard say now and then by day, and how each greets a player they've never met
+		/// </summary>
+		internal static readonly string[] TraderIdleTalk =
+		{
+			"Fine wares, fair prices, warm hands!",
+			"Who looks cold? Come and stand by me. You needn't buy anything.",
+			"I know half of {village} by name now. I'll have the rest by supper.",
+			"The coins can wait. How is everyone?"
+		};
+		internal static readonly string[] GuardIdleTalk =
+		{
+			"Wheels greased, crates tied down, everyone warm. A good day.",
+			"No stomping. No howling. Somebody's laughing. That'll do.",
+			"That's good soft snow over there. You could sleep in that.",
+			"One more walk around. Just to be sure of everyone."
+		};
+		internal static readonly string[] TraderGreets =
+		{
+			"Come in out of the wind, friend! Well, stand beside me. It's nearly the same.",
+			"Welcome, welcome! Look all you like. Looking's free."
+		};
+		internal static readonly string[] GuardGreets =
+		{
+			"You're among friends here. The wares are that way, if you want them.",
+			"Hello, friend. Don't mind the weapons. They're for jotnar."
+		};
+
+		/// <summary>
 		/// The Deep North's lines, by the Mistlands' lines they take the place of
 		/// </summary>
 		internal static readonly Dictionary<string[], string[]> Lines = new Dictionary<string[], string[]>
@@ -213,7 +433,27 @@ namespace VikingVillages
 			{ DvergrTravelerSpeech.TradeLines, TravelerTrades },
 			{ DvergrTravelerSpeech.IdleTalk, TravelerIdleTalk },
 			{ DvergrTravelerSpeech.CityIdleTalk, TravelerCityIdleTalk },
-			{ DvergrTravelerSpeech.Greets, TravelerGreets }
+			{ DvergrTravelerSpeech.Greets, TravelerGreets },
+			{ DvergrMerchantSpeech.MerchantAnswers, TraderAnswers },
+			{ DvergrMerchantSpeech.HaldorAnswers, HaldorAnswers },
+			{ DvergrMerchantSpeech.HildirAnswers, HildirAnswers },
+			{ DvergrMerchantSpeech.MerchantDangerAnswers, TraderDangerAnswers },
+			{ DvergrMerchantSpeech.GuardAnswers, GuardAnswers },
+			{ DvergrMerchantSpeech.LowFoodMerchantAnswers, LowFoodTraderAnswers },
+			{ DvergrMerchantSpeech.LowFoodGuardAnswers, LowFoodGuardAnswers },
+			{ DvergrMerchantSpeech.FoodGift, FoodGift },
+			{ DvergrMerchantSpeech.FestivalGift, FestivalGift },
+			{ DvergrMerchantSpeech.FestivalStockedAnswers, FestivalStockedAnswers },
+			{ DvergrMerchantSpeech.FestivalLowAnswers, FestivalLowAnswers },
+			{ DvergrMerchantSpeech.MerchantFarewells, TraderFarewells },
+			{ DvergrMerchantSpeech.GuardFarewells, GuardFarewells },
+			{ DvergrMerchantSpeech.MerchantMourning, TraderMourning },
+			{ DvergrMerchantSpeech.GuardMourning, GuardMourning },
+			{ DvergrMerchantSpeech.FellowGuardMourning, FellowGuardMourning },
+			{ DvergrMerchantSpeech.MerchantIdleTalk, TraderIdleTalk },
+			{ DvergrMerchantSpeech.GuardIdleTalk, GuardIdleTalk },
+			{ DvergrMerchantSpeech.MerchantGreets, TraderGreets },
+			{ DvergrMerchantSpeech.GuardGreets, GuardGreets }
 		};
 
 		/// <summary>
@@ -221,7 +461,15 @@ namespace VikingVillages
 		/// </summary>
 		internal static readonly Dictionary<string[][], string[][]> Talks = new Dictionary<string[][], string[][]>
 		{
-			{ DvergrTravelerSpeech.JarlWelcomes, JarlWelcomes }
+			{ DvergrTravelerSpeech.JarlWelcomes, JarlWelcomes },
+			{ MerchantSpeech.JarlWelcomes, TraderJarlWelcomes },
+			{ DvergrMerchantSpeech.MerchantTalks, TraderTalks },
+			{ DvergrMerchantSpeech.GuardTalks, GuardTalks },
+			{ DvergrMerchantSpeech.MerchantPartyTalks, TraderPartyTalks },
+			{ DvergrMerchantSpeech.GuardPartyTalks, GuardPartyTalks },
+			{ DvergrMerchantSpeech.FellowGuardTalks, FellowGuardTalks },
+			{ DvergrMerchantSpeech.VillagerMerchantTalks, VillagerTraderTalks },
+			{ DvergrMerchantSpeech.VillagerGuardTalks, VillagerGuardTalks }
 		};
 	}
 }

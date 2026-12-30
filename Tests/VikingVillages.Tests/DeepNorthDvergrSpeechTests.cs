@@ -5,8 +5,8 @@ using Kriona.Vikings;
 namespace VikingVillages.Tests
 {
 	/// <summary>
-	/// Tests the lines a Dvergr traveler from the Deep North says - that it shares none with the other lands' Dvergr, that
-	/// each holds only tokens that are filled in, and that it always has something to say
+	/// Tests the lines a Dvergr traveler, trader or guard from the Deep North says - that it shares none with the other
+	/// lands' Dvergr, that each holds only tokens that are filled in, and that a traveler always has something to say
 	/// </summary>
 	public class DeepNorthDvergrSpeechTests
 	{
@@ -14,6 +14,26 @@ namespace VikingVillages.Tests
 		/// The tokens a traveler's lines can hold, "{name}" only in talks
 		/// </summary>
 		private static readonly HashSet<string> KnownTokens = new HashSet<string> { "{from}", "{to}", "{fromfolk}", "{tofolk}", "{home}", "{traveler}", "{village}", "{player}" };
+
+		/// <summary>
+		/// The tokens a trader's party's lines can hold, "{name}" only in talks
+		/// </summary>
+		private static readonly HashSet<string> PartyTokens = new HashSet<string> { "{trader}", "{guard}", "{partner}", "{home}", "{village}", "{player}" };
+
+		/// <summary>
+		/// The lines only a trader's party says
+		/// </summary>
+		private static readonly string[][] PartyLines = { DeepNorthDvergrSpeech.TraderAnswers, DeepNorthDvergrSpeech.HaldorAnswers, DeepNorthDvergrSpeech.HildirAnswers, DeepNorthDvergrSpeech.TraderDangerAnswers, DeepNorthDvergrSpeech.GuardAnswers, DeepNorthDvergrSpeech.LowFoodTraderAnswers, DeepNorthDvergrSpeech.LowFoodGuardAnswers, DeepNorthDvergrSpeech.FoodGift, DeepNorthDvergrSpeech.FestivalGift, DeepNorthDvergrSpeech.FestivalStockedAnswers, DeepNorthDvergrSpeech.FestivalLowAnswers, DeepNorthDvergrSpeech.TraderFarewells, DeepNorthDvergrSpeech.GuardFarewells, DeepNorthDvergrSpeech.TraderMourning, DeepNorthDvergrSpeech.GuardMourning, DeepNorthDvergrSpeech.FellowGuardMourning, DeepNorthDvergrSpeech.TraderIdleTalk, DeepNorthDvergrSpeech.GuardIdleTalk, DeepNorthDvergrSpeech.TraderGreets, DeepNorthDvergrSpeech.GuardGreets };
+
+		/// <summary>
+		/// The party's lines said to no one in particular, or to a player met for the first time
+		/// </summary>
+		private static readonly string[][] NamelessLines = { DeepNorthDvergrSpeech.FoodGift, DeepNorthDvergrSpeech.FestivalGift, DeepNorthDvergrSpeech.TraderFarewells, DeepNorthDvergrSpeech.GuardFarewells, DeepNorthDvergrSpeech.TraderMourning, DeepNorthDvergrSpeech.GuardMourning, DeepNorthDvergrSpeech.FellowGuardMourning, DeepNorthDvergrSpeech.TraderIdleTalk, DeepNorthDvergrSpeech.GuardIdleTalk, DeepNorthDvergrSpeech.TraderGreets, DeepNorthDvergrSpeech.GuardGreets };
+
+		/// <summary>
+		/// The talks two of a trader's party have with each other
+		/// </summary>
+		private static readonly string[][][] PartyTalks = { DeepNorthDvergrSpeech.TraderPartyTalks, DeepNorthDvergrSpeech.GuardPartyTalks, DeepNorthDvergrSpeech.FellowGuardTalks };
 
 		/// <summary>
 		/// The sets of lines, in a village and in a city
@@ -69,20 +89,52 @@ namespace VikingVillages.Tests
 		[Fact]
 		public void LinesHoldOnlyTokensFilledIn()
 		{
+			HashSet<string> party = new HashSet<string>();
+			foreach (string[] own in PartyLines)
+			{
+				party.UnionWith(own);
+			}
 			foreach (string line in EveryLine())
 			{
-				Assert.All(Regex.Matches(line, "\\{[^}]*\\}"), (Match token) => Assert.Contains(token.Value, KnownTokens));
+				HashSet<string> known = (party.Contains(line) ? PartyTokens : KnownTokens);
+				Assert.All(Regex.Matches(line, "\\{[^}]*\\}"), (Match token) => Assert.Contains(token.Value, known));
+			}
+			HashSet<string[]> partyTalks = new HashSet<string[]>();
+			foreach (string[][] own in new[] { DeepNorthDvergrSpeech.TraderTalks, DeepNorthDvergrSpeech.GuardTalks, DeepNorthDvergrSpeech.TraderPartyTalks, DeepNorthDvergrSpeech.GuardPartyTalks, DeepNorthDvergrSpeech.FellowGuardTalks, DeepNorthDvergrSpeech.VillagerTraderTalks, DeepNorthDvergrSpeech.VillagerGuardTalks, DeepNorthDvergrSpeech.TraderJarlWelcomes })
+			{
+				partyTalks.UnionWith(own);
 			}
 			foreach (string[] talk in EveryTalk())
 			{
+				HashSet<string> known = (partyTalks.Contains(talk) ? PartyTokens : KnownTokens);
 				Assert.InRange(talk.Length, 2, 3);
 				foreach (string line in talk)
 				{
 					Assert.DoesNotContain("{player}", line);
-					Assert.All(Regex.Matches(line, "\\{[^}]*\\}"), (Match token) => Assert.True(token.Value == "{name}" || KnownTokens.Contains(token.Value), "Unknown token in: " + line));
+					Assert.All(Regex.Matches(line, "\\{[^}]*\\}"), (Match token) => Assert.True(token.Value == "{name}" || known.Contains(token.Value), "Unknown token in: " + line));
 				}
 			}
 			Assert.All(DeepNorthDvergrSpeech.GateCalls, (string line) => Assert.DoesNotContain("{", line.Replace("{village}", "")));
+		}
+
+		/// <summary>
+		/// Checks that a trader's party names no player in what it says to no one in particular or to one it has just met,
+		/// and that its talks with each other name no one spoken to, since the Dvergr go by no name to one another
+		/// </summary>
+		[Fact]
+		public void ThePartyNamesNobodyItCannot()
+		{
+			foreach (string[] own in NamelessLines)
+			{
+				Assert.DoesNotContain(own, (string line) => line.Contains("{player}") || line.Contains("{name}"));
+			}
+			foreach (string[][] own in PartyTalks)
+			{
+				foreach (string[] talk in own)
+				{
+					Assert.DoesNotContain(talk, (string line) => line.Contains("{name}"));
+				}
+			}
 		}
 
 		/// <summary>

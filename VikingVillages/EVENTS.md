@@ -156,16 +156,18 @@ The trader can be an NPC Dvergr rather than a Viking, and a guard a PC Dvergr (s
 | The Meadows to the Plains | All of them are Dvergr 20% of the time, and Vikings otherwise | |
 | The Mistlands | Dvergr half the time | Each a Dvergr half the time, rolled on its own |
 | The Ashlands | Dvergr half the time | Each a Dvergr half the time, rolled on its own |
-| The Deep North | Always a Viking | Always Vikings |
+| The Deep North | Dvergr half the time | Each a Dvergr half the time, rolled on its own |
+
+Those from the Deep North come only to the Deep North's own villages and cities.
 
 They visit the way a party of Vikings does, with these differences:
 
-- They have the health and weapons of their kind: 350 health and the Mistlands' weapons, or 1,000 health and the Ashlands' for those from there. Those from an easier biome count as from the Mistlands
+- They have the health and weapons of the biome they're from: 350 health in the Mistlands, 1,000 in the Ashlands and 1,500 in the Deep North. Those from an easier biome count as from the Mistlands
 - The trader looks like Haldor or Hildir, and carries only a knife
 - They carry their biome's foods, and eat them only to heal
 - They pull the cart with its handle lowered to their height, 0.6 meters off the ground
 - In a city they sit all night in a tavern chair, since the taverns have no beds for a Dvergr
-- They speak as the game's Dvergr do, chatty and grumbling about the cart, their knees and the noise, while the Ashlands' Dvergr brag and explore. The trader hears about looking like Haldor or Hildir now and then (see [Dvergr Traders](DIALOG.md#dvergr-traders) in DIALOG.md)
+- They speak as the game's Dvergr do, chatty and grumbling about the cart, their knees and the noise, while the Ashlands' Dvergr brag and explore, and the Deep North's are calm and kind. The trader hears about looking like Haldor or Hildir now and then (see [Dvergr Traders](DIALOG.md#dvergr-traders) in DIALOG.md)
 - `vv_event trader dvergr` sends a party of only Dvergr at once. With `dvergrtrader` only the trader is one, and with `dvergrguard` only the guards (see [COMMANDS.md](COMMANDS.md#events))
 
 #### In a City

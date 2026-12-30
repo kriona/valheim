@@ -730,11 +730,12 @@ Built, with the details in [PC Dvergr](LOGIC.md#pc-dvergr) in `LOGIC.md`:
 - **Mages:** they cast everything an Ashlands mage does
 - **Dialog:** they call themselves Brownbeards, and are calm and kind, keep their word and shrug off the cold. Some of the Mistlands' Dvergr went north to dig and stayed. Their lines are in [PC and NPC Dvergr](DIALOG.md#pc-and-npc-dvergr) in `DIALOG.md`
 - **Travelers:** 20% of travelers from the Deep North are Dvergr, with their own lines (see [Deep North Dvergr Travelers](DIALOG.md#deep-north-dvergr-travelers))
+- **Traders:** they go only to other Deep North villages and cities. The trader and each guard are Dvergr half the time, with their own lines (see [Deep North Dvergr Traders](DIALOG.md#deep-north-dvergr-traders))
 - **Trying them:** `vv_spawnviking deepnorth 9 dvergr`, with `mage` for mages or `npc dvergr` for NPC Dvergr
 
 Still to decide or build:
 
-- **Guests:** Dvergr traders and envoys from the Deep North. Their lines go in `DeepNorthDvergrSpeech`, and can be written a set at a time - a set not written yet is the Ashlands'
+- **Guests:** Dvergr envoys from the Deep North. Their lines go in `DeepNorthDvergrSpeech`, and can be written a set at a time - a set not written yet is the Ashlands'
 - **Replacements:** whether freeing Mörkhalla's prisoners is how a city replaces its dead Dvergr
 - **Prisoners:** they keep the game's look, and its lines, unless they're freed
 - **Numbers:** how many Dvergr a city has, and their professions

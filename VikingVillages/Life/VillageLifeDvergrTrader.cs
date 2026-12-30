@@ -19,8 +19,8 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Gets a set of a Dvergr party's lines as this one says them - the Ashlands' own for one from there, and without
-		/// those about the cart when they came through a portal
+		/// Gets a set of a Dvergr party's lines as this one says them - the Ashlands' or the Deep North's own for one from there,
+		/// and without those about the cart when they came through a portal
 		/// </summary>
 		/// <param name="lines">The lines</param>
 		/// <returns>The lines it can say</returns>
@@ -59,7 +59,7 @@ namespace VikingVillages
 			{
 				return(MerchantSpeech.Pick(PartyLines(city), values));
 			}
-			List<string> answers = new List<string>(trader ? DvergrMerchantSpeech.MerchantAnswersFor(nview.GetZDO().GetInt(PCDvergr.Key, 0), CamePortal(), PCDvergr.PastMistlands(DvergrHome())) : PartyLines(DvergrMerchantSpeech.GuardAnswers));
+			List<string> answers = new List<string>(trader ? DvergrMerchantSpeech.MerchantAnswersFor(nview.GetZDO().GetInt(PCDvergr.Key, 0), CamePortal(), DvergrHome()) : PartyLines(DvergrMerchantSpeech.GuardAnswers));
 			if (!IsNight())
 			{
 				answers.AddRange(PartyLines(trader ? DvergrMerchantSpeech.MerchantIdleTalk : DvergrMerchantSpeech.GuardIdleTalk));

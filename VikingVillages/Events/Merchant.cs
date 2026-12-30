@@ -79,7 +79,7 @@ namespace VikingVillages
 
 		/// <summary>
 		/// How likely a party from the Meadows to the Plains is to be all Dvergr, and how likely the merchant and the guards
-		/// of a party from the Mistlands or the Ashlands each are to be one
+		/// of a party from the Mistlands, the Ashlands or the Deep North each are to be one
 		/// </summary>
 		internal const float DvergrPartyChance = 0.2f;
 		internal const float DvergrEachChance = 0.5f;
@@ -113,19 +113,19 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Works out which of a party from a biome are Dvergr - from the Meadows to the Plains all of them
-		/// DvergrPartyChance of the time and none otherwise, from the Mistlands or the Ashlands each of them
-		/// DvergrEachChance of the time, and from the Deep North none
+		/// DvergrPartyChance of the time and none otherwise, and from the Mistlands, the Ashlands or the Deep North each
+		/// of them DvergrEachChance of the time
 		/// </summary>
 		/// <param name="origin">The biome the party comes from, by its index in VikingGear's tables</param>
 		/// <param name="partyRoll">A random number from 0 to 1, for a party from the Meadows to the Plains</param>
-		/// <param name="merchantRoll">A random number from 0 to 1, for the merchant of a party from the Mistlands or the
-		/// Ashlands</param>
+		/// <param name="merchantRoll">A random number from 0 to 1, for the merchant of a party from the Mistlands, the
+		/// Ashlands or the Deep North</param>
 		/// <param name="guardRolls">Random numbers from 0 to 1, for each of its guards, MerchantParty.MostGuards at
 		/// most</param>
 		/// <returns>Which are Dvergr</returns>
 		internal static DvergrParty PickDvergr(int origin, float partyRoll, float merchantRoll, params float[] guardRolls)
 		{
-			if (Traveler.DvergrHome(origin) && !PCDvergr.OfDeepNorth(origin))
+			if (Traveler.DvergrHome(origin))
 			{
 				DvergrParty party = new DvergrParty(merchantRoll < DvergrEachChance, false);
 				for (int i = 0; i < guardRolls.Length; i++)

@@ -8,7 +8,8 @@ namespace VikingVillages
 	/// Harvest Festival, giving a city low on food its food, talking with the village's vikings and the other of its
 	/// party, mourning it and saying goodbye (see VillageLife.DvergrOfParty). A trader hears about its likeness to Haldor
 	/// or Hildir now and then. What the village's vikings say about the party is the same as for a
-	/// party of vikings (see MerchantSpeech)
+	/// party of vikings (see MerchantSpeech). One from the Ashlands or the Deep North says its own lines in place of these
+	/// (see AshlandsDvergrSpeech and DeepNorthDvergrSpeech)
 	/// </summary>
 	/// <remarks>
 	/// Every line here is listed in the mod's DIALOG.md, which changes along with them. The lines are filled in the way a
@@ -308,18 +309,19 @@ namespace VikingVillages
 		/// </summary>
 		/// <param name="mark">Its look (see PCDvergr.Key)</param>
 		/// <param name="portal">Whether the party came through a city's portal hub</param>
-		/// <param name="ashlands">Whether it's one of the Ashlands' Dvergr (see AshlandsDvergrSpeech)</param>
+		/// <param name="home">The index of the biome it's from (see PCDvergr.Home), whose own lines it says (see
+		/// AshlandsDvergrSpeech and DeepNorthDvergrSpeech)</param>
 		/// <returns>The lines</returns>
-		internal static string[] MerchantAnswersFor(int mark, bool portal, bool ashlands)
+		internal static string[] MerchantAnswersFor(int mark, bool portal, int home)
 		{
-			List<string> lines = new List<string>(Keep(AshlandsDvergrSpeech.For(MerchantAnswers, ashlands), portal));
+			List<string> lines = new List<string>(Keep(AshlandsDvergrSpeech.For(MerchantAnswers, home), portal));
 			if (mark == PCDvergr.Haldor)
 			{
-				lines.AddRange(AshlandsDvergrSpeech.For(HaldorAnswers, ashlands));
+				lines.AddRange(AshlandsDvergrSpeech.For(HaldorAnswers, home));
 			}
 			else if (mark == PCDvergr.Hildir)
 			{
-				lines.AddRange(AshlandsDvergrSpeech.For(HildirAnswers, ashlands));
+				lines.AddRange(AshlandsDvergrSpeech.For(HildirAnswers, home));
 			}
 			return(lines.ToArray());
 		}

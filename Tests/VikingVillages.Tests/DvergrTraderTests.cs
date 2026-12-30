@@ -43,12 +43,13 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
-		/// Checks that each of a party from the Mistlands or the Ashlands is Dvergr by its own roll, whatever the party's
+		/// Checks that each of a party from the Mistlands, the Ashlands or the Deep North is Dvergr by its own roll, whatever
+		/// the party's
 		/// </summary>
 		[Fact]
 		public void EachOfADvergrHomesPartyRollsOnItsOwn()
 		{
-			foreach (Heightmap.Biome biome in new[] { Heightmap.Biome.Mistlands, Heightmap.Biome.AshLands })
+			foreach (Heightmap.Biome biome in new[] { Heightmap.Biome.Mistlands, Heightmap.Biome.AshLands, Heightmap.Biome.DeepNorth })
 			{
 				float dvergr = Merchant.DvergrEachChance - 0.01f;
 				float viking = Merchant.DvergrEachChance + 0.01f;
@@ -62,16 +63,13 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
-		/// Checks that a party from the Deep North, or of no biome, is never Dvergr
+		/// Checks that a party of no biome is never Dvergr
 		/// </summary>
 		[Fact]
-		public void TheDeepNorthSendsNoDvergr()
+		public void APartyOfNoBiomeIsNeverDvergr()
 		{
-			foreach (int origin in new[] { Index(Heightmap.Biome.DeepNorth), -1 })
-			{
-				Merchant.DvergrParty party = Merchant.PickDvergr(origin, 0f, 0f, 0f);
-				Assert.False(party.Merchant || System.Array.Exists(party.Guards, (bool guard) => guard));
-			}
+			Merchant.DvergrParty party = Merchant.PickDvergr(-1, 0f, 0f, 0f);
+			Assert.False(party.Merchant || System.Array.Exists(party.Guards, (bool guard) => guard));
 		}
 
 		/// <summary>
@@ -223,16 +221,36 @@ namespace VikingVillages.Tests
 		[Fact]
 		public void TheTraderHearsAboutItsOwnLikeness()
 		{
-			string[] haldor = DvergrMerchantSpeech.MerchantAnswersFor(PCDvergr.Haldor, false, false);
-			string[] hildir = DvergrMerchantSpeech.MerchantAnswersFor(PCDvergr.Hildir, false, false);
+			int mistlands = Index(Heightmap.Biome.Mistlands);
+			string[] haldor = DvergrMerchantSpeech.MerchantAnswersFor(PCDvergr.Haldor, false, mistlands);
+			string[] hildir = DvergrMerchantSpeech.MerchantAnswersFor(PCDvergr.Hildir, false, mistlands);
 			Assert.Contains(DvergrMerchantSpeech.HaldorAnswers[0], haldor);
 			Assert.DoesNotContain(DvergrMerchantSpeech.HildirAnswers[0], haldor);
 			Assert.Contains(DvergrMerchantSpeech.HildirAnswers[0], hildir);
 			Assert.DoesNotContain(DvergrMerchantSpeech.HaldorAnswers[0], hildir);
-			Assert.Equal(DvergrMerchantSpeech.MerchantAnswers.Length, DvergrMerchantSpeech.MerchantAnswersFor(PCDvergr.Man, false, false).Length);
-			string[] ashlands = DvergrMerchantSpeech.MerchantAnswersFor(PCDvergr.Haldor, false, true);
+			Assert.Equal(DvergrMerchantSpeech.MerchantAnswers.Length, DvergrMerchantSpeech.MerchantAnswersFor(PCDvergr.Man, false, mistlands).Length);
+			string[] ashlands = DvergrMerchantSpeech.MerchantAnswersFor(PCDvergr.Haldor, false, Index(Heightmap.Biome.AshLands));
 			Assert.Equal(AshlandsDvergrSpeech.TraderAnswers.Length + AshlandsDvergrSpeech.HaldorAnswers.Length, ashlands.Length);
 			Assert.DoesNotContain(ashlands, (string line) => System.Array.IndexOf(haldor, line) >= 0);
+			List<string> north = new List<string>(DeepNorthDvergrSpeech.TraderAnswers);
+			north.AddRange(DeepNorthDvergrSpeech.HildirAnswers);
+			Assert.Equal(north, DvergrMerchantSpeech.MerchantAnswersFor(PCDvergr.Hildir, false, Index(Heightmap.Biome.DeepNorth)));
+		}
+
+		/// <summary>
+		/// Checks that a trader or guard from the Deep North has its own lines and talks for everything a party says
+		/// </summary>
+		[Fact]
+		public void TheDeepNorthsPartyHasItsOwnLines()
+		{
+			foreach (string[] set in new[] { DvergrMerchantSpeech.MerchantAnswers, DvergrMerchantSpeech.HaldorAnswers, DvergrMerchantSpeech.HildirAnswers, DvergrMerchantSpeech.MerchantDangerAnswers, DvergrMerchantSpeech.GuardAnswers, DvergrMerchantSpeech.LowFoodMerchantAnswers, DvergrMerchantSpeech.LowFoodGuardAnswers, DvergrMerchantSpeech.FoodGift, DvergrMerchantSpeech.FestivalGift, DvergrMerchantSpeech.FestivalStockedAnswers, DvergrMerchantSpeech.FestivalLowAnswers, DvergrMerchantSpeech.MerchantFarewells, DvergrMerchantSpeech.GuardFarewells, DvergrMerchantSpeech.MerchantMourning, DvergrMerchantSpeech.GuardMourning, DvergrMerchantSpeech.FellowGuardMourning, DvergrMerchantSpeech.MerchantIdleTalk, DvergrMerchantSpeech.GuardIdleTalk, DvergrMerchantSpeech.MerchantGreets, DvergrMerchantSpeech.GuardGreets })
+			{
+				Assert.True(DeepNorthDvergrSpeech.Lines.ContainsKey(set), "No Deep North lines for: " + set[0]);
+			}
+			foreach (string[][] group in new[] { MerchantSpeech.JarlWelcomes, DvergrMerchantSpeech.MerchantTalks, DvergrMerchantSpeech.GuardTalks, DvergrMerchantSpeech.MerchantPartyTalks, DvergrMerchantSpeech.GuardPartyTalks, DvergrMerchantSpeech.FellowGuardTalks, DvergrMerchantSpeech.VillagerMerchantTalks, DvergrMerchantSpeech.VillagerGuardTalks })
+			{
+				Assert.True(DeepNorthDvergrSpeech.Talks.ContainsKey(group), "No Deep North talks for: " + group[0][0]);
+			}
 		}
 	}
 }

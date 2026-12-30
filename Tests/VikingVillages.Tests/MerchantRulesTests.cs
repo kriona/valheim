@@ -64,6 +64,27 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that a merchant from the Deep North comes only to the Deep North's own villages and cities, whatever
+		/// portals a city has joined
+		/// </summary>
+		[Fact]
+		public void TheDeepNorthsComeOnlyToTheDeepNorth()
+		{
+			List<int> portals = new List<int> { TraderStock.DeepNorth };
+			for (int home = TraderStock.Meadows; home < TraderStock.DeepNorth; home++)
+			{
+				for (float roll = 0f; roll <= 1f; roll += 0.05f)
+				{
+					Assert.NotEqual(TraderStock.DeepNorth, Merchant.PickBiome(home, roll));
+					Assert.NotEqual(TraderStock.DeepNorth, Merchant.PickCityBiome(home, portals, 0f, roll));
+				}
+				Assert.False(Merchant.CityOriginOpen(home, TraderStock.DeepNorth, portals));
+			}
+			Assert.Equal(TraderStock.DeepNorth, Merchant.PickBiome(TraderStock.DeepNorth, 0f));
+			Assert.Equal(TraderStock.DeepNorth, Merchant.PickCityBiome(TraderStock.DeepNorth, portals, 0f, 0f));
+		}
+
+		/// <summary>
 		/// Checks that half the merchants coming to a city come through its hub from an easier biome it has a joined
 		/// portal to, each as likely, and the rest come by the road from the city's own biome - all of them by the road
 		/// when no easier biome's portal is joined
