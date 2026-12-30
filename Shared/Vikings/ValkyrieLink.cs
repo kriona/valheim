@@ -173,6 +173,30 @@ namespace Kriona.Vikings
 		}
 
 		/// <summary>
+		/// Checks whether a befriended valkyrie needs someone to feed her - hurt, hungry and out of food, so she doesn't
+		/// heal
+		/// </summary>
+		/// <param name="valkyrie">The valkyrie</param>
+		/// <returns>True when she does, false when the installed version can't tell</returns>
+		public static bool NeedsFood(Character valkyrie)
+		{
+			Func<Character, bool> needs = link.Get<Func<Character, bool>>("NeedsFood");
+			return(needs != null && needs(valkyrie));
+		}
+
+		/// <summary>
+		/// Puts one of a food in a valkyrie's pack for her to eat
+		/// </summary>
+		/// <param name="valkyrie">The valkyrie</param>
+		/// <param name="prefabName">The food's prefab name</param>
+		/// <returns>True when it's in her pack, false when she can't take it</returns>
+		public static bool GiveFood(Character valkyrie, string prefabName)
+		{
+			Func<Character, string, bool> give = link.Get<Func<Character, string, bool>>("GiveFood");
+			return(give != null && give(valkyrie, prefabName));
+		}
+
+		/// <summary>
 		/// Has the valkyries this client runs near a call for help take up the attacker, when they're free to
 		/// </summary>
 		/// <param name="where">Where the call came from</param>

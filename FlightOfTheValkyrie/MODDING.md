@@ -126,13 +126,15 @@ The game that runs her is the one where `Character.IsOwner()` is true. That's he
 
 `ValkyrieApi.IsValkyrie(character)` finds a valkyrie of any kind. `ValkyrieApi.PrefabName` is the usual one's prefab.
 
-`Link` tells you about her and flies her:
+`Link` tells you about her, flies her and feeds her:
 
 - `Link.Name(valkyrie)` - her name, whether or not the player knows it
 - `Link.IsFlying(valkyrie)` - whether she's in the air
 - `Link.Pilot(valkyrie, destination, land)` - flies her to a spot, and lands her there with `land`
 - `Link.FlyAt(valkyrie, velocity)` - flies her at a speed in a direction
 - `Link.FindOpenGround(near, out spot)` - finds a spot nearby she can land on
+- `Link.NeedsFood(valkyrie)` - whether she's befriended, hurt, hungry and out of food, so she isn't healing
+- `Link.GiveFood(valkyrie, prefabName)` - puts one of a food in her inventory, and says whether she could take it
 
 Call `Pilot` or `FlyAt` every update, in the game that runs her, while no one rides her. She goes back to flying herself once you stop.
 

@@ -1480,7 +1480,7 @@ Any valkyrie in a village roosts on its roofs rather than standing about on the 
 Once she's below 30% of her health, she withdraws inside the walls to rest:
 
 - She drops any fight outside the walls and flies in to the nearest roof inside them she can stand on (see [Roosting](#roosting)) - looked for around the city's middle until she's inside, and around her after - or comes down at the city's middle when there's none, and rests there
-- Resting heals her from nothing to full in 5 minutes, on top of the healing she always does - but not while she's befriended and hungry, when she doesn't heal at all
+- Resting heals her from nothing to full in 5 minutes, on top of the healing she always does - but not while she's befriended and hungry, when she doesn't heal at all. A harbor feeds its own valkyries when that happens (see [Feed a Valkyrie](JOBS.md#feed-a-valkyrie) in JOBS.md)
 - Nothing outside the walls draws her back out - neither a call for help nor an enemy that hurts her. An enemy that comes in through the gates she goes after, the nearest within 40 meters, and fights as she would outside them, flying back to her roof once it's dead
 - She goes back to the fight once she's fully healed
 

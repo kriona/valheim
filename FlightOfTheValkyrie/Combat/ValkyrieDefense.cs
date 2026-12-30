@@ -136,6 +136,16 @@ namespace FlightOfTheValkyrie
 		}
 
 		/// <summary>
+		/// Checks whether she's withdrawn into the city to rest, as the client that owns her last noted it, on every client
+		/// (see Retreating)
+		/// </summary>
+		/// <returns>True when she has</returns>
+		public bool Resting()
+		{
+			return(nview != null && nview.IsValid() && nview.GetZDO().GetBool(RetreatKey));
+		}
+
+		/// <summary>
 		/// Checks whether she'd fight an enemy - anything while she's out defending the city, and only what's inside its
 		/// walls while she's withdrawn to rest
 		/// </summary>

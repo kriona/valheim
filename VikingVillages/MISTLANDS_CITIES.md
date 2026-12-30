@@ -449,7 +449,7 @@ Decided: a Valkyrie Roost with 4 valkyries, for quests and for defending the har
 - **Setting out:** each valkyrie lands, her rider walks up and gets on, and they fly off until they're out of sight. They come home the same way, and she goes back to her perch
 - **Defense:** they fight as any valkyrie at a city does, from the air, resting on a perch below 30% health. She answers calls for help from 40 meters off now, which is only half way across a harbor, so the roost's own answer from anywhere in it
 - **Dead valkyries:** another flies in after a few days, in a color the others don't have
-- **Food:** the harbor doesn't feed them, since seeker meat is already its tightest food
+- **Food** (decided): the harbor feeds a valkyrie only when she's hurt, hungry and out of food, since a hungry one doesn't heal. She gets one hare meat, or a raw fish with none in the chests, and never seeker meat, the harbor's tightest food. The Maintenance Worker's job is built (see [Feed a Valkyrie](JOBS.md#feed-a-valkyrie) in JOBS.md)
 - **Without Flight of the Valkyrie:** the perches stand empty and quests go by boat
 
 **The travel sim** (decided: it has to time flight, not walking). Flying is a fourth kind of leg, beside foot, sea and portal. The timing and the choice are built in `QuestFlight`, and the log says how long each quest would take on valkyries. No quest flies until the roost and its valkyries are built:
@@ -673,7 +673,7 @@ About 16 minutes of the 19 a Chef works in a day, on one iron cooking station. T
 10. **Food:** the Mistlands feast, the diets, the [mages' eitr food](#mages-eitr-food), the [mead](#mead), the stockpile and foraging for jotun puffs and magecaps
 11. **Supplies:** trips for carrots, barley, spice, bait, honey and poison resistance mead, the [sap](#sap) quest and its chest, mine raids for royal jelly and blood clots, [selling the spare finds](#sell), and only those with ranged attacks hunting gjalls
 12. **Dialog** for Vikings and Dvergr who live together, and the Dvergr's lines about [harbors and envoys](#what-they-say)
-13. **Valkyries:** the [roost](#valkyries), flying to quests and defending the harbor, which need the harbors placed. The travel sim's timing is done
+13. **Valkyries:** the [roost](#valkyries), flying to quests and defending the harbor, which need the harbors placed. The travel sim's timing and feeding them are done, but the roost has to set `HarborValkyries.HomeKey` to the harbor's farm on each valkyrie, or she isn't fed
 14. **Docs and tests** with each step
 
 Steps 2 and 3 don't depend on each other, so either can go first.

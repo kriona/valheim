@@ -134,6 +134,29 @@ namespace FlightOfTheValkyrie
 		}
 
 		/// <summary>
+		/// Checks whether a befriended valkyrie needs someone to feed her - hurt, hungry and out of food (see
+		/// ValkyriePack.NeedsFood)
+		/// </summary>
+		/// <param name="valkyrie">The valkyrie</param>
+		/// <returns>True when she does, false when she isn't a valkyrie or the mod is off</returns>
+		public static bool NeedsFood(Character valkyrie)
+		{
+			return(ModSwitch.IsOn && valkyrie != null && valkyrie.TryGetComponent(out ValkyriePack pack) && pack.NeedsFood());
+		}
+
+		/// <summary>
+		/// Puts one of a food in a valkyrie's pack for her to eat (see ValkyriePack.GiveFood)
+		/// </summary>
+		/// <param name="valkyrie">The valkyrie</param>
+		/// <param name="prefabName">The food's prefab name</param>
+		/// <returns>True when it's in her pack, false when she wouldn't eat it or has no room, she isn't a valkyrie or the
+		/// mod is off</returns>
+		public static bool GiveFood(Character valkyrie, string prefabName)
+		{
+			return(ModSwitch.IsOn && valkyrie != null && valkyrie.TryGetComponent(out ValkyriePack pack) && pack.GiveFood(prefabName));
+		}
+
+		/// <summary>
 		/// Checks whether the local player can fast travel now, so Kriona Dev Tools' teleport leaves them on the
 		/// valkyrie (see FastTravel.CanTravel)
 		/// </summary>

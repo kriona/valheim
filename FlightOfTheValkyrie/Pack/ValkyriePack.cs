@@ -179,6 +179,68 @@ namespace FlightOfTheValkyrie
 		}
 
 		/// <summary>
+		/// The share of her health below which she's hurt enough to be fed - as hurt as Viking Villages' vikings are when
+		/// they eat to heal
+		/// </summary>
+		internal const float HurtHealth = 0.75f;
+
+		/// <summary>
+		/// Checks whether a valkyrie needs someone to feed her - hungry with nothing to eat, so she doesn't heal, and
+		/// hurt, or withdrawn into a city to rest, which she does until she's fully healed (see ValkyrieDefense)
+		/// </summary>
+		/// <param name="hungry">Whether she's hungry</param>
+		/// <param name="hasFood">Whether her pack holds something she eats</param>
+		/// <param name="resting">Whether she's withdrawn to rest</param>
+		/// <param name="health">Her share of her health, from 0 to 1</param>
+		/// <returns>True when she does</returns>
+		internal static bool NeedsFood(bool hungry, bool hasFood, bool resting, float health)
+		{
+			return(hungry && !hasFood && (resting || health < HurtHealth));
+		}
+
+		/// <summary>
+		/// Checks whether she needs someone to feed her, on every client - befriended, since hunger doesn't keep a wild
+		/// one from healing, and with room in her pack for the food
+		/// </summary>
+		/// <returns>True when she does</returns>
+		public bool NeedsFood()
+		{
+			if (nview == null || !nview.IsValid() || character == null || character.IsDead() || !character.IsTamed() || !Hungry())
+			{
+				return(false);
+			}
+			Inventory inventory = Pack();
+			bool resting = (TryGetComponent(out ValkyrieDefense defense) && defense.Resting());
+			return(inventory.HaveEmptySlot() && NeedsFood(true, FirstFood(inventory) != null, resting, character.GetHealthPercentage()));
+		}
+
+		/// <summary>
+		/// Puts one of a food in her pack for her to eat, taking her over so the change is written to her, as opening her
+		/// pack does (see ValkyriePackWindow)
+		/// </summary>
+		/// <param name="prefabName">The food's prefab name</param>
+		/// <returns>False when she wouldn't eat it or has no room for it</returns>
+		public bool GiveFood(string prefabName)
+		{
+			GameObject prefab = ((ObjectDB.instance != null) ? ObjectDB.instance.GetItemPrefab(prefabName) : null);
+			if (prefab == null || nview == null || !nview.IsValid() || character == null || character.IsDead() || !prefab.TryGetComponent(out ItemDrop drop))
+			{
+				return(false);
+			}
+			ItemDrop.ItemData food = drop.m_itemData.Clone();
+			food.m_dropPrefab = prefab;
+			if (!Eats(food))
+			{
+				return(false);
+			}
+			if (!nview.IsOwner())
+			{
+				nview.ClaimOwnership();
+			}
+			return(Pack().AddItem(prefab, 1));
+		}
+
+		/// <summary>
 		/// Writes her pack to her ZDO as it changes, on the client that owns her
 		/// </summary>
 		private void Changed()

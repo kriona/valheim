@@ -95,6 +95,7 @@ Everything the Vikings do, most important first. What's higher up stops what's l
 | [Look after the cart](#look-after-the-cart) | Day 19 | Unload, fetch back or build the village's cart, and empty and take down old ones | First |
 | [Build back a lost boat](#build-back-a-lost-boat) | Day 19, after the cart | Build back a boat of the village's that was lost on a quest | First - in a city, only its Maintenance Worker |
 | [Build more chests](#build-more-chests) | Day 20 | Build a chest when the chests run low on room | First |
+| [Feed a valkyrie](#feed-a-valkyrie) | In a harbor, ahead of rebuilding | Give a hurt, hungry valkyrie something to eat | Only a harbor's Maintenance Worker |
 | [Rebuild the village](#rebuild-the-village) | Day 21 - a pen's fence ahead of putting away loot | Build back destroyed pieces | First |
 | [Stack the fire](#stack-the-fire) | Day 22 | Put wood on the fire | First |
 | [Fuel the lights](#fuel-the-lights) | Day 23 | Put resin in the village's torches as they burn down | First - in a city, only its Maintenance Worker |
@@ -952,6 +953,14 @@ For 10 minutes after a lot comes into the village at once - Vikings coming home 
 ### Shut the Refinery's Gate
 
 A [city](CITIES.md#maintenance-worker)'s Maintenance Worker shuts the iron gate of its eitr refinery once it has stood open for 20 seconds with no player, Viking or Dvergr inside (see [The Eitr Refinery](LOGIC.md#the-eitr-refinery) in LOGIC.md). They leave it to anyone who goes in before they get there.
+
+### Feed a Valkyrie
+
+A harbor's Maintenance Worker feeds one of its valkyries who is hurt, hungry and out of food, so she can heal (see [Valkyries](MISTLANDS_CITIES.md#valkyries) in MISTLANDS_CITIES.md). No harbors are placed yet.
+
+- Hurt is below 75% health, or still resting after she withdrew from a fight
+- They look every 20 seconds in their work time, and wait until she has landed
+- They take one hare meat from a chest, or a raw fish with no hare meat, and put it in her inventory. From the deck, they can reach her up on her perch
 
 ### Rebuild the Village
 
