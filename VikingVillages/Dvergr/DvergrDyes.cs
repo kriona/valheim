@@ -244,29 +244,30 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Colors the gray hair, beard and eyebrows on the Mistlands' Dvergr's body brown
+		/// Colors the gray hair, beard and eyebrows on the Mistlands' Dvergr's body
 		/// </summary>
 		/// <param name="body">The body's pixels</param>
+		/// <param name="color">The new color</param>
 		/// <returns>The new pixels</returns>
-		internal static Color32[] BrownHair(Color32[] body)
+		internal static Color32[] DyedHair(Color32[] body, Color color)
 		{
-			Color32[] brown = (Color32[])body.Clone();
-			for (int i = 0; i < brown.Length; i++)
+			Color32[] dyed = (Color32[])body.Clone();
+			for (int i = 0; i < dyed.Length; i++)
 			{
 				DvergrTraderDress.ToHsv(body[i], out float _, out float saturation, out float _);
 				if (i % Size > 86 && i / Size > 25 && saturation < 0.22f)
 				{
-					brown[i] = Hair(body[i], Brown);
+					dyed[i] = Hair(body[i], color);
 				}
 			}
-			return(brown);
+			return(dyed);
 		}
 
 		/// <summary>
-		/// Gets the color of the hair, beards and eyebrows of a biome's NPC Dvergr
+		/// Gets the color of the hair, beards and eyebrows of a biome's PC and NPC Dvergr
 		/// </summary>
 		/// <param name="biome">The biome</param>
-		/// <returns>The color, or null for the gray of Haldor's and Hildir's</returns>
+		/// <returns>The color, or null for the game's gray</returns>
 		internal static Color? HairOf(Heightmap.Biome biome)
 		{
 			if (biome == Heightmap.Biome.AshLands)

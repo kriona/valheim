@@ -188,12 +188,13 @@ namespace VikingVillages
 					DvergrSuits.DyeRogue(worn, VikingGear.Biomes[home].Biome, color);
 				}
 			}
-			if (dyed)
+			Color? hair = ((pieces.Length > 0) ? DvergrDyes.HairOf(VikingGear.Biomes[home].Biome) : null);
+			if (hair.HasValue)
 			{
-				DvergrSuits.BrownHair(model);
+				DvergrSuits.DyeHair(model, VikingGear.Biomes[home].Biome, hair.Value);
 			}
-			// Copies the body's skin, so it comes after the eyebrows on it are brown
-			ShowStars(body, zdo.GetInt(ZDOVars.s_level, 1), dyed);
+			// Copies the body's skin, so it comes after the eyebrows on it are dyed
+			ShowStars(body, zdo.GetInt(ZDOVars.s_level, 1), (hair.HasValue ? home : 0));
 			if (mark == PCDvergr.Haldor)
 			{
 				HaldorRobe.Apply(model, color);
@@ -228,14 +229,14 @@ namespace VikingVillages
 		/// </summary>
 		/// <param name="body">The model's body</param>
 		/// <param name="level">Its level, 1 with no stars</param>
-		/// <param name="brown">Whether its hair is the Deep North's brown</param>
-		private void ShowStars(SkinnedMeshRenderer body, int level, bool brown)
+		/// <param name="hair">The index of the biome its hair and eyebrows are dyed for, or 0 when they aren't</param>
+		private void ShowStars(SkinnedMeshRenderer body, int level, int hair)
 		{
 			if (level <= 1)
 			{
 				return;
 			}
-			string key = kind.Prefab + level + (brown ? " brown" : "");
+			string key = kind.Prefab + level + " " + hair;
 			if (!StarSkins.TryGetValue(key, out Material skin) || skin == null)
 			{
 				GameObject prefab = ZNetScene.instance.GetPrefab(kind.Prefab);

@@ -208,16 +208,18 @@ namespace VikingVillages.Tests
 			Assert.InRange(Hue(DvergrDyes.Orange(Plain(yellow), Plain(Blue))[At(60, 82)]), 18f, 28f);
 		}
 
-		[Fact]
-		public void OnlyGrayHairTurnsBrown()
+		[Theory]
+		[InlineData(Heightmap.Biome.AshLands, 11f, 18f)]
+		[InlineData(Heightmap.Biome.DeepNorth, 20f, 28f)]
+		public void OnlyGrayHairIsDyed(Heightmap.Biome biome, float least, float most)
 		{
 			Color32 skin = new Color32(60, 140, 130, 255);
 			Color32[] body = Plain(new Color32(150, 150, 150, 255));
 			body[At(100, 60)] = skin;
-			Color32[] brown = DvergrDyes.BrownHair(body);
-			Assert.InRange(Hue(brown[At(100, 50)]), 20f, 28f);
-			Assert.Equal(skin, brown[At(100, 60)]);
-			Assert.Equal(body[At(20, 60)], brown[At(20, 60)]);
+			Color32[] dyed = DvergrDyes.DyedHair(body, DvergrDyes.HairOf(biome).Value);
+			Assert.InRange(Hue(dyed[At(100, 50)]), least, most);
+			Assert.Equal(skin, dyed[At(100, 60)]);
+			Assert.Equal(body[At(20, 60)], dyed[At(20, 60)]);
 		}
 
 		[Fact]

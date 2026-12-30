@@ -71,12 +71,15 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Turns the gray hair, beard and eyebrows of a PC Dvergr of the Deep North brown
+		/// Dyes the gray on a PC Dvergr's body in its biome's color - its eyebrows, and the Mistlands' hair and beard one
+		/// from the Deep North wears. The Ashlands' own hair and beard are red already
 		/// </summary>
 		/// <param name="model">The Dvergr's model, with its hair on</param>
-		public static void BrownHair(GameObject model)
+		/// <param name="biome">The biome it's from</param>
+		/// <param name="color">The color</param>
+		public static void DyeHair(GameObject model, Heightmap.Biome biome, Color color)
 		{
-			Recolor(model, BodyMaterial, "brown hair", DvergrDyes.BrownHair);
+			Recolor(model, BodyMaterial, biome + " hair", (Color32[] body) => DvergrDyes.DyedHair(body, color));
 		}
 
 		/// <summary>
