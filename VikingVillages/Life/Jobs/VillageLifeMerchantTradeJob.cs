@@ -210,7 +210,8 @@ namespace VikingVillages
 		/// <summary>
 		/// Lists what the chests hold past what the village keeps of it, for the viking to fetch and sell - as much as it
 		/// can carry and the merchant still buys this visit, boss items without keeping stacks of them (see
-		/// BossItems.Sells), and food only while the chests stay well stocked with it (see SpareFood)
+		/// BossItems.Sells), and food, raw meat included, only while the chests stay well stocked with food (see SpareFood,
+		/// which doesn't count raw meat)
 		/// </summary>
 		/// <param name="chests">The village's chests the viking may use</param>
 		/// <param name="wares">What the merchant trades, by prefab</param>
@@ -235,6 +236,10 @@ namespace VikingVillages
 				if (food)
 				{
 					wanted = TraderVillage.FoodSurplus(wanted, spareFood);
+				}
+				else if (spareFood <= 0 && VillageCooking.IsRaw(ware.Item))
+				{
+					wanted = 0;
 				}
 				float weight = ware.Item.m_shared.m_weight;
 				wanted = VisitTake(ware, Carriable(wanted, weight, room), visitBought);

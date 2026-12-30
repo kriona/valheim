@@ -638,28 +638,35 @@ Buy what takes little and can't be found nearby, and leave meat to the Hunters.
 
 ### Sell
 
-Decided: the Merchants sell the spare carapace, royal jelly, mandibles and trophies that mine raids and hunts bring home, and the spare sap, to a Mistlands trader in town. Still to build: a city only sells its treasure, idols, surtling cores, and spare wood, stone, feathers, resin, tar and linen thread now.
+Decided: the Merchants sell whatever the harbor has to spare to a Mistlands trader in town - what mine raids and hunts bring home, sap, meat and raw fish. The traders buy all of it (built). Still to build: a city only sells its treasure, idols, surtling cores, and spare wood, stone, feathers, resin, tar and linen thread now.
 
-| Spare find | Comes in | Keep (decided) | Price each | Coins a day |
+| Spare find | Comes in | Keep | Price each | Coins a day |
 | --- | --- | --- | --- | --- |
 | Carapace | 66 a day - 54 from the Hunters' 6 hunts, 12 from 3 mine raids a week | 150 | 8 | About 525, before what goes to gear |
 | Sap | 50 a day from a trip every 2 days, 32 of it for food | 250 | 8 | About 145, before what goes to gear |
 | Royal jelly | 156 a week from 3 mine raids | 200 | 6 | About 8, once the healing mead's chest is full |
 | Tick, seeker and seeker soldier trophies | About 2 a day, mostly seekers' from hunts | 2 seeker trophies | 30, 20 and 50 | About 55 |
 | Mandibles | 4-5 a week from 3 mine raids | 20 | 10 | About 6 |
+| Black cores | 18 a week from 3 mine raids | 15 (suggested) | 30 | About 75 |
+| Blood clots | 66 a week from 3 mine raids | 50 (suggested) | 6 | About 55, once the healing mead's chest is full |
+| Hare meat | 24 a day from hunts, 17 of it for food | Half its chest (suggested) | 10 | About 70 |
+| Seeker meat | 54 a day from hunts, 51 of it for food | Half its chest (suggested) | 12 | About 35 |
+| Raw fish | About 10 a day more than the city eats | [Half its chest](#the-fisher) (suggested) | 1 | About 10 |
 
-These are on top of what the city's goal has set aside.
+The amounts to keep are decided unless they say suggested, and are on top of what the city's goal has set aside.
 
 - **Why 150 carapace:** a Viking who has lost everything takes 76 for new armor and a shield. The biggest upgrade, a chest or legs to quality 4, takes 40. A full quiver of 100 carapace arrows takes 20. That's 136, or 3 stacks. The hunts bring that back in under 3 days
 - **Why 200 royal jelly:** the feasts, 3 mages and the healing mead use up to 26 a day, so it lasts a week with no mine raid. Once the mead's chest is full, it's 9 days
 - **Why 20 mandibles:** they come in slowly, so this covers one Viking's gear in full - 16 for a Himminafl taken to quality 4, 2 for a helmet and 1 for a trinket
 - **Why 2 seeker trophies:** the same trinket takes one
+- **Why 15 black cores:** a black forge, a galdr table and an eitr refinery take 5 each, so the city can rebuild all three
+- **Why 50 blood clots:** they last the healing mead almost 2 weeks at 28 a week
+- **Meat:** none is sold while the city is low on food, as for a Plains city's meals (suggested). The [valkyries' extra meat](#valkyries-on-hunts) adds up to 22 seeker and 10 hare meat a day to sell, about 360 coins
 - **Gear comes first at the start:** armor and a shield taken from new to top quality use about 300 carapace for each Viking, and 11 or 12 of them wear it. Upgrades take what they can use as it comes in, and only what they leave past 150 is sold
 - **How much carapace sells:** nearly all of it. A [Mistlands trader](#visitors-by-ship) comes about every 3 days and buys at most 4 stacks, 200, in a visit, and about 200 come in between visits
 - **Its chest:** carapace needs one in the Smithy, for the 150 it keeps and what comes in between visits, which can be further apart. A chest holds 1,200
-- **In all:** about 825 coins a day with the coins from the mines, once the gear is done. The supplies cost 161
+- **In all:** about 1,070 coins a day with the coins from the mines, once the gear is done. The supplies cost 161
 - **Boss items** (decided, built): [what summons a boss](QUESTS.md#boss-drops) is sold only when a Viking picked it up. No quest brings any home, and a mine raid finds a black core in place of each sealbreaker fragment
-- **Not sold:** no trader buys black cores or blood clots, and the city eats the seeker meat
 
 ### Cooking
 

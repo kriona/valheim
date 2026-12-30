@@ -277,13 +277,17 @@ A city's or village's pin is the one it gets once you find it, which you can't r
 
 | Item | Starts with | Set | Price a set | Each |
 | --- | --- | --- | --- | --- |
+| Bilebag | -- | 50 | 1000 | 20 |
+| Black Core | -- | 20 | 600 | 30 |
 | Black Metal Bolt | 2 stacks (200) | 100 | 800 | 8 |
+| Blood Clot | -- | 50 | 300 | 6 |
 | Carapace | -- | 50 | 400 | 8 |
 | Carapace Arrow | 2 stacks (200) | 100 | 800 | 8 |
 | Carapace Bolt | 2 stacks (200) | 100 | 800 | 8 |
 | Cooked Hare Meat | 1 stack (20) | 20 | 400 | 20 |
 | Cooked Seeker Meat | -- | 20 | 500 | 25 |
 | Gjall Trophy | -- | 1 | 60 | 60 |
+| Hare Meat | -- | 20 | 200 | 10 |
 | Hare Trophy | -- | 1 | 20 | 20 |
 | Jotun Puffs | 1 stack (50) | 50 | 400 | 8 |
 | Magecap | -- | 50 | 400 | 8 |
@@ -291,12 +295,14 @@ A city's or village's pin is the one it gets once you find it, which you can't r
 | Mandible | -- | 50 | 500 | 10 |
 | Minor Eitr Mead | 5 | 5 | 175 | 35 |
 | Misthare Supreme | 1 stack (10) | 10 | 400 | 40 |
+| Raw Fish | -- | 20 | 20 | 1 |
 | Royal Jelly | -- | 50 | 300 | 6 |
 | Salad | 1 stack (10) | 10 | 250 | 25 |
 | Sap | 1 stack (50) | 50 | 400 | 8 |
 | Scale Hide | 1 stack (50) | 50 | 400 | 8 |
 | Sealbreaker | -- | 1 | 200 | 200 |
 | Seeker Aspic | 1 stack (10) | 10 | 350 | 35 |
+| Seeker Meat | -- | 20 | 240 | 12 |
 | Seeker Soldier Trophy | -- | 1 | 50 | 50 |
 | Seeker Trophy | -- | 1 | 20 | 20 |
 | Soft Tissue | 1 stack (40) | 40 | 240 | 6 |

@@ -279,6 +279,30 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that only a Mistlands merchant buys what a harbor's hunts, mine raids and Fishers bring home to spare, and
+		/// pays less for raw meat than for cooked
+		/// </summary>
+		/// <param name="prefab">The item's prefab - blood clots are GiantBloodSack</param>
+		/// <param name="price">What each is worth</param>
+		[Theory]
+		[InlineData("BlackCore", 30f)]
+		[InlineData("GiantBloodSack", 6f)]
+		[InlineData("Bilebag", 20f)]
+		[InlineData("BugMeat", 12f)]
+		[InlineData("HareMeat", 10f)]
+		[InlineData("FishRaw", 1f)]
+		public void MistlandsBuysAHarborsSpareFinds(string prefab, float price)
+		{
+			TraderStock.Line line = Find(TraderStock.Mistlands, prefab);
+			Assert.True(line.BuyOnly);
+			Assert.Equal(price, line.Price);
+			Assert.Null(Find(TraderStock.Plains, prefab));
+			Assert.Null(Find(TraderStock.Ashlands, prefab));
+			TraderStock.Line cooked = Find(TraderStock.Mistlands, "Cooked" + prefab);
+			Assert.True(cooked == null || cooked.Price > price);
+		}
+
+		/// <summary>
 		/// Checks that what was only bought and is now sold starts with the amount asked for
 		/// </summary>
 		/// <param name="biome">The village's biome</param>
