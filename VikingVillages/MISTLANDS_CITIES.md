@@ -533,7 +533,7 @@ Decided: the Brewer makes major healing mead in place of medium, and medium stam
 
 | Mead | 6 of them take | From |
 | --- | --- | --- |
-| Major healing | 10 honey, 4 blood clots, 5 royal jelly | Honey is bought, the rest comes from [quests](#blood-clots-and-royal-jelly) |
+| Major healing | 10 honey, 4 blood clots, 5 royal jelly | Most honey is bought, and the Viking Forager brings some. The rest comes from [quests](#blood-clots-and-royal-jelly) |
 | Medium stamina | 10 honey, 10 cloudberries, 10 yellow mushrooms | The Dvergr Foragers bring cloudberries, and Adventurers yellow mushrooms from burial chambers |
 | Poison resistance | -- | A trader from the Swamp, at 20 coins each |
 
