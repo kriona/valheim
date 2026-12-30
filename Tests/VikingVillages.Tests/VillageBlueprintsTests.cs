@@ -124,6 +124,27 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that a city blueprint's wards are Viking wards that look like Dvergr wards in a harbor, and like the
+		/// game's ward in a Plains city unless they were placed as Dvergr wards
+		/// </summary>
+		/// <param name="folder">The folder of the kind of city</param>
+		/// <param name="placed">The ward in the blueprint</param>
+		/// <param name="built">The ward it's built as</param>
+		[Theory]
+		[InlineData("Mistlands", "guard_stone", VikingWard.DvergrPrefabName)]
+		[InlineData("Mistlands", "dverger_guardstone", VikingWard.DvergrPrefabName)]
+		[InlineData("Mistlands", VikingWard.PrefabName, VikingWard.DvergrPrefabName)]
+		[InlineData("Mistlands", "wood_floor", "wood_floor")]
+		[InlineData("Plains", "guard_stone", VikingWard.PrefabName)]
+		[InlineData("Plains", "dverger_guardstone", VikingWard.DvergrPrefabName)]
+		public void ReadsAHarborsWardsAsDvergrLooking(string folder, string placed, string built)
+		{
+			VillageBlueprints.Design design = VillageBlueprints.ReadCity("Cities/" + folder + "/Gate.blueprint", new[] { "#Pieces", Piece(placed, 1f, 2f, 3f) });
+			Assert.Equal(folder, design.City);
+			Assert.Equal(built, Assert.Single(design.Parts).Prefab);
+		}
+
+		/// <summary>
 		/// Checks that only the lines after #Pieces are pieces, that the blueprint's own name is used over its file's,
 		/// and that a file's name is used when the blueprint has none
 		/// </summary>

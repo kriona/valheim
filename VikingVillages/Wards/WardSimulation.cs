@@ -54,10 +54,10 @@ namespace VikingVillages
 		private const float SameVillage = 10f;
 
 		/// <summary>
-		/// The prefabs the server looks through the world for - the ward, then the villages' generators and the anchors
+		/// The prefabs the server looks through the world for - the wards, then the villages' generators and the anchors
 		/// of villages players started and of cities
 		/// </summary>
-		private static readonly string[] ScanPrefabs = { VikingWard.PrefabName, VillagePaths.GeneratorPrefab, VillageFounding.PrefabName, CityAnchor.PrefabName, CityAnchor.LayoutPrefabName };
+		private static readonly string[] ScanPrefabs = { VikingWard.PrefabName, VikingWard.DvergrPrefabName, VillagePaths.GeneratorPrefab, VillageFounding.PrefabName, CityAnchor.PrefabName, CityAnchor.LayoutPrefabName };
 
 		/// <summary>
 		/// On the server, where every ward in the world is, the generator or anchor of every village, the look through
@@ -181,6 +181,7 @@ namespace VikingVillages
 			cityAnchors.Clear();
 			villages.Clear();
 			int wardHash = VikingWard.PrefabName.GetStableHashCode();
+			int dvergrWardHash = VikingWard.DvergrPrefabName.GetStableHashCode();
 			List<ZDO> cities = new List<ZDO>();
 			foreach (ZDO zdo in scan)
 			{
@@ -193,7 +194,7 @@ namespace VikingVillages
 				{
 					continue;
 				}
-				if (prefab != wardHash)
+				if (prefab != wardHash && prefab != dvergrWardHash)
 				{
 					AddVillage(zdo);
 				}

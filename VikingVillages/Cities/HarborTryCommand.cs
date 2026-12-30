@@ -516,7 +516,7 @@ namespace VikingVillages
 			List<VillageBlueprints.Part> parts = new List<VillageBlueprints.Part>();
 			foreach (string line in VillageBlueprints.ReadResource(resource))
 			{
-				VillageBlueprints.Part part = (line.StartsWith("#") ? null : VillageBlueprints.ReadPart(line));
+				VillageBlueprints.Part part = (line.StartsWith("#") ? null : VillageBlueprints.ReadPart(line, CityKind.Harbor.Folder));
 				if (part != null && !part.Prefab.StartsWith(VillageBlueprints.MarkerPrefix, System.StringComparison.OrdinalIgnoreCase))
 				{
 					parts.Add(part);

@@ -80,11 +80,9 @@ namespace VikingVillages
 		internal static readonly int ColorKey = "kriona.LightColor".GetStableHashCode();
 
 		/// <summary>
-		/// The start of the names of the game's banners, and the prefab of the city's wards, its blueprints' and its
-		/// farms'
+		/// The start of the names of the game's banners
 		/// </summary>
 		internal const string BannerStart = "piece_banner";
-		internal const string WardPrefab = VikingWard.PrefabName;
 
 		/// <summary>
 		/// The Dvergr pole lantern, and how bright the city's are, as Light Color reads it - twice their own brightness,
@@ -358,7 +356,7 @@ namespace VikingVillages
 			{
 				color = scheme.Portal;
 			}
-			else if (prefab == WardPrefab)
+			else if (VikingWard.IsWard(prefab))
 			{
 				color = scheme.Ward;
 			}

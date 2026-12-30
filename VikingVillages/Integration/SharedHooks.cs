@@ -30,7 +30,7 @@ namespace Kriona.Vikings
 	internal static partial class CommandGuard
 	{
 		/// <summary>
-		/// Names its console commands, all starting "vv_", the anchor of a village a player started, the Viking ward,
+		/// Names its console commands, all starting "vv_", the anchor of a village a player started, the Viking wards,
 		/// the PC, NPC and dvergr vikings, the PC and NPC Dvergr, and the Ashlands' Dvergr mage with its suits and spells - it has no raids of its own
 		/// </summary>
 		/// <param name="commandPrefixes">The starts of its commands' names, added to</param>
@@ -47,6 +47,7 @@ namespace Kriona.Vikings
 			prefabs.Add(CityAnchor.PrefabName);
 			prefabs.Add(CityGround.PrefabName);
 			prefabs.Add(VikingWard.PrefabName);
+			prefabs.Add(VikingWard.DvergrPrefabName);
 			prefabs.Add(VikingCore.NPCPrefabName);
 			prefabs.Add(VikingCore.DvergrPrefabName);
 			prefabs.Add(VikingCore.PCDvergrPrefabName);

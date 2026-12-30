@@ -13,16 +13,20 @@ namespace VikingVillages
 	/// </summary>
 	/// <remarks>
 	/// Its prefab is the game's ward with the ward's own PrivateArea taken off and this in its place, so none of the
-	/// game's checks for wards, or the mod's, ever find it. It drops nothing when it's taken down or destroyed
+	/// game's checks for wards, or the mod's, ever find it. It drops nothing when it's taken down or destroyed. The
+	/// harbors' wards are a second prefab, the same but for the dark marble of the game's Dvergr wards
 	/// </remarks>
 	internal class VikingWard : MonoBehaviour, Hoverable
 	{
 		/// <summary>
-		/// The prefab, its display name, and the game's ward it's built from
+		/// The prefab, the one that looks like a Dvergr ward, their display name, the game's ward they're built from, and
+		/// the game's Dvergr ward the second takes its look from
 		/// </summary>
 		public const string PrefabName = "VikingWard";
+		public const string DvergrPrefabName = "VikingWardDvergr";
 		public const string DisplayName = "Viking Ward";
 		private const string SourcePrefab = "guard_stone";
+		internal const string DvergrSourcePrefab = "dverger_guardstone";
 
 		/// <summary>
 		/// The RPC that plays its flash on every client
@@ -55,7 +59,10 @@ namespace VikingVillages
 		/// </summary>
 		private static readonly List<VikingWard> all = new List<VikingWard>();
 
-		private static GameObject prefab;
+		/// <summary>
+		/// The prefabs built so far, by name, and the inactive object they're kept under
+		/// </summary>
+		private static readonly Dictionary<string, GameObject> prefabs = new Dictionary<string, GameObject>();
 		private static GameObject prefabHolder;
 
 		private ZNetView view;
@@ -66,30 +73,89 @@ namespace VikingVillages
 		private float nextFlash;
 
 		/// <summary>
-		/// Adds the ward's prefab to a world's prefabs, building it the first time, with its wards kept out of the world
-		/// while the mod is turned off (see HiddenPrefabs)
+		/// Checks whether a prefab is a Viking ward's, in either look
+		/// </summary>
+		/// <param name="prefabName">The prefab's name</param>
+		/// <returns>True when it is</returns>
+		public static bool IsWard(string prefabName)
+		{
+			return(prefabName == PrefabName || prefabName == DvergrPrefabName);
+		}
+
+		/// <summary>
+		/// Gets the Viking ward a blueprint's ward is built as - one that looks like a Dvergr ward in a harbor's blueprint,
+		/// or in any for the game's Dvergr ward, and the usual one for any other ward
+		/// </summary>
+		/// <param name="prefabName">The blueprint's piece's prefab name</param>
+		/// <param name="city">The folder of the kind of city the blueprint is for, like Mistlands, or null for none</param>
+		/// <returns>The Viking ward's prefab name, or the piece's own when it isn't a ward</returns>
+		internal static string PrefabFor(string prefabName, string city)
+		{
+			if (prefabName == DvergrSourcePrefab || prefabName == DvergrPrefabName)
+			{
+				return(DvergrPrefabName);
+			}
+			if (prefabName != SourcePrefab && prefabName != PrefabName)
+			{
+				return(prefabName);
+			}
+			return(string.Equals(city, CityKind.Harbor.Folder, System.StringComparison.OrdinalIgnoreCase) ? DvergrPrefabName : PrefabName);
+		}
+
+		/// <summary>
+		/// Adds the wards' prefabs to a world's prefabs, building them the first time, with their wards kept out of the
+		/// world while the mod is turned off (see HiddenPrefabs)
 		/// </summary>
 		/// <param name="scene">The world's ZNetScene, as it wakes</param>
 		public static void Register(ZNetScene scene)
 		{
-			int hash = PrefabName.GetStableHashCode();
+			Register(scene, PrefabName);
+			Register(scene, DvergrPrefabName);
+		}
+
+		/// <summary>
+		/// Adds one of the wards' prefabs to a world's prefabs
+		/// </summary>
+		/// <param name="scene">The world's ZNetScene, as it wakes</param>
+		/// <param name="prefabName">PrefabName or DvergrPrefabName</param>
+		private static void Register(ZNetScene scene, string prefabName)
+		{
+			int hash = prefabName.GetStableHashCode();
 			if (scene.m_namedPrefabs.ContainsKey(hash))
 			{
 				return;
 			}
-			GameObject built = BuildPrefab(scene);
+			GameObject built = BuildPrefab(scene, prefabName);
 			if (built == null)
 			{
-				Plugin.Log.LogWarning("Couldn't build the Viking ward - the " + SourcePrefab + " prefab is missing");
+				Plugin.Log.LogWarning("Couldn't build " + prefabName + " - the " + SourcePrefab + " prefab is missing");
 				return;
 			}
 			scene.m_prefabs.Add(built);
 			scene.m_namedPrefabs.Add(hash, built);
-			HiddenPrefabs.Hide(Plugin.PluginGuid, PrefabName);
+			HiddenPrefabs.Hide(Plugin.PluginGuid, prefabName);
 		}
 
 		/// <summary>
-		/// Builds the ward from the game's, taking off its PrivateArea and putting this in its place, with what it shows
+		/// Gives a ward the look of the game's Dvergr ward, whose model is the same as the game's ward's but for its
+		/// materials. It keeps its own look when the Dvergr ward is missing
+		/// </summary>
+		/// <param name="scene">The world's ZNetScene</param>
+		/// <param name="ward">The ward</param>
+		private static void LookDvergr(ZNetScene scene, VikingWard ward)
+		{
+			GameObject source = scene.GetPrefab(DvergrSourcePrefab);
+			PrivateArea area = ((source != null) ? source.GetComponent<PrivateArea>() : null);
+			if (area == null || area.m_model == null || ward.m_model == null)
+			{
+				Plugin.Log.LogWarning("Couldn't make " + DvergrPrefabName + " look like a Dvergr ward - the " + DvergrSourcePrefab + " prefab is missing");
+				return;
+			}
+			ward.m_model.sharedMaterials = area.m_model.sharedMaterials;
+		}
+
+		/// <summary>
+		/// Builds a ward from the game's, taking off its PrivateArea and putting this in its place, with what it shows
 		/// taken from it, and leaving out what it costs so it drops nothing
 		/// </summary>
 		/// <remarks>
@@ -97,10 +163,11 @@ namespace VikingVillages
 		/// worlds
 		/// </remarks>
 		/// <param name="scene">The world's ZNetScene</param>
+		/// <param name="prefabName">PrefabName or DvergrPrefabName</param>
 		/// <returns>The prefab, or null when the game's ward is missing</returns>
-		private static GameObject BuildPrefab(ZNetScene scene)
+		private static GameObject BuildPrefab(ZNetScene scene, string prefabName)
 		{
-			if (prefab != null)
+			if (prefabs.TryGetValue(prefabName, out GameObject prefab) && prefab != null)
 			{
 				return(prefab);
 			}
@@ -116,7 +183,7 @@ namespace VikingVillages
 				Object.DontDestroyOnLoad(prefabHolder);
 			}
 			GameObject built = Object.Instantiate(source, prefabHolder.transform, false);
-			built.name = PrefabName;
+			built.name = prefabName;
 			PrivateArea area = built.GetComponent<PrivateArea>();
 			VikingWard ward = built.AddComponent<VikingWard>();
 			ward.m_radius = area.m_radius;
@@ -136,8 +203,12 @@ namespace VikingVillages
 				piece.m_name = DisplayName;
 				piece.m_resources = new Piece.Requirement[0];
 			}
-			prefab = built;
-			return(prefab);
+			if (prefabName == DvergrPrefabName)
+			{
+				LookDvergr(scene, ward);
+			}
+			prefabs[prefabName] = built;
+			return(built);
 		}
 
 		/// <summary>

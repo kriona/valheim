@@ -290,6 +290,7 @@ You'd need these. The Plains city's list is the starting point, without its farm
 - **Valkyries:** a [Valkyrie Roost](#valkyries)
 - **Bridges:** a piece that repeats to fill any gap, and one where bridges meet
 - **On land:** a gatehouse where the bridge meets the shore, since it's the one way in on foot
+- ✅**Wards** (decided): place your own ward or a Dvergr ward in any of them. Either is built as a [Viking ward](LOGIC.md#viking-wards) that looks like a Dvergr ward
 
 What each one has to have for the mod to place it:
 

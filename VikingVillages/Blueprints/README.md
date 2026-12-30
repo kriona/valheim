@@ -65,7 +65,7 @@ A Swamp design whose fire stands on the ground, like a cookhouse with its fire i
 
 - Its pieces are made new, so a design saved from damaged pieces is built undamaged
 - Its fires and lights start full of fuel
-- A ward is built as a Viking ward, which keeps no one out and keeps the world around it running while a player is near (see [Viking Wards](../LOGIC.md#viking-wards))
+- A ward is built as a Viking ward, which keeps no one out and keeps the world around it running while a player is near (see [Viking Wards](../LOGIC.md#viking-wards)). In a harbor's designs, in `Cities\Mistlands`, it looks like a Dvergr ward
 - Under its ground floors, the ground is leveled to just under them and painted as path, and trees, rocks, pickables and building pieces that are neither the village's nor a player's are cleared away
 - Within 2 meters of its ground floors, trees, logs, bushes and pickables are cleared away too, leaving the rocks and the grass
 - Around its ground floors, the ground is leveled for a meter out and everywhere under its eaves - with the floors' tops, or just above the underside of 2x2 stone floors - banking back to the ground no steeper than about 27 degrees, and in front of each door from a ground floor to the outside it slopes to the floor no steeper than about 14 degrees, 1.5 meters either side of the door's middle

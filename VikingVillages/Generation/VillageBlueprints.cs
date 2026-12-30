@@ -97,12 +97,6 @@ namespace VikingVillages
 		internal const string MarkerPrefix = "piece_bp";
 
 		/// <summary>
-		/// The game's ward, which is read from a design as a Viking ward, so the world around it keeps running while a
-		/// player is near (see WardSimulation)
-		/// </summary>
-		internal const string WardPrefab = "guard_stone";
-
-		/// <summary>
 		/// How far past the pieces' own spots a design's footprint reaches, in meters, since a piece's spot is its middle
 		/// or its foot rather than its edge
 		/// </summary>
@@ -582,8 +576,9 @@ namespace VikingVillages
 		/// <returns>The design</returns>
 		internal static Design ReadCity(string relative, IEnumerable<string> lines)
 		{
-			Design design = Parse(relative, lines);
-			design.City = CityOf(ResourcePrefix + relative);
+			string city = CityOf(ResourcePrefix + relative);
+			Design design = Parse(relative, lines, city);
+			design.City = city;
 			design.Id = Path.GetFileNameWithoutExtension(relative);
 			return(design);
 		}
@@ -758,8 +753,9 @@ namespace VikingVillages
 		/// </summary>
 		/// <param name="file">The blueprint's file, whose name the design goes by unless the blueprint names it</param>
 		/// <param name="lines">The blueprint's lines</param>
+		/// <param name="city">For a city's blueprint, the folder of the kind of city it's for, like Plains, or null</param>
 		/// <returns>The design</returns>
-		internal static Design Parse(string file, IEnumerable<string> lines)
+		internal static Design Parse(string file, IEnumerable<string> lines, string city = null)
 		{
 			Design design = new Design();
 			design.File = Path.GetFileName(file);
@@ -790,7 +786,7 @@ namespace VikingVillages
 				{
 					continue;
 				}
-				Part part = ReadPart(line);
+				Part part = ReadPart(line, city);
 				if (part == null)
 				{
 					unreadable++;
@@ -838,11 +834,13 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Reads a piece line of a blueprint, reading the game's ward as a Viking ward
+		/// Reads a piece line of a blueprint, reading the game's wards as Viking wards (see VikingWard.PrefabFor), so the
+		/// world around them keeps running while a player is near (see WardSimulation)
 		/// </summary>
 		/// <param name="line">The line</param>
+		/// <param name="city">For a city's blueprint, the folder of the kind of city it's for, like Plains, or null</param>
 		/// <returns>The piece, or null when the line can't be read</returns>
-		internal static Part ReadPart(string line)
+		internal static Part ReadPart(string line, string city = null)
 		{
 			string[] fields = line.Split(';');
 			if (fields.Length < 9 || fields[0].Trim().Length == 0)
@@ -865,11 +863,7 @@ namespace VikingVillages
 				return(null);
 			}
 			Part part = new Part();
-			part.Prefab = fields[0].Trim();
-			if (part.Prefab == WardPrefab)
-			{
-				part.Prefab = VikingWard.PrefabName;
-			}
+			part.Prefab = VikingWard.PrefabFor(fields[0].Trim(), city);
 			part.Position = new Vector3(numbers[0], numbers[1], numbers[2]);
 			part.Rotation = new Quaternion(rotation.x / length, rotation.y / length, rotation.z / length, rotation.w / length);
 			// The text after the rotation is saved in quotes, like a sign's "Birch"
