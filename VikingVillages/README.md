@@ -76,7 +76,7 @@ This mod is BEEFY, so I expect there to be bugs. If you have a GitHub account, p
 
 ## Growing a Village
 
-- A bed you build in a village brings it a new Viking, and a building with beds grows the village to take it in, with a path hoed out to it (see [Beds and Growing the Village](LOGIC.md#beds-and-growing-the-village))
+- A bed you build in a village brings it a new Viking, or a Dvergr for a bed from Dvergr Build Pieces, and a building with beds grows the village to take it in, with a path hoed out to it (see [Beds and Growing the Village](LOGIC.md#beds-and-growing-the-village))
 - Start a village of your own at a bonfire you built, and disband it when you're done with it (see [Starting and Disbanding a Village](LOGIC.md#starting-and-disbanding-a-village))
 - Make your own fires gathering fires, so a large village spreads out over them at night (see [Gathering Fires](LOGIC.md#gathering-fires))
 - See everything in the village's chests at once from its fire (see [Village Stock](LOGIC.md#village-stock))

@@ -38,7 +38,7 @@ Each wood piece costs as much Yggdrasil wood as its wood piece costs wood and re
 
 Dvergr Wood pieces turn gray when they're worn, by rain and water or by damage.
 
-The Dvergr props cost what they do in More Vanilla Build Prefabs. The chests start empty. The regular chests hold as much as a reinforced chest, the large ones as much as a blackmetal chest, and the crate is a small chest (3x2). You can sit on the chairs and stools, but the bed can't be slept in.
+The Dvergr props cost what they do in More Vanilla Build Prefabs. The chests start empty. The regular chests hold as much as a reinforced chest, the large ones as much as a blackmetal chest, and the crate is a small chest (3x2). You can sit on the chairs and stools, but you can't sleep in the bed. With Viking Villages, building the bed in a village brings a Dvergr to live there.
 
 PlanBuild copies the Dvergr pieces like any other piece. Select both halves of a curved wall or beam to copy it.
 

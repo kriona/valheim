@@ -97,7 +97,7 @@ namespace VikingVillages
 		/// <summary>
 		/// The Dvergr's own beds - Dvergr Build Pieces' and the one in the Dvergr's towns it's made from
 		/// </summary>
-		private static readonly HashSet<int> Beds = new HashSet<int> { "DvergrWoodBed".GetStableHashCode(), "dvergrprops_bed".GetStableHashCode() };
+		private static readonly HashSet<int> Beds = new HashSet<int> { "DvergrWoodBed".GetStableHashCode(), DvergrBed.PropPrefab.GetStableHashCode() };
 
 		/// <summary>
 		/// Checks whether a viking sleeps in beds of a kind - a PC or NPC Dvergr only in a Dvergr's bed, and any other

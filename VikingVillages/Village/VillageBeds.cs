@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Kriona.Shared;
+using Kriona.Vikings;
 using UnityEngine;
 
 namespace VikingVillages
@@ -12,7 +13,8 @@ namespace VikingVillages
 	/// <remarks>
 	/// A bed a player built in a village or within GrowReach of its edge, under a roof and covered well enough for a
 	/// player to claim it (the same check the bed makes), that no player has claimed brings a new viking as soon as one
-	/// can come (see VillageRespawn.Invite). A bed in none of the village's houses has the building around it
+	/// can come (see VillageRespawn.Invite) - a Dvergr for a Dvergr's bed, and another in its place when it dies (see
+	/// NextIsDvergr). A bed in none of the village's houses has the building around it
 	/// measured (see Measure) and added to the village's houses, so the village reaches out to take it in, and it's in
 	/// the village's core when it's close enough to it (see Village.Core). The viking calls the core house the bed is in home, or else the one
 	/// nearest it. The village's head count goes up by one, and the bed is noted in the village's generator, so it
@@ -92,7 +94,7 @@ namespace VikingVillages
 		/// <summary>
 		/// How far past a village's edge a bed can stand and still grow the village to take in its building, in meters
 		/// </summary>
-		private const float GrowReach = 30f;
+		internal const float GrowReach = 30f;
 
 		/// <summary>
 		/// How far past GrowReach the debug hover text still lists beds, as too far out, in meters
@@ -431,7 +433,8 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Gives each of a village's vikings this client owns that has no bed of its own a free one - in a house of its
+		/// Gives each of a village's vikings this client owns that has no bed of its own a free one of the kind it sleeps
+		/// in (see SleepsIn) - in a house of its
 		/// core, or one a player put up that brought a viking, that no player has claimed and no other viking holds - in
 		/// its home first, then the nearest, so the village's beds show whose they are before anyone sleeps in them. A
 		/// city's viking is only given a bed in its home that isn't shared (see Assignable), and never one in the Player
@@ -471,7 +474,7 @@ namespace VikingVillages
 				foreach (ZNetView bed in free)
 				{
 					bool inHome = (hasHouse && Village.InHouse(house, bed.transform.position, 0.5f));
-					if (CityPlayerHouse.HasBed(places, bed.GetZDO()) || !Assignable(places.Count > 0, CityHomes.DesignAt(places, bed.transform.position, 0.5f), inHome) || CityMarks.IsWorkBed(workBeds, bed.GetZDO(), out CityHomes.Place _))
+					if (!SleepsIn(viking, bed.GetZDO()) || CityPlayerHouse.HasBed(places, bed.GetZDO()) || !Assignable(places.Count > 0, CityHomes.DesignAt(places, bed.transform.position, 0.5f), inHome) || CityMarks.IsWorkBed(workBeds, bed.GetZDO(), out CityHomes.Place _))
 					{
 						continue;
 					}
@@ -513,13 +516,24 @@ namespace VikingVillages
 					continue;
 				}
 				ZDO worker = vikings.Find((ZDO viking) => CityHomes.WorksIn(viking, workBed.Place));
-				if (worker == null || !worker.IsOwner() || (BedLink.Points(worker, bed) && VikingLink.Points(bed, worker)))
+				if (worker == null || !worker.IsOwner() || !SleepsIn(worker, bed) || (BedLink.Points(worker, bed) && VikingLink.Points(bed, worker)))
 				{
 					continue;
 				}
 				Hold(worker, view);
 				Plugin.Log.LogInfo("Beds: the bed at " + Coords.Of(bed.GetPosition()) + " is marked for whoever works in the " + workBed.Place.Design + ", so it's given to the " + CityProfessions.Name(CityProfessions.OwnOf(worker)) + " who does");
 			}
+		}
+
+		/// <summary>
+		/// Checks whether a viking sleeps in beds of a bed's kind (see PCDvergr.SleepsIn)
+		/// </summary>
+		/// <param name="viking">The viking's ZDO</param>
+		/// <param name="bed">The bed's ZDO</param>
+		/// <returns>True when it does</returns>
+		private static bool SleepsIn(ZDO viking, ZDO bed)
+		{
+			return(PCDvergr.SleepsIn(VikingCore.IsVillageDvergrPrefab(viking.GetPrefab()), bed.GetPrefab()));
 		}
 
 		/// <summary>
@@ -564,7 +578,7 @@ namespace VikingVillages
 			int outside = 0;
 			foreach (ZDO zdo in LoadedBeds())
 			{
-				if (!village.Contains(zdo.GetPosition()))
+				if (!village.Contains(zdo.GetPosition()) || !SleepsIn(viking, zdo))
 				{
 					continue;
 				}
@@ -749,9 +763,10 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Brings a viking for an unclaimed bed - or gives it to a viking that turned back to the village as it was started
-		/// again, or one more than the village's head count, when there is one - adding the building around it to the
-		/// village's houses when it's in none of them, and notes what held it up when it can't come yet
+		/// Brings a viking for an unclaimed bed, or a Dvergr for a Dvergr's - or gives it to one that turned back to the
+		/// village as it was started again, or one more than the village's head count, when there is one - adding the
+		/// building around it to the village's houses when it's in none of them, and notes what held it up when it can't
+		/// come yet
 		/// </summary>
 		/// <param name="village">The village</param>
 		/// <param name="vikings">Its PC vikings' ZDOs, added to</param>
@@ -792,11 +807,13 @@ namespace VikingVillages
 				}
 			}
 			// A viking that turned back to the village as it was started again takes the bed, rather than one coming to it,
-			// and so does one more than the village's head count - one that stayed on when its bed was let go of, say
-			ZDO turned = vikings.Find((ZDO viking) => viking.GetBool(VillageFounding.TurnedBackKey));
-			if (turned == null && vikings.Count > village.Zdo.GetInt(VillageRespawn.HeadCountKey))
+			// and so does one more than the village's head count (see HasSpare) - only one that sleeps in such a bed
+			bool dvergr = IsDvergrBed(bedView.GetZDO());
+			List<ZDO> sleepers = vikings.FindAll((ZDO viking) => SleepsIn(viking, bedView.GetZDO()));
+			ZDO turned = sleepers.Find((ZDO viking) => viking.GetBool(VillageFounding.TurnedBackKey));
+			if (turned == null && HasSpare(dvergr, vikings.Count, DvergrAmong(vikings), village.Zdo.GetInt(VillageRespawn.HeadCountKey), DvergrBeds(noted)))
 			{
-				turned = Nearest(vikings, position);
+				turned = Nearest(sleepers, position);
 			}
 			if (turned != null)
 			{
@@ -807,7 +824,7 @@ namespace VikingVillages
 				turned.Set(VillageFounding.TurnedBackKey, false);
 				village.Adopt(turned, home);
 			}
-			else if (VillageRespawn.Invite(village, vikings, home, out string why) == null)
+			else if (VillageRespawn.Invite(village, vikings, home, dvergr, out string why) == null)
 			{
 				lastHeldUp[village.Zdo.m_uid] = why;
 				return;
@@ -825,7 +842,7 @@ namespace VikingVillages
 			Write(village.Zdo, noted);
 			int count = village.Zdo.GetInt(VillageRespawn.HeadCountKey) + 1;
 			village.Zdo.Set(VillageRespawn.HeadCountKey, count);
-			Plugin.Log.LogInfo("A bed at " + Coords.Of(position, "F1") + " brought a viking to the village at " + Coords.Of(village.Farm) + ", up to " + count + " vikings");
+			Plugin.Log.LogInfo("A bed at " + Coords.Of(position, "F1") + " brought a " + (dvergr ? "Dvergr" : "viking") + " to the village at " + Coords.Of(village.Farm) + ", up to " + count + " vikings");
 		}
 
 		/// <summary>
@@ -1104,6 +1121,73 @@ namespace VikingVillages
 				}
 			}
 			return(null);
+		}
+
+		/// <summary>
+		/// Checks whether the next new viking to come to a village in the place of one who died is a Dvergr - while it has
+		/// fewer Dvergr, those out on its quests included, than Dvergr's beds holding one there
+		/// </summary>
+		/// <param name="village">The village</param>
+		/// <param name="vikings">Its PC and NPC vikings' ZDOs</param>
+		/// <returns>True when it is</returns>
+		public static bool NextIsDvergr(Village village, List<ZDO> vikings)
+		{
+			int beds = DvergrBeds(Read(village.Zdo));
+			if (beds == 0)
+			{
+				return(false);
+			}
+			int away = VillageQuests.AwayProfessions(village, vikings).FindAll((CityProfessions.Role role) => role.Dvergr).Count;
+			return(DvergrAmong(vikings) + away < beds);
+		}
+
+		/// <summary>
+		/// Checks whether a village has a Viking or a Dvergr over its head count to give a new bed to, rather than have the
+		/// bed bring another - one that stayed on when its bed was let go of, say
+		/// </summary>
+		/// <param name="dvergr">Whether it's a Dvergr's bed</param>
+		/// <param name="vikings">How many vikings the village has, Dvergr included</param>
+		/// <param name="dvergrs">How many of them are Dvergr</param>
+		/// <param name="heads">The village's head count</param>
+		/// <param name="dvergrBeds">How many of the head count are for its Dvergr's beds</param>
+		/// <returns>True when it has</returns>
+		internal static bool HasSpare(bool dvergr, int vikings, int dvergrs, int heads, int dvergrBeds)
+		{
+			if (vikings <= heads)
+			{
+				return(false);
+			}
+			return(dvergr ? (dvergrs > dvergrBeds) : (vikings - dvergrs > heads - dvergrBeds));
+		}
+
+		/// <summary>
+		/// Counts the Dvergr's beds standing among the beds noted in a village
+		/// </summary>
+		/// <param name="noted">The beds noted in it</param>
+		/// <returns>How many there are</returns>
+		private static int DvergrBeds(List<NotedBed> noted)
+		{
+			return(noted.FindAll((NotedBed bed) => IsDvergrBed(FindBed(bed.Position))).Count);
+		}
+
+		/// <summary>
+		/// Checks whether a bed is one only the Dvergr sleep in (see PCDvergr.SleepsIn)
+		/// </summary>
+		/// <param name="bed">The bed's ZDO, or null</param>
+		/// <returns>True when it is</returns>
+		private static bool IsDvergrBed(ZDO bed)
+		{
+			return(bed != null && PCDvergr.SleepsIn(true, bed.GetPrefab()));
+		}
+
+		/// <summary>
+		/// Counts the Dvergr among a village's vikings
+		/// </summary>
+		/// <param name="vikings">The vikings' ZDOs</param>
+		/// <returns>How many there are</returns>
+		private static int DvergrAmong(List<ZDO> vikings)
+		{
+			return(vikings.FindAll((ZDO viking) => VikingCore.IsVillageDvergrPrefab(viking.GetPrefab())).Count);
 		}
 
 		/// <summary>

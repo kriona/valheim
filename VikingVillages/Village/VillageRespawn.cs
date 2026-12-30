@@ -1604,21 +1604,22 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Brings a new PC viking to a village to call a house home, when no enemy is near and there's a spot out of
+		/// Brings a new viking to a village to call a house home, when no enemy is near and there's a spot out of
 		/// every player's sight for it to walk in from (see FindArrivalSpot)
 		/// </summary>
 		/// <param name="village">The village, whose generator this client owns</param>
 		/// <param name="vikings">Its PC vikings' ZDOs, added to</param>
 		/// <param name="home">The house it calls home</param>
+		/// <param name="dvergr">Whether it's a Dvergr, rather than a Viking</param>
 		/// <param name="why">Set to why it couldn't come yet, for the debug hover text</param>
 		/// <returns>Its ZDO, or null when it couldn't come yet</returns>
-		public static ZDO Invite(Village village, List<ZDO> vikings, VillagePaths.House home, out string why)
+		public static ZDO Invite(Village village, List<ZDO> vikings, VillagePaths.House home, bool dvergr, out string why)
 		{
 			if (!ReadyToArrive(village, out Vector3 spot, out bool outside, out why))
 			{
 				return(null);
 			}
-			ZDO zdo = SpawnVillager(village, vikings, spot, home);
+			ZDO zdo = SpawnVillager(village, vikings, spot, home, false, null, dvergr);
 			if (zdo != null)
 			{
 				zdo.Set(VillageLife.ArrivingKey, outside);
@@ -1965,7 +1966,8 @@ namespace VikingVillages
 		/// given, or else the one with the most room (see RoomiestHome) - as the next viking that left a village disbanded
 		/// where it stands when there's one coming back (see VillageDeparted), the same kind it was, or else a new one, an
 		/// NPC viking when that keeps one in every NPCVikings.NPCEvery of the village's vikings one (see
-		/// NPCVikings.NextIsNPC), or in a city the kind of the profession it takes (see CityFolk.KindFor), marked
+		/// NPCVikings.NextIsNPC) and a Dvergr when one is asked for or a Dvergr's bed is short of one (see
+		/// VillageBeds.NextIsDvergr), or in a city the kind of the profession it takes (see CityFolk.KindFor), marked
 		/// as one of the city's, a PC viking marked to be given a ranged weapon when no viking of the village has one,
 		/// marked to start with a hammer when no viking of the village has one (see VikingHammers.NeedsKey), and named for
 		/// its place among the village's first vikings when it's one of those it starts with (see VikingNames.FirstVikings), or
@@ -1977,10 +1979,11 @@ namespace VikingVillages
 		/// <param name="chosen">The house it calls home, or null to pick one</param>
 		/// <param name="holdWedding">Whether a city's new viking is left unmarried, for one arriving with it to marry</param>
 		/// <param name="allowed">Which places a city's new viking may take, or null for any</param>
+		/// <param name="dvergr">Whether it's a Dvergr or a Viking, one coming back included, or null for either</param>
 		/// <returns>Its ZDO, or null when it couldn't be spawned</returns>
-		private static ZDO SpawnVillager(Village village, List<ZDO> vikings, Vector3 spot, VillagePaths.House? chosen, bool holdWedding = false, System.Predicate<CityProfessions.Role> allowed = null)
+		private static ZDO SpawnVillager(Village village, List<ZDO> vikings, Vector3 spot, VillagePaths.House? chosen, bool holdWedding = false, System.Predicate<CityProfessions.Role> allowed = null, bool? dvergr = null)
 		{
-			int kind = VillageDeparted.NextReturningPrefab(village);
+			int kind = VillageDeparted.NextReturningPrefab(village, dvergr);
 			CityProfessions.Profession profession = CityProfessions.Profession.None;
 			if (kind == 0 && village.IsCity())
 			{
@@ -1989,7 +1992,7 @@ namespace VikingVillages
 			else if (kind == 0)
 			{
 				int npcs = vikings.FindAll((ZDO other) => VikingCore.IsNPCPrefab(other.GetPrefab())).Count;
-				kind = (NPCVikings.NextIsNPC(vikings.Count, npcs) ? VikingCore.NPCPrefabHash : VikingCore.PCPrefabHash);
+				kind = VikingSpawnCommand.PrefabFor(NPCVikings.NextIsNPC(vikings.Count, npcs), dvergr ?? VillageBeds.NextIsDvergr(village, vikings));
 			}
 			GameObject prefab = ZNetScene.instance.GetPrefab(kind);
 			if (prefab == null)
@@ -2005,7 +2008,7 @@ namespace VikingVillages
 			ZDO zdo = instance.GetComponent<ZNetView>().GetZDO();
 			// The mark only gives a viking a ranged weapon as its gear is first rolled, and one coming back already has
 			// its gear, so it's left to the next new viking when no one in the village has a ranged weapon
-			bool returned = VillageDeparted.TakeReturning(village, zdo);
+			bool returned = VillageDeparted.TakeReturning(village, zdo, dvergr);
 			if (!returned && kind == VikingCore.PCPrefabHash && !vikings.Exists((ZDO other) => VikingCore.HasRanged(other)))
 			{
 				zdo.Set(VikingCore.NeedsRangedKey, true);

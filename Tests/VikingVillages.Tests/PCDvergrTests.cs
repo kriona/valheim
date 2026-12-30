@@ -288,10 +288,27 @@ namespace VikingVillages.Tests
 			Assert.Equal(height, TryOutSeat.Seats[prop].y, 3);
 		}
 
+		/// <summary>
+		/// Checks that a player looking at or using a Dvergr's bed gets its own answers rather than those of the game's
+		/// beds, which would let them claim it
+		/// </summary>
 		[Fact]
-		public void LiesOnTopOfTheDvergrsBed()
+		public void NoPlayerClaimsADvergrsBed()
 		{
-			Assert.Equal(0.44f, TryOutSeat.Beds["dvergrprops_bed"].y, 3);
+			Assert.Equal(typeof(DvergrBed), Answers(typeof(Interactable), nameof(Interactable.Interact)));
+			Assert.Equal(typeof(DvergrBed), Answers(typeof(Hoverable), nameof(Hoverable.GetHoverText)));
+		}
+
+		/// <summary>
+		/// Finds the class whose method a Dvergr's bed answers the game with
+		/// </summary>
+		/// <param name="asked">The interface the game asks through</param>
+		/// <param name="method">The method's name</param>
+		/// <returns>The class</returns>
+		private static System.Type Answers(System.Type asked, string method)
+		{
+			System.Reflection.InterfaceMapping map = typeof(DvergrBed).GetInterfaceMap(asked);
+			return(map.TargetMethods[System.Array.FindIndex(map.InterfaceMethods, (System.Reflection.MethodInfo each) => each.Name == method)].DeclaringType);
 		}
 
 		/// <summary>

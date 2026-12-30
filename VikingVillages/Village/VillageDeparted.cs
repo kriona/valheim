@@ -180,18 +180,30 @@ namespace VikingVillages
 		/// Finds the prefab the next viking coming back to a village comes back as (see TakeReturning)
 		/// </summary>
 		/// <param name="village">The village</param>
+		/// <param name="dvergr">Whether it's to be a Dvergr or a Viking, or null for either</param>
 		/// <returns>The prefab's hash, or 0 when none is coming back</returns>
-		public static int NextReturningPrefab(Village village)
+		public static int NextReturningPrefab(Village village, bool? dvergr)
 		{
 			foreach (byte[] snapshot in Read(village.Zdo, ReturningKey))
 			{
 				VikingValues values = Decode(snapshot);
-				if (values != null)
+				if (values != null && IsKind(PrefabIn(values), dvergr))
 				{
 					return(PrefabIn(values));
 				}
 			}
 			return(0);
+		}
+
+		/// <summary>
+		/// Checks whether a viking is of the kind looked for
+		/// </summary>
+		/// <param name="prefab">Its prefab's hash</param>
+		/// <param name="dvergr">Whether it's to be a Dvergr or a Viking, or null for either</param>
+		/// <returns>True when it is</returns>
+		internal static bool IsKind(int prefab, bool? dvergr)
+		{
+			return(!dvergr.HasValue || VikingCore.IsVillageDvergrPrefab(prefab) == dvergr.Value);
 		}
 
 		/// <summary>
@@ -277,18 +289,26 @@ namespace VikingVillages
 		/// </summary>
 		/// <param name="village">The village, whose anchor this client owns</param>
 		/// <param name="viking">The new viking's ZDO, owned by this client, before its Start loads what it notes</param>
+		/// <param name="dvergr">Whether it's to be a Dvergr or a Viking, or null for either, as given to
+		/// NextReturningPrefab for its prefab</param>
 		/// <returns>True when it's one coming back</returns>
-		public static bool TakeReturning(Village village, ZDO viking)
+		public static bool TakeReturning(Village village, ZDO viking, bool? dvergr)
 		{
 			List<byte[]> returning = Read(village.Zdo, ReturningKey);
 			if (returning.Count == 0)
 			{
 				return(false);
 			}
-			while (returning.Count > 0)
+			int next = 0;
+			while (next < returning.Count)
 			{
-				VikingValues values = Decode(returning[0]);
-				returning.RemoveAt(0);
+				VikingValues values = Decode(returning[next]);
+				if (values != null && !IsKind(PrefabIn(values), dvergr))
+				{
+					next++;
+					continue;
+				}
+				returning.RemoveAt(next);
 				if (values == null)
 				{
 					Plugin.Log.LogWarning("Couldn't read a viking that left the village at " + Coords.Of(village.Farm) + ", so it won't come back");

@@ -412,10 +412,55 @@ namespace VikingVillages.Tests
 		[InlineData("Morkhalla_Bedroll1", false, true, true)]
 		[InlineData("vfx_Place_bed", false, false, false)]
 		[InlineData("bed", true, true, false)]
+		[InlineData("dvergrprops_bed", true, true, false)]
 		[InlineData("piece_chest_wood", false, true, false)]
 		public void PropBedsCanBeBrokenAndAreNoBeds(string name, bool isBed, bool breaks, bool expected)
 		{
 			Assert.Equal(expected, VillageBeds.IsPropBed(name, isBed, breaks));
+		}
+
+		/// <summary>
+		/// Checks that a new bed goes to one of its kind over the village's head count, and that one of the other kind, or
+		/// one with a bed that brought it, never keeps the bed from bringing another
+		/// </summary>
+		/// <param name="dvergr">Whether it's a Dvergr's bed</param>
+		/// <param name="vikings">How many vikings the village has, Dvergr included</param>
+		/// <param name="dvergrs">How many of them are Dvergr</param>
+		/// <param name="heads">The village's head count</param>
+		/// <param name="dvergrBeds">How many Dvergr's beds brought it one</param>
+		/// <param name="expected">Whether there's one to give the bed to</param>
+		[Theory]
+		[InlineData(false, 5, 0, 5, 0, false)]
+		[InlineData(false, 6, 0, 5, 0, true)]
+		[InlineData(false, 6, 1, 5, 0, false)]
+		[InlineData(false, 7, 1, 6, 1, true)]
+		[InlineData(true, 6, 0, 5, 0, false)]
+		[InlineData(true, 6, 1, 5, 0, true)]
+		[InlineData(true, 7, 1, 6, 1, false)]
+		[InlineData(true, 6, 1, 6, 0, false)]
+		public void NewBedsGoToSparesOfTheirKind(bool dvergr, int vikings, int dvergrs, int heads, int dvergrBeds, bool expected)
+		{
+			Assert.Equal(expected, VillageBeds.HasSpare(dvergr, vikings, dvergrs, heads, dvergrBeds));
+		}
+
+		/// <summary>
+		/// Checks that a bed only has those coming back of its own kind take it, and a dead viking's place either kind
+		/// </summary>
+		[Fact]
+		public void ThoseComingBackTakeTheirKindsBeds()
+		{
+			foreach (int dvergr in new[] { Kriona.Vikings.VikingCore.PCDvergrPrefabHash, Kriona.Vikings.VikingCore.NPCDvergrPrefabHash })
+			{
+				Assert.True(VillageDeparted.IsKind(dvergr, true));
+				Assert.False(VillageDeparted.IsKind(dvergr, false));
+				Assert.True(VillageDeparted.IsKind(dvergr, null));
+			}
+			foreach (int viking in new[] { Kriona.Vikings.VikingCore.PCPrefabHash, Kriona.Vikings.VikingCore.NPCPrefabHash })
+			{
+				Assert.False(VillageDeparted.IsKind(viking, true));
+				Assert.True(VillageDeparted.IsKind(viking, false));
+				Assert.True(VillageDeparted.IsKind(viking, null));
+			}
 		}
 
 		/// <summary>

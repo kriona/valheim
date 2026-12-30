@@ -70,16 +70,9 @@ namespace VikingVillages
 				Village village = Village.Find(__instance.transform.position);
 				vikings = CityHomes.Unclaimable(zdo, village, __instance.transform.position);
 				ZDO holder = VillageBeds.Holder(zdo, village);
-				if (holder != null)
+				if (holder != null || vikings)
 				{
-					Player player = Player.m_localPlayer;
-					bool stranger = (player != null && !VikingSpeech.Knows(holder, player.GetPlayerID()));
-					string name = (stranger ? "" : VikingNames.Get(holder));
-					lines[0] = ((name.Length > 0) ? name + "'s " : "Viking ") + Localization.instance.Localize("$piece_bed");
-				}
-				else if (vikings)
-				{
-					lines[0] = "Viking " + Localization.instance.Localize("$piece_bed");
+					lines[0] = NameOf(holder, "Viking");
 				}
 			}
 			if (vikings)
@@ -99,13 +92,28 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Names a bed after who sleeps in it, like "Ella's Bed"
+		/// </summary>
+		/// <param name="holder">The ZDO of who holds it, or null for none</param>
+		/// <param name="kind">Whose bed it is when none holds it, or the holder has no name or hasn't met the local player
+		/// yet, like "Viking"</param>
+		/// <returns>The name</returns>
+		internal static string NameOf(ZDO holder, string kind)
+		{
+			Player player = Player.m_localPlayer;
+			bool stranger = (holder == null || (player != null && !VikingSpeech.Knows(holder, player.GetPlayerID())));
+			string name = (stranger ? "" : VikingNames.Get(holder));
+			return(((name.Length > 0) ? name + "'s " : kind + " ") + Localization.instance.Localize("$piece_bed"));
+		}
+
+		/// <summary>
 		/// Checks whether a bed is sheltered enough to claim (see VillageBeds.Sheltered), from its last check when that's
 		/// recent
 		/// </summary>
 		/// <param name="bed">The bed</param>
 		/// <param name="id">Its ZDO</param>
 		/// <returns>True when it is</returns>
-		private static bool Sheltered(Bed bed, ZDOID id)
+		internal static bool Sheltered(Bed bed, ZDOID id)
 		{
 			float now = UnityEngine.Time.time;
 			if (shelter.TryGetValue(id, out KeyValuePair<float, bool> kept) && now - kept.Key < ShelterRecheck)

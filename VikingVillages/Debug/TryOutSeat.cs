@@ -4,9 +4,9 @@ using UnityEngine;
 namespace VikingVillages
 {
 	/// <summary>
-	/// The seat or bed vv_trydvergr has a PC Dvergr sit or sleep on - a chair or bed, or one of the game's Dvergr props,
-	/// which are only for show: their chair, stool and bed have no Chair or Bed on them, so each is given a point to sit
-	/// or lie at
+	/// The seat or bed vv_trydvergr has a PC Dvergr sit or sleep on - a chair or bed, the Dvergr's included
+	/// (see DvergrBed), or the game's Dvergr chair or stool, which are only for show: they have no Chair on them, so each
+	/// is given a point to sit at
 	/// </summary>
 	internal class TryOutSeat
 	{
@@ -22,31 +22,24 @@ namespace VikingVillages
 		private const string PointName = "vv_tryout_point";
 
 		/// <summary>
-		/// How far below the top of a seat the game's chairs have a player sit, and how far above the top of a bed they
-		/// lie, in meters
+		/// How far below the top of a seat the game's chairs have a player sit, in meters
 		/// </summary>
 		internal const float BelowSeat = 0.5f;
-		internal const float AboveBed = 0.04f;
 
 		/// <summary>
-		/// The height of the Dvergr props' seats and bed, from their colliders, in meters
+		/// The height of the Dvergr props' seats, from their colliders, in meters
 		/// </summary>
 		private const float ChairTop = 0.375f;
 		private const float StoolTop = 0.42f;
-		private const float BedTop = 0.4f;
 
 		/// <summary>
-		/// The Dvergr props to sit on and to sleep in, each with where on it, from its origin. The chair's is far enough
-		/// forward to clear its back
+		/// The Dvergr props to sit on, each with where on it, from its origin. The chair's is far enough forward to clear
+		/// its back
 		/// </summary>
 		internal static readonly Dictionary<string, Vector3> Seats = new Dictionary<string, Vector3>
 		{
 			{ "dvergrprops_chair", new Vector3(0f, ChairTop - BelowSeat, 0.05f) },
 			{ "dvergrprops_stool", new Vector3(0f, StoolTop - BelowSeat, -0.05f) }
-		};
-		internal static readonly Dictionary<string, Vector3> Beds = new Dictionary<string, Vector3>
-		{
-			{ "dvergrprops_bed", new Vector3(0f, BedTop + AboveBed, 0f) }
 		};
 
 		/// <summary>
@@ -66,22 +59,19 @@ namespace VikingVillages
 				{
 					Consider(bed.gameObject, bed.m_spawnPoint, at, ref nearest, ref best);
 				}
+				return(best);
 			}
-			else
+			foreach (Chair chair in Object.FindObjectsByType<Chair>(FindObjectsSortMode.None))
 			{
-				foreach (Chair chair in Object.FindObjectsByType<Chair>(FindObjectsSortMode.None))
+				if (!chair.m_inShip)
 				{
-					if (!chair.m_inShip)
-					{
-						Consider(chair.gameObject, chair.m_attachPoint, at, ref nearest, ref best);
-					}
+					Consider(chair.gameObject, chair.m_attachPoint, at, ref nearest, ref best);
 				}
 			}
-			Dictionary<string, Vector3> props = (sleep ? Beds : Seats);
 			foreach (ZNetView view in Object.FindObjectsByType<ZNetView>(FindObjectsSortMode.None))
 			{
-				// One another mod made a seat or bed is found above
-				if (!view.IsValid() || !props.TryGetValue(Utils.GetPrefabName(view.gameObject), out Vector3 spot) || view.GetComponentInChildren<Chair>() != null || view.GetComponentInChildren<Bed>() != null)
+				// One another mod made a seat is found above
+				if (!view.IsValid() || !Seats.TryGetValue(Utils.GetPrefabName(view.gameObject), out Vector3 spot) || view.GetComponentInChildren<Chair>() != null)
 				{
 					continue;
 				}
@@ -113,7 +103,7 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Finds the point to sit or lie at on a Dvergr prop, giving it one the first time
+		/// Finds the point to sit at on a Dvergr prop, giving it one the first time
 		/// </summary>
 		/// <param name="prop">The prop</param>
 		/// <param name="spot">Where the point is, from the prop's origin</param>
