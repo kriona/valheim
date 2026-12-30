@@ -5,8 +5,9 @@ namespace VikingVillages
 {
 	/// <summary>
 	/// A building on a harbor's grid of tiles - its deck covers whole tiles, turned by quarter turns, so the bridges
-	/// between buildings line up with every deck (see HarborBridges). A tile's low corner is at its spot times
-	/// HarborDeck.Tile
+	/// between buildings line up with every deck (see HarborBridges). A deck with bridges in the middle of sides an even
+	/// number of tiles long (see HarborDeck.Centered) stands half a tile along those sides, in the middle of one tile more
+	/// than it's long, so its bridges line up too. A tile's low corner is at its spot times HarborDeck.Tile
 	/// </summary>
 	internal class HarborPlot
 	{
@@ -32,7 +33,7 @@ namespace VikingVillages
 		internal readonly Quaternion Turn;
 
 		/// <summary>
-		/// The deck's low tile and how many tiles it covers each way, once turned
+		/// The deck's low tile and how many tiles it covers each way, some only half when it's Centered, once turned
 		/// </summary>
 		internal readonly Vector2Int Low;
 		internal readonly Vector2Int Size;
@@ -64,9 +65,14 @@ namespace VikingVillages
 			Vector3 extent = deck.High - deck.Low;
 			Vector3 inset = deck.Along * (HarborDeck.Tile / 2f) + side * BeamInset;
 			Vector2Int tiles = new Vector2Int(Mathf.RoundToInt((extent.x + inset.x * 2f) / HarborDeck.Tile), Mathf.RoundToInt((extent.z + inset.z * 2f) / HarborDeck.Tile));
-			Size = ((quarters % 2 == 0) ? tiles : new Vector2Int(tiles.y, tiles.x));
 			Pivot = deck.Low - inset + new Vector3(tiles.x, 0f, tiles.y) * (HarborDeck.Tile / 2f);
 			Pivot.y = deck.Top;
+			if (deck.Centered)
+			{
+				Vector3 shifted = HarborDeck.SideOf(deck.Joints[0].Outward);
+				tiles += new Vector2Int(Mathf.RoundToInt(shifted.x), Mathf.RoundToInt(shifted.z));
+			}
+			Size = ((quarters % 2 == 0) ? tiles : new Vector2Int(tiles.y, tiles.x));
 			Turn = HarborTryLayout.Turn(Vector3.forward, WayOf(quarters % 4));
 			Spot = new Vector3(low.x + Size.x / 2f, 0f, low.y + Size.y / 2f) * HarborDeck.Tile;
 			for (int x = 0; x < Size.x; x++)

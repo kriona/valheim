@@ -535,8 +535,8 @@ namespace VikingVillages
 				return(new IdleJob(this, Random.Range(IdleTimeMin, IdleTimeMax), true));
 			}
 			// It doesn't stand about inside a house by day, where it'd be in the way of the chests and the door - it
-			// strolls out instead
-			if (roll < stroll || village.InHouse(transform.position, 0f))
+			// strolls out instead, as it does from a refinery's room, out of its sparks
+			if (roll < stroll || village.InHouse(transform.position, 0f) || RefineryRooms.Inside(transform.position))
 			{
 				return(new StrollJob(this));
 			}
@@ -1453,6 +1453,13 @@ namespace VikingVillages
 			if (chest != null)
 			{
 				return(chest);
+			}
+			// A refinery's gate left open is shut ahead of the longer work, as its sparks fly out through it
+			Job refineryGate = (CityLets(CityChores.Chore.RefineryGate) ? FindRefineryGateWork() : null);
+			start = PerfLog.Next(PerfLog.FindGroup, "refinery gate", start);
+			if (refineryGate != null)
+			{
+				return(refineryGate);
 			}
 			// A village with no axe makes one ahead of the work that would burn its wood. Stranded with too little wood
 			// to make one, a village in the Meadows stocks its chests with the wood lying about until it has what a

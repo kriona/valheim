@@ -47,7 +47,8 @@ namespace VikingVillages
 		private const string LandingSign = "Landing";
 
 		/// <summary>
-		/// A place a bridge can join - the middle of a tile's side at the deck's edge, level with its top, and the way out
+		/// A place a bridge can join - the middle of a tile's side at the deck's edge, or of the deck's own (see Centered),
+		/// level with its top, and the way out
 		/// </summary>
 		internal struct Joint
 		{
@@ -64,6 +65,13 @@ namespace VikingVillages
 		/// The marked places, in the signs' order in the blueprint
 		/// </summary>
 		public readonly List<Joint> Joints = new List<Joint>();
+
+		/// <summary>
+		/// Whether the marked places are in the middle of sides an even number of tiles long, between two tiles. A harbor
+		/// moves such a deck half a tile along those sides to line them up with its grid (see HarborPlot), which only suits
+		/// every bridge when they're all in the middle of a side and leave the same way or opposite ways
+		/// </summary>
+		internal readonly bool Centered;
 
 		/// <summary>
 		/// Everywhere a bridge can join - the marked places, or the middle of each of the 4 sides when none is marked
@@ -99,6 +107,7 @@ namespace VikingVillages
 			High = high;
 			Along = along;
 			HashSet<VillageBlueprints.Part> markers = new HashSet<VillageBlueprints.Part>();
+			Centered = AllCentered(parts.FindAll((VillageBlueprints.Part part) => Reads(part, BridgeSign)));
 			foreach (VillageBlueprints.Part sign in parts)
 			{
 				bool bridge = Reads(sign, BridgeSign);
@@ -110,10 +119,55 @@ namespace VikingVillages
 				CityPlan.PoleUnder(parts, sign, markers);
 				if (bridge)
 				{
-					Joints.Add(JointAt(parts, sign.Position, Cardinal(sign.Rotation * Vector3.forward)));
+					Joints.Add(JointAt(parts, (Centered ? (Low + High) / 2f : sign.Position), Cardinal(sign.Rotation * Vector3.forward), Centered));
 				}
 			}
 			Parts = parts.FindAll((VillageBlueprints.Part part) => !markers.Contains(part));
+		}
+
+		/// <summary>
+		/// Checks whether bridge signs all stand nearer the middle of their side than the middle of a tile, on sides an even
+		/// number of tiles long that face the same way or opposite ways
+		/// </summary>
+		/// <param name="signs">The signs</param>
+		/// <returns>True when they do, false with no signs</returns>
+		private bool AllCentered(List<VillageBlueprints.Part> signs)
+		{
+			if (signs.Count == 0)
+			{
+				return(false);
+			}
+			Vector3 side = SideOf(Cardinal(signs[0].Rotation * Vector3.forward));
+			if (TilesAlong(side, out _) % 2 != 0)
+			{
+				return(false);
+			}
+			float middle = Vector3.Dot((Low + High) / 2f, side);
+			return(signs.TrueForAll((VillageBlueprints.Part sign) => Vector3.Dot(SideOf(Cardinal(sign.Rotation * Vector3.forward)), side) > 0.5f && Mathf.Abs(Vector3.Dot(sign.Position, side) - middle) < Tile / 4f));
+		}
+
+		/// <summary>
+		/// Gives the way a side of the deck runs
+		/// </summary>
+		/// <param name="outward">The way out from the deck there, along x or z</param>
+		/// <returns>The way along x or z, never negative</returns>
+		internal static Vector3 SideOf(Vector3 outward)
+		{
+			return(new Vector3(Mathf.Abs(outward.z), 0f, Mathf.Abs(outward.x)));
+		}
+
+		/// <summary>
+		/// Counts the deck's tiles along a side
+		/// </summary>
+		/// <param name="side">The way the side runs</param>
+		/// <param name="first">Set to how far along it the first tile's middle is</param>
+		/// <returns>How many, at least 1</returns>
+		private int TilesAlong(Vector3 side, out float first)
+		{
+			// Along the beams a tile's middle is its beams', and across them it's halfway between the two
+			float inset = ((Vector3.Dot(side, Along) > 0.5f) ? 0f : BeamsApart / 2f);
+			first = Vector3.Dot(Low, side) + inset;
+			return(Mathf.Max(0, Mathf.RoundToInt((Vector3.Dot(High, side) - inset - first) / Tile)) + 1);
 		}
 
 		/// <summary>
@@ -163,7 +217,7 @@ namespace VikingVillages
 		/// <returns>The place</returns>
 		internal Joint MiddleOf(Vector3 outward)
 		{
-			return(JointAt(Parts, (Low + High) / 2f, outward));
+			return(JointAt(Parts, (Low + High) / 2f, outward, false));
 		}
 
 		/// <summary>
@@ -172,15 +226,17 @@ namespace VikingVillages
 		/// <param name="parts">The blueprint's pieces</param>
 		/// <param name="near">The spot</param>
 		/// <param name="outward">The way out from the deck there, along x or z</param>
+		/// <param name="exact">Whether it joins right at the spot instead of lined up with a tile</param>
 		/// <returns>The place</returns>
-		private Joint JointAt(List<VillageBlueprints.Part> parts, Vector3 near, Vector3 outward)
+		private Joint JointAt(List<VillageBlueprints.Part> parts, Vector3 near, Vector3 outward, bool exact)
 		{
-			Vector3 side = new Vector3(Mathf.Abs(outward.z), 0f, Mathf.Abs(outward.x));
-			// Along the beams a tile's middle is its beams', and across them it's halfway between the two
-			float inset = ((Vector3.Dot(side, Along) > 0.5f) ? 0f : BeamsApart / 2f);
-			float first = Vector3.Dot(Low, side) + inset;
-			int last = Mathf.Max(0, Mathf.RoundToInt((Vector3.Dot(High, side) - inset - first) / Tile));
-			float middle = first + Tile * Mathf.Clamp(Mathf.RoundToInt((Vector3.Dot(near, side) - first) / Tile), 0, last);
+			Vector3 side = SideOf(outward);
+			int tiles = TilesAlong(side, out float first);
+			float middle = Vector3.Dot(near, side);
+			if (!exact)
+			{
+				middle = first + Tile * Mathf.Clamp(Mathf.RoundToInt((middle - first) / Tile), 0, tiles - 1);
+			}
 			float edge = Edge(parts.FindAll((VillageBlueprints.Part part) => Mathf.Abs(Vector3.Dot(part.Position, side) - middle) < Tile / 2f), outward, Top);
 			return(new Joint { Spot = side * middle + outward * edge + Vector3.up * Top, Outward = outward });
 		}

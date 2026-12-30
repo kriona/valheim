@@ -93,6 +93,7 @@ namespace VikingVillages
 			{ "QuestLeaveJob", "leave on quest" },
 			{ "QuestLootJob", "put away loot" },
 			{ "RebuildJob", "rebuild" },
+			{ "RefineryGateJob", "shut gate" },
 			{ "RepairJob", "repair" },
 			{ "RestJob", "sleep" },
 			{ "SitJob", "sit" },

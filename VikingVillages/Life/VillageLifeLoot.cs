@@ -410,8 +410,9 @@ namespace VikingVillages
 		/// while the viking may not leave it (see MayLeave), in a city only where loot may take it (see LootRange) and not past
 		/// the gates at night (see PastGatesTonight), never with a monster near it out of the village or outside a city's walls
 		/// (see DangerNear), nor for an NPC viking in the village (see AvoidsVillageLoot), nor out past where danger turned
-		/// it back while the danger is still there (see LeftForDanger), and never lying in a fire's flames
-		/// or FlameStep past them, lit or not, or down in a city's moat, where the vikings' paths don't go
+		/// it back while the danger is still there (see LeftForDanger), never by a refinery while it runs (see
+		/// RefineryRooms), and never lying in a fire's flames or FlameStep past them, lit or not, or down in a city's moat,
+		/// where the vikings' paths don't go
 		/// </summary>
 		/// <param name="stand">Given where the viking can stand to reach the loot - its own spot for loot in a pen</param>
 		/// <param name="fromBelow">Set to true when that's on the floor below the loot, which the viking has to walk to
@@ -441,7 +442,7 @@ namespace VikingVillages
 			{
 				ZNetView view = lying.View;
 				// A viking's tombstone is listed once, for the first of its things the viking wants
-				if (listed.Contains(view) || !village.Within(view.transform.position, reach) || !IsLoot(view) || FireSafety.ByFire(view.transform.position, FlameStep) || CityMoat.DownInMoat(view.transform.position))
+				if (listed.Contains(view) || !village.Within(view.transform.position, reach) || !IsLoot(view) || RefineryRooms.Running(view.transform.position) || FireSafety.ByFire(view.transform.position, FlameStep) || CityMoat.DownInMoat(view.transform.position))
 				{
 					continue;
 				}

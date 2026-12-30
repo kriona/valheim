@@ -33,6 +33,8 @@ namespace VikingVillages.Tests
 		[InlineData("MaintenanceWorker", "Repair", true)]
 		[InlineData("MaintenanceWorker", "Lights", true)]
 		[InlineData("MaintenanceWorker", "Trees", true)]
+		[InlineData("MaintenanceWorker", "RefineryGate", true)]
+		[InlineData("Smith", "RefineryGate", false)]
 		[InlineData("Woodcutter", "Trees", false)]
 		[InlineData("MaintenanceWorker", "Flour", true)]
 		[InlineData("MaintenanceWorker", "Mill", false)]

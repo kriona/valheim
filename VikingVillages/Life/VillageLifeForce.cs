@@ -38,6 +38,7 @@ namespace VikingVillages
 			new ForcedJob { Name = "cart", What = "look after the cart", Find = (VillageLife life) => life.FindCartWork() },
 			new ForcedJob { Name = "boat", What = "build back a boat lost on a quest", Find = (VillageLife life) => life.FindBoatWork() },
 			new ForcedJob { Name = "chests", What = "build more chests", Find = (VillageLife life) => life.FindChestWork() },
+			new ForcedJob { Name = "refinerygate", What = "shut a refinery's gate left open", Find = (VillageLife life) => life.FindRefineryGateWork() },
 			new ForcedJob { Name = "rebuild", What = "rebuild the village or stack the fire", Find = (VillageLife life) => life.FindWoodWork() },
 			new ForcedJob { Name = "lights", What = "fuel or add lights", Find = (VillageLife life) => life.FindLightWork(out string _) },
 			new ForcedJob { Name = "trees", What = "plant a city's trees again", Find = (VillageLife life) => life.FindTreeWork() },

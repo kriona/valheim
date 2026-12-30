@@ -15,8 +15,8 @@ namespace VikingVillages
 		/// Finds work that takes wood - with a hammer that works (see HasHammer), the lowest missing piece whose other
 		/// needs are at hand (see HasRebuildNeeds) and the village's training dummies when destroyed, then the
 		/// village's fire or one of its gathering fires to stack, then one of its other fires that burn wood that's burnt
-		/// down to half (see Village.OtherFires) to restock, but for a fire filled from the chests (see FilledFromChests) -
-		/// each part timed for the test log's PerfLog
+		/// down to half (see Village.OtherFires) to restock, but for a fire filled from the chests (see FilledFromChests) or
+		/// waiting for a refinery to stop (see RefineryRooms.LeavesFire) - each part timed for the test log's PerfLog
 		/// </summary>
 		/// <returns>The job, or null when nothing needs it</returns>
 		private Job FindWoodWork()
@@ -58,7 +58,7 @@ namespace VikingVillages
 			}
 			foreach (Fireplace fire in village.GatherFires())
 			{
-				if (fire == null || IsFull(fire))
+				if (fire == null || IsFull(fire) || RefineryRooms.LeavesFire(fire))
 				{
 					continue;
 				}
@@ -81,7 +81,7 @@ namespace VikingVillages
 			start = PerfLog.Start();
 			foreach (Fireplace fire in village.OtherFires())
 			{
-				if (fire == null || !VillageLighting.Low(fire) || FilledFromChests(fire))
+				if (fire == null || !VillageLighting.Low(fire) || RefineryRooms.LeavesFire(fire) || FilledFromChests(fire))
 				{
 					continue;
 				}

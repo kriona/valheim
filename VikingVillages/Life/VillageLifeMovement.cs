@@ -1211,12 +1211,13 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Checks whether the viking is in a hurry, so it jogs or runs at home rather than walks (see Hurry)
+		/// Checks whether the viking is in a hurry, so it jogs or runs at home rather than walks (see Hurry) - always in a
+		/// refinery's room, out of its sparks sooner (see RefineryRooms)
 		/// </summary>
 		/// <returns>True while it is</returns>
 		public bool Hurrying()
 		{
-			return(Time.time < hurryUntil);
+			return(Time.time < hurryUntil || RefineryRooms.Inside(transform.position));
 		}
 
 		/// <summary>

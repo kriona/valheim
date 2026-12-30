@@ -283,11 +283,17 @@ namespace VikingVillages
 			/// Fill (see QuickFill)
 			/// </summary>
 			/// <param name="dt">Seconds since the AI's last update</param>
-			/// <returns>True once the fire is full, there's no wood left to gather, or it has added enough</returns>
+			/// <returns>True once the fire is full, there's no wood left to gather, it has added enough, or a refinery
+			/// started by the fire before the viking got there (see RefineryRooms.LeavesFire)</returns>
 			public override bool Tick(float dt)
 			{
 				if (fire == null || IsFull(fire) || trips >= FuelTripsMax)
 				{
+					return(true);
+				}
+				if (trips == 0 && addAt < 0f && RefineryRooms.LeavesFire(fire) && !RefineryRooms.Inside(life.transform.position))
+				{
+					life.ai.StopMoving();
 					return(true);
 				}
 				if (Time.time >= nextRenew)

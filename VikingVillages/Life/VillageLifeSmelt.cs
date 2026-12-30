@@ -219,7 +219,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Lists the village's smelters a viking can use - of a kind, or of every kind - leaving out those that won't work
-		/// now, for want of a roof or with their smoke blocked
+		/// now, for want of a roof or with their smoke blocked, and a refinery that's running, which is left until it stops
+		/// so what it made can be collected before it's filled again
 		/// </summary>
 		/// <param name="prefab">The smelter's prefab name, or null for every kind</param>
 		/// <returns>The smelters</returns>
@@ -233,7 +234,7 @@ namespace VikingVillages
 				{
 					continue;
 				}
-				if (!smelter.m_nview.IsValid() || (smelter.m_requiresRoof && !smelter.m_haveRoof) || smelter.m_blockedSmoke || Warded(smelter.transform.position))
+				if (!smelter.m_nview.IsValid() || (smelter.m_requiresRoof && !smelter.m_haveRoof) || smelter.m_blockedSmoke || Warded(smelter.transform.position) || RefineryRooms.Running(smelter.transform.position))
 				{
 					continue;
 				}

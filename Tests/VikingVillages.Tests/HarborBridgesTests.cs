@@ -156,6 +156,98 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Makes a Base_2x2 with a Bridge sign in the middle of sides, each on a pole lower down
+		/// </summary>
+		/// <param name="outward">The ways out at the signs</param>
+		/// <returns>The deck</returns>
+		private static HarborDeck CenteredBase(params Vector3[] outward)
+		{
+			List<VillageBlueprints.Part> parts = HarborTryCommand.ReadParts("Base_2x2");
+			HarborDeck plain = HarborDeck.Find(parts);
+			Vector3 middle = (plain.Low + plain.High) / 2f;
+			middle.y = plain.Top;
+			foreach (Vector3 way in outward)
+			{
+				parts.Add(new VillageBlueprints.Part { Prefab = "sign", Position = middle + way * 5.7f + Vector3.up * 1.6f, Rotation = HarborTryLayout.Turn(Vector3.forward, way), Text = "Bridge" });
+				parts.Add(new VillageBlueprints.Part { Prefab = "wood_pole2", Position = middle + way * 5.5f + Vector3.up * 0.3f, Rotation = Quaternion.identity, Text = "" });
+			}
+			return(HarborDeck.Find(parts));
+		}
+
+		/// <summary>
+		/// Checks that signs in the middle of opposite sides of a Base_2x2 get bridges centered on it that meet its edge,
+		/// whichever way it's turned, are held up as far as Reach, and that the signs and poles are taken away
+		/// </summary>
+		/// <param name="alongX">Whether the signs face along x rather than z</param>
+		[Theory]
+		[InlineData(false)]
+		[InlineData(true)]
+		public void MiddleSignsCenterTheBridge(bool alongX)
+		{
+			Vector3 way = (alongX ? Vector3.right : Vector3.forward);
+			HarborDeck deck = CenteredBase(way, -way);
+			HarborDeck tile = HarborDeck.Find(HarborTryCommand.ReadParts("Bridge"));
+			Assert.True(deck.Centered);
+			Assert.DoesNotContain(deck.Parts, (VillageBlueprints.Part part) => part.Prefab == "sign" || part.Prefab == "wood_pole2");
+			for (int quarters = 0; quarters < 4; quarters++)
+			{
+				HarborPlot plot = new HarborPlot(deck, new Vector2Int(-2, 5), quarters, (string text) => null);
+				Assert.Equal(6, plot.Size.x * plot.Size.y);
+				Assert.Equal(6, plot.Covered.Count);
+				List<HarborBridges.Door> doors = plot.Doors(0);
+				Assert.Equal(2, doors.Count);
+				List<VillageBlueprints.Part> parts = Placed(plot);
+				for (int i = 0; i < doors.Count; i++)
+				{
+					Vector3 center = new Vector3(doors[i].Tile.x + 0.5f, 0f, doors[i].Tile.y + 0.5f) * HarborDeck.Tile;
+					Vector3 outward = HarborPlot.WayOf(doors[i].Way);
+					Assert.True(Vector3.Distance(center, plot.Spot + outward * 9f) < 0.05f);
+					Assert.True(Vector3.Distance(center, plot.At(deck.Joints[i].Spot) + outward * 3f) < 0.05f);
+					int turn = ((Mathf.Abs(Vector3.Dot(tile.Along, outward)) > 0.5f) ? 0 : 1);
+					for (int step = 0; step < HarborBridges.Reach; step++)
+					{
+						parts.AddRange(Placed(new HarborPlot(tile, doors[i].Tile + HarborBridges.Ways[doors[i].Way] * step, turn, (string text) => null)));
+					}
+				}
+				Assert.Empty(HarborSupport.Breaking(parts));
+			}
+		}
+
+		/// <summary>
+		/// Checks that a Base_2x2 with signs in the middle of sides next to each other keeps its bridges on its tiles
+		/// </summary>
+		[Fact]
+		public void MiddleSignsAroundACornerStayOnTheTiles()
+		{
+			HarborDeck deck = CenteredBase(Vector3.right, Vector3.forward);
+			Assert.False(deck.Centered);
+			HarborPlot plot = new HarborPlot(deck, Vector2Int.zero, 0, (string text) => null);
+			Assert.Equal(new Vector2Int(2, 2), plot.Size);
+			Assert.Equal(2, plot.Doors(0).Count);
+		}
+
+		/// <summary>
+		/// Checks that a Base_2x2 with a centered bridge is joined to a Base_3x3 off to its side, with every piece held up
+		/// </summary>
+		[Fact]
+		public void CenteredBridgesJoinOtherBuildings()
+		{
+			Dictionary<string, List<VillageBlueprints.Part>> parts = new[] { "Base_3x3", "Bridge", "Bridge_Crossroads" }.ToDictionary((string name) => name, HarborTryCommand.ReadParts);
+			for (int quarters = 0; quarters < 4; quarters++)
+			{
+				List<HarborPlot> plots = new List<HarborPlot>
+				{
+					new HarborPlot(HarborDeck.Find(parts["Base_3x3"]), Vector2Int.zero, 0, (string text) => null),
+					new HarborPlot(CenteredBase(Vector3.back), new Vector2Int(5, 7), quarters, (string text) => null)
+				};
+				HarborTryLayout layout = HarborTryLayout.Joined(plots, parts["Bridge"], parts["Bridge_Crossroads"], (string text) => false, out HarborBridges bridges);
+				Assert.Empty(bridges.Unreached);
+				Assert.Contains(bridges.Tiles, (HarborBridges.Tile tile) => tile.Buildings.Contains(1));
+				Assert.Empty(HarborSupport.Breaking(layout.Parts));
+			}
+		}
+
+		/// <summary>
 		/// Checks how far a bridge holds from the middle of a Base's side with the far end open, or joined to another Base,
 		/// which HarborBridges.Reach goes by
 		/// </summary>

@@ -271,6 +271,9 @@ namespace VikingVillages.Tests
 		[InlineData("Bridge_Crossroads", "Base_2x2")]
 		[InlineData("Base_Extension_3x3", "Base_3x3")]
 		[InlineData("Base_Extension_2x2", "Base_2x2")]
+		[InlineData("Refinery", "Base_3x3")]
+		[InlineData("Refinery", "Bridge")]
+		[InlineData("Bridge", "Refinery")]
 		public void SnapsTogetherByAnySide(string placed, string standing)
 		{
 			Vector3[] ways = { Vector3.right, Vector3.left, Vector3.forward, Vector3.back };

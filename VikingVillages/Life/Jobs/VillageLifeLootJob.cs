@@ -488,8 +488,9 @@ namespace VikingVillages
 					nextRoomCheck = Time.time + RoomCheckInterval;
 					ItemDrop.ItemData item = WantedItem();
 					// Loot that has come to rest in a fire's flames since it was picked is left there, where paths don't go, and
-					// so is loot outside the walls once night falls before the viking is out of them
-					if (item == null || !Wants(item, life.UsableChests()) || (!reached && !pulling && (FireSafety.ByFire(loot.transform.position, FlameStep) || (!killLoot && life.PastGatesTonight(loot.transform.position)))))
+					// so is loot outside the walls once night falls before the viking is out of them, and loot by a refinery
+					// that has started
+					if (item == null || !Wants(item, life.UsableChests()) || (!reached && !pulling && (FireSafety.ByFire(loot.transform.position, FlameStep) || (!killLoot && RefineryRooms.Running(loot.transform.position)) || (!killLoot && life.PastGatesTonight(loot.transform.position)))))
 					{
 						Release();
 						loot = null;

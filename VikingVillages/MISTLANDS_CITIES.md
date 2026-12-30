@@ -304,7 +304,8 @@ What each one has to have for the mod to place it:
 - **Cookhouse:** a mortar and pestle, since the feast's Yggdrasil porridge needs a level 5 cauldron, and 2 iron cooking stations. The Plains city's Cookhouse has the mortar and pestle. It also needs a chest marked `Chest: Raw Fish` for the [Fishers](#the-fisher), and one marked `Chest: Sap` for the [Foragers](#sap)
 - **Storage Hall:** a chest marked `Chest: Tools`, which starts with the 2 spare fishing rods and 2 stacks of bait, 12 days' worth (the bait is suggested)
 - **Smithy:** a black forge with its Mistlands upgrades beside the forge and workbench. The Mistlands' weapons, shields, armor and most of its arrows and bolts are made there
-- **A galdr table and an eitr refinery** (suggested): the table makes the mages' staffs and armor, and the refinery makes the eitr that carapace and mage gear take. The refinery stands outside, away from walls and walkways, since its sparks do damage
+- **A galdr table and an eitr refinery** (suggested): the table makes the mages' staffs and armor, and the refinery makes the eitr that carapace and mage gear take. The refinery stands on its own deck, in a black marble room with an iron gate that keeps its sparks in
+  - ✅What the Vikings do around it is in [The Eitr Refinery](LOGIC.md#the-eitr-refinery) in LOGIC.md
 - **Barracks or Tavern:** 3 spots for feasts
 
 ### Bridges
@@ -326,6 +327,7 @@ Worked out from the test blueprints with the game's support rules:
 - **Losing a tile can bring down the ones beside it,** when no other deck or crossroads is near enough to hold them. In about 1 in 100 cases that cuts a building off until it's rebuilt
 - **The 2 beams under the planks carry it.** The planks are too far apart to hold each other up, so those beams have to meet the deck's own at each end
 - **Line bridges up with the deck's tiles.** A deck has a place to join for each tile along its side, so `Base_3x3` has 3 a side and `Base_2x2` has 2
+- **Center a bridge on a `Base_2x2` with a Bridge sign in the middle of a side.** Every Bridge sign on it has to be in the middle of the same side or the one opposite, or its bridges line up with its tiles instead. The harbor moves the building half a tile over to fit
 - **Deck height:** the pillars end 13.6 meters below the deck's top. With the deck 4 meters above the water, they reach the seabed at 9.6 meters deep without raising it
 
 ### Deck Edges
