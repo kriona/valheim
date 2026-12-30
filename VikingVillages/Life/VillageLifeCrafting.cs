@@ -360,8 +360,8 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// What the viking has written to the log that it leaves for its village's goal, each as the goal, what it would
-		/// craft and the ingredient (see NoteLeftForGoal), so each is written once
+		/// What the viking has written to the log that it leaves for its village's goal or missing pieces, each as what it's
+		/// left for, what it would craft and the ingredient (see NoteLeftForGoal), so each is written once
 		/// </summary>
 		private readonly HashSet<string> leftForGoal = new HashSet<string>();
 
@@ -519,6 +519,31 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Checks whether a craft leaves what the village's missing pieces take besides their wood (see RebuildHold), in the
+		/// chests and in the village's hidden store, noting it when the viking leaves an ingredient for them
+		/// </summary>
+		/// <param name="plan">The craft</param>
+		/// <returns>True when it does</returns>
+		private bool LeavesRebuild(ArrowPlan plan)
+		{
+			foreach (KeyValuePair<string, int> other in plan.Others)
+			{
+				int held = RebuildHold(other.Key);
+				if (held <= 0)
+				{
+					continue;
+				}
+				int stock = CraftStock(other.Key, UsableChests());
+				if (stock - held < other.Value)
+				{
+					NoteLeftForGoal(other.Key, plan.Prefab, held, stock);
+					return(false);
+				}
+			}
+			return(plan.BossDrops.TrueForAll((KeyValuePair<string, int> drop) => BossStore.Count(village, drop.Key) - RebuildHold(drop.Key) >= drop.Value));
+		}
+
+		/// <summary>
 		/// Writes to the log, once for each craft and material, that the viking leaves a material in its city's chests for
 		/// tools and arrows rather than work on a viking's gear with it
 		/// </summary>
@@ -538,11 +563,11 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Writes to the log, once for each goal, craft and ingredient, that the viking leaves an ingredient for its
-		/// village's goal rather than craft or upgrade something else with it
+		/// village's goal or its missing pieces (see RebuildHold) rather than craft or upgrade something else with it
 		/// </summary>
 		/// <param name="name">The ingredient's prefab name</param>
 		/// <param name="crafting">The prefab name of what it would have crafted or upgraded</param>
-		/// <param name="held">How many the goal needs</param>
+		/// <param name="held">How many it leaves, for the missing pieces and the goal together</param>
 		/// <param name="stock">How many it carries for crafting and the chests hold</param>
 		private void NoteLeftForGoal(string name, string crafting, int held, int stock)
 		{
@@ -550,13 +575,17 @@ namespace VikingVillages
 			{
 				return;
 			}
+			int rebuild = Mathf.Min(RebuildHold(name), held);
 			string goal = GoalHoldKey(village.Zdo.GetString(GoalKey, ""), village.Zdo.GetInt(GoalQualityKey, 1));
-			if (!leftForGoal.Add(goal + "|" + crafting + "|" + name))
+			string pieces = ((rebuild > 0) ? "its missing pieces, which take " + rebuild : "");
+			string wanted = ((held > rebuild) ? "its goal of " + goal + ", which needs " + (held - rebuild) : "");
+			string what = pieces + ((pieces.Length > 0 && wanted.Length > 0) ? ", and " : "") + wanted;
+			if (!leftForGoal.Add(what + "|" + crafting + "|" + name))
 			{
 				return;
 			}
-			TestLog.Count("Left for the village's goal", name);
-			Plugin.Log.LogInfo("Goal: " + TestLog.Name(humanoid) + " leaves the village's " + stock + " " + name + " for its goal of " + goal + ", which needs " + held + ", rather than using it for " + crafting);
+			TestLog.Count((rebuild > 0) ? "Left for the village's missing pieces" : "Left for the village's goal", name);
+			Plugin.Log.LogInfo("Goal: " + TestLog.Name(humanoid) + " leaves the village's " + stock + " " + name + " for " + what + ", rather than using it for " + crafting);
 		}
 
 		/// <summary>

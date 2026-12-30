@@ -37,6 +37,12 @@ namespace VikingVillages
 		private const char PassedSeparator = ';';
 
 		/// <summary>
+		/// On a village's ZDO, what its missing pieces with everything they take at hand take besides their wood, set aside
+		/// for them until they're built back (see PlanRebuild), as WriteAside writes it
+		/// </summary>
+		public static readonly int GoalAsideKey = "kriona.VikingVillages.villageGoalAside".GetStableHashCode();
+
+		/// <summary>
 		/// Put in front of a weapon's prefab name for the goal of lining it with silver, with Zombie Apocalypse
 		/// </summary>
 		internal const string LiningGoalPrefix = "line:";
@@ -125,37 +131,124 @@ namespace VikingVillages
 		/// <summary>
 		/// Gets how much of an item the village's goal needs, which a viking's arrows and upgrades leave in the chests for
 		/// it (see GoalHoldFor) - none for an upgrade left to its owner when the goal was picked, whose materials the goal
-		/// is planned without (see PlanGoal)
+		/// is planned without (see PlanGoal) - and what's set aside for its missing pieces on top, whatever is crafted (see
+		/// GoalAsideKey)
 		/// </summary>
 		/// <param name="item">The item's prefab name</param>
 		/// <param name="crafting">The prefab name of what the viking would craft or upgrade with it</param>
 		/// <param name="quality">The quality it would craft or upgrade it to - 1 for a new item</param>
-		/// <returns>How many it leaves, or 0 when the village has no goal or it's the goal itself</returns>
+		/// <returns>How many it leaves</returns>
 		private int GoalHold(string item, string crafting, int quality)
 		{
 			if (village == null || village.Zdo == null)
 			{
 				return(0);
 			}
+			int aside = CountOf(AsideOf(village), item);
 			string goal = village.Zdo.GetString(GoalKey, "");
-			if (goal.Length == 0)
+			int goalQuality = village.Zdo.GetInt(GoalQualityKey, 1);
+			Dictionary<string, int> needs = GoalNeedsByItem(goal, goalQuality);
+			if (needs == null)
+			{
+				return(aside);
+			}
+			int held = GoalHoldFor(goal, goalQuality, needs, item, crafting, quality);
+			return(aside + ((held > 0 && ReadPassed(village.Zdo.GetString(GoalPassedKey, "")).Contains(new KeyValuePair<string, int>(crafting, quality))) ? 0 : held));
+		}
+
+		/// <summary>
+		/// Gets how much of an item the village's missing pieces keep in the chests - what's set aside for those with
+		/// everything at hand (see GoalAsideKey), and all the one the village is working toward takes - which a viking's
+		/// better gear leaves too (see LeavesRebuild)
+		/// </summary>
+		/// <param name="item">The item's prefab name</param>
+		/// <returns>How many</returns>
+		private int RebuildHold(string item)
+		{
+			if (village == null || village.Zdo == null)
 			{
 				return(0);
 			}
-			int goalQuality = village.Zdo.GetInt(GoalQualityKey, 1);
-			string key = GoalHoldKey(goal, goalQuality);
+			int aside = CountOf(AsideOf(village), item);
+			string goal = village.Zdo.GetString(GoalKey, "");
+			Dictionary<string, int> needs = (goal.StartsWith(BuildGoalPrefix) ? GoalNeedsByItem(goal, 1) : null);
+			return(aside + ((needs != null) ? CountOf(needs, item) : 0));
+		}
+
+		/// <summary>
+		/// Gets what a goal needs of each item, worked out once for each goal and quality (see goalHolds)
+		/// </summary>
+		/// <param name="goal">The goal's prefab name, or "" for none</param>
+		/// <param name="quality">Its quality</param>
+		/// <returns>How many of each item, by its prefab name, or null for no goal or one the game has no recipe for</returns>
+		private static Dictionary<string, int> GoalNeedsByItem(string goal, int quality)
+		{
+			if (goal.Length == 0)
+			{
+				return(null);
+			}
+			string key = GoalHoldKey(goal, quality);
 			if (!goalHolds.TryGetValue(key, out Dictionary<string, int> needs))
 			{
-				GoalCandidate candidate = GoalNeeds(goal, goalQuality);
+				GoalCandidate candidate = GoalNeeds(goal, quality);
 				if (candidate == null)
 				{
-					return(0);
+					return(null);
 				}
 				needs = NeedsByItem(candidate.Needs);
 				goalHolds[key] = needs;
 			}
-			int held = GoalHoldFor(goal, goalQuality, needs, item, crafting, quality);
-			return((held > 0 && ReadPassed(village.Zdo.GetString(GoalPassedKey, "")).Contains(new KeyValuePair<string, int>(crafting, quality))) ? 0 : held);
+			return(needs);
+		}
+
+		/// <summary>
+		/// Gets what a village has set aside for its missing pieces (see GoalAsideKey)
+		/// </summary>
+		/// <param name="village">The village</param>
+		/// <returns>How many of each item, by its prefab name</returns>
+		private static Dictionary<string, int> AsideOf(Village village)
+		{
+			return(ReadAside(village.Zdo.GetString(GoalAsideKey, "")));
+		}
+
+		/// <summary>
+		/// Writes what a village has set aside for its missing pieces as text for its ZDO (see GoalAsideKey)
+		/// </summary>
+		/// <param name="aside">How many of each item, by its prefab name</param>
+		/// <returns>The text, like "Flint:10;Stone:4", or "" for nothing</returns>
+		internal static string WriteAside(Dictionary<string, int> aside)
+		{
+			List<string> entries = new List<string>();
+			foreach (KeyValuePair<string, int> each in aside)
+			{
+				entries.Add(each.Key + ":" + each.Value);
+			}
+			return(string.Join(PassedSeparator.ToString(), entries));
+		}
+
+		/// <summary>
+		/// Reads what a village has set aside for its missing pieces from the text on its ZDO (see WriteAside), leaving out
+		/// what can't be read
+		/// </summary>
+		/// <param name="text">The text</param>
+		/// <returns>How many of each item, by its prefab name</returns>
+		internal static Dictionary<string, int> ReadAside(string text)
+		{
+			return(NeedsByItem(ReadPassed(text)));
+		}
+
+		/// <summary>
+		/// Takes what's set aside for a village's missing pieces out of what it has, so its other goals are planned with
+		/// what's left - no more of an item than it has, since the pieces may have been built since it was noted
+		/// </summary>
+		/// <param name="holdings">What the village has, taken from</param>
+		/// <param name="aside">How many of each item, by its prefab name</param>
+		internal static void TakeAside(VillageHoldings holdings, Dictionary<string, int> aside)
+		{
+			foreach (KeyValuePair<string, int> each in aside)
+			{
+				holdings.Put(each.Key, -Mathf.Min(each.Value, holdings.Count(each.Key)));
+			}
 		}
 
 		/// <summary>
@@ -259,7 +352,7 @@ namespace VikingVillages
 		/// Gets the next thing a village does toward its goal, worked out from what it has now - for building back its
 		/// missing pieces, planned the way the goal was picked (see RebuildStep), so a second piece of the same kind is
 		/// worked toward once the first's materials are at hand, and for any other goal, without what's set aside for the
-		/// upgrades and linings left to their owners (see SetAsidePassed)
+		/// missing pieces (see TakeAside) and the upgrades and linings left to their owners (see SetAsidePassed)
 		/// </summary>
 		/// <param name="village">The village</param>
 		/// <returns>The step, or null when it has no goal or the game hasn't loaded what's needed to plan it</returns>
@@ -281,6 +374,7 @@ namespace VikingVillages
 				return(null);
 			}
 			VillageHoldings holdings = HoldingsOf(village);
+			TakeAside(holdings, AsideOf(village));
 			SetAsidePassed(book, holdings, PassedOver(village), village.IsCity());
 			return(ResourcePlanner.Next(book, holdings, goal.Needs));
 		}
@@ -307,15 +401,17 @@ namespace VikingVillages
 		/// training dummy's ectoplasm, waits while a later one has a step the village takes at home (see RebuildPick),
 		/// so a windmill's iron nails are made rather than waiting on a quest that may be long in coming. What a piece
 		/// whose materials are at hand takes is set aside for it, so a second lost windmill is planned with what's left
-		/// (see PlanRebuild)
+		/// (see PlanRebuild). A piece every viking has given up on (see NoteRebuildMissed) is left out while they leave it
+		/// alone, with nothing got or set aside for it
 		/// </summary>
 		/// <param name="village">The village</param>
 		/// <param name="book">Every way to get each item</param>
 		/// <param name="holdings">What the village has to build with (see RebuildHoldings), taken from as pieces are
 		/// planned</param>
 		/// <param name="piece">Set to the piece's prefab name, or null</param>
+		/// <param name="aside">Given what's set aside for the pieces whose materials are at hand, or null</param>
 		/// <returns>The step, or null when no missing piece needs anything the village can get</returns>
-		private static PlanStep RebuildStep(Village village, ResourceBook book, VillageHoldings holdings, out string piece)
+		private static PlanStep RebuildStep(Village village, ResourceBook book, VillageHoldings holdings, out string piece, Dictionary<string, int> aside = null)
 		{
 			piece = null;
 			List<PieceRecord> missing = MissingSpecial(village);
@@ -324,6 +420,7 @@ namespace VikingVillages
 				more.Sort((PieceRecord a, PieceRecord b) => a.Position.y.CompareTo(b.Position.y));
 				missing.AddRange(more);
 			}
+			missing.RemoveAll((PieceRecord record) => giveUps.GivenUp(RecordKey(record), Time.time));
 			Dictionary<int, List<KeyValuePair<string, int>>> needsOf = new Dictionary<int, List<KeyValuePair<string, int>>>();
 			List<KeyValuePair<int, List<KeyValuePair<string, int>>>> pieces = new List<KeyValuePair<int, List<KeyValuePair<string, int>>>>();
 			foreach (PieceRecord record in missing)
@@ -335,7 +432,7 @@ namespace VikingVillages
 				}
 				pieces.Add(new KeyValuePair<int, List<KeyValuePair<string, int>>>(record.Kind, needs));
 			}
-			int index = PlanRebuild(book, holdings, pieces, out PlanStep step);
+			int index = PlanRebuild(book, holdings, pieces, out PlanStep step, aside);
 			if (index < 0)
 			{
 				return(null);
@@ -355,8 +452,9 @@ namespace VikingVillages
 		/// <param name="pieces">Each missing piece's kind (see PieceRecord.Kind) and what it takes besides its wood, in the
 		/// order they're built back</param>
 		/// <param name="step">Set to the next step toward the piece picked, or null</param>
+		/// <param name="aside">Added to with how many of each item is set aside, by its prefab name, or null</param>
 		/// <returns>The index of the piece picked, or -1 for none</returns>
-		internal static int PlanRebuild(ResourceBook book, VillageHoldings holdings, List<KeyValuePair<int, List<KeyValuePair<string, int>>>> pieces, out PlanStep step)
+		internal static int PlanRebuild(ResourceBook book, VillageHoldings holdings, List<KeyValuePair<int, List<KeyValuePair<string, int>>>> pieces, out PlanStep step, Dictionary<string, int> aside = null)
 		{
 			step = null;
 			HashSet<int> planned = new HashSet<int>();
@@ -375,6 +473,10 @@ namespace VikingVillages
 					foreach (KeyValuePair<string, int> need in needs)
 					{
 						holdings.Put(need.Key, -need.Value);
+						if (aside != null)
+						{
+							aside[need.Key] = CountOf(aside, need.Key) + need.Value;
+						}
 					}
 					continue;
 				}
@@ -444,7 +546,8 @@ namespace VikingVillages
 		/// viking would still take it up, it can still be got and it isn't left to its owner (see LeftToOwner), or else
 		/// picks another, noting it, its next step and the upgrades and linings left to their owners on the village's ZDO.
 		/// While a goal is kept, those left to their owners only ever become fewer, dropping out as they're done or their
-		/// materials are used, so nothing new is set aside from what the goal is waiting on
+		/// materials are used, so nothing new is set aside from what the goal is waiting on. What the missing pieces with
+		/// everything at hand take is noted too (see GoalAsideKey), and every other goal is planned without it
 		/// </summary>
 		/// <param name="village">The village, run by this client</param>
 		/// <param name="book">Every way to get each item</param>
@@ -455,7 +558,9 @@ namespace VikingVillages
 			string prefab = village.Zdo.GetString(GoalKey, "");
 			int quality = village.Zdo.GetInt(GoalQualityKey, 1);
 			List<GoalCandidate> passed = new List<GoalCandidate>();
-			PlanStep step = RebuildStep(village, book, RebuildHoldings(village), out string piece);
+			Dictionary<string, int> aside = new Dictionary<string, int>();
+			PlanStep step = RebuildStep(village, book, RebuildHoldings(village), out string piece, aside);
+			TakeAside(holdings, aside);
 			if (step != null)
 			{
 				prefab = BuildGoalPrefix + piece;
@@ -505,6 +610,12 @@ namespace VikingVillages
 			village.Zdo.Set(GoalQualityKey, quality);
 			village.Zdo.Set(GoalStepKey, said);
 			village.Zdo.Set(GoalPassedKey, WritePassed(passed));
+			string setAside = WriteAside(aside);
+			if ((TestLog.On || Player.m_debugMode) && setAside != village.Zdo.GetString(GoalAsideKey, ""))
+			{
+				Plugin.Log.LogInfo("Goal: the village at " + Coords.Of(village.Farm) + " sets aside " + ((setAside.Length > 0) ? setAside : "nothing") + " for its missing pieces");
+			}
+			village.Zdo.Set(GoalAsideKey, setAside);
 		}
 
 		/// <summary>

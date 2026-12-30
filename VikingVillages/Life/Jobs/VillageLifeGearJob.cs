@@ -405,8 +405,9 @@ namespace VikingVillages
 		/// Finds a weapon, armor, a shield or a trinket for the viking to craft - any the game has a recipe for that it
 		/// would take up over its own (see VikingCore.WouldTakeUp), a trinket only while it wears none, when the village
 		/// has a station of the recipe's level and its chests hold everything it takes, wood included, so it never goes
-		/// out gathering for it - the best of each kind it can make, in the order of CraftedGearKinds, one viking of the
-		/// village arming itself at a time. It takes the piece up once it's crafted
+		/// out gathering for it, beyond what the village's missing pieces take (see LeavesRebuild) - the best of each kind it
+		/// can make, in the order of CraftedGearKinds, one viking of the village arming itself at a time. It takes the piece
+		/// up once it's crafted
 		/// </summary>
 		/// <remarks>
 		/// A village seldom has what better gear takes unless players put it in its chests
@@ -440,7 +441,7 @@ namespace VikingVillages
 					continue;
 				}
 				ArrowPlan plan = PlanCraft(item.m_dropPrefab.name, out string _);
-				if (plan != null && plan.Wood <= wood)
+				if (plan != null && plan.Wood <= wood && LeavesRebuild(plan))
 				{
 					picks[kind] = new KeyValuePair<float, ArrowPlan>(value, plan);
 				}

@@ -651,6 +651,25 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that what the lost windmills at hand take is given as set aside, added up over both, for one alone when
+		/// the nails only do for one, and nothing when they do for neither
+		/// </summary>
+		/// <param name="nails">How many iron nails the village has</param>
+		/// <param name="nailsAside">The nails set aside</param>
+		/// <param name="stoneAside">The stone set aside</param>
+		[Theory]
+		[InlineData(60, 60, 40)]
+		[InlineData(30, 30, 20)]
+		[InlineData(0, 0, 0)]
+		public void LostWindmillsAtHandAreSetAsideFor(int nails, int nailsAside, int stoneAside)
+		{
+			Dictionary<string, int> aside = new Dictionary<string, int>();
+			VillageLife.PlanRebuild(MakeNailBook(), WindmillHoldings(nails), TwoWindmills(), out PlanStep _, aside);
+			Assert.Equal(nailsAside, aside.TryGetValue("IronNails", out int nailsKept) ? nailsKept : 0);
+			Assert.Equal(stoneAside, aside.TryGetValue("Stone", out int stoneKept) ? stoneKept : 0);
+		}
+
+		/// <summary>
 		/// Checks that with no nails at all the first lost windmill is the one worked toward, and the second of the same
 		/// kind isn't planned again
 		/// </summary>

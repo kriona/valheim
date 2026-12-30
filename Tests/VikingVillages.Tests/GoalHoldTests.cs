@@ -72,5 +72,35 @@ namespace VikingVillages.Tests
 			Assert.Equal(0, VillageLife.GoalHoldFor("AxeFlint", 1, FlintAxeNeeds(), "Feathers", "ArrowFlint", 1));
 			Assert.Equal(0, VillageLife.GoalHoldFor("AxeFlint", 1, new Dictionary<string, int>(), "Flint", "ArrowFlint", 1));
 		}
+
+		/// <summary>
+		/// Checks that what's set aside for missing pieces reads back from the text on a village's ZDO, and that text that
+		/// can't be read gives nothing
+		/// </summary>
+		[Fact]
+		public void SetAsideReadsBack()
+		{
+			Dictionary<string, int> aside = new Dictionary<string, int> { { "Flint", 10 }, { "Stone", 4 } };
+			Assert.Equal("Flint:10;Stone:4", VillageLife.WriteAside(aside));
+			Assert.Equal(aside, VillageLife.ReadAside("Flint:10;Stone:4"));
+			Assert.Equal("", VillageLife.WriteAside(new Dictionary<string, int>()));
+			Assert.Empty(VillageLife.ReadAside(""));
+			Assert.Empty(VillageLife.ReadAside("Flint"));
+		}
+
+		/// <summary>
+		/// Checks that what's set aside is taken out of what a village has, and never more of an item than it has
+		/// </summary>
+		[Fact]
+		public void SetAsideIsTakenOutOfWhatTheVillageHas()
+		{
+			VillageHoldings holdings = new VillageHoldings();
+			holdings.Put("Flint", 12);
+			holdings.Put("Stone", 3);
+			VillageLife.TakeAside(holdings, new Dictionary<string, int> { { "Flint", 10 }, { "Stone", 4 }, { "Iron", 2 } });
+			Assert.Equal(2, holdings.Count("Flint"));
+			Assert.Equal(0, holdings.Count("Stone"));
+			Assert.Equal(0, holdings.Count("Iron"));
+		}
 	}
 }
