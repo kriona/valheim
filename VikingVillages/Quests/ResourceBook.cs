@@ -329,6 +329,22 @@ namespace VikingVillages
 		public static readonly QuestKind[] HalfHomeQuests = { QuestKind.HuntGoblins, QuestKind.HuntGolems, QuestKind.HuntSeekers, QuestKind.RaidPutridHoles, QuestKind.HuntJotnar, QuestKind.RaidInfestedMines, QuestKind.RaidMorkhalla, QuestKind.HuntViles, QuestKind.HuntGjall, QuestKind.HuntElaking, QuestKind.HuntBarka, QuestKind.RaidDeepNorthRuins, QuestKind.GatherTar, QuestKind.KillBonemass, QuestKind.KillModer, QuestKind.KillYagluth, QuestKind.KillQueen, QuestKind.KillFader };
 
 		/// <summary>
+		/// The quests whose creatures fly out of a melee weapon's reach, so only vikings with a ranged attack go on them
+		/// (see QuestFightGame.FightsFromAfar)
+		/// </summary>
+		public static readonly QuestKind[] RangedQuests = { QuestKind.HuntGjall };
+
+		/// <summary>
+		/// Checks whether only vikings with a ranged attack go on a quest (see RangedQuests)
+		/// </summary>
+		/// <param name="kind">The quest</param>
+		/// <returns>True when only they do</returns>
+		public static bool TakesRanged(QuestKind kind)
+		{
+			return(System.Array.IndexOf(RangedQuests, kind) >= 0);
+		}
+
+		/// <summary>
 		/// Gets what a quest to Haldor buys - an item's prefab name or the key of the pockets (see WiderPockets)
 		/// </summary>
 		/// <param name="kind">The quest</param>

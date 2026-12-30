@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Xunit;
 
 namespace VikingVillages.Tests
@@ -109,6 +110,51 @@ namespace VikingVillages.Tests
 			{
 				Assert.Contains(QuestLoot.Sources(kind), (QuestLoot.LootSource source) => source.Kill);
 			}
+		}
+
+		/// <summary>
+		/// Checks that only vikings with a ranged attack hunt a gjall, which flies out of reach, and that anyone fit to
+		/// fight goes on the hunts and raids for what walks
+		/// </summary>
+		[Fact]
+		public void OnlyGjallHuntsTakeRangedAttacks()
+		{
+			Assert.True(ResourceBook.TakesRanged(QuestKind.HuntGjall));
+			foreach (QuestKind kind in new[] { QuestKind.Hunt, QuestKind.HuntSeekers, QuestKind.HuntTrolls, QuestKind.RaidInfestedMines, QuestKind.KillQueen })
+			{
+				Assert.False(ResourceBook.TakesRanged(kind));
+			}
+		}
+
+		/// <summary>
+		/// Checks that the quests that take a ranged attack are those that fight a creature that flies out of reach
+		/// </summary>
+		[Fact]
+		public void RangedQuestsFightWhatFliesOutOfReach()
+		{
+			foreach (QuestKind kind in System.Enum.GetValues<QuestKind>())
+			{
+				Assert.Equal(QuestFightGame.Fought(kind, 3).Exists((KeyValuePair<string, int> fought) => QuestFightGame.FliesOutOfReach(fought.Key)), ResourceBook.TakesRanged(kind));
+			}
+		}
+
+		/// <summary>
+		/// Checks that a gjall hunt fights one gjall and the 3 ticks from its eggs, which melee weapons reach, and that
+		/// the ticks raise the vikings' skills as one more kill
+		/// </summary>
+		/// <param name="vikings">How many go</param>
+		[Theory]
+		[InlineData(3)]
+		[InlineData(4)]
+		public void GjallHuntFightsItsTicks(int vikings)
+		{
+			Assert.Equal(new List<KeyValuePair<string, int>>
+			{
+				new KeyValuePair<string, int>("Gjall", 1),
+				new KeyValuePair<string, int>("Tick", 3)
+			}, QuestFightGame.Fought(QuestKind.HuntGjall, vikings));
+			Assert.False(QuestFightGame.FliesOutOfReach("Tick"));
+			Assert.Equal(1, QuestLoot.KillsWorth("Tick", 3));
 		}
 
 		/// <summary>

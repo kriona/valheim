@@ -3649,13 +3649,14 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Picks the vikings for a quest - those fit to go, leaving home any whose gear is so far behind the quest's biome
-		/// that it would be expected to lose all its health there (see QuestSim.ExpectedToDie), or on a quest that
-		/// kills creatures, in the fight, after the healing meads it would take along (see QuestFightGame.ExpectedToDie), for something bought from Haldor the ones
-		/// that lack it first (see Lacks), then the ones with a tool good enough for it, then the toughest by their
-		/// health, armor and weapon (see QuestToughness), or on a foraging or trading trip the healthiest - and the tool
-		/// each takes, as many as the village can spare (see QuestRules.GroupSize), as few as one
-		/// on a city's forage to the Meadows (see CityQuests.ForageParty), on a city's hunt leaving Hunters for its other
+		/// Picks the vikings for a quest - those fit to go, leaving home any with no ranged attack on a hunt for what flies
+		/// out of reach (see ResourceBook.RangedQuests), and any whose gear is so far behind the quest's biome that it
+		/// would be expected to lose all its health there (see QuestSim.ExpectedToDie), or on a quest that kills
+		/// creatures, in the fight, after the healing meads it would take along (see QuestFightGame.ExpectedToDie), for
+		/// something bought from Haldor the ones that lack it first (see Lacks), then the ones with a tool good enough for
+		/// it, then the toughest by their health, armor and weapon (see QuestToughness), or on a foraging or trading trip
+		/// the healthiest - and the tool each takes, as many as the village can spare (see QuestRules.GroupSize), as few as
+		/// one on a city's forage to the Meadows (see CityQuests.ForageParty), on a city's hunt leaving Hunters for its other
 		/// hunt (see CityQuests.HuntParty), and on a trip for pockets, every viking it buys them for (see
 		/// QuestRules.PocketsGroup), in a city by its order (see CityGearOrder), with one of the Watch or Farm Guards at
 		/// most (see CityGuardRelief.InLine). A city's Merchant takes their spouse
@@ -3807,6 +3808,12 @@ namespace VikingVillages
 				if (beyond && gearBiome < ruleBiome && !(VikingCore.IsNPCViking(humanoid) && NPCQuests.TradesWith(kind)))
 				{
 					tally?.Out(humanoid.m_nview.GetZDO(), "not geared for a quest harder than the village's biome");
+					continue;
+				}
+				// A creature that flies out of reach takes a ranged attack (see ResourceBook.RangedQuests)
+				if (ResourceBook.TakesRanged(kind) && !QuestFightGame.FightsFromAfar(humanoid))
+				{
+					tally?.Out(humanoid.m_nview.GetZDO(), "without a ranged attack to reach what it hunts");
 					continue;
 				}
 				// One whose gear is so far behind the quest that it would be expected to lose all its health stays home

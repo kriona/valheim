@@ -574,7 +574,29 @@ namespace Kriona.Vikings
 		/// <returns>The damage</returns>
 		public float SwingDamage(HitData.DamageModifiers resistances)
 		{
-			return(Strike(resistances, (VikingItems.IsAttackStaff(BestRanged(resistances)) ? StaffPace : RangedPace)));
+			return(Strike(resistances, PaceOf(BestRanged(resistances))));
+		}
+
+		/// <summary>
+		/// Measures how much the viking deals a creature out of a melee weapon's reach in the time a melee swing takes, with
+		/// its best bow, crossbow or mage's staff alone (see SwingDamage)
+		/// </summary>
+		/// <param name="resistances">The creature's resistances</param>
+		/// <returns>The damage, or 0 with none it can shoot or cast with</returns>
+		public float ShotDamage(HitData.DamageModifiers resistances)
+		{
+			ItemDrop.ItemData ranged = BestRanged(resistances);
+			return((ranged != null) ? Hurt(ranged, resistances) * PaceOf(ranged) : 0f);
+		}
+
+		/// <summary>
+		/// Gets the share of its damage a ranged weapon is counted for against a melee weapon, by how slowly it shoots
+		/// </summary>
+		/// <param name="ranged">The bow, crossbow or mage's staff, or null</param>
+		/// <returns>The share</returns>
+		private static float PaceOf(ItemDrop.ItemData ranged)
+		{
+			return(VikingItems.IsAttackStaff(ranged) ? StaffPace : RangedPace);
 		}
 
 		/// <summary>

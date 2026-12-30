@@ -1248,7 +1248,7 @@ namespace VikingVillages
 			}
 			if (plan.Kills > 0 && core != null)
 			{
-				outcome.Skills.Add(new KeyValuePair<int, float>((int)WeaponSkill(humanoid, record.Kind == QuestKind.Hunt), plan.Kills * QuestLoot.HitsPerKill));
+				outcome.Skills.Add(new KeyValuePair<int, float>((int)WeaponSkill(humanoid, record.Kind == QuestKind.Hunt || ResourceBook.TakesRanged(record.Kind)), plan.Kills * QuestLoot.HitsPerKill));
 			}
 			if (record.Kind == QuestKind.Forage && QuestLoot.FindSkill(record.Kind, record.Item) == Skills.SkillType.Farming)
 			{

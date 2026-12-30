@@ -326,7 +326,8 @@ namespace VikingVillages
 				case QuestKind.HuntWrithans:
 					return(new List<LootSource> { new LootSource("Writhan", 2f, 2, true) });
 				case QuestKind.HuntGjall:
-					return(new List<LootSource> { new LootSource("Gjall", 0.34f, 1, true) });
+					// The 3 ticks are those hatching from the eggs the gjall drops at once, which it does every 50 seconds
+					return(new List<LootSource> { new LootSource("Gjall", 0.34f, 1, true), new LootSource("Tick", 0f, 3, true) });
 				case QuestKind.HuntElaking:
 					return(new List<LootSource> { new LootSource("Elaking", 1f, 1, true), new LootSource("ElakingLantern", 0.5f, 1, true) });
 				case QuestKind.HuntBarka:

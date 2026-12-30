@@ -49,7 +49,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// The weak creatures that come at the vikings in swarms, by prefab name - an infested mine's ticks and the broods
-		/// that hatch from its eggs, each brought down with a hit or two (see QuestFight.SwarmSeconds)
+		/// that hatch from its eggs, and the ticks from a gjall's, each brought down with a hit or two (see
+		/// QuestFight.SwarmSeconds)
 		/// </summary>
 		private static readonly HashSet<string> Swarming = new HashSet<string> { "Tick", "SeekerBrood" };
 
@@ -64,6 +65,21 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// The creatures that fly out of a melee weapon's reach, by prefab name, which only a ranged attack hurts
+		/// </summary>
+		private static readonly HashSet<string> HighFliers = new HashSet<string> { "Gjall" };
+
+		/// <summary>
+		/// Checks whether a creature flies out of a melee weapon's reach
+		/// </summary>
+		/// <param name="prefab">The creature's prefab name</param>
+		/// <returns>True when it does</returns>
+		internal static bool FliesOutOfReach(string prefab)
+		{
+			return(HighFliers.Contains(prefab));
+		}
+
+		/// <summary>
 		/// The monster a viking is most likely to run into in each biome, by prefab name in VikingGear's order, which
 		/// stands in for a fight on a quest that kills nothing (see ToughnessOf)
 		/// </summary>
@@ -71,11 +87,13 @@ namespace VikingVillages
 
 		/// <summary>
 		/// What a creature's prefab gives it - its health, the least time between its attacks and its attacks (see
-		/// Enemy), its resistances, and each attack's damage and how much the attack multiplies it by
+		/// Enemy), whether it flies out of a melee weapon's reach, its resistances, and each attack's damage and how much
+		/// the attack multiplies it by
 		/// </summary>
 		private class Foe
 		{
 			public Enemy Enemy = new Enemy();
+			public bool OutOfReach;
 			public HitData.DamageModifiers Resistances;
 			public List<HitData.DamageTypes> Damages = new List<HitData.DamageTypes>();
 			public List<float> Multipliers = new List<float>();
@@ -366,7 +384,7 @@ namespace VikingVillages
 		/// Weighs a viking up against each kind of enemy - what a swing of its deals it, and for an Elsa a hit of each of
 		/// her spells, through its resistances, the world's player damage rate and its world level's armor (see
 		/// WorldScaled), and what each of its attacks deals the viking, through the viking's resistances and the world's
-		/// enemy damage rate
+		/// enemy damage rate. Against a creature that flies out of reach, a swing is a shot or cast of its ranged weapon
 		/// </summary>
 		/// <param name="humanoid">The viking</param>
 		/// <param name="foes">The kinds of enemy</param>
@@ -386,14 +404,51 @@ namespace VikingVillages
 			float spellScale = SpellScale(humanoid, core);
 			foreach (Foe foe in foes)
 			{
-				fighter.Swings.Add(WorldScaled((core != null) ? core.SwingDamage(foe.Resistances) : 0f));
+				float swing = ((core == null) ? 0f : (foe.OutOfReach ? core.ShotDamage(foe.Resistances) : core.SwingDamage(foe.Resistances)));
+				fighter.Swings.Add(WorldScaled(swing));
 				fighter.Bolts.Add(WorldScaled(SpellHit(IceSpells.Spell.Bolt, spellScale, foe.Resistances)));
 				fighter.Novas.Add(WorldScaled(SpellHit(IceSpells.Spell.Nova, spellScale, foe.Resistances)));
 				fighter.Blows.Add(BlowsOf(foe, resistances));
 			}
 			AddMageSpells(fighter, humanoid, core, foes);
-			AddTrinket(fighter, humanoid, core);
+			AddTrinket(fighter, humanoid, core, foes.Exists((Foe foe) => foe.OutOfReach));
 			return(fighter);
+		}
+
+		/// <summary>
+		/// Checks whether a viking has a ranged attack to hurt a creature out of a melee weapon's reach with - a bow or
+		/// crossbow it has ammo for, a mage's staff, or for a PC Dvergr mage, a spell it throws (see ThrownSpells), which a
+		/// support mage of the Mistlands has none of
+		/// </summary>
+		/// <param name="humanoid">The viking</param>
+		/// <returns>True when it has</returns>
+		public static bool FightsFromAfar(Humanoid humanoid)
+		{
+			if (PCDvergrMage.Is(humanoid))
+			{
+				return(ThrownSpells(humanoid).Count > 0);
+			}
+			return(humanoid.TryGetComponent(out VikingCore core) && core.IsArcher());
+		}
+
+		/// <summary>
+		/// Lists the spells a PC Dvergr mage throws at enemies (see PCDvergrMage.Spells and Throws)
+		/// </summary>
+		/// <param name="mage">The mage</param>
+		/// <returns>The spells</returns>
+		private static List<ItemDrop.ItemData> ThrownSpells(Humanoid mage)
+		{
+			ZDO zdo = mage.m_nview.GetZDO();
+			List<ItemDrop.ItemData> spells = new List<ItemDrop.ItemData>();
+			foreach (string name in PCDvergrMage.Spells(PCDvergrMage.Of(zdo), PCDvergr.PastMistlands(zdo)))
+			{
+				ItemDrop.ItemData spell = QuestGame.ItemData(name);
+				if (spell != null && spell.m_shared.m_aiTargetType == ItemDrop.ItemData.AiTarget.Enemy && spell.m_shared.m_aiAttackInterval > 0f && Throws(spell))
+				{
+					spells.Add(spell);
+				}
+			}
+			return(spells);
 		}
 
 		/// <summary>
@@ -418,16 +473,10 @@ namespace VikingVillages
 				fighter.Blasts.AddRange(foes.ConvertAll((Foe foe) => WorldScaled(core.StaffBlast(foe.Resistances))));
 				return;
 			}
-			ZDO zdo = humanoid.m_nview.GetZDO();
 			float bestHit = 0f;
 			float bestBlast = 0f;
-			foreach (string name in PCDvergrMage.Spells(PCDvergrMage.Of(zdo), PCDvergr.PastMistlands(zdo)))
+			foreach (ItemDrop.ItemData spell in ThrownSpells(humanoid))
 			{
-				ItemDrop.ItemData spell = QuestGame.ItemData(name);
-				if (spell == null || spell.m_shared.m_aiTargetType != ItemDrop.ItemData.AiTarget.Enemy || spell.m_shared.m_aiAttackInterval <= 0f || !Throws(spell))
-				{
-					continue;
-				}
 				float interval = spell.m_shared.m_aiAttackInterval;
 				List<float> hits = foes.ConvertAll((Foe foe) => WorldScaled(VikingSilver.Hurt(spell.GetDamage(), foe.Resistances)));
 				float perSecond = spell.GetDamage().GetTotalDamage() / interval;
@@ -654,14 +703,15 @@ namespace VikingVillages
 		/// <param name="fighter">The viking's side of the fight, changed here</param>
 		/// <param name="humanoid">The viking</param>
 		/// <param name="core">Its core, or null</param>
-		private static void AddTrinket(Fighter fighter, Humanoid humanoid, VikingCore core)
+		/// <param name="afar">Whether it fights mostly with its ranged weapon, against a creature that flies out of reach</param>
+		private static void AddTrinket(Fighter fighter, Humanoid humanoid, VikingCore core, bool afar)
 		{
 			ItemDrop.ItemData worn = humanoid.m_trinketItem;
 			if (core == null || worn == null || worn.m_dropPrefab == null || !AdrenalineTrinkets.EffectOf(worn.m_dropPrefab.name, out TrinketEffect effect))
 			{
 				return;
 			}
-			ItemDrop.ItemData main = core.MainWeaponItem();
+			ItemDrop.ItemData main = (afar ? core.Bow() : core.MainWeaponItem());
 			TrinketWeapon weapon = ((main != null) ? AdrenalineTrinkets.WeaponOf(main, core.SkillLevel, 1f) : new TrinketWeapon());
 			AdrenalineTrinkets.FightBonus(effect, weapon, out float swing, out float armor, out float harm, out float health);
 			fighter.Health += health;
@@ -723,6 +773,7 @@ namespace VikingVillages
 			foe.Enemy.Health = humanoid.GetMaxHealthBase();
 			foe.Enemy.MinInterval = ((ai != null) ? ai.m_minAttackInterval : 0f);
 			foe.Enemy.Swarms = Swarms(name);
+			foe.OutOfReach = FliesOutOfReach(name);
 			AddAttacks(foe, humanoid.m_defaultItems, 1f);
 			GameObject[] randomWeapons = (humanoid.m_randomWeapon ?? new GameObject[0]);
 			foreach (GameObject weapon in randomWeapons)

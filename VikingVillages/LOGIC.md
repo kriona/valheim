@@ -1170,7 +1170,7 @@ What they can't get at home, they go out on a quest for, out of your sight - whe
 | Hunt viles | Plains | 3, up to 4 | | Vile ribcages, bear hide and meat |
 | Hunt abominations | Swamp | 3 | | Roots and guck |
 | Hunt writhans | Swamp | 2, 3 from the Plains | | Writhan roots |
-| Hunt gjall | Mistlands | 3, up to 4 | | Bilebags |
+| Hunt gjall | Mistlands | 3, up to 4, all with a [ranged attack](QUESTS.md#who-goes) | | Bilebags, and blood clots from the ticks that hatch from its eggs |
 | Hunt the Elaking | Deep North | 3, up to 4 | | Elaking hair bundles and now and then a mold of keys |
 | Hunt Barka | Deep North | 3, up to 4 | | Frozen branches |
 | Hunt Bonemaw serpents | Ashlands | 4 | The village's boat, sailing out to the Ashlands sea's deep water | Bonemaw teeth and meat |
