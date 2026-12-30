@@ -12,8 +12,8 @@ namespace VikingVillages
 	/// <remarks>
 	/// A traveler is marked with the farm of the village it visits, and never noted as one of the village's own, so it
 	/// takes no bed, keeps no watch, goes on no quests and isn't counted, mourned or brought back. It never learns,
-	/// uses or teaches a forsaken power, and players can't name it. One from the Mistlands or the
-	/// Ashlands is now and then a PC Dvergr instead (see DvergrComes)
+	/// uses or teaches a forsaken power, and players can't name it. One from the Mistlands, the
+	/// Ashlands or the Deep North is now and then a PC Dvergr instead (see DvergrComes)
 	/// </remarks>
 	internal static class Traveler
 	{
@@ -61,7 +61,8 @@ namespace VikingVillages
 		public static readonly int VisitorDvergrKey = "kriona.VikingVillages.visitorDvergr".GetStableHashCode();
 
 		/// <summary>
-		/// How likely a traveler from the Mistlands or the Ashlands is to be a PC Dvergr of that biome rather than a viking
+		/// How likely a traveler from the Mistlands, the Ashlands or the Deep North is to be a PC Dvergr of that biome
+		/// rather than a viking
 		/// </summary>
 		internal const float DvergrChance = 0.2f;
 
@@ -279,18 +280,19 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Checks whether a traveler from a biome can be a Dvergr - from the Mistlands or the Ashlands, where they live
+		/// Checks whether a traveler from a biome can be a Dvergr - from the Mistlands, the Ashlands or the Deep North, where they
+		/// live
 		/// </summary>
 		/// <param name="origin">The biome, by its index in VikingGear's tables</param>
 		/// <returns>True when it can</returns>
 		internal static bool DvergrHome(int origin)
 		{
-			return(origin >= 0 && (origin == VikingGear.IndexOf(Heightmap.Biome.Mistlands) || origin == VikingGear.IndexOf(Heightmap.Biome.AshLands)));
+			return(origin >= 0 && (origin == VikingGear.IndexOf(Heightmap.Biome.Mistlands) || origin == VikingGear.IndexOf(Heightmap.Biome.AshLands) || PCDvergr.OfDeepNorth(origin)));
 		}
 
 		/// <summary>
-		/// Works out whether a traveler from a biome comes as a Dvergr - DvergrChance of the time from the Mistlands or the
-		/// Ashlands, and never from anywhere else
+		/// Works out whether a traveler from a biome comes as a Dvergr - DvergrChance of the time from the Mistlands, the
+		/// Ashlands or the Deep North, and never from anywhere else
 		/// </summary>
 		/// <param name="origin">The biome, by its index in VikingGear's tables</param>
 		/// <param name="roll">A random number from 0 to 1</param>
@@ -405,6 +407,7 @@ namespace VikingVillages
 		{
 			public string Name;
 			public string Home;
+			public int Origin;
 			public string From;
 			public string To;
 			public bool Here;
@@ -431,7 +434,8 @@ namespace VikingVillages
 			}
 			Visit visit = new Visit();
 			visit.Name = name;
-			visit.Home = HomeName(village.Zdo.GetInt(VisitorOriginKey, -1));
+			visit.Origin = village.Zdo.GetInt(VisitorOriginKey, -1);
+			visit.Home = HomeName(visit.Origin);
 			visit.From = village.Zdo.GetString(VisitorFromKey);
 			visit.To = village.Zdo.GetString(VisitorToKey);
 			visit.ByPortal = village.Zdo.GetBool(VisitorPortalKey);

@@ -125,7 +125,7 @@ namespace VikingVillages
 		/// <returns>Which are Dvergr</returns>
 		internal static DvergrParty PickDvergr(int origin, float partyRoll, float merchantRoll, params float[] guardRolls)
 		{
-			if (Traveler.DvergrHome(origin))
+			if (Traveler.DvergrHome(origin) && !PCDvergr.OfDeepNorth(origin))
 			{
 				DvergrParty party = new DvergrParty(merchantRoll < DvergrEachChance, false);
 				for (int i = 0; i < guardRolls.Length; i++)

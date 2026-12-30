@@ -30,7 +30,11 @@ namespace VikingVillages.Tests
 		private static List<string> EveryLine()
 		{
 			List<string> lines = new List<string>();
-			lines.AddRange(TravelerSpeech.TradeLines);
+			lines.AddRange(DeepNorthTravelerSpeech.TradeLines);
+			foreach (string[] talk in DeepNorthTravelerSpeech.OwnJarlWelcomes)
+			{
+				lines.AddRange(talk);
+			}
 			foreach (string[] talk in TravelerSpeech.JarlRoadWelcomes)
 			{
 				lines.AddRange(talk);
@@ -59,9 +63,10 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
-		/// Every set of lines - a village's traveler's and a city's guest's, by road and through the portal hub
+		/// Every set of lines - a village's traveler's and a city's guest's, by road and through the portal hub, and
+		/// those of one from the Deep North
 		/// </summary>
-		private static readonly TravelerSpeech.LineSet[] Sets = { TravelerSpeech.VillageLines, TravelerSpeech.CityRoadLines, TravelerSpeech.CityPortalLines };
+		private static readonly TravelerSpeech.LineSet[] Sets = { TravelerSpeech.VillageLines, TravelerSpeech.CityRoadLines, TravelerSpeech.CityPortalLines, DeepNorthTravelerSpeech.VillageLines, DeepNorthTravelerSpeech.CityLines };
 
 		/// <summary>
 		/// Lists every talk of a set of lines
@@ -160,6 +165,37 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that a viking from the Deep North gets any traveler's lines and its own, in a village and a city, that one
+		/// from elsewhere doesn't, and that no line is there twice
+		/// </summary>
+		[Fact]
+		public void TheDeepNorthAddsItsOwnLines()
+		{
+			int deepNorth = Kriona.Vikings.VikingGear.IndexOf(Heightmap.Biome.DeepNorth);
+			int ashlands = Kriona.Vikings.VikingGear.IndexOf(Heightmap.Biome.AshLands);
+			Assert.Same(DeepNorthTravelerSpeech.VillageLines, TravelerSpeech.Lines(false, false, deepNorth));
+			Assert.Same(DeepNorthTravelerSpeech.CityLines, TravelerSpeech.Lines(true, false, deepNorth));
+			Assert.Same(DeepNorthTravelerSpeech.JarlWelcomes, TravelerSpeech.JarlWelcomes(false, deepNorth));
+			Assert.Same(DeepNorthTravelerSpeech.TradeLines, TravelerSpeech.Trades(deepNorth));
+			foreach (int origin in new[] { ashlands, -1 })
+			{
+				Assert.Same(TravelerSpeech.VillageLines, TravelerSpeech.Lines(false, false, origin));
+				Assert.Same(TravelerSpeech.CityRoadLines, TravelerSpeech.Lines(true, false, origin));
+				Assert.Same(TravelerSpeech.JarlRoadWelcomes, TravelerSpeech.JarlWelcomes(false, origin));
+				Assert.Same(TravelerSpeech.TradeLines, TravelerSpeech.Trades(origin));
+			}
+			foreach (TravelerSpeech.LineSet set in new[] { DeepNorthTravelerSpeech.VillageLines, DeepNorthTravelerSpeech.CityLines })
+			{
+				foreach (string[] lines in new[] { set.DayFirstGreetings, set.NightFirstGreetings, set.DayGreetings, set.NightGreetings, set.DayAnswers, set.NightAnswers, set.VisitingAnswers, set.VisitedAnswers, set.FarewellLines })
+				{
+					Assert.Distinct(lines);
+				}
+			}
+			Assert.Subset(new HashSet<string>(DeepNorthTravelerSpeech.VillageLines.DayAnswers), new HashSet<string>(TravelerSpeech.DayAnswers));
+			Assert.Subset(new HashSet<string>(DeepNorthTravelerSpeech.VillageLines.DayAnswers), new HashSet<string>(DeepNorthTravelerSpeech.VillageOwn.DayAnswers));
+		}
+
+		/// <summary>
 		/// Checks that picking leaves out the lines and talks that don't fit, and gives null when none does
 		/// </summary>
 		[Fact]
@@ -196,8 +232,8 @@ namespace VikingVillages.Tests
 		{
 			Dictionary<string, string> values = TravelerSpeech.Values("", "", "", "", "", "", "", "");
 			Assert.NotEmpty(TravelerSpeech.FittingLines(TravelerSpeech.TradeLines, values));
-			Assert.NotEmpty(TravelerSpeech.Fitting(TravelerSpeech.JarlWelcomes(false), values));
-			Assert.NotEmpty(TravelerSpeech.Fitting(TravelerSpeech.JarlWelcomes(true), values));
+			Assert.NotEmpty(TravelerSpeech.Fitting(TravelerSpeech.JarlWelcomes(false, -1), values));
+			Assert.NotEmpty(TravelerSpeech.Fitting(TravelerSpeech.JarlWelcomes(true, -1), values));
 			foreach (TravelerSpeech.LineSet set in Sets)
 			{
 				Assert.NotEmpty(TravelerSpeech.FittingLines(set.DayFirstGreetings, values));

@@ -137,17 +137,21 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
-		/// Checks that only a traveler from the Mistlands or the Ashlands can be one of the game's Dvergr, a fifth of the
-		/// time
+		/// Checks that only a traveler from the Mistlands, the Ashlands or the Deep North can be one of the game's Dvergr,
+		/// a fifth of the time
 		/// </summary>
 		[Fact]
-		public void DvergrComeFromTheMistlandsAndAshlands()
+		public void DvergrComeFromTheMistlandsOn()
 		{
 			int mistlands = Kriona.Vikings.VikingGear.IndexOf(Heightmap.Biome.Mistlands);
 			int ashlands = Kriona.Vikings.VikingGear.IndexOf(Heightmap.Biome.AshLands);
 			int plains = Kriona.Vikings.VikingGear.IndexOf(Heightmap.Biome.Plains);
 			Assert.True(Traveler.DvergrHome(mistlands));
 			Assert.True(Traveler.DvergrHome(ashlands));
+			int deepNorth = Kriona.Vikings.VikingGear.IndexOf(Heightmap.Biome.DeepNorth);
+			Assert.True(Traveler.DvergrHome(deepNorth));
+			Assert.True(Traveler.DvergrComes(deepNorth, 0.19f));
+			Assert.False(Traveler.DvergrComes(deepNorth, 0.2f));
 			Assert.False(Traveler.DvergrHome(plains));
 			Assert.False(Traveler.DvergrHome(-1));
 			Assert.True(Traveler.DvergrComes(mistlands, 0.19f));

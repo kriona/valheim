@@ -413,42 +413,63 @@ namespace VikingVillages
 		};
 
 		/// <summary>
-		/// Picks the talks a city's Jarl welcomes a traveler with
+		/// Picks the talks a city's Jarl welcomes a viking traveler with
 		/// </summary>
 		/// <param name="portal">Whether it came through the city's portal hub</param>
+		/// <param name="origin">The biome it comes from, by its index in VikingGear's tables, or -1</param>
 		/// <returns>The talks</returns>
-		internal static string[][] JarlWelcomes(bool portal)
+		internal static string[][] JarlWelcomes(bool portal, int origin)
 		{
-			return(portal ? JarlPortalWelcomes : JarlRoadWelcomes);
+			if (portal)
+			{
+				return(JarlPortalWelcomes);
+			}
+			return(DeepNorthTravelerSpeech.From(origin) ? DeepNorthTravelerSpeech.JarlWelcomes : JarlRoadWelcomes);
 		}
 
 		/// <summary>
-		/// Picks the lines a traveler says and is talked about with
+		/// Picks what a viking traveler says as it trades its food at a village chest
+		/// </summary>
+		/// <param name="origin">The biome it comes from, by its index in VikingGear's tables, or -1</param>
+		/// <returns>The lines</returns>
+		internal static string[] Trades(int origin)
+		{
+			return(DeepNorthTravelerSpeech.From(origin) ? DeepNorthTravelerSpeech.TradeLines : TradeLines);
+		}
+
+		/// <summary>
+		/// Picks the lines a viking traveler says and is talked about with - one from the Deep North has more (see
+		/// DeepNorthTravelerSpeech)
 		/// </summary>
 		/// <param name="city">Whether it's visiting a city</param>
 		/// <param name="portal">Whether it came through the city's portal hub</param>
+		/// <param name="origin">The biome it comes from, by its index in VikingGear's tables, or -1</param>
 		/// <returns>The lines</returns>
-		internal static LineSet Lines(bool city, bool portal)
+		internal static LineSet Lines(bool city, bool portal, int origin)
 		{
-			if (!city)
+			if (city && portal)
 			{
-				return(VillageLines);
+				return(CityPortalLines);
 			}
-			return(portal ? CityPortalLines : CityRoadLines);
+			if (DeepNorthTravelerSpeech.From(origin))
+			{
+				return(city ? DeepNorthTravelerSpeech.CityLines : DeepNorthTravelerSpeech.VillageLines);
+			}
+			return(city ? CityRoadLines : VillageLines);
 		}
 
 		/// <summary>
 		/// Picks the lines a traveler says and is talked about with - a viking's (see Lines), or a Dvergr's (see
-		/// DvergrTravelerSpeech), which comes by the road whatever it visits. One of the Ashlands' Dvergr says its own (see
-		/// AshlandsDvergrSpeech), but is talked about with the same lines
+		/// DvergrTravelerSpeech), which comes by the road whatever it visits, by the land it's from
 		/// </summary>
 		/// <param name="city">Whether it's visiting a city</param>
 		/// <param name="portal">Whether it came through the city's portal hub</param>
+		/// <param name="origin">The biome it comes from, by its index in VikingGear's tables, or -1</param>
 		/// <param name="dvergr">Whether it's one of the game's Dvergr</param>
 		/// <returns>The lines</returns>
-		internal static LineSet Lines(bool city, bool portal, bool dvergr)
+		internal static LineSet Lines(bool city, bool portal, int origin, bool dvergr)
 		{
-			return(dvergr ? DvergrTravelerSpeech.Lines(city, false) : Lines(city, portal));
+			return(dvergr ? DvergrTravelerSpeech.Lines(city, PCDvergr.HomeOf(origin)) : Lines(city, portal, origin));
 		}
 
 		/// <summary>

@@ -722,11 +722,12 @@ Built, with the details in [PC Dvergr](LOGIC.md#pc-dvergr) in `LOGIC.md`:
 - **Health and weapons:** 1,500 health, as the prisoners have, and the Nord weapons, with shots of 250 damage at most
 - **Mages:** they cast everything an Ashlands mage does
 - **Dialog:** they call themselves Brownbeards, and are calm and kind, keep their word and shrug off the cold. Some of the Mistlands' Dvergr went north to dig and stayed. Their lines are in [PC and NPC Dvergr](DIALOG.md#pc-and-npc-dvergr) in `DIALOG.md`
+- **Travelers:** 20% of travelers from the Deep North are Dvergr, with their own lines (see [Deep North Dvergr Travelers](DIALOG.md#deep-north-dvergr-travelers))
 - **Trying them:** `vv_spawnviking deepnorth 9 dvergr`, with `mage` for mages or `npc dvergr` for NPC Dvergr
 
 Still to decide or build:
 
-- **Guests:** Dvergr travelers, traders and envoys from the Deep North. Their lines go in `DeepNorthDvergrSpeech`, and can be written a set at a time - a set not written yet is the Ashlands'
+- **Guests:** Dvergr traders and envoys from the Deep North. Their lines go in `DeepNorthDvergrSpeech`, and can be written a set at a time - a set not written yet is the Ashlands'
 - **Replacements:** whether freeing Mörkhalla's prisoners is how a city replaces its dead Dvergr
 - **Prisoners:** they keep the game's look, and its lines, unless they're freed
 - **Numbers:** how many Dvergr a city has, and their professions

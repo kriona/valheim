@@ -169,7 +169,8 @@ What a PC Viking of each biome starts with, and what an NPC Viking of the biome 
 - With Zombie Apocalypse, always silver-lined weapons
 - Adds moose and seals to their prey, hunting as a party
 - A wandering trader from the Deep North has 4 guards
-- A PC or NPC Dvergr from the Deep North has 1,500 health, and a PC Dvergr the Deep North's weapons, with shots of 250 damage at most. Only the console makes one for now (see [PC Dvergr](LOGIC.md#pc-dvergr))
+- A PC or NPC Dvergr from the Deep North has 1,500 health, and a PC Dvergr the Deep North's weapons, with shots of 250 damage at most (see [PC Dvergr](LOGIC.md#pc-dvergr))
+- A traveler from the Deep North is a PC Dvergr 20% of the time (see [Dvergr Travelers](EVENTS.md#dvergr-travelers))
 - A PC Dvergr from the Deep North wears bright blue, royal purple or forest green, a rogue's trimmed in white and a mage's in gold
 - An NPC Dvergr woman from the Deep North wears a blue, purple or green dress and gold armbands, and a man a blue, royal purple or forest green robe. Both have brown hair
 - NPC Vikings wear the Plains' clothes, since the Deep North has none of its own, with a moose hide cape against the frost in place of the linen one, carrying a Nord dagger
@@ -939,15 +940,16 @@ A PC or NPC Dvergr's health and a PC Dvergr's weapons go by the biome they're fr
 | --- | --- | --- | --- | --- |
 | Meadows to the Mistlands | 350 | The Mistlands' | 110 | As travelers, traders, guards and envoys |
 | Ashlands | 1,000 | The Ashlands' | 210 | As travelers, traders, guards and envoys |
-| Deep North | 1,500 | The Deep North's, but no fists | 250 | Only from the console |
+| Deep North | 1,500 | The Deep North's, but no fists | 250 | As travelers |
 
-A traveler from the Mistlands or the Ashlands, to a village or by the road to a city, is a PC Dvergr 20% of the time, riding or flying in on the same animal (see [Dvergr Travelers](EVENTS.md#dvergr-travelers)):
+A traveler from the Mistlands, the Ashlands or the Deep North, to a village or by the road to a city, is a PC Dvergr 20% of the time, riding or flying in on the same animal (see [Dvergr Travelers](EVENTS.md#dvergr-travelers)):
 
 | Traveler's biome | Dvergr traveler |
 | --- | --- |
-| Meadows to the Plains, Deep North | None |
+| Meadows to the Plains | None |
 | Mistlands | 20% - 350 health and the Mistlands' weapons |
 | Ashlands | 20% - 1,000 health and the Ashlands' weapons |
+| Deep North | 20% - 1,500 health and the Deep North's weapons, but no fists |
 
 A wandering trader's party, to a village or a city, by the road or through a portal, has 1-4 guards, and Dvergr in place of Vikings, by the biome it comes from (see [Dvergr Traders](EVENTS.md#dvergr-traders)):
 

@@ -138,8 +138,8 @@ namespace VikingVillages
 		/// arrives, a while after the vikings wake (see Traveler.LeaveAt). A traveler to a city comes from any biome but
 		/// the city's that none of its travelers there comes from (see Traveler.CityOriginBiomes) - one from an easier
 		/// biome out of the hub's portal to it, coming from the village on its other side and going home there - and
-		/// leaves at least EventRules.ArrivalGap apart from them. One from the Mistlands or the Ashlands is now and then a
-		/// PC Dvergr of that biome instead (see Traveler.DvergrComes)
+		/// leaves at least EventRules.ArrivalGap apart from them. One from the Mistlands, the Ashlands or the Deep North is
+		/// now and then a PC Dvergr of that biome instead (see Traveler.DvergrComes)
 		/// </summary>
 		/// <param name="village">The village, run by this client</param>
 		/// <param name="origin">The biome it comes from, by its index in VikingGear's tables, or -1 to pick one</param>
@@ -202,7 +202,7 @@ namespace VikingVillages
 				}
 				return(false);
 			}
-			// One by the road from the Mistlands or the Ashlands is now and then a PC Dvergr of that biome
+			// One by the road from the Mistlands, the Ashlands or the Deep North is now and then a PC Dvergr of that biome
 			bool asDvergr = (!byPortal && Traveler.DvergrHome(origin) && (dvergr || Traveler.DvergrComes(origin, Random.value)));
 			GameObject prefab = ZNetScene.instance.GetPrefab(asDvergr ? VikingCore.PCDvergrPrefabHash : VikingCore.PCPrefabHash);
 			if (prefab == null)

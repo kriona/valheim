@@ -252,12 +252,17 @@ namespace VikingVillages
 		/// Picks its lines, in a village or a city
 		/// </summary>
 		/// <param name="city">Whether it's visiting a city</param>
-		/// <param name="ashlands">Whether it's one of the Ashlands' Dvergr (see AshlandsDvergrSpeech) - what's said about
-		/// it is the same either way</param>
+		/// <param name="home">The index of the biome it's from (see PCDvergr.Home) - one from the Ashlands (see
+		/// AshlandsDvergrSpeech) is talked about with the same lines as one from the Mistlands, and one from the Deep North
+		/// with others (see DeepNorthDvergrSpeech)</param>
 		/// <returns>The lines</returns>
-		internal static TravelerSpeech.LineSet Lines(bool city, bool ashlands)
+		internal static TravelerSpeech.LineSet Lines(bool city, int home)
 		{
-			if (ashlands)
+			if (PCDvergr.OfDeepNorth(home))
+			{
+				return(city ? DeepNorthDvergrSpeech.CityLines : DeepNorthDvergrSpeech.VillageLines);
+			}
+			if (PCDvergr.PastMistlands(home))
 			{
 				return(city ? AshlandsDvergrSpeech.CityLines : AshlandsDvergrSpeech.VillageLines);
 			}

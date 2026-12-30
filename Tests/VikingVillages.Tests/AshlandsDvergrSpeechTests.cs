@@ -30,7 +30,7 @@ namespace VikingVillages.Tests
 			}
 			foreach (bool city in new[] { false, true })
 			{
-				TravelerSpeech.LineSet set = DvergrTravelerSpeech.Lines(city, ashlands);
+				TravelerSpeech.LineSet set = DvergrTravelerSpeech.Lines(city, VikingGear.IndexOf(ashlands ? Heightmap.Biome.AshLands : Heightmap.Biome.Mistlands));
 				lines.AddRange(set.DayAnswers);
 				lines.AddRange(set.NightAnswers);
 				lines.AddRange(set.FarewellLines);
@@ -155,7 +155,7 @@ namespace VikingVillages.Tests
 			}
 			foreach (bool city in new[] { false, true })
 			{
-				TravelerSpeech.LineSet set = DvergrTravelerSpeech.Lines(city, true);
+				TravelerSpeech.LineSet set = DvergrTravelerSpeech.Lines(city, VikingGear.IndexOf(Heightmap.Biome.AshLands));
 				foreach (string[] lines in new[] { set.DayAnswers, set.NightAnswers, set.FarewellLines })
 				{
 					Assert.Subset(traveler, TokensOf(lines));

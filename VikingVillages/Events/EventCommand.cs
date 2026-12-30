@@ -240,7 +240,7 @@ namespace VikingVillages
 			if (happening == TravelerEvent.Event && args.Length >= 3)
 			{
 				// A last word of "pet" has the traveler always bring its biome's animal, and "dvergr" before it, or last,
-				// has one from the Mistlands or the Ashlands always be one of the game's Dvergr
+				// has one from the Mistlands, the Ashlands or the Deep North always be one of the game's Dvergr
 				int words = args.Args.Length - 2;
 				bool pet = string.Equals(args.Args[args.Args.Length - 1], PetWord, System.StringComparison.OrdinalIgnoreCase);
 				if (pet)
@@ -273,13 +273,14 @@ namespace VikingVillages
 				{
 					if (origin >= 0 && !Traveler.DvergrHome(origin))
 					{
-						args.Context.AddString("Only travelers from the Mistlands or the Ashlands can be Dvergr");
+						args.Context.AddString("Only travelers from the Mistlands, the Ashlands or the Deep North can be Dvergr");
 						return;
 					}
-					// With no biome given, a Dvergr comes from the Mistlands or the Ashlands, each as likely
+					// With no biome given, a Dvergr comes from one of the lands they live in, each as likely
 					if (origin < 0)
 					{
-						origin = Kriona.Vikings.VikingGear.IndexOf((UnityEngine.Random.value < 0.5f) ? Heightmap.Biome.Mistlands : Heightmap.Biome.AshLands);
+						Heightmap.Biome[] homes = { Heightmap.Biome.Mistlands, Heightmap.Biome.AshLands, Heightmap.Biome.DeepNorth };
+						origin = Kriona.Vikings.VikingGear.IndexOf(homes[UnityEngine.Random.Range(0, homes.Length)]);
 						from = " from " + Traveler.HomeName(origin);
 					}
 					from += " as one of the Dvergr";

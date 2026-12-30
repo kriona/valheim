@@ -441,7 +441,7 @@ namespace VikingVillages
 			}
 			chest.m_closeEffects.Create(chest.transform.position, chest.transform.rotation);
 			Plugin.Log.LogInfo(LogName() + " traded food at " + VillageNames.Get(village) + ", taking " + string.Join(", ", took) + " and leaving " + given);
-			SayAsTraveler(TravelerSpeech.Pick((IsDvergr() ? AshlandsDvergrSpeech.For(DvergrTravelerSpeech.TradeLines, DvergrHome()) : TravelerSpeech.TradeLines), TravelerValues("")));
+			SayAsTraveler(TravelerSpeech.Pick((IsDvergr() ? AshlandsDvergrSpeech.For(DvergrTravelerSpeech.TradeLines, DvergrHome()) : TravelerSpeech.Trades(nview.GetZDO().GetInt(Traveler.OriginKey, -1))), TravelerValues("")));
 		}
 
 		/// <summary>
@@ -502,14 +502,15 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Picks the lines the traveler says - a village's traveler's, or a city's guest's, by the way it came (see
-		/// TravelerSpeech.Lines), or a Dvergr's by the land they're from (see DvergrTravelerSpeech.Lines)
+		/// Picks the lines the traveler says - a village's traveler's, or a city's guest's, by the way it came and
+		/// its biome (see TravelerSpeech.Lines), or a Dvergr's by the land they're from (see DvergrTravelerSpeech.Lines)
 		/// </summary>
 		/// <returns>The lines</returns>
 		private TravelerSpeech.LineSet TravelerLines()
 		{
 			bool city = (village != null && village.IsCity());
-			return(IsDvergr() ? DvergrTravelerSpeech.Lines(city, PCDvergr.PastMistlands(DvergrHome())) : TravelerSpeech.Lines(city, Traveler.ByPortal(nview.GetZDO())));
+			ZDO zdo = nview.GetZDO();
+			return(IsDvergr() ? DvergrTravelerSpeech.Lines(city, DvergrHome()) : TravelerSpeech.Lines(city, Traveler.ByPortal(zdo), zdo.GetInt(Traveler.OriginKey, -1)));
 		}
 
 		/// <summary>
@@ -579,7 +580,7 @@ namespace VikingVillages
 				return(null);
 			}
 			Dictionary<string, string> values = TravelerSpeech.Values(player.GetPlayerName(), VillageNames.Get(village), visit.From, visit.To, "", "", visit.Home, visit.Name);
-			TravelerSpeech.LineSet lines = TravelerSpeech.Lines(village.IsCity(), visit.ByPortal, visit.Dvergr);
+			TravelerSpeech.LineSet lines = TravelerSpeech.Lines(village.IsCity(), visit.ByPortal, visit.Origin, visit.Dvergr);
 			return(TravelerSpeech.Pick(visit.Here ? lines.VisitingAnswers : lines.VisitedAnswers, values));
 		}
 
@@ -633,7 +634,7 @@ namespace VikingVillages
 				return(null);
 			}
 			Dictionary<string, string> values = TravelerSpeech.Values("", VillageNames.Get(leader.village), visit.From, visit.To, "", "", visit.Home, visit.Name);
-			TravelerSpeech.LineSet lines = TravelerSpeech.Lines(leader.village.IsCity(), visit.ByPortal, visit.Dvergr);
+			TravelerSpeech.LineSet lines = TravelerSpeech.Lines(leader.village.IsCity(), visit.ByPortal, visit.Origin, visit.Dvergr);
 			return(TravelerSpeech.PickTalk(visit.Here ? lines.VisitingTalks : lines.VisitedTalks, values));
 		}
 

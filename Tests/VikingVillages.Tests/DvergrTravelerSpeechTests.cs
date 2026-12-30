@@ -90,10 +90,16 @@ namespace VikingVillages.Tests
 		[Fact]
 		public void DvergrGetTheirOwnLines()
 		{
-			Assert.Same(DvergrTravelerSpeech.VillageLines, TravelerSpeech.Lines(false, false, true));
-			Assert.Same(DvergrTravelerSpeech.CityLines, TravelerSpeech.Lines(true, false, true));
-			Assert.Same(DvergrTravelerSpeech.CityLines, TravelerSpeech.Lines(true, true, true));
-			Assert.Same(TravelerSpeech.Lines(true, true), TravelerSpeech.Lines(true, true, false));
+			int mistlands = Kriona.Vikings.VikingGear.IndexOf(Heightmap.Biome.Mistlands);
+			int ashlands = Kriona.Vikings.VikingGear.IndexOf(Heightmap.Biome.AshLands);
+			int deepNorth = Kriona.Vikings.VikingGear.IndexOf(Heightmap.Biome.DeepNorth);
+			Assert.Same(DvergrTravelerSpeech.VillageLines, TravelerSpeech.Lines(false, false, mistlands, true));
+			Assert.Same(DvergrTravelerSpeech.CityLines, TravelerSpeech.Lines(true, false, mistlands, true));
+			Assert.Same(DvergrTravelerSpeech.CityLines, TravelerSpeech.Lines(true, true, mistlands, true));
+			Assert.Same(AshlandsDvergrSpeech.VillageLines, TravelerSpeech.Lines(false, false, ashlands, true));
+			Assert.Same(DeepNorthDvergrSpeech.VillageLines, TravelerSpeech.Lines(false, false, deepNorth, true));
+			Assert.Same(DeepNorthDvergrSpeech.CityLines, TravelerSpeech.Lines(true, false, deepNorth, true));
+			Assert.Same(TravelerSpeech.CityPortalLines, TravelerSpeech.Lines(true, true, mistlands, false));
 		}
 
 		/// <summary>

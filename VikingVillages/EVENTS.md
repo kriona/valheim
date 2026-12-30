@@ -83,12 +83,12 @@ A traveler waits where they are while no player is near, like the village's own 
 
 #### Dvergr Travelers
 
-A traveler from the Mistlands or the Ashlands is a [PC Dvergr](LOGIC.md#pc-dvergr) 20% of the time, rather than a PC Viking. They visit the way a Viking traveler does, with these differences:
+A traveler from the Mistlands, the Ashlands or the Deep North is a [PC Dvergr](LOGIC.md#pc-dvergr) 20% of the time, rather than a PC Viking. They visit the way a Viking traveler does, with these differences:
 
-- They have a PC Dvergr's health and weapons - 350 health from the Mistlands, and 1,000 from the Ashlands
+- They have a PC Dvergr's health and weapons - 350 health from the Mistlands, 1,000 from the Ashlands and 1,500 from the Deep North
 - They carry 5-6 of their biome's foods, and eat them only to heal
 - In a city they sit all night in a tavern chair, since the taverns have no beds for a Dvergr
-- They speak as the game's Dvergr do, chatty and grumbling about their knees, the noise and the Vikings' wooden walls, while the Ashlands' Dvergr brag and explore. The village talks about them while they're there and after they've gone (see [Dvergr Travelers](DIALOG.md#dvergr-travelers) in DIALOG.md)
+- They speak as the game's Dvergr do, chatty and grumbling about their knees, the noise and the Vikings' wooden walls, while the Ashlands' Dvergr brag and explore, and the Deep North's are calm and kind. The village talks about them while they're there and after they've gone (see [Dvergr Travelers](DIALOG.md#dvergr-travelers) in DIALOG.md)
 - `vv_event traveler <biome> dvergr` sends one at once (see [COMMANDS.md](COMMANDS.md#events))
 
 #### In a City
@@ -101,7 +101,7 @@ A [city](PLAINS_CITIES.md#traveling-viking) has its own edition of the event:
 
 - A city has up to 2 travelers at once, each from a different biome - any but the Plains, each as likely
 - One from the Meadows, Black Forest, Swamp or Mountains comes out of the portal hub's portal to their biome, from the village on its other side, and only while that portal is joined. Rather than waiting on an enemy that holds back the city's newcomers, they wait only until no raid is on and no hostile creature but harmless prey is within 20 meters of the portal, wherever else around the city one is - as Vikings coming home out of it do (see [Coming Home](QUESTS.md#coming-home) in QUESTS.md). They talk about that village and about visiting the city (see [Travelers in a City](DIALOG.md#travelers-in-a-city)), and go home through the same portal, walking into it once they've traded their food
-- One from the Mistlands, Ashlands or Deep North comes by the road or sea and leaves the same way, as in a village - and one from the Mistlands or the Ashlands is a PC Dvergr 20% of the time (see [Dvergr Travelers](#dvergr-travelers)), who sits the night out in a tavern chair until 6:00
+- One from the Mistlands, Ashlands or Deep North comes by the road or sea and leaves the same way, as in a village - and each is a PC Dvergr 20% of the time (see [Dvergr Travelers](#dvergr-travelers)), who sits the night out in a tavern chair until 6:00
 - The city's guests arrive at least half a game hour apart, and a traveler leaves at least half a game hour apart from the city's other travelers
 - They stay in the city and on its farms, and keep the city's evening: free all day, in a tavern with the city's Vikings from 20:00, and from 22:15 - after a [trader's party](#in-a-city-1), which claims its beds first - in a free tavern bed - never one a Viking calls their own - or, with none free, on a chair in the tavern or its ground floor. They're up at 6:00
 - The Jarl comes to find each of them and welcome them, shaking their hand (see [Welcome a Traveler](JOBS.md#welcome-a-traveler) in JOBS.md)
