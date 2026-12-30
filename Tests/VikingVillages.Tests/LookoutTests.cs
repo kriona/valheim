@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.IO;
 using System.Text.RegularExpressions;
 using UnityEngine;
@@ -6,7 +7,7 @@ namespace VikingVillages.Tests
 {
 	/// <summary>
 	/// Tests keeping a lookout from a village's tower - finding the tower rooms among the rooms a farm's generator
-	/// saves, and what a viking up there says
+	/// saves, picking the floor to stand on, and what a viking up there says
 	/// </summary>
 	public class LookoutTests
 	{
@@ -59,6 +60,65 @@ namespace VikingVillages.Tests
 		{
 			byte[] data = Saved(("woodfarm_farmhouse1", new Vector3(1f, 2f, 3f)));
 			Assert.Empty(VillageLookout.RoomsOf(data, VillageLookout.TowerRoom.GetStableHashCode()));
+		}
+
+		/// <summary>
+		/// Gives level ground 30 meters up, for picking a tower's floor over it
+		/// </summary>
+		/// <param name="at">The point</param>
+		/// <returns>The ground's height under it</returns>
+		private static float Ground(Vector3 at)
+		{
+			return(30f);
+		}
+
+		/// <summary>
+		/// Checks that the highest floor with a stepladder near it is picked, whichever order they come in
+		/// </summary>
+		[Fact]
+		public void TheHighestFloorIsPicked()
+		{
+			Vector3 low = new Vector3(0f, 33f, 0f);
+			Vector3 high = new Vector3(0f, 36f, 0f);
+			List<Vector3> ladders = new List<Vector3> { new Vector3(1f, 34.5f, 0f) };
+			Assert.True(VillageLookout.HighestFloor(new List<Vector3> { low, high }, ladders, Ground, out Vector3 floor));
+			Assert.Equal(high, floor);
+			Assert.True(VillageLookout.HighestFloor(new List<Vector3> { high, low }, ladders, Ground, out floor));
+			Assert.Equal(high, floor);
+		}
+
+		/// <summary>
+		/// Checks that a floor too near the ground isn't picked
+		/// </summary>
+		[Fact]
+		public void FloorsNearTheGroundAreLeftOut()
+		{
+			List<Vector3> ladders = new List<Vector3> { new Vector3(1f, 31f, 0f) };
+			Assert.False(VillageLookout.HighestFloor(new List<Vector3> { new Vector3(0f, 32.4f, 0f) }, ladders, Ground, out Vector3 _));
+			Assert.True(VillageLookout.HighestFloor(new List<Vector3> { new Vector3(0f, 32.6f, 0f) }, ladders, Ground, out Vector3 _));
+		}
+
+		/// <summary>
+		/// Checks that a floor with no stepladder near it is passed over, even when it's the highest
+		/// </summary>
+		[Fact]
+		public void FloorsWithNoStepladderAreLeftOut()
+		{
+			Vector3 reached = new Vector3(0f, 34f, 0f);
+			Vector3 higher = new Vector3(6f, 36f, 0f);
+			List<Vector3> ladders = new List<Vector3> { new Vector3(-1f, 32f, 0f) };
+			Assert.True(VillageLookout.HighestFloor(new List<Vector3> { higher, reached }, ladders, Ground, out Vector3 floor));
+			Assert.Equal(reached, floor);
+			Assert.False(VillageLookout.HighestFloor(new List<Vector3> { higher, reached }, new List<Vector3>(), Ground, out Vector3 _));
+		}
+
+		/// <summary>
+		/// Checks that a tower whose floor is gone has none picked, though its stepladders still stand
+		/// </summary>
+		[Fact]
+		public void TowersWithoutAFloorHaveNonePicked()
+		{
+			Assert.False(VillageLookout.HighestFloor(new List<Vector3>(), new List<Vector3> { new Vector3(0f, 32f, 0f) }, Ground, out Vector3 _));
 		}
 
 		/// <summary>

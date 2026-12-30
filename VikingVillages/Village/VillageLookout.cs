@@ -15,8 +15,8 @@ namespace VikingVillages
 		/// The farm's tower room, the floor its vikings stand on and the stepladders up to it
 		/// </summary>
 		internal const string TowerRoom = "woodfarm_tower";
-		private const string FloorPrefab = "wood_floor";
-		private const string LadderPrefab = "wood_stepladder";
+		private static readonly int floorPrefab = "wood_floor".GetStableHashCode();
+		private static readonly int ladderPrefab = "wood_stepladder".GetStableHashCode();
 
 		/// <summary>
 		/// How far from the tower room's spot its floor can stand, how high above the ground under it the floor has to be,
@@ -43,9 +43,12 @@ namespace VikingVillages
 		private static readonly Dictionary<ZDOID, float> foundAt = new Dictionary<ZDOID, float>();
 
 		/// <summary>
-		/// The pieces found around a tower, kept to look through each time
+		/// The objects in the zones around a tower, and where the wooden floors and stepladders near it stand, kept to fill
+		/// again each time
 		/// </summary>
-		private static readonly List<Piece> near = new List<Piece>();
+		private static readonly List<ZDO> nearZdos = new List<ZDO>();
+		private static readonly List<Vector3> nearFloors = new List<Vector3>();
+		private static readonly List<Vector3> nearLadders = new List<Vector3>();
 
 		/// <summary>
 		/// Picks one of a village's lookout floors still standing, with a stepladder up to it, at random
@@ -147,34 +150,53 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Finds the floor of a tower - the highest wooden floor near its room's spot at least FloorHeightMin above the
-		/// ground under it, with a stepladder near it
+		/// Finds the floor of a tower among the loaded wooden floors and stepladders within FloorReach of its room's spot
+		/// (see HighestFloor). They're found from the ZDOs in the zones around it, by prefab first, since only a few of the
+		/// thousands of pieces loaded are near a tower
 		/// </summary>
 		/// <param name="tower">Where the tower room stands</param>
 		/// <param name="floor">The floor's middle</param>
 		/// <returns>True when it's standing</returns>
 		private static bool FindFloor(Vector3 tower, out Vector3 floor)
 		{
-			floor = Vector3.zero;
-			near.Clear();
-			Piece.GetAllPiecesInRadius(tower, FloorReach, near);
-			List<Vector3> ladders = new List<Vector3>();
-			foreach (Piece piece in near)
+			nearZdos.Clear();
+			nearFloors.Clear();
+			nearLadders.Clear();
+			VillageRespawn.ZdosNear(tower, FloorReach, nearZdos);
+			foreach (ZDO zdo in nearZdos)
 			{
-				if (piece != null && Utils.GetPrefabName(piece.gameObject) == LadderPrefab)
-				{
-					ladders.Add(piece.transform.position);
-				}
-			}
-			bool found = false;
-			foreach (Piece piece in near)
-			{
-				if (piece == null || Utils.GetPrefabName(piece.gameObject) != FloorPrefab)
+				int prefab = zdo.GetPrefab();
+				if (prefab != floorPrefab && prefab != ladderPrefab)
 				{
 					continue;
 				}
-				Vector3 at = piece.transform.position;
-				if (at.y - ZoneSystem.instance.GetGroundHeight(at) < FloorHeightMin || (found && at.y <= floor.y))
+				Vector3 at = zdo.GetPosition();
+				if (Vector3.Distance(tower, at) < FloorReach && ZNetScene.instance.HaveInstance(zdo))
+				{
+					((prefab == floorPrefab) ? nearFloors : nearLadders).Add(at);
+				}
+			}
+			nearZdos.Clear();
+			return(HighestFloor(nearFloors, nearLadders, ZoneSystem.instance.GetGroundHeight, out floor));
+		}
+
+		/// <summary>
+		/// Picks the floor a tower's vikings stand on - the highest at least FloorHeightMin above the ground under it, with
+		/// a stepladder within LadderReach of it
+		/// </summary>
+		/// <param name="standing">The middle of each wooden floor near the tower</param>
+		/// <param name="ladders">Where each stepladder near the tower stands</param>
+		/// <param name="groundHeight">Gives the height of the ground under a point, asked only for a floor that passes the
+		/// other checks, since the game casts a ray for it</param>
+		/// <param name="floor">The floor's middle</param>
+		/// <returns>True when there is one</returns>
+		internal static bool HighestFloor(List<Vector3> standing, List<Vector3> ladders, System.Func<Vector3, float> groundHeight, out Vector3 floor)
+		{
+			floor = Vector3.zero;
+			bool found = false;
+			foreach (Vector3 at in standing)
+			{
+				if (found && at.y <= floor.y)
 				{
 					continue;
 				}
@@ -182,10 +204,13 @@ namespace VikingVillages
 				{
 					continue;
 				}
+				if (at.y - groundHeight(at) < FloorHeightMin)
+				{
+					continue;
+				}
 				floor = at;
 				found = true;
 			}
-			near.Clear();
 			return(found);
 		}
 	}
