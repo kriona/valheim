@@ -346,8 +346,9 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Gathers what a merchant coming to a city trades - one from a biome easier than the Plains, coming through the
-		/// city's portal hub, what its own biome's merchants trade, and otherwise a Plains merchant's lines, with twice the
-		/// CityFood - and either way buying the city's foods and wood it doesn't trade (see AddCityBought)
+		/// city's portal hub, or one from the Mistlands coming to a harbor, what its own biome's merchants trade, and
+		/// otherwise a Plains merchant's lines, with twice the CityFood - and either way buying the city's foods and wood
+		/// it doesn't trade (see AddCityBought)
 		/// </summary>
 		/// <param name="biome">The wares' biome - the merchant's own for one easier than the Plains, and otherwise the
 		/// city's</param>
@@ -355,10 +356,11 @@ namespace VikingVillages
 		/// <returns>The lines</returns>
 		internal static List<Line> CityLinesFor(int biome, bool zombies)
 		{
-			List<Line> lines = ((biome < Plains) ? LinesFor(Mathf.Max(Meadows, biome), zombies) : LinesFor(Plains, zombies));
+			bool own = (biome < Plains || biome == Mistlands);
+			List<Line> lines = LinesFor((own ? Mathf.Max(Meadows, biome) : Plains), zombies);
 			foreach (Line line in lines)
 			{
-				if (biome >= Plains && System.Array.IndexOf(CityFood, line.Prefab) >= 0)
+				if (!own && System.Array.IndexOf(CityFood, line.Prefab) >= 0)
 				{
 					if (line.BuyOnly || (line.Stacks <= 0 && line.Count <= 0))
 					{

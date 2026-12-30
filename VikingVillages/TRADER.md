@@ -429,6 +429,8 @@ What easier biomes' traders sell, like the Meadows' raspberries, the Black Fores
 
 A trader who comes to a city through its portal hub from an easier biome trades what that biome's traders do, with its maps, as if the city were a village of their biome (see [In a City](EVENTS.md#in-a-city-1) in EVENTS.md).
 
+A Mistlands trader coming to a [harbor](MISTLANDS_CITIES.md#sell) trades what one does in a Mistlands village, so they buy its spare carapace, sap, meat and other finds. No harbors are placed yet.
+
 While the city is low on food, every trader there gives it their food rather than selling it, but for the onions and barley its cooks make food from.
 
 Every trader in a city, by the road or through the hub, also buys the city's food: onion soup, cooked lox meat, lox meat pie, bread, barley and onions. They buy each in the set and at the price of the easiest biome's trader that sells it, but a trader by the road buys barley 20 at a time. Lox meat pie, which no trader sells, goes for 30. This lets the Merchant sell the city's spare food to any trader (see [Trade With the Trader](JOBS.md#trade-with-the-trader) in JOBS.md). The Dvergr envoy buys the same food at the same prices (see [Dvergr Envoys in a City](#dvergr-envoys-in-a-city)).

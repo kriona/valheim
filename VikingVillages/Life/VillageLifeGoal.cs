@@ -176,6 +176,31 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Gets everything a village's goal keeps in its chests - what the goal takes, what's set aside for its missing
+		/// pieces (see GoalAsideKey) and what the upgrades and linings left to their owners take (see GoalPassedKey)
+		/// </summary>
+		/// <param name="village">The village</param>
+		/// <returns>How many of each item, by its prefab name</returns>
+		private static Dictionary<string, int> GoalSetAside(Village village)
+		{
+			Dictionary<string, int> aside = AsideOf(village);
+			List<Dictionary<string, int>> taken = PassedOver(village).ConvertAll((GoalCandidate each) => NeedsByItem(each.Needs));
+			Dictionary<string, int> goal = GoalNeedsByItem(village.Zdo.GetString(GoalKey, ""), village.Zdo.GetInt(GoalQualityKey, 1));
+			if (goal != null)
+			{
+				taken.Add(goal);
+			}
+			foreach (Dictionary<string, int> needs in taken)
+			{
+				foreach (KeyValuePair<string, int> need in needs)
+				{
+					aside[need.Key] = CountOf(aside, need.Key) + need.Value;
+				}
+			}
+			return(aside);
+		}
+
+		/// <summary>
 		/// Gets what a goal needs of each item, worked out once for each goal and quality (see goalHolds)
 		/// </summary>
 		/// <param name="goal">The goal's prefab name, or "" for none</param>

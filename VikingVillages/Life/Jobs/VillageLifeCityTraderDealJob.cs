@@ -49,8 +49,9 @@ namespace VikingVillages
 		/// Lists what the city sells the trader - its treasure but what its treasury keeps, its idols and surtling
 		/// cores, its boss items (see BossItems.Sells), its excess, its fine wood and core wood past half their chests, the
 		/// trophies it has no use for, its barley and onions past half their chests, and its meals past half
-		/// theirs while it has food enough (see CityTraderDeal) - never gear, a circlet or belt, or coins (see
-		/// KeepsAlways), and no more of each than the trader still buys this visit (see VisitTake)
+		/// theirs while it has food enough (see CityTraderDeal), and a harbor's spare finds, sap, meat and fish (see
+		/// HarborSales) - never gear, a circlet or belt, or coins (see KeepsAlways), and no more of each than the trader
+		/// still buys this visit (see VisitTake)
 		/// </summary>
 		/// <param name="chests">The city's chests the Merchant may use</param>
 		/// <param name="wares">What the trader trades, by prefab</param>
@@ -66,9 +67,15 @@ namespace VikingVillages
 			HashSet<string> foods = new HashSet<string>();
 			// What's sold past half of what its chests keep
 			HashSet<string> halved = new HashSet<string>();
+			bool harbor = (CityKind.BaseOf(village.Zdo) == CityKind.Harbor);
+			bool rawFood = false;
 			foreach (string prefab in held.Keys)
 			{
-				if (CityTraderDeal.FoodStock(prefab))
+				if (harbor && HarborSales.Stock(prefab))
+				{
+					rawFood |= HarborSales.IsRawFood(prefab);
+				}
+				else if (CityTraderDeal.FoodStock(prefab))
 				{
 					foods.Add(prefab);
 					halved.Add(prefab);
@@ -79,8 +86,9 @@ namespace VikingVillages
 				}
 			}
 			Dictionary<string, int> capacity = ((halved.Count > 0) ? KeptCapacity(chests, halved) : null);
-			bool foodLow = (foods.Count > 0 && CityFood.Of(village) != CityFood.Level.Enough);
+			bool foodLow = ((foods.Count > 0 || rawFood) && CityFood.Of(village) != CityFood.Level.Enough);
 			int woodKept = CityNeeds.KeptLimit(chests, CityNeeds.Wood);
+			Dictionary<string, int> aside = (harbor ? GoalSetAside(village) : new Dictionary<string, int>());
 			// Worked out once the chests turn out to hold a trophy the trader buys
 			Dictionary<string, int> trophyNeeds = null;
 			foreach (KeyValuePair<string, int> pair in held)
@@ -103,6 +111,10 @@ namespace VikingVillages
 				{
 					count = BossItems.Sale(pair.Key, pair.Value, ResourceBookGame.Get());
 				}
+				else if (harbor && HarborSales.Stock(pair.Key))
+				{
+					count = HarborSales.Sale(pair.Key, pair.Value, CountOf(aside, pair.Key), ware.Item.m_shared.m_maxStackSize, foodLow);
+				}
 				else if (foods.Contains(pair.Key))
 				{
 					count = CityTraderDeal.FoodSale(pair.Key, pair.Value, (capacity.TryGetValue(pair.Key, out int keeps) ? keeps : 0), FieldHeld(village, pair.Key), foodLow);
@@ -114,7 +126,8 @@ namespace VikingVillages
 				else if (IsTrophy(ware.Item))
 				{
 					trophyNeeds = (trophyNeeds ?? TrophyNeeds(village));
-					count = CityTraderDeal.TrophySale(pair.Key, pair.Value, (trophyNeeds.TryGetValue(pair.Key, out int needed) ? needed : 0));
+					int needed = CountOf(trophyNeeds, pair.Key);
+					count = CityTraderDeal.TrophySale(pair.Key, pair.Value, (harbor ? HarborSales.TrophiesKept(pair.Key, needed, CountOf(aside, pair.Key)) : needed));
 				}
 				else
 				{
