@@ -8,7 +8,8 @@ namespace VikingVillages
 	/// <summary>
 	/// The vv_scanharbors console command - measures the whole world on a grid for spots a harbor could stand on (see
 	/// HarborSites), a few milliseconds a frame, then writes to the console and the log whether the world has room for
-	/// HarborSites.HarborCount of them, where they'd go, how deep their water is and what turned the other spots down
+	/// HarborSites.HarborCount of them, where they'd go, how deep their water is, how far off their nearest hunting
+	/// ground and infested mine are, and what turned the other spots down
 	/// </summary>
 	internal static class HarborSiteScan
 	{
@@ -50,7 +51,7 @@ namespace VikingVillages
 		/// </summary>
 		public static void Register()
 		{
-			new Terminal.ConsoleCommand(Command, "[reach] [step] - looks over the whole world for spots a Mistlands harbor could stand on, reaching " + HarborSites.DefaultReach + " meters from its middle or as far as the reach says, every " + CitySites.SearchStep + " meters or as far apart as the step says, and says whether there's room for " + HarborSites.HarborCount + ", where they'd go and how deep their water is", Run, isCheat: true);
+			new Terminal.ConsoleCommand(Command, "[reach] [step] - looks over the whole world for spots a Mistlands harbor could stand on, reaching " + HarborSites.DefaultReach + " meters from its middle or as far as the reach says, every " + CitySites.SearchStep + " meters or as far apart as the step says, and says whether there's room for " + HarborSites.HarborCount + ", where they'd go, how deep their water is and how far they'd go to hunt and to the nearest infested mine", Run, isCheat: true);
 		}
 
 		/// <summary>
@@ -208,8 +209,27 @@ namespace VikingVillages
 			{
 				Vector2 spot = taken[cities.Count + i];
 				HarborSites.Survey survey = found.Find((HarborSites.Survey one) => one.Spot == spot);
-				Say("  " + Where(spot) + " - " + why[i] + ", " + Mathf.RoundToInt(survey.WaterShare * 100f) + "% over water, " + survey.Depth.ToString("F0") + " m deep, " + survey.Deepest.ToString("F0") + " m at the deepest, ground on land at " + Where(survey.Land) + " rising and falling " + survey.LandRise.ToString("F1") + " m, the Gate's stairs at " + Where(survey.Gate) + " with ground past them rising and falling " + survey.GateRise.ToString("F1") + " m");
+				Say("  " + Where(spot) + " - " + why[i] + ", " + Mathf.RoundToInt(survey.WaterShare * 100f) + "% over water, " + survey.Depth.ToString("F0") + " m deep, " + survey.Deepest.ToString("F0") + " m at the deepest, ground on land at " + Where(survey.Land) + " rising and falling " + survey.LandRise.ToString("F1") + " m, the Gate's stairs at " + Where(survey.Gate) + " with ground past them rising and falling " + survey.GateRise.ToString("F1") + " m, the nearest hunting ground " + Away(spot, QuestKind.Hunt) + " and the nearest infested mine " + Away(spot, QuestKind.RaidInfestedMines));
 			}
+		}
+
+		/// <summary>
+		/// Describes how far a quest from a harbor would have to go, by the places its quests look for (see
+		/// QuestTargets.FindAll)
+		/// </summary>
+		/// <param name="spot">The harbor's middle, seen from above</param>
+		/// <param name="kind">The quest</param>
+		/// <returns>The distance in a straight line, like "214 m away", or "not found"</returns>
+		private static string Away(Vector2 spot, QuestKind kind)
+		{
+			List<QuestPlaces.Place> places = QuestTargets.FindAll(kind, "", CitySites.At(spot), ResourceBook.Mistlands).Places;
+			// In a world without the kind of place it goes to, a quest looks for ground of its biome instead
+			bool site = (QuestTargets.LocationOf(kind) != null);
+			if (places.Count == 0 || (site && places[0].Biome >= 0))
+			{
+				return("not found");
+			}
+			return(Mathf.RoundToInt(TravelRoad.Flat(CitySites.At(spot), places[0].Spot)) + " m away");
 		}
 
 		/// <summary>

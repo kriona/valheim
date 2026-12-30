@@ -274,8 +274,9 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Finds ground of the biomes a quest goes to, around the village and around each far end of a city's portals. A
-		/// city's hunters and foragers, and any quest around a far end, keep out of other villages' yards and fields
+		/// Finds dry ground of the biomes a quest goes to, or for a sea hunt their deep water, around the village and
+		/// around each far end of a city's portals. A city's hunters and foragers, and any quest around a far end, keep out
+		/// of other villages' yards and fields
 		/// </summary>
 		/// <param name="kind">The quest</param>
 		/// <param name="item">What it's for, or ""</param>
@@ -290,12 +291,11 @@ namespace VikingVillages
 			List<int> biomes = (gathers ? QuestLoot.BiomesFor(kind, item ?? "", villageBiome) : new List<int> { BiomeOf(kind, item, villageBiome) });
 			// The serpents swim the Ashlands' deep water, which the village's boat sails out on
 			bool sea = (kind == QuestKind.HuntSerpents);
-			System.Func<Vector3, bool> deep = (sea ? (System.Func<Vector3, bool>)((Vector3 spot) => TravelPlanner.Sample(spot.x, spot.z).Sea) : null);
-			System.Func<Vector3, bool> near = deep;
+			System.Func<Vector3, bool> near = (Vector3 spot) => Suits(spot, sea);
 			if (ends != null && gathers)
 			{
 				List<KeyValuePair<Vector3, ZDO>> villages = TravelPlanner.VillageSpots().FindAll((KeyValuePair<Vector3, ZDO> village) => Flat(village.Key, from) > OwnBiomeMin);
-				near = (Vector3 spot) => OutsideVillages(spot, villages);
+				near = (Vector3 spot) => Suits(spot, sea) && OutsideVillages(spot, villages);
 			}
 			List<QuestPlaces.Place> places = new List<QuestPlaces.Place>();
 			foreach (int biome in biomes)
@@ -316,7 +316,7 @@ namespace VikingVillages
 			{
 				foreach (int biome in biomes)
 				{
-					foreach (Vector3 spot in FarGround(ends[i].Exit, VikingGear.Get(biome).Biome, deep))
+					foreach (Vector3 spot in FarGround(ends[i].Exit, VikingGear.Get(biome).Biome, sea))
 					{
 						places.Add(new QuestPlaces.Place { Spot = spot, Biome = biome, End = i });
 					}
@@ -327,14 +327,25 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Finds ground of a biome around a portal's far end, up to FarEndSearchMax out, clear of the yards and fields of
-		/// the villages there, and keeps it for the next quest
+		/// Checks whether a spot suits what a quest does there - deep water for a sea hunt, and dry ground for any other
+		/// </summary>
+		/// <param name="spot">The spot</param>
+		/// <param name="sea">Whether the quest is a sea hunt</param>
+		/// <returns>True when it does</returns>
+		private static bool Suits(Vector3 spot, bool sea)
+		{
+			return(sea ? TravelPlanner.Sample(spot.x, spot.z).Sea : TravelPlanner.IsDry(spot.x, spot.z));
+		}
+
+		/// <summary>
+		/// Finds dry ground of a biome, or its deep water, around a portal's far end, up to FarEndSearchMax out, clear of
+		/// the yards and fields of the villages there, and keeps it for the next quest
 		/// </summary>
 		/// <param name="exit">The far end</param>
 		/// <param name="biome">The biome</param>
-		/// <param name="deep">Checks whether a spot is deep water, for a quest that goes only there, or null</param>
+		/// <param name="sea">Whether it's for a sea hunt, which goes only to deep water</param>
 		/// <returns>The spots, nearest first - not to be changed</returns>
-		private static List<Vector3> FarGround(Vector3 exit, Heightmap.Biome biome, System.Func<Vector3, bool> deep)
+		private static List<Vector3> FarGround(Vector3 exit, Heightmap.Biome biome, bool sea)
 		{
 			List<KeyValuePair<Vector3, ZDO>> all = TravelPlanner.VillageSpots();
 			if (all.Count != farGroundVillages)
@@ -342,13 +353,13 @@ namespace VikingVillages
 				farGround.Clear();
 				farGroundVillages = all.Count;
 			}
-			if (farGround.TryGetValue((exit, biome, deep != null), out List<Vector3> kept))
+			if (farGround.TryGetValue((exit, biome, sea), out List<Vector3> kept))
 			{
 				return(kept);
 			}
 			List<KeyValuePair<Vector3, ZDO>> villages = all.FindAll((KeyValuePair<Vector3, ZDO> village) => Flat(village.Key, exit) < FarEndSearchMax + CityMost);
-			List<Vector3> found = NearestBiome(biome, exit, 0f, (Vector3 spot) => (deep == null || deep(spot)) && OutsideVillages(spot, villages), FarEndSearchMax);
-			farGround[(exit, biome, deep != null)] = found;
+			List<Vector3> found = NearestBiome(biome, exit, 0f, (Vector3 spot) => Suits(spot, sea) && OutsideVillages(spot, villages), FarEndSearchMax);
+			farGround[(exit, biome, sea)] = found;
 			return(found);
 		}
 
@@ -713,23 +724,35 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Finds the nearest spot of a biome each of BiomeSectors ways out from a spot, in rings out from it - any of its
-		/// ground or water, or only those a check accepts, like the Ashlands' deep water - stopping once the rings are
-		/// BiomeFarther times as far out as the nearest found
+		/// Finds the nearest spots of a biome in the world that a check accepts (see NearestSpots)
 		/// </summary>
 		/// <param name="biome">The biome</param>
 		/// <param name="from">Where to look from</param>
 		/// <param name="min">How far out to start looking, in meters</param>
-		/// <param name="accepts">Checks whether a spot of the biome will do, or null when any will</param>
+		/// <param name="accepts">Checks whether a spot of the biome will do</param>
 		/// <param name="max">How far out to look, in meters</param>
 		/// <returns>The spots, nearest first, or none that near</returns>
-		private static List<Vector3> NearestBiome(Heightmap.Biome biome, Vector3 from, float min, System.Func<Vector3, bool> accepts = null, float max = SearchMax)
+		private static List<Vector3> NearestBiome(Heightmap.Biome biome, Vector3 from, float min, System.Func<Vector3, bool> accepts, float max = SearchMax)
 		{
-			List<Vector3> found = new List<Vector3>();
 			if (WorldGenerator.instance == null)
 			{
-				return(found);
+				return(new List<Vector3>());
 			}
+			return(NearestSpots((Vector3 spot) => WorldGenerator.instance.GetBiome(spot.x, spot.z) == biome && accepts(spot), from, min, max));
+		}
+
+		/// <summary>
+		/// Finds the nearest spot a check accepts each of BiomeSectors ways out from a spot, in rings out from it, stopping
+		/// once the rings are BiomeFarther times as far out as the nearest found
+		/// </summary>
+		/// <param name="accepts">Checks whether a spot will do</param>
+		/// <param name="from">Where to look from</param>
+		/// <param name="min">How far out to start looking, in meters</param>
+		/// <param name="max">How far out to look, in meters</param>
+		/// <returns>The spots, nearest first, or none that near</returns>
+		internal static List<Vector3> NearestSpots(System.Func<Vector3, bool> accepts, Vector3 from, float min, float max)
+		{
+			List<Vector3> found = new List<Vector3>();
 			bool[] sectors = new bool[BiomeSectors];
 			float stopAt = max;
 			for (float radius = Mathf.Max(RingStep, min); radius <= stopAt; radius += RingStep)
@@ -744,7 +767,7 @@ namespace VikingVillages
 					}
 					float angle = 2f * Mathf.PI * i / spots;
 					Vector3 spot = from + new Vector3(Mathf.Cos(angle), 0f, Mathf.Sin(angle)) * radius;
-					if (WorldGenerator.instance.GetBiome(spot.x, spot.z) != biome || (accepts != null && !accepts(spot)))
+					if (!accepts(spot))
 					{
 						continue;
 					}

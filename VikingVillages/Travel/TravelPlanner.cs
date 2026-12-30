@@ -840,7 +840,7 @@ namespace VikingVillages
 			}
 			Heightmap.Biome biome = WorldGenerator.instance.GetBiome(x, z);
 			TravelRoute.Cell cell = new TravelRoute.Cell { Open = true, Sea = (biome == Heightmap.Biome.Ocean), Biome = VikingGear.IndexOf(biome) };
-			float water = ((ZoneSystem.instance != null) ? ZoneSystem.instance.m_waterLevel : DefaultWaterLevel);
+			float water = WaterLevel();
 			if (!cell.Sea && biome != Heightmap.Biome.AshLands)
 			{
 				float ground = WorldGenerator.instance.GetBiomeHeight(biome, x, z, out Color _);
@@ -864,6 +864,27 @@ namespace VikingVillages
 				cell.Burning = (WorldGenerator.GetAshlandsOceanGradient(x, z) > 0f);
 			}
 			return(cell);
+		}
+
+		/// <summary>
+		/// Checks whether the ground at a point is above the water, by the world's plan - a biome's ground runs on under
+		/// the shallows off its shore, and under its rivers and lakes
+		/// </summary>
+		/// <param name="x">The point's x</param>
+		/// <param name="z">The point's z</param>
+		/// <returns>True when it is</returns>
+		internal static bool IsDry(float x, float z)
+		{
+			return(WorldGenerator.instance.GetHeight(x, z) >= WaterLevel());
+		}
+
+		/// <summary>
+		/// Gets the sea's level
+		/// </summary>
+		/// <returns>The level, in meters</returns>
+		private static float WaterLevel()
+		{
+			return((ZoneSystem.instance != null) ? ZoneSystem.instance.m_waterLevel : DefaultWaterLevel);
 		}
 
 		/// <summary>

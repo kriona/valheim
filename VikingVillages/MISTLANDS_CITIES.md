@@ -224,6 +224,8 @@ Deep water is fine, since the ground can be raised under the buildings. The shal
 
 **6 a world is realistic.** In 48 made-up worlds, the fewest good sites 1,500 meters apart was 18, and most had about 27. That leaves out rivers and the dungeons and other places a city keeps clear of, so run the command in a few real worlds too.
 
+**Hunting ground should be close.** The command gives each site's distance to its nearest hunting ground and infested mine. Hunts look for dry Mistlands from 150 meters out, and the shore always joins a larger stretch of land.
+
 **The ground will need raising more than 8 meters nearly everywhere.** The deepest point under a picked site was usually about 13 meters, and 30 at worst. Half the water under one was usually under 6 meters.
 
 ### Always Mistlands

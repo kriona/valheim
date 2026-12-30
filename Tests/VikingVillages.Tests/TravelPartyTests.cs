@@ -211,6 +211,35 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that a quest from a shore looks for ground only where there's land, the nearest first and none nearer
+		/// than it may be
+		/// </summary>
+		[Fact]
+		public void GroundIsFoundOnlyOnLand()
+		{
+			List<Vector3> spots = QuestTargets.NearestSpots((Vector3 spot) => spot.x < -40f, Vector3.zero, 150f, 6000f);
+			Assert.NotEmpty(spots);
+			Assert.All(spots, (Vector3 spot) => Assert.True(spot.x < -40f));
+			Assert.Equal(150f, spots[0].magnitude, 1);
+			for (int i = 1; i < spots.Count; i++)
+			{
+				Assert.True(spots[i].magnitude >= spots[i - 1].magnitude - 0.01f);
+			}
+		}
+
+		/// <summary>
+		/// Checks that land across the water is found within a ring of its shore, and not when it's farther than a quest
+		/// looks
+		/// </summary>
+		[Fact]
+		public void GroundAcrossTheWaterIsFound()
+		{
+			System.Func<Vector3, bool> land = (Vector3 spot) => spot.x < -1000f;
+			Assert.InRange(QuestTargets.NearestSpots(land, Vector3.zero, 150f, 6000f)[0].magnitude, 1000f, 1070f);
+			Assert.Empty(QuestTargets.NearestSpots(land, Vector3.zero, 150f, 900f));
+		}
+
+		/// <summary>
 		/// Checks that treasure is sold only at the camps of traders the village can sell to, and which other quests go to
 		/// locations
 		/// </summary>
