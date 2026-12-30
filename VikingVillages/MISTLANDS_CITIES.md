@@ -263,11 +263,10 @@ Decided: every harbor's name ends in -ness, like Skegness or Drangness. No harbo
 
 ### Being Welcome
 
-Decided: a harbor welcomes a player the way a village does, once they've introduced themselves to 9 in 10 of the Vikings and Dvergr who live there. That's 36 of 40. Like any village or city, it welcomes no one while any of them is angry.
+Built: a harbor welcomes a player the way a village does, once they've introduced themselves to 9 in 10 of the Vikings and Dvergr who live there. That's 36 of 40. Like any village or city, it welcomes no one while any of them is angry. [Being Welcome](LOGIC.md#being-welcome) in LOGIC.md has the rest.
 
-- **What changes:** a city welcomes only the owner of its Player House now, so `VillageFavor` needs to go by the villages' rule for a harbor
-- **What it says:** the villages' message, "Introduce yourself to 4 more of the Vikings here to be welcome", should name the Dvergr too
-- **The Jarl:** never offers a house for sale
+- **What it says:** the villages' messages, naming the Dvergr too, like "Introduce yourself to 4 more of the Vikings and Dvergr here to be welcome"
+- **The Jarl:** never offers a house for sale, since a harbor has no Player House
 
 ### No Mistlands Villages
 
@@ -710,7 +709,7 @@ About 16 minutes of the 19 a Chef works in a day, on one iron cooking station. T
 4. **Let a city be more than Plains:** done for its professions, counts, names, colors and blueprint folder (see `CityKind`). A harbor still uses the Plains city's layout and ground until step 7, and its diets and chests until step 10
 5. **Try two blueprints and a bridge** in the water, one of them a dock with a karve, before you make the rest. It settles the deck height, marks, berths, pillars and raised seabed, and shows whether Vikings can walk it. `vv_tryharbor` builds `Gate`, on the shore when you're near one, and `Roost` joined by `Bridge`, ready to try, with the barrier at the [deck edges](#deck-edges)
 6. **Finish the Dvergr:** shared homes, replacements and the Watch's mages, which is done
-7. **Place the harbors** in the world with their [colors](#colors), [names](#names) and rule for [being welcome](#being-welcome), and build the whole city, with the Visitors' Dock out by open water, the Shop closest to it and the City Dock on another side (see [Boats](#boats)). Its bridges, its envoy from the Ashlands and counting it as [Mistlands throughout](#always-mistlands) are built
+7. **Place the harbors** in the world with their [colors](#colors) and [names](#names), and build the whole city, with the Visitors' Dock out by open water, the Shop closest to it and the City Dock on another side (see [Boats](#boats)). Its bridges, its envoy from the Ashlands, its rule for [being welcome](#being-welcome) and counting it as [Mistlands throughout](#always-mistlands) are built
 8. **Boats:** sailing out of and in to a harbor's berths between its decks, and [traders and envoys coming by ship](#visitors-by-ship), which need the harbors placed. Taking the smallest that fits, going back home and building lost boats back are done
 9. **[The Fisher](#the-fisher)** and the fishing spots they move between, which need the harbors placed
 10. **Food:** the Mistlands feast, the diets, the [mages' eitr food](#mages-eitr-food), the [mead](#mead), the stockpile and the Cookhouse's chests for jotun puffs and magecaps. Foraging for both is done

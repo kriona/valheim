@@ -6,8 +6,9 @@ namespace VikingVillages
 {
 	/// <summary>
 	/// Whether a village or city welcomes a player - never while any of its vikings is angry (see BaseAI.IsAggravated),
-	/// always in a village they started, in any other village once they've introduced themselves to MetTenths tenths of
-	/// its vikings, rounded up, and in a city only once they own its Player House (see CityPlayerHouse). A player it
+	/// always in a village they started, in any other village or a harbor once they've introduced themselves to MetTenths
+	/// tenths of its vikings, a harbor's Dvergr included, rounded up, and in a Plains city, which has a Player House, only
+	/// once they own it (see CityPlayerHouse). A player it
 	/// doesn't welcome can only look in a city's own chests and its vikings' inventories (see ViewOnlyChests), can't close
 	/// its doors and chests to the vikings (see VillageChestUse.Closable), rename it or its vikings, take its carts and
 	/// boats (see VikingVehicles), have its vikings come to them, fight an enemy they point out or come to their help
@@ -51,6 +52,7 @@ namespace VikingVillages
 		/// Why a village doesn't welcome a player, for the messages and hover text that say so
 		/// </summary>
 		internal const string AngryNote = "Some of the Vikings here are angry with you";
+		internal const string HarborAngryNote = "Some of the Vikings and Dvergr here are angry with you";
 		internal const string HouseNote = "Buy the city's house from the Jarl to be welcome here";
 		internal const string OwnedNote = "This city only welcomes the owner of its house";
 
@@ -173,32 +175,34 @@ namespace VikingVillages
 			bool founder = (village.IsFounded() && playerId != 0L && village.Zdo.GetLong(FounderKey, 0L) == playerId);
 			long owner = 0L;
 			bool city = village.IsCity();
-			if (city && CityPlayerHouse.Find(village, out VillagePaths.House house))
+			bool harbor = (city && CityKind.BaseOf(village.Zdo) == CityKind.Harbor);
+			if (city && !harbor && CityPlayerHouse.Find(village, out VillagePaths.House house))
 			{
 				owner = CityPlayerHouse.OwnerOf(village, house);
 			}
-			return(WhyNot(angry, city, owner, founder, met, residents.Count, playerId));
+			return(WhyNot(angry, city, harbor, owner, founder, met, residents.Count, playerId));
 		}
 
 		/// <summary>
-		/// Says why a village doesn't welcome a player - angry vikings first, then a city's house, then the vikings they
-		/// have yet to meet in a village they didn't start
+		/// Says why a village doesn't welcome a player - angry vikings first, then a Plains city's house, then the vikings
+		/// they have yet to meet in a harbor or a village they didn't start
 		/// </summary>
 		/// <param name="angry">Whether any of its vikings is angry</param>
 		/// <param name="city">Whether it's a city</param>
+		/// <param name="harbor">Whether that city is a harbor</param>
 		/// <param name="houseOwner">The ID of the player who owns a city's Player House, or 0 while no one does</param>
 		/// <param name="founder">Whether the player started the village</param>
 		/// <param name="met">How many of its vikings the player has introduced themselves to</param>
 		/// <param name="living">How many vikings live there</param>
 		/// <param name="playerId">The player's ID</param>
 		/// <returns>Why not, or null when it welcomes them</returns>
-		internal static string WhyNot(bool angry, bool city, long houseOwner, bool founder, int met, int living, long playerId)
+		internal static string WhyNot(bool angry, bool city, bool harbor, long houseOwner, bool founder, int met, int living, long playerId)
 		{
 			if (angry)
 			{
-				return(AngryNote);
+				return(harbor ? HarborAngryNote : AngryNote);
 			}
-			if (city)
+			if (city && !harbor)
 			{
 				if (houseOwner == playerId && playerId != 0L)
 				{
@@ -215,7 +219,7 @@ namespace VikingVillages
 			{
 				return(null);
 			}
-			return("Introduce yourself to " + unmet + " more of the Vikings here to be welcome");
+			return("Introduce yourself to " + unmet + " more of the " + (harbor ? "Vikings and Dvergr" : "Vikings") + " here to be welcome");
 		}
 
 		/// <summary>

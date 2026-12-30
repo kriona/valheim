@@ -47,7 +47,23 @@ namespace VikingVillages.Tests
 		[InlineData(0, 0, null)]
 		public void VillageWelcomesOnceEnoughAreMet(int met, int living, string expected)
 		{
-			Assert.Equal(expected, VillageFavor.WhyNot(false, false, 0L, false, met, living, Me));
+			Assert.Equal(expected, VillageFavor.WhyNot(false, false, false, 0L, false, met, living, Me));
+		}
+
+		/// <summary>
+		/// Checks that a harbor welcomes a player once they've met enough of its Vikings and Dvergr, 36 of its 40, with no
+		/// house to buy, and says how many more they have to meet until then
+		/// </summary>
+		/// <param name="met">How many they've met</param>
+		/// <param name="expected">Why not, or null when it welcomes them</param>
+		[Theory]
+		[InlineData(40, null)]
+		[InlineData(36, null)]
+		[InlineData(32, "Introduce yourself to 4 more of the Vikings and Dvergr here to be welcome")]
+		[InlineData(0, "Introduce yourself to 36 more of the Vikings and Dvergr here to be welcome")]
+		public void HarborWelcomesOnceEnoughAreMet(int met, string expected)
+		{
+			Assert.Equal(expected, VillageFavor.WhyNot(false, true, true, 0L, false, met, 40, Me));
 		}
 
 		/// <summary>
@@ -56,29 +72,30 @@ namespace VikingVillages.Tests
 		[Fact]
 		public void FounderIsWelcome()
 		{
-			Assert.Null(VillageFavor.WhyNot(false, false, 0L, true, 0, 10, Me));
+			Assert.Null(VillageFavor.WhyNot(false, false, false, 0L, true, 0, 10, Me));
 		}
 
 		/// <summary>
 		/// Checks that an angry viking keeps a village from welcoming anyone - its founder, a player who's met everyone,
-		/// and a city's house owner
+		/// a city's house owner, and one who's met everyone in a harbor
 		/// </summary>
 		[Fact]
 		public void AngerOutweighsEverything()
 		{
-			Assert.Equal(VillageFavor.AngryNote, VillageFavor.WhyNot(true, false, 0L, true, 10, 10, Me));
-			Assert.Equal(VillageFavor.AngryNote, VillageFavor.WhyNot(true, true, Me, false, 10, 10, Me));
+			Assert.Equal(VillageFavor.AngryNote, VillageFavor.WhyNot(true, false, false, 0L, true, 10, 10, Me));
+			Assert.Equal(VillageFavor.AngryNote, VillageFavor.WhyNot(true, true, false, Me, false, 10, 10, Me));
+			Assert.Equal(VillageFavor.HarborAngryNote, VillageFavor.WhyNot(true, true, true, 0L, false, 40, 40, Me));
 		}
 
 		/// <summary>
-		/// Checks that a city welcomes only the owner of its house, however many of its vikings a player has met
+		/// Checks that a Plains city welcomes only the owner of its house, however many of its vikings a player has met
 		/// </summary>
 		[Fact]
 		public void CityWelcomesItsHouseOwner()
 		{
-			Assert.Null(VillageFavor.WhyNot(false, true, Me, false, 0, 40, Me));
-			Assert.Equal(VillageFavor.HouseNote, VillageFavor.WhyNot(false, true, 0L, false, 40, 40, Me));
-			Assert.Equal(VillageFavor.OwnedNote, VillageFavor.WhyNot(false, true, Other, false, 40, 40, Me));
+			Assert.Null(VillageFavor.WhyNot(false, true, false, Me, false, 0, 40, Me));
+			Assert.Equal(VillageFavor.HouseNote, VillageFavor.WhyNot(false, true, false, 0L, false, 40, 40, Me));
+			Assert.Equal(VillageFavor.OwnedNote, VillageFavor.WhyNot(false, true, false, Other, false, 40, 40, Me));
 		}
 	}
 }
