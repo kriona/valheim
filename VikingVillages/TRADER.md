@@ -289,6 +289,7 @@ A city's or village's pin is the one it gets once you find it, which you can't r
 | Gjall Trophy | -- | 1 | 60 | 60 |
 | Hare Meat | -- | 20 | 200 | 10 |
 | Hare Trophy | -- | 1 | 20 | 20 |
+| Hook | -- | 50 | 1500 | 30 |
 | Jotun Puffs | 1 stack (50) | 50 | 400 | 8 |
 | Magecap | -- | 50 | 400 | 8 |
 | Majestic Carapace | -- | 30 | 3000 | 100 |

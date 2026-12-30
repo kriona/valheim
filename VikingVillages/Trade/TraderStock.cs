@@ -246,7 +246,7 @@ namespace VikingVillages
 				Stack("CookedHareMeat", 1, 20f), Stack("Salad", 1, 25f), Stack("MushroomJotunPuffs", 1, 8f), Stack("SeekerAspic", 1, 35f), Stack("MisthareSupreme", 1, 40f), Count("MeadEitrMinor", 5, 35f),
 				Buys("CookedBugMeat", 25f), Buys("TrophyHare", 20f), Buys("TrophyGjall", 60f), Buys("TrophySeeker", 20f), Buys("TrophySeekerBrute", 50f), Buys("TrophyTick", 30f),
 				Buys("DvergrKey", 200f), Buys("QueenDrop", 100f), Buys("Carapace", 8f), Buys("Mandible", 10f), Buys("RoyalJelly", 6f), Buys("MushroomMagecap", 8f), Buys("Wisp", 25f),
-				Buys("BlackCore", 30f), Buys("GiantBloodSack", 6f), Buys("Bilebag", 20f), Buys("BugMeat", 12f), Buys("HareMeat", 10f), Buys("FishRaw", 1f)),
+				Buys("BlackCore", 30f), Buys("GiantBloodSack", 6f), Buys("Hook", 30f), Buys("Bilebag", 20f), Buys("BugMeat", 12f), Buys("HareMeat", 10f), Buys("FishRaw", 1f)),
 			For(Reach.AndHarder, Mistlands,
 				Stack("BlackMarble", 1, 8f), Count("MeadHealthMajor", 5, 45f)),
 			For(Reach.Only, Ashlands,

@@ -660,6 +660,7 @@ Decided: the Merchants sell whatever the harbor has to spare to a Mistlands trad
 | Mandibles | 4-5 a week from 3 mine raids | 20 | 10 | About 6 |
 | Black cores | 18 a week from 3 mine raids | 15 (suggested) | 30 | About 75 |
 | Blood clots | 66 a week from 3 mine raids | 50 (suggested) | 6 | About 55, once the healing mead's chest is full |
+| Hooks | 2-3 a week from 3 mine raids | 2 | 30 | About 6, and 10 once the city has its 16 [grappling hooks](#grappling-hooks) |
 | Hare meat | 24 a day from hunts, 17 of it for food | Half its chest (suggested) | 10 | About 70 |
 | Seeker meat | 54 a day from hunts, 51 of it for food | Half its chest (suggested) | 12 | About 35 |
 | Raw fish | About 10 a day more than the city eats | [Half its chest](#the-fisher) (suggested) | 1 | About 10 |
@@ -672,11 +673,12 @@ The amounts to keep are decided unless they say suggested, and are on top of wha
 - **Why 2 seeker trophies:** the same trinket takes one
 - **Why 15 black cores:** a black forge, a galdr table and an eitr refinery take 5 each, so the city can rebuild all three
 - **Why 50 blood clots:** they last the healing mead almost 2 weeks at 28 a week
+- **Why 2 hooks:** a grappling hook takes one, and the mandibles allow about one a week
 - **Meat:** none is sold while the city is low on food, as for a Plains city's meals (suggested). The [valkyries' extra meat](#valkyries-on-hunts) adds up to 22 seeker and 10 hare meat a day to sell, about 360 coins
 - **Gear comes first at the start:** armor and a shield taken from new to top quality use about 300 carapace for each Viking, and 11 or 12 of them wear it. Upgrades take what they can use as it comes in, and only what they leave past 150 is sold
 - **How much carapace sells:** nearly all of it. A [Mistlands trader](#visitors-by-ship) comes about every 3 days and buys at most 4 stacks, 200, in a visit, and about 200 come in between visits
 - **Its chest:** carapace needs one in the Smithy, for the 150 it keeps and what comes in between visits, which can be further apart. A chest holds 1,200
-- **In all:** about 1,070 coins a day with the coins from the mines, once the gear is done. The supplies cost 161
+- **In all:** about 1,080 coins a day with the coins from the mines, once the gear is done. The supplies cost 161
 - **Boss items** (decided, built): [what summons a boss](QUESTS.md#boss-drops) is sold only when a Viking picked it up. No quest brings any home, and a mine raid finds a black core in place of each sealbreaker fragment
 
 ### Cooking

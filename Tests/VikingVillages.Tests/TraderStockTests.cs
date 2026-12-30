@@ -287,6 +287,7 @@ namespace VikingVillages.Tests
 		[Theory]
 		[InlineData("BlackCore", 30f)]
 		[InlineData("GiantBloodSack", 6f)]
+		[InlineData("Hook", 30f)]
 		[InlineData("Bilebag", 20f)]
 		[InlineData("BugMeat", 12f)]
 		[InlineData("HareMeat", 10f)]
