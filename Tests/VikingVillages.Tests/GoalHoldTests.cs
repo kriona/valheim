@@ -64,6 +64,22 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that a lining leaves the silver a sword's upgrade or another weapon's lining needs as the goal, and holds
+		/// nothing back when it's the goal itself
+		/// </summary>
+		/// <param name="goal">The goal</param>
+		/// <param name="quality">The goal's quality</param>
+		/// <param name="held">The silver held back from lining an iron sword</param>
+		[Theory]
+		[InlineData("SwordSilver", 2, 5)]
+		[InlineData("line:AxeIron", 1, 5)]
+		[InlineData("line:SwordIron", 1, 0)]
+		public void LiningsLeaveTheGoalsSilver(string goal, int quality, int held)
+		{
+			Assert.Equal(held, VillageLife.GoalHoldFor(goal, quality, new Dictionary<string, int> { { "Silver", 5 } }, "Silver", VillageLife.LiningGoalPrefix + "SwordIron", 1));
+		}
+
+		/// <summary>
 		/// Checks that an item the goal doesn't need isn't held back
 		/// </summary>
 		[Fact]

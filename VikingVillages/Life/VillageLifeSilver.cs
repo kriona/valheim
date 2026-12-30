@@ -71,8 +71,9 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Works out what lining a weapon of the viking's with silver takes, from Zombie Apocalypse's recipe for it - its
-		/// forge, at the recipe's level, and its silver and ectoplasm, in the village's chests or carried for crafting, past
-		/// what a city keeps (see ReserveHold) and its other vikings are crafting with (see PromisedToOthers)
+		/// forge, at the recipe's level, and its silver and ectoplasm, in the village's chests or carried for crafting,
+		/// beyond what the village's goal needs unless the lining is the goal itself or left to its owner (see GoalHold),
+		/// and past what a city keeps and its other vikings are crafting with (see HasSpare)
 		/// </summary>
 		/// <param name="item">The weapon</param>
 		/// <returns>The lining, or null when the weapon can't be lined, the village has no forge of the level, or it's
@@ -99,7 +100,7 @@ namespace VikingVillages
 					continue;
 				}
 				string name = requirement.m_resItem.gameObject.name;
-				if (CraftStock(name, chests) - ReserveHold(name, LiningGoalPrefix + plan.Prefab, 1) - PromisedToOthers(name) < amount)
+				if (!HasSpare(name, amount, chests, LiningGoalPrefix + plan.Prefab, 1, true))
 				{
 					return(null);
 				}
