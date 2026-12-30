@@ -735,13 +735,13 @@ namespace Kriona.Vikings
 
 		/// <summary>
 		/// Checks whether an item in the viking's hands is something it fights with - a weapon other than a torch or a
-		/// Tankard, or a shield - rather than a torch, a Tankard it raises or a prop
+		/// Tankard, or a shield - rather than a torch, a Tankard it raises, a grappling hook or a prop
 		/// </summary>
 		/// <param name="item">The item, or null</param>
 		/// <returns>True when it is</returns>
 		private static bool IsArmament(ItemDrop.ItemData item)
 		{
-			if (item == null || VikingItems.IsProp(item) || VikingGear.IsTankard(item))
+			if (item == null || VikingItems.IsProp(item) || VikingGear.IsTankard(item) || VikingGear.IsHook(item))
 			{
 				return(false);
 			}

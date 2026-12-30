@@ -206,6 +206,7 @@ namespace Kriona.Vikings
 					belt.m_equipped = true;
 				}
 			}
+			Traveler.AddHook(nview.GetZDO(), gear);
 			// It's named for whether it's a woman or a man - model 1 is a woman's - before its looks are saved, since some
 			// names come with looks of their own
 			ZDO zdo = nview.GetZDO();

@@ -283,6 +283,21 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that only a harbor starts with grappling hooks, all in one chest that keeps them
+		/// </summary>
+		[Fact]
+		public void OnlyAHarborStartsWithHooks()
+		{
+			CityStock.Entry hooks = Assert.Single(CityStock.ExtrasFor(CityKind.Harbor, CityChests.FirstHookChest));
+			Assert.Equal(Kriona.Vikings.VikingGear.HookPrefab, hooks.Item);
+			Assert.Equal(HookRules.Starting, hooks.Count);
+			Assert.Contains(CityChests.RoleFrom(CityChests.FirstHookChest), (CityChests.Kept kept) => kept.Item == hooks.Item && kept.Count >= hooks.Count);
+			Assert.Empty(CityStock.ExtrasFor(CityKind.Plains, CityChests.FirstHookChest));
+			Assert.Empty(CityStock.ExtrasFor(CityKind.Harbor, "Storage_Hall:11"));
+			Assert.Empty(CityStock.ExtrasFor(CityKind.Harbor, null));
+		}
+
+		/// <summary>
 		/// Checks that the Weaver Shop's chest of spare clothes starts 4 lox capes short of one for every Adventurer, so
 		/// the Weaver has capes to craft
 		/// </summary>

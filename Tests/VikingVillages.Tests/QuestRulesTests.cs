@@ -720,6 +720,8 @@ namespace VikingVillages.Tests
 			record.Guard = "b";
 			record.GuardShift = CityProfessions.Shift.Night;
 			record.Mages.AddRange(new[] { false, true });
+			record.Hooks.AddRange(new[] { true, false });
+			record.HookMeters = 1800f;
 			return(record);
 		}
 
@@ -804,6 +806,9 @@ namespace VikingVillages.Tests
 			Assert.Equal(record.Guard, read.Guard);
 			Assert.Equal(record.GuardShift, read.GuardShift);
 			Assert.Equal(record.Mages, read.Mages);
+			Assert.True(read.HookOf("a"));
+			Assert.False(read.HookOf("b"));
+			Assert.Equal(record.HookMeters, read.HookMeters);
 			Assert.Equal(0L, read.HeldSince);
 			Assert.Empty(read.Gone);
 		}
@@ -863,6 +868,7 @@ namespace VikingVillages.Tests
 			Assert.Equal(new List<string> { "" }, record.Names);
 			Assert.Equal(new List<string> { "" }, record.Tools);
 			Assert.True(Assert.Single(record.Mages));
+			Assert.False(Assert.Single(record.Hooks));
 			Assert.Equal(CityProfessions.Profession.Forager, Assert.Single(record.Professions).Profession);
 			Assert.Equal(2, record.PlanOf("b").Kills);
 			Assert.Equal(new List<string> { "b" }, record.Boats[0].Crew);

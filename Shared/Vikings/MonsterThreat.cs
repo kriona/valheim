@@ -492,7 +492,7 @@ namespace Kriona.Vikings
 				return(new List<ItemDrop.ItemData>());
 			}
 			bool viking = (VikingCore.IsZombieViking(monster) || VikingCore.IsLivingViking(monster));
-			return(inventory.GetAllItems().FindAll((ItemDrop.ItemData item) => item.IsWeapon() && FightsWith(item.m_shared.m_itemType, item.m_shared.m_tamedOnly, (item.m_shared.m_useDurability && item.m_durability <= 0f), (VikingItems.IsCarried(item) || VikingItems.IsProp(item)), viking)));
+			return(inventory.GetAllItems().FindAll((ItemDrop.ItemData item) => item.IsWeapon() && FightsWith(item.m_shared.m_itemType, item.m_shared.m_tamedOnly, (item.m_shared.m_useDurability && item.m_durability <= 0f), (VikingItems.IsCarried(item) || VikingItems.IsProp(item) || VikingGear.IsHook(item)), viking)));
 		}
 
 		/// <summary>

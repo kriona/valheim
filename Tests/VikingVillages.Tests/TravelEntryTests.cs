@@ -66,6 +66,7 @@ namespace VikingVillages.Tests
 			entry.QuestByNight = true;
 			entry.QuestShare = 0.75f;
 			entry.QuestStayed = 650f;
+			entry.Hooks = true;
 			return(entry);
 		}
 
@@ -105,6 +106,7 @@ namespace VikingVillages.Tests
 			Assert.Equal(expected.QuestByNight, actual.QuestByNight);
 			Assert.Equal(expected.QuestShare, actual.QuestShare);
 			Assert.Equal(expected.QuestStayed, actual.QuestStayed);
+			Assert.Equal(expected.Hooks, actual.Hooks);
 			Assert.Equal(expected.Journey == null, actual.Journey == null);
 			if (expected.Journey != null)
 			{

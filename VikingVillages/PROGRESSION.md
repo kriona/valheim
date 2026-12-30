@@ -124,6 +124,8 @@ What a PC Viking of each biome starts with, and what an NPC Viking of the biome 
 - 60% wider pockets, and 20% deeper pockets as well
 - With Zombie Apocalypse, 75% silver-lined weapons
 - Adds hares and seekers to their prey, hunting as a party
+- Takes half again as long on foot through the Mistlands, or a tenth longer with a [grappling hook](#grappling-hook)
+- A traveler from the Mistlands carries a grappling hook, as do a wandering trader and their guards
 - A traveler from the Mistlands is a PC Dvergr 20% of the time, with 350 health and the Mistlands' weapons (see [Dvergr Travelers](EVENTS.md#dvergr-travelers))
 - A wandering trader from the Mistlands has 3 guards
 - A wandering trader from the Mistlands is an NPC Dvergr half the time, and each of their guards a PC Dvergr half the time on its own roll (see [Dvergr Traders](EVENTS.md#dvergr-traders))
@@ -421,6 +423,21 @@ A PC Viking of each biome starts with a Dverger circlet by these odds, and a PC 
 | Deep North | Always | No |
 
 From the Black Forest on, a village buys circlets from Haldor for every PC Viking still using torches and a city's Jarl without one, as many as its coins and treasure pay for on one trip (see [Quests by Biome](#quests-by-biome)). A spare circlet in its chests goes only to a PC Viking or a city's Jarl without one, and a spare strength belt to a PC Viking without one before any NPC Viking.
+
+### Grappling Hook
+
+The Mistlands' cliffs slow every Viking out of your sight who crosses them on foot, wherever they're from. A grappling hook makes up most of it, when each of a group has one and none of them pulls a cart.
+
+| Ground | On foot | With hooks |
+| --- | --- | --- |
+| The Mistlands | 1.5 times as long | 1.1 times as long |
+| Every other biome | As long as it is far | The same |
+
+| Who | Grappling hooks |
+| --- | --- |
+| A traveler, or a wandering trader and their guards, from the Mistlands | One each |
+| A Mistlands city | Starts with 4 and makes more, up to 16 (see [Grappling Hooks](QUESTS.md#grappling-hooks) in QUESTS.md) |
+| Everyone else | None |
 
 ### Hammer
 

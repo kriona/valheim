@@ -376,6 +376,10 @@ namespace VikingVillages
 			VillageHoldings holdings = HoldingsOf(village);
 			TakeAside(holdings, AsideOf(village));
 			SetAsidePassed(book, holdings, PassedOver(village), village.IsCity());
+			if (prefab.StartsWith(ToolGoalPrefix))
+			{
+				return(ResourcePlanner.OneMore(book, holdings, prefab.Substring(ToolGoalPrefix.Length)));
+			}
 			return(ResourcePlanner.Next(book, holdings, goal.Needs));
 		}
 
@@ -542,7 +546,8 @@ namespace VikingVillages
 		/// Works toward what a missing piece takes to build back ahead of everything else, while it isn't at hand and the
 		/// village can get it (see RebuildStep), then toward a butcher knife ahead of any gear while the village is short
 		/// of the one it keeps and can get one (see ButcherKnifeStep), then for a city toward a farm tool its Farmhouses
-		/// are short of (see CityToolStep), and otherwise keeps a village's goal while some
+		/// are short of (see CityToolStep), then for a harbor a grappling hook it can craft now, or once it has no other
+		/// goal, one it has to go for (see HookStep), and otherwise keeps a village's goal while some
 		/// viking would still take it up, it can still be got and it isn't left to its owner (see LeftToOwner), or else
 		/// picks another, noting it, its next step and the upgrades and linings left to their owners on the village's ZDO.
 		/// While a goal is kept, those left to their owners only ever become fewer, dropping out as they're done or their
@@ -576,6 +581,11 @@ namespace VikingVillages
 				prefab = ToolGoalPrefix + tool;
 				quality = 1;
 			}
+			else if ((step = HookStep(village, book, holdings, true)) != null)
+			{
+				prefab = ToolGoalPrefix + VikingGear.HookPrefab;
+				quality = 1;
+			}
 			else
 			{
 				if (prefab.Length > 0 && prefab != ButcherKnifePrefab && !prefab.StartsWith(BuildGoalPrefix) && !prefab.StartsWith(ToolGoalPrefix) && StillWanted(village, vikings, prefab, quality))
@@ -598,6 +608,12 @@ namespace VikingVillages
 					GoalCandidate picked = PickGoal(village, vikings, book, holdings, GoalHoldKey(prefab, quality), passed, out step);
 					prefab = ((picked != null) ? picked.Prefab : "");
 					quality = ((picked != null) ? picked.Quality : 1);
+					PlanStep hook = ((picked == null) ? HookStep(village, book, holdings, false) : null);
+					if (hook != null)
+					{
+						step = hook;
+						prefab = ToolGoalPrefix + VikingGear.HookPrefab;
+					}
 				}
 			}
 			NotePassed(village, passed);
@@ -805,15 +821,60 @@ namespace VikingVillages
 			}
 			foreach (string shortOf in CityTools.Short(held, plan.Farms.Count))
 			{
-				GoalCandidate candidate = GoalNeeds(ToolGoalPrefix + shortOf, 1);
-				PlanStep step = ((candidate != null) ? ResourcePlanner.Next(book, holdings, candidate.Needs) : null);
-				if (step != null && step.Kind != StepKind.Impossible)
+				PlanStep step = ResourcePlanner.OneMore(book, holdings, shortOf);
+				if (step.Kind != StepKind.Impossible)
 				{
 					tool = shortOf;
 					return(step);
 				}
 			}
 			return(null);
+		}
+
+		/// <summary>
+		/// Works out the next step toward one more grappling hook for a harbor with fewer than it wants (see
+		/// HookRules.Wanted), counting those out on quests
+		/// </summary>
+		/// <param name="village">The village</param>
+		/// <param name="book">Every way to get each item</param>
+		/// <param name="holdings">What the village has</param>
+		/// <param name="now">Whether only one it can craft now counts, with everything it takes at hand</param>
+		/// <returns>The step, or null when it wants none, or can't get one</returns>
+		private static PlanStep HookStep(Village village, ResourceBook book, VillageHoldings holdings, bool now)
+		{
+			int wanted = (village.IsCity() ? HookRules.Wanted(CityKind.Of(village)) : 0);
+			if (wanted == 0 || HooksHeld(village) >= wanted)
+			{
+				return(null);
+			}
+			PlanStep step = ResourcePlanner.OneMore(book, holdings, VikingGear.HookPrefab);
+			bool ready = (step.Kind == StepKind.Craft && step.Item == VikingGear.HookPrefab);
+			return((ready || (!now && step.Kind != StepKind.Impossible)) ? step : null);
+		}
+
+		/// <summary>
+		/// Counts a city's grappling hooks - in its chests, with its own vikings and out on quests, leaving out a
+		/// visitor's
+		/// </summary>
+		/// <param name="village">The city</param>
+		/// <returns>How many</returns>
+		private static int HooksHeld(Village village)
+		{
+			int held = 0;
+			foreach (Container chest in VillageChests(village))
+			{
+				held += chest.GetInventory().GetAllItems().FindAll(VikingGear.IsHook).Count;
+			}
+			HashSet<string> here = new HashSet<string>();
+			foreach (Character character in village.Vikings())
+			{
+				if (character is Humanoid viking && viking.m_nview != null && viking.m_nview.IsValid() && !Traveler.Is(viking.m_nview.GetZDO()))
+				{
+					here.Add(VikingIdentity.Get(viking.m_nview.GetZDO()));
+					held += viking.GetInventory().GetAllItems().FindAll(VikingGear.IsHook).Count;
+				}
+			}
+			return(held + HookRules.Away(VillageQuests.ReadAll(village), here));
 		}
 
 		/// <summary>
@@ -1041,7 +1102,8 @@ namespace VikingVillages
 		/// </summary>
 		/// <param name="prefab">The piece's prefab name, LiningGoalPrefix and a weapon's for lining it with silver (see
 		/// LiningNeeds), BuildGoalPrefix and a building piece's for what building it back takes besides its wood (see
-		/// BuildNeeds), or ToolGoalPrefix and a farm tool's for one more of it (see CityToolStep)</param>
+		/// BuildNeeds), or ToolGoalPrefix and a farm tool's or the grappling hook's for one more of it (see CityToolStep
+		/// and HookStep)</param>
 		/// <param name="quality">The quality - 1 for a new piece</param>
 		/// <returns>The candidate, or null when the game has no recipe for it</returns>
 		private static GoalCandidate GoalNeeds(string prefab, int quality)

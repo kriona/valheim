@@ -178,6 +178,23 @@ namespace VikingVillages.Tests
 			Assert.Equal("KnifeButcher", step.Item);
 		}
 
+		/// <summary>
+		/// Checks that a tool the village keeps several of is made again while it already has some
+		/// </summary>
+		[Fact]
+		public void OneMoreOfAToolIsMadeWhileItHasSome()
+		{
+			VillageHoldings holdings = MakeHoldings();
+			holdings.Biome = ResourceBook.Mountain;
+			holdings.Put("KnifeButcher", 3);
+			holdings.Put("Tin", 4);
+			holdings.Put("Wood", 10);
+			Assert.Equal(StepKind.Ready, ResourcePlanner.Next(MakeBook(), holdings, "KnifeButcher", 1).Kind);
+			PlanStep step = ResourcePlanner.OneMore(MakeBook(), holdings, "KnifeButcher");
+			Assert.Equal(StepKind.Craft, step.Kind);
+			Assert.Equal("KnifeButcher", step.Item);
+		}
+
 		[Fact]
 		public void AMeadowsVillageNeverGoesMining()
 		{

@@ -24,8 +24,8 @@ namespace VikingVillages
 		/// <summary>
 		/// On a bonfire, when the village at it was disbanded and when its vikings had all gathered at it, in ZNet time
 		/// ticks, how long they stay once they have, in seconds, whether the village they go to is known yet (see Searched),
-		/// the easiest and hardest biomes among them, and whether any of them carries something a portal won't take (see
-		/// TravelParty)
+		/// the easiest and hardest biomes among them, whether any of them carries something a portal won't take, and
+		/// whether they all have grappling hooks (see TravelParty)
 		/// </summary>
 		public static readonly int DisbandAtKey = "kriona.VikingVillages.fireDisbandAt".GetStableHashCode();
 		public static readonly int GatheredAtKey = "kriona.VikingVillages.fireGatheredAt".GetStableHashCode();
@@ -34,6 +34,7 @@ namespace VikingVillages
 		public static readonly int BiomeKey = "kriona.VikingVillages.fireBiome".GetStableHashCode();
 		public static readonly int HardestKey = "kriona.VikingVillages.fireHardestBiome".GetStableHashCode();
 		public static readonly int UnteleportableKey = "kriona.VikingVillages.fireUnteleportable".GetStableHashCode();
+		public static readonly int HooksKey = "kriona.VikingVillages.fireHooks".GetStableHashCode();
 
 		/// <summary>
 		/// Whether the village a disbanded village's vikings go to is known - not yet, found, or there's none
@@ -127,6 +128,7 @@ namespace VikingVillages
 			fire.Set(BiomeKey, party.Easiest);
 			fire.Set(HardestKey, party.Hardest);
 			fire.Set(UnteleportableKey, party.Unteleportable);
+			fire.Set(HooksKey, party.UsesHooks);
 			fire.Set(VillageTravel.DestinationKey, Vector3.zero);
 			ZDOID id = fire.m_uid;
 			fires.Remove(id);
@@ -149,6 +151,7 @@ namespace VikingVillages
 			party.Easiest = fire.GetInt(BiomeKey, fallback);
 			party.Hardest = fire.GetInt(HardestKey, party.Easiest);
 			party.Unteleportable = fire.GetBool(UnteleportableKey);
+			party.Hooks = fire.GetBool(HooksKey);
 			return(party);
 		}
 
@@ -199,6 +202,7 @@ namespace VikingVillages
 			entry.Biome = party.Easiest;
 			entry.BoatBiome = party.Hardest;
 			entry.Unteleportable = party.Unteleportable;
+			entry.Hooks = party.Hooks;
 			entry.Remaining = answer.Road.TotalSeconds(TravelTime.BoatSpeed(VillageTravel.SailBiome(entry, answer.Road)));
 			entry.Due = entry.Unloaded + NetTime.Ticks(entry.Remaining);
 			VillageTravel.Queue(entry);

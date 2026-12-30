@@ -228,6 +228,24 @@ namespace VikingVillages.Tests
 			Assert.Equal(-1, TravelPlanner.BrokenStage(Quest(), none, none));
 		}
 
+		/// <summary>
+		/// Checks that what's left of a trip partway through the Mistlands takes what's left of its time, with hooks too
+		/// </summary>
+		/// <param name="hooks">Whether every viking on it has a grappling hook</param>
+		[Theory]
+		[InlineData(false)]
+		[InlineData(true)]
+		public void TheRestOfATripKeepsItsMistlands(bool hooks)
+		{
+			TravelRoad road = new TravelRoad { Hooks = hooks };
+			road.Add(Vector3.zero, TravelLeg.Foot);
+			road.Add(new Vector3(200f, 0f, 0f), TravelLeg.Foot, 1f);
+			road.Add(new Vector3(300f, 0f, 0f), TravelLeg.Foot);
+			TravelJourney journey = TravelJourney.Along(road, Boat, false);
+			Assert.Equal(journey.TotalSeconds() - 20f, journey.From(20f).TotalSeconds(), 2);
+			Assert.Equal(journey.TotalSeconds(), TravelJourney.Decode(journey.Encode()).TotalSeconds(), 3);
+		}
+
 		[Fact]
 		public void RestOfARoadStartsWhereTheVikingIs()
 		{

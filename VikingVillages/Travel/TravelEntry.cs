@@ -66,6 +66,12 @@ namespace VikingVillages
 		public bool Unteleportable;
 
 		/// <summary>
+		/// Whether every one of them has a grappling hook, which gets them over the Mistlands' cliffs faster (see
+		/// TravelTime.HookPace)
+		/// </summary>
+		public bool Hooks;
+
+		/// <summary>
 		/// The villages they found no one in on the way, to leave out when another is looked for
 		/// </summary>
 		public List<Vector3> Excluded = new List<Vector3>();
@@ -157,7 +163,7 @@ namespace VikingVillages
 		/// The version of how an entry is written, which a reader skips entries written another way by, and the earliest
 		/// version it still reads, which has no quest
 		/// </summary>
-		private const int FormatVersion = 10;
+		private const int FormatVersion = 11;
 		private const int OldestVersion = 2;
 
 		/// <summary>
@@ -351,6 +357,7 @@ namespace VikingVillages
 			pkg.Write(QuestByNight);
 			pkg.Write(QuestShare);
 			pkg.Write(QuestStayed);
+			pkg.Write(Hooks);
 		}
 
 		/// <summary>
@@ -428,6 +435,10 @@ namespace VikingVillages
 				entry.QuestByNight = pkg.ReadBool();
 				entry.QuestShare = pkg.ReadSingle();
 				entry.QuestStayed = pkg.ReadSingle();
+			}
+			if (version >= 11)
+			{
+				entry.Hooks = pkg.ReadBool();
 			}
 			return(entry);
 		}

@@ -250,6 +250,19 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Gives a traveler or a trader's party from the Mistlands a grappling hook each, for the cliffs of home
+		/// </summary>
+		/// <param name="zdo">The viking's ZDO</param>
+		/// <param name="gear">The inventory it starts with</param>
+		public static void AddHook(ZDO zdo, Inventory gear)
+		{
+			if (Is(zdo) && zdo.GetInt(OriginKey, -1) == ResourceBook.Mistlands)
+			{
+				gear.AddItem(VikingGear.HookPrefab, 1, 1, 0, 0L, "", false);
+			}
+		}
+
+		/// <summary>
 		/// Checks whether a character is a traveler
 		/// </summary>
 		/// <param name="character">The character, or null</param>

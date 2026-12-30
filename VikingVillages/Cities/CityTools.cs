@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Kriona.Vikings;
 
 namespace VikingVillages
 {
@@ -55,20 +56,20 @@ namespace VikingVillages
 		/// <summary>
 		/// Checks whether a chest keeps an item as a tool for the city to work with, which its vikings borrow for quests and
 		/// work but never take up as their own gear - only the Smithy's chest does, so the same axe in another chest is a
-		/// weapon like any other
+		/// weapon like any other, but for a grappling hook, which is a tool wherever it's kept
 		/// </summary>
 		/// <param name="role">The name of the chest's role (see CityChests.RoleNameOf), "" for none</param>
 		/// <param name="prefab">The item's prefab name, or null</param>
 		/// <returns>True when it does</returns>
 		internal static bool KeptAsTool(string role, string prefab)
 		{
-			return(role == SmithyChest && prefab != null && smithyChestTools.Contains(prefab));
+			return(prefab == VikingGear.HookPrefab || (role == SmithyChest && prefab != null && smithyChestTools.Contains(prefab)));
 		}
 
 		/// <summary>
 		/// Checks whether an item a city's viking has is one of the city's tools, which it works with but doesn't give away
-		/// - of the kinds the Smithy and the Farmhouses keep, an axe only when it carries it, since one it wields is its
-		/// own weapon
+		/// - of the kinds the Smithy and the Farmhouses keep, or a grappling hook, an axe only when it carries it, since
+		/// one it wields is its own weapon
 		/// </summary>
 		/// <param name="prefab">The item's prefab name, or null</param>
 		/// <param name="carried">Whether the viking carries it rather than owns it (see VikingItems.IsCarried)</param>

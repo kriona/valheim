@@ -1283,7 +1283,8 @@ namespace VikingVillages
 				CityChests.Mark(zdo, item.Stock);
 				if (item.Stock != null)
 				{
-					CityStock.Fill(container, item.Stock);
+					CityStock.Fill(container, item.Stock.Entries);
+					CityStock.Fill(container, CityStock.ExtrasFor(CityKind.BaseOf(city), item.Stock.Role));
 				}
 			}
 			if (item.Fermenter > 0)

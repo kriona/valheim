@@ -254,6 +254,8 @@ namespace VikingVillages.Tests
 		[InlineData(CityTools.SmithyChest, null, false)]
 		[InlineData(CityHomes.SmithName + ":1", CityTools.AxePrefab, false)]
 		[InlineData("", CityTools.AxePrefab, false)]
+		[InlineData(CityChests.FirstHookChest, Kriona.Vikings.VikingGear.HookPrefab, true)]
+		[InlineData("", Kriona.Vikings.VikingGear.HookPrefab, true)]
 		public void KeepsTheSmithysToolsFromBeingTakenUp(string role, string prefab, bool expected)
 		{
 			Assert.Equal(expected, CityTools.KeptAsTool(role, prefab));
@@ -293,6 +295,7 @@ namespace VikingVillages.Tests
 		[InlineData(CityTools.AxePrefab, true, true)]
 		[InlineData(CityTools.AxePrefab, false, false)]
 		[InlineData("SwordIron", true, false)]
+		[InlineData(Kriona.Vikings.VikingGear.HookPrefab, true, true)]
 		[InlineData(null, false, false)]
 		public void KnowsTheCitysTools(string prefab, bool carried, bool expected)
 		{

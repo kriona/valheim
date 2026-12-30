@@ -13,11 +13,12 @@ namespace VikingVillages
 	/// The map is a grid of CellSize squares, each sampled once from the world's plan, so a road can be planned over
 	/// ground no player has been near. The quickest road out from the start is followed until it reaches a village
 	/// (Dijkstra's search), so the first village reached is the soonest there, not the nearest in a straight line. A step
-	/// costs the time it takes - on foot at TravelTime.Speed, swimming at TravelTime.SwimSpeed, longer for each biome a
-	/// square is harder than the viking's own (see HarderCost), across the sea at its boat's speed, and from a portal's
-	/// square to its other end's in TravelTime.PortalSeconds. The search goes by square and how many squares of water in
-	/// a row the road has swum to get there, so a road never swims more of them in a row than the viking can (see
-	/// SwimSquares). It runs a little at a time (see Step), so a long search doesn't hold up the game
+	/// costs the time it takes - on foot at TravelTime.Speed, swimming at TravelTime.SwimSpeed, longer in the Mistlands
+	/// (see TravelTime.FootPace) and for each biome a square is harder than the viking's own (see HarderCost), across the
+	/// sea at its boat's speed, and from a portal's square to its other end's in TravelTime.PortalSeconds. The search
+	/// goes by square and how many squares of water in a row the road has swum to get there, so a road never swims more
+	/// of them in a row than the viking can (see SwimSquares). It runs a little at a time (see Step), so a long search
+	/// doesn't hold up the game
 	/// </remarks>
 	internal class TravelRoute
 	{
@@ -401,8 +402,60 @@ namespace VikingVillages
 		public bool Cart;
 
 		/// <summary>
+		/// Whether every viking on the road has a grappling hook, so the Mistlands slow them less (see
+		/// TravelParty.UsesHooks)
+		/// </summary>
+		public bool Hooks;
+
+		/// <summary>
+		/// Checks whether a square is ground in the Mistlands, which takes longer on foot (see TravelTime.FootPace)
+		/// </summary>
+		/// <param name="cell">The square</param>
+		/// <returns>True when it is</returns>
+		private static bool Misty(Cell cell)
+		{
+			return(cell.Biome == ResourceBook.Mistlands && !cell.Water && !cell.Sea);
+		}
+
+		/// <summary>
+		/// Works out how much of a straight line is on foot in the Mistlands, looking at it every half square
+		/// </summary>
+		/// <param name="from">Where it starts</param>
+		/// <param name="to">Where it ends</param>
+		/// <param name="map">Reads a square of the map at a point's x and z</param>
+		/// <returns>The share, from 0 to 1</returns>
+		internal static float MistShare(Vector3 from, Vector3 to, System.Func<float, float, Cell> map)
+		{
+			int samples = Mathf.Max(1, Mathf.CeilToInt(Flat(from, to) / (CellSize / 2f)));
+			int misty = 0;
+			for (int i = 0; i < samples; i++)
+			{
+				Vector3 point = Vector3.Lerp(from, to, (i + 0.5f) / samples);
+				misty += (Misty(map(point.x, point.z)) ? 1 : 0);
+			}
+			return((float)misty / samples);
+		}
+
+		/// <summary>
+		/// Makes a road that walks in a straight line to a place, for one no road is found to
+		/// </summary>
+		/// <param name="from">Where it starts</param>
+		/// <param name="to">Where it ends</param>
+		/// <param name="map">Reads a square of the map at a point's x and z</param>
+		/// <param name="hooks">Whether every viking on it has a grappling hook</param>
+		/// <returns>The road</returns>
+		internal static TravelRoad Direct(Vector3 from, Vector3 to, System.Func<float, float, Cell> map, bool hooks)
+		{
+			TravelRoad road = new TravelRoad { Hooks = hooks };
+			road.Add(from, TravelLeg.Foot);
+			road.Add(to, TravelLeg.Foot, MistShare(from, to, map));
+			return(road);
+		}
+
+		/// <summary>
 		/// Works out how long a meter of a square takes - by boat, on foot over land and swimming across a river or lake,
-		/// longer for each biome it's harder than the viking's own, and longer on rough ground for vikings pulling a cart
+		/// longer in the Mistlands and for each biome it's harder than the viking's own, and longer on rough ground for
+		/// vikings pulling a cart
 		/// </summary>
 		/// <param name="cell">The square</param>
 		/// <param name="sailing">Whether it's crossed by boat</param>
@@ -414,7 +467,8 @@ namespace VikingVillages
 				return(1f / boatSpeed);
 			}
 			float rough = ((Cart && !cell.Water && CartRules.Rough(cell.Biome)) ? CartRules.RoughCost : 0f);
-			return((1f + HarderCost * Mathf.Max(0, cell.Biome - biome) + rough) / (cell.Water ? TravelTime.SwimSpeed : TravelTime.Speed));
+			float pace = TravelTime.FootPace((Misty(cell) ? 1f : 0f), Hooks);
+			return((pace + HarderCost * Mathf.Max(0, cell.Biome - biome) + rough) / (cell.Water ? TravelTime.SwimSpeed : TravelTime.Speed));
 		}
 
 		/// <summary>
@@ -480,7 +534,7 @@ namespace VikingVillages
 		/// <returns>The straightened road</returns>
 		private TravelRoad Straighten(List<Vector3> points, List<TravelLeg> legs)
 		{
-			TravelRoad road = new TravelRoad();
+			TravelRoad road = new TravelRoad { Hooks = Hooks };
 			road.Add(points[0], TravelLeg.Foot);
 			int at = 0;
 			while (at < points.Count - 1)
@@ -521,12 +575,16 @@ namespace VikingVillages
 		/// <param name="from">Where the stretch starts</param>
 		/// <param name="to">Where it ends</param>
 		/// <param name="leg">How it's crossed, on foot or by sea</param>
-		private static void AddLeg(TravelRoad road, Vector3 from, Vector3 to, TravelLeg leg)
+		private void AddLeg(TravelRoad road, Vector3 from, Vector3 to, TravelLeg leg)
 		{
 			int legs = Mathf.Max(1, Mathf.CeilToInt(Flat(from, to) / LegMax));
+			Vector3 last = from;
 			for (int i = 1; i <= legs; i++)
 			{
-				road.Add(Vector3.Lerp(from, to, (float)i / legs), leg);
+				Vector3 next = Vector3.Lerp(from, to, (float)i / legs);
+				float mist = ((leg == TravelLeg.Foot) ? MistShare(last, next, (float x, float z) => CellAt(Index(x), Index(z))) : 0f);
+				road.Add(next, leg, mist);
+				last = next;
 			}
 		}
 

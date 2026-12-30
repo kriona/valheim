@@ -230,12 +230,12 @@ namespace VikingVillages
 			}
 			else
 			{
-				TravelRoad road = new TravelRoad();
+				TravelRoad road = new TravelRoad { Hooks = now.Road.Hooks };
 				// Partway through a portal, they're still at its near end
 				road.Add(place.Position, TravelLeg.Foot);
 				for (int w = place.Waypoint; w < now.Road.Count; w++)
 				{
-					road.Add(now.Road.Points[w], now.Road.LegTo(w));
+					road.AddFrom(now.Road, w);
 				}
 				rest.Stages.Add(new Stage { Road = road, Unteleportable = now.Unteleportable, Homeward = now.Homeward, Pace = now.Pace });
 			}

@@ -123,21 +123,46 @@ namespace VikingVillages.Tests
 			Assert.Equal(road.Legs, read.Legs);
 		}
 
-		[Fact]
-		public void RoadWrittenWithOnlySeaLegsIsStillRead()
+		/// <summary>
+		/// Makes a road of 100 m on foot out of the Mistlands, 100 m on foot half in them, 200 m on foot in them and 80 m
+		/// by sea along them
+		/// </summary>
+		/// <param name="hooks">Whether every viking on it has a grappling hook</param>
+		/// <returns>The road</returns>
+		private static TravelRoad IntoTheMist(bool hooks)
 		{
-			ZPackage pkg = new ZPackage();
-			pkg.Write(1);
-			pkg.Write(3);
-			pkg.Write(Vector3.zero);
-			pkg.Write(false);
-			pkg.Write(new Vector3(50f, 0f, 0f));
-			pkg.Write(true);
-			pkg.Write(new Vector3(90f, 0f, 0f));
-			pkg.Write(false);
-			TravelRoad read = TravelRoad.Decode(pkg.GetArray());
-			Assert.Equal(3, read.Count);
-			Assert.Equal(new List<TravelLeg> { TravelLeg.Foot, TravelLeg.Sea, TravelLeg.Foot }, read.Legs);
+			TravelRoad road = new TravelRoad { Hooks = hooks };
+			road.Add(Vector3.zero, TravelLeg.Foot);
+			road.Add(new Vector3(100f, 0f, 0f), TravelLeg.Foot);
+			road.Add(new Vector3(200f, 0f, 0f), TravelLeg.Foot, 0.5f);
+			road.Add(new Vector3(400f, 0f, 0f), TravelLeg.Foot, 1f);
+			road.Add(new Vector3(480f, 0f, 0f), TravelLeg.Sea, 1f);
+			return(road);
+		}
+
+		/// <summary>
+		/// Checks that the Mistlands slow a road only for as much of it as is on foot there, and less with hooks, which
+		/// save what TravelTime.HookSeconds says
+		/// </summary>
+		[Fact]
+		public void TheMistlandsSlowARoadOnFoot()
+		{
+			TravelRoad road = IntoTheMist(false);
+			Assert.Equal(250f, road.MistMeters(), 3);
+			Assert.Equal((150f + 250f * TravelTime.MistPace) / TravelTime.Speed + 80f / 8f, road.TotalSeconds(8f), 3);
+			TravelRoad hooked = IntoTheMist(true);
+			Assert.Equal((150f + 250f * TravelTime.HookPace) / TravelTime.Speed + 80f / 8f, hooked.TotalSeconds(8f), 3);
+			Assert.Equal(TravelTime.HookSeconds(250f), road.TotalSeconds(8f) - hooked.TotalSeconds(8f), 3);
+		}
+
+		[Fact]
+		public void MistlandsRoadSurvivesBeingWrittenAndRead()
+		{
+			TravelRoad road = IntoTheMist(true);
+			TravelRoad read = TravelRoad.Decode(road.Encode());
+			Assert.True(read.Hooks);
+			Assert.Equal(road.Mist, read.Mist);
+			Assert.Equal(road.TotalSeconds(8f), read.TotalSeconds(8f), 3);
 		}
 	}
 }

@@ -1157,6 +1157,8 @@ namespace VikingVillages
 			TripStory.Begin(zdo, ride.Village, ride.Farm, "");
 			VikingItems.RemoveProps(humanoid.GetInventory());
 			LogLootLeaving(record);
+			bool hooks = VikingGear.HasHook(humanoid.GetInventory());
+			WearHook(record);
 			ZPackage inventory = new ZPackage();
 			humanoid.GetInventory().Save(inventory);
 			zdo.Set(VikingCore.InventoryKey, inventory.GetArray());
@@ -1181,11 +1183,37 @@ namespace VikingVillages
 			entry.QuestKind = (int)record.Kind;
 			entry.QuestDue = record.Due;
 			entry.QuestMembers = record.Members.Count;
+			entry.Hooks = hooks;
 			entry.Vikings.Add(VillageDeparted.SnapshotOf(zdo));
 			VillageTravel.Queue(entry);
 			TestLog.Count("Vikings", "left on a quest");
 			Plugin.Log.LogInfo(TestLog.Name(zdo) + " left the village at " + Coords.Of(ride.Farm) + " on a quest, " + record.Kind + ((start != Vector3.zero) ? ", from " + Coords.Of(start) + " past the sea" : ""));
 			nview.Destroy();
+		}
+
+		/// <summary>
+		/// Wears the grappling hook the viking takes on a quest for the trip there and back (see HookRules.Wear), as each
+		/// throw wears a player's
+		/// </summary>
+		/// <param name="record">The quest</param>
+		private void WearHook(QuestRecord record)
+		{
+			ItemDrop.ItemData hook = humanoid.GetInventory().GetAllItems().Find((ItemDrop.ItemData item) => VikingGear.IsHook(item) && item.m_durability > 0f);
+			if (hook != null)
+			{
+				hook.m_durability = Mathf.Max(0f, hook.m_durability - HookWear(hook, record));
+			}
+		}
+
+		/// <summary>
+		/// Works out how much a quest wears a grappling hook down in this world
+		/// </summary>
+		/// <param name="hook">The hook</param>
+		/// <param name="record">The quest</param>
+		/// <returns>The durability it loses</returns>
+		private static float HookWear(ItemDrop.ItemData hook, QuestRecord record)
+		{
+			return(HookRules.Wear(record.HookMeters, hook.m_shared.m_useDurabilityDrain * Game.m_durabilityRate));
 		}
 
 		/// <summary>
@@ -1629,6 +1657,12 @@ namespace VikingVillages
 			private float lookAgainAt = -1f;
 
 			/// <summary>
+			/// Whether the viking has its grappling hook ready, needs none or goes without it, and the repair of a worn one
+			/// </summary>
+			private bool hookDone;
+			private readonly ToolRepair hookRepair;
+
+			/// <summary>
 			/// How long the viking waits before it looks through the chests again for what it lacks, in seconds
 			/// </summary>
 			private const float RetryPack = 10f;
@@ -1724,6 +1758,8 @@ namespace VikingVillages
 				quest = record;
 				questReadAt = Time.time;
 				toolDone = (tool.Length == 0 || CarriesTool());
+				hookDone = !record.HookOf(member);
+				hookRepair = new ToolRepair(owner);
 				seconds = Mathf.Max(0f, (record.Due - record.SetOutAt) / (float)NetTime.Ticks(1f));
 				fights = QuestLoot.Fights(record.Kind);
 				int potions = 0;
@@ -1790,7 +1826,7 @@ namespace VikingVillages
 				state |= ((spendDone || hasSpend) ? QuestMuster.PackState.HasSpend : QuestMuster.PackState.None);
 				state |= (toolDone ? QuestMuster.PackState.HasTool : QuestMuster.PackState.None);
 				state |= (hasFood ? QuestMuster.PackState.HasFood : QuestMuster.PackState.None);
-				state |= ((spendDone && toolDone && suppliesDone && torchDone) ? QuestMuster.PackState.Packed : QuestMuster.PackState.None);
+				state |= ((spendDone && toolDone && hookDone && suppliesDone && torchDone) ? QuestMuster.PackState.Packed : QuestMuster.PackState.None);
 				state |= (there ? QuestMuster.PackState.There : QuestMuster.PackState.None);
 				if (state != noted)
 				{
@@ -1862,6 +1898,10 @@ namespace VikingVillages
 				else if (!toolDone && !toolLooked)
 				{
 					doing = ", getting a " + tool;
+				}
+				else if (!hookDone)
+				{
+					doing = ", getting a grappling hook";
 				}
 				else if (!suppliesDone)
 				{
@@ -1950,7 +1990,7 @@ namespace VikingVillages
 					return(true);
 				}
 				NoteProgress();
-				if (!spendDone || !toolDone || !suppliesDone || !torchDone)
+				if (!spendDone || !toolDone || !hookDone || !suppliesDone || !torchDone)
 				{
 					life.Hurry();
 				}
@@ -1959,6 +1999,10 @@ namespace VikingVillages
 					return(false);
 				}
 				if (!toolDone && !toolLooked && !FetchTool(dt))
+				{
+					return(false);
+				}
+				if (!hookDone && !FetchHook(dt, record))
 				{
 					return(false);
 				}
@@ -2211,8 +2255,8 @@ namespace VikingVillages
 			}
 
 			/// <summary>
-			/// Lets go of the village's cart, stops crafting a torch and notes that the viking isn't waiting at the spot they
-			/// leave from, when it stops before leaving
+			/// Lets go of the village's cart, stops crafting a torch or repairing its hook and notes that the viking isn't
+			/// waiting at the spot they leave from, when it stops before leaving
 			/// </summary>
 			public override void End()
 			{
@@ -2225,6 +2269,7 @@ namespace VikingVillages
 				}
 				DropCart();
 				StopTorch();
+				hookRepair.Release();
 			}
 
 			/// <summary>
@@ -2613,6 +2658,62 @@ namespace VikingVillages
 				toolLooked = true;
 				toolDone = (got != null);
 				return(true);
+			}
+
+			/// <summary>
+			/// Walks to the nearest chest holding a grappling hook and takes it to carry on the quest, then repairs it when
+			/// the trip would wear it out - going without one when no chest has any left, or it has no room for it, so it
+			/// never holds the others up
+			/// </summary>
+			/// <param name="dt">Seconds since the AI's last update</param>
+			/// <param name="record">The quest</param>
+			/// <returns>True once it's done with the hook</returns>
+			private bool FetchHook(float dt, QuestRecord record)
+			{
+				System.Predicate<ItemDrop.ItemData> wanted = (ItemDrop.ItemData item) => VikingGear.IsHook(item) && !VikingItems.IsCarried(item);
+				ItemDrop.ItemData hook = life.humanoid.GetInventory().GetAllItems().Find(VikingGear.IsHook);
+				if (hook != null)
+				{
+					// Taken for the quest, or still carried from the last one
+					if (VikingItems.IsCarried(hook) && !IsCarriedFor(hook, CarryQuest))
+					{
+						hook.m_customData[VikingItems.CarryKey] = CarryQuest;
+						life.humanoid.GetInventory().Changed();
+					}
+					bool gaveUp = false;
+					hookDone = (!RepairsBeforeSwing(hook.m_shared.m_useDurability, hook.m_durability, hook.GetMaxDurability(), HookWear(hook, record)) || hook.m_durability >= hook.GetMaxDurability() || hookRepair.Tick(dt, hook, out gaveUp) || gaveUp);
+					return(hookDone);
+				}
+				if (chest == null || !life.Usable(chest))
+				{
+					chest = NearestHolding(life.UsableChests().FindAll((Container candidate) => !life.Avoided(candidate.m_nview.GetZDO().m_uid)), wanted);
+					actAt = -1f;
+					if (chest == null)
+					{
+						TestLog.Count("Quests", "vikings going without their grappling hook");
+						hookDone = true;
+						return(true);
+					}
+				}
+				if (!ReachChest(dt))
+				{
+					return(false);
+				}
+				ItemDrop.ItemData got = life.TakeTool(chest, wanted);
+				// Someone else took the last of them first, so another chest is tried
+				bool taken = (got == null && ToolsIn(chest, wanted, out int _) == 0);
+				chest = null;
+				if (got != null)
+				{
+					got.m_customData[VikingItems.CarryKey] = CarryQuest;
+					life.humanoid.GetInventory().Changed();
+				}
+				else if (!taken)
+				{
+					TestLog.Count("Quests", "vikings going without their grappling hook");
+					hookDone = true;
+				}
+				return(hookDone);
 			}
 
 			/// <summary>

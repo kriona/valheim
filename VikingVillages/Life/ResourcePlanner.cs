@@ -304,6 +304,18 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Works out the next thing a village does toward one more of an item than it has, like a tool it keeps several of
+		/// </summary>
+		/// <param name="book">Every way to get each item</param>
+		/// <param name="holdings">What the village has</param>
+		/// <param name="item">The item's prefab name</param>
+		/// <returns>The step, never Ready</returns>
+		public static PlanStep OneMore(ResourceBook book, VillageHoldings holdings, string item)
+		{
+			return(Next(book, holdings, item, holdings.Count(item) + 1));
+		}
+
+		/// <summary>
 		/// Works out the next thing a village does toward a list of items, like what a recipe takes - the first item it's
 		/// short of that it can get, or Impossible when one of them can't be got at all
 		/// </summary>

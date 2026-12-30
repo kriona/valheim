@@ -29,6 +29,7 @@ A PC Viking from a biome at least three harder than the village's stops by for t
 
 - Rolled up as a Viking of their own biome, with its gear, skills, health and odds - never given a bow because the village has none. They have a name no Viking of the village goes by, and no byname
 - 20% of the Vikings who come from the Mistlands, Ashlands or Deep North are mages (see [Mages](LOGIC.md#mages))
+- One from the Mistlands carries a grappling hook, which gets them over the cliffs there faster (see [Grappling Hook](PROGRESSION.md#grappling-hook))
 - They arrive having just eaten three of their biome's foods, and carrying 25-30 more (see [Starting Food](PROGRESSION.md#starting-food))
 - They're only visiting, so they're never one of the village's own - they take no bed, keep no watch, go on no quests and don't count toward its Vikings. One who dies isn't mourned or brought back, and with Zombie Apocalypse rises as a zombie like any PC Viking
 - One who dies leaves only what came from players, so you can't get a harder biome's gear from them. A zombie risen from one drops only a zombie Viking's coins and remains
@@ -129,6 +130,7 @@ An NPC Viking trader comes to trade, with 1-4 PC Vikings who guard them and pull
 
 - All of them are from the same biome, never one harder than the village's. It's the village's own half the time, one easier a quarter of the time and two easier a quarter. A Black Forest village's are from the Black Forest or the Meadows, each as likely, and a Meadows village's always from the Meadows
 - Each is rolled up as a Viking of that biome, the trader as an NPC Viking and the guards as PC Vikings, never given a bow because the village has none, with a name no Viking of the village or their own party goes by and no byname. They arrive having eaten three of their biome's foods, and carrying 5-6 more
+- A trader and guards from the Mistlands each carry a [grappling hook](PROGRESSION.md#grappling-hook)
 - They're only visiting, so they're never the village's own - no bed, watch, quests or chores, and they don't count toward its Vikings. One who dies isn't brought back, and with Zombie Apocalypse rises as a zombie like any PC or NPC Viking
 - They never learn, use or teach a forsaken power, and you can't rename them. You can open their inventory (see [Their Inventory](LOGIC.md#their-inventory)). The trader's wares are kept apart from their inventory, so they weigh nothing and never drop
 - The trader always has "(Trader)" after their name in yellow, so they show as Viking (?) (Trader) until they know you. A guard shows as Viking (?) until then, and after with "(Guard)" in yellow after their name - with `debugmode` on, always

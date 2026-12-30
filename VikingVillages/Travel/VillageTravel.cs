@@ -35,9 +35,10 @@ namespace VikingVillages
 		/// <summary>
 		/// On a PC viking on the road, where the village it's going to stands, its name and who gave it, its road (see
 		/// TravelRoad.Encode), the index of the waypoint it's heading for, the group it set out with, or "", the easiest
-		/// biome of its group, which the road keeps to, the one with the best boat, which picks the boat they cross the sea in, whether
-		/// any of them carries something a portal won't take, and that it has reached the sea and is setting sail, or
-		/// reached a portal on its road and is stepping into it, so the server takes it off the road at once
+		/// biome of its group, which the road keeps to, the one with the best boat, which picks the boat they cross the sea
+		/// in, whether any of them carries something a portal won't take, whether they all have grappling hooks to use (see
+		/// TravelParty.UsesHooks), and that it has reached the sea and is setting sail, or reached a portal on its road and
+		/// is stepping into it, so the server takes it off the road at once
 		/// </summary>
 		public static readonly int DestinationKey = "kriona.VikingVillages.vikingDestination".GetStableHashCode();
 		public static readonly int DestinationNameKey = "kriona.VikingVillages.vikingDestinationName".GetStableHashCode();
@@ -48,6 +49,7 @@ namespace VikingVillages
 		public static readonly int BiomeKey = "kriona.VikingVillages.vikingTravelBiome".GetStableHashCode();
 		public static readonly int BoatBiomeKey = "kriona.VikingVillages.vikingTravelBoatBiome".GetStableHashCode();
 		public static readonly int UnteleportableKey = "kriona.VikingVillages.vikingTravelUnteleportable".GetStableHashCode();
+		public static readonly int HooksKey = "kriona.VikingVillages.vikingTravelHooks".GetStableHashCode();
 		public static readonly int SailingKey = "kriona.VikingVillages.vikingSailing".GetStableHashCode();
 		public static readonly int PortalKey = "kriona.VikingVillages.vikingPortal".GetStableHashCode();
 
@@ -302,6 +304,7 @@ namespace VikingVillages
 			viking.Set(BiomeKey, party.Easiest);
 			viking.Set(BoatBiomeKey, party.Hardest);
 			viking.Set(UnteleportableKey, party.Unteleportable);
+			viking.Set(HooksKey, party.UsesHooks);
 			viking.Set(SailingKey, false);
 			viking.Set(PortalKey, false);
 			TripStory.Begin(viking, answer.Spoken(), answer.Destination, viking.GetString(FromNameKey, ""));
@@ -318,6 +321,7 @@ namespace VikingVillages
 			party.Easiest = Biome(viking);
 			party.Hardest = BoatBiome(viking);
 			party.Unteleportable = viking.GetBool(UnteleportableKey);
+			party.Hooks = viking.GetBool(HooksKey);
 			return(party);
 		}
 
@@ -1066,13 +1070,13 @@ namespace VikingVillages
 				ZRoutedRpc.instance.InvokeRoutedRPC(ZRoutedRpc.instance.GetServerPeerID(), HandBackRpc, entry.HandOver, new ZPackage(entry.Encode()));
 				return;
 			}
-			TravelRoad rest = new TravelRoad();
+			TravelRoad rest = new TravelRoad { Hooks = road.Hooks };
 			for (int i = 1; i < road.Count; i++)
 			{
-				rest.Add(road.Points[i], road.LegTo(i));
+				rest.AddFrom(road, i);
 			}
 			TravelPlanner.Answer answer = new TravelPlanner.Answer { Found = true, Destination = entry.Destination, Name = entry.Name, Road = rest };
-			TravelParty party = new TravelParty { Easiest = entry.Biome, Hardest = entry.BoatBiome, Unteleportable = entry.Unteleportable };
+			TravelParty party = new TravelParty { Easiest = entry.Biome, Hardest = entry.BoatBiome, Unteleportable = entry.Unteleportable, Hooks = entry.Hooks };
 			string group = ((entry.Vikings.Count > 1) ? "portal" + NetTime.Now() : "");
 			List<ZDOID> through = new List<ZDOID>();
 			List<ZDO> brought = new List<ZDO>();
@@ -1178,10 +1182,12 @@ namespace VikingVillages
 				TravelParty own = PartyOf(members[i]);
 				party.Add(own.Easiest, own.Unteleportable, (i == 0));
 				party.Hardest = TravelTime.BetterBoat(party.Hardest, own.Hardest);
+				party.AddHook(own.Hooks, (i == 0));
 			}
 			entry.Biome = party.Easiest;
 			entry.BoatBiome = party.Hardest;
 			entry.Unteleportable = party.Unteleportable;
+			entry.Hooks = party.Hooks;
 			int sails = SailBiome(members, entry.BoatBiome);
 			float boat = TravelTime.BoatSpeed(sails);
 			float total = 0f;
@@ -1337,13 +1343,7 @@ namespace VikingVillages
 				{
 					return;
 				}
-				TravelRoad replaced = answer.Road;
-				if (!answer.Found)
-				{
-					replaced = new TravelRoad();
-					replaced.Add(from, TravelLeg.Foot);
-					replaced.Add(to, TravelLeg.Foot);
-				}
+				TravelRoad replaced = TravelPlanner.RoadOf(answer, from, to, party.UsesHooks);
 				current.Stages[at] = new TravelJourney.Stage { Road = replaced, Unteleportable = current.Stages[at].Unteleportable, Homeward = current.Stages[at].Homeward, Pace = current.Stages[at].Pace };
 				current.BoatSpeed = TravelTime.BoatSpeed(SailBiome(entry, replaced));
 				entry.Events |= TravelEntry.ReroutedEvent;
@@ -1366,11 +1366,11 @@ namespace VikingVillages
 		/// <returns>The rest of the road</returns>
 		internal static TravelRoad Rest(TravelRoad road, int leg, Vector3 position)
 		{
-			TravelRoad rest = new TravelRoad();
+			TravelRoad rest = new TravelRoad { Hooks = road.Hooks };
 			rest.Add(position, TravelLeg.Foot);
 			for (int i = Mathf.Max(1, leg); i < road.Count; i++)
 			{
-				rest.Add(road.Points[i], road.LegTo(i));
+				rest.AddFrom(road, i);
 			}
 			return(rest);
 		}
@@ -1525,13 +1525,7 @@ namespace VikingVillages
 				entry.Returning = true;
 				entry.Destination = anchor;
 				entry.Excluded.Clear();
-				TravelRoad road = answer.Road;
-				if (!answer.Found)
-				{
-					road = new TravelRoad();
-					road.Add(from, TravelLeg.Foot);
-					road.Add(anchor, TravelLeg.Foot);
-				}
+				TravelRoad road = TravelPlanner.RoadOf(answer, from, anchor, entry.Hooks);
 				entry.Restart(TravelJourney.Along(road, TravelTime.BoatSpeed(SailBiome(entry, road)), entry.Unteleportable), now, NetTime.Ticks(1f), false);
 				Plugin.Log.LogInfo("Travel: " + entry.Vikings.Count + " vikings got to the village at " + Coords.Of(from) + " and turn around for home at " + Coords.Of(anchor) + ", started again at their bonfire, " + entry.Remaining.ToString("F0") + "s away");
 				TestLog.Count("Travel", "groups turned around for home");
@@ -1611,7 +1605,7 @@ namespace VikingVillages
 		/// <returns>The party</returns>
 		private static TravelParty PartyOf(TravelEntry entry)
 		{
-			TravelParty party = new TravelParty { Easiest = entry.Biome, Hardest = entry.BoatBiome, Unteleportable = entry.Unteleportable };
+			TravelParty party = new TravelParty { Easiest = entry.Biome, Hardest = entry.BoatBiome, Unteleportable = entry.Unteleportable, Hooks = entry.Hooks };
 			entry.Vikings.ForEach((byte[] snapshot) => party.Count(IsNPC(snapshot)));
 			return(party);
 		}
@@ -1762,6 +1756,8 @@ namespace VikingVillages
 				// group makes, as it was for the others
 				group.Vikings.AddRange(settingOut ? entry.Vikings.ConvertAll((byte[] snapshot) => VillageQuests.WithTrip(snapshot, group.QuestShare, group.QuestStayed)) : entry.Vikings);
 				group.QuestMembers = Mathf.Max(group.QuestMembers, entry.QuestMembers);
+				// The party moves at the pace of its slowest, so its hooks count only when all of them have one
+				group.Hooks &= entry.Hooks;
 				// A group whose trip is planned is due when its trip is over, not when the village guessed
 				if (group.Journey == null)
 				{

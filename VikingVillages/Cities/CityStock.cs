@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Kriona.Vikings;
 using UnityEngine;
 
 namespace VikingVillages
@@ -494,11 +495,27 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Lists what a chest starts with only in a city of one kind - a harbor's grappling hooks (see HookRules.Starting)
+		/// </summary>
+		/// <param name="kind">The kind of city</param>
+		/// <param name="role">The chest's role, or null for none</param>
+		/// <returns>The entries, none for most chests</returns>
+		internal static List<Entry> ExtrasFor(CityKind kind, string role)
+		{
+			List<Entry> extras = new List<Entry>();
+			if (kind.Id == CityKind.Harbor.Id && role == CityChests.FirstHookChest)
+			{
+				extras.Add(N(VikingGear.HookPrefab, HookRules.Starting));
+			}
+			return(extras);
+		}
+
+		/// <summary>
 		/// Puts a chest's starting items in it as it's built - full stacks at the item's own stack size
 		/// </summary>
 		/// <param name="container">The chest, just built and owned by this client</param>
-		/// <param name="chest">What it starts with</param>
-		internal static void Fill(Container container, Chest chest)
+		/// <param name="entries">What it starts with</param>
+		internal static void Fill(Container container, List<Entry> entries)
 		{
 			Inventory inventory = container.GetInventory();
 			if (inventory == null || ObjectDB.instance == null)
@@ -506,7 +523,7 @@ namespace VikingVillages
 				return;
 			}
 			float dayLength = ((EnvMan.instance != null) ? EnvMan.instance.m_dayLengthSec : 1800f);
-			foreach (Entry entry in chest.Entries)
+			foreach (Entry entry in entries)
 			{
 				GameObject prefab = ObjectDB.instance.GetItemPrefab(entry.Item);
 				ItemDrop drop = ((prefab != null) ? prefab.GetComponent<ItemDrop>() : null);

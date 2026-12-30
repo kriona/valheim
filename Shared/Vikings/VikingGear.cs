@@ -459,6 +459,32 @@ namespace Kriona.Vikings
 		}
 
 		/// <summary>
+		/// The grappling hook, which vikings carry to get over the Mistlands' cliffs (see VikingVillages' TravelTime.HookPace)
+		/// and never fight with, though the game counts it as a weapon - a bow that takes no ammo
+		/// </summary>
+		public const string HookPrefab = "GrapplingHook";
+
+		/// <summary>
+		/// Checks whether an item is a grappling hook
+		/// </summary>
+		/// <param name="item">The item, or null</param>
+		/// <returns>True when it is</returns>
+		public static bool IsHook(ItemDrop.ItemData item)
+		{
+			return(item != null && item.m_dropPrefab != null && item.m_dropPrefab.name == HookPrefab);
+		}
+
+		/// <summary>
+		/// Checks whether an inventory holds a grappling hook that isn't broken
+		/// </summary>
+		/// <param name="inventory">The inventory, or null</param>
+		/// <returns>True when it does</returns>
+		public static bool HasHook(Inventory inventory)
+		{
+			return(inventory != null && inventory.GetAllItems().Exists((ItemDrop.ItemData item) => IsHook(item) && item.m_durability > 0f));
+		}
+
+		/// <summary>
 		/// The chance that a PC viking of a biome before the Mistlands starts with a dverger circlet rather than a
 		/// torch - a biome not listed, like the Meadows, never has one, and from the Mistlands on every one has
 		/// </summary>

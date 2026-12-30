@@ -304,7 +304,7 @@ What each one has to have for the mod to place it:
   - Put it on a wood pole at the deck's edge, its text facing the water to fish in. The mod takes the sign and pole away (suggested), and the Fisher stands there
   - Keep about 10 meters of water in front of it clear of berths, bridges and other decks (suggested)
 - **Cookhouse:** a mortar and pestle, since the feast's Yggdrasil porridge needs a level 5 cauldron, and 2 iron cooking stations. The Plains city's Cookhouse has the mortar and pestle. It also needs a chest marked `Chest: Raw Fish` for the [Fishers](#the-fisher), and one marked `Chest: Sap` for the [Foragers](#sap)
-- **Storage Hall:** a chest marked `Chest: Tools`, which starts with the 2 spare fishing rods and 2 stacks of bait, 12 days' worth (the bait is suggested)
+- **Storage Hall:** a chest marked `Chest: Tools`, which starts with the 2 spare fishing rods, 2 stacks of bait, 12 days' worth (the bait is suggested), and 4 [grappling hooks](#grappling-hooks). With all 16 hooks that's 20 of its 24 slots, so it doesn't need to be a black metal chest
 - **Smithy:** a black forge with its Mistlands upgrades beside the forge and workbench. The Mistlands' weapons, shields, armor and most of its arrows and bolts are made there
 - **A galdr table and an eitr refinery** (suggested): the table makes the mages' staffs and armor, and the refinery makes the eitr that carapace and mage gear take. The refinery stands on its own deck, in a black marble room with an iron gate that keeps its sparks in
   - ✅What the Vikings do around it is in [The Eitr Refinery](LOGIC.md#the-eitr-refinery) in LOGIC.md
@@ -365,11 +365,22 @@ Decided: Vikings and Dvergr can't walk or fall off the decks and bridges into th
 - **Which boat they take** is built: the smallest moored boat that holds the whole party, which leaves the longships for big ones. With none moored, they still build the biome's best. A quest is timed by the boat it sails in, so a party in a karve goes at a karve's speed
 - **Ways out** (decided, not built): quests to other biomes leave by boat or valkyrie, and quests in the Mistlands on foot through the gate
   - **Boat or valkyrie** (decided): whichever is sooner, trips for supplies included
-  - **In the Mistlands** (decided): every quest goes on foot, and flies or sails only when there's no way by land. Flying to a mine 1 km off would save about 3.5 minutes of a 27 minute raid, and bring home nothing more
+  - **In the Mistlands** (decided): every quest goes on foot, and flies or sails only when there's no way by land. Flying to a mine 1 km off would save about 4 minutes of a 27 minute raid with [grappling hooks](#grappling-hooks), or 7 of 30 without, and bring home nothing more
   - **With no way by sea** (decided): a quest to another biome that can't fly goes to a place its boat can reach. With none, it isn't picked
   - **Still to do:** the server plans the soonest road of any kind, so it has to plan one from the City Dock that starts by sea
 - **Coming home** (decided): every boat goes back to its home. Built in `BoatHomes` for villages and cities. Still to do for a harbor: note each berth as its boat's home, and sail in and out between the decks along `HarborLanes`' lanes
 - **Lost boats** (decided): one lost on a quest is built back, by the Maintenance Worker in a city, and with no boat to take, the party builds one. Both are built
+
+### Grappling Hooks
+
+Decided and built: hooks get quests over the Mistlands' cliffs faster (see [Grappling Hooks](QUESTS.md#grappling-hooks) in QUESTS.md for which quests take them).
+
+- **How many:** a harbor starts with 4 and its goal is 16, one for each Viking and Dvergr who goes on quests on foot in the Mistlands - 6 Hunters, 6 Adventurers, 3 Foragers and the Woodcutter
+- **What one takes:** 10 Yggdrasil wood, 10 eitr, 4 mandibles and a hook, at the black forge. Infested mines and hunts for seekers bring the mandibles, and mines bring a hook about 4 times in 5
+- **How soon:** 3 mine raids a week bring mandibles for about 1 grappling hook. So the city crafts one ahead of its Vikings' gear once everything is at hand, and goes out for what it's short of only when it has no other goal
+- **Until the [sap](#sap) quest is built**, a harbor has no way to make eitr, so it can't craft any
+- **Where they're kept:** 8 in each of the Storage Hall's `Chest: Anything Else` chests, until its `Chest: Tools` is made in step 10. Hooks don't stack, so 16 take 16 slots
+- **The pace is an estimate:** 1.5 times as long on foot in the Mistlands, 1.1 with hooks
 
 ### Visitors by Ship
 
@@ -459,7 +470,7 @@ Decided: a Valkyrie Roost with 4 valkyries, for quests, hunts and defending the 
 
 **The travel sim** (decided: it has to time flight, not walking). Flying is a fourth kind of leg, beside foot, sea and portal. The timing and the choice are built in `QuestFlight`, and the log says how long each quest would take on valkyries. No quest flies until the roost and its valkyries are built:
 
-- **Speed:** 15 meters a second, her fast flying speed in the game's files. That's 3 times as fast as on foot and twice as fast as a longship. A place 1 km off is 67 seconds away rather than 200
+- **Speed:** 15 meters a second, her fast flying speed in the game's files. That's 3 times as fast as on foot and twice as fast as a longship. A place 1 km off is 67 seconds away rather than 200, or 300 through the Mistlands
 - **The road:** one straight line there and one back, over sea, mountains and harder biomes, with no portals. The Ashlands' boiling sea doesn't matter either
 - **Choosing:** the server times the flight and the way by sea. The party flies when that's sooner and there are enough valkyries. In the Mistlands, it does this only when there's no way by land. Quests can then reach places a road can't
   - **Still to do:** `QuestFlight.Flies` goes only by which is sooner, in the Mistlands too
@@ -554,7 +565,7 @@ Only ticks drop blood clots, one each. Royal jelly is only in infested mines, in
 | Royal jelly | 119 | 35 | 28 | 182 |
 
 - **Raid infested mines:** built. Every raid clears a whole mine, however often they go, and brings about 52 royal jelly and 22 blood clots (see [Infested Mines](QUESTS.md#infested-mines) in QUESTS.md). The jelly takes 3-4 raids a week at most, which bring more blood clots than the city needs. Once the healing mead's chest is full, 3 a week are enough
-  - **Who goes** (built): 4 PC Vikings or Dvergr, or 5 when they can be spared, so the 6 Adventurers can only raid one mine at a time. A mage's fireballs clear ticks and broods before they do much harm
+  - **Who goes** (built): 4 PC Vikings or Dvergr, or 5 when they can be spared and there are [grappling hooks](#grappling-hooks) for all 5 or too few for 4, so the 6 Adventurers can only raid one mine at a time. A mage's fireballs clear ticks and broods before they do much harm
 - **Hunt gjalls:** built, but only for their bilebags. A gjall drops no blood clots, but it lays eggs that hatch ticks, one every 50 seconds at most, so a hunt should bring home a few (suggested)
   - **Who goes** (decided): only those with a ranged attack - a bow, a crossbow or a mage's staff - since a gjall flies out of reach. Still to do: the hunt takes anyone who can fight now, in villages too
   - **With a valkyrie** (decided, not built): see [Valkyries on Hunts](#valkyries-on-hunts)

@@ -218,6 +218,14 @@ namespace VikingVillages
 		public List<string> Tools = new List<string>();
 
 		/// <summary>
+		/// Whether each viking goes with a grappling hook, one of its own or one it takes from a chest, by the same index
+		/// as Members (see HookRules), and how far each hook is used on the trip there and back, in meters on foot in the
+		/// Mistlands
+		/// </summary>
+		public List<bool> Hooks = new List<bool>();
+		public float HookMeters;
+
+		/// <summary>
 		/// What each viking is in its city, its profession None in a village, by the same index as Members, once it has set
 		/// out
 		/// </summary>
@@ -411,6 +419,7 @@ namespace VikingVillages
 			Members.RemoveAt(index);
 			RemoveAt(Names, index);
 			RemoveAt(Tools, index);
+			RemoveAt(Hooks, index);
 			RemoveAt(Mages, index);
 			RemoveAt(Professions, index);
 			RemoveAt(Plans, index);
@@ -462,7 +471,7 @@ namespace VikingVillages
 		/// <summary>
 		/// The version of how a record is written, which a reader skips a record written another way by
 		/// </summary>
-		private const int FormatVersion = 18;
+		private const int FormatVersion = 19;
 
 		/// <summary>
 		/// Gets the tool a viking on the quest takes from a chest
@@ -473,6 +482,17 @@ namespace VikingVillages
 		{
 			int index = Members.IndexOf(member);
 			return((index >= 0 && index < Tools.Count) ? Tools[index] : "");
+		}
+
+		/// <summary>
+		/// Checks whether a viking on the quest goes with a grappling hook
+		/// </summary>
+		/// <param name="member">The viking's GUID</param>
+		/// <returns>True when it does</returns>
+		public bool HookOf(string member)
+		{
+			int index = Members.IndexOf(member);
+			return(index >= 0 && index < Hooks.Count && Hooks[index]);
 		}
 
 		/// <summary>
@@ -633,6 +653,7 @@ namespace VikingVillages
 				pkg.Write(Members[i]);
 				pkg.Write((i < Names.Count) ? Names[i] : "");
 				pkg.Write((i < Tools.Count) ? Tools[i] : "");
+				pkg.Write(i < Hooks.Count && Hooks[i]);
 				pkg.Write(IsMage(i));
 				pkg.Write((i < Professions.Count) ? (int)Professions[i].Profession : 0);
 				pkg.Write(i < Professions.Count && Professions[i].NPC);
@@ -684,6 +705,7 @@ namespace VikingVillages
 			pkg.Write(GoAt);
 			pkg.Write(NeedsSpend);
 			pkg.Write(NeedsTool);
+			pkg.Write(HookMeters);
 			return(pkg.GetArray());
 		}
 
@@ -717,6 +739,7 @@ namespace VikingVillages
 					record.Members.Add(pkg.ReadString());
 					record.Names.Add(pkg.ReadString());
 					record.Tools.Add(pkg.ReadString());
+					record.Hooks.Add(pkg.ReadBool());
 					record.Mages.Add(pkg.ReadBool());
 					record.Professions.Add(new CityProfessions.Role { Profession = (CityProfessions.Profession)pkg.ReadInt(), NPC = pkg.ReadBool(), Dvergr = pkg.ReadBool() });
 				}
@@ -766,6 +789,7 @@ namespace VikingVillages
 				record.GoAt = pkg.ReadLong();
 				record.NeedsSpend = pkg.ReadBool();
 				record.NeedsTool = pkg.ReadBool();
+				record.HookMeters = pkg.ReadSingle();
 				return(record);
 			}
 			catch (System.Exception)

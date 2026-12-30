@@ -291,6 +291,24 @@ namespace VikingVillages.Tests
 			Assert.Equal(expected, QuestTargets.SectorOf(index, spots, sectors));
 		}
 
+		/// <summary>
+		/// Checks that a party goes with grappling hooks only when each of them has one and none pulls a cart
+		/// </summary>
+		[Fact]
+		public void HooksCountOnlyWhenEveryoneHasOne()
+		{
+			TravelParty party = new TravelParty();
+			party.AddHook(true, true);
+			party.AddHook(true, false);
+			Assert.True(party.UsesHooks);
+			party.Cart = true;
+			Assert.False(party.UsesHooks);
+			party.Cart = false;
+			party.AddHook(false, false);
+			party.AddHook(true, false);
+			Assert.False(party.UsesHooks);
+		}
+
 		[Fact]
 		public void RoadIsDescribedByHowItsCrossed()
 		{

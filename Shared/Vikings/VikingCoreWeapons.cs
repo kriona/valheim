@@ -779,7 +779,7 @@ namespace Kriona.Vikings
 			{
 				return(true);
 			}
-			if (!item.IsWeapon() || item.m_shared.m_itemType == ItemDrop.ItemData.ItemType.Torch || VikingGear.IsTankard(item) || VikingItems.IsCarried(item) || VikingItems.IsProp(item) || (IsNPCViking(humanoid) && !IsKnife(item)))
+			if (!item.IsWeapon() || item.m_shared.m_itemType == ItemDrop.ItemData.ItemType.Torch || VikingGear.IsTankard(item) || VikingGear.IsHook(item) || VikingItems.IsCarried(item) || VikingItems.IsProp(item) || (IsNPCViking(humanoid) && !IsKnife(item)))
 			{
 				return(false);
 			}

@@ -19,6 +19,13 @@ namespace VikingVillages
 		public const float SwimSpeed = 2f;
 
 		/// <summary>
+		/// How many times as long ground in the Mistlands takes on foot, with its cliffs and spires to go around - for
+		/// vikings who climb and jump them, and for a party who each carry a grappling hook (see VikingGear.HookPrefab)
+		/// </summary>
+		public const float MistPace = 1.5f;
+		public const float HookPace = 1.1f;
+
+		/// <summary>
 		/// How fast a viking flies on a valkyrie, in meters a second - her fast flying speed, as she's ridden (see
 		/// Character.m_flyFastSpeed)
 		/// </summary>
@@ -64,6 +71,27 @@ namespace VikingVillages
 		public static float Seconds(float meters)
 		{
 			return(System.Math.Max(0f, meters) / Speed);
+		}
+
+		/// <summary>
+		/// Works out how many times as long a stretch on foot takes for how much of it is in the Mistlands
+		/// </summary>
+		/// <param name="mist">The share of the stretch in the Mistlands, from 0 to 1</param>
+		/// <param name="hooks">Whether every viking of the party has a grappling hook</param>
+		/// <returns>How many times as long, 1 outside the Mistlands</returns>
+		public static float FootPace(float mist, bool hooks)
+		{
+			return(1f + System.Math.Min(1f, System.Math.Max(0f, mist)) * ((hooks ? HookPace : MistPace) - 1f));
+		}
+
+		/// <summary>
+		/// Works out how much sooner a party who each carry a grappling hook crosses a stretch of the Mistlands on foot
+		/// </summary>
+		/// <param name="mistMeters">How much of the way is on foot in the Mistlands, in meters</param>
+		/// <returns>The time saved, in seconds</returns>
+		public static float HookSeconds(float mistMeters)
+		{
+			return(Seconds(mistMeters) * (MistPace - HookPace));
 		}
 
 		/// <summary>

@@ -591,6 +591,7 @@ namespace VikingVillages
 				TravelParty group = VillageTravel.PartyOf(zdo);
 				party.Add(group.Easiest, group.Unteleportable, false);
 				party.Hardest = TravelTime.BetterBoat(party.Hardest, group.Hardest);
+				party.AddHook(group.Hooks, false);
 				party.GoingTo = zdo.GetVec3(VillageTravel.DestinationKey, Vector3.zero);
 			}
 			return(party);

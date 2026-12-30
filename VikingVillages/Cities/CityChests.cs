@@ -91,6 +91,13 @@ namespace VikingVillages
 		private const string Tankard = "Tankard";
 
 		/// <summary>
+		/// How many grappling hooks each of the Storage Hall's 2 chests for anything keeps, a slot each, which between them
+		/// is all a harbor wants (see HookRules.Wanted), and the first of those chests
+		/// </summary>
+		internal const int HooksPerChest = 8;
+		internal const string FirstHookChest = "Storage_Hall:10";
+
+		/// <summary>
 		/// Keeps an item, sharing the chest's slots evenly with the other items it keeps that way
 		/// </summary>
 		/// <param name="item">The item's prefab, or the start of it followed by "*"</param>
@@ -364,9 +371,9 @@ namespace VikingVillages
 					All("Obsidian", "Crystal", "WolfFang", "JuteRed", "LeatherScraps", "ElderBark", "Entrails", "Ooze", "Chain", "ArrowFlint", "BoneFragments", "Ectoplasm").Concat(new[] { N(CityExcess.TarPrefab, CityExcess.TarWanted), N(CityEnvoyTrade.MarblePrefab, CityEnvoyTrade.StockKept), N(CityEnvoyTrade.YggdrasilPrefab, CityEnvoyTrade.StockKept) }).ToArray(),
 					System.Array.ConvertAll(Resources, O),
 					System.Array.ConvertAll(Resources, O),
-					// The deer meat and backup food the pantry has no room for
-					new[] { G(Group.Anything), GO(Group.Food), PN(CityFood.DeerMeat, DeerMeatPassing) },
-					new[] { G(Group.Anything), GO(Group.Food), PN(CityFood.DeerMeat, DeerMeatPassing) }
+					// The deer meat and backup food the pantry has no room for, and a harbor's grappling hooks
+					new[] { G(Group.Anything), GO(Group.Food), PN(CityFood.DeerMeat, DeerMeatPassing), N(VikingGear.HookPrefab, HooksPerChest) },
+					new[] { G(Group.Anything), GO(Group.Food), PN(CityFood.DeerMeat, DeerMeatPassing), N(VikingGear.HookPrefab, HooksPerChest) }
 				}
 			},
 			{

@@ -244,7 +244,8 @@ namespace VikingVillages
 				ZDO zdo = members[i].m_nview.GetZDO();
 				record.Professions.Add(CityProfessions.RoleOf(zdo));
 				record.Plans.Add(new MemberPlan());
-				spaces.Add(SpaceOf(members[i], ToolItem(record.Tools[i]), record.QuestBiome));
+				ItemDrop.ItemData hook = ((i < record.Hooks.Count && record.Hooks[i] && !VikingGear.HasHook(members[i].GetInventory())) ? ItemData(VikingGear.HookPrefab) : null);
+				spaces.Add(SpaceOf(members[i], ToolItem(record.Tools[i]), record.QuestBiome, hook));
 			}
 			// The powers it uses out there (see QuestPowers) - kept for the work when its vikings know one it calls for, and
 			// Moder's used on the way there when they don't
@@ -877,21 +878,22 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Works out how much room a viking has to carry things home - under the weight it can carry, less what it already
-		/// carries, the tool it takes from a chest and its food and potions, and its empty slots less theirs. A viking
-		/// that wears a wisp light and carries a strength belt wears the belt for a quest outside the Mistlands (see
-		/// VikingUpgrades.QuestCarryBonus)
+		/// carries, the tool and grappling hook it takes from a chest and its food and potions, and its empty slots less
+		/// theirs. A viking that wears a wisp light and carries a strength belt wears the belt for a quest outside the
+		/// Mistlands (see VikingUpgrades.QuestCarryBonus)
 		/// </summary>
 		/// <param name="humanoid">The viking</param>
 		/// <param name="tool">The tool it takes from a chest, or null</param>
 		/// <param name="questBiome">The biome the quest goes to, by VikingGear's order</param>
+		/// <param name="hook">The hook it takes from a chest, or null</param>
 		/// <returns>Its room</returns>
-		private static CarrySpace SpaceOf(Humanoid humanoid, ItemDrop.ItemData tool, int questBiome)
+		private static CarrySpace SpaceOf(Humanoid humanoid, ItemDrop.ItemData tool, int questBiome, ItemDrop.ItemData hook = null)
 		{
 			PlayerLikeVikingBody body = humanoid.GetComponent<PlayerLikeVikingBody>();
 			Inventory inventory = humanoid.GetInventory();
 			float limit = ((body != null) ? body.GetMaxCarryWeight() : PlayerLikeVikingBody.MaxCarryWeight) + VikingUpgrades.QuestCarryBonus(humanoid, questBiome);
-			float weight = inventory.GetTotalWeight() + SupplyWeight + ((tool != null) ? tool.m_shared.m_weight : 0f);
-			int slots = inventory.m_width * inventory.m_height - inventory.m_inventory.Count - SupplySlots - ((tool != null) ? 1 : 0);
+			float weight = inventory.GetTotalWeight() + SupplyWeight + ((tool != null) ? tool.m_shared.m_weight : 0f) + ((hook != null) ? hook.m_shared.m_weight : 0f);
+			int slots = inventory.m_width * inventory.m_height - inventory.m_inventory.Count - SupplySlots - ((tool != null) ? 1 : 0) - ((hook != null) ? 1 : 0);
 			return(new CarrySpace { WeightRoom = Mathf.Max(0f, limit - weight), FreeSlots = Mathf.Max(0, slots) });
 		}
 

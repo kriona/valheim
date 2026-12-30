@@ -550,6 +550,7 @@ namespace VikingVillages
 				VillageTravel.BiomeKey,
 				VillageTravel.BoatBiomeKey,
 				VillageTravel.UnteleportableKey,
+				VillageTravel.HooksKey,
 				VillageTravel.SailingKey,
 				VillageTravel.PortalKey,
 				VikingBoat.BoatKey,

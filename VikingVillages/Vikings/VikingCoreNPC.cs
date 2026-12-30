@@ -103,6 +103,7 @@ namespace Kriona.Vikings
 				}
 			}
 			ZDO zdo = nview.GetZDO();
+			Traveler.AddHook(zdo, gear);
 			VikingStartFood.Give(zdo, gear, index, VikingStartFood.CarriedMin, VikingStartFood.CarriedMax);
 			if (traveler)
 			{

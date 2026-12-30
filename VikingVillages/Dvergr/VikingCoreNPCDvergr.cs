@@ -57,6 +57,7 @@ namespace Kriona.Vikings
 			{
 				VikingGear.AddWisp(gear);
 			}
+			Traveler.AddHook(zdo, gear);
 			VikingStartFood.Pack(gear, VikingStartFood.FoodsFor(index), VikingStartFood.CarriedMin, VikingStartFood.CarriedMax);
 			gear.AddItem(DvergrMead, 1, 1, 0, 0L, "", false);
 			SaveGenerated(rolled, gear);

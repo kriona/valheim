@@ -1097,7 +1097,7 @@ A quest is gone for the road there, the work and the road back, one after the ot
 
 | Part | How long |
 | --- | --- |
-| The road there | The planned road's length on foot at 5 meters a second - over hills, around trees and across rivers alike - and across the sea at the speed of the boat they sail in: 3 meters a second on a raft, 6 in a karve, 7.5 in a longship and 8.5 in a drakkar. In more than one boat, they go by the slowest. When they don't [sail from the village](#sailing-from-the-village), it's the best boat the village's biome has. Each portal they step through takes 5 seconds. A road starting through a portal inside the village counts only from that portal on, as they walk to it in person (see [Coming Home](#coming-home)). A quest with nowhere it can go takes 5 minutes each way |
+| The road there | The planned road's length on foot at 5 meters a second - over hills, around trees and across rivers alike - and across the sea at the speed of the boat they sail in: 3 meters a second on a raft, 6 in a karve, 7.5 in a longship and 8.5 in a drakkar. Ground in the Mistlands takes half again as long on foot, or a tenth longer with [grappling hooks](#grappling-hooks). In more than one boat, they go by the slowest. When they don't [sail from the village](#sailing-from-the-village), it's the best boat the village's biome has. Each portal they step through takes 5 seconds. A road starting through a portal inside the village counts only from that portal on, as they walk to it in person (see [Coming Home](#coming-home)). A quest with nowhere it can go takes 5 minutes each way |
 | The work | The quest's Work - and for mining and chopping trees, as long as their tools take on top of it, and for a quest that fights, as long as the fight takes when that's longer (see below) |
 | The road back | The road there, the other way - unless that road goes through a portal that won't take what they bring back, like ore, when the road home is planned again without it and can take far longer. The village's cart slows them on it by what it holds, by up to a quarter with a full load (see [Taking the Cart](#taking-the-cart)) |
 | Sailing from the village | 90 seconds more, for getting on board and sailing out of sight (see [Sailing From the Village](#sailing-from-the-village)) |
@@ -1147,6 +1147,23 @@ A quest is gone for the road there, the work and the road back, one after the ot
 - The first of them pulls it, hooking it up after packing and pulling it out to the spot they leave from, where it's gone with them. When they can't - the cart's gone from home, or they can't get to it - they go without it, and what it would have brought home is left behind
 - The cart slows them on the way home by what it holds - a quarter longer with a full load, and never more than half again as long. The full load and how much it slows them are estimates, so a test run notes how fast Vikings pull carts and what they hold, to put them right
 - The one who pulled it comes home pulling it again, full, and pulls it into the village before anything else, even at night, parking it beside a house, or on open ground when no house has room (see [Look After the Cart](JOBS.md#look-after-the-cart) in JOBS.md). Then the Vikings take out as much as each can carry and put it away in the chests, like any loot. One who dies on the quest loses the cart with them. A cart not home 30 minutes after the quest was due - a game day at the default day length - counts as lost, and the village builds another
+
+## Grappling Hooks
+
+A [harbor's](MISTLANDS_CITIES.md#grappling-hooks) Vikings take its grappling hooks on quests on foot in the Mistlands, which gets them over the cliffs faster:
+
+| A place in the Mistlands | Each way on foot | With hooks |
+| --- | --- | --- |
+| 1 km away | 5 minutes | 3 minutes 40 seconds |
+| 2 km away | 10 minutes | 7 minutes 20 seconds |
+
+- They go as fast as their slowest, so a quest takes a hook for each of them or none
+- Raids on infested mines take them first. With no raid setting out that day, the quest they save the most time does
+- They stay in the chests when they'd save less than a minute
+- With 4 hooks to spare, a raid on infested mines goes with 4 Vikings rather than 5
+- A quest with hooks leaves the village's cart at home, since no one swings a hook while pulling it
+- Each takes a hook from a chest as they pack, repairing one too worn for the trip, and puts it back when they're home. A hook wears by one throw for every 20 meters of the Mistlands
+- One who finds no hook left goes without, and the quest takes as long as with none
 
 ## Coming Home
 

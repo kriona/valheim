@@ -6,8 +6,8 @@ namespace VikingVillages
 	/// What a group of vikings setting out together can do on the road - the easiest biome among them, which the road
 	/// keeps to and the village they go to is no harder than, the one with the best boat, which they all sail in, whether
 	/// any of them carries something a portal won't take, like ore, how far the weakest swimmer among them swims,
-	/// whether any of them pulls a cart, and how many of them are PC and NPC vikings, which a city needs places for (see
-	/// CityJoining)
+	/// whether any of them pulls a cart, whether they all have a grappling hook, and how many of them are PC and NPC
+	/// vikings, which a city needs places for (see CityJoining)
 	/// </summary>
 	internal class TravelParty
 	{
@@ -34,6 +34,22 @@ namespace VikingVillages
 		/// Whether any of them pulls a cart, so the road keeps off rough ground where it can (see CartRules.Rough)
 		/// </summary>
 		public bool Cart;
+
+		/// <summary>
+		/// Whether every one of them has a grappling hook, so the Mistlands slow them less (see UsesHooks)
+		/// </summary>
+		public bool Hooks;
+
+		/// <summary>
+		/// Whether their road is timed with grappling hooks - never while they pull a cart, which no hook gets up a cliff
+		/// </summary>
+		public bool UsesHooks
+		{
+			get
+			{
+				return(Hooks && !Cart);
+			}
+		}
 
 		/// <summary>
 		/// How many of them are PC vikings and how many NPC vikings, or 0 of each when it isn't known, which keeps them
@@ -65,6 +81,17 @@ namespace VikingVillages
 		public void AddSwimmer(float meters, bool first)
 		{
 			SwimMeters = (first ? meters : System.Math.Min(SwimMeters, meters));
+		}
+
+		/// <summary>
+		/// Notes whether a viking of the party has a grappling hook - the first one noted setting it, and any after
+		/// without one leaving the party without
+		/// </summary>
+		/// <param name="has">Whether it has one</param>
+		/// <param name="first">Whether it's the first one noted</param>
+		public void AddHook(bool has, bool first)
+		{
+			Hooks = (has && (first || Hooks));
 		}
 
 		/// <summary>
@@ -112,7 +139,7 @@ namespace VikingVillages
 		/// boat it would sail where its road crosses the sea, whether or not it does</returns>
 		public string Describe(bool quest = false)
 		{
-			return("biomes " + Easiest + ((Hardest != Easiest) ? "-" + Hardest : "") + ", sails a " + TravelTime.BoatName(SailBiome(quest)) + ((SwimMeters > 0f) ? ", swimming " + SwimMeters.ToString("F0") + "m" : "") + (Unteleportable ? ", carrying what no portal takes" : "") + (Cart ? ", pulling a cart" : ""));
+			return("biomes " + Easiest + ((Hardest != Easiest) ? "-" + Hardest : "") + ", sails a " + TravelTime.BoatName(SailBiome(quest)) + ((SwimMeters > 0f) ? ", swimming " + SwimMeters.ToString("F0") + "m" : "") + (Unteleportable ? ", carrying what no portal takes" : "") + (Cart ? ", pulling a cart" : "") + (Hooks ? ", with grappling hooks" : ""));
 		}
 
 		/// <summary>
@@ -126,6 +153,7 @@ namespace VikingVillages
 			pkg.Write(Unteleportable);
 			pkg.Write(SwimMeters);
 			pkg.Write(Cart);
+			pkg.Write(Hooks);
 			pkg.Write(PCs);
 			pkg.Write(NPCs);
 			pkg.Write(GoingTo);
@@ -144,6 +172,7 @@ namespace VikingVillages
 			party.Unteleportable = pkg.ReadBool();
 			party.SwimMeters = pkg.ReadSingle();
 			party.Cart = pkg.ReadBool();
+			party.Hooks = pkg.ReadBool();
 			party.PCs = pkg.ReadInt();
 			party.NPCs = pkg.ReadInt();
 			party.GoingTo = pkg.ReadVector3();

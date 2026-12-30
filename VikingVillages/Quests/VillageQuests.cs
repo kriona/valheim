@@ -179,8 +179,37 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Gets the keys of how far a quest's road there and its road back go on foot in the Mistlands, in meters (see
+		/// TravelPlanner.WayMeters) - past the portal inside its village it starts through, when it does
+		/// </summary>
+		/// <param name="kind">The quest</param>
+		/// <param name="item">What it's for, or ""</param>
+		/// <param name="there">Set to the key of the road there</param>
+		/// <param name="back">Set to the key of the road back</param>
+		private static void MistMetersKeys(QuestKind kind, string item, out int there, out int back)
+		{
+			there = (RouteName(kind, item) + ".mistThere").GetStableHashCode();
+			back = (RouteName(kind, item) + ".mistBack").GetStableHashCode();
+		}
+
+		/// <summary>
+		/// Gets how far a quest's road there and back goes on foot in the Mistlands, as the server last worked it out
+		/// </summary>
+		/// <param name="village">The village</param>
+		/// <param name="kind">The quest</param>
+		/// <param name="item">What it's for, or ""</param>
+		/// <param name="back">Set to how far on the way back, in meters</param>
+		/// <returns>How far on the way there, in meters</returns>
+		private static float MistMeters(Village village, QuestKind kind, string item, out float back)
+		{
+			MistMetersKeys(kind, item, out int thereKey, out int backKey);
+			back = village.Zdo.GetFloat(backKey, 0f);
+			return(village.Zdo.GetFloat(thereKey, 0f));
+		}
+
+		/// <summary>
 		/// Gets the keys of how far a quest's road there and its road back go by sea, in meters (see
-		/// TravelPlanner.SeaMeters)
+		/// TravelPlanner.WayMeters)
 		/// </summary>
 		/// <param name="kind">The quest</param>
 		/// <param name="item">What it's for, or ""</param>
@@ -401,7 +430,8 @@ namespace VikingVillages
 			int portalKey = PortalKey(kind, item);
 			int homeKey = PortalHomeKey(kind, item);
 			SeaMetersKeys(kind, item, out int seaThereKey, out int seaBackKey);
-			long askId = TravelPlanner.AskQuestRoute(village.Farm, CityDock.SeaReach(village), VillageCooking.VillageBiome(village), kind, item, (float answerThere, float answerBack, int answerBiome, TravelRoad answerSea, TravelPlanner.SeaMeters answerMeters, TravelPlanner.QuestPortal answerPortal) =>
+			MistMetersKeys(kind, item, out int mistThereKey, out int mistBackKey);
+			long askId = TravelPlanner.AskQuestRoute(village.Farm, CityDock.SeaReach(village), VillageCooking.VillageBiome(village), kind, item, (float answerThere, float answerBack, int answerBiome, TravelRoad answerSea, TravelPlanner.WayMeters answerMeters,TravelPlanner.QuestPortal answerPortal) =>
 			{
 				routesAsked.Remove(asked);
 				ZDO zdo = ((ZDOMan.instance != null) ? ZDOMan.instance.GetZDO(id) : null);
@@ -414,8 +444,10 @@ namespace VikingVillages
 					zdo.Set(atKey, NetTime.Now());
 					zdo.Set(biomeKey, answerBiome);
 					zdo.Set(seaKey, (inside ? new byte[0] : answerSea.Encode()));
-					zdo.Set(seaThereKey, answerMeters.There);
-					zdo.Set(seaBackKey, answerMeters.Back);
+					zdo.Set(seaThereKey, answerMeters.SeaThere);
+					zdo.Set(seaBackKey, answerMeters.SeaBack);
+					zdo.Set(mistThereKey, (inside ? answerPortal.MistThere : answerMeters.MistThere));
+					zdo.Set(mistBackKey, (inside ? answerPortal.MistBack : answerMeters.MistBack));
 					zdo.Set(portalKey, (inside ? answerPortal.Entry : Vector3.zero));
 					zdo.Set(homeKey, (inside && answerPortal.HomeThrough));
 				}
@@ -3578,6 +3610,10 @@ namespace VikingVillages
 				bool pcBuys = lacking.Exists((Humanoid viking) => !VikingCore.IsNPCViking(viking));
 				size = QuestRules.PocketsGroup(size, buyers, pcBuys, fit.Count, vikings.Count);
 			}
+			if (kind == QuestKind.RaidInfestedMines && HookSaving(village, kind, item ?? "") >= HookRules.LeastSaved)
+			{
+				size = HookRules.Party(size, rule.VikingsFor(biome), FreeHooks(village, others));
+			}
 			QuestRecord record = new QuestRecord();
 			record.Id = System.Guid.NewGuid().ToString("N");
 			record.Kind = kind;
@@ -3724,7 +3760,18 @@ namespace VikingVillages
 			// A quest that sails from the village leaves the cart at home, as does one setting out while another has it
 			bool cartTaken = ReadAll(village).Exists((QuestRecord other) => other.Id != record.Id && other.Members.Exists((string member) => other.PlanOf(member).CartLoot.Count > 0));
 			bool sails = Sails(village, record.Kind, record.Item);
-			bool cart = (!byPortal && !cartTaken && VillageCarts.AtHome(village) && (exit.Trapped || !sails));
+			// No one swings a hook while pulling a cart, so a quest going with them leaves the cart at home too
+			bool hooked = TakesHooks(village, record);
+			record.Hooks = (hooked ? record.Members.ConvertAll((string member) => true) : new List<bool>());
+			record.HookMeters = 0f;
+			if (hooked)
+			{
+				float mistThere = MistMeters(village, record.Kind, record.Item, out float mistBack);
+				record.HookMeters = mistThere + mistBack;
+				travel = Mathf.Max(0f, travel - TravelTime.HookSeconds(mistThere));
+				back = Mathf.Max(0f, back - TravelTime.HookSeconds(mistBack));
+			}
+			bool cart = (!byPortal && !hooked && !cartTaken && VillageCarts.AtHome(village) && (exit.Trapped || !sails));
 			if (!QuestGame.Prepare(village, record, source, travel, back, RouteBiome(village, record.Kind, record.Item), sails, cart, out string why))
 			{
 				Plugin.Log.LogInfo("Quest: " + record.Kind + " from the village at " + Coords.Of(village.Farm) + " was given up on, as " + why);
@@ -3764,8 +3811,80 @@ namespace VikingVillages
 			VillageLife.CallToQuest(village, record);
 			TestLog.Count("Quests", record.Kind + " set out");
 			float seconds = (record.Due - record.SetOutAt) / (float)NetTime.Ticks(1f);
-			Plugin.Log.LogInfo("Quest: " + record.Kind + " from the village at " + Coords.Of(village.Farm) + " sets out from " + Coords.Of(record.Exit) + (record.Trapped ? ", inside the village, as it's trapped" : "") + ", " + travel.ToString("F0") + "s there, " + back.ToString("F0") + "s back and " + record.ActiveSeconds.ToString("F0") + "s there, due back in " + seconds.ToString("F0") + "s");
+			Plugin.Log.LogInfo("Quest: " + record.Kind + " from the village at " + Coords.Of(village.Farm) + " sets out from " + Coords.Of(record.Exit) + (record.Trapped ? ", inside the village, as it's trapped" : "") + ", " + travel.ToString("F0") + "s there, " + back.ToString("F0") + "s back and " + record.ActiveSeconds.ToString("F0") + "s there, due back in " + seconds.ToString("F0") + "s" + (hooked ? ", with grappling hooks for " + record.HookMeters.ToString("F0") + " m of Mistlands" : ""));
 			return(true);
+		}
+
+		/// <summary>
+		/// Works out how much time grappling hooks save a quest's vikings there and back
+		/// </summary>
+		/// <param name="village">The village</param>
+		/// <param name="kind">The quest</param>
+		/// <param name="item">What it's for, or ""</param>
+		/// <returns>The time, in seconds</returns>
+		private static float HookSaving(Village village, QuestKind kind, string item)
+		{
+			float there = MistMeters(village, kind, item, out float back);
+			return(TravelTime.HookSeconds(there + back));
+		}
+
+		/// <summary>
+		/// Weighs a quest against the others for the village's grappling hooks
+		/// </summary>
+		/// <param name="village">The village</param>
+		/// <param name="record">The quest</param>
+		/// <returns>What it's weighed by</returns>
+		private static HookRules.Candidate HookCandidate(Village village, QuestRecord record)
+		{
+			return(new HookRules.Candidate { Raid = (record.Kind == QuestKind.RaidInfestedMines), Saved = HookSaving(village, record.Kind, record.Item), Lacking = record.Members.FindAll((string member) => !HasHook(village, member)).Count });
+		}
+
+		/// <summary>
+		/// Checks whether a viking of a village carries a grappling hook that works
+		/// </summary>
+		/// <param name="village">The village</param>
+		/// <param name="member">The viking's GUID</param>
+		/// <returns>True when it does</returns>
+		private static bool HasHook(Village village, string member)
+		{
+			return(FindMember(village, member) is Humanoid viking && VikingGear.HasHook(viking.GetInventory()));
+		}
+
+		/// <summary>
+		/// Counts the grappling hooks in a village's chests that no viking setting out on a quest is still to fetch - worn
+		/// ones too, which the vikings repair as they take them (see QuestLeaveJob.FetchHook)
+		/// </summary>
+		/// <param name="village">The village</param>
+		/// <param name="records">The village's quests</param>
+		/// <returns>How many</returns>
+		private static int FreeHooks(Village village, List<QuestRecord> records)
+		{
+			int free = 0;
+			foreach (Container chest in VillageLife.VillageChests(village))
+			{
+				free += chest.GetInventory().GetAllItems().FindAll((ItemDrop.ItemData item) => VikingGear.IsHook(item) && !VikingItems.IsCarried(item)).Count;
+			}
+			foreach (QuestRecord record in records)
+			{
+				if (record.Phase == QuestPhase.Leaving)
+				{
+					free -= record.Members.FindAll((string member) => record.HookOf(member) && FindMember(village, member) != null && !HasHook(village, member)).Count;
+				}
+			}
+			return(Mathf.Max(0, free));
+		}
+
+		/// <summary>
+		/// Checks whether a quest setting out takes a grappling hook for each of its vikings (see HookRules.Takes)
+		/// </summary>
+		/// <param name="village">The village</param>
+		/// <param name="record">The quest</param>
+		/// <returns>True when it does</returns>
+		private static bool TakesHooks(Village village, QuestRecord record)
+		{
+			List<QuestRecord> others = ReadAll(village).FindAll((QuestRecord other) => other.Id != record.Id);
+			List<HookRules.Candidate> waiting = others.FindAll((QuestRecord other) => other.Phase == QuestPhase.Waiting).ConvertAll((QuestRecord other) => HookCandidate(village, other));
+			return(HookRules.Takes(HookCandidate(village, record), waiting, FreeHooks(village, others)));
 		}
 
 		/// <summary>
@@ -5062,6 +5181,10 @@ namespace VikingVillages
 			if (tool.Length > 0)
 			{
 				parts.Add("taking " + tool + " from a chest");
+			}
+			if (record.HookOf(record.Members[index]))
+			{
+				parts.Add("going with a grappling hook");
 			}
 			// Before the quest sets out, nothing it does there is worked out yet
 			if (index >= record.Plans.Count)

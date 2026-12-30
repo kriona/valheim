@@ -821,6 +821,7 @@ namespace VikingVillages
 			Brings("TrophyDraugrElite", QuestKind.RaidCrypts, Swamp);
 			Brings("Carapace", QuestKind.HuntSeekers, Mistlands);
 			Brings("Carapace", QuestKind.RaidInfestedMines, Mistlands);
+			Brings("Hook", QuestKind.RaidInfestedMines, Mistlands);
 			Brings("CharredBone", QuestKind.RaidCharredFortresses, AshLands);
 			Brings("CharredBone", QuestKind.RaidPutridHoles, AshLands);
 			Brings("FlametalOreNew", QuestKind.RaidCharredFortresses, AshLands);

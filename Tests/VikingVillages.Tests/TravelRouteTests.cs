@@ -453,6 +453,29 @@ namespace VikingVillages.Tests
 			Assert.Contains(route.Road.Points, (Vector3 point) => point.x >= 320f && point.x < 352f);
 		}
 
+		/// <summary>
+		/// Reads a map of open Mistlands from x 320 on, and Meadows before it
+		/// </summary>
+		/// <param name="x">The point's x</param>
+		/// <param name="z">The point's z</param>
+		/// <returns>The square</returns>
+		private static TravelRoute.Cell MistPast(float x, float z)
+		{
+			return(new TravelRoute.Cell { Open = true, Biome = ((x >= 320f) ? ResourceBook.Mistlands : 0) });
+		}
+
+		/// <summary>
+		/// Checks that a planned road notes how much of it is on foot in the Mistlands
+		/// </summary>
+		[Fact]
+		public void NotesTheWayThroughTheMistlands()
+		{
+			TravelRoute route = Run(Vector3.zero, ResourceBook.Mistlands, Raft, new List<Vector3> { new Vector3(960f, 0f, 0f) }, MistPast);
+			Assert.Equal(0, route.Found);
+			Assert.InRange(route.Road.MistMeters(), 600f, 680f);
+			Assert.Equal(0f, Run(Vector3.zero, ResourceBook.Mistlands, Raft, new List<Vector3> { new Vector3(960f, 0f, 0f) }, Meadows).Road.MistMeters());
+		}
+
 		[Fact]
 		public void SwimmingTakesLongerThanRunning()
 		{

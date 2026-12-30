@@ -77,6 +77,20 @@ namespace VikingVillages.Tests
 			Assert.Equal("tomorrow", TravelTime.Phrase(Morning, Morning + 20.0 * Hour, Day));
 		}
 
+		/// <summary>
+		/// Checks that ground on foot takes longer the more of it is in the Mistlands, and that hooks make up most of it
+		/// </summary>
+		[Fact]
+		public void TheMistlandsSlowThoseOnFoot()
+		{
+			Assert.Equal(1f, TravelTime.FootPace(0f, false));
+			Assert.Equal(TravelTime.MistPace, TravelTime.FootPace(1f, false), 4);
+			Assert.Equal(1.25f, TravelTime.FootPace(0.5f, false), 4);
+			Assert.Equal(TravelTime.HookPace, TravelTime.FootPace(1f, true), 4);
+			Assert.Equal(TravelTime.MistPace, TravelTime.FootPace(3f, false), 4);
+			Assert.Equal(160f, TravelTime.HookSeconds(2000f), 2);
+		}
+
 		[Fact]
 		public void PhraseAFewHoursAcrossMidnightStaysInHours()
 		{
