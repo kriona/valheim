@@ -108,7 +108,8 @@ A [city](CITIES.md#quests) picks the first of these that it can go on, then look
 | 20 | [Gather tar](#tar-pits) | A Plains city with less than 400 tar | Adventurers |
 | 21 | [Collect sap](#sap) to spare | A harbor with no plants to forage for, and room for 100 more sap | Foragers, with Adventurers filling in |
 | 22 | [Chop trees](#a-citys-wood) to fill its wood chests | Room for 300 more wood | Woodcutters |
-| 23 | A second quest [for coins](#going-for-coins) | Its Vikings lack pockets it can't pay for, one quest for coins is out, and enough Adventurers stay free | Adventurers |
+| 23 | A [second party](#second-parties) for something a quest is already out for | What's on its way home isn't enough, and a whole party is free | Whoever the quest goes with |
+| 24 | A second quest [for coins](#going-for-coins) | Its Vikings lack pockets it can't pay for, one quest for coins is out, and enough Adventurers stay free | Adventurers |
 
 - While a city is low on food, it buys no circlets, belts, pockets, barrel hoops or Ymir flesh from Haldor, keeping its coins for food
 - While it prepares for a Harvest Festival or a wedding or holds one, every quest but the trip for fireworks waits, unless it's hunting, foraging or chopping trees with daylight enough to be home before nightfall
@@ -162,9 +163,19 @@ While a city's [food is very low](PLAINS_CITIES.md#food), its Adventurers go on 
 
 A city's PC [Forager](PLAINS_CITIES.md#forager) goes first for cloudberries, and its NPC Foragers for anything else it forages for. A PC Viking who took up Forager for the day goes next, then whoever else is fit to go, so an NPC Forager fills the second place on a cloudberry trip. A harbor's jotun puffs and magecaps go by the same order as cloudberries, but always take one Forager alone, so 2 more can collect sap. A forage to the Plains, or to the Black Forest for the Brewer's thistle, always takes 2. One to the Meadows, for raspberries or dandelions, takes 2 when it can, but a Forager can go there alone, PC or NPC, so the two trips can be out together. While the city needs cloudberries and no trip for them is out, like while the last one's rest isn't over, a Meadows trip takes 2 only with 4 or more fit to go, and otherwise one alone. As on any quest, anyone who'd be expected to die there stays home (see [How Hurt They Come Home](#how-hurt-they-come-home)).
 
-A city with several quests out has each out for something else - a hunt for lox, one for deer and a forage, say, but never two hunts for lox - and no Viking on two of them. A Viking picked for one, or out on one, isn't counted among those it can spare for the next, nor among the 2 left at home, and only one quest at a time takes the cart.
+A city with several quests out has each out for something else - a hunt for lox, one for deer and a forage, say - unless it needs a [second party](#second-parties). No Viking is on two of them. A Viking picked for one, or out on one, isn't counted among those it can spare for the next, nor among the 2 left at home, and only one quest at a time takes the cart.
 
 NPC Vikings only go foraging, finding bees, selling treasure, buying from Haldor or Hildir, trading for food, buying a city's barley and selling a city's excess - every other quest fights or takes a weapon to the work, so they stay home from it, and those who can go count among those the village can spare. They go foraging and finding bees before the PC Vikings, and a trip to a trader takes one PC Viking and NPC Vikings in every other place while there are any - a trip to a trader, selling or buying, never goes with NPC Vikings alone, and waits for a PC Viking fit to go. On a trip for circlets and belts, barrel hoops or Ymir flesh, an NPC Viking goes first when one can, carrying the purse, and hands out or puts away what it bought once it's home - one each to the Vikings who lack them, PC Vikings first, or for a city's belts in the city's order (see [Traders](#traders)), so those who lack them needn't go. Pockets are sewn into the buyer's own clothes, so on a trip for them every Viking it buys them for goes - PC Vikings first, with more going than the quest's usual 2 when more need them, as long as 2 stay home - and a PC Viking beside them when none of them is one.
+
+### Second Parties
+
+When a city needs more of something than one party is bringing home, like abomination roots or bear hides, it sends a second party for the rest.
+
+- The first party has to have set out, and what all its quests are bringing home has to leave it short
+- It's picked after nearly every other quest, and needs a whole party free. It never takes Vikings another waiting quest needs, or the last free Adventurer, who goes along with the Merchant
+- It rests as any quest does, so it waits a quarter of a day after the last party for the same thing came home
+- Two parties for the same thing is the most
+- There's never a second party for [sap](#sap), since the first empties the extractors, or for a boss or a trading trip. Quests for coins have [their own rule](#going-for-coins)
 
 ### Going for Coins
 

@@ -103,10 +103,16 @@ namespace VikingVillages
 		private static readonly Dictionary<(ZDOID, string), long> passedOver = new Dictionary<(ZDOID, string), long>();
 
 		/// <summary>
-		/// The quests the village now looking for one wants but couldn't go on yet, but for those already out (see Spared
-		/// and SecondCoinChoice)
+		/// The quests the village now looking for one wants but couldn't go on yet, but for those already out (see Spared,
+		/// LeavesOthers and SecondCoinChoice)
 		/// </summary>
 		private static readonly List<Choice> passedNow = new List<Choice>();
+
+		/// <summary>
+		/// The quests the village now looking for one wants that are out already, in its order (see Spared and
+		/// SecondPartyChoice)
+		/// </summary>
+		private static readonly List<Choice> outNow = new List<Choice>();
 
 		/// <summary>
 		/// When each village last wrote to the log why it didn't pick a quest, by its ZDO and the reason, in ZNet time
@@ -1589,9 +1595,20 @@ namespace VikingVillages
 			public string Why = "";
 
 			/// <summary>
-			/// For a quest for food, what it's counted as picked with under "Quests" in the test log, or "" to leave it out
+			/// For a quest for food or a second party, what it's counted as picked with under "Quests" in the test log, or ""
+			/// to leave it out
 			/// </summary>
 			public string CountedAs = "";
+
+			/// <summary>
+			/// Whether Amount leaves out what the city's quests are bringing home, as its ledger counts it
+			/// </summary>
+			public bool PastComing;
+
+			/// <summary>
+			/// Whether it's a second party for something the city already has a quest out for (see SecondPartyChoice)
+			/// </summary>
+			public bool Second;
 		}
 
 		/// <summary>
@@ -1608,7 +1625,8 @@ namespace VikingVillages
 		/// for one without, or wider or deeper pockets for one without (see HaldorChoice), and going for coins when it
 		/// can't pay for one of those (see ShortOfCoins) - a city buying the spice it's short of ahead of all of these,
 		/// then going for the coins it keeps for spice (see SpiceCoinsChoice), buying more spice to stockpile near the
-		/// last (see SpiceChoice), and going on a second quest for coins for its vikings' pockets last of all (see
+		/// last (see SpiceChoice), then sending a second party for what one party won't bring enough of (see
+		/// SecondPartyChoice), and going on a second quest for coins for its vikings' pockets last of all (see
 		/// SecondCoinChoice) - setting out at once by day, or waiting for the morning or for the village's way out to be
 		/// known, like a city's gates to open (see SetOut), and writing to the log why it picks none when an enemy holds it
 		/// back (see QuestHold) or it finds none it can go on (see NoteNoPick). While enemies hold every gate of a city, but
@@ -1656,7 +1674,7 @@ namespace VikingVillages
 			{
 				return;
 			}
-			QuestRecord record = Plan(village, choice.Kind, choice.Item, choice.Amount, choice.Source, choice.Buys, out string why);
+			QuestRecord record = Plan(village, choice.Kind, choice.Item, choice.Amount, choice.Source, choice.Buys, out string why, choice.Second);
 			if (record == null)
 			{
 				NotePassedOver(village, choice, why);
@@ -1891,7 +1909,7 @@ namespace VikingVillages
 		/// <summary>
 		/// Keeps a quest a village could go on when it can spare the vikings for it now (see Plan), so one it can't - like
 		/// chopping trees with no axe among its vikings or in its chests - is passed over for the next rather than holding
-		/// up the rest, writing why to the log (see NotePassedOver) and noting that it waits, unless it's out already
+		/// up the rest, writing why to the log (see NotePassedOver) and noting that it waits, or that it's out already
 		/// </summary>
 		/// <param name="village">The village, run by this client</param>
 		/// <param name="choice">The quest, or null</param>
@@ -1899,9 +1917,9 @@ namespace VikingVillages
 		private static Choice Spared(Village village, Choice choice)
 		{
 			Choice spared = SparedNow(village, choice);
-			if (choice != null && spared == null && !ReadAll(village).Exists((QuestRecord record) => record.Kind == choice.Kind && record.Item == (choice.Item ?? "")))
+			if (choice != null && spared == null)
 			{
-				passedNow.Add(choice);
+				(SameQuests(ReadAll(village), choice.Kind, choice.Item).Count > 0 ? outNow : passedNow).Add(choice);
 			}
 			return(spared);
 		}
@@ -1919,7 +1937,7 @@ namespace VikingVillages
 			{
 				return(null);
 			}
-			if (Plan(village, choice.Kind, choice.Item, choice.Amount, choice.Source, choice.Buys, out string why) != null)
+			if (Plan(village, choice.Kind, choice.Item, choice.Amount, choice.Source, choice.Buys, out string why, choice.Second) != null)
 			{
 				return(WaitsForGate(village, choice) ? null : choice);
 			}
@@ -1995,7 +2013,7 @@ namespace VikingVillages
 		private static void NotePassedOver(Village village, Choice choice, string why)
 		{
 			GoalLedger.PassedOver(village, choice.Kind, why);
-			(ZDOID, string) key = (village.Zdo.m_uid, choice.Kind + " " + choice.Item);
+			(ZDOID, string) key = (village.Zdo.m_uid, choice.Kind + " " + choice.Item + (choice.Second ? " again" : ""));
 			long now = NetTime.Now();
 			if (passedOver.TryGetValue(key, out long last) && now - last < NetTime.Ticks((float)EnvMan.instance.m_dayLengthSec))
 			{
@@ -2003,7 +2021,7 @@ namespace VikingVillages
 			}
 			passedOver[key] = now;
 			TestLog.Count("Quests", choice.Kind + " passed over");
-			Plugin.Log.LogInfo("Quest: the village at " + Coords.Of(village.Farm) + " passes over " + choice.Kind + (!string.IsNullOrEmpty(choice.Item) ? " for " + choice.Item : "") + " for now, as " + why);
+			Plugin.Log.LogInfo("Quest: the village at " + Coords.Of(village.Farm) + " passes over " + (choice.Second ? "a second " : "") + choice.Kind + (!string.IsNullOrEmpty(choice.Item) ? " for " + choice.Item : "") + " for now, as " + why);
 		}
 
 		/// <summary>
@@ -2372,7 +2390,7 @@ namespace VikingVillages
 			if (deerMeat > 0)
 			{
 				bool first = (CityNeeds.DeerMeatShare(ledger) <= CityNeeds.LoxMeatShare(ledger));
-				hunts.Insert((first ? 0 : hunts.Count), Possible(book, holdings, QuestKind.Hunt, CityFood.DeerMeat, deerMeat));
+				hunts.Insert((first ? 0 : hunts.Count), PastComing(Possible(book, holdings, QuestKind.Hunt, CityFood.DeerMeat, deerMeat)));
 			}
 			foreach (Choice possible in hunts)
 			{
@@ -2393,7 +2411,7 @@ namespace VikingVillages
 			}
 			foreach (KeyValuePair<string, int> plant in CityNeeds.Forage(ledger))
 			{
-				Choice forage = Spared(village, Possible(book, holdings, QuestKind.Forage, plant.Key, plant.Value));
+				Choice forage = Spared(village, PastComing(Possible(book, holdings, QuestKind.Forage, plant.Key, plant.Value)));
 				if (forage != null)
 				{
 					return(forage);
@@ -2575,6 +2593,7 @@ namespace VikingVillages
 				return(null);
 			}
 			passedNow.Clear();
+			outNow.Clear();
 			VillageHoldings holdings = VillageLife.HoldingsOf(village);
 			// A city short of the spice its feasts take goes for it ahead of everything, however low its food is
 			Choice spice = Spared(village, SpiceChoice(village, book, holdings, false));
@@ -2749,7 +2768,163 @@ namespace VikingVillages
 					return(coins);
 				}
 			}
-			return(Spared(village, SpiceChoice(village, book, holdings, true)) ?? Spared(village, TarChoice(village, book, holdings)) ?? Spared(village, SpareSapChoice(village, book, holdings)) ?? CityWoodChoice(village, book, holdings) ?? SecondCoinChoice(village, book, holdings, purse));
+			return(Spared(village, SpiceChoice(village, book, holdings, true)) ?? Spared(village, TarChoice(village, book, holdings)) ?? Spared(village, SpareSapChoice(village, book, holdings)) ?? CityWoodChoice(village, book, holdings) ?? SecondPartyChoice(village, book, holdings) ?? SecondCoinChoice(village, book, holdings, purse));
+		}
+
+		/// <summary>
+		/// Lists a village's quests of a kind for the same thing
+		/// </summary>
+		/// <param name="records">The village's quests</param>
+		/// <param name="kind">The quest</param>
+		/// <param name="item">What it's for, or "" or null</param>
+		/// <returns>Those of them that are</returns>
+		private static List<QuestRecord> SameQuests(List<QuestRecord> records, QuestKind kind, string item)
+		{
+			return(records.FindAll((QuestRecord record) => record.Kind == kind && record.Item == (item ?? "")));
+		}
+
+		/// <summary>
+		/// Marks a quest as one whose amount leaves out what the city's quests are bringing home (see Choice.PastComing)
+		/// </summary>
+		/// <param name="choice">The quest, or null</param>
+		/// <returns>The same quest</returns>
+		private static Choice PastComing(Choice choice)
+		{
+			if (choice != null)
+			{
+				choice.PastComing = true;
+			}
+			return(choice);
+		}
+
+		/// <summary>
+		/// Finds a second party for the first quest a city wants that's out already, when what its quests are bringing home
+		/// leaves it short (see SecondParties) and it can spare a whole party. It's picked after every other quest, and
+		/// only when it leaves enough vikings for those still waiting (see LeavesOthers)
+		/// </summary>
+		/// <param name="village">The village</param>
+		/// <param name="book">Every way to get each item</param>
+		/// <param name="holdings">What the village has</param>
+		/// <returns>The quest, or null when it isn't a city or sends no second party now</returns>
+		private static Choice SecondPartyChoice(Village village, ResourceBook book, VillageHoldings holdings)
+		{
+			CityLedger ledger = CityLedger.Of(village);
+			if (ledger == null)
+			{
+				return(null);
+			}
+			List<QuestRecord> records = ReadAll(village);
+			foreach (Choice choice in outNow)
+			{
+				if (!SecondParties.Allows(choice.Kind, choice.Item) || !SecondParties.CanJoin(SameQuests(records, choice.Kind, choice.Item)))
+				{
+					continue;
+				}
+				// A city's hunt for nothing in particular is for lox meat (see CityNeeds.Hunt)
+				bool lox = (choice.Kind == QuestKind.Hunt && string.IsNullOrEmpty(choice.Item));
+				string item = (lox ? CityFood.LoxMeat : choice.Item);
+				int wanted = (lox ? ledger.LoxMeatShort : choice.Amount + (choice.PastComing ? CityLedger.Get(ledger.OnTheWay, item) : 0));
+				int lacking = SecondParties.StillShort(records, item, wanted);
+				if (lacking <= 0)
+				{
+					continue;
+				}
+				choice.Second = true;
+				choice.Amount = (lox ? choice.Amount : lacking);
+				if (SparedNow(village, choice) != null && LeavesOthers(village, book, holdings, records, choice))
+				{
+					choice.Why = "a second party, with " + lacking + " " + item + " still wanted past what's on its way home";
+					choice.CountedAs = "a party already out";
+					return(choice);
+				}
+			}
+			return(null);
+		}
+
+		/// <summary>
+		/// Checks whether a second party leaves enough vikings free for the city's other quests - for each that waits and
+		/// that any of the party goes on, as many as it takes, and with an Adventurer in the party, one more for the
+		/// Merchant's next trip and no quest the city puts ahead of its goal waiting for them - writing to the log when it
+		/// doesn't
+		/// </summary>
+		/// <param name="village">The city</param>
+		/// <param name="book">Every way to get each item</param>
+		/// <param name="holdings">What the city has</param>
+		/// <param name="records">The city's quests</param>
+		/// <param name="choice">The second party's quest</param>
+		/// <returns>True when it does</returns>
+		private static bool LeavesOthers(Village village, ResourceBook book, VillageHoldings holdings, List<QuestRecord> records, Choice choice)
+		{
+			QuestRecord planned = Plan(village, choice.Kind, choice.Item, choice.Amount, choice.Source, choice.Buys, out string _, true);
+			if (planned == null)
+			{
+				return(false);
+			}
+			HashSet<string> questing = CityStandIns.Questing(records);
+			questing.UnionWith(planned.Members);
+			List<ZDO> vikings = village.Vikings().FindAll((Character viking) => viking != null && !viking.IsDead() && viking.m_nview != null && viking.m_nview.IsValid()).ConvertAll((Character viking) => viking.m_nview.GetZDO());
+			List<ZDO> going = vikings.FindAll((ZDO zdo) => planned.Members.Contains(VikingIdentity.Get(zdo)));
+			if (going.Exists((ZDO zdo) => CityProfessions.OwnOf(zdo) == CityProfessions.Profession.Adventurer) && (CityStandIns.AdventurersNeeded(village) || !village.Vikings().Exists((Character viking) => FreeAdventurer(village, viking, questing))))
+			{
+				NotePassedOver(village, choice, "it would leave no Adventurer free for the Merchant's next trip, or another quest waits for them");
+				return(false);
+			}
+			foreach (Choice waiting in passedNow)
+			{
+				if (!going.Exists((ZDO zdo) => GoesOn(waiting.Kind, zdo)))
+				{
+					continue;
+				}
+				// The Merchant's trips take one Adventurer along
+				bool trip = CityQuests.Goes(waiting.Kind, CityProfessions.Profession.Merchant);
+				int party = (trip ? 1 : Mathf.Min(book.RuleOf(waiting.Kind).VikingsFor(holdings.Biome), CityQuests.Staffed(CityKind.Of(village), waiting.Kind)));
+				int staying = vikings.FindAll((ZDO zdo) => GoesOn(waiting.Kind, zdo) && StaysFree(village, zdo, questing) && !(trip && CityProfessions.Of(zdo) == CityProfessions.Profession.Merchant)).Count;
+				if (staying < party)
+				{
+					NotePassedOver(village, choice, "it would leave only " + staying + " vikings free for " + waiting.Kind + ", which waits for " + party);
+					return(false);
+				}
+			}
+			return(true);
+		}
+
+		/// <summary>
+		/// Checks whether a viking goes on a city's quest, by their profession or the one they took up for the day
+		/// </summary>
+		/// <param name="kind">The quest</param>
+		/// <param name="zdo">The viking's ZDO</param>
+		/// <returns>True when they do</returns>
+		private static bool GoesOn(QuestKind kind, ZDO zdo)
+		{
+			return(CityQuests.Goes(kind, CityProfessions.Of(zdo), DayWorkOf(zdo)));
+		}
+
+		/// <summary>
+		/// Gets the profession a viking took up for the day
+		/// </summary>
+		/// <param name="zdo">The viking's ZDO</param>
+		/// <returns>The profession, or None</returns>
+		private static CityProfessions.Profession DayWorkOf(ZDO zdo)
+		{
+			return((EnvMan.instance != null) ? CityDayWork.Of(zdo, EnvMan.instance.GetDay()) : CityProfessions.Profession.None);
+		}
+
+		/// <summary>
+		/// Checks whether a viking is free to go on the city's next quest - fit, on or picked for none, and not kept home
+		/// by the city's work orders
+		/// </summary>
+		/// <param name="village">The city</param>
+		/// <param name="zdo">The viking's ZDO</param>
+		/// <param name="questing">The GUIDs of the vikings on the city's quests or picked for one</param>
+		/// <returns>True when they are</returns>
+		private static bool StaysFree(Village village, ZDO zdo, HashSet<string> questing)
+		{
+			float most = zdo.GetFloat(ZDOVars.s_maxHealth, 0f);
+			if (questing.Contains(VikingIdentity.Get(zdo)) || (most > 0f && zdo.GetFloat(ZDOVars.s_health, most) < most * QuestRules.FitHealth))
+			{
+				return(false);
+			}
+			return(!CityWorkOrders.KeepsHome(CityWorkOrders.Of(village), CityOrderClaims.Of(village.Zdo), zdo.m_uid, DayWorkOf(zdo), NetTime.Now()));
 		}
 
 		/// <summary>
@@ -2811,8 +2986,7 @@ namespace VikingVillages
 			{
 				return(false);
 			}
-			CityProfessions.Profession dayWork = ((EnvMan.instance != null) ? CityDayWork.Of(zdo, EnvMan.instance.GetDay()) : CityProfessions.Profession.None);
-			return(!CityWorkOrders.KeepsHome(CityWorkOrders.Of(village), CityOrderClaims.Of(village.Zdo), zdo.m_uid, dayWork, NetTime.Now()));
+			return(!CityWorkOrders.KeepsHome(CityWorkOrders.Of(village), CityOrderClaims.Of(village.Zdo), zdo.m_uid, DayWorkOf(zdo), NetTime.Now()));
 		}
 
 		/// <summary>
@@ -2827,7 +3001,7 @@ namespace VikingVillages
 		private static Choice CityWoodChoice(Village village, ResourceBook book, VillageHoldings holdings)
 		{
 			bool wants = (village.IsCity() && CityNeeds.WantsWood(CityLedger.Of(village)));
-			return(wants ? Spared(village, Possible(book, holdings, QuestKind.ChopTrees, CityNeeds.Wood, CityNeeds.WoodTrip)) : null);
+			return(wants ? Spared(village, PastComing(Possible(book, holdings, QuestKind.ChopTrees, CityNeeds.Wood, CityNeeds.WoodTrip))) : null);
 		}
 
 		/// <summary>
@@ -3385,8 +3559,10 @@ namespace VikingVillages
 		/// <param name="buys">For a trip to Haldor for circlets and belts, what it buys (see GearChoice), or null for one
 		/// of what the quest buys</param>
 		/// <param name="why">Set to why the village can't spare the vikings, for the log, or "" when it can</param>
+		/// <param name="second">Whether it's a second party for something a city has a quest out for (see
+		/// SecondPartyChoice)</param>
 		/// <returns>The quest, not noted yet, or null when the village can't spare the vikings</returns>
-		private static QuestRecord Plan(Village village, QuestKind kind, string item, int amount, ResourceSource source, List<KeyValuePair<string, int>> buys, out string why)
+		private static QuestRecord Plan(Village village, QuestKind kind, string item, int amount, ResourceSource source, List<KeyValuePair<string, int>> buys, out string why, bool second = false)
 		{
 			why = "";
 			ResourceBook book = ResourceBookGame.Get();
@@ -3401,9 +3577,9 @@ namespace VikingVillages
 				why = "the city only sends out quests home before night while it celebrates";
 				return(null);
 			}
-			// A city with several quests out has each out for something else, and no viking on two
+			// A city with several quests out has each out for something else, but for a second party, and no viking on two
 			List<QuestRecord> others = ReadAll(village);
-			if (others.Exists((QuestRecord other) => other.Kind == kind && other.Item == (item ?? "")))
+			if (!second && SameQuests(others, kind, item).Count > 0)
 			{
 				why = "it's already out on that quest";
 				return(null);
