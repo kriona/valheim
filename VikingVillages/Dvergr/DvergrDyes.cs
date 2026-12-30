@@ -75,6 +75,11 @@ namespace VikingVillages
 		private static readonly int[][] CoatNeverGold = { new[] { 45, 37, 81, 66 }, new[] { 110, 110, 128, 126 }, new[] { 64, 0, 128, 34 } };
 
 		/// <summary>
+		/// The lines crossing the rogue's hood above the trim around its face, which are dyed with the hood
+		/// </summary>
+		private static readonly int[][] HoodLines = { new[] { 0, 0, 64, 24 } };
+
+		/// <summary>
 		/// The belt of the ice and support mages' suits, and their buckle and cuffs, which are gold all over
 		/// </summary>
 		private static readonly int[][] RobeLeather = { new[] { 0, 27, 48, 62 } };
@@ -142,7 +147,7 @@ namespace VikingVillages
 				return(suit);
 			}
 			Color32[] solidFire = Filled(fire);
-			bool[] gold = CoatGold(solidFire);
+			bool[] gold = CoatGold(solidFire, kind == PCDvergrMage.Fire);
 			DyeCloth(suit, CoatCloth(suit, solidFire, gold, kind == PCDvergrMage.Fire), dye);
 			float middle = Middle(solidFire, gold);
 			for (int i = 0; i < suit.Length; i++)
@@ -415,16 +420,18 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Finds the gold trim of the fire mage's suit, which is where the rogue's trim goes too
+		/// Finds the gold trim of the fire mage's suit, which is where the rogue's trim goes too, but for the lines
+		/// crossing its hood
 		/// </summary>
 		/// <param name="solidFire">The fire mage's suit's pixels, its holes filled</param>
+		/// <param name="ofFire">Whether it's for the fire mage's suit rather than the rogue's</param>
 		/// <returns>Whether each pixel is trim</returns>
-		private static bool[] CoatGold(Color32[] solidFire)
+		private static bool[] CoatGold(Color32[] solidFire, bool ofFire)
 		{
 			bool[] gold = new bool[solidFire.Length];
 			for (int i = 0; i < gold.Length; i++)
 			{
-				gold[i] = (IsGold(solidFire[i]) && !InBoxes(CoatNeverGold, i));
+				gold[i] = (IsGold(solidFire[i]) && !InBoxes(CoatNeverGold, i) && (ofFire || !InBoxes(HoodLines, i)));
 			}
 			return(gold);
 		}

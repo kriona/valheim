@@ -103,6 +103,21 @@ namespace VikingVillages.Tests
 			}
 		}
 
+		[Fact]
+		public void ARoguesHoodIsWhiteOnlyAroundTheFace()
+		{
+			int line = At(28, 15);
+			int trim = At(28, 26);
+			Color32[] fire = Plain(Red);
+			fire[line] = Gold;
+			fire[trim] = Gold;
+			DvergrDyes.Dye dye = DvergrDyes.Dyes[0];
+			Color32[] rogues = DvergrDyes.DeepNorth(PCDvergrMage.None, Plain(Red), fire, Plain(Blue), dye);
+			Assert.InRange(Hue(rogues[line]), dye.Hue - 8f, dye.Hue + 8f);
+			Assert.Equal(DvergrDyes.Shaded(DvergrDyes.White, 1f), rogues[trim]);
+			Assert.Equal(Gold, DvergrDyes.DeepNorth(PCDvergrMage.Fire, fire, fire, Plain(Blue), dye)[line]);
+		}
+
 		[Theory]
 		[InlineData(PCDvergrMage.None)]
 		[InlineData(PCDvergrMage.Support)]
