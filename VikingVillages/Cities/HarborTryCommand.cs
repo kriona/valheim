@@ -7,7 +7,7 @@ namespace VikingVillages
 	/// <summary>
 	/// The vv_tryharbor console command, for trying out harbor buildings before there are harbors - the Gate and the Roost
 	/// joined by a bridge, or the blueprint named alone (see HarborTryLayout), the Gate on the shore when the player is
-	/// near one (see HarborSite) and the rest over the water, the seabed raised under their pillars (see RaisedGround), a
+	/// near one (see HarborSite) and the rest over the water, the seabed raised under them (see RaisedGround), a
 	/// boat moored where a sign names one and the waves around them kept small (see CalmWater) - and taking them all away
 	/// again
 	/// </summary>
@@ -42,12 +42,6 @@ namespace VikingVillages
 		private const float ClearReach = 150f;
 
 		/// <summary>
-		/// How far around a pillar's middle the seabed is raised, and how far up the pillar it comes, in meters
-		/// </summary>
-		private const float MoundRadius = 2.5f;
-		private const float MoundOver = 0.5f;
-
-		/// <summary>
 		/// How far past the buildings the water is kept calm for the boats moored at them, in meters
 		/// </summary>
 		private const float BoatRoom = 6f;
@@ -62,7 +56,7 @@ namespace VikingVillages
 		/// </summary>
 		public static void Register()
 		{
-			new Terminal.ConsoleCommand(Command, Options + " - builds the Gate on the shore near you and the Roost out over the water, joined by a bridge, with the seabed raised under their pillars and the waves kept small. Away from a shore, builds them over the water in front of you. With the name of a Mistlands blueprint, like " + PlainBuilding + ", builds that one alone. " + LayoutWord + " builds five buildings with bridges planned between them all. Run it again facing elsewhere to build more. " + ClearWord + " takes them all away, lets the seabed back down and brings the waves back", Run, isCheat: true, optionsFetcher: Words);
+			new Terminal.ConsoleCommand(Command, Options + " - builds the Gate on the shore near you and the Roost out over the water, joined by a bridge, with the seabed raised under them and the waves kept small. Away from a shore, builds them over the water in front of you. With the name of a Mistlands blueprint, like " + PlainBuilding + ", builds that one alone. " + LayoutWord + " builds five buildings with bridges planned between them all. Run it again facing elsewhere to build more. " + ClearWord + " takes them all away, lets the seabed back down and brings the waves back", Run, isCheat: true, optionsFetcher: Words);
 		}
 
 		/// <summary>
@@ -199,13 +193,7 @@ namespace VikingVillages
 				}
 				layout.PointBows(lanes);
 			}
-			List<RaisedGround.Mound> mounds = new List<RaisedGround.Mound>();
-			foreach (Vector3 foot in layout.Feet)
-			{
-				Vector3 spot = origin + turn * foot;
-				mounds.Add(new RaisedGround.Mound { Center = spot, Radius = MoundRadius, Height = spot.y + MoundOver });
-			}
-			float raised = RaisedGround.Raise(mounds);
+			float raised = RaisedGround.Raise(layout.Mounds(origin, turn));
 			if (raised < 0f)
 			{
 				// Clearing goes by whole zones, so it would take the ground from under buildings placed before
@@ -246,7 +234,7 @@ namespace VikingVillages
 			}
 			Vector3 size = layout.Max - layout.Min;
 			CalmWater.Add(origin + turn * ((layout.Min + layout.Max) / 2f), turn * Vector3.right, new Vector2(size.x / 2f + BoatRoom, size.z / 2f + BoatRoom));
-			string message = "Built " + ((alone == null || alone == LayoutWord) ? "the test harbor" : alone) + " at " + Coords.Of(origin) + " from " + built + " pieces" + joined + ", its decks " + HarborDeck.DeckAbove.ToString("F0") + " meters over the water, the waves around it kept to " + (CalmWater.WaveShare * 100f).ToString("F0") + "% and the seabed raised up to " + raised.ToString("F1") + " meters under its pillars" + ((stairs > 0) ? ", with " + stairs + " more stairs down into the ground" : "") + boats + ((hasStairs && !shore) ? ". Its stairs don't come down on land, since no shore within " + HarborSite.Reach.ToString("F0") + " meters of you has room for it and flat enough ground past the stairs" : "");
+			string message = "Built " + ((alone == null || alone == LayoutWord) ? "the test harbor" : alone) + " at " + Coords.Of(origin) + " from " + built + " pieces" + joined + ", its decks " + HarborDeck.DeckAbove.ToString("F0") + " meters over the water, the waves around it kept to " + (CalmWater.WaveShare * 100f).ToString("F0") + "% and the seabed raised up to " + raised.ToString("F1") + " meters under its buildings" + ((stairs > 0) ? ", with " + stairs + " more stairs down into the ground" : "") + boats + ((hasStairs && !shore) ? ". Its stairs don't come down on land, since no shore within " + HarborSite.Reach.ToString("F0") + " meters of you has room for it and flat enough ground past the stairs" : "");
 			if (missing.Count > 0)
 			{
 				List<string> left = new List<string>();

@@ -4,8 +4,8 @@ using UnityEngine;
 namespace VikingVillages
 {
 	/// <summary>
-	/// Raises the ground under what stands in deep water, like a harbor's marble pillars, past the 8 meters the game lets
-	/// ground be raised from where the world made it (see TerrainComp.ApplyToHeightmap)
+	/// Raises the ground under what stands in deep water, like a harbor's buildings on their marble pillars, past the 8
+	/// meters the game lets ground be raised from where the world made it (see TerrainComp.ApplyToHeightmap)
 	/// </summary>
 	/// <remarks>
 	/// The points raised and their heights are kept on the ZDO of their zone's terrain compiler, beside the game's own
@@ -20,20 +20,53 @@ namespace VikingVillages
 		private static readonly int RaisedKey = "kriona.VikingVillages.raisedGround".GetStableHashCode();
 
 		/// <summary>
-		/// A circle of ground to raise, and the height in the world it's raised to
+		/// How far a mound's sides come down for each meter out from its flat top, and how far out they go at most, in
+		/// meters - enough to reach the seabed from a harbor's pillars at the deepest sites (see HarborSites)
+		/// </summary>
+		internal const float Fall = 1f;
+		internal const float MostSlope = 25f;
+
+		/// <summary>
+		/// Ground to raise to a height in the world, flat on top with its sides sloping down to the ground around it. The
+		/// top is a rectangle with a round edge Radius wide all around, or a circle when Half is 0
 		/// </summary>
 		internal struct Mound
 		{
 			public Vector3 Center;
+
+			/// <summary>
+			/// The way the rectangle's x runs, level and 1 long, and half its size, by x along that way and by y across it
+			/// </summary>
+			public Vector3 Along;
+			public Vector2 Half;
+
 			public float Radius;
 			public float Height;
+
+			/// <summary>
+			/// How far from its middle its sides can go, in meters
+			/// </summary>
+			internal float Reach => Half.magnitude + Radius + MostSlope;
+
+			/// <summary>
+			/// Works out how far a spot is from its flat top, seen from above
+			/// </summary>
+			/// <param name="x">How far along the world's x the spot is from its middle, in meters</param>
+			/// <param name="z">How far along the world's z</param>
+			/// <returns>The distance in meters, 0 on the top</returns>
+			internal float Outside(float x, float z)
+			{
+				float along = Mathf.Max(0f, Mathf.Abs(x * Along.x + z * Along.z) - Half.x);
+				float across = Mathf.Max(0f, Mathf.Abs(x * Along.z - z * Along.x) - Half.y);
+				return(Mathf.Max(0f, Mathf.Sqrt(along * along + across * across) - Radius));
+			}
 		}
 
 		/// <summary>
-		/// Raises circles of ground to at least their heights, building the ground they're in again at once, so what's
-		/// placed next stands on it
+		/// Raises ground to at least the heights of mounds, building it again at once, so what's placed next stands on it
 		/// </summary>
-		/// <param name="mounds">The circles, all of their ground loaded</param>
+		/// <param name="mounds">The mounds, the ground under their tops loaded. Sides reaching ground that isn't loaded end
+		/// at its edge</param>
 		/// <returns>How far the point raised the most went up, in meters, or -1 when some of the ground couldn't be
 		/// changed</returns>
 		internal static float Raise(List<Mound> mounds)
@@ -43,7 +76,7 @@ namespace VikingVillages
 			foreach (Mound mound in mounds)
 			{
 				maps.Clear();
-				Heightmap.FindHeightmap(mound.Center, mound.Radius, maps);
+				Heightmap.FindHeightmap(mound.Center, mound.Reach, maps);
 				foreach (Heightmap map in maps)
 				{
 					if (!raised.TryGetValue(map, out Dictionary<int, float> points))
@@ -51,7 +84,7 @@ namespace VikingVillages
 						points = new Dictionary<int, float>();
 						raised[map] = points;
 					}
-					AddCircle(points, mound, map.transform.position, map.m_width, map.m_scale);
+					AddMound(points, mound, map.transform.position, map.m_width, map.m_scale, map.m_heights);
 				}
 			}
 			float most = 0f;
@@ -135,29 +168,39 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Adds the ground points of a zone that lie in a circle to those raised in it
+		/// Adds the ground points of a zone that a mound covers to those raised in it - all those under its top, so none
+		/// can be dug out, and those under its sides where the ground is lower
 		/// </summary>
 		/// <param name="points">The raised points' heights in the world, by their index, added to</param>
-		/// <param name="mound">The circle</param>
+		/// <param name="mound">The mound</param>
 		/// <param name="middle">The zone's middle</param>
 		/// <param name="width">The zone's columns of ground (see Heightmap.m_width)</param>
 		/// <param name="scale">The zone's meters a column</param>
-		internal static void AddCircle(Dictionary<int, float> points, Mound mound, Vector3 middle, int width, float scale)
+		/// <param name="ground">The heights of the zone's ground points now, from its middle's own height</param>
+		internal static void AddMound(Dictionary<int, float> points, Mound mound, Vector3 middle, int width, float scale, List<float> ground)
 		{
 			int size = width + 1;
+			float reach = mound.Reach;
 			for (int row = 0; row < size; row++)
 			{
 				float z = middle.z + (row - width / 2) * scale - mound.Center.z;
-				if (Mathf.Abs(z) > mound.Radius)
+				if (Mathf.Abs(z) > reach)
 				{
 					continue;
 				}
 				for (int column = 0; column < size; column++)
 				{
 					float x = middle.x + (column - width / 2) * scale - mound.Center.x;
-					if (x * x + z * z <= mound.Radius * mound.Radius)
+					if (Mathf.Abs(x) > reach)
 					{
-						Add(points, row * size + column, mound.Height);
+						continue;
+					}
+					int index = row * size + column;
+					float outside = mound.Outside(x, z);
+					float height = mound.Height - outside * Fall;
+					if (outside <= 0f || (outside <= MostSlope && height > middle.y + ground[index]))
+					{
+						Add(points, index, height);
 					}
 				}
 			}

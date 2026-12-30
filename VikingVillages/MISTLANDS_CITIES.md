@@ -220,7 +220,7 @@ The envoy's Dvergr, from the Ashlands, also talk about the water:
 
 - A place for the Gate's stairs to come down on fairly flat ground, clear of cliffs. When a harbor is built, they go where the first 16 meters inland are flattest
 
-Deep water is fine, since the ground can be raised under the pillars. The shallowest sites are picked first.
+Deep water is fine, since the ground can be raised under the buildings. The shallowest sites are picked first.
 
 **6 a world is realistic.** In 48 made-up worlds, the fewest good sites 1,500 meters apart was 18, and most had about 27. That leaves out rivers and the dungeons and other places a city keeps clear of, so run the command in a few real worlds too.
 
@@ -293,8 +293,8 @@ What each one has to have for the mod to place it:
 
 - **The same deck height** on every blueprint, so the bridges are level
 - **A sign reading Bridge** wherever a bridge can join it, on a wood pole at the deck's edge, in the middle of a deck tile's side, its text facing out over the water. The mod takes the sign and pole away. `vv_tryharbor` reads them
-- **Marble pillars down into the water.** The mod raises the seabed to meet them, more than the game's 8 meters where it has to. Longer pillars mean less raising
-- **Open water at the berths.** The seabed can't be raised under a boat, so keep the pillars clear of them
+- **Marble pillars down into the water.** The mod raises the seabed under the whole building to meet them, more than the game's 8 meters where it has to, with sides that slope down to the seabed around it (decided). Longer pillars mean less raising
+- **Open water at the berths.** Keep the pillars clear of them. The raised seabed can slope down under a boat, since it stays at least 3 meters under the water
 - **Stairs or tall ladders out of the water** (the 4 meter Dvergr Wood and Dvergr Town Tall Ladders in Dvergr Build Pieces, with the top one level with the deck and a second under it to reach below the surface), since no rescue ship comes for anyone within 100 meters of a harbor
 - **A sign at each berth** saying Karve or Longship, since PlanBuild leaves boats out when it saves a blueprint. Signs already mark trees this way in the Plains blueprints
   - Put it on a wood pole at the dock's edge, facing the water. The mod takes the sign and pole away and moors the boat along that edge, its middle in front of the sign and its bow toward open water
@@ -326,7 +326,7 @@ Worked out from the test blueprints with the game's support rules:
 - **Losing a tile can bring down the ones beside it,** when no other deck or crossroads is near enough to hold them. In about 1 in 100 cases that cuts a building off until it's rebuilt
 - **The 2 beams under the planks carry it.** The planks are too far apart to hold each other up, so those beams have to meet the deck's own at each end
 - **Line bridges up with the deck's tiles.** A deck has a place to join for each tile along its side, so `Base_3x3` has 3 a side and `Base_2x2` has 2
-- **Deck height:** the pillars end 13.3 meters below the deck's top. With the deck 4 meters above the water, they reach the seabed at 9 meters deep without raising it
+- **Deck height:** the pillars end 13.6 meters below the deck's top. With the deck 4 meters above the water, they reach the seabed at 9.6 meters deep without raising it
 
 ### Deck Edges
 
@@ -682,7 +682,7 @@ Steps 2 and 3 don't depend on each other, so either can go first.
 - **Waves:** a storm's waves reach 9 meters or more, far over a deck 4 meters up, so a harbor keeps the waves around it to 10% with `CalmWater`, as `vv_tryharbor` does. Try the deck height and berths in a storm
 - **Dvergr Build Pieces' pieces:** the city builder places them and the Vikings build them back, but a harbor needs that mod installed. Most cost Yggdrasil wood, and roofs also black marble, so the harbor has to buy or gather enough to keep repairs going
 - **Mirrored buildings:** half of a city's buildings are built mirrored, and `BlueprintMirror` doesn't know how to turn Dvergr Build Pieces' sloped, gate, curved and spiral pieces. Either teach it or build harbor designs as drawn
-- **Raised ground:** the game keeps the seabed within 8 meters of where the world made it, so going past that needs its limit worked around, and Vikings and boats have to cope with the steep mounds
+- **Raised ground:** the game keeps the seabed within 8 meters of where the world made it, so going past that needs its limit worked around. `RaisedGround` does it for `vv_tryharbor`. A real harbor needs the ground loaded about 25 meters past its buildings too, for the raised seabed's sides
 - **Seekers:** the PC Vikings' meals, the feasts and the Dvergr's healing all use them. If hunts fall short, the feasts should get the meat first
 
 ## Later: Ashlands Cities

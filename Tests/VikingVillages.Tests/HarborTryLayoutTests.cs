@@ -105,6 +105,64 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that the ground is raised level under all of each building on pillars, to just over their feet, and left
+		/// alone under a bridge
+		/// </summary>
+		/// <param name="name">The blueprint</param>
+		[Theory]
+		[InlineData("Base_3x3")]
+		[InlineData("Base_2x2")]
+		[InlineData("Base_Extension_3x3")]
+		[InlineData("Base_Extension_2x2")]
+		[InlineData("Roost")]
+		[InlineData("Bridge_Crossroads")]
+		public void RaisesTheGroundUnderAWholeBuilding(string name)
+		{
+			HarborTryLayout layout = HarborTryLayout.Alone(HarborTryCommand.ReadParts(name), null, (string text) => false);
+			Vector3 origin = new Vector3(200f, 34f, -300f);
+			Quaternion turn = HarborTryLayout.Turn(Vector3.forward, HarborTryLayout.HammerWay(new Vector3(0.4f, 0f, 0.9f)));
+			List<RaisedGround.Mound> mounds = layout.Mounds(origin, turn);
+			float height = origin.y + layout.Feet[0].y + 0.5f;
+			Assert.All(mounds, (RaisedGround.Mound mound) => Assert.Equal(height, mound.Height, 2));
+			Assert.All(layout.Parts, (VillageBlueprints.Part part) =>
+			{
+				Vector3 spot = origin + turn * part.Position - mounds[0].Center;
+				Assert.Equal(0f, mounds[0].Outside(spot.x, spot.z));
+			});
+			Assert.Empty(HarborTryLayout.Alone(HarborTryCommand.ReadParts("Bridge"), null, (string text) => false).Mounds(origin, turn));
+		}
+
+		/// <summary>
+		/// Checks that no blueprint's raised ground comes nearer the surface than a boat needs or than it takes to jump in
+		/// safely from a deck
+		/// </summary>
+		[Fact]
+		public void KeepsRaisedGroundDeepUnderWater()
+		{
+			foreach (string name in HarborTryCommand.Words().Where((string word) => word != "layout" && word != "clear"))
+			{
+				HarborTryLayout layout = HarborTryLayout.Alone(HarborTryCommand.ReadParts(name), null, (string text) => false);
+				Assert.All(layout.Mounds(Vector3.up * HarborDeck.DeckAbove, Quaternion.identity), (RaisedGround.Mound mound) => Assert.True(mound.Height < -3f, name + " raises the ground to " + mound.Height));
+			}
+		}
+
+		/// <summary>
+		/// Checks that the ground under the Gate is level under its deck, as deep as its longest pillars reach, and only
+		/// comes higher around its shorter ones
+		/// </summary>
+		[Fact]
+		public void RaisesTheGateByItsLongestPillars()
+		{
+			HarborTryLayout layout = HarborTryLayout.Alone(HarborTryCommand.ReadParts("Gate"), null, (string text) => false);
+			List<RaisedGround.Mound> mounds = layout.Mounds(Vector3.zero, Quaternion.identity);
+			Assert.Equal(layout.Feet.Min((Vector3 foot) => foot.y) + 0.5f, mounds[0].Height, 3);
+			Assert.InRange(mounds[0].Half.x, 9f, 12f);
+			Assert.InRange(mounds[0].Half.y, 9f, 12f);
+			Assert.Equal(layout.Feet.Count + 1, mounds.Count);
+			Assert.Equal(15, mounds.FindAll((RaisedGround.Mound mound) => mound.Height > mounds[0].Height + 1f).Count);
+		}
+
+		/// <summary>
 		/// Checks that each Base stands alone with every piece it's drawn with, its planks level at 0 and its 4 pillars
 		/// ending about 13 meters under them
 		/// </summary>

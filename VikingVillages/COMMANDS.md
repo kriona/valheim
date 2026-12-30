@@ -23,7 +23,8 @@ For leveling ground, undoing what you built, showing where the Vikings can walk 
   - When a boat would still be shut in by buildings, bridges, other boats or shallows, nothing is built, and it says which boat and where
   - Black marble stairs with a tall marble pillar under them, like Gate's, carry on down until they're buried in the ground, for up to 40 meters. Over water too deep for that, they stay as drawn. `vv_tryharbor Gate` looks for a shore too
   - Run it again facing elsewhere to build more
-  - The seabed is raised under the marble pillars as far as it takes, past the game's 8 meters where it has to be. It can't be dug back down, and it says how far it went up
+  - The seabed is raised under each whole building on marble pillars, up to the pillars' feet, past the game's 8 meters where it has to be. Its sides slope down 1 meter for each meter out. It can't be dug out from under a building, and it says how far it went up
+  - Under a bridge with no pillars, the seabed stays as it was
   - The waves at its decks and boats are at most a tenth of their size, even in a storm. They're back to about half their size 60 meters out, and nearly all of it at 100
   - All of it counts as the Mistlands, wherever you build it (see [A Harbor's Biome](LOGIC.md#a-harbors-biome))
   - Water and rain don't wear down its large Dvergr poles

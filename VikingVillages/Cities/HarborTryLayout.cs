@@ -29,6 +29,13 @@ namespace VikingVillages
 		internal const float HalfPillar = 4f;
 
 		/// <summary>
+		/// How far past the middles of a building's outer pieces, and around a pillar's, the ground is raised level, and
+		/// how far up the pillars it comes, in meters
+		/// </summary>
+		private const float MoundRadius = 2.5f;
+		private const float MoundOver = 0.5f;
+
+		/// <summary>
 		/// How far around the middles of a layout's outer pieces nothing else's middle can be, in meters - half as thick as
 		/// a large pole, so the poles at two buildings' corners never stand in the same spot
 		/// </summary>
@@ -84,12 +91,14 @@ namespace VikingVillages
 		public float Shore = float.MaxValue;
 
 		/// <summary>
-		/// The box the middles of the pieces of a building or a tile of a bridge lie in
+		/// The box the middles of the pieces of a building or a tile of a bridge lie in, and how high its lowest marble
+		/// pillar's foot is, or null when it has no pillars
 		/// </summary>
 		internal struct Box
 		{
 			public Vector3 Min;
 			public Vector3 Max;
+			public float? Foot;
 		}
 
 		/// <summary>
@@ -379,6 +388,34 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Works out the ground to raise under the layout - level under each whole building that stands on pillars in the
+		/// water, up to the foot of its lowest one, and higher around each pillar that ends higher, like those under stairs
+		/// down to land. Under a bridge with no pillars it stays as it is
+		/// </summary>
+		/// <param name="origin">Where the layout stands</param>
+		/// <param name="turn">How it's turned</param>
+		/// <returns>The mounds</returns>
+		internal List<RaisedGround.Mound> Mounds(Vector3 origin, Quaternion turn)
+		{
+			List<RaisedGround.Mound> mounds = new List<RaisedGround.Mound>();
+			Vector3 along = turn * Vector3.right;
+			foreach (Box box in InWater)
+			{
+				if (box.Foot != null)
+				{
+					Vector3 center = origin + turn * ((box.Min + box.Max) / 2f);
+					mounds.Add(new RaisedGround.Mound { Center = center, Along = along, Half = new Vector2(box.Max.x - box.Min.x, box.Max.z - box.Min.z) / 2f, Radius = MoundRadius, Height = origin.y + box.Foot.Value + MoundOver });
+				}
+			}
+			foreach (Vector3 foot in Feet)
+			{
+				Vector3 spot = origin + turn * foot;
+				mounds.Add(new RaisedGround.Mound { Center = spot, Along = along, Radius = MoundRadius, Height = spot.y + MoundOver });
+			}
+			return(mounds);
+		}
+
+		/// <summary>
 		/// Lists where bridges join a building once it's placed
 		/// </summary>
 		/// <param name="deck">The building's deck</param>
@@ -470,7 +507,9 @@ namespace VikingVillages
 				box.Max = Vector3.Max(box.Max, position);
 				if (IsPillar(placed))
 				{
-					Feet.Add(Foot(placed));
+					Vector3 foot = Foot(placed);
+					Feet.Add(foot);
+					box.Foot = Mathf.Min(box.Foot ?? foot.y, foot.y);
 				}
 			}
 			Min = Vector3.Min(Min, box.Min);
