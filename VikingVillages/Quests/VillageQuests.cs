@@ -3815,7 +3815,8 @@ namespace VikingVillages
 				travel = Mathf.Max(0f, travel - TravelTime.HookSeconds(mistThere));
 				back = Mathf.Max(0f, back - TravelTime.HookSeconds(mistBack));
 			}
-			bool cart = (!byPortal && !hooked && !cartTaken && VillageCarts.AtHome(village) && (exit.Trapped || !sails));
+			bool flies = QuestFlight.OnlyFlies(record.Kind);
+			bool cart = (!byPortal && !hooked && !flies && !cartTaken && VillageCarts.AtHome(village) && (exit.Trapped || !sails));
 			if (!QuestGame.Prepare(village, record, source, travel, back, RouteBiome(village, record.Kind, record.Item), sails, cart, out string why))
 			{
 				Plugin.Log.LogInfo("Quest: " + record.Kind + " from the village at " + Coords.Of(village.Farm) + " was given up on, as " + why);
@@ -3832,6 +3833,10 @@ namespace VikingVillages
 			if (!record.Trapped && !byPortal && PlanBoats(village, record, SeaOf(village, record.Kind, record.Item)))
 			{
 				record.Due += NetTime.Ticks(QuestRules.SailOffSeconds);
+			}
+			if (flies)
+			{
+				record.Due += NetTime.Ticks(QuestFlight.FlyOffSeconds);
 			}
 			int torches = 0;
 			foreach (string member in record.Members)

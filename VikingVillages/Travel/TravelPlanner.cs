@@ -1115,7 +1115,8 @@ namespace VikingVillages
 		/// has and through portals, and the road home again, without the portals that won't take what the quest brings
 		/// back, like ore - or straight there on foot when there's no road, or QuestRules.DefaultTravel when there's
 		/// nowhere to go - and answers the client that asked, with the sea the road sets out across from the village when
-		/// it takes to the sea there (see BoatRules.QuestSea)
+		/// it takes to the sea there (see BoatRules.QuestSea). A quest that only flies (see QuestFlight.OnlyFlies) is
+		/// answered with its flight instead
 		/// </summary>
 		/// <param name="sender">The client that asked</param>
 		/// <param name="pkg">The question's ID, where the village stands, how near it the road has to reach the sea to
@@ -1145,6 +1146,12 @@ namespace VikingVillages
 			{
 				QuestFlight.Trip trip = QuestFlight.Plan(from, targets, (Vector3 spot) => QuestTargets.SecondStops(kind, item, from, spot));
 				Plugin.Log.LogInfo("Travel: " + label + " at " + Coords.Of(from) + " would take " + trip.ThereSeconds.ToString("F0") + "s there and " + trip.BackSeconds.ToString("F0") + "s back on valkyries, to " + Coords.Of(trip.Target));
+				if (QuestFlight.OnlyFlies(kind))
+				{
+					int flownTo = ((WorldGenerator.instance != null) ? VikingGear.IndexOf(WorldGenerator.instance.GetBiome(trip.Target)) : -1);
+					ZRoutedRpc.instance.InvokeRoutedRPC(sender, QuestRoutedRpc, id, trip.ThereSeconds, trip.BackSeconds, flownTo, RoutePackage(new byte[0], new WayMeters(), new QuestPortal()));
+					return;
+				}
 			}
 			Search there = new Search { From = from, Party = TravelParty.Of(biome), Targets = targets, Label = label, Quest = true };
 			there.Local = (Answer outward) =>

@@ -108,6 +108,30 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Plans the flight from one place to another, as the server answers for a road
+		/// </summary>
+		/// <param name="from">Where it starts</param>
+		/// <param name="to">Where it goes</param>
+		/// <returns>The flight</returns>
+		internal static TravelPlanner.Answer Fly(Vector3 from, Vector3 to)
+		{
+			TravelRoad road = new TravelRoad();
+			road.Add(from, TravelLeg.Foot);
+			road.Add(to, TravelLeg.Flight);
+			return(new TravelPlanner.Answer { Found = true, Destination = to, Road = road, Length = TravelRoad.Flat(from, to), Seconds = road.TotalSeconds(0f) });
+		}
+
+		/// <summary>
+		/// Checks whether a quest goes only on valkyries, as no road reaches where it goes - the top of a rock spire
+		/// </summary>
+		/// <param name="kind">The quest</param>
+		/// <returns>True when it does</returns>
+		internal static bool OnlyFlies(QuestKind kind)
+		{
+			return(kind == QuestKind.FetchHook);
+		}
+
+		/// <summary>
 		/// Checks whether a quest can be flown at all - not one that brings back heavy loads, like wood, stone and
 		/// whatever no portal takes, nor a hunt for serpents, which are fought from a boat, nor one for sap, which goes on
 		/// foot and leaves the valkyries to the quests that need them

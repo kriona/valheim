@@ -219,7 +219,8 @@ namespace VikingVillages
 			{ QuestKind.KillQueen, 1f },
 			{ QuestKind.KillFader, 1f },
 			{ QuestKind.GatherTar, 0.7f },
-			{ QuestKind.CollectSap, 0.1f }
+			{ QuestKind.CollectSap, 0.1f },
+			{ QuestKind.FetchHook, 0.4f }
 		};
 
 		/// <summary>

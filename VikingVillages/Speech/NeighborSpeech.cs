@@ -121,6 +121,7 @@ namespace VikingVillages
 			{ QuestKind.KillFader, "facing Fader" },
 			{ QuestKind.GatherTar, "gathering tar" },
 			{ QuestKind.CollectSap, "collecting sap" },
+			{ QuestKind.FetchHook, "flying for a hook" },
 			{ QuestKind.ChopTrees, "a timber run" },
 			{ QuestKind.MineStone, "quarrying stone" },
 			{ QuestKind.Forage, "foraging" },

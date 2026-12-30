@@ -325,6 +325,7 @@ Whatever their profession - still kept to PC or NPC Vikings as today:
 - ✅Forage - goes with the Forager profession, in the Plains and every easier biome, and from a harbor in the Mistlands too
 - ✅Find bees - goes with the Forager profession
 - ✅Collect sap - goes with a harbor's Foragers, with Adventurers filling in (see [Sap](QUESTS.md#sap) in QUESTS.md)
+- Fetch a hook - an Adventurer flies up to a rock spire on one of a harbor's valkyries (see [Rock Spires](QUESTS.md#rock-spires) in QUESTS.md). Built, but waits for the harbor's [valkyries](MISTLANDS_CITIES.md#valkyries)
 - ✅Sell treasure, buy circlets and belts - go with the Merchant
 - ✅Circlets, belts and pockets are bought as often as the coins allow, never ahead of food, fireworks or keeping warm (see [Trips to Haldor for Gear](QUESTS.md#trips-to-haldor-for-gear) in QUESTS.md)
 - ✅Sell excess - goes with the Merchant. A very short quest, through one of the hub's portals picked at random, once a day at most, while no Wandering Trader is in town to sell it to (see [Selling a City's Excess](QUESTS.md#selling-a-citys-excess) in QUESTS.md)

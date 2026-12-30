@@ -66,7 +66,8 @@ namespace VikingVillages
 		BuyFireworks,
 		BuyBarley,
 		BuySpice,
-		CollectSap
+		CollectSap,
+		FetchHook
 	}
 
 	/// <summary>
@@ -696,6 +697,7 @@ namespace VikingVillages
 			Rule(QuestKind.RaidDeepNorthRuins, DeepNorth, 3, 3, 4, false, new string[0]);
 			Rule(QuestKind.GatherTar, Plains, 3, 3, 4, false, new string[0]);
 			Rule(QuestKind.CollectSap, Mistlands, 2, 2, 2, false, new[] { SapExtractors.Station });
+			Rule(QuestKind.FetchHook, Mistlands, 1, 1, 1, false, new[] { HarborValkyries.Station });
 			QuestRule blast = Rule(QuestKind.BlastGold, DeepNorth, 3, 3, 3, false, new[] { BlastFurnace, Kiln });
 			blast.Offering = EmberCharge;
 			blast.OfferingCount = GoldBlasts.ChargesPerVein;
@@ -825,7 +827,9 @@ namespace VikingVillages
 			Brings("TrophyDraugrElite", QuestKind.RaidCrypts, Swamp);
 			Brings("Carapace", QuestKind.HuntSeekers, Mistlands);
 			Brings("Carapace", QuestKind.RaidInfestedMines, Mistlands);
-			Brings("Hook", QuestKind.RaidInfestedMines, Mistlands);
+			// The flight for one comes first, as it takes one viking a few minutes, and a raid when no valkyrie can go
+			Brings(SpireHooks.Hook, QuestKind.FetchHook, Mistlands);
+			Brings(SpireHooks.Hook, QuestKind.RaidInfestedMines, Mistlands);
 			Brings("CharredBone", QuestKind.RaidCharredFortresses, AshLands);
 			Brings("CharredBone", QuestKind.RaidPutridHoles, AshLands);
 			Brings("FlametalOreNew", QuestKind.RaidCharredFortresses, AshLands);

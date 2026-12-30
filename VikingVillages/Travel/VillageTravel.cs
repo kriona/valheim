@@ -1807,7 +1807,7 @@ namespace VikingVillages
 		/// two, and the road home, without the portals that won't take what they bring back - due back once it's done,
 		/// rather than when the village guessed as it sent them, which it's told (see OnQuestDue). A trip that can't be
 		/// planned leaves the group due when the village guessed, and one that can't reach its second place stays at the
-		/// first
+		/// first. A quest that only flies (see QuestFlight.OnlyFlies) has a flight there and back in place of the roads
 		/// </summary>
 		/// <param name="entry">The group, kept in the queue meanwhile</param>
 		private static void PlanQuest(TravelEntry entry)
@@ -1822,6 +1822,12 @@ namespace VikingVillages
 			string label = "the quest " + kind + " from the village at " + Coords.Of(home) + ((entry.QuestStart != Vector3.zero) ? ", leaving from " + Coords.Of(entry.QuestStart) : "");
 			TravelParty outward = PartyOf(entry);
 			outward.Unteleportable = false;
+			if (QuestFlight.OnlyFlies(kind))
+			{
+				Vector3 target = QuestFlight.Plan(entry.QuestRoadStart, places.Spots, null).Target;
+				SetQuestTrip(entry, label, outward, PartyOf(entry), QuestFlight.Fly(entry.QuestRoadStart, target), null, QuestFlight.Fly(target, entry.From));
+				return;
+			}
 			TravelPlanner.PlanTo(entry.QuestRoadStart, outward, places.Spots, label, true, (TravelPlanner.Answer there) =>
 			{
 				if (!there.Found)
@@ -1844,9 +1850,7 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Plans the rest of a quest's trip on the server, once the road there is known (see PlanQuest) - the road home
-		/// from the last place it goes to, and the trip with the work at each place, split evenly between two. One that has
-		/// to be home by night works less when it left too late for all of it (see FitWork), or stays out until morning
-		/// (see StayOutAtNight)
+		/// from the last place it goes to, and the trip itself (see SetQuestTrip)
 		/// </summary>
 		/// <param name="entry">The group, kept in the queue meanwhile</param>
 		/// <param name="label">What the trip is, for the log</param>
@@ -1860,24 +1864,40 @@ namespace VikingVillages
 			homeward.Unteleportable = !TravelPlanner.Teleportable(entry.QuestItem);
 			TravelPlanner.PlanTo(last, homeward, new List<Vector3> { entry.From }, label + " coming home", true, (TravelPlanner.Answer back) =>
 			{
-				if (!back.Found || entry.Journey != null || !queue.Contains(entry))
+				if (back.Found && entry.Journey == null && queue.Contains(entry))
 				{
-					return;
+					SetQuestTrip(entry, label, outward, homeward, there, next, back);
 				}
-				TravelJourney journey = QuestTrip(entry, outward, homeward, there, next, back);
-				if (FitWork(entry, label, journey.TotalSeconds() - entry.QuestActive))
-				{
-					journey = QuestTrip(entry, outward, homeward, there, next, back);
-				}
-				StayOutAtNight(entry, label, journey, entry.Unloaded);
-				long guessed = entry.Due;
-				entry.Restart(journey, entry.Unloaded, NetTime.Ticks(1f), true);
-				string onTo = ((next != null) ? " and on to " + Coords.Of(next.Destination) + ", " + next.Seconds.ToString("F0") + "s by " + TravelPlanner.DescribeRoad(next.Road) : "");
-				Plugin.Log.LogInfo("Travel: " + label + " goes to " + Coords.Of(there.Destination) + ", " + there.Seconds.ToString("F0") + "s there by " + TravelPlanner.DescribeRoad(there.Road) + onTo + ", " + entry.QuestActive.ToString("F0") + "s of work and " + back.Seconds.ToString("F0") + "s back by " + TravelPlanner.DescribeRoad(back.Road) + " - due " + ((entry.Due - guessed) / (float)NetTime.Ticks(1f)).ToString("+0;-0") + "s from the village's guess");
-				TestLog.Count("Travel", "quest trips planned");
-				NoteQuestDue(entry);
-				Save();
 			});
+		}
+
+		/// <summary>
+		/// Starts a group's trip on the server once its roads or flight are known, with the work at each place, split evenly
+		/// between two, and tells the village when it's due. One that has to be home by night works less when it left too
+		/// late for all of it (see FitWork), or stays out until morning (see StayOutAtNight)
+		/// </summary>
+		/// <param name="entry">The group, in the queue with no trip yet</param>
+		/// <param name="label">What the trip is, for the log</param>
+		/// <param name="outward">What the group can do on the road there</param>
+		/// <param name="homeward">What the group can do on the road home</param>
+		/// <param name="there">The road to the first place</param>
+		/// <param name="next">The road on to the second place, or null for a quest that goes to one</param>
+		/// <param name="back">The road home</param>
+		private static void SetQuestTrip(TravelEntry entry, string label, TravelParty outward, TravelParty homeward, TravelPlanner.Answer there, TravelPlanner.Answer next, TravelPlanner.Answer back)
+		{
+			TravelJourney journey = QuestTrip(entry, outward, homeward, there, next, back);
+			if (FitWork(entry, label, journey.TotalSeconds() - entry.QuestActive))
+			{
+				journey = QuestTrip(entry, outward, homeward, there, next, back);
+			}
+			StayOutAtNight(entry, label, journey, entry.Unloaded);
+			long guessed = entry.Due;
+			entry.Restart(journey, entry.Unloaded, NetTime.Ticks(1f), true);
+			string onTo = ((next != null) ? " and on to " + Coords.Of(next.Destination) + ", " + next.Seconds.ToString("F0") + "s by " + TravelPlanner.DescribeRoad(next.Road) : "");
+			Plugin.Log.LogInfo("Travel: " + label + " goes to " + Coords.Of(there.Destination) + ", " + there.Seconds.ToString("F0") + "s there by " + TravelPlanner.DescribeRoad(there.Road) + onTo + ", " + entry.QuestActive.ToString("F0") + "s of work and " + back.Seconds.ToString("F0") + "s back by " + TravelPlanner.DescribeRoad(back.Road) + " - due " + ((entry.Due - guessed) / (float)NetTime.Ticks(1f)).ToString("+0;-0") + "s from the village's guess");
+			TestLog.Count("Travel", "quest trips planned");
+			NoteQuestDue(entry);
+			Save();
 		}
 
 		/// <summary>

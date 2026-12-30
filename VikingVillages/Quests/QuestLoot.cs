@@ -337,6 +337,9 @@ namespace VikingVillages
 					return(new List<LootSource> { new LootSource("TreasureChest_memorial_buried", 2f, 2, false), new LootSource("Spawner_Hole", 1f, 1, false), new LootSource("elaking_trashpile", 1f, 1, false), new LootSource("loot_deepNorth_TimberHall", 0.5f, 1, false), new LootSource("Elaking", 1f, 1, true) });
 				case QuestKind.GatherTar:
 					return(new List<LootSource> { new LootSource("Pickable_Tar", 2f, 2, false), new LootSource("Pickable_TarBig", 0.34f, 1, false), new LootSource("BlobTar", 1f, 1, true) });
+				case QuestKind.FetchHook:
+					// What a flight finds on average, as each is rolled spire by spire (see SpireHooks.Search)
+					return(new List<LootSource> { new LootSource(SpireHooks.Chest, 0f, 1, false), new LootSource(SpireHooks.Guard, 0f, 1, true) });
 				default:
 					return(new List<LootSource>());
 			}
@@ -818,8 +821,8 @@ namespace VikingVillages
 		/// <param name="roadBiome">The biome its road went to, by VikingGear's order, or -1 when it isn't known</param>
 		/// <param name="extraLevels">The levels a forsaken power adds to the skill its finds go by, on the whole (see
 		/// QuestPowers), or 0</param>
-		/// <returns>For a hunt, the most prey's time any hunter spent (see EffortOf), which the hunt takes as long as, or
-		/// else 0</returns>
+		/// <returns>For a hunt, the most prey's time any hunter spent (see EffortOf), which the hunt takes as long as, for a
+		/// flight for a hook, how many rock spires it searches, or else 0</returns>
 		public static int Roll(Village village, QuestRecord record, List<Humanoid> members, List<CarrySpace> spaces, int most, Dictionary<string, int> found, int roadBiome, float extraLevels)
 		{
 			if (ResourceBook.IsTrade(record.Kind))
@@ -873,7 +876,13 @@ namespace VikingVillages
 					AddAll(hive, rolled);
 				}
 			}
-			foreach (LootSource source in Sources(record.Kind))
+			else if (record.Kind == QuestKind.FetchHook)
+			{
+				mostTaken = SpireHooks.Search(TableOf(SpireHooks.Chest), TableOf(SpireHooks.Guard), rng, rolled, out int guards);
+				kills += guards;
+			}
+			List<LootSource> sources = ((record.Kind == QuestKind.FetchHook) ? new List<LootSource>() : Sources(record.Kind));
+			foreach (LootSource source in sources)
 			{
 				LootTable table = TableOf(source.Prefab);
 				int count = source.CountFor(members.Count);
@@ -909,7 +918,7 @@ namespace VikingVillages
 			{
 				QuestSim.Add(found, entry.Key, QuestGame.Scale(entry.Key, entry.Value));
 			}
-			if (!tooled && record.Item.Length > 0 && !found.ContainsKey(record.Item) && rolled.Count == 0)
+			if (!tooled && record.Kind != QuestKind.FetchHook && record.Item.Length > 0 && !found.ContainsKey(record.Item) && rolled.Count == 0)
 			{
 				QuestSim.Add(found, record.Item, QuestGame.Scale(record.Item, Mathf.Max(1, record.Amount)));
 			}

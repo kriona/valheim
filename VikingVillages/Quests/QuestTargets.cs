@@ -464,6 +464,8 @@ namespace VikingVillages
 					return("faderlocation");
 				case QuestKind.GatherTar:
 					return("tarpit");
+				case QuestKind.FetchHook:
+					return("rockspire");
 				default:
 					return(null);
 			}
@@ -511,6 +513,7 @@ namespace VikingVillages
 				case QuestKind.HuntGjall:
 				case QuestKind.MineSoftTissue:
 				case QuestKind.CollectSap:
+				case QuestKind.FetchHook:
 				case QuestKind.KillQueen:
 					return(ResourceBook.Mistlands);
 				case QuestKind.RaidPutridHoles:

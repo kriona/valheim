@@ -39,6 +39,17 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that a valkyrie below 30% health is too hurt to carry a quest
+		/// </summary>
+		[Fact]
+		public void ABadlyHurtValkyrieStaysHome()
+		{
+			Assert.True(HarborValkyries.CanCarry(1f));
+			Assert.True(HarborValkyries.CanCarry(0.3f));
+			Assert.False(HarborValkyries.CanCarry(0.29f));
+		}
+
+		/// <summary>
 		/// Checks that a valkyrie lives at the harbor whose farm she holds, and one holding none lives at no harbor, not
 		/// even one at the middle of the world
 		/// </summary>

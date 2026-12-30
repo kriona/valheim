@@ -1305,6 +1305,10 @@ namespace VikingVillages
 			if (village.IsCity() && CityKind.BaseOf(village.Zdo).Id == CityKind.Harbor.Id)
 			{
 				holdings.AddStation(SapExtractors.Station, 1);
+				if (HarborValkyries.Ready(village) > 0)
+				{
+					holdings.AddStation(HarborValkyries.Station, 1);
+				}
 			}
 			if (groundDrops)
 			{

@@ -4,8 +4,9 @@ using UnityEngine;
 namespace VikingVillages
 {
 	/// <summary>
-	/// The valkyries that live at a harbor (see MISTLANDS_CITIES.md's Valkyries) - which they are, and what the harbor
-	/// feeds one that's hurt, hungry and out of food, so she heals (see VillageLife.ValkyrieFeedJob)
+	/// The valkyries that live at a harbor (see MISTLANDS_CITIES.md's Valkyries) - which they are, how many can carry a
+	/// quest, and what the harbor feeds one that's hurt, hungry and out of food, so she heals (see
+	/// VillageLife.ValkyrieFeedJob)
 	/// </summary>
 	internal static class HarborValkyries
 	{
@@ -19,6 +20,37 @@ namespace VikingVillages
 		/// more of than it eats, then raw fish. Seeker meat is left out, being the harbor's tightest food
 		/// </summary>
 		internal static readonly string[] Foods = { "HareMeat", "FishRaw" };
+
+		/// <summary>
+		/// The name a valkyrie ready to carry a quest goes by among what a village has (see VillageHoldings.AddStation), so
+		/// a quest that only flies takes one the way others take a station
+		/// </summary>
+		internal const string Station = "valkyrie at home";
+
+		/// <summary>
+		/// The least share of her health a valkyrie carries a quest at
+		/// </summary>
+		internal const float LeastHealth = 0.3f;
+
+		/// <summary>
+		/// Counts a harbor's valkyries that are home and well enough to carry a quest
+		/// </summary>
+		/// <param name="harbor">The harbor</param>
+		/// <returns>How many</returns>
+		public static int Ready(Village harbor)
+		{
+			return(Character.GetAllCharacters().FindAll((Character character) => LivesAt(character, harbor) && !character.IsDead() && CanCarry(character.GetHealthPercentage()) && harbor.Contains(character.transform.position)).Count);
+		}
+
+		/// <summary>
+		/// Checks whether a valkyrie is well enough to carry a quest
+		/// </summary>
+		/// <param name="health">The share of her health she has</param>
+		/// <returns>True when she is</returns>
+		internal static bool CanCarry(float health)
+		{
+			return(health >= LeastHealth);
+		}
 
 		/// <summary>
 		/// Checks whether a creature is a valkyrie that lives at a harbor

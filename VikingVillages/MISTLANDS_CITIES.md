@@ -377,6 +377,7 @@ Decided and built: hooks get quests over the Mistlands' cliffs faster (see [Grap
 
 - **How many:** a harbor starts with 4 and its goal is 16, one for each Viking and Dvergr who goes on quests on foot in the Mistlands - 6 Hunters, 6 Adventurers, 3 Foragers and the Woodcutter
 - **What one takes:** 10 Yggdrasil wood, 10 eitr, 4 mandibles and a hook, at the black forge. Infested mines and hunts for seekers bring the mandibles, and mines bring a hook about 4 times in 5
+- **Going for a hook:** with everything else at hand and no hook, one Adventurer flies to the top of a rock spire for one, in about 5 minutes (see [Rock Spires](QUESTS.md#rock-spires) in QUESTS.md). Built, but it waits for the [valkyries](#valkyries), and the city raids a mine for the hook until then
 - **How soon:** 3 mine raids a week bring mandibles for about 1 grappling hook. So the city crafts one ahead of its Vikings' gear once everything is at hand, and goes out for what it's short of only when it has no other goal
 - **Its eitr** takes the [sap](#sap) the Foragers collect, and an eitr refinery in the city
 - **Where they're kept:** 8 in each of the Storage Hall's `Chest: Anything Else` chests, until its `Chest: Tools` is made in step 10. Hooks don't stack, so 16 take 16 slots
@@ -461,7 +462,7 @@ Decided: a Valkyrie Roost with 4 valkyries, for quests, hunts and defending the 
 - **Perches need the signs.** A valkyrie takes anything built 2.5 meters above the ground for a roof, and over water the ground is the seabed. So every deck and bridge would count, and she'd land in the walkways
 - **Riders** (decided): the harbor's PC and NPC Vikings and Dvergr, one to a valkyrie. Players can't ride them
 - **All or none** (decided): a quest takes valkyries only when everyone on it can ride one. No party is ever split between flying and walking. That's parties of up to 4, and all the valkyries can be out at once
-- **Which quests they carry:** those to other biomes, when flying is sooner than sailing. Not those that bring back heavy loads like wood or ore, or those in the Mistlands with a way by land (see [Boats](#boats))
+- **Which quests they carry:** those to other biomes, when flying is sooner than sailing. Not those that bring back heavy loads like wood or ore, or those in the Mistlands with a way by land (see [Boats](#boats)). A trip up a [rock spire](QUESTS.md#rock-spires) for a hook always flies
 - **Setting out:** each valkyrie lands, her rider walks up and gets on, and they fly off until they're out of sight. They come home the same way, and she goes back to her perch
 - **Defense:** they fight as any valkyrie at a city does, from the air, resting on a perch below 30% health. She answers calls for help from 40 meters off now, which is only half way across a harbor, so the roost's own answer from anywhere in it
 - **Dead valkyries:** another flies in after a few days, in a color the others don't have
@@ -710,7 +711,7 @@ About 16 minutes of the 19 a Chef works in a day, on one iron cooking station. T
 10. **Food:** the Mistlands feast, the diets, the [mages' eitr food](#mages-eitr-food), the [mead](#mead), the stockpile and the Cookhouse's chests for jotun puffs and magecaps. Foraging for both is done
 11. **Supplies:** trips for carrots, barley, spice, bait, honey and poison resistance mead, the [sap](#sap) chest, mine raids for royal jelly and blood clots, [selling the spare finds](#sell), and only those with ranged attacks hunting gjalls
 12. **Dialog** for Vikings and Dvergr who live together, and the Dvergr's lines about [harbors and envoys](#what-they-say)
-13. **Valkyries:** the [roost](#valkyries), flying to quests, [helping on hunts](#valkyries-on-hunts) and defending the harbor, which need the harbors placed. The travel sim's timing and feeding them are done, but the roost has to set `HarborValkyries.HomeKey` to the harbor's farm on each valkyrie, or she isn't fed
+13. **Valkyries:** the [roost](#valkyries), flying to quests, [helping on hunts](#valkyries-on-hunts) and defending the harbor, which need the harbors placed. The travel sim's timing and feeding them are done, but the roost has to set `HarborValkyries.HomeKey` to the harbor's farm on each valkyrie, or she isn't fed. The quest [for a hook](#grappling-hooks) starts as soon as one has it, so getting on and flying off have to be built along with it, or its Viking leaves on foot
 14. **Docs and tests** with each step
 
 Steps 2 and 3 don't depend on each other, so either can go first.

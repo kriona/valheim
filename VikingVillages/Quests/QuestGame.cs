@@ -233,6 +233,12 @@ namespace VikingVillages
 				why = "its vikings aren't all here";
 				return(false);
 			}
+			bool flies = QuestFlight.OnlyFlies(record.Kind);
+			if (flies && HarborValkyries.Ready(village) < members.Count)
+			{
+				why = "no valkyrie is home and well enough for each of its vikings to ride";
+				return(false);
+			}
 			int biome = TargetsFrom(record.Kind, record.Item, VillageCooking.VillageBiome(village));
 			record.QuestBiome = QuestBiomeOf(record.Kind, record.Item, biome, roadBiome, rule.BiomeFor(source));
 			record.Wanted = rule.VikingsFor(biome);
@@ -255,7 +261,8 @@ namespace VikingVillages
 			bool farmingFinds = (QuestLoot.FindSkill(record.Kind, record.Item) == Skills.SkillType.Farming);
 			List<int> wanted = QuestPowers.Wanted(fightPowers, source.Tool != ToolKind.None && record.Item.Length > 0, farmingFinds);
 			bool keepPowers = QuestPowers.CanUse(wanted, powers.Users);
-			float thereTaken = (keepPowers ? there : powers.Stretch(VikingPowers.Moder, 0f, there, ModerTravel.TripBoost));
+			// Moder's wind gets no one along faster on a valkyrie
+			float thereTaken = ((keepPowers || flies) ? there : powers.Stretch(VikingPowers.Moder, 0f, there, ModerTravel.TripBoost));
 			int cartSlots = (cartAllowed ? VillageCarts.Slots() : 0);
 			float dayLength = ((EnvMan.instance != null) ? EnvMan.instance.m_dayLengthSec : 0f);
 			float daylight = ((EnvMan.instance != null) ? QuestRules.Daylight(EnvMan.instance.GetDayFraction(), dayLength, sails) : float.MaxValue);
@@ -361,6 +368,11 @@ namespace VikingVillages
 			{
 				active = most * QuestRules.ForagePickSeconds;
 			}
+			else if (record.Kind == QuestKind.FetchHook)
+			{
+				// It flies on from spire to spire until it finds a hook
+				active += (taken - 1) * SpireHooks.NextSeconds;
+			}
 			// A boss drop is no item to carry, as it goes into the village's hidden store as the first of them comes home
 			List<KeyValuePair<string, int>> bossDrops = TakeBossDrops(found);
 			List<KeyValuePair<string, int>> ordered = Ordered(found, record.Item);
@@ -411,7 +423,7 @@ namespace VikingVillages
 			}
 			record.ActiveSeconds = active;
 			// Once the work is done, those still ready use Moder's power to get home sooner
-			float backTaken = powers.Stretch(VikingPowers.Moder, thereTaken + active, back, ModerTravel.TripBoost);
+			float backTaken = (flies ? back : powers.Stretch(VikingPowers.Moder, thereTaken + active, back, ModerTravel.TripBoost));
 			NotePowers(record, members, powers, there, thereTaken, active, back, backTaken);
 			float seconds = QuestRules.Duration(thereTaken, backTaken, active, Random.Range(-1f, 1f));
 			record.Due = record.SetOutAt + NetTime.Ticks(seconds);

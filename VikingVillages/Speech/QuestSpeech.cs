@@ -102,6 +102,7 @@ namespace VikingVillages
 			{ QuestKind.KillFader, new[] { new[] { "{with} and I go to face Fader in the morning.", "The dragon of the Ashlands? May Thor keep you." } } },
 			{ QuestKind.GatherTar, new[] { new[] { "{with} and I go for tar at the pits in the morning.", "Mind the growths. They stick to you." } } },
 			{ QuestKind.CollectSap, new[] { new[] { "{with} and I empty the sap extractors in the morning.", "Mind the mist between the roots." } } },
+			{ QuestKind.FetchHook, new[] { new[] { "I'm flying up to the rock spires for a hook in the morning, {name}.", "Hold on tight. It's a long way down." } } },
 			{ QuestKind.None, new[] { new[] { "{with} and I set out at first light.", "Then get some sleep while you can." }, new[] { "I'm off in the morning, {name}.", "Mind you come back in one piece." } } }
 		};
 
@@ -165,6 +166,7 @@ namespace VikingVillages
 			{ QuestKind.KillFader, new[] { new[] { "Fader tomorrow, {name}. Stay out of his fire.", "I'll stay behind you, then." } } },
 			{ QuestKind.GatherTar, new[] { new[] { "Tar pits tomorrow, {name}. Wear something you don't mind ruining.", "Everything I own is ruined already." } } },
 			{ QuestKind.CollectSap, new[] { new[] { "Ten extractors to empty tomorrow, {name}.", "Five each, then. No swapping when yours are uphill." } } },
+			{ QuestKind.FetchHook, new[] { new[] { "The rock spires tomorrow, {name}. Don't look down.", "We're flying. Where else would I look?" } } },
 			{ QuestKind.None, new[] { new[] { "Ready for the morning, {name}?", "As ready as I'll ever be." }, new[] { "Have you packed for the morning, {name}?", "Food, a torch and a sharp edge.", "That'll do." } } }
 		};
 
@@ -228,6 +230,7 @@ namespace VikingVillages
 			{ QuestKind.KillFader, new[] { new[] { "Fader in the morning, {name}?", "We need his kindled ribs for the pyre." } } },
 			{ QuestKind.GatherTar, new[] { new[] { "Off to the tar pits in the morning, {name}?", "The dock's poles won't build themselves." } } },
 			{ QuestKind.CollectSap, new[] { new[] { "Out to the ancient roots in the morning, {name}?", "The extractors will be full by then." } } },
+			{ QuestKind.FetchHook, new[] { new[] { "Up to the rock spires in the morning, {name}?", "The Dvergr left their hooks up there. We need one more than they do." } } },
 			{ QuestKind.None, new[] { new[] { "Off at first light, {name}?", "At first light." }, new[] { "Come back to us, {name}.", "I mean to." } } }
 		};
 
@@ -291,6 +294,7 @@ namespace VikingVillages
 			{ QuestKind.KillFader, new[] { new[] { "{away} will face Fader at first light.", "In all that ash and fire. I don't envy them." } } },
 			{ QuestKind.GatherTar, new[] { new[] { "{away} will go to the tar pits at first light.", "They'll come back black from head to toe." } } },
 			{ QuestKind.CollectSap, new[] { new[] { "{away} will go for sap at first light.", "Good. The refinery is always thirsty." } } },
+			{ QuestKind.FetchHook, new[] { new[] { "{away} will fly up to the rock spires at first light.", "Better them than me. I get dizzy on the stairs." } } },
 			{ QuestKind.None, new[] { new[] { "{away} will be off at first light.", "Then we'll have their work to do as well." }, new[] { "Come morning, {away} will be gone, {name}.", "Let's give them a good meal tonight." } } }
 		};
 
@@ -354,6 +358,7 @@ namespace VikingVillages
 			{ QuestKind.KillFader, new[] { "I go to face Fader at first light, {player}. We need his kindled ribs for the pyre." } },
 			{ QuestKind.GatherTar, new[] { "I'm off to the tar pits at first light, {player}. We've no tar left." } },
 			{ QuestKind.CollectSap, new[] { "I'm off to empty our sap extractors at first light, {player}." } },
+			{ QuestKind.FetchHook, new[] { "I'm flying up to the rock spires at first light, {player}. We can't make a grappling hook without a hook." } },
 			{ QuestKind.None, new[] { "I'm off at first light, {player}.", "{with} and I set out in the morning, {player}." } }
 		};
 
@@ -417,6 +422,7 @@ namespace VikingVillages
 			{ QuestKind.KillFader, new[] { "{away} will go to face Fader in the morning, {player}. For the pyre." } },
 			{ QuestKind.GatherTar, new[] { "{away} will go for tar at the pits in the morning, {player}." } },
 			{ QuestKind.CollectSap, new[] { "{away} will go for sap in the morning, {player}." } },
+			{ QuestKind.FetchHook, new[] { "{away} will fly up to the rock spires for a hook in the morning, {player}." } },
 			{ QuestKind.None, new[] { "{away} will be off at first light, {player}.", "{away} will be away on a quest come morning, {player}." } }
 		};
 
@@ -497,7 +503,8 @@ namespace VikingVillages
 			{ QuestKind.KillQueen, new[] { "We go down to face the Queen! Back {when}." } },
 			{ QuestKind.KillFader, new[] { "We go to face Fader! Back {when}, if the gods allow." } },
 			{ QuestKind.GatherTar, new[] { "We're off to the tar pits. Back {when}, black from head to toe." } },
-			{ QuestKind.CollectSap, new[] { "We're off to empty the sap extractors. Back {when}." } }
+			{ QuestKind.CollectSap, new[] { "We're off to empty the sap extractors. Back {when}." } },
+			{ QuestKind.FetchHook, new[] { "I'm off to the rock spires for a hook. Back {when}, if I don't look down." } }
 		};
 
 		/// <summary>
@@ -577,6 +584,7 @@ namespace VikingVillages
 			{ QuestKind.KillFader, new[] { new[] { "{away} went to face Fader.", "In the Ashlands?", "Where else would you keep a fire dragon?" }, new[] { "The sky's red to the south, {name}.", "That'll be {away} and Fader." } } },
 			{ QuestKind.GatherTar, new[] { new[] { "{away} went to the tar pits.", "With the growths about?", "And every bucket we have." }, new[] { "Can you smell tar, {name}?", "That'll be {away} coming home, I hope." } } },
 			{ QuestKind.CollectSap, new[] { new[] { "{away} went out for sap.", "To the ancient roots? Is there any left in them?", "It grows back, if you're patient." }, new[] { "Have you ever tasted sap, {name}?", "Once. {away} dared me." } } },
+			{ QuestKind.FetchHook, new[] { new[] { "{away} flew up to the rock spires for a hook.", "Who keeps a hook up there?", "Someone who can climb." }, new[] { "Would you fly up to a spire, {name}?", "Ask me when {away} is back in one piece." } } },
 			{ QuestKind.None, new[] { new[] { "Any word from {away}?", "Not yet. They'll be back {when}." }, new[] { "It's quiet without {away}, {name}.", "Too quiet. I'll be glad when they're back." } } }
 		};
 
@@ -640,6 +648,7 @@ namespace VikingVillages
 			{ QuestKind.KillFader, new[] { "{away} went to face Fader in the Ashlands, {player}. For the pyre." } },
 			{ QuestKind.GatherTar, new[] { "{away} went to gather tar at the pits, {player}." } },
 			{ QuestKind.CollectSap, new[] { "{away} went to empty our sap extractors, {player}. For the eitr refinery." } },
+			{ QuestKind.FetchHook, new[] { "{away} flew up to the rock spires, {player}. We need a hook for a grappling hook." } },
 			{ QuestKind.None, new[] { "{away} went out on a quest, {player}. Back {when}, they said.", "We're short-handed until {away} gets back, {player}." } }
 		};
 
@@ -703,6 +712,7 @@ namespace VikingVillages
 			{ QuestKind.KillFader, new[] { new[] { "Fader is down, {name}! {with} and I saw to it.", "The great dragon of the Ashlands?", "Ribs and all." }, new[] { "I've ash in places I won't name, {name}.", "Then don't name them." } } },
 			{ QuestKind.GatherTar, new[] { new[] { "We filled every bucket with tar, {name}. {with} fell in twice.", "Only twice?", "That we saw." }, new[] { "I'll be scraping tar off my boots for a week, {name}.", "Do it outside." } } },
 			{ QuestKind.CollectSap, new[] { new[] { "We emptied every extractor, {name}. {with} carried the last of it uphill.", "And you?", "I carried the first of it." }, new[] { "My hands still stick to everything, {name}.", "Then don't shake mine." } } },
+			{ QuestKind.FetchHook, new[] { new[] { "You can see all of the Mistlands from the top of a spire, {name}.", "What does it look like?", "Mist." }, new[] { "Seekers nest on top of those spires, {name}.", "And you went up there for a hook?" } } },
 			{ QuestKind.None, new[] { new[] { "We made it back, {name}.", "In one piece?", "Mostly." }, new[] { "{with} and I are home.", "And not empty-handed, I see." } } }
 		};
 
@@ -766,6 +776,7 @@ namespace VikingVillages
 			{ QuestKind.KillFader, new[] { "We faced Fader, {player}! {with} and I brought back his kindled ribs for the pyre." } },
 			{ QuestKind.GatherTar, new[] { "We're back from the tar pits, {player}. {with} and I brought back all the tar we could carry." } },
 			{ QuestKind.CollectSap, new[] { "We're back with the sap, {player}. {with} and I found the extractors full." } },
+			{ QuestKind.FetchHook, new[] { "I'm back from the rock spires, {player}. It's a long way down." } },
 			{ QuestKind.None, new[] { "We're back, {player}! {with} and I didn't come home empty-handed.", "Home again, {player}. It was a long trip." } }
 		};
 

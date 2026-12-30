@@ -248,6 +248,7 @@ Vikings is how many go - the second number from the Plains on - and up to how ma
 | Kill Fader | Ashlands | 4 PC, up to 5 | A destroyed piece taking his kindled ribs, like an Eternal Pyre | Fader's altar | 15 min, or as long as the fight takes when that's longer | 12 h | A fight - see [Fights](#fights) | See [Boss Drops](#boss-drops) |
 | Gather tar | Plains | 3 PC, up to 4 | | The nearest tar pits | 10 min | 8 h | A fight - see [Fights](#fights) | See [Tar Pits](#tar-pits) |
 | Collect sap | Mistlands | 2 PC | A [harbor](MISTLANDS_CITIES.md#sap) | Ground of the Mistlands, always on foot | 6 min 40 s | 5 h 20 min | 10% | See [Sap](#sap) |
+| Fetch a hook | Mistlands | 1 PC | A [harbor](MISTLANDS_CITIES.md#valkyries) valkyrie to ride | The nearest rock spire, always flying | 2 min, and 1 min 30 s for each spire after the first | 1 h 36 min | A fight - see [Fights](#fights) | See [Rock spires](#rock-spires) |
 | Find bees | Meadows | 1 - NPC first, then PC | Fewer than 6 beehives in the village | Ground of the Meadows | 10 min | 8 h | 15% | See [Bees](#bees) |
 | Sell treasure | Meadows | 2 - 1 PC and 1 NPC, or 2 PC when the village has no NPC to spare, and never 2 NPC | | Whichever trader they get to soonest of those the village can sell to - Hildir from the Meadows on, Haldor from the Black Forest on and the Bog Witch from the Swamp on | 2 min | 1 h 36 min | 5% | See [Traders](#traders) |
 | Buy circlets and belts | Black Forest | 2 - an NPC carrying the purse and a PC, or 2 PC when there's no NPC to spare, and never 2 NPC | Coins and treasure enough | Haldor | 2 min | 1 h 36 min | 5% | See [Traders](#traders) |
@@ -860,6 +861,25 @@ What a [harbor's](MISTLANDS_CITIES.md#sap) 10 extractors on ancient roots hold w
 - The extractors are out of your sight, so you can't find or take them
 - What they can't carry stays in the extractors
 
+### Rock Spires
+
+A [harbor](MISTLANDS_CITIES.md#grappling-hooks) short of a hook for its next grappling hook sends one Viking up to the top of a rock spire on a valkyrie. It's the only quest that always flies, since no road leads up there.
+
+- The trip takes about 5 minutes for a spire 1 km away: a minute to fly off, a minute each way and 2 minutes there
+- 3 spires in 4 have a chest on top with a seeker guarding it, and 6 chests in 7 hold a hook
+- With no hook on the first, they fly on to the next, 4 at most. That takes 1 minute 30 seconds each, and 98 trips in 100 come home with a hook
+- They ride a valkyrie of the harbor's that's home with 30% of her health or more. With none, the city goes to an [infested mine](#infested-mines) for the hook
+- They take no cart, and pick nothing on the way
+
+On average, a trip brings home:
+
+- Coins - 36
+- Needle arrows - 8.2
+- Hooks - 1
+- Wooden greatswords - 0.4
+- What the seekers drop
+- And now and then a protection or battle idol
+
 ### Abominations
 
 What a third of an abomination for each of them drops, at least 1 - every one fought (see [Fights](#fights)). The numbers are for 3 Vikings, with 1 abomination.
@@ -1118,6 +1138,7 @@ A quest is gone for the road there, the work and the road back, one after the ot
 | The work | The quest's Work - and for mining and chopping trees, as long as their tools take on top of it, and for a quest that fights, as long as the fight takes when that's longer (see below) |
 | The road back | The road there, the other way - unless that road goes through a portal that won't take what they bring back, like ore, when the road home is planned again without it and can take far longer. The village's cart slows them on it by what it holds, by up to a quarter with a full load (see [Taking the Cart](#taking-the-cart)) |
 | Sailing from the village | 90 seconds more, for getting on board and sailing out of sight (see [Sailing From the Village](#sailing-from-the-village)) |
+| Flying from a harbor, to a [rock spire](#rock-spires) | One line there and one back at 15 meters a second, and 60 seconds more for getting on the valkyrie and flying out of sight |
 
 - As the village sends them, it works out when they're due from the road it already knows, and makes that up to 2% longer or shorter at random
 - As they leave the village, the server plans the whole trip again from where they left - the road there, the work and the road back - and they're due back that long after they left. So the time they take to get ready puts off when they're back. What the village says of when they're back follows it
@@ -1203,7 +1224,7 @@ The quest command, which needs `devcommands` - every other command is in [COMMAN
 
 - `vv_quest` - standing in a village, shows everything behind its quests - its goal and the next thing it does toward it, the quest it's on, what each Viking on it takes, works with and brings home, whether its food and wood are running out, its treasure, whether it's trapped, the roads to quests it knows and when its last quest came back
 - `vv_quest <kind> [item]` - starts a quest of that kind at once, whatever the village wants, however long since its last and whatever the time of day - as long as its biome isn't too easy for the quest, it has the stations and coins the quest needs and it can spare the Vikings. Only the player whose game runs the village can start its quests - in single player, always you
-  - The kinds are `Hunt`, `Forage`, `ChopTrees`, `MineStone`, `MineCopper`, `MineTin`, `MineSilver`, `MineSoftTissue`, `RaidCrypts`, `RaidBurialChambers`, `RaidFrostCaves`, `RaidGreydwarfNests`, `RaidPutridHoles`, `RaidInfestedMines`, `RaidCharredFortresses`, `RaidMorkhalla`, `RaidDeepNorthRuins`, `HuntGhosts`, `HuntTrolls`, `HuntGoblins`, `HuntGreylings`, `HuntGreydwarfs`, `HuntFenrings`, `HuntGolems`, `HuntSeekers`, `HuntLavaBlobs`, `HuntJotnar`, `HuntMoles`, `HuntBears`, `HuntViles`, `HuntAbominations`, `HuntWrithans`, `HuntGjall`, `HuntElaking`, `HuntBarka`, `HuntSerpents`, `BlastGold`, `KillEikthyr`, `KillElder`, `KillBonemass`, `KillModer`, `KillYagluth`, `KillQueen`, `KillFader`, `GatherTar`, `CollectSap`, `FindBees`, `SellTreasure`, `SellExcess`, `BuyCirclet`, `BuyBelt`, `BuyWiderPockets`, `BuyDeeperPockets`, `BuyBarrelHoops`, `BuyYmirFlesh`, `BuyFireworks`, `BuyBarley`, `BuySpice` and `TradeFood`, in any case - and a kind that isn't one lists them
+  - The kinds are `Hunt`, `Forage`, `ChopTrees`, `MineStone`, `MineCopper`, `MineTin`, `MineSilver`, `MineSoftTissue`, `RaidCrypts`, `RaidBurialChambers`, `RaidFrostCaves`, `RaidGreydwarfNests`, `RaidPutridHoles`, `RaidInfestedMines`, `RaidCharredFortresses`, `RaidMorkhalla`, `RaidDeepNorthRuins`, `HuntGhosts`, `HuntTrolls`, `HuntGoblins`, `HuntGreylings`, `HuntGreydwarfs`, `HuntFenrings`, `HuntGolems`, `HuntSeekers`, `HuntLavaBlobs`, `HuntJotnar`, `HuntMoles`, `HuntBears`, `HuntViles`, `HuntAbominations`, `HuntWrithans`, `HuntGjall`, `HuntElaking`, `HuntBarka`, `HuntSerpents`, `BlastGold`, `KillEikthyr`, `KillElder`, `KillBonemass`, `KillModer`, `KillYagluth`, `KillQueen`, `KillFader`, `GatherTar`, `CollectSap`, `FetchHook`, `FindBees`, `SellTreasure`, `SellExcess`, `BuyCirclet`, `BuyBelt`, `BuyWiderPockets`, `BuyDeeperPockets`, `BuyBarrelHoops`, `BuyYmirFlesh`, `BuyFireworks`, `BuyBarley`, `BuySpice` and `TradeFood`, in any case - and a kind that isn't one lists them
   - `item` is what it's for, by its prefab name in any case, and the quest is after 20 of it - `vv_quest ChopTrees FineWood` or `vv_quest Hunt DeerHide`, say. With none, it goes for the first thing the quest brings back that the village can go for. An item the quest doesn't bring back lists the ones it does
   - The first time for a quest, the village asks the server for the road, and the quest starts on its own as soon as the server answers, saying so in the console and at the top left of the screen - or is given up on after 30 seconds
 - `vv_quest due` - brings the village's quest home now, once its Vikings have left - only in single player, for the host or for an admin of the server, since the server keeps them
