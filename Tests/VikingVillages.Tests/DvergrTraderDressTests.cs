@@ -1,4 +1,6 @@
 using System.Collections.Generic;
+using System.Linq;
+using Kriona.Vikings;
 using UnityEngine;
 using Xunit;
 
@@ -39,42 +41,37 @@ namespace VikingVillages.Tests
 			for (int i = 0; i < DvergrTraderDress.Dresses.Length; i++)
 			{
 				Assert.Equal(i == 0, DvergrTraderDress.Dresses[i].Hildirs);
-				Assert.True(DvergrTraderDress.Dresses[i].Weight > 0f);
 				Assert.True(names.Add(DvergrTraderDress.Dresses[i].Name));
 			}
 		}
 
 		/// <summary>
-		/// Checks that rolls pick each dress by its weight, Hildir's red for the first half and the rest after, and the
-		/// ends of the roll pick the first and last
+		/// Checks that rolls spread evenly from 0 to 1 pick each of a biome's dresses as often, and no others
 		/// </summary>
-		[Fact]
-		public void PickFollowsTheWeights()
+		/// <param name="biome">The biome</param>
+		/// <param name="names">Its dresses' names, separated by commas</param>
+		[Theory]
+		[InlineData(Heightmap.Biome.Meadows, "green,charcoal")]
+		[InlineData(Heightmap.Biome.BlackForest, "green,charcoal")]
+		[InlineData(Heightmap.Biome.Swamp, "green,charcoal")]
+		[InlineData(Heightmap.Biome.Mountain, "green,charcoal")]
+		[InlineData(Heightmap.Biome.Plains, "green,charcoal")]
+		[InlineData(Heightmap.Biome.Mistlands, "blue,purple")]
+		[InlineData(Heightmap.Biome.AshLands, "red,yellow,orange")]
+		[InlineData(Heightmap.Biome.DeepNorth, "blue,purple,green")]
+		public void EachBiomeWearsItsOwnColorsAsOften(Heightmap.Biome biome, string names)
 		{
-			Assert.Equal(0, DvergrTraderDress.Pick(0f));
-			Assert.Equal(0, DvergrTraderDress.Pick(0.49f));
-			Assert.Equal(1, DvergrTraderDress.Pick(0.51f));
-			Assert.Equal(DvergrTraderDress.Dresses.Length - 1, DvergrTraderDress.Pick(1f));
-			Assert.Equal(DvergrTraderDress.Dresses.Length - 1, DvergrTraderDress.Pick(0.999f));
-		}
-
-		/// <summary>
-		/// Checks that rolls spread evenly from 0 to 1 pick every dress about as often as their weights say
-		/// </summary>
-		[Fact]
-		public void RollsSpreadAcrossTheDresses()
-		{
-			int[] counts = new int[DvergrTraderDress.Dresses.Length];
-			int total = 20000;
-			for (int i = 0; i < total; i++)
+			const int Rolls = 600;
+			Dictionary<string, int> counts = new Dictionary<string, int>();
+			for (int i = 0; i < Rolls; i++)
 			{
-				counts[DvergrTraderDress.Pick(i / (float)total)]++;
+				string name = DvergrTraderDress.Dresses[DvergrTraderDress.Pick(VikingGear.IndexOf(biome), (i + 0.5f) / Rolls)].Name;
+				counts[name] = counts.GetValueOrDefault(name) + 1;
 			}
-			Assert.InRange(counts[0] / (float)total, 0.47f, 0.53f);
-			for (int i = 1; i < counts.Length; i++)
-			{
-				Assert.InRange(counts[i] / (float)total, 0.08f, 0.12f);
-			}
+			string[] expected = names.Split(',');
+			Assert.Equal(expected.OrderBy((string name) => name), counts.Keys.OrderBy((string name) => name));
+			Assert.All(counts.Values, (int count) => Assert.Equal(Rolls / expected.Length, count));
+			Assert.Contains(DvergrTraderDress.Dresses[DvergrTraderDress.Pick(VikingGear.IndexOf(biome), 1f)].Name, expected);
 		}
 
 		/// <summary>
@@ -177,6 +174,75 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that only the Ashlands' dresses have a charcoal top, on Hildir's own red one too, with the skirt and the
+		/// armbands as they'd be otherwise
+		/// </summary>
+		[Fact]
+		public void OnlyTheAshlandsTopIsCharcoal()
+		{
+			int size = DvergrTraderDress.TextureSize;
+			Color32 white = new Color32(214, 209, 208, 255);
+			Color32 gray = new Color32(90, 90, 90, 255);
+			// Red with too little blue in it to count as any part white
+			Color32 skirt = new Color32(129, 30, 13, 255);
+			Color32[] own = Enumerable.Repeat(skirt, size * size).ToArray();
+			// Rows are counted from the bottom
+			int collar = (size - 1 - 40) * size + 60;
+			int bodice = (size - 1 - 75) * size + 30;
+			int armband = (size - 1 - 80) * size + 5;
+			int hem = (size - 1 - 120) * size + 30;
+			own[collar] = white;
+			own[bodice] = white;
+			own[armband] = gray;
+			foreach (string name in new[] { "red", "yellow", "orange" })
+			{
+				Color32[] ashlands = (Color32[])own.Clone();
+				DvergrTraderDress.RecolorPixels(ashlands, size, size, Named(name), Heightmap.Biome.AshLands);
+				Assert.True(DvergrDyes.Value(ashlands[collar]) < 0.25f);
+				Assert.True(DvergrDyes.Value(ashlands[bodice]) < 0.25f);
+				Assert.Equal(gray, ashlands[armband]);
+				Assert.Equal((name == "red") ? skirt : DvergrTraderDress.RecolorDress(skirt, Named(name)), ashlands[hem]);
+			}
+			Color32[] mistlands = (Color32[])own.Clone();
+			DvergrTraderDress.RecolorPixels(mistlands, size, size, Named("blue"), Heightmap.Biome.Mistlands);
+			Assert.True(DvergrDyes.Value(mistlands[collar]) > 0.75f);
+			Assert.True(DvergrDyes.Value(mistlands[bodice]) > 0.75f);
+		}
+
+		/// <summary>
+		/// Checks that her hair is red from the Ashlands and brown from the Deep North, her armbands gold only from the Deep
+		/// North, and her skin beside them as it was
+		/// </summary>
+		/// <param name="biome">The biome she's from</param>
+		[Theory]
+		[InlineData(Heightmap.Biome.Mistlands)]
+		[InlineData(Heightmap.Biome.AshLands)]
+		[InlineData(Heightmap.Biome.DeepNorth)]
+		public void HairAndArmbandsGoByTheBiome(Heightmap.Biome biome)
+		{
+			int size = DvergrTraderDress.TextureSize;
+			Color32 gray = new Color32(90, 90, 90, 255);
+			Color32 skin = new Color32(49, 105, 107, 255);
+			Color32[] pixels = Enumerable.Repeat(skin, size * size).ToArray();
+			// Rows are counted from the bottom
+			int hair = (size - 1 - 30) * size + 100;
+			int armband = (size - 1 - 80) * size + 5;
+			int beside = (size - 1 - 30) * size + 101;
+			pixels[hair] = gray;
+			pixels[armband] = gray;
+			DvergrTraderDress.RecolorPixels(pixels, size, size, DvergrTraderDress.Dresses[0], biome);
+			Color? color = DvergrDyes.HairOf(biome);
+			Assert.Equal(biome != Heightmap.Biome.Mistlands, color.HasValue);
+			Assert.Equal((color.HasValue ? DvergrDyes.Hair(gray, color.Value) : gray), pixels[hair]);
+			Assert.Equal(biome != Heightmap.Biome.DeepNorth, pixels[armband].Equals(gray));
+			Assert.Equal(skin, pixels[beside]);
+			if (biome == Heightmap.Biome.DeepNorth)
+			{
+				Assert.True(pixels[armband].r > pixels[armband].g && pixels[armband].g > pixels[armband].b);
+			}
+		}
+
+		/// <summary>
 		/// Checks that recoloring a whole texture leaves Hildir's own dress as it is, and for another changes the
 		/// dress and beads but nothing outside them
 		/// </summary>
@@ -192,10 +258,10 @@ namespace VikingVillages.Tests
 			DvergrTraderDress.ForEachIn(DvergrTraderDress.FirstBeadArea, size, size, (int index) => original[index] = BeadGreen);
 			DvergrTraderDress.ForEachIn(DvergrTraderDress.SecondBeadArea, size, size, (int index) => original[index] = BeadMaroon);
 			Color32[] hildirs = (Color32[])original.Clone();
-			DvergrTraderDress.RecolorPixels(hildirs, size, size, DvergrTraderDress.Dresses[0]);
+			DvergrTraderDress.RecolorPixels(hildirs, size, size, DvergrTraderDress.Dresses[0], Heightmap.Biome.Mistlands);
 			Assert.Equal(original, hildirs);
 			Color32[] purple = (Color32[])original.Clone();
-			DvergrTraderDress.RecolorPixels(purple, size, size, Named("purple"));
+			DvergrTraderDress.RecolorPixels(purple, size, size, Named("purple"), Heightmap.Biome.Mistlands);
 			HashSet<int> inside = new HashSet<int>();
 			DvergrTraderDress.ForEachIn(DvergrTraderDress.DressArea, size, size, (int index) => inside.Add(index));
 			DvergrTraderDress.ForEachIn(DvergrTraderDress.SkirtEdgeArea, size, size, (int index) => inside.Add(index));

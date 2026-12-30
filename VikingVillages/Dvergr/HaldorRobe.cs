@@ -1,4 +1,3 @@
-using Kriona.Vikings;
 using UnityEngine;
 
 namespace VikingVillages
@@ -74,7 +73,7 @@ namespace VikingVillages
 
 			/// <summary>
 			/// The biome of the Dvergr who wear it, with every biome easier than the Mistlands counting as the Meadows (see
-			/// BiomeFor)
+			/// DvergrTraderDress.PickFor)
 			/// </summary>
 			public Heightmap.Biome Biome;
 
@@ -127,42 +126,12 @@ namespace VikingVillages
 		/// <returns>The robe, by its place in Robes</returns>
 		internal static int Pick(int origin, float roll)
 		{
-			Heightmap.Biome biome = BiomeFor(origin);
-			int[] choices = System.Array.ConvertAll(System.Array.FindAll(Robes, (Robe robe) => robe.Biome == biome), (Robe robe) => System.Array.IndexOf(Robes, robe));
-			return(choices[Mathf.Clamp((int)(roll * choices.Length), 0, choices.Length - 1)]);
-		}
-
-		/// <summary>
-		/// Gets the biome whose robes a Dvergr wears
-		/// </summary>
-		/// <param name="origin">The index of the biome he comes from</param>
-		/// <returns>That biome from the Mistlands on, and the Meadows for any easier one</returns>
-		private static Heightmap.Biome BiomeFor(int origin)
-		{
-			if (origin < VikingGear.IndexOf(Heightmap.Biome.Mistlands))
-			{
-				return(Heightmap.Biome.Meadows);
-			}
-			return(VikingGear.Biomes[Mathf.Min(origin, VikingGear.Biomes.Length - 1)].Biome);
-		}
-
-		/// <summary>
-		/// Gets the color of the beard and eyebrows of the Dvergr who wear a robe
-		/// </summary>
-		/// <param name="robe">The robe</param>
-		/// <returns>The color, or null for Haldor's gray</returns>
-		private static Color? HairOf(Robe robe)
-		{
-			if (robe.Biome == Heightmap.Biome.AshLands)
-			{
-				return(DvergrDyes.Red);
-			}
-			return((robe.Biome == Heightmap.Biome.DeepNorth) ? DvergrDyes.Brown : (Color?)null);
+			return(DvergrTraderDress.PickFor(System.Array.ConvertAll(Robes, (Robe robe) => robe.Biome), origin, roll));
 		}
 
 		/// <summary>
 		/// Colors Haldor's texture for a robe - the plaid dyed unless it's Haldor's own, its frayed ends filled in for the
-		/// Deep North, and his beard and eyebrows in its biome's color (see HairOf)
+		/// Deep North, and his beard and eyebrows in its biome's color (see DvergrDyes.HairOf)
 		/// </summary>
 		/// <param name="own">The texture's pixels</param>
 		/// <param name="robe">The robe</param>
@@ -170,7 +139,7 @@ namespace VikingVillages
 		internal static Color32[] Recolored(Color32[] own, Robe robe)
 		{
 			bool deepNorth = (robe.Biome == Heightmap.Biome.DeepNorth);
-			Color? hair = HairOf(robe);
+			Color? hair = DvergrDyes.HairOf(robe.Biome);
 			bool[] tips = DvergrDyes.Rows(BeardTips);
 			bool[] plaid = new bool[own.Length];
 			for (int i = 0; i < own.Length; i++)

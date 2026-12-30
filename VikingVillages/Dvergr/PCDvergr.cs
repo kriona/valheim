@@ -207,8 +207,8 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Notes the biome a PC or NPC Dvergr being rolled is from (see HomeOf), and picks the color of an NPC Dvergr man's
-		/// robe by the biome it comes from, or of a PC Dvergr's suit from the Deep North, each as likely
+		/// Notes the biome a PC or NPC Dvergr being rolled is from (see HomeOf), and picks the color of an NPC Dvergr's
+		/// robe or dress by the biome it comes from, or of a PC Dvergr's suit from the Deep North, each as likely
 		/// </summary>
 		/// <param name="zdo">Its ZDO, marked with its look (see Key)</param>
 		/// <param name="origin">The index of the biome it comes from, which may be easier than the Mistlands</param>
@@ -220,6 +220,10 @@ namespace VikingVillages
 			if (mark == Haldor)
 			{
 				zdo.Set(ColorKey, HaldorRobe.Pick(origin, Random.value));
+			}
+			else if (mark == Hildir)
+			{
+				zdo.Set(ColorKey, DvergrTraderDress.Pick(origin, Random.value));
 			}
 			else if (OfDeepNorth(home) && (mark == Man || mark == Woman))
 			{
@@ -242,10 +246,6 @@ namespace VikingVillages
 			}
 			bool woman = (Random.value < 0.5f);
 			zdo.Set(Key, MarkFor(woman, npc));
-			if (npc && woman)
-			{
-				zdo.Set(ColorKey, DvergrTraderDress.Pick(Random.value));
-			}
 			VikingNames.Preset(zdo, DvergrNames.Pick((woman ? DvergrNames.WomenNames : DvergrNames.Names), TakenNames(), Random.value));
 		}
 

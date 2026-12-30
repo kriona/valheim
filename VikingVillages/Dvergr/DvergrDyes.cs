@@ -226,6 +226,20 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Gets the color of the hair, beards and eyebrows of a biome's NPC Dvergr
+		/// </summary>
+		/// <param name="biome">The biome</param>
+		/// <returns>The color, or null for the gray of Haldor's and Hildir's</returns>
+		internal static Color? HairOf(Heightmap.Biome biome)
+		{
+			if (biome == Heightmap.Biome.AshLands)
+			{
+				return(Red);
+			}
+			return((biome == Heightmap.Biome.DeepNorth) ? Brown : (Color?)null);
+		}
+
+		/// <summary>
 		/// Turns a pixel of gray hair another color, keeping its shading
 		/// </summary>
 		/// <param name="pixel">The pixel</param>

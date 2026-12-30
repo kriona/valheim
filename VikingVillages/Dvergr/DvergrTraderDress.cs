@@ -1,12 +1,13 @@
 using System.Collections.Generic;
+using Kriona.Vikings;
 using UnityEngine;
 
 namespace VikingVillages
 {
 	/// <summary>
-	/// Gives an NPC Dvergr wearing Hildir's model a dress in one of six colors, with beads to go with it - half of them
-	/// keeping Hildir's red dress with its green and maroon beads, the rest in blue, green, purple, ochre or charcoal (see
-	/// PCDvergr.ColorKey)
+	/// Gives an NPC Dvergr wearing Hildir's model a dress in one of the colors of the biome she comes from, with beads to go
+	/// with it - Hildir's red dress with its green and maroon beads is one of the Ashlands' (see PCDvergr.ColorKey) - and
+	/// red hair and a charcoal top for the Ashlands, and brown hair and gold armbands for the Deep North
 	/// </summary>
 	/// <remarks>
 	/// Hildir's body and skirt share one 128x128 texture, HildirBody_d, which holds her dress - a white bodice fading
@@ -58,6 +59,35 @@ namespace VikingVillages
 		internal static readonly int[] SecondBeadArea = { 30, 60, 40, 70 };
 
 		/// <summary>
+		/// The areas of the texture holding her hair and eyebrows, and her gray armbands, as left, top, right and bottom, and
+		/// how saturated a pixel there is at most to be part of them
+		/// </summary>
+		internal static readonly int[] HairArea = { 84, 0, 128, 74 };
+		internal static readonly int[] ArmbandArea = { 0, 64, 9, 104 };
+		internal const float MostGraySaturation = 0.22f;
+
+		/// <summary>
+		/// How bright the gray of her armbands is, which becomes the gold of the Deep North's
+		/// </summary>
+		internal const float ArmbandValue = 0.35f;
+
+		/// <summary>
+		/// The areas of the texture holding the dress's white top - its collar, and the bodice fading into the skirt, leaving
+		/// out the armbands' gray strip - and the charcoal it is on the Ashlands' dresses
+		/// </summary>
+		internal static readonly int[][] TopAreas = { new[] { 46, 12, 84, 78 }, new[] { 11, 78, 102, 128 }, new[] { 11, 70, 46, 78 }, new[] { 84, 70, 102, 78 } };
+		private static readonly Color Charcoal = new Color(0.17f, 0.175f, 0.195f);
+
+		/// <summary>
+		/// How bright the white top is, and a pixel is at least to be part of it, and the least of the red, green and blue in
+		/// the skirt's red and in the top's white, which tell how white a pixel between them is
+		/// </summary>
+		private const float TopValue = 0.86f;
+		private const float LeastTopValue = 0.3f;
+		private const float SkirtLeast = 0.12f;
+		private const float TopLeast = 0.78f;
+
+		/// <summary>
 		/// The hue of Hildir's red dress, in degrees, which a dress's hue moves it from
 		/// </summary>
 		internal const float HildirHue = 10f;
@@ -84,12 +114,13 @@ namespace VikingVillages
 			public string Name;
 
 			/// <summary>
-			/// How likely it is, against the others
+			/// The biomes of the Dvergr who wear it, with every biome easier than the Mistlands counting as the Meadows (see
+			/// PickFor)
 			/// </summary>
-			public float Weight;
+			public Heightmap.Biome Biomes;
 
 			/// <summary>
-			/// Whether it's Hildir's own, which keeps her texture as it is
+			/// Whether it's Hildir's own, which keeps its color and beads as they are
 			/// </summary>
 			public bool Hildirs;
 
@@ -108,16 +139,17 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Every dress a trader can wear, Hildir's own first
+		/// Every dress, Hildir's own first
 		/// </summary>
 		internal static readonly Dress[] Dresses =
 		{
-			new Dress { Name = "red", Weight = 50f, Hildirs = true },
-			new Dress { Name = "blue", Weight = 10f, Hue = 215f, Saturation = 1f, Value = 0.85f, FirstBead = new Color32(200, 140, 40, 255), SecondBead = new Color32(220, 215, 200, 255) },
-			new Dress { Name = "green", Weight = 10f, Hue = 130f, Saturation = 0.8f, Value = 0.8f, FirstBead = new Color32(200, 140, 40, 255), SecondBead = new Color32(85, 10, 31, 255) },
-			new Dress { Name = "purple", Weight = 10f, Hue = 285f, Saturation = 0.8f, Value = 0.85f, FirstBead = new Color32(210, 170, 60, 255), SecondBead = new Color32(40, 120, 120, 255) },
-			new Dress { Name = "ochre", Weight = 10f, Hue = 42f, Saturation = 1f, Value = 1.15f, FirstBead = new Color32(40, 70, 140, 255), SecondBead = new Color32(85, 10, 31, 255) },
-			new Dress { Name = "charcoal", Weight = 10f, Hue = 220f, Saturation = 0.25f, Value = 0.45f, FirstBead = new Color32(150, 30, 30, 255), SecondBead = new Color32(190, 190, 195, 255) }
+			new Dress { Name = "red", Biomes = Heightmap.Biome.AshLands, Hildirs = true },
+			new Dress { Name = "blue", Biomes = Heightmap.Biome.Mistlands | Heightmap.Biome.DeepNorth, Hue = 215f, Saturation = 1f, Value = 0.85f, FirstBead = new Color32(200, 140, 40, 255), SecondBead = new Color32(220, 215, 200, 255) },
+			new Dress { Name = "green", Biomes = Heightmap.Biome.Meadows | Heightmap.Biome.DeepNorth, Hue = 130f, Saturation = 0.8f, Value = 0.8f, FirstBead = new Color32(200, 140, 40, 255), SecondBead = new Color32(85, 10, 31, 255) },
+			new Dress { Name = "purple", Biomes = Heightmap.Biome.Mistlands | Heightmap.Biome.DeepNorth, Hue = 285f, Saturation = 0.8f, Value = 0.85f, FirstBead = new Color32(210, 170, 60, 255), SecondBead = new Color32(40, 120, 120, 255) },
+			new Dress { Name = "yellow", Biomes = Heightmap.Biome.AshLands, Hue = 47f, Saturation = 0.95f, Value = 1.5f, FirstBead = new Color32(40, 70, 140, 255), SecondBead = new Color32(85, 10, 31, 255) },
+			new Dress { Name = "orange", Biomes = Heightmap.Biome.AshLands, Hue = 27f, Saturation = 1f, Value = 1.4f, FirstBead = new Color32(40, 120, 120, 255), SecondBead = new Color32(220, 215, 200, 255) },
+			new Dress { Name = "charcoal", Biomes = Heightmap.Biome.Meadows, Hue = 220f, Saturation = 0.25f, Value = 0.45f, FirstBead = new Color32(150, 30, 30, 255), SecondBead = new Color32(190, 190, 195, 255) }
 		};
 
 		/// <summary>
@@ -130,13 +162,11 @@ namespace VikingVillages
 		/// </summary>
 		/// <param name="model">The copy of Hildir's model</param>
 		/// <param name="index">The dress, by its place in Dresses</param>
-		public static void Apply(GameObject model, int index)
+		/// <param name="home">The biome of the Dvergr wearing it, which her hair, armbands and the dress's top go by</param>
+		public static void Apply(GameObject model, int index, Heightmap.Biome home)
 		{
 			Dress dress = Dresses[Mathf.Clamp(index, 0, Dresses.Length - 1)];
-			if (!dress.Hildirs)
-			{
-				Swap(model, MaterialName, dress.Name, (Color32[] pixels, int width, int height) => RecolorPixels(pixels, width, height, dress));
-			}
+			Swap(model, MaterialName, dress.Name + " " + home, (Color32[] pixels, int width, int height) => RecolorPixels(pixels, width, height, dress, home));
 		}
 
 		/// <summary>
@@ -267,19 +297,92 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Recolors the dress and beads in a copy of Hildir's texture's pixels, read at any size - rows from the bottom,
-		/// as Unity lays them out
+		/// Recolors the dress, its top and beads, the hair and the armbands in a copy of Hildir's texture's pixels, read at any size -
+		/// rows from the bottom, as Unity lays them out
 		/// </summary>
 		/// <param name="pixels">The pixels, recolored in place</param>
 		/// <param name="width">The texture's width in pixels</param>
 		/// <param name="height">The texture's height in pixels</param>
 		/// <param name="dress">The dress</param>
-		internal static void RecolorPixels(Color32[] pixels, int width, int height, Dress dress)
+		/// <param name="home">The biome of the Dvergr wearing it</param>
+		internal static void RecolorPixels(Color32[] pixels, int width, int height, Dress dress, Heightmap.Biome home)
 		{
-			if (dress.Hildirs)
+			Color32[] own = (Color32[])pixels.Clone();
+			if (!dress.Hildirs)
 			{
-				return;
+				RecolorClothes(pixels, width, height, dress);
 			}
+			if (home == Heightmap.Biome.AshLands)
+			{
+				foreach (int[] area in TopAreas)
+				{
+					ForEachIn(area, width, height, (int index) => pixels[index] = CharcoalTop(pixels[index], own[index]));
+				}
+			}
+			Color? hair = DvergrDyes.HairOf(home);
+			if (hair.HasValue)
+			{
+				ForEachIn(HairArea, width, height, (int index) =>
+				{
+					if (IsGray(pixels[index]))
+					{
+						pixels[index] = DvergrDyes.Hair(pixels[index], hair.Value);
+					}
+				});
+			}
+			if (home == Heightmap.Biome.DeepNorth)
+			{
+				ForEachIn(ArmbandArea, width, height, (int index) =>
+				{
+					if (IsGray(pixels[index]))
+					{
+						pixels[index] = DvergrDyes.Shaded(DvergrDyes.Gold, Mathf.Min(DvergrDyes.Value(pixels[index]) / ArmbandValue, 1.1f), pixels[index].a);
+					}
+				});
+			}
+		}
+
+		/// <summary>
+		/// Turns a pixel of the dress charcoal by how white it is in Hildir's own, so the top fades into the skirt as hers
+		/// does
+		/// </summary>
+		/// <param name="dyed">The pixel in the dress's color</param>
+		/// <param name="own">The pixel in Hildir's texture</param>
+		/// <returns>The new pixel</returns>
+		internal static Color32 CharcoalTop(Color32 dyed, Color32 own)
+		{
+			ToHsv(own, out float _, out float saturation, out float value);
+			bool skirt = (own.r >= own.g && own.r >= own.b);
+			if (value < LeastTopValue || (saturation > MostGraySaturation && !skirt))
+			{
+				return(dyed);
+			}
+			float least = Mathf.Min(own.r, Mathf.Min(own.g, own.b)) / 255f;
+			float white = Mathf.Clamp01((least - SkirtLeast) / (TopLeast - SkirtLeast));
+			Color32 charcoal = DvergrDyes.Shaded(Charcoal, value / TopValue, dyed.a);
+			return(Color32.Lerp(dyed, charcoal, white));
+		}
+
+		/// <summary>
+		/// Checks whether a pixel of the hair's or armbands' area is part of them, not skin or cloth beside them
+		/// </summary>
+		/// <param name="pixel">The pixel</param>
+		/// <returns>True when it is</returns>
+		private static bool IsGray(Color32 pixel)
+		{
+			ToHsv(pixel, out float _, out float saturation, out float _);
+			return(saturation < MostGraySaturation);
+		}
+
+		/// <summary>
+		/// Recolors the dress and beads in a copy of Hildir's texture's pixels
+		/// </summary>
+		/// <param name="pixels">The pixels, recolored in place</param>
+		/// <param name="width">The texture's width in pixels</param>
+		/// <param name="height">The texture's height in pixels</param>
+		/// <param name="dress">The dress</param>
+		private static void RecolorClothes(Color32[] pixels, int width, int height, Dress dress)
+		{
 			ForEachIn(DressArea, width, height, (int index) =>
 			{
 				pixels[index] = RecolorDress(pixels[index], dress);
@@ -530,38 +633,40 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Picks a dress by a roll, each as likely as its weight against the others'
+		/// Picks a dress for a Dvergr by the biome she comes from, each of the biome's as likely
 		/// </summary>
-		/// <param name="roll">A number from 0 to 1</param>
+		/// <param name="origin">The index of the biome (see VikingGear.Biomes)</param>
+		/// <param name="roll">A random number from 0 to 1</param>
 		/// <returns>The dress, by its place in Dresses</returns>
-		internal static int Pick(float roll)
+		internal static int Pick(int origin, float roll)
 		{
-			return(PickWeighted(System.Array.ConvertAll(Dresses, (Dress dress) => dress.Weight), roll));
+			return(PickFor(System.Array.ConvertAll(Dresses, (Dress dress) => dress.Biomes), origin, roll));
 		}
 
 		/// <summary>
-		/// Picks one of several by a roll, each as likely as its weight against the others'
+		/// Picks one of several colors for a Dvergr by the biome it comes from, each of the biome's as likely
 		/// </summary>
-		/// <param name="weights">The weights</param>
-		/// <param name="roll">A number from 0 to 1</param>
-		/// <returns>The one picked, by its place in the weights</returns>
-		internal static int PickWeighted(float[] weights, float roll)
+		/// <param name="biomes">The biomes of each color, with every biome easier than the Mistlands counting as the
+		/// Meadows</param>
+		/// <param name="origin">The index of the biome the Dvergr comes from (see VikingGear.Biomes)</param>
+		/// <param name="roll">A random number from 0 to 1</param>
+		/// <returns>The color, by its place in the biomes</returns>
+		internal static int PickFor(Heightmap.Biome[] biomes, int origin, float roll)
 		{
-			float total = 0f;
-			foreach (float weight in weights)
+			Heightmap.Biome from = Heightmap.Biome.Meadows;
+			if (origin >= VikingGear.IndexOf(Heightmap.Biome.Mistlands))
 			{
-				total += weight;
+				from = VikingGear.Biomes[Mathf.Min(origin, VikingGear.Biomes.Length - 1)].Biome;
 			}
-			float at = Mathf.Clamp01(roll) * total;
-			for (int i = 0; i < weights.Length; i++)
+			List<int> choices = new List<int>();
+			for (int i = 0; i < biomes.Length; i++)
 			{
-				at -= weights[i];
-				if (at < 0f)
+				if ((biomes[i] & from) != 0)
 				{
-					return(i);
+					choices.Add(i);
 				}
 			}
-			return(weights.Length - 1);
+			return(choices[Mathf.Clamp((int)(roll * choices.Count), 0, choices.Count - 1)]);
 		}
 	}
 }

@@ -196,7 +196,7 @@ namespace VikingVillages
 			}
 			else if (mark == PCDvergr.Hildir)
 			{
-				DvergrTraderDress.Apply(model, color);
+				DvergrTraderDress.Apply(model, color, VikingGear.Biomes[home].Biome);
 			}
 			MoveJoints(BonesByName(model.transform));
 			gear.m_bodyModel.enabled = false;
