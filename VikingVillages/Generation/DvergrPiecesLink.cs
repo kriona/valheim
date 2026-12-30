@@ -29,6 +29,15 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Checks whether Dvergr pieces can be placed
+		/// </summary>
+		/// <returns>False when the mod isn't installed, or its version can't place them for another mod</returns>
+		public static bool CanPlace()
+		{
+			return(link.Get<Func<string, Vector3, Quaternion, GameObject[]>>("Place") != null);
+		}
+
+		/// <summary>
 		/// Places a Dvergr piece
 		/// </summary>
 		/// <param name="pieceName">The piece's name, as a blueprint has it</param>

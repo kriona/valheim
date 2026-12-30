@@ -104,6 +104,11 @@ namespace VikingVillages
 			{
 				message = Clear(player.transform.position);
 			}
+			else if (!DvergrPiecesLink.CanPlace())
+			{
+				// Every harbor blueprint's deck is made of its pieces
+				message = "Harbors need the latest version of Dvergr Build Pieces, so nothing was built";
+			}
 			else
 			{
 				message = Build(player, word);
