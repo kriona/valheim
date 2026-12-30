@@ -144,7 +144,7 @@ namespace VikingVillages.Tests
 			{
 				Assert.Contains(meal, CityFoodTrips.Meals);
 			}
-			foreach (string meal in CityFood.NPCMeals)
+			foreach (string meal in CityFood.NPCMeals(CityFood.Diet.Deer))
 			{
 				Assert.Contains(meal, CityFoodTrips.Meals);
 			}

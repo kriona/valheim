@@ -529,8 +529,8 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// How far down a city's overflow chest is ranked for an item, past every rank of its main chests (see
-		/// ChestRankFor)
+		/// How far down a city's overflow chest is ranked for an item, past every rank of its main chests, and how far up
+		/// its chest of feasts is while it's short of the item (see ChestRankFor)
 		/// </summary>
 		private const int OverflowRank = 8;
 
@@ -578,7 +578,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Finds the chest to put an item in among some of a village's chests, by how each ranks for it (see
-		/// ChestRankFor), for a viking or a visitor putting something away
+		/// ChestRankFor), for a viking or a visitor putting something away - a city's chest of feasts ahead of any other
+		/// while it's short of what the feasts are made from (see CityFeasts.ShortOf)
 		/// </summary>
 		/// <param name="item">The item</param>
 		/// <param name="chests">The chests, all of which count the village's stacks of it</param>
@@ -609,6 +610,10 @@ namespace VikingVillages
 				if (keeps != null && (CityChests.RanksLast(keeps, item) || CityDeliveries.TakesAfterSource(CityChests.RoleNameOf(chest), (item.m_dropPrefab != null) ? item.m_dropPrefab.name : null)))
 				{
 					rank += OverflowRank;
+				}
+				else if (keeps != null && item.m_dropPrefab != null && CityFeasts.ShortOf(CityChests.RoleNameOf(chest), keeps, item.m_dropPrefab.name, CityChests.Held(chest, item.m_dropPrefab.name)))
+				{
+					rank -= OverflowRank;
 				}
 				float distance = Vector3.Distance(chest.transform.position, from);
 				if (rank < bestRank || (rank == bestRank && distance < bestDistance))

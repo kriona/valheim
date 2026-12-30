@@ -10,7 +10,8 @@ namespace VikingVillages
 	/// the barracks' and taverns' food chests and every house's misc chest, 3 days of it for those who live there. The
 	/// Chef and Baker leave out their own house, where their food is already kept, and the Baker keeps back the
 	/// cloudberries for their lox meat pies (see KeptBack). The Jarl carries the Chef's and Baker's food on short trips in
-	/// their idle time (see ShortTrip)
+	/// their idle time (see ShortTrip). A harbor's Chef delivers its cooked fish, seeker meat and hare meat, and its Baker
+	/// nothing
 	/// </summary>
 	internal static class CityDeliveries
 	{
@@ -243,13 +244,17 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Each delivered food's chest it's delivered from, by its role's name (see CityChests.RoleName)
+		/// Each delivered food's chest it's delivered from, by its role's name (see CityChests.RoleName), a Plains city's
+		/// and a harbor's alike. Neither kind's vikings eat the other's, so none of it goes out there (see Target)
 		/// </summary>
 		internal static readonly Dictionary<string, string> Sources = new Dictionary<string, string>
 		{
 			{ "OnionSoup", "Cookhouse:1" },
 			{ "CookedLoxMeat", "Cookhouse:4" },
 			{ CityFood.CookedDeerMeat, "Cookhouse:2" },
+			{ CityFood.CookedFish, "Cookhouse:1" },
+			{ CityFood.CookedSeekerMeat, "Cookhouse:4" },
+			{ CityFood.CookedHareMeat, "Cookhouse:2" },
 			{ "Bread", "Bakery:3" },
 			{ CityFood.Cloudberry, "Bakery:0" },
 			{ "MeadStaminaMedium", "Brewery:3" },
@@ -259,8 +264,8 @@ namespace VikingVillages
 		/// <summary>
 		/// The chest of each item the city makes but delivers to no chest, by its role's name - the poison resistance mead,
 		/// which the Vikings going on a quest take from the Brewery, the feasts, which are set out on tables, and the lox
-		/// meat pies they're made from, or in a harbor the Misthare Supreme, cooked seeker meat and Yggdrasil porridge. A
-		/// chest has no room for the other kind of city's (see CityChests.HarborRoles)
+		/// meat pies they're made from, or in a harbor the Misthare Supreme and Yggdrasil porridge. A chest has no room for
+		/// the other kind of city's (see CityChests.HarborRoles)
 		/// </summary>
 		private static readonly Dictionary<string, string> Undelivered = new Dictionary<string, string>
 		{
@@ -268,7 +273,6 @@ namespace VikingVillages
 			{ CityFood.LoxPie, CityFeasts.Chest },
 			{ CityFeasts.HarborItem, CityFeasts.Chest },
 			{ CityFood.MisthareSupreme, CityFeasts.Chest },
-			{ CityFood.CookedSeekerMeat, CityFeasts.Chest },
 			{ CityFood.Porridge, CityFeasts.Chest },
 			{ CityBrewing.PoisonMead, "Brewery:3" }
 		};
@@ -310,18 +314,19 @@ namespace VikingVillages
 		};
 
 		/// <summary>
-		/// Lists what a profession delivers
+		/// Lists what a profession delivers - in a harbor, the Chef its own cooked fish and meat, and the Baker nothing
 		/// </summary>
 		/// <param name="profession">The profession</param>
+		/// <param name="harbor">Whether its city is a harbor</param>
 		/// <returns>The items' prefabs, none for a profession that delivers nothing</returns>
-		internal static string[] Delivers(CityProfessions.Profession profession)
+		internal static string[] Delivers(CityProfessions.Profession profession, bool harbor = false)
 		{
 			switch (profession)
 			{
 				case CityProfessions.Profession.Chef:
-					return(new[] { "OnionSoup", "CookedLoxMeat", CityFood.CookedDeerMeat });
+					return(harbor ? new[] { CityFood.CookedFish, CityFood.CookedSeekerMeat, CityFood.CookedHareMeat } : new[] { "OnionSoup", "CookedLoxMeat", CityFood.CookedDeerMeat });
 				case CityProfessions.Profession.Baker:
-					return(new[] { "Bread", CityFood.Cloudberry });
+					return(harbor ? new string[0] : new[] { "Bread", CityFood.Cloudberry });
 				case CityProfessions.Profession.Brewer:
 					return(new[] { "MeadStaminaMedium", "MeadHealthMedium" });
 			}
@@ -353,13 +358,15 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Lists what a profession fetches from the farm (see PLAINS_CITIES.md's Chef) - the Chef and the Maintenance Worker the
-		/// onions and lox meat from the Farmhouse, until the Cookhouse's chests of them are full
+		/// onions and lox meat from the Farmhouse, until the Cookhouse's chests of them are full. A harbor's cooks use
+		/// neither
 		/// </summary>
 		/// <param name="profession">The profession</param>
+		/// <param name="harbor">Whether its city is a harbor</param>
 		/// <returns>What it fetches, none for a profession that fetches nothing</returns>
-		internal static Fetch[] Fetches(CityProfessions.Profession profession)
+		internal static Fetch[] Fetches(CityProfessions.Profession profession, bool harbor = false)
 		{
-			if (profession != CityProfessions.Profession.Chef && profession != CityProfessions.Profession.MaintenanceWorker)
+			if (harbor || (profession != CityProfessions.Profession.Chef && profession != CityProfessions.Profession.MaintenanceWorker))
 			{
 				return(new Fetch[0]);
 			}

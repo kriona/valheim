@@ -2732,7 +2732,7 @@ namespace VikingVillages
 					List<Container> left = Unsearched(searched);
 					PlanFood(left);
 					start = PerfLog.Next(PerfLog.LifeGroup, "leaving on a quest: planning the food", start);
-					chest = NearestHolding(left, Wanted);
+					chest = life.Nearest(left.FindAll((Container candidate) => candidate.GetInventory().GetAllItems().Exists((ItemDrop.ItemData item) => WantedFrom(candidate, item))));
 					start = PerfLog.Next(PerfLog.LifeGroup, "leaving on a quest: picking a chest", start);
 					actAt = -1f;
 					if (chest == null)
@@ -2752,7 +2752,7 @@ namespace VikingVillages
 				if (life.OpenChest(chest))
 				{
 					Inventory store = chest.GetInventory();
-					foreach (ItemDrop.ItemData item in store.m_inventory.FindAll(Wanted))
+					foreach (ItemDrop.ItemData item in store.m_inventory.FindAll((ItemDrop.ItemData item) => WantedFrom(chest, item)))
 					{
 						string name = item.m_dropPrefab.name;
 						bool food = VikingFood.IsFood(item);
@@ -2812,6 +2812,18 @@ namespace VikingVillages
 			}
 
 			/// <summary>
+			/// Checks whether an item in a chest is food or a mead the viking still wants to take along (see Wanted), and not
+			/// food it leaves there (see LeavesInChest)
+			/// </summary>
+			/// <param name="from">The chest</param>
+			/// <param name="item">The item</param>
+			/// <returns>True when it is</returns>
+			private bool WantedFrom(Container from, ItemDrop.ItemData item)
+			{
+				return(Wanted(item) && !(VikingFood.IsFood(item) && life.LeavesInChest(from, item)));
+			}
+
+			/// <summary>
 			/// Checks whether an item in a chest is food or a mead the viking still wants to take along
 			/// </summary>
 			/// <param name="item">The item</param>
@@ -2833,9 +2845,10 @@ namespace VikingVillages
 			/// StrongestFirst), and otherwise the weakest that still does it good, going on with what it has eaten already,
 			/// up to QuestGame.FoodMax (see QuestSim.Pack). A city viking takes only the foods of its diet (see
 			/// CityFood.InDiet), and out of a fight, one on the PC vikings' diet the Dvergr foods first (see
-			/// DvergrFoodsFirst), leaving the honey, berries and mushrooms its chests keep for the Brewery and the Bakery. A
-			/// PC or NPC Dvergr, who eats only to heal, takes one each of the three foods that heal most (see
-			/// QuestSim.PackHealing). A mage takes what its diet is short of first (see MageDiet), and the others leave the
+			/// DvergrFoodsFirst), leaving the honey, berries and mushrooms its chests keep for the Brewery and the Bakery, and
+			/// what the feasts are made from (see LeavesInChest). A PC or NPC Dvergr, who eats only to heal, takes one each of
+			/// the three foods that heal most (see QuestSim.PackHealing), a harbor's only the food kept for its wounds (see
+			/// CityFood.HealsDvergr). A mage takes what its diet is short of first (see MageDiet), and the others leave the
 			/// eitr food to the village's mages (see LeavesForMages)
 			/// </summary>
 			/// <param name="chests">The chests it hasn't searched yet</param>
@@ -2845,10 +2858,11 @@ namespace VikingVillages
 				bool city = (life.village != null && life.village.IsCity());
 				bool npc = life.NPCDiet();
 				bool mage = life.EatsAsMage();
+				bool healsOnly = (life.IsDvergr() && CityKind.IsHarbor(life.village));
 				CityFood.Diet diet = CityFood.DietOf(life.village);
 				foreach (Container candidate in chests)
 				{
-					stacks.AddRange(candidate.GetInventory().GetAllItems().FindAll((ItemDrop.ItemData item) => item.m_dropPrefab != null && !VikingItems.IsCarried(item) && !life.LeavesForMages(item) && (!city || !VikingFood.IsFood(item) || CityFood.InDiet(PrefabNames.Of(item.m_dropPrefab), npc, diet) || (mage && VikingFood.IsEitrFood(item)))));
+					stacks.AddRange(candidate.GetInventory().GetAllItems().FindAll((ItemDrop.ItemData item) => item.m_dropPrefab != null && !VikingItems.IsCarried(item) && !life.LeavesForMages(item) && !life.LeavesInChest(candidate, item) && (!city || healsOnly || !VikingFood.IsFood(item) || CityFood.InDiet(PrefabNames.Of(item.m_dropPrefab), npc, diet) || (mage && VikingFood.IsEitrFood(item)))));
 				}
 				List<QuestFood> foods = QuestGame.FoodsOf(stacks, (ItemDrop.ItemData item) => (IsCarriedFor(item, CarryQuest) ? item.m_stack : Mathf.Max(1, item.m_stack / 2)));
 				if (life.IsDvergr())

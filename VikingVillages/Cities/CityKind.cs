@@ -9,7 +9,7 @@ namespace VikingVillages
 	/// </summary>
 	/// <remarks>
 	/// No harbor is placed in a world yet. Its Fishers aren't among its professions here, and it goes by the Plains city's
-	/// diet, chests, layout and ground
+	/// layout and ground
 	/// </remarks>
 	internal class CityKind
 	{

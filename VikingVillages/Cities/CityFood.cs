@@ -13,7 +13,9 @@ namespace VikingVillages
 	/// cooked food, without the cloudberries - and very low below 2 days, staying very low until it has 3 days again, so
 	/// it stocks up before the Adventurers go back to their quests. While it's low, those on the PC vikings' diet eat its
 	/// backup food too (see BackupFood), the most health first after the Dvergr foods (see KeepUpOrder), its NPC vikings
-	/// leave the onion soup to them, and with none of their food left the NPC vikings go without
+	/// leave the onion soup to them, and with none of their food left the NPC vikings go without. A harbor goes by the same
+	/// rules with its own foods (see MISTLANDS_CITIES.md's Food) - cooked seeker meat, hare meat and fish and Mistlands
+	/// feasts, which its NPC vikings eat too
 	/// </summary>
 	internal static class CityFood
 	{
@@ -26,8 +28,8 @@ namespace VikingVillages
 		/// <summary>
 		/// What a city has those on the PC vikings' diet eat, kept in its ledger so every game reads the same one (see
 		/// CityLedger.Diet) - onion soup and cooked lox meat with cooked deer meat, or with the Plains feast, which leaves
-		/// the cooked deer meat as the city's emergency stockpile (see DeerMeatKept). A harbor has the same two with the
-		/// Mistlands feast in place of the Plains feast
+		/// the cooked deer meat as the city's emergency stockpile (see DeerMeatKept). A harbor's are cooked seeker meat and
+		/// cooked fish with cooked hare meat, or with the Mistlands feast
 		/// </summary>
 		internal enum Diet
 		{
@@ -60,12 +62,54 @@ namespace VikingVillages
 		internal const string Porridge = "YggdrasilPorridge";
 
 		/// <summary>
-		/// The foods those on the PC vikings' diet keep up on each of a city's diets, and the other NPC vikings on any
+		/// The rest of what a harbor's Chef cooks, cooked and raw, and the raw seeker meat
+		/// </summary>
+		internal const string CookedHareMeat = "CookedHareMeat";
+		internal const string HareMeat = "HareMeat";
+		internal const string SeekerMeat = "BugMeat";
+		internal const string CookedFish = "FishCooked";
+		internal const string RawFish = "FishRaw";
+
+		/// <summary>
+		/// The foods those on the PC vikings' diet keep up on each of a city's diets
 		/// </summary>
 		internal static readonly string[] DeerDiet = { "OnionSoup", "CookedLoxMeat", CookedDeerMeat };
 		internal static readonly string[] FeastDiet = { "OnionSoup", "CookedLoxMeat", PlainsFeast };
-		internal static readonly string[] HarborFeastDiet = { "OnionSoup", "CookedLoxMeat", MistlandsFeast };
-		internal static readonly string[] NPCDiet = { "OnionSoup", "Bread", Cloudberry };
+		internal static readonly string[] HarborDiet = { CookedSeekerMeat, CookedHareMeat, CookedFish };
+		internal static readonly string[] HarborFeastDiet = { CookedSeekerMeat, CookedFish, MistlandsFeast };
+
+		/// <summary>
+		/// The foods the other NPC vikings keep up - a Plains city's on either of its diets, and a harbor's on each of its
+		/// two
+		/// </summary>
+		private static readonly string[] PlainsNPCDiet = { "OnionSoup", "Bread", Cloudberry };
+		private static readonly string[] HarborNPCDiet = { CookedHareMeat, CookedFish };
+		private static readonly string[] HarborFeastNPCDiet = { CookedHareMeat, CookedFish, MistlandsFeast };
+
+		/// <summary>
+		/// What a harbor's chests and deliveries have in place of a Plains city's foods, by the Plains food, or null for
+		/// none (see ForHarbor)
+		/// </summary>
+		private static readonly Dictionary<string, string> HarborFoods = new Dictionary<string, string>
+		{
+			{ "OnionSoup", CookedFish },
+			{ "CookedLoxMeat", CookedSeekerMeat },
+			{ CookedDeerMeat, CookedHareMeat },
+			{ LoxMeat, SeekerMeat },
+			{ DeerMeat, HareMeat },
+			{ "Bread", null }
+		};
+
+		/// <summary>
+		/// Gets what a harbor's chests and deliveries have in place of an item a Plains city's have
+		/// </summary>
+		/// <param name="item">The item's prefab name</param>
+		/// <returns>The harbor's food in its place, the item itself when a harbor has it too, or null when it has nothing
+		/// in its place</returns>
+		internal static string ForHarbor(string item)
+		{
+			return((item != null && HarborFoods.TryGetValue(item, out string food)) ? food : item);
+		}
 
 		/// <summary>
 		/// Gets the foods those on the PC vikings' diet keep up
@@ -78,11 +122,42 @@ namespace VikingVillages
 			{
 				case Diet.Feast:
 					return(FeastDiet);
+				case Diet.Harbor:
+					return(HarborDiet);
 				case Diet.HarborFeast:
 					return(HarborFeastDiet);
 				default:
 					return(DeerDiet);
 			}
+		}
+
+		/// <summary>
+		/// Gets the foods those on the NPC vikings' diet keep up
+		/// </summary>
+		/// <param name="diet">The city's diet</param>
+		/// <returns>The foods' prefab names, only read</returns>
+		internal static string[] NPCDiet(Diet diet)
+		{
+			switch (diet)
+			{
+				case Diet.Harbor:
+					return(HarborNPCDiet);
+				case Diet.HarborFeast:
+					return(HarborFeastNPCDiet);
+				default:
+					return(PlainsNPCDiet);
+			}
+		}
+
+		/// <summary>
+		/// Checks whether a food is one an injured Dvergr living in a harbor eats, who eats only to heal - its cooked seeker
+		/// and hare meat, leaving the fish and feasts to the vikings
+		/// </summary>
+		/// <param name="prefab">The food's prefab</param>
+		/// <returns>True when it is</returns>
+		internal static bool HealsDvergr(string prefab)
+		{
+			return(prefab == CookedSeekerMeat || prefab == CookedHareMeat);
 		}
 
 		/// <summary>
@@ -196,7 +271,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Works out the cooked deer meat a city keeps for an emergency - DeerMeatEach for each viking on the PC vikings'
-		/// diet while it's on the feast diet, and none while its food is very low or on the deer diet, which eats it
+		/// diet while it's on the feast diet, and none while its food is very low, on the deer diet, which eats it, or in a
+		/// harbor
 		/// </summary>
 		/// <param name="diet">The city's diet</param>
 		/// <param name="level">Its food level</param>
@@ -204,13 +280,13 @@ namespace VikingVillages
 		/// <returns>How much</returns>
 		internal static int DeerMeatKept(Diet diet, Level level, int pcs)
 		{
-			return((OnFeasts(diet) && level != Level.VeryLow) ? DeerMeatEach * pcs : 0);
+			return((diet == Diet.Feast && level != Level.VeryLow) ? DeerMeatEach * pcs : 0);
 		}
 
 		/// <summary>
 		/// Works out how much deer meat a city's Hunters keep it stocked with (see CityNeeds.HuntDeer) - on the deer diet
 		/// the raw deer meat its pantry keeps, and on the feast diet its emergency stockpile, raw or cooked, whatever its
-		/// food level, so one eaten from while food is very low is filled again
+		/// food level, so one eaten from while food is very low is filled again. A harbor's hunt no deer
 		/// </summary>
 		/// <param name="diet">The city's diet</param>
 		/// <param name="pantry">The raw deer meat the pantry keeps, or 0 when it isn't loaded</param>
@@ -218,7 +294,7 @@ namespace VikingVillages
 		/// <returns>How much, or 0 with no pantry to keep it in</returns>
 		internal static int DeerMeatWanted(Diet diet, int pantry, int pcs)
 		{
-			if (pantry <= 0)
+			if (pantry <= 0 || OnHarborDiet(diet))
 			{
 				return(0);
 			}
@@ -228,7 +304,7 @@ namespace VikingVillages
 		/// <summary>
 		/// Works out how much more cooked deer meat a city's Chef stocks the pantry with - on the deer diet all it has room
 		/// for, and on the feast diet no more than its emergency stockpile lacks, whatever its food level, as its Hunters
-		/// bring no more than that (see DeerMeatWanted)
+		/// bring no more than that (see DeerMeatWanted). A harbor's Chef cooks none
 		/// </summary>
 		/// <param name="diet">The city's diet</param>
 		/// <param name="room">How much more the pantry has room for</param>
@@ -237,14 +313,28 @@ namespace VikingVillages
 		/// <returns>How much</returns>
 		internal static int CookedDeerRoom(Diet diet, int room, int stored, int pcs)
 		{
+			if (OnHarborDiet(diet))
+			{
+				return(0);
+			}
 			return(OnFeasts(diet) ? System.Math.Min(room, System.Math.Max(0, DeerMeatEach * pcs - stored)) : room);
 		}
 
 		/// <summary>
-		/// The NPC vikings' meals, which the city's food is counted in - their diet but the cloudberries, whose 24-slot
+		/// The meals a Plains city's NPC vikings eat (see NPCMeals)
+		/// </summary>
+		private static readonly string[] PlainsNPCMeals = { "OnionSoup", "Bread" };
+
+		/// <summary>
+		/// Gets the NPC vikings' meals, which the city's food is counted in - their diet but the cloudberries, whose 24-slot
 		/// chest in the Bakery would hold far more days of them than the kitchens' chests hold of the meals
 		/// </summary>
-		internal static readonly string[] NPCMeals = { "OnionSoup", "Bread" };
+		/// <param name="diet">The city's diet</param>
+		/// <returns>The meals' prefab names, only read</returns>
+		internal static string[] NPCMeals(Diet diet)
+		{
+			return(OnHarborDiet(diet) ? NPCDiet(diet) : PlainsNPCMeals);
+		}
 
 		/// <summary>
 		/// The Dvergr foods the Merchant buys from a Dvergr envoy (see CityEnvoyTrade), which PC vikings keep up too,
@@ -363,7 +453,7 @@ namespace VikingVillages
 		/// <returns>True when it is</returns>
 		internal static bool CityMeal(string prefab, Diet diet)
 		{
-			return(System.Array.IndexOf(PCDiet(diet), prefab) >= 0 || System.Array.IndexOf(NPCMeals, prefab) >= 0 || EatsDvergrFood(prefab, diet));
+			return(System.Array.IndexOf(PCDiet(diet), prefab) >= 0 || System.Array.IndexOf(NPCMeals(diet), prefab) >= 0 || EatsDvergrFood(prefab, diet));
 		}
 
 		/// <summary>
@@ -374,7 +464,7 @@ namespace VikingVillages
 		/// <returns>True when it is</returns>
 		internal static bool DietFood(string prefab)
 		{
-			return(CityMeal(prefab, Diet.Deer) || CityMeal(prefab, Diet.Feast) || CityMeal(prefab, Diet.HarborFeast) || prefab == Cloudberry);
+			return(CityMeal(prefab, Diet.Deer) || CityMeal(prefab, Diet.Feast) || CityMeal(prefab, Diet.Harbor) || CityMeal(prefab, Diet.HarborFeast) || prefab == Cloudberry);
 		}
 
 		/// <summary>
@@ -521,7 +611,7 @@ namespace VikingVillages
 		/// <returns>True when it is</returns>
 		internal static bool InDiet(string prefab, bool npc, Diet diet)
 		{
-			return(System.Array.IndexOf((npc ? NPCDiet : PCDiet(diet)), prefab) >= 0 || (!npc && EatsDvergrFood(prefab, diet)));
+			return(System.Array.IndexOf((npc ? NPCDiet(diet) : PCDiet(diet)), prefab) >= 0 || (!npc && EatsDvergrFood(prefab, diet)));
 		}
 
 		/// <summary>
@@ -670,7 +760,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Counts a city's food for its ledger (see CityLedger), the city's meals in its chests and carried by its loaded
-		/// vikings - the day's food each restocked (see CityRestock) - against what its vikings eat in a day, writing a
+		/// vikings - the day's food each restocked (see CityRestock) - against what its vikings eat in a day, leaving out
+		/// what the chest of feasts holds, which no one eats from and whose feasts are counted by their servings, writing a
 		/// change of its level to the log. With none of its vikings loaded, it counts nothing and writes nothing, so the
 		/// first line written is for a city with vikings in it. Its PC and NPC Dvergr aren't counted
 		/// </summary>
@@ -694,6 +785,10 @@ namespace VikingVillages
 			int pcFood = food;
 			foreach (Container chest in chests)
 			{
+				if (CityChests.RoleNameOf(chest) == CityFeasts.Chest)
+				{
+					continue;
+				}
 				foreach (ItemDrop.ItemData item in chest.GetInventory().GetAllItems())
 				{
 					string name = PrefabNames.Of(item.m_dropPrefab);
@@ -711,7 +806,7 @@ namespace VikingVillages
 			pcFoodLeftNow = (pcFood > 0);
 			float dayLength = ((EnvMan.instance != null) ? EnvMan.instance.m_dayLengthSec : 1800f);
 			float pcMeals = MealsPerDay(dayLength, System.Array.ConvertAll(PCDiet(diet), BurnTime));
-			float npcMeals = MealsPerDay(dayLength, System.Array.ConvertAll(NPCMeals, BurnTime));
+			float npcMeals = MealsPerDay(dayLength, System.Array.ConvertAll(NPCMeals(diet), BurnTime));
 			int pcs = 0;
 			int npcs = 0;
 			foreach (Character viking in village.Vikings())
@@ -772,8 +867,9 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Checks whether an NPC viking of a city leaves a food to the PC vikings - the onion soup while the city is low
-		/// on food, and every food once none of the PC vikings' food is left
+		/// Checks whether an NPC viking of a city leaves a food to the PC vikings - while the city is low on food the onion
+		/// soup, or in a harbor the fish and feasts, but not the cooked hare meat, and every food once none of the PC
+		/// vikings' food is left
 		/// </summary>
 		/// <param name="prefab">The food's prefab</param>
 		/// <param name="level">The city's food level</param>
@@ -786,7 +882,22 @@ namespace VikingVillages
 			{
 				return(false);
 			}
-			return(!pcFoodLeft || System.Array.IndexOf(PCDiet(diet), prefab) >= 0);
+			return(!pcFoodLeft || (prefab != CookedHareMeat && System.Array.IndexOf(PCDiet(diet), prefab) >= 0));
+		}
+
+		/// <summary>
+		/// Checks whether a city viking eats servings of the city's feasts - with the feast in its diet, and on the NPC
+		/// vikings' diet, only while it doesn't leave it to the PC vikings (see LeftForPC)
+		/// </summary>
+		/// <param name="served">The feast's prefab once it's set out</param>
+		/// <param name="npc">Whether the viking eats the NPC vikings' diet (see OnNPCDiet)</param>
+		/// <param name="level">The city's food level</param>
+		/// <param name="pcFoodLeft">Whether the chests hold any of the PC vikings' food</param>
+		/// <param name="diet">The city's diet</param>
+		/// <returns>True when it does</returns>
+		internal static bool EatsFeast(string served, bool npc, Level level, bool pcFoodLeft, Diet diet)
+		{
+			return(InDiet(served, npc, diet) && !(npc && LeftForPC(served, level, pcFoodLeft, diet)));
 		}
 
 		/// <summary>
@@ -845,9 +956,10 @@ namespace VikingVillages
 		/// MakesAnywhere), and none for the other professions
 		/// </summary>
 		private static readonly string[] ChefFoods = { "CookedLoxMeat", CookedDeerMeat, "OnionSoup" };
-		private static readonly string[] HarborChefFoods = { "CookedLoxMeat", CookedDeerMeat, "OnionSoup", CookedSeekerMeat, Porridge };
+		private static readonly string[] HarborChefFoods = { CookedSeekerMeat, CookedHareMeat, CookedFish, Porridge };
+		private static readonly string[] AllChefFoods = { "CookedLoxMeat", CookedDeerMeat, "OnionSoup", CookedSeekerMeat, CookedHareMeat, CookedFish, Porridge };
 		private static readonly string[] BakerFoods = { CityFeasts.Item, LoxPie, "Bread" };
-		private static readonly string[] HarborBakerFoods = { CityFeasts.HarborItem, MisthareSupreme, "Bread" };
+		private static readonly string[] HarborBakerFoods = { CityFeasts.HarborItem, MisthareSupreme };
 		private static readonly string[] AllBakerFoods = { CityFeasts.Item, LoxPie, "Bread", CityFeasts.HarborItem, MisthareSupreme };
 		private static readonly string[] NoFoods = new string[0];
 
@@ -894,8 +1006,8 @@ namespace VikingVillages
 		/// <summary>
 		/// Lists the foods a profession makes (see PLAINS_CITIES.md's Chef and Baker) - the Chef cooking lox and deer meat and
 		/// making onion soup, the Baker baking bread and lox meat pies and making Plains feasts from them. In a harbor, the
-		/// Chef cooks seeker meat and makes Yggdrasil porridge for its Mistlands feasts too, and the Baker bakes Misthare
-		/// Supreme and makes the feasts. The list is shared, so it's only read
+		/// Chef cooks seeker meat, hare meat and fish and makes Yggdrasil porridge for its Mistlands feasts, and the Baker
+		/// bakes Misthare Supreme and makes the feasts. The list is shared, so it's only read
 		/// </summary>
 		/// <param name="profession">The profession</param>
 		/// <param name="harbor">Whether its city is a harbor</param>
@@ -921,7 +1033,15 @@ namespace VikingVillages
 		/// <returns>The foods' prefab names, none for a profession that makes none</returns>
 		internal static string[] MakesAnywhere(CityProfessions.Profession profession)
 		{
-			return((profession == CityProfessions.Profession.Baker) ? AllBakerFoods : Makes(profession, true));
+			switch (profession)
+			{
+				case CityProfessions.Profession.Chef:
+					return(AllChefFoods);
+				case CityProfessions.Profession.Baker:
+					return(AllBakerFoods);
+				default:
+					return(NoFoods);
+			}
 		}
 
 		/// <summary>
@@ -975,26 +1095,48 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// The meat a city's Farmers and Farm Guards slaughter its lox for, and the chest it's kept in (see CityChests)
+		/// The meat a city's Farmers and Farm Guards slaughter its lox for, and the Cookhouse's chest it's kept in (see
+		/// CityChests), which a harbor keeps its raw seeker meat in, and its pantry, which a harbor keeps its raw hare meat
+		/// in
 		/// </summary>
 		internal const string LoxMeat = "LoxMeat";
 		internal const string LoxMeatChest = "Cookhouse:3";
+		internal const string PantryChest = "Cookhouse:2";
 
 		/// <summary>
-		/// Works out how much lox meat a city wants - as much as the Cookhouse's chest of it keeps
+		/// The meat a kind of city's Hunters bring home from a hunt for no meat by name, and the chest each is kept in - a
+		/// Plains city's lox meat, and a harbor's seeker and hare meat, which one hunt in the Mistlands brings both of
 		/// </summary>
-		/// <param name="slots">How many slots the chest has</param>
-		/// <param name="maxStack">How many lox meat make a stack</param>
-		/// <returns>How much</returns>
-		internal static int LoxMeatWanted(int slots, int maxStack)
+		private static readonly KeyValuePair<string, string>[] PlainsHunted = { new KeyValuePair<string, string>(LoxMeat, LoxMeatChest) };
+		private static readonly KeyValuePair<string, string>[] HarborHunted = { new KeyValuePair<string, string>(SeekerMeat, LoxMeatChest), new KeyValuePair<string, string>(HareMeat, PantryChest) };
+
+		/// <summary>
+		/// Gets the meat a city's Hunters bring home from a hunt for no meat by name, and the chest each is kept in
+		/// </summary>
+		/// <param name="harbor">Whether the city is a harbor</param>
+		/// <returns>Each meat's prefab name with its chest's role's name, only read</returns>
+		internal static KeyValuePair<string, string>[] Hunted(bool harbor)
 		{
-			CityChests.Kept[] keeps = CityChests.RoleFrom(LoxMeatChest);
-			CityChests.Kept kept = CityChests.KeptBy(keeps, new CityChests.Facts { Prefab = LoxMeat, MaxStack = maxStack });
+			return(harbor ? HarborHunted : PlainsHunted);
+		}
+
+		/// <summary>
+		/// Works out how much of a meat a city wants - as much as its chest keeps
+		/// </summary>
+		/// <param name="meat">The meat with its chest's role's name (see Hunted)</param>
+		/// <param name="harbor">Whether the city is a harbor</param>
+		/// <param name="slots">How many slots the chest has</param>
+		/// <param name="maxStack">How many of the meat make a stack</param>
+		/// <returns>How much</returns>
+		internal static int MeatWanted(KeyValuePair<string, string> meat, bool harbor, int slots, int maxStack)
+		{
+			CityChests.Kept[] keeps = CityChests.RoleFrom(meat.Value, harbor);
+			CityChests.Kept kept = CityChests.KeptBy(keeps, new CityChests.Facts { Prefab = meat.Key, MaxStack = maxStack });
 			return((kept != null) ? CityChests.Limit(keeps, kept, slots, maxStack) : 0);
 		}
 
 		/// <summary>
-		/// Checks whether a city still needs lox meat, by its ledger (see LoxMeatShort)
+		/// Checks whether a city still needs lox meat, or in a harbor seeker or hare meat, by its ledger (see LoxMeatShort)
 		/// </summary>
 		/// <param name="village">The city</param>
 		/// <returns>True when it needs more</returns>
@@ -1006,29 +1148,48 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Works out how much less lox meat a city holds in all its chests, the Farmhouse's among them, than the
-		/// Cookhouse's chest of it keeps (see LoxMeatWanted)
+		/// Cookhouse's chest of it keeps - or in a harbor, how much less seeker and hare meat than their chests keep, what
+		/// each lacks added up (see Hunted)
 		/// </summary>
 		/// <param name="chests">The city's chests</param>
-		/// <returns>How much less, or 0 when it has enough or no chest of lox meat</returns>
-		internal static int LoxMeatShort(List<Container> chests)
+		/// <param name="harbor">Whether the city is a harbor</param>
+		/// <returns>How much less, or 0 when it has enough or no chest for it</returns>
+		internal static int LoxMeatShort(List<Container> chests, bool harbor)
 		{
-			Container store = chests.Find((Container chest) => CityChests.RoleNameOf(chest) == LoxMeatChest);
+			int lacking = 0;
+			foreach (KeyValuePair<string, string> meat in Hunted(harbor))
+			{
+				lacking += MeatShort(chests, meat, harbor);
+			}
+			return(lacking);
+		}
+
+		/// <summary>
+		/// Works out how much less of a meat a city holds in all its chests than its own chest keeps (see MeatWanted)
+		/// </summary>
+		/// <param name="chests">The city's chests</param>
+		/// <param name="meat">The meat with its chest's role's name (see Hunted)</param>
+		/// <param name="harbor">Whether the city is a harbor</param>
+		/// <returns>How much less, or 0 when it has enough or no chest for it</returns>
+		private static int MeatShort(List<Container> chests, KeyValuePair<string, string> meat, bool harbor)
+		{
+			Container store = chests.Find((Container chest) => CityChests.RoleNameOf(chest) == meat.Value);
 			if (store == null)
 			{
 				return(0);
 			}
-			GameObject prefab = ((ObjectDB.instance != null) ? ObjectDB.instance.GetItemPrefab(LoxMeat) : null);
+			GameObject prefab = ((ObjectDB.instance != null) ? ObjectDB.instance.GetItemPrefab(meat.Key) : null);
 			ItemDrop drop = ((prefab != null) ? prefab.GetComponent<ItemDrop>() : null);
 			if (drop == null)
 			{
 				return(0);
 			}
 			Inventory inventory = store.GetInventory();
-			int wanted = LoxMeatWanted(inventory.m_width * inventory.m_height, Mathf.Max(1, drop.m_itemData.m_shared.m_maxStackSize));
+			int wanted = MeatWanted(meat, harbor, inventory.m_width * inventory.m_height, Mathf.Max(1, drop.m_itemData.m_shared.m_maxStackSize));
 			int held = 0;
 			foreach (Container chest in chests)
 			{
-				held += CityChests.Held(chest, LoxMeat);
+				held += CityChests.Held(chest, meat.Key);
 			}
 			return(Mathf.Max(0, wanted - held));
 		}

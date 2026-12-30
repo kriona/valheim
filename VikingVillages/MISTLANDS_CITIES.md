@@ -516,14 +516,24 @@ Decided, not built: valkyries go along on hunts in the Mistlands to fight, with 
 - The feast gives 65 health and 65 stamina for one serving a day, where a 20-minute food is eaten about 2.5 times a day
 - A Plains city's feast diet gives 150 health and its deer diet 130
 
+The diets are built (see [A Harbor's Diets](CITYFOOD.md#a-harbors-diets) in CITYFOOD.md). These choices are suggested:
+
+- **NPC Vikings with no feasts** eat cooked hare meat and cooked fish, and leave the seeker meat to the PC Vikings
+- **While food is low,** the NPC Vikings leave the fish and the feasts to the PC Vikings, but not the hare meat
+- **Hunting:** one hunt brings home seeker and hare meat together
+- **The chests:** the pantry keeps the hare meat, raw and cooked, and the Bakery's flour chest the barley. The Cookhouse blueprint needs a `Chest: Raw Fish` sign, which the code doesn't know yet
+- **What a new harbor starts with:** 3 days of each cooked food, and 2 stacks of raw fish
+- **After a respawn,** a Viking brings the player 2 each of cooked seeker meat, cooked hare meat, cooked fish and both meads
+- **While food is low,** the Merchant buys the harbor's three cooked foods from players, and what the cooks use from traders. They make no trips to trade for meals, since no Plains village has a harbor's
+
 ### The Feasts
 
-Making, setting out and eating the Mistlands feasts is built (see [A Harbor's Feasts](CITYFOOD.md#a-harbors-feasts) in CITYFOOD.md). Until the rest of the diets are, a harbor's PC Vikings eat them with onion soup and cooked lox meat, and its NPC Vikings don't eat them yet. These choices are suggested:
+Making, setting out and eating the Mistlands feasts is built (see [A Harbor's Feasts](CITYFOOD.md#a-harbors-feasts) in CITYFOOD.md). These choices are suggested:
 
 - **Who makes what:** the Baker bakes the Misthare Supreme and makes the feasts. The Chef cooks the seeker meat and makes the porridge
 - **What the Bakery keeps:** 10 feasts, 10 Misthare Supreme, 10 Yggdrasil porridge, 20 cooked seeker meat and 40 Mistlands spice, all in its feast chest. The feasts last 5 days, and there's enough seeker meat to make 3 days' more and enough of the rest for at least 5
 - **What a new harbor starts with:** 6 feasts, 3 days of them
-- **Kept for the feasts:** no one eats the Misthare Supreme, even one bought from an envoy, or the cooked seeker meat until the diets have it. Only a mage eats the porridge
+- **Kept for the feasts:** no one eats from the feast chest but a mage, who eats the porridge. That goes for a Plains city's too, whose wounded leave its lox meat pies. No one eats the Misthare Supreme, even one bought from an envoy. Cooked seeker meat fills the feast chest first
 
 ### Mages' Eitr Food
 
@@ -715,13 +725,13 @@ About 16 minutes of the 19 a Chef works in a day, on one iron cooking station. T
 1. **Build the PC and NPC Dvergr** (see [How They're Built](#how-theyre-built)), which is done
 2. **Search a few worlds for harbor sites** with `vv_scanharbors`, which is built, and look at some of them
 3. **Finish the Plains feast** (see [Food](PLAINS_CITIES.md#food) in PLAINS_CITIES.md), built to take any feast, which is done
-4. **Let a city be more than Plains:** done for its professions, counts, names, colors and blueprint folder (see `CityKind`). A harbor still uses the Plains city's layout and ground until step 7, and its diets and chests until step 10
+4. **Let a city be more than Plains:** done for its professions, counts, names, colors and blueprint folder (see `CityKind`). A harbor still uses the Plains city's layout and ground until step 7
 5. **Try two blueprints and a bridge** in the water, one of them a dock with a karve, before you make the rest. It settles the deck height, marks, berths, pillars and raised seabed, and shows whether Vikings can walk it. `vv_tryharbor` builds `Gate`, on the shore when you're near one, and `Roost` joined by `Bridge`, ready to try, with the barrier at the [deck edges](#deck-edges)
 6. **Finish the Dvergr:** shared homes, replacements and the Watch's mages, which is done
 7. **Place the harbors** in the world with their [colors](#colors) and [names](#names), and build the whole city, with the Visitors' Dock out by open water, the Shop closest to it and the City Dock on another side (see [Boats](#boats)). Its bridges, its envoy from the Ashlands, its rule for [being welcome](#being-welcome) and counting it as [Mistlands throughout](#always-mistlands) are built
 8. **Boats:** sailing out of and in to a harbor's berths between its decks, and [traders and envoys coming by ship](#visitors-by-ship), which need the harbors placed. Taking the smallest that fits, going back home and building lost boats back are done
 9. **[The Fisher](#the-fisher)** and the fishing spots they move between, which need the harbors placed
-10. **Food:** the rest of the [diets](#the-diets), the [mages' eitr food](#mages-eitr-food), the [mead](#mead), the stockpile and the Cookhouse's chests for jotun puffs and magecaps. Foraging for both and the [Mistlands feasts](#the-feasts) are done
+10. **Food:** the [mages' eitr food](#mages-eitr-food), the [mead](#mead), the stockpile and the Cookhouse's chests for raw fish, jotun puffs and magecaps. Foraging for the puffs and magecaps, the [diets](#the-diets) and the [Mistlands feasts](#the-feasts) are done
 11. **Supplies:** the [sap](#sap) chest. The [trips](#buy) for carrots, barley, spice, bait and honey, [mine raids](#blood-clots-and-royal-jelly) for royal jelly and blood clots, only those with ranged attacks hunting gjalls, buying poison resistance mead and sap from traders, and [selling the spare finds](#sell) are done, but traders from the Swamp bring the mead only once they [come by ship](#visitors-by-ship)
 12. **Dialog** for Vikings and Dvergr who live together, and the Dvergr's lines about [harbors and envoys](#what-they-say)
 13. **Valkyries:** the [roost](#valkyries), flying to quests, [helping on hunts](#valkyries-on-hunts) and defending the harbor, which need the harbors placed. The travel sim's timing and feeding them are done, but the roost has to set `HarborValkyries.HomeKey` to the harbor's farm on each valkyrie, or she isn't fed. The quest [for a hook](#grappling-hooks) starts as soon as one has it, so getting on and flying off have to be built along with it, or its Viking leaves on foot

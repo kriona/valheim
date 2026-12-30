@@ -2950,17 +2950,22 @@ namespace VikingVillages
 				{
 					continue;
 				}
-				// A city's hunt for nothing in particular is for lox meat (see CityNeeds.Hunt)
-				bool lox = (choice.Kind == QuestKind.Hunt && string.IsNullOrEmpty(choice.Item));
-				string item = (lox ? CityFood.LoxMeat : choice.Item);
-				int wanted = (lox ? ledger.LoxMeatShort : choice.Amount + (choice.PastComing ? CityLedger.Get(ledger.OnTheWay, item) : 0));
-				int lacking = SecondParties.StillShort(records, item, wanted);
+				// A city's hunt for nothing in particular is for lox meat, or a harbor's seeker and hare meat (see
+				// CityNeeds.Hunt)
+				bool unnamed = (choice.Kind == QuestKind.Hunt && string.IsNullOrEmpty(choice.Item));
+				string[] items = (unnamed ? System.Array.ConvertAll(CityFood.Hunted(CityFood.OnHarborDiet(ledger.Diet)), (KeyValuePair<string, string> meat) => meat.Key) : new[] { choice.Item });
+				int lacking = (unnamed ? ledger.LoxMeatShort : choice.Amount + (choice.PastComing ? CityLedger.Get(ledger.OnTheWay, choice.Item) : 0));
+				foreach (string wanted in items)
+				{
+					lacking = SecondParties.StillShort(records, wanted, lacking);
+				}
 				if (lacking <= 0)
 				{
 					continue;
 				}
+				string item = string.Join(" and ", items);
 				choice.Second = true;
-				choice.Amount = (lox ? choice.Amount : lacking);
+				choice.Amount = (unnamed ? choice.Amount : lacking);
 				if (SparedNow(village, choice) != null && LeavesOthers(village, book, holdings, records, choice))
 				{
 					choice.Why = "a second party, with " + lacking + " " + item + " still wanted past what's on its way home";

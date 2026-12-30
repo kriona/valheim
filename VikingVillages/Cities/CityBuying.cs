@@ -4,8 +4,8 @@ namespace VikingVillages
 {
 	/// <summary>
 	/// What a city's Merchant buys from a Wandering Trader in town and from players in their shop, round by round as far as
-	/// the coins go - from players, bread, cooked lox meat and onion soup while the city is low on food, the cheapest a
-	/// meal first, as many as it lacks (see FoodBuys), then from either whatever its chests keep that's running very low,
+	/// the coins go - from players, the city's meals while it's low on food (see FoodsOf), the cheapest a meal first, as
+	/// many as it lacks (see FoodBuys), then from either whatever its chests keep that's running very low,
 	/// then whatever's running low but wood, each up to half its chests, keeping CoinReserve back for food (see CITIES.md's
 	/// Merchant). A trader gives a city low on food theirs (see Gifts)
 	/// </summary>
@@ -19,10 +19,21 @@ namespace VikingVillages
 		internal const int LowRound = 3;
 
 		/// <summary>
-		/// The food the Merchant buys from players while the city is low on food (see FoodBuys) - the city's own meals that
-		/// have a price among the traders' wares (see CityFood)
+		/// The food a Plains city's and a harbor's Merchant buys from players while the city is low on food (see FoodBuys) -
+		/// the city's own meals that have a price among the traders' wares (see CityFood)
 		/// </summary>
 		internal static readonly string[] Foods = { "Bread", "CookedLoxMeat", "OnionSoup" };
+		internal static readonly string[] HarborFoods = { CityFood.CookedSeekerMeat, CityFood.CookedHareMeat, CityFood.CookedFish };
+
+		/// <summary>
+		/// Gets the food a city's Merchant buys from players while the city is low on food
+		/// </summary>
+		/// <param name="harbor">Whether the city is a harbor</param>
+		/// <returns>The foods' prefab names, only read</returns>
+		internal static string[] FoodsOf(bool harbor)
+		{
+			return(harbor ? HarborFoods : Foods);
+		}
 
 		/// <summary>
 		/// The coins a city keeps back for food when it runs low - for its trips to buy barley and meals (see
@@ -45,20 +56,34 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// What the city's cooks make its meals from, besides the cloudberries its vikings eat as they are (see
-		/// CityFood.DietFood) - onions for the soup, lox and deer meat to cook, and the barley and its flour for the bread
+		/// What a Plains city's cooks make its meals from, besides the cloudberries its vikings eat as they are (see
+		/// CityFood.DietFood) - onions for the soup, lox and deer meat to cook, and the barley and its flour for the bread.
+		/// A harbor's cook seeker meat, hare meat and fish, and its feasts take barley and carrots
 		/// </summary>
 		internal static readonly string[] CookedFrom = { "Onion", "LoxMeat", CityFood.DeerMeat, "Barley", "BarleyFlour" };
+		internal static readonly string[] HarborCookedFrom = { CityFood.SeekerMeat, CityFood.HareMeat, CityFood.RawFish, "Barley", HarborSupplies.Carrot };
+
+		/// <summary>
+		/// Checks whether a city's cooks make its meals from an item
+		/// </summary>
+		/// <param name="prefab">The item's prefab name</param>
+		/// <param name="harbor">Whether the city is a harbor</param>
+		/// <returns>True when they do</returns>
+		private static bool Cooks(string prefab, bool harbor)
+		{
+			return(System.Array.IndexOf((harbor ? HarborCookedFrom : CookedFrom), prefab) >= 0);
+		}
 
 		/// <summary>
 		/// Checks whether an item feeds the city - a food its vikings eat (see CityFood.DietFood) or what its cooks make
 		/// one from (see CookedFrom)
 		/// </summary>
 		/// <param name="prefab">The item's prefab name</param>
+		/// <param name="harbor">Whether the city is a harbor</param>
 		/// <returns>True when it does</returns>
-		internal static bool FeedsCity(string prefab)
+		internal static bool FeedsCity(string prefab, bool harbor = false)
 		{
-			return(CityFood.DietFood(prefab) || System.Array.IndexOf(CookedFrom, prefab) >= 0);
+			return(CityFood.DietFood(prefab) || Cooks(prefab, harbor));
 		}
 
 		/// <summary>
@@ -67,16 +92,18 @@ namespace VikingVillages
 		/// </summary>
 		/// <param name="prefab">The item's prefab name</param>
 		/// <param name="trader">Whether it's bought from a trader rather than a player</param>
+		/// <param name="harbor">Whether the city is a harbor</param>
 		/// <returns>True when they do</returns>
-		internal static bool BuysWhileLow(string prefab, bool trader)
+		internal static bool BuysWhileLow(string prefab, bool trader, bool harbor = false)
 		{
-			return(trader ? System.Array.IndexOf(CookedFrom, prefab) >= 0 : FeedsCity(prefab));
+			return(trader ? Cooks(prefab, harbor) : FeedsCity(prefab, harbor));
 		}
 
 		/// <summary>
 		/// Checks whether the Merchant leaves an item to the city's own cooks, Brewer and Weaver rather than buy it to keep
-		/// its chests stocked - the food and mead they deliver (see CityChests.DeliveredFood), the lox meat pies the Baker
-		/// makes for the feasts, and the linen thread the Weaver spins. The pies' chest keeps so few that it's running very
+		/// its chests stocked - the food and mead they deliver (see CityChests.DeliveredFood), the rest of what the Chef and
+		/// Baker of either kind of city make (see CityFood.MakesAnywhere), like the lox meat pies for the feasts, and the
+		/// linen thread the Weaver spins. The pies' chest keeps so few that it's running very
 		/// low as soon as it's under half, right where selling the spare ones leaves it (see CityTraderDeal.FoodSale), and
 		/// the thread is sold while its chests are still running low (see CityExcess.ThreadKept)
 		/// </summary>
@@ -84,7 +111,11 @@ namespace VikingVillages
 		/// <returns>True when they do</returns>
 		internal static bool LeftToItsMakers(string prefab)
 		{
-			return(prefab == CityFood.LoxPie || prefab == CityExcess.ThreadPrefab || System.Array.IndexOf(CityChests.DeliveredFood, prefab) >= 0);
+			if (prefab == CityExcess.ThreadPrefab || System.Array.IndexOf(CityChests.DeliveredFood, prefab) >= 0)
+			{
+				return(true);
+			}
+			return(System.Array.IndexOf(CityFood.MakesAnywhere(CityProfessions.Profession.Chef), prefab) >= 0 || System.Array.IndexOf(CityFood.MakesAnywhere(CityProfessions.Profession.Baker), prefab) >= 0);
 		}
 
 		/// <summary>
@@ -93,13 +124,14 @@ namespace VikingVillages
 		/// </summary>
 		/// <param name="stock">How many of each item the trader has, by prefab</param>
 		/// <param name="isFood">Checks whether an item is food, by its prefab</param>
+		/// <param name="harbor">Whether the city is a harbor</param>
 		/// <returns>The foods' prefab names</returns>
-		internal static List<string> Gifts(Dictionary<string, int> stock, System.Predicate<string> isFood)
+		internal static List<string> Gifts(Dictionary<string, int> stock, System.Predicate<string> isFood, bool harbor = false)
 		{
 			List<string> gifts = new List<string>();
 			foreach (KeyValuePair<string, int> held in stock)
 			{
-				if (held.Value > 0 && System.Array.IndexOf(CookedFrom, held.Key) < 0 && isFood(held.Key))
+				if (held.Value > 0 && !Cooks(held.Key, harbor) && isFood(held.Key))
 				{
 					gifts.Add(held.Key);
 				}

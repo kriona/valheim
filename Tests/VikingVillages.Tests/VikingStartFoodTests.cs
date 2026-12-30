@@ -79,14 +79,16 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
-		/// Checks that a city's PC and NPC vikings start out with their own diet's foods, whatever their biome, and every
+		/// Checks that a Plains city's and a harbor's PC and NPC vikings start out with their own diet's foods, and every
 		/// other viking with its biome's
 		/// </summary>
 		[Fact]
 		public void CityVikingsStartWithTheirDiet()
 		{
 			Assert.Same(CityFood.DeerDiet, VikingStartFood.StartFoods(4, true, false));
-			Assert.Same(CityFood.NPCDiet, VikingStartFood.StartFoods(4, true, true));
+			Assert.Same(CityFood.NPCDiet(CityFood.Diet.Deer), VikingStartFood.StartFoods(4, true, true));
+			Assert.Same(CityFood.HarborDiet, VikingStartFood.StartFoods(ResourceBook.Mistlands, true, false));
+			Assert.Same(CityFood.NPCDiet(CityFood.Diet.Harbor), VikingStartFood.StartFoods(ResourceBook.Mistlands, true, true));
 			Assert.Same(VikingStartFood.FoodsFor(4), VikingStartFood.StartFoods(4, false, false));
 			Assert.Same(VikingStartFood.FoodsFor(4), VikingStartFood.StartFoods(4, false, true));
 			// An NPC viking of a city carries only onion soup, bread and cloudberries

@@ -36,6 +36,24 @@ namespace VikingVillages
 			public int NPCs;
 			public int SkipSlots;
 			public int Slots;
+
+			/// <summary>
+			/// The diet its vikings are on, which says how much of a food they eat
+			/// </summary>
+			public CityFood.Diet Diet = CityFood.StartingDiet;
+
+			/// <summary>
+			/// Copies a food or mead's entry for a harbor, on the diet a new one starts on
+			/// </summary>
+			/// <param name="item">The harbor's item, by its prefab</param>
+			/// <returns>The copy</returns>
+			public Entry ForHarbor(string item)
+			{
+				Entry copy = (Entry)MemberwiseClone();
+				copy.Item = item;
+				copy.Diet = CityFood.DietFor(true, true);
+				return(copy);
+			}
 		}
 
 		/// <summary>
@@ -488,7 +506,7 @@ namespace VikingVillages
 			if (entry.Household)
 			{
 				int size = Mathf.Max(1, stackSize);
-				int left = Mathf.Max(0, CityDeliveries.Target(entry.Item, entry.PCs, entry.NPCs, dayLength, burnTime, CityFood.StartingDiet) - entry.SkipSlots * size);
+				int left = Mathf.Max(0, CityDeliveries.Target(entry.Item, entry.PCs, entry.NPCs, dayLength, burnTime, entry.Diet) - entry.SkipSlots * size);
 				return(((entry.Slots > 0) ? Mathf.Min(left, entry.Slots * size) : left));
 			}
 			return((entry.Stacks ? entry.Count * stackSize : entry.Count));
@@ -511,20 +529,59 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Lists all a chest starts with in a kind of city - its own entries, with the harbor's feasts in place of the
-		/// Plains feasts in a harbor's Bakery, and what only that kind has there (see ExtrasFor)
+		/// What a harbor's chests start with where it isn't a Plains city's items with the harbor's food in their place (see
+		/// InHarbor), by their roles' names - its feasts, 2 stacks of raw fish, 3 days of cooked hare meat for those outside
+		/// the barracks, and nothing in place of the flour and the lox meat for pies
+		/// </summary>
+		private static readonly Dictionary<string, Entry[]> HarborEntries = new Dictionary<string, Entry[]>(System.StringComparer.OrdinalIgnoreCase)
+		{
+			{ CityFeasts.Chest, new[] { N(CityFeasts.HarborItem, CityFeasts.Harbor.Starting) } },
+			{ "Bakery:1", new Entry[0] },
+			{ "Bakery:6", new Entry[0] },
+			{ "Cookhouse:0", new[] { S(CityFood.RawFish, 2) } },
+			{ CityFood.PantryChest, new[] { F(CityFood.CookedHareMeat, OthersPCs, OthersNPCs).ForHarbor(CityFood.CookedHareMeat) } }
+		};
+
+		/// <summary>
+		/// Works out what a chest starts with in a harbor - its own there (see HarborEntries), or a Plains city's items with
+		/// the harbor's food in place of the Plains city's (see CityFood.ForHarbor), without the cloudberries for those who
+		/// live there, and in a tavern cooked hare meat too, which its NPC vikings eat
+		/// </summary>
+		/// <param name="chest">The chest</param>
+		/// <returns>The entries</returns>
+		private static List<Entry> InHarbor(Chest chest)
+		{
+			List<Entry> entries = new List<Entry>();
+			if (chest.Role != null && HarborEntries.TryGetValue(chest.Role, out Entry[] own))
+			{
+				entries.AddRange(own);
+				return(entries);
+			}
+			foreach (Entry entry in chest.Entries)
+			{
+				string item = CityFood.ForHarbor(entry.Item);
+				if (item != null && !(entry.Household && item == CityFood.Cloudberry))
+				{
+					entries.Add(entry.ForHarbor(item));
+				}
+			}
+			if (chest.Role == CityDesigns.TavernName + ":0")
+			{
+				entries.Add(F(CityFood.CookedHareMeat, 0, TavernNPCs).ForHarbor(CityFood.CookedHareMeat));
+			}
+			return(entries);
+		}
+
+		/// <summary>
+		/// Lists all a chest starts with in a kind of city - its own entries, or in a harbor the harbor's (see InHarbor),
+		/// and what only that kind has there (see ExtrasFor)
 		/// </summary>
 		/// <param name="kind">The kind of city</param>
 		/// <param name="chest">The chest</param>
 		/// <returns>The entries</returns>
 		internal static List<Entry> EntriesFor(CityKind kind, Chest chest)
 		{
-			List<Entry> entries = new List<Entry>(chest.Entries);
-			if (kind.Id == CityKind.Harbor.Id && chest.Role == CityFeasts.Chest)
-			{
-				entries.RemoveAll((Entry entry) => entry.Item == CityFeasts.Item);
-				entries.Add(N(CityFeasts.HarborItem, CityFeasts.Harbor.Starting));
-			}
+			List<Entry> entries = ((kind.Id == CityKind.Harbor.Id) ? InHarbor(chest) : new List<Entry>(chest.Entries));
 			entries.AddRange(ExtrasFor(kind, chest.Role));
 			return(entries);
 		}

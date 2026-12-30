@@ -224,7 +224,7 @@ namespace VikingVillages
 		private Job DeliveryFor(CityProfessions.Profession profession, bool helping, bool window, bool leftToHelpers, List<Container> chests, List<CityWorkOrders.Order> orders)
 		{
 			CityFood.Diet diet = CityFood.DietOf(village);
-			string[] items = System.Array.FindAll(CityDeliveries.Delivers(profession), (string item) => CityDeliveries.GoesOut(item, diet));
+			string[] items = System.Array.FindAll(CityDeliveries.Delivers(profession, CityKind.IsHarbor(village)),(string item) => CityDeliveries.GoesOut(item, diet));
 			bool handsOver = CityDeliveries.HandsOver(profession);
 			bool[] due = new bool[items.Length];
 			bool anyDue = false;
@@ -855,10 +855,11 @@ namespace VikingVillages
 			{
 				return(null);
 			}
-			CityDeliveries.Fetch[] fetches = CityDeliveries.Fetches(CityProfessions.Of(nview.GetZDO()));
+			bool harbor = CityKind.IsHarbor(village);
+			CityDeliveries.Fetch[] fetches = CityDeliveries.Fetches(CityProfessions.Of(nview.GetZDO()), harbor);
 			if (fetches.Length == 0)
 			{
-				fetches = CityDeliveries.Fetches(DayProfession());
+				fetches = CityDeliveries.Fetches(DayProfession(), harbor);
 			}
 			if (fetches.Length == 0)
 			{
@@ -1044,7 +1045,7 @@ namespace VikingVillages
 			{
 				return;
 			}
-			CityDeliveries.Fetch[] fetches = CityDeliveries.Fetches(CityProfessions.Of(nview.GetZDO()));
+			CityDeliveries.Fetch[] fetches = CityDeliveries.Fetches(CityProfessions.Of(nview.GetZDO()), CityKind.IsHarbor(village));
 			int index = System.Array.FindIndex(fetches, (CityDeliveries.Fetch candidate) => candidate.Item == missing);
 			if (index < 0 || CityWorkOrders.Find(CityWorkOrders.Of(village), CityWorkOrders.Kind.Fetch, missing) == null)
 			{

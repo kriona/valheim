@@ -127,8 +127,8 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// How much less lox meat the city has in its chests than the Cookhouse's chest of it keeps, or 0 (see
-		/// CityFood.LoxMeatShort)
+		/// How much less lox meat the city has in its chests than the Cookhouse's chest of it keeps, or in a harbor how much
+		/// less seeker and hare meat than their chests do, or 0 (see CityFood.LoxMeatShort)
 		/// </summary>
 		public int LoxMeatShort;
 

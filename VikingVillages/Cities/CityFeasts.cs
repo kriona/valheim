@@ -102,6 +102,20 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Checks whether a chest is a city's chest of feasts holding less of an item than it keeps for them (see
+		/// CityChests.CountShort), so what's put away fills it ahead of any other chest
+		/// </summary>
+		/// <param name="role">The chest's role's name (see CityChests.RoleName)</param>
+		/// <param name="keeps">What the chest keeps</param>
+		/// <param name="item">The item's prefab name</param>
+		/// <param name="held">How many of it the chest holds</param>
+		/// <returns>True when it is</returns>
+		internal static bool ShortOf(string role, CityChests.Kept[] keeps, string item, int held)
+		{
+			return(role == Chest && CityChests.CountShort(keeps, item, held) > 0);
+		}
+
+		/// <summary>
 		/// How near a spot a feast stands to be the one set out there, in meters
 		/// </summary>
 		internal const float SpotReach = 0.5f;

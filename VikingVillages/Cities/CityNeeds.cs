@@ -160,14 +160,30 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Works out how much lox meat a city's Hunters go on a hunt for - how much less its chests hold than the
-		/// Cookhouse's chest of it keeps (see CityFood.LoxMeatShort), less what its quests are bringing home
+		/// Works out how much lox meat a city's Hunters go on a hunt for, or in a harbor how much seeker and hare meat
+		/// together - how much less its chests hold than those for it keep (see CityFood.LoxMeatShort), less what its
+		/// quests are bringing home
 		/// </summary>
 		/// <param name="ledger">The city's ledger (see CityLedger), or null</param>
 		/// <returns>How much, or 0 when it needs none</returns>
 		internal static int Hunt(CityLedger ledger)
 		{
-			return((ledger != null) ? System.Math.Max(0, ledger.LoxMeatShort - CityLedger.Get(ledger.OnTheWay, CityFood.LoxMeat)) : 0);
+			return((ledger != null) ? System.Math.Max(0, ledger.LoxMeatShort - HuntedOnTheWay(ledger)) : 0);
+		}
+
+		/// <summary>
+		/// Counts the meat of a city's hunts for no meat by name that its quests are bringing home (see CityFood.Hunted)
+		/// </summary>
+		/// <param name="ledger">The city's ledger</param>
+		/// <returns>How much</returns>
+		private static int HuntedOnTheWay(CityLedger ledger)
+		{
+			int coming = 0;
+			foreach (KeyValuePair<string, string> meat in CityFood.Hunted(CityFood.OnHarborDiet(ledger.Diet)))
+			{
+				coming += CityLedger.Get(ledger.OnTheWay, meat.Key);
+			}
+			return(coming);
 		}
 
 		/// <summary>
@@ -204,13 +220,23 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Works out the share of the lox meat a city wants that it has, what its quests are bringing home included
+		/// Works out the share of the lox meat a city wants that it has, or in a harbor of the seeker and hare meat
+		/// together, what its quests are bringing home included
 		/// </summary>
 		/// <param name="ledger">The city's ledger (see CityLedger), or null</param>
 		/// <returns>The share, from 0 to 1, and 1 with no ledger</returns>
 		internal static float LoxMeatShare(CityLedger ledger)
 		{
-			return((ledger != null) ? ShareHeld(ledger.Usable(CityFood.LoxMeat) + CityLedger.Get(ledger.OnTheWay, CityFood.LoxMeat), Hunt(ledger)) : 1f);
+			if (ledger == null)
+			{
+				return(1f);
+			}
+			int held = HuntedOnTheWay(ledger);
+			foreach (KeyValuePair<string, string> meat in CityFood.Hunted(CityFood.OnHarborDiet(ledger.Diet)))
+			{
+				held += ledger.Usable(meat.Key);
+			}
+			return(ShareHeld(held, Hunt(ledger)));
 		}
 
 		/// <summary>

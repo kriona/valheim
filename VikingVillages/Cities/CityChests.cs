@@ -89,7 +89,8 @@ namespace VikingVillages
 		/// <summary>
 		/// The meals and mead the Chef, Baker and Brewer deliver, which every misc chest and tavern keeps a share of (see
 		/// Served), and the barracks' food chests all but the bread, which its PC vikings don't eat. The cloudberries the
-		/// Baker delivers too are kept as a count instead (see ServedCloudberries)
+		/// Baker delivers too are kept as a count instead (see ServedCloudberries). A harbor's chests keep its own meals in
+		/// their place (see InHarbor)
 		/// </summary>
 		internal static readonly string[] DeliveredFood = { "Bread", "OnionSoup", "CookedLoxMeat", CityFood.CookedDeerMeat, "MeadStaminaMedium", "MeadHealthMedium" };
 
@@ -272,6 +273,12 @@ namespace VikingVillages
 		internal const int PantryCookedDeerSlots = 16;
 		internal const int PantryDeerSlots = 10;
 		internal const int PantryBackupSlots = 6;
+
+		/// <summary>
+		/// The slots of a harbor's pantry that the cooked and the raw hare meat each fill at most, beside the backup food's
+		/// </summary>
+		internal const int PantryCookedHareSlots = 10;
+		internal const int PantryHareSlots = 16;
 
 		/// <summary>
 		/// The raw deer meat each of the Storage Hall's chests for anything keeps until the pantry has room for it
@@ -485,8 +492,10 @@ namespace VikingVillages
 
 		/// <summary>
 		/// The chests that keep something else in a harbor than Roles has, by their roles' names - the Bakery's chest of
-		/// feasts, with the Mistlands feasts and what's made for them alone, and its chest of wood, with unbaked Misthare
-		/// Supreme waiting for the ovens
+		/// feasts, with the Mistlands feasts and what's made for them alone, its chest of wood, with unbaked Misthare
+		/// Supreme waiting for the ovens, and its chest of flour, with the barley for the porridge, and the Cookhouse's
+		/// chest of raw fish and its pantry, with the hare meat. The Bakery's chest of lox meat for pies keeps nothing. Any
+		/// other chest keeps a harbor's food in place of a Plains city's (see InHarbor)
 		/// </summary>
 		internal static readonly Dictionary<string, Kept[]> HarborRoles = new Dictionary<string, Kept[]>(System.StringComparer.OrdinalIgnoreCase)
 		{
@@ -501,7 +510,11 @@ namespace VikingVillages
 					N(ResourceBook.MistlandsSpice, CitySpice.Harbor.Stockpile)
 				}
 			},
-			{ "Bakery:4", new[] { N("Wood", 200), S("BreadDough", BakeWaitSlots), S(CityFood.UnbakedMisthare, BakeWaitSlots) } }
+			{ "Bakery:1", All(FoodTrade.Barley) },
+			{ "Bakery:4", new[] { N("Wood", 200), S(CityFood.UnbakedMisthare, BakeWaitSlots) } },
+			{ "Bakery:6", new Kept[0] },
+			{ "Cookhouse:0", All(CityFood.RawFish) },
+			{ CityFood.PantryChest, new[] { S(CityFood.CookedHareMeat, PantryCookedHareSlots), S(CityFood.HareMeat, PantryHareSlots), GS(Group.Food, PantryBackupSlots) } }
 		};
 
 		/// <summary>
@@ -547,7 +560,7 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Lists what a kind of city's chests name and group, from Roles, and HarborRoles for a harbor
+		/// Lists what a kind of city's chests name and group, from Roles, as a harbor's chests have them for a harbor
 		/// </summary>
 		/// <param name="harbor">Whether the city is a harbor</param>
 		/// <returns>The homes</returns>
@@ -558,8 +571,7 @@ namespace VikingVillages
 			{
 				for (int i = 0; i < building.Value.Length; i++)
 				{
-					Kept[] chest = ((harbor && HarborRoles.TryGetValue(RoleName(building.Key, i), out Kept[] own)) ? own : building.Value[i]);
-					foreach (Kept kept in chest)
+					foreach (Kept kept in RoleFrom(RoleName(building.Key, i), harbor))
 					{
 						if (kept.Item == null)
 						{
@@ -923,16 +935,33 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Works out what a chest keeps in a harbor - its own there (see HarborRoles), or what a Plains city's does without
-		/// the Misthare Supreme, which only the chest of feasts keeps there
+		/// Works out what a chest keeps in a harbor - its own there (see HarborRoles), or what a Plains city's does with
+		/// the harbor's food in place of the Plains city's (see CityFood.ForHarbor), without the Misthare Supreme, which
+		/// only the chest of feasts keeps there, and the cloudberries served, which no one there has in their diet
 		/// </summary>
 		/// <param name="role">The role's name (see RoleName)</param>
 		/// <param name="keeps">What it keeps in a Plains city</param>
 		/// <returns>What it keeps, marked as a harbor's</returns>
 		private static Kept[] InHarbor(string role, Kept[] keeps)
 		{
-			Kept[] kept = (HarborRoles.TryGetValue(role, out Kept[] own) ? own : System.Array.FindAll(keeps, (Kept entry) => entry.Item != CityFood.MisthareSupreme));
-			return(System.Array.ConvertAll(kept, (Kept entry) => entry.ForHarbor()));
+			if (HarborRoles.TryGetValue(role, out Kept[] own))
+			{
+				return(System.Array.ConvertAll(own, (Kept entry) => entry.ForHarbor()));
+			}
+			List<Kept> kept = new List<Kept>();
+			foreach (Kept entry in keeps)
+			{
+				bool served = (entry.Item == CityFood.Cloudberry && entry.Count == ServedCloudberries);
+				string item = CityFood.ForHarbor(entry.Item);
+				if (entry.Item == CityFood.MisthareSupreme || served || (entry.Item != null && item == null))
+				{
+					continue;
+				}
+				Kept copy = entry.ForHarbor();
+				copy.Item = item;
+				kept.Add(copy);
+			}
+			return(kept.ToArray());
 		}
 
 		/// <summary>

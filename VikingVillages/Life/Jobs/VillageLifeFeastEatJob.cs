@@ -30,19 +30,24 @@ namespace VikingVillages
 		private const float FeastAnswerTime = 3f;
 
 		/// <summary>
-		/// Finds a feast for a city's viking on the PC vikings' diet to eat a serving of, while the city is on the feast
-		/// diet - as it gets up once half of the last serving has worn off, so it eats one each morning, and later in the
-		/// day only once that's 60% worn off, like its other food
+		/// Finds a feast for one of a city's vikings whose diet has it to eat a serving of (see CityFood.EatsFeast) - as it
+		/// gets up once half of the last serving has worn off, so it eats one each morning, and later in the day only once
+		/// that's 60% worn off, like its other food
 		/// </summary>
 		/// <param name="wakingUp">Whether the viking is getting up</param>
 		/// <returns>The job, or null when it doesn't eat one now or none has a serving left for it</returns>
 		private Job FindFeastEatWork(bool wakingUp)
 		{
-			if (IsDvergr() || Time.time < nextFeastEat || body == null || village == null || !village.IsCity() || nview == null || !nview.IsValid() || !CityFood.OnPCDiet(nview.GetZDO()) || !CityFood.OnFeasts(CityFood.DietOf(village)))
+			if (IsDvergr() || Time.time < nextFeastEat || body == null || village == null || !village.IsCity() || nview == null || !nview.IsValid() || !CityFolk.IsTownsfolk(nview.GetZDO()))
 			{
 				return(null);
 			}
-			ItemDrop.ItemData serving = RoomSample(CityFeasts.Of(village).Served);
+			string served = CityFeasts.Of(village).Served;
+			if (!CityFood.EatsFeast(served, NPCDiet(), CityFood.Of(village), CityFood.PCFoodLeft(village), CityFood.DietOf(village)))
+			{
+				return(null);
+			}
+			ItemDrop.ItemData serving = RoomSample(served);
 			if (serving == null || !(wakingUp ? body.Food.CanEat(serving) : body.Food.CanTopUp(serving)))
 			{
 				return(null);

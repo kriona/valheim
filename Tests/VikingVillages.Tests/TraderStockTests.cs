@@ -535,7 +535,7 @@ namespace VikingVillages.Tests
 		[Fact]
 		public void CityFoodCoversTheMeals()
 		{
-			foreach (string meal in CityFood.DeerDiet.Where((string food) => food != CityFood.CookedDeerMeat).Concat(CityFood.NPCMeals).Concat(new[] { "Barley", "Onion" }))
+			foreach (string meal in CityFood.DeerDiet.Where((string food) => food != CityFood.CookedDeerMeat).Concat(CityFood.NPCMeals(CityFood.Diet.Deer)).Concat(new[] { "Barley", "Onion" }))
 			{
 				Assert.Contains(meal, TraderStock.CityFoodBought);
 			}

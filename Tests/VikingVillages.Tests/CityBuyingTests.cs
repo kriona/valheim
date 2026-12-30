@@ -148,5 +148,29 @@ namespace VikingVillages.Tests
 			Assert.Equal(new List<string> { "Bread", "Cloudberry", "Sausages" }, CityBuying.Gifts(stock, (string prefab) => prefab != "Wood" && prefab != "Barley"));
 			Assert.Empty(CityBuying.Gifts(new Dictionary<string, int>(), (string prefab) => true));
 		}
+
+		/// <summary>
+		/// Checks that a harbor low on food buys its own meals from players and what its cooks use from traders, who give it
+		/// the rest of their food, and that its cooks' food is left to them
+		/// </summary>
+		[Fact]
+		public void HarborBuysItsOwnFood()
+		{
+			Assert.Equal(CityFood.HarborDiet, CityBuying.FoodsOf(true));
+			Assert.Same(CityBuying.Foods, CityBuying.FoodsOf(false));
+			foreach (string raw in new[] { CityFood.SeekerMeat, CityFood.HareMeat, CityFood.RawFish, "Barley", HarborSupplies.Carrot })
+			{
+				Assert.True(CityBuying.BuysWhileLow(raw, true, true), raw);
+				Assert.True(CityBuying.BuysWhileLow(raw, false, true), raw);
+			}
+			Assert.False(CityBuying.BuysWhileLow("Onion", true, true));
+			Assert.False(CityBuying.BuysWhileLow(CityFood.SeekerMeat, true));
+			Dictionary<string, int> stock = new Dictionary<string, int> { { CityFood.HareMeat, 10 }, { CityFood.CookedHareMeat, 20 }, { "Onion", 5 } };
+			Assert.Equal(new List<string> { CityFood.CookedHareMeat, "Onion" }, CityBuying.Gifts(stock, (string prefab) => true, true));
+			foreach (string made in new[] { CityFood.CookedSeekerMeat, CityFood.CookedHareMeat, CityFood.CookedFish, CityFood.MisthareSupreme, CityFood.Porridge })
+			{
+				Assert.True(CityBuying.LeftToItsMakers(made), made);
+			}
+		}
 	}
 }

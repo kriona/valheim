@@ -22,19 +22,20 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
-		/// Checks that a harbor has the Mistlands feast on its feast diet in place of the Plains feast, and cooked deer meat
-		/// without it, as a Plains city has
+		/// Checks that a harbor's PC and NPC Vikings alike have the Mistlands feast on its feast diet, and no one the Plains
+		/// feast
 		/// </summary>
 		[Fact]
 		public void EatsTheMistlandsFeast()
 		{
-			Assert.Equal(new[] { "OnionSoup", "CookedLoxMeat", CityFood.MistlandsFeast }, CityFood.PCDiet(CityFood.Diet.HarborFeast));
-			Assert.Equal(CityFood.PCDiet(CityFood.Diet.Deer), CityFood.PCDiet(CityFood.Diet.Harbor));
 			Assert.True(CityFood.InDiet(CityFood.MistlandsFeast, false, CityFood.Diet.HarborFeast));
+			Assert.True(CityFood.InDiet(CityFood.MistlandsFeast, true, CityFood.Diet.HarborFeast));
+			Assert.False(CityFood.InDiet(CityFood.MistlandsFeast, false, CityFood.Diet.Harbor));
+			Assert.False(CityFood.InDiet(CityFood.PlainsFeast, true, CityFood.Diet.Feast));
 			Assert.False(CityFood.InDiet(CityFood.PlainsFeast, false, CityFood.Diet.HarborFeast));
 			Assert.False(CityFood.InDiet(CityFood.MistlandsFeast, false, CityFood.Diet.Feast));
 			Assert.True(CityFood.DietFood(CityFood.MistlandsFeast));
-			Assert.Equal(20, CityFood.Eaten(CityFood.MistlandsFeast, 1f, 20, 0, 1800f, 3000f, CityFood.Diet.HarborFeast));
+			Assert.Equal(20, CityFood.Eaten(CityFood.MistlandsFeast, 1f, 14, 6, 1800f, 3000f, CityFood.Diet.HarborFeast));
 		}
 
 		/// <summary>
@@ -59,15 +60,18 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
-		/// Checks that a harbor's cooked deer meat is a stockpile while it has feasts, as a Plains city's is
+		/// Checks that a harbor keeps, hunts and cooks no deer meat on either of its diets, with feasts or without
 		/// </summary>
 		[Fact]
-		public void StockpilesDeerMeatOnFeasts()
+		public void KeepsNoDeerMeat()
 		{
-			Assert.Equal(CityFood.DeerMeatKept(CityFood.Diet.Feast, CityFood.Level.Enough, 14), CityFood.DeerMeatKept(CityFood.Diet.HarborFeast, CityFood.Level.Enough, 14));
-			Assert.Equal(0, CityFood.DeerMeatKept(CityFood.Diet.Harbor, CityFood.Level.Enough, 14));
-			Assert.False(CityDeliveries.GoesOut(CityFood.CookedDeerMeat, CityFood.Diet.HarborFeast));
-			Assert.True(CityDeliveries.GoesOut(CityFood.CookedDeerMeat, CityFood.Diet.Harbor));
+			foreach (CityFood.Diet diet in new[] { CityFood.Diet.Harbor, CityFood.Diet.HarborFeast })
+			{
+				Assert.Equal(0, CityFood.DeerMeatKept(diet, CityFood.Level.Enough, 14));
+				Assert.Equal(0, CityFood.DeerMeatWanted(diet, 320, 14));
+				Assert.Equal(0, CityFood.CookedDeerRoom(diet, 200, 0, 14));
+			}
+			Assert.True(CityFood.DeerMeatKept(CityFood.Diet.Feast, CityFood.Level.Enough, 14) > 0);
 		}
 
 		/// <summary>
@@ -100,7 +104,8 @@ namespace VikingVillages.Tests
 			}
 			Assert.True(CityFood.BackupFood(CityFood.CookedSeekerMeat, false));
 			Assert.True(CityFood.BackupFood(CityFood.Porridge, false));
-			Assert.True(CityFood.BackupFood("CookedHareMeat", true));
+			Assert.False(CityFood.BackupFood(CityFood.CookedHareMeat, true));
+			Assert.True(CityFood.BackupFood(CityFood.CookedHareMeat, false));
 			Assert.True(CityFood.BackupFood(CityFood.LoxPie, true));
 			Assert.False(CityFood.BackupFood(CityFood.LoxPie, false));
 		}
@@ -112,7 +117,7 @@ namespace VikingVillages.Tests
 		[Fact]
 		public void CooksMakeTheFeastsFoods()
 		{
-			Assert.Equal(new[] { CityFeasts.HarborItem, CityFood.MisthareSupreme, "Bread" }, CityFood.Makes(CityProfessions.Profession.Baker, true));
+			Assert.Equal(new[] { CityFeasts.HarborItem, CityFood.MisthareSupreme }, CityFood.Makes(CityProfessions.Profession.Baker, true));
 			Assert.False(CityFood.AnyMakes(CityFood.LoxPie, true));
 			foreach (string food in new[] { CityFood.CookedSeekerMeat, CityFood.Porridge })
 			{
@@ -183,8 +188,8 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
-		/// Checks that in a harbor nothing but the chest of feasts takes Misthare Supreme, cooked seeker meat or porridge,
-		/// while a Plains city keeps the last two in its pantry and the first where its Vikings eat
+		/// Checks that in a harbor nothing but the chest of feasts takes Misthare Supreme or porridge, while a Plains city
+		/// keeps a harbor's food in its pantry and the Misthare Supreme where its Vikings eat
 		/// </summary>
 		[Fact]
 		public void FeastFoodsGoNowhereElse()
@@ -194,7 +199,7 @@ namespace VikingVillages.Tests
 				for (int i = 0; i < building.Value.Length; i++)
 				{
 					string name = CityChests.RoleName(building.Key, i);
-					foreach (string food in new[] { CityFood.MisthareSupreme, CityFood.CookedSeekerMeat, CityFood.Porridge })
+					foreach (string food in new[] { CityFood.MisthareSupreme, CityFood.Porridge })
 					{
 						bool kept = (CityChests.KeptBy(CityChests.RoleFrom(name, true), Item(food, 10, CityChests.Group.Food)) != null);
 						Assert.True(kept == (name == CityFeasts.Chest), name + " " + food);
@@ -218,13 +223,14 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
-		/// Checks that a harbor's chest of wood keeps the bread dough and unbaked Misthare Supreme waiting for the ovens
+		/// Checks that a harbor's chest of wood keeps the unbaked Misthare Supreme waiting for the ovens, and no bread dough
+		/// or pies
 		/// </summary>
 		[Fact]
 		public void UnbakedFoodWaitsWithTheWood()
 		{
 			CityChests.Kept[] wood = CityChests.RoleFrom("Bakery:4", true);
-			Assert.False(CityChests.Misplaced(wood, Item("BreadDough", 10)));
+			Assert.True(CityChests.Misplaced(wood, Item("BreadDough", 10)));
 			Assert.False(CityChests.Misplaced(wood, Item(CityFood.UnbakedMisthare, 10)));
 			Assert.True(CityChests.Misplaced(wood, Item("LoxPieUncooked", 10)));
 			Assert.Equal(200, CityChests.WoodShort(wood, 0, out bool _));

@@ -685,7 +685,7 @@ namespace VikingVillages
 		/// vikings' diet (see CityFood.KeepUpOrder) - leaving the food the village's fields are planted with, like the
 		/// carrots its seed plants grow from, while its fields need all the chests hold (see FieldsNeed). A mage eats what
 		/// its diet is short of ahead of all that (see MageDiet), and anyone else keeping its foods up leaves the eitr food
-		/// to the mages (see LeavesForMages)
+		/// to the mages (see LeavesForMages). Some food no one eats, wounded or not (see LeavesInChest)
 		/// </summary>
 		/// <param name="chest">The chest</param>
 		/// <param name="topUp">True when it's keeping its foods up rather than eating for its wounds</param>
@@ -706,7 +706,7 @@ namespace VikingVillages
 			bool dvergrFirst = (topUp && DvergrFoodsFirst());
 			foreach (ItemDrop.ItemData item in chest.GetInventory().GetAllItems())
 			{
-				if (!(topUp ? body.Food.CanTopUp(item, lastFor) : body.Food.CanEat(item)))
+				if (!(topUp ? body.Food.CanTopUp(item, lastFor) : body.Food.CanEat(item)) || LeavesInChest(chest, item))
 				{
 					continue;
 				}
@@ -748,6 +748,27 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Checks whether the viking leaves a food in a city's chest even while it's wounded - what the Baker makes feasts
+		/// from in the chest of feasts, but for the eitr food a mage eats, and for a harbor's Dvergr, anything but the food
+		/// kept for its wounds (see CityFood.HealsDvergr)
+		/// </summary>
+		/// <param name="chest">The chest</param>
+		/// <param name="item">The food</param>
+		/// <returns>True when it does, and false outside a city</returns>
+		private bool LeavesInChest(Container chest, ItemDrop.ItemData item)
+		{
+			if (village == null || !village.IsCity() || item.m_dropPrefab == null)
+			{
+				return(false);
+			}
+			if (IsDvergr() && CityKind.IsHarbor(village) && !CityFood.HealsDvergr(PrefabNames.Of(item.m_dropPrefab)))
+			{
+				return(true);
+			}
+			return(CityChests.RoleNameOf(chest) == CityFeasts.Chest && !(EatsAsMage() && VikingFood.IsEitrFood(item)));
+		}
+
+		/// <summary>
 		/// Finds the stamina food in a chest the viking eats now ahead of any other - keeping its foods up on the NPC
 		/// vikings' diet (see NPCDiet), the one giving the most stamina that fits beside its foods, or wounded with a
 		/// place free and no stamina food eaten yet, the one that heals fastest - leaving what the fields hold back (see
@@ -766,7 +787,7 @@ namespace VikingVillages
 			float lastFor = TopUpFor();
 			foreach (ItemDrop.ItemData item in chest.GetInventory().GetAllItems())
 			{
-				if (!VikingFood.IsStaminaFood(item) || !(topUp ? body.Food.CanTopUpStamina(item, lastFor) : body.Food.CanEat(item)) || (topUp && CityLeavesFood(item)) || FieldsNeed(PrefabNames.Of(item.m_dropPrefab)))
+				if (!VikingFood.IsStaminaFood(item) || !(topUp ? body.Food.CanTopUpStamina(item, lastFor) : body.Food.CanEat(item)) || LeavesInChest(chest, item) || (topUp && CityLeavesFood(item)) || FieldsNeed(PrefabNames.Of(item.m_dropPrefab)))
 				{
 					continue;
 				}

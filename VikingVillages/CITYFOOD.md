@@ -43,15 +43,33 @@ The city's 50 Vikings on the PC diet eat about 5 feasts a day, a serving each.
 - A viking eats in the building they live in while a feast there has servings left, and otherwise in the nearest building with any. They take from its most eaten feast, so only one in each building is part eaten (`CityFeasts.Pick`)
 - The food level counts the servings set out and 10 for each feast in the chests (`CityFeasts.ServingsIn`)
 - A player can't eat the city's feasts, take them from its chests or take them down (`CityFeastPatches`)
+- No viking eats from the Bakery's chest of feasts, wounded or not, except a mage its eitr food (`LeavesInChest`)
+
+### A Harbor's Diets
+
+A [harbor](MISTLANDS_CITIES.md#the-diets) eats seeker meat, hare meat and fish in place of the Plains city's food. No harbors are placed yet.
+
+| Diet | With feasts (`Diet.HarborFeast`) | Without (`Diet.Harbor`) |
+| --- | --- | --- |
+| PC | Cooked Seeker Meat, Cooked Fish, Mistlands Feast | Cooked Seeker Meat, Cooked Hare Meat, Cooked Fish |
+| NPC | Cooked Hare Meat, Cooked Fish, Mistlands Feast | Cooked Hare Meat, Cooked Fish |
+| Dvergr, when injured (`CityFood.HealsDvergr`) | Cooked Seeker Meat, Cooked Hare Meat | The same |
+
+- **Changing diets:** it changes between the two as a Plains city does, by its Mistlands spice. It keeps no deer meat
+- **While food is low,** the NPC Vikings leave the fish and the feasts to those on the PC diet, and go on eating the hare meat (`CityFood.LeftForPC`, `CityFood.EatsFeast`)
+- **Cooking:** the Chef cooks all three. The Baker makes no bread or lox meat pies (`CityFood.Makes`)
+- **Deliveries:** the Chef's food goes out as a Plains city's does, and the Baker has none to deliver. No one fetches food from a farm (`CityDeliveries.Delivers`, `Fetches`)
+- **Hunting:** one hunt in the Mistlands brings home both meats, for as much as fills the chests of raw seeker and hare meat (`CityFood.Hunted`, `CityNeeds.Hunt`)
+- **Buying while food is low:** the Merchant buys cooked seeker meat, hare meat and fish from players. From traders they buy raw seeker meat, hare meat and fish, barley and carrots, and are given the rest of the trader's food (`CityBuying`). They make no trips to trade for meals
 
 ### A Harbor's Feasts
 
-A [harbor](MISTLANDS_CITIES.md#the-feasts) makes Mistlands feasts in place of the Plains feasts (`CityFeasts.Of`). No harbors are placed yet.
+A [harbor](MISTLANDS_CITIES.md#the-feasts) makes Mistlands feasts in place of the Plains feasts (`CityFeasts.Of`).
 
-- **Its diets:** the PC diet's third food is the Mistlands feast, or cooked deer meat without it (`Diet.HarborFeast`, `Diet.Harbor`). It changes between them as a Plains city does, by its Mistlands spice
 - **A feast takes** 1 Misthare Supreme, 3 cooked seeker meat, 1 Yggdrasil porridge and 1 Mistlands spice, and feeds 10
-- **The Baker** makes the feasts and bakes the Misthare Supreme, from 1 hare meat, 3 jotun puffs and 2 carrots, and makes no lox meat pies (`CityFood.Makes`)
-- **The Chef** cooks the seeker meat and makes the porridge at the cauldron, from 4 sap, 3 barley and 2 royal jelly. They make porridge ahead of cooking by the days of feasts it's enough for (`VillageLife.DaysHeld`)
+- **The Baker** makes the feasts and bakes the Misthare Supreme, from 1 hare meat, 3 jotun puffs and 2 carrots
+- **The Chef** makes the porridge at the cauldron, from 4 sap, 3 barley and 2 royal jelly. They make porridge ahead of cooking by the days of feasts it's enough for (`VillageLife.DaysHeld`)
+- **The cooked seeker meat** fills the feasts' 20 before the Cookhouse's chest of it (`CityFeasts.ShortOf`)
 - **The Misthare Supreme** is left for the feasts, even one an envoy sold them (`CityFood.EatsDvergrFood`)
 
 ### Other Food
@@ -91,10 +109,17 @@ A harbor's chests keep the same, apart from these (`CityChests.HarborRoles`):
 
 | Chest | Keeps |
 | --- | --- |
+| Cookhouse:0 | Raw Fish |
+| Cookhouse:1 | Cooked Fish |
+| Cookhouse:2 | The pantry: 10 slots of cooked hare meat, 16 of raw hare meat and 6 of backup food, all of it together |
+| Cookhouse:3 | Raw Seeker Meat |
+| Cookhouse:4 | Cooked Seeker Meat |
+| Bakery:1 | Barley |
 | Bakery:2 | 10 Mistlands feasts, 10 Misthare Supreme, 10 Yggdrasil porridge, 20 cooked seeker meat and 40 Mistlands spice |
-| Bakery:4 | Wood, bread dough and unbaked Misthare Supreme |
+| Bakery:3 and 6 | Nothing |
+| Bakery:4 | Wood and unbaked Misthare Supreme |
 
-The last two chests of the Storage Hall take the backup food and raw deer meat the pantry has no room for. The Maintenance Worker moves the deer meat to the pantry once it has room.
+The last two chests of the Storage Hall take the backup food and raw deer meat, or a harbor's raw hare meat, the pantry has no room for. The Maintenance Worker moves the meat to the pantry once it has room.
 
 ## How the City Judges "Enough"
 

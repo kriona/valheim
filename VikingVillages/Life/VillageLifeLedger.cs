@@ -10,7 +10,8 @@ namespace VikingVillages
 		/// <summary>
 		/// Counts a city's ledger (see CityLedger) - its chests by whether food is delivered to them, what its loaded
 		/// vikings carry, what lies in it, what its quests out are bringing home, the food and meads under way in it, what
-		/// it holds back, how much of each foraged plant its chests keep, how much lox meat it's short and its food level
+		/// it holds back, how much of each foraged plant its chests keep, how much lox meat, or in a harbor seeker and hare meat,
+		/// it's short and its food level
 		/// </summary>
 		/// <param name="village">The city</param>
 		/// <param name="previous">The ledger it had before, whose food level it keeps while none of its vikings are loaded, or null</param>
@@ -106,7 +107,7 @@ namespace VikingVillages
 			ledger.Kept[CityNeeds.Wood] = CityNeeds.KeptLimit(chests, CityNeeds.Wood);
 			ledger.Kept[SapExtractors.Sap] = CityNeeds.KeptLimit(chests, SapExtractors.Sap);
 			ledger.Kept[CityFood.DeerMeat] = CityFood.DeerMeatWanted(ledger.Diet, CityNeeds.KeptLimit(chests, CityFood.DeerMeat), dietPCs);
-			ledger.LoxMeatShort = CityFood.LoxMeatShort(chests);
+			ledger.LoxMeatShort = CityFood.LoxMeatShort(chests, CityKind.IsHarbor(village));
 			CountOrderNeeds(village, chests, ledger);
 			if (ledger.Room.TryGetValue(CityFood.CookedDeerMeat, out int deerRoom))
 			{
@@ -189,8 +190,9 @@ namespace VikingVillages
 			}
 			dietCalls.Remove(city);
 			ledger.Diet = next;
-			TestLog.Count("City", (CityFood.OnFeasts(next) ? "Changes to the feast diet" : "Changes to the deer diet"));
-			Plugin.Log.LogInfo("City: the city at " + Coords.Of(village.Farm) + " goes on the " + (CityFood.OnFeasts(next) ? "feast" : "deer") + " diet, with " + servings + " servings of its feasts, " + perDay + " eaten a day, and " + spice + " spice");
+			string name = (CityFood.OnFeasts(next) ? "feast" : (CityKind.IsHarbor(village) ? "hare" : "deer"));
+			TestLog.Count("City", "Changes to the " + name + " diet");
+			Plugin.Log.LogInfo("City: the city at " + Coords.Of(village.Farm) + " goes on the " + name + " diet, with " + servings + " servings of its feasts, " + perDay + " eaten a day, and " + spice + " spice");
 		}
 
 		/// <summary>
@@ -219,9 +221,10 @@ namespace VikingVillages
 				}
 				roled.Add(new KeyValuePair<Container, CityChests.Kept[]>(chest, keeps));
 			}
+			bool harbor = CityKind.IsHarbor(village);
 			foreach (CityProfessions.Profession maker in CityWorkOrders.Makers)
 			{
-				foreach (string made in CityWorkOrders.Makes(maker))
+				foreach (string made in CityWorkOrders.Makes(maker, harbor))
 				{
 					int room = SourceRoom(made, chests);
 					if (room != int.MaxValue)
@@ -231,7 +234,7 @@ namespace VikingVillages
 				}
 			}
 			CountHouseholdNeeds(village, chests, ledger);
-			foreach (CityDeliveries.Fetch fetch in CityDeliveries.Fetches(CityProfessions.Profession.Chef))
+			foreach (CityDeliveries.Fetch fetch in CityDeliveries.Fetches(CityProfessions.Profession.Chef, harbor))
 			{
 				ItemDrop.ItemData sample = RoomSample(fetch.Item);
 				if (sample == null || !byRole.TryGetValue(fetch.To, out Container to))

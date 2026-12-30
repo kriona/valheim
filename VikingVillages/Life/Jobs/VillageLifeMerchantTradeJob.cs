@@ -488,7 +488,7 @@ namespace VikingVillages
 			if (ledger != null)
 			{
 				List<CityBuying.Offer> offers = new List<CityBuying.Offer>();
-				foreach (string food in CityBuying.Foods)
+				foreach (string food in CityBuying.FoodsOf(harbor))
 				{
 					if (!wares.TryGetValue(food, out TraderTrade.Ware ware))
 					{
@@ -514,7 +514,7 @@ namespace VikingVillages
 				bool destination = CityDeliveries.IsDestination(CityChests.RoleNameOf(chest));
 				foreach (CityChests.Kept kept in keeps)
 				{
-					if (kept.Item == null || kept.Item.EndsWith("*") || kept.Overflow || kept.Passing || !wares.TryGetValue(kept.Item, out TraderTrade.Ware ware) || (foodLow && !CityBuying.BuysWhileLow(kept.Item, stock != null)))
+					if (kept.Item == null || kept.Item.EndsWith("*") || kept.Overflow || kept.Passing || !wares.TryGetValue(kept.Item, out TraderTrade.Ware ware) || (foodLow && !CityBuying.BuysWhileLow(kept.Item, stock != null, harbor)))
 					{
 						continue;
 					}

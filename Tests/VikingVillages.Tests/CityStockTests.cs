@@ -85,7 +85,7 @@ namespace VikingVillages.Tests
 			}
 			Assert.Equal(CityKind.Plains.Population, pcs + npcs);
 			float pcMeals = CityFood.MealsPerDay(DayLength, System.Array.ConvertAll(CityFood.PCDiet(CityFood.StartingDiet), (string food) => BurnTimes[food]));
-			float npcMeals = CityFood.MealsPerDay(DayLength, System.Array.ConvertAll(CityFood.NPCMeals, (string food) => BurnTimes[food]));
+			float npcMeals = CityFood.MealsPerDay(DayLength, System.Array.ConvertAll(CityFood.NPCMeals(CityFood.StartingDiet),(string food) => BurnTimes[food]));
 			float days = CityFood.Days(meals, pcs * pcMeals + npcs * npcMeals);
 			Assert.Equal(CityFood.Level.Enough, CityFood.LevelFor(days, CityFood.Level.VeryLow));
 			Assert.True(days >= CityFood.LowDays + 0.5f, "a new city starts with " + days.ToString("F1") + " days of meals");

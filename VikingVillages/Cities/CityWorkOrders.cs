@@ -79,6 +79,18 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Lists what a profession makes for the households in one kind of city - the Chef's and Baker's foods there (see
+		/// CityFood.Makes), and the Brewer's meads (see CityBrewing.Meads)
+		/// </summary>
+		/// <param name="profession">The profession</param>
+		/// <param name="harbor">Whether its city is a harbor</param>
+		/// <returns>The items' prefab names, none for a profession that makes none of them</returns>
+		internal static string[] Makes(CityProfessions.Profession profession, bool harbor)
+		{
+			return((profession == CityProfessions.Profession.Brewer) ? CityBrewing.Meads : CityFood.Makes(profession, harbor));
+		}
+
+		/// <summary>
 		/// Checks whether an item is one a Make order can be for (see Makes)
 		/// </summary>
 		/// <param name="item">The item's prefab name</param>
@@ -261,7 +273,7 @@ namespace VikingVillages
 		{
 			foreach (CityProfessions.Profession profession in Deliverers)
 			{
-				if (System.Array.IndexOf(CityDeliveries.Delivers(profession), item) >= 0)
+				if (System.Array.IndexOf(CityDeliveries.Delivers(profession), item) >= 0 || System.Array.IndexOf(CityDeliveries.Delivers(profession, true), item) >= 0)
 				{
 					return(profession);
 				}

@@ -277,8 +277,8 @@ namespace VikingVillages.Tests
 			Assert.True(CityFood.DietFood(CityFood.Cloudberry));
 			Assert.True(CityFood.DietFood(CityFood.CookedDeerMeat));
 			Assert.False(CityFood.DietFood("MeadHealthMedium"));
-			Assert.Equal(3, CityFood.NPCDiet.Length);
-			Assert.DoesNotContain(CityFood.Cloudberry, CityFood.NPCMeals);
+			Assert.Equal(3, CityFood.NPCDiet(CityFood.Diet.Deer).Length);
+			Assert.DoesNotContain(CityFood.Cloudberry, CityFood.NPCMeals(CityFood.Diet.Deer));
 		}
 
 		/// <summary>
@@ -492,7 +492,9 @@ namespace VikingVillages.Tests
 		[Fact]
 		public void WantsChestOfLoxMeat()
 		{
-			Assert.Equal(24 * 20, CityFood.LoxMeatWanted(24, 20));
+			KeyValuePair<string, string> lox = Assert.Single(CityFood.Hunted(false));
+			Assert.Equal(CityFood.LoxMeat, lox.Key);
+			Assert.Equal(24 * 20, CityFood.MeatWanted(lox, false, 24, 20));
 			Assert.True(CityChores.Takes(CityProfessions.Profession.Hunter, CityChores.Chore.Food));
 			Assert.False(CityChores.Takes(CityProfessions.Profession.FarmGuard, CityChores.Chore.Food));
 			Assert.True(CityChores.Takes(CityProfessions.Profession.FarmGuard, CityChores.Chore.Butcher));

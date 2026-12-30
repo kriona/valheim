@@ -24,10 +24,11 @@ namespace VikingVillages
 		/// Lists the food a trader gives a city low on food, the strongest first (see VikingFood.StrongestOrder)
 		/// </summary>
 		/// <param name="trader">The trader's ZDO</param>
+		/// <param name="harbor">Whether the city is a harbor</param>
 		/// <returns>The foods' prefab names</returns>
-		private static List<string> GiftFoodsOf(ZDO trader)
+		private static List<string> GiftFoodsOf(ZDO trader, bool harbor)
 		{
-			List<string> foods = CityBuying.Gifts(TraderTrade.StockOf(trader), (string prefab) => VikingFood.IsFood(ItemOf(prefab)));
+			List<string> foods = CityBuying.Gifts(TraderTrade.StockOf(trader), (string prefab) => VikingFood.IsFood(ItemOf(prefab)), harbor);
 			foods.Sort((string a, string b) =>
 			{
 				ItemDrop.ItemData.SharedData first = Merchant.ItemData(a).m_shared;
@@ -43,16 +44,17 @@ namespace VikingVillages
 		/// Hall's chests past it
 		/// </summary>
 		/// <param name="trader">The trader's ZDO</param>
+		/// <param name="harbor">Whether the city is a harbor</param>
 		/// <param name="chests">The city's chests the trader may use</param>
 		/// <param name="from">Where the trader is</param>
 		/// <param name="prefab">Set to the food's prefab name</param>
 		/// <param name="chest">Set to the chest</param>
 		/// <returns>False when the trader has no food any of the chests has room for</returns>
-		internal static bool NextFoodGift(ZDO trader, List<Container> chests, Vector3 from, out string prefab, out Container chest)
+		internal static bool NextFoodGift(ZDO trader, bool harbor, List<Container> chests, Vector3 from, out string prefab, out Container chest)
 		{
 			prefab = null;
 			chest = null;
-			foreach (string food in GiftFoodsOf(trader))
+			foreach (string food in GiftFoodsOf(trader, harbor))
 			{
 				ItemDrop.ItemData sample = ItemOf(food);
 				bool nearestLast = false;
@@ -121,7 +123,7 @@ namespace VikingVillages
 			{
 				return(null);
 			}
-			return(NextFoodGift(nview.GetZDO(), UsableChests(), transform.position, out string _, out Container _) ? new FoodGiftJob(this) : null);
+			return(NextFoodGift(nview.GetZDO(), CityKind.IsHarbor(village), UsableChests(), transform.position, out string _, out Container _) ? new FoodGiftJob(this) : null);
 		}
 
 		/// <summary>
@@ -154,7 +156,7 @@ namespace VikingVillages
 				if (chest == null || !life.Usable(chest))
 				{
 					actAt = -1f;
-					if (!NextFoodGift(life.nview.GetZDO(), life.UsableChests(), life.transform.position, out food, out chest))
+					if (!NextFoodGift(life.nview.GetZDO(), CityKind.IsHarbor(life.village), life.UsableChests(), life.transform.position, out food, out chest))
 					{
 						life.nextFoodGift = Time.time + FoodGiftWait;
 						return(true);
