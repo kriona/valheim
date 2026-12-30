@@ -1561,14 +1561,13 @@ namespace VikingVillages
 		/// <summary>
 		/// Picks a quest for a village once it has rested long enough since its last and no enemy is near - the first it
 		/// can go on and spare the vikings for, of hunting or foraging when its chests hold less than a food for each of
-		/// its vikings, the next step of its goal, hunting or foraging when its chests are low on food and it has found
-		/// none around it for a while, its chests have been short for a while in all (see VillageLife.FoodShortLong), no
-		/// wild prey is near (see VillageLife.PreyGone) or it's trapped - a city going on its Hunters' and
-		/// Foragers' quests in place of both (see CityGatherChoice), as its low food is its meals, and buying barley or
-		/// trading for its meals (see FoodTrips) - chopping trees when it's short of the wood it wants, foraging for wood
-		/// when it's stranded without a stone axe (see VillageLife.Stranded), going for resin when its torches need it
-		/// (see ResinChoice), hunting or foraging when its food runs down with no wild prey near (see
-		/// VillageLife.PreyGone), buying barrel hoops for its destroyed barrels or going for the coins to pay for them (see HoopsChoice), selling its treasure to Haldor,
+		/// its vikings, a quest for food when its chests are low on it or its food runs down with no wild prey near (see
+		/// VillageFoodChoice) - a city going on its Hunters' and Foragers' quests in place of both (see
+		/// CityGatherChoice), as its low food is its meals, and buying barley or trading for its meals (see FoodTrips) -
+		/// the next step of its goal, chopping trees when it's short of the wood it wants, foraging for wood when it's
+		/// stranded without a stone axe (see VillageLife.Stranded), mining stone when it's out of it, going for resin when
+		/// its torches need it (see ResinChoice), buying barrel hoops for its destroyed barrels or going for the coins to
+		/// pay for them (see HoopsChoice), selling its treasure to Haldor,
 		/// buying from him, while it has food enough, a Dverger circlet for a viking still using torches, a strength belt
 		/// for one without, or wider or deeper pockets for one without (see HaldorChoice), and going for coins when it
 		/// can't pay for one of those (see ShortOfCoins) - a city buying the spice it's short of ahead of all of these,
@@ -1695,6 +1694,72 @@ namespace VikingVillages
 			}
 			QuestKind kind = ((!huntFirst && village.Zdo.GetBool(LastHuntKey)) ? QuestKind.Forage : QuestKind.Hunt);
 			return(Spared(village, Possible(book, holdings, kind, "", 0)) ?? Spared(village, Possible(book, holdings, ((kind == QuestKind.Hunt) ? QuestKind.Forage : QuestKind.Hunt), "", 0)));
+		}
+
+		/// <summary>
+		/// Finds a quest for food for a village whose chests are low on it or whose food runs down with no wild prey near
+		/// (see GoesForFood) - trading for food when it's low and trading's turn, and otherwise hunting or foraging (see
+		/// FoodChoice), hunting first with no prey near. Never for a city, whose low food is its meals (see
+		/// CityGatherChoice and FoodTrips)
+		/// </summary>
+		/// <param name="village">The village</param>
+		/// <param name="book">Every way to get each item</param>
+		/// <param name="holdings">What the village has</param>
+		/// <returns>The quest, or null when it needs none or can go on none</returns>
+		private static Choice VillageFoodChoice(Village village, ResourceBook book, VillageHoldings holdings)
+		{
+			if (village.IsCity())
+			{
+				return(null);
+			}
+			bool foodLow = VillageLife.FoodLow(village);
+			bool trapped = (foodLow && IsTrapped(village));
+			// Food that keeps running short goes for more, even while its vikings find some around it to keep up with
+			bool gone = (foodLow && !trapped && VillageLife.FoodGone(village));
+			bool shortLong = (foodLow && !trapped && !gone && VillageLife.FoodShortLong(village));
+			bool preyGone = VillageLife.PreyGone(village);
+			if (!GoesForFood(foodLow, trapped, gone, shortLong, preyGone))
+			{
+				return(null);
+			}
+			string why = "";
+			string countedAs = "";
+			if (shortLong)
+			{
+				why = "its chests short of food for " + VillageArrivals.Span(VillageLife.FoodShortTime(village)) + " in all since its last quest for food";
+				countedAs = "food short a long time";
+			}
+			else if (preyGone)
+			{
+				VillageLife.FoodRunsDown(village, out int held);
+				why = "no wild prey that drops food near and " + held + " food, raw food included, for " + village.Eaters() + " vikings";
+				countedAs = PreyGoneCount;
+			}
+			// Once a hunt or forage has come home and the food is still short, it takes its turn trading for food
+			Choice food = ((foodLow && !trapped && village.Zdo.GetBool(TradeTurnKey)) ? Spared(village, TradeChoice(village, book, holdings)) : null);
+			food = (food ?? FoodChoice(village, book, holdings, preyGone));
+			if (food != null)
+			{
+				food.Why = why;
+				food.CountedAs = countedAs;
+			}
+			return(food);
+		}
+
+		/// <summary>
+		/// Checks whether a village goes on a quest for food - when its food runs down with no wild prey near, or it's low
+		/// on food and can't be left, has found none around it for a while or has been short for a while in all
+		/// </summary>
+		/// <param name="foodLow">Whether its chests are low on food (see VillageLife.FoodLow)</param>
+		/// <param name="trapped">Whether it can't be left (see IsTrapped)</param>
+		/// <param name="gone">Whether it has found no food around it for a while (see VillageLife.FoodGone)</param>
+		/// <param name="shortLong">Whether its chests have been short for a while in all (see
+		/// VillageLife.FoodShortLong)</param>
+		/// <param name="preyGone">Whether its food runs down with no wild prey near (see VillageLife.PreyGone)</param>
+		/// <returns>True when it does</returns>
+		internal static bool GoesForFood(bool foodLow, bool trapped, bool gone, bool shortLong, bool preyGone)
+		{
+			return(preyGone || (foodLow && (trapped || gone || shortLong)));
 		}
 
 		/// <summary>
@@ -2477,7 +2542,7 @@ namespace VikingVillages
 			{
 				return(spiceCoins);
 			}
-			// A village nearly out of food goes for more ahead of its goal, so its wounded have something to heal on
+			// Nearly out of food, it goes for more even with prey or food around it, so its wounded have something to heal on
 			if (VillageLife.FoodScarce(village))
 			{
 				Choice scarce = FoodChoice(village, book, holdings);
@@ -2485,6 +2550,12 @@ namespace VikingVillages
 				{
 					return(scarce);
 				}
+			}
+			// A village goes for food ahead of its goal, as its vikings have little health without it
+			Choice food = VillageFoodChoice(village, book, holdings);
+			if (food != null)
+			{
+				return(food);
 			}
 			// A city keeps warm ahead of its goal - the lox capes the Weaver makes (see CityNeeds) - and
 			// buys the fireworks for a celebration ahead of both, but while its food is low its hunts and forages come
@@ -2534,45 +2605,7 @@ namespace VikingVillages
 			{
 				return(goal);
 			}
-			bool foodLow = VillageLife.FoodLow(village);
 			int woodShort = VillageLife.WoodShortOf(village);
-			bool stoneLow = (VillageLife.ChestStoneOf(village) < VillageLife.StoneLow);
-			bool trapped = ((foodLow || stoneLow) && IsTrapped(village));
-			// Food that keeps running short goes for more, even while its vikings find some around it to keep up with
-			bool gone = (foodLow && !trapped && VillageLife.FoodGone(village));
-			bool shortLong = (foodLow && !trapped && !gone && VillageLife.FoodShortLong(village));
-			// A city's low food is its meals, and its Hunters' and Foragers' quests are picked ahead of its goal (see
-			// CityGatherChoice)
-			bool preyGone = VillageLife.PreyGone(village);
-			string preyGoneWhy = "";
-			if (preyGone)
-			{
-				VillageLife.FoodRunsDown(village, out int held);
-				preyGoneWhy = "no wild prey that drops food near and " + held + " food, raw food included, for " + village.Eaters() + " vikings";
-			}
-			if (foodLow && !village.IsCity() && (trapped || gone || shortLong || preyGone))
-			{
-				string why = (shortLong ? "its chests short of food for " + VillageArrivals.Span(VillageLife.FoodShortTime(village)) + " in all since its last quest for food" : preyGoneWhy);
-				string countedAs = (shortLong ? "food short a long time" : (preyGone ? PreyGoneCount : ""));
-				// Once a hunt or forage has come home and the food is still short, it takes its turn trading for food
-				if (!trapped && village.Zdo.GetBool(TradeTurnKey))
-				{
-					Choice trade = Spared(village, TradeChoice(village, book, holdings));
-					if (trade != null)
-					{
-						trade.Why = why;
-						trade.CountedAs = countedAs;
-						return(trade);
-					}
-				}
-				Choice food = FoodChoice(village, book, holdings, preyGone);
-				if (food != null)
-				{
-					food.Why = why;
-					food.CountedAs = countedAs;
-					return(food);
-				}
-			}
 			// Short of the wood it wants in its chests, it goes chopping trees for the rest
 			if (woodShort > 0)
 			{
@@ -2594,7 +2627,7 @@ namespace VikingVillages
 				}
 			}
 			// Stone is gathered loose around the village, so it's mined once there's none left to pick up
-			if ((stoneLow && trapped) || VillageLife.OutOfStone(village))
+			if ((VillageLife.ChestStoneOf(village) < VillageLife.StoneLow && IsTrapped(village)) || VillageLife.OutOfStone(village))
 			{
 				Choice stone = Spared(village, Possible(book, holdings, QuestKind.MineStone, StoneItem, StoneWanted));
 				if (stone != null)
@@ -2618,17 +2651,6 @@ namespace VikingVillages
 				if (yggdrasil != null)
 				{
 					return(yggdrasil);
-				}
-			}
-			// With its food running down and nothing to hunt near it, it goes out hunting before it runs short
-			if (preyGone)
-			{
-				Choice hunt = FoodChoice(village, book, holdings, true);
-				if (hunt != null)
-				{
-					hunt.Why = preyGoneWhy;
-					hunt.CountedAs = PreyGoneCount;
-					return(hunt);
 				}
 			}
 			if (village.IsCity())
