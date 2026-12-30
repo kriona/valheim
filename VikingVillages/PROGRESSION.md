@@ -127,6 +127,7 @@ What a PC Viking of each biome starts with, and what an NPC Viking of the biome 
 - A traveler from the Mistlands is a PC Dvergr 20% of the time, with 350 health and the Mistlands' weapons (see [Dvergr Travelers](EVENTS.md#dvergr-travelers))
 - A wandering trader from the Mistlands has 3 guards
 - A wandering trader from the Mistlands is an NPC Dvergr half the time, and each of their guards a PC Dvergr half the time on its own roll (see [Dvergr Traders](EVENTS.md#dvergr-traders))
+- A PC Dvergr rogue from the Mistlands wears brown, or a muted blue or purple
 - An NPC Dvergr from the Mistlands wears a blue or purple dress or robe
 - NPC Vikings wear the Plains' clothes, since the Mistlands have none of their own, with a feather cape in place of the linen one, and a wisp light like every Viking of the Mistlands, carrying the Plains' black metal knife
 
@@ -148,6 +149,7 @@ What a PC Viking of each biome starts with, and what an NPC Viking of the biome 
 - A traveler from the Ashlands is a PC Dvergr 20% of the time, with 1,000 health and the Ashlands' weapons (see [Dvergr Travelers](EVENTS.md#dvergr-travelers))
 - A wandering trader from the Ashlands has 4 guards
 - A wandering trader from the Ashlands is an NPC Dvergr half the time, and each of their guards a PC Dvergr half the time on its own roll (see [Dvergr Traders](EVENTS.md#dvergr-traders))
+- A PC Dvergr rogue from the Ashlands wears gray, or a muted red or orange
 - An NPC Dvergr woman from the Ashlands wears a red, yellow or orange dress with a charcoal top, and a man Haldor's plaid, or a red or orange robe. Both have red hair
 - NPC Vikings wear the Plains' clothes and linen cape and carry its black metal knife, since the Ashlands have none of their own
 
@@ -168,6 +170,7 @@ What a PC Viking of each biome starts with, and what an NPC Viking of the biome 
 - Adds moose and seals to their prey, hunting as a party
 - A wandering trader from the Deep North has 4 guards
 - A PC or NPC Dvergr from the Deep North has 1,500 health, and a PC Dvergr the Deep North's weapons, with shots of 250 damage at most. Only the console makes one for now (see [PC Dvergr](LOGIC.md#pc-dvergr))
+- A PC Dvergr from the Deep North wears bright blue, royal purple or forest green, a rogue's trimmed in white and a mage's in gold
 - An NPC Dvergr woman from the Deep North wears a blue, purple or green dress and gold armbands, and a man a blue, royal purple or forest green robe. Both have brown hair
 - NPC Vikings wear the Plains' clothes, since the Deep North has none of its own, with a moose hide cape against the frost in place of the linen one, carrying a Nord dagger
 
@@ -955,6 +958,16 @@ A wandering trader's party, to a village or a city, by the road or through a por
 | Mistlands | 3 | 50% | 50% each, on its own roll | 350, the Mistlands' |
 | Ashlands | 4 | 50% | 50% each, on its own roll | 1,000, the Ashlands' |
 | Deep North | 4 | None | None | |
+
+### PC Dvergr's Clothes
+
+A PC Dvergr's clothes go by the biome they're from, each color as likely (see [PC Dvergr](LOGIC.md#pc-dvergr)):
+
+| Biome they're from | Rogues | Fire mages | Ice mages | Support mages | Hair and beards |
+| --- | --- | --- | --- | --- | --- |
+| Mistlands | Brown, muted blue or muted purple | Red | Blue | Yellow | Gray |
+| Ashlands | Gray, muted red or muted orange | Red | Yellow | Orange | Red |
+| Deep North | Blue, royal purple or forest green, with white trim | The rogues' colors, with gold trim | The rogues' colors, with gold trim | The rogues' colors, with gold trim | Brown |
 
 ### NPC Dvergr's Clothes
 

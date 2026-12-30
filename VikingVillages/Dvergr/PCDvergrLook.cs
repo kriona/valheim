@@ -183,6 +183,10 @@ namespace VikingVillages
 					DvergrSuits.DyeDeepNorth(worn, mage, color);
 					PutBrim(body, worn, mage);
 				}
+				else if (i == 0 && mage == PCDvergrMage.None && worn != null)
+				{
+					DvergrSuits.DyeRogue(worn, VikingGear.Biomes[home].Biome, color);
+				}
 			}
 			if (dyed)
 			{

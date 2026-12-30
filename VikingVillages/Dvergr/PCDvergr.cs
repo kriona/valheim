@@ -23,8 +23,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// On an NPC Dvergr, and on its corpse, the color of its robe or dress, by its place in HaldorRobe.Robes or
-		/// DvergrTraderDress.Dresses, and on a PC Dvergr from the Deep North the color of its suit, by its place in
-		/// DvergrDyes.Dyes
+		/// DvergrTraderDress.Dresses, and on a PC Dvergr the color of its suit - from the Deep North by its place in
+		/// DvergrDyes.Dyes, and on a rogue from the Mistlands or the Ashlands as DvergrDyes.PickMuted gives it
 		/// </summary>
 		public static readonly int ColorKey = "kriona.VikingVillages.dvergrColor".GetStableHashCode();
 
@@ -208,7 +208,7 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Notes the biome a PC or NPC Dvergr being rolled is from (see HomeOf), and picks the color of an NPC Dvergr's
-		/// robe or dress by the biome it comes from, or of a PC Dvergr's suit from the Deep North, each as likely
+		/// robe or dress by the biome it comes from, or of a PC Dvergr's suit, each as likely
 		/// </summary>
 		/// <param name="zdo">Its ZDO, marked with its look (see Key)</param>
 		/// <param name="origin">The index of the biome it comes from, which may be easier than the Mistlands</param>
@@ -225,9 +225,9 @@ namespace VikingVillages
 			{
 				zdo.Set(ColorKey, DvergrTraderDress.Pick(origin, Random.value));
 			}
-			else if (OfDeepNorth(home) && (mark == Man || mark == Woman))
+			else if (mark == Man || mark == Woman)
 			{
-				zdo.Set(ColorKey, DvergrDyes.Pick(Random.value));
+				zdo.Set(ColorKey, (OfDeepNorth(home) ? DvergrDyes.Pick(Random.value) : DvergrDyes.PickMuted(VikingGear.Biomes[home].Biome, Random.value)));
 			}
 		}
 

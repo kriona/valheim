@@ -64,6 +64,47 @@ namespace VikingVillages.Tests
 		}
 
 		[Theory]
+		[InlineData(Heightmap.Biome.Mistlands, "blue", "purple")]
+		[InlineData(Heightmap.Biome.AshLands, "red", "orange")]
+		public void RoguesWearTheGamesSuitOrHaldorsColorsAsOften(Heightmap.Biome biome, string first, string second)
+		{
+			Assert.Equal(new[] { first, second }, HaldorRobe.RoguesOf(biome).Select((HaldorRobe.Robe robe) => robe.Name));
+			Assert.Equal(0, DvergrDyes.PickMuted(biome, 0f));
+			Assert.Equal(0, DvergrDyes.PickMuted(biome, 0.33f));
+			Assert.Equal(1, DvergrDyes.PickMuted(biome, 0.34f));
+			Assert.Equal(2, DvergrDyes.PickMuted(biome, 0.67f));
+			Assert.Equal(2, DvergrDyes.PickMuted(biome, 1f));
+		}
+
+		[Theory]
+		[InlineData(Heightmap.Biome.Mistlands)]
+		[InlineData(Heightmap.Biome.AshLands)]
+		public void AMutedSuitKeepsItsLeatherAndFrayedEnds(Heightmap.Biome biome)
+		{
+			Color32 leather = new Color32(70, 50, 35, 255);
+			Color32 pale = new Color32(250, 240, 230, 255);
+			Color32[] own = Plain(new Color32(40, 38, 36, 255));
+			Color32[] fire = Plain(Red);
+			int belt = At(60, 50);
+			own[belt] = leather;
+			fire[belt] = leather;
+			own[At(125, 10)] = Hole;
+			own[At(120, 10)] = pale;
+			foreach (HaldorRobe.Robe robe in HaldorRobe.RoguesOf(biome))
+			{
+				Color32[] suit = DvergrDyes.Muted(own, fire, robe);
+				DvergrTraderDress.ToHsv(suit[At(20, 80)], out float hue, out float saturation, out float value);
+				Assert.InRange(hue * 360f, robe.Hue - 8f, robe.Hue + 8f);
+				Assert.InRange(saturation, robe.Saturation * 0.7f, robe.Saturation + 0.02f);
+				// As bright as Haldor's plaid in the same color
+				Assert.InRange(value, HaldorRobe.PlaidValue * robe.Value * 0.9f, HaldorRobe.PlaidValue * robe.Value * 1.1f);
+				Assert.Equal(leather, suit[belt]);
+				Assert.Equal(0, suit[At(125, 10)].a);
+				Assert.InRange(DvergrDyes.Value(suit[At(120, 10)]), HaldorRobe.PaleValue, 0.9f);
+			}
+		}
+
+		[Theory]
 		[InlineData(PCDvergrMage.None)]
 		[InlineData(PCDvergrMage.Fire)]
 		[InlineData(PCDvergrMage.Ice)]

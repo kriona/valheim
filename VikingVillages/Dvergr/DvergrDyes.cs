@@ -5,8 +5,8 @@ namespace VikingVillages
 {
 	/// <summary>
 	/// Works out the colors of the suits the game doesn't have - the Deep North's Dvergr in blue, purple or green with
-	/// solid hems, white trim for rogues, gold trim for mages and brown hair, and the Ashlands' mages in yellow and orange
-	/// (see DvergrSuits)
+	/// solid hems, white trim for rogues, gold trim for mages and brown hair, the Ashlands' mages in yellow and orange, and
+	/// PC Dvergr rogues in the muted colors of Haldor's robes (see DvergrSuits)
 	/// </summary>
 	/// <remarks>
 	/// Every texture here is 128x128, its pixels listed from the top left. The rogue's and the fire mage's suits are laid
@@ -157,6 +157,43 @@ namespace VikingVillages
 				if (gold[i])
 				{
 					suit[i] = ((kind == PCDvergrMage.Fire) ? solidFire[i] : Shaded(White, Mathf.Clamp(Mathf.Sqrt(Value(solidFire[i]) / middle), 0.85f, 1.1f)));
+				}
+			}
+			return(suit);
+		}
+
+		/// <summary>
+		/// Picks the color of a PC Dvergr's suit from the Mistlands or the Ashlands, each as likely - only a rogue wears it,
+		/// a mage's suit going by its kind of magic
+		/// </summary>
+		/// <param name="biome">The biome it's from</param>
+		/// <param name="roll">A random number from 0 to 1</param>
+		/// <returns>0 for the game's own suit, or one more than the color's place in HaldorRobe.RoguesOf</returns>
+		internal static int PickMuted(Heightmap.Biome biome, float roll)
+		{
+			int colors = HaldorRobe.RoguesOf(biome).Length + 1;
+			return(Mathf.Clamp((int)(roll * colors), 0, colors - 1));
+		}
+
+		/// <summary>
+		/// Colors a rogue's suit of the Mistlands or the Ashlands like one of Haldor's robes, frayed ends and all - its
+		/// leather and metal keep their colors
+		/// </summary>
+		/// <param name="own">The suit's pixels</param>
+		/// <param name="fire">The fire mage's suit's pixels, which is laid out alike</param>
+		/// <param name="robe">The robe</param>
+		/// <returns>The new pixels</returns>
+		internal static Color32[] Muted(Color32[] own, Color32[] fire, HaldorRobe.Robe robe)
+		{
+			Color32[] solidFire = Filled(fire);
+			bool[] cloth = CoatCloth(own, solidFire, CoatGold(solidFire, false), false);
+			float brightness = HaldorRobe.PlaidValue / Middle(own, cloth);
+			Color32[] suit = (Color32[])own.Clone();
+			for (int i = 0; i < suit.Length; i++)
+			{
+				if (cloth[i])
+				{
+					suit[i] = HaldorRobe.DyedRogue(own[i], robe, brightness);
 				}
 			}
 			return(suit);

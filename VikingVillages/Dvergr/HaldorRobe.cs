@@ -55,6 +55,18 @@ namespace VikingVillages
 		private const float LeastValue = 0.1f;
 
 		/// <summary>
+		/// How bright the plaid is in the middle, which a rogue's darker cloth is brought up to (see DvergrDyes.Muted)
+		/// </summary>
+		internal const float PlaidValue = 0.231f;
+
+		/// <summary>
+		/// How bright a rogue's cloth gets before the rest of its brightness counts for less, and the share that counts -
+		/// the pale frayed ends of the Ashlands' suit would be glaring in a muted color
+		/// </summary>
+		internal const float PaleValue = 0.3f;
+		private const float PaleShare = 0.3f;
+
+		/// <summary>
 		/// The share of a robe's color each pixel takes, keeping the rest of its own so the plaid still shows, and the share
 		/// it takes of the Deep North's more vibrant ones
 		/// </summary>
@@ -127,6 +139,34 @@ namespace VikingVillages
 		internal static int Pick(int origin, float roll)
 		{
 			return(DvergrTraderDress.PickFor(System.Array.ConvertAll(Robes, (Robe robe) => robe.Biome), origin, roll));
+		}
+
+		/// <summary>
+		/// Lists the robes of a biome whose colors its PC Dvergr rogues wear too - all but Haldor's own plaid, which is no
+		/// dye
+		/// </summary>
+		/// <param name="biome">The biome</param>
+		/// <returns>The robes</returns>
+		internal static Robe[] RoguesOf(Heightmap.Biome biome)
+		{
+			return(System.Array.FindAll(Robes, (Robe robe) => robe.Biome == biome && !robe.Haldors));
+		}
+
+		/// <summary>
+		/// Dyes a pixel of a rogue's cloth a robe's color, with pale cloth toned down (see PaleValue)
+		/// </summary>
+		/// <param name="pixel">The pixel</param>
+		/// <param name="robe">The robe</param>
+		/// <param name="brightness">How far the cloth's brightness is scaled to match the plaid's</param>
+		/// <returns>The pixel dyed</returns>
+		internal static Color32 DyedRogue(Color32 pixel, Robe robe, float brightness)
+		{
+			float value = DvergrDyes.Value(pixel) * brightness;
+			if (value > PaleValue)
+			{
+				brightness *= (PaleValue + (value - PaleValue) * PaleShare) / value;
+			}
+			return(Dyed(DvergrDyes.Shaded(pixel, brightness, pixel.a), robe, Share));
 		}
 
 		/// <summary>

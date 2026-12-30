@@ -1317,6 +1317,7 @@ PC Dvergr live as PC Vikings do, in a Dvergr rogue's body. They join a village, 
 | Most a shot deals | 110 | 210 | 250 |
 
 - Those limits are what the game's Dvergr deal with their crossbows. Melee weapons deal their full damage
+- A rogue from the Mistlands wears the brown of the game's rogues there, or the muted blue or purple of an NPC Dvergr man's robe. One from the Ashlands wears the gray of the game's rogues there, or a muted red or orange. Each is as likely, and kept for good
 - One from the Ashlands has the red hair or beard of the Ashlands' rogues
 - One from the Deep North has brown hair, and clothes in bright blue, royal purple or forest green, picked at random and kept for good. They have none of the frayed ends of the other Dvergr's clothes. A rogue's have white trim, and a mage's gold trim with a gold brim on the hat
 - Some are mages, who cast a Dvergr mage's spells instead of carrying weapons (see [PC Dvergr Mages](#pc-dvergr-mages))

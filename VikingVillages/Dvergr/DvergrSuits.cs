@@ -3,8 +3,8 @@ using UnityEngine;
 namespace VikingVillages
 {
 	/// <summary>
-	/// Puts the colors of the Deep North's Dvergr and the Ashlands' mages on the game's Dvergr suits (see DvergrDyes),
-	/// which it only has for the Mistlands and the Ashlands' rogues. Each color's texture is made once and shared by
+	/// Puts the colors of the Deep North's Dvergr, the Ashlands' mages and the PC Dvergr rogues on the game's Dvergr suits
+	/// (see DvergrDyes), which it only has for the Mistlands and the Ashlands' rogues. Each color's texture is made once and shared by
 	/// everyone wearing it
 	/// </summary>
 	internal static class DvergrSuits
@@ -18,6 +18,11 @@ namespace VikingVillages
 		/// The names of the materials of the Mistlands' suits, by kind of mage (see PCDvergrMage.Key), the rogue's first
 		/// </summary>
 		private static readonly string[] SuitMaterials = { "dvergerArbalest_mat", "dvergermage_mat", "DvergerMageICe_mat", "DvergerMageSupport_mat" };
+
+		/// <summary>
+		/// The name of the material of the Ashlands' rogue's suit
+		/// </summary>
+		private const string AshlandsRogueMaterial = "RangerAshlands_mat";
 
 		/// <summary>
 		/// The name of the material of a Mistlands Dvergr's skin and gray hair
@@ -38,6 +43,30 @@ namespace VikingVillages
 				Color32[] fire = ReadSuit(FindSuit(PCDvergrMage.Fire));
 				Color32[] ice = ReadSuit(FindSuit(PCDvergrMage.Ice));
 				return((fire != null && ice != null) ? DvergrDyes.DeepNorth(kind, own, fire, ice, dye) : null);
+			});
+		}
+
+		/// <summary>
+		/// Dyes the suit of a PC Dvergr rogue of the Mistlands or the Ashlands in a muted color of Haldor's robes, unless it
+		/// wears the game's own
+		/// </summary>
+		/// <param name="worn">The suit, on the Dvergr</param>
+		/// <param name="biome">The biome it's from</param>
+		/// <param name="color">The color (see DvergrDyes.PickMuted)</param>
+		public static void DyeRogue(GameObject worn, Heightmap.Biome biome, int color)
+		{
+			HaldorRobe.Robe[] robes = HaldorRobe.RoguesOf(biome);
+			if (color <= 0 || color > robes.Length)
+			{
+				return;
+			}
+			HaldorRobe.Robe robe = robes[color - 1];
+			string material = ((biome == Heightmap.Biome.AshLands) ? AshlandsRogueMaterial : SuitMaterials[PCDvergrMage.None]);
+			// The Deep North dyes the same material its own blue, so the name has to differ
+			Recolor(worn, material, "muted " + robe.Name, (Color32[] own) =>
+			{
+				Color32[] fire = ReadSuit(FindSuit(PCDvergrMage.Fire));
+				return((fire != null) ? DvergrDyes.Muted(own, fire, robe) : null);
 			});
 		}
 
