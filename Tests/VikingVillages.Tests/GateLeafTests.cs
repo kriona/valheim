@@ -127,6 +127,35 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks which ways pass where either leaf of a forge house's double door swings, hinged 1.69m to each side of
+		/// its doorway's middle and 1.67m long - those between the open leaves and through the doorway do, and those
+		/// farther into the room or off beside the door don't, whether the leaves stand open or shut
+		/// </summary>
+		/// <param name="fromX">How far to the side of the doorway's middle the way starts, in meters</param>
+		/// <param name="fromZ">How far in it starts, in meters</param>
+		/// <param name="toX">How far to the side it ends, in meters</param>
+		/// <param name="toZ">How far in it ends, in meters</param>
+		/// <param name="near">Whether a leaf swings there</param>
+		[Theory]
+		[InlineData(0.63f, 1.69f, 0.21f, 0.56f, true)]
+		[InlineData(0.81f, -0.7f, 0.88f, 0.5f, true)]
+		[InlineData(0.52f, 0.04f, 1.03f, 1.21f, true)]
+		[InlineData(0.12f, 0.53f, 0.05f, -0.68f, true)]
+		[InlineData(0.5f, 2.5f, -0.5f, 2.5f, false)]
+		[InlineData(4f, 0.5f, 4f, 1.7f, false)]
+		public void SwingsAcrossTheWaysAtADoubleDoor(float fromX, float fromZ, float toX, float toZ, bool near)
+		{
+			Vector3 from = new Vector3(fromX, 0f, fromZ);
+			Vector3 to = new Vector3(toX, 0f, toZ);
+			Vector3 right = new Vector3(1.69f, 1f, 0f);
+			Vector3 left = new Vector3(-1.69f, 1f, 0f);
+			bool open = DoorGeometry.NearSwing(right, new Vector3(1.69f, 1f, 1.67f), 0.4f, from, to) || DoorGeometry.NearSwing(left, new Vector3(-1.69f, 1f, 1.67f), 0.4f, from, to);
+			bool shut = DoorGeometry.NearSwing(right, new Vector3(0.02f, 1f, 0f), 0.4f, from, to) || DoorGeometry.NearSwing(left, new Vector3(-0.02f, 1f, 0f), 0.4f, from, to);
+			Assert.Equal(near, open);
+			Assert.Equal(near, shut);
+		}
+
+		/// <summary>
 		/// Checks that an open door's leaf stands on the side it's swung toward, and a shut door's on neither
 		/// </summary>
 		/// <param name="doorState">The door's state</param>

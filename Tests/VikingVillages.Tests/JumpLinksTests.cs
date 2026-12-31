@@ -50,6 +50,29 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that a viking past the middle of a level jump, nearer its end than its start, doesn't jump it, while one
+		/// at its start does
+		/// </summary>
+		[Fact]
+		public void DoesntLeadOverALevelJumpBehindIt()
+		{
+			Vector3 start = new Vector3(5256.3f, 31.8f, -1802.1f);
+			Vector3 end = new Vector3(5255.5f, 31.8f, -1801.2f);
+			List<Vector3> corners = new List<Vector3> { end };
+			Assert.False(JumpLinks.Leads(start, end, new Vector3(5255.5f, 31.7f, -1801.6f), corners));
+			Assert.True(JumpLinks.Leads(start, end, new Vector3(5256.4f, 31.7f, -1802.3f), corners));
+		}
+
+		/// <summary>
+		/// Checks that a viking right under a ledge, nearer the jump's end than its start, still jumps up onto it
+		/// </summary>
+		[Fact]
+		public void LeadsUpFromRightUnderALedge()
+		{
+			Assert.True(JumpLinks.Leads(Start, End, Start + new Vector3(0f, 0f, 0.9f), new List<Vector3> { End }));
+		}
+
+		/// <summary>
 		/// Checks that landing a jump takes the corner it started at off the path, and keeps its end
 		/// </summary>
 		[Fact]

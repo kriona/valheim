@@ -2494,6 +2494,46 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// How far from a door the start of a way can be for its leaf's swing to be looked at, in meters - farther than
+		/// the longest leaf and the way together
+		/// </summary>
+		private const float SwingLook = 10f;
+
+		/// <summary>
+		/// Checks whether the straight way between two spots on the same floor passes where any door's or gate's leaf
+		/// swings, however it stands now and whether or not the vikings use it (see DoorGeometry.NearSwing)
+		/// </summary>
+		/// <param name="from">Where the way starts, on the floor</param>
+		/// <param name="to">Where it ends</param>
+		/// <param name="body">The radius of the body that has to get past, in meters</param>
+		/// <param name="height">How tall that body is, in meters</param>
+		/// <returns>True when it does</returns>
+		internal static bool InLeafSwing(Vector3 from, Vector3 to, float body, float height)
+		{
+			foreach (Door door in doors)
+			{
+				if (!door || Vector3.Distance(from, door.transform.position) > SwingLook)
+				{
+					continue;
+				}
+				foreach (Collider collider in door.GetComponentsInChildren<Collider>())
+				{
+					Rigidbody leaf = collider.attachedRigidbody;
+					if (collider.isTrigger || leaf == null || collider.bounds.max.y < from.y || collider.bounds.min.y > from.y + height)
+					{
+						continue;
+					}
+					if (DoorGeometry.NearSwing(leaf.position, VillageLife.LeafTip(leaf), body, from, to))
+					{
+						return(true);
+					}
+					break;
+				}
+			}
+			return(false);
+		}
+
+		/// <summary>
 		/// Lets go of the door a viking was crossing, so the next can go through
 		/// </summary>
 		/// <param name="door">The door</param>
@@ -7530,6 +7570,25 @@ namespace VikingVillages
 			float onWay = (start.y * along.x - start.x * along.y) / cross;
 			float onLeaf = (start.y * way.x - start.x * way.y) / cross;
 			return(onWay >= 0f && onWay <= 1f && onLeaf >= 0f && onLeaf <= 1f);
+		}
+
+		/// <summary>
+		/// Checks whether the straight way between two points, seen from above, comes within reach of a door's leaf
+		/// however far it's swung - no farther from its hinge than the leaf's length and the width a body needs past it
+		/// </summary>
+		/// <param name="hinge">Where the leaf swings from</param>
+		/// <param name="tip">The leaf's free end, wherever it stands now</param>
+		/// <param name="body">The body's radius, in meters</param>
+		/// <param name="from">Where the way starts</param>
+		/// <param name="to">Where it ends</param>
+		/// <returns>True when it does</returns>
+		internal static bool NearSwing(Vector3 hinge, Vector3 tip, float body, Vector3 from, Vector3 to)
+		{
+			Vector2 way = new Vector2(to.x - from.x, to.z - from.z);
+			Vector2 toHinge = new Vector2(hinge.x - from.x, hinge.z - from.z);
+			float along = ((way.sqrMagnitude > 0.0001f) ? Mathf.Clamp01(Vector2.Dot(toHinge, way) / way.sqrMagnitude) : 0f);
+			float length = new Vector2(tip.x - hinge.x, tip.z - hinge.z).magnitude;
+			return((toHinge - way * along).magnitude <= length + body);
 		}
 
 		/// <summary>

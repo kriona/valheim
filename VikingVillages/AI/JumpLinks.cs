@@ -14,7 +14,7 @@ namespace VikingVillages
 	/// DvergrLife.UpdateLinkJump). Each navmesh tile near a viking is looked through a meter at a time for the navmesh's
 	/// edges, and from each edge out across it for where a jump lands. A jump is linked when it lands where a short walk
 	/// doesn't reach already, on ground the viking can stand on, never onto or off a roof, onto a stone fence, into water, by a fire's flames, or into or out of a pen
-	/// or field
+	/// or field, nor along one floor where a door's leaf swings
 	/// </summary>
 	/// <remarks>
 	/// The links are in a navmesh area of their own, which the humanoids' area masks leave out, so the other creatures
@@ -84,6 +84,12 @@ namespace VikingVillages
 		/// How far past a viking's body a fire's flames keep a jump from landing, in meters
 		/// </summary>
 		private const float FlameClear = 1f;
+
+		/// <summary>
+		/// How far past a door's leaf the navmesh keeps its paths back from it, in meters - the humanoids' radius (see
+		/// Pathfinding.SetupAgents)
+		/// </summary>
+		private const float LeafClear = 0.4f;
 
 		/// <summary>
 		/// How high the game looks down from, and how far
@@ -744,7 +750,7 @@ namespace VikingVillages
 		/// <summary>
 		/// Looks out across the navmesh's edge for a jump (see JumpArc.FindLanding), noting it as a link when it lands
 		/// where the vikings go (see Lands) on a floor that a short walk doesn't reach already (see Joined), and isn't
-		/// the same jump as one noted already
+		/// the same jump as one noted already, nor a level one where a door's leaf swings (see VikingDoors.InLeafSwing)
 		/// </summary>
 		/// <param name="look">The look through the tile</param>
 		/// <param name="start">The edge, where the jump is taken from</param>
@@ -768,6 +774,13 @@ namespace VikingVillages
 			if (Joined(start, end, look.Filter))
 			{
 				TestLog.Count("Jump links left out", "a short walk there already");
+				return;
+			}
+			// The navmesh has each door's leaf where it stood as the tile was built, shut or part way through a swing, which
+			// leaves a gap in the floor there long after the leaf has moved
+			if (Mathf.Abs(end.y - start.y) < JumpArc.LeastRise && VikingDoors.InLeafSwing(start, end, LeafClear, JumpArc.BodyHeight))
+			{
+				TestLog.Count("Jump links left out", "a door's leaf swings there");
 				return;
 			}
 			look.Found.Add(new Link { Start = start, End = end, Tile = look.Tile });
@@ -969,7 +982,8 @@ namespace VikingVillages
 		/// <summary>
 		/// Checks whether a viking's path goes through a jump from where it stands - the jump's start within StartReach
 		/// of its feet across the ground and StartRise up or down, and its end within EndReach of the path's next
-		/// corner, or of the one after when the next is within EndReach of the start
+		/// corner, or of the one after when the next is within EndReach of the start. A level jump whose end it stands
+		/// nearer than its start is behind it already - one up or down can start from right under the ledge's edge
 		/// </summary>
 		/// <param name="start">Where the jump is taken from</param>
 		/// <param name="end">Where it lands</param>
@@ -979,6 +993,10 @@ namespace VikingVillages
 		internal static bool Leads(Vector3 start, Vector3 end, Vector3 feet, IList<Vector3> corners)
 		{
 			if (corners.Count == 0 || Utils.DistanceXZ(start, feet) > StartReach || Mathf.Abs(start.y - feet.y) > StartRise)
+			{
+				return(false);
+			}
+			if (Mathf.Abs(end.y - start.y) < JumpArc.LeastRise && Utils.DistanceXZ(end, feet) < Utils.DistanceXZ(start, feet))
 			{
 				return(false);
 			}
