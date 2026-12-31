@@ -46,20 +46,29 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Checks whether a corpse is out in water too deep for the viking to wade, where it would have to swim to mourn it
-		/// - by the ground under it and the calm water, so it's the same on every wave - and not lying on a deck or a boat
-		/// there
+		/// Checks whether a corpse is out in water too deep for the viking to wade (see OutInDeepWater)
 		/// </summary>
 		/// <param name="corpse">The corpse</param>
 		/// <returns>True when it is</returns>
 		private bool CorpseAfloat(Ragdoll corpse)
 		{
+			return(OutInDeepWater(corpse.GetAverageBodyPosition()));
+		}
+
+		/// <summary>
+		/// Checks whether the spot of one of the dead is out in water too deep for the viking to wade, where it would have
+		/// to swim to mourn them - by the ground under it and the calm water, so it's the same on every wave - and not on
+		/// a deck or a boat there
+		/// </summary>
+		/// <param name="spot">The spot, at the height they lie or died at</param>
+		/// <returns>True when it is</returns>
+		private bool OutInDeepWater(Vector3 spot)
+		{
 			if (ZoneSystem.instance == null)
 			{
 				return(false);
 			}
-			Vector3 body = corpse.GetAverageBodyPosition();
-			return(HasToSwim(new Vector3(body.x, ZoneSystem.instance.m_waterLevel, body.z)) && !HarborEdge.LiesOnDeck(body));
+			return(HasToSwim(new Vector3(spot.x, ZoneSystem.instance.m_waterLevel, spot.z)) && !HarborEdge.LiesOnDeck(spot));
 		}
 
 		/// <summary>

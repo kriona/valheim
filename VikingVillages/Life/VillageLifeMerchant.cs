@@ -116,6 +116,14 @@ namespace VikingVillages
 		private int partnerNumber = -1;
 
 		/// <summary>
+		/// The longest the viking walks to where one of its party died before mourning from where it got to, and how long it
+		/// has walked there, in seconds - kept over every PartnerMournJob for the same death, so a walk interrupted over
+		/// and over doesn't keep the party from leaving
+		/// </summary>
+		private const float PartnerWalkMost = 120f;
+		private float partnerWalked;
+
+		/// <summary>
 		/// Checks whether the viking is of a merchant's party
 		/// </summary>
 		/// <returns>True when it is</returns>
@@ -334,6 +342,7 @@ namespace VikingVillages
 			zdo.Set(Merchant.PartnerDiedKey, at);
 			partnerName = name ?? "";
 			partnerNumber = number;
+			partnerWalked = 0f;
 			if (ai.m_targetCreature == null && !zdo.GetBool(Merchant.MournedKey))
 			{
 				Interrupt("one of its party died");
@@ -1162,8 +1171,9 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Mourning another of the party where it died - standing there facing it, grieving now and then and saying a word
-		/// of farewell - then noting it has, so the viking leaves
+		/// Mourning another of the party where it died, or from where the viking stands when that's out in deep water (see
+		/// OutInDeepWater) - standing there facing it, grieving now and then and saying a word of farewell - then noting it
+		/// has, so the viking leaves. However it ends on its own, it notes that, since the party only leaves once it has
 		/// </summary>
 		private class PartnerMournJob : Job
 		{
@@ -1188,23 +1198,31 @@ namespace VikingVillages
 			}
 
 			/// <summary>
-			/// Walks to where the other died, then mourns it there
+			/// Walks to where the other died, for PartnerWalkMost seconds at the most, then mourns it there - or from where
+			/// the viking stands when it can't get there or that's out in deep water. Swimming once it would stand there, it
+			/// leaves without mourning, so it doesn't stay in the water
 			/// </summary>
 			/// <param name="dt">Seconds since the AI's last update</param>
-			/// <returns>True once it has mourned long enough</returns>
+			/// <returns>True once it has mourned long enough, or is swimming where it would mourn</returns>
 			public override bool Tick(float dt)
 			{
+				if (until < 0f && Utils.DistanceXZ(life.transform.position, at) > MournDistance + 0.5f && life.partnerWalked < PartnerWalkMost && !life.OutInDeepWater(at))
+				{
+					life.partnerWalked += dt;
+					life.Go(dt, at, MournDistance, false);
+					if (!life.moveFailed)
+					{
+						return(false);
+					}
+					life.moveFailed = false;
+				}
+				if (life.humanoid.IsSwimming())
+				{
+					Mourned();
+					return(true);
+				}
 				if (until < 0f)
 				{
-					if (Utils.DistanceXZ(life.transform.position, at) > MournDistance + 0.5f)
-					{
-						life.Go(dt, at, MournDistance, false);
-						if (!life.moveFailed)
-						{
-							return(false);
-						}
-						life.moveFailed = false;
-					}
 					until = Time.time + Random.Range(MournTimeMin, MournTimeMax);
 					nextGrieve = Time.time + Random.Range(0.5f, 1.5f);
 					speakAt = Time.time + Random.Range(MournSpeakDelayMin, MournSpeakDelayMax);
@@ -1237,8 +1255,16 @@ namespace VikingVillages
 				{
 					return(false);
 				}
-				life.nview.GetZDO().Set(Merchant.MournedKey, true);
+				Mourned();
 				return(true);
+			}
+
+			/// <summary>
+			/// Notes on the viking that it has mourned, so it leaves next
+			/// </summary>
+			private void Mourned()
+			{
+				life.nview.GetZDO().Set(Merchant.MournedKey, true);
 			}
 
 			/// <summary>
