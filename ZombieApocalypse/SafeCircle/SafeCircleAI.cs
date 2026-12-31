@@ -22,6 +22,21 @@ namespace ZombieApocalypse
 		private const float HuntRange = 200f;
 
 		/// <summary>
+		/// How far outside the edge a Skelett waits for the player it follows
+		/// </summary>
+		private const float WaitDistance = 5f;
+
+		/// <summary>
+		/// How many meters around the circle a Skelett heads at a time
+		/// </summary>
+		private const float AroundStep = 30f;
+
+		/// <summary>
+		/// How far a Skelett has to go before it runs, as BaseAI.Follow has it
+		/// </summary>
+		private const float RunDistance = 10f;
+
+		/// <summary>
 		/// The monster whose AI is updating, or null between updates
 		/// </summary>
 		private static MonsterAI updating;
@@ -78,6 +93,33 @@ namespace ZombieApocalypse
 				return(false);
 			}
 			ai.Flee(dt, Marker().transform.position);
+			return(true);
+		}
+
+		/// <summary>
+		/// Walks a Skelett following a player around the circle in place of through it, waiting outside the wall at the
+		/// spot nearest a player who is inside
+		/// </summary>
+		/// <param name="ai">The creature's AI</param>
+		/// <param name="target">Who it follows</param>
+		/// <param name="dt">Seconds since the last update</param>
+		/// <returns>True when the circle is in the way, false to follow as usual</returns>
+		public static bool FollowAround(BaseAI ai, GameObject target, float dt)
+		{
+			Vector3 from = ai.transform.position;
+			Vector3 to = target.transform.position;
+			if (!SafeCircle.Active() || from.y > CircleMath.InteriorHeight || to.y > CircleMath.InteriorHeight || !SafeCircle.KeepsOut(ai.m_character))
+			{
+				return(false);
+			}
+			SafeCircle.TryGetCenter(out Vector3 center);
+			if (!CircleMath.Crosses(center, SafeCircle.Radius, from, to))
+			{
+				return(false);
+			}
+			Vector3 point = CircleMath.WayAround(center, SafeCircle.Radius + WaitDistance, AroundStep, from, to);
+			point.y = ((ZoneSystem.instance.GetSolidHeight(point, out float height)) ? height : from.y);
+			ai.MoveTo(dt, point, 0f, Utils.DistanceXZ(point, from) > RunDistance);
 			return(true);
 		}
 

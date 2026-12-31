@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Kriona.Vikings;
 using UnityEngine;
 
@@ -29,6 +30,11 @@ namespace ZombieApocalypse
 		/// How far outside the edge the dead with nothing to fight turn back, so they don't wander in before turning
 		/// </summary>
 		public const float TurnBackMargin = 10f;
+
+		/// <summary>
+		/// The Dead Raiser's Skelett and the Trollstav's troll, which are dead but aren't in the Undead faction
+		/// </summary>
+		private static readonly HashSet<int> Summons = new HashSet<int> { "Skeleton_Friendly".GetStableHashCode(), "Troll_Summoned".GetStableHashCode() };
 
 		/// <summary>
 		/// The zone system the center was looked for in, which changes with each world
@@ -132,13 +138,28 @@ namespace ZombieApocalypse
 
 		/// <summary>
 		/// Checks whether a creature is one the circle keeps out - a zombie or any other undead creature, unless it's
-		/// tamed
+		/// tamed, or a player's Skelett or summoned troll
 		/// </summary>
 		/// <param name="character">The creature</param>
 		/// <returns>True when it's kept out</returns>
 		public static bool KeepsOut(Character character)
 		{
-			return(character != null && !character.IsPlayer() && character.GetFaction() == Character.Faction.Undead && !character.IsTamed());
+			if (character == null || character.IsPlayer())
+			{
+				return(false);
+			}
+			return((character.GetFaction() == Character.Faction.Undead && !character.IsTamed()) || IsSummon(character));
+		}
+
+		/// <summary>
+		/// Checks whether a creature is a Skelett or troll summoned with a staff
+		/// </summary>
+		/// <param name="character">The creature</param>
+		/// <returns>True when it is</returns>
+		private static bool IsSummon(Character character)
+		{
+			ZDO zdo = ((character.m_nview != null) ? character.m_nview.GetZDO() : null);
+			return(zdo != null && Summons.Contains(zdo.GetPrefab()));
 		}
 
 		/// <summary>

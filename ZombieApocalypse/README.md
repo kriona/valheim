@@ -30,6 +30,7 @@ The spawn stones keep the dead away. Within 100 meters of them:
 
 - No zombie or other undead creature (e.g., draugr, skeletons and ghosts) spawns - from the world's spawns, body piles, creature spawners or abandoned houses - and no zombie Viking raid comes to a base inside. Other raids still come, without their undead
 - Nothing rises from the dead - a creature slain inside stays dead and drops its loot straight away, and a player killed inside leaves an ordinary tombstone
+- The Dead Raiser and Trollstav can't be used, and their Skeletts and trolls are kept out like other undead. A Skelett following you waits outside the wall
 - The dead can't target anyone or any building inside, even someone shooting at them from inside. One chasing someone who runs inside gives up, and one with nothing to fight turns back at the edge, as monsters turn back from Haldor's and Hildir's camps
 - A shimmering wall like the force field over Haldor's and Hildir's camps marks the edge, with a soft white glow on the ground along its foot and white motes drifting up from it near you, and a faint ring of dots marks it on the map and minimap
 - A bright, pulsing white light floats over the spawn stones - read it with E to learn what it does

@@ -14,6 +14,12 @@ namespace ZombieApocalypse
 		public const float InteriorHeight = 3000f;
 
 		/// <summary>
+		/// The most degrees around the circle WayAround goes at once, so walking there directly doesn't cut through a
+		/// small circle
+		/// </summary>
+		private const float MaxTurn = 20f;
+
+		/// <summary>
 		/// Checks whether a point on the surface is within a distance of the circle's center, measured flat - a point in a
 		/// dungeon never is
 		/// </summary>
@@ -119,6 +125,40 @@ namespace ZombieApocalypse
 			float dx = point.x - center.x;
 			float dz = point.z - center.z;
 			return(Mathf.Abs(Mathf.Sqrt(dx * dx + dz * dz) - radius));
+		}
+
+		/// <summary>
+		/// Checks whether the flat line between two points passes through the circle
+		/// </summary>
+		/// <param name="center">The circle's center</param>
+		/// <param name="radius">The circle's radius</param>
+		/// <param name="from">Where the line starts</param>
+		/// <param name="to">Where the line ends</param>
+		/// <returns>True when any of the line is inside</returns>
+		public static bool Crosses(Vector3 center, float radius, Vector3 from, Vector3 to)
+		{
+			Vector2 start = new Vector2(from.x - center.x, from.z - center.z);
+			Vector2 line = new Vector2(to.x - from.x, to.z - from.z);
+			float along = ((line.sqrMagnitude > 0f) ? Mathf.Clamp01(-Vector2.Dot(start, line) / line.sqrMagnitude) : 0f);
+			return((start + line * along).sqrMagnitude < radius * radius);
+		}
+
+		/// <summary>
+		/// The next point to walk to on the way around the circle to the spot outside it nearest a point, the shorter way
+		/// around
+		/// </summary>
+		/// <param name="center">The circle's center</param>
+		/// <param name="distance">How far from the center to walk, which is past the circle's edge</param>
+		/// <param name="step">How far around to go at most, in meters</param>
+		/// <param name="from">Where the walk is now</param>
+		/// <param name="to">The point to get near</param>
+		/// <returns>The next point, at the center's height</returns>
+		public static Vector3 WayAround(Vector3 center, float distance, float step, Vector3 from, Vector3 to)
+		{
+			float start = AngleOf(center, from);
+			float turn = Mathf.DeltaAngle(start * Mathf.Rad2Deg, AngleOf(center, to) * Mathf.Rad2Deg);
+			float most = Mathf.Min(step / distance * Mathf.Rad2Deg, MaxTurn);
+			return(EdgePointAt(center, distance, start + Mathf.Clamp(turn, -most, most) * Mathf.Deg2Rad));
 		}
 
 		/// <summary>

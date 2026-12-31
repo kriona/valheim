@@ -51,6 +51,43 @@ namespace ZombieApocalypse
 	}
 
 	/// <summary>
+	/// Keeps a Skelett from following its player into the safe circle
+	/// </summary>
+	[HarmonyPatch(typeof(BaseAI), nameof(BaseAI.Follow))]
+	public static class SafeCircleFollowPatch
+	{
+		/// <summary>
+		/// Walks around the circle when it's between the Skelett and its player
+		/// </summary>
+		/// <param name="__instance">The creature's AI</param>
+		/// <param name="go">Who it follows</param>
+		/// <param name="dt">Seconds since the last update</param>
+		/// <returns>False when it walks around</returns>
+		private static bool Prefix(BaseAI __instance, GameObject go, float dt)
+		{
+			return(!SafeCircleAI.FollowAround(__instance, go, dt));
+		}
+	}
+
+	/// <summary>
+	/// Turns a Skelett with no one to follow back at the safe circle, since the game turns back only untamed monsters
+	/// </summary>
+	[HarmonyPatch(typeof(BaseAI), nameof(BaseAI.IdleMovement))]
+	public static class SafeCircleIdlePatch
+	{
+		/// <summary>
+		/// Runs one of the dead at the circle away from it in place of wandering
+		/// </summary>
+		/// <param name="__instance">The creature's AI</param>
+		/// <param name="dt">Seconds since the last update</param>
+		/// <returns>False when it turns back</returns>
+		private static bool Prefix(BaseAI __instance, float dt)
+		{
+			return(!SafeCircleAI.TurnBack(__instance, dt));
+		}
+	}
+
+	/// <summary>
 	/// Drops a target inside the safe circle as one of the dead picks or keeps it
 	/// </summary>
 	[HarmonyPatch(typeof(MonsterAI), nameof(MonsterAI.UpdateTarget))]
@@ -184,6 +221,37 @@ namespace ZombieApocalypse
 				return(false);
 			}
 			return(ev.m_spawn.TrueForAll((SpawnSystem.SpawnData spawn) => SafeCircle.KeepsOut(spawn.m_prefab)));
+		}
+	}
+
+	/// <summary>
+	/// Keeps the Dead Raiser and the Trollstav from being used inside the safe circle
+	/// </summary>
+	[HarmonyPatch(typeof(Attack), nameof(Attack.Start))]
+	public static class SafeCircleSummonPatch
+	{
+		/// <summary>
+		/// The prefabs of the staffs that can't be used - the Dead Raiser and the Trollstav
+		/// </summary>
+		private static readonly HashSet<string> SummoningStaffs = new HashSet<string> { "StaffSkeleton", "StaffRedTroll" };
+
+		/// <summary>
+		/// Refuses a summoning staff's attack inside the circle before it costs any eitr or health, as the game refuses a
+		/// weapon that can't be used in a dungeon
+		/// </summary>
+		/// <param name="character">Who is attacking</param>
+		/// <param name="weapon">The weapon they're using</param>
+		/// <param name="__result">Whether the attack started, false when refused</param>
+		/// <returns>False to refuse it</returns>
+		private static bool Prefix(Humanoid character, ItemDrop.ItemData weapon, ref bool __result)
+		{
+			if (weapon == null || weapon.m_dropPrefab == null || !SummoningStaffs.Contains(weapon.m_dropPrefab.name) || !SafeCircle.Contains(character.transform.position))
+			{
+				return(true);
+			}
+			character.Message(MessageHud.MessageType.Center, "You can't summon here");
+			__result = false;
+			return(false);
 		}
 	}
 

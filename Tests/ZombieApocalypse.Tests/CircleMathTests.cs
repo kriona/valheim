@@ -118,6 +118,59 @@ namespace ZombieApocalypse.Tests
 		}
 
 		/// <summary>
+		/// Checks that a line crosses the circle when it goes through or ends inside, and not when it passes beside it or
+		/// stops short
+		/// </summary>
+		[Fact]
+		public void LineCrossesCircle()
+		{
+			Vector3 center = new Vector3(10f, 40f, -20f);
+			Vector3 west = center + new Vector3(-150f, 0f, 0f);
+			Assert.True(CircleMath.Crosses(center, 100f, west, center + new Vector3(150f, 9f, 0f)));
+			Assert.True(CircleMath.Crosses(center, 100f, west, center + new Vector3(-90f, 0f, 0f)));
+			Assert.True(CircleMath.Crosses(center, 100f, center, west));
+			Assert.False(CircleMath.Crosses(center, 100f, west, center + new Vector3(-110f, 0f, 0f)));
+			Assert.False(CircleMath.Crosses(center, 100f, west + new Vector3(0f, 0f, 101f), center + new Vector3(150f, 0f, 101f)));
+			Assert.False(CircleMath.Crosses(center, 100f, west, west));
+		}
+
+		/// <summary>
+		/// Checks that walking around the circle reaches the spot nearest a point inside without going in, the shorter
+		/// way around, for small and large circles
+		/// </summary>
+		/// <param name="radius">The circle's radius</param>
+		/// <param name="steps">The most steps it may take</param>
+		[Theory]
+		[InlineData(10f, 10)]
+		[InlineData(100f, 15)]
+		[InlineData(1000f, 120)]
+		public void WayAroundStaysOutside(float radius, int steps)
+		{
+			Vector3 center = new Vector3(10f, 40f, -20f);
+			Vector3 to = CircleMath.EdgePointAt(center, radius * 0.5f, -3f);
+			Vector3 goal = CircleMath.EdgePointAt(center, radius + 5f, -3f);
+			Vector3 at = CircleMath.EdgePointAt(center, radius + 5f, 3f - Mathf.PI * 0.5f);
+			for (int i = 0; i < steps; i++)
+			{
+				Vector3 next = CircleMath.WayAround(center, radius + 5f, 30f, at, to);
+				Assert.False(CircleMath.Crosses(center, radius, at, next));
+				Assert.True(CircleMath.AngleOf(center, next) > 1.4f || CircleMath.AngleOf(center, next) < -2.9f);
+				at = next;
+			}
+			Assert.True(Vector3.Distance(goal, at) < 0.1f, "Expected " + goal + " but got " + at);
+		}
+
+		/// <summary>
+		/// Checks that one inside the circle heads out of it
+		/// </summary>
+		[Fact]
+		public void WayAroundLeadsOut()
+		{
+			Vector3 point = CircleMath.WayAround(Vector3.zero, 105f, 30f, new Vector3(0f, 0f, 95f), new Vector3(0f, 0f, 50f));
+			AssertNear(new Vector3(0f, 0f, 105f), point);
+		}
+
+		/// <summary>
 		/// Checks that the pulse starts at its least, peaks halfway through its period and comes back
 		/// </summary>
 		[Fact]
