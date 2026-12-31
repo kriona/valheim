@@ -185,6 +185,26 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that a quest takes a cart from home, or from beside a city where no one goes to fetch it, but leaves one
+		/// that's being fetched, stands farther off or isn't there
+		/// </summary>
+		/// <param name="state">What the cart is up to, as a CartState</param>
+		/// <param name="near">Whether it stands within the village's reach</param>
+		/// <param name="fetched">Whether those who look after the cart go where it stands</param>
+		/// <param name="expected">Whether the quest takes it</param>
+		[Theory]
+		[InlineData(CartRules.CartState.Home, true, true, true)]
+		[InlineData(CartRules.CartState.Astray, true, false, true)]
+		[InlineData(CartRules.CartState.Astray, true, true, false)]
+		[InlineData(CartRules.CartState.Astray, false, false, false)]
+		[InlineData(CartRules.CartState.OnQuest, true, false, false)]
+		[InlineData(CartRules.CartState.Missing, true, false, false)]
+		public void AQuestTakesACartNoOneFetches(object state, bool near, bool fetched, bool expected)
+		{
+			Assert.Equal(expected, CartRules.QuestTakes((CartRules.CartState)state, near, fetched));
+		}
+
+		/// <summary>
 		/// Checks that the village's own cart is fetched home with whatever it holds, and emptied only there
 		/// </summary>
 		/// <param name="inside">Whether it stands in the village</param>

@@ -50,12 +50,12 @@ namespace VikingVillages
 			Missing,
 
 			/// <summary>
-			/// It stands in the village
+			/// It stands in the village, where it isn't in the way (see VillageCarts.IsHome)
 			/// </summary>
 			Home,
 
 			/// <summary>
-			/// It stands loaded outside the village, so a viking fetches it back
+			/// It stands loaded anywhere else, so a viking fetches it back
 			/// </summary>
 			Astray,
 
@@ -434,6 +434,20 @@ namespace VikingVillages
 				return((awaySeconds >= daySeconds) ? CartState.Missing : CartState.Away);
 			}
 			return(inside ? CartState.Home : CartState.Astray);
+		}
+
+		/// <summary>
+		/// Checks whether a quest can take a village's empty cart from where it stands - at home, or astray within the
+		/// village's reach where those who look after it don't go, like the wild ground beside a city's walls. One they do
+		/// go to is left to them, as it may be on its way home when the quest sets out
+		/// </summary>
+		/// <param name="state">What the cart is up to</param>
+		/// <param name="near">Whether it stands within the village's reach (see VillageCarts.Inside)</param>
+		/// <param name="fetched">Whether those who look after the cart go where it stands</param>
+		/// <returns>True when it can</returns>
+		internal static bool QuestTakes(CartState state, bool near, bool fetched)
+		{
+			return(state == CartState.Home || (state == CartState.Astray && near && !fetched));
 		}
 
 		/// <summary>

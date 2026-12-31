@@ -368,7 +368,7 @@ namespace VikingVillages
 		private const float GateMargin = 1f;
 
 		/// <summary>
-		/// Checks whether a cart at a point is home - in the village, but not in a city's gateway or on its drawbridge,
+		/// Checks whether a cart at a point is home - in the village, and in a city inside its walls but not in a gateway,
 		/// where it would block the way
 		/// </summary>
 		/// <param name="village">The village</param>
@@ -376,7 +376,20 @@ namespace VikingVillages
 		/// <returns>True when it is</returns>
 		internal static bool IsHome(Village village, Vector3 point)
 		{
-			return(Inside(village, point) && !CityGates.BlocksGate(village, point, GateMargin));
+			return(Inside(village, point) && InWalls(village, point) && !CityGates.BlocksGate(village, point, GateMargin));
+		}
+
+		/// <summary>
+		/// Checks whether a cart at a point stands inside a city's walls - a city's zones reach out over its farms and the
+		/// wild ground beside its walls. IsHome and Fits both go by it, so a cart fetched home is always parked where it
+		/// counts as home
+		/// </summary>
+		/// <param name="village">The village</param>
+		/// <param name="origin">Where the cart's origin stands</param>
+		/// <returns>True when it does, or for a village that isn't a city or when its plan can't be made</returns>
+		private static bool InWalls(Village village, Vector3 origin)
+		{
+			return(!village.IsCity() || CityBuilder.PlanOf(village.Zdo) == null || CityBounds.Inside(village, origin));
 		}
 
 		/// <summary>
@@ -565,14 +578,20 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Checks whether a quest can take the village's cart along - when it keeps one, and the cart stands at home empty
+		/// Checks whether a quest can take the village's cart along - when it keeps one, and the cart stands empty at home,
+		/// or beside a city where its Farm Guards don't go to fetch it (see CartRules.QuestTakes)
 		/// </summary>
 		/// <param name="village">The village</param>
 		/// <returns>True when it can</returns>
 		public static bool AtHome(Village village)
 		{
 			Status status = Of(village);
-			return(status.State == CartRules.CartState.Home && status.Cart != null && !HoldsAnything(status.Cart));
+			if (status.Cart == null || HoldsAnything(status.Cart))
+			{
+				return(false);
+			}
+			Vector3 at = status.Cart.transform.position;
+			return(CartRules.QuestTakes(status.State, Inside(village, at), CityRange.Allows(village, CityProfessions.Profession.FarmGuard, at)));
 		}
 
 		/// <summary>
@@ -961,8 +980,9 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Checks whether a cart fits at a spot - inside the village, clear of every door and doorstep and the way through
-		/// a city's gates, away from the fire's flames, on open ground (see VillageFurnishing.OpenGround)
+		/// Checks whether a cart fits at a spot - inside the village, and a city's walls (see InWalls), clear of every door
+		/// and doorstep and the way through a city's gates, away from the fire's flames, on open ground (see
+		/// VillageFurnishing.OpenGround)
 		/// </summary>
 		/// <param name="village">The village</param>
 		/// <param name="origin">Where the cart's origin would stand</param>
@@ -980,7 +1000,7 @@ namespace VikingVillages
 			Vector2 flat = new Vector2(center.x, center.z);
 			float reach = DoorClearance + Mathf.Max(size.extents.x, size.extents.z);
 			CartRules.SpotMiss? miss = null;
-			if (!village.Contains(center))
+			if (!village.Contains(center) || !InWalls(village, origin))
 			{
 				miss = CartRules.SpotMiss.Outside;
 			}

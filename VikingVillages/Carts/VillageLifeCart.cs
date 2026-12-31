@@ -106,8 +106,8 @@ namespace VikingVillages
 		/// Finds the job pulling the village's cart into the village, for a viking that came home from a quest or the road
 		/// pulling it - until the cart is home (see VillageCarts.IsHome) or gone, or a player took it
 		/// </summary>
-		/// <returns>The job, or null when it brought no cart home, the cart is home or the viking is leaving it alone for a
-		/// while after it couldn't pull it</returns>
+		/// <returns>The job, or null when it brought no cart home, the cart is home, the viking is leaving it alone for a
+		/// while after it couldn't pull it, or it let go of it where its profession keeps it from going back</returns>
 		private Job FindQuestCartWork()
 		{
 			ZDO zdo = nview.GetZDO();
@@ -136,7 +136,8 @@ namespace VikingVillages
 				QuestCartLink.Clear(zdo);
 				return(null);
 			}
-			return((!Avoided(cartZdo.m_uid) && ClaimWork(cartZdo.m_uid)) ? new CartFetchJob(this, cart, true) : null);
+			bool reaches = (CartHitch.IsHitched(cart, humanoid) || CityReaches(cart.transform.position));
+			return((reaches && !Avoided(cartZdo.m_uid) && ClaimWork(cartZdo.m_uid)) ? new CartFetchJob(this, cart, true) : null);
 		}
 
 		/// <summary>
@@ -266,7 +267,7 @@ namespace VikingVillages
 					return(new CartTakeDownJob(this, extra));
 				}
 			}
-			if (status.State == CartRules.CartState.Astray && status.Cart != null && !Warded(status.Cart.transform.position) && !HammerAvoided(status.Id) && ClaimWork(status.Id))
+			if (status.State == CartRules.CartState.Astray && status.Cart != null && CityReaches(status.Cart.transform.position) && !Warded(status.Cart.transform.position) && !HammerAvoided(status.Id) && ClaimWork(status.Id))
 			{
 				return(new CartFetchJob(this, status.Cart));
 			}
@@ -777,6 +778,8 @@ namespace VikingVillages
 					if (!VillageCarts.FindSpot(life.village, cart.transform.position, cart, out spot, out rotation))
 					{
 						Plugin.Log.LogWarning("Cart: " + TestLog.Name(life.humanoid, "F0") + " found no room to park the village's cart anywhere in the village");
+						// Left alone for a while, so the search isn't made again at once
+						life.Avoid(cart.m_nview);
 						return(true);
 					}
 					// The viking stands where the handle is once the cart is parked, so the cart comes to rest about there
