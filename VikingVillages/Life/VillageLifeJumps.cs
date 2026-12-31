@@ -59,6 +59,13 @@ namespace VikingVillages
 		private static readonly List<Vector3> ledgeWays = new List<Vector3>();
 
 		/// <summary>
+		/// For the log of a held-up viking's last look for a ledge to jump (see LedgeRefusedNote) - why each way it looked
+		/// was no good, in the order it looked, with the spot it would have landed on when it found one, and when it looked
+		/// </summary>
+		private readonly List<KeyValuePair<string, Vector3?>> ledgeRefusals = new List<KeyValuePair<string, Vector3?>>();
+		private float ledgeLookedAt = -1f;
+
+		/// <summary>
 		/// Starts the viking's jump over a fence or other low piece in its way - backing up for a run-up when there's room
 		/// and running at it, then jumping with its own jump (see UpdateHop)
 		/// </summary>
@@ -139,8 +146,11 @@ namespace VikingVillages
 		/// <returns>True when it started a jump</returns>
 		private bool TryLedgeJump(Vector3 target)
 		{
+			ledgeRefusals.Clear();
+			ledgeLookedAt = Time.time;
 			if (!humanoid.IsOnGround() || humanoid.InWater() || humanoid.IsAttached() || VikingDoors.IsCrossing(humanoid) || LadderLinks.OverLadder(transform.position, out LadderRuns.Ladder _) || Pathfinding.instance == null || ZoneSystem.instance == null)
 			{
+				RefuseLedge(humanoid.IsOnGround() ? "it's in water, attached, in a doorway or over a ladder" : "it's off the ground", null);
 				return(false);
 			}
 			Pathfinding.AgentSettings settings = Pathfinding.instance.GetSettings(ai.m_pathAgentType);
@@ -167,15 +177,18 @@ namespace VikingVillages
 			{
 				if (!JumpArc.FindLanding(feet, from, onMesh, way, filter, out Vector3 landing))
 				{
+					RefuseLedge("nowhere to land", null);
 					continue;
 				}
 				if (onMesh && ShortWalkTo(feet, from, landing, filter))
 				{
 					walkable = true;
+					RefuseLedge("a short walk there already", landing);
 					continue;
 				}
-				if (!LedgeJumpLeads(feet, landing, target))
+				if (!LedgeJumpLeads(feet, landing, target, out string refused))
 				{
+					RefuseLedge(refused, landing);
 					continue;
 				}
 				Vector3 face = StartLedgeJump(feet, landing);
@@ -188,6 +201,37 @@ namespace VikingVillages
 			}
 			TestLog.Count("Ledge jumps refused", (walkable ? "a short walk there already" : "no landing with a way on"));
 			return(false);
+		}
+
+		/// <summary>
+		/// Notes for the log why a held-up viking doesn't jump one of the ways it looks for a ledge (see TryLedgeJump)
+		/// </summary>
+		/// <param name="why">Why not</param>
+		/// <param name="landing">The spot it would have landed on, or null when it found none</param>
+		private void RefuseLedge(string why, Vector3? landing)
+		{
+			ledgeRefusals.Add(new KeyValuePair<string, Vector3?>(why, landing));
+		}
+
+		/// <summary>
+		/// Describes for the log why a held-up viking made no ledge jump when it has just looked for one (see
+		/// TryLedgeJump) - each way it looked in turn, along its path first when it has one, then toward where it's going
+		/// and to either side of that
+		/// </summary>
+		/// <returns>The words, like "; no ledge jump: nowhere to land, not nearer where it's going at (...)", or "" when it
+		/// hasn't looked this frame, as while it climbs</returns>
+		private string LedgeRefusedNote()
+		{
+			if (ledgeLookedAt != Time.time || ledgeRefusals.Count == 0)
+			{
+				return("");
+			}
+			List<string> reasons = new List<string>();
+			foreach (KeyValuePair<string, Vector3?> refusal in ledgeRefusals)
+			{
+				reasons.Add(refusal.Key + (refusal.Value.HasValue ? " at " + Coords.Of(refusal.Value.Value, "F1") : ""));
+			}
+			return("; no ledge jump: " + string.Join(", ", reasons));
 		}
 
 		/// <summary>
@@ -369,18 +413,28 @@ namespace VikingVillages
 		/// <param name="feet">Where it stands</param>
 		/// <param name="landing">Where it would land</param>
 		/// <param name="target">Where it's going</param>
+		/// <param name="refused">Set to why it doesn't, for the log, or null when it does</param>
 		/// <returns>True when it does</returns>
-		private bool LedgeJumpLeads(Vector3 feet, Vector3 landing, Vector3 target)
+		private bool LedgeJumpLeads(Vector3 feet, Vector3 landing, Vector3 target, out string refused)
 		{
-			if (Vector3.Distance(landing, target) > Vector3.Distance(feet, target) - LedgeJumpGain || !SafeLanding(landing))
+			refused = null;
+			if (Vector3.Distance(landing, target) > Vector3.Distance(feet, target) - LedgeJumpGain)
 			{
-				return(false);
+				refused = "not nearer where it's going";
 			}
-			if (Village.FencedIn(feet) != Village.FencedIn(landing) || Village.InFarmPlot(feet) != Village.InFarmPlot(landing))
+			else if (!SafeLanding(landing))
 			{
-				return(false);
+				refused = "water, a roof or a fire";
 			}
-			return(PathSearch.HavePath(landing, target, ai.m_pathAgentType));
+			else if (Village.FencedIn(feet) != Village.FencedIn(landing) || Village.InFarmPlot(feet) != Village.InFarmPlot(landing))
+			{
+				refused = "into or out of a pen or field";
+			}
+			else if (!PathSearch.HavePath(landing, target, ai.m_pathAgentType))
+			{
+				refused = "no way on from there";
+			}
+			return(refused == null);
 		}
 
 		/// <summary>

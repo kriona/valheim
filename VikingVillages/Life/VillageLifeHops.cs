@@ -1062,7 +1062,8 @@ namespace VikingVillages
 		/// what was in front of its knees, how high the fence's top stood above its feet, or the door its way goes through
 		/// when it has a whole path (with the sight lines into the rooms near it, when that way leaves a house's room - see
 		/// VikingDoors.RouteNote), and how long it had been held up on its walk, when it was, with what stands in front of
-		/// it at its knees and its body and the door beside it (see InFrontNote) - counting each reason
+		/// it at its knees and its body and the door beside it (see InFrontNote), why it made no ledge jump (see
+		/// LedgeRefusedNote) and how its feet stand against the terrain (see GroundNote) - counting each reason
 		/// </summary>
 		/// <param name="toward">Where it was going</param>
 		/// <param name="heldUp">True when it tried the jump after being held up on its walk (see CheckStuck), rather than
@@ -1100,7 +1101,124 @@ namespace VikingVillages
 				detail = VikingDoors.RouteNote(humanoid);
 			}
 			string held = (heldUp ? ", held up for " + (Time.time - stuckSince).ToString("F0") + "s" : "");
-			Plugin.Log.LogInfo("Hop: " + TestLog.Name(humanoid, "F1") + " (" + ((job != null) ? job.Describe() : "no job") + ") doesn't jump toward " + Coords.Of(toward, "F1") + held + " - " + hopRefused + detail + (heldUp ? InFrontNote(toward) : ""));
+			Plugin.Log.LogInfo("Hop: " + TestLog.Name(humanoid, "F1") + " (" + ((job != null) ? job.Describe() : "no job") + ") doesn't jump toward " + Coords.Of(toward, "F1") + held + " - " + hopRefused + detail + (heldUp ? InFrontNote(toward) + LedgeRefusedNote() + GroundNote() : ""));
+		}
+
+		/// <summary>
+		/// How far below the terrain a held-up viking's feet are before it counts as below the ground, in meters - more
+		/// than feet sink into a slope or rough ground
+		/// </summary>
+		private const float BelowGroundLeast = 0.15f;
+
+		/// <summary>
+		/// Describes for the log how a held-up viking's feet stand against the terrain's height there - and when they're
+		/// below it, what it stands on, whether something is overhead and what pushes on its body (see PushedNote),
+		/// counting it by what it stands on, so one on a floor laid into the ground is told from one sunk into it
+		/// </summary>
+		/// <returns>The words, like "; its feet 0.31m below the terrain at 45.20, on the terrain, open to the sky, pushed by
+		/// the wood_fence at (...) 0.12m, 64 degrees down", or "" in a dungeon or with no terrain there</returns>
+		private string GroundNote()
+		{
+			if (ZoneSystem.instance == null || humanoid.InInterior() || !ZoneSystem.instance.GetGroundHeight(transform.position, out float ground))
+			{
+				return("");
+			}
+			float above = transform.position.y - ground;
+			string note = "; its feet " + Mathf.Abs(above).ToString("F2") + "m " + ((above < 0f) ? "below" : "above") + " the terrain at " + ground.ToString("F2");
+			if (!IsBelowGround(above))
+			{
+				return(note);
+			}
+			string standsOn = null;
+			if (humanoid.IsOnGround())
+			{
+				// The game keeps no collider for a creature stood on
+				Collider under = humanoid.m_lastGroundCollider;
+				standsOn = "back of a creature or something gone";
+				if (under != null)
+				{
+					standsOn = ((under.GetComponentInParent<Heightmap>() != null) ? "terrain" : ColliderName(under));
+				}
+			}
+			string place = BelowGroundPlace(standsOn, Village.Roofed(transform.position));
+			TestLog.Count("Held up below the ground", place);
+			return(note + ", " + place + ", pushed by " + PushedNote());
+		}
+
+		/// <summary>
+		/// Checks whether a viking's feet are far enough below the terrain to count as below the ground
+		/// </summary>
+		/// <param name="above">How far its feet are above the terrain, in meters, negative below it</param>
+		/// <returns>True when they are</returns>
+		internal static bool IsBelowGround(float above)
+		{
+			return(above < -BelowGroundLeast);
+		}
+
+		/// <summary>
+		/// Puts where a held-up viking below the ground stands into words for the log and its count
+		/// </summary>
+		/// <param name="standsOn">What it stands on, or null when it's off the ground</param>
+		/// <param name="roofed">Whether something is overhead, like a roof (see Village.Roofed)</param>
+		/// <returns>The words, like "on the stone_floor_2x2, something overhead"</returns>
+		internal static string BelowGroundPlace(string standsOn, bool roofed)
+		{
+			return(((standsOn != null) ? "on the " + standsOn : "off the ground") + ", " + (roofed ? "something overhead" : "open to the sky"));
+		}
+
+		/// <summary>
+		/// Names what overlaps a held-up viking's body, for the log - the terrain, building pieces, rocks and creatures it
+		/// can't pass through, up to TouchNamed of them - with how far and which way each pushes it to come clear, so a
+		/// fence leaning on it shows as pushing it down
+		/// </summary>
+		/// <returns>The words, like "the wood_fence at (...) 0.12m, 64 degrees down", or "nothing"</returns>
+		private string PushedNote()
+		{
+			CapsuleCollider body = humanoid.m_collider;
+			if (body == null)
+			{
+				return("nothing it can tell, with no body");
+			}
+			Vector3 center = body.transform.TransformPoint(body.center);
+			Vector3 up = body.transform.up * Mathf.Max(body.height / 2f - body.radius, 0f);
+			int count = Physics.OverlapCapsuleNonAlloc(center - up, center + up, body.radius, touchHits, BlockMask() | LayerMask.GetMask("terrain"), QueryTriggerInteraction.Ignore);
+			List<string> names = new List<string>();
+			for (int i = 0; i < count && names.Count < TouchNamed; i++)
+			{
+				Collider collider = touchHits[i];
+				if (collider == null || collider.transform.IsChildOf(transform) || Physics.GetIgnoreCollision(body, collider) || Physics.GetIgnoreLayerCollision(body.gameObject.layer, collider.gameObject.layer))
+				{
+					continue;
+				}
+				Character character = collider.GetComponentInParent<Character>();
+				string name = "the terrain";
+				if (character != null)
+				{
+					name = TestLog.Name(character, "F1");
+				}
+				else if (collider.GetComponentInParent<Heightmap>() == null)
+				{
+					name = "the " + ColliderName(collider) + " at " + Coords.Of(collider.ClosestPointOnBounds(center), "F1");
+				}
+				bool pushed = Physics.ComputePenetration(body, body.transform.position, body.transform.rotation, collider, collider.transform.position, collider.transform.rotation, out Vector3 way, out float depth);
+				names.Add(name + (pushed ? " " + depth.ToString("F2") + "m, " + PushWay(way) : " with no way to tell which way"));
+			}
+			return((names.Count > 0) ? string.Join(", ", names) : "nothing");
+		}
+
+		/// <summary>
+		/// Puts the way something pushes a viking's body into words for the log, by how far up or down it slopes
+		/// </summary>
+		/// <param name="way">The way, of length 1</param>
+		/// <returns>The words, like "64 degrees down", or "level"</returns>
+		internal static string PushWay(Vector3 way)
+		{
+			int degrees = Mathf.RoundToInt(Mathf.Asin(Mathf.Clamp(way.y, -1f, 1f)) * Mathf.Rad2Deg);
+			if (degrees == 0)
+			{
+				return("level");
+			}
+			return(Mathf.Abs(degrees) + " degrees " + ((degrees > 0) ? "up" : "down"));
 		}
 
 		/// <summary>
@@ -1147,6 +1265,19 @@ namespace VikingVillages
 		/// </summary>
 		private static int blockMask;
 		private static readonly RaycastHit[] blockHits = new RaycastHit[16];
+
+		/// <summary>
+		/// Gives the layers looked across for what holds a viking up, working them out the first time
+		/// </summary>
+		/// <returns>The layers' mask</returns>
+		private static int BlockMask()
+		{
+			if (blockMask == 0)
+			{
+				blockMask = LayerMask.GetMask("Default", "static_solid", "Default_small", "piece", "vehicle", "character", "character_net", "character_noenv");
+			}
+			return(blockMask);
+		}
 
 		/// <summary>
 		/// How far past a viking's body something can stand and still count as touching it, in meters, how many of those
@@ -1206,13 +1337,9 @@ namespace VikingVillages
 			{
 				return("nothing it can tell, with no body");
 			}
-			if (blockMask == 0)
-			{
-				blockMask = LayerMask.GetMask("Default", "static_solid", "Default_small", "piece", "vehicle", "character", "character_net", "character_noenv");
-			}
 			Vector3 center = body.transform.TransformPoint(body.center);
 			Vector3 up = body.transform.up * Mathf.Max(body.height / 2f - body.radius, 0f);
-			int count = Physics.OverlapCapsuleNonAlloc(center - up, center + up, body.radius + TouchSlack, touchHits, blockMask, QueryTriggerInteraction.Ignore);
+			int count = Physics.OverlapCapsuleNonAlloc(center - up, center + up, body.radius + TouchSlack, touchHits, BlockMask(), QueryTriggerInteraction.Ignore);
 			List<string> names = new List<string>();
 			for (int i = 0; i < count && names.Count < TouchNamed; i++)
 			{
@@ -1251,11 +1378,7 @@ namespace VikingVillages
 		/// <returns>The words, like "the wood_gate at (...), 0.4m off", or that there's nothing within the reach</returns>
 		private string FirstAlong(float height, Vector3 way, float reach)
 		{
-			if (blockMask == 0)
-			{
-				blockMask = LayerMask.GetMask("Default", "static_solid", "Default_small", "piece", "vehicle", "character", "character_net", "character_noenv");
-			}
-			int count = Physics.RaycastNonAlloc(transform.position + Vector3.up * height, way, blockHits, reach, blockMask, QueryTriggerInteraction.Ignore);
+			int count = Physics.RaycastNonAlloc(transform.position + Vector3.up * height, way, blockHits, reach, BlockMask(), QueryTriggerInteraction.Ignore);
 			int nearest = -1;
 			for (int i = 0; i < count; i++)
 			{
