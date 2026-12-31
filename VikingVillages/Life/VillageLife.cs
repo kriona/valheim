@@ -470,11 +470,10 @@ namespace VikingVillages
 
 		/// <summary>
 		/// How many arrows a viking needs, which it crafts as long as there's wood to get. Past that it only crafts arrows
-		/// up to QuiverFull while the village has SpareWood more than a batch takes, so its quiver never eats into the
+		/// up to QuiverFull while the village can spare the wood (see WoodRules.Spares), so its quiver never eats into the
 		/// wood the rest of the village needs
 		/// </summary>
 		private const int QuiverImportant = 40;
-		private const int SpareWood = 40;
 
 		/// <summary>
 		/// The batch of arrows a craft makes and the wood it takes, when the game's recipe can't be read, and the wood the

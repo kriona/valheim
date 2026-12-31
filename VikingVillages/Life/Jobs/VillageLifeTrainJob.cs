@@ -223,13 +223,30 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Checks whether the viking can get wooden arrows to train its archery with - in a city only its own and those in
-		/// the chests, which the Smith keeps stocked (see PlanPracticeArrows), while a village's vikings craft theirs
+		/// Checks whether the viking can get wooden arrows to train its archery with - its own, those in the chests, which
+		/// a city's Smith keeps stocked (see PlanPracticeArrows), or outside a city, a batch it crafts at a station with
+		/// wood the village can spare
 		/// </summary>
 		/// <returns>True when it can</returns>
 		private bool HasArrowsToTrain()
 		{
-			return(!village.IsCity() || TrainingArrows() > 0 || FindTrainingArrowChest() != null);
+			if (TrainingArrows() > 0 || FindTrainingArrowChest() != null)
+			{
+				return(true);
+			}
+			ArrowPlan plan = (village.IsCity() ? null : TrainingArrowPlan());
+			return(plan != null && WantsTrainingArrows(plan.Wood));
+		}
+
+		/// <summary>
+		/// Checks whether the viking crafts another batch of wooden arrows to train with - it has fewer than TrainArrows
+		/// and the village can spare the wood (see WoodRules.Spares)
+		/// </summary>
+		/// <param name="wood">The wood a batch takes</param>
+		/// <returns>True when it does</returns>
+		private bool WantsTrainingArrows(int wood)
+		{
+			return(TrainingArrows() < TrainArrows && WoodRules.Spares(VillageWood(), wood));
 		}
 
 		/// <summary>
@@ -539,11 +556,12 @@ namespace VikingVillages
 		///   the melee weapon it would fight it with, swinging whenever it's within TrainReach and its last swing is done,
 		///   and raising its shield against the dummy's blows
 		/// - Training its archery, it first gets TrainArrows wooden arrows, enough for the whole session - those in the
-		///   village's chests, then outside a city, crafting the rest at the workbench the way it crafts any arrows - then
-		///   stands up to TrainBowStand from the dummy, as far as no wall is in the way (see FindBowStand), and shoots only
-		///   wooden arrows at it, every TrainShotInterval, holding its fire in a city while someone is in the way, until the
-		///   time's up or they run out. Those left over it puts away for the next archer, unless it has no better arrows.
-		///   With no clear spot to shoot from, or no arrows to be had, it trains hand to hand instead
+		///   village's chests, then outside a city, crafting the rest at the workbench the way it crafts any arrows, while
+		///   the village can spare the wood (see WantsTrainingArrows) - then stands up to TrainBowStand from the dummy, as
+		///   far as no wall is in the way (see FindBowStand), and shoots only wooden arrows at it, every TrainShotInterval,
+		///   holding its fire in a city while someone is in the way, until the time's up or they run out. Those left over it
+		///   puts away for the next archer, unless it has no better arrows. With no clear spot to shoot from, or no arrows
+		///   to be had, it trains hand to hand instead
 		/// It keeps to the one weapon all session, one fit to train with (see FitToTrain), and stops before a swing or shot
 		/// that would take it under its reserve (see SparesWeapon). Each hit raises the weapon's skill and each block its
 		/// Blocking. Knocked from its spot, it walks back in front of the dummy, or to its spot to shoot from, or as near
@@ -592,8 +610,13 @@ namespace VikingVillages
 			{
 				dummy = target.Dummy;
 				spot = target.Spot.Position;
-				bool hasBow = (owner.TrainingWeapon(true, dummy) != null && owner.HasArrowsToTrain());
+				bool bowFit = (owner.TrainingWeapon(true, dummy) != null);
+				bool hasBow = (bowFit && owner.HasArrowsToTrain());
 				bool hasMelee = (owner.TrainingWeapon(false, dummy) != null);
+				if (bowFit && !hasBow && hasMelee && owner.trainBowNext)
+				{
+					TestLog.Count("Spots to train archery from", "no wooden arrows to be had, so hand to hand");
+				}
 				both = (hasBow && hasMelee);
 				bool archery = (hasBow && (!hasMelee || owner.trainBowNext));
 				bow = (archery && FindBowStand(target, out bowStand));
@@ -676,6 +699,11 @@ namespace VikingVillages
 				}
 				if (bow && until < 0f && !crafted && !CraftArrows(dt, out bool gaveUp))
 				{
+					// A turn with the bow given up for want of arrows counts as taken, so it trains hand to hand next
+					if (gaveUp)
+					{
+						life.trainBowNext = false;
+					}
 					return(gaveUp);
 				}
 				if (!HasWeapon())
@@ -728,7 +756,7 @@ namespace VikingVillages
 			/// Gets the wooden arrows the viking trains with until it has TrainArrows of them - first those in the
 			/// village's chests, nearest chest first, then outside a city, crafting the rest at their station, the way it
 			/// crafts any arrows (see ArrowJob). In a city, with no station, or with crafting that ends short of TrainArrows,
-			/// as when it can't get to the workbench, it trains with the arrows it has
+			/// as when the village can't spare more wood or it can't get to the workbench, it trains with the arrows it has
 			/// </summary>
 			/// <param name="dt">Seconds since the AI's last update</param>
 			/// <param name="gaveUp">Set to true when it gives up training for want of arrows</param>
@@ -754,14 +782,15 @@ namespace VikingVillages
 					}
 					bool city = life.village.IsCity();
 					ArrowPlan plan = (city ? null : life.TrainingArrowPlan());
-					if (plan == null)
+					if (plan == null || !life.WantsTrainingArrows(plan.Wood))
 					{
 						if (life.TrainingArrows() > 0)
 						{
 							crafted = true;
 							return(true);
 						}
-						gaveUp = Stop(city ? "no chest holds wooden arrows it could take" : "the village has no workbench to craft wooden arrows at");
+						string without = ((plan != null) ? "the village can't spare the wood for wooden arrows" : "the village has no workbench to craft wooden arrows at");
+						gaveUp = Stop(city ? "no chest holds wooden arrows it could take" : without);
 						return(false);
 					}
 					craft = new ArrowJob(life, plan);
@@ -1086,7 +1115,8 @@ namespace VikingVillages
 			/// with it (see VillageTraining.StopSparring), lets go of the dummy for the next viking, takes the other turn
 			/// next time when it has both a bow and a melee weapon - still its archery's when it trained hand to hand for want
 			/// of a clear spot to shoot from - and waits TrainRest before it trains again. A session that ends before it
-			/// spars leaves the turn as it is, except one with its bow ended by a city's schedule (see Tick)
+			/// spars leaves the turn as it is, except one with its bow ended by a city's schedule or for want of arrows (see
+			/// Tick)
 			/// </summary>
 			public override void End()
 			{

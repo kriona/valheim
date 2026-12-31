@@ -40,7 +40,7 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Checks whether the viking has a bow and wants a batch of arrows crafted - it's missing at least a batch from
-		/// its quiver, and it has fewer than QuiverImportant or the village has SpareWood more than the batch takes
+		/// its quiver, and it has fewer than QuiverImportant or the village can spare the wood (see WoodRules.Spares)
 		/// </summary>
 		/// <param name="batch">How many arrows a craft makes</param>
 		/// <param name="wood">The wood a craft takes</param>
@@ -57,7 +57,7 @@ namespace VikingVillages
 			{
 				return(false);
 			}
-			return(own < QuiverImportant || VillageWood() >= wood + SpareWood);
+			return(own < QuiverImportant || WoodRules.Spares(VillageWood(), wood));
 		}
 
 		/// <summary>
@@ -605,8 +605,9 @@ namespace VikingVillages
 		/// walking to the station and working at it with the player's crafting animation and the station's sounds, then
 		/// trading what it carries for the arrows, a batch at a time until its quiver is nearly full - the game's
 		/// crafting isn't run. Once it's done, what it carries for crafting goes back to a chest. Wooden arrows to train
-		/// with (see TrainingArrowPlan) are crafted the same way, until the viking has TrainArrows of them, and so is what
-		/// a city's Smith, Weaver or Tavernkeeper crafts for its chests (see ArrowPlan.ForCity), carried as loot for them
+		/// with (see TrainingArrowPlan) are crafted the same way, until the viking has TrainArrows of them or the village
+		/// can't spare the wood for more (see WantsTrainingArrows), and so is what a city's Smith, Weaver or Tavernkeeper
+		/// crafts for its chests (see ArrowPlan.ForCity), carried as loot for them
 		/// </summary>
 		private class ArrowJob : Job
 		{
@@ -709,10 +710,10 @@ namespace VikingVillages
 						TestLog.Count("Crafted", TestLog.ItemName(ItemOf(plan.Prefab)), made);
 						VillageSignals.SendEffect(VillageSignals.CraftDoneEffect, bench.GetComponent<ZNetView>().GetZDO().m_uid);
 					}
-					// Wooden arrows to train with are crafted until there are enough, and nothing better after them
+					// Wooden arrows to train with are crafted while it wants more, and nothing better after them
 					if (plan.Training)
 					{
-						return(life.TrainingArrows() >= TrainArrows);
+						return(!life.WantsTrainingArrows(plan.Wood));
 					}
 					// What a city's Weaver or Tavernkeeper crafts is crafted one at a time, each found again, and its Smith's
 					// practice arrows until the barracks has enough
@@ -730,7 +731,7 @@ namespace VikingVillages
 					NoteForCity();
 					return(false);
 				}
-				if (plan.ForCity ? !((plan.CityWanted != null) ? plan.CityWanted() : life.CityArrowsWanted(plan.Prefab, plan.Batch)) :(plan.Training ? life.TrainingArrows() >= TrainArrows : !(plan.Silver ? life.MissingSilverArrows(plan.Batch) : life.MissingArrows(plan.Batch, plan.Wood))))
+				if (plan.ForCity ? !((plan.CityWanted != null) ? plan.CityWanted() : life.CityArrowsWanted(plan.Prefab, plan.Batch)) :(plan.Training ? !life.WantsTrainingArrows(plan.Wood) : !(plan.Silver ? life.MissingSilverArrows(plan.Batch) : life.MissingArrows(plan.Batch, plan.Wood))))
 				{
 					return(true);
 				}
