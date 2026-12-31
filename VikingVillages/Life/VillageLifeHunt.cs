@@ -585,36 +585,20 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Works out where an archer aims to hit a bird - ahead of it by as far as it flies while the arrow is on its
-		/// way, and above it by as far as the arrow drops on the way there
+		/// Works out where an archer looks to hit a bird, or anything else its AI isn't fighting - so its shot, loosed the
+		/// way its eyes look but from its bow (see ShotStart), meets the target (see ShotRules.LookToHit)
 		/// </summary>
 		/// <param name="target">Where the bird is</param>
 		/// <param name="velocity">How fast it's flying, in meters a second</param>
-		/// <returns>The point to aim at</returns>
+		/// <returns>The point to look at from its eyes</returns>
 		private Vector3 BirdAim(Vector3 target, Vector3 velocity)
 		{
 			ItemDrop.ItemData weapon = humanoid.GetCurrentWeapon();
-			if (!VikingCore.IsRanged(weapon))
+			if (!VikingCore.IsRanged(weapon) || !ReadShot(weapon, out ShotSetup setup))
 			{
 				return(target);
 			}
-			bool casts = VikingItems.IsAttackStaff(weapon);
-			float speed = weapon.m_shared.m_attack.m_projectileVel;
-			GameObject shot = weapon.m_shared.m_attack.m_attackProjectile;
-			ItemDrop.ItemData ammo = (casts ? null : humanoid.GetAmmoItem());
-			if (!casts && (ammo == null || !humanoid.GetInventory().ContainsItem(ammo)))
-			{
-				ammo = humanoid.GetInventory().GetAmmoItem(weapon.m_shared.m_ammoType);
-			}
-			if (ammo != null && ammo.m_shared.m_attack.m_attackProjectile != null)
-			{
-				speed += ammo.m_shared.m_attack.m_projectileVel;
-				shot = ammo.m_shared.m_attack.m_attackProjectile;
-			}
-			Projectile projectile = ((shot != null) ? shot.GetComponent<Projectile>() : null);
-			float gravity = ((projectile != null) ? projectile.m_gravity : 0f);
-			float time = Vector3.Distance(humanoid.m_eye.position, target) / Mathf.Max(1f, speed);
-			return(target + velocity * time + Vector3.up * (0.5f * gravity * time * time));
+			return(ShotRules.LookToHit(humanoid.m_eye.position, ShotStart(transform.position, target, setup), target, velocity, setup.Speed, setup.Gravity, setup.LaunchAngle));
 		}
 
 		/// <summary>

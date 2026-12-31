@@ -89,7 +89,7 @@ namespace VikingVillages
 		/// always for anyone but a mage, and for a mage while its cast would hit no worn piece of the village (see
 		/// CastRules.MayCast), looked at every ShotCheckInterval seconds
 		/// </summary>
-		/// <param name="aim">The point</param>
+		/// <param name="aim">The point it looks at to cast there (see BirdAim)</param>
 		/// <returns>True when it may</returns>
 		private bool MayCastAt(Vector3 aim)
 		{
@@ -104,7 +104,8 @@ namespace VikingVillages
 				if (ReadShot(humanoid.GetCurrentWeapon(), out ShotSetup setup) && setup.Spares)
 				{
 					Vector3 start = ShotStart(transform.position, aim, setup);
-					TryArrows(start, aim - start, setup, null, Vector3.zero, false, out float _, out WeakSpot _);
+					// The game casts from the staff, but the way the eyes look
+					TryArrows(start, aim - humanoid.m_eye.position, setup, null, Vector3.zero, false, out float _, out WeakSpot _);
 					aimSpares = CastRules.MayCast(castHarm, false);
 				}
 			}

@@ -95,6 +95,13 @@ namespace VikingVillages
 		private const int LeadPasses = 3;
 
 		/// <summary>
+		/// How much farther off than its bow a target has to be, seen from above, for an archer to aim from the bow, in
+		/// meters, and how many times the aim is worked out again for how long the shot flies (see LookToHit)
+		/// </summary>
+		public const float AimPastStart = 1f;
+		private const int AimPasses = 5;
+
+		/// <summary>
 		/// Works out the chance an archer aims ahead of a moving enemy
 		/// </summary>
 		/// <param name="level">Its skill with its bow, from 0 to 100</param>
@@ -277,6 +284,43 @@ namespace VikingVillages
 			}
 			float time = distance / speed;
 			return(0.5f * gravity * time * time);
+		}
+
+		/// <summary>
+		/// Works out the point an archer looks at for its shot to hit a target, when the game looses the shot the way its
+		/// eyes look (see Humanoid.GetAimDir) but from its bow, lower than its eyes and ahead of them - allowing for how
+		/// far the target moves and the arrow drops on the way, and for the launch angle the game tips the shot up by
+		/// </summary>
+		/// <remarks>
+		/// With the target less than AimPastStart farther off than the bow, seen from above, it aims from its eyes
+		/// instead, since the way from the bow could point off to the side or back at the archer
+		/// </remarks>
+		/// <param name="eye">Where its eyes are</param>
+		/// <param name="start">Where the shot is loosed from</param>
+		/// <param name="target">Where the target is</param>
+		/// <param name="velocity">How fast the target is moving, in meters a second</param>
+		/// <param name="speed">How fast the shot flies off, in meters a second</param>
+		/// <param name="gravity">The shot's gravity, in meters a second squared</param>
+		/// <param name="launchAngle">The attack's launch angle, in degrees</param>
+		/// <returns>The point, as far from its eyes as the shot is aimed from the bow</returns>
+		public static Vector3 LookToHit(Vector3 eye, Vector3 start, Vector3 target, Vector3 velocity, float speed, float gravity, float launchAngle)
+		{
+			Vector3 ahead = start - eye;
+			Vector3 off = target - eye;
+			ahead.y = 0f;
+			off.y = 0f;
+			Vector3 from = ((off.magnitude < ahead.magnitude + AimPastStart) ? eye : start);
+			Vector3 way = target - from;
+			if (speed > 0f)
+			{
+				Vector3 toTarget = way;
+				for (int pass = 0; pass < AimPasses; pass++)
+				{
+					float distance = way.magnitude;
+					way = toTarget + velocity * (distance / speed) + Vector3.up * Drop(distance, speed, gravity);
+				}
+			}
+			return(eye + Launch(way, -launchAngle));
 		}
 
 		/// <summary>

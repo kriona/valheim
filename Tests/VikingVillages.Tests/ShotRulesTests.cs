@@ -222,6 +222,100 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// An archer's eyes, and where its bow looses an arrow from as it faces along z
+		/// </summary>
+		private static readonly Vector3 eye = new Vector3(0f, 1.8f, 0f);
+		private static readonly Vector3 bow = new Vector3(0.1f, 1.5f, 1f);
+
+		/// <summary>
+		/// Looses a shot the way the game does - from the bow, the way the eyes look, tipped up by the launch angle - and
+		/// finds how near it comes to a target
+		/// </summary>
+		/// <param name="look">The point the archer looks at</param>
+		/// <param name="target">Where the target is as the shot is loosed</param>
+		/// <param name="velocity">How fast the target is moving</param>
+		/// <param name="speed">How fast the shot flies off</param>
+		/// <param name="gravity">The shot's gravity</param>
+		/// <param name="launchAngle">The launch angle</param>
+		/// <returns>The nearest it comes, in meters</returns>
+		private static float NearestTo(Vector3 look, Vector3 target, Vector3 velocity, float speed, float gravity, float launchAngle)
+		{
+			const float step = 0.001f;
+			Vector3 position = bow;
+			Vector3 flying = ShotRules.Launch((look - eye).normalized, launchAngle) * speed;
+			float nearest = Vector3.Distance(position, target);
+			for (float time = step; time < 4f; time += step)
+			{
+				ShotRules.Step(ref position, ref flying, gravity, 0f, step);
+				nearest = Mathf.Min(nearest, Vector3.Distance(position, target + velocity * time));
+			}
+			return(nearest);
+		}
+
+		/// <summary>
+		/// Checks that a shot passes through what it's aimed at, near and far, level, uphill and downhill, from a bow and
+		/// from a staff the game tips down
+		/// </summary>
+		/// <param name="up">How far above the archer's feet the target is</param>
+		/// <param name="away">How far off it is</param>
+		/// <param name="speed">How fast the shot flies off</param>
+		/// <param name="gravity">Its gravity</param>
+		/// <param name="launchAngle">The launch angle</param>
+		[Theory]
+		[InlineData(1f, 3f, 50f, 5f, 0f)]
+		[InlineData(0.56f, 18f, 50f, 5f, 0f)]
+		[InlineData(1f, 50f, 50f, 5f, 0f)]
+		[InlineData(1f, 50f, 35f, 5f, 0f)]
+		[InlineData(12f, 18f, 50f, 5f, 0f)]
+		[InlineData(40f, 20f, 50f, 5f, 0f)]
+		[InlineData(-12f, 18f, 50f, 5f, 0f)]
+		[InlineData(-30f, 40f, 50f, 5f, 0f)]
+		[InlineData(1f, 18f, 20f, 4f, -5f)]
+		[InlineData(8f, 18f, 20f, 4f, -5f)]
+		public void ShotPassesThroughWhatItIsAimedAt(float up, float away, float speed, float gravity, float launchAngle)
+		{
+			Vector3 target = new Vector3(0f, up, away);
+			Vector3 look = ShotRules.LookToHit(eye, bow, target, Vector3.zero, speed, gravity, launchAngle);
+			Assert.InRange(NearestTo(look, target, Vector3.zero, speed, gravity, launchAngle), 0f, 0.05f);
+		}
+
+		/// <summary>
+		/// Checks that a shot meets a moving target, both getting there at the same moment
+		/// </summary>
+		/// <param name="across">How fast it moves across the archer's way</param>
+		/// <param name="climbing">How fast it climbs</param>
+		/// <param name="away">How fast it moves away</param>
+		[Theory]
+		[InlineData(8f, 0f, 0f)]
+		[InlineData(-6f, 3f, 4f)]
+		[InlineData(0f, -4f, -10f)]
+		public void ShotMeetsAMovingTarget(float across, float climbing, float away)
+		{
+			Vector3 target = new Vector3(0f, 10f, 30f);
+			Vector3 velocity = new Vector3(across, climbing, away);
+			Vector3 look = ShotRules.LookToHit(eye, bow, target, velocity, 50f, 5f, 0f);
+			Assert.InRange(NearestTo(look, target, velocity, 50f, 5f, 0f), 0f, 0.05f);
+		}
+
+		/// <summary>
+		/// Checks that an archer never looks back or off to the side for a target nearly overhead, no farther off than its
+		/// bow
+		/// </summary>
+		/// <param name="away">How far off the target is, seen from above</param>
+		[Theory]
+		[InlineData(0.5f)]
+		[InlineData(1f)]
+		[InlineData(1.5f)]
+		[InlineData(2.1f)]
+		public void LooksTowardATargetOverhead(float away)
+		{
+			Vector3 look = ShotRules.LookToHit(eye, bow, new Vector3(0f, 6f, away), Vector3.zero, 50f, 5f, 0f) - eye;
+			Assert.True(look.z > 0f);
+			// Within the 8 degrees an archer can be off facing its aim and still shoot
+			Assert.InRange(Mathf.Atan2(Mathf.Abs(look.x), look.z) * Mathf.Rad2Deg, 0f, 8f);
+		}
+
+		/// <summary>
 		/// Checks that an arrow has flown past its target only once it's past it and a little more
 		/// </summary>
 		[Fact]
