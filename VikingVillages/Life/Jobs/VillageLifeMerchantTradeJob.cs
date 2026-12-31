@@ -415,10 +415,11 @@ namespace VikingVillages
 				return(new List<KeyValuePair<string, int>>());
 			}
 			Dictionary<string, int> stock = TraderTrade.StockOf(merchant.WaresView().GetZDO());
+			float room = body.GetMaxCarryWeight() - humanoid.GetInventory().GetTotalWeight();
 			// The coins it fetches weigh something too
-			float room = body.GetMaxCarryWeight() - humanoid.GetInventory().GetTotalWeight() - ((coin != null) ? coins * coin.m_shared.m_weight : 0f);
-			List<TraderVillage.Want> wants = TradeWants(chests, wares, stock, coins, room);
-			List<KeyValuePair<string, int>> buys = TraderVillage.Shop(wants, coins, room);
+			float coinWeight = coin.m_shared.m_weight;
+			List<TraderVillage.Want> wants = TradeWants(chests, wares, stock, coins, room, coinWeight);
+			List<KeyValuePair<string, int>> buys = TraderVillage.Shop(wants, coins, room, 0, coinWeight);
 			foreach (KeyValuePair<string, int> buy in buys)
 			{
 				price += buy.Value * wares[buy.Key].Price;
@@ -441,8 +442,9 @@ namespace VikingVillages
 		/// to sell it in a city's Merchant's shop (see ShopOffer)</param>
 		/// <param name="coins">The coins the village has, which a city's wants don't go by</param>
 		/// <param name="room">How much more weight the viking can carry, which a city's wants don't go by</param>
+		/// <param name="coinWeight">What each coin it brings along weighs, which a city's wants don't go by</param>
 		/// <returns>The wants</returns>
-		private List<TraderVillage.Want> TradeWants(List<Container> chests, Dictionary<string, TraderTrade.Ware> wares, Dictionary<string, int> stock, int coins = 0, float room = 0f)
+		private List<TraderVillage.Want> TradeWants(List<Container> chests, Dictionary<string, TraderTrade.Ware> wares, Dictionary<string, int> stock, int coins = 0, float room = 0f, float coinWeight = 0f)
 		{
 			if (village.IsCity())
 			{
@@ -470,7 +472,7 @@ namespace VikingVillages
 						sets.Add(new TraderVillage.ArrowSet { Prefab = ware.Prefab, Price = ware.Price, Damage = AmmoDamage(ware.Item) });
 					}
 				}
-				string arrows = TraderVillage.BestArrows(sets, TraderVillage.CoinsAfter(wants, coins, room));
+				string arrows = TraderVillage.BestArrows(sets, TraderVillage.CoinsAfter(wants, coins, room, coinWeight));
 				if (arrows != null)
 				{
 					AddWant(wants, wares, stock, arrows, wares[arrows].Set);

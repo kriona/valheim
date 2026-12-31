@@ -153,10 +153,11 @@ namespace VikingVillages
 		/// <param name="wants">What it wants, most wanted first</param>
 		/// <param name="coins">The coins it has</param>
 		/// <param name="weightRoom">How much more its viking can carry</param>
+		/// <param name="coinWeight">What each coin its viking brings along to pay with weighs</param>
 		/// <returns>The coins</returns>
-		internal static int CoinsAfter(List<Want> wants, int coins, float weightRoom)
+		internal static int CoinsAfter(List<Want> wants, int coins, float weightRoom, float coinWeight)
 		{
-			foreach (KeyValuePair<string, int> buy in Shop(wants, coins, weightRoom))
+			foreach (KeyValuePair<string, int> buy in Shop(wants, coins, weightRoom, 0, coinWeight))
 			{
 				coins -= buy.Value * wants.Find((Want want) => want.Prefab == buy.Key).Price;
 			}
@@ -167,14 +168,16 @@ namespace VikingVillages
 		/// Works out what a village buys - as many sets of each thing it wants, in turn, as the coins pay for and its
 		/// viking can carry, except that the wants side by side of the same round past 0 are bought a set of each in
 		/// turn, so the coins are spread across them all. Only an essential want is bought with the last of the coins, up
-		/// to the reserve
+		/// to the reserve. Its viking has room for the coins it spends on top of what they buy, so it can bring back those
+		/// for a set the merchant has run out of
 		/// </summary>
 		/// <param name="wants">What it wants, most wanted first</param>
 		/// <param name="coins">The coins it has</param>
 		/// <param name="weightRoom">How much more its viking can carry</param>
 		/// <param name="reserve">The coins kept back for what's essential (see Want.Essential), 0 for none</param>
+		/// <param name="coinWeight">What each coin its viking brings along to pay with weighs, 0 when it brings none</param>
 		/// <returns>How many sets of each it buys, by prefab, in the order it wants them, leaving out what it buys none of</returns>
-		internal static List<KeyValuePair<string, int>> Shop(IList<Want> wants, int coins, float weightRoom, int reserve = 0)
+		internal static List<KeyValuePair<string, int>> Shop(IList<Want> wants, int coins, float weightRoom, int reserve = 0, float coinWeight = 0f)
 		{
 			int[] sets = new int[wants.Count];
 			int start = 0;
@@ -203,9 +206,10 @@ namespace VikingVillages
 							int spendable = (want.Essential ? coins : coins - reserve);
 							take = Mathf.Min(take, Mathf.Max(0, spendable) / want.Price);
 						}
-						if (want.Weight > 0f)
+						float weight = want.Weight + want.Price * coinWeight;
+						if (weight > 0f)
 						{
-							take = Mathf.Min(take, Mathf.FloorToInt(weightRoom / want.Weight));
+							take = Mathf.Min(take, Mathf.FloorToInt(weightRoom / weight));
 						}
 						if (take <= 0)
 						{
@@ -213,7 +217,7 @@ namespace VikingVillages
 						}
 						sets[i] += take;
 						coins -= take * want.Price;
-						weightRoom -= take * want.Weight;
+						weightRoom -= take * weight;
 						bought = (round > 0);
 					}
 				}

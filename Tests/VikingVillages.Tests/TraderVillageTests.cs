@@ -136,10 +136,12 @@ namespace VikingVillages.Tests
 				new TraderVillage.Want { Prefab = "Copper", Set = 10, Price = 100, Weight = 120f, Sets = 2 },
 				new TraderVillage.Want { Prefab = "Tin", Set = 10, Price = 80, Weight = 80f, Sets = 1 }
 			};
-			Assert.Equal(20, TraderVillage.CoinsAfter(wants, 300, 1000f));
-			Assert.Equal(10, TraderVillage.CoinsAfter(wants, 90, 1000f));
-			Assert.Equal(200, TraderVillage.CoinsAfter(wants, 300, 150f));
-			Assert.Equal(300, TraderVillage.CoinsAfter(new List<TraderVillage.Want>(), 300, 1000f));
+			Assert.Equal(20, TraderVillage.CoinsAfter(wants, 300, 1000f, 0.1f));
+			Assert.Equal(10, TraderVillage.CoinsAfter(wants, 90, 1000f, 0.1f));
+			Assert.Equal(200, TraderVillage.CoinsAfter(wants, 300, 150f, 0.1f));
+			// Room for the copper but not the coins that pay for it, so it buys the tin
+			Assert.Equal(220, TraderVillage.CoinsAfter(wants, 300, 125f, 0.1f));
+			Assert.Equal(300, TraderVillage.CoinsAfter(new List<TraderVillage.Want>(), 300, 1000f, 0.1f));
 		}
 
 		/// <summary>
@@ -193,6 +195,27 @@ namespace VikingVillages.Tests
 			};
 			Assert.Equal(new List<KeyValuePair<string, int>> { new KeyValuePair<string, int>("Iron", 2) }, TraderVillage.Shop(wants, 5000, 250f));
 			Assert.Empty(TraderVillage.Shop(wants, 5000, 100f));
+		}
+
+		/// <summary>
+		/// Checks that a village leaves its viking room for the coins it spends, however many more it has
+		/// </summary>
+		/// <param name="coins">The coins it has</param>
+		/// <param name="weightRoom">How much more its viking can carry</param>
+		/// <param name="sets">How many sets it buys</param>
+		[Theory]
+		[InlineData(5000, 285f, 2)]
+		[InlineData(400, 285f, 2)]
+		[InlineData(5000, 275f, 1)]
+		[InlineData(5000, 135f, 0)]
+		public void LeavesRoomForTheCoinsItSpends(int coins, float weightRoom, int sets)
+		{
+			List<TraderVillage.Want> wants = new List<TraderVillage.Want>
+			{
+				new TraderVillage.Want { Prefab = "Iron", Set = 10, Price = 200, Weight = 120f, Sets = 3 }
+			};
+			List<KeyValuePair<string, int>> bought = TraderVillage.Shop(wants, coins, weightRoom, 0, 0.1f);
+			Assert.Equal(sets, ((bought.Count > 0) ? bought[0].Value : 0));
 		}
 
 		/// <summary>
