@@ -1554,55 +1554,162 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Finds where to drop something the vikings don't use that no chest takes - beside what the village's vikings dropped outside it
-		/// before while any of it is still there (see FindDumpPile), so it all lies in one pile; or else outside the
-		/// village, in the direction the viking is from its middle where it can - on ground a viking can stand on, away
-		/// from enemies and far enough from every player's base that the item despawns as usual
+		/// Finds where to drop something the vikings don't use that no chest takes (see PickDumpSpot), noting the pick in
+		/// the log and the totals
 		/// </summary>
+		/// <param name="item">What it drops</param>
 		/// <param name="spot">The spot</param>
-		/// <returns>False when there's none within DumpReach of the village's edge, or the pile has an enemy near it</returns>
-		private bool FindDumpSpot(out Vector3 spot)
+		/// <returns>False when there's nowhere for now</returns>
+		private bool FindDumpSpot(ItemDrop.ItemData item, out Vector3 spot)
 		{
 			spot = Vector3.zero;
-			if (FindDumpPile(out Vector3 pile))
+			if (Pathfinding.instance == null || ZoneSystem.instance == null)
 			{
-				if (Pathfinding.instance != null && NavmeshPoints.FindValidPoint(out Vector3 beside, pile, DumpPileReach, Pathfinding.AgentType.Humanoid))
+				return(false);
+			}
+			long start = PerfLog.Start();
+			bool found = PickDumpSpot(out spot, out bool onPile, out float swim);
+			PerfLog.End(PerfLog.LifeGroup, "looking for where to drop loot outside", start);
+			string kind = (found ? (onPile ? "on the pile" : "at a new spot") + ((swim > 0f) ? ", with a swim" : "") : "none found");
+			TestLog.Count("Spots picked to drop loot outside, by kind", kind);
+			if (found && (TestLog.On || Player.m_debugMode))
+			{
+				Plugin.Log.LogInfo("Loot: " + TestLog.Name(humanoid, "F1") + " carries " + item.m_stack + " " + TestLog.ItemName(item) + " out of the village to drop " + kind + ", " + Coords.Of(spot, "F1") + ", " + village.DistanceOutside(spot).ToString("F0") + "m past its edge, " + ((swim > 0f) ? "a swim of " + swim.ToString("F0") + "m on the way" : "no swim on the way"));
+			}
+			return(found);
+		}
+
+		/// <summary>
+		/// Picks where to drop something outside the village - beside what its vikings dropped there before while any of it
+		/// is still there (see FindDumpPile), so it all lies in one pile, or else at a new spot (see NewDumpSpot), in the
+		/// direction the viking is from the village's middle where it can. Either has to be somewhere it can walk to
+		/// without swimming, and only with none found, it swims to the pile, or else to the new spot with the shortest
+		/// swim. Measures the swim to DumpSearches spots at the most
+		/// </summary>
+		/// <param name="spot">The spot</param>
+		/// <param name="onPile">Whether it's beside a pile</param>
+		/// <param name="swim">How far the viking has to be able to swim to get there, in meters</param>
+		/// <returns>False when it can't get to any, or the pile it can walk to has an enemy near it</returns>
+		private bool PickDumpSpot(out Vector3 spot, out bool onPile, out float swim)
+		{
+			spot = Vector3.zero;
+			onPile = false;
+			Vector3 from = transform.position;
+			int searches = DumpSearches;
+			List<Vector3> looked = new List<Vector3>();
+			Vector3? acrossWater = null;
+			float pileSwim = 0f;
+			while (looked.Count < DumpPiles && FindDumpPile(looked, out Vector3 pile))
+			{
+				looked.Add(pile);
+				if (!NavmeshPoints.FindValidPoint(out Vector3 beside, pile, DumpPileReach, Pathfinding.AgentType.Humanoid, true) || HasToSwim(beside))
 				{
-					if (EnemyNear(beside, ForageSafety))
-					{
-						return(false);
-					}
+					continue;
+				}
+				searches--;
+				swim = SwimToDump(ref from, beside);
+				if (swim < 0f)
+				{
+					continue;
+				}
+				bool enemy = EnemyNear(beside, ForageSafety);
+				if (swim == 0f)
+				{
 					spot = beside;
-					return(true);
+					onPile = true;
+					return(!enemy);
+				}
+				if (!enemy && (!acrossWater.HasValue || swim < pileSwim))
+				{
+					acrossWater = beside;
+					pileSwim = swim;
 				}
 			}
 			Vector3 away = transform.position - village.Middle;
 			away.y = 0f;
 			away = ((away.sqrMagnitude > 0.01f) ? away.normalized : Vector3.forward);
-			for (int i = 0; i < DumpTries; i++)
+			Vector3[] spots = new Vector3[DumpTries];
+			int picked = StaminaRules.DriestSpot(DumpTries, (int i) => (NewDumpSpot(away, i, out spots[i]) ? (bool?)(SwimStraight(from, spots[i]) <= 0f) : null), (int i) => SwimToDump(ref from, spots[i]), searches, out swim);
+			if (acrossWater.HasValue && (picked < 0 || swim > 0f))
 			{
-				// The first tries head straight out from the viking's side, the later ones fan out around the village
-				Vector3 direction = Quaternion.Euler(0f, Random.Range(-1f, 1f) * 180f * i / DumpTries, 0f) * away;
-				for (float distance = village.Radius + DumpBaseMargin; distance <= village.Radius + DumpReach; distance += 4f)
+				spot = acrossWater.Value;
+				onPile = true;
+				swim = pileSwim;
+				return(true);
+			}
+			if (picked < 0)
+			{
+				return(false);
+			}
+			spot = spots[picked];
+			return(true);
+		}
+
+		/// <summary>
+		/// Finds a new spot to drop something at outside the village, the nearest to its edge in a direction - on ground a
+		/// viking can stand on out of deep water, away from enemies and far enough from every player's base that the item
+		/// despawns as usual
+		/// </summary>
+		/// <param name="away">The direction the viking is from the village's middle, level and 1 long</param>
+		/// <param name="index">Which of the DumpTries directions to look in - the first is the viking's own, and the later
+		/// ones fan out around the village at random</param>
+		/// <param name="spot">The spot</param>
+		/// <returns>False when there's none within DumpReach of the village's edge</returns>
+		private bool NewDumpSpot(Vector3 away, int index, out Vector3 spot)
+		{
+			Vector3 direction = Quaternion.Euler(0f, Random.Range(-1f, 1f) * 180f * index / DumpTries, 0f) * away;
+			float edge = village.EdgeAlong(direction);
+			for (float distance = edge + DumpBaseMargin; distance <= edge + DumpReach; distance += 4f)
+			{
+				Vector3 point = village.Middle + direction * distance;
+				if (EffectArea.IsPointInsideArea(point, EffectArea.Type.PlayerBase, DumpBaseMargin) != null)
 				{
-					Vector3 point = village.Middle + direction * distance;
-					if (EffectArea.IsPointInsideArea(point, EffectArea.Type.PlayerBase, DumpBaseMargin) != null)
-					{
-						continue;
-					}
-					if (Pathfinding.instance == null || !NavmeshPoints.FindValidPoint(out Vector3 valid, point, 2f, Pathfinding.AgentType.Humanoid))
-					{
-						continue;
-					}
-					if (EffectArea.IsPointInsideArea(valid, EffectArea.Type.PlayerBase, DumpBaseMargin) != null || EnemyNear(valid, ForageSafety))
-					{
-						continue;
-					}
-					spot = valid;
+					continue;
+				}
+				if (!NavmeshPoints.FindValidPoint(out spot, point, 2f, Pathfinding.AgentType.Humanoid, true) || HasToSwim(spot))
+				{
+					continue;
+				}
+				if (EffectArea.IsPointInsideArea(spot, EffectArea.Type.PlayerBase, DumpBaseMargin) == null && !EnemyNear(spot, ForageSafety))
+				{
 					return(true);
 				}
 			}
+			spot = Vector3.zero;
 			return(false);
+		}
+
+		/// <summary>
+		/// Measures the swim on the viking's way to a spot to drop something at. A shut door walls off the navmesh, so
+		/// with one on its way out, the way is measured from the village's open ground (see Village.RallyPoint), and
+		/// straight across when there's no whole path from there either, as from behind a city's shut gates
+		/// </summary>
+		/// <param name="from">Where the way is measured from, the viking's own spot at first - set to the open ground once
+		/// there's a door on its way, for the next spots too</param>
+		/// <param name="spot">The spot</param>
+		/// <returns>How far the viking has to be able to swim, in meters, or below 0 when it can't get there or the swim is
+		/// too far for it (see StaminaRules.SwimTooFar)</returns>
+		private float SwimToDump(ref Vector3 from, Vector3 spot)
+		{
+			bool whole = SwimOnWay(from, spot, out float meters);
+			if (!whole && from == transform.position)
+			{
+				if (!VikingDoors.WayThroughDoor(humanoid, spot))
+				{
+					return(-1f);
+				}
+				from = village.RallyPoint();
+				whole = SwimOnWay(from, spot, out meters);
+			}
+			if (!whole)
+			{
+				meters = SwimStraight(from, spot);
+			}
+			if (meters > 0f && body != null && body.TiresSwimming() && StaminaRules.SwimTooFar(StaminaRules.SwimCost(meters, body.SwimDrain(), humanoid.m_swimSpeed), body.MaxStamina()))
+			{
+				return(-1f);
+			}
+			return(meters);
 		}
 
 		/// <summary>
@@ -1610,12 +1717,14 @@ namespace VikingVillages
 		/// dropped item nearest the village's middle that's still lying outside every player's base, within DumpReach of
 		/// the village's edge give or take DumpPileSlack - so every viking of the village drops on the same pile
 		/// </summary>
+		/// <param name="looked">The piles already looked at, passed over with everything within DumpPileApart of them
+		/// </param>
 		/// <param name="pile">Where the item lies</param>
 		/// <returns>True when there's one</returns>
-		private bool FindDumpPile(out Vector3 pile)
+		private bool FindDumpPile(List<Vector3> looked, out Vector3 pile)
 		{
 			pile = Vector3.zero;
-			float nearest = village.Radius + DumpReach + DumpPileSlack;
+			float nearest = float.MaxValue;
 			bool found = false;
 			foreach (ItemDrop drop in LoadedDrops())
 			{
@@ -1626,7 +1735,7 @@ namespace VikingVillages
 				}
 				Vector3 at = drop.transform.position;
 				float distance = Utils.DistanceXZ(at, village.Middle);
-				if (distance > nearest || EffectArea.IsPointInsideArea(at, EffectArea.Type.PlayerBase, DumpBaseMargin) != null)
+				if (distance > nearest || !village.Within(at, DumpReach + DumpPileSlack) || looked.Exists((Vector3 other) => Utils.DistanceXZ(at, other) < DumpPileApart) || EffectArea.IsPointInsideArea(at, EffectArea.Type.PlayerBase, DumpBaseMargin) != null)
 				{
 					continue;
 				}

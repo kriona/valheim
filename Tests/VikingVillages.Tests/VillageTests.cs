@@ -38,6 +38,33 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that the village's edge in a direction is where the farthest zone that way ends, whatever a zone in
+		/// another direction reaches, and its whole reach with no zones
+		/// </summary>
+		[Fact]
+		public void EdgeLiesPastTheLastZoneThatWay()
+		{
+			Vector3 middle = new Vector3(100f, 30f, 200f);
+			List<Village.Zone> zones = new List<Village.Zone>
+			{
+				new Village.Zone { Center = middle, Radius = 31f },
+				new Village.Zone { Center = middle + new Vector3(60f, 5f, 0f), Radius = 9f },
+				new Village.Zone { Center = middle + new Vector3(3f, 0f, 40f), Radius = 5f }
+			};
+			Village village = MakeVillage(zones, middle, 69f);
+			Assert.Equal(69f, village.EdgeAlong(Vector3.right), 3);
+			Assert.Equal(31f, village.EdgeAlong(Vector3.left), 3);
+			// The line north goes through the third zone 3 meters from its middle
+			Assert.Equal(44f, village.EdgeAlong(Vector3.forward), 3);
+			Assert.Equal(31f, village.EdgeAlong(Vector3.back), 3);
+			Village offCenter = MakeVillage(new List<Village.Zone> { zones[1] }, middle, 69f);
+			Assert.Equal(69f, offCenter.EdgeAlong(Vector3.right), 3);
+			Assert.Equal(0f, offCenter.EdgeAlong(Vector3.left), 3);
+			Assert.Equal(0f, offCenter.EdgeAlong(Vector3.forward), 3);
+			Assert.Equal(69f, MakeVillage(new List<Village.Zone>(), middle, 69f).EdgeAlong(Vector3.left), 3);
+		}
+
+		/// <summary>
 		/// Writes houses and reads them back
 		/// </summary>
 		/// <param name="houses">The houses</param>

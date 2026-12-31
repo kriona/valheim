@@ -1100,6 +1100,34 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Works out how far from its middle the village's edge lies in a direction - where a line from the middle leaves
+		/// the last of its zones it goes through (see Zones), so everything farther along the line is outside
+		/// </summary>
+		/// <param name="direction">The direction, level and 1 long</param>
+		/// <returns>The distance, in meters, or 0 when no zone lies that way</returns>
+		internal float EdgeAlong(Vector3 direction)
+		{
+			if (Zones.Count == 0)
+			{
+				return(Radius);
+			}
+			float edge = 0f;
+			foreach (Zone zone in Zones)
+			{
+				float east = zone.Center.x - Middle.x;
+				float north = zone.Center.z - Middle.z;
+				float along = east * direction.x + north * direction.z;
+				float aside = east * direction.z - north * direction.x;
+				float left = zone.Radius * zone.Radius - aside * aside;
+				if (left >= 0f)
+				{
+					edge = Mathf.Max(edge, along + Mathf.Sqrt(left));
+				}
+			}
+			return(edge);
+		}
+
+		/// <summary>
 		/// Checks whether a point is inside the village
 		/// </summary>
 		/// <param name="point">The point</param>

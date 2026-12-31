@@ -238,5 +238,53 @@ namespace VikingVillages
 			}
 			return(best);
 		}
+
+		/// <summary>
+		/// Picks a spot with no swim on the way to it, or else the one with the shortest, measuring only so many, since
+		/// each takes a path search - those with no water straight between first, in order, then the rest
+		/// </summary>
+		/// <param name="count">How many spots there are</param>
+		/// <param name="dry">Checks whether there's no water straight between the viking and a spot by its index, or gives
+		/// null when there's no such spot - called once for each at the most</param>
+		/// <param name="swim">Measures the swim on the way to a spot by its index, in meters, or below 0 when it can't get
+		/// there</param>
+		/// <param name="most">How many swims to measure at the most</param>
+		/// <param name="meters">How long the swim to the spot picked is, in meters</param>
+		/// <returns>The spot's index, or -1 when it can't get to any it measured</returns>
+		internal static int DriestSpot(int count, System.Func<int, bool?> dry, System.Func<int, float> swim, int most, out float meters)
+		{
+			int best = -1;
+			meters = 0f;
+			int measured = 0;
+			System.Collections.Generic.List<int> across = new System.Collections.Generic.List<int>();
+			for (int i = 0; i < count + across.Count && measured < most; i++)
+			{
+				int spot = ((i < count) ? i : across[i - count]);
+				if (i < count)
+				{
+					bool? straight = dry(i);
+					if (straight == false)
+					{
+						across.Add(i);
+					}
+					if (straight != true)
+					{
+						continue;
+					}
+				}
+				measured++;
+				float swum = swim(spot);
+				if (swum >= 0f && (best < 0 || swum < meters))
+				{
+					best = spot;
+					meters = swum;
+				}
+				if (swum == 0f)
+				{
+					break;
+				}
+			}
+			return(best);
+		}
 	}
 }

@@ -267,20 +267,10 @@ namespace VikingVillages
 			{
 				return(false);
 			}
-			Vector3 from = transform.position;
-			Vector3 to = stand;
-			from.y = ZoneSystem.instance.m_waterLevel;
-			to.y = from.y;
-			if (StaminaRules.LongestSwim(new List<Vector3> { from, to }, SwimLookStep, HasToSwim) <= 0f)
+			if (SwimStraight(transform.position, stand) <= 0f || !SwimOnWay(transform.position, stand, out float meters))
 			{
 				return(false);
 			}
-			List<Vector3> way = new List<Vector3>();
-			if (!Pathfinding.instance.GetPath(transform.position, stand, way, Pathfinding.AgentType.Humanoid, true, false, true))
-			{
-				return(false);
-			}
-			float meters = StaminaRules.LongestSwim(way, SwimLookStep, HasToSwim);
 			float cost = StaminaRules.SwimCost(meters, body.SwimDrain(), humanoid.m_swimSpeed);
 			if (!StaminaRules.SwimTooFar(cost, body.MaxStamina()))
 			{
@@ -288,6 +278,39 @@ namespace VikingVillages
 			}
 			NoteSwimTurnedDown("passes over " + Utils.GetPrefabName(view.gameObject) + " at " + Coords.Of(view.transform.position), meters, cost);
 			Avoid(view, SwimAvoidTime, SwimNotCounted);
+			return(true);
+		}
+
+		/// <summary>
+		/// Measures the longest swim straight between two spots (see StaminaRules.LongestSwim), which takes no path search
+		/// </summary>
+		/// <param name="from">The first spot</param>
+		/// <param name="to">The second spot</param>
+		/// <returns>How far the viking would have to be able to swim, in meters, or 0 with no deep water between them</returns>
+		private float SwimStraight(Vector3 from, Vector3 to)
+		{
+			from.y = ZoneSystem.instance.m_waterLevel;
+			to.y = from.y;
+			return(StaminaRules.LongestSwim(new List<Vector3> { from, to }, SwimLookStep, HasToSwim));
+		}
+
+		/// <summary>
+		/// Measures the longest swim on the path the viking would walk between two spots (see StaminaRules.LongestSwim),
+		/// which takes a path search
+		/// </summary>
+		/// <param name="from">Where the path starts</param>
+		/// <param name="to">Where it leads</param>
+		/// <param name="meters">How far the viking has to be able to swim, in meters, or 0 when it walks all the way</param>
+		/// <returns>False when there's no whole path</returns>
+		private bool SwimOnWay(Vector3 from, Vector3 to, out float meters)
+		{
+			meters = 0f;
+			List<Vector3> way = new List<Vector3>();
+			if (!Pathfinding.instance.GetPath(from, to, way, Pathfinding.AgentType.Humanoid, true, false, true))
+			{
+				return(false);
+			}
+			meters = StaminaRules.LongestSwim(way, SwimLookStep, HasToSwim);
 			return(true);
 		}
 

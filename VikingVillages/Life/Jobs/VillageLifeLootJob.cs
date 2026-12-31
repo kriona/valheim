@@ -876,7 +876,7 @@ namespace VikingVillages
 							return(HoldOn(carried));
 						}
 						dumpWhy = life.NoChestWhy(carried, out dumpDetail);
-						if (life.DumpDangerStays() || !life.FindDumpSpot(out dumpSpot))
+						if (life.DumpDangerStays() || !life.FindDumpSpot(carried, out dumpSpot))
 						{
 							if (life.DumpLater())
 							{

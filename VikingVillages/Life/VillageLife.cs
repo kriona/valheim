@@ -653,6 +653,14 @@ namespace VikingVillages
 		private const float DumpPileSlack = 5f;
 
 		/// <summary>
+		/// How many spots to drop an item at the viking measures the swim to in one look, each taking a path search, how
+		/// many of those can be piles, and how far apart two piles lie at the least, in meters
+		/// </summary>
+		private const int DumpSearches = 4;
+		private const int DumpPiles = 2;
+		private const float DumpPileApart = 10f;
+
+		/// <summary>
 		/// How far from a viking gathering loot the next item can lie for it to pick that up too before taking them to
 		/// the chests, in meters
 		/// </summary>

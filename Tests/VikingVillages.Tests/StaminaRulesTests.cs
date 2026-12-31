@@ -135,5 +135,41 @@ namespace VikingVillages.Tests
 			Assert.Equal(expectedMeters, meters, 3);
 			Assert.Equal(expectedMeasured, measured);
 		}
+
+		/// <summary>
+		/// Checks that a spot with no swim on the way is picked, or else the shortest swim, measuring those with no water
+		/// straight between first and never more than 4
+		/// </summary>
+		/// <param name="straight">For each spot, d with no water straight between, w with water and - for no spot</param>
+		/// <param name="swims">How long the swim to each is, in meters, or below 0 when it can't get there</param>
+		/// <param name="expected">The index of the spot picked, or -1 for none</param>
+		/// <param name="expectedMeters">How long the swim to it is, in meters</param>
+		/// <param name="expectedMeasured">The indexes of the spots measured, in order</param>
+		[Theory]
+		// The first dry way ends the look
+		[InlineData("ddd", new float[] { 0f, 0f, 0f }, 0, 0f, "0")]
+		// A spot with water straight between waits until the others are measured
+		[InlineData("w-d", new float[] { 0f, 0f, 0f }, 2, 0f, "2")]
+		[InlineData("wd", new float[] { 0f, 8f }, 0, 0f, "10")]
+		// With a swim to each, the shortest is picked
+		[InlineData("wdw", new float[] { 9f, 12f, 5f }, 2, 5f, "102")]
+		// A spot it can't get to is passed over
+		[InlineData("dw", new float[] { -1f, 7f }, 1, 7f, "01")]
+		[InlineData("dw", new float[] { -1f, -1f }, -1, 0f, "01")]
+		// The fifth is never measured
+		[InlineData("wwwww", new float[] { 9f, 8f, 7f, 6f, 0f }, 3, 6f, "0123")]
+		[InlineData("--", new float[] { 0f, 0f }, -1, 0f, "")]
+		public void PicksTheDriestSpot(string straight, float[] swims, int expected, float expectedMeters, string expectedMeasured)
+		{
+			string measured = "";
+			int picked = StaminaRules.DriestSpot(straight.Length, (int i) => ((straight[i] == '-') ? (bool?)null : straight[i] == 'd'), (int i) =>
+			{
+				measured += i;
+				return(swims[i]);
+			}, 4, out float meters);
+			Assert.Equal(expected, picked);
+			Assert.Equal(expectedMeters, meters, 3);
+			Assert.Equal(expectedMeasured, measured);
+		}
 	}
 }
