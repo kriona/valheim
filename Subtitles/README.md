@@ -17,22 +17,38 @@ Shows subtitles for the sounds around you, like "Wolf howling", "Tree falling" o
 
 [Want to contribute a translation?](#translating)
 
+## Game Fixes
+
+- Other players' trinkets get quieter with distance. Without the fix, you hear them at full volume even from far away
+
 ## Configuration
 
 `BepInEx\config\kriona.Subtitles.cfg` is created on first run, and changes take effect as soon as the file is saved. You do not need to restart Valheim or rejoin the world.
+
+### Display
 
 | Setting | Default | Description |
 | --- | --- | --- |
 | Enabled | true | `false` turns off the mod |
 | ShowSubtitles | true | Show subtitles, the same option as in the game's settings |
 | ForceLanguage | Auto | Language to show subtitles in, whatever language the game is in. `Auto` uses the game's language |
-| FontSize | 18 | Size of the text |
-| MaxLines | 6 | Most subtitles to show at once |
-| Duration | 4 | Seconds a subtitle stays after its sound |
 | Location | BottomRight | Where to show the subtitles in a world: `BottomRight`, `BottomLeft` (to the right of your food and health), `TopLeft` (under the inventory), `UnderMap` or `UnderEffects` (under your status effects) |
 | OffsetX | 0 | Moves the subtitles toward the middle of the screen from the left or right, or toward the edge when negative |
 | OffsetY | 0 | Moves the subtitles toward the middle of the screen from the top or bottom, or toward the edge when negative |
+| FontSize | 18 | Size of the text |
+| MaxLines | 6 | Most subtitles to show at once |
+| Duration | 4 | Seconds a subtitle stays after its sound |
 | BackgroundOpacity | 0.5 | How dark the background is, from `0` for none to `1` for black |
+| GeneralColor | #FFFFFF | Color of general sounds |
+| WildlifeColor | #A8E0A0 | Color of animals and calm creatures |
+| EnemyColor | #FFA070 | Color of enemies |
+
+Colors can be a name (e.g., yellow) or a `#RRGGBB` value.
+
+### Sounds
+
+| Setting | Default | Description |
+| --- | --- | --- |
 | ShowGeneral | true | Show general sounds, like doors and falling trees |
 | ShowWildlife | true | Show animals and calm creatures |
 | ShowEnemies | true | Show enemies |
@@ -40,11 +56,6 @@ Shows subtitles for the sounds around you, like "Wolf howling", "Tree falling" o
 | ShowFootsteps | true | Show creatures walking, wading and swimming |
 | MinimumVolume | 0.1 | How loud a sound has to be where you are, from `0` to `1`. Raise it to only show closer sounds |
 | HiddenSubtitles | (empty) | Subtitles to never show, as they read on screen, separated by commas, e.g. `Distant thunder, Raven flapping` |
-| GeneralColor | #FFFFFF | Color of general sounds |
-| WildlifeColor | #A8E0A0 | Color of animals and calm creatures |
-| EnemyColor | #FFA070 | Color of enemies |
-
-Colors can be a name (e.g., yellow) or a `#RRGGBB` value.
 
 ## Translating
 
@@ -74,9 +85,7 @@ sfx_mymod_roar = enemy $mymod_troll $caption_roaring
 sfx_mymod_portal = general $mymod_portal_humming
 ```
 
-Start your tokens with your mod's name, so they don't clash with another mod's.
-
-To add subtitles for someone else's mod, send me the same files on [GitHub](https://github.com/kriona/valheim), in `Subtitles/Mods/<the mod's GUID>`. They're used when the mod has none.
+Start your tokens with your mod's name so they don't clash with another mod's.
 
 ## Installation
 

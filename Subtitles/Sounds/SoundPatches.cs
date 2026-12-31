@@ -4,7 +4,7 @@ using UnityEngine;
 namespace Subtitles
 {
 	/// <summary>
-	/// Shows a subtitle for each sound the game is about to play
+	/// Shows a subtitle for each sound the game is about to play, and has other players' trinkets fade with distance
 	/// </summary>
 	/// <remarks>
 	/// ZSFX.Play asks this last, once it knows the sound can play, and a sound left out because too many like it are
@@ -13,6 +13,15 @@ namespace Subtitles
 	[HarmonyPatch(typeof(AudioMan), nameof(AudioMan.RequestPlaySound))]
 	internal static class RequestPlaySoundPatch
 	{
+		/// <summary>
+		/// Has the sound fade with distance when it's another player's trinket, before its subtitle goes by its volume
+		/// </summary>
+		/// <param name="sfx">The sound</param>
+		private static void Prefix(ZSFX sfx)
+		{
+			TrinketSound.Fade(sfx);
+		}
+
 		/// <summary>
 		/// Passes on the sound when it's played
 		/// </summary>
