@@ -11,6 +11,8 @@ Shows subtitles for the sounds around you, like "Wolf howling", "Tree falling" o
 - Choose where on the screen they show
 - Turn subtitles on or off in the game's audio or accessibility settings
 
+<img src="icon.png" alt="Mistlands fight" width="256">
+
 ## Supported Languages
 
 - English
