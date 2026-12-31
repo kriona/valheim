@@ -1320,6 +1320,7 @@ namespace VikingVillages
 			Vector3 jumpToward = toward;
 			string pathNote = "finding no path there";
 			bool startsPast = false;
+			string pathFence = null;
 			if (!fighting && Pathfinding.instance != null && Pathfinding.instance.HavePath(transform.position, toward, ai.m_pathAgentType))
 			{
 				if (!FindPathThroughFence(out Vector3 corner, out Collider fence, out Vector3 fenceAt, out startsPast))
@@ -1328,12 +1329,8 @@ namespace VikingVillages
 					return(false);
 				}
 				jumpToward = corner;
-				pathNote = "its whole path there running through the " + ColliderName(fence) + " at " + Coords.Of(fenceAt, "F1") + ", its next corner at " + Coords.Of(corner, "F1") + " just past it";
-				TestLog.Count("Fence jumps on a path through the fence", ColliderName(fence));
-				if (TestLog.On || Player.m_debugMode)
-				{
-					Plugin.Log.LogInfo("Hop: " + TestLog.Name(humanoid, "F1") + " (" + ((job != null) ? job.Describe() : "no job") + ") tries to jump toward " + Coords.Of(toward, "F1") + " - " + pathNote);
-				}
+				pathFence = ColliderName(fence);
+				pathNote = "its whole path there running through the " + pathFence + " at " + Coords.Of(fenceAt, "F1") + ", its next corner at " + Coords.Of(corner, "F1") + " just past it";
 			}
 			Vector3 direction = jumpToward - transform.position;
 			direction.y = 0f;
@@ -1372,6 +1369,8 @@ namespace VikingVillages
 				{
 					obstacle = section;
 					direction = outward;
+					// The side it goes over instead isn't the fence its path runs through
+					pathFence = null;
 					kneeHit = true;
 					jumps = true;
 					high = TooHigh(feet, direction);
@@ -1447,6 +1446,14 @@ namespace VikingVillages
 			}
 			StartJump(feet, direction, obstacle.point, top, Utils.GetPrefabName(obstacle.collider.GetComponentInParent<WearNTear>().gameObject), FenceJumps);
 			hopPostsTop = PostsTop(obstacle.point, direction, feet.y + HopHeight + 1f, HopHeight + 1f, hopFenceTop);
+			if (pathFence != null)
+			{
+				TestLog.Count("Fence jumps on a path through the fence", pathFence);
+				if (TestLog.On || Player.m_debugMode)
+				{
+					Plugin.Log.LogInfo("Hop: " + TestLog.Name(humanoid, "F1") + " (" + ((job != null) ? job.Describe() : "no job") + ") starts a jump toward " + Coords.Of(toward, "F1") + " - " + pathNote);
+				}
+			}
 			if (Player.m_debugMode)
 			{
 				Plugin.Log.LogInfo("Hop: " + TestLog.Label(humanoid) + " at " + Coords.Of(feet, "F1") + " (" + ((job != null) ? job.Describe() : "no job") + ") takes a run-up to jump " + hopPiece + ", " + top.ToString("F2") + "m high at " + Coords.Of(obstacle.point, "F1") + ", toward " + Coords.Of(toward, "F1") + ", " + pathNote + ", the lowest ground past it " + (feet.y - lowest).ToString("F2") + "m below its feet, on the " + lowestGround);
