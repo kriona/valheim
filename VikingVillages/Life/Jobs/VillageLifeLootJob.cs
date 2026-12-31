@@ -152,6 +152,12 @@ namespace VikingVillages
 			private ItemDrop.ItemData dumpItem;
 
 			/// <summary>
+			/// The stacks of loot the viking has turned back with in this job, as the chests had room for them after all
+			/// (see RoomForDump) - each only once, so a chest it can't get to never has it turn around over and over
+			/// </summary>
+			private readonly HashSet<ItemDrop.ItemData> turnedBackWith = new HashSet<ItemDrop.ItemData>();
+
+			/// <summary>
 			/// The stacks of loot the viking holds on to for now in this job - it can't put them in a chest or drop them
 			/// outside yet - so it goes on to put away the rest of what it carries (see HoldOn)
 			/// </summary>
@@ -1021,7 +1027,8 @@ namespace VikingVillages
 			/// stores it again - dropping it where it got to when it can't get there. When dusk falls with it still on the
 			/// village's ground, it turns back and holds on to it until day (see HoldUntilDay), and once past the village's
 			/// edge it goes on to drop it, then heads home as its job is done. With danger near it outside, it heads home with
-			/// it at once (see TurnBackFromDanger)
+			/// it at once (see TurnBackFromDanger). When the chests have room for all of it before it's past the village's
+			/// edge, it goes back to putting it away (see RoomForDump)
 			/// </summary>
 			/// <param name="dt">Seconds since the AI's last update</param>
 			/// <returns>True once it's dropped it, or turned back, and carries nothing else to put away</returns>
@@ -1039,6 +1046,22 @@ namespace VikingVillages
 					dumping = false;
 					return(HoldUntilDay(kept, "dusk fell on its way out of the village with it"));
 				}
+				if (RoomForDump())
+				{
+					if (TestLog.On || Player.m_debugMode)
+					{
+						Plugin.Log.LogInfo("Loot: " + TestLog.Name(life.humanoid, "F1") + " turns back with the " + dumpItem.m_stack + " " + TestLog.ItemName(dumpItem) + " it was carrying out of the village, the chests having room for all of it now");
+					}
+					TestLog.Count("Trips carrying loot out of the village turned back, the chests having room", TestLog.ItemName(dumpItem));
+					turnedBackWith.Add(dumpItem);
+					life.ai.StopMoving();
+					dumpItem = null;
+					dumping = false;
+					chest = null;
+					nextRoomCheck = 0f;
+					life.UpdateOuting(false);
+					return(false);
+				}
 				if (Utils.DistanceXZ(dumpSpot, life.transform.position) > DumpArrive && !life.Go(dt, dumpSpot, DumpArrive, false))
 				{
 					return(false);
@@ -1051,6 +1074,25 @@ namespace VikingVillages
 				dumping = false;
 				chest = null;
 				return(NextCarried() == null);
+			}
+
+			/// <summary>
+			/// Checks whether the chests have room after all for what the viking is carrying out of the village, looking every
+			/// RoomCheckInterval while it's still in the village - for all of it, past what others bring there (see
+			/// FitsAfterAll), in the chests it may put it in (see PutInCheck), and never again for a stack it has turned back
+			/// with already
+			/// </summary>
+			/// <returns>True when they do</returns>
+			private bool RoomForDump()
+			{
+				if (Time.time < nextRoomCheck || turnedBackWith.Contains(dumpItem) || !life.village.Contains(life.transform.position))
+				{
+					return(false);
+				}
+				nextRoomCheck = Time.time + RoomCheckInterval;
+				int coming = life.LootWithOthers(PrefabNames.Of(dumpItem));
+				int room = LootRoom(dumpItem, life.UsableChests(), dumpItem.m_stack + coming, life.PutInCheck(dumpItem, life.PutsAnywhere()));
+				return(FitsAfterAll(dumpItem.m_stack, room, coming));
 			}
 
 			/// <summary>

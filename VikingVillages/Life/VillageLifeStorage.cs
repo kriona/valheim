@@ -902,6 +902,19 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Checks whether a viking carrying a stack out of the village turns back to put it away - only once the chests
+		/// have room for all of it past what others bring there, so room for a few of it doesn't turn it around
+		/// </summary>
+		/// <param name="stack">How many it carries out</param>
+		/// <param name="chestRoom">How many of it the chests take</param>
+		/// <param name="coming">How many of it others bring to the chests (see LootWithOthers)</param>
+		/// <returns>True when it does</returns>
+		internal static bool FitsAfterAll(int stack, int chestRoom, int coming)
+		{
+			return(chestRoom - coming >= stack);
+		}
+
+		/// <summary>
 		/// Works out how many of a pile of loot the viking takes to put away (see LootTake) - all of it when a missing
 		/// piece takes it to build back (see NeededToRebuild) - counting the room only in the chests it may put it in (see
 		/// MayPutIn)

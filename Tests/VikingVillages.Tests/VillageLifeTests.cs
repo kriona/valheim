@@ -147,6 +147,26 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that a viking carrying a stack out of the village turns back only once the chests have room for all of
+		/// it, past what others carry there
+		/// </summary>
+		/// <param name="stack">How many it carries out</param>
+		/// <param name="chestRoom">How many the chests take</param>
+		/// <param name="coming">How many the others carry</param>
+		/// <param name="expected">Whether it turns back</param>
+		[Theory]
+		[InlineData(169, 900, 0, true)]
+		[InlineData(169, 169, 0, true)]
+		[InlineData(50, 1, 0, false)]
+		[InlineData(50, 0, 0, false)]
+		[InlineData(50, 60, 20, false)]
+		[InlineData(50, 70, 20, true)]
+		public void TurnsBackOnlyWithRoomForAllOfIt(int stack, int chestRoom, int coming, bool expected)
+		{
+			Assert.Equal(expected, VillageLife.FitsAfterAll(stack, chestRoom, coming));
+		}
+
+		/// <summary>
 		/// Checks that what a viking tending the fields is about to plant doesn't count as on its way to a chest, but for
 		/// what it carries to plant with, which is planted first
 		/// </summary>
