@@ -1,5 +1,25 @@
 # Changelog
 
+## 1.12.0
+- Added an Enabled setting
+- Don't mark T.W.I.G. training dummies
+- Mark dungeon entrances and exits with All Dungeons, on by default. Hide Dungeons With Campfires leaves out the ones you've built a campfire at
+- Mark tombstones with All Tombstones, on by default
+- Mark monster spawners, like greydwarf nests and body piles, with All Hostile Creatures
+- Mark things you can pick, like berries, flint and crops, with All Pickables, off by default. Set it to `treasure` to mark only treasure
+- Mark map pings and shouts, however far away they are
+- Set a different Max Distance for each switch, like Hostile Max Distance
+- Distant creatures of the same kind share one marker when they're close together, like "Greyling (x5)". Creature Group Distance sets how far away this starts
+- Distant items of the same kind share one marker too, like "Wood (x5)", set with Item Group Distance
+- Hide the portals at your bases with Hide Portals In Your Wards, or any portal by starting its tag with `__`
+- Show a red ! on creatures like the Dvergr once they're provoked or alerted
+- Only mark what's in the dungeon you're in, and nothing inside dungeons while you're outside
+- Draw the nearest marker on top, and all markers behind the game's names, health bars, status display and build menu
+- Leave the name off a marker while the creature's speech bubble shows it
+- Hide markers behind a portal that's showing a PortalPreview preview
+- Hide markers while logging out
+- Fixed the config file reloading over and over when a dedicated server shares the game's config folder
+
 ## 1.11.0
 - Support portals, with the All Portals switch, off by default, and the Portal Color setting, default #B08EFF (lavendar). Still not changing the mod name
 
