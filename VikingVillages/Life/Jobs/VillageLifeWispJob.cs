@@ -155,7 +155,7 @@ namespace VikingVillages
 					carried += ((thing.m_dropPrefab != null && PrefabNames.Of(thing.m_dropPrefab) == VillageWisps.WispItem) ? thing.m_stack : 0);
 				}
 			}
-			int stacks = KeptStacks(item);
+			int stacks = KeptStacks(item, village.IsCity());
 			int stackSize = Mathf.Max(1, item.m_shared.m_maxStackSize);
 			int room = LootRoom(item, UsableChests(), stacks * stackSize);
 			return(VillageWisps.LeftToPick(stacks, stackSize, held, room, carried) >= amount);

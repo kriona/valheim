@@ -201,6 +201,7 @@ They keep their chests tidy:
 - Each chest keeps a slot free for wood until it holds some, and one for food until it holds some
 - Wood fills at most half of a chest's slots
 - Anything else only tops up its stacks, or goes in as a new stack when the chest has none of it and the village's chests hold fewer than 2 stacks of it. They keep 3 axes and 4 pickaxes, and every piece of other gear - armor, shields, weapons, trinkets and belts - while the chests have room, for a Viking who takes it up later
+- A village keeps all its coins while its chests have room, at most one stack in each chest
 - What doesn't fit anywhere is dropped outside the village to despawn, on the village's pile - see [Put away loot](#put-away-loot)
 
 ### Where They Stand

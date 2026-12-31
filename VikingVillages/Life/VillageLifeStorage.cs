@@ -995,8 +995,8 @@ namespace VikingVillages
 		/// Works out how many of an item the vikings may put in a chest - onto its stacks of the item, and into its empty
 		/// slots, keeping one free for wood until it holds some wood and one for food until it holds some food, so loot
 		/// never crowds out what they gather - for wood, while no more than ChestWoodShare of its slots hold wood, and for
-		/// anything else, a new stack only when the chest has none of it and the village's chests have fewer than
-		/// VillageStacksMax
+		/// anything else, a new stack only when the chest has none of it and the village's chests have fewer than it keeps
+		/// (see KeptStacks)
 		/// </summary>
 		/// <param name="chest">The chest</param>
 		/// <param name="item">The item</param>
@@ -1063,7 +1063,20 @@ namespace VikingVillages
 			{
 				villageStacks = StacksIn(item, chests);
 			}
-			return(ChestRoomFor(kind, slots, store.m_inventory.Count, woodSlots, holdsFood, holdsItem, (counted ? villageStacks : 0), KeptStacks(item), stackRoom, maxStack));
+			// Only how many coins are kept goes by whether the village is a city, so it's looked up only for them
+			bool city = (GoldLedger.IsCoins(PrefabNames.Of(item)) && InCity(chest));
+			return(ChestRoomFor(kind, slots, store.m_inventory.Count, woodSlots, holdsFood, holdsItem, (counted ? villageStacks : 0), KeptStacks(item, city), stackRoom, maxStack));
+		}
+
+		/// <summary>
+		/// Checks whether a chest stands in a city, one a player built there included
+		/// </summary>
+		/// <param name="chest">The chest</param>
+		/// <returns>True when it does</returns>
+		private static bool InCity(Container chest)
+		{
+			Village around = Village.Find(chest.transform.position);
+			return(around != null && around.IsCity());
 		}
 
 		/// <summary>
@@ -1178,7 +1191,7 @@ namespace VikingVillages
 				free += LootSlotsFree(chest);
 			}
 			detail = " - " + usable.Count + " of the village's " + VillageChests(village).Count + " chests usable, " + free + " slots free for loot" + DescribeKeepers(item);
-			return(NoChestWhyFor(StacksIn(item, usable), KeptStacks(item)));
+			return(NoChestWhyFor(StacksIn(item, usable), KeptStacks(item, village.IsCity())));
 		}
 
 		/// <summary>
@@ -1236,7 +1249,7 @@ namespace VikingVillages
 		/// <summary>
 		/// Works out why no chest takes all of something the vikings don't use - the chests hold enough of it once they
 		/// hold as many stacks of it as the village keeps, when no chest takes a new stack of it, and otherwise no chest
-		/// has a slot left for it. Gear, kept while the chests have room, only ever has no room
+		/// has a slot left for it. Gear and a village's coins, kept while the chests have room, only ever have no room
 		/// </summary>
 		/// <param name="villageStacks">How many stacks of it the chests the viking may use hold</param>
 		/// <param name="stacksKept">How many stacks of it the village keeps (see KeptStacks)</param>

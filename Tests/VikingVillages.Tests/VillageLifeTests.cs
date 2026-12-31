@@ -79,6 +79,27 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that a village's coins go in any chest with a slot for loot however many stacks the village holds, one
+		/// stack to a chest, leaving the slots kept for wood and food
+		/// </summary>
+		/// <param name="used">How many of the chest's 10 slots hold something</param>
+		/// <param name="holdsCoins">Whether the chest holds coins already</param>
+		/// <param name="villageStacks">How many stacks of coins the village's chests hold</param>
+		/// <param name="stackRoom">How many more coins the chest's stack takes</param>
+		/// <param name="expected">How many fit</param>
+		[Theory]
+		[InlineData(0, false, 2, 0, 999)]
+		[InlineData(7, false, 15, 0, 999)]
+		[InlineData(8, false, 2, 0, 0)]
+		[InlineData(1, true, 2, 296, 296)]
+		[InlineData(1, true, 2, 0, 0)]
+		public void StoresCoinsAStackToAChest(int used, bool holdsCoins, int villageStacks, int stackRoom, int expected)
+		{
+			int coinsKept = VillageLife.StacksKeptFor(false, false, false, false, true);
+			Assert.Equal(expected, VillageLife.ChestRoomFor(VillageLife.StoreKind.Other, 10, used, 0, false, holdsCoins, villageStacks, coinsKept, stackRoom, 999));
+		}
+
+		/// <summary>
 		/// Checks that a viking takes only as much wood or food from a pile as the chests have room for past what it
 		/// carries of it, and the whole pile of anything else
 		/// </summary>
@@ -2812,7 +2833,7 @@ namespace VikingVillages.Tests
 
 		/// <summary>
 		/// Checks that the village keeps one stack of each trophy, as many axes and pickaxes as it wants, every piece of
-		/// other gear, and two stacks of anything else its vikings don't use
+		/// other gear, all its coins, and two stacks of anything else its vikings don't use
 		/// </summary>
 		[Fact]
 		public void KeepsOneStackOfATrophy()
@@ -2821,6 +2842,7 @@ namespace VikingVillages.Tests
 			Assert.Equal(VillageLife.PickaxesWanted, VillageLife.StacksKeptFor(false, true, false, true));
 			Assert.Equal(VillageLife.AxesWanted, VillageLife.StacksKeptFor(false, false, true, true));
 			Assert.Equal(int.MaxValue, VillageLife.StacksKeptFor(false, false, false, true));
+			Assert.Equal(int.MaxValue, VillageLife.StacksKeptFor(false, false, false, false, true));
 			Assert.Equal(2, VillageLife.StacksKeptFor(false, false, false, false));
 		}
 

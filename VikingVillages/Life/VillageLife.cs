@@ -619,8 +619,9 @@ namespace VikingVillages
 		private const float KillLootRadius = 8f;
 
 		/// <summary>
-		/// The most stacks of an item the vikings don't use - anything but wood and food - they keep in the village's
-		/// chests, one to a chest at most, and of each trophy, which only piles up
+		/// The most stacks of an item the vikings don't use - anything but wood, food, tools, gear and a village's coins
+		/// (see StacksKeptFor) - they keep in the village's chests, one to a chest at most, and of each trophy, which only
+		/// piles up
 		/// </summary>
 		private const int VillageStacksMax = 2;
 		private const int TrophyStacks = 1;

@@ -70,25 +70,29 @@ namespace VikingVillages
 		/// StacksKeptFor)
 		/// </summary>
 		/// <param name="item">The item</param>
+		/// <param name="city">Whether the village is a city, whose coins go in its coin chests (see CityTreasury)</param>
 		/// <returns>How many stacks</returns>
-		private static int KeptStacks(ItemDrop.ItemData item)
+		private static int KeptStacks(ItemDrop.ItemData item, bool city)
 		{
 			bool trophy = (item.m_shared.m_itemType == ItemDrop.ItemData.ItemType.Trophy);
-			return(StacksKeptFor(trophy, !trophy && IsPickaxe(item), !trophy && IsAxe(item), !trophy && IsGear(item)));
+			bool coins = (!city && GoldLedger.IsCoins(PrefabNames.Of(item)));
+			return(StacksKeptFor(trophy, !trophy && IsPickaxe(item), !trophy && IsAxe(item), !trophy && IsGear(item), coins));
 		}
 
 		/// <summary>
 		/// Works out how many stacks the village's chests keep of something the vikings don't use themselves - TrophyStacks
 		/// of a trophy, as many axes and pickaxes as the village keeps, each its own stack, every piece of other gear -
 		/// armor, a shield, a weapon, a trinket or a utility item like a strength belt - while the chests have room, for
-		/// a viking who takes it up later, and VillageStacksMax of anything else
+		/// a viking who takes it up later, a village's coins while the chests have room too, to spend on things like belts
+		/// and circlets, and VillageStacksMax of anything else
 		/// </summary>
 		/// <param name="trophy">Whether it's a trophy</param>
 		/// <param name="pickaxe">Whether it's a pickaxe</param>
 		/// <param name="axe">Whether it's an axe</param>
 		/// <param name="gear">Whether it's gear a viking could take up (see IsGear)</param>
+		/// <param name="coins">Whether it's the coins of a village that isn't a city</param>
 		/// <returns>How many stacks</returns>
-		internal static int StacksKeptFor(bool trophy, bool pickaxe, bool axe, bool gear)
+		internal static int StacksKeptFor(bool trophy, bool pickaxe, bool axe, bool gear, bool coins = false)
 		{
 			if (trophy)
 			{
@@ -102,7 +106,7 @@ namespace VikingVillages
 			{
 				return(AxesWanted);
 			}
-			return(gear ? int.MaxValue : VillageStacksMax);
+			return((gear || coins) ? int.MaxValue : VillageStacksMax);
 		}
 
 		/// <summary>
@@ -133,7 +137,7 @@ namespace VikingVillages
 					held += ((stored.m_shared.m_name == item.m_shared.m_name) ? stored.m_stack : 0);
 				}
 			}
-			return(KeepRoomFor(held, KeptStacks(item), item.m_shared.m_maxStackSize));
+			return(KeepRoomFor(held, KeptStacks(item, village.IsCity()), item.m_shared.m_maxStackSize));
 		}
 
 		/// <summary>
@@ -145,7 +149,7 @@ namespace VikingVillages
 		/// <returns>How many more, never less than none</returns>
 		internal static int KeepRoomFor(int held, int stacksKept, int maxStack)
 		{
-			// Gear is kept without limit, as int.MaxValue stacks, which would overflow multiplied out
+			// Gear and a village's coins are kept without limit, as int.MaxValue stacks, which would overflow multiplied out
 			long room = (long)stacksKept * Mathf.Max(1, maxStack) - held;
 			return((int)System.Math.Min(int.MaxValue, System.Math.Max(0L, room)));
 		}
