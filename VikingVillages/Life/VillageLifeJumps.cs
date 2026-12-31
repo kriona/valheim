@@ -159,8 +159,8 @@ namespace VikingVillages
 		/// Jumps a held-up viking up onto a ledge, down off one or across a gap in its way, like against a rock or at
 		/// the foot of a bank - looking the way its path goes on, toward where it's going and LedgeJumpTurn either side
 		/// of that for a spot to land (see JumpArc.FindLanding) with a way on from there to where it's going, nearer to
-		/// it (see LedgeJumpLeads), leaving out one a short walk gets to (see ShortWalkTo). It never jumps while on a
-		/// ladder or crossing a doorway
+		/// it (see LedgeJumpLeads), leaving out one a short walk gets to (see ShortWalkTo) and one with someone in the way
+		/// (see InJumpsWay). It never jumps while on a ladder or crossing a doorway
 		/// </summary>
 		/// <param name="target">Where it's going</param>
 		/// <returns>True when it started a jump</returns>
@@ -193,6 +193,7 @@ namespace VikingVillages
 			ledgeWays.Add(Ledges.Turn(toTarget, LedgeJumpTurn));
 			ledgeWays.Add(Ledges.Turn(toTarget, -LedgeJumpTurn));
 			bool walkable = false;
+			bool blocked = false;
 			foreach (Vector3 way in ledgeWays)
 			{
 				if (!JumpArc.FindLanding(feet, from, onMesh, way, filter, out Vector3 landing))
@@ -211,6 +212,13 @@ namespace VikingVillages
 					RefuseLedge(refused, landing);
 					continue;
 				}
+				Character inWay = InJumpsWay(feet, landing);
+				if (inWay != null)
+				{
+					blocked = true;
+					RefuseLedge(TestLog.Name(inWay, "F1") + " in the way", landing);
+					continue;
+				}
 				Vector3 face = StartLedgeJump(feet, landing);
 				TestLog.Count(LedgeJumps, "started, held up");
 				if (TestLog.On || Player.m_debugMode)
@@ -219,8 +227,43 @@ namespace VikingVillages
 				}
 				return(true);
 			}
-			TestLog.Count("Ledge jumps refused", (walkable ? "a short walk there already" : "no landing with a way on"));
+			TestLog.Count("Ledge jumps refused", (blocked ? "someone in the way" : (walkable ? "a short walk there already" : "no landing with a way on")));
 			return(false);
+		}
+
+		/// <summary>
+		/// Finds someone the viking would jump into on its way to a spot or as it lands there (see JumpArc.Meets) - a
+		/// player, a viking, an animal, a training dummy or any other creature, except one its body passes through, like
+		/// someone it's squeezing past in a crowd
+		/// </summary>
+		/// <param name="feet">Where it takes off</param>
+		/// <param name="landing">Where it would land</param>
+		/// <returns>Whoever is in the way, or null</returns>
+		private Character InJumpsWay(Vector3 feet, Vector3 landing)
+		{
+			CapsuleCollider body = humanoid.m_collider;
+			if (body == null)
+			{
+				return(null);
+			}
+			float up = humanoid.m_jumpForce * JumpBoost();
+			float gravity = Mathf.Max(1f, -Physics.gravity.y);
+			foreach (Character other in Character.GetAllCharacters())
+			{
+				if (other == null || other == humanoid || other.IsDead() || other.m_collider == null || !other.m_collider.enabled || Physics.GetIgnoreCollision(body, other.m_collider))
+				{
+					continue;
+				}
+				Bounds bounds = other.m_collider.bounds;
+				Vector3 stands = new Vector3(bounds.center.x, bounds.min.y, bounds.center.z);
+				// A long animal's body reaches out farther one way than the other, so it's taken as wide as its narrower side
+				float reach = BodyRadius() + Mathf.Min(bounds.extents.x, bounds.extents.z);
+				if (JumpArc.Meets(feet, landing, up, gravity, body.bounds.size.y, reach, stands, bounds.size.y))
+				{
+					return(other);
+				}
+			}
+			return(null);
 		}
 
 		/// <summary>

@@ -294,6 +294,50 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that someone counts as in the way of a jump 1.3 meters forward only when its body would meet theirs, on
+		/// the way or where it lands
+		/// </summary>
+		/// <param name="x">How far to the side of the jump they stand</param>
+		/// <param name="y">How far above where it takes off their feet are</param>
+		/// <param name="z">How far along the jump they stand</param>
+		/// <param name="tall">How tall they are</param>
+		/// <param name="expected">Whether they're in the way</param>
+		[Theory]
+		[InlineData(0f, 0.3f, 1.3f, 1.85f, true)]
+		[InlineData(0.2f, 0.2f, 1f, 1.85f, true)]
+		[InlineData(0f, 0.3f, 2f, 1.85f, true)]
+		[InlineData(0f, 0.3f, 2.3f, 1.85f, false)]
+		[InlineData(0.95f, 0.2f, 0.7f, 1.85f, false)]
+		[InlineData(0f, 0f, -0.8f, 1.85f, false)]
+		[InlineData(0.8f, 0f, 0f, 1.85f, false)]
+		[InlineData(0f, 4f, 1.3f, 1.85f, false)]
+		[InlineData(0f, -3f, 1.3f, 1.85f, false)]
+		public void FindsWhoAJumpWouldMeet(float x, float y, float z, float tall, bool expected)
+		{
+			Assert.Equal(expected, JumpArc.Meets(Vector3.zero, new Vector3(0f, 0.3f, 1.3f), 8.3f, 20f, 1.85f, 0.98f, new Vector3(x, y, z), tall));
+		}
+
+		/// <summary>
+		/// Checks that a jump over something low, like a hen, passes above it, while landing on it meets it
+		/// </summary>
+		[Fact]
+		public void JumpsOverSomethingLow()
+		{
+			Vector3 landing = new Vector3(0f, 0f, 2.2f);
+			Assert.False(JumpArc.Meets(Vector3.zero, landing, 8.3f, 20f, 1.85f, 0.7f, new Vector3(0f, 0f, 1.1f), 0.5f));
+			Assert.True(JumpArc.Meets(Vector3.zero, landing, 8.3f, 20f, 1.85f, 0.7f, landing, 0.5f));
+		}
+
+		/// <summary>
+		/// Checks that no one is in the way of a jump to a spot higher than it gets
+		/// </summary>
+		[Fact]
+		public void MeetsNoOneOnAJumpItCannotMake()
+		{
+			Assert.False(JumpArc.Meets(Vector3.zero, new Vector3(0f, 3f, 1f), 8.3f, 20f, 1.85f, 0.98f, new Vector3(0f, 3f, 1f), 1.85f));
+		}
+
+		/// <summary>
 		/// Works out the way sloping ground faces
 		/// </summary>
 		/// <param name="slope">How steep it is, in degrees</param>

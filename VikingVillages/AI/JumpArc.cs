@@ -491,6 +491,45 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// How far a jumping viking's body can brush into someone else's without them counting as in its way, in meters,
+		/// and how far apart in time its body is looked at along the jump, in seconds
+		/// </summary>
+		private const float BrushPast = 0.1f;
+		private const float BodyStep = 0.04f;
+
+		/// <summary>
+		/// Checks whether someone stands in the way of a viking's jump - its body meeting theirs, at their height, on the
+		/// way or where it lands. Someone it stands against as it takes off only counts when the jump takes it nearer
+		/// them, and someone it passes over or under doesn't
+		/// </summary>
+		/// <param name="feet">Where it takes off</param>
+		/// <param name="landing">Where it lands</param>
+		/// <param name="up">How fast the jump goes up, in meters a second</param>
+		/// <param name="gravity">How fast gravity pulls down, in meters a second each second</param>
+		/// <param name="height">How tall its body is, in meters</param>
+		/// <param name="reach">How far apart the middles of the two bodies are as they touch, seen from above, in meters</param>
+		/// <param name="other">Where the other's feet are</param>
+		/// <param name="otherHeight">How tall the other's body is, in meters</param>
+		/// <returns>True when they're in its way</returns>
+		internal static bool Meets(Vector3 feet, Vector3 landing, float up, float gravity, float height, float reach, Vector3 other, float otherHeight)
+		{
+			float time = FlightTime(up, gravity, landing.y - feet.y);
+			float near = Mathf.Min(reach, Utils.DistanceXZ(feet, other)) - BrushPast;
+			int steps = Mathf.CeilToInt(time / BodyStep);
+			for (int i = 1; i <= steps; i++)
+			{
+				float at = time * i / steps;
+				Vector3 body = Vector3.Lerp(feet, landing, at / time);
+				body.y = feet.y + up * at - gravity * at * at / 2f;
+				if (Utils.DistanceXZ(body, other) < near && body.y < other.y + otherHeight && body.y + height > other.y)
+				{
+					return(true);
+				}
+			}
+			return(false);
+		}
+
+		/// <summary>
 		/// Works out the cost of a jump between two spots for the navmesh, which counts a link's length times its cost -
 		/// so the jump costs JumpCost meters of walking, however long it is
 		/// </summary>
