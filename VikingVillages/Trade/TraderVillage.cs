@@ -118,20 +118,58 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// A set of arrows a merchant has for sale - the arrows, what the set costs and the damage one arrow deals
+		/// A set of arrows a merchant has for sale - the arrows, what the set costs, the damage one arrow deals and
+		/// whether they're the wooden ones archers train with
 		/// </summary>
 		internal struct ArrowSet
 		{
 			public string Prefab;
 			public int Price;
 			public float Damage;
+			public bool Training;
+		}
+
+		/// <summary>
+		/// Checks whether an archer would use a set of arrows - few enough of the arrows it carries are as good that it
+		/// would refill its quiver if they were all it had, so the set is better than those it has enough of, or its
+		/// quiver is running short. Wooden arrows it leaves for training when it has any better
+		/// </summary>
+		/// <param name="set">The set</param>
+		/// <param name="quiver">The arrows it carries for its bow, of every kind</param>
+		/// <param name="refillAt">How many arrows an archer refills its quiver at, or below</param>
+		/// <returns>True when it would</returns>
+		internal static bool WouldUse(ArrowSet set, IList<VillageLife.ArrowStack> quiver, int refillAt)
+		{
+			int asGood = 0;
+			foreach (VillageLife.ArrowStack arrows in quiver)
+			{
+				if (set.Training && arrows.Damage > set.Damage)
+				{
+					return(false);
+				}
+				asGood += ((arrows.Damage >= set.Damage) ? arrows.Stack : 0);
+			}
+			return(asGood <= refillAt);
+		}
+
+		/// <summary>
+		/// Lists the sets of arrows at least one of a village's archers would use (see WouldUse), going by each archer's
+		/// quiver rather than all of them together
+		/// </summary>
+		/// <param name="sets">The sets the merchant has</param>
+		/// <param name="quivers">The arrows each archer carries for its bow, an empty list for one with none</param>
+		/// <param name="refillAt">How many arrows an archer refills its quiver at, or below</param>
+		/// <returns>The sets, none when there are no archers</returns>
+		internal static List<ArrowSet> UsefulArrows(List<ArrowSet> sets, List<List<VillageLife.ArrowStack>> quivers, int refillAt)
+		{
+			return(sets.FindAll((ArrowSet set) => quivers.Exists((List<VillageLife.ArrowStack> quiver) => WouldUse(set, quiver, refillAt))));
 		}
 
 		/// <summary>
 		/// Picks the arrows a village buys - of the sets its coins pay for, the ones that deal the most damage, and of
 		/// those that deal the same, the cheapest
 		/// </summary>
-		/// <param name="sets">The sets the merchant has</param>
+		/// <param name="sets">The sets its archers would use (see UsefulArrows)</param>
 		/// <param name="coins">The coins the village has for them</param>
 		/// <returns>The arrows' prefab, or null when it can't pay for any</returns>
 		internal static string BestArrows(IList<ArrowSet> sets, int coins)

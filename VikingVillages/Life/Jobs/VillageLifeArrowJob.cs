@@ -203,7 +203,56 @@ namespace VikingVillages
 		/// <returns>The ammo type, or null when it has none</returns>
 		private string BowAmmo()
 		{
-			foreach (ItemDrop.ItemData item in humanoid.GetInventory().GetAllItems())
+			return(BowAmmoIn(humanoid.GetInventory().GetAllItems()));
+		}
+
+		/// <summary>
+		/// Lists the arrows each of a village's loaded archers has in its quiver - those who fill it from the chests (see
+		/// FindArrowChest) and whose bow takes arrows rather than bolts, whichever game runs them
+		/// </summary>
+		/// <param name="village">The village</param>
+		/// <returns>Each archer's arrows, an empty list for one with none</returns>
+		private static List<List<ArrowStack>> ArcherQuivers(Village village)
+		{
+			List<List<ArrowStack>> quivers = new List<List<ArrowStack>>();
+			ItemDrop.ItemData arrow = ItemOf(ArrowPrefab);
+			if (arrow == null)
+			{
+				return(quivers);
+			}
+			string ammoType = arrow.m_shared.m_ammoType;
+			foreach (Character viking in village.Vikings())
+			{
+				if (!viking.TryGetComponent(out VillageLife life) || life.Peaceful() || life.IsDvergr())
+				{
+					continue;
+				}
+				List<ItemDrop.ItemData> items = CarriedBy(life.humanoid);
+				if (BowAmmoIn(items) != ammoType)
+				{
+					continue;
+				}
+				List<ArrowStack> quiver = new List<ArrowStack>();
+				foreach (ItemDrop.ItemData item in items)
+				{
+					if (IsAmmoOf(item, ammoType))
+					{
+						quiver.Add(new ArrowStack(item, AmmoDamage(item), true, item.m_stack));
+					}
+				}
+				quivers.Add(quiver);
+			}
+			return(quivers);
+		}
+
+		/// <summary>
+		/// Finds the ammo type of the first bow or crossbow among what a viking carries that's its own
+		/// </summary>
+		/// <param name="items">What it carries</param>
+		/// <returns>The ammo type, or null when it has none</returns>
+		private static string BowAmmoIn(List<ItemDrop.ItemData> items)
+		{
+			foreach (ItemDrop.ItemData item in items)
 			{
 				if (!VikingItems.IsCarried(item) && !VikingItems.IsProp(item) && item.IsWeapon() && !string.IsNullOrEmpty(item.m_shared.m_ammoType) && item.m_shared.m_attack != null && item.m_shared.m_attack.m_attackType == Attack.AttackType.Projectile)
 				{

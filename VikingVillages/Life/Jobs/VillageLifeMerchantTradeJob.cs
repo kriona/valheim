@@ -430,11 +430,12 @@ namespace VikingVillages
 		/// <summary>
 		/// Lists what the village wants from the merchant, in what it has in stock, most wanted first - what its goal's
 		/// next step is after (see CurrentGoalStep), what the trinkets its PC vikings without one prefer take (see
-		/// TrinketWants), a set of arrows while it's low on them (see TraderVillage.LowOnArrows) and a viking has a bow -
-		/// the best the coins left after those pay for (see TraderVillage.BestArrows) - a set of each of the
-		/// TraderVillage.FoodSets cheapest foods the chests have room for while it's short of food (see BuysFood), then a
-		/// Dverger circlet and a strength belt for each of its vikings still to get one (see VillageQuests.StillToBuy),
-		/// which it hands out once it's back - or a city's own wants (see CityTradeWants)
+		/// TrinketWants), a set of arrows while it's low on them (see TraderVillage.LowOnArrows) - the best the coins left
+		/// after those pay for (see TraderVillage.BestArrows) of those one of its archers would use (see
+		/// TraderVillage.UsefulArrows) - a set of each of the TraderVillage.FoodSets cheapest foods the chests have room
+		/// for while it's short of food (see BuysFood), then a Dverger circlet and a strength belt for each of its vikings
+		/// still to get one (see VillageQuests.StillToBuy), which it hands out once it's back - or a city's own wants (see
+		/// CityTradeWants)
 		/// </summary>
 		/// <param name="chests">The village's chests the viking may use</param>
 		/// <param name="wares">What the merchant trades, by prefab</param>
@@ -460,8 +461,7 @@ namespace VikingVillages
 			{
 				AddWant(wants, wares, stock, want.Key, want.Value);
 			}
-			bool archer = village.Vikings().Exists((Character viking) => HasBow(viking));
-			if (archer && TraderVillage.LowOnArrows(ChestArrows(chests), LookAtHauls(village).Total))
+			if (TraderVillage.LowOnArrows(ChestArrows(chests), LookAtHauls(village).Total))
 			{
 				List<TraderVillage.ArrowSet> sets = new List<TraderVillage.ArrowSet>();
 				foreach (TraderTrade.Ware ware in wares.Values)
@@ -469,9 +469,11 @@ namespace VikingVillages
 					// Archers keep silver arrows apart from their quiver, for the dead
 					if (ware.Prefab.StartsWith("Arrow") && !VikingSilver.IsSilverArrows(ware.Item) && CountOf(stock, ware.Prefab) >= ware.Set)
 					{
-						sets.Add(new TraderVillage.ArrowSet { Prefab = ware.Prefab, Price = ware.Price, Damage = AmmoDamage(ware.Item) });
+						sets.Add(new TraderVillage.ArrowSet { Prefab = ware.Prefab, Price = ware.Price, Damage = AmmoDamage(ware.Item), Training = (ware.Prefab == ArrowPrefab) });
 					}
 				}
+				ArrowRecipe(out int batch, out int _);
+				sets = TraderVillage.UsefulArrows(sets, ArcherQuivers(village), QuiverFull - batch);
 				string arrows = TraderVillage.BestArrows(sets, TraderVillage.CoinsAfter(wants, coins, room, coinWeight));
 				if (arrows != null)
 				{

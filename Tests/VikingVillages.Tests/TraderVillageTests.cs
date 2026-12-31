@@ -125,6 +125,84 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Makes the arrows an archer carries
+		/// </summary>
+		/// <param name="arrows">The damage and number of each stack, one after the other</param>
+		/// <returns>The stacks</returns>
+		private static List<VillageLife.ArrowStack> Quiver(params int[] arrows)
+		{
+			List<VillageLife.ArrowStack> quiver = new List<VillageLife.ArrowStack>();
+			for (int i = 0; i < arrows.Length; i += 2)
+			{
+				quiver.Add(new VillageLife.ArrowStack(null, arrows[i], true, arrows[i + 1]));
+			}
+			return(quiver);
+		}
+
+		/// <summary>
+		/// Checks that an archer would use arrows better than those it has enough of, or any once its quiver is running
+		/// short, going by the best it has enough of when it carries several kinds
+		/// </summary>
+		/// <param name="uses">Whether it would use a set that deals 27 damage</param>
+		/// <param name="arrows">The damage and number of each stack it carries, one after the other</param>
+		[Theory]
+		[InlineData(true)]
+		[InlineData(true, 22, 100)]
+		[InlineData(false, 27, 100)]
+		[InlineData(false, 32, 100)]
+		[InlineData(false, 32, 81)]
+		[InlineData(true, 32, 80)]
+		// Several kinds as good or better are enough together
+		[InlineData(false, 32, 50, 33, 50)]
+		// Too few good ones, however many worse
+		[InlineData(true, 33, 10, 22, 90)]
+		[InlineData(true, 32, 72, 22, 86)]
+		public void ArchersUseBetterArrowsOrAnyWhenShort(bool uses, params int[] arrows)
+		{
+			TraderVillage.ArrowSet flint = new TraderVillage.ArrowSet { Prefab = "ArrowFlint", Price = 200, Damage = 27f };
+			Assert.Equal(uses, TraderVillage.WouldUse(flint, Quiver(arrows), 80));
+		}
+
+		/// <summary>
+		/// Checks that an archer leaves wooden arrows for training when it has any better, even while its quiver is
+		/// running short
+		/// </summary>
+		[Fact]
+		public void ArchersWithBetterArrowsLeaveWoodenOnes()
+		{
+			TraderVillage.ArrowSet wooden = new TraderVillage.ArrowSet { Prefab = "ArrowWood", Price = 100, Damage = 22f, Training = true };
+			Assert.True(TraderVillage.WouldUse(wooden, Quiver(), 80));
+			Assert.True(TraderVillage.WouldUse(wooden, Quiver(22, 80), 80));
+			Assert.False(TraderVillage.WouldUse(wooden, Quiver(22, 100), 80));
+			Assert.False(TraderVillage.WouldUse(wooden, Quiver(32, 10), 80));
+		}
+
+		/// <summary>
+		/// Checks that a village buys only arrows one of its archers would use, judging each archer's quiver alone, and
+		/// none without an archer
+		/// </summary>
+		[Fact]
+		public void BuysOnlyArrowsAnArcherWouldUse()
+		{
+			List<TraderVillage.ArrowSet> sets = new List<TraderVillage.ArrowSet>
+			{
+				new TraderVillage.ArrowSet { Prefab = "ArrowFlint", Price = 200, Damage = 27f },
+				new TraderVillage.ArrowSet { Prefab = "ArrowFire", Price = 250, Damage = 33f }
+			};
+			List<List<VillageLife.ArrowStack>> quivers = new List<List<VillageLife.ArrowStack>>();
+			Assert.Empty(TraderVillage.UsefulArrows(sets, quivers, 80));
+			quivers.Add(Quiver(33, 100));
+			quivers.Add(Quiver(33, 95));
+			Assert.Empty(TraderVillage.UsefulArrows(sets, quivers, 80));
+			quivers.Add(Quiver(32, 100));
+			// Only the fire arrows beat bronze, so coins for just the flint ones buy none
+			Assert.Equal("ArrowFire", TraderVillage.BestArrows(TraderVillage.UsefulArrows(sets, quivers, 80), 250));
+			Assert.Null(TraderVillage.BestArrows(TraderVillage.UsefulArrows(sets, quivers, 80), 200));
+			quivers.Add(Quiver(33, 40));
+			Assert.Equal("ArrowFlint", TraderVillage.BestArrows(TraderVillage.UsefulArrows(sets, quivers, 80), 200));
+		}
+
+		/// <summary>
 		/// Checks that the coins left for arrows are those past what the village buys ahead of them, and that what it
 		/// can't pay for or carry takes none
 		/// </summary>
