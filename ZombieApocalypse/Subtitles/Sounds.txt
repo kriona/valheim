@@ -1,3 +1,5 @@
 # Names Zombie Apocalypse's creatures in the Subtitles mod, which explains the format in its own Sounds.txt
 
 creature ZombieViking = $zombieapocalypse_zombieviking
+# Every zombie has this component, on every client
+component ZombieApocalypse.ZombieLook = enemy $zombieapocalypse_zombie

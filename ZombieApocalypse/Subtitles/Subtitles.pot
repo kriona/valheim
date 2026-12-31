@@ -11,3 +11,8 @@ msgstr ""
 msgctxt "zombieapocalypse_zombieviking"
 msgid "Zombie Viking"
 msgstr ""
+
+#. The name of any other creature that rose from the dead - "Zombie Deer". {name} is the living creature's name
+msgctxt "zombieapocalypse_zombie"
+msgid "Zombie {name}"
+msgstr ""
