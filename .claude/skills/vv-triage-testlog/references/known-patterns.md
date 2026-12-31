@@ -92,6 +92,12 @@ What test runs show that's been looked into and isn't a bug. Triage leaves these
 - **Why it's fine:** archers make the best arrows they can and leave only what the village's goal and missing pieces need (JOBS.md, Craft Arrows), not the lights' fuel. A full wood torch burns for about 22 game days and Torch Chores tops it up while there's resin, so the lights outlast a short gap. The hunts are mostly for more arrows and the Vikings' own hand torches
 - **An issue when:** the village's lights go dark, or the chests stay out of resin for 10 game days or more with no hunt or quest bringing any back
 
+## A village with coins that never buys belts or circlets
+
+- **Looks like:** a village's `Goals:` lines with coins to spend climbing past what a circlet or belt costs, day after day, while its Vikings lack them, and no BuyCirclet or BuyBelt among its `Quest:` lines. Run 57's Northuldra, in the Black Forest, reached 1455 coins with 3 belts for 9 Vikings
+- **Why it's fine:** a village picks about one quest a day, and food, its goal's quest and selling treasure all come before the trip to Haldor (QUESTS.md, A Village's Order). The goal nearly always has another quest while its gear is short of full quality. "Coins to spend" counts treasure too
+- **An issue when:** a `Quest:` line passes over BuyCirclet or BuyBelt for a reason that doesn't hold, a village goes days with no quest at all and coins enough, or QUESTS.md's order has changed to put the trip sooner
+
 ## Monsters breaking a city's windmills
 
 - **Looks like:** now and then a `Piece hit:` line naming a Plains monster (goblin, deathsquito) hitting a village's windmill, followed by a `Defend:` line sending a Farm Guard or another defender after it, and the windmill repaired or rebuilt within the day
