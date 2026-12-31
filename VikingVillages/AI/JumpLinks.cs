@@ -106,6 +106,13 @@ namespace VikingVillages
 		internal const float LandedRise = 0.6f;
 
 		/// <summary>
+		/// How near each end of a jump has to be to the other end of the last one to count as going back over it, in
+		/// meters, and how soon after landing, in seconds (see GoesBack)
+		/// </summary>
+		private const float BackReach = 1f;
+		private const float BackWithin = 4f;
+
+		/// <summary>
 		/// How many times running the vikings can miss a jump before its link is taken out, and for how long, in seconds
 		/// </summary>
 		private const int FailsMax = 2;
@@ -980,6 +987,38 @@ namespace VikingVillages
 				return(true);
 			}
 			return(corners.Count > 1 && Vector3.Distance(corners[0], start) <= EndReach && Vector3.Distance(corners[1], end) <= EndReach);
+		}
+
+		/// <summary>
+		/// Takes the corner a jump started at off a viking's path once the viking has landed, when the path still begins
+		/// with it and then the jump's end. A jump starts up to StartReach short of that corner, and left on the path it
+		/// would lead the viking back over the jump. The end stays, so the viking walks on from there along the navmesh
+		/// </summary>
+		/// <param name="start">Where the jump was taken from</param>
+		/// <param name="end">Where it landed</param>
+		/// <param name="corners">The corners of the viking's path, changed here</param>
+		/// <returns>True when the corner was taken off</returns>
+		internal static bool DropStart(Vector3 start, Vector3 end, List<Vector3> corners)
+		{
+			if (corners.Count < 2 || Vector3.Distance(corners[0], start) > EndReach || Vector3.Distance(corners[1], end) > EndReach)
+			{
+				return(false);
+			}
+			corners.RemoveAt(0);
+			return(true);
+		}
+
+		/// <summary>
+		/// Checks whether a jump goes back over the last one a viking landed, for the test log's count - each starting
+		/// within BackReach of the other's end, no more than BackWithin seconds after the landing
+		/// </summary>
+		/// <param name="last">The link the viking last landed a jump over, or null</param>
+		/// <param name="next">The link it jumps now</param>
+		/// <param name="sinceLanded">How long ago it landed, in seconds</param>
+		/// <returns>True when it does</returns>
+		internal static bool GoesBack(Link last, Link next, float sinceLanded)
+		{
+			return(last != null && sinceLanded <= BackWithin && Vector3.Distance(last.End, next.Start) <= BackReach && Vector3.Distance(last.Start, next.End) <= BackReach);
 		}
 
 		/// <summary>

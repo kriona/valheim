@@ -30,6 +30,13 @@ namespace VikingVillages
 		private bool jumpLeftGround;
 
 		/// <summary>
+		/// The jump link the viking last landed a jump over, or null, and when, for the test log's count of jumps back
+		/// over it (see JumpLinks.GoesBack)
+		/// </summary>
+		private JumpLinks.Link landedLink;
+		private float landedLinkAt;
+
+		/// <summary>
 		/// Carries on the viking's jump over a jump link until it lands, or starts one its path goes through from where it
 		/// stands
 		/// </summary>
@@ -58,12 +65,18 @@ namespace VikingVillages
 			bool made = JumpLinks.Landed(jumpLink, transform.position);
 			JumpLinks.Jumped(jumpLink, made);
 			TestLog.Count(LinkJumps, (made ? "landed" : "missed"));
-			jumpLink = null;
-			if (!made)
+			if (made)
+			{
+				JumpLinks.DropStart(jumpLink.Start, jumpLink.End, ai.m_path);
+				landedLink = jumpLink;
+				landedLinkAt = Time.time;
+			}
+			else
 			{
 				// It finds its way again rather than follow the link it missed while the game keeps the path it found
 				ai.m_lastFindPathTime = float.NegativeInfinity;
 			}
+			jumpLink = null;
 			return(false);
 		}
 
@@ -109,6 +122,10 @@ namespace VikingVillages
 			jumpUntil = Time.time + JumpTime;
 			jumpLeftGround = false;
 			TestLog.Count(LinkJumps, "started");
+			if (JumpLinks.GoesBack(landedLink, link, Time.time - landedLinkAt))
+			{
+				TestLog.Count(LinkJumps, "back over the link just jumped");
+			}
 			return(true);
 		}
 	}

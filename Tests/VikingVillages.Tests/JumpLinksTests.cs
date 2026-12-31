@@ -50,6 +50,70 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that landing a jump takes the corner it started at off the path, and keeps its end
+		/// </summary>
+		[Fact]
+		public void DropsTheCornerJumpedFrom()
+		{
+			Vector3 next = new Vector3(100f, 41f, 210f);
+			List<Vector3> corners = new List<Vector3> { Start + new Vector3(0.2f, 0f, 0f), End, next };
+			Assert.True(JumpLinks.DropStart(Start, End, corners));
+			Assert.Equal(new List<Vector3> { End, next }, corners);
+		}
+
+		/// <summary>
+		/// Checks that landing a jump leaves a path alone that doesn't begin with the jump's two ends
+		/// </summary>
+		[Fact]
+		public void KeepsOtherCornersOnLanding()
+		{
+			Vector3 next = new Vector3(100f, 41f, 210f);
+			List<List<Vector3>> paths = new List<List<Vector3>>
+			{
+				new List<Vector3> { End, next },
+				new List<Vector3> { Start, next },
+				new List<Vector3> { Start },
+				new List<Vector3>()
+			};
+			foreach (List<Vector3> corners in paths)
+			{
+				List<Vector3> before = new List<Vector3>(corners);
+				Assert.False(JumpLinks.DropStart(Start, End, corners));
+				Assert.Equal(before, corners);
+			}
+		}
+
+		/// <summary>
+		/// Checks that a viking down off a low ledge, just past the jump's end, isn't led back up over it once the corner
+		/// it jumped from is off its path
+		/// </summary>
+		[Fact]
+		public void DoesntLeadBackOverALandedJump()
+		{
+			Vector3 top = new Vector3(100f, 31.1f, 200f);
+			Vector3 foot = new Vector3(100f, 30.7f, 199.1f);
+			Vector3 landed = new Vector3(100f, 30.6f, 198.8f);
+			List<Vector3> corners = new List<Vector3> { top, foot, new Vector3(95f, 30.2f, 190f) };
+			Assert.True(JumpLinks.Leads(foot, top, landed, corners));
+			JumpLinks.DropStart(top, foot, corners);
+			Assert.False(JumpLinks.Leads(foot, top, landed, corners));
+		}
+
+		/// <summary>
+		/// Checks that a jump counts as going back over the last one only soon after it, and only the other way over it
+		/// </summary>
+		[Fact]
+		public void TellsAJumpBack()
+		{
+			JumpLinks.Link there = new JumpLinks.Link { Start = Start, End = End };
+			JumpLinks.Link back = new JumpLinks.Link { Start = End + new Vector3(0.3f, 0f, 0f), End = Start };
+			Assert.True(JumpLinks.GoesBack(there, back, 1f));
+			Assert.False(JumpLinks.GoesBack(there, back, 10f));
+			Assert.False(JumpLinks.GoesBack(there, there, 1f));
+			Assert.False(JumpLinks.GoesBack(null, back, 1f));
+		}
+
+		/// <summary>
 		/// Checks that a jump counts as made landing near the link's end, and not falling back below it
 		/// </summary>
 		[Fact]

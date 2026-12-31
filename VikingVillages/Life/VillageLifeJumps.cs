@@ -32,6 +32,13 @@ namespace VikingVillages
 		private JumpLinks.Link hopLink;
 
 		/// <summary>
+		/// The jump link the viking last landed a jump over, or null, and when, for the test log's count of jumps back
+		/// over it (see JumpLinks.GoesBack)
+		/// </summary>
+		private JumpLinks.Link landedLink;
+		private float landedLinkAt;
+
+		/// <summary>
 		/// What the test log counts the viking's jump under, for how it ends (see LogHopEnd)
 		/// </summary>
 		private string hopCount = FenceJumps;
@@ -488,6 +495,10 @@ namespace VikingVillages
 			StartAimedJump(feet, direction, face, Mathf.Clamp(top, 0.4f, HopHeight), "jump link", LinkJumps, link.End);
 			hopLink = link;
 			TestLog.Count(LinkJumps, "started");
+			if (JumpLinks.GoesBack(landedLink, link, Time.time - landedLinkAt))
+			{
+				TestLog.Count(LinkJumps, "back over the link just jumped");
+			}
 			if (TestLog.On || Player.m_debugMode)
 			{
 				Plugin.Log.LogInfo("Hop: " + TestLog.Name(humanoid, "F1") + " (" + ((job != null) ? job.Describe() : "no job") + ") jumps " + LedgeJumpWay(link.End.y - link.Start.y) + " along the jump link from " + Coords.Of(link.Start, "F1") + " to " + Coords.Of(link.End, "F1") + ", its edge at " + Coords.Of(face, "F1"));
@@ -539,8 +550,9 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Notes how the viking's jump over a jump link went once it's down (see JumpLinks.Jumped), and has it find its
-		/// path again after a miss, so it doesn't follow the link it missed while the game keeps the path it found
+		/// Notes how the viking's jump over a jump link went once it's down (see JumpLinks.Jumped) - taking the corner it
+		/// jumped from off its path when it landed (see JumpLinks.DropStart), and having it find its path again after a
+		/// miss, so it doesn't follow the link it missed while the game keeps the path it found
 		/// </summary>
 		private void EndLinkJump()
 		{
@@ -567,6 +579,9 @@ namespace VikingVillages
 			else
 			{
 				JumpLinks.Jumped(hopLink, true);
+				JumpLinks.DropStart(hopLink.Start, hopLink.End, ai.m_path);
+				landedLink = hopLink;
+				landedLinkAt = Time.time;
 			}
 			hopLink = null;
 		}
