@@ -4,6 +4,7 @@
 - Added an Enabled setting
 - Don't mark T.W.I.G. training dummies
 - Mark dungeon entrances and exits with All Dungeons, on by default. Hide Dungeons With Campfires leaves out the ones you've built a campfire at
+- Mark treasure chests that haven't been looted with Treasure Chests, off by default
 - Mark tombstones with All Tombstones, on by default
 - Mark monster spawners, like greydwarf nests and body piles, with All Hostile Creatures
 - Mark things you can pick, like berries, flint and crops, with All Pickables, off by default. Set it to `treasure` to mark only treasure

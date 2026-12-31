@@ -9,10 +9,15 @@ namespace CreatureMarker
 	internal static class ListSwitch
 	{
 		/// <summary>
-		/// Adds the dungeons, NPCs, pickables, portals, spawners and tombstones already loaded to their lists
+		/// Adds the treasure chests, dungeons, NPCs, pickables, portals, spawners and tombstones already loaded to their
+		/// lists
 		/// </summary>
 		public static void FindAll()
 		{
+			foreach (Container container in Object.FindObjectsByType<Container>(FindObjectsSortMode.None))
+			{
+				ChestList.Add(container);
+			}
 			foreach (Location location in Object.FindObjectsByType<Location>(FindObjectsSortMode.None))
 			{
 				DungeonList.Add(location);
@@ -71,6 +76,7 @@ namespace CreatureMarker
 		/// </summary>
 		public static void ClearAll()
 		{
+			ChestList.Clear();
 			DungeonList.Clear();
 			NpcList.Clear();
 			PickableList.Clear();

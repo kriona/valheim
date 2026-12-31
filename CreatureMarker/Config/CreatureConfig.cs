@@ -58,6 +58,7 @@ namespace CreatureMarker
 		private const string TombstoneColorKey = "Tombstone Color";
 		private const string DungeonColorKey = "Dungeon Color";
 		private const string PickableColorKey = "Pickable Color";
+		private const string TreasureChestColorKey = "Treasure Chest Color";
 		private const string AllPassiveKey = "All Passive Creatures";
 
 		/// <summary>
@@ -78,6 +79,7 @@ namespace CreatureMarker
 		private const string AllDungeonsKey = "All Dungeons";
 		private const string HideCampfireDungeonsKey = "Hide Dungeons With Campfires";
 		private const string AllPickablesKey = "All Pickables";
+		private const string TreasureChestsKey = "Treasure Chests";
 		private const string MinCreatureLevelKey = "Min Creature Level";
 		private const string MinFishLevelKey = "Min Fish Level";
 
@@ -111,6 +113,7 @@ namespace CreatureMarker
 		private const string DefaultTombstoneColor = "#BBB";
 		private const string DefaultDungeonColor = "#C49A6C";
 		private const string DefaultPickableColor = "#C49A6C";
+		private const string DefaultTreasureChestColor = "#33E6B8";
 
 		/// <summary>
 		/// The start of most pickables' prefab names, left out of a name made from the prefab name
@@ -144,6 +147,7 @@ namespace CreatureMarker
 			"## All Dungeons marks every dungeon's entrance, like a burial chamber's or a troll cave's, with the dungeon's name, and its exit while you are inside",
 			"## Hide Dungeons With Campfires leaves out a dungeon's entrance while a campfire stands within 10 meters of it, so building one by each dungeon you've cleared takes its marker away",
 			"## All Pickables marks everything you can pick while it can be picked, like berry bushes, flint, mushrooms and crops, or with treasure only the treasure, like the coins, amber, pearls, rubies, necklaces and surtling cores in dungeons",
+			"## Treasure Chests marks every treasure chest that hasn't been opened or emptied, including buried ones",
 			"",
 		};
 
@@ -180,6 +184,7 @@ namespace CreatureMarker
 		private static readonly string tombstoneColorNote = "Tombstones, default " + DefaultTombstoneColor;
 		private static readonly string dungeonColorNote = "Dungeon entrances and exits, default " + DefaultDungeonColor;
 		private static readonly string pickableColorNote = "Things you can pick, like berry bushes, flint and mushrooms, default " + DefaultPickableColor;
+		private static readonly string treasureChestColorNote = "Treasure chests, default " + DefaultTreasureChestColor;
 		private static readonly string minCreatureLevelNote = "Lowest level a creature needs to get a marker, which is its number of stars, from 0 (every creature) to " + MaxMinCreatureLevel + ", default " + DefaultMinCreatureLevel + ", traders, their pets, birds, leviathans and spawners aren't affected";
 		private static readonly string minFishLevelNote ="Lowest level a fish needs to get a marker, even when its own line is true, from 1 (every fish) to " + MaxMinFishLevel + ", default " + DefaultMinFishLevel;
 
@@ -222,6 +227,7 @@ namespace CreatureMarker
 		private static ConfigEntry<Color> tombstoneColorEntry;
 		private static ConfigEntry<Color> dungeonColorEntry;
 		private static ConfigEntry<Color> pickableColorEntry;
+		private static ConfigEntry<Color> treasureChestColorEntry;
 		private static ConfigEntry<bool> allPassiveEntry;
 		private static ConfigEntry<bool> allHostileEntry;
 		private static ConfigEntry<bool> allFishEntry;
@@ -236,6 +242,7 @@ namespace CreatureMarker
 		private static ConfigEntry<bool> allDungeonsEntry;
 		private static ConfigEntry<bool> hideCampfireDungeonsEntry;
 		private static ConfigEntry<string> allPickablesEntry;
+		private static ConfigEntry<bool> treasureChestsEntry;
 		private static ConfigEntry<int> minCreatureLevelEntry;
 		private static ConfigEntry<int> minFishLevelEntry;
 
@@ -355,6 +362,8 @@ namespace CreatureMarker
 		private static Color dungeonColor = ParseColor(DefaultDungeonColor, Color.yellow);
 		private static string pickableColorText = DefaultPickableColor;
 		private static Color pickableColor = ParseColor(DefaultPickableColor, Color.yellow);
+		private static string treasureChestColorText = DefaultTreasureChestColor;
+		private static Color treasureChestColor = ParseColor(DefaultTreasureChestColor, Color.cyan);
 
 		/// <summary>
 		/// The marker color of Oden, the hooded figure who watches the player from a distance, his ravens, Hugin and
@@ -391,6 +400,7 @@ namespace CreatureMarker
 		private static bool allDungeons = true;
 		private static bool hideCampfireDungeons = false;
 		private static PickableMode allPickables = PickableMode.Off;
+		private static bool treasureChests;
 
 		/// <summary>
 		/// Lowest number of stars a creature needs to get a marker
@@ -456,6 +466,7 @@ namespace CreatureMarker
 		private static readonly SwitchDistance tombstoneDistance = new SwitchDistance("Tombstone Max Distance", "tombstones");
 		private static readonly SwitchDistance dungeonDistance = new SwitchDistance("Dungeon Max Distance", "dungeon entrances and exits");
 		private static readonly SwitchDistance pickableDistance = new SwitchDistance("Pickable Max Distance", "things you can pick");
+		private static readonly SwitchDistance treasureChestDistance = new SwitchDistance("Treasure Chest Max Distance", "treasure chests");
 
 		/// <summary>
 		/// Every switch's distance, for reading, writing and syncing them all alike
@@ -473,6 +484,7 @@ namespace CreatureMarker
 			tombstoneDistance,
 			dungeonDistance,
 			pickableDistance,
+			treasureChestDistance,
 		};
 
 		/// <summary>
@@ -756,6 +768,7 @@ namespace CreatureMarker
 			tombstoneColorEntry = BindSetting(ColorsSection, TombstoneColorKey, ParseColor(DefaultTombstoneColor, Color.gray), tombstoneColorNote, null, order--);
 			dungeonColorEntry = BindSetting(ColorsSection, DungeonColorKey, ParseColor(DefaultDungeonColor, Color.yellow), dungeonColorNote, null, order--);
 			pickableColorEntry = BindSetting(ColorsSection, PickableColorKey, ParseColor(DefaultPickableColor, Color.yellow), pickableColorNote, null, order--);
+			treasureChestColorEntry = BindSetting(ColorsSection, TreasureChestColorKey, ParseColor(DefaultTreasureChestColor, Color.cyan), treasureChestColorNote, null, order--);
 			foreach (SwitchDistance distance in switchDistances)
 			{
 				distance.entry = BindSetting(DistancesSection, distance.key, 0f, distance.note, new AcceptableValueRange<float>(0f, MaxMaxDistance), order--);
@@ -774,6 +787,7 @@ namespace CreatureMarker
 			allDungeonsEntry = BindSetting(CreaturesSection, AllDungeonsKey, true, "Mark every dungeon's entrance, and its exit while you are inside", null, order--);
 			hideCampfireDungeonsEntry = BindSetting(CreaturesSection, HideCampfireDungeonsKey, false, "Leave out a dungeon's entrance while a campfire stands within 10 meters of it, so building one by each dungeon you've cleared takes its marker away", null, order--);
 			allPickablesEntry = BindSetting(CreaturesSection, AllPickablesKey, PickableModes.Format(PickableMode.Off), "Mark everything you can pick while it can be picked, like berry bushes, flint, mushrooms and crops, or with treasure only the treasure, like the coins, amber, pearls, rubies, necklaces and surtling cores in dungeons", new AcceptableValueList<string>("true", "false", PickableModes.TreasureText), order--);
+			treasureChestsEntry = BindSetting(CreaturesSection, TreasureChestsKey, false, "Mark every treasure chest that hasn't been opened or emptied, including buried ones", null, order--);
 			minCreatureLevelEntry = BindSetting(CreaturesSection, MinCreatureLevelKey, DefaultMinCreatureLevel, minCreatureLevelNote, new AcceptableValueRange<int>(0, MaxMinCreatureLevel), order--);
 			minFishLevelEntry = BindSetting(CreaturesSection, MinFishLevelKey, DefaultMinFishLevel, minFishLevelNote, new AcceptableValueRange<int>(1, MaxMinFishLevel), order--);
 		}
@@ -831,6 +845,7 @@ namespace CreatureMarker
 				tombstoneColorEntry.Value = tombstoneColor;
 				dungeonColorEntry.Value = dungeonColor;
 				pickableColorEntry.Value = pickableColor;
+				treasureChestColorEntry.Value = treasureChestColor;
 				allPassiveEntry.Value = allPassive;
 				allHostileEntry.Value = allHostile;
 				allFishEntry.Value = allFish;
@@ -845,6 +860,7 @@ namespace CreatureMarker
 				allDungeonsEntry.Value = allDungeons;
 				hideCampfireDungeonsEntry.Value = hideCampfireDungeons;
 				allPickablesEntry.Value = PickableModes.Format(allPickables);
+				treasureChestsEntry.Value = treasureChests;
 				minCreatureLevelEntry.Value = minCreatureLevel;
 				minFishLevelEntry.Value = minFishLevel;
 				foreach (SwitchDistance distance in switchDistances)
@@ -889,6 +905,7 @@ namespace CreatureMarker
 			tombstoneColorText = TakeEntryColor(tombstoneColorEntry, tombstoneColorText, ref tombstoneColor);
 			dungeonColorText = TakeEntryColor(dungeonColorEntry, dungeonColorText, ref dungeonColor);
 			pickableColorText = TakeEntryColor(pickableColorEntry, pickableColorText, ref pickableColor);
+			treasureChestColorText = TakeEntryColor(treasureChestColorEntry, treasureChestColorText, ref treasureChestColor);
 			allPassive = allPassiveEntry.Value;
 			allHostile = allHostileEntry.Value;
 			allFish = allFishEntry.Value;
@@ -903,6 +920,7 @@ namespace CreatureMarker
 			allDungeons = allDungeonsEntry.Value;
 			hideCampfireDungeons = hideCampfireDungeonsEntry.Value;
 			allPickables = (PickableModes.Parse(allPickablesEntry.Value) ?? PickableMode.Off);
+			treasureChests = treasureChestsEntry.Value;
 			minCreatureLevel = minCreatureLevelEntry.Value;
 			minFishLevel = minFishLevelEntry.Value;
 			foreach (SwitchDistance distance in switchDistances)
@@ -941,10 +959,10 @@ namespace CreatureMarker
 		/// traders and pets seen through PortalPreview's portal views, the marked fish and birds, the marked leviathans
 		/// that haven't started diving, the marked spawners, the items lying on the ground when Items On Ground is on, the
 		/// portals when All Portals is on, the tombstones when All Tombstones is on, the dungeon entrances and exits when
-		/// All Dungeons is on and the marked pickables that can be picked, each within its switch's Max Distance of the
-		/// player, and the map pings and shouts the game shows in the world, leaving out every one of them that isn't in the same
-		/// place as the player, inside a dungeon in another zone or on the other side of a dungeon's door (see
-		/// DungeonList.SamePlace)
+		/// All Dungeons is on, the marked pickables that can be picked and the unopened treasure chests when Treasure Chests
+		/// is on, each within its switch's Max Distance of the player, and the map pings and shouts the game shows in the
+		/// world, leaving out every one of them that isn't in the same place as the player, inside a dungeon in another zone
+		/// or on the other side of a dungeon's door (see DungeonList.SamePlace)
 		/// </summary>
 		/// <param name="player">The local player</param>
 		/// <param name="marked">The list to fill, cleared first</param>
@@ -1147,6 +1165,10 @@ namespace CreatureMarker
 				GetMarkedDungeons(playerPosition, dungeonDistance.GetSquared(), marked);
 			}
 			GetMarkedPickables(playerPosition, pickableDistance.GetSquared(), marked);
+			if (treasureChests)
+			{
+				GetMarkedChests(playerPosition, treasureChestDistance.GetSquared(), marked);
+			}
 			GetMarkedChatTexts(marked);
 			marked.RemoveAll((Target target) => !DungeonList.SamePlace(target.position, playerPosition));
 		}
@@ -1283,6 +1305,34 @@ namespace CreatureMarker
 				return(pickable.IsTreasure());
 			}
 			return(allPickables == PickableMode.All);
+		}
+
+		/// <summary>
+		/// Adds the treasure chests within Treasure Chest Max Distance of the player that still have their treasure to the
+		/// list
+		/// </summary>
+		/// <param name="playerPosition">The local player's position</param>
+		/// <param name="maxDistanceSquared">Treasure Chest Max Distance squared</param>
+		/// <param name="marked">The list to add to</param>
+		private static void GetMarkedChests(Vector3 playerPosition, float maxDistanceSquared, List<Target> marked)
+		{
+			foreach (WorldChest chest in ChestList.Get())
+			{
+				Container source = chest.source;
+				Vector3 position = source.transform.position;
+				if (Vector3.SqrMagnitude(position - playerPosition) > maxDistanceSquared || !chest.HasTreasure())
+				{
+					continue;
+				}
+				Target target = new Target();
+				target.source = source;
+				target.position = position;
+				target.top = position + Vector3.up * chest.GetHeight();
+				target.nameToken = source.GetHoverName();
+				target.level = 1;
+				target.color = treasureChestColor;
+				marked.Add(target);
+			}
 		}
 
 		/// <summary>
@@ -1810,6 +1860,7 @@ namespace CreatureMarker
 			tombstoneColorText = TakeColor(values, TombstoneColorKey, DefaultTombstoneColor, out tombstoneColor);
 			dungeonColorText = TakeColor(values, DungeonColorKey, DefaultDungeonColor, out dungeonColor);
 			pickableColorText = TakeColor(values, PickableColorKey, DefaultPickableColor, out pickableColor);
+			treasureChestColorText = TakeColor(values, TreasureChestColorKey, DefaultTreasureChestColor, out treasureChestColor);
 			allLeviathans = (ParseState(TakeValue(values, AllLeviathansKey)) ?? true);
 			allPlayers = (ParseState(TakeValue(values, AllPlayersKey)) ?? true);
 			itemsOnGround = (ParseState(TakeValue(values, ItemsOnGroundKey)) ?? false);
@@ -1820,6 +1871,7 @@ namespace CreatureMarker
 			allDungeons = (ParseState(TakeValue(values, AllDungeonsKey)) ?? true);
 			hideCampfireDungeons = (ParseState(TakeValue(values, HideCampfireDungeonsKey)) ?? false);
 			allPickables = TakePickableMode(values);
+			treasureChests = (ParseState(TakeValue(values, TreasureChestsKey)) ?? false);
 			string oldAllCreaturesText = TakeValue(values, OldAllCreaturesKey);
 			string allPassiveText = TakeValue(values, AllPassiveKey);
 			string allBirdsText = TakeValue(values, AllBirdsKey);
@@ -2098,6 +2150,7 @@ namespace CreatureMarker
 			AppendLine(builder, TombstoneColorKey, tombstoneColorText, tombstoneColorNote);
 			AppendLine(builder, DungeonColorKey, dungeonColorText, dungeonColorNote);
 			AppendLine(builder, PickableColorKey, pickableColorText, pickableColorNote);
+			AppendLine(builder, TreasureChestColorKey, treasureChestColorText, treasureChestColorNote);
 			AppendLines(builder, creatureHeader);
 			AppendLine(builder, AllPassiveKey, StateEntries.Format(allPassive), "");
 			AppendLine(builder, AllHostileKey, StateEntries.Format(allHostile), "");
@@ -2111,6 +2164,7 @@ namespace CreatureMarker
 			AppendLine(builder, AllDungeonsKey, StateEntries.Format(allDungeons), "");
 			AppendLine(builder, HideCampfireDungeonsKey, StateEntries.Format(hideCampfireDungeons), "");
 			AppendLine(builder, AllPickablesKey, PickableModes.Format(allPickables), "true, false or " + PickableModes.TreasureText);
+			AppendLine(builder, TreasureChestsKey, StateEntries.Format(treasureChests), "");
 			AppendLine(builder, MinCreatureLevelKey, minCreatureLevel.ToString(CultureInfo.InvariantCulture), minCreatureLevelNote);
 			AppendLine(builder, MinFishLevelKey, minFishLevel.ToString(CultureInfo.InvariantCulture), minFishLevelNote);
 			builder.Append("\r\n");
