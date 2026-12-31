@@ -51,6 +51,18 @@ namespace VikingVillages
 		private Vector3 hopLanding;
 
 		/// <summary>
+		/// For the log of the viking's aimed jump (see TakeOffNote) - how steep the ground it took off from is, in degrees,
+		/// less than 0 before it takes off, how fast it has to move toward the spot to come down on it, in meters a second,
+		/// whether its body has room all along the jump from where it took off (see JumpArc.Clear), only checked while the
+		/// log is written, and how it moved as it left the ground and at its highest
+		/// </summary>
+		private float hopSlope = -1f;
+		private float hopNeeds;
+		private bool hopRoom;
+		private Vector3 hopLaunch;
+		private Vector3 hopPeakVelocity;
+
+		/// <summary>
 		/// How far either side of where it's going a held-up viking also looks for a ledge to jump, in degrees, how much
 		/// nearer where it's going the jump has to take it, how far from its feet the navmesh under it can be, and how far
 		/// past its body a fire's flames keep it from landing, in meters
@@ -130,6 +142,7 @@ namespace VikingVillages
 		private void SetJump(Vector3 feet, Vector3 direction, Vector3 face, float top, string piece, string count)
 		{
 			hopAimed = false;
+			hopSlope = -1f;
 			hopDirection = direction;
 			hopPoint = face;
 			hopTop = top;
@@ -533,6 +546,7 @@ namespace VikingVillages
 				Vector3 feet = transform.position;
 				bool made = JumpLinks.LandedAt(hopLanding, feet);
 				TestLog.Count(hopCount, (made ? "landed" : "missed"));
+				CountSlope(made);
 				if (!made)
 				{
 					LandingAgainstEnd(hopTakeoff, hopLanding, feet, out float past, out float side);
@@ -563,6 +577,7 @@ namespace VikingVillages
 			Vector3 feet = transform.position;
 			bool made = JumpLinks.Landed(hopLink, feet);
 			TestLog.Count(LinkJumps, (made ? "landed" : "missed"));
+			CountSlope(made);
 			if (!made)
 			{
 				JumpLinks.Jumped(hopLink, false);
@@ -584,6 +599,70 @@ namespace VikingVillages
 				landedLinkAt = Time.time;
 			}
 			hopLink = null;
+		}
+
+		/// <summary>
+		/// Counts for the test log whether the viking's aimed jump landed, by how steep the ground it took off from is
+		/// </summary>
+		/// <param name="made">Whether it came down on the spot it aimed at</param>
+		private void CountSlope(bool made)
+		{
+			if (hopSlope >= 0f)
+			{
+				TestLog.Count("Aimed jumps, by the slope taken off from", SlopeBand(hopSlope) + (made ? ", landed" : ", missed"));
+			}
+		}
+
+		/// <summary>
+		/// Describes for the log how the viking's aimed jump took off - how steep the ground was, how far from the jump
+		/// link's start it stood, whether its body had room all along the jump, and how fast it moved toward the spot and to
+		/// the side against what the jump needs. The game's jump pushes along the ground's slope as well as up, so a slope
+		/// shows in how it left the ground, while meeting something on the way up shows as another speed at its highest
+		/// </summary>
+		/// <returns>The words, or "" when the jump isn't aimed at a spot or never took off</returns>
+		private string TakeOffNote()
+		{
+			if (!hopAimed || hopSlope < 0f)
+			{
+				return("");
+			}
+			string start = ((hopLink != null) ? Utils.DistanceXZ(hopTakeoff, hopLink.Start).ToString("F2") + "m from the link's start, " : "");
+			return("; it took off " + start + "on ground sloping " + hopSlope.ToString("F0") + " degrees, " + (hopRoom ? "with room" : "without room") + " for its body along the jump, at " + SpeedToward(hopLaunch, hopDirection) + ", needing " + hopNeeds.ToString("F1") + "m/s toward it, and at its highest moved at " + SpeedToward(hopPeakVelocity, hopDirection));
+		}
+
+		/// <summary>
+		/// Puts how fast a jumping viking moves across the ground into words for the log
+		/// </summary>
+		/// <param name="velocity">How it moves, in meters a second</param>
+		/// <param name="direction">The way to the spot it aims at, level and of length 1</param>
+		/// <returns>The words, like "1.4m/s toward the spot and 2.1m/s to the side"</returns>
+		internal static string SpeedToward(Vector3 velocity, Vector3 direction)
+		{
+			velocity.y = 0f;
+			float toward = Vector3.Dot(velocity, direction);
+			return(toward.ToString("F1") + "m/s toward the spot and " + (velocity - direction * toward).magnitude.ToString("F1") + "m/s to the side");
+		}
+
+		/// <summary>
+		/// Names how steep the ground a jump takes off from is, for the test log's totals
+		/// </summary>
+		/// <param name="slope">How steep, in degrees</param>
+		/// <returns>The words, like "10 to 20 degrees"</returns>
+		internal static string SlopeBand(float slope)
+		{
+			if (slope < 10f)
+			{
+				return("under 10 degrees");
+			}
+			else if (slope < 20f)
+			{
+				return("10 to 20 degrees");
+			}
+			else if (slope < 30f)
+			{
+				return("20 to 30 degrees");
+			}
+			return("30 degrees or more");
 		}
 
 		/// <summary>

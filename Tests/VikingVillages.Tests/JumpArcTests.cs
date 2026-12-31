@@ -188,6 +188,33 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that a jump's speed is told apart toward the spot it aims at and to the side, leaving out how fast it
+		/// goes up, and that moving away from the spot shows as less than 0
+		/// </summary>
+		[Fact]
+		public void TellsSpeedTowardTheSpotFromSideways()
+		{
+			Vector3 direction = new Vector3(0f, 0f, 1f);
+			Assert.Equal("1.5m/s toward the spot and 2.0m/s to the side", VillageLife.SpeedToward(new Vector3(-2f, 5f, 1.5f), direction));
+			Assert.Equal("-1.0m/s toward the spot and 0.0m/s to the side", VillageLife.SpeedToward(new Vector3(0f, 5f, -1f), direction));
+		}
+
+		/// <summary>
+		/// Checks that the ground a jump takes off from falls in the band of its slope, each starting at its lower end
+		/// </summary>
+		/// <param name="slope">How steep the ground is, in degrees</param>
+		/// <param name="expected">The band's name</param>
+		[Theory]
+		[InlineData(0f, "under 10 degrees")]
+		[InlineData(10f, "10 to 20 degrees")]
+		[InlineData(29.9f, "20 to 30 degrees")]
+		[InlineData(30f, "30 degrees or more")]
+		public void NamesTheSlopeTakenOffFrom(float slope, string expected)
+		{
+			Assert.Equal(expected, VillageLife.SlopeBand(slope));
+		}
+
+		/// <summary>
 		/// Checks that a jump is in the air until it comes back down to the height it lands at - longer for a landing
 		/// below, shorter for one above, and 0 for one higher than it gets
 		/// </summary>

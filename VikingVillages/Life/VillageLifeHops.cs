@@ -1800,7 +1800,11 @@ namespace VikingVillages
 			{
 				ai.MoveTowards(hopDirection, true);
 			}
-			hopPeak = Mathf.Max(hopPeak, transform.position.y);
+			if (transform.position.y > hopPeak)
+			{
+				hopPeak = transform.position.y;
+				hopPeakVelocity = humanoid.m_body.linearVelocity;
+			}
 			bool onGround = humanoid.IsOnGround();
 			if (!onGround)
 			{
@@ -1847,8 +1851,8 @@ namespace VikingVillages
 		/// Writes to the log, in test or debug mode, how the viking's jump over a fence ended - where it landed, whether
 		/// that's past the fence, around it, on top of it or back where it jumped from (see HopResult), how high its feet got
 		/// against the fence's top, how much higher the fence stands anywhere across its width, like at a post (see
-		/// PostsTop), and how far in front of the fence it left the ground - or that its run-up ran out
-		/// before it jumped, counting each outcome
+		/// PostsTop), how far in front of the fence it left the ground, and for an aimed jump how it took off (see
+		/// TakeOffNote) - or that its run-up ran out before it jumped, counting each outcome
 		/// </summary>
 		/// <param name="note">What to add about how the jump ended, like still being in the air, or null</param>
 		private void LogHopEnd(string note)
@@ -1874,7 +1878,7 @@ namespace VikingVillages
 				float clearance = hopPeak - hopFenceTop;
 				float posts = hopPostsTop - hopFenceTop;
 				string across = ((posts > 0.05f) ? ", posts up to " + posts.ToString("F2") + "m above that across its width" : ", nothing higher across its width");
-				Plugin.Log.LogInfo("Hop: " + TestLog.Name(humanoid, "F1") + " jumped the " + hopPiece + " at " + Coords.Of(hopPoint, "F1") + " and " + how + " - its feet rose " + (hopPeak - hopTakeoff.y).ToString("F2") + "m from " + Coords.Of(hopTakeoff, "F1") + ", " + Mathf.Abs(clearance).ToString("F2") + "m " + ((clearance >= 0f) ? "over" : "short of") + " the fence's top at " + hopFenceTop.ToString("F2") + across + ", leaving the ground " + hopTakeoffAhead.ToString("F2") + "m in front of it" + note);
+				Plugin.Log.LogInfo("Hop: " + TestLog.Name(humanoid, "F1") + " jumped the " + hopPiece + " at " + Coords.Of(hopPoint, "F1") + " and " + how + " - its feet rose " + (hopPeak - hopTakeoff.y).ToString("F2") + "m from " + Coords.Of(hopTakeoff, "F1") + ", " + Mathf.Abs(clearance).ToString("F2") + "m " + ((clearance >= 0f) ? "over" : "short of") + " the fence's top at " + hopFenceTop.ToString("F2") + across + ", leaving the ground " + hopTakeoffAhead.ToString("F2") + "m in front of it" + note + TakeOffNote());
 			}
 		}
 
@@ -2087,7 +2091,12 @@ namespace VikingVillages
 			hopTakeoff = feet;
 			hopTakeoffAhead = Ahead();
 			hopPeak = feet.y;
+			hopSlope = Vector3.Angle(humanoid.m_lastGroundNormal, Vector3.up);
+			hopNeeds = speed + humanoid.m_jumpForceForward * boost;
+			hopRoom = ((TestLog.On || Player.m_debugMode) && JumpArc.Clear(feet, hopLanding));
 			humanoid.Jump(true);
+			hopLaunch = humanoid.m_body.linearVelocity;
+			hopPeakVelocity = hopLaunch;
 			hopPhase = HopPhase.Air;
 			hopPhaseUntil = Time.time + HopAirTime;
 		}
