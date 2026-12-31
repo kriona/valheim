@@ -31,6 +31,12 @@ namespace Subtitles
 		/// </summary>
 		public const string Plain = "=";
 
+		/// <summary>
+		/// What goes between the token of a text that holds {name} and the token of the name to put there, for a name made
+		/// from another, like "Giant Wolf"
+		/// </summary>
+		public const string Around = "<";
+
 		private readonly Dictionary<string, string> translated;
 		private readonly Dictionary<string, string> english;
 		private readonly Func<string, string> gameText;
@@ -112,6 +118,13 @@ namespace Subtitles
 			if (token.StartsWith(Plain))
 			{
 				return(token.Substring(Plain.Length));
+			}
+			int around = token.IndexOf(Around);
+			if (around >= 0)
+			{
+				string pattern = Find(token.Substring(0, around));
+				string inside = Find(token.Substring(around + Around.Length));
+				return((string.IsNullOrEmpty(inside) || pattern == null) ? inside : pattern.Replace(NamePlace, inside));
 			}
 			if (translated.TryGetValue(token, out string text))
 			{

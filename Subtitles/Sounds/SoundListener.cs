@@ -50,7 +50,7 @@ namespace Subtitles
 		private readonly TranslationFiles translations;
 		private readonly SoundRules rules;
 		private readonly CreatureAlerts alerts;
-		private readonly CreatureSounds creatures = new CreatureSounds(KindOf);
+		private readonly CreatureSounds creatures;
 		private readonly ConstantSounds constants = new ConstantSounds();
 
 		/// <summary>
@@ -80,6 +80,7 @@ namespace Subtitles
 			this.translations = translations;
 			this.rules = rules;
 			this.alerts = alerts;
+			creatures = new CreatureSounds(KindOf, RuleOf);
 		}
 
 		/// <summary>
@@ -231,7 +232,46 @@ namespace Subtitles
 		/// <returns>The token without its $, plain words marked as such, or null when it has no name</returns>
 		private string NameOf(Character creature)
 		{
-			return(rules.NameOf(Utils.GetPrefabName(creature.gameObject), creature.m_name));
+			return(NameOf(Utils.GetPrefabName(creature.gameObject), creature.m_name, RuleOf(creature)));
+		}
+
+		/// <summary>
+		/// Gets the token of a creature's name, put in the name another mod gives creatures with one of its components
+		/// </summary>
+		/// <param name="prefab">Its prefab's name</param>
+		/// <param name="name">Its name as the game has it</param>
+		/// <param name="rule">What the other mod says about its subtitles, or null</param>
+		/// <returns>The token without its $, plain words marked as such, or null when it has no name</returns>
+		private string NameOf(string prefab, string name, SoundRule rule)
+		{
+			string token = rules.NameOf(prefab, name);
+			if (token == null || rule?.Phrase == null || rules.HasName(prefab))
+			{
+				return(token);
+			}
+			return(rules.Resolve(rule.Phrase) + SubtitleTexts.Around + rules.Resolve(token));
+		}
+
+		/// <summary>
+		/// Finds what another mod says about a creature's subtitles by one of its components
+		/// </summary>
+		/// <param name="creature">The creature</param>
+		/// <returns>The rule, or null when there's none</returns>
+		private SoundRule RuleOf(Character creature)
+		{
+			if (!rules.HasComponents)
+			{
+				return(null);
+			}
+			foreach (MonoBehaviour component in creature.GetComponents<MonoBehaviour>())
+			{
+				SoundRule rule = ((component == null) ? null : rules.FindComponent(component.GetType().FullName));
+				if (rule != null)
+				{
+					return(rule);
+				}
+			}
+			return(null);
 		}
 
 		/// <summary>
@@ -254,8 +294,8 @@ namespace Subtitles
 				}
 				return;
 			}
-			name = (rules.NameOf(maker.Prefab, maker.Name) ?? name);
-			if (hostile)
+			name = (NameOf(maker.Prefab, maker.Name, maker.Rule) ?? name);
+			if (hostile || maker.Rule?.Kind != null)
 			{
 				kind = maker.Kind;
 			}
@@ -349,7 +389,7 @@ namespace Subtitles
 			}
 			// Creatures share the sounds of players' weapons
 			CreatureSounds.Maker attacker = ((rule != null && rule.Own && phrase != AlertPhrase) ? creatures.Attacker(sfx) : null);
-			string creature = ((attacker == null) ? null : rules.NameOf(attacker.Prefab, attacker.Name));
+			string creature = ((attacker == null) ? null : NameOf(attacker.Prefab, attacker.Name, attacker.Rule));
 			if (attacker != null)
 			{
 				kind = attacker.Kind;
@@ -384,12 +424,18 @@ namespace Subtitles
 		/// Gets the kind of subtitle a creature's alerts and steps have
 		/// </summary>
 		/// <param name="creature">The creature</param>
-		/// <returns>Boss for a boss, Wildlife for one that's friendly or only runs away, and Enemy for the rest</returns>
-		private static SubtitleKind KindOf(Character creature)
+		/// <returns>Boss for a boss, the kind another mod gives it, Wildlife for one that's friendly or only runs away, and
+		/// Enemy for the rest</returns>
+		private SubtitleKind KindOf(Character creature)
 		{
 			if (creature.IsBoss())
 			{
 				return(SubtitleKind.Boss);
+			}
+			SubtitleKind? given = RuleOf(creature)?.Kind;
+			if (given.HasValue)
+			{
+				return(given.Value);
 			}
 			return((creature.GetBaseAI() is AnimalAI || !BaseAI.IsEnemy(Player.m_localPlayer, creature)) ? SubtitleKind.Wildlife : SubtitleKind.Enemy);
 		}

@@ -29,6 +29,11 @@ namespace Subtitles
 			/// The kind of subtitle it has when it's up to something
 			/// </summary>
 			public SubtitleKind Kind;
+
+			/// <summary>
+			/// What another mod says about its subtitles by one of its components, or null for nothing
+			/// </summary>
+			public SoundRule Rule;
 		}
 
 		/// <summary>
@@ -55,6 +60,7 @@ namespace Subtitles
 		private const float RememberSeconds = 2f;
 
 		private readonly Func<Character, SubtitleKind> kindOf;
+		private readonly Func<Character, SoundRule> ruleOf;
 		private readonly List<Gone> gone = new List<Gone>();
 
 		/// <summary>
@@ -66,9 +72,11 @@ namespace Subtitles
 		/// Creates the finder
 		/// </summary>
 		/// <param name="kindOf">Gets the kind of subtitle a creature has when it's up to something</param>
-		public CreatureSounds(Func<Character, SubtitleKind> kindOf)
+		/// <param name="ruleOf">Gets what another mod says about a creature's subtitles by one of its components, or null</param>
+		public CreatureSounds(Func<Character, SubtitleKind> kindOf, Func<Character, SoundRule> ruleOf)
 		{
 			this.kindOf = kindOf;
+			this.ruleOf = ruleOf;
 		}
 
 		/// <summary>
@@ -204,7 +212,7 @@ namespace Subtitles
 		/// <returns>Its prefab, name and kind</returns>
 		private Maker Describe(Character creature)
 		{
-			return(new Maker { Prefab = Utils.GetPrefabName(creature.gameObject), Name = creature.m_name, Kind = kindOf(creature) });
+			return(new Maker { Prefab = Utils.GetPrefabName(creature.gameObject), Name = creature.m_name, Kind = kindOf(creature), Rule = ruleOf(creature) });
 		}
 
 		/// <summary>

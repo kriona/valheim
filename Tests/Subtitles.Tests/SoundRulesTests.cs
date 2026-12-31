@@ -74,6 +74,24 @@ namespace Subtitles.Tests
 		}
 
 		[Fact]
+		public void ReadsTheKindAndNameOfCreaturesWithAComponent()
+		{
+			SoundRules rules = new SoundRules("creature MyTroll = $my_troll");
+			Assert.False(rules.HasComponents);
+			Assert.True(rules.HasName("MyTroll"));
+			Assert.False(rules.HasName("Troll"));
+			List<string> bad = new List<string>();
+			rules.AddMod("component MyMod.Giant = enemy $my_giant\ncomponent MyMod.Pet = wildlife\ncomponent MyMod.Bad = own $my_bad", bad.Add);
+			Assert.True(rules.HasComponents);
+			Assert.Equal(SubtitleKind.Enemy, rules.FindComponent("MyMod.Giant").Kind);
+			Assert.Equal("my_giant", rules.FindComponent("MyMod.Giant").Phrase);
+			Assert.Equal(SubtitleKind.Wildlife, rules.FindComponent("MyMod.Pet").Kind);
+			Assert.Null(rules.FindComponent("MyMod.Pet").Phrase);
+			Assert.Null(rules.FindComponent("MyMod.Bad"));
+			Assert.Single(bad);
+		}
+
+		[Fact]
 		public void ReplacesTokens()
 		{
 			SoundRules rules = new SoundRules("$enemy_bear = $enemy_bjorn");

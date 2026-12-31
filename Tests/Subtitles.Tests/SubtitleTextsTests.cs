@@ -92,6 +92,18 @@ namespace Subtitles.Tests
 		}
 
 		[Fact]
+		public void PutsANameInAnother()
+		{
+			Dictionary<string, string> words = TextLines.Parse("caption_howling = {name} howling\nmy_giant = Giant {name}");
+			SubtitleTexts texts = new SubtitleTexts(none, words, Game, null);
+			Assert.Equal("Giant Wolf howling", texts.Compose("my_giant" + SubtitleTexts.Around + "enemy_wolf", "caption_howling"));
+			Assert.Equal("Giant My Troll howling", texts.Compose("my_giant" + SubtitleTexts.Around + SubtitleTexts.Plain + "My Troll", "caption_howling"));
+			Assert.Equal("Wolf howling", texts.Compose("my_missing" + SubtitleTexts.Around + "enemy_wolf", "caption_howling"));
+			Assert.Null(texts.Compose("my_giant" + SubtitleTexts.Around + "enemy_missing", "caption_howling"));
+			Assert.Equal("A<b howling", texts.Compose(SubtitleTexts.Plain + "a<b", "caption_howling"));
+		}
+
+		[Fact]
 		public void AnotherModsPhraseGoesAfterTheName()
 		{
 			Assert.Equal("Wolf humming", new SubtitleTexts(none, english, Game, null).Compose("enemy_wolf", "caption_modded"));

@@ -14,6 +14,10 @@
 #
 # $<token> = $<token> replaces a token the game uses but has no text for
 # creature <prefab> = $<token> names a creature, for one whose name in the game is plain words or the wrong ones
+# component <type> = <kind> $<token> is for every creature with a component your mod adds, given by its full type name,
+#   like MyMod.GiantCreature. The kind goes for all of its sounds and the token's text is its name, where {name} stands
+#   for the name it has without this, like "Giant {name}". Either can be left out. A boss stays a boss, and a creature
+#   named by its prefab keeps that name
 
 # Creature names
 $enemy_bear = $enemy_bjorn

@@ -87,7 +87,7 @@ If your mod adds a creature that uses another creature's sounds, Subtitles shows
 
 For anything else, add a folder named `Subtitles` to your mod, either embedded in your DLL (`<EmbeddedResource Include="Subtitles\*" />`) or beside it. All of its files are optional:
 
-- `Sounds.txt` says which subtitle a sound gets, and can name your creatures. [Subtitles' own](https://github.com/kriona/valheim/blob/main/Subtitles/Sounds/Sounds.txt) explains the format
+- `Sounds.txt` says which subtitle a sound gets. It can also name your creatures, or change the name and color of any creature your mod adds a component to. [Subtitles' own](https://github.com/kriona/valheim/blob/main/Subtitles/Sounds/Sounds.txt) explains the format
 - `Subtitles.pot` holds your English texts, in the format of [Subtitles' own](https://github.com/kriona/valheim/blob/main/Subtitles/Translations/Subtitles.pot)
 ```
 creature MyTroll = $mymod_troll

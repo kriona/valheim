@@ -29,6 +29,21 @@ namespace Subtitles
 		private readonly Dictionary<string, string> creatures = new Dictionary<string, string>();
 
 		/// <summary>
+		/// What a line for the creatures with a component starts with, before the component's full type name
+		/// </summary>
+		private const string ComponentStart = "component ";
+
+		/// <summary>
+		/// The kind and name of the creatures with a component, by its full type name, with the name as the rule's phrase
+		/// </summary>
+		private readonly Dictionary<string, SoundRule> components = new Dictionary<string, SoundRule>();
+
+		/// <summary>
+		/// Whether any creatures go by their components
+		/// </summary>
+		public bool HasComponents => components.Count > 0;
+
+		/// <summary>
 		/// Every rule, for checking them
 		/// </summary>
 		public IEnumerable<SoundRule> All
@@ -99,6 +114,26 @@ namespace Subtitles
 		}
 
 		/// <summary>
+		/// Checks whether a line names a creature's prefab
+		/// </summary>
+		/// <param name="prefab">The prefab's name</param>
+		/// <returns>True when one does</returns>
+		public bool HasName(string prefab)
+		{
+			return(creatures.ContainsKey(prefab));
+		}
+
+		/// <summary>
+		/// Finds the rule for the creatures with a component
+		/// </summary>
+		/// <param name="type">The component's full type name</param>
+		/// <returns>The rule, or null when it has none</returns>
+		public SoundRule FindComponent(string type)
+		{
+			return(components.TryGetValue(type, out SoundRule rule) ? rule : null);
+		}
+
+		/// <summary>
 		/// Adds a line
 		/// </summary>
 		/// <param name="key">What's before the =</param>
@@ -114,6 +149,15 @@ namespace Subtitles
 			else if (key.StartsWith(CreatureStart, StringComparison.OrdinalIgnoreCase))
 			{
 				creatures[key.Substring(CreatureStart.Length).Trim()] = value.TrimStart('$');
+			}
+			else if (key.StartsWith(ComponentStart, StringComparison.OrdinalIgnoreCase))
+			{
+				SoundRule rule = SoundRule.Parse(value);
+				if (rule.Own || rule.Hidden || rule.FromInterface || rule.Name != null)
+				{
+					throw new FormatException("more than a kind and a name in \"" + value + "\"");
+				}
+				components[key.Substring(ComponentStart.Length).Trim()] = rule;
 			}
 			else if (key.EndsWith("*"))
 			{
