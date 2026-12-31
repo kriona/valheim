@@ -710,6 +710,8 @@ An item lying where they can't walk to, like on a shelf, they pick up from the f
 
 When they can't get any nearer to any other item they're after, or can't reach it once they're there - up on a roof, behind a fence or tucked in a corner - and it's within 2 meters of them, they pull it in the way your autopickup does and take it once it reaches them. One further off they leave alone for a while and try the next.
 
+Loot they reach for 3 times in a row without getting any of it, they leave alone for a minute.
+
 For 2 minutes after a fight, picking up loot also comes before standing about, strolling, petting an animal, talking, gathering at the fire and resting for the night - and before repairing, rebuilding, stacking the fire, stocking wood, crafting arrows and repairing gear, which the Viking drops for it - going on through dusk and night. Not for a Viking below three quarters of their health or keeping watch.
 
 Whatever their job, a Viking also grabs loot they go by - within 2 meters of them, the reach of your own autopickup, lying within 10 meters past the village's edge, that they'd pick up and have room for and no other Viking is after - looking every half second. It goes in their pack at once, and they put it away later, the way they put away any loot they carry. Not while there's danger near, they're seated, in bed or swimming, they're lightening their load, or they're [leaving on a quest](#leave-on-a-quest).

@@ -120,6 +120,14 @@ namespace VikingVillages
 			/// When the loot is a viking's tombstone, the thing in it the viking last found it wants (see WantedItem)
 			/// </summary>
 			private ItemDrop.ItemData graveThing;
+
+			/// <summary>
+			/// How many times in a row the viking reached for each piece of loot and got nothing, how many of those it
+			/// takes before it leaves the loot alone for a while, and what the totals say of it then (see NoteTake)
+			/// </summary>
+			private readonly Dictionary<ZDOID, int> takeMisses = new Dictionary<ZDOID, int>();
+			private const int TakeTries = 3;
+			private const string NothingTaken = "the viking reached it and got nothing";
 			private Container chest;
 			private float actAt = -1f;
 			private float nextRoomCheck;
@@ -455,7 +463,7 @@ namespace VikingVillages
 					}
 					actAt = -1f;
 					NotePicked(loot);
-					life.PickUpLoot(loot, true, life.PutsAnywhere(), graveThing, killLoot);
+					NoteTake(life.PickUpLoot(loot, true, life.PutsAnywhere(), graveThing, killLoot));
 					Release();
 					loot = null;
 					PickNext();
@@ -665,15 +673,73 @@ namespace VikingVillages
 					return(false);
 				}
 				NotePicked(loot);
-				if (life.PickUpDrop(loot, "Looted", true, life.PutsAnywhere(), graveThing, killLoot))
+				bool took = life.PickUpDrop(loot, "Looted", true, life.PutsAnywhere(), graveThing, killLoot);
+				if (took)
 				{
 					life.TakeUpGear();
 				}
+				NoteTake(took);
 				Release();
 				loot = null;
 				pulling = false;
 				PickNext();
 				return(loot == null && life.CarriedLoot() == null);
+			}
+
+			/// <summary>
+			/// Notes whether the viking got any of the loot it reached for, writing a miss to the log, and has it leave the
+			/// loot alone for AvoidTime after TakeTries misses in a row, rather than reach for it over and over
+			/// </summary>
+			/// <param name="took">Whether it got any</param>
+			private void NoteTake(bool took)
+			{
+				if (took)
+				{
+					takeMisses.Remove(lootId);
+					return;
+				}
+				if (loot == null || !loot.IsValid())
+				{
+					return;
+				}
+				takeMisses.TryGetValue(lootId, out int misses);
+				misses++;
+				string why = TakeMissWhy();
+				TestLog.Count("Loot reached with nothing taken, by why", why);
+				if (TestLog.On || Player.m_debugMode)
+				{
+					Plugin.Log.LogInfo("Loot: " + TestLog.Name(life.humanoid, "F1") + " reached " + Utils.GetPrefabName(loot.gameObject) + " at " + Coords.Of(loot.transform.position, "F1") + " and took nothing - " + why + ", try " + misses + " of " + TakeTries + ((misses >= TakeTries) ? ", so it leaves it alone for a while" : ""));
+				}
+				if (misses < TakeTries)
+				{
+					takeMisses[lootId] = misses;
+					return;
+				}
+				takeMisses.Remove(lootId);
+				life.Avoid(loot, AvoidTime, NothingTaken);
+			}
+
+			/// <summary>
+			/// Works out why the viking got nothing of the loot it just reached for, for the log and the totals (see
+			/// PickUpLoot and PickUpDrop)
+			/// </summary>
+			/// <returns>Why</returns>
+			private string TakeMissWhy()
+			{
+				if (pulling ? !IsKillDrop(loot) : !IsLoot(loot))
+				{
+					return("it's on the move, open or not loot anymore");
+				}
+				if (!loot.IsOwner())
+				{
+					return("another game owns it");
+				}
+				Container grave = GraveOf(loot);
+				if (grave != null && life.GraveThing(grave, graveThing) == null)
+				{
+					return("what it wanted isn't in the tombstone");
+				}
+				return("no room for it");
 			}
 
 			/// <summary>

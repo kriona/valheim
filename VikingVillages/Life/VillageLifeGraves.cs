@@ -294,19 +294,33 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Finds the thing to take from a viking's tombstone this client owns - the one asked for while it's still in
-		/// there, or else the first the viking has room to carry
+		/// there (see SameThing), or else the first the viking has room to carry
 		/// </summary>
 		/// <param name="grave">The tombstone's chest</param>
 		/// <param name="wanted">The thing the viking picked, or null for any</param>
-		/// <returns>The thing, or null when it's gone or there's none</returns>
+		/// <returns>The thing as the tombstone holds it now, which may be another object than the one asked for, or null
+		/// when it's gone or there's none</returns>
 		private ItemDrop.ItemData GraveThing(Container grave, ItemDrop.ItemData wanted)
 		{
 			List<ItemDrop.ItemData> things = GraveThings(grave);
 			if (wanted != null)
 			{
-				return(things.Contains(wanted) ? wanted : null);
+				return(things.Find((ItemDrop.ItemData item) => SameThing(item, wanted)));
 			}
 			return(things.Find((ItemDrop.ItemData item) => CarryRoom(item, CarryLoot) > 0));
+		}
+
+		/// <summary>
+		/// Checks whether two items are the same thing in a tombstone - the same kind of item in the same slot, however
+		/// many are left of it. The game makes every item of a chest anew each time it loads the chest, which it does
+		/// whenever the chest's ZDO has changed, as a tombstone's does all the time while it bobs in the water
+		/// </summary>
+		/// <param name="a">One item</param>
+		/// <param name="b">The other</param>
+		/// <returns>True when they are</returns>
+		internal static bool SameThing(ItemDrop.ItemData a, ItemDrop.ItemData b)
+		{
+			return(a.m_gridPos == b.m_gridPos && a.m_shared.m_name == b.m_shared.m_name && a.m_quality == b.m_quality && a.m_variant == b.m_variant && a.m_worldLevel == b.m_worldLevel);
 		}
 	}
 }
