@@ -116,6 +116,31 @@ namespace Subtitles
 		}
 
 		/// <summary>
+		/// Finds the creature whose attack made a sound, which the game notes on the sound's object
+		/// </summary>
+		/// <remarks>
+		/// A projectile's hit has who it hit noted instead, so only a sound among the creature's own effects counts
+		/// </remarks>
+		/// <param name="sfx">The sound</param>
+		/// <returns>The creature, or null when a player made it, it isn't noted or the creature isn't loaded</returns>
+		public Maker Attacker(ZSFX sfx)
+		{
+			ZNetView view = sfx.GetComponentInParent<ZNetView>();
+			if (view == null || !view.IsValid())
+			{
+				return(null);
+			}
+			ZDOID id = new ZDOID(view.GetZDO().GetLong(ZDOVars.s_ownerZDOUserId, 0L), (uint)view.GetZDO().GetLong(ZDOVars.s_ownerZDOId, 0L));
+			GameObject body = (id.IsNone() ? null : ZNetScene.instance.FindInstance(id));
+			Character creature = ((body == null) ? null : body.GetComponent<Character>());
+			if (creature == null || creature.IsPlayer() || !Has(EffectsOf(creature), sfx.transform))
+			{
+				return(null);
+			}
+			return(Describe(creature));
+		}
+
+		/// <summary>
 		/// Checks whether every creature of a name around is friendly, for a sound that's too far from its maker to tell
 		/// which one made it, like a projectile hitting something
 		/// </summary>

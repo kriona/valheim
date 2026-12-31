@@ -61,9 +61,9 @@ namespace Subtitles
 		private float nextConstants;
 
 		/// <summary>
-		/// The subtitle of each name and phrase already put into words, null for one with no text
+		/// The subtitle of each name, phrase and creature doing it already put into words, null for one with no text
 		/// </summary>
-		private readonly Dictionary<(string, string), string> composed = new Dictionary<(string, string), string>();
+		private readonly Dictionary<(string, string, string), string> composed = new Dictionary<(string, string, string), string>();
 
 		/// <summary>
 		/// Creates the listener
@@ -347,6 +347,13 @@ namespace Subtitles
 			{
 				NameMaker(sfx, ref name, ref kind);
 			}
+			// Creatures share the sounds of players' weapons
+			CreatureSounds.Maker attacker = ((rule != null && rule.Own && phrase != AlertPhrase) ? creatures.Attacker(sfx) : null);
+			string creature = ((attacker == null) ? null : rules.NameOf(attacker.Prefab, attacker.Name));
+			if (attacker != null)
+			{
+				kind = attacker.Kind;
+			}
 			if (phrase == null || !settings.Shows(kind))
 			{
 				return(null);
@@ -362,7 +369,7 @@ namespace Subtitles
 			{
 				return(null);
 			}
-			string text = Compose(name, phrase);
+			string text = Compose(name, phrase, creature);
 			if (text == null || settings.IsHidden(text, sound))
 			{
 				return(null);
@@ -453,13 +460,16 @@ namespace Subtitles
 		/// </summary>
 		/// <param name="name">The name's token, or null</param>
 		/// <param name="phrase">The phrase's token</param>
+		/// <param name="creature">The token of the creature to say is doing it, or null</param>
 		/// <returns>The subtitle, or null when there's no text for it</returns>
-		private string Compose(string name, string phrase)
+		private string Compose(string name, string phrase, string creature = null)
 		{
-			(string, string) key = (name, phrase);
+			(string, string, string) key = (name, phrase, creature);
 			if (!composed.TryGetValue(key, out string text))
 			{
-				text = translations.Texts.Compose((name == null) ? null : rules.Resolve(name), rules.Resolve(phrase));
+				string nameToken = ((name == null) ? null : rules.Resolve(name));
+				string phraseToken = rules.Resolve(phrase);
+				text = ((creature == null) ? translations.Texts.Compose(nameToken, phraseToken) : translations.Texts.ComposeFor(rules.Resolve(creature), nameToken, phraseToken));
 				composed[key] = text;
 			}
 			return(text);

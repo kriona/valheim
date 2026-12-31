@@ -81,6 +81,17 @@ namespace Subtitles.Tests
 		}
 
 		[Fact]
+		public void SaysWhichCreatureUsesAPlayersWeapon()
+		{
+			Dictionary<string, string> words = TextLines.Parse("caption_firing = {name} firing\ncaption_creatureaction = {name}: {action}\ncaption_bow = Bow\nenemy_skeleton = Skeleton");
+			Assert.Equal("Skeleton: bow firing", new SubtitleTexts(none, words, Game, null).ComposeFor("enemy_skeleton", "caption_bow", "caption_firing"));
+			Assert.Equal("Bow firing", new SubtitleTexts(none, words, Game, null).ComposeFor("enemy_missing", "caption_bow", "caption_firing"));
+			Assert.Null(new SubtitleTexts(none, words, Game, null).ComposeFor("enemy_skeleton", "enemy_missing", "caption_firing"));
+			Dictionary<string, string> translated = TextLines.Parse("caption_firing = {name} schießt\ncaption_bow = Bogen\nenemy_skeleton = Skelett");
+			Assert.Equal("Skelett: Bogen schießt", new SubtitleTexts(translated, words, Game, Game).ComposeFor("enemy_skeleton", "caption_bow", "caption_firing"));
+		}
+
+		[Fact]
 		public void AnotherModsPhraseGoesAfterTheName()
 		{
 			Assert.Equal("Wolf humming", new SubtitleTexts(none, english, Game, null).Compose("enemy_wolf", "caption_modded"));

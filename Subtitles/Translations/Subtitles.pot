@@ -186,6 +186,11 @@ msgctxt "caption_firing"
 msgid "{name} firing"
 msgstr ""
 
+#. A creature using a weapon players have too - "Skeleton: bow firing". {action} is where the weapon's subtitle goes
+msgctxt "caption_creatureaction"
+msgid "{name}: {action}"
+msgstr ""
+
 #. The hum of a flying insect's wings - "Deathsquito buzzing"
 msgctxt "caption_buzzing"
 msgid "{name} buzzing"

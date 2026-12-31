@@ -17,6 +17,16 @@ namespace Subtitles
 		public const string NamePlace = "{name}";
 
 		/// <summary>
+		/// Where what a creature is doing goes in the text of CreatureAction
+		/// </summary>
+		private const string ActionPlace = "{action}";
+
+		/// <summary>
+		/// The token of the text for a creature doing what players do too
+		/// </summary>
+		private const string CreatureAction = "caption_creatureaction";
+
+		/// <summary>
 		/// What plain words start with where a token goes, for a mod that names its creature or sound without one
 		/// </summary>
 		public const string Plain = "=";
@@ -66,6 +76,30 @@ namespace Subtitles
 			}
 			string text = pattern.Replace(NamePlace, nameText).Trim();
 			return((text.Length > 0) ? Capitalize(text) : null);
+		}
+
+		/// <summary>
+		/// Puts a subtitle for a creature doing what players do too into words, like "Skeleton: bow firing"
+		/// </summary>
+		/// <param name="creature">The token of the creature's name</param>
+		/// <param name="name">The token of what it's using, or null when the phrase stands alone</param>
+		/// <param name="phrase">The token of what it's doing</param>
+		/// <returns>The subtitle, starting with a capital, or null when there's no text for what it's doing</returns>
+		public string ComposeFor(string creature, string name, string phrase)
+		{
+			string action = Compose(name, phrase);
+			string creatureText = Find(creature);
+			string pattern = Find(CreatureAction);
+			if (action == null || string.IsNullOrEmpty(creatureText) || pattern == null)
+			{
+				return(action);
+			}
+			// Other languages can have a capital there, as German has for its nouns
+			if (gameEnglish == null)
+			{
+				action = char.ToLower(action[0], CultureInfo.InvariantCulture) + action.Substring(1);
+			}
+			return(Capitalize(pattern.Replace(NamePlace, creatureText).Replace(ActionPlace, action)));
 		}
 
 		/// <summary>
