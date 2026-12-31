@@ -40,7 +40,7 @@ Shows subtitles for the sounds around you, like "Wolf howling", "Tree falling" o
 | FontSize | 18 | Size of the text |
 | MaxLines | 6 | Most subtitles to show at once |
 | Duration | 4 | Seconds a subtitle stays after its sound |
-| BackgroundOpacity | 0.5 | How dark the background is, from `0` for none to `1` for black |
+| BackgroundOpacity | 0.75 | How dark the background is, from `0` for none to `1` for black |
 | GeneralColor | #FFFFFF | Color of general sounds |
 | WildlifeColor | #A8E0A0 | Color of animals and calm creatures |
 | EnemyColor | #FFA070 | Color of enemies |
