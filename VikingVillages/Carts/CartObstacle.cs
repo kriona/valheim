@@ -35,7 +35,7 @@ namespace VikingVillages
 			{
 				return;
 			}
-			if (!LocalBounds(cart.transform, out Bounds bounds))
+			if (!LocalBounds(cart, out Bounds bounds))
 			{
 				return;
 			}
@@ -85,38 +85,107 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Works out what an object's solid colliders take up, in its own space
+		/// Works out what a cart's solid colliders take up, its shafts and wheels included, in its own space - the same
+		/// however the cart is turned
 		/// </summary>
-		/// <param name="root">The object</param>
-		/// <param name="bounds">Set to what they take up, around the object's origin as it's turned</param>
+		/// <param name="cart">The cart</param>
+		/// <param name="bounds">Set to what they take up, around the cart's origin</param>
 		/// <returns>False when it has no solid colliders</returns>
-		internal static bool LocalBounds(Transform root, out Bounds bounds)
+		private static bool LocalBounds(Vagon cart, out Bounds bounds)
 		{
-			bounds = new Bounds();
-			bool found = false;
-			foreach (Collider collider in root.GetComponentsInChildren<Collider>())
+			return(Surround(PartsOf(cart), float.PositiveInfinity, out bounds));
+		}
+
+		/// <summary>
+		/// Works out what a cart's bed takes up, in its own space - its solid colliders but the shafts, which its puller
+		/// stands between (see IsShaft)
+		/// </summary>
+		/// <param name="cart">The cart</param>
+		/// <param name="bounds">Set to what it takes up, around the cart's origin</param>
+		/// <returns>False when it has no bed</returns>
+		internal static bool BedBounds(Vagon cart, out Bounds bounds)
+		{
+			return(Surround(PartsOf(cart), cart.transform.InverseTransformPoint(cart.m_attachPoint.position).z, out bounds));
+		}
+
+		/// <summary>
+		/// Gets the box around each of a cart's solid colliders, in the cart's own space
+		/// </summary>
+		/// <param name="cart">The cart</param>
+		/// <returns>The boxes</returns>
+		private static List<Bounds> PartsOf(Vagon cart)
+		{
+			List<Bounds> parts = new List<Bounds>();
+			Matrix4x4 toCart = cart.transform.worldToLocalMatrix;
+			foreach (Collider collider in cart.GetComponentsInChildren<Collider>())
 			{
 				if (collider.isTrigger || !collider.enabled)
 				{
 					continue;
 				}
-				Bounds world = collider.bounds;
-				for (int corner = 0; corner < 8; corner++)
+				// A kind of collider that can't be measured around itself takes up its box in the world, which holds all of it
+				bool measured = VillageFurnishing.LocalBounds(collider, out Bounds local);
+				parts.Add(measured ? Moved(local, toCart * collider.transform.localToWorldMatrix) : Moved(collider.bounds, toCart));
+			}
+			return(parts);
+		}
+
+		/// <summary>
+		/// Gets the box that holds all of another, moved into another space
+		/// </summary>
+		/// <param name="box">The box</param>
+		/// <param name="move">What moves a point into the other space</param>
+		/// <returns>The box there</returns>
+		internal static Bounds Moved(Bounds box, Matrix4x4 move)
+		{
+			Bounds moved = new Bounds(move.MultiplyPoint3x4(box.center), Vector3.zero);
+			for (int corner = 0; corner < 8; corner++)
+			{
+				moved.Encapsulate(move.MultiplyPoint3x4(new Vector3(((corner & 1) != 0) ? box.max.x : box.min.x, ((corner & 2) != 0) ? box.max.y : box.min.y, ((corner & 4) != 0) ? box.max.z : box.min.z)));
+			}
+			return(moved);
+		}
+
+		/// <summary>
+		/// Gets the box around a cart's parts, leaving out its shafts (see IsShaft)
+		/// </summary>
+		/// <param name="parts">The box around each part, in the cart's own space</param>
+		/// <param name="handle">How far ahead of the cart's origin its handle is, in meters, or infinity to leave none
+		/// out</param>
+		/// <param name="bounds">Set to the box</param>
+		/// <returns>False when there are no parts, or only shafts</returns>
+		internal static bool Surround(List<Bounds> parts, float handle, out Bounds bounds)
+		{
+			bounds = new Bounds();
+			bool found = false;
+			foreach (Bounds part in parts)
+			{
+				if (IsShaft(part, handle))
 				{
-					Vector3 point = new Vector3(((corner & 1) != 0) ? world.max.x : world.min.x, ((corner & 2) != 0) ? world.max.y : world.min.y, ((corner & 4) != 0) ? world.max.z : world.min.z);
-					Vector3 local = root.InverseTransformPoint(point);
-					if (found)
-					{
-						bounds.Encapsulate(local);
-					}
-					else
-					{
-						bounds = new Bounds(local, Vector3.zero);
-						found = true;
-					}
+					continue;
+				}
+				if (found)
+				{
+					bounds.Encapsulate(part);
+				}
+				else
+				{
+					bounds = part;
+					found = true;
 				}
 			}
 			return(found);
+		}
+
+		/// <summary>
+		/// Checks whether a part of a cart is a shaft - one that reaches as far ahead as the handle its puller holds
+		/// </summary>
+		/// <param name="part">The box around the part, in the cart's own space</param>
+		/// <param name="handle">How far ahead of the cart's origin its handle is, in meters</param>
+		/// <returns>True when it is</returns>
+		private static bool IsShaft(Bounds part, float handle)
+		{
+			return(part.max.z >= handle);
 		}
 	}
 }

@@ -2183,7 +2183,7 @@ namespace VikingVillages
 		/// <param name="collider">The collider</param>
 		/// <param name="local">Its bounds</param>
 		/// <returns>False for a kind of collider that isn't measured</returns>
-		private static bool LocalBounds(Collider collider, out Bounds local)
+		internal static bool LocalBounds(Collider collider, out Bounds local)
 		{
 			local = new Bounds();
 			if (collider is BoxCollider box)

@@ -128,24 +128,25 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Finds the cart whose bed a viking stands in - the cart it stands on, or one whose shape it stands inside, seen
-		/// from above, its feet above the cart's bottom
+		/// Finds the cart whose bed a viking stands in - the cart it stands on, unless it's on the shafts ahead of the bed,
+		/// or one whose bed it stands inside, seen from above, its feet above the cart's bottom. One between a cart's
+		/// shafts, as its puller is, stands in none
 		/// </summary>
 		/// <param name="feet">Where it stands</param>
-		/// <param name="bounds">Set to what the cart's colliders take up, in the cart's own space</param>
+		/// <param name="bounds">Set to what the cart's bed takes up, in the cart's own space</param>
 		/// <returns>The cart, or null when it stands in none</returns>
 		private Vagon CartStoodIn(Vector3 feet, out Bounds bounds)
 		{
 			bounds = new Bounds();
 			Collider under = humanoid.m_lastGroundCollider;
 			Vagon standsOn = ((under != null) ? under.GetComponentInParent<Vagon>() : null);
-			if (standsOn != null && CartObstacle.LocalBounds(standsOn.transform, out bounds))
+			if (standsOn != null && CartObstacle.BedBounds(standsOn, out bounds) && standsOn.transform.InverseTransformPoint(feet).z <= bounds.max.z)
 			{
 				return(standsOn);
 			}
 			foreach (Vagon cart in Vagon.m_instances)
 			{
-				if (cart == null || Utils.DistanceXZ(cart.transform.position, feet) > CartReach || !CartObstacle.LocalBounds(cart.transform, out bounds))
+				if (cart == null || Utils.DistanceXZ(cart.transform.position, feet) > CartReach || !CartObstacle.BedBounds(cart, out bounds))
 				{
 					continue;
 				}
@@ -169,11 +170,11 @@ namespace VikingVillages
 		internal const float CartBedLift = 0.3f;
 
 		/// <summary>
-		/// Checks whether a point in a cart's own space stands in its bed - inside what its colliders take up, seen from
-		/// above, and CartBedLift or more above their bottom
+		/// Checks whether a point in a cart's own space stands in its bed - inside what the bed takes up, seen from
+		/// above, and CartBedLift or more above its bottom, the wheels' included
 		/// </summary>
 		/// <param name="local">The point, in the cart's own space</param>
-		/// <param name="bounds">What the cart's colliders take up, in its own space</param>
+		/// <param name="bounds">What the cart's bed takes up, in its own space (see CartObstacle.BedBounds)</param>
 		/// <returns>True when it does</returns>
 		internal static bool InCartBed(Vector3 local, Bounds bounds)
 		{
