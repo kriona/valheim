@@ -164,11 +164,12 @@ namespace Subtitles.Tests
 		}
 
 		[Fact]
-		public void NothingIsHeardPastASoundsRange()
+		public void ALogarithmicFadeStopsAtTheEndOfItsRange()
 		{
-			Assert.Equal(0.1f, SoundVolume.AtDistance(AudioRolloffMode.Logarithmic, 5f, 50f, null, 50f), 3);
-			Assert.Equal(0f, SoundVolume.AtDistance(AudioRolloffMode.Logarithmic, 5f, 50f, null, 51f), 3);
-			Assert.Equal(0f, SoundVolume.AtDistance(AudioRolloffMode.Logarithmic, 5f, 50f, null, 200f), 3);
+			Assert.Equal(0.125f, SoundVolume.AtDistance(AudioRolloffMode.Logarithmic, 10f, 80f, null, 80f), 3);
+			Assert.Equal(0.125f, SoundVolume.AtDistance(AudioRolloffMode.Logarithmic, 10f, 80f, null, 81f), 3);
+			Assert.Equal(0.125f, SoundVolume.AtDistance(AudioRolloffMode.Logarithmic, 10f, 80f, null, 200f), 3);
+			Assert.Equal(1f, SoundVolume.AtDistance(AudioRolloffMode.Logarithmic, 10f, 5f, null, 200f), 3);
 		}
 	}
 }

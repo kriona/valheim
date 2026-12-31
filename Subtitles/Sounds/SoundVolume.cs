@@ -8,17 +8,16 @@ namespace Subtitles
 	internal static class SoundVolume
 	{
 		/// <summary>
-		/// Works out how much of a sound's volume is left at a distance, the way Unity fades sounds but with
-		/// nothing left past its range
+		/// Works out how much of a sound's volume is left at a distance, the way Unity fades sounds
 		/// </summary>
 		/// <remarks>
 		/// ZSFX.GetVolumeModifierByDistance is the game's own estimate, which has sounds with a logarithmic falloff far
-		/// louder than they're played. Unity itself never lets those go silent - past their max distance they keep the volume
-		/// they have there, which for many is 10% or more however far away they are
+		/// louder than they're played. Unity never lets those go silent - past their max distance they keep the volume they
+		/// have there, which for many, like the Gjall's calls, is 10% or more however far away they are
 		/// </remarks>
 		/// <param name="mode">How the sound fades</param>
 		/// <param name="min">The distance it starts to fade at</param>
-		/// <param name="max">The end of its range</param>
+		/// <param name="max">The distance it stops fading at</param>
 		/// <param name="curve">Its fade by distance / max, for the Custom mode</param>
 		/// <param name="distance">How far away it is</param>
 		/// <returns>The volume left, from 0 to 1</returns>
@@ -32,7 +31,7 @@ namespace Subtitles
 					{
 						return(1f);
 					}
-					return((distance > max) ? 0f : Mathf.Clamp01(min / distance));
+					return(Mathf.Clamp01(min / Mathf.Min(distance, Mathf.Max(min, max))));
 				}
 				case AudioRolloffMode.Custom:
 				{
@@ -56,14 +55,10 @@ namespace Subtitles
 		{
 			AudioSource source = sfx.m_audioSource;
 			float distance = Vector3.Distance(sfx.transform.position, listener);
-			if (source.spatialBlend > 0f && distance > source.maxDistance)
-			{
-				return(0f);
-			}
 			float volume = (sfx.m_minVol + sfx.m_maxVol) * 0.5f;
 			AnimationCurve curve = ((source.rolloffMode == AudioRolloffMode.Custom) ? source.GetCustomCurve(AudioSourceCurveType.CustomRolloff) : null);
 			float left = AtDistance(source.rolloffMode, source.minDistance, source.maxDistance, curve, distance);
-			// A sound that's only partly placed in the world is heard at full volume for the rest, up to its range
+			// A sound that's only partly placed in the world is heard at full volume for the rest, at any distance
 			return(Mathf.Clamp01(volume * Mathf.Lerp(1f, left, source.spatialBlend)));
 		}
 	}
