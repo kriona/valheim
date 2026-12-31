@@ -175,8 +175,8 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Describes the loot lying around the village for the debug hover text - how much there is and why the viking
-		/// leaves what it leaves
+		/// Describes the loot lying around the village for the debug hover text - how much there is, counting each thing in
+		/// a viking's tombstone like an item on the ground, and why the viking leaves what it leaves
 		/// </summary>
 		/// <returns>The line, ending in a line break</returns>
 		private string DebugLoot()
@@ -192,38 +192,55 @@ namespace VikingVillages
 			int claimed = 0;
 			int noRoom = 0;
 			int wanted = 0;
-			foreach (ItemDrop drop in LoadedDrops())
+			ZNetView looked = null;
+			LootStanding standing = LootStanding.Outside;
+			foreach (Lying thing in LoadedLying())
 			{
-				ZNetView view = ((drop != null) ? drop.m_nview : null);
-				if (view == null || !view.IsValid() || village.DistanceOutside(view.transform.position) > LootReach + DebugLootMargin)
+				// The things in a tombstone come one after another, so what holds for all of them is worked out once
+				if (thing.View != looked)
+				{
+					looked = thing.View;
+					standing = DebugStanding(looked, mayLeave);
+				}
+				if (standing == LootStanding.Outside)
 				{
 					continue;
 				}
-				ZDOID id = view.GetZDO().m_uid;
 				lying++;
-				if (!IsLoot(view))
+				switch (standing)
 				{
-					settling++;
-				}
-				else if (village.DistanceOutside(view.transform.position) > (mayLeave ? LootReach : 0f))
-				{
-					far++;
-				}
-				else if (Avoided(id))
-				{
-					avoided++;
-				}
-				else if (HeldByOther(id))
-				{
-					claimed++;
-				}
-				else if ((!DebugWantsLoot(drop.m_itemData, chests, carriesOut, wants) && !NeededToRebuild(drop.m_itemData)) || CarryRoom(drop.m_itemData, CarryLoot) <= 0)
-				{
-					noRoom++;
-				}
-				else
-				{
-					wanted++;
+					case LootStanding.Settling:
+					{
+						settling++;
+						break;
+					}
+					case LootStanding.TooFar:
+					{
+						far++;
+						break;
+					}
+					case LootStanding.Avoided:
+					{
+						avoided++;
+						break;
+					}
+					case LootStanding.Claimed:
+					{
+						claimed++;
+						break;
+					}
+					default:
+					{
+						if ((!DebugWantsLoot(thing.Item, chests, carriesOut, wants) && !NeededToRebuild(thing.Item)) || CarryRoom(thing.Item, CarryLoot) <= 0)
+						{
+							noRoom++;
+						}
+						else
+						{
+							wanted++;
+						}
+						break;
+					}
 				}
 			}
 			if (lying == 0)
@@ -231,6 +248,72 @@ namespace VikingVillages
 				return("Loot: none, " + chests.Count + " usable chests\n");
 			}
 			return("Loot: " + lying + " lying, " + wanted + " to take, " + chests.Count + " usable chests - left: " + settling + " not loot or settling, " + far + " too far, " + avoided + " unreachable, " + claimed + " taken by others, " + noRoom + " no room\n");
+		}
+
+		/// <summary>
+		/// Whether the viking may go for an item on the ground or a tombstone, for the debug loot line - whatever the
+		/// item or the things in the tombstone are
+		/// </summary>
+		private enum LootStanding
+		{
+			/// <summary>
+			/// Too far past the village's edge to be counted at all
+			/// </summary>
+			Outside,
+
+			/// <summary>
+			/// Not loot, or not at rest yet (see IsLoot)
+			/// </summary>
+			Settling,
+
+			/// <summary>
+			/// Farther past the village's edge than the viking goes for loot now
+			/// </summary>
+			TooFar,
+
+			/// <summary>
+			/// Left alone after a try at it failed (see Avoided)
+			/// </summary>
+			Avoided,
+
+			/// <summary>
+			/// Another viking is after it (see HeldByOther)
+			/// </summary>
+			Claimed,
+
+			/// <summary>
+			/// Free to take, if the viking wants it and has room
+			/// </summary>
+			Free
+		}
+
+		/// <summary>
+		/// Works out whether the viking may go for an item on the ground or a tombstone, for the debug loot line
+		/// </summary>
+		/// <param name="view">The item or tombstone</param>
+		/// <param name="mayLeave">Whether the viking may leave the village now (see MayLeave)</param>
+		/// <returns>How it stands</returns>
+		private LootStanding DebugStanding(ZNetView view, bool mayLeave)
+		{
+			float outside = village.DistanceOutside(view.transform.position);
+			if (outside > LootReach + DebugLootMargin)
+			{
+				return(LootStanding.Outside);
+			}
+			if (!IsLoot(view))
+			{
+				return(LootStanding.Settling);
+			}
+			if (outside > (mayLeave ? LootReach : 0f))
+			{
+				return(LootStanding.TooFar);
+			}
+			ZDOID id = view.GetZDO().m_uid;
+			if (Avoided(id))
+			{
+				return(LootStanding.Avoided);
+			}
+			return(HeldByOther(id) ? LootStanding.Claimed : LootStanding.Free);
 		}
 
 		/// <summary>
