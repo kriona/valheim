@@ -55,6 +55,11 @@ namespace ZombieApocalypse
 		/// </summary>
 		private const string SleepingParameter = "sleeping";
 
+		/// <summary>
+		/// The deer's prefab, whose zombie has no voice
+		/// </summary>
+		private const string DeerPrefab = "Deer";
+
 		private static HashSet<string> excludedNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 		private static List<string> excludedPrefixes = new List<string>();
 
@@ -216,7 +221,7 @@ namespace ZombieApocalypse
 		/// never tamed, since a tamed creature isn't hostile to players whatever its faction. It doesn't flee, and it
 		/// attacks player buildings without being provoked first. An animal, which has no attacks, rams its enemies
 		/// through ZombieCharge instead of fleeing from them. It rolls no loot of its own, since it drops the
-		/// loot its creature rolled when it first died
+		/// loot its creature rolled when it first died. A zombie deer keeps quiet until it's killed
 		/// </remarks>
 		/// <param name="character">The creature, already marked with ZombieState.ZombieKey</param>
 		public static void Apply(Character character)
@@ -248,6 +253,13 @@ namespace ZombieApocalypse
 			else if (character.GetComponent<AnimalAI>() != null && character.GetComponent<ZombieCharge>() == null)
 			{
 				character.gameObject.AddComponent<ZombieCharge>();
+			}
+			if (Utils.GetPrefabName(character.gameObject) == DeerPrefab)
+			{
+				// The whine it makes as it stands up and the call it makes now and then sound too gentle for a zombie
+				BaseAI deer = character.GetComponent<BaseAI>();
+				deer.m_alertedEffects = new EffectList();
+				deer.m_idleSound = new EffectList();
 			}
 			CharacterDrop drop = character.GetComponent<CharacterDrop>();
 			if (drop != null)
