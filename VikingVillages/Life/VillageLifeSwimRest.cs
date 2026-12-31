@@ -62,6 +62,13 @@ namespace VikingVillages
 		private int swimRefusedFrame = -1;
 
 		/// <summary>
+		/// How long the viking leaves something alone when the swim to it is too far (see PassesOverForSwim), in seconds -
+		/// longer than AvoidTime, since the swim stays as far until the viking sets off from elsewhere or eats for more
+		/// stamina, and each look at it searches for a path
+		/// </summary>
+		private const float SwimAvoidTime = 300f;
+
+		/// <summary>
 		/// Whether the viking set out on a swim to ground across the water that its full stamina doesn't cover, since it's
 		/// the only way home, and where to - while it has stamina left, it only makes for ground nearer there as it tires,
 		/// so it doesn't turn back over and over (see OnlyOnward)
@@ -237,7 +244,7 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Has the viking leave something alone for a while when getting to it takes a swim too far for it (see
+		/// Has the viking leave something alone for SwimAvoidTime when getting to it takes a swim too far for it (see
 		/// StaminaRules.LongestSwim) - out and back for something out in the water. The path there is only searched for
 		/// when there's deep water straight between them, and a swim on a way around that is caught at the bank (see
 		/// RestBeforeSwim)
@@ -271,7 +278,7 @@ namespace VikingVillages
 				return(false);
 			}
 			NoteSwimTurnedDown("passes over " + Utils.GetPrefabName(view.gameObject) + " at " + Coords.Of(view.transform.position), meters, cost);
-			Avoid(view, AvoidTime, SwimNotCounted);
+			Avoid(view, SwimAvoidTime, SwimNotCounted);
 			return(true);
 		}
 
