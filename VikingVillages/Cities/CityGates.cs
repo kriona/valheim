@@ -628,6 +628,57 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Checks whether something at a point is in the way through a gate - in its gateway or on its lowered drawbridge,
+		/// from GatewayIn inside the walls' line out to the deck's far end, but not down in the moat or up on the walkway
+		/// </summary>
+		/// <param name="line">The walls' line</param>
+		/// <param name="gate">Where the gate stands on the line</param>
+		/// <param name="point">The point, in the city's coordinates</param>
+		/// <param name="rise">How far above the city's ground it is, in meters</param>
+		/// <param name="margin">How far past the way's edges still counts, in meters</param>
+		/// <returns>True when it is</returns>
+		internal static bool BlocksGate(CityLayout.Box line, Vector2 gate, Vector2 point, float rise, float margin)
+		{
+			int side = CityMoat.SideOf(line, gate);
+			if (side < 0 || rise > GatewayRise || rise < -CityMoat.DownBelow)
+			{
+				return(false);
+			}
+			Vector2 offset = point - gate;
+			float outward = Vector2.Dot(offset, CityLayout.Sides[side]);
+			float along = Mathf.Abs(Vector2.Dot(offset, CityWalls.AxisOf(side)));
+			return(outward >= -GatewayIn - margin && outward <= BridgeOut + BridgeLength + margin && along <= CityPlan.DrawbridgeHalf + margin);
+		}
+
+		/// <summary>
+		/// Checks whether something at a point is in the way through any of a village's city gates (see the overload for
+		/// one gate)
+		/// </summary>
+		/// <param name="village">The village</param>
+		/// <param name="point">The point</param>
+		/// <param name="margin">How far past the way's edges still counts, in meters</param>
+		/// <returns>True when it is, false for a village that isn't a city or when its plan can't be made</returns>
+		internal static bool BlocksGate(Village village, Vector3 point, float margin)
+		{
+			CityPlan plan = (village.IsCity() ? CityBuilder.PlanOf(village.Zdo) : null);
+			if (plan == null)
+			{
+				return(false);
+			}
+			Vector3 anchor = village.Zdo.GetPosition();
+			float rise = point.y - village.Zdo.GetFloat(CityAnchor.LevelKey, anchor.y);
+			Vector2 here = new Vector2(point.x - anchor.x, point.z - anchor.z);
+			foreach (Vector2 gate in plan.Walls.Gates)
+			{
+				if (BlocksGate(plan.Walls.Line, gate, here, rise, margin))
+				{
+					return(true);
+				}
+			}
+			return(false);
+		}
+
+		/// <summary>
 		/// Checks whether closing a city's gates would shut one of its vikings out - one past the walls' line, but not one
 		/// up on the walls or a tower jutting out past it (see CityRaid.OnWalls), or on a tower's lower floors where it
 		/// juts out (see InTower)

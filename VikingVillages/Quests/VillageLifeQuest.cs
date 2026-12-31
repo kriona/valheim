@@ -2207,7 +2207,8 @@ namespace VikingVillages
 
 			/// <summary>
 			/// Pulls the village's cart out to the spot the quest's vikings leave from, and stands there with it hooked up
-			/// for the others - or, when the cart isn't at home or the viking can't get it there, goes without it
+			/// for the others - or, when the cart isn't in the village or the viking can't get it there, goes without it. One
+			/// it let go of in a city's gateway on the way out, as for a fight, is hooked up again there
 			/// </summary>
 			/// <param name="dt">Seconds since the AI's last update</param>
 			/// <returns>True while it pulls the cart out or waits there with it, and false once it goes without it</returns>
@@ -2216,7 +2217,7 @@ namespace VikingVillages
 				if (cartPull == null)
 				{
 					VillageCarts.Status status = VillageCarts.Of(life.village);
-					if (status.State != CartRules.CartState.Home || status.Cart == null || !Claim(status.Id))
+					if (status.Cart == null || !VillageCarts.Inside(life.village, status.Cart.transform.position) || !Claim(status.Id))
 					{
 						wantsCart = false;
 						return(false);

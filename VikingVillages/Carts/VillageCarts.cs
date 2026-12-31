@@ -362,6 +362,24 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// How near the way through a city's gate a cart's origin still has it standing in the way, in meters - about half
+		/// its width
+		/// </summary>
+		private const float GateMargin = 1f;
+
+		/// <summary>
+		/// Checks whether a cart at a point is home - in the village, but not in a city's gateway or on its drawbridge,
+		/// where it would block the way
+		/// </summary>
+		/// <param name="village">The village</param>
+		/// <param name="point">Where the cart stands</param>
+		/// <returns>True when it is</returns>
+		internal static bool IsHome(Village village, Vector3 point)
+		{
+			return(Inside(village, point) && !CityGates.BlocksGate(village, point, GateMargin));
+		}
+
+		/// <summary>
 		/// Checks whether a cart belongs to a village
 		/// </summary>
 		/// <param name="cart">The cart's ZDO</param>
@@ -428,7 +446,7 @@ namespace VikingVillages
 				}
 				// Until the village's owner has noted one as its own, any of its carts may be the one
 				bool own = (status.Cart == cart || (!recorded && allowed));
-				bool atHome = Inside(village, cart.transform.position);
+				bool atHome = IsHome(village, cart.transform.position);
 				bool brought = (!own && !atHome && VillageLife.BroughtAlong(zdo));
 				CartRules.CartWork work = CartRules.WorkFor(own, atHome, holds, unload, cart.IsAttached(), brought);
 				if (work == CartRules.CartWork.Unload)
@@ -466,7 +484,7 @@ namespace VikingVillages
 			{
 				village.Zdo.Set(AwaySinceKey, 0L);
 			}
-			bool inside = (loaded && (village.Contains(position) || village.InHouse(position, 0.5f)));
+			bool inside = (loaded && IsHome(village, position));
 			double day = ((EnvMan.instance != null) ? EnvMan.instance.m_dayLengthSec : 1800.0);
 			long questUntil = village.Zdo.GetLong(OnQuestUntilKey, 0L);
 			bool onQuest = (questUntil > 0L && NetTime.Now() < questUntil);
@@ -943,8 +961,8 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Checks whether a cart fits at a spot - inside the village, clear of every door and doorstep, away from the
-		/// fire's flames, on open ground (see VillageFurnishing.OpenGround)
+		/// Checks whether a cart fits at a spot - inside the village, clear of every door and doorstep and the way through
+		/// a city's gates, away from the fire's flames, on open ground (see VillageFurnishing.OpenGround)
 		/// </summary>
 		/// <param name="village">The village</param>
 		/// <param name="origin">Where the cart's origin would stand</param>
@@ -966,7 +984,7 @@ namespace VikingVillages
 			{
 				miss = CartRules.SpotMiss.Outside;
 			}
-			else if (CartRules.BlocksDoor(flat, doors, reach))
+			else if (CartRules.BlocksDoor(flat, doors, reach) || CityGates.BlocksGate(village, new Vector3(center.x, origin.y, center.z), reach))
 			{
 				miss = CartRules.SpotMiss.Door;
 			}

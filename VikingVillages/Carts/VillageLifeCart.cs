@@ -104,9 +104,10 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Finds the job pulling the village's cart into the village, for a viking that came home from a quest or the road
-		/// pulling it - until the cart stands in the village, is gone or a player took it
+		/// pulling it - until the cart is home (see VillageCarts.IsHome) or gone, or a player took it
 		/// </summary>
-		/// <returns>The job, or null when it brought no cart home or the cart is home</returns>
+		/// <returns>The job, or null when it brought no cart home, the cart is home or the viking is leaving it alone for a
+		/// while after it couldn't pull it</returns>
 		private Job FindQuestCartWork()
 		{
 			ZDO zdo = nview.GetZDO();
@@ -129,13 +130,13 @@ namespace VikingVillages
 			ZDO cartZdo = QuestCartLink.Find(zdo, VillageCarts.LoadedCarts());
 			ZNetView view = ((cartZdo != null && ZNetScene.instance != null) ? ZNetScene.instance.FindInstance(cartZdo) : null);
 			Vagon cart = ((view != null) ? view.GetComponent<Vagon>() : null);
-			bool home = (cart != null && village != null && (village.Contains(cart.transform.position) || village.InHouse(cart.transform.position, 0.5f)) && !CartHitch.IsHitched(cart, humanoid));
+			bool home = (cart != null && village != null && VillageCarts.IsHome(village, cart.transform.position) && !CartHitch.IsHitched(cart, humanoid));
 			if (cart == null || village == null || home || !VillageCarts.IsVikingCart(cart))
 			{
 				QuestCartLink.Clear(zdo);
 				return(null);
 			}
-			return(ClaimWork(cartZdo.m_uid) ? new CartFetchJob(this, cart, true) : null);
+			return((!Avoided(cartZdo.m_uid) && ClaimWork(cartZdo.m_uid)) ? new CartFetchJob(this, cart, true) : null);
 		}
 
 		/// <summary>

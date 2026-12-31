@@ -52,6 +52,45 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that a cart in a gateway or anywhere on its lowered drawbridge is in the way through the gate, and one
+		/// past the way's edges, down in the moat or up on the walkway isn't
+		/// </summary>
+		/// <param name="along">How far along the wall from the gate it stands, in meters</param>
+		/// <param name="outward">How far out from the walls' line it stands, in meters</param>
+		/// <param name="rise">How far above the city's ground it stands, in meters</param>
+		/// <param name="blocks">Whether it's in the way</param>
+		[Theory]
+		[InlineData(0f, 0f, 0f, true)]
+		[InlineData(1.6f, 1.2f, 0.6f, true)]
+		[InlineData(-1.4f, 4.4f, 0.8f, true)]
+		[InlineData(-0.6f, 0.6f, 0.6f, true)]
+		[InlineData(0f, 10.7f, 0.2f, true)]
+		[InlineData(0f, 10.9f, 0.2f, false)]
+		[InlineData(0f, -2.9f, 0f, true)]
+		[InlineData(0f, -3.1f, 0f, false)]
+		[InlineData(2.4f, 1f, 0f, false)]
+		[InlineData(-2.4f, 1f, 0f, false)]
+		[InlineData(0f, 5f, -4f, false)]
+		[InlineData(0f, 1f, 3.1f, false)]
+		public void FindsWhatBlocksTheGate(float along, float outward, float rise, bool blocks)
+		{
+			Assert.Equal(blocks, CityGates.BlocksGate(Line, Gate, Gate + new Vector2(along, outward), rise, 0f));
+		}
+
+		/// <summary>
+		/// Checks that a margin widens the way through a gate on every side
+		/// </summary>
+		[Fact]
+		public void MarginWidensTheWayThroughTheGate()
+		{
+			Assert.True(CityGates.BlocksGate(Line, Gate, Gate + new Vector2(3.2f, 1f), 0f, 1f));
+			Assert.True(CityGates.BlocksGate(Line, Gate, Gate + new Vector2(0f, -3.9f), 0f, 1f));
+			Assert.True(CityGates.BlocksGate(Line, Gate, Gate + new Vector2(0f, 11.7f), 0f, 1f));
+			Assert.False(CityGates.BlocksGate(Line, Gate, Gate + new Vector2(3.4f, 1f), 0f, 1f));
+			Assert.False(CityGates.BlocksGate(Line, Gate, Gate + new Vector2(0f, -4.1f), 0f, 1f));
+		}
+
+		/// <summary>
 		/// Checks that the gate a path leads through is found, the first of two, wherever along a stretch it stands, and
 		/// none for a path that only passes by one, or with no path
 		/// </summary>
