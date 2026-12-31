@@ -391,8 +391,15 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Notes who hit a village's dummy, on the client that owns it, so it spars with them (see Spars)
+		/// Notes who hit a village's dummy, on the client that owns it, so it spars with them (see Spars), and has it turn
+		/// to face them
 		/// </summary>
+		/// <remarks>
+		/// The dummy only swings at someone within 20 degrees of straight ahead, and it only turns while it runs - its
+		/// turning speed is 0 otherwise. Its AI only has it run once it has set off along a path after someone out of its
+		/// reach, so without this it could never turn to a viking knocked around to its side. It stays where it is, since
+		/// its running speed is 0 too
+		/// </remarks>
 		/// <param name="dummy">The character hit</param>
 		/// <param name="attacker">Who hit it, or null</param>
 		public static void NoteHit(Character dummy, Character attacker)
@@ -401,6 +408,7 @@ namespace VikingVillages
 			{
 				return;
 			}
+			dummy.SetRun(true);
 			ZDOID id = dummy.GetZDOID();
 			if (!hits.TryGetValue(id, out Dictionary<ZDOID, LastHit> partners))
 			{
