@@ -112,8 +112,10 @@ namespace VikingVillages
 		/// <summary>
 		/// Works out how many more of an item a village wants from a quest - all the wood and food it's brought, and of
 		/// anything else, as much as fills the stacks of it the village keeps (see KeptStacks), less what its chests hold
-		/// already, the rest of which its vikings would carry out and drop. A city wants as many coins as its coin chests
-		/// have room for (see StoresCoins). It wants none of what summons a boss (see BossItems)
+		/// already, the rest of which its vikings would carry out and drop. A city wants as much as its chests have room
+		/// for, past what's on its way there, of whatever but gear has a home in them (see CityChests.IsHome). Of gear,
+		/// which a viking may put on rather than store, and of anything else, it wants what any village does. Neither
+		/// wants any of what summons a boss (see BossItems)
 		/// </summary>
 		/// <param name="village">The village</param>
 		/// <param name="prefabName">The item's prefab name</param>
@@ -130,9 +132,20 @@ namespace VikingVillages
 			{
 				return(int.MaxValue);
 			}
-			if (village.IsCity() && GoldLedger.IsCoins(prefabName))
+			bool city = village.IsCity();
+			if (city && GoldLedger.IsCoins(prefabName))
 			{
 				return(StoresCoins(village, int.MaxValue));
+			}
+			CityChests.Kept kept = null;
+			int room = 0;
+			if (city && !IsGear(item))
+			{
+				room = CityTreasury.Stores(int.MaxValue, CityRoom(village, item, out kept), LootOnTheWay(village, prefabName));
+				if (CityChests.IsHome(kept))
+				{
+					return(room);
+				}
 			}
 			int held = 0;
 			foreach (Container chest in VillageChests(village))
@@ -142,7 +155,9 @@ namespace VikingVillages
 					held += ((stored.m_shared.m_name == item.m_shared.m_name) ? stored.m_stack : 0);
 				}
 			}
-			return(KeepRoomFor(held, KeptStacks(item, village.IsCity()), item.m_shared.m_maxStackSize));
+			int stacksLeave = KeepRoomFor(held, KeptStacks(item, city), item.m_shared.m_maxStackSize);
+			// Things with no home share the Storage Hall's chests for them, so a city keeps only a village's stacks of each
+			return((kept != null) ? Mathf.Min(room, stacksLeave) : stacksLeave);
 		}
 
 		/// <summary>

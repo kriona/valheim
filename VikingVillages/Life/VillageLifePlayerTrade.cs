@@ -337,19 +337,34 @@ namespace VikingVillages
 			{
 				return(coins);
 			}
-			CityChests.Facts facts = CityChests.FactsOf(coin);
-			bool found = false;
+			int room = CityRoom(village, coin, out CityChests.Kept kept);
+			return((kept != null) ? CityTreasury.Stores(coins, room, LootOnTheWay(village, TraderTrade.CoinPrefab)) : coins);
+		}
+
+		/// <summary>
+		/// Counts how many of an item a city's loaded chests that store it have room for (see CityChests.StoredBy) - one
+		/// someone has open too, since it's free again soon
+		/// </summary>
+		/// <param name="village">The city</param>
+		/// <param name="item">The item</param>
+		/// <param name="kept">Set to what stores it in one of the chests, or null when none of them does</param>
+		/// <returns>How many</returns>
+		private static int CityRoom(Village village, ItemDrop.ItemData item, out CityChests.Kept kept)
+		{
+			kept = null;
+			CityChests.Facts facts = CityChests.FactsOf(item);
 			int room = 0;
 			foreach (Container chest in VillageChests(village))
 			{
 				CityChests.Kept[] keeps = CityChests.KeepsOf(chest);
-				if (keeps != null && CityChests.KeptBy(keeps, facts) != null)
+				CityChests.Kept stored = ((keeps != null) ? CityChests.StoredBy(keeps, facts) : null);
+				if (stored != null)
 				{
-					found = true;
-					room += CityChests.RoomIn(keeps, chest, coin);
+					kept = stored;
+					room += CityChests.RoomIn(keeps, chest, item);
 				}
 			}
-			return(found ? CityTreasury.Stores(coins, room, LootOnTheWay(village, TraderTrade.CoinPrefab)) : coins);
+			return(room);
 		}
 
 		/// <summary>

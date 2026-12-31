@@ -157,11 +157,11 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Leaves behind what a quest finds that its village wouldn't keep - past the stacks it keeps of something its
-		/// vikings don't use, or what summons a boss (see VillageLife.KeepRoom) - so they don't carry it home only to
-		/// drop it outside the village again, never leaving behind the item the quest is for, or a boss drop, which goes
-		/// into the village's hidden store (see BossStore). Of ancient seeds, it brings home only those the store has a use
-		/// for, even on a quest for them (see BossStore.SeedRoom)
+		/// Leaves behind what a quest finds that its village wouldn't keep - past the stacks it keeps, or a city's chests
+		/// have room for, of something its vikings don't use, or what summons a boss (see VillageLife.KeepRoom) - so they
+		/// don't carry it home only to drop it outside the village again, never leaving behind the item the quest is for,
+		/// or a boss drop, which goes into the village's hidden store (see BossStore). Of ancient seeds, it brings home
+		/// only those the store has a use for, even on a quest for them (see BossStore.SeedRoom)
 		/// </summary>
 		/// <param name="village">The village</param>
 		/// <param name="record">The quest</param>

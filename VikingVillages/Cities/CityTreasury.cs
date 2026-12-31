@@ -67,10 +67,10 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Works out how many of some coins a city was paid its coin chests can take, past those its vikings already carry
-		/// there
+		/// there - or of anything else, the chests that store it (see VillageLife.KeepRoom)
 		/// </summary>
 		/// <param name="coins">The coins it was paid</param>
-		/// <param name="room">How many the coin chests have room for</param>
+		/// <param name="room">How many the chests have room for</param>
 		/// <param name="coming">How many its vikings carry there</param>
 		/// <returns>How many, from none to all of them</returns>
 		internal static int Stores(int coins, int room, int coming)

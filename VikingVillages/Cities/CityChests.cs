@@ -731,6 +731,30 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Finds what of a chest's role stores an item for good (see KeptBy), its overflow included - not an entry the
+		/// item only passes through on its way to another chest, or one that takes only what's delivered to it
+		/// </summary>
+		/// <param name="keeps">The chest's role</param>
+		/// <param name="item">The item</param>
+		/// <returns>The entry, or null when the chest doesn't store the item</returns>
+		internal static Kept StoredBy(Kept[] keeps, Facts item)
+		{
+			Kept kept = KeptBy(keeps, item);
+			return((kept != null && !kept.Passing && !kept.Delivered) ? kept : null);
+		}
+
+		/// <summary>
+		/// Checks whether what stores an item is a home for it, keeping it by its name or its group - not one of the
+		/// Storage Hall's chests for everything with no home, which such items share
+		/// </summary>
+		/// <param name="kept">What stores it (see StoredBy), or null for nothing</param>
+		/// <returns>True when it is</returns>
+		internal static bool IsHome(Kept kept)
+		{
+			return(kept != null && kept.Group != Group.Anything);
+		}
+
+		/// <summary>
 		/// Works out the most of an item a chest keeps - its count, its slots' worth, or its share of the chest's slots
 		/// with the other items kept by share, and a group's, the whole chest
 		/// </summary>

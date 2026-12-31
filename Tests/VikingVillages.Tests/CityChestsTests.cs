@@ -191,6 +191,50 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that what a chest keeps by name or group, its overflow included, counts as stored at home there, that an
+		/// item with no home is stored but not at home, and that a chest an item only passes through or is delivered to
+		/// doesn't store it
+		/// </summary>
+		/// <param name="role">The chest's role</param>
+		/// <param name="prefab">The item's prefab</param>
+		/// <param name="group">The item's group, as a CityChests.Group</param>
+		/// <param name="stored">Whether the chest stores it</param>
+		/// <param name="home">Whether that's its home</param>
+		[Theory]
+		[InlineData("Storage_Hall:2", "Feathers", (int)CityChests.Group.None, true, true)]
+		[InlineData("Storage_Hall:8", "Feathers", (int)CityChests.Group.None, true, true)]
+		[InlineData("Storage_Hall:6", "TrophyLox", (int)CityChests.Group.None, true, true)]
+		[InlineData("Smithy:3", "LoxPelt", (int)CityChests.Group.None, true, true)]
+		[InlineData("Farmhouse:9", "LoxPelt", (int)CityChests.Group.None, false, false)]
+		[InlineData("Barracks:0", "SwordIron", (int)CityChests.Group.Weapons, true, true)]
+		[InlineData("Barracks:3", "Sausages", (int)CityChests.Group.Food, false, false)]
+		[InlineData("Storage_Hall:10", "SomethingNew", (int)CityChests.Group.None, true, false)]
+		[InlineData("Storage_Hall:10", "Feathers", (int)CityChests.Group.None, false, false)]
+		public void StoresThingsAtHome(string role, string prefab, int group, bool stored, bool home)
+		{
+			CityChests.Kept[] keeps = CityChests.RoleFrom(role);
+			Assert.NotNull(keeps);
+			CityChests.Kept kept = CityChests.StoredBy(keeps, Item(prefab, (CityChests.Group)group));
+			Assert.Equal(stored, kept != null);
+			Assert.Equal(home, CityChests.IsHome(kept));
+		}
+
+		/// <summary>
+		/// Checks that a city's chests of feathers and lox pelts have room for more once they hold 2 stacks, and none once
+		/// they hold all they keep
+		/// </summary>
+		[Fact]
+		public void KeepsMoreThanAVillagesStacks()
+		{
+			CityChests.Kept[] feathers = CityChests.RoleFrom("Storage_Hall:2");
+			CityChests.Kept[] hides = CityChests.RoleFrom("Smithy:3");
+			Assert.Equal(22 * 50, CityChests.Room(feathers, Item("Feathers"), 24, 2, 100, 0));
+			Assert.Equal(0, CityChests.Room(feathers, Item("Feathers"), 24, 24, 1200, 0));
+			Assert.Equal(2 * 50, CityChests.Room(hides, Item("LoxPelt"), 24, 2, 100, 0));
+			Assert.Equal(0, CityChests.Room(hides, Item("LoxPelt"), 24, 4, 200, 0));
+		}
+
+		/// <summary>
 		/// Checks that one of the Storage Hall's chests, while empty, takes all of any gift a city's Dvergr envoy hands over
 		/// </summary>
 		[Fact]
