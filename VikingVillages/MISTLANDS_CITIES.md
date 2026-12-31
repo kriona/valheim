@@ -217,12 +217,12 @@ The envoy's Dvergr, from the Ashlands, also talk about the water:
 - At least half of it over water, and 70% for a good site. The harbor is taken as 80 meters from its middle to its edge until the blueprints say otherwise
 - Water at least 2.5 meters deep under a fifth of it, for the boats
 - Ground on the shore 30 meters across for the land blueprints, rising and falling 16 meters at most, and 6 for a good site. It can't be on a small island
-
+- Room for every building made so far as `vv_tryharbor` lays them out, with water deep enough for their boats and the boats' ways out to sea. That's about 180 meters along the shore and 115 out from it
 - A place for the Gate's stairs to come down on fairly flat ground, clear of cliffs. When a harbor is built, they go where the first 16 meters inland are flattest
 
-Deep water is fine, since the ground can be raised under the buildings. The shallowest sites are picked first.
+Deep water is fine, since the ground can be raised under the buildings. The shallowest sites are picked first. Rocks don't count against a site, since the harbor clears those in its way.
 
-**6 a world is realistic.** In 48 made-up worlds, the fewest good sites 1,500 meters apart was 18, and most had about 27. That leaves out rivers and the dungeons and other places a city keeps clear of, so run the command in a few real worlds too.
+**6 a world is realistic.** In 48 made-up worlds, the fewest good sites 1,500 meters apart was 18, and most had about 27. That was before a site needed room for the buildings, and it leaves out rivers and the dungeons and other places a city keeps clear of, so run the command in a few real worlds too.
 
 **Hunting ground should be close.** The command gives each site's distance to its nearest hunting ground and infested mine. Hunts look for dry Mistlands from 150 meters out, and the shore always joins a larger stretch of land.
 
@@ -281,11 +281,11 @@ You'd need these. The Plains city's list is the starting point, without its farm
 - **Homes:** Barracks and Tavern with both kinds of bed, and the Jarl's house
 - **Work:** Cookhouse, Bakery, Brewery, Smithy, Shop, Storage Hall
 - **The rest:** plaza. No watchtowers, the gatehouse does that job
-- **Boats:** 2 docks with 13 berths between them (decided). `City_Dock` and `Visitors_Dock` are first versions to try in `vv_tryharbor`, with bare decks:
-  - **City Dock:** the city's own [boats](#boats), 8 karves and 2 longships. It's 3 tiles wide and 11 long, with a longship across its sea end, 5 karves on one side, and 3 karves and a longship on the other
-  - **Visitors' Dock:** 3 berths left empty for [ships that visit](#visitors-by-ship). It's 3 tiles wide and 7 long, with the envoy's drakkar across its sea end, and longship-sized berths for a trader and a player on its sides
-  - **Bridges:** 2 can join each dock, both on its land end
-  - **Changing one:** keep its deck a plain rectangle, since a boat is moored at the deck's outermost edge on its sign's side. Keep it 3 tiles wide too. With one bridge in the middle of a 2 tile side, the grid counts the water beside the deck as taken, which shuts in the boats there
+- **Boats:** 2 docks with 13 berths between them (decided). `City_Dock` and `Visitors_Dock` are first versions to try in `vv_tryharbor`:
+  - **City Dock:** the city's own [boats](#boats), 8 karves and 2 longships. It's 2 tiles wide and 11 long, with a longship across its sea end, 5 karves on one side, and 3 karves and a longship on the other
+  - **Visitors' Dock:** 3 berths left empty for [ships that visit](#visitors-by-ship). It's 2 tiles wide and 7 long, with the envoy's drakkar across its sea end, and longship-sized berths for a trader and a player on its sides
+  - **Bridges:** 2 can join each dock, side by side on its land end
+  - **Changing one:** keep its deck a plain rectangle, since a boat is moored at the deck's outermost edge on its sign's side. Keep each Bridge sign in the middle of a tile too. With one in the middle of the 2 tile side, the grid counts the water beside the deck as taken, which shuts in the boats there
 - **Valkyries:** a [Valkyrie Roost](#valkyries)
 - **Bridges:** a piece that repeats to fill any gap, and one where bridges meet
 - **On land:** a gatehouse where the bridge meets the shore, since it's the one way in on foot
@@ -295,9 +295,10 @@ What each one has to have for the mod to place it:
 
 - **The same deck height** on every blueprint, so the bridges are level
 - **A sign reading Bridge** wherever a bridge can join it, on a wood pole at the deck's edge, in the middle of a deck tile's side, its text facing out over the water. The mod takes the sign and pole away. `vv_tryharbor` reads them
+- **A sign reading Idle** (decided) on a wood pole wherever one of the [Watch](#who-lives-here) stands guard, its text facing the way they look, as in the Plains' towers and gates. `Gate` has 4, 2 on its deck and 2 upstairs. The mod takes the sign and pole away
 - **Marble pillars down into the water.** The mod raises the seabed under the whole building to meet them, more than the game's 8 meters where it has to, with sides that slope down to the seabed around it (decided). Longer pillars mean less raising
 - **Open water at the berths.** Keep the pillars clear of them. The raised seabed can slope down under a boat, since it stays at least 3 meters under the water
-- **Stairs or tall ladders out of the water** (the 4 meter Dvergr Wood and Dvergr Town Tall Ladders in Dvergr Build Pieces, with the top one level with the deck and a second under it to reach below the surface), since no rescue ship comes for anyone within 100 meters of a harbor
+- **Stairs or tall ladders out of the water** (the 4 meter Dvergr Wood and Dvergr Town Tall Ladders in Dvergr Build Pieces, level with the deck, where one is long enough to reach the water), since no rescue ship comes for anyone within 100 meters of a harbor
 - **A sign at each berth** saying Karve or Longship, since PlanBuild leaves boats out when it saves a blueprint. Signs already mark trees this way in the Plains blueprints
   - Put it on a wood pole at the dock's edge, facing the water. The mod takes the sign and pole away and moors the boat along that edge, its middle in front of the sign and its bow toward open water
 - **A sign reading Fishing** (decided) at each fishing spot, on any blueprint with a deck. Make at least 4 across the city, so 2 Fishers always have a new one to move to (suggested)
@@ -316,7 +317,7 @@ The mod places the buildings, then joins the marks with bridges so every buildin
 
 When every bridge there is gone, they jump into the water and swim to a tall ladder on the other side (decided). Built in `HarborCrossing` and `VillageLifeHarborCross`, see [Hazards](LOGIC.md#hazards) in LOGIC.md. Still to do: leaving a cut-off harbor on foot for somewhere more than 200 meters away.
 
-The planning is built in `HarborBridges`, and `vv_tryharbor layout` builds 5 buildings with it. It joins the buildings the cheapest way first, then adds a second way round wherever losing one tile would cut a building off. A building with one joint, like the Gate, gets one bridge. Where the buildings go is still to do, once their blueprints are made.
+The planning is built in `HarborBridges`, and `vv_tryharbor` builds a harbor of every building made so far with it. It joins the buildings the cheapest way first, then adds a second way round wherever losing one tile would cut a building off. A building with one joint, like the Gate, gets one bridge. Where the buildings go is still to do, once their blueprints are made.
 
 Worked out from the test blueprints with the game's support rules:
 
@@ -418,7 +419,7 @@ Decided, not built: Wandering Traders and Dvergr envoys come to a harbor by ship
 - **Backing in:** Vikings can already reverse a ship as players do, and back into a berth when they dock, so a trader's bow faces open water for leaving
 - **A player's ship in a visitor's berth** (suggested): visitors take the other one, or wait at sea until one is free
 - **The drakkar lies across the dock's sea end** (decided), so it comes alongside from open water and sails off forward. In a lane between decks it would need about 24 meters to turn, against 15 for a longship and 10 for a karve
-  - **The longships start 15 meters back from that end** (suggested), since the drakkar sticks out about 9 meters past each side of the dock
+  - **The longships start 15 meters back from that end** (suggested), since the drakkar sticks out about 12 meters past each side of the dock
 - **Which biome a trader is from** (decided): each of the 5 as likely, from the Black Forest to the Mistlands
 - **What a trader sells** (decided): its own biome's goods, never anything harder than the Mistlands', so no one can buy Ashlands items here
 - **No cart** (decided): they walk from the ship to the Shop
@@ -726,7 +727,7 @@ About 16 minutes of the 19 a Chef works in a day, on one iron cooking station. T
 2. **Search a few worlds for harbor sites** with `vv_scanharbors`, which is built, and look at some of them
 3. **Finish the Plains feast** (see [Food](PLAINS_CITIES.md#food) in PLAINS_CITIES.md), built to take any feast, which is done
 4. **Let a city be more than Plains:** done for its professions, counts, names, colors and blueprint folder (see `CityKind`). A harbor still uses the Plains city's layout and ground until step 7
-5. **Try two blueprints and a bridge** in the water, one of them a dock with a karve, before you make the rest. It settles the deck height, marks, berths, pillars and raised seabed, and shows whether Vikings can walk it. `vv_tryharbor` builds `Gate`, on the shore when you're near one, and `Roost` joined by `Bridge`, ready to try, with the barrier at the [deck edges](#deck-edges)
+5. **Try two blueprints and a bridge** in the water, one of them a dock with a karve, before you make the rest. It settles the deck height, marks, berths, pillars and raised seabed, and shows whether Vikings can walk it. `vv_tryharbor pair` builds `Gate`, on the shore when you're near one, and `Roost` joined by `Bridge`, ready to try, and `vv_tryharbor` builds a whole harbor of the buildings made so far, both with the barrier at the [deck edges](#deck-edges)
 6. **Finish the Dvergr:** shared homes, replacements and the Watch's mages, which is done
 7. **Place the harbors** in the world with their [colors](#colors) and [names](#names), and build the whole city, with the Visitors' Dock out by open water, the Shop closest to it and the City Dock on another side (see [Boats](#boats)). Its bridges, its envoy from the Ashlands, its rule for [being welcome](#being-welcome) and counting it as [Mistlands throughout](#always-mistlands) are built
 8. **Boats:** sailing out of and in to a harbor's berths between its decks, and [traders and envoys coming by ship](#visitors-by-ship), which need the harbors placed. Taking the smallest that fits, going back home and building lost boats back are done

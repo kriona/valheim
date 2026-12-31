@@ -110,6 +110,18 @@ namespace VikingVillages
 			/// The squares of water known not to reach the sea (see VillageBoatSite.ReachesSea)
 			/// </summary>
 			public readonly HashSet<long> Landlocked = new HashSet<long>();
+
+			/// <summary>
+			/// The harbor a spot has to have room for, its boats' water in Moored, or null to only find the Gate a place
+			/// </summary>
+			public HarborTryLayout Harbor;
+
+			/// <summary>
+			/// The ground's height under that harbor, as the game builds it (see HarborGround), and whether its boats all
+			/// have a way out to open water where it stands, turned as given
+			/// </summary>
+			public Func<float, float, float> Ground;
+			public Func<Vector3, Quaternion, bool> Sails;
 		}
 
 		/// <summary>
@@ -145,6 +157,13 @@ namespace VikingVillages
 			public Vector2 Gate;
 			public Vector2 GateInland;
 			public float GateRise;
+
+			/// <summary>
+			/// With a harbor to have room for, where its middle goes and where a player stands for vv_tryharbor to build it
+			/// there, seen from above
+			/// </summary>
+			public Vector2 Harbor;
+			public Vector2 Stand;
 		}
 
 		/// <summary>
@@ -229,7 +248,7 @@ namespace VikingVillages
 			}
 			if (!FindGate(spot, reach, heights, side, world, ref survey))
 			{
-				survey.Failed = "no shore with flat ground past the Gate's stairs";
+				survey.Failed = ((world.Harbor != null) ? "no shore with room for the whole harbor and its boats, and flat ground past the Gate's stairs" : "no shore with flat ground past the Gate's stairs");
 			}
 			return(survey);
 		}
@@ -286,6 +305,10 @@ namespace VikingVillages
 				}
 			}
 			places.Sort((KeyValuePair<float, Vector2> a, KeyValuePair<float, Vector2> b) => a.Key.CompareTo(b.Key));
+			if (world.Harbor != null)
+			{
+				return(FitHarbor(spot, reach, places, world, ref survey));
+			}
 			survey.GateRise = float.PositiveInfinity;
 			Func<Vector3, float?> ground = (Vector3 point) => world.Height(point.x, point.z);
 			foreach (KeyValuePair<float, Vector2> place in places)
@@ -319,6 +342,78 @@ namespace VikingVillages
 					survey.Gate = place.Value;
 					survey.GateInland = new Vector2(inland.x, inland.z);
 					survey.GateRise = rise;
+				}
+				if (survey.GateRise <= GateRiseWanted)
+				{
+					break;
+				}
+			}
+			return(!float.IsInfinity(survey.GateRise));
+		}
+
+		/// <summary>
+		/// Finds a place where a whole harbor fits (see World.Harbor) - its decks and its boats over water deep enough for
+		/// them, each boat with a way out, its stairs coming down on a Mistlands shore with ground flat enough to walk past
+		/// them, and its middle within half the reach of the spot, so what's measured around the spot is about the harbor
+		/// </summary>
+		/// <param name="spot">The spot, seen from above</param>
+		/// <param name="reach">How far from it the harbor is taken to reach</param>
+		/// <param name="places">Places on the shore for the stairs, the flattest first</param>
+		/// <param name="world">The world's plan</param>
+		/// <param name="survey">The survey the place is noted in</param>
+		/// <returns>False when there's none</returns>
+		private static bool FitHarbor(Vector2 spot, float reach, List<KeyValuePair<float, Vector2>> places, World world, ref Survey survey)
+		{
+			survey.GateRise = float.PositiveInfinity;
+			HarborTryLayout harbor = world.Harbor;
+			Vector3? stairs = HarborSite.StairsFoot(harbor);
+			if (stairs == null)
+			{
+				return(false);
+			}
+			float deck = world.Water + HarborDeck.DeckAbove;
+			float around = harbor.Room().magnitude / 2f;
+			Func<Vector3, float?> ground = (Vector3 point) => world.Ground(point.x, point.z);
+			Vector3 center = harbor.Middle();
+			List<KeyValuePair<Vector3, float>> probes = harbor.Probes(stairs.Value);
+			HashSet<Vector2> tried = new HashSet<Vector2>();
+			foreach (KeyValuePair<float, Vector2> place in places)
+			{
+				// The command that builds it is given whole meters
+				Vector2 gate = new Vector2(Mathf.Round(place.Value.x), Mathf.Round(place.Value.y));
+				Vector3 foot = new Vector3(gate.x, 0f, gate.y);
+				float height = world.Ground(gate.x, gate.y);
+				if (!tried.Add(gate) || height < world.Water || height >= deck)
+				{
+					continue;
+				}
+				bool? mainland = null;
+				for (int way = 0; way < GateWays && mainland != false; way++)
+				{
+					float yaw = way * VillageLayout.BuildStep * Mathf.Deg2Rad;
+					Vector3 inland = new Vector3(Mathf.Sin(yaw), 0f, Mathf.Cos(yaw));
+					Vector3 origin = HarborSite.OriginAt(stairs.Value, foot, inland, deck, out Quaternion turn);
+					Vector3 at = origin + turn * center;
+					Vector2 middle = new Vector2(at.x, at.z);
+					if (Vector2.Distance(middle, spot) > reach / 2f || probes.Exists((KeyValuePair<Vector3, float> probe) => ground(origin + turn * probe.Key) >= world.Water - probe.Value) || !world.Sails(origin, turn))
+					{
+						continue;
+					}
+					float rise = HarborSite.RiseAt(harbor, stairs.Value, ground, origin, turn, world.Water, out Vector3 stand);
+					if (rise >= survey.GateRise)
+					{
+						continue;
+					}
+					mainland = mainland ?? (world.Biome(gate.x, gate.y) == Heightmap.Biome.Mistlands && IsMainland(gate, world));
+					if (mainland == false || !LooksRight(middle, around, around, world, out _))
+					{
+						continue;
+					}
+					survey.Gate = gate;
+					survey.GateInland = new Vector2(inland.x, inland.z);
+					survey.GateRise = rise;
+					survey.Harbor = middle;
+					survey.Stand = new Vector2(stand.x, stand.z);
 				}
 				if (survey.GateRise <= GateRiseWanted)
 				{

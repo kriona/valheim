@@ -57,9 +57,15 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// The blueprint's pieces, with the bridge, valkyrie and landing signs and their poles left out
+		/// The blueprint's pieces, with the bridge, valkyrie, landing and idle signs and their poles left out
 		/// </summary>
 		public readonly List<VillageBlueprints.Part> Parts;
+
+		/// <summary>
+		/// The spots marked for the Watch to stand guard at, in the blueprint, and which way each faces, read as every
+		/// city's are (see CityPlan.SignMarkers)
+		/// </summary>
+		internal readonly List<KeyValuePair<Vector3, Quaternion>> IdleSpots;
 
 		/// <summary>
 		/// The marked places, in the signs' order in the blueprint
@@ -122,6 +128,7 @@ namespace VikingVillages
 					Joints.Add(JointAt(parts, (Centered ? (Low + High) / 2f : sign.Position), Cardinal(sign.Rotation * Vector3.forward), Centered));
 				}
 			}
+			IdleSpots = CityPlan.SignMarkers(parts, markers, CityPlan.IdleSign);
 			Parts = parts.FindAll((VillageBlueprints.Part part) => !markers.Contains(part));
 		}
 

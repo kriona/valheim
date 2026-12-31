@@ -35,6 +35,17 @@ namespace VikingVillages
 		private const float FootUnder = 0.1f;
 
 		/// <summary>
+		/// The most places that fit a layout whose boats' ways out are looked for before giving up, since that takes much
+		/// longer than the rest
+		/// </summary>
+		private const int MostSailed = 5;
+
+		/// <summary>
+		/// How far inland from the stairs a player stands clear of the layout, in meters
+		/// </summary>
+		private const float StandBeyond = 5f;
+
+		/// <summary>
 		/// A place to try
 		/// </summary>
 		private struct Spot
@@ -56,8 +67,8 @@ namespace VikingVillages
 		/// </summary>
 		/// <param name="layout">The layout</param>
 		/// <param name="ground">Gives the ground's height at a spot in the world, or null where it hasn't loaded</param>
-		/// <param name="solid">Gives the height of the ground or the rock standing on it, or null where it hasn't loaded -
-		/// many of the Mistlands' cliffs are rocks rather than ground</param>
+		/// <param name="solid">Gives the height of the ground or of what stands on it that can't be cleared away (see
+		/// HarborRocks), or null where it hasn't loaded</param>
 		/// <param name="taken">What's in the way, like pieces already built</param>
 		/// <param name="player">Where the player stands</param>
 		/// <param name="facing">The way they face, level and 1 long</param>
@@ -65,21 +76,19 @@ namespace VikingVillages
 		/// <param name="deck">How high the decks' tops go</param>
 		/// <param name="origin">Where the layout goes</param>
 		/// <param name="turn">How it's turned</param>
+		/// <param name="sails">Whether the boats of a layout standing there, turned that way, all have a way out to open
+		/// water, or null to leave that out</param>
 		/// <returns>False when it has no stairs, or fits nowhere near the player with ground flat enough to walk past them</returns>
-		internal static bool OnShore(HarborTryLayout layout, System.Func<Vector3, float?> ground, System.Func<Vector3, float?> solid, List<Vector3> taken, Vector3 player, Vector3 facing, float water, float deck, out Vector3 origin, out Quaternion turn)
+		internal static bool OnShore(HarborTryLayout layout, System.Func<Vector3, float?> ground, System.Func<Vector3, float?> solid, List<Vector3> taken, Vector3 player, Vector3 facing, float water, float deck, out Vector3 origin, out Quaternion turn, System.Func<Vector3, Quaternion, bool> sails = null)
 		{
 			origin = Vector3.zero;
 			turn = Quaternion.identity;
-			List<HarborStairs> stairs = HarborStairs.Find(layout.Parts);
-			if (stairs.Count == 0)
+			Vector3? stairs = StairsFoot(layout);
+			if (stairs == null)
 			{
 				return(false);
 			}
-			Vector3 foot = Vector3.zero;
-			foreach (HarborStairs stair in stairs)
-			{
-				foot += stair.Next / stairs.Count;
-			}
+			Vector3 foot = stairs.Value;
 			// Heights to the nearest meter are looked up once each, since thousands of spots share the same ground
 			Dictionary<Vector2Int, float?> heights = new Dictionary<Vector2Int, float?>();
 			System.Func<Vector3, float?> rough = (Vector3 point) =>
@@ -108,16 +117,88 @@ namespace VikingVillages
 				}
 			}
 			spots.Sort((Spot first, Spot second) => ((first.Rise != second.Rise) ? first.Rise.CompareTo(second.Rise) : first.Cost.CompareTo(second.Cost)));
+			int sailed = 0;
 			foreach (Spot spot in spots)
 			{
-				if (Fits(layout, ground, taken, spot, water, out _) && Fits(layout, solid, taken, spot, water, out List<VillageBlueprints.Part> added) && !float.IsInfinity(Landing(solid, spot, foot, added, water)))
+				if (!Fits(layout, ground, taken, spot, water, out _) || !Fits(layout, solid, taken, spot, water, out List<VillageBlueprints.Part> added) || float.IsInfinity(Landing(solid, spot, foot, added, water)))
+				{
+					continue;
+				}
+				if (sails == null || sails(spot.Origin, spot.Turn))
 				{
 					origin = spot.Origin;
 					turn = spot.Turn;
 					return(true);
 				}
+				sailed++;
+				if (sailed >= MostSailed)
+				{
+					break;
+				}
 			}
 			return(false);
+		}
+
+		/// <summary>
+		/// Finds where the first stairs added to a layout go, in the middle of the row of them
+		/// </summary>
+		/// <param name="layout">The layout</param>
+		/// <returns>The spot in the layout, or null when it has no stairs down to land</returns>
+		internal static Vector3? StairsFoot(HarborTryLayout layout)
+		{
+			List<HarborStairs> stairs = HarborStairs.Find(layout.Parts);
+			if (stairs.Count == 0)
+			{
+				return(null);
+			}
+			Vector3 foot = Vector3.zero;
+			foreach (HarborStairs stair in stairs)
+			{
+				foot += stair.Next / stairs.Count;
+			}
+			return(foot);
+		}
+
+		/// <summary>
+		/// Works out where a layout stands with its stairs coming down at a point
+		/// </summary>
+		/// <param name="foot">Where its stairs come down in the layout (see StairsFoot)</param>
+		/// <param name="point">The point</param>
+		/// <param name="inland">The way the stairs come down, level and 1 long</param>
+		/// <param name="deck">How high the decks' tops go</param>
+		/// <param name="turn">Set to how it's turned</param>
+		/// <returns>Where it stands</returns>
+		internal static Vector3 OriginAt(Vector3 foot, Vector3 point, Vector3 inland, float deck, out Quaternion turn)
+		{
+			turn = HarborTryLayout.Turn(Vector3.forward, inland);
+			Vector3 origin = point - turn * foot;
+			origin.y = deck;
+			return(origin);
+		}
+
+		/// <summary>
+		/// Works out how much the ground inland from a layout's stairs rises and falls, where the layout stands
+		/// </summary>
+		/// <param name="layout">The layout</param>
+		/// <param name="foot">Where its stairs come down in it (see StairsFoot)</param>
+		/// <param name="ground">Gives the ground's height at a spot in the world</param>
+		/// <param name="origin">Where the layout stands</param>
+		/// <param name="turn">How it's turned</param>
+		/// <param name="water">The sea's level</param>
+		/// <param name="stand">Set to a spot for the player clear of it, from which OnShore tries this very place - whole
+		/// SpotSteps from where the stairs come down</param>
+		/// <returns>How much, in meters, infinite when the layout doesn't fit there or the ground can't be walked</returns>
+		internal static float RiseAt(HarborTryLayout layout, Vector3 foot, System.Func<Vector3, float?> ground, Vector3 origin, Quaternion turn, float water, out Vector3 stand)
+		{
+			stand = Vector3.zero;
+			Spot spot = new Spot { Origin = origin, Turn = turn };
+			if (!Fits(layout, ground, new List<Vector3>(), spot, water, out List<VillageBlueprints.Part> added))
+			{
+				return(float.PositiveInfinity);
+			}
+			Vector3 away = turn * Vector3.forward * (End(foot, added).z - foot.z + StandBeyond);
+			stand = origin + turn * foot + new Vector3(Mathf.Round(away.x / SpotStep), 0f, Mathf.Round(away.z / SpotStep)) * SpotStep;
+			return(Landing(ground, spot, foot, added, water));
 		}
 
 		/// <summary>
@@ -131,6 +212,17 @@ namespace VikingVillages
 		/// <returns>How much, in meters, infinite when it can't be walked (see HarborLanding)</returns>
 		private static float Landing(System.Func<Vector3, float?> ground, Spot spot, Vector3 next, List<VillageBlueprints.Part> added, float water)
 		{
+			return(HarborLanding.Rise(ground, spot.Origin + spot.Turn * End(next, added), spot.Turn * Vector3.forward, water - FootUnder));
+		}
+
+		/// <summary>
+		/// Finds the foot of the last of a layout's stairs, once they're carried on down
+		/// </summary>
+		/// <param name="next">Where the first stair added to it goes, in the middle of the row of them</param>
+		/// <param name="added">The stairs and pillars added, along the layout's z</param>
+		/// <returns>The spot in the layout</returns>
+		private static Vector3 End(Vector3 next, List<VillageBlueprints.Part> added)
+		{
 			Vector3 end = next + new Vector3(0f, HarborStairs.Drop, -HarborStairs.HalfRun);
 			foreach (VillageBlueprints.Part part in added)
 			{
@@ -140,7 +232,7 @@ namespace VikingVillages
 					end.z = part.Position.z + HarborStairs.HalfRun;
 				}
 			}
-			return(HarborLanding.Rise(ground, spot.Origin + spot.Turn * end, spot.Turn * Vector3.forward, water - FootUnder));
+			return(end);
 		}
 
 		/// <summary>
@@ -171,9 +263,7 @@ namespace VikingVillages
 					{
 						float yaw = way * VillageLayout.BuildStep * Mathf.Deg2Rad;
 						Vector3 inland = new Vector3(Mathf.Sin(yaw), 0f, Mathf.Cos(yaw));
-						Quaternion turn = HarborTryLayout.Turn(Vector3.forward, inland);
-						Vector3 origin = point - turn * foot;
-						origin.y = deck;
+						Vector3 origin = OriginAt(foot, point, inland, deck, out Quaternion turn);
 						spots.Add(new Spot { Origin = origin, Turn = turn, Cost = away + TurnCost * (1f + Vector3.Dot(inland, facing)) / 2f });
 					}
 				}
@@ -190,14 +280,14 @@ namespace VikingVillages
 		/// <param name="spot">The place</param>
 		/// <param name="water">The sea's level</param>
 		/// <param name="added">The stairs and pillars that carry its stairs on down into the ground there</param>
-		/// <returns>True when its stairs reach dry ground, its decks are over the water, the shore under its landing is
-		/// lower than the deck and nothing is in the way</returns>
+		/// <returns>True when its stairs reach dry ground, its decks are over the water, the water is deep enough for its
+		/// boats, the shore under its landing is lower than the deck and nothing is in the way</returns>
 		private static bool Fits(HarborTryLayout layout, System.Func<Vector3, float?> ground, List<Vector3> taken, Spot spot, float water, out List<VillageBlueprints.Part> added)
 		{
 			added = null;
 			Vector3 origin = spot.Origin;
 			Quaternion turn = spot.Turn;
-			if (layout.InWater.Exists((HarborTryLayout.Box box) => TooHigh(ground, origin, turn, box.Min, box.Max, water) != null) || layout.OnLand.Exists((HarborTryLayout.Box box) => TooHigh(ground, origin, turn, box.Min, box.Max, origin.y) != null))
+			if (layout.InWater.Exists((HarborTryLayout.Box box) => TooHigh(ground, origin, turn, box.Min, box.Max, water) != null) || layout.OnLand.Exists((HarborTryLayout.Box box) => TooHigh(ground, origin, turn, box.Min, box.Max, origin.y) != null) || layout.Moored.Exists((HarborTryLayout.Hull hull) => TooHigh(ground, origin, turn, hull.Min, hull.Max, water - hull.Draft) != null))
 			{
 				return(false);
 			}

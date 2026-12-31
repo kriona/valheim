@@ -380,6 +380,32 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that the Smithy, a 3x3 deck with a 2x2 centered on two opposite sides, lines up with the harbor's grid
+		/// whichever way it's turned, gets a bridge in the middle of each of its other two sides, and holds up alone and with
+		/// those bridges
+		/// </summary>
+		[Fact]
+		public void SmithyStandsBetweenItsBridges()
+		{
+			List<VillageBlueprints.Part> parts = HarborTryCommand.ReadParts("Smithy");
+			HarborDeck deck = HarborDeck.Find(parts);
+			Assert.Equal(2, deck.Joints.Count);
+			Assert.All(deck.Joints, (HarborDeck.Joint joint) =>
+			{
+				Assert.Equal(0f, joint.Spot.x, 3);
+				Assert.Equal(9f, Mathf.Abs(joint.Spot.z), 3);
+			});
+			for (int quarters = 0; quarters < 4; quarters++)
+			{
+				HarborPlot plot = new HarborPlot(deck, Vector2Int.zero, quarters, (string text) => null);
+				Assert.Equal(((quarters % 2 == 0) ? new Vector2Int(7, 3) : new Vector2Int(3, 7)), plot.Size);
+				Assert.Equal(2, plot.Doors(0).Select((HarborBridges.Door door) => door.Way).Distinct().Count());
+			}
+			Assert.Empty(HarborSupport.Breaking(parts));
+			Assert.Empty(HarborSupport.Breaking(HarborTryLayout.Alone(parts, HarborTryCommand.ReadParts("Bridge"), (string text) => false).Parts));
+		}
+
+		/// <summary>
 		/// Checks that a side with a boat moored at it has no door, and no bridge can cross the boat's water
 		/// </summary>
 		[Fact]
@@ -402,7 +428,7 @@ namespace VikingVillages.Tests
 		public void JoinsTheTestHarbor()
 		{
 			Dictionary<string, List<VillageBlueprints.Part>> parts = new[] { "Gate", "Roost", "Base_3x3", "Bridge", "Bridge_Crossroads" }.ToDictionary((string name) => name, HarborTryCommand.ReadParts);
-			List<HarborPlot> plots = HarborTryCommand.Plots(parts, (string text) => null);
+			List<HarborPlot> plots = HarborTryCommand.Plots(parts, HarborTryCommand.PlainHarbor, (string text) => null);
 			HarborTryLayout layout = HarborTryLayout.Joined(plots, parts["Bridge"], parts["Bridge_Crossroads"], (string text) => false, out HarborBridges bridges);
 			HashSet<Vector2Int> covered = new HashSet<Vector2Int>(plots.SelectMany((HarborPlot plot) => plot.Covered));
 			CheckRules(bridges, covered);

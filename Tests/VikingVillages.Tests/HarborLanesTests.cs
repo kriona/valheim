@@ -235,7 +235,7 @@ namespace VikingVillages.Tests
 		{
 			Dictionary<string, List<VillageBlueprints.Part>> parts = new[] { "Gate", "Roost", "Bridge", "Bridge_Crossroads" }.ToDictionary((string name) => name, HarborTryCommand.ReadParts);
 			parts["Base_3x3"] = Dock(boat);
-			List<HarborPlot> plots = HarborTryCommand.Plots(parts, Room);
+			List<HarborPlot> plots = HarborTryCommand.Plots(parts, HarborTryCommand.PlainHarbor, Room);
 			HarborTryLayout layout = HarborTryLayout.Joined(plots, parts["Bridge"], parts["Bridge_Crossroads"], (string text) => Room(text) != null, out HarborBridges bridges);
 			Assert.Equal(3, layout.Berths.Count);
 			Assert.Empty(bridges.Unreached);

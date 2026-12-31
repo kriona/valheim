@@ -141,12 +141,17 @@ namespace VikingVillages.Tests
 		[Theory]
 		[InlineData("Gate", 2, 0)]
 		[InlineData("Roost", 4, 4)]
+		[InlineData("City_Dock", 11, 0)]
+		[InlineData("Visitors_Dock", 6, 0)]
+		[InlineData("Smithy", 2, 0)]
 		public void ReachesTheLaddersFromTheWater(string name, int hung, int standing)
 		{
-			List<VillageBlueprints.Part> ladders = HarborTryCommand.ReadParts(name).FindAll((VillageBlueprints.Part part) => part.Prefab == "DvergrTownShipLadder");
-			Assert.Equal(hung, ladders.FindAll((VillageBlueprints.Part part) => part.Position.y < 0f).Count);
-			Assert.Equal(standing, ladders.FindAll((VillageBlueprints.Part part) => part.Position.y > 0f).Count);
-			Assert.All(ladders, (VillageBlueprints.Part part) => Assert.Equal(part.Position.y < 0f, HarborWayOut.InReach(HarborDeck.DeckAbove + part.Position.y + 1.5f, 4.5f)));
+			List<VillageBlueprints.Part> parts = HarborTryCommand.ReadParts(name);
+			float top = HarborDeck.Find(parts).Top;
+			List<float> ladders = parts.FindAll((VillageBlueprints.Part part) => part.Prefab == "DvergrTownShipLadder").ConvertAll((VillageBlueprints.Part part) => part.Position.y - top);
+			Assert.Equal(hung, ladders.FindAll((float over) => over < 0f).Count);
+			Assert.Equal(standing, ladders.FindAll((float over) => over > 0f).Count);
+			Assert.All(ladders, (float over) => Assert.Equal(over < 0f, HarborWayOut.InReach(HarborDeck.DeckAbove + over + 1.5f, 4.5f)));
 		}
 
 		[Fact]

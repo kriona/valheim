@@ -154,6 +154,58 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// A stretch of a boat's lane between two of its turns, and the room the boat needs to either side of it, in meters
+		/// </summary>
+		internal struct Stretch
+		{
+			public Vector2 From;
+			public Vector2 To;
+			public float Room;
+		}
+
+		/// <summary>
+		/// Lists the stretches of all the boats' lanes
+		/// </summary>
+		/// <returns>The stretches</returns>
+		internal List<Stretch> Stretches()
+		{
+			List<Stretch> stretches = new List<Stretch>();
+			for (int i = 0; i < lanes.Count; i++)
+			{
+				for (int j = 1; lanes[i] != null && j < lanes[i].Count; j++)
+				{
+					stretches.Add(new Stretch { From = lanes[i][j - 1], To = lanes[i][j], Room = berths[i].Room });
+				}
+			}
+			return(stretches);
+		}
+
+		/// <summary>
+		/// Checks whether every boat could leave by its lane with other water around the harbor than the lanes were found
+		/// in, which takes far less time than finding them again. When it can't, another lane may still do
+		/// </summary>
+		/// <param name="other">Whether there's water deep enough at a point</param>
+		/// <returns>True when all of each lane is deep enough</returns>
+		internal bool Open(Predicate<Vector2> other)
+		{
+			foreach (List<Vector2> lane in lanes)
+			{
+				if (lane == null)
+				{
+					return(false);
+				}
+				foreach (Vector2 at in Along(lane))
+				{
+					if (!other(at))
+					{
+						return(false);
+					}
+				}
+			}
+			return(true);
+		}
+
+		/// <summary>
 		/// Gets the way a boat leaves its berth
 		/// </summary>
 		/// <param name="berth">The berth's number</param>

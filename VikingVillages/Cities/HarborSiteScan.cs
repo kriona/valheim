@@ -41,6 +41,11 @@ namespace VikingVillages
 		private static List<Vector2> spots;
 		private static int next;
 		private static HarborSites.World world;
+
+		/// <summary>
+		/// The harbor vv_tryharbor builds, which every spot found has room for
+		/// </summary>
+		private static HarborTryLayout harbor;
 		private static readonly List<HarborSites.Survey> found = new List<HarborSites.Survey>();
 		private static readonly Dictionary<string, int> turnedDown = new Dictionary<string, int>();
 		private static long ticks;
@@ -51,7 +56,7 @@ namespace VikingVillages
 		/// </summary>
 		public static void Register()
 		{
-			new Terminal.ConsoleCommand(Command, "[reach] [step] - looks over the whole world for spots a Mistlands harbor could stand on, reaching " + HarborSites.DefaultReach + " meters from its middle or as far as the reach says, every " + CitySites.SearchStep + " meters or as far apart as the step says, and says whether there's room for " + HarborSites.HarborCount + ", where they'd go, how deep their water is and how far they'd go to hunt and to the nearest infested mine", Run, isCheat: true);
+			new Terminal.ConsoleCommand(Command, "[reach] [step] - looks over the whole world for spots a Mistlands harbor could stand on, with room for the one " + HarborTryCommand.Command + " builds, reaching " + HarborSites.DefaultReach + " meters from its middle or as far as the reach says, every " + CitySites.SearchStep + " meters or as far apart as the step says, and says whether there's room for " + HarborSites.HarborCount + ", where they'd go, how deep their water is and how far they'd go to hunt and to the nearest infested mine", Run, isCheat: true);
 		}
 
 		/// <summary>
@@ -90,6 +95,12 @@ namespace VikingVillages
 				args.Context.AddString("The step has to be a number of meters, at least " + LeastStep);
 				return;
 			}
+			string problem = ((ZNetScene.instance == null) ? "Load a world first" : HarborTryCommand.LayOutFull(out harbor));
+			if (problem != null)
+			{
+				args.Context.AddString(problem);
+				return;
+			}
 			context = args.Context;
 			spots = CitySiteSearch.Grid(step, CitySites.WorldReach);
 			next = 0;
@@ -102,9 +113,19 @@ namespace VikingVillages
 				Water = ZoneSystem.instance.m_waterLevel,
 				Height = (float x, float z) => WorldGenerator.instance.GetHeight(x, z),
 				Biome = (float x, float z) => WorldGenerator.instance.GetBiome(x, z),
-				Boils = (float x, float z) => WorldGenerator.GetAshlandsOceanGradient(x, z) > 0f
+				Boils = (float x, float z) => WorldGenerator.GetAshlandsOceanGradient(x, z) > 0f,
+				Harbor = harbor
 			};
-			Say("Scanning " + spots.Count + " spots " + step + " meters apart across the world for harbors reaching " + reach + " meters - a few seconds to a minute or two");
+			HarborGround built = new HarborGround(world.Biome, (Heightmap.Biome biome, float x, float z) => WorldGenerator.instance.GetBiomeHeight(biome, x, z, out Color _));
+			HarborLanes lanes = HarborTryCommand.OpenLanes(harbor);
+			float floor = world.Water - harbor.Deepest();
+			world.Ground = built.Height;
+			world.Sails = (Vector3 origin, Quaternion turn) => lanes.Open((Vector2 at) =>
+			{
+				Vector3 point = origin + turn * new Vector3(at.x, 0f, at.y);
+				return(built.Height(point.x, point.z) <= floor);
+			});
+			Say("Scanning " + spots.Count + " spots " + step + " meters apart across the world for harbors reaching " + reach + " meters - it can take a few minutes");
 		}
 
 		/// <summary>
@@ -172,6 +193,7 @@ namespace VikingVillages
 		{
 			spots = null;
 			world = null;
+			harbor = null;
 			found.Clear();
 			turnedDown.Clear();
 		}
@@ -204,12 +226,12 @@ namespace VikingVillages
 			};
 			CitySites.PickInTiers(tiers, taken, rules, cities.Count + HarborSites.HarborCount, why);
 			int picked = taken.Count - cities.Count;
-			Say("This world has room for " + ((picked >= HarborSites.HarborCount) ? "all " : picked + " of the ") + HarborSites.HarborCount + " harbors" + ((picked > 0) ? " - go and look with: goto x z" : ""));
+			Say("This world has room for " + ((picked >= HarborSites.HarborCount) ? "all " : picked + " of the ") + HarborSites.HarborCount + " harbors" + ((picked > 0) ? ", each with room for the one " + HarborTryCommand.Command + " builds - run it once the goto by a spot has taken you there" : ""));
 			for (int i = 0; i < picked; i++)
 			{
 				Vector2 spot = taken[cities.Count + i];
 				HarborSites.Survey survey = found.Find((HarborSites.Survey one) => one.Spot == spot);
-				Say("  " + Where(spot) + " - " + why[i] + ", " + Mathf.RoundToInt(survey.WaterShare * 100f) + "% over water, " + survey.Depth.ToString("F0") + " m deep, " + survey.Deepest.ToString("F0") + " m at the deepest, ground on land at " + Where(survey.Land) + " rising and falling " + survey.LandRise.ToString("F1") + " m, the Gate's stairs at " + Where(survey.Gate) + " with ground past them rising and falling " + survey.GateRise.ToString("F1") + " m, the nearest hunting ground " + Away(spot, QuestKind.Hunt) + " and the nearest infested mine " + Away(spot, QuestKind.RaidInfestedMines));
+				Say("  goto " + Where(survey.Stand) + " - " + why[i] + ", " + Mathf.RoundToInt(survey.WaterShare * 100f) + "% over water, " + survey.Depth.ToString("F0") + " m deep, " + survey.Deepest.ToString("F0") + " m at the deepest, its middle at " + Where(survey.Harbor) + ", ground on land at " + Where(survey.Land) + " rising and falling " + survey.LandRise.ToString("F1") + " m, the Gate's stairs at " + Where(survey.Gate) + " with ground past them rising and falling " + survey.GateRise.ToString("F1") + " m, the nearest hunting ground " + Away(spot, QuestKind.Hunt) + " and the nearest infested mine " + Away(spot, QuestKind.RaidInfestedMines));
 			}
 		}
 
@@ -248,13 +270,19 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Checks whether a harbor at a spot keeps clear of the locations cities keep
+		/// Checks whether a harbor at a spot keeps clear of the locations cities keep, around the spot and around where
+		/// vv_tryharbor's goes
 		/// </summary>
-		/// <param name="spot">The spot, seen from above</param>
+		/// <param name="spot">The spot, seen from above, one of those found</param>
 		/// <returns>True when it does</returns>
 		private static bool IsClear(Vector2 spot)
 		{
-			return(CitySites.AwayFromLocations(CitySites.At(spot), reach + HarborSites.LandBeyond + HarborSites.LandRadius));
+			if (!CitySites.AwayFromLocations(CitySites.At(spot), reach + HarborSites.LandBeyond + HarborSites.LandRadius))
+			{
+				return(false);
+			}
+			Vector2 middle = found.Find((HarborSites.Survey survey) => survey.Spot == spot).Harbor;
+			return(CitySites.AwayFromLocations(CitySites.At(middle), harbor.Room().magnitude / 2f));
 		}
 
 		/// <summary>

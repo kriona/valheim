@@ -41,11 +41,25 @@ namespace VikingVillages.Tests
 			List<VillageBlueprints.Part> roost = HarborTryCommand.ReadParts("Roost");
 			List<VillageBlueprints.Part> tile = HarborTryCommand.ReadParts("Bridge");
 			HarborTryLayout layout = HarborTryLayout.Make(gate, roost, tile, (string text) => false);
-			Assert.Equal(gate.Count - 2 + roost.Count - 10 + 3 * tile.Count, layout.Parts.Count);
+			Assert.Equal(gate.Count - 10 + roost.Count - 10 + 3 * tile.Count, layout.Parts.Count);
 			Assert.DoesNotContain(layout.Parts, (VillageBlueprints.Part part) => part.Prefab == "sign" || part.Prefab == "wood_pole2");
 			Assert.InRange(layout.Shore - layout.Min.z, 53.5f, 56f);
 			Assert.InRange(layout.Max.z - layout.Shore, 13f, 15f);
 			Assert.All(HarborStairs.Find(layout.Parts), (HarborStairs stair) => Assert.True(Vector3.Distance(stair.Outward, Vector3.forward) < 0.001f));
+		}
+
+		/// <summary>
+		/// Checks that the Gate's Idle signs mark 4 spots for the Watch, 2 on its deck and 2 upstairs, all facing land
+		/// </summary>
+		[Fact]
+		public void TheGateMarksTheWatchsSpots()
+		{
+			HarborDeck deck = HarborDeck.Find(HarborTryCommand.ReadParts("Gate"));
+			Vector3 inland = HarborStairs.Find(deck.Parts)[0].Outward;
+			Assert.Equal(4, deck.IdleSpots.Count);
+			Assert.All(deck.IdleSpots, (KeyValuePair<Vector3, Quaternion> spot) => Assert.True(Vector3.Dot(spot.Value * Vector3.forward, inland) > 0.99f));
+			Assert.Equal(2, deck.IdleSpots.FindAll((KeyValuePair<Vector3, Quaternion> spot) => Mathf.Abs(spot.Key.y - deck.Top) < 0.1f).Count);
+			Assert.Equal(2, deck.IdleSpots.FindAll((KeyValuePair<Vector3, Quaternion> spot) => spot.Key.y > deck.Top + 3f).Count);
 		}
 
 		/// <summary>
@@ -139,7 +153,7 @@ namespace VikingVillages.Tests
 		[Fact]
 		public void KeepsRaisedGroundDeepUnderWater()
 		{
-			foreach (string name in HarborTryCommand.Words().Where((string word) => word != "layout" && word != "clear"))
+			foreach (string name in HarborTryCommand.Words().Where((string word) => word != HarborTryCommand.PairWord && word != HarborTryCommand.LayoutWord && word != HarborTryCommand.ClearWord))
 			{
 				HarborTryLayout layout = HarborTryLayout.Alone(HarborTryCommand.ReadParts(name), null, (string text) => false);
 				Assert.All(layout.Mounds(Vector3.up * HarborDeck.DeckAbove, Quaternion.identity), (RaisedGround.Mound mound) => Assert.True(mound.Height < -3f, name + " raises the ground to " + mound.Height));
@@ -339,6 +353,26 @@ namespace VikingVillages.Tests
 			Vector3[] bridge = { HarborDeck.Find(HarborTryCommand.ReadParts("Gate")).Joints[0].Outward };
 			AssertSnaps("Gate", bridge, other, ways);
 			AssertSnaps(other, ways, "Gate", bridge);
+		}
+
+		/// <summary>
+		/// Checks that the sides of a building with Bridge signs join a bridge already built, and the other way around
+		/// </summary>
+		/// <param name="building">The building's blueprint</param>
+		/// <param name="bridge">The bridge's</param>
+		[Theory]
+		[InlineData("City_Dock", "Bridge")]
+		[InlineData("City_Dock", "Bridge_Crossroads")]
+		[InlineData("Visitors_Dock", "Bridge")]
+		[InlineData("Visitors_Dock", "Bridge_Crossroads")]
+		[InlineData("Smithy", "Bridge")]
+		[InlineData("Smithy", "Bridge_Crossroads")]
+		public void ABuildingsBridgeSidesSnap(string building, string bridge)
+		{
+			Vector3[] ways = { Vector3.right, Vector3.left, Vector3.forward, Vector3.back };
+			Vector3[] sides = HarborDeck.Find(HarborTryCommand.ReadParts(building)).Joints.Select((HarborDeck.Joint joint) => joint.Outward).ToArray();
+			AssertSnaps(building, sides, bridge, ways);
+			AssertSnaps(bridge, ways, building, sides);
 		}
 
 		/// <summary>

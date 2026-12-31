@@ -79,6 +79,22 @@ namespace VikingVillages
 		public readonly List<Berth> Berths = new List<Berth>();
 
 		/// <summary>
+		/// The water a boat lies in at its berth - the corners of its box and how deep it has to be, in meters
+		/// </summary>
+		internal struct Hull
+		{
+			public Vector3 Min;
+			public Vector3 Max;
+			public float Draft;
+		}
+
+		/// <summary>
+		/// The boats' water, in the order of Berths, filled in by the command, which knows the boats' sizes, so a shore is
+		/// found with room for them (see HarborSite)
+		/// </summary>
+		public readonly List<Hull> Moored = new List<Hull>();
+
+		/// <summary>
 		/// The corners of the box the middles of the pieces lie in
 		/// </summary>
 		public Vector3 Min = new Vector3(float.MaxValue, float.MaxValue, float.MaxValue);
@@ -292,6 +308,108 @@ namespace VikingVillages
 			}
 			List<HarborLanes.Berth> berths = Berths.ConvertAll((Berth berth) => HarborLanes.BerthAt(berth.Boat, berth.Edge, berth.Outward, room(berth.Boat).Value));
 			return(new HarborLanes(LaneCell, solid, berths, (Vector2 at) => at.y < Shore && deep(new Vector3(at.x, 0f, at.y))));
+		}
+
+		/// <summary>
+		/// Works out how much water the layout takes up, with its boats (see Moored)
+		/// </summary>
+		/// <returns>How far it reaches along the shore, by x, and out from it, by y, in meters</returns>
+		internal Vector2 Room()
+		{
+			Corners(out Vector3 low, out Vector3 high);
+			return(new Vector2(high.x - low.x, high.z - low.z));
+		}
+
+		/// <summary>
+		/// Finds the middle of the water the layout takes up, with its boats
+		/// </summary>
+		/// <returns>The spot in the layout</returns>
+		internal Vector3 Middle()
+		{
+			Corners(out Vector3 low, out Vector3 high);
+			return(new Vector3((low.x + high.x) / 2f, 0f, (low.z + high.z) / 2f));
+		}
+
+		/// <summary>
+		/// Finds the corners of the water the layout takes up, with its boats, up to the shore
+		/// </summary>
+		/// <param name="low">Set to the low corner</param>
+		/// <param name="high">Set to the high corner</param>
+		private void Corners(out Vector3 low, out Vector3 high)
+		{
+			low = Min;
+			high = Max;
+			foreach (Hull hull in Moored)
+			{
+				low = Vector3.Min(low, hull.Min);
+				high = Vector3.Max(high, hull.Max);
+			}
+			high.z = Mathf.Min(high.z, Shore);
+		}
+
+		/// <summary>
+		/// Finds how deep the water has to be for the boat that lies deepest in it
+		/// </summary>
+		/// <returns>How deep, in meters, 0 with no boats</returns>
+		internal float Deepest()
+		{
+			float deepest = 0f;
+			foreach (Hull hull in Moored)
+			{
+				deepest = Mathf.Max(deepest, hull.Draft);
+			}
+			return(deepest);
+		}
+
+		/// <summary>
+		/// Lists the corners of the buildings and bridges in the water and of the boats' water, those farthest from a spot
+		/// first, for turning down a place on land after looking at as little of it as possible
+		/// </summary>
+		/// <param name="from">The spot in the layout</param>
+		/// <returns>Each corner, with how deep the water has to be there, in meters</returns>
+		internal List<KeyValuePair<Vector3, float>> Probes(Vector3 from)
+		{
+			List<KeyValuePair<Vector3, float>> probes = new List<KeyValuePair<Vector3, float>>();
+			void Add(Vector3 low, Vector3 high, float depth)
+			{
+				foreach (Vector3 corner in new[] { new Vector3(low.x, 0f, low.z), new Vector3(high.x, 0f, low.z), new Vector3(low.x, 0f, high.z), new Vector3(high.x, 0f, high.z) })
+				{
+					probes.Add(new KeyValuePair<Vector3, float>(corner, depth));
+				}
+			}
+			foreach (Hull hull in Moored)
+			{
+				Add(hull.Min, hull.Max, hull.Draft);
+			}
+			foreach (Box box in InWater)
+			{
+				Add(box.Min, box.Max, 0f);
+			}
+			from.y = 0f;
+			probes.Sort((KeyValuePair<Vector3, float> a, KeyValuePair<Vector3, float> b) => (b.Key - from).sqrMagnitude.CompareTo((a.Key - from).sqrMagnitude));
+			return(probes);
+		}
+
+		/// <summary>
+		/// Finds the ground from the shore to the end of the way inland past the layout's stairs (see HarborLanding), as
+		/// wide as that is
+		/// </summary>
+		/// <returns>Its box, or null when the layout has no stairs down to land</returns>
+		internal Box? Landing()
+		{
+			List<HarborStairs> stairs = HarborStairs.Find(Parts);
+			if (stairs.Count == 0)
+			{
+				return(null);
+			}
+			float middle = 0f;
+			float end = float.MinValue;
+			foreach (HarborStairs stair in stairs)
+			{
+				middle += stair.Next.x / stairs.Count;
+				end = Mathf.Max(end, stair.Next.z - HarborStairs.HalfRun);
+			}
+			return(new Box { Min = new Vector3(middle - HarborLanding.HalfWidth, 0f, Shore), Max = new Vector3(middle + HarborLanding.HalfWidth, 0f, end + HarborLanding.Inland) });
 		}
 
 		/// <summary>
