@@ -142,6 +142,22 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that a village wants ancient seeds for only one trinket however many its vikings want, so it never wants
+		/// one it would sell, and all of anything else they take
+		/// </summary>
+		[Fact]
+		public void WantsSeedsForOneTrinket()
+		{
+			ResourceBook book = MakeBook();
+			Assert.Equal(0, BossItems.Needed(BossStore.Seed, 50, book));
+			AddSeedTrinket(book);
+			Assert.Equal(5, BossItems.Needed(BossStore.Seed, 5, book));
+			Assert.Equal(5, BossItems.Needed(BossStore.Seed, 50, book));
+			Assert.Equal(0, BossItems.Sale(BossStore.Seed, BossItems.Needed(BossStore.Seed, 50, book), book));
+			Assert.Equal(10, BossItems.Needed("TrophyGreydwarfShaman", 10, book));
+		}
+
+		/// <summary>
 		/// Checks that swamp keys and wishbones are all sold too, that a trader buys them, and that the other boss drops
 		/// aren't sold this way
 		/// </summary>

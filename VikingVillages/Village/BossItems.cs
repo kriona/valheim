@@ -76,6 +76,19 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Works out how many of an item a village wants for its vikings' trinkets - all they take, but of ancient seeds
+		/// only what one Heart of the Forest takes, as many as it keeps from sale (see Sale)
+		/// </summary>
+		/// <param name="prefab">The item's prefab name</param>
+		/// <param name="count">How many the trinkets take between them</param>
+		/// <param name="book">Every way to get each item</param>
+		/// <returns>How many</returns>
+		internal static int Needed(string prefab, int count, ResourceBook book)
+		{
+			return((prefab == BossStore.Seed) ? System.Math.Min(count, BossStore.SeedsFor(book)) : count);
+		}
+
+		/// <summary>
 		/// Swaps the fuling totems a quest finds for their worth in coins (see TotemCoins), so the village is paid for them
 		/// as the quest comes home
 		/// </summary>

@@ -62,6 +62,30 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that a village sells nothing it holds back for its goal and trinkets, and that what it keeps anyway
+		/// counts toward that
+		/// </summary>
+		/// <param name="prefab">The item's prefab name</param>
+		/// <param name="trophy">Whether it's a trophy</param>
+		/// <param name="held">How many the chests hold</param>
+		/// <param name="hold">How many the village holds back</param>
+		/// <param name="sold">How many it sells</param>
+		[Theory]
+		[InlineData("TrophyGreydwarfShaman", true, 2, 2, 0)]
+		[InlineData("TrophyGreydwarfShaman", true, 2, 1, 1)]
+		[InlineData("TrophyGreydwarfShaman", true, 2, 10, 0)]
+		[InlineData("TrophyGreydwarfShaman", true, 2, 0, 2)]
+		[InlineData("TrophyDeer", true, 6, 1, 4)]
+		[InlineData("TrophyDeer", true, 6, 5, 1)]
+		[InlineData("Copper", false, 70, 100, 0)]
+		[InlineData("Copper", false, 70, 20, 10)]
+		public void SellsNothingItHoldsBack(string prefab, bool trophy, int held, int hold, int sold)
+		{
+			int count = TraderVillage.Surplus(held, TraderVillage.Kept(prefab, trophy, 30));
+			Assert.Equal(sold, TraderVillage.PastHold(count, held, hold));
+		}
+
+		/// <summary>
 		/// Checks that a village buys what it wants most first, as far as its coins go
 		/// </summary>
 		[Fact]

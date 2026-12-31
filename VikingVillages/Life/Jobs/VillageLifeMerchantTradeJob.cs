@@ -63,9 +63,10 @@ namespace VikingVillages
 		/// <summary>
 		/// Finds trading to do with a merchant in the village - one viking at a time, once it has put away the loot it
 		/// carries - in this order, one kind a trip: selling the village's treasure, selling what the chests hold past what
-		/// the village keeps (see TraderVillage.Kept), selling what lies on the village's dump pile, and buying what it
-		/// needs (see TradeWants) with the coins in its chests. Only what the merchant trades, and never gear, a circlet
-		/// or belt, or coins. A city's Merchant strikes a deal in their shop instead (see FindCityTraderDeal)
+		/// the village keeps (see TraderVillage.Kept), both but for what it holds back for its goal and trinkets (see
+		/// TradeHolds), selling what lies on the village's dump pile, and buying what it needs (see TradeWants) with the
+		/// coins in its chests. Only what the merchant trades, and never gear, a circlet or belt, or coins. A city's
+		/// Merchant strikes a deal in their shop instead (see FindCityTraderDeal)
 		/// </summary>
 		/// <returns>The job, or null when there's nothing to trade</returns>
 		private Job FindMerchantTradeWork()
@@ -92,10 +93,11 @@ namespace VikingVillages
 				return(FindCityTraderDeal(merchant, wares, chests));
 			}
 			Dictionary<string, int> visitBought = TraderTrade.VisitBoughtOf(merchant.WaresView().GetZDO());
-			List<Fetch> fetches = TreasureFetches(chests, wares, visitBought);
+			Dictionary<string, int> holds = TradeHolds(village);
+			List<Fetch> fetches = TreasureFetches(chests, wares, visitBought, holds);
 			if (fetches.Count == 0)
 			{
-				fetches = SurplusFetches(chests, wares, visitBought);
+				fetches = SurplusFetches(chests, wares, visitBought, holds);
 			}
 			if (fetches.Count == 0)
 			{
@@ -166,15 +168,41 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Lists the treasure in the chests for the viking to fetch and sell, as much as the merchant still buys this visit
+		/// Works out what a village holds back from selling a merchant - of each item, whichever is more of what its goal
+		/// sets aside (see GoalSetAside) and what the trinkets its vikings want take (see TrinketNeeds), so it doesn't sell
+		/// what it would buy back for them (see TradeWants). The larger rather than both, since the goal can be one of those
+		/// trinkets
+		/// </summary>
+		/// <param name="village">The village</param>
+		/// <returns>How many of each item, by prefab</returns>
+		private static Dictionary<string, int> TradeHolds(Village village)
+		{
+			Dictionary<string, int> holds = GoalSetAside(village);
+			foreach (KeyValuePair<string, int> need in TrinketNeeds(village, HoldingsOf(village)))
+			{
+				holds[need.Key] = Mathf.Max(CountOf(holds, need.Key), need.Value);
+			}
+			return(holds);
+		}
+
+		/// <summary>
+		/// Lists the treasure in the chests for the viking to fetch and sell, as much as the merchant still buys this visit,
+		/// past what the village holds back
 		/// </summary>
 		/// <param name="chests">The village's chests the viking may use</param>
 		/// <param name="wares">What the merchant trades, by prefab</param>
 		/// <param name="visitBought">What the merchant has bought from the village this visit (see VisitTake)</param>
+		/// <param name="holds">What the village holds back (see TradeHolds)</param>
 		/// <returns>What it fetches</returns>
-		private static List<Fetch> TreasureFetches(List<Container> chests, Dictionary<string, TraderTrade.Ware> wares, Dictionary<string, int> visitBought)
+		private static List<Fetch> TreasureFetches(List<Container> chests, Dictionary<string, TraderTrade.Ware> wares, Dictionary<string, int> visitBought, Dictionary<string, int> holds)
 		{
 			List<Fetch> fetches = new List<Fetch>();
+			// How many of each item are left to sell, over all the chests
+			Dictionary<string, int> spare = new Dictionary<string, int>();
+			foreach (KeyValuePair<string, int> pair in HeldWares(chests, wares))
+			{
+				spare[pair.Key] = TraderVillage.Surplus(pair.Value, CountOf(holds, pair.Key));
+			}
 			foreach (Container chest in chests)
 			{
 				foreach (ItemDrop.ItemData item in chest.GetInventory().GetAllItems())
@@ -184,9 +212,11 @@ namespace VikingVillages
 					{
 						continue;
 					}
-					int take = VisitTake(ware, item.m_stack, visitBought);
+					int left = CountOf(spare, prefab);
+					int take = VisitTake(ware, Mathf.Min(item.m_stack, left), visitBought);
 					if (take > 0)
 					{
+						spare[prefab] = left - take;
 						fetches.Add(new Fetch { Chest = chest, Prefab = prefab, Count = take });
 					}
 				}
@@ -208,16 +238,17 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Lists what the chests hold past what the village keeps of it, for the viking to fetch and sell - as much as it
-		/// can carry and the merchant still buys this visit, boss items without keeping stacks of them (see
+		/// Lists what the chests hold past what the village keeps of it and holds back, for the viking to fetch and sell -
+		/// as much as it can carry and the merchant still buys this visit, boss items without keeping stacks of them (see
 		/// BossItems.Sells), and food, raw meat included, only while the chests stay well stocked with food (see SpareFood,
 		/// which doesn't count raw meat)
 		/// </summary>
 		/// <param name="chests">The village's chests the viking may use</param>
 		/// <param name="wares">What the merchant trades, by prefab</param>
 		/// <param name="visitBought">What the merchant has bought from the village this visit (see VisitTake)</param>
+		/// <param name="holds">What the village holds back (see TradeHolds)</param>
 		/// <returns>What it fetches</returns>
-		private List<Fetch> SurplusFetches(List<Container> chests, Dictionary<string, TraderTrade.Ware> wares, Dictionary<string, int> visitBought)
+		private List<Fetch> SurplusFetches(List<Container> chests, Dictionary<string, TraderTrade.Ware> wares, Dictionary<string, int> visitBought, Dictionary<string, int> holds)
 		{
 			List<Fetch> fetches = new List<Fetch>();
 			float room = body.GetMaxCarryWeight() - humanoid.GetInventory().GetTotalWeight();
@@ -232,6 +263,7 @@ namespace VikingVillages
 				bool trophy = (ware.Item.m_shared.m_itemType == ItemDrop.ItemData.ItemType.Trophy);
 				int kept = TraderVillage.Kept(pair.Key, trophy, ware.Item.m_shared.m_maxStackSize);
 				int wanted = (BossItems.Sells(pair.Key) ? BossItems.Sale(pair.Key, pair.Value, ResourceBookGame.Get()) : TraderVillage.Surplus(pair.Value, kept));
+				wanted = TraderVillage.PastHold(wanted, pair.Value, CountOf(holds, pair.Key));
 				bool food = VikingFood.IsFood(ware.Item);
 				if (food)
 				{
@@ -620,14 +652,36 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Works out what the trinkets a village's PC vikings without one prefer take, past what the village has - each
-		/// recipe's items, and for one it smelts or crafts, like refined eitr, what that takes in turn, so the merchant can
-		/// sell whichever of them it has. A trinket short of what the village never gets more of is left out (see
-		/// BossItems.NeverGathered)
+		/// Works out what the village has to buy for the trinkets its PC vikings without one prefer - what they take (see
+		/// TrinketNeeds), past what the village has
 		/// </summary>
 		/// <param name="village">The village</param>
 		/// <returns>How many of each item, by prefab, the trinkets take that the village doesn't have</returns>
 		private static Dictionary<string, int> TrinketWants(Village village)
+		{
+			VillageHoldings holdings = HoldingsOf(village);
+			Dictionary<string, int> lacking = new Dictionary<string, int>();
+			foreach (KeyValuePair<string, int> need in TrinketNeeds(village, holdings))
+			{
+				int missing = need.Value - holdings.Count(need.Key);
+				if (missing > 0)
+				{
+					lacking[need.Key] = missing;
+				}
+			}
+			return(lacking);
+		}
+
+		/// <summary>
+		/// Works out what the trinkets a village's PC vikings without one prefer take, whatever of it the village has -
+		/// each recipe's items, and for one it smelts or crafts, like refined eitr, what that takes in turn, so the
+		/// merchant can sell whichever of them it has, with ancient seeds for only one trinket (see BossItems.Needed). A
+		/// trinket short of what the village never gets more of is left out (see BossItems.NeverGathered)
+		/// </summary>
+		/// <param name="village">The village</param>
+		/// <param name="holdings">What the village has (see HoldingsOf)</param>
+		/// <returns>How many of each item, by prefab, the trinkets take</returns>
+		private static Dictionary<string, int> TrinketNeeds(Village village, VillageHoldings holdings)
 		{
 			Dictionary<string, int> needs = new Dictionary<string, int>();
 			ResourceBook book = ResourceBookGame.Get();
@@ -635,7 +689,6 @@ namespace VikingVillages
 			{
 				return(needs);
 			}
-			VillageHoldings holdings = HoldingsOf(village);
 			foreach (Character character in village.Vikings())
 			{
 				VikingCore core = ((character != null) ? character.GetComponent<VikingCore>() : null);
@@ -673,16 +726,11 @@ namespace VikingVillages
 					}
 				}
 			}
-			Dictionary<string, int> lacking = new Dictionary<string, int>();
-			foreach (KeyValuePair<string, int> need in needs)
+			foreach (string prefab in new List<string>(needs.Keys))
 			{
-				int missing = need.Value - holdings.Count(need.Key);
-				if (missing > 0)
-				{
-					lacking[need.Key] = missing;
-				}
+				needs[prefab] = BossItems.Needed(prefab, needs[prefab], book);
 			}
-			return(lacking);
+			return(needs);
 		}
 
 		/// <summary>

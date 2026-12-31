@@ -55,6 +55,19 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Works out how many of an item a village sells of those it has to sell - only as many as leave its chests what
+		/// it holds back (see VillageLife.TradeHolds)
+		/// </summary>
+		/// <param name="count">How many it has to sell (see Surplus)</param>
+		/// <param name="held">How many its chests hold</param>
+		/// <param name="hold">How many it holds back</param>
+		/// <returns>How many</returns>
+		internal static int PastHold(int count, int held, int hold)
+		{
+			return(Mathf.Min(count, Surplus(held, hold)));
+		}
+
+		/// <summary>
 		/// Works out how many of a food a village sells of those it has to sell - only as many as leave its chests well
 		/// stocked with food, so it doesn't sell food it's soon short of and buys back
 		/// </summary>
