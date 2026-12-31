@@ -163,7 +163,7 @@ PC and NPC Dvergr are their own kinds of Viking, with a Viking's body hidden und
 
 The Ashlands envoy has red-haired mages, who will be used elsewhere later. They have the same body as every Dvergr, with the Ashlands rogue's red hair or beard and 1,000 health. The game has no Ashlands mage suit, so each wears a Mistlands one at random, in red for fire, yellow for ice or orange for support.
 
-Built, all but the harbor's fire rule. The details are in `LOGIC.md`. They use a wide range of magic, where a Mistlands mage has fire, ice or support. Every Ashlands mage has all of these:
+Built. The details are in `LOGIC.md`. They use a wide range of magic, where a Mistlands mage has fire, ice or support. Every Ashlands mage has all of these:
 
 | Spell | From | Used on | Range | Again after | What it does |
 | --- | --- | --- | --- | --- | --- |
@@ -182,7 +182,6 @@ Built, all but the harbor's fire rule. The details are in `LOGIC.md`. They use a
 - **Choosing:** the game already picks at random among the spells that are ready and in range, and handles heals and blessings the same way. Mixing them needs no new brain
 - **Pace:** at least 4 seconds between casts. With 9 spells and no limit, one would always be ready
 - **Animations:** a Dvergr has none for Lightning or Roots. Lightning would use the Fireball's and Roots the Mistile's
-- **Fire at a harbor (to build with the harbors):** the decks are wood, so a Fireball there should hurt only what it hits and leave no fire, as it does by the Plains city's farms now
 - **Clusterbomb:** they never cast it where it could damage a city's or village's build pieces. A harbor is all build pieces, so it's mostly for the wild
 - **Left out:** the player's troll and skeleton summons, which don't suit guests in a city
 
