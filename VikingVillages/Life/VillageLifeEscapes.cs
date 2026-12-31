@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Kriona.Ground;
 using Kriona.Shared;
 using UnityEngine;
@@ -307,8 +308,8 @@ namespace VikingVillages
 		/// Gets the viking out of the water when it stands about in it with no danger near - in the water at two checks
 		/// WaterCheckInterval apart, having moved less than WaterStillDistance between them, so one wading across a
 		/// stream on its way somewhere keeps going, and so does one resting before a swim (see RestBeforeSwim). It stops
-		/// what it's doing and makes for the nearest dry ground, giving up for a while when it finds none or can't get
-		/// there. One tiring in a swim makes for ground sooner (see UpdateTiredSwim)
+		/// what it's doing and makes for dry ground (see FindDryGround), giving up for a while when it finds none or can't
+		/// get there. One tiring in a swim makes for ground sooner (see UpdateTiredSwim)
 		/// </summary>
 		/// <param name="dt">Seconds since the AI's last update</param>
 		/// <returns>True while it's getting out, so the AI's own update is skipped</returns>
@@ -428,8 +429,10 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Finds the nearest dry ground within WaterExitSearch of the viking that it can walk to - on the navmesh, outside
-		/// the pens and above the water level by DryHeight
+		/// Finds the dry ground within WaterExitSearch of the viking with the shortest way there, wading or swimming, since
+		/// a dock can stand between it and the nearest - on the navmesh, outside the pens and above the water level by
+		/// DryHeight. With no whole path to any, it's the nearest. Measures the way to one spot a sector at the most (see
+		/// SpotsAround)
 		/// </summary>
 		/// <param name="dry">The spot found</param>
 		/// <returns>False when there's none</returns>
@@ -441,25 +444,36 @@ namespace VikingVillages
 				return(false);
 			}
 			float water = ZoneSystem.instance.m_waterLevel + DryHeight;
-			for (float distance = WaterExitStep; distance <= WaterExitSearch; distance += WaterExitStep)
+			List<Vector3> spots = SpotsAround(WaterExitSearch, (Vector3 point, out Vector3 valid) =>
 			{
-				for (int i = 0; i < WaterExitDirections; i++)
-				{
-					Vector3 point = transform.position + Quaternion.Euler(0f, i * 360f / WaterExitDirections, 0f) * Vector3.forward * distance;
-					// The navmesh is looked for at the ground's height, since a swimmer's own is well below the shore's
-					point.y = ZoneSystem.instance.GetGroundHeight(point);
-					if (point.y < water || !NavmeshPoints.FindValidPoint(out Vector3 valid, point, WaterExitStep / 2f, Pathfinding.AgentType.Humanoid))
-					{
-						continue;
-					}
-					if (valid.y >= water && !Village.FencedIn(valid))
-					{
-						dry = valid;
-						return(true);
-					}
-				}
+				// The navmesh is looked for at the ground's height, since a swimmer's own is well below the shore's
+				point.y = ZoneSystem.instance.GetGroundHeight(point);
+				valid = Vector3.zero;
+				return(point.y >= water && NavmeshPoints.FindValidPoint(out valid, point, WaterExitStep / 2f, Pathfinding.AgentType.Humanoid) && valid.y >= water && !Village.FencedIn(valid));
+			}, out List<float> straight);
+			if (spots.Count == 0)
+			{
+				return(false);
 			}
-			return(false);
+			// It goes on through the shallows until it's dry, so the whole way counts rather than only what it swims
+			int best = StaminaRules.ShortestSwim(straight, (int i) => WayTo(spots[i]), out _);
+			dry = spots[Mathf.Max(0, best)];
+			return(true);
+		}
+
+		/// <summary>
+		/// Measures the viking's way to a spot along the path there
+		/// </summary>
+		/// <param name="spot">The spot</param>
+		/// <returns>How long it is, in meters, or below 0 when there's no whole path</returns>
+		private float WayTo(Vector3 spot)
+		{
+			List<Vector3> path = new List<Vector3>();
+			if (!Pathfinding.instance.GetPath(transform.position, spot, path, Pathfinding.AgentType.Humanoid, true, false, true))
+			{
+				return(-1f);
+			}
+			return(NavmeshPoints.PathLength(path.ToArray()));
 		}
 	}
 }

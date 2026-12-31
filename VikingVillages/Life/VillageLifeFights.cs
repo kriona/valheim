@@ -498,8 +498,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Gets the viking out of the water when it finds itself swimming in a fight, where it can't attack (see
-		/// WaterTools) - leaving its enemy alone for WaterHoldTime seconds (see OutOfReach) and swimming for the nearest
-		/// dry ground, from where an archer shoots it once it's within bowshot. Away from dry ground, it only leaves the
+		/// WaterTools) - leaving its enemy alone for WaterHoldTime seconds (see OutOfReach) and swimming for dry ground (see
+		/// FindDryGround), from where an archer shoots it once it's within bowshot. Away from dry ground, it only leaves the
 		/// enemy alone, and gets out of the water the way it would anyway (see UpdateOutOfWater)
 		/// </summary>
 		/// <param name="dt">Seconds since the AI's last update</param>

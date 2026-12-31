@@ -70,12 +70,16 @@ namespace VikingVillages
 		private Vector3 swimsAnywayTo;
 
 		/// <summary>
-		/// How far a viking tiring in a swim looks for ground it can stand on, in meters, in how many sectors around it it
-		/// measures the swim to the nearest, each taking a path search, seconds between checks whether it's tiring, and at
-		/// least between looks for ground, and seconds between lines about finding none
+		/// In how many sectors around it a viking in the water measures the way to the nearest ground, each taking a path
+		/// search (see SpotsAround)
+		/// </summary>
+		private const int GroundSectors = 8;
+
+		/// <summary>
+		/// How far a viking tiring in a swim looks for ground it can stand on, in meters, seconds between checks whether
+		/// it's tiring, and at least between looks for ground, and seconds between lines about finding none
 		/// </summary>
 		private const float TiredSearch = 32f;
-		private const int TiredSectors = 8;
 		private const float TiredCheckInterval = 1f;
 		private const float TiredRetryTime = 3f;
 		private const float TiredLogInterval = 20f;
@@ -418,8 +422,7 @@ namespace VikingVillages
 		/// Finds the ground within TiredSearch of the viking with the shortest swim to it, going by the way there, since a
 		/// dock can stand between it and the nearest - dry or under water shallow enough to wade, outside the pens, away
 		/// from ground it couldn't get to (see tiredFailed), and only nearer where it's going on a swim it doesn't turn
-		/// back on (see OnlyOnward). Measures the swim to the nearest spot in each of TiredSectors sectors around it at
-		/// the most
+		/// back on (see OnlyOnward). Measures the swim to one spot a sector at the most (see SpotsAround)
 		/// </summary>
 		/// <param name="ground">The spot found</param>
 		/// <param name="meters">How long the swim there is, in meters, or below 0 when it's the nearest with no whole path</param>
@@ -435,38 +438,27 @@ namespace VikingVillages
 			float water = ZoneSystem.instance.m_waterLevel;
 			bool onward = OnlyOnward();
 			float toGo = Utils.DistanceXZ(transform.position, swimsAnywayTo);
-			List<Vector3> spots = new List<Vector3>();
-			List<float> straight = new List<float>();
-			bool[] found = new bool[TiredSectors];
-			for (float distance = WaterExitStep; distance <= TiredSearch; distance += WaterExitStep)
+			List<Vector3> spots = SpotsAround(TiredSearch, (Vector3 point, out Vector3 valid) =>
 			{
-				for (int i = 0; i < WaterExitDirections; i++)
+				valid = Vector3.zero;
+				if (onward && Utils.DistanceXZ(point, swimsAnywayTo) >= toGo)
 				{
-					int sector = i * TiredSectors / WaterExitDirections;
-					if (found[sector])
-					{
-						continue;
-					}
-					Vector3 point = transform.position + Quaternion.Euler(0f, i * 360f / WaterExitDirections, 0f) * Vector3.forward * distance;
-					if (onward && Utils.DistanceXZ(point, swimsAnywayTo) >= toGo)
-					{
-						continue;
-					}
-					// The navmesh lies on the water's surface over the shallows
-					point.y = water;
-					if (!ZoneSystem.instance.GetGroundHeight(point, out float height) || HasToSwim(point))
-					{
-						continue;
-					}
-					point.y = Mathf.Max(water, height);
-					if (NavmeshPoints.FindValidPoint(out Vector3 valid, point, WaterExitStep / 2f, Pathfinding.AgentType.Humanoid) && !HasToSwim(valid) && !Village.FencedIn(valid) && !tiredFailed.Exists((Vector3 failed) => Utils.DistanceXZ(failed, valid) < TiredFailedReach))
-					{
-						found[sector] = true;
-						spots.Add(valid);
-						straight.Add(distance);
-					}
+					return(false);
 				}
-			}
+				// The navmesh lies on the water's surface over the shallows
+				point.y = water;
+				if (!ZoneSystem.instance.GetGroundHeight(point, out float height) || HasToSwim(point))
+				{
+					return(false);
+				}
+				point.y = Mathf.Max(water, height);
+				if (!NavmeshPoints.FindValidPoint(out valid, point, WaterExitStep / 2f, Pathfinding.AgentType.Humanoid) || HasToSwim(valid) || Village.FencedIn(valid))
+				{
+					return(false);
+				}
+				Vector3 spot = valid;
+				return(!tiredFailed.Exists((Vector3 failed) => Utils.DistanceXZ(failed, spot) < TiredFailedReach));
+			}, out List<float> straight);
 			int best = StaminaRules.ShortestSwim(straight, (int i) => SwimTo(spots[i], onward, toGo), out float shortest);
 			if (best >= 0)
 			{
@@ -480,6 +472,43 @@ namespace VikingVillages
 			}
 			ground = spots[0];
 			return(true);
+		}
+
+		/// <summary>
+		/// Checks whether the viking can make for a point around it
+		/// </summary>
+		/// <param name="point">The point, at the viking's own height</param>
+		/// <param name="valid">The spot on the navmesh there that it would make for</param>
+		/// <returns>True when it can</returns>
+		private delegate bool SpotCheck(Vector3 point, out Vector3 valid);
+
+		/// <summary>
+		/// Finds the nearest spot in each of GroundSectors sectors around the viking that passes a check, in rings
+		/// WaterExitStep apart, so few enough are left to search a path to each
+		/// </summary>
+		/// <param name="search">How far it looks, in meters</param>
+		/// <param name="check">Checks a point</param>
+		/// <param name="straight">How far each spot is in a straight line, in meters</param>
+		/// <returns>The spots, nearest first</returns>
+		private List<Vector3> SpotsAround(float search, SpotCheck check, out List<float> straight)
+		{
+			List<Vector3> spots = new List<Vector3>();
+			straight = new List<float>();
+			bool[] found = new bool[GroundSectors];
+			for (float distance = WaterExitStep; distance <= search; distance += WaterExitStep)
+			{
+				for (int i = 0; i < WaterExitDirections; i++)
+				{
+					int sector = i * GroundSectors / WaterExitDirections;
+					if (!found[sector] && check(transform.position + Quaternion.Euler(0f, i * 360f / WaterExitDirections, 0f) * Vector3.forward * distance, out Vector3 valid))
+					{
+						found[sector] = true;
+						spots.Add(valid);
+						straight.Add(distance);
+					}
+				}
+			}
+			return(spots);
 		}
 
 		/// <summary>
