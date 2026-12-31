@@ -206,6 +206,59 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// How near one of a way in's two gates a cart is in the way through it, in meters - far enough to take in every
+		/// cart that holds the pair open, which is measured from the middle between them (see VikingDoors.CartHold)
+		/// </summary>
+		private const float CartReach = VikingDoors.CartHold + GateWidth / 4f;
+
+		/// <summary>
+		/// Checks whether a cart is in the way through a way in, from where one of its gates stands
+		/// </summary>
+		/// <param name="gate">Where the gate's middle stands, seen from above</param>
+		/// <param name="cart">Where the cart stands, seen from above</param>
+		/// <param name="margin">How much farther from the gate still counts, in meters</param>
+		/// <returns>True when it is</returns>
+		internal static bool CartInWay(Vector2 gate, Vector2 cart, float margin)
+		{
+			return((cart - gate).magnitude <= CartReach + margin);
+		}
+
+		/// <summary>
+		/// Checks whether a cart at a point is in the way through one of the gates in a village's stake wall. The gates
+		/// are only looked through for a point near the wall's ring
+		/// </summary>
+		/// <param name="village">The village</param>
+		/// <param name="point">Where the cart stands</param>
+		/// <param name="margin">How much farther from a gate still counts, in meters</param>
+		/// <returns>True when it is, false for a village with no stake wall</returns>
+		internal static bool BlocksGate(Village village, Vector3 point, float margin)
+		{
+			if (village.Zdo == null || village.IsCity())
+			{
+				return(false);
+			}
+			float radius = village.Zdo.GetFloat(VillageFarmhouses.FenceKey, 0f);
+			if (radius <= 0f || Mathf.Abs(Utils.DistanceXZ(point, village.Farm) - radius) > CartReach + margin + RingSlack)
+			{
+				return(false);
+			}
+			Vector2 cart = new Vector2(point.x, point.z);
+			foreach (Door door in VikingDoors.Loaded())
+			{
+				if (!door)
+				{
+					continue;
+				}
+				Vector3 at = door.transform.position;
+				if (CartInWay(new Vector2(at.x, at.z), cart, margin) && OnRing(Utils.DistanceXZ(at, village.Farm), radius) && IsWallGate(door))
+				{
+					return(true);
+				}
+			}
+			return(false);
+		}
+
+		/// <summary>
 		/// Checks whether a village of a biome has a stake wall around it
 		/// </summary>
 		/// <param name="biome">The village's biome, by VikingGear's order</param>

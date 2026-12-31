@@ -363,20 +363,21 @@ namespace VikingVillages
 
 		/// <summary>
 		/// How near the way through a city's gate a cart's origin still has it standing in the way, in meters - about half
-		/// its width
+		/// its width - and how much farther from a stake wall's gates one is parked than it has to stand to be out of
+		/// their way
 		/// </summary>
 		private const float GateMargin = 1f;
 
 		/// <summary>
-		/// Checks whether a cart at a point is home - in the village, and in a city inside its walls but not in a gateway,
-		/// where it would block the way
+		/// Checks whether a cart at a point is home - in the village, and in a city inside its walls, but not in a gateway
+		/// of a city or a stake wall, where it would block the way
 		/// </summary>
 		/// <param name="village">The village</param>
 		/// <param name="point">Where the cart stands</param>
 		/// <returns>True when it is</returns>
 		internal static bool IsHome(Village village, Vector3 point)
 		{
-			return(Inside(village, point) && InWalls(village, point) && !CityGates.BlocksGate(village, point, GateMargin));
+			return(Inside(village, point) && InWalls(village, point) && !CityGates.BlocksGate(village, point, GateMargin) && !VillageStakeWall.BlocksGate(village, point, 0f));
 		}
 
 		/// <summary>
@@ -981,7 +982,7 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Checks whether a cart fits at a spot - inside the village, and a city's walls (see InWalls), clear of every door
-		/// and doorstep and the way through a city's gates, away from the fire's flames, on open ground (see
+		/// and doorstep and the way through a city's or a stake wall's gates, away from the fire's flames, on open ground (see
 		/// VillageFurnishing.OpenGround)
 		/// </summary>
 		/// <param name="village">The village</param>
@@ -1004,7 +1005,7 @@ namespace VikingVillages
 			{
 				miss = CartRules.SpotMiss.Outside;
 			}
-			else if (CartRules.BlocksDoor(flat, doors, reach) || CityGates.BlocksGate(village, new Vector3(center.x, origin.y, center.z), reach))
+			else if (CartRules.BlocksDoor(flat, doors, reach) || CityGates.BlocksGate(village, new Vector3(center.x, origin.y, center.z), reach) || VillageStakeWall.BlocksGate(village, origin, GateMargin))
 			{
 				miss = CartRules.SpotMiss.Door;
 			}

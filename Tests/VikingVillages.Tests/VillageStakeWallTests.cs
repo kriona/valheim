@@ -313,6 +313,26 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that every cart near enough the middle of a way in to hold its gates open is in the way through it, and
+		/// one well inside the wall isn't
+		/// </summary>
+		[Fact]
+		public void ACartHoldingTheGatesOpenIsInTheWay()
+		{
+			List<Vector2> gates = LayWall(new List<VillageStakeWall.PenBack>()).Where((VillageStakeWall.Piece piece) => piece.Gate).Take(2).Select((VillageStakeWall.Piece piece) => piece.Center).ToList();
+			Vector2 middle = (gates[0] + gates[1]) / 2f;
+			for (int degrees = 0; degrees < 360; degrees += 10)
+			{
+				float angle = degrees * Mathf.Deg2Rad;
+				Vector2 cart = middle + new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * VikingDoors.CartHold;
+				Assert.True(gates.Exists((Vector2 gate) => VillageStakeWall.CartInWay(gate, cart, 0f)), degrees + " degrees around");
+			}
+			Vector2 inside = middle - middle.normalized * 5f;
+			Assert.DoesNotContain(gates, (Vector2 gate) => VillageStakeWall.CartInWay(gate, inside, 0f));
+			Assert.Contains(gates, (Vector2 gate) => VillageStakeWall.CartInWay(gate, inside, 1f));
+		}
+
+		/// <summary>
 		/// Checks that each stake wall around the ring is turned along it, its braces facing the village
 		/// </summary>
 		[Fact]

@@ -5549,7 +5549,7 @@ namespace VikingVillages
 		/// How far from a doorway's middle a cart's middle holds the door open, in meters - its own length past
 		/// DoorwayRadius, so a door doesn't swing shut on a cart pulled through it
 		/// </summary>
-		private const float CartHold = DoorwayRadius + 2f;
+		internal const float CartHold = DoorwayRadius + 2f;
 
 		/// <summary>
 		/// Checks whether a character that's alive stands in a doorway, other than one left out, or a cart stands in it,

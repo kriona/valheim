@@ -592,8 +592,8 @@ namespace VikingVillages
 			Outside,
 
 			/// <summary>
-			/// It's too near a door or doorstep (see BlocksDoor), or the way through a city's gate (see
-			/// CityGates.BlocksGate)
+			/// It's too near a door or doorstep (see BlocksDoor), or the way through a city's or a stake wall's gate (see
+			/// CityGates.BlocksGate and VillageStakeWall.BlocksGate)
 			/// </summary>
 			Door,
 
