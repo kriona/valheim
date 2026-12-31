@@ -98,11 +98,17 @@ What test runs show that's been looked into and isn't a bug. Triage leaves these
 - **Why it's fine:** a village picks about one quest a day, and food, its goal's quest and selling treasure all come before the trip to Haldor (QUESTS.md, A Village's Order). The goal nearly always has another quest while its gear is short of full quality. "Coins to spend" counts treasure too
 - **An issue when:** a `Quest:` line passes over BuyCirclet or BuyBelt for a reason that doesn't hold, a village goes days with no quest at all and coins enough, or QUESTS.md's order has changed to put the trip sooner
 
+## Foragers turned back again and again by the same monsters
+
+- **Looks like:** `Food run:` lines of forages that brought back nothing, "fled from" a Greydwarf or Skeleton about 50m off, several in a day around one spot outside the village. Run 58's Northuldra had six on day 153, around the blueberry bush at (5194.3 -1845.8 42.8)
+- **Why it's fine:** it's the rule in JOBS.md. Forage is picked with no danger within 50m of it, and a Viking turns back from an enemy within 50m of themselves, so a monster wandering about 50m from a bush keeps crossing the line. Each Viking remembers only where they turned back themselves (`turnedBackAt`), until no danger is within 60m of it. A trip takes under a minute
+- **An issue when:** a Viking is hurt or killed on such a trip, the same Viking sets out again with the monster still within 60m of where they turned back, foraging fails this way day after day while the village is short of food, or JOBS.md's rule has changed
+
 ## Monsters breaking a city's windmills
 
 - **Looks like:** now and then a `Piece hit:` line naming a Plains monster (goblin, deathsquito) hitting a village's windmill, followed by a `Defend:` line sending a Farm Guard or another defender after it, and the windmill repaired or rebuilt within the day
 - **Why it's fine:** a village's windmills aren't priority targets (`VillageMillTargetPatch`), but stay random targets as the game has them, so a monster chasing a player it can't reach still hits one within 10m of it
-- **An issue when:** monsters walk to the windmills from afar (the `Piece hit:` line calls it "its target" with no player near), several windmills fall in a night, a `Piece hit:` line names a living viking (their hits on village pieces are dropped), a windmill falls with no hit logged (support), or a lost windmill isn't rebuilt within a game day or two
+- **An issue when:** monsters walk to the windmills from afar (the `Piece hit:` line calls it "its target" with no player near), several windmills fall in a night, `Piece hit:` lines name living vikings again and again (a stray swing or shot in a fight damages a piece as a player's does, so one now and then is fine), a windmill falls with no hit logged (support), or a lost windmill isn't rebuilt within a game day or two
 
 ## A city built under an older layout
 
