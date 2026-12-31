@@ -265,9 +265,9 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Builds a navmesh tile from its sources the way the game does, with the stake walls' gates left out for the
-		/// Vikings (see WallGatePaths), the roof colliders among them moved into the roof area and the pieces to sit on in
-		/// a village kept a body's width clear of (see ChairBlockers), and hashes the sources it builds (see
-		/// NavmeshSources)
+		/// Vikings (see WallGatePaths), the roof colliders among them moved into the roof area, the edges of roofs' outer
+		/// corners too low to walk under blocked (see LowEaves) and the pieces to sit on in a village kept a body's width
+		/// clear of (see ChairBlockers), and hashes the sources it builds (see NavmeshSources)
 		/// </summary>
 		/// <param name="data">The tile's navmesh data</param>
 		/// <param name="buildSettings">The agent's build settings</param>
@@ -291,6 +291,14 @@ namespace VikingVillages
 			catch (Exception error)
 			{
 				Plugin.Log.LogWarning("Couldn't mark the roofs in a navmesh tile: " + error);
+			}
+			try
+			{
+				LowEaves.AddAll(sources, buildSettings.agentTypeID);
+			}
+			catch (Exception error)
+			{
+				Plugin.Log.LogWarning("Couldn't keep the paths out from under the low roof corners in a navmesh tile: " + error);
 			}
 			try
 			{

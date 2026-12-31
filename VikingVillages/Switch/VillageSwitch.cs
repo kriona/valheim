@@ -82,6 +82,7 @@ namespace VikingVillages
 			VillageLayout.Forget();
 			FireBlockers.Forget();
 			ChairBlockers.Forget();
+			LowEaves.Forget();
 			ResourceBookGame.Forget();
 			VillageLife.ForgetGoals();
 			VillageLife.ForgetForage();

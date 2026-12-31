@@ -53,11 +53,12 @@ namespace VikingVillages
 
 		/// <summary>
 		/// How far above and below a path's corner the floor under it is looked for, and how much room over it a body
-		/// needs to stand there - the navmesh's humanoid height - in meters (see CornerNote)
+		/// needs to stand there - a viking's height, a little over the navmesh's humanoid height - in meters (see
+		/// CornerNote)
 		/// </summary>
 		private const float CornerAbove = 0.5f;
 		private const float CornerBelow = 0.5f;
-		private const float CornerHeadroom = 1.8f;
+		private const float CornerHeadroom = LowEaves.BodyHeight;
 
 		/// <summary>
 		/// Looks for somewhere to step aside to when the viking, held up on its walk along its AI's path, is wedged
