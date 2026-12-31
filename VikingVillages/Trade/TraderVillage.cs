@@ -118,6 +118,52 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// A set of arrows a merchant has for sale - the arrows, what the set costs and the damage one arrow deals
+		/// </summary>
+		internal struct ArrowSet
+		{
+			public string Prefab;
+			public int Price;
+			public float Damage;
+		}
+
+		/// <summary>
+		/// Picks the arrows a village buys - of the sets its coins pay for, the ones that deal the most damage, and of
+		/// those that deal the same, the cheapest
+		/// </summary>
+		/// <param name="sets">The sets the merchant has</param>
+		/// <param name="coins">The coins the village has for them</param>
+		/// <returns>The arrows' prefab, or null when it can't pay for any</returns>
+		internal static string BestArrows(IList<ArrowSet> sets, int coins)
+		{
+			ArrowSet best = new ArrowSet();
+			foreach (ArrowSet set in sets)
+			{
+				if (set.Price <= coins && (best.Prefab == null || set.Damage > best.Damage || (set.Damage == best.Damage && set.Price < best.Price)))
+				{
+					best = set;
+				}
+			}
+			return(best.Prefab);
+		}
+
+		/// <summary>
+		/// Works out the coins a village has left once it has bought what it wants (see Shop)
+		/// </summary>
+		/// <param name="wants">What it wants, most wanted first</param>
+		/// <param name="coins">The coins it has</param>
+		/// <param name="weightRoom">How much more its viking can carry</param>
+		/// <returns>The coins</returns>
+		internal static int CoinsAfter(List<Want> wants, int coins, float weightRoom)
+		{
+			foreach (KeyValuePair<string, int> buy in Shop(wants, coins, weightRoom))
+			{
+				coins -= buy.Value * wants.Find((Want want) => want.Prefab == buy.Key).Price;
+			}
+			return(coins);
+		}
+
+		/// <summary>
 		/// Works out what a village buys - as many sets of each thing it wants, in turn, as the coins pay for and its
 		/// viking can carry, except that the wants side by side of the same round past 0 are bought a set of each in
 		/// turn, so the coins are spread across them all. Only an essential want is bought with the last of the coins, up

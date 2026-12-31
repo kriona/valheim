@@ -101,6 +101,48 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that a village buys the arrows that deal the most damage of those its coins pay for, wherever they're
+		/// listed, and the cheaper of two that deal the same
+		/// </summary>
+		/// <param name="coins">The coins it has</param>
+		/// <param name="arrows">The arrows it buys, or null for none</param>
+		[Theory]
+		[InlineData(1000, "ArrowFire")]
+		[InlineData(200, "ArrowFire")]
+		[InlineData(199, "ArrowWood")]
+		[InlineData(99, null)]
+		public void BuysTheBestArrowsItCanPayFor(int coins, string arrows)
+		{
+			List<TraderVillage.ArrowSet> sets = new List<TraderVillage.ArrowSet>
+			{
+				new TraderVillage.ArrowSet { Prefab = "ArrowWood", Price = 100, Damage = 22f },
+				new TraderVillage.ArrowSet { Prefab = "ArrowFlint", Price = 200, Damage = 27f },
+				new TraderVillage.ArrowSet { Prefab = "ArrowCostly", Price = 250, Damage = 33f },
+				new TraderVillage.ArrowSet { Prefab = "ArrowFire", Price = 200, Damage = 33f },
+				new TraderVillage.ArrowSet { Prefab = "ArrowBronze", Price = 300, Damage = 32f }
+			};
+			Assert.Equal(arrows, TraderVillage.BestArrows(sets, coins));
+		}
+
+		/// <summary>
+		/// Checks that the coins left for arrows are those past what the village buys ahead of them, and that what it
+		/// can't pay for or carry takes none
+		/// </summary>
+		[Fact]
+		public void CountsTheCoinsLeftAfterWhatItBuys()
+		{
+			List<TraderVillage.Want> wants = new List<TraderVillage.Want>
+			{
+				new TraderVillage.Want { Prefab = "Copper", Set = 10, Price = 100, Weight = 120f, Sets = 2 },
+				new TraderVillage.Want { Prefab = "Tin", Set = 10, Price = 80, Weight = 80f, Sets = 1 }
+			};
+			Assert.Equal(20, TraderVillage.CoinsAfter(wants, 300, 1000f));
+			Assert.Equal(10, TraderVillage.CoinsAfter(wants, 90, 1000f));
+			Assert.Equal(200, TraderVillage.CoinsAfter(wants, 300, 150f));
+			Assert.Equal(300, TraderVillage.CoinsAfter(new List<TraderVillage.Want>(), 300, 1000f));
+		}
+
+		/// <summary>
 		/// Checks that a village buys what it wants most first, as far as its coins go
 		/// </summary>
 		[Fact]

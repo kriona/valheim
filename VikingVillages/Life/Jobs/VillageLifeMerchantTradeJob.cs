@@ -415,9 +415,9 @@ namespace VikingVillages
 				return(new List<KeyValuePair<string, int>>());
 			}
 			Dictionary<string, int> stock = TraderTrade.StockOf(merchant.WaresView().GetZDO());
-			List<TraderVillage.Want> wants = TradeWants(chests, wares, stock);
 			// The coins it fetches weigh something too
 			float room = body.GetMaxCarryWeight() - humanoid.GetInventory().GetTotalWeight() - ((coin != null) ? coins * coin.m_shared.m_weight : 0f);
+			List<TraderVillage.Want> wants = TradeWants(chests, wares, stock, coins, room);
 			List<KeyValuePair<string, int>> buys = TraderVillage.Shop(wants, coins, room);
 			foreach (KeyValuePair<string, int> buy in buys)
 			{
@@ -429,17 +429,20 @@ namespace VikingVillages
 		/// <summary>
 		/// Lists what the village wants from the merchant, in what it has in stock, most wanted first - what its goal's
 		/// next step is after (see CurrentGoalStep), what the trinkets its PC vikings without one prefer take (see
-		/// TrinketWants), a set of arrows while it's low on them (see TraderVillage.LowOnArrows) and a viking has a bow, a
-		/// set of each of the TraderVillage.FoodSets cheapest foods the chests have room for while it's short of food (see
-		/// BuysFood), then a Dverger circlet and a strength belt for each of its vikings who lacks one (see
-		/// VillageQuests.Lacks), which it hands out once it's back - or a city's own wants (see CityTradeWants)
+		/// TrinketWants), a set of arrows while it's low on them (see TraderVillage.LowOnArrows) and a viking has a bow -
+		/// the best the coins left after those pay for (see TraderVillage.BestArrows) - a set of each of the
+		/// TraderVillage.FoodSets cheapest foods the chests have room for while it's short of food (see BuysFood), then a
+		/// Dverger circlet and a strength belt for each of its vikings who lacks one (see VillageQuests.Lacks), which it
+		/// hands out once it's back - or a city's own wants (see CityTradeWants)
 		/// </summary>
 		/// <param name="chests">The village's chests the viking may use</param>
 		/// <param name="wares">What the merchant trades, by prefab</param>
 		/// <param name="stock">What the merchant has, by prefab, or null to want as much as the village needs, for a player
 		/// to sell it in a city's Merchant's shop (see ShopOffer)</param>
+		/// <param name="coins">The coins the village has, which a city's wants don't go by</param>
+		/// <param name="room">How much more weight the viking can carry, which a city's wants don't go by</param>
 		/// <returns>The wants</returns>
-		private List<TraderVillage.Want> TradeWants(List<Container> chests, Dictionary<string, TraderTrade.Ware> wares, Dictionary<string, int> stock)
+		private List<TraderVillage.Want> TradeWants(List<Container> chests, Dictionary<string, TraderTrade.Ware> wares, Dictionary<string, int> stock, int coins = 0, float room = 0f)
 		{
 			if (village.IsCity())
 			{
@@ -458,12 +461,19 @@ namespace VikingVillages
 			bool archer = village.Vikings().Exists((Character viking) => HasBow(viking));
 			if (archer && TraderVillage.LowOnArrows(ChestArrows(chests), LookAtHauls(village).Total))
 			{
+				List<TraderVillage.ArrowSet> sets = new List<TraderVillage.ArrowSet>();
 				foreach (TraderTrade.Ware ware in wares.Values)
 				{
-					if (ware.Prefab.StartsWith("Arrow") && AddWant(wants, wares, stock, ware.Prefab, ware.Set))
+					// Archers keep silver arrows apart from their quiver, for the dead
+					if (ware.Prefab.StartsWith("Arrow") && !VikingSilver.IsSilverArrows(ware.Item) && CountOf(stock, ware.Prefab) >= ware.Set)
 					{
-						break;
+						sets.Add(new TraderVillage.ArrowSet { Prefab = ware.Prefab, Price = ware.Price, Damage = AmmoDamage(ware.Item) });
 					}
+				}
+				string arrows = TraderVillage.BestArrows(sets, TraderVillage.CoinsAfter(wants, coins, room));
+				if (arrows != null)
+				{
+					AddWant(wants, wares, stock, arrows, wares[arrows].Set);
 				}
 			}
 			if (BuysFood(village))
