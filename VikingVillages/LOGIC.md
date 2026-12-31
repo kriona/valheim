@@ -37,6 +37,7 @@ Everything Viking Villages does, in full. The [README](README.md) has the short 
 
 ### Moving In and Upkeep
 
+- A new village is set up before you reach it. Once you come within 400 meters of its farm, your game loads the whole village in the background, one village at a time, and everything below that happens the first time it has loaded around you happens then. It stops once the Vikings have moved in, or after 3 minutes, and a village it didn't finish is set up as you get there
 - Each farmhouse of a farm is home to a PC Viking for each of its beds, or 2 for one of the game's own farmhouses, never starred, who move in once its bonfire is built, the first time the whole village has loaded around you - together, in the village beside its houses, whether you can see them or not. A city's Vikings arrive over a second or two, so the game doesn't stall
 - The Vikings keep their village in repair - none of its walls, floors or roofs start out damaged, and none of its roof tiles, wall tops or doors are missing
 - An abandoned house that stood there before its farm, like one beside a farm spawned with `vv_spawnvillage`, is fixed up once the village's paths are laid instead: its damaged pieces are repaired, its vines cleared away and its wild beehive taken out, but the roof tiles, wall tops and doors the game left out of it can't be put back

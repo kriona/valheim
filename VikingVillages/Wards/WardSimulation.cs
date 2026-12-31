@@ -112,6 +112,7 @@ namespace VikingVillages
 		public static void Forget()
 		{
 			AreaRunner.Forget();
+			VillageAhead.Forget();
 			CityCatchUp.Forget();
 			wards.Clear();
 			wardGroups.Clear();
@@ -333,6 +334,7 @@ namespace VikingVillages
 				AreaRunner.Set(area.Key, area.Value);
 			}
 			AreaRunner.Keep(seen);
+			VillageAhead.Keep(seen);
 		}
 
 		/// <summary>
@@ -381,7 +383,8 @@ namespace VikingVillages
 		/// the city's circle (see WardVillages.NearCities) - so a city is never run only in part - the cities they run
 		/// whole (see WardVillages.WholeCities), the city being built in the background in their game, if any, wherever it
 		/// is (see CitySetupQueue.RunningFor), the village a portal waits on being set up in their game, if any (see
-		/// PortalVillageQueue.RunningFor), and the villages their areas would run only part of, even with those
+		/// PortalVillageQueue.RunningFor), the village the player is coming near being set up before they get there, if any
+		/// (see VillageAhead.RunningFor), and the villages their areas would run only part of, even with those
 		/// cities, the game's own area around the player and the village the player is in (see VillageSimulation.Covers)
 		/// </summary>
 		/// <param name="reference">The player's reference position</param>
@@ -421,11 +424,13 @@ namespace VikingVillages
 			}
 			// A village a portal waits on runs in this player's game until it's set up and has its crafting stations, as if
 			// they stood at its farm
-			List<Vector3> portalVillages = PortalVillageQueue.RunningFor(session);
-			if (portalVillages.Count > 0)
+			List<Vector3> setups = PortalVillageQueue.RunningFor(session);
+			// So does the village the player is coming near, until it's set up
+			setups.AddRange(VillageAhead.RunningFor(session, reference));
+			if (setups.Count > 0)
 			{
 				centers = new List<Vector3>(centers);
-				centers.AddRange(portalVillages);
+				centers.AddRange(setups);
 			}
 			List<KeyValuePair<Vector3, float>> cities = WardVillages.WholeCities(groupsReached, cityCircles, circles);
 			reachedGroups.UnionWith(groupsReached);

@@ -559,14 +559,14 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Finds why a village found for a portal has no village to set up - its farm's generator gone, the farm left
-		/// abandoned as it was generated, with no farmhouses noted for paths, or abandoned later for want of room for its
-		/// bonfire
+		/// Finds why a farm, one found for a portal or one a player is coming near (see VillageAhead), has no village to
+		/// set up - its generator gone, the farm left abandoned as it was generated, with no farmhouses noted for paths,
+		/// or abandoned later for want of room for its bonfire
 		/// </summary>
 		/// <param name="generator">Its farm's generator, or null when it isn't found</param>
 		/// <param name="farm">Where its farm stands</param>
 		/// <returns>Why, for the log, or "" when it has a village</returns>
-		private static string NoVillage(ZDO generator, Vector3 farm)
+		internal static string NoVillage(ZDO generator, Vector3 farm)
 		{
 			if (generator == null)
 			{
@@ -664,12 +664,12 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Checks whether a village a portal leads to is set up - its paths laid, its pieces put right and every viking it
-		/// starts with come
+		/// Checks whether a farm's village is set up - its paths laid, its pieces put right and every viking it starts with
+		/// come
 		/// </summary>
 		/// <param name="generator">Its farm's generator, or null when it isn't found</param>
 		/// <returns>True when it is</returns>
-		private static bool IsSetUp(ZDO generator)
+		internal static bool IsSetUp(ZDO generator)
 		{
 			return(generator != null && VillagePaths.Laid(generator) && VillageSupport.Done(generator) && generator.GetBool(VillageRespawn.PopulatedKey));
 		}
