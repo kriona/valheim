@@ -835,6 +835,13 @@ namespace VikingVillages
 		private const float BirdLandWait = 20f;
 
 		/// <summary>
+		/// How an archer closes in on a landed bird while something blocks its shot - how much nearer it gets before it
+		/// looks again, and how near it gets at most, outside the 8 meters most birds take off at, both in meters
+		/// </summary>
+		private const float BirdCloserBy = 2f;
+		private const float BirdNearest = 10f;
+
+		/// <summary>
 		/// Whether the viking is aiming at a bird or at prey it's shooting from afar, which keeps its bow drawn and in
 		/// its hands
 		/// </summary>

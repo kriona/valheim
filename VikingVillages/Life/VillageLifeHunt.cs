@@ -507,17 +507,19 @@ namespace VikingVillages
 		/// it's flown more than HuntChase past HuntReach out or onto ground harder than the archer's biome, once it's been
 		/// in the air for BirdLandWait seconds, or once it's landed more than BirdReach away. While it's in the air the
 		/// archer waits where it stands, since a bird flies faster than it runs and lands anywhere around where it took
-		/// off, and once it's landed the archer walks to within BirdRange of it and shoots
+		/// off, and once it's landed the archer walks to within its range of it and shoots
 		/// </summary>
 		/// <param name="landed">Whether the bird has landed</param>
 		/// <param name="distance">How far the bird is from the archer, seen from above, in meters</param>
+		/// <param name="range">How near the archer gets before it shoots, in meters - BirdRange, or nearer once something
+		/// blocked its shot (see CloserBirdRange)</param>
 		/// <param name="shotsLoosed">How many arrows the archer has loosed at it</param>
 		/// <param name="flyingFor">How long the bird has been in the air, in seconds, or 0 while it's landed</param>
 		/// <param name="tooFar">Whether the bird is more than HuntChase past HuntReach out of the village</param>
 		/// <param name="harderGround">Whether the bird is over ground harder than the archer's biome</param>
 		/// <param name="why">Why the archer lets it go, for the test log, or null when it doesn't</param>
 		/// <returns>What the archer does</returns>
-		internal static BirdStep NextBirdStep(bool landed, float distance, int shotsLoosed, float flyingFor, bool tooFar, bool harderGround, out string why)
+		internal static BirdStep NextBirdStep(bool landed, float distance, float range, int shotsLoosed, float flyingFor, bool tooFar, bool harderGround, out string why)
 		{
 			why = null;
 			if (shotsLoosed >= BirdShotsMax)
@@ -548,7 +550,21 @@ namespace VikingVillages
 			{
 				return(BirdStep.Wait);
 			}
-			return((distance > BirdRange) ? BirdStep.Walk : BirdStep.Shoot);
+			return((distance > range) ? BirdStep.Walk : BirdStep.Shoot);
+		}
+
+		/// <summary>
+		/// Works out how near an archer gets to a landed bird before it looks again, once something blocks its shot from
+		/// where it stands - BirdCloserBy nearer than it is, but no nearer than BirdNearest. Each blocked look brings it
+		/// nearer and a clear one leaves it where it is, so a view that comes and goes never has it step back and forth
+		/// </summary>
+		/// <param name="distance">How far the bird is from the archer, seen from above, in meters</param>
+		/// <param name="range">Set to how near it gets, in meters</param>
+		/// <returns>False when it's as near as it gets already</returns>
+		internal static bool CloserBirdRange(float distance, out float range)
+		{
+			range = Mathf.Max(distance - BirdCloserBy, BirdNearest);
+			return(distance > BirdNearest);
 		}
 
 		/// <summary>

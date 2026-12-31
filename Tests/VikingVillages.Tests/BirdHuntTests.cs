@@ -16,7 +16,46 @@ namespace VikingVillages.Tests
 		/// <returns>The step</returns>
 		private static VillageLife.BirdStep Step(bool landed, float distance, int shots, float flyingFor)
 		{
-			return(VillageLife.NextBirdStep(landed, distance, shots, flyingFor, false, false, out string _));
+			return(VillageLife.NextBirdStep(landed, distance, 20f, shots, flyingFor, false, false, out string _));
+		}
+
+		/// <summary>
+		/// Checks that an archer whose shot is blocked walks 2 meters nearer before it looks again, but no nearer than
+		/// 10 meters from the bird
+		/// </summary>
+		/// <param name="distance">How far the bird is, in meters</param>
+		/// <param name="expected">How near the archer gets</param>
+		[Theory]
+		[InlineData(20f, 18f)]
+		[InlineData(15f, 13f)]
+		[InlineData(11f, 10f)]
+		public void ClosesInWhileTheShotIsBlocked(float distance, float expected)
+		{
+			Assert.True(VillageLife.CloserBirdRange(distance, out float range));
+			Assert.Equal(expected, range);
+			Assert.Equal(VillageLife.BirdStep.Walk, VillageLife.NextBirdStep(true, distance, range, 0, 0f, false, false, out string _));
+			Assert.Equal(VillageLife.BirdStep.Shoot, VillageLife.NextBirdStep(true, range, range, 0, 0f, false, false, out string _));
+		}
+
+		/// <summary>
+		/// Checks that an archer gets no nearer than 10 meters for a clear shot
+		/// </summary>
+		[Fact]
+		public void ClosesInNoNearerThanTenMeters()
+		{
+			Assert.False(VillageLife.CloserBirdRange(10f, out float _));
+			Assert.False(VillageLife.CloserBirdRange(9f, out float _));
+		}
+
+		/// <summary>
+		/// Checks that an archer closing in for a clear shot stops when the bird takes off, and lets it go when it lands
+		/// too far off
+		/// </summary>
+		[Fact]
+		public void StopsClosingInWhenTheBirdLeaves()
+		{
+			Assert.Equal(VillageLife.BirdStep.Wait, VillageLife.NextBirdStep(false, 15f, 12f, 0, 1f, false, false, out string _));
+			Assert.Equal(VillageLife.BirdStep.LetGo, VillageLife.NextBirdStep(true, 60f, 12f, 0, 0f, false, false, out string _));
 		}
 
 		/// <summary>
@@ -40,7 +79,7 @@ namespace VikingVillages.Tests
 		public void LetsGoABirdThatLandsTooFarOff()
 		{
 			Assert.Equal(VillageLife.BirdStep.Walk, Step(true, 45f, 0, 0f));
-			Assert.Equal(VillageLife.BirdStep.LetGo, VillageLife.NextBirdStep(true, 60f, 0, 0f, false, false, out string why));
+			Assert.Equal(VillageLife.BirdStep.LetGo, VillageLife.NextBirdStep(true, 60f, 20f, 0, 0f, false, false, out string why));
 			Assert.Equal("it landed too far off", why);
 		}
 
@@ -86,7 +125,7 @@ namespace VikingVillages.Tests
 		public void LetsGoABirdThatDoesNotLand()
 		{
 			Assert.Equal(VillageLife.BirdStep.Wait, Step(false, 30f, 0, 19f));
-			Assert.Equal(VillageLife.BirdStep.LetGo, VillageLife.NextBirdStep(false, 30f, 0, 21f, false, false, out string why));
+			Assert.Equal(VillageLife.BirdStep.LetGo, VillageLife.NextBirdStep(false, 30f, 20f, 0, 21f, false, false, out string why));
 			Assert.Equal("it didn't land again within 20s", why);
 		}
 
@@ -111,7 +150,7 @@ namespace VikingVillages.Tests
 		[InlineData(false, true, "it flew over harder ground")]
 		public void LetsGoABirdOutOfBounds(bool tooFar, bool harderGround, string expected)
 		{
-			Assert.Equal(VillageLife.BirdStep.LetGo, VillageLife.NextBirdStep(true, 10f, 0, 0f, tooFar, harderGround, out string why));
+			Assert.Equal(VillageLife.BirdStep.LetGo, VillageLife.NextBirdStep(true, 10f, 20f, 0, 0f, tooFar, harderGround, out string why));
 			Assert.Equal(expected, why);
 		}
 
@@ -121,7 +160,7 @@ namespace VikingVillages.Tests
 		[Fact]
 		public void NoReasonWhileKeptAfter()
 		{
-			VillageLife.NextBirdStep(true, 10f, 0, 0f, false, false, out string why);
+			VillageLife.NextBirdStep(true, 10f, 20f, 0, 0f, false, false, out string why);
 			Assert.Null(why);
 		}
 	}

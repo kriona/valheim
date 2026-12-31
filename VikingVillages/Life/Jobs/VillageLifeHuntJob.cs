@@ -194,6 +194,12 @@ namespace VikingVillages
 			private float birdSetOutFrom;
 
 			/// <summary>
+			/// How near the bird the archer gets before it shoots, in meters - BirdRange, or nearer while something blocks
+			/// its shot at a bird that stays where it landed (see CloserBirdRange)
+			/// </summary>
+			private float birdRange;
+
+			/// <summary>
 			/// Whether the hunt went after a bird, and whether it shot one, for the test log's count of how the hunt ended
 			/// (see WhyNothing)
 			/// </summary>
@@ -975,6 +981,7 @@ namespace VikingVillages
 				birdId = target.m_nview.GetZDO().m_uid;
 				birdLast = target.transform.position;
 				birdSetOutFrom = Utils.DistanceXZ(birdLast, life.transform.position);
+				birdRange = BirdRange;
 				birdFlyingSince = -1f;
 				shots = 0;
 				nextShot = 0f;
@@ -986,8 +993,10 @@ namespace VikingVillages
 			/// Closes in on the bird to within BirdRange while it's landed, then stands with its bow drawn and looses an
 			/// arrow at it every BirdShotInterval seconds - never while it's in the air, when it stands where it is with its
 			/// bow drawn and waits for it to land again, for up to BirdLandWait seconds - letting it go after BirdShotsMax,
-			/// when it flies too far out, lands too far off or doesn't land again in time (see NextBirdStep), or when
-			/// something blocks the shot (see ClearShot), and once it's down, gathers its feathers where it fell
+			/// when it flies too far out, lands too far off or doesn't land again in time (see NextBirdStep). While
+			/// something blocks the shot (see ClearShot) it closes in further, letting the bird go when the shot is still
+			/// blocked from BirdNearest or it can't get any nearer. Once the bird is down, it gathers its feathers where it
+			/// fell
 			/// </summary>
 			/// <param name="dt">Seconds since the AI's last update</param>
 			/// <returns>False, so the hunt goes on</returns>
@@ -1020,37 +1029,51 @@ namespace VikingVillages
 				else if (birdFlyingSince < 0f)
 				{
 					birdFlyingSince = Time.time;
+					birdRange = BirdRange;
 				}
 				float flyingFor = ((birdFlyingSince < 0f) ? 0f : Time.time - birdFlyingSince);
 				bool tooFar = (life.village.DistanceOutside(position) > HuntReach + HuntChase);
-				BirdStep step = NextBirdStep(landed, Utils.DistanceXZ(position, life.transform.position), shots, flyingFor, tooFar, life.TooHardToHunt(position), out string why);
+				float distance = Utils.DistanceXZ(position, life.transform.position);
+				BirdStep step = NextBirdStep(landed, distance, birdRange, shots, flyingFor, tooFar, life.TooHardToHunt(position), out string why);
 				if (step == BirdStep.LetGo)
 				{
 					LetGoBird(false, why);
 					return(false);
+				}
+				Vector3 body = BirdBody(bird);
+				if (step == BirdStep.Shoot && !ClearShot(body))
+				{
+					if (!CloserBirdRange(distance, out birdRange))
+					{
+						LetGoBird(false, "something blocked the shot at it");
+						return(false);
+					}
+					step = BirdStep.Walk;
 				}
 				if (step == BirdStep.Walk)
 				{
 					life.aimingBow = false;
 					Vector3 under = position;
 					under.y = ZoneSystem.instance.GetGroundHeight(under);
-					life.Go(dt, under, BirdRange * 0.8f, true);
+					life.Go(dt, under, birdRange * 0.8f, true);
 					if (life.moveFailed)
 					{
 						life.moveFailed = false;
-						LetGoBird(true, "couldn't get within " + BirdRange.ToString("F0") + "m of it");
+						// It's out of reach only when the archer never got within BirdRange of where it landed
+						if (birdRange < BirdRange)
+						{
+							LetGoBird(false, "something blocked the shot at it, and it couldn't get closer");
+						}
+						else
+						{
+							LetGoBird(true, "couldn't get within " + BirdRange.ToString("F0") + "m of it");
+						}
 					}
 					return(false);
 				}
 				life.mover = (landed ? "shooting at a bird" : "waiting for a bird to land");
 				life.aimingBow = true;
 				life.ai.StopMoving();
-				Vector3 body = BirdBody(bird);
-				if (step == BirdStep.Shoot && !ClearShot(body))
-				{
-					LetGoBird(false, "something blocked the shot at it");
-					return(false);
-				}
 				Vector3 aim = (landed ? life.BirdAim(body, Vector3.zero) : position);
 				life.ai.LookAt(aim);
 				if (step == BirdStep.Shoot && !life.MayCastAt(aim))
