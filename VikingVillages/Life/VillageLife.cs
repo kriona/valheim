@@ -2722,6 +2722,10 @@ namespace VikingVillages
 			// A badly hurt viking about to strike from behind has just picked the enemy it strikes
 			target = ai.m_targetCreature;
 			NoteFought(target);
+			if (job is HuntJob hunting)
+			{
+				hunting.FollowPrey();
+			}
 			NoteNightFight(target);
 			UpdateKillPickup(dt);
 			partStart = PerfLog.Next(PerfLog.BeforeGroup, "noting the fight", partStart);

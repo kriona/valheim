@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Kriona.Ground;
+using Kriona.Shared;
 using Kriona.Vikings;
 using UnityEngine;
 
@@ -1162,6 +1163,56 @@ namespace VikingVillages
 				}
 			}
 			return(found);
+		}
+
+		/// <summary>
+		/// Writes to the log what a hunter done gathering from its kill leaves lying within three times CollectRadius of
+		/// it, in test or debug mode - how far from the kill each thing lies and why it was left
+		/// </summary>
+		/// <param name="kill">Where the kill was made</param>
+		private void LogDropsLeft(Vector3 kill)
+		{
+			if (!(TestLog.On || Player.m_debugMode))
+			{
+				return;
+			}
+			List<string> left = new List<string>();
+			foreach (ItemDrop drop in LoadedDrops())
+			{
+				ZNetView view = ((drop != null) ? drop.m_nview : null);
+				if (view == null || !view.IsValid() || !IsKillDrop(view))
+				{
+					continue;
+				}
+				float distance = Utils.DistanceXZ(view.transform.position, kill);
+				if (distance > CollectRadius * 3f)
+				{
+					continue;
+				}
+				ZDOID id = view.GetZDO().m_uid;
+				string why = "not gathered in time";
+				if (distance > CollectRadius)
+				{
+					why = "too far";
+				}
+				else if (HeldByOther(id))
+				{
+					why = "left to " + ClaimHolder(id).LogName();
+				}
+				else if (Avoided(id))
+				{
+					why = "couldn't be reached";
+				}
+				else if (CarryRoom(drop.m_itemData, CarryLoot) <= 0)
+				{
+					why = "no room to carry it";
+				}
+				left.Add(Utils.GetPrefabName(view.gameObject) + " " + distance.ToString("F1") + "m from the kill, " + why);
+			}
+			if (left.Count > 0)
+			{
+				Plugin.Log.LogInfo("Kill loot: " + LogName() + " is done gathering from the kill at " + Coords.Of(kill, "F1") + ", leaving " + string.Join("; ", left));
+			}
 		}
 
 		/// <summary>

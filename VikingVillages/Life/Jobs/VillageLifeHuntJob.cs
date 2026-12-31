@@ -366,6 +366,19 @@ namespace VikingVillages
 			}
 
 			/// <summary>
+			/// Notes where the prey is, so what it drops is looked for where it died (see Collect) - called on every update
+			/// of the viking's AI, since the job itself doesn't run while the viking fights and the prey can move or be
+			/// killed meanwhile
+			/// </summary>
+			public void FollowPrey()
+			{
+				if (!collecting && prey != null && !prey.IsDead())
+				{
+					kill = prey.transform.position;
+				}
+			}
+
+			/// <summary>
 			/// Notes that a creature died, so when it's the viking's prey, its kill counts even when something else ends the
 			/// hunt before the viking gets to gather it (see CountLastKill)
 			/// </summary>
@@ -1181,7 +1194,12 @@ namespace VikingVillages
 					collectUntil = Mathf.Max(collectUntil, Time.time + ReachTime * 4f);
 				}
 				life.ai.StopMoving();
-				return(Time.time >= collectUntil);
+				if (Time.time < collectUntil)
+				{
+					return(false);
+				}
+				life.LogDropsLeft(kill);
+				return(true);
 			}
 
 			/// <summary>
