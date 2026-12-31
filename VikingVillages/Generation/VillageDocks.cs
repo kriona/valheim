@@ -84,10 +84,10 @@ namespace VikingVillages
 		internal const float StairDrop = 1f;
 
 		/// <summary>
-		/// How far the foot of the dock's L sticks out from its side at its end - two floors - and how many stairs go
+		/// How far the foot of the dock's L sticks out from its side at its end - one floor - and how many stairs go
 		/// down from it one after the other, to 2 meters under the sea, deeper than a viking's feet hang as it swims
 		/// </summary>
-		internal const float FootWidth = 4f;
+		internal const float FootWidth = 2f;
 		internal const int WaterStairs = 3;
 
 		/// <summary>
@@ -485,7 +485,7 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Lists where a dock's stairs go, each going down toward the shore - side by side from its end on the land down
-		/// to the ground, and WaterStairs in a row from its foot down into the water
+		/// to the ground, and WaterStairs in a row from its foot down into the water, alongside the dock
 		/// </summary>
 		/// <param name="plan">The dock</param>
 		/// <param name="width">How wide a stair is, in meters</param>

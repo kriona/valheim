@@ -168,15 +168,15 @@ namespace VikingVillages.Tests
 
 		/// <summary>
 		/// Checks that a dock's stairs join up - from its end on the land down to the ground, and one after the other
-		/// from its foot back toward the shore, down past where a viking swims - with as many side by side as fill the
-		/// width
+		/// from its foot back toward the shore, right beside the dock, down past where a viking swims - with as many side
+		/// by side as fill the width
 		/// </summary>
 		/// <param name="width">How wide a stair is, in meters</param>
 		/// <param name="ashore">How many go side by side on the land</param>
 		/// <param name="inWater">How many go down into the water</param>
 		[Theory]
-		[InlineData(2f, 2, 6)]
-		[InlineData(1f, 4, 12)]
+		[InlineData(2f, 2, 3)]
+		[InlineData(1f, 4, 6)]
 		public void StairsGoDownToTheLandAndIntoTheWater(float width, int ashore, int inWater)
 		{
 			VillageDocks.Plan plan = new VillageDocks.Plan { Landing = new Vector3(0f, 31f, 0f), Out = Vector3.right, Side = Vector3.forward, Length = 20f };
@@ -191,7 +191,7 @@ namespace VikingVillages.Tests
 			List<Vector3> down = stairs.GetRange(ashore, inWater);
 			Assert.All(down, (Vector3 stair) =>
 			{
-				Assert.InRange(stair.z, -6f + width / 2f, -2f - width / 2f);
+				Assert.InRange(stair.z, -4f + width / 2f, -2f - width / 2f);
 				Assert.Equal(31f - (17f - stair.x) / 2f, stair.y, 3);
 			});
 			Assert.Equal(17f, down[0].x, 3);
@@ -206,19 +206,19 @@ namespace VikingVillages.Tests
 		public void TheFootAndStairsAreTheDocks()
 		{
 			VillageDocks.Plan plan = new VillageDocks.Plan { Landing = new Vector3(0f, 31f, 0f), Out = Vector3.right, Side = Vector3.forward, Length = 20f };
-			Assert.True(VillageDocks.OnDock(plan, 19f, -5f));
-			Assert.True(VillageDocks.OnDock(plan, 13f, -5f));
-			Assert.False(VillageDocks.OnDock(plan, 11f, -5f));
+			Assert.True(VillageDocks.OnDock(plan, 19f, -3f));
+			Assert.True(VillageDocks.OnDock(plan, 13f, -3f));
+			Assert.False(VillageDocks.OnDock(plan, 11f, -3f));
 			Assert.False(VillageDocks.OnDock(plan, 19f, 3f));
-			Assert.False(VillageDocks.OnDock(plan, 19f, -7f));
+			Assert.False(VillageDocks.OnDock(plan, 19f, -5f));
 			Vector3 torch = VillageDocks.TorchSpot(plan);
 			Assert.True(VillageDocks.OnDock(plan, torch.x, torch.z));
 			Vector3 deck = VillageDocks.ClimbOut(plan);
-			Assert.Equal(new Vector3(19f, 31f, -4f), deck);
+			Assert.Equal(new Vector3(19f, 31f, -3f), deck);
 		}
 
 		/// <summary>
-		/// Checks that a dock has two floors for each FloorSize along it and two in its foot, and poles under both sides
+		/// Checks that a dock has two floors for each FloorSize along it and one in its foot, and poles under both sides
 		/// where every other floor meets the next, at its end, and under its foot and its water stairs
 		/// </summary>
 		[Fact]
@@ -226,16 +226,15 @@ namespace VikingVillages.Tests
 		{
 			VillageDocks.Plan plan = new VillageDocks.Plan { Landing = new Vector3(0f, 31f, 0f), Out = Vector3.right, Side = Vector3.forward, Length = 10f };
 			List<Vector3> floors = VillageDocks.FloorSpots(plan);
-			Assert.Equal(12, floors.Count);
+			Assert.Equal(11, floors.Count);
 			Assert.Equal(new Vector3(9f, 31f, -3f), floors[10]);
-			Assert.Equal(new Vector3(9f, 31f, -5f), floors[11]);
 			Assert.All(floors, (Vector3 floor) => Assert.Equal(31f, floor.y, 3));
 			Assert.Equal(1f, floors[0].x, 3);
 			Assert.Equal(9f, floors[9].x, 3);
 			List<Vector3> poles = VillageDocks.PoleSpots(plan, 0.1f);
 			Assert.Equal(16, poles.Count);
 			Assert.Equal(new List<float> { 31f, 31f, 30f, 30f, 29f, 29f, 28f, 28f }, poles.GetRange(8, 8).ConvertAll((Vector3 pole) => (float)Math.Round(pole.y, 3)));
-			Assert.All(poles.GetRange(8, 8), (Vector3 pole) => Assert.InRange(pole.z, -5.901f, -2.099f));
+			Assert.All(poles.GetRange(8, 8), (Vector3 pole) => Assert.InRange(pole.z, -3.901f, -2.099f));
 			poles = poles.GetRange(0, 8);
 			Assert.Equal(new List<float> { 0f, 0f, 4f, 4f, 8f, 8f, 10f, 10f }, poles.ConvertAll((Vector3 pole) => (float)Math.Round(pole.x, 3)));
 			Assert.All(poles, (Vector3 pole) => Assert.Equal(1.9f, Math.Abs(pole.z), 3));
