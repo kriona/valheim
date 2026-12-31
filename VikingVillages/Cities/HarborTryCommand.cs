@@ -21,7 +21,14 @@ namespace VikingVillages
 		internal const string SailWord = "sail";
 		internal const string AllWord = "all";
 		internal const string FishWord = "fish";
-		private const string Options = "[<blueprint>|" + PairWord + "|" + LayoutWord + "|" + SailWord + " [" + AllWord + "]|" + FishWord + "|" + ClearWord + "]";
+		internal const string ValkyriesWord = "valkyries";
+		internal const string FlyWord = "fly";
+		private const string Options = "[<blueprint>|" + PairWord + "|" + LayoutWord + "|" + SailWord + " [" + AllWord + "]|" + FishWord + "|" + ValkyriesWord + "|" + FlyWord + " [" + AllWord + "]|" + ClearWord + "]";
+
+		/// <summary>
+		/// The words that aren't blueprints' names
+		/// </summary>
+		internal static readonly string[] OtherWords = { PairWord, LayoutWord, SailWord, FishWord, ValkyriesWord, FlyWord, ClearWord };
 
 		/// <summary>
 		/// The blueprints of the two buildings PairWord builds, the one LayoutWord builds with them, the bridge and the
@@ -36,7 +43,7 @@ namespace VikingVillages
 		private const string Extension = ".blueprint";
 
 		/// <summary>
-		/// On every piece, boat, Fisher and Viking of a boat's crew the command placed, that it did
+		/// On every piece, boat, Fisher, valkyrie, rider and Viking of a boat's crew the command placed, that it did
 		/// </summary>
 		private static readonly int TriedKey = "kriona.VikingVillages.tryHarbor".GetStableHashCode();
 
@@ -44,7 +51,7 @@ namespace VikingVillages
 		/// How far in front of the player the buildings start, and how far from the player clear reaches, in meters
 		/// </summary>
 		private const float Ahead = 10f;
-		private const float ClearReach = 200f;
+		internal const float ClearReach = 200f;
 
 		/// <summary>
 		/// How far past the buildings the water is kept calm for the boats moored at them, in meters
@@ -120,7 +127,7 @@ namespace VikingVillages
 		/// </summary>
 		public static void Register()
 		{
-			new Terminal.ConsoleCommand(Command, Options + " - builds a harbor with every building made so far, the Gate on the shore near you and the rest out over the water, joined by bridges, with their boats moored, the seabed raised under them and the waves kept small. Away from a shore, builds it over the water in front of you. With the name of a Mistlands blueprint, like " + PlainBuilding + ", builds that one alone. " + PairWord + " builds only the Gate and the Roost. " + LayoutWord + " builds the Gate, the Roost and three plain decks. Run it again facing elsewhere to build more. " + SailWord + " has the boat nearest you sail out of the harbor with a crew and back in to its berth, and " + SailWord + " " + AllWord + " every boat. " + FishWord + " has a Viking and a Dvergr fish from its decks. " + ClearWord + " takes them all away, lets the seabed back down and brings the waves back", Run, isCheat: true, optionsFetcher: Words);
+			new Terminal.ConsoleCommand(Command, Options + " - builds a harbor with every building made so far, the Gate on the shore near you and the rest out over the water, joined by bridges, with their boats moored, the seabed raised under them and the waves kept small. Away from a shore, builds it over the water in front of you. With the name of a Mistlands blueprint, like " + PlainBuilding + ", builds that one alone. " + PairWord + " builds only the Gate and the Roost. " + LayoutWord + " builds the Gate, the Roost and three plain decks. Run it again facing elsewhere to build more. " + SailWord + " has the boat nearest you sail out of the harbor with a crew and back in to its berth, and " + SailWord + " " + AllWord + " every boat. " + FishWord + " has a Viking and a Dvergr fish from its decks. " + ValkyriesWord + " puts a valkyrie on each of the Roost's perches, and " + FlyWord + " has the one nearest you carry a rider out over the sea and back, or " + FlyWord + " " + AllWord + " every one. " + ClearWord + " takes them all away, lets the seabed back down and brings the waves back", Run, isCheat: true, optionsFetcher: Words);
 		}
 
 		/// <summary>
@@ -141,11 +148,7 @@ namespace VikingVillages
 					words.Add(path.Substring(start, path.Length - Extension.Length - start));
 				}
 			}
-			words.Add(PairWord);
-			words.Add(LayoutWord);
-			words.Add(SailWord);
-			words.Add(FishWord);
-			words.Add(ClearWord);
+			words.AddRange(OtherWords);
 			return(words);
 		}
 
@@ -165,7 +168,15 @@ namespace VikingVillages
 			string word = ((args.Length > 1) ? Words().Find((string name) => string.Equals(name, args[1], System.StringComparison.OrdinalIgnoreCase)) : null);
 			if (args.Length > 1 && word == null)
 			{
-				message = "Usage: " + Command + " " + Options + ". The blueprints are " + string.Join(", ", Words().FindAll((string name) => name != ClearWord && name != LayoutWord && name != PairWord && name != SailWord && name != FishWord));
+				message = "Usage: " + Command + " " + Options + ". The blueprints are " + string.Join(", ", Words().FindAll((string name) => System.Array.IndexOf(OtherWords, name) < 0));
+			}
+			else if (word == ValkyriesWord)
+			{
+				message = HarborTryRoost.Settle(player.transform.position);
+			}
+			else if (word == FlyWord)
+			{
+				message = HarborTryRoost.Fly(player.transform.position, args.Length > 2 && string.Equals(args[2], AllWord, System.StringComparison.OrdinalIgnoreCase));
 			}
 			else if (word == FishWord)
 			{
@@ -304,6 +315,14 @@ namespace VikingVillages
 			foreach (HarborTryLayout.FishingSpot spot in layout.Fishing)
 			{
 				FishingSpots.Note(new FishingSpots.Spot { Stand = origin + turn * spot.Stand, Way = turn * spot.Outward });
+			}
+			foreach (DeckSpots.Spot perch in layout.Perches)
+			{
+				HarborPerches.NotePerch(origin + turn * perch.Stand, turn * perch.Way);
+			}
+			foreach (DeckSpots.Spot landing in layout.Landings)
+			{
+				HarborPerches.NoteLanding(origin + turn * landing.Stand, turn * landing.Way);
 			}
 			Dictionary<string, int> moored = new Dictionary<string, int>();
 			int tight = 0;
@@ -615,7 +634,7 @@ namespace VikingVillages
 			{
 				return("Couldn't find the Viking's prefab");
 			}
-			foreach (ZDO zdo in Placed(from).FindAll((ZDO one) => one.GetPrefab() == VikingCore.PCPrefabHash && VikingBoat.BoardOf(one) == Crossing.None))
+			foreach (ZDO zdo in Placed(from).FindAll((ZDO one) => one.GetPrefab() == VikingCore.PCPrefabHash && VikingBoat.BoardOf(one) == Crossing.None && !HarborFlights.IsRider(one)))
 			{
 				Remove(zdo);
 			}
@@ -947,7 +966,7 @@ namespace VikingVillages
 		/// Notes that the command placed something
 		/// </summary>
 		/// <param name="placed">The piece or boat</param>
-		private static void Mark(GameObject placed)
+		internal static void Mark(GameObject placed)
 		{
 			ZNetView view = placed.GetComponent<ZNetView>();
 			if (view != null && view.GetZDO() != null)
@@ -970,7 +989,7 @@ namespace VikingVillages
 		/// Takes something the command placed out of the world
 		/// </summary>
 		/// <param name="zdo">Its ZDO</param>
-		private static void Remove(ZDO zdo)
+		internal static void Remove(ZDO zdo)
 		{
 			zdo.SetOwner(ZDOMan.GetSessionID());
 			ZNetView view = ZNetScene.instance.FindInstance(zdo);
@@ -988,8 +1007,8 @@ namespace VikingVillages
 		/// Finds what the command placed within ClearReach of a point
 		/// </summary>
 		/// <param name="from">The point</param>
-		/// <returns>The pieces, boats and crews</returns>
-		private static List<ZDO> Placed(Vector3 from)
+		/// <returns>The pieces, boats, valkyries and everyone it brought</returns>
+		internal static List<ZDO> Placed(Vector3 from)
 		{
 			List<ZDO> zdos = new List<ZDO>();
 			VillageRespawn.ZdosNear(from, ClearReach, zdos);
@@ -1011,7 +1030,7 @@ namespace VikingVillages
 			}
 			RaisedGround.Clear(from, ClearReach);
 			CalmWater.Clear(from, ClearReach);
-			return("Took away " + placed.Count + " pieces and boats of the test harbor within " + ClearReach.ToString("F0") + " meters, let the seabed back down and brought the waves back");
+			return("Took away " + placed.Count + " pieces, boats, valkyries and Vikings of the test harbor within " + ClearReach.ToString("F0") + " meters, let the seabed back down and brought the waves back");
 		}
 	}
 }

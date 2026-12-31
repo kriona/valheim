@@ -2,7 +2,7 @@
 
 The plan for the cities of the Mistlands: harbors where Vikings and Dvergr live together. [CITIES.md](CITIES.md) has what every city shares, and [PLAINS_CITIES.md](PLAINS_CITIES.md) the walled towns it's compared with here.
 
-**Status, 2026-12-31:** the harbors wait for your blueprints. Built so far are the harbor site search, the bridges between buildings, boats sailing out of their berths and back in, counting a harbor as Mistlands, quests taking the smallest boat, the timing of valkyrie flights, the 100 meter gap between villages and the Mistlands, and the PC and NPC Dvergr, who already visit as travelers, traders and envoys. How a harbor's people split between Vikings and Dvergr is built too, and takes effect once harbors are placed. The numbers are worked out on paper, not from a test run.
+**Status, 2026-12-31:** the harbors wait for your blueprints. Built so far are the harbor site search, the bridges between buildings, boats sailing out of their berths and back in, counting a harbor as Mistlands, quests taking the smallest boat, the timing of valkyrie flights, valkyries living on a roost's perches and carrying riders out and back, the 100 meter gap between villages and the Mistlands, and the PC and NPC Dvergr, who already visit as travelers, traders and envoys. How a harbor's people split between Vikings and Dvergr is built too, and takes effect once harbors are placed. The numbers are worked out on paper, not from a test run.
 
 ## Decided
 
@@ -451,6 +451,8 @@ Decided, not built: a player can never use a visitor's drakkar to skip ahead. Th
 
 Decided: a Valkyrie Roost with 4 valkyries, for quests, hunts and defending the harbor. The rest of this section is suggested.
 
+Built: the perches and their signs (`HarborPerches`), the colors, going back to a perch, defending the harbor and resting (`ValkyriePerch` in Flight of the Valkyrie), and getting on, flying out and coming home (`HarborFlights`). `vv_tryharbor valkyries` and `vv_tryharbor fly` show them on the blueprint there is now, `Roost`. [On a Perch](LOGIC.md#on-a-perch) in LOGIC.md has the details. Not built: quests and hunts on them, and replacing dead ones.
+
 **The blueprint,** `Valkyrie_Roost`:
 
 - **Deck:** an open one 18 by 18 meters, the size of the test decks, at the same height as the rest and on marble pillars
@@ -471,7 +473,7 @@ Decided: a Valkyrie Roost with 4 valkyries, for quests, hunts and defending the 
 - **All or none** (decided): a quest takes valkyries only when everyone on it can ride one. No party is ever split between flying and walking. That's parties of up to 4, and all the valkyries can be out at once
 - **Which quests they carry:** those to other biomes, when flying is sooner than sailing. Not those that bring back heavy loads like wood or ore. In the Mistlands, only a trip up a [rock spire](QUESTS.md#rock-spires) for a hook, which always flies (see [Boats](#boats))
 - **Setting out:** each valkyrie lands, her rider walks up and gets on, and they fly off until they're out of sight. They come home the same way, and she goes back to her perch
-- **Defense:** they fight as any valkyrie at a city does, from the air, resting on a perch below 30% health. She answers calls for help from 40 meters off now, which is only half way across a harbor, so the roost's own answer from anywhere in it
+- **Defense:** they fight as any valkyrie at a city does, from the air, resting on a perch below 30% health. Other valkyries answer calls for help from 40 meters off, which is only half way across a harbor, so the roost's own answer from anywhere in it
 - **Dead valkyries:** another flies in after a few days, in a color the others don't have
 - **Food** (decided): the harbor feeds a valkyrie only when she's hurt, hungry and out of food, since a hungry one doesn't heal. She gets one hare meat, or a raw fish with none in the chests, and never seeker meat, the harbor's tightest food. The Maintenance Worker's job is built (see [Feed a Valkyrie](JOBS.md#feed-a-valkyrie) in JOBS.md)
 - **Without Flight of the Valkyrie:** the perches stand empty and quests go by boat
@@ -763,7 +765,11 @@ These choices are suggested, and built:
 10. **Food:** the Cookhouse's blueprint with its [chests](#blueprints). The chests' signs and what they keep, foraging for the puffs and magecaps, the [diets](#the-diets), the [Mistlands feasts](#the-feasts), the [mages' eitr food](#mages-eitr-food), the [mead](#mead) and the [stockpile](#stockpile) are done
 11. **Supplies:** the Storage Hall's blueprint with its chest of tools, and the Smithy's chests. The [sap](#sap) and [carapace](#sell) chests' signs and what they keep, the [trips](#buy) for carrots, barley, spice, bait and honey, [mine raids](#blood-clots-and-royal-jelly) for royal jelly and blood clots, only those with ranged attacks hunting gjalls, buying poison resistance mead and sap from traders, and [selling the spare finds](#sell) are done, but traders from the Swamp bring the mead only once they [come by ship](#visitors-by-ship)
 12. **Dialog** for Vikings and Dvergr who live together, and the Dvergr's lines about [harbors and envoys](#what-they-say), which is done
-13. **Valkyries:** the [roost](#valkyries), flying to quests, [helping on hunts](#valkyries-on-hunts) and defending the harbor, which need the harbors placed. The travel sim's timing and feeding them are done, but the roost has to set `HarborValkyries.HomeKey` to the harbor's farm on each valkyrie, or she isn't fed. The quest [for a hook](#grappling-hooks) starts as soon as one has it, so getting on and flying off have to be built along with it, or its Viking leaves on foot
+13. **Valkyries:** living on the [roost](#valkyries), defending the harbor, carrying riders out and back, feeding them and the travel sim's timing are done. What's left needs the harbors placed:
+    - **Moving in:** placing a harbor has to note its perches and landing spot and bring its valkyries, as `vv_tryharbor` does, and set `HarborValkyries.HomeKey` to the harbor's farm on each, or she isn't fed
+    - **Flying to quests:** a party has to leave the world with its valkyries at the end of `HarborFlights`' way out and come back into it there, with their names and colors saved. The quest [for a hook](#grappling-hooks) starts as soon as a valkyrie has `HomeKey`, so this has to be built along with it, or its Viking leaves on foot
+    - **[Helping on hunts](#valkyries-on-hunts)**
+    - **Replacing dead ones** after a few days
 14. **Docs and tests** with each step
 
 Steps 2 and 3 don't depend on each other, so either can go first.

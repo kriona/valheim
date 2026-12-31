@@ -188,6 +188,8 @@ namespace VikingVillages
 			start = PerfLog.Next(PerfLog.ModGroup, "ValkyrieFlightEvent", start);
 			ValkyrieRaidEvent.Update();
 			start = PerfLog.Next(PerfLog.ModGroup, "ValkyrieRaidEvent", start);
+			HarborFlights.Update();
+			start = PerfLog.Next(PerfLog.ModGroup, "HarborFlights", start);
 			Merchant.Update();
 			start = PerfLog.Next(PerfLog.ModGroup, "Merchant", start);
 			TraderMapSearch.Update();

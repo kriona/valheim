@@ -67,7 +67,7 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// The pieces to build, the boats', fishing spots' and bridges' signs and their poles left out
+		/// The pieces to build, the boats', fishing spots', perches' and bridges' signs and their poles left out
 		/// </summary>
 		public readonly List<VillageBlueprints.Part> Parts = new List<VillageBlueprints.Part>();
 
@@ -88,6 +88,13 @@ namespace VikingVillages
 		}
 
 		public readonly List<FishingSpot> Fishing = new List<FishingSpot>();
+
+		/// <summary>
+		/// The perches of the Valkyrie Roosts and where their valkyries come down for their riders, as their signs mark
+		/// them (see HarborPerches)
+		/// </summary>
+		public readonly List<DeckSpots.Spot> Perches = new List<DeckSpots.Spot>();
+		public readonly List<DeckSpots.Spot> Landings = new List<DeckSpots.Spot>();
 
 		/// <summary>
 		/// The water a boat lies in at its berth - the corners of its box and how deep it has to be, in meters
@@ -649,9 +656,10 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Takes the signs that name boats or mark a fishing spot and the poles they stand on out of a building. A boat's
-		/// leaves a berth at the edge of the deck it faces out from, the boat's bow pointing away from the middle of the
-		/// layout, and a fishing spot's a place to stand by that edge
+		/// Takes the signs that name boats or mark a fishing spot, a perch or a landing spot and the poles they stand on out
+		/// of a building. A boat's leaves a berth at the edge of the deck it faces out from, the boat's bow pointing away
+		/// from the middle of the layout, a fishing spot's a place to stand by that edge, and a perch's or landing spot's
+		/// the foot of its pole
 		/// </summary>
 		/// <param name="building">The building's pieces, already added</param>
 		/// <param name="isBoat">Whether a sign's text names a boat</param>
@@ -685,7 +693,21 @@ namespace VikingVillages
 				}
 				Berths.Add(new Berth { Boat = sign.Text, Edge = spot, Outward = outward, Bow = bow });
 			}
+			Perches.AddRange(CityPlan.SignMarkers(building, markers, HarborPerches.PerchSign).ConvertAll(SpotAt));
+			Landings.AddRange(CityPlan.SignMarkers(building, markers, HarborPerches.LandingSign).ConvertAll(SpotAt));
 			Parts.RemoveAll(markers.Contains);
+		}
+
+		/// <summary>
+		/// Reads a sign on a pole as a spot to stand, facing the way its text does
+		/// </summary>
+		/// <param name="marker">Its pole's foot and the sign's rotation (see CityPlan.SignMarkers)</param>
+		/// <returns>The spot</returns>
+		private static DeckSpots.Spot SpotAt(KeyValuePair<Vector3, Quaternion> marker)
+		{
+			Vector3 way = marker.Value * Vector3.forward;
+			way.y = 0f;
+			return(new DeckSpots.Spot { Stand = marker.Key, Way = way.normalized });
 		}
 	}
 }

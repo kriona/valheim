@@ -15,10 +15,9 @@ namespace VikingVillages
 		internal const string SignText = "Fishing";
 
 		/// <summary>
-		/// On a piece of a deck, where a Fisher stands and which way they fish
+		/// How a piece of a deck notes where a Fisher stands and which way they fish
 		/// </summary>
-		private static readonly int StandKey = "kriona.VikingVillages.fishingStand".GetStableHashCode();
-		private static readonly int WayKey = "kriona.VikingVillages.fishingWay".GetStableHashCode();
+		private static readonly DeckSpots.Kind Kind = new DeckSpots.Kind("fishing");
 
 		/// <summary>
 		/// How far in from the deck's edge a Fisher stands, and how far out from there their float comes down, in meters
@@ -73,20 +72,7 @@ namespace VikingVillages
 		/// <returns>False when there's no piece under it</returns>
 		internal static bool Note(Spot spot)
 		{
-			if (!Physics.Raycast(spot.Stand + Vector3.up, Vector3.down, out RaycastHit hit, 2f, LayerMask.GetMask("piece"), QueryTriggerInteraction.Ignore))
-			{
-				return(false);
-			}
-			ZNetView view = hit.collider.GetComponentInParent<ZNetView>();
-			if (view == null || !view.IsValid())
-			{
-				return(false);
-			}
-			view.ClaimOwnership();
-			spot.Stand.y = hit.point.y;
-			view.GetZDO().Set(StandKey, spot.Stand);
-			view.GetZDO().Set(WayKey, spot.Way);
-			return(true);
+			return(DeckSpots.Note(Kind, spot.Stand, spot.Way));
 		}
 
 		/// <summary>
@@ -97,20 +83,7 @@ namespace VikingVillages
 		/// <returns>The spots, nearest first</returns>
 		internal static List<Spot> Near(Vector3 from, float reach)
 		{
-			List<ZDO> zdos = new List<ZDO>();
-			VillageRespawn.ZdosNear(from, reach, zdos);
-			List<Spot> spots = new List<Spot>();
-			foreach (ZDO zdo in zdos)
-			{
-				Vector3 way = zdo.GetVec3(WayKey, Vector3.zero);
-				Vector3 stand = zdo.GetVec3(StandKey, Vector3.zero);
-				if (way != Vector3.zero && Utils.DistanceXZ(stand, from) <= reach)
-				{
-					spots.Add(new Spot { Stand = stand, Way = way });
-				}
-			}
-			spots.Sort((Spot a, Spot b) => Utils.DistanceXZ(a.Stand, from).CompareTo(Utils.DistanceXZ(b.Stand, from)));
-			return(spots);
+			return(DeckSpots.Near(Kind, from, reach).ConvertAll((DeckSpots.Spot spot) => new Spot { Stand = spot.Stand, Way = spot.Way }));
 		}
 
 		/// <summary>

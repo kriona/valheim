@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Kriona.Shared;
 using UnityEngine;
 
@@ -154,6 +155,56 @@ namespace FlightOfTheValkyrie
 		public static bool GiveFood(Character valkyrie, string prefabName)
 		{
 			return(ModSwitch.IsOn && valkyrie != null && valkyrie.TryGetComponent(out ValkyriePack pack) && pack.GiveFood(prefabName));
+		}
+
+		/// <summary>
+		/// Gives a valkyrie a home perch, which she flies back to whenever she has nothing to fight, guards the surroundings
+		/// of and rests on when she's badly hurt, and which keeps players from riding her (see ValkyriePerch)
+		/// </summary>
+		/// <param name="valkyrie">The valkyrie, on the client that owns her</param>
+		/// <param name="spot">The middle of the perch's top</param>
+		/// <param name="facing">Which way she looks from it</param>
+		/// <returns>True when she has it, false when she isn't a valkyrie this client owns or the mod is off</returns>
+		public static bool SetPerch(Character valkyrie, Vector3 spot, Vector3 facing)
+		{
+			if (!ModSwitch.IsOn || !ValkyrieApi.IsValkyrie(valkyrie) || valkyrie.m_nview == null || !valkyrie.m_nview.IsValid() || !valkyrie.m_nview.IsOwner())
+			{
+				return(false);
+			}
+			ValkyriePerch.Set(valkyrie.m_nview.GetZDO(), spot, facing);
+			return(true);
+		}
+
+		/// <summary>
+		/// Finds a valkyrie's color
+		/// </summary>
+		/// <param name="valkyrie">The valkyrie</param>
+		/// <returns>Its number, for PickColor to leave out, or -1 when she has none or the mod is off</returns>
+		public static int Color(Character valkyrie)
+		{
+			if (!ModSwitch.IsOn || !ValkyrieApi.IsValkyrie(valkyrie) || valkyrie.m_nview == null || !valkyrie.m_nview.IsValid())
+			{
+				return(-1);
+			}
+			return(ValkyrieColor.Get(valkyrie.m_nview.GetZDO()));
+		}
+
+		/// <summary>
+		/// Gives a valkyrie one of the mod's own colors at random, other than those taken - or any of them when they're all
+		/// taken
+		/// </summary>
+		/// <param name="valkyrie">The valkyrie, on the client that owns her</param>
+		/// <param name="taken">The numbers of the colors taken (see Color)</param>
+		/// <returns>Her color's number, or -1 when she isn't a valkyrie this client owns or the mod is off</returns>
+		public static int PickColor(Character valkyrie, List<int> taken)
+		{
+			if (!ModSwitch.IsOn || !ValkyrieApi.IsValkyrie(valkyrie) || valkyrie.m_nview == null || !valkyrie.m_nview.IsValid() || !valkyrie.m_nview.IsOwner())
+			{
+				return(-1);
+			}
+			int color = ValkyrieColors.PickApart(taken, Random.value);
+			ValkyrieColor.Set(valkyrie.m_nview.GetZDO(), color);
+			return(color);
 		}
 
 		/// <summary>

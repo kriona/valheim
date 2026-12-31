@@ -2581,6 +2581,11 @@ namespace VikingVillages
 			{
 				return(UpdateValkyrieRider(dt));
 			}
+			// One riding a harbor's valkyrie does nothing else until she's brought it home (see UpdateHarborFlight)
+			if (IsHarborFlightRider() && UpdateHarborFlight(dt))
+			{
+				return(true);
+			}
 			// In a harbor's water, or fetching someone out of it, that comes before the rest of its life
 			if (UpdateHarbor(dt))
 			{

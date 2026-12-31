@@ -73,10 +73,10 @@ namespace VikingVillages.Tests
 			Assert.Equal(5, parts.FindAll((VillageBlueprints.Part part) => part.Prefab == "sign").Count);
 			parts.Add(new VillageBlueprints.Part { Prefab = "sign", Position = new Vector3(4f, 1f, 0f), Rotation = Quaternion.identity, Text = " valkyrie " });
 			parts.Add(new VillageBlueprints.Part { Prefab = "sign", Position = new Vector3(-4f, 1f, 0f), Rotation = Quaternion.identity, Text = "Welcome" });
-			HarborDeck deck = HarborDeck.Find(parts);
-			Assert.Equal("Welcome", Assert.Single(deck.Parts, (VillageBlueprints.Part part) => part.Prefab == "sign").Text);
-			Assert.Equal(parts.Count - 11, deck.Parts.Count);
-			Assert.Empty(deck.Joints);
+			HarborTryLayout layout = HarborTryLayout.Alone(parts, null, (string text) => false);
+			Assert.Equal("Welcome", Assert.Single(layout.Parts, (VillageBlueprints.Part part) => part.Prefab == "sign").Text);
+			Assert.Equal(parts.Count - 11, layout.Parts.Count);
+			Assert.Empty(HarborDeck.Find(parts).Joints);
 		}
 
 		/// <summary>
@@ -153,7 +153,7 @@ namespace VikingVillages.Tests
 		[Fact]
 		public void KeepsRaisedGroundDeepUnderWater()
 		{
-			foreach (string name in HarborTryCommand.Words().Where((string word) => word != HarborTryCommand.PairWord && word != HarborTryCommand.LayoutWord && word != HarborTryCommand.SailWord && word != HarborTryCommand.FishWord && word != HarborTryCommand.ClearWord))
+			foreach (string name in HarborTryCommand.Words().Except(HarborTryCommand.OtherWords))
 			{
 				HarborTryLayout layout = HarborTryLayout.Alone(HarborTryCommand.ReadParts(name), null, (string text) => false);
 				Assert.All(layout.Mounds(Vector3.up * HarborDeck.DeckAbove, Quaternion.identity), (RaisedGround.Mound mound) => Assert.True(mound.Height < -3f, name + " raises the ground to " + mound.Height));
@@ -479,7 +479,7 @@ namespace VikingVillages.Tests
 			List<VillageBlueprints.Part> tile = HarborTryCommand.ReadParts("Bridge");
 			HarborTryLayout layout = HarborTryLayout.Alone(parts, tile, (string text) => false);
 			HarborDeck deck = HarborDeck.Find(parts);
-			Assert.Equal(deck.Parts.Count + 4 * tile.Count, layout.Parts.Count);
+			Assert.Equal(HarborTryLayout.Alone(parts, null, (string text) => false).Parts.Count + 4 * tile.Count, layout.Parts.Count);
 			Assert.Equal(1, MostInOnePlace(layout));
 			Vector3 middle = (deck.Low + deck.High) / 2f;
 			middle.y = deck.Top;
@@ -562,6 +562,32 @@ namespace VikingVillages.Tests
 			HarborTryLayout.Berth edge = Assert.Single(Layout().Berths);
 			Assert.True(Vector3.Distance(spot.Outward, edge.Outward) < 0.01f);
 			Assert.True(Vector3.Distance(spot.Stand + spot.Outward * FishingSpots.Inset, edge.Edge) < 0.01f);
+		}
+
+		/// <summary>
+		/// Checks that the Roost's signs leave 4 perches 3 meters or more over its deck, about 12 meters apart or farther,
+		/// and a landing spot on the deck clear of them, and that the signs and poles are taken away
+		/// </summary>
+		[Fact]
+		public void TheRoostsSignsBecomePerchesAndALandingSpot()
+		{
+			HarborTryLayout layout = HarborTryLayout.Alone(HarborTryCommand.ReadParts("Roost"), null, (string text) => false);
+			Assert.DoesNotContain(layout.Parts, (VillageBlueprints.Part part) => part.Prefab == "sign" || part.Prefab.StartsWith("wood_pole"));
+			DeckSpots.Spot landing = Assert.Single(layout.Landings);
+			Assert.InRange(landing.Stand.y, -0.5f, 0.5f);
+			Assert.Equal(4, layout.Perches.Count);
+			for (int i = 0; i < layout.Perches.Count; i++)
+			{
+				DeckSpots.Spot perch = layout.Perches[i];
+				Assert.InRange(perch.Stand.y, 2.5f, 4f);
+				Assert.Equal(1f, perch.Way.magnitude, 3);
+				Assert.Equal(0f, perch.Way.y, 3);
+				Assert.True(new Vector2(perch.Stand.x - landing.Stand.x, perch.Stand.z - landing.Stand.z).magnitude > 8f);
+				for (int j = 0; j < i; j++)
+				{
+					Assert.True(Vector3.Distance(perch.Stand, layout.Perches[j].Stand) > 11f);
+				}
+			}
 		}
 
 		/// <summary>

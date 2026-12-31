@@ -133,10 +133,13 @@ The game that runs her is the one where `Character.IsOwner()` is true. That's he
 - `Link.Pilot(valkyrie, destination, land)` - flies her to a spot, and lands her there with `land`
 - `Link.FlyAt(valkyrie, velocity)` - flies her at a speed in a direction
 - `Link.FindOpenGround(near, out spot)` - finds a spot nearby she can land on
+- `Link.SetPerch(valkyrie, spot, facing)` - gives her a home perch. She flies back to it with nothing to fight, guards the 160 meters around it and rests on it when she's badly hurt. Players can't ride her
+- `Link.PickColor(valkyrie, taken)` - gives her one of the mod's 8 colors at random, leaving out those in `taken`
+- `Link.Color(valkyrie)` - her color's number, for `taken`
 - `Link.NeedsFood(valkyrie)` - whether she's befriended, hurt, hungry and out of food, so she isn't healing
 - `Link.GiveFood(valkyrie, prefabName)` - puts one of a food in her inventory, and says whether she could take it
 
-Call `Pilot` or `FlyAt` every update, in the game that runs her, while no one rides her. She goes back to flying herself once you stop.
+Call `SetPerch` and `PickColor` in the game that runs her. Call `Pilot` or `FlyAt` every update, in the game that runs her, while no one rides her. She goes back to flying herself once you stop.
 
 ## Multiplayer
 

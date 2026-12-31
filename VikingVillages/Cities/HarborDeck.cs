@@ -40,13 +40,6 @@ namespace VikingVillages
 		internal const float DeckAbove = 4f;
 
 		/// <summary>
-		/// What the signs of a Valkyrie Roost read, in any case - in the middle of each perch, and where a valkyrie lands
-		/// for her rider
-		/// </summary>
-		private const string ValkyrieSign = "Valkyrie";
-		private const string LandingSign = "Landing";
-
-		/// <summary>
 		/// A place a bridge can join - the middle of a tile's side at the deck's edge, or of the deck's own (see Centered),
 		/// level with its top, and the way out
 		/// </summary>
@@ -57,7 +50,7 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// The blueprint's pieces, with the bridge, valkyrie, landing and idle signs and their poles left out
+		/// The blueprint's pieces, with the bridge and idle signs and their poles left out
 		/// </summary>
 		public readonly List<VillageBlueprints.Part> Parts;
 
@@ -116,17 +109,13 @@ namespace VikingVillages
 			Centered = AllCentered(parts.FindAll((VillageBlueprints.Part part) => Reads(part, BridgeSign)));
 			foreach (VillageBlueprints.Part sign in parts)
 			{
-				bool bridge = Reads(sign, BridgeSign);
-				if (!bridge && !Reads(sign, ValkyrieSign) && !Reads(sign, LandingSign))
+				if (!Reads(sign, BridgeSign))
 				{
 					continue;
 				}
 				markers.Add(sign);
 				CityPlan.PoleUnder(parts, sign, markers);
-				if (bridge)
-				{
-					Joints.Add(JointAt(parts, (Centered ? (Low + High) / 2f : sign.Position), Cardinal(sign.Rotation * Vector3.forward), Centered));
-				}
+				Joints.Add(JointAt(parts, (Centered ? (Low + High) / 2f : sign.Position), Cardinal(sign.Rotation * Vector3.forward), Centered));
 			}
 			IdleSpots = CityPlan.SignMarkers(parts, markers, CityPlan.IdleSign);
 			Parts = parts.FindAll((VillageBlueprints.Part part) => !markers.Contains(part));

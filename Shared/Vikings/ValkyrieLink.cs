@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace Kriona.Vikings
@@ -194,6 +195,53 @@ namespace Kriona.Vikings
 		{
 			Func<Character, string, bool> give = link.Get<Func<Character, string, bool>>("GiveFood");
 			return(give != null && give(valkyrie, prefabName));
+		}
+
+		/// <summary>
+		/// Checks whether Flight of the Valkyrie is installed and on, in a version whose valkyries can have a home perch
+		/// (see SetPerch)
+		/// </summary>
+		/// <returns>True when it is</returns>
+		public static bool HasPerches()
+		{
+			return(IsOn() && link.Get<Func<Character, Vector3, Vector3, bool>>("SetPerch") != null);
+		}
+
+		/// <summary>
+		/// Gives a valkyrie a home perch, which she flies back to whenever she has nothing to fight, guards the surroundings
+		/// of and rests on when she's badly hurt, and which keeps players from riding her
+		/// </summary>
+		/// <param name="valkyrie">The valkyrie, on the client that owns her</param>
+		/// <param name="spot">The middle of the perch's top</param>
+		/// <param name="facing">Which way she looks from it</param>
+		/// <returns>True when she has it, false when the installed version has no perches or the mod is off</returns>
+		public static bool SetPerch(Character valkyrie, Vector3 spot, Vector3 facing)
+		{
+			Func<Character, Vector3, Vector3, bool> set = link.Get<Func<Character, Vector3, Vector3, bool>>("SetPerch");
+			return(set != null && set(valkyrie, spot, facing));
+		}
+
+		/// <summary>
+		/// Finds a valkyrie's color
+		/// </summary>
+		/// <param name="valkyrie">The valkyrie</param>
+		/// <returns>Its number, for PickColor to leave out, or -1 when it isn't known</returns>
+		public static int Color(Character valkyrie)
+		{
+			Func<Character, int> color = link.Get<Func<Character, int>>("Color");
+			return((color != null) ? color(valkyrie) : -1);
+		}
+
+		/// <summary>
+		/// Gives a valkyrie a color at random, other than those taken
+		/// </summary>
+		/// <param name="valkyrie">The valkyrie, on the client that owns her</param>
+		/// <param name="taken">The numbers of the colors taken (see Color)</param>
+		/// <returns>Her color's number, or -1 when she keeps the one she has</returns>
+		public static int PickColor(Character valkyrie, List<int> taken)
+		{
+			Func<Character, List<int>, int> pick = link.Get<Func<Character, List<int>, int>>("PickColor");
+			return((pick != null) ? pick(valkyrie, taken) : -1);
 		}
 
 		/// <summary>

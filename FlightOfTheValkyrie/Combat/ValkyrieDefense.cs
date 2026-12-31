@@ -100,7 +100,8 @@ namespace FlightOfTheValkyrie
 
 		/// <summary>
 		/// Checks whether she's at one of Viking Villages' cities - inside its walls or out on its farms (see
-		/// VillageLink.AtCity) - looked at again every CityCheckInterval seconds
+		/// VillageLink.AtCity) - or anywhere she guards from her home perch (see ValkyriePerch.Guards), looked at again
+		/// every CityCheckInterval seconds
 		/// </summary>
 		/// <returns>True when she is</returns>
 		public bool AtCity()
@@ -109,9 +110,20 @@ namespace FlightOfTheValkyrie
 			if (now >= nextCityCheck)
 			{
 				nextCityCheck = now + CityCheckInterval;
-				atCity = VillageLink.AtCity(transform.position);
+				atCity = ((ValkyriePerch.Find(nview, out Vector3 perch, out Vector3 _) && ValkyriePerch.Guards(perch, transform.position)) || VillageLink.AtCity(transform.position));
 			}
 			return(atCity);
+		}
+
+		/// <summary>
+		/// Checks whether an enemy is where she fights it while she's withdrawn to rest - inside a city's walls, or near
+		/// her home perch (see ValkyriePerch.GuardsResting)
+		/// </summary>
+		/// <param name="point">Where the enemy is</param>
+		/// <returns>True when it is</returns>
+		private bool Inside(Vector3 point)
+		{
+			return((ValkyriePerch.Find(nview, out Vector3 perch, out Vector3 _) && ValkyriePerch.GuardsResting(perch, point)) || VillageLink.InCity(point));
 		}
 
 		/// <summary>
@@ -153,7 +165,7 @@ namespace FlightOfTheValkyrie
 		/// <returns>True when she would</returns>
 		public bool Allows(Character enemy)
 		{
-			return(enemy == null || !Retreating() || VillageLink.InCity(enemy.transform.position));
+			return(enemy == null || !Retreating() || Inside(enemy.transform.position));
 		}
 
 		/// <summary>
@@ -168,11 +180,11 @@ namespace FlightOfTheValkyrie
 			{
 				return;
 			}
-			if (ai.m_targetCreature != null && !VillageLink.InCity(ai.m_targetCreature.transform.position))
+			if (ai.m_targetCreature != null && !Inside(ai.m_targetCreature.transform.position))
 			{
 				ai.m_targetCreature = null;
 			}
-			if (ai.m_targetStatic != null && !VillageLink.InCity(ai.m_targetStatic.transform.position))
+			if (ai.m_targetStatic != null && !Inside(ai.m_targetStatic.transform.position))
 			{
 				ai.m_targetStatic = null;
 			}
@@ -206,7 +218,7 @@ namespace FlightOfTheValkyrie
 					continue;
 				}
 				float distance = Vector3.Distance(character.transform.position, transform.position);
-				if (distance < nearestDistance && VillageLink.InCity(character.transform.position))
+				if (distance < nearestDistance && Inside(character.transform.position))
 				{
 					nearest = character;
 					nearestDistance = distance;

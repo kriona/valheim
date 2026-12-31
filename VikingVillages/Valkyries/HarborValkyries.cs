@@ -33,13 +33,13 @@ namespace VikingVillages
 		internal const float LeastHealth = 0.3f;
 
 		/// <summary>
-		/// Counts a harbor's valkyries that are home and well enough to carry a quest
+		/// Counts a harbor's valkyries that are home, well enough to carry a quest and not already carrying someone
 		/// </summary>
 		/// <param name="harbor">The harbor</param>
 		/// <returns>How many</returns>
 		public static int Ready(Village harbor)
 		{
-			return(Character.GetAllCharacters().FindAll((Character character) => LivesAt(character, harbor) && !character.IsDead() && CanCarry(character.GetHealthPercentage()) && harbor.Contains(character.transform.position)).Count);
+			return(Character.GetAllCharacters().FindAll((Character character) => LivesAt(character, harbor) && !character.IsDead() && CanCarry(character.GetHealthPercentage()) && HarborFlights.PhaseOf(character.m_nview.GetZDO()) == HarborFlightRules.Phase.None && harbor.Contains(character.transform.position)).Count);
 		}
 
 		/// <summary>

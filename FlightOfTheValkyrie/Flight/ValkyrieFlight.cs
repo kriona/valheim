@@ -329,7 +329,7 @@ namespace FlightOfTheValkyrie
 				{
 					TakeOff();
 				}
-				else if (!hasTarget && roostWanted && now - lastTargetTime > RoostIdle && LookForRoost(now))
+				else if (!hasTarget && (roostWanted || LeavesForPerch(now)) && now - lastTargetTime > RoostIdle && LookForRoost(now))
 				{
 					TakeOff();
 				}
@@ -355,13 +355,41 @@ namespace FlightOfTheValkyrie
 		}
 
 		/// <summary>
+		/// Checks whether a valkyrie on the ground is off her home perch and free to fly back to it - RoostIdle after code
+		/// last flew her, so whoever she carried has got off her
+		/// </summary>
+		/// <param name="now">The game's time</param>
+		/// <returns>True when she is, false when she has no perch</returns>
+		private bool LeavesForPerch(float now)
+		{
+			return(now - pilotTime > RoostIdle && ValkyriePerch.Find(nview, out Vector3 perch, out Vector3 _) && !ValkyriePerch.On(perch, transform.position));
+		}
+
+		/// <summary>
 		/// Looks for a roof to roost on, when she's in a village, isn't on a roof already and hasn't looked lately - the
-		/// nearest she can stand on (see ValkyrieRoost.FindRoof)
+		/// nearest she can stand on (see ValkyrieRoost.FindRoof). One with a home perch goes to that instead, wherever she
+		/// is, trying again from the ground no sooner than RoostLookInterval after she last did (see ValkyriePerch)
 		/// </summary>
 		/// <param name="now">The game's time</param>
 		/// <returns>True when she's found one to fly to</returns>
 		private bool LookForRoost(float now)
 		{
+			if (ValkyriePerch.Find(nview, out Vector3 perch, out Vector3 _))
+			{
+				bool standing = !character.IsFlying();
+				if (standing && (now < nextRoostLook || ValkyriePerch.On(perch, transform.position)))
+				{
+					return(false);
+				}
+				if (standing)
+				{
+					nextRoostLook = now + RoostLookInterval;
+				}
+				roostSpot = perch;
+				roosting = true;
+				roostWanted = false;
+				return(true);
+			}
 			if (now < nextRoostLook || OnRoof())
 			{
 				return(false);
@@ -381,7 +409,8 @@ namespace FlightOfTheValkyrie
 		/// Takes her in over a city's walls to rest once she's badly hurt defending it with nothing inside them to fight
 		/// (see ValkyrieDefense) - onto the nearest roof inside them she can stand on, looked for around her once she's
 		/// inside and around the city's middle until then, or down at its middle when there's none - and has her rest
-		/// there, healing, once she's down inside the walls on a roof or where she was flying to
+		/// there, healing, once she's down inside the walls on a roof or where she was flying to. One with a home perch
+		/// rests on that instead (see ValkyriePerch)
 		/// </summary>
 		/// <param name="now">The game's time</param>
 		/// <returns>True to let her AI move her this update, false while she flies in</returns>
@@ -390,6 +419,23 @@ namespace FlightOfTheValkyrie
 			roostWanted = false;
 			roosting = false;
 			Vector3 at = transform.position;
+			if (ValkyriePerch.Find(nview, out Vector3 perch, out Vector3 _))
+			{
+				if (!character.IsFlying())
+				{
+					if (ValkyriePerch.On(perch, at) || now < nextRetreatLook)
+					{
+						defense.Rest();
+						return(true);
+					}
+					// Beside the perch she's near enough to count as there, so she's taken up first
+					nextRetreatLook = now + RoostLookInterval;
+					TakeOff();
+					return(false);
+				}
+				FlyToward(perch, true);
+				return(false);
+			}
 			bool inside = VillageLink.InCity(at);
 			if (now >= nextRetreatLook)
 			{
@@ -431,7 +477,8 @@ namespace FlightOfTheValkyrie
 		/// <summary>
 		/// Turns her as she roosts - toward the village's fire as she settles, then every GazeMin to GazeMax seconds,
 		/// toward it again FireGazeChance of the time and out some other way otherwise - on the client that owns her,
-		/// after her AI's update. Each time she isn't roosting, the next roost starts facing the fire again
+		/// after her AI's update. Each time she isn't roosting, the next roost starts facing the fire again. One with a
+		/// home perch looks the way it faces in place of the fire (see ValkyriePerch)
 		/// </summary>
 		/// <param name="ai">Her AI</param>
 		/// <param name="roosted">Whether she's roosting (see Roosted)</param>
@@ -447,9 +494,10 @@ namespace FlightOfTheValkyrie
 				bool fire = (!gazing || Random.value < FireGazeChance);
 				gazing = true;
 				nextGaze = Time.time + Random.Range(GazeMin, GazeMax);
-				gazeFire = (fire ? VillageLink.Fire(transform.position) : null);
+				bool perched = ValkyriePerch.Find(nview, out Vector3 _, out Vector3 ahead);
+				gazeFire = ((fire && !perched) ? VillageLink.Fire(transform.position) : null);
 				Vector2 away = Random.insideUnitCircle.normalized;
-				gazeOut = new Vector3(away.x, 0f, away.y);
+				gazeOut = ((fire && perched) ? ahead : new Vector3(away.x, 0f, away.y));
 			}
 			Vector3 toward = ((gazeFire != null) ? gazeFire.transform.position - transform.position : gazeOut);
 			toward.y = 0f;

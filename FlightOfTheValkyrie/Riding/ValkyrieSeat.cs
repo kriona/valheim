@@ -8,14 +8,15 @@ namespace FlightOfTheValkyrie
 	internal static class ValkyrieSeat
 	{
 		/// <summary>
-		/// Checks whether a player can get on a valkyrie - she's alive, befriended and isn't angry with them
+		/// Checks whether a player can get on a valkyrie - she's alive, befriended, isn't angry with them and has no home
+		/// perch, since one who does belongs to those who live there (see ValkyriePerch)
 		/// </summary>
 		/// <param name="valkyrie">The valkyrie</param>
 		/// <param name="player">The player</param>
 		/// <returns>True when they can</returns>
 		public static bool CanMount(Character valkyrie, Player player)
 		{
-			return(valkyrie != null && player != null && !valkyrie.IsDead() && valkyrie.IsTamed() && !BaseAI.IsEnemy(valkyrie, player));
+			return(valkyrie != null && player != null && !valkyrie.IsDead() && valkyrie.IsTamed() && !BaseAI.IsEnemy(valkyrie, player) && !ValkyriePerch.Has(valkyrie));
 		}
 
 		/// <summary>

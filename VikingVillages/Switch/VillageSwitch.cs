@@ -151,6 +151,7 @@ namespace VikingVillages
 			PartnerEmotes.Clear();
 			TravelerPet.RemoveAll();
 			ValkyrieFlyover.Forget();
+			HarborFlights.Forget();
 			PortalRemarks.TurnOffAll();
 			VikingBoat.TurnOffAll();
 			CartObstacle.RemoveAll();

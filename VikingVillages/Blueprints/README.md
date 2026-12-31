@@ -125,6 +125,7 @@ A Swamp design whose fire stands on the ground, like a cookhouse with its fire i
   - `Smithy`: Ore, Metal, Wood, Hides, Misc, Carapace
   - `Storage_Hall`: the same as above, and Tools
 - In a harbor blueprint, a sign on a wood pole at the deck's edge reading Karve or Longship, facing the water, marks where that boat is moored. Neither is built. Boats don't fit under decks or bridges, so leave each a way out of its own building, about 10 meters wide for a karve and 15 for a longship. The mod keeps other buildings and bridges out of its way from there
+- In a harbor blueprint, a sign on a wood pole reading Valkyrie marks the middle of a valkyrie's perch, its text facing the way she looks. One reading Landing marks where the valkyries come down for their riders, within 20 meters of the perches. Neither is built
 - Any other sign is built with its text
 - An item stand is built with the item the design shows on it, which PlanBuild saves with the stand, like a trophy on the wall or bread on a shelf
 - An armor stand is built with the gear and pose the design shows on it, which PlanBuild saves the same way, any linen cape on it swapped for the city's colors

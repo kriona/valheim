@@ -147,7 +147,7 @@ namespace FlightOfTheValkyrie
 			else
 			{
 				bool hungry = TryGetComponent(out ValkyriePack pack) && pack.Hungry();
-				line = ValkyrieLines.Answer(tamed, hungry, tamed && VillageLink.TravelersAnimal(character), Random.value);
+				line = ValkyrieLines.Answer(tamed, hungry, tamed && (VillageLink.TravelersAnimal(character) || ValkyriePerch.Has(character)), Random.value);
 			}
 			ValkyrieSpeech.Say(character, line, ValkyrieSpeech.TalkTime, ValkyrieSpeech.TalkCull);
 		}

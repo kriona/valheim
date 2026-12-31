@@ -92,6 +92,23 @@ namespace FlightOfTheValkyrie
 		}
 
 		/// <summary>
+		/// Checks whether a valkyrie is near enough a call for help to answer it - within Reach of it, or anywhere at her
+		/// home when that's where the call comes from (see ValkyriePerch.Guards)
+		/// </summary>
+		/// <param name="position">Where she is</param>
+		/// <param name="perch">Her home perch, or null when she has none</param>
+		/// <param name="where">Where the call came from</param>
+		/// <returns>True when she is</returns>
+		internal static bool Hears(Vector3 position, Vector3? perch, Vector3 where)
+		{
+			if ((position - where).sqrMagnitude < Reach * Reach)
+			{
+				return(true);
+			}
+			return(perch != null && ValkyriePerch.Guards(perch.Value, position) && ValkyriePerch.Guards(perch.Value, where));
+		}
+
+		/// <summary>
 		/// Has every valkyrie this client runs near a call for help take up the attacker - when she's free (see
 		/// ValkyrieFlight.Free), has nothing to fight already, and would fight it - resting badly hurt in a city, only
 		/// when it's inside the walls (see ValkyrieDefense.Allows)
@@ -104,11 +121,14 @@ namespace FlightOfTheValkyrie
 			{
 				return;
 			}
-			List<Character> near = new List<Character>();
-			Character.GetCharactersInRange(where, Reach, near);
-			foreach (Character valkyrie in near)
+			foreach (Character valkyrie in new List<Character>(Character.GetAllCharacters()))
 			{
-				if (valkyrie.IsDead() || valkyrie.m_nview == null || !valkyrie.m_nview.IsValid() || !valkyrie.m_nview.IsOwner() || !valkyrie.TryGetComponent(out ValkyrieFlight flight) || !flight.Free())
+				if (valkyrie == null || valkyrie.IsDead() || valkyrie.m_nview == null || !valkyrie.m_nview.IsValid() || !valkyrie.m_nview.IsOwner() || !valkyrie.TryGetComponent(out ValkyrieFlight flight) || !flight.Free())
+				{
+					continue;
+				}
+				bool perched = ValkyriePerch.Find(valkyrie.m_nview, out Vector3 perch, out Vector3 _);
+				if (!Hears(valkyrie.transform.position, (perched ? perch : (Vector3?)null), where))
 				{
 					continue;
 				}

@@ -1482,6 +1482,25 @@ Any valkyrie in a village roosts on its roofs rather than standing about on the 
 - She likes to face the village's fire as she roosts: she turns to it as she settles, then looks again every 8-20 seconds - back at the fire 70% of the time, and out some other way otherwise
 - Riding her, you land her where you like - she only roosts on her own, and getting off her in a village leaves her where you got off
 
+### On a Perch
+
+([Valkyries](MISTLANDS_CITIES.md#valkyries) in MISTLANDS_CITIES.md) A harbor's valkyries each live on a perch of its Valkyrie Roost. No harbors are placed yet, so for now they only live on the one `vv_tryharbor` builds (see [COMMANDS.md](COMMANDS.md)):
+
+- No two at a roost share a color, out of Flight of the Valkyrie's 8
+- With nothing to fight, she flies back to her perch rather than to a roof. She looks the way it faces 70% of the time, and out some other way otherwise
+- She fights within 160 meters of her perch the way she does [at a city](#defending-a-city), and answers calls for help from anywhere in that reach
+- Below 30% of her health, she rests on her perch until she's fully healed. Until then she fights only what comes within 20 meters of it
+- You can't ride her or open her inventory
+- Wave her over and she comes to you, then flies back once she's stood 4 seconds
+
+**Riders:** the harbor's Vikings and Dvergr ride her:
+
+- She comes down to the roost's landing spot once no other valkyrie is using it. Her rider walks up and gets on, and she flies out past her perch, so no two leave the same way
+- With no rider on her after a minute, she goes back to her perch
+- Coming home, she waits over her perch until the landing spot is free, lands for her rider to get off, and flies back up 4 seconds later
+- If her rider dies on the way, she flies home by herself
+- One below 30% health carries no one
+
 ### Defending a City
 
 ([Raids](PLAINS_CITIES.md#raids) in PLAINS_CITIES.md) A valkyrie at a city - inside its walls or out on its farms - with no rider fights everything from the air, never landing to fight, and keeps out of reach of what doesn't fly:

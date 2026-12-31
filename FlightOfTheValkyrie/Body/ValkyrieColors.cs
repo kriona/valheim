@@ -103,6 +103,27 @@ namespace FlightOfTheValkyrie
 		}
 
 		/// <summary>
+		/// Picks one of the mod's own colors that isn't taken, each as likely - or any of them when they all are
+		/// </summary>
+		/// <param name="taken">The indexes of the colors taken, or null for none</param>
+		/// <param name="roll">A random number from 0 to 1</param>
+		/// <returns>The color's index</returns>
+		internal static int PickApart(ICollection<int> taken, float roll)
+		{
+			List<int> free = new List<int>();
+			for (int i = 0; i < Targets.Length; i++)
+			{
+				if (taken == null || !taken.Contains(i))
+				{
+					free.Add(i);
+				}
+			}
+			int count = ((free.Count > 0) ? free.Count : Targets.Length);
+			int pick = Mathf.Clamp((int)(roll * count), 0, count - 1);
+			return((free.Count > 0) ? free[pick] : pick);
+		}
+
+		/// <summary>
 		/// Gets a color's name
 		/// </summary>
 		/// <param name="color">The color's index</param>
