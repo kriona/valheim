@@ -42,7 +42,7 @@ namespace VikingVillages
 		/// <summary>
 		/// The fishing rod, and the player's animator's bool for drawing it back, which its throw follows
 		/// </summary>
-		private const string FishingRodPrefab = "FishingRod";
+		private const string FishingRodPrefab = HarborFishing.Rod;
 		private const string RodDrawBool = "fishingrod_charge";
 
 		/// <summary>

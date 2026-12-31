@@ -72,6 +72,77 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that every chest of a harbor's buildings has a name when it keeps something and none when it doesn't, and
+		/// that each name past a Plains city's chests goes with a role only a harbor has
+		/// </summary>
+		[Fact]
+		public void NamesEveryHarborRole()
+		{
+			int extra = 0;
+			foreach (string building in ChestSigns.HarborNames.Keys)
+			{
+				string[] names = ChestSigns.NamesFor(building, true);
+				Assert.True(names.Length >= ChestSigns.NamesFor(building, false).Length);
+				for (int i = 0; i < names.Length; i++)
+				{
+					CityChests.Kept[] keeps = CityChests.RoleFrom(CityChests.RoleName(building, i), true);
+					Assert.True((names[i] != null) == (keeps.Length > 0), building + " " + i);
+				}
+				Assert.Null(CityChests.RoleFrom(CityChests.RoleName(building, names.Length), true));
+				extra += names.Length - ChestSigns.NamesFor(building, false).Length;
+			}
+			Assert.Equal(CityChests.RoleNames(false).Count + extra, CityChests.RoleNames(true).Count);
+		}
+
+		/// <summary>
+		/// Checks that a harbor's Cookhouse takes the harbor's signs and not a Plains city's, mirrored or not, and that its
+		/// chests go in the harbor's order with no signs
+		/// </summary>
+		[Fact]
+		public void HarborsHaveTheirOwnSigns()
+		{
+			VillageBlueprints.Design cookhouse = Stack("Cookhouse", 9);
+			cookhouse.City = CityKind.Harbor.Folder;
+			Label(cookhouse, 0, "Sap");
+			Label(cookhouse, 1, "raw fish");
+			Label(cookhouse, 2, "Mushrooms");
+			Assert.Empty(ChestSigns.Errors(cookhouse));
+			string[] roles = { CityChests.SapChest, "Cookhouse:0", CityChests.MushroomChest, "Cookhouse:1" };
+			foreach (VillageBlueprints.Design design in new[] { cookhouse, BlueprintMirror.Mirrored(cookhouse) })
+			{
+				Dictionary<VillageBlueprints.Part, CityStock.Chest> chests = CityStock.ChestsOf(design);
+				for (int i = 0; i < roles.Length; i++)
+				{
+					Assert.Equal(roles[i], chests[design.Parts[i]].Role);
+				}
+			}
+			Label(cookhouse, 3, "Onions");
+			Assert.Contains("\"Chest: Onions\" names none of its jobs", Assert.Single(ChestSigns.Errors(cookhouse)));
+			cookhouse.City = CityKind.Plains.Folder;
+			Assert.Equal(3, ChestSigns.Errors(cookhouse).Count);
+		}
+
+		/// <summary>
+		/// Checks that a harbor's Bakery needs no chest for the bread and lox meat a harbor has none of, with signs or
+		/// without
+		/// </summary>
+		[Fact]
+		public void HarborsNeedNoChestForWhatTheyLack()
+		{
+			VillageBlueprints.Design bakery = Stack("Bakery", 5);
+			bakery.City = CityKind.Harbor.Folder;
+			string[] roles = { "Bakery:0", "Bakery:1", "Bakery:2", "Bakery:4", "Bakery:5" };
+			Assert.Equal(roles, System.Array.ConvertAll(bakery.Parts.ToArray(), (VillageBlueprints.Part part) => CityStock.ChestsOf(bakery)[part].Role));
+			string[] jobs = { "Misc", "Barley", "Cloudberries", "Wood", "Feasts" };
+			for (int i = 0; i < jobs.Length; i++)
+			{
+				Label(bakery, i, jobs[i]);
+			}
+			Assert.Empty(ChestSigns.Errors(bakery));
+			Assert.Equal("Bakery:5", CityStock.ChestsOf(bakery)[bakery.Parts[0]].Role);
+		}
+
+		/// <summary>
 		/// Checks that the chest signs in every city design have no mistakes
 		/// </summary>
 		[Fact]

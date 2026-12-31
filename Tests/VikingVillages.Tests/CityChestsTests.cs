@@ -277,19 +277,45 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
-		/// Checks that each of the Storage Hall's chests for anything keeps a stack of jotun puffs and one of magecaps, for
-		/// the cooks rather than to eat as backup food
+		/// Checks that a harbor's Cookhouse keeps 100 jotun puffs and 100 magecaps for the cooks, rather than to eat as
+		/// backup food
 		/// </summary>
 		[Fact]
 		public void KeepsMushroomsForTheCooks()
 		{
 			foreach (string mushroom in new[] { QuestLoot.JotunPuffs, QuestLoot.Magecap })
 			{
-				CityChests.Facts facts = Item(mushroom, CityChests.Group.Food, 50);
-				Assert.Equal(CityChests.MushroomsPerChest, CityChests.Room(CityChests.RoleFrom("Storage_Hall:10"), facts, 24, 0, 0, 0));
-				Assert.Equal(CityChests.MushroomsPerChest, CityChests.Room(CityChests.RoleFrom("Storage_Hall:11"), facts, 24, 0, 0, 0));
-				Assert.False(CityFood.BackupFood(mushroom));
+				Assert.Equal(100, CityChests.Room(CityChests.RoleFrom(CityChests.MushroomChest, true), Item(mushroom, CityChests.Group.Food, 50), 24, 0, 0, 0));
+				Assert.False(CityFood.BackupFood(mushroom, true));
 			}
+		}
+
+		/// <summary>
+		/// Checks that each item a harbor has its own chest for goes in that chest and no other, and that a Plains city has
+		/// none of those chests, keeping such an item with everything that has no home
+		/// </summary>
+		/// <param name="role">The chest's role</param>
+		/// <param name="prefab">The item</param>
+		/// <param name="maxStack">How many make a stack</param>
+		/// <param name="most">How many the chest keeps</param>
+		[Theory]
+		[InlineData(CityChests.SapChest, SapExtractors.Sap, 50, 1200)]
+		[InlineData(CityChests.CarapaceChest, HarborSales.Carapace, 50, 1200)]
+		[InlineData(CityChests.MushroomChest, QuestLoot.JotunPuffs, 50, 100)]
+		[InlineData(CityChests.ToolChest, Kriona.Vikings.VikingGear.HookPrefab, 1, 16)]
+		[InlineData(CityChests.ToolChest, HarborFishing.Rod, 1, 2)]
+		[InlineData(CityChests.ToolChest, HarborSupplies.Bait, 100, 200)]
+		public void HarborsHaveTheirOwnChests(string role, string prefab, int maxStack, int most)
+		{
+			CityChests.Facts item = Item(prefab, CityChests.Group.None, maxStack);
+			Assert.Equal(most, CityChests.Room(CityChests.RoleFrom(role, true), item, 24, 0, 0, 0));
+			foreach (string other in CityChests.RoleNames(true))
+			{
+				Assert.True(other == role || CityChests.KeptBy(CityChests.RoleFrom(other, true), item) == null, other + " keeps " + prefab);
+			}
+			Assert.Null(CityChests.RoleFrom(role));
+			Assert.DoesNotContain(role, CityChests.RoleNames(false));
+			Assert.NotNull(CityChests.KeptBy(CityChests.RoleFrom("Storage_Hall:10"), item));
 		}
 
 		/// <summary>

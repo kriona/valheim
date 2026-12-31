@@ -16,11 +16,16 @@ namespace VikingVillages
 		internal const int SeekerTrophiesKept = 2;
 
 		/// <summary>
+		/// The prefab name of the carapace, which the Smithy has a chest for (see CityChests.CarapaceChest)
+		/// </summary>
+		internal const string Carapace = "Carapace";
+
+		/// <summary>
 		/// How many of each find a harbor keeps, on top of what its goal has set aside
 		/// </summary>
 		private static readonly Dictionary<string, int> Finds = new Dictionary<string, int>
 		{
-			{ "Carapace", 150 },
+			{ Carapace, 150 },
 			{ SapExtractors.Sap, SapExtractors.Kept },
 			{ HarborMines.RoyalJelly, HarborMines.KeptOf(HarborMines.RoyalJelly) },
 			{ "Mandible", 20 },

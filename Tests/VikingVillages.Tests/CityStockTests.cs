@@ -283,18 +283,24 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
-		/// Checks that only a harbor starts with grappling hooks, all in one chest that keeps them
+		/// Checks that only a harbor starts with grappling hooks, spare fishing rods and bait, all in its chest of tools,
+		/// which keeps that many and fits all it keeps in a reinforced chest
 		/// </summary>
 		[Fact]
-		public void OnlyAHarborStartsWithHooks()
+		public void OnlyAHarborStartsWithHooksAndRods()
 		{
-			CityStock.Entry hooks = Assert.Single(CityStock.ExtrasFor(CityKind.Harbor, CityChests.FirstHookChest));
-			Assert.Equal(Kriona.Vikings.VikingGear.HookPrefab, hooks.Item);
-			Assert.Equal(HookRules.Starting, hooks.Count);
-			Assert.Contains(CityChests.RoleFrom(CityChests.FirstHookChest), (CityChests.Kept kept) => kept.Item == hooks.Item && kept.Count >= hooks.Count);
-			Assert.Empty(CityStock.ExtrasFor(CityKind.Plains, CityChests.FirstHookChest));
-			Assert.Empty(CityStock.ExtrasFor(CityKind.Harbor, "Storage_Hall:11"));
-			Assert.Empty(CityStock.ExtrasFor(CityKind.Harbor, null));
+			CityStock.Chest chest = new CityStock.Chest { Role = CityChests.ToolChest };
+			Assert.Empty(CityStock.EntriesFor(CityKind.Plains, chest));
+			Dictionary<string, int> tools = new Dictionary<string, int>();
+			foreach (CityStock.Entry entry in CityStock.EntriesFor(CityKind.Harbor, chest))
+			{
+				tools[entry.Item] = entry.Count;
+				Assert.Contains(CityChests.RoleFrom(CityChests.ToolChest, true), (CityChests.Kept kept) => kept.Item == entry.Item && kept.Count >= entry.Count);
+			}
+			Assert.Equal(new Dictionary<string, int> { { Kriona.Vikings.VikingGear.HookPrefab, HookRules.Starting }, { HarborFishing.Rod, 2 }, { HarborSupplies.Bait, 200 } }, tools);
+			Assert.True(CityChests.HooksKept + CityChests.RodsKept + HarborSupplies.FromHaldor.Kept / 100 <= 24);
+			Assert.Empty(CityStock.EntriesFor(CityKind.Harbor, new CityStock.Chest { Role = "Storage_Hall:11" }));
+			Assert.Empty(CityStock.EntriesFor(CityKind.Harbor, new CityStock.Chest()));
 		}
 
 		/// <summary>

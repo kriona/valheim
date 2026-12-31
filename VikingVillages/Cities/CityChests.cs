@@ -113,23 +113,26 @@ namespace VikingVillages
 		private const string Tankard = "Tankard";
 
 		/// <summary>
-		/// How many grappling hooks each of the Storage Hall's 2 chests for anything keeps, a slot each, which between them
-		/// is all a harbor wants (see HookRules.Wanted), and the first of those chests
+		/// The chests only a harbor's buildings have, past those of Roles (see HarborRoles) - the Cookhouse's of sap and of
+		/// jotun puffs and magecaps, the Storage Hall's of tools and the Smithy's of carapace
 		/// </summary>
-		internal const int HooksPerChest = 8;
-		internal const string FirstHookChest = "Storage_Hall:10";
+		internal const string SapChest = "Cookhouse:7";
+		internal const string MushroomChest = "Cookhouse:8";
+		internal const string ToolChest = "Storage_Hall:12";
+		internal const string CarapaceChest = CityHomes.SmithName + ":5";
 
 		/// <summary>
-		/// How much sap each of the Storage Hall's 2 chests for anything keeps, which between them hold what a harbor keeps
-		/// and as much again (see SapExtractors.Kept)
+		/// How many grappling hooks a harbor's chest of tools keeps, a slot each, which is all it wants (see
+		/// HookRules.Wanted), and how many spare fishing rods, for those standing in for its Fishers
 		/// </summary>
-		internal const int SapPerChest = 250;
+		internal const int HooksKept = 16;
+		internal const int RodsKept = 2;
 
 		/// <summary>
-		/// How many jotun puffs and how many magecaps each of the Storage Hall's 2 chests for anything keeps - a stack of
-		/// each, which between them last a harbor's feasts and its mages' food about 2 weeks
+		/// How many jotun puffs and how many magecaps a harbor's Cookhouse keeps - 2 stacks of each, which last its feasts
+		/// and its mages' food about 2 weeks
 		/// </summary>
-		internal const int MushroomsPerChest = 50;
+		internal const int MushroomsKept = 100;
 
 		/// <summary>
 		/// Keeps an item, sharing the chest's slots evenly with the other items it keeps that way
@@ -411,9 +414,9 @@ namespace VikingVillages
 					All("Obsidian", "Crystal", "WolfFang", "JuteRed", "LeatherScraps", "ElderBark", "Entrails", "Ooze", "Chain", "ArrowFlint", "BoneFragments", "Ectoplasm").Concat(new[] { N(CityExcess.TarPrefab, CityExcess.TarWanted), N(CityEnvoyTrade.MarblePrefab, CityEnvoyTrade.StockKept), N(CityEnvoyTrade.YggdrasilPrefab, CityEnvoyTrade.StockKept) }).ToArray(),
 					System.Array.ConvertAll(Resources, O),
 					System.Array.ConvertAll(Resources, O),
-					// The deer meat and backup food the pantry has no room for, and a harbor's grappling hooks, sap and mushrooms
-					new[] { G(Group.Anything), GO(Group.Food), PN(CityFood.DeerMeat, DeerMeatPassing), N(VikingGear.HookPrefab, HooksPerChest), N(SapExtractors.Sap, SapPerChest), N(QuestLoot.JotunPuffs, MushroomsPerChest), N(QuestLoot.Magecap, MushroomsPerChest) },
-					new[] { G(Group.Anything), GO(Group.Food), PN(CityFood.DeerMeat, DeerMeatPassing), N(VikingGear.HookPrefab, HooksPerChest), N(SapExtractors.Sap, SapPerChest), N(QuestLoot.JotunPuffs, MushroomsPerChest), N(QuestLoot.Magecap, MushroomsPerChest) }
+					// With the deer meat and backup food the pantry has no room for
+					new[] { G(Group.Anything), GO(Group.Food), PN(CityFood.DeerMeat, DeerMeatPassing) },
+					new[] { G(Group.Anything), GO(Group.Food), PN(CityFood.DeerMeat, DeerMeatPassing) }
 				}
 			},
 			{
@@ -498,7 +501,7 @@ namespace VikingVillages
 		/// HarborMageFood). The Brewery's chest of honey has no raspberries, and its chest of mead ingredients has the blood
 		/// clots and royal jelly of the major healing mead, with a stack of dandelions for the Midsummer Crowns. The Bakery's
 		/// chest of lox meat for pies keeps nothing. Any other chest keeps a harbor's food and healing mead in place of a
-		/// Plains city's (see InHarbor)
+		/// Plains city's (see InHarbor). The chests only a harbor's buildings have are here too (see SapChest)
 		/// </summary>
 		internal static readonly Dictionary<string, Kept[]> HarborRoles = new Dictionary<string, Kept[]>(System.StringComparer.OrdinalIgnoreCase)
 		{
@@ -519,6 +522,10 @@ namespace VikingVillages
 			{ "Cookhouse:0", All(CityFood.RawFish) },
 			{ CityFood.PantryChest, new[] { S(CityFood.CookedHareMeat, PantryCookedHareSlots), S(CityFood.HareMeat, PantryHareSlots), GS(Group.Food, PantryBackupSlots) } },
 			{ HarborMageFood.Chest, new[] { N("Wood", 200), S(CityFood.SeekerAspic, HarborMageFood.Slots), S(CityFood.Porridge, HarborMageFood.Slots) } },
+			{ SapChest, All(SapExtractors.Sap) },
+			{ MushroomChest, new[] { N(QuestLoot.JotunPuffs, MushroomsKept), N(QuestLoot.Magecap, MushroomsKept) } },
+			{ ToolChest, new[] { N(VikingGear.HookPrefab, HooksKept), N(HarborFishing.Rod, RodsKept), N(HarborSupplies.Bait, HarborSupplies.FromHaldor.Kept) } },
+			{ CarapaceChest, All(HarborSales.Carapace) },
 			{ "Brewery:0", new[] { S(HarborSupplies.Honey, 12) } },
 			{ "Brewery:1", new[] { N(HarborMines.BloodClot, HarborMines.KeptOf(HarborMines.BloodClot)), N(HarborMines.RoyalJelly, HarborMines.KeptOf(HarborMines.RoyalJelly)), S("MushroomYellow", 7), S(CityCrafts.CrownIngredient, 1) } }
 		};
@@ -566,35 +573,55 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Lists what a kind of city's chests name and group, from Roles, as a harbor's chests have them for a harbor
+		/// Lists what a kind of city's chests name and group (see RoleNames), as a harbor's chests have them for a harbor
 		/// </summary>
 		/// <param name="harbor">Whether the city is a harbor</param>
 		/// <returns>The homes</returns>
 		private static Homes ListHomes(bool harbor)
 		{
 			Homes homes = new Homes();
-			foreach (KeyValuePair<string, Kept[][]> building in Roles)
+			foreach (string role in RoleNames(harbor))
 			{
-				for (int i = 0; i < building.Value.Length; i++)
+				foreach (Kept kept in RoleFrom(role, harbor))
 				{
-					foreach (Kept kept in RoleFrom(RoleName(building.Key, i), harbor))
+					if (kept.Item == null)
 					{
-						if (kept.Item == null)
-						{
-							homes.Groups.Add(kept.Group);
-						}
-						else if (kept.Item.EndsWith("*"))
-						{
-							homes.Starts.Add(kept.Item.Substring(0, kept.Item.Length - 1));
-						}
-						else
-						{
-							homes.Named.Add(kept.Item);
-						}
+						homes.Groups.Add(kept.Group);
+					}
+					else if (kept.Item.EndsWith("*"))
+					{
+						homes.Starts.Add(kept.Item.Substring(0, kept.Item.Length - 1));
+					}
+					else
+					{
+						homes.Named.Add(kept.Item);
 					}
 				}
 			}
 			return(homes);
+		}
+
+		/// <summary>
+		/// Lists the names of all the roles a kind of city's chests have - those of Roles, and for a harbor those only its
+		/// buildings have too (see HarborRoles)
+		/// </summary>
+		/// <param name="harbor">Whether the city is a harbor</param>
+		/// <returns>The names (see RoleName)</returns>
+		internal static HashSet<string> RoleNames(bool harbor)
+		{
+			HashSet<string> names = new HashSet<string>(System.StringComparer.OrdinalIgnoreCase);
+			foreach (KeyValuePair<string, Kept[][]> building in Roles)
+			{
+				for (int i = 0; i < building.Value.Length; i++)
+				{
+					names.Add(RoleName(building.Key, i));
+				}
+			}
+			if (harbor)
+			{
+				names.UnionWith(HarborRoles.Keys);
+			}
+			return(names);
 		}
 
 		/// <summary>
@@ -959,7 +986,7 @@ namespace VikingVillages
 			{
 				keeps = ParseRole(role);
 				// Every caller gets the first one added, since an entry is told from the others by being the same one
-				keeps = found.GetOrAdd(role, ((harbor && keeps != null) ? InHarbor(role, keeps) : keeps));
+				keeps = found.GetOrAdd(role, (harbor ? InHarbor(role, keeps) : keeps));
 			}
 			return(keeps);
 		}
@@ -970,13 +997,17 @@ namespace VikingVillages
 		/// only the chest of feasts keeps there, and the cloudberries served, which no one there has in their diet
 		/// </summary>
 		/// <param name="role">The role's name (see RoleName)</param>
-		/// <param name="keeps">What it keeps in a Plains city</param>
-		/// <returns>What it keeps, marked as a harbor's</returns>
+		/// <param name="keeps">What it keeps in a Plains city, or null when a Plains city has no such chest</param>
+		/// <returns>What it keeps, marked as a harbor's, or null when a harbor has no such chest either</returns>
 		private static Kept[] InHarbor(string role, Kept[] keeps)
 		{
 			if (HarborRoles.TryGetValue(role, out Kept[] own))
 			{
 				return(System.Array.ConvertAll(own, (Kept entry) => entry.ForHarbor()));
+			}
+			if (keeps == null)
+			{
+				return(null);
 			}
 			List<Kept> kept = new List<Kept>();
 			foreach (Kept entry in keeps)

@@ -239,7 +239,7 @@ namespace VikingVillages.Tests
 
 		/// <summary>
 		/// Checks that a harbor's role is the same one each time it's looked up, apart from a Plains city's, and that every
-		/// role in HarborRoles is one of a city's chests
+		/// role in HarborRoles is one of the chests of a harbor's buildings
 		/// </summary>
 		[Fact]
 		public void LooksUpHarborRolesOnce()
@@ -250,7 +250,8 @@ namespace VikingVillages.Tests
 			Assert.Null(CityChests.RoleFrom("Bakery:7", true));
 			foreach (string role in CityChests.HarborRoles.Keys)
 			{
-				Assert.NotNull(CityChests.RoleFrom(role));
+				string[] parts = role.Split(':');
+				Assert.True(int.Parse(parts[1]) < ChestSigns.NamesFor(parts[0], true).Length, role);
 			}
 		}
 

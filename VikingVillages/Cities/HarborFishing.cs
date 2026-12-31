@@ -10,6 +10,11 @@ namespace VikingVillages
 	internal static class HarborFishing
 	{
 		/// <summary>
+		/// The prefab name of the rod they fish with
+		/// </summary>
+		internal const string Rod = "FishingRod";
+
+		/// <summary>
 		/// The fish that live in the Mistlands' water and bite at random - the anglerfish and the pufferfish
 		/// </summary>
 		internal static readonly string[] Kinds = { "Fish9", "Fish12" };

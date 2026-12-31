@@ -298,9 +298,13 @@ What each one has to have for the mod to place it:
 - **A sign reading Fishing** (decided) at each fishing spot, on any blueprint with a deck. Make at least 4 across the city, so 2 Fishers always have a new one to move to (suggested)
   - Put it on a wood pole at the deck's edge, its text facing the water to fish in. The mod takes the sign and pole away, and the Fisher stands there
   - Keep about 10 meters of water in front of it clear of berths, bridges and other decks (suggested)
-- **Cookhouse:** a mortar and pestle, since the feast's Yggdrasil porridge needs a level 5 cauldron, and 2 iron cooking stations. The Plains city's Cookhouse has the mortar and pestle. It also needs a chest marked `Chest: Raw Fish` for the [Fishers](#the-fisher), and one marked `Chest: Sap` for the [Foragers](#sap)
+- **Cookhouse:** a mortar and pestle, since the feast's Yggdrasil porridge needs a level 5 cauldron, and 2 iron cooking stations. The Plains city's Cookhouse has the mortar and pestle. It has 9 chests, 2 more than the Plains city's:
+  - `Chest: Raw Fish` for the [Fishers](#the-fisher), in place of the onions
+  - `Chest: Sap`, for up to 1,200 [sap](#sap)
+  - `Chest: Mushrooms`, for up to 100 jotun puffs and 100 magecaps (one chest for both is suggested)
+- **Every chest's sign** is in [How a City Is Built](Blueprints/README.md#how-a-city-is-built) in the Blueprints README. A harbor's Bakery needs only 5 chests, since it has no bread or lox meat
 - **Storage Hall:** a chest marked `Chest: Tools`, which starts with the 2 spare fishing rods, 2 stacks of bait, 12 days' worth (the bait is suggested), and 4 [grappling hooks](#grappling-hooks). With all 16 hooks that's 20 of its 24 slots, so it doesn't need to be a black metal chest
-- **Smithy:** a black forge with its Mistlands upgrades beside the forge and workbench. The Mistlands' weapons, shields, armor and most of its arrows and bolts are made there
+- **Smithy:** a chest marked `Chest: Carapace` besides the Plains city's 5, and a black forge with its Mistlands upgrades beside the forge and workbench. The Mistlands' weapons, shields, armor and most of its arrows and bolts are made there
 - **A galdr table and an eitr refinery** (suggested): the table makes the mages' staffs and armor, and the refinery makes the eitr that carapace and mage gear take. The refinery stands on its own deck, in a black marble room with an iron gate that keeps its sparks in
   - ✅What the Vikings do around it is in [The Eitr Refinery](LOGIC.md#the-eitr-refinery) in LOGIC.md
 - **Barracks or Tavern:** 3 spots for feasts, each with a Mistlands feast set out on a table. The mod keeps one wherever a blueprint has one
@@ -383,7 +387,7 @@ Decided and built: hooks get quests over the Mistlands' cliffs faster (see [Grap
 - **Going for a hook:** with everything else at hand and no hook, one Adventurer flies to the top of a rock spire for one, in about 5 minutes (see [Rock Spires](QUESTS.md#rock-spires) in QUESTS.md). Built, but it waits for the [valkyries](#valkyries), and the city raids a mine for the hook until then
 - **How soon:** 3 mine raids a week bring mandibles for about 1 grappling hook. So the city crafts one ahead of its Vikings' gear once everything is at hand, and goes out for what it's short of only when it has no other goal
 - **Its eitr** takes the [sap](#sap) the Foragers collect, and an eitr refinery in the city
-- **Where they're kept:** 8 in each of the Storage Hall's `Chest: Anything Else` chests, until its `Chest: Tools` is made in step 10. Hooks don't stack, so 16 take 16 slots
+- **Where they're kept:** the Storage Hall's `Chest: Tools`. Hooks don't stack, so 16 take 16 slots
 - **The pace is an estimate:** 1.5 times as long on foot in the Mistlands, 1.1 with hooks
 
 ### Visitors by Ship
@@ -523,7 +527,7 @@ The diets are built (see [A Harbor's Diets](CITYFOOD.md#a-harbors-diets) in CITY
 - **NPC Vikings with no feasts** eat cooked hare meat and cooked fish, and leave the seeker meat to the PC Vikings
 - **While food is low,** the NPC Vikings leave the fish and the feasts to the PC Vikings, but not the hare meat
 - **Hunting:** one hunt brings home seeker and hare meat together
-- **The chests:** the pantry keeps the hare meat, raw and cooked, and the Bakery's flour chest the barley. The Cookhouse blueprint needs a `Chest: Raw Fish` sign, which the code doesn't know yet
+- **The chests:** the pantry keeps the hare meat, raw and cooked, and the Bakery's flour chest the barley. The raw fish has its own chest in the Cookhouse
 - **What a new harbor starts with:** 3 days of each cooked food, and 2 stacks of raw fish
 - **After a respawn,** a Viking brings the player 2 each of cooked seeker meat, cooked hare meat, cooked fish, major healing mead and medium stamina mead
 - **While food is low,** the Merchant buys the harbor's three cooked foods from players, and what the cooks use from traders. They make no trips to trade for meals, since no Plains village has a harbor's
@@ -614,7 +618,7 @@ Only ticks drop blood clots, one each. Royal jelly is only in infested mines, in
 
 Decided and built: 2 Foragers collect sap on a quest, up to 100 a trip from the harbor's 10 extractors on ancient roots out in the Mistlands (see [Sap](QUESTS.md#sap) in QUESTS.md, and [A City's Order](QUESTS.md#a-citys-order) for when they go). None are placed in the world, so a harbor doesn't need roots nearby.
 
-- **Its chest** (decided, not built): in the Cookhouse, with room for 1,200. Until the Cookhouse's blueprint has it, the Storage Hall's 2 `Chest: Anything Else` chests keep 250 each
+- **Its chest** (decided and built): in the Cookhouse, with room for 1,200
 - **The spare sap** (decided and built): the city keeps 250, about a week's worth for food, and [sells](#sell) the rest
 - **If it runs out** (decided and built): the Merchants buy sap from a trader, at 8 coins each. They buy only with less than 96, 3 days of it, and only up to that (suggested)
 
@@ -666,7 +670,7 @@ The Dvergr's 0.5 is a guess, a little under one a day for each PC Dvergr. With 4
 - **Seeker and hare meat:** 6 Hunters, who bring about 54 seeker meat and 24 hare meat a day, and more with [valkyries along](#valkyries-on-hunts)
 - **Fish:** 2 Fishers (see [The Fisher](#the-fisher))
 - **Jotun puffs** (the quest is built): one Forager picks them wild in the Mistlands, 36 a trip, so 1-2 trips a week bring enough (see [Hunting and Foraging for a City](QUESTS.md#hunting-and-foraging-for-a-city) in QUESTS.md)
-  - **Where they're kept:** until the Cookhouse's blueprint has chests for them, 50 in each of the Storage Hall's 2 `Chest: Anything Else` chests, and 50 magecaps in each too. No one eats them raw, even while food is low
+  - **Where they're kept:** up to 100 in the Cookhouse's `Chest: Mushrooms`, with up to 100 magecaps. That lasts about 2 weeks. No one eats them raw, even while food is low
 - **Royal jelly:** one raid on an infested mine brings about 52, and the feasts take 28 a week. The mages' food and the mead take [more](#blood-clots-and-royal-jelly)
 - **Mead ingredients:** see [Mead](#mead)
 
@@ -716,7 +720,7 @@ The amounts to keep are decided, and are on top of what the city's goal has set 
 - **Meat and fish:** none is sold while the city is low on food, as for a Plains city's meals (suggested, built). The [valkyries' extra meat](#valkyries-on-hunts) adds up to 22 seeker and 10 hare meat a day to sell, about 360 coins
 - **Gear comes first at the start:** armor and a shield taken from new to top quality use about 300 carapace for each Viking, and 11 or 12 of them wear it. Upgrades take what they can use as it comes in, and only what they leave past 150 is sold
 - **How much carapace sells:** nearly all of it. A [Mistlands trader](#visitors-by-ship) comes about every 3 days and buys at most 4 stacks, 200, in a visit, and about 200 come in between visits
-- **Its chest:** carapace needs one in the Smithy, for the 150 it keeps and what comes in between visits, which can be further apart. A chest holds 1,200
+- **Its chest** (built): the Smithy's `Chest: Carapace`, for the 150 it keeps and what comes in between visits, which can be further apart. A chest holds 1,200
 - **In all:** about 1,080 coins a day with the coins from the mines, once the gear is done. The supplies cost 161
 - **Boss items** (decided, built): [what summons a boss](QUESTS.md#boss-drops) is sold only when a Viking picked it up. No quest brings any home, and a mine raid finds a black core in place of each sealbreaker fragment
 
@@ -756,8 +760,8 @@ These choices are suggested, and built:
 7. **Place the harbors** in the world with their [colors](#colors) and [names](#names), and build the whole city, with the Visitors' Dock out by open water, the Shop closest to it and the City Dock on another side (see [Boats](#boats)). Its bridges, its envoy from the Ashlands, its rule for [being welcome](#being-welcome) and counting it as [Mistlands throughout](#always-mistlands) are built
 8. **Boats:** quests leaving by sea from the City Dock and coming back to it, and [traders and envoys coming by ship](#visitors-by-ship), which need the harbors placed. Sailing out of and in to the berths, taking the smallest that fits, going back home and building lost boats back are done
 9. **[The Fisher](#the-fisher):** the profession and its workday, which need the harbors placed to run. Fishing from the spots their signs mark is done
-10. **Food:** the Cookhouse's chests for raw fish, jotun puffs and magecaps. Foraging for the puffs and magecaps, the [diets](#the-diets), the [Mistlands feasts](#the-feasts), the [mages' eitr food](#mages-eitr-food), the [mead](#mead) and the [stockpile](#stockpile) are done
-11. **Supplies:** the [sap](#sap) chest. The [trips](#buy) for carrots, barley, spice, bait and honey, [mine raids](#blood-clots-and-royal-jelly) for royal jelly and blood clots, only those with ranged attacks hunting gjalls, buying poison resistance mead and sap from traders, and [selling the spare finds](#sell) are done, but traders from the Swamp bring the mead only once they [come by ship](#visitors-by-ship)
+10. **Food:** the Cookhouse's blueprint with its [chests](#blueprints). The chests' signs and what they keep, foraging for the puffs and magecaps, the [diets](#the-diets), the [Mistlands feasts](#the-feasts), the [mages' eitr food](#mages-eitr-food), the [mead](#mead) and the [stockpile](#stockpile) are done
+11. **Supplies:** the Storage Hall's blueprint with its chest of tools, and the Smithy's chests. The [sap](#sap) and [carapace](#sell) chests' signs and what they keep, the [trips](#buy) for carrots, barley, spice, bait and honey, [mine raids](#blood-clots-and-royal-jelly) for royal jelly and blood clots, only those with ranged attacks hunting gjalls, buying poison resistance mead and sap from traders, and [selling the spare finds](#sell) are done, but traders from the Swamp bring the mead only once they [come by ship](#visitors-by-ship)
 12. **Dialog** for Vikings and Dvergr who live together, and the Dvergr's lines about [harbors and envoys](#what-they-say), which is done
 13. **Valkyries:** the [roost](#valkyries), flying to quests, [helping on hunts](#valkyries-on-hunts) and defending the harbor, which need the harbors placed. The travel sim's timing and feeding them are done, but the roost has to set `HarborValkyries.HomeKey` to the harbor's farm on each valkyrie, or she isn't fed. The quest [for a hook](#grappling-hooks) starts as soon as one has it, so getting on and flying off have to be built along with it, or its Viking leaves on foot
 14. **Docs and tests** with each step

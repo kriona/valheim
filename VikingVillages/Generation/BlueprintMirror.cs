@@ -254,6 +254,7 @@ namespace VikingVillages
 				File = design.File,
 				Biome = design.Biome,
 				Kind = design.Kind,
+				City = design.City,
 				Tier = design.Tier,
 				Stations = new List<string>(design.Stations),
 				Half = design.Half,

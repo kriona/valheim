@@ -314,8 +314,8 @@ namespace VikingVillages.Tests
 				Assert.False(CityNeeds.Forages(CityKind.Plains, mushroom));
 				Assert.Equal(36, CityNeeds.LeastHaul(mushroom));
 				CityLedger ledger = new CityLedger();
-				ledger.Kept[mushroom] = 2 * CityChests.MushroomsPerChest;
-				ledger.Stored[mushroom] = 2 * CityChests.MushroomsPerChest - 36;
+				ledger.Kept[mushroom] = CityChests.MushroomsKept;
+				ledger.Stored[mushroom] = CityChests.MushroomsKept - 36;
 				Assert.Equal(new List<KeyValuePair<string, int>> { new KeyValuePair<string, int>(mushroom, 36) }, CityNeeds.Forage(ledger));
 				ledger.OnTheWay[mushroom] = 1;
 				Assert.Empty(CityNeeds.Forage(ledger));
@@ -337,16 +337,16 @@ namespace VikingVillages.Tests
 		public void CollectsSpareSapOnlyWithRoomForATrip()
 		{
 			CityLedger ledger = new CityLedger();
-			ledger.Kept[SapExtractors.Sap] = 2 * CityChests.SapPerChest;
+			ledger.Kept[SapExtractors.Sap] = 1200;
 			ledger.Stored[SapExtractors.Sap] = 149;
 			ledger.OnTheWay[SapExtractors.Sap] = 100;
 			Assert.True(CityNeeds.SapLow(ledger));
 			ledger.Stored[SapExtractors.Sap] = 150;
 			Assert.False(CityNeeds.SapLow(ledger));
 			Assert.True(CityNeeds.SapSpare(ledger));
-			ledger.Stored[SapExtractors.Sap] = 301;
+			ledger.Stored[SapExtractors.Sap] = 1001;
 			Assert.False(CityNeeds.SapSpare(ledger));
-			ledger.Stored[SapExtractors.Sap] = 300;
+			ledger.Stored[SapExtractors.Sap] = 1000;
 			Assert.True(CityNeeds.SapSpare(ledger));
 			ledger.Kept["Raspberry"] = 500;
 			Assert.False(CityNeeds.SapSpare(ledger));

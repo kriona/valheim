@@ -29,8 +29,7 @@ namespace VikingVillages.Tests
 		{
 			Assert.Equal(16, HookRules.Wanted(CityKind.Harbor));
 			Assert.Equal(0, HookRules.Wanted(CityKind.Plains));
-			Assert.Equal(2 * CityChests.HooksPerChest, HookRules.Wanted(CityKind.Harbor));
-			Assert.True(HookRules.Starting <= CityChests.HooksPerChest);
+			Assert.Equal(CityChests.HooksKept, HookRules.Wanted(CityKind.Harbor));
 		}
 
 		/// <summary>

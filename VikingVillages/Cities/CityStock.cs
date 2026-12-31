@@ -452,19 +452,42 @@ namespace VikingVillages
 			{
 				return(chests);
 			}
+			bool harbor = IsHarbor(design);
 			Entry[][] roles = Buildings[kind];
 			List<VillageBlueprints.Part> parts = StandingChests(design);
-			int[] signed = ChestSigns.Roles(kind, parts, design.Parts, new List<string>());
-			int spare = CityChests.Roles[kind].Length;
+			int[] signed = ChestSigns.Roles(kind, harbor, parts, design.Parts, new List<string>());
+			string[] names = ChestSigns.NamesFor(kind, harbor);
+			List<int> unsigned = new List<int>();
+			for (int i = 0; i < names.Length; i++)
+			{
+				if (names[i] != null)
+				{
+					unsigned.Add(i);
+				}
+			}
+			int spare = names.Length;
 			for (int i = 0; i < parts.Count; i++)
 			{
-				int place = ((signed == null) ? i : ((signed[i] >= 0) ? signed[i] : spare++));
+				int given = ((signed != null) ? signed[i] : ((i < unsigned.Count) ? unsigned[i] : -1));
+				int place = ((given >= 0) ? given : spare++);
 				Entry[] role = ((place < roles.Length) ? roles[place] : new Entry[0]);
 				bool treasury = (kind == TreasuryBuilding && System.Array.IndexOf(TreasuryChests, place) >= 0);
-				string keeps = ((CityChests.RoleFrom(CityChests.RoleName(kind, place)) != null) ? CityChests.RoleName(kind, place) : null);
-				chests[parts[i]] = new Chest { Entries = new List<Entry>(role), Label = LabelFor(kind, place, role) + (treasury ? " (treasury)" : ""), Treasury = treasury, Role = keeps };
+				string keeps = ((CityChests.RoleFrom(CityChests.RoleName(kind, place), harbor) != null) ? CityChests.RoleName(kind, place) : null);
+				Chest chest = new Chest { Entries = new List<Entry>(role), Treasury = treasury, Role = keeps };
+				chest.Label = LabelFor(kind, place, (harbor ? InHarbor(chest).ToArray() : role)) + (treasury ? " (treasury)" : "");
+				chests[parts[i]] = chest;
 			}
 			return(chests);
+		}
+
+		/// <summary>
+		/// Checks whether a design is a harbor's, by its folder
+		/// </summary>
+		/// <param name="design">The design</param>
+		/// <returns>True when it is</returns>
+		internal static bool IsHarbor(VillageBlueprints.Design design)
+		{
+			return(string.Equals(design.City, CityKind.Harbor.Folder, System.StringComparison.OrdinalIgnoreCase));
 		}
 
 		/// <summary>
@@ -513,26 +536,11 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Lists what a chest starts with only in a city of one kind - a harbor's grappling hooks (see HookRules.Starting)
-		/// </summary>
-		/// <param name="kind">The kind of city</param>
-		/// <param name="role">The chest's role, or null for none</param>
-		/// <returns>The entries, none for most chests</returns>
-		internal static List<Entry> ExtrasFor(CityKind kind, string role)
-		{
-			List<Entry> extras = new List<Entry>();
-			if (kind.Id == CityKind.Harbor.Id && role == CityChests.FirstHookChest)
-			{
-				extras.Add(N(VikingGear.HookPrefab, HookRules.Starting));
-			}
-			return(extras);
-		}
-
-		/// <summary>
 		/// What a harbor's chests start with where it isn't a Plains city's items with the harbor's food in their place (see
 		/// InHarbor), by their roles' names - its feasts, 2 stacks of raw fish, 3 days of cooked hare meat for those outside
-		/// the barracks, the mages' eitr food beside the Cookhouse's wood, a stack of each of its mead ingredients but 2 of
-		/// royal jelly, which its feasts and mages take too, and nothing in place of the flour and the lox meat for pies
+		/// the barracks, the mages' eitr food beside the Cookhouse's wood, the first grappling hooks, the spare fishing rods
+		/// and all the bait it keeps, a stack of each of its mead ingredients but 2 of royal jelly, which its feasts and
+		/// mages take too, and nothing in place of the flour and the lox meat for pies
 		/// </summary>
 		private static readonly Dictionary<string, Entry[]> HarborEntries = new Dictionary<string, Entry[]>(System.StringComparer.OrdinalIgnoreCase)
 		{
@@ -542,6 +550,7 @@ namespace VikingVillages
 			{ "Cookhouse:0", new[] { S(CityFood.RawFish, 2) } },
 			{ CityFood.PantryChest, new[] { F(CityFood.CookedHareMeat, OthersPCs, OthersNPCs).ForHarbor(CityFood.CookedHareMeat) } },
 			{ HarborMageFood.Chest, new[] { N("Wood", 50), N(CityFood.SeekerAspic, HarborMageFood.StartingAspic), N(CityFood.Porridge, HarborMageFood.StartingPorridge) } },
+			{ CityChests.ToolChest, new[] { N(VikingGear.HookPrefab, HookRules.Starting), N(HarborFishing.Rod, CityChests.RodsKept), N(HarborSupplies.Bait, HarborSupplies.FromHaldor.Kept) } },
 			{ "Brewery:0", new[] { S(HarborSupplies.Honey, 1) } },
 			{ "Brewery:1", new[] { S(HarborMines.BloodClot, 1), S(HarborMines.RoyalJelly, 2), S("MushroomYellow", 1), S(CityCrafts.CrownIngredient, 1) } }
 		};
@@ -577,17 +586,14 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Lists all a chest starts with in a kind of city - its own entries, or in a harbor the harbor's (see InHarbor),
-		/// and what only that kind has there (see ExtrasFor)
+		/// Lists all a chest starts with in a kind of city - its own entries, or in a harbor the harbor's (see InHarbor)
 		/// </summary>
 		/// <param name="kind">The kind of city</param>
 		/// <param name="chest">The chest</param>
 		/// <returns>The entries</returns>
 		internal static List<Entry> EntriesFor(CityKind kind, Chest chest)
 		{
-			List<Entry> entries = ((kind.Id == CityKind.Harbor.Id) ? InHarbor(chest) : new List<Entry>(chest.Entries));
-			entries.AddRange(ExtrasFor(kind, chest.Role));
-			return(entries);
+			return((kind.Id == CityKind.Harbor.Id) ? InHarbor(chest) : new List<Entry>(chest.Entries));
 		}
 
 		/// <summary>
