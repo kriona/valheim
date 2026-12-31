@@ -1,7 +1,7 @@
 namespace VikingVillages
 {
 	/// <summary>
-	/// The rules for how much of a village's wood its vikings leave for the rest of its work
+	/// The rules for how much of a village's wood its vikings leave for the rest of its work, and when it's running low
 	/// </summary>
 	internal static class WoodRules
 	{
@@ -20,6 +20,18 @@ namespace VikingVillages
 		internal static bool Spares(int held, int takes)
 		{
 			return(held - takes >= Kept);
+		}
+
+		/// <summary>
+		/// Checks whether a village or city is running low on wood, so its quest for more goes ahead of its goal - holding
+		/// less than CityBuying.LowShare of what it wants
+		/// </summary>
+		/// <param name="held">The wood it has</param>
+		/// <param name="wanted">The wood it wants</param>
+		/// <returns>True when it is</returns>
+		internal static bool Low(int held, int wanted)
+		{
+			return(held < wanted * CityBuying.LowShare);
 		}
 	}
 }

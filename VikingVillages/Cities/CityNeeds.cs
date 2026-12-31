@@ -273,14 +273,14 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Checks whether a city is running low on wood, so its quest for more goes ahead of its goal - holding less than
-		/// CityBuying.LowShare of what its chests keep, what its quests are bringing home included
+		/// Checks whether a city is running low on wood, so its quest for more goes ahead of its goal, by what its chests
+		/// keep, what its quests are bringing home included (see WoodRules.Low)
 		/// </summary>
 		/// <param name="ledger">The city's ledger (see CityLedger), or null</param>
 		/// <returns>True when it is</returns>
 		internal static bool WoodLow(CityLedger ledger)
 		{
-			return(ledger != null && WoodHeld(ledger) < CityLedger.Get(ledger.Kept, Wood) * CityBuying.LowShare);
+			return(ledger != null && WoodRules.Low(WoodHeld(ledger), CityLedger.Get(ledger.Kept, Wood)));
 		}
 
 		/// <summary>

@@ -2790,14 +2790,24 @@ namespace VikingVillages
 					return(lowMine);
 				}
 			}
+			// Low on wood, a village goes chopping trees ahead of its goal - a city goes by its ledger above
+			int woodShort = VillageLife.WoodShortOf(village);
+			bool woodLow = (woodShort > 0 && WoodRules.Low(VillageLife.WoodGoal - woodShort, VillageLife.WoodGoal));
+			if (woodLow)
+			{
+				Choice wood = Spared(village, Possible(book, holdings, QuestKind.ChopTrees, "Wood", woodShort));
+				if (wood != null)
+				{
+					return(wood);
+				}
+			}
 			Choice goal = Spared(village, StepChoice(book, holdings, VillageLife.CurrentGoalStep(village)));
 			if (goal != null)
 			{
 				return(goal);
 			}
-			int woodShort = VillageLife.WoodShortOf(village);
-			// Short of the wood it wants in its chests, it goes chopping trees for the rest
-			if (woodShort > 0)
+			// Short of the wood it wants in its chests, it goes chopping trees for the rest, unless it couldn't just now
+			if (woodShort > 0 && !woodLow)
 			{
 				Choice wood = Spared(village, Possible(book, holdings, QuestKind.ChopTrees, "Wood", woodShort));
 				if (wood != null)
