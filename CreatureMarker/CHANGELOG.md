@@ -15,6 +15,7 @@
 - Mark map pings in the game's ping color, and shouts like the "I have arrived!" a player sends when they join in the game's yellow, for as long as the game shows them, whatever Max Distance is. The arrow sits above the game's own text, which moves behind the arrow when it's pinned to the screen edge, and the label leaves out the name since that text shows who sent it
 - A creature that leaves you alone until provoked, like the Dvergr, gets a red ! after its name once it's been provoked, or beside its arrow while its label shows nothing. The Dvergr and Viking Villages' Vikings get one too while they're friendly but alerted. It's left out while the game shows its own ! above the creature
 - Markers are drawn behind the hammer's build menu, which they showed through
+- Markers are drawn behind your health, food, forsaken power and status effects
 - With Zombie Apocalypse installed, zombie animals like deer and hares are now marked as hostile creatures, and turn to Angry Color when they're after you
 - With PortalPreview installed, a portal showing a preview hides the markers of creatures and things behind it
 - A dedicated server sharing the game's config folder no longer has the config file rewritten and reloaded over and over - reading the file after it's saved doesn't write it back, and a line for a creature this game hasn't seen keeps its name

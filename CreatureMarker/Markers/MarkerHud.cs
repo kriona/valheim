@@ -15,8 +15,9 @@ namespace CreatureMarker
 	/// The markers live in a canvas of their own under the enemy HUD root, so they hide along with the health bars,
 	/// but sort above the HUD canvas so an arrow pinned to the screen edge isn't hidden behind the minimap. The enemy
 	/// HUD root is given a canvas sorted just above the markers', so the game's own names, health bars and alert icons
-	/// draw over them, and so is the hammer's build menu. Markers drawn over each other go by how far their creatures
-	/// are from the camera, the nearest on top, with a talking creature's counted as nearest of all
+	/// draw over them, and so are the hammer's build menu and the HUD's health and food, forsaken power and status
+	/// effects. Markers drawn over each other go by how far their creatures are from the camera, the nearest on top,
+	/// with a talking creature's counted as nearest of all
 	/// </remarks>
 	public class MarkerHud
 	{
@@ -25,6 +26,11 @@ namespace CreatureMarker
 		/// every other screen opened over the game
 		/// </summary>
 		private const int SortingOrder = 450;
+
+		/// <summary>
+		/// The health and food, forsaken power and status effects', just above the markers' and below the enemy HUD's
+		/// </summary>
+		private const int HudPanelSortingOrder = 452;
 
 		/// <summary>
 		/// The enemy HUD's, just above the markers' and below Viking Villages' speech (460)
@@ -211,10 +217,12 @@ namespace CreatureMarker
 		private int gameHudSortingOrder;
 
 		/// <summary>
-		/// The HUD whose build menu was sorted above the markers, and the canvases and raycasters given to it
+		/// The HUD whose build menu and panels were sorted above the markers, and the canvases and raycasters given to
+		/// the build menu and to the panels
 		/// </summary>
 		private Hud raisedHud;
 		private readonly List<Component> buildMenuParts = new List<Component>();
+		private readonly List<Component> hudPanelParts = new List<Component>();
 
 		/// <summary>
 		/// Shows an arrow for each marked creature, fish and bird when Show On Screen is on and hides the spare ones,
@@ -242,15 +250,16 @@ namespace CreatureMarker
 			}
 			if (Hud.instance != null && Hud.instance != raisedHud)
 			{
-				RaiseBuildMenu(Hud.instance);
+				RaiseHud(Hud.instance);
 			}
-			SortBuildMenu();
+			SortParts(buildMenuParts, BuildMenuSortingOrder);
 			int used = 0;
 			shown.Clear();
 			shownKeys.Clear();
 			bool largeMap = (Minimap.instance != null && Minimap.instance.m_mode == Minimap.MapMode.Large);
 			bool loading = IsLoadingScreenShown();
 			SortGameHud(largeMap || loading);
+			SortHudPanels(largeMap || loading);
 			if (CreatureConfig.ShowOnScreen && !largeMap && !loading)
 			{
 				bool showName = CreatureConfig.ShowName;
@@ -369,7 +378,8 @@ namespace CreatureMarker
 		}
 
 		/// <summary>
-		/// Hides every marker and puts the game's names and health bars behind the loading screen, until the next Update
+		/// Hides every marker and puts the game's names, health bars and HUD panels behind the loading screen, until the
+		/// next Update
 		/// </summary>
 		public void Hide()
 		{
@@ -380,6 +390,7 @@ namespace CreatureMarker
 			}
 			HideFrom(0);
 			SortGameHud(true);
+			SortHudPanels(true);
 		}
 
 		/// <summary>
@@ -669,55 +680,104 @@ namespace CreatureMarker
 		}
 
 		/// <summary>
-		/// Sorts the hammer's build menu - the piece list the hammer opens (BuildUi), the game's older piece list, and
-		/// the selected piece's requirements - above the markers, giving each window a canvas of its own and a
-		/// raycaster, without which its buttons would take no clicks. A window that has a canvas of its own already is
-		/// left alone
+		/// Gives canvases to the hammer's build menu - the piece list the hammer opens (BuildUi), the game's older piece
+		/// list, and the selected piece's requirements - and to the HUD's health and food, forsaken power and status
+		/// effects, so they can be sorted above the markers
 		/// </summary>
 		/// <param name="hud">The game's HUD</param>
-		private void RaiseBuildMenu(Hud hud)
+		private void RaiseHud(Hud hud)
 		{
 			// The previous HUD's parts were destroyed along with it
 			buildMenuParts.Clear();
+			hudPanelParts.Clear();
 			raisedHud = hud;
-			GameObject buildUi = ((hud.m_buildUi != null) ? hud.m_buildUi.gameObject : null);
-			foreach (GameObject window in new GameObject[] { buildUi, hud.m_buildHud, hud.m_pieceSelectionWindow })
-			{
-				if (window == null || window.GetComponent<Canvas>() != null)
-				{
-					continue;
-				}
-				Canvas canvas = window.AddComponent<Canvas>();
-				canvas.overrideSorting = true;
-				canvas.sortingOrder = BuildMenuSortingOrder;
-				buildMenuParts.Add(canvas);
-				buildMenuParts.Add(window.AddComponent<GraphicRaycaster>());
-			}
+			AddCanvas(hud.m_buildUi, buildMenuParts);
+			AddCanvas((hud.m_buildHud != null) ? hud.m_buildHud.transform : null, buildMenuParts);
+			AddCanvas((hud.m_pieceSelectionWindow != null) ? hud.m_pieceSelectionWindow.transform : null, buildMenuParts);
+			AddCanvas(hud.m_healthPanel, hudPanelParts);
+			AddCanvas(hud.m_gpRoot, hudPanelParts);
+			AddCanvas(hud.m_statusEffectListRoot, hudPanelParts);
 		}
 
 		/// <summary>
-		/// Sorts each open window of the build menu above the markers again when its canvas has lost its sorting
+		/// Gives a piece of the HUD its own canvas and a raycaster, without which its buttons would take no clicks. One
+		/// that has a canvas already is left alone
+		/// </summary>
+		/// <param name="piece">A component on the piece, or null when the HUD doesn't have it</param>
+		/// <param name="parts">The list the canvas and raycaster are added to</param>
+		private static void AddCanvas(Component piece, List<Component> parts)
+		{
+			if (piece == null || piece.GetComponent<Canvas>() != null)
+			{
+				return;
+			}
+			parts.Add(piece.gameObject.AddComponent<Canvas>());
+			parts.Add(piece.gameObject.AddComponent<GraphicRaycaster>());
+		}
+
+		/// <summary>
+		/// Sorts each canvas that's shown at an order, when it isn't already. Call it every frame
 		/// </summary>
 		/// <remarks>
-		/// The windows are closed when their canvases are added, and Unity drops the override sorting a nested canvas
-		/// was given while inactive once it is shown, which leaves the window sorted with the HUD, below the markers. A
-		/// value set while the canvas is shown keeps
+		/// Unity drops the override sorting a nested canvas was given while inactive once it is shown, which leaves it
+		/// sorted with the HUD, below the markers. A value set while the canvas is shown keeps
 		/// </remarks>
-		private void SortBuildMenu()
+		/// <param name="parts">The canvases, and their raycasters, which are skipped</param>
+		/// <param name="sortingOrder">The order</param>
+		private static void SortParts(List<Component> parts, int sortingOrder)
 		{
-			foreach (Component part in buildMenuParts)
+			foreach (Component part in parts)
 			{
 				Canvas canvas = part as Canvas;
 				if (canvas == null || !canvas.isActiveAndEnabled)
 				{
 					continue;
 				}
-				if (!canvas.overrideSorting || canvas.sortingOrder != BuildMenuSortingOrder)
+				if (!canvas.overrideSorting || canvas.sortingOrder != sortingOrder)
 				{
 					canvas.overrideSorting = true;
-					canvas.sortingOrder = BuildMenuSortingOrder;
+					canvas.sortingOrder = sortingOrder;
 				}
 			}
+		}
+
+		/// <summary>
+		/// Sorts the health and food, forsaken power and status effects above the markers, or while the big map or the
+		/// loading screen shows, in their own places in the HUD, which draws both over them
+		/// </summary>
+		/// <param name="covered">Whether the big map or the loading screen shows</param>
+		private void SortHudPanels(bool covered)
+		{
+			if (!covered)
+			{
+				SortParts(hudPanelParts, HudPanelSortingOrder);
+				return;
+			}
+			foreach (Component part in hudPanelParts)
+			{
+				Canvas canvas = part as Canvas;
+				if (canvas != null && canvas.overrideSorting)
+				{
+					canvas.overrideSorting = false;
+				}
+			}
+		}
+
+		/// <summary>
+		/// Removes the canvases and raycasters given to pieces of the HUD
+		/// </summary>
+		/// <param name="parts">The canvases and raycasters, each canvas before its raycaster</param>
+		private static void RemoveParts(List<Component> parts)
+		{
+			// Each raycaster goes before its canvas, which it needs, so the canvas can be removed
+			for (int i = parts.Count - 1; i >= 0; i--)
+			{
+				if (parts[i] != null)
+				{
+					Object.DestroyImmediate(parts[i]);
+				}
+			}
+			parts.Clear();
 		}
 
 		/// <summary>
@@ -741,8 +801,8 @@ namespace CreatureMarker
 		}
 
 		/// <summary>
-		/// Removes the markers' canvas along with the markers, the canvases given to the enemy HUD root and the build
-		/// menu, the generated sprite and the star sprite asset
+		/// Removes the markers' canvas along with the markers, the canvases given to the enemy HUD root, the build
+		/// menu and the HUD's panels, the generated sprite and the star sprite asset
 		/// </summary>
 		public void Destroy()
 		{
@@ -762,15 +822,8 @@ namespace CreatureMarker
 				raisedGameHud.sortingOrder = gameHudSortingOrder;
 			}
 			raisedGameHud = null;
-			// Each raycaster goes before its canvas, which it needs, so the canvas can be removed
-			for (int i = buildMenuParts.Count - 1; i >= 0; i--)
-			{
-				if (buildMenuParts[i] != null)
-				{
-					Object.DestroyImmediate(buildMenuParts[i]);
-				}
-			}
-			buildMenuParts.Clear();
+			RemoveParts(buildMenuParts);
+			RemoveParts(hudPanelParts);
 			raisedHud = null;
 			markers.Clear();
 			masks.Clear();
