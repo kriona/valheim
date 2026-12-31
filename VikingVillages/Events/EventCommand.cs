@@ -235,6 +235,11 @@ namespace VikingVillages
 				args.Context.AddString("No event called " + word + " - the events are " + string.Join(", ", VillageEvents.All.ConvertAll((VillageEvent each) => each.Id)));
 				return;
 			}
+			if (happening == PortalTravelerEvent.Event && VillagePortals.HarderBiome(village) < 0)
+			{
+				args.Context.AddString(VillageNames.Get(village) + " has no portal to a village or city of a harder biome");
+				return;
+			}
 			System.Func<Village, bool> starter = null;
 			string from = "";
 			if (happening == TravelerEvent.Event && args.Length >= 3)
@@ -333,13 +338,17 @@ namespace VikingVillages
 				{
 					starter = (Village at) => MerchantEvent.Send(at, -1, true);
 				}
+				else if (happening == PortalTravelerEvent.Event)
+				{
+					starter = (Village at) => PortalTravelerEvent.Send(at, true);
+				}
 				else if (happening == EnvoyEvent.Event)
 				{
 					starter = (Village at) => EnvoyEvent.Send(at, true);
 				}
 				else if (starter == null)
 				{
-					args.Context.AddString(NowWord + " is only for the traveler, trader and envoy, whose visitors wait for a spot out of sight");
+					args.Context.AddString(NowWord + " is only for the traveler, portal traveler, trader and envoy, whose visitors wait for a clear spot to come in at");
 					return;
 				}
 			}
@@ -357,7 +366,7 @@ namespace VikingVillages
 				return;
 			}
 			VillageEvents.Force(village, happening, starter);
-			args.Context.AddString(happening.Name + from + " starts at " + VillageNames.Get(village) + (now ? " at once, from outside the fence nearest you - unless a raid is on" : " as soon as it can"));
+			args.Context.AddString(happening.Name + from + " starts at " + VillageNames.Get(village) + (now ? " at once, from " + ((happening == PortalTravelerEvent.Event) ? "the portal" : "outside the fence nearest you") + " - unless a raid is on" : " as soon as it can"));
 		}
 
 		/// <summary>

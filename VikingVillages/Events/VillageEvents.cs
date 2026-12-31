@@ -22,7 +22,7 @@ namespace VikingVillages
 		/// <summary>
 		/// Every event a village can have, in the order they're rolled for
 		/// </summary>
-		public static readonly List<VillageEvent> All = new List<VillageEvent> { TravelerEvent.Event, MerchantEvent.Event, EnvoyEvent.Event, HarvestEvent.Event };
+		public static readonly List<VillageEvent> All = new List<VillageEvent> { TravelerEvent.Event, PortalTravelerEvent.Event, MerchantEvent.Event, EnvoyEvent.Event, HarvestEvent.Event };
 
 		/// <summary>
 		/// How often the villages this client runs are checked, in seconds

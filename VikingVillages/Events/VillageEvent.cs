@@ -77,6 +77,12 @@ namespace VikingVillages
 		public System.Func<bool, int, bool> Fits;
 
 		/// <summary>
+		/// Checks whether a village has what the event needs, like a portal to a harder biome, on top of the biomes above -
+		/// or null when it needs nothing
+		/// </summary>
+		public System.Func<Village, bool> Where;
+
+		/// <summary>
 		/// Checks whether it can start at a village now, and starts it, saying whether it did
 		/// </summary>
 		private readonly System.Func<Village, bool> canStart;
@@ -198,7 +204,8 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Checks whether the event happens in a village's biome - always for a city it has an edition for
+		/// Checks whether the event happens in a village's biome - always for a city it has an edition for - and the
+		/// village has what it needs (see Where)
 		/// </summary>
 		/// <param name="village">The village</param>
 		/// <param name="biome">The village's biome, by its index in VikingGear's tables</param>
@@ -206,6 +213,10 @@ namespace VikingVillages
 		public bool HappensAt(Village village, int biome)
 		{
 			if (Fits != null && !Fits(village.IsCity(), biome))
+			{
+				return(false);
+			}
+			if (Where != null && !Where(village))
 			{
 				return(false);
 			}

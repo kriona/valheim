@@ -393,6 +393,95 @@ namespace VikingVillages
 		};
 
 		/// <summary>
+		/// The lines of a traveler that came to a village through its portal for the day, from the village or city of a
+		/// harder biome on the portal's other side (see PortalTravelerEvent)
+		/// </summary>
+		internal static readonly LineSet VillagePortalLines = new LineSet
+		{
+			DayFirstGreetings = new[]
+			{
+				"Hail, stranger! I'm only here for the day, from {from}.",
+				"Well met! I came through the portal this morning.",
+				"Hail, friend. It's so quiet on this side of the portal!"
+			},
+			NightFirstGreetings = new[]
+			{
+				"Hail, stranger. I should be getting back through that portal.",
+				"Who's there? I'm only a guest, and on my way home."
+			},
+			DayGreetings = new[]
+			{
+				"{player}! Come to enjoy the quiet too?",
+				"Hail, {player}! I'm here until evening.",
+				"Good to see you, {player}. A fine day on this side."
+			},
+			NightGreetings = new[]
+			{
+				"Evening, {player}. I'm heading home soon.",
+				"{player}! You nearly missed me."
+			},
+			DayAnswers = new[]
+			{
+				"I came through the portal from {from}, {player}. I'll be home by nightfall.",
+				"I'm from {home}, {player}. A day here is a proper rest.",
+				"{fromfolk} back in {from} wanted to come too. Someone had to stay and work.",
+				"Nothing has tried to eat me all day, {player}. I could get used to that.",
+				"One step through a portal, and the world is a kinder place.",
+				"I promised {fromfolk} I'd bring something tasty back to {from}.",
+				"If you go through to {from}, {player}, wear your best armor."
+			},
+			NightAnswers = new[]
+			{
+				"I've stayed longer than I meant to, {player}. The portal's waiting.",
+				"They'll be looking for me in {from} soon.",
+				"It's late. I should be home by now."
+			},
+			TravelerTalks = new[]
+			{
+				new[] { "I came through from {from} this morning, {name}.", "How are things over there?", "Louder than here. Everything is louder than here." },
+				new[] { "You don't know how good you have it, {name}.", "We have our troubles too.", "I'd trade you mine for a day." },
+				new[] { "{fromfolk} sends greetings from {from}, {name}.", "Take ours back with you." },
+				new[] { "Have you ever gone through to {from}, {name}?", "No, and I'm in no hurry to.", "I live there, and I feel the same." },
+				new[] { "In {home}, I sleep with one eye open.", "Sit down, then. We'll keep watch for you." }
+			},
+			VillagerTalks = new[]
+			{
+				new[] { "Welcome to {village}, {name}. How was the portal?", "Quick. I'd be a fool not to come." },
+				new[] { "Are you staying the night, {name}?", "No, I'll be home by nightfall." },
+				new[] { "What's it like in {home}, {name}?", "Ask me something nicer. I'm resting today." },
+				new[] { "How is everyone in {from}, {name}?", "Well enough. They'd love a day here too." }
+			},
+			VisitingTalks = new[]
+			{
+				new[] { "Have you met {traveler}?", "The one from {from}? They came through the portal this morning." },
+				new[] { "{traveler} is here for the day.", "Let them rest. They've earned it, living in {home}." },
+				new[] { "We have a guest from {from}.", "Good. I like hearing how the other side is doing." }
+			},
+			VisitedTalks = new[]
+			{
+				new[] { "{traveler} went home to {from}.", "Another will be along in a few days." },
+				new[] { "{traveler} didn't want to leave.", "Would you, with {home} waiting?" }
+			},
+			VisitingAnswers = new[]
+			{
+				"{traveler} is here from {from} for the day, {player}. They came through the portal.",
+				"We have a guest from {home}, {player}. Go and say hello to {traveler}."
+			},
+			VisitedAnswers = new[]
+			{
+				"{traveler} went home through the portal to {from}, {player}.",
+				"You missed {traveler}, {player}. They only stayed for the day."
+			},
+			FarewellLines = new[]
+			{
+				"Thank you for the day. Home to {from}!",
+				"Farewell, {village}! I'll miss the quiet.",
+				"It's getting late. Time I went home.",
+				"{fromfolk} will want to hear all about it. Farewell!"
+			}
+		};
+
+		/// <summary>
 		/// The talks a city's Jarl welcomes a traveler with, the Jarl first - one that came by the road or sea, and one
 		/// that came through the portal hub
 		/// </summary>
@@ -439,17 +528,17 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Picks the lines a viking traveler says and is talked about with - one from the Deep North has more (see
-		/// DeepNorthTravelerSpeech)
+		/// DeepNorthTravelerSpeech), unless it came through a portal
 		/// </summary>
 		/// <param name="city">Whether it's visiting a city</param>
-		/// <param name="portal">Whether it came through the city's portal hub</param>
+		/// <param name="portal">Whether it came through the city's portal hub or the village's portal</param>
 		/// <param name="origin">The biome it comes from, by its index in VikingGear's tables, or -1</param>
 		/// <returns>The lines</returns>
 		internal static LineSet Lines(bool city, bool portal, int origin)
 		{
-			if (city && portal)
+			if (portal)
 			{
-				return(CityPortalLines);
+				return(city ? CityPortalLines : VillagePortalLines);
 			}
 			if (DeepNorthTravelerSpeech.From(origin))
 			{

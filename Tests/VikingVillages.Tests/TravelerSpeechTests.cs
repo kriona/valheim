@@ -63,10 +63,10 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
-		/// Every set of lines - a village's traveler's and a city's guest's, by road and through the portal hub, and
+		/// Every set of lines - a village's traveler's and a city's guest's, by road and through a portal, and
 		/// those of one from the Deep North
 		/// </summary>
-		private static readonly TravelerSpeech.LineSet[] Sets = { TravelerSpeech.VillageLines, TravelerSpeech.CityRoadLines, TravelerSpeech.CityPortalLines, DeepNorthTravelerSpeech.VillageLines, DeepNorthTravelerSpeech.CityLines };
+		private static readonly TravelerSpeech.LineSet[] Sets = { TravelerSpeech.VillageLines, TravelerSpeech.CityRoadLines, TravelerSpeech.CityPortalLines, TravelerSpeech.VillagePortalLines, DeepNorthTravelerSpeech.VillageLines, DeepNorthTravelerSpeech.CityLines };
 
 		/// <summary>
 		/// Lists every talk of a set of lines

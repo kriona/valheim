@@ -217,13 +217,6 @@ namespace VikingVillages
 			{
 				TravelerPets.FlightPlan(village, spot, out from, out petSpot);
 			}
-			GameObject instance = Object.Instantiate(prefab, from, Quaternion.Euler(0f, Random.Range(0f, 360f), 0f));
-			BaseAI ai = instance.GetComponent<BaseAI>();
-			if (ai != null)
-			{
-				ai.SetPatrolPoint();
-			}
-			ZDO zdo = instance.GetComponent<ZNetView>().GetZDO();
 			double leaveAt = Traveler.LeaveAt(ZNet.instance.GetTimeSeconds(), EnvMan.instance.m_dayLengthSec, Random.Range(Traveler.StayMinHours, Traveler.StayMaxHours));
 			// A city's guests leave apart, as they arrive
 			long leaveTicks = Traveler.StaggeredLeave(village, (long)(leaveAt * System.TimeSpan.TicksPerSecond));
@@ -234,11 +227,43 @@ namespace VikingVillages
 				// One through a portal comes from the village on its other side, and goes home there
 				fromName = portalName;
 				toName = portalName;
-				zdo.Set(Traveler.PortalKey, spot);
 			}
 			else
 			{
 				TravelerPlaces.PickPair(TravelerPlaces.Candidates(VillageNames.Typed(village)), Random.value, Random.value, out fromName, out toName);
+			}
+			ZDO zdo = Spawn(village, prefab, from, origin, leaveTicks, fromName, toName, (byPortal ? spot : Vector3.zero), outside);
+			TravelerPets.Bring(zdo, animal, from, petSpot, village);
+			TestLog.Count("Events", asDvergr ? "Traveling Viking (Dvergr)" : "Traveling Viking");
+			Plugin.Log.LogInfo("A traveler from " + Traveler.HomeName(origin) + (asDvergr ? " (a Dvergr, " + VikingNames.Get(zdo) + ")" : "") + " came to " + VillageNames.Get(village) + " at " + Coords.Of(from) + (byPortal ? ", through the portal from " + fromName : ", from " + fromName + " on the way to " + toName));
+			return(true);
+		}
+
+		/// <summary>
+		/// Spawns a traveler and notes its visit on it
+		/// </summary>
+		/// <param name="village">The village it visits, run by this client</param>
+		/// <param name="prefab">The prefab of its kind of viking</param>
+		/// <param name="from">Where it starts</param>
+		/// <param name="origin">The biome it comes from, by its index in VikingGear's tables</param>
+		/// <param name="leaveTicks">When it leaves, in ZNet time ticks</param>
+		/// <param name="fromName">The village it came from</param>
+		/// <param name="toName">The village it goes to</param>
+		/// <param name="portal">The spot in front of the portal it came out of and leaves through, or zero for none</param>
+		/// <param name="outside">Whether it starts outside the fence, so it walks in</param>
+		/// <returns>Its ZDO</returns>
+		internal static ZDO Spawn(Village village, GameObject prefab, Vector3 from, int origin, long leaveTicks, string fromName, string toName, Vector3 portal, bool outside)
+		{
+			GameObject instance = Object.Instantiate(prefab, from, Quaternion.Euler(0f, Random.Range(0f, 360f), 0f));
+			BaseAI ai = instance.GetComponent<BaseAI>();
+			if (ai != null)
+			{
+				ai.SetPatrolPoint();
+			}
+			ZDO zdo = instance.GetComponent<ZNetView>().GetZDO();
+			if (portal != Vector3.zero)
+			{
+				zdo.Set(Traveler.PortalKey, portal);
 			}
 			zdo.Set(Traveler.HostKey, village.Farm);
 			zdo.Set(Traveler.OriginKey, origin);
@@ -248,10 +273,7 @@ namespace VikingVillages
 			zdo.Set(VillageLife.ArrivingKey, outside);
 			NoLoot.Mark(zdo);
 			TravelerPlaces.AskFolk(zdo);
-			TravelerPets.Bring(zdo, animal, from, petSpot, village);
-			TestLog.Count("Events", asDvergr ? "Traveling Viking (Dvergr)" : "Traveling Viking");
-			Plugin.Log.LogInfo("A traveler from " + Traveler.HomeName(origin) + (asDvergr ? " (a Dvergr, " + VikingNames.Get(zdo) + ")" : "") + " came to " + VillageNames.Get(village) + " at " + Coords.Of(from) + (byPortal ? ", through the portal from " + fromName : ", from " + fromName + " on the way to " + toName));
-			return(true);
+			return(zdo);
 		}
 	}
 }

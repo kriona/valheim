@@ -1186,6 +1186,29 @@ Their talks, under the health bar for 6 s a line, each speaking in turn:
 | Two of the village's Vikings, while a traveler is there - 40% of their talks | "Have you met {traveler}?"<br>"The traveler? Came all the way from {from}."<br><br>"That armor of {traveler}'s is from {home}."<br>"Then they've seen worse than anything around here."<br><br>"{traveler} says they're bound for {to}."<br>"A long way. Rather them than me."<br><br>"A traveler by our fire tonight."<br>"Good. They'll bring news."<br>"And eat our food."<br><br>"Did you hear {traveler}'s tales of the sea?"<br>"Serpents and storms. I'll stay ashore." | PC, NPC |
 | Two of the village's Vikings, in the 2 game days after a traveler left - 40% of their talks | "I wonder if {traveler} made it to {to}."<br>"With that boat? Surely."<br><br>"It's been quiet since {traveler} left."<br>"I miss the stories."<br><br>"{traveler} left us some good food."<br>"Food from {home}! Fancy." | PC, NPC |
 
+### Travelers Through a Village's Portal
+
+A [portal traveler](EVENTS.md#portal-traveler) has these lines in place of those above, {from} being the village or city on the portal's other side. Their trade lines are the same, said in the evening, with the Deep North's for one from there.
+
+| When | Seen within | Lines | Who |
+|---|---|---|---|
+| They greet you for the first time, by day | 20 m, 6 s | "Hail, stranger! I'm only here for the day, from {from}."<br>"Well met! I came through the portal this morning."<br>"Hail, friend. It's so quiet on this side of the portal!" | PC |
+| They greet you for the first time, at night | 20 m, 6 s | "Hail, stranger. I should be getting back through that portal."<br>"Who's there? I'm only a guest, and on my way home." | PC |
+| They greet you, knowing you, by day | 20 m, 6 s | "{player}! Come to enjoy the quiet too?"<br>"Hail, {player}! I'm here until evening."<br>"Good to see you, {player}. A fine day on this side." | PC |
+| They greet you, knowing you, at night | 20 m, 6 s | "Evening, {player}. I'm heading home soon."<br>"{player}! You nearly missed me." | PC |
+| You talk to them by day | 20 m, 6 s | "I came through the portal from {from}, {player}. I'll be home by nightfall."<br>"I'm from {home}, {player}. A day here is a proper rest."<br>"{fromfolk} back in {from} wanted to come too. Someone had to stay and work."<br>"Nothing has tried to eat me all day, {player}. I could get used to that."<br>"One step through a portal, and the world is a kinder place."<br>"I promised {fromfolk} I'd bring something tasty back to {from}."<br>"If you go through to {from}, {player}, wear your best armor." | PC |
+| You talk to them at night | 20 m, 6 s | "I've stayed longer than I meant to, {player}. The portal's waiting."<br>"They'll be looking for me in {from} soon."<br>"It's late. I should be home by now." | PC |
+| They set off for the portal | 20 m, 6 s | "Thank you for the day. Home to {from}!"<br>"Farewell, {village}! I'll miss the quiet."<br>"It's getting late. Time I went home."<br>"{fromfolk} will want to hear all about it. Farewell!" | PC |
+| You talk to one of the village's Vikings while they're there - 30% of the time | 20 m, 6 s | "{traveler} is here from {from} for the day, {player}. They came through the portal."<br>"We have a guest from {home}, {player}. Go and say hello to {traveler}." | PC, NPC |
+| You talk to one of the village's Vikings in the 2 game days after they left - 30% of the time | 20 m, 6 s | "{traveler} went home through the portal to {from}, {player}."<br>"You missed {traveler}, {player}. They only stayed for the day." | PC, NPC |
+
+| Who starts it | Talks, in turn | Who |
+|---|---|---|
+| The traveler, with one of the village's Vikings | "I came through from {from} this morning, {name}."<br>"How are things over there?"<br>"Louder than here. Everything is louder than here."<br><br>"You don't know how good you have it, {name}."<br>"We have our troubles too."<br>"I'd trade you mine for a day."<br><br>"{fromfolk} sends greetings from {from}, {name}."<br>"Take ours back with you."<br><br>"Have you ever gone through to {from}, {name}?"<br>"No, and I'm in no hurry to."<br>"I live there, and I feel the same."<br><br>"In {home}, I sleep with one eye open."<br>"Sit down, then. We'll keep watch for you." | PC, with PC and NPC Vikings answering |
+| One of the village's Vikings, with the traveler | "Welcome to {village}, {name}. How was the portal?"<br>"Quick. I'd be a fool not to come."<br><br>"Are you staying the night, {name}?"<br>"No, I'll be home by nightfall."<br><br>"What's it like in {home}, {name}?"<br>"Ask me something nicer. I'm resting today."<br><br>"How is everyone in {from}, {name}?"<br>"Well enough. They'd love a day here too." | PC, NPC, with the traveler answering |
+| Two of the village's Vikings, while they're there - 40% of their talks | "Have you met {traveler}?"<br>"The one from {from}? They came through the portal this morning."<br><br>"{traveler} is here for the day."<br>"Let them rest. They've earned it, living in {home}."<br><br>"We have a guest from {from}."<br>"Good. I like hearing how the other side is doing." | PC, NPC |
+| Two of the village's Vikings, in the 2 game days after they left - 40% of their talks | "{traveler} went home to {from}."<br>"Another will be along in a few days."<br><br>"{traveler} didn't want to leave."<br>"Would you, with {home} waiting?" | PC, NPC |
+
 ### Travelers in a City
 
 A traveler visiting a [city](PLAINS_CITIES.md#traveling-viking) spends the night in a tavern rather than by the fire, and has lines of their own in place of those above - one who came by the road or sea, and one who came through the portal hub, whose {from} is the village on the portal's other side. Their trade lines are the same.

@@ -573,7 +573,7 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Finds the portal of an Ashlands or Deep North village, loaded on this client
+		/// Finds a village's own portal, loaded on this client
 		/// </summary>
 		/// <param name="farm">Where the village's farm's generator stands</param>
 		/// <returns>The portal, or null when it isn't loaded or is down</returns>
@@ -978,6 +978,47 @@ namespace VikingVillages
 			Vector3 other = village.Zdo.GetVec3(LinkKey, Nowhere);
 			biome = VillageCooking.GameBiomeAt(other);
 			return(name.Length > 0);
+		}
+
+		/// <summary>
+		/// Finds the biome of the village or city on the other side of a village's portal, when it's harder than the
+		/// village's own
+		/// </summary>
+		/// <param name="village">The village</param>
+		/// <returns>The biome, by its index in VikingGear's tables, or -1 when it isn't harder or the village has no portal
+		/// that leads anywhere</returns>
+		public static int HarderBiome(Village village)
+		{
+			if (village == null || village.Zdo == null)
+			{
+				return(-1);
+			}
+			Vector3 other = village.Zdo.GetVec3(LinkKey, Nowhere);
+			if (other == Nowhere)
+			{
+				return(-1);
+			}
+			int biome = VillageCooking.BiomeAt(other);
+			return((biome > VillageCooking.BiomeAt(village.Farm)) ? biome : -1);
+		}
+
+		/// <summary>
+		/// Finds the spot in front of a village's own portal, when it's loaded and joined to the one on its other side
+		/// </summary>
+		/// <param name="village">The village</param>
+		/// <param name="front">Set to the spot (see CityHub.FrontOf)</param>
+		/// <returns>False when the portal is down, not loaded or not joined</returns>
+		public static bool JoinedPortal(Village village, out Vector3 front)
+		{
+			front = Vector3.zero;
+			ZNetView view = ((ZNetScene.instance != null && Game.instance != null) ? FindHome(village.Farm) : null);
+			TeleportWorld portal = ((view != null) ? view.GetComponent<TeleportWorld>() : null);
+			if (portal == null || !portal.HaveTarget())
+			{
+				return(false);
+			}
+			front = CityHub.FrontOf(portal);
+			return(true);
 		}
 
 		/// <summary>

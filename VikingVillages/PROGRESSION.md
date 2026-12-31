@@ -585,7 +585,7 @@ What a village of each biome is built and stocked with. Every village has a work
 - Goes on harder biomes' quests once its PC Vikings are given gear for them, as a village of any biome does (see [Quests Beyond the Village's Biome](QUESTS.md#quests-beyond-the-villages-biome))
 - Stranded with no axe and less wood than a stone axe takes, stocks its chests with the wood lying about, going foraging for wood among the Meadows' branches only when there's none - a village of any harder biome always forages for it, among its own biome's branches when they lie there and otherwise among an easier biome's
 - Goes foraging for flint in the Meadows when its goal needs some and there's none left around it, as a village of any harder biome does
-- 10% chance a day of a traveling Viking, and 10% of a wandering trader (see [Events](#events))
+- 10% chance a day of a traveling Viking, and 10% of a wandering trader, and with a portal to a harder biome, a portal traveler every 3 days (see [Events](#events))
 - Tells the Meadows' stories by the fire (see [Fireside Stories](#fireside-stories))
 - Raided by Eikthyr's boars and necks (see [Raids](#raids))
 
@@ -604,7 +604,7 @@ What a village of each biome is built and stocked with. Every village has a work
 - Keeps beehives - one outside each farmhouse that had a wild hive, and up to 6 built with queen bees
 - A karve by the water, at a dock of wood floors and core wood poles
 - Stranded with no axe and less wood than a stone axe takes, forages for wood among the Black Forest's branches
-- 10% chance a day of a traveling Viking, and 10% of a wandering trader (see [Events](#events))
+- 10% chance a day of a traveling Viking, and 10% of a wandering trader, and with a portal to a harder biome, a portal traveler every 3 days (see [Events](#events))
 - Tells the Black Forest's stories by the fire (see [Fireside Stories](#fireside-stories))
 - Raided by the Elder's greydwarfs and by trolls (see [Raids](#raids))
 
@@ -627,7 +627,7 @@ What a village of each biome is built and stocked with. Every village has a work
 - Lit with standing wood torches by its doors and along its paths, fueled with resin
 - No beehives, as bees don't live in the Swamp
 - A karve by the water, at a dock of wood floors and core wood poles
-- 10% chance a day of a traveling Viking, and 10% of a wandering trader (see [Events](#events))
+- 10% chance a day of a traveling Viking, and 10% of a wandering trader, and with a portal to a harder biome, a portal traveler every 3 days (see [Events](#events))
 - Tells the Swamp's stories by the fire (see [Fireside Stories](#fireside-stories))
 - Raided by Bonemass's draugr and skeletons, trolls, blobs, ghosts, skeletons, surtlings, bats and the first of Hildir's bosses (see [Raids](#raids))
 
@@ -650,7 +650,7 @@ What a village of each biome is built and stocked with. Every village has a work
 - Lit with standing wood torches by its doors and along its paths, fueled with resin
 - No beehives, as bees don't live in the Mountains
 - No boat and no dock
-- 10% chance a day of a traveling Viking, and 10% of a wandering trader (see [Events](#events))
+- 10% chance a day of a traveling Viking, and 10% of a wandering trader, and with a portal to a harder biome, a portal traveler every 3 days (see [Events](#events))
 - Tells the Mountains' stories by the fire (see [Fireside Stories](#fireside-stories))
 - Raided by Moder's drakes, bats, ghosts, skeletons, wolves and the first two of Hildir's bosses (see [Raids](#raids))
 
@@ -673,7 +673,7 @@ What a village of each biome is built and stocked with. Every village has a work
 - Keeps beehives - one outside each farmhouse that had a wild hive, and up to 6 built with queen bees
 - A longship by the water, at a dock of wood floors and darkwood poles, whose tar it gathers at the tar pits
 - Stranded with no axe and less wood than a stone axe takes, forages for wood among the branches of the Meadows or the Black Forest, whichever its Vikings reach first, as none lie in the Plains
-- 10% chance a day of a traveling Viking, and 10% of a wandering trader (see [Events](#events))
+- 10% chance a day of a traveling Viking, and 10% of a wandering trader, and with a portal to a harder biome, a portal traveler every 3 days (see [Events](#events))
 - Tells the Plains' stories by the fire, though a city tells none (see [Fireside Stories](#fireside-stories))
 - Raided by fulings, trolls, blobs, ghosts, skeletons, surtlings, wolves, bats and any of Hildir's bosses (see [Raids](#raids))
 
@@ -928,7 +928,7 @@ The events a village can have by its biome (see [EVENTS.md](EVENTS.md)).
 
 | Biome | Events |
 | --- | --- |
-| Meadows to the Plains | Traveling Viking - 10% a day, then not again for 6 days, from a biome 3 or more harder than the village's<br>Wandering Trader - 10% a day, then not again for 6 days, from the village's biome or 1-2 easier |
+| Meadows to the Plains | Traveling Viking - 10% a day, then not again for 6 days, from a biome 3 or more harder than the village's<br>Portal Traveler - every 3 days, at a village with a portal to a harder biome, from the village or city on its other side<br>Wandering Trader - 10% a day, then not again for 6 days, from the village's biome or 1-2 easier |
 | Mistlands | Wandering Trader - 10% a day, then not again for 6 days, from the village's biome or 1-2 easier<br>Dvergr Envoy - 10% a day, then not again for 6 days, two Dvergr rogues, a Dvergr mage and 2 Dvergr Vikings of the Mistlands |
 | Ashlands | Wandering Trader - 10% a day, then not again for 6 days, from the village's biome or 1-2 easier<br>Dvergr Envoy - 10% a day, then not again for 6 days, three of the Ashlands' Dvergr rogues and 2 Dvergr Vikings of the Ashlands |
 | Deep North | Wandering Trader - 10% a day, then not again for 6 days, from the village's biome or 1-2 easier |

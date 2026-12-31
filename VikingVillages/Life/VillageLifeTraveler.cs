@@ -276,9 +276,25 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Checks whether it's a traveler who came to a village through its portal for the day (see PortalTravelerEvent),
+		/// and it's time for it to go home, whatever the time of day
+		/// </summary>
+		/// <returns>True when it is</returns>
+		private bool PortalGuestLeaves()
+		{
+			if (!IsTraveler() || village == null || village.IsCity())
+			{
+				return(false);
+			}
+			ZDO zdo = nview.GetZDO();
+			return(Traveler.ByPortal(zdo) && NetTime.Now() >= zdo.GetLong(Traveler.LeaveAtKey, 0L));
+		}
+
+		/// <summary>
 		/// Picks what a traveler does next - keeping guard through a raid, or in a city taking a place at its walls, gates
 		/// or houses (see CityRaidPost), gathering at the fire from dusk and sitting by
-		/// it all night, and by day talking - with a viking strolling or standing about, or, half the time when there's
+		/// it all night, unless it goes home through the village's portal in the evening (see PortalGuestLeaves), and by
+		/// day talking - with a viking strolling or standing about, or, half the time when there's
 		/// one, going up to one sitting by the fire and talking with it there - sitting by the fire a while, petting the
 		/// village's animals, resting by the fire until it's rested, strolling or standing about, talking and sitting by
 		/// the fire most likely (see TravelerTalkWeight) - until its time to leave in the morning, when it trades some of
@@ -315,7 +331,7 @@ namespace VikingVillages
 			{
 				return(celebrate);
 			}
-			if (!guest.HasValue && (IsNight() || IsDusk()))
+			if (!guest.HasValue && (IsNight() || IsDusk()) && !PortalGuestLeaves())
 			{
 				return(new GatherJob(this, false));
 			}
@@ -726,7 +742,7 @@ namespace VikingVillages
 		/// VillageDeparted.GoneReach and it's gone. One with an animal it rides walks to it and gets on first, riding or
 		/// flying off on it (see UpdateRiding), and walks when it can't get to it. One with a valkyrie calls her down by
 		/// name from where she roosts and waits for her to land near it (see TravelerPet.Answer) - up to CallWait seconds.
-		/// One that came through a city's portal hub walks back to the portal and is gone through it
+		/// One that came through a portal walks back to it and is gone through it
 		/// </summary>
 		private class LeaveJob : Job
 		{
@@ -784,7 +800,7 @@ namespace VikingVillages
 					life.ai.StopMoving();
 					return(false);
 				}
-				// One that came through a city's portal hub goes home through it
+				// One that came through a portal goes home through it
 				ZDO zdo = life.nview.GetZDO();
 				if (Traveler.ByPortal(zdo))
 				{

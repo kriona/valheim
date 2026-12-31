@@ -1124,7 +1124,8 @@ namespace VikingVillages
 			/// when it's pushed off it
 			/// </summary>
 			/// <param name="dt">Seconds since the AI's last update</param>
-			/// <returns>True once it's the viking's bedtime (see NightBedtime) or day - for a traveler, only once it's day - or for a wounded viking by day, once it's
+			/// <returns>True once it's the viking's bedtime (see NightBedtime) or day - for a traveler, only once it's day, or time to go
+			/// home through the village's portal (see PortalGuestLeaves) - or for a wounded viking by day, once it's
 			/// rested or it's dusk - or for a city viking gathered outside the taverns, once it can spend its evening in one (see
 			/// TavernTime) - or resting inside, once it's no longer wounded (see Wounded) or the rain stops - and for a cold
 			/// one, once the weather clears, it's dusk or its fire goes out. A traveler sitting by the fire a while by day is
@@ -1156,6 +1157,11 @@ namespace VikingVillages
 					{
 						FiresideSpeech.Goodnight(life.humanoid, life.village);
 					}
+					return(true);
+				}
+				// A traveler visiting for the day gets up from the evening's gathering to go home
+				if (allNight && life.PortalGuestLeaves())
+				{
 					return(true);
 				}
 				// A city viking gathered elsewhere leaves for a tavern once its evening at the tavern begins or a tavern it

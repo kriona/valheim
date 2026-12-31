@@ -109,6 +109,21 @@ A [city](PLAINS_CITIES.md#traveling-viking) has its own edition of the event:
 - Through a raid they take places as the city's PC Vikings do, rather than keeping guard - up on the walls with a bow, holding the gate nearest the raid without one, and against fliers guarding the barracks (see [Defend the City](JOBS.md#defend-the-city) in JOBS.md)
 - Their animals: a wolf, which comes through the portal with its traveler from the Mountains, keeps to the farmhouse of one of the city's farms, outside the walls day and night, rather than by its traveler. It walks in through the farmhouse's door, opening and closing it the way the Vikings do, and lies down on the floor, its body on the ground, at the spot farthest from the farmhouse's doors, chests, crafting stations and torches, clear of its walls and furniture, facing the nearest door. It gets up to fight an enemy within 25 meters, or once it's hurt, staying up 15 seconds after, and goes back in to lie down once it's safe - and it still takes up whatever its traveler fights, however far off. One that can't get to its spot within a minute lies down wherever it got to, and until the farmhouse is loaded and built with room for it, it keeps around the middle of the farm. A valkyrie lands her traveler outside the walls, at her spot past the city's edge, and they walk in through the gate, while she roosts on the city's buildings and walls. A lox, asksvin or moose waits outside the walls where its traveler came in, as at a village's edge
 
+### Portal Traveler
+
+| Chance a day | Cooldown | Village biomes | Arrives | Leaves |
+| --- | --- | --- | --- | --- |
+| 100% | 3 days | Meadows to the Plains, with a portal to a harder biome | Between 7 and 10 in the morning | Between dusk (0.71, about 5 in the evening) and nightfall (0.75) |
+
+A Viking from the other side of a village's portal comes through it for the day - from an Ashlands or Deep North village (see [Portals Home](LOGIC.md#portals-home) in LOGIC.md), or from a city (see [The Portal Hub](LOGIC.md#the-portal-hub)). They don't change the village's chance of a [Traveling Viking](#traveling-viking), and both can be there at once.
+
+They're a traveler like a Traveling Viking, with these differences:
+
+- They come only while the portal is up and joined and the village on its other side is still there. They wait until no raid is on and no hostile creature but harmless prey is within 20 meters of the portal
+- They're always a PC Viking, never a Dvergr, and bring no animal
+- In the evening they trade 3-4 of their food for the village's, say goodbye and go home through the portal. One held up by a raid goes home once it's over, even at night
+- They have their own lines (see [Travelers Through a Village's Portal](DIALOG.md#travelers-through-a-villages-portal) in DIALOG.md). While the village still talks about a Traveling Viking, it doesn't talk about them
+
 ### Wandering Trader
 
 | Chance a day | Cooldown | Village biomes | Arrives | Leaves |

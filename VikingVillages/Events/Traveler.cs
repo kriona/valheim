@@ -54,7 +54,7 @@ namespace VikingVillages
 		public static readonly int VisitorUntilKey = "kriona.VikingVillages.visitorUntil".GetStableHashCode();
 
 		/// <summary>
-		/// On a farm's generator or a city's anchor, whether the last traveler to visit came through a city's portal hub,
+		/// On a farm's generator or a city's anchor, whether the last traveler to visit came through a portal there,
 		/// and whether it was one of the game's Dvergr
 		/// </summary>
 		public static readonly int VisitorPortalKey = "kriona.VikingVillages.visitorPortal".GetStableHashCode();
@@ -67,8 +67,8 @@ namespace VikingVillages
 		internal const float DvergrChance = 0.2f;
 
 		/// <summary>
-		/// On a traveler that came to a city through its portal hub, the spot in front of the portal it came out of and
-		/// leaves through (see CityPortalSpot)
+		/// On a traveler that came to a city through its portal hub, or to a village through its portal (see
+		/// PortalTravelerEvent), the spot in front of the portal it came out of and leaves through
 		/// </summary>
 		public static readonly int PortalKey = "kriona.VikingVillages.travelerPortal".GetStableHashCode();
 
@@ -194,7 +194,7 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Checks whether a traveler came through a city's portal hub, and leaves through it
+		/// Checks whether a traveler came through a portal of the city or village it visits, and leaves through it
 		/// </summary>
 		/// <param name="zdo">The traveler's ZDO</param>
 		/// <returns>True when it did</returns>
@@ -393,13 +393,14 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Notes a traveler on the village it visits, for the village to talk about it while it's there and for TalkDays
-		/// after it leaves, on the client that owns the village
+		/// after it leaves, on the client that owns the village - but not one through a village's portal while the village
+		/// still talks about a Traveling Viking (see KeepsTalk)
 		/// </summary>
 		/// <param name="village">The village</param>
 		/// <param name="zdo">The traveler's ZDO</param>
 		public static void NoteVisit(Village village, ZDO zdo)
 		{
-			if (village == null || village.Zdo == null || !village.IsOwner() || EnvMan.instance == null)
+			if (village == null || village.Zdo == null || !village.IsOwner() || EnvMan.instance == null || KeepsTalk(village.IsCity(), ByPortal(zdo), VisitOf(village)))
 			{
 				return;
 			}
@@ -411,6 +412,19 @@ namespace VikingVillages
 			village.Zdo.Set(VisitorToKey, zdo.GetString(ToKey));
 			village.Zdo.Set(VisitorUntilKey, zdo.GetLong(LeaveAtKey, 0L) + NetTime.Ticks(TalkDays * EnvMan.instance.m_dayLengthSec));
 			village.Zdo.Set(VisitorPortalKey, ByPortal(zdo));
+		}
+
+		/// <summary>
+		/// Checks whether a village goes on talking about the last traveler rather than a new one - a Traveling Viking, who
+		/// comes far more rarely than those through the village's portal
+		/// </summary>
+		/// <param name="city">Whether it's a city, which talks about whoever came last</param>
+		/// <param name="byPortal">Whether the new traveler came through a portal</param>
+		/// <param name="last">The last traveler, or null when the village talks about none</param>
+		/// <returns>True when it does</returns>
+		internal static bool KeepsTalk(bool city, bool byPortal, Visit last)
+		{
+			return(!city && byPortal && last != null && !last.ByPortal);
 		}
 
 		/// <summary>

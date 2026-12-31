@@ -538,7 +538,7 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// How far in front of a hub portal a traveler comes out of it and walks into it, in meters - out past the portal's
+		/// How far in front of a portal a traveler comes out of it and walks into it, in meters - out past the portal's
 		/// own exit, where a player comes out (see TeleportWorld.Teleport)
 		/// </summary>
 		private const float FrontReach = 2f;
@@ -569,13 +569,24 @@ namespace VikingVillages
 			{
 				return(false);
 			}
-			front = portal.transform.position + portal.transform.forward * FrontReach;
-			if (Pathfinding.instance != null && NavmeshPoints.FindValidPoint(out Vector3 valid, front, 1.5f, Pathfinding.AgentType.Humanoid))
-			{
-				front = valid;
-			}
+			front = FrontOf(portal);
 			name = view.GetZDO().GetString(ZDOVars.s_tag);
 			return(true);
+		}
+
+		/// <summary>
+		/// Finds the spot in front of a portal a traveler comes out of it at and leaves through it from, on the navmesh
+		/// </summary>
+		/// <param name="portal">The portal</param>
+		/// <returns>The spot</returns>
+		internal static Vector3 FrontOf(TeleportWorld portal)
+		{
+			Vector3 front = portal.transform.position + portal.transform.forward * FrontReach;
+			if (Pathfinding.instance != null && NavmeshPoints.FindValidPoint(out Vector3 valid, front, 1.5f, Pathfinding.AgentType.Humanoid))
+			{
+				return(valid);
+			}
+			return(front);
 		}
 
 		/// <summary>
