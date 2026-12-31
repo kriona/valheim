@@ -32,6 +32,7 @@ namespace KrionaDevTools
 			PlanBuildReload.Enabled = Config.Bind("PlanBuild", PlanBuildReload.SettingName, true, "With PlanBuild installed, keeps its blueprints in step with the files in its search directory while the game runs - a blueprint file added there is loaded onto the Blueprint Rune, one changed, or whose thumbnail changed, is loaded again and one deleted is removed");
 			watcher = new ConfigWatcher(Config, Logger, PluginName);
 			LookTeleport.ClaimKeys();
+			MenuFlight.ClaimKeys();
 			ModSwitch.Start(PluginGuid, OnSwitched);
 			Logger.LogInfo(PluginName + " " + PluginVersion + " loaded");
 		}
@@ -40,8 +41,9 @@ namespace KrionaDevTools
 		/// Reads the config file again once it has been saved, turns the mod on or off for the character being played (see
 		/// AllowedCharacters), and while the mod is on, teleports the player to where they look when they ask (see
 		/// LookTeleport), draws the navmesh around them when it's shown (see NavmeshView), loads PlanBuild's blueprints
-		/// again as their files change when that's turned on (see PlanBuildReload) and takes away the colors of the rocks
-		/// PlanBuild's circle showed it would capture (see PetrifiedPieces)
+		/// again as their files change when that's turned on (see PlanBuildReload), takes away the colors of the rocks
+		/// PlanBuild's circle showed it would capture (see PetrifiedPieces) and starts and ends flying around the main
+		/// menu's scene (see MenuFlight)
 		/// </summary>
 		private void Update()
 		{
@@ -55,12 +57,13 @@ namespace KrionaDevTools
 			NavmeshView.Update();
 			PlanBuildReload.Update();
 			PetrifiedPieces.Update();
+			MenuFlight.Update();
 		}
 
 		/// <summary>
 		/// As the mod is turned off, takes the navmesh away, shows the fog and mist again, stops watching PlanBuild's
-		/// blueprints and stops it selecting petrified gammeltrolls (see PetrifiedPieces) - and as it's turned on, lets it
-		/// select those already loaded
+		/// blueprints, stops it selecting petrified gammeltrolls (see PetrifiedPieces) and ends a flight around the main
+		/// menu's scene - and as it's turned on, lets PlanBuild select the gammeltrolls already loaded
 		/// </summary>
 		/// <param name="on">Whether the mod is on</param>
 		private static void OnSwitched(bool on)
@@ -75,6 +78,7 @@ namespace KrionaDevTools
 				MistCommand.Show();
 				PlanBuildReload.Stop();
 				PetrifiedPieces.RemoveAll();
+				MenuFlight.Stop();
 			}
 		}
 

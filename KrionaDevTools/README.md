@@ -25,6 +25,7 @@ To use the commands on a server you join, you need to be an admin and have Serve
 	- Crafting station upgrades can be placed anywhere, even if the location is invalid or no station is within range
 	- The hammer can take down boats, as long as nobody is aboard
 - With PlanBuild installed, its Blueprint Rune can select the Deep North's petrified gammeltrolls and gold veins, so you can save them in blueprints. Place them with direct build, since a planned blueprint leaves them out
+- F7 in the main menu lets you fly around the scene behind it (for funsies)
 
 ## Undo and Redo
 
