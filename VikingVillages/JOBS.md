@@ -371,7 +371,7 @@ With no danger near, checked every 2 seconds, a Viking in a pen leaves it for th
 
 Standing in water at two checks 3 seconds apart, having moved less than a meter, they walk to the nearest dry ground within 16 meters, outside any pen. With none, they give up for 20 seconds.
 
-Swimming with less than half their stamina left, and too little to get across, they swim for the nearest ground they can stand on within 32 meters, the shallows included - even while running from an enemy. With none, they swim on and look again every 3 seconds. Once there, they drop what weighs them down and rest until they have all their stamina back, for up to 40 seconds, unless an enemy is after them. On a swim home longer than their full stamina lasts, they only make for ground nearer home.
+Swimming with less than half their stamina left, and too little to get across, they swim for ground they can stand on within 32 meters, the shallows included - even while running from an enemy. They pick the ground with the shortest swim to it, going around a dock in the way. With none, they swim on and look again every 3 seconds. Once there, they drop what weighs them down and rest until they have all their stamina back, for up to 40 seconds, unless an enemy is after them. On a swim home longer than their full stamina lasts, they only make for ground nearer home, until they have no stamina left. Then any ground will do, even back where they set out.
 
 ### Walk Back
 

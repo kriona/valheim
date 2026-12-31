@@ -105,5 +105,35 @@ namespace VikingVillages.Tests
 		{
 			Assert.Equal(expected, StaminaRules.SwimTooFar(cost, maxStamina));
 		}
+
+		/// <summary>
+		/// Checks that the spot with the shortest swim is picked, measuring no more swims than it takes
+		/// </summary>
+		/// <param name="straight">How far each spot is in a straight line, in meters, nearest first</param>
+		/// <param name="swims">How long the swim to each is, in meters, or below 0 when there's no way to it</param>
+		/// <param name="expected">The index of the spot picked, or -1 for none</param>
+		/// <param name="expectedMeters">How long the swim to it is, in meters</param>
+		/// <param name="expectedMeasured">How many swims are measured</param>
+		[Theory]
+		// Ground 10 meters off around a dock loses to a bank 18 meters off with a clear way
+		[InlineData(new float[] { 10f, 18f }, new float[] { 30f, 18f }, 1, 18f, 2)]
+		// No spot as far off as the shortest swim found is measured
+		[InlineData(new float[] { 8f, 12f, 14f }, new float[] { 12f, 5f, 5f }, 0, 12f, 1)]
+		// Spots with no way to them are passed over
+		[InlineData(new float[] { 4f, 6f }, new float[] { -1f, 9f }, 1, 9f, 2)]
+		[InlineData(new float[] { 4f, 6f }, new float[] { -1f, -1f }, -1, 0f, 2)]
+		[InlineData(new float[0], new float[0], -1, 0f, 0)]
+		public void PicksTheShortestSwim(float[] straight, float[] swims, int expected, float expectedMeters, int expectedMeasured)
+		{
+			int measured = 0;
+			int picked = StaminaRules.ShortestSwim(new List<float>(straight), (int i) =>
+			{
+				measured++;
+				return(swims[i]);
+			}, out float meters);
+			Assert.Equal(expected, picked);
+			Assert.Equal(expectedMeters, meters, 3);
+			Assert.Equal(expectedMeasured, measured);
+		}
 	}
 }

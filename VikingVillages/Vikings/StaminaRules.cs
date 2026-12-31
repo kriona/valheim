@@ -210,5 +210,33 @@ namespace VikingVillages
 		{
 			return(cost * SwimSpare > maxStamina);
 		}
+
+		/// <summary>
+		/// Picks the spot with the shortest swim to it, measuring as few as it can, since each takes a path search - none
+		/// whose straight distance is already as long as the shortest swim found
+		/// </summary>
+		/// <param name="straight">How far each spot is in a straight line, in meters, nearest first</param>
+		/// <param name="swim">Measures the swim to a spot by its index, in meters, or below 0 when there's no way to it</param>
+		/// <param name="meters">How long the swim to the spot picked is, in meters</param>
+		/// <returns>The spot's index, or -1 when there's no way to any</returns>
+		internal static int ShortestSwim(System.Collections.Generic.List<float> straight, System.Func<int, float> swim, out float meters)
+		{
+			int best = -1;
+			meters = 0f;
+			for (int i = 0; i < straight.Count; i++)
+			{
+				if (best >= 0 && straight[i] >= meters)
+				{
+					break;
+				}
+				float swum = swim(i);
+				if (swum >= 0f && (best < 0 || swum < meters))
+				{
+					best = i;
+					meters = swum;
+				}
+			}
+			return(best);
+		}
 	}
 }
