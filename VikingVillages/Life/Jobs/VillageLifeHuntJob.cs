@@ -967,8 +967,8 @@ namespace VikingVillages
 			/// Closes in on the bird to within BirdRange while it's landed, then stands with its bow drawn and looses an
 			/// arrow at it every BirdShotInterval seconds - never while it's in the air, when it stands where it is with its
 			/// bow drawn and waits for it to land again, for up to BirdLandWait seconds - letting it go after BirdShotsMax,
-			/// when it flies too far out or doesn't land again in time (see NextBirdStep), and once it's down, gathers its
-			/// feathers where it fell
+			/// when it flies too far out or doesn't land again in time (see NextBirdStep), or when something blocks the shot
+			/// (see ClearShot), and once it's down, gathers its feathers where it fell
 			/// </summary>
 			/// <param name="dt">Seconds since the AI's last update</param>
 			/// <returns>False, so the hunt goes on</returns>
@@ -1025,7 +1025,13 @@ namespace VikingVillages
 				life.mover = (landed ? "shooting at a bird" : "waiting for a bird to land");
 				life.aimingBow = true;
 				life.ai.StopMoving();
-				Vector3 aim = (landed ? life.BirdAim(position, Vector3.zero) : position);
+				Vector3 body = BirdBody(bird);
+				if (step == BirdStep.Shoot && !ClearShot(body))
+				{
+					LetGoBird(false, "something blocked the shot at it");
+					return(false);
+				}
+				Vector3 aim = (landed ? life.BirdAim(body, Vector3.zero) : position);
 				life.ai.LookAt(aim);
 				if (step == BirdStep.Shoot && !life.MayCastAt(aim))
 				{
@@ -1036,8 +1042,20 @@ namespace VikingVillages
 				{
 					shots++;
 					nextShot = Time.time + BirdShotInterval;
+					life.NoteBirdShot(bird.gameObject);
 				}
 				return(false);
+			}
+
+			/// <summary>
+			/// Finds the middle of what an arrow can hit of a bird, which sits above the bird's own position - on the ground
+			/// at its feet once it's landed
+			/// </summary>
+			/// <param name="target">The bird</param>
+			/// <returns>The middle of its collider, or its position when it has none</returns>
+			private static Vector3 BirdBody(RandomFlyingBird target)
+			{
+				return(target.TryGetComponent(out Collider collider) ? collider.bounds.center : target.transform.position);
 			}
 
 			/// <summary>
@@ -1054,7 +1072,7 @@ namespace VikingVillages
 					TestLog.Count("Birds let go, by why", why);
 					if (TestLog.On || Player.m_debugMode)
 					{
-						Plugin.Log.LogInfo("Bird: " + TestLog.Name(life.humanoid, "F0") + " (" + life.LogJobName() + ") lets go of " + Utils.GetPrefabName(bird.gameObject) + " at " + Coords.Of(bird.transform.position, "F1") + ", " + (Landed(bird) ? "landed" : "in the air") + " - " + why);
+						Plugin.Log.LogInfo("Bird: " + TestLog.Name(life.humanoid, "F0") + " (" + life.LogJobName() + ") lets go of " + Utils.GetPrefabName(bird.gameObject) + " at " + Coords.Of(bird.transform.position, "F1") + ", " + (Landed(bird) ? "landed" : "in the air") + " - " + why + ", arrows loosed: " + shots);
 					}
 					if (unreachable)
 					{

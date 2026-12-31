@@ -996,6 +996,13 @@ namespace VikingVillages
 		private bool practiceShot;
 
 		/// <summary>
+		/// The bird the last attack the archer started was a shot at, or null when it was at anything else, and the arrows
+		/// it has in the air at birds, each with the bird it was loosed at, for the log (see NoteBirdShot)
+		/// </summary>
+		private GameObject birdShot;
+		private readonly Dictionary<Projectile, GameObject> birdArrows = new Dictionary<Projectile, GameObject>();
+
+		/// <summary>
 		/// Notes a weighing of the archer's shot at an enemy for the log, writing the last enemy's tally and starting
 		/// another when it's a different one (see LogShotTally)
 		/// </summary>
@@ -1029,6 +1036,7 @@ namespace VikingVillages
 		private void NoteArrowLoosed(Character target)
 		{
 			practiceShot = SparringWithBow();
+			birdShot = null;
 			if (practiceShot || !tallying || target == null || target != tallyTarget || !VikingCore.IsRanged(humanoid.GetCurrentWeapon()))
 			{
 				return;
@@ -1037,12 +1045,29 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Notes an arrow leaving the archer's bow, when it's one of those it loosed at the enemy whose shots it tallies
-		/// (see NoteArrowLoosed) and it's still after that enemy
+		/// Notes that the attack the archer just started is a shot at a bird, for counting what its arrow strikes. Called
+		/// once the attack has started, since every attack starting forgets the bird before it (see NoteArrowLoosed)
+		/// </summary>
+		/// <param name="bird">The bird</param>
+		private void NoteBirdShot(GameObject bird)
+		{
+			birdShot = bird;
+		}
+
+		/// <summary>
+		/// Notes an arrow leaving the archer's bow, when it's one it loosed at a bird (see NoteBirdShot), or one of those it
+		/// loosed at the enemy whose shots it tallies (see NoteArrowLoosed) and it's still after that enemy
 		/// </summary>
 		/// <param name="arrow">The arrow</param>
 		public void NoteArrowFlying(Projectile arrow)
 		{
+			if (birdShot != null)
+			{
+				birdArrows[arrow] = birdShot;
+				birdShot = null;
+				TestLog.Count("Arrows at birds, by what they struck", "loosed");
+				return;
+			}
 			if (practiceShot || !tallying || tallyArrows.Count >= tallyLoosed || tallyTarget == null || ai == null || ai.m_targetCreature != tallyTarget)
 			{
 				return;
@@ -1067,17 +1092,26 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Notes where an arrow the archer loosed at the enemy whose shots it tallies (see NoteArrowFlying) landed - in the
-		/// enemy, or on what it struck first - counted by which, whatever the archer has gone after or drawn since
+		/// enemy, or on what it struck first - counted by which, whatever the archer has gone after or drawn since. One
+		/// loosed at a bird (see NoteBirdShot) is counted the same way, apart from those
 		/// </summary>
 		/// <param name="arrow">The arrow</param>
 		/// <param name="collider">The collider that stopped the arrow, or null</param>
 		public void NoteArrowLanded(Projectile arrow, Collider collider)
 		{
-			if (!tallyArrows.Contains(arrow))
+			bool atBird = birdArrows.TryGetValue(arrow, out GameObject bird);
+			if (!atBird && !tallyArrows.Contains(arrow))
 			{
 				return;
 			}
 			GameObject hit = ((collider != null) ? Projectile.FindHitObject(collider) : null);
+			if (atBird)
+			{
+				birdArrows.Remove(arrow);
+				bool struckBird = (hit != null && hit == bird);
+				TestLog.Count("Arrows at birds, by what they struck", (struckBird ? "hit it" : "struck " + ((hit != null) ? Utils.GetPrefabName(hit) : "water")));
+				return;
+			}
 			Character struck = ((hit != null) ? hit.GetComponent<Character>() : null);
 			if (struck != null && struck == tallyTarget)
 			{
