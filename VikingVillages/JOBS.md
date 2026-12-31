@@ -1295,7 +1295,7 @@ No one does this in a city, as no branches lie in the Plains. Its [Woodcutters](
 
 ### Forage
 
-They pick, the nearest first, within 60 meters past the village's edge and with no danger within 50 meters of it:
+They pick, the nearest first, within 60 meters past the village's edge and with no danger within 50 meters of it, or within 60 for forage outside the village:
 
 - Honey from a beehive of the village's, first every time
 - Food that grows back, like berries and mushrooms, the village's forage patch included (see [Forage Patch](LOGIC.md#forage-patch)) - not crops you planted

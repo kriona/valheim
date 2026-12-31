@@ -125,9 +125,10 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Finds the nearest food to forage within ForageReach of the village - one no other viking is after, with no
-		/// enemy within ForageSafety of it, that the viking has room to carry and one of the village's chests has room
-		/// for along with what it already carries of it - only in the village while the viking may not leave it (see
-		/// MayLeave), and none out past where danger turned it back while the danger is still there (see LeftForDanger).
+		/// enemy within ForageSafety of it, and ForageDangerMargin more outside the village, that the viking has room to
+		/// carry and one of the village's chests has room for along with what it already carries of it - only in the village
+		/// while the viking may not leave it (see MayLeave), and none out past where danger turned it back while the danger
+		/// is still there (see LeftForDanger).
 		/// Stone is only gathered when it's what the viking is after, and what only a cauldron's recipe takes, like thistle,
 		/// only by a village with a cauldron. A city's viking finds only the one thing it's after, on the city's own ground
 		/// and with a chest keeping it by name (see CityChores.PicksWild)
@@ -218,7 +219,14 @@ namespace VikingVillages
 					room = HasForageRoom(pickable, kind.Amount, chests);
 					rooms[kind] = room;
 				}
-				if (!room || DangerNear(pickable.transform.position))
+				if (!room)
+				{
+					continue;
+				}
+				// The viking turns back from an enemy within ForageSafety of itself, so out of the village one wandering about
+				// a little past that from the forage would turn it back on the way
+				float safety = (village.Contains(pickable.transform.position) ? ForageSafety : ForageSafety + ForageDangerMargin);
+				if (DangerNear(pickable.transform.position, safety, out Character _))
 				{
 					continue;
 				}

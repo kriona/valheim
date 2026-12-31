@@ -100,9 +100,9 @@ What test runs show that's been looked into and isn't a bug. Triage leaves these
 
 ## Foragers turned back again and again by the same monsters
 
-- **Looks like:** `Food run:` lines of forages that brought back nothing, "fled from" a Greydwarf or Skeleton about 50m off, several in a day around one spot outside the village. Run 58's Northuldra had six on day 153, around the blueberry bush at (5194.3 -1845.8 42.8)
-- **Why it's fine:** it's the rule in JOBS.md. Forage is picked with no danger within 50m of it, and a Viking turns back from an enemy within 50m of themselves, so a monster wandering about 50m from a bush keeps crossing the line. Each Viking remembers only where they turned back themselves (`turnedBackAt`), until no danger is within 60m of it. A trip takes under a minute
-- **An issue when:** a Viking is hurt or killed on such a trip, the same Viking sets out again with the monster still within 60m of where they turned back, foraging fails this way day after day while the village is short of food, or JOBS.md's rule has changed
+- **Looks like:** `Food run:` lines of forages that brought back nothing, "fled from" a Greydwarf or Skeleton about 50m off, now and then around one spot outside the village
+- **Why it's fine:** it's the rule in JOBS.md. A Viking sets out for forage outside the village with no danger within 60m of it, and turns back from an enemy within 50m of themselves, so a monster that wanders closer on the way, or that the path runs nearer to than the forage is, still turns them back. Each Viking remembers only where they turned back themselves (`turnedBackAt`), until no danger is within 60m of it. A trip takes under a minute
+- **An issue when:** it happens several times in a day around one spot, as the 10m between the two distances is there to prevent - run 58's Northuldra, from before the 60m rule, had six on day 153. Also when a Viking is hurt or killed on such a trip, the same Viking sets out again with the monster still within 60m of where they turned back, foraging fails this way day after day while the village is short of food, or JOBS.md's rule has changed
 
 ## Monsters breaking a city's windmills
 

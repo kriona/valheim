@@ -916,7 +916,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// How far past ForageSafety an enemy has to be from where it turned a viking back before the viking goes for forage,
-		/// wood or loot out that way again, in meters, so one wandering about at that range doesn't turn it back over and over
+		/// wood or loot out that way again, and from forage outside the village before a viking goes for it, in meters, so one
+		/// wandering about at that range doesn't turn it back over and over
 		/// </summary>
 		private const float ForageDangerMargin = 10f;
 
