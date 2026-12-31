@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.13.0
+- Support Viking Villages, with City Viking Max Distance for the Vikings inside a city's walls
+
 ## 1.12.0
 - Added an Enabled setting
 - Don't mark T.W.I.G. training dummies
@@ -18,7 +21,6 @@
 - Leave the name off a marker while the creature's speech bubble shows it
 - Hide markers behind a portal that's showing a PortalPreview preview
 - Hide markers while logging out
-- Support Viking Villages, with City Viking Max Distance for the Vikings inside a city's walls
 - Fixed the config file reloading over and over when a dedicated server shares the game's config folder
 
 ## 1.11.0

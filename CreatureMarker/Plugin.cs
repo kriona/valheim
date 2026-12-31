@@ -11,7 +11,7 @@ namespace CreatureMarker
 	{
 		public const string PluginGuid = "kriona.CreatureMarker";
 		public const string PluginName = "Creature Marker";
-		public const string PluginVersion = "1.12.0";
+		public const string PluginVersion = "1.13.0";
 
 		private MarkerHud markers = new MarkerHud();
 		private MapMarkers mapMarkers = new MapMarkers();
