@@ -108,7 +108,26 @@ namespace VikingVillages
 	}
 
 	/// <summary>
-	/// Has a village's dummy rest between its blows at a player (see VillageTraining.HoldsBack)
+	/// Keeps a village's dummy awake while a viking trains on it (see VillageTraining.KeepsAwake)
+	/// </summary>
+	[HarmonyPatch(typeof(MonsterAI), nameof(MonsterAI.UpdateSleep))]
+	public static class TrainingDummyAwakePatch
+	{
+		/// <summary>
+		/// Skips the game's check for players near an awake dummy, which would put it to sleep. One that's asleep is left
+		/// to the game, and wakes as it's hit
+		/// </summary>
+		/// <param name="__instance">The creature's AI</param>
+		/// <returns>False to skip the check</returns>
+		private static bool Prefix(MonsterAI __instance)
+		{
+			return(__instance.IsSleeping() || !VillageTraining.KeepsAwake(__instance.m_character));
+		}
+	}
+
+	/// <summary>
+	/// Has a village's dummy rest between its blows at a player (see VillageTraining.HoldsBack), and counts its attacks on
+	/// vikings for the test log (see VillageTraining.CountAttack)
 	/// </summary>
 	[HarmonyPatch(typeof(MonsterAI), nameof(MonsterAI.DoAttack))]
 	public static class TrainingDummyRestPatch
@@ -128,6 +147,20 @@ namespace VikingVillages
 			}
 			__result = false;
 			return(false);
+		}
+
+		/// <summary>
+		/// Counts the attack once it has started
+		/// </summary>
+		/// <param name="__instance">The AI attacking</param>
+		/// <param name="target">Who it attacks, or null</param>
+		/// <param name="__result">Whether the attack started</param>
+		private static void Postfix(MonsterAI __instance, Character target, bool __result)
+		{
+			if (__result)
+			{
+				VillageTraining.CountAttack(__instance.m_character, target);
+			}
 		}
 	}
 

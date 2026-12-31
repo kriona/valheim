@@ -63,6 +63,22 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that a viking's hit keeps the dummy awake for as long as it spars with them, and a player's never does
+		/// </summary>
+		/// <param name="viking">Whether a viking hit it</param>
+		/// <param name="since">How long since they hit it, in seconds</param>
+		/// <param name="awake">Whether it stays awake</param>
+		[Theory]
+		[InlineData(true, 0f, true)]
+		[InlineData(true, VillageTraining.SparTime, true)]
+		[InlineData(true, VillageTraining.SparTime + 0.5f, false)]
+		[InlineData(false, 0f, false)]
+		public void StaysAwakeForAVikingTraining(bool viking, float since, bool awake)
+		{
+			Assert.Equal(awake, VillageTraining.HitKeepsAwake(viking, 100f, 100f + since));
+		}
+
+		/// <summary>
 		/// Checks that the dummy fights back at a player for PlayerSparTime seconds after they last hit it, and stops
 		/// as soon as one who hit it hand to hand steps out of its reach, but not one who shot it from afar
 		/// </summary>

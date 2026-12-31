@@ -592,12 +592,13 @@ namespace VikingVillages
 
 			/// <summary>
 			/// How many swings or shots it tried and how many started, its Dodge skill's level as it started sparring, and
-			/// why it stopped, for the log
+			/// why it stopped, for the log - and why in fewer words for the test log's totals, or null when it's the same
 			/// </summary>
 			private int tried;
 			private int swung;
 			private float dodgeBefore;
 			private string stopped;
+			private string stoppedKind;
 
 			/// <summary>
 			/// Makes the job, training archery when the viking has only a bow fit to train with, or its turn has come round
@@ -903,6 +904,7 @@ namespace VikingVillages
 				bool repairable = (life.FindRepairStation(weapon) != null);
 				TestLog.Count("Training sessions cut short to spare a worn weapon, by whether a station can repair it", (repairable ? "one can" : "none can"));
 				string why = ((!repairable && (TestLog.On || Player.m_debugMode)) ? " - " + life.RepairMissWhy(weapon) : "");
+				stoppedKind = "its weapon was worn down";
 				return(Stop("its " + Localization.instance.Localize(weapon.m_shared.m_name) + " is worn down to " + Mathf.RoundToInt(DurabilityShare(weapon.m_durability, weapon.GetMaxDurability()) * 100f) + "%" + why));
 			}
 
@@ -1128,6 +1130,7 @@ namespace VikingVillages
 				if (stopped == null)
 				{
 					stopped = ((life.stoppingFor != null) ? "it was interrupted by " + life.stoppingFor : "it was stopped for no reason it noted");
+					stoppedKind = stopped;
 					Character target = life.ai.m_targetCreature;
 					if (target != null)
 					{
@@ -1137,6 +1140,9 @@ namespace VikingVillages
 				if (until >= 0f)
 				{
 					Plugin.Log.LogInfo("Training: " + life.LogName() + " stops sparring because " + stopped + ", after " + swung + (bow ? " shots" : " swings") + " of " + tried + " tried, wielding " + Wielding() + ", Dodge " + dodgeBefore.ToString("F2") + " -> " + DodgeLevel().ToString("F2"));
+					string how = (bow ? "with a bow" : "hand to hand");
+					TestLog.Count("Training sessions ended, by how the Viking trained and why", how + " - " + (stoppedKind ?? stopped));
+					TestLog.Count("Minutes spent sparring with a training dummy", how, (Time.time - (until - TrainSeconds)) / 60f);
 					if (both)
 					{
 						life.trainBowNext = !bow;

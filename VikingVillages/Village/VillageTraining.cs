@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Kriona.Shared;
+using Kriona.Vikings;
 using UnityEngine;
 
 namespace VikingVillages
@@ -81,12 +82,14 @@ namespace VikingVillages
 		internal const float PlayerSparReach = 3.5f;
 
 		/// <summary>
-		/// Someone's last hit on a dummy - when, in Time.time, and whether it was from within PlayerSparReach
+		/// Someone's last hit on a dummy - when, in Time.time, whether it was from within PlayerSparReach, and whether it
+		/// was a viking's rather than a player's
 		/// </summary>
 		private struct LastHit
 		{
 			public float At;
 			public bool Close;
+			public bool Viking;
 		}
 
 		/// <summary>
@@ -415,7 +418,62 @@ namespace VikingVillages
 				partners = new Dictionary<ZDOID, LastHit>();
 				hits[id] = partners;
 			}
-			partners[attacker.GetZDOID()] = new LastHit { At = Time.time, Close = (Vector3.Distance(dummy.transform.position, attacker.transform.position) <= PlayerSparReach) };
+			partners[attacker.GetZDOID()] = new LastHit { At = Time.time, Close = (Vector3.Distance(dummy.transform.position, attacker.transform.position) <= PlayerSparReach), Viking = !attacker.IsPlayer() };
+		}
+
+		/// <summary>
+		/// Checks whether someone's last hit on a dummy keeps it awake - a viking's does while the dummy spars with them,
+		/// and a player's never does, since the game keeps it awake for players near it
+		/// </summary>
+		/// <param name="viking">Whether it was a viking's hit</param>
+		/// <param name="hitAt">When they last hit it</param>
+		/// <param name="now">The time now</param>
+		/// <returns>True when it does</returns>
+		internal static bool HitKeepsAwake(bool viking, float hitAt, float now)
+		{
+			return(viking && StillSparring(hitAt, now));
+		}
+
+		/// <summary>
+		/// Checks whether a village's dummy stays awake for a viking training on it (see HitKeepsAwake), until the viking
+		/// is done (see StopSparring) or hasn't hit it for SparTime
+		/// </summary>
+		/// <remarks>
+		/// The game puts a dummy to sleep while no player is within 5 meters of it, dropping its target, so it would
+		/// hardly swing at a viking, and never throw at one shooting from farther off
+		/// </remarks>
+		/// <param name="dummy">The dummy, or any other creature, or null</param>
+		/// <returns>True when it does</returns>
+		public static bool KeepsAwake(Character dummy)
+		{
+			if (!IsDummy(dummy) || !hits.TryGetValue(dummy.GetZDOID(), out Dictionary<ZDOID, LastHit> partners))
+			{
+				return(false);
+			}
+			foreach (LastHit hit in partners.Values)
+			{
+				if (HitKeepsAwake(hit.Viking, hit.At, Time.time))
+				{
+					return(true);
+				}
+			}
+			return(false);
+		}
+
+		/// <summary>
+		/// Counts an attack a village's dummy started on a viking training on it, for the test log's totals
+		/// </summary>
+		/// <param name="dummy">Who attacked</param>
+		/// <param name="target">Who it attacked, or null</param>
+		public static void CountAttack(Character dummy, Character target)
+		{
+			if (!TestLog.On || target == null || !IsDummy(dummy) || !target.TryGetComponent(out VillageLife life))
+			{
+				return;
+			}
+			Attack attack = ((Humanoid)dummy).m_currentAttack;
+			bool thrown = (attack != null && MonsterThreat.IsShot(attack.m_attackType));
+			TestLog.Count("Training dummies' attacks on Vikings, by how the Viking trains", (life.SparringWithBow() ? "with a bow" : "hand to hand") + " - " + (thrown ? "thrown" : "swung"));
 		}
 
 		/// <summary>
