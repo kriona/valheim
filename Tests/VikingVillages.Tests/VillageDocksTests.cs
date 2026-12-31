@@ -72,7 +72,7 @@ namespace VikingVillages.Tests
 			Assert.True(Find(spot, Shore, true, out VillageDocks.Plan plan));
 			Assert.Equal(Water + VillageDocks.DeckAbove, plan.Deck(), 3);
 			Assert.True(plan.Out.x > 0.9f, "the dock runs out to sea, eastward");
-			Assert.InRange(plan.Landing.x, -1f, 1f);
+			Assert.InRange(plan.Point(-VillageDocks.StairRun, 0f).x, -1f, 1f);
 			Assert.True(plan.Length <= VillageDocks.LengthMax);
 			Assert.Equal(0f, plan.Length % VillageDocks.FloorSize, 3);
 			Vector3 berth = plan.Berth(HalfBeam, false);
@@ -130,20 +130,113 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
-		/// Checks that a dock has two floors for each FloorSize along it, and poles under both sides where every other
-		/// floor meets the next, and at its end
+		/// Checks that the ground meets the bottom of the stair at a dock's land end all across it, at a height its path
+		/// stays dry at, on a sloping shore
+		/// </summary>
+		[Fact]
+		public void TheLandStairMeetsTheGround()
+		{
+			Func<float, float, float> slope = (float x, float z) => Water - x * 0.1f;
+			Assert.True(Find(new Vector3(20f, Water, 0f), slope, true, out VillageDocks.Plan plan));
+			float highest = float.MinValue;
+			for (int i = -1; i <= 1; i++)
+			{
+				Vector3 foot = plan.Point(-VillageDocks.StairRun, i * VillageDocks.Width / 2f);
+				float ground = slope(foot.x, foot.z);
+				Assert.True(ground >= plan.Deck() - VillageDocks.StairDrop, "the stair reaches the ground");
+				highest = Mathf.Max(highest, ground);
+			}
+			Assert.InRange(highest, plan.Deck() - VillageDocks.StepDown, plan.Deck());
+			Assert.True(slope(plan.Landing.x, plan.Landing.z) < plan.Deck() - VillageDocks.StepDown);
+		}
+
+		/// <summary>
+		/// Checks that a dock's water stairs go on its side farther from the shore, whichever side of it the shore curves
+		/// around to
+		/// </summary>
+		/// <param name="north">Whether the shore curves around to the north</param>
+		[Theory]
+		[InlineData(true)]
+		[InlineData(false)]
+		public void TheWaterStairsAreOnTheSideFartherFromTheShore(bool north)
+		{
+			float toward = (north ? 1f : -1f);
+			Func<float, float, float> cove = (float x, float z) => ((z * toward > 26f) ? Land : Shore(x, z));
+			Assert.True(Find(new Vector3(30f, Water, 0f), cove, true, out VillageDocks.Plan plan));
+			Assert.True(VillageDocks.ShoreOff(plan, -1f, Water, cove) >= VillageDocks.ShoreOff(plan, 1f, Water, cove));
+		}
+
+		/// <summary>
+		/// Checks that a dock's stairs join up - from its end on the land down to the ground, and one after the other
+		/// from its foot back toward the shore, down past where a viking swims - with as many side by side as fill the
+		/// width
+		/// </summary>
+		/// <param name="width">How wide a stair is, in meters</param>
+		/// <param name="ashore">How many go side by side on the land</param>
+		/// <param name="inWater">How many go down into the water</param>
+		[Theory]
+		[InlineData(2f, 2, 6)]
+		[InlineData(1f, 4, 12)]
+		public void StairsGoDownToTheLandAndIntoTheWater(float width, int ashore, int inWater)
+		{
+			VillageDocks.Plan plan = new VillageDocks.Plan { Landing = new Vector3(0f, 31f, 0f), Out = Vector3.right, Side = Vector3.forward, Length = 20f };
+			List<Vector3> stairs = VillageDocks.StairSpots(plan, width);
+			Assert.Equal(ashore + inWater, stairs.Count);
+			Assert.All(stairs.GetRange(0, ashore), (Vector3 stair) =>
+			{
+				Assert.Equal(-1f, stair.x, 3);
+				Assert.Equal(31f, stair.y, 3);
+				Assert.True(Math.Abs(stair.z) + width / 2f <= VillageDocks.Width / 2f + 0.001f);
+			});
+			List<Vector3> down = stairs.GetRange(ashore, inWater);
+			Assert.All(down, (Vector3 stair) =>
+			{
+				Assert.InRange(stair.z, -6f + width / 2f, -2f - width / 2f);
+				Assert.Equal(31f - (17f - stair.x) / 2f, stair.y, 3);
+			});
+			Assert.Equal(17f, down[0].x, 3);
+			Assert.True(down[inWater - 1].y - VillageDocks.StairDrop <= Water - 2f + 0.001f);
+		}
+
+		/// <summary>
+		/// Checks that a dock's foot and water stairs count as the dock, the open water inshore of them and on its boat's
+		/// side doesn't, and its torch stands on it
+		/// </summary>
+		[Fact]
+		public void TheFootAndStairsAreTheDocks()
+		{
+			VillageDocks.Plan plan = new VillageDocks.Plan { Landing = new Vector3(0f, 31f, 0f), Out = Vector3.right, Side = Vector3.forward, Length = 20f };
+			Assert.True(VillageDocks.OnDock(plan, 19f, -5f));
+			Assert.True(VillageDocks.OnDock(plan, 13f, -5f));
+			Assert.False(VillageDocks.OnDock(plan, 11f, -5f));
+			Assert.False(VillageDocks.OnDock(plan, 19f, 3f));
+			Assert.False(VillageDocks.OnDock(plan, 19f, -7f));
+			Vector3 torch = VillageDocks.TorchSpot(plan);
+			Assert.True(VillageDocks.OnDock(plan, torch.x, torch.z));
+			Vector3 deck = VillageDocks.ClimbOut(plan);
+			Assert.Equal(new Vector3(19f, 31f, -4f), deck);
+		}
+
+		/// <summary>
+		/// Checks that a dock has two floors for each FloorSize along it and two in its foot, and poles under both sides
+		/// where every other floor meets the next, at its end, and under its foot and its water stairs
 		/// </summary>
 		[Fact]
 		public void FloorsAndPolesAlongTheDock()
 		{
 			VillageDocks.Plan plan = new VillageDocks.Plan { Landing = new Vector3(0f, 31f, 0f), Out = Vector3.right, Side = Vector3.forward, Length = 10f };
 			List<Vector3> floors = VillageDocks.FloorSpots(plan);
-			Assert.Equal(10, floors.Count);
+			Assert.Equal(12, floors.Count);
+			Assert.Equal(new Vector3(9f, 31f, -3f), floors[10]);
+			Assert.Equal(new Vector3(9f, 31f, -5f), floors[11]);
 			Assert.All(floors, (Vector3 floor) => Assert.Equal(31f, floor.y, 3));
 			Assert.Equal(1f, floors[0].x, 3);
 			Assert.Equal(9f, floors[9].x, 3);
 			List<Vector3> poles = VillageDocks.PoleSpots(plan, 0.1f);
-			Assert.Equal(8, poles.Count);
+			Assert.Equal(16, poles.Count);
+			Assert.Equal(new List<float> { 31f, 31f, 30f, 30f, 29f, 29f, 28f, 28f }, poles.GetRange(8, 8).ConvertAll((Vector3 pole) => (float)Math.Round(pole.y, 3)));
+			Assert.All(poles.GetRange(8, 8), (Vector3 pole) => Assert.InRange(pole.z, -5.901f, -2.099f));
+			poles = poles.GetRange(0, 8);
 			Assert.Equal(new List<float> { 0f, 0f, 4f, 4f, 8f, 8f, 10f, 10f }, poles.ConvertAll((Vector3 pole) => (float)Math.Round(pole.x, 3)));
 			Assert.All(poles, (Vector3 pole) => Assert.Equal(1.9f, Math.Abs(pole.z), 3));
 		}
@@ -179,6 +272,10 @@ namespace VikingVillages.Tests
 			Assert.True(VillageDocks.MaterialsOf(ResourceBook.AshLands, out VillageDocks.Materials ashlands));
 			Assert.Equal("ashwood_floor_2x2", ashlands.Floor);
 			Assert.Equal("ashwood_pole_2m", ashlands.LongPole);
+			Assert.Equal("ashwood_stair", ashlands.Stair);
+			Assert.Equal(1f, ashlands.StairWidth);
+			Assert.Equal("wood_stair", meadows.Stair);
+			Assert.Equal(2f, meadows.StairWidth);
 			Assert.True(VillageDocks.MaterialsOf(ResourceBook.DeepNorth, out VillageDocks.Materials deepNorth));
 			Assert.Equal("wood_floor", deepNorth.Floor);
 			Assert.Equal("stave_pole_4m", deepNorth.LongPole);
@@ -202,7 +299,8 @@ namespace VikingVillages.Tests
 			Assert.Equal(VillageDocks.Width / 2f - VillageDocks.JumpInset, spot.z, 3);
 			Assert.Equal(31f, spot.y, 3);
 			Assert.True(VillageDocks.JumpSpot(plan, plan.Berth(HalfBeam, true), HalfBeam, HalfLength, out Vector3 other));
-			Assert.Equal(-(VillageDocks.Width / 2f - VillageDocks.JumpInset), other.z, 3);
+			Assert.Equal(-(VillageDocks.Width / 2f + VillageDocks.FootWidth - VillageDocks.JumpInset), other.z, 3);
+			Assert.Equal(plan.Length - VillageDocks.FloorSize / 2f, other.x, 3);
 			Assert.True(VillageDocks.JumpSpot(plan, new Vector3(22f, 30f, berth.z), HalfBeam, HalfLength, out Vector3 past));
 			Assert.Equal(plan.Length - VillageDocks.FloorSize / 2f, past.x, 3);
 			Assert.False(VillageDocks.JumpSpot(plan, new Vector3(16f, 30f, 40f), HalfBeam, HalfLength, out Vector3 _));

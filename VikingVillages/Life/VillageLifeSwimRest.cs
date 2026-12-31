@@ -512,7 +512,8 @@ namespace VikingVillages
 		/// Finds the ground within TiredSearch of the viking with the shortest swim to it, going by the way there, since a
 		/// dock can stand between it and the nearest - dry or under water shallow enough to wade, outside the pens, away
 		/// from ground it couldn't get to (see tiredFailed), and only nearer where it's going on a swim it doesn't turn
-		/// back on (see OnlyOnward) - or the ship within TiredSearch, not under way, whose ladder is a shorter swim.
+		/// back on (see OnlyOnward) - or the deck of a dock within TiredSearch, up the stairs at its end, or the ship
+		/// within TiredSearch, not under way, whose ladder is a shorter swim.
 		/// Measures the swim to one spot a sector at the most (see SpotsAround), and to each ship
 		/// </summary>
 		/// <param name="ground">The spot found, on the water by its ladder for a ship</param>
@@ -557,6 +558,15 @@ namespace VikingVillages
 			{
 				ground = spots[best];
 				meters = shortest;
+			}
+			if (VillageDocks.FindClimbOut(transform.position, TiredSearch, out Vector3 deck) && (meters < 0f || Utils.DistanceXZ(transform.position, deck) < meters) && (!onward || Utils.DistanceXZ(deck, swimsAnywayTo) < toGo) && !tiredFailed.Exists((Vector3 failed) => Utils.DistanceXZ(failed, deck) < TiredFailedReach))
+			{
+				float climb = SwimTo(deck, onward, toGo);
+				if (climb >= 0f && (meters < 0f || climb < meters))
+				{
+					ground = deck;
+					meters = climb;
+				}
 			}
 			foreach (Ship other in VikingBoat.Ships())
 			{

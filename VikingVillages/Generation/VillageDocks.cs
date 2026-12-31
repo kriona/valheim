@@ -14,8 +14,12 @@ namespace VikingVillages
 	/// <remarks>
 	/// The dock runs along the boat's side, Gap from its hull, from level with its bow back to the first ground high
 	/// enough to step onto from the deck - tried in Headings ways toward the shore and on either side of the boat, the
-	/// shortest dock that's nearest the village winning. Its pieces are the village's own, noted among its pieces so its
-	/// vikings build them back, which also takes the dock into the ground the village reaches over (see Village.Zones)
+	/// shortest dock that's nearest the village winning. A stair goes down from it to the ground. At its end over the
+	/// water a foot of floors sticks out from the side away from its boat, making an L, with stairs going down from the
+	/// foot into the water back toward the shore, for anyone swimming to climb out by, and a torch stands at its end.
+	/// That side is the one farther from the shore, unless the dock would be over StairSideWorth longer. Its pieces
+	/// are the village's own, noted among its pieces so its vikings build them back, which also takes the dock into the
+	/// ground the village reaches over (see Village.Zones)
 	/// </remarks>
 	internal static class VillageDocks
 	{
@@ -74,13 +78,44 @@ namespace VikingVillages
 		internal const float JumpInset = 0.6f;
 
 		/// <summary>
-		/// The pieces a dock of a biome is built from - its floor, and its long and short poles, stacked long first
+		/// How far a stair runs and how far it drops, in meters
+		/// </summary>
+		internal const float StairRun = 2f;
+		internal const float StairDrop = 1f;
+
+		/// <summary>
+		/// How far the foot of the dock's L sticks out from its side at its end - two floors - and how many stairs go
+		/// down from it one after the other, to 2 meters under the sea, deeper than a viking's feet hang as it swims
+		/// </summary>
+		internal const float FootWidth = 4f;
+		internal const int WaterStairs = 3;
+
+		/// <summary>
+		/// How much longer a dock can be, in meters, to have its water stairs on the side farther from the shore, and how
+		/// far off that side the shore is looked for, and how often, in meters
+		/// </summary>
+		internal const float StairSideWorth = 10f;
+		internal const float ShoreLook = 60f;
+		internal const float ShoreStep = 2f;
+
+		/// <summary>
+		/// How far in from the dock's end its torch stands, and how far to its boat's side of the dock's middle, so it
+		/// stands on one floor rather than where two meet, in meters
+		/// </summary>
+		internal const float TorchInset = 0.3f;
+		internal const float TorchAcross = 0.3f;
+
+		/// <summary>
+		/// The pieces a dock of a biome is built from - its floor, its long and short poles, stacked long first, and its
+		/// stair, with how wide that is, in meters
 		/// </summary>
 		internal struct Materials
 		{
 			public string Floor;
 			public string LongPole;
 			public string ShortPole;
+			public string Stair;
+			public float StairWidth;
 		}
 
 		/// <summary>
@@ -115,7 +150,7 @@ namespace VikingVillages
 			public float BerthAlong;
 
 			/// <summary>
-			/// Whether a boat like its own has room on its other side too
+			/// Whether a boat like its own has room on its other side too, past the foot at its end
 			/// </summary>
 			public bool OtherSide;
 
@@ -136,14 +171,19 @@ namespace VikingVillages
 			}
 
 			/// <summary>
-			/// Gets where a boat lies at the dock - beside it, its middle BerthAlong out, Gap from the dock's side
+			/// Gets where a boat lies at the dock - beside it, its middle BerthAlong out, Gap from the dock's side, or on
+			/// its other side, its middle level with the foot at the dock's end, Gap from the foot
 			/// </summary>
 			/// <param name="halfBeam">How far the boat reaches from its middle to either side, in meters</param>
 			/// <param name="other">True for the dock's other side</param>
 			/// <returns>The boat's middle, at the deck's height</returns>
 			public Vector3 Berth(float halfBeam, bool other)
 			{
-				return(Point(BerthAlong, BerthOffset(halfBeam) * (other ? -1f : 1f)));
+				if (other)
+				{
+					return(Point(Length - FloorSize / 2f, -(FootWidth + BerthOffset(halfBeam))));
+				}
+				return(Point(BerthAlong, BerthOffset(halfBeam)));
 			}
 
 			/// <summary>
@@ -167,11 +207,11 @@ namespace VikingVillages
 		/// VillageShoreBoat.GetsBoat)
 		/// </summary>
 		/// <param name="biome">The village's biome, by VikingGear's order</param>
-		/// <param name="materials">Set to its floor and poles</param>
+		/// <param name="materials">Set to its floor, poles and stair</param>
 		/// <returns>False when a village of the biome has no dock</returns>
 		internal static bool MaterialsOf(int biome, out Materials materials)
 		{
-			materials = new Materials { Floor = "wood_floor" };
+			materials = new Materials { Floor = "wood_floor", Stair = "wood_stair", StairWidth = 2f };
 			switch (biome)
 			{
 				case ResourceBook.Meadows:
@@ -190,6 +230,8 @@ namespace VikingVillages
 					return(true);
 				case ResourceBook.AshLands:
 					materials.Floor = "ashwood_floor_2x2";
+					materials.Stair = "ashwood_stair";
+					materials.StairWidth = 1f;
 					materials.LongPole = "ashwood_pole_2m";
 					materials.ShortPole = "ashwood_pole_1m";
 					return(true);
@@ -245,6 +287,10 @@ namespace VikingVillages
 						continue;
 					}
 					float score = candidate.Length + past;
+					if (score < best && ShoreOff(candidate, -1f, water, height) < ShoreOff(candidate, 1f, water, height))
+					{
+						score += StairSideWorth;
+					}
 					if (score < best)
 					{
 						best = score;
@@ -261,9 +307,30 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Measures how far the shore is off one side of a dock's end, going square to the dock
+		/// </summary>
+		/// <param name="plan">The dock</param>
+		/// <param name="sign">1 for its boat's side, -1 for the side its water stairs are on</param>
+		/// <param name="water">The sea's level</param>
+		/// <param name="height">The ground's height at a point, by its x and z</param>
+		/// <returns>How far from the dock's middle, in meters, ShoreLook at the most</returns>
+		internal static float ShoreOff(Plan plan, float sign, float water, Func<float, float, float> height)
+		{
+			for (float across = ShoreStep; across < ShoreLook; across += ShoreStep)
+			{
+				Vector3 at = plan.Point(plan.Length, across * sign);
+				if (height(at.x, at.z) >= water)
+				{
+					return(across);
+				}
+			}
+			return(ShoreLook);
+		}
+
+		/// <summary>
 		/// Fits a dock out to a boat one way toward the shore, on one side of the boat - from where it meets the land
 		/// (see LandAlong) out level with the boat's bow, a floor short of it at most, a whole number of floors long,
-		/// no longer than LengthMax, with every pole reaching the ground
+		/// no longer than LengthMax, with every pole reaching the ground and the ground under its foot below the deck
 		/// </summary>
 		/// <param name="spot">Where the boat's middle lies, on the water</param>
 		/// <param name="shoreward">Which way the shore lies, flat</param>
@@ -291,7 +358,7 @@ namespace VikingVillages
 				return(false);
 			}
 			Plan candidate = new Plan { Landing = middle + shoreward * land, Out = -shoreward, Side = side, Length = length, BerthAlong = land };
-			if (!PolesReach(candidate, height))
+			if (!PolesReach(candidate, height) || FootSpots(candidate).Exists((Vector3 floor) => height(floor.x, floor.z) >= deck))
 			{
 				return(false);
 			}
@@ -300,8 +367,9 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Follows a dock's line from beside the boat toward the shore to where it meets ground high enough to step onto
-		/// from the deck - across the dock's whole width - with nothing too high to step up onto just past it
+		/// Follows a dock's line from beside the boat toward the shore to ground a stair down from the deck meets - high
+		/// enough to be dry somewhere across the dock's width and for the stair's end to touch all across it, with
+		/// nothing too high to step up onto just past it. The dock ends a stair's run short of there
 		/// </summary>
 		/// <param name="middle">The dock's middle level with the boat's middle, at the deck's height</param>
 		/// <param name="shoreward">Which way the shore lies, flat</param>
@@ -310,51 +378,55 @@ namespace VikingVillages
 		/// meters - below 0 for past it</param>
 		/// <param name="deck">The deck's height</param>
 		/// <param name="height">The ground's height at a point, by its x and z</param>
-		/// <param name="land">Set to how far toward the shore from the boat's middle the dock meets the land, in meters</param>
+		/// <param name="land">Set to how far toward the shore from the boat's middle the dock ends, at the top of its
+		/// stair, in meters</param>
 		/// <returns>False when it meets no land within LengthMax, the ground at its end over the water is already that
 		/// high, or the land it meets is too high to step onto</returns>
 		internal static bool LandAlong(Vector3 middle, Vector3 shoreward, Vector3 side, float seaEnd, float deck, Func<float, float, float> height, out float land)
 		{
 			land = 0f;
-			for (float t = seaEnd; t <= seaEnd + LengthMax + FloorSize; t += SampleStep)
+			for (float t = seaEnd; t <= seaEnd + LengthMax + FloorSize + StairRun; t += SampleStep)
 			{
 				Vector3 point = middle + shoreward * t;
-				float top = HighestAcross(point, side, height);
-				if (top < deck - StepDown)
+				HeightsAcross(point, side, height, out float low, out float top);
+				if (top < deck - StepDown || (low < deck - StairDrop && top <= deck + StepUp))
 				{
 					continue;
 				}
-				if (t <= seaEnd)
+				if (t - StairRun <= seaEnd)
 				{
 					return(false);
 				}
-				Vector3 beyond = point + shoreward * FloorSize;
-				if (top > deck + StepUp || HighestAcross(beyond, side, height) > deck + StepUp + FloorSize / 2f)
+				HeightsAcross(point + shoreward * FloorSize, side, height, out float _, out float beyond);
+				if (top > deck + StepUp || beyond > deck + StepUp + FloorSize / 2f)
 				{
 					return(false);
 				}
-				land = t;
+				land = t - StairRun;
 				return(true);
 			}
 			return(false);
 		}
 
 		/// <summary>
-		/// Gets the highest ground across the dock's width at a point on its line
+		/// Gets the lowest and highest ground across the dock's width at a point on its line
 		/// </summary>
 		/// <param name="point">The point, on the dock's middle</param>
 		/// <param name="side">Which way is across the dock, flat</param>
 		/// <param name="height">The ground's height at a point, by its x and z</param>
-		/// <returns>The height</returns>
-		private static float HighestAcross(Vector3 point, Vector3 side, Func<float, float, float> height)
+		/// <param name="low">Set to the lowest height</param>
+		/// <param name="top">Set to the highest height</param>
+		private static void HeightsAcross(Vector3 point, Vector3 side, Func<float, float, float> height, out float low, out float top)
 		{
-			float top = float.MinValue;
+			low = float.MaxValue;
+			top = float.MinValue;
 			for (int i = -1; i <= 1; i++)
 			{
 				Vector3 at = point + side * (i * Width / 2f);
-				top = Mathf.Max(top, height(at.x, at.z));
+				float ground = height(at.x, at.z);
+				low = Mathf.Min(low, ground);
+				top = Mathf.Max(top, ground);
 			}
-			return(top);
 		}
 
 		/// <summary>
@@ -376,7 +448,8 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Lists where a dock's floors go - two side by side for each FloorSize along it, from the land out
+		/// Lists where a dock's floors go - two side by side for each FloorSize along it, from the land out, then its
+		/// foot's (see FootSpots)
 		/// </summary>
 		/// <param name="plan">The dock</param>
 		/// <returns>The middle of each floor's top, at the deck's height</returns>
@@ -390,16 +463,109 @@ namespace VikingVillages
 				spots.Add(plan.Point(along, -Width / 4f));
 				spots.Add(plan.Point(along, Width / 4f));
 			}
+			spots.AddRange(FootSpots(plan));
 			return(spots);
 		}
 
 		/// <summary>
+		/// Lists where the floors of a dock's foot go - in a row sticking out from its last floors, on the side away from
+		/// its boat
+		/// </summary>
+		/// <param name="plan">The dock</param>
+		/// <returns>The middle of each floor's top, at the deck's height, from the dock out</returns>
+		internal static List<Vector3> FootSpots(Plan plan)
+		{
+			List<Vector3> spots = new List<Vector3>();
+			for (float out1 = FloorSize / 2f; out1 < FootWidth; out1 += FloorSize)
+			{
+				spots.Add(plan.Point(plan.Length - FloorSize / 2f, -(Width / 2f + out1)));
+			}
+			return(spots);
+		}
+
+		/// <summary>
+		/// Lists where a dock's stairs go, each going down toward the shore - side by side from its end on the land down
+		/// to the ground, and WaterStairs in a row from its foot down into the water
+		/// </summary>
+		/// <param name="plan">The dock</param>
+		/// <param name="width">How wide a stair is, in meters</param>
+		/// <returns>Each stair's middle, at the height of its top edge</returns>
+		internal static List<Vector3> StairSpots(Plan plan, float width)
+		{
+			List<Vector3> spots = new List<Vector3>();
+			for (float across = width / 2f; across < Width; across += width)
+			{
+				spots.Add(plan.Point(-StairRun / 2f, across - Width / 2f));
+			}
+			for (int step = 0; step < WaterStairs; step++)
+			{
+				float along = plan.Length - FloorSize - (step + 0.5f) * StairRun;
+				for (float across = width / 2f; across < FootWidth; across += width)
+				{
+					spots.Add(plan.Point(along, -(Width / 2f + across)) + Vector3.down * (step * StairDrop));
+				}
+			}
+			return(spots);
+		}
+
+		/// <summary>
+		/// Gets where a dock's torch stands, at its end out over the water
+		/// </summary>
+		/// <param name="plan">The dock</param>
+		/// <returns>The spot, on the deck</returns>
+		internal static Vector3 TorchSpot(Plan plan)
+		{
+			return(plan.Point(plan.Length - TorchInset, TorchAcross));
+		}
+
+		/// <summary>
+		/// Gets where someone climbing a dock's water stairs comes out on the deck - the middle of its foot
+		/// </summary>
+		/// <param name="plan">The dock</param>
+		/// <returns>The spot, on the deck</returns>
+		internal static Vector3 ClimbOut(Plan plan)
+		{
+			return(plan.Point(plan.Length - FloorSize / 2f, -(Width + FootWidth) / 2f));
+		}
+
+		/// <summary>
+		/// Finds the nearest place to climb out of the water by the stairs of a loaded village's dock (see ClimbOut)
+		/// </summary>
+		/// <param name="from">Where the swimmer is</param>
+		/// <param name="reach">How far off it can be, in meters</param>
+		/// <param name="deck">Set to where they come out on the deck</param>
+		/// <returns>False when there's none within reach</returns>
+		internal static bool FindClimbOut(Vector3 from, float reach, out Vector3 deck)
+		{
+			deck = Vector3.zero;
+			float nearest = reach;
+			bool found = false;
+			foreach (Village village in Village.Loaded())
+			{
+				if (!Read(village.Zdo, out Plan plan))
+				{
+					continue;
+				}
+				Vector3 spot = ClimbOut(plan);
+				float distance = Utils.DistanceXZ(from, spot);
+				if (distance <= nearest)
+				{
+					nearest = distance;
+					deck = spot;
+					found = true;
+				}
+			}
+			return(found);
+		}
+
+		/// <summary>
 		/// Lists where a dock's poles go - under both its sides where every other floor meets the next, from where it
-		/// meets the land, and at its end out over the water
+		/// meets the land, and at its end out over the water, then under its foot's outer corners and both sides of the
+		/// lower end of each of its water stairs
 		/// </summary>
 		/// <param name="plan">The dock</param>
 		/// <param name="inset">How far in from the dock's sides the poles stand, in meters</param>
-		/// <returns>Each pole stack's top middle, at the deck's height</returns>
+		/// <returns>Each pole stack's top middle, at the height of the deck or the stair's end over it</returns>
 		internal static List<Vector3> PoleSpots(Plan plan, float inset)
 		{
 			List<Vector3> spots = new List<Vector3>();
@@ -413,6 +579,16 @@ namespace VikingVillages
 				float along = k * FloorSize;
 				spots.Add(plan.Point(along, -(Width / 2f - inset)));
 				spots.Add(plan.Point(along, Width / 2f - inset));
+			}
+			float outer = -(Width / 2f + FootWidth - inset);
+			spots.Add(plan.Point(plan.Length, outer));
+			spots.Add(plan.Point(plan.Length - FloorSize, outer));
+			for (int step = 1; step <= WaterStairs; step++)
+			{
+				float along = plan.Length - FloorSize - step * StairRun;
+				Vector3 down = Vector3.down * (step * StairDrop);
+				spots.Add(plan.Point(along, outer) + down);
+				spots.Add(plan.Point(along, -(Width / 2f + inset)) + down);
 			}
 			return(spots);
 		}
@@ -493,7 +669,7 @@ namespace VikingVillages
 		/// <returns>The path's points on the ground, or null when there's no way through</returns>
 		internal static List<Vector3> FindLeg(VillagePaths.Grid grid, Plan plan, List<Vector3> path, Vector3 fire, Vector3 farm)
 		{
-			Vector3 ashore = plan.Point(-FloorSize / 2f, 0f);
+			Vector3 ashore = plan.Point(-StairRun - FloorSize / 2f, 0f);
 			Vector3 toward = fire;
 			float nearest = float.MaxValue;
 			foreach (Vector3 point in path)
@@ -505,8 +681,8 @@ namespace VikingVillages
 					toward = point;
 				}
 			}
-			// Leaving the dock as though by a door at its end on the land, so the path heads ashore from there
-			VillagePaths.House end = new VillagePaths.House { Center = plan.Point(FloorSize / 2f, 0f), HalfSize = FloorSize / 2f, Doors = new List<Vector3> { ashore } };
+			// Leaving the dock as though by a door at the bottom of its stair, so the path heads ashore from there
+			VillagePaths.House end = new VillagePaths.House { Center = plan.Point(FloorSize / 2f - StairRun, 0f), HalfSize = FloorSize / 2f, Doors = new List<Vector3> { ashore } };
 			List<Vector3> leg = grid.FindPath(end, new VillagePaths.House { Center = toward });
 			if (leg == null)
 			{
@@ -692,8 +868,8 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Builds a village's dock - its floors at the deck's height and its poles stacked under them down into the
-		/// ground - noting its pieces among the village's own
+		/// Builds a village's dock - its floors at the deck's height, its stairs but for those wholly under the ground, its
+		/// poles stacked under them down into the ground, and its torch - noting its pieces among the village's own
 		/// </summary>
 		/// <param name="village">The village, whose generator this client owns, its pieces noted</param>
 		/// <param name="plan">The dock</param>
@@ -710,14 +886,22 @@ namespace VikingVillages
 			{
 				Place(materials.Floor, new Vector3(spot.x, plan.Deck() - floor.max.y, spot.z), rotation, placed);
 			}
-			float floorBottom = plan.Deck() - floor.size.y;
+			// A stair stands at the height of its lower end, its top edge snapping to the height a floor stands at
+			Quaternion shoreward = Quaternion.LookRotation(-plan.Out);
+			foreach (Vector3 spot in StairSpots(plan, materials.StairWidth))
+			{
+				if (VillageShoreBoat.GroundHeight(spot.x, spot.z) < spot.y)
+				{
+					Place(materials.Stair, new Vector3(spot.x, spot.y - floor.max.y - StairDrop, spot.z), shoreward, placed);
+				}
+			}
 			float inset = Mathf.Max(longPole.extents.x, longPole.extents.z);
 			int poles = 0;
 			foreach (Vector3 spot in PoleSpots(plan, inset))
 			{
 				float ground = VillageShoreBoat.GroundHeight(spot.x, spot.z);
-				float top = floorBottom;
-				foreach (bool isLong in PoleStack(floorBottom - ground, longPole.size.y, shortPole.size.y))
+				float top = spot.y - floor.size.y;
+				foreach (bool isLong in PoleStack(top - ground, longPole.size.y, shortPole.size.y))
 				{
 					Bounds size = (isLong ? longPole : shortPole);
 					Place((isLong ? materials.LongPole : materials.ShortPole), new Vector3(spot.x, top - size.max.y, spot.z), rotation, placed);
@@ -725,6 +909,7 @@ namespace VikingVillages
 					poles++;
 				}
 			}
+			Place(VillageLighting.WoodTorchPrefab, VillageLighting.OnGround(VillageLighting.WoodTorchPrefab, TorchSpot(plan)), rotation, placed);
 			VillageRecords.Add(village, placed);
 			Plugin.Log.LogInfo("Built a " + plan.Length.ToString("F0") + "m dock of " + materials.Floor + " on " + poles + " poles from " + Coords.Of(plan.Landing) + " out to the boat of the village at " + Coords.Of(village.Farm));
 		}
@@ -800,7 +985,7 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Works out where on a dock a viking jumps on board a boat from, when the boat lies at it, by the size of the
-		/// dock's own boat
+		/// dock's own boat - from the outer side of the dock's foot for a boat on that side
 		/// </summary>
 		/// <param name="plan">The dock</param>
 		/// <param name="boat">Where the boat's middle is</param>
@@ -815,13 +1000,16 @@ namespace VikingVillages
 			offset.y = 0f;
 			float along = Vector3.Dot(offset, plan.Out);
 			float across = Vector3.Dot(offset, plan.Side);
-			float reach = Width / 2f + Gap + halfBeam + BerthReach;
-			if (along < -halfLength || along > plan.Length + halfLength || Mathf.Abs(across) < Width / 2f || Mathf.Abs(across) > reach)
+			bool other = (across < 0f);
+			float side = Width / 2f + (other ? FootWidth : 0f);
+			float reach = side + Gap + halfBeam + BerthReach;
+			float landEnd = (other ? plan.Length - FloorSize : 0f);
+			if (along < landEnd - halfLength || along > plan.Length + halfLength || Mathf.Abs(across) < side || Mathf.Abs(across) > reach)
 			{
 				return(false);
 			}
-			float edge = (Width / 2f - JumpInset) * Mathf.Sign(across);
-			spot = plan.Point(Mathf.Clamp(along, FloorSize / 2f, plan.Length - FloorSize / 2f), edge);
+			float edge = (side - JumpInset) * Mathf.Sign(across);
+			spot = plan.Point(Mathf.Clamp(along, landEnd + FloorSize / 2f, plan.Length - FloorSize / 2f), edge);
 			return(true);
 		}
 
@@ -948,10 +1136,11 @@ namespace VikingVillages
 		{
 			road = null;
 			float side = Mathf.Sign(Vector3.Dot(berth - plan.Landing, plan.Side));
-			ashore = plan.Point(-FloorSize, side * (Width / 2f + Gap));
+			ashore = plan.Point(-StairRun - FloorSize, side * (Width / 2f + Gap));
 			Func<float, float, float> clearHeight = (float x, float z) => (OnDock(plan, x, z) ? plan.Deck() : height(x, z));
 			Func<Vector3, Vector3, bool> clear = (Vector3 from, Vector3 to) => ClearWater(from, to, halfBeam, floor, clearHeight);
-			Vector3 turnAt = berth + plan.Out * (Mathf.Max(plan.Length - plan.BerthAlong, halfLength) + room);
+			float berthAlong = Vector3.Dot(berth - plan.Landing, plan.Out);
+			Vector3 turnAt = berth + plan.Out * (Mathf.Max(plan.Length - berthAlong, halfLength) + room);
 			if (!HasRoom(turnAt, room, floor, clearHeight) || !clear(turnAt, berth - plan.Out * halfLength))
 			{
 				return(false);
@@ -961,17 +1150,22 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Checks whether a point is under a dock's deck
+		/// Checks whether a point is on or under a dock's deck, its foot or its water stairs, seen from above
 		/// </summary>
 		/// <param name="plan">The dock</param>
 		/// <param name="x">The point's x</param>
 		/// <param name="z">The point's z</param>
 		/// <returns>True when it is</returns>
-		private static bool OnDock(Plan plan, float x, float z)
+		internal static bool OnDock(Plan plan, float x, float z)
 		{
 			Vector3 offset = new Vector3(x - plan.Landing.x, 0f, z - plan.Landing.z);
 			float along = Vector3.Dot(offset, plan.Out);
-			return(along >= 0f && along <= plan.Length && Mathf.Abs(Vector3.Dot(offset, plan.Side)) <= Width / 2f);
+			float across = Vector3.Dot(offset, plan.Side);
+			if (along < 0f || along > plan.Length || across > Width / 2f)
+			{
+				return(false);
+			}
+			return(across >= -Width / 2f || (across >= -(Width / 2f + FootWidth) && along >= plan.Length - FloorSize - WaterStairs * StairRun));
 		}
 
 		/// <summary>

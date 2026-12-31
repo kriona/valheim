@@ -528,8 +528,8 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Lists the loaded lights and candles in a village's core, kept for LightsInterval seconds - leaving out a city's
-		/// Player House's, which are the player's to keep lit (see CityPlayerHouse)
+		/// Lists the loaded lights and candles in a village's core and on its dock, kept for LightsInterval seconds -
+		/// leaving out a city's Player House's, which are the player's to keep lit (see CityPlayerHouse)
 		/// </summary>
 		/// <param name="village">The village</param>
 		/// <returns>The lights</returns>
@@ -542,12 +542,17 @@ namespace VikingVillages
 				return(kept.Value);
 			}
 			List<ZNetView> found = new List<ZNetView>();
+			bool hasDock = VillageDocks.Read(village.Zdo, out VillageDocks.Plan dock);
 			foreach (KeyValuePair<ZDO, ZNetView> instance in ZNetScene.instance.m_instances)
 			{
 				int prefab = instance.Key.GetPrefab();
-				if ((LightHashes.Contains(prefab) || CandleHashes.Contains(prefab)) && instance.Value != null && instance.Value.IsValid() && !CityPlayerHouse.IsPiece(instance.Key) && InCore(village, instance.Key.GetPosition()))
+				if ((LightHashes.Contains(prefab) || CandleHashes.Contains(prefab)) && instance.Value != null && instance.Value.IsValid() && !CityPlayerHouse.IsPiece(instance.Key))
 				{
-					found.Add(instance.Value);
+					Vector3 at = instance.Key.GetPosition();
+					if (InCore(village, at) || (hasDock && VillageDocks.OnDock(dock, at.x, at.z)))
+					{
+						found.Add(instance.Value);
+					}
 				}
 			}
 			lights[id] = new KeyValuePair<float, List<ZNetView>>(Time.time, found);

@@ -431,8 +431,8 @@ namespace VikingVillages
 		/// <summary>
 		/// Finds the dry ground within WaterExitSearch of the viking with the shortest way there, wading or swimming, since
 		/// a dock can stand between it and the nearest - on the navmesh, outside the pens and above the water level by
-		/// DryHeight. With no whole path to any, it's the nearest. Measures the way to one spot a sector at the most (see
-		/// SpotsAround)
+		/// DryHeight - or the deck of a dock within reach, up the stairs at its end, when that's a shorter way. With no
+		/// whole path to any, it's the nearest ground. Measures the way to one spot a sector at the most (see SpotsAround)
 		/// </summary>
 		/// <param name="dry">The spot found</param>
 		/// <returns>False when there's none</returns>
@@ -451,12 +451,21 @@ namespace VikingVillages
 				valid = Vector3.zero;
 				return(point.y >= water && NavmeshPoints.FindValidPoint(out valid, point, WaterExitStep / 2f, Pathfinding.AgentType.Humanoid) && valid.y >= water && !Village.FencedIn(valid));
 			}, out List<float> straight);
+			// It goes on through the shallows until it's dry, so the whole way counts rather than only what it swims
+			int best = StaminaRules.ShortestSwim(straight, (int i) => WayTo(spots[i]), out float shortest);
+			if (VillageDocks.FindClimbOut(transform.position, WaterExitSearch, out Vector3 deck) && (best < 0 || Utils.DistanceXZ(transform.position, deck) < shortest))
+			{
+				float way = WayTo(deck);
+				if (way >= 0f && (best < 0 || way < shortest))
+				{
+					dry = deck;
+					return(true);
+				}
+			}
 			if (spots.Count == 0)
 			{
 				return(false);
 			}
-			// It goes on through the shallows until it's dry, so the whole way counts rather than only what it swims
-			int best = StaminaRules.ShortestSwim(straight, (int i) => WayTo(spots[i]), out _);
 			dry = spots[Mathf.Max(0, best)];
 			return(true);
 		}

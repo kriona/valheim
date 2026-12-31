@@ -721,7 +721,7 @@ What a village of each biome is built and stocked with. Every village has a work
 - Lit with standing iron torches by its doors and along its paths, fueled with resin
 - No beehives, as bees don't live in the Ashlands
 - A stone portal home to an easier village
-- A drakkar by the water, at a dock of ashwood floors and ashwood poles
+- A drakkar by the water, at a dock of ashwood floors, stairs and poles
 - Stranded with no axe and less wood than a stone axe takes, forages for wood among the branches of the Meadows or the Black Forest, whichever its Vikings reach first, as none lie in the Ashlands
 - 10% chance a day of a wandering trader, and 10% of a Dvergr envoy (see [Events](#events))
 - Tells every biome's stories by the fire (see [Fireside Stories](#fireside-stories))
@@ -912,15 +912,15 @@ The village's boat by the water is the best boat of its biome - a drakkar wherev
 
 ### Dock
 
-The dock the village's boat lies at, wherever one reaches it - its floors 1 meter over the sea, at most 40 meters long, with a path to it (see [Boats](LOGIC.md#boats)). The Mountains get none, having no boat.
+The dock the village's boat lies at, wherever one reaches it - its floors 1 meter over the sea, at most 40 meters long, with a path to it, stairs down to the ground and into the water, and a standing wood torch at its end in every biome (see [Boats](LOGIC.md#boats)). The Mountains get none, having no boat.
 
-| Biome | Floors | Poles |
+| Biome | Floors and stairs | Poles |
 | --- | --- | --- |
-| Meadows | Wood floors | Wood poles |
-| Black Forest and Swamp | Wood floors | Core wood poles |
-| Plains and Mistlands | Wood floors | Darkwood poles, built back with tar from the tar pits |
-| Ashlands | Ashwood floors | Ashwood poles |
-| Deep North | Wood floors | Timberwood poles |
+| Meadows | Wood | Wood |
+| Black Forest and Swamp | Wood | Core wood |
+| Plains and Mistlands | Wood | Darkwood, built back with tar from the tar pits |
+| Ashlands | Ashwood | Ashwood |
+| Deep North | Wood | Timberwood |
 
 ### Events
 
