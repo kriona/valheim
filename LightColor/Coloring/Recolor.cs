@@ -22,11 +22,18 @@ namespace LightColor
 		private const int MaxTextureSize = 512;
 		private const string EmissionKeyword = "_EMISSION";
 
+		/// <summary>
+		/// The material of the lava in the Black Forge
+		/// </summary>
+		private const string LavaMaterial = "BlackForgeLava_mat";
+
 		private static readonly int EmissionColorId = Shader.PropertyToID("_EmissionColor");
 		private static readonly int EmissionMapId = Shader.PropertyToID("_EmissionMap");
+		private static readonly int FoamMapId = Shader.PropertyToID("_FoamTex");
 		private static readonly int BaseColorId = Shader.PropertyToID("_Color");
 		private static readonly int TintColorId = Shader.PropertyToID("_TintColor");
 		private static readonly int[] ColorIds = { BaseColorId, EmissionColorId, TintColorId };
+		private static readonly int[] TextureIds = { EmissionMapId, FoamMapId };
 
 		/// <summary>
 		/// Recolored copies of emissive materials, by original material and target color, shared between pieces
@@ -209,7 +216,7 @@ namespace LightColor
 			}
 			if (!particles)
 			{
-				return(IsEmissive(material));
+				return(IsEmissive(material) || IsLava(material));
 			}
 			return(IsTinted(material, BaseColorId) || IsTinted(material, EmissionColorId) || IsTinted(material, TintColorId));
 		}
@@ -245,8 +252,22 @@ namespace LightColor
 		}
 
 		/// <summary>
-		/// A copy of a material with its base, emission and tint colors and its emission texture shifted, made once per
-		/// material and color
+		/// Whether a material is the Black Forge's lava
+		/// </summary>
+		/// <remarks>
+		/// The lava's flowing shader always glows and has no emission keyword, so IsEmissive doesn't find it. It's told
+		/// by name since the blast furnace and eitr refinery use the same shader for their channels
+		/// </remarks>
+		/// <param name="material">The material</param>
+		/// <returns>True when it's the lava, or an instance of it</returns>
+		private static bool IsLava(Material material)
+		{
+			return(material.name.StartsWith(LavaMaterial, System.StringComparison.Ordinal));
+		}
+
+		/// <summary>
+		/// A copy of a material with its base, emission and tint colors and its emission and flowing lava textures
+		/// shifted, made once per material and color
 		/// </summary>
 		/// <param name="material">The original material</param>
 		/// <param name="target">The color to shift toward</param>
@@ -269,12 +290,12 @@ namespace LightColor
 					copy.SetColor(id, Shift(material.GetColor(id), target));
 				}
 			}
-			if (material.HasProperty(EmissionMapId))
+			foreach (int id in TextureIds)
 			{
-				Texture texture = material.GetTexture(EmissionMapId);
+				Texture texture = (material.HasProperty(id) ? material.GetTexture(id) : null);
 				if (texture != null)
 				{
-					copy.SetTexture(EmissionMapId, GetTexture(texture, target));
+					copy.SetTexture(id, GetTexture(texture, target));
 				}
 			}
 			materials[key] = copy;
