@@ -329,6 +329,10 @@ namespace VikingVillages
 			if (attachPoint != null || body == null || !body.TiresSwimming())
 			{
 				EndTiredSwim();
+				if (ashoreRestUntil >= 0f && attachPoint != null && body != null)
+				{
+					NoteRestEnded("seated or in bed");
+				}
 				ashoreRestUntil = -1f;
 				return(false);
 			}
@@ -385,6 +389,7 @@ namespace VikingVillages
 			}
 			if (!humanoid.IsSwimming())
 			{
+				NoteTiredSwimEnded("stood up and begins resting");
 				EndTiredSwim();
 				moveFailed = false;
 				nextBankLook = 0f;
@@ -403,6 +408,7 @@ namespace VikingVillages
 					ClimbToRest(tiredShip);
 					return(true);
 				}
+				bool arrived = !moveFailed;
 				if (moveFailed)
 				{
 					moveFailed = false;
@@ -415,6 +421,7 @@ namespace VikingVillages
 						return(true);
 					}
 				}
+				NoteTiredSwimEnded(arrived ? "arrived still swimming, with no rest" : "gave up on getting to ground, with no rest");
 				EndTiredSwim();
 				return(false);
 			}
@@ -493,6 +500,7 @@ namespace VikingVillages
 			bool attacked = (ai.m_targetCreature != null || ai.m_timeSinceHurt < AttackedTime || humanoid.GetSEMan().HaveStatusEffect(SEMan.s_statusEffectBurning));
 			if (attacked || Time.time >= ashoreRestUntil || body.Stamina() >= body.MaxStamina() || humanoid.IsSwimming() || humanoid.IsEncumbered())
 			{
+				NoteRestEnded(attacked ? "attacked" : (humanoid.IsSwimming() ? "swimming" : (humanoid.IsEncumbered() ? "overloaded" : ((body.Stamina() >= body.MaxStamina()) ? "full stamina" : "time up"))));
 				ashoreRestUntil = -1f;
 				wasInWater = false;
 				return(false);
@@ -501,6 +509,36 @@ namespace VikingVillages
 			ai.StopMoving();
 			ResetStuck();
 			return(true);
+		}
+
+		/// <summary>
+		/// Notes in the log and the totals how the viking's swim for ground as it tired ended, with how long ago it was
+		/// last in water deep enough to swim in, since it counts as swimming for half a second after (see
+		/// Character.IsSwimming)
+		/// </summary>
+		/// <param name="how">How it ended</param>
+		private void NoteTiredSwimEnded(string how)
+		{
+			TestLog.Count("Swims for ground ended, by how", how);
+			if (TestLog.On || Player.m_debugMode)
+			{
+				Plugin.Log.LogInfo("Swim: " + LogName() + " ends its swim for ground at " + Coords.Of(transform.position, "F1") + " with " + body.Stamina().ToString("F0") + " of " + body.MaxStamina().ToString("F0") + " stamina - " + how + ", last in deep water " + humanoid.m_swimTimer.ToString("F2") + "s ago - " + LogDoing());
+			}
+		}
+
+		/// <summary>
+		/// Notes in the log and the totals why the viking's rest ashore ended (see RestAshore), and how long it rested -
+		/// called before ashoreRestUntil is cleared
+		/// </summary>
+		/// <param name="why">Why it ended</param>
+		private void NoteRestEnded(string why)
+		{
+			TestLog.Count("Rests ashore after tiring ended, by why", why);
+			if (TestLog.On || Player.m_debugMode)
+			{
+				float rested = BankRestMost - (ashoreRestUntil - Time.time);
+				Plugin.Log.LogInfo("Swim: " + LogName() + " ends its rest ashore at " + Coords.Of(transform.position, "F1") + " after " + rested.ToString("F1") + "s with " + body.Stamina().ToString("F0") + " of " + body.MaxStamina().ToString("F0") + " stamina - " + why + " - " + LogDoing());
+			}
 		}
 
 		/// <summary>
