@@ -67,7 +67,7 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// The pieces to build, the boats' and bridges' signs and their poles left out
+		/// The pieces to build, the boats', fishing spots' and bridges' signs and their poles left out
 		/// </summary>
 		public readonly List<VillageBlueprints.Part> Parts = new List<VillageBlueprints.Part>();
 
@@ -77,6 +77,17 @@ namespace VikingVillages
 		public readonly List<Vector3> Feet = new List<Vector3>();
 
 		public readonly List<Berth> Berths = new List<Berth>();
+
+		/// <summary>
+		/// A fishing spot a sign marks (see FishingSpots) - where the Fisher stands on the deck, and the way out from it
+		/// </summary>
+		internal struct FishingSpot
+		{
+			public Vector3 Stand;
+			public Vector3 Outward;
+		}
+
+		public readonly List<FishingSpot> Fishing = new List<FishingSpot>();
 
 		/// <summary>
 		/// The water a boat lies in at its berth - the corners of its box and how deep it has to be, in meters
@@ -638,8 +649,9 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Takes the signs that name boats and the poles they stand on out of a building, each sign leaving a berth at the
-		/// edge of the deck it faces out from, the boat's bow pointing away from the middle of the layout
+		/// Takes the signs that name boats or mark a fishing spot and the poles they stand on out of a building. A boat's
+		/// leaves a berth at the edge of the deck it faces out from, the boat's bow pointing away from the middle of the
+		/// layout, and a fishing spot's a place to stand by that edge
 		/// </summary>
 		/// <param name="building">The building's pieces, already added</param>
 		/// <param name="isBoat">Whether a sign's text names a boat</param>
@@ -649,7 +661,8 @@ namespace VikingVillages
 			HashSet<VillageBlueprints.Part> markers = new HashSet<VillageBlueprints.Part>();
 			foreach (VillageBlueprints.Part sign in building)
 			{
-				if (sign.Prefab != HarborDeck.SignPrefab || !isBoat(sign.Text))
+				bool fishing = (sign.Prefab == HarborDeck.SignPrefab && FishingSpots.IsSign(sign.Text));
+				if (sign.Prefab != HarborDeck.SignPrefab || (!fishing && !isBoat(sign.Text)))
 				{
 					continue;
 				}
@@ -660,6 +673,11 @@ namespace VikingVillages
 				outward = outward.normalized;
 				Vector3 spot = sign.Position + outward * (HarborDeck.Edge(building, outward, 0f) - Vector3.Dot(sign.Position, outward));
 				spot.y = 0f;
+				if (fishing)
+				{
+					Fishing.Add(new FishingSpot { Stand = spot - outward * FishingSpots.Inset, Outward = outward });
+					continue;
+				}
 				Vector3 bow = Vector3.Cross(Vector3.up, outward);
 				if (Vector3.Dot(bow, spot - middle) < 0f)
 				{

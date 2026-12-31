@@ -84,7 +84,10 @@ That leaves 11 Vikings and 17 Dvergr for the barracks and tavern, with the Fishe
 
 ### The Fisher
 
-Decided, not built: 2 Fishers, a Viking and a Dvergr. With them, the city needs no fields, hens or slaughtering, which suits a harbor with no Farmers.
+Decided, partly built: 2 Fishers, a Viking and a Dvergr. With them, the city needs no fields, hens or slaughtering, which suits a harbor with no Farmers.
+
+- **Built:** casting, reeling and making the fish (`FishingLine`), its stars and raw fish (`HarborFishing`), and the fishing spots with their signs (`FishingSpots`). `vv_tryharbor fish` shows them
+- **Still to do:** the profession and its workday, with the bait, the pace, the rods, the raw fish chest and stand-ins. A harbor's Fishers do all of it only once harbors are placed
 
 - **What they catch:** anglerfish and pufferfish, which both live in the Mistlands' water. Each gives 3 raw fish with no stars, and 3 more for each star
 - **Fish levels:** a catch rolls its stars at the game's own odds, which averages 3.75 raw fish. Cooked fish feeds the same whatever the fish's level
@@ -293,7 +296,7 @@ What each one has to have for the mod to place it:
 - **A sign at each berth** saying Karve or Longship, since PlanBuild leaves boats out when it saves a blueprint. Signs already mark trees this way in the Plains blueprints
   - Put it on a wood pole at the dock's edge, facing the water. The mod takes the sign and pole away and moors the boat along that edge, its middle in front of the sign and its bow toward open water
 - **A sign reading Fishing** (decided) at each fishing spot, on any blueprint with a deck. Make at least 4 across the city, so 2 Fishers always have a new one to move to (suggested)
-  - Put it on a wood pole at the deck's edge, its text facing the water to fish in. The mod takes the sign and pole away (suggested), and the Fisher stands there
+  - Put it on a wood pole at the deck's edge, its text facing the water to fish in. The mod takes the sign and pole away, and the Fisher stands there
   - Keep about 10 meters of water in front of it clear of berths, bridges and other decks (suggested)
 - **Cookhouse:** a mortar and pestle, since the feast's Yggdrasil porridge needs a level 5 cauldron, and 2 iron cooking stations. The Plains city's Cookhouse has the mortar and pestle. It also needs a chest marked `Chest: Raw Fish` for the [Fishers](#the-fisher), and one marked `Chest: Sap` for the [Foragers](#sap)
 - **Storage Hall:** a chest marked `Chest: Tools`, which starts with the 2 spare fishing rods, 2 stacks of bait, 12 days' worth (the bait is suggested), and 4 [grappling hooks](#grappling-hooks). With all 16 hooks that's 20 of its 24 slots, so it doesn't need to be a black metal chest
@@ -752,7 +755,7 @@ These choices are suggested, and built:
 6. **Finish the Dvergr:** shared homes, replacements and the Watch's mages, which is done
 7. **Place the harbors** in the world with their [colors](#colors) and [names](#names), and build the whole city, with the Visitors' Dock out by open water, the Shop closest to it and the City Dock on another side (see [Boats](#boats)). Its bridges, its envoy from the Ashlands, its rule for [being welcome](#being-welcome) and counting it as [Mistlands throughout](#always-mistlands) are built
 8. **Boats:** quests leaving by sea from the City Dock and coming back to it, and [traders and envoys coming by ship](#visitors-by-ship), which need the harbors placed. Sailing out of and in to the berths, taking the smallest that fits, going back home and building lost boats back are done
-9. **[The Fisher](#the-fisher)** and the fishing spots they move between, which need the harbors placed
+9. **[The Fisher](#the-fisher):** the profession and its workday, which need the harbors placed to run. Fishing from the spots their signs mark is done
 10. **Food:** the Cookhouse's chests for raw fish, jotun puffs and magecaps. Foraging for the puffs and magecaps, the [diets](#the-diets), the [Mistlands feasts](#the-feasts), the [mages' eitr food](#mages-eitr-food), the [mead](#mead) and the [stockpile](#stockpile) are done
 11. **Supplies:** the [sap](#sap) chest. The [trips](#buy) for carrots, barley, spice, bait and honey, [mine raids](#blood-clots-and-royal-jelly) for royal jelly and blood clots, only those with ranged attacks hunting gjalls, buying poison resistance mead and sap from traders, and [selling the spare finds](#sell) are done, but traders from the Swamp bring the mead only once they [come by ship](#visitors-by-ship)
 12. **Dialog** for Vikings and Dvergr who live together, and the Dvergr's lines about [harbors and envoys](#what-they-say), which is done

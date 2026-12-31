@@ -20,7 +20,8 @@ namespace VikingVillages
 		internal const string PairWord = "pair";
 		internal const string SailWord = "sail";
 		internal const string AllWord = "all";
-		private const string Options = "[<blueprint>|" + PairWord + "|" + LayoutWord + "|" + SailWord + " [" + AllWord + "]|" + ClearWord + "]";
+		internal const string FishWord = "fish";
+		private const string Options = "[<blueprint>|" + PairWord + "|" + LayoutWord + "|" + SailWord + " [" + AllWord + "]|" + FishWord + "|" + ClearWord + "]";
 
 		/// <summary>
 		/// The blueprints of the two buildings PairWord builds, the one LayoutWord builds with them, the bridge and the
@@ -35,7 +36,7 @@ namespace VikingVillages
 		private const string Extension = ".blueprint";
 
 		/// <summary>
-		/// On every piece, boat and Viking of a boat's crew the command placed, that it did
+		/// On every piece, boat, Fisher and Viking of a boat's crew the command placed, that it did
 		/// </summary>
 		private static readonly int TriedKey = "kriona.VikingVillages.tryHarbor".GetStableHashCode();
 
@@ -60,6 +61,12 @@ namespace VikingVillages
 		private const float SailFarthest = 80f;
 		private const float SailNearest = 40f;
 		private const float SailStep = 5f;
+
+		/// <summary>
+		/// How far from the player FishWord looks for spots to fish from along the decks, in meters, when no sign marks one
+		/// within ClearReach
+		/// </summary>
+		private const float FishReach = 40f;
 
 		/// <summary>
 		/// The most times a harbor's buildings go farther apart to leave room for both their boats' ways out and bridges
@@ -113,7 +120,7 @@ namespace VikingVillages
 		/// </summary>
 		public static void Register()
 		{
-			new Terminal.ConsoleCommand(Command, Options + " - builds a harbor with every building made so far, the Gate on the shore near you and the rest out over the water, joined by bridges, with their boats moored, the seabed raised under them and the waves kept small. Away from a shore, builds it over the water in front of you. With the name of a Mistlands blueprint, like " + PlainBuilding + ", builds that one alone. " + PairWord + " builds only the Gate and the Roost. " + LayoutWord + " builds the Gate, the Roost and three plain decks. Run it again facing elsewhere to build more. " + SailWord + " has the boat nearest you sail out of the harbor with a crew and back in to its berth, and " + SailWord + " " + AllWord + " every boat. " + ClearWord + " takes them all away, lets the seabed back down and brings the waves back", Run, isCheat: true, optionsFetcher: Words);
+			new Terminal.ConsoleCommand(Command, Options + " - builds a harbor with every building made so far, the Gate on the shore near you and the rest out over the water, joined by bridges, with their boats moored, the seabed raised under them and the waves kept small. Away from a shore, builds it over the water in front of you. With the name of a Mistlands blueprint, like " + PlainBuilding + ", builds that one alone. " + PairWord + " builds only the Gate and the Roost. " + LayoutWord + " builds the Gate, the Roost and three plain decks. Run it again facing elsewhere to build more. " + SailWord + " has the boat nearest you sail out of the harbor with a crew and back in to its berth, and " + SailWord + " " + AllWord + " every boat. " + FishWord + " has a Viking and a Dvergr fish from its decks. " + ClearWord + " takes them all away, lets the seabed back down and brings the waves back", Run, isCheat: true, optionsFetcher: Words);
 		}
 
 		/// <summary>
@@ -137,6 +144,7 @@ namespace VikingVillages
 			words.Add(PairWord);
 			words.Add(LayoutWord);
 			words.Add(SailWord);
+			words.Add(FishWord);
 			words.Add(ClearWord);
 			return(words);
 		}
@@ -157,7 +165,11 @@ namespace VikingVillages
 			string word = ((args.Length > 1) ? Words().Find((string name) => string.Equals(name, args[1], System.StringComparison.OrdinalIgnoreCase)) : null);
 			if (args.Length > 1 && word == null)
 			{
-				message = "Usage: " + Command + " " + Options + ". The blueprints are " + string.Join(", ", Words().FindAll((string name) => name != ClearWord && name != LayoutWord && name != PairWord && name != SailWord));
+				message = "Usage: " + Command + " " + Options + ". The blueprints are " + string.Join(", ", Words().FindAll((string name) => name != ClearWord && name != LayoutWord && name != PairWord && name != SailWord && name != FishWord));
+			}
+			else if (word == FishWord)
+			{
+				message = StartFishing(player.transform.position);
 			}
 			else if (word == SailWord)
 			{
@@ -287,6 +299,11 @@ namespace VikingVillages
 					}
 				}
 				built++;
+			}
+			Physics.SyncTransforms();
+			foreach (HarborTryLayout.FishingSpot spot in layout.Fishing)
+			{
+				FishingSpots.Note(new FishingSpots.Spot { Stand = origin + turn * spot.Stand, Way = turn * spot.Outward });
 			}
 			Dictionary<string, int> moored = new Dictionary<string, int>();
 			int tight = 0;
@@ -625,6 +642,51 @@ namespace VikingVillages
 				return("Nothing sails: " + stay);
 			}
 			return(Counted(sailing) + " set out to sea and back, waiting up to 20 seconds for you to come aboard" + ((kept > 0) ? ". Left moored: " + stay : ""));
+		}
+
+		/// <summary>
+		/// Has a Viking and a Dvergr fish from the test harbor's decks, in place of any already doing it - from the spots
+		/// its blueprints' signs mark, or with none, some picked along the deck edges near the player
+		/// </summary>
+		/// <param name="from">Where the player stands</param>
+		/// <returns>Who fishes and from how many spots, or why no one does</returns>
+		private static string StartFishing(Vector3 from)
+		{
+			List<ZDO> placed = Placed(from);
+			if (placed.Count == 0)
+			{
+				return("No test harbor stands within " + ClearReach.ToString("F0") + " meters - build one with " + Command);
+			}
+			foreach (ZDO zdo in placed.FindAll((ZDO one) => one.GetBool(VillageLife.FishesKey)))
+			{
+				Remove(zdo);
+			}
+			List<FishingSpots.Spot> spots = FishingSpots.Near(from, ClearReach);
+			bool picked = (spots.Count == 0);
+			if (picked)
+			{
+				spots = FishingSpots.Along(from, FishReach).FindAll(FishingSpots.Note);
+			}
+			if (spots.Count == 0)
+			{
+				return("Found no deck edge with open water in front of it within " + FishReach.ToString("F0") + " meters - stand on the harbor's decks");
+			}
+			int[] prefabs = { VikingCore.NPCPrefabHash, VikingCore.NPCDvergrPrefabHash };
+			int fishing = 0;
+			for (int i = 0; i < prefabs.Length && i < spots.Count; i++)
+			{
+				GameObject prefab = ZNetScene.instance.GetPrefab(prefabs[i]);
+				if (prefab == null)
+				{
+					continue;
+				}
+				// A little in from the edge, so it walks up to its first spot
+				GameObject fisher = Object.Instantiate(prefab, spots[i].Stand - spots[i].Way + Vector3.up * 0.1f, Quaternion.LookRotation(spots[i].Way));
+				Mark(fisher);
+				fisher.GetComponent<ZNetView>().GetZDO().Set(VillageLife.FishesKey, true);
+				fishing++;
+			}
+			return(fishing + " Fishers fish from " + spots.Count + " spots " + (picked ? "picked along the deck edges near you, as no sign reading " + FishingSpots.SignText + " marks one" : "marked by signs or picked before") +". They wait 15 seconds for a bite and move on after each catch" + ((spots.Count <= fishing) ? ", but there's no free spot to move to" : ""));
 		}
 
 		/// <summary>

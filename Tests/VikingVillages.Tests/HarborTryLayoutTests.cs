@@ -153,7 +153,7 @@ namespace VikingVillages.Tests
 		[Fact]
 		public void KeepsRaisedGroundDeepUnderWater()
 		{
-			foreach (string name in HarborTryCommand.Words().Where((string word) => word != HarborTryCommand.PairWord && word != HarborTryCommand.LayoutWord && word != HarborTryCommand.SailWord && word != HarborTryCommand.ClearWord))
+			foreach (string name in HarborTryCommand.Words().Where((string word) => word != HarborTryCommand.PairWord && word != HarborTryCommand.LayoutWord && word != HarborTryCommand.SailWord && word != HarborTryCommand.FishWord && word != HarborTryCommand.ClearWord))
 			{
 				HarborTryLayout layout = HarborTryLayout.Alone(HarborTryCommand.ReadParts(name), null, (string text) => false);
 				Assert.All(layout.Mounds(Vector3.up * HarborDeck.DeckAbove, Quaternion.identity), (RaisedGround.Mound mound) => Assert.True(mound.Height < -3f, name + " raises the ground to " + mound.Height));
@@ -523,6 +523,7 @@ namespace VikingVillages.Tests
 			Assert.Contains("Base_3x3", words);
 			Assert.Contains("clear", words);
 			Assert.Contains("sail", words);
+			Assert.Contains("fish", words);
 			Assert.DoesNotContain(words, (string word) => word.Contains("/") || word.Contains("."));
 		}
 
@@ -541,6 +542,26 @@ namespace VikingVillages.Tests
 			Assert.True(Vector3.Distance(berth.Bow, Vector3.left) < 0.01f);
 			Assert.InRange(berth.Edge.z, -0.95f, -0.75f);
 			Assert.InRange(berth.Edge.x, 5.45f, 5.55f);
+		}
+
+		/// <summary>
+		/// Checks that a Fishing sign and its pole are taken away for a spot to stand by the deck edge it faces out from,
+		/// without leaving a berth
+		/// </summary>
+		[Fact]
+		public void TheSignBecomesAFishingSpot()
+		{
+			List<VillageBlueprints.Part> parts = WithKarve(HarborTryCommand.ReadParts("Roost"));
+			VillageBlueprints.Part sign = parts.Find((VillageBlueprints.Part part) => part.Text == "Karve");
+			parts.Remove(sign);
+			parts.Add(new VillageBlueprints.Part { Prefab = sign.Prefab, Position = sign.Position, Rotation = sign.Rotation, Text = "fishing " });
+			HarborTryLayout layout = HarborTryLayout.Make(parts, HarborTryCommand.ReadParts("Roost"), HarborTryCommand.ReadParts("Bridge"), (string text) => text == "Karve");
+			Assert.DoesNotContain(layout.Parts, (VillageBlueprints.Part part) => FishingSpots.IsSign(part.Text) || part.Prefab == "wood_pole2");
+			Assert.Empty(layout.Berths);
+			HarborTryLayout.FishingSpot spot = Assert.Single(layout.Fishing);
+			HarborTryLayout.Berth edge = Assert.Single(Layout().Berths);
+			Assert.True(Vector3.Distance(spot.Outward, edge.Outward) < 0.01f);
+			Assert.True(Vector3.Distance(spot.Stand + spot.Outward * FishingSpots.Inset, edge.Edge) < 0.01f);
 		}
 
 		/// <summary>

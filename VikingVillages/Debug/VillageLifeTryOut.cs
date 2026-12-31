@@ -72,6 +72,7 @@ namespace VikingVillages
 		public void StartTryOut(TryOut what, Vector3 ahead, TryOutSeat seat)
 		{
 			StopTryOut();
+			StopFishing();
 			if (what == TryOut.None)
 			{
 				return;
@@ -131,6 +132,11 @@ namespace VikingVillages
 			{
 				tryOut = TryOut.None;
 				return(false);
+			}
+			if (tryOut == TryOut.None && nview.GetZDO().GetBool(FishesKey))
+			{
+				TryFishing(dt);
+				return(true);
 			}
 			if (tryOut == TryOut.None && !nview.GetZDO().GetBool(StillKey))
 			{
