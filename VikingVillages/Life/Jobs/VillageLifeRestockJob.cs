@@ -46,8 +46,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Works out how many of a chest's item the viking takes for itself - short of what it keeps (see
-		/// CityRestock.Kept), leaving a food an NPC viking leaves to the PC vikings (see CityLeavesFood). A PC or NPC
-		/// Dvergr, who eats only to heal, takes no food
+		/// CityRestock.Kept), leaving a food an NPC viking leaves to the PC vikings (see CityLeavesFood) and a harbor's
+		/// stockpile (see PastStockpile). A PC or NPC Dvergr, who eats only to heal, takes no food
 		/// </summary>
 		/// <param name="item">The chest's item</param>
 		/// <param name="npc">Whether the viking eats the NPC vikings' diet (see NPCDiet)</param>
@@ -61,7 +61,7 @@ namespace VikingVillages
 			}
 			string prefab = item.m_dropPrefab.name;
 			float dayLength = ((EnvMan.instance != null) ? EnvMan.instance.m_dayLengthSec : 1800f);
-			return(CityRestock.Wanted(prefab, npc, dayLength, item.m_shared.m_foodBurnTime, OwnCount(prefab), chest.GetInventory().CountItems(item.m_shared.m_name), CityFood.DietOf(village), EatsAsMage()));
+			return(CityRestock.Wanted(prefab, npc, dayLength, item.m_shared.m_foodBurnTime, OwnCount(prefab), PastStockpile(chest, item), CityFood.DietOf(village), EatsAsMage()));
 		}
 
 		/// <summary>

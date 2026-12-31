@@ -725,7 +725,14 @@ About 16 minutes of the 19 a Chef works in a day, on one iron cooking station. T
 
 ### Stockpile
 
-70 cooked hare meat, which gives 14 PC Vikings 2 days in place of the feast. The Hunters bring about 7 more hare meat a day than the city eats, so it fills in about 10 days.
+70 cooked hare meat, which gives 14 PC Vikings 2 days in place of the feast (built, see [A Harbor's Diets](CITYFOOD.md#a-harbors-diets) in CITYFOOD.md). The Hunters bring about 7 more hare meat a day than the city eats, so it fills in about 10 days.
+
+These choices are suggested, and built:
+
+- **When it's eaten:** the PC Vikings eat it only while food is very low, or once the harbor is out of feasts, as a Plains city's deer meat is
+- **NPC Vikings and Dvergr** eat only the hare meat past it, unless they're wounded
+- **What comes first:** the pantry fills its 70 before any hare meat goes out to the NPC Vikings' homes, which hold 3 days of it
+- **A new harbor** has it from the start, out of the 3 days of hare meat in its pantry
 
 ### Why Not the Others
 
@@ -748,7 +755,7 @@ About 16 minutes of the 19 a Chef works in a day, on one iron cooking station. T
 7. **Place the harbors** in the world with their [colors](#colors) and [names](#names), and build the whole city, with the Visitors' Dock out by open water, the Shop closest to it and the City Dock on another side (see [Boats](#boats)). Its bridges, its envoy from the Ashlands, its rule for [being welcome](#being-welcome) and counting it as [Mistlands throughout](#always-mistlands) are built
 8. **Boats:** sailing out of and in to a harbor's berths between its decks, and [traders and envoys coming by ship](#visitors-by-ship), which need the harbors placed. Taking the smallest that fits, going back home and building lost boats back are done
 9. **[The Fisher](#the-fisher)** and the fishing spots they move between, which need the harbors placed
-10. **Food:** the stockpile and the Cookhouse's chests for raw fish, jotun puffs and magecaps. Foraging for the puffs and magecaps, the [diets](#the-diets), the [Mistlands feasts](#the-feasts), the [mages' eitr food](#mages-eitr-food) and the [mead](#mead) are done
+10. **Food:** the Cookhouse's chests for raw fish, jotun puffs and magecaps. Foraging for the puffs and magecaps, the [diets](#the-diets), the [Mistlands feasts](#the-feasts), the [mages' eitr food](#mages-eitr-food), the [mead](#mead) and the [stockpile](#stockpile) are done
 11. **Supplies:** the [sap](#sap) chest. The [trips](#buy) for carrots, barley, spice, bait and honey, [mine raids](#blood-clots-and-royal-jelly) for royal jelly and blood clots, only those with ranged attacks hunting gjalls, buying poison resistance mead and sap from traders, and [selling the spare finds](#sell) are done, but traders from the Swamp bring the mead only once they [come by ship](#visitors-by-ship)
 12. **Dialog** for Vikings and Dvergr who live together, and the Dvergr's lines about [harbors and envoys](#what-they-say)
 13. **Valkyries:** the [roost](#valkyries), flying to quests, [helping on hunts](#valkyries-on-hunts) and defending the harbor, which need the harbors placed. The travel sim's timing and feeding them are done, but the roost has to set `HarborValkyries.HomeKey` to the harbor's farm on each valkyrie, or she isn't fed. The quest [for a hook](#grappling-hooks) starts as soon as one has it, so getting on and flying off have to be built along with it, or its Viking leaves on foot

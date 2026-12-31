@@ -55,7 +55,8 @@ A [harbor](MISTLANDS_CITIES.md#the-diets) eats seeker meat, hare meat and fish i
 | NPC | Cooked Hare Meat, Cooked Fish, Mistlands Feast | Cooked Hare Meat, Cooked Fish |
 | Dvergr, when injured (`CityFood.HealsDvergr`) | Cooked Seeker Meat, Cooked Hare Meat | The same |
 
-- **Changing diets:** it changes between the two as a Plains city does, by its Mistlands spice. It keeps no deer meat
+- **Changing diets:** it changes between the two as a Plains city does, by its Mistlands spice
+- **Its stockpile:** with feasts, the pantry keeps 5 cooked hare meat for each viking on the PC diet, 70 in all (`CityFood.HareMeatKept`). It isn't counted as food or toward a Harvest Festival's, and deliveries leave it there. Those on the PC diet eat it while food is very low. NPC Vikings and Dvergr take only what's past it, unless they're wounded (`LeavesStockpile`). Without feasts, it goes out to the households
 - **While food is low,** the NPC Vikings leave the fish and the feasts to those on the PC diet, and go on eating the hare meat (`CityFood.LeftForPC`, `CityFood.EatsFeast`)
 - **Cooking:** the Chef cooks all three. The Baker makes no bread or lox meat pies (`CityFood.Makes`)
 - **Deliveries:** the Chef's food goes out as a Plains city's does, and the Baker has none to deliver. No one fetches food from a farm (`CityDeliveries.Delivers`, `Fetches`)

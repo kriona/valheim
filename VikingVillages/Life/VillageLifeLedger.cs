@@ -103,6 +103,7 @@ namespace VikingVillages
 			CityFood.CountDiets(village, out int dietPCs, out int dietNPCs);
 			CountDiet(village, chests, ledger, servings, dietPCs, dietNPCs);
 			CityLedger.Add(ledger.HeldBack, CityFood.CookedDeerMeat, CityFood.DeerMeatKept(ledger.Diet, ((previous != null) ? previous.Food : CityFood.Level.Enough), dietPCs));
+			CityLedger.Add(ledger.HeldBack, CityFood.CookedHareMeat, CityFood.HareMeatKept(ledger.Diet, dietPCs));
 			foreach (string plant in CityNeeds.Foraged)
 			{
 				ledger.Kept[plant] = (CityNeeds.Forages(CityKind.BaseOf(village.Zdo), plant) ? CityNeeds.KeptLimit(chests, plant) : 0);
@@ -118,7 +119,7 @@ namespace VikingVillages
 			}
 			CountMageFoodRoom(village, chests, ledger);
 			bool known = (previous != null && previous.FoodCounted);
-			ledger.FoodCounted = CityFood.CountFood(village, chests, ledger.Carried, servings, ledger.Diet, known, (known ? previous.Food : CityFood.Level.Enough), out ledger.Food, out ledger.FoodCount, out ledger.PCFoodLeft);
+			ledger.FoodCounted = CityFood.CountFood(village, chests, ledger.Carried, servings, CityFood.HareMeatStockpiled(ledger), ledger.Diet, known, (known ? previous.Food : CityFood.Level.Enough), out ledger.Food, out ledger.FoodCount, out ledger.PCFoodLeft);
 			if (!ledger.FoodCounted && known)
 			{
 				ledger.FoodCounted = true;

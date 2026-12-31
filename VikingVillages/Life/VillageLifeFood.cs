@@ -696,7 +696,8 @@ namespace VikingVillages
 		/// vikings' diet (see CityFood.KeepUpOrder) - leaving the food the village's fields are planted with, like the
 		/// carrots its seed plants grow from, while its fields need all the chests hold (see FieldsNeed). A mage eats what
 		/// its diet is short of ahead of all that (see MageDiet), and anyone else keeping its foods up leaves the eitr food
-		/// to the mages (see LeavesForMages). Some food no one eats, wounded or not (see LeavesInChest)
+		/// to the mages (see LeavesForMages), and on the NPC vikings' diet a harbor's stockpile to those on the PC vikings'
+		/// (see LeavesStockpile). Some food no one eats, wounded or not (see LeavesInChest)
 		/// </summary>
 		/// <param name="chest">The chest</param>
 		/// <param name="topUp">True when it's keeping its foods up rather than eating for its wounds</param>
@@ -722,7 +723,7 @@ namespace VikingVillages
 					continue;
 				}
 				// The diet is checked before the fields, since FieldsNeed counts what every chest holds
-				if (topUp && (CityLeavesFood(item) || LeavesForMages(item)))
+				if (topUp && (CityLeavesFood(item) || LeavesForMages(item) || LeavesStockpile(chest, item)))
 				{
 					continue;
 				}
@@ -778,6 +779,37 @@ namespace VikingVillages
 			}
 			string role = CityChests.RoleNameOf(chest);
 			return(role == CityFeasts.Chest || (role == HarborMageFood.Chest && HarborMageFood.Is(PrefabNames.Of(item.m_dropPrefab)) && !EatsAsMage()));
+		}
+
+		/// <summary>
+		/// Checks whether the viking leaves a food in a chest as a harbor's stockpile, kept for those on the PC vikings'
+		/// diet - while it's a Dvergr or eats the NPC vikings' diet, and the chest holds none past the stockpile (see
+		/// PastStockpile)
+		/// </summary>
+		/// <param name="chest">The chest</param>
+		/// <param name="item">The food</param>
+		/// <returns>True when it does, and false outside a city</returns>
+		private bool LeavesStockpile(Container chest, ItemDrop.ItemData item)
+		{
+			if (village == null || !village.IsCity() || PrefabNames.Of(item.m_dropPrefab) != CityFood.CookedHareMeat || !(NPCDiet() || IsDvergr()))
+			{
+				return(false);
+			}
+			return(PastStockpile(chest, item) <= 0);
+		}
+
+		/// <summary>
+		/// Counts how many of an item a chest of the viking's city holds past what a harbor stockpiles there (see
+		/// CityFood.PastStockpile)
+		/// </summary>
+		/// <param name="chest">The chest</param>
+		/// <param name="item">The item</param>
+		/// <returns>How many</returns>
+		private int PastStockpile(Container chest, ItemDrop.ItemData item)
+		{
+			string prefab = PrefabNames.Of(item.m_dropPrefab);
+			CityLedger ledger = CityLedger.Of(village);
+			return(CityFood.PastStockpile(CityChests.RoleNameOf(chest), prefab, chest.GetInventory().CountItems(item.m_shared.m_name), CityDeliveries.KeptBack(ledger, prefab)));
 		}
 
 		/// <summary>

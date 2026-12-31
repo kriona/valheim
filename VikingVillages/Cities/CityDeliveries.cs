@@ -384,8 +384,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Gets how many of an item the chest it's delivered from keeps back from deliveries, by the city's ledger (see
-		/// CityLedger.HeldBack) - the cloudberries the Baker bakes their lox meat pies with, the cooked deer meat the city
-		/// stockpiles (see CityFood.DeerMeatKept), and none of anything else.
+		/// CityLedger.HeldBack) - the cloudberries the Baker bakes their lox meat pies with, the cooked deer or hare
+		/// meat the city stockpiles (see CityFood.DeerMeatKept and HareMeatKept), and none of anything else.
 		/// Before the city is counted, it's what the ledger would hold (see CityChests.BakeryCloudberries)
 		/// </summary>
 		/// <param name="ledger">The city's ledger, or null before it's counted</param>

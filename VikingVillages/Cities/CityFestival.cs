@@ -29,7 +29,8 @@ namespace VikingVillages
 		/// <summary>
 		/// Checks whether a city holds FoodDays of each food its vikings eat, by its ledger - what's in its chests,
 		/// delivered, carried and lying about, of the food as it's eaten and not what it's made from, since nobody cooks
-		/// on the festival's day. The Dvergr foods and backup food aren't needed, as the city makes none
+		/// on the festival's day, and leaving out a harbor's stockpile (see CityFood.HareMeatStockpiled). The Dvergr foods
+		/// and backup food aren't needed, as the city makes none
 		/// </summary>
 		/// <param name="ledger">The city's ledger</param>
 		/// <param name="pcs">How many of its vikings eat the PC vikings' diet (see CityFood.CountDiets)</param>
@@ -43,7 +44,8 @@ namespace VikingVillages
 			{
 				foreach (string food in diet)
 				{
-					if (ledger.Total(food) < CityFood.Eaten(food, FoodDays, pcs, npcs, dayLength, burnTime(food), ledger.Diet))
+					int stockpiled = ((food == CityFood.CookedHareMeat) ? CityFood.HareMeatStockpiled(ledger) : 0);
+					if (ledger.Total(food) - stockpiled < CityFood.Eaten(food, FoodDays, pcs, npcs, dayLength, burnTime(food), ledger.Diet))
 					{
 						return(false);
 					}

@@ -182,7 +182,7 @@ namespace VikingVillages
 
 		/// <summary>
 		/// The cooked deer meat the Cookhouse's pantry starts with - the city's whole emergency stockpile of it (see
-		/// CityFood.DeerMeatEach), so it's covered from its first day. Declared ahead of Buildings, whose initializer reads
+		/// CityFood.StockpileEach), so it's covered from its first day. Declared ahead of Buildings, whose initializer reads
 		/// it
 		/// </summary>
 		internal static readonly int StartingDeerMeat = CountStartingDeerMeat();
@@ -194,7 +194,7 @@ namespace VikingVillages
 		private static int CountStartingDeerMeat()
 		{
 			CityFood.CountDiets(CityKind.Plains, false, out int pcs, out int _);
-			return(CityFood.DeerMeatEach * pcs);
+			return(CityFood.StockpileEach * pcs);
 		}
 
 		/// <summary>

@@ -2813,14 +2813,14 @@ namespace VikingVillages
 
 			/// <summary>
 			/// Checks whether an item in a chest is food or a mead the viking still wants to take along (see Wanted), and not
-			/// food it leaves there (see LeavesInChest)
+			/// food it leaves there (see LeavesInChest and LeavesStockpile)
 			/// </summary>
 			/// <param name="from">The chest</param>
 			/// <param name="item">The item</param>
 			/// <returns>True when it is</returns>
 			private bool WantedFrom(Container from, ItemDrop.ItemData item)
 			{
-				return(Wanted(item) && !(VikingFood.IsFood(item) && life.LeavesInChest(from, item)));
+				return(Wanted(item) && !(VikingFood.IsFood(item) && (life.LeavesInChest(from, item) || life.LeavesStockpile(from, item))));
 			}
 
 			/// <summary>
@@ -2848,8 +2848,8 @@ namespace VikingVillages
 			/// DvergrFoodsFirst), leaving the honey, berries and mushrooms its chests keep for the Brewery and the Bakery, and
 			/// what the feasts are made from (see LeavesInChest). A PC or NPC Dvergr, who eats only to heal, takes one each of
 			/// the three foods that heal most (see QuestSim.PackHealing), a harbor's only the food kept for its wounds (see
-			/// CityFood.HealsDvergr). A mage takes what its diet is short of first (see MageDiet), and the others leave the
-			/// eitr food to the village's mages (see LeavesForMages)
+			/// CityFood.HealsDvergr) past what the harbor stockpiles (see LeavesStockpile). A mage takes what its diet is short
+			/// of first (see MageDiet), and the others leave the eitr food to the village's mages (see LeavesForMages)
 			/// </summary>
 			/// <param name="chests">The chests it hasn't searched yet</param>
 			private void PlanFood(List<Container> chests)
@@ -2862,7 +2862,7 @@ namespace VikingVillages
 				CityFood.Diet diet = CityFood.DietOf(life.village);
 				foreach (Container candidate in chests)
 				{
-					stacks.AddRange(candidate.GetInventory().GetAllItems().FindAll((ItemDrop.ItemData item) => item.m_dropPrefab != null && !VikingItems.IsCarried(item) && !life.LeavesForMages(item) && !life.LeavesInChest(candidate, item) && (!city || healsOnly || !VikingFood.IsFood(item) || CityFood.InDiet(PrefabNames.Of(item.m_dropPrefab), npc, diet) || (mage && VikingFood.IsEitrFood(item)))));
+					stacks.AddRange(candidate.GetInventory().GetAllItems().FindAll((ItemDrop.ItemData item) => item.m_dropPrefab != null && !VikingItems.IsCarried(item) && !life.LeavesForMages(item) && !life.LeavesInChest(candidate, item) && !life.LeavesStockpile(candidate, item) && (!city || healsOnly || !VikingFood.IsFood(item) || CityFood.InDiet(PrefabNames.Of(item.m_dropPrefab), npc, diet) || (mage && VikingFood.IsEitrFood(item)))));
 				}
 				List<QuestFood> foods = QuestGame.FoodsOf(stacks, (ItemDrop.ItemData item) => (IsCarriedFor(item, CarryQuest) ? item.m_stack : Mathf.Max(1, item.m_stack / 2)));
 				if (life.IsDvergr())
