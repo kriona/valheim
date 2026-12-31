@@ -2362,15 +2362,16 @@ namespace VikingVillages
 		/// <summary>
 		/// Works out which side of a doorway a viking waits on, clear of the door's leaf when it stands open toward the
 		/// side the viking comes from (see DoorGeometry.LeafOnSide), as behind the leaf it would be shut off from the
-		/// doorway
+		/// doorway. A double door has a leaf to either side, so neither side of its doorway is away from them
 		/// </summary>
 		/// <param name="door">The door</param>
 		/// <param name="info">What's either side of it</param>
 		/// <param name="side">The side of the door the viking comes from</param>
-		/// <returns>1 or -1, the way DoorGeometry.Lateral measures it, or 0 when either side is clear of the leaf</returns>
+		/// <returns>1 or -1, the way DoorGeometry.Lateral measures it, or 0 when either side is clear of the leaf or at a
+		/// double door</returns>
 		private static int AwayFromOpenLeaf(Door door, DoorInfo info, int side)
 		{
-			if (!DoorGeometry.LeafOnSide(info, door.m_nview.GetZDO().GetInt(ZDOVars.s_state), side))
+			if (info.HalfWidth > DoorwayHalfWidth || !DoorGeometry.LeafOnSide(door.m_nview.GetZDO().GetInt(ZDOVars.s_state), side))
 			{
 				return(0);
 			}
@@ -2378,9 +2379,9 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Checks whether a viking holds off walking straight at the point before a door or gate, as its leaf stands open
-		/// between them, so its walk takes it around the leaf's end first. It holds off for WaitMax at most, then starts
-		/// through anyway, in case it finds no way around
+		/// Checks whether a viking holds off walking straight at the point before a door or gate, as its leaf, or either
+		/// wing's of a double door, stands open between them, so its walk takes it around the leaf's end first. It holds
+		/// off for WaitMax at most, then starts through anyway, in case it finds no way around
 		/// </summary>
 		/// <param name="state">The viking's state, given how long it's held off</param>
 		/// <param name="viking">The viking</param>
@@ -2392,20 +2393,8 @@ namespace VikingVillages
 		/// <returns>True while it holds off</returns>
 		private static bool HeldByLeaf(VikingState state, Character viking, Door door, DoorInfo info, int side, Vector3 position, Vector3 near)
 		{
-			if (!DoorGeometry.LeafOnSide(info, door.m_nview.GetZDO().GetInt(ZDOVars.s_state), side))
-			{
-				return(false);
-			}
-			Rigidbody leaf = null;
-			foreach (Collider collider in door.GetComponentsInChildren<Collider>())
-			{
-				if (!collider.isTrigger && collider.attachedRigidbody != null)
-				{
-					leaf = collider.attachedRigidbody;
-					break;
-				}
-			}
-			if (leaf == null || !DoorGeometry.LeafBetween(leaf.position, VillageLife.LeafTip(leaf), viking.GetRadius(), position, near))
+			float body = viking.GetRadius();
+			if (!WingBetween(door, info, side, body, position, near) && !WingBetween(OtherWing(door), info, side, body, position, near))
 			{
 				return(false);
 			}
@@ -2424,20 +2413,49 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Checks whether a door or gate is one of a single wing standing open, one the vikings use, whose leaf they go
-		/// around (see DoorGeometry.LeafOnSide)
+		/// Checks whether one wing's leaf stands open on a side of its doorway, across the straight way between two points
+		/// (see DoorGeometry.LeafBetween)
 		/// </summary>
-		/// <param name="door">The door</param>
-		/// <returns>True when it is</returns>
-		internal static bool HasOpenLeaf(Door door)
+		/// <param name="wing">The door or wing, or null</param>
+		/// <param name="info">What's either side of the door</param>
+		/// <param name="side">The side of the door the points are on</param>
+		/// <param name="body">The radius of the body that has to get past, in meters</param>
+		/// <param name="from">Where the way starts</param>
+		/// <param name="to">Where it ends</param>
+		/// <returns>True when it does, false when there's no wing or it has no leaf that swings</returns>
+		private static bool WingBetween(Door wing, DoorInfo info, int side, float body, Vector3 from, Vector3 to)
 		{
-			if (!IsUsable(door) || !WingOpen(door))
+			if (wing == null)
 			{
 				return(false);
 			}
-			DoorInfo info = GetInfo(door);
-			int open = door.m_nview.GetZDO().GetInt(ZDOVars.s_state);
-			return(DoorGeometry.LeafOnSide(info, open, 1) || DoorGeometry.LeafOnSide(info, open, -1));
+			// A wing's state opens it toward one side of its own facing, which for a double door's other wing can be the
+			// opposite of the door's
+			int state = wing.m_nview.GetZDO().GetInt(ZDOVars.s_state);
+			bool opposite = (Vector3.Dot(wing.transform.forward, info.Facing) < 0f);
+			if (!DoorGeometry.LeafOnSide((opposite ? -state : state), side))
+			{
+				return(false);
+			}
+			foreach (Collider collider in wing.GetComponentsInChildren<Collider>())
+			{
+				Rigidbody leaf = collider.attachedRigidbody;
+				if (!collider.isTrigger && leaf != null)
+				{
+					return(DoorGeometry.LeafBetween(leaf.position, VillageLife.LeafTip(leaf), body, from, to));
+				}
+			}
+			return(false);
+		}
+
+		/// <summary>
+		/// Checks whether a door, gate or wing of a double door stands open, one the vikings use, whose leaf they go around
+		/// </summary>
+		/// <param name="door">The door or wing</param>
+		/// <returns>True when it does</returns>
+		internal static bool HasOpenLeaf(Door door)
+		{
+			return(IsUsable(door) && WingOpen(door));
 		}
 
 		/// <summary>
@@ -2465,11 +2483,8 @@ namespace VikingVillages
 		/// <returns>True when one is</returns>
 		internal static bool NearOpenLeaf(Vector3 point, float reach)
 		{
-			// Working out what's either side of a door can drop doors that are gone from the list, so it's gone through from
-			// its end
-			for (int i = doors.Count - 1; i >= 0; i--)
+			foreach (Door door in doors)
 			{
-				Door door = ((i < doors.Count) ? doors[i] : null);
 				if (door && Vector3.Distance(point, door.transform.position) <= reach && HasOpenLeaf(door))
 				{
 					return(true);
@@ -7479,16 +7494,15 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Checks whether a door's leaf stands open on one side of it, where it can bar the way of a viking on that side -
-		/// a door or gate of one wing, swung toward that side, whether that's into a room, a pen or the open
+		/// swung toward that side, whether that's into a room, a pen or the open
 		/// </summary>
-		/// <param name="info">The door</param>
 		/// <param name="doorState">The door's state - above 0 when it's open toward the side it faces, below 0 toward
 		/// behind it, or 0 when it's shut</param>
 		/// <param name="side">1 for the side the door faces or -1 for behind it</param>
 		/// <returns>True when it does</returns>
-		internal static bool LeafOnSide(VikingDoors.DoorInfo info, int doorState, int side)
+		internal static bool LeafOnSide(int doorState, int side)
 		{
-			return(doorState * side > 0 && info.HalfWidth <= VikingDoors.DoorwayHalfWidth);
+			return(doorState * side > 0);
 		}
 
 		/// <summary>

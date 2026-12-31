@@ -11,8 +11,8 @@ namespace VikingVillages
 	/// it fights, or across its path on a walk. The gates' leaves are left out of the navmesh the vikings walk on, so
 	/// their paths run through a gate whether it's shut or open (see WallGatePaths) - and a leaf swung open would have a
 	/// viking walk into it and stand there, so the viking walks around the leaf's free end instead. On a walk it goes
-	/// around the open leaf of any other door or gate of one wing the same way, like a house's door or a field's gate,
-	/// which a path found over navmesh built while it was shut runs through
+	/// around the open leaf of any other door or gate the same way, or of either wing of a double door, like a house's
+	/// door or a field's gate, which a path found over navmesh built while it was shut runs through
 	/// </summary>
 	internal partial class VillageLife
 	{
@@ -314,7 +314,7 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Checks whether a collider is an open leaf a viking goes around on a walk - a village's wall gate's (see
-		/// IsOpenLeaf), or any other door's or gate's of one wing (see VikingDoors.HasOpenLeaf)
+		/// IsOpenLeaf), or any other door's or gate's, or either wing's of a double door (see VikingDoors.HasOpenLeaf)
 		/// </summary>
 		/// <param name="collider">The collider</param>
 		/// <param name="leaf">Set to the leaf's rigidbody, which it swings on, or null when it isn't one</param>

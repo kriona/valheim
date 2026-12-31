@@ -105,29 +105,43 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
-		/// Checks that a single door's leaf stands on the side it's swung toward, whether that's out of its room or into it,
-		/// and a pen's gate's too, but not a shut door's or a double door's
+		/// Checks when a forge house's double door has an open leaf, hinged 1.69m to the side of its doorway's middle and
+		/// reaching 1.67m in, between two points - from where a viking was caught on it to the spot in front of the forge
+		/// beyond it, and from that spot to the point before the doorway, but not from the spot past the leaf's end to the
+		/// doorway
 		/// </summary>
-		/// <param name="backRoom">Whether the side behind the door is a room</param>
-		/// <param name="gate">Whether it's a pen's gate</param>
-		/// <param name="halfWidth">Half the doorway's width</param>
+		/// <param name="fromX">How far to the hinge's side of the doorway's middle the way starts, in meters</param>
+		/// <param name="fromZ">How far in it starts, in meters</param>
+		/// <param name="toX">How far to the hinge's side it ends, in meters</param>
+		/// <param name="toZ">How far in it ends, in meters</param>
+		/// <param name="between">Whether the leaf is between them</param>
+		[Theory]
+		[InlineData(1.13f, 0.94f, 3.06f, 0.97f, true)]
+		[InlineData(3.06f, 0.97f, 0f, 1.2f, true)]
+		[InlineData(1.69f, 2.85f, 0f, 1.2f, false)]
+		public void StandsAcrossTheWayPastADoubleDoor(float fromX, float fromZ, float toX, float toZ, bool between)
+		{
+			Vector3 from = new Vector3(fromX, 0f, fromZ);
+			Vector3 to = new Vector3(toX, 0f, toZ);
+			Assert.Equal(between, DoorGeometry.LeafBetween(new Vector3(1.69f, 1f, 0f), new Vector3(1.69f, 1f, 1.67f), 0.49f, from, to));
+		}
+
+		/// <summary>
+		/// Checks that an open door's leaf stands on the side it's swung toward, and a shut door's on neither
+		/// </summary>
 		/// <param name="doorState">The door's state</param>
 		/// <param name="side">The side looked at</param>
 		/// <param name="onSide">Whether its leaf stands there</param>
 		[Theory]
-		[InlineData(true, false, VikingDoors.DoorwayHalfWidth, 1, 1, true)]
-		[InlineData(true, false, VikingDoors.DoorwayHalfWidth, 1, -1, false)]
-		[InlineData(true, false, VikingDoors.DoorwayHalfWidth, -1, -1, true)]
-		[InlineData(true, false, VikingDoors.DoorwayHalfWidth, -1, 1, false)]
-		[InlineData(true, false, VikingDoors.DoorwayHalfWidth, 0, 1, false)]
-		[InlineData(true, false, VikingDoors.DoorwayHalfWidth, 0, -1, false)]
-		[InlineData(true, true, VikingDoors.DoorwayHalfWidth, -1, -1, true)]
-		[InlineData(false, false, VikingDoors.DoorwayHalfWidth, 1, 1, true)]
-		[InlineData(true, false, 1.9f, 1, 1, false)]
-		public void StandsOnTheSideItsSwungToward(bool backRoom, bool gate, float halfWidth, int doorState, int side, bool onSide)
+		[InlineData(1, 1, true)]
+		[InlineData(1, -1, false)]
+		[InlineData(-1, -1, true)]
+		[InlineData(-1, 1, false)]
+		[InlineData(0, 1, false)]
+		[InlineData(0, -1, false)]
+		public void StandsOnTheSideItsSwungToward(int doorState, int side, bool onSide)
 		{
-			VikingDoors.DoorInfo door = new VikingDoors.DoorInfo { Floor = Vector3.zero, Facing = new Vector3(0f, 0f, 1f), BackRoom = backRoom, Gate = gate, HalfWidth = halfWidth };
-			Assert.Equal(onSide, DoorGeometry.LeafOnSide(door, doorState, side));
+			Assert.Equal(onSide, DoorGeometry.LeafOnSide(doorState, side));
 		}
 
 		/// <summary>
