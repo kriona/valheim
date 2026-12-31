@@ -274,14 +274,23 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Checks whether it's one of the envoy's Dvergr, the Ambassador among them, rather than a Dvergr viking
+		/// </summary>
+		/// <returns>True when it is</returns>
+		internal bool IsDvergr()
+		{
+			return(Role() != Envoy.VikingRole);
+		}
+
+		/// <summary>
 		/// Gets the lines it says out of some - its own land's Dvergr's in place of the Mistlands' Dvergr's when it's one
-		/// of them (see AshlandsDvergrSpeech)
+		/// of them (see AshlandsDvergrSpeech), with those about the water in a harbor (see HarborDvergrSpeech)
 		/// </summary>
 		/// <param name="lines">The lines</param>
 		/// <returns>Its lines</returns>
 		internal string[] Own(string[] lines)
 		{
-			return(AshlandsDvergrSpeech.For(lines, DvergrHome()));
+			return(HarborDvergrSpeech.For(AshlandsDvergrSpeech.For(lines, DvergrHome()), CityKind.IsHarbor(village)));
 		}
 
 		/// <summary>
@@ -291,7 +300,7 @@ namespace VikingVillages
 		/// <returns>Its talks</returns>
 		internal string[][] Own(string[][] talks)
 		{
-			return(AshlandsDvergrSpeech.For(talks, DvergrHome()));
+			return(HarborDvergrSpeech.For(AshlandsDvergrSpeech.For(talks, DvergrHome()), CityKind.IsHarbor(village)));
 		}
 
 		/// <summary>
@@ -447,7 +456,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Starts a talk one of the village's vikings has with it, picked by what it is - with a Dvergr viking by its
-		/// background, the Ambassador or one of the Dvergr
+		/// background, the Ambassador or one of the Dvergr, a harbor's Dvergr having their own talks with those two (see
+		/// HarborDvergrSpeech)
 		/// </summary>
 		/// <param name="villager">The village's viking</param>
 		/// <param name="other">The name of another of the village's vikings, or ""</param>
@@ -457,6 +467,10 @@ namespace VikingVillages
 			Host();
 			Dictionary<string, string> values = WithJarl(EnvoySpeech.Values("", VillageNames.Get(village), other, "", FromAshlands()));
 			string[][] dvergr = (IsAmbassador() ? EnvoySpeech.VillagerAmbassadorTalks : EnvoySpeech.VillagerDvergrTalks);
+			if (VillageDvergrSpeech.Is(villager))
+			{
+				dvergr = (IsAmbassador() ? HarborDvergrSpeech.ToAmbassadorTalks : HarborDvergrSpeech.ToEnvoyTalks);
+			}
 			string[] lines = ((Role() == Envoy.VikingRole) ? EnvoySpeech.PickTalk(EnvoySpeech.ByBackground(EnvoySpeech.VillagerVikingTalks, Background()), values) : EnvoySpeech.PickTalk(Own(dvergr), values));
 			return((lines != null) ? new EnvoyTalk(character, villager, false, lines) : null);
 		}
@@ -836,14 +850,15 @@ namespace VikingVillages
 		/// VillageLife.FreeForEnvoy), or for the gift, any that's up and about with nothing to fight
 		/// </summary>
 		/// <param name="anyAwake">True to take any that's up and about, not only one free to talk</param>
+		/// <param name="gift">Whether it's to hand the gift to, which leaves out a harbor's Dvergr</param>
 		/// <returns>The nearest such viking, or null when there's none</returns>
-		private VillageLife FindVillager(bool anyAwake)
+		private VillageLife FindVillager(bool anyAwake, bool gift = false)
 		{
 			VillageLife nearest = null;
 			float nearestDistance = TalkSearch;
 			foreach (VillageLife life in VillageLife.All)
 			{
-				if (life == null || !life.FreeForEnvoy(village, anyAwake))
+				if (life == null || !life.FreeForEnvoy(village, anyAwake, IsDvergr() && !gift))
 				{
 					continue;
 				}
@@ -860,13 +875,17 @@ namespace VikingVillages
 		/// <summary>
 		/// Starts a talk with one of the village's vikings, picked by what it is - a Dvergr viking's by its background,
 		/// asking about another of the village's vikings now and then, or one of the Dvergr's - about trade with a city's
-		/// Merchant
+		/// Merchant, and about life on the water with a harbor's Dvergr (see HarborDvergrSpeech)
 		/// </summary>
 		/// <param name="partner">The village's viking</param>
 		private void StartTalk(VillageLife partner)
 		{
 			Dictionary<string, string> values = EnvoySpeech.Values("", VillageNames.Get(village), OtherVillager(partner.Body()), "", FromAshlands());
 			string[][] dvergr = ((CityProfessions.Of(partner.Body().m_nview.GetZDO()) == CityProfessions.Profession.Merchant) ? EnvoySpeech.MerchantTalks : EnvoySpeech.DvergrTalks);
+			if (VillageDvergrSpeech.Is(partner.Body()))
+			{
+				dvergr = HarborDvergrSpeech.FromEnvoyTalks;
+			}
 			string[] lines = ((Role() == Envoy.VikingRole) ? EnvoySpeech.PickTalk(EnvoySpeech.ByBackground(EnvoySpeech.VikingTalks, Background()), values) : EnvoySpeech.PickTalk(Own(dvergr), values));
 			if (lines == null)
 			{
@@ -1215,7 +1234,7 @@ namespace VikingVillages
 		private void LookToGive()
 		{
 			ai.StopMoving();
-			VillageLife partner = FindVillager(false) ?? FindVillager(true);
+			VillageLife partner = FindVillager(false, true) ?? FindVillager(true, true);
 			if (partner == null)
 			{
 				if (Time.time - doingSince > GiftLookTime)
@@ -1242,7 +1261,7 @@ namespace VikingVillages
 			float nearestDistance = float.MaxValue;
 			foreach (VillageLife life in VillageLife.All)
 			{
-				if (life == null || !life.FreeForEnvoy(village, true))
+				if (life == null || !life.FreeForEnvoy(village, true, false))
 				{
 					continue;
 				}

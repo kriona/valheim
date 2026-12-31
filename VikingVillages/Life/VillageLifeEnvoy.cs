@@ -38,15 +38,16 @@ namespace VikingVillages
 		/// </summary>
 		/// <param name="host">The village the envoy visits</param>
 		/// <param name="anyAwake">True to take it whatever it's doing in the village, not only strolling or standing</param>
+		/// <param name="dvergrTalk">Whether it's one of the envoy's Dvergr coming to chat, who has talks with a harbor's
+		/// Dvergr too - a Dvergr viking's and the gift's are written for vikings</param>
 		/// <returns>True when it can</returns>
-		public bool FreeForEnvoy(Village host, bool anyAwake)
+		public bool FreeForEnvoy(Village host, bool anyAwake, bool dvergrTalk)
 		{
 			if (!active || host == null || village != host || humanoid == null || humanoid.IsDead() || nview == null || !nview.IsValid() || !nview.IsOwner())
 			{
 				return(false);
 			}
-			// The envoy's talks are written for vikings, so a PC or NPC Dvergr leaves them to those (see VillageDvergrSpeech)
-			if (ai.m_targetCreature != null || IsTraveler() || Asleep() || job is EnvoyTalkJob || VillageDvergrSpeech.Is(humanoid))
+			if (ai.m_targetCreature != null || IsTraveler() || Asleep() || job is EnvoyTalkJob || !HasWordsFor(dvergrTalk))
 			{
 				return(false);
 			}
@@ -55,6 +56,17 @@ namespace VikingVillages
 				return(job == null || (!job.Resting() && !job.Sitting() && !job.Outing()));
 			}
 			return(job == null || job is StrollJob || job is IdleJob);
+		}
+
+		/// <summary>
+		/// Checks whether there are talks for the viking to have with one of an envoy - any for a viking, and for a PC or
+		/// NPC Dvergr only those a harbor's Dvergr from the Mistlands have with the envoy's Dvergr (see HarborDvergrSpeech)
+		/// </summary>
+		/// <param name="dvergr">Whether the envoy's one is a Dvergr, rather than a Dvergr viking</param>
+		/// <returns>True when there are</returns>
+		private bool HasWordsFor(bool dvergr)
+		{
+			return(!VillageDvergrSpeech.Is(humanoid) || (dvergr && CityKind.IsHarbor(village) && !PCDvergr.PastMistlands(DvergrHome())));
 		}
 
 		/// <summary>
@@ -120,27 +132,27 @@ namespace VikingVillages
 		/// hasn't greeted this envoy yet, one anywhere in it that came to the middle, or else one at random within
 		/// TalkSearch. A viking out of the village, like one out foraging, greets the envoy once it's back. Only one seen
 		/// coming to the middle on this client is greeted, since which envoy a viking has greeted is kept only while it's
-		/// loaded
+		/// loaded. A PC or NPC Dvergr finds only one it has words for (see HasWordsFor)
 		/// </summary>
 		/// <param name="greeting">Set to whether the viking goes to greet it</param>
 		/// <returns>The envoy's one, or null when there's none</returns>
 		private EnvoyLife FindEnvoyToTalk(out bool greeting)
 		{
 			greeting = false;
-			if (IsTraveler() || EnvoyLife.All.Count == 0 || VillageDvergrSpeech.Is(humanoid))
+			if (IsTraveler() || EnvoyLife.All.Count == 0 || !HasWordsFor(true))
 			{
 				return(null);
 			}
 			if (InVillage(transform.position))
 			{
-				EnvoyLife fresh = EnvoyLife.All.Find((EnvoyLife envoy) => envoy.Visits(village) && envoy.FreeToTalk() && envoy.VisitId() != greetedEnvoy && envoy.ArrivedAt >= 0f);
+				EnvoyLife fresh = EnvoyLife.All.Find((EnvoyLife envoy) => envoy.Visits(village) && HasWordsFor(envoy.IsDvergr()) && envoy.FreeToTalk() && envoy.VisitId() != greetedEnvoy && envoy.ArrivedAt >= 0f);
 				if (fresh != null)
 				{
 					greeting = true;
 					return(fresh);
 				}
 			}
-			List<EnvoyLife> free = EnvoyLife.All.FindAll((EnvoyLife envoy) => envoy.Visits(village) && envoy.FreeToTalk() && Vector3.Distance(envoy.transform.position, transform.position) <= TalkSearch);
+			List<EnvoyLife> free = EnvoyLife.All.FindAll((EnvoyLife envoy) => envoy.Visits(village) && HasWordsFor(envoy.IsDvergr()) && envoy.FreeToTalk() && Vector3.Distance(envoy.transform.position, transform.position) <= TalkSearch);
 			if (free.Count == 0)
 			{
 				return(null);

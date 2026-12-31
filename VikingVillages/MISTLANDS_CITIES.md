@@ -186,26 +186,16 @@ Built, all but the harbor's fire rule. The details are in `LOGIC.md`. They use a
 
 ### What They Say
 
-Decided, not built. These are for Mistlands cities only.
+Built, and said once harbors are placed. Every line is in [Dvergr in a Harbor](DIALOG.md#dvergr-in-a-harbor) in DIALOG.md. These are for Mistlands cities only:
 
-The city's Dvergr talk about living in a harbor:
+- **The city's Dvergr** talk about living above the water, how few seekers come, getting their brethren to try a harbor, their Viking Jarl, how clever Viking boats are and being seasick
+- **The city's Dvergr and the envoy's** greet and talk with each other
+- **The envoy's Dvergr**, from the Ashlands, talk about how cold the water is and that you can't cook meat in it
 
-- How odd it is to live above the water and not underground
-- The water is safer than land, with fewer seeker attacks
-- Maybe they should convince their brethren to give harbors a try
-- Being under Viking leadership, positive and a little sarcastic
-- Admiring how clever Viking boats are
-- Wondering if they'll ever get over being seasick
+Suggested:
 
-While an envoy visits, the city's Dvergr and the envoy's have their own lines for each other:
-
-- Either: it's good to see you again
-- The envoy's: how's living on the water?
-
-The envoy's Dvergr, from the Ashlands, also talk about the water:
-
-- How odd it is that it's cold
-- How weird it is that you can't cook meat in it
+- The city's Dvergr don't talk with the envoy's Dvergr Vikings or take its gift, and leave both to the city's Vikings
+- 12 of the usual lines aren't said in a harbor, like those about sunny days, grass and being far from the mist
 
 ## The Harbor
 
@@ -757,7 +747,7 @@ These choices are suggested, and built:
 9. **[The Fisher](#the-fisher)** and the fishing spots they move between, which need the harbors placed
 10. **Food:** the Cookhouse's chests for raw fish, jotun puffs and magecaps. Foraging for the puffs and magecaps, the [diets](#the-diets), the [Mistlands feasts](#the-feasts), the [mages' eitr food](#mages-eitr-food), the [mead](#mead) and the [stockpile](#stockpile) are done
 11. **Supplies:** the [sap](#sap) chest. The [trips](#buy) for carrots, barley, spice, bait and honey, [mine raids](#blood-clots-and-royal-jelly) for royal jelly and blood clots, only those with ranged attacks hunting gjalls, buying poison resistance mead and sap from traders, and [selling the spare finds](#sell) are done, but traders from the Swamp bring the mead only once they [come by ship](#visitors-by-ship)
-12. **Dialog** for Vikings and Dvergr who live together, and the Dvergr's lines about [harbors and envoys](#what-they-say)
+12. **Dialog** for Vikings and Dvergr who live together, and the Dvergr's lines about [harbors and envoys](#what-they-say), which is done
 13. **Valkyries:** the [roost](#valkyries), flying to quests, [helping on hunts](#valkyries-on-hunts) and defending the harbor, which need the harbors placed. The travel sim's timing and feeding them are done, but the roost has to set `HarborValkyries.HomeKey` to the harbor's farm on each valkyrie, or she isn't fed. The quest [for a hook](#grappling-hooks) starts as soon as one has it, so getting on and flying off have to be built along with it, or its Viking leaves on foot
 14. **Docs and tests** with each step
 

@@ -36,8 +36,9 @@ namespace VikingVillages
 	/// What PC and NPC Dvergr say (see PCDvergr) - a small set of lines and talks, none of them the vikings', with a part
 	/// for the Dvergr of each land: the Whitebeards of the Mistlands grumble and know their stone, the Redbeards of the
 	/// Ashlands brag, bet and explore, and the Brownbeards of the Deep North are calm and kind, keep their word and shrug
-	/// off the cold. They say nothing else: VikingSpeech drops any line a Dvergr is given that doesn't come from here (see
-	/// Muted), so they keep quiet wherever they have no words
+	/// off the cold. Those living in a harbor have lines about it too (see HarborDvergrSpeech). They say nothing else:
+	/// VikingSpeech drops any line a Dvergr is given that doesn't come from here (see Muted), so they keep quiet wherever
+	/// they have no words
 	/// </summary>
 	/// <remarks>
 	/// Every line here is listed in the mod's DIALOG.md, which changes along with them. PC and NPC Dvergr share the lines,
@@ -628,7 +629,7 @@ namespace VikingVillages
 			{
 				return(null);
 			}
-			List<string[]> talks = new List<string[]>(TalksFor(leads, HomeOf(leader), answers, HomeOf(partner)));
+			List<string[]> talks = new List<string[]>(HarborDvergrSpeech.For(TalksFor(leads, HomeOf(leader), answers, HomeOf(partner)), LivesInHarbor(leader)));
 			// A Dvergr's talk is said without the village's name (see VillageLife.TalkSession.SpeakTurn)
 			talks.AddRange(AddedLines.All.Talks(AddedLines.KindOf(leader), AddedLines.KindOf(partner), false));
 			return(LineMemory.ChooseFor(leader, talks, VikingSpeech.FirstLine) ?? new string[0]);
@@ -689,7 +690,7 @@ namespace VikingVillages
 		/// <returns>The line</returns>
 		private static string Line(Character viking, DvergrMoment moment, params object[] values)
 		{
-			string[] lines = For(moment, HomeOf(viking));
+			string[] lines = HarborDvergrSpeech.For(For(moment, HomeOf(viking)), LivesInHarbor(viking));
 			VikingMoment? added = AddedMoment(moment, EnvMan.IsNight());
 			if (added != null)
 			{
@@ -761,6 +762,16 @@ namespace VikingVillages
 		private static int HomeOf(Character viking)
 		{
 			return(PCDvergr.Home((viking.m_nview != null) ? viking.m_nview.GetZDO() : null));
+		}
+
+		/// <summary>
+		/// Checks whether a Dvergr or viking is one of a harbor's own
+		/// </summary>
+		/// <param name="viking">The Dvergr or viking</param>
+		/// <returns>True when it is</returns>
+		private static bool LivesInHarbor(Character viking)
+		{
+			return(CityKind.IsHarbor(Village.Of((viking.m_nview != null) ? viking.m_nview.GetZDO() : null)));
 		}
 
 		/// <summary>
