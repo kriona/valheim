@@ -20,8 +20,8 @@ namespace VikingVillages
 		internal static readonly Dictionary<string, int> KeptTrophies = new Dictionary<string, int> { { "TrophyDeer", 2 } };
 
 		/// <summary>
-		/// How many arrows the chests hold at least before the village buys more, and how many sets of food it buys at
-		/// most when it's short
+		/// How many arrows in the chests or on their way there are enough that the village buys none (see LowOnArrows),
+		/// and how many sets of food it buys at most when it's short
 		/// </summary>
 		internal const int ArrowsLow = 100;
 		internal const int FoodSets = 2;
@@ -95,6 +95,26 @@ namespace VikingVillages
 				return(KeptTrophies.TryGetValue(prefab, out int kept) ? kept : 0);
 			}
 			return(CityTraderDeal.IsIdol(prefab) ? 0 : KeptStacks * Mathf.Max(1, maxStack));
+		}
+
+		/// <summary>
+		/// Checks whether a village is low on arrows - its chests hold fewer than ArrowsLow of every kind together,
+		/// counting those its vikings are carrying to them, so a set just bought counts before it's put away
+		/// </summary>
+		/// <param name="stored">How many arrows its chests hold</param>
+		/// <param name="coming">How many of each item are on their way to its chests, by prefab name</param>
+		/// <returns>True when it is</returns>
+		internal static bool LowOnArrows(int stored, Dictionary<string, int> coming)
+		{
+			int arrows = stored;
+			foreach (KeyValuePair<string, int> item in coming)
+			{
+				if (item.Key.StartsWith("Arrow"))
+				{
+					arrows += item.Value;
+				}
+			}
+			return(arrows < ArrowsLow);
 		}
 
 		/// <summary>

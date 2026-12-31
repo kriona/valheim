@@ -429,8 +429,8 @@ namespace VikingVillages
 		/// <summary>
 		/// Lists what the village wants from the merchant, in what it has in stock, most wanted first - what its goal's
 		/// next step is after (see CurrentGoalStep), what the trinkets its PC vikings without one prefer take (see
-		/// TrinketWants), arrows while the chests hold fewer than TraderVillage.ArrowsLow and a viking has a bow, a set of
-		/// each of the TraderVillage.FoodSets cheapest foods the chests have room for while it's short of food (see
+		/// TrinketWants), a set of arrows while it's low on them (see TraderVillage.LowOnArrows) and a viking has a bow, a
+		/// set of each of the TraderVillage.FoodSets cheapest foods the chests have room for while it's short of food (see
 		/// BuysFood), then a Dverger circlet and a strength belt for each of its vikings who lacks one (see
 		/// VillageQuests.Lacks), which it hands out once it's back - or a city's own wants (see CityTradeWants)
 		/// </summary>
@@ -456,7 +456,7 @@ namespace VikingVillages
 				AddWant(wants, wares, stock, want.Key, want.Value);
 			}
 			bool archer = village.Vikings().Exists((Character viking) => HasBow(viking));
-			if (archer && ChestArrows(chests) < TraderVillage.ArrowsLow)
+			if (archer && TraderVillage.LowOnArrows(ChestArrows(chests), LookAtHauls(village).Total))
 			{
 				foreach (TraderTrade.Ware ware in wares.Values)
 				{

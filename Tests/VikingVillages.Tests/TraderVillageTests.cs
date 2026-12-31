@@ -86,6 +86,21 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that a village is low on arrows with fewer than 100 in its chests and on their way there, of every kind
+		/// together, and that nothing else on its way counts
+		/// </summary>
+		[Fact]
+		public void CountsArrowsOnTheirWayToTheChests()
+		{
+			Assert.True(TraderVillage.LowOnArrows(99, new Dictionary<string, int>()));
+			Assert.False(TraderVillage.LowOnArrows(100, new Dictionary<string, int>()));
+			Assert.False(TraderVillage.LowOnArrows(0, new Dictionary<string, int> { { "ArrowFlint", 100 } }));
+			Assert.False(TraderVillage.LowOnArrows(40, new Dictionary<string, int> { { "ArrowFlint", 30 }, { "ArrowFire", 30 } }));
+			Assert.True(TraderVillage.LowOnArrows(40, new Dictionary<string, int> { { "ArrowFlint", 30 }, { "ArrowFire", 29 } }));
+			Assert.True(TraderVillage.LowOnArrows(99, new Dictionary<string, int> { { "Tin", 10 }, { "BoltBone", 100 } }));
+		}
+
+		/// <summary>
 		/// Checks that a village buys what it wants most first, as far as its coins go
 		/// </summary>
 		[Fact]
