@@ -100,7 +100,7 @@ A [city](CITIES.md#quests) picks the first of these that it can go on, then look
 | 11 | Forage for wood | No axe, and too little wood for a stone axe | Foragers |
 | 12 | Mine stone | Out of stone, as for a village (7) | Adventurers |
 | 13 | Get resin, as for a village (8) | Lights to fuel and no resin | Adventurers or Woodcutters, whichever bring home more |
-| 14 | What the Midsummer Crowns, Celebratory Caps, Horn of Celebration, Tankards and medium healing and stamina mead bases take, in that order | Its Weaver, Tavernkeepers or Brewer are short of them | Whoever the quest goes with |
+| 14 | What the Midsummer Crowns, Celebratory Caps, Horn of Celebration, Tankards and the bases of the [meads its Brewer makes](JOBS.md#brew) take, in that order | Its Weaver, Tavernkeepers or Brewer are short of them | Whoever the quest goes with |
 | 15 | [Raid infested mines](#infested-mines) for more royal jelly or blood clots | A harbor with 148 royal jelly or 28 blood clots at most | Adventurers |
 | 16 | Buy barrel hoops, or go for the coins for them, as for a village (9) | Barrels are destroyed | The Merchant and an Adventurer, or Adventurers for coins |
 | 17 | Sell treasure, all but 10 each of the rubies, amber, amber pearls and silver necklaces | The Shop's two treasure chests have no empty slot, and its three coin chests aren't full (71,928 coins) | The Merchant and an Adventurer |
@@ -126,6 +126,7 @@ A city's Vikings never hunt wild prey past its ground, and its Foragers pick not
 - They hunt deer while it holds less raw deer meat than the Cookhouse's pantry keeps, or on the feast diet, less than its emergency stockpile, raw and cooked together (see [CITYFOOD.md](CITYFOOD.md#the-chain-at-a-glance)). Of lox and deer, the one it's shorter of goes first
 - Its [Foragers](PLAINS_CITIES.md#forager) forage for cloudberries, then raspberries, then dandelions, for as many as the chests keeping them have room for, less what lies about the city or its Vikings carry. They go only when that's at least what one of them brings home from 4 plants (60 cloudberries, 4 raspberries or dandelions)
 - A [harbor's](MISTLANDS_CITIES.md#hunt-fish-or-forage) Foragers forage for jotun puffs, then magecaps, ahead of those plants. It keeps 100 of each, and they go only when it has room for a full day's, 36
+- A [harbor's](MISTLANDS_CITIES.md#mead) Foragers go for cloudberries only when it has fewer than 30, and never for raspberries
 - Only a [harbor's](MISTLANDS_CITIES.md#who-lives-there) Viking Forager goes to the Meadows, for plants or bees. Its Dvergr Foragers keep to the harder biomes
 - A [harbor's](MISTLANDS_CITIES.md#sap) Foragers [collect sap](#sap) ahead of those plants while it has less than 250, or less than the next step of its goal takes
 

@@ -531,8 +531,8 @@ namespace VikingVillages
 		/// <summary>
 		/// What a harbor's chests start with where it isn't a Plains city's items with the harbor's food in their place (see
 		/// InHarbor), by their roles' names - its feasts, 2 stacks of raw fish, 3 days of cooked hare meat for those outside
-		/// the barracks, the mages' eitr food beside the Cookhouse's wood, and nothing in place of the flour and the lox meat
-		/// for pies
+		/// the barracks, the mages' eitr food beside the Cookhouse's wood, a stack of each of its mead ingredients but 2 of
+		/// royal jelly, which its feasts and mages take too, and nothing in place of the flour and the lox meat for pies
 		/// </summary>
 		private static readonly Dictionary<string, Entry[]> HarborEntries = new Dictionary<string, Entry[]>(System.StringComparer.OrdinalIgnoreCase)
 		{
@@ -541,13 +541,15 @@ namespace VikingVillages
 			{ "Bakery:6", new Entry[0] },
 			{ "Cookhouse:0", new[] { S(CityFood.RawFish, 2) } },
 			{ CityFood.PantryChest, new[] { F(CityFood.CookedHareMeat, OthersPCs, OthersNPCs).ForHarbor(CityFood.CookedHareMeat) } },
-			{ HarborMageFood.Chest, new[] { N("Wood", 50), N(CityFood.SeekerAspic, HarborMageFood.StartingAspic), N(CityFood.Porridge, HarborMageFood.StartingPorridge) } }
+			{ HarborMageFood.Chest, new[] { N("Wood", 50), N(CityFood.SeekerAspic, HarborMageFood.StartingAspic), N(CityFood.Porridge, HarborMageFood.StartingPorridge) } },
+			{ "Brewery:0", new[] { S(HarborSupplies.Honey, 1) } },
+			{ "Brewery:1", new[] { S(HarborMines.BloodClot, 1), S(HarborMines.RoyalJelly, 2), S("MushroomYellow", 1), S(CityCrafts.CrownIngredient, 1) } }
 		};
 
 		/// <summary>
 		/// Works out what a chest starts with in a harbor - its own there (see HarborEntries), or a Plains city's items with
-		/// the harbor's food in place of the Plains city's (see CityFood.ForHarbor), without the cloudberries for those who
-		/// live there, and in a tavern cooked hare meat too, which its NPC vikings eat
+		/// the harbor's food and mead in place of the Plains city's (see CityFood.ForHarbor), without the cloudberries for
+		/// those who live there, and in a tavern cooked hare meat too, which its NPC vikings eat
 		/// </summary>
 		/// <param name="chest">The chest</param>
 		/// <returns>The entries</returns>

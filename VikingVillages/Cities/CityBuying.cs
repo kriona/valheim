@@ -101,7 +101,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Checks whether the Merchant leaves an item to the city's own cooks, Brewer and Weaver rather than buy it to keep
-		/// its chests stocked - the food and mead they deliver (see CityChests.DeliveredFood), the rest of what the Chef and
+		/// its chests stocked - the food and mead they deliver in either kind of city (see CityChests.DeliveredFood and
+		/// CityFood.ForHarbor), the rest of what the Chef and
 		/// Baker of either kind of city make (see CityFood.MakesAnywhere), like the lox meat pies for the feasts, and the
 		/// linen thread the Weaver spins. The pies' chest keeps so few that it's running very
 		/// low as soon as it's under half, right where selling the spare ones leaves it (see CityTraderDeal.FoodSale), and
@@ -111,7 +112,7 @@ namespace VikingVillages
 		/// <returns>True when they do</returns>
 		internal static bool LeftToItsMakers(string prefab)
 		{
-			if (prefab == CityExcess.ThreadPrefab || System.Array.IndexOf(CityChests.DeliveredFood, prefab) >= 0)
+			if (prefab == CityExcess.ThreadPrefab || System.Array.Exists(CityChests.DeliveredFood, (string item) => item == prefab || CityFood.ForHarbor(item) == prefab))
 			{
 				return(true);
 			}

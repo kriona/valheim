@@ -7,8 +7,8 @@ namespace VikingVillages
 	/// <summary>
 	/// The 2-day rotation of the Brewery's fermenters (see PLAINS_CITIES.md's Brewer) - mead takes 1.33 days to ferment, so
 	/// each fermenter is set to ferment on one day and tapped on the next, with the Brewery's 4 in 2 pairs a day apart, so 2
-	/// are tapped and set again each day. A new city starts with each pair holding a medium healing and a medium stamina
-	/// mead base, the first pair just set and the second set a day before. Each fermenter keeps the day it's set on,
+	/// are tapped and set again each day. A new city starts with each pair holding the base of its healing mead and a medium
+	/// stamina mead base, the first pair just set and the second set a day before. Each fermenter keeps the day it's set on,
 	/// odd or even, and the Brewer only sets it on such a day, waiting when setting it then would break the pattern
 	/// </summary>
 	internal static class CityBrewing
@@ -20,20 +20,35 @@ namespace VikingVillages
 		internal const string BreweryName = "Brewery";
 
 		/// <summary>
-		/// The mead bases the Brewer ferments, and the meads they turn into, in the same order
+		/// The healing mead a Plains city drinks and the one a harbor does, and the stamina mead both do
 		/// </summary>
-		internal static readonly string[] Bases = { "MeadBaseHealthMedium", "MeadBaseStaminaMedium", "MeadBasePoisonResist" };
-		internal static readonly string[] Meads = { "MeadHealthMedium", "MeadStaminaMedium", PoisonMead };
+		internal const string HealingMead = "MeadHealthMedium";
+		internal const string HarborHealingMead = "MeadHealthMajor";
+		internal const string StaminaMead = "MeadStaminaMedium";
+
+		/// <summary>
+		/// The mead bases a Brewer of either kind of city ferments, and the meads they turn into, in the same order. Which
+		/// of them it makes goes by its city (see MadeIn)
+		/// </summary>
+		internal static readonly string[] Bases = { "MeadBaseHealthMedium", "MeadBaseStaminaMedium", "MeadBasePoisonResist", "MeadBaseHealthMajor" };
+		internal static readonly string[] Meads = { HealingMead, StaminaMead, PoisonMead, HarborHealingMead };
+
+		/// <summary>
+		/// The meads a Plains city's Brewer makes and those a harbor's does, the healing and stamina meads first (see
+		/// StartBase)
+		/// </summary>
+		private static readonly string[] PlainsMeads = { HealingMead, StaminaMead, PoisonMead };
+		private static readonly string[] HarborMeads = { HarborHealingMead, StaminaMead };
 
 		/// <summary>
 		/// The poison resistance mead, kept in the Brewery for the city's Vikings to take on quests (see
-		/// QuestFightGame), and the most of it kept
+		/// QuestFightGame), and the most of it kept. A harbor's Merchants buy it (see CityBuying)
 		/// </summary>
 		internal const string PoisonMead = "MeadPoisonResist";
 		internal const int PoisonMeadKept = 20;
 
 		/// <summary>
-		/// How many of the Bases a new city's fermenters start with, from the first - healing and stamina
+		/// How many of the meads its Brewer makes a new city's fermenters start with, from the first - healing and stamina
 		/// </summary>
 		private const int StartBases = 2;
 
@@ -50,13 +65,35 @@ namespace VikingVillages
 		public static readonly int DaysKey = "kriona.VikingVillages.fermenterDays".GetStableHashCode();
 
 		/// <summary>
+		/// Lists the meads a city's Brewer makes - a Plains city's medium healing and stamina meads and poison resistance
+		/// mead, or a harbor's major healing mead and medium stamina mead
+		/// </summary>
+		/// <param name="harbor">Whether the city is a harbor</param>
+		/// <returns>The meads' prefab names</returns>
+		internal static string[] MadeIn(bool harbor)
+		{
+			return(harbor ? HarborMeads : PlainsMeads);
+		}
+
+		/// <summary>
+		/// Gets the mead base a mead ferments from
+		/// </summary>
+		/// <param name="mead">The mead's prefab name, one of Meads</param>
+		/// <returns>The mead base's prefab name</returns>
+		internal static string BaseOf(string mead)
+		{
+			return(Bases[System.Array.IndexOf(Meads, mead)]);
+		}
+
+		/// <summary>
 		/// Works out the mead base a new city's fermenter starts with - healing and stamina in turn
 		/// </summary>
 		/// <param name="index">The fermenter's place among the Brewery's, from 0</param>
+		/// <param name="harbor">Whether the city is a harbor</param>
 		/// <returns>The mead base's prefab name</returns>
-		internal static string StartBase(int index)
+		internal static string StartBase(int index, bool harbor)
 		{
-			return(Bases[index % StartBases]);
+			return(BaseOf(MadeIn(harbor)[index % StartBases]));
 		}
 
 		/// <summary>
@@ -211,13 +248,14 @@ namespace VikingVillages
 		/// </summary>
 		/// <param name="zdo">The fermenter's ZDO</param>
 		/// <param name="index">Its place among the Brewery's, from 0</param>
-		internal static void Start(ZDO zdo, int index)
+		/// <param name="harbor">Whether the city is a harbor</param>
+		internal static void Start(ZDO zdo, int index, bool harbor)
 		{
 			if (ZNet.instance == null || EnvMan.instance == null)
 			{
 				return;
 			}
-			zdo.Set(ZDOVars.s_content, StartBase(index).GetStableHashCode());
+			zdo.Set(ZDOVars.s_content, StartBase(index, harbor).GetStableHashCode());
 			zdo.Set(ZDOVars.s_startTime, StartedAt(ZNet.instance.GetTime().Ticks, index));
 			zdo.Set(DaysKey, DaysFor(index, EnvMan.instance.GetDay()));
 		}

@@ -73,8 +73,9 @@ namespace VikingVillages
 		private static readonly Ware[] OthersBought =
 		{
 			new Ware("Flax", 6, 0),
-			new Ware("MeadHealthMedium", 25, 0),
-			new Ware("MeadStaminaMedium", 25, 0),
+			new Ware(CityBrewing.HealingMead, 25, 0),
+			new Ware(CityBrewing.HarborHealingMead, 45, 0),
+			new Ware(CityBrewing.StaminaMead, 25, 0),
 			new Ware(CityExcess.TarPrefab, 3, 0),
 			new Ware("LoxPelt", 8, 0)
 		};

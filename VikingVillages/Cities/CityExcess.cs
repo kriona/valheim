@@ -96,10 +96,11 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// The meads the Merchant sells players and the Dvergr envoy - the poison resistance mead isn't one, since the city keeps it for
-		/// its Vikings going on quests (see CityBrewing.PoisonMead)
+		/// The meads the Merchant sells players and the Dvergr envoy, a Plains city's and a harbor's alike, since neither's
+		/// Brewery keeps the other's healing mead. The poison resistance mead isn't one, since the city keeps it for its
+		/// Vikings going on quests (see CityBrewing.PoisonMead)
 		/// </summary>
-		internal static readonly string[] MeadsSold = { "MeadHealthMedium", "MeadStaminaMedium" };
+		internal static readonly string[] MeadsSold = { CityBrewing.HealingMead, CityBrewing.HarborHealingMead, CityBrewing.StaminaMead };
 
 		/// <summary>
 		/// Checks whether an item is one of MeadsSold

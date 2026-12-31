@@ -1289,7 +1289,7 @@ namespace VikingVillages
 			}
 			if (item.Fermenter > 0)
 			{
-				CityBrewing.Start(zdo, item.Fermenter - 1);
+				CityBrewing.Start(zdo, item.Fermenter - 1, CityKind.BaseOf(city) == CityKind.Harbor);
 			}
 			if (CityPlayerHouse.Has(plan, item))
 			{

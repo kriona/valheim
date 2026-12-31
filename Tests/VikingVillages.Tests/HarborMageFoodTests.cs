@@ -97,7 +97,7 @@ namespace VikingVillages.Tests
 				Assert.Equal(0, CityRestock.Kept(CityFood.Porridge, false, Day, PorridgeBurn, diet));
 				Assert.Equal(0, CityRestock.Kept(CityFood.CookedFish, false, Day, 1200f, diet, true));
 				Assert.Equal(0, CityRestock.Kept(CityFood.CookedHareMeat, false, Day, 1200f, diet, true));
-				Assert.Equal(CityRestock.MeadKept, CityRestock.Kept(CityRestock.Mead, false, Day, 0f, diet, true));
+				Assert.Equal(CityRestock.MeadKept, CityRestock.Kept(CityBrewing.HarborHealingMead, false, Day, 0f, diet, true));
 			}
 			Assert.Equal(0, CityRestock.Kept(CityFood.CookedSeekerMeat, false, Day, Day, CityFood.Diet.HarborFeast, true));
 			Assert.Equal(2, CityRestock.Kept(CityFood.CookedSeekerMeat, false, Day, Day, CityFood.Diet.Harbor, true));

@@ -134,5 +134,21 @@ namespace VikingVillages
 		{
 			return((food == CityFood.SeekerAspic && ingredient == HarborMines.RoyalJelly) ? Mathf.Max(0, feastShort) * perPorridge : 0);
 		}
+
+		/// <summary>
+		/// Works out how much royal jelly the Brewer leaves the Chef when making major healing mead - what it takes to make
+		/// all the porridge and seeker aspic the feasts and mages are short of
+		/// </summary>
+		/// <param name="porridge">How much porridge the Chef has yet to make</param>
+		/// <param name="perPorridge">How much royal jelly a porridge takes</param>
+		/// <param name="aspic">How much seeker aspic the Chef has yet to make</param>
+		/// <param name="perAspicCraft">How much royal jelly a craft of seeker aspic takes</param>
+		/// <param name="aspicMade">How many seeker aspics a craft makes</param>
+		/// <returns>How much</returns>
+		internal static int LeftByBrewer(int porridge, int perPorridge, int aspic, int perAspicCraft, int aspicMade)
+		{
+			int crafts = Mathf.CeilToInt(Mathf.Max(0, aspic) / (float)Mathf.Max(1, aspicMade));
+			return(Mathf.Max(0, porridge) * perPorridge + crafts * perAspicCraft);
+		}
 	}
 }

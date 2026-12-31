@@ -105,9 +105,10 @@ namespace VikingVillages
 		/// <summary>
 		/// Finds a mead base for a city's Brewer to make at its station, the way a meal is made (see MealJob) - one the
 		/// chests hold fewer than CityBrewing.BasesKept of, while the city's Make order for its mead asks for all a base
-		/// makes (see CityBrewing.BaseWanted), in the order of CityBrewing.Bases as each is wanted, from what the city's chests
-		/// hold past what the Brewer leaves for the Baker and the households (see BrewerLeaves). What's fermenting and
-		/// the bases made are counted now as well as by the order, which misses a base made since the ledger was counted
+		/// makes (see CityBrewing.BaseWanted), in the order of CityBrewing.MadeIn as each is wanted, from what the city's
+		/// chests hold past what the Brewer leaves for the Baker and the households (see BrewerLeaves), and the royal jelly
+		/// past what a harbor's Brewer leaves its Chef (see JellyLeftToChef). What's fermenting and the bases made are
+		/// counted now as well as by the order, which misses a base made since the ledger was counted
 		/// </summary>
 		/// <returns>The job, or null when no base is wanted, the city is short of what one takes, or its station is in
 		/// use</returns>
@@ -127,10 +128,10 @@ namespace VikingVillages
 			CityLedger ledger = CityLedger.Of(village);
 			int[] fermenting = CityBrewing.Fermenting(fermenters);
 			int[] perBase = CityBrewing.PerBase();
-			for (int i = 0; i < CityBrewing.Bases.Length; i++)
+			foreach (string mead in CityBrewing.MadeIn(CityKind.IsHarbor(village)))
 			{
+				int i = System.Array.IndexOf(CityBrewing.Meads, mead);
 				string meadBase = CityBrewing.Bases[i];
-				string mead = CityBrewing.Meads[i];
 				int held = Stored(meadBase, chests) + CarriedLootOf(meadBase);
 				int roomLeft = CityBrewing.RoomLeft(CityWorkOrders.FillRoom(ledger, mead, SourceRoom(mead, chests)), fermenting[i], held, perBase[i]);
 				if (!CityBrewing.BaseWanted(held, CityWorkOrders.MakeRoom(ledger, mead, roomLeft), perBase[i]))
@@ -153,12 +154,42 @@ namespace VikingVillages
 					TestLog.Count("Mead bases not made, by what they lacked", meadBase + " (no " + leftToOthers + " past what the Baker and the households keep)");
 					continue;
 				}
+				int jelly = plan.Others.Find((KeyValuePair<string, int> other) => other.Key == HarborMines.RoyalJelly).Value;
+				if (jelly > 0 && Stored(HarborMines.RoyalJelly, chests) + CarriedCraft(HarborMines.RoyalJelly) - jelly < JellyLeftToChef(ledger))
+				{
+					TestLog.Count("Mead bases not made, by what they lacked", meadBase + " (no " + HarborMines.RoyalJelly + " past what the feasts and mages take)");
+					continue;
+				}
 				if (plan.Station != null && plan.Wood <= 0 && ClaimObject(plan.Station.GetComponent<ZNetView>()))
 				{
 					return(new MealJob(this, plan, 1, null, mead));
 				}
 			}
 			return(null);
+		}
+
+		/// <summary>
+		/// Works out how much royal jelly a harbor's Brewer leaves its Chef for the feasts and mages (see
+		/// HarborMageFood.LeftByBrewer), by the porridge and seeker aspic the city has yet to make
+		/// </summary>
+		/// <param name="ledger">The city's ledger, or null before it's counted</param>
+		/// <returns>How much, 0 when the city has room for neither</returns>
+		private static int JellyLeftToChef(CityLedger ledger)
+		{
+			Recipe porridge = CraftRecipe(CityFood.Porridge);
+			Recipe aspic = CraftRecipe(CityFood.SeekerAspic);
+			return(HarborMageFood.LeftByBrewer(YetToMake(ledger, CityFood.Porridge), AmountIn(porridge, HarborMines.RoyalJelly), YetToMake(ledger, CityFood.SeekerAspic), AmountIn(aspic, HarborMines.RoyalJelly), ((aspic != null) ? aspic.m_amount : 1)));
+		}
+
+		/// <summary>
+		/// Works out how many of a food a city has yet to make to fill its room for it (see CityWorkOrders.MakeAmount)
+		/// </summary>
+		/// <param name="ledger">The city's ledger, or null before it's counted</param>
+		/// <param name="food">The food's prefab name</param>
+		/// <returns>How many, 0 or less with no more to make</returns>
+		private static int YetToMake(CityLedger ledger, string food)
+		{
+			return((ledger != null && ledger.Room.TryGetValue(food, out int room)) ? CityWorkOrders.MakeAmount(ledger, food, room) : 0);
 		}
 
 		/// <summary>

@@ -166,7 +166,6 @@ namespace VikingVillages.Tests
 				Assert.Contains(food, CityFood.Makes(CityProfessions.Profession.Chef, true));
 			}
 			Assert.Empty(CityDeliveries.Delivers(CityProfessions.Profession.Baker, true));
-			Assert.Equal(CityDeliveries.Delivers(CityProfessions.Profession.Brewer), CityDeliveries.Delivers(CityProfessions.Profession.Brewer, true));
 			Assert.Empty(CityDeliveries.Fetches(CityProfessions.Profession.Chef, true));
 			Assert.NotEmpty(CityDeliveries.Fetches(CityProfessions.Profession.Chef));
 		}
@@ -205,7 +204,6 @@ namespace VikingVillages.Tests
 			Assert.DoesNotContain("OnionSoup", chef);
 			Assert.DoesNotContain(CityFood.CookedFish, CityWorkOrders.Makes(CityProfessions.Profession.Chef, false));
 			Assert.DoesNotContain("Bread", CityWorkOrders.Makes(CityProfessions.Profession.Baker, true));
-			Assert.Equal(CityBrewing.Meads, CityWorkOrders.Makes(CityProfessions.Profession.Brewer, true));
 		}
 
 		/// <summary>

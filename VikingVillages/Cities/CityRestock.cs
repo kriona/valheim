@@ -13,15 +13,9 @@ namespace VikingVillages
 		internal const int MeadKept = 2;
 
 		/// <summary>
-		/// The healing mead it keeps
-		/// </summary>
-		internal const string Mead = "MeadHealthMedium";
-
-		/// <summary>
-		/// How many stamina meads a viking keeps, and the one it keeps
+		/// How many stamina meads a viking keeps
 		/// </summary>
 		internal const int StaminaMeadKept = 1;
-		internal const string StaminaMead = "MeadStaminaMedium";
 
 		/// <summary>
 		/// Checks whether a viking restocks from a chest in its home - one food and mead are delivered to (see
@@ -36,8 +30,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Works out how many of an item a viking keeps - a day's worth of each food of its diet, eating each again once
-		/// it's 60% worn off (see CityFood.MealsPerDay), MeadKept healing meads and
-		/// StaminaMeadKept stamina meads
+		/// it's 60% worn off (see CityFood.MealsPerDay), MeadKept healing meads, medium ones or in a harbor major ones, and
+		/// StaminaMeadKept medium stamina meads
 		/// </summary>
 		/// <param name="prefab">The item's prefab name</param>
 		/// <param name="npc">Whether it's an NPC viking</param>
@@ -48,15 +42,16 @@ namespace VikingVillages
 		/// <returns>How many, 0 for anything it doesn't keep</returns>
 		internal static int Kept(string prefab, bool npc, float dayLength, float burnTime, CityFood.Diet diet, bool mage = false)
 		{
-			if (prefab == Mead)
+			bool harbor = CityFood.OnHarborDiet(diet);
+			if (prefab == (harbor ? CityBrewing.HarborHealingMead : CityBrewing.HealingMead))
 			{
 				return(MeadKept);
 			}
-			if (prefab == StaminaMead)
+			if (prefab == CityBrewing.StaminaMead)
 			{
 				return(StaminaMeadKept);
 			}
-			bool eats = ((mage && CityFood.OnHarborDiet(diet)) ? HarborMageFood.Takes(prefab, diet) : CityFood.InDiet(prefab, npc, diet));
+			bool eats = ((mage && harbor) ? HarborMageFood.Takes(prefab, diet) : CityFood.InDiet(prefab, npc, diet));
 			return(eats ? UnityEngine.Mathf.CeilToInt(CityFood.MealsPerDay(dayLength, new[] { burnTime })) : 0);
 		}
 

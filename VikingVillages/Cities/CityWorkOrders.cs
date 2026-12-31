@@ -68,8 +68,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Lists what a profession makes for the households - the Chef's and Baker's foods in any kind of city (see
-		/// CityFood.MakesAnywhere), as a city's ledger has room only for its own, and the Brewer's meads (see
-		/// CityBrewing.Meads)
+		/// CityFood.MakesAnywhere) and the Brewer's meads (see CityBrewing.Meads), as a city's ledger has room only for its
+		/// own
 		/// </summary>
 		/// <param name="profession">The profession</param>
 		/// <returns>The items' prefab names, none for a profession that makes none of them</returns>
@@ -80,14 +80,14 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Lists what a profession makes for the households in one kind of city - the Chef's and Baker's foods there (see
-		/// CityFood.Makes), and the Brewer's meads (see CityBrewing.Meads)
+		/// CityFood.Makes), and the Brewer's meads (see CityBrewing.MadeIn)
 		/// </summary>
 		/// <param name="profession">The profession</param>
 		/// <param name="harbor">Whether its city is a harbor</param>
 		/// <returns>The items' prefab names, none for a profession that makes none of them</returns>
 		internal static string[] Makes(CityProfessions.Profession profession, bool harbor)
 		{
-			return((profession == CityProfessions.Profession.Brewer) ? CityBrewing.Meads : CityFood.Makes(profession, harbor));
+			return((profession == CityProfessions.Profession.Brewer) ? CityBrewing.MadeIn(harbor) : CityFood.Makes(profession, harbor));
 		}
 
 		/// <summary>

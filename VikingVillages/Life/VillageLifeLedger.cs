@@ -96,7 +96,10 @@ namespace VikingVillages
 			{
 				CityLedger.Add(ledger.HeldBack, held.Key, held.Value);
 			}
-			CityLedger.Add(ledger.HeldBack, CityFood.Cloudberry, CityChests.BakeryCloudberries);
+			if (!CityKind.IsHarbor(village))
+			{
+				CityLedger.Add(ledger.HeldBack, CityFood.Cloudberry, CityChests.BakeryCloudberries);
+			}
 			CityFood.CountDiets(village, out int dietPCs, out int dietNPCs);
 			CountDiet(village, chests, ledger, servings, dietPCs, dietNPCs);
 			CityLedger.Add(ledger.HeldBack, CityFood.CookedDeerMeat, CityFood.DeerMeatKept(ledger.Diet, ((previous != null) ? previous.Food : CityFood.Level.Enough), dietPCs));
@@ -331,6 +334,7 @@ namespace VikingVillages
 		private static void CountHouseholdNeeds(Village village, List<Container> chests, CityLedger ledger)
 		{
 			float dayLength = ((EnvMan.instance != null) ? EnvMan.instance.m_dayLengthSec : 1800f);
+			bool harbor = CityKind.IsHarbor(village);
 			List<Container> destinations = chests.FindAll((Container chest) => CityDeliveries.IsDestination(CityChests.RoleNameOf(chest)));
 			List<Character> vikings = village.Vikings();
 			foreach (VillagePaths.House house in village.Houses)
@@ -366,9 +370,13 @@ namespace VikingVillages
 				foreach (string item in CityDeliveries.Sources.Keys)
 				{
 					CityProfessions.Profession deliverer = CityWorkOrders.Deliverer(item);
+					if (System.Array.IndexOf(CityDeliveries.Delivers(deliverer, harbor), item) < 0)
+					{
+						continue;
+					}
 					List<Container> takers = inHouse.FindAll((Container chest) => CityDeliveries.DeliversTo(deliverer, CityChests.RoleNameOf(chest)));
 					ItemDrop.ItemData sample = RoomSample(item);
-					if (deliverer == CityProfessions.Profession.None || takers.Count == 0 || sample == null)
+					if (takers.Count == 0 || sample == null)
 					{
 						continue;
 					}

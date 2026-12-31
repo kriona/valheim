@@ -78,7 +78,7 @@ A [harbor's](MISTLANDS_CITIES.md#mages-eitr-food) Viking mages eat seeker aspic 
 
 - **The Chef** makes both at the cauldron, until the Cookhouse's wood chest holds 3 days' worth for the Viking mages the harbor keeps (`CityMages.StartedVikings`), those out on quests too. That's 15 aspic and 18 porridge for 3 mages, which a new harbor starts with
 - **What the Chef makes first:** the porridge the feasts lack, then whichever of the two the mages have fewer days of (`HarborMageFood.First`)
-- **Royal jelly:** aspic takes only what the feasts' porridge leaves (`HarborMageFood.LeftForFeasts`)
+- **Royal jelly:** aspic takes only what the feasts' porridge leaves (`HarborMageFood.LeftForFeasts`), and the Brewer's major healing mead only what both leave (`HarborMageFood.LeftByBrewer`)
 - **On waking,** a mage takes a day's worth from the Cookhouse, 2 of each, wherever they live (`FindRestockChest`). They take none of the fish or meat at home, but cooked seeker meat when there are no feasts
 - **Eating from a chest:** a mage looks through the whole harbor for eitr food before filling a place with something else (`FoodChestFor`)
 - **No one else** eats it, wounded or not (`LeavesInChest`)
@@ -132,6 +132,7 @@ A harbor's chests keep the same, apart from these (`CityChests.HarborRoles`):
 | Bakery:2 | 10 Mistlands feasts, 10 Misthare Supreme, 10 Yggdrasil porridge, 20 cooked seeker meat and 40 Mistlands spice |
 | Bakery:3 and 6 | Nothing |
 | Bakery:4 | Wood and unbaked Misthare Supreme |
+| Brewery:1 | 200 royal jelly, which the Chef takes from too, 50 blood clots, 350 yellow mushrooms and 50 dandelions |
 
 The last two chests of the Storage Hall take the backup food and raw deer meat, or a harbor's raw hare meat, the pantry has no room for. The Maintenance Worker moves the meat to the pantry once it has room.
 
@@ -448,7 +449,7 @@ Nothing else checks hunger partway through a job. The periodic look for work dur
 
 ### Restocking
 
-- On waking, a viking takes enough of each diet food from its home for a day, plus 2 healing meads (`RestockJob`)
+- On waking, a viking takes enough of each diet food from its home for a day, plus 2 healing meads, medium or in a harbor major, and a medium stamina mead (`RestockJob`)
 - It takes nothing when its pack is full
 
 ### Providers

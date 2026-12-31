@@ -119,7 +119,7 @@ namespace VikingVillages.Tests
 			Assert.Equal(new[] { "CookedLoxMeat", "OnionSoup", "Bread", "MeadHealthMedium", "MeadStaminaMedium" }, CityRespawnAid.Items(CityFood.Diet.Feast));
 			foreach (CityFood.Diet diet in new[] { CityFood.Diet.Harbor, CityFood.Diet.HarborFeast })
 			{
-				Assert.Equal(new[] { CityFood.CookedSeekerMeat, CityFood.CookedHareMeat, CityFood.CookedFish, "MeadHealthMedium", "MeadStaminaMedium" }, CityRespawnAid.Items(diet));
+				Assert.Equal(new[] { CityFood.CookedSeekerMeat, CityFood.CookedHareMeat, CityFood.CookedFish, "MeadHealthMajor", "MeadStaminaMedium" }, CityRespawnAid.Items(diet));
 			}
 		}
 

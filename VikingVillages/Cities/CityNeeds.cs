@@ -46,8 +46,9 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Lists the rest of what a city's crafters keep that it holds fewer of than it keeps, each with how many it wants
-		/// in all - the Weaver's and Tavernkeepers' crafts past the lox capes (see CityCrafts), and the Brewer's mead
-		/// bases. The spare linen capes are left out, made only from what the city has, so no quest goes for them
+		/// in all - the Weaver's and Tavernkeepers' crafts past the lox capes (see CityCrafts), and the bases of the meads its
+		/// Brewer makes (see CityBrewing.MadeIn). The spare linen capes are left out, made only from what the city has, so
+		/// no quest goes for them
 		/// </summary>
 		/// <param name="city">The kind of city</param>
 		/// <param name="holdings">What it has</param>
@@ -59,8 +60,9 @@ namespace VikingVillages
 			{
 				Want(wanted, item, CityCrafts.Target(city, item), holdings.Count(item));
 			}
-			foreach (string meadBase in CityBrewing.Bases)
+			foreach (string mead in CityBrewing.MadeIn(city.Id == CityKind.Harbor.Id))
 			{
+				string meadBase = CityBrewing.BaseOf(mead);
 				Want(wanted, meadBase, CityBrewing.BasesKept, holdings.Count(meadBase));
 			}
 			return(wanted);
@@ -69,9 +71,16 @@ namespace VikingVillages
 		/// <summary>
 		/// The plants a city's Foragers go on quests for, in the order they're gone for - a harbor's jotun puffs and
 		/// magecaps from the Mistlands, each a trip for one Forager, the Bakery's cloudberries from the Plains, then the
-		/// Brewery's raspberries and dandelions from the Meadows
+		/// Brewery's raspberries and dandelions from the Meadows. No chest of a harbor's keeps raspberries, so none are gone
+		/// for there
 		/// </summary>
-		internal static readonly string[] Foraged = { QuestLoot.JotunPuffs, QuestLoot.Magecap, "Cloudberry", "Raspberry", "Dandelion" };
+		internal static readonly string[] Foraged = { QuestLoot.JotunPuffs, QuestLoot.Magecap, CityFood.Cloudberry, "Raspberry", "Dandelion" };
+
+		/// <summary>
+		/// How few cloudberries send a harbor's Foragers to the Plains for more, 3 batches of stamina mead - the only thing
+		/// it uses them for, so its Foragers stay in the Mistlands until then
+		/// </summary>
+		internal const int HarborCloudberriesLow = 30;
 
 		/// <summary>
 		/// Checks whether a kind of city's Foragers go on quests for a plant - for the Mistlands' mushrooms only a
@@ -101,10 +110,10 @@ namespace VikingVillages
 		/// <summary>
 		/// Lists the plants a city's Foragers go on quests for that the chests keeping them have room for, past what the
 		/// city already has of them lying about or carried and what its quests are bringing home, each with how many more
-		/// they take - only when that's worth a forage (see LeastHaul and ForageRoom). The cloudberries the Baker has
-		/// delivered are left out of both, since the Foragers bring theirs to the Bakery (see KeptLimit). A city's Foragers
-		/// pick nothing wild at home (see CityChores.PicksWild), so past the beehives and a harbor's sap these quests are
-		/// all their work
+		/// they take - only when that's worth a forage (see LeastHaul and ForageRoom), and a harbor's cloudberries only once
+		/// it's low on them (see HarborCloudberriesLow). The cloudberries the Baker has delivered are left out of both, since
+		/// the Foragers bring theirs to the Bakery (see KeptLimit). A city's Foragers pick nothing wild at home (see
+		/// CityChores.PicksWild), so past the beehives and a harbor's sap these quests are all their work
 		/// </summary>
 		/// <param name="ledger">The city's ledger (see CityLedger), or null</param>
 		/// <returns>Each plant and how many more its chests take, in the order they're gone for</returns>
@@ -118,6 +127,10 @@ namespace VikingVillages
 			foreach (string item in Foraged)
 			{
 				int held = ledger.Usable(item) + CityLedger.Get(ledger.OnTheWay, item);
+				if (item == CityFood.Cloudberry && held >= HarborCloudberriesLow && CityFood.OnHarborDiet(ledger.Diet))
+				{
+					continue;
+				}
 				int room = ForageRoom(CityLedger.Get(ledger.Kept, item), held, LeastHaul(item));
 				if (room > 0)
 				{

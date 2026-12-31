@@ -15,9 +15,9 @@ namespace VikingVillages.Tests
 		[Fact]
 		public void StartsPairsADayApart()
 		{
-			Assert.Equal("MeadBaseHealthMedium", CityBrewing.StartBase(0));
-			Assert.Equal("MeadBaseStaminaMedium", CityBrewing.StartBase(1));
-			Assert.Equal("MeadBaseHealthMedium", CityBrewing.StartBase(2));
+			Assert.Equal("MeadBaseHealthMedium", CityBrewing.StartBase(0, false));
+			Assert.Equal("MeadBaseStaminaMedium", CityBrewing.StartBase(1, false));
+			Assert.Equal("MeadBaseHealthMedium", CityBrewing.StartBase(2, false));
 			Assert.Equal(0f, CityBrewing.StartAge(0));
 			Assert.Equal(0f, CityBrewing.StartAge(1));
 			Assert.Equal(CityBrewing.DayLength, CityBrewing.StartAge(2));
@@ -145,7 +145,7 @@ namespace VikingVillages.Tests
 			ledger.Stored["MeadHealthMedium"] = 40;
 			ledger.Carried["MeadHealthMedium"] = 130;
 			ledger.Lying["MeadHealthMedium"] = 2;
-			CityBrewing.CountUnderWay(ledger, new[] { 12, 0, 0 }, new[] { 4, 0, 0 }, new[] { 6, 6, 6 });
+			CityBrewing.CountUnderWay(ledger, new[] { 12, 0, 0, 0 }, new[] { 4, 0, 0, 0 }, new[] { 6, 6, 6, 6 });
 			Assert.Equal(24, CityLedger.Get(ledger.Brewing, "MeadHealthMedium"));
 			Assert.Equal(6, CityLedger.Get(ledger.Coming, "MeadHealthMedium"));
 			Assert.Empty(ledger.OnTheWay);
@@ -161,9 +161,9 @@ namespace VikingVillages.Tests
 		public void BrewsUntilTheChestIsFull()
 		{
 			int[] size = { 110, 110, CityBrewing.PoisonMeadKept };
-			int[] perBase = { 6, 6, 6 };
+			int[] perBase = { 6, 6, 6, 6 };
 			int[] stored = { 10, 10, 10 };
-			int[] fermenting = { 6, 6, 0 };
+			int[] fermenting = { 6, 6, 0, 0 };
 			int[] bases = { 0, 0, 0 };
 			int[] onTheWay = { 7, 0, 0 };
 			int[] room = new int[3];
@@ -182,7 +182,7 @@ namespace VikingVillages.Tests
 						ledger.Stored[CityBrewing.Bases[i]] = bases[i];
 						ledger.OnTheWay[CityBrewing.Meads[i]] = onTheWay[i];
 					}
-					CityBrewing.CountUnderWay(ledger, fermenting, new[] { 0, 0, 0 }, perBase);
+					CityBrewing.CountUnderWay(ledger, fermenting, new[] { 0, 0, 0, 0 }, perBase);
 					for (int i = 0; i < 3; i++)
 					{
 						room[i] = CityWorkOrders.FillRoom(ledger, CityBrewing.Meads[i], size[i] - stored[i]);

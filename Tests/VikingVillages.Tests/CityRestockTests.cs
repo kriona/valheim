@@ -20,8 +20,9 @@ namespace VikingVillages.Tests
 			Assert.Equal(0, CityRestock.Kept("CookedLoxMeat", true, 1800f, 1200f, CityFood.Diet.Deer));
 			Assert.Equal(3, CityRestock.Kept("Bread", true, 1800f, 1200f, CityFood.Diet.Deer));
 			Assert.Equal(0, CityRestock.Kept("Bread", false, 1800f, 1200f, CityFood.Diet.Deer));
-			Assert.Equal(CityRestock.MeadKept, CityRestock.Kept(CityRestock.Mead, true, 1800f, 0f, CityFood.Diet.Deer));
-			Assert.Equal(1, CityRestock.Kept(CityRestock.StaminaMead, false, 1800f, 0f, CityFood.Diet.Deer));
+			Assert.Equal(CityRestock.MeadKept, CityRestock.Kept(CityBrewing.HealingMead, true, 1800f, 0f, CityFood.Diet.Deer));
+			Assert.Equal(0, CityRestock.Kept(CityBrewing.HarborHealingMead, true, 1800f, 0f, CityFood.Diet.Deer));
+			Assert.Equal(1, CityRestock.Kept(CityBrewing.StaminaMead, false, 1800f, 0f, CityFood.Diet.Deer));
 			Assert.Equal(0, CityRestock.Kept("MeadStaminaMinor", false, 1800f, 0f, CityFood.Diet.Deer));
 		}
 
@@ -31,9 +32,9 @@ namespace VikingVillages.Tests
 		[Fact]
 		public void TakesWhatItsShortOf()
 		{
-			Assert.Equal(2, CityRestock.Wanted(CityRestock.Mead, false, 1800f, 0f, 0, 10, CityFood.Diet.Deer));
-			Assert.Equal(1, CityRestock.Wanted(CityRestock.Mead, false, 1800f, 0f, 1, 10, CityFood.Diet.Deer));
-			Assert.Equal(0, CityRestock.Wanted(CityRestock.Mead, false, 1800f, 0f, 3, 10, CityFood.Diet.Deer));
+			Assert.Equal(2, CityRestock.Wanted(CityBrewing.HealingMead, false, 1800f, 0f, 0, 10, CityFood.Diet.Deer));
+			Assert.Equal(1, CityRestock.Wanted(CityBrewing.HealingMead, false, 1800f, 0f, 1, 10, CityFood.Diet.Deer));
+			Assert.Equal(0, CityRestock.Wanted(CityBrewing.HealingMead, false, 1800f, 0f, 3, 10, CityFood.Diet.Deer));
 			Assert.Equal(2, CityRestock.Wanted("OnionSoup", false, 1800f, 1200f, 1, 10, CityFood.Diet.Deer));
 			Assert.Equal(1, CityRestock.Wanted("OnionSoup", false, 1800f, 1200f, 0, 1, CityFood.Diet.Deer));
 		}
@@ -60,7 +61,7 @@ namespace VikingVillages.Tests
 		[Fact]
 		public void BarracksChestsKeepWhatsRestocked()
 		{
-			foreach (string item in new[] { CityRestock.Mead, "OnionSoup", "CookedLoxMeat", CityFood.CookedDeerMeat })
+			foreach (string item in new[] { CityBrewing.HealingMead, "OnionSoup", "CookedLoxMeat", CityFood.CookedDeerMeat })
 			{
 				bool kept = false;
 				for (int i = 3; i <= 7; i++)

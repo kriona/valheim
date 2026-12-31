@@ -92,8 +92,8 @@ namespace VikingVillages
 		private static readonly string[] HarborFeastNPCDiet = { CookedHareMeat, CookedFish, MistlandsFeast };
 
 		/// <summary>
-		/// What a harbor's chests and deliveries have in place of a Plains city's foods, by the Plains food, or null for
-		/// none (see ForHarbor)
+		/// What a harbor's chests and deliveries have in place of a Plains city's foods and healing mead, by the Plains
+		/// city's, or null for none (see ForHarbor)
 		/// </summary>
 		private static readonly Dictionary<string, string> HarborFoods = new Dictionary<string, string>
 		{
@@ -102,6 +102,7 @@ namespace VikingVillages
 			{ CookedDeerMeat, CookedHareMeat },
 			{ LoxMeat, SeekerMeat },
 			{ DeerMeat, HareMeat },
+			{ CityBrewing.HealingMead, CityBrewing.HarborHealingMead },
 			{ "Bread", null }
 		};
 
@@ -109,8 +110,8 @@ namespace VikingVillages
 		/// Gets what a harbor's chests and deliveries have in place of an item a Plains city's have
 		/// </summary>
 		/// <param name="item">The item's prefab name</param>
-		/// <returns>The harbor's food in its place, the item itself when a harbor has it too, or null when it has nothing
-		/// in its place</returns>
+		/// <returns>The harbor's food or mead in its place, the item itself when a harbor has it too, or null when it has
+		/// nothing in its place</returns>
 		internal static string ForHarbor(string item)
 		{
 			return((item != null && HarborFoods.TryGetValue(item, out string food)) ? food : item);
@@ -573,16 +574,16 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Checks whether a food is a city's backup food - for a harbor, any but what its cooks cook with, the raw carrots
-		/// it buys (see HarborSupplies), the royal jelly it raids mines for (see HarborMines) and the food made for its
-		/// feasts and mages, which its chests keep by name (see CityChests.HarborRoles)
+		/// Checks whether a food is a city's backup food - for a harbor, any but the raw carrots it buys (see
+		/// HarborSupplies) and what its chests keep by name, like what its cooks and Brewer make things from and the food
+		/// made for its feasts and mages (see CityChests.HarborRoles)
 		/// </summary>
 		/// <param name="prefab">The food's prefab</param>
 		/// <param name="harbor">Whether the city is a harbor</param>
 		/// <returns>True when it is</returns>
 		internal static bool BackupFood(string prefab, bool harbor)
 		{
-			return(!(harbor && (prefab == HarborSupplies.Carrot || prefab == HarborMines.RoyalJelly)) && !CityChests.HasNamedHome(prefab, harbor));
+			return(!(harbor && prefab == HarborSupplies.Carrot) && !CityChests.HasNamedHome(prefab, harbor));
 		}
 
 		/// <summary>

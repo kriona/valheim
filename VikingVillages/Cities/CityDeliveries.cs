@@ -244,8 +244,8 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Each delivered food's chest it's delivered from, by its role's name (see CityChests.RoleName), a Plains city's
-		/// and a harbor's alike. Neither kind's vikings eat the other's, so none of it goes out there (see Target)
+		/// Each delivered food and mead's chest it's delivered from, by its role's name (see CityChests.RoleName), a Plains
+		/// city's and a harbor's alike. Which of them go out in each goes by Delivers
 		/// </summary>
 		internal static readonly Dictionary<string, string> Sources = new Dictionary<string, string>
 		{
@@ -257,8 +257,9 @@ namespace VikingVillages
 			{ CityFood.CookedHareMeat, "Cookhouse:2" },
 			{ "Bread", "Bakery:3" },
 			{ CityFood.Cloudberry, "Bakery:0" },
-			{ "MeadStaminaMedium", "Brewery:3" },
-			{ "MeadHealthMedium", "Brewery:3" }
+			{ CityBrewing.StaminaMead, "Brewery:3" },
+			{ CityBrewing.HealingMead, "Brewery:3" },
+			{ CityBrewing.HarborHealingMead, "Brewery:3" }
 		};
 
 		/// <summary>
@@ -316,7 +317,8 @@ namespace VikingVillages
 		};
 
 		/// <summary>
-		/// Lists what a profession delivers - in a harbor, the Chef its own cooked fish and meat, and the Baker nothing
+		/// Lists what a profession delivers - in a harbor, the Chef its own cooked fish and meat, the Baker nothing, and the
+		/// Brewer major healing mead in place of medium
 		/// </summary>
 		/// <param name="profession">The profession</param>
 		/// <param name="harbor">Whether its city is a harbor</param>
@@ -330,7 +332,7 @@ namespace VikingVillages
 				case CityProfessions.Profession.Baker:
 					return(harbor ? new string[0] : new[] { "Bread", CityFood.Cloudberry });
 				case CityProfessions.Profession.Brewer:
-					return(new[] { "MeadStaminaMedium", "MeadHealthMedium" });
+					return(new[] { CityBrewing.StaminaMead, (harbor ? CityBrewing.HarborHealingMead : CityBrewing.HealingMead) });
 			}
 			return(new string[0]);
 		}

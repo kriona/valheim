@@ -57,7 +57,7 @@ The plan for the cities of the Mistlands: harbors where Vikings and Dvergr live 
 - **The Watch's posts** (decided): 2 of each shift guard the Gate, and the third patrols the city. Two shifts are on at any hour, which fills the Gate's 4 idle spots and leaves 2 on patrol. `CityWatch` only has the Plains city's posts, on its towers and walls, so the harbor's are still to build
 - There are 2 Merchants because this city buys so much more
 - **The Foragers** (decided): the 3 Dvergr forage and collect [sap](#sap) in the Mistlands, and the Viking forages in the Meadows. The Viking also takes over for good when the Baker, Brewer or Chef dies. Only someone unmarried can, so a new harbor's couples leave them out (built)
-  - **Cloudberries** (decided): the Dvergr go to the Plains for them only when the Brewery runs low (see [Mead](#mead)). Nobody forages for thistle
+  - **Cloudberries** (decided, built): the Dvergr go to the Plains for them only when the Brewery runs low (see [Mead](#mead)). Nobody forages for thistle
   - **Why 3** (decided): 2 can collect sap while the third picks jotun puffs and magecaps. Food takes about 7 of the 21 trips they can make in a week, and the rest can bring sap for gear
   - **The Meadows** (built): only the Viking goes there, for plants or bees. While they're away or hurt, those quests wait
 - **No Weaver** (decided): there's no flax, and linen thread can be bought. Suggested: the Smith makes the Midsummer Crowns, the harbor starts with its Celebratory Caps, and the Storage Hall gets a chest for clothes and armor and one for caps
@@ -524,7 +524,7 @@ The diets are built (see [A Harbor's Diets](CITYFOOD.md#a-harbors-diets) in CITY
 - **Hunting:** one hunt brings home seeker and hare meat together
 - **The chests:** the pantry keeps the hare meat, raw and cooked, and the Bakery's flour chest the barley. The Cookhouse blueprint needs a `Chest: Raw Fish` sign, which the code doesn't know yet
 - **What a new harbor starts with:** 3 days of each cooked food, and 2 stacks of raw fish
-- **After a respawn,** a Viking brings the player 2 each of cooked seeker meat, cooked hare meat, cooked fish and both meads
+- **After a respawn,** a Viking brings the player 2 each of cooked seeker meat, cooked hare meat, cooked fish, major healing mead and medium stamina mead
 - **While food is low,** the Merchant buys the harbor's three cooked foods from players, and what the cooks use from traders. They make no trips to trade for meals, since no Plains village has a harbor's
 
 ### The Feasts
@@ -572,7 +572,7 @@ These choices are suggested:
 
 ### Mead
 
-Decided: the Brewer makes major healing mead in place of medium, and medium stamina mead. The Merchants buy poison resistance mead.
+Decided and built: the Brewer makes major healing mead in place of medium, and medium stamina mead (see [Brew](JOBS.md#brew) in JOBS.md). The Merchants buy poison resistance mead. It starts once harbors are placed.
 
 | Mead | 6 of them take | From |
 | --- | --- | --- |
@@ -584,6 +584,13 @@ Decided: the Brewer makes major healing mead in place of medium, and medium stam
 - **Cloudberries:** a full day's trip by 2 Foragers brings enough for about 240 stamina meads
 - **Poison resistance:** only the Queen's attacks poison in the Mistlands, so the mead is mostly for quests elsewhere, like the Swamp's crypts
 - **The Viking Forager** (suggested): goes to the Meadows for wild bees' honey, and for the dandelions the Midsummer Crowns take. No mead takes raspberries or dandelions now
+
+These choices are suggested, and built:
+
+- **The Brewery's chests:** one holds 600 honey. The other holds 200 royal jelly, 50 blood clots, 350 yellow mushrooms and 50 dandelions. The mead chest holds 110 of each mead the Brewer makes and 20 poison resistance
+- **What a new harbor starts with:** a stack of each ingredient but the cloudberries, which the Bakery has, and 2 stacks of royal jelly
+- **When cloudberries run low:** under 30, enough for 3 batches of stamina mead
+- **Selling it:** the Merchants sell major healing mead at 45 coins, past half of what the chest holds
 
 ### Blood Clots and Royal Jelly
 
@@ -600,7 +607,7 @@ Only ticks drop blood clots, one each. Royal jelly is only in infested mines, in
 - **Hunt gjalls:** built. They go for the bilebags, and each hunt brings home 3 blood clots too. A gjall drops 3 eggs at once, every 50 seconds at most, and a tick hatches from each (see [Gjall](QUESTS.md#gjall) in QUESTS.md)
   - **Who goes** (built): only those with a ranged attack - a bow, a crossbow or a mage's staff - since a gjall flies out of reach, in villages too (see [Who Goes](QUESTS.md#who-goes) in QUESTS.md)
   - **With a valkyrie** (decided, not built): see [Valkyries on Hunts](#valkyries-on-hunts)
-- **When they run short** (suggested): the feasts get royal jelly first, then the mages, then the mead
+- **When they run short** (suggested, built): the feasts get royal jelly first, then the mages, then the mead
 
 ### Sap
 
@@ -741,7 +748,7 @@ About 16 minutes of the 19 a Chef works in a day, on one iron cooking station. T
 7. **Place the harbors** in the world with their [colors](#colors) and [names](#names), and build the whole city, with the Visitors' Dock out by open water, the Shop closest to it and the City Dock on another side (see [Boats](#boats)). Its bridges, its envoy from the Ashlands, its rule for [being welcome](#being-welcome) and counting it as [Mistlands throughout](#always-mistlands) are built
 8. **Boats:** sailing out of and in to a harbor's berths between its decks, and [traders and envoys coming by ship](#visitors-by-ship), which need the harbors placed. Taking the smallest that fits, going back home and building lost boats back are done
 9. **[The Fisher](#the-fisher)** and the fishing spots they move between, which need the harbors placed
-10. **Food:** the [mead](#mead), the stockpile and the Cookhouse's chests for raw fish, jotun puffs and magecaps. Foraging for the puffs and magecaps, the [diets](#the-diets), the [Mistlands feasts](#the-feasts) and the [mages' eitr food](#mages-eitr-food) are done
+10. **Food:** the stockpile and the Cookhouse's chests for raw fish, jotun puffs and magecaps. Foraging for the puffs and magecaps, the [diets](#the-diets), the [Mistlands feasts](#the-feasts), the [mages' eitr food](#mages-eitr-food) and the [mead](#mead) are done
 11. **Supplies:** the [sap](#sap) chest. The [trips](#buy) for carrots, barley, spice, bait and honey, [mine raids](#blood-clots-and-royal-jelly) for royal jelly and blood clots, only those with ranged attacks hunting gjalls, buying poison resistance mead and sap from traders, and [selling the spare finds](#sell) are done, but traders from the Swamp bring the mead only once they [come by ship](#visitors-by-ship)
 12. **Dialog** for Vikings and Dvergr who live together, and the Dvergr's lines about [harbors and envoys](#what-they-say)
 13. **Valkyries:** the [roost](#valkyries), flying to quests, [helping on hunts](#valkyries-on-hunts) and defending the harbor, which need the harbors placed. The travel sim's timing and feeding them are done, but the roost has to set `HarborValkyries.HomeKey` to the harbor's farm on each valkyrie, or she isn't fed. The quest [for a hook](#grappling-hooks) starts as soon as one has it, so getting on and flying off have to be built along with it, or its Viking leaves on foot

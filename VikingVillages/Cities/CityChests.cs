@@ -495,8 +495,10 @@ namespace VikingVillages
 		/// feasts, with the Mistlands feasts and what's made for them alone, its chest of wood, with unbaked Misthare
 		/// Supreme waiting for the ovens, and its chest of flour, with the barley for the porridge, and the Cookhouse's
 		/// chest of raw fish, its pantry, with the hare meat, and its chest of wood, with the mages' eitr food (see
-		/// HarborMageFood). The Bakery's chest of lox meat for pies keeps nothing. Any other chest keeps a harbor's food in
-		/// place of a Plains city's (see InHarbor)
+		/// HarborMageFood). The Brewery's chest of honey has no raspberries, and its chest of mead ingredients has the blood
+		/// clots and royal jelly of the major healing mead, with a stack of dandelions for the Midsummer Crowns. The Bakery's
+		/// chest of lox meat for pies keeps nothing. Any other chest keeps a harbor's food and healing mead in place of a
+		/// Plains city's (see InHarbor)
 		/// </summary>
 		internal static readonly Dictionary<string, Kept[]> HarborRoles = new Dictionary<string, Kept[]>(System.StringComparer.OrdinalIgnoreCase)
 		{
@@ -516,7 +518,9 @@ namespace VikingVillages
 			{ "Bakery:6", new Kept[0] },
 			{ "Cookhouse:0", All(CityFood.RawFish) },
 			{ CityFood.PantryChest, new[] { S(CityFood.CookedHareMeat, PantryCookedHareSlots), S(CityFood.HareMeat, PantryHareSlots), GS(Group.Food, PantryBackupSlots) } },
-			{ HarborMageFood.Chest, new[] { N("Wood", 200), S(CityFood.SeekerAspic, HarborMageFood.Slots), S(CityFood.Porridge, HarborMageFood.Slots) } }
+			{ HarborMageFood.Chest, new[] { N("Wood", 200), S(CityFood.SeekerAspic, HarborMageFood.Slots), S(CityFood.Porridge, HarborMageFood.Slots) } },
+			{ "Brewery:0", new[] { S(HarborSupplies.Honey, 12) } },
+			{ "Brewery:1", new[] { N(HarborMines.BloodClot, HarborMines.KeptOf(HarborMines.BloodClot)), N(HarborMines.RoyalJelly, HarborMines.KeptOf(HarborMines.RoyalJelly)), S("MushroomYellow", 7), S(CityCrafts.CrownIngredient, 1) } }
 		};
 
 		/// <summary>

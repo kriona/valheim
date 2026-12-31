@@ -108,6 +108,7 @@ namespace VikingVillages.Tests
 				Assert.Equal(food != "Barley" && food != "Onion", CityBuying.LeftToItsMakers(food));
 			}
 			Assert.True(CityBuying.LeftToItsMakers("MeadHealthMedium"));
+			Assert.True(CityBuying.LeftToItsMakers("MeadHealthMajor"));
 			Assert.True(CityBuying.LeftToItsMakers("LinenThread"));
 			Assert.False(CityBuying.LeftToItsMakers("Flax"));
 			Assert.False(CityBuying.LeftToItsMakers("Cloudberry"));
