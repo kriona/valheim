@@ -306,7 +306,7 @@ What each one has to have for the mod to place it:
 
 The mod places the buildings, then joins the marks with bridges so every building can be reached two ways where possible. A burned or broken bridge would otherwise cut Vikings off from their beds and food.
 
-When every bridge there is gone, they jump into the water and swim to a tall ladder on the other side (decided). Built in `HarborCrossing` and `VillageLifeHarborCross`, see [Hazards](LOGIC.md#hazards) in LOGIC.md. Still to do: leaving a cut-off harbor on foot for somewhere more than 200 meters away.
+When every bridge there is gone, they jump into the water and swim to a tall ladder on the other side (decided). Built in `HarborCrossing` and `VillageLifeHarborCross`, see [Hazards](LOGIC.md#hazards) in LOGIC.md.
 
 The planning is built in `HarborBridges`, and `vv_tryharbor` builds a harbor of every building made so far with it. It joins the buildings the cheapest way first, then adds a second way round wherever losing one tile would cut a building off. A building with one joint, like the Gate, gets one bridge. Where the buildings go is still to do, once their blueprints are made.
 
