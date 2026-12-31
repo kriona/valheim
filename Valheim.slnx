@@ -1,6 +1,7 @@
 <Solution>
   <Folder Name="/Tests/">
     <Project Path="Tests/CraftingSearch.Tests/CraftingSearch.Tests.csproj" />
+    <Project Path="Tests/CreatureMarker.Tests/CreatureMarker.Tests.csproj" />
     <Project Path="Tests/Loadstone.Tests/Loadstone.Tests.csproj" />
     <Project Path="Tests/LockSigns.Tests/LockSigns.Tests.csproj" />
     <Project Path="Tests/Subtitles.Tests/Subtitles.Tests.csproj" />

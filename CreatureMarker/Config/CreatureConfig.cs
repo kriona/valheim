@@ -11,8 +11,8 @@ using UnityEngine;
 namespace CreatureMarker
 {
 	/// <summary>
-	/// The mod's config file - display settings, the All switches and one "Prefab = inherit/true/false ## Name" line
-	/// per creature, deciding which creatures get a marker and how it looks
+	/// The mod's config file - whether the mod is on (see ModSwitch), display settings, the All switches and one
+	/// "Prefab = inherit/true/false ## Name" line per creature, deciding which creatures get a marker and how it looks
 	/// </summary>
 	/// <remarks>
 	/// BepInEx's config format spends several lines on every entry, so the mod keeps its own file. The file is read
@@ -31,13 +31,15 @@ namespace CreatureMarker
 
 		private const string MarkersSection = "1 - Markers";
 		private const string ColorsSection = "2 - Colors";
-		private const string CreaturesSection = "3 - Creatures and Fish";
+		private const string DistancesSection = "3 - Max Distances";
+		private const string CreaturesSection = "4 - Creatures and Fish";
 
 		private const string ShowOnScreenKey = "Show On Screen";
 		private const string ShowOnMapKey = "Show On Map";
 		private const string MaxDistanceKey = "Max Distance";
 		private const string FarDistanceKey = "Far Distance";
 		private const string FarScaleKey = "Far Scale";
+		private const string CreatureGroupDistanceKey = "Creature Group Distance";
 		private const string BobHeightKey = "Bob Height";
 		private const string ShowNameKey = "Show Name";
 		private const string ShowDistanceKey = "Show Distance";
@@ -53,6 +55,10 @@ namespace CreatureMarker
 		private const string PlayerColorKey = "Player Color";
 		private const string ItemColorKey = "Item Color";
 		private const string PortalColorKey = "Portal Color";
+		private const string TombstoneColorKey = "Tombstone Color";
+		private const string DungeonColorKey = "Dungeon Color";
+		private const string PickableColorKey = "Pickable Color";
+		private const string TreasureChestColorKey = "Treasure Chest Color";
 		private const string AllPassiveKey = "All Passive Creatures";
 
 		/// <summary>
@@ -66,7 +72,14 @@ namespace CreatureMarker
 		private const string AllLeviathansKey = "All Leviathans";
 		private const string AllPlayersKey = "All Players";
 		private const string ItemsOnGroundKey = "Items On Ground";
+		private const string ItemGroupDistanceKey = "Item Group Distance";
 		private const string AllPortalsKey = "All Portals";
+		private const string HideWardPortalsKey = "Hide Portals In Your Wards";
+		private const string AllTombstonesKey = "All Tombstones";
+		private const string AllDungeonsKey = "All Dungeons";
+		private const string HideCampfireDungeonsKey = "Hide Dungeons With Campfires";
+		private const string AllPickablesKey = "All Pickables";
+		private const string TreasureChestsKey = "Treasure Chests";
 		private const string MinCreatureLevelKey = "Min Creature Level";
 		private const string MinFishLevelKey = "Min Fish Level";
 
@@ -76,8 +89,17 @@ namespace CreatureMarker
 		private const float DefaultFarDistance = 50f;
 		private const float DefaultFarScale = 0.66f;
 		private const float MinFarScale = 0.2f;
+		private const float DefaultCreatureGroupDistance = 20f;
 		private const float DefaultBobHeight = 0f;
 		private const float MaxBobHeight = 30f;
+		private const float DefaultItemGroupDistance = 15f;
+
+		/// <summary>
+		/// The T.W.I.G. players build to train on, which the game makes a creature - never marked and given no line in the
+		/// config file
+		/// </summary>
+		private const string TrainingDummyPrefab = "piece_TrainingDummy";
+		private static readonly int TrainingDummyHash = TrainingDummyPrefab.GetStableHashCode();
 		private const string DefaultPassiveColor = "#40D940";
 		private const string DefaultHostileColor = "#FFD91A";
 		private const string DefaultAngryColor = "#FF801A";
@@ -88,6 +110,15 @@ namespace CreatureMarker
 		private const string DefaultPlayerColor = "#FFF";
 		private const string DefaultItemColor = "#FF66CC";
 		private const string DefaultPortalColor = "#B08EFF";
+		private const string DefaultTombstoneColor = "#BBB";
+		private const string DefaultDungeonColor = "#C49A6C";
+		private const string DefaultPickableColor = "#C49A6C";
+		private const string DefaultTreasureChestColor = "#33E6B8";
+
+		/// <summary>
+		/// The start of most pickables' prefab names, left out of a name made from the prefab name
+		/// </summary>
+		private const string PickablePrefix = "Pickable_";
 		private const int DefaultMinCreatureLevel = 0;
 		private const int MaxMinCreatureLevel = 9;
 		private const int DefaultMinFishLevel = 1;
@@ -105,18 +136,25 @@ namespace CreatureMarker
 		{
 			"",
 			"## All Passive Creatures marks every creature that won't attack you, including traders and their pets",
-			"## All Hostile Creatures marks every creature that will attack you",
+			"## All Hostile Creatures marks every creature that will attack you, and the spawners that bring them out, like greydwarf nests and body piles",
 			"## All Fish marks every fish",
 			"## All Birds marks every bird",
 			"## All Leviathans marks every leviathan",
 			"## All Players marks every other player who is sharing their position on the map and isn't sneaking",
+			"## All Portals marks every portal, with its tag as its name, except those whose tags start with __",
+			"## Hide Portals In Your Wards leaves out a portal inside the area of a ward you built while the ward is on, so the portals at your bases don't fill the screen",
+			"## All Tombstones marks every tombstone, with its owner's name as its name",
+			"## All Dungeons marks every dungeon's entrance, like a burial chamber's or a troll cave's, with the dungeon's name, and its exit while you are inside",
+			"## Hide Dungeons With Campfires leaves out a dungeon's entrance while a campfire stands within 10 meters of it, so building one by each dungeon you've cleared takes its marker away",
+			"## All Pickables marks everything you can pick while it can be picked, like berry bushes, flint, mushrooms and crops, or with treasure only the treasure, like the coins, amber, pearls, rubies, necklaces and surtling cores in dungeons",
+			"## Treasure Chests marks every treasure chest that hasn't been opened or emptied, including buried ones",
 			"",
 		};
 
 		private static readonly string[] creatureLinesHeader =
 		{
 			"",
-			"## Each creature, trader, pet, fish, bird and leviathan line is: Prefab = inherit/true/false ## Name in game",
+			"## Each creature, trader, pet, fish, bird, leviathan, spawner and pickable line is: Prefab = inherit/true/false ## Name in game",
 			"## inherit follows the All switches, while true or false always shows or hides that one's marker",
 			"",
 		};
@@ -126,12 +164,14 @@ namespace CreatureMarker
 		private static readonly string showNameNote = "Show the creature's name with its marker, default false";
 		private static readonly string showLevelNote = "Show stars after a creature's name and the level after a fish's name, like Perch[3], for those above the lowest level, default false";
 		private static readonly string showDistanceNote = "Show the creature's distance in meters with its marker, after the name when Show Name is on, default false";
-		private static readonly string maxDistanceNote = "Meters, from " + MinMaxDistance + " to " + MaxMaxDistance + ", default " + DefaultMaxDistance;
+		private static readonly string maxDistanceNote = "Meters, for every switch whose own Max Distance is 0, from " + MinMaxDistance + " to " + MaxMaxDistance + ", default " + DefaultMaxDistance;
 		private static readonly string farDistanceNote = "Meters beyond which a marker is drawn at Far Scale, from " + MinMaxDistance + " to " + MaxMaxDistance + ", default " + DefaultFarDistance;
 		private static readonly string farScaleNote = "Size of a marker beyond Far Distance, from " + MinFarScale.ToString(CultureInfo.InvariantCulture) + " to 1 (no shrinking), default " + DefaultFarScale.ToString(CultureInfo.InvariantCulture);
-		private static readonly string bobHeightNote = "Pixels an on-screen arrow bobs up and down, from 0 (disables bobbing) to " + MaxBobHeight + ", default " + DefaultBobHeight;
+		private static readonly string creatureGroupDistanceNote = "Meters beyond which creatures of the same kind, color and star level whose markers sit close together on screen share one marker, like Greyling (x5), from 0 (never grouped) to " + MaxMaxDistance + ", default " + DefaultCreatureGroupDistance;
+		private static readonly string itemGroupDistanceNote = "Meters beyond which items of the same kind lying within " + ItemGroups.Reach.ToString(CultureInfo.InvariantCulture) + " meters of each other share one marker, like Wood (x5), from 0 (never grouped) to " + MaxMaxDistance + ", default " + DefaultItemGroupDistance;
+		private static readonly string bobHeightNote ="Pixels an on-screen arrow bobs up and down, from 0 (disables bobbing) to " + MaxBobHeight + ", default " + DefaultBobHeight;
 		private static readonly string passiveColorNote = "Creatures that won't attack you, including birds, default " + DefaultPassiveColor;
-		private static readonly string hostileColorNote = "Creatures that will attack you, default " + DefaultHostileColor;
+		private static readonly string hostileColorNote = "Creatures that will attack you, and spawners like greydwarf nests and body piles, default " + DefaultHostileColor;
 		private static readonly string angryColorNote = "Hostile creatures that are after you right now, default " + DefaultAngryColor;
 		private static readonly string bossColorNote = "Bosses, default " + DefaultBossColor;
 		private static readonly string fishColorNote = "Fish, default " + DefaultFishColor;
@@ -141,7 +181,11 @@ namespace CreatureMarker
 		private static readonly string playerColorNote = "Other players, default " + DefaultPlayerColor;
 		private static readonly string itemColorNote = "Items lying on the ground, default " + DefaultItemColor;
 		private static readonly string portalColorNote = "Portals, default " + DefaultPortalColor;
-		private static readonly string minCreatureLevelNote = "Lowest level a creature needs to get a marker, which is its number of stars, from 0 (every creature) to " + MaxMinCreatureLevel + ", default " + DefaultMinCreatureLevel + ", traders, their pets, birds and leviathans aren't affected";
+		private static readonly string tombstoneColorNote = "Tombstones, default " + DefaultTombstoneColor;
+		private static readonly string dungeonColorNote = "Dungeon entrances and exits, default " + DefaultDungeonColor;
+		private static readonly string pickableColorNote = "Things you can pick, like berry bushes, flint and mushrooms, default " + DefaultPickableColor;
+		private static readonly string treasureChestColorNote = "Treasure chests, default " + DefaultTreasureChestColor;
+		private static readonly string minCreatureLevelNote = "Lowest level a creature needs to get a marker, which is its number of stars, from 0 (every creature) to " + MaxMinCreatureLevel + ", default " + DefaultMinCreatureLevel + ", traders, their pets, birds, leviathans and spawners aren't affected";
 		private static readonly string minFishLevelNote ="Lowest level a fish needs to get a marker, even when its own line is true, from 1 (every fish) to " + MaxMinFishLevel + ", default " + DefaultMinFishLevel;
 
 		/// <summary>
@@ -154,6 +198,7 @@ namespace CreatureMarker
 		/// </summary>
 		private static StateEntries creatureEntries;
 
+		private static ConfigEntry<bool> enabledEntry;
 		private static ConfigEntry<bool> showOnScreenEntry;
 		private static ConfigEntry<bool> showOnMapEntry;
 		private static ConfigEntry<bool> showNameEntry;
@@ -162,6 +207,7 @@ namespace CreatureMarker
 		private static ConfigEntry<float> maxDistanceEntry;
 		private static ConfigEntry<float> farDistanceEntry;
 		private static ConfigEntry<float> farScaleEntry;
+		private static ConfigEntry<float> creatureGroupDistanceEntry;
 		private static ConfigEntry<float> bobHeightEntry;
 		private static ConfigEntry<Color> passiveColorEntry;
 		private static ConfigEntry<Color> hostileColorEntry;
@@ -178,6 +224,10 @@ namespace CreatureMarker
 		private static ConfigEntry<Color> playerColorEntry;
 		private static ConfigEntry<Color> itemColorEntry;
 		private static ConfigEntry<Color> portalColorEntry;
+		private static ConfigEntry<Color> tombstoneColorEntry;
+		private static ConfigEntry<Color> dungeonColorEntry;
+		private static ConfigEntry<Color> pickableColorEntry;
+		private static ConfigEntry<Color> treasureChestColorEntry;
 		private static ConfigEntry<bool> allPassiveEntry;
 		private static ConfigEntry<bool> allHostileEntry;
 		private static ConfigEntry<bool> allFishEntry;
@@ -185,7 +235,14 @@ namespace CreatureMarker
 		private static ConfigEntry<bool> allLeviathansEntry;
 		private static ConfigEntry<bool> allPlayersEntry;
 		private static ConfigEntry<bool> itemsOnGroundEntry;
+		private static ConfigEntry<float> itemGroupDistanceEntry;
 		private static ConfigEntry<bool> allPortalsEntry;
+		private static ConfigEntry<bool> hideWardPortalsEntry;
+		private static ConfigEntry<bool> allTombstonesEntry;
+		private static ConfigEntry<bool> allDungeonsEntry;
+		private static ConfigEntry<bool> hideCampfireDungeonsEntry;
+		private static ConfigEntry<string> allPickablesEntry;
+		private static ConfigEntry<bool> treasureChestsEntry;
 		private static ConfigEntry<int> minCreatureLevelEntry;
 		private static ConfigEntry<int> minFishLevelEntry;
 
@@ -243,6 +300,12 @@ namespace CreatureMarker
 		public static float FarScale { get; private set; } = DefaultFarScale;
 
 		/// <summary>
+		/// Distance from the player, in meters, beyond which creatures of the same kind and color whose markers sit close
+		/// together on screen share one marker, 0 for never (see CreatureGroups)
+		/// </summary>
+		public static float CreatureGroupDistance { get; private set; } = DefaultCreatureGroupDistance;
+
+		/// <summary>
 		/// How far, in pixels, an on-screen arrow bobs up and down, 0 disables bobbing
 		/// </summary>
 		public static float BobHeight { get; private set; } = DefaultBobHeight;
@@ -261,6 +324,11 @@ namespace CreatureMarker
 		/// Whether the creature's or fish's level is shown with its marker
 		/// </summary>
 		public static bool ShowLevel { get; private set; }
+
+		/// <summary>
+		/// Whether the file has the mod on (see ModSwitch)
+		/// </summary>
+		private static bool enabled = true;
 
 		private static string passiveColorText = DefaultPassiveColor;
 		private static string hostileColorText = DefaultHostileColor;
@@ -288,12 +356,31 @@ namespace CreatureMarker
 		private static Color itemColor = ParseColor(DefaultItemColor, Color.magenta);
 		private static string portalColorText = DefaultPortalColor;
 		private static Color portalColor = ParseColor(DefaultPortalColor, Color.cyan);
+		private static string tombstoneColorText = DefaultTombstoneColor;
+		private static Color tombstoneColor = ParseColor(DefaultTombstoneColor, Color.gray);
+		private static string dungeonColorText = DefaultDungeonColor;
+		private static Color dungeonColor = ParseColor(DefaultDungeonColor, Color.yellow);
+		private static string pickableColorText = DefaultPickableColor;
+		private static Color pickableColor = ParseColor(DefaultPickableColor, Color.yellow);
+		private static string treasureChestColorText = DefaultTreasureChestColor;
+		private static Color treasureChestColor = ParseColor(DefaultTreasureChestColor, Color.cyan);
 
 		/// <summary>
 		/// The marker color of Oden, the hooded figure who watches the player from a distance, his ravens, Hugin and
 		/// Munin, and the Valkyrie who carries a player into a new world
 		/// </summary>
 		private static readonly Color odenColor = ParseColor("#888", Color.gray);
+
+		/// <summary>
+		/// The colors of the game's text above a map ping and a shout, set in Chat.AddInworldText
+		/// </summary>
+		private static readonly Color pingColor = new Color(0.6f, 0.7f, 1f, 1f);
+		private static readonly Color shoutColor = Color.yellow;
+
+		/// <summary>
+		/// How far above a ping's or shout's position the game puts its text, in meters
+		/// </summary>
+		private const float ChatTextHeight = 0.3f;
 		private static bool allPassive;
 		private static bool allHostile = true;
 		private static bool allFish;
@@ -301,7 +388,19 @@ namespace CreatureMarker
 		private static bool allLeviathans = true;
 		private static bool allPlayers = true;
 		private static bool itemsOnGround;
+
+		/// <summary>
+		/// Distance from the player, in meters, beyond which items of the same kind near each other share one marker, 0
+		/// for never
+		/// </summary>
+		private static float itemGroupDistance = DefaultItemGroupDistance;
 		private static bool allPortals;
+		private static bool hideWardPortals = false;
+		private static bool allTombstones = true;
+		private static bool allDungeons = true;
+		private static bool hideCampfireDungeons = false;
+		private static PickableMode allPickables = PickableMode.Off;
+		private static bool treasureChests;
 
 		/// <summary>
 		/// Lowest number of stars a creature needs to get a marker
@@ -312,6 +411,81 @@ namespace CreatureMarker
 		/// Lowest level a fish needs to get a marker
 		/// </summary>
 		private static int minFishLevel = DefaultMinFishLevel;
+
+		/// <summary>
+		/// A switch's own Max Distance, which what the switch covers is marked within, or 0 to follow Max Distance
+		/// </summary>
+		private class SwitchDistance
+		{
+			/// <summary>
+			/// The setting's key, like "Passive Max Distance"
+			/// </summary>
+			public readonly string key;
+
+			/// <summary>
+			/// The comment after the setting in the file and its description in Configuration Manager
+			/// </summary>
+			public readonly string note;
+
+			/// <summary>
+			/// The distance in meters, 0 to follow Max Distance
+			/// </summary>
+			public float value;
+			public ConfigEntry<float> entry;
+
+			/// <summary>
+			/// Sets up a switch's distance, following Max Distance until the file gives it one
+			/// </summary>
+			/// <param name="key">The setting's key</param>
+			/// <param name="covers">What the switch marks, like "creatures that won't attack you"</param>
+			public SwitchDistance(string key, string covers)
+			{
+				this.key = key;
+				note = "Meters away " + covers + " can be and still get a marker, from 0 (uses Max Distance) to " + MaxMaxDistance + ", default 0";
+			}
+
+			/// <summary>
+			/// The distance in use, squared to compare with squared distances
+			/// </summary>
+			/// <returns>The distance, or Max Distance when it is 0, squared</returns>
+			public float GetSquared()
+			{
+				float distance = ((value > 0f) ? value : MaxDistance);
+				return(distance * distance);
+			}
+		}
+
+		private static readonly SwitchDistance passiveDistance = new SwitchDistance("Passive Max Distance", "creatures that won't attack you, including traders and their pets,");
+		private static readonly SwitchDistance hostileDistance = new SwitchDistance("Hostile Max Distance", "creatures that will attack you, and spawners,");
+		private static readonly SwitchDistance fishDistance = new SwitchDistance("Fish Max Distance", "fish");
+		private static readonly SwitchDistance birdDistance = new SwitchDistance("Bird Max Distance", "birds");
+		private static readonly SwitchDistance leviathanDistance = new SwitchDistance("Leviathan Max Distance", "leviathans");
+		private static readonly SwitchDistance playerDistance = new SwitchDistance("Player Max Distance", "other players");
+		private static readonly SwitchDistance itemDistance = new SwitchDistance("Item Max Distance", "items on the ground");
+		private static readonly SwitchDistance portalDistance = new SwitchDistance("Portal Max Distance", "portals");
+		private static readonly SwitchDistance tombstoneDistance = new SwitchDistance("Tombstone Max Distance", "tombstones");
+		private static readonly SwitchDistance dungeonDistance = new SwitchDistance("Dungeon Max Distance", "dungeon entrances and exits");
+		private static readonly SwitchDistance pickableDistance = new SwitchDistance("Pickable Max Distance", "things you can pick");
+		private static readonly SwitchDistance treasureChestDistance = new SwitchDistance("Treasure Chest Max Distance", "treasure chests");
+
+		/// <summary>
+		/// Every switch's distance, for reading, writing and syncing them all alike
+		/// </summary>
+		private static readonly SwitchDistance[] switchDistances =
+		{
+			passiveDistance,
+			hostileDistance,
+			fishDistance,
+			birdDistance,
+			leviathanDistance,
+			playerDistance,
+			itemDistance,
+			portalDistance,
+			tombstoneDistance,
+			dungeonDistance,
+			pickableDistance,
+			treasureChestDistance,
+		};
 
 		/// <summary>
 		/// Reused for the traders and pets seen through portals each frame
@@ -342,16 +516,18 @@ namespace CreatureMarker
 		}
 
 		/// <summary>
-		/// Reads the config file again, writing it back with any new creatures when a world is loaded
+		/// Reads the config file again once it has been saved, without writing it back
 		/// </summary>
 		/// <remarks>
-		/// Writing the file back changes it again, which reads it once more, finds nothing new and leaves it alone
+		/// The file can be shared - by a dedicated server and the game whose config folder it links to, say - and each
+		/// writes the creatures it knows, so a reload that wrote its own list back would have the other read it and
+		/// write its own in turn, over and over. The file gets any new creatures the next time a world loads
 		/// </remarks>
 		public static void Reload()
 		{
 			if (ZNetScene.instance != null)
 			{
-				Load(ZNetScene.instance);
+				Load(ZNetScene.instance, false);
 			}
 			else
 			{
@@ -377,6 +553,7 @@ namespace CreatureMarker
 			}
 			names = fileNames;
 			SyncEntries(BuildStates((string key) => (values.TryGetValue(key, out string text) ? ParseState(text) : null)));
+			ModSwitch.Set(enabled);
 		}
 
 		/// <summary>
@@ -403,13 +580,25 @@ namespace CreatureMarker
 
 		/// <summary>
 		/// Reads the config file, adds any prefabs with a Character component other than the player, a Trader, a
-		/// Petable, a Fish, a RandomFlyingBird, a Leviathan, an Odin or a Valkyrie component, and the traders and pets
-		/// seen in the world, and writes it back
+		/// Petable, a Fish, a RandomFlyingBird, a Leviathan, an Odin, a Valkyrie, a SpawnArea, a Pickable or a
+		/// PickableItem component, and the traders and pets seen in the world, and writes it back
 		/// </summary>
 		/// <param name="scene">The scene holding the prefab list</param>
 		public static void Load(ZNetScene scene)
 		{
-			if (!TryRead(out Dictionary<string, string> values, out _))
+			Load(scene, true);
+		}
+
+		/// <summary>
+		/// Reads the config file and adds the creatures the scene's prefabs and the world have shown, writing it back
+		/// when asked - a line for a creature not known here keeps the name the file gives it, so a file shared with
+		/// another game that has seen a trader's pet this one hasn't is written the same by both
+		/// </summary>
+		/// <param name="scene">The scene holding the prefab list</param>
+		/// <param name="write">Whether to write the file back with what was added</param>
+		private static void Load(ZNetScene scene, bool write)
+		{
+			if (!TryRead(out Dictionary<string, string> values, out Dictionary<string, string> notes))
 			{
 				return;
 			}
@@ -424,6 +613,10 @@ namespace CreatureMarker
 				Character character = prefab.GetComponent<Character>();
 				if (character != null && !(character is Player))
 				{
+					if (IsHidden(prefab.name))
+					{
+						continue;
+					}
 					names[prefab.name] = GetDisplayName(character.m_name);
 					continue;
 				}
@@ -448,6 +641,26 @@ namespace CreatureMarker
 				if (prefab.GetComponent<RandomFlyingBird>() != null || prefab.GetComponent<Leviathan>() != null || prefab.GetComponent<Odin>() != null || prefab.GetComponent<Valkyrie>() != null)
 				{
 					names[prefab.name] = GetDisplayName(GetPrefabNameToken(prefab.name));
+					continue;
+				}
+				if (prefab.GetComponent<SpawnArea>() != null)
+				{
+					if (!SpawnerList.IsHidden(prefab.name))
+					{
+						names[prefab.name] = GetDisplayName(GetSpawnerNameToken(prefab));
+					}
+					continue;
+				}
+				Pickable pickable = prefab.GetComponent<Pickable>();
+				if (pickable != null)
+				{
+					names[prefab.name] = GetDisplayName(GetPickableNameToken(pickable));
+					continue;
+				}
+				PickableItem pickableItem = prefab.GetComponent<PickableItem>();
+				if (pickableItem != null)
+				{
+					names[prefab.name] = GetDisplayName(GetPickableNameToken(pickableItem));
 				}
 			}
 			foreach (KeyValuePair<string, string> npc in npcNames)
@@ -459,15 +672,19 @@ namespace CreatureMarker
 			}
 			foreach (string key in values.Keys)
 			{
-				if (!names.ContainsKey(key))
+				if (!names.ContainsKey(key) && !IsHidden(key))
 				{
-					names[key] = "";
+					names[key] = (notes.TryGetValue(key, out string note) ? note : "");
 				}
 			}
 			CreatureConfig.names = names;
 			Dictionary<string, bool?> states = BuildStates((string key) => (values.TryGetValue(key, out string text) ? ParseState(text) : null));
-			Write(FilePath, names, states);
+			if (write)
+			{
+				Write(FilePath, names, states);
+			}
 			SyncEntries(states);
+			ModSwitch.Set(enabled);
 		}
 
 		/// <summary>
@@ -526,6 +743,7 @@ namespace CreatureMarker
 		private static void BindSettings()
 		{
 			int order = 100;
+			enabledEntry = mirror.Bind(ModSwitch.Section, ModSwitch.Key, true, ModSwitch.Description, null, null, null);
 			showOnScreenEntry = BindSetting(MarkersSection, ShowOnScreenKey, true, showOnScreenNote, null, order--);
 			showOnMapEntry = BindSetting(MarkersSection, ShowOnMapKey, true, showOnMapNote, null, order--);
 			showNameEntry = BindSetting(MarkersSection, ShowNameKey, false, showNameNote, null, order--);
@@ -534,6 +752,7 @@ namespace CreatureMarker
 			maxDistanceEntry = BindSetting(MarkersSection, MaxDistanceKey, DefaultMaxDistance, maxDistanceNote, new AcceptableValueRange<float>(MinMaxDistance, MaxMaxDistance), order--);
 			farDistanceEntry = BindSetting(MarkersSection, FarDistanceKey, DefaultFarDistance, farDistanceNote, new AcceptableValueRange<float>(MinMaxDistance, MaxMaxDistance), order--);
 			farScaleEntry = BindSetting(MarkersSection, FarScaleKey, DefaultFarScale, farScaleNote, new AcceptableValueRange<float>(MinFarScale, 1f), order--);
+			creatureGroupDistanceEntry = BindSetting(MarkersSection, CreatureGroupDistanceKey, DefaultCreatureGroupDistance, creatureGroupDistanceNote, new AcceptableValueRange<float>(0f, MaxMaxDistance), order--);
 			bobHeightEntry = BindSetting(MarkersSection, BobHeightKey, DefaultBobHeight, bobHeightNote, new AcceptableValueRange<float>(0f, MaxBobHeight), order--);
 			passiveColorEntry = BindSetting(ColorsSection, PassiveColorKey, ParseColor(DefaultPassiveColor, Color.green), passiveColorNote, null, order--);
 			hostileColorEntry = BindSetting(ColorsSection, HostileColorKey, ParseColor(DefaultHostileColor, Color.yellow), hostileColorNote, null, order--);
@@ -546,14 +765,29 @@ namespace CreatureMarker
 			playerColorEntry = BindSetting(ColorsSection, PlayerColorKey, ParseColor(DefaultPlayerColor, Color.white), playerColorNote, null, order--);
 			itemColorEntry = BindSetting(ColorsSection, ItemColorKey, ParseColor(DefaultItemColor, Color.magenta), itemColorNote, null, order--);
 			portalColorEntry = BindSetting(ColorsSection, PortalColorKey, ParseColor(DefaultPortalColor, Color.cyan), portalColorNote, null, order--);
+			tombstoneColorEntry = BindSetting(ColorsSection, TombstoneColorKey, ParseColor(DefaultTombstoneColor, Color.gray), tombstoneColorNote, null, order--);
+			dungeonColorEntry = BindSetting(ColorsSection, DungeonColorKey, ParseColor(DefaultDungeonColor, Color.yellow), dungeonColorNote, null, order--);
+			pickableColorEntry = BindSetting(ColorsSection, PickableColorKey, ParseColor(DefaultPickableColor, Color.yellow), pickableColorNote, null, order--);
+			treasureChestColorEntry = BindSetting(ColorsSection, TreasureChestColorKey, ParseColor(DefaultTreasureChestColor, Color.cyan), treasureChestColorNote, null, order--);
+			foreach (SwitchDistance distance in switchDistances)
+			{
+				distance.entry = BindSetting(DistancesSection, distance.key, 0f, distance.note, new AcceptableValueRange<float>(0f, MaxMaxDistance), order--);
+			}
 			allPassiveEntry = BindSetting(CreaturesSection, AllPassiveKey, false, "Mark every creature that won't attack you, including traders and their pets", null, order--);
-			allHostileEntry = BindSetting(CreaturesSection, AllHostileKey, true, "Mark every creature that will attack you", null, order--);
+			allHostileEntry = BindSetting(CreaturesSection, AllHostileKey, true, "Mark every creature that will attack you, and the spawners that bring them out, like greydwarf nests and body piles", null, order--);
 			allFishEntry = BindSetting(CreaturesSection, AllFishKey, false, "Mark every fish", null, order--);
 			allBirdsEntry = BindSetting(CreaturesSection, AllBirdsKey, false, "Mark every bird", null, order--);
 			allLeviathansEntry = BindSetting(CreaturesSection, AllLeviathansKey, true, "Mark every leviathan", null, order--);
 			allPlayersEntry = BindSetting(CreaturesSection, AllPlayersKey, true, "Mark every other player who is sharing their position on the map and isn't sneaking", null, order--);
 			itemsOnGroundEntry = BindSetting(CreaturesSection, ItemsOnGroundKey, false, "Mark every item lying on the ground", null, order--);
-			allPortalsEntry = BindSetting(CreaturesSection, AllPortalsKey, false, "Mark every portal", null, order--);
+			itemGroupDistanceEntry = BindSetting(CreaturesSection, ItemGroupDistanceKey, DefaultItemGroupDistance, itemGroupDistanceNote, new AcceptableValueRange<float>(0f, MaxMaxDistance), order--);
+			allPortalsEntry = BindSetting(CreaturesSection, AllPortalsKey, false, "Mark every portal, except those whose tags start with __", null, order--);
+			hideWardPortalsEntry = BindSetting(CreaturesSection, HideWardPortalsKey, false, "Leave out a portal inside the area of a ward you built while the ward is on, so the portals at your bases don't fill the screen", null, order--);
+			allTombstonesEntry = BindSetting(CreaturesSection, AllTombstonesKey, true, "Mark every tombstone", null, order--);
+			allDungeonsEntry = BindSetting(CreaturesSection, AllDungeonsKey, true, "Mark every dungeon's entrance, and its exit while you are inside", null, order--);
+			hideCampfireDungeonsEntry = BindSetting(CreaturesSection, HideCampfireDungeonsKey, false, "Leave out a dungeon's entrance while a campfire stands within 10 meters of it, so building one by each dungeon you've cleared takes its marker away", null, order--);
+			allPickablesEntry = BindSetting(CreaturesSection, AllPickablesKey, PickableModes.Format(PickableMode.Off), "Mark everything you can pick while it can be picked, like berry bushes, flint, mushrooms and crops, or with treasure only the treasure, like the coins, amber, pearls, rubies, necklaces and surtling cores in dungeons", new AcceptableValueList<string>("true", "false", PickableModes.TreasureText), order--);
+			treasureChestsEntry = BindSetting(CreaturesSection, TreasureChestsKey, false, "Mark every treasure chest that hasn't been opened or emptied, including buried ones", null, order--);
 			minCreatureLevelEntry = BindSetting(CreaturesSection, MinCreatureLevelKey, DefaultMinCreatureLevel, minCreatureLevelNote, new AcceptableValueRange<int>(0, MaxMinCreatureLevel), order--);
 			minFishLevelEntry = BindSetting(CreaturesSection, MinFishLevelKey, DefaultMinFishLevel, minFishLevelNote, new AcceptableValueRange<int>(1, MaxMinFishLevel), order--);
 		}
@@ -586,6 +820,7 @@ namespace CreatureMarker
 			}
 			mirror.Sync(() =>
 			{
+				enabledEntry.Value = enabled;
 				showOnScreenEntry.Value = ShowOnScreen;
 				showOnMapEntry.Value = ShowOnMap;
 				showNameEntry.Value = ShowName;
@@ -594,6 +829,7 @@ namespace CreatureMarker
 				maxDistanceEntry.Value = MaxDistance;
 				farDistanceEntry.Value = FarDistance;
 				farScaleEntry.Value = FarScale;
+				creatureGroupDistanceEntry.Value = CreatureGroupDistance;
 				bobHeightEntry.Value = BobHeight;
 				passiveColorEntry.Value = passiveColor;
 				hostileColorEntry.Value = hostileColor;
@@ -606,6 +842,10 @@ namespace CreatureMarker
 				playerColorEntry.Value = playerColor;
 				itemColorEntry.Value = itemColor;
 				portalColorEntry.Value = portalColor;
+				tombstoneColorEntry.Value = tombstoneColor;
+				dungeonColorEntry.Value = dungeonColor;
+				pickableColorEntry.Value = pickableColor;
+				treasureChestColorEntry.Value = treasureChestColor;
 				allPassiveEntry.Value = allPassive;
 				allHostileEntry.Value = allHostile;
 				allFishEntry.Value = allFish;
@@ -613,9 +853,20 @@ namespace CreatureMarker
 				allLeviathansEntry.Value = allLeviathans;
 				allPlayersEntry.Value = allPlayers;
 				itemsOnGroundEntry.Value = itemsOnGround;
+				itemGroupDistanceEntry.Value = itemGroupDistance;
 				allPortalsEntry.Value = allPortals;
+				hideWardPortalsEntry.Value = hideWardPortals;
+				allTombstonesEntry.Value = allTombstones;
+				allDungeonsEntry.Value = allDungeons;
+				hideCampfireDungeonsEntry.Value = hideCampfireDungeons;
+				allPickablesEntry.Value = PickableModes.Format(allPickables);
+				treasureChestsEntry.Value = treasureChests;
 				minCreatureLevelEntry.Value = minCreatureLevel;
 				minFishLevelEntry.Value = minFishLevel;
+				foreach (SwitchDistance distance in switchDistances)
+				{
+					distance.entry.Value = distance.value;
+				}
 				foreach (KeyValuePair<string, string> name in names)
 				{
 					creatureEntries.Set(CreaturesSection, name.Key, name.Value, states[name.Key]);
@@ -629,6 +880,7 @@ namespace CreatureMarker
 		/// </summary>
 		private static void OnEntryChanged()
 		{
+			enabled = enabledEntry.Value;
 			ShowOnScreen = showOnScreenEntry.Value;
 			ShowOnMap = showOnMapEntry.Value;
 			ShowName = showNameEntry.Value;
@@ -637,6 +889,7 @@ namespace CreatureMarker
 			MaxDistance = maxDistanceEntry.Value;
 			FarDistance = farDistanceEntry.Value;
 			FarScale = farScaleEntry.Value;
+			CreatureGroupDistance = creatureGroupDistanceEntry.Value;
 			BobHeight = bobHeightEntry.Value;
 			passiveColorText = TakeEntryColor(passiveColorEntry, passiveColorText, ref passiveColor);
 			hostileColorText = TakeEntryColor(hostileColorEntry, hostileColorText, ref hostileColor);
@@ -649,6 +902,10 @@ namespace CreatureMarker
 			playerColorText = TakeEntryColor(playerColorEntry, playerColorText, ref playerColor);
 			itemColorText = TakeEntryColor(itemColorEntry, itemColorText, ref itemColor);
 			portalColorText = TakeEntryColor(portalColorEntry, portalColorText, ref portalColor);
+			tombstoneColorText = TakeEntryColor(tombstoneColorEntry, tombstoneColorText, ref tombstoneColor);
+			dungeonColorText = TakeEntryColor(dungeonColorEntry, dungeonColorText, ref dungeonColor);
+			pickableColorText = TakeEntryColor(pickableColorEntry, pickableColorText, ref pickableColor);
+			treasureChestColorText = TakeEntryColor(treasureChestColorEntry, treasureChestColorText, ref treasureChestColor);
 			allPassive = allPassiveEntry.Value;
 			allHostile = allHostileEntry.Value;
 			allFish = allFishEntry.Value;
@@ -656,12 +913,24 @@ namespace CreatureMarker
 			allLeviathans = allLeviathansEntry.Value;
 			allPlayers = allPlayersEntry.Value;
 			itemsOnGround = itemsOnGroundEntry.Value;
+			itemGroupDistance = itemGroupDistanceEntry.Value;
 			allPortals = allPortalsEntry.Value;
+			hideWardPortals = hideWardPortalsEntry.Value;
+			allTombstones = allTombstonesEntry.Value;
+			allDungeons = allDungeonsEntry.Value;
+			hideCampfireDungeons = hideCampfireDungeonsEntry.Value;
+			allPickables = (PickableModes.Parse(allPickablesEntry.Value) ?? PickableMode.Off);
+			treasureChests = treasureChestsEntry.Value;
 			minCreatureLevel = minCreatureLevelEntry.Value;
 			minFishLevel = minFishLevelEntry.Value;
+			foreach (SwitchDistance distance in switchDistances)
+			{
+				distance.value = distance.entry.Value;
+			}
 			Dictionary<string, bool?> states = BuildStates((string key) => (creatureEntries.TryGetState(key, out bool? state) ? state : null));
 			Write(FilePath, names, states);
 			Plugin.Watcher?.Remember();
+			ModSwitch.Set(enabled);
 		}
 
 		/// <summary>
@@ -688,8 +957,12 @@ namespace CreatureMarker
 		/// Fills the list with the living marked creatures, the other players sharing their position who aren't
 		/// sneaking, the marked traders, pets, Oden and Valkyries, the marked ravens while they are landed, the marked
 		/// traders and pets seen through PortalPreview's portal views, the marked fish and birds, the marked leviathans
-		/// that haven't started diving, the items lying on the ground when Items On Ground is on and the portals when
-		/// All Portals is on, within Max Distance of the player
+		/// that haven't started diving, the marked spawners, the items lying on the ground when Items On Ground is on, the
+		/// portals when All Portals is on, the tombstones when All Tombstones is on, the dungeon entrances and exits when
+		/// All Dungeons is on, the marked pickables that can be picked and the unopened treasure chests when Treasure Chests
+		/// is on, each within its switch's Max Distance of the player, and the map pings and shouts the game shows in the
+		/// world, leaving out every one of them that isn't in the same place as the player, inside a dungeon in another zone
+		/// or on the other side of a dungeon's door (see DungeonList.SamePlace)
 		/// </summary>
 		/// <param name="player">The local player</param>
 		/// <param name="marked">The list to fill, cleared first</param>
@@ -697,11 +970,16 @@ namespace CreatureMarker
 		{
 			marked.Clear();
 			Vector3 playerPosition = player.transform.position;
-			float maxDistanceSquared = MaxDistance * MaxDistance;
+			float passiveSquared = passiveDistance.GetSquared();
+			float hostileSquared = hostileDistance.GetSquared();
+			float playerSquared = playerDistance.GetSquared();
+			// Rules out the characters too far away for any of their distances before working out which applies
+			float characterSquared = Mathf.Max(passiveSquared, Mathf.Max(hostileSquared, playerSquared));
 			foreach (Character character in Character.GetAllCharacters())
 			{
 				Vector3 position = character.transform.position;
-				if (Vector3.SqrMagnitude(position - playerPosition) > maxDistanceSquared)
+				float distanceSquared = Vector3.SqrMagnitude(position - playerPosition);
+				if (distanceSquared > characterSquared)
 				{
 					continue;
 				}
@@ -711,7 +989,7 @@ namespace CreatureMarker
 				}
 				if (character is Player other)
 				{
-					if (allPlayers && other != player && !other.IsCrouching() && IsSharingPosition(other))
+					if (allPlayers && other != player && distanceSquared <= playerSquared && !other.IsCrouching() && IsSharingPosition(other))
 					{
 						Target playerTarget = new Target();
 						playerTarget.source = other;
@@ -724,6 +1002,10 @@ namespace CreatureMarker
 					}
 					continue;
 				}
+				if (IsTrainingDummy(character))
+				{
+					continue;
+				}
 				int level = character.GetLevel();
 				// The game's level is the star count plus 1, while Min Creature Level counts stars
 				if (level - 1 < minCreatureLevel)
@@ -731,6 +1013,10 @@ namespace CreatureMarker
 					continue;
 				}
 				bool hostile = IsHostile(character, player);
+				if (distanceSquared > (hostile ? hostileSquared : passiveSquared))
+				{
+					continue;
+				}
 				if (!IsMarked(character.m_nview, (hostile ? allHostile : allPassive)))
 				{
 					continue;
@@ -742,17 +1028,20 @@ namespace CreatureMarker
 				target.nameToken = character.GetHoverName();
 				target.level = level;
 				target.color = GetCreatureColor(character, hostile, player);
+				target.provoked = IsProvoked(character);
+				target.alerted = (!hostile && IsAlertedDvergr(character));
 				marked.Add(target);
 			}
 			Color merchantColor = (traderColor ?? passiveColor);
+			float leviathanSquared = leviathanDistance.GetSquared();
 			foreach (NPC npc in NpcList.Get())
 			{
 				Vector3 position = npc.source.transform.position;
-				if (Vector3.SqrMagnitude(position - playerPosition) > maxDistanceSquared)
+				Leviathan leviathan = npc.source as Leviathan;
+				if (Vector3.SqrMagnitude(position - playerPosition) > ((leviathan != null) ? leviathanSquared : passiveSquared))
 				{
 					continue;
 				}
-				Leviathan leviathan = npc.source as Leviathan;
 				if (!IsMarked(npc.hash, ((leviathan != null) ? allLeviathans : allPassive)))
 				{
 					continue;
@@ -786,7 +1075,7 @@ namespace CreatureMarker
 				}
 				marked.Add(target);
 			}
-			PortalNpcs.GetSeen(playerPosition, maxDistanceSquared, portalNpcs);
+			PortalNpcs.GetSeen(playerPosition, passiveSquared, portalNpcs);
 			foreach (PortalNpc npc in portalNpcs)
 			{
 				if (!IsMarked(npc.hash, allPassive))
@@ -803,6 +1092,7 @@ namespace CreatureMarker
 				target.color = (npc.trader ? merchantColor : passiveColor);
 				marked.Add(target);
 			}
+			float fishSquared = fishDistance.GetSquared();
 			foreach (IMonoUpdater updater in Fish.Instances)
 			{
 				Fish fish = updater as Fish;
@@ -811,7 +1101,7 @@ namespace CreatureMarker
 					continue;
 				}
 				Vector3 position = fish.transform.position;
-				if (Vector3.SqrMagnitude(position - playerPosition) > maxDistanceSquared)
+				if (Vector3.SqrMagnitude(position - playerPosition) > fishSquared)
 				{
 					continue;
 				}
@@ -830,6 +1120,7 @@ namespace CreatureMarker
 				target.color = fishColor;
 				marked.Add(target);
 			}
+			float birdSquared = birdDistance.GetSquared();
 			foreach (IMonoUpdater updater in RandomFlyingBird.Instances)
 			{
 				RandomFlyingBird bird = updater as RandomFlyingBird;
@@ -838,7 +1129,7 @@ namespace CreatureMarker
 					continue;
 				}
 				Vector3 position = bird.transform.position;
-				if (Vector3.SqrMagnitude(position - playerPosition) > maxDistanceSquared)
+				if (Vector3.SqrMagnitude(position - playerPosition) > birdSquared)
 				{
 					continue;
 				}
@@ -856,21 +1147,273 @@ namespace CreatureMarker
 				target.color = passiveColor;
 				marked.Add(target);
 			}
+			GetMarkedSpawners(playerPosition, hostileSquared, marked);
 			if (itemsOnGround)
 			{
-				GetMarkedItems(playerPosition, maxDistanceSquared, marked);
+				GetMarkedItems(playerPosition, itemDistance.GetSquared(), marked);
 			}
 			if (allPortals)
 			{
-				GetMarkedPortals(playerPosition, maxDistanceSquared, marked);
+				GetMarkedPortals(playerPosition, portalDistance.GetSquared(), marked);
+			}
+			if (allTombstones)
+			{
+				GetMarkedTombstones(playerPosition, tombstoneDistance.GetSquared(), marked);
+			}
+			if (allDungeons)
+			{
+				GetMarkedDungeons(playerPosition, dungeonDistance.GetSquared(), marked);
+			}
+			GetMarkedPickables(playerPosition, pickableDistance.GetSquared(), marked);
+			if (treasureChests)
+			{
+				GetMarkedChests(playerPosition, treasureChestDistance.GetSquared(), marked);
+			}
+			GetMarkedChatTexts(marked);
+			marked.RemoveAll((Target target) => !DungeonList.SamePlace(target.position, playerPosition));
+		}
+
+		/// <summary>
+		/// Adds the map pings and shouts the game is showing in the world, like the "I have arrived!" a player shouts when
+		/// they arrive in the world, however far away they are, since the game itself decides which are close enough to show
+		/// </summary>
+		/// <remarks>
+		/// The point follows Chat.UpdateWorldTexts, which puts the text there. Pings and shouts come from other games, so
+		/// the game places them by position rather than by a character
+		/// </remarks>
+		/// <param name="marked">The list to add to</param>
+		private static void GetMarkedChatTexts(List<Target> marked)
+		{
+			Chat chat = Chat.instance;
+			if (chat == null)
+			{
+				return;
+			}
+			foreach (Chat.WorldTextInstance text in chat.m_worldTexts)
+			{
+				if ((text.m_type != Talker.Type.Ping && text.m_type != Talker.Type.Shout) || text.m_gui == null)
+				{
+					continue;
+				}
+				Target target = new Target();
+				target.source = text.m_gui;
+				target.chatText = true;
+				target.position = text.m_position;
+				target.top = text.m_position + Vector3.up * ChatTextHeight;
+				target.nameToken = text.m_name;
+				target.level = 1;
+				target.color = ((text.m_type == Talker.Type.Ping) ? pingColor : shoutColor);
+				marked.Add(target);
 			}
 		}
 
 		/// <summary>
-		/// Adds the portals within Max Distance of the player to the list, named by their tags
+		/// Adds the marked spawners within reach of the player to the list, like greydwarf nests and body piles, which
+		/// follow All Hostile Creatures and Hostile Max Distance and have Hostile Color since they bring out monsters
 		/// </summary>
 		/// <param name="playerPosition">The local player's position</param>
-		/// <param name="maxDistanceSquared">Max Distance squared</param>
+		/// <param name="maxDistanceSquared">Hostile Max Distance squared</param>
+		/// <param name="marked">The list to add to</param>
+		private static void GetMarkedSpawners(Vector3 playerPosition, float maxDistanceSquared, List<Target> marked)
+		{
+			foreach (WorldSpawner spawner in SpawnerList.Get())
+			{
+				SpawnArea source = spawner.source;
+				if (source.m_nview == null || !source.m_nview.IsValid())
+				{
+					continue;
+				}
+				Vector3 position = source.transform.position;
+				if (Vector3.SqrMagnitude(position - playerPosition) > maxDistanceSquared)
+				{
+					continue;
+				}
+				if (!IsMarked(source.m_nview, allHostile))
+				{
+					continue;
+				}
+				Target target = new Target();
+				target.source = source;
+				target.position = position;
+				target.top = position + Vector3.up * spawner.GetHeight();
+				target.nameToken = spawner.GetNameToken();
+				target.level = 1;
+				target.color = hostileColor;
+				marked.Add(target);
+			}
+		}
+
+		/// <summary>
+		/// Adds the marked pickables within Pickable Max Distance of the player that can be picked to the list, like berry
+		/// bushes, flint and mushrooms, a pickable item's stack size shown like an item's
+		/// </summary>
+		/// <param name="playerPosition">The local player's position</param>
+		/// <param name="maxDistanceSquared">Pickable Max Distance squared</param>
+		/// <param name="marked">The list to add to</param>
+		private static void GetMarkedPickables(Vector3 playerPosition, float maxDistanceSquared, List<Target> marked)
+		{
+			foreach (WorldPickable pickable in PickableList.Get())
+			{
+				Component component = pickable.GetComponent();
+				Vector3 position = component.transform.position;
+				if (Vector3.SqrMagnitude(position - playerPosition) > maxDistanceSquared)
+				{
+					continue;
+				}
+				ZNetView nview = ((pickable.source != null) ? pickable.source.m_nview : pickable.item.m_nview);
+				if (nview == null || !nview.IsValid() || !IsMarked(nview.GetZDO().GetPrefab(), IsSwitchedOn(pickable)))
+				{
+					continue;
+				}
+				Target target = new Target();
+				if (pickable.source != null)
+				{
+					if (!pickable.source.CanBePicked())
+					{
+						continue;
+					}
+					target.nameToken = GetPickableNameToken(pickable.source);
+				}
+				else
+				{
+					PickableItem item = pickable.item;
+					if (item.m_picked || item.m_itemPrefab == null)
+					{
+						continue;
+					}
+					target.nameToken = item.m_itemPrefab.m_itemData.m_shared.m_name;
+					target.count = item.GetStackSize();
+				}
+				target.source = component;
+				target.position = position;
+				target.top = position + Vector3.up * pickable.GetHeight();
+				target.level = 1;
+				target.color = pickableColor;
+				marked.Add(target);
+			}
+		}
+
+		/// <summary>
+		/// Whether All Pickables marks a pickable - every one when it is true, and only treasure when it is treasure
+		/// </summary>
+		/// <param name="pickable">The pickable</param>
+		/// <returns>True when All Pickables marks it</returns>
+		private static bool IsSwitchedOn(WorldPickable pickable)
+		{
+			if (allPickables == PickableMode.Treasure)
+			{
+				return(pickable.IsTreasure());
+			}
+			return(allPickables == PickableMode.All);
+		}
+
+		/// <summary>
+		/// Adds the treasure chests within Treasure Chest Max Distance of the player that still have their treasure to the
+		/// list
+		/// </summary>
+		/// <param name="playerPosition">The local player's position</param>
+		/// <param name="maxDistanceSquared">Treasure Chest Max Distance squared</param>
+		/// <param name="marked">The list to add to</param>
+		private static void GetMarkedChests(Vector3 playerPosition, float maxDistanceSquared, List<Target> marked)
+		{
+			foreach (WorldChest chest in ChestList.Get())
+			{
+				Container source = chest.source;
+				Vector3 position = source.transform.position;
+				if (Vector3.SqrMagnitude(position - playerPosition) > maxDistanceSquared || !chest.HasTreasure())
+				{
+					continue;
+				}
+				Target target = new Target();
+				target.source = source;
+				target.position = position;
+				target.top = position + Vector3.up * chest.GetHeight();
+				target.nameToken = source.GetHoverName();
+				target.level = 1;
+				target.color = treasureChestColor;
+				marked.Add(target);
+			}
+		}
+
+		/// <summary>
+		/// Adds the tombstones within Tombstone Max Distance of the player to the list, named by their owners
+		/// </summary>
+		/// <param name="playerPosition">The local player's position</param>
+		/// <param name="maxDistanceSquared">Tombstone Max Distance squared</param>
+		/// <param name="marked">The list to add to</param>
+		private static void GetMarkedTombstones(Vector3 playerPosition, float maxDistanceSquared, List<Target> marked)
+		{
+			foreach (WorldTombstone tombstone in TombstoneList.Get())
+			{
+				TombStone source = tombstone.source;
+				if (source.m_nview == null || !source.m_nview.IsValid())
+				{
+					continue;
+				}
+				Vector3 position = source.transform.position;
+				if (Vector3.SqrMagnitude(position - playerPosition) > maxDistanceSquared)
+				{
+					continue;
+				}
+				Target target = new Target();
+				target.source = source;
+				target.position = position;
+				target.top = position + Vector3.up * tombstone.GetHeight();
+				target.nameToken = tombstone.GetNameToken();
+				target.level = 1;
+				target.color = tombstoneColor;
+				marked.Add(target);
+			}
+		}
+
+		/// <summary>
+		/// Adds the dungeon entrances and exits within Dungeon Max Distance of the player to the list, an entrance named by
+		/// its dungeon and an exit by its hover text, leaving out the entrances with a campfire beside them while Hide
+		/// Dungeons With Campfires is on
+		/// </summary>
+		/// <remarks>
+		/// A dungeon's exit sits in its interior, thousands of meters above its entrance, so only a player inside a dungeon
+		/// is ever close enough to have one marked
+		/// </remarks>
+		/// <param name="playerPosition">The local player's position</param>
+		/// <param name="maxDistanceSquared">Dungeon Max Distance squared</param>
+		/// <param name="marked">The list to add to</param>
+		private static void GetMarkedDungeons(Vector3 playerPosition, float maxDistanceSquared, List<Target> marked)
+		{
+			foreach (WorldDungeonDoor door in DungeonList.Get())
+			{
+				Teleport source = door.source;
+				if (!source.gameObject.activeInHierarchy)
+				{
+					continue;
+				}
+				Vector3 position = source.transform.position;
+				if (Vector3.SqrMagnitude(position - playerPosition) > maxDistanceSquared)
+				{
+					continue;
+				}
+				if (hideCampfireDungeons && door.HasCampfire())
+				{
+					continue;
+				}
+				Target target = new Target();
+				target.source = source;
+				target.position = position;
+				target.top = position + Vector3.up * door.GetHeight();
+				target.nameToken = door.GetNameToken();
+				target.level = 1;
+				target.color = dungeonColor;
+				marked.Add(target);
+			}
+		}
+
+		/// <summary>
+		/// Adds the portals within Portal Max Distance of the player to the list, named by their tags - leaving out those
+		/// whose tags hide them (see WorldPortal.IsHidden), and those in the player's own wards when Hide Portals In Your
+		/// Wards is on
+		/// </summary>
+		/// <param name="playerPosition">The local player's position</param>
+		/// <param name="maxDistanceSquared">Portal Max Distance squared</param>
 		/// <param name="marked">The list to add to</param>
 		private static void GetMarkedPortals(Vector3 playerPosition, float maxDistanceSquared, List<Target> marked)
 		{
@@ -882,7 +1425,7 @@ namespace CreatureMarker
 					continue;
 				}
 				Vector3 position = source.transform.position;
-				if (Vector3.SqrMagnitude(position - playerPosition) > maxDistanceSquared)
+				if (Vector3.SqrMagnitude(position - playerPosition) > maxDistanceSquared || portal.IsHidden() || (hideWardPortals && InOwnWard(position)))
 				{
 					continue;
 				}
@@ -898,16 +1441,36 @@ namespace CreatureMarker
 		}
 
 		/// <summary>
-		/// Adds the items lying on the ground within Max Distance of the player to the list
+		/// Checks whether a point is inside the area of a ward the local player built while the ward is on
+		/// </summary>
+		/// <param name="point">The point</param>
+		/// <returns>True when it is</returns>
+		private static bool InOwnWard(Vector3 point)
+		{
+			foreach (PrivateArea ward in PrivateArea.m_allAreas)
+			{
+				if (ward != null && ward.m_piece != null && ward.IsEnabled() && ward.IsInside(point, 0f) && ward.m_piece.IsCreator())
+				{
+					return(true);
+				}
+			}
+			return(false);
+		}
+
+		/// <summary>
+		/// Adds the items lying on the ground within Item Max Distance of the player to the list
 		/// </summary>
 		/// <remarks>
 		/// Food placed as a piece, like on a table, is left out, and so are fish, which have markers of their own
 		/// </remarks>
 		/// <param name="playerPosition">The local player's position</param>
-		/// <param name="maxDistanceSquared">Max Distance squared</param>
+		/// <param name="maxDistanceSquared">Item Max Distance squared</param>
 		/// <param name="marked">The list to add to</param>
 		private static void GetMarkedItems(Vector3 playerPosition, float maxDistanceSquared, List<Target> marked)
 		{
+			itemTargets.Clear();
+			itemPositions.Clear();
+			itemKinds.Clear();
 			foreach (ItemDrop item in ItemDrop.s_instances)
 			{
 				if (item == null || item.m_nview == null || !item.m_nview.IsValid())
@@ -933,9 +1496,32 @@ namespace CreatureMarker
 				target.count = item.m_itemData.m_stack;
 				target.level = 1;
 				target.color = itemColor;
+				itemTargets.Add(target);
+				itemPositions.Add(position);
+				itemKinds.Add(target.nameToken);
+			}
+			// Farther off, items of the same kind lying together share a marker at their middle
+			foreach (List<int> group in ItemGroups.Group(itemPositions, itemKinds, playerPosition, itemGroupDistance))
+			{
+				Target target = itemTargets[group[0]];
+				if (group.Count > 1)
+				{
+					Vector3 middle = ItemGroups.Middle(itemPositions, group);
+					target.position = middle;
+					target.top = middle;
+					target.count = 0;
+					target.grouped = group.Count;
+				}
 				marked.Add(target);
 			}
 		}
+
+		/// <summary>
+		/// The items GetMarkedItems finds, with where each lies and its kind, kept between frames so they aren't made anew
+		/// </summary>
+		private static readonly List<Target> itemTargets = new List<Target>();
+		private static readonly List<Vector3> itemPositions = new List<Vector3>();
+		private static readonly List<string> itemKinds = new List<string>();
 
 		/// <summary>
 		/// The name token of a bird in the world, worked out from its prefab name the first time a bird of that prefab
@@ -985,6 +1571,71 @@ namespace CreatureMarker
 		}
 
 		/// <summary>
+		/// The name token of a spawner, from the hover text the game shows over it, like "$enemy_draugrspawner"
+		/// </summary>
+		/// <param name="spawner">The spawner's prefab or object in the world</param>
+		/// <returns>The name token, or the prefab name split into words when it has no hover text</returns>
+		public static string GetSpawnerNameToken(GameObject spawner)
+		{
+			HoverText hoverText = spawner.GetComponentInParent<HoverText>();
+			if (hoverText != null && !string.IsNullOrEmpty(hoverText.m_text))
+			{
+				return(hoverText.m_text);
+			}
+			return(GetPrefabNameToken(Utils.GetPrefabName(spawner)));
+		}
+
+		/// <summary>
+		/// The name token of a pickable, as the game names it when hovering over it - its own name, like a bush's, or the
+		/// item it gives
+		/// </summary>
+		/// <param name="pickable">The pickable's prefab or object in the world</param>
+		/// <returns>The name token, or the prefab name split into words when it gives no item</returns>
+		public static string GetPickableNameToken(Pickable pickable)
+		{
+			if (!string.IsNullOrEmpty(pickable.m_overrideName))
+			{
+				return(pickable.m_overrideName);
+			}
+			ItemDrop item = ((pickable.m_itemPrefab != null) ? pickable.m_itemPrefab.GetComponent<ItemDrop>() : null);
+			if (item != null)
+			{
+				return(item.m_itemData.m_shared.m_name);
+			}
+			return(GetPickablePrefabNameToken(pickable.gameObject));
+		}
+
+		/// <summary>
+		/// The name token of a pickable item's prefab - the item it gives, or for one that gives a random item, like the
+		/// treasure in a Dvergr ruin, its prefab name split into words
+		/// </summary>
+		/// <param name="pickable">The pickable item's prefab</param>
+		/// <returns>The name token</returns>
+		public static string GetPickableNameToken(PickableItem pickable)
+		{
+			if (pickable.m_itemPrefab != null)
+			{
+				return(pickable.m_itemPrefab.m_itemData.m_shared.m_name);
+			}
+			return(GetPickablePrefabNameToken(pickable.gameObject));
+		}
+
+		/// <summary>
+		/// A pickable's prefab name split into words, without the Pickable_ most of them start with
+		/// </summary>
+		/// <param name="pickable">The pickable's prefab or object in the world</param>
+		/// <returns>The name, like Dvergr Mine Treasure</returns>
+		private static string GetPickablePrefabNameToken(GameObject pickable)
+		{
+			string prefabName = Utils.GetPrefabName(pickable);
+			if (prefabName.StartsWith(PickablePrefix, StringComparison.OrdinalIgnoreCase) && prefabName.Length > PickablePrefix.Length)
+			{
+				prefabName = prefabName.Substring(PickablePrefix.Length);
+			}
+			return(GetPrefabNameToken(prefabName));
+		}
+
+		/// <summary>
 		/// Whether a creature or fish should get a marker, from its own line when that is true or false, or else from
 		/// what the All switches give it
 		/// </summary>
@@ -1017,8 +1668,8 @@ namespace CreatureMarker
 		}
 
 		/// <summary>
-		/// The marker color of a creature - Boss Color for bosses, Pet Color for tamed creatures, Angry Color for hostile
-		/// creatures that are after the player, then Hostile Color or Passive Color
+		/// The marker color of a creature - Boss Color for bosses, Pet Color for tamed creatures, Angry Color for
+		/// hostile creatures that are after the player, then Hostile Color or Passive Color
 		/// </summary>
 		/// <param name="character">The creature</param>
 		/// <param name="hostile">Whether the creature will attack the player</param>
@@ -1116,6 +1767,27 @@ namespace CreatureMarker
 		}
 
 		/// <summary>
+		/// Whether a creature or spawner is never marked and gets no line in the config file
+		/// </summary>
+		/// <param name="prefabName">The prefab name</param>
+		/// <returns>True when it's hidden</returns>
+		internal static bool IsHidden(string prefabName)
+		{
+			return(string.Equals(prefabName, TrainingDummyPrefab, StringComparison.OrdinalIgnoreCase) || SpawnerList.IsHidden(prefabName));
+		}
+
+		/// <summary>
+		/// Whether a creature is a T.W.I.G.
+		/// </summary>
+		/// <param name="character">The creature</param>
+		/// <returns>True when it's a T.W.I.G.</returns>
+		private static bool IsTrainingDummy(Character character)
+		{
+			ZNetView nview = character.m_nview;
+			return(nview != null && nview.IsValid() && nview.GetZDO().GetPrefab() == TrainingDummyHash);
+		}
+
+		/// <summary>
 		/// Whether the creature has monster AI and currently counts as the player's enemy
 		/// </summary>
 		/// <remarks>
@@ -1131,14 +1803,48 @@ namespace CreatureMarker
 		}
 
 		/// <summary>
+		/// Whether a creature that leaves players alone until they provoke it has been provoked - the game's own
+		/// aggravation, which turns the Dvergr against players once one is hurt, and which other mods' friendly creatures
+		/// can share
+		/// </summary>
+		/// <remarks>
+		/// The game keeps whether a creature is aggravated in its ZDO, so this holds on every player's game, not only on
+		/// the one that runs the creature
+		/// </remarks>
+		/// <param name="character">The creature</param>
+		/// <returns>True when it has been provoked</returns>
+		private static bool IsProvoked(Character character)
+		{
+			BaseAI ai = character.GetBaseAI();
+			return(ai != null && ai.IsAggravatable() && ai.IsAggravated());
+		}
+
+		/// <summary>
+		/// Whether a creature of the Dvergr's faction is alerted, as the game shows with a ! above its head
+		/// </summary>
+		/// <remarks>
+		/// The game keeps whether a creature is alerted in its ZDO, so this holds on every player's game. Whether it's
+		/// friendly with the player is left to the caller, which already knows
+		/// </remarks>
+		/// <param name="character">The creature</param>
+		/// <returns>True when it's of the faction and alerted</returns>
+		private static bool IsAlertedDvergr(Character character)
+		{
+			BaseAI ai = character.GetBaseAI();
+			return(ai != null && character.GetFaction() == Character.Faction.Dverger && ai.IsAlerted());
+		}
+
+		/// <summary>
 		/// Takes the settings and All switches out of the file values, using the defaults for any that are missing or don't parse
 		/// </summary>
 		/// <param name="values">Value text by key, as read from the file, left holding only the creature lines</param>
 		private static void LoadSettings(Dictionary<string, string> values)
 		{
-			MaxDistance = TakeFloat(values, MaxDistanceKey, DefaultMaxDistance, MinMaxDistance, MaxMaxDistance);
+			enabled = (ParseState(TakeValue(values, ModSwitch.Key)) ?? true);
+			MaxDistance =TakeFloat(values, MaxDistanceKey, DefaultMaxDistance, MinMaxDistance, MaxMaxDistance);
 			FarDistance = TakeFloat(values, FarDistanceKey, DefaultFarDistance, MinMaxDistance, MaxMaxDistance);
 			FarScale = TakeFloat(values, FarScaleKey, DefaultFarScale, MinFarScale, 1f);
+			CreatureGroupDistance = TakeFloat(values, CreatureGroupDistanceKey, DefaultCreatureGroupDistance, 0f, MaxMaxDistance);
 			BobHeight = TakeFloat(values, BobHeightKey, DefaultBobHeight, 0f, MaxBobHeight);
 			passiveColorText = TakeColor(values, PassiveColorKey, DefaultPassiveColor, out passiveColor);
 			hostileColorText = TakeColor(values, HostileColorKey, DefaultHostileColor, out hostileColor);
@@ -1151,10 +1857,21 @@ namespace CreatureMarker
 			playerColorText = TakeColor(values, PlayerColorKey, DefaultPlayerColor, out playerColor);
 			itemColorText = TakeColor(values, ItemColorKey, DefaultItemColor, out itemColor);
 			portalColorText = TakeColor(values, PortalColorKey, DefaultPortalColor, out portalColor);
+			tombstoneColorText = TakeColor(values, TombstoneColorKey, DefaultTombstoneColor, out tombstoneColor);
+			dungeonColorText = TakeColor(values, DungeonColorKey, DefaultDungeonColor, out dungeonColor);
+			pickableColorText = TakeColor(values, PickableColorKey, DefaultPickableColor, out pickableColor);
+			treasureChestColorText = TakeColor(values, TreasureChestColorKey, DefaultTreasureChestColor, out treasureChestColor);
 			allLeviathans = (ParseState(TakeValue(values, AllLeviathansKey)) ?? true);
 			allPlayers = (ParseState(TakeValue(values, AllPlayersKey)) ?? true);
 			itemsOnGround = (ParseState(TakeValue(values, ItemsOnGroundKey)) ?? false);
+			itemGroupDistance = TakeFloat(values, ItemGroupDistanceKey, DefaultItemGroupDistance, 0f, MaxMaxDistance);
 			allPortals = (ParseState(TakeValue(values, AllPortalsKey)) ?? false);
+			hideWardPortals = (ParseState(TakeValue(values, HideWardPortalsKey)) ?? false);
+			allTombstones = (ParseState(TakeValue(values, AllTombstonesKey)) ?? true);
+			allDungeons = (ParseState(TakeValue(values, AllDungeonsKey)) ?? true);
+			hideCampfireDungeons = (ParseState(TakeValue(values, HideCampfireDungeonsKey)) ?? false);
+			allPickables = TakePickableMode(values);
+			treasureChests = (ParseState(TakeValue(values, TreasureChestsKey)) ?? false);
 			string oldAllCreaturesText = TakeValue(values, OldAllCreaturesKey);
 			string allPassiveText = TakeValue(values, AllPassiveKey);
 			string allBirdsText = TakeValue(values, AllBirdsKey);
@@ -1175,6 +1892,10 @@ namespace CreatureMarker
 			}
 			minCreatureLevel = TakeInt(values, MinCreatureLevelKey, DefaultMinCreatureLevel, 0, MaxMinCreatureLevel);
 			minFishLevel = TakeInt(values, MinFishLevelKey, DefaultMinFishLevel, 1, MaxMinFishLevel);
+			foreach (SwitchDistance distance in switchDistances)
+			{
+				distance.value = TakeFloat(values, distance.key, 0f, 0f, MaxMaxDistance);
+			}
 			ShowName = (ParseState(TakeValue(values, ShowNameKey)) ?? false);
 			ShowDistance = (ParseState(TakeValue(values, ShowDistanceKey)) ?? false);
 			ShowLevel = (ParseState(TakeValue(values, ShowLevelKey)) ?? false);
@@ -1228,6 +1949,26 @@ namespace CreatureMarker
 				return(defaultValue);
 			}
 			return(Mathf.Clamp(value, min, max));
+		}
+
+		/// <summary>
+		/// Takes All Pickables out of the file values
+		/// </summary>
+		/// <param name="values">Value text by key, as read from the file</param>
+		/// <returns>The mode, Off when it is missing or doesn't parse</returns>
+		private static PickableMode TakePickableMode(Dictionary<string, string> values)
+		{
+			string text = TakeValue(values, AllPickablesKey);
+			PickableMode? mode = PickableModes.Parse(text);
+			if (mode.HasValue)
+			{
+				return(mode.Value);
+			}
+			if (text != null)
+			{
+				Warn(AllPickablesKey, text);
+			}
+			return(PickableMode.Off);
 		}
 
 		/// <summary>
@@ -1381,6 +2122,8 @@ namespace CreatureMarker
 		{
 			StringBuilder builder = new StringBuilder();
 			AppendLines(builder, header);
+			AppendLine(builder, ModSwitch.Key, StateEntries.Format(enabled), ModSwitch.Description + ", default true");
+			builder.Append("\r\n");
 			AppendLine(builder, ShowOnScreenKey, StateEntries.Format(ShowOnScreen), showOnScreenNote);
 			AppendLine(builder, ShowOnMapKey, StateEntries.Format(ShowOnMap), showOnMapNote);
 			builder.Append("\r\n");
@@ -1391,6 +2134,7 @@ namespace CreatureMarker
 			AppendLine(builder, MaxDistanceKey, MaxDistance.ToString(CultureInfo.InvariantCulture), maxDistanceNote);
 			AppendLine(builder, FarDistanceKey, FarDistance.ToString(CultureInfo.InvariantCulture), farDistanceNote);
 			AppendLine(builder, FarScaleKey, FarScale.ToString(CultureInfo.InvariantCulture), farScaleNote);
+			AppendLine(builder, CreatureGroupDistanceKey, CreatureGroupDistance.ToString(CultureInfo.InvariantCulture), creatureGroupDistanceNote);
 			builder.Append("\r\n");
 			AppendLine(builder, BobHeightKey, BobHeight.ToString(CultureInfo.InvariantCulture), bobHeightNote);
 			AppendLine(builder, PassiveColorKey, passiveColorText, passiveColorNote);
@@ -1402,6 +2146,11 @@ namespace CreatureMarker
 			AppendLine(builder, TraderColorKey, traderColorText, traderColorNote);
 			AppendLine(builder, LeviathanColorKey, leviathanColorText, leviathanColorNote);
 			AppendLine(builder, PlayerColorKey, playerColorText, playerColorNote);
+			AppendLine(builder, PortalColorKey, portalColorText, portalColorNote);
+			AppendLine(builder, TombstoneColorKey, tombstoneColorText, tombstoneColorNote);
+			AppendLine(builder, DungeonColorKey, dungeonColorText, dungeonColorNote);
+			AppendLine(builder, PickableColorKey, pickableColorText, pickableColorNote);
+			AppendLine(builder, TreasureChestColorKey, treasureChestColorText, treasureChestColorNote);
 			AppendLines(builder, creatureHeader);
 			AppendLine(builder, AllPassiveKey, StateEntries.Format(allPassive), "");
 			AppendLine(builder, AllHostileKey, StateEntries.Format(allHostile), "");
@@ -1409,16 +2158,26 @@ namespace CreatureMarker
 			AppendLine(builder, AllBirdsKey, StateEntries.Format(allBirds), "");
 			AppendLine(builder, AllLeviathansKey, StateEntries.Format(allLeviathans), "");
 			AppendLine(builder, AllPlayersKey, StateEntries.Format(allPlayers), "");
+			AppendLine(builder, AllPortalsKey, StateEntries.Format(allPortals), "");
+			AppendLine(builder, HideWardPortalsKey, StateEntries.Format(hideWardPortals), "");
+			AppendLine(builder, AllTombstonesKey, StateEntries.Format(allTombstones), "");
+			AppendLine(builder, AllDungeonsKey, StateEntries.Format(allDungeons), "");
+			AppendLine(builder, HideCampfireDungeonsKey, StateEntries.Format(hideCampfireDungeons), "");
+			AppendLine(builder, AllPickablesKey, PickableModes.Format(allPickables), "true, false or " + PickableModes.TreasureText);
+			AppendLine(builder, TreasureChestsKey, StateEntries.Format(treasureChests), "");
 			AppendLine(builder, MinCreatureLevelKey, minCreatureLevel.ToString(CultureInfo.InvariantCulture), minCreatureLevelNote);
 			AppendLine(builder, MinFishLevelKey, minFishLevel.ToString(CultureInfo.InvariantCulture), minFishLevelNote);
 			builder.Append("\r\n");
 			builder.Append("## Items On Ground marks every item lying on the ground\r\n");
 			AppendLine(builder, ItemsOnGroundKey, StateEntries.Format(itemsOnGround), "");
+			AppendLine(builder, ItemGroupDistanceKey, itemGroupDistance.ToString(CultureInfo.InvariantCulture), itemGroupDistanceNote);
 			AppendLine(builder, ItemColorKey, itemColorText, itemColorNote);
 			builder.Append("\r\n");
-			builder.Append("## All Portals marks every portal, with its tag as its name\r\n");
-			AppendLine(builder, AllPortalsKey, StateEntries.Format(allPortals), "");
-			AppendLine(builder, PortalColorKey, portalColorText, portalColorNote);
+			builder.Append("## Each switch's Max Distance is how far away what it marks can be and still get a marker, 0 to use Max Distance\r\n");
+			foreach (SwitchDistance distance in switchDistances)
+			{
+				AppendLine(builder, distance.key, distance.value.ToString(CultureInfo.InvariantCulture), distance.note);
+			}
 			AppendLines(builder, creatureLinesHeader);
 			foreach (KeyValuePair<string, string> name in names)
 			{

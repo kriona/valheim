@@ -94,7 +94,8 @@ namespace CreatureMarker
 				foreach (Target target in marked)
 				{
 					Vector3 position = target.position;
-					if (target.throughPortal || !minimap.IsPointVisible(position, map))
+					// The game shows its own pin for a ping or shout
+					if (target.throughPortal || target.chatText ||!minimap.IsPointVisible(position, map))
 					{
 						continue;
 					}

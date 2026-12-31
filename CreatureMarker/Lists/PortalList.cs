@@ -8,6 +8,11 @@ namespace CreatureMarker
 	internal class WorldPortal
 	{
 		/// <summary>
+		/// What the tag of a portal that is never marked starts with
+		/// </summary>
+		internal const string HiddenPrefix = "__";
+
+		/// <summary>
 		/// The portal
 		/// </summary>
 		public TeleportWorld source;
@@ -48,6 +53,25 @@ namespace CreatureMarker
 			}
 			return(tag.RemoveRichTextTags());
 		}
+
+		/// <summary>
+		/// Checks whether the portal's tag keeps it from being marked
+		/// </summary>
+		/// <returns>True when it does</returns>
+		public bool IsHidden()
+		{
+			return(IsHiddenTag(source.m_nview.GetZDO().GetString(ZDOVars.s_tag)));
+		}
+
+		/// <summary>
+		/// Checks whether a tag starts with HiddenPrefix
+		/// </summary>
+		/// <param name="tag">The tag</param>
+		/// <returns>True when it does</returns>
+		internal static bool IsHiddenTag(string tag)
+		{
+			return(tag != null && tag.StartsWith(HiddenPrefix, System.StringComparison.Ordinal));
+		}
 	}
 
 	/// <summary>
@@ -68,11 +92,21 @@ namespace CreatureMarker
 		}
 
 		/// <summary>
-		/// Adds a portal
+		/// Empties the list, for when the mod is turned off
+		/// </summary>
+		public static void Clear()
+		{
+			portals.Clear();
+		}
+
+		/// <summary>
+		/// Adds a portal, removing the destroyed ones so the list stays as long as the portals loaded even while
+		/// portals aren't marked
 		/// </summary>
 		/// <param name="source">The portal that was just created</param>
 		public static void Add(TeleportWorld source)
 		{
+			portals.RemoveAll((WorldPortal entry) => (entry.source == null));
 			foreach (WorldPortal existing in portals)
 			{
 				if (existing.source == source)
