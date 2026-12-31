@@ -2,7 +2,7 @@
 
 The plan for the cities of the Mistlands: harbors where Vikings and Dvergr live together. [CITIES.md](CITIES.md) has what every city shares, and [PLAINS_CITIES.md](PLAINS_CITIES.md) the walled towns it's compared with here.
 
-**Status, 2026-12-29:** the harbors wait for your blueprints. Built so far are the harbor site search, the bridges between buildings, counting a harbor as Mistlands, quests taking the smallest boat, the timing of valkyrie flights, the 100 meter gap between villages and the Mistlands, and the PC and NPC Dvergr, who already visit as travelers, traders and envoys. How a harbor's people split between Vikings and Dvergr is built too, and takes effect once harbors are placed. The numbers are worked out on paper, not from a test run.
+**Status, 2026-12-31:** the harbors wait for your blueprints. Built so far are the harbor site search, the bridges between buildings, boats sailing out of their berths and back in, counting a harbor as Mistlands, quests taking the smallest boat, the timing of valkyrie flights, the 100 meter gap between villages and the Mistlands, and the PC and NPC Dvergr, who already visit as travelers, traders and envoys. How a harbor's people split between Vikings and Dvergr is built too, and takes effect once harbors are placed. The numbers are worked out on paper, not from a test run.
 
 ## Decided
 
@@ -351,7 +351,13 @@ Decided: Vikings and Dvergr can't walk or fall off the decks and bridges into th
 - **Where the Shop goes** (decided, not built): closest to the Visitors' Dock of all the buildings, for traders who come by boat
 - **Order** (suggested): place the Gate, then the Visitors' Dock, the City Dock, the Shop and the rest. That way the docks get the best spots and the others work around their boats
 - **Way out:** decided and built in `HarborLanes`. Every moored boat keeps a lane to open water, and no other building, bridge or boat can block it. The code that places the buildings should use `HarborPlot.Beside`, which turns a building when a boat would be shut in, and move the building when no turn works (`HarborLanes.For(plots).ShutIn()` says so)
-  - **Still to do:** `HarborLanes.For` takes all the water on the Gate's sea side as deep, and counts 30 meters past the last building as open water. A real harbor also has to check its lanes against the seabed and shore, and that they reach the sea
+  - **Seabed, shore and sea:** `vv_scanharbors` and `vv_tryharbor` check the lanes against the seabed and shore, and the scan also that each lane runs on to the sea
+  - **Still to do:** `HarborLanes.For`, for placing the buildings, takes all the water on the Gate's sea side as deep. The code that places them has to check the lanes the way the scan does (`HarborSites.World.Sails`)
+- **Sailing out and in:** built in `HarborSail` and `VikingBoatHarbor`. `vv_tryharbor sail` shows it
+  - **Out:** the boat moves sideways off the deck, turns onto its lane and follows it to open water
+  - **In:** it sails bow first to the nearest spot with room to turn around, and backs in from there
+  - **Taking turns:** a boat waits while another is under way where they could meet, for 5 minutes at most
+  - **Getting off:** the crew climbs a tall ladder to the deck, or is put on it when none is in reach
 - **How many:** 8 karves and 2 longships are a good start. About 8 parties could be out at once: 2 of Hunters, 2 or 3 of Adventurers, and 1 or 2 each of Foragers and Merchants. Quests in the Mistlands go on foot, so some karves are to spare too, along with the longships
 - **Karves suit nearly every trip.** The mod seats 10 Vikings on a karve and 25 on a longship, and quests take 5 at most. A karve sails at 6 meters a second and a longship at 7.5
 - **Which boat they take** is built: the smallest moored boat that holds the whole party, which leaves the longships for big ones. With none moored, they still build the biome's best. A quest is timed by the boat it sails in, so a party in a karve goes at a karve's speed
@@ -361,7 +367,8 @@ Decided: Vikings and Dvergr can't walk or fall off the decks and bridges into th
     - **Why not fly:** the valkyries are worth more helping on [hunts](#valkyries-on-hunts), as food matters most. A raid brings home the same however it gets there, and flying to a mine 1 km off would only save about 4 minutes of 27 with [grappling hooks](#grappling-hooks), or 7 of 30 without
   - **With no way by sea** (decided): a quest to another biome that can't fly goes to a place its boat can reach. With none, it isn't picked
   - **Still to do:** the server plans the soonest road of any kind, so it has to plan one from the City Dock that starts by sea
-- **Coming home** (decided): every boat goes back to its home. Built in `BoatHomes` for villages and cities. Still to do for a harbor: note each berth as its boat's home, and sail in and out between the decks along `HarborLanes`' lanes
+- **Coming home** (decided): every boat goes back to its home. Built in `BoatHomes` for villages and cities. `vv_tryharbor` notes each berth as its boat's home, along with its way out (`HarborSail.Note`), and placing a harbor has to do the same
+  - **Still to do:** a quest's boat leaves the world while its party is away, so `VillageQuests.SailHome` has to get the berth's way in from the harbor's plan
 - **Lost boats** (decided): one lost on a quest is built back, by the Maintenance Worker in a city, and with no boat to take, the party builds one. Both are built
 
 ### Grappling Hooks
@@ -744,7 +751,7 @@ These choices are suggested, and built:
 5. **Try two blueprints and a bridge** in the water, one of them a dock with a karve, before you make the rest. It settles the deck height, marks, berths, pillars and raised seabed, and shows whether Vikings can walk it. `vv_tryharbor pair` builds `Gate`, on the shore when you're near one, and `Roost` joined by `Bridge`, ready to try, and `vv_tryharbor` builds a whole harbor of the buildings made so far, both with the barrier at the [deck edges](#deck-edges)
 6. **Finish the Dvergr:** shared homes, replacements and the Watch's mages, which is done
 7. **Place the harbors** in the world with their [colors](#colors) and [names](#names), and build the whole city, with the Visitors' Dock out by open water, the Shop closest to it and the City Dock on another side (see [Boats](#boats)). Its bridges, its envoy from the Ashlands, its rule for [being welcome](#being-welcome) and counting it as [Mistlands throughout](#always-mistlands) are built
-8. **Boats:** sailing out of and in to a harbor's berths between its decks, and [traders and envoys coming by ship](#visitors-by-ship), which need the harbors placed. Taking the smallest that fits, going back home and building lost boats back are done
+8. **Boats:** quests leaving by sea from the City Dock and coming back to it, and [traders and envoys coming by ship](#visitors-by-ship), which need the harbors placed. Sailing out of and in to the berths, taking the smallest that fits, going back home and building lost boats back are done
 9. **[The Fisher](#the-fisher)** and the fishing spots they move between, which need the harbors placed
 10. **Food:** the Cookhouse's chests for raw fish, jotun puffs and magecaps. Foraging for the puffs and magecaps, the [diets](#the-diets), the [Mistlands feasts](#the-feasts), the [mages' eitr food](#mages-eitr-food), the [mead](#mead) and the [stockpile](#stockpile) are done
 11. **Supplies:** the [sap](#sap) chest. The [trips](#buy) for carrots, barley, spice, bait and honey, [mine raids](#blood-clots-and-royal-jelly) for royal jelly and blood clots, only those with ranged attacks hunting gjalls, buying poison resistance mead and sap from traders, and [selling the spare finds](#sell) are done, but traders from the Swamp bring the mead only once they [come by ship](#visitors-by-ship)

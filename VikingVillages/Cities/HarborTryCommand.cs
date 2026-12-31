@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Kriona.Shared;
+using Kriona.Vikings;
 using UnityEngine;
 
 namespace VikingVillages
@@ -17,7 +18,9 @@ namespace VikingVillages
 		internal const string ClearWord = "clear";
 		internal const string LayoutWord = "layout";
 		internal const string PairWord = "pair";
-		private const string Options = "[<blueprint>|" + PairWord + "|" + LayoutWord + "|" + ClearWord + "]";
+		internal const string SailWord = "sail";
+		internal const string AllWord = "all";
+		private const string Options = "[<blueprint>|" + PairWord + "|" + LayoutWord + "|" + SailWord + " [" + AllWord + "]|" + ClearWord + "]";
 
 		/// <summary>
 		/// The blueprints of the two buildings PairWord builds, the one LayoutWord builds with them, the bridge and the
@@ -32,7 +35,7 @@ namespace VikingVillages
 		private const string Extension = ".blueprint";
 
 		/// <summary>
-		/// On every piece and boat the command placed, that it did
+		/// On every piece, boat and Viking of a boat's crew the command placed, that it did
 		/// </summary>
 		private static readonly int TriedKey = "kriona.VikingVillages.tryHarbor".GetStableHashCode();
 
@@ -46,6 +49,17 @@ namespace VikingVillages
 		/// How far past the buildings the water is kept calm for the boats moored at them, in meters
 		/// </summary>
 		private const float BoatRoom = 6f;
+
+		/// <summary>
+		/// How many Vikings SailWord puts on a boat, as many as go on a quest at most, and how many on each when they all
+		/// sail, and how far past the end of its way out of the harbor a boat turns around, in meters - the farthest and
+		/// the nearest, and in what steps it's looked for
+		/// </summary>
+		private const int SailCrew = 5;
+		private const int SailCrewEach = 2;
+		private const float SailFarthest = 80f;
+		private const float SailNearest = 40f;
+		private const float SailStep = 5f;
 
 		/// <summary>
 		/// The most times a harbor's buildings go farther apart to leave room for both their boats' ways out and bridges
@@ -99,7 +113,7 @@ namespace VikingVillages
 		/// </summary>
 		public static void Register()
 		{
-			new Terminal.ConsoleCommand(Command, Options + " - builds a harbor with every building made so far, the Gate on the shore near you and the rest out over the water, joined by bridges, with their boats moored, the seabed raised under them and the waves kept small. Away from a shore, builds it over the water in front of you. With the name of a Mistlands blueprint, like " + PlainBuilding + ", builds that one alone. " + PairWord + " builds only the Gate and the Roost. " + LayoutWord + " builds the Gate, the Roost and three plain decks. Run it again facing elsewhere to build more. " + ClearWord + " takes them all away, lets the seabed back down and brings the waves back", Run, isCheat: true, optionsFetcher: Words);
+			new Terminal.ConsoleCommand(Command, Options + " - builds a harbor with every building made so far, the Gate on the shore near you and the rest out over the water, joined by bridges, with their boats moored, the seabed raised under them and the waves kept small. Away from a shore, builds it over the water in front of you. With the name of a Mistlands blueprint, like " + PlainBuilding + ", builds that one alone. " + PairWord + " builds only the Gate and the Roost. " + LayoutWord + " builds the Gate, the Roost and three plain decks. Run it again facing elsewhere to build more. " + SailWord + " has the boat nearest you sail out of the harbor with a crew and back in to its berth, and " + SailWord + " " + AllWord + " every boat. " + ClearWord + " takes them all away, lets the seabed back down and brings the waves back", Run, isCheat: true, optionsFetcher: Words);
 		}
 
 		/// <summary>
@@ -122,6 +136,7 @@ namespace VikingVillages
 			}
 			words.Add(PairWord);
 			words.Add(LayoutWord);
+			words.Add(SailWord);
 			words.Add(ClearWord);
 			return(words);
 		}
@@ -142,7 +157,11 @@ namespace VikingVillages
 			string word = ((args.Length > 1) ? Words().Find((string name) => string.Equals(name, args[1], System.StringComparison.OrdinalIgnoreCase)) : null);
 			if (args.Length > 1 && word == null)
 			{
-				message = "Usage: " + Command + " " + Options + ". The blueprints are " + string.Join(", ", Words().FindAll((string name) => name != ClearWord && name != LayoutWord && name != PairWord));
+				message = "Usage: " + Command + " " + Options + ". The blueprints are " + string.Join(", ", Words().FindAll((string name) => name != ClearWord && name != LayoutWord && name != PairWord && name != SailWord));
+			}
+			else if (word == SailWord)
+			{
+				message = SailOut(player.transform.position, args.Length > 2 && string.Equals(args[2], AllWord, System.StringComparison.OrdinalIgnoreCase));
 			}
 			else if (word == ClearWord)
 			{
@@ -270,11 +289,14 @@ namespace VikingVillages
 				built++;
 			}
 			Dictionary<string, int> moored = new Dictionary<string, int>();
+			int tight = 0;
 			for (int i = 0; i < moorings.Count; i++)
 			{
 				string boat = layout.Berths[i].Boat;
-				if (Moor(layout.Berths[i], origin, turn, moorings[i], water))
+				HarborSail way = WayFor(layout.Berths[i], lanes, i, moorings[i]);
+				if (Moor(layout.Berths[i], origin, turn, moorings[i], water, way))
 				{
+					tight += ((way == null) ? 1 : 0);
 					moored[boat] = (moored.TryGetValue(boat, out int count) ? count : 0) + 1;
 				}
 				else
@@ -282,7 +304,7 @@ namespace VikingVillages
 					missing[boat] = (missing.TryGetValue(boat, out int count) ? count : 0) + 1;
 				}
 			}
-			string boats = ((moored.Count > 0) ? ", with " + Counted(moored) + " moored at it" : "");
+			string boats = ((moored.Count > 0) ? ", with " + Counted(moored) + " moored at it" : "") + ((tight > 0) ? ", " + tight + " of them without room to sail out" : "");
 			Vector3 size = layout.Max - layout.Min;
 			CalmWater.Add(origin + turn * ((layout.Min + layout.Max) / 2f), turn * Vector3.right, new Vector2(size.x / 2f + BoatRoom, size.z / 2f + BoatRoom));
 			string message = "Built " + ((word == null || word == PairWord || word == LayoutWord) ? "the test harbor" : word) + " at " + Coords.Of(origin) + " from " + built + " pieces" + joined + ", its decks " + HarborDeck.DeckAbove.ToString("F0") + " meters over the water, the waves around it kept to " + (CalmWater.WaveShare * 100f).ToString("F0") + "% and the seabed raised up to " + raised.ToString("F1") + " meters under its buildings" + ((stairs > 0) ? ", with " + stairs + " more stairs down into the ground" : "") + ((buried > 0) ? ", " + buried + " marble pieces left out underground" : "") +((rocks > 0) ? ", " + rocks + " rocks in the way taken away" : "") + boats + ((hasStairs && !shore) ? ". Its stairs don't come down on land, since no shore within " + HarborSite.Reach.ToString("F0") + " meters of you has room for it and flat enough ground past the stairs" : "");
@@ -441,8 +463,23 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Finds the ways out to open water of a layout's boats where it stands. Water too far off to have loaded counts as
-		/// deep
+		/// Plans how a layout's boat sails out of its berth (see HarborLanes.Sail)
+		/// </summary>
+		/// <param name="berth">The berth, its bow already pointing the way its lane leaves</param>
+		/// <param name="lanes">The layout's lanes</param>
+		/// <param name="number">The berth's number</param>
+		/// <param name="spot">Where the boat's middle goes in the layout</param>
+		/// <returns>The way in the layout, or null when the boat has no room to sail it</returns>
+		private static HarborSail WayFor(HarborTryLayout.Berth berth, HarborLanes lanes, int number, Vector3 spot)
+		{
+			VillageDocks.HalfSize(TravelTime.BoatPrefab(TravelTime.BiomeOfBoat(berth.Boat)), out float halfBeam, out float halfLength);
+			HarborSail.Pose moored = new HarborSail.Pose { At = new Vector2(spot.x, spot.z), Yaw = HarborSail.YawOf(new Vector2(berth.Bow.x, berth.Bow.z)) };
+			return(lanes.Sail(number, moored, new Vector2(berth.Outward.x, berth.Outward.z), halfBeam, halfLength));
+		}
+
+		/// <summary>
+		/// Finds the ways out to open water of a layout's boats where it stands. Where the ground hasn't loaded, its height
+		/// is the world's plan's
 		/// </summary>
 		/// <param name="layout">The layout, its boats' water in Moored</param>
 		/// <param name="origin">Where it stands</param>
@@ -457,7 +494,11 @@ namespace VikingVillages
 				return(null);
 			}
 			float floor = water - layout.Deepest();
-			return(layout.Lanes(BerthRoom, (Vector3 spot) => !(ground(origin + turn * spot) > floor)));
+			return(layout.Lanes(BerthRoom, (Vector3 spot) =>
+			{
+				Vector3 point = origin + turn * spot;
+				return((ground(point) ?? WorldGenerator.instance.GetHeight(point.x, point.z)) <= floor);
+			}));
 		}
 
 		/// <summary>
@@ -504,15 +545,16 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Moors a boat at its berth
+		/// Moors a boat at its berth, noting on it that it's its home and how it sails out of it
 		/// </summary>
 		/// <param name="berth">The berth</param>
 		/// <param name="origin">Where the layout stands</param>
 		/// <param name="turn">How it's turned</param>
 		/// <param name="spot">Where the boat's middle goes in the layout</param>
 		/// <param name="water">The sea's level</param>
+		/// <param name="way">How it sails out, in the layout, or null when it has no room to</param>
 		/// <returns>False when the game has no such boat</returns>
-		private static bool Moor(HarborTryLayout.Berth berth, Vector3 origin, Quaternion turn, Vector3 spot, float water)
+		private static bool Moor(HarborTryLayout.Berth berth, Vector3 origin, Quaternion turn, Vector3 spot, float water, HarborSail way)
 		{
 			GameObject prefab = ZNetScene.instance.GetPrefab(TravelTime.BoatPrefab(TravelTime.BiomeOfBoat(berth.Boat)));
 			if (prefab == null)
@@ -528,7 +570,147 @@ namespace VikingVillages
 				wear.OnPlaced();
 			}
 			Mark(boat);
+			ZNetView view = boat.GetComponent<ZNetView>();
+			if (view != null && view.GetZDO() != null)
+			{
+				BoatHomes.SetHome(view.GetZDO(), position, turn * berth.Bow);
+				way?.Placed(origin, turn).Note(view.GetZDO());
+			}
 			return(true);
+		}
+
+		/// <summary>
+		/// Has the moored boats of the test harbor sail out to sea with a crew and back in to their berths, taking away the
+		/// crews of earlier trips that got off
+		/// </summary>
+		/// <param name="from">Where the player stands</param>
+		/// <param name="all">Whether all of them do, or the nearest to the player</param>
+		/// <returns>What sets off, or why nothing does</returns>
+		private static string SailOut(Vector3 from, bool all)
+		{
+			List<Ship> ships = new List<Ship>(VikingBoat.Ships()).FindAll((Ship ship) => ship.m_nview != null && ship.m_nview.IsValid() && Placed(ship.m_nview.GetZDO()) && HarborBoat.Usable(ship) && Utils.DistanceXZ(ship.transform.position, from) <= ClearReach);
+			if (ships.Count == 0)
+			{
+				return("No boat of the test harbor lies moored within " + ClearReach.ToString("F0") + " meters with nobody on board - build one with " + Command);
+			}
+			GameObject viking = ZNetScene.instance.GetPrefab(VikingCore.PCPrefabHash);
+			if (viking == null)
+			{
+				return("Couldn't find the Viking's prefab");
+			}
+			foreach (ZDO zdo in Placed(from).FindAll((ZDO one) => one.GetPrefab() == VikingCore.PCPrefabHash && VikingBoat.BoardOf(one) == Crossing.None))
+			{
+				Remove(zdo);
+			}
+			ships.Sort((Ship a, Ship b) => Utils.DistanceXZ(a.transform.position, from).CompareTo(Utils.DistanceXZ(b.transform.position, from)));
+			if (!all)
+			{
+				ships.RemoveRange(1, ships.Count - 1);
+			}
+			Dictionary<string, int> sailing = new Dictionary<string, int>();
+			int kept = 0;
+			foreach (Ship ship in ships)
+			{
+				if (!SetSail(ship, viking, (all ? SailCrewEach : SailCrew)))
+				{
+					kept++;
+					continue;
+				}
+				string name = Utils.GetPrefabName(ship.gameObject);
+				sailing[name] = (sailing.TryGetValue(name, out int count) ? count : 0) + 1;
+			}
+			string stay = ((kept > 0) ? kept + " with no room to sail out of the berth, or not lying in it" : "");
+			if (sailing.Count == 0)
+			{
+				return("Nothing sails: " + stay);
+			}
+			return(Counted(sailing) + " set out to sea and back, waiting up to 20 seconds for you to come aboard" + ((kept > 0) ? ". Left moored: " + stay : ""));
+		}
+
+		/// <summary>
+		/// Puts a crew on board a moored boat and has it sail out of the harbor, past the end of its way there and back in
+		/// </summary>
+		/// <param name="ship">The boat</param>
+		/// <param name="viking">The PC Viking's prefab</param>
+		/// <param name="count">How many come on board</param>
+		/// <returns>False when it has no way out, or doesn't lie in its berth</returns>
+		private static bool SetSail(Ship ship, GameObject viking, int count)
+		{
+			HarborSail way = HarborSail.Of(ship.m_nview.GetZDO());
+			if (way == null || !BoatHomes.HomeOf(ship.m_nview.GetZDO(), out Vector3 home, out Vector3 _) || Utils.DistanceXZ(home, ship.transform.position) > BoatHomes.HomeReach)
+			{
+				return(false);
+			}
+			HarborSail.Pose last = way.Poses[way.Poses.Count - 1];
+			Vector3 end = VikingBoat.PlaceOf(last);
+			TravelRoad road = new TravelRoad();
+			road.Add(home, TravelLeg.Foot);
+			if (TurnOutAtSea(end, last.Yaw, ship, out Vector3 around))
+			{
+				road.Add(around, TravelLeg.Sea);
+			}
+			road.Add(end, TravelLeg.Sea);
+			VikingBoat boat = VikingBoat.Enlist(ship, "tryharbor" + ship.m_nview.GetZDO().m_uid.ID + "x" + NetTime.Now(), 0, new List<string>(), road, end, "", Vector3.zero);
+			if (boat == null)
+			{
+				return(false);
+			}
+			boat.SetBerth(home);
+			boat.SetKept(true);
+			List<string> crew = new List<string>();
+			for (int i = 0; i < Mathf.Min(count, boat.SeatCount); i++)
+			{
+				Transform seat = boat.Seat(i);
+				GameObject instance = Object.Instantiate(viking, seat.position, seat.rotation);
+				ZNetView view = instance.GetComponent<ZNetView>();
+				string id = VikingIdentity.Ensure(view);
+				if (id.Length == 0)
+				{
+					continue;
+				}
+				Mark(instance);
+				ZDO zdo = view.GetZDO();
+				zdo.Set(VillageTravel.ConfusedKey, false);
+				zdo.Set(VillageTravel.GroupKey, boat.Group);
+				zdo.Set(VikingBoat.BoatKey, boat.Key);
+				zdo.Set(VikingBoat.BoardKey, (int)Crossing.Aboard);
+				crew.Add(id);
+				VillageLife life = instance.GetComponent<VillageLife>();
+				if (life != null)
+				{
+					life.SeatAt(boat, crew.Count - 1);
+				}
+			}
+			boat.SetCrew(crew);
+			return(true);
+		}
+
+		/// <summary>
+		/// Finds where a boat turns around out at sea, past the end of its way out of the harbor, as far as the water is
+		/// deep enough for it and the ground has loaded
+		/// </summary>
+		/// <param name="end">The end of its way out</param>
+		/// <param name="yaw">Which way it faces there, in degrees</param>
+		/// <param name="ship">The boat</param>
+		/// <param name="around">Set to the spot</param>
+		/// <returns>False when it can't go as far as SailNearest</returns>
+		private static bool TurnOutAtSea(Vector3 end, float yaw, Ship ship, out Vector3 around)
+		{
+			Vector2 way = HarborSail.Forward(yaw);
+			float floor = end.y - VillageShoreBoat.Draft(Utils.GetPrefabName(ship.gameObject));
+			around = end;
+			float far = 0f;
+			for (float past = SailStep; past <= SailFarthest; past += SailStep)
+			{
+				Vector3 point = end + new Vector3(way.x, 0f, way.y) * past;
+				if (!(Ground(point) <= floor))
+				{
+					break;
+				}
+				around = point;
+				far = past;
+			}
+			return(far >= SailNearest);
 		}
 
 		/// <summary>
@@ -713,15 +895,43 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Checks whether the command placed something
+		/// </summary>
+		/// <param name="zdo">Its ZDO</param>
+		/// <returns>True when it did</returns>
+		internal static bool Placed(ZDO zdo)
+		{
+			return(zdo.GetBool(TriedKey));
+		}
+
+		/// <summary>
+		/// Takes something the command placed out of the world
+		/// </summary>
+		/// <param name="zdo">Its ZDO</param>
+		private static void Remove(ZDO zdo)
+		{
+			zdo.SetOwner(ZDOMan.GetSessionID());
+			ZNetView view = ZNetScene.instance.FindInstance(zdo);
+			if (view != null)
+			{
+				view.Destroy();
+			}
+			else
+			{
+				ZDOMan.instance.DestroyZDO(zdo);
+			}
+		}
+
+		/// <summary>
 		/// Finds what the command placed within ClearReach of a point
 		/// </summary>
 		/// <param name="from">The point</param>
-		/// <returns>The pieces and boats</returns>
+		/// <returns>The pieces, boats and crews</returns>
 		private static List<ZDO> Placed(Vector3 from)
 		{
 			List<ZDO> zdos = new List<ZDO>();
 			VillageRespawn.ZdosNear(from, ClearReach, zdos);
-			return(zdos.FindAll((ZDO zdo) => zdo.GetBool(TriedKey) && Utils.DistanceXZ(zdo.GetPosition(), from) <= ClearReach));
+			return(zdos.FindAll((ZDO zdo) => Placed(zdo) && Utils.DistanceXZ(zdo.GetPosition(), from) <= ClearReach));
 		}
 
 		/// <summary>
@@ -735,16 +945,7 @@ namespace VikingVillages
 			List<ZDO> placed = Placed(from);
 			foreach (ZDO zdo in placed)
 			{
-				zdo.SetOwner(ZDOMan.GetSessionID());
-				ZNetView view = ZNetScene.instance.FindInstance(zdo);
-				if (view != null)
-				{
-					view.Destroy();
-				}
-				else
-				{
-					ZDOMan.instance.DestroyZDO(zdo);
-				}
+				Remove(zdo);
 			}
 			RaisedGround.Clear(from, ClearReach);
 			CalmWater.Clear(from, ClearReach);

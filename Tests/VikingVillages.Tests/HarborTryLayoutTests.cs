@@ -153,7 +153,7 @@ namespace VikingVillages.Tests
 		[Fact]
 		public void KeepsRaisedGroundDeepUnderWater()
 		{
-			foreach (string name in HarborTryCommand.Words().Where((string word) => word != HarborTryCommand.PairWord && word != HarborTryCommand.LayoutWord && word != HarborTryCommand.ClearWord))
+			foreach (string name in HarborTryCommand.Words().Where((string word) => word != HarborTryCommand.PairWord && word != HarborTryCommand.LayoutWord && word != HarborTryCommand.SailWord && word != HarborTryCommand.ClearWord))
 			{
 				HarborTryLayout layout = HarborTryLayout.Alone(HarborTryCommand.ReadParts(name), null, (string text) => false);
 				Assert.All(layout.Mounds(Vector3.up * HarborDeck.DeckAbove, Quaternion.identity), (RaisedGround.Mound mound) => Assert.True(mound.Height < -3f, name + " raises the ground to " + mound.Height));
@@ -522,6 +522,7 @@ namespace VikingVillages.Tests
 			List<string> words = HarborTryCommand.Words();
 			Assert.Contains("Base_3x3", words);
 			Assert.Contains("clear", words);
+			Assert.Contains("sail", words);
 			Assert.DoesNotContain(words, (string word) => word.Contains("/") || word.Contains("."));
 		}
 

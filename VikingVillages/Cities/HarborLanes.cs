@@ -35,6 +35,11 @@ namespace VikingVillages
 		private const float PastEnds = 2f;
 
 		/// <summary>
+		/// How much room a boat's hull keeps to what stands in the harbor as it sails, in meters
+		/// </summary>
+		private const float HullRoom = 0.3f;
+
+		/// <summary>
 		/// The sides a lane can leave the harbor by, low x, high x, low z and high z, and any of them
 		/// </summary>
 		private const int Sides = 4;
@@ -220,6 +225,121 @@ namespace VikingVillages
 				}
 			}
 			return(Vector2.zero);
+		}
+
+		/// <summary>
+		/// Checks where all the boats' lanes end
+		/// </summary>
+		/// <param name="sea">Whether the water at a point runs on to the sea</param>
+		/// <returns>True when every boat has a lane, and each ends in water that does</returns>
+		internal bool EndAtSea(Predicate<Vector2> sea)
+		{
+			return(lanes.TrueForAll((List<Vector2> lane) => lane != null && sea(lane[lane.Count - 1])));
+		}
+
+		/// <summary>
+		/// Plans how a boat sails along its lane (see HarborSail), its whole hull over deep water, clear of what stands in
+		/// the harbor and of the other boats' berths. What's already within its hull where it's moored, like a ladder
+		/// reaching over the deck's edge, doesn't count
+		/// </summary>
+		/// <param name="berth">The berth's number</param>
+		/// <param name="moored">Where the boat lies in it</param>
+		/// <param name="outward">The way out from the deck there, 1 long</param>
+		/// <param name="halfBeam">How far it reaches from its middle to either side, in meters</param>
+		/// <param name="halfLength">How far it reaches from its middle to its bow, in meters</param>
+		/// <returns>The way, or null when it's shut in or has no room to sail its lane</returns>
+		internal HarborSail Sail(int berth, HarborSail.Pose moored, Vector2 outward, float halfBeam, float halfLength)
+		{
+			if (lanes[berth] == null)
+			{
+				return(null);
+			}
+			HashSet<Vector2Int> beside = new HashSet<Vector2Int>(Under(moored, halfBeam + HullRoom, halfLength + HullRoom));
+			return(HarborSail.Plan(lanes[berth], moored, outward, halfLength, (HarborSail.Pose pose) => HullClear(berth, pose, halfBeam, halfLength, beside)));
+		}
+
+		/// <summary>
+		/// Checks whether a boat's hull has room at a place
+		/// </summary>
+		/// <param name="berth">Its berth's number</param>
+		/// <param name="pose">The place</param>
+		/// <param name="halfBeam">How far it reaches from its middle to either side, in meters</param>
+		/// <param name="halfLength">How far it reaches from its middle to its bow, in meters</param>
+		/// <param name="beside">The squares that don't count</param>
+		/// <returns>True when it has</returns>
+		private bool HullClear(int berth, HarborSail.Pose pose, float halfBeam, float halfLength, HashSet<Vector2Int> beside)
+		{
+			Vector2 forward = HarborSail.Forward(pose.Yaw);
+			Vector2 right = new Vector2(forward.y, -forward.x);
+			for (int i = 0; i < berths.Count; i++)
+			{
+				if (i != berth && Overlaps(pose.At, forward, right, halfBeam, halfLength, berths[i]))
+				{
+					return(false);
+				}
+			}
+			foreach (Vector2Int square in Under(pose, halfBeam + HullRoom, halfLength + HullRoom))
+			{
+				if (solid.Contains(square) && !beside.Contains(square))
+				{
+					return(false);
+				}
+			}
+			int steps = Mathf.CeilToInt(halfLength * 2f / Step);
+			for (int i = 0; i <= steps; i++)
+			{
+				Vector2 middle = pose.At + forward * Mathf.Lerp(-halfLength, halfLength, (float)i / steps);
+				if (!water(middle) || !water(middle + right * halfBeam) || !water(middle - right * halfBeam))
+				{
+					return(false);
+				}
+			}
+			return(true);
+		}
+
+		/// <summary>
+		/// Lists the squares whose middles a boat's hull covers
+		/// </summary>
+		/// <param name="pose">Where the boat lies</param>
+		/// <param name="halfBeam">How far it reaches from its middle to either side, in meters</param>
+		/// <param name="halfLength">How far it reaches from its middle to its bow, in meters</param>
+		/// <returns>The squares</returns>
+		private IEnumerable<Vector2Int> Under(HarborSail.Pose pose, float halfBeam, float halfLength)
+		{
+			Vector2 forward = HarborSail.Forward(pose.Yaw);
+			Vector2 reach = new Vector2(Mathf.Abs(forward.x) * halfLength + Mathf.Abs(forward.y) * halfBeam, Mathf.Abs(forward.y) * halfLength + Mathf.Abs(forward.x) * halfBeam);
+			Vector2Int from = SquareAt(pose.At - reach);
+			Vector2Int to = SquareAt(pose.At + reach);
+			for (int x = from.x; x <= to.x; x++)
+			{
+				for (int y = from.y; y <= to.y; y++)
+				{
+					Vector2 off = new Vector2(x + 0.5f, y + 0.5f) * cell - pose.At;
+					if (Mathf.Abs(Vector2.Dot(off, forward)) <= halfLength && Mathf.Abs(off.x * forward.y - off.y * forward.x) <= halfBeam)
+					{
+						yield return(new Vector2Int(x, y));
+					}
+				}
+			}
+		}
+
+		/// <summary>
+		/// Checks whether a boat's hull reaches into another boat's berth, by whether any line of either's sides parts them
+		/// </summary>
+		/// <param name="at">The hull's middle</param>
+		/// <param name="forward">The way it faces</param>
+		/// <param name="right">The way to its right</param>
+		/// <param name="halfBeam">How far it reaches from its middle to either side, in meters</param>
+		/// <param name="halfLength">How far it reaches from its middle to its bow, in meters</param>
+		/// <param name="other">The other boat's berth</param>
+		/// <returns>True when it does</returns>
+		private static bool Overlaps(Vector2 at, Vector2 forward, Vector2 right, float halfBeam, float halfLength, Berth other)
+		{
+			Vector2 apart = other.Middle - at;
+			return(Mathf.Abs(apart.x) < other.Half.x + Mathf.Abs(forward.x) * halfLength + Mathf.Abs(right.x) * halfBeam
+				&& Mathf.Abs(apart.y) < other.Half.y + Mathf.Abs(forward.y) * halfLength + Mathf.Abs(right.y) * halfBeam
+				&& Mathf.Abs(Vector2.Dot(apart, forward)) < halfLength + Mathf.Abs(forward.x) * other.Half.x + Mathf.Abs(forward.y) * other.Half.y
+				&& Mathf.Abs(Vector2.Dot(apart, right)) < halfBeam + Mathf.Abs(right.x) * other.Half.x + Mathf.Abs(right.y) * other.Half.y);
 		}
 
 		/// <summary>

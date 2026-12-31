@@ -648,7 +648,9 @@ namespace VikingVillages
 			// One an earlier quest's crew got off again by the village still has this set
 			zdo.Set(TurnedBackKey, false);
 			Take(ship);
-			return(Of(ship));
+			VikingBoat boat = Of(ship);
+			boat.LeaveBerth();
+			return(boat);
 		}
 
 		/// <summary>
@@ -1786,6 +1788,11 @@ namespace VikingVillages
 			if (overboard != null)
 			{
 				crewlessSince = -1f;
+				if (InLane())
+				{
+					HoldInLane(dt);
+					return;
+				}
 				ComeAbout(dt, overboard);
 				return;
 			}
@@ -1820,13 +1827,24 @@ namespace VikingVillages
 			{
 				crewlessSince = -1f;
 			}
+			// Between its berth in a harbor and open water, its crew works it along its way there
+			if (UpdateLane(dt))
+			{
+				return;
+			}
 			TravelRoad route = TravelRoad.Decode(nview.GetZDO().GetByteArray(RouteKey));
 			int leg = Leg;
 			Vector3 target = ((leg < route.Count) ? route.Points[leg] : Land);
 			float distance = Utils.DistanceXZ(transform.position, target);
-			// The road of a boat with a berth ends where it turns to back in to it
+			// The road of a boat with a berth ends where it turns to back in to it, or in a harbor where its way in starts
 			if (leg == route.Count - 1 && Berth(out Vector3 berth) && (distance < BoatRules.ComeInReach || BoatRules.DockGuided(transform.position, berth, target)))
 			{
+				HarborSail harborWay = HarborWay();
+				if (harborWay != null)
+				{
+					ComeInToHarbor(dt, harborWay, target);
+					return;
+				}
 				DockIn(dt, berth, target);
 				return;
 			}
@@ -2716,6 +2734,7 @@ namespace VikingVillages
 			zdo.Set(QuestKey, "");
 			zdo.Set(HomewardKey, false);
 			zdo.Set(VillageOwnedKey, false);
+			SetLane(Lane.None, false);
 			Destroy(this);
 		}
 

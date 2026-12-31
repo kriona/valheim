@@ -124,7 +124,7 @@ namespace VikingVillages
 			{
 				Vector3 point = origin + turn * new Vector3(at.x, 0f, at.y);
 				return(built.Height(point.x, point.z) <= floor);
-			});
+			}) && lanes.EndAtSea((Vector2 at) => HarborSites.RunsToSea(origin + turn * new Vector3(at.x, 0f, at.y), world));
 			Say("Scanning " + spots.Count + " spots " + step + " meters apart across the world for harbors reaching " + reach + " meters - it can take a few minutes");
 		}
 

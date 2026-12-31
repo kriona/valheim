@@ -95,9 +95,14 @@ namespace VikingVillages
 			}
 			if (!Berth(ship, out Vector3 _, out Vector3 _))
 			{
-				Vector3 facing = ship.transform.forward;
+				// One lying at its home goes back there exactly, however it drifted meanwhile
+				if (!BoatHomes.HomeOf(zdo, out Vector3 spot, out Vector3 facing) || Utils.DistanceXZ(spot, ship.transform.position) > BoatHomes.HomeReach)
+				{
+					spot = ship.transform.position;
+					facing = ship.transform.forward;
+				}
 				facing.y = 0f;
-				zdo.Set(BerthKey, ship.transform.position);
+				zdo.Set(BerthKey, spot);
 				zdo.Set(FacingKey, facing.normalized);
 			}
 			// Set again only once half of it has gone, so the ZDO isn't sent on every update

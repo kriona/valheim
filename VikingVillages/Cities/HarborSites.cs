@@ -118,7 +118,7 @@ namespace VikingVillages
 
 			/// <summary>
 			/// The ground's height under that harbor, as the game builds it (see HarborGround), and whether its boats all
-			/// have a way out to open water where it stands, turned as given
+			/// have a way out to open water that runs on to the sea where it stands, turned as given
 			/// </summary>
 			public Func<float, float, float> Ground;
 			public Func<Vector3, Quaternion, bool> Sails;
@@ -240,8 +240,7 @@ namespace VikingVillages
 				survey.Failed = "their shore on a small island";
 				return(survey);
 			}
-			Vector3 middle = new Vector3(spot.x, world.Water, spot.y);
-			if (world.Landlocked.Contains(VillageBoatSite.FloodKey(middle)) || !VillageBoatSite.ReachesSea(middle, world.Water, world.Height, (float x, float z) => world.Biome(x, z) == Heightmap.Biome.Ocean, world.Landlocked, BoatDepth))
+			if (!RunsToSea(new Vector3(spot.x, world.Water, spot.y), world))
 			{
 				survey.Failed = "their water never reaching the sea";
 				return(survey);
@@ -251,6 +250,21 @@ namespace VikingVillages
 				survey.Failed = ((world.Harbor != null) ? "no shore with room for the whole harbor and its boats, and flat ground past the Gate's stairs" : "no shore with flat ground past the Gate's stairs");
 			}
 			return(survey);
+		}
+
+		/// <summary>
+		/// Checks whether a boat can sail from a point out to the sea
+		/// </summary>
+		/// <param name="point">The point</param>
+		/// <param name="world">The world's plan</param>
+		/// <returns>True when the water there is deep enough for one and runs on to the sea as deep</returns>
+		internal static bool RunsToSea(Vector3 point, World world)
+		{
+			if (world.Height(point.x, point.z) > world.Water - BoatDepth || world.Landlocked.Contains(VillageBoatSite.FloodKey(point)))
+			{
+				return(false);
+			}
+			return(VillageBoatSite.ReachesSea(point, world.Water, world.Height, (float x, float z) => world.Biome(x, z) == Heightmap.Biome.Ocean, world.Landlocked, BoatDepth));
 		}
 
 		/// <summary>

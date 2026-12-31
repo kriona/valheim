@@ -603,13 +603,9 @@ namespace VikingVillages
 		private void GetOffHarborBoat(ZDO zdo, Ship ship)
 		{
 			Vector3 from = transform.position;
-			foreach (Collider collider in Physics.OverlapSphere(from, HarborDeckReach, LayerMask.GetMask("piece"), QueryTriggerInteraction.Ignore))
+			Ladder ladder = HarborLadderBy(from);
+			if (ladder != null)
 			{
-				Ladder ladder = collider.GetComponent<Ladder>();
-				if (ladder == null || ladder.GetComponentInParent<Ship>() != null || Vector3.Distance(ladder.transform.position, from) >= ladder.m_useDistance)
-				{
-					continue;
-				}
 				LeaveRide();
 				transform.position = from;
 				if (ClimbHarborLadder(ladder))
@@ -617,7 +613,6 @@ namespace VikingVillages
 					EndHarbor(zdo);
 					return;
 				}
-				break;
 			}
 			// Out on the water it stays seated, unless the boat has gone nowhere for as long as a swimmer waits
 			float farthest = ((Time.time - harborSince > HarborLiftAfter) ? HarborWayOut.Farthest : HarborDeckReach);
@@ -630,12 +625,72 @@ namespace VikingVillages
 				return;
 			}
 			EndHarbor(zdo);
+			PutOnHarborDeck(deck, ship);
+		}
+
+		/// <summary>
+		/// Finds a tall ladder of the harbor's a viking on a boat can use from where it is
+		/// </summary>
+		/// <param name="from">Where it is</param>
+		/// <returns>The ladder, or null when none is in reach</returns>
+		private static Ladder HarborLadderBy(Vector3 from)
+		{
+			foreach (Collider collider in Physics.OverlapSphere(from, HarborDeckReach, LayerMask.GetMask("piece"), QueryTriggerInteraction.Ignore))
+			{
+				Ladder ladder = collider.GetComponent<Ladder>();
+				if (ladder != null && ladder.GetComponentInParent<Ship>() == null && Vector3.Distance(ladder.transform.position, from) < ladder.m_useDistance)
+				{
+					return(ladder);
+				}
+			}
+			return(null);
+		}
+
+		/// <summary>
+		/// Puts the viking on a deck beside the boat it was on, as no tall ladder is in reach of it
+		/// </summary>
+		/// <param name="deck">The spot on the deck</param>
+		/// <param name="ship">The ship</param>
+		private void PutOnHarborDeck(Vector3 deck, Ship ship)
+		{
 			humanoid.m_body.position = deck;
 			humanoid.m_body.linearVelocity = Vector3.zero;
 			transform.position = deck;
 			humanoid.m_maxAirAltitude = deck.y;
 			Plugin.Log.LogInfo("Harbor: " + LogName() + " was put on the deck at " + Coords.Of(deck) + " from the " + Utils.GetPrefabName(ship.gameObject) + " at " + Coords.Of(ship.transform.position) + ", as no tall ladder is in reach of it");
 			TestLog.Count("City", "Put on the deck from a harbor's boat");
+		}
+
+		/// <summary>
+		/// Gets the viking off the boat it sailed in to a harbor, out of its seat already, onto the deck beside it, up a
+		/// tall ladder where one is in reach - and back to its life from there (see Ashore)
+		/// </summary>
+		/// <param name="zdo">Its ZDO</param>
+		/// <returns>False when the boat has no berth in a harbor, or no deck is near</returns>
+		private bool GetOffInHarbor(ZDO zdo)
+		{
+			if (myBoat.HarborWay() == null)
+			{
+				return(false);
+			}
+			Vector3 from = transform.position;
+			Ladder ladder = HarborLadderBy(from);
+			if (ladder == null || !ClimbHarborLadder(ladder))
+			{
+				if (!HarborEdge.DeckBy(from, HarborDeckReach, out Vector3 deck))
+				{
+					return(false);
+				}
+				PutOnHarborDeck(deck, myBoat.Ship);
+			}
+			// The crew of a boat vv_tryharbor sent out has no village to go back to
+			if (HarborTryCommand.Placed(zdo))
+			{
+				zdo.Set(StillKey, true);
+			}
+			SetCrossing(zdo, Crossing.Landing);
+			Ashore(zdo);
+			return(true);
 		}
 
 		/// <summary>

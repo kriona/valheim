@@ -154,6 +154,20 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Gets the home noted on a ship
+		/// </summary>
+		/// <param name="ship">The ship's ZDO</param>
+		/// <param name="spot">Set to where its middle lies there</param>
+		/// <param name="facing">Set to which way it faces there</param>
+		/// <returns>False when it has none</returns>
+		internal static bool HomeOf(ZDO ship, out Vector3 spot, out Vector3 facing)
+		{
+			spot = ship.GetVec3(HomeKey, Vector3.zero);
+			facing = ship.GetVec3(FacingKey, Vector3.forward);
+			return(spot != Vector3.zero);
+		}
+
+		/// <summary>
 		/// Notes that a quest takes one of a village's own boats, and where its home is - the one noted on it, the berth it
 		/// was taken from to fetch someone out of the water, or where it lies now
 		/// </summary>
@@ -164,9 +178,7 @@ namespace VikingVillages
 		internal static BoatHome Leave(Village village, Ship ship, string quest)
 		{
 			ZDO zdo = ship.m_nview.GetZDO();
-			Vector3 spot = zdo.GetVec3(HomeKey, Vector3.zero);
-			Vector3 facing = zdo.GetVec3(FacingKey, Vector3.forward);
-			if (spot == Vector3.zero && !HarborBoat.Berth(ship, out spot, out facing))
+			if (!HomeOf(zdo, out Vector3 spot, out Vector3 facing) && !HarborBoat.Berth(ship, out spot, out facing))
 			{
 				spot = ship.transform.position;
 				facing = ship.transform.forward;

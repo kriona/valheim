@@ -1429,6 +1429,10 @@ namespace VikingVillages
 				}
 				Vector3 shore = LandingShore();
 				shore = ((shore != Vector3.zero) ? shore : NearestShore(transform.position));
+				if (GetOffInHarbor(zdo))
+				{
+					return(true);
+				}
 				if (myBoat.Berth(out Vector3 _) && VillageDocks.JumpSpot(myBoat.transform.position, out Vector3 deck))
 				{
 					StartSwim(zdo, Crossing.Landing, shore);
