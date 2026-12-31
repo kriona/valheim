@@ -48,6 +48,13 @@ namespace VikingVillages
 		private Vector3 rideShore;
 
 		/// <summary>
+		/// For a viking that climbed onto a ship tiring in a swim, whether it rests there before it gets off, and whether
+		/// the ship has got under way since (see RidePassenger)
+		/// </summary>
+		private bool rideRests;
+		private bool rideSailed;
+
+		/// <summary>
 		/// How often a viking overboard treading water calls out to its boat, in seconds
 		/// </summary>
 		private const float TreadCallInterval = 20f;
@@ -1810,7 +1817,8 @@ namespace VikingVillages
 		/// </summary>
 		/// <param name="zdo">Its ZDO</param>
 		/// <param name="ship">The ship</param>
-		private void BoardAsPassenger(ZDO zdo, Ship ship)
+		/// <param name="rests">Whether it climbs on to rest from a swim it tired in, before it swims on</param>
+		private void BoardAsPassenger(ZDO zdo, Ship ship, bool rests = false)
 		{
 			StopDefending(false);
 			GetOffBoard();
@@ -1824,6 +1832,8 @@ namespace VikingVillages
 			spot.transform.rotation = Quaternion.LookRotation(ship.transform.forward);
 			rideSpot = spot.transform;
 			rideShip = ship;
+			rideRests = rests;
+			rideSailed = false;
 			rideStoppedSince = -1f;
 			nextRideShoreLook = 0f;
 			Attach(rideSpot, ship.gameObject);
@@ -1831,8 +1841,12 @@ namespace VikingVillages
 			myBoat = null;
 			zdo.Set(VikingBoat.BoatKey, "");
 			SetCrossing(zdo, Crossing.Passenger);
-			Plugin.Log.LogInfo(LogName() + " climbed onto the " + Utils.GetPrefabName(ship.gameObject) + " at " + Coords.Of(ship.transform.position) + " to ride along on it");
-			TestLog.Count("Boats", "vikings riding along on another boat");
+			Plugin.Log.LogInfo(LogName() + " climbed onto the " + Utils.GetPrefabName(ship.gameObject) + " at " + Coords.Of(ship.transform.position) + (rests ? " to rest from its swim" : " to ride along on it"));
+			TestLog.Count("Boats", (rests ? "vikings resting from a swim on a boat" : "vikings riding along on another boat"));
+			if (rests)
+			{
+				return;
+			}
 			VikingSpeech.Say(humanoid, VikingRoadSpeech.BackAboard(), VikingSpeech.TalkTime, VikingSpeech.TalkCull);
 		}
 
@@ -1842,6 +1856,10 @@ namespace VikingVillages
 		/// its road again from there, or for a village's viking, going on with its life (see Ashore). Knocked off its spot,
 		/// it sits back down while it's still on the ship, and in the water, or with the ship gone, it swims for the
 		/// nearest ship or land again
+		///
+		/// One that climbed on tiring in a swim rests until it has all its stamina back, for BankRestMost seconds at the
+		/// most, and then swims for land from as far out as its stamina gets it there - toward home on a swim it doesn't
+		/// turn back on (see swimsAnyway). Once the ship has got under way, it waits to be near land like any passenger
 		/// </summary>
 		/// <param name="dt">Seconds since the AI's last update</param>
 		/// <param name="zdo">Its ZDO</param>
@@ -1858,25 +1876,31 @@ namespace VikingVillages
 			{
 				Attach(rideSpot, rideShip.gameObject);
 			}
-			mover = "riding along on a boat";
+			bool resting = (rideRests && body != null && body.Stamina() < body.MaxStamina() && Time.time - crossingSince < BankRestMost);
+			mover = (resting ? "resting on a boat" : "riding along on a boat");
 			ai.StopMoving();
 			if (!VikingPoses.InShipPose(humanoid, VikingPoses.FloorPose))
 			{
 				VikingPoses.SetShipPose(humanoid, VikingPoses.FloorPose, true);
 			}
-			Rigidbody hull = rideShip.m_body;
-			bool stopped = (hull == null || hull.linearVelocity.magnitude < PassengerStopSpeed);
-			if (!stopped)
+			if (UnderWay(rideShip))
+			{
+				rideSailed = true;
+				rideStoppedSince = -1f;
+				return(true);
+			}
+			if (resting)
 			{
 				rideStoppedSince = -1f;
 				return(true);
 			}
+			bool swimsOn = (rideRests && !rideSailed);
 			if (Time.time >= nextRideShoreLook)
 			{
 				nextRideShoreLook = Time.time + PassengerShoreLook;
-				rideShore = NearestShore(transform.position);
+				rideShore = (swimsOn ? ShoreToSwimTo() : NearestShore(transform.position));
 			}
-			if (Utils.DistanceXZ(rideShore, transform.position) > PassengerLandReach || rideShore == transform.position)
+			if ((!swimsOn && Utils.DistanceXZ(rideShore, transform.position) > PassengerLandReach) || rideShore == transform.position)
 			{
 				rideStoppedSince = -1f;
 				return(true);
@@ -1891,9 +1915,42 @@ namespace VikingVillages
 			Vector3 toward = shore - transform.position;
 			toward.y = 0f;
 			humanoid.m_body.linearVelocity = toward.normalized * JumpOut + Vector3.up * JumpUp;
-			Plugin.Log.LogInfo(LogName() + " gets off the boat it rode along on at " + Coords.Of(transform.position) + ", near land");
+			Plugin.Log.LogInfo(LogName() + " gets off the boat it rode along on at " + Coords.Of(transform.position) + " and swims for land at " + Coords.Of(shore));
 			StartSwim(zdo, Crossing.Wrecked, shore);
 			return(true);
+		}
+
+		/// <summary>
+		/// Checks whether a ship is under way, rather than stopped or only drifting
+		/// </summary>
+		/// <param name="ship">The ship</param>
+		/// <returns>True when it is</returns>
+		private static bool UnderWay(Ship ship)
+		{
+			return(ship.m_body != null && ship.m_body.linearVelocity.magnitude >= PassengerStopSpeed);
+		}
+
+		/// <summary>
+		/// Finds the land a viking that rested on a ship swims to - the nearest its stamina gets it to (see
+		/// BoatRules.SwimsForBoat), and on a swim it doesn't turn back on (see swimsAnyway), the nearest that's nearer
+		/// where it's going, when it gets there
+		/// </summary>
+		/// <returns>The land, or where the viking is when it gets to none</returns>
+		private Vector3 ShoreToSwimTo()
+		{
+			Vector3 from = transform.position;
+			float left = HarborSwimLeft();
+			if (swimsAnyway)
+			{
+				float toGo = Utils.DistanceXZ(from, swimsAnywayTo);
+				Vector3 onward = NearestShore(from, (Vector3 point) => Utils.DistanceXZ(point, swimsAnywayTo) < toGo);
+				if (onward != from && BoatRules.SwimsForBoat(left, Utils.DistanceXZ(onward, from)))
+				{
+					return(onward);
+				}
+			}
+			Vector3 nearest = NearestShore(from);
+			return(BoatRules.SwimsForBoat(left, Utils.DistanceXZ(nearest, from)) ? nearest : from);
 		}
 
 		/// <summary>
@@ -1914,8 +1971,9 @@ namespace VikingVillages
 		/// Finds the nearest dry ground to a point, from the world's plan, in rings out from it
 		/// </summary>
 		/// <param name="from">The point</param>
+		/// <param name="takes">Checks whether a spot will do, or null when any does</param>
 		/// <returns>The nearest dry ground, or the point when there's none within ShoreSearch</returns>
-		private static Vector3 NearestShore(Vector3 from)
+		private static Vector3 NearestShore(Vector3 from, System.Func<Vector3, bool> takes = null)
 		{
 			if (WorldGenerator.instance == null || ZoneSystem.instance == null)
 			{
@@ -1928,7 +1986,7 @@ namespace VikingVillages
 				{
 					float angle = 2f * Mathf.PI * i / ShoreWays;
 					Vector3 point = from + new Vector3(Mathf.Cos(angle), 0f, Mathf.Sin(angle)) * radius;
-					if (WorldGenerator.instance.GetHeight(point.x, point.z) > water + 0.5f)
+					if ((takes == null || takes(point)) && WorldGenerator.instance.GetHeight(point.x, point.z) > water + 0.5f)
 					{
 						return(point);
 					}

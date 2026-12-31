@@ -373,6 +373,8 @@ Standing in water at two checks 3 seconds apart, having moved less than a meter,
 
 Swimming with less than half their stamina left, and too little to get across, they swim for ground they can stand on within 32 meters, the shallows included - even while running from an enemy. They pick the ground with the shortest swim to it, going around a dock in the way. With none, they swim on and look again every 3 seconds. When they can't get there, held up for 10 seconds, they make for other ground more than 8 meters from it, up to 3 in all before they give up and look again 3 seconds later. Once there, they drop what weighs them down and rest until they have all their stamina back, for up to 40 seconds, unless an enemy is after them. On a swim home longer than their full stamina lasts, they only make for ground nearer home, until they have no stamina left. Then any ground will do, even back where they set out.
 
+When the ladder of a boat within 32 meters is a shorter swim than any ground, they climb aboard and rest on its deck instead, on any boat that isn't under way, yours included. Rested, or after 40 seconds, they jump off and swim to the nearest land their stamina gets them to, on the way home land nearer home when they can. If the boat sails off with them, they stay aboard until it has stopped within 30 meters of land for 3 seconds and they've rested.
+
 ### Walk Back
 
 More than 75 meters past the village's edge with nothing to fight, they run back to the rally point, stopping as soon as they're inside the village. Shaking hands, or having their hand shaken, they finish first (see [Shake Hands](#shake-hands)) - and so does a city's Viking past where their profession goes.

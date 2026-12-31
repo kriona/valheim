@@ -103,6 +103,14 @@ namespace VikingVillages
 		private float ashoreRestUntil = -1f;
 
 		/// <summary>
+		/// The ship the viking makes for as it tires in a swim, when that's nearer than any ground, with tiredGround on the
+		/// water by its ladder, or null - and how far that ladder can drift before the viking turns to where it is now, in
+		/// meters
+		/// </summary>
+		private Ship tiredShip;
+		private const float LadderDrift = 1f;
+
+		/// <summary>
 		/// The ground the viking couldn't get to on the swim for ground it's on, like when a dock's pile holds it up, how
 		/// near it other ground is left out too, in meters, and how much of it there can be before it gives up the swim
 		/// </summary>
@@ -116,6 +124,7 @@ namespace VikingVillages
 		private void EndTiredSwim()
 		{
 			tiredSwim = false;
+			tiredShip = null;
 			tiredFailed.Clear();
 		}
 
@@ -286,7 +295,8 @@ namespace VikingVillages
 		/// Gets the viking out of a swim it's too tired for, whatever it's doing or running from - with less than
 		/// WaterTiredShare of its stamina left and that not enough to get across (see SwimsAcross), it drops what it's
 		/// doing and swims for the ground it can stand on with the shortest swim to it, in the shallows or on the shore
-		/// (see FindStandingGround). When it can't get there, it makes for other ground at once, until TiredFailedMost
+		/// (see FindStandingGround), or for a ship's ladder when that's a shorter swim, climbing aboard to rest (see
+		/// ClimbToRest). When it can't get there, it makes for other ground or another ship at once, until TiredFailedMost
 		/// walks have failed. Ashore, it drops what holds it back (see ShedsLoad) and rests (see RestAshore)
 		/// </summary>
 		/// <param name="dt">Seconds since the AI's last update</param>
@@ -323,6 +333,33 @@ namespace VikingVillages
 				tiredSwim = true;
 				ResetStuck();
 			}
+			// Unity's null check also finds a ship that was destroyed, while the reference is only null with no ship picked
+			if (!ReferenceEquals(tiredShip, null))
+			{
+				if (tiredShip == null || UnderWay(tiredShip))
+				{
+					nextTiredCheck = Time.time + TiredRetryTime;
+					if (!PickTiredGround())
+					{
+						EndTiredSwim();
+						return(false);
+					}
+					ResetStuck();
+				}
+				else if (AtLadder(tiredShip))
+				{
+					ClimbToRest(tiredShip);
+					return(true);
+				}
+				else
+				{
+					Vector3 ladder = ByLadder(tiredShip);
+					if (Utils.DistanceXZ(ladder, tiredGround) > LadderDrift)
+					{
+						tiredGround = ladder;
+					}
+				}
+			}
 			if (!humanoid.IsSwimming())
 			{
 				EndTiredSwim();
@@ -335,9 +372,14 @@ namespace VikingVillages
 				ashoreRestUntil = Time.time + BankRestMost;
 				return(RestAshore());
 			}
-			mover = "swimming for ground, tired";
+			mover = ((tiredShip != null) ? "swimming for a boat, tired" : "swimming for ground, tired");
 			if (Go(dt, tiredGround, 0.5f, false))
 			{
+				if (!moveFailed && tiredShip != null)
+				{
+					ClimbToRest(tiredShip);
+					return(true);
+				}
 				if (moveFailed)
 				{
 					moveFailed = false;
@@ -357,21 +399,62 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Picks the ground the viking makes for as it tires (see FindStandingGround), noting it in the log and the
+		/// Gets the spot on the water by a ship's ladder nearest the viking
+		/// </summary>
+		/// <param name="ship">The ship</param>
+		/// <returns>The spot</returns>
+		private Vector3 ByLadder(Ship ship)
+		{
+			Vector3 ladder = VikingBoat.LadderOf(ship, transform.position);
+			ladder.y = ZoneSystem.instance.m_waterLevel;
+			return(ladder);
+		}
+
+		/// <summary>
+		/// Checks whether the viking is near enough to a ship's ladder to climb it, or stands on the ship already
+		/// </summary>
+		/// <param name="ship">The ship</param>
+		/// <returns>True when it is</returns>
+		private bool AtLadder(Ship ship)
+		{
+			return(humanoid.GetStandingOnShip() == ship || Vector3.Distance(VikingBoat.LadderOf(ship, transform.position), transform.position) < ClimbReach);
+		}
+
+		/// <summary>
+		/// Climbs onto the ship the viking swam to as it tired, to rest on its deck (see RidePassenger), dropping what
+		/// holds it back, since no stamina comes back while it's held back by its load
+		/// </summary>
+		/// <param name="ship">The ship</param>
+		private void ClimbToRest(Ship ship)
+		{
+			EndTiredSwim();
+			moveFailed = false;
+			nextBankLook = 0f;
+			BoardAsPassenger(nview.GetZDO(), ship, true);
+			if (ShedsLoad())
+			{
+				ShedLoad("a swim");
+			}
+		}
+
+		/// <summary>
+		/// Picks the ground or ship the viking makes for as it tires (see FindStandingGround), noting it in the log and the
 		/// totals, or that there's none
 		/// </summary>
 		/// <returns>False when there's none</returns>
 		private bool PickTiredGround()
 		{
-			if (!FindStandingGround(out tiredGround, out float meters))
+			if (!FindStandingGround(out tiredGround, out float meters, out tiredShip))
 			{
 				NoteNoGround();
 				return(false);
 			}
-			TestLog.Count("Troubles", "swam for ground tiring");
+			TestLog.Count("Troubles", ((tiredShip != null) ? "swam for a boat tiring" : "swam for ground tiring"));
 			if (TestLog.On || Player.m_debugMode)
 			{
-				Plugin.Log.LogInfo("Swim: " + LogName() + " tires at " + Coords.Of(transform.position) + " with " + body.Stamina().ToString("F0") + " of " + body.MaxStamina().ToString("F0") + " stamina, so it swims for " + ((tiredFailed.Count > 0) ? "other ground than at " + Coords.Of(tiredFailed[tiredFailed.Count - 1]) + ", which it couldn't get to," : "ground") + " at " + Coords.Of(tiredGround) + ", " + Utils.DistanceXZ(transform.position, tiredGround).ToString("F0") + "m off, " + ((meters >= 0f) ? "a swim of " + meters.ToString("F0") + "m" : "with no whole path to it") + " - " + LogDoing());
+				string what = ((tiredShip != null) ? "the " + Utils.GetPrefabName(tiredShip.gameObject) : "ground");
+				string failed = ((tiredFailed.Count > 0) ? ", after it couldn't get to " + Coords.Of(tiredFailed[tiredFailed.Count - 1]) + "," : "");
+				Plugin.Log.LogInfo("Swim: " + LogName() + " tires at " + Coords.Of(transform.position) + " with " + body.Stamina().ToString("F0") + " of " + body.MaxStamina().ToString("F0") + " stamina, so it swims for " + what + failed + " at " + Coords.Of(tiredGround) + ", " + Utils.DistanceXZ(transform.position, tiredGround).ToString("F0") + "m off, " + ((meters >= 0f) ? "a swim of " + meters.ToString("F0") + "m" : "with no whole path to it") + " - " + LogDoing());
 			}
 			return(true);
 		}
@@ -429,15 +512,18 @@ namespace VikingVillages
 		/// Finds the ground within TiredSearch of the viking with the shortest swim to it, going by the way there, since a
 		/// dock can stand between it and the nearest - dry or under water shallow enough to wade, outside the pens, away
 		/// from ground it couldn't get to (see tiredFailed), and only nearer where it's going on a swim it doesn't turn
-		/// back on (see OnlyOnward). Measures the swim to one spot a sector at the most (see SpotsAround)
+		/// back on (see OnlyOnward) - or the ship within TiredSearch, not under way, whose ladder is a shorter swim.
+		/// Measures the swim to one spot a sector at the most (see SpotsAround), and to each ship
 		/// </summary>
-		/// <param name="ground">The spot found</param>
+		/// <param name="ground">The spot found, on the water by its ladder for a ship</param>
 		/// <param name="meters">How long the swim there is, in meters, or below 0 when it's the nearest with no whole path</param>
+		/// <param name="ship">The ship found, or null when it's ground</param>
 		/// <returns>False when there's none</returns>
-		private bool FindStandingGround(out Vector3 ground, out float meters)
+		private bool FindStandingGround(out Vector3 ground, out float meters, out Ship ship)
 		{
 			ground = Vector3.zero;
 			meters = -1f;
+			ship = null;
 			if (Pathfinding.instance == null || ZoneSystem.instance == null)
 			{
 				return(false);
@@ -471,6 +557,31 @@ namespace VikingVillages
 			{
 				ground = spots[best];
 				meters = shortest;
+			}
+			foreach (Ship other in VikingBoat.Ships())
+			{
+				ZNetView view = other.GetComponent<ZNetView>();
+				if (view == null || !view.IsValid() || UnderWay(other))
+				{
+					continue;
+				}
+				Vector3 ladder = ByLadder(other);
+				float away = Utils.DistanceXZ(transform.position, ladder);
+				if (away > TiredSearch || (meters >= 0f && away >= meters) || (onward && Utils.DistanceXZ(ladder, swimsAnywayTo) >= toGo) || tiredFailed.Exists((Vector3 failed) => Utils.DistanceXZ(failed, ladder) < TiredFailedReach))
+				{
+					continue;
+				}
+				// Right by the ladder already, there may be no path to it
+				float swim = ((away < ClimbReach) ? away : SwimTo(ladder, onward, toGo));
+				if (swim >= 0f && (meters < 0f || swim < meters))
+				{
+					ground = ladder;
+					meters = swim;
+					ship = other;
+				}
+			}
+			if (meters >= 0f)
+			{
 				return(true);
 			}
 			if (onward || spots.Count == 0)
