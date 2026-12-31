@@ -296,6 +296,11 @@ namespace VikingVillages
 		public CityWalls.Plan Walls;
 
 		/// <summary>
+		/// Where a harbor's Watch stand and walk, or null for a city with walls
+		/// </summary>
+		internal HarborWatch Harbor;
+
+		/// <summary>
 		/// Each side's rating for a gate, by its index into CityLayout.Sides (see CityGateSides), or null when they were
 		/// all rated the same
 		/// </summary>

@@ -239,6 +239,50 @@ namespace VikingVillages
 		private float watchEndedAt = -1f;
 
 		/// <summary>
+		/// The point of its round the viking walks to next, kept from one stint to the next so it goes on all the way
+		/// around, or -1 when it isn't on a round
+		/// </summary>
+		private int watchRoundNext = -1;
+
+		/// <summary>
+		/// Picks the point a viking's round goes on from - the one it was walking to, or for a round it starts, the one
+		/// nearest the viking it relieves while they still wait for it, so the watch is handed over, or else nearest it
+		/// </summary>
+		/// <param name="role">Its role</param>
+		/// <param name="points">The round's points</param>
+		/// <returns>The point's index</returns>
+		private int RoundStart(CityWatch.Role role, List<Vector3> points)
+		{
+			if (watchRoundNext >= 0)
+			{
+				return(watchRoundNext % points.Count);
+			}
+			// The shifts relieve each other, so the one that would relieve it is the one it relieves
+			Character relieved = ReliefWithin(role, float.MaxValue);
+			VillageLife theirs = ((relieved != null) ? relieved.GetComponent<VillageLife>() : null);
+			return(NearestPoint(points, ((theirs != null && theirs.watchEndedAt >= 0f) ? relieved.transform.position : transform.position)));
+		}
+
+		/// <summary>
+		/// Finds the point nearest a spot, seen from above
+		/// </summary>
+		/// <param name="points">The points, at least one</param>
+		/// <param name="spot">The spot</param>
+		/// <returns>The point's index</returns>
+		internal static int NearestPoint(List<Vector3> points, Vector3 spot)
+		{
+			int nearest = 0;
+			for (int i = 1; i < points.Count; i++)
+			{
+				if (Utils.DistanceXZ(points[i], spot) < Utils.DistanceXZ(points[nearest], spot))
+				{
+					nearest = i;
+				}
+			}
+			return(nearest);
+		}
+
+		/// <summary>
 		/// The spot a sign marks that the viking last picked to stand at as a lookout (see WatchIdleSpot), and until when
 		/// it keeps it before it moves on to another, in Time.time seconds (see CityMarks.MovesOn)
 		/// </summary>
@@ -371,6 +415,7 @@ namespace VikingVillages
 			if (CityActivity() != CitySchedule.Activity.Work || !CityWatch.RoleOf(village, nview.GetZDO(), out CityWatch.Role role))
 			{
 				NoteEscort(null, false, "");
+				watchRoundNext = -1;
 				return(null);
 			}
 			watchEndedAt = -1f;
@@ -514,7 +559,7 @@ namespace VikingVillages
 			// Up high inside the ring road is a house's upstairs, like the barracks' loft, rather than the walls
 			CityPlan plan = CityBuilder.PlanOf(village.Zdo);
 			Vector3 anchor = village.Zdo.GetPosition();
-			bool onWalls = (plan == null || CityWallTops.OnWallStrip(new Vector2(position.x - anchor.x, position.z - anchor.z), plan.Walls));
+			bool onWalls = (plan == null || (plan.Harbor == null && CityWallTops.OnWallStrip(new Vector2(position.x - anchor.x, position.z - anchor.z), plan.Walls)));
 			TestLog.Count("Watch kept on the ground, by why", UpEndName(upEnd, upTop, onWalls, onRungs));
 			string post = "its post at " + role.Kind + " " + role.Index + ", " + Coords.Of(spot, "F1");
 			string below = ", so it keeps watch on the ground below for " + (NoWayUpTime / 60f).ToString("F0") + " minutes";
@@ -1468,11 +1513,14 @@ namespace VikingVillages
 			}
 
 			/// <summary>
-			/// Finds the seat it takes near a spot a sign marks (see FindIdleSeat)
+			/// Finds the seat it takes near a spot a sign marks (see FindIdleSeat), or the point its round goes on from (see
+			/// RoundStart)
 			/// </summary>
 			public override void Begin()
 			{
 				seat = (float.IsNaN(facing) ? null : life.FindIdleSeat(spots[0]));
+				next = ((spots.Count > 1) ? life.RoundStart(role, spots) : 0);
+				life.watchRoundNext = ((spots.Count > 1) ? next : -1);
 			}
 
 			/// <summary>
@@ -1585,6 +1633,7 @@ namespace VikingVillages
 					}
 					pauseUntil = -1f;
 					next = (next + 1) % spots.Count;
+					life.watchRoundNext = ((spots.Count > 1) ? next : -1);
 					return(false);
 				}
 				if (seat != null && !seat.Keep())

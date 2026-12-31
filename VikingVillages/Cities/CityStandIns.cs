@@ -615,7 +615,8 @@ namespace VikingVillages
 				case CityProfessions.Profession.Watch:
 					if (working && CityWatch.RoleOf(village, zdo, out CityWatch.Role role) && role.Kind == CityWatch.Kind.Gate)
 					{
-						gate = role.Index / 2;
+						// A harbor's 4 guards are all at its one Gate
+						gate = (CityKind.IsHarbor(village) ? 0 : role.Index / 2);
 						return(Group.GateGuard);
 					}
 					return(Group.None);

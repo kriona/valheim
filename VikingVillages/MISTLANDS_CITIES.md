@@ -54,7 +54,9 @@ The plan for the cities of the Mistlands: harbors where Vikings and Dvergr live 
 
 - With the Fishers, that's 20 Vikings and 20 Dvergr. Without them, it's 19 of each
 - **Mages** (built): each of the Watch's shifts has at least one, a Viking or a Dvergr. `LOGIC.md` has the rules. A harbor usually has 3 or 4 Dvergr mages, and keeps as many as it starts with, since only a mage replaces a mage. The other PC Dvergr are rogues
-- **The Watch's posts** (decided): 2 of each shift guard the Gate, and the third patrols the city. Two shifts are on at any hour, which fills the Gate's 4 idle spots and leaves 2 on patrol. `CityWatch` only has the Plains city's posts, on its towers and walls, so the harbor's are still to build
+- **The Watch's posts** (decided): 2 of each shift guard the Gate, and the third patrols the city. Two shifts are on at any hour, which fills the Gate's 4 idle spots and leaves 2 on patrol. Built, and starts once [step 7](#the-work) gives each harbor's plan its `HarborWatch`. [Keep the City's Watch](JOBS.md#keep-the-citys-watch) in JOBS.md has the details
+  - **Who stands where** (suggested): each shift has one guard on the Gate's deck, one upstairs and one on patrol
+  - **The patrol's round** (suggested): past every building by the bridges, the 2 patrols going opposite ways
 - There are 2 Merchants because this city buys so much more
 - **The Foragers** (decided): the 3 Dvergr forage and collect [sap](#sap) in the Mistlands, and the Viking forages in the Meadows. The Viking also takes over for good when the Baker, Brewer or Chef dies. Only someone unmarried can, so a new harbor's couples leave them out (built)
   - **Cloudberries** (decided, built): the Dvergr go to the Plains for them only when the Brewery runs low (see [Mead](#mead)). Nobody forages for thistle
@@ -285,7 +287,7 @@ What each one has to have for the mod to place it:
 
 - **The same deck height** on every blueprint, so the bridges are level
 - **A sign reading Bridge** wherever a bridge can join it, on a wood pole at the deck's edge, in the middle of a deck tile's side, its text facing out over the water. The mod takes the sign and pole away. `vv_tryharbor` reads them
-- **A sign reading Idle** (decided) on a wood pole wherever one of the [Watch](#who-lives-here) stands guard, its text facing the way they look, as in the Plains' towers and gates. `Gate` has 4, 2 on its deck and 2 upstairs. The mod takes the sign and pole away
+- **A sign reading Idle** (decided) on a wood pole wherever one of the [Watch](#who-lives-there) stands guard, its text facing the way they look, as in the Plains' towers and gates. `Gate` has 4, 2 on its deck and 2 upstairs. The mod takes the sign and pole away
 - **Marble pillars down into the water.** The mod raises the seabed under the whole building to meet them, more than the game's 8 meters where it has to, with sides that slope down to the seabed around it (decided). Longer pillars mean less raising
 - **Open water at the berths.** Keep the pillars clear of them. The raised seabed can slope down under a boat, since it stays at least 3 meters under the water
 - **Stairs or tall ladders out of the water** (the 4 meter Dvergr Wood and Dvergr Town Tall Ladders in Dvergr Build Pieces, level with the deck, where one is long enough to reach the water), since no rescue ship comes for anyone within 100 meters of a harbor

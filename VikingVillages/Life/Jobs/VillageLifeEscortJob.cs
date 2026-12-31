@@ -144,10 +144,11 @@ namespace VikingVillages
 		/// </summary>
 		/// <param name="plan">The city's plan</param>
 		/// <param name="role">The guard's role on watch</param>
-		/// <returns>The Farmer, or null when there's none for it, always for the gate's second guard</returns>
+		/// <returns>The Farmer, or null when there's none for it, always for the gate's second guard and in a harbor, which
+		/// has no Farmers</returns>
 		private Character LateFarmerFor(CityPlan plan, CityWatch.Role role)
 		{
-			if (role.Kind != CityWatch.Kind.Gate || role.Index % 2 != 0 || !IsNight())
+			if (role.Kind != CityWatch.Kind.Gate || role.Index % 2 != 0 || plan.Harbor != null || !IsNight())
 			{
 				return(null);
 			}

@@ -8,7 +8,8 @@ namespace VikingVillages
 	/// the 4 towers, 2 at each gate, and with 2 gates 2 patrolling the walls and 2 the streets, each gate past the second
 	/// taking one of each for its guards - and where each stands or walks. Two shifts are
 	/// on watch at any hour, the Morning or Afternoon shift with the Day or Night shift, so each pair takes half of the
-	/// roles, given out at random each day and kept all shift
+	/// roles, given out at random each day and kept all shift. A harbor has 6 roles, 4 at its Gate and 2 patrolling its
+	/// decks, with their spots from its HarborWatch
 	/// </summary>
 	/// <remarks>
 	/// For now the lookouts stand on the ground inside the towers and gates, and the wall patrol walks the ring road
@@ -53,6 +54,13 @@ namespace VikingVillages
 		/// </summary>
 		private static readonly Role[] FirstHalf = { new Role(Kind.Tower, 0), new Role(Kind.Tower, 1), new Role(Kind.Gate, 0), new Role(Kind.Gate, 2), new Role(Kind.Walls, 0), new Role(Kind.Streets, 0) };
 		private static readonly Role[] SecondHalf = { new Role(Kind.Tower, 2), new Role(Kind.Tower, 3), new Role(Kind.Gate, 1), new Role(Kind.Gate, 3), new Role(Kind.Walls, 1), new Role(Kind.Streets, 1) };
+
+		/// <summary>
+		/// The roles of the same shifts in a harbor - each has a guard on its Gate's deck, one upstairs and a patrol. All
+		/// 4 guards are at the one Gate, and half their Index is their spot there, on the deck or upstairs
+		/// </summary>
+		private static readonly Role[] HarborFirstHalf = { new Role(Kind.Gate, 0), new Role(Kind.Gate, 1), new Role(Kind.Streets, 0) };
+		private static readonly Role[] HarborSecondHalf = { new Role(Kind.Gate, 2), new Role(Kind.Gate, 3), new Role(Kind.Streets, 1) };
 
 		/// <summary>
 		/// The patrols each gate past the first two takes the guards of, by the gate past the second and the half - the
@@ -107,10 +115,12 @@ namespace VikingVillages
 		/// <param name="index">The viking's place among its shift's (see MatesOf)</param>
 		/// <param name="day">The game's day the shift started</param>
 		/// <param name="gates">How many gates the city has</param>
+		/// <param name="harbor">Whether it's a harbor, whose roles don't go by its gates</param>
 		/// <returns>The role</returns>
-		internal static Role RoleFor(CityProfessions.Shift shift, int index, int day, int gates)
+		internal static Role RoleFor(CityProfessions.Shift shift, int index, int day, int gates, bool harbor = false)
 		{
-			Role[] half = HalfFor(shift != CityProfessions.Shift.Morning && shift != CityProfessions.Shift.Afternoon, gates);
+			bool second = (shift != CityProfessions.Shift.Morning && shift != CityProfessions.Shift.Afternoon);
+			Role[] half = (harbor ? (second ? HarborSecondHalf : HarborFirstHalf) : HalfFor(second, gates));
 			List<int> order = new List<int>();
 			for (int i = 0; i < half.Length; i++)
 			{
@@ -137,6 +147,10 @@ namespace VikingVillages
 		/// <returns>The spot to stand at, or the points to patrol around in turn</returns>
 		internal static List<Vector2> PointsFor(CityPlan plan, Role role)
 		{
+			if (plan.Harbor != null)
+			{
+				return(plan.Harbor.PointsFor(role));
+			}
 			List<Vector2> points = new List<Vector2>();
 			switch (role.Kind)
 			{
@@ -225,15 +239,15 @@ namespace VikingVillages
 		/// <param name="plan">The city's plan</param>
 		/// <param name="role">The role</param>
 		/// <returns>The spot to stand at, or the points to patrol around in turn, or none for a role that keeps watch on
-		/// the ground</returns>
+		/// the ground, or in a harbor, which has no walls</returns>
 		internal static List<Vector2> TopPointsFor(CityPlan plan, Role role)
 		{
 			List<Vector2> points = new List<Vector2>();
-			CityLayout.Box line = plan.Walls.Line;
-			if (!UpTop(role))
+			if (!UpTop(role) || plan.Harbor != null)
 			{
 				return(points);
 			}
+			CityLayout.Box line = plan.Walls.Line;
 			switch (role.Kind)
 			{
 				case Kind.Tower:
@@ -305,13 +319,18 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Lists the spots a lookout's tower or gate marks to stand idle at (see CityPlan.IdleSign) - those up on the walls
-		/// for a role that keeps watch up top, and those on the ground for one that keeps it there (see UpTop)
+		/// for a role that keeps watch up top, and those on the ground for one that keeps it there (see UpTop). In a harbor,
+		/// each guard of the Gate has one of them (see HarborWatch.MarksFor)
 		/// </summary>
 		/// <param name="plan">The city's plan</param>
 		/// <param name="role">The role</param>
 		/// <returns>The spots, none for a patrol</returns>
 		internal static List<CityPlan.Mark> IdleMarksFor(CityPlan plan, Role role)
 		{
+			if (plan.Harbor != null)
+			{
+				return(plan.Harbor.MarksFor(role));
+			}
 			int piece = PieceFor(plan, role);
 			bool upTop = UpTop(role);
 			return(plan.IdleSpots.FindAll((CityPlan.Mark mark) => piece >= 0 && mark.Wall == piece && CityWallTops.IsUpTop(mark.Position.y, 0f) == upTop));
@@ -392,9 +411,10 @@ namespace VikingVillages
 			CityProfessions.Shift shift = CityProfessions.ShiftOf(zdo);
 			List<string> mates = MatesOf(village, shift);
 			int index = Mathf.Max(0, mates.IndexOf(CityStandIns.PlaceOf(zdo)));
-			CityPlan plan = ((village.Zdo != null) ? CityBuilder.PlanOf(village.Zdo) : null);
+			bool harbor = CityKind.IsHarbor(village);
+			CityPlan plan = ((village.Zdo != null && !harbor) ? CityBuilder.PlanOf(village.Zdo) : null);
 			int gates = ((plan != null) ? plan.Walls.Gates.Length : CityLayout.GateCount);
-			role = RoleFor(shift, index, ShiftDay(shift, EnvMan.instance.GetDay(), DayClock.Now()), gates);
+			role = RoleFor(shift, index, ShiftDay(shift, EnvMan.instance.GetDay(), DayClock.Now()), gates, harbor);
 			return(true);
 		}
 

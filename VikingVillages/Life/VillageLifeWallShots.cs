@@ -91,10 +91,10 @@ namespace VikingVillages
 		/// Checks whether the viking is one of its city's Watch on watch in a role up on the walls (see CityWatch.UpTop)
 		/// at night, outside a raid - worked out every NightWallGuardInterval seconds
 		/// </summary>
-		/// <returns>True when it is, with its role in nightWallRole</returns>
+		/// <returns>True when it is, with its role in nightWallRole, always false in a harbor, which has no walls</returns>
 		private bool NightWallGuard()
 		{
-			if (!CityNight())
+			if (!CityNight() || CityKind.IsHarbor(village))
 			{
 				return(false);
 			}

@@ -444,10 +444,11 @@ namespace VikingVillages
 		/// it's closed (see CityGates)
 		/// </summary>
 		/// <param name="player">The player</param>
-		/// <returns>What it says, or null when it doesn't open it</returns>
+		/// <returns>What it says, or null when it doesn't open it, always in a harbor, whose Gate has nothing to
+		/// close</returns>
 		private string CityGateAnswer(Player player)
 		{
-			if (village == null || !village.IsCity() || CityActivity() != CitySchedule.Activity.Work || !CityWatch.RoleOf(village, nview.GetZDO(), out CityWatch.Role role) || role.Kind != CityWatch.Kind.Gate || !CityGates.ClosedNear(village, CityLateWork.GateOf(role.Index), transform.position))
+			if (village == null || !village.IsCity() || CityKind.IsHarbor(village) || CityActivity() != CitySchedule.Activity.Work || !CityWatch.RoleOf(village, nview.GetZDO(), out CityWatch.Role role) || role.Kind != CityWatch.Kind.Gate || !CityGates.ClosedNear(village, CityLateWork.GateOf(role.Index), transform.position))
 			{
 				return(null);
 			}

@@ -39,10 +39,10 @@ namespace VikingVillages
 		/// another gate neither of its own has seen to for longer comes after its own (see CityGates.WorksGates)
 		/// </summary>
 		/// <param name="groundOnly">True to find it only for the guard of a gate's place on the ground</param>
-		/// <returns>The job, or null when there's none for it</returns>
+		/// <returns>The job, or null when there's none for it, always in a harbor, whose Gate has nothing to close</returns>
 		private GateWorkJob FindGateWork(bool groundOnly = false)
 		{
-			if (village == null || !village.IsCity() || CityActivity() != CitySchedule.Activity.Work || !CityWatch.RoleOf(village, nview.GetZDO(), out CityWatch.Role role) || role.Kind != CityWatch.Kind.Gate || (groundOnly && role.Index % 2 != 0))
+			if (village == null || !village.IsCity() || CityKind.IsHarbor(village) || CityActivity() != CitySchedule.Activity.Work || !CityWatch.RoleOf(village, nview.GetZDO(), out CityWatch.Role role) || role.Kind != CityWatch.Kind.Gate || (groundOnly && role.Index % 2 != 0))
 			{
 				return(null);
 			}

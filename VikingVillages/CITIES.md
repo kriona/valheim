@@ -156,7 +156,7 @@ PC or NPC, 50% each. Stays in the city and farm, is married, sleeps in the Jarl'
 
 ### Watch
 
-PC. Sleeps in the barracks. Each shift's roles are given out at random as it starts, and kept all shift. A Viking has to come to relieve each one on watch, the way a village's night watch is changed. How many there are and where they stand is up to the city (see [Watch](PLAINS_CITIES.md#watch) in PLAINS_CITIES.md).
+PC. Sleeps in the barracks. Each shift's roles are given out at random as it starts, and kept all shift. A Viking has to come to relieve each one on watch, the way a village's night watch is changed. How many there are and where they stand is up to the city (see [Watch](PLAINS_CITIES.md#watch) in PLAINS_CITIES.md and [Who Lives There](MISTLANDS_CITIES.md#who-lives-there) in MISTLANDS_CITIES.md).
 
 | Shift | Watch | Free | Sleep | Wake up |
 | --- | --- | --- | --- | --- |

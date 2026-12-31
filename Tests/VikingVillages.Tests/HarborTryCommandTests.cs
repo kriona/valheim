@@ -34,7 +34,7 @@ namespace VikingVillages.Tests
 		/// <param name="bridges">Set to its bridges</param>
 		/// <param name="spare">How much more water each boat gets every way, in meters</param>
 		/// <returns>The layout</returns>
-		private static HarborTryLayout Harbor(out List<HarborPlot> plots, out HarborBridges bridges, float spare = 0f)
+		internal static HarborTryLayout Harbor(out List<HarborPlot> plots, out HarborBridges bridges, float spare = 0f)
 		{
 			Dictionary<string, List<VillageBlueprints.Part>> parts = HarborTryCommand.FullHarbor.Select((HarborTryCommand.Place place) => place.Building).Concat(new[] { "Bridge", "Bridge_Crossroads" }).ToDictionary((string name) => name, HarborTryCommand.ReadParts);
 			plots = HarborTryCommand.Plots(parts, HarborTryCommand.FullHarbor, (string text) => Room(text) + Vector2.one * spare);
