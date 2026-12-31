@@ -32,6 +32,12 @@ namespace VikingVillages
 		private bool sidestepSlid;
 
 		/// <summary>
+		/// Whether the viking's step aside takes it out from under a deck (see WalkOutFromUnder), which it finishes even
+		/// while the spot it's walking to moves, as when it follows someone
+		/// </summary>
+		private bool sidestepOut;
+
+		/// <summary>
 		/// How far from each spot around the viking the navmesh is looked for, in meters, and how far above or below
 		/// where it stands that can be, so it doesn't step onto another floor or off a ledge
 		/// </summary>
@@ -174,6 +180,7 @@ namespace VikingVillages
 			sidestepFor = target;
 			sidestepUntil = Time.time + SidestepTime;
 			sidestepSlid = slid;
+			sidestepOut = false;
 			return(true);
 		}
 
@@ -353,9 +360,10 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Walks the viking straight to the spot it's stepping aside to (see TrySidestep), until it's there, its walk goes
-		/// somewhere else or SidestepTime is up, when it walks on along its path - found afresh from there after sliding
-		/// round what it was pressed against
+		/// Walks the viking straight to the spot it's stepping aside to (see TrySidestep) or walking out from under a deck
+		/// to (see WalkOutFromUnder), until it's there, its walk goes somewhere else or its time is up, when it walks on
+		/// along its path - found afresh from there after sliding round what it was pressed against or walking out from
+		/// under a deck
 		/// </summary>
 		/// <param name="target">Where its walk is going</param>
 		/// <returns>True while it steps aside, so it doesn't walk on yet</returns>
@@ -365,7 +373,7 @@ namespace VikingVillages
 			{
 				return(false);
 			}
-			if (Time.time >= sidestepUntil || Vector3.Distance(target, sidestepFor) > 0.5f || Utils.DistanceXZ(transform.position, sidestepTo) <= SidestepArrive)
+			if (Time.time >= sidestepUntil || (!sidestepOut && Vector3.Distance(target, sidestepFor) > 0.5f) || Utils.DistanceXZ(transform.position, sidestepTo) <= SidestepArrive)
 			{
 				sidestepUntil = -1f;
 				if (sidestepSlid && ai != null)

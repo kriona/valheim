@@ -1804,12 +1804,12 @@ namespace VikingVillages
 		/// <summary>
 		/// Notes whether the viking is getting anywhere on its way to a spot - nearer it, or at least moving, since the
 		/// way can lead away from the spot first, like around a house to its door - jumping down off a stone fence it
-		/// stands on top of (see JumpOffFence), stepping aside off something it's
-		/// wedged against (see TrySidestep), stepping out of a pocket between furniture and a wall (see
-		/// StepOutOfPocket), climbing down off furniture it's stuck on top of (see ClimbOffFurniture),
-		/// jumping out of a cart it stands in (see JumpOutOfCart) or climbing down a ladder it's held up at the head of
-		/// (see ClimbDownLadder), then jumping whatever low thing is in its way, or up onto, down off or across a ledge
-		/// (see TryLedgeJump), writing to the log what holds it up by a ladder (see LogLadderStuck), when it has stood
+		/// stands on top of (see JumpOffFence), walking out from under a deck its path starts on (see
+		/// WalkOutFromUnder), stepping aside off something it's wedged against (see TrySidestep), stepping out of a
+		/// pocket between furniture and a wall (see StepOutOfPocket), climbing down off furniture it's stuck on top of
+		/// (see ClimbOffFurniture), jumping out of a cart it stands in (see JumpOutOfCart) or climbing down a ladder it's
+		/// held up at the head of (see ClimbDownLadder), then jumping whatever low thing is in its way, or
+		/// up onto, down off or across a ledge (see TryLedgeJump), writing to the log what holds it up by a ladder (see LogLadderStuck), when it has stood
 		/// still for HopAfter seconds and there's no way around - writing to the log why it doesn't
 		/// jump, once a walk (see LogHopRefused) - and giving up when it has for StuckTime seconds, or when it has paced
 		/// about one spot for WalkProgress.GiveUpAfter seconds without getting any nearer (see WalkProgress). A walk
@@ -1892,6 +1892,7 @@ namespace VikingVillages
 				stuckSince = Time.time;
 				fenceDownTried = false;
 				doorTried = false;
+				underDeckTried = false;
 				sidestepTried = false;
 				pocketTried = false;
 				furnitureTried = false;
@@ -1921,6 +1922,17 @@ namespace VikingVillages
 				stuckSince = Time.time;
 				stuckRestart = StuckRestart.TriedWayOut;
 				return(false);
+			}
+			// Under a deck its path starts on, it walks out from under it, which finds its path afresh from there
+			if (!underDeckTried && !climbing && Time.time - stuckSince >= HopAfter)
+			{
+				underDeckTried = true;
+				if (WalkOutFromUnder(target))
+				{
+					stuckSince = Time.time;
+					stuckRestart = StuckRestart.TriedWayOut;
+					return(false);
+				}
 			}
 			// Wedged against something it cut the corner of, it steps aside onto clear floor once before it tries jumping
 			if (!sidestepTried && Time.time - stuckSince >= HopAfter && TrySidestep(target, climbing))
@@ -2052,6 +2064,7 @@ namespace VikingVillages
 			hops = 0;
 			fenceDownTried = false;
 			doorTried = false;
+			underDeckTried = false;
 			sidestepTried = false;
 			pocketTried = false;
 			furnitureTried = false;

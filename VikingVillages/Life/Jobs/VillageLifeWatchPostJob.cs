@@ -100,7 +100,7 @@ namespace VikingVillages
 		private Vector3 ladderStuckLoggedFrom = Vector3.positiveInfinity;
 
 		/// <summary>
-		/// The layers looked across for a piece over a held-up viking's head (see OverheadNote)
+		/// The layers looked across for a piece over a held-up viking's head (see OverheadNote and WalkOutFromUnder)
 		/// </summary>
 		private static int overheadMask;
 
@@ -1011,16 +1011,24 @@ namespace VikingVillages
 		/// <returns>The words, like "the wood_pole at (...) 1.9m over its feet", or that there's nothing</returns>
 		private string OverheadNote(Vector3 feet, float from, string whose)
 		{
-			if (overheadMask == 0)
-			{
-				overheadMask = LayerMask.GetMask("Default", "static_solid", "Default_small", "piece", "vehicle");
-			}
+			EnsureOverheadMask();
 			Vector3 start = feet + Vector3.up * from;
 			if (!Physics.Raycast(start, Vector3.up, out RaycastHit hit, OverheadReach, overheadMask, QueryTriggerInteraction.Ignore))
 			{
 				return("nothing over " + whose + " within " + (from + OverheadReach).ToString("F1") + "m");
 			}
 			return("the " + ColliderName(hit.collider) + " at " + Coords.Of(hit.point, "F1") + " " + (hit.point.y - feet.y).ToString("F1") + "m over " + whose);
+		}
+
+		/// <summary>
+		/// Works out the layers of overheadMask on first use
+		/// </summary>
+		private static void EnsureOverheadMask()
+		{
+			if (overheadMask == 0)
+			{
+				overheadMask = LayerMask.GetMask("Default", "static_solid", "Default_small", "piece", "vehicle");
+			}
 		}
 
 		/// <summary>
