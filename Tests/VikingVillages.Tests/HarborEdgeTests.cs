@@ -45,6 +45,26 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that a corpse lies on a deck only on top of one that's over the calm water at 30 meters - not floating
+		/// under it, nor over a piece in the water, however high a wave lifts it
+		/// </summary>
+		/// <param name="body">How high the middle of the corpse is</param>
+		/// <param name="deck">How high the top of what's under or by it is</param>
+		/// <param name="lies">Whether it lies on it</param>
+		[Theory]
+		[InlineData(31.2f, 31f, true)]
+		[InlineData(30.9f, 31f, true)]
+		[InlineData(30.7f, 31f, false)]
+		[InlineData(30f, 31f, false)]
+		[InlineData(29.9f, 29.5f, false)]
+		[InlineData(31f, 29.5f, false)]
+		[InlineData(30.2f, 30.1f, false)]
+		public void CorpsesLieOnlyOnTopOfDecksOverTheWater(float body, float deck, bool lies)
+		{
+			Assert.Equal(lies, HarborEdge.OnTopOf(body, deck, 30f));
+		}
+
+		/// <summary>
 		/// Checks that a deck is looked for nearest first, from the point itself out to as far as asked
 		/// </summary>
 		[Fact]

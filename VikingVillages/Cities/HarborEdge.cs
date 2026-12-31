@@ -86,6 +86,12 @@ namespace VikingVillages
 		private const float SinkMost = 0.1f;
 
 		/// <summary>
+		/// How far below a deck's highest point under it the middle of a corpse lying on the deck can be, in meters, as on
+		/// a slope
+		/// </summary>
+		internal const float CorpseBelow = 0.2f;
+
+		/// <summary>
 		/// How far in from its last spot a creature is put back at most, how far apart the rings of spots tried are, how
 		/// many spots a ring has, and how much higher or lower than its last spot they can be, in meters
 		/// </summary>
@@ -468,6 +474,32 @@ namespace VikingVillages
 		internal static bool Deep(float ground, float water)
 		{
 			return(ground < water - WadeDepth);
+		}
+
+		/// <summary>
+		/// Checks whether a corpse lies on a deck over the water or on a boat, in a harbor or anywhere else, rather than
+		/// floating
+		/// </summary>
+		/// <param name="body">The middle of the corpse</param>
+		/// <returns>True when it does</returns>
+		internal static bool LiesOnDeck(Vector3 body)
+		{
+			Footing footing = Under(body, HeldRadius, out float height);
+			return(footing == Footing.Ship || (footing == Footing.Deck && OnTopOf(body.y, height, ZoneSystem.instance.m_waterLevel)));
+		}
+
+		/// <summary>
+		/// Checks whether a corpse lies on top of what's under or by it - at least DeckLowest over the water, so one
+		/// floating over a sunken piece doesn't, and no more than CorpseBelow above the corpse, so one floating under a
+		/// deck doesn't. It goes by the calm water rather than the waves
+		/// </summary>
+		/// <param name="body">How high the middle of the corpse is</param>
+		/// <param name="deck">How high the top of what's under or by it is</param>
+		/// <param name="water">The calm water's height</param>
+		/// <returns>True when it does</returns>
+		internal static bool OnTopOf(float body, float deck, float water)
+		{
+			return(deck >= water + DeckLowest && body >= deck - CorpseBelow);
 		}
 
 		/// <summary>

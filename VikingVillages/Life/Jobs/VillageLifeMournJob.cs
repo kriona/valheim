@@ -13,7 +13,7 @@ namespace VikingVillages
 		/// <summary>
 		/// Finds a corpse of the viking's village for it to mourn, when it would drop what it's doing for that (see
 		/// YieldsToMourning) - the nearest within MournRange that stays dead and that it hasn't mourned yet, with fewer
-		/// than MournersMax mourning it and no enemy within MournClear of it
+		/// than MournersMax mourning it and no enemy within MournClear of it, and not afloat (see CorpseAfloat)
 		/// </summary>
 		/// <returns>The job, or null when there's none</returns>
 		private Job FindMourning()
@@ -22,7 +22,7 @@ namespace VikingVillages
 			{
 				return(null);
 			}
-			Ragdoll corpse = VillageFallen.NearestCorpse(village, transform.position, MournRange, (Ragdoll candidate) => mourned.Contains(candidate.m_nview.GetZDO().m_uid) || Mourners(candidate) >= MournersMax);
+			Ragdoll corpse = VillageFallen.NearestCorpse(village, transform.position, MournRange, (Ragdoll candidate) => mourned.Contains(candidate.m_nview.GetZDO().m_uid) || Mourners(candidate) >= MournersMax || CorpseAfloat(candidate));
 			if (corpse == null || Village.FindEnemyNear(corpse.GetAverageBodyPosition(), MournClear) != null)
 			{
 				return(null);
@@ -32,16 +32,34 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Checks whether the viking drops its job to mourn one of its village - anything but mourning already, hunting,
-		/// cooking or lightening its load, and never while it keeps watch, lies in bed or rests with its senses dulled
+		/// cooking or lightening its load, and never while it keeps watch, lies in bed, rests with its senses dulled or
+		/// swims
 		/// </summary>
 		/// <returns>True when it does</returns>
 		private bool YieldsToMourning()
 		{
-			if (IsWatch() || inBed || dulled || (job != null && job.Resting()) || VillageRaids.On(village))
+			if (IsWatch() || inBed || dulled || humanoid.IsSwimming() || (job != null && job.Resting()) || VillageRaids.On(village))
 			{
 				return(false);
 			}
 			return(!(job is MournJob || job is HuntJob || job is CookJob || job is UnburdenJob));
+		}
+
+		/// <summary>
+		/// Checks whether a corpse is out in water too deep for the viking to wade, where it would have to swim to mourn it
+		/// - by the ground under it and the calm water, so it's the same on every wave - and not lying on a deck or a boat
+		/// there
+		/// </summary>
+		/// <param name="corpse">The corpse</param>
+		/// <returns>True when it is</returns>
+		private bool CorpseAfloat(Ragdoll corpse)
+		{
+			if (ZoneSystem.instance == null)
+			{
+				return(false);
+			}
+			Vector3 body = corpse.GetAverageBodyPosition();
+			return(HasToSwim(new Vector3(body.x, ZoneSystem.instance.m_waterLevel, body.z)) && !HarborEdge.LiesOnDeck(body));
 		}
 
 		/// <summary>
@@ -191,10 +209,13 @@ namespace VikingVillages
 			/// fire - or mourns from where it got to when it can't get there but is within WaitFar of the corpse - then faces
 			/// the corpse, grieving every so often and saying its farewell once. Once
 			/// it has mourned, it goes on to pick up the gear the dead dropped, the way it does what an enemy it killed
-			/// dropped (see FindKillLoot)
+			/// dropped (see FindKillLoot). It gives up, leaving the gear, when the corpse drifts out into deep water (see
+			/// CorpseAfloat) or it would have to swim to stay by it. It doesn't come back to the corpse after that, even
+			/// when it drifts back in, since Begin noted it as mourned
 			/// </summary>
 			/// <param name="dt">Seconds since the AI's last update</param>
-			/// <returns>True once it has mourned long enough, or the corpse is gone or out of reach</returns>
+			/// <returns>True once it has mourned long enough, or the corpse is gone, out of reach or out in deep water
+			/// </returns>
 			public override bool Tick(float dt)
 			{
 				if (Corpse == null || Corpse.m_nview == null || !Corpse.m_nview.IsValid())
@@ -203,6 +224,10 @@ namespace VikingVillages
 					{
 						Mourned();
 					}
+					return(true);
+				}
+				if (life.CorpseAfloat(Corpse))
+				{
 					return(true);
 				}
 				Vector3 body = Corpse.GetAverageBodyPosition();
@@ -222,6 +247,14 @@ namespace VikingVillages
 						}
 						life.moveFailed = false;
 					}
+				}
+				// It can swim across a stream on the way there, but doesn't stand by the corpse in the water
+				if (life.humanoid.IsSwimming())
+				{
+					return(true);
+				}
+				if (until < 0f)
+				{
 					until = Time.time + Random.Range(MournTimeMin, MournTimeMax);
 					nextGrieve = Time.time + Random.Range(0.5f, 1.5f);
 					if (!OtherSpeaks() || Random.value < MournSpeakChance)

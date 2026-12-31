@@ -400,7 +400,7 @@ A Viking in their free time who isn't in a seat and knows you well - an old frie
 
 ### Mourn the Dead
 
-Every 2 seconds, a Viking with nothing to fight looks for the body of a Viking of their village that stays dead, within 25 meters, with no hostile creature but harmless prey within 20 meters of it. Not while keeping watch, asleep, hunting, cooking, lightening their load or during a raid, and only once for each body.
+Every 2 seconds, a Viking with nothing to fight looks for the body of a Viking of their village that stays dead, within 25 meters, with no hostile creature but harmless prey within 20 meters of it. Not while keeping watch, asleep, hunting, cooking, lightening their load, swimming or during a raid, and only once for each body. They leave a body floating in water too deep to wade.
 
 Up to 5 mourn each body. Each walks to 1.8 meters from it, 72° around from the last - or mourns from where they are when they can't get there but are within 6 meters - and stands by it. When that spot is by a fire, lit or not, within 1.75 meters past its flames - a body lying on a hearth, say - they turn around the body 30° at a time, one way and then the other, for a spot clear of it, then try 3.6 and 5.4 meters out, and with none clear, mourn from 6 meters out on the side they come from. They stand there for 15-25 seconds, kneeling first, then kneeling, crying, despairing or bowing their head every 5-9 seconds. The first says goodbye with the dead Viking's name, and each after them does half the time.
 
@@ -415,7 +415,7 @@ A Viking in their free time drops it to answer some of your emotes (see [Emotes]
 - **Sit at the fire** when you rest or relax within 8 meters of a gathering fire: the 2 nearest within 25 meters come, sitting on the ring you're on, a step to either side of you, the same way. In a city, no one comes while it [gathers in its taverns](#gather-at-the-fire), and those already with you leave as the gathering begins.
 - **Dance** when you dance, headbang or vibe: they dance on the spot, facing you, until within 1.5 seconds of you stopping, or for 3 minutes at most.
 - **Repair a piece you point out**, at once - or, while they're at work, as the next thing they do.
-- **Mourn a body you kneel at**, as they [mourn the dead](#mourn-the-dead): every Viking of the village within 40 meters, even at work. They don't when they wouldn't mourn on their own - keeping watch, hunting, cooking, lightening their load or during a raid - or when they're mourning already.
+- **Mourn a body you kneel at**, as they [mourn the dead](#mourn-the-dead): every Viking of the village within 40 meters, even at work. They don't when they wouldn't mourn on their own - keeping watch, hunting, cooking, lightening their load, swimming, during a raid or when the body floats in deep water - or when they're mourning already.
 
 Telling a Viking at work no has them drop that job, and every time they'd pick that kind of job in the next 5 minutes, they stroll instead.
 

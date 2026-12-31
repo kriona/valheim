@@ -1128,7 +1128,7 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Comes to mourn one of its village's dead with a player kneeling at its corpse (see MournJob), when it would drop
-		/// what it's doing to mourn (see YieldsToMourning)
+		/// what it's doing to mourn (see YieldsToMourning) and the corpse isn't afloat (see CorpseAfloat)
 		/// </summary>
 		/// <param name="corpseId">The corpse's ZDO</param>
 		private void MournWithPlayer(ZDOID corpseId)
@@ -1140,7 +1140,7 @@ namespace VikingVillages
 				return;
 			}
 			// It drops what it's doing for this as it would to mourn on its own, and a visitor mourns none of the village's dead
-			if (!YieldsToMourning() || IsTraveler())
+			if (!YieldsToMourning() || IsTraveler() || CorpseAfloat(corpse))
 			{
 				return;
 			}
