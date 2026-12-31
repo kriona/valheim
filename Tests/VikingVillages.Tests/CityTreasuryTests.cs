@@ -57,7 +57,8 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
-		/// Checks that the coin chests take what they have room for past the coins already on their way there
+		/// Checks that the coin chests take what they have room for past the coins already on their way there, and that
+		/// asked about any number of coins, as for what a quest may bring home, it's all of that room
 		/// </summary>
 		/// <param name="coins">The coins the city was paid</param>
 		/// <param name="room">How many the coin chests have room for</param>
@@ -70,6 +71,8 @@ namespace VikingVillages.Tests
 		[InlineData(100, 150, 100, 50)]
 		[InlineData(100, 50, 200, 0)]
 		[InlineData(0, 50, 0, 0)]
+		[InlineData(int.MaxValue, 55325, 37, 55288)]
+		[InlineData(int.MaxValue, 0, 37, 0)]
 		public void StoresCoinsPastThoseOnTheWay(int coins, int room, int coming, int expected)
 		{
 			Assert.Equal(expected, CityTreasury.Stores(coins, room, coming));

@@ -112,12 +112,13 @@ namespace VikingVillages
 		/// <summary>
 		/// Works out how many more of an item a village wants from a quest - all the wood and food it's brought, and of
 		/// anything else, as much as fills the stacks of it the village keeps (see KeptStacks), less what its chests hold
-		/// already, the rest of which its vikings would carry out and drop. It wants none of what summons a boss (see
-		/// BossItems)
+		/// already, the rest of which its vikings would carry out and drop. A city wants as many coins as its coin chests
+		/// have room for (see StoresCoins). It wants none of what summons a boss (see BossItems)
 		/// </summary>
 		/// <param name="village">The village</param>
 		/// <param name="prefabName">The item's prefab name</param>
-		/// <returns>How many more, or int.MaxValue for wood, food or an item that isn't known</returns>
+		/// <returns>How many more, or int.MaxValue for wood, food, an item that isn't known, or a city's coins with none
+		/// of its coin chests loaded to tell by</returns>
 		internal static int KeepRoom(Village village, string prefabName)
 		{
 			if (BossItems.Has(prefabName))
@@ -128,6 +129,10 @@ namespace VikingVillages
 			if (item == null || KindOf(item) != StoreKind.Other)
 			{
 				return(int.MaxValue);
+			}
+			if (village.IsCity() && GoldLedger.IsCoins(prefabName))
+			{
+				return(StoresCoins(village, int.MaxValue));
 			}
 			int held = 0;
 			foreach (Container chest in VillageChests(village))
