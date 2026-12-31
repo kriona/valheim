@@ -14,7 +14,8 @@ namespace VikingVillages
 		/// <summary>
 		/// Notes how near the viking has got to the enemy it's after, and jumps whatever low thing is between them when
 		/// it hasn't got nearer for HopAfter seconds and there's no way around - so a viking in a pen gets out to fight -
-		/// but never toward an enemy it couldn't get at over there (see ChaseHopReaches). A viking fighting hand to hand
+		/// but never toward an enemy it couldn't get at over there (see ChaseHopReaches). One caught in a pocket between
+		/// furniture and a wall steps out of it instead (see StepOutOfPocket). A viking fighting hand to hand
 		/// with a pen's fence between it and the enemy goes over the fence for up to FenceChaseTime seconds rather than
 		/// swinging through it (see ChaseOverFence). One slaughtering livestock never
 		/// strikes it through a fence, with a bow or not - it keeps going over for SlaughterFenceTime seconds, then gives
@@ -24,8 +25,8 @@ namespace VikingVillages
 		/// </summary>
 		/// <param name="dt">Seconds since the AI's last update</param>
 		/// <param name="target">The enemy</param>
-		/// <returns>True when it jumped, is on its way over the fence or gave up the slaughter, so the AI's own update is
-		/// skipped</returns>
+		/// <returns>True when it jumped, stepped out of a pocket, is on its way over the fence or gave up the slaughter, so
+		/// the AI's own update is skipped</returns>
 		private bool UpdateChase(float dt, Character target)
 		{
 			float distance = Utils.DistanceXZ(transform.position, target.transform.position);
@@ -70,6 +71,12 @@ namespace VikingVillages
 				return(false);
 			}
 			chaseSince = Time.time;
+			// Trying to run at it from between furniture and a wall, it steps back onto the room's floor first
+			if (humanoid.GetMoveDir().sqrMagnitude > 0.01f && StepOutOfPocket(target.transform.position))
+			{
+				chaseBest = Utils.DistanceXZ(transform.position, target.transform.position);
+				return(true);
+			}
 			if (!ChaseHopReaches(target))
 			{
 				return(false);

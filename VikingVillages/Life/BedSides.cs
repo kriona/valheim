@@ -69,6 +69,22 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Checks whether a viking getting out of bed stands where it lay down from - beside the bed still, on the floor
+		/// rather than up on the bed's top, and on the navmesh, so it isn't put back into a pocket between the bed and a
+		/// wall that it lay down from
+		/// </summary>
+		/// <param name="toBed">How far the spot is from where it lies, seen from above, in meters</param>
+		/// <param name="reach">The farthest that can be, in meters</param>
+		/// <param name="feet">How high the spot is</param>
+		/// <param name="floor">How high the floor the bed stands on is</param>
+		/// <param name="nearNavmesh">Whether the spot is near the navmesh (see NearNavmesh)</param>
+		/// <returns>True when it does</returns>
+		internal static bool GetsUpWhereItLayDown(float toBed, float reach, float feet, float floor, bool nearNavmesh)
+		{
+			return(toBed <= reach && OnFloor(feet, floor) && nearNavmesh);
+		}
+
+		/// <summary>
 		/// Works out the points beside a bed, at its floor's height - the one on the side facing the viking first, then
 		/// the middle of each side of its bounds
 		/// </summary>

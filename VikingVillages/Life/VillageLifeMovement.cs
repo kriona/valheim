@@ -1805,7 +1805,8 @@ namespace VikingVillages
 		/// Notes whether the viking is getting anywhere on its way to a spot - nearer it, or at least moving, since the
 		/// way can lead away from the spot first, like around a house to its door - jumping down off a stone fence it
 		/// stands on top of (see JumpOffFence), stepping aside off something it's
-		/// wedged against (see TrySidestep), climbing down off furniture it's stuck on top of (see ClimbOffFurniture),
+		/// wedged against (see TrySidestep), stepping out of a pocket between furniture and a wall (see
+		/// StepOutOfPocket), climbing down off furniture it's stuck on top of (see ClimbOffFurniture),
 		/// jumping out of a cart it stands in (see JumpOutOfCart) or climbing down a ladder it's held up at the head of
 		/// (see ClimbDownLadder), then jumping whatever low thing is in its way, or up onto, down off or across a ledge
 		/// (see TryLedgeJump), writing to the log what holds it up by a ladder (see LogLadderStuck), when it has stood
@@ -1892,6 +1893,7 @@ namespace VikingVillages
 				fenceDownTried = false;
 				doorTried = false;
 				sidestepTried = false;
+				pocketTried = false;
 				furnitureTried = false;
 				cartTried = false;
 				ladderDownTried = false;
@@ -1926,6 +1928,16 @@ namespace VikingVillages
 				stuckSince = Time.time;
 				stuckRestart = StuckRestart.TriedWayOut;
 				return(false);
+			}
+			// Caught between furniture and a wall its path starts past, it steps back onto the room's floor, which starts its
+			// walk over from there
+			if (!pocketTried && !climbing && Time.time - stuckSince >= HopAfter)
+			{
+				pocketTried = true;
+				if (StepOutOfPocket(target))
+				{
+					return(false);
+				}
 			}
 			// On top of furniture with no way from there to the open ground, it climbs down to the floor beside it, which
 			// starts its walk over from there
@@ -2041,6 +2053,7 @@ namespace VikingVillages
 			fenceDownTried = false;
 			doorTried = false;
 			sidestepTried = false;
+			pocketTried = false;
 			furnitureTried = false;
 			cartTried = false;
 			ladderDownTried = false;

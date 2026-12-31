@@ -103,6 +103,24 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that a viking gets up where it lay down from only beside the bed, on its floor and on the navmesh - not
+		/// in a pocket between the bed's foot and a wall, 2.1m from where it lay on the floor but off the navmesh
+		/// </summary>
+		/// <param name="toBed">How far the spot is from where it lies</param>
+		/// <param name="feet">How high the spot is</param>
+		/// <param name="nearNavmesh">Whether it's near the navmesh</param>
+		/// <param name="getsUpThere">Whether it gets up there</param>
+		[Theory]
+		[InlineData(2.1f, 43.6f, true, true)]
+		[InlineData(2.1f, 43.6f, false, false)]
+		[InlineData(3.2f, 43.6f, true, false)]
+		[InlineData(0.5f, 43.98f, true, false)]
+		public void GetsUpWhereItLayDownOnNavmesh(float toBed, float feet, bool nearNavmesh, bool getsUpThere)
+		{
+			Assert.Equal(getsUpThere, BedSides.GetsUpWhereItLayDown(toBed, 3f, feet, 43.6f, nearNavmesh));
+		}
+
+		/// <summary>
 		/// Checks that the first side near the navmesh is picked over an earlier one with room that isn't, as in a
 		/// pocket between the bed and a wall
 		/// </summary>

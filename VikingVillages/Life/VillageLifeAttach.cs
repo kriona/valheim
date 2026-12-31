@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Kriona.Ground;
+using Kriona.Shared;
 using Kriona.Vikings;
 using UnityEngine;
 
@@ -57,6 +58,10 @@ namespace VikingVillages
 			if (inBed && BedSideSpot(out Vector3 bedSide, out bool onNavmesh))
 			{
 				TestLog.Count("Getting out of bed, by where the viking stands", (onNavmesh ? "beside the bed" : "beside the bed, off the navmesh"));
+				if (!onNavmesh && (TestLog.On || Player.m_debugMode))
+				{
+					Plugin.Log.LogInfo("Bed: " + TestLog.Label(humanoid) + " gets out of bed at " + Coords.Of(attachPoint.position, "F1") + " onto the floor at " + Coords.Of(bedSide, "F1") + ", off the navmesh, as no side with room is on it - it lay down from " + Coords.Of(bedFrom, "F1"));
+				}
 				DetachTo(bedSide);
 				return;
 			}

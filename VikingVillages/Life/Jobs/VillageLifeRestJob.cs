@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Kriona.Ground;
 using Kriona.Shared;
 using UnityEngine;
 
@@ -506,8 +507,8 @@ namespace VikingVillages
 
 			/// <summary>
 			/// Gets off the bed, chair or floor - off a bed onto the floor spot it lay down from, while that's still beside
-			/// the bed (see BedLeaveReach) and on the floor rather than up on the bed's top (see BedSides.OnFloor), and
-			/// otherwise onto the floor beside the bed (see VillageLife.Detach)
+			/// the bed (see BedLeaveReach), on the floor rather than up on the bed's top and on the navmesh (see
+			/// BedSides.GetsUpWhereItLayDown), and otherwise onto the floor beside the bed (see VillageLife.Detach)
 			/// </summary>
 			private void StandUp()
 			{
@@ -522,10 +523,15 @@ namespace VikingVillages
 				VikingPoses.SetSitting(life.humanoid, false);
 				// Standing up on top of the bed, where the game puts a player getting out of one, can leave a viking on a
 				// patch of navmesh on the bed with no way down to the floor
-				if (bed != null && life.attachPoint != null && Utils.DistanceXZ(settledAt, bed.m_spawnPoint.position) <= BedLeaveReach && BedSides.OnFloor(settledAt.y, bed.transform.position.y))
+				if (bed != null && life.attachPoint != null)
 				{
-					life.DetachTo(settledAt);
-					return;
+					bool found = NavmeshPoints.FindValidPoint(out Vector3 navmesh, settledAt, BedSides.NavmeshSnap, life.ai.m_pathAgentType);
+					bool near = BedSides.NearNavmesh(found, navmesh.y - settledAt.y);
+					if (BedSides.GetsUpWhereItLayDown(Utils.DistanceXZ(settledAt, bed.m_spawnPoint.position), BedLeaveReach, settledAt.y, bed.transform.position.y, near))
+					{
+						life.DetachTo(settledAt);
+						return;
+					}
 				}
 				life.Detach();
 			}
