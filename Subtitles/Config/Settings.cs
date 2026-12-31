@@ -60,7 +60,7 @@ namespace Subtitles
 			Location = config.Bind("Display", "Location", SubtitleLocation.BottomRight, "Where to show the subtitles in a world - BottomLeft is to the right of your food and health, TopLeft is under the inventory, UnderMap is under the minimap and UnderEffects is under your status effects");
 			OffsetX = config.Bind("Display", "OffsetX", 0, "Moves the subtitles toward the middle of the screen from the left or right, or toward the edge when negative");
 			OffsetY = config.Bind("Display", "OffsetY", 0, "Moves the subtitles toward the middle of the screen from the top or bottom, or toward the edge when negative");
-			BackgroundOpacity = config.Bind("Display", "BackgroundOpacity", 0.75f, new ConfigDescription("How dark the background is, from 0 for none to 1 for black", new AcceptableValueRange<float>(0f, 1f)));
+			BackgroundOpacity = config.Bind("Display", "BackgroundOpacity", 0.85f, new ConfigDescription("How dark the background is, from 0 for none to 1 for black", new AcceptableValueRange<float>(0f, 1f)));
 
 			shown[SubtitleKind.General] = BindShown(config, "ShowGeneral", "general sounds, like doors and falling trees");
 			shown[SubtitleKind.Wildlife] = BindShown(config, "ShowWildlife", "animals and calm creatures");
