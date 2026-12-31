@@ -5,8 +5,9 @@ using ZombieApocalypse;
 namespace Kriona.Vikings
 {
 	/// <summary>
-	/// What Zombie Apocalypse adds to each world once its zombie viking prefab is in - its poison cloud and spirit spell
-	/// prefabs, the zombie viking in the draugr's body piles, and the message that a viking has used a forsaken power
+	/// What Zombie Apocalypse adds to each world once its zombie viking prefab is in - its poison cloud, ram
+	/// sound and spirit spell prefabs, the zombie viking in the draugr's body piles, and the message that a viking has
+	/// used a forsaken power
 	/// </summary>
 	/// <remarks>
 	/// The prefabs go in whether or not the mod is on, so a server never drops their objects as unknown - while the mod
@@ -22,8 +23,13 @@ namespace Kriona.Vikings
 		static partial void AfterRegister(ZNetScene scene)
 		{
 			PoisonCloud.Register(scene);
+			RamSounds.Register(scene);
 			SpiritSpells.Register(scene);
 			HiddenPrefabs.Hide(VikingMod.Guid, PoisonCloud.PrefabName);
+			foreach (string name in RamSounds.PrefabNames())
+			{
+				HiddenPrefabs.Hide(VikingMod.Guid, name);
+			}
 			foreach (string name in SpiritSpells.PrefabNames())
 			{
 				HiddenPrefabs.Hide(VikingMod.Guid, name);
@@ -42,8 +48,8 @@ namespace Kriona.Vikings
 	internal static partial class CommandGuard
 	{
 		/// <summary>
-		/// Names the zombie viking, the poison cloud, the spirit spells and what they use, and the zombie viking raid - it
-		/// has no console commands
+		/// Names the zombie viking, the poison cloud, the zombie animals' sounds, the spirit spells and what they use, and the
+		/// zombie viking raid - it has no console commands
 		/// </summary>
 		/// <param name="commandPrefixes">The starts of its commands' names, added to</param>
 		/// <param name="prefabs">Its prefabs and items, added to</param>
@@ -55,6 +61,7 @@ namespace Kriona.Vikings
 				prefabs.Add(VikingCore.OwnPrefabName());
 			}
 			prefabs.Add(PoisonCloud.PrefabName);
+			prefabs.AddRange(RamSounds.PrefabNames());
 			prefabs.AddRange(SpiritSpells.Names());
 			raids.Add(VikingRaid.EventName);
 		}

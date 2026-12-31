@@ -127,6 +127,10 @@ namespace ZombieApocalypse
 		private static void Sweep()
 		{
 			HashSet<int> own = new HashSet<int> { VikingCore.ZombiePrefabHash, PoisonCloud.PrefabHash };
+			foreach (string name in RamSounds.PrefabNames())
+			{
+				own.Add(name.GetStableHashCode());
+			}
 			foreach (string name in SpiritSpells.PrefabNames())
 			{
 				own.Add(name.GetStableHashCode());

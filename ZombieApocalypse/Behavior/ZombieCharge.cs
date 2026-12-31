@@ -172,7 +172,7 @@ namespace ZombieApocalypse
 		}
 
 		/// <summary>
-		/// Hits the target with blunt damage and a knockback
+		/// Hits the target with blunt damage and a knockback, with an attack sound
 		/// </summary>
 		/// <param name="direction">The flat direction from the zombie to the target</param>
 		private void Ram(Vector3 direction)
@@ -186,6 +186,7 @@ namespace ZombieApocalypse
 			hit.m_dodgeable = true;
 			hit.m_blockable = true;
 			hit.SetAttacker(character);
+			RamSounds.Play(character);
 			target.Damage(hit);
 		}
 	}

@@ -56,7 +56,7 @@ namespace ZombieApocalypse
 		private const string SleepingParameter = "sleeping";
 
 		/// <summary>
-		/// The deer's prefab, whose zombie has no voice
+		/// The deer's prefab, whose zombie only makes a sound as it attacks, is hurt or dies
 		/// </summary>
 		private const string DeerPrefab = "Deer";
 
@@ -221,7 +221,7 @@ namespace ZombieApocalypse
 		/// never tamed, since a tamed creature isn't hostile to players whatever its faction. It doesn't flee, and it
 		/// attacks player buildings without being provoked first. An animal, which has no attacks, rams its enemies
 		/// through ZombieCharge instead of fleeing from them. It rolls no loot of its own, since it drops the
-		/// loot its creature rolled when it first died. A zombie deer keeps quiet until it's killed
+		/// loot its creature rolled when it first died. A zombie deer doesn't make the deer's calls
 		/// </remarks>
 		/// <param name="character">The creature, already marked with ZombieState.ZombieKey</param>
 		public static void Apply(Character character)
