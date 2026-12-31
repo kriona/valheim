@@ -439,24 +439,55 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Works out how fast a viking has to be moving toward where it lands as it takes off for its jump to come down
-		/// there - what its jump's own push forward doesn't already give it, less than 0 when that push alone would carry
-		/// it past, so it's moving back as it jumps to make up for it. A jump that never gets that high takes the push alone
+		/// The fastest anyone on the ground moves up a slope, in meters a second, as the game holds a player to (see
+		/// Character.UpdateWalking), and how many times an aimed jump is worked out over, each from how fast the last goes up
 		/// </summary>
-		/// <param name="distance">How far it lands from where it takes off, seen from above, in meters</param>
-		/// <param name="up">How fast the jump goes up, in meters a second</param>
+		private const float ClimbMost = 3f;
+		private const int AimRounds = 8;
+
+		/// <summary>
+		/// Works out how a viking has to be moving along the ground as it jumps to come down on a spot. The game's jump
+		/// (see Character.Jump) pushes halfway between straight up and straight out from the ground, making the speed that
+		/// way the jump's force, and forward on top. So on a slope it throws the viking downhill, and the viking moves up the
+		/// slope as it jumps to make up for it, the way a player does. It moves back when the push forward alone would carry
+		/// it past the spot. A jump that never gets as high as the spot takes the push forward alone
+		/// </summary>
+		/// <param name="direction">The way to the spot, level and of length 1</param>
+		/// <param name="distance">How far away the spot is, seen from above, in meters</param>
+		/// <param name="rise">How far above where it takes off the spot is, in meters, less than 0 below</param>
+		/// <param name="ground">The way the ground under it faces, of length 1</param>
+		/// <param name="force">How hard the jump pushes, in meters a second</param>
+		/// <param name="forward">How fast the jump pushes it forward, in meters a second</param>
 		/// <param name="gravity">How fast gravity pulls down, in meters a second each second</param>
-		/// <param name="rise">How far above where it's taken it lands, in meters, less than 0 below</param>
-		/// <param name="forward">How fast the jump's own push carries it forward, in meters a second</param>
-		/// <returns>The speed, in meters a second</returns>
-		internal static float AimSpeed(float distance, float up, float gravity, float rise, float forward)
+		/// <param name="most">The fastest it can move, in meters a second</param>
+		/// <param name="needs">Set to how fast it has to move toward the spot in the air, in meters a second</param>
+		/// <returns>How it has to move, along the ground</returns>
+		internal static Vector3 AimVelocity(Vector3 direction, float distance, float rise, Vector3 ground, float force, float forward, float gravity, float most, out float needs)
 		{
-			float time = FlightTime(up, gravity, rise);
-			if (time <= 0f)
+			Vector3 downhill = new Vector3(ground.x, 0f, ground.z);
+			float steep = Mathf.Max(ground.y, 0.1f);
+			// The jump pushes along the ground's normal and straight up added together, which is this long
+			float length = Mathf.Sqrt(2f * (1f + steep));
+			float up = force;
+			Vector3 velocity = Vector3.zero;
+			needs = forward;
+			for (int i = 0; i < AimRounds; i++)
 			{
-				return(0f);
+				float time = FlightTime(up, gravity, rise);
+				needs = ((time > 0f) ? distance / time : forward);
+				Vector3 across = direction * (needs - forward) - downhill * (force / length);
+				// Moving up the slope takes speed off the jump's push downhill as well
+				float along = Vector3.Dot(across, downhill) / (1f + (1f - steep) / (2f * steep));
+				across -= downhill * (along / (length * length * steep));
+				velocity = new Vector3(across.x, -along / steep, across.z);
+				float pushed = -along / (length * steep);
+				up = velocity.y + (1f + steep) / length * (force - pushed);
 			}
-			return(distance / time - forward);
+			if (velocity.y > ClimbMost)
+			{
+				velocity *= ClimbMost / velocity.y;
+			}
+			return(Vector3.ClampMagnitude(velocity, most));
 		}
 
 		/// <summary>

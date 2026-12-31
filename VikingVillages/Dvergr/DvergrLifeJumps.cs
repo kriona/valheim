@@ -82,8 +82,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Starts the viking's jump over the jump link its path goes through from where it stands (see JumpLinks.Next) -
-		/// while it walks the path, found lately, toward the link's end - turned to the link's end and moving just fast
-		/// enough to come down on it (see JumpArc.AimSpeed)
+		/// while it walks the path, found lately, toward the link's end - turned to the link's end and moving along the
+		/// ground just as it needs to, with its jump's own push, to come down on it (see JumpArc.AimVelocity)
 		/// </summary>
 		/// <returns>True when it started a jump</returns>
 		private bool StartLinkJump()
@@ -112,10 +112,9 @@ namespace VikingVillages
 			Vector3 direction = toward.normalized;
 			float boost = VikingCore.SkillBoost(viking.SkillLevel(Skills.SkillType.Jump), VikingCore.JumpSkillBonus);
 			float gravity = Mathf.Max(1f, -Physics.gravity.y);
-			float speed = JumpArc.AimSpeed(toward.magnitude, body.m_jumpForce * boost, gravity, link.End.y - feet.y, body.m_jumpForceForward * boost);
 			transform.rotation = Quaternion.LookRotation(direction);
 			body.m_body.rotation = transform.rotation;
-			body.m_body.linearVelocity = new Vector3(direction.x * speed, body.m_body.linearVelocity.y, direction.z * speed);
+			body.m_body.linearVelocity = JumpArc.AimVelocity(direction, toward.magnitude, link.End.y - feet.y, body.m_lastGroundNormal, body.m_jumpForce * boost, body.m_jumpForceForward * boost, gravity, body.m_runSpeed, out float _);
 			body.SetMoveDir(Vector3.zero);
 			body.Jump(true);
 			jumpLink = link;

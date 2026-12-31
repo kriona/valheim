@@ -231,18 +231,99 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
-		/// Checks that an aimed jump takes off moving just fast enough to come down where it aims, less its own push
-		/// forward - moving back when that push alone would carry it past, and taking the push alone for a landing
-		/// higher than it gets
+		/// Checks that a jump aimed from level ground takes off moving just fast enough to come down where it aims, less
+		/// its own push forward - moving back when that push alone would carry it past, and taking the push alone for a
+		/// landing higher than it gets
+		/// </summary>
+		/// <param name="distance">How far away it lands</param>
+		/// <param name="rise">How far above where it's taken it lands</param>
+		/// <param name="forward">How fast its own push carries it forward</param>
+		/// <param name="expected">How fast it moves toward where it lands as it takes off</param>
+		[Theory]
+		[InlineData(1.3f, 0f, 0f, 1.3f)]
+		[InlineData(2f, 0f, 0.5f, 1.5f)]
+		[InlineData(1.3f, 0f, 2f, -0.7f)]
+		[InlineData(2f, -1.8f, 0f, 1.7305f)]
+		[InlineData(1f, 3f, 1f, 0f)]
+		public void AimsAJumpFromLevelGround(float distance, float rise, float forward, float expected)
+		{
+			Vector3 velocity = JumpArc.AimVelocity(Vector3.forward, distance, rise, Vector3.up, 10f, forward, 20f, 7f, out float needs);
+			Assert.Equal(0f, velocity.x, 3);
+			Assert.Equal(0f, velocity.y, 3);
+			Assert.Equal(expected, velocity.z, 3);
+			Assert.Equal(expected + forward, needs, 3);
+		}
+
+		/// <summary>
+		/// Checks that a jump aimed from a slope moves along the ground as it takes off, and that the game's push then
+		/// leaves it moving only toward where it aims, coming down there, whichever way the slope falls
+		/// </summary>
+		/// <param name="slope">How steep the ground is, in degrees</param>
+		/// <param name="turn">Which way the slope falls, in degrees around from the way to where it lands</param>
+		/// <param name="distance">How far away it lands</param>
+		/// <param name="rise">How far above where it's taken it lands</param>
+		[Theory]
+		[InlineData(38f, 110f, 1.77f, 1.1f)]
+		[InlineData(39f, 58f, 1.22f, 1.1f)]
+		[InlineData(27f, 110f, 0.81f, 0.3f)]
+		[InlineData(27f, -90f, 1.5f, 0f)]
+		[InlineData(39f, 0f, 1.5f, -1.5f)]
+		[InlineData(39f, 180f, 1.5f, 0.8f)]
+		public void AimsAJumpFromASlope(float slope, float turn, float distance, float rise)
+		{
+			Vector3 ground = Ground(slope, turn);
+			Vector3 velocity = JumpArc.AimVelocity(Vector3.forward, distance, rise, ground, 8.3f, 2.1f, 20f, 7f, out float needs);
+			Assert.Equal(0f, Vector3.Dot(velocity, ground), 3);
+			Vector3 launch = GameJump(velocity, ground, Vector3.forward, 8.3f, 2.1f);
+			Assert.Equal(0f, launch.x, 2);
+			Assert.Equal(needs, launch.z, 2);
+			Assert.Equal(distance, launch.z * JumpArc.FlightTime(launch.y, 20f, rise), 2);
+		}
+
+		/// <summary>
+		/// Checks that a viking against something nearly upright moves no faster up it than the game lets anyone climb, and
+		/// no faster in all than it can move
 		/// </summary>
 		[Fact]
-		public void AimsAJumpAtItsLanding()
+		public void HoldsAnAimedJumpToHowFastAVikingMoves()
 		{
-			Assert.Equal(1.3f, JumpArc.AimSpeed(1.3f, 10f, 20f, 0f, 0f), 3);
-			Assert.Equal(1.5f, JumpArc.AimSpeed(2f, 10f, 20f, 0f, 0.5f), 3);
-			Assert.Equal(-0.7f, JumpArc.AimSpeed(1.3f, 10f, 20f, 0f, 2f), 3);
-			Assert.Equal(2f / 1.1557f, JumpArc.AimSpeed(2f, 10f, 20f, -1.8f, 0f), 2);
-			Assert.Equal(0f, JumpArc.AimSpeed(1f, 10f, 20f, 3f, 1f), 3);
+			Vector3 climbing = JumpArc.AimVelocity(Vector3.forward, 1.5f, 0f, Ground(84f, 90f), 8.3f, 2.1f, 20f, 7f, out float _);
+			Assert.InRange(climbing.y, 0f, 3.001f);
+			Vector3 slow = JumpArc.AimVelocity(Vector3.forward, 1.5f, 0f, Ground(39f, 90f), 8.3f, 2.1f, 20f, 1f, out float _);
+			Assert.Equal(1f, slow.magnitude, 3);
+		}
+
+		/// <summary>
+		/// Works out the way sloping ground faces
+		/// </summary>
+		/// <param name="slope">How steep it is, in degrees</param>
+		/// <param name="turn">Which way it falls, in degrees around from forward</param>
+		/// <returns>The way it faces, of length 1</returns>
+		private static Vector3 Ground(float slope, float turn)
+		{
+			float tilt = slope * Mathf.Deg2Rad;
+			float way = turn * Mathf.Deg2Rad;
+			return(new Vector3(Mathf.Sin(tilt) * Mathf.Sin(way), Mathf.Cos(tilt), Mathf.Sin(tilt) * Mathf.Cos(way)));
+		}
+
+		/// <summary>
+		/// Works out how the game's jump sends off a creature with the stamina for it (see Character.Jump)
+		/// </summary>
+		/// <param name="velocity">How it's moving as it jumps</param>
+		/// <param name="ground">The way the ground under it faces, of length 1</param>
+		/// <param name="facing">The way it faces, level and of length 1</param>
+		/// <param name="force">How hard its jump pushes</param>
+		/// <param name="forward">How fast its jump pushes it forward</param>
+		/// <returns>How it leaves the ground</returns>
+		private static Vector3 GameJump(Vector3 velocity, Vector3 ground, Vector3 facing, float force, float forward)
+		{
+			Vector3 push = (ground + Vector3.up).normalized;
+			float already = Vector3.Dot(push, velocity);
+			if (already < force)
+			{
+				velocity += push * (force - already);
+			}
+			return(velocity + facing * forward);
 		}
 	}
 }

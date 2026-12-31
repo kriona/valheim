@@ -2070,8 +2070,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Takes the viking off on a jump aimed at a spot (see StartAimedJump) from where it stands - turned to face the
-		/// spot and moving toward it just fast enough, with its jump's own push forward, to come down on it (see
-		/// JumpArc.AimSpeed)
+		/// spot and moving along the ground just as it needs to, with its jump's own push, to come down on it (see
+		/// JumpArc.AimVelocity)
 		/// </summary>
 		private void TakeOffAimed()
 		{
@@ -2084,15 +2084,13 @@ namespace VikingVillages
 			}
 			float boost = JumpBoost();
 			float gravity = Mathf.Max(1f, -Physics.gravity.y);
-			float speed = JumpArc.AimSpeed(toward.magnitude, humanoid.m_jumpForce * boost, gravity, hopLanding.y - feet.y, humanoid.m_jumpForceForward * boost);
 			transform.rotation = Quaternion.LookRotation(hopDirection);
 			humanoid.m_body.rotation = transform.rotation;
-			humanoid.m_body.linearVelocity = new Vector3(hopDirection.x * speed, humanoid.m_body.linearVelocity.y, hopDirection.z * speed);
+			humanoid.m_body.linearVelocity = JumpArc.AimVelocity(hopDirection, toward.magnitude, hopLanding.y - feet.y, humanoid.m_lastGroundNormal, humanoid.m_jumpForce * boost, humanoid.m_jumpForceForward * boost, gravity, humanoid.m_runSpeed, out hopNeeds);
 			hopTakeoff = feet;
 			hopTakeoffAhead = Ahead();
 			hopPeak = feet.y;
 			hopSlope = Vector3.Angle(humanoid.m_lastGroundNormal, Vector3.up);
-			hopNeeds = speed + humanoid.m_jumpForceForward * boost;
 			hopRoom = ((TestLog.On || Player.m_debugMode) && JumpArc.Clear(feet, hopLanding));
 			humanoid.Jump(true);
 			hopLaunch = humanoid.m_body.linearVelocity;
