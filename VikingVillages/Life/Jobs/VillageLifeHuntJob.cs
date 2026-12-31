@@ -189,6 +189,11 @@ namespace VikingVillages
 			private float nextShot;
 
 			/// <summary>
+			/// How far off the bird was when the archer set out after it, seen from above, in meters, for the test log
+			/// </summary>
+			private float birdSetOutFrom;
+
+			/// <summary>
 			/// Whether the hunt went after a bird, and whether it shot one, for the test log's count of how the hunt ended
 			/// (see WhyNothing)
 			/// </summary>
@@ -969,6 +974,7 @@ namespace VikingVillages
 				wentForBird = true;
 				birdId = target.m_nview.GetZDO().m_uid;
 				birdLast = target.transform.position;
+				birdSetOutFrom = Utils.DistanceXZ(birdLast, life.transform.position);
 				birdFlyingSince = -1f;
 				shots = 0;
 				nextShot = 0f;
@@ -980,8 +986,8 @@ namespace VikingVillages
 			/// Closes in on the bird to within BirdRange while it's landed, then stands with its bow drawn and looses an
 			/// arrow at it every BirdShotInterval seconds - never while it's in the air, when it stands where it is with its
 			/// bow drawn and waits for it to land again, for up to BirdLandWait seconds - letting it go after BirdShotsMax,
-			/// when it flies too far out or doesn't land again in time (see NextBirdStep), or when something blocks the shot
-			/// (see ClearShot), and once it's down, gathers its feathers where it fell
+			/// when it flies too far out, lands too far off or doesn't land again in time (see NextBirdStep), or when
+			/// something blocks the shot (see ClearShot), and once it's down, gathers its feathers where it fell
 			/// </summary>
 			/// <param name="dt">Seconds since the AI's last update</param>
 			/// <returns>False, so the hunt goes on</returns>
@@ -995,6 +1001,7 @@ namespace VikingVillages
 					if (hit)
 					{
 						shotBird = true;
+						TestLog.Count("Bird hunts, by how far off the archer set out from", BirdBand(birdSetOutFrom) + ", shot");
 						kill = birdLast;
 						kill.y = ZoneSystem.instance.GetGroundHeight(kill);
 						engaged = true;
@@ -1083,9 +1090,10 @@ namespace VikingVillages
 				if (bird != null && bird.m_nview != null && bird.m_nview.IsValid())
 				{
 					TestLog.Count("Birds let go, by why", why);
+					TestLog.Count("Bird hunts, by how far off the archer set out from", BirdBand(birdSetOutFrom) + ", let go");
 					if (TestLog.On || Player.m_debugMode)
 					{
-						Plugin.Log.LogInfo("Bird: " + TestLog.Name(life.humanoid, "F0") + " (" + life.LogJobName() + ") lets go of " + Utils.GetPrefabName(bird.gameObject) + " at " + Coords.Of(bird.transform.position, "F1") + ", " + (Landed(bird) ? "landed" : "in the air") + " - " + why + ", arrows loosed: " + shots);
+						Plugin.Log.LogInfo("Bird: " + TestLog.Name(life.humanoid, "F0") + " (" + life.LogJobName() + ") lets go of " + Utils.GetPrefabName(bird.gameObject) + " at " + Coords.Of(bird.transform.position, "F1") + ", " + (Landed(bird) ? "landed" : "in the air") + " - " + why + ", set out from " + birdSetOutFrom.ToString("F0") + "m off, arrows loosed: " + shots);
 					}
 					if (unreachable)
 					{

@@ -822,10 +822,12 @@ namespace VikingVillages
 		private const float CollectTime = 20f;
 
 		/// <summary>
-		/// How an archer shoots a bird for its feathers - how near it gets, in meters, how long it waits between arrows,
-		/// in seconds, how many it looses before giving up on the bird, how far off facing it it can be and still loose,
-		/// in degrees, and how long it waits for the bird to land again once it takes off, in seconds
+		/// How an archer shoots a bird for its feathers - how far off a landed bird can be for it to go for it, since one
+		/// stays down only 10 seconds, and how near it gets, both in meters, how long it waits between arrows, in seconds,
+		/// how many it looses before giving up on the bird, how far off facing it it can be and still loose, in degrees,
+		/// and how long it waits for the bird to land again once it takes off, in seconds
 		/// </summary>
+		private const float BirdReach = 50f;
 		private const float BirdRange = 20f;
 		private const float BirdShotInterval = 2.5f;
 		private const int BirdShotsMax = 6;

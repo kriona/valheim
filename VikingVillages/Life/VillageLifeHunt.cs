@@ -434,10 +434,10 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Finds the nearest bird within HuntReach of the village for an archer to shoot for its feathers - a seagull,
-		/// crow or the like, landed on the ground, since the vikings never shoot at one in the air - that no other viking
-		/// is after and with no enemy near it but prey that isn't dangerous (see IsHarmlessPrey), only in the village while
-		/// the viking may not leave it (see MayLeave) and always in a city
+		/// Finds the nearest bird within HuntReach of the village and BirdReach of the viking for an archer to shoot for
+		/// its feathers - a seagull, crow or the like, landed on the ground, since the vikings never shoot at one in the
+		/// air - that no other viking is after and with no enemy near it but prey that isn't dangerous (see
+		/// IsHarmlessPrey), only in the village while the viking may not leave it (see MayLeave) and always in a city
 		/// </summary>
 		/// <param name="wanted">The prefab name of what the bird has to drop, like feathers, or null for any bird</param>
 		/// <returns>The bird, or null when there's none</returns>
@@ -449,7 +449,7 @@ namespace VikingVillages
 			{
 				RandomFlyingBird bird = updater as RandomFlyingBird;
 				ZNetView view = ((bird != null) ? bird.m_nview : null);
-				if (view == null || !view.IsValid() || !Landed(bird) || village.DistanceOutside(view.transform.position) > reach)
+				if (view == null || !view.IsValid() || !Landed(bird) || Utils.DistanceXZ(view.transform.position, transform.position) > BirdReach || village.DistanceOutside(view.transform.position) > reach)
 				{
 					continue;
 				}
@@ -504,10 +504,10 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Works out what an archer does next about the bird it's after - it lets it go after BirdShotsMax arrows, once
-		/// it's flown more than HuntChase past HuntReach out or onto ground harder than the archer's biome, or once it's
-		/// been in the air for BirdLandWait seconds. While it's in the air the archer waits where it stands, since a bird
-		/// flies faster than it runs and lands anywhere around where it took off, and once it's landed the archer walks
-		/// to within BirdRange of it and shoots
+		/// it's flown more than HuntChase past HuntReach out or onto ground harder than the archer's biome, once it's been
+		/// in the air for BirdLandWait seconds, or once it's landed more than BirdReach away. While it's in the air the
+		/// archer waits where it stands, since a bird flies faster than it runs and lands anywhere around where it took
+		/// off, and once it's landed the archer walks to within BirdRange of it and shoots
 		/// </summary>
 		/// <param name="landed">Whether the bird has landed</param>
 		/// <param name="distance">How far the bird is from the archer, seen from above, in meters</param>
@@ -536,6 +536,10 @@ namespace VikingVillages
 			{
 				why = "it didn't land again within " + BirdLandWait.ToString("F0") + "s";
 			}
+			else if (landed && distance > BirdReach)
+			{
+				why = "it landed too far off";
+			}
 			if (why != null)
 			{
 				return(BirdStep.LetGo);
@@ -545,6 +549,18 @@ namespace VikingVillages
 				return(BirdStep.Wait);
 			}
 			return((distance > BirdRange) ? BirdStep.Walk : BirdStep.Shoot);
+		}
+
+		/// <summary>
+		/// Names the 10 meters a distance falls in, like "40-50m", for the test log's count of how bird hunts end by how
+		/// far off the archer set out from
+		/// </summary>
+		/// <param name="distance">The distance, in meters</param>
+		/// <returns>The band</returns>
+		internal static string BirdBand(float distance)
+		{
+			int from = Mathf.FloorToInt(distance / 10f) * 10;
+			return(from + "-" + (from + 10) + "m");
 		}
 
 		/// <summary>

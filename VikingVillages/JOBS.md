@@ -1328,12 +1328,12 @@ An archer, or anyone in a village with no archer, hunts - and short of food, the
 | Ashlands | Asksvin | Voltures |
 | Deep North | Moose, seals | |
 
-Zombie prey counts too, young ones never, and archers also hunt birds. They take the nearest within 60 meters past the village's edge with no dangerous enemy within 50 meters of it - so a dangerous one like a greydwarf, a lox or a wolf only with no other dangerous monster near it, its own kind included - or for an archer, a bird nearer than it. After resin, they take the greyling or greydwarf they expect the most from ahead of a nearer one: each drops 1, doubled by each star.
+Zombie prey counts too, young ones never, and archers also hunt birds. They take the nearest within 60 meters past the village's edge with no dangerous enemy within 50 meters of it - so a dangerous one like a greydwarf, a lox or a wolf only with no other dangerous monster near it, its own kind included - or for an archer, a landed bird nearer than it and within 50 meters of them. After resin, they take the greyling or greydwarf they expect the most from ahead of a nearer one: each drops 1, doubled by each star.
 
 1. They run there, and within 60 meters crouch and stalk it, swinging around to come at its back when that's 30-90° around
 2. Fighting hand to hand, they take it on from 8 meters
 3. An archer stops as far off as their arrows fly true - 15-50 meters - and shoots every 2.5 seconds, aiming ahead of it and over it for the drop, until it comes within 10 meters or after 8 arrows, then closes in
-4. A bird they shoot at from 20 meters, every 2.5 seconds, for up to 6 arrows, and pick up its feathers. With no clear shot at it, they leave it alone for a minute
+4. A bird they shoot at from 20 meters, every 2.5 seconds, for up to 6 arrows, and pick up its feathers. With no clear shot at it, or when it flies off and lands more than 50 meters from them, they leave it alone for a minute
 5. Once it's dead, they pick up what it dropped within 8 meters, for 20 seconds and as long as they keep finding more, fighting it if it rises. They claim everything it dropped as they gather it, so the village's other Vikings leave it to them, and they leave alone what another Viking was already on the way to pick up
 
 Prey out in deep water is only for archers. Prey that gets more than 80 meters past the village's edge, or onto harder ground, they leave for a minute, and look for more - and so they do prey out in deep water when they have no bow, or once they're swimming after it themselves. They fight any greyling on the way, run from any other enemy within 50 meters but harmless prey, and run home below half their health. They give up after 3 minutes - but not while picking up the kill's drops - and at dusk. With Eikthyr's power, they use it as they leave the village.

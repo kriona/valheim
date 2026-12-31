@@ -26,9 +26,36 @@ namespace VikingVillages.Tests
 		[Theory]
 		[InlineData(5f)]
 		[InlineData(50f)]
+		[InlineData(60f)]
 		public void WaitsForABirdInTheAir(float distance)
 		{
 			Assert.Equal(VillageLife.BirdStep.Wait, Step(false, distance, 0, 5f));
+		}
+
+		/// <summary>
+		/// Checks that an archer walks toward a bird that landed up to 50 meters off, and lets one farther off go, saying
+		/// why
+		/// </summary>
+		[Fact]
+		public void LetsGoABirdThatLandsTooFarOff()
+		{
+			Assert.Equal(VillageLife.BirdStep.Walk, Step(true, 45f, 0, 0f));
+			Assert.Equal(VillageLife.BirdStep.LetGo, VillageLife.NextBirdStep(true, 60f, 0, 0f, false, false, out string why));
+			Assert.Equal("it landed too far off", why);
+		}
+
+		/// <summary>
+		/// Checks which 10 meters a distance is counted in for the test log
+		/// </summary>
+		/// <param name="distance">The distance, in meters</param>
+		/// <param name="expected">The band</param>
+		[Theory]
+		[InlineData(0f, "0-10m")]
+		[InlineData(39.9f, "30-40m")]
+		[InlineData(40f, "40-50m")]
+		public void NamesTheBandOfADistance(float distance, string expected)
+		{
+			Assert.Equal(expected, VillageLife.BirdBand(distance));
 		}
 
 		/// <summary>
