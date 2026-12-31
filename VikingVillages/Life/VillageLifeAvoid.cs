@@ -80,6 +80,43 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Why a try at a chest says nothing about it when the viking is held up at a door that isn't one of the chest's
+		/// house, for the log and the totals (see HeldUpAtOtherDoor)
+		/// </summary>
+		private const string HeldUpAtDoor = "the viking held up at another door";
+
+		/// <summary>
+		/// Checks whether the viking is on its way through a door, or around an open door's leaf, that isn't one of the
+		/// house a chest stands in - like a field's gate, across the village from the chest
+		/// </summary>
+		/// <param name="chest">Where the chest stands</param>
+		/// <returns>True when it is</returns>
+		private bool HeldUpAtOtherDoor(Vector3 chest)
+		{
+			if (!VikingDoors.CrossingDoorway(humanoid, out Vector3 doorway))
+			{
+				if (walkLeafUntil < 0f)
+				{
+					return(false);
+				}
+				doorway = walkLeafDoorway;
+			}
+			return(village != null && !SharesHouse(village.Houses, chest, doorway));
+		}
+
+		/// <summary>
+		/// Checks whether a doorway is one of the house something stands in - within HeldUpHouseReach of its walls
+		/// </summary>
+		/// <param name="houses">The village's houses</param>
+		/// <param name="thing">Where the thing stands</param>
+		/// <param name="doorway">The middle of the doorway</param>
+		/// <returns>True when it is, false when it isn't or the thing stands in none of the houses</returns>
+		internal static bool SharesHouse(List<VillagePaths.House> houses, Vector3 thing, Vector3 doorway)
+		{
+			return(Village.HouseAround(houses, thing, 0f, out VillagePaths.House house) && Village.InHouse(house, doorway, HeldUpHouseReach));
+		}
+
+		/// <summary>
 		/// Notes in a list of the things the viking leaves alone that it couldn't get to a chest, loot or piece (see
 		/// Avoid)
 		/// </summary>
@@ -99,11 +136,11 @@ namespace VikingVillages
 			// A try that says nothing about the thing counts toward neither its village giving up on it nor its food being
 			// out of reach - and one where the navmesh by it isn't built yet, or not rebuilt since it dropped, is made
 			// again after NavmeshWait, before the game drops the tiles it poked
-			string notCounted = (TryNotCounted(view.transform.position) ?? DroppedBeforeNavmesh(view) ?? walkNotCounted ?? ((swimRefusedFrame == Time.frameCount) ? SwimNotCounted : null));
+			bool chest = (view.GetComponent<Container>() != null);
+			string notCounted = (TryNotCounted(view.transform.position) ?? DroppedBeforeNavmesh(view) ?? walkNotCounted ?? ((swimRefusedFrame == Time.frameCount) ? SwimNotCounted : null) ?? ((chest && HeldUpAtOtherDoor(view.transform.position)) ? HeldUpAtDoor : null));
 			bool navmeshDue = (notCounted == NavmeshNotBuilt || notCounted == NavmeshNotRebuilt);
 			list[thing] = Time.time + (navmeshDue ? Mathf.Min(seconds, NavmeshWait) : seconds);
 			string name = Utils.GetPrefabName(view.gameObject);
-			bool chest = (view.GetComponent<Container>() != null);
 			// A chest is counted with its place, since a village has several and the one out of reach is worth knowing - and
 			// counted apart when the viking got to it and took nothing, or was held up at another house, neither of which
 			// says the chest is out of reach

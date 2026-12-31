@@ -257,7 +257,24 @@ namespace VikingVillages.Tests
 		[InlineData(0f, 1.3f)]
 		public void WaitSpotStaysOnTheVikingsSide(float x, float expectedX)
 		{
-			Vector3 spot = DoorGeometry.WaitSpot(NorthDoor(), -1, new Vector3(x, 0f, -2f));
+			Vector3 spot = DoorGeometry.WaitSpot(NorthDoor(), -1, new Vector3(x, 0f, -2f), 0);
+			AssertNear(new Vector3(expectedX, 0f, -1.2f), spot);
+		}
+
+		/// <summary>
+		/// Checks that a viking waits on the side of the doorway away from the door's open leaf, whichever side it stands on
+		/// </summary>
+		/// <param name="x">How far to the right of the doorway's middle the viking stands, in meters</param>
+		/// <param name="away">Which way is away from the leaf</param>
+		/// <param name="expectedX">How far to the right the spot is</param>
+		[Theory]
+		[InlineData(1.3f, -1, -1.3f)]
+		[InlineData(-1.3f, -1, -1.3f)]
+		[InlineData(-1.3f, 1, 1.3f)]
+		[InlineData(1.3f, 1, 1.3f)]
+		public void WaitSpotIsClearOfTheOpenLeaf(float x, int away, float expectedX)
+		{
+			Vector3 spot = DoorGeometry.WaitSpot(NorthDoor(), -1, new Vector3(x, 0f, -2f), away);
 			AssertNear(new Vector3(expectedX, 0f, -1.2f), spot);
 		}
 

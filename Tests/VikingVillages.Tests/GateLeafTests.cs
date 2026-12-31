@@ -93,6 +93,7 @@ namespace VikingVillages.Tests
 		[Theory]
 		[InlineData(1.22f, 1.93f, true)]
 		[InlineData(1.3f, 0.8f, true)]
+		[InlineData(1.29f, 1.52f, true)]
 		[InlineData(0f, 2f, false)]
 		[InlineData(0.69f, 2.92f, false)]
 		[InlineData(1.2f, 3f, false)]
@@ -104,29 +105,29 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
-		/// Checks that only a single house door swung toward the side that isn't its room has its leaf outside, not a shut
-		/// one, a pen's gate, a double door, or one with a room on both sides or neither
+		/// Checks that a single door's leaf stands on the side it's swung toward, whether that's out of its room or into it,
+		/// and a pen's gate's too, but not a shut door's or a double door's
 		/// </summary>
-		/// <param name="frontRoom">Whether the side the door faces is a room</param>
-		/// <param name="backRoom">Whether the side behind it is</param>
+		/// <param name="backRoom">Whether the side behind the door is a room</param>
 		/// <param name="gate">Whether it's a pen's gate</param>
 		/// <param name="halfWidth">Half the doorway's width</param>
 		/// <param name="doorState">The door's state</param>
-		/// <param name="outside">Whether its leaf is outside</param>
+		/// <param name="side">The side looked at</param>
+		/// <param name="onSide">Whether its leaf stands there</param>
 		[Theory]
-		[InlineData(false, true, false, VikingDoors.DoorwayHalfWidth, 1, true)]
-		[InlineData(true, false, false, VikingDoors.DoorwayHalfWidth, -1, true)]
-		[InlineData(false, true, false, VikingDoors.DoorwayHalfWidth, -1, false)]
-		[InlineData(true, false, false, VikingDoors.DoorwayHalfWidth, 1, false)]
-		[InlineData(false, true, false, VikingDoors.DoorwayHalfWidth, 0, false)]
-		[InlineData(false, true, true, VikingDoors.DoorwayHalfWidth, 1, false)]
-		[InlineData(false, true, false, 1.9f, 1, false)]
-		[InlineData(true, true, false, VikingDoors.DoorwayHalfWidth, 1, false)]
-		[InlineData(false, false, false, VikingDoors.DoorwayHalfWidth, 1, false)]
-		public void SwingsOutsideAwayFromItsRoom(bool frontRoom, bool backRoom, bool gate, float halfWidth, int doorState, bool outside)
+		[InlineData(true, false, VikingDoors.DoorwayHalfWidth, 1, 1, true)]
+		[InlineData(true, false, VikingDoors.DoorwayHalfWidth, 1, -1, false)]
+		[InlineData(true, false, VikingDoors.DoorwayHalfWidth, -1, -1, true)]
+		[InlineData(true, false, VikingDoors.DoorwayHalfWidth, -1, 1, false)]
+		[InlineData(true, false, VikingDoors.DoorwayHalfWidth, 0, 1, false)]
+		[InlineData(true, false, VikingDoors.DoorwayHalfWidth, 0, -1, false)]
+		[InlineData(true, true, VikingDoors.DoorwayHalfWidth, -1, -1, true)]
+		[InlineData(false, false, VikingDoors.DoorwayHalfWidth, 1, 1, true)]
+		[InlineData(true, false, 1.9f, 1, 1, false)]
+		public void StandsOnTheSideItsSwungToward(bool backRoom, bool gate, float halfWidth, int doorState, int side, bool onSide)
 		{
-			VikingDoors.DoorInfo door = new VikingDoors.DoorInfo { Floor = Vector3.zero, Facing = new Vector3(0f, 0f, 1f), FrontRoom = frontRoom, BackRoom = backRoom, Gate = gate, HalfWidth = halfWidth };
-			Assert.Equal(outside, DoorGeometry.LeafOutside(door, doorState));
+			VikingDoors.DoorInfo door = new VikingDoors.DoorInfo { Floor = Vector3.zero, Facing = new Vector3(0f, 0f, 1f), BackRoom = backRoom, Gate = gate, HalfWidth = halfWidth };
+			Assert.Equal(onSide, DoorGeometry.LeafOnSide(door, doorState, side));
 		}
 
 		/// <summary>

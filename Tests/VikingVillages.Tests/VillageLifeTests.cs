@@ -2361,6 +2361,20 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that a doorway is the chest's house's only at its walls, not across the village at a field's gate, and
+		/// that a chest in no house shares none
+		/// </summary>
+		[Fact]
+		public void ADoorwayIsTheChestsHousesOnlyAtItsWalls()
+		{
+			List<VillagePaths.House> houses = new List<VillagePaths.House> { new VillagePaths.House { Center = new Vector3(0f, 30f, 0f), HalfSize = 6f, Half = new Vector2(4f, 6f) } };
+			Vector3 chest = new Vector3(-2f, 30f, 3f);
+			Assert.True(VillageLife.SharesHouse(houses, chest, new Vector3(1f, 30f, 6.2f)));
+			Assert.False(VillageLife.SharesHouse(houses, chest, new Vector3(-3f, 30f, 24f)));
+			Assert.False(VillageLife.SharesHouse(houses, new Vector3(20f, 30f, 0f), new Vector3(1f, 30f, 6.2f)));
+		}
+
+		/// <summary>
 		/// Checks that an item counts as just dropped, so no navmesh by it says nothing about it, only for its first 10
 		/// seconds lying
 		/// </summary>
