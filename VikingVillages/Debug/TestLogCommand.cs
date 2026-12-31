@@ -22,6 +22,11 @@ namespace VikingVillages
 		private const string CityOption = "city";
 
 		/// <summary>
+		/// How the date and time a run starts or stops are written, the way the run's file has them
+		/// </summary>
+		private const string TimeFormat = "yyyy-MM-dd HH:mm:ss";
+
+		/// <summary>
 		/// Adds the command to the console
 		/// </summary>
 		public static void Register()
@@ -58,7 +63,7 @@ namespace VikingVillages
 					return;
 				}
 				TestLog.EndRun("by the command");
-				args.Context.AddString("Test run stopped, saved to " + DebugText.EscapeBackslashes(TestLog.RunFile));
+				args.Context.AddString("Test run stopped at " + System.DateTime.Now.ToString(TimeFormat) + ", saved to " + DebugText.EscapeBackslashes(TestLog.RunFile));
 			}
 			else
 			{
@@ -111,7 +116,7 @@ namespace VikingVillages
 			try
 			{
 				string file = TestLog.BeginRun(village, player.transform.position);
-				context.AddString("Test run started" + ((village == null && spawn == Spawn.None) ? " with no village near - it takes up the first one set up near you" : "") + ", saving to " + DebugText.EscapeBackslashes(file));
+				context.AddString("Test run started at " + System.DateTime.Now.ToString(TimeFormat) +((village == null && spawn == Spawn.None) ? " with no village near - it takes up the first one set up near you" : "") + ", saving to " + DebugText.EscapeBackslashes(file));
 				if (TestLog.RunCityWarning != null)
 				{
 					context.AddString(TestLog.RunCityWarning + ". Run the test in a newly built city instead");
