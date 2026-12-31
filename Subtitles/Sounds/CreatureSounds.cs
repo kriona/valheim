@@ -116,6 +116,42 @@ namespace Subtitles
 		}
 
 		/// <summary>
+		/// Checks whether every creature of a name around is friendly, for a sound that's too far from its maker to tell
+		/// which one made it, like a projectile hitting something
+		/// </summary>
+		/// <param name="token">The token of the name, without its $</param>
+		/// <returns>True when there's at least one and none of them is an enemy</returns>
+		public bool AllFriendly(string token)
+		{
+			bool found = false;
+			foreach (Character creature in Character.GetAllCharacters())
+			{
+				if (creature.IsPlayer() || creature.m_name != "$" + token)
+				{
+					continue;
+				}
+				if (kindOf(creature) != SubtitleKind.Wildlife)
+				{
+					return(false);
+				}
+				found = true;
+			}
+			foreach (Gone creature in gone)
+			{
+				if (creature.Maker.Name != "$" + token || Time.time - creature.Time > RememberSeconds)
+				{
+					continue;
+				}
+				if (creature.Maker.Kind != SubtitleKind.Wildlife)
+				{
+					return(false);
+				}
+				found = true;
+			}
+			return(found);
+		}
+
+		/// <summary>
 		/// Remembers a creature that's about to be gone
 		/// </summary>
 		/// <param name="creature">The creature</param>

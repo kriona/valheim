@@ -243,13 +243,19 @@ namespace Subtitles
 		/// <param name="kind">The subtitle's kind</param>
 		private void NameMaker(ZSFX sfx, ref string name, ref SubtitleKind kind)
 		{
-			CreatureSounds.Maker maker = creatures.Find(sfx, rules.Resolve(name));
+			string token = rules.Resolve(name);
+			bool hostile = (kind == SubtitleKind.Enemy || kind == SubtitleKind.Boss);
+			CreatureSounds.Maker maker = creatures.Find(sfx, token);
 			if (maker == null)
 			{
+				if (hostile && creatures.AllFriendly(token))
+				{
+					kind = SubtitleKind.Wildlife;
+				}
 				return;
 			}
 			name = (rules.NameOf(maker.Prefab, maker.Name) ?? name);
-			if (kind == SubtitleKind.Enemy || kind == SubtitleKind.Boss)
+			if (hostile)
 			{
 				kind = maker.Kind;
 			}
