@@ -244,6 +244,7 @@ namespace VikingVillages
 				return("Couldn't raise the seabed there - try again in a moment");
 			}
 			int rocks = HarborRocks.Clear(layout, lanes, origin, turn, water);
+			int buried = HarborBuried.TakeOut(layout.Parts, SizeOf, (Vector3 spot) => Ground(origin + turn * spot) - origin.y);
 			Dictionary<string, int> missing = new Dictionary<string, int>();
 			int built = 0;
 			foreach (VillageBlueprints.Part part in layout.Parts)
@@ -284,7 +285,7 @@ namespace VikingVillages
 			string boats = ((moored.Count > 0) ? ", with " + Counted(moored) + " moored at it" : "");
 			Vector3 size = layout.Max - layout.Min;
 			CalmWater.Add(origin + turn * ((layout.Min + layout.Max) / 2f), turn * Vector3.right, new Vector2(size.x / 2f + BoatRoom, size.z / 2f + BoatRoom));
-			string message = "Built " + ((word == null || word == PairWord || word == LayoutWord) ? "the test harbor" : word) + " at " + Coords.Of(origin) + " from " + built + " pieces" + joined + ", its decks " + HarborDeck.DeckAbove.ToString("F0") + " meters over the water, the waves around it kept to " + (CalmWater.WaveShare * 100f).ToString("F0") + "% and the seabed raised up to " + raised.ToString("F1") + " meters under its buildings" + ((stairs > 0) ? ", with " + stairs + " more stairs down into the ground" : "") + ((rocks > 0) ? ", " + rocks + " rocks in the way taken away" : "") + boats + ((hasStairs && !shore) ? ". Its stairs don't come down on land, since no shore within " + HarborSite.Reach.ToString("F0") + " meters of you has room for it and flat enough ground past the stairs" : "");
+			string message = "Built " + ((word == null || word == PairWord || word == LayoutWord) ? "the test harbor" : word) + " at " + Coords.Of(origin) + " from " + built + " pieces" + joined + ", its decks " + HarborDeck.DeckAbove.ToString("F0") + " meters over the water, the waves around it kept to " + (CalmWater.WaveShare * 100f).ToString("F0") + "% and the seabed raised up to " + raised.ToString("F1") + " meters under its buildings" + ((stairs > 0) ? ", with " + stairs + " more stairs down into the ground" : "") + ((buried > 0) ? ", " + buried + " marble pieces left out underground" : "") +((rocks > 0) ? ", " + rocks + " rocks in the way taken away" : "") + boats + ((hasStairs && !shore) ? ". Its stairs don't come down on land, since no shore within " + HarborSite.Reach.ToString("F0") + " meters of you has room for it and flat enough ground past the stairs" : "");
 			if (missing.Count > 0)
 			{
 				message += ". Left out what neither the game nor the installed Dvergr Build Pieces could place: " + Counted(missing);
@@ -588,6 +589,17 @@ namespace VikingVillages
 				}
 			}
 			return(null);
+		}
+
+		/// <summary>
+		/// Measures a piece. Dvergr Build Pieces' copy of the tall pillar is placed as the game's, so it's measured as that
+		/// </summary>
+		/// <param name="part">The piece</param>
+		/// <returns>Its size around its origin before it's turned, or null when the game has no such piece</returns>
+		private static Bounds? SizeOf(VillageBlueprints.Part part)
+		{
+			string prefab = (HarborTryLayout.IsPillar(part) ? HarborTryLayout.PillarPrefab : part.Prefab);
+			return(VillageFurnishing.Footprint(prefab, out Bounds size) ? size : (Bounds?)null);
 		}
 
 		/// <summary>

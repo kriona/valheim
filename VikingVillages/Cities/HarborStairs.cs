@@ -99,7 +99,7 @@ namespace VikingVillages
 			{
 				Vector3 offset = Offset(Outward, i);
 				Vector3 spot = stair.Position + offset;
-				bool? covered = Covered(spot, ground);
+				bool? covered = Covered(spot, Outward, ground);
 				if (covered == true)
 				{
 					return(null);
@@ -114,21 +114,43 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Checks whether a piece is a black marble stair
+		/// </summary>
+		/// <param name="part">The piece</param>
+		/// <returns>True when it is</returns>
+		internal static bool IsStair(VillageBlueprints.Part part)
+		{
+			return(part.Prefab == StairPrefab);
+		}
+
+		/// <summary>
+		/// Checks whether the ground covers every step of a stair where it stands
+		/// </summary>
+		/// <param name="stair">The stair</param>
+		/// <param name="ground">Gives the ground's height at a spot, or null where it isn't known</param>
+		/// <returns>True when it does, or null when some of the ground isn't known</returns>
+		internal static bool? Covered(VillageBlueprints.Part stair, System.Func<Vector3, float?> ground)
+		{
+			return(Covered(stair.Position, WayDown(stair), ground));
+		}
+
+		/// <summary>
 		/// Checks whether the ground covers every step of a stair, at its middle, corners and the middles of its sides
 		/// </summary>
 		/// <param name="spot">Where the stair goes</param>
+		/// <param name="outward">The way it comes down, level and 1 long</param>
 		/// <param name="ground">Gives the ground's height at a spot, or null where it isn't known</param>
 		/// <returns>True when it does, or null when some of the ground isn't known</returns>
-		private bool? Covered(Vector3 spot, System.Func<Vector3, float?> ground)
+		private static bool? Covered(Vector3 spot, Vector3 outward, System.Func<Vector3, float?> ground)
 		{
-			Vector3 side = new Vector3(Outward.z, 0f, -Outward.x);
+			Vector3 side = new Vector3(outward.z, 0f, -outward.x);
 			bool covered = true;
 			for (int along = -1; along <= 1; along++)
 			{
 				float top = spot.y + Mathf.Min(Drop, Drop * (1 - along) / 2f + StepHeight);
 				for (int across = -1; across <= 1; across++)
 				{
-					float? height = ground(spot + Outward * (along * Run / 2f) + side * (across * HalfWidth));
+					float? height = ground(spot + outward * (along * Run / 2f) + side * (across * HalfWidth));
 					if (height == null)
 					{
 						return(null);

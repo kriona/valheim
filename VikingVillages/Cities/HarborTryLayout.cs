@@ -24,7 +24,7 @@ namespace VikingVillages
 		/// <summary>
 		/// The marble pillar's prefab, Dvergr Build Pieces' copy of it, and how far below its middle it ends, in meters
 		/// </summary>
-		private const string PillarPrefab = "blackmarble_column_3";
+		internal const string PillarPrefab = "blackmarble_column_3";
 		private const string PillarCopy = "DvergrMarbleColumnTall";
 		internal const float HalfPillar = 4f;
 
