@@ -83,6 +83,41 @@ namespace VikingVillages.Tests
 			Assert.Equal(36f, StaminaRules.SwimToCover(36f, false), 3);
 		}
 
+		/// <summary>
+		/// Checks that a way comes ashore when the ground a step ahead can be stood on and stays so for 6 meters, or to
+		/// the way's end when that's nearer
+		/// </summary>
+		/// <param name="length">How long the way is, in meters</param>
+		/// <param name="dryFrom">How far along it the ground can be stood on, in meters</param>
+		/// <param name="dryTo">How far along it the ground gets too deep again, in meters</param>
+		/// <param name="expected">Whether it comes ashore</param>
+		[Theory]
+		[InlineData(40f, 1f, 50f, true)]
+		[InlineData(1.5f, 1f, 50f, true)]
+		// Out in the water, all the way or for longer than a step
+		[InlineData(40f, 50f, 50f, false)]
+		[InlineData(1f, 50f, 50f, false)]
+		[InlineData(40f, 3f, 50f, false)]
+		// A sandbar narrower than 6 meters, and a wider one it can rest on
+		[InlineData(40f, 1f, 5f, false)]
+		[InlineData(40f, 1f, 7f, true)]
+		// A way that leads nowhere
+		[InlineData(0f, 0f, 50f, false)]
+		public void TellsAWayThatComesAshore(float length, float dryFrom, float dryTo, bool expected)
+		{
+			List<Vector3> way = new List<Vector3> { Vector3.zero, new Vector3(length, 0f, 0f) };
+			Assert.Equal(expected, StaminaRules.ComesAshore(way, 2f, 6f, (Vector3 spot) => spot.x < dryFrom || spot.x > dryTo));
+		}
+
+		/// <summary>
+		/// Checks that a viking with no path isn't about to come ashore, even on ground it can stand on
+		/// </summary>
+		[Fact]
+		public void NoPathNeverComesAshore()
+		{
+			Assert.False(StaminaRules.ComesAshore(new List<Vector3> { Vector3.zero }, 2f, 6f, (Vector3 spot) => false));
+		}
+
 		[Fact]
 		public void LongestSwimCountsTheWayBackOnlyWhenItEndsInTheWater()
 		{

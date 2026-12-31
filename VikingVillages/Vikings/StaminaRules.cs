@@ -162,6 +162,36 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Checks whether a way comes ashore within a step of its start and stays there, a step at a time - never for one
+		/// that leads nowhere, or that goes back into the water before it's gone far enough
+		/// </summary>
+		/// <param name="points">The points the way goes through, from where the viking is</param>
+		/// <param name="step">How far apart the way is looked at, in meters</param>
+		/// <param name="within">How far along the way it has to stay ashore, in meters, when it goes on that far</param>
+		/// <param name="deep">Checks whether a spot on the way has to be swum</param>
+		/// <returns>True when it does</returns>
+		internal static bool ComesAshore(System.Collections.Generic.List<Vector3> points, float step, float within, System.Func<Vector3, bool> deep)
+		{
+			float along = 0f;
+			for (int i = 1; i < points.Count && along < within; i++)
+			{
+				float dx = points[i].x - points[i - 1].x;
+				float dz = points[i].z - points[i - 1].z;
+				float length = Mathf.Sqrt(dx * dx + dz * dz);
+				int steps = Mathf.CeilToInt(length / step);
+				for (int s = 1; s <= steps && along < within; s++)
+				{
+					along += length / steps;
+					if (deep(Vector3.Lerp(points[i - 1], points[i], (float)s / steps)))
+					{
+						return(false);
+					}
+				}
+			}
+			return(along > 0f);
+		}
+
+		/// <summary>
 		/// Works out how far a viking has to be able to swim for a stretch of its way - out and back when the way ends in
 		/// the water, where there's no ground to rest on, and once over when it comes out the other side
 		/// </summary>

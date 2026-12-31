@@ -477,7 +477,7 @@ namespace VikingVillages
 			{
 				string what = ((tiredShip != null) ? "the " + Utils.GetPrefabName(tiredShip.gameObject) : "ground");
 				string failed = ((tiredFailed.Count > 0) ? ", after it couldn't get to " + Coords.Of(tiredFailed[tiredFailed.Count - 1]) + "," : "");
-				Plugin.Log.LogInfo("Swim: " + LogName() + " tires at " + Coords.Of(transform.position) + " with " + body.Stamina().ToString("F0") + " of " + body.MaxStamina().ToString("F0") + " stamina, so it swims for " + what + failed + " at " + Coords.Of(tiredGround) + ", " + Utils.DistanceXZ(transform.position, tiredGround).ToString("F0") + "m off, " + ((meters >= 0f) ? "a swim of " + meters.ToString("F0") + "m" : "with no whole path to it") + " - " + LogDoing());
+				Plugin.Log.LogInfo("Swim: " + LogName() + " tires at " + Coords.Of(transform.position) + " with " + body.Stamina().ToString("F0") + " of " + body.MaxStamina().ToString("F0") + " stamina" + SwimLeftNote() + ", so it swims for " + what + failed + " at " + Coords.Of(tiredGround) + ", " + Utils.DistanceXZ(transform.position, tiredGround).ToString("F0") + "m off, " + ((meters >= 0f) ? "a swim of " + meters.ToString("F0") + "m" : "with no whole path to it") + " - " + LogDoing());
 			}
 			return(true);
 		}
@@ -517,7 +517,7 @@ namespace VikingVillages
 			TestLog.Count("Troubles", "found no ground to stand on tiring in a swim");
 			if (TestLog.On || Player.m_debugMode)
 			{
-				Plugin.Log.LogInfo("Swim: " + LogName() + " tires at " + Coords.Of(transform.position) + " with " + body.Stamina().ToString("F0") + " of " + body.MaxStamina().ToString("F0") + " stamina and finds no ground to stand on within " + TiredSearch.ToString("F0") + "m" + (OnlyOnward() ? " nearer where it's going" : "") + ((tiredFailed.Count > 0) ? " but by the ground at " + Coords.Of(tiredFailed[tiredFailed.Count - 1]) + ", which it couldn't get to" : "") + ", so it swims on - " + LogDoing());
+				Plugin.Log.LogInfo("Swim: " + LogName() + " tires at " + Coords.Of(transform.position) + " with " + body.Stamina().ToString("F0") + " of " + body.MaxStamina().ToString("F0") + " stamina" + SwimLeftNote() + ", and finds no ground to stand on within " + TiredSearch.ToString("F0") + "m" + (OnlyOnward() ? " nearer where it's going" : "") + ((tiredFailed.Count > 0) ? " but by the ground at " + Coords.Of(tiredFailed[tiredFailed.Count - 1]) + ", which it couldn't get to" : "") + ", so it swims on - " + LogDoing());
 			}
 		}
 
@@ -692,7 +692,9 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Checks whether the viking, swimming somewhere, has the stamina left to get across
+		/// Checks whether the viking, swimming somewhere, has the stamina left to get across. About to wade ashore (see
+		/// WadesAshore), it needs enough for BankReach meters all the same, so one held up short of the ground still makes
+		/// for other ground before it drowns
 		/// </summary>
 		/// <returns>True when it does, false when it doesn't or isn't on its way anywhere</returns>
 		private bool SwimsAcross()
@@ -701,9 +703,57 @@ namespace VikingVillages
 			{
 				return(false);
 			}
-			Vector3 target = ((road == Road.Travelling && roadLeg < travelRoad.Count) ? travelRoad.Points[roadLeg] : transform.position);
-			float meters = SwimAhead(target);
-			return(meters > 0f && body.Stamina() >= StaminaRules.SwimCost(meters, body.SwimDrain(), humanoid.m_swimSpeed));
+			float meters = SwimLeft();
+			if (meters <= 0f)
+			{
+				if (!WadesAshore())
+				{
+					return(false);
+				}
+				meters = BankReach;
+			}
+			return(body.Stamina() >= StaminaRules.SwimCost(meters, body.SwimDrain(), humanoid.m_swimSpeed));
+		}
+
+		/// <summary>
+		/// Measures the swim left on the viking's way wherever it's going (see SwimAhead)
+		/// </summary>
+		/// <returns>How far it has to be able to swim, in meters, or 0 when its way starts with no swim or it has none
+		/// </returns>
+		private float SwimLeft()
+		{
+			return(SwimAhead((road == Road.Travelling && roadLeg < travelRoad.Count) ? travelRoad.Points[roadLeg] : transform.position));
+		}
+
+		/// <summary>
+		/// Checks whether the viking's path comes ashore within SwimLookStep of it, onto ground it can stand on (see
+		/// StaminaRules.ComesAshore) - going by the ground alone, since a path up onto a dock or a bridge climbs out of
+		/// the water over ground too deep to stand on
+		/// </summary>
+		/// <returns>True when it does, false with no path</returns>
+		private bool WadesAshore()
+		{
+			if (ai.m_path == null || ZoneSystem.instance == null)
+			{
+				return(false);
+			}
+			float water = ZoneSystem.instance.m_waterLevel;
+			List<Vector3> way = new List<Vector3> { transform.position };
+			way.AddRange(ai.m_path);
+			return(StaminaRules.ComesAshore(way, SwimLookStep, BankReach, (Vector3 at) => HasToSwim(new Vector3(at.x, water, at.z))));
+		}
+
+		/// <summary>
+		/// Describes the swim left on the viking's way as it tires, for the log
+		/// </summary>
+		/// <returns>The description, starting with a comma</returns>
+		private string SwimLeftNote()
+		{
+			if (ai.m_path == null || ai.m_path.Count == 0)
+			{
+				return(", with no path to measure the swim ahead on");
+			}
+			return(", " + SwimLeft().ToString("F1") + "m to swim ahead on its path" + (WadesAshore() ? ", which comes ashore" : "") + ((humanoid.m_moveDir.magnitude < 0.1f) ? ", standing still" : ""));
 		}
 
 		/// <summary>
