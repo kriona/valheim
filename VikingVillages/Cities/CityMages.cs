@@ -66,6 +66,32 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Counts the Viking mages a city started with, and keeps, leaving out its Dvergr - so those out on quests and the
+		/// dead soon to be replaced count too
+		/// </summary>
+		/// <param name="village">The city</param>
+		/// <returns>How many, 0 until its first vikings have all come (see Note)</returns>
+		public static int StartedVikings(Village village)
+		{
+			return(VikingsAmong(System.Array.ConvertAll(StartedKeys, (int key) => village.Zdo.GetInt(key))));
+		}
+
+		/// <summary>
+		/// Adds up the Viking mages among counts of a city's mages, leaving out its Dvergr
+		/// </summary>
+		/// <param name="counts">How many mages it has, by the same index as Roles</param>
+		/// <returns>How many are Vikings</returns>
+		internal static int VikingsAmong(int[] counts)
+		{
+			int mages = 0;
+			for (int i = 0; i < Roles.Length; i++)
+			{
+				mages += (Roles[i].Dvergr ? 0 : counts[i]);
+			}
+			return(mages);
+		}
+
+		/// <summary>
 		/// Counts a city's mages in each of Roles
 		/// </summary>
 		/// <param name="mages">What each of the city's mages is</param>

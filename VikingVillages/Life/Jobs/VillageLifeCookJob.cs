@@ -731,8 +731,9 @@ namespace VikingVillages
 			/// <summary>
 			/// Starts a city's cook with empty stations on a meal ahead of fetching more raw food, while the city is short of
 			/// the meal next to what it would cook (see MealAheadOfCooking) - going on with the one it has under way, or
-			/// looking for one it can make from the chests by its stations. With none it can make, it cooks instead until it
-			/// has next taken food off
+			/// looking for one it can make from the chests by its stations, or in a harbor, whose Chef's meals take what the
+			/// Storage Hall and Bakery keep, from any of the village's. With none it can make, it cooks instead until it has
+			/// next taken food off
 			/// </summary>
 			/// <param name="station">The station it would fetch raw food for</param>
 			/// <param name="rawChest">The chest it would fetch raw food from</param>
@@ -755,7 +756,8 @@ namespace VikingVillages
 				}
 				if (sideMeal == null)
 				{
-					sideMeal = life.FindMealWork(life.CookChestsNear(stations[0].transform.position));
+					// With its stations empty, there's no food to stay near
+					sideMeal = life.FindMealWork(CityKind.IsHarbor(life.village) ? null : life.CookChestsNear(stations[0].transform.position));
 					if (sideMeal == null)
 					{
 						mealAheadMissed = true;

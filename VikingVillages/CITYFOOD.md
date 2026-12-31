@@ -43,7 +43,7 @@ The city's 50 Vikings on the PC diet eat about 5 feasts a day, a serving each.
 - A viking eats in the building they live in while a feast there has servings left, and otherwise in the nearest building with any. They take from its most eaten feast, so only one in each building is part eaten (`CityFeasts.Pick`)
 - The food level counts the servings set out and 10 for each feast in the chests (`CityFeasts.ServingsIn`)
 - A player can't eat the city's feasts, take them from its chests or take them down (`CityFeastPatches`)
-- No viking eats from the Bakery's chest of feasts, wounded or not, except a mage its eitr food (`LeavesInChest`)
+- No viking eats from the Bakery's chest of feasts, wounded or not (`LeavesInChest`)
 
 ### A Harbor's Diets
 
@@ -72,11 +72,24 @@ A [harbor](MISTLANDS_CITIES.md#the-feasts) makes Mistlands feasts in place of th
 - **The cooked seeker meat** fills the feasts' 20 before the Cookhouse's chest of it (`CityFeasts.ShortOf`)
 - **The Misthare Supreme** is left for the feasts, even one an envoy sold them (`CityFood.EatsDvergrFood`)
 
+### A Harbor's Mages
+
+A [harbor's](MISTLANDS_CITIES.md#mages-eitr-food) Viking mages eat seeker aspic and Yggdrasil porridge, with a serving of the Mistlands feast as their health food (`HarborMageFood`). Its Dvergr mages eat only when injured, like its other Dvergr.
+
+- **The Chef** makes both at the cauldron, until the Cookhouse's wood chest holds 3 days' worth for the Viking mages the harbor keeps (`CityMages.StartedVikings`), those out on quests too. That's 15 aspic and 18 porridge for 3 mages, which a new harbor starts with
+- **What the Chef makes first:** the porridge the feasts lack, then whichever of the two the mages have fewer days of (`HarborMageFood.First`)
+- **Royal jelly:** aspic takes only what the feasts' porridge leaves (`HarborMageFood.LeftForFeasts`)
+- **On waking,** a mage takes a day's worth from the Cookhouse, 2 of each, wherever they live (`FindRestockChest`). They take none of the fish or meat at home, but cooked seeker meat when there are no feasts
+- **Eating from a chest:** a mage looks through the whole harbor for eitr food before filling a place with something else (`FoodChestFor`)
+- **No one else** eats it, wounded or not (`LeavesInChest`)
+
+The food level counts a mage as eating the whole PC diet, so the harbor cooks slightly more than it needs. The Baker may take porridge for a feast from the mages' chest.
+
 ### Other Food
 
 A viking on the PC diet eats cloudberries only to fill a free place when none of its own food can (`FindFoodChest`).
 
-While food is low, those on the PC diet also eat backup food. That's any food no chest keeps by name, like a trader's sausages (`CityFood.BackupFood`). A harbor's raw carrots and royal jelly are left for its Chef and Baker, and the food made for its feasts for them.
+While food is low, those on the PC diet also eat backup food. That's any food no chest keeps by name, like a trader's sausages (`CityFood.BackupFood`). A harbor's raw carrots and royal jelly are left for its Chef and Baker, and the food made for its feasts and mages for them.
 
 A viking eats a food again once 60% of it has worn off (`VikingFood.CityTopUpShare`).
 
@@ -114,6 +127,7 @@ A harbor's chests keep the same, apart from these (`CityChests.HarborRoles`):
 | Cookhouse:2 | The pantry: 10 slots of cooked hare meat, 16 of raw hare meat and 6 of backup food, all of it together |
 | Cookhouse:3 | Raw Seeker Meat |
 | Cookhouse:4 | Cooked Seeker Meat |
+| Cookhouse:5 | 200 wood, and up to 8 slots each of seeker aspic and Yggdrasil porridge for the mages |
 | Bakery:1 | Barley |
 | Bakery:2 | 10 Mistlands feasts, 10 Misthare Supreme, 10 Yggdrasil porridge, 20 cooked seeker meat and 40 Mistlands spice |
 | Bakery:3 and 6 | Nothing |

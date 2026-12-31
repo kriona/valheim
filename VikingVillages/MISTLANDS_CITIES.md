@@ -534,11 +534,11 @@ Making, setting out and eating the Mistlands feasts is built (see [A Harbor's Fe
 - **Who makes what:** the Baker bakes the Misthare Supreme and makes the feasts. The Chef cooks the seeker meat and makes the porridge
 - **What the Bakery keeps:** 10 feasts, 10 Misthare Supreme, 10 Yggdrasil porridge, 20 cooked seeker meat and 40 Mistlands spice, all in its feast chest. The feasts last 5 days, and there's enough seeker meat to make 3 days' more and enough of the rest for at least 5
 - **What a new harbor starts with:** 6 feasts, 3 days of them
-- **Kept for the feasts:** no one eats from the feast chest but a mage, who eats the porridge. That goes for a Plains city's too, whose wounded leave its lox meat pies. No one eats the Misthare Supreme, even one bought from an envoy. Cooked seeker meat fills the feast chest first
+- **Kept for the feasts:** no one eats from the feast chest. That goes for a Plains city's too, whose wounded leave its lox meat pies. No one eats the Misthare Supreme, even one bought from an envoy. Cooked seeker meat fills the feast chest first
 
 ### Mages' Eitr Food
 
-Decided: a Viking mage eats 2 eitr foods and 1 health food, and Mistlands and later cities make the eitr food. The eating is built. A harbor's cooking of it comes with step 10.
+Decided: a Viking mage eats 2 eitr foods and 1 health food, and Mistlands and later cities make the eitr food. A harbor's cooking, keeping and eating of it is built (see [A Harbor's Mages](CITYFOOD.md#a-harbors-mages) in CITYFOOD.md).
 
 A harbor usually has about 6 mages: 2 or 3 Vikings and 3 or 4 Dvergr. Only the Viking mages need eitr food, since Dvergr eat only to heal.
 
@@ -559,7 +559,16 @@ For 3 mages, that's about 24 sap, 18 barley, 17 royal jelly, 5 magecaps and 5 se
 - **Barley:** bought from a Plains village, with the feasts'
 - **Why not magically stuffed shrooms:** they'd take 126 more magecaps a week, or 3-4 forage trips, and turnips the city would have to buy
 - **Who makes it:** the Chef, at the cauldron
-- **Its chest:** it needs a place in the Cookhouse, with 3 days' worth kept
+- **How much:** 3 days' worth is kept in the Cookhouse
+
+These choices are suggested:
+
+- **Its chest:** the Cookhouse's wood chest, which has 20 free slots. That's room for 3 days even if all 12 Vikings who can be mages are
+- **What comes first:** the feasts' porridge, then whichever of the two the mages have fewer days of
+- **When they eat it:** each mage takes a day's worth from the Cookhouse on waking, and leaves the fish and meat at home to the others
+- **With no feasts,** cooked seeker meat is their health food
+- **No one else eats it,** not even the wounded
+- **What a new harbor starts with:** 15 aspic and 18 porridge, 3 days' worth for 3 mages
 
 ### Mead
 
@@ -732,7 +741,7 @@ About 16 minutes of the 19 a Chef works in a day, on one iron cooking station. T
 7. **Place the harbors** in the world with their [colors](#colors) and [names](#names), and build the whole city, with the Visitors' Dock out by open water, the Shop closest to it and the City Dock on another side (see [Boats](#boats)). Its bridges, its envoy from the Ashlands, its rule for [being welcome](#being-welcome) and counting it as [Mistlands throughout](#always-mistlands) are built
 8. **Boats:** sailing out of and in to a harbor's berths between its decks, and [traders and envoys coming by ship](#visitors-by-ship), which need the harbors placed. Taking the smallest that fits, going back home and building lost boats back are done
 9. **[The Fisher](#the-fisher)** and the fishing spots they move between, which need the harbors placed
-10. **Food:** the [mages' eitr food](#mages-eitr-food), the [mead](#mead), the stockpile and the Cookhouse's chests for raw fish, jotun puffs and magecaps. Foraging for the puffs and magecaps, the [diets](#the-diets) and the [Mistlands feasts](#the-feasts) are done
+10. **Food:** the [mead](#mead), the stockpile and the Cookhouse's chests for raw fish, jotun puffs and magecaps. Foraging for the puffs and magecaps, the [diets](#the-diets), the [Mistlands feasts](#the-feasts) and the [mages' eitr food](#mages-eitr-food) are done
 11. **Supplies:** the [sap](#sap) chest. The [trips](#buy) for carrots, barley, spice, bait and honey, [mine raids](#blood-clots-and-royal-jelly) for royal jelly and blood clots, only those with ranged attacks hunting gjalls, buying poison resistance mead and sap from traders, and [selling the spare finds](#sell) are done, but traders from the Swamp bring the mead only once they [come by ship](#visitors-by-ship)
 12. **Dialog** for Vikings and Dvergr who live together, and the Dvergr's lines about [harbors and envoys](#what-they-say)
 13. **Valkyries:** the [roost](#valkyries), flying to quests, [helping on hunts](#valkyries-on-hunts) and defending the harbor, which need the harbors placed. The travel sim's timing and feeding them are done, but the roost has to set `HarborValkyries.HomeKey` to the harbor's farm on each valkyrie, or she isn't fed. The quest [for a hook](#grappling-hooks) starts as soon as one has it, so getting on and flying off have to be built along with it, or its Viking leaves on foot

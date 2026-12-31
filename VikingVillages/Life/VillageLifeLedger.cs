@@ -113,6 +113,7 @@ namespace VikingVillages
 			{
 				ledger.Room[CityFood.CookedDeerMeat] = CityFood.CookedDeerRoom(ledger.Diet, deerRoom, CityLedger.Get(ledger.Stored, CityFood.CookedDeerMeat), dietPCs);
 			}
+			CountMageFoodRoom(village, chests, ledger);
 			bool known = (previous != null && previous.FoodCounted);
 			ledger.FoodCounted = CityFood.CountFood(village, chests, ledger.Carried, servings, ledger.Diet, known, (known ? previous.Food : CityFood.Level.Enough), out ledger.Food, out ledger.FoodCount, out ledger.PCFoodLeft);
 			if (!ledger.FoodCounted && known)
@@ -122,6 +123,55 @@ namespace VikingVillages
 				ledger.FoodCount = previous.FoodCount;
 			}
 			return(ledger);
+		}
+
+		/// <summary>
+		/// Counts how much more of each of its mages' eitr foods a harbor has room for, for its ledger - what's kept for its
+		/// mages, and the porridge its feasts take (see HarborMageFood.Room)
+		/// </summary>
+		/// <param name="village">The city</param>
+		/// <param name="chests">Its chests</param>
+		/// <param name="ledger">The ledger, with the room of each food's chest counted, which is set to the room for it</param>
+		private static void CountMageFoodRoom(Village village, List<Container> chests, CityLedger ledger)
+		{
+			if (!CityKind.IsHarbor(village))
+			{
+				return;
+			}
+			float dayLength = ((EnvMan.instance != null) ? EnvMan.instance.m_dayLengthSec : 1800f);
+			int mages = village.Mages();
+			foreach (string food in HarborMageFood.Foods)
+			{
+				if (ledger.Room.TryGetValue(food, out int room))
+				{
+					int kept = HarborMageFood.Kept(food, mages, dayLength, CityFood.BurnTime(food));
+					ledger.Room[food] = HarborMageFood.Room(room, kept, HeldForMages(food, chests), ((food == CityFood.Porridge) ? FeastChestShort(food, chests) : 0));
+				}
+			}
+		}
+
+		/// <summary>
+		/// Counts how many of a food the chest of a harbor's mages' eitr food holds
+		/// </summary>
+		/// <param name="food">The food's prefab name</param>
+		/// <param name="chests">The harbor's chests</param>
+		/// <returns>How many, 0 when the chest isn't among them</returns>
+		private static int HeldForMages(string food, List<Container> chests)
+		{
+			Container store = chests.Find((Container chest) => CityChests.RoleNameOf(chest) == HarborMageFood.Chest);
+			return((store != null) ? CityChests.Held(store, food) : 0);
+		}
+
+		/// <summary>
+		/// Counts how many of a food a city's chest of feasts lacks
+		/// </summary>
+		/// <param name="food">The food's prefab name</param>
+		/// <param name="chests">The city's chests</param>
+		/// <returns>How many, 0 when the chest isn't among them</returns>
+		private static int FeastChestShort(string food, List<Container> chests)
+		{
+			int room = RoleRoom(CityFeasts.Chest, food, chests);
+			return((room == int.MaxValue) ? 0 : Mathf.Max(0, room));
 		}
 
 		/// <summary>

@@ -71,6 +71,11 @@ namespace VikingVillages
 		internal const string RawFish = "FishRaw";
 
 		/// <summary>
+		/// The eitr food a harbor's Chef makes for its mages beside the porridge (see HarborMageFood)
+		/// </summary>
+		internal const string SeekerAspic = "SeekerAspic";
+
+		/// <summary>
 		/// The foods those on the PC vikings' diet keep up on each of a city's diets
 		/// </summary>
 		internal static readonly string[] DeerDiet = { "OnionSoup", "CookedLoxMeat", CookedDeerMeat };
@@ -570,7 +575,7 @@ namespace VikingVillages
 		/// <summary>
 		/// Checks whether a food is a city's backup food - for a harbor, any but what its cooks cook with, the raw carrots
 		/// it buys (see HarborSupplies), the royal jelly it raids mines for (see HarborMines) and the food made for its
-		/// feasts, which its chests keep by name (see CityChests.HarborRoles)
+		/// feasts and mages, which its chests keep by name (see CityChests.HarborRoles)
 		/// </summary>
 		/// <param name="prefab">The food's prefab</param>
 		/// <param name="harbor">Whether the city is a harbor</param>
@@ -956,8 +961,8 @@ namespace VikingVillages
 		/// MakesAnywhere), and none for the other professions
 		/// </summary>
 		private static readonly string[] ChefFoods = { "CookedLoxMeat", CookedDeerMeat, "OnionSoup" };
-		private static readonly string[] HarborChefFoods = { CookedSeekerMeat, CookedHareMeat, CookedFish, Porridge };
-		private static readonly string[] AllChefFoods = { "CookedLoxMeat", CookedDeerMeat, "OnionSoup", CookedSeekerMeat, CookedHareMeat, CookedFish, Porridge };
+		private static readonly string[] HarborChefFoods = { CookedSeekerMeat, CookedHareMeat, CookedFish, Porridge, SeekerAspic };
+		private static readonly string[] AllChefFoods = { "CookedLoxMeat", CookedDeerMeat, "OnionSoup", CookedSeekerMeat, CookedHareMeat, CookedFish, Porridge, SeekerAspic };
 		private static readonly string[] BakerFoods = { CityFeasts.Item, LoxPie, "Bread" };
 		private static readonly string[] HarborBakerFoods = { CityFeasts.HarborItem, MisthareSupreme };
 		private static readonly string[] AllBakerFoods = { CityFeasts.Item, LoxPie, "Bread", CityFeasts.HarborItem, MisthareSupreme };
@@ -1006,8 +1011,9 @@ namespace VikingVillages
 		/// <summary>
 		/// Lists the foods a profession makes (see PLAINS_CITIES.md's Chef and Baker) - the Chef cooking lox and deer meat and
 		/// making onion soup, the Baker baking bread and lox meat pies and making Plains feasts from them. In a harbor, the
-		/// Chef cooks seeker meat, hare meat and fish and makes Yggdrasil porridge for its Mistlands feasts, and the Baker
-		/// bakes Misthare Supreme and makes the feasts. The list is shared, so it's only read
+		/// Chef cooks seeker meat, hare meat and fish and makes Yggdrasil porridge for its Mistlands feasts and mages and
+		/// seeker aspic for its mages (see HarborMageFood), and the Baker bakes Misthare Supreme and makes the feasts. The
+		/// list is shared, so it's only read
 		/// </summary>
 		/// <param name="profession">The profession</param>
 		/// <param name="harbor">Whether its city is a harbor</param>

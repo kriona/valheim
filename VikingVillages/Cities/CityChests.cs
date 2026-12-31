@@ -494,8 +494,9 @@ namespace VikingVillages
 		/// The chests that keep something else in a harbor than Roles has, by their roles' names - the Bakery's chest of
 		/// feasts, with the Mistlands feasts and what's made for them alone, its chest of wood, with unbaked Misthare
 		/// Supreme waiting for the ovens, and its chest of flour, with the barley for the porridge, and the Cookhouse's
-		/// chest of raw fish and its pantry, with the hare meat. The Bakery's chest of lox meat for pies keeps nothing. Any
-		/// other chest keeps a harbor's food in place of a Plains city's (see InHarbor)
+		/// chest of raw fish, its pantry, with the hare meat, and its chest of wood, with the mages' eitr food (see
+		/// HarborMageFood). The Bakery's chest of lox meat for pies keeps nothing. Any other chest keeps a harbor's food in
+		/// place of a Plains city's (see InHarbor)
 		/// </summary>
 		internal static readonly Dictionary<string, Kept[]> HarborRoles = new Dictionary<string, Kept[]>(System.StringComparer.OrdinalIgnoreCase)
 		{
@@ -514,7 +515,8 @@ namespace VikingVillages
 			{ "Bakery:4", new[] { N("Wood", 200), S(CityFood.UnbakedMisthare, BakeWaitSlots) } },
 			{ "Bakery:6", new Kept[0] },
 			{ "Cookhouse:0", All(CityFood.RawFish) },
-			{ CityFood.PantryChest, new[] { S(CityFood.CookedHareMeat, PantryCookedHareSlots), S(CityFood.HareMeat, PantryHareSlots), GS(Group.Food, PantryBackupSlots) } }
+			{ CityFood.PantryChest, new[] { S(CityFood.CookedHareMeat, PantryCookedHareSlots), S(CityFood.HareMeat, PantryHareSlots), GS(Group.Food, PantryBackupSlots) } },
+			{ HarborMageFood.Chest, new[] { N("Wood", 200), S(CityFood.SeekerAspic, HarborMageFood.Slots), S(CityFood.Porridge, HarborMageFood.Slots) } }
 		};
 
 		/// <summary>

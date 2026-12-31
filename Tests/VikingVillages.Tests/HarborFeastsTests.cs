@@ -188,8 +188,9 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
-		/// Checks that in a harbor nothing but the chest of feasts takes Misthare Supreme or porridge, while a Plains city
-		/// keeps a harbor's food in its pantry and the Misthare Supreme where its Vikings eat
+		/// Checks that in a harbor nothing but the chest of feasts takes Misthare Supreme, and nothing but it and the mages'
+		/// chest porridge, while a Plains city keeps a harbor's food in its pantry and the Misthare Supreme where its
+		/// Vikings eat
 		/// </summary>
 		[Fact]
 		public void FeastFoodsGoNowhereElse()
@@ -202,7 +203,7 @@ namespace VikingVillages.Tests
 					foreach (string food in new[] { CityFood.MisthareSupreme, CityFood.Porridge })
 					{
 						bool kept = (CityChests.KeptBy(CityChests.RoleFrom(name, true), Item(food, 10, CityChests.Group.Food)) != null);
-						Assert.True(kept == (name == CityFeasts.Chest), name + " " + food);
+						Assert.True(kept == (name == CityFeasts.Chest || (food == CityFood.Porridge && name == HarborMageFood.Chest)), name + " " + food);
 					}
 				}
 			}

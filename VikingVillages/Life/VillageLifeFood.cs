@@ -418,7 +418,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Works out how many days all a city has of a food lasts those who live there and eat it (see CityFood.Eaten), or
-		/// for a food none of them eats, its feasts, like a harbor's Yggdrasil porridge (see FeastsADay)
+		/// for a food in neither diet, its feasts (see FeastsADay) and a harbor's mages (see HarborMageFood), who between
+		/// them take its Yggdrasil porridge
 		/// </summary>
 		/// <param name="ledger">The city's ledger</param>
 		/// <param name="food">The food's prefab name</param>
@@ -433,14 +434,19 @@ namespace VikingVillages
 			{
 				eaten = FeastsADay(pcs, npcs, ledger.Diet) * AmountIn(CraftRecipe(CityFeasts.Of(village).Item), food);
 			}
+			if (CityKind.IsHarbor(village))
+			{
+				eaten += HarborMageFood.Eaten(food, 1f, village.Mages(), dayLength, CityFood.BurnTime(food));
+			}
 			return(CityFood.Days(ledger.Total(food), eaten));
 		}
 
 		/// <summary>
 		/// Checks whether a city's cook makes a meal ahead of cooking more raw food (see CityFood.MealFirst) - of the
-		/// foods its profession makes that its station doesn't cook, like the Chef's onion soup, the one the city has the
-		/// fewest days of, against the food the raw food it would fetch next cooks into. The days count all the city has
-		/// of each, by its ledger, against what everyone who lives there eats of it in a day
+		/// foods its profession makes that its station doesn't cook and the city has room for (see MakeRoom), like the
+		/// Chef's onion soup, the one the city has the fewest days of, against the food the raw food it would fetch next
+		/// cooks into. The days count all the city has of each, by its ledger, against what everyone who lives there eats
+		/// of it in a day
 		/// </summary>
 		/// <param name="station">The station it cooks at</param>
 		/// <param name="chest">The chest it would fetch raw food from</param>
@@ -467,6 +473,10 @@ namespace VikingVillages
 				{
 					continue;
 				}
+				if (MakeRoom(made, chests) <= 0)
+				{
+					continue;
+				}
 				float has = DaysHeld(ledger, made, pcs, npcs);
 				if (has < mealDays)
 				{
@@ -476,6 +486,7 @@ namespace VikingVillages
 			}
 			if (meal == null)
 			{
+				days = "the city needs no more of its meals";
 				return(false);
 			}
 			float cookedDays = DaysHeld(ledger, cooked, pcs, npcs);
@@ -749,8 +760,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Checks whether the viking leaves a food in a city's chest even while it's wounded - what the Baker makes feasts
-		/// from in the chest of feasts, but for the eitr food a mage eats, and for a harbor's Dvergr, anything but the food
-		/// kept for its wounds (see CityFood.HealsDvergr)
+		/// from in the chest of feasts, for anyone but a mage the eitr food in a harbor's chest of it (see HarborMageFood),
+		/// and for a harbor's Dvergr, anything but the food kept for its wounds (see CityFood.HealsDvergr)
 		/// </summary>
 		/// <param name="chest">The chest</param>
 		/// <param name="item">The food</param>
@@ -765,7 +776,8 @@ namespace VikingVillages
 			{
 				return(true);
 			}
-			return(CityChests.RoleNameOf(chest) == CityFeasts.Chest && !(EatsAsMage() && VikingFood.IsEitrFood(item)));
+			string role = CityChests.RoleNameOf(chest);
+			return(role == CityFeasts.Chest || (role == HarborMageFood.Chest && HarborMageFood.Is(PrefabNames.Of(item.m_dropPrefab)) && !EatsAsMage()));
 		}
 
 		/// <summary>
@@ -1141,6 +1153,11 @@ namespace VikingVillages
 			if (village.IsCity() && Home(out VillagePaths.House home))
 			{
 				pantries = Pantries(usable.FindAll((Container chest) => Village.InHouse(home, chest.transform.position, DeliveryHousePadding)), topUp, foods);
+				// A mage's eitr food isn't delivered to its home, so it looks further before it fills a place with other food
+				if (topUp && EatsAsMage())
+				{
+					pantries.RemoveAll((Container chest) => body.Food.MageRank(foods[chest], false) >= MageDiet.Filler);
+				}
 			}
 			if (pantries == null || pantries.Count == 0)
 			{

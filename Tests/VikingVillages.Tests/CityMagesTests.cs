@@ -120,5 +120,22 @@ namespace VikingVillages.Tests
 			Assert.False(CityMages.TakesMagesPlace(new List<Place> { adventurers, new Place { Has = 1 } }, Profession.Adventurer));
 			Assert.True(CityMages.TakesMagesPlace(new List<Place> { adventurers, new Place() }, Profession.Adventurer));
 		}
+
+		/// <summary>
+		/// Checks that only a harbor's Viking mages are counted for its eitr food, not its Dvergr
+		/// </summary>
+		[Fact]
+		public void CountsOnlyVikingMages()
+		{
+			int[] counts = CityMages.Count(new List<CityProfessions.Role>
+			{
+				new CityProfessions.Role { Profession = Profession.Watch },
+				new CityProfessions.Role { Profession = Profession.Hunter },
+				new CityProfessions.Role { Profession = Profession.Watch, Dvergr = true },
+				new CityProfessions.Role { Profession = Profession.Watch, Dvergr = true }
+			});
+			Assert.Equal(2, CityMages.VikingsAmong(counts));
+			Assert.Equal(0, CityMages.VikingsAmong(new int[counts.Length]));
+		}
 	}
 }

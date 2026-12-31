@@ -44,8 +44,9 @@ namespace VikingVillages
 		/// <param name="dayLength">How long a day lasts, in seconds</param>
 		/// <param name="burnTime">How long the item lasts as a food, in seconds, or 0 for one that isn't a food</param>
 		/// <param name="diet">The city's diet</param>
+		/// <param name="mage">Whether it's a mage, who in a harbor keeps a mage's foods instead (see HarborMageFood.Takes)</param>
 		/// <returns>How many, 0 for anything it doesn't keep</returns>
-		internal static int Kept(string prefab, bool npc, float dayLength, float burnTime, CityFood.Diet diet)
+		internal static int Kept(string prefab, bool npc, float dayLength, float burnTime, CityFood.Diet diet, bool mage = false)
 		{
 			if (prefab == Mead)
 			{
@@ -55,7 +56,8 @@ namespace VikingVillages
 			{
 				return(StaminaMeadKept);
 			}
-			return(CityFood.InDiet(prefab, npc, diet) ? UnityEngine.Mathf.CeilToInt(CityFood.MealsPerDay(dayLength, new[] { burnTime })) : 0);
+			bool eats = ((mage && CityFood.OnHarborDiet(diet)) ? HarborMageFood.Takes(prefab, diet) : CityFood.InDiet(prefab, npc, diet));
+			return(eats ? UnityEngine.Mathf.CeilToInt(CityFood.MealsPerDay(dayLength, new[] { burnTime })) : 0);
 		}
 
 		/// <summary>
@@ -68,10 +70,11 @@ namespace VikingVillages
 		/// <param name="carried">How many of it the viking has of its own</param>
 		/// <param name="inChest">How many the chest holds</param>
 		/// <param name="diet">The city's diet</param>
+		/// <param name="mage">Whether it's a mage (see Kept)</param>
 		/// <returns>How many it takes</returns>
-		internal static int Wanted(string prefab, bool npc, float dayLength, float burnTime, int carried, int inChest, CityFood.Diet diet)
+		internal static int Wanted(string prefab, bool npc, float dayLength, float burnTime, int carried, int inChest, CityFood.Diet diet, bool mage = false)
 		{
-			return(UnityEngine.Mathf.Clamp(Kept(prefab, npc, dayLength, burnTime, diet) - carried, 0, inChest));
+			return(UnityEngine.Mathf.Clamp(Kept(prefab, npc, dayLength, burnTime, diet, mage) - carried, 0, inChest));
 		}
 	}
 }

@@ -104,7 +104,8 @@ namespace VikingVillages
 		/// into, like bread dough by the bread - the chests hold what it takes without what the fields hold back (see
 		/// TakesFromFields), and the chests hold fewer than the village keeps of (see MealKeepFor) - claiming the station,
 		/// so one viking cooks at each at a time. A city's Chef or Baker makes as many of it in one go as CityMealCrafts
-		/// allows
+		/// allows, and a harbor's Chef makes the feasts' porridge first and then whichever eitr food its mages have less of
+		/// (see FirstEitrFood)
 		/// </summary>
 		/// <param name="near">The only chests it takes what the meal takes from, like those by a cook's stations while
 		/// its food cooks (see CookJob), or null for all the village's chests the viking may use</param>
@@ -163,6 +164,7 @@ namespace VikingVillages
 			string lacking = null;
 			float lackingFood = 0f;
 			List<string> foodMisses = (noteMiss ? new List<string>() : null);
+			string first = FirstEitrFood(chests);
 			foreach (Recipe recipe in ObjectDB.instance.m_recipes)
 			{
 				ItemDrop baked = ((oven != null && !IsMeal(recipe)) ? BakedFrom(recipe, oven) : null);
@@ -174,9 +176,9 @@ namespace VikingVillages
 				// Dough counts by the food the oven bakes it into, along with the dough already made, and a feast by what a
 				// serving of it feeds once it's set out
 				ItemDrop.ItemData.SharedData food = feast ?? ((baked != null) ? baked.m_itemData.m_shared : recipe.m_item.m_itemData.m_shared);
-				float feeds = VikingFood.Feeds(food);
 				string prefab = recipe.m_item.gameObject.name;
 				string made = ((baked != null) ? baked.gameObject.name : prefab);
+				float feeds = VikingFood.Feeds(food) + ((made == first) ? HarborMageFood.FirstFeeds : 0f);
 				// A city's Chef and Baker make only their own foods, while the city's Make order for each is open
 				if (city)
 				{
@@ -198,6 +200,15 @@ namespace VikingVillages
 						if (foodMisses != null)
 						{
 							foodMisses.Add(made + ": the fields hold back its " + heldBack);
+						}
+						continue;
+					}
+					int jelly = LeftForFeasts(made, HarborMines.RoyalJelly, chests);
+					if (jelly > 0 && Stored(HarborMines.RoyalJelly, chests) - AmountIn(recipe, HarborMines.RoyalJelly) < jelly)
+					{
+						if (foodMisses != null)
+						{
+							foodMisses.Add(made + ": the feasts take its " + HarborMines.RoyalJelly);
 						}
 						continue;
 					}
@@ -274,6 +285,59 @@ namespace VikingVillages
 			}
 			NoteMealMiss(noteMiss, null);
 			return(new MealJob(this, best, (city ? CityMealBatch(best, bestMade, chests, near) : 1), near, bestMade));
+		}
+
+		/// <summary>
+		/// Picks which of a harbor's eitr foods its Chef makes first (see HarborMageFood.First)
+		/// </summary>
+		/// <param name="chests">The village's chests the viking may use</param>
+		/// <returns>The food's prefab name, or null outside a harbor</returns>
+		private string FirstEitrFood(List<Container> chests)
+		{
+			if (!CityKind.IsHarbor(village))
+			{
+				return(null);
+			}
+			return(HarborMageFood.First(FeastPorridgeShort(chests), MageFoodDays(CityFood.SeekerAspic, chests), MageFoodDays(CityFood.Porridge, chests)));
+		}
+
+		/// <summary>
+		/// Works out how many days what a harbor keeps of an eitr food for its mages lasts them, with none to put away
+		/// </summary>
+		/// <param name="food">The food's prefab name</param>
+		/// <param name="chests">The village's chests the viking may use</param>
+		/// <returns>The days, or float.MaxValue when it has no mages</returns>
+		private float MageFoodDays(string food, List<Container> chests)
+		{
+			float dayLength = ((EnvMan.instance != null) ? EnvMan.instance.m_dayLengthSec : 1800f);
+			return(CityFood.Days(HeldForMages(food, chests), HarborMageFood.Eaten(food, 1f, village.Mages(), dayLength, CityFood.BurnTime(food))));
+		}
+
+		/// <summary>
+		/// Counts how much porridge a harbor's chest of feasts lacks past what the viking carries to put away
+		/// </summary>
+		/// <param name="chests">The village's chests the viking may use</param>
+		/// <returns>How much</returns>
+		private int FeastPorridgeShort(List<Container> chests)
+		{
+			return(Mathf.Max(0, FeastChestShort(CityFood.Porridge, chests) - CarriedLootOf(CityFood.Porridge)));
+		}
+
+		/// <summary>
+		/// Works out how much of an ingredient a harbor's Chef leaves for the feasts' porridge when making a food (see
+		/// HarborMageFood.LeftForFeasts)
+		/// </summary>
+		/// <param name="food">The prefab name of the food it makes</param>
+		/// <param name="ingredient">The ingredient's prefab name</param>
+		/// <param name="chests">The village's chests the viking may use</param>
+		/// <returns>How much, 0 outside a harbor</returns>
+		private int LeftForFeasts(string food, string ingredient, List<Container> chests)
+		{
+			if (food != CityFood.SeekerAspic || !CityKind.IsHarbor(village))
+			{
+				return(0);
+			}
+			return(HarborMageFood.LeftForFeasts(food, ingredient, FeastPorridgeShort(chests), AmountIn(CraftRecipe(CityFood.Porridge), HarborMines.RoyalJelly)));
 		}
 
 		/// <summary>
@@ -390,9 +454,10 @@ namespace VikingVillages
 		/// <summary>
 		/// Works out how many crafts of a meal a city's Chef or Baker makes in one go (see CityMealCrafts) - what the
 		/// city's Make order for the food asks for (see MakeRoom), what the chests and the other vikings hold of each
-		/// ingredient beyond what the fields hold back (see FieldHeld and CarriedByOthers), or of one delivered to the
-		/// households, what the chest it's delivered from holds (see HouseholdsKeep), and, for a meal made from the
-		/// chests by a cook's stations, what those and its hands hold, and what it can carry of them
+		/// ingredient beyond what the fields hold back (see FieldHeld and CarriedByOthers) and what's left for a harbor's
+		/// feasts (see LeftForFeasts), or of one delivered to the households, what the chest it's delivered from holds (see
+		/// HouseholdsKeep), and, for a meal made from the chests by a cook's stations, what those and its hands hold, and
+		/// what it can carry of them
 		/// </summary>
 		/// <param name="plan">One craft of the meal</param>
 		/// <param name="made">The food it makes, the baked food for dough or an uncooked pie</param>
@@ -416,7 +481,7 @@ namespace VikingVillages
 				}
 				else
 				{
-					spare = Mathf.Min(spare, SpareCrafts(Stored(other.Key, chests) + ((near == null) ? CarriedByOthers(other.Key) : 0), FieldHeld(village, other.Key), other.Value));
+					spare = Mathf.Min(spare, SpareCrafts(Stored(other.Key, chests) + ((near == null) ? CarriedByOthers(other.Key) : 0), FieldHeld(village, other.Key) + LeftForFeasts(made, other.Key, chests), other.Value));
 				}
 				if (near != null)
 				{

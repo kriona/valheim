@@ -531,7 +531,8 @@ namespace VikingVillages
 		/// <summary>
 		/// What a harbor's chests start with where it isn't a Plains city's items with the harbor's food in their place (see
 		/// InHarbor), by their roles' names - its feasts, 2 stacks of raw fish, 3 days of cooked hare meat for those outside
-		/// the barracks, and nothing in place of the flour and the lox meat for pies
+		/// the barracks, the mages' eitr food beside the Cookhouse's wood, and nothing in place of the flour and the lox meat
+		/// for pies
 		/// </summary>
 		private static readonly Dictionary<string, Entry[]> HarborEntries = new Dictionary<string, Entry[]>(System.StringComparer.OrdinalIgnoreCase)
 		{
@@ -539,7 +540,8 @@ namespace VikingVillages
 			{ "Bakery:1", new Entry[0] },
 			{ "Bakery:6", new Entry[0] },
 			{ "Cookhouse:0", new[] { S(CityFood.RawFish, 2) } },
-			{ CityFood.PantryChest, new[] { F(CityFood.CookedHareMeat, OthersPCs, OthersNPCs).ForHarbor(CityFood.CookedHareMeat) } }
+			{ CityFood.PantryChest, new[] { F(CityFood.CookedHareMeat, OthersPCs, OthersNPCs).ForHarbor(CityFood.CookedHareMeat) } },
+			{ HarborMageFood.Chest, new[] { N("Wood", 50), N(CityFood.SeekerAspic, HarborMageFood.StartingAspic), N(CityFood.Porridge, HarborMageFood.StartingPorridge) } }
 		};
 
 		/// <summary>

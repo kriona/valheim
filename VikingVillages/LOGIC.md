@@ -536,7 +536,7 @@ PC and Dvergr Vikings roll out of the way of attacks that would hurt them badly,
 - They want to have eaten two eitr foods and one health food at once. An eitr food gives more eitr than health or stamina, like seeker aspic, and a health food is any other that isn't a stamina food
 	- They eat the strongest they can get of each. Wounded, they eat the health food first
 	- With none to be had, they fill the place with any other food rather than leave it empty
-	- Everyone else leaves the eitr food in the chests to the mages at home. With no mage at home they eat it last. The wounded eat whatever heals them fastest
+	- Everyone else leaves the eitr food in the chests to the mages at home. With no mage at home they eat it last. The wounded eat whatever heals them fastest, but for a harbor's [food for its mages](CITYFOOD.md#a-harbors-mages)
 	- Two eitr foods give far less health than what other Vikings eat, so a mage has less max health
 - They need no eitr to cast. They cast their attack staff at most every 5 seconds, and prefer it to their knife even with the enemy right up close, unless the enemy shrugs off the staff
 - Their spells damage build pieces as yours do, so they avoid casting where it would hurt their village's, counting the spell's blast, a clusterbomb's bomblets and shots that miss
