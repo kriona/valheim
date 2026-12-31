@@ -73,7 +73,7 @@ namespace VikingVillages
 				// repaired
 				if (!hasAim)
 				{
-					life.PickHammerAim(piece, out aim, out stand, out standOnMesh);
+					life.PickHammerAim(piece, out aim, out stand, out standOnMesh, out _);
 					hasAim = true;
 				}
 				if (!work.Tick(dt, aim, stand, piece.gameObject))

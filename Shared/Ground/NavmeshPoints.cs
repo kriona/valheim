@@ -39,8 +39,10 @@ namespace Kriona.Ground
 		/// <param name="center">The spot</param>
 		/// <param name="range">How far from the spot to look, in meters</param>
 		/// <param name="agentType">The kind of agent</param>
+		/// <param name="dry">True to pass over the water's surface everywhere, for a point on the ground, which can lie
+		/// under water, or on something built</param>
 		/// <returns>False when there's no navmesh that close above the ground</returns>
-		public static bool FindValidPoint(out Vector3 point, Vector3 center, float range, Pathfinding.AgentType agentType)
+		public static bool FindValidPoint(out Vector3 point, Vector3 center, float range, Pathfinding.AgentType agentType, bool dry = false)
 		{
 			point = center;
 			Pathfinding pathfinding = Pathfinding.instance;
@@ -55,6 +57,10 @@ namespace Kriona.Ground
 				return(false);
 			}
 			NavMeshQueryFilter filter = new NavMeshQueryFilter { agentTypeID = settings.m_build.agentTypeID, areaMask = settings.m_areaMask };
+			if (dry)
+			{
+				filter.areaMask = filter.areaMask & ~(1 << WaterArea);
+			}
 			if (!NavMesh.SamplePosition(center, out NavMeshHit hit, range, filter))
 			{
 				return(false);

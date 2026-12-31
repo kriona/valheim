@@ -567,21 +567,54 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
-		/// Checks that a damaged piece is left while the wet wears it above the rain's floor, and repaired when it's dry
-		/// or below the floor
+		/// Checks that a damaged piece is left while the rain wears it above the rain's floor, and repaired when it's dry
+		/// or at the floor, and that one under water is left until it's lower than the water wears it
 		/// </summary>
 		/// <param name="wet">Whether the wet wears it</param>
+		/// <param name="underWater">Whether it's under water</param>
 		/// <param name="healthShare">Its health, as a share of its most</param>
 		/// <param name="expected">Whether it's left for now</param>
 		[Theory]
-		[InlineData(true, 0.95f, true)]
-		[InlineData(true, 0.51f, true)]
-		[InlineData(true, 0.5f, false)]
-		[InlineData(true, 0.3f, false)]
-		[InlineData(false, 0.95f, false)]
-		public void RainWornPiecesWaitUntilDry(bool wet, float healthShare, bool expected)
+		[InlineData(true, false, 0.95f, true)]
+		[InlineData(true, false, 0.51f, true)]
+		[InlineData(true, false, 0.5f, false)]
+		[InlineData(true, false, 0.3f, false)]
+		[InlineData(false, false, 0.95f, false)]
+		[InlineData(false, false, 0.5f, false)]
+		[InlineData(true, true, 0.95f, true)]
+		[InlineData(true, true, 0.5f, true)]
+		[InlineData(true, true, 0.45f, true)]
+		[InlineData(true, true, 0.44f, false)]
+		[InlineData(true, true, 0.3f, false)]
+		public void RainWornPiecesWaitUntilDry(bool wet, bool underWater, float healthShare, bool expected)
 		{
-			Assert.Equal(expected, VillageRecords.RainWorn(wet, healthShare));
+			Assert.Equal(expected, VillageRecords.RainWorn(wet, underWater, healthShare));
+		}
+
+		/// <summary>
+		/// Checks that the water alone never makes a piece due for repair, wearing it a step at a time while it's above
+		/// the floor as WearNTear.UpdateWear does - from full health, and from a hair over each step, where the last one
+		/// takes it lowest
+		/// </summary>
+		/// <param name="most">The most health the piece can have</param>
+		[Theory]
+		[InlineData(100f)]
+		[InlineData(140f)]
+		[InlineData(200f)]
+		[InlineData(400f)]
+		[InlineData(733f)]
+		[InlineData(1500f)]
+		public void WaterAloneNeverMakesAPieceDueForRepair(float most)
+		{
+			foreach (float start in new float[] { 1f, 0.9500001f, 0.7000001f, 0.5500001f, 0.5000001f, 0.5001f, 0.52f })
+			{
+				float health = most * start;
+				while (health / most > VillageRecords.RainWearFloor)
+				{
+					health -= 5f / 100f * most;
+					Assert.True(VillageRecords.RainWorn(true, true, health / most), "Due at " + health + " of " + most + ", from " + start);
+				}
+			}
 		}
 
 		/// <summary>

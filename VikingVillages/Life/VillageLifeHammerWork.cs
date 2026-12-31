@@ -102,6 +102,13 @@ namespace VikingVillages
 			private bool lookedAhead;
 
 			/// <summary>
+			/// Whether the viking walks to its spot without first looking for something between the piece and the eyes it
+			/// would have there - for a piece it repairs through whatever is in the way once it's there, like a dock's pole
+			/// under its floor (see RepairJob)
+			/// </summary>
+			public bool WalksUnseen { get; set; }
+
+			/// <summary>
 			/// Whether the viking swings from where it stands without checking its reach again - once it got to its spot
 			/// with nothing in between, or through whatever is in the way (see SwingFromHere)
 			/// </summary>
@@ -195,7 +202,7 @@ namespace VikingVillages
 					if (!lookedAhead)
 					{
 						lookedAhead = true;
-						if (!life.SpotReachesPoint(point, stand, thing))
+						if (!WalksUnseen && !life.SpotReachesPoint(point, stand, thing))
 						{
 							life.moveFailed = true;
 							MissedReach = true;
@@ -333,12 +340,13 @@ namespace VikingVillages
 		/// <param name="aim">Given the part of the piece it works on</param>
 		/// <param name="stand">Given where it walks to reach it</param>
 		/// <param name="onMesh">Given whether that spot was found on the navmesh, rather than being the ground under the aim</param>
+		/// <param name="overWater">Given whether that spot is over the water the piece stands in (see HammerStand)</param>
 		/// <returns>True when the spot lies in a pen, from every side of the piece</returns>
-		private bool PickHammerAim(WearNTear piece, out Vector3 aim, out Vector3 stand, out bool onMesh)
+		private bool PickHammerAim(WearNTear piece, out Vector3 aim, out Vector3 stand, out bool onMesh, out bool overWater)
 		{
 			Vector3 from = transform.position;
 			aim = NearestPoint(piece, from);
-			onMesh = HammerStand(aim, out stand);
+			onMesh = HammerStand(piece, aim, out stand, out overWater);
 			if (!onMesh || !PennedByPaths(stand))
 			{
 				return(false);
@@ -347,10 +355,11 @@ namespace VikingVillages
 			foreach (Vector3 normal in new Vector3[] { frame.forward, frame.right })
 			{
 				Vector3 otherAim = NearestPoint(piece, HammerSides.Mirror(from, frame.position, normal));
-				if (HammerStand(otherAim, out Vector3 otherStand) && !PennedByPaths(otherStand))
+				if (HammerStand(piece, otherAim, out Vector3 otherStand, out bool otherOverWater) && !PennedByPaths(otherStand))
 				{
 					aim = otherAim;
 					stand = otherStand;
+					overWater = otherOverWater;
 					return(false);
 				}
 			}
@@ -360,26 +369,48 @@ namespace VikingVillages
 		/// <summary>
 		/// Finds the spot the viking walks to to work on a part of a piece - on the navmesh within WorkReach of the ground
 		/// under it, or else that ground. When that spot lies under the water, where the viking would swim and couldn't
-		/// swing its hammer (see WaterTools), as under a dock, it's on the navmesh within WorkReach of the part itself
-		/// instead, out of the water, like the dock's own floor, when there's one
+		/// swing its hammer (see WaterTools), as under a dock, it's on the navmesh over the water within WorkReach of the
+		/// part, or of OverWaterLook above the water over a part lower than that, like the dock's own floor - when there's
+		/// one it wouldn't swim at, whose eyes there have the piece within HammerReach, less ArriveReach to spare for
+		/// stopping short of the spot
 		/// </summary>
+		/// <param name="piece">The piece</param>
 		/// <param name="aim">The part of the piece it works on</param>
 		/// <param name="stand">Given the spot</param>
+		/// <param name="overWater">Given whether the spot is one over the water, in place of one under it</param>
 		/// <returns>True when the spot was found on the navmesh</returns>
-		private static bool HammerStand(Vector3 aim, out Vector3 stand)
+		private bool HammerStand(WearNTear piece, Vector3 aim, out Vector3 stand, out bool overWater)
 		{
+			overWater = false;
 			Vector3 ground = aim;
 			ground.y = ZoneSystem.instance.GetGroundHeight(aim);
 			bool onMesh = NavmeshPoints.FindValidPoint(out Vector3 valid, ground, WorkReach, Pathfinding.AgentType.Humanoid);
 			stand = (onMesh ? valid : ground);
 			float water = ZoneSystem.instance.m_waterLevel;
-			if (stand.y < water && NavmeshPoints.FindValidPoint(out Vector3 beside, aim, WorkReach, Pathfinding.AgentType.Humanoid) && beside.y >= water)
+			if (stand.y >= water)
 			{
-				stand = beside;
-				return(true);
+				return(onMesh);
+			}
+			Vector3 above = aim;
+			above.y = Mathf.Max(aim.y, water + OverWaterLook);
+			if (NavmeshPoints.FindValidPoint(out Vector3 beside, above, WorkReach, Pathfinding.AgentType.Humanoid, true) && !HasToSwim(beside))
+			{
+				NearestPointThrough(piece, EyesAt(beside), out float fromEyes);
+				if (fromEyes <= HammerReach - ArriveReach)
+				{
+					stand = beside;
+					overWater = true;
+					return(true);
+				}
 			}
 			return(onMesh);
 		}
+
+		/// <summary>
+		/// How high above the water a spot to work from is looked for, for a piece standing in it, in meters - the height
+		/// of a dock's deck (see VillageDocks)
+		/// </summary>
+		private const float OverWaterLook = 1f;
 
 		/// <summary>
 		/// How far from a viking giving up on hammer work flames are looked for, for the log, in meters

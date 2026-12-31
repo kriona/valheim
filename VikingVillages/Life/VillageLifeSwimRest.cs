@@ -104,8 +104,9 @@ namespace VikingVillages
 		/// <summary>
 		/// Has the viking rest on the bank before a swim on its way until it has the stamina for it (see
 		/// StaminaRules.RestsBeforeSwim), for BankRestMost seconds at the most - but not with danger near or on fire. On a
-		/// job that takes it out of the village, it gives up the walk at a swim its full stamina doesn't cover (see
-		/// StaminaRules.SwimTooFar), and on any other walk, like the way home, it swims it all the same once it's rested
+		/// job that takes it out of the village, or to repair a piece, it gives up the walk at a swim its full stamina
+		/// doesn't cover (see TurnsDownSwim), and on any other walk, like the way home, it swims it all the same once it's
+		/// rested
 		/// </summary>
 		/// <param name="target">Where it's walking to</param>
 		/// <param name="gaveUp">Whether it gave up the walk, with moveFailed set</param>
@@ -176,13 +177,14 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Checks whether the viking turns down a swim too far for it on its way somewhere - on a job that takes it out of
-		/// the village, to somewhere out there, and never on its way back into the village or along a road to another
+		/// the village, to somewhere out there, and never on its way back into the village or along a road to another - or
+		/// to a piece to repair, wherever it stands
 		/// </summary>
 		/// <param name="target">Where it's walking to</param>
 		/// <returns>True when it does</returns>
 		private bool TurnsDownSwim(Vector3 target)
 		{
-			if (!tickingJob || job == null || village == null || road != Road.None || !job.Outing() || village.Contains(target))
+			if (!tickingJob || job == null || village == null || road != Road.None || (!(job is RepairJob) && (!job.Outing() || village.Contains(target))))
 			{
 				return(false);
 			}

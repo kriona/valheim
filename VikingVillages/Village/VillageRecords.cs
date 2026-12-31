@@ -1691,7 +1691,8 @@ namespace VikingVillages
 				{
 					continue;
 				}
-				if (!RainWorn(Wet(wear), health / wear.m_health))
+				bool wet = Wet(wear, out bool underWater);
+				if (!RainWorn(wet, underWater, health / wear.m_health))
 				{
 					damaged.Add(wear);
 				}
@@ -1714,22 +1715,31 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// How far down the rain wears a piece out in it, as a share of its health - the game's own floor (see
-		/// WearNTear.UpdateWear), below which the rain never takes it
+		/// How far down the wet wears a piece, as a share of its health - the game's own floor (see
+		/// WearNTear.UpdateWear), which stops wearing a piece once it's there or below
 		/// </summary>
 		internal const float RainWearFloor = 0.5f;
 
 		/// <summary>
-		/// Checks whether a damaged piece is left until it's dry - one the rain or water is still wearing down, while it's
-		/// above RainWearFloor, since the wet would only take it down again and can never break it. One below the floor
-		/// is repaired, wet or not, since something else did that
+		/// The share of a piece's health the game takes each time the wet wears it (see WearNTear.UpdateWear), and how
+		/// much lower rounding can leave it
+		/// </summary>
+		internal const float WetWearStep = 0.05f;
+		private const float WetWearSlack = 0.005f;
+
+		/// <summary>
+		/// Checks whether a damaged piece is left alone for now - one the rain is still wearing down, while it's above
+		/// RainWearFloor, until it's dry. One under water never dries, and its last wear can take it from just above the
+		/// floor to a WetWearStep below, so it's left for as long as the water alone could have worn it that far. One
+		/// lower than that is repaired, wet or not, since something else did that
 		/// </summary>
 		/// <param name="wet">Whether the piece is being worn by the wet (see Wet)</param>
+		/// <param name="underWater">Whether it's under water</param>
 		/// <param name="healthShare">Its health, as a share of its most</param>
 		/// <returns>True when it's left for now</returns>
-		internal static bool RainWorn(bool wet, float healthShare)
+		internal static bool RainWorn(bool wet, bool underWater, float healthShare)
 		{
-			return(wet && healthShare > RainWearFloor);
+			return(wet && healthShare > (underWater ? RainWearFloor - WetWearStep - WetWearSlack : RainWearFloor));
 		}
 
 		/// <summary>
@@ -1739,9 +1749,11 @@ namespace VikingVillages
 		/// worked out here for whichever client runs the village
 		/// </summary>
 		/// <param name="wear">The piece</param>
+		/// <param name="underWater">Given whether it's worn as it's under water</param>
 		/// <returns>True when it is</returns>
-		private static bool Wet(WearNTear wear)
+		private static bool Wet(WearNTear wear, out bool underWater)
 		{
+			underWater = false;
 			if (!wear.m_noRoofWear || HarborWear.Spares(wear))
 			{
 				return(false);
@@ -1749,6 +1761,7 @@ namespace VikingVillages
 			Vector3 position = wear.transform.position;
 			if (Floating.IsUnderWater(position, ref wear.m_previousWaterVolume))
 			{
+				underWater = true;
 				return(true);
 			}
 			return(EnvMan.IsWet() && !ShieldGenerator.IsInsideShield(position) && !wear.HaveRoof());

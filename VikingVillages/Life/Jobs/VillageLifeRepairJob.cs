@@ -109,8 +109,15 @@ namespace VikingVillages
 				// flip between inside and out - and walked to on the ground under it, from outside a pen whose wall it is
 				if (!hasAim)
 				{
-					InPen = life.PickHammerAim(piece, out aim, out stand, out standOnMesh);
+					InPen = life.PickHammerAim(piece, out aim, out stand, out standOnMesh, out bool overWater);
 					hasAim = true;
+					work.WalksUnseen = overWater;
+					if (life.HasToSwim(stand) && life.PassesOverForSwim(piece.m_nview, stand) && !RepairFromHere("swim there was too far"))
+					{
+						life.ai.StopMoving();
+						life.Avoid(life.hammerAvoided, piece.m_nview, RepairAvoidTime, SwimNotCounted);
+						return(true);
+					}
 				}
 				if (!work.Tick(dt, aim, stand, piece.gameObject))
 				{
