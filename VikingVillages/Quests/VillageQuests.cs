@@ -3366,9 +3366,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Counts how many of something from Haldor a village wants (see ResourceBook.Bought) - one for each of its vikings
-		/// that lacks it (see Lacks), less the spare ones it holds (see GearTrips.Missing), when the village's biome is the
-		/// quest's or harder, it has the coins and treasure to pay for one, unless that's left out, and no trip for it is
-		/// out
+		/// still to get it (see StillToBuy), when the village's biome is the quest's or harder and it has the coins and
+		/// treasure to pay for one, unless that's left out
 		/// </summary>
 		/// <param name="village">The village</param>
 		/// <param name="book">Every way to get each item</param>
@@ -3378,24 +3377,25 @@ namespace VikingVillages
 		/// <returns>How many it wants, or 0 when it shouldn't buy any</returns>
 		private static int Wanting(Village village, ResourceBook book, VillageHoldings holdings, QuestKind kind, bool paying = true)
 		{
+			return((Possible(book, holdings, kind, (ResourceBook.BoughtItem(kind) ?? ""), 1, paying) != null) ? StillToBuy(village, kind) : 0);
+		}
+
+		/// <summary>
+		/// Counts how many of something from Haldor a village still has to buy, there or from a wandering merchant - none
+		/// while a trip for it is out, or else one for each of its vikings that lacks it (see Lacks), but for a circlet or
+		/// belt only those one can get to, less the spare ones they'd take up (see VillageLife.GearToBuy)
+		/// </summary>
+		/// <param name="village">The village</param>
+		/// <param name="kind">The quest that buys it</param>
+		/// <returns>How many</returns>
+		internal static int StillToBuy(Village village, QuestKind kind)
+		{
 			string bought = ResourceBook.Bought(kind);
 			if (ReadAll(village).Exists((QuestRecord record) => record.Buys.Exists((KeyValuePair<string, int> buy) => buy.Key == bought)))
 			{
 				return(0);
 			}
-			string item = ResourceBook.BoughtItem(kind);
-			if (Possible(book, holdings, kind, (item ?? ""), 1, paying) == null)
-			{
-				return(0);
-			}
-			int lacking = CountLacking(village, kind);
-			if (item == null)
-			{
-				return(lacking);
-			}
-			// What the village holds counts what its vikings wear, which none of the others can have
-			int owners = village.Vikings().FindAll((Character viking) => viking is Humanoid humanoid && HasOwn(humanoid, item)).Count;
-			return(GearTrips.Missing(lacking, holdings.Count(item), owners));
+			return((ResourceBook.BoughtItem(kind) == null) ? CountLacking(village, kind) : VillageLife.GearToBuy(village, kind));
 		}
 
 		/// <summary>

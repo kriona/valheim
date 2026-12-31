@@ -432,8 +432,8 @@ namespace VikingVillages
 		/// TrinketWants), a set of arrows while it's low on them (see TraderVillage.LowOnArrows) and a viking has a bow -
 		/// the best the coins left after those pay for (see TraderVillage.BestArrows) - a set of each of the
 		/// TraderVillage.FoodSets cheapest foods the chests have room for while it's short of food (see BuysFood), then a
-		/// Dverger circlet and a strength belt for each of its vikings who lacks one (see VillageQuests.Lacks), which it
-		/// hands out once it's back - or a city's own wants (see CityTradeWants)
+		/// Dverger circlet and a strength belt for each of its vikings still to get one (see VillageQuests.StillToBuy),
+		/// which it hands out once it's back - or a city's own wants (see CityTradeWants)
 		/// </summary>
 		/// <param name="chests">The village's chests the viking may use</param>
 		/// <param name="wares">What the merchant trades, by prefab</param>
@@ -496,11 +496,7 @@ namespace VikingVillages
 			}
 			foreach (QuestKind kind in new[] { QuestKind.BuyCirclet, QuestKind.BuyBelt })
 			{
-				int lacking = village.Vikings().FindAll((Character viking) => viking is Humanoid fellow && VillageQuests.Lacks(kind, fellow)).Count;
-				if (lacking > 0)
-				{
-					AddWant(wants, wares, stock, ResourceBook.Bought(kind), lacking);
-				}
+				AddWant(wants, wares, stock, ResourceBook.Bought(kind), VillageQuests.StillToBuy(village, kind));
 			}
 			return(wants);
 		}

@@ -105,15 +105,16 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Works out how many of something from Haldor a city or village still has to buy - one for each viking who lacks
-		/// it, less the spare ones it holds
+		/// it, less the spare ones those vikings would take up themselves, so a spare no one takes up never stands in for
+		/// one
 		/// </summary>
 		/// <param name="lacking">How many of its vikings lack it</param>
-		/// <param name="held">How many it holds in all, those its vikings have for themselves included</param>
-		/// <param name="owners">How many of its vikings have one for themselves</param>
+		/// <param name="takers">How many of those would take up a spare one</param>
+		/// <param name="spares">How many spare ones they can get</param>
 		/// <returns>How many</returns>
-		internal static int Missing(int lacking, int held, int owners)
+		internal static int Missing(int lacking, int takers, int spares)
 		{
-			return(System.Math.Max(0, lacking - System.Math.Max(0, held - owners)));
+			return(System.Math.Max(0, lacking - System.Math.Min(takers, spares)));
 		}
 
 		/// <summary>

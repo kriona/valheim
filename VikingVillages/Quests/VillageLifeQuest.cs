@@ -1413,6 +1413,63 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Counts how many Dverger circlets or strength belts a village has to buy for its vikings who lack one (see
+		/// VillageQuests.Lacks), less the spares they'd take up (see GearTrips.Missing). Only vikings a new one would get
+		/// to count - those with an empty slot who would take up a spare, or who this client runs, so they're handed one
+		/// (see HandOutBought). One wearing another utility item, like a wisp light, takes up no spare belt. The spares are
+		/// those the vikings carry for the chests and those in the chests any who'd take one up can get to, not those on
+		/// the ground, which may lie where no one can
+		/// </summary>
+		/// <param name="village">The village</param>
+		/// <param name="kind">The quest that buys it</param>
+		/// <returns>How many</returns>
+		internal static int GearToBuy(Village village, QuestKind kind)
+		{
+			string prefab = ResourceBook.Bought(kind);
+			ItemDrop.ItemData template = ItemOf(prefab);
+			int lacking = 0;
+			int spares = 0;
+			List<VillageLife> takers = new List<VillageLife>();
+			foreach (Character viking in village.Vikings())
+			{
+				if (!(viking is Humanoid fellow))
+				{
+					continue;
+				}
+				foreach (ItemDrop.ItemData item in fellow.GetInventory().GetAllItems())
+				{
+					spares += ((IsCarriedFor(item, CarryLoot) && PrefabNames.Of(item) == prefab) ? item.m_stack : 0);
+				}
+				if (!VillageQuests.Lacks(kind, fellow) || !fellow.GetInventory().HaveEmptySlot())
+				{
+					continue;
+				}
+				bool takes = (fellow.TryGetComponent(out VillageLife life) && life.viking != null && life.viking.WouldTakeUp(template));
+				if (takes)
+				{
+					takers.Add(life);
+				}
+				lacking += ((takes || fellow.m_nview.IsOwner()) ? 1 : 0);
+			}
+			if (takers.Count == 0)
+			{
+				return(lacking);
+			}
+			foreach (Container chest in VillageChests(village))
+			{
+				ZDOID id = chest.m_nview.GetZDO().m_uid;
+				foreach (ItemDrop.ItemData item in chest.GetInventory().GetAllItems())
+				{
+					if (PrefabNames.Of(item) == prefab && !VikingItems.IsCarried(item) && takers.Exists((VillageLife taker) => !taker.Avoided(id)))
+					{
+						spares += item.m_stack;
+					}
+				}
+			}
+			return(GearTrips.Missing(lacking, takers.Count, spares));
+		}
+
+		/// <summary>
 		/// Hands a strength belt the viking found or took from a chest to the first of its city's vikings at home who
 		/// lacks one and comes ahead of it in the city's order (see CityGearOrder.Ahead), passing over one with no room
 		/// </summary>

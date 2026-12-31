@@ -81,15 +81,17 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
-		/// Checks that only spare ones count against those lacking, not those the others wear
+		/// Checks that a spare counts against those lacking only while one of them would take it up
 		/// </summary>
 		[Fact]
-		public void CountsOnlySpareOnes()
+		public void CountsOnlySparesSomeoneTakesUp()
 		{
-			Assert.Equal(20, GearTrips.Missing(20, 40, 40));
-			Assert.Equal(17, GearTrips.Missing(20, 43, 40));
-			Assert.Equal(0, GearTrips.Missing(2, 45, 40));
-			Assert.Equal(20, GearTrips.Missing(20, 0, 0));
+			Assert.Equal(20, GearTrips.Missing(20, 20, 0));
+			Assert.Equal(17, GearTrips.Missing(20, 20, 3));
+			Assert.Equal(0, GearTrips.Missing(2, 2, 5));
+			Assert.Equal(1, GearTrips.Missing(1, 0, 1));
+			Assert.Equal(2, GearTrips.Missing(3, 1, 5));
+			Assert.Equal(0, GearTrips.Missing(0, 0, 4));
 		}
 
 		/// <summary>
