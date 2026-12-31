@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
+using System.Text;
 using BepInEx.Configuration;
 using BepInEx.Logging;
 using UnityEngine;
@@ -78,13 +80,104 @@ namespace Kriona.Shared
 		}
 
 		/// <summary>
-		/// Starts watching a BepInEx config file, reading it again with ReloadConfig once it has been saved
+		/// Starts watching a BepInEx config file, reading it again with ReloadConfig once it has been saved - create it once
+		/// every setting is bound, since it ends the hold ModSwitch.Bind put on saving (see HoldSaves)
 		/// </summary>
 		/// <param name="config">The plugin's config file</param>
 		/// <param name="log">The plugin's log</param>
 		/// <param name="pluginName">Name shown in a message on screen after each reload</param>
 		public ConfigWatcher(ConfigFile config, ManualLogSource log, string pluginName) : this(config.ConfigFilePath, () => ReloadConfig(config), log, pluginName)
 		{
+			try
+			{
+				SaveBound(config);
+			}
+			catch (Exception e) when (e is IOException || e is UnauthorizedAccessException)
+			{
+				log.LogWarning("Couldn't write " + config.ConfigFilePath + ": " + e.Message);
+			}
+			Remember();
+		}
+
+		/// <summary>
+		/// Stops a BepInEx config file from being saved while the plugin binds its settings, until SaveBound
+		/// </summary>
+		/// <remarks>
+		/// ConfigFile.Bind saves the whole file for every setting bound, which makes an editor that has it open report that
+		/// it was changed by another program each time the game starts
+		/// </remarks>
+		/// <param name="config">The plugin's config file</param>
+		public static void HoldSaves(ConfigFile config)
+		{
+			config.SaveOnConfigSet = false;
+		}
+
+		/// <summary>
+		/// Has a BepInEx config file save each change from here on, and saves it now when it doesn't exist or the settings
+		/// bound since HoldSaves would change what it says
+		/// </summary>
+		/// <param name="config">The config file, with every setting bound</param>
+		/// <returns>True when it was saved</returns>
+		/// <exception cref="IOException">The file couldn't be read or written</exception>
+		internal static bool SaveBound(ConfigFile config)
+		{
+			config.SaveOnConfigSet = true;
+			if (File.Exists(config.ConfigFilePath))
+			{
+				string[] lines = File.ReadAllLines(config.ConfigFilePath);
+				if (SettingText(lines).SequenceEqual(SavedText(config, ReadValues(lines))))
+				{
+					return(false);
+				}
+			}
+			config.Save();
+			return(true);
+		}
+
+		/// <summary>
+		/// Lists a BepInEx config file's lines from its first section on, trimmed and without the blank ones - so leaving
+		/// out the header, which names the plugin's version
+		/// </summary>
+		/// <param name="lines">The file's lines</param>
+		/// <returns>The lines that say something about the settings</returns>
+		private static IEnumerable<string> SettingText(IEnumerable<string> lines)
+		{
+			return(lines.Select((string line) => line.Trim()).SkipWhile((string line) => !line.StartsWith("[")).Where((string line) => line.Length > 0));
+		}
+
+		/// <summary>
+		/// Lists the lines ConfigFile.Save would write, as SettingText gives them - the sections by name, each with its bound
+		/// settings and their descriptions, then the settings the file has that nothing bound
+		/// </summary>
+		/// <param name="config">The config file</param>
+		/// <param name="values">The values in the file, by section and key</param>
+		/// <returns>The lines</returns>
+		private static IEnumerable<string> SavedText(ConfigFile config, Dictionary<ConfigDefinition, string> values)
+		{
+			List<KeyValuePair<ConfigDefinition, ConfigEntryBase>> settings = new List<KeyValuePair<ConfigDefinition, ConfigEntryBase>>(config);
+			foreach (ConfigDefinition key in values.Keys)
+			{
+				if (!config.ContainsKey(key))
+				{
+					settings.Add(new KeyValuePair<ConfigDefinition, ConfigEntryBase>(key, null));
+				}
+			}
+			using (MemoryStream stream = new MemoryStream())
+			{
+				using (StreamWriter writer = new StreamWriter(stream, new UTF8Encoding(false), 1024, true))
+				{
+					foreach (IGrouping<string, KeyValuePair<ConfigDefinition, ConfigEntryBase>> section in settings.GroupBy((KeyValuePair<ConfigDefinition, ConfigEntryBase> setting) => setting.Key.Section).OrderBy((IGrouping<string, KeyValuePair<ConfigDefinition, ConfigEntryBase>> group) => group.Key))
+					{
+						writer.WriteLine("[" + section.Key + "]");
+						foreach (KeyValuePair<ConfigDefinition, ConfigEntryBase> setting in section)
+						{
+							setting.Value?.WriteDescription(writer);
+							writer.WriteLine(setting.Key.Key + " = " + ((setting.Value != null) ? setting.Value.GetSerializedValue() : values[setting.Key]));
+						}
+					}
+				}
+				return(SettingText(Encoding.UTF8.GetString(stream.ToArray()).Split('\n')));
+			}
 		}
 
 		/// <summary>

@@ -1,4 +1,8 @@
+using System;
 using System.Collections.Generic;
+using System.IO;
+using System.Reflection;
+using BepInEx;
 using BepInEx.Configuration;
 using Kriona.Shared;
 
@@ -91,6 +95,71 @@ namespace ZombieApocalypse.Tests
 		public void ReadsNothingFromNoLines()
 		{
 			Assert.Empty(ConfigWatcher.ReadValues(new string[0]));
+		}
+
+		/// <summary>
+		/// Binds settings in a config file the way a plugin does as the game starts, and saves it when it needs it
+		/// </summary>
+		/// <param name="path">The config file's path</param>
+		/// <param name="version">The plugin's version</param>
+		/// <param name="description">The description of one of the settings</param>
+		/// <returns>Whether the file was saved</returns>
+		private static bool StartPlugin(string path, string version, string description)
+		{
+			ConfigFile config = new ConfigFile(path, false, new BepInPlugin("kriona.Test", "Test", version));
+			ConfigWatcher.HoldSaves(config);
+			config.Bind("Zombies", "Health", 100, new ConfigDescription(description, new AcceptableValueRange<int>(10, 1000)));
+			config.Bind("0 - Mod", "Enabled", true, "false turns off the mod");
+			config.Bind("Zombies", "Name", "Zombie", "Two\nlines");
+			config.Bind("Zombies", "Speed", 0.5f, "");
+			bool saved = ConfigWatcher.SaveBound(config);
+			Assert.True(config.SaveOnConfigSet);
+			return(saved);
+		}
+
+		/// <summary>
+		/// Checks that starting a plugin writes its config file only when it's missing or would say something else - a new
+		/// description, a value out of range or a setting it lacks - and not for a new version, or a setting left in the file
+		/// that nothing binds
+		/// </summary>
+		[Fact]
+		public void SavesOnlyWhatChanged()
+		{
+			string folder = Path.Combine(Path.GetTempPath(), "ConfigWatcherTests-" + Guid.NewGuid().ToString("N"));
+			Directory.CreateDirectory(folder);
+			try
+			{
+				// ConfigFile opens BepInEx's own file as it's first used, from the game's folder
+				typeof(Paths).GetProperty("BepInExConfigPath").GetSetMethod(true).Invoke(null, new object[] { Path.Combine(folder, "BepInEx.cfg") });
+				string path = Path.Combine(folder, "test.cfg");
+				Assert.True(StartPlugin(path, "1.0.0", "Health"));
+				Assert.False(StartPlugin(path, "1.0.0", "Health"));
+				Assert.False(StartPlugin(path, "1.0.1", "Health"));
+
+				Assert.True(StartPlugin(path, "1.0.1", "Percent of the creature's"));
+				Assert.False(StartPlugin(path, "1.0.1", "Percent of the creature's"));
+
+				File.WriteAllText(path, File.ReadAllText(path).Replace("Health = 100", "Health = 250"));
+				Assert.False(StartPlugin(path, "1.0.1", "Percent of the creature's"));
+				Assert.Contains("Health = 250", File.ReadAllText(path));
+
+				File.WriteAllText(path, File.ReadAllText(path).Replace("Health = 250", "Health = 5"));
+				Assert.True(StartPlugin(path, "1.0.1", "Percent of the creature's"));
+				Assert.Contains("Health = 10", File.ReadAllText(path));
+
+				File.WriteAllText(path, File.ReadAllText(path).Replace("Name = Zombie", ""));
+				Assert.True(StartPlugin(path, "1.0.1", "Percent of the creature's"));
+				Assert.Contains("Name = Zombie", File.ReadAllText(path));
+
+				File.AppendAllText(path, "[Old]\nGone = 1\n[Zombies]\nAlsoGone = a = b\n");
+				Assert.True(StartPlugin(path, "1.0.1", "Percent of the creature's"));
+				Assert.False(StartPlugin(path, "1.0.1", "Percent of the creature's"));
+				Assert.Contains("AlsoGone = a = b", File.ReadAllText(path));
+			}
+			finally
+			{
+				Directory.Delete(folder, true);
+			}
 		}
 	}
 }

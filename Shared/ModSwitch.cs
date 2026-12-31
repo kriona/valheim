@@ -81,13 +81,15 @@ namespace Kriona.Shared
 		/// <remarks>
 		/// A mod that uses a server's settings while connected to it defers, so reading its own file again, which sets
 		/// Enabled to the player's own value until the server's is put back in the same frame, doesn't turn it off and
-		/// on again in between
+		/// on again in between. The file isn't saved while the plugin binds its settings, from here until it creates its
+		/// ConfigWatcher (see ConfigWatcher.HoldSaves), so call this before binding any other
 		/// </remarks>
 		/// <param name="config">The plugin's BepInEx config</param>
 		/// <param name="deferred">Whether a change waits for ApplyPending</param>
 		/// <returns>The setting's entry</returns>
 		public static ConfigEntry<bool> Bind(ConfigFile config, bool deferred)
 		{
+			ConfigWatcher.HoldSaves(config);
 			ConfigEntry<bool> entry = config.Bind(Section, Key, true, Description);
 			enabledEntry = entry;
 			entry.SettingChanged += (sender, args) =>
