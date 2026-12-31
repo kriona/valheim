@@ -30,6 +30,13 @@ namespace VikingVillages
 		void PullerClearFailed();
 
 		/// <summary>
+		/// Checks whether the puller's last step toward a spot had it stand still on purpose, like for its turn at a door,
+		/// rather than walk
+		/// </summary>
+		/// <returns>True when it did</returns>
+		bool PullerWaiting();
+
+		/// <summary>
 		/// Stops the puller where it is and has it reach out, as it hooks a cart up
 		/// </summary>
 		void PullerReach();

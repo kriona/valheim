@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Kriona.Shared;
 using Kriona.Vikings;
 using UnityEngine;
 
@@ -44,6 +45,16 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Checks whether the viking's last step toward a spot had it stand still on purpose, like for its turn at a door,
+		/// rather than walk (see GoStraight)
+		/// </summary>
+		/// <returns>True when it did</returns>
+		bool ICartPuller.PullerWaiting()
+		{
+			return(!walkedThisUpdate || VikingDoors.IsWaiting(humanoid));
+		}
+
+		/// <summary>
 		/// Stops the viking and has it reach out, as it hooks a cart up
 		/// </summary>
 		void ICartPuller.PullerReach()
@@ -59,19 +70,13 @@ namespace VikingVillages
 
 		/// <summary>
 		/// How near a viking gets to a cart's handle to hook it up, how near the spot it's parked at it pulls it, how far
-		/// a cart can stand from that spot and still be straightened into it, and how long a cart can be snagged or come
+		/// a cart can stand from that spot and still be straightened into it, and how long a cart can be tipped over or
 		/// loose before it's set down behind the viking again, in meters and seconds
 		/// </summary>
 		private const float HitchReach = 1.2f;
 		private const float ParkReach = 1f;
 		private const float ParkSnap = 5f;
-		private const float SnagTime = 3f;
-
-		/// <summary>
-		/// How far the handle can be from a viking pulling it before the cart counts as snagged, in meters - the game
-		/// lets it come loose at 2
-		/// </summary>
-		private const float SnagGap = 1.6f;
+		private const float LooseTime = 3f;
 
 		/// <summary>
 		/// How far apart the points along a viking's way that a cart is set down on are, and how many are kept, in
@@ -283,8 +288,9 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Pulling a cart - walking to its handle and hooking it up the way a player does, then walking somewhere with it
-		/// in tow. When it snags on something - its handle left more than SnagGap behind - or comes loose for SnagTime
-		/// seconds, it's set down on the viking's way behind it and hooked up again, so it never holds the viking up
+		/// in tow. When it snags on something and holds the viking in place (see CartProgress), the viking walks on a few
+		/// meters without it, and it's set down on the viking's way behind it, past what it snagged on, and hooked up
+		/// again. One tipped over or loose for LooseTime seconds is set down behind the viking right where it is
 		/// </summary>
 		internal class CartPull
 		{
@@ -293,6 +299,15 @@ namespace VikingVillages
 			private readonly List<Vector3> trail = new List<Vector3>();
 			private bool wasHitched;
 			private float troubleSince = -1f;
+
+			/// <summary>
+			/// Whether the viking gets anywhere with the cart hooked up, whether it's walking on without it after it snagged,
+			/// where the viking stood then, and when the pull was last ticked, in Time.time seconds
+			/// </summary>
+			private readonly CartProgress progress = new CartProgress();
+			private bool walkingOn;
+			private Vector3 snaggedAt;
+			private float tickedAt = -1f;
 
 			/// <summary>
 			/// How far the viking has walked with the cart hooked up and for how long, in meters and seconds, and where it
@@ -304,7 +319,7 @@ namespace VikingVillages
 			private bool hasLastAt;
 
 			/// <summary>
-			/// Whether the viking couldn't get to the cart, or the cart is gone
+			/// Whether the viking couldn't get to the cart, couldn't walk on without it once it snagged, or the cart is gone
 			/// </summary>
 			public bool Failed { get; private set; }
 
@@ -349,13 +364,16 @@ namespace VikingVillages
 			{
 				if (cart == null || cart.m_nview == null || !cart.m_nview.IsValid())
 				{
-					Failed = true;
-					return(true);
+					return(Fail("the cart is gone"));
 				}
+				// One that stopped pulling for a while, as for a fight, goes back for the cart it was walking on without
+				walkingOn = (walkingOn && Time.time - tickedAt <= CartProgress.Gap);
+				tickedAt = Time.time;
 				if (!Hitched())
 				{
-					return(Hitch(dt));
+					return(walkingOn ? WalkOn(dt, target, reach) : Hitch(dt));
 				}
+				walkingOn = false;
 				wasHitched = true;
 				NoteTrail();
 				Transform body = life.PullerBody().transform;
@@ -370,17 +388,17 @@ namespace VikingVillages
 				bool there = life.PullerGo(dt, target, reach, out bool failed);
 				if (failed)
 				{
-					Failed = true;
-					return(true);
+					StartWalkingOn("its walk gave up");
+					return(false);
 				}
-				float gap = Vector3.Distance(body.position + cart.m_attachOffset, cart.m_attachPoint.position);
-				if (gap > SnagGap || cart.transform.up.y < 0.5f)
+				bool snagged = progress.Snagged(body.position, Time.time, life.PullerWaiting());
+				if (cart.transform.up.y < 0.5f)
 				{
 					if (troubleSince < 0f)
 					{
 						troubleSince = Time.time;
 					}
-					else if (Time.time - troubleSince >= SnagTime)
+					else if (Time.time - troubleSince >= LooseTime)
 					{
 						SetDownBehind();
 					}
@@ -388,13 +406,85 @@ namespace VikingVillages
 				else
 				{
 					troubleSince = -1f;
+					if (snagged && !there)
+					{
+						StartWalkingOn("held up for " + CartProgress.SnagTime.ToString("F0") + "s");
+						return(false);
+					}
 				}
 				return(there);
 			}
 
 			/// <summary>
+			/// Unhooks a snagged cart, so the viking walks on without it (see WalkOn)
+			/// </summary>
+			/// <param name="why">How it showed that the cart snagged, for the log</param>
+			private void StartWalkingOn(string why)
+			{
+				TestLog.Count("Carts", "snagged");
+				if (TestLog.On || Player.m_debugMode)
+				{
+					float gap = Vector3.Distance(life.PullerBody().transform.position + cart.m_attachOffset, cart.m_attachPoint.position);
+					Plugin.Log.LogInfo("Cart snag: " + TestLog.Name(life.PullerBody(), "F1") + " walks on without the cart at " + Coords.Of(cart.transform.position, "F1") + ", " + why + " - its handle " + gap.ToString("F2") + "m from the viking's hands, the cart " + Vector3.Angle(cart.transform.up, Vector3.up).ToString("F0") + " degrees off upright, touching " + CartTouchingNote(cart, life.PullerBody()));
+				}
+				CartHitch.Unhitch(cart);
+				life.PullerClearFailed();
+				walkingOn = true;
+				snaggedAt = life.PullerBody().transform.position;
+				troubleSince = -1f;
+				// The way it covers without the cart isn't noted in how fast it pulls
+				hasLastAt = false;
+			}
+
+			/// <summary>
+			/// Walks on without the snagged cart until it can be set down past what it snagged on (see
+			/// CartProgress.WalkedOn), then sets it down behind the viking and hooks it up again
+			/// </summary>
+			/// <param name="dt">Seconds since the AI's last update</param>
+			/// <param name="target">The spot it's pulling the cart to</param>
+			/// <param name="reach">How near it has to get</param>
+			/// <returns>True when the viking can't walk on either</returns>
+			private bool WalkOn(float dt, Vector3 target, float reach)
+			{
+				NoteTrail();
+				bool there = life.PullerGo(dt, target, reach, out bool failed);
+				if (failed)
+				{
+					life.PullerClearFailed();
+					return(Fail("it couldn't walk on without the snagged cart either"));
+				}
+				if (!CartProgress.WalkedOn(snaggedAt, life.PullerBody().transform.position, there))
+				{
+					return(false);
+				}
+				walkingOn = false;
+				SetDownBehind();
+				if (TestLog.On || Player.m_debugMode)
+				{
+					Plugin.Log.LogInfo("Cart snag: " + TestLog.Name(life.PullerBody(), "F1") + (Hitched() ? " pulls the cart on" : " couldn't hook the cart up again") + ", set down at " + Coords.Of(cart.transform.position, "F1") + " past where it snagged");
+				}
+				return(false);
+			}
+
+			/// <summary>
+			/// Gives up the pull (see Failed), noting why
+			/// </summary>
+			/// <param name="why">Why, for the log</param>
+			/// <returns>True, as the pull is over</returns>
+			private bool Fail(string why)
+			{
+				Failed = true;
+				TestLog.Count("Carts", "pull given up - " + why);
+				if (TestLog.On || Player.m_debugMode)
+				{
+					Plugin.Log.LogInfo("Cart pull: " + TestLog.Name(life.PullerBody(), "F1") + " gives up pulling the cart" + ((cart != null) ? " at " + Coords.Of(cart.transform.position, "F1") : "") + " - " + why);
+				}
+				return(true);
+			}
+
+			/// <summary>
 			/// Walks to the cart's handle and hooks it up - or, for a cart that came loose on the way and hasn't been hooked
-			/// up again within SnagTime seconds, sets it down behind the viking and hooks it up there
+			/// up again within LooseTime seconds, sets it down behind the viking and hooks it up there
 			/// </summary>
 			/// <param name="dt">Seconds since the AI's last update</param>
 			/// <returns>True when the viking can't get to the cart</returns>
@@ -406,7 +496,7 @@ namespace VikingVillages
 					{
 						troubleSince = Time.time;
 					}
-					else if (Time.time - troubleSince >= SnagTime)
+					else if (Time.time - troubleSince >= LooseTime)
 					{
 						SetDownBehind();
 						return(false);
@@ -420,8 +510,7 @@ namespace VikingVillages
 					if (failed)
 					{
 						life.PullerClearFailed();
-						Failed = true;
-						return(true);
+						return(Fail("it couldn't get to the cart's handle"));
 					}
 					return(false);
 				}
@@ -429,10 +518,10 @@ namespace VikingVillages
 				Vector3 behind = cart.transform.position - puller.transform.position;
 				if (!CartHitch.Hitch(cart, puller, behind))
 				{
-					Failed = true;
-					return(true);
+					return(Fail("it couldn't hook the cart up"));
 				}
 				troubleSince = -1f;
+				progress.Reset();
 				trail.Clear();
 				return(false);
 			}
@@ -459,16 +548,7 @@ namespace VikingVillages
 			private void SetDownBehind()
 			{
 				Humanoid puller = life.PullerBody();
-				Vector3 at = puller.transform.position;
-				Vector3 behind = -puller.transform.forward;
-				for (int i = trail.Count - 1; i >= 0; i--)
-				{
-					if (Utils.DistanceXZ(trail[i], at) >= 1f)
-					{
-						behind = trail[i] - at;
-						break;
-					}
-				}
+				Vector3 behind = CartProgress.Behind(trail, puller.transform.position, -puller.transform.forward);
 				CartHitch.Unhitch(cart);
 				if (!cart.m_nview.IsOwner())
 				{
@@ -477,7 +557,8 @@ namespace VikingVillages
 				CartHitch.SetDown(cart, puller, behind);
 				CartHitch.Hitch(cart, puller, behind);
 				troubleSince = -1f;
-				TestLog.Count("Carts", "set down again after snagging");
+				progress.Reset();
+				TestLog.Count("Carts", "set down again behind the viking");
 			}
 
 			/// <summary>
@@ -512,6 +593,41 @@ namespace VikingVillages
 				pulledMeters = 0f;
 				pulledSeconds = 0f;
 			}
+		}
+
+		/// <summary>
+		/// Names what's touching a snagged cart, for the log - building pieces, rocks, trees and creatures within TouchSlack
+		/// of the box around each of its colliders, up to TouchNamed of them, not the ground, the cart itself or its puller
+		/// </summary>
+		/// <param name="cart">The cart</param>
+		/// <param name="puller">Who pulls it</param>
+		/// <returns>The words, like "the woodwall at (...)", or "nothing but the ground"</returns>
+		private static string CartTouchingNote(Vagon cart, Character puller)
+		{
+			int mask = LayerMask.GetMask("Default", "static_solid", "Default_small", "piece", "vehicle", "character", "character_net", "character_noenv");
+			List<string> names = new List<string>();
+			foreach (Collider part in cart.GetComponentsInChildren<Collider>())
+			{
+				if (part.isTrigger || !part.enabled)
+				{
+					continue;
+				}
+				Bounds box = part.bounds;
+				foreach (Collider collider in Physics.OverlapBox(box.center, box.extents + Vector3.one * TouchSlack, Quaternion.identity, mask, QueryTriggerInteraction.Ignore))
+				{
+					if (names.Count >= TouchNamed || collider.transform.IsChildOf(cart.transform) || collider.transform.IsChildOf(puller.transform))
+					{
+						continue;
+					}
+					Character character = collider.GetComponentInParent<Character>();
+					string name = ((character != null) ? TestLog.Name(character, "F1") : "the " + ColliderName(collider) + " at " + Coords.Of(collider.ClosestPointOnBounds(box.center), "F1"));
+					if (!names.Contains(name))
+					{
+						names.Add(name);
+					}
+				}
+			}
+			return((names.Count > 0) ? string.Join(", ", names) : "nothing but the ground");
 		}
 
 		/// <summary>
