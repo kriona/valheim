@@ -2,30 +2,24 @@
 
 ## 1.12.0
 - Added an Enabled setting
-- T.W.I.G. training dummies aren't marked
-- Creatures of the same kind, color and star level, and of the same profession for Viking Villages' city Vikings you've been introduced to, farther away than the new Creature Group Distance setting, default 20 meters, share one marker while their markers sit close together on screen, named like "Viking (x5)" with the stars they share, so a crowd like a Viking Villages city doesn't fill the screen. With Zombie Apocalypse installed, zombies share markers only with other zombies, named like "Zombie Viking (x3)". A creature that has a red !, is talking or has the game's own name showing keeps its own marker, as do a Viking Villages wandering trader and their guard, and the map still shows a dot for each one. 0 never groups them
-- Mark things you can pick, like berry bushes, flint, mushrooms, thistle and crops, while there's something to pick, with the All Pickables switch, off by default, and the Pickable Color setting, default #C49A6C (tan). Set All Pickables to treasure to mark only the treasure, like the coins, amber, pearls, rubies, necklaces and surtling cores in dungeons. Each kind has a line of its own, so you can mark only some of them
-- Each switch has a Max Distance of its own, listed together in a section of their own - Passive, Hostile, Fish, Bird, Leviathan, Player, Item, Portal, Tombstone, Dungeon and Pickable Max Distance - so hostile creatures can be marked from farther away than passive ones, say. 0, the default, uses Max Distance
-- Mark dungeon entrances, like burial chambers, troll caves, sunken crypts, frost caves and infested mines, with the All Dungeons switch, on by default, and the Dungeon Color setting, default #C49A6C (tan). The name is the dungeon's, and inside a dungeon its exit is marked too. Turn on Hide Dungeons With Campfires, off by default, to leave out an entrance with a campfire within 10 meters, so building one at each dungeon you've cleared takes its marker away
-- Inside a dungeon, only what's in that dungeon is marked, and nothing outside it, so the monsters, exits and treasure of a dungeon next to it don't show through the walls. Outside, nothing inside a dungeon is marked
-- Turn on Hide Portals In Your Wards, off by default, to leave out the portals inside the area of a ward you built while the ward is on, so All Portals marks the portals out in the world but not the ones at your bases
-- Hide a portal's marker by starting its tag with `__`
-- Mark spawners that keep bringing out monsters, like greydwarf nests, body piles and bone piles, in Hostile Color along with the hostile creatures, following All Hostile Creatures, with a line of their own for each kind. The name is the one the game shows when you hover over it
-- Mark tombstones, with the All Tombstones switch, on by default, and the Tombstone Color setting, default #BBB (light gray). The name is the player who died there
-- Mark map pings in the game's ping color, and shouts like the "I have arrived!" a player sends when they join in the game's yellow, for as long as the game shows them, whatever Max Distance is. The arrow sits above the game's own text, which moves behind the arrow when it's pinned to the screen edge, and the label leaves out the name since that text shows who sent it
-- A creature that leaves you alone until provoked, like the Dvergr, gets a red ! after its name once it's been provoked, or beside its arrow while its label shows nothing. The Dvergr and Viking Villages' Vikings get one too while they're friendly but alerted. It's left out while the game shows its own ! above the creature
-- Markers are drawn behind the hammer's build menu, which they showed through
-- Markers are drawn behind your health, food, forsaken power and status effects
-- With Zombie Apocalypse installed, zombie animals like deer and hares are now marked as hostile creatures, and turn to Angry Color when they're after you
-- With PortalPreview installed, a portal showing a preview hides the markers of creatures and things behind it
-- A dedicated server sharing the game's config folder no longer has the config file rewritten and reloaded over and over - reading the file after it's saved doesn't write it back, and a line for a creature this game hasn't seen keeps its name
-- A creature whose name runs to more than one line, like a Viking Villages Viking's with its job under it, has its level and distance after the first line, and its label shows only the first line while the creature is off-screen
-- A creature whose speech bubble already names it, like a talking Viking Villages Viking or a trader, has its label leave the name out, so it isn't shown twice
-- A Viking Villages traveling Viking's animal, like their wolf or valkyrie, is marked in Passive Color rather than Pet Color, since it's the Viking's rather than yours - or Hostile or Angry Color once its Viking turns on you
-- With Viking Villages installed, the new City Viking Max Distance setting sets how far away its Vikings inside a city's walls get a marker, so a city's crowd can be marked closer in than Vikings elsewhere. 0, the default, uses Passive or Hostile Max Distance as before
-- With Items On Ground, items of the same kind lying within 3 meters of each other share one marker once they're farther away than the new Item Group Distance setting, default 15 meters, named like "Wood (x5)". 0 never groups them
-- Markers that overlap are drawn nearest on top, with a talking creature's marker over the rest, and the game's own names, health bars and alert icons and the hammer's build menu are drawn over the markers - though the names and health bars go behind the large map and the loading screen while either shows
-- Markers and the game's names and health bars are hidden as you log out, rather than staying on the black screen while the main menu loads
+- Don't mark T.W.I.G. training dummies
+- Mark dungeon entrances and exits with All Dungeons, on by default. Hide Dungeons With Campfires leaves out the ones you've built a campfire at
+- Mark tombstones with All Tombstones, on by default
+- Mark monster spawners, like greydwarf nests and body piles, with All Hostile Creatures
+- Mark things you can pick, like berries, flint and crops, with All Pickables, off by default. Set it to `treasure` to mark only treasure
+- Mark map pings and shouts, however far away they are
+- Set a different Max Distance for each switch, like Hostile Max Distance
+- Distant creatures of the same kind share one marker when they're close together, like "Greyling (x5)". Creature Group Distance sets how far away this starts
+- Distant items of the same kind share one marker too, like "Wood (x5)", set with Item Group Distance
+- Hide the portals at your bases with Hide Portals In Your Wards, or any portal by starting its tag with `__`
+- Show a red ! on creatures like the Dvergr once they're provoked or alerted
+- Only mark what's in the dungeon you're in, and nothing inside dungeons while you're outside
+- Draw the nearest marker on top, and all markers behind the game's names, health bars, status display and build menu
+- Leave the name off a marker while the creature's speech bubble shows it
+- Hide markers behind a portal that's showing a PortalPreview preview
+- Hide markers while logging out
+- Support Viking Villages, with City Viking Max Distance for the Vikings inside a city's walls
+- Fixed the config file reloading over and over when a dedicated server shares the game's config folder
 
 ## 1.11.0
 - Support portals, with the All Portals switch, off by default, and the Portal Color setting, default #B08EFF (lavendar). Still not changing the mod name
