@@ -1,6 +1,6 @@
 # Creature Marker
 
-Puts a colored arrow above nearby creatures, traders, fish, birds, leviathans, other players, monster spawners, things to pick, items on the ground, portals, tombstones, dungeon entrances and map pings. Creatures that are off-screen get an arrow pinned to the edge of the screen, pointing toward them, and only creatures higher up than you get one in the top half of the screen.
+Puts a colored arrow above nearby creatures, traders, fish, birds, leviathans, other players, monster spawners, things to pick, items on the ground, treasure chests, portals, tombstones, dungeon entrances and map pings. Creatures that are off-screen get an arrow pinned to the edge of the screen, pointing toward them, and only creatures higher up than you get one in the top half of the screen.
 
 Note: this mod can help a lot if you have anxiety while playing the game, as monsters will no longer be able to sneak up on you.
 
@@ -17,6 +17,7 @@ Note: this mod can help a lot if you have anxiety while playing the game, as mon
 - Marks dungeon entrances, like burial chambers, troll caves, sunken crypts, frost caves and infested mines, labeled with the dungeon's name, and the way out while you're inside - and can leave out the ones with a campfire by the entrance, so building one at each dungeon you've cleared takes its marker away
 - Inside a dungeon, marks only what's in that dungeon, so the monsters, exits and treasure of a dungeon next to it don't show through the walls
 - Can mark everything you can pick, like berry bushes, flint, mushrooms, thistle and crops, while there's something to pick, with a switch for each kind
+- Can mark treasure chests that haven't been looted, including buried ones
 - Marks map pings in the game's ping color, and shouts like a player's "I have arrived!" when they join in yellow, while the game shows them, however far away they are. When one is off-screen, the game's text moves behind its arrow at the screen edge
 - Optional name, level and distance label on each marker, leaving out the name and level while the game shows its own above the creature, and the name while the creature's speech bubble names it, like a trader's or a talking Viking Villages Viking's
 - Overlapping markers are drawn nearest on top, with a talking creature's over the rest, and under the game's own names, health bars and alert icons, your health, food, forsaken power and status effects, and the hammer's build menu
@@ -95,6 +96,7 @@ These are the settings I have changed from the defaults when I play:
 | Tombstone Color | #BBB | Marker color for tombstones |
 | Dungeon Color | #C49A6C | Marker color for dungeon entrances and exits |
 | Pickable Color | #C49A6C | Marker color for things you can pick |
+| Treasure Chest Color | #33E6B8 | Marker color for treasure chests |
 | All Passive Creatures | false | Marks every creature that won't attack you, including traders and their pets |
 | All Hostile Creatures | true | Marks every creature that will attack you, and every spawner that brings them out, like a greydwarf nest, body pile or bone pile, named as the game names it when you hover over it. T.W.I.G. training dummies aren't included |
 | All Fish | false | Marks every fish |
@@ -109,10 +111,11 @@ These are the settings I have changed from the defaults when I play:
 | All Dungeons | true | Marks the entrance of every dungeon, like a burial chamber, troll cave or sunken crypt, named after the dungeon, and its exit while you're inside |
 | Hide Dungeons With Campfires | false | Leaves out a dungeon's entrance while a campfire stands within 10 meters of it, lit or not, so building one at each dungeon you've cleared takes its marker away |
 | All Pickables | false | `true` marks everything you can pick, like berry bushes, flint, mushrooms, thistle, crops and the treasure in dungeons, while there's something to pick, named as the game names it when you hover over it. `treasure` marks only the treasure - anything picking can give that sells to a trader, like coins, amber, pearls, rubies, necklaces and gemstones, and the cores on stands, like surtling cores |
+| Treasure Chests | false | Marks every treasure chest until it's opened or emptied, including buried ones. A chest opened by a player without the mod stays marked while there's something in it |
 | Min Creature Level | 0 | Lowest level a creature needs to get a marker, which is its number of stars (0 - 9). 0 marks every creature, and 1 marks only creatures with stars. Traders, their pets, leviathans and spawners aren't affected |
 | Min Fish Level | 1 | Lowest level a fish needs to get a marker (1 - 5). 1 marks fish of every level |
 | City Viking Max Distance | 0 | With Viking Villages installed, how far away, in meters, one of its Vikings inside a city's walls can be and still get a marker (0 - 500), listed after the switches' Max Distances - so a city's crowd can be marked closer in than Vikings anywhere else. 0 uses Passive or Hostile Max Distance, as for a Viking anywhere else |
-| Passive, Hostile, Fish, Bird, Leviathan, Player, Item, Portal, Tombstone, Dungeon and Pickable Max Distance | 0 | How far away, in meters, what each switch marks can be and still get a marker (0 - 500), listed together after the switches - Hostile Max Distance covers spawners and Passive Max Distance covers traders and their pets. 0 uses Max Distance. Map pings and shouts show however far away they are |
+| Passive, Hostile, Fish, Bird, Leviathan, Player, Item, Portal, Tombstone, Dungeon, Pickable and Treasure Chest Max Distance | 0 | How far away, in meters, what each switch marks can be and still get a marker (0 - 500), listed together after the switches - Hostile Max Distance covers spawners and Passive Max Distance covers traders and their pets. 0 uses Max Distance. Map pings and shouts show however far away they are |
 
 Every creature, trader, fish, bird, leviathan, spawner and kind of pickable also gets its own line, `Prefab = inherit/true/false ## Name`. `inherit` follows the All switches, while `true` or `false` always shows or hides that one's marker - so with All Pickables `true`, `Pickable_Carrot = false` leaves out the carrots in your farm, or with it off, `Pickable_Mushroom = true` marks only mushrooms. A trader's pet, like Halstein, gets its line the first time you come near it.
 
