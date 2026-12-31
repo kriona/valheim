@@ -6,7 +6,7 @@ using UnityEngine;
 namespace Subtitles
 {
 	/// <summary>
-	/// The subtitles in the bottom right corner of the HUD or the main screen, the newest at the bottom
+	/// The subtitles on the HUD or the main screen, the newest at the bottom
 	/// </summary>
 	/// <remarks>
 	/// In a world the panel lives under the HUD root, so it hides along with the rest of the HUD. It draws in
@@ -81,7 +81,7 @@ namespace Subtitles
 				Create(inWorld ? hud.m_rootObject.transform : mainScreen.m_mainMenu.GetComponentInParent<Canvas>(true).rootCanvas.transform);
 			}
 			Sort(inWorld ? OrderOver(hud) : SortingOrder);
-			((RectTransform)root.transform).anchoredPosition = new Vector2(-settings.MarginRight.Value, settings.MarginBottom.Value);
+			Vector2 corner = Position(inWorld ? hud : null);
 			float fontSize = settings.FontSize.Value;
 			// Two texts in the same font, so the subtitles look the same in a world and on the main screen
 			TMP_Text sample = (inWorld ? hud.m_healthText : mainScreen.m_connectionFailedError);
@@ -105,8 +105,8 @@ namespace Subtitles
 					direction = Bearing.OnScreen(player.GetHeadPoint(), line.Position, camera.transform.right);
 					arrowSize = Bearing.Size(player.GetHeadPoint(), line.Position);
 				}
-				float bottom = (list.Lines.Count - 1 - i) * (SubtitleRow.Height(fontSize) + Gap);
-				rows[i].Place(width, fontSize, bottom, SubtitleList.Alpha(line, Time.unscaledTime, duration), settings.BackgroundOpacity.Value, direction, arrowSize, inWorld);
+				float offset = Placement.LineOffset(corner, i, list.Lines.Count, SubtitleRow.Height(fontSize) + Gap);
+				rows[i].Place(corner, width, fontSize, offset,SubtitleList.Alpha(line, Time.unscaledTime, duration), settings.BackgroundOpacity.Value, direction, arrowSize, inWorld);
 			}
 			HideFrom(list.Lines.Count);
 		}
@@ -127,7 +127,7 @@ namespace Subtitles
 		}
 
 		/// <summary>
-		/// Creates the panel in the bottom right corner of the HUD or the main screen
+		/// Creates the panel on the HUD or the main screen
 		/// </summary>
 		/// <param name="parent">The HUD root or the main screen's canvas</param>
 		private void Create(Transform parent)
@@ -138,12 +138,37 @@ namespace Subtitles
 			arrow = ArrowSprite.Create();
 			root = new GameObject("Subtitles", typeof(RectTransform));
 			root.transform.SetParent(parent, false);
-			RectTransform rect = (RectTransform)root.transform;
-			rect.anchorMin = new Vector2(1f, 0f);
-			rect.anchorMax = new Vector2(1f, 0f);
-			rect.pivot = new Vector2(1f, 0f);
-			rect.sizeDelta = Vector2.zero;
+			((RectTransform)root.transform).sizeDelta = Vector2.zero;
 			canvas = root.AddComponent<Canvas>();
+		}
+
+		/// <summary>
+		/// Moves the panel to the location in the settings, or to the bottom right corner on the main screen, which has
+		/// none of the HUD the other locations go by
+		/// </summary>
+		/// <param name="hud">The player HUD, or null on the main screen</param>
+		/// <returns>The corner of the screen the subtitles line up on, as an anchor</returns>
+		private Vector2 Position(Hud hud)
+		{
+			SubtitleLocation location = SubtitleLocation.BottomRight;
+			bool sailing = false;
+			int effectRows = 0;
+			float effectSpacing = 0f;
+			if (hud != null)
+			{
+				location = settings.Location.Value;
+				sailing = hud.m_shipHudRoot.activeSelf;
+				effectRows = Mathf.CeilToInt(hud.m_statusEffects.Count / (float)Mathf.Max(1, hud.m_effectsPerRow));
+				effectSpacing = hud.m_statusEffectSpacing;
+			}
+			Vector2 corner = Placement.Corner(location);
+			Vector2 inset = Placement.Inset(location, sailing, effectRows, effectSpacing) + new Vector2(settings.OffsetX.Value, settings.OffsetY.Value);
+			RectTransform rect = (RectTransform)root.transform;
+			rect.anchorMin = corner;
+			rect.anchorMax = corner;
+			rect.pivot = corner;
+			rect.anchoredPosition = Placement.FromCorner(corner, inset);
+			return(corner);
 		}
 
 		/// <summary>

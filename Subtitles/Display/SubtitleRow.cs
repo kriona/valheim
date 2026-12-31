@@ -34,10 +34,6 @@ namespace Subtitles
 			group.interactable = false;
 			background = root.AddComponent<Image>();
 			background.raycastTarget = false;
-			RectTransform rect = (RectTransform)root.transform;
-			rect.anchorMin = new Vector2(1f, 0f);
-			rect.anchorMax = new Vector2(1f, 0f);
-			rect.pivot = new Vector2(1f, 0f);
 
 			GameObject arrowObject = new GameObject("Arrow", typeof(RectTransform));
 			arrowObject.transform.SetParent(root.transform, false);
@@ -101,19 +97,23 @@ namespace Subtitles
 		/// <summary>
 		/// Places the row and turns its arrow
 		/// </summary>
+		/// <param name="corner">The panel's corner to line the row up on, as an anchor</param>
 		/// <param name="width">The row's width</param>
 		/// <param name="fontSize">The size of the text</param>
-		/// <param name="bottom">How far up its bottom edge is</param>
+		/// <param name="offset">How far up from that corner it is, negative for down</param>
 		/// <param name="alpha">Its opacity, from 0 to 1</param>
 		/// <param name="backgroundOpacity">The background's opacity, from 0 to 1</param>
 		/// <param name="direction">The way the arrow points as a unit vector, or null for no arrow</param>
 		/// <param name="arrowSize">The size of the arrow, 1 for full size</param>
 		/// <param name="arrowRoom">Whether to leave room for an arrow</param>
-		public void Place(float width, float fontSize, float bottom, float alpha, float backgroundOpacity, Vector2? direction, float arrowSize, bool arrowRoom)
+		public void Place(Vector2 corner, float width, float fontSize, float offset, float alpha, float backgroundOpacity, Vector2? direction, float arrowSize, bool arrowRoom)
 		{
 			RectTransform rect = (RectTransform)root.transform;
+			rect.anchorMin = corner;
+			rect.anchorMax = corner;
+			rect.pivot = corner;
 			rect.sizeDelta = new Vector2(width, Height(fontSize));
-			rect.anchoredPosition = new Vector2(0f, bottom);
+			rect.anchoredPosition = new Vector2(0f, offset);
 			group.alpha = alpha;
 			background.color = new Color(0f, 0f, 0f, backgroundOpacity);
 			text.rectTransform.offsetMin = new Vector2(TextStart(fontSize, arrowRoom), 0f);

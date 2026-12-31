@@ -20,8 +20,9 @@ namespace Subtitles
 		public ConfigEntry<int> FontSize { get; }
 		public ConfigEntry<int> MaxLines { get; }
 		public ConfigEntry<float> Duration { get; }
-		public ConfigEntry<int> MarginRight { get; }
-		public ConfigEntry<int> MarginBottom { get; }
+		public ConfigEntry<SubtitleLocation> Location { get; }
+		public ConfigEntry<int> OffsetX { get; }
+		public ConfigEntry<int> OffsetY { get; }
 		public ConfigEntry<float> BackgroundOpacity { get; }
 		public ConfigEntry<bool> ShowOwnActions { get; }
 		public ConfigEntry<bool> ShowFootsteps { get; }
@@ -56,8 +57,9 @@ namespace Subtitles
 			FontSize = config.Bind("Display", "FontSize", 18, new ConfigDescription("Size of the text", new AcceptableValueRange<int>(8, 60)));
 			MaxLines = config.Bind("Display", "MaxLines", 6, new ConfigDescription("Most subtitles to show at once", new AcceptableValueRange<int>(1, 20)));
 			Duration = config.Bind("Display", "Duration", 4f, new ConfigDescription("Seconds a subtitle stays after its sound", new AcceptableValueRange<float>(1f, 30f)));
-			MarginRight = config.Bind("Display", "MarginRight", 20, "Gap between the subtitles and the right edge of the screen");
-			MarginBottom = config.Bind("Display", "MarginBottom", 100, "Gap between the subtitles and the bottom edge of the screen");
+			Location = config.Bind("Display", "Location", SubtitleLocation.BottomRight, "Where to show the subtitles in a world - BottomLeft is to the right of your food and health, TopLeft is under the inventory, UnderMap is under the minimap and UnderEffects is under your status effects");
+			OffsetX = config.Bind("Display", "OffsetX", 0, "Moves the subtitles toward the middle of the screen from the left or right, or toward the edge when negative");
+			OffsetY = config.Bind("Display", "OffsetY", 0, "Moves the subtitles toward the middle of the screen from the top or bottom, or toward the edge when negative");
 			BackgroundOpacity = config.Bind("Display", "BackgroundOpacity", 0.5f, new ConfigDescription("How dark the background is, from 0 for none to 1 for black", new AcceptableValueRange<float>(0f, 1f)));
 
 			shown[SubtitleKind.General] = BindShown(config, "ShowGeneral", "general sounds, like doors and falling trees");

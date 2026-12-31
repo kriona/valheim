@@ -1,6 +1,6 @@
 # Subtitles
 
-Shows subtitles for the sounds around you, like "Wolf howling", "Tree falling" or "Skill increased", in the bottom right corner of the screen.
+Shows subtitles for the sounds around you, like "Wolf howling", "Tree falling" or "Skill increased".
 
 - An arrow points to where each sound came from - up is ahead of you and down is behind
 - The farther away the sound, the smaller its arrow
@@ -8,6 +8,7 @@ Shows subtitles for the sounds around you, like "Wolf howling", "Tree falling" o
 - When the same sound comes from all around you, only the closest two are shown
 - Animals and enemies each have their own color
 - Your own actions, like swinging an axe, can be turned off
+- Choose where on the screen they show
 - Turn subtitles on or off in the game's audio or accessibility settings
 
 ## Supported Languages
@@ -28,8 +29,9 @@ Shows subtitles for the sounds around you, like "Wolf howling", "Tree falling" o
 | FontSize | 18 | Size of the text |
 | MaxLines | 6 | Most subtitles to show at once |
 | Duration | 4 | Seconds a subtitle stays after its sound |
-| MarginRight | 20 | Gap between the subtitles and the right edge of the screen |
-| MarginBottom | 100 | Gap between the subtitles and the bottom edge of the screen |
+| Location | BottomRight | Where to show the subtitles in a world: `BottomRight`, `BottomLeft` (to the right of your food and health), `TopLeft` (under the inventory), `UnderMap` or `UnderEffects` (under your status effects) |
+| OffsetX | 0 | Moves the subtitles toward the middle of the screen from the left or right, or toward the edge when negative |
+| OffsetY | 0 | Moves the subtitles toward the middle of the screen from the top or bottom, or toward the edge when negative |
 | BackgroundOpacity | 0.5 | How dark the background is, from `0` for none to `1` for black |
 | ShowGeneral | true | Show general sounds, like doors and falling trees |
 | ShowWildlife | true | Show animals and calm creatures |
