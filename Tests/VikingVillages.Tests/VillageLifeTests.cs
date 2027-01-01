@@ -1824,14 +1824,14 @@ namespace VikingVillages.Tests
 
 		/// <summary>
 		/// Checks the Mountains-65 run's fight with a 1-star wolf that took 3 - Disa and Osk keep clear of it while
-		/// Eldrid, near it, is after a Fenring, and charge once Eldrid is after the wolf too
+		/// Eldrid, near it, isn't after it, and charge once Eldrid is
 		/// </summary>
 		/// <param name="eldridAfter">Whether Eldrid is after the wolf</param>
 		/// <param name="expected">What Disa does</param>
 		[Theory]
 		[InlineData(false, VillageLife.GatherDecision)]
 		[InlineData(true, VillageLife.ChargeDecision)]
-		public void WaitsForAFellowFightingAnotherMonster(bool eldridAfter, string expected)
+		public void WaitsForAFellowNotAfterTheMonster(bool eldridAfter, string expected)
 		{
 			int gathered = 2 + (VillageLife.CountsAsGathered(true, eldridAfter, false) ? 1 : 0);
 			Assert.Equal(expected, VillageLife.ToughDecision(3, gathered, 3, false, true, 13, false, false, false, false));

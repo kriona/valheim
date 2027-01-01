@@ -392,7 +392,7 @@ namespace VikingVillages
 		/// </summary>
 		/// <param name="target">The enemy</param>
 		/// <returns>True when it would</returns>
-		private bool LetsGoOfTarget(Character target)
+		internal bool LetsGoOfTarget(Character target)
 		{
 			return(village != null && LetGoReasonFor(target) != LetGoReason.Kept);
 		}
@@ -1152,13 +1152,17 @@ namespace VikingVillages
 		/// <summary>
 		/// Finds the nearest enemy the viking's AI can sense that's a threat, the way the AI finds its nearest enemy - for
 		/// an archer, with enemy archers counted a little nearer than they are (see TargetDistance) - leaving out one
-		/// enough of its fellows are already after (see LeavesToOthers)
+		/// enough of its fellows are already after (see LeavesToOthers) and one it would let go of at once (see
+		/// LetsGoOfTarget). For one hurt in the last AttackedTime seconds with no enemy and no threat it would keep, it's
+		/// the nearest it would let go of, so it can strike back at one in reach before its leash next runs
 		/// </summary>
 		/// <returns>The enemy, or null when there's none</returns>
 		public Character NearestThreat()
 		{
 			Character nearest = null;
 			float nearestDistance = float.MaxValue;
+			Character unkept = null;
+			float unkeptDistance = float.MaxValue;
 			bool archer = PrefersArchers();
 			foreach (Character other in Character.GetAllCharacters())
 			{
@@ -1173,13 +1177,23 @@ namespace VikingVillages
 				}
 				float distance = Vector3.Distance(other.transform.position, transform.position);
 				distance = TargetDistance(distance, archer && IsEnemyArcher(other));
-				if (distance < nearestDistance)
+				if (distance >= nearestDistance)
+				{
+					continue;
+				}
+				if (!LetsGoOfTarget(other))
 				{
 					nearest = other;
 					nearestDistance = distance;
 				}
+				else if (distance < unkeptDistance)
+				{
+					unkept = other;
+					unkeptDistance = distance;
+				}
 			}
-			return(nearest);
+			bool strikesBack = (nearest == null && ai.m_targetCreature == null && ai.m_timeSinceHurt < AttackedTime);
+			return(strikesBack ? unkept : nearest);
 		}
 
 		/// <summary>

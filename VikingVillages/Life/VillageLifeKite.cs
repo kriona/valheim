@@ -1377,8 +1377,9 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Turns the viking on a monster coming at it or hurting it in place of the enemy it's after, when the monster is
-		/// enough nearer (see SwitchesTo) - not one that isn't its enemy, one it can't reach (see OutOfReach) or one no
-		/// game runs (see RunByNobody) - writing it to the log, counted
+		/// enough nearer (see SwitchesTo) - not one that isn't its enemy, one it can't reach (see OutOfReach), one no game
+		/// runs (see RunByNobody) or one its leash would have it let go of at once (see LetsGoOfTarget), leaving it with no
+		/// enemy - writing it to the log, counted. One that hurt it is judged by the grudge it holds already (see OnHurt)
 		/// </summary>
 		/// <param name="attacker">The monster</param>
 		/// <param name="why">Why it turns on it, for the log, like "coming at it"</param>
@@ -1391,7 +1392,7 @@ namespace VikingVillages
 			}
 			float attackerDistance = Vector3.Distance(attacker.transform.position, transform.position);
 			float targetDistance = Vector3.Distance(target.transform.position, transform.position);
-			if (!SwitchesTo(attackerDistance, targetDistance))
+			if (!SwitchesTo(attackerDistance, targetDistance) || LetsGoOfTarget(attacker))
 			{
 				return;
 			}

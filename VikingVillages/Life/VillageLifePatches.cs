@@ -47,9 +47,9 @@ namespace VikingVillages
 
 	/// <summary>
 	/// Keeps PC vikings from picking fights with monsters that aren't a threat, or that are out in water too deep
-	/// to fight them in, or that enough of their fellows are already after (see VillageLife.LeavesToOthers) - each goes
-	/// after the nearest one it can fight instead, or none. A viking archer slightly prefers enemy archers (see
-	/// VillageLife.NearestThreat)
+	/// to fight them in, that enough of their fellows are already after (see VillageLife.LeavesToOthers), or that they'd
+	/// let go of at once (see VillageLife.LetsGoOfTarget) - each goes after the nearest one it can fight instead, or
+	/// none. A viking archer slightly prefers enemy archers (see VillageLife.NearestThreat)
 	/// </summary>
 	/// <remarks>
 	/// A monster that attacks a viking is still fought, since the AI takes on its attacker without looking for an
@@ -70,7 +70,7 @@ namespace VikingVillages
 			{
 				return;
 			}
-			if (!life.PrefersArchers() && life.IsThreat(__result) && !life.OutOfReach(__result) && !life.LeavesToOthers(__result))
+			if (!life.PrefersArchers() && life.IsThreat(__result) && !life.OutOfReach(__result) && !life.LeavesToOthers(__result) && !life.LetsGoOfTarget(__result))
 			{
 				return;
 			}
