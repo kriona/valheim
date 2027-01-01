@@ -235,6 +235,7 @@ namespace VikingVillages
 			FightLog.Clear();
 			PenWatch.Clear();
 			HiveWatch.Clear();
+			BoatLog.Forget();
 			FoodLedger.Clear();
 			GoldLedger.Clear();
 			CityOrderLog.Clear();

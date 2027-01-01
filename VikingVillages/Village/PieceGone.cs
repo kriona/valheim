@@ -101,13 +101,15 @@ namespace VikingVillages
 		internal static void Breaking(WearNTear wear, HitData hit)
 		{
 			ZDO zdo = ((wear.m_nview != null) ? wear.m_nview.GetZDO() : null);
-			if (zdo == null || !MayBeNoted(zdo))
+			bool boat = (zdo != null && BoatLog.IsBoat(zdo));
+			if (zdo == null || (!boat && !MayBeNoted(zdo)))
 			{
 				return;
 			}
 			breaking = zdo.m_uid;
 			breakingSupport = wear.m_support;
-			breakingReason = Pick(RemovedBy != 0L, Hammering, RemovedBy != ZDOMan.GetSessionID(), hit != null, wear.m_support, wear.GetMinSupport());
+			// A boat floats, so its support never brings it down
+			breakingReason = Pick(RemovedBy != 0L, Hammering, RemovedBy != ZDOMan.GetSessionID(), hit != null, (boat ? float.MaxValue : wear.m_support), wear.GetMinSupport());
 			breakingWhy = Describe(breakingReason, hit);
 		}
 
@@ -134,13 +136,23 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Writes a village's piece whose ZDO this client is destroying - one the game isn't breaking is taken away by the
-		/// mod, or by another
+		/// Writes a village's piece, or a boat of the vikings' (see BoatLog.Gone), whose ZDO this client is destroying - one
+		/// the game isn't breaking is taken away by the mod, or by another
 		/// </summary>
 		/// <param name="zdo">The ZDO</param>
 		internal static void Destroying(ZDO zdo)
 		{
-			if (zdo == null || !zdo.IsOwner() || !MayBeNoted(zdo))
+			if (zdo == null || !zdo.IsOwner())
+			{
+				return;
+			}
+			if (BoatLog.IsBoat(zdo))
+			{
+				bool broken = (zdo.m_uid == breaking);
+				BoatLog.Gone(zdo, !broken || breakingReason == Reason.Mod, (broken ? breakingWhy : Describe(Reason.Mod, null)));
+				return;
+			}
+			if (!MayBeNoted(zdo))
 			{
 				return;
 			}
@@ -195,11 +207,12 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Writes what's summed up and forgets the pieces seen going in the world being left
+		/// Writes what's summed up and forgets the pieces and boats seen going in the world being left
 		/// </summary>
 		internal static void Forget()
 		{
 			WriteSum();
+			BoatLog.Forget();
 			seen.Clear();
 		}
 

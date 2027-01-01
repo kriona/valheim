@@ -4536,34 +4536,99 @@ namespace VikingVillages
 		/// <returns>The boats</returns>
 		private static List<Ship> OwnBoats(Village village, bool burning)
 		{
-			HashSet<int> kinds = new HashSet<int>();
-			foreach (string prefab in TravelTime.BoatPrefabNames())
-			{
-				kinds.Add(prefab.GetStableHashCode());
-			}
 			List<ZDO> near = new List<ZDO>();
 			VillageRespawn.ZdosNear(village.Middle, village.Radius + OwnBoatReach, near);
 			List<Ship> found = new List<Ship>();
 			foreach (ZDO zdo in near)
 			{
-				if (!kinds.Contains(zdo.GetPrefab()) || zdo.GetLong(ZDOVars.s_creator, 0L) != 0L || zdo.GetString(VikingBoat.GroupKey, "").Length > 0 || village.DistanceOutside(zdo.GetPosition()) > OwnBoatReach)
+				if (BoatLog.IsKind(zdo.GetPrefab()) && WhyPassedOver(village, zdo, burning, out Ship ship) == null)
 				{
-					continue;
+					found.Add(ship);
 				}
-				ZNetView instance = ZNetScene.instance.FindInstance(zdo);
-				Ship ship = ((instance != null) ? instance.GetComponent<Ship>() : null);
-				if (ship == null || ship.m_players.Count > 0 || VikingBoat.Of(ship) != null || HarborBoat.Working(ship))
-				{
-					continue;
-				}
-				int boatBiome = TravelTime.BiomeOfBoat(Utils.GetPrefabName(ship.gameObject));
-				if (burning && !TravelTime.BoatSurvivesAshlands(boatBiome))
-				{
-					continue;
-				}
-				found.Add(ship);
+			}
+			if (TestLog.On || Player.m_debugMode)
+			{
+				LogPassedOver(village, burning);
 			}
 			return(found);
+		}
+
+		/// <summary>
+		/// Finds why a quest can't sail in a boat by its village (see OwnBoats)
+		/// </summary>
+		/// <param name="village">The village</param>
+		/// <param name="zdo">The boat's ZDO, of one of the vikings' kinds</param>
+		/// <param name="burning">Whether the sea the quest crosses boils</param>
+		/// <param name="ship">Set to the boat, or null when it isn't loaded or wasn't looked up</param>
+		/// <returns>Why, for the log, or null when it can</returns>
+		private static string WhyPassedOver(Village village, ZDO zdo, bool burning, out Ship ship)
+		{
+			ship = null;
+			if (zdo.GetLong(ZDOVars.s_creator, 0L) != 0L)
+			{
+				return("it's a player's");
+			}
+			if (zdo.GetString(VikingBoat.GroupKey, "").Length > 0)
+			{
+				return("other vikings sail it");
+			}
+			if (village.DistanceOutside(zdo.GetPosition()) > OwnBoatReach)
+			{
+				return("it lies more than " + OwnBoatReach.ToString("F0") + "m outside the village");
+			}
+			ZNetView instance = ZNetScene.instance.FindInstance(zdo);
+			ship = ((instance != null) ? instance.GetComponent<Ship>() : null);
+			if (ship == null)
+			{
+				return("it isn't loaded");
+			}
+			if (ship.m_players.Count > 0)
+			{
+				return("a player is on board");
+			}
+			if (VikingBoat.Of(ship) != null)
+			{
+				return("its last crew is only just done with it");
+			}
+			if (HarborBoat.Working(ship))
+			{
+				return("it's out fetching someone from the water");
+			}
+			if (burning && !TravelTime.BoatSurvivesAshlands(TravelTime.BiomeOfBoat(Utils.GetPrefabName(ship.gameObject))))
+			{
+				return("it would burn on the sea the quest crosses");
+			}
+			return(null);
+		}
+
+		/// <summary>
+		/// How far past a village's edge the boats its quests pass over are looked for, in meters, so one that drifted off
+		/// is found
+		/// </summary>
+		private const float PassedOverReach = 300f;
+
+		/// <summary>
+		/// Writes why a quest passes over each boat around its village (see BoatLog.PassedOver), or that there's none
+		/// </summary>
+		/// <param name="village">The village</param>
+		/// <param name="burning">Whether the sea the quest crosses boils</param>
+		private static void LogPassedOver(Village village, bool burning)
+		{
+			List<ZDO> near = new List<ZDO>();
+			VillageRespawn.ZdosNear(village.Middle, village.Radius + PassedOverReach, near);
+			List<ZDO> boats = near.FindAll((ZDO zdo) => BoatLog.IsKind(zdo.GetPrefab()));
+			foreach (ZDO zdo in boats)
+			{
+				string why = WhyPassedOver(village, zdo, burning, out Ship _);
+				if (why != null)
+				{
+					BoatLog.PassedOver(zdo, why);
+				}
+			}
+			if (boats.Count == 0)
+			{
+				BoatLog.NoBoat(village, PassedOverReach);
+			}
 		}
 
 		/// <summary>
