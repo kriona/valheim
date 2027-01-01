@@ -54,7 +54,9 @@ namespace VikingVillages
 		/// <summary>
 		/// Applies a terrain operation at a spot, unturned - in a batch the way placing it does (see TerrainOp.Awake and
 		/// TerrainComp.DoOperation), on every heightmap it reaches, leaving the saving, the rebuilding and the grass to
-		/// End, and outside one, or for an operation with effects or something it spawns as it's placed, by placing it
+		/// End, and outside one, or for an operation with effects or something it spawns as it's placed, by placing it.
+		/// In a batch, an operation that both levels and smooths only smooths the rim around what it levels (see
+		/// ClearSmoothing)
 		/// </summary>
 		/// <param name="opObject">The operation's object, as ObjectDB keeps it</param>
 		/// <param name="position">Where it's applied</param>
@@ -99,6 +101,11 @@ namespace VikingVillages
 				// undoing the operations before it
 				terrain.m_hmap.Poke(1, paints);
 				terrain.InternalDoOperation(position, rotation, settings);
+				if (settings.m_level && settings.m_smooth)
+				{
+					map.WorldToVertex(position, out int x, out int y);
+					ClearSmoothing(terrain.m_smoothDelta, terrain.m_width + 1, x, y, settings.m_levelRadius / map.m_scale, settings.m_square);
+				}
 				if (paintOnly.TryGetValue(terrain, out bool before))
 				{
 					paintOnly[terrain] = (before && paints);
@@ -113,6 +120,35 @@ namespace VikingVillages
 			if (applied)
 			{
 				spots.Add(new Spot { Center = position, Radius = radius });
+			}
+		}
+
+		/// <summary>
+		/// Takes the smoothing off the ground points an operation leveled, so they stand at the height it levels to, and
+		/// keeps it on the rim around them. The game works out both the leveling and the smoothing from the ground as it
+		/// was last built, so on a leveled point the smoothing would move the ground toward that height a second time,
+		/// past it. Leveling takes in the smoothing a point had before, so all that's on it is the operation's own
+		/// </summary>
+		/// <param name="smoothing">How far smoothing moves each of the terrain's points, row by row</param>
+		/// <param name="size">How many points a row has</param>
+		/// <param name="x">The operation's middle along a row, which can be off the terrain</param>
+		/// <param name="y">The row of its middle, which can be off the terrain</param>
+		/// <param name="radius">How far it levels, in points</param>
+		/// <param name="square">Whether it levels a square rather than a circle</param>
+		internal static void ClearSmoothing(float[] smoothing, int size, int x, int y, float radius, bool square)
+		{
+			// The same points as TerrainComp.LevelTerrain
+			int reach = Mathf.CeilToInt(radius);
+			Vector2 middle = new Vector2(x, y);
+			for (int row = Mathf.Max(0, y - reach); row <= Mathf.Min(size - 1, y + reach); row++)
+			{
+				for (int column = Mathf.Max(0, x - reach); column <= Mathf.Min(size - 1, x + reach); column++)
+				{
+					if (square || Vector2.Distance(middle, new Vector2(column, row)) <= radius)
+					{
+						smoothing[row * size + column] = 0f;
+					}
+				}
 			}
 		}
 
