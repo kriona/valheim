@@ -1023,6 +1023,11 @@ namespace VikingVillages
 		private static readonly Dictionary<Door, KeyValuePair<string, float>> openers = new Dictionary<Door, KeyValuePair<string, float>>();
 
 		/// <summary>
+		/// When each door was last shut, for the log, in Time.time seconds - noted in test or debug mode (see NoteShut)
+		/// </summary>
+		private static readonly Dictionary<Door, float> shutTimes = new Dictionary<Door, float>();
+
+		/// <summary>
 		/// What each viking is doing with doors
 		/// </summary>
 		private static readonly ConditionalWeakTable<Character, VikingState> states = new ConditionalWeakTable<Character, VikingState>();
@@ -1116,6 +1121,7 @@ namespace VikingVillages
 			crossings[0].Remove(door);
 			crossings[1].Remove(door);
 			openers.Remove(door);
+			shutTimes.Remove(door);
 			stamps.Remove(door);
 			penReachLogged.Remove(door);
 		}
@@ -1135,16 +1141,29 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Notes that a door is being shut, for the log, in test or debug mode
+		/// </summary>
+		/// <param name="door">The door</param>
+		public static void NoteShut(Door door)
+		{
+			if (door == null || (!TestLog.On && !Player.m_debugMode))
+			{
+				return;
+			}
+			shutTimes[door] = Time.time;
+		}
+
+		/// <summary>
 		/// Describes for the log a pen's gate nearest a point where one of its animals got out - whether it's shut or
 		/// which side it's swung open toward, which side is the pen, how far it is from the point, who opened it last
-		/// and how long ago, and what keeps an open one from being closed (see HoldNote)
+		/// and how long ago, how long ago it was last shut, and what keeps an open one from being closed (see HoldNote)
 		/// </summary>
 		/// <param name="center">The pen's middle</param>
 		/// <param name="reach">How far from the middle its gates stand at most, in meters</param>
 		/// <param name="point">Where the animal got out</param>
 		/// <returns>The words, like "the gate at (...), open toward side 1, the pen's side -1, 2.1m from it, opened last by
-		/// Kol the Lucky at (...) 14s ago, held open by Kol the Lucky at (...), 1.8m from its doorway in the pen; no one in
-		/// its doorway", or that no gate of the pen was found</returns>
+		/// Kol the Lucky at (...) 14s ago, last shut 60.0s ago, held open by Kol the Lucky at (...), 1.8m from its doorway in
+		/// the pen; no one in its doorway", or that no gate of the pen was found</returns>
 		public static string PenGateNote(Vector3 center, float reach, Vector3 point)
 		{
 			FindDoors(center, reach);
@@ -1179,14 +1198,18 @@ namespace VikingVillages
 			{
 				note += ", opened last by " + opener.Key + " " + (Time.time - opener.Value).ToString("F0") + "s ago";
 			}
+			if (shutTimes.TryGetValue(gate, out float shutAt))
+			{
+				note += ", last shut " + (Time.time - shutAt).ToString("F1") + "s ago";
+			}
 			return(note + ", " + HoldNote(gate, info, open != 0));
 		}
 
 		/// <summary>
 		/// Describes for the log what keeps a gate from being closed - for an open one, each viking loaded that opened it
 		/// and hasn't closed it yet, how far it stands from the doorway and on which side, and whether it's crossing the
-		/// gate or its way goes through it - and who stands in the doorway, and whether that's in the gateway itself (see
-		/// DoorGeometry.HoldsDoorway)
+		/// gate or its way goes through it (see OnOwnWay) - and who stands in the doorway, and whether that's in the
+		/// gateway itself (see DoorGeometry.HoldsDoorway)
 		/// </summary>
 		/// <param name="gate">The gate</param>
 		/// <param name="info">What's either side of it</param>
@@ -1207,7 +1230,7 @@ namespace VikingVillages
 				if (open && states.TryGetValue(character, out VikingState state) && state.Opened.Exists((OpenedDoor opened) => opened.Door == gate))
 				{
 					string side = (IsPenSide(info, DoorGeometry.OpenedSide(info, position)) ? " in the pen" : " outside the pen");
-					string way = ((state.CrossDoor == gate) ? ", crossing it" : ((state.RouteDoor == gate) ? ", its way going through it" : ""));
+					string way = (!OnOwnWay(state, gate) ? "" : ((state.CrossDoor == gate) ? ", crossing it" : ", its way going through it"));
 					holders.Add(DebugName(character) + ", " + Utils.DistanceXZ(position, info.Floor).ToString("F1") + "m from its doorway" + side + way);
 				}
 				if (Utils.DistanceXZ(position, info.Floor) < DoorwayRadius && Mathf.Abs(position.y - info.Floor.y) < 2f)
@@ -1238,6 +1261,10 @@ namespace VikingVillages
 			}
 			zdo.Set(ZDOVars.s_state, Mathf.Clamp(state, -1, 1));
 			door.UpdateState();
+			if (state == 0)
+			{
+				NoteShut(door);
+			}
 		}
 
 		/// <summary>
@@ -5208,7 +5235,8 @@ namespace VikingVillages
 		/// and forgets doors that are gone or closed already. While they leave doors open, only a dead viking's are
 		/// closed, and a city's barracks' doors are left open until a raid is on the city (see KeptOpen), kept in the
 		/// list so they're closed then. A wall's gate another viking is on their way through is left to that one to close
-		/// instead (see LeaveToNext), who closes it once they're through or no longer on their way
+		/// instead (see LeaveToNext), who closes it once they're through or no longer on their way. A viking in a fight is
+		/// moved by its AI rather than Steer, so its way goes through a pen's gate while its path does (see StillWants)
 		/// </summary>
 		/// <param name="viking">The viking</param>
 		/// <param name="state">The viking's state</param>
@@ -5236,7 +5264,7 @@ namespace VikingVillages
 					continue;
 				}
 				DoorInfo info = GetInfo(door);
-				bool ownWay = (door == state.CrossDoor || door == state.RouteDoor);
+				bool ownWay = (OnOwnWay(state, door) || (info.Gate && InFight(viking) && StillWants(viking, opened, info)));
 				bool through = (info.Gate ? (!ownWay && DoorGeometry.ClearOfDoorway(info, position)) : DoorGeometry.IsThrough(info, opened.Side, position));
 				bool timedOut = (Time.time >= opened.Until && !ownWay);
 				bool turnedAway = (!dead && !through && opened.Left && !StillWants(viking, opened, info));
@@ -5256,10 +5284,23 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Checks whether a viking a gate was left open for is still on its way through it, or was within WantedFor
+		/// Checks whether a viking's way goes through a door, or it's crossing it, as it last worked out its way - only
+		/// while it has done so lately (see DoorGeometry.SteeredLately), since the door stays noted after its walk stops,
+		/// as when its AI takes over for a fight or it stands at work
+		/// </summary>
+		/// <param name="state">The viking's state</param>
+		/// <param name="door">The door</param>
+		/// <returns>True when it does</returns>
+		private static bool OnOwnWay(VikingState state, Door door)
+		{
+			return((door == state.CrossDoor || door == state.RouteDoor) && DoorGeometry.SteeredLately(state.SteeredAt, Time.time));
+		}
+
+		/// <summary>
+		/// Checks whether a viking is still on its way through a gate it opened or was left, or was within WantedFor
 		/// </summary>
 		/// <param name="viking">The viking</param>
-		/// <param name="opened">The gate as it was left to it, noting when its way last went through it</param>
+		/// <param name="opened">The gate as the viking has it to close, noting when its way last went through it</param>
 		/// <param name="info">The gate's info</param>
 		/// <returns>True when it is</returns>
 		private static bool StillWants(Character viking, OpenedDoor opened, DoorInfo info)
@@ -5597,7 +5638,7 @@ namespace VikingVillages
 				// The door its own way goes through, or that it's walking into, stays open - Update would only open the
 				// one it's walking into again
 				DoorInfo info = GetInfo(door);
-				bool ownWay = (door == state.CrossDoor || door == state.RouteDoor || DoorGeometry.IsAhead(info, position, heading));
+				bool ownWay = (OnOwnWay(state, door) || DoorGeometry.IsAhead(info, position, heading));
 				if (ownWay && AllWingsOpen(door))
 				{
 					continue;
