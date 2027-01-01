@@ -1373,17 +1373,20 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Checks whether the boat's road ends out at sea, with no shore past it to let its crew off on - like a quest's
-		/// road that ends on the water, by the world's plan
+		/// road that ends on the water, by the world's plan (see BoatRules.EndsAtSea). A shore under water shallow enough to
+		/// wade in, or that the road swims on from, is still a shore
 		/// </summary>
 		/// <returns>True when it does</returns>
 		public bool EndsAtSea()
 		{
-			if (WorldGenerator.instance == null || ZoneSystem.instance == null)
+			if (!Valid() || WorldGenerator.instance == null || ZoneSystem.instance == null)
 			{
 				return(false);
 			}
 			Vector3 land = Land;
-			return(WorldGenerator.instance.GetHeight(land.x, land.z) <= ZoneSystem.instance.m_waterLevel);
+			float depth = ZoneSystem.instance.m_waterLevel - WorldGenerator.instance.GetHeight(land.x, land.z);
+			// Checked every frame with a player on board, so the way is only read when the depth leaves it open
+			return(BoatRules.TooDeepToLand(depth) && BoatRules.EndsAtSea(Route(), land, depth));
 		}
 
 		/// <summary>
@@ -2106,11 +2109,11 @@ namespace VikingVillages
 		/// Has the one at the helm of a quest's boat setting out welcome each player who comes aboard, once, telling them
 		/// they'll be put ashore on the far side - with a player on board, its crew rides the boat there rather than being
 		/// gone at sea (see VillageLife.SailedAway). A boat whose road ends at sea puts nobody ashore, so it says nothing,
-		/// nor does one on its way to the Ashlands, which takes no player
+		/// nor does one turned back for the shore it set sail from, or one on its way to the Ashlands, which takes no player
 		/// </summary>
 		private void WelcomeRiders()
 		{
-			if (!OnQuest() || Homeward() || Ship.m_players.Count == 0 || EndsAtSea() || OffLimits)
+			if (!OnQuest() || Homeward() || TurnedBack() || Ship.m_players.Count == 0 || EndsAtSea() || OffLimits)
 			{
 				return;
 			}

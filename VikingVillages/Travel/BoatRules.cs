@@ -606,6 +606,26 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Checks whether a boat's way ends out at sea, with no shore past it to let its crew off on - when where it lets
+		/// them off is the last point it sails to and the water there is too deep to land in. A spot ashore past the last
+		/// point it sails to is a shore however deep it lies, since a road can go on by swimming from there
+		/// </summary>
+		/// <param name="route">The boat's way across the sea, without the spot ashore past it</param>
+		/// <param name="land">Where it lets its crew off</param>
+		/// <param name="depth">How far the ground there is under the water, in meters, below 0 for dry ground</param>
+		/// <returns>True when it does</returns>
+		internal static bool EndsAtSea(TravelRoad route, Vector3 land, float depth)
+		{
+			int last = route.Count - 1;
+			return(TooDeepToLand(depth) && last > 0 && route.SeaLeg(last) && TravelRoad.Flat(route.Points[last], land) < SamePoint);
+		}
+
+		/// <summary>
+		/// How near each other two points of a road are to count as the same one, in meters
+		/// </summary>
+		private const float SamePoint = 0.5f;
+
+		/// <summary>
 		/// How long a viking swims for the shore without getting SwimGain nearer before something counts as holding it up,
 		/// in seconds, and how much nearer that is, in meters
 		/// </summary>

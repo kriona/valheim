@@ -658,6 +658,27 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that a boat's way ends at sea only when it lets its crew off at the last point it sails to, in water too
+		/// deep to land in - and not at a shore under shallow water, or one the road swims on from
+		/// </summary>
+		[Fact]
+		public void ABoatsWayEndsAtSeaOnlyWithNoShorePastIt()
+		{
+			TravelRoad route = RoadOf((0f, false), (200f, true), (400f, true));
+			Vector3 end = route.Points[2];
+			Vector3 shore = new Vector3(432f, 0f, 0f);
+			Assert.True(BoatRules.EndsAtSea(route, end, 20f));
+			// The height a point is given isn't the same everywhere
+			Assert.True(BoatRules.EndsAtSea(route, new Vector3(end.x, 0f, end.z), 20f));
+			Assert.False(BoatRules.EndsAtSea(route, end, -1f));
+			Assert.False(BoatRules.EndsAtSea(route, end, 1f));
+			Assert.False(BoatRules.EndsAtSea(route, shore, -1f));
+			Assert.False(BoatRules.EndsAtSea(route, shore, 1f));
+			Assert.False(BoatRules.EndsAtSea(route, shore, 2f));
+			Assert.False(BoatRules.EndsAtSea(new TravelRoad(), end, 20f));
+		}
+
+		/// <summary>
 		/// Checks that a swim ashore counts as held up only after SwimStall seconds without getting SwimGain nearer, and
 		/// that getting nearer starts the count over
 		/// </summary>
