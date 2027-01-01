@@ -29,15 +29,34 @@ namespace VikingVillages
 			{
 				return(0);
 			}
+			return(sources.RemoveAll((NavMeshBuildSource source) => IsLeftOutLeaf(source.component as Collider)));
+		}
+
+		/// <summary>
+		/// Checks whether a collider is left out of the navmesh an agent walks on as the leaf of a wall's gate
+		/// </summary>
+		/// <param name="collider">The collider</param>
+		/// <param name="agentType">The agent</param>
+		/// <returns>True when it is</returns>
+		internal static bool LeavesOut(Collider collider, Pathfinding.AgentType agentType)
+		{
+			Pathfinding.AgentSettings settings = ((Pathfinding.instance != null) ? Pathfinding.instance.GetSettings(agentType) : null);
+			return(settings != null && ForVikings(settings.m_build.agentTypeID) && IsLeftOutLeaf(collider));
+		}
+
+		/// <summary>
+		/// Checks whether a collider is a leaf of a wall's gate that's left out of the Vikings' navmesh - one on the piece
+		/// layer
+		/// </summary>
+		/// <param name="collider">The collider, or null</param>
+		/// <returns>True when it is</returns>
+		private static bool IsLeftOutLeaf(Collider collider)
+		{
 			if (pieceLayer < 0)
 			{
 				pieceLayer = LayerMask.NameToLayer("piece");
 			}
-			return(sources.RemoveAll((NavMeshBuildSource source) =>
-			{
-				Collider collider = source.component as Collider;
-				return(collider != null && collider.gameObject.layer == pieceLayer && VillageStakeWall.IsWallGateLeaf(collider, out Door _));
-			}));
+			return(collider != null && collider.gameObject.layer == pieceLayer && VillageStakeWall.IsWallGateLeaf(collider, out Door _));
 		}
 
 		/// <summary>

@@ -155,8 +155,9 @@ namespace VikingVillages
 		/// Names for the log what a viking's body would meet standing on a corner of its path it couldn't get to - the
 		/// colliders it collides with within CornerBlockSlack past its body, from CornerBlockFrom above its feet up to its
 		/// head, nearest first, each with how far it stands from the corner seen from above, its layer, and whether the
-		/// navmesh is built around that layer (see Pathfinding.m_layers) - so a piece the body meets that the navmesh lets
-		/// the path pass close by shows
+		/// navmesh the viking walks on is built around it - around that layer (see Pathfinding.m_layers), other than the
+		/// leaves of a wall's gates (see WallGatePaths.LeavesOut) - so a piece the body meets that the navmesh lets the
+		/// path pass close by shows
 		/// </summary>
 		/// <param name="character">The viking</param>
 		/// <param name="corner">The corner</param>
@@ -173,6 +174,7 @@ namespace VikingVillages
 			float low = CornerBlockFrom + radius;
 			float high = Mathf.Max(low, body.height - radius);
 			int mask = CollidesWith(character.gameObject.layer);
+			BaseAI ai = character.GetBaseAI();
 			int count = Physics.OverlapCapsuleNonAlloc(corner + Vector3.up * low, corner + Vector3.up * high, radius, cornerHits, mask, QueryTriggerInteraction.Ignore);
 			List<KeyValuePair<float, string>> found = new List<KeyValuePair<float, string>>();
 			for (int i = 0; i < count; i++)
@@ -185,7 +187,7 @@ namespace VikingVillages
 				Vector3 nearest = collider.ClosestPointOnBounds(corner + Vector3.up * low);
 				float off = Utils.DistanceXZ(nearest, corner);
 				int layer = collider.gameObject.layer;
-				bool baked = ((Pathfinding.instance.m_layers.value & (1 << layer)) != 0);
+				bool baked = ((Pathfinding.instance.m_layers.value & (1 << layer)) != 0 && (ai == null || !WallGatePaths.LeavesOut(collider, ai.m_pathAgentType)));
 				WearNTear piece = collider.GetComponentInParent<WearNTear>();
 				Character other = collider.GetComponentInParent<Character>();
 				string name = ((other != null) ? TestLog.Name(other, "F1") : "the " + Utils.GetPrefabName((piece != null) ? piece.gameObject : collider.gameObject) + " at " + Coords.Of(nearest, "F1"));
