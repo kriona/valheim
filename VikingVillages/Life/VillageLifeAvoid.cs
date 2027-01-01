@@ -122,7 +122,8 @@ namespace VikingVillages
 		/// </summary>
 		/// <param name="list">The list, by ZDO, with until when each is left alone</param>
 		/// <param name="view">The chest, loot or piece</param>
-		/// <param name="seconds">How long it's left alone</param>
+		/// <param name="seconds">How long it's left alone - at least DeckGraveAvoidTime for a viking's tombstone in the water
+		/// under a deck (see GraveUnderDeck)</param>
 		/// <param name="walkNotCounted">Why the viking's walk there says nothing about the thing, as its caller sees it,
 		/// or null - used when none of TryNotCounted's reasons holds</param>
 		private void Avoid(Dictionary<ZDOID, float> list, ZNetView view, float seconds, string walkNotCounted = null)
@@ -140,6 +141,10 @@ namespace VikingVillages
 			bool chest = (view.GetComponent<Container>() != null && !IsGrave(view));
 			string notCounted = (TryNotCounted(view.transform.position) ?? DroppedBeforeNavmesh(view) ?? walkNotCounted ?? ((swimRefusedFrame == Time.frameCount) ? SwimNotCounted : null) ?? ((chest && HeldUpAtOtherDoor(view.transform.position)) ? HeldUpAtDoor : null));
 			bool navmeshDue = (notCounted == NavmeshNotBuilt || notCounted == NavmeshNotRebuilt);
+			if (GraveUnderDeck(view))
+			{
+				seconds = Mathf.Max(seconds, DeckGraveAvoidTime);
+			}
 			list[thing] = Time.time + (navmeshDue ? Mathf.Min(seconds, NavmeshWait) : seconds);
 			string name = Utils.GetPrefabName(view.gameObject);
 			// A chest is counted with its place, since a village has several and the one out of reach is worth knowing - and

@@ -187,6 +187,52 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// How long a viking leaves a tombstone in the water under a deck alone when it can't get to it, in seconds -
+		/// longer than AvoidTime, since it stays out of reach until it drifts out or the deck is gone, and a viking can
+		/// drown trying
+		/// </summary>
+		private const float DeckGraveAvoidTime = 300f;
+
+		/// <summary>
+		/// How far below and above the water's surface a deck over a tombstone is looked for, in meters, and how wide the
+		/// look is from its middle
+		/// </summary>
+		private const float DeckGraveBelow = 2f;
+		private const float DeckGraveAbove = 3f;
+		private const float DeckGraveWidth = 0.3f;
+
+		/// <summary>
+		/// Checks whether an object is a viking's tombstone floating or lying in the water under something built, like a
+		/// dock or its stairs - not under a ship, which sails off
+		/// </summary>
+		/// <param name="view">The object</param>
+		/// <returns>True when it is</returns>
+		private static bool GraveUnderDeck(ZNetView view)
+		{
+			if (!IsGrave(view) || ZoneSystem.instance == null)
+			{
+				return(false);
+			}
+			Vector3 lying = view.transform.position;
+			float water = ZoneSystem.instance.m_waterLevel;
+			if (lying.y > water + SwimSurface || ZoneSystem.instance.GetGroundHeight(lying) >= water)
+			{
+				return(false);
+			}
+			EnsureOverheadMask();
+			Vector3 from = new Vector3(lying.x, water - DeckGraveBelow, lying.z);
+			foreach (RaycastHit hit in Physics.SphereCastAll(from, DeckGraveWidth, Vector3.up, DeckGraveBelow + DeckGraveAbove, overheadMask, QueryTriggerInteraction.Ignore))
+			{
+				// What the look starts inside of, like a pole, is given as hit at the world's origin, below the tombstone
+				if (hit.point.y > lying.y && hit.collider.GetComponentInParent<WearNTear>() != null && hit.collider.GetComponentInParent<Ship>() == null)
+				{
+					return(true);
+				}
+			}
+			return(false);
+		}
+
+		/// <summary>
 		/// Gets a viking's tombstone's chest
 		/// </summary>
 		/// <param name="view">The object</param>

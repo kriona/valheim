@@ -373,6 +373,10 @@ namespace VikingVillages
 				{
 					return(false);
 				}
+				if (job is LootJob looting)
+				{
+					looting.LeaveGraveTiring();
+				}
 				Interrupt("tiring in the water");
 				tiredSwim = true;
 				ResetStuck();

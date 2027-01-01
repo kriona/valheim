@@ -376,6 +376,21 @@ namespace VikingVillages
 			}
 
 			/// <summary>
+			/// Leaves a viking's tombstone in the water under a deck alone when the viking tires swimming to it (see
+			/// GraveUnderDeck), before the job ends, so it doesn't swim back to it as soon as it has rested
+			/// </summary>
+			public void LeaveGraveTiring()
+			{
+				if (loot == null || !GraveUnderDeck(loot))
+				{
+					return;
+				}
+				float off = Utils.DistanceXZ(loot.transform.position, life.transform.position);
+				life.Avoid(loot, DeckGraveAvoidTime, (WalkTryCounts(setOut, off) ? null : "the viking's walk there made no headway"));
+				life.DebugAvoid(loot, "it tired swimming to it under a deck, " + off.ToString("F1") + "m from it, having set out " + setOut.ToString("F1") + "m from it");
+			}
+
+			/// <summary>
 			/// Gets where the loot the viking is going for lies, which the loot lying near it is left to the viking for
 			/// (see OthersGathering)
 			/// </summary>
