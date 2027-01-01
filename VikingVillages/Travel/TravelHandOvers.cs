@@ -171,24 +171,51 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Lists the GUIDs of the PC and NPC vikings in the world, leaving out those being taken out of it this moment, a
-		/// Dvergr envoy's and the stand-ins for vikings out trading, which carry the GUIDs of the vikings they stand in
-		/// for (see QuestVisits)
+		/// Lists the GUIDs of the PC and NPC vikings in the world (see VikingsAmong)
 		/// </summary>
 		/// <returns>The GUIDs</returns>
 		private static HashSet<string> InWorld()
 		{
-			HashSet<string> found = new HashSet<string>();
+			return(new HashSet<string>(VikingsAmong(ZDOMan.instance.m_objectsByID.Values).ConvertAll(VikingIdentity.Get)));
+		}
+
+		/// <summary>
+		/// Finds the PC and NPC vikings among some ZDOs, leaving out those being taken out of the world this moment, a
+		/// Dvergr envoy's and the stand-ins for vikings out trading, which carry the GUIDs of the vikings they stand in
+		/// for (see QuestVisits)
+		/// </summary>
+		/// <param name="zdos">The ZDOs</param>
+		/// <returns>The vikings' ZDOs</returns>
+		internal static List<ZDO> VikingsAmong(IEnumerable<ZDO> zdos)
+		{
+			List<ZDO> found = new List<ZDO>();
 			HashSet<ZDOID> going = new HashSet<ZDOID>(ZDOMan.instance.m_destroySendList);
-			foreach (ZDO zdo in ZDOMan.instance.m_objectsByID.Values)
+			foreach (ZDO zdo in zdos)
 			{
-				int prefab = zdo.GetPrefab();
-				if (VikingCore.IsPlayerLikePrefab(prefab) && !going.Contains(zdo.m_uid) && !QuestVisits.Is(zdo) && !Envoy.Is(zdo))
+				if (VikingCore.IsPlayerLikePrefab(zdo.GetPrefab()) && !going.Contains(zdo.m_uid) && !QuestVisits.Is(zdo) && !Envoy.Is(zdo))
 				{
-					found.Add(VikingIdentity.Get(zdo));
+					found.Add(zdo);
 				}
 			}
 			return(found);
+		}
+
+		/// <summary>
+		/// Lists the GUIDs of a quest's vikings handed to another player's game that haven't come into the world yet
+		/// </summary>
+		/// <param name="questId">The quest's ID</param>
+		/// <returns>The GUIDs</returns>
+		internal static List<string> OwedOnQuest(string questId)
+		{
+			List<string> owed = new List<string>();
+			foreach (TravelHandOver copy in copies)
+			{
+				if (copy.Entry.QuestId == questId)
+				{
+					owed.AddRange(copy.Entry.Vikings.ConvertAll(VikingIdentity.OfSnapshot));
+				}
+			}
+			return(owed);
 		}
 
 		/// <summary>

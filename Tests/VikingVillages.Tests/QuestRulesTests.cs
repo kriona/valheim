@@ -915,6 +915,52 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that a viking missing as its quest sets out is lost only when it's neither on the quest's road nor alive
+		/// anywhere in the world, and that one alive but not riding out is left to be asked about again
+		/// </summary>
+		/// <param name="left">Whether it's gone on the quest's road</param>
+		/// <param name="alive">Whether it's alive in the world</param>
+		/// <param name="riding">Whether it's riding out on the quest</param>
+		/// <param name="expected">The list it ends up in, or "" for none</param>
+		[Theory]
+		[InlineData(true, false, false, "gone")]
+		[InlineData(true, true, true, "gone")]
+		[InlineData(false, true, true, "sailing")]
+		[InlineData(false, true, false, "")]
+		[InlineData(false, false, false, "lost")]
+		public void OnlyAVikingNowhereInTheWorldIsLost(bool left, bool alive, bool riding, string expected)
+		{
+			HashSet<string> gone = new HashSet<string>();
+			if (left)
+			{
+				gone.Add("a");
+			}
+			Dictionary<string, bool> living = new Dictionary<string, bool>();
+			if (alive)
+			{
+				living["a"] = riding;
+			}
+			QuestRules.Missing missing = QuestRules.SortMissing(new List<string> { "a" }, gone, living);
+			Assert.Equal((expected == "gone"), missing.Gone.Contains("a"));
+			Assert.Equal((expected == "sailing"), missing.Sailing.Contains("a"));
+			Assert.Equal((expected == "lost"), missing.Lost.Contains("a"));
+		}
+
+		/// <summary>
+		/// Checks that each of a quest's missing vikings is sorted by what became of it, leaving out those not asked about
+		/// </summary>
+		[Fact]
+		public void MissingVikingsAreSortedEachOnTheirOwn()
+		{
+			HashSet<string> left = new HashSet<string> { "a", "x" };
+			Dictionary<string, bool> alive = new Dictionary<string, bool> { { "b", true }, { "c", false }, { "y", true } };
+			QuestRules.Missing missing = QuestRules.SortMissing(new List<string> { "a", "b", "c", "d" }, left, alive);
+			Assert.Equal(new List<string> { "a" }, missing.Gone);
+			Assert.Equal(new List<string> { "b" }, missing.Sailing);
+			Assert.Equal(new List<string> { "d" }, missing.Lost);
+		}
+
+		/// <summary>
 		/// Checks that a viking forgets only the companions who never came along
 		/// </summary>
 		[Fact]

@@ -154,6 +154,46 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// What became of a quest's vikings no longer in the village as it sets out, by their GUIDs - those gone on its
+		/// road, those alive on its boats, and those lost, as they died before they left (see SortMissing)
+		/// </summary>
+		internal class Missing
+		{
+			public List<string> Gone = new List<string>();
+			public List<string> Sailing = new List<string>();
+			public List<string> Lost = new List<string>();
+		}
+
+		/// <summary>
+		/// Sorts a quest's vikings no longer in the village by what became of them. One alive in the world but not riding
+		/// out on the quest is in none of the lists, since it can still leave
+		/// </summary>
+		/// <param name="asked">The vikings' GUIDs</param>
+		/// <param name="left">The GUIDs of those gone on the quest's road</param>
+		/// <param name="alive">Whether each of those alive in the world is riding out on the quest, by its GUID</param>
+		/// <returns>The vikings, sorted</returns>
+		internal static Missing SortMissing(List<string> asked, HashSet<string> left, Dictionary<string, bool> alive)
+		{
+			Missing missing = new Missing();
+			foreach (string member in asked)
+			{
+				if (left.Contains(member))
+				{
+					missing.Gone.Add(member);
+				}
+				else if (!alive.TryGetValue(member, out bool sailing))
+				{
+					missing.Lost.Add(member);
+				}
+				else if (sailing)
+				{
+					missing.Sailing.Add(member);
+				}
+			}
+			return(missing);
+		}
+
+		/// <summary>
 		/// How long after a village's last quest came back it waits before it sends out another, as a share of a day
 		/// </summary>
 		public const float RestBetween = 0.25f;

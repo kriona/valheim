@@ -2027,9 +2027,11 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Answers on the server which of some of a quest's vikings are in the group it keeps, and which are neither there
-		/// nor by the village, where one can stand without being loaded for the client asking - not while it hasn't read the
-		/// groups it keeps yet
+		/// Answers on the server which of some of a quest's vikings are in the group it keeps or handed over, which are lost,
+		/// being neither there nor anywhere in the world, and which are out on the quest's boats (see
+		/// QuestRules.SortMissing) - not while it hasn't read the groups it keeps yet. It looks by the village first, where
+		/// one can stand without being loaded for the client asking, and through the whole world only for one it doesn't
+		/// find there, as a player riding along can take a boat any distance
 		/// </summary>
 		/// <param name="sender">The client asking</param>
 		/// <param name="farm">Where the village stands</param>
@@ -2043,14 +2045,63 @@ namespace VikingVillages
 			}
 			TravelEntry group = queue.Find((TravelEntry entry) => entry.QuestId == questId);
 			HashSet<string> left = ((group != null) ? new HashSet<string>(group.Vikings.ConvertAll(VikingIdentity.OfSnapshot)) : new HashSet<string>());
+			left.UnionWith(TravelHandOvers.OwedOnQuest(questId));
+			left.UnionWith(HeldOnQuest(questId));
+			List<string> asked = ReadStrings(pkg);
 			List<ZDO> near = new List<ZDO>();
 			VillageRespawn.ZdosNear(farm, QuestAskReach, near);
-			HashSet<string> there = new HashSet<string>(near.FindAll((ZDO zdo) => VikingCore.IsPlayerLikePrefab(zdo.GetPrefab())).ConvertAll(VikingIdentity.Get));
-			List<string> asked = ReadStrings(pkg);
+			Dictionary<string, bool> alive = AliveOnQuest(near, asked, questId);
+			if (asked.Exists((string member) => !left.Contains(member) && !alive.ContainsKey(member)))
+			{
+				alive = AliveOnQuest(ZDOMan.instance.m_objectsByID.Values, asked, questId);
+			}
+			QuestRules.Missing missing = QuestRules.SortMissing(asked, left, alive);
 			ZPackage answer = new ZPackage();
-			WriteStrings(answer, asked.FindAll((string member) => left.Contains(member)));
-			WriteStrings(answer, asked.FindAll((string member) => !left.Contains(member) && !there.Contains(member)));
+			WriteStrings(answer, missing.Gone);
+			WriteStrings(answer, missing.Lost);
+			WriteStrings(answer, missing.Sailing);
 			ZRoutedRpc.instance.InvokeRoutedRPC(sender, QuestGoneRpc, farm, questId, answer);
+		}
+
+		/// <summary>
+		/// Finds some of a quest's vikings among the world's ZDOs, and whether each is riding out on the quest - on its
+		/// boats, or walking off past the sea
+		/// </summary>
+		/// <param name="zdos">The ZDOs to look through</param>
+		/// <param name="asked">The vikings' GUIDs</param>
+		/// <param name="questId">The quest's ID</param>
+		/// <returns>Whether each one found is riding out, by its GUID</returns>
+		private static Dictionary<string, bool> AliveOnQuest(IEnumerable<ZDO> zdos, List<string> asked, string questId)
+		{
+			Dictionary<string, bool> alive = new Dictionary<string, bool>();
+			foreach (ZDO zdo in TravelHandOvers.VikingsAmong(zdos))
+			{
+				string member = VikingIdentity.Get(zdo);
+				if (asked.Contains(member))
+				{
+					QuestRide ride = (VillageLife.RidingOutOnQuest(zdo) ? QuestRide.Decode(zdo.GetByteArray(VillageLife.QuestRideKey)) : null);
+					alive[member] = (ride != null && ride.Record.Id == questId);
+				}
+			}
+			return(alive);
+		}
+
+		/// <summary>
+		/// Lists the GUIDs of a quest's vikings in the groups handed to this client to bring home
+		/// </summary>
+		/// <param name="questId">The quest's ID</param>
+		/// <returns>The GUIDs</returns>
+		private static List<string> HeldOnQuest(string questId)
+		{
+			List<string> here = new List<string>();
+			foreach (KeyValuePair<TravelEntry, float> group in held)
+			{
+				if (group.Key.QuestId == questId)
+				{
+					here.AddRange(group.Key.Vikings.ConvertAll(VikingIdentity.OfSnapshot));
+				}
+			}
+			return(here);
 		}
 
 		/// <summary>
@@ -2060,21 +2111,17 @@ namespace VikingVillages
 		/// <param name="sender">The server</param>
 		/// <param name="farm">Where the village stands</param>
 		/// <param name="questId">The quest's ID</param>
-		/// <param name="pkg">The GUIDs of the vikings on its road, and of those neither there nor by the village</param>
+		/// <param name="pkg">The GUIDs of the vikings on its road, of those nowhere in the world, and of those out on its
+		/// boats</param>
 		private static void OnQuestGone(long sender, Vector3 farm, string questId, ZPackage pkg)
 		{
 			List<string> gone = ReadStrings(pkg);
 			List<string> lost = ReadStrings(pkg);
-			foreach (KeyValuePair<TravelEntry, float> group in held)
-			{
-				if (group.Key.QuestId == questId)
-				{
-					List<string> here = group.Key.Vikings.ConvertAll(VikingIdentity.OfSnapshot);
-					gone.AddRange(lost.FindAll((string member) => here.Contains(member)));
-					lost.RemoveAll((string member) => here.Contains(member));
-				}
-			}
-			VillageQuests.NoteGone(farm, questId, gone, lost);
+			List<string> sailing = ReadStrings(pkg);
+			List<string> here = HeldOnQuest(questId);
+			gone.AddRange(lost.FindAll(here.Contains));
+			lost.RemoveAll(here.Contains);
+			VillageQuests.NoteGone(farm, questId, gone, lost, sailing);
 		}
 
 		/// <summary>

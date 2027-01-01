@@ -961,13 +961,14 @@ namespace VikingVillages
 			{
 				return;
 			}
-			// One out on a boat can be too far off to be loaded here, so only those of a quest on foot are taken for dead
-			if (missing.Count > 0 && !record.BySea)
+			// One out on a boat can be too far off to be loaded here, so the server tells those gone from those who died (see
+			// NoteGone)
+			if (missing.Count > 0)
 			{
 				VillageTravel.AskQuestGone(village.Farm, record.Id, missing);
 				return;
 			}
-			if (record.HeldSince != 0L && !LookAtHeld(village, record, found, aboard || missing.Count > 0 || record.Gone.Count > 0, holding.Count > 0))
+			if (record.HeldSince != 0L && !LookAtHeld(village, record, found, aboard || record.Gone.Count > 0, holding.Count > 0))
 			{
 				return;
 			}
@@ -1261,13 +1262,16 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Notes which of a quest's vikings no longer in the village left on it, as the server answers LookAtLeaving, and
-		/// takes the others off it, as they died before they left - giving up on it when none of its vikings is left
+		/// takes those that died before they left off it - giving up on it when none of its vikings is left. Those out on its
+		/// boats, too far off to be loaded here, count as gone once its vikings were let go to leave - before that, a boat
+		/// still waits at the shore for the others
 		/// </summary>
 		/// <param name="farm">Where the village stands</param>
 		/// <param name="questId">The quest's ID</param>
 		/// <param name="gone">The GUIDs of those that left</param>
-		/// <param name="lost">The GUIDs of those that didn't</param>
-		public static void NoteGone(Vector3 farm, string questId, List<string> gone, List<string> lost)
+		/// <param name="lost">The GUIDs of those that died</param>
+		/// <param name="sailing">The GUIDs of those alive on its boats</param>
+		public static void NoteGone(Vector3 farm, string questId, List<string> gone, List<string> lost, List<string> sailing)
 		{
 			Village village = Village.ForFarm(farm);
 			QuestRecord record = ((village != null && village.IsOwner()) ? Read(village, questId) : null);
@@ -1276,6 +1280,10 @@ namespace VikingVillages
 				return;
 			}
 			List<string> left = gone.FindAll((string member) => record.Members.Contains(member) && !record.Gone.Contains(member));
+			if (record.GoAt != 0L)
+			{
+				left.AddRange(sailing.FindAll((string member) => record.Members.Contains(member) && !record.Gone.Contains(member) && FindMember(village, member) == null));
+			}
 			List<string> died = lost.FindAll((string member) => record.Members.Contains(member) && !record.Gone.Contains(member) && FindMember(village, member) == null);
 			if (left.Count == 0 && died.Count == 0)
 			{
