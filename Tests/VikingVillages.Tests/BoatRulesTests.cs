@@ -646,6 +646,36 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that a viking can land on dry ground and in water it can wade in, but not in deeper water
+		/// </summary>
+		[Fact]
+		public void AVikingLandsWhereItCanWade()
+		{
+			Assert.False(BoatRules.TooDeepToLand(-2f));
+			Assert.False(BoatRules.TooDeepToLand(1f));
+			Assert.True(BoatRules.TooDeepToLand(BoatRules.OutInWaterDepth));
+			Assert.True(BoatRules.TooDeepToLand(6f));
+		}
+
+		/// <summary>
+		/// Checks that a swim ashore counts as held up only after SwimStall seconds without getting SwimGain nearer, and
+		/// that getting nearer starts the count over
+		/// </summary>
+		[Fact]
+		public void ASwimAshoreStallsOnceItGetsNoNearer()
+		{
+			float nearest = float.MaxValue;
+			float since = 0f;
+			Assert.False(BoatRules.SwimStalled(30f, 100f, ref nearest, ref since));
+			Assert.Equal(30f, nearest);
+			Assert.False(BoatRules.SwimStalled(29.5f, 100f + BoatRules.SwimStall - 1f, ref nearest, ref since));
+			Assert.True(BoatRules.SwimStalled(29.5f, 100f + BoatRules.SwimStall, ref nearest, ref since));
+			Assert.False(BoatRules.SwimStalled(29f, 100f + BoatRules.SwimStall, ref nearest, ref since));
+			Assert.False(BoatRules.SwimStalled(35f, 101f + BoatRules.SwimStall, ref nearest, ref since));
+			Assert.True(BoatRules.SwimStalled(35f, 100f + 2f * BoatRules.SwimStall, ref nearest, ref since));
+		}
+
+		/// <summary>
 		/// Checks that a boat comes in to the far shore only past the last waypoint of its road, from anywhere within
 		/// ComeInReach of the spot ashore
 		/// </summary>

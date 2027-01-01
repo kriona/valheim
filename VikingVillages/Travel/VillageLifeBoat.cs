@@ -130,7 +130,7 @@ namespace VikingVillages
 
 		/// <summary>
 		/// How far out the nearest shore is looked for, in steps of how far, and how many ways, in meters, and how long a
-		/// viking has to be out of the water to count as ashore, in seconds
+		/// viking has to be out of the water, or wading in the shallows, to count as ashore, in seconds
 		/// </summary>
 		private const float ShoreSearch = 400f;
 		private const float ShoreStep = 10f;
@@ -180,12 +180,24 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Its swim ashore - where it swims to, whether it climbs onto a ship nearer than that on the way, as one swimming
-		/// for the nearest land does, and how long it has been out of the water - drowning on the way as any viking in the
-		/// water does once its stamina runs out (see LivingVikingBody.OnSwimming)
+		/// for the nearest land does, and how long it has been out of the water or wading - drowning on the way as any
+		/// viking in the water does once its stamina runs out (see LivingVikingBody.OnSwimming)
 		/// </summary>
 		private Vector3 swimTo;
 		private bool swimForShips;
 		private float ashoreFor;
+
+		/// <summary>
+		/// How a viking held up on its swim ashore gets there (see SwimOn) - the nearest it has come to where it swims, in
+		/// meters, and when, in Time.time seconds, whether it goes by the path there, and the shores it couldn't get to,
+		/// how near them other shore is left out too, in meters, and how many it remembers
+		/// </summary>
+		private float swimNearest = float.MaxValue;
+		private float swimNearestAt;
+		private bool swimByPath;
+		private readonly List<Vector3> shoresFailed = new List<Vector3>();
+		private const float ShoreFailedReach = 8f;
+		private const int ShoresFailedMost = 3;
 
 		/// <summary>
 		/// Its jump onto the dock its boat came home to - the fastest it jumps out, in meters a second, how many jumps it
@@ -1664,17 +1676,42 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Gets where the crew of the viking's boat swims to as it lands - the far shore, or the nearest dry ground when
-		/// the boat lets it off by the village it sails from (see VikingBoat.TurnedBack)
+		/// the boat lets it off by the village it sails from (see VikingBoat.TurnedBack) or the water at the far shore's spot
+		/// is too deep to land in, since a road's points on land can lie under shallow water
 		/// </summary>
 		/// <returns>The spot, or zero for the nearest dry ground</returns>
 		private Vector3 LandingShore()
 		{
-			return(myBoat.TurnedBack() ? Vector3.zero : myBoat.Land);
+			return((myBoat.TurnedBack() || TooDeepToLand(myBoat.Land)) ? Vector3.zero : myBoat.Land);
+		}
+
+		/// <summary>
+		/// Checks whether the water at a spot is too deep for a viking to come ashore there (see BoatRules.TooDeepToLand) -
+		/// by the world's plan where the ground isn't loaded
+		/// </summary>
+		/// <param name="spot">The spot</param>
+		/// <returns>True when it is</returns>
+		private static bool TooDeepToLand(Vector3 spot)
+		{
+			if (ZoneSystem.instance == null)
+			{
+				return(false);
+			}
+			if (!ZoneSystem.instance.GetGroundHeight(spot, out float ground))
+			{
+				if (WorldGenerator.instance == null)
+				{
+					return(false);
+				}
+				ground = WorldGenerator.instance.GetHeight(spot.x, spot.z);
+			}
+			return(BoatRules.TooDeepToLand(ZoneSystem.instance.m_waterLevel - ground));
 		}
 
 		/// <summary>
 		/// Starts the viking swimming for the shore - to a spot given, or the nearest dry ground, climbing onto a ship
-		/// nearer than that on the way (see SwimAshore)
+		/// nearer than that on the way (see SwimAshore). A swim for ground or a rest ashore it was on is over, so it doesn't
+		/// pick either up again once it's ashore (see UpdateTiredSwim)
 		/// </summary>
 		/// <param name="zdo">Its ZDO</param>
 		/// <param name="why">Landing at the far shore, or wrecked</param>
@@ -1688,6 +1725,11 @@ namespace VikingVillages
 			onDeckFor = 0f;
 			deckJumps = 0;
 			leapTo = Vector3.zero;
+			swimNearest = float.MaxValue;
+			swimByPath = false;
+			shoresFailed.Clear();
+			EndTiredSwim();
+			ashoreRestUntil = -1f;
 			SetCrossing(zdo, why);
 		}
 
@@ -1763,14 +1805,8 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// How deep the water where a viking stands has to be for it to count as out in the water, swimming or not, in
-		/// meters
-		/// </summary>
-		private const float OutInWaterDepth = 1.5f;
-
-		/// <summary>
-		/// Checks whether the viking is out in the water - swimming, or standing where the water is OutInWaterDepth deep -
-		/// rather than at the shore
+		/// Checks whether the viking is out in the water - swimming, or standing where the water is
+		/// BoatRules.OutInWaterDepth deep - rather than at the shore
 		/// </summary>
 		/// <returns>True when it is</returns>
 		private bool OutInWater()
@@ -1779,7 +1815,7 @@ namespace VikingVillages
 			{
 				return(true);
 			}
-			return(ZoneSystem.instance != null && ZoneSystem.instance.m_waterLevel - ZoneSystem.instance.GetGroundHeight(transform.position) >= OutInWaterDepth);
+			return(ZoneSystem.instance != null && BoatRules.TooDeepToLand(ZoneSystem.instance.m_waterLevel - ZoneSystem.instance.GetGroundHeight(transform.position)));
 		}
 
 		/// <summary>
@@ -1972,7 +2008,8 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Finds the nearest dry ground to a point, from the world's plan, in rings out from it
+		/// Finds the nearest dry ground to a point, from the world's plan, in rings out from it, leaving out any dug too deep
+		/// to land on (see TooDeepToLand)
 		/// </summary>
 		/// <param name="from">The point</param>
 		/// <param name="takes">Checks whether a spot will do, or null when any does</param>
@@ -1990,7 +2027,7 @@ namespace VikingVillages
 				{
 					float angle = 2f * Mathf.PI * i / ShoreWays;
 					Vector3 point = from + new Vector3(Mathf.Cos(angle), 0f, Mathf.Sin(angle)) * radius;
-					if ((takes == null || takes(point)) && WorldGenerator.instance.GetHeight(point.x, point.z) > water + 0.5f)
+					if ((takes == null || takes(point)) && WorldGenerator.instance.GetHeight(point.x, point.z) > water + 0.5f && !TooDeepToLand(point))
 					{
 						return(point);
 					}
@@ -2002,9 +2039,10 @@ namespace VikingVillages
 		/// <summary>
 		/// Swims the viking for the shore, once any jump onto a dock is done (see Leaping) - drowning on the way once its
 		/// stamina runs out, as any viking in the water does (see LivingVikingBody.OnSwimming) - and once it has been out of
-		/// the water a moment, goes on along its road from the far shore, or plans its road again from where it washed up.
-		/// One swimming for the nearest land climbs onto any ship whose ladder is nearer than that instead, a player's too,
-		/// and rides along on it (see BoardAsPassenger). Standing on a ship's deck isn't being ashore (see OffDeck)
+		/// the water or wading in the shallows a moment (see OutInWater), goes on along its road from the far shore, or plans
+		/// its road again from where it washed up. Held up on the way, it finds another (see SwimOn). One swimming for the
+		/// nearest land climbs onto any ship whose ladder is nearer than that instead, a player's too, and rides along on it
+		/// (see BoardAsPassenger). Standing on a ship's deck isn't being ashore (see OffDeck)
 		/// </summary>
 		/// <param name="dt">Seconds since the AI's last update</param>
 		/// <param name="zdo">Its ZDO</param>
@@ -2013,9 +2051,12 @@ namespace VikingVillages
 		{
 			if (Leaping() || OffDeck(dt, zdo))
 			{
+				swimNearest = float.MaxValue;
 				return(true);
 			}
-			if (humanoid.InWater() && swimForShips)
+			// The ground under a dock can lie in deep water, so a viking on its deck is told by its feet being dry
+			bool inWater = (humanoid.InWater() && OutInWater());
+			if (inWater && swimForShips)
 			{
 				Ship ship = NearestShip(null, out Vector3 ladder, out float distance);
 				if (ship != null && distance < Utils.DistanceXZ(swimTo, transform.position))
@@ -2026,21 +2067,21 @@ namespace VikingVillages
 						return(true);
 					}
 					mover = "swimming for the nearest boat";
+					swimNearest = float.MaxValue;
 					Vector3 toShip = ladder - transform.position;
 					toShip.y = 0f;
 					ai.MoveTowards(toShip.normalized, true);
 					return(true);
 				}
 			}
-			if (humanoid.InWater())
+			if (inWater)
 			{
 				ashoreFor = 0f;
 				mover = ((body != null && body.Drowning()) ? "drowning on its way to the shore" : "swimming for the shore");
-				Vector3 way = swimTo - transform.position;
-				way.y = 0f;
-				ai.MoveTowards(way.normalized, true);
+				SwimOn(dt);
 				return(true);
 			}
+			swimNearest = float.MaxValue;
 			ashoreFor += dt;
 			if (ashoreFor < AshoreTime)
 			{
@@ -2051,6 +2092,62 @@ namespace VikingVillages
 			}
 			Ashore(zdo);
 			return(true);
+		}
+
+		/// <summary>
+		/// Moves the viking on toward the shore it swims for, in a direct line - and once it gets no nearer, held up by
+		/// something or there already in water too deep to stand in (see BoatRules.SwimStalled), by the path there. When
+		/// that doesn't get it ashore either, it makes for the nearest other shore (see SwimForOtherShore)
+		/// </summary>
+		/// <param name="dt">Seconds since the AI's last update</param>
+		private void SwimOn(float dt)
+		{
+			if (!swimByPath)
+			{
+				if (!BoatRules.SwimStalled(Utils.DistanceXZ(swimTo, transform.position), Time.time, ref swimNearest, ref swimNearestAt))
+				{
+					Vector3 way = swimTo - transform.position;
+					way.y = 0f;
+					ai.MoveTowards(way.normalized, true);
+					return;
+				}
+				swimByPath = true;
+				ResetStuck();
+				TestLog.Count("Troubles", "held up swimming ashore");
+				if (TestLog.On || Player.m_debugMode)
+				{
+					Plugin.Log.LogInfo("Swim: " + LogName() + " at " + Coords.Of(transform.position) + " gets no nearer the shore at " + Coords.Of(swimTo) + ", " + Utils.DistanceXZ(swimTo, transform.position).ToString("F0") + "m off, so it looks for a path there");
+				}
+			}
+			if (Go(dt, swimTo, 2f, true))
+			{
+				moveFailed = false;
+				SwimForOtherShore();
+			}
+		}
+
+		/// <summary>
+		/// Has the viking swim for the nearest shore ShoreFailedReach or more from the last ShoresFailedMost it couldn't get
+		/// ashore at, or for the same one again when there's no other
+		/// </summary>
+		private void SwimForOtherShore()
+		{
+			shoresFailed.Add(swimTo);
+			if (shoresFailed.Count > ShoresFailedMost)
+			{
+				shoresFailed.RemoveAt(0);
+			}
+			Vector3 failed = swimTo;
+			Vector3 other = NearestShore(transform.position, (Vector3 point) => !shoresFailed.Exists((Vector3 shore) => Utils.DistanceXZ(shore, point) < ShoreFailedReach));
+			bool found = (other != transform.position);
+			swimTo = (found ? other : swimTo);
+			swimByPath = false;
+			swimNearest = float.MaxValue;
+			TestLog.Count("Troubles", "couldn't get ashore where it swam");
+			if (TestLog.On || Player.m_debugMode)
+			{
+				Plugin.Log.LogInfo("Swim: " + LogName() + " at " + Coords.Of(transform.position) + " can't get ashore at " + Coords.Of(failed) + ", so it " + (found ? "swims for the shore at " + Coords.Of(swimTo) : "tries again, with no other shore within " + ShoreSearch.ToString("F0") + "m"));
+			}
 		}
 
 		/// <summary>

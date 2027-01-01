@@ -590,6 +590,48 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// How deep the water where a viking stands has to be for it to count as out in the water rather than wading at the
+		/// shore, in meters
+		/// </summary>
+		internal const float OutInWaterDepth = 1.5f;
+
+		/// <summary>
+		/// Checks whether water is too deep for a viking standing in it to count as ashore
+		/// </summary>
+		/// <param name="depth">How far the ground is under the water, in meters, below 0 for dry ground</param>
+		/// <returns>True when it is</returns>
+		internal static bool TooDeepToLand(float depth)
+		{
+			return(depth >= OutInWaterDepth);
+		}
+
+		/// <summary>
+		/// How long a viking swims for the shore without getting SwimGain nearer before something counts as holding it up,
+		/// in seconds, and how much nearer that is, in meters
+		/// </summary>
+		internal const float SwimStall = 10f;
+		internal const float SwimGain = 1f;
+
+		/// <summary>
+		/// Follows how near a viking has got to the shore it swims for, and checks whether it has stopped getting nearer
+		/// </summary>
+		/// <param name="distance">How far the shore is, in meters</param>
+		/// <param name="now">The time, in seconds</param>
+		/// <param name="nearest">The nearest it has come, in meters, or float.MaxValue to start over</param>
+		/// <param name="since">When it came that near, in seconds</param>
+		/// <returns>True once it has gone SwimStall seconds without getting SwimGain nearer</returns>
+		internal static bool SwimStalled(float distance, float now, ref float nearest, ref float since)
+		{
+			if (distance <= nearest - SwimGain)
+			{
+				nearest = distance;
+				since = now;
+				return(false);
+			}
+			return(now - since >= SwimStall);
+		}
+
+		/// <summary>
 		/// How far out to sea from where a boat turns to back in to a dock its road there can come in from, in line with
 		/// the dock, and in what steps that's tried, in meters (see DockRoad)
 		/// </summary>
