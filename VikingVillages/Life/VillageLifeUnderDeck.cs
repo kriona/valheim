@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Kriona.Ground;
 using Kriona.Shared;
 using UnityEngine;
@@ -121,6 +122,32 @@ namespace VikingVillages
 				return(false);
 			}
 			return(UnderDeck.Overhead(feet.y, start.y) && CoveredAt(feet, start.y - feet.y, DeckLookWidth, out deck) && deck.GetComponentInParent<WearNTear>() != null);
+		}
+
+		/// <summary>
+		/// Checks whether a path of the viking's in the water starts on a deck it can't get onto from where it is, like the
+		/// stairs of a dock it's under or beside - the game starts a path on the nearest navmesh to the water's surface over
+		/// it (see UnderDeck.StartsOutOfReach)
+		/// </summary>
+		/// <param name="path">The path</param>
+		/// <returns>True when it does, false with no path</returns>
+		private bool StartsOnDeckOutOfReach(List<Vector3> path)
+		{
+			if (path.Count == 0 || !ZoneSystem.instance.GetGroundHeight(path[0], out float ground))
+			{
+				return(false);
+			}
+			return(UnderDeck.StartsOutOfReach(transform.position.y, humanoid.IsSwimming(), path[0].y, ZoneSystem.instance.m_waterLevel + SwimSurface, ground));
+		}
+
+		/// <summary>
+		/// Checks whether a spot lies on a deck out of the water (see UnderDeck.OnDeck)
+		/// </summary>
+		/// <param name="spot">The spot</param>
+		/// <returns>True when it does</returns>
+		private static bool LiesOnDeck(Vector3 spot)
+		{
+			return(ZoneSystem.instance.GetGroundHeight(spot, out float ground) && UnderDeck.OnDeck(spot.y, ZoneSystem.instance.m_waterLevel + SwimSurface, ground));
 		}
 
 		/// <summary>

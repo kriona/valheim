@@ -474,11 +474,16 @@ namespace VikingVillages
 		/// Measures the viking's way to a spot along the path there
 		/// </summary>
 		/// <param name="spot">The spot</param>
-		/// <returns>How long it is, in meters, or below 0 when there's no whole path</returns>
+		/// <returns>How long it is, in meters, or below 0 when there's no whole path, or it's up on a deck and the path
+		/// starts on one out of the viking's reach (see StartsOnDeckOutOfReach)</returns>
 		private float WayTo(Vector3 spot)
 		{
 			List<Vector3> path = new List<Vector3>();
 			if (!Pathfinding.instance.GetPath(transform.position, spot, path, Pathfinding.AgentType.Humanoid, true, false, true))
+			{
+				return(-1f);
+			}
+			if (StartsOnDeckOutOfReach(path) && LiesOnDeck(spot))
 			{
 				return(-1f);
 			}

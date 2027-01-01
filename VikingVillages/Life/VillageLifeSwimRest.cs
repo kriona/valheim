@@ -713,7 +713,7 @@ namespace VikingVillages
 				return(!tiredFailed.Exists((Vector3 failed) => Utils.DistanceXZ(failed, spot) < TiredFailedReach));
 			};
 			List<Vector3> spots = SpotsAround(TiredSearch, standable, out List<float> straight);
-			int best = StaminaRules.ShortestSwim(straight, (int i) => SwimTo(spots[i], onward, toGo), out float shortest);
+			int best = StaminaRules.ShortestSwim(straight, (int i) => SwimTo(spots[i], onward, toGo, out _), out float shortest);
 			if (best >= 0)
 			{
 				ground = spots[best];
@@ -724,7 +724,7 @@ namespace VikingVillages
 			{
 				room = 0f;
 				List<Vector3> deeper = SpotsAround(TiredSearch, standable, out List<float> deeperStraight);
-				int bestDeeper = StaminaRules.ShortestSwim(deeperStraight, (int i) => SwimTo(deeper[i], onward, toGo), out float shortestDeeper);
+				int bestDeeper = StaminaRules.ShortestSwim(deeperStraight, (int i) => SwimTo(deeper[i], onward, toGo, out _), out float shortestDeeper);
 				if (StaminaRules.SettlesForDeeper(meters, ((bestDeeper >= 0) ? shortestDeeper : -1f), covered, SwimLookStep))
 				{
 					ground = deeper[bestDeeper];
@@ -737,7 +737,8 @@ namespace VikingVillages
 			}
 			if (VillageDocks.FindClimbOut(transform.position, TiredSearch, out Vector3 deck) && (meters < 0f || Utils.DistanceXZ(transform.position, deck) < meters) && (!onward || Utils.DistanceXZ(deck, swimsAnywayTo) < toGo) && !tiredFailed.Exists((Vector3 failed) => Utils.DistanceXZ(failed, deck) < TiredFailedReach))
 			{
-				float climb = SwimTo(deck, onward, toGo);
+				float climb = SwimTo(deck, onward, toGo, out Vector3? start);
+				NoteDeckWeighed(deck, climb, start);
 				if (climb >= 0f && (meters < 0f || climb < meters))
 				{
 					ground = deck;
@@ -758,7 +759,7 @@ namespace VikingVillages
 					continue;
 				}
 				// Right by the ladder already, there may be no path to it
-				float swim = ((away < ClimbReach) ? away : SwimTo(ladder, onward, toGo));
+				float swim = ((away < ClimbReach) ? away : SwimTo(ladder, onward, toGo, out _));
 				if (swim >= 0f && (meters < 0f || swim < meters))
 				{
 					ground = ladder;
@@ -776,6 +777,23 @@ namespace VikingVillages
 			}
 			ground = spots[0];
 			return(true);
+		}
+
+		/// <summary>
+		/// Notes in the log and the totals what the viking made of climbing out by a dock's stairs as it tires - how long
+		/// the swim is or that there's no way up, where its path starts and how many of the dock's water stairs stand
+		/// </summary>
+		/// <param name="deck">Where the stairs come out on the deck (see VillageDocks.ClimbOut)</param>
+		/// <param name="meters">How long the swim there is, in meters, or below 0 with no way up</param>
+		/// <param name="start">Where its path there starts, or null when there's no whole path</param>
+		private void NoteDeckWeighed(Vector3 deck, float meters, Vector3? start)
+		{
+			TestLog.Count("Docks' stairs weighed by tired swimmers", ((meters >= 0f) ? "a way up" : (start.HasValue ? "no way up from where its path starts" : "no whole path")));
+			if (TestLog.On || Player.m_debugMode)
+			{
+				VillageDocks.CountWaterStairs(deck, out int standing, out int built);
+				Plugin.Log.LogInfo("Swim: " + LogName() + " at " + Coords.Of(transform.position, "F1") + " weighs the stairs to the dock at " + Coords.Of(deck, "F1") + " - " + ((meters >= 0f) ? "a swim of " + meters.ToString("F0") + "m" : "no way up") + ", " + (start.HasValue ? "its path starting at " + Coords.Of(start.Value, "F1") : "with no whole path there") + ", " + standing + " of its " + built + " stairs into the water standing");
+			}
 		}
 
 		/// <summary>
@@ -816,26 +834,45 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Measures the swim to a spot along the path there, up to the first ground on it the viking can stand on
+		/// Measures the swim to a spot along the path there, up to the first ground on it the viking can stand on. A path
+		/// that starts on a deck out of its reach (see StartsOnDeckOutOfReach) is no way up onto a deck, and to anywhere
+		/// else the viking swims along under it, so it's measured by the ground alone
 		/// </summary>
 		/// <param name="spot">The spot</param>
 		/// <param name="onward">Whether that ground has to be nearer where it's going (see OnlyOnward)</param>
 		/// <param name="toGo">How far it is from where it's going, in meters</param>
-		/// <returns>How long the swim is, in meters, or below 0 when there's no whole path, or it leads back ashore first</returns>
-		private float SwimTo(Vector3 spot, bool onward, float toGo)
+		/// <param name="start">Set to where the path starts, or null when there's no whole path</param>
+		/// <returns>How long the swim is, in meters, or below 0 when there's no whole path, it leads back ashore first or
+		/// the viking can't get onto the deck it starts on</returns>
+		private float SwimTo(Vector3 spot, bool onward, float toGo, out Vector3? start)
 		{
+			start = null;
 			List<Vector3> path = new List<Vector3>();
 			if (!Pathfinding.instance.GetPath(transform.position, spot, path, Pathfinding.AgentType.Humanoid, true, false, true))
 			{
 				return(-1f);
 			}
+			if (path.Count > 0)
+			{
+				start = path[0];
+			}
+			System.Func<Vector3, bool> deep = HasToSwim;
+			if (StartsOnDeckOutOfReach(path))
+			{
+				if (LiesOnDeck(spot))
+				{
+					return(-1f);
+				}
+				float water = ZoneSystem.instance.m_waterLevel;
+				deep = (Vector3 at) => HasToSwim(new Vector3(at.x, water, at.z));
+			}
 			List<Vector3> way = new List<Vector3> { transform.position };
 			way.AddRange(path);
-			float meters = StaminaRules.SwimAhead(way, SwimLookStep, BankReach, HasToSwim, out _);
+			float meters = StaminaRules.SwimAhead(way, SwimLookStep, BankReach, deep, out _);
 			if (onward)
 			{
 				// Counting ground no nearer as water makes the swim longer when the path comes ashore there first
-				float past = StaminaRules.SwimAhead(way, SwimLookStep, BankReach, (Vector3 at) => HasToSwim(at) || Utils.DistanceXZ(at, swimsAnywayTo) >= toGo, out _);
+				float past = StaminaRules.SwimAhead(way, SwimLookStep, BankReach, (Vector3 at) => deep(at) || Utils.DistanceXZ(at, swimsAnywayTo) >= toGo, out _);
 				if (past > meters + 0.01f)
 				{
 					return(-1f);

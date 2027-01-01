@@ -63,6 +63,39 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// How high over the ground a spot has to be to be on something built rather than the ground itself, in meters
+		/// </summary>
+		internal const float BuiltAbove = 0.5f;
+
+		/// <summary>
+		/// Checks whether a spot lies on something built out of the water, like a dock's deck or its stairs, rather than on
+		/// the ground or the water's surface
+		/// </summary>
+		/// <param name="height">The spot's height</param>
+		/// <param name="surface">The height the water's surface can reach on the navmesh</param>
+		/// <param name="ground">The ground's height there</param>
+		/// <returns>True when it does</returns>
+		internal static bool OnDeck(float height, float surface, float ground)
+		{
+			return(height > surface && height - ground > BuiltAbove);
+		}
+
+		/// <summary>
+		/// Checks whether a path starts on a deck a viking in the water can't get onto from where it is - any deck out of
+		/// the water while it swims, and one over its head while it stands
+		/// </summary>
+		/// <param name="feet">The height of its feet</param>
+		/// <param name="swimming">Whether it swims</param>
+		/// <param name="start">The height the path starts at</param>
+		/// <param name="surface">The height the water's surface can reach on the navmesh</param>
+		/// <param name="ground">The ground's height where the path starts</param>
+		/// <returns>True when it does</returns>
+		internal static bool StartsOutOfReach(float feet, bool swimming, float start, float surface, float ground)
+		{
+			return(OnDeck(start, surface, ground) && (swimming || Overhead(feet, start)));
+		}
+
+		/// <summary>
 		/// Finds where a viking walks out from under a deck to. It looks along each of the Sides ways, a Step at a time,
 		/// until the ground gets too steep, has to be swum or leaves no room for a body, for the first good spot out in
 		/// the open, and picks the one that's nearest, counting each meter of water over a spot as DepthWorth meters

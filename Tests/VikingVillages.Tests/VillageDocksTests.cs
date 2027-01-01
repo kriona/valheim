@@ -189,6 +189,7 @@ namespace VikingVillages.Tests
 				Assert.True(Math.Abs(stair.z) + width / 2f <= VillageDocks.Width / 2f + 0.001f);
 			});
 			List<Vector3> down = stairs.GetRange(ashore, inWater);
+			Assert.Equal(down, VillageDocks.WaterStairSpots(plan, width));
 			Assert.All(down, (Vector3 stair) =>
 			{
 				Assert.InRange(stair.z, -4f + width / 2f, -2f - width / 2f);

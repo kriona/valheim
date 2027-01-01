@@ -497,6 +497,19 @@ namespace VikingVillages
 			{
 				spots.Add(plan.Point(-StairRun / 2f, across - Width / 2f));
 			}
+			spots.AddRange(WaterStairSpots(plan, width));
+			return(spots);
+		}
+
+		/// <summary>
+		/// Lists where a dock's stairs from its foot down into the water go (see StairSpots)
+		/// </summary>
+		/// <param name="plan">The dock</param>
+		/// <param name="width">How wide a stair is, in meters</param>
+		/// <returns>Each stair's middle, at the height of its top edge, from the foot down</returns>
+		internal static List<Vector3> WaterStairSpots(Plan plan, float width)
+		{
+			List<Vector3> spots = new List<Vector3>();
 			for (int step = 0; step < WaterStairs; step++)
 			{
 				float along = plan.Length - FloorSize - (step + 0.5f) * StairRun;
@@ -556,6 +569,36 @@ namespace VikingVillages
 				}
 			}
 			return(found);
+		}
+
+		/// <summary>
+		/// Counts the stairs into the water of the dock with a place to climb out at, for the log
+		/// </summary>
+		/// <param name="deck">Where they come out on the deck (see FindClimbOut)</param>
+		/// <param name="standing">Set to how many stand</param>
+		/// <param name="built">Set to how many were built, leaving out those wholly under the ground</param>
+		internal static void CountWaterStairs(Vector3 deck, out int standing, out int built)
+		{
+			standing = 0;
+			built = 0;
+			foreach (Village village in Village.Loaded())
+			{
+				if (!Read(village.Zdo, out Plan plan) || Utils.DistanceXZ(ClimbOut(plan), deck) > SampleStep || !MaterialsOf(VillageCooking.VillageBiome(village), out Materials materials))
+				{
+					continue;
+				}
+				List<Vector3> spots = WaterStairSpots(plan, materials.StairWidth);
+				int stair = materials.Stair.GetStableHashCode();
+				foreach (PieceRecord record in VillageRecords.Find(village, (PieceRecord noted) => noted.Prefab == stair && spots.Exists((Vector3 spot) => Utils.DistanceXZ(spot, noted.Position) < SampleStep)))
+				{
+					built++;
+					if (VillageRecords.StandsAt(record))
+					{
+						standing++;
+					}
+				}
+				return;
+			}
 		}
 
 		/// <summary>

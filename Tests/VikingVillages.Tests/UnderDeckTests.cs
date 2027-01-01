@@ -51,6 +51,30 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that a path starting on a dock's stairs or deck is out of reach of a swimmer and of a viking standing
+		/// under it, and one starting on the water, the bank or a stair it stands on isn't
+		/// </summary>
+		/// <param name="feet">The height of the viking's feet</param>
+		/// <param name="swimming">Whether it swims</param>
+		/// <param name="start">The height the path starts at</param>
+		/// <param name="ground">The ground's height there</param>
+		/// <param name="expected">Whether it's out of reach</param>
+		[Theory]
+		// Swimming beside the stairs, and under the deck on a wave
+		[InlineData(28.2f, true, 30.3f, 27f, true)]
+		[InlineData(29.6f, true, 31f, 27f, true)]
+		// Swimming in the open, and by a steep bank
+		[InlineData(28.2f, true, 30f, 27f, false)]
+		[InlineData(28.2f, true, 30.6f, 30.5f, false)]
+		// Standing under the deck in the shallows, and on the stairs on its way up
+		[InlineData(29f, false, 31f, 29f, true)]
+		[InlineData(30.3f, false, 30.3f, 27f, false)]
+		public void StartsOutOfReachOnADeckOverTheWater(float feet, bool swimming, float start, float ground, bool expected)
+		{
+			Assert.Equal(expected, UnderDeck.StartsOutOfReach(feet, swimming, start, Water + 0.2f, ground));
+		}
+
+		/// <summary>
 		/// Checks that a viking on level ground comes out at the nearer side, clear of the deck's edge
 		/// </summary>
 		[Fact]
