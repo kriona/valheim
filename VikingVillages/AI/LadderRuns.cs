@@ -283,6 +283,88 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// How far above a run's foot a floor out from it has to stand for the foot to count as sunk under it, how near
+		/// that floor's height the floor in front of where the steps come up out of it has to be for the floor to carry on
+		/// there, how far under a surface the next one down is looked for from, in meters, and how many surfaces are
+		/// looked at at most (see SunkUnder)
+		/// </summary>
+		internal const float SunkLeast = 0.3f;
+		internal const float SunkLevel = 0.3f;
+		internal const float NextSurface = 0.05f;
+		internal const int SunkLooks = 4;
+
+		/// <summary>
+		/// Finds the floor a run's foot is sunk under, like a boardwalk or raised ground over it or a stone floor it's set
+		/// into - the highest one out from its foot, no higher than its head, that carries on in front of where its steps
+		/// come up out of it (see BelowOutOf). Something else over the foot, like a bench beside it, doesn't carry on there
+		/// and is looked past to what's under it
+		/// </summary>
+		/// <param name="run">The run</param>
+		/// <param name="surfaceUnder">Gets the height of the highest surface under a point that isn't a ladder's, or
+		/// negative infinity when there's none</param>
+		/// <param name="floor">Set to where the way up starts on that floor, in front of the steps that stand above
+		/// it</param>
+		/// <returns>False when its foot isn't sunk under one</returns>
+		internal static bool SunkUnder(Ladder run, System.Func<Vector3, float> surfaceUnder, out Vector3 floor)
+		{
+			floor = run.Foot;
+			Vector3 from = Below(run);
+			from.y = run.Head.y;
+			for (int i = 0; i < SunkLooks; i++)
+			{
+				float height = surfaceUnder(from);
+				if (height - run.Foot.y < SunkLeast)
+				{
+					return(false);
+				}
+				Vector3 front = BelowOutOf(run, height);
+				float carriesOn = surfaceUnder(front + Vector3.up * SunkLevel);
+				if (Mathf.Abs(carriesOn - height) <= SunkLevel)
+				{
+					floor = new Vector3(front.x, carriesOn, front.z);
+					return(true);
+				}
+				from.y = height - NextSurface;
+			}
+			return(false);
+		}
+
+		/// <summary>
+		/// Gets the ends of the links that are in only one of two sets - those added, taken away or with an end moved more
+		/// than a distance
+		/// </summary>
+		/// <param name="before">The links before</param>
+		/// <param name="after">The links after</param>
+		/// <param name="moved">How far an end can move and its link still be the same, in meters</param>
+		/// <returns>The ends, a foot and a head for each link</returns>
+		internal static List<Vector3> ChangedEnds(List<Ladder> before, List<Ladder> after, float moved)
+		{
+			List<Vector3> ends = new List<Vector3>();
+			AddMissing(before, after, moved, ends);
+			AddMissing(after, before, moved, ends);
+			return(ends);
+		}
+
+		/// <summary>
+		/// Adds the ends of the links of one set that aren't in another (see ChangedEnds)
+		/// </summary>
+		/// <param name="links">The links</param>
+		/// <param name="others">The other set</param>
+		/// <param name="moved">How far an end can be from the other's and its link still be the same, in meters</param>
+		/// <param name="ends">The ends, added to</param>
+		private static void AddMissing(List<Ladder> links, List<Ladder> others, float moved, List<Vector3> ends)
+		{
+			foreach (Ladder link in links)
+			{
+				if (!others.Exists((Ladder other) => Vector3.Distance(link.Foot, other.Foot) <= moved && Vector3.Distance(link.Head, other.Head) <= moved))
+				{
+					ends.Add(link.Foot);
+					ends.Add(link.Head);
+				}
+			}
+		}
+
+		/// <summary>
 		/// Checks whether a point is on the steps of a link's ladders, off the floor at their foot - over them, seen from
 		/// above, between where the ladders start, FootClear in from the link's foot, and where they end, HeadClear short
 		/// of its head, and near their slope - leaving out the floors at either end

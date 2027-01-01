@@ -71,13 +71,16 @@ namespace VikingVillages
 		private const float FloorDrop = 2f;
 
 		/// <summary>
-		/// How far above a run's foot the floor out from it has to stand for the foot to count as sunk into it, how far
-		/// above the top of a piece the look for the floor starts again when it started inside one, and how many pieces
-		/// it climbs out of at most, in meters and tries (see Floor)
+		/// How far a link's end has to move for it to count as another link, in meters, and how many linked runs have the
+		/// floor at their foot checked in a look (see FootMoved)
 		/// </summary>
-		private const float SunkLeast = 0.3f;
-		private const float OutOfPieceLift = 0.05f;
-		private const int OutOfPieceTries = 3;
+		private const float EndMoved = 0.3f;
+		private const int FootChecks = 16;
+
+		/// <summary>
+		/// How far under a run's foot and over its head the log's note of what's there looks, in meters (see FootNote)
+		/// </summary>
+		private const float NoteReach = 4f;
 
 		/// <summary>
 		/// The room a viking's body needs on the floor past a run's head - how wide it is to either side, how high, and
@@ -125,14 +128,18 @@ namespace VikingVillages
 		private static float nextScan;
 
 		/// <summary>
-		/// The layers of what can be stood on, looked up on first use
+		/// The layers of what can be stood on, looked up on first use, what a look down through them hit, and the run whose
+		/// foot is checked next (see FootMoved)
 		/// </summary>
 		private static int floorMask;
+		private static readonly RaycastHit[] surfaces = new RaycastHit[32];
+		private static int nextFootCheck;
 
 		/// <summary>
 		/// Leaves the links' area out of the humanoids' area masks once the game's pathfinding is up, and every
-		/// ScanInterval seconds looks through the loaded pieces for ladders, making the links again when they changed or a
-		/// run left unlinked has both its floors now (see FloorBuilt)
+		/// ScanInterval seconds looks through the loaded pieces for ladders, making the links again when they changed, a
+		/// run left unlinked has both its floors now (see FloorBuilt) or the floor at a linked run's foot changed (see
+		/// FootMoved)
 		/// </summary>
 		public static void Update()
 		{
@@ -170,6 +177,36 @@ namespace VikingVillages
 				TestLog.Count("Ladder links made again", "a floor built at an unlinked run's ends");
 				Link(pathfinding);
 			}
+			else if (FootMoved())
+			{
+				TestLog.Count("Ladder links made again", "the floor at a linked run's foot changed");
+				Link(pathfinding);
+			}
+		}
+
+		/// <summary>
+		/// Checks whether the floor at a linked run's foot is gone or stands at another height than its link starts at, as
+		/// when a boardwalk is built or the ground raised over the foot - looking at up to FootChecks of the runs, and on
+		/// from there the next time
+		/// </summary>
+		/// <returns>True when one's has changed</returns>
+		private static bool FootMoved()
+		{
+			int checks = Mathf.Min(FootChecks, notes.Count);
+			for (int i = 0; i < checks; i++)
+			{
+				nextFootCheck = (nextFootCheck + 1) % notes.Count;
+				RunNote note = notes[nextFootCheck];
+				if (note.Why != null)
+				{
+					continue;
+				}
+				if (!FootFloor(note.Run, out Vector3 below, out float _) || Mathf.Abs(below.y - note.Below.y) > EndMoved)
+				{
+					return(true);
+				}
+			}
+			return(false);
 		}
 
 		/// <summary>
@@ -258,16 +295,19 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Makes the links again for the ladders found - one for each run with a floor out from its foot and past its
-		/// head, for each agent a viking walks as - writing to the log how many it made, and where each run it left
-		/// unlinked stands and which of its ends found no floor
+		/// head, for each agent a viking walks as - and has the jumps near the links that changed looked for again (see
+		/// JumpLinks.LookAgainNear). Writes to the log how many it made, the height each run with its foot sunk under a
+		/// floor starts at, and where each run it left unlinked stands, which of its ends found no floor and what's there
 		/// </summary>
 		/// <param name="pathfinding">The game's pathfinding</param>
 		private static void Link(Pathfinding pathfinding)
 		{
+			bool logged = (TestLog.On || Player.m_debugMode);
+			List<LadderRuns.Ladder> before = new List<LadderRuns.Ladder>(links);
 			RemoveLinks();
 			List<LadderRuns.Ladder> runs = LadderRuns.Join(ladders);
 			List<string> unlinked = new List<string>();
-			int sunk = 0;
+			List<string> sunk = new List<string>();
 			foreach (LadderRuns.Ladder run in runs)
 			{
 				RunNote note = new RunNote { Run = run, Ladders = ladders.FindAll((LadderRuns.Ladder ladder) => LadderRuns.CarriesOn(run, ladder)).Count };
@@ -277,13 +317,16 @@ namespace VikingVillages
 				if (!hasBelow || !hasAbove)
 				{
 					note.Why = ((!hasBelow && !hasAbove) ? "no floor out from its foot or past its head" : (!hasBelow ? "no floor out from its foot" : "no floor past its head"));
-					unlinked.Add("the run from " + Coords.Of(run.Foot, "F1") + " up to " + Coords.Of(run.Head, "F1") + ", " + note.Why);
+					if (logged)
+					{
+						unlinked.Add("the run from " + Coords.Of(run.Foot, "F1") + " up to " + Coords.Of(run.Head, "F1") + ", " + note.Why + (!hasBelow ? " - " + FootNote(run) : ""));
+					}
 					continue;
 				}
 				links.Add(new LadderRuns.Ladder { Foot = note.Below, Head = note.Above });
-				if (note.Sunk > 0f)
+				if (note.Sunk > 0f && logged)
 				{
-					sunk++;
+					sunk.Add("the run from " + Coords.Of(run.Foot, "F1") + " from " + note.Below.y.ToString("F1") + "m, " + note.Sunk.ToString("F1") + "m over its foot");
 				}
 				foreach (Pathfinding.AgentType agent in NavmeshRoofs.VikingAgents)
 				{
@@ -300,16 +343,67 @@ namespace VikingVillages
 					}
 				}
 			}
-			if (TestLog.On || Player.m_debugMode)
+			JumpLinks.LookAgainNear(LadderRuns.ChangedEnds(before, links, EndMoved));
+			if (logged)
 			{
-				Plugin.Log.LogInfo("Ladder: linked " + links.Count + " runs of the " + ladders.Count + " ladders loaded for the vikings to climb" + ((sunk > 0) ? ", " + sunk + " of them from the floor their foot is sunk into" : "") + ((unlinked.Count > 0) ? ", leaving " + unlinked.Count + " with no floor out from their foot or past their head" : "") + ((unlinked.Count > 0) ? " - unlinked: " + string.Join(" | ", unlinked) : ""));
+				Plugin.Log.LogInfo("Ladder: linked " + links.Count + " runs of the " + ladders.Count + " ladders loaded for the vikings to climb" + ((sunk.Count > 0) ? ", " + sunk.Count + " of them from the floor their foot is sunk into" : "") + ((unlinked.Count > 0) ? ", leaving " + unlinked.Count + " with no floor out from their foot or past their head" : "") + ((unlinked.Count > 0) ? " - unlinked: " + string.Join(" | ", unlinked) : "") + ((sunk.Count > 0) ? " - sunk: " + string.Join(" | ", sunk) : ""));
 			}
 		}
 
 		/// <summary>
+		/// Describes for the log what's out from a run's foot where no floor was found - the height of the ground there,
+		/// and of the nearest surfaces over the foot and under it, from NoteReach over the run's head to NoteReach under
+		/// its foot
+		/// </summary>
+		/// <param name="run">The run</param>
+		/// <returns>The words, like "the ground there at 30.6m, the wood_floor 1.4m over its foot, nothing under it"</returns>
+		private static string FootNote(LadderRuns.Ladder run)
+		{
+			Vector3 from = LadderRuns.Below(run);
+			from.y = run.Head.y + NoteReach;
+			string ground = ((ZoneSystem.instance != null && ZoneSystem.instance.GetGroundHeight(from, out float height)) ? "the ground there at " + height.ToString("F1") + "m" : "no ground loaded there");
+			int count = Physics.RaycastNonAlloc(from, Vector3.down, surfaces, from.y - run.Foot.y + NoteReach, FloorMask(), QueryTriggerInteraction.Ignore);
+			string over = "nothing over its foot";
+			string under = "nothing under it";
+			float overBy = float.MaxValue;
+			float underBy = float.MaxValue;
+			for (int i = 0; i < count; i++)
+			{
+				float by = surfaces[i].point.y - run.Foot.y;
+				if (by > 0f && by < overBy)
+				{
+					overBy = by;
+					over = "the " + SurfaceName(surfaces[i].collider) + " " + by.ToString("F1") + "m over its foot";
+				}
+				else if (by <= 0f && -by < underBy)
+				{
+					underBy = -by;
+					under = "the " + SurfaceName(surfaces[i].collider) + " " + underBy.ToString("F1") + "m under it";
+				}
+			}
+			return(ground + ", " + over + ", " + under);
+		}
+
+		/// <summary>
+		/// Names what a surface belongs to, for the log
+		/// </summary>
+		/// <param name="collider">The surface's collider</param>
+		/// <returns>The name of its piece's prefab, or "ground"</returns>
+		private static string SurfaceName(Collider collider)
+		{
+			if (collider.GetComponentInParent<Heightmap>() != null)
+			{
+				return("ground");
+			}
+			ZNetView view = collider.GetComponentInParent<ZNetView>();
+			return(Utils.GetPrefabName((view != null) ? view.gameObject : collider.gameObject));
+		}
+
+		/// <summary>
 		/// Finds the floor a run's way up starts on, out from its foot (see LadderRuns.Below) - and for a run whose foot
-		/// is sunk into the floor, like grausten steep stairs set into a stone floor, the floor in front of where its steps
-		/// come up out of it (see LadderRuns.BelowOutOf), so the link starts on the floor rather than under it
+		/// is sunk under a floor, like grausten steep stairs set into a stone floor or stepladders with a boardwalk or
+		/// raised ground over their foot, the floor in front of where its steps come up out of it (see
+		/// LadderRuns.SunkUnder), so the link starts on the floor rather than under it
 		/// </summary>
 		/// <param name="run">The run</param>
 		/// <param name="floor">Set to where the way up starts on the floor</param>
@@ -317,26 +411,67 @@ namespace VikingVillages
 		/// <returns>False when there's no floor out from its foot</returns>
 		private static bool FootFloor(LadderRuns.Ladder run, out Vector3 floor, out float sunk)
 		{
-			sunk = 0f;
-			Vector3 below = LadderRuns.Below(run);
-			if (!Floor(below, run.Head.y, out floor))
-			{
-				return(false);
-			}
-			if (floor.y - run.Foot.y < SunkLeast)
-			{
-				return(true);
-			}
-			// The floor carries on in front of where the steps come up out of it - something else above the foot, like a
-			// bench beside it, doesn't, and the floor is looked for under it as it always was
-			Vector3 front = LadderRuns.BelowOutOf(run, floor.y);
-			if (Floor(front, front.y + FloorAbove, out Vector3 found) && Mathf.Abs(found.y - floor.y) < SunkLeast)
+			if (LadderRuns.SunkUnder(run, (Vector3 from) => SurfaceUnder(from, run.Foot.y), out floor))
 			{
 				sunk = floor.y - run.Foot.y;
-				floor = found;
 				return(true);
 			}
-			return(Floor(below, below.y + FloorAbove, out floor));
+			sunk = 0f;
+			return(Floor(LadderRuns.Below(run), out floor));
+		}
+
+		/// <summary>
+		/// Gets the height of the highest surface under a point that isn't a ladder's - a ladder's steps stand well above
+		/// its line, so one could pass for the floor in front of them
+		/// </summary>
+		/// <param name="from">The point</param>
+		/// <param name="lowest">The lowest it looks</param>
+		/// <returns>The height, or negative infinity when there's none down to the lowest</returns>
+		private static float SurfaceUnder(Vector3 from, float lowest)
+		{
+			float highest = float.NegativeInfinity;
+			if (from.y <= lowest)
+			{
+				return(highest);
+			}
+			int count = Physics.RaycastNonAlloc(from, Vector3.down, surfaces, from.y - lowest, FloorMask(), QueryTriggerInteraction.Ignore);
+			for (int i = 0; i < count; i++)
+			{
+				if (surfaces[i].point.y > highest && !IsLadder(surfaces[i].collider))
+				{
+					highest = surfaces[i].point.y;
+				}
+			}
+			return(highest);
+		}
+
+		/// <summary>
+		/// Checks whether a collider is part of a ladder (see Shapes and PrefabShapes)
+		/// </summary>
+		/// <param name="collider">The collider</param>
+		/// <returns>True when it is</returns>
+		private static bool IsLadder(Collider collider)
+		{
+			Piece piece = collider.GetComponentInParent<Piece>();
+			if (piece != null && piece.m_name != null && Shapes.ContainsKey(piece.m_name))
+			{
+				return(true);
+			}
+			ZNetView view = collider.GetComponentInParent<ZNetView>();
+			return(view != null && view.IsValid() && PrefabShapes.ContainsKey(view.GetZDO().GetPrefab()));
+		}
+
+		/// <summary>
+		/// Gets the layers of what can be stood on
+		/// </summary>
+		/// <returns>The layer mask</returns>
+		private static int FloorMask()
+		{
+			if (floorMask == 0)
+			{
+				floorMask = LayerMask.GetMask("Default", "static_solid", "Default_small", "piece", "terrain", "vehicle");
+			}
+			return(floorMask);
 		}
 
 		/// <summary>
@@ -348,7 +483,7 @@ namespace VikingVillages
 		private static bool HeadFloor(LadderRuns.Ladder run, out Vector3 floor)
 		{
 			Vector3 above = LadderRuns.AboveWithRoom(run, HasRoom);
-			return(Floor(above, above.y + FloorAbove, out floor));
+			return(Floor(above, out floor));
 		}
 
 		/// <summary>
@@ -359,47 +494,25 @@ namespace VikingVillages
 		/// <returns>True when it does</returns>
 		private static bool HasRoom(Vector3 spot)
 		{
-			if (!Floor(spot, spot.y + FloorAbove, out Vector3 floor))
+			if (!Floor(spot, out Vector3 floor))
 			{
 				return(false);
 			}
 			Vector3 low = floor + Vector3.up * (RoomStep + RoomRadius);
 			Vector3 high = floor + Vector3.up * (RoomHeight - RoomRadius);
-			return(!Physics.CheckCapsule(low, high, RoomRadius, floorMask, QueryTriggerInteraction.Ignore));
+			return(!Physics.CheckCapsule(low, high, RoomRadius, FloorMask(), QueryTriggerInteraction.Ignore));
 		}
 
 		/// <summary>
-		/// Finds the floor under a spot by a ladder, looking down from FloorAbove above it - or, when that's inside a piece,
-		/// like the floor a ladder's foot is sunk into, which a look from inside it passes through, from just above the
-		/// piece's top, no higher than a height
+		/// Finds the floor under a spot by a ladder, looking down from FloorAbove above it
 		/// </summary>
-		/// <param name="spot">The spot, about at the floor's height or under a floor it's sunk into</param>
-		/// <param name="highest">The highest the look can start from</param>
+		/// <param name="spot">The spot, about at the floor's height</param>
 		/// <param name="floor">Set to where the floor is</param>
 		/// <returns>False when there's none from where it looks down to FloorDrop - FloorAbove below the spot</returns>
-		private static bool Floor(Vector3 spot, float highest, out Vector3 floor)
+		private static bool Floor(Vector3 spot, out Vector3 floor)
 		{
-			if (floorMask == 0)
-			{
-				floorMask = LayerMask.GetMask("Default", "static_solid", "Default_small", "piece", "terrain", "vehicle");
-			}
 			floor = spot;
-			Vector3 start = spot + Vector3.up * FloorAbove;
-			for (int i = 0; i < OutOfPieceTries; i++)
-			{
-				float top = float.NegativeInfinity;
-				foreach (Collider inside in Physics.OverlapSphere(start, 0.01f, floorMask, QueryTriggerInteraction.Ignore))
-				{
-					top = Mathf.Max(top, inside.bounds.max.y);
-				}
-				if (float.IsNegativeInfinity(top) || top + OutOfPieceLift > highest)
-				{
-					break;
-				}
-				start.y = top + OutOfPieceLift;
-			}
-			float bottom = spot.y + FloorAbove - FloorDrop;
-			if (!Physics.Raycast(start, Vector3.down, out RaycastHit hit, start.y - bottom, floorMask, QueryTriggerInteraction.Ignore))
+			if (!Physics.Raycast(spot + Vector3.up * FloorAbove, Vector3.down, out RaycastHit hit, FloorDrop, FloorMask(), QueryTriggerInteraction.Ignore))
 			{
 				return(false);
 			}

@@ -25,7 +25,8 @@ namespace VikingVillages
 	/// The game builds a tile again every few seconds while creatures find paths across it, mostly the same as before.
 	/// A look through a tile notes the hash of the sources it was built from (see NavmeshSources), and a tile built
 	/// again is only looked through again once it's built from other sources, or RelookAfter after its last look, for
-	/// what changes its jumps without changing its navmesh, like a field marked out. A tile no viking is near any more
+	/// what changes its jumps without changing its navmesh, like a field marked out - or at once when a ladder's link
+	/// near it changes (see LookAgainNear). A tile no viking is near any more
 	/// loses its links but keeps its jumps until then, and has them laid again without a look when a viking comes back
 	/// near it while it's built from the same sources
 	/// </remarks>
@@ -151,13 +152,14 @@ namespace VikingVillages
 			New,
 			Changed,
 			Revived,
-			Stale
+			Stale,
+			LaddersChanged
 		}
 
 		/// <summary>
 		/// A tile's links, the game's build of the tile they were found in or last found the same in, when they were
 		/// found, the hash of the sources the tile was built from as the look began (see NavmeshSources) and whether
-		/// they were noted, and whether a jump taken out of it has come back
+		/// they were noted, whether a jump taken out of it has come back, and whether a ladder's link near it changed
 		/// </summary>
 		private class TileLinks
 		{
@@ -167,6 +169,7 @@ namespace VikingVillages
 			public NavmeshSources.Hashes Sources;
 			public bool SourcesKnown;
 			public bool Revived;
+			public bool LaddersChanged;
 		}
 
 		/// <summary>
@@ -187,8 +190,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// A look through a tile in progress - the tile, when the game built it, the hash of the sources it was built
-		/// from and whether they were noted, why it's looked through, the spot looked down at next, the edges looked
-		/// across so far and the jumps found
+		/// from and whether they were noted, why it's looked through, whether a ladder's link near it changed since the look
+		/// began, the spot looked down at next, the edges looked across so far and the jumps found
 		/// </summary>
 		private class Look
 		{
@@ -198,6 +201,7 @@ namespace VikingVillages
 			public NavmeshSources.Hashes Sources;
 			public bool SourcesKnown;
 			public TileState Why;
+			public bool LaddersChanged;
 			public int Next;
 			public NavMeshQueryFilter Filter;
 			public readonly HashSet<Vector3Int> Edges = new HashSet<Vector3Int>();
@@ -363,7 +367,7 @@ namespace VikingVillages
 				TileState state = TileState.New;
 				if (tiles.TryGetValue(each.Key, out TileLinks linked))
 				{
-					state = Due(linked.Revived, linked.Built, each.Value.m_buildTime, linked.LinkedAt, Time.time);
+					state = (linked.LaddersChanged ? TileState.LaddersChanged : Due(linked.Revived, linked.Built, each.Value.m_buildTime, linked.LinkedAt, Time.time));
 				}
 				else if (dropped.TryGetValue(each.Key, out Dropped kept))
 				{
@@ -454,6 +458,65 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Marks the tiles near the ends of ladder links that changed to be looked through again, and forgets the jumps
+		/// kept for those that dropped out of the links, since the walk that leaves a jump out can go by a ladder (see
+		/// Joined) and the ladders' links aren't among the sources a tile is checked by. A tile being looked through is
+		/// looked through once more after
+		/// </summary>
+		/// <param name="ends">The links' ends</param>
+		public static void LookAgainNear(List<Vector3> ends)
+		{
+			if (ends.Count == 0 || linkedIn == null)
+			{
+				return;
+			}
+			float half = linkedIn.m_tileSize / 2f;
+			foreach (KeyValuePair<Vector3Int, TileLinks> each in tiles)
+			{
+				if (NearAny(linkedIn.GetTilePos(each.Key), half, ends))
+				{
+					each.Value.LaddersChanged = true;
+				}
+			}
+			List<Vector3Int> forgotten = new List<Vector3Int>();
+			foreach (Vector3Int key in dropped.Keys)
+			{
+				if (NearAny(linkedIn.GetTilePos(key), half, ends))
+				{
+					forgotten.Add(key);
+				}
+			}
+			foreach (Vector3Int key in forgotten)
+			{
+				dropped.Remove(key);
+			}
+			if (current != null && NearAny(current.Center, half, ends))
+			{
+				current.LaddersChanged = true;
+			}
+		}
+
+		/// <summary>
+		/// Checks whether any of some points lies in a tile or within JoinedWalk of it, seen from above, so a walk between
+		/// a jump's ends there can go by it
+		/// </summary>
+		/// <param name="center">The tile's middle</param>
+		/// <param name="half">Half the tile's width, in meters</param>
+		/// <param name="points">The points</param>
+		/// <returns>True when one does</returns>
+		internal static bool NearAny(Vector3 center, float half, List<Vector3> points)
+		{
+			foreach (Vector3 point in points)
+			{
+				if (InTile(center, half, point, -JoinedWalk))
+				{
+					return(true);
+				}
+			}
+			return(false);
+		}
+
+		/// <summary>
 		/// Takes away the links of a tile that dropped out of the links, keeping its jumps to lay again when it comes
 		/// back built from the same sources (see KeepDropped) - and once more than DroppedMax tiles' are kept, forgetting
 		/// those found longest ago
@@ -462,7 +525,7 @@ namespace VikingVillages
 		/// <param name="linked">The tile's links</param>
 		private static void Drop(Vector3Int key, TileLinks linked)
 		{
-			if (KeepDropped(linked.SourcesKnown, linked.Revived, linked.LinkedAt, Time.time))
+			if (!linked.LaddersChanged && KeepDropped(linked.SourcesKnown, linked.Revived, linked.LinkedAt, Time.time))
 			{
 				dropped[key] = new Dropped { LinkedAt = linked.LinkedAt, Sources = linked.Sources, Links = linked.Links };
 			}
@@ -709,6 +772,7 @@ namespace VikingVillages
 			if (tiles.TryGetValue(key, out TileLinks linked))
 			{
 				linked.Revived = false;
+				linked.LaddersChanged = false;
 			}
 			bool known = NavmeshSources.TryGet(key, out NavmeshSources.Hashes sources);
 			return(new Look { Tile = key, Center = tile.m_center, Built = tile.m_buildTime, Sources = sources, SourcesKnown = known, Why = why, Filter = new NavMeshQueryFilter { agentTypeID = settings.m_build.agentTypeID, areaMask = settings.m_areaMask | LadderLinks.AreaMask } });
@@ -885,6 +949,7 @@ namespace VikingVillages
 			linked.LinkedAt = Time.time;
 			linked.Sources = look.Sources;
 			linked.SourcesKnown = look.SourcesKnown;
+			linked.LaddersChanged = look.LaddersChanged;
 			foreach (Link link in look.Found)
 			{
 				if (AddInstance(link, look.Filter.agentTypeID))
@@ -916,6 +981,8 @@ namespace VikingVillages
 					return("a jump taken out of it came back");
 				case TileState.Stale:
 					return(RelookAfter.ToString("F0") + "s passed since its last look");
+				case TileState.LaddersChanged:
+					return("a ladder's link near it changed");
 				default:
 					return("it was new to the links");
 			}

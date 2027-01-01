@@ -346,6 +346,109 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Makes a look for the highest surface under a point over flat floors, each from one z to another
+		/// </summary>
+		/// <param name="floors">Each floor's height and the z it's from and to</param>
+		/// <returns>The look</returns>
+		private static System.Func<Vector3, float> Floors(params (float Height, float From, float To)[] floors)
+		{
+			return((Vector3 from) =>
+			{
+				float highest = float.NegativeInfinity;
+				foreach ((float Height, float From, float To) floor in floors)
+				{
+					if (floor.Height <= from.y && from.z >= floor.From && from.z <= floor.To)
+					{
+						highest = Mathf.Max(highest, floor.Height);
+					}
+				}
+				return(highest);
+			});
+		}
+
+		/// <summary>
+		/// Checks that the way up a house's ladders starts on the boardwalk 1.4 meters over their feet rather than on the
+		/// ground under it, and on ground raised 1.5 meters over them, in front of where the steps come up
+		/// </summary>
+		[Fact]
+		public void StartsOnTheFloorOverASunkFoot()
+		{
+			LadderRuns.Ladder run = Stepladder(0f, 29.1f, 0f);
+			Assert.True(LadderRuns.SunkUnder(run, Floors((29f, -5f, 9f), (30.5f, -0.6f, 9f)), out Vector3 deck));
+			Near(new Vector3(0f, 30.5f, -0.4f + LadderRuns.FootClear), deck);
+			Assert.True(LadderRuns.SunkUnder(run, Floors((30.6f, -5f, 9f)), out Vector3 ground));
+			Near(new Vector3(0f, 30.6f, -0.5f + LadderRuns.FootClear), ground);
+		}
+
+		/// <summary>
+		/// Checks that the way up starts at the height of ground that slopes a little between the foot and where the steps
+		/// come up out of it
+		/// </summary>
+		[Fact]
+		public void StartsAtTheHeightInFrontOfTheSteps()
+		{
+			Assert.True(LadderRuns.SunkUnder(Stepladder(0f, 29f, 0f), Floors((30.2f, -5f, 1f), (30.4f, 1f, 9f)), out Vector3 floor));
+			Assert.Equal(30.2f, floor.y, 3);
+		}
+
+		/// <summary>
+		/// Checks that something over a run's foot that doesn't carry on to its steps, like a bench or the edge of a roof,
+		/// is looked past to a boardwalk under it, and doesn't sink a run standing on the ground
+		/// </summary>
+		[Fact]
+		public void LooksPastWhatStandsOverTheFoot()
+		{
+			LadderRuns.Ladder run = Stepladder(0f, 29.1f, 0f);
+			Assert.True(LadderRuns.SunkUnder(run, Floors((29f, -5f, 9f), (30.5f, -0.6f, 9f), (30.9f, 1.3f, 2f)), out Vector3 deck));
+			Assert.Equal(30.5f, deck.y, 3);
+			Assert.False(LadderRuns.SunkUnder(run, Floors((29f, -5f, 9f), (29.6f, 1.3f, 2f)), out _));
+		}
+
+		/// <summary>
+		/// Checks that a run isn't sunk when it stands on the floor, has none out from its foot, or the only floor over its
+		/// foot is above its head
+		/// </summary>
+		[Fact]
+		public void LeavesAnOrdinaryFootAlone()
+		{
+			LadderRuns.Ladder run = Stepladder(0f, 29f, 0f);
+			Assert.False(LadderRuns.SunkUnder(run, Floors((29.1f, -5f, 9f)), out _));
+			Assert.False(LadderRuns.SunkUnder(run, Floors(), out _));
+			Assert.False(LadderRuns.SunkUnder(run, Floors((29f, -5f, 9f), (31.5f, -5f, 9f)), out _));
+		}
+
+		/// <summary>
+		/// Checks that a viking on the deck a link starts on isn't on its ladders' steps, with the ladders' foot 1.1 meters
+		/// under it
+		/// </summary>
+		[Fact]
+		public void TellsAVikingOnTheDeckFromOneOnTheSteps()
+		{
+			LadderRuns.Ladder run = Stepladder(0f, 29.4f, 0f);
+			Assert.True(LadderRuns.SunkUnder(run, Floors((29.4f, -5f, 9f), (30.5f, -0.6f, 9f)), out Vector3 deck));
+			LadderRuns.Ladder link = new LadderRuns.Ladder { Foot = deck, Head = LadderRuns.Above(run) };
+			for (float z = 1.5f; z > -0.2f; z -= 0.1f)
+			{
+				Assert.False(LadderRuns.OnRungs(link, new Vector3(0f, 30.6f, z)));
+			}
+			Assert.True(LadderRuns.OnRungs(link, new Vector3(0f, 31f, -0.6f)));
+		}
+
+		/// <summary>
+		/// Checks that the ends of links added, taken away and moved are found, and none of those that stayed
+		/// </summary>
+		[Fact]
+		public void FindsTheEndsOfChangedLinks()
+		{
+			LadderRuns.Ladder stays = Stepladder(0f, 0f, 0f);
+			LadderRuns.Ladder before = Stepladder(5f, 0f, 0f);
+			LadderRuns.Ladder after = new LadderRuns.Ladder { Foot = before.Foot + Vector3.up, Head = before.Head };
+			Assert.Empty(LadderRuns.ChangedEnds(new List<LadderRuns.Ladder> { stays }, new List<LadderRuns.Ladder> { stays }, 0.3f));
+			Assert.Equal(new List<Vector3> { stays.Foot, stays.Head }, LadderRuns.ChangedEnds(new List<LadderRuns.Ladder>(), new List<LadderRuns.Ladder> { stays }, 0.3f));
+			Assert.Equal(new List<Vector3> { before.Foot, before.Head, after.Foot, after.Head }, LadderRuns.ChangedEnds(new List<LadderRuns.Ladder> { stays, before }, new List<LadderRuns.Ladder> { stays, after }, 0.3f));
+		}
+
+		/// <summary>
 		/// Checks that the nearest run's end within reach is found - a foot or a head, of whichever run it belongs to - and
 		/// that none is when every end is out of reach
 		/// </summary>

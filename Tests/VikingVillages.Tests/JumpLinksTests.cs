@@ -276,5 +276,19 @@ namespace VikingVillages.Tests
 			Assert.True(JumpLinks.KeepDropped(true, false, 100f, 99f + JumpLinks.RelookAfter));
 			Assert.False(JumpLinks.KeepDropped(true, false, 100f, 100f + JumpLinks.RelookAfter));
 		}
+
+		/// <summary>
+		/// Checks that a tile is near a ladder's link that ends in it or close beside it, at any height, and not one
+		/// farther off
+		/// </summary>
+		[Fact]
+		public void FindsTilesNearALadder()
+		{
+			Vector3 center = new Vector3(32f, 2500f, 64f);
+			Assert.True(JumpLinks.NearAny(center, 16f, new List<Vector3> { new Vector3(500f, 30f, 64f), new Vector3(30f, 30f, 70f) }));
+			Assert.True(JumpLinks.NearAny(center, 16f, new List<Vector3> { new Vector3(55f, 30f, 64f) }));
+			Assert.False(JumpLinks.NearAny(center, 16f, new List<Vector3> { new Vector3(57f, 30f, 64f) }));
+			Assert.False(JumpLinks.NearAny(center, 16f, new List<Vector3>()));
+		}
 	}
 }
