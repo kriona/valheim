@@ -217,5 +217,22 @@ namespace VikingVillages.Tests
 			Assert.Equal(size.RadiusMax + VillageFarmhouses.FenceGrowthMax, capped.RadiusMax, 3);
 			Assert.True(capped.RadiusMax <= VillageFarmhouses.FenceRadiusGrown);
 		}
+
+		/// <summary>
+		/// Checks that the smallest Plains farm has its fence moved out far enough to fit its lox and hen pens, its
+		/// fields of barley, flax and carrots and its windmill around its houses - by 6 meters or more, even with the
+		/// windmill on its small stone base
+		/// </summary>
+		[Fact]
+		public void SmallestPlainsFarmFitsItsGrounds()
+		{
+			// The fence of the smallest farm by a harder biome, FenceSpread either side of 26.4 meters
+			VillageFarmhouses.FarmSize size = new VillageFarmhouses.FarmSize { RadiusMin = 24.4f, RadiusMax = 28.4f, Sections = OwnSections, RoomScale = 1f };
+			float extra = FarmPens.ExtraArea(new List<Livestock.Animal> { Livestock.Find("Lox"), Livestock.Find("Hen") });
+			extra += FarmPlots.ExtraArea(new List<Crops.Crop> { Crops.Find("Barley"), Crops.Find("Flax"), Crops.Find("Carrot") });
+			extra += FarmMill.ExtraArea(ResourceBook.Plains);
+			VillageFarmhouses.FarmSize grown = VillageFarmhouses.Grow(size, extra, OwnRadiusMin, OwnRadiusMax, OwnSections);
+			Assert.InRange(grown.RadiusMin - size.RadiusMin, 6f, VillageFarmhouses.FenceGrowthMax);
+		}
 	}
 }

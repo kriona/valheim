@@ -234,24 +234,28 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Plans the pens of a village's farm being generated, once its fields are planned - one for each animal it
+		/// Places the big or the small pens of a village's farm being generated - one for each animal of that size it
 		/// keeps, with its back against the village's stake wall when it has one and there's room there (see
 		/// PlaceAgainstWall), or else as near the farm's edge as there's room, on open ground clear of everything else, even
-		/// enough to level and dry, one kept by the water only where there's water just past its fence - noting them on
-		/// the generator
+		/// enough to level and dry, one kept by the water only where there's water just past its fence. The big pens go
+		/// before the farm's fields, since they need the most open ground in one piece, and the small ones after (see
+		/// VillageLayout.PlanGrounds)
 		/// </summary>
 		/// <param name="generator">The farm's generator</param>
 		/// <param name="middle">The farm's middle</param>
 		/// <param name="reach">How far from its middle its rooms can stand, in meters</param>
 		/// <param name="plazaRadius">How far from its middle the plaza reaches, in meters</param>
 		/// <param name="wallRadius">How far from its middle its stake wall stands, in meters, or 0 when it has none</param>
-		public static void Plan(DungeonGenerator generator, Vector3 middle, float reach, float plazaRadius, float wallRadius)
+		/// <param name="big">True for the big pens, false for the small ones</param>
+		/// <param name="pens">The pens placed, added to</param>
+		public static void PlaceSized(DungeonGenerator generator, Vector3 middle, float reach, float plazaRadius, float wallRadius, bool big, List<Pen> pens)
 		{
-			int biome = VillageCooking.BiomeAt(middle);
-			List<Livestock.Animal> wanted = Livestock.Wanted(biome);
-			List<Pen> pens = new List<Pen>();
-			foreach (Livestock.Animal animal in wanted)
+			foreach (Livestock.Animal animal in Livestock.Wanted(VillageCooking.BiomeAt(middle)))
 			{
+				if (animal.Big != big)
+				{
+					continue;
+				}
 				SpotTally tally = new SpotTally();
 				Pen pen = ((wallRadius > 0f) ? PlaceAgainstWall(generator, middle, wallRadius, plazaRadius, animal, tally) : null) ?? PlaceOne(generator, middle, reach, plazaRadius, animal, tally);
 				if (pen != null)
@@ -263,14 +267,25 @@ namespace VikingVillages
 					Plugin.Log.LogInfo("Pen room: no room for a pen of " + animal.Prefab + " in the farm at " + Coords.Of(middle) + " " + tally.Describe());
 				}
 			}
+		}
+
+		/// <summary>
+		/// Notes the pens placed in a village's farm being generated on its generator (see PlaceSized)
+		/// </summary>
+		/// <param name="generator">The farm's generator</param>
+		/// <param name="middle">The farm's middle</param>
+		/// <param name="pens">Its pens, big and small</param>
+		public static void Note(DungeonGenerator generator, Vector3 middle, List<Pen> pens)
+		{
+			int wanted = Livestock.Wanted(VillageCooking.BiomeAt(middle)).Count;
 			ZDO zdo = ((generator.m_nview != null) ? generator.m_nview.GetZDO() : null);
 			if (zdo != null && pens.Count > 0)
 			{
 				zdo.Set(PensKey, Write(pens));
 			}
-			if (wanted.Count > 0)
+			if (wanted > 0)
 			{
-				Plugin.Log.LogInfo("Planned " + pens.Count + " pens in the farm at " + Coords.Of(middle) + " for its " + wanted.Count + " animals: " + ((pens.Count > 0) ? string.Join(", ", pens.Select((Pen pen) => pen.Animal + (pen.AgainstWall ? " against the wall" : ""))) : "no room for any"));
+				Plugin.Log.LogInfo("Planned " + pens.Count + " pens in the farm at " + Coords.Of(middle) + " for its " + wanted + " animals: " + ((pens.Count > 0) ? string.Join(", ", pens.Select((Pen pen) => pen.Animal + (pen.AgainstWall ? " against the wall" : ""))) : "no room for any"));
 			}
 		}
 

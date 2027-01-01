@@ -287,7 +287,8 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Plans a farm's fields, pens and windmill, in that order, each clear of what's placed and planned before it
+		/// Plans a farm's big pens, fields, small pens and windmill, in that order, each clear of what's placed and planned
+		/// before it
 		/// </summary>
 		/// <param name="generator">The farm's generator</param>
 		/// <param name="middle">The farm's middle</param>
@@ -295,8 +296,11 @@ namespace VikingVillages
 		/// <param name="wallRadius">How far from the middle its stake wall stands, in meters, or 0 when it has none</param>
 		private static void PlanGrounds(DungeonGenerator generator, Vector3 middle, float reach, float wallRadius)
 		{
+			List<FarmPens.Pen> pens = new List<FarmPens.Pen>();
+			FarmPens.PlaceSized(generator, middle, reach, PlazaRadius, wallRadius, true, pens);
 			FarmPlots.Plan(generator, middle, reach, PlazaRadius);
-			FarmPens.Plan(generator, middle, reach, PlazaRadius, wallRadius);
+			FarmPens.PlaceSized(generator, middle, reach, PlazaRadius, wallRadius, false, pens);
+			FarmPens.Note(generator, middle, pens);
 			FarmMill.Plan(generator, middle, reach, PlazaRadius);
 		}
 

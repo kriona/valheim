@@ -59,9 +59,10 @@ namespace VikingVillages
 		internal const float MaxUnevenness = 3f;
 
 		/// <summary>
-		/// How much more ground a farm takes in for its plots than they cover, for the room to place them among its rooms
+		/// How many times the ground its plots cover a farm takes in for them, for the room to place them among its rooms -
+		/// enough for the smallest Plains farm to fit its lox pen, fields, hen pen and windmill around four houses
 		/// </summary>
-		internal const float AreaSlack = 1.3f;
+		internal const float AreaSlack = 1.7f;
 
 		/// <summary>
 		/// How far above the water a plot's ground has to be, in meters, and the least it's leveled to - in a village whose
@@ -480,11 +481,12 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Plans the fields of a village's farm being generated, once it has the fewest houses it needs and before its
-		/// other farmhouses and rooms - a plot for each two of the crops its biome grows (see CropUse.Wanted), on open
-		/// ground inside the fence, clear of its rooms, houses, plaza and oaks, the ground even enough to level, dry and
-		/// growing the crops of each of its beds - noting them on the generator. A crop of the village's own biome with no
-		/// ground to grow on is made up for by the best crop that grows on the farm's ground (see CropUse.StandIns)
+		/// Plans the fields of a village's farm being generated, once it has the fewest houses it needs and its big pens,
+		/// and before its other farmhouses and rooms - a plot for each two of the crops its biome grows (see
+		/// CropUse.Wanted), on open ground inside the fence, clear of its rooms, houses, pens, plaza and oaks, the ground
+		/// even enough to level, dry and growing the crops of each of its beds - noting them on the generator. A crop of the
+		/// village's own biome with no ground to grow on is made up for by the best crop that grows on the farm's ground
+		/// (see CropUse.StandIns)
 		/// </summary>
 		/// <param name="generator">The farm's generator</param>
 		/// <param name="middle">The farm's middle</param>
