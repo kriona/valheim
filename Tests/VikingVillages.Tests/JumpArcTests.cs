@@ -237,6 +237,21 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that a jumping viking counts as faster when it's thrown across the ground or up, and not as it slows
+		/// against a wall, bounces back off one no faster, falls or stops falling
+		/// </summary>
+		[Fact]
+		public void CountsOnlySpeedGainedAsThrown()
+		{
+			Assert.Equal(4f, VillageLife.SpeedGained(new Vector3(0f, 3f, 3f), new Vector3(0f, 2f, -7f)), 3);
+			Assert.Equal(5f, VillageLife.SpeedGained(new Vector3(0f, -2f, 1f), new Vector3(0f, 5f, 1f)), 3);
+			Assert.True(VillageLife.SpeedGained(new Vector3(0f, 3f, 2f), new Vector3(0f, 2f, 0f)) <= 0f);
+			Assert.True(VillageLife.SpeedGained(new Vector3(0f, 3f, 2f), new Vector3(0f, 2f, -1f)) <= 0f);
+			Assert.True(VillageLife.SpeedGained(new Vector3(0f, -3f, 2f), new Vector3(0f, -8f, 2f)) <= 0f);
+			Assert.True(VillageLife.SpeedGained(new Vector3(0f, -8f, 2f), new Vector3(0f, 0f, 2f)) <= 0f);
+		}
+
+		/// <summary>
 		/// Checks that the ground a jump takes off from falls in the band of its slope, each starting at its lower end
 		/// </summary>
 		/// <param name="slope">How steep the ground is, in degrees</param>

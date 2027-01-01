@@ -1785,6 +1785,7 @@ namespace VikingVillages
 					hopTakeoffAhead = Ahead();
 					hopPeak = hopTakeoff.y;
 					humanoid.Jump(true);
+					WatchForThrow();
 					hopPhase = HopPhase.Air;
 					hopPhaseUntil = Time.time + HopAirTime;
 				}
@@ -1806,6 +1807,7 @@ namespace VikingVillages
 				hopPeakVelocity = humanoid.m_body.linearVelocity;
 			}
 			bool onGround = humanoid.IsOnGround();
+			CheckThrown(onGround);
 			if (!onGround)
 			{
 				hopLeftGround = true;
@@ -2116,6 +2118,7 @@ namespace VikingVillages
 			humanoid.Jump(true);
 			hopLaunch = humanoid.m_body.linearVelocity;
 			hopPeakVelocity = hopLaunch;
+			WatchForThrow();
 			hopPhase = HopPhase.Air;
 			hopPhaseUntil = Time.time + HopAirTime;
 		}

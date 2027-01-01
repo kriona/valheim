@@ -63,6 +63,21 @@ namespace VikingVillages
 		private Vector3 hopPeakVelocity;
 
 		/// <summary>
+		/// How much faster a jumping viking has to move from one update to the next to count as thrown, in meters a second,
+		/// how near someone has to be to be named as near it then, in meters, and how many of them are named
+		/// </summary>
+		private const float ThrownLeast = 2f;
+		private const float ThrownNear = 1.5f;
+		private const int ThrownNamed = 6;
+
+		/// <summary>
+		/// How the viking moved at the last update of its jump, and whether it has been written as thrown during it (see
+		/// CheckThrown)
+		/// </summary>
+		private Vector3 hopLastVelocity;
+		private bool hopThrown;
+
+		/// <summary>
 		/// How far either side of where it's going a held-up viking also looks for a ledge to jump, in degrees, how much
 		/// nearer where it's going the jump has to take it, how far from its feet the navmesh under it can be, and how far
 		/// past its body a fire's flames keep it from landing, in meters
@@ -688,6 +703,83 @@ namespace VikingVillages
 			velocity.y = 0f;
 			float toward = Vector3.Dot(velocity, direction);
 			return(toward.ToString("F1") + "m/s toward the spot and " + (velocity - direction * toward).magnitude.ToString("F1") + "m/s to the side");
+		}
+
+		/// <summary>
+		/// Starts watching the viking for being thrown during the jump it just took off on (see CheckThrown)
+		/// </summary>
+		private void WatchForThrow()
+		{
+			hopLastVelocity = humanoid.m_body.linearVelocity;
+			hopThrown = false;
+		}
+
+		/// <summary>
+		/// Writes to the log, in test or debug mode and once a jump, that something threw the viking in the air - when it
+		/// moves ThrownLeast faster than at the last update (see SpeedGained) - with how it moved before and after, what its
+		/// body touches, who's near and how they move, what it last stood on, its last hit and the push still on it from one
+		/// </summary>
+		/// <param name="onGround">Whether it's on the ground</param>
+		private void CheckThrown(bool onGround)
+		{
+			if (hopThrown || !(TestLog.On || Player.m_debugMode))
+			{
+				return;
+			}
+			Vector3 before = hopLastVelocity;
+			Vector3 now = humanoid.m_body.linearVelocity;
+			hopLastVelocity = now;
+			if (onGround || SpeedGained(before, now) < ThrownLeast)
+			{
+				return;
+			}
+			hopThrown = true;
+			HitData hit = humanoid.m_lastHit;
+			string ago = ((logHits.Count > 0) ? ", " + (Time.time - logHits[logHits.Count - 1].Key).ToString("F1") + "s ago" : "");
+			string ground = ((humanoid.m_lastGroundCollider != null) ? "the " + ColliderName(humanoid.m_lastGroundCollider) : "nothing it can tell");
+			TestLog.Count("Troubles", "thrown in the air during a jump");
+			Plugin.Log.LogInfo("Hop: " + TestLog.Name(humanoid, "F1") + " (" + ((job != null) ? job.Describe() : "no job") + ") is thrown in the air, jumping the " + hopPiece + " at " + Coords.Of(hopPoint, "F1") + " from " + Coords.Of(hopTakeoff, "F1") + " - from " + PenWatch.MotionWords(before) + ", " + SpeedToward(before, hopDirection) + ", to " + PenWatch.MotionWords(now) + ", " + SpeedToward(now, hopDirection) + "; touching " + TouchingNote() + "; near it " + NearNote() + "; last stood on " + ground + "; " + ((hit != null) ? "last hit by " + TestLog.Source(hit) + ago : "no hit noted") + ", with a push of " + humanoid.m_pushForce.magnitude.ToString("F1") + "m/s still on it");
+		}
+
+		/// <summary>
+		/// Works out how much faster a viking in the air moves than it did a moment before, across the ground or up,
+		/// whichever is more - losing speed against a wall or falling faster doesn't count
+		/// </summary>
+		/// <param name="before">How it moved, in meters a second</param>
+		/// <param name="now">How it moves now, in meters a second</param>
+		/// <returns>How much faster, in meters a second, 0 or less when it isn't</returns>
+		internal static float SpeedGained(Vector3 before, Vector3 now)
+		{
+			float across = new Vector2(now.x, now.z).magnitude - new Vector2(before.x, before.z).magnitude;
+			return(Mathf.Max(across, now.y - Mathf.Max(before.y, 0f)));
+		}
+
+		/// <summary>
+		/// Names who's near the viking, for the log - every creature and player whose body is within ThrownNear of its own, up
+		/// to ThrownNamed of them, with how far off they are and how they move
+		/// </summary>
+		/// <returns>The words, like "Jane at (...), 0.2m off, still", or "no one"</returns>
+		private string NearNote()
+		{
+			List<string> near = new List<string>();
+			foreach (Character other in Character.GetAllCharacters())
+			{
+				if (other == null || other == humanoid || other.IsDead())
+				{
+					continue;
+				}
+				float gap = PenWatch.Gap(humanoid.GetCenterPoint(), BodyRadius(), other.GetCenterPoint(), other.GetRadius());
+				if (gap > ThrownNear)
+				{
+					continue;
+				}
+				near.Add(TestLog.Name(other, "F1") + ", " + gap.ToString("F1") + "m off, " + PenWatch.MotionWords(other.GetVelocity()));
+				if (near.Count >= ThrownNamed)
+				{
+					break;
+				}
+			}
+			return((near.Count > 0) ? string.Join(" | ", near) : "no one");
 		}
 
 		/// <summary>

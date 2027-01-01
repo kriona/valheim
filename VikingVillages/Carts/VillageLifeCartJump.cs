@@ -88,6 +88,7 @@ namespace VikingVillages
 			hopTakeoffAhead = Ahead();
 			hopPeak = feet.y;
 			humanoid.Jump(true);
+			WatchForThrow();
 			hopPhase = HopPhase.Air;
 			hopPhaseUntil = Time.time + HopAirTime;
 			TestLog.Count("Troubles", "jumped out of a cart it stood in");
