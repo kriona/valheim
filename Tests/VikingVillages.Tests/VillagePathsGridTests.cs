@@ -1408,7 +1408,7 @@ namespace VikingVillages.Tests
 
 		/// <summary>
 		/// Checks that a bonfire stays in the middle of a Swamp village whose houses stand all around it in the water,
-		/// where the ground near them is left low
+		/// with dry ground all around it as far down as the village's ground is raised
 		/// </summary>
 		[Fact]
 		public void KeepsTheFireBetweenHousesInTheWater()
@@ -1421,12 +1421,12 @@ namespace VikingVillages.Tests
 				walls.Add(new VillagePaths.Blocker { Center = middle + new Vector3(Mathf.Cos(angle) * 9f, 0f, Mathf.Sin(angle) * 9f), Radius = 2f, Structure = true, Kind = VillagePaths.Kind.Avoid });
 			}
 			// Water too deep to raise past the houses joins the low ground around them to the edge, so it's no pocket to fill
-			VillagePaths.Grid grid = Ground(80, (float x, float z) => ((Vector2.Distance(new Vector2(x, z), new Vector2(40f, 40f)) <= 9f) ? Wet : -5f));
+			VillagePaths.Grid grid = Ground(80, (float x, float z) => ((Vector2.Distance(new Vector2(x, z), new Vector2(40f, 40f)) <= 9f) ? Water + 0.5f - VillagePaths.MaxFlatten : -5f));
 			grid.RaiseOutOfWater(middle, new List<VillagePaths.House>(), walls);
 			grid.Mark(walls);
 			Assert.True(grid.FindMiddleSpot(middle, 2.5f, 7f, true, out Vector3 spot, out bool flatten));
 			AssertAt(spot, 40f, 40f);
-			Assert.True(flatten);
+			Assert.False(flatten);
 			Assert.Equal(Water + 0.5f, spot.y, 3);
 		}
 

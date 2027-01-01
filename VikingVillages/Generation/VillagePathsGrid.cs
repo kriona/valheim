@@ -277,7 +277,9 @@ namespace VikingVillages
 			/// away from them, so the raised ground slopes back down into the water, left alone right around building pieces
 			/// the way flattening is, and by no more than MaxFlatten. A cell raised out of the water is no longer water for the paths, so they cross
 			/// it rather than bridge it. A pocket of water the raising cuts off from the rest - like the end of a river the
-			/// raised ground has dammed - is then filled up to the ground around it (see FillPockets)
+			/// raised ground has dammed - is then filled up to the ground around it (see FillPockets). The ground kept clear
+			/// of houses in the middle (see VillageLayout.PlazaRadius) is raised fully right up to the houses around it, so
+			/// the bonfire and the vikings gathered at it have dry ground
 			/// </summary>
 			/// <param name="farm">The farm's middle</param>
 			/// <param name="houses">The village's houses</param>
@@ -300,7 +302,8 @@ namespace VikingVillages
 							w = Mathf.Max(w, Falloff(Utils.DistanceXZ(point, house.Center), HouseFlatCore, HouseFlatFade));
 						}
 						float edge = Mathf.Min(Mathf.Min(x, width - 1 - x), Mathf.Min(z, depth - 1 - z)) * CellSize;
-						w *= Mathf.Clamp01(edge / EdgeFade) * Mathf.Clamp01((near[index] - StructureKeep) / StructureFade);
+						bool plaza = (near[index] > StructureKeep && Utils.DistanceXZ(point, farm) <= VillageLayout.PlazaRadius);
+						w *= Mathf.Clamp01(edge / EdgeFade) * (plaza ? 1f : Mathf.Clamp01((near[index] - StructureKeep) / StructureFade));
 						reached[index] = (w > 0f);
 						float change = RaisedOutOfWater(heights[index], w, waterLevel);
 						if (change <= 0f)
