@@ -7,7 +7,8 @@ namespace VikingVillages
 	/// <summary>
 	/// Watches, for the test log, the village's livestock in the pens of the loaded villages, and writes once when one
 	/// gets out of its pen - where it crossed the fence, how near the pen's gate that was, whether the gate stood open
-	/// and who opened it last, what the animal was doing, how fast it was moving and the other livestock beside it
+	/// and who opened it last, what the animal was doing, where it was going or whether it was pushed, how fast it was
+	/// moving and the other livestock beside it
 	/// </summary>
 	internal static class PenWatch
 	{
@@ -110,7 +111,7 @@ namespace VikingVillages
 				Vector3 crossed = FarmPens.ToWorld(pen, FenceCrossing(lastLocal, local, half));
 				crossed.y = last.y;
 				TestLog.Count("Livestock out of its pen", pen.Animal);
-				Plugin.Log.LogInfo("Livestock: " + TestLog.Name(character, "F1") + " got out of the " + pen.Animal + " pen at " + Coords.Of(pen.Center, "F1") + " of the village at " + Coords.Of(village.Farm) + ", crossing its fence at about " + Coords.Of(crossed, "F1") + " from " + Coords.Of(last, "F1") + " - " + VikingDoors.PenGateNote(pen.Center, half.magnitude + GateMargin, crossed) + "; " + Doing(character) + "; " + MotionWords(character.GetVelocity()) + "; " + Crowd(character));
+				Plugin.Log.LogInfo("Livestock: " + TestLog.Name(character, "F1") + " got out of the " + pen.Animal + " pen at " + Coords.Of(pen.Center, "F1") + " of the village at " + Coords.Of(village.Farm) + ", crossing its fence at about " + Coords.Of(crossed, "F1") + " from " + Coords.Of(last, "F1") + " - " + VikingDoors.PenGateNote(pen.Center, half.magnitude + GateMargin, crossed) + "; " + Doing(character) + "; " + Going(character, pen) + "; " + MotionWords(character.GetVelocity()) + "; " + Crowd(character));
 			}
 		}
 
@@ -220,6 +221,67 @@ namespace VikingVillages
 				text += ", last hit by " + TestLog.Name(attacker, "F1");
 			}
 			return(text);
+		}
+
+		/// <summary>
+		/// Describes for the log where an animal out of its pen was going (see GoingWords), and whether it's set to keep
+		/// to its pen - known only to the client that runs it
+		/// </summary>
+		/// <param name="animal">The animal</param>
+		/// <param name="pen">The pen it got out of</param>
+		/// <returns>The words, like "walking to a spot in its pen, kept to its pen"</returns>
+		private static string Going(Character animal, FarmPens.Pen pen)
+		{
+			BaseAI ai = animal.GetBaseAI();
+			if (ai == null || !animal.m_nview.IsOwner())
+			{
+				return("run by another player");
+			}
+			MonsterAI monster = ai as MonsterAI;
+			bool chasing = (ai.GetTargetCreature() != null);
+			bool eating = (monster != null && monster.m_consumeTarget != null);
+			bool home = FarmPens.Contains(pen, ai.m_randomMoveTarget, 0f);
+			ZDO zdo = animal.m_nview.GetZDO();
+			bool kept = (zdo.GetBool(ZDOVars.s_patrol) && Utils.DistanceXZ(zdo.GetVec3(ZDOVars.s_patrolPoint, Vector3.zero), pen.Center) <= FarmPens.RoamMargin);
+			return(GoingWords(chasing, eating, home, animal.GetMoveDir(), animal.GetVelocity()) + (kept ? ", kept to its pen" : ", not kept to its pen"));
+		}
+
+		/// <summary>
+		/// How fast an animal has to move across the ground, other than the way it's walking, to count as pushed, in
+		/// meters a second
+		/// </summary>
+		internal const float PushedSpeed = 0.5f;
+
+		/// <summary>
+		/// Describes for the log where an animal is going - after its target or food, or to a spot in or outside its pen,
+		/// or nowhere - and whether it's being pushed, moving while it stands still or against the way it walks
+		/// </summary>
+		/// <param name="chasing">Whether it's after a creature</param>
+		/// <param name="eating">Whether it's going for food</param>
+		/// <param name="home">Whether the spot it last set off for is in its pen</param>
+		/// <param name="walking">Which way it's walking, zero when it stands still</param>
+		/// <param name="velocity">Its velocity</param>
+		/// <returns>The words, like "walking to a spot in its pen" or "standing, pushed"</returns>
+		internal static string GoingWords(bool chasing, bool eating, bool home, Vector3 walking, Vector3 velocity)
+		{
+			Vector2 way = new Vector2(walking.x, walking.z);
+			Vector2 moving = new Vector2(velocity.x, velocity.z);
+			bool still = (way.magnitude < 0.01f);
+			bool pushed = (moving.magnitude >= PushedSpeed && (still || Vector2.Dot(way, moving) <= 0f));
+			string text = "walking to a spot " + (home ? "in" : "outside") + " its pen";
+			if (chasing)
+			{
+				text = "going after its target";
+			}
+			else if (eating)
+			{
+				text = "going for food";
+			}
+			else if (still)
+			{
+				text = "standing";
+			}
+			return(text + (pushed ? ", pushed" : ""));
 		}
 
 		/// <summary>

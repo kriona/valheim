@@ -325,6 +325,71 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that an animal as wide as the game's wanders its own pen with its whole body inside the fence, clear of
+		/// the gate's doorway, and still has a few meters to wander
+		/// </summary>
+		/// <param name="animal">The animal's prefab name</param>
+		/// <param name="radius">Its collider's radius, in meters</param>
+		[Theory]
+		[InlineData("Boar", 0.5f)]
+		[InlineData("Deer", 0.8f)]
+		[InlineData("Wolf", 0.65f)]
+		[InlineData("Lox", 1.5f)]
+		[InlineData("Hen", 0.34f)]
+		[InlineData("Hare", 0.47f)]
+		[InlineData("Asksvin", 1.08f)]
+		[InlineData("Moose", 0.77f)]
+		[InlineData("Seal", 0.44f)]
+		public void AnimalsWanderInsideTheirPen(string animal, float radius)
+		{
+			Vector2 half = FarmPens.Half(animal);
+			float range = FarmPens.RoamRange(half, radius);
+			Assert.True(range + radius <= half.x - FarmPens.RoamMargin + 0.001f);
+			Assert.True(range < half.x - 0.6f);
+			Assert.True(range >= 2.5f);
+		}
+
+		/// <summary>
+		/// Checks that an animal too big for a pen still wanders a little way around its middle, and that the shorter side
+		/// of a pen sets how far
+		/// </summary>
+		[Fact]
+		public void RoamRangeNeverFallsBelowTheLeast()
+		{
+			Assert.Equal(FarmPens.RoamLeast, FarmPens.RoamRange(new Vector2(4f, 4f), 3f));
+			Assert.Equal(3f, FarmPens.RoamRange(new Vector2(6f, 4f), 0.5f), 3);
+		}
+
+		/// <summary>
+		/// Checks that a pen contains what's inside its fence as it's turned, up to the slack past it, and nothing far
+		/// above or below it
+		/// </summary>
+		[Fact]
+		public void ContainsFollowsThePensTurn()
+		{
+			FarmPens.Pen pen = new FarmPens.Pen { Center = new Vector3(10f, 30f, -20f), Yaw = 45f, Animal = "Hen" };
+			Assert.True(FarmPens.Contains(pen, FarmPens.ToWorld(pen, new Vector2(3.9f, -3.9f)), 0f));
+			Assert.False(FarmPens.Contains(pen, pen.Center + new Vector3(3.9f, 0f, 3.9f), 0f));
+			Assert.False(FarmPens.Contains(pen, FarmPens.ToWorld(pen, new Vector2(4.3f, 0f)), 0f));
+			Assert.True(FarmPens.Contains(pen, FarmPens.ToWorld(pen, new Vector2(4.3f, 0f)), 0.5f));
+			Assert.False(FarmPens.Contains(pen, FarmPens.ToWorld(pen, new Vector2(4.6f, 0f)), 0.5f));
+			Assert.False(FarmPens.Contains(pen, pen.Center + Vector3.up * 3f, 0f));
+		}
+
+		/// <summary>
+		/// Checks that each of a pen's spawners stands in it, so the animals it spawns are matched to it
+		/// </summary>
+		/// <param name="animal">The animal's prefab name</param>
+		[Theory]
+		[InlineData("Hen")]
+		[InlineData("Lox")]
+		public void PensContainTheirSpawners(string animal)
+		{
+			FarmPens.Pen pen = new FarmPens.Pen { Center = new Vector3(10f, 30f, -20f), Yaw = 30f, Animal = animal };
+			Assert.All(FarmPens.SpawnerSpots(animal), (Vector2 spot) => Assert.True(FarmPens.Contains(pen, FarmPens.ToWorld(pen, spot), 0f)));
+		}
+
+		/// <summary>
 		/// Checks that a turned pen's footprint turns with it - a spot along its turned length is in it, while the same
 		/// distance along the world's axis past its corner is out
 		/// </summary>

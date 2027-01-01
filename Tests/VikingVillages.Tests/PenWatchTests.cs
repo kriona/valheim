@@ -90,6 +90,23 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that an animal is told as after its target, going for food, walking to a spot in or outside its pen or
+		/// standing, and as pushed only when it moves while standing still or against the way it walks
+		/// </summary>
+		[Fact]
+		public void TellsWhereAnAnimalIsGoing()
+		{
+			Vector3 east = new Vector3(1f, 0f, 0f);
+			Assert.Equal("going after its target", PenWatch.GoingWords(true, true, true, east, east));
+			Assert.Equal("going for food", PenWatch.GoingWords(false, true, true, east, east));
+			Assert.Equal("walking to a spot in its pen", PenWatch.GoingWords(false, false, true, east, east));
+			Assert.Equal("walking to a spot outside its pen", PenWatch.GoingWords(false, false, false, east, east));
+			Assert.Equal("standing", PenWatch.GoingWords(false, false, true, Vector3.zero, new Vector3(0.3f, -4f, 0f)));
+			Assert.Equal("standing, pushed", PenWatch.GoingWords(false, false, true, Vector3.zero, east * 6.8f));
+			Assert.Equal("walking to a spot in its pen, pushed", PenWatch.GoingWords(false, false, true, east, -east));
+		}
+
+		/// <summary>
 		/// Checks that the gap between two bodies is what's left of the distance between their middles past both radii -
 		/// two lox side by side a meter apart, or none when they touch or overlap
 		/// </summary>

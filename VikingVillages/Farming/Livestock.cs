@@ -24,7 +24,8 @@ namespace VikingVillages
 		public static ConfigEntry<bool> Untameable;
 
 		/// <summary>
-		/// How far a calm animal wanders from where it spawned, and how often it moves, in meters and seconds
+		/// The farthest a calm animal wanders from the point it keeps to, its pen's middle (see VillageLivestock.KeepIn),
+		/// and how often it moves, in meters and seconds
 		/// </summary>
 		private const float CalmRange = 3f;
 		private const float CalmInterval = 10f;
@@ -238,8 +239,8 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Keeps a calm animal of a village's - a deer, hare or seal - close to where it spawned, wandering a few meters
-		/// now and then rather than its own way, and gives a deer its snort (see DeerSnort)
+		/// Has a calm animal of a village's - a deer, hare or seal - wander only a few meters now and then rather than its
+		/// own way, and gives a deer its snort (see DeerSnort)
 		/// </summary>
 		/// <param name="animal">The livestock</param>
 		public static void Settle(Character animal)

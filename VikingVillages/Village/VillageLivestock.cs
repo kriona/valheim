@@ -20,8 +20,12 @@ namespace VikingVillages
 	///
 	/// The livestock fights off the enemies that come near its pen, the way the vikings do (see Guard). A boar's own AI
 	/// runs from an enemy more than its alert range off rather than fighting it, lets go of it near a fire, and, once
-	/// it's tamed, lets go of one more than its alert range from where it spawned - so each client that has the animal
-	/// loaded sets its AI up to stand and fight, whoever owns it now or later
+	/// it's tamed, lets go of one more than its alert range from the point it keeps to - so each client that has the
+	/// animal loaded sets its AI up to stand and fight, whoever owns it now or later.
+	///
+	/// The livestock stays in its pen even with the gate open (see KeepInPens). The game has an animal from a pen's
+	/// spawner keep to where it spawned, near the back of the pen, and wander up to 10 or 20 meters from there, farther
+	/// than any pen reaches
 	/// </remarks>
 	internal static class VillageLivestock
 	{
@@ -31,16 +35,21 @@ namespace VikingVillages
 		private const float CheckInterval = 1f;
 
 		/// <summary>
-		/// How far from where it spawned livestock goes for an enemy, and notices one, in meters - past the pen it stands
-		/// in, so it meets what comes at the pen
+		/// How far from its pen's middle livestock goes for an enemy, and how near it notices one, in meters - past the pen
+		/// it stands in, so it meets what comes at the pen
 		/// </summary>
 		private const float GuardRange = 12f;
+
+		/// <summary>
+		/// How far the point an animal keeps to can be from its pen's middle before it's set again, in meters
+		/// </summary>
+		private const float HomeSlack = 0.1f;
 
 		private static float nextCheck;
 
 		/// <summary>
-		/// Tames the wild animals the loaded farms' pens spawned, in villages with PC vikings, and sets their
-		/// livestock up to fight off enemies - call it from the plugin's Update
+		/// Tames the wild animals the loaded farms' pens spawned, in villages with PC vikings, sets their livestock up to
+		/// fight off enemies, and keeps every village's livestock in its pens - call it from the plugin's Update
 		/// </summary>
 		public static void Update()
 		{
@@ -58,6 +67,78 @@ namespace VikingVillages
 				}
 			}
 			TamePens(villages);
+			KeepInPens();
+		}
+
+		/// <summary>
+		/// Keeps every loaded village's livestock to its own pen, even with the gate open (see KeepIn) - a village whose
+		/// vikings are all away or gone included, as its pens still stand
+		/// </summary>
+		private static void KeepInPens()
+		{
+			foreach (Character animal in Character.GetAllCharacters())
+			{
+				if (animal == null || animal.IsDead() || !animal.IsTamed() || !FarmSpawns.IsLivestock(animal))
+				{
+					continue;
+				}
+				FarmPens.Pen pen = PenOf(animal);
+				if (pen != null)
+				{
+					KeepIn(animal, pen);
+				}
+			}
+		}
+
+		/// <summary>
+		/// Finds the pen an animal belongs to - the one of its kind, among the loaded villages' and cities', that it
+		/// spawned in, which its ZDO keeps wherever the animal is now
+		/// </summary>
+		/// <param name="animal">The livestock</param>
+		/// <returns>The pen, or null for one that spawned in none, like in a pen of the game's own</returns>
+		internal static FarmPens.Pen PenOf(Character animal)
+		{
+			BaseAI ai = animal.GetBaseAI();
+			if (ai == null)
+			{
+				return(null);
+			}
+			string kind = Utils.GetPrefabName(animal.gameObject);
+			foreach (Village village in Village.Loaded())
+			{
+				foreach (FarmPens.Pen pen in village.Pens)
+				{
+					if (pen.Animal == kind && FarmPens.Contains(pen, ai.m_spawnPoint, 0f))
+					{
+						return(pen);
+					}
+				}
+			}
+			return(null);
+		}
+
+		/// <summary>
+		/// Has an animal keep to its pen's middle and wander no farther from it than its body fits inside the fence (see
+		/// FarmPens.RoamRange), so it stays in with the gate open, and heads back when it's outside. The point it keeps
+		/// to is saved with the animal, so only the client that owns it sets it, while how far it wanders is each
+		/// client's own
+		/// </summary>
+		/// <param name="animal">The livestock</param>
+		/// <param name="pen">Its pen</param>
+		private static void KeepIn(Character animal, FarmPens.Pen pen)
+		{
+			BaseAI ai = animal.GetBaseAI();
+			float body = ((animal.m_collider != null) ? animal.m_collider.radius * animal.transform.localScale.x : 0f);
+			ai.m_randomMoveRange = Mathf.Min(ai.m_randomMoveRange, FarmPens.RoamRange(FarmPens.Half(pen.Animal), body));
+			if (!animal.m_nview.IsOwner())
+			{
+				return;
+			}
+			ZDO zdo = animal.m_nview.GetZDO();
+			if (!zdo.GetBool(ZDOVars.s_patrol) || Utils.DistanceXZ(zdo.GetVec3(ZDOVars.s_patrolPoint, Vector3.zero), pen.Center) > HomeSlack)
+			{
+				ai.SetPatrolPoint(pen.Center);
+			}
 		}
 
 		/// <summary>
@@ -160,8 +241,7 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Tames an animal a farm's pen spawned when it's wild, alive, not a zombie, and owned by this client, and sets up
-		/// livestock to fight off enemies (see Guard), or a calm animal to keep close to where it spawned (see
-		/// Livestock.Settle)
+		/// livestock to fight off enemies (see Guard), or a calm animal to wander only a few meters (see Livestock.Settle)
 		/// </summary>
 		/// <remarks>
 		/// A hen comes out of its spawner already tame (see Livestock.StartsTamed), so one that isn't livestock yet is
@@ -202,7 +282,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Puts the AI of every loaded livestock, its deer's sounds and the farms' animal spawners back as their prefabs
-		/// have them, for when the mod is turned off - Update and the spawners' patch set them up again once it's on
+		/// have them, for when the mod is turned off - Update and the spawners' patch set them up again once it's on - and
+		/// has the animals this client owns keep to where they spawned, as the game's spawners set them to
 		/// </summary>
 		public static void PutBackAll()
 		{
@@ -229,6 +310,10 @@ namespace VikingVillages
 				}
 				ai.m_randomMoveRange = original.m_randomMoveRange;
 				ai.m_randomMoveInterval = original.m_randomMoveInterval;
+				if (animal.m_nview.IsOwner() && animal.m_nview.GetZDO().GetBool(ZDOVars.s_patrol))
+				{
+					ai.SetPatrolPoint(ai.m_spawnPoint);
+				}
 				if (ai is MonsterAI monster && original is MonsterAI originalMonster)
 				{
 					monster.m_fleeIfNotAlerted = originalMonster.m_fleeIfNotAlerted;
@@ -255,9 +340,9 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Sets livestock's AI up to fight the enemies that come near its pen rather than run from them - it no longer
-		/// runs from an enemy it isn't alerted to or lets go of one near a fire, though it still keeps out of the flames,
-		/// and goes for one within GuardRange of where it spawned
+		/// Sets livestock's AI up to fight the enemies that come near its pen rather than run from them - it neither runs
+		/// from an enemy it isn't alerted to nor lets go of one near a fire, though it still keeps out of the flames, and
+		/// goes for one within GuardRange of its pen's middle
 		/// </summary>
 		/// <param name="animal">The livestock</param>
 		private static void Guard(Character animal)

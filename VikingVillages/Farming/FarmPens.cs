@@ -132,17 +132,45 @@ namespace VikingVillages
 		/// <returns>The reach in meters, or 0 when the spot isn't inside the pen's fence</returns>
 		internal static float EnclosureReach(Pen pen, Vector3 ground)
 		{
-			if (Mathf.Abs(ground.y - pen.Center.y) > EnclosureRise)
+			return(Contains(pen, ground, 0f) ? 2f * Half(pen.Animal).magnitude + EnclosureSlack : 0f);
+		}
+
+		/// <summary>
+		/// Checks whether a point is in a pen - inside its fence, or no more than some slack past it, and within
+		/// EnclosureRise above or below its middle
+		/// </summary>
+		/// <param name="pen">The pen</param>
+		/// <param name="point">The point</param>
+		/// <param name="slack">How far past the fence still counts, in meters</param>
+		/// <returns>True when it is</returns>
+		internal static bool Contains(Pen pen, Vector3 point, float slack)
+		{
+			if (Mathf.Abs(point.y - pen.Center.y) > EnclosureRise)
 			{
-				return(0f);
+				return(false);
 			}
 			Vector2 half = Half(pen.Animal);
-			Vector3 local = FarmPlots.Turn(ground - pen.Center, -pen.Yaw);
-			if (Mathf.Abs(local.x) > half.x || Mathf.Abs(local.z) > half.y)
-			{
-				return(0f);
-			}
-			return(2f * half.magnitude + EnclosureSlack);
+			Vector3 local = FarmPlots.Turn(point - pen.Center, -pen.Yaw);
+			return(Mathf.Abs(local.x) <= half.x + slack && Mathf.Abs(local.z) <= half.y + slack);
+		}
+
+		/// <summary>
+		/// How much room an animal wandering its pen leaves between its body and the fence, and the least it wanders from
+		/// the pen's middle however big it is, in meters
+		/// </summary>
+		internal const float RoamMargin = 0.5f;
+		internal const float RoamLeast = 1.5f;
+
+		/// <summary>
+		/// Works out how far from its pen's middle an animal can wander with its whole body inside the fence, whichever
+		/// way it goes
+		/// </summary>
+		/// <param name="half">Half the pen's size inside its fence, across and along it, in meters</param>
+		/// <param name="radius">How far the animal's body reaches from its middle, in meters</param>
+		/// <returns>How far in meters, RoamLeast at least</returns>
+		internal static float RoamRange(Vector2 half, float radius)
+		{
+			return(Mathf.Max(RoamLeast, Mathf.Min(half.x, half.y) - radius - RoamMargin));
 		}
 
 		/// <summary>
