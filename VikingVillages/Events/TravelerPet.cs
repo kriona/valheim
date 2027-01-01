@@ -131,6 +131,11 @@ namespace VikingVillages
 		private float hurtAt = -1000f;
 
 		/// <summary>
+		/// The enemy the animal was last after, whose last known spot its AI still has, or null (see Roused)
+		/// </summary>
+		private Character fought;
+
+		/// <summary>
 		/// The wolf's pose lying down on this client, while it's down or getting up, and whether its skeleton turned out
 		/// not to take it
 		/// </summary>
@@ -477,6 +482,10 @@ namespace VikingVillages
 		/// <param name="zdo">The animal's ZDO, owned by this client</param>
 		private void Think(ZDO zdo)
 		{
+			if (ai.m_targetCreature != null)
+			{
+				fought = ai.m_targetCreature;
+			}
 			owner = FindOwner();
 			GiveName(zdo);
 			carrying = Carries(zdo);
@@ -709,8 +718,7 @@ namespace VikingVillages
 			Character target = ((ownerAI != null) ? ownerAI.m_targetCreature : null);
 			if (ai.m_targetCreature == null && target != null && !target.IsDead() && BaseAI.IsEnemy(animal, target))
 			{
-				ai.m_targetCreature = target;
-				ai.SetAlerted(true);
+				EnemyTarget.Share(ai, ownerAI);
 			}
 		}
 
@@ -953,10 +961,21 @@ namespace VikingVillages
 			Character enemy = Village.FindEnemyNear(transform.position, WakeReach, true);
 			if (enemy == null || !BaseAI.IsEnemy(animal, enemy))
 			{
+				fought = null;
 				return(false);
 			}
-			ai.m_targetCreature = enemy;
-			ai.SetAlerted(true);
+			// The enemy it was just after stays where its AI last knew it to be, so one out of its sight doesn't give away
+			// where it went
+			if (enemy == fought)
+			{
+				ai.m_targetCreature = enemy;
+				ai.SetAlerted(true);
+			}
+			else
+			{
+				EnemyTarget.Set(ai, enemy, enemy.transform.position);
+				fought = enemy;
+			}
 			return(true);
 		}
 

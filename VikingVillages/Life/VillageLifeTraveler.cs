@@ -270,8 +270,7 @@ namespace VikingVillages
 			Character enemy = ((pet != null) ? pet.Target() : null);
 			if (enemy != null && !enemy.IsPlayer() && BaseAI.IsEnemy(humanoid, enemy) && !LetsGoOfTarget(enemy))
 			{
-				ai.m_targetCreature = enemy;
-				ai.SetAlerted(true);
+				EnemyTarget.Share(ai, pet.GetComponent<MonsterAI>());
 			}
 		}
 

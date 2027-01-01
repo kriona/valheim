@@ -849,11 +849,7 @@ namespace VikingVillages
 		/// <param name="enemy">The enemy</param>
 		private void Engage(Character enemy)
 		{
-			ai.m_targetCreature = enemy;
-			ai.m_lastKnownTargetPos = enemy.transform.position;
-			ai.m_beenAtLastPos = false;
-			ai.m_targetStatic = null;
-			ai.SetAlerted(true);
+			EnemyTarget.Set(ai, enemy, enemy.transform.position);
 		}
 
 		/// <summary>

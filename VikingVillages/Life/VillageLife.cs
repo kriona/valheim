@@ -2812,7 +2812,7 @@ namespace VikingVillages
 						PerfLog.End(PerfLog.BeforeGroup, "fight: turning on nearer attackers", partStart);
 						return(true);
 					}
-					ai.m_targetCreature = other;
+					Engage(other);
 				}
 				partStart = PerfLog.Next(PerfLog.BeforeGroup, "fight: turning on nearer attackers", partStart);
 				bool fromWalls = ShootsFromWalls(ai.m_targetCreature);

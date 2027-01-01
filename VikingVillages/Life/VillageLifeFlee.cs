@@ -226,8 +226,17 @@ namespace VikingVillages
 				return(false);
 			}
 			hurtShot = mark;
-			ai.m_targetCreature = mark;
-			ai.SetAlerted(true);
+			// The enemy it's already after, or was shooting before its AI let go of it, stays where the AI last knew it to
+			// be, so one out of its sight doesn't give away where it went
+			if (mark == target || (target == null && mark == before))
+			{
+				ai.m_targetCreature = mark;
+				ai.SetAlerted(true);
+			}
+			else
+			{
+				Engage(mark);
+			}
 			mover = "hanging back, shooting " + mark.GetHoverName();
 			if (mark != before)
 			{
@@ -383,8 +392,8 @@ namespace VikingVillages
 		private bool Flank(float dt, Character mark)
 		{
 			flanked = mark;
-			ai.m_targetCreature = mark;
-			ai.SetAlerted(true);
+			// The AI's own update, which notes where its target is, is skipped while it circles, so this notes it each time
+			Engage(mark);
 			Vector3 from = mark.transform.position;
 			Vector3 back = -mark.transform.forward;
 			back.y = 0f;

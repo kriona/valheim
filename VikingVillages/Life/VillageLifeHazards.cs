@@ -140,8 +140,7 @@ namespace VikingVillages
 			VikingSpeech.Chatter(humanoid, LineMemory.Choose(lines), VikingSpeech.TalkTime);
 			if (archer != null && archer.ai.m_targetCreature != root)
 			{
-				archer.ai.m_targetCreature = root;
-				archer.ai.SetAlerted(true);
+				archer.Engage(root);
 			}
 		}
 
