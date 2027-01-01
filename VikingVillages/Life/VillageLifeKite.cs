@@ -250,8 +250,8 @@ namespace VikingVillages
 		internal const string AfarDecision = "lets it go, too far off to take cover from and after no viking";
 
 		/// <summary>
-		/// How far past a tough monster's reach a fellow counts as gathered against it, in meters - as far out as the
-		/// vikings keeping clear of it stand, and a little more
+		/// How far past a tough monster's reach a fellow after it counts as gathered against it, in meters - as far out
+		/// as the vikings keeping clear of it stand, and a little more (see CountsAsGathered)
 		/// </summary>
 		private const float GatherReach = SupportKeepMax + LureFar;
 
@@ -369,16 +369,17 @@ namespace VikingVillages
 		/// <summary>
 		/// Weighs up who's with the viking against a tough monster - how many of its village's vikings it takes to fight
 		/// it hand to hand together, pooling what it and each fellow gathered against it bring (see
-		/// VikingCore.FightersNeeded and GroupNeeded), how many have gathered within GatherReach past its reach, how many
-		/// more are within DefendRange of the viking, where its shouts for help call them in, or taking cover from the
-		/// same monster, and how many of its village's PC vikings are loaded to fight it - whether it can be kited (see
-		/// Kitable), whether the viking can block its hits (see VikingCore.WhyCantBlock) better than any fellow within
-		/// call, so it holds it off behind its shield, or a fellow does - and checks whether it keeps clear of the monster
-		/// for now (see ToughDecision), letting it go at once when it would take cover from one too far off and after no
-		/// viking (see CoverByDistance). Only a fellow that can come counts as gathered or within call (see Answers), and
-		/// not one too weak to count (see TooWeakToCount), which takes cover itself. A viking with no village counts only
-		/// itself. A flying monster is never held off. Against one that throws vikings far, only the fellows near it that
-		/// are after it count toward a charge, and an archer waits for the rest before going in (see WeighGoingIn)
+		/// VikingCore.FightersNeeded and GroupNeeded), how many have gathered within GatherReach past its reach and are
+		/// after it (see CountsAsGathered), how many are there or within DefendRange of the viking, where its shouts for
+		/// help call them in, whatever they're after, or taking cover from the same monster, and how many of its
+		/// village's PC vikings are loaded to fight it - whether it can be kited (see Kitable), whether the
+		/// viking can block its hits (see VikingCore.WhyCantBlock) better than any fellow within call, so it holds it off
+		/// behind its shield, or a fellow does - and checks whether it keeps clear of the monster for now (see
+		/// ToughDecision), letting it go at once when it would take cover from one too far off and after no viking (see
+		/// CoverByDistance). Only a fellow that can come counts as gathered or within call (see Answers), and not one
+		/// too weak to count (see TooWeakToCount), which takes cover itself. A viking with no village counts only itself.
+		/// A flying monster is never held off. Against one that throws vikings far, an archer waits for the rest before
+		/// going in (see WeighGoingIn)
 		/// </summary>
 		/// <param name="monster">The tough monster</param>
 		/// <returns>True when it keeps clear</returns>
@@ -408,8 +409,7 @@ namespace VikingVillages
 			bool flings = (fling > FlingSpeed);
 			bool weakEnough = (flings && WeakEnough(monster.GetHealth(), monster.GetMaxHealth()));
 			bool goesIn = (flings && !shoots && ShootsOrCharges(faster, weakEnough) && HasBow(humanoid));
-			// Those near it that are after it, the archers among them that go in together, and all that are after it
-			int ready = 0;
+			// The archers gathered against it that go in together, and all that are after it, wherever they are
 			int archersReady = 0;
 			int coming = 0;
 			bool fellowWaits = false;
@@ -433,21 +433,20 @@ namespace VikingVillages
 				int count = ((life != null) ? life.NeededAgainst(monster) : 0);
 				bool tooWeak = TooWeakToCount(count, fighters);
 				bool near = (Utils.DistanceXZ(fellow.transform.position, monster.transform.position) <= reach);
+				bool elsewhere = (fellow != humanoid && (life == null || !life.active));
+				bool after = (fellow == humanoid || (!elsewhere && life.IsAfter(monster)));
+				bool joins = CountsAsGathered(near, after, elsewhere);
 				if (flings && !tooWeak)
 				{
-					// What a fellow whose life runs on another client is after isn't known here, so it counts when it's near
-					bool elsewhere = (fellow != humanoid && (life == null || !life.active));
-					bool after = (fellow == humanoid || (!elsewhere && life.IsAfter(monster)));
 					coming += ((after && (life == null || !life.CoversFrom(monster))) ? 1 : 0);
 					fellowWaits = (fellowWaits || (after && life != null && life.meetingFor == monster));
-					if (near && (after || elsewhere))
+					if (joins)
 					{
-						ready++;
 						bool archer = ((fellow == humanoid) ? goesIn : (elsewhere ? HasBow(fellow) : life.GoesInWith(monster)));
 						archersReady += (archer ? 1 : 0);
 					}
 				}
-				if (near)
+				if (joins)
 				{
 					if (tooWeak)
 					{
@@ -488,7 +487,7 @@ namespace VikingVillages
 			bool volleys = (archers > 0 && Charges(needed, archers, volleyAt == monster));
 			bool sent = (monster == clearingWayAt && monster == ai.m_targetCreature);
 			bool meets = WeighGoingIn(monster, goesIn, faster, needed, archersReady, ExpectsOthers(sent, fellowWaits, coming, needed));
-			string decision = ToughDecision(needed, (flings ? ready : gathered), called, shooters, kitable, fighters, charging, flings, holder, heldOff, volleys, weakEnough, meets);
+			string decision = ToughDecision(needed, gathered, called, shooters, kitable, fighters, charging, flings, holder, heldOff, volleys, weakEnough, meets);
 			decision = CoverByDistance(decision, Utils.DistanceXZ(monster.transform.position, transform.position), AfterViking(monster));
 			// Only checked when it would take cover, since it goes through all of the village's vikings
 			if (decision == CoverDecision)
@@ -515,7 +514,7 @@ namespace VikingVillages
 				}
 				if (flings)
 				{
-					block += ", " + ready + " near and after it, " + archersReady + " of them archers going in together" + (weakEnough ? ", weak enough to charge" : "");
+					block += ", " + archersReady + " archers going in together" + (weakEnough ? ", weak enough to charge" : "");
 				}
 				LogTough(monster, needed, own, gathered, weak, called, fighters, shooters, shoots, faster, (flings ? fling : 0f), charging, block, decision);
 			}
@@ -525,6 +524,20 @@ namespace VikingVillages
 				return(false);
 			}
 			return(KeepsClear(decision));
+		}
+
+		/// <summary>
+		/// Checks whether a viking counts as gathered against a tough monster - it's near it and after it, since one
+		/// fighting another monster beside it won't charge it with the rest. What one whose life runs on another client
+		/// is after isn't known here, so that one counts when it's near
+		/// </summary>
+		/// <param name="near">Whether it's within GatherReach past the monster's reach</param>
+		/// <param name="after">Whether it's known to be after the monster, keeping clear of it included (see IsAfter)</param>
+		/// <param name="elsewhere">Whether its life runs on another client</param>
+		/// <returns>True when it counts</returns>
+		internal static bool CountsAsGathered(bool near, bool after, bool elsewhere)
+		{
+			return(near && (after || elsewhere));
 		}
 
 		/// <summary>
@@ -1056,8 +1069,8 @@ namespace VikingVillages
 		/// it anyway
 		/// </summary>
 		/// <param name="needed">How many vikings it takes to fight the monster hand to hand together</param>
-		/// <param name="gathered">How many of them have gathered against it, the viking among them - against one that
-		/// throws vikings far, only those after it</param>
+		/// <param name="gathered">How many of them have gathered against it, the viking among them (see
+		/// CountsAsGathered)</param>
 		/// <param name="called">How many are gathered or within call, the viking among them</param>
 		/// <param name="shooters">Whether the viking or a fellow near the monster can shoot it</param>
 		/// <param name="kitable">Whether the monster can be kited</param>

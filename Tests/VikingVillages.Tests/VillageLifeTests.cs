@@ -1804,6 +1804,40 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that a viking counts as gathered against a tough monster only near it and after it, or near it with
+		/// its life run on another client, where what it's after isn't known
+		/// </summary>
+		/// <param name="near">Whether it's near the monster</param>
+		/// <param name="after">Whether it's known to be after it</param>
+		/// <param name="elsewhere">Whether its life runs on another client</param>
+		/// <param name="expected">Whether it counts</param>
+		[Theory]
+		[InlineData(true, true, false, true)]
+		[InlineData(true, false, false, false)]
+		[InlineData(true, false, true, true)]
+		[InlineData(false, true, false, false)]
+		[InlineData(false, false, true, false)]
+		public void GatheredOnlyAfterTheSameMonster(bool near, bool after, bool elsewhere, bool expected)
+		{
+			Assert.Equal(expected, VillageLife.CountsAsGathered(near, after, elsewhere));
+		}
+
+		/// <summary>
+		/// Checks the Mountains-65 run's fight with a 1-star wolf that took 3 - Disa and Osk keep clear of it while
+		/// Eldrid, near it, is after a Fenring, and charge once Eldrid is after the wolf too
+		/// </summary>
+		/// <param name="eldridAfter">Whether Eldrid is after the wolf</param>
+		/// <param name="expected">What Disa does</param>
+		[Theory]
+		[InlineData(false, VillageLife.GatherDecision)]
+		[InlineData(true, VillageLife.ChargeDecision)]
+		public void WaitsForAFellowFightingAnotherMonster(bool eldridAfter, string expected)
+		{
+			int gathered = 2 + (VillageLife.CountsAsGathered(true, eldridAfter, false) ? 1 : 0);
+			Assert.Equal(expected, VillageLife.ToughDecision(3, gathered, 3, false, true, 13, false, false, false, false));
+		}
+
+		/// <summary>
 		/// Checks that a group pools what each of them brings against a tough monster, going by the harmonic mean of
 		/// their counts rounded up - Fridgerd's 6 with 7, 10 and 9 takes 8, a group all counting on 6 takes 6, and a
 		/// fellow that hasn't weighed it up leaves the count as it is
