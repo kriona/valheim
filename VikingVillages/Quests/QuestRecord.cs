@@ -434,6 +434,21 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Notes that vikings noted as gone on the quest are in the village after all, so they count as still at home
+		/// </summary>
+		/// <param name="home">The GUIDs of the quest's vikings in the village, not leaving it on the quest</param>
+		/// <returns>The names of those that were noted as gone, "" for one without</returns>
+		public List<string> NoteHome(List<string> home)
+		{
+			List<string> back = home.FindAll((string member) => Gone.Remove(member));
+			return(back.ConvertAll((string member) =>
+			{
+				int index = Members.IndexOf(member);
+				return((index >= 0 && index < Names.Count) ? Names[index] : "");
+			}));
+		}
+
+		/// <summary>
 		/// Removes what a list holds for a viking, when it holds anything for it
 		/// </summary>
 		/// <typeparam name="T">What the list holds</typeparam>

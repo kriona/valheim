@@ -940,6 +940,7 @@ namespace VikingVillages
 					found.Add(viking);
 				}
 			}
+			NoteHome(village, record, found);
 			List<Character> holding = QuestHold.HoldingBack(village, enemies, LeavesCityByPortal(village, record.Kind, record.Item));
 			if (holding.Count > 0 && found.Count > 0)
 			{
@@ -999,6 +1000,27 @@ namespace VikingVillages
 			{
 				TestLog.Count("Quests", (free ? "vikings left behind, still home with the trip half over" : "vikings left behind frozen"), found.Count);
 			}
+		}
+
+		/// <summary>
+		/// Counts a quest's vikings noted as gone that are in the village after all as still at home, as when the boat they
+		/// were out on, too far off to be loaded, let them off by the village (see NoteGone). One still riding out on the
+		/// quest or being taken out of the world for it stays noted as gone, though the village can see it for a moment
+		/// </summary>
+		/// <param name="village">The village, run by this client</param>
+		/// <param name="record">The quest, leaving</param>
+		/// <param name="found">Those of its vikings found in the village</param>
+		private static void NoteHome(Village village, QuestRecord record, List<Character> found)
+		{
+			List<ZDO> home = found.ConvertAll((Character viking) => viking.m_nview.GetZDO()).FindAll((ZDO zdo) => !VillageLife.RidingOutOnQuest(zdo) && !zdo.GetBool(QuestGoneKey));
+			List<string> names = record.NoteHome(home.ConvertAll(VikingIdentity.Get));
+			if (names.Count == 0)
+			{
+				return;
+			}
+			Write(village, record);
+			Plugin.Log.LogInfo("Quest: " + record.Kind + " from the village at " + Coords.Of(village.Farm) + " counts " + string.Join(", ", names) + " as still at home - noted as gone on it, but in the village again");
+			TestLog.Count("Quests", "vikings noted as gone back in the village", names.Count);
 		}
 
 		/// <summary>

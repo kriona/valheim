@@ -880,6 +880,22 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that only those noted as gone who are home are taken off the gone, staying on the quest, and that noting
+		/// them home again changes nothing
+		/// </summary>
+		[Fact]
+		public void OneHomeAgainIsNoLongerGone()
+		{
+			QuestRecord record = new QuestRecord { Members = new List<string> { "a", "b", "c" }, Names = new List<string> { "Alice", "Jane" }, Gone = new List<string> { "a", "c" } };
+			Assert.Equal(new List<string> { "Alice" }, record.NoteHome(new List<string> { "a", "b" }));
+			Assert.Equal(new List<string> { "c" }, record.Gone);
+			Assert.Equal(3, record.Members.Count);
+			Assert.Empty(record.NoteHome(new List<string> { "a", "b" }));
+			Assert.Equal(new List<string> { "" }, record.NoteHome(new List<string> { "c" }));
+			Assert.Empty(record.Gone);
+		}
+
+		/// <summary>
 		/// Checks that a quest held at home is called off only while no one has left, past HoldMost, or at once with a
 		/// guard on it
 		/// </summary>
