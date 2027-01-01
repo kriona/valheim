@@ -49,7 +49,65 @@ namespace VikingVillages
 		internal const float HeadingRun = 100f;
 
 		/// <summary>
-		/// Finds where a village's boat is moored (see the remarks)
+		/// How many squares of water are followed between the pauses of ReachesSeaSteps
+		/// </summary>
+		private const int FloodPause = 64;
+
+		/// <summary>
+		/// What a search for a spot is doing - reading the ground around the village, checking a spot with what it's given to
+		/// accept it, or following the water on to the sea
+		/// </summary>
+		internal enum Stage
+		{
+			Ground,
+			Accepting,
+			Sea
+		}
+
+		/// <summary>
+		/// A search for a spot, as far as it's got (see FindSteps)
+		/// </summary>
+		internal class Site
+		{
+			/// <summary>
+			/// Where the boat goes, on the water, and which way it faces, flat, once they're found
+			/// </summary>
+			public Vector3 Spot = Vector3.zero;
+			public Vector3 Facing = Vector3.forward;
+
+			/// <summary>
+			/// The prefab of the boat it's for, when it's picked along with the spot (see VillageShoreBoat.FindSpotSteps)
+			/// </summary>
+			public string Boat = "";
+
+			/// <summary>
+			/// What the search does next, how many spots it had checked with what it was given to accept them, and how many
+			/// stretches of water it followed
+			/// </summary>
+			public Stage Stage;
+			public int Tried;
+			public int Floods;
+		}
+
+		/// <summary>
+		/// Takes all the steps of a search at once
+		/// </summary>
+		/// <param name="steps">The steps, each giving false but the last of one that found what it looked for</param>
+		/// <returns>True when it found it</returns>
+		internal static bool Run(IEnumerator<bool> steps)
+		{
+			while (steps.MoveNext())
+			{
+				if (steps.Current)
+				{
+					return(true);
+				}
+			}
+			return(false);
+		}
+
+		/// <summary>
+		/// Finds where a village's boat is moored (see the remarks), any spot with room for it doing
 		/// </summary>
 		/// <param name="middle">The village's middle</param>
 		/// <param name="radius">How far from its middle it reaches, in meters</param>
@@ -59,15 +117,36 @@ namespace VikingVillages
 		/// <param name="outside">How far past the village's edge a point is, 0 inside it</param>
 		/// <param name="height">The ground's height at a point, by its x and z</param>
 		/// <param name="sea">Whether a point, by its x and z, is out at sea</param>
-		/// <param name="accept">Whether a spot with room for the boat will do, like one a dock can reach (see VillageDocks),
-		/// or null for any</param>
 		/// <param name="spot">Set to where the boat goes, on the water</param>
 		/// <param name="facing">Set to which way it faces, flat</param>
 		/// <returns>False when there's no such spot</returns>
-		internal static bool Find(Vector3 middle, float radius, float room, float draft, float water, Func<Vector3, float> outside, Func<float, float, float> height, Func<float, float, bool> sea, Func<Vector3, bool> accept, out Vector3 spot, out Vector3 facing)
+		internal static bool Find(Vector3 middle, float radius, float room, float draft, float water, Func<Vector3, float> outside, Func<float, float, float> height, Func<float, float, bool> sea, out Vector3 spot, out Vector3 facing)
 		{
-			spot = Vector3.zero;
-			facing = Vector3.forward;
+			Site site = new Site();
+			bool found = Run(FindSteps(middle, radius, room, draft, water, outside, height, sea, null, site));
+			spot = site.Spot;
+			facing = site.Facing;
+			return(found);
+		}
+
+		/// <summary>
+		/// Finds where a village's boat is moored (see the remarks), in steps short enough to spread over frames
+		/// </summary>
+		/// <param name="middle">The village's middle</param>
+		/// <param name="radius">How far from its middle it reaches, in meters</param>
+		/// <param name="room">How far around the boat's spot has to be deep water, in meters</param>
+		/// <param name="draft">How far under the sea's surface the ground has to be for the boat to float over it, in meters</param>
+		/// <param name="water">The sea's level</param>
+		/// <param name="outside">How far past the village's edge a point is, 0 inside it</param>
+		/// <param name="height">The ground's height at a point, by its x and z</param>
+		/// <param name="sea">Whether a point, by its x and z, is out at sea</param>
+		/// <param name="accept">Checks whether a spot with room for the boat will do, like one a dock can reach (see
+		/// VillageDocks), in steps of its own (see Run), or null for any</param>
+		/// <param name="site">Set to the spot and which way the boat faces</param>
+		/// <returns>The steps (see Run), finding nothing when there's no such spot</returns>
+		internal static IEnumerator<bool> FindSteps(Vector3 middle, float radius, float room, float draft, float water, Func<Vector3, float> outside, Func<float, float, float> height, Func<float, float, bool> sea, Func<Vector3, IEnumerator<bool>> accept, Site site)
+		{
+			site.Stage = Stage.Ground;
 			float half = radius + SpotReach + room + GridStep;
 			int size = Mathf.CeilToInt(half * 2f / GridStep) + 1;
 			Vector3 origin = new Vector3(middle.x - half, water, middle.z - half);
@@ -88,10 +167,11 @@ namespace VikingVillages
 						open.Enqueue(new Vector2Int(i, j));
 					}
 				}
+				yield return(false);
 			}
 			if (open.Count == 0)
 			{
-				return(false);
+				yield break;
 			}
 			// The water near the edge is followed out across the grid, so the boat is only moored on water joined to it
 			while (open.Count > 0)
@@ -129,23 +209,50 @@ namespace VikingVillages
 			foreach (Vector2Int cell in candidates)
 			{
 				Vector3 point = Point(origin, cell.x, cell.y);
-				if (landlocked.Contains(FloodKey(point)) || !HasRoom(heights, cell, room, water - draft) || (accept != null && !accept(point)))
+				if (landlocked.Contains(FloodKey(point)) || !HasRoom(heights, cell, room, water - draft))
 				{
 					continue;
 				}
+				if (accept != null)
+				{
+					site.Stage = Stage.Accepting;
+					site.Tried++;
+					yield return(false);
+					bool accepted = false;
+					IEnumerator<bool> check = accept(point);
+					while (!accepted && check.MoveNext())
+					{
+						accepted = check.Current;
+						yield return(false);
+					}
+					if (!accepted)
+					{
+						continue;
+					}
+				}
 				if (floods >= FloodsMax)
 				{
-					return(false);
+					yield break;
 				}
 				floods++;
-				if (ReachesSea(point, water, height, sea, landlocked))
+				site.Floods++;
+				site.Stage = Stage.Sea;
+				yield return(false);
+				bool reaches = false;
+				IEnumerator<bool> flood = ReachesSeaSteps(point, water, height, sea, landlocked, FloodDepth);
+				while (!reaches && flood.MoveNext())
 				{
-					spot = point;
-					facing = Facing(point, middle, water - draft, height);
-					return(true);
+					reaches = flood.Current;
+					yield return(false);
+				}
+				if (reaches)
+				{
+					site.Spot = point;
+					site.Facing = Facing(point, middle, water - draft, height);
+					yield return(true);
+					yield break;
 				}
 			}
-			return(false);
 		}
 
 		/// <summary>
@@ -192,6 +299,22 @@ namespace VikingVillages
 		/// <returns>True when the water reaches the sea</returns>
 		internal static bool ReachesSea(Vector3 from, float water, Func<float, float, float> height, Func<float, float, bool> sea, HashSet<long> landlocked, float depth = FloodDepth)
 		{
+			return(Run(ReachesSeaSteps(from, water, height, sea, landlocked, depth)));
+		}
+
+		/// <summary>
+		/// Follows the water from a spot until it reaches the sea (see ReachesSea), in steps of FloodPause squares
+		/// </summary>
+		/// <param name="from">The spot, on the water</param>
+		/// <param name="water">The sea's level</param>
+		/// <param name="height">The ground's height at a point, by its x and z</param>
+		/// <param name="sea">Whether a point, by its x and z, is out at sea</param>
+		/// <param name="landlocked">The squares known not to reach the sea, added to</param>
+		/// <param name="depth">How far under the sea's surface the ground has to be for the water to be followed</param>
+		/// <returns>The steps (see Run), finding nothing when the water doesn't reach the sea</returns>
+		private static IEnumerator<bool> ReachesSeaSteps(Vector3 from, float water, Func<float, float, float> height, Func<float, float, bool> sea, HashSet<long> landlocked, float depth)
+		{
+			int followed = 0;
 			int startX = Mathf.RoundToInt(from.x / FloodStep);
 			int startZ = Mathf.RoundToInt(from.z / FloodStep);
 			HashSet<long> seen = new HashSet<long> { Key(startX, startZ) };
@@ -203,7 +326,8 @@ namespace VikingVillages
 				Vector2Int cell = open.Dequeue();
 				if (sea(cell.x * FloodStep, cell.y * FloodStep))
 				{
-					return(true);
+					yield return(true);
+					yield break;
 				}
 				for (int n = 0; n < 4; n++)
 				{
@@ -219,9 +343,13 @@ namespace VikingVillages
 					seen.Add(key);
 					open.Enqueue(new Vector2Int(x, z));
 				}
+				followed++;
+				if (followed % FloodPause == 0)
+				{
+					yield return(false);
+				}
 			}
 			landlocked.UnionWith(seen);
-			return(false);
 		}
 
 		/// <summary>

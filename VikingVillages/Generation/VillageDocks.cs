@@ -255,7 +255,15 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Finds a dock out to a boat moored at a spot (see the class's remarks)
+		/// The dock found out to a boat at the last spot looked at (see FindSteps), or null
+		/// </summary>
+		internal class Fitting
+		{
+			public Plan Plan;
+		}
+
+		/// <summary>
+		/// Finds a dock out to a boat moored at a spot (see the class's remarks), a way toward the shore each step
 		/// </summary>
 		/// <param name="spot">Where the boat's middle lies, on the water</param>
 		/// <param name="halfBeam">How far the boat reaches from its middle to either side, in meters</param>
@@ -264,11 +272,12 @@ namespace VikingVillages
 		/// <param name="height">The ground's height at a point, by its x and z</param>
 		/// <param name="outside">How far past the village's edge a point is, 0 inside it</param>
 		/// <param name="berthHasRoom">Whether a boat like this one has deep water enough all around a spot</param>
-		/// <param name="plan">Set to the dock, or null</param>
-		/// <returns>False when no dock reaches the boat</returns>
-		internal static bool Find(Vector3 spot, float halfBeam, float halfLength, float water, Func<float, float, float> height, Func<Vector3, float> outside, Func<Vector3, bool> berthHasRoom, out Plan plan)
+		/// <param name="fitting">Set to the dock, or null</param>
+		/// <returns>The steps (see VillageBoatSite.Run), finding nothing when no dock reaches the boat</returns>
+		internal static IEnumerator<bool> FindSteps(Vector3 spot, float halfBeam, float halfLength, float water, Func<float, float, float> height, Func<Vector3, float> outside, Func<Vector3, bool> berthHasRoom, Fitting fitting)
 		{
-			plan = null;
+			fitting.Plan = null;
+			Plan plan = null;
 			float best = float.MaxValue;
 			for (int h = 0; h < Headings; h++)
 			{
@@ -297,13 +306,15 @@ namespace VikingVillages
 						plan = candidate;
 					}
 				}
+				yield return(false);
 			}
 			if (plan == null)
 			{
-				return(false);
+				yield break;
 			}
 			plan.OtherSide = berthHasRoom(plan.Berth(halfBeam, true));
-			return(true);
+			fitting.Plan = plan;
+			yield return(true);
 		}
 
 		/// <summary>
@@ -666,38 +677,48 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Finds where a generated village's boat goes and the dock out to it, as its paths are laid - the boat's spot
-		/// nearest the village that a dock reaches (see VillageShoreBoat.FindSpot) - once for each farm
+		/// Gets a farm's dock, once it's been looked for as the farm's paths are laid (see StartSearch)
+		/// </summary>
+		/// <param name="farm">Where the farm's generator stands</param>
+		/// <param name="plan">Set to the dock, or null when the village has no boat, or no dock reaches its boat</param>
+		/// <returns>False when it hasn't been looked for yet</returns>
+		internal static bool Prepared(Vector3 farm, out Plan plan)
+		{
+			return(prepared.TryGetValue(PreparedKey(farm), out plan));
+		}
+
+		/// <summary>
+		/// Keeps the dock a farm's search found (see Prepared)
+		/// </summary>
+		/// <param name="farm">Where the farm's generator stands</param>
+		/// <param name="plan">The dock, or null when it found none</param>
+		internal static void Prepare(Vector3 farm, Plan plan)
+		{
+			prepared[PreparedKey(farm)] = plan;
+		}
+
+		/// <summary>
+		/// Gets what a farm's dock is kept by
+		/// </summary>
+		/// <param name="farm">Where the farm's generator stands</param>
+		/// <returns>The farm's place, to the meter</returns>
+		private static Vector3 PreparedKey(Vector3 farm)
+		{
+			return(new Vector3(Mathf.Round(farm.x), 0f, Mathf.Round(farm.z)));
+		}
+
+		/// <summary>
+		/// Starts the search for where a generated village's boat goes and the dock out to it, as its paths are laid
 		/// </summary>
 		/// <param name="zdo">The farm's generator</param>
 		/// <param name="farm">Where the generator stands</param>
 		/// <param name="houses">The village's houses</param>
-		/// <returns>The dock, or null when the village has no boat, or no dock reaches its boat</returns>
-		internal static Plan Prepare(ZDO zdo, Vector3 farm, List<VillagePaths.House> houses)
+		/// <returns>The search</returns>
+		internal static DockSearch StartSearch(ZDO zdo, Vector3 farm, List<VillagePaths.House> houses)
 		{
-			Vector3 key = new Vector3(Mathf.Round(farm.x), 0f, Mathf.Round(farm.z));
-			if (prepared.TryGetValue(key, out Plan kept))
-			{
-				return(kept);
-			}
-			Plan plan = null;
-			int biome = VillageCooking.BiomeAt(farm);
-			if (MaterialsOf(biome, out Materials _) && ZoneSystem.instance != null && WorldGenerator.instance != null)
-			{
-				Village.Reach(houses, farm, out Vector3 middle, out float radius);
-				List<Village.Zone> zones = Village.MakeZones(farm, zdo.GetFloat(VillageFarmhouses.FenceKey, 0f), null, houses, new List<PieceRecord>(), new List<Village.Zone>(), out List<Village.Zone> _);
-				Func<Vector3, float> outside = (Vector3 point) => Outside(zones, point);
-				float water = ZoneSystem.instance.m_waterLevel;
-				Plan found = null;
-				Func<string, Vector3, bool> fits = (string prefab, Vector3 spot) => FindFor(prefab, spot, water, VillageShoreBoat.GroundHeight, outside, out found);
-				if (VillageShoreBoat.FindSpot(middle, radius, outside, biome, fits, out Vector3 _, out Vector3 _, out string boat) && found != null)
-				{
-					found.Boat = boat;
-					plan = found;
-				}
-			}
-			prepared[key] = plan;
-			return(plan);
+			Village.Reach(houses, farm, out Vector3 middle, out float radius);
+			List<Village.Zone> zones = Village.MakeZones(farm, zdo.GetFloat(VillageFarmhouses.FenceKey, 0f), null, houses, new List<PieceRecord>(), new List<Village.Zone>(), out List<Village.Zone> _);
+			return(new DockSearch(farm, middle, radius, (Vector3 point) => Outside(zones, point), VillageCooking.BiomeAt(farm)));
 		}
 
 		/// <summary>
@@ -735,21 +756,21 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Finds the dock out to a boat at a spot, by the boat's size (see Find)
+		/// Finds the dock out to a boat at a spot, by the boat's size (see FindSteps)
 		/// </summary>
 		/// <param name="prefab">The boat's prefab</param>
 		/// <param name="spot">Where its middle lies, on the water</param>
 		/// <param name="water">The sea's level</param>
 		/// <param name="height">The ground's height at a point, by its x and z</param>
 		/// <param name="outside">How far past the village's edge a point is, 0 inside it</param>
-		/// <param name="plan">Set to the dock, or null</param>
-		/// <returns>False when no dock reaches it</returns>
-		internal static bool FindFor(string prefab, Vector3 spot, float water, Func<float, float, float> height, Func<Vector3, float> outside, out Plan plan)
+		/// <param name="fitting">Set to the dock, or null</param>
+		/// <returns>The steps (see VillageBoatSite.Run), finding nothing when no dock reaches it</returns>
+		internal static IEnumerator<bool> FindStepsFor(string prefab, Vector3 spot, float water, Func<float, float, float> height, Func<Vector3, float> outside, Fitting fitting)
 		{
 			HalfSize(prefab, out float halfBeam, out float halfLength);
 			float room = VillageShoreBoat.Room(prefab);
 			float floor = water - VillageShoreBoat.Draft(prefab);
-			return(Find(spot, halfBeam, halfLength, water, height, outside, (Vector3 berth) => HasRoom(berth, room, floor, height), out plan));
+			return(FindSteps(spot, halfBeam, halfLength, water, height, outside, (Vector3 berth) => HasRoom(berth, room, floor, height), fitting));
 		}
 
 		/// <summary>

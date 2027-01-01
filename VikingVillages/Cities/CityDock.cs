@@ -73,17 +73,16 @@ namespace VikingVillages
 			{
 				return(false);
 			}
-			float water = ZoneSystem.instance.m_waterLevel;
-			VillageDocks.Plan found = null;
-			System.Func<string, Vector3, bool> fits = (string prefab, Vector3 spot) => VillageDocks.FindFor(prefab, spot, water, VillageShoreBoat.GroundHeight, village.DistanceOutside, out found);
-			if (!VillageShoreBoat.FindSpot(village.Middle, village.Radius, village.DistanceOutside, biome, fits, out Vector3 _, out Vector3 _, out string boat) || found == null)
+			DockSearch search = new DockSearch(village.Farm, village.Middle, village.Radius, village.DistanceOutside, biome);
+			search.Finish();
+			VillageDocks.Plan found = search.Plan;
+			if (found == null)
 			{
 				Plugin.Log.LogInfo("City: no dock reaches a boat by the city at " + Coords.Of(village.Farm));
 				return(false);
 			}
-			found.Boat = boat;
 			VillageDocks.Write(village.Zdo, found);
-			Plugin.Log.LogInfo("City: planned a " + found.Length.ToString("F0") + "m dock from " + Coords.Of(found.Landing) + " out to the " + boat + " of the city at " + Coords.Of(village.Farm));
+			Plugin.Log.LogInfo("City: planned a " + found.Length.ToString("F0") + "m dock from " + Coords.Of(found.Landing) + " out to the " + found.Boat + " of the city at " + Coords.Of(village.Farm));
 			return(true);
 		}
 

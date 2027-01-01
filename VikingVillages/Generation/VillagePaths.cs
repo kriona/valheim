@@ -685,16 +685,27 @@ namespace VikingVillages
 		/// <returns>True when they can</returns>
 		private static bool StillLaying(ZNetView view, Vector3 min, Vector3 max)
 		{
-			return(view != null && view.IsValid() && view.IsOwner() && AreaLoaded(min, max));
+			return(StillOurs(view) && AreaLoaded(min, max));
 		}
 
 		/// <summary>
-		/// Lays a village's paths when everything around it has loaded, a step a frame - clearing around the farm, finding
+		/// Checks whether a farm's generator is still loaded and this client's
+		/// </summary>
+		/// <param name="view">The farm's generator</param>
+		/// <returns>True when it is</returns>
+		private static bool StillOurs(ZNetView view)
+		{
+			return(view != null && view.IsValid() && view.IsOwner());
+		}
+
+		/// <summary>
+		/// Lays a village's paths when everything around it has loaded, a step a frame - first finding its dock the first
+		/// time it's tried, over as many frames as that takes (see DockSearch), then clearing around the farm, finding
 		/// what stands on its ground, flattening the grid of the ground, fitting it to the buildings, fitting it to the
 		/// fields and pens, finding the paths and fire, finding the sites and lights along them, reshaping the ground
 		/// itself, leveling the ground of the fields, pens and windmill when there are any, and building - each step after
-		/// the first going on only while the paths can still be laid (see StillLaying). Everything is built in the last
-		/// step, so a laying that stops short builds nothing - what the first step clears and rebuilds and the ground the
+		/// the clearing going on only while the paths can still be laid (see StillLaying). Everything is built in the last
+		/// step, so a laying that stops short builds nothing - what the clearing takes away and rebuilds and the ground the
 		/// steps before the last reshape and level stay as they are, and a laying started again works from them
 		/// </summary>
 		/// <param name="view">The farm's generator</param>
@@ -761,7 +772,30 @@ namespace VikingVillages
 				}
 			}
 			// The ground where the dock out to the village's boat meets the land is taken in, for the path to it
-			VillageDocks.Plan dock = VillageDocks.Prepare(zdo, farm, houses);
+			layingParts?.Lap("finding the neighbors' houses");
+			if (!VillageDocks.Prepared(farm, out VillageDocks.Plan dock))
+			{
+				yield return(true);
+				layingStep = "finding the dock";
+				DockSearch search = VillageDocks.StartSearch(zdo, farm, houses);
+				while (!search.Step())
+				{
+					yield return(true);
+					if (!StillOurs(view))
+					{
+						yield break;
+					}
+				}
+				dock = search.Plan;
+				VillageDocks.Prepare(farm, dock);
+				yield return(true);
+				layingStep = "clearing";
+				if (!StillOurs(view))
+				{
+					yield break;
+				}
+				layingParts = (TestLog.On ? new StepTimer() : null);
+			}
 			if (dock != null)
 			{
 				min = Vector3.Min(min, dock.Landing);
@@ -772,7 +806,6 @@ namespace VikingVillages
 			float clearRadius = FarmClearRadius(zdo);
 			min = Vector3.Min(min, farm - new Vector3(clearRadius, 0f, clearRadius));
 			max = Vector3.Max(max, farm + new Vector3(clearRadius, 0f, clearRadius));
-			layingParts?.Lap("finding the neighbors' houses and the dock");
 			bool loaded = AreaReady(zdo, min, max);
 			layingParts?.Lap("checking the area has loaded");
 			if (!loaded)

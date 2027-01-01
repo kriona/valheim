@@ -305,5 +305,19 @@ namespace VikingVillages.Tests
 			timer.Add("leveling", 340.6);
 			Assert.Equal("clearing 12ms, leveling 341ms - 353ms in all", timer.Describe(353.0));
 		}
+
+		/// <summary>
+		/// Checks that a step noted again, like one spread over frames, is named once with its time added up
+		/// </summary>
+		[Fact]
+		public void AddsUpAStepNotedAgain()
+		{
+			StepTimer timer = new StepTimer();
+			timer.Add("clearing", 1.0);
+			timer.Add("finding the dock", 8.3);
+			timer.Add("finding the dock", 8.4);
+			timer.Add("clearing", 20.0);
+			Assert.Equal("clearing 21ms, finding the dock 17ms - 38ms in all", timer.Describe(37.7));
+		}
 	}
 }

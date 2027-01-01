@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Kriona.Shared;
 using Kriona.Vikings;
 using UnityEngine;
@@ -212,7 +213,12 @@ namespace VikingVillages
 		/// <returns>False when there's no water by the village that runs on to the sea with room for the boat</returns>
 		private static bool FindSpot(Village village, out Vector3 spot, out Vector3 facing, out string prefab)
 		{
-			if (!FindSpot(village.Middle, village.Radius, village.DistanceOutside, VillageCooking.VillageBiome(village), null, out spot, out facing, out prefab))
+			VillageBoatSite.Site site = new VillageBoatSite.Site();
+			bool found = VillageBoatSite.Run(FindSpotSteps(village.Middle, village.Radius, village.DistanceOutside, VillageCooking.VillageBiome(village), GroundHeight, null, site));
+			spot = site.Spot;
+			facing = site.Facing;
+			prefab = site.Boat;
+			if (!found)
 			{
 				Plugin.Log.LogInfo("The village at " + Coords.Of(village.Farm) + " has no water by it running on to the sea with room for a " + prefab);
 				return(false);
@@ -222,33 +228,45 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Finds where a boat goes by a village and which boat it is - the best of the village's biome, or a drakkar when
-		/// the spot found for that is on the Ashlands' boiling sea, which would burn any other
+		/// the spot found for that is on the Ashlands' boiling sea, which would burn any other - in steps short enough to
+		/// spread over frames
 		/// </summary>
 		/// <param name="middle">The village's middle</param>
 		/// <param name="radius">How far from its middle it reaches, in meters</param>
 		/// <param name="outside">How far past the village's edge a point is, 0 inside it</param>
 		/// <param name="biome">The village's biome, by VikingGear's order</param>
-		/// <param name="accept">Whether a spot with room for a boat, by its prefab, will do, or null for any</param>
-		/// <param name="spot">Set to where the boat goes, on the water</param>
-		/// <param name="facing">Set to which way it faces</param>
-		/// <param name="prefab">Set to the boat's prefab - the last one looked for when there's nowhere</param>
-		/// <returns>False when there's no water by the village that runs on to the sea with room for the boat</returns>
-		internal static bool FindSpot(Vector3 middle, float radius, System.Func<Vector3, float> outside, int biome, System.Func<string, Vector3, bool> accept, out Vector3 spot, out Vector3 facing, out string prefab)
+		/// <param name="height">The ground's height at a point, by its x and z</param>
+		/// <param name="accept">Checks whether a spot with room for a boat, by its prefab, will do, in steps of its own (see
+		/// VillageBoatSite.Run), or null for any</param>
+		/// <param name="site">Set to where the boat goes, which way it faces and its prefab - the last one looked for when
+		/// there's nowhere</param>
+		/// <returns>The steps (see VillageBoatSite.Run), finding nothing when there's no water by the village that runs on
+		/// to the sea with room for the boat</returns>
+		internal static IEnumerator<bool> FindSpotSteps(Vector3 middle, float radius, System.Func<Vector3, float> outside, int biome, System.Func<float, float, float> height, System.Func<string, Vector3, IEnumerator<bool>> accept, VillageBoatSite.Site site)
 		{
-			prefab = TravelTime.BoatPrefab(biome);
-			if (!Find(middle, radius, outside, prefab, accept, out spot, out facing))
+			site.Boat = TravelTime.BoatPrefab(biome);
+			bool found = false;
+			IEnumerator<bool> steps = FindSteps(middle, radius, outside, site.Boat, height, accept, site);
+			while (!found && steps.MoveNext())
 			{
-				return(false);
+				found = steps.Current;
+				yield return(false);
 			}
-			if (WorldGenerator.GetAshlandsOceanGradient(spot) > 0f && !TravelTime.BoatSurvivesAshlands(biome))
+			if (found && WorldGenerator.GetAshlandsOceanGradient(site.Spot) > 0f && !TravelTime.BoatSurvivesAshlands(biome))
 			{
-				prefab = TravelTime.BoatPrefab(TravelTime.BiomeOfBoat("drakkar"));
-				if (!Find(middle, radius, outside, prefab, accept, out spot, out facing))
+				site.Boat = TravelTime.BoatPrefab(TravelTime.BiomeOfBoat("drakkar"));
+				found = false;
+				steps = FindSteps(middle, radius, outside, site.Boat, height, accept, site);
+				while (!found && steps.MoveNext())
 				{
-					return(false);
+					found = steps.Current;
+					yield return(false);
 				}
 			}
-			return(true);
+			if (found)
+			{
+				yield return(true);
+			}
 		}
 
 		/// <summary>
@@ -261,24 +279,28 @@ namespace VikingVillages
 		/// <returns>False when there's nowhere</returns>
 		private static bool Find(Village village, string prefab, out Vector3 spot, out Vector3 facing)
 		{
-			return(Find(village.Middle, village.Radius, village.DistanceOutside, prefab, null, out spot, out facing));
+			VillageBoatSite.Site site = new VillageBoatSite.Site();
+			bool found = VillageBoatSite.Run(FindSteps(village.Middle, village.Radius, village.DistanceOutside, prefab, GroundHeight, null, site));
+			spot = site.Spot;
+			facing = site.Facing;
+			return(found);
 		}
 
 		/// <summary>
-		/// Finds where a boat goes by a village, by the village's reach (see VillageBoatSite)
+		/// Finds where a boat goes by a village, by the village's reach (see VillageBoatSite.FindSteps)
 		/// </summary>
 		/// <param name="middle">The village's middle</param>
 		/// <param name="radius">How far from its middle it reaches, in meters</param>
 		/// <param name="outside">How far past the village's edge a point is, 0 inside it</param>
 		/// <param name="prefab">The boat's prefab</param>
-		/// <param name="accept">Whether a spot with room for the boat, by its prefab, will do, or null for any</param>
-		/// <param name="spot">Set to where it goes, on the water</param>
-		/// <param name="facing">Set to which way it faces</param>
-		/// <returns>False when there's nowhere</returns>
-		private static bool Find(Vector3 middle, float radius, System.Func<Vector3, float> outside, string prefab, System.Func<string, Vector3, bool> accept, out Vector3 spot, out Vector3 facing)
+		/// <param name="height">The ground's height at a point, by its x and z</param>
+		/// <param name="accept">Checks whether a spot with room for the boat, by its prefab, will do, or null for any</param>
+		/// <param name="site">Set to where it goes and which way it faces</param>
+		/// <returns>The steps (see VillageBoatSite.Run), finding nothing when there's nowhere</returns>
+		private static IEnumerator<bool> FindSteps(Vector3 middle, float radius, System.Func<Vector3, float> outside, string prefab, System.Func<float, float, float> height, System.Func<string, Vector3, IEnumerator<bool>> accept, VillageBoatSite.Site site)
 		{
-			System.Func<Vector3, bool> acceptSpot = ((accept == null) ? null : (System.Func<Vector3, bool>)((Vector3 point) => accept(prefab, point)));
-			return(VillageBoatSite.Find(middle, radius, Room(prefab), Draft(prefab), ZoneSystem.instance.m_waterLevel, outside, GroundHeight, (float x, float z) => TravelPlanner.Sample(x, z).Sea, acceptSpot, out spot, out facing));
+			System.Func<Vector3, IEnumerator<bool>> acceptSpot = ((accept == null) ? null : (System.Func<Vector3, IEnumerator<bool>>)((Vector3 point) => accept(prefab, point)));
+			return(VillageBoatSite.FindSteps(middle, radius, Room(prefab), Draft(prefab), ZoneSystem.instance.m_waterLevel, outside, height, (float x, float z) => TravelPlanner.Sample(x, z).Sea, acceptSpot, site));
 		}
 
 		/// <summary>

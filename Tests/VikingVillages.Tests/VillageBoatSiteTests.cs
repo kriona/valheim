@@ -48,7 +48,58 @@ namespace VikingVillages.Tests
 		/// <returns>Whether a spot was found</returns>
 		private static bool Find(Func<float, float, float> height, Func<float, float, bool> sea, out Vector3 spot, out Vector3 facing)
 		{
-			return(VillageBoatSite.Find(Middle, Radius, Room, Draft, Water, Outside, height, sea, null, out spot, out facing));
+			return(VillageBoatSite.Find(Middle, Radius, Room, Draft, Water, Outside, height, sea, out spot, out facing));
+		}
+
+		/// <summary>
+		/// Checks a spot in two steps, the way a dock is fitted to one over several
+		/// </summary>
+		/// <param name="accepted">Whether it will do</param>
+		/// <returns>The steps</returns>
+		private static IEnumerator<bool> Check(bool accepted)
+		{
+			yield return(false);
+			if (accepted)
+			{
+				yield return(true);
+			}
+		}
+
+		/// <summary>
+		/// Checks that the boat goes to the nearest spot accepted, each spot nearer than it tried first
+		/// </summary>
+		[Fact]
+		public void TheBoatGoesToTheNearestSpotAccepted()
+		{
+			// Land up to x = 50, the sea past it, with only spots past x = 80 accepted
+			List<Vector3> tried = new List<Vector3>();
+			Func<Vector3, IEnumerator<bool>> accept = (Vector3 point) =>
+			{
+				tried.Add(point);
+				return(Check(point.x > 80f));
+			};
+			VillageBoatSite.Site site = new VillageBoatSite.Site();
+			Assert.True(VillageBoatSite.Run(VillageBoatSite.FindSteps(Middle, Radius, Room, Draft, Water, Outside, (float x, float z) => ((x < 50f) ? Land : Deep), (float x, float z) => x > 300f, accept, site)));
+			Assert.InRange(site.Spot.x, 80f, 80f + VillageBoatSite.GridStep);
+			Assert.Equal(site.Spot, tried[tried.Count - 1]);
+			Assert.Equal(tried.Count, site.Tried);
+			Assert.Equal(1, site.Floods);
+			for (int i = 1; i < tried.Count; i++)
+			{
+				Assert.True(Outside(tried[i]) >= Outside(tried[i - 1]), "tried nearest first");
+			}
+		}
+
+		/// <summary>
+		/// Checks that a village none of whose spots is accepted gets no boat, without the water being followed
+		/// </summary>
+		[Fact]
+		public void NoSpotAcceptedGetsNoBoat()
+		{
+			VillageBoatSite.Site site = new VillageBoatSite.Site();
+			Assert.False(VillageBoatSite.Run(VillageBoatSite.FindSteps(Middle, Radius, Room, Draft, Water, Outside, (float x, float z) => ((x < 50f) ? Land : Deep), (float x, float z) => x > 300f, (Vector3 point) => Check(false), site)));
+			Assert.True(site.Tried > 0);
+			Assert.Equal(0, site.Floods);
 		}
 
 		[Fact]

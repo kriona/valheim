@@ -58,7 +58,10 @@ namespace VikingVillages.Tests
 		/// <returns>Whether one was found</returns>
 		private static bool Find(Vector3 spot, Func<float, float, float> height, bool otherSide, out VillageDocks.Plan plan)
 		{
-			return(VillageDocks.Find(spot, HalfBeam, HalfLength, Water, height, Outside, (Vector3 berth) => otherSide, out plan));
+			VillageDocks.Fitting fitting = new VillageDocks.Fitting();
+			bool found = VillageBoatSite.Run(VillageDocks.FindSteps(spot, HalfBeam, HalfLength, Water, height, Outside, (Vector3 berth) => otherSide, fitting));
+			plan = fitting.Plan;
+			return(found);
 		}
 
 		/// <summary>
