@@ -1332,14 +1332,11 @@ namespace VikingVillages
 		/// <returns>The words, like "the wood_stair at (...), the stone_floor_2x2 at (...) underfoot", or "nothing"</returns>
 		private string TouchingNote()
 		{
-			CapsuleCollider body = humanoid.m_collider;
-			if (body == null)
+			int count = FindTouching(out Vector3 center);
+			if (count < 0)
 			{
 				return("nothing it can tell, with no body");
 			}
-			Vector3 center = body.transform.TransformPoint(body.center);
-			Vector3 up = body.transform.up * Mathf.Max(body.height / 2f - body.radius, 0f);
-			int count = Physics.OverlapCapsuleNonAlloc(center - up, center + up, body.radius + TouchSlack, touchHits, BlockMask(), QueryTriggerInteraction.Ignore);
 			List<string> names = new List<string>();
 			for (int i = 0; i < count && names.Count < TouchNamed; i++)
 			{
@@ -1354,6 +1351,24 @@ namespace VikingVillages
 				names.Add(name + ((nearest.y <= transform.position.y + TouchSlack) ? " underfoot" : ""));
 			}
 			return((names.Count > 0) ? string.Join(", ", names) : "nothing");
+		}
+
+		/// <summary>
+		/// Finds the colliders within TouchSlack of the viking's capsule, its own among them, into touchHits
+		/// </summary>
+		/// <param name="center">Set to the capsule's middle</param>
+		/// <returns>How many, or -1 when it has no body</returns>
+		private int FindTouching(out Vector3 center)
+		{
+			center = transform.position;
+			CapsuleCollider body = humanoid.m_collider;
+			if (body == null)
+			{
+				return(-1);
+			}
+			center = body.transform.TransformPoint(body.center);
+			Vector3 up = body.transform.up * Mathf.Max(body.height / 2f - body.radius, 0f);
+			return(Physics.OverlapCapsuleNonAlloc(center - up, center + up, body.radius + TouchSlack, touchHits, BlockMask(), QueryTriggerInteraction.Ignore));
 		}
 
 		/// <summary>

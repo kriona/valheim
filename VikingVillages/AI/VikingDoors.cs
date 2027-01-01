@@ -2045,6 +2045,53 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Describes for the log how a door or gate that touches a viking held up at a ladder stands against the ladder -
+		/// whether it's open, shut or swinging, whether its leaf or its frame touches the viking, and for the leaf, which
+		/// way it has swung (see DoorGeometry.SwungAlong), how near the middle of the ladder's way it comes (see
+		/// DoorGeometry.LeafGap and LeafPlace), where along the way it reaches from and to, and how far from the viking's
+		/// middle it is - so a viking held by a wing left open over the ladder can be told from one beside a wing clear of
+		/// it
+		/// </summary>
+		/// <param name="door">The door or wing</param>
+		/// <param name="touched">The part of it that touches the viking</param>
+		/// <param name="link">The ladder run's link, its foot at the floor below and its head at the floor above</param>
+		/// <param name="position">Where the viking stands</param>
+		/// <param name="total">Set to how it stands in few words, to count it by</param>
+		/// <returns>The words, like "standing open, its leaf touching the viking, swung out toward the ladder's foot, along
+		/// the ladder's edge, 0.5m from the middle of its way at its nearest, reaching from 2.0m to 0.4m along it, 0.4m
+		/// from the viking's middle"</returns>
+		internal static string LadderNote(Door door, Collider touched, LadderRuns.Ladder link, Vector3 position, out string total)
+		{
+			string stands = "its state not known";
+			if (door.m_nview != null && door.m_nview.IsValid())
+			{
+				bool swinging = (door.m_animator != null && !door.CanInteract());
+				stands = (WingOpen(door) ? (swinging ? "swinging open" : "standing open") : (swinging ? "swinging shut" : "shut"));
+			}
+			string part = ((touched.attachedRigidbody != null) ? "its leaf" : "its frame");
+			string note = stands + ", " + part + " touching the viking";
+			total = stands + ", " + part + " touching";
+			foreach (Collider collider in door.GetComponentsInChildren<Collider>())
+			{
+				Rigidbody leaf = collider.attachedRigidbody;
+				if (collider.isTrigger || leaf == null)
+				{
+					continue;
+				}
+				Vector3 hinge = leaf.position;
+				Vector3 tip = VillageLife.LeafTip(leaf);
+				float gap = DoorGeometry.LeafGap(hinge, tip, link.Foot, link.Head);
+				int swung = DoorGeometry.SwungAlong(hinge, tip, LadderRuns.Heading(link));
+				string way = ((swung == 0) ? "lying across the ladder's way" : ((swung < 0) ? "swung out toward the ladder's foot" : "swung in past the ladder's head"));
+				string place = DoorGeometry.LeafPlace(gap, VillagePaths.LadderWidth / 2f);
+				total += ", " + way + ", " + place + ", " + gap.ToString("F1") + "m from its middle";
+				return(note + ", " + way + ", " + place + ", " + gap.ToString("F2") + "m from the middle of its way at its nearest, reaching from " + LadderRuns.Along(link, hinge, out _).ToString("F1") + "m to " + LadderRuns.Along(link, tip, out _).ToString("F1") + "m along it, " + DoorGeometry.LeafGap(hinge, tip, position, position).ToString("F2") + "m from the viking's middle");
+			}
+			total += ", with no leaf that swings";
+			return(note + ", with no leaf that swings");
+		}
+
+		/// <summary>
 		/// Counts a viking's crossing of a door, once it's ended with the viking past the door (see
 		/// DoorGeometry.CrossedThrough), among the crossings it's made of that door toward the same side on the way to the
 		/// same target, within LoopTargetMove of the first's, those back the other way in between left out (see
@@ -7750,6 +7797,76 @@ namespace VikingVillages
 			float onWay = (start.y * along.x - start.x * along.y) / cross;
 			float onLeaf = (start.y * way.x - start.x * way.y) / cross;
 			return(onWay >= 0f && onWay <= 1f && onLeaf >= 0f && onLeaf <= 1f);
+		}
+
+		/// <summary>
+		/// Gets how near a door's leaf comes to the straight way between two points, seen from above
+		/// </summary>
+		/// <param name="hinge">Where the leaf swings from</param>
+		/// <param name="tip">The leaf's free end</param>
+		/// <param name="from">Where the way starts</param>
+		/// <param name="to">Where it ends</param>
+		/// <returns>The distance in meters, or 0 when the leaf stands across the way</returns>
+		internal static float LeafGap(Vector3 hinge, Vector3 tip, Vector3 from, Vector3 to)
+		{
+			if (LeafBetween(hinge, tip, 0f, from, to))
+			{
+				return(0f);
+			}
+			return(Mathf.Min(Mathf.Min(OffLine(hinge, from, to), OffLine(tip, from, to)), Mathf.Min(OffLine(from, hinge, tip), OffLine(to, hinge, tip))));
+		}
+
+		/// <summary>
+		/// Gets how far a point is from the straight line between two others, seen from above
+		/// </summary>
+		/// <param name="point">The point</param>
+		/// <param name="from">Where the line starts</param>
+		/// <param name="to">Where it ends</param>
+		/// <returns>The distance to the nearest point on it, in meters</returns>
+		private static float OffLine(Vector3 point, Vector3 from, Vector3 to)
+		{
+			Vector2 way = new Vector2(to.x - from.x, to.z - from.z);
+			Vector2 offset = new Vector2(point.x - from.x, point.z - from.z);
+			float along = ((way.sqrMagnitude > 0.0001f) ? Mathf.Clamp01(Vector2.Dot(offset, way) / way.sqrMagnitude) : 0f);
+			return((offset - way * along).magnitude);
+		}
+
+		/// <summary>
+		/// How nearly a leaf has to lie along a heading to have swung that way rather than lie across it, as the cosine of
+		/// the angle between them, and how near a ladder's edge a leaf lies along it, in meters (see SwungAlong and
+		/// LeafPlace)
+		/// </summary>
+		internal const float SwungCos = 0.5f;
+		internal const float EdgeReach = 0.1f;
+
+		/// <summary>
+		/// Works out which way a leaf lies from its hinge against a heading, seen from above
+		/// </summary>
+		/// <param name="hinge">Where the leaf swings from</param>
+		/// <param name="tip">The leaf's free end</param>
+		/// <param name="heading">The heading, flat and normalized</param>
+		/// <returns>1 when it lies along the heading, -1 against it, or 0 across it</returns>
+		internal static int SwungAlong(Vector3 hinge, Vector3 tip, Vector3 heading)
+		{
+			Vector3 leaf = tip - hinge;
+			leaf.y = 0f;
+			float along = Vector3.Dot(leaf.normalized, heading);
+			return((Mathf.Abs(along) < SwungCos) ? 0 : ((along > 0f) ? 1 : -1));
+		}
+
+		/// <summary>
+		/// Puts where a leaf stands against a ladder into words for the log, by how near the ladder's middle it comes
+		/// </summary>
+		/// <param name="gap">How near it comes, in meters (see LeafGap)</param>
+		/// <param name="halfWidth">How far the ladder reaches to either side of its middle, in meters</param>
+		/// <returns>The words</returns>
+		internal static string LeafPlace(float gap, float halfWidth)
+		{
+			if (Mathf.Abs(gap - halfWidth) <= EdgeReach)
+			{
+				return("along the ladder's edge");
+			}
+			return((gap < halfWidth) ? "over the ladder" : "clear of the ladder");
 		}
 
 		/// <summary>

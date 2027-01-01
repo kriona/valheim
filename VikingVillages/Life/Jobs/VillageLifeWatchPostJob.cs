@@ -970,9 +970,9 @@ namespace VikingVillages
 		/// Writes a "Ladder stuck:" line to the log, once for each hold-up, when a viking climbing or walking to a spot has
 		/// been held up for HopAfter seconds near a linked ladder run (see LadderLinks.NearLink), on its way up the run or
 		/// down it - the run's ends, how far along it the viking stands, to its side and above its line, whether it stands
-		/// on its rungs, where its path's next corner lies against the run, what's touching it, the piece over its head
-		/// and the piece over the floor past the run's head - so what stops it on the ladders, or at their head on the way
-		/// down, can be found
+		/// on its rungs, where its path's next corner lies against the run, what's touching it, the piece over its head,
+		/// the piece over the floor past the run's head, and how each door that touches it stands against the run (see
+		/// LadderDoorsNote) - so what stops it on the ladders, or at their head on the way down, can be found
 		/// </summary>
 		/// <param name="target">The spot it's going to</param>
 		/// <param name="climbing">True for a viking climbing toward a spot above it along its own path (see GoUp)</param>
@@ -998,7 +998,40 @@ namespace VikingVillages
 				float nextAlong = LadderRuns.Along(link, path[0], out float nextSide);
 				next = "its path's next corner at " + Coords.Of(path[0], "F1") + ", " + nextAlong.ToString("F1") + "m along the run and " + nextSide.ToString("F1") + "m to its side";
 			}
-			Plugin.Log.LogInfo("Ladder stuck: " + TestLog.Name(humanoid, "F1") + " (" + ((job != null) ? job.Describe() : "no job") + ") held up for " + (Time.time - stuckSince).ToString("F0") + "s " + (climbing ? "climbing" : "walking") + " to " + Coords.Of(target, "F1") + " at the ladder run from " + Coords.Of(link.Foot, "F1") + " to " + Coords.Of(link.Head, "F1") + " - " + along.ToString("F1") + "m along its " + LadderRuns.Length(link).ToString("F1") + "m, " + side.ToString("F1") + "m to its side and " + LadderRuns.HeightOffSlope(link, position).ToString("F1") + "m above its line, " + rungs + ", " + next + ", touching " + TouchingNote() + ", " + OverheadNote(position, OverheadFrom, "its feet") + ", over the floor past the run's head " + OverheadNote(link.Head, HeadroomFrom, "that floor"));
+			Plugin.Log.LogInfo("Ladder stuck: " + TestLog.Name(humanoid, "F1") + " (" + ((job != null) ? job.Describe() : "no job") + ") held up for " + (Time.time - stuckSince).ToString("F0") + "s " + (climbing ? "climbing" : "walking") + " to " + Coords.Of(target, "F1") + " at the ladder run from " + Coords.Of(link.Foot, "F1") + " to " + Coords.Of(link.Head, "F1") + " - " + along.ToString("F1") + "m along its " + LadderRuns.Length(link).ToString("F1") + "m, " + side.ToString("F1") + "m to its side and " + LadderRuns.HeightOffSlope(link, position).ToString("F1") + "m above its line, " + rungs + ", " + next + ", touching " + TouchingNote() + ", " + OverheadNote(position, OverheadFrom, "its feet") + ", over the floor past the run's head " + OverheadNote(link.Head, HeadroomFrom, "that floor") + LadderDoorsNote(link));
+		}
+
+		/// <summary>
+		/// Describes for the "Ladder stuck:" line each door and gate that touches the viking, a double door's wings each on
+		/// its own, and how it stands against the ladder run (see VikingDoors.LadderNote), counting each by how it stands
+		/// </summary>
+		/// <param name="link">The run's link, its foot at the floor below and its head at the floor above</param>
+		/// <returns>The words, like "; the wood_gate at (...) standing open, its leaf touching the viking, ...", or nothing
+		/// when no door touches it</returns>
+		private string LadderDoorsNote(LadderRuns.Ladder link)
+		{
+			int count = FindTouching(out Vector3 _);
+			Dictionary<Door, Collider> touching = new Dictionary<Door, Collider>();
+			for (int i = 0; i < count; i++)
+			{
+				Door door = touchHits[i].GetComponentInParent<Door>();
+				if (door == null)
+				{
+					continue;
+				}
+				// Its leaf is what swings into the way, so it's the part told of when its frame touches the viking too
+				if (!touching.ContainsKey(door) || touchHits[i].attachedRigidbody != null)
+				{
+					touching[door] = touchHits[i];
+				}
+			}
+			string note = "";
+			foreach (KeyValuePair<Door, Collider> each in touching)
+			{
+				note += "; the " + ColliderName(each.Value) + " at " + Coords.Of(each.Key.transform.position, "F1") + " " + VikingDoors.LadderNote(each.Key, each.Value, link, transform.position, out string total);
+				TestLog.Count("Doors touching vikings held up at ladders", ColliderName(each.Value) + " " + total);
+			}
+			return(note);
 		}
 
 		/// <summary>

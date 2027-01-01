@@ -127,6 +127,53 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks how near a leaf comes to the way up a ladder along z, and where that puts it against a ladder a meter
+		/// wide - beside it at its edge, over it, clear of it, across it, and past the way's end, at any height
+		/// </summary>
+		/// <param name="hingeX">How far to the side of the ladder's middle the leaf's hinge is, in meters</param>
+		/// <param name="hingeZ">How far along the way its hinge is</param>
+		/// <param name="tipX">How far to the side its free end is</param>
+		/// <param name="tipZ">How far along the way its free end is</param>
+		/// <param name="gap">How near it comes, in meters</param>
+		/// <param name="place">Where that puts it</param>
+		[Theory]
+		[InlineData(0.5f, 2f, 0.5f, 0.3f, 0.5f, "along the ladder's edge")]
+		[InlineData(-0.45f, 2f, -0.6f, 0.3f, 0.45f, "along the ladder's edge")]
+		[InlineData(0.5f, 2f, 0.2f, 0.4f, 0.2f, "over the ladder")]
+		[InlineData(1f, 2f, 1f, 0.3f, 1f, "clear of the ladder")]
+		[InlineData(1f, 1f, -1f, 1f, 0f, "over the ladder")]
+		[InlineData(0f, 4f, 0f, 6f, 1f, "clear of the ladder")]
+		public void MeasuresALeafAgainstALadder(float hingeX, float hingeZ, float tipX, float tipZ, float gap, string place)
+		{
+			float found = DoorGeometry.LeafGap(new Vector3(hingeX, 5f, hingeZ), new Vector3(tipX, 6f, tipZ), new Vector3(0f, 1f, 0f), new Vector3(0f, 3f, 3f));
+			Assert.Equal(gap, found, 3);
+			Assert.Equal(place, DoorGeometry.LeafPlace(found, 0.5f));
+		}
+
+		/// <summary>
+		/// Checks that the gap between a leaf and a single point is its distance from the leaf
+		/// </summary>
+		[Fact]
+		public void MeasuresALeafAgainstAPoint()
+		{
+			Vector3 point = new Vector3(0.4f, 0f, 1f);
+			Assert.Equal(0.4f, DoorGeometry.LeafGap(Vector3.zero, new Vector3(0f, 0f, 2f), point, point), 3);
+		}
+
+		/// <summary>
+		/// Checks which way a leaf lies against the way up a ladder - back toward its foot, on past its head, or across it,
+		/// as when it's shut
+		/// </summary>
+		[Fact]
+		public void TellsWhichWayALeafSwung()
+		{
+			Vector3 hinge = new Vector3(0.5f, 1f, 2f);
+			Assert.Equal(-1, DoorGeometry.SwungAlong(hinge, hinge + new Vector3(0.1f, 0f, -1.7f), Vector3.forward));
+			Assert.Equal(1, DoorGeometry.SwungAlong(hinge, hinge + new Vector3(0.1f, 0f, 1.7f), Vector3.forward));
+			Assert.Equal(0, DoorGeometry.SwungAlong(hinge, hinge + new Vector3(-1.7f, 0f, 0.1f), Vector3.forward));
+		}
+
+		/// <summary>
 		/// Checks which ways pass where either leaf of a forge house's double door swings, hinged 1.69m to each side of
 		/// its doorway's middle and 1.67m long - those between the open leaves and through the doorway do, and those
 		/// farther into the room or off beside the door don't, whether the leaves stand open or shut
