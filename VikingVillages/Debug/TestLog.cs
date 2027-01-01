@@ -79,8 +79,8 @@ namespace VikingVillages
 		private static string runStartedGame;
 
 		/// <summary>
-		/// How long a frame takes to count as a hitch, and the fewest seconds between hitch lines, with the hitches in
-		/// between counted on the next one
+		/// How long a frame takes to count as a hitch, and how long after a hitch line no other is written, keeping the
+		/// longest hitch of that time for the next line instead, in seconds
 		/// </summary>
 		private const float HitchTime = 0.25f;
 		private const float HitchQuiet = 10f;
@@ -110,10 +110,9 @@ namespace VikingVillages
 		private static long frameEndedAt;
 
 		/// <summary>
-		/// When the last hitch line was written, by Time.unscaledTime, and the hitches since that went unwritten
+		/// Which hitches are written, by Time.unscaledTime (see SlowLines), started anew with each run
 		/// </summary>
-		private static float hitchLoggedAt = float.MinValue;
-		private static int hitchesUnlogged;
+		private static SlowLines hitchLines = new SlowLines(HitchQuiet, "hitches");
 
 		/// <summary>
 		/// Each kind of exception seen (see ExceptionKey) and how many times it came up again since the last snapshot
@@ -225,7 +224,7 @@ namespace VikingVillages
 			frameTime = 0f;
 			worstFrame = 0f;
 			hitches = 0;
-			hitchesUnlogged = 0;
+			hitchLines = new SlowLines(HitchQuiet, "hitches");
 			frameEndedAt = 0L;
 			ScriptLog.Start();
 			PerfLog.Clear();
@@ -274,6 +273,7 @@ namespace VikingVillages
 			ScriptLog.Stop();
 			if (running)
 			{
+				WriteKeptHitch(true);
 				TestLogSlow.WriteKept(true);
 				foreach (VillageLife life in VillageLife.All)
 				{
@@ -658,8 +658,8 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Times the frame, writes the slowest lists and updates kept once their quiet stretch is over (see
-		/// TestLogSlow.WriteKept), ends the run as the world is left, and every TickInterval takes up a village for a run that
+		/// Times the frame, writes the longest hitch and the slowest lists and updates kept once their quiet stretch is
+		/// over (see WriteKeptHitch and TestLogSlow.WriteKept), ends the run as the world is left, and every TickInterval takes up a village for a run that
 		/// has none yet and checks on the cities' plans (see CheckPlans), the raids, the zombie vikings coming near villages, the livestock getting out of
 		/// their pens (see PenWatch), the beehives not making honey (see HiveWatch), the villages due their day's food,
 		/// gold and resource lines (see FoodLedger, GoldLedger and ResourceLedger), the cities' work orders and watch (see
@@ -678,6 +678,7 @@ namespace VikingVillages
 				return;
 			}
 			TimeFrame();
+			WriteKeptHitch(false);
 			TestLogSlow.WriteKept(false);
 			Guarded(FightLog.Update);
 			if (Time.time < nextTick)
@@ -1072,10 +1073,37 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Times the frame for the snapshot, from the last call to this one, and writes a hitch, at most once every
-		/// HitchQuiet seconds, with how much of it the game spent updating its pieces' wear and support (see
-		/// TestLogWearPatch) and the vikings' AI (see PerfLog) - both added up over the same window - the garbage
-		/// collections that fell in it and the managed heap
+		/// Starts a hitch's line, up to the note of how many hitches it was the longest of (see SlowLines)
+		/// </summary>
+		/// <param name="seconds">How long the frame took, in seconds</param>
+		/// <param name="at">When it ended, like "23:52:52 day 2 11:32", for a line written later, or null for one written at
+		/// once</param>
+		/// <returns>Like "Hitch: a frame took 1770ms at 23:52:52 day 2 11:32"</returns>
+		internal static string HitchHead(float seconds, string at)
+		{
+			return("Hitch: a frame took " + (seconds * 1000f).ToString("F0") + "ms" + ((at != null) ? " at " + at : ""));
+		}
+
+		/// <summary>
+		/// Writes the longest hitch kept since the last hitch line once HitchQuiet seconds have passed since it, or at once
+		/// as the run ends
+		/// </summary>
+		/// <param name="ending">Whether the run is ending</param>
+		private static void WriteKeptHitch(bool ending)
+		{
+			string hitch = hitchLines.Take(Time.unscaledTime, ending);
+			if (hitch != null)
+			{
+				Plugin.Log.LogWarning(hitch);
+			}
+		}
+
+		/// <summary>
+		/// Times the frame for the snapshot, from the last call to this one, and writes a hitch - at once after a quiet
+		/// stretch, or as the longest of those in the HitchQuiet seconds after a line, with when it came (see SlowLines) -
+		/// with how much of it the game spent updating its pieces' wear and support (see TestLogWearPatch) and the
+		/// vikings' AI (see PerfLog) - both added up over the same window - the garbage collections that fell in it and the
+		/// managed heap
 		/// </summary>
 		private static void TimeFrame()
 		{
@@ -1099,15 +1127,18 @@ namespace VikingVillages
 			{
 				Count("Game", "hitches with a garbage collection in them");
 			}
-			if (Time.unscaledTime - hitchLoggedAt < HitchQuiet)
+			SlowLines.Outcome outcome = hitchLines.Note(frame, Time.unscaledTime);
+			if (outcome == SlowLines.Outcome.Count)
 			{
-				hitchesUnlogged++;
 				return;
 			}
-			string more = ((hitchesUnlogged > 0) ? ", with " + hitchesUnlogged + " more since the last line" : "");
-			Plugin.Log.LogWarning("Hitch: a frame took " + (frame * 1000f).ToString("F0") + "ms" + more + " - " + VillageLife.All.Count + " vikings and " + ((ZNetScene.instance != null) ? ZNetScene.instance.m_instances.Count : 0) + " objects loaded, " + (wear * 1000.0).ToString("F0") + "ms of it updating the pieces' wear and support and " + (vikings * 1000.0).ToString("F0") + "ms the vikings' AI" + TestLogSlow.CollectionNote(collections) + " - " + PerfLog.HeapNow());
-			hitchLoggedAt = Time.unscaledTime;
-			hitchesUnlogged = 0;
+			string tail = " - " + VillageLife.All.Count + " vikings and " + ((ZNetScene.instance != null) ? ZNetScene.instance.m_instances.Count : 0) + " objects loaded, " + (wear * 1000.0).ToString("F0") + "ms of it updating the pieces' wear and support and " + (vikings * 1000.0).ToString("F0") + "ms the vikings' AI" + TestLogSlow.CollectionNote(collections) + " - " + PerfLog.HeapNow();
+			if (outcome == SlowLines.Outcome.Keep)
+			{
+				hitchLines.Keep(frame, HitchHead(frame, DateTime.Now.ToString("HH:mm:ss") + " " + GameTime()), tail);
+				return;
+			}
+			Plugin.Log.LogWarning(HitchHead(frame, null) + tail);
 		}
 
 		/// <summary>

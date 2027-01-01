@@ -859,7 +859,7 @@ def writeDays(entries, workdays, foodDays, partialDay, goldDays, orderDays, watc
 		exceptions = sum(1 for entry in onDay if entry.kind == 'Exception')
 		snapshots = [overview.snapshotPattern.match(entry.text) for entry in onDay if overview.snapshotPattern.match(entry.text)]
 		perf = [overview.perfAIPattern.match(entry.text) for entry in onDay if overview.perfAIPattern.match(entry.text)]
-		hitches = sum(1 for entry in onDay if overview.hitchPattern.match(entry.text))
+		hitches = sum(1 for entry in entries if overview.hitchPattern.match(entry.text) and overview.hitchTime(entry).day == day)
 		professions = sorted(set(workday['profession'] for workday in dayWorkdays))
 		idling = [(profession, idle(profession, [workday for workday in dayWorkdays if workday['profession'] == profession], partialDay)) for profession in professions]
 		idling = dict((profession, reasons) for profession, reasons in idling if reasons)

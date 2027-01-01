@@ -225,6 +225,22 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that a hitch written at once has no time but its line's own, and the longest of those after it says when
+		/// it came and how many it was the longest of, in the words the triage skill's overview.py reads
+		/// </summary>
+		[Fact]
+		public void TheLongestHitchSaysWhenItCame()
+		{
+			Assert.Equal("Hitch: a frame took 306ms", TestLog.HitchHead(0.306f, null));
+			SlowLines lines = new SlowLines(10f, "hitches");
+			Assert.Equal(SlowLines.Outcome.Write, lines.Note(0.306, 0f));
+			Assert.Equal(SlowLines.Outcome.Keep, lines.Note(1.77, 6f));
+			lines.Keep(1.77, TestLog.HitchHead(1.77f, "23:52:52 day 2 11:32"), " - 40 vikings");
+			Assert.Equal(SlowLines.Outcome.Count, lines.Note(0.344, 9f));
+			Assert.Equal("Hitch: a frame took 1770ms at 23:52:52 day 2 11:32, the slowest of 2 hitches since the last line - 40 vikings", lines.Take(10f, false));
+		}
+
+		/// <summary>
 		/// Checks that a snapshot's timing line gives the whole time and then each part's, by name and in order, in whole
 		/// milliseconds
 		/// </summary>

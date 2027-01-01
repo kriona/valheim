@@ -69,8 +69,9 @@ deathPattern = re.compile(r'^Death: (.+?) at \([^)]*\) died - (?:last hit by (.+
 # The job a line names, like "at its job: Loot," or "- job: Rest inside"
 jobPattern = re.compile(r'job: ([A-Za-z]+)')
 
-# A hitch, like "Hitch: a frame took 578ms"
-hitchPattern = re.compile(r'^Hitch: a frame took (\d+)ms')
+# A hitch, like "Hitch: a frame took 578ms", with the real time and the game's day and time it came at when its line was
+# written later, like "Hitch: a frame took 1770ms at 23:52:52 day 2 11:32"
+hitchPattern = re.compile(r'^Hitch: a frame took (\d+)ms(?: at (\d+):(\d+):(\d+) (?:day (\d+) (\d+:\d+)|unknown))?')
 
 # A village's count of its resources at the start of a game day, like "Resources: the village at (5238 1639 31) on
 # day 42 06:01, since day 41 06:00 - 135 items of 2 kinds, +15, +5 without players' moves - Stone 20, Wood 115 (+15);
@@ -196,8 +197,9 @@ collectionNotePattern = re.compile(r'\((a|\d+) garbage collections? in that time
 slowestOfPattern = re.compile(r'the slowest of (\d+) slow')
 
 # A hitch, like "Hitch: a frame took 284ms, with 3 more since the last line - 124 vikings and 57257 objects loaded, 1ms
-# of it updating the pieces' wear and support and 86ms the vikings' AI - the managed heap at 1209MB in use of 1406MB"
-hitchDetailPattern = re.compile(r'^Hitch: a frame took (\d+)ms(?:, with (\d+) more since the last line)? - (\d+) vikings and (\d+) objects loaded, (\d+)ms of it updating the pieces\' wear and support and (\d+)ms the vikings\' AI(?: \((a|\d+) garbage collections? in that time\))? - the managed heap at (\d+)MB in use of (\d+)MB')
+# of it updating the pieces' wear and support and 86ms the vikings' AI - the managed heap at 1209MB in use of 1406MB" from
+# an older build, or with "at 23:52:52 day 2 11:32, the slowest of 2 hitches since the last line" after its milliseconds
+hitchDetailPattern = re.compile(r'^Hitch: a frame took (\d+)ms(?: at [\d:]+ (?:day \d+ [\d:]+|unknown))?(?:, with (\d+) more since the last line|, the slowest of (\d+) hitches since the last line)? - (\d+) vikings and (\d+) objects loaded, (\d+)ms of it updating the pieces\' wear and support and (\d+)ms the vikings\' AI(?: \((a|\d+) garbage collections? in that time\))? - the managed heap at (\d+)MB in use of (\d+)MB')
 
 # How many of each are listed in the performance section - the costliest sections, those climbing through the run,
 # those allocating the most, the parts named by slow updates, the slowest updates and the longest hitches
@@ -652,7 +654,7 @@ def printSnapshots(entries):
 	for entry in entries:
 		match = hitchPattern.match(entry.text)
 		if match is not None:
-			hitches.append(entry.gameTime() + ' ' + match.group(1) + 'ms')
+			hitches.append(hitchTime(entry).gameTime() + ' ' + match.group(1) + 'ms')
 	print('Hitches written, at game times: ' + (', '.join(hitches) if hitches else 'none'))
 	print()
 
@@ -1062,6 +1064,32 @@ def printSlowUpdates(entries):
 	print()
 
 
+def hitchTime(entry):
+	"""
+	Works out when a hitch came - the time its line gives, when it was written later, or else the line's own
+
+	@param entry The hitch's entry
+	@return An entry of the same line at the time the hitch came
+	"""
+	match = hitchPattern.match(entry.text)
+	if match is None or match.group(2) is None:
+		return(entry)
+	clock = int(match.group(2)) * 3600 + int(match.group(3)) * 60 + int(match.group(4))
+	# The line follows the hitch by seconds, which can take it past midnight
+	elapsed = entry.elapsed - (entry.elapsed - clock) % 86400
+	return(Entry(entry.lineNumber, entry.level, elapsed, (int(match.group(5)) if match.group(5) is not None else None), match.group(6), entry.text))
+
+
+def hitchOthers(match):
+	"""
+	Works out how many hitches with no line of their own a hitch's line stands for
+
+	@param match The match of hitchDetailPattern
+	@return The count
+	"""
+	return(int(match.group(3)) - 1 if match.group(3) is not None else int(match.group(2) or 0))
+
+
 def printHitches(entries):
 	"""
 	Prints the longest hitches with what was loaded and how much of the frame went on the vikings' AI and the pieces'
@@ -1074,21 +1102,21 @@ def printHitches(entries):
 	for entry in entries:
 		match = hitchDetailPattern.match(entry.text)
 		if match is not None:
-			hitches.append((entry, match))
+			hitches.append((hitchTime(entry), match))
 	print('## Hitches, the longest ' + str(hitchesListed))
 	if not hitches:
 		print('None')
 		print()
 		return
-	more = sum(int(match.group(2) or 0) for _, match in hitches)
-	vikingShare = sum(1 for _, match in hitches if int(match.group(6)) * 2 >= int(match.group(1)))
-	collected = sum(1 for _, match in hitches if match.group(7) is not None)
-	empty = sum(1 for _, match in hitches if match.group(3) == '0')
+	more = sum(hitchOthers(match) for _, match in hitches)
+	vikingShare = sum(1 for _, match in hitches if int(match.group(7)) * 2 >= int(match.group(1)))
+	collected = sum(1 for _, match in hitches if match.group(8) is not None)
+	empty = sum(1 for _, match in hitches if match.group(4) == '0')
 	print(str(len(hitches)) + ' written, standing for ' + str(len(hitches) + more) + ' - ' + str(vikingShare) + ' half or more the vikings\' AI, ' + str(collected) + ' with a garbage collection, ' + str(empty) + ' with no vikings loaded')
 	print('line | real time | game time | ms | more since | vikings | objects | wear ms | vikings\' AI ms | garbage collections | heap MB in use of size')
 	for entry, match in sorted(hitches, key=lambda item: -int(item[1].group(1)))[:hitchesListed]:
-		total, since, vikings, objects, wear, ai, noted, used, heap = match.groups()
-		print(' | '.join((str(entry.lineNumber), realClock(entry.elapsed), entry.gameTime(), total, (since or '0'), vikings, objects, wear, ai, ('1' if noted == 'a' else (noted or '0')), used + ' of ' + heap)))
+		total, _, _, vikings, objects, wear, ai, noted, used, heap = match.groups()
+		print(' | '.join((str(entry.lineNumber), realClock(entry.elapsed), entry.gameTime(), total, str(hitchOthers(match)), vikings, objects, wear, ai, ('1' if noted == 'a' else (noted or '0')), used + ' of ' + heap)))
 	print()
 
 
