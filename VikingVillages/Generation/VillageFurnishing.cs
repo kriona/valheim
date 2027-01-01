@@ -1499,7 +1499,17 @@ namespace VikingVillages
 			// Levels the ground halfway between its highest and lowest points, so it's cut and filled evenly - though never
 			// down into the water
 			spot.y = Mathf.Max((room.Lowest + room.Highest) / 2f, Mathf.Min(room.Highest, ZoneSystem.instance.m_waterLevel + ShelterWaterClearance));
-			bool flattened = VillagePaths.Flatten(spot);
+			bool flattened;
+			// In a batch, so the ground is level under the whole shelter and rebuilt before anything else is fitted to it
+			TerrainBatch.Begin();
+			try
+			{
+				flattened = VillagePaths.Flatten(spot);
+			}
+			finally
+			{
+				TerrainBatch.End();
+			}
 			if (!flattened)
 			{
 				spot.y = room.Highest;
