@@ -5,7 +5,8 @@ using System.Linq;
 namespace VikingVillages
 {
 	/// <summary>
-	/// What keeps a field, pen or windmill from standing at a spot on a farm (see FarmPlots.Fits)
+	/// What keeps a field, pen or windmill from standing at a spot on a farm (see FarmPlots.Fits), or a sitting log at
+	/// one around a village's fire (see VillageSeats)
 	/// </summary>
 	internal enum SpotRefusal
 	{
@@ -21,12 +22,16 @@ namespace VikingVillages
 		TooLow,
 		Uneven,
 		NothingGrows,
-		NoWater
+		NoWater,
+		Log,
+		Cook,
+		Path,
+		Blocked
 	}
 
 	/// <summary>
-	/// Counts what ruled out the spots tried for a field, pen or windmill, for the log - each spot by the first thing
-	/// found in its way
+	/// Counts what ruled out the spots tried for a field, pen, windmill or sitting log, for the log - each spot by the
+	/// first thing found in its way
 	/// </summary>
 	internal class SpotTally
 	{
@@ -39,6 +44,11 @@ namespace VikingVillages
 		/// The least the ground rose and fell at a spot ruled out by that, in meters
 		/// </summary>
 		private float flattest = float.MaxValue;
+
+		/// <summary>
+		/// The least the ground fell short of high enough at a spot ruled out by that, in meters
+		/// </summary>
+		private float nearest = float.MaxValue;
 
 		/// <summary>
 		/// How many spots were ruled out
@@ -55,7 +65,9 @@ namespace VikingVillages
 		/// </summary>
 		/// <param name="refusal">What ruled it out</param>
 		/// <param name="rise">How far its ground rises and falls, in meters, when that's what ruled it out</param>
-		internal void Add(SpotRefusal refusal, float rise = float.MaxValue)
+		/// <param name="shortfall">How far its ground is under the height it needs, in meters, when that's what ruled it
+		/// out and the log is to say so</param>
+		internal void Add(SpotRefusal refusal, float rise = float.MaxValue, float shortfall = float.MaxValue)
 		{
 			counts.TryGetValue(refusal, out int count);
 			counts[refusal] = count + 1;
@@ -63,11 +75,16 @@ namespace VikingVillages
 			{
 				flattest = rise;
 			}
+			if (refusal == SpotRefusal.TooLow && shortfall < nearest)
+			{
+				nearest = shortfall;
+			}
 		}
 
 		/// <summary>
 		/// Describes what ruled out the spots, the most common first, like "in 120 spots - 80 crowding a house, 40 on
-		/// uneven ground, the flattest rising and falling 3.4m"
+		/// uneven ground, the flattest rising and falling 3.4m" - and with the shortfalls given, "12 too low, the nearest
+		/// by 0.04m"
 		/// </summary>
 		/// <returns>The description</returns>
 		internal string Describe()
@@ -76,7 +93,8 @@ namespace VikingVillages
 			foreach (KeyValuePair<SpotRefusal, int> each in counts.OrderByDescending((KeyValuePair<SpotRefusal, int> pair) => pair.Value).ThenBy((KeyValuePair<SpotRefusal, int> pair) => pair.Key))
 			{
 				string flat = ((each.Key == SpotRefusal.Uneven && flattest < float.MaxValue) ? ", the flattest rising and falling " + flattest.ToString("F1", CultureInfo.InvariantCulture) + "m" : "");
-				parts.Add(each.Value + " " + NameOf(each.Key) + flat);
+				string low = ((each.Key == SpotRefusal.TooLow && nearest < float.MaxValue) ? ", the nearest by " + nearest.ToString("F2", CultureInfo.InvariantCulture) + "m" : "");
+				parts.Add(each.Value + " " + NameOf(each.Key) + flat + low);
 			}
 			return("in " + Total + " spots" + ((parts.Count > 0) ? " - " + string.Join(", ", parts) : ""));
 		}
@@ -114,6 +132,14 @@ namespace VikingVillages
 					return("on ground it doesn't grow on");
 				case SpotRefusal.NoWater:
 					return("with no water beside it");
+				case SpotRefusal.Log:
+					return("crowding another sitting log");
+				case SpotRefusal.Cook:
+					return("in a cook's way");
+				case SpotRefusal.Path:
+					return("on a path");
+				case SpotRefusal.Blocked:
+					return("with something in the way");
 				default:
 					return("open");
 			}

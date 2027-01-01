@@ -67,9 +67,12 @@ namespace VikingVillages
 		private const float SeatFlatness = 0.4f;
 
 		/// <summary>
-		/// How far above the water level the ground under a log has to be, in meters
+		/// How far above the water level the ground under a log has to be, and how far short of that it can come, in
+		/// meters. The ground in the middle of a village standing in water is raised to just that height, and ground less
+		/// than VillagePaths.MinFlatten under it is left where it is
 		/// </summary>
 		private const float DryHeight = 0.5f;
+		private const float DrySlack = 0.03f;
 
 		/// <summary>
 		/// How far a log keeps from where a viking stands to cook at a station or cauldron over the fire, so there's room
@@ -193,21 +196,26 @@ namespace VikingVillages
 			List<Vector3> cooks = CookSpots(middle, flames);
 			Plugin.Log.LogInfo("Sitting logs go " + distance.ToString("F1") + "m from the fire at " + Coords.Of(middle) + ", its warmth reaching " + warmth.ToString("F1") + "m and its flames " + flames.ToString("F1") + "m, keeping " + CookRoom.ToString("F1") + "m from the " + cooks.Count + " spots its stations and cauldron are worked from");
 			float start = StartAngle(middle);
+			SpotTally tally = new SpotTally();
 			for (float step = 0f; step < 360f && built.Count < count; step += AngleStep)
 			{
 				Vector3 outward = Quaternion.Euler(0f, start + step, 0f) * Vector3.forward;
 				if (logs.Exists((Vector3 log) => Crowds(log, middle, outward, distance, apart)))
 				{
+					tally.Add(SpotRefusal.Log);
 					continue;
 				}
 				Quaternion rotation = Quaternion.LookRotation(-outward) * turn;
 				Vector3 spot = middle + outward * distance - rotation * seat;
 				if (cooks.Exists((Vector3 cook) => CrowdsCook(spot, rotation, size, cook)))
 				{
+					tally.Add(SpotRefusal.Cook);
 					continue;
 				}
-				if (!HasRoom(village, spot, rotation, size, out float ground))
+				SpotRefusal refusal = WhyNoRoom(village, spot, rotation, size, out float ground, out float lowest, out float highest);
+				if (refusal != SpotRefusal.None)
 				{
+					tally.Add(refusal, highest - lowest, ZoneSystem.instance.m_waterLevel + DryHeight - lowest);
 					continue;
 				}
 				spot.y = ground - SeatSink;
@@ -216,7 +224,7 @@ namespace VikingVillages
 			}
 			if (built.Count < count)
 			{
-				Plugin.Log.LogInfo("Found room for " + built.Count + " of " + count + " sitting logs around the fire at " + Coords.Of(middle));
+				Plugin.Log.LogInfo("Found room for " + built.Count + " of " + count + " sitting logs around the fire at " + Coords.Of(middle) + ", ruled out " + tally.Describe());
 			}
 			return(built);
 		}
@@ -458,20 +466,22 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Checks whether a sitting log has room at a spot - on dry ground that's fairly flat under it, outside the
-		/// houses, off the paths and with nothing in the way
+		/// Finds what keeps a sitting log from having room at a spot - it has to be on dry ground that's fairly flat under
+		/// it, outside the houses, off the paths and with nothing in the way
 		/// </summary>
 		/// <param name="village">The village</param>
 		/// <param name="spot">Where the log's origin would be</param>
 		/// <param name="rotation">Which way it would face</param>
 		/// <param name="size">Its size, around its origin</param>
 		/// <param name="ground">The ground's height at the spot</param>
-		/// <returns>True when it has room</returns>
-		private static bool HasRoom(Village village, Vector3 spot, Quaternion rotation, Bounds size, out float ground)
+		/// <param name="lowest">The height of the lowest ground found under it</param>
+		/// <param name="highest">The height of the highest ground found under it</param>
+		/// <returns>What rules the spot out, or None when it has room</returns>
+		private static SpotRefusal WhyNoRoom(Village village, Vector3 spot, Quaternion rotation, Bounds size, out float ground, out float lowest, out float highest)
 		{
 			ground = ZoneSystem.instance.GetGroundHeight(spot);
-			float lowest = ground;
-			float highest = ground;
+			lowest = ground;
+			highest = ground;
 			for (int corner = 0; corner < 4; corner++)
 			{
 				Vector3 local = size.center + new Vector3(((corner & 1) != 0) ? size.extents.x : -size.extents.x, 0f, ((corner & 2) != 0) ? size.extents.z : -size.extents.z);
@@ -479,14 +489,23 @@ namespace VikingVillages
 				float height = ZoneSystem.instance.GetGroundHeight(point);
 				lowest = Mathf.Min(lowest, height);
 				highest = Mathf.Max(highest, height);
-				if (village.InHouse(point, 0.5f) || OnPath(point))
+				if (village.InHouse(point, 0.5f))
 				{
-					return(false);
+					return(SpotRefusal.House);
+				}
+				if (OnPath(point))
+				{
+					return(SpotRefusal.Path);
 				}
 			}
-			if (highest - lowest > SeatFlatness || lowest < ZoneSystem.instance.m_waterLevel + DryHeight || OnPath(spot))
+			if (OnPath(spot))
 			{
-				return(false);
+				return(SpotRefusal.Path);
+			}
+			SpotRefusal refusal = GroundRefusal(lowest, highest, ZoneSystem.instance.m_waterLevel);
+			if (refusal != SpotRefusal.None)
+			{
+				return(refusal);
 			}
 			if (roomMask == 0)
 			{
@@ -494,7 +513,23 @@ namespace VikingVillages
 			}
 			Vector3 center = spot + rotation * size.center;
 			center.y = highest + RoomLift + size.extents.y;
-			return(!Physics.CheckBox(center, size.extents, rotation, roomMask, QueryTriggerInteraction.Ignore));
+			return((Physics.CheckBox(center, size.extents, rotation, roomMask, QueryTriggerInteraction.Ignore) ? SpotRefusal.Blocked : SpotRefusal.None));
+		}
+
+		/// <summary>
+		/// Finds whether the ground under a sitting log is too low to be dry, give or take DrySlack, or too uneven
+		/// </summary>
+		/// <param name="lowest">The height of the lowest ground under it</param>
+		/// <param name="highest">The height of the highest ground under it</param>
+		/// <param name="water">The water's height</param>
+		/// <returns>TooLow, Uneven, or None when a log can stand on it</returns>
+		internal static SpotRefusal GroundRefusal(float lowest, float highest, float water)
+		{
+			if (lowest < water + DryHeight - DrySlack)
+			{
+				return(SpotRefusal.TooLow);
+			}
+			return((highest - lowest > SeatFlatness) ? SpotRefusal.Uneven : SpotRefusal.None);
 		}
 
 		/// <summary>

@@ -3,11 +3,27 @@ using UnityEngine;
 namespace VikingVillages.Tests
 {
 	/// <summary>
-	/// Tests where the sitting logs around a village's fire go - how far from it, which side they start on and which
-	/// spots a log already there rules out
+	/// Tests where the sitting logs around a village's fire go - how far from it, which side they start on, which
+	/// ground they can stand on and which spots a log already there rules out
 	/// </summary>
 	public class VillageSeatsTests
 	{
+		/// <summary>
+		/// Checks that a log can stand on ground at the height a village's middle is raised to out of the water, and on
+		/// ground too little under it to be raised, but not on lower or uneven ground
+		/// </summary>
+		[Fact]
+		public void LogsStandOnGroundRaisedOutOfTheWater()
+		{
+			const float Water = 30f;
+			const float Raised = Water + 0.5f;
+			Assert.Equal(SpotRefusal.None, VillageSeats.GroundRefusal(Raised, Raised, Water));
+			Assert.Equal(SpotRefusal.None, VillageSeats.GroundRefusal(Raised - VillagePaths.MinFlatten, Raised, Water));
+			Assert.Equal(SpotRefusal.TooLow, VillageSeats.GroundRefusal(Raised - 0.1f, Raised, Water));
+			Assert.Equal(SpotRefusal.None, VillageSeats.GroundRefusal(Raised, Raised + 0.3f, Water));
+			Assert.Equal(SpotRefusal.Uneven, VillageSeats.GroundRefusal(Raised, Raised + 0.5f, Water));
+		}
+
 		/// <summary>
 		/// Checks that a fire with no warmth leaves the logs in the ring the vikings gather in
 		/// </summary>
