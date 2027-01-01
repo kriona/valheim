@@ -2849,6 +2849,54 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that a village keeps a cultivator for one field and two for more, and a city one besides its
+		/// Farmhouses' own
+		/// </summary>
+		/// <param name="fields">How many fields it has</param>
+		/// <param name="city">Whether it's a city</param>
+		/// <param name="expected">How many cultivators it keeps</param>
+		[Theory]
+		[InlineData(0, false, 0)]
+		[InlineData(1, false, 1)]
+		[InlineData(2, false, 2)]
+		[InlineData(6, false, 2)]
+		[InlineData(0, true, 0)]
+		[InlineData(8, true, 1)]
+		public void KeepsASecondCultivatorForSeveralFields(int fields, bool city, int expected)
+		{
+			Assert.Equal(expected, VillageLife.CultivatorsWanted(fields, city));
+		}
+
+		/// <summary>
+		/// Checks that a village makes its second cultivator only once it has the first and its axes and pickaxes
+		/// </summary>
+		/// <param name="held">How many cultivators it has</param>
+		/// <param name="wanted">How many it keeps</param>
+		/// <param name="toolsShort">Whether it's short of an axe or a pickaxe</param>
+		/// <param name="expected">Whether it makes one</param>
+		[Theory]
+		[InlineData(1, 2, false, true)]
+		[InlineData(1, 2, true, false)]
+		[InlineData(0, 2, false, false)]
+		[InlineData(2, 2, false, false)]
+		[InlineData(3, 2, false, false)]
+		[InlineData(1, 1, false, false)]
+		public void MakesTheSecondCultivatorAfterItsOtherTools(int held, int wanted, bool toolsShort, bool expected)
+		{
+			Assert.Equal(expected, VillageLife.CraftsSpareCultivator(held, wanted, toolsShort));
+		}
+
+		/// <summary>
+		/// Checks that the chests and a trade with a merchant both keep as many cultivators as a village wants
+		/// </summary>
+		[Fact]
+		public void KeepsEveryCultivatorItWants()
+		{
+			Assert.True(VillageLife.StacksKeptFor(false, false, false, false) >= VillageLife.CultivatorsMost);
+			Assert.True(TraderVillage.Kept(VillageLife.CultivatorPrefab, false, 1) >= VillageLife.CultivatorsMost);
+		}
+
+		/// <summary>
 		/// Checks how much more of something its vikings don't use a village keeps - up to its two stacks less what it
 		/// holds, and none once it holds that many, as with the deer hides hunts brought home only to have them dropped
 		/// </summary>

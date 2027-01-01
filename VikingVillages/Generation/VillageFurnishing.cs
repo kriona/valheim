@@ -556,10 +556,11 @@ namespace VikingVillages
 		/// Puts a full stack of each of Stock, StarterFood of each of its biome's StarterFoods, its biome's
 		/// StarterPickaxes and StarterAxes, a butcher
 		/// knife when it keeps one (see
-		/// VillageLife.KeepsButcherKnife), and for a village with fields a cultivator and StarterSeeds of what each of its
-		/// crops is planted with, each stack in one of a village's own chests, picked at random among those with
-		/// room - the chests it was furnished or built with, not ones a player built or the game's treasure chests. The
-		/// stacks of Stock go in its barrels (see VillageBarrels) and the rest in its other chests, while they have room
+		/// VillageLife.KeepsButcherKnife), and for a village with fields the cultivators it keeps (see
+		/// VillageLife.CultivatorsWanted) and StarterSeeds of what each of its crops is planted with, each stack in one of
+		/// a village's own chests, picked at random among those with room - the chests it was furnished or built with, not
+		/// ones a player built or the game's treasure chests. The stacks of Stock go in its barrels (see VillageBarrels)
+		/// and the rest in its other chests, while they have room
 		/// </summary>
 		/// <param name="village">The village, whose generator this client owns</param>
 		private static void StockChests(Village village)
@@ -607,11 +608,16 @@ namespace VikingVillages
 			{
 				stock.Add(new KeyValuePair<string, int>(VillageLife.ButcherKnifePrefab, 1));
 			}
-			// A village with fields gets a cultivator to plant them with, and StarterSeeds of what each crop is planted with
+			// A village with fields gets the cultivators it keeps to plant them with, each a stack of one, and StarterSeeds
+			// of what each crop is planted with
 			List<FarmPlots.Plot> plots = FarmPlots.Of(village.Zdo);
 			if (plots.Count > 0)
 			{
-				stock.Add(new KeyValuePair<string, int>(VillageLife.CultivatorPrefab, 1));
+				int cultivators = VillageLife.CultivatorsWanted(plots.Count, village.IsCity());
+				for (int i = 0; i < cultivators; i++)
+				{
+					stock.Add(new KeyValuePair<string, int>(VillageLife.CultivatorPrefab, 1));
+				}
 				foreach (string seed in StarterSeedsFor(plots))
 				{
 					stock.Add(new KeyValuePair<string, int>(seed, StarterSeeds));

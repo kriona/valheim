@@ -7,8 +7,9 @@ namespace VikingVillages
 	/// <summary>
 	/// The tools a village keeps for its vikings to chop trees, mine and plant with, and for its quests - AxesWanted axes,
 	/// the ones its vikings carry counted, from the Black Forest on PickaxesWanted pickaxes and an axe good enough for
-	/// fine wood, and a cultivator for a village with fields - crafted one at a time, the best the village has what it
-	/// takes for, and put away in its chests - and the hammers and hoes a city's Smithy keeps (see CityTools.SmithyCraft)
+	/// fine wood, and a cultivator for a village with a field or two for one with more (see CultivatorsWanted) - crafted
+	/// one at a time, the best the village has what it takes for, and put away in its chests - and the hammers and hoes a
+	/// city's Smithy keeps (see CityTools.SmithyCraft)
 	/// </summary>
 	internal partial class VillageLife
 	{
@@ -18,6 +19,11 @@ namespace VikingVillages
 		/// </summary>
 		internal const int AxesWanted = 3;
 		internal const int PickaxesWanted = 4;
+
+		/// <summary>
+		/// The most cultivators a village keeps, however many fields it has
+		/// </summary>
+		internal const int CultivatorsMost = 2;
 
 		/// <summary>
 		/// Seconds between a viking's looks at whether its village is short of tools
@@ -43,6 +49,32 @@ namespace VikingVillages
 				return(AxesWanted);
 			}
 			return((kind == ToolKind.Pickaxe && biome >= ResourceBook.BlackForest) ? PickaxesWanted : 0);
+		}
+
+		/// <summary>
+		/// Gets how many cultivators a village keeps to plant its fields with - one for each field, up to
+		/// CultivatorsMost, so two vikings can plant at once. A city counts one here, as its goal keeps each Farmhouse's
+		/// own (see CityTools.PerFarm)
+		/// </summary>
+		/// <param name="fields">How many fields it has, a field of two beds counting once</param>
+		/// <param name="city">Whether it's a city</param>
+		/// <returns>How many, 0 without fields</returns>
+		internal static int CultivatorsWanted(int fields, bool city)
+		{
+			return(Mathf.Clamp(fields, 0, (city ? 1 : CultivatorsMost)));
+		}
+
+		/// <summary>
+		/// Checks whether a village that has a cultivator makes another - while it has fewer than it keeps, and only once
+		/// it has its axes and pickaxes, whose materials it would take
+		/// </summary>
+		/// <param name="held">How many cultivators it has</param>
+		/// <param name="wanted">How many it keeps (see CultivatorsWanted)</param>
+		/// <param name="toolsShort">Whether it's short of an axe or a pickaxe</param>
+		/// <returns>True when it does</returns>
+		internal static bool CraftsSpareCultivator(int held, int wanted, bool toolsShort)
+		{
+			return(held > 0 && held < wanted && !toolsShort);
 		}
 
 		/// <summary>
@@ -179,9 +211,10 @@ namespace VikingVillages
 		/// time - an axe while the village has fewer than AxesWanted, the best it has what it takes for, or else a stone
 		/// axe, gathering the stone for it; from the Black Forest on, an axe good enough for fine wood when it has none,
 		/// and a pickaxe while it has fewer than PickaxesWanted, each only when the village has what it takes; a
-		/// cultivator for a village with fields that has none, gathering what it's short of for one; and in a city, the
-		/// hammers, hoes and axes its Smithy keeps (see FindSmithyToolWork) - not while the village is still loading, when
-		/// its chests may not all be there yet (see VillageRespawn.Settled)
+		/// cultivator for a village with fields that has none, gathering what it's short of for one, and a second for one
+		/// with several fields, only from what it can spare (see CraftsSpareCultivator and CanSpareCraft); and in a city,
+		/// the hammers, hoes and axes its Smithy keeps (see FindSmithyToolWork) - not while the village is still loading,
+		/// when its chests may not all be there yet (see VillageRespawn.Settled)
 		/// </summary>
 		/// <returns>The job, or null when the village has the tools it keeps, can't make the ones it's short of, or is
 		/// still loading</returns>
@@ -217,13 +250,26 @@ namespace VikingVillages
 					return(pickaxe);
 				}
 			}
-			// A village with fields, or a city with its own (see CityFields), keeps a cultivator to plant them with
-			if ((FarmPlots.Of(village.Zdo).Count > 0 || CityFields.Fields(village).Count > 0) && !HasTool(CultivatorPrefab))
+			// A village with fields, or a city with its own (see CityFields), keeps cultivators to plant them with
+			int cultivators = CultivatorsWanted(FarmPlots.Of(village.Zdo).Count + CityFields.Fields(village).Count, village.IsCity());
+			if (cultivators > 0 && !HasTool(CultivatorPrefab))
 			{
 				Job cultivator = CraftWeaponWork(CultivatorPrefab, "Crafting a cultivator for the chests", true);
 				if (cultivator != null)
 				{
 					return(cultivator);
+				}
+			}
+			else if (cultivators > 1)
+			{
+				bool toolsShort = (pickaxes < ToolsWanted(ToolKind.Pickaxe, biome) || (biome >= ResourceBook.BlackForest && !fineAxe));
+				if (CraftsSpareCultivator(CountCultivators(), cultivators, toolsShort) && CanSpareCraft(CultivatorPrefab, UsableChests()))
+				{
+					Job second = CraftWeaponWork(CultivatorPrefab, "Crafting a second cultivator for the chests", true);
+					if (second != null)
+					{
+						return(second);
+					}
 				}
 			}
 			return(FindSmithyToolWork());
@@ -378,6 +424,29 @@ namespace VikingVillages
 				}
 			}
 			return(false);
+		}
+
+		/// <summary>
+		/// Counts the village's cultivators - in its loaded chests, those open or out of the viking's reach included, and
+		/// carried by its vikings - leaving out those held for show
+		/// </summary>
+		/// <returns>How many</returns>
+		private int CountCultivators()
+		{
+			int count = 0;
+			foreach (Container chest in VillageChests(village))
+			{
+				count += chest.GetInventory().GetAllItems().FindAll((ItemDrop.ItemData item) => IsFieldTool(item, CultivatorPrefab)).Count;
+			}
+			foreach (Character character in village.Vikings())
+			{
+				Humanoid other = character as Humanoid;
+				if (other != null)
+				{
+					count += other.GetInventory().GetAllItems().FindAll((ItemDrop.ItemData item) => IsFieldTool(item, CultivatorPrefab) && !VikingItems.IsProp(item)).Count;
+				}
+			}
+			return(count);
 		}
 
 		/// <summary>

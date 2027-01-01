@@ -612,7 +612,7 @@ What a village of each biome is built and stocked with. Every village has a work
 
 - Built from the Swamp blueprints (see [Houses, Core and Outposts](LOGIC.md#houses-core-and-outposts)), with a workbench building, a forge building and a cookhouse on the best ground it has - their upgrades the Vikings don't start with they build, up to a level 3 workbench and a level 2 forge
 - Starts with 10 deer stew, 10 cooked fish, 2 bronze pickaxes, an iron pickaxe, a bronze axe and an iron axe
-- Grows turnips in stone-fenced fields, and the carrots its meals need, starting with a cultivator and 10 of what each is planted with
+- Grows turnips in stone-fenced fields, and the carrots its meals need, starting with a cultivator, or two with more than one field, and 10 of what each is planted with
 - Keeps boars in a roundpole pen, having no animals of its own
 - No woodpiles on its farm, leaving the room to its fields and pens
 - Barrels outside its houses, holding its wood, stone and resin
@@ -636,7 +636,7 @@ What a village of each biome is built and stocked with. Every village has a work
 
 - Built from the Mountains blueprints (see [Houses, Core and Outposts](LOGIC.md#houses-core-and-outposts)), with a workbench building, a forge building and a cookhouse - their upgrades the Vikings don't start with they build, up to a level 3 workbench and a level 3 forge
 - Starts with 10 sausages, 10 onion soup, 2 iron pickaxes, 3 iron axes and a butcher knife
-- Grows onions in stone-fenced fields, and the easier biomes' crops its meals need, starting with a cultivator and 10 of what each is planted with - all on the Meadows ground by its farm, as nothing grows on Mountains ground, so a farm out in the Mountains has no fields
+- Grows onions in stone-fenced fields, and the easier biomes' crops its meals need, starting with a cultivator, or two with more than one field, and 10 of what each is planted with - all on the Meadows ground by its farm, as nothing grows on Mountains ground, so a farm out in the Mountains has no fields
 - Added to the world at any height, anywhere in the Mountains, on ground rising and falling up to 10 meters when nowhere is as even as the game puts a farm on (see [Added Villages](#added-villages))
 - Keeps wolves in a roundpole pen, and the easier biomes' animals its meals need
 - A stake wall around it, with its pens backed against it and a path in from each pair of gates (see [Farms](LOGIC.md#farms))
@@ -661,7 +661,7 @@ What a village of each biome is built and stocked with. Every village has a work
 - Built from the Plains blueprints (see [Houses, Core and Outposts](LOGIC.md#houses-core-and-outposts)), with a workbench building, a forge building and a cookhouse - their upgrades the Vikings don't start with they build, up to a level 3 workbench and a level 4 forge
 - A windmill on a stone platform, a food preparation table, an oven and a spinning wheel, which every village has from here on - all but the windmill in its station buildings
 - Starts with 10 cooked lox meat, 10 bread, 3 iron pickaxes, a black metal axe, an iron axe and a butcher knife
-- Grows barley and flax in stone-fenced fields, and the easier biomes' crops its meals need, starting with a cultivator and 10 of what each is planted with
+- Grows barley and flax in stone-fenced fields, and the easier biomes' crops its meals need, starting with a cultivator, or two with more than one field, and 10 of what each is planted with
 - A forage patch of 8 cloudberry bushes
 - Keeps lox in a big pen walled in with stone two meters high and hens in a roundpole pen, and the easier biomes' animals its meals need
 - A stake wall around it, with its pens backed against it and a path in from each pair of gates (see [Farms](LOGIC.md#farms))
@@ -685,7 +685,7 @@ What a village of each biome is built and stocked with. Every village has a work
 - Its houses are built from the Meadows blueprints (see [Houses, Core and Outposts](LOGIC.md#houses-core-and-outposts))
 - A level 3 workbench and a level 4 forge
 - Starts with 10 cooked hare meat, 10 cooked bug meat, 3 black metal pickaxes, 2 black metal axes and a butcher knife
-- Grows jotun puffs and magecaps in stone-fenced fields, and the easier biomes' crops its meals need, starting with a cultivator and 10 of what each is planted with
+- Grows jotun puffs and magecaps in stone-fenced fields, and the easier biomes' crops its meals need, starting with a cultivator, or two with more than one field, and 10 of what each is planted with
 - Keeps hens in a roundpole pen, for their eggs and meat, hares in another while the `UntameableLivestock` setting is on, and the easier biomes' animals its meals need
 - No woodpiles on its farm, leaving the room to its fields and pens
 - Barrels outside its houses, holding its wood, stone and resin
@@ -709,7 +709,7 @@ What a village of each biome is built and stocked with. Every village has a work
 - Its houses are built from the Meadows blueprints (see [Houses, Core and Outposts](LOGIC.md#houses-core-and-outposts))
 - A level 3 workbench, a level 4 forge, and any black forge or galdr table its houses came with upgraded to level 4 and level 2
 - Starts with 10 cooked Asksvin meat, 10 cooked volture meat, 3 black metal pickaxes, 2 black metal axes and a butcher knife
-- Grows vineberries on a stone-fenced field, and the easier biomes' crops its meals need, starting with a cultivator and 10 of what each is planted with
+- Grows vineberries on a stone-fenced field, and the easier biomes' crops its meals need, starting with a cultivator, or two with more than one field, and 10 of what each is planted with
 - A forage patch of 8 fiddleheads
 - Keeps Asksvin in a big stone-fenced pen and hens in a roundpole pen, and the easier biomes' animals its meals need - its fields and pens closed with iron gates rather than roundpole ones
 - No woodpiles on its farm, leaving the room to its fields and pens
@@ -734,7 +734,7 @@ What a village of each biome is built and stocked with. Every village has a work
 - Its houses are built from the Meadows blueprints (see [Houses, Core and Outposts](LOGIC.md#houses-core-and-outposts))
 - A level 3 workbench, a level 4 forge, and any black forge or galdr table its houses came with upgraded to level 4
 - Starts with 10 cooked moose meat, 10 cooked seal blubber, 3 black metal pickaxes, 2 black metal axes and a butcher knife
-- Grows kale, oats and poteitr in stone-fenced fields, and the easier biomes' crops its meals need, starting with a cultivator and 10 of what each is planted with - all on the Meadows ground its farm stands on, as nothing grows on Deep North ground
+- Grows kale, oats and poteitr in stone-fenced fields, and the easier biomes' crops its meals need, starting with a cultivator, or two with more than one field, and 10 of what each is planted with - all on the Meadows ground its farm stands on, as nothing grows on Deep North ground
 - Keeps moose in a big roundpole pen and hens in a roundpole pen, seals in a pen by the water while the `UntameableLivestock` setting is on, and the easier biomes' animals its meals need
 - No woodpiles on its farm, leaving the room to its fields and pens
 - Barrels outside its houses, holding its wood, stone and resin
@@ -828,12 +828,12 @@ The cooking stations and cauldron come with the village's buildings, the cauldro
 | Biome | Kept in storage | Cart |
 | --- | --- | --- |
 | Meadows | 3 axes | No |
-| Black Forest, Swamp | 3 axes, 4 pickaxes, an axe that cuts fine wood and a cultivator | Yes |
-| Mountains to the Mistlands | 3 axes, 4 pickaxes, an axe that cuts fine wood, a butcher knife and a cultivator | Yes |
-| Ashlands | 3 axes, 4 pickaxes, an axe that cuts fine wood, a butcher knife and a cultivator | No |
-| Deep North | 3 axes, 4 pickaxes, an axe that cuts fine wood, a butcher knife and a cultivator | Yes |
+| Black Forest, Swamp | 3 axes, 4 pickaxes, an axe that cuts fine wood and 1 or 2 cultivators | Yes |
+| Mountains to the Mistlands | 3 axes, 4 pickaxes, an axe that cuts fine wood, a butcher knife and 1 or 2 cultivators | Yes |
+| Ashlands | 3 axes, 4 pickaxes, an axe that cuts fine wood, a butcher knife and 1 or 2 cultivators | No |
+| Deep North | 3 axes, 4 pickaxes, an axe that cuts fine wood, a butcher knife and 1 or 2 cultivators | Yes |
 
-The butcher knife is for the village's Vikings to slaughter its livestock with (see [Slaughter](JOBS.md#slaughter)), and a village that loses it makes another, mining tin for it when it has to (see [Work Toward the Goal](JOBS.md#work-toward-the-goal)). The cultivator is for planting its fields, kept by a village that has them (see [Fields](#fields)).
+The butcher knife is for the village's Vikings to slaughter its livestock with (see [Slaughter](JOBS.md#slaughter)), and a village that loses it makes another, mining tin for it when it has to (see [Work Toward the Goal](JOBS.md#work-toward-the-goal)). The cultivators are for planting its fields - one for a village with a single field, two for a village with more, and none without fields (see [Fields](#fields)).
 
 ### Fields
 
