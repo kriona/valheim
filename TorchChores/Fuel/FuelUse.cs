@@ -7,10 +7,10 @@ using UnityEngine;
 namespace TorchChores.Fuel
 {
 	/// <summary>
-	/// How much fuel the fires a fuel chest fills burn in a game day, for its hover text - every loaded fire that takes
-	/// fuel, is switched on and is filled under the config file, counted for the fuel chest it would take its fuel from
-	/// (see Supplier), each burning one unit every m_secPerFuel seconds of the game's clock, the way
-	/// Fireplace.UpdateFireplace burns it
+	/// How much fuel the fires and hot tubs a fuel chest fills burn in a game day, for its hover text - every loaded one
+	/// that takes fuel, is switched on and is filled under the config file, counted for the fuel chest it would take its
+	/// fuel from (see Supplier), each burning one unit every so many seconds of the game's clock (see
+	/// FuelTarget.SecondsPerFuel)
 	/// </summary>
 	internal static class FuelUse
 	{
@@ -62,19 +62,23 @@ namespace TorchChores.Fuel
 			long dayLength = ((EnvMan.instance != null) ? EnvMan.instance.m_dayLengthSec : DefaultDayLength);
 			float range = FuelConfig.Range;
 			float rangeSquared = ((range > 0f) ? range * range : float.PositiveInfinity);
-			foreach (Fireplace fire in Refuel.Fires)
+			List<ItemDrop> fuels = new List<ItemDrop>();
+			foreach (FuelTarget fire in Refuel.Targets)
 			{
-				if (fire == null || !Refuel.TakesFuel(fire) || fire.m_secPerFuel <= 0f || fire.m_nview == null || !fire.m_nview.IsValid())
+				if (fire.Source == null || fire.View == null || !fire.View.IsValid() || !fire.IsFilled())
 				{
 					continue;
 				}
-				ZDO zdo = fire.m_nview.GetZDO();
-				if (!FuelConfig.ShouldFill(zdo.GetPrefab()) || zdo.GetInt(ZDOVars.s_state, 1) != 1)
+				float secondsPerFuel = fire.SecondsPerFuel();
+				if (secondsPerFuel <= 0f)
 				{
 					continue;
 				}
-				string fuelName = fire.m_fuelItem.m_itemData.m_shared.m_name;
-				Vector3 position = fire.transform.position;
+				// What burns over time takes a single fuel
+				fuels.Clear();
+				fire.AddFuels(fuels);
+				string fuelName = fuels[0].m_itemData.m_shared.m_name;
+				Vector3 position = fire.Source.transform.position;
 				List<float> distances = fuelChests.Select(found => (found.transform.position - position).sqrMagnitude).ToList();
 				List<bool> holding = fuelChests.Select(found => found.GetInventory().CountItems(fuelName) > 0).ToList();
 				int supplier = Supplier(distances, holding, rangeSquared);
@@ -84,7 +88,7 @@ namespace TorchChores.Fuel
 				}
 				string name = ((Localization.instance != null) ? Localization.instance.Localize(fuelName) : fuelName);
 				daily.TryGetValue(name, out float units);
-				daily[name] = units + PerDay(fire.m_secPerFuel, dayLength);
+				daily[name] = units + PerDay(secondsPerFuel, dayLength);
 			}
 			return(daily);
 		}

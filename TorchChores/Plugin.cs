@@ -12,7 +12,7 @@ namespace TorchChores
 	{
 		public const string PluginGuid = "kriona.TorchChores";
 		public const string PluginName = "Torch Chores";
-		public const string PluginVersion = "1.0.0";
+		public const string PluginVersion = "1.1.0";
 
 		/// <summary>
 		/// The plugin's log, for the classes outside the plugin

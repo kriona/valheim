@@ -40,6 +40,67 @@ namespace TorchChores.Fuel
 			if (__instance.m_nview != null && __instance.m_nview.GetZDO() != null)
 			{
 				Refuel.Fires.Add(__instance);
+				Refuel.Targets.Add(new FireTarget(__instance));
+			}
+		}
+	}
+
+	/// <summary>
+	/// Keeps track of each shield generator as it loads, so those to fill can be found without searching the scene
+	/// </summary>
+	[HarmonyPatch(typeof(ShieldGenerator), nameof(ShieldGenerator.Start))]
+	[KeepPatched]
+	public static class ShieldGeneratorStartPatch
+	{
+		/// <summary>
+		/// Adds a shield generator with a ZDO to the loaded ones
+		/// </summary>
+		/// <param name="__instance">The shield generator starting</param>
+		private static void Postfix(ShieldGenerator __instance)
+		{
+			if (__instance.m_nview != null && __instance.m_nview.GetZDO() != null)
+			{
+				Refuel.Targets.Add(new ShieldTarget(__instance));
+			}
+		}
+	}
+
+	/// <summary>
+	/// Keeps track of each ballista as it loads, so those to fill can be found without searching the scene
+	/// </summary>
+	[HarmonyPatch(typeof(Turret), nameof(Turret.Awake))]
+	[KeepPatched]
+	public static class TurretAwakePatch
+	{
+		/// <summary>
+		/// Adds a ballista with a ZDO to the loaded ones
+		/// </summary>
+		/// <param name="__instance">The ballista waking up</param>
+		private static void Postfix(Turret __instance)
+		{
+			if (__instance.m_nview != null && __instance.m_nview.GetZDO() != null)
+			{
+				Refuel.Targets.Add(new BallistaTarget(__instance));
+			}
+		}
+	}
+
+	/// <summary>
+	/// Keeps track of each hot tub as it loads, so those to fill can be found without searching the scene
+	/// </summary>
+	[HarmonyPatch(typeof(Smelter), nameof(Smelter.Awake))]
+	[KeepPatched]
+	public static class SmelterAwakePatch
+	{
+		/// <summary>
+		/// Adds a hot tub with a ZDO to the loaded ones, leaving out the stations that make something
+		/// </summary>
+		/// <param name="__instance">The hot tub or station waking up</param>
+		private static void Postfix(Smelter __instance)
+		{
+			if (__instance.m_nview != null && __instance.m_nview.GetZDO() != null && HotTubTarget.IsHotTub(__instance))
+			{
+				Refuel.Targets.Add(new HotTubTarget(__instance));
 			}
 		}
 	}

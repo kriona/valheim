@@ -11,8 +11,9 @@ namespace TorchChores.Config
 {
 	/// <summary>
 	/// The mod's config file - whether the mod is on (see ModSwitch), the fuel chest key, the interval, the range,
-	/// whether filling shows a message and plays its effects and whether candles can be refilled, then one "Prefab = true/false ## Name" line for each kind of fire that takes fuel, saying whether
-	/// fuel chests fill it
+	/// whether filling shows a message and plays its effects, whether candles can be refilled and whether shield generators,
+	/// ballistas and hot tubs are filled, then one "Prefab = true/false ## Name" line for each kind of fire that takes fuel, saying whether fuel
+	/// chests fill it
 	/// </summary>
 	/// <remarks>
 	/// BepInEx's config format can't hold a line per prefab with its name after it, so the mod keeps its own file. The
@@ -36,6 +37,9 @@ namespace TorchChores.Config
 		private const string FillMessagesKey = "Fill Messages";
 		private const string FillEffectsKey = "Fill Effects";
 		private const string RefillCandlesKey = "Refill Candles";
+		private const string FillShieldsKey = "Fill Shield Generators";
+		private const string FillBallistasKey = "Fill Ballistas";
+		private const string FillHotTubsKey = "Fill Hot Tubs";
 
 		private const KeyCode DefaultFuelChestKey = KeyCode.U;
 		private const float DefaultInterval = 10f;
@@ -46,6 +50,9 @@ namespace TorchChores.Config
 		private const bool DefaultFillMessages = true;
 		private const bool DefaultFillEffects = true;
 		private const bool DefaultRefillCandles = false;
+		private const bool DefaultFillShields = false;
+		private const bool DefaultFillBallistas = false;
+		private const bool DefaultFillHotTubs = false;
 
 		private static readonly string[] header =
 		{
@@ -68,6 +75,9 @@ namespace TorchChores.Config
 		private static readonly string fillMessagesNote = "true shows a message in the top left each time a fire is filled from a fuel chest, default " + FormatBool(DefaultFillMessages);
 		private static readonly string fillEffectsNote = "true plays the sound and flare of fuel going into a fire at each fire filled from a fuel chest, default " + FormatBool(DefaultFillEffects);
 		private static readonly string refillCandlesNote = "true lets resin candles be refilled with resin, by hand and from fuel chests, which the game doesn't allow, default " + FormatBool(DefaultRefillCandles);
+		private static readonly string fillShieldsNote = "true lets fuel chests fill shield generators with bone fragments or charred bones, default " + FormatBool(DefaultFillShields);
+		private static readonly string fillBallistasNote = "true lets fuel chests fill ballistas players built with bolts - more of the kind already loaded, or for an empty one the kind it last held if there is any, default " + FormatBool(DefaultFillBallistas);
+		private static readonly string fillHotTubsNote = "true lets fuel chests fill hot tubs with wood, default " + FormatBool(DefaultFillHotTubs);
 
 		/// <summary>
 		/// The key that makes a chest a fuel chest or stops it being one, KeyCode.None for none
@@ -105,6 +115,21 @@ namespace TorchChores.Config
 		public static bool RefillCandles { get; private set; } = DefaultRefillCandles;
 
 		/// <summary>
+		/// Whether fuel chests fill shield generators
+		/// </summary>
+		public static bool FillShields { get; private set; } = DefaultFillShields;
+
+		/// <summary>
+		/// Whether fuel chests fill the ballistas players built
+		/// </summary>
+		public static bool FillBallistas { get; private set; } = DefaultFillBallistas;
+
+		/// <summary>
+		/// Whether fuel chests fill hot tubs
+		/// </summary>
+		public static bool FillHotTubs { get; private set; } = DefaultFillHotTubs;
+
+		/// <summary>
 		/// Each fire line's value, by the hash of its prefab name as a fire's ZDO keeps it
 		/// </summary>
 		private static readonly Dictionary<int, bool> fireStates = new Dictionary<int, bool>();
@@ -127,6 +152,9 @@ namespace TorchChores.Config
 		private static ConfigEntry<bool> fillMessagesEntry;
 		private static ConfigEntry<bool> fillEffectsEntry;
 		private static ConfigEntry<bool> refillCandlesEntry;
+		private static ConfigEntry<bool> fillShieldsEntry;
+		private static ConfigEntry<bool> fillBallistasEntry;
+		private static ConfigEntry<bool> fillHotTubsEntry;
 
 		/// <summary>
 		/// The entry of each fire line, by prefab name
@@ -159,6 +187,9 @@ namespace TorchChores.Config
 			fillMessagesEntry = mirror.Bind(GeneralSection, FillMessagesKey, DefaultFillMessages, fillMessagesNote, null, order--, null);
 			fillEffectsEntry = mirror.Bind(GeneralSection, FillEffectsKey, DefaultFillEffects, fillEffectsNote, null, order--, null);
 			refillCandlesEntry = mirror.Bind(GeneralSection, RefillCandlesKey, DefaultRefillCandles, refillCandlesNote, null, order--, null);
+			fillShieldsEntry = mirror.Bind(GeneralSection, FillShieldsKey, DefaultFillShields, fillShieldsNote, null, order--, null);
+			fillBallistasEntry = mirror.Bind(GeneralSection, FillBallistasKey, DefaultFillBallistas, fillBallistasNote, null, order--, null);
+			fillHotTubsEntry = mirror.Bind(GeneralSection, FillHotTubsKey, DefaultFillHotTubs, fillHotTubsNote, null, order--, null);
 			Reload();
 		}
 
@@ -262,8 +293,9 @@ namespace TorchChores.Config
 		}
 
 		/// <summary>
-		/// Takes whether the mod is on, the fuel chest key, the interval, the range, the message and effects settings and
-		/// whether candles can be refilled from the file, keeping the default of any that's missing or can't be read
+		/// Takes whether the mod is on, the fuel chest key, the interval, the range, the message and effects settings,
+		/// whether candles can be refilled and whether shield generators, ballistas and hot tubs are filled from the file,
+		/// keeping the default of any that's missing or can't be read
 		/// </summary>
 		/// <param name="values">Value text by key, as read from the file</param>
 		private static void LoadSettings(Dictionary<string, string> values)
@@ -284,6 +316,9 @@ namespace TorchChores.Config
 			FillMessages = ReadBool(values, FillMessagesKey, DefaultFillMessages);
 			FillEffects = ReadBool(values, FillEffectsKey, DefaultFillEffects);
 			RefillCandles = ReadBool(values, RefillCandlesKey, DefaultRefillCandles);
+			FillShields = ReadBool(values, FillShieldsKey, DefaultFillShields);
+			FillBallistas = ReadBool(values, FillBallistasKey, DefaultFillBallistas);
+			FillHotTubs = ReadBool(values, FillHotTubsKey, DefaultFillHotTubs);
 			Fuel.Candles.Apply();
 		}
 
@@ -368,7 +403,7 @@ namespace TorchChores.Config
 		/// <returns>True for a setting's key</returns>
 		private static bool IsSettingKey(string key)
 		{
-			return(key.Equals(ModSwitch.Key, StringComparison.OrdinalIgnoreCase) || key.Equals(FuelChestKeyKey, StringComparison.OrdinalIgnoreCase) || key.Equals(IntervalKey, StringComparison.OrdinalIgnoreCase) || key.Equals(RangeKey, StringComparison.OrdinalIgnoreCase) || key.Equals(FillMessagesKey, StringComparison.OrdinalIgnoreCase) || key.Equals(FillEffectsKey, StringComparison.OrdinalIgnoreCase) || key.Equals(RefillCandlesKey, StringComparison.OrdinalIgnoreCase));
+			return(key.Equals(ModSwitch.Key, StringComparison.OrdinalIgnoreCase) || key.Equals(FuelChestKeyKey, StringComparison.OrdinalIgnoreCase) || key.Equals(IntervalKey, StringComparison.OrdinalIgnoreCase) || key.Equals(RangeKey, StringComparison.OrdinalIgnoreCase) || key.Equals(FillMessagesKey, StringComparison.OrdinalIgnoreCase) || key.Equals(FillEffectsKey, StringComparison.OrdinalIgnoreCase) || key.Equals(RefillCandlesKey, StringComparison.OrdinalIgnoreCase) || key.Equals(FillShieldsKey, StringComparison.OrdinalIgnoreCase) || key.Equals(FillBallistasKey, StringComparison.OrdinalIgnoreCase) || key.Equals(FillHotTubsKey, StringComparison.OrdinalIgnoreCase));
 		}
 
 		/// <summary>
@@ -428,6 +463,9 @@ namespace TorchChores.Config
 				fillMessagesEntry.Value = FillMessages;
 				fillEffectsEntry.Value = FillEffects;
 				refillCandlesEntry.Value = RefillCandles;
+				fillShieldsEntry.Value = FillShields;
+				fillBallistasEntry.Value = FillBallistas;
+				fillHotTubsEntry.Value = FillHotTubs;
 				HashSet<string> listed = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 				foreach (KeyValuePair<string, string> fire in fireNames)
 				{
@@ -496,6 +534,9 @@ namespace TorchChores.Config
 			FillMessages = fillMessagesEntry.Value;
 			FillEffects = fillEffectsEntry.Value;
 			RefillCandles = refillCandlesEntry.Value;
+			FillShields = fillShieldsEntry.Value;
+			FillBallistas = fillBallistasEntry.Value;
+			FillHotTubs = fillHotTubsEntry.Value;
 			Fuel.Candles.Apply();
 			Dictionary<string, bool> lines = new Dictionary<string, bool>(StringComparer.OrdinalIgnoreCase);
 			foreach (string key in fireNames.Keys)
@@ -516,7 +557,7 @@ namespace TorchChores.Config
 		private static void Write(bool on)
 		{
 			string path = FilePath;
-			string contents = Build(on, ConfigText.FormatKey(FuelChestMainKey, FuelChestModifiers), Interval, Range, FillMessages, FillEffects, RefillCandles, fireNames, fireLines);
+			string contents = Build(on, ConfigText.FormatKey(FuelChestMainKey, FuelChestModifiers), Interval, Range, FillMessages, FillEffects, RefillCandles, FillShields, FillBallistas, FillHotTubs, fireNames, fireLines);
 			try
 			{
 				if (File.Exists(path) && File.ReadAllText(path) == contents)
@@ -541,10 +582,13 @@ namespace TorchChores.Config
 		/// <param name="fillMessages">Whether a message shows each fire filled</param>
 		/// <param name="fillEffects">Whether the sound and flare of fuel going in play at each fire filled</param>
 		/// <param name="refillCandles">Whether candles can be refilled</param>
+		/// <param name="fillShields">Whether fuel chests fill shield generators</param>
+		/// <param name="fillBallistas">Whether fuel chests fill ballistas</param>
+		/// <param name="fillHotTubs">Whether fuel chests fill hot tubs</param>
 		/// <param name="names">Display name by prefab name, blank for a fire with no known name</param>
 		/// <param name="lines">Value by prefab name</param>
 		/// <returns>The contents, with CRLF line endings</returns>
-		internal static string Build(bool on, string keyText, float interval, float range, bool fillMessages, bool fillEffects, bool refillCandles, SortedDictionary<string, string> names, Dictionary<string, bool> lines)
+		internal static string Build(bool on, string keyText, float interval, float range, bool fillMessages, bool fillEffects, bool refillCandles, bool fillShields, bool fillBallistas, bool fillHotTubs, SortedDictionary<string, string> names, Dictionary<string, bool> lines)
 		{
 			StringBuilder builder = new StringBuilder();
 			AppendLines(builder, header);
@@ -555,6 +599,9 @@ namespace TorchChores.Config
 			ConfigText.AppendLine(builder, FillMessagesKey, FormatBool(fillMessages), fillMessagesNote);
 			ConfigText.AppendLine(builder, FillEffectsKey, FormatBool(fillEffects), fillEffectsNote);
 			ConfigText.AppendLine(builder, RefillCandlesKey, FormatBool(refillCandles), refillCandlesNote);
+			ConfigText.AppendLine(builder, FillShieldsKey, FormatBool(fillShields), fillShieldsNote);
+			ConfigText.AppendLine(builder, FillBallistasKey, FormatBool(fillBallistas), fillBallistasNote);
+			ConfigText.AppendLine(builder, FillHotTubsKey, FormatBool(fillHotTubs), fillHotTubsNote);
 			AppendLines(builder, fireHeader);
 			foreach (KeyValuePair<string, string> fire in names)
 			{

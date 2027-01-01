@@ -4,8 +4,8 @@ using UnityEngine;
 namespace TorchChores.Fuel
 {
 	/// <summary>
-	/// Claims a fire for a few seconds among the players with the mod before filling it, so only one of them fills a
-	/// fire at a time
+	/// Claims a fire, or anything else fuel chests fill, for a few seconds among the players with the mod before filling
+	/// it, so only one of them fills it at a time
 	/// </summary>
 	/// <remarks>
 	/// Two players filling the same fire at once would each add what it was missing, and the fire would throw away what
@@ -38,7 +38,7 @@ namespace TorchChores.Fuel
 		/// </summary>
 		private class Claim
 		{
-			public Fireplace Fire;
+			public FuelTarget Fire;
 			public long Owner;
 			public float SentTime;
 		}
@@ -89,9 +89,9 @@ namespace TorchChores.Fuel
 		/// Claims a fire, telling everyone else to leave it alone - Update fills it once the claim has settled
 		/// </summary>
 		/// <param name="fire">The fire to claim</param>
-		public static void Send(Fireplace fire)
+		public static void Send(FuelTarget fire)
 		{
-			ZDO zdo = fire.m_nview.GetZDO();
+			ZDO zdo = fire.View.GetZDO();
 			if (IsClaimed(zdo.m_uid))
 			{
 				return;
@@ -158,10 +158,10 @@ namespace TorchChores.Fuel
 			{
 				Claim claim = waiting[id];
 				waiting.Remove(id);
-				Fireplace fire = claim.Fire;
+				FuelTarget fire = claim.Fire;
 				// A new owner might not have the fuel the old one was sent yet, so a fire that changed hands waits for
 				// the next round
-				if (fire != null && fire.m_nview != null && fire.m_nview.IsValid() && fire.m_nview.GetZDO().GetOwner() == claim.Owner)
+				if (fire.Source != null && fire.View != null && fire.View.IsValid() && fire.View.GetZDO().GetOwner() == claim.Owner)
 				{
 					Refuel.FillNow(fire);
 				}

@@ -6,14 +6,15 @@ namespace TorchChores.Fuel
 {
 	/// <summary>
 	/// Fills the loaded fires near fuel chests from the chests on each interval - torches, sconces, braziers,
-	/// campfires, hearths and anything else that burns fuel, as the fire lines of the config file allow
+	/// campfires, hearths and anything else that burns fuel, as the fire lines of the config file allow - and shield
+	/// generators, ballistas and hot tubs while their settings are on. What's said of a fire here goes for those too
+	/// (see FuelTarget for where they differ)
 	/// </summary>
 	/// <remarks>
 	/// So that no fuel is ever lost or doubled in multiplayer, fuel is only taken from a chest the local player owns,
 	/// asking for the chest through ChestHandoff otherwise, and a fire is claimed through FireClaims before it's filled,
-	/// so only one player fills it at a time. The fuel is handed to the fire's owner in a single RPC_AddFuelAmount, the
-	/// way the game adds fuel for any player, which runs here and now when the local player owns the fire - or straight
-	/// into the fire's ZDO when the local player owns it and the fill effects are turned off. What a fire
+	/// so only one player fills it at a time. The fuel is handed to the fire's owner through the game's own RPCs, or
+	/// added here when the local player owns the fire (see FuelTarget.AddFuel). What a fire
 	/// takes is measured from the local copy of its fuel, which only lags behind by what has burned since, so it never
 	/// takes more than fits
 	/// </remarks>
@@ -25,11 +26,18 @@ namespace TorchChores.Fuel
 		public static readonly HashSet<Fireplace> Fires = new HashSet<Fireplace>();
 
 		/// <summary>
-		/// The fuel chests the local player may take from, and those in range of one fire sorted nearest first, kept
-		/// between rounds to save allocating them
+		/// Everything loaded that fuel chests can fill, the fires among them, added as each one loads - destroyed ones are
+		/// pruned before each round
+		/// </summary>
+		public static readonly List<FuelTarget> Targets = new List<FuelTarget>();
+
+		/// <summary>
+		/// The fuel chests the local player may take from, those in range of one fire sorted nearest first, and the fuels
+		/// one fire takes, kept between rounds to save allocating them
 		/// </summary>
 		private static readonly List<Container> chests = new List<Container>();
 		private static readonly List<Container> inRange = new List<Container>();
+		private static readonly List<ItemDrop> fuels = new List<ItemDrop>();
 
 		/// <summary>
 		/// When the next round runs, as a Time.time value
@@ -69,28 +77,40 @@ namespace TorchChores.Fuel
 				return;
 			}
 			Fires.RemoveWhere(fire => fire == null);
+			Targets.RemoveAll(target => target.Source == null);
 			bool alone = FireClaims.IsAlone();
-			foreach (Fireplace fire in Fires)
+			foreach (FuelTarget target in Targets)
 			{
-				if (!NeedsFuel(fire) || FireClaims.IsClaimed(fire.m_nview.GetZDO().m_uid) || !FindChests(fire))
-				{
-					continue;
-				}
-				if (!HasOwnedChest())
-				{
-					// A chest owned elsewhere is checked against the copy last sent here, which is only used to decide
-					// whether to ask for it
-					ChestHandoff.Ask(inRange[0], false);
-					continue;
-				}
-				if (alone)
-				{
-					Fill(fire);
-				}
-				else
-				{
-					FireClaims.Send(fire);
-				}
+				TryFill(target, alone);
+			}
+		}
+
+		/// <summary>
+		/// Fills a fire that needs fuel a chest in range has, claiming it first when others are in the world, or asks for
+		/// the nearest chest when the local player owns none of them
+		/// </summary>
+		/// <param name="fire">The fire</param>
+		/// <param name="alone">Whether the local game is the only one in the world</param>
+		private static void TryFill(FuelTarget fire, bool alone)
+		{
+			if (!NeedsFuel(fire) || FireClaims.IsClaimed(fire.View.GetZDO().m_uid) || !FindChests(fire, out ItemDrop fuel))
+			{
+				return;
+			}
+			if (!HasOwnedChest())
+			{
+				// A chest owned elsewhere is checked against the copy last sent here, which is only used to decide
+				// whether to ask for it
+				ChestHandoff.Ask(inRange[0], false);
+				return;
+			}
+			if (alone)
+			{
+				Fill(fire, fuel);
+			}
+			else
+			{
+				FireClaims.Send(fire);
 			}
 		}
 
@@ -98,11 +118,11 @@ namespace TorchChores.Fuel
 		/// Fills a fire whose claim has settled
 		/// </summary>
 		/// <param name="fire">The fire to fill</param>
-		public static void FillNow(Fireplace fire)
+		public static void FillNow(FuelTarget fire)
 		{
-			if (CollectChests() && NeedsFuel(fire) && FindChests(fire))
+			if (CollectChests() && NeedsFuel(fire) && FindChests(fire, out ItemDrop fuel))
 			{
-				Fill(fire);
+				Fill(fire, fuel);
 			}
 		}
 
@@ -135,29 +155,45 @@ namespace TorchChores.Fuel
 		/// </summary>
 		/// <param name="fire">The fire to check</param>
 		/// <returns>True when the fire can be filled</returns>
-		private static bool NeedsFuel(Fireplace fire)
+		private static bool NeedsFuel(FuelTarget fire)
 		{
-			ZNetView nview = fire.m_nview;
-			if (!TakesFuel(fire) || nview == null || !nview.IsValid())
-			{
-				return(false);
-			}
-			ZDO zdo = nview.GetZDO();
-			return(zdo.HasOwner() && FuelConfig.ShouldFill(zdo.GetPrefab()) && FuelMath.Space(zdo.GetFloat(ZDOVars.s_fuel), fire.m_maxFuel) > 0);
+			return(fire.View != null && fire.View.IsValid() && fire.View.GetZDO().HasOwner() && fire.IsFilled() && fire.Space() > 0);
 		}
 
 		/// <summary>
-		/// Lists the fuel chests in range of a fire that hold its fuel, nearest first
+		/// Finds the first of a fire's fuels that a fuel chest in range of it holds, and lists the chests holding it,
+		/// nearest first
 		/// </summary>
 		/// <param name="fire">The fire</param>
+		/// <param name="fuel">Set to the fuel, or null when no chest in range holds any</param>
+		/// <returns>Whether there's at least one chest</returns>
+		private static bool FindChests(FuelTarget fire, out ItemDrop fuel)
+		{
+			fuels.Clear();
+			fire.AddFuels(fuels);
+			foreach (ItemDrop found in fuels)
+			{
+				if (found != null && FindChests(fire.Source.transform.position, found.m_itemData.m_shared.m_name))
+				{
+					fuel = found;
+					return(true);
+				}
+			}
+			fuel = null;
+			return(false);
+		}
+
+		/// <summary>
+		/// Lists the fuel chests in range of a position that hold a fuel, nearest first
+		/// </summary>
+		/// <param name="position">The position</param>
+		/// <param name="fuelName">The fuel's item name</param>
 		/// <returns>Whether there's at least one</returns>
-		private static bool FindChests(Fireplace fire)
+		private static bool FindChests(Vector3 position, string fuelName)
 		{
 			inRange.Clear();
-			Vector3 position = fire.transform.position;
 			float range = FuelConfig.Range;
 			float rangeSquared = ((range > 0f) ? range * range : float.PositiveInfinity);
-			string fuelName = fire.m_fuelItem.m_itemData.m_shared.m_name;
 			foreach (Container chest in chests)
 			{
 				if ((chest.transform.position - position).sqrMagnitude <= rangeSquared && chest.GetInventory().CountItems(fuelName) > 0)
@@ -190,11 +226,11 @@ namespace TorchChores.Fuel
 		/// next chest when the nearest runs out
 		/// </summary>
 		/// <param name="fire">The fire to fill</param>
-		private static void Fill(Fireplace fire)
+		/// <param name="fuel">The fuel FindChests found</param>
+		private static void Fill(FuelTarget fire, ItemDrop fuel)
 		{
-			ZNetView nview = fire.m_nview;
-			int space = FuelMath.Space(nview.GetZDO().GetFloat(ZDOVars.s_fuel), fire.m_maxFuel);
-			string fuelName = fire.m_fuelItem.m_itemData.m_shared.m_name;
+			int space = fire.Space();
+			string fuelName = fuel.m_itemData.m_shared.m_name;
 			int added = 0;
 			foreach (Container chest in inRange)
 			{
@@ -217,34 +253,17 @@ namespace TorchChores.Fuel
 			}
 			if (added > 0)
 			{
-				AddFuel(fire, added);
+				fire.AddFuel(fuel, added);
 				if (FuelConfig.FillMessages)
 				{
-					ShowMessage(fire, added);
+					ShowMessage(fire, fuel.m_itemData, added);
 				}
-				if (!HasFuelLeft(fuelName))
+				// One that takes several fuels is only out once no chest in range holds any it can take
+				if (!FindChests(fire, out ItemDrop _))
 				{
-					ShowOutOfFuel(fire);
+					ShowOutOfFuel(fuel.m_itemData);
 				}
 			}
-		}
-
-		/// <summary>
-		/// Whether any of the chests FindChests listed still holds a fuel - those are every fuel chest in range of the
-		/// fire that had it, so once all of them are empty the fire's fuel is out
-		/// </summary>
-		/// <param name="fuelName">The fuel's item name</param>
-		/// <returns>True while one still holds some</returns>
-		private static bool HasFuelLeft(string fuelName)
-		{
-			foreach (Container chest in inRange)
-			{
-				if (chest != null && chest.GetInventory().CountItems(fuelName) > 0)
-				{
-					return(true);
-				}
-			}
-			return(false);
 		}
 
 		/// <summary>
@@ -255,35 +274,15 @@ namespace TorchChores.Fuel
 		/// It shows only for the fill that took the last piece - the fires after it find no chest with the fuel and
 		/// aren't filled, so the warning isn't repeated until a chest has the fuel again and runs out once more
 		/// </remarks>
-		/// <param name="fire">The fire filled</param>
-		private static void ShowOutOfFuel(Fireplace fire)
+		/// <param name="fuel">The fuel the fire took the last of</param>
+		private static void ShowOutOfFuel(ItemDrop.ItemData fuel)
 		{
 			Player player = Player.m_localPlayer;
 			if (player == null)
 			{
 				return;
 			}
-			player.Message(MessageHud.MessageType.Center, "Fuel chests are out of " + fire.m_fuelItem.m_itemData.m_shared.m_name);
-		}
-
-		/// <summary>
-		/// Hands fuel to a fire's owner through the game's RPC_AddFuelAmount, which plays the fire's fuel-added effects
-		/// for everyone nearby - or, when the local player owns the fire and the fill effects are turned off, adds it
-		/// the way Fireplace.RPC_AddFuelAmount does without them
-		/// </summary>
-		/// <param name="fire">The fire being filled</param>
-		/// <param name="amount">Pieces of fuel taken from the chests</param>
-		private static void AddFuel(Fireplace fire, int amount)
-		{
-			ZNetView nview = fire.m_nview;
-			if (FuelConfig.FillEffects || !nview.IsOwner())
-			{
-				nview.InvokeRPC("RPC_AddFuelAmount", (float)amount);
-				return;
-			}
-			ZDO zdo = nview.GetZDO();
-			zdo.Set(ZDOVars.s_fuel, Mathf.Clamp(zdo.GetFloat(ZDOVars.s_fuel) + amount, 0f, fire.m_maxFuel));
-			fire.UpdateState();
+			player.Message(MessageHud.MessageType.Center, "Fuel chests are out of " + fuel.m_shared.m_name);
 		}
 
 		/// <summary>
@@ -291,18 +290,16 @@ namespace TorchChores.Fuel
 		/// fuel's icon - the game joins it with the one before when that named the same fire and fuel
 		/// </summary>
 		/// <param name="fire">The fire filled</param>
+		/// <param name="fuel">The fuel it took</param>
 		/// <param name="amount">Pieces of fuel added</param>
-		private static void ShowMessage(Fireplace fire, int amount)
+		private static void ShowMessage(FuelTarget fire, ItemDrop.ItemData fuel, int amount)
 		{
 			Player player = Player.m_localPlayer;
 			if (player == null)
 			{
 				return;
 			}
-			Piece piece = fire.GetComponentInParent<Piece>();
-			string fireName = ((piece != null) ? piece.m_name : fire.m_name);
-			ItemDrop.ItemData fuel = fire.m_fuelItem.m_itemData;
-			player.Message(MessageHud.MessageType.TopLeft, "Filled " + fireName + " with " + fuel.m_shared.m_name, amount, fuel.GetIcon());
+			player.Message(MessageHud.MessageType.TopLeft, "Filled " + fire.Name() + " with " + fuel.m_shared.m_name, amount, fuel.GetIcon());
 		}
 	}
 }
