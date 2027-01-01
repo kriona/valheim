@@ -63,7 +63,7 @@ namespace VikingVillages
 		/// <summary>
 		/// Registers the message a viking's client sends once it has made a house's path, and the one telling every
 		/// client where the objects moved with a village's ground went, with a world's routed RPC, forgetting the farms
-		/// generated in the world being left
+		/// generated and the docks found in the world being left
 		/// </summary>
 		public static void Register()
 		{
@@ -71,6 +71,7 @@ namespace VikingVillages
 			ZRoutedRpc.instance?.Register<ZPackage>(MovedRpc, OnMoved);
 			RegisterPlaceBridges();
 			generatedAt.Clear();
+			VillageDocks.ForgetPrepared();
 		}
 
 		/// <summary>

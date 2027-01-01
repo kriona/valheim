@@ -698,6 +698,14 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Forgets every dock kept (see Prepared), as a world loads, since another world can have a farm in the same place
+		/// </summary>
+		internal static void ForgetPrepared()
+		{
+			prepared.Clear();
+		}
+
+		/// <summary>
 		/// Gets what a farm's dock is kept by
 		/// </summary>
 		/// <param name="farm">Where the farm's generator stands</param>
