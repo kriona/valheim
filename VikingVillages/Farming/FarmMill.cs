@@ -145,7 +145,7 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Plans where a village's windmill stands as its farm is generated, from the Plains on - open ground inside the
-		/// fence clear of everything else, even enough to level, as near its farmhouses as there's room (see
+		/// fence clear of everything else, even enough to level, as near the farm's edge as there's room (see
 		/// FarmPlots.SpotsOutward) - noting it on the generator
 		/// </summary>
 		/// <param name="generator">The farm's generator</param>
@@ -161,7 +161,7 @@ namespace VikingVillages
 			}
 			Vector2 half = FarmPlots.ReservedHalf(GroundHalf(biome));
 			SpotTally tally = new SpotTally();
-			foreach (Vector3 spot in FarmPlots.SpotsOutward(middle, plazaRadius, VillageLayout.HouseReach(reach), reach, FarmPlots.RandomTurn))
+			foreach (Vector3 spot in FarmPlots.SpotsOutward(middle, plazaRadius, reach, reach, FarmPlots.RandomTurn))
 			{
 				Vector3 point = spot;
 				point.y = VillageLayout.GroundHeight(point);

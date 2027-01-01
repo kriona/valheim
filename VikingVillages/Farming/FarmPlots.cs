@@ -483,8 +483,8 @@ namespace VikingVillages
 		/// Plans the fields of a village's farm being generated, once it has the fewest houses it needs and before its
 		/// other farmhouses and rooms - a plot for each two of the crops its biome grows (see CropUse.Wanted), on open
 		/// ground inside the fence, clear of its rooms, houses, plaza and oaks, the ground even enough to level, dry and
-		/// growing the crops of each of its beds - noting them on the generator. A crop of the village's own biome with no ground to grow
-		/// on is made up for by the best crop that grows on the farm's ground (see CropUse.StandIns)
+		/// growing the crops of each of its beds - noting them on the generator. A crop of the village's own biome with no
+		/// ground to grow on is made up for by the best crop that grows on the farm's ground (see CropUse.StandIns)
 		/// </summary>
 		/// <param name="generator">The farm's generator</param>
 		/// <param name="middle">The farm's middle</param>
@@ -558,7 +558,7 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Places a plot for the first crop left, at the spot nearest the farmhouses that fits (see SpotsOutward), facing
+		/// Places a plot for the first crop left, at the spot nearest the farm's edge that fits (see SpotsOutward), facing
 		/// the farm's middle - with a second bed for the next crop left that grows on the ground there, when it isn't a
 		/// vine and there's room for it
 		/// </summary>
@@ -579,7 +579,8 @@ namespace VikingVillages
 				return(null);
 			}
 			bool pairs = (!first.Vine && room >= 2 && left.Skip(1).Any((Crops.Crop crop) => !crop.Vine));
-			foreach (Vector3 spot in SpotsOutward(middle, plazaRadius + PlazaMargin, VillageLayout.HouseReach(reach), reach, RandomTurn))
+			// From the farm's edge inward, leaving the ground by the bonfire to the farmhouses still to be placed
+			foreach (Vector3 spot in SpotsOutward(middle, plazaRadius + PlazaMargin, reach, reach, RandomTurn))
 			{
 				Vector3 point = spot;
 				point.y = VillageLayout.GroundHeight(point);
@@ -635,9 +636,9 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Lists the spots tried for a field, pen or windmill, nearest the farmhouses first - on rings from a first ring
-		/// out to the farm's reach, then on rings in from it to the least distance - so they pack in around the
-		/// farmhouses rather than scattering across the farm
+		/// Lists the spots tried for a field, pen or windmill - on rings from a first ring out to the farm's reach, then
+		/// on rings in from it to the least distance. A first ring by the farmhouses packs them in around those, and one
+		/// at the reach puts them by the farm's edge
 		/// </summary>
 		/// <param name="middle">The farm's middle</param>
 		/// <param name="inner">The least distance from the middle a spot stands at, in meters</param>

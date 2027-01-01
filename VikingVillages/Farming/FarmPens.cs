@@ -9,8 +9,8 @@ namespace VikingVillages
 	/// A village's pens for its livestock - one for each animal it keeps (see Livestock.Wanted), fenced with roundpole
 	/// fence, or with stone for lox and Asksvin, around a gate facing the farm's middle (see FarmFields.BuildFence), with
 	/// two spawners inside, or four for the small hens, that bring the animals back the way the game's pens bring back
-	/// their boars. They take the place of the game's own pens, planned as the farm is generated, packed in around its
-	/// farmhouses, and built along with its paths
+	/// their boars. They take the place of the game's own pens, planned as the farm is generated, out by its edge, and
+	/// built along with its paths
 	/// </summary>
 	internal static class FarmPens
 	{
@@ -236,7 +236,7 @@ namespace VikingVillages
 		/// <summary>
 		/// Plans the pens of a village's farm being generated, once its fields are planned - one for each animal it
 		/// keeps, with its back against the village's stake wall when it has one and there's room there (see
-		/// PlaceAgainstWall), or else as near its farmhouses as there's room, on open ground clear of everything else, even
+		/// PlaceAgainstWall), or else as near the farm's edge as there's room, on open ground clear of everything else, even
 		/// enough to level and dry, one kept by the water only where there's water just past its fence - noting them on
 		/// the generator
 		/// </summary>
@@ -275,7 +275,7 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Places a pen for an animal at the spot nearest the farmhouses that fits (see FarmPlots.SpotsOutward), facing the
+		/// Places a pen for an animal at the spot nearest the farm's edge that fits (see FarmPlots.SpotsOutward), facing the
 		/// farm's middle
 		/// </summary>
 		/// <param name="generator">The farm's generator</param>
@@ -288,7 +288,7 @@ namespace VikingVillages
 		private static Pen PlaceOne(DungeonGenerator generator, Vector3 middle, float reach, float plazaRadius, Livestock.Animal animal, SpotTally tally)
 		{
 			Vector2 half = FarmPlots.ReservedHalf(animal.Big ? BigHalf : SmallHalf);
-			foreach (Vector3 spot in FarmPlots.SpotsOutward(middle, plazaRadius, VillageLayout.HouseReach(reach), reach, FarmPlots.RandomTurn))
+			foreach (Vector3 spot in FarmPlots.SpotsOutward(middle, plazaRadius, reach, reach, FarmPlots.RandomTurn))
 			{
 				Vector3 point = spot;
 				point.y = VillageLayout.GroundHeight(point);

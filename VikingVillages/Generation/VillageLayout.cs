@@ -19,11 +19,10 @@ namespace VikingVillages
 	/// blueprint too deep for that, as far past it as keeps its front clear of the plaza (see BlueprintBand), or one with
 	/// no room there, out to the farm's reach (see OuterBand) - then
 	/// the rest. The fields, the village's own pens and its windmill take their room once the station buildings and the
-	/// fewest houses it needs stand (see VillageFarmhouses.ShortOf), nearest the farmhouses first (see
-	/// FarmPlots.SpotsOutward), and any farmhouses past those and the rest keep clear of them - and no room covers the
-	/// open ground within PlazaRadius of the middle, where the bonfire goes. The game's pens, rooms with an animal
-	/// spawner in them, are left out. It runs with the generator's random numbers seeded, so a farm comes out the same
-	/// each time
+	/// fewest houses it needs stand (see VillageFarmhouses.ShortOf), nearest the fence first (see
+	/// FarmPlots.SpotsOutward), and any farmhouses past those and the rest keep clear of them. No room covers the open
+	/// ground within PlazaRadius of the middle, where the bonfire goes. The game's pens, rooms with an animal spawner in
+	/// them, are left out. It runs with the generator's random numbers seeded, so a farm comes out the same each time
 	/// </remarks>
 	internal static class VillageLayout
 	{
