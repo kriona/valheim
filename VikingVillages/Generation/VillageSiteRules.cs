@@ -64,6 +64,62 @@ namespace VikingVillages
 		private const float MistlandsStep = 10f;
 
 		/// <summary>
+		/// How near the world's start the first Meadows village can stand, in meters, and how far out each ring around
+		/// the start reaches that it's looked for in, one after another - so new players find a village easily
+		/// </summary>
+		internal const float FirstLeast = 250f;
+		internal static readonly float[] FirstRings = { 500f, 1000f, 1500f };
+
+		/// <summary>
+		/// How far the first Meadows village keeps from every other farm, in meters - less than the others do, since the
+		/// game's abandoned farms within FarmGap of each other would take up most of the ground around the start
+		/// </summary>
+		internal const float FirstFarmGap = 200f;
+
+		/// <summary>
+		/// How far apart the ground between the start and the first village is looked at, how deep the water can be to be
+		/// waded, and how wide a stretch of deeper water can be, in meters
+		/// </summary>
+		private const float WalkStep = 10f;
+		private const float WadeDepth = 1f;
+		private const float WidestWater = 30f;
+
+		/// <summary>
+		/// Gets the ring around the world's start a spot is in (see FirstRings)
+		/// </summary>
+		/// <param name="distance">How far the spot is from the start, in meters</param>
+		/// <returns>The ring's index, or -1 when it's too near the start or past the last ring</returns>
+		internal static int FirstRing(float distance)
+		{
+			return((distance < FirstLeast) ? -1 : System.Array.FindIndex(FirstRings, (float reach) => distance <= reach));
+		}
+
+		/// <summary>
+		/// Checks whether a player can walk in a line from one spot to another, with no water on the way that's wider
+		/// than a short swim
+		/// </summary>
+		/// <param name="from">Where they start</param>
+		/// <param name="to">Where they're going</param>
+		/// <param name="altitude">The ground's height above the water at a point, by its x and z, in meters</param>
+		/// <returns>True when they can</returns>
+		internal static bool CanWalk(Vector2 from, Vector2 to, System.Func<float, float, float> altitude)
+		{
+			int steps = Mathf.Max(1, Mathf.CeilToInt(Vector2.Distance(from, to) / WalkStep));
+			float step = Vector2.Distance(from, to) / steps;
+			float water = 0f;
+			for (int i = 0; i <= steps; i++)
+			{
+				Vector2 point = Vector2.Lerp(from, to, (float)i / steps);
+				water = ((altitude(point.x, point.y) < -WadeDepth) ? water + step : 0f);
+				if (water > WidestWater)
+				{
+					return(false);
+				}
+			}
+			return(true);
+		}
+
+		/// <summary>
 		/// Checks whether a village's farm at a spot would stand too near the Mistlands (see MistlandsGap)
 		/// </summary>
 		/// <param name="spot">Where the farm would stand</param>

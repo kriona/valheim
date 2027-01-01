@@ -94,6 +94,39 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks which ring around the world's start a distance is in, with none too near the start or too far out
+		/// </summary>
+		/// <param name="distance">How far from the start</param>
+		/// <param name="ring">The ring's index, or -1 for none</param>
+		[Theory]
+		[InlineData(0f, -1)]
+		[InlineData(249f, -1)]
+		[InlineData(250f, 0)]
+		[InlineData(500f, 0)]
+		[InlineData(501f, 1)]
+		[InlineData(1500f, 2)]
+		[InlineData(1501f, -1)]
+		public void FindsTheRingAroundTheStart(float distance, int ring)
+		{
+			Assert.Equal(ring, VillageSiteRules.FirstRing(distance));
+		}
+
+		/// <summary>
+		/// Checks that a stream or shallow water can be crossed on foot and a wide stretch of deep water can't
+		/// </summary>
+		[Fact]
+		public void WalksOverStreamsButNotWideWater()
+		{
+			Vector2 from = new Vector2(0f, 0f);
+			Vector2 to = new Vector2(400f, 0f);
+			Assert.True(VillageSiteRules.CanWalk(from, to, (float x, float z) => 5f));
+			Assert.True(VillageSiteRules.CanWalk(from, to, (float x, float z) => -0.5f));
+			Assert.True(VillageSiteRules.CanWalk(from, to, (float x, float z) => ((x > 195f && x < 215f) ? -4f : 5f)));
+			Assert.False(VillageSiteRules.CanWalk(from, to, (float x, float z) => ((x > 195f && x < 265f) ? -4f : 5f)));
+			Assert.True(VillageSiteRules.CanWalk(from, from, (float x, float z) => 5f));
+		}
+
+		/// <summary>
 		/// Checks that a spot has to be the gap from every place, and any spot is far enough with no places
 		/// </summary>
 		[Fact]

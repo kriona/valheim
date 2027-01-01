@@ -572,6 +572,7 @@ What a village of each biome is built and stocked with. Every village has a work
 
 ### Meadows Village
 
+- The world's first stands near the start, for new players to find (see [Added Villages](#added-villages))
 - Built from the Meadows blueprints (see [Houses, Core and Outposts](LOGIC.md#houses-core-and-outposts)), with a workbench building and no forge - its workbench's upgrades the Vikings don't start with they build, up to level 2
 - Starts with 10 cooked boar meat, 10 raspberries and 3 stone axes, and no pickaxes
 - No crop fields, as the Meadows has no crop of its own
@@ -777,6 +778,13 @@ Where the farms the mod adds for villages stand, as many in each biome as its se
 | Swamp | From 1 meter under | The game's | 8 meters |
 | Mountains | Any height | Anywhere | 10 meters |
 | Plains | The game's | The game's | 8 meters |
+
+The first Meadows village goes near the world's start, so new players find one easily:
+
+- It takes the nearest spot with even ground from 250 to 500 meters away, or else the flattest one there. When there's none, it looks out to 1000 meters, then 1500
+- It can be walked to in a line from the start, crossing no more than about 30 meters of deep water
+- It keeps only 200 meters from the game's abandoned farms
+- With no room within 1500 meters, it goes anywhere in the Meadows
 
 ### Crafting Stations
 

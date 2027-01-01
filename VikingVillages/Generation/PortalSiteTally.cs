@@ -33,7 +33,8 @@ namespace VikingVillages
 			BehindPortal,
 			NearCity,
 			NearFarm,
-			NearMistlands
+			NearMistlands,
+			AcrossWater
 		}
 
 		/// <summary>
@@ -58,7 +59,8 @@ namespace VikingVillages
 			"behind a portal already",
 			"too near a city",
 			"too near another farm",
-			"too near the Mistlands"
+			"too near the Mistlands",
+			"across the water from the start"
 		};
 
 		/// <summary>

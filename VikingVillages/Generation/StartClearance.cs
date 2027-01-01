@@ -27,6 +27,22 @@ namespace VikingVillages
 		/// <returns>True when it's too close</returns>
 		public static bool NearStart(Vector3 spot)
 		{
+			if (!FindStart(out ZoneSystem.LocationInstance start))
+			{
+				return(false);
+			}
+			float reach = VillageFarmhouses.FenceRadiusGrown + Gap + Mathf.Max(start.m_location.m_exteriorRadius, start.m_location.m_interiorRadius);
+			return(Utils.DistanceXZ(start.m_position, spot) < reach);
+		}
+
+		/// <summary>
+		/// Finds the world's start location, planned or placed, which only the server has
+		/// </summary>
+		/// <param name="found">The start location</param>
+		/// <returns>False when the world has none</returns>
+		internal static bool FindStart(out ZoneSystem.LocationInstance found)
+		{
+			found = default(ZoneSystem.LocationInstance);
 			if (ZoneSystem.instance == null)
 			{
 				return(false);
@@ -36,13 +52,9 @@ namespace VikingVillages
 			{
 				ZoneSystem.ZoneLocation location = instance.m_location;
 				string name = ((location != null) ? (!string.IsNullOrEmpty(location.m_prefabName) ? location.m_prefabName : location.m_name) : null);
-				if (!string.Equals(name, start, System.StringComparison.OrdinalIgnoreCase))
+				if (string.Equals(name, start, System.StringComparison.OrdinalIgnoreCase))
 				{
-					continue;
-				}
-				float reach = VillageFarmhouses.FenceRadiusGrown + Gap + Mathf.Max(location.m_exteriorRadius, location.m_interiorRadius);
-				if (Utils.DistanceXZ(instance.m_position, spot) < reach)
-				{
+					found = instance;
 					return(true);
 				}
 			}
