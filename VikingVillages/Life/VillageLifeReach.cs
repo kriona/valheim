@@ -340,11 +340,26 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// What the viking is walking to use, when it last walked toward it, by Time.time, and whether it has gone around
+		/// an open leaf between the two, which it does once for each thing it sets out to use (see WalkToReach)
+		/// </summary>
+		private GameObject reachingFor;
+		private float reachingAt;
+		private bool reachingAroundLeaf;
+
+		/// <summary>
+		/// How long after the viking last walked toward something to use it walking there again counts as setting out
+		/// anew, in seconds
+		/// </summary>
+		private const float ReachingLapse = 1f;
+
+		/// <summary>
 		/// Walks the viking toward a spot until it reaches something to use there (see Reaches) - stopping to use it as
-		/// soon as it reaches it on the way, and giving up, setting moveFailed, when its walk ends without reaching it,
-		/// as one that stops by it with something in the way does. A piece in one of the village's houses is walked to at
-		/// the spot in the house to use it from, when there's one (see ThingStand), rather than at the floor or ground
-		/// nearest it, which can be past the wall it stands against
+		/// soon as it reaches it on the way, going around an open door's leaf that stands between them where its walk ends
+		/// (see GoAroundLeafInReach), once each time it sets out, and giving up, setting moveFailed, when its walk ends
+		/// without reaching it, as one that stops by it with something else in the way does. A piece in one of the
+		/// village's houses is walked to at the spot in the house to use it from, when there's one (see ThingStand), rather
+		/// than at the floor or ground nearest it, which can be past the wall it stands against
 		/// </summary>
 		/// <param name="dt">Seconds since the AI's last update</param>
 		/// <param name="thing">What it uses</param>
@@ -353,9 +368,16 @@ namespace VikingVillages
 		/// <returns>True once it reaches the thing, false while it walks there or once it gave up</returns>
 		internal bool WalkToReach(float dt, GameObject thing, Vector3 spot, float near)
 		{
+			if (reachingFor != thing || Time.time - reachingAt > ReachingLapse)
+			{
+				reachingFor = thing;
+				reachingAroundLeaf = false;
+			}
+			reachingAt = Time.time;
 			if (Reaches(thing))
 			{
 				ai.StopMoving();
+				EndLeafWalkInReach();
 				return(true);
 			}
 			StandLook look = ThingStand(thing, spot);
@@ -366,6 +388,11 @@ namespace VikingVillages
 			}
 			if (Go(dt, spot, near, false) && !moveFailed)
 			{
+				if (!reachingAroundLeaf && GoAroundLeafInReach(thing, spot))
+				{
+					reachingAroundLeaf = true;
+					return(false);
+				}
 				if (look != null && StepOnTo(thing, spot))
 				{
 					return(false);
