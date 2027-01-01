@@ -21,6 +21,18 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that a pen's ground can rise and fall 4 meters in the Mountains, and 3 in every other biome
+		/// </summary>
+		[Fact]
+		public void MountainsPensStandOnMoreUnevenGround()
+		{
+			for (int biome = ResourceBook.Meadows; biome <= ResourceBook.DeepNorth; biome++)
+			{
+				Assert.Equal((biome == ResourceBook.Mountain) ? 4f : 3f, FarmPens.Unevenness(biome));
+			}
+		}
+
+		/// <summary>
 		/// Checks that a village keeps every animal of its own biome first, then the easier biomes' that do it good,
 		/// hardest first, and none of the harder biomes'
 		/// </summary>

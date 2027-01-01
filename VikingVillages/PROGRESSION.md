@@ -641,6 +641,7 @@ What a village of each biome is built and stocked with. Every village has a work
 - Keeps wolves in a roundpole pen, and the easier biomes' animals its meals need
 - A stake wall around it, with its pens backed against it and a path in from each pair of gates (see [Farms](LOGIC.md#farms))
 - Its buildings stand on ground rising and falling up to 4 meters under them, rather than 2, which is leveled under their floors
+- Its pens stand on ground rising and falling up to 4 meters before it's leveled, rather than 3
 - No woodpiles on its farm, leaving the room to its fields and pens
 - Barrels outside its houses, holding its wood, stone and resin
 - Half the time, a training circle with a training dummy
@@ -886,6 +887,7 @@ A village keeps a pen for every animal of its own biome, and an easier biome's o
 | Ground raised out of the water, with fields and pens taking ground as much as 2.7 meters under it | Swamp, Plains |
 | A stake wall around the village, with the pens backed against it and a path in from each pair of gates | Mountains, Plains |
 | Buildings on ground rising and falling up to 4 meters under them, rather than 2 | Mountains |
+| Pens on ground rising and falling up to 4 meters before it's leveled, rather than 3 | Mountains |
 | No woodpiles, leaving their room to the fields and pens | Swamp on |
 | Bridges the Vikings build to places near the village they'd have to swim to for a repair | Swamp |
 | Grausten bridges, 4 grausten from the chests for each floor | Ashlands, Deep North |

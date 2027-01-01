@@ -166,7 +166,7 @@ namespace VikingVillages
 				Vector3 point = spot;
 				point.y = VillageLayout.GroundHeight(point);
 				float yaw = FarmPlots.YawToward(point, middle);
-				if (!FarmPlots.Fits(generator, point, yaw, half, middle, reach, plazaRadius, tally))
+				if (!FarmPlots.Fits(generator, point, yaw, half, middle, reach, plazaRadius, FarmPlots.MaxUnevenness, tally))
 				{
 					continue;
 				}

@@ -599,7 +599,7 @@ namespace VikingVillages
 						counted?.Add(SpotRefusal.NothingGrows);
 						continue;
 					}
-					if (!Fits(generator, point, yaw, ReservedHalf(beds), middle, reach, plazaRadius, counted))
+					if (!Fits(generator, point, yaw, ReservedHalf(beds), middle, reach, plazaRadius, MaxUnevenness, counted))
 					{
 						continue;
 					}
@@ -736,11 +736,12 @@ namespace VikingVillages
 		/// <param name="middle">The farm's middle</param>
 		/// <param name="reach">How far from its middle its rooms can stand, in meters</param>
 		/// <param name="plazaRadius">How far from its middle the plaza reaches, in meters</param>
+		/// <param name="unevenness">How much its ground can rise and fall, in meters</param>
 		/// <param name="tally">Counts what's in the way when it doesn't fit, or null to leave it uncounted</param>
 		/// <returns>True when it fits</returns>
-		internal static bool Fits(DungeonGenerator generator, Vector3 center, float yaw, Vector2 half, Vector3 middle, float reach, float plazaRadius, SpotTally tally)
+		internal static bool Fits(DungeonGenerator generator, Vector3 center, float yaw, Vector2 half, Vector3 middle, float reach, float plazaRadius, float unevenness, SpotTally tally)
 		{
-			SpotRefusal refusal = RefusalAt(generator, center, yaw, half, middle, reach, plazaRadius, out float rise);
+			SpotRefusal refusal = RefusalAt(generator, center, yaw, half, middle, reach, plazaRadius, unevenness, out float rise);
 			if (refusal == SpotRefusal.None)
 			{
 				return(true);
@@ -759,10 +760,11 @@ namespace VikingVillages
 		/// <param name="middle">The farm's middle</param>
 		/// <param name="reach">How far from its middle its rooms can stand, in meters</param>
 		/// <param name="plazaRadius">How far from its middle the plaza reaches, in meters</param>
+		/// <param name="unevenness">How much its ground can rise and fall, in meters</param>
 		/// <param name="rise">Set to how far its ground rises and falls, in meters, or 0 when something else is in the way
 		/// first</param>
 		/// <returns>What's in the way, or None when it fits</returns>
-		private static SpotRefusal RefusalAt(DungeonGenerator generator, Vector3 center, float yaw, Vector2 half, Vector3 middle, float reach, float plazaRadius, out float rise)
+		private static SpotRefusal RefusalAt(DungeonGenerator generator, Vector3 center, float yaw, Vector2 half, Vector3 middle, float reach, float plazaRadius, float unevenness, out float rise)
 		{
 			rise = 0f;
 			VillageLayout.Footprint footprint = Footprint(center, yaw, half);
@@ -816,7 +818,7 @@ namespace VikingVillages
 			{
 				return(SpotRefusal.TooLow);
 			}
-			return((rise <= MaxUnevenness) ? SpotRefusal.None : SpotRefusal.Uneven);
+			return((rise <= unevenness) ? SpotRefusal.None : SpotRefusal.Uneven);
 		}
 
 		/// <summary>

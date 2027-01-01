@@ -80,12 +80,12 @@ namespace VikingVillages
 
 		/// <summary>
 		/// How steeply the ground in front of a field's or pen's gate climbs or drops to its leveled ground, as the rise
-		/// over the run, how far out past the leveled ground it's sloped - far enough for the most a plot's ground rises
-		/// or falls (see FarmPlots.MaxUnevenness) - and how far either side of the gate's middle, in meters, and how far
-		/// the ground it slopes keeps from building pieces, in meters
+		/// over the run, how far out past the leveled ground it's sloped - far enough for the most the ground of any
+		/// field or pen rises or falls, a pen's in the Mountains (see FarmPens.Unevenness) - and how far either side of the
+		/// gate's middle, in meters, and how far the ground it slopes keeps from building pieces, in meters
 		/// </summary>
 		internal const float GateWaySlope = 0.5f;
-		internal const float GateWayLength = FarmPlots.MaxUnevenness / GateWaySlope;
+		internal const float GateWayLength = FarmPens.MountainsUnevenness / GateWaySlope;
 		internal const float GateWayHalf = 1.5f;
 		private const float GateWayKeep = 0.75f;
 

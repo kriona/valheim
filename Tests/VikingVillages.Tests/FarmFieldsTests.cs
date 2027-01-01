@@ -56,12 +56,18 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
-		/// The slope reaches far enough for the most a plot's ground can rise or fall, so the end of the way meets it
+		/// The slope reaches far enough for the most a field's ground, or a pen's in any biome, can rise or fall, so the
+		/// end of the way meets it
 		/// </summary>
 		[Fact]
 		public void TheWayReachesTheMostUnevenGround()
 		{
-			Assert.True(FarmFields.GateWaySlope * FarmFields.GateWayLength >= FarmPlots.MaxUnevenness - Tolerance);
+			float reached = FarmFields.GateWaySlope * FarmFields.GateWayLength;
+			Assert.True(reached >= FarmPlots.MaxUnevenness - Tolerance);
+			for (int biome = ResourceBook.Meadows; biome <= ResourceBook.DeepNorth; biome++)
+			{
+				Assert.True(reached >= FarmPens.Unevenness(biome) - Tolerance);
+			}
 		}
 
 		/// <summary>

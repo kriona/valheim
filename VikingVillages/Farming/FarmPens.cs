@@ -26,6 +26,22 @@ namespace VikingVillages
 		internal static readonly Vector2 BigHalf = new Vector2(6f, 6f);
 
 		/// <summary>
+		/// The most the ground can rise and fall under a pen in the Mountains before it's leveled, in meters, as much as
+		/// under the houses there (see BlueprintPlan.MountainsUnevenness)
+		/// </summary>
+		internal const float MountainsUnevenness = 4f;
+
+		/// <summary>
+		/// Gets the most the ground can rise and fall under a pen in a biome before it's leveled
+		/// </summary>
+		/// <param name="biome">The village's biome, by VikingGear's order</param>
+		/// <returns>MountainsUnevenness in the Mountains, and FarmPlots.MaxUnevenness elsewhere, in meters</returns>
+		internal static float Unevenness(int biome)
+		{
+			return((biome == ResourceBook.Mountain) ? MountainsUnevenness : FarmPlots.MaxUnevenness);
+		}
+
+		/// <summary>
 		/// The roundpole fence a pen is built with, and how far its middle is off the middle of its length, in meters
 		/// </summary>
 		internal const string WoodFencePrefab = "wood_fence";
@@ -303,12 +319,13 @@ namespace VikingVillages
 		private static Pen PlaceOne(DungeonGenerator generator, Vector3 middle, float reach, float plazaRadius, Livestock.Animal animal, SpotTally tally)
 		{
 			Vector2 half = FarmPlots.ReservedHalf(animal.Big ? BigHalf : SmallHalf);
+			float unevenness = Unevenness(VillageCooking.BiomeAt(middle));
 			foreach (Vector3 spot in FarmPlots.SpotsOutward(middle, plazaRadius, reach, reach, FarmPlots.RandomTurn))
 			{
 				Vector3 point = spot;
 				point.y = VillageLayout.GroundHeight(point);
 				float yaw = FarmPlots.YawToward(point, middle);
-				if (!FarmPlots.Fits(generator, point, yaw, half, middle, reach, plazaRadius, tally))
+				if (!FarmPlots.Fits(generator, point, yaw, half, middle, reach, plazaRadius, unevenness, tally))
 				{
 					continue;
 				}
@@ -342,6 +359,7 @@ namespace VikingVillages
 			float margin = reserved.x - half.x;
 			// The ground kept is flush with the back of the pen, so its middle is half the margin in from the pen's
 			Vector2 kept = new Vector2(half.x + margin / 2f, reserved.y);
+			float unevenness = Unevenness(VillageCooking.BiomeAt(middle));
 			float distance = VillageStakeWall.PenDistance(wallRadius, half);
 			int count = FarmPlots.RingSpots(distance);
 			float first = FarmPlots.RandomTurn();
@@ -353,7 +371,7 @@ namespace VikingVillages
 				float yaw = FarmPlots.YawToward(point, middle);
 				Vector3 keptCenter = point + FarmPlots.Turn(new Vector3(margin / 2f, 0f, 0f), yaw);
 				// The corners of the ground kept beside the pen's back reach a little past the wall's line
-				if (!FarmPlots.Fits(generator, keptCenter, yaw, kept, middle, wallRadius + margin, plazaRadius, tally))
+				if (!FarmPlots.Fits(generator, keptCenter, yaw, kept, middle, wallRadius + margin, plazaRadius, unevenness, tally))
 				{
 					continue;
 				}
