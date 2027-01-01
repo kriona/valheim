@@ -332,10 +332,21 @@ namespace VikingVillages
 
 			/// <summary>
 			/// Whether the door is a pen's gate - one side of it inside a pen or a city's field as the farm was laid out,
-			/// or else fenced in and open to the sky (see DoorGeometry.PenSides), which counts as a room, so the vikings go
-			/// through the gate rather than jumping the fence
+			/// or else fenced in and open to the sky (see DoorGeometry.PenSides) and not the outside of a house (see
+			/// OutsideHouse), which counts as a room, so the vikings go through the gate rather than jumping the fence
 			/// </summary>
 			public bool Gate;
+
+			/// <summary>
+			/// The fenced-in side last found to be the outside of a house (see OutsideHouse), 1 for the side the door faces
+			/// or -1 for behind it, or 0 for none - kept while the navmesh there is being built again and shows no way
+			/// </summary>
+			public int OutsideSide;
+
+			/// <summary>
+			/// What its fenced-in side was last written to the log as taken for (see NoteFencedSide), or null before it was
+			/// </summary>
+			public string FencedSideNote;
 
 			/// <summary>
 			/// For a pen's gate, whether the pen is on the side the gate faces, and whether it's on the side behind it
@@ -5953,7 +5964,22 @@ namespace VikingVillages
 				// was laid out with, or by its being fenced in
 				Vector3 front = DoorGeometry.SidePoint(info, 1);
 				Vector3 back = DoorGeometry.SidePoint(info, -1);
-				if (DoorGeometry.PenSides(Village.InFarmPlot(front), Village.InFarmPlot(back), Village.FencedIn(front), Village.FencedIn(back), out bool frontPen, out bool backPen))
+				bool plotFront = Village.InFarmPlot(front);
+				bool plotBack = Village.InFarmPlot(back);
+				bool fencedFront = Village.FencedIn(front);
+				bool fencedBack = Village.FencedIn(back);
+				// The ground between houses standing close together looks fenced in too, so the side told by that alone is
+				// checked for being the outside of a house
+				int fencedSide = ((plotFront || plotBack || fencedFront == fencedBack) ? 0 : (fencedFront ? 1 : -1));
+				bool outside = false;
+				string outsideWhy = null;
+				if (fencedSide != 0)
+				{
+					outside = OutsideHouse(info, fencedSide, out outsideWhy);
+					fencedFront &= !outside;
+					fencedBack &= !outside;
+				}
+				if (DoorGeometry.PenSides(plotFront, plotBack, fencedFront, fencedBack, out bool frontPen, out bool backPen))
 				{
 					// A pen is a room by being one, so its gate's sides go by its walls' scores and its pen, never by the way to
 					// the open ground - the jump links over its fence come and go, joining the pen to the ground outside one
@@ -5971,12 +5997,75 @@ namespace VikingVillages
 				{
 					FindRoomSides(info);
 				}
+				if (fencedSide != 0)
+				{
+					NoteFencedSide(info, fencedSide, outside, outsideWhy);
+				}
 			}
 			infoRefreshes++;
 			FrameRefreshes();
 			frameRefreshes++;
 			PerfLog.End(PerfLog.LifeGroup, "doors: door info", start);
 			return(info);
+		}
+
+		/// <summary>
+		/// Checks whether a door's fenced-in side is the ground outside a house rather than a pen (see
+		/// DoorGeometry.OutsideHouse), as for a stilt house's front door with its neighbors' walls all around, and keeps
+		/// the side found to be (see DoorInfo.OutsideSide)
+		/// </summary>
+		/// <param name="info">The door, with its floor and facing</param>
+		/// <param name="side">The fenced-in side, 1 for the side the door faces or -1 for behind it</param>
+		/// <param name="why">Set to what it was told by, for the log</param>
+		/// <returns>True when it's outside a house</returns>
+		private static bool OutsideHouse(DoorInfo info, int side, out string why)
+		{
+			bool roofed = Village.Roofed(DoorGeometry.SidePoint(info, -side));
+			bool foundBefore = (info.OutsideSide == side);
+			bool outside = false;
+			if (roofed)
+			{
+				OpenWay way = ReachesOpenGround(Village.Find(info.Floor), info, DoorGeometry.SidePoint(info, side));
+				outside = DoorGeometry.OutsideHouse(true, way, !AnyWingOpen(info.Door), foundBefore);
+				why = "its other side is roofed, and it reaches the open ground by " + OpenWayNote(way) + (foundBefore ? ", found outside a house before" : "");
+			}
+			else
+			{
+				why = "its other side has no roof";
+			}
+			if (outside)
+			{
+				info.OutsideSide = side;
+			}
+			else if (foundBefore)
+			{
+				info.OutsideSide = 0;
+			}
+			return(outside);
+		}
+
+		/// <summary>
+		/// Writes to the log, in a test run or debug mode, and counts what a door's side that's fenced in, with no laid-out
+		/// pen or field on either side, was taken for - a pen or the outside of a house (see OutsideHouse) - with how each
+		/// side was judged. Written once for each door, and again whenever it's taken for the other
+		/// </summary>
+		/// <param name="info">The door, with its rooms worked out</param>
+		/// <param name="side">The fenced-in side, 1 for the side the door faces or -1 for behind it</param>
+		/// <param name="outside">Whether it was taken for the outside of a house</param>
+		/// <param name="why">What that was told by</param>
+		private static void NoteFencedSide(DoorInfo info, int side, bool outside, string why)
+		{
+			string taken = (outside ? "the outside of a house" : "a pen");
+			if (taken == info.FencedSideNote)
+			{
+				return;
+			}
+			info.FencedSideNote = taken;
+			TestLog.Count("Door sides fenced in with no pen or field laid out there, by what they're taken for", taken);
+			if (TestLog.On || Player.m_debugMode)
+			{
+				Plugin.Log.LogInfo("Door: " + DoorName(info.Door) + ", " + (AnyWingOpen(info.Door) ? "open" : "shut") + ", has its side " + side + " fenced in with no pen or field laid out there, taken for " + taken + " - " + why + "; " + GateSideNote(info, 1) + "; " + GateSideNote(info, -1));
+			}
 		}
 
 		/// <summary>
@@ -7142,6 +7231,37 @@ namespace VikingVillages
 				return(false);
 			}
 			return(true);
+		}
+
+		/// <summary>
+		/// Checks whether a door's fenced-in side is the ground outside a house rather than a pen - with a roof over the
+		/// door's other side, and its own way to the village's open ground. A balcony's only way there is back through its
+		/// door or another of the house's, so it's still a pen
+		/// </summary>
+		/// <param name="roofedBehind">Whether the door's other side is roofed</param>
+		/// <param name="way">How the fenced-in side reaches the open ground</param>
+		/// <param name="shut">Whether the door is shut - while it's open, a long search from a balcony can run on through
+		/// the house and out of it, so one settles nothing</param>
+		/// <param name="foundBefore">Whether the side was found to be outside a house before, which holds while the way
+		/// settles nothing, as with the navmesh there being built again</param>
+		/// <returns>True when it's outside a house</returns>
+		internal static bool OutsideHouse(bool roofedBehind, VikingDoors.OpenWay way, bool shut, bool foundBefore)
+		{
+			if (!roofedBehind)
+			{
+				return(false);
+			}
+			switch (way)
+			{
+				case VikingDoors.OpenWay.WholePath:
+					return(true);
+				case VikingDoors.OpenWay.LongSearch:
+					return(shut || foundBefore);
+				case VikingDoors.OpenWay.None:
+					return(foundBefore);
+				default:
+					return(false);
+			}
 		}
 
 		/// <summary>

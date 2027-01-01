@@ -1644,6 +1644,36 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that a fenced-in side with its own way to the open ground is the outside of a house when the door's other
+		/// side is roofed, like a stilt house's front door among its neighbors, while a balcony, whose way there is through
+		/// a door, and a yard with no roof behind its gate are pens
+		/// </summary>
+		/// <param name="roofedBehind">Whether the door's other side is roofed</param>
+		/// <param name="way">How the fenced-in side reaches the open ground, as an OpenWay's name</param>
+		/// <param name="shut">Whether the door is shut</param>
+		/// <param name="foundBefore">Whether the side was found to be outside a house before</param>
+		/// <param name="expected">Whether it's outside a house</param>
+		[Theory]
+		[InlineData(true, "WholePath", true, false, true)]
+		[InlineData(true, "WholePath", false, false, true)]
+		[InlineData(true, "LongSearch", true, false, true)]
+		[InlineData(true, "LongSearch", false, false, false)]
+		[InlineData(true, "LongSearch", false, true, true)]
+		[InlineData(true, "None", true, false, false)]
+		[InlineData(true, "None", true, true, true)]
+		[InlineData(true, "None", false, true, true)]
+		[InlineData(true, "ThroughOwn", false, false, false)]
+		[InlineData(true, "ThroughOwn", false, true, false)]
+		[InlineData(true, "ThroughOther", true, true, false)]
+		[InlineData(false, "WholePath", true, false, false)]
+		[InlineData(false, "WholePath", true, true, false)]
+		public void OutsideHouseNeedsARoofBehindAndItsOwnWayOut(bool roofedBehind, string way, bool shut, bool foundBefore, bool expected)
+		{
+			VikingDoors.OpenWay openWay = System.Enum.Parse<VikingDoors.OpenWay>(way);
+			Assert.Equal(expected, DoorGeometry.OutsideHouse(roofedBehind, openWay, shut, foundBefore));
+		}
+
+		/// <summary>
 		/// Checks that a way into a room through a gate is only taken from the pen's side by a viking standing in that
 		/// pen, like the gate onto a house's balcony upstairs, which a viking climbing up inside the house goes in by
 		/// another way
