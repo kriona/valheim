@@ -39,7 +39,7 @@ namespace VikingVillages
 		/// Leaves a chest, loot or piece the viking couldn't get to alone for a while, and notes the failed try at
 		/// anything but a chest or cooking station for the viking itself and for the village, whose vikings all leave it
 		/// alone for longer once enough of them have failed (see VillageGiveUps) - unless the try says nothing about the
-		/// thing (see TryNotCounted and DroppedBeforeNavmesh)
+		/// thing (see TryNotCounted, DroppedBeforeNavmesh and ChestHeldUpElsewhere)
 		/// </summary>
 		/// <param name="view">The chest, loot or piece</param>
 		/// <param name="seconds">How long it's left alone</param>
@@ -105,15 +105,52 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Checks whether a doorway is one of the house something stands in - within HeldUpHouseReach of its walls
+		/// Checks whether a doorway, or the spot a viking stands on, is in or at the house something stands in - within
+		/// HeldUpHouseReach of its walls
 		/// </summary>
 		/// <param name="houses">The village's houses</param>
 		/// <param name="thing">Where the thing stands</param>
-		/// <param name="doorway">The middle of the doorway</param>
+		/// <param name="doorway">The middle of the doorway, or the spot</param>
 		/// <returns>True when it is, false when it isn't or the thing stands in none of the houses</returns>
 		internal static bool SharesHouse(List<VillagePaths.House> houses, Vector3 thing, Vector3 doorway)
 		{
 			return(Village.HouseAround(houses, thing, 0f, out VillagePaths.House house) && Village.InHouse(house, doorway, HeldUpHouseReach));
+		}
+
+		/// <summary>
+		/// Why a try at a chest says nothing about it when the viking is held up neither near it nor at its house, for the
+		/// log and the totals (see ChestMissNear)
+		/// </summary>
+		private const string HeldUpFarOff = "the viking held up far from it";
+
+		/// <summary>
+		/// Checks whether a viking that couldn't get to a chest was held up near enough for that to say something about
+		/// the chest - within WalkTryNear of it seen from above, or in or at the house it stands in (see SharesHouse) -
+		/// rather than somewhere along the way, as against a gate across the village
+		/// </summary>
+		/// <param name="houses">The village's houses</param>
+		/// <param name="chest">Where the chest stands</param>
+		/// <param name="feet">Where the viking was held up</param>
+		/// <returns>True when it was</returns>
+		internal static bool ChestMissNear(List<VillagePaths.House> houses, Vector3 chest, Vector3 feet)
+		{
+			return(Utils.DistanceXZ(chest, feet) <= WalkTryNear || SharesHouse(houses, chest, feet));
+		}
+
+		/// <summary>
+		/// Works out why where the viking was held up says nothing about the chest it couldn't get to, for Avoid - at a
+		/// door that isn't one of the chest's house (see HeldUpAtOtherDoor), or far from the chest and its house (see
+		/// ChestMissNear)
+		/// </summary>
+		/// <param name="chest">Where the chest stands</param>
+		/// <returns>Why, or null when it was held up by the chest</returns>
+		private string ChestHeldUpElsewhere(Vector3 chest)
+		{
+			if (HeldUpAtOtherDoor(chest))
+			{
+				return(HeldUpAtDoor);
+			}
+			return((village != null && !ChestMissNear(village.Houses, chest, transform.position)) ? HeldUpFarOff : null);
 		}
 
 		/// <summary>
@@ -139,7 +176,7 @@ namespace VikingVillages
 			// again after NavmeshWait, before the game drops the tiles it poked
 			// A viking's tombstone has a chest's container but is loot, so it's given up on the way other loot is
 			bool chest = (view.GetComponent<Container>() != null && !IsGrave(view));
-			string notCounted = (TryNotCounted(view.transform.position) ?? DroppedBeforeNavmesh(view) ?? walkNotCounted ?? ((swimRefusedFrame == Time.frameCount) ? SwimNotCounted : null) ?? ((chest && HeldUpAtOtherDoor(view.transform.position)) ? HeldUpAtDoor : null));
+			string notCounted = (TryNotCounted(view.transform.position) ?? DroppedBeforeNavmesh(view) ?? walkNotCounted ?? ((swimRefusedFrame == Time.frameCount) ? SwimNotCounted : null) ?? (chest ? ChestHeldUpElsewhere(view.transform.position) : null));
 			bool navmeshDue = (notCounted == NavmeshNotBuilt || notCounted == NavmeshNotRebuilt);
 			if (GraveUnderDeck(view))
 			{
@@ -182,7 +219,12 @@ namespace VikingVillages
 				// doesn't count either, so neither leaves the chest's food out of the village's (see ChestFoodWithinReach) -
 				// nor does a viking that missed the chests before it too, which says more about the viking than the chest
 				bool counted = false;
-				if (!AtChest(store) && notCounted == null)
+				bool missed = !AtChest(store);
+				if (missed && notCounted != null)
+				{
+					TestLog.Count("Chest misses not counted for the village", notCounted);
+				}
+				else if (missed)
 				{
 					if (Time.time - lastChestMissAt >= ChestMissMemory)
 					{

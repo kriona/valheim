@@ -12,7 +12,8 @@ namespace VikingVillages
 	{
 		/// <summary>
 		/// How much nearer a viking has to have got to loot on a walk there that failed, or how near it has to have
-		/// ended up, for the try to count toward giving up on it, in meters (see WalkTryCounts)
+		/// ended up, for the try to count toward giving up on it, in meters (see WalkTryCounts) - and how near a chest,
+		/// for a walk there that failed to say something about the chest (see ChestMissNear)
 		/// </summary>
 		private const float WalkTryHeadway = 5f;
 		private const float WalkTryNear = 10f;

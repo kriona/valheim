@@ -2462,6 +2462,32 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that a viking that couldn't get to a chest was held up near it within 10 meters of it, whichever floor
+		/// it's on, or in or at its house however large, and not across the village from it or at another house
+		/// </summary>
+		/// <param name="chestX">How far east the chest stands of the middle of a house 24 by 12 meters, in meters</param>
+		/// <param name="feetX">How far east of it the viking was held up, in meters</param>
+		/// <param name="feetY">How high the viking stood, with the chest at 30, in meters</param>
+		/// <param name="expected">Whether that's near the chest</param>
+		[Theory]
+		[InlineData(-11f, -11f, 30f, true)]
+		[InlineData(-11f, -20.9f, 30f, true)]
+		[InlineData(-11f, -21.1f, 30f, false)]
+		[InlineData(-11f, 11f, 30f, true)]
+		[InlineData(-11f, 13.5f, 30f, true)]
+		[InlineData(-11f, 14.5f, 30f, false)]
+		[InlineData(-11f, 37f, 30f, false)]
+		[InlineData(40f, 49f, 30f, true)]
+		[InlineData(40f, 49f, 36f, true)]
+		[InlineData(40f, 51f, 30f, false)]
+		[InlineData(40f, 11f, 30f, false)]
+		public void AChestMissIsNearOnlyByTheChestOrItsHouse(float chestX, float feetX, float feetY, bool expected)
+		{
+			List<VillagePaths.House> houses = new List<VillagePaths.House> { new VillagePaths.House { Center = new Vector3(0f, 30f, 0f), HalfSize = 12f, Half = new Vector2(12f, 6f) } };
+			Assert.Equal(expected, VillageLife.ChestMissNear(houses, new Vector3(chestX, 30f, 0f), new Vector3(feetX, feetY, 0f)));
+		}
+
+		/// <summary>
 		/// Checks that an item counts as just dropped, so no navmesh by it says nothing about it, only for its first 10
 		/// seconds lying
 		/// </summary>
