@@ -3981,14 +3981,53 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Checks whether a viking seen from inside a door stands in the open past the walls of the village house the
+		/// door's room is in (see DoorGeometry.PastHouse), with no roof over it
+		/// </summary>
+		/// <param name="inside">The point just inside the door</param>
+		/// <param name="position">Where the viking stands</param>
+		/// <returns>True when it does, false for a room in none of a village's houses</returns>
+		private static bool PastItsHouse(Vector3 inside, Vector3 position)
+		{
+			Village village = Village.Find(inside);
+			if (village == null || !village.HouseAround(inside, 0f, out VillagePaths.House house) || !DoorGeometry.PastHouse(house, inside, position, HouseDoorPadding))
+			{
+				return(false);
+			}
+			return(!VikingWeather.UnderRoof(position + Vector3.up * UpperRoofHeight));
+		}
+
+		/// <summary>
+		/// Checks whether a point is walked to from another (see BoundedPath and DoorGeometry.EndsNear)
+		/// </summary>
+		/// <param name="from">The point walked from</param>
+		/// <param name="point">The point walked to</param>
+		/// <param name="end">Set to where the path ends, or the point walked from when there's none</param>
+		/// <returns>True when it is</returns>
+		private static bool WalkedToFrom(Vector3 from, Vector3 point, out Vector3 end)
+		{
+			end = from;
+			List<Vector3> path = new List<Vector3>();
+			if (!BoundedPath(from, point, path, out bool _) || path.Count == 0)
+			{
+				return(false);
+			}
+			end = path[path.Count - 1];
+			return(DoorGeometry.EndsNear(false, end, point));
+		}
+
+		/// <summary>
 		/// Checks whether a viking seen from inside a room's shut door stands outside the room - the navmesh path from
 		/// just inside the door doesn't reach it and the one from just outside does (see WalkedToOnlyFrom), as in the yard
 		/// just outside a farmhouse's window. Sent out through the door, it would walk along the wall until it's out of
-		/// sight, then back the way its own path goes, over and over. A viking the floor inside reaches is in the room,
-		/// whatever gaps its walls have, and an open door is left to PathLeavesAnotherWay. Keeps what it found for the
-		/// door and the viking's spot for NoBackPathLife while the door stays as it is, a viking found in the room staying
-		/// so a few steps on too (see HoldsForSpot), and counts it and writes it to the log, once for each viking and
-		/// door, when it stands outside. Working it out is timed for the test log's PerfLog
+		/// sight, then back the way its own path goes, over and over. A viking within its house's walls that the floor
+		/// inside reaches is in the room, whatever gaps those walls have. One out in the open past them (see
+		/// PastItsHouse), seen through a broken wall, is outside whenever the path from just outside the door reaches it,
+		/// since the one from inside can reach it too, down a jump link through the gap. An open door is left to
+		/// PathLeavesAnotherWay. Keeps what it found for the door and the viking's spot for NoBackPathLife while the door
+		/// stays as it is, a viking found in the room staying so a few steps on too (see HoldsForSpot), and counts it and
+		/// writes it to the log, once for each viking and door, when it stands outside. Working it out is timed for the
+		/// test log's PerfLog
 		/// </summary>
 		/// <param name="room">The room it's in by sight</param>
 		/// <param name="position">Where the viking stands</param>
@@ -4011,7 +4050,9 @@ namespace VikingVillages
 			seenIntoPaths.RemoveAll((BackPath each) => each.Door == null || Time.time >= each.Until || (each.Door == room.Door && each.Stamp != stamp));
 			Vector3 inside = DoorGeometry.SidePoint(room.Info, room.Side);
 			Vector3 before = DoorGeometry.SidePoint(room.Info, -room.Side);
-			bool outside = WalkedToOnlyFrom(before, inside, position, out Vector3 insideEnd, out Vector3 outsideEnd);
+			bool past = PastItsHouse(inside, position);
+			Vector3 insideEnd = inside;
+			bool outside = (past ? WalkedToFrom(before, position, out Vector3 outsideEnd) : WalkedToOnlyFrom(before, inside, position, out insideEnd, out outsideEnd));
 			seenIntoPaths.Add(new BackPath { Door = room.Door, Target = position, Back = outside, Until = Time.time + NoBackPathLife, Stamp = stamp, Viking = walker });
 			PerfLog.End(PerfLog.LifeGroup, "doors: viking only reached from outside", start);
 			if (!outside || walker == null)
@@ -4019,12 +4060,16 @@ namespace VikingVillages
 				return(outside);
 			}
 			TestLog.Count("Vikings seen from inside a shut door but standing outside its room", "times worked out");
+			if (past)
+			{
+				TestLog.Count("Vikings seen from inside a shut door but standing outside its room", "times worked out, in the open past its house's walls");
+			}
 			if (walker.SeenIntoDoors.Add(room.Door))
 			{
 				TestLog.Count("Vikings seen from inside a shut door but standing outside its room", "vikings and doors first found");
 				if (TestLog.On || Player.m_debugMode)
 				{
-					Plugin.Log.LogInfo("Door: " + TestLog.Name(viking, "F1") + " is seen from inside " + DoorName(room.Door) + ", shut, but stands outside its room - the path from " + Coords.Of(inside, "F1") + " inside it ends at " + Coords.Of(insideEnd, "F1") + ", " + Utils.DistanceXZ(insideEnd, position).ToString("F1") + "m off, and the one from " + Coords.Of(before, "F1") + " outside it at " + Coords.Of(outsideEnd, "F1") + ", " + Utils.DistanceXZ(outsideEnd, position).ToString("F1") + "m off, so it isn't sent out through it");
+					Plugin.Log.LogInfo("Door: " + TestLog.Name(viking, "F1") + " is seen from inside " + DoorName(room.Door) + ", shut, but stands outside its room - " + (past ? "it's in the open past its house's walls" : "the path from " + Coords.Of(inside, "F1") + " inside it ends at " + Coords.Of(insideEnd, "F1") + ", " + Utils.DistanceXZ(insideEnd, position).ToString("F1") + "m off") + ", and the path from " + Coords.Of(before, "F1") + " outside it ends at " + Coords.Of(outsideEnd, "F1") + ", " + Utils.DistanceXZ(outsideEnd, position).ToString("F1") + "m off, so it isn't sent out through it");
 				}
 			}
 			return(true);
@@ -6770,6 +6815,21 @@ namespace VikingVillages
 		internal static bool ReachedOnlyFromOutside(Vector3 insideEnd, Vector3 outsideEnd, Vector3 target)
 		{
 			return(!EndsNear(false, insideEnd, target) && EndsNear(false, outsideEnd, target));
+		}
+
+		/// <summary>
+		/// Checks whether a spot seen from inside a door is past the walls of the house the door's room is in, as for a
+		/// viking out by a house whose wall is broken. A side of the door that's outside the house isn't a room in it, so
+		/// nothing is past it
+		/// </summary>
+		/// <param name="house">The house</param>
+		/// <param name="inside">The point just inside the door</param>
+		/// <param name="spot">The spot</param>
+		/// <param name="padding">How far past the walls still counts as in the house, in meters</param>
+		/// <returns>True when it is</returns>
+		internal static bool PastHouse(VillagePaths.House house, Vector3 inside, Vector3 spot, float padding)
+		{
+			return(Village.InHouse(house, inside, 0f) && !Village.InHouse(house, spot, padding));
 		}
 
 		/// <summary>

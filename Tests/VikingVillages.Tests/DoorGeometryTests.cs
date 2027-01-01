@@ -1528,6 +1528,47 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that a spot out past a broken wall is past the house its door's room is in, and one inside or within the
+		/// padding of the walls isn't, turned the way the house is - nor is any spot for a door's side outside the house,
+		/// as with another house standing close by
+		/// </summary>
+		/// <param name="across">How far the spot is across the house from its middle, in meters</param>
+		/// <param name="along">How far it is along the house from its middle, in meters</param>
+		/// <param name="insideAlong">How far along the house the point just inside the door is, in meters</param>
+		/// <param name="expected">Whether the spot is past the house</param>
+		[Theory]
+		[InlineData(7.5f, -2f, -5f, true)]
+		[InlineData(0f, -9f, -5f, true)]
+		[InlineData(3.5f, -2f, -5f, false)]
+		[InlineData(4.8f, -2f, -5f, false)]
+		[InlineData(5.2f, -2f, -5f, true)]
+		[InlineData(7.5f, -2f, -7f, false)]
+		public void SpotPastABrokenWallIsPastTheHouse(float across, float along, float insideAlong, bool expected)
+		{
+			foreach (float yaw in new[] { 0f, 22.5f, 90f, 200f })
+			{
+				VillagePaths.House house = new VillagePaths.House { Center = new Vector3(3205f, 31f, -237f), HalfSize = 6f, Half = new Vector2(4f, 6f), Yaw = yaw };
+				Assert.Equal(expected, DoorGeometry.PastHouse(house, InHouseAt(house, 0f, insideAlong), InHouseAt(house, across, along), 1f));
+			}
+		}
+
+		/// <summary>
+		/// Works out where a spot in or by a house is from how far it is across and along the house, the other way around
+		/// from Village.HouseLocal
+		/// </summary>
+		/// <param name="house">The house</param>
+		/// <param name="across">How far across it from its middle, in meters</param>
+		/// <param name="along">How far along it from its middle, in meters</param>
+		/// <returns>The spot</returns>
+		private static Vector3 InHouseAt(VillagePaths.House house, float across, float along)
+		{
+			float yaw = house.Yaw * Mathf.Deg2Rad;
+			float cos = Mathf.Cos(yaw);
+			float sin = Mathf.Sin(yaw);
+			return(house.Center + new Vector3(across * cos + along * sin, 0f, along * cos - across * sin));
+		}
+
+		/// <summary>
 		/// Checks that a viking in the yard just outside a farmhouse's window, seen through it from inside the shut door,
 		/// is only walked to from outside - as behind the Meadows House A 4 in Meadows-11 - and one on the floor inside
 		/// isn't, whether the ground outside reaches it too through a gap in the walls or not
