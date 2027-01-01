@@ -603,8 +603,7 @@ namespace VikingVillages
 				}
 				// Its AI takes it from here, and its job carries on once the fight is over
 				engaged = true;
-				life.ai.m_targetCreature = prey;
-				life.ai.SetAlerted(true);
+				life.Engage(prey);
 				return(false);
 			}
 
@@ -763,8 +762,7 @@ namespace VikingVillages
 				if (party.Fighting)
 				{
 					engaged = true;
-					life.ai.m_targetCreature = prey;
-					life.ai.SetAlerted(true);
+					life.Engage(prey);
 					return(false);
 				}
 				if (!party.Setting)
@@ -966,8 +964,7 @@ namespace VikingVillages
 				handedOver = true;
 				engaged = true;
 				life.aimingBow = false;
-				life.ai.m_targetCreature = prey;
-				life.ai.SetAlerted(true);
+				life.Engage(prey);
 			}
 
 			/// <summary>

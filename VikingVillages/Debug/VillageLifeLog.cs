@@ -2331,8 +2331,24 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Describes for the log what the game's AI knows of the livestock the viking is slaughtering - whether it sees or
+		/// hears the animal, the spot it takes the animal to be at, which it walks to while it does neither, and how far
+		/// the animal is from there - with what moved the viking last and its last path search (see DescribeGamePath)
+		/// </summary>
+		/// <param name="animal">The livestock it's slaughtering</param>
+		/// <returns>The words</returns>
+		private string DescribeSlaughterAim(Character animal)
+		{
+			Vector3 known = ai.m_lastKnownTargetPos;
+			string senses = (ai.CanSeeTarget(animal) ? "sees" : "doesn't see") + " and " + (ai.CanHearTarget(animal) ? "hears" : "doesn't hear") + " it";
+			string spot = "takes it to be at " + Coords.Of(known, "F1") + ", " + Utils.DistanceXZ(known, animal.transform.position).ToString("F1") + "m from where it is, " + (ai.m_beenAtLastPos ? "and has been there" : "and hasn't been there yet");
+			return("its AI " + senses + ", " + spot + "; moved by " + lastMover + "; " + DescribeGamePath());
+		}
+
+		/// <summary>
 		/// Writes to the log, once a slaughter, a viking that has gone after the livestock it's slaughtering for
-		/// SlaughterLogAfter seconds without killing it, with how the slaughter has gone (see LogSlaughterSwings)
+		/// SlaughterLogAfter seconds without killing it, with how the slaughter has gone (see LogSlaughterSwings) and where
+		/// its AI takes the animal to be (see DescribeSlaughterAim)
 		/// </summary>
 		/// <param name="animal">The livestock it's slaughtering</param>
 		private void LogLongSlaughter(Character animal)
@@ -2343,7 +2359,7 @@ namespace VikingVillages
 			}
 			slaughterLogged = true;
 			TestLog.Count("Troubles", "slaughter going long");
-			Plugin.Log.LogWarning("Slaughter: " + LogName() + " hasn't killed " + TestLog.Name(animal) + " yet - " + LogSlaughterSwings(animal) + " - " + LogDoing());
+			Plugin.Log.LogWarning("Slaughter: " + LogName() + " hasn't killed " + TestLog.Name(animal) + " yet - " + LogSlaughterSwings(animal) + " - " + DescribeSlaughterAim(animal) + " - " + LogDoing());
 		}
 
 		/// <summary>
