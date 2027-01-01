@@ -119,12 +119,28 @@ namespace VikingVillages
 		private const int TiredFailedMost = 3;
 
 		/// <summary>
+		/// How much shallower than the viking can stand in the water has to be for the waves not to lift it, in meters, how
+		/// long it tries to stand up at the ground it swam for, in seconds, and how near that ground it stops moving, in
+		/// meters
+		/// </summary>
+		private const float WaveRoom = 1f;
+		private const float TiredStandTime = 3f;
+		private const float TiredStandReach = 0.1f;
+
+		/// <summary>
+		/// Until when the viking tries to stand up at the ground it swam for, in Time.time seconds, or below 0 while it
+		/// isn't there yet
+		/// </summary>
+		private float tiredStandUntil = -1f;
+
+		/// <summary>
 		/// Ends the viking's swim for ground, forgetting the ground it couldn't get to
 		/// </summary>
 		private void EndTiredSwim()
 		{
 			tiredSwim = false;
 			tiredShip = null;
+			tiredStandUntil = -1f;
 			tiredFailed.Clear();
 		}
 
@@ -319,8 +335,9 @@ namespace VikingVillages
 		/// WaterTiredShare of its stamina left and that not enough to get across (see SwimsAcross), it drops what it's
 		/// doing and swims for the ground it can stand on with the shortest swim to it, in the shallows or on the shore
 		/// (see FindStandingGround), or for a ship's ladder when that's a shorter swim, climbing aboard to rest (see
-		/// ClimbToRest). When it can't get there, it makes for other ground or another ship at once, until TiredFailedMost
-		/// walks have failed. Ashore, it drops what holds it back (see ShedsLoad) and rests (see RestAshore)
+		/// ClimbToRest). Once it can stand, it wades on until the waves can't lift it (see StaminaRules.NextTiredStep). When
+		/// it can't get there or can't stand up there, it makes for other ground or another ship at once, until
+		/// TiredFailedMost have failed. Ashore, it drops what holds it back (see ShedsLoad) and rests (see RestAshore)
 		/// </summary>
 		/// <param name="dt">Seconds since the AI's last update</param>
 		/// <returns>True while it swims for ground or rests there, so the AI's own update is skipped</returns>
@@ -387,45 +404,123 @@ namespace VikingVillages
 					}
 				}
 			}
-			if (!humanoid.IsSwimming())
+			bool standing = !humanoid.IsSwimming();
+			if (standing && (tiredShip != null || TiredStep(true, false) == StaminaRules.TiredStep.Rest))
 			{
-				NoteTiredSwimEnded("stood up and begins resting");
-				EndTiredSwim();
-				moveFailed = false;
-				nextBankLook = 0f;
-				if (ShedsLoad())
-				{
-					ShedLoad("a swim");
-				}
-				ashoreRestUntil = Time.time + BankRestMost;
-				return(RestAshore());
+				return(BeginRestAshore());
 			}
-			mover = ((tiredShip != null) ? "swimming for a boat, tired" : "swimming for ground, tired");
-			if (Go(dt, tiredGround, 0.5f, false))
+			mover = (standing ? "wading ashore, tired" : ((tiredShip != null) ? "swimming for a boat, tired" : "swimming for ground, tired"));
+			if (!Go(dt, tiredGround, 0.5f, false))
 			{
-				if (!moveFailed && tiredShip != null)
+				return(true);
+			}
+			if (moveFailed)
+			{
+				moveFailed = false;
+				if (standing)
 				{
-					ClimbToRest(tiredShip);
+					return(BeginRestAshore());
+				}
+				TestLog.Count("Troubles", "couldn't get to the ground it swam for tiring");
+				if (TriesOtherGround())
+				{
 					return(true);
 				}
-				bool arrived = !moveFailed;
-				if (moveFailed)
-				{
-					moveFailed = false;
-					nextTiredCheck = Time.time + TiredRetryTime;
-					tiredFailed.Add(tiredGround);
-					TestLog.Count("Troubles", "couldn't get to the ground it swam for tiring");
-					if (tiredFailed.Count < TiredFailedMost && PickTiredGround())
-					{
-						ResetStuck();
-						return(true);
-					}
-				}
-				NoteTiredSwimEnded(arrived ? "arrived still swimming, with no rest" : "gave up on getting to ground, with no rest");
+				NoteTiredSwimEnded("gave up on getting to ground, with no rest");
 				EndTiredSwim();
 				return(false);
 			}
+			if (tiredShip != null)
+			{
+				ClimbToRest(tiredShip);
+				return(true);
+			}
+			if (tiredStandUntil < 0f)
+			{
+				tiredStandUntil = Time.time + TiredStandTime;
+			}
+			StaminaRules.TiredStep next = TiredStep(standing, true);
+			if (next == StaminaRules.TiredStep.Rest)
+			{
+				return(BeginRestAshore());
+			}
+			if (next == StaminaRules.TiredStep.CantStand)
+			{
+				NoteTiredSwimEnded("couldn't stand there, with no rest");
+				if (TriesOtherGround())
+				{
+					return(true);
+				}
+				EndTiredSwim();
+				return(false);
+			}
+			// A walk counts as there up to ArriveReach off, which can be short of where the viking can stand
+			if (Utils.DistanceXZ(transform.position, tiredGround) > TiredStandReach)
+			{
+				Vector3 toward = tiredGround - transform.position;
+				toward.y = 0f;
+				ai.MoveTowards(toward, false);
+			}
 			return(true);
+		}
+
+		/// <summary>
+		/// Works out what the viking does next on its swim for ground (see StaminaRules.NextTiredStep)
+		/// </summary>
+		/// <param name="standing">Whether it stands rather than swims</param>
+		/// <param name="arrived">Whether it's at the ground it swam for, seen from above</param>
+		/// <returns>What it does</returns>
+		private StaminaRules.TiredStep TiredStep(bool standing, bool arrived)
+		{
+			float water = ZoneSystem.instance.m_waterLevel;
+			bool clearOfWaves = (water - transform.position.y <= humanoid.m_swimDepth - SwimDepthMargin - WaveRoom);
+			bool deck = (tiredGround.y > water + SwimSurface && HasToSwim(new Vector3(tiredGround.x, water, tiredGround.z)));
+			return(StaminaRules.NextTiredStep(standing, clearOfWaves, AttackedOrBurning(), arrived, deck, tiredStandUntil >= 0f && Time.time >= tiredStandUntil));
+		}
+
+		/// <summary>
+		/// Leaves out the ground the viking couldn't get to or stand up at, and has it make for other ground or a ship,
+		/// until TiredFailedMost have failed
+		/// </summary>
+		/// <returns>False when it gives up, or there's no other</returns>
+		private bool TriesOtherGround()
+		{
+			nextTiredCheck = Time.time + TiredRetryTime;
+			tiredFailed.Add(tiredGround);
+			if (tiredFailed.Count >= TiredFailedMost || !PickTiredGround())
+			{
+				return(false);
+			}
+			ResetStuck();
+			return(true);
+		}
+
+		/// <summary>
+		/// Ends the viking's swim for ground where it stands and has it rest there, dropping what holds it back first
+		/// </summary>
+		/// <returns>True while it rests</returns>
+		private bool BeginRestAshore()
+		{
+			NoteTiredSwimEnded("stood up and begins resting");
+			EndTiredSwim();
+			moveFailed = false;
+			nextBankLook = 0f;
+			if (ShedsLoad())
+			{
+				ShedLoad("a swim");
+			}
+			ashoreRestUntil = Time.time + BankRestMost;
+			return(RestAshore());
+		}
+
+		/// <summary>
+		/// Checks whether an enemy is after the viking, it was hurt in the last AttackedTime seconds or it's on fire, when
+		/// it doesn't rest ashore
+		/// </summary>
+		/// <returns>True when any of them holds</returns>
+		private bool AttackedOrBurning()
+		{
+			return(ai.m_targetCreature != null || ai.m_timeSinceHurt < AttackedTime || humanoid.GetSEMan().HaveStatusEffect(SEMan.s_statusEffectBurning));
 		}
 
 		/// <summary>
@@ -479,11 +574,12 @@ namespace VikingVillages
 				NoteNoGround();
 				return(false);
 			}
+			tiredStandUntil = -1f;
 			TestLog.Count("Troubles", ((tiredShip != null) ? "swam for a boat tiring" : "swam for ground tiring"));
 			if (TestLog.On || Player.m_debugMode)
 			{
 				string what = ((tiredShip != null) ? "the " + Utils.GetPrefabName(tiredShip.gameObject) : "ground");
-				string failed = ((tiredFailed.Count > 0) ? ", after it couldn't get to " + Coords.Of(tiredFailed[tiredFailed.Count - 1]) + "," : "");
+				string failed = ((tiredFailed.Count > 0) ? ", after it couldn't get to or stand at " + Coords.Of(tiredFailed[tiredFailed.Count - 1]) + "," : "");
 				Plugin.Log.LogInfo("Swim: " + LogName() + " tires at " + Coords.Of(transform.position) + " with " + body.Stamina().ToString("F0") + " of " + body.MaxStamina().ToString("F0") + " stamina" + SwimLeftNote() + ", so it swims for " + what + failed + " at " + Coords.Of(tiredGround) + ", " + Utils.DistanceXZ(transform.position, tiredGround).ToString("F0") + "m off, " + ((meters >= 0f) ? "a swim of " + meters.ToString("F0") + "m" : "with no whole path to it") + " - " + LogDoing());
 			}
 			return(true);
@@ -497,7 +593,7 @@ namespace VikingVillages
 		/// <returns>True while it rests</returns>
 		private bool RestAshore()
 		{
-			bool attacked = (ai.m_targetCreature != null || ai.m_timeSinceHurt < AttackedTime || humanoid.GetSEMan().HaveStatusEffect(SEMan.s_statusEffectBurning));
+			bool attacked = AttackedOrBurning();
 			if (attacked || Time.time >= ashoreRestUntil || body.Stamina() >= body.MaxStamina() || humanoid.IsSwimming() || humanoid.IsEncumbered())
 			{
 				NoteRestEnded(attacked ? "attacked" : (humanoid.IsSwimming() ? "swimming" : (humanoid.IsEncumbered() ? "overloaded" : ((body.Stamina() >= body.MaxStamina()) ? "full stamina" : "time up"))));
@@ -555,7 +651,7 @@ namespace VikingVillages
 			TestLog.Count("Troubles", "found no ground to stand on tiring in a swim");
 			if (TestLog.On || Player.m_debugMode)
 			{
-				Plugin.Log.LogInfo("Swim: " + LogName() + " tires at " + Coords.Of(transform.position) + " with " + body.Stamina().ToString("F0") + " of " + body.MaxStamina().ToString("F0") + " stamina" + SwimLeftNote() + ", and finds no ground to stand on within " + TiredSearch.ToString("F0") + "m" + (OnlyOnward() ? " nearer where it's going" : "") + ((tiredFailed.Count > 0) ? " but by the ground at " + Coords.Of(tiredFailed[tiredFailed.Count - 1]) + ", which it couldn't get to" : "") + ", so it swims on - " + LogDoing());
+				Plugin.Log.LogInfo("Swim: " + LogName() + " tires at " + Coords.Of(transform.position) + " with " + body.Stamina().ToString("F0") + " of " + body.MaxStamina().ToString("F0") + " stamina" + SwimLeftNote() + ", and finds no ground to stand on within " + TiredSearch.ToString("F0") + "m" + (OnlyOnward() ? " nearer where it's going" : "") + ((tiredFailed.Count > 0) ? " but by the ground at " + Coords.Of(tiredFailed[tiredFailed.Count - 1]) + ", which it couldn't get to or stand at" : "") + ", so it swims on - " + LogDoing());
 			}
 		}
 
@@ -571,11 +667,12 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Finds the ground within TiredSearch of the viking with the shortest swim to it, going by the way there, since a
-		/// dock can stand between it and the nearest - dry or under water shallow enough to wade, outside the pens, away
-		/// from ground it couldn't get to (see tiredFailed), and only nearer where it's going on a swim it doesn't turn
-		/// back on (see OnlyOnward) - or the deck of a dock within TiredSearch, up the stairs at its end, or the ship
-		/// within TiredSearch, not under way, whose ladder is a shorter swim.
-		/// Measures the swim to one spot a sector at the most (see SpotsAround), and to each ship
+		/// dock can stand between it and the nearest - dry or under water shallow enough that the waves don't lift it, or
+		/// deeper ground it can stand on when it has no way to that or not the stamina (see StaminaRules.SettlesForDeeper),
+		/// outside the pens, away from ground it couldn't get to or stand at (see tiredFailed), and only nearer where it's
+		/// going on a swim it doesn't turn back on (see OnlyOnward) - or the deck of a dock within TiredSearch, up the
+		/// stairs at its end, or the ship within TiredSearch, not under way, whose ladder is a shorter swim. Measures
+		/// the swim to one spot a sector at the most for each depth looked for (see SpotsAround), and to each ship
 		/// </summary>
 		/// <param name="ground">The spot found, on the water by its ladder for a ship</param>
 		/// <param name="meters">How long the swim there is, in meters, or below 0 when it's the nearest with no whole path</param>
@@ -593,7 +690,8 @@ namespace VikingVillages
 			float water = ZoneSystem.instance.m_waterLevel;
 			bool onward = OnlyOnward();
 			float toGo = Utils.DistanceXZ(transform.position, swimsAnywayTo);
-			List<Vector3> spots = SpotsAround(TiredSearch, (Vector3 point, out Vector3 valid) =>
+			float room = WaveRoom;
+			SpotCheck standable = (Vector3 point, out Vector3 valid) =>
 			{
 				valid = Vector3.zero;
 				if (onward && Utils.DistanceXZ(point, swimsAnywayTo) >= toGo)
@@ -602,23 +700,40 @@ namespace VikingVillages
 				}
 				// The navmesh lies on the water's surface over the shallows
 				point.y = water;
-				if (!ZoneSystem.instance.GetGroundHeight(point, out float height) || HasToSwim(point))
+				if (!ZoneSystem.instance.GetGroundHeight(point, out float height) || TooDeep(point, room))
 				{
 					return(false);
 				}
 				point.y = Mathf.Max(water, height);
-				if (!NavmeshPoints.FindValidPoint(out valid, point, WaterExitStep / 2f, Pathfinding.AgentType.Humanoid) || HasToSwim(valid) || Village.FencedIn(valid))
+				if (!NavmeshPoints.FindValidPoint(out valid, point, WaterExitStep / 2f, Pathfinding.AgentType.Humanoid) || TooDeep(valid, room) || Village.FencedIn(valid))
 				{
 					return(false);
 				}
 				Vector3 spot = valid;
 				return(!tiredFailed.Exists((Vector3 failed) => Utils.DistanceXZ(failed, spot) < TiredFailedReach));
-			}, out List<float> straight);
+			};
+			List<Vector3> spots = SpotsAround(TiredSearch, standable, out List<float> straight);
 			int best = StaminaRules.ShortestSwim(straight, (int i) => SwimTo(spots[i], onward, toGo), out float shortest);
 			if (best >= 0)
 			{
 				ground = spots[best];
 				meters = shortest;
+			}
+			bool covered = (meters >= 0f && body.Stamina() >= StaminaRules.SwimCost(meters, body.SwimDrain(), humanoid.m_swimSpeed));
+			if (!covered)
+			{
+				room = 0f;
+				List<Vector3> deeper = SpotsAround(TiredSearch, standable, out List<float> deeperStraight);
+				int bestDeeper = StaminaRules.ShortestSwim(deeperStraight, (int i) => SwimTo(deeper[i], onward, toGo), out float shortestDeeper);
+				if (StaminaRules.SettlesForDeeper(meters, ((bestDeeper >= 0) ? shortestDeeper : -1f), covered, SwimLookStep))
+				{
+					ground = deeper[bestDeeper];
+					meters = shortestDeeper;
+				}
+				if (spots.Count == 0)
+				{
+					spots = deeper;
+				}
 			}
 			if (VillageDocks.FindClimbOut(transform.position, TiredSearch, out Vector3 deck) && (meters < 0f || Utils.DistanceXZ(transform.position, deck) < meters) && (!onward || Utils.DistanceXZ(deck, swimsAnywayTo) < toGo) && !tiredFailed.Exists((Vector3 failed) => Utils.DistanceXZ(failed, deck) < TiredFailedReach))
 			{
@@ -830,6 +945,18 @@ namespace VikingVillages
 		/// <returns>True when it has to</returns>
 		private bool HasToSwim(Vector3 spot)
 		{
+			return(TooDeep(spot, 0f));
+		}
+
+		/// <summary>
+		/// Checks whether the water at a spot is too deep to stand in with some room left for waves, going by the ground
+		/// and the way down at the water (see HasToSwim)
+		/// </summary>
+		/// <param name="spot">The spot</param>
+		/// <param name="room">How much shallower than the viking can stand in it has to be, in meters</param>
+		/// <returns>True when it is</returns>
+		private bool TooDeep(Vector3 spot, float room)
+		{
 			float water = ZoneSystem.instance.m_waterLevel;
 			if (spot.y > water + SwimSurface)
 			{
@@ -843,7 +970,7 @@ namespace VikingVillages
 				}
 				ground = WorldGenerator.instance.GetHeight(spot.x, spot.z);
 			}
-			return(water - ground > humanoid.m_swimDepth - SwimDepthMargin);
+			return(water - ground > humanoid.m_swimDepth - SwimDepthMargin - room);
 		}
 	}
 }

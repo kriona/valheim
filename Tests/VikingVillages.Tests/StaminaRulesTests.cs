@@ -172,6 +172,57 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that a tired viking rests only once it stands clear of the waves, is attacked or has tried for long
+		/// enough, and leaves ground it's still swimming at, a deck over its head at once
+		/// </summary>
+		/// <param name="standing">Whether it stands</param>
+		/// <param name="clearOfWaves">Whether the waves can't lift it</param>
+		/// <param name="attacked">Whether it's attacked</param>
+		/// <param name="arrived">Whether it's at the ground it made for</param>
+		/// <param name="deck">Whether that's a deck over deep water</param>
+		/// <param name="timeUp">Whether it has tried to stand up for long enough</param>
+		/// <param name="expected">The name of what it does</param>
+		[Theory]
+		// On its way, swimming and wading
+		[InlineData(false, false, false, false, false, false, "GoOn")]
+		[InlineData(true, false, false, false, false, false, "GoOn")]
+		[InlineData(true, true, false, false, false, false, "Rest")]
+		[InlineData(true, false, true, false, false, false, "Rest")]
+		// At the ground, still swimming
+		[InlineData(false, false, false, true, false, false, "GoOn")]
+		[InlineData(false, false, false, true, false, true, "CantStand")]
+		[InlineData(false, false, false, true, true, false, "CantStand")]
+		// At the ground, standing where the waves reach
+		[InlineData(true, false, false, true, false, false, "GoOn")]
+		[InlineData(true, false, false, true, false, true, "Rest")]
+		// Drifted off the ground after its time is up, it swims back first
+		[InlineData(false, false, false, false, false, true, "GoOn")]
+		public void EndsATiredSwimStanding(bool standing, bool clearOfWaves, bool attacked, bool arrived, bool deck, bool timeUp, string expected)
+		{
+			Assert.Equal(expected, StaminaRules.NextTiredStep(standing, clearOfWaves, attacked, arrived, deck, timeUp).ToString());
+		}
+
+		/// <summary>
+		/// Checks that ground the waves reach is only picked with no way to shallower ground, or too little stamina for it
+		/// and a shorter swim
+		/// </summary>
+		/// <param name="shallow">How long the swim to the shallower ground is, or below 0 with no way there</param>
+		/// <param name="deep">How long the swim to the deeper ground is, or below 0 with no way there</param>
+		/// <param name="covered">Whether its stamina covers the swim to the shallower</param>
+		/// <param name="expected">Whether it makes for the deeper</param>
+		[Theory]
+		[InlineData(20f, 4f, true, false)]
+		[InlineData(20f, 4f, false, true)]
+		[InlineData(6f, 5f, false, false)]
+		[InlineData(-1f, 30f, false, true)]
+		[InlineData(20f, -1f, false, false)]
+		[InlineData(-1f, -1f, false, false)]
+		public void SettlesForDeeperGroundOnlyWhenItMust(float shallow, float deep, bool covered, bool expected)
+		{
+			Assert.Equal(expected, StaminaRules.SettlesForDeeper(shallow, deep, covered, 2f));
+		}
+
+		/// <summary>
 		/// Checks that a spot with no swim on the way is picked, or else the shortest swim, measuring those with no water
 		/// straight between first and never more than 4
 		/// </summary>

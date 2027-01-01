@@ -270,6 +270,58 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// What a viking does next on its swim for ground as it tires - keeps making for the ground, rests where it is, or
+		/// leaves that ground as one it can't stand up at
+		/// </summary>
+		internal enum TiredStep
+		{
+			GoOn,
+			Rest,
+			CantStand
+		}
+
+		/// <summary>
+		/// Works out what a viking does next on its swim for ground as it tires. Standing, it wades on until the water is
+		/// shallow enough for the waves not to lift it, or it has tried for long enough at the ground it made for, unless
+		/// it's attacked. Still swimming at that ground, it keeps trying to stand up until its time is up, and not at all
+		/// below a deck
+		/// </summary>
+		/// <param name="standing">Whether it stands rather than swims</param>
+		/// <param name="clearOfWaves">Whether its feet are high enough for the waves not to lift it</param>
+		/// <param name="attacked">Whether it's attacked or on fire, when it can't rest</param>
+		/// <param name="arrived">Whether it's at the ground it made for, seen from above</param>
+		/// <param name="deck">Whether that ground is a deck over water too deep to stand in</param>
+		/// <param name="timeUp">Whether it has tried to stand up there for long enough</param>
+		/// <returns>What it does</returns>
+		internal static TiredStep NextTiredStep(bool standing, bool clearOfWaves, bool attacked, bool arrived, bool deck, bool timeUp)
+		{
+			if (standing)
+			{
+				return((clearOfWaves || attacked || (arrived && timeUp)) ? TiredStep.Rest : TiredStep.GoOn);
+			}
+			return((arrived && (deck || timeUp)) ? TiredStep.CantStand : TiredStep.GoOn);
+		}
+
+		/// <summary>
+		/// Checks whether a viking tiring in a swim makes for ground the waves can lift it from rather than shallower
+		/// ground - when it has no way to the shallower, or not the stamina for it while the swim to the deeper is shorter
+		/// by more than a step
+		/// </summary>
+		/// <param name="shallow">How long the swim to the shallower ground is, in meters, or below 0 with no way there</param>
+		/// <param name="deep">How long the swim to the deeper ground is, in meters, or below 0 with no way there</param>
+		/// <param name="covered">Whether its stamina covers the swim to the shallower ground</param>
+		/// <param name="step">How far apart a way is looked at, in meters</param>
+		/// <returns>True when it makes for the deeper</returns>
+		internal static bool SettlesForDeeper(float shallow, float deep, bool covered, float step)
+		{
+			if (deep < 0f)
+			{
+				return(false);
+			}
+			return(shallow < 0f || (!covered && deep < shallow - step));
+		}
+
+		/// <summary>
 		/// Picks a spot with no swim on the way to it, or else the one with the shortest, measuring only so many, since
 		/// each takes a path search - those with no water straight between first, in order, then the rest
 		/// </summary>
