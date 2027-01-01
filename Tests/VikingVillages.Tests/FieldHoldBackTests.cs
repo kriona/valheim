@@ -195,6 +195,44 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that a viking plants a crop's spot again before it harvests on only with a cultivator it holds or can
+		/// get, and not once it failed to get one
+		/// </summary>
+		/// <param name="noCultivator">Whether it already failed to get one</param>
+		/// <param name="holds">Whether it holds one that isn't broken</param>
+		/// <param name="canGet">Whether it can get one</param>
+		/// <param name="expected">Whether it plants the spot</param>
+		[Theory]
+		[InlineData(false, true, false, true)]
+		[InlineData(false, false, true, true)]
+		[InlineData(false, false, false, false)]
+		[InlineData(true, false, true, false)]
+		public void ReplantsOnlyWithACultivator(bool noCultivator, bool holds, bool canGet, bool expected)
+		{
+			Assert.Equal(expected, VillageLife.ReplantsNow(noCultivator, holds, () => canGet));
+		}
+
+		/// <summary>
+		/// Checks that the chests aren't looked through for a cultivator while a viking holds one or already failed to get
+		/// one
+		/// </summary>
+		[Fact]
+		public void LooksForACultivatorOnlyWhenItMatters()
+		{
+			int asked = 0;
+			System.Func<bool> canGet = () =>
+			{
+				asked++;
+				return(true);
+			};
+			VillageLife.ReplantsNow(false, true, canGet);
+			VillageLife.ReplantsNow(true, false, canGet);
+			Assert.Equal(0, asked);
+			VillageLife.ReplantsNow(false, false, canGet);
+			Assert.Equal(1, asked);
+		}
+
+		/// <summary>
 		/// Checks that whether a viking has or can get what a spot is planted with is worked out once for each thing,
 		/// however many spots ask, and kept whether it's there or not
 		/// </summary>

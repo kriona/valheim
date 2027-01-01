@@ -140,6 +140,20 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Checks whether a viking plants the spot of a crop it just harvested before it harvests on - with a cultivator
+		/// that works in its pack, or one it can get. Otherwise it goes on to the next ripe crop
+		/// </summary>
+		/// <param name="noCultivator">Whether it already failed to get a cultivator for this job</param>
+		/// <param name="holds">Whether it holds a cultivator that isn't broken</param>
+		/// <param name="canGet">Works out whether it can get one it can plant with, asked only when that decides it, as
+		/// it looks through the village's chests</param>
+		/// <returns>True when it does</returns>
+		internal static bool ReplantsNow(bool noCultivator, bool holds, System.Func<bool> canGet)
+		{
+			return(!noCultivator && (holds || canGet()));
+		}
+
+		/// <summary>
 		/// Finds which of some spots a point stands on - the nearest within a distance of it, seen from above
 		/// </summary>
 		/// <param name="spots">The spots</param>
@@ -2097,12 +2111,14 @@ namespace VikingVillages
 
 			/// <summary>
 			/// Notes the spot of a crop it just harvested to plant again before it harvests on (see ReplantSpot) - while it
-			/// has or may get a cultivator
+			/// has or can get a cultivator (see ReplantsNow), leaving the spot to whoever has one otherwise
 			/// </summary>
 			/// <param name="at">Where the crop stood</param>
 			private void QueueReplant(Vector3 at)
 			{
-				if (noCultivator || !life.ReplantSpot(LookAtFields(life.village), at, out FarmPlots.Spot spot))
+				ItemDrop.ItemData own = life.OwnTool(CultivatorPrefab);
+				bool holds = (own != null && (!own.m_shared.m_useDurability || own.m_durability > 0f));
+				if (!ReplantsNow(noCultivator, holds, () => life.FieldToolReady(CultivatorPrefab, out bool _)) || !life.ReplantSpot(LookAtFields(life.village), at, out FarmPlots.Spot spot))
 				{
 					return;
 				}
@@ -2637,24 +2653,24 @@ namespace VikingVillages
 			/// the forge before a swing would wear it out (see RepairsFirst), and what the spot is planted with, from what
 			/// it carries for planting, then what it harvested, then a chest - then walking to the spot and swinging the
 			/// cultivator at it, tilling it first when it has lost its tilling. A spot it just harvested waits up to
-			/// ReplantSettle seconds for the crop it picked to go
+			/// ReplantSettle seconds for the crop it picked to go. When it can't get a cultivator, it lets go of the spots
+			/// it was to plant and only harvests for the rest of the job
 			/// </summary>
 			/// <param name="dt">Seconds since the AI's last update</param>
-			/// <returns>True when it can't get a cultivator, or can't repair a broken one, so the job ends</returns>
+			/// <returns>True when it can't repair a broken cultivator, so the job ends</returns>
 			private bool Plant(float dt)
 			{
 				FarmPlots.Spot spot = planting.Value;
 				ItemDrop.ItemData cultivator = life.OwnTool(CultivatorPrefab);
 				if (cultivator == null)
 				{
-					if (noCultivator)
-					{
-						return(true);
-					}
-					if (GetCultivator(dt, out bool failed) && failed)
+					if (noCultivator || (GetCultivator(dt, out bool failed) && failed))
 					{
 						noCultivator = true;
-						return(true);
+						// A failed walk to the chest mustn't read as a failed walk to the next crop
+						life.moveFailed = false;
+						replants.Clear();
+						NextSpot();
 					}
 					return(false);
 				}
