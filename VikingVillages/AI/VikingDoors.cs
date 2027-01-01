@@ -588,6 +588,12 @@ namespace VikingVillages
 			public float UnstickAt;
 
 			/// <summary>
+			/// The wall's gate it last left open while stuck in its swing, and when, in Time.time seconds (see NoteLeftOpen)
+			/// </summary>
+			public Door LeftOpen;
+			public float LeftOpenAt;
+
+			/// <summary>
 			/// The door it last crossed and the side its crossings of it are counted toward (see
 			/// DoorGeometry.CountCrossing), how many times it's crossed that door toward that side since when, in Time.time
 			/// seconds, and where it was heading each of those times, for the log
@@ -960,8 +966,14 @@ namespace VikingVillages
 		/// How far from a stuck viking a door can be for it to open or close it to get itself unstuck, in meters, and how
 		/// long before it does so again, in seconds, so it doesn't swing a door back and forth
 		/// </summary>
-		private const float UnstickReach = 2.5f;
+		internal const float UnstickReach = 2.5f;
 		private const float UnstickWait = 6f;
+
+		/// <summary>
+		/// How far from a stuck viking doors are looked for, in meters - as far from the middle of a 4-meter pair of
+		/// gates as it can stand at the end of an open leaf (see DoorGeometry.UnstickDistance)
+		/// </summary>
+		internal const float UnstickLook = 3.6f;
 
 		/// <summary>
 		/// The doors that have woken in the world
@@ -5550,10 +5562,11 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Opens or closes the usable door nearest a viking that's stood stuck on its way somewhere, within UnstickReach
-		/// of it, at most every UnstickWait seconds - closing an open one, whose door may be what stands in its way as it
-		/// walks past, unless someone else stands in the doorway or is crossing it, its own way goes through it or it's
-		/// walking into it, or it's a wall's gate whose leaf would sweep the viking along as it shuts (see SweepsShut), or
-		/// opening a closed one - a double door with either wing shut - which may be what it's walking into
+		/// of it or a wall's gate whose open leaf it stands at (see DoorGeometry.UnstickDistance), at most every
+		/// UnstickWait seconds - closing an open one, whose door may be what stands in its way as it walks past, unless
+		/// someone else stands in the doorway or is crossing it, its own way goes through it or it's walking into it, or
+		/// it's a wall's gate whose leaf would sweep the viking along as it shuts (see SweepsShut), or opening a closed
+		/// one - a double door with either wing shut - which may be what it's walking into
 		/// </summary>
 		/// <param name="viking">The viking, on its owner</param>
 		/// <returns>True when it opened or closed one</returns>
@@ -5572,7 +5585,7 @@ namespace VikingVillages
 			Vector3 heading = viking.GetMoveDir();
 			heading.y = 0f;
 			heading = ((heading.sqrMagnitude > 0.01f) ? heading.normalized : Vector3.zero);
-			FindDoors(position, UnstickReach);
+			FindDoors(position, UnstickLook);
 			Door nearest = null;
 			float best = float.MaxValue;
 			foreach (Door door in nearby)
@@ -5589,7 +5602,9 @@ namespace VikingVillages
 				{
 					continue;
 				}
-				float distance = Utils.DistanceXZ(position, info.Floor);
+				// Past UnstickReach, only a wall's gate that's all the way open can count, by its leaves
+				bool byLeaf = (Utils.DistanceXZ(position, info.Floor) > UnstickReach && AllWingsOpen(door) && VillageStakeWall.IsWallGate(door));
+				float distance = DoorGeometry.UnstickDistance(position, info.Floor, (byLeaf ? LeavesOf(door) : null), viking.GetRadius());
 				if (Mathf.Abs(position.y - info.Floor.y) <= FloorReach && distance <= UnstickReach && distance < best)
 				{
 					nearest = door;
@@ -5608,7 +5623,7 @@ namespace VikingVillages
 			// Shut on a viking standing in its leaf's swing, a wall's gate would sweep them back through the gateway
 			if (open && VillageStakeWall.IsWallGate(nearest) && SweepsShut(nearest, position, viking.GetRadius()))
 			{
-				TestLog.Count("Wall gates left open beside a stuck viking", "in the leaf's swing");
+				NoteLeftOpen(viking, state, nearest);
 				return(false);
 			}
 			state.UnstickAt = Time.time + UnstickWait;
@@ -5626,6 +5641,129 @@ namespace VikingVillages
 				Plugin.Log.LogInfo("Door: " + DebugName(viking) + " was stuck, so it " + (open ? "closes " : "opens ") + DoorName(nearest));
 			}
 			return(true);
+		}
+
+		/// <summary>
+		/// Writes to the log and counts that a stuck viking leaves a wall's gate open, as it stands in the gate's swing,
+		/// once each time it's stuck there
+		/// </summary>
+		/// <param name="viking">The viking</param>
+		/// <param name="state">The viking's state</param>
+		/// <param name="gate">The gate</param>
+		private static void NoteLeftOpen(Character viking, VikingState state, Door gate)
+		{
+			bool same = (state.LeftOpen == gate && Time.time - state.LeftOpenAt <= UnstickWait);
+			state.LeftOpen = gate;
+			state.LeftOpenAt = Time.time;
+			if (same)
+			{
+				return;
+			}
+			TestLog.Count("Wall gates left open beside a stuck viking", "in the leaf's swing");
+			if (TestLog.On || Player.m_debugMode)
+			{
+				Plugin.Log.LogInfo("Gate: " + TestLog.Name(viking, "F1") + " is stuck beside " + DoorName(gate) + " but leaves it open, standing in its leaf's swing");
+			}
+		}
+
+		/// <summary>
+		/// Finds where a door's leaf hangs, and a double door's other wing's
+		/// </summary>
+		/// <param name="door">The door</param>
+		/// <returns>Each leaf's hinge and free end, none for a door with no leaf that swings</returns>
+		private static List<(Vector3 Hinge, Vector3 Tip)> LeavesOf(Door door)
+		{
+			List<(Vector3 Hinge, Vector3 Tip)> leaves = new List<(Vector3 Hinge, Vector3 Tip)>();
+			foreach (Door wing in new Door[] { door, OtherWing(door) })
+			{
+				if (wing == null)
+				{
+					continue;
+				}
+				foreach (Collider collider in wing.GetComponentsInChildren<Collider>())
+				{
+					Rigidbody leaf = collider.attachedRigidbody;
+					if (!collider.isTrigger && leaf != null)
+					{
+						leaves.Add((leaf.position, VillageLife.LeafTip(leaf)));
+						break;
+					}
+				}
+			}
+			return(leaves);
+		}
+
+		/// <summary>
+		/// Finds where a viking standing in the swing of a wall's open gate can step directly to, out of the swing of both
+		/// its leaves on the viking's side, without leaving the navmesh (see DoorGeometry.OutOfSwing)
+		/// </summary>
+		/// <param name="viking">The viking</param>
+		/// <param name="door">The gate, or either wing of a double one</param>
+		/// <param name="spot">Given the spot, level with the viking</param>
+		/// <param name="why">Given why there's none, for the log, or null</param>
+		/// <returns>True when there is one</returns>
+		internal static bool OutOfSwing(Character viking, Door door, out Vector3 spot, out string why)
+		{
+			spot = viking.transform.position;
+			why = null;
+			if (!VillageStakeWall.IsWallGate(door))
+			{
+				why = "not a wall's gate to shut";
+				return(false);
+			}
+			DoorInfo info = GetInfo(door);
+			Vector3 position = viking.transform.position;
+			float body = viking.GetRadius();
+			if (!SweepsShut(door, position, body))
+			{
+				why = "not in its swing";
+				return(false);
+			}
+			Vector3 outward = info.Facing * ((DoorGeometry.Along(info, 1, position) >= 0f) ? 1f : -1f);
+			if (!DoorGeometry.OutOfSwing(info.Floor, outward, LeavesOf(door), body, out spot))
+			{
+				why = "its swing reaching too far out";
+				return(false);
+			}
+			spot.y = position.y;
+			if (PathCorners.LeavesNavmesh(viking.GetBaseAI(), position, spot, out float _))
+			{
+				why = "no clear ground out of its swing";
+				return(false);
+			}
+			return(true);
+		}
+
+		/// <summary>
+		/// Shuts an open gate for a viking that has stepped out of its swing, once no one else and no cart stands in the
+		/// gateway and no one else is crossing it
+		/// </summary>
+		/// <param name="viking">The viking, on its owner</param>
+		/// <param name="door">The gate, or either wing of a double one</param>
+		/// <returns>True once it has swung shut or is gone</returns>
+		internal static bool ShutFromOutside(Character viking, Door door)
+		{
+			if (!IsUsable(door))
+			{
+				return(true);
+			}
+			DoorInfo info = GetInfo(door);
+			Door first = (info.Door ? info.Door : door);
+			if (IsSwinging(first))
+			{
+				return(false);
+			}
+			if (!AnyWingOpen(first))
+			{
+				return(true);
+			}
+			if (IsOccupied(info, viking) || CrossedByOther(first, viking, out Crossing _) || SweepsShut(first, viking.transform.position, viking.GetRadius()))
+			{
+				return(false);
+			}
+			AskDoor(first, 0);
+			states.GetOrCreateValue(viking).Opened.RemoveAll((OpenedDoor opened) => opened.Door == first);
+			return(false);
 		}
 
 		/// <summary>
@@ -7757,6 +7895,72 @@ namespace VikingVillages
 			// between
 			float turn = Mathf.Sign(open.x * shut.y - open.y * shut.x);
 			return((open.x * stands.y - open.y * stands.x) * turn >= 0f && (stands.x * shut.y - stands.y * shut.x) * turn >= 0f);
+		}
+
+		/// <summary>
+		/// How far out from a doorway's middle a spot clear of its leaves' swing is looked for, from and to, how far apart
+		/// the spots looked at are, how much farther than a body's radius it keeps from the swing, and how far past its
+		/// body someone stands at a leaf, in meters
+		/// </summary>
+		private const float SwingOutFrom = 1f;
+		private const float SwingOutMost = 3f;
+		private const float SwingOutStep = 0.1f;
+		private const float SwingOutClearance = 0.1f;
+		private const float AtLeafReach = 0.3f;
+
+		/// <summary>
+		/// Finds the spot nearest a doorway, directly out from its middle, where none of its open leaves would swing through
+		/// someone as they shut (see InSwing)
+		/// </summary>
+		/// <param name="middle">The middle of the doorway</param>
+		/// <param name="outward">The way out from the doorway, level and of length 1</param>
+		/// <param name="leaves">Each leaf's hinge and free end</param>
+		/// <param name="body">Their body's radius, in meters</param>
+		/// <param name="spot">Given the spot, or the middle when there's none</param>
+		/// <returns>False when the swing reaches past SwingOutMost</returns>
+		internal static bool OutOfSwing(Vector3 middle, Vector3 outward, List<(Vector3 Hinge, Vector3 Tip)> leaves, float body, out Vector3 spot)
+		{
+			for (float distance = SwingOutFrom; distance <= SwingOutMost; distance += SwingOutStep)
+			{
+				Vector3 at = middle + outward * distance;
+				if (!leaves.Exists(((Vector3 Hinge, Vector3 Tip) leaf) => InSwing(leaf.Hinge, leaf.Tip, middle, at, body + SwingOutClearance)))
+				{
+					spot = at;
+					return(true);
+				}
+			}
+			spot = middle;
+			return(false);
+		}
+
+		/// <summary>
+		/// Checks whether someone stands at a leaf, their body touching it or nearly, on either side or at its end
+		/// </summary>
+		/// <param name="hinge">Where the leaf swings from</param>
+		/// <param name="tip">The leaf's free end</param>
+		/// <param name="position">Where they stand</param>
+		/// <param name="body">Their body's radius, in meters</param>
+		/// <returns>True when they do</returns>
+		internal static bool AtLeaf(Vector3 hinge, Vector3 tip, Vector3 position, float body)
+		{
+			return(LeafGap(hinge, tip, position, position) <= body + AtLeafReach);
+		}
+
+		/// <summary>
+		/// Works out how far off a door counts as being for a stuck viking - how far its doorway's middle is, or
+		/// UnstickReach when the middle is farther but the viking stands at one of its open leaves (see AtLeaf), as behind
+		/// a wall gate's, so any door within reach comes before it
+		/// </summary>
+		/// <param name="position">Where the viking stands</param>
+		/// <param name="middle">The middle of the doorway</param>
+		/// <param name="leaves">Each open leaf's hinge and free end, or null for none to go by</param>
+		/// <param name="body">The viking's radius, in meters</param>
+		/// <returns>The distance in meters, past UnstickReach when the door is out of reach</returns>
+		internal static float UnstickDistance(Vector3 position, Vector3 middle, List<(Vector3 Hinge, Vector3 Tip)> leaves, float body)
+		{
+			float distance = Utils.DistanceXZ(position, middle);
+			bool atLeaf = (distance > VikingDoors.UnstickReach && leaves != null && leaves.Exists(((Vector3 Hinge, Vector3 Tip) leaf) => AtLeaf(leaf.Hinge, leaf.Tip, position, body)));
+			return(atLeaf ? VikingDoors.UnstickReach : distance);
 		}
 
 		/// <summary>

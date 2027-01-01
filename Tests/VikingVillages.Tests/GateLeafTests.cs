@@ -83,6 +83,135 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks a real village gate whose open leaf's end a viking's body caught on while its path passed clear of the
+		/// leaf - the path brushes the leaf, though it doesn't cross it, and the spot beside the end has a way on to the
+		/// path's next corner that doesn't
+		/// </summary>
+		[Fact]
+		public void StepsClearOfALeafsEndCaughtOn()
+		{
+			Vector3 hinge = new Vector3(1124.55f, 99f, 2799.65f);
+			Vector3 tip = new Vector3(1123.2f, 99f, 2798.3f);
+			Vector3 stands = new Vector3(1122.9f, 98.7f, 2798f);
+			Vector3 corner = new Vector3(1124.1f, 98.6f, 2798.4f);
+			List<Vector3> line = new List<Vector3> { stands, corner };
+			Assert.False(DoorGeometry.LeafBetween(hinge, tip, 0f, stands, corner));
+			Assert.True(VillageLife.BrushesLeaf(line, hinge, tip, 0.5f));
+			Vector3 spot = VillageLife.BesideLeafTip(hinge, tip, stands, corner, 0.85f);
+			Assert.Equal(0.85f, Utils.DistanceXZ(spot, tip), 2);
+			Assert.False(VillageLife.BrushesLeaf(new List<Vector3> { spot, corner }, hinge, tip, 0.5f));
+		}
+
+		/// <summary>
+		/// Checks that the spot off the end of a leaf 2m long along z lies on the side the way passes, and out past the end
+		/// when the way passes beyond it
+		/// </summary>
+		/// <param name="fromX">How far to the side of the leaf the way starts, in meters</param>
+		/// <param name="fromZ">How far along the leaf from its hinge it starts</param>
+		/// <param name="toX">How far to the side it ends</param>
+		/// <param name="toZ">How far along the leaf it ends</param>
+		/// <param name="spotX">How far to the side the spot is</param>
+		/// <param name="spotZ">How far along the leaf the spot is</param>
+		[Theory]
+		[InlineData(0.3f, 2.4f, 0.6f, 0f, 0.85f, 2f)]
+		[InlineData(-0.3f, 2.4f, -0.6f, 0f, -0.85f, 2f)]
+		[InlineData(0.3f, 2.4f, -3f, 2.4f, 0f, 2.85f)]
+		public void StepsToTheSideItsWayPasses(float fromX, float fromZ, float toX, float toZ, float spotX, float spotZ)
+		{
+			Vector3 spot = VillageLife.BesideLeafTip(Vector3.zero, new Vector3(0f, 0f, 2f), new Vector3(fromX, 0f, fromZ), new Vector3(toX, 0f, toZ), 0.85f);
+			Assert.Equal(spotX, spot.x, 3);
+			Assert.Equal(spotZ, spot.z, 3);
+		}
+
+		/// <summary>
+		/// Checks that a way leading off from a leaf the body touches doesn't brush it, nor does a path with no corners
+		/// </summary>
+		[Fact]
+		public void LeavesALeafItsWayLeadsOffFrom()
+		{
+			Vector3 tip = new Vector3(0f, 0f, 2f);
+			Assert.False(VillageLife.BrushesLeaf(new List<Vector3> { new Vector3(0.4f, 0f, 1.8f), new Vector3(3f, 0f, 1.8f) }, Vector3.zero, tip, 0.5f));
+			Assert.False(VillageLife.BrushesLeaf(new List<Vector3> { new Vector3(0.4f, 0f, 1.8f) }, Vector3.zero, tip, 0.5f));
+		}
+
+		/// <summary>
+		/// Checks that the spot out of a pair of gates' swing is clear of both open leaves on either side of the gateway, no
+		/// farther out than it has to be, and that leaves reaching too far leave none
+		/// </summary>
+		/// <param name="side">1 or -1 for the side the leaves are open on</param>
+		[Theory]
+		[InlineData(1f)]
+		[InlineData(-1f)]
+		public void FindsASpotOutOfBothLeavesSwing(float side)
+		{
+			Vector3 left = new Vector3(-2f, 0f, 0f);
+			Vector3 right = new Vector3(2f, 0f, 0f);
+			Vector3 outward = new Vector3(0f, 0f, side);
+			List<(Vector3 Hinge, Vector3 Tip)> leaves = new List<(Vector3 Hinge, Vector3 Tip)> { (left, left + outward * 1.9f), (right, right + outward * 1.9f) };
+			Assert.True(DoorGeometry.OutOfSwing(Vector3.zero, outward, leaves, 0.5f, out Vector3 spot));
+			Assert.Equal(0f, spot.x, 3);
+			Assert.InRange(spot.z * side, 1.4f, 1.7f);
+			foreach ((Vector3 Hinge, Vector3 Tip) leaf in leaves)
+			{
+				Assert.False(DoorGeometry.InSwing(leaf.Hinge, leaf.Tip, Vector3.zero, spot, 0.5f));
+			}
+			List<(Vector3 Hinge, Vector3 Tip)> tooLong = new List<(Vector3 Hinge, Vector3 Tip)> { (left, left + outward * 6f) };
+			Assert.False(DoorGeometry.OutOfSwing(Vector3.zero, outward, tooLong, 0.5f, out Vector3 _));
+		}
+
+		/// <summary>
+		/// Checks that someone pressed against the back of a leaf stands at it however far out from the wall, and someone a
+		/// step off doesn't
+		/// </summary>
+		/// <param name="x">How far behind the leaf they stand, in meters</param>
+		/// <param name="z">How far out from the wall they stand, in meters</param>
+		/// <param name="at">Whether they're at it</param>
+		[Theory]
+		[InlineData(-0.5f, 0.8f, true)]
+		[InlineData(-0.5f, 1.4f, true)]
+		[InlineData(-1f, 1.4f, false)]
+		[InlineData(0f, 3f, false)]
+		public void KnowsWhoStandsAtALeaf(float x, float z, bool at)
+		{
+			Assert.Equal(at, DoorGeometry.AtLeaf(Vector3.zero, new Vector3(0f, 0f, 1.9f), new Vector3(x, 0f, z), 0.5f));
+		}
+
+		/// <summary>
+		/// Checks that a real village's pair of gates is in reach of vikings held up behind its open leaf, each farther
+		/// from the gateway's middle than UnstickReach but near enough to be looked at, and out of reach without the leaf
+		/// to go by or for someone off behind it
+		/// </summary>
+		/// <param name="x">Where they stand along x</param>
+		/// <param name="z">Where they stand along z</param>
+		/// <param name="inReach">Whether the gate is in reach by its leaf</param>
+		[Theory]
+		[InlineData(1168.4f, 2789.5f, true)]
+		[InlineData(1168.3f, 2789.6f, true)]
+		[InlineData(1168.4f, 2789.6f, true)]
+		[InlineData(1167.9f, 2789.6f, false)]
+		public void ReachesAGateFromBehindItsLeaf(float x, float z, bool inReach)
+		{
+			Vector3 middle = new Vector3(1171.05f, 97f, 2789.65f);
+			List<(Vector3 Hinge, Vector3 Tip)> leaves = new List<(Vector3 Hinge, Vector3 Tip)> { (new Vector3(1169.58f, 98f, 2788.7f), new Vector3(1168.55f, 98f, 2790.3f)) };
+			Vector3 stands = new Vector3(x, 96.8f, z);
+			Assert.InRange(Utils.DistanceXZ(stands, middle), VikingDoors.UnstickReach + 0.1f, VikingDoors.UnstickLook);
+			Assert.Equal(inReach, DoorGeometry.UnstickDistance(stands, middle, leaves, 0.5f) <= VikingDoors.UnstickReach);
+			Assert.False(DoorGeometry.UnstickDistance(stands, middle, null, 0.5f) <= VikingDoors.UnstickReach);
+		}
+
+		/// <summary>
+		/// Checks that a door within UnstickReach counts as far off as its doorway's middle, whether or not the viking
+		/// stands at its leaf, so it comes before one in reach only by its leaf
+		/// </summary>
+		[Fact]
+		public void MeasuresADoorInReachToItsMiddle()
+		{
+			List<(Vector3 Hinge, Vector3 Tip)> leaves = new List<(Vector3 Hinge, Vector3 Tip)> { (new Vector3(1.8f, 0f, 0f), new Vector3(1.8f, 0f, 1.9f)) };
+			Assert.Equal(2.3f, DoorGeometry.UnstickDistance(new Vector3(2.3f, 0f, 0f), Vector3.zero, leaves, 0.5f), 3);
+			Assert.Equal(2.3f, DoorGeometry.UnstickDistance(new Vector3(2.3f, 0f, 0f), Vector3.zero, null, 0.5f), 3);
+		}
+
+		/// <summary>
 		/// Checks when a house gate's open leaf, hinged 0.69m to the side of its doorway and reaching 1.67m out, stands
 		/// between someone and the point 1.2m out in front of the doorway - for one behind it, even level with its end, but
 		/// not for one in front of the doorway, out past its end or on the doorway's other side
