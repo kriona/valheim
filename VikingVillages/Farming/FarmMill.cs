@@ -160,12 +160,13 @@ namespace VikingVillages
 				return;
 			}
 			Vector2 half = FarmPlots.ReservedHalf(GroundHalf(biome));
+			SpotTally tally = new SpotTally();
 			foreach (Vector3 spot in FarmPlots.SpotsOutward(middle, plazaRadius, VillageLayout.HouseReach(reach), reach, FarmPlots.RandomTurn))
 			{
 				Vector3 point = spot;
 				point.y = VillageLayout.GroundHeight(point);
 				float yaw = FarmPlots.YawToward(point, middle);
-				if (!FarmPlots.Fits(generator, point, yaw, half, middle, reach, plazaRadius))
+				if (!FarmPlots.Fits(generator, point, yaw, half, middle, reach, plazaRadius, tally))
 				{
 					continue;
 				}
@@ -179,7 +180,7 @@ namespace VikingVillages
 				Plugin.Log.LogInfo("Planned the windmill of the farm at " + Coords.Of(middle) + " at " + Coords.Of(point));
 				return;
 			}
-			Plugin.Log.LogWarning("Found no room for a windmill in the farm at " + Coords.Of(middle));
+			Plugin.Log.LogWarning("Found no room for a windmill in the farm at " + Coords.Of(middle) + " " + tally.Describe());
 		}
 
 		/// <summary>

@@ -252,10 +252,15 @@ namespace VikingVillages
 			List<Pen> pens = new List<Pen>();
 			foreach (Livestock.Animal animal in wanted)
 			{
-				Pen pen = ((wallRadius > 0f) ? PlaceAgainstWall(generator, middle, wallRadius, plazaRadius, animal) : null) ?? PlaceOne(generator, middle, reach, plazaRadius, animal);
+				SpotTally tally = new SpotTally();
+				Pen pen = ((wallRadius > 0f) ? PlaceAgainstWall(generator, middle, wallRadius, plazaRadius, animal, tally) : null) ?? PlaceOne(generator, middle, reach, plazaRadius, animal, tally);
 				if (pen != null)
 				{
 					pens.Add(pen);
+				}
+				else
+				{
+					Plugin.Log.LogInfo("Pen room: no room for a pen of " + animal.Prefab + " in the farm at " + Coords.Of(middle) + " " + tally.Describe());
 				}
 			}
 			ZDO zdo = ((generator.m_nview != null) ? generator.m_nview.GetZDO() : null);
@@ -278,8 +283,9 @@ namespace VikingVillages
 		/// <param name="reach">How far from its middle its rooms can stand, in meters</param>
 		/// <param name="plazaRadius">How far from its middle the plaza reaches, in meters</param>
 		/// <param name="animal">The animal</param>
+		/// <param name="tally">Counts what ruled out the spots</param>
 		/// <returns>The pen, or null when no spot had room for it</returns>
-		private static Pen PlaceOne(DungeonGenerator generator, Vector3 middle, float reach, float plazaRadius, Livestock.Animal animal)
+		private static Pen PlaceOne(DungeonGenerator generator, Vector3 middle, float reach, float plazaRadius, Livestock.Animal animal, SpotTally tally)
 		{
 			Vector2 half = FarmPlots.ReservedHalf(animal.Big ? BigHalf : SmallHalf);
 			foreach (Vector3 spot in FarmPlots.SpotsOutward(middle, plazaRadius, VillageLayout.HouseReach(reach), reach, FarmPlots.RandomTurn))
@@ -287,8 +293,13 @@ namespace VikingVillages
 				Vector3 point = spot;
 				point.y = VillageLayout.GroundHeight(point);
 				float yaw = FarmPlots.YawToward(point, middle);
-				if (!FarmPlots.Fits(generator, point, yaw, half, middle, reach, plazaRadius) || (animal.ByWater && !WaterBeside(point, yaw, half)))
+				if (!FarmPlots.Fits(generator, point, yaw, half, middle, reach, plazaRadius, tally))
 				{
+					continue;
+				}
+				if (animal.ByWater && !WaterBeside(point, yaw, half))
+				{
+					tally.Add(SpotRefusal.NoWater);
 					continue;
 				}
 				FarmPlots.Reserve(FarmPlots.Footprint(point, yaw, half));
@@ -307,8 +318,9 @@ namespace VikingVillages
 		/// <param name="wallRadius">How far from its middle the stake wall stands, in meters</param>
 		/// <param name="plazaRadius">How far from its middle the plaza reaches, in meters</param>
 		/// <param name="animal">The animal</param>
+		/// <param name="tally">Counts what ruled out the spots</param>
 		/// <returns>The pen, or null when no spot along the wall had room for it</returns>
-		private static Pen PlaceAgainstWall(DungeonGenerator generator, Vector3 middle, float wallRadius, float plazaRadius, Livestock.Animal animal)
+		private static Pen PlaceAgainstWall(DungeonGenerator generator, Vector3 middle, float wallRadius, float plazaRadius, Livestock.Animal animal, SpotTally tally)
 		{
 			Vector2 half = (animal.Big ? BigHalf : SmallHalf);
 			Vector2 reserved = FarmPlots.ReservedHalf(half);
@@ -326,8 +338,13 @@ namespace VikingVillages
 				float yaw = FarmPlots.YawToward(point, middle);
 				Vector3 keptCenter = point + FarmPlots.Turn(new Vector3(margin / 2f, 0f, 0f), yaw);
 				// The corners of the ground kept beside the pen's back reach a little past the wall's line
-				if (!FarmPlots.Fits(generator, keptCenter, yaw, kept, middle, wallRadius + margin, plazaRadius) || (animal.ByWater && !WaterBeside(point, yaw, reserved)))
+				if (!FarmPlots.Fits(generator, keptCenter, yaw, kept, middle, wallRadius + margin, plazaRadius, tally))
 				{
+					continue;
+				}
+				if (animal.ByWater && !WaterBeside(point, yaw, reserved))
+				{
+					tally.Add(SpotRefusal.NoWater);
 					continue;
 				}
 				FarmPlots.Reserve(FarmPlots.Footprint(keptCenter, yaw, kept));

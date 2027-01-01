@@ -500,13 +500,13 @@ namespace VikingVillages
 			}
 			List<Plot> plots = new List<Plot>();
 			List<Crops.Crop> left = new List<Crops.Crop>(wanted);
-			PlaceAll(generator, middle, reach, plazaRadius, left, int.MaxValue, plots);
+			bool crowded = PlaceAll(generator, middle, reach, plazaRadius, left, int.MaxValue, plots);
 			HashSet<string> placed = new HashSet<string>(plots.SelectMany((Plot plot) => plot.Beds));
 			int missing = wanted.Count((Crops.Crop crop) => crop.Biome == biome && !placed.Contains(crop.Key));
 			if (missing > 0)
 			{
 				List<Crops.Crop> standIns = CropUse.StandIns(biome, wanted.Select((Crops.Crop crop) => crop.Key).ToList());
-				PlaceAll(generator, middle, reach, plazaRadius, standIns, missing, plots);
+				crowded |= PlaceAll(generator, middle, reach, plazaRadius, standIns, missing, plots);
 			}
 			ZDO zdo = ((generator.m_nview != null) ? generator.m_nview.GetZDO() : null);
 			if (zdo != null && plots.Count > 0)
@@ -514,7 +514,7 @@ namespace VikingVillages
 				zdo.Set(PlotsKey, Write(plots));
 			}
 			string crops = string.Join(", ", plots.Select((Plot plot) => string.Join(" and ", plot.Beds)));
-			Plugin.Log.LogInfo("Planned " + plots.Count + " fields in the farm at " + Coords.Of(middle) + " for its " + wanted.Count + " crops: " + ((plots.Count > 0) ? crops : "no room for any"));
+			Plugin.Log.LogInfo("Planned " + plots.Count + " fields in the farm at " + Coords.Of(middle) + " for its " + wanted.Count + " crops: " + ((plots.Count > 0) ? crops : (crowded ? "no room for any" : "none grows on its ground")));
 		}
 
 		/// <summary>
@@ -528,14 +528,22 @@ namespace VikingVillages
 		/// <param name="left">The crops still to place, the first first, taken off as they're placed or given up on</param>
 		/// <param name="limit">The most beds to place</param>
 		/// <param name="plots">The plots placed, added to</param>
-		private static void PlaceAll(DungeonGenerator generator, Vector3 middle, float reach, float plazaRadius, List<Crops.Crop> left, int limit, List<Plot> plots)
+		/// <returns>True when a crop that grows on some of the farm's ground was given up on for want of room</returns>
+		private static bool PlaceAll(DungeonGenerator generator, Vector3 middle, float reach, float plazaRadius, List<Crops.Crop> left, int limit, List<Plot> plots)
 		{
 			int beds = 0;
+			bool crowded = false;
 			while (left.Count > 0 && beds < limit)
 			{
-				Plot plot = PlaceOne(generator, middle, reach, plazaRadius, left, limit - beds);
+				SpotTally tally = new SpotTally();
+				Plot plot = PlaceOne(generator, middle, reach, plazaRadius, left, limit - beds, tally);
 				if (plot == null)
 				{
+					if (tally.Total > 0 && !tally.OnlyNothingGrows)
+					{
+						crowded = true;
+						Plugin.Log.LogInfo("Field room: no room for a field of " + left[0].Key + " in the farm at " + Coords.Of(middle) + " " + tally.Describe());
+					}
 					left.RemoveAt(0);
 					continue;
 				}
@@ -546,6 +554,7 @@ namespace VikingVillages
 				beds += plot.Beds.Count;
 				plots.Add(plot);
 			}
+			return(crowded);
 		}
 
 		/// <summary>
@@ -559,8 +568,9 @@ namespace VikingVillages
 		/// <param name="plazaRadius">How far from its middle the plaza reaches, in meters</param>
 		/// <param name="left">The crops still to place</param>
 		/// <param name="room">The most beds it may have</param>
+		/// <param name="tally">Counts what ruled out the spots for a plot of the first crop alone</param>
 		/// <returns>The plot, or null when no spot had room or ground for the first crop</returns>
-		private static Plot PlaceOne(DungeonGenerator generator, Vector3 middle, float reach, float plazaRadius, List<Crops.Crop> left, int room)
+		private static Plot PlaceOne(DungeonGenerator generator, Vector3 middle, float reach, float plazaRadius, List<Crops.Crop> left, int room, SpotTally tally)
 		{
 			Crops.Crop first = left[0];
 			Crops.Growth firstGrowth = Crops.GrowthOf(first);
@@ -577,12 +587,16 @@ namespace VikingVillages
 				for (int beds = (pairs ? 2 : 1); beds >= 1; beds--)
 				{
 					Plot plot = new Plot { Center = point, Yaw = yaw };
-					if (!Fits(generator, point, yaw, ReservedHalf(beds), middle, reach, plazaRadius))
+					List<Vector2> centers = BedCenters(beds);
+					// A spot is counted once, as its smallest plot is turned down - first for what grows there, so a farm whose
+					// ground the crop never grows on is told from one with no room
+					SpotTally counted = ((beds == 1) ? tally : null);
+					if (!GrowsAt(firstGrowth, plot, centers[0]))
 					{
+						counted?.Add(SpotRefusal.NothingGrows);
 						continue;
 					}
-					List<Vector2> centers = BedCenters(beds);
-					if (!GrowsAt(firstGrowth, plot, centers[0]))
+					if (!Fits(generator, point, yaw, ReservedHalf(beds), middle, reach, plazaRadius, counted))
 					{
 						continue;
 					}
@@ -719,17 +733,59 @@ namespace VikingVillages
 		/// <param name="middle">The farm's middle</param>
 		/// <param name="reach">How far from its middle its rooms can stand, in meters</param>
 		/// <param name="plazaRadius">How far from its middle the plaza reaches, in meters</param>
+		/// <param name="tally">Counts what's in the way when it doesn't fit, or null to leave it uncounted</param>
 		/// <returns>True when it fits</returns>
-		internal static bool Fits(DungeonGenerator generator, Vector3 center, float yaw, Vector2 half, Vector3 middle, float reach, float plazaRadius)
+		internal static bool Fits(DungeonGenerator generator, Vector3 center, float yaw, Vector2 half, Vector3 middle, float reach, float plazaRadius, SpotTally tally)
 		{
-			VillageLayout.Footprint footprint = Footprint(center, yaw, half);
-			if (VillageLayout.Within(footprint, middle, plazaRadius) || OverlapsPlanned(footprint) || VillageLayout.OverlapsHouse(footprint) || VillageOaks.CrowdsField(footprint) || FarmNearbyLocations.Crowds(footprint))
+			SpotRefusal refusal = RefusalAt(generator, center, yaw, half, middle, reach, plazaRadius, out float rise);
+			if (refusal == SpotRefusal.None)
 			{
-				return(false);
+				return(true);
+			}
+			tally?.Add(refusal, rise);
+			return(false);
+		}
+
+		/// <summary>
+		/// Finds the first thing that keeps a field or pen from fitting where it stands (see Fits)
+		/// </summary>
+		/// <param name="generator">The farm's generator</param>
+		/// <param name="center">Its middle</param>
+		/// <param name="yaw">Which way it's turned, in degrees</param>
+		/// <param name="half">Half the ground it keeps, across and along it, in meters</param>
+		/// <param name="middle">The farm's middle</param>
+		/// <param name="reach">How far from its middle its rooms can stand, in meters</param>
+		/// <param name="plazaRadius">How far from its middle the plaza reaches, in meters</param>
+		/// <param name="rise">Set to how far its ground rises and falls, in meters, or 0 when something else is in the way
+		/// first</param>
+		/// <returns>What's in the way, or None when it fits</returns>
+		private static SpotRefusal RefusalAt(DungeonGenerator generator, Vector3 center, float yaw, Vector2 half, Vector3 middle, float reach, float plazaRadius, out float rise)
+		{
+			rise = 0f;
+			VillageLayout.Footprint footprint = Footprint(center, yaw, half);
+			if (VillageLayout.Within(footprint, middle, plazaRadius))
+			{
+				return(SpotRefusal.Plaza);
+			}
+			if (OverlapsPlanned(footprint))
+			{
+				return(SpotRefusal.Plot);
+			}
+			if (VillageLayout.OverlapsHouse(footprint))
+			{
+				return(SpotRefusal.House);
+			}
+			if (VillageOaks.CrowdsField(footprint))
+			{
+				return(SpotRefusal.Oak);
+			}
+			if (FarmNearbyLocations.Crowds(footprint))
+			{
+				return(SpotRefusal.Location);
 			}
 			if (DungeonGenerator.m_placedRooms.Exists((Room room) => room != null && VillageLayout.Overlaps(footprint, VillageLayout.RoomFootprint(room, room.transform.position, room.transform.rotation))))
 			{
-				return(false);
+				return(SpotRefusal.Room);
 			}
 			float low = float.MaxValue;
 			float high = float.MinValue;
@@ -738,9 +794,13 @@ namespace VikingVillages
 				for (int z = -1; z <= 1; z++)
 				{
 					Vector3 point = center + Turn(new Vector3(x * half.x, 0f, z * half.y), yaw);
-					if (Utils.DistanceXZ(point, middle) > reach || DangerousGround.IsDangerous(point))
+					if (Utils.DistanceXZ(point, middle) > reach)
 					{
-						return(false);
+						return(SpotRefusal.PastEdge);
+					}
+					if (DangerousGround.IsDangerous(point))
+					{
+						return(SpotRefusal.Burning);
 					}
 					float height = VillageLayout.GroundHeight(point);
 					low = Mathf.Min(low, height);
@@ -748,7 +808,12 @@ namespace VikingVillages
 				}
 			}
 			float water = ((ZoneSystem.instance != null) ? ZoneSystem.instance.m_waterLevel : 0f);
-			return(high - low <= MaxUnevenness && low > LowestGround(water, VillagePaths.RaisesGround(VillageCooking.GameBiomeAt(middle))));
+			rise = high - low;
+			if (low <= LowestGround(water, VillagePaths.RaisesGround(VillageCooking.GameBiomeAt(middle))))
+			{
+				return(SpotRefusal.TooLow);
+			}
+			return((rise <= MaxUnevenness) ? SpotRefusal.None : SpotRefusal.Uneven);
 		}
 
 		/// <summary>
