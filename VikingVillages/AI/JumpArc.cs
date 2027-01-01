@@ -40,9 +40,9 @@ namespace VikingVillages
 
 		/// <summary>
 		/// The body whose room is checked along the jump, in meters - narrower than a viking's own, since the navmesh
-		/// keeps its paths 0.4m back from walls and drops - how high its feet clear the higher of the two ends at the
-		/// top of the jump, and how far above the ground at either end its body starts, past the slope of the ground
-		/// under it
+		/// keeps its paths 0.4m back from walls and drops - how high its feet have to clear the higher of the
+		/// two ends on the way across, and how far above the ground at either end its body starts, past the slope of the
+		/// ground under it
 		/// </summary>
 		internal const float BodyRadius = 0.25f;
 		internal const float BodyHeight = 1.8f;
@@ -113,9 +113,11 @@ namespace VikingVillages
 		/// <param name="onMesh">Whether it has navmesh under it - without, every spot counts as one it can't walk to</param>
 		/// <param name="direction">The way it jumps</param>
 		/// <param name="filter">The navmesh it walks on and the areas it crosses</param>
+		/// <param name="up">How fast its jump goes up, in meters a second</param>
+		/// <param name="gravity">How fast gravity pulls down, in meters a second each second</param>
 		/// <param name="landing">Set to the spot on the navmesh it lands on</param>
 		/// <returns>True when it found one</returns>
-		internal static bool FindLanding(Vector3 feet, Vector3 from, bool onMesh, Vector3 direction, NavMeshQueryFilter filter, out Vector3 landing)
+		internal static bool FindLanding(Vector3 feet, Vector3 from, bool onMesh, Vector3 direction, NavMeshQueryFilter filter, float up, float gravity, out Vector3 landing)
 		{
 			landing = feet;
 			direction.y = 0f;
@@ -149,7 +151,7 @@ namespace VikingVillages
 						continue;
 					}
 					bool walks = (onMesh && !NavMesh.Raycast(from, point, out NavMeshHit _, filter));
-					if (!NeedsJump(point.y - feet.y, walks) || !Clear(feet, point))
+					if (!NeedsJump(point.y - feet.y, walks) || !Clear(feet, point, up, gravity))
 					{
 						continue;
 					}
@@ -182,13 +184,16 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Checks whether a viking's body has room all along a jump from one spot to another - rising straight up from
-		/// where it takes off to the top of the jump, across at that height, and straight down onto where it lands, its
-		/// feet at the top clearing the higher of the two by ArcClearance (see Apex)
+		/// where it takes off until its feet clear the higher of the two by ArcClearance (see Apex), across at that height,
+		/// and straight down onto where it lands, and above that height all along the way the jump carries it (see
+		/// ClearAbove)
 		/// </summary>
 		/// <param name="from">Where it takes off</param>
 		/// <param name="to">Where it lands</param>
+		/// <param name="up">How fast the jump goes up, in meters a second</param>
+		/// <param name="gravity">How fast gravity pulls down, in meters a second each second</param>
 		/// <returns>True when there's room</returns>
-		internal static bool Clear(Vector3 from, Vector3 to)
+		internal static bool Clear(Vector3 from, Vector3 to, float up, float gravity)
 		{
 			int mask = SolidMask();
 			float apex = Apex(from.y, to.y);
@@ -203,7 +208,60 @@ namespace VikingVillages
 			{
 				return(false);
 			}
-			return(!Physics.CheckCapsule(new Vector3(to.x, to.y + StepClearance + BodyRadius, to.z), new Vector3(to.x, apex + BodyHeight - BodyRadius, to.z), BodyRadius, mask, QueryTriggerInteraction.Ignore));
+			if (Physics.CheckCapsule(new Vector3(to.x, to.y + StepClearance + BodyRadius, to.z), new Vector3(to.x, apex + BodyHeight - BodyRadius, to.z), BodyRadius, mask, QueryTriggerInteraction.Ignore))
+			{
+				return(false);
+			}
+			return(ClearAbove(from, to, up, gravity, apex));
+		}
+
+		/// <summary>
+		/// Checks whether a viking's body has room along the part of a jump that carries its feet above a height, looked at
+		/// every BodyStep seconds (see ArcFeet). Every jump goes up with all its force, however near or low it lands, so
+		/// the head can meet the wall over a doorway the body would fit through
+		/// </summary>
+		/// <param name="from">Where it takes off</param>
+		/// <param name="to">Where it lands</param>
+		/// <param name="up">How fast the jump goes up, in meters a second</param>
+		/// <param name="gravity">How fast gravity pulls down, in meters a second each second</param>
+		/// <param name="above">The height its feet have to be above for its room to be checked</param>
+		/// <returns>True when there's room, false as well when the jump never gets as high as where it lands</returns>
+		private static bool ClearAbove(Vector3 from, Vector3 to, float up, float gravity, float above)
+		{
+			float time = FlightTime(up, gravity, to.y - from.y);
+			if (time <= 0f)
+			{
+				return(false);
+			}
+			int mask = SolidMask();
+			int steps = Mathf.CeilToInt(time / BodyStep);
+			for (int i = 1; i < steps; i++)
+			{
+				Vector3 feet = ArcFeet(from, to, up, gravity, time, time * i / steps);
+				if (feet.y > above && Physics.CheckCapsule(feet + Vector3.up * BodyRadius, feet + Vector3.up * (BodyHeight - BodyRadius), BodyRadius, mask, QueryTriggerInteraction.Ignore))
+				{
+					return(false);
+				}
+			}
+			return(true);
+		}
+
+		/// <summary>
+		/// Works out where a jumping viking's feet are at a moment of its jump - carried across evenly, and up and down by
+		/// the jump's push and gravity
+		/// </summary>
+		/// <param name="from">Where it takes off</param>
+		/// <param name="to">Where it lands</param>
+		/// <param name="up">How fast the jump goes up, in meters a second</param>
+		/// <param name="gravity">How fast gravity pulls down, in meters a second each second</param>
+		/// <param name="time">How long the jump is in the air, in seconds, more than 0 (see FlightTime)</param>
+		/// <param name="at">How long after it takes off, in seconds</param>
+		/// <returns>Where its feet are</returns>
+		internal static Vector3 ArcFeet(Vector3 from, Vector3 to, float up, float gravity, float time, float at)
+		{
+			Vector3 feet = Vector3.Lerp(from, to, at / time);
+			feet.y = from.y + up * at - gravity * at * at / 2f;
+			return(feet);
 		}
 
 		/// <summary>
@@ -409,8 +467,8 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Works out how high a viking's feet get at the top of a jump from one height to another - ArcClearance above
-		/// the higher
+		/// Works out how high a viking's feet have to clear the way across in a jump from one height to another -
+		/// ArcClearance above the higher, which every jump rises past (see ClearAbove)
 		/// </summary>
 		/// <param name="from">The height it takes off from</param>
 		/// <param name="to">The height it lands at</param>
@@ -519,8 +577,7 @@ namespace VikingVillages
 			for (int i = 1; i <= steps; i++)
 			{
 				float at = time * i / steps;
-				Vector3 body = Vector3.Lerp(feet, landing, at / time);
-				body.y = feet.y + up * at - gravity * at * at / 2f;
+				Vector3 body = ArcFeet(feet, landing, up, gravity, time, at);
 				if (Utils.DistanceXZ(body, other) < near && body.y < other.y + otherHeight && body.y + height > other.y)
 				{
 					return(true);

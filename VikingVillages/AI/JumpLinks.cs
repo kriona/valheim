@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using Kriona.Ground;
 using Kriona.Shared;
+using Kriona.Vikings;
 using UnityEngine;
 using UnityEngine.AI;
 
@@ -191,7 +192,8 @@ namespace VikingVillages
 		/// <summary>
 		/// A look through a tile in progress - the tile, when the game built it, the hash of the sources it was built
 		/// from and whether they were noted, why it's looked through, whether a ladder's link near it changed since the look
-		/// began, the spot looked down at next, the edges looked across so far and the jumps found
+		/// began, the spot looked down at next, how fast an unskilled viking's jump goes up, the edges looked across so far
+		/// and the jumps found
 		/// </summary>
 		private class Look
 		{
@@ -203,6 +205,7 @@ namespace VikingVillages
 			public TileState Why;
 			public bool LaddersChanged;
 			public int Next;
+			public float Up;
 			public NavMeshQueryFilter Filter;
 			public readonly HashSet<Vector3Int> Edges = new HashSet<Vector3Int>();
 			public readonly List<Link> Found = new List<Link>();
@@ -756,7 +759,7 @@ namespace VikingVillages
 		/// <param name="pathfinding">The game's pathfinding</param>
 		/// <param name="key">The game's key for the tile</param>
 		/// <param name="why">Why it's looked through</param>
-		/// <returns>The look, or null when the tile is gone or being built</returns>
+		/// <returns>The look, or null when the tile is gone or being built, or the vikings' prefab is missing</returns>
 		private static Look Begin(Pathfinding pathfinding, Vector3Int key, TileState why)
 		{
 			if (!pathfinding.m_tiles.TryGetValue(key, out Pathfinding.NavMeshTile tile) || !Built(pathfinding, tile))
@@ -764,7 +767,8 @@ namespace VikingVillages
 				return(null);
 			}
 			Pathfinding.AgentSettings settings = pathfinding.GetSettings((Pathfinding.AgentType)key.z);
-			if (settings == null)
+			GameObject prefab = ((ZNetScene.instance != null) ? ZNetScene.instance.GetPrefab(VikingCore.PCPrefabName) : null);
+			if (settings == null || prefab == null || !prefab.TryGetComponent(out Character viking))
 			{
 				return(null);
 			}
@@ -775,7 +779,7 @@ namespace VikingVillages
 				linked.LaddersChanged = false;
 			}
 			bool known = NavmeshSources.TryGet(key, out NavmeshSources.Hashes sources);
-			return(new Look { Tile = key, Center = tile.m_center, Built = tile.m_buildTime, Sources = sources, SourcesKnown = known, Why = why, Filter = new NavMeshQueryFilter { agentTypeID = settings.m_build.agentTypeID, areaMask = settings.m_areaMask | LadderLinks.AreaMask } });
+			return(new Look { Tile = key, Center = tile.m_center, Built = tile.m_buildTime, Sources = sources, SourcesKnown = known, Why = why, Up = viking.m_jumpForce, Filter = new NavMeshQueryFilter { agentTypeID = settings.m_build.agentTypeID, areaMask = settings.m_areaMask | LadderLinks.AreaMask } });
 		}
 
 		/// <summary>
@@ -822,7 +826,7 @@ namespace VikingVillages
 		/// <param name="half">Half the tile's width, in meters</param>
 		private static void TryLink(Look look, Vector3 start, Vector3 outward, float half)
 		{
-			if (!JumpArc.FindLanding(start, start, true, outward, look.Filter, out Vector3 end))
+			if (!JumpArc.FindLanding(start, start, true, outward, look.Filter, look.Up, Mathf.Max(1f, -Physics.gravity.y), out Vector3 end))
 			{
 				return;
 			}

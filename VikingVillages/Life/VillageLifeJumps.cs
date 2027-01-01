@@ -194,9 +194,11 @@ namespace VikingVillages
 			ledgeWays.Add(Ledges.Turn(toTarget, -LedgeJumpTurn));
 			bool walkable = false;
 			bool blocked = false;
+			float up = humanoid.m_jumpForce * JumpBoost();
+			float gravity = Mathf.Max(1f, -Physics.gravity.y);
 			foreach (Vector3 way in ledgeWays)
 			{
-				if (!JumpArc.FindLanding(feet, from, onMesh, way, filter, out Vector3 landing))
+				if (!JumpArc.FindLanding(feet, from, onMesh, way, filter, up, gravity, out Vector3 landing))
 				{
 					RefuseLedge("nowhere to land", null);
 					continue;
@@ -364,9 +366,11 @@ namespace VikingVillages
 			Vector3 best = feet;
 			int bestRank = int.MaxValue;
 			float bestDistance = float.MaxValue;
+			float up = humanoid.m_jumpForce * JumpBoost();
+			float gravity = Mathf.Max(1f, -Physics.gravity.y);
 			for (int i = 0; i < FenceDownWays; i++)
 			{
-				if (!JumpArc.FindLanding(feet, from, onMesh, Ledges.Turn(toTarget, i * 360f / FenceDownWays), filter, out Vector3 landing) || landing.y > feet.y - JumpArc.LeastRise || !SafeLanding(landing))
+				if (!JumpArc.FindLanding(feet, from, onMesh, Ledges.Turn(toTarget, i * 360f / FenceDownWays), filter, up, gravity, out Vector3 landing) || landing.y > feet.y - JumpArc.LeastRise || !SafeLanding(landing))
 				{
 					continue;
 				}

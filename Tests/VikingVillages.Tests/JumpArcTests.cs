@@ -120,6 +120,43 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks where a jump's feet are as it takes off, at its top and as it lands 1.8m lower and 2m out - carried
+		/// across evenly and up as high as its push takes it
+		/// </summary>
+		/// <param name="at">How long after it takes off</param>
+		/// <param name="along">How far out its feet are</param>
+		/// <param name="rise">How far above where it took off they are</param>
+		[Theory]
+		[InlineData(0f, 0f, 0f)]
+		[InlineData(0.5f, 0.8653f, 2.5f)]
+		[InlineData(1.1557f, 2f, -1.8f)]
+		public void CarriesTheFeetAlongTheJump(float at, float along, float rise)
+		{
+			Vector3 from = new Vector3(10f, 30f, 20f);
+			Vector3 to = from + new Vector3(0f, -1.8f, 2f);
+			Vector3 feet = JumpArc.ArcFeet(from, to, 10f, 20f, JumpArc.FlightTime(10f, 20f, -1.8f), at);
+			Assert.Equal(from.x, feet.x, 2);
+			Assert.Equal(from.y + rise, feet.y, 2);
+			Assert.Equal(from.z + along, feet.z, 2);
+		}
+
+		/// <summary>
+		/// Checks that a jump down 0.7m from just inside a doorway, rising 1.9m at its top, has its head over the bottom of
+		/// the wall 2.9m above the floor while its body is still under it, though one rising only ArcClearance would fit
+		/// </summary>
+		[Fact]
+		public void HitsTheWallOverADoorway()
+		{
+			Vector3 from = new Vector3(0f, 31.4f, -0.15f);
+			Vector3 to = new Vector3(0f, 30.7f, 0.92f);
+			float lintel = from.y + 2.9f;
+			Vector3 feet = JumpArc.ArcFeet(from, to, 8.7f, 20f, JumpArc.FlightTime(8.7f, 20f, to.y - from.y), 0.3f);
+			Assert.True(Mathf.Abs(feet.z) < JumpArc.BodyRadius);
+			Assert.True(feet.y + JumpArc.BodyHeight > lintel);
+			Assert.True(JumpArc.Apex(from.y, to.y) + JumpArc.BodyHeight < lintel);
+		}
+
+		/// <summary>
 		/// Checks that a jump's link costs JumpCost meters of walking whatever its length, and never less than walking
 		/// the same length
 		/// </summary>

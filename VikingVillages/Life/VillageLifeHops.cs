@@ -2091,7 +2091,7 @@ namespace VikingVillages
 			hopTakeoffAhead = Ahead();
 			hopPeak = feet.y;
 			hopSlope = Vector3.Angle(humanoid.m_lastGroundNormal, Vector3.up);
-			hopRoom = ((TestLog.On || Player.m_debugMode) && JumpArc.Clear(feet, hopLanding));
+			hopRoom = ((TestLog.On || Player.m_debugMode) && JumpArc.Clear(feet, hopLanding, humanoid.m_jumpForce * boost, gravity));
 			humanoid.Jump(true);
 			hopLaunch = humanoid.m_body.linearVelocity;
 			hopPeakVelocity = hopLaunch;
