@@ -1382,14 +1382,66 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
-		/// Checks that a bonfire is refused a middle that's under water or too steep to level
+		/// Checks that a bonfire is refused a middle that's under deep water or lava, or too steep to level
 		/// </summary>
 		[Fact]
 		public void RefusesAMiddleWithNoGroundForTheFire()
 		{
 			Vector3 middle = new Vector3(20f, 0f, 20f);
-			Assert.False(Ground(40, River(10f, 30f)).FindMiddleSpot(middle, 3.5f, 7f, true, out Vector3 _, out bool _));
+			Assert.False(Ground(40, (float x, float z) => -2f).FindMiddleSpot(middle, 3.5f, 7f, true, out Vector3 _, out bool _));
 			Assert.False(Ground(40, (float x, float z) => Dry + x).FindMiddleSpot(middle, 3.5f, 7f, true, out Vector3 _, out bool _));
+			VillagePaths.Grid lava = new VillagePaths.Grid(Vector3.zero, new Vector3(40f, 0f, 40f), Water, (Vector3 point) => Dry, (Vector3 point) => true, VillagePaths.BridgeSpanMax) { FencedIn = (Vector3 point) => false };
+			Assert.False(lava.FindMiddleSpot(middle, 3.5f, 7f, true, out Vector3 _, out bool _));
+		}
+
+		/// <summary>
+		/// Checks that the ground is raised for a bonfire in a middle under shallow water
+		/// </summary>
+		[Fact]
+		public void RaisesTheFireOutOfShallowWater()
+		{
+			Assert.True(Ground(40, River(10f, 30f)).FindMiddleSpot(new Vector3(20f, 0f, 20f), 3.5f, 7f, true, out Vector3 spot, out bool flatten));
+			AssertAt(spot, 20f, 20f);
+			Assert.True(flatten);
+			Assert.Equal(Water + 0.5f, spot.y, 3);
+		}
+
+		/// <summary>
+		/// Checks that a bonfire stays in the middle of a Swamp village whose houses stand all around it in the water,
+		/// where the ground near them is left low
+		/// </summary>
+		[Fact]
+		public void KeepsTheFireBetweenHousesInTheWater()
+		{
+			Vector3 middle = new Vector3(40f, 0f, 40f);
+			List<VillagePaths.Blocker> walls = new List<VillagePaths.Blocker>();
+			for (int i = 0; i < 12; i++)
+			{
+				float angle = i * Mathf.PI / 6f;
+				walls.Add(new VillagePaths.Blocker { Center = middle + new Vector3(Mathf.Cos(angle) * 9f, 0f, Mathf.Sin(angle) * 9f), Radius = 2f, Structure = true, Kind = VillagePaths.Kind.Avoid });
+			}
+			// Water too deep to raise past the houses joins the low ground around them to the edge, so it's no pocket to fill
+			VillagePaths.Grid grid = Ground(80, (float x, float z) => ((Vector2.Distance(new Vector2(x, z), new Vector2(40f, 40f)) <= 9f) ? Wet : -5f));
+			grid.RaiseOutOfWater(middle, new List<VillagePaths.House>(), walls);
+			grid.Mark(walls);
+			Assert.True(grid.FindMiddleSpot(middle, 2.5f, 7f, true, out Vector3 spot, out bool flatten));
+			AssertAt(spot, 40f, 40f);
+			Assert.True(flatten);
+			Assert.Equal(Water + 0.5f, spot.y, 3);
+		}
+
+		/// <summary>
+		/// Checks that low ground at the water's edge is dry once flattening raises it, so a bonfire can stand there
+		/// </summary>
+		[Fact]
+		public void GroundFlattenedOutOfTheWaterIsDry()
+		{
+			Vector3 middle = new Vector3(40f, 0f, 40f);
+			VillagePaths.Grid grid = Ground(80, (float x, float z) => ((Mathf.Abs(x - 40f) <= 6f && Mathf.Abs(z - 40f) <= 6f) ? Water + 0.3f : 2f));
+			Assert.False(grid.FindMiddleSpot(middle, 2.5f, 7f, false, out Vector3 _, out bool _));
+			grid.Flatten(middle, new List<VillagePaths.House>(), new List<VillagePaths.Blocker>());
+			Assert.True(grid.FindMiddleSpot(middle, 2.5f, 7f, false, out Vector3 spot, out bool _));
+			AssertAt(spot, 40f, 40f);
 		}
 
 		/// <summary>

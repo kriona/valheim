@@ -23,6 +23,11 @@ namespace VikingVillages
 			private readonly float[] extra;
 
 			/// <summary>
+			/// The cells of ground that burns whoever stands on it, which count as wet however high they're raised
+			/// </summary>
+			private readonly bool[] burning;
+
+			/// <summary>
 			/// The cells under something a path steers around, the water a bridge can cross, and the water under a
 			/// bridge already found
 			/// </summary>
@@ -103,6 +108,7 @@ namespace VikingVillages
 				heights = new float[width * depth];
 				blocked = new bool[width * depth];
 				wet = new bool[width * depth];
+				burning = new bool[width * depth];
 				solid = new bool[width * depth];
 				bridgeable = new bool[width * depth];
 				bridged = new bool[width * depth];
@@ -119,7 +125,8 @@ namespace VikingVillages
 						int index = z * width + x;
 						float height = groundHeight(Position(x, z, 0f));
 						heights[index] = height;
-						wet[index] = (height < waterLevel + WetHeight || (dangerous != null && dangerous(Position(x, z, height))));
+						burning[index] = (dangerous != null && dangerous(Position(x, z, height)));
+						wet[index] = (height < waterLevel + WetHeight || burning[index]);
 						blocked[index] = wet[index];
 					}
 				}
@@ -176,7 +183,8 @@ namespace VikingVillages
 			/// Works out flatter ground for the village - each cell moved toward the blurred ground around it, pulled
 			/// part of the way toward the village's average height, fully near the farm's middle and its houses and
 			/// fading out away from them, and left alone right around building pieces and under water. In front of a
-			/// house's doors it climbs or drops to the ground at the door no steeper than DoorSlope (see EasedToDoor)
+			/// house's doors it climbs or drops to the ground at the door no steeper than DoorSlope (see EasedToDoor).
+			/// Low ground at the water's edge that it raises high enough is dry ground for the paths
 			/// </summary>
 			/// <param name="farm">The farm's middle</param>
 			/// <param name="houses">The village's houses, their doors found</param>
@@ -255,6 +263,11 @@ namespace VikingVillages
 					}
 					changes[i] = change;
 					heights[i] += change;
+					if (change > 0f && !burning[i] && heights[i] >= waterLevel + WetHeight - RaisedSlack)
+					{
+						wet[i] = false;
+						blocked[i] = false;
+					}
 				}
 			}
 
@@ -1417,7 +1430,8 @@ namespace VikingVillages
 			/// <summary>
 			/// Finds the spot for a bonfire in the clear ground in the middle of a village's houses, before its paths are
 			/// found - flat open ground, or else gently sloping ground to flatten, or else the dry ground that takes the
-			/// least leveling, moved by no more than FlattenLimit
+			/// least leveling, or else shallow water to raise the ground out of, moved by no more than FlattenLimit. In a
+			/// Swamp village the ground is left low around the houses' stilts, which can leave no dry ground wide enough
 			/// </summary>
 			/// <param name="middle">The village's middle</param>
 			/// <param name="room">How much room the fire needs around it, in meters</param>
@@ -1445,7 +1459,7 @@ namespace VikingVillages
 					spot.y = level;
 					return(true);
 				}
-				return(FindLevelableSpot(middle, room, search, true, FlattenLimit, out spot));
+				return(FindLevelableSpot(middle, room, search, wet, FlattenLimit, out spot) || FindLevelableSpot(middle, room, search, burning, FlattenLimit, out spot));
 			}
 
 			/// <summary>
@@ -1468,21 +1482,22 @@ namespace VikingVillages
 			/// <returns>False when there's no such spot that close</returns>
 			public bool FindLevelableSpot(Vector3 near, float radius, float search, out Vector3 spot)
 			{
-				return(FindLevelableSpot(near, radius, search, false, float.MaxValue, out spot));
+				return(FindLevelableSpot(near, radius, search, null, float.MaxValue, out spot));
 			}
 
 			/// <summary>
-			/// Finds the ground near a point that takes the least leveling (see above), on dry ground alone when asked,
-			/// and moved by no more than a limit
+			/// Finds the ground near a point that takes the least leveling (see above), keeping off some of the cells when
+			/// asked, and moved by no more than a limit
 			/// </summary>
 			/// <param name="near">The point</param>
 			/// <param name="radius">How much room it needs around it, in meters</param>
 			/// <param name="search">How far from the point to look, in meters</param>
-			/// <param name="dry">True to stay out of water and off ground that burns</param>
+			/// <param name="avoid">Whether to keep off each cell - wet to stay on dry ground, burning to stay only off ground
+			/// that burns - or null to keep off none</param>
 			/// <param name="most">The most any of the ground can be raised or dug, in meters</param>
 			/// <param name="spot">The spot found, at the height to level the ground to</param>
 			/// <returns>False when there's no such spot that close</returns>
-			private bool FindLevelableSpot(Vector3 near, float radius, float search, bool dry, float most, out Vector3 spot)
+			private bool FindLevelableSpot(Vector3 near, float radius, float search, bool[] avoid, float most, out Vector3 spot)
 			{
 				spot = near;
 				int center = Cell(near);
@@ -1501,7 +1516,7 @@ namespace VikingVillages
 					{
 						int candidate = z * width + x;
 						float distance = Distance(candidate, center) * CellSize;
-						if (distance > search || !Levelable(candidate, reach, dry, out float low, out float high))
+						if (distance > search || !Levelable(candidate, reach, avoid, out float low, out float high))
 						{
 							continue;
 						}
@@ -1530,11 +1545,11 @@ namespace VikingVillages
 			/// </summary>
 			/// <param name="cell">The cell</param>
 			/// <param name="reach">How many cells around it to check</param>
-			/// <param name="dry">True when it has to be out of the water and off ground that burns</param>
+			/// <param name="avoid">Whether to keep off each cell, or null to keep off none</param>
 			/// <param name="low">Set to the lowest ground there</param>
 			/// <param name="high">Set to the highest ground there</param>
 			/// <returns>True when it can</returns>
-			private bool Levelable(int cell, int reach, bool dry, out float low, out float high)
+			private bool Levelable(int cell, int reach, bool[] avoid, out float low, out float high)
 			{
 				int cx = cell % width;
 				int cz = cell / width;
@@ -1549,7 +1564,7 @@ namespace VikingVillages
 							continue;
 						}
 						int index = z * width + x;
-						if (solid[index] || kept[index] || (dry && wet[index]))
+						if (solid[index] || kept[index] || (avoid != null && avoid[index]))
 						{
 							return(false);
 						}
