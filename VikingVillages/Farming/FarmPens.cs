@@ -234,7 +234,7 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Plans the pens of a village's farm being generated, once its other rooms are placed - one for each animal it
+		/// Plans the pens of a village's farm being generated, once its fields are planned - one for each animal it
 		/// keeps, with its back against the village's stake wall when it has one and there's room there (see
 		/// PlaceAgainstWall), or else as near its farmhouses as there's room, on open ground clear of everything else, even
 		/// enough to level and dry, one kept by the water only where there's water just past its fence - noting them on

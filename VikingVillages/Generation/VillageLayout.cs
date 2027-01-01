@@ -18,10 +18,12 @@ namespace VikingVillages
 	/// the farmhouses are placed first, within HouseShare of the fence's radius from the middle - or one built from a
 	/// blueprint too deep for that, as far past it as keeps its front clear of the plaza (see BlueprintBand), or one with
 	/// no room there, out to the farm's reach (see OuterBand) - then
-	/// the fields, nearest the farmhouses first (see FarmPlots.SpotsOutward), and the rest, then the village's own pens
-	/// and windmill, also nearest the farmhouses first - and no room covers the open ground within PlazaRadius of the
-	/// middle, where the bonfire goes. The game's pens, rooms with an animal spawner in them, are left out. It runs with
-	/// the generator's random numbers seeded, so a farm comes out the same each time
+	/// the rest. The fields, the village's own pens and its windmill take their room once the station buildings and the
+	/// fewest houses it needs stand (see VillageFarmhouses.ShortOf), nearest the farmhouses first (see
+	/// FarmPlots.SpotsOutward), and any farmhouses past those and the rest keep clear of them - and no room covers the
+	/// open ground within PlazaRadius of the middle, where the bonfire goes. The game's pens, rooms with an animal
+	/// spawner in them, are left out. It runs with the generator's random numbers seeded, so a farm comes out the same
+	/// each time
 	/// </remarks>
 	internal static class VillageLayout
 	{
@@ -175,18 +177,15 @@ namespace VikingVillages
 			bool walled = VillageStakeWall.GetsWall(biomeIndex);
 			int farmhouseIndex = 0;
 			int blueprintsBuilt = 0;
+			int stations = BlueprintPlan.StationCount(plan);
+			bool grounds = false;
 			for (int kind = FarmhouseKind; kind <= PenKind; kind++)
 			{
-				// The fields are planned once the farmhouses stand, ahead of the rest, which keep clear of them, and the
-				// village's own pens, which take the place of the game's, once the rest stand
-				if (kind == OtherKind)
+				// A farm that never had the fewest houses it needs plans its fields, pens and windmill with every farmhouse
+				// placed, still ahead of the other rooms, which keep clear of them
+				if (kind == OtherKind && !grounds)
 				{
-					FarmPlots.Plan(generator, middle, reach, PlazaRadius);
-				}
-				else if (kind == PenKind)
-				{
-					FarmPens.Plan(generator, middle, reach, PlazaRadius, (walled ? radius : 0f));
-					FarmMill.Plan(generator, middle, reach, PlazaRadius);
+					PlanGrounds(generator, middle, reach, (walled ? radius : 0f));
 				}
 				float near = ((kind == PenKind) ? reach * PenShare : 0f);
 				float far = ((kind == FarmhouseKind) ? HouseReach(reach) : reach);
@@ -195,6 +194,13 @@ namespace VikingVillages
 					if (Kind(room) != kind)
 					{
 						continue;
+					}
+					// The fields, pens and windmill take their room as soon as the farm has its station buildings and the
+					// fewest houses it needs, and the farmhouses after that go in the room left
+					if (kind == FarmhouseKind && !grounds && farmhouseIndex >= stations && VillageFarmhouses.ShortOf(generator, out int _, out int _) == 0)
+					{
+						grounds = true;
+						PlanGrounds(generator, middle, reach, (walled ? radius : 0f));
 					}
 					picked[kind]++;
 					// In a village built from blueprints, each farmhouse is built from its design instead, or when the design
@@ -279,6 +285,20 @@ namespace VikingVillages
 			}
 			summary += ", " + blueprintsBuilt + " of the farmhouses built from " + ((plan != null) ? plan.Count : 0) + " planned blueprints, kept clear of " + VillageOaks.FarmOakCount + " oaks and " + FarmNearbyLocations.FarmSpotCount + " locations";
 			Plugin.Log.LogInfo(summary);
+		}
+
+		/// <summary>
+		/// Plans a farm's fields, pens and windmill, in that order, each clear of what's placed and planned before it
+		/// </summary>
+		/// <param name="generator">The farm's generator</param>
+		/// <param name="middle">The farm's middle</param>
+		/// <param name="reach">How far from the middle the farm's rooms can stand, in meters</param>
+		/// <param name="wallRadius">How far from the middle its stake wall stands, in meters, or 0 when it has none</param>
+		private static void PlanGrounds(DungeonGenerator generator, Vector3 middle, float reach, float wallRadius)
+		{
+			FarmPlots.Plan(generator, middle, reach, PlazaRadius);
+			FarmPens.Plan(generator, middle, reach, PlazaRadius, wallRadius);
+			FarmMill.Plan(generator, middle, reach, PlazaRadius);
 		}
 
 		/// <summary>
@@ -712,8 +732,7 @@ namespace VikingVillages
 					rooms++;
 					continue;
 				}
-				// None are planned while the farm's farmhouses are placed, only by the time it's given a house after (see
-				// BuildTierAHouse)
+				// The farm's fields, pens and windmill are planned once it has the fewest houses it needs (see Lay)
 				if (FarmPlots.OverlapsPlanned(footprint))
 				{
 					plots++;

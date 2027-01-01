@@ -360,6 +360,16 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Counts the station buildings in a village's plan, which come first in it (see Pick)
+		/// </summary>
+		/// <param name="plan">The designs, null for one built as the game's own farmhouse, or null for no plan</param>
+		/// <returns>The number of station buildings</returns>
+		internal static int StationCount(List<VillageBlueprints.Design> plan)
+		{
+			return((plan != null) ? plan.FindAll((VillageBlueprints.Design design) => design != null && IsRequired(design.Kind)).Count : 0);
+		}
+
+		/// <summary>
 		/// Works out the height the lowest floor of a required building standing on its floors is at on ground that doesn't
 		/// fit it as it is - the ground's average height, the way any such design's is, or the lowest the farm's rooms can
 		/// stand or DryClearance above the water when either is higher, the ground under it being raised to it as the

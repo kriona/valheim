@@ -115,6 +115,20 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that only station buildings are counted, not houses or the game's own farmhouses
+		/// </summary>
+		[Fact]
+		public void CountsTheStationBuildings()
+		{
+			VillageBlueprints.Design cookhouse = Design("Cookhouse 1A", 'A');
+			cookhouse.Kind = "Cookhouse";
+			VillageBlueprints.Design house = Design("House 1A", 'A');
+			house.Kind = BlueprintPlan.HousesFolder;
+			Assert.Equal(1, BlueprintPlan.StationCount(new List<VillageBlueprints.Design> { cookhouse, house, null }));
+			Assert.Equal(0, BlueprintPlan.StationCount(null));
+		}
+
+		/// <summary>
 		/// Checks that a design's biome and folder are read from its path, and a path not two folders deep isn't
 		/// </summary>
 		[Fact]

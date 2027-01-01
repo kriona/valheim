@@ -480,10 +480,10 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Plans the fields of a village's farm being generated, once its farmhouses are placed and before its other
-		/// rooms - a plot for each two of the crops its biome grows (see CropUse.Wanted), on open ground inside the
-		/// fence, clear of its rooms, houses, plaza and oaks, the ground even enough to level, dry and growing the crops
-		/// of each of its beds - noting them on the generator. A crop of the village's own biome with no ground to grow
+		/// Plans the fields of a village's farm being generated, once it has the fewest houses it needs and before its
+		/// other farmhouses and rooms - a plot for each two of the crops its biome grows (see CropUse.Wanted), on open
+		/// ground inside the fence, clear of its rooms, houses, plaza and oaks, the ground even enough to level, dry and
+		/// growing the crops of each of its beds - noting them on the generator. A crop of the village's own biome with no ground to grow
 		/// on is made up for by the best crop that grows on the farm's ground (see CropUse.StandIns)
 		/// </summary>
 		/// <param name="generator">The farm's generator</param>
