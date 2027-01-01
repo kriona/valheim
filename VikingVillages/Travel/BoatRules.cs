@@ -797,6 +797,107 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Where vikings can set sail from when they can't get to the water's edge their quest sets sail at (see
+		/// LaunchStands and LaunchBoats) - how far apart the spots on the way there are looked at, how far back each spot
+		/// tried is from the one before, in meters, how many are tried, and how many places for the boats are checked for
+		/// a clear way to the sea from each
+		/// </summary>
+		private const float StandLook = 2f;
+		private const float StandBack = 6f;
+		internal const int StandTries = 4;
+		internal const int LaunchJoinTries = 3;
+
+		/// <summary>
+		/// Lists the spots vikings could set sail from short of a shore they can't get to - the last ground they can stand
+		/// on toward it before the first swim, spots back from there toward them, and where they stand
+		/// </summary>
+		/// <param name="from">Where they stand</param>
+		/// <param name="shore">The shore they can't get to</param>
+		/// <param name="swims">Whether a spot has to be swum</param>
+		/// <returns>The spots, nearest the shore first and where they stand last, StandTries of them at most</returns>
+		internal static List<Vector3> LaunchStands(Vector3 from, Vector3 shore, System.Func<Vector3, bool> swims)
+		{
+			Vector3 way = Flat(shore - from);
+			float length = way.magnitude;
+			Vector3 toward = way.normalized;
+			float last = 0f;
+			for (float along = StandLook; along <= length && !swims(from + toward * along); along += StandLook)
+			{
+				last = along;
+			}
+			List<Vector3> stands = new List<Vector3>();
+			for (float along = last; along > 0f && stands.Count < StandTries - 1; along -= StandBack)
+			{
+				stands.Add(from + toward * along);
+			}
+			stands.Add(from);
+			return(stands);
+		}
+
+		/// <summary>
+		/// Finds where boats can be put in the water out from a spot on the shore, side by side, each where it fits and
+		/// has a way to the quest's sea - checking LaunchJoinTries places at most for the way to the sea, which costs the
+		/// most
+		/// </summary>
+		/// <param name="stand">The spot on the shore</param>
+		/// <param name="toward">The point they're looked for toward</param>
+		/// <param name="boats">How many boats there are</param>
+		/// <param name="step">How far apart the places are, in meters</param>
+		/// <param name="most">How far out they're looked for, in meters</param>
+		/// <param name="spacing">How far apart the boats are, in meters</param>
+		/// <param name="fits">Whether a boat fits at a spot</param>
+		/// <param name="joins">The index of the sea's point a boat can sail to from a spot, or -1 (see JoinSea)</param>
+		/// <param name="spots">Set to where each boat goes</param>
+		/// <param name="joined">Set to the index of the sea's point each sails to first</param>
+		/// <returns>False when there's nowhere they all can</returns>
+		internal static bool LaunchBoats(Vector3 stand, Vector3 toward, int boats, float step, float most, float spacing, System.Func<Vector3, bool> fits, System.Func<Vector3, int> joins, out List<Vector3> spots, out List<int> joined)
+		{
+			spots = new List<Vector3>();
+			joined = new List<int>();
+			Vector3 way = Flat(toward - stand);
+			if (way.sqrMagnitude < 0.01f)
+			{
+				return(false);
+			}
+			way.Normalize();
+			Vector3 side = Vector3.Cross(Vector3.up, way);
+			int tries = 0;
+			for (float away = step; away <= most && tries < LaunchJoinTries; away += step)
+			{
+				spots.Clear();
+				for (int i = 0; i < boats; i++)
+				{
+					spots.Add(stand + way * away + side * BesideLaunch(i, spacing));
+				}
+				if (!spots.TrueForAll((Vector3 spot) => fits(spot)))
+				{
+					continue;
+				}
+				tries++;
+				joined = spots.ConvertAll((Vector3 spot) => joins(spot));
+				if (joined.TrueForAll((int join) => join > 0))
+				{
+					return(true);
+				}
+			}
+			spots.Clear();
+			joined.Clear();
+			return(false);
+		}
+
+		/// <summary>
+		/// Works out how far to the side of where a group's boats are launched one of them goes - the first right there,
+		/// and the rest to either side of it in turn
+		/// </summary>
+		/// <param name="index">Which of the boats it is</param>
+		/// <param name="spacing">How far apart they are, in meters</param>
+		/// <returns>How far, in meters, below 0 for the other side</returns>
+		internal static float BesideLaunch(int index, float spacing)
+		{
+			return(((index + 1) / 2) * ((index % 2 == 1) ? 1f : -1f) * spacing);
+		}
+
+		/// <summary>
 		/// How near where it turns a boat coming in to a dock is moved by its crew rather than sailed (see DockStep), in
 		/// meters, how fast it goes there and how much faster it may still go for each meter farther out, how fast it backs
 		/// in, slow enough that bumping the dock hurts neither, in meters a second, and how fast it turns at most, in

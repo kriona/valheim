@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Kriona.Ground;
 using Kriona.Shared;
 using Kriona.Vikings;
 using UnityEngine;
@@ -488,6 +489,113 @@ namespace VikingVillages
 				}
 			}
 			return(false);
+		}
+
+		/// <summary>
+		/// Where a quest's vikings set sail from short of the water's edge its road goes to the sea at (see FindNearerLaunch)
+		/// - where they stand, where each new boat goes, and the index of the sea's point each sails to first
+		/// </summary>
+		private class NearerLaunch
+		{
+			public Vector3 Stand;
+			public List<Vector3> Spots;
+			public List<int> Joins;
+		}
+
+		/// <summary>
+		/// How far from a spot the viking could set sail from the navmesh it stands on there can be, in meters
+		/// </summary>
+		private const float LaunchStandReach = 2f;
+
+		/// <summary>
+		/// Finds where the viking can set sail from on a quest when it can't get to the water's edge its road goes to the
+		/// sea at - the last ground toward it that the viking can walk to without a swim, by water where the quest's new
+		/// boats have room, a clear way to the sea, and no swim out to them too far for the viking. Looks toward the sea
+		/// and toward that edge from StandTries spots at most, and searches for a path only to those with such water
+		/// </summary>
+		/// <param name="edge">The water's edge it can't get to</param>
+		/// <param name="sea">The quest's sea (see BoatRules.QuestSea)</param>
+		/// <param name="prefabs">The prefabs of the quest's new boats</param>
+		/// <returns>The launch, or null when there's none</returns>
+		private NearerLaunch FindNearerLaunch(Vector3 edge, TravelRoad sea, List<string> prefabs)
+		{
+			if (ZoneSystem.instance == null || Pathfinding.instance == null || prefabs.Count == 0)
+			{
+				return(null);
+			}
+			long start = PerfLog.Start();
+			float water = ZoneSystem.instance.m_waterLevel;
+			float halfBeam = 0f;
+			float room = 0f;
+			float draft = 0f;
+			foreach (string prefab in prefabs)
+			{
+				VillageDocks.HalfSize(prefab, out float beam, out float _);
+				halfBeam = Mathf.Max(halfBeam, beam);
+				room = Mathf.Max(room, VillageShoreBoat.Room(prefab));
+				draft = Mathf.Max(draft, VillageShoreBoat.Draft(prefab));
+			}
+			float floor = water - draft;
+			System.Func<float, float, float> height = VillageDocks.GroundAndDock(village);
+			System.Func<Vector3, int> joins = (Vector3 spot) => BoatRules.JoinSea(spot, sea, (Vector3 from, Vector3 to) => VillageDocks.ClearWater(from, to, halfBeam, floor, height));
+			NearerLaunch found = null;
+			foreach (Vector3 stand in BoatRules.LaunchStands(transform.position, edge, (Vector3 at) => HasToSwim(new Vector3(at.x, water, at.z))))
+			{
+				Vector3 shore = new Vector3(stand.x, water, stand.z);
+				System.Func<Vector3, bool> fits = (Vector3 spot) => VillageDocks.HasRoom(spot, room, floor, height) && !SwimsTooFarOut(shore, spot);
+				if (!BoatRules.LaunchBoats(shore, sea.Points[1], prefabs.Count, LaunchStep, LaunchSearch, BoatSpacing, fits, joins, out List<Vector3> spots, out List<int> joined) && !BoatRules.LaunchBoats(shore, sea.Points[0], prefabs.Count, LaunchStep, LaunchSearch, BoatSpacing, fits, joins, out spots, out joined))
+				{
+					continue;
+				}
+				if (WalksDry(stand, out Vector3 walkTo))
+				{
+					found = new NearerLaunch { Stand = walkTo, Spots = spots, Joins = joined };
+					break;
+				}
+			}
+			PerfLog.End(PerfLog.LifeGroup, "looking for a nearer launch for a quest's boats", start);
+			return(found);
+		}
+
+		/// <summary>
+		/// Checks whether the swim out to a boat is too far for the viking, one way since it rests on board
+		/// </summary>
+		/// <param name="shore">Where it sets out from, at the water's level</param>
+		/// <param name="boat">Where the boat is, on the water</param>
+		/// <returns>True when it is</returns>
+		private bool SwimsTooFarOut(Vector3 shore, Vector3 boat)
+		{
+			if (body == null || !body.TiresSwimming())
+			{
+				return(false);
+			}
+			float meters = StaminaRules.SwimAhead(new List<Vector3> { shore, boat }, SwimLookStep, float.MaxValue, HasToSwim, out bool _);
+			return(StaminaRules.SwimTooFar(StaminaRules.SwimCost(meters, body.SwimDrain(), humanoid.m_swimSpeed), body.MaxStamina()));
+		}
+
+		/// <summary>
+		/// Checks whether the viking can walk to ground by the water without a swim, or through a door, which can't be told
+		/// until it's walked
+		/// </summary>
+		/// <param name="spot">The spot</param>
+		/// <param name="stand">Set to where it stands there</param>
+		/// <returns>True when it can, or is there already</returns>
+		private bool WalksDry(Vector3 spot, out Vector3 stand)
+		{
+			stand = transform.position;
+			if (Utils.DistanceXZ(spot, stand) <= BuildReach)
+			{
+				return(!humanoid.IsSwimming());
+			}
+			if (ZoneSystem.instance.GetGroundHeight(spot, out float ground))
+			{
+				spot.y = ground;
+			}
+			if (!NavmeshPoints.FindValidPoint(out stand, spot, LaunchStandReach, Pathfinding.AgentType.Humanoid, true) || Utils.DistanceXZ(stand, spot) > LaunchStandReach || HasToSwim(stand))
+			{
+				return(false);
+			}
+			return(VikingDoors.WayThroughDoor(humanoid, stand) || (SwimOnWay(transform.position, stand, out float meters) && meters <= 0f));
 		}
 
 		/// <summary>

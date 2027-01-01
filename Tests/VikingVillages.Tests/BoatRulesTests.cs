@@ -801,6 +801,58 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that vikings who can't get to a shore try the last ground before the swim first, then spots back from it,
+		/// and where they stand last
+		/// </summary>
+		[Fact]
+		public void VikingsShortOfAShoreSetSailFromTheLastGroundBeforeTheSwim()
+		{
+			Vector3 from = new Vector3(0f, 35f, 0f);
+			Vector3 shore = new Vector3(40f, 0f, 0f);
+			Assert.Equal(new[] { new Vector3(10f, 35f, 0f), new Vector3(4f, 35f, 0f), from }, BoatRules.LaunchStands(from, shore, (Vector3 at) => at.x > 11f));
+			// Ground past the first water doesn't count
+			Assert.Equal(new[] { new Vector3(4f, 35f, 0f), from }, BoatRules.LaunchStands(from, shore, (Vector3 at) => at.x > 5f && at.x < 20f));
+			Assert.Equal(new[] { from }, BoatRules.LaunchStands(from, shore, (Vector3 at) => true));
+			Assert.Equal(new[] { from }, BoatRules.LaunchStands(from, from, (Vector3 at) => false));
+			List<Vector3> far = BoatRules.LaunchStands(from, shore, (Vector3 at) => false);
+			Assert.Equal(BoatRules.StandTries, far.Count);
+			Assert.Equal(40f, far[0].x, 3);
+			Assert.Equal(from, far[far.Count - 1]);
+		}
+
+		/// <summary>
+		/// Checks that boats go side by side at the nearest place out from the shore where they all fit and have a way to
+		/// the sea, and nowhere when there's none
+		/// </summary>
+		[Fact]
+		public void BoatsAreLaunchedWhereTheyAllFitWithAWayToTheSea()
+		{
+			Vector3 stand = new Vector3(0f, 30f, 0f);
+			Vector3 toward = new Vector3(100f, 0f, 0f);
+			Assert.True(BoatRules.LaunchBoats(stand, toward, 3, 2f, 60f, 12f, (Vector3 spot) => spot.x >= 7f, (Vector3 spot) => ((spot.x >= 9f) ? 2 : -1), out List<Vector3> spots, out List<int> joined));
+			Assert.Equal(new[] { 2, 2, 2 }, joined);
+			Assert.Equal(3, spots.Count);
+			Assert.All(spots, (Vector3 spot) => Assert.Equal(10f, spot.x, 3));
+			Assert.All(spots, (Vector3 spot) => Assert.Equal(30f, spot.y, 3));
+			Assert.Equal(0f, spots[0].z, 3);
+			Assert.Equal(12f, Mathf.Abs(spots[1].z), 3);
+			Assert.Equal(-spots[1].z, spots[2].z, 3);
+			// One of them never fits
+			Assert.False(BoatRules.LaunchBoats(stand, toward, 2, 2f, 60f, 12f, (Vector3 spot) => Mathf.Abs(spot.z) < 5f, (Vector3 spot) => 1, out spots, out joined));
+			Assert.Empty(spots);
+			Assert.False(BoatRules.LaunchBoats(stand, stand, 1, 2f, 60f, 12f, (Vector3 spot) => true, (Vector3 spot) => 1, out spots, out joined));
+			// The way to the sea is only looked for from a few places
+			int looked = 0;
+			System.Func<Vector3, int> joins = (Vector3 spot) =>
+			{
+				looked++;
+				return(-1);
+			};
+			Assert.False(BoatRules.LaunchBoats(stand, toward, 1, 2f, 60f, 12f, (Vector3 spot) => true, joins, out spots, out joined));
+			Assert.Equal(BoatRules.LaunchJoinTries, looked);
+		}
+
+		/// <summary>
 		/// Checks that a boat's road on a quest starts where it lies and goes on along the sea from the point it joins it
 		/// at, without the shore past it
 		/// </summary>

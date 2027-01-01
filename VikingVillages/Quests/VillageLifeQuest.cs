@@ -1747,13 +1747,15 @@ namespace VikingVillages
 
 			/// <summary>
 			/// For a quest that sails from the village (see SailOff), the viking's GUID, the water's edge it goes down to,
-			/// how many times its walk there gave up, and for its first viking, whether it has swung its hammer to build the
-			/// quest's new boats, when the swing lands, and whether they're built
+			/// how many times its walk there gave up, the nearer launch it goes to instead once it has given up on that edge
+			/// (see FindNearerLaunch), and for its first viking, whether it has swung its hammer to build the quest's new
+			/// boats, when the swing lands, and whether they're built
 			/// </summary>
 			private readonly string self;
 			private Vector3 seaEdge;
 			private bool hasSeaEdge;
 			private int seaEdgeFails;
+			private NearerLaunch nearerLaunch;
 			private bool swung;
 			private float swingLands;
 			private bool boatsBuilt;
@@ -2372,12 +2374,13 @@ namespace VikingVillages
 					{
 						return(true);
 					}
-					// A walk that gave up left it short of the water, so it tries again, and then walks out instead
+					// A walk that gave up left it short of the water, so it tries again, then a nearer launch, and then walks
+					// out instead
 					if (life.moveFailed)
 					{
 						life.moveFailed = false;
 						seaEdgeFails++;
-						if (seaEdgeFails < SeaEdgeTries)
+						if (seaEdgeFails < SeaEdgeTries || LaunchNearer(record))
 						{
 							return(true);
 						}
@@ -2412,10 +2415,47 @@ namespace VikingVillages
 			}
 
 			/// <summary>
-			/// How many times a viking's walk down to the water where its quest sets sail can give up before it walks out on
-			/// the quest instead (see WalkOutWithoutWater)
+			/// How many times a viking's walk down to the water where its quest sets sail can give up before it looks for a
+			/// nearer launch (see LaunchNearer), and its walk to that one before it walks out on the quest instead (see
+			/// WalkOutWithoutWater)
 			/// </summary>
 			private const int SeaEdgeTries = 3;
+
+			/// <summary>
+			/// Has the viking make for a nearer launch once it has given up on getting to the water's edge where its quest
+			/// sets sail (see FindNearerLaunch) - once a quest, so a launch it can't get to either isn't looked for again
+			/// </summary>
+			/// <param name="record">The quest</param>
+			/// <returns>False when there's none, or it was on its way to one already</returns>
+			private bool LaunchNearer(QuestRecord record)
+			{
+				if (nearerLaunch != null)
+				{
+					return(false);
+				}
+				string group = record.BoatGroup;
+				List<string> prefabs = new List<string>();
+				foreach (QuestBoat plan in record.Boats)
+				{
+					if (!plan.Owned && plan.Crew.Count > 0 && VikingBoat.FindFor(group, plan.Crew[0], out int _) == null)
+					{
+						prefabs.Add(plan.Prefab);
+					}
+				}
+				nearerLaunch = life.FindNearerLaunch(seaEdge, record.Sea, prefabs);
+				if (nearerLaunch == null)
+				{
+					return(false);
+				}
+				if (TestLog.On || Player.m_debugMode)
+				{
+					Plugin.Log.LogInfo("Quest: " + TestLog.Name(life.humanoid) + " can't get to the water at " + Coords.Of(seaEdge) + " to sail on " + record.Kind + ", so it sets sail from " + Coords.Of(nearerLaunch.Stand) + " instead, with the first boat at " + Coords.Of(nearerLaunch.Spots[0]) + " making for " + Coords.Of(record.Sea.Points[nearerLaunch.Joins[0]]));
+				}
+				TestLog.Count("Quests", record.Kind + " set sail from a nearer launch");
+				seaEdge = nearerLaunch.Stand;
+				seaEdgeFails = 0;
+				return(true);
+			}
 
 			/// <summary>
 			/// Sends the viking out on its quest on foot when it can't get down to the water where the quest sets sail, the
@@ -2435,12 +2475,14 @@ namespace VikingVillages
 
 			/// <summary>
 			/// Builds the new boats a quest sails in from the village, side by side out from the water's edge the viking
-			/// stands at - each with its crew and the quest's road across the sea
+			/// stands at, or where its nearer launch has them (see LaunchNearer) - each with its crew and the quest's road
+			/// across the sea
 			/// </summary>
 			/// <param name="record">The quest</param>
 			private void BuildQuestBoats(QuestRecord record)
 			{
-				if (!FindLaunchToward(life.transform.position, record.Sea.Points[1], out Vector3 launch))
+				Vector3 launch = ((nearerLaunch != null) ? nearerLaunch.Spots[0] : Vector3.zero);
+				if (nearerLaunch == null && !FindLaunchToward(life.transform.position, record.Sea.Points[1], out launch))
 				{
 					List<string> walking = WalkOutWithoutBoats(record);
 					Plugin.Log.LogInfo("Quest: " + record.Kind + " found no water deep enough for a boat by " + Coords.Of(life.transform.position) + ", so its vikings walk out instead - " + ((walking.Count > 0) ? string.Join(", ", walking) : "none of them run here"));
@@ -2465,18 +2507,15 @@ namespace VikingVillages
 					{
 						continue;
 					}
-					// The first goes where the water was found, the rest to either side of it in turn
-					float offset = ((placed + 1) / 2) * ((placed % 2 == 1) ? 1f : -1f) * BoatSpacing;
-					Vector3 spot = launch + side * offset;
-					TravelRoad route = new TravelRoad();
-					route.Add(spot, TravelLeg.Foot);
-					for (int p = 1; p < record.Sea.Count; p++)
+					Vector3 spot = launch + side * BoatRules.BesideLaunch(placed, BoatSpacing);
+					int join = 1;
+					if (nearerLaunch != null && placed < nearerLaunch.Spots.Count)
 					{
-						if (record.Sea.SeaLeg(p))
-						{
-							route.Add(record.Sea.Points[p], TravelLeg.Sea);
-						}
+						spot = nearerLaunch.Spots[placed];
+						join = nearerLaunch.Joins[placed];
+						facing = record.Sea.Points[join] - spot;
 					}
+					TravelRoad route = BoatRules.QuestRoute(spot, record.Sea, join);
 					VikingBoat boat = VikingBoat.Build(prefab, spot, facing, group, i, plan.Crew, route, land, 0, 0);
 					if (boat != null)
 					{
