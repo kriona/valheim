@@ -827,6 +827,44 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Writes a hit on the viking by the monster it's keeping clear of (see UpdateKite) - how far off the monster is
+		/// and its reach, whether the viking was the lure, whether it was backing away, since when and from how far off,
+		/// or how near the monster has to come for it to, what moved it, how much nearer its own steps took it over the
+		/// last TwitchWindow seconds to where the monster hit it from, and how fast both run - and counts it by what it did.
+		/// One charging it, holding it off behind its shield or taking cover from it isn't keeping out of its reach
+		/// </summary>
+		/// <param name="attacker">Who hit it, or null</param>
+		/// <param name="before">Its health before the hit</param>
+		/// <param name="after">Its health after it</param>
+		public void LogKiteHit(Character attacker, float before, float after)
+		{
+			if (attacker == null || ai == null || attacker != ai.m_targetCreature || attacker != toughChecked || attacker != keptOff || !toughResult || holdingOff || takingCover)
+			{
+				return;
+			}
+			string role = (keptOffLure ? "luring it" : "not luring it");
+			TestLog.Count("Hits by a monster they kept clear of, by what the vikings did", role + ", " + keptOffDid);
+			if (!TestLog.On && !Player.m_debugMode)
+			{
+				return;
+			}
+			float distance = Utils.DistanceXZ(attacker.transform.position, transform.position);
+			bool backing = (keptOffDid == KiteBacks || keptOffDid == KiteStands);
+			string backs = (backing ? ", having started to back away " + (Time.time - backingSince).ToString("F1") + "s ago with it " + backingFrom.ToString("F1") + "m off" : "");
+			// With the mover as it was left, nothing else in the fight moved the viking, so the game's AI did
+			bool byAI = ((keptOffDid == KiteLeaves || keptOffDid == KiteStands) && lastMover == keptOffMover);
+			string moved = (byAI ? "the AI's own update" : lastMover);
+			string steps = "";
+			if (moveSamples.Count > 0)
+			{
+				MoveSample oldest = moveSamples.Peek();
+				float nearer = Utils.DistanceXZ(oldest.Position, attacker.transform.position) - distance;
+				steps = ", its own steps taking it " + Mathf.Abs(nearer).ToString("F1") + "m " + ((nearer >= 0f) ? "nearer to" : "farther from") + " there in " + (Time.time - oldest.Time).ToString("F1") + "s";
+			}
+			Plugin.Log.LogInfo("Kite hit: " + LogName() + " is hit by " + TestLog.Name(attacker) + " while keeping clear of it, " + before.ToString("F0") + " -> " + after.ToString("F0") + "/" + humanoid.GetMaxHealth().ToString("F0") + " health - " + distance.ToString("F1") + "m off, its reach " + MonsterThreat.Reach(attacker).ToString("F1") + "m, and the viking backs away within " + keptOffNear.ToString("F1") + "m - " + role + ", " + keptOffDid + backs + ", last checked " + (Time.time - keptOffAt).ToString("F1") + "s ago, moved by " + moved + steps + " - it runs at " + SpeedOf(attacker).ToString("F1") + " m/s against the viking's " + OwnSpeed().ToString("F1") + " - " + LogDoing());
+		}
+
+		/// <summary>
 		/// Writes a fall that hurt the viking - how far it fell and how long it was in the air, where it left the ground
 		/// and what it stood on there, how far from there it landed and on what, the damage and its health, its job and
 		/// what moved it as it landed, and whether it was running and climbing a slope - and counts it by what it fell

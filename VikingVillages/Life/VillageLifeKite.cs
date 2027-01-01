@@ -121,6 +121,34 @@ namespace VikingVillages
 		private bool kiteCornered;
 
 		/// <summary>
+		/// How the viking last kept clear of a monster, for the log (see UpdateKite and LogKiteHit) - which monster, when,
+		/// in Time.time seconds, whether it was the lure, what it did, how near the monster has to come for it to back
+		/// away, in meters, and what moved it, as mover had it then
+		/// </summary>
+		private Character keptOff;
+		private float keptOffAt;
+		private bool keptOffLure;
+		private string keptOffDid;
+		private float keptOffNear;
+		private string keptOffMover;
+
+		/// <summary>
+		/// When the viking last started backing away from the monster it keeps clear of, in Time.time seconds, and how far
+		/// off the monster was then, in meters, for the log (see LogKiteHit)
+		/// </summary>
+		private float backingSince;
+		private float backingFrom;
+
+		/// <summary>
+		/// What a viking keeping clear of a monster does, for the log (see LogKiteHit) - backs away, fights it with every
+		/// way back blocked, holds still, or leaves the update to the rest of its fight, which shoots or walks it in
+		/// </summary>
+		private const string KiteBacks = "backing away";
+		private const string KiteStands = "cornered";
+		private const string KiteHolds = "holding still";
+		private const string KiteLeaves = "not backing away";
+
+		/// <summary>
 		/// Whether the viking keeps clear of the tough monster it last weighed up while its fellows gather against it,
 		/// whether it takes cover from it, and whether it shoots or throws (see KeepsClear)
 		/// </summary>
@@ -955,7 +983,16 @@ namespace VikingVillages
 		/// <returns>True when it does</returns>
 		private bool Outruns(Character monster)
 		{
-			return(Outruns(SpeedOf(monster), humanoid.m_runSpeed * humanoid.GetRunSpeedFactor()));
+			return(Outruns(SpeedOf(monster), OwnSpeed()));
+		}
+
+		/// <summary>
+		/// Gets how fast the viking runs, with what speeds or slows it, like its Run skill and gear
+		/// </summary>
+		/// <returns>The speed, in meters a second</returns>
+		private float OwnSpeed()
+		{
+			return(humanoid.m_runSpeed * humanoid.GetRunSpeedFactor());
 		}
 
 		/// <summary>
@@ -1015,8 +1052,9 @@ namespace VikingVillages
 		/// <summary>
 		/// Writes what the viking does about a tough monster when it changes - which monster, how tough it weighs it up
 		/// as and why (see VikingCore.FightersNeeded), what its hit is weighed by (see MonsterThreat.HitSource), whether it
-		/// shoots, outruns the viking or throws it far, whether the viking can block it, who's with it, and whether it
-		/// charges, holds it off, keeps clear, takes cover or fights it anyway - counted by what it does
+		/// shoots, how fast it and the viking run, whether it outruns the viking or throws it far, whether the viking can
+		/// block it, who's with it, and whether it charges, holds it off, keeps clear, takes cover or fights it anyway -
+		/// counted by what it does
 		/// </summary>
 		/// <param name="monster">The tough monster</param>
 		/// <param name="needed">How many vikings it takes to fight the monster hand to hand together, as the group goes by</param>
@@ -1049,7 +1087,7 @@ namespace VikingVillages
 			float monsterArmor = monster.GetBodyArmor();
 			float swing = viking.SwingDamage(monster.GetDamageModifiers());
 			float armor = viking.BodyArmor();
-			string theirs = "health " + monster.GetHealth().ToString("F0") + "/" + monster.GetMaxHealth().ToString("F0") + ", hitting for " + hit.ToString("F0") + " with " + MonsterThreat.HitSource(monster) + " (" + HitData.DamageTypes.ApplyArmor(hit, armor).ToString("F0") + " through its armor of " + armor.ToString("F0") + "), armor " + monsterArmor.ToString("F0") + (shoots ? ", shoots" : "") + (faster ? ", runs faster than it" : "") + ((fling > 0f) ? ", throws it at " + fling.ToString("F0") + " m/s" : "");
+			string theirs = "health " + monster.GetHealth().ToString("F0") + "/" + monster.GetMaxHealth().ToString("F0") + ", hitting for " + hit.ToString("F0") + " with " + MonsterThreat.HitSource(monster) + " (" + HitData.DamageTypes.ApplyArmor(hit, armor).ToString("F0") + " through its armor of " + armor.ToString("F0") + "), armor " + monsterArmor.ToString("F0") + (shoots ? ", shoots" : "") + ", runs at " + SpeedOf(monster).ToString("F1") + " m/s against its " + OwnSpeed().ToString("F1") + (faster ? ", runs faster than it" : "") + ((fling > 0f) ? ", throws it at " + fling.ToString("F0") + " m/s" : "");
 			string own = "its swing of " + swing.ToString("F0") + " (" + HitData.DamageTypes.ApplyArmor(swing, monsterArmor).ToString("F0") + " through the armor), health " + humanoid.GetHealth().ToString("F0") + "/" + humanoid.GetMaxHealth().ToString("F0") + block;
 			string with = "takes " + needed + ((ownNeed != needed) ? " (" + ownNeed + " by its own count)" : "") + (charging ? ", already charging" : "") + ", " + gathered + " gathered" + ((weak > 0) ? " and " + weak + " too weak to count" : "") + ", " + called + " within call, " + fighters + " of the village loaded, " + (shooters ? "someone to shoot it" : "no one counted on to shoot it");
 			Plugin.Log.LogInfo("Tough: " + LogName() + " weighs " + TestLog.Name(monster) + starred + " - " + theirs + " - against " + own + " - " + with + " - so it " + decision);
@@ -1541,14 +1579,25 @@ namespace VikingVillages
 			float far = near + (LureFar - LureNear);
 			float distance = Utils.DistanceXZ(target.transform.position, transform.position);
 			mover = (lure ? "luring " : (meeting ? "waiting for the rest to go after " : (gathering ? "gathering against " : "keeping clear of "))) + target.GetHoverName();
+			keptOff = target;
+			keptOffAt = Time.time;
+			keptOffLure = lure;
+			keptOffNear = near;
+			keptOffMover = mover;
 			// An archer comes as near as it needs for a clear shot at one shut away from it in a pen (see FindShotSpot)
 			bool backs = (distance < near || (kiteBacking && distance < far));
 			if (backs && !(HasBow(humanoid) && ShutAwayFromHere(target)))
 			{
+				if (!kiteBacking)
+				{
+					backingSince = Time.time;
+					backingFrom = distance;
+				}
 				kiteBacking = true;
 				// Cornered, it's left to the AI's own update, which fights the monster - unless it's waiting for the rest and
 				// the monster isn't after it, when it stands still
 				bool backedAway = BackAway(dt, target);
+				keptOffDid = (backedAway ? KiteBacks : KiteStands);
 				if (!backedAway && meeting && !lure)
 				{
 					ai.StopMoving();
@@ -1561,10 +1610,12 @@ namespace VikingVillages
 			// One waiting for the rest farther off than that walks in as far as they meet
 			if (!HasBow(humanoid) || holdOff || (meeting && distance <= far))
 			{
+				keptOffDid = KiteHolds;
 				ai.StopMoving();
 				ai.LookAt(target.GetCenterPoint());
 				return(true);
 			}
+			keptOffDid = KiteLeaves;
 			return(false);
 		}
 

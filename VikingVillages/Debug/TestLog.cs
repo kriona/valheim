@@ -961,7 +961,7 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Notes a hit a PC viking took, for the hits listed when it dies, and writes a fall that hurt it, with where it
-		/// fell from (see VillageLife.LogFall)
+		/// fell from (see VillageLife.LogFall), and a hit by a monster it keeps clear of (see VillageLife.LogKiteHit)
 		/// </summary>
 		/// <param name="character">The creature hit</param>
 		/// <param name="hit">The hit, after its modifiers</param>
@@ -984,6 +984,7 @@ namespace VikingVillages
 			{
 				life.LogFall(body.LastFall, before, after);
 			}
+			life.LogKiteHit(hit.GetAttacker(), before, after);
 			if (hit.m_pushForce > 0f)
 			{
 				life.WatchFling(hit, Source(hit));
