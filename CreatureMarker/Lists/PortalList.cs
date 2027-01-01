@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using UnityEngine;
 
 namespace CreatureMarker
 {
@@ -28,6 +29,18 @@ namespace CreatureMarker
 		private float height = -1f;
 
 		/// <summary>
+		/// How often a marked portal is checked for a sign touching it, in seconds
+		/// </summary>
+		private const float SignInterval = 2f;
+
+		/// <summary>
+		/// The name from the sign touching the portal, or null when there's none, and when it's next looked for, as a
+		/// Time.time value
+		/// </summary>
+		private string signName;
+		private float nextSignCheck;
+
+		/// <summary>
 		/// How far the top of the portal's frame sits above its position, measured the first time it is needed
 		/// </summary>
 		/// <returns>The height in meters</returns>
@@ -41,11 +54,21 @@ namespace CreatureMarker
 		}
 
 		/// <summary>
-		/// The portal's tag, which pairs it with the portal it leads to, or the kind of portal when it has no tag
+		/// Where the sign touching the portal says it leads, or with no sign, the portal's tag, which pairs it with the
+		/// portal it leads to, or the kind of portal when it has no tag either
 		/// </summary>
-		/// <returns>The tag without rich text, or the piece's name token</returns>
+		/// <returns>The name from the sign, like "To: Home", the tag without rich text, or the piece's name token</returns>
 		public string GetNameToken()
 		{
+			if (Time.time >= nextSignCheck)
+			{
+				nextSignCheck = Time.time + SignInterval;
+				signName = PortalSigns.GetName(source);
+			}
+			if (signName != null)
+			{
+				return(signName);
+			}
 			string tag = source.GetText();
 			if (string.IsNullOrEmpty(tag))
 			{

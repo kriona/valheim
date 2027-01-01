@@ -2,6 +2,7 @@
 
 ## 1.13.0
 - Support Viking Villages, with City Viking Max Distance for the Vikings inside a city's walls
+- Name a portal after a sign touching it, like "To: Home"
 
 ## 1.12.0
 - Added an Enabled setting

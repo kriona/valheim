@@ -12,7 +12,7 @@ Note: this mod can help a lot if you have anxiety while playing the game, as mon
 - Marks the spawners that keep bringing out monsters, like greydwarf nests, body piles and bone piles, along with the hostile creatures, so you can find them and destroy them
 - Farther off, creatures of the same kind whose markers sit close together on screen share one marker, like "Viking (x5)", so a crowd doesn't fill the screen
 - Can mark every item lying on the ground, so dropped loot is easy to spot, with items of the same kind lying together farther off sharing one marker, like "Wood (x5)"
-- Can mark every portal, labeled with its tag, so you can find your way back to the one you came through
+- Can mark every portal, labeled with its tag or the sign on it, so you can find your way back to the one you came through
 - Marks tombstones, labeled with whose they are, so you can find your way back to your things after dying
 - Marks dungeon entrances, like burial chambers, troll caves, sunken crypts, frost caves and infested mines, labeled with the dungeon's name, and the way out while you're inside - and can leave out the ones with a campfire by the entrance, so building one at each dungeon you've cleared takes its marker away
 - Inside a dungeon, marks only what's in that dungeon, so the monsters, exits and treasure of a dungeon next to it don't show through the walls
@@ -105,7 +105,7 @@ These are the settings I have changed from the defaults when I play:
 | All Players | true | Marks every other player who is sharing their position on the map, except while they're sneaking |
 | Items On Ground | false | Marks every item lying on the ground. A stack's name shows how many items are in it, like "Wood x5". Food placed on a table and fish, which follow All Fish, aren't included |
 | Item Group Distance | 15 | How far away, in meters, items on the ground have to be for those of the same kind lying within 3 meters of each other to share one marker at their middle, named with how many there are, like "Wood (x5)" (0 - 500). 0 never groups them |
-| All Portals | false | Marks every portal. Its name is the portal's tag, or the kind of portal when it has no tag. Start a portal's tag with `__` to hide its marker |
+| All Portals | false | Marks every portal. Its name is the portal's tag, or the kind of portal when it has no tag. Put a sign on the portal to name it after the sign instead, like "To: Home". Start a portal's tag with `__` to hide its marker |
 | Hide Portals In Your Wards | false | Leaves out a portal inside the area of a ward you built while the ward is on, so the portals at your bases don't fill the screen |
 | All Tombstones | true | Marks every tombstone, yours and other players'. Its name is the name of the player who died there |
 | All Dungeons | true | Marks the entrance of every dungeon, like a burial chamber, troll cave or sunken crypt, named after the dungeon, and its exit while you're inside |

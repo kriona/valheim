@@ -151,7 +151,7 @@ namespace CreatureMarker
 			"## All Birds marks every bird",
 			"## All Leviathans marks every leviathan",
 			"## All Players marks every other player who is sharing their position on the map and isn't sneaking",
-			"## All Portals marks every portal, with its tag as its name, except those whose tags start with __",
+			"## All Portals marks every portal, except those whose tags start with __. Its name is its tag, or \"To: \" and the text of a sign touching it",
 			"## Hide Portals In Your Wards leaves out a portal inside the area of a ward you built while the ward is on, so the portals at your bases don't fill the screen",
 			"## All Tombstones marks every tombstone, with its owner's name as its name",
 			"## All Dungeons marks every dungeon's entrance, like a burial chamber's or a troll cave's, with the dungeon's name, and its exit while you are inside",
@@ -1443,9 +1443,9 @@ namespace CreatureMarker
 		}
 
 		/// <summary>
-		/// Adds the portals within Portal Max Distance of the player to the list, named by their tags - leaving out those
-		/// whose tags hide them (see WorldPortal.IsHidden), and those in the player's own wards when Hide Portals In Your
-		/// Wards is on
+		/// Adds the portals within Portal Max Distance of the player to the list, named by the signs touching them or
+		/// their tags (see WorldPortal.GetNameToken) - leaving out those whose tags hide them (see WorldPortal.IsHidden),
+		/// and those in the player's own wards when Hide Portals In Your Wards is on
 		/// </summary>
 		/// <param name="playerPosition">The local player's position</param>
 		/// <param name="maxDistanceSquared">Portal Max Distance squared</param>
