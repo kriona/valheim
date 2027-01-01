@@ -154,6 +154,22 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Checks whether a viking in the village was let off there by the boat of a quest it's on, to walk out on it, and
+		/// hasn't left yet - not one still on the boat, or one that left on the quest or is just back from it. The note it
+		/// goes by is taken off a viking as it leaves, and a new viking never has it
+		/// </summary>
+		/// <param name="questId">The quest's ID</param>
+		/// <param name="walksOutOn">The ID of the quest noted on the viking to walk out on, or "" (see
+		/// VillageLife.QuestWalkOutKey)</param>
+		/// <param name="riding">Whether it's still riding out on a quest</param>
+		/// <param name="gone">Whether it's noted as gone on a quest (see VillageQuests.QuestGoneKey)</param>
+		/// <returns>True when it was</returns>
+		internal static bool LetOffHome(string questId, string walksOutOn, bool riding, bool gone)
+		{
+			return(!riding && !gone && questId.Length > 0 && walksOutOn == questId);
+		}
+
+		/// <summary>
 		/// What became of a quest's vikings no longer in the village as it sets out, by their GUIDs - those gone on its
 		/// road, those alive on its boats, and those lost, as they died before they left (see SortMissing)
 		/// </summary>

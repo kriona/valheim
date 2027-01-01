@@ -392,6 +392,17 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Has a quest that's away set out again, as some of its vikings are still at home, with what became of each of them
+		/// to be found out anew - when it's due back and when they were let go to leave stay as they are
+		/// </summary>
+		public void SetOutAgain()
+		{
+			Phase = QuestPhase.Leaving;
+			HeldSince = 0L;
+			Gone.Clear();
+		}
+
+		/// <summary>
 		/// Checks whether the quest keeps its vikings at home for now - waiting to set out, or held there by enemies as it
 		/// sets out
 		/// </summary>

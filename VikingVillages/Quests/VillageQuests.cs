@@ -749,8 +749,9 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Moves one of a village's quests along - setting it out when it's waiting for the morning and no enemy holds it
-		/// back by the way it leaves (see QuestHold.HoldingBack), looking after it while it sets out (see LookAtLeaving), or giving
-		/// up on it when it's long overdue (see QuestRules.GiveUpOnQuest), one of the Watch or a Farm Guard waiting to
+		/// back by the way it leaves (see QuestHold.HoldingBack), looking after it while it sets out (see LookAtLeaving), having
+		/// it set out again when a boat lets its vikings off by the village after all (see LookForLetOff), or giving up on it
+		/// when it's long overdue (see QuestRules.GiveUpOnQuest), one of the Watch or a Farm Guard waiting to
 		/// leave on it has to stay home (see GuardMayGo), or the city can't buy the gear it's for now (see GearWaits)
 		/// </summary>
 		/// <param name="village">The village, run by this client</param>
@@ -795,10 +796,54 @@ namespace VikingVillages
 						Remove(village, record.Id);
 						NoteBack(village, record);
 					}
+					else
+					{
+						LookForLetOff(village, record);
+					}
 					break;
 				default:
 					Remove(village, record.Id);
 					break;
+			}
+		}
+
+		/// <summary>
+		/// Looks for vikings of a quest that's away whose boat, out of sight when they were noted as gone, got stuck and let
+		/// them off by the village (see QuestRules.LetOffHome), and has the quest set out again for them to walk out on it -
+		/// or with the trip half over, takes them off it for good, giving up on it when none of its vikings is left. Either
+		/// way the server is asked again what became of the others (see LookAtLeaving), so those on the road stay gone and
+		/// those who died are taken off it
+		/// </summary>
+		/// <param name="village">The village, run by this client</param>
+		/// <param name="record">The quest, away</param>
+		private static void LookForLetOff(Village village, QuestRecord record)
+		{
+			List<Character> home = record.Members.ConvertAll((string member) => FindMember(village, member)).FindAll((Character viking) =>
+			{
+				ZDO zdo = ((viking != null && !viking.IsDead()) ? viking.m_nview.GetZDO() : null);
+				return(zdo != null && QuestRules.LetOffHome(record.Id, zdo.GetString(VillageLife.QuestWalkOutKey, ""), VillageLife.RidingOutOnQuest(zdo), zdo.GetBool(QuestGoneKey)));
+			});
+			if (home.Count == 0)
+			{
+				return;
+			}
+			bool late = QuestRules.TooLateToFollow(record.SetOutAt, record.Due, NetTime.Now());
+			Plugin.Log.LogInfo("Quest: " + record.Kind + " from the village at " + Coords.Of(village.Farm) + (late ? " goes on without " : " sets out again with ") + string.Join(", ", home.ConvertAll((Character viking) => TestLog.Name(viking))) + " - let off by the village after it was noted as away" + (late ? ", with the trip half over" : ""));
+			TestLog.Count("Quests", (late ? "vikings left behind, let off by the village with the trip half over" : "vikings let off by the village after their quest was away"), home.Count);
+			if (late)
+			{
+				TakeOff(record, home.ConvertAll((Character viking) => VikingIdentity.Get(viking.m_nview.GetZDO())));
+				if (record.Members.Count == 0)
+				{
+					GiveUpWaiting(village, record, "its vikings were let off by the village with the trip half over", "its vikings let off with the trip half over");
+					return;
+				}
+			}
+			record.SetOutAgain();
+			Write(village, record);
+			if (!late)
+			{
+				VillageLife.HeadOut(village, record);
 			}
 		}
 

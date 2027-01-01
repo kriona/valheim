@@ -880,6 +880,40 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that only a viking noted to walk out on this very quest counts as let off by the village - not one still
+		/// on board, one that left or is just back, or one with no note, like a new viking
+		/// </summary>
+		/// <param name="walksOutOn">The quest noted on it</param>
+		/// <param name="riding">Whether it's still on board</param>
+		/// <param name="gone">Whether it's noted as gone</param>
+		/// <param name="expected">Whether it counts</param>
+		[Theory]
+		[InlineData("q1", false, false, true)]
+		[InlineData("q1", true, false, false)]
+		[InlineData("q1", false, true, false)]
+		[InlineData("q2", false, false, false)]
+		[InlineData("", false, false, false)]
+		public void OnlyOneNotedToWalkOutWasLetOff(string walksOutOn, bool riding, bool gone, bool expected)
+		{
+			Assert.Equal(expected, QuestRules.LetOffHome("q1", walksOutOn, riding, gone));
+		}
+
+		/// <summary>
+		/// Checks that a quest setting out again keeps its vikings and times, and lets them leave at once
+		/// </summary>
+		[Fact]
+		public void SettingOutAgainKeepsTheTrip()
+		{
+			QuestRecord record = new QuestRecord { Phase = QuestPhase.Away, Members = new List<string> { "a", "b" }, Gone = new List<string> { "a", "b" }, SetOutAt = 1000L, GoAt = 1000L, Due = 2000L, HeldSince = 900L };
+			record.SetOutAgain();
+			Assert.True(record.Going);
+			Assert.Empty(record.Gone);
+			Assert.Equal(new List<string> { "a", "b" }, record.Members);
+			Assert.Equal(1000L, record.SetOutAt);
+			Assert.Equal(2000L, record.Due);
+		}
+
+		/// <summary>
 		/// Checks that only those noted as gone who are home are taken off the gone, staying on the quest, and that noting
 		/// them home again changes nothing
 		/// </summary>
