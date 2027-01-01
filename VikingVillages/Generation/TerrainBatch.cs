@@ -53,9 +53,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Applies a terrain operation at a spot, unturned - in a batch the way placing it does (see TerrainOp.Awake and
-		/// TerrainComp.DoOperation), on every heightmap it reaches, leaving the saving and the grass to End and the
-		/// rebuilding to the end of the frame, and outside one, or for an operation with effects or something it spawns as
-		/// it's placed, by placing it
+		/// TerrainComp.DoOperation), on every heightmap it reaches, leaving the saving, the rebuilding and the grass to
+		/// End, and outside one, or for an operation with effects or something it spawns as it's placed, by placing it
 		/// </summary>
 		/// <param name="opObject">The operation's object, as ObjectDB keeps it</param>
 		/// <param name="position">Where it's applied</param>
@@ -145,9 +144,11 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Closes a batch, and once none is open saves each terrain compiler it changed and has its heightmap rebuilt
-		/// later in the frame, repainting it alone when every operation on it only painted, and grows the grass again
-		/// where each operation was applied - what TerrainComp.DoOperation does after each operation
+		/// Closes a batch, and once none is open saves each terrain compiler it changed and rebuilds its heightmap,
+		/// repainting it alone when every operation on it only painted, and grows the grass again where each operation was
+		/// applied - what TerrainComp.DoOperation does after each operation, but with the heightmap rebuilt at once rather
+		/// than at the end of the frame, since a village is furnished in the same frame its paths are laid, and its
+		/// barrels and cart are fitted to the ground and its paint as they were last built
 		/// </summary>
 		internal static void End()
 		{
@@ -168,7 +169,7 @@ namespace VikingVillages
 				}
 				bool paints = paintOnly[terrain];
 				terrain.Save(paints);
-				terrain.m_hmap.Poke(1, paints);
+				terrain.m_hmap.Poke(0, paints);
 			}
 			if (ClutterSystem.instance != null)
 			{

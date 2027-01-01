@@ -666,7 +666,7 @@ namespace VikingVillages
 			layingView = null;
 			if (laid)
 			{
-				// Setting the village up follows on the next update
+				// Setting the village up follows later in the same update
 				VillageRespawn.CheckSoon();
 			}
 			else
