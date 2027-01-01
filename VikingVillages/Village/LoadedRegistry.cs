@@ -111,8 +111,13 @@ namespace VikingVillages
 				{
 					continue;
 				}
-				items[kept] = item;
-				views[kept] = view;
+				// Setting an entry, even to itself, ends any loop going through the list, so with none to drop it's left
+				// alone - a loop over the objects can then call what lists them again
+				if (kept != i)
+				{
+					items[kept] = item;
+					views[kept] = view;
+				}
 				kept++;
 			}
 			if (kept < items.Count)
