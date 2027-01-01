@@ -56,6 +56,11 @@ namespace VikingVillages
 			private Vector3 settledAt;
 			private int floorTries;
 			private int bedTries;
+
+			/// <summary>
+			/// Whether it has gone around an open door between it and its bed on this try, which it does once a try
+			/// </summary>
+			private bool wentAroundLeaf;
 			private float retryAt;
 			private float nextRenew;
 			private float nextBedLook;
@@ -126,6 +131,7 @@ namespace VikingVillages
 				spot = target.m_spawnPoint.position;
 				walkTo = (life.FloorBeside(target, out Vector3 floor, out int _) ? floor : spot);
 				hasSpot = true;
+				wentAroundLeaf = false;
 			}
 
 			/// <summary>
@@ -230,6 +236,7 @@ namespace VikingVillages
 					{
 						life.ai.StopMoving();
 						life.ResetStuck();
+						life.EndLeafWalkInReach();
 						life.moveFailed = false;
 					}
 					// One standing under its bed or chair on the floor below, like in a barracks' training room under its bunks,
@@ -244,6 +251,12 @@ namespace VikingVillages
 						// above the chair, is held up short of it - as is one whose walk ended where it can't reach its bed
 						if (bed != null)
 						{
+							// The house's own door, swung open into the room, can stand between it and the bed
+							if (!wentAroundLeaf && life.GoAroundLeafInReach(bed.gameObject, walkTo))
+							{
+								wentAroundLeaf = true;
+								return(false);
+							}
 							// The walk stops up to its reach short of the floor beside the bed, where a pole or wall can still stand
 							// between, so it steps on the rest of the way first
 							if (life.StepOnAlongPath(bed.gameObject, walkTo))
@@ -260,6 +273,7 @@ namespace VikingVillages
 					if (failed && bed != null && bedTries < BedRetries)
 					{
 						bedTries++;
+						wentAroundLeaf = false;
 						retryAt = Time.time + BedRetryWait;
 						return(false);
 					}

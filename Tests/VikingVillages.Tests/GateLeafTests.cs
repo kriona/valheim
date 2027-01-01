@@ -27,6 +27,37 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that a house's door swung open into a room stands between a viking held up at it and their bed, but not
+		/// between the bed and the spot past the leaf's end, even half a meter short of the spot, where the walk there can
+		/// stop - with the spot far enough from the doorway for the door to be shut behind them. Positions are measured from
+		/// the leaf's hinge
+		/// </summary>
+		/// <param name="tipX">How far along x the leaf's free end is, in meters</param>
+		/// <param name="tipZ">How far along z it is</param>
+		/// <param name="x">How far along x the viking stands</param>
+		/// <param name="z">How far along z they stand</param>
+		/// <param name="bedX">How far along x the bed's middle is</param>
+		/// <param name="bedZ">How far along z it is</param>
+		/// <param name="doorX">How far along x the doorway's middle is</param>
+		/// <param name="doorZ">How far along z it is</param>
+		[Theory]
+		[InlineData(-0.77f, -1.86f, -0.25f, -1.6f, -3.45f, -0.7f, 0.5f, -0.2f)]
+		[InlineData(-1.83f, -0.87f, -0.55f, -0.9f, -2.95f, 1.8f, 0.25f, -0.65f)]
+		[InlineData(-1.83f, -0.87f, -0.65f, -0.9f, -2.95f, 1.8f, 0.25f, -0.65f)]
+		public void ClearsTheWayToABedPastTheLeafsEnd(float tipX, float tipZ, float x, float z, float bedX, float bedZ, float doorX, float doorZ)
+		{
+			Vector3 tip = new Vector3(tipX, 0f, tipZ);
+			Vector3 bed = new Vector3(bedX, 0f, bedZ);
+			Vector3 stands = new Vector3(x, 0f, z);
+			Vector3 spot = VillageLife.GateLeafSpot(Vector3.zero, tip, 1.24f);
+			Vector3 shortOf = Vector3.MoveTowards(spot, stands, 0.5f);
+			Assert.True(DoorGeometry.LeafBetween(Vector3.zero, tip, 0f, stands, bed));
+			Assert.False(DoorGeometry.LeafBetween(Vector3.zero, tip, 0f, spot, bed));
+			Assert.False(DoorGeometry.LeafBetween(Vector3.zero, tip, 0f, shortOf, bed));
+			Assert.True(Vector3.Distance(shortOf, new Vector3(doorX, 0f, doorZ)) >= VikingDoors.CloseClearance);
+		}
+
+		/// <summary>
 		/// Checks that a leaf with no length to it leaves the spot at its free end
 		/// </summary>
 		[Fact]

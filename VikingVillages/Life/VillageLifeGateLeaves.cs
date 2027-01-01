@@ -469,16 +469,54 @@ namespace VikingVillages
 		/// <param name="leaf">The leaf's rigidbody</param>
 		/// <param name="gate">The leaf's door or gate</param>
 		/// <param name="waypoint">Where the viking's walking</param>
+		/// <param name="bars">What the leaf stands in the way of, for the log, or null for the viking's path</param>
 		/// <returns>True when it starts</returns>
-		private bool StartAroundLeaf(Rigidbody leaf, Door gate, Vector3 waypoint)
+		private bool StartAroundLeaf(Rigidbody leaf, Door gate, Vector3 waypoint, string bars = null)
 		{
 			Vector3 spot = AroundLeafSpot(leaf);
 			if (!NavmeshPoints.FindValidPoint(out Vector3 _, spot, WalkLeafNavmeshReach, Pathfinding.AgentType.Humanoid))
 			{
 				return(false);
 			}
-			StartOffLeaf(spot, gate, waypoint, LeafWalksTotal, false, null, "across its path to " + Coords.Of(waypoint, "F1") + ", so it goes around the leaf's end to " + Coords.Of(spot, "F1"));
+			StartOffLeaf(spot, gate, waypoint, LeafWalksTotal, false, null, (bars ?? "across its path to " + Coords.Of(waypoint, "F1")) + ", so it goes around the leaf's end to " + Coords.Of(spot, "F1"));
 			return(true);
+		}
+
+		/// <summary>
+		/// Starts a viking whose walk ended by something it can't reach going around the open leaf its reach meets first
+		/// (see Reaches), when there's navmesh past the leaf's free end and it isn't there already. The walks toward the
+		/// same spot after it carry it around the leaf (see WalkAroundGateLeaf), even within their reach of the spot
+		/// </summary>
+		/// <param name="thing">What it walked to use</param>
+		/// <param name="spot">Where it walked to, which its next walks head for too</param>
+		/// <returns>True when it starts</returns>
+		private bool GoAroundLeafInReach(GameObject thing, Vector3 spot)
+		{
+			if (Reaches(thing) || !IsOpenLeafOnWalk(reachBlocker, out Rigidbody leaf, out Door gate) || VikingDoors.IsSwinging(gate))
+			{
+				return(false);
+			}
+			if (Utils.DistanceXZ(AroundLeafSpot(leaf), transform.position) <= GateLeafSpotReach)
+			{
+				return(false);
+			}
+			if (!StartAroundLeaf(leaf, gate, spot, "between it and the " + Utils.GetPrefabName(thing) + " at " + Coords.Of(thing.transform.position, "F1")))
+			{
+				NoteLeafLeft(gate, "no way around its end to what it reaches for");
+				return(false);
+			}
+			return(true);
+		}
+
+		/// <summary>
+		/// Ends the viking's walk around a leaf, if it's on one, once it reaches what it walked to use
+		/// </summary>
+		private void EndLeafWalkInReach()
+		{
+			if (walkLeafUntil >= 0f)
+			{
+				EndWalkAroundGateLeaf("reached what it walked to");
+			}
 		}
 
 		/// <summary>
