@@ -1209,6 +1209,18 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that a jump aimed at a spot is named by whether it came down there - landed on lower ground beside it,
+		/// missed back on the floor above it, and never off the ground at all
+		/// </summary>
+		[Fact]
+		public void NamesHowAimedJumpsEnd()
+		{
+			Assert.Equal("landed", VillageLife.AimedOutcomeName(true, new Vector3(3199.3f, 30.1f, -266.5f), new Vector3(3199.2f, 30f, -266.1f)));
+			Assert.Equal("missed", VillageLife.AimedOutcomeName(true, new Vector3(3201.1f, 30.7f, -243.6f), new Vector3(3201.9f, 31.4f, -241.7f)));
+			Assert.Equal("never left the ground", VillageLife.AimedOutcomeName(false, new Vector3(0f, 0f, 1f), Vector3.zero));
+		}
+
+		/// <summary>
 		/// Checks that an archer whose own best arrows already fill its quiver takes none from the chest and keeps all
 		/// its own
 		/// </summary>

@@ -1849,10 +1849,11 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Writes to the log, in test or debug mode, how the viking's jump over a fence ended - where it landed, whether
-		/// that's past the fence, around it, on top of it or back where it jumped from (see HopResult), how high its feet got
-		/// against the fence's top, how much higher the fence stands anywhere across its width, like at a post (see
-		/// PostsTop), how far in front of the fence it left the ground, and for an aimed jump how it took off (see
-		/// TakeOffNote) - or that its run-up ran out before it jumped, counting each outcome
+		/// that's past the fence, around it, on top of it or back where it jumped from (see HopResult), or for an aimed jump
+		/// whether it came down where it aimed (see AimedOutcomeName), how high its feet got against the fence's top, how
+		/// much higher the fence stands anywhere across its width, like at a post (see PostsTop), how far in front of the
+		/// fence it left the ground, and for an aimed jump how it took off (see TakeOffNote) - or that its run-up ran out
+		/// before it jumped, counting each outcome
 		/// </summary>
 		/// <param name="note">What to add about how the jump ended, like still being in the air, or null</param>
 		private void LogHopEnd(string note)
@@ -1870,9 +1871,12 @@ namespace VikingVillages
 			{
 				return;
 			}
-			HopOutcome outcome = HopResult(hopPoint, hopDirection, transform.position, hopFenceTop, hopPeak);
-			string how = HopOutcomeName(outcome);
-			TestLog.Count(hopCount, how);
+			string how = (hopAimed ? AimedOutcomeName(hopLeftGround, hopLanding, transform.position) : HopOutcomeName(HopResult(hopPoint, hopDirection, transform.position, hopFenceTop, hopPeak)));
+			// EndAimedJump counts whether an aimed jump landed, and a ledge jump only once it has left the ground
+			if (!hopAimed || (hopLink == null && !hopLeftGround))
+			{
+				TestLog.Count(hopCount, how);
+			}
 			if (TestLog.On || Player.m_debugMode)
 			{
 				float clearance = hopPeak - hopFenceTop;
@@ -1930,6 +1934,23 @@ namespace VikingVillages
 				return("went around it");
 			}
 			return("fell back");
+		}
+
+		/// <summary>
+		/// Names how a jump aimed at a spot ended, for the log - by whether it came down there (see JumpLinks.LandedAt),
+		/// however high or low the spot lies against where it took off
+		/// </summary>
+		/// <param name="leftGround">Whether the viking left the ground</param>
+		/// <param name="landing">The spot it aimed at</param>
+		/// <param name="feet">Where its feet are once it's down</param>
+		/// <returns>The words for it</returns>
+		internal static string AimedOutcomeName(bool leftGround, Vector3 landing, Vector3 feet)
+		{
+			if (!leftGround)
+			{
+				return("never left the ground");
+			}
+			return(JumpLinks.LandedAt(landing, feet) ? "landed" : "missed");
 		}
 
 		/// <summary>
