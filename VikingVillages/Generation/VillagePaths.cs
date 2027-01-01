@@ -1082,7 +1082,7 @@ namespace VikingVillages
 			VillageStakeWall.Plan wall = null;
 			if (VillageStakeWall.GetsWall(VillageCooking.BiomeAt(farm)))
 			{
-				wall = VillageStakeWall.Find(grid, farm, zdo.GetFloat(VillageFarmhouses.FenceKey, 0f), VillageStakeWall.Backs(pens, farm), legs, (hasFire ? standingFire : fireSpot), () => Random.Range(0f, 2f * Mathf.PI));
+				wall = VillageStakeWall.Find(grid, farm, zdo.GetFloat(VillageFarmhouses.FenceKey, 0f), VillageStakeWall.Backs(pens, farm), legs, (hasFire ? standingFire : fireSpot), () => Random.Range(0f, 2f * Mathf.PI), VillageStakeWall.Footprints(farm, houses, plots, pens, zdo));
 				foreach (List<Vector3> gateLeg in wall.Legs)
 				{
 					bridges.AddRange(grid.FindBridges(gateLeg));

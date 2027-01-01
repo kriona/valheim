@@ -6,8 +6,8 @@ namespace VikingVillages.Tests
 {
 	/// <summary>
 	/// Tests how a Mountains or Plains village's stake wall is laid out - a ring with no gaps, with a pair of gates
-	/// where paths cross it and at least every quarter of the way around, and straight along the backs of the pens
-	/// against it
+	/// where paths cross it and about every quarter of the way around, clear of the houses and pens, and straight along
+	/// the backs of the pens against it
 	/// </summary>
 	public class VillageStakeWallTests
 	{
@@ -35,7 +35,99 @@ namespace VikingVillages.Tests
 		/// <returns>The stake walls</returns>
 		private static List<VillageStakeWall.Piece> LayWall(float radius, List<VillageStakeWall.PenBack> pens, List<List<Vector2>> paths)
 		{
-			return(VillageStakeWall.Lay(radius, pens, VillageStakeWall.Ways(radius, pens, paths, () => 0f)));
+			return(VillageStakeWall.Lay(radius, pens, FindWays(radius, pens, paths, 0f, new List<VillageStakeWall.Footprint>())));
+		}
+
+		/// <summary>
+		/// Works out where a wall's ways in go on open, dry ground
+		/// </summary>
+		/// <param name="radius">The wall's distance from the village's middle</param>
+		/// <param name="pens">The pens against it</param>
+		/// <param name="paths">The village's paths</param>
+		/// <param name="opening">Where its first opening is meant to go when no path crosses it, in degrees</param>
+		/// <param name="houses">The houses in the village</param>
+		/// <returns>The ways in, as angles around the ring in radians</returns>
+		private static List<float> FindWays(float radius, List<VillageStakeWall.PenBack> pens, List<List<Vector2>> paths, float opening, List<VillageStakeWall.Footprint> houses)
+		{
+			return(VillageStakeWall.Ways(radius, pens, paths, () => opening * Mathf.Deg2Rad, houses, (float way) => true));
+		}
+
+		/// <summary>
+		/// Gets a house just inside the wall at an angle around it
+		/// </summary>
+		/// <param name="degrees">The angle, counterclockwise from the east</param>
+		/// <returns>The house</returns>
+		private static VillageStakeWall.Footprint HouseAt(float degrees)
+		{
+			float radians = degrees * Mathf.Deg2Rad;
+			return(new VillageStakeWall.Footprint { Center = new Vector2(Mathf.Cos(radians), Mathf.Sin(radians)) * (Radius - 6f), Yaw = -degrees, Half = new Vector2(4f, 4f) });
+		}
+
+		/// <summary>
+		/// Checks that the gates get open ground between them and the pens and houses by the wall, with no more than four
+		/// ways in, wherever the first is meant to go
+		/// </summary>
+		[Fact]
+		public void GatesKeepTheirDistanceFromPensAndHouses()
+		{
+			List<VillageStakeWall.PenBack> pens = new List<VillageStakeWall.PenBack> { PenAt(0f, new Vector2(4f, 4f)), PenAt(180f, new Vector2(4f, 4f)) };
+			List<VillageStakeWall.Footprint> houses = new List<VillageStakeWall.Footprint> { HouseAt(90f), HouseAt(270f) };
+			List<VillageStakeWall.Footprint> around = new List<VillageStakeWall.Footprint>(houses);
+			around.AddRange(pens.ConvertAll((VillageStakeWall.PenBack pen) => new VillageStakeWall.Footprint { Center = pen.Center, Yaw = pen.Yaw, Half = pen.Half }));
+			for (float opening = 0f; opening < 360f; opening += 5f)
+			{
+				List<float> ways = FindWays(Radius, pens, new List<List<Vector2>>(), opening, houses);
+				Assert.Equal(VillageStakeWall.LeastWays, ways.Count);
+				Assert.All(ways, (float way) => Assert.True(VillageStakeWall.Room(Radius, way, around) >= VillageStakeWall.GateRoom - 1f, "from " + opening + ", the gates at " + way * Mathf.Rad2Deg + " have " + VillageStakeWall.Room(Radius, way, around) + " meters"));
+			}
+		}
+
+		/// <summary>
+		/// Checks that a way in goes where it has the most room when houses stand all around the wall
+		/// </summary>
+		[Fact]
+		public void CrowdedWallsStillHaveFourWaysIn()
+		{
+			List<VillageStakeWall.Footprint> houses = new List<VillageStakeWall.Footprint>();
+			for (int i = 0; i < 12; i++)
+			{
+				houses.Add(HouseAt(i * 30f));
+			}
+			List<float> ways = FindWays(Radius, new List<VillageStakeWall.PenBack>(), new List<List<Vector2>>(), 0f, houses);
+			Assert.Equal(VillageStakeWall.LeastWays, ways.Count);
+			Assert.All(ways, (float way) => Assert.Equal(15f, way * Mathf.Rad2Deg % 30f, 1f));
+		}
+
+		/// <summary>
+		/// Checks that a way in isn't put where its gates can't go up while there's a spot near it where they can
+		/// </summary>
+		[Fact]
+		public void GatesGoWhereTheyCanStand()
+		{
+			List<float> ways = VillageStakeWall.Ways(Radius, new List<VillageStakeWall.PenBack>(), new List<List<Vector2>>(), () => 0f, new List<VillageStakeWall.Footprint>(), (float way) => way > 0.2f && way < 6f);
+			Assert.All(ways, (float way) => Assert.True(way > 0.2f && way < 6f, way + " radians"));
+		}
+
+		/// <summary>
+		/// Checks that a path's way in stays where the path runs, however near a house
+		/// </summary>
+		[Fact]
+		public void PathsKeepTheirGatesBesideHouses()
+		{
+			List<List<Vector2>> paths = new List<List<Vector2>> { new List<Vector2> { Vector2.zero, new Vector2(0f, Radius * 2f) } };
+			List<float> ways = FindWays(Radius, new List<VillageStakeWall.PenBack>(), paths, 0f, new List<VillageStakeWall.Footprint> { HouseAt(75f) });
+			Assert.Contains(ways, (float way) => Mathf.Abs(way - Mathf.PI / 2f) < 0.001f);
+		}
+
+		/// <summary>
+		/// Checks that the room by a way in is measured from its gates to a turned house's nearest wall
+		/// </summary>
+		[Fact]
+		public void RoomIsMeasuredToTheNearestWall()
+		{
+			Assert.Equal(2f, VillageStakeWall.Room(Radius, 0f, new List<VillageStakeWall.Footprint> { HouseAt(0f) }), 2);
+			VillageStakeWall.Footprint turned = new VillageStakeWall.Footprint { Center = new Vector2(Radius - 8f, 0f), Yaw = 90f, Half = new Vector2(1f, 5f) };
+			Assert.Equal(3f, VillageStakeWall.Room(Radius, 0f, new List<VillageStakeWall.Footprint> { turned }), 2);
 		}
 
 		/// <summary>
@@ -60,7 +152,7 @@ namespace VikingVillages.Tests
 				path.Add(new Vector3(x, 1f, 45f));
 			}
 			grid.MarkPath(path);
-			return(VillageStakeWall.Find(grid, Farm, Radius, pens, new List<List<Vector3>> { path }, Farm, () => 0f));
+			return(VillageStakeWall.Find(grid, Farm, Radius, pens, new List<List<Vector3>> { path }, Farm, () => 0f, new List<VillageStakeWall.Footprint>()));
 		}
 
 		/// <summary>
@@ -102,14 +194,25 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
-		/// Checks that a way in standing in the water, where no gate goes up, gets no path
+		/// Checks that a way in standing in water too wide to move out of, where no gate goes up, gets no path
 		/// </summary>
 		[Fact]
 		public void GatesInTheWaterGetNoPath()
 		{
-			VillageStakeWall.Plan plan = PlanWall((Vector3 point) => ((point.x > 65f) ? -5f : 1f), new List<VillageStakeWall.PenBack>());
+			VillageStakeWall.Plan plan = PlanWall((Vector3 point) => ((point.x > 50f) ? -5f : 1f), new List<VillageStakeWall.PenBack>());
 			Assert.Equal(plan.Ways.Count - 1, plan.Legs.Count);
-			Assert.All(plan.Legs, (List<Vector3> leg) => Assert.All(leg, (Vector3 point) => Assert.True(point.x <= 66f, point + " is in the water")));
+			Assert.All(plan.Legs, (List<Vector3> leg) => Assert.All(leg, (Vector3 point) => Assert.True(point.x <= 51f, point + " is in the water")));
+		}
+
+		/// <summary>
+		/// Checks that a way in meant for a narrow stretch of water moves to dry ground beside it, and gets its path
+		/// </summary>
+		[Fact]
+		public void GatesMoveOutOfNarrowWater()
+		{
+			VillageStakeWall.Plan plan = PlanWall((Vector3 point) => ((point.x > 65f) ? -5f : 1f), new List<VillageStakeWall.PenBack>());
+			Assert.Equal(plan.Ways.Count, plan.Legs.Count);
+			Assert.All(plan.Legs, (List<Vector3> leg) => RunsThroughAGate(plan, leg));
 		}
 
 		/// <summary>

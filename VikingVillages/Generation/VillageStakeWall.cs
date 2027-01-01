@@ -8,9 +8,9 @@ namespace VikingVillages
 	/// The stake wall around a Mountains or Plains village, in place of the game's scattered fence sections - a ring of
 	/// stake walls where its fence stands, running straight along the back of each pen put up against it (see
 	/// FarmPens.PlaceAgainstWall), which has no fence of its own there. A pair of wooden gates closes each way in -
-	/// wherever a path runs through it, and at the least every quarter of the way around - which the Vikings open and
-	/// shut as they go through, like any door (see WallGatePaths). It's built along with the village's paths, and the
-	/// Vikings repair and rebuild it as one of the village's own pieces
+	/// wherever a path runs through it, and about every quarter of the way around, where there's open ground by it -
+	/// which the Vikings open and shut as they go through, like any door (see WallGatePaths). It's built along with the
+	/// village's paths, and the Vikings repair and rebuild it as one of the village's own pieces
 	/// </summary>
 	internal static class VillageStakeWall
 	{
@@ -30,10 +30,25 @@ namespace VikingVillages
 		private const float GateLift = 1f;
 
 		/// <summary>
-		/// The most of the way around, in degrees, between the middles of two ways in - one is made in the middle of any
-		/// longer stretch, so the village has at least four
+		/// How far apart around the ring the ways in are spread, in degrees between their middles, the farthest one is
+		/// moved from its even place for room around it (see SpotWithRoom), and the longest stretch left between two - as
+		/// long as half the ring splits into with both ways in moved as far as they go, so moving one makes no more of them
 		/// </summary>
 		internal const float MaxStretch = 90f;
+		internal const float MaxShift = 20f;
+		internal const float LongestStretch = MaxStretch + 2f * MaxShift;
+
+		/// <summary>
+		/// The fewest ways in a wall has
+		/// </summary>
+		internal const int LeastWays = 4;
+
+		/// <summary>
+		/// How much open ground a way in's gates get between them and the nearest house, pen, field or windmill where
+		/// there's room, and how far apart around the ring the spots tried for it are, in meters
+		/// </summary>
+		internal const float GateRoom = 5f;
+		private const float SpotStep = 0.5f;
 
 		/// <summary>
 		/// The least room between two ways in, in meters - two closer than that are made one, halfway between them
@@ -77,6 +92,18 @@ namespace VikingVillages
 		/// north of the village's middle, which way it's turned and half its size inside its fence
 		/// </summary>
 		internal struct PenBack
+		{
+			public Vector2 Center;
+			public float Yaw;
+			public Vector2 Half;
+		}
+
+		/// <summary>
+		/// The ground a house, pen, field or windmill stands on, which the ways in keep their distance from - where its
+		/// middle stands, in meters east and north of the village's middle, which way it's turned, in degrees about the
+		/// vertical, and how far it reaches from its middle across it and along it, in meters
+		/// </summary>
+		internal struct Footprint
 		{
 			public Vector2 Center;
 			public float Yaw;
@@ -293,8 +320,9 @@ namespace VikingVillages
 		/// <param name="legs">The paths the village is laid with</param>
 		/// <param name="fire">Where the village's fire stands or goes</param>
 		/// <param name="openingAt">Picks where the first way in goes when no path crosses the wall (see Ways)</param>
+		/// <param name="footprints">What the ways in keep their distance from besides the pens against the wall</param>
 		/// <returns>The plan</returns>
-		internal static Plan Find(VillagePaths.Grid grid, Vector3 farm, float radius, List<PenBack> pens, List<List<Vector3>> legs, Vector3 fire, System.Func<float> openingAt)
+		internal static Plan Find(VillagePaths.Grid grid, Vector3 farm, float radius, List<PenBack> pens, List<List<Vector3>> legs, Vector3 fire, System.Func<float> openingAt, List<Footprint> footprints)
 		{
 			Plan plan = new Plan { Radius = radius, Pens = pens };
 			if (radius <= 0f)
@@ -302,7 +330,7 @@ namespace VikingVillages
 				return(plan);
 			}
 			List<List<Vector2>> paths = legs.ConvertAll((List<Vector3> leg) => leg.ConvertAll((Vector3 point) => new Vector2(point.x - farm.x, point.z - farm.z)));
-			plan.Ways = Ways(radius, pens, paths, openingAt);
+			plan.Ways = Ways(radius, pens, paths, openingAt, footprints, (float way) => OpenAt(grid, farm, radius, way));
 			List<float> unserved = Unserved(radius, plan.Ways, Crossings(radius, paths));
 			// Checked before the wall's own ground is marked
 			unserved.RemoveAll((float way) => !grid.IsClear(OnWay(farm, radius, way)));
@@ -352,6 +380,21 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Checks whether a way in would stand on dry, open ground - at its middle, at the far side of each of its gates
+		/// and just outside it
+		/// </summary>
+		/// <param name="grid">The village's ground</param>
+		/// <param name="farm">The village's middle</param>
+		/// <param name="radius">How far its wall stands from its middle, in meters</param>
+		/// <param name="way">The way in's angle around the ring, in radians</param>
+		/// <returns>True when it would</returns>
+		private static bool OpenAt(VillagePaths.Grid grid, Vector3 farm, float radius, float way)
+		{
+			float gateHalf = GateHalf(radius);
+			return(grid.IsClear(OnWay(farm, radius, way)) && grid.IsClear(OnWay(farm, radius, way - gateHalf)) && grid.IsClear(OnWay(farm, radius, way + gateHalf)) && grid.IsClear(OnWay(farm, radius + LegReach, way)));
+		}
+
+		/// <summary>
 		/// Keeps the ground along a village's wall clear of the paths, and what's put up along them, found after
 		/// </summary>
 		/// <param name="grid">The village's ground</param>
@@ -392,6 +435,124 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Lists the ground a village's houses, fields, windmill and the pens away from its wall stand on
+		/// </summary>
+		/// <param name="farm">The village's middle</param>
+		/// <param name="houses">Its houses</param>
+		/// <param name="plots">Its fields</param>
+		/// <param name="pens">Its pens</param>
+		/// <param name="generator">The farm's generator's ZDO, which notes where its windmill was planned</param>
+		/// <returns>Their footprints</returns>
+		internal static List<Footprint> Footprints(Vector3 farm, List<VillagePaths.House> houses, List<FarmPlots.Plot> plots, List<FarmPens.Pen> pens, ZDO generator)
+		{
+			List<Footprint> footprints = new List<Footprint>();
+			foreach (VillagePaths.House house in houses)
+			{
+				footprints.Add(FootprintOf(farm, house.Center, house.Yaw, Village.HouseHalf(house)));
+			}
+			foreach (FarmPlots.Plot plot in plots)
+			{
+				footprints.Add(FootprintOf(farm, plot.Center, plot.Yaw, FarmPlots.FenceHalf(plot.Beds.Count)));
+			}
+			foreach (FarmPens.Pen pen in pens)
+			{
+				if (!pen.AgainstWall)
+				{
+					footprints.Add(FootprintOf(farm, pen.Center, pen.Yaw, FarmPens.Half(pen.Animal)));
+				}
+			}
+			if (FarmMill.Planned(generator, out Vector3 mill, out float millYaw))
+			{
+				footprints.Add(FootprintOf(farm, mill, millYaw, FarmMill.GroundHalf(VillageCooking.BiomeAt(farm))));
+			}
+			return(footprints);
+		}
+
+		/// <summary>
+		/// Gets the ground something in a village stands on, by its place around the village's middle
+		/// </summary>
+		/// <param name="farm">The village's middle</param>
+		/// <param name="center">Where its own middle stands</param>
+		/// <param name="yaw">Which way it's turned, in degrees</param>
+		/// <param name="half">How far it reaches from its middle across it and along it, in meters</param>
+		/// <returns>Its footprint</returns>
+		private static Footprint FootprintOf(Vector3 farm, Vector3 center, float yaw, Vector2 half)
+		{
+			return(new Footprint { Center = new Vector2(center.x - farm.x, center.z - farm.z), Yaw = yaw, Half = half });
+		}
+
+		/// <summary>
+		/// Works out how much open ground a way in's gates have between them and the nearest of some footprints
+		/// </summary>
+		/// <param name="radius">How far the wall stands from the village's middle, in meters</param>
+		/// <param name="way">The way in's middle, as its angle around the ring in radians</param>
+		/// <param name="footprints">The footprints</param>
+		/// <returns>The distance, in meters, 0 when one reaches the gates, and the most a float holds with none</returns>
+		internal static float Room(float radius, float way, List<Footprint> footprints)
+		{
+			Vector2 middle = new Vector2(Mathf.Cos(way), Mathf.Sin(way)) * radius;
+			Vector2 along = new Vector2(-Mathf.Sin(way), Mathf.Cos(way)) * (GateWidth / 2f);
+			float room = float.MaxValue;
+			foreach (Footprint footprint in footprints)
+			{
+				for (int i = -2; i <= 2; i++)
+				{
+					Vector2 local = Turn(middle + along * (i / 2f) - footprint.Center, -footprint.Yaw);
+					Vector2 outside = new Vector2(Mathf.Max(0f, Mathf.Abs(local.x) - footprint.Half.x), Mathf.Max(0f, Mathf.Abs(local.y) - footprint.Half.y));
+					room = Mathf.Min(room, outside.magnitude);
+				}
+			}
+			return(room);
+		}
+
+		/// <summary>
+		/// Finds where a way in goes that no path fixes in place - the nearest spot around the ring, no farther than a
+		/// shift, on open ground with GateRoom between its gates and everything around. With no such spot it's the one with
+		/// the most room, on open ground if there's any, and with pens' backs all along, the spot it was meant for, moved
+		/// off them
+		/// </summary>
+		/// <param name="radius">How far the wall stands from the village's middle, in meters</param>
+		/// <param name="at">The spot it was meant for, as its angle around the ring in radians</param>
+		/// <param name="shift">The farthest it's moved either way, in radians</param>
+		/// <param name="penBacks">The stretch of the ring along each pen's back, whole (see ClearOfPens)</param>
+		/// <param name="footprints">What it keeps its distance from, the pens against the wall among them</param>
+		/// <param name="stands">Checks whether an angle around the ring is open ground for gates (see OpenAt)</param>
+		/// <returns>Its angle, in radians</returns>
+		private static float SpotWithRoom(float radius, float at, float shift, List<Span> penBacks, List<Footprint> footprints, System.Func<float, bool> stands)
+		{
+			float gateHalf = GateHalf(radius);
+			float step = SpotStep / radius;
+			float best = ClearOfPens(at, gateHalf, penBacks);
+			float most = -1f;
+			bool bestStands = false;
+			for (int i = 0; i * step <= shift; i++)
+			{
+				for (int side = 1; side >= ((i == 0) ? 1 : -1); side -= 2)
+				{
+					float spot = Wrap(at + side * i * step);
+					// A spot on a pen's back is moved off it
+					if (ClearOfPens(spot, gateHalf, penBacks) != spot)
+					{
+						continue;
+					}
+					bool open = stands(spot);
+					float room = Mathf.Min(GateRoom, Room(radius, spot, footprints));
+					if (open && room >= GateRoom)
+					{
+						return(spot);
+					}
+					if ((open && !bestStands) || (open == bestStands && room > most))
+					{
+						bestStands = open;
+						most = room;
+						best = spot;
+					}
+				}
+			}
+			return(best);
+		}
+
+		/// <summary>
 		/// Works out the stretch of the ring along a pen's back, whole, ending before it starts when it runs past the east
 		/// </summary>
 		/// <param name="pen">The pen</param>
@@ -405,18 +566,22 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Works out where a wall's ways in go - wherever a path crosses the ring, and in the middle of any stretch longer
-		/// than MaxStretch. One that would fall on a pen's back moves just past the pen
+		/// Works out where a wall's ways in go - wherever a path crosses the ring, just past a pen whose back it would fall
+		/// on, and spread over the long stretches between those, each with room around it (see SpotWithRoom)
 		/// </summary>
 		/// <param name="radius">How far the wall stands from the village's middle, in meters</param>
 		/// <param name="pens">The pens against the wall</param>
 		/// <param name="paths">The village's paths, each a line of points in meters east and north of its middle</param>
 		/// <param name="openingAt">Picks where around the wall the first way in goes, when no path crosses it, in radians
 		/// counterclockwise from the east</param>
+		/// <param name="footprints">What the ways in keep their distance from besides those pens</param>
+		/// <param name="stands">Checks whether an angle around the ring is open ground for gates (see OpenAt)</param>
 		/// <returns>The ways in, each its middle's angle around the ring, in radians</returns>
-		internal static List<float> Ways(float radius, List<PenBack> pens, List<List<Vector2>> paths, System.Func<float> openingAt)
+		internal static List<float> Ways(float radius, List<PenBack> pens, List<List<Vector2>> paths, System.Func<float> openingAt, List<Footprint> footprints, System.Func<float, bool> stands)
 		{
 			List<Span> penBacks = pens.ConvertAll(BackSpan);
+			List<Footprint> around = new List<Footprint>(footprints);
+			around.AddRange(pens.ConvertAll((PenBack pen) => new Footprint { Center = pen.Center, Yaw = pen.Yaw, Half = pen.Half }));
 			float gateHalf = GateHalf(radius);
 			float spacing = GateSpacing / radius;
 			List<float> ways = new List<float>();
@@ -426,9 +591,9 @@ namespace VikingVillages
 			}
 			if (ways.Count == 0)
 			{
-				ways.Add(ClearOfPens(Wrap(openingAt()), gateHalf, penBacks));
+				ways.Add(SpotWithRoom(radius, Wrap(openingAt()), Mathf.PI, penBacks, around, stands));
 			}
-			SplitLongStretches(ways, gateHalf, spacing, penBacks);
+			SplitLongStretches(ways, spacing, (float at) => SpotWithRoom(radius, at, MaxShift * Mathf.Deg2Rad, penBacks, around, stands));
 			return(ways);
 		}
 
@@ -582,14 +747,13 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Adds a way in to the middle of each stretch of the ring longer than MaxStretch between two ways in, as many
-		/// times as it takes
+		/// Adds ways in between those a wall has until there are LeastWays of them and no stretch between two is longer than
+		/// LongestStretch, splitting the longest each time into parts of about MaxStretch
 		/// </summary>
 		/// <param name="ways">The ways in, at least one, each its middle's angle around the ring, in radians</param>
-		/// <param name="gateHalf">How far a way in reaches either side of its middle, in radians</param>
 		/// <param name="spacing">The least room between two ways in, in radians</param>
-		/// <param name="penBacks">The stretch of the ring along each pen's back, whole (see ClearOfPens)</param>
-		private static void SplitLongStretches(List<float> ways, float gateHalf, float spacing, List<Span> penBacks)
+		/// <param name="spotNear">Finds where a way in meant for an angle around the ring goes (see SpotWithRoom)</param>
+		private static void SplitLongStretches(List<float> ways, float spacing, System.Func<float, float> spotNear)
 		{
 			for (int tries = 0; tries < MaxTries; tries++)
 			{
@@ -605,11 +769,14 @@ namespace VikingVillages
 						from = ways[i];
 					}
 				}
-				if (longest <= MaxStretch * Mathf.Deg2Rad)
+				float degrees = longest * Mathf.Rad2Deg;
+				if (ways.Count >= LeastWays && degrees <= LongestStretch + 0.01f)
 				{
 					return;
 				}
-				AddWay(ways, ClearOfPens(Wrap(from + longest / 2f), gateHalf, penBacks), spacing);
+				// Split by the parts it ends up in, each as long as MaxStretch and a way in moved at both ends
+				int parts = Mathf.Max(2, Mathf.CeilToInt((degrees - 2f * MaxShift) / MaxStretch - 0.001f));
+				AddWay(ways, spotNear(Wrap(from + longest * (parts / 2) / parts)), spacing);
 			}
 		}
 
