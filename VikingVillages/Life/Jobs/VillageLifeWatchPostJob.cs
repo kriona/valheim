@@ -1059,18 +1059,18 @@ namespace VikingVillages
 				climbSearchedAt = Time.time;
 				climbSearchedFor = spot;
 				climbPath.Clear();
-				climbFromEnd = (climbOnLadder ? LadderRuns.EndToward(link, spot) : Vector3.positiveInfinity);
-				Vector3 from = (climbOnLadder ? climbFromEnd : position);
-				climbStretchFrom = from;
+				climbFromEnd = Vector3.positiveInfinity;
 				if (climbOnLadder)
 				{
-					climbFound = LadderLinks.FindFromRunEnd(link, spot, climbPath, ai.m_pathAgentType);
+					climbFound = LadderLinks.FindFromRunEnd(link, spot, climbPath, ai.m_pathAgentType, out climbFromEnd);
 					TestLog.Count("Climbing paths searched from a run's end, by where the viking was", (LadderLinks.OnLadder(position, out _) ? "on its rungs" : "hopping over its rungs"));
 				}
 				else
 				{
 					climbFound = (Pathfinding.instance != null && Pathfinding.instance.GetPath(position, spot, climbPath, ai.m_pathAgentType));
 				}
+				Vector3 from = (climbOnLadder ? climbFromEnd : position);
+				climbStretchFrom = from;
 				climbWhole = (climbFound && (TestLog.On || Player.m_debugMode) && Pathfinding.instance.HavePath(from, spot, ai.m_pathAgentType));
 			}
 			int passed = (climbFound ? FirstCornerPast(climbPath, position, ClimbCornerReach) : -1);

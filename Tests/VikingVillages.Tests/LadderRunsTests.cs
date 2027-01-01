@@ -523,6 +523,69 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that a spot on the deck a link starts on is toward its foot, and the floor of the house toward its head
+		/// </summary>
+		[Fact]
+		public void SetsOffForTheFootToGetToTheDeck()
+		{
+			LadderRuns.Ladder link = new LadderRuns.Ladder { Foot = new Vector3(0f, 30.5f, 2f), Head = new Vector3(0f, 31.4f, 0f) };
+			Assert.Equal(link.Foot, LadderRuns.EndToward(link, new Vector3(5f, 30.5f, 20f)));
+			Assert.Equal(link.Head, LadderRuns.EndToward(link, new Vector3(0f, 31.4f, -4f)));
+		}
+
+		/// <summary>
+		/// Checks that a path from a link's head turns back when it goes down the link or the one beside it, right away or
+		/// after a few corners, and one from its foot when it goes up one
+		/// </summary>
+		[Fact]
+		public void FindsAPathThatTurnsBack()
+		{
+			LadderRuns.Ladder link = LinkOver(Stepladder(0f, 0f, 0f));
+			LadderRuns.Ladder beside = LinkOver(Stepladder(3f, 0f, 0f));
+			List<LadderRuns.Ladder> links = new List<LadderRuns.Ladder> { link, beside };
+			Vector3 away = new Vector3(0f, 2f, 20f);
+			Assert.True(LadderRuns.TurnsBack(link, true, new List<Vector3> { link.Head, link.Foot, away }, links));
+			Assert.True(LadderRuns.TurnsBack(link, true, new List<Vector3> { link.Head, new Vector3(1.5f, 2f, -2f), beside.Head, beside.Foot, away }, links));
+			Assert.True(LadderRuns.TurnsBack(link, false, new List<Vector3> { link.Foot, beside.Foot, beside.Head, new Vector3(0f, 2f, -5f) }, links));
+		}
+
+		/// <summary>
+		/// Checks that a path that goes on from a link's end doesn't turn back - into the house, down ladders on its other
+		/// side or farther off, or on up the next flight - nor does one with a single corner
+		/// </summary>
+		[Fact]
+		public void LeavesAPathThatGoesOn()
+		{
+			LadderRuns.Ladder link = LinkOver(Stepladder(0f, 0f, 0f));
+			LadderRuns.Ladder otherSide = new LadderRuns.Ladder { Foot = new Vector3(0f, 0f, -3.9f), Head = new Vector3(0f, 2f, -2f) };
+			LadderRuns.Ladder far = LinkOver(Stepladder(6f, 0f, 0f));
+			LadderRuns.Ladder next = LinkOver(Stepladder(0f, 2f, -3.5f));
+			List<LadderRuns.Ladder> links = new List<LadderRuns.Ladder> { link, otherSide, far, next };
+			Assert.False(LadderRuns.TurnsBack(link, true, new List<Vector3> { link.Head, new Vector3(0f, 2f, -5f) }, links));
+			Assert.False(LadderRuns.TurnsBack(link, true, new List<Vector3> { link.Head, otherSide.Head, otherSide.Foot }, links));
+			Assert.False(LadderRuns.TurnsBack(link, true, new List<Vector3> { link.Head, far.Head, far.Foot }, links));
+			Assert.False(LadderRuns.TurnsBack(link, true, new List<Vector3> { link.Head, next.Foot, next.Head }, links));
+			Assert.False(LadderRuns.TurnsBack(link, true, new List<Vector3> { link.Head }, links));
+			Assert.False(LadderRuns.TurnsBack(link, false, new List<Vector3> { link.Foot, new Vector3(0f, 0f, 9f) }, links));
+		}
+
+		/// <summary>
+		/// Checks that a path that stops well short of a spot another gets to doesn't get as near it, and one that stops
+		/// about as near does
+		/// </summary>
+		[Fact]
+		public void ComparesHowNearPathsGet()
+		{
+			Vector3 target = new Vector3(10f, 0f, 0f);
+			List<Vector3> there = new List<Vector3> { Vector3.zero, target };
+			Assert.True(LadderRuns.GetsAsNear(there, there, target));
+			Assert.True(LadderRuns.GetsAsNear(new List<Vector3> { new Vector3(9.7f, 0f, 0f) }, there, target));
+			Assert.False(LadderRuns.GetsAsNear(new List<Vector3> { new Vector3(4f, 0f, 0f) }, there, target));
+			Assert.False(LadderRuns.GetsAsNear(new List<Vector3>(), there, target));
+			Assert.True(LadderRuns.GetsAsNear(there, new List<Vector3>(), target));
+		}
+
+		/// <summary>
 		/// Checks that a move counts as pointing at a corner when it heads straight at it or nearly, seen from above
 		/// whatever its height, and not when it's turned well off it, has no way across the ground or the corner is
 		/// right under the mover

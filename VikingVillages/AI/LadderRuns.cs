@@ -535,6 +535,81 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// How far apart the feet of two runs climbing the same way can be, seen from above, for the runs to stand beside
+		/// each other, like the ladders side by side up to a house, and how far apart in height their feet and their heads
+		/// can be, in meters (see Beside)
+		/// </summary>
+		internal const float BesideReach = 4f;
+		internal const float BesideRise = 0.5f;
+
+		/// <summary>
+		/// Checks whether two links stand beside each other, or are the same - climbing the same way between the same two
+		/// heights, with their feet near each other
+		/// </summary>
+		/// <param name="link">One link</param>
+		/// <param name="other">The other</param>
+		/// <returns>True when they do</returns>
+		internal static bool Beside(Ladder link, Ladder other)
+		{
+			Vector3 apart = other.Foot - link.Foot;
+			apart.y = 0f;
+			return(apart.magnitude <= BesideReach && Mathf.Abs(other.Foot.y - link.Foot.y) <= BesideRise && Mathf.Abs(other.Head.y - link.Head.y) <= BesideRise && Vector3.Dot(Heading(link), Heading(other)) >= SameHeading);
+		}
+
+		/// <summary>
+		/// Checks whether a path from one end of a link turns back to the floor at its other end - going down the link or
+		/// one beside it when it starts at the head, or up one when it starts at the foot - so a viking on the ladders
+		/// would climb the wrong way first
+		/// </summary>
+		/// <param name="link">The link, its foot at the floor below and its head at the floor above</param>
+		/// <param name="fromHead">True when the path starts at its head, false when it starts at its foot</param>
+		/// <param name="path">The path's corners</param>
+		/// <param name="links">All the links</param>
+		/// <returns>True when it does</returns>
+		internal static bool TurnsBack(Ladder link, bool fromHead, List<Vector3> path, List<Ladder> links)
+		{
+			foreach (Ladder other in links)
+			{
+				if (!Beside(link, other))
+				{
+					continue;
+				}
+				Vector3 near = (fromHead ? other.Head : other.Foot);
+				Vector3 far = (fromHead ? other.Foot : other.Head);
+				for (int i = 0; i + 1 < path.Count; i++)
+				{
+					if (Vector3.Distance(path[i], near) <= LinkEndReach && Vector3.Distance(path[i + 1], far) <= LinkEndReach)
+					{
+						return(true);
+					}
+				}
+			}
+			return(false);
+		}
+
+		/// <summary>
+		/// How much farther from the spot a path from a link's other end can stop and still be taken, in meters (see
+		/// GetsAsNear)
+		/// </summary>
+		internal const float AsNearSlack = 0.5f;
+
+		/// <summary>
+		/// Checks whether a path gets as near a spot as another does, since a path the game finds can stop short of it
+		/// </summary>
+		/// <param name="path">The path's corners</param>
+		/// <param name="other">The other's</param>
+		/// <param name="target">The spot</param>
+		/// <returns>True when it does, and false for a path with no corners</returns>
+		internal static bool GetsAsNear(List<Vector3> path, List<Vector3> other, Vector3 target)
+		{
+			if (path.Count == 0 || other.Count == 0)
+			{
+				return(path.Count > 0);
+			}
+			return(Vector3.Distance(path[path.Count - 1], target) <= Vector3.Distance(other[other.Count - 1], target) + AsNearSlack);
+		}
+
+		/// <summary>
 		/// Checks whether a move points at a corner, seen from above, within AimCos
 		/// </summary>
 		/// <param name="point">Where the mover stands</param>
