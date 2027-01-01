@@ -61,7 +61,7 @@ namespace VikingVillages
 		/// village welcomes them, the training
 		/// dummies and who spars with them, the lookout towers, the dvergr outposts
 		/// players were near, how the crops grow and which do the villages good, the Viking wards and which each player
-		/// reaches, the cities' sites, plans and Watch vikings, the villages counted in each biome, the vv_villagemap pins, the fires whose path blockers were written to the log as
+		/// reaches, the cities' sites, plans and Watch vikings, the villages counted in each biome, the vv_villagemap pins, the tour of the villages going on, the fires whose path blockers were written to the log as
 		/// fitted to their flames, the ladders linked for the vikings to climb, the links across the navmesh tiles'
 		/// edges and the sources each tile was built from - as the world is left, and as the
 		/// mod is turned off, so it starts again from the villages' ZDOs once it's back on
@@ -92,6 +92,7 @@ namespace VikingVillages
 			CitySites.Forget();
 			VillageSites.Forget();
 			VillageMapCommand.Forget();
+			VillageTourCommand.Forget();
 			CityBuilder.Forget();
 			CalmWater.Forget();
 			HarborBiome.Forget();

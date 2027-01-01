@@ -90,7 +90,7 @@ namespace VikingVillages
 		/// builds them as they load, joins their hubs' portals and opens and closes their gates (see CitySites, CityBuilder, CityHub and CityGates), grows the cities' bushes back (see CityRegrowth), adds the farms the world needs for its villages in each biome (see VillageSites), keeps track of the villages this client looks after -
 		/// their night watch, their records and the missing pieces worked out from them (see VillageRecords.UpdateScans), the vikings they're missing, the gear they're working toward (see
 		/// VillageLife.UpdateGoals), their quests (see VillageQuests), their events (see VillageEvents) and their carts (see VillageCarts) - runs the Sailing, Flight of the Valkyries and Valkyries Drake Raid Assist world events (see SailingEvent, ValkyrieFlightEvent and ValkyrieRaidEvent), moves a player who spawned a village out of
-		/// anything built on them as it goes up (see VillageSpawnCommand), starts a quest from the console once the
+		/// anything built on them as it goes up (see VillageSpawnCommand), takes a player touring the villages on to the next (see VillageTourCommand), starts a quest from the console once the
 		/// server has planned its road (see QuestCommand), tames the farms' pen animals that came
 		/// out wild, closes the door or chest looked at to the vikings with the lock key (see LockKey), lets the people of
 		/// a village squeeze past each other, buys a city's Player House from the Jarl looked at with its key (see
@@ -156,6 +156,8 @@ namespace VikingVillages
 			start = PerfLog.Next(PerfLog.ModGroup, "VillageRecords", start);
 			VillageSpawnCommand.Update();
 			start = PerfLog.Next(PerfLog.ModGroup, "VillageSpawnCommand", start);
+			VillageTourCommand.Update();
+			start = PerfLog.Next(PerfLog.ModGroup, "VillageTourCommand", start);
 			QuestCommand.Update();
 			start = PerfLog.Next(PerfLog.ModGroup, "QuestCommand", start);
 			VillageTravel.Update();
