@@ -731,7 +731,7 @@ namespace VikingVillages
 				road.Add(around, TravelLeg.Sea);
 			}
 			road.Add(end, TravelLeg.Sea);
-			VikingBoat boat = VikingBoat.Enlist(ship, "tryharbor" + ship.m_nview.GetZDO().m_uid.ID + "x" + NetTime.Now(), 0, new List<string>(), road, end, "", Vector3.zero);
+			VikingBoat boat = VikingBoat.Enlist(ship, "tryharbor" + ship.m_nview.GetZDO().m_uid.ID + "x" + NetTime.Now(), 0, new List<string>(), road, end, "", Vector3.zero, Vector3.zero);
 			if (boat == null)
 			{
 				return(false);

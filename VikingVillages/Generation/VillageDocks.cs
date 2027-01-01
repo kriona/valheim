@@ -1097,6 +1097,40 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// How near facing out along a dock a boat lying at it has to be to sail out from it, as the least cosine of how far
+		/// off it is
+		/// </summary>
+		private const float FacesOut = 0.7f;
+
+		/// <summary>
+		/// Checks whether a boat lies at a village's dock facing out along it, ready to sail from there
+		/// </summary>
+		/// <param name="village">The village</param>
+		/// <param name="boat">Where the boat's middle is</param>
+		/// <param name="forward">Which way it faces</param>
+		/// <returns>False when it doesn't, or the village has no dock</returns>
+		internal static bool LiesOut(Village village, Vector3 boat, Vector3 forward)
+		{
+			forward.y = 0f;
+			return(Read(village.Zdo, out Plan plan) && JumpSpot(plan, boat, out Vector3 _) && Vector3.Dot(forward.normalized, plan.Out) >= FacesOut);
+		}
+
+		/// <summary>
+		/// Gets the height of the ground around a village for a boat to float over, with its dock as high as its deck, so a
+		/// boat keeps off it
+		/// </summary>
+		/// <param name="village">The village</param>
+		/// <returns>The height at a point, by its x and z</returns>
+		internal static Func<float, float, float> GroundAndDock(Village village)
+		{
+			if (!Read(village.Zdo, out Plan plan))
+			{
+				return(VillageShoreBoat.GroundHeight);
+			}
+			return((float x, float z) => (OnDock(plan, x, z) ? plan.Deck() : VillageShoreBoat.GroundHeight(x, z)));
+		}
+
+		/// <summary>
 		/// Finds an empty berth at a village's dock for a boat coming home - its own side first, then its other side
 		/// when a boat like its own has room there - that no other boat is sailing in to (see Taken)
 		/// </summary>

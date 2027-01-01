@@ -784,6 +784,90 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that a boat makes for the point of a quest's sea that gets it across soonest of those it has clear water
+		/// to, and for none when land is in the way or they're all too far
+		/// </summary>
+		[Fact]
+		public void ABoatJoinsAQuestsSeaWhereItsWayIsClear()
+		{
+			TravelRoad sea = RoadOf((0f, false), (40f, true), (80f, true), (120f, true), (400f, true), (440f, false));
+			Vector3 from = new Vector3(40f, 30f, 30f);
+			// Farther along is the shorter way across
+			Assert.Equal(3, BoatRules.JoinSea(from, sea, (Vector3 a, Vector3 b) => true));
+			Assert.Equal(1, BoatRules.JoinSea(from, sea, (Vector3 a, Vector3 b) => b.x < 60f));
+			Assert.Equal(2, BoatRules.JoinSea(from, sea, (Vector3 a, Vector3 b) => b.x > 60f && b.x < 100f));
+			Assert.Equal(-1, BoatRules.JoinSea(from, sea, (Vector3 a, Vector3 b) => false));
+			Assert.Equal(-1, BoatRules.JoinSea(new Vector3(40f, 30f, 500f), sea, (Vector3 a, Vector3 b) => true));
+		}
+
+		/// <summary>
+		/// Checks that a boat's road on a quest starts where it lies and goes on along the sea from the point it joins it
+		/// at, without the shore past it
+		/// </summary>
+		[Fact]
+		public void ABoatsQuestRoadGoesOnFromWhereItJoinsTheSea()
+		{
+			TravelRoad sea = RoadOf((0f, false), (40f, true), (80f, true), (120f, false));
+			Vector3 at = new Vector3(60f, 30f, 20f);
+			Assert.Equal(new[] { at, sea.Points[1], sea.Points[2] }, BoatRules.QuestRoute(at, sea, 1).Points);
+			TravelRoad route = BoatRules.QuestRoute(at, sea, 2);
+			Assert.Equal(new[] { at, sea.Points[2] }, route.Points);
+			Assert.True(route.SeaLeg(1));
+		}
+
+		/// <summary>
+		/// Checks that a boat lying bow-first on the shore is pushed off to the nearest spot behind it with room to turn,
+		/// stays where it is when it has room there, and is left when there's no such spot or its way there isn't clear
+		/// </summary>
+		[Fact]
+		public void ABoatOnTheShoreIsPushedOffToWhereItCanTurn()
+		{
+			System.Func<Vector3, Vector3, bool> clear = (Vector3 from, Vector3 to) => true;
+			// It faces a shore to the east, with room to turn from 9m west of it
+			Assert.True(BoatRules.PushOffSpot(Vector3.zero, Vector3.right, 5f, (Vector3 spot) => spot.x <= -9f, clear, out Vector3 off));
+			Assert.Equal(-10f, off.x, 3);
+			Assert.Equal(0f, off.z, 3);
+			Assert.True(BoatRules.PushOffSpot(Vector3.zero, Vector3.right, 5f, (Vector3 spot) => true, clear, out off));
+			Assert.Equal(Vector3.zero, off);
+			// Only room to one side of dead astern
+			Assert.True(BoatRules.PushOffSpot(Vector3.zero, Vector3.right, 5f, (Vector3 spot) => spot.x <= -5f && spot.z >= 3f, clear, out off));
+			Assert.InRange(off.x, -10f, -5f);
+			Assert.InRange(off.z, 3f, 6f);
+			Assert.False(BoatRules.PushOffSpot(Vector3.zero, Vector3.right, 5f, (Vector3 spot) => spot.x < -BoatRules.PushOffReach - 1f, clear, out off));
+			Assert.False(BoatRules.PushOffSpot(Vector3.zero, Vector3.right, 5f, (Vector3 spot) => spot.x <= -9f, (Vector3 from, Vector3 to) => false, out off));
+		}
+
+		/// <summary>
+		/// Checks that a boat is backed off the shore as far as it's pushed and turned right around well within the time its
+		/// crew has for it
+		/// </summary>
+		[Fact]
+		public void ABoatIsPushedOffAndTurnedWithinItsTime()
+		{
+			Vector3 spot = new Vector3(0f, 0f, -BoatRules.PushOffReach);
+			Vector3 at = Vector3.zero;
+			float yaw = 0f;
+			float step = 0.1f;
+			float seconds = 0f;
+			bool off = false;
+			while (true)
+			{
+				Assert.True(seconds < BoatRules.PushOffMost / 2f, "it's still at " + at + " turned " + yaw);
+				Vector3 forward = new Vector3(Mathf.Sin(yaw * Mathf.Deg2Rad), 0f, Mathf.Cos(yaw * Mathf.Deg2Rad));
+				bool there = BoatRules.HarborStep(at, forward, spot, (off ? Vector3.back : forward), out Vector3 velocity, out float turn);
+				if (there && off)
+				{
+					break;
+				}
+				off = off || there;
+				at += velocity * step;
+				yaw += turn * step;
+				seconds += step;
+			}
+			Assert.InRange(Mathf.Abs(yaw), 180f - BoatRules.DockLineAngle, 180f + BoatRules.DockLineAngle);
+		}
+
+		/// <summary>
 		/// Checks that a viking jumping off its boat comes down on the spot it jumps to, higher or lower than it stands
 		/// </summary>
 		/// <param name="rise">How much higher the spot is, in meters</param>

@@ -700,6 +700,103 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// How far a boat's crew pushes it off the shore at most and in what steps that's tried, in meters, the ways it's
+		/// tried, in degrees off dead astern, and the longest they take to push it off and turn it out to sea, in seconds
+		/// (see PushOffSpot and VikingBoat.PushOff)
+		/// </summary>
+		internal const float PushOffReach = 24f;
+		internal const float PushOffStep = 2f;
+		private static readonly float[] PushOffWays = { 0f, 30f, -30f };
+		internal const float PushOffMost = 60f;
+
+		/// <summary>
+		/// Finds where a boat lying at the shore is pushed off to before it's turned out to sea - where it lies when it has
+		/// room to turn there, or else the nearest spot behind it that does, with clear water for its stern on the way
+		/// </summary>
+		/// <param name="at">Where its middle is</param>
+		/// <param name="forward">Which way it faces</param>
+		/// <param name="halfLength">How far it reaches from its middle to its stern, in meters</param>
+		/// <param name="room">Whether the boat has room to turn around at a spot</param>
+		/// <param name="clear">Whether the boat can go from one point to another</param>
+		/// <param name="spot">Set to the spot</param>
+		/// <returns>False when there's none within PushOffReach</returns>
+		internal static bool PushOffSpot(Vector3 at, Vector3 forward, float halfLength, System.Func<Vector3, bool> room, System.Func<Vector3, Vector3, bool> clear, out Vector3 spot)
+		{
+			spot = at;
+			if (room(at))
+			{
+				return(true);
+			}
+			Vector3 astern = -Flat(forward).normalized;
+			Vector3 stern = astern * halfLength;
+			for (float away = PushOffStep; away <= PushOffReach; away += PushOffStep)
+			{
+				foreach (float way in PushOffWays)
+				{
+					float radians = way * Mathf.Deg2Rad;
+					float cos = Mathf.Cos(radians);
+					float sin = Mathf.Sin(radians);
+					Vector3 off = new Vector3(astern.x * cos + astern.z * sin, 0f, astern.z * cos - astern.x * sin) * away;
+					if (room(at + off) && clear(at + stern, at + stern + off))
+					{
+						spot = at + off;
+						return(true);
+					}
+				}
+			}
+			return(false);
+		}
+
+		/// <summary>
+		/// Finds which point of a quest's sea a boat makes for first from where it sets off - the one that gets it across
+		/// soonest of those within QuestSailAway it has clear water to
+		/// </summary>
+		/// <param name="from">Where it sets off</param>
+		/// <param name="sea">The quest's sea (see QuestSea)</param>
+		/// <param name="clear">Whether the boat can sail from one point to another</param>
+		/// <returns>The point's index, or -1 when it can't get to any</returns>
+		internal static int JoinSea(Vector3 from, TravelRoad sea, System.Func<Vector3, Vector3, bool> clear)
+		{
+			int best = -1;
+			float shortest = float.MaxValue;
+			float covered = 0f;
+			for (int p = 1; p < sea.Count; p++)
+			{
+				covered += TravelRoad.Flat(sea.Points[p - 1], sea.Points[p]);
+				float there = TravelRoad.Flat(from, sea.Points[p]);
+				// The rest of the sea is shorter by as much as is covered by this point
+				float length = there - covered;
+				if (sea.SeaLeg(p) && there <= QuestSailAway && length < shortest && clear(from, sea.Points[p]))
+				{
+					shortest = length;
+					best = p;
+				}
+			}
+			return(best);
+		}
+
+		/// <summary>
+		/// Makes the road a boat sails on a quest - from where it lies to a point of the quest's sea, and on along it
+		/// </summary>
+		/// <param name="at">Where it lies</param>
+		/// <param name="sea">The quest's sea (see QuestSea)</param>
+		/// <param name="join">The index of the first point it makes for</param>
+		/// <returns>The road</returns>
+		internal static TravelRoad QuestRoute(Vector3 at, TravelRoad sea, int join)
+		{
+			TravelRoad route = new TravelRoad();
+			route.Add(at, TravelLeg.Foot);
+			for (int p = join; p < sea.Count; p++)
+			{
+				if (sea.SeaLeg(p))
+				{
+					route.Add(sea.Points[p], TravelLeg.Sea);
+				}
+			}
+			return(route);
+		}
+
+		/// <summary>
 		/// How near where it turns a boat coming in to a dock is moved by its crew rather than sailed (see DockStep), in
 		/// meters, how fast it goes there and how much faster it may still go for each meter farther out, how fast it backs
 		/// in, slow enough that bumping the dock hurts neither, in meters a second, and how fast it turns at most, in

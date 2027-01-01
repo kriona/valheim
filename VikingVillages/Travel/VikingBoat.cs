@@ -66,6 +66,17 @@ namespace VikingVillages
 		public static readonly int BerthKey = "kriona.VikingVillages.boatBerth".GetStableHashCode();
 
 		/// <summary>
+		/// On a quest's boat setting out, where its crew pushes it off the shore to and turns it out to sea before it sails,
+		/// or zero once they have or for one that sails from where it lies (see PushOff)
+		/// </summary>
+		public static readonly int PushOffKey = "kriona.VikingVillages.boatPushOff".GetStableHashCode();
+
+		/// <summary>
+		/// Whether the boat has been backed off the shore, and turns where it is
+		/// </summary>
+		private bool offShore;
+
+		/// <summary>
 		/// The longest a boat takes to get into its berth, waiting for another at the same dock to get into theirs
 		/// included, before it lands by the dock instead, in seconds, and how far apart two berths at one dock can be at
 		/// most, in meters
@@ -617,8 +628,10 @@ namespace VikingVillages
 		/// <param name="land">The shore past the sea</param>
 		/// <param name="quest">The quest's ID</param>
 		/// <param name="farm">Where the village stands (see QuestFarmKey)</param>
+		/// <param name="pushOff">Where its crew pushes it off to before it sails, or zero to sail from where it lies (see
+		/// PushOff)</param>
 		/// <returns>The boat, or null when the ship couldn't be taken over</returns>
-		public static VikingBoat Enlist(Ship ship, string group, int index, List<string> crew, TravelRoad route, Vector3 land, string quest, Vector3 farm)
+		public static VikingBoat Enlist(Ship ship, string group, int index, List<string> crew, TravelRoad route, Vector3 land, string quest, Vector3 farm, Vector3 pushOff)
 		{
 			ZNetView view = ship.GetComponent<ZNetView>();
 			if (view == null || !view.IsValid())
@@ -647,8 +660,10 @@ namespace VikingVillages
 			zdo.Set(VillageOwnedKey, true);
 			// One an earlier quest's crew got off again by the village still has this set
 			zdo.Set(TurnedBackKey, false);
+			zdo.Set(PushOffKey, pushOff);
 			Take(ship);
 			VikingBoat boat = Of(ship);
+			boat.offShore = false;
 			boat.LeaveBerth();
 			return(boat);
 		}
@@ -813,9 +828,12 @@ namespace VikingVillages
 		/// village (see TurnedBackKey) - a boat of the village's own left where it is for the village, and one they built
 		/// broken up as they come ashore
 		/// </summary>
-		private void TurnBack()
+		/// <param name="target">The point it was making for</param>
+		private void TurnBack(Vector3 target)
 		{
-			Plugin.Log.LogInfo("Boat: " + Key + " is stuck at " + Coords.Of(transform.position) + ", " + Utils.DistanceXZ(transform.position, Launch).ToString("F0") + "m from where it set sail, and lets its crew off to walk out on their quest from the village");
+			Vector3 way = target - transform.position;
+			way.y = 0f;
+			Plugin.Log.LogInfo("Boat: " + Key + " is stuck at " + Coords.Of(transform.position) + ", " + Utils.DistanceXZ(transform.position, Launch).ToString("F0") + "m from where it set sail, and lets its crew off to walk out on their quest from the village - facing " + transform.eulerAngles.y.ToString("F0") + " degrees, making for " + Coords.Of(target) + " at " + Quaternion.LookRotation(way).eulerAngles.y.ToString("F0") + " degrees, with " + DepthAhead().ToString("F1") + "m of water ahead of its bow");
 			TestLog.Count("Boats", "stuck by their launch, crew walking out");
 			LetCrewOffAtLaunch();
 		}
@@ -1838,6 +1856,10 @@ namespace VikingVillages
 			TravelRoad route = TravelRoad.Decode(nview.GetZDO().GetByteArray(RouteKey));
 			int leg = Leg;
 			Vector3 target = ((leg < route.Count) ? route.Points[leg] : Land);
+			if (PushOff(dt, target))
+			{
+				return;
+			}
 			float distance = Utils.DistanceXZ(transform.position, target);
 			// The road of a boat with a berth ends where it turns to back in to it, or in a harbor where its way in starts
 			if (leg == route.Count - 1 && Berth(out Vector3 berth) && (distance < BoatRules.ComeInReach || BoatRules.DockGuided(transform.position, berth, target)))
@@ -1888,7 +1910,7 @@ namespace VikingVillages
 					}
 					if (stuckTimes >= StuckLimit && OnQuest() && !Homeward() && BoatRules.TurnsBack(Utils.DistanceXZ(transform.position, Launch)))
 					{
-						TurnBack();
+						TurnBack(target);
 						return;
 					}
 					if (stuckTimes >= StuckLimit && Berth(out Vector3 _))
@@ -1915,6 +1937,51 @@ namespace VikingVillages
 			// A Sailing ship passing a player on a leviathan slows a little as it goes by them
 			bool slow = ((leg >= route.Count && distance < SlowReach) || (Sailing != null && Sailing.PassingLeviathan));
 			Helm(dt, target, (slow ? Ship.Speed.Half : Ship.Speed.Full));
+		}
+
+		/// <summary>
+		/// Has the crew of a quest's boat lying at the shore back it off to where it has room to turn, then turn it toward
+		/// the first point of its road, before it sails (see PushOffKey and BoatRules.PushOffSpot). They stop once it's
+		/// turned, BoatRules.PushOffMost seconds after it set off, or when a player steers it, and it sails from where it is
+		/// </summary>
+		/// <param name="dt">Seconds since the last update</param>
+		/// <param name="target">The point it makes for</param>
+		/// <returns>False when they don't, or are done</returns>
+		private bool PushOff(float dt, Vector3 target)
+		{
+			ZDO zdo = nview.GetZDO();
+			Vector3 spot = zdo.GetVec3(PushOffKey, Vector3.zero);
+			// Only a boat setting out is pushed off, never one sailing home or to its berth
+			if (spot == Vector3.zero || !OnQuest() || Homeward() || TurnedBack())
+			{
+				return(false);
+			}
+			bool steered = (Ship.m_shipControlls != null && Ship.m_shipControlls.HaveValidUser());
+			// Timed from when it set off, which is kept on the boat, so it ends on time whoever owns it and after a reload
+			bool late = (PhaseSeconds >= BoatRules.PushOffMost);
+			bool turned = false;
+			if (!steered && !late)
+			{
+				Vector3 facing = (offShore ? target - spot : transform.forward);
+				bool there = BoatRules.HarborStep(transform.position, transform.forward, spot, facing, out Vector3 velocity, out float turn);
+				turned = (there && offShore);
+				offShore = (offShore || there);
+				if (!turned)
+				{
+					ForgetStuck();
+					Glide(dt, velocity, turn);
+					return(true);
+				}
+			}
+			zdo.Set(PushOffKey, Vector3.zero);
+			ForgetStuck();
+			TestLog.Count("Boats", (turned ? "pushed off and turned out to sea" : "gave up on pushing off"));
+			if (TestLog.On || Player.m_debugMode)
+			{
+				Plugin.Log.LogInfo("Boat: " + Key + " at " + Coords.Of(transform.position) + " " + (turned ? "is pushed off the shore and turned out to sea" : "sails without being " + (offShore ? "turned out to sea" : "pushed off to " + Coords.Of(spot)) + ", as " + (steered ? "a player steers it" : "its crew took too long")) + " after " + PhaseSeconds.ToString("F0") + "s, making for " + Coords.Of(target));
+			}
+			offShore = false;
+			return(false);
 		}
 
 		/// <summary>
@@ -2732,6 +2799,7 @@ namespace VikingVillages
 			zdo.Set(CrewKey, "");
 			zdo.Set(KeptKey, false);
 			zdo.Set(BerthKey, Vector3.zero);
+			zdo.Set(PushOffKey, Vector3.zero);
 			zdo.Set(BreakAtKey, 0L);
 			zdo.Set(AshlandsLegKey, 0);
 			zdo.Set(QuestKey, "");

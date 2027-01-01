@@ -82,9 +82,19 @@ namespace VikingVillages
 		/// </summary>
 		private void LeaveBerth()
 		{
-			HarborSail way = HarborWay();
-			bool berthed = (way != null && Vector2.Distance(way.Poses[0].At, Lying().At) <= BoatHomes.HomeReach);
-			SetLane((berthed ? Lane.Out : Lane.None), false);
+			SetLane((InHarborBerth(Ship) ? Lane.Out : Lane.None), false);
+		}
+
+		/// <summary>
+		/// Checks whether a ship lies in its berth in a harbor, which it has a way out of
+		/// </summary>
+		/// <param name="ship">The ship</param>
+		/// <returns>False when it lies elsewhere, or has no berth in a harbor</returns>
+		internal static bool InHarborBerth(Ship ship)
+		{
+			HarborSail way = HarborSail.Of(ship.m_nview.GetZDO());
+			Vector3 at = ship.transform.position;
+			return(way != null && Vector2.Distance(way.Poses[0].At, new Vector2(at.x, at.z)) <= BoatHomes.HomeReach);
 		}
 
 		/// <summary>

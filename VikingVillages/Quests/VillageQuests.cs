@@ -4364,6 +4364,13 @@ namespace VikingVillages
 			public int BuiltBiome;
 
 			/// <summary>
+			/// How each of the village's own boats that can sail sets off, and those left where they lie as they have no way
+			/// to the quest's sea
+			/// </summary>
+			public Dictionary<Ship, BoatStart> Starts;
+			public List<Ship> Left;
+
+			/// <summary>
 			/// Lists the prefabs of the boats that sail
 			/// </summary>
 			/// <returns>The prefabs' names, like "Karve"</returns>
@@ -4379,11 +4386,56 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// How one of a village's own boats sets off on a quest - its road from where it lies, and where its crew pushes it
+		/// off to first, or zero when it sails from there (see VikingBoat.PushOffKey)
+		/// </summary>
+		private class BoatStart
+		{
+			public TravelRoad Route;
+			public Vector3 PushOff;
+		}
+
+		/// <summary>
+		/// Works out how one of a village's own boats sets off on a quest, over water deep enough for it and clear of the
+		/// village's dock. One in its berth in a harbor sails out by its own way, one at the dock facing out sails from
+		/// there, and any other is pushed off to where it has room to turn first (see BoatRules.PushOffSpot)
+		/// </summary>
+		/// <param name="village">The village</param>
+		/// <param name="ship">The boat</param>
+		/// <param name="sea">The sea the quest's road sets out across</param>
+		/// <returns>How it does, or null when it has no way to the sea from where it lies</returns>
+		private static BoatStart StartOf(Village village, Ship ship, TravelRoad sea)
+		{
+			Vector3 at = ship.transform.position;
+			if (VikingBoat.InHarborBerth(ship))
+			{
+				return(new BoatStart { Route = BoatRules.QuestRoute(at, sea, 1) });
+			}
+			string prefab = Utils.GetPrefabName(ship.gameObject);
+			VillageDocks.HalfSize(prefab, out float halfBeam, out float halfLength);
+			float floor = ZoneSystem.instance.m_waterLevel - VillageShoreBoat.Draft(prefab);
+			float room = VillageShoreBoat.Room(prefab);
+			System.Func<float, float, float> height = VillageDocks.GroundAndDock(village);
+			System.Func<Vector3, Vector3, bool> clear = (Vector3 from, Vector3 to) => VillageDocks.ClearWater(from, to, halfBeam, floor, height);
+			if (VillageDocks.LiesOut(village, at, ship.transform.forward))
+			{
+				// The check is stricter than the boat needs, so one that fails it still sails for the sea's first point
+				return(new BoatStart { Route = BoatRules.QuestRoute(at, sea, Mathf.Max(1, BoatRules.JoinSea(at, sea, clear))) });
+			}
+			if (!BoatRules.PushOffSpot(at, ship.transform.forward, halfLength, (Vector3 spot) => VillageDocks.HasRoom(spot, room, floor, height), clear, out Vector3 pushOff))
+			{
+				return(null);
+			}
+			int join = BoatRules.JoinSea(pushOff, sea, clear);
+			return((join > 0) ? new BoatStart { Route = BoatRules.QuestRoute(at, sea, join), PushOff = pushOff } : null);
+		}
+
+		/// <summary>
 		/// Picks the boats a quest sails in from its village, when its road sets out across the sea there (see
 		/// BoatRules.QuestSea) - the village's own boats, no player's, that are loaded with nobody on board, the smallest
-		/// that holds its vikings (see BoatRules.QuestBoats) and only those that hold up in the sea it crosses, and new
-		/// boats of the best kind the village's biome has, or a drakkar on a sea that boils, for the rest (see
-		/// BoatRules.QuestCrews)
+		/// that holds its vikings (see BoatRules.QuestBoats) and only those that hold up in the sea it crosses and have a
+		/// way to it from where they lie (see StartOf), and new boats of the best kind the village's biome has, or a drakkar
+		/// on a sea that boils, for the rest (see BoatRules.QuestCrews)
 		/// </summary>
 		/// <param name="village">The village, run by this client</param>
 		/// <param name="record">The quest, its vikings picked</param>
@@ -4391,7 +4443,7 @@ namespace VikingVillages
 		/// <returns>The boats, or null when it doesn't sail</returns>
 		private static BoatPick PickBoats(Village village, QuestRecord record, TravelRoad sea)
 		{
-			if (sea.Count < 2 || ZNetScene.instance == null)
+			if (sea.Count < 2 || ZNetScene.instance == null || ZoneSystem.instance == null)
 			{
 				return(null);
 			}
@@ -4406,10 +4458,23 @@ namespace VikingVillages
 				return(null);
 			}
 			System.Converter<Ship, int> seats = (Ship ship) => TravelTime.BoatCrew(TravelTime.BiomeOfBoat(Utils.GetPrefabName(ship.gameObject)));
-			List<Ship> moored = OwnBoats(village, burning);
+			Dictionary<Ship, BoatStart> starts = new Dictionary<Ship, BoatStart>();
+			List<Ship> moored = new List<Ship>();
+			List<Ship> left = new List<Ship>();
+			foreach (Ship ship in OwnBoats(village, burning))
+			{
+				BoatStart start = StartOf(village, ship, sea);
+				if (start == null)
+				{
+					left.Add(ship);
+					continue;
+				}
+				moored.Add(ship);
+				starts[ship] = start;
+			}
 			List<Ship> own = BoatRules.QuestBoats(moored.ConvertAll(seats), record.Members.Count).ConvertAll((int boat) => moored[boat]);
 			List<List<string>> builtCrews = BoatRules.QuestCrews(record.Members, own.ConvertAll(seats), TravelTime.BoatCrew(biome), out List<List<string>> ownCrews);
-			return(new BoatPick { Own = own, OwnCrews = ownCrews, BuiltCrews = builtCrews, BuiltBiome = biome });
+			return(new BoatPick { Own = own, OwnCrews = ownCrews, BuiltCrews = builtCrews, BuiltBiome = biome, Starts = starts, Left = left });
 		}
 
 		/// <summary>
@@ -4440,16 +4505,16 @@ namespace VikingVillages
 				own[i].m_nview.ClaimOwnership();
 				BoatHome home = BoatHomes.Leave(village, own[i], record.Id);
 				record.Boats.Add(new QuestBoat { Prefab = home.Prefab, Owned = true, Home = home.Spot, HomeFacing = home.Facing, Crew = ownCrews[i] });
-				TravelRoad route = new TravelRoad();
-				route.Add(own[i].transform.position, TravelLeg.Foot);
-				for (int p = 1; p < sea.Count; p++)
+				BoatStart start = pick.Starts[own[i]];
+				VikingBoat.Enlist(own[i], record.BoatGroup, i, ownCrews[i], start.Route, land, record.Id, village.Farm, start.PushOff);
+			}
+			foreach (Ship ship in pick.Left)
+			{
+				TestLog.Count("Boats", "left by a quest, no way to its sea");
+				if (TestLog.On || Player.m_debugMode)
 				{
-					if (sea.SeaLeg(p))
-					{
-						route.Add(sea.Points[p], TravelLeg.Sea);
-					}
+					Plugin.Log.LogInfo("Boat: the " + Utils.GetPrefabName(ship.gameObject) + " at " + Coords.Of(ship.transform.position) + ", facing " + ship.transform.eulerAngles.y.ToString("F0") + " degrees, is left by the quest " + record.Kind + " from the village at " + Coords.Of(village.Farm) + ", with no room to push off or no clear way to the sea from " + Coords.Of(sea.Points[0]));
 				}
-				VikingBoat.Enlist(own[i], record.BoatGroup, i, ownCrews[i], route, land, record.Id, village.Farm);
 			}
 			foreach (List<string> crew in builtCrews)
 			{
@@ -4633,19 +4698,37 @@ namespace VikingVillages
 			bool home = (berth != Vector3.zero && VillageDocks.AtDock(village, berth) && !VillageDocks.Taken(berth));
 			if (!home && !VillageDocks.FreeBerth(village, plan.Prefab, out berth, out Vector3 _))
 			{
+				LogNoDockWay(village, plan, "the village has no dock with an empty berth");
 				return(false);
 			}
 			if (!VillageDocks.WayIn(village, plan.Prefab, route, berth, out TravelRoad road, out Vector3 ashore))
 			{
+				LogNoDockWay(village, plan, "it has no clear water from its road home to its berth at " + Coords.Of(berth));
 				return(false);
 			}
 			if (!RunByAnyone(berth) || !RunByAnyone(road.Points[road.Count - 1]))
 			{
+				LogNoDockWay(village, plan, "no game runs its berth at " + Coords.Of(berth) + " and where it turns at " + Coords.Of(road.Points[road.Count - 1]));
 				return(false);
 			}
 			route = road;
 			land = ashore;
 			return(true);
+		}
+
+		/// <summary>
+		/// Logs, in debug mode or a test run, why a boat sailing home lands at the shore rather than at the dock
+		/// </summary>
+		/// <param name="village">The village</param>
+		/// <param name="plan">The boat</param>
+		/// <param name="why">Why</param>
+		private static void LogNoDockWay(Village village, QuestBoat plan, string why)
+		{
+			TestLog.Count("Boats", "sailed home to the shore, not the dock");
+			if (TestLog.On || Player.m_debugMode)
+			{
+				Plugin.Log.LogInfo("Boat: a " + plan.Prefab + " sailing home to the village at " + Coords.Of(village.Farm) + " makes for the shore rather than the dock, as " + why);
+			}
 		}
 
 		/// <summary>
