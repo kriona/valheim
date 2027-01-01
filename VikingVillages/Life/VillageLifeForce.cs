@@ -32,6 +32,7 @@ namespace VikingVillages
 			new ForcedJob { Name = "meal", What = "make a meal at the cauldron", Find = (VillageLife life) => life.FindMealWork() },
 			new ForcedJob { Name = "food", What = "get food for chests short of it", Find = (VillageLife life) => life.FindFoodWork() },
 			new ForcedJob { Name = "paths", What = "make paths", Find = (VillageLife life) => life.FindPathWork() },
+			new ForcedJob { Name = "bridge", What = "build a bridge to a place they'd swim to", Find = (VillageLife life) => life.FindBridgeWork() },
 			new ForcedJob { Name = "repair", What = "repair the village", Find = (VillageLife life) => life.FindRepairWork(false) },
 			new ForcedJob { Name = "fire", What = "see to a fire that's out", Find = (VillageLife life) => life.FindFireOutWork() },
 			new ForcedJob { Name = "gear", What = "repair or put on gear", Find = (VillageLife life) => life.FindGearWork() },

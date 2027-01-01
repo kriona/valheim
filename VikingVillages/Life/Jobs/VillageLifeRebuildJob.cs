@@ -40,13 +40,25 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Checks whether the viking is held back by its load as it builds back a piece of the village, which it sees
-		/// through first, since breaking off would have it put what the piece takes back in a chest (see UnburdenJob)
+		/// Checks whether the viking is held back by its load as it builds back a piece of the village or builds a bridge,
+		/// which it sees through first, since breaking off would have it put what that takes back in a chest (see
+		/// UnburdenJob)
 		/// </summary>
 		/// <returns>True when it is</returns>
 		private bool HaulsForRebuild()
 		{
-			return(job is RebuildJob && body.IsEncumbered());
+			return((job is RebuildJob || job is BridgeJob) && body.IsEncumbered());
+		}
+
+		/// <summary>
+		/// Gets the ground by a piece, or the water over it, where a viking looks for its way to the piece
+		/// </summary>
+		/// <param name="piece">Where the piece stands</param>
+		/// <returns>The spot</returns>
+		private Vector3 GroundBy(Vector3 piece)
+		{
+			piece.y = Mathf.Max(VillageShoreBoat.GroundHeight(piece.x, piece.z), ZoneSystem.instance.m_waterLevel);
+			return(piece);
 		}
 
 		/// <summary>
@@ -80,6 +92,11 @@ namespace VikingVillages
 			private float nextEnemyCheck;
 
 			/// <summary>
+			/// Whether it has looked for a swim on the way to the piece that a bridge could save (see WaitsForBridge)
+			/// </summary>
+			private bool bridgeChecked;
+
+			/// <summary>
 			/// Makes the job, with the piece already claimed
 			/// </summary>
 			/// <param name="owner">The viking's life</param>
@@ -102,7 +119,8 @@ namespace VikingVillages
 			/// <param name="dt">Seconds since the AI's last update</param>
 			/// <returns>True once it's built, what it takes besides wood is gone, there's no more wood to gather, or it
 			/// can't get there, which it notes toward giving up on the piece (see NoteRebuildMissed), and for a piece of a
-			/// pen's fence (see NoteRebuildStuck), or it leaves it for an enemy near it (see DropsWorkAt)</returns>
+			/// pen's fence (see NoteRebuildStuck), or it leaves it for an enemy near it (see DropsWorkAt) or until
+			/// there's a bridge to it (see WaitsForBridge)</returns>
 			public override bool Tick(float dt)
 			{
 				IntoPen = false;
@@ -111,6 +129,17 @@ namespace VikingVillages
 				{
 					life.ai.StopMoving();
 					return(true);
+				}
+				// It looks for a swim on the way once, from the village, before it gathers anything
+				if (!isFire && !bridgeChecked)
+				{
+					bridgeChecked = true;
+					if (life.WaitsForBridge(life.GroundBy(record.Position), "missing " + RecordName(record)))
+					{
+						DropExpired(life.rebuildAvoided);
+						life.rebuildAvoided[RecordKey(record)] = Time.time + RepairAvoidTime;
+						return(true);
+					}
 				}
 				if (!BossDropsKept())
 				{

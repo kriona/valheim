@@ -1058,7 +1058,7 @@ namespace VikingVillages
 		/// FindRipeHoneyWork),
 		/// then for a city's Woodcutter wood to carry to its shops (see FindWoodcutterShopWork), then for a Provider
 		/// until the chests are well stocked its food work (see FindProviderWork), then a path for a house added for a
-		/// player's bed (see FindPathWork), then
+		/// player's bed (see FindPathWork), then a bridge to a place they'd swim to (see FindBridgeWork), then
 		/// the nearest damaged piece of the village to repair, then
 		/// its own gear to repair at the
 		/// workbench, forge, black forge or galdr table when a piece of it has worn down to GearWornShare, then the
@@ -1369,6 +1369,13 @@ namespace VikingVillages
 				}
 			}
 			start = PerfLog.Next(PerfLog.FindGroup, "paths", start);
+			// A bridge comes ahead of the repairs waiting on it, and waits out a thunderstorm like a path
+			Job bridge = (VikingWeather.Storming() ? null : NPCFirst(FindBridgeWork(), "Bridge"));
+			start = PerfLog.Next(PerfLog.FindGroup, "bridges", start);
+			if (bridge != null)
+			{
+				return(bridge);
+			}
 			// A city's shop nearly out of wood is stocked ahead of the repairs (see FindSortWork)
 			Job shopWood = (CityLets(CityChores.Chore.Sort) ? FindSortWork(true) : null);
 			start = PerfLog.Next(PerfLog.FindGroup, "shop wood", start);

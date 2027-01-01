@@ -149,6 +149,8 @@ namespace VikingVillages
 					// upgrades its gear, however big the village - but for upgrades in a city (see UpgradersAllowed)
 					{ HiveKey, int.MaxValue },
 					{ PathingKey, int.MaxValue },
+					// One builds a bridge to a place across the water
+					{ BridgingKey, int.MaxValue },
 					{ FeedingKey, int.MaxValue },
 					{ ArmingKey, int.MaxValue },
 					{ UpgradingKey, int.MaxValue },

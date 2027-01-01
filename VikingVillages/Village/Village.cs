@@ -632,7 +632,8 @@ namespace VikingVillages
 		/// Works out the village's zones - a farm's fenced ground whole, out FenceMargin past its fence when the farm
 		/// noted how far its fence stands as it was generated, with its pens and fields; Margin past each house's walls,
 		/// and around a village a player started's fire; Margin around each of its own building pieces (see
-		/// VillageRecords), a few close together sharing a circle - all of them its BaseZones; and PathMargin either side
+		/// VillageRecords), a few close together sharing a circle, but for its bridges to places across the water (see
+		/// VillagePaths.WithoutPlaceBridges) - all of them its BaseZones; and PathMargin either side
 		/// of its paths, as traced on the ground (see VillageGroundPaths), or until they've been, the lines its paths run
 		/// between its houses (see VillagePaths.PathLines) - leaving out any that lie wholly inside another, the largest
 		/// first
@@ -646,7 +647,7 @@ namespace VikingVillages
 			List<PieceRecord> pieces = VillageRecords.All(this);
 			if (!ReferenceEquals(pieces, pieceZonesOf))
 			{
-				pieceZones = PieceZones(pieces);
+				pieceZones = PieceZones(VillagePaths.WithoutPlaceBridges(Zdo, pieces));
 				pieceZonesOf = pieces;
 			}
 			List<Zone> paths = groundPaths;

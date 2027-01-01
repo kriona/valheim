@@ -69,6 +69,7 @@ namespace VikingVillages
 		{
 			ZRoutedRpc.instance?.Register<Vector3, Vector3>(PathedRpc, OnPathed);
 			ZRoutedRpc.instance?.Register<ZPackage>(MovedRpc, OnMoved);
+			RegisterPlaceBridges();
 			generatedAt.Clear();
 		}
 

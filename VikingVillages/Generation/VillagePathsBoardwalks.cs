@@ -358,8 +358,9 @@ namespace VikingVillages
 			/// <param name="reach">How far it can run, in meters</param>
 			/// <param name="route">Set to the turns of its way, starting with start and ending at the middle of the dry
 			/// ground's cell, on the ground</param>
+			/// <param name="joined">Which cells of dry ground it may end on, going around the rest, or null for any</param>
 			/// <returns>False when there's no dry ground within reach</returns>
-			public bool FindBoardwalkRoute(Vector3 start, List<House> houses, float reach, out List<Vector3> route)
+			public bool FindBoardwalkRoute(Vector3 start, List<House> houses, float reach, out List<Vector3> route, bool[] joined = null)
 			{
 				route = null;
 				int from = Cell(start);
@@ -373,7 +374,8 @@ namespace VikingVillages
 				{
 					Vector3 point = Position(i % width, i / width, 0f);
 					bool structure = (solid[i] && Utils.DistanceXZ(point, start) > BoardwalkStartClear);
-					closed[i] = (structure || (!wet[i] && blocked[i]) || houses.Exists((House house) => Village.InHouse(house, point, 0f)));
+					bool apart = (joined != null && !joined[i]);
+					closed[i] = (structure || (!wet[i] && (blocked[i] || apart)) || houses.Exists((House house) => Village.InHouse(house, point, 0f)));
 				}
 				float[] cost = new float[count];
 				int[] came = new int[count];
@@ -391,7 +393,7 @@ namespace VikingVillages
 					KeyValuePair<float, int> best = open.Min;
 					open.Remove(best);
 					int current = best.Value;
-					if (!wet[current] && !blocked[current])
+					if (!wet[current] && !blocked[current] && (joined == null || joined[current]))
 					{
 						goal = current;
 						break;

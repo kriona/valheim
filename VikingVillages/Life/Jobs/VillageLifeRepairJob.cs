@@ -24,6 +24,7 @@ namespace VikingVillages
 		{
 			private readonly WearNTear piece;
 			private readonly ZDOID pieceId;
+			private readonly bool pointedOut;
 			private HammerWork work;
 
 			/// <summary>
@@ -66,10 +67,12 @@ namespace VikingVillages
 			/// <param name="owner">The viking's life</param>
 			/// <param name="target">The piece</param>
 			/// <param name="id">Its ZDO</param>
-			public RepairJob(VillageLife owner, WearNTear target, ZDOID id) : base(owner)
+			/// <param name="byPlayer">True when a player pointed it out, so it goes there without waiting for a bridge</param>
+			public RepairJob(VillageLife owner, WearNTear target, ZDOID id, bool byPlayer = false) : base(owner)
 			{
 				piece = target;
 				pieceId = id;
+				pointedOut = byPlayer;
 				work = new HammerWork(owner, RepairSwings);
 			}
 
@@ -78,7 +81,7 @@ namespace VikingVillages
 			/// </summary>
 			/// <param name="dt">Seconds since the AI's last update</param>
 			/// <returns>True once it's repaired, or gone, or it can't get there, or it leaves it for an enemy near it (see
-			/// DropsWorkAt)</returns>
+			/// DropsWorkAt) or until there's a bridge to it (see WaitsForBridge)</returns>
 			public override bool Tick(float dt)
 			{
 				if (piece == null || !VillageRecords.BelowFull(piece))
@@ -112,6 +115,12 @@ namespace VikingVillages
 					InPen = life.PickHammerAim(piece, out aim, out stand, out standOnMesh, out bool overWater);
 					hasAim = true;
 					work.WalksUnseen = overWater;
+					if (!pointedOut && life.WaitsForBridge(stand, Utils.GetPrefabName(piece.gameObject)) && !RepairFromHere("way there waits for a bridge"))
+					{
+						life.ai.StopMoving();
+						life.Avoid(life.hammerAvoided, piece.m_nview, RepairAvoidTime, BridgeNotCounted);
+						return(true);
+					}
 					if (life.HasToSwim(stand) && life.PassesOverForSwim(piece.m_nview, stand) && !RepairFromHere("swim there was too far"))
 					{
 						life.ai.StopMoving();

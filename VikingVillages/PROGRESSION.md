@@ -620,6 +620,7 @@ What a village of each biome is built and stocked with. Every village has a work
 - Wooden cooking stations and a cauldron with a spice rack in its cookhouse, and a cart
 - Keeps 4 pickaxes and an axe that cuts fine wood
 - Its ground is raised out of the swamp water
+- Its Vikings build bridges to places near it they'd have to swim to for a repair (see [Build Bridges](JOBS.md#build-bridges))
 - Added to the world with its farm's middle up to a meter under the water (see [Added Villages](#added-villages))
 - Mines its stone in the Black Forest, as few boulders stand in the Swamp
 - Forages for food in the Black Forest, and in the Swamp only for turnip seeds, bringing home thistle and wood with them (see [Foraging](QUESTS.md#foraging))
@@ -886,6 +887,7 @@ A village keeps a pen for every animal of its own biome, and an easier biome's o
 | A stake wall around the village, with the pens backed against it and a path in from each pair of gates | Mountains, Plains |
 | Buildings on ground rising and falling up to 4 meters under them, rather than 2 | Mountains |
 | No woodpiles, leaving their room to the fields and pens | Swamp on |
+| Bridges the Vikings build to places near the village they'd have to swim to for a repair | Swamp |
 | Grausten bridges, 4 grausten from the chests for each floor | Ashlands, Deep North |
 | Standing wood torches by the doors and along the paths, fueled with resin | Meadows, Black Forest, Swamp, Mountains, Plains |
 | Standing iron torches by the doors and along the paths, fueled with resin | Ashlands, Deep North |

@@ -737,7 +737,7 @@ namespace VikingVillages
 			{
 				return(false);
 			}
-			job = new RepairJob(this, piece, id);
+			job = new RepairJob(this, piece, id, true);
 			job.Begin();
 			return(true);
 		}
@@ -761,7 +761,7 @@ namespace VikingVillages
 			{
 				return(null);
 			}
-			return(new RepairJob(this, piece, id));
+			return(new RepairJob(this, piece, id, true));
 		}
 
 		/// <summary>
