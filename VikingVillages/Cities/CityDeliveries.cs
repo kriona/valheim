@@ -278,7 +278,7 @@ namespace VikingVillages
 		{
 			{ CityFeasts.Item, CityFeasts.Chest },
 			{ CityFood.LoxPie, CityFeasts.Chest },
-			{ CityFeasts.HarborItem, CityFeasts.Chest },
+			{ CityFeasts.MistlandsItem, CityFeasts.Chest },
 			{ CityFood.MisthareSupreme, CityFeasts.Chest },
 			{ CityFood.Porridge, CityMageFood.Chest },
 			{ CityFood.SeekerAspic, CityMageFood.Chest },

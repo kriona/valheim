@@ -5,9 +5,9 @@ namespace VikingVillages.Tests
 {
 	/// <summary>
 	/// Tests the rules of a harbor's diets - who eats what, where it's kept, who delivers it, what's hunted for it and what
-	/// a new harbor starts with (see CityFood, CityChests.HarborRoles, CityDeliveries and CityStock)
+	/// a new harbor starts with (see CityFood, CityChests.MistlandsRoles, CityDeliveries and CityStock)
 	/// </summary>
-	public class HarborDietsTests
+	public class MistlandsDietsTests
 	{
 		/// <summary>
 		/// A harbor's two diets
@@ -124,7 +124,7 @@ namespace VikingVillages.Tests
 					}
 				}
 			}
-			Assert.Equal(CityFeasts.HarborSeekerKept, CityChests.CountShort(CityChests.RoleFrom(CityFeasts.Chest, CityKind.Mistlands), CityFood.CookedSeekerMeat, 0));
+			Assert.Equal(CityFeasts.MistlandsSeekerKept, CityChests.CountShort(CityChests.RoleFrom(CityFeasts.Chest, CityKind.Mistlands), CityFood.CookedSeekerMeat, 0));
 		}
 
 		/// <summary>
@@ -143,8 +143,8 @@ namespace VikingVillages.Tests
 		public void FeastsGetTheirSeekerMeatFirst()
 		{
 			CityChests.Kept[] feasts = CityChests.RoleFrom(CityFeasts.Chest, CityKind.Mistlands);
-			Assert.True(CityFeasts.ShortOf(CityFeasts.Chest, feasts, CityFood.CookedSeekerMeat, CityFeasts.HarborSeekerKept - 1));
-			Assert.False(CityFeasts.ShortOf(CityFeasts.Chest, feasts, CityFood.CookedSeekerMeat, CityFeasts.HarborSeekerKept));
+			Assert.True(CityFeasts.ShortOf(CityFeasts.Chest, feasts, CityFood.CookedSeekerMeat, CityFeasts.MistlandsSeekerKept - 1));
+			Assert.False(CityFeasts.ShortOf(CityFeasts.Chest, feasts, CityFood.CookedSeekerMeat, CityFeasts.MistlandsSeekerKept));
 			Assert.False(CityFeasts.ShortOf(CityFeasts.Chest, feasts, CityFood.CookedHareMeat, 0));
 			Assert.False(CityFeasts.ShortOf("Cookhouse:4", CityChests.RoleFrom("Cookhouse:4", CityKind.Mistlands), CityFood.CookedSeekerMeat, 0));
 		}

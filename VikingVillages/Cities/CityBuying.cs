@@ -23,7 +23,7 @@ namespace VikingVillages
 		/// own meals that have a price among the traders' wares (see CityFood)
 		/// </summary>
 		internal static readonly string[] Foods = { "Bread", "CookedLoxMeat", "OnionSoup" };
-		internal static readonly string[] HarborFoods = { CityFood.CookedSeekerMeat, CityFood.CookedHareMeat, CityFood.CookedFish };
+		internal static readonly string[] MistlandsFoods = { CityFood.CookedSeekerMeat, CityFood.CookedHareMeat, CityFood.CookedFish };
 		internal static readonly string[] AshlandsFoods = { CityFood.CookedAsksvin, CityFood.CookedVolture, CityFood.OnionSoup };
 		internal static readonly string[] DeepNorthFoods = { CityFood.CookedMoose, CityFood.MeatInBread, CityFood.CookedBlubber };
 
@@ -42,7 +42,7 @@ namespace VikingVillages
 			{
 				return(DeepNorthFoods);
 			}
-			return((city == CityKind.Mistlands) ? HarborFoods : Foods);
+			return((city == CityKind.Mistlands) ? MistlandsFoods : Foods);
 		}
 
 		/// <summary>
@@ -73,7 +73,7 @@ namespace VikingVillages
 		/// city's cook moose meat and seal blubber, and make the rest with lingonberries, poteitr, kale and oats
 		/// </summary>
 		internal static readonly string[] CookedFrom = { "Onion", "LoxMeat", CityFood.DeerMeat, "Barley", "BarleyFlour" };
-		internal static readonly string[] HarborCookedFrom = { CityFood.SeekerMeat, CityFood.HareMeat, CityFood.RawFish, "Barley", HarborSupplies.Carrot };
+		internal static readonly string[] MistlandsCookedFrom = { CityFood.SeekerMeat, CityFood.HareMeat, CityFood.RawFish, "Barley", MistlandsSupplies.Carrot };
 		internal static readonly string[] AshlandsCookedFrom = { "Onion", CityFood.AsksvinTail, CityFood.VoltureMeat, CityFood.Vineberry };
 		internal static readonly string[] DeepNorthCookedFrom = { CityFood.MooseMeat, CityFood.SealBlubber, CityFood.Lingonberry, CityFood.Poteitr, CityFood.Kale, CityFood.Oat, CityFood.OatFlour };
 
@@ -85,7 +85,7 @@ namespace VikingVillages
 		/// <returns>True when they do</returns>
 		private static bool Cooks(string prefab, CityKind city)
 		{
-			string[] from = ((city == CityKind.Mistlands) ? HarborCookedFrom : CookedFrom);
+			string[] from = ((city == CityKind.Mistlands) ? MistlandsCookedFrom : CookedFrom);
 			if (city == CityKind.Ashlands)
 			{
 				from = AshlandsCookedFrom;

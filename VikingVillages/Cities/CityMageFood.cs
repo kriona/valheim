@@ -16,7 +16,7 @@ namespace VikingVillages
 		/// Each kind of city's eitr foods, two so that a mage can have eaten MageDiet.EitrFoods different ones at once, and
 		/// none in a Plains city
 		/// </summary>
-		private static readonly string[] Harbor = { CityFood.SeekerAspic, CityFood.Porridge };
+		private static readonly string[] Mistlands = { CityFood.SeekerAspic, CityFood.Porridge };
 		private static readonly string[] Ashlands = { CityFood.BerryBroth, CityFood.MarinatedGreens };
 		private static readonly string[] DeepNorth = { CityFood.Meatballs, CityFood.OvenPancake };
 		private static readonly string[] None = new string[0];
@@ -69,7 +69,7 @@ namespace VikingVillages
 			{
 				return(DeepNorth);
 			}
-			return((city == CityKind.Mistlands) ? Harbor : None);
+			return((city == CityKind.Mistlands) ? Mistlands : None);
 		}
 
 		/// <summary>

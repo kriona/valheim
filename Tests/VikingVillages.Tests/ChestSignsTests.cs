@@ -79,7 +79,7 @@ namespace VikingVillages.Tests
 		public void NamesEveryHarborRole()
 		{
 			int extra = 0;
-			foreach (string building in ChestSigns.HarborNames.Keys)
+			foreach (string building in ChestSigns.MistlandsNames.Keys)
 			{
 				string[] names = ChestSigns.NamesFor(building, CityKind.Mistlands);
 				Assert.True(names.Length >= ChestSigns.NamesFor(building, CityKind.Plains).Length);

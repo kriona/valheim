@@ -157,9 +157,9 @@ namespace VikingVillages.Tests
 		[Fact]
 		public void HarborBuysItsOwnFood()
 		{
-			Assert.Equal(CityFood.HarborDiet, CityBuying.FoodsOf(CityKind.Mistlands));
+			Assert.Equal(CityFood.MistlandsDiet, CityBuying.FoodsOf(CityKind.Mistlands));
 			Assert.Same(CityBuying.Foods, CityBuying.FoodsOf(CityKind.Plains));
-			foreach (string raw in new[] { CityFood.SeekerMeat, CityFood.HareMeat, CityFood.RawFish, "Barley", HarborSupplies.Carrot })
+			foreach (string raw in new[] { CityFood.SeekerMeat, CityFood.HareMeat, CityFood.RawFish, "Barley", MistlandsSupplies.Carrot })
 			{
 				Assert.True(CityBuying.BuysWhileLow(raw, true, CityKind.Mistlands), raw);
 				Assert.True(CityBuying.BuysWhileLow(raw, false, CityKind.Mistlands), raw);

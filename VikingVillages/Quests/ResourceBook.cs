@@ -380,7 +380,7 @@ namespace VikingVillages
 				case QuestKind.BuyDeepNorthSpice:
 					return(DeepNorthSpice);
 				case QuestKind.BuyBait:
-					return(HarborSupplies.Bait);
+					return(MistlandsSupplies.Bait);
 				default:
 					return(null);
 			}
@@ -688,7 +688,7 @@ namespace VikingVillages
 			// A city buying the spice its Plains feasts take from the Bog Witch (see CitySpice)
 			Rule(QuestKind.BuySpice, Plains, 2, 2, 2, false, new string[0]);
 			// A harbor buying its feasts' spice from her, bait from Haldor and barley, carrots and honey at a Plains village
-			// (see HarborSupplies)
+			// (see MistlandsSupplies)
 			Rule(QuestKind.BuyMistlandsSpice, Mistlands, 2, 2, 2, false, new string[0]);
 			Rule(QuestKind.BuyBait, Mistlands, 2, 2, 2, false, new string[0]);
 			Rule(QuestKind.BuySupplies, Mistlands, 2, 2, 2, false, new string[0]);
@@ -910,7 +910,7 @@ namespace VikingVillages
 			Brings(MistlandsSpice, QuestKind.BuyMistlandsSpice, Mistlands);
 			Brings(AshlandsSpice, QuestKind.BuyAshlandsSpice, AshLands);
 			Brings(DeepNorthSpice, QuestKind.BuyDeepNorthSpice, DeepNorth);
-			Brings(HarborSupplies.Bait, QuestKind.BuyBait, Mistlands);
+			Brings(MistlandsSupplies.Bait, QuestKind.BuyBait, Mistlands);
 			Brings("BonemawSerpentTooth", QuestKind.HuntSerpents, AshLands);
 			Brings("TrophyBonemawSerpent", QuestKind.HuntSerpents, AshLands);
 			foreach (string mold in RuinMolds)

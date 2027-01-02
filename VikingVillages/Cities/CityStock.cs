@@ -533,16 +533,16 @@ namespace VikingVillages
 		/// and all the bait it keeps, a stack of each of its mead ingredients but 2 of royal jelly, which its feasts and
 		/// mages take too, and nothing in place of the flour and the lox meat for pies
 		/// </summary>
-		private static readonly Dictionary<string, Entry[]> HarborEntries = new Dictionary<string, Entry[]>(System.StringComparer.OrdinalIgnoreCase)
+		private static readonly Dictionary<string, Entry[]> MistlandsEntries = new Dictionary<string, Entry[]>(System.StringComparer.OrdinalIgnoreCase)
 		{
-			{ CityFeasts.Chest, new[] { N(CityFeasts.HarborItem, CityFeasts.Mistlands.Starting) } },
+			{ CityFeasts.Chest, new[] { N(CityFeasts.MistlandsItem, CityFeasts.Mistlands.Starting) } },
 			{ "Bakery:1", new Entry[0] },
 			{ "Bakery:6", new Entry[0] },
 			{ "Cookhouse:0", new[] { S(CityFood.RawFish, 2) } },
 			{ CityFood.PantryChest, new[] { F(CityFood.CookedHareMeat, OthersPCs, OthersNPCs).For(CityFood.CookedHareMeat, CityKind.Mistlands) } },
 			{ CityMageFood.Chest, new[] { N("Wood", 50), N(CityFood.SeekerAspic, CityMageFood.StartingAspic), N(CityFood.Porridge, CityMageFood.StartingPorridge) } },
-			{ CityChests.ToolChest, new[] { N(VikingGear.HookPrefab, HookRules.Starting), N(HarborFishing.Rod, CityChests.RodsKept), N(HarborSupplies.Bait, HarborSupplies.FromHaldor.Kept) } },
-			{ "Brewery:0", new[] { S(HarborSupplies.Honey, 1) } },
+			{ CityChests.ToolChest, new[] { N(VikingGear.HookPrefab, HookRules.Starting), N(HarborFishing.Rod, CityChests.RodsKept), N(MistlandsSupplies.Bait, MistlandsSupplies.FromHaldor.Kept) } },
+			{ "Brewery:0", new[] { S(MistlandsSupplies.Honey, 1) } },
 			{ "Brewery:1", new[] { S(HarborMines.BloodClot, 1), S(HarborMines.RoyalJelly, 2), S("MushroomYellow", 1), S(CityCrafts.CrownIngredient, 1) } }
 		};
 
@@ -567,7 +567,7 @@ namespace VikingVillages
 			{ CityChests.MushroomChest, new[] { N(CityFood.Fiddlehead, 100), N(CityFood.SmokePuff, 50), N(QuestLoot.Magecap, AshlandsSupplies.MagecapsKept), N(QuestLoot.JotunPuffs, AshlandsSupplies.JotunPuffsKept) } },
 			{ CityChests.GraustenChest, new[] { S("Stone", 4), N(ReinforcedGrausten.Material, ReinforcedGrausten.MaterialKept) } },
 			{ CityChests.FarmingChest, new[] { S("OnionSeeds", 1), S(CityVines.Seeds, 1), N(VillageLife.CultivatorPrefab, CityTools.AshlandsTools), N(VillageLife.ScythePrefab, CityTools.AshlandsTools), N(CityShields.Fuel, CityShields.Kept) } },
-			{ "Brewery:0", new[] { S(HarborSupplies.Honey, 1) } },
+			{ "Brewery:0", new[] { S(MistlandsSupplies.Honey, 1) } },
 			{ "Brewery:1", new[] { S("MushroomYellow", 1), S(CityCrafts.CrownIngredient, 1) } }
 		};
 
@@ -591,7 +591,7 @@ namespace VikingVillages
 			{ CityFood.PantryChest, new Entry[0] },
 			{ CityMageFood.Chest, new[] { N("Wood", 50), N(CityFood.Meatballs, CityMageFood.StartingMeatballs), N(CityFood.OvenPancake, CityMageFood.StartingPancakes) } },
 			{ CityChests.FarmingChest, new[] { S("KaleSeeds", 1), S("PoteitrSeeds", 1), N(VillageLife.CultivatorPrefab, CityTools.DeepNorthTools), N(VillageLife.ScythePrefab, CityTools.DeepNorthTools), N(CityShields.Fuel, CityShields.Kept) } },
-			{ "Brewery:0", new[] { S(HarborSupplies.Honey, 1) } },
+			{ "Brewery:0", new[] { S(MistlandsSupplies.Honey, 1) } },
 			{ "Brewery:1", new[] { S("MushroomYellow", 1), S(CityCrafts.CrownIngredient, 1) } }
 		};
 
@@ -618,7 +618,7 @@ namespace VikingVillages
 			{
 				return(AshlandsEntries);
 			}
-			return((city == CityKind.DeepNorth) ? DeepNorthEntries : HarborEntries);
+			return((city == CityKind.DeepNorth) ? DeepNorthEntries : MistlandsEntries);
 		}
 
 		/// <summary>

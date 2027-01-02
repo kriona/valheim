@@ -53,7 +53,7 @@ namespace VikingVillages
 		/// </summary>
 		private static readonly string[] DeerItems = { "CookedLoxMeat", CityFood.CookedDeerMeat, "Bread", "MeadHealthMedium", "MeadStaminaMedium" };
 		private static readonly string[] FeastItems = { "CookedLoxMeat", "OnionSoup", "Bread", "MeadHealthMedium", "MeadStaminaMedium" };
-		private static readonly string[] HarborItems = { CityFood.CookedSeekerMeat, CityFood.CookedHareMeat, CityFood.CookedFish, CityBrewing.HarborHealingMead, CityBrewing.StaminaMead };
+		private static readonly string[] MistlandsItems = { CityFood.CookedSeekerMeat, CityFood.CookedHareMeat, CityFood.CookedFish, CityBrewing.HarborHealingMead, CityBrewing.StaminaMead };
 		private static readonly string[] AshlandsItems = { CityFood.CookedAsksvin, CityFood.CookedVolture, CityFood.OnionSoup, CityBrewing.HarborHealingMead, CityBrewing.StaminaMead };
 		private static readonly string[] DeepNorthItems = { CityFood.CookedMoose, CityFood.MeatInBread, CityFood.CookedBlubber, CityBrewing.HarborHealingMead, CityBrewing.StaminaMead };
 		internal const int Each = 2;
@@ -72,7 +72,7 @@ namespace VikingVillages
 				{
 					return(DeepNorthItems);
 				}
-				return((city == CityKind.Ashlands) ? AshlandsItems : HarborItems);
+				return((city == CityKind.Ashlands) ? AshlandsItems : MistlandsItems);
 			}
 			return(CityFood.OnFeasts(diet) ? FeastItems : DeerItems);
 		}

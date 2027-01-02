@@ -60,7 +60,7 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Checks whether there are talks for the viking to have with one of an envoy - any for a viking, and for a PC or
-		/// NPC Dvergr only those a harbor's Dvergr from the Mistlands have with the envoy's Dvergr (see HarborDvergrSpeech)
+		/// NPC Dvergr only those a harbor's Dvergr from the Mistlands have with the envoy's Dvergr (see MistlandsDvergrSpeech)
 		/// </summary>
 		/// <param name="dvergr">Whether the envoy's one is a Dvergr, rather than a Dvergr viking</param>
 		/// <returns>True when there are</returns>

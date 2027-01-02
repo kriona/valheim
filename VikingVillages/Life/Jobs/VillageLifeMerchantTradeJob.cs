@@ -513,7 +513,7 @@ namespace VikingVillages
 		/// running low but wood, each up to half of what its chests keep - while the city is low on food, only what it buys then
 		/// (see CityBuying.BuysWhileLow). It buys only the arrows its archers would use (see CityArrows.Buys), and queen
 		/// bees only to build back destroyed beehives (see QueensWanted). A harbor buys sap only when it's nearly out (see
-		/// HarborSupplies.SapToBuy). An Ashlands city tops up its supplies from the Mistlands even while it's low on food,
+		/// MistlandsSupplies.SapToBuy). An Ashlands city tops up its supplies from the Mistlands even while it's low on food,
 		/// with the coins it keeps back if it has to (see AshlandsSupplies.ToBuy), a Deep North city the crops it's short
 		/// of the same way (see DeepNorthSupplies.ToBuy), and both the healing mead their Brewers have nothing to make of,
 		/// up to half of what the Brewery keeps. Past the first round, never what it
@@ -562,7 +562,7 @@ namespace VikingVillages
 			{
 				foreach (string supply in AshlandsSupplies.Bought.Keys)
 				{
-					AddWant(wants, wares, stock, supply, AshlandsSupplies.ToBuy(supply, HarborSupplies.Held(supplied, supply)), CityBuying.ShortRound, true);
+					AddWant(wants, wares, stock, supply, AshlandsSupplies.ToBuy(supply, MistlandsSupplies.Held(supplied, supply)), CityBuying.ShortRound, true);
 				}
 			}
 			Dictionary<string, int> heldBy = new Dictionary<string, int>();
@@ -606,7 +606,7 @@ namespace VikingVillages
 			CityLedger counted = ((harbor && !foodLow && wares.ContainsKey(SapExtractors.Sap)) ? CityLedger.Of(village) : null);
 			if (counted != null)
 			{
-				AddWant(wants, wares, stock, SapExtractors.Sap, HarborSupplies.SapToBuy(HarborSupplies.Held(counted, SapExtractors.Sap)), CityBuying.ShortRound);
+				AddWant(wants, wares, stock, SapExtractors.Sap, MistlandsSupplies.SapToBuy(MistlandsSupplies.Held(counted, SapExtractors.Sap)), CityBuying.ShortRound);
 			}
 			if (supplied != null && !foodLow)
 			{

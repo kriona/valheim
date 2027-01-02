@@ -297,8 +297,8 @@ namespace VikingVillages.Tests
 				tools[entry.Item] = entry.Count;
 				Assert.Contains(CityChests.RoleFrom(CityChests.ToolChest, CityKind.Mistlands), (CityChests.Kept kept) => kept.Item == entry.Item && kept.Count >= entry.Count);
 			}
-			Assert.Equal(new Dictionary<string, int> { { Kriona.Vikings.VikingGear.HookPrefab, HookRules.Starting }, { HarborFishing.Rod, 2 }, { HarborSupplies.Bait, 200 } }, tools);
-			Assert.True(CityChests.HooksKept + CityChests.RodsKept + HarborSupplies.FromHaldor.Kept / 100 <= 24);
+			Assert.Equal(new Dictionary<string, int> { { Kriona.Vikings.VikingGear.HookPrefab, HookRules.Starting }, { HarborFishing.Rod, 2 }, { MistlandsSupplies.Bait, 200 } }, tools);
+			Assert.True(CityChests.HooksKept + CityChests.RodsKept + MistlandsSupplies.FromHaldor.Kept / 100 <= 24);
 			Assert.Empty(CityStock.EntriesFor(CityKind.Mistlands, new CityStock.Chest { Role = "Storage_Hall:11" }));
 			Assert.Empty(CityStock.EntriesFor(CityKind.Mistlands, new CityStock.Chest()));
 		}

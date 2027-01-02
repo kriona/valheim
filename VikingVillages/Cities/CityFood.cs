@@ -139,8 +139,8 @@ namespace VikingVillages
 		/// </summary>
 		internal static readonly string[] DeerDiet = { "OnionSoup", "CookedLoxMeat", CookedDeerMeat };
 		internal static readonly string[] FeastDiet = { "OnionSoup", "CookedLoxMeat", PlainsFeast };
-		internal static readonly string[] HarborDiet = { CookedSeekerMeat, CookedHareMeat, CookedFish };
-		internal static readonly string[] HarborFeastDiet = { CookedSeekerMeat, CookedFish, MistlandsFeast };
+		internal static readonly string[] MistlandsDiet = { CookedSeekerMeat, CookedHareMeat, CookedFish };
+		internal static readonly string[] MistlandsFeastDiet = { CookedSeekerMeat, CookedFish, MistlandsFeast };
 		internal static readonly string[] AshlandsDiet = { CookedAsksvin, CookedVolture, OnionSoup };
 		internal static readonly string[] AshlandsFeastDiet = { CookedAsksvin, CookedVolture, AshlandsFeast };
 		internal static readonly string[] DeepNorthDiet = { CookedMoose, MeatInBread, CookedBlubber };
@@ -151,8 +151,8 @@ namespace VikingVillages
 		/// city's and a Deep North city's on each of their two
 		/// </summary>
 		private static readonly string[] PlainsNPCDiet = { "OnionSoup", "Bread", Cloudberry };
-		private static readonly string[] HarborNPCDiet = { CookedHareMeat, CookedFish };
-		private static readonly string[] HarborFeastNPCDiet = { CookedHareMeat, CookedFish, MistlandsFeast };
+		private static readonly string[] MistlandsNPCDiet = { CookedHareMeat, CookedFish };
+		private static readonly string[] MistlandsFeastNPCDiet = { CookedHareMeat, CookedFish, MistlandsFeast };
 		private static readonly string[] AshlandsNPCDiet = { CookedAsksvin, OnionSoup };
 		private static readonly string[] AshlandsFeastNPCDiet = { CookedAsksvin, OnionSoup, AshlandsFeast };
 		private static readonly string[] DeepNorthNPCDiet = { CookedMoose, CookedBlubber };
@@ -162,7 +162,7 @@ namespace VikingVillages
 		/// What a harbor's, an Ashlands city's and a Deep North city's chests and deliveries have in place of a Plains
 		/// city's foods and healing mead, by the Plains city's, or null for none (see InPlaceOf)
 		/// </summary>
-		private static readonly Dictionary<string, string> HarborFoods = new Dictionary<string, string>
+		private static readonly Dictionary<string, string> MistlandsFoods = new Dictionary<string, string>
 		{
 			{ "OnionSoup", CookedFish },
 			{ "CookedLoxMeat", CookedSeekerMeat },
@@ -201,7 +201,7 @@ namespace VikingVillages
 		/// nothing in its place</returns>
 		internal static string InPlaceOf(string item, CityKind city)
 		{
-			Dictionary<string, string> foods = ((city == CityKind.Mistlands) ? HarborFoods : null);
+			Dictionary<string, string> foods = ((city == CityKind.Mistlands) ? MistlandsFoods : null);
 			if (city == CityKind.Ashlands)
 			{
 				foods = AshlandsFoods;
@@ -225,9 +225,9 @@ namespace VikingVillages
 				case Diet.Feast:
 					return(FeastDiet);
 				case Diet.Mistlands:
-					return(HarborDiet);
+					return(MistlandsDiet);
 				case Diet.MistlandsFeast:
-					return(HarborFeastDiet);
+					return(MistlandsFeastDiet);
 				case Diet.Ashlands:
 					return(AshlandsDiet);
 				case Diet.AshlandsFeast:
@@ -251,9 +251,9 @@ namespace VikingVillages
 			switch (diet)
 			{
 				case Diet.Mistlands:
-					return(HarborNPCDiet);
+					return(MistlandsNPCDiet);
 				case Diet.MistlandsFeast:
-					return(HarborFeastNPCDiet);
+					return(MistlandsFeastNPCDiet);
 				case Diet.Ashlands:
 					return(AshlandsNPCDiet);
 				case Diet.AshlandsFeast:
@@ -813,15 +813,15 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Checks whether a food is a city's backup food - for a harbor, any but the raw carrots it buys (see
-		/// HarborSupplies) and what its chests keep by name, like what its cooks and Brewer make things from and the food
-		/// made for its feasts and mages (see CityChests.HarborRoles)
+		/// MistlandsSupplies) and what its chests keep by name, like what its cooks and Brewer make things from and the food
+		/// made for its feasts and mages (see CityChests.MistlandsRoles)
 		/// </summary>
 		/// <param name="prefab">The food's prefab</param>
 		/// <param name="city">The kind of city (see CityKind.BaseOf), or null for a Plains city</param>
 		/// <returns>True when it is</returns>
 		internal static bool BackupFood(string prefab, CityKind city)
 		{
-			return(!(city == CityKind.Mistlands && prefab == HarborSupplies.Carrot) && !CityChests.HasNamedHome(prefab, city));
+			return(!(city == CityKind.Mistlands && prefab == MistlandsSupplies.Carrot) && !CityChests.HasNamedHome(prefab, city));
 		}
 
 		/// <summary>
@@ -1206,15 +1206,15 @@ namespace VikingVillages
 		/// those of any kind of city's (see MakesAnywhere), and none for the other professions
 		/// </summary>
 		private static readonly string[] ChefFoods = { "CookedLoxMeat", CookedDeerMeat, "OnionSoup" };
-		private static readonly string[] HarborChefFoods = { CookedSeekerMeat, CookedHareMeat, CookedFish, Porridge, SeekerAspic };
+		private static readonly string[] MistlandsChefFoods = { CookedSeekerMeat, CookedHareMeat, CookedFish, Porridge, SeekerAspic };
 		private static readonly string[] AshlandsChefFoods = { CookedAsksvin, CookedVolture, OnionSoup, ScorchingMedley, BerryBroth, MarinatedGreens };
 		private static readonly string[] AllChefFoods = { "CookedLoxMeat", CookedDeerMeat, OnionSoup, CookedSeekerMeat, CookedHareMeat, CookedFish, Porridge, SeekerAspic, CookedAsksvin, CookedVolture, ScorchingMedley, BerryBroth, MarinatedGreens, CookedMoose, MeatInBread, Meatballs };
 		private static readonly string[] DeepNorthChefFoods = { CookedMoose, MeatInBread, Meatballs };
 		private static readonly string[] BakerFoods = { CityFeasts.Item, LoxPie, "Bread" };
-		private static readonly string[] HarborBakerFoods = { CityFeasts.HarborItem, MisthareSupreme };
+		private static readonly string[] MistlandsBakerFoods = { CityFeasts.MistlandsItem, MisthareSupreme };
 		private static readonly string[] AshlandsBakerFoods = { CityFeasts.AshlandsItem };
 		private static readonly string[] DeepNorthBakerFoods = { CityFeasts.DeepNorthItem, CookedBlubber, OvenPancake };
-		private static readonly string[] AllBakerFoods = { CityFeasts.Item, LoxPie, "Bread", CityFeasts.HarborItem, MisthareSupreme, CityFeasts.AshlandsItem, CityFeasts.DeepNorthItem, CookedBlubber, OvenPancake };
+		private static readonly string[] AllBakerFoods = { CityFeasts.Item, LoxPie, "Bread", CityFeasts.MistlandsItem, MisthareSupreme, CityFeasts.AshlandsItem, CityFeasts.DeepNorthItem, CookedBlubber, OvenPancake };
 		private static readonly string[] NoFoods = new string[0];
 
 		/// <summary>
@@ -1284,7 +1284,7 @@ namespace VikingVillages
 					{
 						return(DeepNorthChefFoods);
 					}
-					return((city == CityKind.Mistlands) ? HarborChefFoods : ChefFoods);
+					return((city == CityKind.Mistlands) ? MistlandsChefFoods : ChefFoods);
 				case CityProfessions.Profession.Baker:
 					if (city == CityKind.Ashlands)
 					{
@@ -1294,7 +1294,7 @@ namespace VikingVillages
 					{
 						return(DeepNorthBakerFoods);
 					}
-					return((city == CityKind.Mistlands) ? HarborBakerFoods : BakerFoods);
+					return((city == CityKind.Mistlands) ? MistlandsBakerFoods : BakerFoods);
 				default:
 					return(NoFoods);
 			}
@@ -1386,7 +1386,7 @@ namespace VikingVillages
 		/// Ashlands city's asksvin tails and volture meat, and a Deep North city's moose meat and seal blubber
 		/// </summary>
 		private static readonly KeyValuePair<string, string>[] PlainsHunted = { new KeyValuePair<string, string>(LoxMeat, LoxMeatChest) };
-		private static readonly KeyValuePair<string, string>[] HarborHunted = { new KeyValuePair<string, string>(SeekerMeat, LoxMeatChest), new KeyValuePair<string, string>(HareMeat, PantryChest) };
+		private static readonly KeyValuePair<string, string>[] MistlandsHunted = { new KeyValuePair<string, string>(SeekerMeat, LoxMeatChest), new KeyValuePair<string, string>(HareMeat, PantryChest) };
 		private static readonly KeyValuePair<string, string>[] AshlandsHunted = { new KeyValuePair<string, string>(AsksvinTail, LoxMeatChest), new KeyValuePair<string, string>(VoltureMeat, PantryChest) };
 		private static readonly KeyValuePair<string, string>[] DeepNorthHunted = { new KeyValuePair<string, string>(MooseMeat, LoxMeatChest), new KeyValuePair<string, string>(SealBlubber, BlubberChest) };
 
@@ -1405,7 +1405,7 @@ namespace VikingVillages
 			{
 				return(DeepNorthHunted);
 			}
-			return((city == CityKind.Mistlands) ? HarborHunted : PlainsHunted);
+			return((city == CityKind.Mistlands) ? MistlandsHunted : PlainsHunted);
 		}
 
 		/// <summary>

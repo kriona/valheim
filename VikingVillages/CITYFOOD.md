@@ -155,7 +155,7 @@ Something a chest keeps by name goes only into the chests that name it, never in
 | Bakery:4 | Wood, bread dough and unbaked pies |
 | Bakery:6 | 40 lox meat for the pies |
 
-A harbor's chests keep the same, apart from these (`CityChests.HarborRoles`):
+A harbor's chests keep the same, apart from these (`CityChests.MistlandsRoles`):
 
 | Chest | Keeps |
 | --- | --- |

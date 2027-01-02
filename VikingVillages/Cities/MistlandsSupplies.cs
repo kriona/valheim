@@ -7,7 +7,7 @@ namespace VikingVillages
 	/// from a Plains village on one trip, bait from Haldor, and sap from a trader in town when its Foragers bring too
 	/// little. Its spice goes by CitySpice, and its poison resistance mead by what the Brewery keeps (see CityBuying)
 	/// </summary>
-	internal static class HarborSupplies
+	internal static class MistlandsSupplies
 	{
 		/// <summary>
 		/// The carrots for the feasts' Misthare Supreme, the honey for the Brewer's meads and the Fishers' plain bait

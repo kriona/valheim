@@ -87,7 +87,7 @@ namespace VikingVillages.Tests
 		{
 			Assert.Same(CityFood.DeerDiet, VikingStartFood.StartFoods(4, true, false));
 			Assert.Same(CityFood.NPCDiet(CityFood.Diet.Deer), VikingStartFood.StartFoods(4, true, true));
-			Assert.Same(CityFood.HarborDiet, VikingStartFood.StartFoods(ResourceBook.Mistlands, true, false));
+			Assert.Same(CityFood.MistlandsDiet, VikingStartFood.StartFoods(ResourceBook.Mistlands, true, false));
 			Assert.Same(CityFood.NPCDiet(CityFood.Diet.Mistlands), VikingStartFood.StartFoods(ResourceBook.Mistlands, true, true));
 			Assert.Same(VikingStartFood.FoodsFor(4), VikingStartFood.StartFoods(4, false, false));
 			Assert.Same(VikingStartFood.FoodsFor(4), VikingStartFood.StartFoods(4, false, true));

@@ -4,9 +4,9 @@ using Xunit;
 namespace VikingVillages.Tests
 {
 	/// <summary>
-	/// Tests what a harbor buys because the Mistlands have none of it (see HarborSupplies)
+	/// Tests what a harbor buys because the Mistlands have none of it (see MistlandsSupplies)
 	/// </summary>
-	public class HarborSuppliesTests
+	public class MistlandsSuppliesTests
 	{
 		/// <summary>
 		/// Works out what a trip to a Plains village buys, at 2 coins a barley, 8 a carrot and 9 a honey
@@ -18,10 +18,10 @@ namespace VikingVillages.Tests
 		/// <returns>How many of each, by prefab name</returns>
 		private static Dictionary<string, int> Bought(int barley, int carrots, int honey, int purse)
 		{
-			Dictionary<string, int> held = new Dictionary<string, int> { { FoodTrade.Barley, barley }, { HarborSupplies.Carrot, carrots }, { HarborSupplies.Honey, honey } };
-			Dictionary<string, int> prices = new Dictionary<string, int> { { FoodTrade.Barley, 2 }, { HarborSupplies.Carrot, 8 }, { HarborSupplies.Honey, 9 } };
+			Dictionary<string, int> held = new Dictionary<string, int> { { FoodTrade.Barley, barley }, { MistlandsSupplies.Carrot, carrots }, { MistlandsSupplies.Honey, honey } };
+			Dictionary<string, int> prices = new Dictionary<string, int> { { FoodTrade.Barley, 2 }, { MistlandsSupplies.Carrot, 8 }, { MistlandsSupplies.Honey, 9 } };
 			Dictionary<string, int> bought = new Dictionary<string, int>();
-			foreach (KeyValuePair<string, int> supply in HarborSupplies.Basket((string item) => held[item], purse, (string item) => prices[item]))
+			foreach (KeyValuePair<string, int> supply in MistlandsSupplies.Basket((string item) => held[item], purse, (string item) => prices[item]))
 			{
 				bought[supply.Key] = supply.Value;
 			}
@@ -40,7 +40,7 @@ namespace VikingVillages.Tests
 		[InlineData(100, 20, 19)]
 		public void TopsUpAllThreeWhenLowOnOne(int barley, int carrots, int honey)
 		{
-			Assert.Equal(new Dictionary<string, int> { { FoodTrade.Barley, 168 - barley }, { HarborSupplies.Carrot, 28 - carrots }, { HarborSupplies.Honey, 50 - honey } }, Bought(barley, carrots, honey, 5000));
+			Assert.Equal(new Dictionary<string, int> { { FoodTrade.Barley, 168 - barley }, { MistlandsSupplies.Carrot, 28 - carrots }, { MistlandsSupplies.Honey, 50 - honey } }, Bought(barley, carrots, honey, 5000));
 		}
 
 		/// <summary>
@@ -70,8 +70,8 @@ namespace VikingVillages.Tests
 		public void BuysWhatItsPursePaysFor()
 		{
 			Dictionary<string, int> bought = Bought(0, 0, 0, 900);
-			Assert.Equal(28, bought[HarborSupplies.Carrot]);
-			Assert.Equal(50, bought[HarborSupplies.Honey]);
+			Assert.Equal(28, bought[MistlandsSupplies.Carrot]);
+			Assert.Equal(50, bought[MistlandsSupplies.Honey]);
 			Assert.Equal(113, bought[FoodTrade.Barley]);
 		}
 
@@ -89,7 +89,7 @@ namespace VikingVillages.Tests
 		[InlineData(0, -5, 0)]
 		public void BuysBaitUpToTwoStacks(int held, int purse, int expected)
 		{
-			Assert.Equal(expected, HarborSupplies.BaitSets(held, 20, 10, purse));
+			Assert.Equal(expected, MistlandsSupplies.BaitSets(held, 20, 10, purse));
 		}
 
 		/// <summary>
@@ -98,8 +98,8 @@ namespace VikingVillages.Tests
 		[Fact]
 		public void BuysNoBaitWithoutAPrice()
 		{
-			Assert.Equal(0, HarborSupplies.BaitSets(0, 20, 0, 5000));
-			Assert.Equal(0, HarborSupplies.BaitSets(0, 0, 10, 5000));
+			Assert.Equal(0, MistlandsSupplies.BaitSets(0, 20, 0, 5000));
+			Assert.Equal(0, MistlandsSupplies.BaitSets(0, 0, 10, 5000));
 		}
 
 		/// <summary>
@@ -108,10 +108,10 @@ namespace VikingVillages.Tests
 		[Fact]
 		public void BuysSapOnlyWhenNearlyOut()
 		{
-			Assert.Equal(96, HarborSupplies.SapToBuy(0));
-			Assert.Equal(6, HarborSupplies.SapToBuy(90));
-			Assert.Equal(0, HarborSupplies.SapToBuy(96));
-			Assert.Equal(0, HarborSupplies.SapToBuy(400));
+			Assert.Equal(96, MistlandsSupplies.SapToBuy(0));
+			Assert.Equal(6, MistlandsSupplies.SapToBuy(90));
+			Assert.Equal(0, MistlandsSupplies.SapToBuy(96));
+			Assert.Equal(0, MistlandsSupplies.SapToBuy(400));
 		}
 
 		/// <summary>
@@ -135,8 +135,8 @@ namespace VikingVillages.Tests
 			Assert.Equal("vendor_blackforest", QuestTargets.LocationOf(QuestKind.BuyBait));
 			List<string> carried = QuestTargets.Carried(QuestKind.BuySupplies, "");
 			Assert.Contains(FoodTrade.Barley, carried);
-			Assert.Contains(HarborSupplies.Carrot, carried);
-			Assert.Contains(HarborSupplies.Honey, carried);
+			Assert.Contains(MistlandsSupplies.Carrot, carried);
+			Assert.Contains(MistlandsSupplies.Honey, carried);
 		}
 
 		/// <summary>
@@ -145,8 +145,8 @@ namespace VikingVillages.Tests
 		[Fact]
 		public void AHarborKeepsItsCarrotsForTheFeasts()
 		{
-			Assert.False(CityFood.Eats(HarborSupplies.Carrot, false, false, CityFood.Level.VeryLow, CityFood.StartingDiet, CityKind.Mistlands));
-			Assert.True(CityFood.Eats(HarborSupplies.Carrot, false, false, CityFood.Level.VeryLow, CityFood.StartingDiet));
+			Assert.False(CityFood.Eats(MistlandsSupplies.Carrot, false, false, CityFood.Level.VeryLow, CityFood.StartingDiet, CityKind.Mistlands));
+			Assert.True(CityFood.Eats(MistlandsSupplies.Carrot, false, false, CityFood.Level.VeryLow, CityFood.StartingDiet));
 			Assert.True(CityFood.BackupFood("Sausages", CityKind.Mistlands));
 		}
 

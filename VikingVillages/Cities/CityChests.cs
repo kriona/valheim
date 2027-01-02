@@ -519,16 +519,16 @@ namespace VikingVillages
 		/// chest of lox meat for pies keeps nothing. Any other chest keeps a harbor's food and healing mead in place of a
 		/// Plains city's (see InCity). The chests only a harbor's buildings have are here too (see SapChest)
 		/// </summary>
-		internal static readonly Dictionary<string, Kept[]> HarborRoles = new Dictionary<string, Kept[]>(System.StringComparer.OrdinalIgnoreCase)
+		internal static readonly Dictionary<string, Kept[]> MistlandsRoles = new Dictionary<string, Kept[]>(System.StringComparer.OrdinalIgnoreCase)
 		{
 			{
 				CityFeasts.Chest,
 				new[]
 				{
-					N(CityFeasts.HarborItem, CityFeasts.HarborKept),
-					N(CityFood.MisthareSupreme, CityFeasts.HarborMisthareKept),
-					N(CityFood.CookedSeekerMeat, CityFeasts.HarborSeekerKept),
-					N(CityFood.Porridge, CityFeasts.HarborPorridgeKept),
+					N(CityFeasts.MistlandsItem, CityFeasts.MistlandsKept),
+					N(CityFood.MisthareSupreme, CityFeasts.MistlandsMisthareKept),
+					N(CityFood.CookedSeekerMeat, CityFeasts.MistlandsSeekerKept),
+					N(CityFood.Porridge, CityFeasts.MistlandsPorridgeKept),
 					N(ResourceBook.MistlandsSpice, CitySpice.Mistlands.Stockpile)
 				}
 			},
@@ -540,9 +540,9 @@ namespace VikingVillages
 			{ CityMageFood.Chest, new[] { N("Wood", 200), S(CityFood.SeekerAspic, CityMageFood.Slots), S(CityFood.Porridge, CityMageFood.Slots) } },
 			{ SapChest, All(SapExtractors.Sap) },
 			{ MushroomChest, new[] { N(QuestLoot.JotunPuffs, MushroomsKept), N(QuestLoot.Magecap, MushroomsKept) } },
-			{ ToolChest, new[] { N(VikingGear.HookPrefab, HooksKept), N(HarborFishing.Rod, RodsKept), N(HarborSupplies.Bait, HarborSupplies.FromHaldor.Kept) } },
+			{ ToolChest, new[] { N(VikingGear.HookPrefab, HooksKept), N(HarborFishing.Rod, RodsKept), N(MistlandsSupplies.Bait, MistlandsSupplies.FromHaldor.Kept) } },
 			{ CarapaceChest, All(HarborSales.Carapace) },
-			{ "Brewery:0", new[] { S(HarborSupplies.Honey, 12) } },
+			{ "Brewery:0", new[] { S(MistlandsSupplies.Honey, 12) } },
 			{ "Brewery:1", new[] { N(HarborMines.BloodClot, HarborMines.KeptOf(HarborMines.BloodClot)), N(HarborMines.RoyalJelly, HarborMines.KeptOf(HarborMines.RoyalJelly)), S("MushroomYellow", 7), S(CityCrafts.CrownIngredient, 1) } }
 		};
 
@@ -586,7 +586,7 @@ namespace VikingVillages
 			{ GraustenChest, new[] { S("Stone", 20), N(ReinforcedGrausten.Material, ReinforcedGrausten.MaterialKept) } },
 			{ FarmingChest, new[] { S("OnionSeeds", 6), S(CityVines.Seeds, 4), N(VillageLife.CultivatorPrefab, CityTools.AshlandsTools), N(VillageLife.ScythePrefab, CityTools.AshlandsTools), N(CityShields.Fuel, CityShields.Kept) } },
 			{ CarapaceChest, All(AshlandsSupplies.AsksvinHide) },
-			{ "Brewery:0", new[] { S(HarborSupplies.Honey, 12) } },
+			{ "Brewery:0", new[] { S(MistlandsSupplies.Honey, 12) } },
 			{ "Brewery:1", new[] { S("MushroomYellow", 7), S(CityCrafts.CrownIngredient, 1) } }
 		};
 
@@ -632,7 +632,7 @@ namespace VikingVillages
 			{ CityMageFood.Chest, new[] { N("Wood", 200), S(CityFood.Meatballs, CityMageFood.Slots), S(CityFood.OvenPancake, CityMageFood.Slots) } },
 			{ FarmingChest, new[] { S("KaleSeeds", 4), S("PoteitrSeeds", 4), N(VillageLife.CultivatorPrefab, CityTools.DeepNorthTools), N(VillageLife.ScythePrefab, CityTools.DeepNorthTools), N(CityShields.Fuel, CityShields.Kept) } },
 			{ CarapaceChest, All(DeepNorthSupplies.MooseHide, DeepNorthSupplies.MooseSinew, DeepNorthSupplies.SealPelt) },
-			{ "Brewery:0", new[] { S(HarborSupplies.Honey, 12) } },
+			{ "Brewery:0", new[] { S(MistlandsSupplies.Honey, 12) } },
 			{ "Brewery:1", new[] { S("MushroomYellow", 7), S(CityCrafts.CrownIngredient, 1) } }
 		};
 
@@ -654,7 +654,7 @@ namespace VikingVillages
 		private static readonly Homes[] homesFound = new Homes[CityKind.All.Length];
 
 		/// <summary>
-		/// Gets the roles of the chests a kind of city has its own of (see HarborRoles, AshlandsRoles and DeepNorthRoles)
+		/// Gets the roles of the chests a kind of city has its own of (see MistlandsRoles, AshlandsRoles and DeepNorthRoles)
 		/// </summary>
 		/// <param name="city">The kind of city (see CityKind.BaseOf), or null for a Plains city</param>
 		/// <returns>The roles by their names, only read, or null for a Plains city</returns>
@@ -668,7 +668,7 @@ namespace VikingVillages
 			{
 				return(DeepNorthRoles);
 			}
-			return((city == CityKind.Mistlands) ? HarborRoles : null);
+			return((city == CityKind.Mistlands) ? MistlandsRoles : null);
 		}
 
 		/// <summary>

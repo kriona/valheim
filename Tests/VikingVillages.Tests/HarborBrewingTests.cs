@@ -4,7 +4,7 @@ using Xunit;
 namespace VikingVillages.Tests
 {
 	/// <summary>
-	/// Tests the meads a harbor's Brewer makes and where what they take comes from (see CityBrewing, CityChests.HarborRoles
+	/// Tests the meads a harbor's Brewer makes and where what they take comes from (see CityBrewing, CityChests.MistlandsRoles
 	/// and CityNeeds)
 	/// </summary>
 	public class HarborBrewingTests
@@ -105,7 +105,7 @@ namespace VikingVillages.Tests
 		[Fact]
 		public void KeepsItsOwnIngredients()
 		{
-			Assert.Equal(600, Limit(HoneyChest, true, HarborSupplies.Honey));
+			Assert.Equal(600, Limit(HoneyChest, true, MistlandsSupplies.Honey));
 			Assert.Equal(200, Limit(IngredientsChest, true, HarborMines.RoyalJelly));
 			Assert.Equal(50, Limit(IngredientsChest, true, HarborMines.BloodClot));
 			Assert.Equal(350, Limit(IngredientsChest, true, "MushroomYellow"));
@@ -138,7 +138,7 @@ namespace VikingVillages.Tests
 					}
 				}
 			}
-			foreach (string item in new[] { HarborSupplies.Honey, HarborMines.BloodClot, "MushroomYellow", CityCrafts.CrownIngredient, "MeadStaminaMedium", "MeadHealthMajor", CityBrewing.PoisonMead })
+			foreach (string item in new[] { MistlandsSupplies.Honey, HarborMines.BloodClot, "MushroomYellow", CityCrafts.CrownIngredient, "MeadStaminaMedium", "MeadHealthMajor", CityBrewing.PoisonMead })
 			{
 				Assert.Equal(1, stacks[item]);
 			}

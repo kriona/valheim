@@ -38,7 +38,7 @@ namespace VikingVillages
 		/// healing and stamina meads first (see StartBase)
 		/// </summary>
 		private static readonly string[] PlainsMeads = { HealingMead, StaminaMead, PoisonMead };
-		private static readonly string[] HarborMeads = { HarborHealingMead, StaminaMead };
+		private static readonly string[] MistlandsMeads = { HarborHealingMead, StaminaMead };
 		private static readonly string[] AshlandsMeads = { StaminaMead };
 
 		/// <summary>
@@ -78,7 +78,7 @@ namespace VikingVillages
 			{
 				return(AshlandsMeads);
 			}
-			return((city == CityKind.Mistlands) ? HarborMeads : PlainsMeads);
+			return((city == CityKind.Mistlands) ? MistlandsMeads : PlainsMeads);
 		}
 
 		/// <summary>

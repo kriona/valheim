@@ -48,9 +48,9 @@ namespace VikingVillages
 
 		/// <summary>
 		/// What the signs call the chests of a harbor's buildings that keep other things than a Plains city's, those only a
-		/// harbor has last (see CityChests.HarborRoles), null for a chest a harbor has no use for
+		/// harbor has last (see CityChests.MistlandsRoles), null for a chest a harbor has no use for
 		/// </summary>
-		internal static readonly Dictionary<string, string[]> HarborNames = new Dictionary<string, string[]>(System.StringComparer.OrdinalIgnoreCase)
+		internal static readonly Dictionary<string, string[]> MistlandsNames = new Dictionary<string, string[]>(System.StringComparer.OrdinalIgnoreCase)
 		{
 			{ "Bakery", new[] { "Cloudberries", "Barley", "Feasts", null, "Wood", "Misc", null } },
 			{ "Cookhouse", new[] { "Raw Fish", "Cooked Fish", "Pantry", "Raw Seeker Meat", "Cooked Seeker Meat", "Wood", "Misc", "Sap", "Mushrooms" } },
@@ -93,7 +93,7 @@ namespace VikingVillages
 		/// <returns>The names in the order of their roles, null for a chest the city has no use for</returns>
 		internal static string[] NamesFor(string building, CityKind city)
 		{
-			Dictionary<string, string[]> own = ((city == CityKind.Mistlands) ? HarborNames : Names);
+			Dictionary<string, string[]> own = ((city == CityKind.Mistlands) ? MistlandsNames : Names);
 			if (city == CityKind.Ashlands)
 			{
 				own = AshlandsNames;

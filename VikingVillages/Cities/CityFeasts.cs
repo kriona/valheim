@@ -17,7 +17,7 @@ namespace VikingVillages
 		/// one is set out with
 		/// </summary>
 		internal const string Item = "FeastPlains_Material";
-		internal const string HarborItem = "FeastMistlands_Material";
+		internal const string MistlandsItem = "FeastMistlands_Material";
 		internal const string AshlandsItem = "FeastAshlands_Material";
 		internal const string DeepNorthItem = "FeastDeepNorth_Material";
 		internal const string TrayPrefab = "Feaster";
@@ -40,10 +40,10 @@ namespace VikingVillages
 		/// for them - a stack of each, which is 5 days of Misthare Supreme and Yggdrasil porridge and 3 of cooked seeker
 		/// meat
 		/// </summary>
-		internal const int HarborKept = 10;
-		internal const int HarborMisthareKept = 10;
-		internal const int HarborPorridgeKept = 10;
-		internal const int HarborSeekerKept = 20;
+		internal const int MistlandsKept = 10;
+		internal const int MistlandsMisthareKept = 10;
+		internal const int MistlandsPorridgeKept = 10;
+		internal const int MistlandsSeekerKept = 20;
 
 		/// <summary>
 		/// How many feasts an Ashlands city's chest keeps, 5 days of them at 2 a day, and how much of what the Chefs make
@@ -66,7 +66,7 @@ namespace VikingVillages
 		/// city
 		/// </summary>
 		internal const int StartingFeasts = 15;
-		internal const int HarborStartingFeasts = 6;
+		internal const int MistlandsStartingFeasts = 6;
 		internal const int AshlandsStartingFeasts = 6;
 		internal const int DeepNorthStartingFeasts = 6;
 
@@ -100,7 +100,7 @@ namespace VikingVillages
 		/// A Plains city's feast, a harbor's, an Ashlands city's and a Deep North city's
 		/// </summary>
 		internal static readonly Kind Plains = new Kind(Item, CityFood.PlainsFeast, StartingFeasts);
-		internal static readonly Kind Mistlands = new Kind(HarborItem, CityFood.MistlandsFeast, HarborStartingFeasts);
+		internal static readonly Kind Mistlands = new Kind(MistlandsItem, CityFood.MistlandsFeast, MistlandsStartingFeasts);
 		internal static readonly Kind Ashlands = new Kind(AshlandsItem, CityFood.AshlandsFeast, AshlandsStartingFeasts);
 		internal static readonly Kind DeepNorth = new Kind(DeepNorthItem, CityFood.DeepNorthFeast, DeepNorthStartingFeasts);
 

@@ -2598,7 +2598,7 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Finds a harbor's trip to a Plains village for the barley, carrots and honey it's low on (see
-		/// HarborSupplies.Basket), paid for with its coins and spare treasure past those kept for spice - unless one is
+		/// MistlandsSupplies.Basket), paid for with its coins and spare treasure past those kept for spice - unless one is
 		/// already out
 		/// </summary>
 		/// <param name="village">The village, run by this client</param>
@@ -2612,18 +2612,18 @@ namespace VikingVillages
 			{
 				return(null);
 			}
-			List<KeyValuePair<string, int>> basket = HarborSupplies.Basket((string item) => HarborSupplies.Held(ledger, item), CitySpice.PastReserve(CityFoodTrips.PurseOf(holdings)), FoodTrade.PriceOf);
+			List<KeyValuePair<string, int>> basket = MistlandsSupplies.Basket((string item) => MistlandsSupplies.Held(ledger, item), CitySpice.PastReserve(CityFoodTrips.PurseOf(holdings)), FoodTrade.PriceOf);
 			Choice choice = ((basket.Count > 0) ? Possible(book, holdings, QuestKind.BuySupplies, "", FoodTrade.Count(basket)) : null);
 			if (choice != null)
 			{
 				choice.Buys = basket;
-				choice.Why = "for " + string.Join(", ", basket.ConvertAll((KeyValuePair<string, int> supply) => supply.Value + " " + supply.Key + " with " + HarborSupplies.Held(ledger, supply.Key) + " held"));
+				choice.Why = "for " + string.Join(", ", basket.ConvertAll((KeyValuePair<string, int> supply) => supply.Value + " " + supply.Key + " with " + MistlandsSupplies.Held(ledger, supply.Key) + " held"));
 			}
 			return(choice);
 		}
 
 		/// <summary>
-		/// Finds a harbor's trip to Haldor for its Fishers' bait while it's low on it (see HarborSupplies.BaitSets), paid
+		/// Finds a harbor's trip to Haldor for its Fishers' bait while it's low on it (see MistlandsSupplies.BaitSets), paid
 		/// for with its coins and spare treasure past those kept for spice - unless one is already out
 		/// </summary>
 		/// <param name="village">The village, run by this client</param>
@@ -2638,13 +2638,13 @@ namespace VikingVillages
 			{
 				return(null);
 			}
-			int held = HarborSupplies.Held(ledger, HarborSupplies.Bait);
-			int sets = HarborSupplies.BaitSets(held, rule.Stack, rule.Coins, CitySpice.PastReserve(CityFoodTrips.PurseOf(holdings)));
+			int held = MistlandsSupplies.Held(ledger, MistlandsSupplies.Bait);
+			int sets = MistlandsSupplies.BaitSets(held, rule.Stack, rule.Coins, CitySpice.PastReserve(CityFoodTrips.PurseOf(holdings)));
 			// What it costs is checked here, with the treasure it sells as well as its coins
-			Choice choice = ((sets > 0) ? Possible(book, holdings, QuestKind.BuyBait, HarborSupplies.Bait, sets * rule.Stack, false) : null);
+			Choice choice = ((sets > 0) ? Possible(book, holdings, QuestKind.BuyBait, MistlandsSupplies.Bait, sets * rule.Stack, false) : null);
 			if (choice != null)
 			{
-				choice.Buys = new List<KeyValuePair<string, int>> { new KeyValuePair<string, int>(HarborSupplies.Bait, sets) };
+				choice.Buys = new List<KeyValuePair<string, int>> { new KeyValuePair<string, int>(MistlandsSupplies.Bait, sets) };
 				choice.Why = "for " + sets + " sets of " + rule.Stack + " at " + rule.Coins + " coins, with " + held + " held";
 			}
 			return(choice);
@@ -2667,12 +2667,12 @@ namespace VikingVillages
 			{
 				return(null);
 			}
-			HarborMines.Find? wanted = HarborMines.Wanted((string item) => HarborSupplies.Held(ledger, item), out bool low);
+			HarborMines.Find? wanted = HarborMines.Wanted((string item) => MistlandsSupplies.Held(ledger, item), out bool low);
 			if (wanted == null || (onlyLow && !low))
 			{
 				return(null);
 			}
-			int held = HarborSupplies.Held(ledger, wanted.Value.Item);
+			int held = MistlandsSupplies.Held(ledger, wanted.Value.Item);
 			Choice choice = Possible(book, holdings, QuestKind.RaidInfestedMines, wanted.Value.Item, wanted.Value.Kept - held);
 			if (choice != null)
 			{
@@ -2698,7 +2698,7 @@ namespace VikingVillages
 			{
 				return(null);
 			}
-			int held = HarborSupplies.Held(ledger, CityShields.Fuel);
+			int held = MistlandsSupplies.Held(ledger, CityShields.Fuel);
 			int wanted = CityShields.ToRaidFor(held, out bool low);
 			Choice choice = ((wanted > 0 && (low || !onlyLow)) ? Possible(book, holdings, QuestKind.RaidCharredFortresses, CityShields.Fuel, wanted) : null);
 			if (choice != null)
@@ -2890,7 +2890,7 @@ namespace VikingVillages
 						return(trip);
 					}
 				}
-				// A harbor's trips for what the Mistlands have none of (see HarborSupplies)
+				// A harbor's trips for what the Mistlands have none of (see MistlandsSupplies)
 				Choice supplies = Spared(village, SuppliesChoice(village, book, holdings)) ?? Spared(village, BaitChoice(village, book, holdings));
 				if (supplies != null)
 				{
@@ -5696,14 +5696,14 @@ namespace VikingVillages
 			else if (choice.Kind == QuestKind.BuySupplies)
 			{
 				// All of each as if the village had none, or as much as it can pay for
-				choice.Buys = HarborSupplies.Basket((string supply) => 0, CitySpice.PastReserve(CityFoodTrips.PurseOf(holdings)), FoodTrade.PriceOf);
+				choice.Buys = MistlandsSupplies.Basket((string supply) => 0, CitySpice.PastReserve(CityFoodTrips.PurseOf(holdings)), FoodTrade.PriceOf);
 				choice.Amount = FoodTrade.Count(choice.Buys);
 			}
 			else if (choice.Kind == QuestKind.BuyBait)
 			{
 				QuestRule rule = book.RuleOf(QuestKind.BuyBait);
-				int sets = Mathf.Max(1, HarborSupplies.BaitSets(0, rule.Stack, rule.Coins, CitySpice.PastReserve(CityFoodTrips.PurseOf(holdings))));
-				choice.Buys = new List<KeyValuePair<string, int>> { new KeyValuePair<string, int>(HarborSupplies.Bait, sets) };
+				int sets = Mathf.Max(1, MistlandsSupplies.BaitSets(0, rule.Stack, rule.Coins, CitySpice.PastReserve(CityFoodTrips.PurseOf(holdings))));
+				choice.Buys = new List<KeyValuePair<string, int>> { new KeyValuePair<string, int>(MistlandsSupplies.Bait, sets) };
 				choice.Amount = sets * rule.Stack;
 			}
 			village.Zdo.Set(CalledOffKey(choice.Kind, (choice.Item ?? "")), 0L);

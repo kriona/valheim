@@ -304,7 +304,7 @@ namespace VikingVillages.Tests
 		[InlineData(CityChests.MushroomChest, QuestLoot.JotunPuffs, 50, 100)]
 		[InlineData(CityChests.ToolChest, Kriona.Vikings.VikingGear.HookPrefab, 1, 16)]
 		[InlineData(CityChests.ToolChest, HarborFishing.Rod, 1, 2)]
-		[InlineData(CityChests.ToolChest, HarborSupplies.Bait, 100, 200)]
+		[InlineData(CityChests.ToolChest, MistlandsSupplies.Bait, 100, 200)]
 		public void HarborsHaveTheirOwnChests(string role, string prefab, int maxStack, int most)
 		{
 			CityChests.Facts item = Item(prefab, CityChests.Group.None, maxStack);

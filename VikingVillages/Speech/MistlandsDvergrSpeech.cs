@@ -12,7 +12,7 @@ namespace VikingVillages
 	/// Every line here is listed in the mod's DIALOG.md, which changes along with them. A line holds the same tokens as the
 	/// list it joins. The talks between the harbor's Dvergr and the envoy's say "{name}" only to the harbor's
 	/// </remarks>
-	internal static class HarborDvergrSpeech
+	internal static class MistlandsDvergrSpeech
 	{
 		/// <summary>
 		/// What the harbor's Dvergr say to a player talking to them by day and at night, "{0}" being the player's name

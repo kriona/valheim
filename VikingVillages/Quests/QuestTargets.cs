@@ -202,7 +202,7 @@ namespace VikingVillages
 				}
 				if (kind == QuestKind.BuySupplies)
 				{
-					carried.AddRange(System.Array.ConvertAll(HarborSupplies.FromVillage, (HarborSupplies.Supply supply) => supply.Item));
+					carried.AddRange(System.Array.ConvertAll(MistlandsSupplies.FromVillage, (MistlandsSupplies.Supply supply) => supply.Item));
 				}
 				carried.Add(ResourceBook.Coins);
 				carried.AddRange(ResourceBook.Treasure);

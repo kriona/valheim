@@ -11,19 +11,19 @@ namespace VikingVillages.Tests
 	/// <summary>
 	/// Tests what the Dvergr say in a harbor - its own Dvergr and an envoy's
 	/// </summary>
-	public class HarborDvergrSpeechTests
+	public class MistlandsDvergrSpeechTests
 	{
 		/// <summary>
 		/// The harbor's lines, beside the usual list each joins
 		/// </summary>
 		private static readonly (string[] Usual, string[] Added)[] LineLists =
 		{
-			(VillageDvergrSpeech.Moments[DvergrMoment.ChatDay].Mist, HarborDvergrSpeech.DayChat),
-			(VillageDvergrSpeech.Moments[DvergrMoment.ChatNight].Mist, HarborDvergrSpeech.NightChat),
-			(AshlandsDvergrSpeech.EnvoyAnswers, HarborDvergrSpeech.EnvoyAnswers),
-			(AshlandsDvergrSpeech.EnvoyIdleTalk, HarborDvergrSpeech.EnvoyIdleTalk),
-			(AshlandsDvergrSpeech.AmbassadorAnswers, HarborDvergrSpeech.AmbassadorAnswers),
-			(AshlandsDvergrSpeech.AmbassadorIdleTalk, HarborDvergrSpeech.AmbassadorIdleTalk)
+			(VillageDvergrSpeech.Moments[DvergrMoment.ChatDay].Mist, MistlandsDvergrSpeech.DayChat),
+			(VillageDvergrSpeech.Moments[DvergrMoment.ChatNight].Mist, MistlandsDvergrSpeech.NightChat),
+			(AshlandsDvergrSpeech.EnvoyAnswers, MistlandsDvergrSpeech.EnvoyAnswers),
+			(AshlandsDvergrSpeech.EnvoyIdleTalk, MistlandsDvergrSpeech.EnvoyIdleTalk),
+			(AshlandsDvergrSpeech.AmbassadorAnswers, MistlandsDvergrSpeech.AmbassadorAnswers),
+			(AshlandsDvergrSpeech.AmbassadorIdleTalk, MistlandsDvergrSpeech.AmbassadorIdleTalk)
 		};
 
 		/// <summary>
@@ -31,16 +31,16 @@ namespace VikingVillages.Tests
 		/// </summary>
 		private static readonly (string[][] Usual, string[][] Added)[] TalkLists =
 		{
-			(VillageDvergrSpeech.Among.Mist, HarborDvergrSpeech.AmongTalks),
-			(VillageDvergrSpeech.WithViking.Mist, HarborDvergrSpeech.WithVikingTalks),
-			(VillageDvergrSpeech.FromViking.Mist, HarborDvergrSpeech.FromVikingTalks),
-			(AshlandsDvergrSpeech.EnvoyTalks, HarborDvergrSpeech.EnvoyTalks)
+			(VillageDvergrSpeech.Among.Mist, MistlandsDvergrSpeech.AmongTalks),
+			(VillageDvergrSpeech.WithViking.Mist, MistlandsDvergrSpeech.WithVikingTalks),
+			(VillageDvergrSpeech.FromViking.Mist, MistlandsDvergrSpeech.FromVikingTalks),
+			(AshlandsDvergrSpeech.EnvoyTalks, MistlandsDvergrSpeech.EnvoyTalks)
 		};
 
 		/// <summary>
 		/// The talks the harbor's Dvergr and an envoy's have with each other
 		/// </summary>
-		private static readonly string[][][] VisitTalks = { HarborDvergrSpeech.ToEnvoyTalks, HarborDvergrSpeech.ToAmbassadorTalks, HarborDvergrSpeech.FromEnvoyTalks };
+		private static readonly string[][][] VisitTalks = { MistlandsDvergrSpeech.ToEnvoyTalks, MistlandsDvergrSpeech.ToAmbassadorTalks, MistlandsDvergrSpeech.FromEnvoyTalks };
 
 		/// <summary>
 		/// Lists every talk only had in a harbor
@@ -76,17 +76,17 @@ namespace VikingVillages.Tests
 		[Fact]
 		public void AHarborAddsItsLinesToTheUsualOnes()
 		{
-			Assert.Equal(LineLists.Length, HarborDvergrSpeech.Lines.Count);
+			Assert.Equal(LineLists.Length, MistlandsDvergrSpeech.Lines.Count);
 			foreach ((string[] usual, string[] added) in LineLists)
 			{
-				Assert.Same(usual, HarborDvergrSpeech.For(usual, false));
-				Assert.Equal(usual.Where((string line) => !HarborDvergrSpeech.LeftOut.Contains(line)).Concat(added), HarborDvergrSpeech.For(usual, true));
+				Assert.Same(usual, MistlandsDvergrSpeech.For(usual, false));
+				Assert.Equal(usual.Where((string line) => !MistlandsDvergrSpeech.LeftOut.Contains(line)).Concat(added), MistlandsDvergrSpeech.For(usual, true));
 			}
-			Assert.Equal(TalkLists.Length, HarborDvergrSpeech.Talks.Count);
+			Assert.Equal(TalkLists.Length, MistlandsDvergrSpeech.Talks.Count);
 			foreach ((string[][] usual, string[][] added) in TalkLists)
 			{
-				Assert.Same(usual, HarborDvergrSpeech.For(usual, false));
-				Assert.Equal(usual.Where((string[] talk) => !HarborDvergrSpeech.LeftOut.Contains(talk[0])).Concat(added), HarborDvergrSpeech.For(usual, true));
+				Assert.Same(usual, MistlandsDvergrSpeech.For(usual, false));
+				Assert.Equal(usual.Where((string[] talk) => !MistlandsDvergrSpeech.LeftOut.Contains(talk[0])).Concat(added), MistlandsDvergrSpeech.For(usual, true));
 			}
 		}
 
@@ -96,11 +96,11 @@ namespace VikingVillages.Tests
 		[Fact]
 		public void OtherListsAreLeftAsTheyAre()
 		{
-			Assert.Same(VillageDvergrSpeech.Moments[DvergrMoment.ChatDay].Ash, HarborDvergrSpeech.For(VillageDvergrSpeech.Moments[DvergrMoment.ChatDay].Ash, true));
-			Assert.Same(VillageDvergrSpeech.Among.North, HarborDvergrSpeech.For(VillageDvergrSpeech.Among.North, true));
-			Assert.Same(EnvoySpeech.DvergrAnswers, HarborDvergrSpeech.For(EnvoySpeech.DvergrAnswers, true));
-			Assert.Null(HarborDvergrSpeech.For((string[])null, true));
-			Assert.Null(HarborDvergrSpeech.For((string[][])null, true));
+			Assert.Same(VillageDvergrSpeech.Moments[DvergrMoment.ChatDay].Ash, MistlandsDvergrSpeech.For(VillageDvergrSpeech.Moments[DvergrMoment.ChatDay].Ash, true));
+			Assert.Same(VillageDvergrSpeech.Among.North, MistlandsDvergrSpeech.For(VillageDvergrSpeech.Among.North, true));
+			Assert.Same(EnvoySpeech.DvergrAnswers, MistlandsDvergrSpeech.For(EnvoySpeech.DvergrAnswers, true));
+			Assert.Null(MistlandsDvergrSpeech.For((string[])null, true));
+			Assert.Null(MistlandsDvergrSpeech.For((string[][])null, true));
 		}
 
 		/// <summary>
@@ -110,7 +110,7 @@ namespace VikingVillages.Tests
 		public void EveryLineLeftOutIsAUsualOne()
 		{
 			HashSet<string> usual = new HashSet<string>(LineLists.SelectMany(((string[] Usual, string[] Added) list) => list.Usual).Concat(TalkLists.SelectMany(((string[][] Usual, string[][] Added) list) => list.Usual.Select((string[] talk) => talk[0]))));
-			Assert.All(HarborDvergrSpeech.LeftOut, (string line) => Assert.Contains(line, usual));
+			Assert.All(MistlandsDvergrSpeech.LeftOut, (string line) => Assert.Contains(line, usual));
 		}
 
 		/// <summary>
@@ -119,9 +119,9 @@ namespace VikingVillages.Tests
 		[Fact]
 		public void LinesHoldOnlyTokensFilledIn()
 		{
-			Assert.Subset(new HashSet<string> { "{0}" }, TokensOf(HarborDvergrSpeech.DayChat.Concat(HarborDvergrSpeech.NightChat)));
-			Assert.Subset(new HashSet<string> { "{player}" }, TokensOf(HarborDvergrSpeech.EnvoyAnswers.Concat(HarborDvergrSpeech.AmbassadorAnswers)));
-			Assert.Empty(TokensOf(HarborDvergrSpeech.EnvoyIdleTalk.Concat(HarborDvergrSpeech.AmbassadorIdleTalk)));
+			Assert.Subset(new HashSet<string> { "{0}" }, TokensOf(MistlandsDvergrSpeech.DayChat.Concat(MistlandsDvergrSpeech.NightChat)));
+			Assert.Subset(new HashSet<string> { "{player}" }, TokensOf(MistlandsDvergrSpeech.EnvoyAnswers.Concat(MistlandsDvergrSpeech.AmbassadorAnswers)));
+			Assert.Empty(TokensOf(MistlandsDvergrSpeech.EnvoyIdleTalk.Concat(MistlandsDvergrSpeech.AmbassadorIdleTalk)));
 			Assert.Subset(new HashSet<string> { "{name}" }, TokensOf(EveryTalk().SelectMany((string[] talk) => talk)));
 		}
 
@@ -131,11 +131,11 @@ namespace VikingVillages.Tests
 		[Fact]
 		public void OnlyTheHarborsDvergrAreNamed()
 		{
-			foreach (string[] talk in HarborDvergrSpeech.ToEnvoyTalks.Concat(HarborDvergrSpeech.ToAmbassadorTalks))
+			foreach (string[] talk in MistlandsDvergrSpeech.ToEnvoyTalks.Concat(MistlandsDvergrSpeech.ToAmbassadorTalks))
 			{
 				Assert.Empty(TokensOf(talk.Where((string line, int turn) => turn % 2 == 0)));
 			}
-			foreach (string[] talk in HarborDvergrSpeech.FromEnvoyTalks)
+			foreach (string[] talk in MistlandsDvergrSpeech.FromEnvoyTalks)
 			{
 				Assert.Empty(TokensOf(talk.Where((string line, int turn) => turn % 2 == 1)));
 			}
@@ -173,7 +173,7 @@ namespace VikingVillages.Tests
 			string docs = File.ReadAllText(Path.Combine(Path.GetDirectoryName(ThisFile()), "..", "..", "VikingVillages", "DIALOG.md"));
 			string section = docs.Substring(docs.IndexOf("### Dvergr in a Harbor"));
 			section = section.Substring(0, section.IndexOf("\n## "));
-			Assert.All(EveryLine().Concat(HarborDvergrSpeech.LeftOut), (string line) => Assert.Contains("\"" + line.Replace("{0}", "{player}") + "\"", section));
+			Assert.All(EveryLine().Concat(MistlandsDvergrSpeech.LeftOut), (string line) => Assert.Contains("\"" + line.Replace("{0}", "{player}") + "\"", section));
 		}
 
 		/// <summary>

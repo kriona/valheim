@@ -284,13 +284,13 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Gets the lines it says out of some - its own land's Dvergr's in place of the Mistlands' Dvergr's when it's one
-		/// of them (see AshlandsDvergrSpeech), with those about the water in a harbor (see HarborDvergrSpeech)
+		/// of them (see AshlandsDvergrSpeech), with those about the water in a harbor (see MistlandsDvergrSpeech)
 		/// </summary>
 		/// <param name="lines">The lines</param>
 		/// <returns>Its lines</returns>
 		internal string[] Own(string[] lines)
 		{
-			return(HarborDvergrSpeech.For(AshlandsDvergrSpeech.For(lines, DvergrHome()), CityKind.IsHarbor(village)));
+			return(MistlandsDvergrSpeech.For(AshlandsDvergrSpeech.For(lines, DvergrHome()), CityKind.IsHarbor(village)));
 		}
 
 		/// <summary>
@@ -300,7 +300,7 @@ namespace VikingVillages
 		/// <returns>Its talks</returns>
 		internal string[][] Own(string[][] talks)
 		{
-			return(HarborDvergrSpeech.For(AshlandsDvergrSpeech.For(talks, DvergrHome()), CityKind.IsHarbor(village)));
+			return(MistlandsDvergrSpeech.For(AshlandsDvergrSpeech.For(talks, DvergrHome()), CityKind.IsHarbor(village)));
 		}
 
 		/// <summary>
@@ -457,7 +457,7 @@ namespace VikingVillages
 		/// <summary>
 		/// Starts a talk one of the village's vikings has with it, picked by what it is - with a Dvergr viking by its
 		/// background, the Ambassador or one of the Dvergr, a harbor's Dvergr having their own talks with those two (see
-		/// HarborDvergrSpeech)
+		/// MistlandsDvergrSpeech)
 		/// </summary>
 		/// <param name="villager">The village's viking</param>
 		/// <param name="other">The name of another of the village's vikings, or ""</param>
@@ -469,7 +469,7 @@ namespace VikingVillages
 			string[][] dvergr = (IsAmbassador() ? EnvoySpeech.VillagerAmbassadorTalks : EnvoySpeech.VillagerDvergrTalks);
 			if (VillageDvergrSpeech.Is(villager))
 			{
-				dvergr = (IsAmbassador() ? HarborDvergrSpeech.ToAmbassadorTalks : HarborDvergrSpeech.ToEnvoyTalks);
+				dvergr = (IsAmbassador() ? MistlandsDvergrSpeech.ToAmbassadorTalks : MistlandsDvergrSpeech.ToEnvoyTalks);
 			}
 			string[] lines = ((Role() == Envoy.VikingRole) ? EnvoySpeech.PickTalk(EnvoySpeech.ByBackground(EnvoySpeech.VillagerVikingTalks, Background()), values) : EnvoySpeech.PickTalk(Own(dvergr), values));
 			return((lines != null) ? new EnvoyTalk(character, villager, false, lines) : null);
@@ -875,7 +875,7 @@ namespace VikingVillages
 		/// <summary>
 		/// Starts a talk with one of the village's vikings, picked by what it is - a Dvergr viking's by its background,
 		/// asking about another of the village's vikings now and then, or one of the Dvergr's - about trade with a city's
-		/// Merchant, and about life on the water with a harbor's Dvergr (see HarborDvergrSpeech)
+		/// Merchant, and about life on the water with a harbor's Dvergr (see MistlandsDvergrSpeech)
 		/// </summary>
 		/// <param name="partner">The village's viking</param>
 		private void StartTalk(VillageLife partner)
@@ -884,7 +884,7 @@ namespace VikingVillages
 			string[][] dvergr = ((CityProfessions.Of(partner.Body().m_nview.GetZDO()) == CityProfessions.Profession.Merchant) ? EnvoySpeech.MerchantTalks : EnvoySpeech.DvergrTalks);
 			if (VillageDvergrSpeech.Is(partner.Body()))
 			{
-				dvergr = HarborDvergrSpeech.FromEnvoyTalks;
+				dvergr = MistlandsDvergrSpeech.FromEnvoyTalks;
 			}
 			string[] lines = ((Role() == Envoy.VikingRole) ? EnvoySpeech.PickTalk(EnvoySpeech.ByBackground(EnvoySpeech.VikingTalks, Background()), values) : EnvoySpeech.PickTalk(Own(dvergr), values));
 			if (lines == null)

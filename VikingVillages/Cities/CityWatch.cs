@@ -60,8 +60,8 @@ namespace VikingVillages
 		/// The roles of the same shifts in a harbor - each has a guard on its Gate's deck, one upstairs and a patrol. All
 		/// 4 guards are at the one Gate, and half their Index is their spot there, on the deck or upstairs
 		/// </summary>
-		private static readonly Role[] HarborFirstHalf = { new Role(Kind.Gate, 0), new Role(Kind.Gate, 1), new Role(Kind.Streets, 0) };
-		private static readonly Role[] HarborSecondHalf = { new Role(Kind.Gate, 2), new Role(Kind.Gate, 3), new Role(Kind.Streets, 1) };
+		private static readonly Role[] MistlandsFirstHalf = { new Role(Kind.Gate, 0), new Role(Kind.Gate, 1), new Role(Kind.Streets, 0) };
+		private static readonly Role[] MistlandsSecondHalf = { new Role(Kind.Gate, 2), new Role(Kind.Gate, 3), new Role(Kind.Streets, 1) };
 
 		/// <summary>
 		/// The roles of the same shifts in an Ashlands or Deep North city, which has 2 gates and half a Plains city's Watch -
@@ -112,7 +112,7 @@ namespace VikingVillages
 		{
 			if (city == CityKind.Mistlands)
 			{
-				return(second ? HarborSecondHalf : HarborFirstHalf);
+				return(second ? MistlandsSecondHalf : MistlandsFirstHalf);
 			}
 			if (city == CityKind.Ashlands || city == CityKind.DeepNorth)
 			{
