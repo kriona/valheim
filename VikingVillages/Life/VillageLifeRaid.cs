@@ -57,7 +57,8 @@ namespace VikingVillages
 			{
 				WakeForDanger("a raid");
 			}
-			if (raidNoticed || inBed || dulled)
+			// One at the city's farm in the Meadows hears nothing of it until it's home
+			if (raidNoticed || inBed || dulled || AtOutpost())
 			{
 				return;
 			}
@@ -149,11 +150,12 @@ namespace VikingVillages
 		/// fighting while others sleep - fewer than the enemies they're after take, by the viking's own weighing of each
 		/// (see CityAlarm and HelpWanted) - waking them all. Slaughtering livestock isn't fighting (see AfterFoe), and one
 		/// out past where its fellows would come (see BeyondCall), like outside the walls at night, calls nobody. Nor does
-		/// a fight with an enemy outside the walls at night call or count (see InFightToCallFor)
+		/// a fight with an enemy outside the walls at night call or count (see InFightToCallFor), or one at the city's farm
+		/// in the Meadows call
 		/// </summary>
 		private void UpdateTooFewFighting()
 		{
-			if (village == null || viking == null || !village.IsCity() || Time.time < nextTooFewCheck || !InFightToCallFor() || Peaceful() || inBed || dulled || VillageRaids.On(village) || BeyondCall())
+			if (village == null || viking == null || !village.IsCity() || AtOutpost() || Time.time < nextTooFewCheck || !InFightToCallFor() || Peaceful() || inBed || dulled || VillageRaids.On(village) || BeyondCall())
 			{
 				return;
 			}

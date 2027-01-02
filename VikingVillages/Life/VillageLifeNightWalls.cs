@@ -11,12 +11,13 @@ namespace VikingVillages
 	internal partial class VillageLife
 	{
 		/// <summary>
-		/// Checks whether it's night at the viking's city outside a raid, when its vikings keep inside the walls
+		/// Checks whether it's night at the viking's city outside a raid, when its vikings keep inside the walls - never for
+		/// one still at the city's farm in the Meadows, which has none
 		/// </summary>
 		/// <returns>True when it is</returns>
 		private bool CityNight()
 		{
-			return(village != null && village.IsCity() && IsNight() && !VillageRaids.On(village));
+			return(village != null && village.IsCity() && IsNight() && !AtOutpost() && !VillageRaids.On(village));
 		}
 
 		/// <summary>

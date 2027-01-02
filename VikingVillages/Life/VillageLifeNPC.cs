@@ -618,7 +618,8 @@ namespace VikingVillages
 		/// Starts a viking sheltering from danger - picking a spot on the floor of its house, or the nearest standing
 		/// house of its village, or with none standing the village's rally point - and starts measuring whether it gets
 		/// away (see Caught). With its house within ShelterClearance of the enemy, it runs to the standing house nearest
-		/// it that's clear of the enemy instead (see ShelterAwayFrom)
+		/// it that's clear of the enemy instead (see ShelterAwayFrom). One at its city's farm in the Meadows runs to the
+		/// open ground by its portal
 		/// </summary>
 		/// <param name="enemy">The enemy it runs from, or null when it was only hurt</param>
 		private void BeginShelter(Character enemy)
@@ -630,7 +631,7 @@ namespace VikingVillages
 			escapeSince = Time.time;
 			escapeFrom = ((enemy != null) ? Vector3.Distance(enemy.transform.position, transform.position) : 0f);
 			hasShelterSpot = false;
-			if (village != null && Home(out VillagePaths.House home))
+			if (village != null && !AtOutpost() && Home(out VillagePaths.House home))
 			{
 				VillagePaths.House house = ((enemy != null) ? ShelterAwayFrom(enemy, home) : home);
 				shelterSpot = FloorSpot(house);
@@ -639,7 +640,7 @@ namespace VikingVillages
 			else if (village != null)
 			{
 				// With no house standing it runs to the village's rally point, where the others gather to fight
-				shelterSpot = village.RallyPoint();
+				shelterSpot = OpenGround();
 				hasShelterSpot = true;
 			}
 		}

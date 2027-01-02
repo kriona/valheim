@@ -68,6 +68,7 @@ Everything the Vikings do, most important first. What's higher up stops what's l
 | [Get a missing weapon](#craft-a-second-weapon) | In a city, before putting away loot | Take a weapon from the chests, or craft one | No |
 | [Go round the ripe beehives](#brew) | In a city, before putting away loot, once a beehive holds 3 honey | Take the honey from the beehives, the ripe ones first | Only a city's Brewer |
 | [Wait at the gate, then tend the fields](#tend-the-fields) | A city's Farmers and Farm Guards in their work time, before putting away loot | Wait inside the gate while an enemy is near their farm, then harvest and plant | Yes |
+| [Work the Meadows farm](#work-the-meadows-farm) | A Deep North city's first Farmer and first Farm Guard in their work time, before putting away loot | Go through the portal to the city's farm, and bring the harvest home | Only the Farmer |
 | [Put away loot](#put-away-loot) | Day 5 | Put what they carry in the chests | Yes |
 | [Pick up loot](#pick-up-loot) | Day 6 | Gather items lying around the village | First |
 | [Swap capes](#swap-capes) | In a city, after loot, and as a quest to a freezing biome sets out | Take a lox cape from the Weaver Shop for the quest, leaving their own cape, and swap back once home - or get a linen cape there when they have none | Yes |
@@ -1249,6 +1250,8 @@ A [city's](PLAINS_CITIES.md#farmer) Farmers and Farm Guards tend the fields in t
 
 Each of a city's Farmers and Farm Guards has a home farm, the farms taken in turn, so each farm has 2 Farmers and a Farm Guard. While a Farm Guard is away buying their own pockets, an Adventurer works their farm and hours (see [The People](LOGIC.md#the-people) in LOGIC.md). A Farmer's home farm is the one outside the gate they wait at in the morning. They harvest and plant there first, sharing what its spots take with the others who work it, from its Farmhouse chests. They go over to the other farm only once their own has nothing left to harvest or plant. Wherever they plant, they take what they plant with from that farm's Farmhouse first, and from another chest only when none there holds it.
 
+A city with a [farm in the Meadows](LOGIC.md#the-meadows-farm) sends its first Farmer and first Farm Guard there in their work time, once the city's own fields have nothing left for them (see [Work the Meadows Farm](#work-the-meadows-farm)).
+
 A [city's](PLAINS_CITIES.md#farmer) Farmers keep a cultivator and a scythe in their pack through their work time, and its Farm Guards a cultivator, rather than putting them away after each job. A worn or broken one stays with them to be repaired, rather than swapped for another from the chest. They put them away when their work time ends. The Weaver takes a scythe and a cultivator from the Farmhouse for each round in the flax and puts them back before going on with their other work. A Viking carrying a cultivator or scythe on its way to a chest works with that one rather than fetching another. Each Farmhouse sets a scythe and a cultivator aside for the Weaver, and the chests' scythes and cultivators are set aside for the Farmers and Farm Guards who keep them and have none, one each. Anyone else, like a Viking who took up Farmer for the day, takes only what's beyond those - the extra scythe and cultivator each Farmhouse keeps for helpers. Without a cultivator they only harvest, and without a scythe they harvest by hand.
 
 A Viking setting out for a cultivator or scythe in a chest claims it, so the others count it gone and don't walk to a chest whose last one is already spoken for. Without a free one, they go without, as above. When the chest holding the cultivator or scythe is one you have open, they take one from another chest holding one, or else walk up to it and wait until it's free - up to 20 seconds, as with loot. In a city they never craft one in its place, since the Smith makes them (see [Work Toward the Goal](#work-toward-the-goal)).
@@ -1262,6 +1265,20 @@ A spot outside today's quarter with nothing growing - one left empty while no on
 On the [Harvest Festival](EVENTS.md#harvest-festival)'s day, the Farmers and an Adventurer for each of them work today's quarter of the onion and barley fields only, leaving the flax, from the start of their work time until noon. The first Adventurer by their order helps the first Farmer, the next the second, and so on, leaving out any setting out on a quest, and take up Farmer for the day (see [Free Time](CITIES.md#free-time) in CITIES.md), so they harvest as well as plant. They take on no other chore, look every 30 seconds at whether the onions and barley have work left, and have the rest of the day off once they don't - or at noon, when a job in the fields stops where it is and puts away what it harvested.
 
 A city's Farmer or Farm Guard whose work time ends at 17:00 with today's quarter of the onions or barley still to harvest or plant works late, leaving the flax. A Farm Guard also works late while a Farmer of their farm does, joining them from free time, the tavern or bed, and stops once none does. Working late, they skip free time, the tavern and sleep, carrying on through dusk and night, and take on nothing but the fields, then the farm's pelts and trophies, looking every 30 seconds at whether the plots are done. At each look they also eat as they would at night: the food they carry of their own where they stand, and when they're hurt or their foods won't last until dawn, they stop to [eat](#eat) or [keep their foods up](#keep-their-foods-up) from a chest, then go back out. Once the plots are done - or at 5:00, when they wake for the next day - they go back to their schedule. They keep to today's quarter, leaving empty spots in the others for the next day. At night they wave to be let out and back in (see [Gates](LOGIC.md#gates) in LOGIC.md), and a gate guard goes out with the Farmers (see [Keep the City's Watch](#keep-the-citys-watch)). A Farm Guard working late guards the Farmers of their farm. They harvest with the spare scythe and plant within 15 meters of those Farmers, and keep by them when there's nothing to do that near. They go after any enemy within 30 meters of them ahead of the fields. After dark, while those Farmers are all inside the walls, they wait for them rather than work the fields alone.
+
+### Work the Meadows Farm
+
+A city's first Farmer and first Farm Guard bring home the crops of its [farm in the Meadows](LOGIC.md#the-meadows-farm), in their work time:
+
+1. **Setting out:** before 15:00, when the farm has something for them to harvest or plant. The Farm Guard also goes while the Farmer is there. They put away any loot they carry first, and don't set out during a raid
+2. **Taking along:** a cultivator when neither they nor the farm's chest has one, and a scythe for the Farmer. When the chest has fewer than 20 of a crop's seeds, they bring enough to make 50
+3. **Through the portal:** they walk to the city's portal to the farm and come out of the one there
+4. **At the farm:** they [tend the fields](#tend-the-fields) out of the farm's chest and do no other work. The Farmer harvests and plants, and the Farm Guard plants. With nothing left to plant, the Farm Guard stays within 6 meters of the Farmer
+5. **In danger:** the Farm Guard fights, and the Farmer runs to the portal's open ground. Neither calls the city for help, and a raid on the city doesn't bring them home
+6. **Going home:** once nothing is left to do or their pack is full, and at 16:00 at the latest, ahead of the tavern. They leave their tools and up to 50 of each crop's seeds in the farm's chest and carry the rest home
+7. **Back in the city:** they repair worn tools at the forge, which the farm doesn't have, then put away the harvest. They wait 2 minutes before another trip
+
+With either portal gone, no one sets out, and anyone at the farm turns up in the middle of the city.
 
 ### Feed the Hens
 
@@ -1332,7 +1349,7 @@ They pick, the nearest first, within 60 meters past the village's edge and with 
 - Flint
 - Stone, only when they're after it for a hoe or axe
 
-They only pick what they can carry and the chests have room for, jumping into pens for it, picking the way you do - a bonus by their skill, scaled by the world's resource rate, raising their farming skill, with no bonus or skill from flint and stone. They stop after 10, honey included, or at dusk, and put it away. With Yagluth's power, they use it as they start.
+They only pick what they can carry and the chests have room for, jumping into pens for it, picking the way you do - a bonus by their skill, scaled by the world's resource rate, raising their farming skill, with no bonus or skill from flint and stone. They get anything else a plant gives too, like poteitr's seeds. They stop after 10, honey included, or at dusk, and put it away. With Yagluth's power, they use it as they start.
 
 One turned back by an enemy on a trip out of the village for forage, wood or loot leaves all three alone out that way until no danger is within 60 meters of where they turned back. They still gather in the village and on its other sides - or only in the village, when they hadn't left it yet as they turned back. What an enemy they fought dropped they still [pick up](#pick-up-kill-loot).
 

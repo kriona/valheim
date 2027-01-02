@@ -2897,8 +2897,9 @@ namespace VikingVillages
 					walkingIn = true;
 				}
 			}
-			// A traveler setting off is meant to be outside, and one shaking hands or kissing a player walks back once it's done
-			if (!returning && !(job is LeaveJob) && !Shaking() && village.DistanceOutside(transform.position) > StrayRange)
+			// A traveler setting off is meant to be outside, one shaking hands or kissing a player walks back once it's done,
+			// and one at its city's farm in the Meadows comes home through the portal
+			if (!returning && !(job is LeaveJob) && !Shaking() && !AtOutpost() && village.DistanceOutside(transform.position) > StrayRange)
 			{
 				Interrupt("straying out of the village");
 				returning = true;
@@ -3286,6 +3287,10 @@ namespace VikingVillages
 			{
 				return(true);
 			}
+			if (AtOutpost())
+			{
+				return(LiveAtOutpost(dt));
+			}
 			UpdateSpouseKiss();
 			partStart = PerfLog.Next(PerfLog.LifeGroup, "city catch-up and kisses", partStart);
 			if (!traveler)
@@ -3492,7 +3497,18 @@ namespace VikingVillages
 				PerfLog.EndOf(PerfLog.ChoiceGroup, job, choiceStart);
 				SpentLookingForWork(lookStart);
 			}
-			partStart = PerfLog.Start();
+			return(CarryOnJob(dt));
+		}
+
+		/// <summary>
+		/// Carries on the viking's job, ending it once it's done - with a pause when its jobs keep ending as they start
+		/// (see Churning) - and looks after its rest and arrows now and then
+		/// </summary>
+		/// <param name="dt">Seconds since the AI's last update</param>
+		/// <returns>True, as its life handled the update</returns>
+		private bool CarryOnJob(float dt)
+		{
+			long partStart = PerfLog.Start();
 			RefuseJob();
 			UpdateFree();
 			LogJobTick();

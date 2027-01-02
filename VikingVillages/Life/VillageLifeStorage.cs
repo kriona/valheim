@@ -14,7 +14,8 @@ namespace VikingVillages
 	{
 		/// <summary>
 		/// Lists the village's chests the viking may use - public ones in the village, not on a cart or ship, not a
-		/// tombstone, not open, and not one a player keeps the vikings out of - leaving out those it couldn't get to lately
+		/// tombstone, not open, and not one a player keeps the vikings out of - leaving out those it couldn't get to lately.
+		/// At its city's farm in the Meadows, they're the farm's (see SideChests)
 		/// </summary>
 		/// <returns>The chests</returns>
 		private List<Container> UsableChests()
@@ -25,7 +26,7 @@ namespace VikingVillages
 			}
 			long start = PerfLog.Start();
 			// Made with room for all of them, since a city has a hundred chests or more and its vikings list them often
-			List<Container> all = FrameVillageChests(village);
+			List<Container> all = SideChests();
 			List<Container> chests = new List<Container>(all.Count);
 			foreach (Container chest in all)
 			{
@@ -148,7 +149,7 @@ namespace VikingVillages
 		/// <returns>True when it's a public chest of the village that's free to use</returns>
 		private bool Usable(Container chest)
 		{
-			if (!IsVillageChest(village, chest))
+			if (!IsSideChest(chest))
 			{
 				return(false);
 			}
@@ -213,7 +214,7 @@ namespace VikingVillages
 		/// <returns>True when it would</returns>
 		private bool BusyForOther(Container chest)
 		{
-			return(IsVillageChest(village, chest) && !Avoided(chest.m_nview.GetZDO().m_uid) && OpenByOther(chest));
+			return(IsSideChest(chest) && !Avoided(chest.m_nview.GetZDO().m_uid) && OpenByOther(chest));
 		}
 
 		/// <summary>
@@ -394,16 +395,27 @@ namespace VikingVillages
 		/// <returns>True when it is</returns>
 		internal static bool ChestOfVillage(Village village, Container chest)
 		{
-			if (village == null || chest == null || chest.m_nview == null || !chest.m_nview.IsValid() || chest.m_privacy != Container.PrivacySetting.Public)
-			{
-				return(false);
-			}
-			if (chest.m_rootObjectOverride != null || chest.m_wagon != null || chest.m_autoDestroyEmpty || IsTreasureChest(chest) || chest.GetComponent<TombStone>() != null || chest.GetComponentInParent<Ship>() != null)
+			if (village == null || !FitsVillageChest(chest))
 			{
 				return(false);
 			}
 			Vector3 position = chest.transform.position;
 			return(village.Contains(position) || village.InHouse(position, 1f));
+		}
+
+		/// <summary>
+		/// Checks whether a chest is of a kind a village's vikings use, wherever it stands - a public one, not on a cart or
+		/// ship, not a tombstone and not one of the game's treasure chests
+		/// </summary>
+		/// <param name="chest">The chest</param>
+		/// <returns>True when it is</returns>
+		private static bool FitsVillageChest(Container chest)
+		{
+			if (chest == null || chest.m_nview == null || !chest.m_nview.IsValid() || chest.m_privacy != Container.PrivacySetting.Public)
+			{
+				return(false);
+			}
+			return(chest.m_rootObjectOverride == null && chest.m_wagon == null && !chest.m_autoDestroyEmpty && !IsTreasureChest(chest) && chest.GetComponent<TombStone>() == null && chest.GetComponentInParent<Ship>() == null);
 		}
 
 		/// <summary>

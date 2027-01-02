@@ -406,7 +406,7 @@ namespace VikingVillages
 		private bool FollowsPastEdge(Character target, bool grudged)
 		{
 			bool hunted = (job is HuntJob hunt && hunt.Allows(target));
-			return(village.DistanceOutside(target.transform.position) <= Leash(grudged, Flings(target), hunted));
+			return(PastHomeGround(target.transform.position) <= Leash(grudged, Flings(target), hunted));
 		}
 
 		/// <summary>
@@ -1059,11 +1059,11 @@ namespace VikingVillages
 			Character target = ((other != null) ? other.GetTargetCreature() : null);
 			StaticTarget piece = ((hunter != null) ? hunter.m_targetStatic : null);
 			bool walls = (wallsOnly && village != null && village.IsCity());
-			bool inVillage = (village != null && CountsAsInVillage(walls, walls && CityBounds.Inside(village, position), !walls && village.Contains(position)));
+			bool inVillage = (village != null && (AtOutpost() ? OnHomeGround(position) : CountsAsInVillage(walls, walls && CityBounds.Inside(village, position), !walls && village.Contains(position))));
 			bool near = (Utils.DistanceXZ(position, transform.position) <= ThreatRange);
 			bool alerted = (other != null && other.IsAlerted());
 			bool after = (target != null || piece != null);
-			bool afterVillage = (target == humanoid || (village != null && ((target != null && village.Contains(target.transform.position)) || (piece != null && village.Contains(piece.transform.position)))));
+			bool afterVillage = (target == humanoid || (village != null && ((target != null && OnHomeGround(target.transform.position)) || (piece != null && OnHomeGround(piece.transform.position)))));
 			return(CountsAsThreat(IsNight(), inVillage, near, alerted, after, afterVillage));
 		}
 

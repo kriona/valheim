@@ -770,12 +770,12 @@ namespace VikingVillages
 		/// <returns>True when one is</returns>
 		private bool PlantableSpot(FieldLook look, List<FarmPlots.Spot> spots, CityFieldWork.Part part, Dictionary<string, bool> available, ref string missing)
 		{
-			System.Func<string, bool> canGet = (string item) => CarriedCraft(item) > 0 || ChestWithCraft(item) != null;
+			System.Func<string, bool> canGet = (string item) => CarriedCraft(item) > 0 || ChestWithCraft(item) != null || CityHas(() => ChestWithCraft(item) != null);
 			List<Vector3> guarded = GuardedPoints();
 			foreach (FarmPlots.Spot spot in spots)
 			{
 				string cost = PlantCost(spot, out int _);
-				if (cost == null || LeavesSpot(spot, part) || FestivalLeaves(spot.Position) || !NearGuarded(spot.Position, guarded))
+				if (cost == null || LeavesSpot(spot, part) || AcrossPortal(spot.Position) || FestivalLeaves(spot.Position) || !NearGuarded(spot.Position, guarded))
 				{
 					continue;
 				}
@@ -835,16 +835,30 @@ namespace VikingVillages
 			{
 				return(false);
 			}
+			if (CityHas(() => ChestFieldTools(prefab).Exists(UnbrokenTool)))
+			{
+				return(true);
+			}
 			if (tools.Count == 0)
 			{
 				return(false);
 			}
-			if (tools.Exists((ItemDrop.ItemData item) => !item.m_shared.m_useDurability || item.m_durability > 0f) || FindRepairStation(tools[0]) != null)
+			if (tools.Exists(UnbrokenTool) || FindRepairStation(tools[0]) != null)
 			{
 				return(true);
 			}
 			broken = true;
 			return(false);
+		}
+
+		/// <summary>
+		/// Checks whether a tool isn't broken
+		/// </summary>
+		/// <param name="item">The tool</param>
+		/// <returns>True when it isn't</returns>
+		private static bool UnbrokenTool(ItemDrop.ItemData item)
+		{
+			return(!item.m_shared.m_useDurability || item.m_durability > 0f);
 		}
 
 		/// <summary>
@@ -857,7 +871,7 @@ namespace VikingVillages
 		private List<ItemDrop.ItemData> ChestFieldTools(string prefab)
 		{
 			List<ItemDrop.ItemData> tools = new List<ItemDrop.ItemData>();
-			foreach (Container chest in ((village != null) ? FrameVillageChests(village) : new List<Container>()))
+			foreach (Container chest in ((village != null) ? SideChests() : new List<Container>()))
 			{
 				if (chest == null || chest.m_nview == null || !chest.m_nview.IsValid() || Avoided(chest.m_nview.GetZDO().m_uid))
 				{
@@ -1306,7 +1320,7 @@ namespace VikingVillages
 			{
 				return(null);
 			}
-			return(new HarvestRules { Look = look, City = city, Fields = CityFields.Fields(village), Ready = CityFields.ReadyToday(village), FoodLow = (city && FoodLow(village)), Part = FieldWork(asLate), Chests = UsableChests() });
+			return(new HarvestRules { Look = look, City = city, Fields = CityFields.Fields(village), Ready = CityFields.ReadyToday(village), FoodLow = (city && FoodLow(village)), Part = FieldWork(asLate), Chests = HarvestChests() });
 		}
 
 		/// <summary>
@@ -1346,7 +1360,7 @@ namespace VikingVillages
 		private bool Harvests(HarvestRules rules, FieldPickable crop, out ItemDrop.ItemData gives)
 		{
 			gives = null;
-			if (crop == null || !CityFieldWork.Takes(rules.Part, crop.Gives))
+			if (crop == null || !CityFieldWork.Takes(rules.Part, crop.Gives) || AcrossPortal(crop.Point))
 			{
 				return(false);
 			}
@@ -2506,7 +2520,7 @@ namespace VikingVillages
 						return(local);
 					}
 				}
-				return(life.Nearest(free) ?? life.BusyChestWithCraft(prefab, VillageChests(life.village).FindAll((Container store) => store != null && store.m_nview != null && store.m_nview.IsValid() && holdsFree(store))));
+				return(life.Nearest(free) ?? life.BusyChestWithCraft(prefab, life.SideChests().FindAll((Container store) => store != null && store.m_nview != null && store.m_nview.IsValid() && holdsFree(store))));
 			}
 
 			/// <summary>

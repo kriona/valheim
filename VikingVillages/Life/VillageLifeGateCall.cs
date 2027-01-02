@@ -723,7 +723,7 @@ namespace VikingVillages
 		{
 			ground = Vector3.zero;
 			gateAt = Vector3.zero;
-			if (village == null || !village.IsCity() || ZoneSystem.instance == null)
+			if (village == null || !village.IsCity() || ZoneSystem.instance == null || AtOutpost())
 			{
 				return(false);
 			}

@@ -66,6 +66,60 @@ namespace VikingVillages
 		internal const float Reach = 60f;
 
 		/// <summary>
+		/// The hours of the day those who work the farm last set out for it and leave it for home, ahead of the tavern
+		/// </summary>
+		internal const float LastTripHour = 15f;
+		internal const float HomeHour = 16f;
+
+		/// <summary>
+		/// How many of each crop's seeds the farm's chest keeps, and below how many more are brought from the city
+		/// </summary>
+		internal const int SeedsKept = 50;
+		internal const int SeedsLow = 20;
+
+		/// <summary>
+		/// Checks whether it's early enough to set out for the farm
+		/// </summary>
+		/// <param name="hour">The hour of the day</param>
+		/// <returns>True when it is</returns>
+		internal static bool SetsOut(float hour)
+		{
+			return(hour < LastTripHour);
+		}
+
+		/// <summary>
+		/// Checks whether it's time to leave the farm for home
+		/// </summary>
+		/// <param name="hour">The hour of the day</param>
+		/// <returns>True when it is</returns>
+		internal static bool DayOver(float hour)
+		{
+			return(hour >= HomeHour);
+		}
+
+		/// <summary>
+		/// Works out how many of a crop's seeds to bring from the city - enough to fill the farm's chest up to SeedsKept
+		/// once it's below SeedsLow
+		/// </summary>
+		/// <param name="held">How many the farm's chest holds</param>
+		/// <returns>How many</returns>
+		internal static int SeedsToBring(int held)
+		{
+			return((held < SeedsLow) ? SeedsKept - held : 0);
+		}
+
+		/// <summary>
+		/// Works out how many of a crop's seeds stay in the farm's chest as someone goes home
+		/// </summary>
+		/// <param name="held">How many the farm's chest holds</param>
+		/// <param name="carried">How many they carry</param>
+		/// <returns>How many</returns>
+		internal static int SeedsToLeave(int held, int carried)
+		{
+			return(Mathf.Clamp(SeedsKept - held, 0, carried));
+		}
+
+		/// <summary>
 		/// A field as it's laid out - its middle from the farm's, which way it's turned, in degrees, and half its size
 		/// inside its fence, across (where its gate is) and along it
 		/// </summary>

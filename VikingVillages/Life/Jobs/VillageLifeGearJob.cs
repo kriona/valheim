@@ -334,7 +334,8 @@ namespace VikingVillages
 		private CraftingStation FindRepairStation(ItemDrop.ItemData item)
 		{
 			Recipe recipe = RepairRecipe(item);
-			if (recipe == null)
+			// The city's farm in the Meadows has no station to repair at
+			if (recipe == null || lookAcross || AtOutpost())
 			{
 				return(null);
 			}

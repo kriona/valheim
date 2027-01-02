@@ -668,7 +668,7 @@ namespace VikingVillages
 		/// <returns>The chest, or null when there's none</returns>
 		private Container BusyChestWithCraft(string name, List<Container> from = null, ArrowPlan plan = null)
 		{
-			return(Nearest(((from != null) ? from : VillageChests(village)).FindAll((Container chest) => chest != null && chest.m_nview != null && chest.m_nview.IsValid() && IsVillageChest(village, chest) && !Avoided(chest.m_nview.GetZDO().m_uid) && OpenByOther(chest) && ((plan != null) ? SpareIn(chest, name, plan) : CityChests.Held(chest, name)) > 0)));
+			return(Nearest(((from != null) ? from : SideChests()).FindAll((Container chest) => chest != null && chest.m_nview != null && chest.m_nview.IsValid() && IsSideChest(chest) && !Avoided(chest.m_nview.GetZDO().m_uid) && OpenByOther(chest) && ((plan != null) ? SpareIn(chest, name, plan) : CityChests.Held(chest, name)) > 0)));
 		}
 
 		/// <summary>

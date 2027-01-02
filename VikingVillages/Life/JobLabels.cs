@@ -86,6 +86,8 @@ namespace VikingVillages
 			{ "AidPutBackJob", "put back food" },
 			{ "BrewJob", "brew" },
 			{ "MournJob", "mourn" },
+			{ "OutpostGuardJob", "guard the Farmer" },
+			{ "OutpostTripJob", "go to or from the Meadows farm" },
 			{ "PartnerMournJob", "mourn" },
 			{ "PartyArriveJob", "arrive" },
 			{ "PartyLeaveJob", "leave" },

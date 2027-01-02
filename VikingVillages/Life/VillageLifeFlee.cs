@@ -153,7 +153,7 @@ namespace VikingVillages
 				}
 				else
 				{
-					Go(dt, village.RallyPoint(), 2f, true);
+					Go(dt, OpenGround(), 2f, true);
 				}
 				if (moveFailed)
 				{
@@ -462,12 +462,13 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Checks whether the viking is out past where its fellows come to its calls for help (see WithinCall), so it
-		/// runs home to them for help rather than calling them out to it - neither being hurt nor its shouts call anyone
+		/// runs home to them for help rather than calling them out to it - neither being hurt nor its shouts call anyone.
+		/// One at its city's farm in the Meadows never is, with a fellow there and home too far to run to
 		/// </summary>
 		/// <returns>True when it is</returns>
 		public bool BeyondCall()
 		{
-			return(village != null && !WithinCall(transform.position));
+			return(village != null && !AtOutpost() && !WithinCall(transform.position));
 		}
 
 		/// <summary>

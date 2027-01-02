@@ -154,10 +154,12 @@ To work it out for another size, each one adds this a day, their share of the fe
 
 ### The Work
 
-- **The day** (suggested): the Farmer and Farm Guard go through the portal together in the morning, and bring the harvest home before the tavern
+Built, as [Work the Meadows Farm](JOBS.md#work-the-meadows-farm) in JOBS.md has it:
+
+- **The day:** the Farmer and Farm Guard go through the portal in their work time, before 15:00, and bring the harvest home by 16:00, before the tavern
 - **The Farmer** harvests and plants. The Farm Guard helps with the planting and fights off what comes near
-- **The building** keeps a scythe, a cultivator and seeds. Neither of them sleeps there
-- **Left there when the city unloads:** they start again where their schedule has them once the city is back, as the rest of the city does. If you come to the farm in the meantime, they keep to its building and fields
+- **The building** keeps a scythe, cultivators and seeds. Neither of them sleeps there
+- **Left there when the city unloads:** they start again where their schedule has them once the city is back, as the rest of the city does. If you come to the farm in the meantime, they only stand about
 - **While nothing is loaded,** the crops keep growing, as yours do
 
 ### Keeping It Loaded
@@ -224,9 +226,9 @@ In the order to build it, on top of what an Ashlands city adds:
 5. **Seasoning of the Gourd** (built): see [Buying Spice](QUESTS.md#buying-spice) in QUESTS.md
 6. **Loading through portals** in `Shared\Areas\`, with Loadstone's new setting (built)
 7. **The Meadows farm** (built, but for its building): see [The Meadows Farm](LOGIC.md#the-meadows-farm) in LOGIC.md. Until the building has a blueprint, its chest stands on the 12x12 meters kept for it
-8. **Working away from the city:** fields, chests and chores all take a city to be one place around its plaza, so they have to learn of a second. The Farmer and Farm Guard also have to walk through the portal and back while both ends are loaded
+8. **Working away from the city** (built): see [Work the Meadows Farm](JOBS.md#work-the-meadows-farm) in JOBS.md
 9. **Traders** (built): see [In a City](TRADER.md#in-a-city) in TRADER.md for what a Deep North trader brings, and [In a City](EVENTS.md#in-a-city-1) in EVENTS.md for when they come
-10. **The portal hub** with 2 portals and their signs
+10. **The portal hub** with 2 portals and their signs. It waits for the city's blueprints, which say where the portals stand
 
 ## Why Not the Others
 

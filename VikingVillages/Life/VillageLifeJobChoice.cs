@@ -1178,6 +1178,13 @@ namespace VikingVillages
 				{
 					return(firstFarm);
 				}
+				// Then its first Farmer and Farm Guard go to its farm in the Meadows, when it has one
+				Job trip = FindOutpostTrip();
+				start = PerfLog.Next(PerfLog.FindGroup, "going to the Meadows farm", start);
+				if (trip != null)
+				{
+					return(trip);
+				}
 			}
 			// A city's Bakery with less than a batch of pies' worth of lox meat is stocked ahead of the loot lying about,
 			// once the viking has put away any loot it carries (see FindBakeryStockWork)

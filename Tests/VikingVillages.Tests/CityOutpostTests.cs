@@ -177,6 +177,50 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that nobody sets out for the farm too late to work there before it's time to go home
+		/// </summary>
+		[Fact]
+		public void KeepsTheWorkToTheDay()
+		{
+			Assert.True(CityOutpost.SetsOut(7f));
+			Assert.False(CityOutpost.DayOver(7f));
+			Assert.False(CityOutpost.SetsOut(CityOutpost.LastTripHour));
+			Assert.False(CityOutpost.DayOver(CityOutpost.LastTripHour));
+			Assert.True(CityOutpost.DayOver(CityOutpost.HomeHour));
+		}
+
+		/// <summary>
+		/// Checks that seeds are brought to the farm's chest only once it's low, and fill it up
+		/// </summary>
+		/// <param name="held">How many the farm's chest holds</param>
+		/// <param name="brought">How many are brought</param>
+		[Theory]
+		[InlineData(0, 50)]
+		[InlineData(19, 31)]
+		[InlineData(20, 0)]
+		[InlineData(80, 0)]
+		public void BringsSeedsWhenLow(int held, int brought)
+		{
+			Assert.Equal(brought, CityOutpost.SeedsToBring(held));
+		}
+
+		/// <summary>
+		/// Checks that seeds are left at the farm until its chest has enough, and the rest go home
+		/// </summary>
+		/// <param name="held">How many the farm's chest holds</param>
+		/// <param name="carried">How many are carried</param>
+		/// <param name="left">How many are left</param>
+		[Theory]
+		[InlineData(0, 30, 30)]
+		[InlineData(40, 30, 10)]
+		[InlineData(50, 30, 0)]
+		[InlineData(70, 30, 0)]
+		public void LeavesSeedsTheFarmNeeds(int held, int carried, int left)
+		{
+			Assert.Equal(left, CityOutpost.SeedsToLeave(held, carried));
+		}
+
+		/// <summary>
 		/// Checks that a farm stays out of the water, off steep ground and out of other biomes
 		/// </summary>
 		[Fact]

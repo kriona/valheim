@@ -308,6 +308,12 @@ namespace VikingVillages
 					continue;
 				}
 				CityPlanCheck.Check(village);
+				// Those at a city's farm in the Meadows count too, so nobody takes their place before the farm has loaded
+				if (village.IsCity() && !CityOutpostBuilder.Arrived(village.Zdo))
+				{
+					settingUp = true;
+					continue;
+				}
 				List<ZDO> vikings = Census(village);
 				if (!Populated(village, vikings, out bool spawning))
 				{
@@ -1178,6 +1184,30 @@ namespace VikingVillages
 		private static readonly List<ZDO> censusNear = new List<ZDO>();
 
 		/// <summary>
+		/// Adds the PC and NPC vikings this client has at a city's farm in the Meadows (see CityOutpost) to a list of the
+		/// ZDOs around the city
+		/// </summary>
+		/// <param name="village">The village, which may have no such farm</param>
+		/// <param name="found">The list, added to</param>
+		internal static void AddVikingsAtFarm(Village village, List<ZDO> found)
+		{
+			Vector3 site = CityOutpost.SiteOf(village.Zdo);
+			if (site == Vector3.zero)
+			{
+				return;
+			}
+			List<ZDO> there = new List<ZDO>();
+			ZdosNear(site, CityOutpost.Reach, there);
+			foreach (ZDO zdo in there)
+			{
+				if (VikingCore.IsPlayerLikePrefab(zdo.GetPrefab()) && !found.Contains(zdo))
+				{
+					found.Add(zdo);
+				}
+			}
+		}
+
+		/// <summary>
 		/// Lists the PC and NPC vikings this client has that belong to a village - those that note it as their village,
 		/// and those inside it that note none, which are taken in when this client owns them - but not by a city, which
 		/// only takes one in to a dead viking's place (see CityJoining) - and never a traveler or one of a Dvergr envoy,
@@ -1190,6 +1220,7 @@ namespace VikingVillages
 			List<ZDO> zdos = censusNear;
 			zdos.Clear();
 			ZdosNear(village.Middle, village.Radius + StrayReach, zdos);
+			AddVikingsAtFarm(village, zdos);
 			List<ZDO> vikings = new List<ZDO>();
 			List<ZDO> homeless = new List<ZDO>();
 			foreach (ZDO zdo in zdos)

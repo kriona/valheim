@@ -70,6 +70,7 @@ namespace VikingVillages
 		public static void Forget()
 		{
 			leveledAt.Clear();
+			waitedSince.Clear();
 			nextCheck = 0f;
 		}
 
@@ -107,6 +108,61 @@ namespace VikingVillages
 		{
 			Crops.Growth growth = Crops.GrowthOf(Crops.Find(key));
 			return((growth != null) ? growth.Spacing : 1f);
+		}
+
+		/// <summary>
+		/// Lists what a farm's fields are planted with - each crop's seeds, and the crop itself for one with spots that grow
+		/// its seeds
+		/// </summary>
+		/// <returns>The items' prefab names</returns>
+		internal static HashSet<string> Seeds()
+		{
+			HashSet<string> seeds = new HashSet<string>();
+			foreach (CityFarms.FieldSize field in CityOutpost.Fields)
+			{
+				Crops.Growth growth = Crops.GrowthOf(Crops.Find(field.Crop));
+				if (growth == null)
+				{
+					continue;
+				}
+				seeds.Add(growth.Cost);
+				if (growth.SeedCost != null)
+				{
+					seeds.Add(growth.SeedCost);
+				}
+			}
+			return(seeds);
+		}
+
+		/// <summary>
+		/// How long a city's farm is waited for to load before its vikings are counted without those at it, in seconds
+		/// </summary>
+		private const float ArriveWait = 120f;
+
+		/// <summary>
+		/// When each city's farm was first waited for to load, by Time.time
+		/// </summary>
+		private static readonly Dictionary<ZDOID, float> waitedSince = new Dictionary<ZDOID, float>();
+
+		/// <summary>
+		/// Checks whether everyone at a city's farm has loaded, so the city's vikings can be counted - or the farm has been
+		/// waited for ArriveWait seconds
+		/// </summary>
+		/// <param name="anchor">The city's anchor</param>
+		/// <returns>True when they have, or the city has no farm built</returns>
+		internal static bool Arrived(ZDO anchor)
+		{
+			if (CityOutpost.StageOf(anchor) != CityOutpost.Stage.Built || Settled(CityOutpost.SiteOf(anchor), CityOutpost.Lay(SpacingOf).Half))
+			{
+				waitedSince.Remove(anchor.m_uid);
+				return(true);
+			}
+			if (!waitedSince.TryGetValue(anchor.m_uid, out float since))
+			{
+				since = Time.time;
+				waitedSince[anchor.m_uid] = since;
+			}
+			return(Time.time - since >= ArriveWait);
 		}
 
 		/// <summary>

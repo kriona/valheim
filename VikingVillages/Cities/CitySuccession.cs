@@ -499,6 +499,7 @@ namespace VikingVillages
 		{
 			List<ZDO> zdos = new List<ZDO>();
 			VillageRespawn.ZdosNear(village.Middle, village.Radius + VillagePortals.FarmMatch, zdos);
+			VillageRespawn.AddVikingsAtFarm(village, zdos);
 			return(zdos.FindAll((ZDO zdo) => zdo != dead && VikingCore.IsPlayerLikePrefab(zdo.GetPrefab()) && CityFolk.IsTownsfolk(zdo) && Utils.DistanceXZ(zdo.GetVec3(Village.VillageKey, Vector3.zero), village.Farm) <= VillagePortals.FarmMatch));
 		}
 	}

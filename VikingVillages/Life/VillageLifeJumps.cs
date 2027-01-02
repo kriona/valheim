@@ -390,7 +390,7 @@ namespace VikingVillages
 					continue;
 				}
 				bool leads = PathSearch.HavePath(landing, target, ai.m_pathAgentType);
-				bool open = (!leads && village != null && WayToOpenGround(landing, village.RallyPoint()));
+				bool open = (!leads && village != null && WayToOpenGround(landing, OpenGround()));
 				bool fenced = ((Village.FencedIn(landing) || Village.InFarmPlot(landing)) && !(GoesIntoPens() && SameFencedArea(landing, target)));
 				int rank = FenceDownRank(leads, open, fenced);
 				float distance = Vector3.Distance(landing, target);

@@ -44,7 +44,7 @@ namespace VikingVillages
 		/// </summary>
 		private void UpdateClearWay()
 		{
-			if (village == null || Time.time < nextClearWayCheck || ai == null || ai.m_targetCreature != null || Peaceful() || IsTraveler() || inBed || dulled || VillageRaids.On(village))
+			if (village == null || Time.time < nextClearWayCheck || ai == null || ai.m_targetCreature != null || Peaceful() || IsTraveler() || inBed || dulled || VillageRaids.On(village) || AtOutpost())
 			{
 				return;
 			}

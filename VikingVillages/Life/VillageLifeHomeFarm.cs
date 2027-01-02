@@ -25,7 +25,7 @@ namespace VikingVillages
 		/// made</returns>
 		private int HomeFarm()
 		{
-			if (village == null || !village.IsCity())
+			if (village == null || !village.IsCity() || AtOutpost())
 			{
 				return(-1);
 			}
@@ -257,14 +257,15 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Checks whether a spot is on a farm - any spot when there's no farm to keep to
+		/// Checks whether a spot is on a farm - any spot on the viking's side of the portal to its city's farm in the
+		/// Meadows (see AcrossPortal) when there's no farm to keep to
 		/// </summary>
 		/// <param name="point">The spot</param>
 		/// <param name="farm">The farm's index, or -1 for any spot</param>
 		/// <returns>True when it is</returns>
 		private bool OnFarm(Vector3 point, int farm)
 		{
-			return(farm < 0 || FarmOf(point) == farm);
+			return(!AcrossPortal(point) && (farm < 0 || FarmOf(point) == farm));
 		}
 
 		/// <summary>

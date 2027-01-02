@@ -509,15 +509,15 @@ namespace VikingVillages
 		/// coming home from a quest, coming to a player who waved it over, keeping guard or defending its city in a raid,
 		/// which may take it out of the gates (see CityRaidJob), mourning the dead, picking up loot after a fight, like
 		/// what an enemy it killed dropped, taking a farm tool out to a Farmhouse (see LootJob.DeliversFarmTool), going out
-		/// with a Farmer working late (see EscortJob), or bringing food to a player who respawned in the Player House (see
-		/// RespawnAidJob). Loot lying around is kept to where loot may take
+		/// with a Farmer working late (see EscortJob), bringing food to a player who respawned in the Player House (see
+		/// RespawnAidJob), or going to the city's farm in the Meadows or home from it (see OutpostTripJob). Loot lying around is kept to where loot may take
 		/// it (see LootRange)
 		/// </summary>
 		/// <param name="work">The job</param>
 		/// <returns>True when it does</returns>
 		private static bool CityFreeJob(Job work)
 		{
-			return(work is LeaveJob || work is PartyLeaveJob || work is PartyArriveJob || work is ComeJob || work is GuardJob || work is CityRaidJob || work is MournJob || work is PartnerMournJob || (work is LootJob looting && (looting.FightLoot() || looting.DeliversFarmTool())) || work is EscortJob || work is RespawnAidJob);
+			return(work is LeaveJob || work is PartyLeaveJob || work is PartyArriveJob || work is ComeJob || work is GuardJob || work is CityRaidJob || work is MournJob || work is PartnerMournJob || (work is LootJob looting && (looting.FightLoot() || looting.DeliversFarmTool())) || work is EscortJob || work is RespawnAidJob || work is OutpostTripJob);
 		}
 
 		/// <summary>
@@ -805,12 +805,17 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Checks whether a viking's jobs may take it to a spot - always outside a city, on the road, or for a profession
-		/// that goes anywhere, and otherwise only within where its profession keeps it (see CityRange)
+		/// that goes anywhere, and otherwise only within where its profession keeps it (see CityRange), or for one at its
+		/// city's farm in the Meadows, only there
 		/// </summary>
 		/// <param name="target">The spot</param>
 		/// <returns>True when they may</returns>
 		private bool CityReaches(Vector3 target)
 		{
+			if (AtOutpost())
+			{
+				return(CityOutpost.IsAt(outpostSite, target));
+			}
 			return(!KeptToCity() || CityRange.Allows(village, CityRangeNow(), target));
 		}
 
@@ -1031,8 +1036,9 @@ namespace VikingVillages
 		/// <returns>True while it walks back, so nothing else is done</returns>
 		private bool UpdateCityReturn(float dt)
 		{
-			// One shaking hands or kissing a player walks back once it's done
-			if (Shaking())
+			// One shaking hands or kissing a player walks back once it's done, and one at the city's farm in the Meadows comes
+			// home through the portal
+			if (Shaking() || AtOutpost())
 			{
 				return(false);
 			}

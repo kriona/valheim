@@ -377,7 +377,8 @@ Large walled towns in the Plains, each home to 61 Vikings. [PLAINS_CITIES.md](PL
 - The server picks its place, looking every 75 meters across the world for dry ground with the Meadows all around it that's within 2 meters of level, and takes the flattest that's free. It keeps 600 meters from the middle of the world, 400 from cities and other farms like it, 250 from villages, 150 from anything players built, and 30 past the edge of other locations
 - Its ground is cleared and leveled as one, then its fields are planted in step with the city's own 4-day rotation: 49 poteitr, 49 oats and 2 fields of 36 kale, each fenced with its gate on the path between them
 - The portal stands at one end of the path and the farm's chest at the other, in the middle of 12x12 meters kept for its building. The chest starts with 2 cultivators, a scythe and 50 of each crop's seeds
-- The farm runs whenever the city does, however far away it is, in the game of the player running the city. It works one way: being at the farm doesn't run the city
+- The city's first Farmer and first Farm Guard go through the portal to work it each day and bring the harvest home (see [Work the Meadows Farm](JOBS.md#work-the-meadows-farm) in JOBS.md)
+- The farm runs whenever the city does, however far away it is, in the game of the player running the city. It works one way: being at the farm doesn't run the city, so the Vikings there only stand about until the city runs again
 
 ### The Portal Hub
 

@@ -287,7 +287,7 @@ namespace VikingVillages
 				return;
 			}
 			Vector3 from = transform.position;
-			Vector3 open = village.RallyPoint();
+			Vector3 open = OpenGround();
 			bool wayOut = WayToOpenGround(from, open, out string own);
 			bool outside = !village.Contains(from);
 			string outsideNote = (outside ? ", " + Mathf.Max(0f, village.DistanceOutside(from)).ToString("F0") + "m outside the village" : "");
@@ -395,7 +395,7 @@ namespace VikingVillages
 			{
 				return(true);
 			}
-			if (!village.Contains(position))
+			if (!village.Contains(position) && !AtOutpost())
 			{
 				return(WalkingInOrOut());
 			}
@@ -404,7 +404,7 @@ namespace VikingVillages
 				return(false);
 			}
 			nextWayOutCheck = Time.time + WayOutCheckInterval;
-			return(WayToOpenGround(position, village.RallyPoint(), out string _));
+			return(WayToOpenGround(position, OpenGround(), out string _));
 		}
 
 		/// <summary>
@@ -643,12 +643,17 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Checks whether a point is in the village's core, its vikings' home
+		/// Checks whether a point is in the village's core, its vikings' home - or for a viking at its city's farm in the
+		/// Meadows, on the farm
 		/// </summary>
 		/// <param name="point">The point</param>
 		/// <returns>True when it is</returns>
 		private bool AtHome(Vector3 point)
 		{
+			if (AtOutpost())
+			{
+				return(PastHomeGround(point) <= 0f);
+			}
 			return(Utils.DistanceXZ(point, village.CoreMiddle) <= village.CoreRadius);
 		}
 
@@ -905,7 +910,7 @@ namespace VikingVillages
 			{
 				return(false);
 			}
-			if (WayToOpenGround(feet, village.RallyPoint(), out string own))
+			if (WayToOpenGround(feet, OpenGround(), out string own))
 			{
 				return(false);
 			}
@@ -1230,7 +1235,8 @@ namespace VikingVillages
 		/// <returns>True once it's there, or when it gave up, which sets moveFailed</returns>
 		private bool Walk(float dt, Vector3 target, float reach, bool run)
 		{
-			if (!tickingJob || village == null || !village.IsCity())
+			// The city's gates, roads and bounds don't matter at its farm in the Meadows
+			if (!tickingJob || village == null || !village.IsCity() || AtOutpost())
 			{
 				cityRefused = false;
 				return(GoStraight(dt, target, reach, run));

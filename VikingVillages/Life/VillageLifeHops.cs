@@ -614,11 +614,11 @@ namespace VikingVillages
 		/// <returns>True when it has none</returns>
 		private bool NoWayOut(Vector3 feet)
 		{
-			if (village == null || Pathfinding.instance == null || !village.Contains(feet))
+			if (village == null || Pathfinding.instance == null || (!village.Contains(feet) && !AtOutpost()))
 			{
 				return(Village.FencedIn(feet));
 			}
-			return(!WayToOpenGround(feet, village.RallyPoint()));
+			return(!WayToOpenGround(feet, OpenGround()));
 		}
 
 		/// <summary>
@@ -634,11 +634,11 @@ namespace VikingVillages
 		private bool LeadsOut(Vector3 feet, Vector3 landing, out Vector3 outside)
 		{
 			outside = landing;
-			if (village == null || Pathfinding.instance == null || !village.Contains(feet))
+			if (village == null || Pathfinding.instance == null || (!village.Contains(feet) && !AtOutpost()))
 			{
 				return(!Village.FencedIn(landing));
 			}
-			if (!NavmeshPoints.FindValidPoint(out Vector3 ground, landing, HopLanding, Pathfinding.AgentType.Humanoid) || !WayToOpenGround(ground, village.RallyPoint()))
+			if (!NavmeshPoints.FindValidPoint(out Vector3 ground, landing, HopLanding, Pathfinding.AgentType.Humanoid) || !WayToOpenGround(ground, OpenGround()))
 			{
 				return(false);
 			}

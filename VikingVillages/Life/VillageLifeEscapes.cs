@@ -139,7 +139,7 @@ namespace VikingVillages
 			{
 				return(outside);
 			}
-			return(village.RallyPoint());
+			return(OpenGround());
 		}
 
 		/// <summary>
@@ -238,7 +238,7 @@ namespace VikingVillages
 				}
 				// Roofs are left out of the viking's navmesh here, so the spots found are off the roof, and they're looked for
 				// on the ground under the points around it, which can be well below a viking up on a roof
-				if (!FreeSpot(transform.position, village.RallyPoint(), RoofExitSearch, true, out roofExit) || Utils.DistanceXZ(roofExit, transform.position) > RoofExitSearch)
+				if (!FreeSpot(transform.position, OpenGround(), RoofExitSearch, true, out roofExit) || Utils.DistanceXZ(roofExit, transform.position) > RoofExitSearch)
 				{
 					nextRoofCheck = Time.time + RoofGiveUpTime;
 					noRoofExit = true;

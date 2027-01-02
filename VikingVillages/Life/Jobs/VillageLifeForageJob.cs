@@ -399,13 +399,38 @@ namespace VikingVillages
 			{
 				VillageSignals.SendForageBonus(pickable.m_nview.GetZDO().m_uid, nview.GetZDO().m_uid, bonus);
 			}
-			pickable.m_pickEffector.Create(pickable.transform.position, Quaternion.identity);
+			Vector3 at = pickable.transform.position;
+			List<ItemDrop.ItemData> extras = ((pickable.m_extraDrops != null && !pickable.m_extraDrops.IsEmpty()) ? new List<ItemDrop.ItemData>(pickable.m_extraDrops.GetDropListItems()) : null);
+			pickable.m_pickEffector.Create(at, Quaternion.identity);
 			pickable.m_nview.InvokeRPC(ZNetView.Everybody, "RPC_SetPicked", true);
 			if (viking != null && skill != Skills.SkillType.None)
 			{
 				viking.RaiseSkill(skill, 1f);
 			}
-			return(Carry(food, amount + bonus, CarryLoot));
+			int carried = Carry(food, amount + bonus, CarryLoot);
+			if (extras != null)
+			{
+				CarryExtras(extras, at);
+			}
+			return(carried);
+		}
+
+		/// <summary>
+		/// Has the viking carry what a pick gives besides what it's picked for, like the seeds of poteitr (see
+		/// Pickable.RPC_Pick) - dropping what it has no room for where it was picked
+		/// </summary>
+		/// <param name="extras">What the pick gives besides</param>
+		/// <param name="at">Where it was picked</param>
+		private void CarryExtras(List<ItemDrop.ItemData> extras, Vector3 at)
+		{
+			foreach (ItemDrop.ItemData extra in extras)
+			{
+				int left = extra.m_stack - Carry(extra, extra.m_stack, CarryLoot);
+				if (left > 0)
+				{
+					ItemDrop.DropItem(extra, left, at + Vector3.up * 0.5f, Quaternion.identity);
+				}
+			}
 		}
 
 		/// <summary>

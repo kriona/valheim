@@ -616,7 +616,7 @@ namespace VikingVillages
 				{
 					return(StandRules.Way.Inside);
 				}
-				return(PathSearch.WayOrOpen(spot, village.RallyPoint()) ? StandRules.Way.Outside : StandRules.Way.None);
+				return(PathSearch.WayOrOpen(spot, OpenGround()) ? StandRules.Way.Outside : StandRules.Way.None);
 			}
 			if (!village.Contains(at) || PathSearch.WayOrOpen(spot, village.RallyPoint()) || VikingDoors.InRoom(spot))
 			{
