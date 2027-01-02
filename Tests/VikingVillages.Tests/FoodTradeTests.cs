@@ -69,8 +69,8 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
-		/// Checks that food is shared out evenly among its kinds, the first getting what doesn't share evenly, and never
-		/// more than 10 of one
+		/// Checks that food is shared out evenly among its kinds, the first getting what doesn't share evenly, however
+		/// much there is
 		/// </summary>
 		[Fact]
 		public void FoodIsSharedOutEvenly()
@@ -80,10 +80,25 @@ namespace VikingVillages.Tests
 			Assert.Equal(new List<int> { 3, 2, 2 }, basket.Select((KeyValuePair<string, int> entry) => entry.Value).ToList());
 			List<KeyValuePair<string, int>> big = new List<KeyValuePair<string, int>>();
 			FoodTrade.Share(big, new List<string> { "A" }, 40);
-			Assert.Equal(10, big.Single().Value);
+			Assert.Equal(40, big.Single().Value);
 			List<KeyValuePair<string, int>> none = new List<KeyValuePair<string, int>>();
 			FoodTrade.Share(none, new List<string>(), 5);
 			Assert.Empty(none);
+		}
+
+		/// <summary>
+		/// Checks that a purse too small for everything buys the same share of each kind, that a big one buys it all, and
+		/// that what's left buys more of what it still pays for
+		/// </summary>
+		[Fact]
+		public void ASmallPurseBuysSomeOfEachKind()
+		{
+			List<KeyValuePair<string, int>> basket = new List<KeyValuePair<string, int>> { new KeyValuePair<string, int>("Meal", 10), new KeyValuePair<string, int>("Carrot", 10) };
+			Assert.Equal(new List<KeyValuePair<string, int>> { new KeyValuePair<string, int>("Meal", 5), new KeyValuePair<string, int>("Carrot", 5) }, FoodTrade.PaidEvenly(basket, 60, Price));
+			Assert.Equal(basket, FoodTrade.PaidEvenly(basket, 1000, Price));
+			Assert.Equal(new List<KeyValuePair<string, int>> { new KeyValuePair<string, int>("Carrot", 4) }, FoodTrade.PaidEvenly(basket, 9, Price));
+			Assert.Empty(FoodTrade.PaidEvenly(basket, 1, Price));
+			Assert.Empty(FoodTrade.PaidEvenly(basket, -5, Price));
 		}
 
 		/// <summary>

@@ -5574,6 +5574,11 @@ namespace VikingVillages
 				choice.Buys = CityFoodTrips.BasketFor(CityLedger.Of(village), ForcedAmount, CitySpice.PastReserve(CityFoodTrips.PurseOf(holdings)));
 				choice.Amount = FoodTrade.Count(choice.Buys);
 			}
+			else if (choice.Kind == QuestKind.TradeFood)
+			{
+				choice.Buys = FoodTrade.BasketFor(village);
+				choice.Amount = FoodTrade.Count(choice.Buys);
+			}
 			else if (CitySpice.IsTrip(choice.Kind))
 			{
 				// A week of it as if the city had none, or as much as it can pay for

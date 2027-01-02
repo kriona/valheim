@@ -21,12 +21,10 @@ namespace VikingVillages
 	{
 		/// <summary>
 		/// How many of the villages near it, and near the far end of each of a city's portals, a trading trip looks among,
-		/// how far from a village another has to be to be one to go to, in meters, and how much of each meal and ingredient
-		/// a trip goes for at the most
+		/// and how far from a village another has to be to be one to go to, in meters
 		/// </summary>
 		internal const int VillageChoices = 6;
 		private const float OwnFarmReach = 100f;
-		private const int EachMost = 10;
 
 		/// <summary>
 		/// How much food a coin buys - a food's health and stamina together for each coin it costs
@@ -249,7 +247,8 @@ namespace VikingVillages
 		/// <summary>
 		/// Works out what a village trading for food goes for - enough to leave its chests well stocked (see FoodWanted),
 		/// meals of its biome first, those it can't make itself ahead of the rest, then the ingredients its own
-		/// cauldron makes them from - as much as its coins, treasure and goods to spare pay for
+		/// cauldron makes them from - as much as its coins, treasure and goods to spare pay for, those spent evenly among
+		/// the meals and what's left evenly among the ingredients (see PaidEvenly)
 		/// </summary>
 		/// <param name="village">The village</param>
 		/// <returns>What it goes for, each item and how many, none when it needs nothing or can't pay for any</returns>
@@ -275,8 +274,12 @@ namespace VikingVillages
 			int mealCount = Mathf.Max(1, Mathf.RoundToInt(wanted * MealShare));
 			Share(basket, meals.Select((Recipe recipe) => recipe.m_item.gameObject.name).ToList(), mealCount);
 			List<string> ingredients = meals.SelectMany((Recipe recipe) => recipe.m_resources).Where((Piece.Requirement requirement) => requirement.m_resItem != null && IsIngredient(requirement.m_resItem.gameObject.name, makes)).Select((Piece.Requirement requirement) => requirement.m_resItem.gameObject.name).Distinct().ToList();
-			Share(basket, ingredients, Mathf.Max(0, wanted - mealCount));
-			return(Affordable(basket, Purse(village)));
+			int purse = Purse(village);
+			List<KeyValuePair<string, int>> bought = PaidEvenly(basket, purse, PriceOf);
+			List<KeyValuePair<string, int>> rest = new List<KeyValuePair<string, int>>();
+			Share(rest, ingredients, Mathf.Max(0, wanted - mealCount));
+			bought.AddRange(PaidEvenly(rest, purse - Cost(bought), PriceOf));
+			return(bought);
 		}
 
 		/// <summary>
@@ -343,7 +346,7 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Shares a number of things out evenly among some kinds, up to EachMost of each, and adds them to a basket
+		/// Shares a number of things out evenly among some kinds, and adds them to a basket
 		/// </summary>
 		/// <param name="basket">The basket, added to</param>
 		/// <param name="kinds">The kinds, the first getting what doesn't share out evenly</param>
@@ -356,7 +359,7 @@ namespace VikingVillages
 			}
 			for (int i = 0; i < kinds.Count; i++)
 			{
-				int each = Mathf.Min(EachMost, count / kinds.Count + ((i < count % kinds.Count) ? 1 : 0));
+				int each = count / kinds.Count + ((i < count % kinds.Count) ? 1 : 0);
 				if (each > 0)
 				{
 					basket.Add(new KeyValuePair<string, int>(kinds[i], each));
@@ -365,15 +368,46 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Trims what a trip goes for to what a purse pays for, in order
+		/// Trims what a trip goes for to what a purse pays for, evenly - one at a time, of whichever it has the smallest
+		/// share of what it wants of, so a small purse still brings home every kind
 		/// </summary>
 		/// <param name="basket">What it would go for, each item and how many</param>
 		/// <param name="purse">What its purse is worth, in coins</param>
-		/// <returns>What it goes for</returns>
-		private static List<KeyValuePair<string, int>> Affordable(List<KeyValuePair<string, int>> basket, int purse)
+		/// <param name="price">What each thing costs, by its prefab name</param>
+		/// <returns>What it goes for, in the same order, without what it can pay for none of</returns>
+		internal static List<KeyValuePair<string, int>> PaidEvenly(List<KeyValuePair<string, int>> basket, int purse, System.Func<string, int> price)
 		{
-			List<KeyValuePair<string, int>> bought = Buy(basket, purse, out bool _);
-			bought.RemoveAll((KeyValuePair<string, int> entry) => entry.Key == ResourceBook.Coins);
+			List<int> prices = basket.ConvertAll((KeyValuePair<string, int> entry) => Mathf.Max(1, price(entry.Key)));
+			int[] counts = new int[basket.Count];
+			int left = purse;
+			while (true)
+			{
+				int next = -1;
+				float least = float.MaxValue;
+				for (int i = 0; i < basket.Count; i++)
+				{
+					float share = counts[i] / (float)Mathf.Max(1, basket[i].Value);
+					if (counts[i] < basket[i].Value && prices[i] <= left && share < least)
+					{
+						next = i;
+						least = share;
+					}
+				}
+				if (next < 0)
+				{
+					break;
+				}
+				counts[next]++;
+				left -= prices[next];
+			}
+			List<KeyValuePair<string, int>> bought = new List<KeyValuePair<string, int>>();
+			for (int i = 0; i < counts.Length; i++)
+			{
+				if (counts[i] > 0)
+				{
+					bought.Add(new KeyValuePair<string, int>(basket[i].Key, counts[i]));
+				}
+			}
 			return(bought);
 		}
 

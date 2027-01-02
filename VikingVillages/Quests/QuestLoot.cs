@@ -1238,7 +1238,8 @@ namespace VikingVillages
 		/// village's chests to sell, and to buy hoops or Ymir flesh, the coins too, to buy circlets and belts, only the
 		/// coins and treasure that pay for them (see HaldorTrade.Payment), or on a trip for pockets, each of them who
 		/// lacks them a share of the coins and treasure that pays for theirs (see HaldorTrade.SplitPurse) - or trading
-		/// for food, the coins and treasure, and the goods to spare that make up what they don't pay for, or from a city,
+		/// for food, the coins and treasure, and the goods to spare that make up what they don't pay for, the trip going for
+		/// no more than the first of them can carry home (see CityFoodTrips.Trim), or from a city,
 		/// the Merchant what pays for the meals or a harbor's supplies they can carry home (see CityFoodTrips.PlanPayment),
 		/// buying barley, each the coins for as much of it as they can carry home, the trip buying no more than that (see
 		/// FoodTrade.BarleyShares), buying spice or bait, the first of them what pays for it, or selling a city's excess, as much of
@@ -1360,9 +1361,12 @@ namespace VikingVillages
 				}
 				mostBuyers = cost / Mathf.Max(1, QuestGame.PriceOf(record.Kind));
 			}
-			// Trading for food, its goods to spare make up what its coins and treasure don't pay for
+			// Trading for food, its goods to spare make up what its coins and treasure don't pay for, and the first of them
+			// pays for it all and carries it home
 			if (record.Kind == QuestKind.TradeFood)
 			{
+				record.Buys = CityFoodTrips.Trim(record.Buys, int.MaxValue, spaces[0], FoodTrade.PriceOf, QuestGame.WeightOf, QuestGame.StackOf);
+				record.Amount = FoodTrade.Count(record.Buys);
 				foreach (KeyValuePair<string, int> goods in FoodTrade.GoodsToSpend(village, FoodTrade.Cost(record.Buys) - FoodTrade.PurseValue(spend)))
 				{
 					QuestSim.Add(spend, goods.Key, goods.Value);
