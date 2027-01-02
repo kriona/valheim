@@ -571,7 +571,10 @@ namespace VikingVillages
 		internal static int WorksIn(QuestKind kind, string item, int villageBiome, int roadBiome)
 		{
 			bool known = (roadBiome >= 0 && BiomesFor(kind, item, villageBiome).Contains(roadBiome));
-			return(known ? roadBiome : BiomeFor(kind, item, villageBiome));
+			// A village that grows nothing hunts for food in an easier biome when that brings more home (see
+			// QuestTargets.BestHuntGround)
+			bool easier = (kind == QuestKind.Hunt && item.Length == 0 && roadBiome >= 0 && roadBiome <= villageBiome && PreyFor(roadBiome, "").Count > 0);
+			return((known || easier) ? roadBiome : BiomeFor(kind, item, villageBiome));
 		}
 
 		/// <summary>
@@ -739,6 +742,23 @@ namespace VikingVillages
 				}
 			}
 			return(food * table.Chance);
+		}
+
+		/// <summary>
+		/// Works out what a prey is worth to a hunt for food - the food it drops, what its goods trade for (see
+		/// FoodTrade.GoodsPrices), and the time it takes
+		/// </summary>
+		/// <param name="prefab">The prey's prefab name</param>
+		/// <returns>What it's worth</returns>
+		internal static HungryVillages.Prey PreyWorth(string prefab)
+		{
+			LootTable table = TableOf(prefab);
+			float goods = 0f;
+			foreach (KeyValuePair<string, int> good in FoodTrade.GoodsPrices)
+			{
+				goods += QuestYield.AverageOf(table, good.Key) * good.Value;
+			}
+			return(new HungryVillages.Prey { Food = FoodOf(table, IsFood), Goods = goods, Effort = EffortOf(prefab) });
 		}
 
 		/// <summary>

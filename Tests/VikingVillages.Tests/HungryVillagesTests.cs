@@ -21,6 +21,39 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Gets the grounds of a Mountains village - wolves, with their pelts, fangs and trophies to trade, and the
+		/// Meadows' deer and boar, which take less time and drop more meat
+		/// </summary>
+		/// <param name="mountains">How long the trip to the Mountains takes each way, in seconds</param>
+		/// <param name="meadows">How long the trip to the Meadows takes each way, in seconds</param>
+		/// <returns>The grounds</returns>
+		private static List<HungryVillages.HuntGround> Grounds(float mountains, float meadows)
+		{
+			List<HungryVillages.Prey> wolves = new List<HungryVillages.Prey> { new HungryVillages.Prey { Food = 1f, Goods = 12f, Effort = 1f } };
+			List<HungryVillages.Prey> game = new List<HungryVillages.Prey> { new HungryVillages.Prey { Food = 2f, Goods = 6f, Effort = 2f / 3f }, new HungryVillages.Prey { Food = 1f, Goods = 2f, Effort = 2f / 3f } };
+			return(new List<HungryVillages.HuntGround>
+			{
+				new HungryVillages.HuntGround { Biome = ResourceBook.Mountain, Worth = HungryVillages.WorthOf(wolves), Away = mountains },
+				new HungryVillages.HuntGround { Biome = ResourceBook.Meadows, Worth = HungryVillages.WorthOf(game), Away = meadows }
+			});
+		}
+
+		/// <summary>
+		/// Checks that a hunt goes to the Meadows when they're as near, stays in the Mountains when they're too far to
+		/// bring as much home, and picks neither when neither leaves time for one
+		/// </summary>
+		[Fact]
+		public void HuntsGoWhereTheyBringTheMostHome()
+		{
+			float daylight = 1000f;
+			Assert.Equal(2f, HungryVillages.WorthOf(new List<HungryVillages.Prey> { new HungryVillages.Prey { Food = 1f, Goods = 12f, Effort = 1f } }), 3);
+			Assert.Equal(0f, HungryVillages.WorthOf(new List<HungryVillages.Prey>()));
+			Assert.Equal(ResourceBook.Meadows, HungryVillages.BestHunt(Grounds(40f, 40f), daylight));
+			Assert.Equal(ResourceBook.Mountain, HungryVillages.BestHunt(Grounds(40f, 300f), daylight));
+			Assert.Equal(-1, HungryVillages.BestHunt(Grounds(450f, 450f), daylight));
+		}
+
+		/// <summary>
 		/// Checks that it has two quests for food out while low on it, one until it's well stocked, and none while the raw
 		/// food it holds makes up for what it's short of
 		/// </summary>

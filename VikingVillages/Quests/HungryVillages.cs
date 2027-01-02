@@ -7,7 +7,7 @@ namespace VikingVillages
 {
 	/// <summary>
 	/// How a village that grows nothing keeps itself fed, like most in the Mountains - which villages those are and what
-	/// they buy trading for food, and how many quests they have out for it
+	/// they buy trading for food, how many quests they have out for it and where they hunt for it
 	/// </summary>
 	internal static class HungryVillages
 	{
@@ -20,6 +20,33 @@ namespace VikingVillages
 			public float Health;
 			public int Price;
 		}
+
+		/// <summary>
+		/// A prey a hunt for food takes - the food it drops on average, what the goods it drops trade for, in coins, and
+		/// how many prey's time it takes a hunter (see QuestLoot.EffortOf)
+		/// </summary>
+		internal struct Prey
+		{
+			public float Food;
+			public float Goods;
+			public float Effort;
+		}
+
+		/// <summary>
+		/// A biome a hunt for food could go to - what a prey's time there brings home (see WorthOf), and how long the trip
+		/// there takes each way, in seconds
+		/// </summary>
+		internal struct HuntGround
+		{
+			public int Biome;
+			public float Worth;
+			public float Away;
+		}
+
+		/// <summary>
+		/// What a filling meal costs, in coins, which the goods a hunt brings home are counted as food by
+		/// </summary>
+		private const float CoinsPerFood = 12f;
 
 		/// <summary>
 		/// The share of the strongest meal's health a meal has to give to be filling (see CheapestFilling)
@@ -47,6 +74,44 @@ namespace VikingVillages
 		internal static bool GrowsNothing(bool city, int biome, int fields)
 		{
 			return(!city && biome > ResourceBook.Meadows && fields == 0);
+		}
+
+		/// <summary>
+		/// Works out what a hunter brings home from a biome for each prey's time, counted in food - its prey taken as
+		/// often as the food they drop, as a hunt does (see QuestLoot.FoodOf), and their goods as the food they trade for
+		/// </summary>
+		/// <param name="prey">The biome's prey with food</param>
+		/// <returns>How much, 0 with no prey</returns>
+		internal static float WorthOf(List<Prey> prey)
+		{
+			float brought = prey.Sum((Prey kind) => kind.Food * (kind.Food + kind.Goods / CoinsPerFood));
+			float time = prey.Sum((Prey kind) => kind.Food * kind.Effort);
+			return((time > 0f) ? brought / time : 0f);
+		}
+
+		/// <summary>
+		/// Picks the biome a hunt for food brings the most home from - by how many prey each hunter can take there and be
+		/// home before night (see QuestRules.HuntKillsBeforeNight)
+		/// </summary>
+		/// <param name="grounds">The biomes it could go to</param>
+		/// <param name="daylight">How much daylight a hunt leaving in the morning has, in seconds</param>
+		/// <returns>The biome, by VikingGear's order, the first of those as good, or -1 when none leaves time for a
+		/// hunt</returns>
+		internal static int BestHunt(List<HuntGround> grounds, float daylight)
+		{
+			int best = -1;
+			float most = 0f;
+			foreach (HuntGround ground in grounds)
+			{
+				int kills = QuestRules.HuntKillsBeforeNight(daylight, ground.Away, ground.Away);
+				float brought = ((kills >= QuestRules.HuntKillsLeast) ? kills * ground.Worth : 0f);
+				if (brought > most)
+				{
+					most = brought;
+					best = ground.Biome;
+				}
+			}
+			return(best);
 		}
 
 		/// <summary>

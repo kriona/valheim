@@ -749,6 +749,29 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Checks whether the village at a spot grows nothing (see HungryVillages.GrowsNothing), from the server's ZDOs, so
+		/// only on the server. It can't tell a city, which has no generator
+		/// </summary>
+		/// <param name="from">Where the village stands, never a city</param>
+		/// <param name="biome">Its biome, by VikingGear's order</param>
+		/// <returns>True when it does, false when there's no village there</returns>
+		internal static bool GrowsNothingAt(Vector3 from, int biome)
+		{
+			if (ZDOMan.instance == null)
+			{
+				return(false);
+			}
+			foreach (ZDO generator in TravelPlanner.AllWithPrefab(VillagePaths.GeneratorPrefab))
+			{
+				if (Utils.DistanceXZ(generator.GetPosition(), from) < OwnFarmReach)
+				{
+					return(HungryVillages.GrowsNothing(false, biome, FarmPlots.Of(generator).Count));
+				}
+			}
+			return(false);
+		}
+
+		/// <summary>
 		/// Names the village a village trades for food with, or buys barley from, for what its vikings say - the nearest
 		/// farm of the biome the trip goes to whose name was settled in advance (see VillagePlannedNames), or else a name
 		/// of the mod's own picked by where the village stands, as the village made up for a trip with nowhere real to go

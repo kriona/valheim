@@ -301,6 +301,14 @@ namespace VikingVillages
 				List<KeyValuePair<Vector3, ZDO>> villages = TravelPlanner.VillageSpots().FindAll((KeyValuePair<Vector3, ZDO> village) => Flat(village.Key, from) > OwnBiomeMin);
 				near = (Vector3 spot) => Suits(spot, sea) && OutsideVillages(spot, villages);
 			}
+			if (kind == QuestKind.Hunt && string.IsNullOrEmpty(item) && ends == null && FoodTrade.GrowsNothingAt(from, villageBiome))
+			{
+				List<QuestPlaces.Place> best = BestHuntGround(from, villageBiome);
+				if (best.Count > 0)
+				{
+					return(best);
+				}
+			}
 			List<QuestPlaces.Place> places = new List<QuestPlaces.Place>();
 			foreach (int biome in biomes)
 			{
@@ -328,6 +336,64 @@ namespace VikingVillages
 			}
 			PerfLog.End(PerfLog.FindGroup, "quest ground by portals' far ends", start);
 			return(places);
+		}
+
+		/// <summary>
+		/// Finds the ground a hunt for food of a village that grows nothing goes to - of the biomes no harder than its own
+		/// whose prey has food, the one a hunter brings the most home from (see HungryVillages.BestHunt), by how far its
+		/// nearest ground is, leaving out an easier biome's with the sea in between
+		/// </summary>
+		/// <param name="from">Where the village stands</param>
+		/// <param name="villageBiome">The village's biome, by VikingGear's order</param>
+		/// <returns>The places, nearest first, none when no biome leaves time for a hunt</returns>
+		private static List<QuestPlaces.Place> BestHuntGround(Vector3 from, int villageBiome)
+		{
+			if (EnvMan.instance == null)
+			{
+				return(new List<QuestPlaces.Place>());
+			}
+			float daylight = QuestRules.Daylight(QuestRules.MorningStart, EnvMan.instance.m_dayLengthSec, false);
+			float max = Mathf.Min(SearchMax, daylight * TravelTime.Speed / 2f);
+			List<HungryVillages.HuntGround> grounds = new List<HungryVillages.HuntGround>();
+			Dictionary<int, List<Vector3>> spots = new Dictionary<int, List<Vector3>>();
+			// The village's own first, which it keeps to when an easier one is only as good
+			for (int biome = villageBiome; biome >= 0; biome--)
+			{
+				List<HungryVillages.Prey> prey = QuestLoot.PreyFor(biome, "").ConvertAll(QuestLoot.PreyWorth);
+				if (prey.Count == 0)
+				{
+					continue;
+				}
+				int huntBiome = biome;
+				List<Vector3> found = NearestBiome(VikingGear.Get(biome).Biome, from, OwnBiomeMin, (Vector3 spot) => Suits(spot, false), max).FindAll((Vector3 spot) => huntBiome == villageBiome || !SeaBetween(from, spot));
+				if (found.Count > 0)
+				{
+					spots[biome] = found;
+					grounds.Add(new HungryVillages.HuntGround { Biome = biome, Worth = HungryVillages.WorthOf(prey), Away = Flat(from, found[0]) / TravelTime.Speed });
+				}
+			}
+			int best = HungryVillages.BestHunt(grounds, daylight);
+			return((best >= 0) ? spots[best].ConvertAll((Vector3 spot) => new QuestPlaces.Place { Spot = spot, Biome = best, End = -1 }) : new List<QuestPlaces.Place>());
+		}
+
+		/// <summary>
+		/// Checks whether the sea lies between two spots, looking every SpotStep along the line from one to the other
+		/// </summary>
+		/// <param name="from">The one</param>
+		/// <param name="to">The other</param>
+		/// <returns>True when it does</returns>
+		private static bool SeaBetween(Vector3 from, Vector3 to)
+		{
+			int steps = Mathf.CeilToInt(Flat(from, to) / SpotStep);
+			for (int i = 1; i < steps; i++)
+			{
+				Vector3 at = Vector3.Lerp(from, to, (float)i / steps);
+				if (TravelPlanner.Sample(at.x, at.z).Sea)
+				{
+					return(true);
+				}
+			}
+			return(false);
 		}
 
 		/// <summary>
