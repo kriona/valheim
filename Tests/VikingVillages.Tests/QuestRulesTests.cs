@@ -1043,13 +1043,15 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
-		/// Checks that a village has one quest out at a time and a city as many as it can spare the vikings for
+		/// Checks that a village has one quest out at a time, one that grows nothing two, and a city as many as it can
+		/// spare the vikings for
 		/// </summary>
 		[Fact]
 		public void CitiesHaveSeveralQuestsOutAtOnce()
 		{
-			Assert.Equal(1, QuestRules.MostAtOnce(false));
-			Assert.Equal(int.MaxValue, QuestRules.MostAtOnce(true));
+			Assert.Equal(1, QuestRules.MostAtOnce(false, false));
+			Assert.Equal(2, QuestRules.MostAtOnce(false, true));
+			Assert.Equal(int.MaxValue, QuestRules.MostAtOnce(true, false));
 		}
 
 		/// <summary>

@@ -695,7 +695,7 @@ namespace VikingVillages
 			{
 				LookAt(village, record, runFor, enemies);
 			}
-			if (ReadAll(village).Count < QuestRules.MostAtOnce(village.IsCity()))
+			if (ReadAll(village).Count < QuestRules.MostAtOnce(village.IsCity(), HungryVillages.GrowsNothing(village)))
 			{
 				Pick(village, enemies);
 			}
@@ -1739,6 +1739,11 @@ namespace VikingVillages
 				NoteNoPick(village, "enemy", 1f / 24f, EnemiesPhrase(village, enemies) + " - with every gate held and no quest through a portal it could go on", "held back by an enemy near");
 				return;
 			}
+			if (choice == null && !village.IsCity() && ReadAll(village).Count > 0)
+			{
+				// With one quest out, a village that grows nothing often has no second to go on
+				return;
+			}
 			if (choice == null)
 			{
 				NoteNoPick(village, "none", 1f, "it found none it could go on", "none it could go on");
@@ -1871,6 +1876,37 @@ namespace VikingVillages
 			{
 				food.Why = why;
 				food.CountedAs = countedAs;
+			}
+			return(food);
+		}
+
+		/// <summary>
+		/// Finds a quest for food for a village that grows nothing, until it has as many out as it wants (see
+		/// HungryVillages.FoodQuestsWanted) - trading for food and hunting or foraging taking turns, the other when the one
+		/// whose turn it is can't go, and never two of either at once. It never trades while it can't be left
+		/// </summary>
+		/// <param name="village">The village</param>
+		/// <param name="book">Every way to get each item</param>
+		/// <param name="holdings">What the village has</param>
+		/// <returns>The quest, or null when it needs none or can go on none</returns>
+		private static Choice HungryFoodChoice(Village village, ResourceBook book, VillageHoldings holdings)
+		{
+			List<QuestRecord> foodQuests = ReadAll(village).FindAll((QuestRecord record) => IsFoodQuest(record.Kind, record.Item));
+			bool runsDown = VillageLife.FoodRunsDown(village, out int held);
+			if (foodQuests.Count >= HungryVillages.FoodQuestsWanted(VillageLife.FoodLow(village), runsDown))
+			{
+				return(null);
+			}
+			bool trades = (!foodQuests.Exists((QuestRecord record) => record.Kind == QuestKind.TradeFood) && !IsTrapped(village));
+			bool hunts = !foodQuests.Exists((QuestRecord record) => record.Kind != QuestKind.TradeFood);
+			bool tradeFirst = village.Zdo.GetBool(TradeTurnKey);
+			Choice food = ((trades && tradeFirst) ? Spared(village, TradeChoice(village, book, holdings)) : null);
+			food = (food ?? (hunts ? FoodChoice(village, book, holdings, VillageLife.PreyGone(village)) : null));
+			food = (food ?? ((trades && !tradeFirst) ? Spared(village, TradeChoice(village, book, holdings)) : null));
+			if (food != null)
+			{
+				food.Why = "growing nothing, with " + held + " food, raw food included, for " + village.Eaters() + " vikings";
+				food.CountedAs = "nothing growing" + ((foodQuests.Count > 0) ? " and another quest for food out" : "");
 			}
 			return(food);
 		}
@@ -2795,8 +2831,9 @@ namespace VikingVillages
 			{
 				return(spiceCoins);
 			}
+			bool growsNothing = HungryVillages.GrowsNothing(village);
 			// Nearly out of food, it goes for more even with prey or food around it, so its wounded have something to heal on
-			if (VillageLife.FoodScarce(village))
+			if (!growsNothing && VillageLife.FoodScarce(village))
 			{
 				Choice scarce = FoodChoice(village, book, holdings);
 				if (scarce != null)
@@ -2805,10 +2842,15 @@ namespace VikingVillages
 				}
 			}
 			// A village goes for food ahead of its goal, as its vikings have little health without it
-			Choice food = VillageFoodChoice(village, book, holdings);
+			Choice food = (growsNothing ? HungryFoodChoice(village, book, holdings) : VillageFoodChoice(village, book, holdings));
 			if (food != null)
 			{
 				return(food);
+			}
+			// Of a village's two quests, at least one is for food
+			if (!village.IsCity() && ReadAll(village).Exists((QuestRecord record) => !IsFoodQuest(record.Kind, record.Item)))
+			{
+				return(null);
 			}
 			// A city keeps warm ahead of its goal - the lox capes the Weaver makes (see CityNeeds) - and
 			// buys the fireworks for a celebration ahead of both, but while its food is low its hunts and forages come
@@ -2984,6 +3026,38 @@ namespace VikingVillages
 				}
 			}
 			return(Spared(village, SpiceChoice(village, book, holdings, true)) ?? Spared(village, TarChoice(village, book, holdings)) ?? Spared(village, SpareSapChoice(village, book, holdings)) ?? CityWoodChoice(village, book, holdings) ?? SecondPartyChoice(village, book, holdings) ?? SecondCoinChoice(village, book, holdings, purse));
+		}
+
+		/// <summary>
+		/// Counts the PC vikings on a village's quests, those still home to set out included - one it can't tell counts as
+		/// one
+		/// </summary>
+		/// <param name="village">The village</param>
+		/// <param name="records">Its quests</param>
+		/// <returns>How many</returns>
+		private static int PCsOnQuests(Village village, List<QuestRecord> records)
+		{
+			Dictionary<string, bool> homeNPCs = new Dictionary<string, bool>();
+			foreach (Character viking in village.Vikings())
+			{
+				if (viking != null && viking.m_nview != null && viking.m_nview.IsValid())
+				{
+					homeNPCs[VikingIdentity.Get(viking.m_nview.GetZDO())] = VikingCore.IsNPCViking(viking);
+				}
+			}
+			int pcs = 0;
+			foreach (QuestRecord record in records)
+			{
+				for (int i = 0; i < record.Members.Count; i++)
+				{
+					if (!homeNPCs.TryGetValue(record.Members[i], out bool npc))
+					{
+						npc = (i < record.Professions.Count && record.Professions[i].NPC);
+					}
+					pcs += (npc ? 0 : 1);
+				}
+			}
+			return(pcs);
 		}
 
 		/// <summary>
@@ -3815,6 +3889,11 @@ namespace VikingVillages
 				why = "that quest was called off too lately, as its vikings weren't ready";
 				return(null);
 			}
+			if (!village.IsCity() && ResourceBook.IsTrade(kind) && others.Exists(TakesPurse))
+			{
+				why = "another trip hasn't left with its coins yet";
+				return(null);
+			}
 			HashSet<string> taken = new HashSet<string>();
 			foreach (QuestRecord other in others)
 			{
@@ -4018,6 +4097,15 @@ namespace VikingVillages
 						return(null);
 					}
 				}
+			}
+			if (!village.IsCity() && others.Count > 0)
+			{
+				// A village's second quest leaves at least half its PC vikings home
+				int homePCs = vikings.FindAll((Character viking) => !VikingCore.IsNPCViking(viking)).Count;
+				int awayPCs = PCsOnQuests(village, others);
+				int spare = HungryVillages.PCsToSpare(homePCs + awayPCs, awayPCs);
+				int kept = fit.RemoveAll((Humanoid viking) => !VikingCore.IsNPCViking(viking) && spare-- <= 0);
+				tally?.Out("home as half the village's PC vikings", kept);
 			}
 			int carried = fit.FindAll((Humanoid humanoid) => CarriesTool(humanoid, source)).Count;
 			if (source.Tool != ToolKind.None && carried + chestTools.Count == 0)
@@ -5527,7 +5615,7 @@ namespace VikingVillages
 			{
 				return("Only the client running the village can start its quests, once the game has loaded");
 			}
-			if (ReadAll(village).Count >= QuestRules.MostAtOnce(village.IsCity()))
+			if (ReadAll(village).Count >= QuestRules.MostAtOnce(village.IsCity(), HungryVillages.GrowsNothing(village)))
 			{
 				return("The village is already on as many quests as it can be - vv_quest due brings them home");
 			}

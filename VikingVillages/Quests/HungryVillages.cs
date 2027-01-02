@@ -7,7 +7,7 @@ namespace VikingVillages
 {
 	/// <summary>
 	/// How a village that grows nothing keeps itself fed, like most in the Mountains - which villages those are and what
-	/// they buy trading for food
+	/// they buy trading for food, and how many quests they have out for it
 	/// </summary>
 	internal static class HungryVillages
 	{
@@ -47,6 +47,34 @@ namespace VikingVillages
 		internal static bool GrowsNothing(bool city, int biome, int fields)
 		{
 			return(!city && biome > ResourceBook.Meadows && fields == 0);
+		}
+
+		/// <summary>
+		/// Works out how many quests for food a village that grows nothing has out at once - two while its chests are low
+		/// on food, one until they're well stocked, and none after
+		/// </summary>
+		/// <param name="low">Whether its chests are low on food (see VillageLife.FoodLow)</param>
+		/// <param name="runsDown">Whether they're short of well stocked, raw food included (see
+		/// VillageLife.FoodRunsDown)</param>
+		/// <returns>How many</returns>
+		internal static int FoodQuestsWanted(bool low, bool runsDown)
+		{
+			if (!runsDown)
+			{
+				return(0);
+			}
+			return(low ? 2 : 1);
+		}
+
+		/// <summary>
+		/// Works out how many PC vikings a village can send on a second quest, with at least half of them all home
+		/// </summary>
+		/// <param name="pcs">How many PC vikings it has, those on quests included</param>
+		/// <param name="away">How many of them are on quests</param>
+		/// <returns>How many</returns>
+		internal static int PCsToSpare(int pcs, int away)
+		{
+			return(Mathf.Max(0, pcs / 2 - away));
 		}
 
 		/// <summary>

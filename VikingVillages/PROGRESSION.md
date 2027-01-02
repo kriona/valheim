@@ -638,6 +638,7 @@ What a village of each biome is built and stocked with. Every village has a work
 - Built from the Mountains blueprints (see [Houses, Core and Outposts](LOGIC.md#houses-core-and-outposts)), with a workbench building, a forge building and a cookhouse - their upgrades the Vikings don't start with they build, up to a level 3 workbench and a level 3 forge
 - Starts with 10 sausages, 10 onion soup, 2 iron pickaxes, 3 iron axes and a butcher knife
 - Grows onions in stone-fenced fields, and the easier biomes' crops its meals need, starting with a cultivator, or two with more than one field, and 10 of what each is planted with - all on the Meadows ground by its farm, as nothing grows on Mountains ground, so a farm out in the Mountains has no fields
+- With no fields, goes on up to two quests at once, hunting or foraging and trading for food, and buys its cauldron's cheapest filling meals and onions for onion soup (see [Villages That Grow Nothing](QUESTS.md#villages-that-grow-nothing))
 - Added to the world at any height, anywhere in the Mountains, on ground rising and falling up to 10 meters when nowhere is as even as the game puts a farm on (see [Added Villages](#added-villages))
 - Keeps wolves in a roundpole pen, and the easier biomes' animals its meals need
 - A stake wall around it, with its pens backed against it and a path in from each pair of gates (see [Farms](LOGIC.md#farms))
@@ -857,6 +858,8 @@ A village grows every crop of its own biome, and an easier biome's crop only whe
 | Mistlands | Jotun puffs and magecaps | Jotun puffs and magecaps |
 | Ashlands | Vineberries | Vineberry seeds |
 | Deep North | Kale, oats and poteitr | Kale seeds and kale for the seed plants, oats and poteitr |
+
+From the Black Forest on, a village with no fields goes on up to two quests at once to feed itself, and from the Mountains on, it buys onions for onion soup (see [Villages That Grow Nothing](QUESTS.md#villages-that-grow-nothing)).
 
 ### Forage Patch
 

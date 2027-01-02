@@ -215,14 +215,20 @@ namespace VikingVillages
 		public const float RestBetween = 0.25f;
 
 		/// <summary>
-		/// Gets how many quests a village can have out at once - one, or for a city as many as it can spare the vikings
-		/// for, each for something else, with no viking on two
+		/// Gets how many quests a village can have out at once - one, two for a village that grows nothing, at least one of
+		/// them for food (see HungryVillages), or for a city as many as it can spare the vikings for, each for something
+		/// else, with no viking on two
 		/// </summary>
 		/// <param name="city">Whether the village is a city</param>
+		/// <param name="growsNothing">Whether it grows nothing (see HungryVillages.GrowsNothing)</param>
 		/// <returns>How many</returns>
-		public static int MostAtOnce(bool city)
+		public static int MostAtOnce(bool city, bool growsNothing)
 		{
-			return(city ? int.MaxValue : 1);
+			if (city)
+			{
+				return(int.MaxValue);
+			}
+			return(growsNothing ? 2 : 1);
 		}
 
 		/// <summary>

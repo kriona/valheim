@@ -6,7 +6,7 @@ Everything a village's quests do, with the numbers they go by. [LOGIC.md](LOGIC.
 
 A village looks for a quest every 10 seconds, on the client that runs it, and goes on the first in its order that it can - [a village's](#a-villages-order) or [a city's](#a-citys-order).
 
-- A village has one quest out at a time, and rests a quarter of a game day after it comes back
+- A village has one quest out at a time, and rests a quarter of a game day after it comes back. One that [grows nothing](#villages-that-grow-nothing) can have two out, at least one of them for food
 - A [city](CITIES.md#quests) has as many out as it can spare the Vikings for. Each rests a quarter of a game day after the last of the same quest for the same thing came back, or a tenth of a day for chopping trees for wood
 - They set out between waking (about 6 in the morning) and about 2:30 in the afternoon (60% of the way through the day), while no enemy holds them back. A quest picked later waits for the next morning
 
@@ -63,7 +63,7 @@ An enemy that would hold a quest back also keeps those still home from leaving o
 
 ### A Village's Order
 
-A village picks the first of these that it can go on. A city goes by [its own order](#a-citys-order).
+A village picks the first of these that it can go on. A city goes by [its own order](#a-citys-order), and a village that grows nothing by [its own rules](#villages-that-grow-nothing) in place of 1 to 3.
 
 1. Hunting or foraging, taking turns, when the chests hold less than one food for each Viking, so the wounded have something to heal on
 2. Hunting or foraging, taking turns, when the chests hold fewer than three foods for each Viking - leaving out the food in chests out of reach (see [JOBS.md](JOBS.md#get-food)) - and no food's been found around the village for half a day - no food or honey picked, and no prey gone for that drops meat or food, so hunting greylings for resin or picking flint doesn't count - or the chests have been short for half a day in all since the village's last quest for food, even while its Vikings find food around it to keep up with what they eat, that time counting again from each hunt or forage for food or trip to trade for food, and once the chests have stayed stocked for a whole day - or as soon as it runs low when the village can't be left, or when no wild prey is near (see 3), hunting first then. Once a hunt or forage for food has set out and the food is still short, the next turn goes to trading for food at another village (see [Trading for Food](#trading-for-food)), when the village can pay for at least 10 foods and can be left
@@ -80,6 +80,17 @@ A village picks the first of these that it can go on. A city goes by [its own or
     2. Wider pockets, from the Mountains on, for every Viking with none that the coins and treasure pay for
     3. Deeper pockets, from the Mistlands on, for every Viking with wider pockets but no deeper ones that the coins and treasure pay for
 12. Going for coins when it wants a circlet, belt or pockets from Haldor as above, but the coins and treasure don't pay for even one (see [Going for Coins](#going-for-coins))
+
+### Villages That Grow Nothing
+
+A village past the Meadows with no fields, like most in the Mountains, goes out for its food instead. It doesn't wait to be short for a while, and has room for two quests at once:
+
+- With fewer than three foods for each Viking, both can be for food: a hunt or forage, and a trip to trade for food. They take turns at going first
+- From three to six foods for each Viking, one is for food, leaving the other for the rest of the order. Neither goes for food while raw food in the chests makes up the six
+- When the second quest for food can't go, like a trade it can't pay for, the next in the order goes in its place. Two quests that aren't for food are never out together
+- The second quest leaves at least half of the village's PC Vikings home
+- A trip that pays waits until the last has left with its coins
+- It never trades while it can't be left
 
 ### A City's Order
 

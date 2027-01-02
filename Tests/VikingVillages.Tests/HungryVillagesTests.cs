@@ -21,6 +21,35 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that it has two quests for food out while low on it, one until it's well stocked, and none while the raw
+		/// food it holds makes up for what it's short of
+		/// </summary>
+		[Fact]
+		public void TwoQuestsForFoodGoOutWhileItsLow()
+		{
+			Assert.Equal(2, HungryVillages.FoodQuestsWanted(true, true));
+			Assert.Equal(1, HungryVillages.FoodQuestsWanted(false, true));
+			Assert.Equal(0, HungryVillages.FoodQuestsWanted(false, false));
+			Assert.Equal(0, HungryVillages.FoodQuestsWanted(true, false));
+		}
+
+		/// <summary>
+		/// Checks that a second quest leaves at least half the village's PC vikings home
+		/// </summary>
+		/// <param name="pcs">How many PC vikings it has</param>
+		/// <param name="away">How many are on its first quest</param>
+		/// <param name="expected">How many can go on the second</param>
+		[Theory]
+		[InlineData(10, 3, 2)]
+		[InlineData(7, 2, 1)]
+		[InlineData(4, 2, 0)]
+		[InlineData(4, 3, 0)]
+		public void HalfThePCVikingsStayHome(int pcs, int away, int expected)
+		{
+			Assert.Equal(expected, HungryVillages.PCsToSpare(pcs, away));
+		}
+
+		/// <summary>
 		/// Checks that a Mountains village buys the cheapest of the meals giving at least half the health of its
 		/// strongest, serpent stew - not the stew itself, nor onion soup, which costs more than deer stew and gives little
 		/// health
