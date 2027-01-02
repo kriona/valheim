@@ -163,7 +163,7 @@ In the order to build it:
 4. **Foraging** for fiddleheads and smoke puffs (built): see [Hunting and Foraging for a City](QUESTS.md#hunting-and-foraging-for-a-city) in QUESTS.md
 5. **Hunts** for asksvin tails and volture meat, each by how short it is (built): see [Hunting and Foraging for a City](QUESTS.md#hunting-and-foraging-for-a-city) in QUESTS.md
 6. **Fiery spice** (built): see [Buying Spice](QUESTS.md#buying-spice) in QUESTS.md
-7. **Traders:** Mistlands traders every 2 days with the stock above, who only bring one stack of sap and only buy magecaps today, and the Merchants' buying and selling
+7. **Traders** (built, coming by the road for now): see [EVENTS.md](EVENTS.md#in-a-city-1) for when they come, [TRADER.md](TRADER.md#in-a-city) for what they bring and [JOBS.md](JOBS.md#trade-with-the-trader) for what the Merchants buy and sell
 8. **Traders on valkyries,** taking turns at the [landing spot](#the-landing-spot) and flying out again. Travelers from the Mistlands already fly in and have their valkyries roost on roofs, and a harbor's valkyries already take turns at theirs
 9. **Fueling the shield generators,** the Maintenance Worker's job, with charred bones
 10. **Reinforced grausten:** taking it in blueprints, reading walls made of it, and Vikings repairing it and building it back (see [The Walls](#the-walls))

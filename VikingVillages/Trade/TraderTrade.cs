@@ -310,7 +310,8 @@ namespace VikingVillages
 		/// <returns>The wares</returns>
 		public static List<Ware> WaresOf(ZDO merchant)
 		{
-			return(Wares(merchant.GetInt(Merchant.WaresBiomeKey, 0), merchant.GetBool(Merchant.CityWaresKey)));
+			int city = merchant.GetInt(Merchant.CityWaresKey, 0);
+			return(Wares(merchant.GetInt(Merchant.WaresBiomeKey, 0), ((city > 0) ? CityKind.ById(city - 1) : null)));
 		}
 
 		/// <summary>
@@ -328,9 +329,9 @@ namespace VikingVillages
 		/// Lists what a merchant trades at a village of a biome, or at a city, leaving out anything the game doesn't have
 		/// </summary>
 		/// <param name="biome">The village's biome, or at a city the wares' biome</param>
-		/// <param name="city">Whether it's at a city (see TraderStock.CityLinesFor)</param>
+		/// <param name="city">The kind of city it's at (see TraderStock.CityLinesFor), or null for a village</param>
 		/// <returns>The wares</returns>
-		public static List<Ware> Wares(int biome, bool city = false)
+		public static List<Ware> Wares(int biome, CityKind city = null)
 		{
 			List<Ware> wares = new List<Ware>();
 			foreach (TraderStock.Line line in TraderStock.LinesFor(biome, ZombieLink.Active(), city))

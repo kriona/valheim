@@ -61,12 +61,23 @@ namespace VikingVillages
 			public bool Zombies;
 
 			/// <summary>
+			/// How many of it one trade is for, or 0 to go by its stack (see SetSize)
+			/// </summary>
+			public int Set;
+
+			/// <summary>
+			/// Whether the merchant always comes with all of what it starts with, rather than a random share of it (see
+			/// StartLeast)
+			/// </summary>
+			public bool Full;
+
+			/// <summary>
 			/// Copies the line
 			/// </summary>
 			/// <returns>The copy</returns>
 			public Line Copy()
 			{
-				return(new Line { Prefab = Prefab, Stacks = Stacks, Count = Count, BuyOnly = BuyOnly, Price = Price, Zombies = Zombies });
+				return(new Line { Prefab = Prefab, Stacks = Stacks, Count = Count, BuyOnly = BuyOnly, Price = Price, Zombies = Zombies, Set = Set, Full = Full });
 			}
 		}
 
@@ -124,6 +135,20 @@ namespace VikingVillages
 		private static Line BuysEach(string prefab, float price)
 		{
 			return(new Line { Prefab = prefab, Count = 1, BuyOnly = true, Price = price });
+		}
+
+		/// <summary>
+		/// Marks a line as something a merchant always comes with all of, traded a set at a time small enough for a city to
+		/// top up what it keeps
+		/// </summary>
+		/// <param name="line">The line</param>
+		/// <param name="set">How many one trade is for</param>
+		/// <returns>The line, marked</returns>
+		private static Line Supply(Line line, int set)
+		{
+			line.Full = true;
+			line.Set = set;
+			return(line);
 		}
 
 		/// <summary>
@@ -337,27 +362,45 @@ namespace VikingVillages
 		/// </summary>
 		/// <param name="biome">The village's biome, or at a city the wares' biome</param>
 		/// <param name="zombies">Whether Zombie Apocalypse runs in the world (see ZombieLink.Active)</param>
-		/// <param name="city">Whether it's at a city</param>
+		/// <param name="city">The kind of city it's at (see CityKind.BaseOf), or null for a village</param>
 		/// <returns>The lines</returns>
-		internal static List<Line> LinesFor(int biome, bool zombies, bool city)
+		internal static List<Line> LinesFor(int biome, bool zombies, CityKind city)
 		{
-			return(city ? CityLinesFor(biome, zombies) : LinesFor(biome, zombies));
+			return((city != null) ? CityLinesFor(biome, zombies, city) : LinesFor(biome, zombies));
 		}
 
 		/// <summary>
-		/// Gathers what a merchant coming to a city trades - one from a biome easier than the Plains, coming through the
-		/// city's portal hub, or one from the Mistlands coming to a harbor, what its own biome's merchants trade, and
-		/// otherwise a Plains merchant's lines, with twice the CityFood - and either way buying the city's foods and wood
-		/// it doesn't trade (see AddCityBought)
+		/// What a Mistlands merchant brings an Ashlands city, which has no other way to get it, and buys from it, in place
+		/// of its usual lines for the same items - 3 days of sap, 5 of magecaps and 12 of jotun puffs, with the merchants
+		/// coming every 2 days (see MerchantEvent.SupplierDue), and the healing mead its Brewer has nothing to make of. The
+		/// asksvin hides it buys pay for them
 		/// </summary>
-		/// <param name="biome">The wares' biome - the merchant's own for one easier than the Plains, and otherwise the
+		internal static readonly Line[] AshlandsSupply =
+		{
+			Supply(Stack("Sap", 2, 8f), 10), Supply(Stack("MushroomMagecap", 1, 8f), 10), Supply(Stack("MushroomJotunPuffs", 1, 8f), 10), Supply(Count("MeadHealthMajor", 5, 45f), 1),
+			Buys("AskHide", 10f)
+		};
+
+		/// <summary>
+		/// Gathers what a merchant coming to a city trades - one from a biome easier than the Plains, coming through the
+		/// city's portal hub, one from the Mistlands or one from the Ashlands, what its own biome's merchants trade, and
+		/// otherwise a Plains merchant's lines, with twice the CityFood - one from the Mistlands coming to an Ashlands city
+		/// with AshlandsSupply, and each buying the city's foods and wood it doesn't trade (see AddCityBought)
+		/// </summary>
+		/// <param name="biome">The wares' biome - the merchant's own for one easier than the city's, and otherwise the
 		/// city's</param>
 		/// <param name="zombies">Whether Zombie Apocalypse runs in the world</param>
+		/// <param name="city">The kind of city (see CityKind.BaseOf), or null for a Plains city</param>
 		/// <returns>The lines</returns>
-		internal static List<Line> CityLinesFor(int biome, bool zombies)
+		internal static List<Line> CityLinesFor(int biome, bool zombies, CityKind city = null)
 		{
-			bool own = (biome < Plains || biome == Mistlands);
+			bool own = (biome < Plains || biome == Mistlands || biome == Ashlands);
 			List<Line> lines = LinesFor((own ? Mathf.Max(Meadows, biome) : Plains), zombies);
+			if (biome == Mistlands && city == CityKind.Ashlands)
+			{
+				lines.RemoveAll((Line line) => System.Array.Exists(AshlandsSupply, (Line supply) => supply.Prefab == line.Prefab));
+				lines.AddRange(System.Array.ConvertAll(AshlandsSupply, (Line supply) => supply.Copy()));
+			}
 			foreach (Line line in lines)
 			{
 				if (!own && System.Array.IndexOf(CityFood, line.Prefab) >= 0)
@@ -507,8 +550,9 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Works out how many of an item one trade is for - one for something that doesn't stack, a trophy or treasure,
-		/// BaitSet for fishing bait, and otherwise a whole stack, or what the merchant starts with when that's less
+		/// Works out how many of an item one trade is for - one for something that doesn't stack, a trophy or treasure, the
+		/// line's own set when it has one, BaitSet for fishing bait, and otherwise a whole stack, or what the merchant
+		/// starts with when that's less
 		/// </summary>
 		/// <param name="line">The line</param>
 		/// <param name="maxStack">How many of it a stack holds</param>
@@ -521,6 +565,10 @@ namespace VikingVillages
 			if (single || maxStack == 1)
 			{
 				return(1);
+			}
+			if (line.Set > 0)
+			{
+				return(Mathf.Min(line.Set, maxStack));
 			}
 			if (bait)
 			{

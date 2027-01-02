@@ -58,6 +58,7 @@ namespace VikingVillages.Tests
 				{
 					Assert.InRange(Merchant.PickBiome(home, roll), TraderStock.Meadows, home);
 					Assert.InRange(Merchant.PickCityBiome(home, every, 0f, roll), TraderStock.Meadows, home);
+					Assert.False(Merchant.Supplies(home, Merchant.PickCityBiome(home, every, 0f, roll)));
 					Assert.Equal(home, Merchant.PickCityBiome(home, every, 1f, roll));
 				}
 			}
@@ -82,6 +83,27 @@ namespace VikingVillages.Tests
 			}
 			Assert.Equal(TraderStock.DeepNorth, Merchant.PickBiome(TraderStock.DeepNorth, 0f));
 			Assert.Equal(TraderStock.DeepNorth, Merchant.PickCityBiome(TraderStock.DeepNorth, portals, 0f, 0f));
+		}
+
+		/// <summary>
+		/// Checks that merchants from the Mistlands come to an Ashlands city by the road whatever portals it has, the
+		/// first at once and each 2 days after the last, and on the days after that until one has come
+		/// </summary>
+		[Fact]
+		public void TheMistlandsSupplyAnAshlandsCity()
+		{
+			Assert.True(Merchant.Supplies(TraderStock.Ashlands, TraderStock.Mistlands));
+			Assert.False(Merchant.Supplies(TraderStock.Mistlands, TraderStock.Mistlands));
+			Assert.False(Merchant.Supplies(TraderStock.Ashlands, TraderStock.Plains));
+			Assert.False(Merchant.ThroughPortal(TraderStock.Ashlands, TraderStock.Mistlands));
+			Assert.True(Merchant.ThroughPortal(TraderStock.Ashlands, TraderStock.Plains));
+			Assert.False(Merchant.ThroughPortal(TraderStock.Ashlands, TraderStock.Ashlands));
+			Assert.True(Merchant.CityOriginOpen(TraderStock.Ashlands, TraderStock.Mistlands, new List<int>()));
+			Assert.True(Merchant.SupplierDue(-1, 40));
+			Assert.False(Merchant.SupplierDue(40, 40));
+			Assert.False(Merchant.SupplierDue(40, 41));
+			Assert.True(Merchant.SupplierDue(40, 42));
+			Assert.True(Merchant.SupplierDue(40, 43));
 		}
 
 		/// <summary>

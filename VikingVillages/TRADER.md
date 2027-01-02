@@ -431,6 +431,18 @@ A trader who comes to a city through its portal hub from an easier biome trades 
 
 A Mistlands trader coming to a [harbor](MISTLANDS_CITIES.md#sell) trades what one does in a Mistlands village, so they buy its spare carapace, sap, meat and other finds. No harbors are placed yet.
 
+A Mistlands trader coming to an [Ashlands city](ASHLANDS_CITIES.md#traders) trades the same, but always brings all of what the city can't get itself, and buys its asksvin hides:
+
+| Item | Amount | Price each | Set |
+| --- | --- | --- | --- |
+| Sap | 100 | 8 | 10 |
+| Magecap | 50 | 8 | 10 |
+| Jotun Puffs | 50 | 8 | 10 |
+| Major Healing Mead | 5 | 45 | 1 |
+| Asksvin Hide | Only buys | 10 | 50 |
+
+An Ashlands trader coming to an Ashlands city trades what one does in an Ashlands village.
+
 While the city is low on food, every trader there gives it their food rather than selling it, but for the onions and barley its cooks make food from.
 
 Every trader in a city, by the road or through the hub, also buys the city's food: onion soup, cooked lox meat, lox meat pie, bread, barley and onions. They buy each in the set and at the price of the easiest biome's trader that sells it, but a trader by the road buys barley 20 at a time. Lox meat pie, which no trader sells, goes for 30. This lets the Merchant sell the city's spare food to any trader (see [Trade With the Trader](JOBS.md#trade-with-the-trader) in JOBS.md). The Dvergr envoy buys the same food at the same prices (see [Dvergr Envoys in a City](#dvergr-envoys-in-a-city)).

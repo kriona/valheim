@@ -513,8 +513,11 @@ namespace VikingVillages
 		/// running low but wood, each up to half of what its chests keep - while the city is low on food, only what it buys then
 		/// (see CityBuying.BuysWhileLow). It buys only the arrows its archers would use (see CityArrows.Buys), and queen
 		/// bees only to build back destroyed beehives (see QueensWanted). A harbor buys sap only when it's nearly out (see
-		/// HarborSupplies.SapToBuy). Past the first round, never what it leaves to its Chef, Baker, Brewer and Weaver (see
-		/// CityBuying.LeftToItsMakers), nor treasure, the loot kept with it to sell (see CityTraderDeal.LootStock) or coins
+		/// HarborSupplies.SapToBuy). An Ashlands city tops up its supplies from the Mistlands even while it's low on food,
+		/// with the coins it keeps back if it has to (see AshlandsSupplies.ToBuy), and the healing mead its Brewer has
+		/// nothing to make of, up to half of what the Brewery keeps. Past the first round, never what it
+		/// leaves to its Chef, Baker, Brewer and Weaver (see CityBuying.LeftToItsMakers), nor treasure, the loot kept with
+		/// it to sell (see CityTraderDeal.LootStock) or coins
 		/// </summary>
 		/// <param name="chests">The city's chests the viking may use</param>
 		/// <param name="wares">What the merchant trades, by prefab</param>
@@ -544,6 +547,15 @@ namespace VikingVillages
 					AddWant(wants, wares, stock, food.Key, food.Value, CityBuying.FoodRound, true);
 				}
 			}
+			bool ashlands = (city == CityKind.Ashlands);
+			CityLedger supplied = (ashlands ? CityLedger.Of(village) : null);
+			if (supplied != null)
+			{
+				foreach (string supply in AshlandsSupplies.Bought.Keys)
+				{
+					AddWant(wants, wares, stock, supply, AshlandsSupplies.ToBuy(supply, HarborSupplies.Held(supplied, supply)), CityBuying.ShortRound, true);
+				}
+			}
 			Dictionary<string, int> heldBy = new Dictionary<string, int>();
 			Dictionary<string, int> capacities = new Dictionary<string, int>();
 			foreach (Container chest in chests)
@@ -566,7 +578,7 @@ namespace VikingVillages
 					{
 						continue;
 					}
-					if (harbor && ware.Prefab == SapExtractors.Sap)
+					if ((harbor && ware.Prefab == SapExtractors.Sap) || (ashlands && (AshlandsSupplies.Bought.ContainsKey(ware.Prefab) || ware.Prefab == AshlandsSupplies.AsksvinHide)))
 					{
 						continue;
 					}
@@ -586,6 +598,11 @@ namespace VikingVillages
 			if (counted != null)
 			{
 				AddWant(wants, wares, stock, SapExtractors.Sap, HarborSupplies.SapToBuy(HarborSupplies.Held(counted, SapExtractors.Sap)), CityBuying.ShortRound);
+			}
+			if (supplied != null && !foodLow)
+			{
+				int meadsKept = CityNeeds.KeptLimit(chests, CityBrewing.HarborHealingMead);
+				AddWant(wants, wares, stock, CityBrewing.HarborHealingMead, CityBuying.Wanted(supplied.Usable(CityBrewing.HarborHealingMead), meadsKept), CityBuying.ShortRound);
 			}
 			List<CityArrows.Stored> arrows = StoredArrows(chests);
 			foreach (int round in new[] { CityBuying.ShortRound, CityBuying.LowRound })

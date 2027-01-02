@@ -35,8 +35,19 @@ namespace VikingVillages
 		/// </summary>
 		public static readonly VillageEvent Event = new VillageEvent(Id, "Wandering Trader", Chance, CooldownDays, VikingGear.IndexOf(Heightmap.Biome.Meadows), VikingGear.IndexOf(Heightmap.Biome.DeepNorth), ArriveFrom, ArriveUntil, CanStart, Start)
 		{
-			City = new VillageEvent.CityEdition { Chance = CityChance, CooldownDays = CityCooldownDays, WindowStart = CityArriveFrom, WindowEnd = CityArriveUntil }
+			City = new VillageEvent.CityEdition { Chance = CityChance, CooldownDays = CityCooldownDays, WindowStart = CityArriveFrom, WindowEnd = CityArriveUntil, Certain = SupplierDue }
 		};
+
+		/// <summary>
+		/// Checks whether a merchant from the Mistlands is due at a city today - only ever at an Ashlands city (see
+		/// Merchant.SupplierDue)
+		/// </summary>
+		/// <param name="village">The city</param>
+		/// <returns>True when it is</returns>
+		private static bool SupplierDue(Village village)
+		{
+			return(CityKind.BaseOf(village) == CityKind.Ashlands && EnvMan.instance != null && Merchant.SupplierDue(village.Zdo.GetLong(Merchant.SupplierDayKey, -1L), EnvMan.instance.GetDay()));
+		}
 
 		/// <summary>
 		/// The city edition's chance a day, and its cooldown - counting the day one comes, so at most one comes a day, and
@@ -85,7 +96,7 @@ namespace VikingVillages
 				Event.HoldOrigin(village, today, origin);
 				if (TestLog.On)
 				{
-					bool byPortal = (village.IsCity() && origin < VillageCooking.BiomeAt(village.Farm));
+					bool byPortal = (village.IsCity() && Merchant.ThroughPortal(VillageCooking.BiomeAt(village.Farm), origin));
 					Plugin.Log.LogInfo("A trader's party for " + VillageNames.Get(village) + " today is from " + Traveler.HomeName(origin) + (byPortal ? ", coming through the portal" : ", coming by the road") + ((held >= 0) ? ", in place of " + Traveler.HomeName(held) + ", whose portal isn't joined any more" : "") + " - kept until they come");
 				}
 			}
@@ -98,9 +109,9 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Picks the biome a merchant's party comes to a village from - at a city through its portal hub or by the road
-		/// (see Merchant.PickCityBiome), and at a village as for its biome (see Merchant.PickBiome) - never one harder than
-		/// the village's or city's
+		/// Picks the biome a merchant's party comes to a village from - at a city the Mistlands on a day one is due from
+		/// there (see SupplierDue), and otherwise through its portal hub or by the road (see Merchant.PickCityBiome), and at
+		/// a village as for its biome (see Merchant.PickBiome) - never one harder than the village's or city's
 		/// </summary>
 		/// <param name="village">The village</param>
 		/// <returns>The biome, by its index in VikingGear's tables</returns>
@@ -109,6 +120,10 @@ namespace VikingVillages
 			int biome = VillageCooking.BiomeAt(village.Farm);
 			if (village.IsCity())
 			{
+				if (SupplierDue(village))
+				{
+					return(TraderStock.Mistlands);
+				}
 				return(Merchant.PickCityBiome(biome, CityHub.JoinedBiomes(village), Random.value, Random.value));
 			}
 			return(Merchant.PickBiome(biome, Random.value));
@@ -135,9 +150,10 @@ namespace VikingVillages
 		/// Merchant.Stock), and they leave in the afternoon (see Merchant.LeaveAt) - or at a city, stocked for the city,
 		/// they stay the night and leave the next morning, apart from the city's other guests (see
 		/// Traveler.StaggeredLeave). A party coming to a city from an easier biome comes out of the city's portal hub to
-		/// it, without a cart, stocked with its own biome's wares, and leaves through it (see Merchant.PickCityBiome). Any of
-		/// them may be a Dvergr in place of a viking, by the party's biome (see Merchant.PickDvergr) - the merchant an NPC
-		/// Dvergr, a guard a PC Dvergr
+		/// it, without a cart, stocked with its own biome's wares, and leaves through it (see Merchant.PickCityBiome) - but
+		/// for an Ashlands city's suppliers, who come by the road (see Merchant.Supplies), noted on the city. Any of them may
+		/// be a Dvergr in place of a viking, by the party's biome (see Merchant.PickDvergr) - the merchant an NPC Dvergr, a
+		/// guard a PC Dvergr
 		/// </summary>
 		/// <param name="village">The village, run by this client</param>
 		/// <param name="origin">The biome they come from, by its index in VikingGear's tables, or -1 to pick one</param>
@@ -160,7 +176,7 @@ namespace VikingVillages
 				return(false);
 			}
 			// A party from an easier biome than a city's comes out of the city's portal hub to it
-			bool byPortal = (village.IsCity() && origin < biome);
+			bool byPortal = (village.IsCity() && Merchant.ThroughPortal(biome, origin));
 			Vector3 spot;
 			string portalName = "";
 			if (byPortal)
@@ -224,7 +240,12 @@ namespace VikingVillages
 				guards.Add(Spawn(guardPrefabs[number], StartSpot(spot, inward, number), facing, village, origin, Merchant.GuardRole, leaveAt));
 			}
 			MerchantParty.Link(merchant, guards);
-			Merchant.Stock(merchant, (byPortal ? origin : biome), village.IsCity());
+			bool supplier = (village.IsCity() && Merchant.Supplies(biome, origin));
+			if (supplier)
+			{
+				village.Zdo.Set(Merchant.SupplierDayKey, (long)EnvMan.instance.GetDay());
+			}
+			Merchant.Stock(merchant, ((byPortal || supplier) ? origin : biome), (village.IsCity() ? CityKind.BaseOf(village) : null));
 			if (byPortal)
 			{
 				merchant.Set(Traveler.PortalKey, spot);

@@ -705,7 +705,7 @@ namespace VikingVillages
 				return(offer);
 			}
 			Dictionary<string, TraderTrade.Ware> wares = new Dictionary<string, TraderTrade.Ware>();
-			foreach (TraderTrade.Ware ware in TraderTrade.Wares(VillageCooking.BiomeAt(village.Farm), true))
+			foreach (TraderTrade.Ware ware in TraderTrade.Wares(VillageCooking.BiomeAt(village.Farm), CityKind.BaseOf(village)))
 			{
 				wares[ware.Prefab] = ware;
 			}

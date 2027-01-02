@@ -62,6 +62,11 @@ namespace VikingVillages
 			public int Rolls = 1;
 			public float WindowStart = -1f;
 			public float WindowEnd = -1f;
+
+			/// <summary>
+			/// Checks whether it's certain at a city today, whatever its chance, or null when it never is
+			/// </summary>
+			public System.Func<Village, bool> Certain;
 		}
 
 		/// <summary>
@@ -156,6 +161,10 @@ namespace VikingVillages
 		public float ChanceAt(Village village)
 		{
 			CityEdition city = EditionFor(village);
+			if (city != null && city.Certain != null && city.Certain(village))
+			{
+				return(1f);
+			}
 			return((city != null) ? city.Chance : Chance);
 		}
 

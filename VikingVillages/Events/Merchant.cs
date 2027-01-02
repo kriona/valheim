@@ -55,7 +55,8 @@ namespace VikingVillages
 		public static readonly int VisitBoughtKey = "kriona.VikingVillages.merchantVisitBought".GetStableHashCode();
 
 		/// <summary>
-		/// On a merchant, whether it's stocked for a city (see TraderStock.CityLinesFor)
+		/// On a merchant stocked for a city, 1 more than its kind's Id, or unset for a village (see
+		/// TraderStock.CityLinesFor)
 		/// </summary>
 		public static readonly int CityWaresKey = "kriona.VikingVillages.merchantCityWares".GetStableHashCode();
 
@@ -240,9 +241,56 @@ namespace VikingVillages
 		internal const float CityPortalChance = 0.5f;
 
 		/// <summary>
+		/// How many days apart a merchant from the Mistlands comes to an Ashlands city, which lives on what it brings (see
+		/// TraderStock.AshlandsSupply)
+		/// </summary>
+		internal const int SupplierDays = 2;
+
+		/// <summary>
+		/// On an Ashlands city's anchor, the day a merchant from the Mistlands last came
+		/// </summary>
+		public static readonly int SupplierDayKey = "kriona.VikingVillages.supplierDay".GetStableHashCode();
+
+		/// <summary>
+		/// Checks whether a merchant from the Mistlands is due at an Ashlands city - SupplierDays after the last, or on the
+		/// days after that until one has come
+		/// </summary>
+		/// <param name="last">The day one last came, or -1 when none has</param>
+		/// <param name="today">Today, by the world's clock</param>
+		/// <returns>True when it is</returns>
+		internal static bool SupplierDue(long last, long today)
+		{
+			return(last < 0 || today >= last + SupplierDays);
+		}
+
+		/// <summary>
+		/// Checks whether merchants from a biome come to a kind of city as its suppliers, on days of their own rather than
+		/// by chance and never through a portal (see SupplierDue)
+		/// </summary>
+		/// <param name="city">The city's biome</param>
+		/// <param name="origin">The biome they come from</param>
+		/// <returns>True when they do</returns>
+		internal static bool Supplies(int city, int origin)
+		{
+			return(city == TraderStock.Ashlands && origin == TraderStock.Mistlands);
+		}
+
+		/// <summary>
+		/// Checks whether a merchant coming to a city from a biome comes through the city's portal hub - from any easier
+		/// biome, but for its suppliers (see Supplies)
+		/// </summary>
+		/// <param name="city">The city's biome</param>
+		/// <param name="origin">The biome it comes from</param>
+		/// <returns>True when it does</returns>
+		internal static bool ThroughPortal(int city, int origin)
+		{
+			return(origin < city && !Supplies(city, origin));
+		}
+
+		/// <summary>
 		/// Picks the biome a merchant and its guards come to a city from - CityPortalChance of the time one of the easier
 		/// biomes the city's portal hub has a joined portal to, each as likely, coming through it, and otherwise the city's
-		/// own, coming by the road. Never a harder one
+		/// own, coming by the road. Never a harder one, nor the biome of the city's suppliers (see Supplies)
 		/// </summary>
 		/// <param name="city">The city's biome</param>
 		/// <param name="portals">The biomes the hub's joined portals lead to</param>
@@ -251,7 +299,7 @@ namespace VikingVillages
 		/// <returns>The biome</returns>
 		internal static int PickCityBiome(int city, List<int> portals, float portalRoll, float roll)
 		{
-			List<int> easier = portals.FindAll((int biome) => biome < city);
+			List<int> easier = portals.FindAll((int biome) => ThroughPortal(city, biome));
 			if (easier.Count > 0 && portalRoll < CityPortalChance)
 			{
 				easier.Sort();
@@ -262,7 +310,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Checks whether a merchant can still come to a city from a biome picked for it - by the road from the city's
-		/// own, and from an easier one only while the city's portal hub has a joined portal to it
+		/// own or its suppliers' (see Supplies), and from another easier one only while the city's portal hub has a joined
+		/// portal to it
 		/// </summary>
 		/// <param name="city">The city's biome</param>
 		/// <param name="origin">The biome picked</param>
@@ -270,7 +319,7 @@ namespace VikingVillages
 		/// <returns>True when it can</returns>
 		internal static bool CityOriginOpen(int city, int origin, List<int> portals)
 		{
-			return(origin == city || (origin < city && portals.Contains(origin)));
+			return(origin == city || Supplies(city, origin) || (origin < city && portals.Contains(origin)));
 		}
 
 		/// <summary>
@@ -390,17 +439,18 @@ namespace VikingVillages
 		/// <summary>
 		/// Gives a merchant its wares for the village's biome - between StartShareLeast and all of what its lists start
 		/// with of each item, by the game's stack sizes, and at least one - and one copy of each map it sells there that's
-		/// one copy a visit (see TraderMaps.IsOneCopy)
+		/// one copy a visit (see TraderMaps.IsOneCopy). What it always brings all of comes whole (see
+		/// TraderStock.Line.Full)
 		/// </summary>
 		/// <param name="zdo">The merchant's ZDO</param>
 		/// <param name="biome">The village's biome, or at a city the wares' biome - the merchant's own when it comes
-		/// through the city's portal hub from an easier biome, and otherwise the city's</param>
-		/// <param name="city">Whether it's coming to a city, which it's stocked for instead (see
-		/// TraderStock.CityLinesFor)</param>
-		public static void Stock(ZDO zdo, int biome, bool city)
+		/// from an easier biome, and otherwise the city's</param>
+		/// <param name="city">The kind of city it's coming to, which it's stocked for instead (see
+		/// TraderStock.CityLinesFor), or null for a village</param>
+		public static void Stock(ZDO zdo, int biome, CityKind city)
 		{
 			Dictionary<string, int> stock = new Dictionary<string, int>();
-			zdo.Set(CityWaresKey, city);
+			zdo.Set(CityWaresKey, ((city != null) ? city.Id + 1 : 0));
 			foreach (TraderStock.Line line in TraderStock.LinesFor(biome, ZombieLink.Active(), city))
 			{
 				ItemDrop.ItemData item = ItemData(line.Prefab);
@@ -409,7 +459,7 @@ namespace VikingVillages
 					continue;
 				}
 				int full = TraderStock.StartCount(line, item.m_shared.m_maxStackSize);
-				stock[line.Prefab] = Random.Range(TraderStock.StartLeast(full), full + 1);
+				stock[line.Prefab] = (line.Full ? full : Random.Range(TraderStock.StartLeast(full), full + 1));
 			}
 			foreach (TraderMaps.Offer map in TraderMaps.For(biome))
 			{
