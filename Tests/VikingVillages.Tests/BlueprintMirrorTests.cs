@@ -88,6 +88,20 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that a gate hinged on one side, the Ashlands Gate and the Flametal Gate it's built from included,
+		/// mirrors to one hinged on the other
+		/// </summary>
+		/// <param name="gate">The gate's prefab</param>
+		[Theory]
+		[InlineData(AshlandsGate.PrefabName)]
+		[InlineData("flametal_gate")]
+		[InlineData("darkwood_gate")]
+		public void HingedGateTurnsHalfRound(string gate)
+		{
+			Assert.Equal(180f, BlueprintMirror.TurnOf(gate));
+		}
+
+		/// <summary>
 		/// Checks that Dvergr Build Pieces' sloped pieces and gates turn as the game's pieces they're drawn over do, and
 		/// its roof corners as the game's
 		/// </summary>

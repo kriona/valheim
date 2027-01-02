@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Rendering;
 
-namespace DvergrBuildPieces
+namespace Kriona.Icons
 {
 	/// <summary>
 	/// Makes a piece's icon by drawing its model, for a piece the game has no icon of its own to reskin, like a curved
@@ -66,13 +66,13 @@ namespace DvergrBuildPieces
 				{
 					return(null);
 				}
-				camera = new GameObject("DvergrBuildPieces icon camera");
-				light = new GameObject("DvergrBuildPieces icon light");
+				camera = new GameObject("Kriona icon camera");
+				light = new GameObject("Kriona icon light");
 				return(Shoot(stand, camera, light, like, least));
 			}
 			catch (Exception e)
 			{
-				Plugin.Log.LogWarning("Couldn't draw the icon of " + piece.name + " - " + e.Message);
+				Debug.LogWarning("Couldn't draw the icon of " + piece.name + " - " + e.Message);
 				return(null);
 			}
 			finally
@@ -94,14 +94,14 @@ namespace DvergrBuildPieces
 		{
 			Transform root = piece.transform;
 			HashSet<Renderer> distant = DistantRenderers(piece);
-			GameObject stand = new GameObject("DvergrBuildPieces icon " + piece.name);
+			GameObject stand = new GameObject("Kriona icon " + piece.name);
 			stand.SetActive(false);
 			stand.layer = ShotLayer;
 			int parts = 0;
 			foreach (MeshRenderer renderer in piece.GetComponentsInChildren<MeshRenderer>(true))
 			{
 				MeshFilter filter = renderer.GetComponent<MeshFilter>();
-				if (!renderer.enabled || distant.Contains(renderer) || filter == null || filter.sharedMesh == null || !CurvedWall.IsActiveUnder(renderer.transform, root))
+				if (!renderer.enabled || distant.Contains(renderer) || filter == null || filter.sharedMesh == null || !IsActiveUnder(renderer.transform, root))
 				{
 					continue;
 				}
@@ -130,6 +130,25 @@ namespace DvergrBuildPieces
 				part.localPosition -= bounds.center;
 			}
 			return(stand);
+		}
+
+		/// <summary>
+		/// Checks whether a part of a piece and its parents up to the piece are active, which works for a piece kept under
+		/// an inactive object, where activeInHierarchy doesn't
+		/// </summary>
+		/// <param name="part">The part</param>
+		/// <param name="root">The piece, which isn't checked</param>
+		/// <returns>True when nothing between them is inactive</returns>
+		private static bool IsActiveUnder(Transform part, Transform root)
+		{
+			for (Transform current = part; current != null && current != root; current = current.parent)
+			{
+				if (!current.gameObject.activeSelf)
+				{
+					return(false);
+				}
+			}
+			return(true);
 		}
 
 		/// <summary>

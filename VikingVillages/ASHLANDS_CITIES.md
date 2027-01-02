@@ -31,7 +31,9 @@ Reinforced grausten is the game's `Ashlands_Wall_2x2`, with its edges, corners a
 - **Vikings repair it** (built), though players can't. The game doesn't count it as a building piece, so the Vikings have their own rule for it (`ReinforcedGrausten`)
 - **Vikings build back a destroyed one** (built), for 6 grausten, as a grausten wall of the same size costs, since the game gives it no price. The city starts with 200 grausten and buys more from Ashlands traders
 - **In blueprints** (built): Searica's mod places it and PlanBuild saves it, with some bugs. The city's are built for players without Searica's mod too
-- **The layout** finds a city's walls, gates and stairs by their `stone_wall_4x2`, so it has to learn these 2 meter pieces
+- **The Ashlands Gate** (built) is half of a charred fortress's gate that opens, without the spikes. Two fill a 4 meter gateway. It's on the hammer after the Flametal Gate, only with `nocost` on, and blueprints save it as `VikingAshlandsGate`
+  - It has the Flametal Gate's health and price, so unlike the walls, any weapon hurts it. A Viking builds one back for 16 flametal
+- **The layout** finds a city's walls, gates and stairs by their `stone_wall_4x2`, so it has to learn these 2 meter pieces. The Watch's guards only work Darkwood Gates and drawbridges, so they have to learn the Ashlands Gate
 
 ## The Site
 
