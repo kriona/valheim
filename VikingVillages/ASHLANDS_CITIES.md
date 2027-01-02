@@ -18,7 +18,8 @@ The plan for the cities of the Ashlands, where Vikings and Dvergr live together 
 
 - 20 Vikings and 20 Dvergr, with the harbor's professions but for:
   - 2 Farmers in place of its 2 Fishers, since the sea there boils
-  - 2 Chefs and 2 Foragers in place of its 1 and 3 (see [Who Does the Work](#who-does-the-work))
+  - 2 Chefs and 2 PC Foragers in place of its 1 and 3 (see [Who Does the Work](#who-does-the-work)). The second Chef is a Dvergr, and so are both PC Foragers
+- The Watch has 2 gates to keep. Each shift has a guard at both, and one patrols the walls or the streets
 - 14 PC Vikings, a PC Jarl and 3 mages among them, and 6 NPC Vikings
 - Dvergr eat only to heal, as in a harbor
 

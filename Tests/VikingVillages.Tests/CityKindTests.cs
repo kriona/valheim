@@ -5,8 +5,8 @@ using Profession = VikingVillages.CityProfessions.Profession;
 namespace VikingVillages.Tests
 {
 	/// <summary>
-	/// Tests what sets the kinds of city apart - the Plains city's and the harbor's vikings, names, colors and blueprints
-	/// (see CityKind)
+	/// Tests what sets the kinds of city apart - the vikings, names, colors and blueprints of the Plains city, the harbor
+	/// and the Ashlands city (see CityKind)
 	/// </summary>
 	public class CityKindTests
 	{
@@ -25,6 +25,75 @@ namespace VikingVillages.Tests
 			Assert.Equal(9, CityKind.Harbor.NPCs);
 			Assert.Equal(3, CityKind.Harbor.PerShift);
 			Assert.Equal(26, CityKind.Harbor.SharedSleepers);
+			Assert.Equal(40, CityKind.Ashlands.Population);
+			Assert.Equal(12, CityKind.Ashlands.NPCs);
+			Assert.Equal(3, CityKind.Ashlands.PerShift);
+			Assert.Equal(28, CityKind.Ashlands.SharedSleepers);
+		}
+
+		/// <summary>
+		/// Checks that half an Ashlands city's vikings are Dvergr, that 14 of its Vikings are PC Vikings with the Jarl, and
+		/// that it has a Viking and a Dvergr for each of its pairs of Farmers, Chefs and Merchants
+		/// </summary>
+		[Fact]
+		public void SplitsAnAshlandsCityBetweenItsPeoples()
+		{
+			Assert.True(CityKind.Ashlands.HasDvergr);
+			List<CityProfessions.Role> city = Fill(CityKind.Ashlands);
+			Assert.Equal(20, city.FindAll((CityProfessions.Role one) => one.Dvergr).Count);
+			Assert.Equal(14, city.FindAll((CityProfessions.Role one) => !one.Dvergr && !one.NPC).Count);
+			foreach (Profession pair in new[] { Profession.Farmer, Profession.Chef, Profession.Merchant })
+			{
+				List<CityProfessions.Role> both = city.FindAll((CityProfessions.Role one) => one.Profession == pair);
+				Assert.Equal(2, both.Count);
+				Assert.Single(both, (CityProfessions.Role one) => one.Dvergr);
+			}
+		}
+
+		/// <summary>
+		/// Checks that the Ashlands cities' names all end in -borg or -berg, and none is a Plains city's or a harbor's
+		/// </summary>
+		[Fact]
+		public void NamesAshlandsCitiesBorgOrBerg()
+		{
+			Assert.True(CityKind.Ashlands.Names.Length >= 6);
+			Assert.All(CityKind.Ashlands.Names, (string name) => Assert.True(name.EndsWith("borg", System.StringComparison.OrdinalIgnoreCase) || name.EndsWith("berg"), name));
+			Assert.DoesNotContain(CityKind.Ashlands.Names, (string name) => System.Array.IndexOf(CityKind.Plains.Names, name) >= 0 || System.Array.IndexOf(CityKind.Harbor.Names, name) >= 0);
+		}
+
+		/// <summary>
+		/// Checks that the 2 shifts on watch at any hour in an Ashlands city keep 2 guards at each of its 2 gates, a patrol
+		/// of the walls and one of the streets, with a guard of each shift at each gate
+		/// </summary>
+		[Fact]
+		public void AshlandsWatchKeepsBothGates()
+		{
+			for (int day = 0; day < 10; day++)
+			{
+				foreach (CityProfessions.Shift first in new[] { CityProfessions.Shift.Morning, CityProfessions.Shift.Afternoon })
+				{
+					foreach (CityProfessions.Shift second in new[] { CityProfessions.Shift.Day, CityProfessions.Shift.Night })
+					{
+						HashSet<CityWatch.Role> roles = new HashSet<CityWatch.Role>();
+						foreach (CityProfessions.Shift shift in new[] { first, second })
+						{
+							HashSet<int> gates = new HashSet<int>();
+							for (int i = 0; i < CityKind.Ashlands.PerShift; i++)
+							{
+								CityWatch.Role role = CityWatch.RoleFor(shift, i, day, CityLayout.GateCount, CityKind.Ashlands);
+								Assert.True(roles.Add(role));
+								if (role.Kind == CityWatch.Kind.Gate)
+								{
+									gates.Add(role.Index / 2);
+								}
+							}
+							Assert.Equal(2, gates.Count);
+						}
+						Assert.Contains(new CityWatch.Role(CityWatch.Kind.Walls, 0), roles);
+						Assert.Contains(new CityWatch.Role(CityWatch.Kind.Streets, 1), roles);
+					}
+				}
+			}
 		}
 
 		/// <summary>

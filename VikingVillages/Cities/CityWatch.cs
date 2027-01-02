@@ -9,7 +9,8 @@ namespace VikingVillages
 	/// taking one of each for its guards - and where each stands or walks. Two shifts are
 	/// on watch at any hour, the Morning or Afternoon shift with the Day or Night shift, so each pair takes half of the
 	/// roles, given out at random each day and kept all shift. A harbor has 6 roles, 4 at its Gate and 2 patrolling its
-	/// decks, with their spots from its HarborWatch
+	/// decks, with their spots from its HarborWatch, and an Ashlands city 6, 2 at each gate, one on the walls and one in
+	/// the streets
 	/// </summary>
 	/// <remarks>
 	/// For now the lookouts stand on the ground inside the towers and gates, and the wall patrol walks the ring road
@@ -63,6 +64,13 @@ namespace VikingVillages
 		private static readonly Role[] HarborSecondHalf = { new Role(Kind.Gate, 2), new Role(Kind.Gate, 3), new Role(Kind.Streets, 1) };
 
 		/// <summary>
+		/// The roles of the same shifts in an Ashlands city, which has 2 gates and half a Plains city's Watch - each has a
+		/// guard at each gate, and one patrols the walls while the other patrols the streets
+		/// </summary>
+		private static readonly Role[] AshlandsFirstHalf = { new Role(Kind.Gate, 0), new Role(Kind.Gate, 2), new Role(Kind.Walls, 0) };
+		private static readonly Role[] AshlandsSecondHalf = { new Role(Kind.Gate, 1), new Role(Kind.Gate, 3), new Role(Kind.Streets, 1) };
+
+		/// <summary>
 		/// The patrols each gate past the first two takes the guards of, by the gate past the second and the half - the
 		/// third gate the first half's patrol of the walls and the second half's of the streets, the fourth the other two,
 		/// so a city with 4 gates has no patrols
@@ -95,6 +103,25 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Gets the roles of one half of the watch in a kind of city whose roles don't go by how many gates it has
+		/// </summary>
+		/// <param name="city">The kind of city (see CityKind.BaseOf), or null for a Plains city</param>
+		/// <param name="second">True for the Day and Night shifts' half, false for the Morning and Afternoon's</param>
+		/// <returns>The roles, only read, or null for a Plains city's, which do (see HalfFor)</returns>
+		private static Role[] OwnHalf(CityKind city, bool second)
+		{
+			if (city == CityKind.Harbor)
+			{
+				return(second ? HarborSecondHalf : HarborFirstHalf);
+			}
+			if (city == CityKind.Ashlands)
+			{
+				return(second ? AshlandsSecondHalf : AshlandsFirstHalf);
+			}
+			return(null);
+		}
+
+		/// <summary>
 		/// How far in from a tower's corner or a gate a lookout stands, and how far apart a gate's two stand, in meters
 		/// </summary>
 		private const float TowerIn = 7f;
@@ -115,12 +142,13 @@ namespace VikingVillages
 		/// <param name="index">The viking's place among its shift's (see MatesOf)</param>
 		/// <param name="day">The game's day the shift started</param>
 		/// <param name="gates">How many gates the city has</param>
-		/// <param name="harbor">Whether it's a harbor, whose roles don't go by its gates</param>
+		/// <param name="city">The kind of city (see CityKind.BaseOf), of which only a Plains city's roles go by its gates, or
+		/// null for a Plains city</param>
 		/// <returns>The role</returns>
-		internal static Role RoleFor(CityProfessions.Shift shift, int index, int day, int gates, bool harbor = false)
+		internal static Role RoleFor(CityProfessions.Shift shift, int index, int day, int gates, CityKind city = null)
 		{
 			bool second = (shift != CityProfessions.Shift.Morning && shift != CityProfessions.Shift.Afternoon);
-			Role[] half = (harbor ? (second ? HarborSecondHalf : HarborFirstHalf) : HalfFor(second, gates));
+			Role[] half = OwnHalf(city, second) ?? HalfFor(second, gates);
 			List<int> order = new List<int>();
 			for (int i = 0; i < half.Length; i++)
 			{
@@ -411,10 +439,10 @@ namespace VikingVillages
 			CityProfessions.Shift shift = CityProfessions.ShiftOf(zdo);
 			List<string> mates = MatesOf(village, shift);
 			int index = Mathf.Max(0, mates.IndexOf(CityStandIns.PlaceOf(zdo)));
-			bool harbor = CityKind.IsHarbor(village);
-			CityPlan plan = ((village.Zdo != null && !harbor) ? CityBuilder.PlanOf(village.Zdo) : null);
+			CityKind city = CityKind.BaseOf(village);
+			CityPlan plan = ((village.Zdo != null && city == CityKind.Plains) ? CityBuilder.PlanOf(village.Zdo) : null);
 			int gates = ((plan != null) ? plan.Walls.Gates.Length : CityLayout.GateCount);
-			role = RoleFor(shift, index, ShiftDay(shift, EnvMan.instance.GetDay(), DayClock.Now()), gates, harbor);
+			role = RoleFor(shift, index, ShiftDay(shift, EnvMan.instance.GetDay(), DayClock.Now()), gates, city);
 			return(true);
 		}
 
