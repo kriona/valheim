@@ -3,7 +3,7 @@ using Xunit;
 namespace VikingVillages.Tests
 {
 	/// <summary>
-	/// Tests the eitr food a harbor and an Ashlands city make and keep for their mages (see CityMageFood)
+	/// Tests the eitr food the cities past the Plains make and keep for their mages (see CityMageFood)
 	/// </summary>
 	public class CityMageFoodTests
 	{
@@ -35,6 +35,8 @@ namespace VikingVillages.Tests
 			Assert.Equal(CityMageFood.StartingPorridge, CityMageFood.Kept(CityFood.Porridge, 3, Day, PorridgeBurn));
 			Assert.Equal(CityMageFood.StartingGreens, CityMageFood.Kept(CityFood.MarinatedGreens, 3, Day, AspicBurn));
 			Assert.Equal(CityMageFood.StartingBroth, CityMageFood.Kept(CityFood.BerryBroth, 3, Day, PorridgeBurn));
+			Assert.Equal(CityMageFood.StartingPancakes, CityMageFood.Kept(CityFood.OvenPancake, 3, Day, AspicBurn));
+			Assert.Equal(CityMageFood.StartingMeatballs, CityMageFood.Kept(CityFood.Meatballs, 3, Day, PorridgeBurn));
 			Assert.Equal(0, CityMageFood.Kept(CityFood.SeekerAspic, 0, Day, AspicBurn));
 			Assert.Equal(0, CityMageFood.Kept(CityFood.CookedSeekerMeat, 3, Day, AspicBurn));
 			Assert.Equal(2f, CityMageFood.Eaten(CityFood.Porridge, 1f, 1, Day, PorridgeBurn), 0.01f);
@@ -74,6 +76,8 @@ namespace VikingVillages.Tests
 			Assert.Equal(CityFood.Porridge, CityMageFood.First(CityKind.Harbor, 0, (string food) => ((food == CityFood.SeekerAspic) ? 2f : 1f)));
 			Assert.Equal(CityFood.ScorchingMedley, CityMageFood.First(CityKind.Ashlands, 1, (string food) => 0f));
 			Assert.Equal(CityFood.MarinatedGreens, CityMageFood.First(CityKind.Ashlands, 0, (string food) => ((food == CityFood.MarinatedGreens) ? 1f : 2f)));
+			Assert.Null(CityMageFood.ForFeasts(CityKind.DeepNorth));
+			Assert.Equal(CityFood.OvenPancake, CityMageFood.First(CityKind.DeepNorth, 0, (string food) => ((food == CityFood.OvenPancake) ? 1f : 2f)));
 			Assert.Null(CityMageFood.First(CityKind.Plains, 0, (string food) => 0f));
 			float first = CityMageFood.ExtraFeeds(CityFood.ScorchingMedley, CityFood.ScorchingMedley, CityKind.Ashlands);
 			float mages = CityMageFood.ExtraFeeds(CityFood.BerryBroth, CityFood.ScorchingMedley, CityKind.Ashlands);
@@ -94,6 +98,8 @@ namespace VikingVillages.Tests
 			Assert.True(CityMageFood.LeavesForFeasts(CityFood.BerryBroth, CityKind.Ashlands));
 			Assert.False(CityMageFood.LeavesForFeasts(CityFood.ScorchingMedley, CityKind.Ashlands));
 			Assert.False(CityMageFood.LeavesForFeasts(CityFood.OnionSoup, CityKind.Ashlands));
+			Assert.True(CityMageFood.LeavesForFeasts(CityFood.Meatballs, CityKind.DeepNorth));
+			Assert.True(CityMageFood.LeavesForFeasts(CityFood.OvenPancake, CityKind.DeepNorth));
 			Assert.False(CityMageFood.LeavesForFeasts(CityFood.OnionSoup, CityKind.Plains));
 			Assert.Equal(8, CityMageFood.LeftForFeasts(4, 2, 1, 0, 0));
 			Assert.Equal(6, CityMageFood.LeftForFeasts(4, 3, 3, 0, 0));
@@ -143,16 +149,35 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that a Deep North city's mage takes its eitr food on waking, with moose meat only while there are no
+		/// feasts
+		/// </summary>
+		[Fact]
+		public void DeepNorthMagesTakeTheirOwnFood()
+		{
+			foreach (CityFood.Diet diet in new[] { CityFood.Diet.DeepNorthFeast, CityFood.Diet.DeepNorth })
+			{
+				Assert.Equal(2, CityRestock.Kept(CityFood.OvenPancake, false, Day, AspicBurn, diet, true));
+				Assert.Equal(2, CityRestock.Kept(CityFood.Meatballs, false, Day, PorridgeBurn, diet, true));
+				Assert.Equal(0, CityRestock.Kept(CityFood.Meatballs, false, Day, PorridgeBurn, diet));
+				Assert.Equal(0, CityRestock.Kept(CityFood.MarinatedGreens, false, Day, AspicBurn, diet, true));
+			}
+			Assert.Equal(0, CityRestock.Kept(CityFood.CookedMoose, false, Day, 1200f, CityFood.Diet.DeepNorthFeast, true));
+			Assert.Equal(3, CityRestock.Kept(CityFood.CookedMoose, false, Day, 1200f, CityFood.Diet.DeepNorth, true));
+		}
+
+		/// <summary>
 		/// Checks that the mages' chest has room for 3 days of each food for every Viking of the city who can be a mage,
 		/// beside its wood, and that a Plains city's keeps none of it
 		/// </summary>
-		/// <param name="ashlands">Whether it's an Ashlands city rather than a harbor</param>
+		/// <param name="id">The kind of city (see CityKind.Id)</param>
 		[Theory]
-		[InlineData(false)]
-		[InlineData(true)]
-		public void ChestHoldsEnoughForEveryMage(bool ashlands)
+		[InlineData(1)]
+		[InlineData(2)]
+		[InlineData(3)]
+		public void ChestHoldsEnoughForEveryMage(int id)
 		{
-			CityKind city = (ashlands ? CityKind.Ashlands : CityKind.Harbor);
+			CityKind city = CityKind.ById(id);
 			CityChests.Kept[] role = CityChests.RoleFrom(CityMageFood.Chest, city);
 			int most = 0;
 			foreach (CityProfessions.Role viking in CityKindTests.Fill(city))

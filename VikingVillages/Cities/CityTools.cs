@@ -28,6 +28,12 @@ namespace VikingVillages
 		internal const int AshlandsTools = 3;
 
 		/// <summary>
+		/// How many scythes and cultivators a Deep North city keeps each of, having no Farmhouse either - one for its Farmer,
+		/// one for its Farm Guard and one for whoever stands in for them
+		/// </summary>
+		internal const int DeepNorthTools = 3;
+
+		/// <summary>
 		/// The farm tools in the order the city's goal makes them when it's short of more than one - the scythe first,
 		/// which the harvest goes slowest without
 		/// </summary>
@@ -257,7 +263,8 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Gets how many of a farm tool a city keeps - what its Farmhouses keep between them, or an Ashlands city's own
+		/// Gets how many of a farm tool a city keeps - what its Farmhouses keep between them, or an Ashlands or Deep North
+		/// city's own
 		/// </summary>
 		/// <param name="prefab">The tool's prefab name</param>
 		/// <param name="farms">How many farms the city has, each with its Farmhouse</param>
@@ -265,9 +272,10 @@ namespace VikingVillages
 		/// <returns>How many, or 0 for anything it keeps none of</returns>
 		internal static int Wanted(string prefab, int farms, CityKind city)
 		{
-			if (city == CityKind.Ashlands)
+			if (city == CityKind.Ashlands || city == CityKind.DeepNorth)
 			{
-				return((prefab == VillageLife.ScythePrefab || prefab == VillageLife.CultivatorPrefab) ? AshlandsTools : 0);
+				int kept = ((city == CityKind.Ashlands) ? AshlandsTools : DeepNorthTools);
+				return((prefab == VillageLife.ScythePrefab || prefab == VillageLife.CultivatorPrefab) ? kept : 0);
 			}
 			return(PerFarm(prefab) * farms);
 		}

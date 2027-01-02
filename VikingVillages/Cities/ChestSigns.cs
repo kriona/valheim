@@ -73,6 +73,19 @@ namespace VikingVillages
 		};
 
 		/// <summary>
+		/// What the signs call the chests of a Deep North city's buildings that keep other things than a Plains city's,
+		/// those a Plains city has none of last (see CityChests.DeepNorthRoles)
+		/// </summary>
+		internal static readonly Dictionary<string, string[]> DeepNorthNames = new Dictionary<string, string[]>(System.StringComparer.OrdinalIgnoreCase)
+		{
+			{ "Bakery", new[] { "Lingonberries", "Oats and Flour", "Feasts", "Cooked Seal Blubber", "Wood", "Misc", "Raw Seal Blubber" } },
+			{ "Cookhouse", new[] { "Poteitr and Kale", "Meat in Bread", "Pantry", "Raw Moose Meat", "Cooked Moose Meat", "Wood", "Misc" } },
+			{ "Storage_Hall", new[] { "Wood", "Stone", "Feathers", "Resin", "Fine Wood", "Core Wood", "Trophies", "Parts", "Extra Resources", "Extra Resources", "Anything Else", "Anything Else", "Farming and Fuel" } },
+			{ CityHomes.SmithName, new[] { "Ore", "Metal", "Wood", "Hides", "Misc", "Moose and Seal Hides" } },
+			{ CityDesigns.BarracksName, new[] { "Weapons", "Arrows", "Basic Arrows", "Cooked Seal Blubber", "Cooked Moose Meat", "Meat in Bread", "Meads", "Mixed Food" } }
+		};
+
+		/// <summary>
 		/// Gets what the signs call a building's chests in a kind of city
 		/// </summary>
 		/// <param name="building">The building, as Names has it</param>
@@ -84,6 +97,10 @@ namespace VikingVillages
 			if (city == CityKind.Ashlands)
 			{
 				own = AshlandsNames;
+			}
+			else if (city == CityKind.DeepNorth)
+			{
+				own = DeepNorthNames;
 			}
 			return(own.TryGetValue(building, out string[] names) ? names : Names[building]);
 		}

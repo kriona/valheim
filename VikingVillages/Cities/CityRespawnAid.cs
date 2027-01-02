@@ -47,13 +47,15 @@ namespace VikingVillages
 		/// <summary>
 		/// What's brought, Each of every one - cooked lox meat, cooked deer meat, bread, and the city's medium healing and
 		/// stamina meads - and on the feast diet, whose deer meat is the city's stockpile, onion soup in place of the deer
-		/// meat. A harbor's Vikings bring cooked seeker meat, hare meat and fish, and an Ashlands city's cooked asksvin tails,
-		/// volture meat and onion soup, with major healing and medium stamina meads on either of their diets
+		/// meat. A harbor's Vikings bring cooked seeker meat, hare meat and fish, an Ashlands city's cooked asksvin tails,
+		/// volture meat and onion soup, and a Deep North city's cooked moose meat, Meat in Bread and cooked seal blubber,
+		/// with major healing and medium stamina meads on either of their diets
 		/// </summary>
 		private static readonly string[] DeerItems = { "CookedLoxMeat", CityFood.CookedDeerMeat, "Bread", "MeadHealthMedium", "MeadStaminaMedium" };
 		private static readonly string[] FeastItems = { "CookedLoxMeat", "OnionSoup", "Bread", "MeadHealthMedium", "MeadStaminaMedium" };
 		private static readonly string[] HarborItems = { CityFood.CookedSeekerMeat, CityFood.CookedHareMeat, CityFood.CookedFish, CityBrewing.HarborHealingMead, CityBrewing.StaminaMead };
 		private static readonly string[] AshlandsItems = { CityFood.CookedAsksvin, CityFood.CookedVolture, CityFood.OnionSoup, CityBrewing.HarborHealingMead, CityBrewing.StaminaMead };
+		private static readonly string[] DeepNorthItems = { CityFood.CookedMoose, CityFood.MeatInBread, CityFood.CookedBlubber, CityBrewing.HarborHealingMead, CityBrewing.StaminaMead };
 		internal const int Each = 2;
 
 		/// <summary>
@@ -65,7 +67,12 @@ namespace VikingVillages
 		{
 			if (!CityFood.OnPlainsDiet(diet))
 			{
-				return((CityFood.CityOf(diet) == CityKind.Ashlands) ? AshlandsItems : HarborItems);
+				CityKind city = CityFood.CityOf(diet);
+				if (city == CityKind.DeepNorth)
+				{
+					return(DeepNorthItems);
+				}
+				return((city == CityKind.Ashlands) ? AshlandsItems : HarborItems);
 			}
 			return(CityFood.OnFeasts(diet) ? FeastItems : DeerItems);
 		}

@@ -25,6 +25,7 @@ namespace VikingVillages
 		internal static readonly string[] Foods = { "Bread", "CookedLoxMeat", "OnionSoup" };
 		internal static readonly string[] HarborFoods = { CityFood.CookedSeekerMeat, CityFood.CookedHareMeat, CityFood.CookedFish };
 		internal static readonly string[] AshlandsFoods = { CityFood.CookedAsksvin, CityFood.CookedVolture, CityFood.OnionSoup };
+		internal static readonly string[] DeepNorthFoods = { CityFood.CookedMoose, CityFood.MeatInBread, CityFood.CookedBlubber };
 
 		/// <summary>
 		/// Gets the food a city's Merchant buys from players while the city is low on food
@@ -36,6 +37,10 @@ namespace VikingVillages
 			if (city == CityKind.Ashlands)
 			{
 				return(AshlandsFoods);
+			}
+			if (city == CityKind.DeepNorth)
+			{
+				return(DeepNorthFoods);
 			}
 			return((city == CityKind.Harbor) ? HarborFoods : Foods);
 		}
@@ -64,11 +69,13 @@ namespace VikingVillages
 		/// What a Plains city's cooks make its meals from, besides the cloudberries its vikings eat as they are (see
 		/// CityFood.DietFood) - onions for the soup, lox and deer meat to cook, and the barley and its flour for the bread.
 		/// A harbor's cook seeker meat, hare meat and fish, and its feasts take barley and carrots. An Ashlands city's cook
-		/// asksvin tails and volture meat and make soup of onions, which its feasts take too with vineberries
+		/// asksvin tails and volture meat and make soup of onions, which its feasts take too with vineberries. A Deep North
+		/// city's cook moose meat and seal blubber, and make the rest with lingonberries, poteitr, kale and oats
 		/// </summary>
 		internal static readonly string[] CookedFrom = { "Onion", "LoxMeat", CityFood.DeerMeat, "Barley", "BarleyFlour" };
 		internal static readonly string[] HarborCookedFrom = { CityFood.SeekerMeat, CityFood.HareMeat, CityFood.RawFish, "Barley", HarborSupplies.Carrot };
 		internal static readonly string[] AshlandsCookedFrom = { "Onion", CityFood.AsksvinTail, CityFood.VoltureMeat, CityFood.Vineberry };
+		internal static readonly string[] DeepNorthCookedFrom = { CityFood.MooseMeat, CityFood.SealBlubber, CityFood.Lingonberry, CityFood.Poteitr, CityFood.Kale, CityFood.Oat, CityFood.OatFlour };
 
 		/// <summary>
 		/// Checks whether a city's cooks make its meals from an item
@@ -82,6 +89,10 @@ namespace VikingVillages
 			if (city == CityKind.Ashlands)
 			{
 				from = AshlandsCookedFrom;
+			}
+			else if (city == CityKind.DeepNorth)
+			{
+				from = DeepNorthCookedFrom;
 			}
 			return(System.Array.IndexOf(from, prefab) >= 0);
 		}

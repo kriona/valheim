@@ -103,9 +103,28 @@ An [Ashlands city](ASHLANDS_CITIES.md#the-diets) goes by a harbor's rules with i
 - **Mead:** the Brewer makes only medium stamina mead, and delivers the major healing mead the city buys
 - **Buying while food is low:** the Merchants buy cooked asksvin tails, cooked volture meat and onion soup from players, and raw asksvin tails and volture meat, onions and vineberries from traders
 
+### A Deep North City's Food
+
+A [Deep North city](DEEP_NORTH_CITIES.md#the-diets) goes by a harbor's rules too. No Deep North cities are placed yet.
+
+| Diet | With feasts (`Diet.DeepNorthFeast`) | Without (`Diet.DeepNorth`) |
+| --- | --- | --- |
+| PC | Cooked Moose Meat, Meat in Bread, Deep North Feast | Cooked Moose Meat, Meat in Bread, Cooked Seal Blubber |
+| NPC | Cooked Moose Meat, Cooked Seal Blubber, Deep North Feast | Cooked Moose Meat, Cooked Seal Blubber |
+| Dvergr, when injured | Cooked Seal Blubber | The same |
+
+- **Its stockpile** is cooked seal blubber, 75 for the 15 on the PC diet, kept in the Bakery's chest of it
+- **A feast takes** 3 cooked moose meat, 5 poteitr, 2 oat flour and 1 Seasoning of the Gourd, and feeds 10
+- **The Chef** cooks the moose meat, and makes the Meat in Bread and the mages' Meatballs and Poteitr
+- **The Baker** makes the feasts, and bakes the seal blubber and the mages' oven pancakes. They deliver the blubber
+- **The mages' food** takes only the moose meat, poteitr and oat flour the feasts leave. A new city starts with 3 days of it for 3 mages, 18 meatballs and 15 pancakes
+- **Oats** go through a windmill twice, from seeds to oats and from oats to flour (see [Oats](#oats))
+- **Mead:** as in an Ashlands city
+- **Buying while food is low:** the Merchants buy cooked moose meat, Meat in Bread and cooked seal blubber from players, and what the cooks make them from off traders
+
 ### Other Food
 
-A viking on the PC diet eats cloudberries only to fill a free place when none of its own food can (`FindFoodChest`).
+A viking on the PC diet eats cloudberries only to fill a free place when none of its own food can (`FindFoodChest`). In a Deep North city they eat lingonberries the same way.
 
 While food is low, those on the PC diet also eat backup food. That's any food no chest keeps by name, like a trader's sausages (`CityFood.BackupFood`). A harbor's raw carrots and royal jelly are left for its Chef and Baker, and the food made for its feasts and mages for them.
 
@@ -171,6 +190,27 @@ An Ashlands city's keep the same as a Plains city's, apart from these (`CityChes
 | Brewery:0 | Honey |
 | Brewery:1 | 350 yellow mushrooms and 50 dandelions |
 | Smithy:5 | Asksvin hides |
+
+A Deep North city's keep the same as a Plains city's, apart from these (`CityChests.DeepNorthRoles`):
+
+| Chest | Keeps |
+| --- | --- |
+| Cookhouse:0 | Poteitr and kale |
+| Cookhouse:1 | Meat in Bread |
+| Cookhouse:2 | The pantry: backup food |
+| Cookhouse:3 | Raw Moose Meat |
+| Cookhouse:4 | Cooked Moose Meat |
+| Cookhouse:5 | 200 wood, and up to 8 slots each of Meatballs and Poteitr and oven pancakes for the mages |
+| Bakery:0 | 8 slots of lingonberries |
+| Bakery:1 | Oat seeds, oats and oat flour |
+| Bakery:2 | 10 Deep North feasts, 20 cooked moose meat and 40 Seasoning of the Gourd |
+| Bakery:3 | Cooked Seal Blubber |
+| Bakery:4 | Wood and unbaked oven pancakes |
+| Bakery:6 | 12 slots of raw seal blubber |
+| Storage_Hall:12 | Kale and poteitr seeds, 3 cultivators and 3 scythes, and 100 charred bones for the shield generators |
+| Brewery:0 | Honey |
+| Brewery:1 | 350 yellow mushrooms and 50 dandelions |
+| Smithy:5 | Moose hides, moose sinew and seal pelts |
 
 The last two chests of the Storage Hall take the backup food and raw deer meat, or a harbor's raw hare meat or an Ashlands city's raw volture meat, the pantry has no room for. The Maintenance Worker moves the meat to the pantry once it has room.
 
@@ -322,6 +362,14 @@ Farmers and the Baker fill windmills, every 20s by day (`FindMillWork`):
 - Otherwise the Baker goes to a windmill once the load plus the flour there reaches half a windmill (`MillTripWorth`), and the Maintenance Worker to the farm with the most flour once one of its windmills holds half a windmill
 - It's the Maintenance Worker's chore after the fires, lights and repairs, ahead of sorting the chests (`FindFlourWork`). They skip a windmill with an enemy within 20m
 - Each round is a `Mill round:` line in the log, with the test-log totals "Windmill rounds, by windmills visited" and "Windmill rounds, by what they moved"
+
+### Oats
+
+A Deep North city's windmills grind oats, and stand inside the walls with no farm beside them.
+
+- **Filling:** they're filled the way a village's are (`FindMillWork`), with oat seeds to grind into oats and oats to grind into flour, whichever the windmill has room for more of. Both are ground until Bakery:1 is full
+- **Emptying:** the Maintenance Worker, and the Baker while Bakery:1 is short of flour, empty one windmill at a time, the one with the most flour first, and then those with oats (`BringMilled`)
+- **Short of flour** for the Baker's flour run is less than a feast takes, 2
 
 ### When the Baker Goes
 

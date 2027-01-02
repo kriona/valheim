@@ -135,17 +135,22 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
-		/// Checks that the chests a city fills with flour and linen thread are ones that keep them
+		/// Checks that the chests a city fills with flour and linen thread are ones that keep them - barley flour in a
+		/// Plains city, and oat flour and the oats it's ground from in a Deep North city
 		/// </summary>
 		[Fact]
 		public void CityMillChestsKeepWhatsMade()
 		{
-			Assert.Equal(new[] { "BarleyFlour", "LinenThread" }, VillageLife.CityMillChests.Keys);
+			Assert.Equal(new[] { "BarleyFlour", "OatFlour", "Oat", "LinenThread" }, VillageLife.CityMillChests.Keys);
+			Assert.Equal(new[] { "BarleyFlour" }, VillageLife.MilledIn(CityKind.Plains));
+			Assert.Equal(new[] { "BarleyFlour" }, VillageLife.MilledIn(null));
+			Assert.Equal(new[] { "OatFlour", "Oat" }, VillageLife.MilledIn(CityKind.DeepNorth));
 			foreach (KeyValuePair<string, string[]> made in VillageLife.CityMillChests)
 			{
+				bool oats = (System.Array.IndexOf(VillageLife.MilledIn(CityKind.DeepNorth), made.Key) >= 0);
 				foreach (string role in made.Value)
 				{
-					Assert.Contains(CityChests.RoleFrom(role), (CityChests.Kept kept) => kept.Item == made.Key);
+					Assert.Contains(CityChests.RoleFrom(role, (oats ? CityKind.DeepNorth : CityKind.Plains)), (CityChests.Kept kept) => kept.Item == made.Key);
 				}
 			}
 		}

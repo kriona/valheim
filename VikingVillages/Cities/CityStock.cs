@@ -560,7 +560,7 @@ namespace VikingVillages
 			{ CityFeasts.Chest, new[] { N(CityFeasts.AshlandsItem, CityFeasts.Ashlands.Starting) } },
 			{ "Bakery:1", new[] { S(CityFood.Vineberry, 3) } },
 			{ "Bakery:6", new Entry[0] },
-			{ "Cookhouse:1", new[] { F(CityFood.OnionSoup, OthersPCs, OthersNPCs).For(CityFood.OnionSoup, CityKind.Ashlands), N(CityFood.OnionSoup, AshlandsStartingSoup()) } },
+			{ "Cookhouse:1", new[] { F(CityFood.OnionSoup, OthersPCs, OthersNPCs).For(CityFood.OnionSoup, CityKind.Ashlands), N(CityFood.OnionSoup, StartingStockpile(CityKind.Ashlands)) } },
 			{ CityFood.PantryChest, new[] { F(CityFood.CookedVolture, OthersPCs, OthersNPCs).For(CityFood.CookedVolture, CityKind.Ashlands) } },
 			{ CityMageFood.Chest, new[] { N("Wood", 50), N(CityFood.BerryBroth, CityMageFood.StartingBroth), N(CityFood.MarinatedGreens, CityMageFood.StartingGreens) } },
 			{ CityChests.SapChest, new[] { N(SapExtractors.Sap, AshlandsSupplies.SapKept) } },
@@ -572,30 +572,81 @@ namespace VikingVillages
 		};
 
 		/// <summary>
-		/// Works out the onion soup an Ashlands city starts with in its stockpile (see CityFood.SharedStockKept), for a PC
-		/// Jarl
+		/// What a Deep North city's chests start with where it isn't a Plains city's items with the city's food in their
+		/// place (see InCity), by their roles' names - its feasts, 3 stacks of lingonberries, all the poteitr, kale and oats
+		/// it keeps, most of the oats ground, 3 days of Meat in Bread, 3 days of cooked seal blubber for those outside the
+		/// barracks with its whole stockpile of it, the mages' eitr food beside the Cookhouse's wood, a stack each of kale
+		/// and poteitr seeds with its farm tools and all the charred bones it keeps, and a stack of each thing its stamina
+		/// mead takes
 		/// </summary>
-		/// <returns>How much</returns>
-		private static int AshlandsStartingSoup()
+		private static readonly Dictionary<string, Entry[]> DeepNorthEntries = new Dictionary<string, Entry[]>(System.StringComparer.OrdinalIgnoreCase)
 		{
-			CityFood.CountDiets(CityKind.Ashlands, false, out int pcs, out int _);
-			return(CityFood.SharedStockKept(CityFood.Diet.AshlandsFeast, pcs));
+			{ "Bakery:0", new[] { S(CityFood.Lingonberry, 3) } },
+			{ "Bakery:1", new[] { N(CityFood.OatFlour, 100), N(CityFood.Oat, DeepNorthSupplies.OatsKept - 100) } },
+			{ CityFeasts.Chest, new[] { N(CityFeasts.DeepNorthItem, CityFeasts.DeepNorth.Starting) } },
+			{ "Bakery:3", new[] { F(CityFood.CookedBlubber, OthersPCs, OthersNPCs).For(CityFood.CookedBlubber, CityKind.DeepNorth), N(CityFood.CookedBlubber, StartingStockpile(CityKind.DeepNorth)) } },
+			{ CityFood.BlubberChest, new Entry[0] },
+			{ "Cookhouse:0", new[] { N(CityFood.Poteitr, DeepNorthSupplies.PoteitrKept), N(CityFood.Kale, DeepNorthSupplies.KaleKept) } },
+			{ "Cookhouse:1", new[] { F(CityFood.MeatInBread, OthersPCs, OthersNPCs).For(CityFood.MeatInBread, CityKind.DeepNorth) } },
+			{ CityFood.PantryChest, new Entry[0] },
+			{ CityMageFood.Chest, new[] { N("Wood", 50), N(CityFood.Meatballs, CityMageFood.StartingMeatballs), N(CityFood.OvenPancake, CityMageFood.StartingPancakes) } },
+			{ CityChests.FarmingChest, new[] { S("KaleSeeds", 1), S("PoteitrSeeds", 1), N(VillageLife.CultivatorPrefab, CityTools.DeepNorthTools), N(VillageLife.ScythePrefab, CityTools.DeepNorthTools), N(CityShields.Fuel, CityShields.Kept) } },
+			{ "Brewery:0", new[] { S(HarborSupplies.Honey, 1) } },
+			{ "Brewery:1", new[] { S("MushroomYellow", 1), S(CityCrafts.CrownIngredient, 1) } }
+		};
+
+		/// <summary>
+		/// Works out how much of its shared stock a kind of city starts with in its stockpile (see CityFood.SharedStockKept),
+		/// for a PC Jarl
+		/// </summary>
+		/// <param name="city">The kind of city</param>
+		/// <returns>How much</returns>
+		private static int StartingStockpile(CityKind city)
+		{
+			CityFood.CountDiets(city, false, out int pcs, out int _);
+			return(CityFood.SharedStockKept(CityFood.DietFor(city, true), pcs));
 		}
 
 		/// <summary>
-		/// Works out what a chest starts with in a kind of city past the Plains - its own there (see HarborEntries and
-		/// AshlandsEntries), or a Plains city's items with the city's food and mead in place of the Plains city's (see
-		/// CityFood.InPlaceOf), without the cloudberries for those who live there, and in a tavern the meat its NPC vikings
-		/// eat too
+		/// Gets what the chests of a kind of city past the Plains start with of its own, by their roles' names
+		/// </summary>
+		/// <param name="city">The kind of city (see CityKind.BaseOf)</param>
+		/// <returns>The entries, only read</returns>
+		private static Dictionary<string, Entry[]> OwnEntries(CityKind city)
+		{
+			if (city == CityKind.Ashlands)
+			{
+				return(AshlandsEntries);
+			}
+			return((city == CityKind.DeepNorth) ? DeepNorthEntries : HarborEntries);
+		}
+
+		/// <summary>
+		/// Gets the meat of a kind of city past the Plains that its taverns' NPC vikings eat beside what a Plains city's do
+		/// </summary>
+		/// <param name="city">The kind of city (see CityKind.BaseOf)</param>
+		/// <returns>The meat's prefab name</returns>
+		private static string TavernMeat(CityKind city)
+		{
+			if (city == CityKind.Ashlands)
+			{
+				return(CityFood.CookedAsksvin);
+			}
+			return((city == CityKind.DeepNorth) ? CityFood.CookedMoose : CityFood.CookedHareMeat);
+		}
+
+		/// <summary>
+		/// Works out what a chest starts with in a kind of city past the Plains - its own there (see OwnEntries), or a Plains
+		/// city's items with the city's food and mead in place of the Plains city's (see CityFood.InPlaceOf), without the
+		/// cloudberries for those who live there, and in a tavern the meat its NPC vikings eat too
 		/// </summary>
 		/// <param name="chest">The chest</param>
 		/// <param name="city">The kind of city (see CityKind.BaseOf)</param>
 		/// <returns>The entries</returns>
 		private static List<Entry> InCity(Chest chest, CityKind city)
 		{
-			bool ashlands = (city == CityKind.Ashlands);
 			List<Entry> entries = new List<Entry>();
-			if (chest.Role != null && (ashlands ? AshlandsEntries : HarborEntries).TryGetValue(chest.Role, out Entry[] own))
+			if (chest.Role != null && OwnEntries(city).TryGetValue(chest.Role, out Entry[] own))
 			{
 				entries.AddRange(own);
 				return(entries);
@@ -610,7 +661,7 @@ namespace VikingVillages
 			}
 			if (chest.Role == CityDesigns.TavernName + ":0")
 			{
-				string meat = (ashlands ? CityFood.CookedAsksvin : CityFood.CookedHareMeat);
+				string meat = TavernMeat(city);
 				entries.Add(F(meat, 0, TavernNPCs).For(meat, city));
 			}
 			return(entries);

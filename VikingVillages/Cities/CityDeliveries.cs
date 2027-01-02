@@ -257,6 +257,9 @@ namespace VikingVillages
 			{ CityFood.CookedHareMeat, "Cookhouse:2" },
 			{ CityFood.CookedAsksvin, "Cookhouse:4" },
 			{ CityFood.CookedVolture, "Cookhouse:2" },
+			{ CityFood.CookedMoose, "Cookhouse:4" },
+			{ CityFood.MeatInBread, "Cookhouse:1" },
+			{ CityFood.CookedBlubber, "Bakery:3" },
 			{ "Bread", "Bakery:3" },
 			{ CityFood.Cloudberry, "Bakery:0" },
 			{ CityBrewing.StaminaMead, "Brewery:3" },
@@ -283,6 +286,9 @@ namespace VikingVillages
 			{ CityFood.ScorchingMedley, CityFeasts.Chest },
 			{ CityFood.BerryBroth, CityMageFood.Chest },
 			{ CityFood.MarinatedGreens, CityMageFood.Chest },
+			{ CityFeasts.DeepNorthItem, CityFeasts.Chest },
+			{ CityFood.Meatballs, CityMageFood.Chest },
+			{ CityFood.OvenPancake, CityMageFood.Chest },
 			{ CityBrewing.PoisonMead, "Brewery:3" }
 		};
 
@@ -323,8 +329,8 @@ namespace VikingVillages
 		};
 
 		/// <summary>
-		/// Lists what a profession delivers - in a harbor or an Ashlands city, the Chef the city's own meals, the Baker
-		/// nothing, and the Brewer major healing mead in place of medium
+		/// Lists what a profession delivers - past the Plains, the Chef the city's own meals, the Baker nothing but a Deep
+		/// North city's cooked seal blubber, and the Brewer major healing mead in place of medium
 		/// </summary>
 		/// <param name="profession">The profession</param>
 		/// <param name="city">The kind of city (see CityKind.BaseOf), or null for a Plains city</param>
@@ -339,8 +345,16 @@ namespace VikingVillages
 					{
 						return(new[] { CityFood.OnionSoup, CityFood.CookedAsksvin, CityFood.CookedVolture });
 					}
+					if (city == CityKind.DeepNorth)
+					{
+						return(new[] { CityFood.CookedMoose, CityFood.MeatInBread });
+					}
 					return((city == CityKind.Harbor) ? new[] { CityFood.CookedFish, CityFood.CookedSeekerMeat, CityFood.CookedHareMeat } : new[] { "OnionSoup", "CookedLoxMeat", CityFood.CookedDeerMeat });
 				case CityProfessions.Profession.Baker:
+					if (city == CityKind.DeepNorth)
+					{
+						return(new[] { CityFood.CookedBlubber });
+					}
 					return(plains ? new[] { "Bread", CityFood.Cloudberry } : new string[0]);
 				case CityProfessions.Profession.Brewer:
 					return(new[] { CityBrewing.StaminaMead, (plains ? CityBrewing.HealingMead : CityBrewing.HarborHealingMead) });

@@ -3,10 +3,12 @@ using UnityEngine;
 namespace VikingVillages
 {
 	/// <summary>
-	/// The eitr food the Chefs of the cities past the Plains make for their Viking mages - a harbor's seeker aspic and
-	/// Yggdrasil porridge (see MISTLANDS_CITIES.md's Mages' Eitr Food) and an Ashlands city's sizzling berry broth and
-	/// marinated greens (see ASHLANDS_CITIES.md's The Diets), KeepDays days of each kept in the Cookhouse. Each mage takes
-	/// a day's from there on waking (see CityRestock). Dvergr mages eat only to heal, so none is made for them
+	/// The eitr food the cooks of the cities past the Plains make for their Viking mages - a harbor's seeker aspic and
+	/// Yggdrasil porridge (see MISTLANDS_CITIES.md's Mages' Eitr Food), an Ashlands city's sizzling berry broth and
+	/// marinated greens (see ASHLANDS_CITIES.md's The Diets), and a Deep North city's Meatballs and Poteitr and oven
+	/// pancakes (see DEEP_NORTH_CITIES.md's The Diets), KeepDays days of each kept in the Cookhouse. The Chef makes them
+	/// all but the pancakes, which the Baker bakes. Each mage takes a day's from there on waking (see CityRestock). Dvergr
+	/// mages eat only to heal, so none is made for them
 	/// </summary>
 	internal static class CityMageFood
 	{
@@ -16,6 +18,7 @@ namespace VikingVillages
 		/// </summary>
 		private static readonly string[] Harbor = { CityFood.SeekerAspic, CityFood.Porridge };
 		private static readonly string[] Ashlands = { CityFood.BerryBroth, CityFood.MarinatedGreens };
+		private static readonly string[] DeepNorth = { CityFood.Meatballs, CityFood.OvenPancake };
 		private static readonly string[] None = new string[0];
 
 		/// <summary>
@@ -37,6 +40,8 @@ namespace VikingVillages
 		internal const int StartingPorridge = 18;
 		internal const int StartingBroth = 18;
 		internal const int StartingGreens = 15;
+		internal const int StartingMeatballs = 18;
+		internal const int StartingPancakes = 15;
 
 		/// <summary>
 		/// How much more than it feeds the food the Chef makes first counts as feeding (see ExtraFeeds), so it's picked
@@ -50,7 +55,7 @@ namespace VikingVillages
 		private const float Part = 0.01f;
 
 		/// <summary>
-		/// Lists the eitr foods a kind of city's Chef makes for its mages
+		/// Lists the eitr foods a kind of city's cooks make for its mages
 		/// </summary>
 		/// <param name="city">The kind of city (see CityKind.BaseOf), or null for a Plains city</param>
 		/// <returns>The foods' prefab names, only read, none in a Plains city</returns>
@@ -59,6 +64,10 @@ namespace VikingVillages
 			if (city == CityKind.Ashlands)
 			{
 				return(Ashlands);
+			}
+			if (city == CityKind.DeepNorth)
+			{
+				return(DeepNorth);
 			}
 			return((city == CityKind.Harbor) ? Harbor : None);
 		}
@@ -89,7 +98,7 @@ namespace VikingVillages
 		/// mages eat too, or an Ashlands city's Scorching Medley
 		/// </summary>
 		/// <param name="city">The kind of city (see CityKind.BaseOf), or null for a Plains city</param>
-		/// <returns>The food's prefab name, or null in a Plains city, whose feasts take nothing of the Chef's</returns>
+		/// <returns>The food's prefab name, or null in a Plains or Deep North city, whose feasts take nothing made there</returns>
 		internal static string ForFeasts(CityKind city)
 		{
 			if (city == CityKind.Ashlands)
@@ -101,7 +110,7 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Checks whether a mage takes a food along for the day on waking - its city's eitr foods, and while the city has no
-		/// feasts, cooked seeker meat or asksvin tail for its health food. The feast is eaten where it's set out
+		/// feasts, cooked seeker meat, asksvin tail or moose meat for its health food. The feast is eaten where it's set out
 		/// </summary>
 		/// <param name="prefab">The food's prefab name</param>
 		/// <param name="diet">The city's diet</param>
@@ -110,6 +119,10 @@ namespace VikingVillages
 		{
 			CityKind city = CityFood.CityOf(diet);
 			string health = ((city == CityKind.Ashlands) ? CityFood.CookedAsksvin : CityFood.CookedSeekerMeat);
+			if (city == CityKind.DeepNorth)
+			{
+				health = CityFood.CookedMoose;
+			}
 			return(Is(prefab, city) || (prefab == health && !CityFood.OnFeasts(diet)));
 		}
 

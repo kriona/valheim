@@ -215,11 +215,33 @@ namespace VikingVillages
 		private const float MillCheckInterval = 20f;
 
 		/// <summary>
-		/// The flour a city grinds for its Baker, and the Bakery's chest that keeps it, by its role's name (see
+		/// The flour ground from barley, and the Bakery's chest that keeps a city's flour, by its role's name (see
 		/// CityChests.RoleName) - a city grinds until that chest is full rather than up to MillKeep
 		/// </summary>
-		private const string CityFlour = "BarleyFlour";
+		private const string BarleyFlour = "BarleyFlour";
 		private const string CityFlourChest = "Bakery:1";
+
+		/// <summary>
+		/// The flour the viking's city grinds for its Baker (see MilledIn)
+		/// </summary>
+		private string CityFlour => MilledIn(CityKind.BaseOf(village))[0];
+
+		/// <summary>
+		/// What a city's windmills make for it, the flour its Baker takes first - barley flour, or in a Deep North city oat
+		/// flour and the oats that's ground from, which are themselves ground from the seeds an oat harvest gives
+		/// </summary>
+		private static readonly string[] BarleyMilled = { BarleyFlour };
+		private static readonly string[] OatsMilled = { CityFood.OatFlour, CityFood.Oat };
+
+		/// <summary>
+		/// Lists what a kind of city's windmills make for it, its flour first
+		/// </summary>
+		/// <param name="city">The kind of city (see CityKind.BaseOf), or null for a Plains city</param>
+		/// <returns>The prefab names, only read</returns>
+		internal static string[] MilledIn(CityKind city)
+		{
+			return((city == CityKind.DeepNorth) ? OatsMilled : BarleyMilled);
+		}
 
 		/// <summary>
 		/// The chests that keep what a city's windmills and spinning wheels make, by their roles' names, for each thing they
@@ -227,7 +249,9 @@ namespace VikingVillages
 		/// </summary>
 		internal static readonly Dictionary<string, string[]> CityMillChests = new Dictionary<string, string[]>
 		{
-			{ CityFlour, new[] { CityFlourChest } },
+			{ BarleyFlour, new[] { CityFlourChest } },
+			{ CityFood.OatFlour, new[] { CityFlourChest } },
+			{ CityFood.Oat, new[] { CityFlourChest } },
 			{ CityExcess.ThreadPrefab, new[] { CityHomes.WeaverName + ":0", CityHomes.WeaverName + ":1" } }
 		};
 
@@ -256,8 +280,9 @@ namespace VikingVillages
 		/// (see FieldHeld), past what the other vikings filling a station with it are still to fetch (see
 		/// OthersMillPending) - at the free station with room for the most, the nearest of those alike, when a trip is worth
 		/// it (see MillLoadWorth). In a city, a viking works only its profession's kind of station (see MillsAt), and the
-		/// windmills go by farm (see FindCityMillWork). A Baker working late only fuels the ovens, leaving the windmills out
-		/// on the farms for the day
+		/// windmills go by farm (see FindCityMillWork) - but for a Deep North city's, which grind oats in two steps and so
+		/// are filled as a village's are, with what they've ground brought in first by a Baker while the Bakery is short of
+		/// flour. A Baker working late only fuels the ovens, leaving the windmills out on the farms for the day
 		/// </summary>
 		/// <param name="flourOnly">True to look only at the windmills, for a Baker short of flour to bake with (see
 		/// BakerShortOfFlour)</param>
@@ -278,17 +303,20 @@ namespace VikingVillages
 			List<Smelter> mills = new List<Smelter>();
 			if (MillsAt(CropUse.WindmillPrefab))
 			{
-				if (village.IsCity())
+				bool oats = (CityKind.BaseOf(village) == CityKind.DeepNorth);
+				Job grinding = null;
+				if (oats || !village.IsCity())
 				{
-					Job grinding = FindCityMillWork(chests);
-					if (grinding != null)
-					{
-						return(grinding);
-					}
+					mills.AddRange(VillageSmelters(CropUse.WindmillPrefab));
+					grinding = ((oats && IsCityBaker() && BakeryShort()) ? BringMilled(mills, chests) : null);
 				}
 				else
 				{
-					mills.AddRange(VillageSmelters(CropUse.WindmillPrefab));
+					grinding = FindCityMillWork(chests);
+				}
+				if (grinding != null)
+				{
+					return(grinding);
 				}
 			}
 			if (!flourOnly && MillsAt(SpinningWheelPrefab))
@@ -394,7 +422,7 @@ namespace VikingVillages
 				foreach (Smelter mill in free)
 				{
 					int load = Mathf.Max(0, Mathf.Min(here, mill.m_maxOre - mill.GetQueueSize()));
-					int held = (baker ? MillHeldTaken(FlourAt(mill), wanted) : 0);
+					int held = (baker ? MillHeldTaken(FlourAt(mill, CityFlour), wanted) : 0);
 					if (!MillTripWorth(load, here, held, HalfMill(mill)))
 					{
 						continue;
@@ -437,11 +465,8 @@ namespace VikingVillages
 		/// <summary>
 		/// Finds windmills to bring the flour in from by day, carrying it as loot for the chests. In a city it's the
 		/// Maintenance Worker's, a round of a farm's windmills for the Bakery's flour chest (see FindFlourFarm and
-		/// FlourRound), so the flour comes in whatever the Baker is busy with. With no farms it's the one windmill with the
-		/// most flour ground inside it and lying at its output, no more than the chests have room for (see MillWanted), the
-		/// nearest of those alike, when that's enough for a trip (see MillLeast) - and while any at all is enough, it goes on
-		/// to the next windmill holding flour as soon as it's done, visiting each once. It leaves out a windmill another
-		/// viking is at and one with an enemy near it (see AvoidsWorkAt)
+		/// FlourRound), so the flour comes in whatever the Baker is busy with. With no farms it's from one windmill at a time
+		/// (see BringMilled)
 		/// </summary>
 		/// <returns>The job, or null when no windmill holds enough flour or the chests want none</returns>
 		private Job FindFlourWork()
@@ -452,17 +477,49 @@ namespace VikingVillages
 			}
 			nextFlourCheck = Time.time + MillCheckInterval;
 			List<Container> chests = UsableChests();
-			int wanted = MillWanted(CityFlour, chests);
-			if (wanted <= 0)
-			{
-				flourRound.Clear();
-				return(null);
-			}
 			List<Smelter> mills = VillageSmelters(CropUse.WindmillPrefab);
-			if (FarmCount() > 0)
+			if (FarmCount() == 0)
 			{
-				return(FlourRound(FindFlourFarm(mills, wanted, BakeryShort()), mills, MillInput(mills, CityFlour), wanted, chests));
+				return(BringMilled(mills, chests));
 			}
+			int wanted = MillWanted(CityFlour, chests);
+			return((wanted > 0) ? FlourRound(FindFlourFarm(mills, wanted, BakeryShort()), mills, MillInput(mills, CityFlour), wanted, chests) : null);
+		}
+
+		/// <summary>
+		/// Finds a windmill of a city with no farms to bring in what it ground from - its flour first, and then in a Deep
+		/// North city the oats its flour is ground from (see MilledIn)
+		/// </summary>
+		/// <param name="mills">The city's windmills</param>
+		/// <param name="chests">The city's chests the viking may use</param>
+		/// <returns>The job, or null when no windmill holds enough or the chests want none</returns>
+		private Job BringMilled(List<Smelter> mills, List<Container> chests)
+		{
+			foreach (string made in MilledIn(CityKind.BaseOf(village)))
+			{
+				int wanted = MillWanted(made, chests);
+				Job trip = ((wanted > 0) ? MilledTrip(mills, made, wanted) : null);
+				if (trip != null)
+				{
+					return(trip);
+				}
+			}
+			flourRound.Clear();
+			return(null);
+		}
+
+		/// <summary>
+		/// Finds the one windmill with the most of something ground inside it and lying at its output, no more than the
+		/// chests have room for (see MillWanted), the nearest of those alike, when that's enough for a trip (see MillLeast) -
+		/// and while any at all is enough, it goes on to the next windmill holding some as soon as it's done, visiting each
+		/// once. It leaves out a windmill another viking is at and one with an enemy near it (see AvoidsWorkAt)
+		/// </summary>
+		/// <param name="mills">The city's windmills</param>
+		/// <param name="made">The prefab name of what was ground</param>
+		/// <param name="wanted">How much more of it the chests want</param>
+		/// <returns>The job, or null when no windmill holds enough</returns>
+		private Job MilledTrip(List<Smelter> mills, string made, int wanted)
+		{
 			FlourNeeds(out int bakeryFlour, out int dayNeed, out int maxStack);
 			Smelter best = null;
 			int bestHeld = 0;
@@ -470,7 +527,7 @@ namespace VikingVillages
 			float bestDistance = 0f;
 			foreach (Smelter mill in mills)
 			{
-				int held = MillHeldTaken(FlourAt(mill), wanted);
+				int held = MillHeldTaken(FlourAt(mill, made), wanted);
 				int least = MillLeast(mill.m_maxOre, bakeryFlour, dayNeed, maxStack);
 				if (!MillTripWorth(0, 0, held, least) || flourRound.Contains(mill.m_nview.GetZDO().m_uid) || !IsFree(mill.m_nview) || AvoidsWorkAt(mill.transform.position))
 				{
@@ -487,7 +544,6 @@ namespace VikingVillages
 			}
 			if (best == null || !ClaimObject(best.m_nview))
 			{
-				flourRound.Clear();
 				return(null);
 			}
 			if (bestLeast <= 1)
@@ -500,7 +556,7 @@ namespace VikingVillages
 			{
 				flourRound.Clear();
 			}
-			return(new MillJob(this, best, null, 0, CityFlour, -1, AnyChest));
+			return(new MillJob(this, best, null, 0, made, -1, AnyChest));
 		}
 
 		/// <summary>
@@ -523,7 +579,7 @@ namespace VikingVillages
 				{
 					foreach (Smelter mill in FreeWindmills(mills, farm))
 					{
-						int held = MillHeldTaken(FlourAt(mill), wanted);
+						int held = MillHeldTaken(FlourAt(mill, CityFlour), wanted);
 						total += held;
 						worth = worth || held >= HalfMill(mill);
 					}
@@ -570,7 +626,7 @@ namespace VikingVillages
 			foreach (Smelter mill in FreeWindmills(VillageSmelters(CropUse.WindmillPrefab), farm))
 			{
 				int load = Mathf.Min(carried, mill.m_maxOre - mill.GetQueueSize());
-				if (visited.Contains(mill.m_nview.GetZDO().m_uid) || (FlourAt(mill) <= 0 && !MillLoadWorth(load, carried, HalfMill(mill))))
+				if (visited.Contains(mill.m_nview.GetZDO().m_uid) || (FlourAt(mill, CityFlour) <= 0 && !MillLoadWorth(load, carried, HalfMill(mill))))
 				{
 					continue;
 				}
@@ -695,13 +751,21 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Counts the flour at a windmill - ground inside it and lying at its output (see MadeLying)
+		/// Counts the flour or oats at a windmill - ground inside it, which is one or the other at a time, and lying at its
+		/// output (see MadeLying)
 		/// </summary>
 		/// <param name="mill">The windmill</param>
+		/// <param name="made">The prefab name of what was ground</param>
 		/// <returns>How much</returns>
-		private int FlourAt(Smelter mill)
+		private int FlourAt(Smelter mill, string made)
 		{
-			return(mill.GetProcessedQueueSize() + MadeLying(mill, CityFlour));
+			int ground = mill.GetProcessedQueueSize();
+			if (ground > 0)
+			{
+				Smelter.ItemConversion conversion = mill.GetItemConversion(mill.m_nview.GetZDO().GetString(ZDOVars.s_spawnOre));
+				ground = ((conversion != null && conversion.m_to != null && conversion.m_to.gameObject.name == made) ? ground : 0);
+			}
+			return(ground + MadeLying(mill, made));
 		}
 
 		/// <summary>
@@ -861,8 +925,8 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Counts what the village's windmills and spinning wheels that take an item have queued between them, so the
-		/// vikings filling several at once grind or spin no more than the chests want
+		/// Counts how many of an item the village's windmills and spinning wheels have queued between them, so the vikings
+		/// filling several at once grind or spin no more than the chests want
 		/// </summary>
 		/// <param name="mills">The village's windmills and spinning wheels</param>
 		/// <param name="from">The prefab name of what goes in</param>
@@ -872,9 +936,15 @@ namespace VikingVillages
 			int queued = 0;
 			foreach (Smelter mill in mills)
 			{
-				if (TakesIn(mill, from))
+				if (!TakesIn(mill, from))
 				{
-					queued += mill.GetQueueSize();
+					continue;
+				}
+				ZDO zdo = mill.m_nview.GetZDO();
+				int size = mill.GetQueueSize();
+				for (int i = 0; i < size; i++)
+				{
+					queued += ((zdo.GetString("item" + i) == from) ? 1 : 0);
 				}
 			}
 			return(queued);
@@ -1181,7 +1251,7 @@ namespace VikingVillages
 			{
 				ground += mill.GetProcessedQueueSize();
 				queued += mill.GetQueueSize();
-				int at = FlourAt(mill);
+				int at = FlourAt(mill, CityFlour);
 				if (at > most || mostMaxOre == 0)
 				{
 					most = Mathf.Max(most, at);
@@ -1210,7 +1280,7 @@ namespace VikingVillages
 					lying += drop.m_itemData.m_stack;
 				}
 			}
-			Plugin.Log.LogInfo("Flour: " + TestLog.Name(humanoid) + " makes no " + food + (near ? " from the chests by its cooking stations" : "") + " for want of " + CityFlour + " - the chests it may use hold " + Stored(CityFlour, chests) + ", the Bakery's flour chest " + bakery + ", " + mills.Count + " windmills hold " + ground + " ground and " + queued + " barley queued, and " + lying + " lies in the city - " + trip);
+			Plugin.Log.LogInfo("Flour: " + TestLog.Name(humanoid) + " makes no " + food + (near ? " from the chests by its cooking stations" : "") + " for want of " + CityFlour + " - the chests it may use hold " + Stored(CityFlour, chests) + ", the Bakery's flour chest " + bakery + ", " + mills.Count + " windmills hold " + ground + " ground and " + queued + " queued to grind, and " + lying + " lies in the city - " + trip);
 			TestLog.Count("Meals not made for want of flour, by food", food);
 			TestLog.Count("Meals not made for want of flour, by the most at one windmill", ((most <= 0) ? "none ground" : ((most < least) ? "less than a trip takes" : "enough for a trip")));
 		}
@@ -1258,11 +1328,16 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Gets how much barley flour a craft of bread dough takes, from the game's recipe - read once it's there
+		/// Gets how much flour a craft of what the city's Baker makes takes - barley flour for bread dough, or in a Deep
+		/// North city oat flour for its feast - from the game's recipe, the dough's read once it's there
 		/// </summary>
 		/// <returns>How much, or 0 when the game has no recipe for it yet</returns>
-		private static int DoughFlour()
+		private int DoughFlour()
 		{
+			if (CityKind.BaseOf(village) == CityKind.DeepNorth)
+			{
+				return(AmountIn(CraftRecipe(CityFeasts.DeepNorthItem), CityFood.OatFlour));
+			}
 			if (doughFlour >= 0)
 			{
 				return(doughFlour);
@@ -1272,14 +1347,7 @@ namespace VikingVillages
 			{
 				return(0);
 			}
-			doughFlour = 0;
-			foreach (Piece.Requirement requirement in recipe.m_resources)
-			{
-				if (requirement != null && requirement.m_resItem != null && requirement.m_resItem.gameObject.name == CityFlour)
-				{
-					doughFlour += CraftAmount(requirement, 1);
-				}
-			}
+			doughFlour = AmountIn(recipe, BarleyFlour);
 			return(doughFlour);
 		}
 

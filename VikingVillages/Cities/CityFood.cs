@@ -15,8 +15,9 @@ namespace VikingVillages
 	/// backup food too (see BackupFood), the most health first after the Dvergr foods (see KeepUpOrder), its NPC vikings
 	/// leave the onion soup to them, and with none of their food left the NPC vikings go without. A harbor goes by the same
 	/// rules with its own foods (see MISTLANDS_CITIES.md's Food) - cooked seeker meat, hare meat and fish and Mistlands
-	/// feasts, which its NPC vikings eat too - and so does an Ashlands city (see ASHLANDS_CITIES.md's The Diets), with
-	/// cooked asksvin tails, cooked volture meat, onion soup and Ashlands feasts
+	/// feasts, which its NPC vikings eat too - and so do an Ashlands city (see ASHLANDS_CITIES.md's The Diets), with
+	/// cooked asksvin tails, cooked volture meat, onion soup and Ashlands feasts, and a Deep North city (see
+	/// DEEP_NORTH_CITIES.md's The Diets), with cooked moose meat, Meat in Bread, cooked seal blubber and Deep North feasts
 	/// </summary>
 	internal static class CityFood
 	{
@@ -31,8 +32,10 @@ namespace VikingVillages
 		/// CityLedger.Diet) - onion soup and cooked lox meat with cooked deer meat, or with the Plains feast, which leaves
 		/// the cooked deer meat as the city's emergency stockpile (see DeerMeatKept). A harbor's are cooked seeker meat and
 		/// cooked fish with cooked hare meat, or with the Mistlands feast, which leaves some of the hare meat as its
-		/// stockpile, and an Ashlands city's cooked asksvin tails and volture meat with onion soup, or with the Ashlands
-		/// feast, which leaves some of the soup as its stockpile (see SharedStockKept)
+		/// stockpile, an Ashlands city's cooked asksvin tails and volture meat with onion soup, or with the Ashlands
+		/// feast, which leaves some of the soup as its stockpile, and a Deep North city's cooked moose meat and Meat in Bread
+		/// with cooked seal blubber, or with the Deep North feast, which leaves some of the blubber as its stockpile (see
+		/// SharedStockKept)
 		/// </summary>
 		internal enum Diet
 		{
@@ -41,7 +44,9 @@ namespace VikingVillages
 			Harbor,
 			HarborFeast,
 			Ashlands,
-			AshlandsFeast
+			AshlandsFeast,
+			DeepNorth,
+			DeepNorthFeast
 		}
 
 		/// <summary>
@@ -50,13 +55,15 @@ namespace VikingVillages
 		internal const Diet StartingDiet = Diet.Feast;
 
 		/// <summary>
-		/// The deer meat the Chef cooks, cooked and raw, and the servings of the Plains, Mistlands and Ashlands feasts
+		/// The deer meat the Chef cooks, cooked and raw, and the servings of the Plains, Mistlands, Ashlands and Deep North
+		/// feasts
 		/// </summary>
 		internal const string CookedDeerMeat = "CookedDeerMeat";
 		internal const string DeerMeat = "DeerMeat";
 		internal const string PlainsFeast = "FeastPlains";
 		internal const string MistlandsFeast = "FeastMistlands";
 		internal const string AshlandsFeast = "FeastAshlands";
+		internal const string DeepNorthFeast = "FeastDeepNorth";
 
 		/// <summary>
 		/// What a Mistlands feast is made from beside its spice - Misthare Supreme, baked and unbaked, cooked seeker meat
@@ -103,6 +110,31 @@ namespace VikingVillages
 		internal const string SmokePuff = "MushroomSmokePuff";
 
 		/// <summary>
+		/// What a Deep North city's Chef and Baker cook and make, cooked and raw - moose meat, seal blubber, which bakes in
+		/// the oven, Meat in Bread, and the eitr foods for its mages, Meatballs and Poteitr and the oven pancake, baked and
+		/// unbaked (see CityMageFood)
+		/// </summary>
+		internal const string CookedMoose = "CookedMooseMeat";
+		internal const string MooseMeat = "MooseMeat";
+		internal const string CookedBlubber = "CookedSealBlubber";
+		internal const string SealBlubber = "SealBlubber";
+		internal const string MeatInBread = "MooseKebab";
+		internal const string Meatballs = "MeatballsMashedPoteitr";
+		internal const string OvenPancake = "OvenPancake";
+		internal const string UnbakedPancake = "OvenPancakeUncooked";
+
+		/// <summary>
+		/// The plants a Deep North city's food takes - the berries its Foragers pick and the crops of its farm in the
+		/// Meadows, with the seeds an oat harvest gives, which a windmill grinds into oats and those into flour
+		/// </summary>
+		internal const string Lingonberry = "Lingonberry";
+		internal const string Poteitr = "Poteitr";
+		internal const string Kale = "Kale";
+		internal const string OatSeeds = "OatSeeds";
+		internal const string Oat = "Oat";
+		internal const string OatFlour = "OatFlour";
+
+		/// <summary>
 		/// The foods those on the PC vikings' diet keep up on each of a city's diets
 		/// </summary>
 		internal static readonly string[] DeerDiet = { "OnionSoup", "CookedLoxMeat", CookedDeerMeat };
@@ -111,20 +143,24 @@ namespace VikingVillages
 		internal static readonly string[] HarborFeastDiet = { CookedSeekerMeat, CookedFish, MistlandsFeast };
 		internal static readonly string[] AshlandsDiet = { CookedAsksvin, CookedVolture, OnionSoup };
 		internal static readonly string[] AshlandsFeastDiet = { CookedAsksvin, CookedVolture, AshlandsFeast };
+		internal static readonly string[] DeepNorthDiet = { CookedMoose, MeatInBread, CookedBlubber };
+		internal static readonly string[] DeepNorthFeastDiet = { CookedMoose, MeatInBread, DeepNorthFeast };
 
 		/// <summary>
-		/// The foods the other NPC vikings keep up - a Plains city's on either of its diets, and a harbor's and an Ashlands
-		/// city's on each of their two
+		/// The foods the other NPC vikings keep up - a Plains city's on either of its diets, and a harbor's, an Ashlands
+		/// city's and a Deep North city's on each of their two
 		/// </summary>
 		private static readonly string[] PlainsNPCDiet = { "OnionSoup", "Bread", Cloudberry };
 		private static readonly string[] HarborNPCDiet = { CookedHareMeat, CookedFish };
 		private static readonly string[] HarborFeastNPCDiet = { CookedHareMeat, CookedFish, MistlandsFeast };
 		private static readonly string[] AshlandsNPCDiet = { CookedAsksvin, OnionSoup };
 		private static readonly string[] AshlandsFeastNPCDiet = { CookedAsksvin, OnionSoup, AshlandsFeast };
+		private static readonly string[] DeepNorthNPCDiet = { CookedMoose, CookedBlubber };
+		private static readonly string[] DeepNorthFeastNPCDiet = { CookedMoose, CookedBlubber, DeepNorthFeast };
 
 		/// <summary>
-		/// What a harbor's and an Ashlands city's chests and deliveries have in place of a Plains city's foods and healing
-		/// mead, by the Plains city's, or null for none (see InPlaceOf)
+		/// What a harbor's, an Ashlands city's and a Deep North city's chests and deliveries have in place of a Plains
+		/// city's foods and healing mead, by the Plains city's, or null for none (see InPlaceOf)
 		/// </summary>
 		private static readonly Dictionary<string, string> HarborFoods = new Dictionary<string, string>
 		{
@@ -145,6 +181,16 @@ namespace VikingVillages
 			{ CityBrewing.HealingMead, CityBrewing.HarborHealingMead },
 			{ "Bread", null }
 		};
+		private static readonly Dictionary<string, string> DeepNorthFoods = new Dictionary<string, string>
+		{
+			{ OnionSoup, CookedBlubber },
+			{ "CookedLoxMeat", CookedMoose },
+			{ CookedDeerMeat, MeatInBread },
+			{ LoxMeat, MooseMeat },
+			{ DeerMeat, SealBlubber },
+			{ CityBrewing.HealingMead, CityBrewing.HarborHealingMead },
+			{ "Bread", null }
+		};
 
 		/// <summary>
 		/// Gets what a kind of city's chests and deliveries have in place of an item a Plains city's have
@@ -159,6 +205,10 @@ namespace VikingVillages
 			if (city == CityKind.Ashlands)
 			{
 				foods = AshlandsFoods;
+			}
+			else if (city == CityKind.DeepNorth)
+			{
+				foods = DeepNorthFoods;
 			}
 			return((item != null && foods != null && foods.TryGetValue(item, out string food)) ? food : item);
 		}
@@ -182,6 +232,10 @@ namespace VikingVillages
 					return(AshlandsDiet);
 				case Diet.AshlandsFeast:
 					return(AshlandsFeastDiet);
+				case Diet.DeepNorth:
+					return(DeepNorthDiet);
+				case Diet.DeepNorthFeast:
+					return(DeepNorthFeastDiet);
 				default:
 					return(DeerDiet);
 			}
@@ -204,6 +258,10 @@ namespace VikingVillages
 					return(AshlandsNPCDiet);
 				case Diet.AshlandsFeast:
 					return(AshlandsFeastNPCDiet);
+				case Diet.DeepNorth:
+					return(DeepNorthNPCDiet);
+				case Diet.DeepNorthFeast:
+					return(DeepNorthFeastNPCDiet);
 				default:
 					return(PlainsNPCDiet);
 			}
@@ -211,7 +269,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Checks whether a food is one an injured Dvergr living in a city eats, who eats only to heal - a harbor's cooked
-		/// seeker and hare meat, or an Ashlands city's cooked asksvin tails, leaving the rest to the vikings
+		/// seeker and hare meat, an Ashlands city's cooked asksvin tails or a Deep North city's cooked seal blubber, leaving
+		/// the rest to the vikings
 		/// </summary>
 		/// <param name="prefab">The food's prefab</param>
 		/// <param name="city">The kind of city (see CityKind.BaseOf)</param>
@@ -221,6 +280,10 @@ namespace VikingVillages
 			if (city == CityKind.Ashlands)
 			{
 				return(prefab == CookedAsksvin);
+			}
+			if (city == CityKind.DeepNorth)
+			{
+				return(prefab == CookedBlubber);
 			}
 			return(city == CityKind.Harbor && (prefab == CookedSeekerMeat || prefab == CookedHareMeat));
 		}
@@ -241,6 +304,10 @@ namespace VikingVillages
 			{
 				return(feasts ? Diet.AshlandsFeast : Diet.Ashlands);
 			}
+			if (city == CityKind.DeepNorth)
+			{
+				return(feasts ? Diet.DeepNorthFeast : Diet.DeepNorth);
+			}
 			return(feasts ? Diet.Feast : Diet.Deer);
 		}
 
@@ -251,7 +318,7 @@ namespace VikingVillages
 		/// <returns>True when it does</returns>
 		internal static bool OnFeasts(Diet diet)
 		{
-			return(diet == Diet.Feast || diet == Diet.HarborFeast || diet == Diet.AshlandsFeast);
+			return(diet == Diet.Feast || diet == Diet.HarborFeast || diet == Diet.AshlandsFeast || diet == Diet.DeepNorthFeast);
 		}
 
 		/// <summary>
@@ -264,6 +331,10 @@ namespace VikingVillages
 			if (city == CityKind.Ashlands)
 			{
 				return("soup");
+			}
+			if (city == CityKind.DeepNorth)
+			{
+				return("blubber");
 			}
 			return((city == CityKind.Harbor) ? "hare" : "deer");
 		}
@@ -288,6 +359,10 @@ namespace VikingVillages
 			if (diet == Diet.Ashlands || diet == Diet.AshlandsFeast)
 			{
 				return(CityKind.Ashlands);
+			}
+			if (diet == Diet.DeepNorth || diet == Diet.DeepNorthFeast)
+			{
+				return(CityKind.DeepNorth);
 			}
 			return(OnPlainsDiet(diet) ? CityKind.Plains : CityKind.Harbor);
 		}
@@ -362,8 +437,8 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// The cooked deer meat, or the harbor's hare meat or Ashlands city's onion soup, a city stockpiles for each viking
-		/// on the PC vikings' diet - 2 days of it, at 2.5 a day
+		/// The cooked deer meat, or the harbor's hare meat, Ashlands city's onion soup or Deep North city's seal blubber, a
+		/// city stockpiles for each viking on the PC vikings' diet - 2 days of it, at 2.5 a day
 		/// </summary>
 		internal const int StockpileEach = 5;
 
@@ -380,7 +455,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Gets the food a kind of city stockpiles for its PC vikings that its NPC vikings eat every day, leaving it its
-		/// stockpile (see SharedStockKept) - a harbor's cooked hare meat, or an Ashlands city's onion soup
+		/// stockpile (see SharedStockKept) - a harbor's cooked hare meat, an Ashlands city's onion soup or a Deep North
+		/// city's cooked seal blubber
 		/// </summary>
 		/// <param name="city">The kind of city (see CityKind.BaseOf), or null for a Plains city</param>
 		/// <returns>The food's prefab name, or null in a Plains city, whose NPC vikings eat none of its deer meat</returns>
@@ -389,6 +465,10 @@ namespace VikingVillages
 			if (city == CityKind.Ashlands)
 			{
 				return(OnionSoup);
+			}
+			if (city == CityKind.DeepNorth)
+			{
+				return(CookedBlubber);
 			}
 			return((city == CityKind.Harbor) ? CookedHareMeat : null);
 		}
@@ -746,7 +826,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Checks whether a city viking keeping its foods up eats a food - its diet's (see InDiet), for one on the PC
-		/// vikings' diet with none of its own food to eat the cloudberries, and for one on the PC vikings' diet, the city's
+		/// vikings' diet with none of its own food to eat the cloudberries, and in a Deep North city the lingonberries its
+		/// cooks make things from, and for one on the PC vikings' diet, the city's
 		/// backup food while it's low on food (see BackupFood) and its stockpiled food while it's very low (see
 		/// Stockpiled)
 		/// </summary>
@@ -763,7 +844,8 @@ namespace VikingVillages
 			{
 				return(true);
 			}
-			return(!npc && ((ownFoodGone && prefab == Cloudberry) || (level != Level.Enough && BackupFood(prefab, city)) || (level == Level.VeryLow && prefab == Stockpiled(city))));
+			bool berry = (prefab == Cloudberry || (city == CityKind.DeepNorth && prefab == Lingonberry));
+			return(!npc && ((ownFoodGone && berry) || (level != Level.Enough && BackupFood(prefab, city)) || (level == Level.VeryLow && prefab == Stockpiled(city))));
 		}
 
 		/// <summary>
@@ -1120,17 +1202,19 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// The foods the Chef and Baker make (see Makes), those of a harbor's and of an Ashlands city's, those of any kind
-		/// of city's (see MakesAnywhere), and none for the other professions
+		/// The foods the Chef and Baker make (see Makes), those of a harbor's, an Ashlands city's and a Deep North city's,
+		/// those of any kind of city's (see MakesAnywhere), and none for the other professions
 		/// </summary>
 		private static readonly string[] ChefFoods = { "CookedLoxMeat", CookedDeerMeat, "OnionSoup" };
 		private static readonly string[] HarborChefFoods = { CookedSeekerMeat, CookedHareMeat, CookedFish, Porridge, SeekerAspic };
 		private static readonly string[] AshlandsChefFoods = { CookedAsksvin, CookedVolture, OnionSoup, ScorchingMedley, BerryBroth, MarinatedGreens };
-		private static readonly string[] AllChefFoods = { "CookedLoxMeat", CookedDeerMeat, OnionSoup, CookedSeekerMeat, CookedHareMeat, CookedFish, Porridge, SeekerAspic, CookedAsksvin, CookedVolture, ScorchingMedley, BerryBroth, MarinatedGreens };
+		private static readonly string[] AllChefFoods = { "CookedLoxMeat", CookedDeerMeat, OnionSoup, CookedSeekerMeat, CookedHareMeat, CookedFish, Porridge, SeekerAspic, CookedAsksvin, CookedVolture, ScorchingMedley, BerryBroth, MarinatedGreens, CookedMoose, MeatInBread, Meatballs };
+		private static readonly string[] DeepNorthChefFoods = { CookedMoose, MeatInBread, Meatballs };
 		private static readonly string[] BakerFoods = { CityFeasts.Item, LoxPie, "Bread" };
 		private static readonly string[] HarborBakerFoods = { CityFeasts.HarborItem, MisthareSupreme };
 		private static readonly string[] AshlandsBakerFoods = { CityFeasts.AshlandsItem };
-		private static readonly string[] AllBakerFoods = { CityFeasts.Item, LoxPie, "Bread", CityFeasts.HarborItem, MisthareSupreme, CityFeasts.AshlandsItem };
+		private static readonly string[] DeepNorthBakerFoods = { CityFeasts.DeepNorthItem, CookedBlubber, OvenPancake };
+		private static readonly string[] AllBakerFoods = { CityFeasts.Item, LoxPie, "Bread", CityFeasts.HarborItem, MisthareSupreme, CityFeasts.AshlandsItem, CityFeasts.DeepNorthItem, CookedBlubber, OvenPancake };
 		private static readonly string[] NoFoods = new string[0];
 
 		/// <summary>
@@ -1145,7 +1229,8 @@ namespace VikingVillages
 		{
 			{ "BreadDough", "Bread" },
 			{ "LoxPieUncooked", LoxPie },
-			{ UnbakedMisthare, MisthareSupreme }
+			{ UnbakedMisthare, MisthareSupreme },
+			{ UnbakedPancake, OvenPancake }
 		};
 
 		/// <summary>
@@ -1179,7 +1264,9 @@ namespace VikingVillages
 		/// Chef cooks seeker meat, hare meat and fish and makes Yggdrasil porridge for its Mistlands feasts and mages and
 		/// seeker aspic for its mages (see CityMageFood), and the Baker bakes Misthare Supreme and makes the feasts. In an
 		/// Ashlands city, the Chefs cook asksvin tails and volture meat and make onion soup, the Scorching Medley of its
-		/// Ashlands feasts and its mages' food, and the Baker makes the feasts. The list is shared, so it's only read
+		/// Ashlands feasts and its mages' food, and the Baker makes the feasts. In a Deep North city, the Chef cooks moose
+		/// meat and makes Meat in Bread and the mages' Meatballs and Poteitr, and the Baker makes the feasts and bakes seal
+		/// blubber and the mages' oven pancakes. The list is shared, so it's only read
 		/// </summary>
 		/// <param name="profession">The profession</param>
 		/// <param name="city">The kind of city (see CityKind.BaseOf), or null for a Plains city</param>
@@ -1193,11 +1280,19 @@ namespace VikingVillages
 					{
 						return(AshlandsChefFoods);
 					}
+					if (city == CityKind.DeepNorth)
+					{
+						return(DeepNorthChefFoods);
+					}
 					return((city == CityKind.Harbor) ? HarborChefFoods : ChefFoods);
 				case CityProfessions.Profession.Baker:
 					if (city == CityKind.Ashlands)
 					{
 						return(AshlandsBakerFoods);
+					}
+					if (city == CityKind.DeepNorth)
+					{
+						return(DeepNorthBakerFoods);
 					}
 					return((city == CityKind.Harbor) ? HarborBakerFoods : BakerFoods);
 				default:
@@ -1276,21 +1371,24 @@ namespace VikingVillages
 
 		/// <summary>
 		/// The meat a city's Farmers and Farm Guards slaughter its lox for, and the Cookhouse's chest it's kept in (see
-		/// CityChests), which a harbor keeps its raw seeker meat in and an Ashlands city its asksvin tails, and its pantry,
-		/// which a harbor keeps its raw hare meat in and an Ashlands city its volture meat
+		/// CityChests), which a harbor keeps its raw seeker meat in, an Ashlands city its asksvin tails and a Deep North city
+		/// its moose meat, its pantry, which a harbor keeps its raw hare meat in and an Ashlands city its volture meat, and the
+		/// Bakery's chest a Deep North city keeps its raw seal blubber in
 		/// </summary>
 		internal const string LoxMeat = "LoxMeat";
 		internal const string LoxMeatChest = "Cookhouse:3";
 		internal const string PantryChest = "Cookhouse:2";
+		internal const string BlubberChest = "Bakery:6";
 
 		/// <summary>
 		/// The meat a kind of city's Hunters bring home from a hunt for no meat by name, and the chest each is kept in - a
-		/// Plains city's lox meat, a harbor's seeker and hare meat, which one hunt in the Mistlands brings both of, and an
-		/// Ashlands city's asksvin tails and volture meat
+		/// Plains city's lox meat, a harbor's seeker and hare meat, which one hunt in the Mistlands brings both of, an
+		/// Ashlands city's asksvin tails and volture meat, and a Deep North city's moose meat and seal blubber
 		/// </summary>
 		private static readonly KeyValuePair<string, string>[] PlainsHunted = { new KeyValuePair<string, string>(LoxMeat, LoxMeatChest) };
 		private static readonly KeyValuePair<string, string>[] HarborHunted = { new KeyValuePair<string, string>(SeekerMeat, LoxMeatChest), new KeyValuePair<string, string>(HareMeat, PantryChest) };
 		private static readonly KeyValuePair<string, string>[] AshlandsHunted = { new KeyValuePair<string, string>(AsksvinTail, LoxMeatChest), new KeyValuePair<string, string>(VoltureMeat, PantryChest) };
+		private static readonly KeyValuePair<string, string>[] DeepNorthHunted = { new KeyValuePair<string, string>(MooseMeat, LoxMeatChest), new KeyValuePair<string, string>(SealBlubber, BlubberChest) };
 
 		/// <summary>
 		/// Gets the meat a city's Hunters bring home from a hunt for no meat by name, and the chest each is kept in
@@ -1302,6 +1400,10 @@ namespace VikingVillages
 			if (city == CityKind.Ashlands)
 			{
 				return(AshlandsHunted);
+			}
+			if (city == CityKind.DeepNorth)
+			{
+				return(DeepNorthHunted);
 			}
 			return((city == CityKind.Harbor) ? HarborHunted : PlainsHunted);
 		}

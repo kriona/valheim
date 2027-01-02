@@ -111,8 +111,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// The chests only the buildings past the Plains have, beside those of Roles (see OwnRoles) - the Cookhouse's of sap
-		/// and of mushrooms, the Storage Hall's of a harbor's tools or of an Ashlands city's seeds, farm tools and the
-		/// bones for its shield generators
+		/// and of mushrooms, the Storage Hall's of a harbor's tools or of an Ashlands or Deep North city's seeds, farm tools
+		/// and the bones for its shield generators
 		/// </summary>
 		internal const string SapChest = "Cookhouse:7";
 		internal const string MushroomChest = "Cookhouse:8";
@@ -125,7 +125,8 @@ namespace VikingVillages
 		internal const string GraustenChest = "Storage_Hall:1";
 
 		/// <summary>
-		/// The Smithy's chest of a harbor's carapace or an Ashlands city's asksvin hides
+		/// The Smithy's chest of a harbor's carapace, an Ashlands city's asksvin hides or a Deep North city's moose hides and
+		/// sinew and seal pelts
 		/// </summary>
 		internal const string CarapaceChest = CityHomes.SmithName + ":5";
 
@@ -590,6 +591,50 @@ namespace VikingVillages
 		};
 
 		/// <summary>
+		/// The slots of a Deep North city's chests of lingonberries and of raw seal blubber that each fills at most, 10 or so
+		/// days of either, so its Foragers and Hunters don't go on bringing them home for weeks ahead
+		/// </summary>
+		internal const int LingonberrySlots = 8;
+		internal const int BlubberSlots = 12;
+
+		/// <summary>
+		/// The chests that keep something else in a Deep North city than Roles has, by their roles' names - the Cookhouse's
+		/// chest of onions, with the poteitr and kale of its farm, its chest of onion soup, with the Meat in Bread, its
+		/// pantry, with only backup food, and its chest of wood, with the mages' eitr food (see CityMageFood). The Bakery's
+		/// chest of cloudberries has the lingonberries, its chest of flour the oats, from seeds to flour, its chest of feasts
+		/// the Deep North feasts and the moose meat for them, its chest of bread the cooked seal blubber, its chest of wood
+		/// the oven pancakes waiting for the ovens, and its chest of lox meat for pies the raw blubber. The Brewery has what
+		/// the medium stamina mead takes, with a stack of dandelions for the Midsummer Crowns. Any other chest keeps the
+		/// city's food and healing mead in place of a Plains city's (see InCity). The chests only its buildings have are here
+		/// too (see ToolChest)
+		/// </summary>
+		internal static readonly Dictionary<string, Kept[]> DeepNorthRoles = new Dictionary<string, Kept[]>(System.StringComparer.OrdinalIgnoreCase)
+		{
+			{ "Bakery:0", new[] { S(CityFood.Lingonberry, LingonberrySlots) } },
+			{ "Bakery:1", All(CityFood.OatFlour, CityFood.Oat, CityFood.OatSeeds) },
+			{
+				CityFeasts.Chest,
+				new[]
+				{
+					N(CityFeasts.DeepNorthItem, CityFeasts.DeepNorthKept),
+					N(CityFood.CookedMoose, CityFeasts.DeepNorthMooseKept),
+					N(ResourceBook.DeepNorthSpice, CitySpice.DeepNorth.Stockpile)
+				}
+			},
+			{ "Bakery:3", All(CityFood.CookedBlubber) },
+			{ "Bakery:4", new[] { N("Wood", 200), S(CityFood.UnbakedPancake, BakeWaitSlots) } },
+			{ CityFood.BlubberChest, new[] { S(CityFood.SealBlubber, BlubberSlots) } },
+			{ "Cookhouse:0", All(CityFood.Poteitr, CityFood.Kale) },
+			{ "Cookhouse:1", All(CityFood.MeatInBread) },
+			{ CityFood.PantryChest, new[] { G(Group.Food) } },
+			{ CityMageFood.Chest, new[] { N("Wood", 200), S(CityFood.Meatballs, CityMageFood.Slots), S(CityFood.OvenPancake, CityMageFood.Slots) } },
+			{ FarmingChest, new[] { S("KaleSeeds", 4), S("PoteitrSeeds", 4), N(VillageLife.CultivatorPrefab, CityTools.DeepNorthTools), N(VillageLife.ScythePrefab, CityTools.DeepNorthTools), N(CityShields.Fuel, CityShields.Kept) } },
+			{ CarapaceChest, All(DeepNorthSupplies.MooseHide, DeepNorthSupplies.MooseSinew, DeepNorthSupplies.SealPelt) },
+			{ "Brewery:0", new[] { S(HarborSupplies.Honey, 12) } },
+			{ "Brewery:1", new[] { S("MushroomYellow", 7), S(CityCrafts.CrownIngredient, 1) } }
+		};
+
+		/// <summary>
 		/// What has a home in one kind of city's chests - the prefabs and prefab starts some chest names, and the groups
 		/// some chest keeps
 		/// </summary>
@@ -607,7 +652,7 @@ namespace VikingVillages
 		private static readonly Homes[] homesFound = new Homes[CityKind.All.Length];
 
 		/// <summary>
-		/// Gets the roles of the chests a kind of city has its own of (see HarborRoles and AshlandsRoles)
+		/// Gets the roles of the chests a kind of city has its own of (see HarborRoles, AshlandsRoles and DeepNorthRoles)
 		/// </summary>
 		/// <param name="city">The kind of city (see CityKind.BaseOf), or null for a Plains city</param>
 		/// <returns>The roles by their names, only read, or null for a Plains city</returns>
@@ -616,6 +661,10 @@ namespace VikingVillages
 			if (city == CityKind.Ashlands)
 			{
 				return(AshlandsRoles);
+			}
+			if (city == CityKind.DeepNorth)
+			{
+				return(DeepNorthRoles);
 			}
 			return((city == CityKind.Harbor) ? HarborRoles : null);
 		}

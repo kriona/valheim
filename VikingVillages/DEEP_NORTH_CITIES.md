@@ -217,7 +217,7 @@ That's about 1,000 coins a day from only the meat the city needs, before what go
 In the order to build it, on top of what an Ashlands city adds:
 
 1. **A Deep North kind of city** (built): `CityKind.DeepNorth`, with its professions, names and Watch. Its names are those kept for the Deep North, ending in -heim
-2. **Diets and cooking:** the diets, feast, mages' food, the Dvergr's blubber and the stockpile, with their chests and signs
+2. **Diets and cooking** (built): see [A Deep North City's Food](CITYFOOD.md#a-deep-north-citys-food) in CITYFOOD.md, with its chests and how it mills oats
 3. **Foraging for lingonberries,** which no quest picks today
 4. **Hunts** for moose meat and seal blubber, each by how short it is
 5. **Seasoning of the Gourd** (built): see [Buying Spice](QUESTS.md#buying-spice) in QUESTS.md

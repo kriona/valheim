@@ -4,20 +4,22 @@ using UnityEngine;
 namespace VikingVillages
 {
 	/// <summary>
-	/// The feasts of a city on the feast diet (see CITYFOOD.md), a Plains city's Plains feasts, a harbor's Mistlands feasts
-	/// and an Ashlands city's Ashlands feasts (see Kind) - made by the Baker, kept in the Bakery's chest and set out in the
-	/// barracks and taverns where the city's designs have one, each with Servings servings for those whose diet has it to
-	/// eat a day's of. The Mountains feast in the Jarl's house is decoration, which no one eats and nothing counts
+	/// The feasts of a city on the feast diet (see CITYFOOD.md), a Plains city's Plains feasts, a harbor's Mistlands feasts,
+	/// an Ashlands city's Ashlands feasts and a Deep North city's Deep North feasts (see Kind) - made by the Baker, kept in
+	/// the Bakery's chest and set out in the barracks and taverns where the city's designs have one, each with Servings
+	/// servings for those whose diet has it to eat a day's of. The Mountains feast in the Jarl's house is decoration, which
+	/// no one eats and nothing counts
 	/// </summary>
 	internal static class CityFeasts
 	{
 		/// <summary>
-		/// The Plains, Mistlands and Ashlands feasts as they're carried and kept in a chest, and the Serving Tray one is set
-		/// out with
+		/// The Plains, Mistlands, Ashlands and Deep North feasts as they're carried and kept in a chest, and the Serving Tray
+		/// one is set out with
 		/// </summary>
 		internal const string Item = "FeastPlains_Material";
 		internal const string HarborItem = "FeastMistlands_Material";
 		internal const string AshlandsItem = "FeastAshlands_Material";
+		internal const string DeepNorthItem = "FeastDeepNorth_Material";
 		internal const string TrayPrefab = "Feaster";
 
 		/// <summary>
@@ -52,12 +54,21 @@ namespace VikingVillages
 		internal const int AshlandsMedleyKept = 20;
 
 		/// <summary>
+		/// How many feasts a Deep North city's chest keeps, 5 days of them at 2 a day, and how much cooked moose meat for
+		/// them, 3 days of it
+		/// </summary>
+		internal const int DeepNorthKept = 10;
+		internal const int DeepNorthMooseKept = 20;
+
+		/// <summary>
 		/// How many feasts a new city's Bakery starts with, beside the ones set out - 3 days of them, for the 50 vikings
-		/// of a Plains city on the PC vikings' diet or for the 20 vikings of a harbor or an Ashlands city
+		/// of a Plains city on the PC vikings' diet or for the 20 vikings of a harbor, an Ashlands city or a Deep North
+		/// city
 		/// </summary>
 		internal const int StartingFeasts = 15;
 		internal const int HarborStartingFeasts = 6;
 		internal const int AshlandsStartingFeasts = 6;
+		internal const int DeepNorthStartingFeasts = 6;
 
 		/// <summary>
 		/// The feast a kind of city sets out - its prefab in a chest, its prefab once it's set out, whose food a serving is,
@@ -86,11 +97,12 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// A Plains city's feast, a harbor's and an Ashlands city's
+		/// A Plains city's feast, a harbor's, an Ashlands city's and a Deep North city's
 		/// </summary>
 		internal static readonly Kind Plains = new Kind(Item, CityFood.PlainsFeast, StartingFeasts);
 		internal static readonly Kind Harbor = new Kind(HarborItem, CityFood.MistlandsFeast, HarborStartingFeasts);
 		internal static readonly Kind Ashlands = new Kind(AshlandsItem, CityFood.AshlandsFeast, AshlandsStartingFeasts);
+		internal static readonly Kind DeepNorth = new Kind(DeepNorthItem, CityFood.DeepNorthFeast, DeepNorthStartingFeasts);
 
 		/// <summary>
 		/// Gets the feast a kind of city sets out
@@ -102,6 +114,10 @@ namespace VikingVillages
 			if (city == CityKind.Ashlands)
 			{
 				return(Ashlands);
+			}
+			if (city == CityKind.DeepNorth)
+			{
+				return(DeepNorth);
 			}
 			return((city == CityKind.Harbor) ? Harbor : Plains);
 		}

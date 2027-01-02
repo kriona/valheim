@@ -370,8 +370,9 @@ namespace VikingVillages
 			}
 			string forFeasts = CityMageFood.ForFeasts(city);
 			string feast = CityFeasts.Of(village).Item;
-			Recipe food = CraftRecipe(forFeasts);
-			return(CityMageFood.LeftForFeasts(FeastShort(forFeasts, chests), AmountIn(food, ingredient), ((food != null) ? food.m_amount : 1), FeastShort(feast, chests), AmountIn(CraftRecipe(feast), ingredient)));
+			Recipe food = ((forFeasts != null) ? CraftRecipe(forFeasts) : null);
+			int foodShort = ((forFeasts != null) ? FeastShort(forFeasts, chests) : 0);
+			return(CityMageFood.LeftForFeasts(foodShort, AmountIn(food, ingredient), ((food != null) ? food.m_amount : 1), FeastShort(feast, chests), AmountIn(CraftRecipe(feast), ingredient)));
 		}
 
 		/// <summary>

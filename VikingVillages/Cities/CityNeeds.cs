@@ -152,13 +152,14 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Checks whether a city collects sap - all but one in the Ashlands, which buys it from traders (see
-		/// AshlandsSupplies)
+		/// AshlandsSupplies), and one in the Deep North, whose food takes none
 		/// </summary>
 		/// <param name="ledger">The city's ledger (see CityLedger), or null</param>
 		/// <returns>True when it does</returns>
 		private static bool CollectsSap(CityLedger ledger)
 		{
-			return(ledger != null && CityFood.CityOf(ledger.Diet) != CityKind.Ashlands);
+			CityKind city = ((ledger != null) ? CityFood.CityOf(ledger.Diet) : null);
+			return(city != null && city != CityKind.Ashlands && city != CityKind.DeepNorth);
 		}
 
 		/// <summary>

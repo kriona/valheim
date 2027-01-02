@@ -34,8 +34,8 @@ namespace VikingVillages
 		internal static readonly string[] Meads = { HealingMead, StaminaMead, PoisonMead, HarborHealingMead };
 
 		/// <summary>
-		/// The meads a Plains city's Brewer makes and those a harbor's does, the healing and stamina meads first (see
-		/// StartBase)
+		/// The meads a Plains city's Brewer makes, those a harbor's does and those an Ashlands or Deep North city's does, the
+		/// healing and stamina meads first (see StartBase)
 		/// </summary>
 		private static readonly string[] PlainsMeads = { HealingMead, StaminaMead, PoisonMead };
 		private static readonly string[] HarborMeads = { HarborHealingMead, StaminaMead };
@@ -67,14 +67,14 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Lists the meads a city's Brewer makes - a Plains city's medium healing and stamina meads and poison resistance
-		/// mead, a harbor's major healing mead and medium stamina mead, or an Ashlands city's medium stamina mead alone, as it
-		/// has no blood clots or royal jelly and buys its major healing mead
+		/// mead, a harbor's major healing mead and medium stamina mead, or an Ashlands or Deep North city's medium stamina
+		/// mead alone, as it has no blood clots or royal jelly and buys its major healing mead
 		/// </summary>
 		/// <param name="city">The kind of city (see CityKind.BaseOf)</param>
 		/// <returns>The meads' prefab names</returns>
 		internal static string[] MadeIn(CityKind city)
 		{
-			if (city == CityKind.Ashlands)
+			if (city == CityKind.Ashlands || city == CityKind.DeepNorth)
 			{
 				return(AshlandsMeads);
 			}
