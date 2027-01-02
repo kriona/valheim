@@ -31,7 +31,7 @@ namespace KrionaDevTools
 		/// <param name="config">The plugin's config file</param>
 		internal static void Bind(ConfigFile config)
 		{
-			Transparency = config.Bind("Building", "BuildSmokeTransparency", 50, new ConfigDescription("How transparent the smoke that appears when you build or repair a piece is, as a percentage - 0 is the game's normal smoke and 100 hides it", new AcceptableValueRange<int>(0, 100)));
+			Transparency = config.Bind("Building", "BuildSmokeTransparency", 90, new ConfigDescription("How transparent the smoke that appears when you build or repair a piece is, as a percentage - 0 is the game's normal smoke and 100 hides it", new AcceptableValueRange<int>(0, 100)));
 		}
 
 		/// <summary>

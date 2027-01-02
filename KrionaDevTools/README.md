@@ -81,7 +81,7 @@ What it says in the console is also written to `BepInEx\LogOutput.log`, so you c
 
 - `Enabled` - `false` disables this mod (default `true`)
 - `AllowedCharacters` - the names of the characters that can use this mod, separated by commas, like `Alice, Jane` (default empty - allows everyone)
-- `BuildSmokeTransparency` - how transparent the smoke that appears when you build or repair a piece is, as a percentage. `0` is the game's normal smoke and `100` hides it (default `50`)
+- `BuildSmokeTransparency` - how transparent the smoke that appears when you build or repair a piece is, as a percentage. `0` is the game's normal smoke and `100` hides it (default `90`)
 - `CloseMapAfterTeleport` - closes the map after Ctrl + middle-click on it teleports you (default `true`)
 - `ReloadPlanBuildBlueprints` - with PlanBuild installed, adds, updates and removes its blueprints as you change the files in its blueprints folder, without restarting the game (default `true`)
 
