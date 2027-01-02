@@ -42,7 +42,7 @@ namespace VikingVillages
 			{
 				return(DeepNorthFoods);
 			}
-			return((city == CityKind.Harbor) ? HarborFoods : Foods);
+			return((city == CityKind.Mistlands) ? HarborFoods : Foods);
 		}
 
 		/// <summary>
@@ -85,7 +85,7 @@ namespace VikingVillages
 		/// <returns>True when they do</returns>
 		private static bool Cooks(string prefab, CityKind city)
 		{
-			string[] from = ((city == CityKind.Harbor) ? HarborCookedFrom : CookedFrom);
+			string[] from = ((city == CityKind.Mistlands) ? HarborCookedFrom : CookedFrom);
 			if (city == CityKind.Ashlands)
 			{
 				from = AshlandsCookedFrom;

@@ -63,7 +63,7 @@ namespace VikingVillages.Tests
 		{
 			Dictionary<string, int> held = new Dictionary<string, int> { { VillageLife.ScythePrefab, 2 }, { VillageLife.CultivatorPrefab, 3 } };
 			Assert.Equal(new List<string> { VillageLife.ScythePrefab }, CityTools.Short(held, 0, CityKind.Ashlands));
-			Assert.Empty(CityTools.Short(held, 0, CityKind.Harbor));
+			Assert.Empty(CityTools.Short(held, 0, CityKind.Mistlands));
 			CityChests.Kept[] chest = CityChests.RoleFrom(CityChests.FarmingChest, CityKind.Ashlands);
 			foreach (string tool in new[] { VillageLife.ScythePrefab, VillageLife.CultivatorPrefab })
 			{

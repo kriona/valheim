@@ -57,9 +57,9 @@ namespace VikingVillages.Tests
 		public void OnlyAnAshlandsCityIsSupplied()
 		{
 			Assert.True(Find(CityKind.Ashlands, AshlandsSupplies.AsksvinHide).BuyOnly);
-			Assert.Null(Find(CityKind.Harbor, AshlandsSupplies.AsksvinHide));
-			Assert.True(Find(CityKind.Harbor, QuestLoot.Magecap).BuyOnly);
-			Assert.Equal(1, Find(CityKind.Harbor, SapExtractors.Sap).Stacks);
+			Assert.Null(Find(CityKind.Mistlands, AshlandsSupplies.AsksvinHide));
+			Assert.True(Find(CityKind.Mistlands, QuestLoot.Magecap).BuyOnly);
+			Assert.Equal(1, Find(CityKind.Mistlands, SapExtractors.Sap).Stacks);
 			List<TraderStock.Line> own = TraderStock.CityLinesFor(TraderStock.Ashlands, false, CityKind.Ashlands);
 			Assert.Contains(own, (TraderStock.Line line) => line.Prefab == AshlandsSupplies.AsksvinHide && line.BuyOnly);
 			Assert.Contains(own, (TraderStock.Line line) => line.Prefab == CityFood.Vineberry && !line.BuyOnly);

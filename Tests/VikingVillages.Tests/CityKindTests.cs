@@ -21,10 +21,10 @@ namespace VikingVillages.Tests
 			Assert.Equal(CityKind.PlainsNPCs, CityKind.Plains.NPCs);
 			Assert.Equal(6, CityKind.Plains.PerShift);
 			Assert.Equal(47, CityKind.Plains.SharedSleepers);
-			Assert.Equal(38, CityKind.Harbor.Population);
-			Assert.Equal(9, CityKind.Harbor.NPCs);
-			Assert.Equal(3, CityKind.Harbor.PerShift);
-			Assert.Equal(26, CityKind.Harbor.SharedSleepers);
+			Assert.Equal(38, CityKind.Mistlands.Population);
+			Assert.Equal(9, CityKind.Mistlands.NPCs);
+			Assert.Equal(3, CityKind.Mistlands.PerShift);
+			Assert.Equal(26, CityKind.Mistlands.SharedSleepers);
 			Assert.Equal(40, CityKind.Ashlands.Population);
 			Assert.Equal(12, CityKind.Ashlands.NPCs);
 			Assert.Equal(3, CityKind.Ashlands.PerShift);
@@ -60,7 +60,7 @@ namespace VikingVillages.Tests
 		{
 			Assert.True(CityKind.DeepNorth.Names.Length >= 6);
 			Assert.All(CityKind.DeepNorth.Names, (string name) => Assert.EndsWith("heim", name));
-			foreach (CityKind other in new[] { CityKind.Plains, CityKind.Harbor, CityKind.Ashlands })
+			foreach (CityKind other in new[] { CityKind.Plains, CityKind.Mistlands, CityKind.Ashlands })
 			{
 				Assert.DoesNotContain(CityKind.DeepNorth.Names, (string name) => System.Array.IndexOf(other.Names, name) >= 0);
 			}
@@ -116,7 +116,7 @@ namespace VikingVillages.Tests
 		{
 			Assert.True(CityKind.Ashlands.Names.Length >= 6);
 			Assert.All(CityKind.Ashlands.Names, (string name) => Assert.True(name.EndsWith("borg", System.StringComparison.OrdinalIgnoreCase) || name.EndsWith("berg"), name));
-			Assert.DoesNotContain(CityKind.Ashlands.Names, (string name) => System.Array.IndexOf(CityKind.Plains.Names, name) >= 0 || System.Array.IndexOf(CityKind.Harbor.Names, name) >= 0);
+			Assert.DoesNotContain(CityKind.Ashlands.Names, (string name) => System.Array.IndexOf(CityKind.Plains.Names, name) >= 0 || System.Array.IndexOf(CityKind.Mistlands.Names, name) >= 0);
 		}
 
 		/// <summary>
@@ -196,9 +196,9 @@ namespace VikingVillages.Tests
 		[Fact]
 		public void NamesHarborsNess()
 		{
-			Assert.True(CityKind.Harbor.Names.Length >= 6);
-			Assert.All(CityKind.Harbor.Names, (string name) => Assert.EndsWith("ness", name));
-			Assert.DoesNotContain(CityKind.Harbor.Names, (string name) => System.Array.IndexOf(CityKind.Plains.Names, name) >= 0);
+			Assert.True(CityKind.Mistlands.Names.Length >= 6);
+			Assert.All(CityKind.Mistlands.Names, (string name) => Assert.EndsWith("ness", name));
+			Assert.DoesNotContain(CityKind.Mistlands.Names, (string name) => System.Array.IndexOf(CityKind.Plains.Names, name) >= 0);
 		}
 
 		/// <summary>
@@ -240,9 +240,9 @@ namespace VikingVillages.Tests
 		[Fact]
 		public void SplitsAHarborBetweenItsPeoples()
 		{
-			Assert.True(CityKind.Harbor.HasDvergr);
+			Assert.True(CityKind.Mistlands.HasDvergr);
 			Assert.False(CityKind.Plains.HasDvergr);
-			List<CityProfessions.Role> dvergr = Fill(CityKind.Harbor).FindAll((CityProfessions.Role one) => one.Dvergr);
+			List<CityProfessions.Role> dvergr = Fill(CityKind.Mistlands).FindAll((CityProfessions.Role one) => one.Dvergr);
 			Assert.Equal(19, dvergr.Count);
 			Assert.Equal(15, dvergr.FindAll((CityProfessions.Role one) => !one.NPC).Count);
 			Assert.DoesNotContain(Fill(CityKind.Plains), (CityProfessions.Role one) => one.Dvergr);
@@ -255,7 +255,7 @@ namespace VikingVillages.Tests
 		[Fact]
 		public void HarborsPCForagersAreDvergr()
 		{
-			List<CityProfessions.Role> city = Fill(CityKind.Harbor);
+			List<CityProfessions.Role> city = Fill(CityKind.Mistlands);
 			Assert.False(Assert.Single(city, (CityProfessions.Role one) => one.Profession == Profession.Woodcutter).Dvergr);
 			List<CityProfessions.Role> foragers = city.FindAll((CityProfessions.Role one) => one.Profession == Profession.Forager);
 			Assert.Equal(4, foragers.Count);
@@ -272,16 +272,16 @@ namespace VikingVillages.Tests
 			for (int seed = 1; seed <= 50; seed++)
 			{
 				System.Func<int, int> pick = CityLayoutTests.Seeded(seed);
-				List<CityProfessions.Role> city = Fill(CityKind.Harbor);
+				List<CityProfessions.Role> city = Fill(CityKind.Mistlands);
 				for (int i = 0; i < 25; i++)
 				{
 					city.RemoveAt(1 + pick(city.Count - 1));
 				}
-				while (city.Count < CityKind.Harbor.Population)
+				while (city.Count < CityKind.Mistlands.Population)
 				{
-					city.Add(CityFolk.Next(CityKind.Harbor, city, false, true, null));
+					city.Add(CityFolk.Next(CityKind.Mistlands, city, false, true, null));
 				}
-				foreach (CityProfessions.Slot slot in CityKind.Harbor.Slots)
+				foreach (CityProfessions.Slot slot in CityKind.Mistlands.Slots)
 				{
 					Assert.Equal(slot.Count, city.FindAll((CityProfessions.Role one) => one.Equals(slot.Role)).Count);
 				}
@@ -312,11 +312,11 @@ namespace VikingVillages.Tests
 		[InlineData(100)]
 		public void KeepsAMageOnEachShift(int percent)
 		{
-			int perShift = CityKind.Harbor.PerShift;
+			int perShift = CityKind.Mistlands.PerShift;
 			for (int seed = 1; seed <= 200; seed++)
 			{
 				System.Func<int, int> pick = CityLayoutTests.Seeded(seed);
-				List<bool> coming = Fill(CityKind.Harbor).FindAll((CityProfessions.Role one) => one.Profession == Profession.Watch).ConvertAll((CityProfessions.Role one) => one.Dvergr);
+				List<bool> coming = Fill(CityKind.Mistlands).FindAll((CityProfessions.Role one) => one.Profession == Profession.Watch).ConvertAll((CityProfessions.Role one) => one.Dvergr);
 				List<CityProfessions.Watcher> watch = new List<CityProfessions.Watcher>();
 				while (coming.Count > 0)
 				{
@@ -345,7 +345,7 @@ namespace VikingVillages.Tests
 		[Fact]
 		public void MakesAVikingTheMageAShiftLacks()
 		{
-			int perShift = CityKind.Harbor.PerShift;
+			int perShift = CityKind.Mistlands.PerShift;
 			CityProfessions.Shift night = CityProfessions.Shift.Night;
 			List<CityProfessions.Watcher> watch = new List<CityProfessions.Watcher>();
 			for (int i = 0; i < perShift - 1; i++)
@@ -373,9 +373,9 @@ namespace VikingVillages.Tests
 		[Fact]
 		public void HousesDvergrTogether()
 		{
-			Assert.Equal(CityHomes.DesignFor(Profession.Smith, true), CityHomes.HomeFor(CityKind.Harbor, Profession.MaintenanceWorker, true));
+			Assert.Equal(CityHomes.DesignFor(Profession.Smith, true), CityHomes.HomeFor(CityKind.Mistlands, Profession.MaintenanceWorker, true));
 			Assert.Equal(CityDesigns.TavernName, CityHomes.HomeFor(CityKind.Plains, Profession.MaintenanceWorker, true));
-			Assert.Equal(CityDesigns.BarracksName, CityHomes.HomeFor(CityKind.Harbor, Profession.Watch, false));
+			Assert.Equal(CityDesigns.BarracksName, CityHomes.HomeFor(CityKind.Mistlands, Profession.Watch, false));
 		}
 
 		/// <summary>
@@ -384,12 +384,12 @@ namespace VikingVillages.Tests
 		[Fact]
 		public void MarriesOnlyVikings()
 		{
-			Assert.Null(CityMarriage.SpouseSide(CityKind.Harbor, new CityProfessions.Role { Profession = Profession.Adventurer, Dvergr = true }));
-			Assert.Null(CityMarriage.SpouseSide(CityKind.Harbor, (Profession.Merchant, true)));
-			System.Predicate<CityProfessions.Role> forBaker = CityMarriage.SpouseSide(CityKind.Harbor, (Profession.Baker, true));
+			Assert.Null(CityMarriage.SpouseSide(CityKind.Mistlands, new CityProfessions.Role { Profession = Profession.Adventurer, Dvergr = true }));
+			Assert.Null(CityMarriage.SpouseSide(CityKind.Mistlands, (Profession.Merchant, true)));
+			System.Predicate<CityProfessions.Role> forBaker = CityMarriage.SpouseSide(CityKind.Mistlands, (Profession.Baker, true));
 			Assert.True(forBaker((Profession.Hunter, false)));
 			Assert.False(forBaker(new CityProfessions.Role { Profession = Profession.Hunter, Dvergr = true }));
-			System.Predicate<CityProfessions.Role> forHunter = CityMarriage.SpouseSide(CityKind.Harbor, (Profession.Hunter, false));
+			System.Predicate<CityProfessions.Role> forHunter = CityMarriage.SpouseSide(CityKind.Mistlands, (Profession.Hunter, false));
 			Assert.True(forHunter((Profession.Baker, true)));
 			Assert.False(forHunter((Profession.Merchant, true)));
 		}
@@ -400,7 +400,7 @@ namespace VikingVillages.Tests
 		[Fact]
 		public void LeavesDvergrOutOfTheDiets()
 		{
-			CityFood.CountDiets(CityKind.Harbor, false, out int pcs, out int npcs);
+			CityFood.CountDiets(CityKind.Mistlands, false, out int pcs, out int npcs);
 			Assert.Equal(19, pcs + npcs);
 		}
 
@@ -415,14 +415,14 @@ namespace VikingVillages.Tests
 			for (int seed = 1; seed <= 200; seed++)
 			{
 				System.Func<int, int> pick = CityLayoutTests.Seeded(seed);
-				Profession[] spouses = CityMarriage.PickSpouses(CityKind.Harbor, CityMarriage.PickJarlSpouse(CityKind.Harbor, pick), null, pick);
+				Profession[] spouses = CityMarriage.PickSpouses(CityKind.Mistlands, CityMarriage.PickJarlSpouse(CityKind.Mistlands, pick), null, pick);
 				for (int married = 0; married < spouses.Length; married++)
 				{
 					Profession profession = (Profession)married;
-					Assert.Equal(CityMarriage.IsMarried(profession) && profession != Profession.Weaver && !CityKind.Harbor.SharesHome(profession), spouses[married] != Profession.None);
+					Assert.Equal(CityMarriage.IsMarried(profession) && profession != Profession.Weaver && !CityKind.Mistlands.SharesHome(profession), spouses[married] != Profession.None);
 				}
 				Assert.DoesNotContain(Profession.Forager, spouses);
-				foreach (CityProfessions.Slot slot in CityKind.Harbor.Slots)
+				foreach (CityProfessions.Slot slot in CityKind.Mistlands.Slots)
 				{
 					Assert.True(slot.Dvergr || !CityMarriage.IsCandidate(slot.Profession, slot.NPC) || System.Array.FindAll(spouses, (Profession spouse) => spouse == slot.Profession).Length <= slot.Count);
 				}
@@ -436,7 +436,7 @@ namespace VikingVillages.Tests
 		[Fact]
 		public void OnlyAHarborsNPCForagerTakesUpAShop()
 		{
-			CityProfessions.Slot heir = Assert.Single(CityKind.Harbor.Slots, (CityProfessions.Slot slot) => CitySuccession.IsOnlyShopHeir(CityKind.Harbor, slot));
+			CityProfessions.Slot heir = Assert.Single(CityKind.Mistlands.Slots, (CityProfessions.Slot slot) => CitySuccession.IsOnlyShopHeir(CityKind.Mistlands, slot));
 			Assert.Equal(Profession.Forager, heir.Profession);
 			Assert.True(heir.NPC);
 			Assert.DoesNotContain(CityKind.Plains.Slots, (CityProfessions.Slot slot) => CitySuccession.IsOnlyShopHeir(CityKind.Plains, slot));
@@ -491,7 +491,7 @@ namespace VikingVillages.Tests
 				new VillageBlueprints.Design { Name = "Loose", City = "" }
 			};
 			Assert.Equal("Gate", Assert.Single(CityDesigns.Of(CityKind.Plains, all)).Name);
-			Assert.Equal("Roost", Assert.Single(CityDesigns.Of(CityKind.Harbor, all)).Name);
+			Assert.Equal("Roost", Assert.Single(CityDesigns.Of(CityKind.Mistlands, all)).Name);
 		}
 	}
 }

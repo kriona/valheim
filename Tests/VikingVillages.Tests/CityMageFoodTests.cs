@@ -71,9 +71,9 @@ namespace VikingVillages.Tests
 		[Fact]
 		public void MakesTheFeastsFoodFirst()
 		{
-			Assert.Equal(CityFood.Porridge, CityMageFood.First(CityKind.Harbor, 1, (string food) => 3f));
-			Assert.Equal(CityFood.SeekerAspic, CityMageFood.First(CityKind.Harbor, 0, (string food) => ((food == CityFood.SeekerAspic) ? 1f : 2f)));
-			Assert.Equal(CityFood.Porridge, CityMageFood.First(CityKind.Harbor, 0, (string food) => ((food == CityFood.SeekerAspic) ? 2f : 1f)));
+			Assert.Equal(CityFood.Porridge, CityMageFood.First(CityKind.Mistlands, 1, (string food) => 3f));
+			Assert.Equal(CityFood.SeekerAspic, CityMageFood.First(CityKind.Mistlands, 0, (string food) => ((food == CityFood.SeekerAspic) ? 1f : 2f)));
+			Assert.Equal(CityFood.Porridge, CityMageFood.First(CityKind.Mistlands, 0, (string food) => ((food == CityFood.SeekerAspic) ? 2f : 1f)));
 			Assert.Equal(CityFood.ScorchingMedley, CityMageFood.First(CityKind.Ashlands, 1, (string food) => 0f));
 			Assert.Equal(CityFood.MarinatedGreens, CityMageFood.First(CityKind.Ashlands, 0, (string food) => ((food == CityFood.MarinatedGreens) ? 1f : 2f)));
 			Assert.Null(CityMageFood.ForFeasts(CityKind.DeepNorth));
@@ -93,8 +93,8 @@ namespace VikingVillages.Tests
 		[Fact]
 		public void MagesLeaveTheFeastsTheirIngredients()
 		{
-			Assert.True(CityMageFood.LeavesForFeasts(CityFood.SeekerAspic, CityKind.Harbor));
-			Assert.False(CityMageFood.LeavesForFeasts(CityFood.Porridge, CityKind.Harbor));
+			Assert.True(CityMageFood.LeavesForFeasts(CityFood.SeekerAspic, CityKind.Mistlands));
+			Assert.False(CityMageFood.LeavesForFeasts(CityFood.Porridge, CityKind.Mistlands));
 			Assert.True(CityMageFood.LeavesForFeasts(CityFood.BerryBroth, CityKind.Ashlands));
 			Assert.False(CityMageFood.LeavesForFeasts(CityFood.ScorchingMedley, CityKind.Ashlands));
 			Assert.False(CityMageFood.LeavesForFeasts(CityFood.OnionSoup, CityKind.Ashlands));
@@ -204,9 +204,9 @@ namespace VikingVillages.Tests
 		{
 			CityStock.Chest chest = new CityStock.Chest { Role = CityMageFood.Chest };
 			chest.Entries.AddRange(CityStock.Buildings["Cookhouse"][5]);
-			Assert.Contains(CityStock.EntriesFor(CityKind.Harbor, chest), (CityStock.Entry entry) => entry.Item == "Wood" && entry.Count == 50);
-			Assert.Contains(CityStock.EntriesFor(CityKind.Harbor, chest), (CityStock.Entry entry) => entry.Item == CityFood.SeekerAspic && entry.Count == CityMageFood.StartingAspic);
-			Assert.Contains(CityStock.EntriesFor(CityKind.Harbor, chest), (CityStock.Entry entry) => entry.Item == CityFood.Porridge && entry.Count == CityMageFood.StartingPorridge);
+			Assert.Contains(CityStock.EntriesFor(CityKind.Mistlands, chest), (CityStock.Entry entry) => entry.Item == "Wood" && entry.Count == 50);
+			Assert.Contains(CityStock.EntriesFor(CityKind.Mistlands, chest), (CityStock.Entry entry) => entry.Item == CityFood.SeekerAspic && entry.Count == CityMageFood.StartingAspic);
+			Assert.Contains(CityStock.EntriesFor(CityKind.Mistlands, chest), (CityStock.Entry entry) => entry.Item == CityFood.Porridge && entry.Count == CityMageFood.StartingPorridge);
 			Assert.DoesNotContain(CityStock.EntriesFor(CityKind.Plains, chest), (CityStock.Entry entry) => CityMageFood.Is(entry.Item));
 		}
 	}

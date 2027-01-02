@@ -201,7 +201,7 @@ namespace VikingVillages
 		/// nothing in its place</returns>
 		internal static string InPlaceOf(string item, CityKind city)
 		{
-			Dictionary<string, string> foods = ((city == CityKind.Harbor) ? HarborFoods : null);
+			Dictionary<string, string> foods = ((city == CityKind.Mistlands) ? HarborFoods : null);
 			if (city == CityKind.Ashlands)
 			{
 				foods = AshlandsFoods;
@@ -285,7 +285,7 @@ namespace VikingVillages
 			{
 				return(prefab == CookedBlubber);
 			}
-			return(city == CityKind.Harbor && (prefab == CookedSeekerMeat || prefab == CookedHareMeat));
+			return(city == CityKind.Mistlands && (prefab == CookedSeekerMeat || prefab == CookedHareMeat));
 		}
 
 		/// <summary>
@@ -296,7 +296,7 @@ namespace VikingVillages
 		/// <returns>The diet</returns>
 		internal static Diet DietFor(CityKind city, bool feasts)
 		{
-			if (city == CityKind.Harbor)
+			if (city == CityKind.Mistlands)
 			{
 				return(feasts ? Diet.HarborFeast : Diet.Harbor);
 			}
@@ -336,7 +336,7 @@ namespace VikingVillages
 			{
 				return("blubber");
 			}
-			return((city == CityKind.Harbor) ? "hare" : "deer");
+			return((city == CityKind.Mistlands) ? "hare" : "deer");
 		}
 
 		/// <summary>
@@ -364,7 +364,7 @@ namespace VikingVillages
 			{
 				return(CityKind.DeepNorth);
 			}
-			return(OnPlainsDiet(diet) ? CityKind.Plains : CityKind.Harbor);
+			return(OnPlainsDiet(diet) ? CityKind.Plains : CityKind.Mistlands);
 		}
 
 		/// <summary>
@@ -470,7 +470,7 @@ namespace VikingVillages
 			{
 				return(CookedBlubber);
 			}
-			return((city == CityKind.Harbor) ? CookedHareMeat : null);
+			return((city == CityKind.Mistlands) ? CookedHareMeat : null);
 		}
 
 		/// <summary>
@@ -595,7 +595,7 @@ namespace VikingVillages
 		/// <returns>True when they do</returns>
 		internal static bool EatsDvergrFood(string prefab, Diet diet)
 		{
-			return(System.Array.IndexOf(DvergrFoods, prefab) >= 0 && !(CityOf(diet) == CityKind.Harbor && prefab == MisthareSupreme));
+			return(System.Array.IndexOf(DvergrFoods, prefab) >= 0 && !(CityOf(diet) == CityKind.Mistlands && prefab == MisthareSupreme));
 		}
 
 		/// <summary>
@@ -821,7 +821,7 @@ namespace VikingVillages
 		/// <returns>True when it is</returns>
 		internal static bool BackupFood(string prefab, CityKind city)
 		{
-			return(!(city == CityKind.Harbor && prefab == HarborSupplies.Carrot) && !CityChests.HasNamedHome(prefab, city));
+			return(!(city == CityKind.Mistlands && prefab == HarborSupplies.Carrot) && !CityChests.HasNamedHome(prefab, city));
 		}
 
 		/// <summary>
@@ -1284,7 +1284,7 @@ namespace VikingVillages
 					{
 						return(DeepNorthChefFoods);
 					}
-					return((city == CityKind.Harbor) ? HarborChefFoods : ChefFoods);
+					return((city == CityKind.Mistlands) ? HarborChefFoods : ChefFoods);
 				case CityProfessions.Profession.Baker:
 					if (city == CityKind.Ashlands)
 					{
@@ -1294,7 +1294,7 @@ namespace VikingVillages
 					{
 						return(DeepNorthBakerFoods);
 					}
-					return((city == CityKind.Harbor) ? HarborBakerFoods : BakerFoods);
+					return((city == CityKind.Mistlands) ? HarborBakerFoods : BakerFoods);
 				default:
 					return(NoFoods);
 			}
@@ -1405,7 +1405,7 @@ namespace VikingVillages
 			{
 				return(DeepNorthHunted);
 			}
-			return((city == CityKind.Harbor) ? HarborHunted : PlainsHunted);
+			return((city == CityKind.Mistlands) ? HarborHunted : PlainsHunted);
 		}
 
 		/// <summary>

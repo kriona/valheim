@@ -50,7 +50,7 @@ namespace VikingVillages
 		/// The harbor of the Mistlands, whose names are those kept for the Mistlands, ending in -ness. About half its vikings
 		/// are Dvergr, its Jarl a Viking. The Watch's Dvergr have a mage on each shift (see CityProfessions.PickShift)
 		/// </summary>
-		internal static readonly CityKind Harbor = new CityKind(1, "harbor", ResourceBook.Mistlands, "Mistlands", System.Array.FindAll(VillageNames.AutoNames, (string name) => VillageNames.KeptBiome(name) == ResourceBook.Mistlands), new[]
+		internal static readonly CityKind Mistlands = new CityKind(1, "harbor", ResourceBook.Mistlands, "Mistlands", System.Array.FindAll(VillageNames.AutoNames, (string name) => VillageNames.KeptBiome(name) == ResourceBook.Mistlands), new[]
 		{
 			PC(CityProfessions.Profession.Watch, 6),
 			Dvergr(PC(CityProfessions.Profession.Watch, 6)),
@@ -131,7 +131,7 @@ namespace VikingVillages
 		/// <summary>
 		/// Every kind, by its Id
 		/// </summary>
-		internal static readonly CityKind[] All = { Plains, Harbor, Ashlands, DeepNorth };
+		internal static readonly CityKind[] All = { Plains, Mistlands, Ashlands, DeepNorth };
 
 		/// <summary>
 		/// Its number on an anchor, which never changes, and what the log calls a city of it
@@ -347,7 +347,7 @@ namespace VikingVillages
 		/// <returns>True when it is, false for any other city or village</returns>
 		public static bool IsHarbor(Village village)
 		{
-			return(BaseOf(village) == Harbor);
+			return(BaseOf(village) == Mistlands);
 		}
 
 		/// <summary>

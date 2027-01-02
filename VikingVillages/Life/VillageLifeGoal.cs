@@ -1327,7 +1327,7 @@ namespace VikingVillages
 					holdings.AddStation(Utils.GetPrefabName(spawner.gameObject), 1);
 				}
 			}
-			if (village.IsCity() && CityKind.BaseOf(village.Zdo).Id == CityKind.Harbor.Id)
+			if (village.IsCity() && CityKind.BaseOf(village.Zdo).Id == CityKind.Mistlands.Id)
 			{
 				holdings.AddStation(SapExtractors.Station, 1);
 				if (HarborValkyries.Ready(village) > 0)

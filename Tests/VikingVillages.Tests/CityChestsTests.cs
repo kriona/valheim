@@ -285,8 +285,8 @@ namespace VikingVillages.Tests
 		{
 			foreach (string mushroom in new[] { QuestLoot.JotunPuffs, QuestLoot.Magecap })
 			{
-				Assert.Equal(100, CityChests.Room(CityChests.RoleFrom(CityChests.MushroomChest, CityKind.Harbor), Item(mushroom, CityChests.Group.Food, 50), 24, 0, 0, 0));
-				Assert.False(CityFood.BackupFood(mushroom, CityKind.Harbor));
+				Assert.Equal(100, CityChests.Room(CityChests.RoleFrom(CityChests.MushroomChest, CityKind.Mistlands), Item(mushroom, CityChests.Group.Food, 50), 24, 0, 0, 0));
+				Assert.False(CityFood.BackupFood(mushroom, CityKind.Mistlands));
 			}
 		}
 
@@ -308,10 +308,10 @@ namespace VikingVillages.Tests
 		public void HarborsHaveTheirOwnChests(string role, string prefab, int maxStack, int most)
 		{
 			CityChests.Facts item = Item(prefab, CityChests.Group.None, maxStack);
-			Assert.Equal(most, CityChests.Room(CityChests.RoleFrom(role, CityKind.Harbor), item, 24, 0, 0, 0));
-			foreach (string other in CityChests.RoleNames(CityKind.Harbor))
+			Assert.Equal(most, CityChests.Room(CityChests.RoleFrom(role, CityKind.Mistlands), item, 24, 0, 0, 0));
+			foreach (string other in CityChests.RoleNames(CityKind.Mistlands))
 			{
-				Assert.True(other == role || CityChests.KeptBy(CityChests.RoleFrom(other, CityKind.Harbor), item) == null, other + " keeps " + prefab);
+				Assert.True(other == role || CityChests.KeptBy(CityChests.RoleFrom(other, CityKind.Mistlands), item) == null, other + " keeps " + prefab);
 			}
 			Assert.Null(CityChests.RoleFrom(role));
 			Assert.DoesNotContain(role, CityChests.RoleNames(CityKind.Plains));

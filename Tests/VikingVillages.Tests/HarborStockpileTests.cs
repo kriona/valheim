@@ -35,7 +35,7 @@ namespace VikingVillages.Tests
 		[Fact]
 		public void KeepsTwoDaysForThePCVikings()
 		{
-			CityFood.CountDiets(CityKind.Harbor, false, out int pcs, out int _);
+			CityFood.CountDiets(CityKind.Mistlands, false, out int pcs, out int _);
 			Assert.Equal(14, pcs);
 			Assert.Equal(70, CityFood.SharedStockKept(CityFood.Diet.HarborFeast, pcs));
 			Assert.Equal(0, CityFood.SharedStockKept(CityFood.Diet.Harbor, pcs));
@@ -52,10 +52,10 @@ namespace VikingVillages.Tests
 		public void PCVikingsEatItWhileFoodIsVeryLow()
 		{
 			CityFood.Diet diet = CityFood.Diet.HarborFeast;
-			Assert.False(CityFood.Eats(CityFood.CookedHareMeat, false, false, CityFood.Level.Enough, diet, CityKind.Harbor));
-			Assert.False(CityFood.Eats(CityFood.CookedHareMeat, false, false, CityFood.Level.Low, diet, CityKind.Harbor));
-			Assert.True(CityFood.Eats(CityFood.CookedHareMeat, false, false, CityFood.Level.VeryLow, diet, CityKind.Harbor));
-			Assert.Equal(CityFood.CookedHareMeat, CityFood.Stockpiled(CityKind.Harbor));
+			Assert.False(CityFood.Eats(CityFood.CookedHareMeat, false, false, CityFood.Level.Enough, diet, CityKind.Mistlands));
+			Assert.False(CityFood.Eats(CityFood.CookedHareMeat, false, false, CityFood.Level.Low, diet, CityKind.Mistlands));
+			Assert.True(CityFood.Eats(CityFood.CookedHareMeat, false, false, CityFood.Level.VeryLow, diet, CityKind.Mistlands));
+			Assert.Equal(CityFood.CookedHareMeat, CityFood.Stockpiled(CityKind.Mistlands));
 			Assert.Equal(CityFood.CookedDeerMeat, CityFood.Stockpiled(CityKind.Plains));
 		}
 
@@ -117,7 +117,7 @@ namespace VikingVillages.Tests
 		[Fact]
 		public void StartsWithTheStockpile()
 		{
-			CityFood.CountDiets(CityKind.Harbor, false, out int pcs, out int _);
+			CityFood.CountDiets(CityKind.Mistlands, false, out int pcs, out int _);
 			int starts = CityDeliveries.Target(CityFood.CookedHareMeat, CityStock.OthersPCs, CityStock.OthersNPCs, DayLength, BurnTime, CityFood.Diet.HarborFeast);
 			Assert.InRange(starts, CityFood.SharedStockKept(CityFood.Diet.HarborFeast, pcs) + 1, CityChests.PantryCookedHareSlots * 20);
 		}

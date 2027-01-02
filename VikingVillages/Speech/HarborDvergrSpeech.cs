@@ -3,7 +3,7 @@ using System.Collections.Generic;
 namespace VikingVillages
 {
 	/// <summary>
-	/// What the Dvergr say in a harbor (see CityKind.Harbor) - its own Dvergr, Whitebeards who left their mines to live
+	/// What the Dvergr say in a harbor (see CityKind.Mistlands) - its own Dvergr, Whitebeards who left their mines to live
 	/// over the water with vikings, about the sea, the boats and their viking Jarl, and an envoy's Redbeards about water
 	/// that doesn't boil. These join the lines they say anywhere (see VillageDvergrSpeech and AshlandsDvergrSpeech), less
 	/// those that don't fit there (see LeftOut). The two also have their own talks with each other

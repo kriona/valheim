@@ -81,9 +81,9 @@ namespace VikingVillages.Tests
 		[Fact]
 		public void HarborsNeedNoCapes()
 		{
-			Assert.Equal(0, CityCrafts.Target(CityKind.Harbor, CityCrafts.LoxCape));
-			Assert.Equal(0, CityCrafts.Target(CityKind.Harbor, CityCrafts.LinenCape));
-			Assert.True(CityNeeds.RaidsFrostCaves(CityKind.Harbor, false));
+			Assert.Equal(0, CityCrafts.Target(CityKind.Mistlands, CityCrafts.LoxCape));
+			Assert.Equal(0, CityCrafts.Target(CityKind.Mistlands, CityCrafts.LinenCape));
+			Assert.True(CityNeeds.RaidsFrostCaves(CityKind.Mistlands, false));
 			Assert.False(CityNeeds.RaidsFrostCaves(CityKind.Plains, false));
 			Assert.True(CityNeeds.RaidsFrostCaves(CityKind.Plains, true));
 		}

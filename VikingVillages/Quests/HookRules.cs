@@ -48,7 +48,7 @@ namespace VikingVillages
 		/// <returns>How many, 0 for a city outside the Mistlands</returns>
 		internal static int Wanted(CityKind kind)
 		{
-			if (kind.Id != CityKind.Harbor.Id)
+			if (kind.Id != CityKind.Mistlands.Id)
 			{
 				return(0);
 			}

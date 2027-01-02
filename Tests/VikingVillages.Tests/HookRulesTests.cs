@@ -27,9 +27,9 @@ namespace VikingVillages.Tests
 		[Fact]
 		public void AHarborWantsOneForEachWhoGoesOnFoot()
 		{
-			Assert.Equal(16, HookRules.Wanted(CityKind.Harbor));
+			Assert.Equal(16, HookRules.Wanted(CityKind.Mistlands));
 			Assert.Equal(0, HookRules.Wanted(CityKind.Plains));
-			Assert.Equal(CityChests.HooksKept, HookRules.Wanted(CityKind.Harbor));
+			Assert.Equal(CityChests.HooksKept, HookRules.Wanted(CityKind.Mistlands));
 		}
 
 		/// <summary>

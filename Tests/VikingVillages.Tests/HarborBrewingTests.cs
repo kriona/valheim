@@ -37,7 +37,7 @@ namespace VikingVillages.Tests
 		/// <returns>How many, 0 when it doesn't keep it</returns>
 		private static int Limit(string role, bool harbor, string prefab, int maxStack = 50)
 		{
-			CityChests.Kept[] keeps = CityChests.RoleFrom(role, (harbor ? CityKind.Harbor : CityKind.Plains));
+			CityChests.Kept[] keeps = CityChests.RoleFrom(role, (harbor ? CityKind.Mistlands : CityKind.Plains));
 			CityChests.Kept kept = CityChests.KeptBy(keeps, Item(prefab, maxStack));
 			return((kept != null) ? CityChests.Limit(keeps, kept, 24, maxStack) : 0);
 		}
@@ -49,9 +49,9 @@ namespace VikingVillages.Tests
 		[Fact]
 		public void MakesMajorHealingMead()
 		{
-			Assert.Equal(new[] { "MeadHealthMajor", "MeadStaminaMedium" }, CityWorkOrders.Makes(CityProfessions.Profession.Brewer, CityKind.Harbor));
+			Assert.Equal(new[] { "MeadHealthMajor", "MeadStaminaMedium" }, CityWorkOrders.Makes(CityProfessions.Profession.Brewer, CityKind.Mistlands));
 			Assert.Equal(new[] { "MeadHealthMedium", "MeadStaminaMedium", "MeadPoisonResist" }, CityWorkOrders.Makes(CityProfessions.Profession.Brewer, CityKind.Plains));
-			Assert.Equal(new[] { "MeadStaminaMedium", "MeadHealthMajor" }, CityDeliveries.Delivers(CityProfessions.Profession.Brewer, CityKind.Harbor));
+			Assert.Equal(new[] { "MeadStaminaMedium", "MeadHealthMajor" }, CityDeliveries.Delivers(CityProfessions.Profession.Brewer, CityKind.Mistlands));
 			Assert.Equal(new[] { "MeadStaminaMedium", "MeadHealthMedium" }, CityDeliveries.Delivers(CityProfessions.Profession.Brewer));
 			Assert.Equal(CityProfessions.Profession.Brewer, CityWorkOrders.Deliverer("MeadHealthMajor"));
 			Assert.Equal("MeadBaseHealthMajor", CityBrewing.BaseOf("MeadHealthMajor"));
@@ -68,10 +68,10 @@ namespace VikingVillages.Tests
 			{
 				Assert.True(System.Array.Exists(CityKind.All, (CityKind city) => System.Array.IndexOf(CityBrewing.MadeIn(city), mead) >= 0), mead);
 			}
-			Assert.Equal("MeadBaseHealthMajor", CityBrewing.StartBase(0, CityKind.Harbor));
-			Assert.Equal("MeadBaseStaminaMedium", CityBrewing.StartBase(1, CityKind.Harbor));
-			Assert.Equal("MeadBaseHealthMajor", CityBrewing.StartBase(2, CityKind.Harbor));
-			Assert.Equal("MeadBaseStaminaMedium", CityBrewing.StartBase(3, CityKind.Harbor));
+			Assert.Equal("MeadBaseHealthMajor", CityBrewing.StartBase(0, CityKind.Mistlands));
+			Assert.Equal("MeadBaseStaminaMedium", CityBrewing.StartBase(1, CityKind.Mistlands));
+			Assert.Equal("MeadBaseHealthMajor", CityBrewing.StartBase(2, CityKind.Mistlands));
+			Assert.Equal("MeadBaseStaminaMedium", CityBrewing.StartBase(3, CityKind.Mistlands));
 		}
 
 		/// <summary>
@@ -129,7 +129,7 @@ namespace VikingVillages.Tests
 			{
 				CityStock.Chest chest = new CityStock.Chest { Role = CityChests.RoleName("Brewery", i) };
 				chest.Entries.AddRange(CityStock.Buildings["Brewery"][i]);
-				foreach (CityStock.Entry entry in CityStock.EntriesFor(CityKind.Harbor, chest))
+				foreach (CityStock.Entry entry in CityStock.EntriesFor(CityKind.Mistlands, chest))
 				{
 					if (entry.Stacks)
 					{
@@ -157,7 +157,7 @@ namespace VikingVillages.Tests
 		[Fact]
 		public void WantsItsOwnBases()
 		{
-			List<string> harbor = CityNeeds.Crafts(CityKind.Harbor, new VillageHoldings()).ConvertAll((KeyValuePair<string, int> wanted) => wanted.Key);
+			List<string> harbor = CityNeeds.Crafts(CityKind.Mistlands, new VillageHoldings()).ConvertAll((KeyValuePair<string, int> wanted) => wanted.Key);
 			Assert.Contains("MeadBaseHealthMajor", harbor);
 			Assert.Contains("MeadBaseStaminaMedium", harbor);
 			Assert.DoesNotContain("MeadBaseHealthMedium", harbor);

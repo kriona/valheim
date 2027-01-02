@@ -31,7 +31,7 @@ namespace VikingVillages.Tests
 		/// <returns>The roles, one for each of the shift's vikings</returns>
 		private static List<CityWatch.Role> Roles(Shift shift, int day)
 		{
-			return(Enumerable.Range(0, CityKind.Harbor.PerShift).Select((int index) => CityWatch.RoleFor(shift, index, day, CityLayout.GateCount, CityKind.Harbor)).ToList());
+			return(Enumerable.Range(0, CityKind.Mistlands.PerShift).Select((int index) => CityWatch.RoleFor(shift, index, day, CityLayout.GateCount, CityKind.Mistlands)).ToList());
 		}
 
 		/// <summary>

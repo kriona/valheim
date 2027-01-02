@@ -93,7 +93,7 @@ namespace VikingVillages
 		/// <returns>The names in the order of their roles, null for a chest the city has no use for</returns>
 		internal static string[] NamesFor(string building, CityKind city)
 		{
-			Dictionary<string, string[]> own = ((city == CityKind.Harbor) ? HarborNames : Names);
+			Dictionary<string, string[]> own = ((city == CityKind.Mistlands) ? HarborNames : Names);
 			if (city == CityKind.Ashlands)
 			{
 				own = AshlandsNames;

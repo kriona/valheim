@@ -78,7 +78,7 @@ namespace VikingVillages
 			{
 				return(AshlandsMeads);
 			}
-			return((city == CityKind.Harbor) ? HarborMeads : PlainsMeads);
+			return((city == CityKind.Mistlands) ? HarborMeads : PlainsMeads);
 		}
 
 		/// <summary>

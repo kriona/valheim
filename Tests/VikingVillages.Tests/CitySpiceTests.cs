@@ -52,7 +52,7 @@ namespace VikingVillages.Tests
 		public void EachCityBuysItsOwnSpice()
 		{
 			Assert.Equal(ResourceBook.Spice, CitySpice.For(CityKind.Plains).Item);
-			Assert.Equal(ResourceBook.MistlandsSpice, CitySpice.For(CityKind.Harbor).Item);
+			Assert.Equal(ResourceBook.MistlandsSpice, CitySpice.For(CityKind.Mistlands).Item);
 			Assert.True(CitySpice.IsTrip(QuestKind.BuySpice));
 			Assert.True(CitySpice.IsTrip(QuestKind.BuyMistlandsSpice));
 			Assert.Equal(ResourceBook.AshlandsSpice, CitySpice.For(CityKind.Ashlands).Item);

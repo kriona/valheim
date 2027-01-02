@@ -68,7 +68,7 @@ namespace VikingVillages
 			HashSet<string> foods = new HashSet<string>();
 			// What's sold past half of what its chests keep
 			HashSet<string> halved = new HashSet<string>();
-			bool harbor = (CityKind.BaseOf(village.Zdo) == CityKind.Harbor);
+			bool harbor = (CityKind.BaseOf(village.Zdo) == CityKind.Mistlands);
 			bool ashlands = (CityKind.BaseOf(village.Zdo) == CityKind.Ashlands);
 			bool deepNorth = (CityKind.BaseOf(village.Zdo) == CityKind.DeepNorth);
 			bool rawFood = false;

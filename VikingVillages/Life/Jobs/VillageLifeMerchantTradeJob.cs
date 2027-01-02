@@ -530,7 +530,7 @@ namespace VikingVillages
 			List<TraderVillage.Want> wants = new List<TraderVillage.Want>();
 			bool foodLow = FoodLow(village);
 			CityKind city = CityKind.BaseOf(village);
-			bool harbor = (city == CityKind.Harbor);
+			bool harbor = (city == CityKind.Mistlands);
 			CityLedger ledger = ((foodLow && stock == null) ? CityLedger.Of(village) : null);
 			if (ledger != null)
 			{

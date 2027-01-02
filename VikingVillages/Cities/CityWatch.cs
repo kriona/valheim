@@ -110,7 +110,7 @@ namespace VikingVillages
 		/// <returns>The roles, only read, or null for a Plains city's, which do (see HalfFor)</returns>
 		private static Role[] OwnHalf(CityKind city, bool second)
 		{
-			if (city == CityKind.Harbor)
+			if (city == CityKind.Mistlands)
 			{
 				return(second ? HarborSecondHalf : HarborFirstHalf);
 			}

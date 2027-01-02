@@ -81,17 +81,17 @@ namespace VikingVillages.Tests
 			int extra = 0;
 			foreach (string building in ChestSigns.HarborNames.Keys)
 			{
-				string[] names = ChestSigns.NamesFor(building, CityKind.Harbor);
+				string[] names = ChestSigns.NamesFor(building, CityKind.Mistlands);
 				Assert.True(names.Length >= ChestSigns.NamesFor(building, CityKind.Plains).Length);
 				for (int i = 0; i < names.Length; i++)
 				{
-					CityChests.Kept[] keeps = CityChests.RoleFrom(CityChests.RoleName(building, i), CityKind.Harbor);
+					CityChests.Kept[] keeps = CityChests.RoleFrom(CityChests.RoleName(building, i), CityKind.Mistlands);
 					Assert.True((names[i] != null) == (keeps.Length > 0), building + " " + i);
 				}
-				Assert.Null(CityChests.RoleFrom(CityChests.RoleName(building, names.Length), CityKind.Harbor));
+				Assert.Null(CityChests.RoleFrom(CityChests.RoleName(building, names.Length), CityKind.Mistlands));
 				extra += names.Length - ChestSigns.NamesFor(building, CityKind.Plains).Length;
 			}
-			Assert.Equal(CityChests.RoleNames(CityKind.Plains).Count + extra, CityChests.RoleNames(CityKind.Harbor).Count);
+			Assert.Equal(CityChests.RoleNames(CityKind.Plains).Count + extra, CityChests.RoleNames(CityKind.Mistlands).Count);
 		}
 
 		/// <summary>
@@ -102,7 +102,7 @@ namespace VikingVillages.Tests
 		public void HarborsHaveTheirOwnSigns()
 		{
 			VillageBlueprints.Design cookhouse = Stack("Cookhouse", 9);
-			cookhouse.City = CityKind.Harbor.Folder;
+			cookhouse.City = CityKind.Mistlands.Folder;
 			Label(cookhouse, 0, "Sap");
 			Label(cookhouse, 1, "raw fish");
 			Label(cookhouse, 2, "Mushrooms");
@@ -130,7 +130,7 @@ namespace VikingVillages.Tests
 		public void HarborsNeedNoChestForWhatTheyLack()
 		{
 			VillageBlueprints.Design bakery = Stack("Bakery", 5);
-			bakery.City = CityKind.Harbor.Folder;
+			bakery.City = CityKind.Mistlands.Folder;
 			string[] roles = { "Bakery:0", "Bakery:1", "Bakery:2", "Bakery:4", "Bakery:5" };
 			Assert.Equal(roles, System.Array.ConvertAll(bakery.Parts.ToArray(), (VillageBlueprints.Part part) => CityStock.ChestsOf(bakery)[part].Role));
 			string[] jobs = { "Misc", "Barley", "Cloudberries", "Wood", "Feasts" };

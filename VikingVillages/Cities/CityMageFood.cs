@@ -69,7 +69,7 @@ namespace VikingVillages
 			{
 				return(DeepNorth);
 			}
-			return((city == CityKind.Harbor) ? Harbor : None);
+			return((city == CityKind.Mistlands) ? Harbor : None);
 		}
 
 		/// <summary>
@@ -105,7 +105,7 @@ namespace VikingVillages
 			{
 				return(CityFood.ScorchingMedley);
 			}
-			return((city == CityKind.Harbor) ? CityFood.Porridge : null);
+			return((city == CityKind.Mistlands) ? CityFood.Porridge : null);
 		}
 
 		/// <summary>

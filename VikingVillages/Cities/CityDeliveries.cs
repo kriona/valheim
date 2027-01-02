@@ -349,7 +349,7 @@ namespace VikingVillages
 					{
 						return(new[] { CityFood.CookedMoose, CityFood.MeatInBread });
 					}
-					return((city == CityKind.Harbor) ? new[] { CityFood.CookedFish, CityFood.CookedSeekerMeat, CityFood.CookedHareMeat } : new[] { "OnionSoup", "CookedLoxMeat", CityFood.CookedDeerMeat });
+					return((city == CityKind.Mistlands) ? new[] { CityFood.CookedFish, CityFood.CookedSeekerMeat, CityFood.CookedHareMeat } : new[] { "OnionSoup", "CookedLoxMeat", CityFood.CookedDeerMeat });
 				case CityProfessions.Profession.Baker:
 					if (city == CityKind.DeepNorth)
 					{

@@ -138,7 +138,7 @@ namespace VikingVillages.Tests
 		public void HarborKeepsItsDvergrsPlaces()
 		{
 			List<CityProfessions.Role> filled = new List<CityProfessions.Role> { (Profession.Jarl, false) };
-			foreach (CityProfessions.Slot slot in CityKind.Harbor.Slots)
+			foreach (CityProfessions.Slot slot in CityKind.Mistlands.Slots)
 			{
 				for (int i = 0; i < slot.Count; i++)
 				{
@@ -147,13 +147,13 @@ namespace VikingVillages.Tests
 			}
 			Assert.True(filled.Remove(new CityProfessions.Role { Profession = Profession.Hunter, Dvergr = true }));
 			Assert.True(filled.Remove(new CityProfessions.Role { Profession = Profession.Smith, NPC = true, Dvergr = true }));
-			CityPlaces open = CityPlaces.Open(CityKind.Harbor, 2, filled);
+			CityPlaces open = CityPlaces.Open(CityKind.Mistlands, 2, filled);
 			AssertPlaces(0, 0, 0, open);
-			Assert.Equal(Profession.None, CityPlaces.Choose(CityKind.Harbor, open, filled, false));
+			Assert.Equal(Profession.None, CityPlaces.Choose(CityKind.Mistlands, open, filled, false));
 			Assert.True(filled.Remove((Profession.Adventurer, false)));
-			open = CityPlaces.Open(CityKind.Harbor, 3, filled);
+			open = CityPlaces.Open(CityKind.Mistlands, 3, filled);
 			AssertPlaces(1, 0, 1, open);
-			Assert.Equal(Profession.Adventurer, CityPlaces.Choose(CityKind.Harbor, open, filled, false));
+			Assert.Equal(Profession.Adventurer, CityPlaces.Choose(CityKind.Mistlands, open, filled, false));
 		}
 
 		[Fact]

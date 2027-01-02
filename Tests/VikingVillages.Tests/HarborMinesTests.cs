@@ -84,7 +84,7 @@ namespace VikingVillages.Tests
 		[Fact]
 		public void AHarborKeepsItsRoyalJellyForItsChef()
 		{
-			Assert.False(CityFood.Eats(HarborMines.RoyalJelly, false, false, CityFood.Level.VeryLow, CityFood.StartingDiet, CityKind.Harbor));
+			Assert.False(CityFood.Eats(HarborMines.RoyalJelly, false, false, CityFood.Level.VeryLow, CityFood.StartingDiet, CityKind.Mistlands));
 			Assert.True(CityFood.Eats(HarborMines.RoyalJelly, false, false, CityFood.Level.VeryLow, CityFood.StartingDiet));
 		}
 	}

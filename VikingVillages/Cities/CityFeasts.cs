@@ -119,7 +119,7 @@ namespace VikingVillages
 			{
 				return(DeepNorth);
 			}
-			return((city == CityKind.Harbor) ? Harbor : Plains);
+			return((city == CityKind.Mistlands) ? Harbor : Plains);
 		}
 
 		/// <summary>

@@ -45,7 +45,7 @@ namespace VikingVillages
 		/// her</returns>
 		private Job FindValkyrieFeedWork()
 		{
-			if (Time.time < nextValkyrieFeedCheck || village == null || !village.IsCity() || CityKind.BaseOf(village.Zdo) != CityKind.Harbor)
+			if (Time.time < nextValkyrieFeedCheck || village == null || !village.IsCity() || CityKind.BaseOf(village.Zdo) != CityKind.Mistlands)
 			{
 				return(null);
 			}

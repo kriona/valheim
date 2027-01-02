@@ -157,17 +157,17 @@ namespace VikingVillages.Tests
 		[Fact]
 		public void HarborBuysItsOwnFood()
 		{
-			Assert.Equal(CityFood.HarborDiet, CityBuying.FoodsOf(CityKind.Harbor));
+			Assert.Equal(CityFood.HarborDiet, CityBuying.FoodsOf(CityKind.Mistlands));
 			Assert.Same(CityBuying.Foods, CityBuying.FoodsOf(CityKind.Plains));
 			foreach (string raw in new[] { CityFood.SeekerMeat, CityFood.HareMeat, CityFood.RawFish, "Barley", HarborSupplies.Carrot })
 			{
-				Assert.True(CityBuying.BuysWhileLow(raw, true, CityKind.Harbor), raw);
-				Assert.True(CityBuying.BuysWhileLow(raw, false, CityKind.Harbor), raw);
+				Assert.True(CityBuying.BuysWhileLow(raw, true, CityKind.Mistlands), raw);
+				Assert.True(CityBuying.BuysWhileLow(raw, false, CityKind.Mistlands), raw);
 			}
-			Assert.False(CityBuying.BuysWhileLow("Onion", true, CityKind.Harbor));
+			Assert.False(CityBuying.BuysWhileLow("Onion", true, CityKind.Mistlands));
 			Assert.False(CityBuying.BuysWhileLow(CityFood.SeekerMeat, true));
 			Dictionary<string, int> stock = new Dictionary<string, int> { { CityFood.HareMeat, 10 }, { CityFood.CookedHareMeat, 20 }, { "Onion", 5 } };
-			Assert.Equal(new List<string> { CityFood.CookedHareMeat, "Onion" }, CityBuying.Gifts(stock, (string prefab) => true, CityKind.Harbor));
+			Assert.Equal(new List<string> { CityFood.CookedHareMeat, "Onion" }, CityBuying.Gifts(stock, (string prefab) => true, CityKind.Mistlands));
 			foreach (string made in new[] { CityFood.CookedSeekerMeat, CityFood.CookedHareMeat, CityFood.CookedFish, CityFood.MisthareSupreme, CityFood.Porridge })
 			{
 				Assert.True(CityBuying.LeftToItsMakers(made), made);

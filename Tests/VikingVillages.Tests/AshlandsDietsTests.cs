@@ -72,7 +72,7 @@ namespace VikingVillages.Tests
 			{
 				Assert.Equal(food == CityFood.CookedAsksvin, CityFood.HealsDvergr(food, CityKind.Ashlands));
 			}
-			Assert.False(CityFood.HealsDvergr(CityFood.CookedAsksvin, CityKind.Harbor));
+			Assert.False(CityFood.HealsDvergr(CityFood.CookedAsksvin, CityKind.Mistlands));
 		}
 
 		/// <summary>

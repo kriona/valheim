@@ -40,7 +40,7 @@ namespace VikingVillages.Tests
 			ResourceBook book = new ResourceBook();
 			book.AddQuests();
 			QuestRule rule = book.RuleOf(QuestKind.CollectSap);
-			int staffed = CityQuests.Staffed(CityKind.Harbor, QuestKind.CollectSap);
+			int staffed = CityQuests.Staffed(CityKind.Mistlands, QuestKind.CollectSap);
 			Assert.Equal(2, QuestRules.GroupSize(rule, ResourceBook.Mistlands, 0, 9, 40, true, staffed));
 			Assert.Equal(0, QuestRules.GroupSize(rule, ResourceBook.Mistlands, 0, 1, 40, true, staffed));
 		}
@@ -523,18 +523,18 @@ namespace VikingVillages.Tests
 			const CityProfessions.Profession Adventurer = CityProfessions.Profession.Adventurer;
 			foreach (QuestKind kind in new[] { QuestKind.Forage, QuestKind.FindBees })
 			{
-				Assert.True(CityQuests.GoesTo(CityKind.Harbor, kind, ResourceBook.Meadows, Forager, false));
-				Assert.False(CityQuests.GoesTo(CityKind.Harbor, kind, ResourceBook.Meadows, Forager, true));
-				Assert.False(CityQuests.GoesTo(CityKind.Harbor, kind, ResourceBook.Meadows, Adventurer, false));
+				Assert.True(CityQuests.GoesTo(CityKind.Mistlands, kind, ResourceBook.Meadows, Forager, false));
+				Assert.False(CityQuests.GoesTo(CityKind.Mistlands, kind, ResourceBook.Meadows, Forager, true));
+				Assert.False(CityQuests.GoesTo(CityKind.Mistlands, kind, ResourceBook.Meadows, Adventurer, false));
 				Assert.True(CityQuests.GoesTo(CityKind.Ashlands, kind, ResourceBook.Meadows, Forager, false));
 				Assert.False(CityQuests.GoesTo(CityKind.Ashlands, kind, ResourceBook.Meadows, Forager, true));
 				Assert.True(CityQuests.GoesTo(CityKind.Plains, kind, ResourceBook.Meadows, Adventurer, false));
 			}
 			foreach (int biome in new[] { ResourceBook.BlackForest, ResourceBook.Plains, ResourceBook.Mistlands })
 			{
-				Assert.True(CityQuests.GoesTo(CityKind.Harbor, QuestKind.Forage, biome, Forager, true));
+				Assert.True(CityQuests.GoesTo(CityKind.Mistlands, QuestKind.Forage, biome, Forager, true));
 			}
-			Assert.True(CityQuests.GoesTo(CityKind.Harbor, QuestKind.Hunt, ResourceBook.Meadows, CityProfessions.Profession.Hunter, true));
+			Assert.True(CityQuests.GoesTo(CityKind.Mistlands, QuestKind.Hunt, ResourceBook.Meadows, CityProfessions.Profession.Hunter, true));
 		}
 
 		/// <summary>

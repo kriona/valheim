@@ -668,7 +668,7 @@ namespace VikingVillages
 			{
 				return(DeepNorthRoles);
 			}
-			return((city == CityKind.Harbor) ? HarborRoles : null);
+			return((city == CityKind.Mistlands) ? HarborRoles : null);
 		}
 
 		/// <summary>
@@ -1131,7 +1131,7 @@ namespace VikingVillages
 			foreach (Kept entry in keeps)
 			{
 				bool served = (entry.Item == CityFood.Cloudberry && entry.Count == ServedCloudberries);
-				bool forFeasts = (city == CityKind.Harbor && entry.Item == CityFood.MisthareSupreme);
+				bool forFeasts = (city == CityKind.Mistlands && entry.Item == CityFood.MisthareSupreme);
 				string item = CityFood.InPlaceOf(entry.Item, city);
 				if (forFeasts || served || (entry.Item != null && item == null))
 				{

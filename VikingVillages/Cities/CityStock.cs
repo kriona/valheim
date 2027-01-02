@@ -539,7 +539,7 @@ namespace VikingVillages
 			{ "Bakery:1", new Entry[0] },
 			{ "Bakery:6", new Entry[0] },
 			{ "Cookhouse:0", new[] { S(CityFood.RawFish, 2) } },
-			{ CityFood.PantryChest, new[] { F(CityFood.CookedHareMeat, OthersPCs, OthersNPCs).For(CityFood.CookedHareMeat, CityKind.Harbor) } },
+			{ CityFood.PantryChest, new[] { F(CityFood.CookedHareMeat, OthersPCs, OthersNPCs).For(CityFood.CookedHareMeat, CityKind.Mistlands) } },
 			{ CityMageFood.Chest, new[] { N("Wood", 50), N(CityFood.SeekerAspic, CityMageFood.StartingAspic), N(CityFood.Porridge, CityMageFood.StartingPorridge) } },
 			{ CityChests.ToolChest, new[] { N(VikingGear.HookPrefab, HookRules.Starting), N(HarborFishing.Rod, CityChests.RodsKept), N(HarborSupplies.Bait, HarborSupplies.FromHaldor.Kept) } },
 			{ "Brewery:0", new[] { S(HarborSupplies.Honey, 1) } },

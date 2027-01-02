@@ -109,7 +109,7 @@ namespace VikingVillages.Tests
 		{
 			foreach (string mead in CityExcess.MeadsSold)
 			{
-				CityChests.Kept[] keeps = CityChests.RoleFrom(CityDeliveries.MadeInto(mead), ((mead == CityBrewing.HarborHealingMead) ? CityKind.Harbor : CityKind.Plains));
+				CityChests.Kept[] keeps = CityChests.RoleFrom(CityDeliveries.MadeInto(mead), ((mead == CityBrewing.HarborHealingMead) ? CityKind.Mistlands : CityKind.Plains));
 				Assert.Equal(CityDeliveries.MadeInto("MeadHealthMedium"), CityDeliveries.MadeInto(mead));
 				int capacity = CityChests.Limit(keeps, System.Array.Find(keeps, (CityChests.Kept kept) => kept.Item == mead), 24, 10);
 				Assert.Equal(110, capacity);

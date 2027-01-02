@@ -310,7 +310,7 @@ namespace VikingVillages.Tests
 		{
 			foreach (string mushroom in new[] { QuestLoot.JotunPuffs, QuestLoot.Magecap })
 			{
-				Assert.True(CityNeeds.Forages(CityKind.Harbor, mushroom));
+				Assert.True(CityNeeds.Forages(CityKind.Mistlands, mushroom));
 				Assert.False(CityNeeds.Forages(CityKind.Plains, mushroom));
 				Assert.Equal(36, CityNeeds.LeastHaul(mushroom));
 				CityLedger ledger = new CityLedger();
@@ -322,7 +322,7 @@ namespace VikingVillages.Tests
 			}
 			foreach (string plant in new[] { "Cloudberry", "Raspberry", "Dandelion" })
 			{
-				Assert.True(CityNeeds.Forages(CityKind.Harbor, plant));
+				Assert.True(CityNeeds.Forages(CityKind.Mistlands, plant));
 				Assert.True(CityNeeds.Forages(CityKind.Plains, plant));
 			}
 			Assert.Equal(60, CityNeeds.LeastHaul("Cloudberry"));
@@ -342,7 +342,7 @@ namespace VikingVillages.Tests
 		public void OnlyAnAshlandsCityForagesForItsPlants(string plant, int kept, int haul)
 		{
 			Assert.True(CityNeeds.Forages(CityKind.Ashlands, plant));
-			Assert.False(CityNeeds.Forages(CityKind.Harbor, plant));
+			Assert.False(CityNeeds.Forages(CityKind.Mistlands, plant));
 			Assert.False(CityNeeds.Forages(CityKind.Plains, plant));
 			Assert.False(CityNeeds.Forages(CityKind.Ashlands, QuestLoot.Magecap));
 			Assert.True(CityNeeds.Forages(CityKind.Ashlands, "Dandelion"));

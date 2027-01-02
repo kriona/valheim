@@ -29,10 +29,10 @@ namespace VikingVillages.Tests
 		/// <param name="rolled">Whether one of its first Vikings is rolled as a mage</param>
 		private static void Add(List<Viking> harbor, CityProfessions.Role role, int[] started, bool rolled)
 		{
-			int perShift = CityKind.Harbor.PerShift;
+			int perShift = CityKind.Mistlands.PerShift;
 			bool may = (CityGear.MayBeMage(role.Profession) && role.Profession != Profession.None && (!role.Dvergr || role.Profession == Profession.Watch));
 			bool firstDvergr = (role.Dvergr && started == null);
-			bool mage = (may && ((started == null) ? (rolled && !role.Dvergr) : CityMages.TakesMagesPlace(CityMages.PlacesOf(CityKind.Harbor, started, harbor.ConvertAll((Viking one) => one.Role), Mages(harbor), role.Dvergr), role.Profession)));
+			bool mage = (may && ((started == null) ? (rolled && !role.Dvergr) : CityMages.TakesMagesPlace(CityMages.PlacesOf(CityKind.Mistlands, started, harbor.ConvertAll((Viking one) => one.Role), Mages(harbor), role.Dvergr), role.Profession)));
 			CityProfessions.Shift shift = CityProfessions.Shift.Morning;
 			if (role.Profession == Profession.Watch)
 			{
@@ -68,7 +68,7 @@ namespace VikingVillages.Tests
 			{
 				System.Func<int, int> pick = CityLayoutTests.Seeded(seed);
 				List<Viking> harbor = new List<Viking>();
-				foreach (CityProfessions.Role role in CityKindTests.Fill(CityKind.Harbor))
+				foreach (CityProfessions.Role role in CityKindTests.Fill(CityKind.Mistlands))
 				{
 					Add(harbor, role, null, pick(100) < percent);
 				}
@@ -80,15 +80,15 @@ namespace VikingVillages.Tests
 					{
 						harbor.RemoveAt(1 + pick(harbor.Count - 1));
 					}
-					while (harbor.Count < CityKind.Harbor.Population)
+					while (harbor.Count < CityKind.Mistlands.Population)
 					{
-						Add(harbor, CityFolk.Next(CityKind.Harbor, harbor.ConvertAll((Viking one) => one.Role), false, true, null), started, false);
+						Add(harbor, CityFolk.Next(CityKind.Mistlands, harbor.ConvertAll((Viking one) => one.Role), false, true, null), started, false);
 					}
 					Assert.Equal(started, CityMages.Count(Mages(harbor)));
 					for (int shift = 0; shift < CityProfessions.Shifts; shift++)
 					{
 						List<Viking> on = harbor.FindAll((Viking one) => one.Role.Profession == Profession.Watch && (int)one.Shift == shift);
-						Assert.Equal(CityKind.Harbor.PerShift, on.Count);
+						Assert.Equal(CityKind.Mistlands.PerShift, on.Count);
 						Assert.Contains(on, (Viking one) => one.Mage);
 					}
 				}
