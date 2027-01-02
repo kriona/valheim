@@ -136,7 +136,7 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Picks a color scheme for a new city, by those the other cities of its kind this game knows of have - a Plains
-		/// city's from those none has, and a harbor's from those the fewest have, so none comes up again until all have
+		/// city's from those none has, and any other's from those the fewest have, so none comes up again until all have
 		/// </summary>
 		/// <param name="city">The kind of city</param>
 		/// <param name="own">The city's anchor, left out of the others</param>
@@ -145,7 +145,7 @@ namespace VikingVillages
 		{
 			List<ZDO> anchors = CitySites.OfKind(city);
 			anchors.Remove(own);
-			if (city == CityKind.Harbor)
+			if (city != CityKind.Plains)
 			{
 				return(PickEvenly(anchors.ConvertAll((ZDO anchor) => anchor.GetInt(CityAnchor.ColorKey, -1)), (int count) => Random.Range(0, count)));
 			}

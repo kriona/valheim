@@ -90,9 +90,9 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Gets the foods a PC or NPC viking starts out with - a city's viking its diet without feasts, the deer diet in the
-		/// Plains or a harbor's in the Mistlands (see CityFood), whichever diet the city is on, since a feast can't be
-		/// carried, and any other viking its biome's - or a mage, in a city or not, its biome's MageFoods
+		/// Gets the foods a PC or NPC viking starts out with - a city's viking the diet without feasts of its biome's kind
+		/// of city (see CityFood), whichever diet the city is on, since a feast can't be carried, and any other viking its
+		/// biome's - or a mage, in a city or not, its biome's MageFoods
 		/// </summary>
 		/// <param name="biome">The biome's index in VikingGear's tables</param>
 		/// <param name="townsfolk">Whether the viking is one of a city's (see CityFolk.IsTownsfolk)</param>
@@ -107,7 +107,7 @@ namespace VikingVillages
 			}
 			if (townsfolk)
 			{
-				CityFood.Diet diet = CityFood.DietFor(biome == ResourceBook.Mistlands, false);
+				CityFood.Diet diet = CityFood.DietFor(CityKind.ByBiome(biome), false);
 				return(npc ? CityFood.NPCDiet(diet) : CityFood.PCDiet(diet));
 			}
 			return(FoodsFor(biome));

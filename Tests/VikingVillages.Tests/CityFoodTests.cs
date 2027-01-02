@@ -429,7 +429,7 @@ namespace VikingVillages.Tests
 			Assert.True(CityFood.Makes(CityProfessions.Profession.Baker, CityFood.LoxPie));
 			Assert.False(CityFood.Makes(CityProfessions.Profession.Baker, "CookedLoxMeat"));
 			Assert.False(CityFood.Makes(CityProfessions.Profession.Farmer, "CookedLoxMeat"));
-			Assert.False(CityFood.Makes(CityProfessions.Profession.Chef, null));
+			Assert.False(CityFood.Makes(CityProfessions.Profession.Chef, (string)null));
 		}
 
 		/// <summary>
@@ -492,9 +492,9 @@ namespace VikingVillages.Tests
 		[Fact]
 		public void WantsChestOfLoxMeat()
 		{
-			KeyValuePair<string, string> lox = Assert.Single(CityFood.Hunted(false));
+			KeyValuePair<string, string> lox = Assert.Single(CityFood.Hunted(CityKind.Plains));
 			Assert.Equal(CityFood.LoxMeat, lox.Key);
-			Assert.Equal(24 * 20, CityFood.MeatWanted(lox, false, 24, 20));
+			Assert.Equal(24 * 20, CityFood.MeatWanted(lox, CityKind.Plains, 24, 20));
 			Assert.True(CityChores.Takes(CityProfessions.Profession.Hunter, CityChores.Chore.Food));
 			Assert.False(CityChores.Takes(CityProfessions.Profession.FarmGuard, CityChores.Chore.Food));
 			Assert.True(CityChores.Takes(CityProfessions.Profession.FarmGuard, CityChores.Chore.Butcher));

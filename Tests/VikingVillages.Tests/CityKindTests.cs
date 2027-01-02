@@ -43,6 +43,23 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that each kind is found by its blueprints' folder and its biome, and that one no kind has is a Plains
+		/// city's
+		/// </summary>
+		[Fact]
+		public void FindsAKindByItsFolderAndBiome()
+		{
+			foreach (CityKind kind in CityKind.All)
+			{
+				Assert.Same(kind, CityKind.ByFolder(kind.Folder));
+				Assert.Same(kind, CityKind.ByBiome(kind.Biome));
+			}
+			Assert.Same(CityKind.Plains, CityKind.ByFolder(""));
+			Assert.Same(CityKind.Plains, CityKind.ByFolder(null));
+			Assert.Same(CityKind.Plains, CityKind.ByBiome(ResourceBook.Mountain));
+		}
+
+		/// <summary>
 		/// Checks that the harbors' names all end in -ness, enough for every harbor, and none is a Plains city's
 		/// </summary>
 		[Fact]

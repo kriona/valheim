@@ -1661,12 +1661,13 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Counts the village's mages its eitr food is for (see MageDiet) - those loaded (see VikingCore.IsMage), or for a
-		/// harbor the Viking mages it keeps (see CityMages.StartedVikings), so its Chef cooks for those out on quests too
+		/// city past the Plains the Viking mages it keeps (see CityMages.StartedVikings), so its Chef cooks for those out on
+		/// quests too
 		/// </summary>
 		/// <returns>How many, none of them Dvergr, who eat only to heal</returns>
 		public int Mages()
 		{
-			int started = (CityKind.IsHarbor(this) ? CityMages.StartedVikings(this) : 0);
+			int started = ((CityKind.BaseOf(this) != CityKind.Plains) ? CityMages.StartedVikings(this) : 0);
 			if (started > 0)
 			{
 				return(started);

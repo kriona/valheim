@@ -84,7 +84,7 @@ namespace VikingVillages.Tests
 		{
 			Assert.Equal(VillageFavor.AngryNote, VillageFavor.WhyNot(true, false, false, 0L, true, 10, 10, Me));
 			Assert.Equal(VillageFavor.AngryNote, VillageFavor.WhyNot(true, true, false, Me, false, 10, 10, Me));
-			Assert.Equal(VillageFavor.HarborAngryNote, VillageFavor.WhyNot(true, true, true, 0L, false, 40, 40, Me));
+			Assert.Equal(VillageFavor.DvergrAngryNote, VillageFavor.WhyNot(true, true, true, 0L, false, 40, 40, Me));
 		}
 
 		/// <summary>

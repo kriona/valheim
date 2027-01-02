@@ -63,11 +63,12 @@ namespace VikingVillages
 		/// Gets what the signs call a building's chests in a kind of city
 		/// </summary>
 		/// <param name="building">The building, as Names has it</param>
-		/// <param name="harbor">Whether the city is a harbor</param>
+		/// <param name="city">The kind of city (see CityKind.BaseOf), or null for a Plains city</param>
 		/// <returns>The names in the order of their roles, null for a chest the city has no use for</returns>
-		internal static string[] NamesFor(string building, bool harbor)
+		internal static string[] NamesFor(string building, CityKind city)
 		{
-			return((harbor && HarborNames.TryGetValue(building, out string[] names)) ? names : Names[building]);
+			Dictionary<string, string[]> own = ((city == CityKind.Harbor) ? HarborNames : Names);
+			return(own.TryGetValue(building, out string[] names) ? names : Names[building]);
 		}
 
 		/// <summary>
@@ -106,13 +107,13 @@ namespace VikingVillages
 		/// with no sign, the next in order that no sign names
 		/// </summary>
 		/// <param name="building">The building, as Names has it</param>
-		/// <param name="harbor">Whether it's a harbor's (see NamesFor)</param>
+		/// <param name="city">The kind of city it's in (see NamesFor)</param>
 		/// <param name="chests">Its chests, in the order they stand</param>
 		/// <param name="parts">The design's pieces</param>
 		/// <param name="errors">What's wrong with the signs, added to</param>
 		/// <returns>Each chest's place in the building's roles, or -1 for one past them - or null when there are no
 		/// chest signs or something is wrong with them</returns>
-		internal static int[] Roles(string building, bool harbor, List<VillageBlueprints.Part> chests, List<VillageBlueprints.Part> parts, List<string> errors)
+		internal static int[] Roles(string building, CityKind city, List<VillageBlueprints.Part> chests, List<VillageBlueprints.Part> parts, List<string> errors)
 		{
 			List<VillageBlueprints.Part> signs = parts.FindAll((VillageBlueprints.Part part) => JobOf(part) != null);
 			if (signs.Count == 0)
@@ -120,7 +121,7 @@ namespace VikingVillages
 				return(null);
 			}
 			int before = errors.Count;
-			string[] names = NamesFor(building, harbor);
+			string[] names = NamesFor(building, city);
 			HashSet<string> wantedNames = new HashSet<string>(System.Array.FindAll(names, (string name) => name != null));
 			string[] jobs = new string[chests.Count];
 			foreach (VillageBlueprints.Part sign in signs)
@@ -228,7 +229,7 @@ namespace VikingVillages
 			string building = CityStock.BuildingOf(design);
 			if (building != null)
 			{
-				Roles(building, CityStock.IsHarbor(design), CityStock.StandingChests(design), design.Parts, errors);
+				Roles(building, CityKind.ByFolder(design.City), CityStock.StandingChests(design), design.Parts, errors);
 			}
 			else if (design.Parts.Exists((VillageBlueprints.Part part) => JobOf(part) != null))
 			{

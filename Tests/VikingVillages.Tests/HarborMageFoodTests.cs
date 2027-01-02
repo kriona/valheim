@@ -112,7 +112,7 @@ namespace VikingVillages.Tests
 		[Fact]
 		public void ChestHoldsEnoughForEveryMage()
 		{
-			CityChests.Kept[] role = CityChests.RoleFrom(HarborMageFood.Chest, true);
+			CityChests.Kept[] role = CityChests.RoleFrom(HarborMageFood.Chest, CityKind.Harbor);
 			int most = 0;
 			foreach (CityProfessions.Role viking in CityKindTests.Fill(CityKind.Harbor))
 			{

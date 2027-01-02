@@ -52,11 +52,11 @@ namespace VikingVillages.Tests
 		public void PCVikingsEatItWhileFoodIsVeryLow()
 		{
 			CityFood.Diet diet = CityFood.Diet.HarborFeast;
-			Assert.False(CityFood.Eats(CityFood.CookedHareMeat, false, false, CityFood.Level.Enough, diet, true));
-			Assert.False(CityFood.Eats(CityFood.CookedHareMeat, false, false, CityFood.Level.Low, diet, true));
-			Assert.True(CityFood.Eats(CityFood.CookedHareMeat, false, false, CityFood.Level.VeryLow, diet, true));
-			Assert.Equal(CityFood.CookedHareMeat, CityFood.StockpiledMeat(true));
-			Assert.Equal(CityFood.CookedDeerMeat, CityFood.StockpiledMeat(false));
+			Assert.False(CityFood.Eats(CityFood.CookedHareMeat, false, false, CityFood.Level.Enough, diet, CityKind.Harbor));
+			Assert.False(CityFood.Eats(CityFood.CookedHareMeat, false, false, CityFood.Level.Low, diet, CityKind.Harbor));
+			Assert.True(CityFood.Eats(CityFood.CookedHareMeat, false, false, CityFood.Level.VeryLow, diet, CityKind.Harbor));
+			Assert.Equal(CityFood.CookedHareMeat, CityFood.StockpiledMeat(CityKind.Harbor));
+			Assert.Equal(CityFood.CookedDeerMeat, CityFood.StockpiledMeat(CityKind.Plains));
 		}
 
 		/// <summary>

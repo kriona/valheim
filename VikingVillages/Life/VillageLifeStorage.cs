@@ -1042,7 +1042,7 @@ namespace VikingVillages
 			{
 				return(CityChests.RoomIn(keeps, chest, item));
 			}
-			if (CityChests.CityBuilt(chest) && CityChests.HasHome(CityChests.FactsOf(item), CityChests.HarborBuilt(chest)))
+			if (CityChests.CityBuilt(chest) && CityChests.HasHome(CityChests.FactsOf(item), CityChests.CityOf(chest)))
 			{
 				return(0);
 			}

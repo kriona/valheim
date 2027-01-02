@@ -37,7 +37,7 @@ namespace VikingVillages.Tests
 		/// <returns>How many, 0 when it doesn't keep it</returns>
 		private static int Limit(string role, bool harbor, string prefab, int maxStack = 50)
 		{
-			CityChests.Kept[] keeps = CityChests.RoleFrom(role, harbor);
+			CityChests.Kept[] keeps = CityChests.RoleFrom(role, (harbor ? CityKind.Harbor : CityKind.Plains));
 			CityChests.Kept kept = CityChests.KeptBy(keeps, Item(prefab, maxStack));
 			return((kept != null) ? CityChests.Limit(keeps, kept, 24, maxStack) : 0);
 		}
@@ -49,9 +49,9 @@ namespace VikingVillages.Tests
 		[Fact]
 		public void MakesMajorHealingMead()
 		{
-			Assert.Equal(new[] { "MeadHealthMajor", "MeadStaminaMedium" }, CityWorkOrders.Makes(CityProfessions.Profession.Brewer, true));
-			Assert.Equal(new[] { "MeadHealthMedium", "MeadStaminaMedium", "MeadPoisonResist" }, CityWorkOrders.Makes(CityProfessions.Profession.Brewer, false));
-			Assert.Equal(new[] { "MeadStaminaMedium", "MeadHealthMajor" }, CityDeliveries.Delivers(CityProfessions.Profession.Brewer, true));
+			Assert.Equal(new[] { "MeadHealthMajor", "MeadStaminaMedium" }, CityWorkOrders.Makes(CityProfessions.Profession.Brewer, CityKind.Harbor));
+			Assert.Equal(new[] { "MeadHealthMedium", "MeadStaminaMedium", "MeadPoisonResist" }, CityWorkOrders.Makes(CityProfessions.Profession.Brewer, CityKind.Plains));
+			Assert.Equal(new[] { "MeadStaminaMedium", "MeadHealthMajor" }, CityDeliveries.Delivers(CityProfessions.Profession.Brewer, CityKind.Harbor));
 			Assert.Equal(new[] { "MeadStaminaMedium", "MeadHealthMedium" }, CityDeliveries.Delivers(CityProfessions.Profession.Brewer));
 			Assert.Equal(CityProfessions.Profession.Brewer, CityWorkOrders.Deliverer("MeadHealthMajor"));
 			Assert.Equal("MeadBaseHealthMajor", CityBrewing.BaseOf("MeadHealthMajor"));
@@ -66,12 +66,12 @@ namespace VikingVillages.Tests
 		{
 			foreach (string mead in CityBrewing.Meads)
 			{
-				Assert.True(System.Array.IndexOf(CityBrewing.MadeIn(true), mead) >= 0 || System.Array.IndexOf(CityBrewing.MadeIn(false), mead) >= 0, mead);
+				Assert.True(System.Array.Exists(CityKind.All, (CityKind city) => System.Array.IndexOf(CityBrewing.MadeIn(city), mead) >= 0), mead);
 			}
-			Assert.Equal("MeadBaseHealthMajor", CityBrewing.StartBase(0, true));
-			Assert.Equal("MeadBaseStaminaMedium", CityBrewing.StartBase(1, true));
-			Assert.Equal("MeadBaseHealthMajor", CityBrewing.StartBase(2, true));
-			Assert.Equal("MeadBaseStaminaMedium", CityBrewing.StartBase(3, true));
+			Assert.Equal("MeadBaseHealthMajor", CityBrewing.StartBase(0, CityKind.Harbor));
+			Assert.Equal("MeadBaseStaminaMedium", CityBrewing.StartBase(1, CityKind.Harbor));
+			Assert.Equal("MeadBaseHealthMajor", CityBrewing.StartBase(2, CityKind.Harbor));
+			Assert.Equal("MeadBaseStaminaMedium", CityBrewing.StartBase(3, CityKind.Harbor));
 		}
 
 		/// <summary>

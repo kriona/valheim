@@ -2607,7 +2607,7 @@ namespace VikingVillages
 		/// <returns>The quest, or null when it buys none or isn't a harbor</returns>
 		private static Choice SuppliesChoice(Village village, ResourceBook book, VillageHoldings holdings)
 		{
-			CityLedger ledger = (IsHarbor(village) ? CityLedger.Of(village) : null);
+			CityLedger ledger = (CityKind.IsHarbor(village) ? CityLedger.Of(village) : null);
 			if (ledger == null || ReadAll(village).Exists((QuestRecord record) => record.Kind == QuestKind.BuySupplies))
 			{
 				return(null);
@@ -2632,7 +2632,7 @@ namespace VikingVillages
 		/// <returns>The quest, or null when it buys none or isn't a harbor</returns>
 		private static Choice BaitChoice(Village village, ResourceBook book, VillageHoldings holdings)
 		{
-			CityLedger ledger = (IsHarbor(village) ? CityLedger.Of(village) : null);
+			CityLedger ledger = (CityKind.IsHarbor(village) ? CityLedger.Of(village) : null);
 			QuestRule rule = book.RuleOf(QuestKind.BuyBait);
 			if (ledger == null || rule == null || ReadAll(village).Exists((QuestRecord record) => record.Kind == QuestKind.BuyBait))
 			{
@@ -2662,7 +2662,7 @@ namespace VikingVillages
 		/// <returns>The quest, or null when it wants neither or isn't a harbor</returns>
 		private static Choice MineChoice(Village village, ResourceBook book, VillageHoldings holdings, bool onlyLow)
 		{
-			CityLedger ledger = (IsHarbor(village) ? CityLedger.Of(village) : null);
+			CityLedger ledger = (CityKind.IsHarbor(village) ? CityLedger.Of(village) : null);
 			if (ledger == null || LacksLight(book.RuleOf(QuestKind.RaidInfestedMines), holdings) || ReadAll(village).Exists((QuestRecord record) => record.Kind == QuestKind.RaidInfestedMines))
 			{
 				return(null);
@@ -2691,16 +2691,6 @@ namespace VikingVillages
 		private static bool LacksLight(QuestRule rule, VillageHoldings holdings)
 		{
 			return(rule.NeedsLight && holdings.Count(ResourceBook.Torch) <= 0 && holdings.Count(ResourceBook.Circlet) <= 0);
-		}
-
-		/// <summary>
-		/// Checks whether a village is a harbor
-		/// </summary>
-		/// <param name="village">The village</param>
-		/// <returns>True when it is</returns>
-		private static bool IsHarbor(Village village)
-		{
-			return(village.IsCity() && CityKind.BaseOf(village.Zdo) == CityKind.Harbor);
 		}
 
 		/// <summary>
@@ -3112,7 +3102,7 @@ namespace VikingVillages
 				// A city's hunt for nothing in particular is for lox meat, or a harbor's seeker and hare meat (see
 				// CityNeeds.Hunt)
 				bool unnamed = (choice.Kind == QuestKind.Hunt && string.IsNullOrEmpty(choice.Item));
-				string[] items = (unnamed ? System.Array.ConvertAll(CityFood.Hunted(CityFood.OnHarborDiet(ledger.Diet)), (KeyValuePair<string, string> meat) => meat.Key) : new[] { choice.Item });
+				string[] items = (unnamed ? System.Array.ConvertAll(CityFood.Hunted(CityFood.CityOf(ledger.Diet)), (KeyValuePair<string, string> meat) => meat.Key) : new[] { choice.Item });
 				int lacking = (unnamed ? ledger.LoxMeatShort : choice.Amount + (choice.PastComing ? CityLedger.Get(ledger.OnTheWay, choice.Item) : 0));
 				foreach (string wanted in items)
 				{

@@ -43,15 +43,16 @@ namespace VikingVillages
 			public CityFood.Diet Diet = CityFood.StartingDiet;
 
 			/// <summary>
-			/// Copies a food or mead's entry for a harbor, on the diet a new one starts on
+			/// Copies a food or mead's entry for another kind of city, on the diet a new one starts on
 			/// </summary>
-			/// <param name="item">The harbor's item, by its prefab</param>
+			/// <param name="item">The city's item, by its prefab</param>
+			/// <param name="city">The kind of city</param>
 			/// <returns>The copy</returns>
-			public Entry ForHarbor(string item)
+			public Entry For(string item, CityKind city)
 			{
 				Entry copy = (Entry)MemberwiseClone();
 				copy.Item = item;
-				copy.Diet = CityFood.DietFor(true, true);
+				copy.Diet = CityFood.DietFor(city, true);
 				return(copy);
 			}
 		}
@@ -452,11 +453,11 @@ namespace VikingVillages
 			{
 				return(chests);
 			}
-			bool harbor = IsHarbor(design);
+			CityKind city = CityKind.ByFolder(design.City);
 			Entry[][] roles = Buildings[kind];
 			List<VillageBlueprints.Part> parts = StandingChests(design);
-			int[] signed = ChestSigns.Roles(kind, harbor, parts, design.Parts, new List<string>());
-			string[] names = ChestSigns.NamesFor(kind, harbor);
+			int[] signed = ChestSigns.Roles(kind, city, parts, design.Parts, new List<string>());
+			string[] names = ChestSigns.NamesFor(kind, city);
 			List<int> unsigned = new List<int>();
 			for (int i = 0; i < names.Length; i++)
 			{
@@ -472,22 +473,12 @@ namespace VikingVillages
 				int place = ((given >= 0) ? given : spare++);
 				Entry[] role = ((place < roles.Length) ? roles[place] : new Entry[0]);
 				bool treasury = (kind == TreasuryBuilding && System.Array.IndexOf(TreasuryChests, place) >= 0);
-				string keeps = ((CityChests.RoleFrom(CityChests.RoleName(kind, place), harbor) != null) ? CityChests.RoleName(kind, place) : null);
+				string keeps = ((CityChests.RoleFrom(CityChests.RoleName(kind, place), city) != null) ? CityChests.RoleName(kind, place) : null);
 				Chest chest = new Chest { Entries = new List<Entry>(role), Treasury = treasury, Role = keeps };
-				chest.Label = LabelFor(kind, place, (harbor ? InHarbor(chest).ToArray() : role)) + (treasury ? " (treasury)" : "");
+				chest.Label = LabelFor(kind, place, EntriesFor(city, chest).ToArray()) + (treasury ? " (treasury)" : "");
 				chests[parts[i]] = chest;
 			}
 			return(chests);
-		}
-
-		/// <summary>
-		/// Checks whether a design is a harbor's, by its folder
-		/// </summary>
-		/// <param name="design">The design</param>
-		/// <returns>True when it is</returns>
-		internal static bool IsHarbor(VillageBlueprints.Design design)
-		{
-			return(string.Equals(design.City, CityKind.Harbor.Folder, System.StringComparison.OrdinalIgnoreCase));
 		}
 
 		/// <summary>
@@ -548,7 +539,7 @@ namespace VikingVillages
 			{ "Bakery:1", new Entry[0] },
 			{ "Bakery:6", new Entry[0] },
 			{ "Cookhouse:0", new[] { S(CityFood.RawFish, 2) } },
-			{ CityFood.PantryChest, new[] { F(CityFood.CookedHareMeat, OthersPCs, OthersNPCs).ForHarbor(CityFood.CookedHareMeat) } },
+			{ CityFood.PantryChest, new[] { F(CityFood.CookedHareMeat, OthersPCs, OthersNPCs).For(CityFood.CookedHareMeat, CityKind.Harbor) } },
 			{ HarborMageFood.Chest, new[] { N("Wood", 50), N(CityFood.SeekerAspic, HarborMageFood.StartingAspic), N(CityFood.Porridge, HarborMageFood.StartingPorridge) } },
 			{ CityChests.ToolChest, new[] { N(VikingGear.HookPrefab, HookRules.Starting), N(HarborFishing.Rod, CityChests.RodsKept), N(HarborSupplies.Bait, HarborSupplies.FromHaldor.Kept) } },
 			{ "Brewery:0", new[] { S(HarborSupplies.Honey, 1) } },
@@ -557,7 +548,7 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Works out what a chest starts with in a harbor - its own there (see HarborEntries), or a Plains city's items with
-		/// the harbor's food and mead in place of the Plains city's (see CityFood.ForHarbor), without the cloudberries for
+		/// the harbor's food and mead in place of the Plains city's (see CityFood.InPlaceOf), without the cloudberries for
 		/// those who live there, and in a tavern cooked hare meat too, which its NPC vikings eat
 		/// </summary>
 		/// <param name="chest">The chest</param>
@@ -572,15 +563,15 @@ namespace VikingVillages
 			}
 			foreach (Entry entry in chest.Entries)
 			{
-				string item = CityFood.ForHarbor(entry.Item);
+				string item = CityFood.InPlaceOf(entry.Item, CityKind.Harbor);
 				if (item != null && !(entry.Household && item == CityFood.Cloudberry))
 				{
-					entries.Add(entry.ForHarbor(item));
+					entries.Add(entry.For(item, CityKind.Harbor));
 				}
 			}
 			if (chest.Role == CityDesigns.TavernName + ":0")
 			{
-				entries.Add(F(CityFood.CookedHareMeat, 0, TavernNPCs).ForHarbor(CityFood.CookedHareMeat));
+				entries.Add(F(CityFood.CookedHareMeat, 0, TavernNPCs).For(CityFood.CookedHareMeat, CityKind.Harbor));
 			}
 			return(entries);
 		}

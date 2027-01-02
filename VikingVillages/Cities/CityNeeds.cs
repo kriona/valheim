@@ -60,7 +60,7 @@ namespace VikingVillages
 			{
 				Want(wanted, item, CityCrafts.Target(city, item), holdings.Count(item));
 			}
-			foreach (string mead in CityBrewing.MadeIn(city.Id == CityKind.Harbor.Id))
+			foreach (string mead in CityBrewing.MadeIn(city.Base))
 			{
 				string meadBase = CityBrewing.BaseOf(mead);
 				Want(wanted, meadBase, CityBrewing.BasesKept, holdings.Count(meadBase));
@@ -192,7 +192,7 @@ namespace VikingVillages
 		private static int HuntedOnTheWay(CityLedger ledger)
 		{
 			int coming = 0;
-			foreach (KeyValuePair<string, string> meat in CityFood.Hunted(CityFood.OnHarborDiet(ledger.Diet)))
+			foreach (KeyValuePair<string, string> meat in CityFood.Hunted(CityFood.CityOf(ledger.Diet)))
 			{
 				coming += CityLedger.Get(ledger.OnTheWay, meat.Key);
 			}
@@ -245,7 +245,7 @@ namespace VikingVillages
 				return(1f);
 			}
 			int held = HuntedOnTheWay(ledger);
-			foreach (KeyValuePair<string, string> meat in CityFood.Hunted(CityFood.OnHarborDiet(ledger.Diet)))
+			foreach (KeyValuePair<string, string> meat in CityFood.Hunted(CityFood.CityOf(ledger.Diet)))
 			{
 				held += ledger.Usable(meat.Key);
 			}

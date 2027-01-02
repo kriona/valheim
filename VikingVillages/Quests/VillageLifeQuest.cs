@@ -2955,7 +2955,7 @@ namespace VikingVillages
 				bool city = (life.village != null && life.village.IsCity());
 				bool npc = life.NPCDiet();
 				bool mage = life.EatsAsMage();
-				bool healsOnly = (life.IsDvergr() && CityKind.IsHarbor(life.village));
+				bool healsOnly = (life.IsDvergr() && CityKind.BaseOf(life.village).HasDvergr);
 				CityFood.Diet diet = CityFood.DietOf(life.village);
 				foreach (Container candidate in chests)
 				{

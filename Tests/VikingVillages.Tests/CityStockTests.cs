@@ -295,7 +295,7 @@ namespace VikingVillages.Tests
 			foreach (CityStock.Entry entry in CityStock.EntriesFor(CityKind.Harbor, chest))
 			{
 				tools[entry.Item] = entry.Count;
-				Assert.Contains(CityChests.RoleFrom(CityChests.ToolChest, true), (CityChests.Kept kept) => kept.Item == entry.Item && kept.Count >= entry.Count);
+				Assert.Contains(CityChests.RoleFrom(CityChests.ToolChest, CityKind.Harbor), (CityChests.Kept kept) => kept.Item == entry.Item && kept.Count >= entry.Count);
 			}
 			Assert.Equal(new Dictionary<string, int> { { Kriona.Vikings.VikingGear.HookPrefab, HookRules.Starting }, { HarborFishing.Rod, 2 }, { HarborSupplies.Bait, 200 } }, tools);
 			Assert.True(CityChests.HooksKept + CityChests.RodsKept + HarborSupplies.FromHaldor.Kept / 100 <= 24);

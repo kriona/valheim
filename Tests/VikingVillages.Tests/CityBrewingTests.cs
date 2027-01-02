@@ -15,9 +15,9 @@ namespace VikingVillages.Tests
 		[Fact]
 		public void StartsPairsADayApart()
 		{
-			Assert.Equal("MeadBaseHealthMedium", CityBrewing.StartBase(0, false));
-			Assert.Equal("MeadBaseStaminaMedium", CityBrewing.StartBase(1, false));
-			Assert.Equal("MeadBaseHealthMedium", CityBrewing.StartBase(2, false));
+			Assert.Equal("MeadBaseHealthMedium", CityBrewing.StartBase(0, CityKind.Plains));
+			Assert.Equal("MeadBaseStaminaMedium", CityBrewing.StartBase(1, CityKind.Plains));
+			Assert.Equal("MeadBaseHealthMedium", CityBrewing.StartBase(2, CityKind.Plains));
 			Assert.Equal(0f, CityBrewing.StartAge(0));
 			Assert.Equal(0f, CityBrewing.StartAge(1));
 			Assert.Equal(CityBrewing.DayLength, CityBrewing.StartAge(2));

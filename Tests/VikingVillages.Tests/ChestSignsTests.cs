@@ -81,17 +81,17 @@ namespace VikingVillages.Tests
 			int extra = 0;
 			foreach (string building in ChestSigns.HarborNames.Keys)
 			{
-				string[] names = ChestSigns.NamesFor(building, true);
-				Assert.True(names.Length >= ChestSigns.NamesFor(building, false).Length);
+				string[] names = ChestSigns.NamesFor(building, CityKind.Harbor);
+				Assert.True(names.Length >= ChestSigns.NamesFor(building, CityKind.Plains).Length);
 				for (int i = 0; i < names.Length; i++)
 				{
-					CityChests.Kept[] keeps = CityChests.RoleFrom(CityChests.RoleName(building, i), true);
+					CityChests.Kept[] keeps = CityChests.RoleFrom(CityChests.RoleName(building, i), CityKind.Harbor);
 					Assert.True((names[i] != null) == (keeps.Length > 0), building + " " + i);
 				}
-				Assert.Null(CityChests.RoleFrom(CityChests.RoleName(building, names.Length), true));
-				extra += names.Length - ChestSigns.NamesFor(building, false).Length;
+				Assert.Null(CityChests.RoleFrom(CityChests.RoleName(building, names.Length), CityKind.Harbor));
+				extra += names.Length - ChestSigns.NamesFor(building, CityKind.Plains).Length;
 			}
-			Assert.Equal(CityChests.RoleNames(false).Count + extra, CityChests.RoleNames(true).Count);
+			Assert.Equal(CityChests.RoleNames(CityKind.Plains).Count + extra, CityChests.RoleNames(CityKind.Harbor).Count);
 		}
 
 		/// <summary>

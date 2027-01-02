@@ -1281,7 +1281,7 @@ namespace VikingVillages
 			if (container != null)
 			{
 				CityKind kind = CityKind.BaseOf(city);
-				CityChests.Mark(zdo, item.Stock, kind == CityKind.Harbor);
+				CityChests.Mark(zdo, item.Stock, kind);
 				if (item.Stock != null)
 				{
 					CityStock.Fill(container, CityStock.EntriesFor(kind, item.Stock));
@@ -1289,7 +1289,7 @@ namespace VikingVillages
 			}
 			if (item.Fermenter > 0)
 			{
-				CityBrewing.Start(zdo, item.Fermenter - 1, CityKind.BaseOf(city) == CityKind.Harbor);
+				CityBrewing.Start(zdo, item.Fermenter - 1, CityKind.BaseOf(city));
 			}
 			if (CityPlayerHouse.Has(plan, item))
 			{

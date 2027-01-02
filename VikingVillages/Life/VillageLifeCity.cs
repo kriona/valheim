@@ -674,7 +674,7 @@ namespace VikingVillages
 			{
 				return(true);
 			}
-			return(CityFood.Makes(CityProfessions.Of(nview.GetZDO()), food, CityKind.IsHarbor(village)));
+			return(CityFood.Makes(CityProfessions.Of(nview.GetZDO()), food, CityKind.BaseOf(village)));
 		}
 
 		/// <summary>

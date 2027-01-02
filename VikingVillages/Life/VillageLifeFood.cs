@@ -147,10 +147,10 @@ namespace VikingVillages
 				return(true);
 			}
 			CityProfessions.Profession profession = CityProfessions.Of(nview.GetZDO());
-			bool harbor = CityKind.IsHarbor(village);
+			CityKind city = CityKind.BaseOf(village);
 			foreach (CookingStation.ItemConversion conversion in station.m_conversion)
 			{
-				if (conversion.m_to != null && CityFood.Makes(profession, PrefabNames.Of(conversion.m_to.gameObject), harbor))
+				if (conversion.m_to != null && CityFood.Makes(profession, PrefabNames.Of(conversion.m_to.gameObject), city))
 				{
 					return(true);
 				}
@@ -467,7 +467,7 @@ namespace VikingVillages
 			CityFood.CountDiets(village, out int pcs, out int npcs);
 			string meal = null;
 			float mealDays = float.MaxValue;
-			foreach (string made in CityFood.Makes(CityProfessions.Of(nview.GetZDO()), CityKind.IsHarbor(village)))
+			foreach (string made in CityFood.Makes(CityProfessions.Of(nview.GetZDO()), CityKind.BaseOf(village)))
 			{
 				if (station.m_conversion.Exists((CookingStation.ItemConversion conversion) => conversion.m_to != null && conversion.m_to.gameObject.name == made))
 				{
@@ -762,7 +762,7 @@ namespace VikingVillages
 		/// <summary>
 		/// Checks whether the viking leaves a food in a city's chest even while it's wounded - what the Baker makes feasts
 		/// from in the chest of feasts, for anyone but a mage the eitr food in a harbor's chest of it (see HarborMageFood),
-		/// and for a harbor's Dvergr, anything but the food kept for its wounds (see CityFood.HealsDvergr)
+		/// and for one of a city's Dvergr, anything but the food kept for its wounds (see CityFood.HealsDvergr)
 		/// </summary>
 		/// <param name="chest">The chest</param>
 		/// <param name="item">The food</param>
@@ -773,7 +773,8 @@ namespace VikingVillages
 			{
 				return(false);
 			}
-			if (IsDvergr() && CityKind.IsHarbor(village) && !CityFood.HealsDvergr(PrefabNames.Of(item.m_dropPrefab)))
+			CityKind city = CityKind.BaseOf(village);
+			if (IsDvergr() && city.HasDvergr && !CityFood.HealsDvergr(PrefabNames.Of(item.m_dropPrefab), city))
 			{
 				return(true);
 			}
@@ -865,7 +866,7 @@ namespace VikingVillages
 			bool npc = NPCDiet();
 			CityFood.Level level = CityFood.Of(village);
 			CityFood.Diet diet = CityFood.DietOf(village);
-			if (!CityFood.Eats(PrefabNames.Of(item.m_dropPrefab), npc, ownFoodGone, level, diet, CityKind.BaseOf(village.Zdo) == CityKind.Harbor))
+			if (!CityFood.Eats(PrefabNames.Of(item.m_dropPrefab), npc, ownFoodGone, level, diet, CityKind.BaseOf(village)))
 			{
 				return(true);
 			}

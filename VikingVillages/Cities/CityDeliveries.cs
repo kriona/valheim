@@ -267,7 +267,7 @@ namespace VikingVillages
 		/// which the Vikings going on a quest take from the Brewery, the feasts, which are set out on tables, and the lox
 		/// meat pies they're made from, or in a harbor the Misthare Supreme, and the mages' seeker aspic and Yggdrasil
 		/// porridge, which each mage takes from there (see HarborMageFood). The feasts' porridge goes in their own chest
-		/// first (see CityFeasts.ShortOf). A chest has no room for the other kind of city's (see CityChests.HarborRoles)
+		/// first (see CityFeasts.ShortOf). A chest has no room for the other kinds of city's (see CityChests.OwnRoles)
 		/// </summary>
 		private static readonly Dictionary<string, string> Undelivered = new Dictionary<string, string>
 		{
@@ -321,10 +321,11 @@ namespace VikingVillages
 		/// Brewer major healing mead in place of medium
 		/// </summary>
 		/// <param name="profession">The profession</param>
-		/// <param name="harbor">Whether its city is a harbor</param>
+		/// <param name="city">The kind of city (see CityKind.BaseOf), or null for a Plains city</param>
 		/// <returns>The items' prefabs, none for a profession that delivers nothing</returns>
-		internal static string[] Delivers(CityProfessions.Profession profession, bool harbor = false)
+		internal static string[] Delivers(CityProfessions.Profession profession, CityKind city = null)
 		{
+			bool harbor = (city == CityKind.Harbor);
 			switch (profession)
 			{
 				case CityProfessions.Profession.Chef:
@@ -366,11 +367,11 @@ namespace VikingVillages
 		/// neither
 		/// </summary>
 		/// <param name="profession">The profession</param>
-		/// <param name="harbor">Whether its city is a harbor</param>
+		/// <param name="city">The kind of city (see CityKind.BaseOf), or null for a Plains city</param>
 		/// <returns>What it fetches, none for a profession that fetches nothing</returns>
-		internal static Fetch[] Fetches(CityProfessions.Profession profession, bool harbor = false)
+		internal static Fetch[] Fetches(CityProfessions.Profession profession, CityKind city = null)
 		{
-			if (harbor || (profession != CityProfessions.Profession.Chef && profession != CityProfessions.Profession.MaintenanceWorker))
+			if (city == CityKind.Harbor || (profession != CityProfessions.Profession.Chef && profession != CityProfessions.Profession.MaintenanceWorker))
 			{
 				return(new Fetch[0]);
 			}

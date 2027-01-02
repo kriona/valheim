@@ -89,9 +89,9 @@ namespace VikingVillages
 				case Tankard:
 					return(city.SharedSleepers);
 				case LoxCape:
-					return((city.Id == CityKind.Harbor.Id) ? 0 : city.CountOf(CityProfessions.Profession.Adventurer, false));
+					return((city.Id != CityKind.Plains.Id) ? 0 : city.CountOf(CityProfessions.Profession.Adventurer, false));
 				case LinenCape:
-					return((city.Id == CityKind.Harbor.Id) ? 0 : 2);
+					return((city.Id != CityKind.Plains.Id) ? 0 : 2);
 				case Crown:
 					return(WeddingCrowns);
 				case Horn:

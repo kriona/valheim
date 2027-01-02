@@ -18,7 +18,7 @@ namespace VikingVillages
 		/// <returns>The ledger</returns>
 		internal static CityLedger CountLedger(Village village, CityLedger previous)
 		{
-			CityLedger ledger = new CityLedger { At = NetTime.Now(), Diet = CityFood.DietFor(CityKind.IsHarbor(village), previous == null || CityFood.OnFeasts(previous.Diet)) };
+			CityLedger ledger = new CityLedger { At = NetTime.Now(), Diet = CityFood.DietFor(CityKind.BaseOf(village), previous == null || CityFood.OnFeasts(previous.Diet)) };
 			List<Container> chests = VillageChests(village);
 			foreach (Container chest in chests)
 			{
@@ -96,7 +96,7 @@ namespace VikingVillages
 			{
 				CityLedger.Add(ledger.HeldBack, held.Key, held.Value);
 			}
-			if (!CityKind.IsHarbor(village))
+			if (CityKind.BaseOf(village) == CityKind.Plains)
 			{
 				CityLedger.Add(ledger.HeldBack, CityFood.Cloudberry, CityChests.BakeryCloudberries);
 			}
@@ -111,7 +111,7 @@ namespace VikingVillages
 			ledger.Kept[CityNeeds.Wood] = CityNeeds.KeptLimit(chests, CityNeeds.Wood);
 			ledger.Kept[SapExtractors.Sap] = CityNeeds.KeptLimit(chests, SapExtractors.Sap);
 			ledger.Kept[CityFood.DeerMeat] = CityFood.DeerMeatWanted(ledger.Diet, CityNeeds.KeptLimit(chests, CityFood.DeerMeat), dietPCs);
-			ledger.LoxMeatShort = CityFood.LoxMeatShort(chests, CityKind.IsHarbor(village));
+			ledger.LoxMeatShort = CityFood.LoxMeatShort(chests, CityKind.BaseOf(village));
 			CountOrderNeeds(village, chests, ledger);
 			if (ledger.Room.TryGetValue(CityFood.CookedDeerMeat, out int deerRoom))
 			{
@@ -228,7 +228,7 @@ namespace VikingVillages
 			}
 			float dayLength = ((EnvMan.instance != null) ? EnvMan.instance.m_dayLengthSec : 1800f);
 			string served = CityFeasts.Of(village).Served;
-			int perDay = CityFood.Eaten(served, 1f, pcs, npcs, dayLength, CityFood.BurnTime(served), CityFood.DietFor(CityKind.IsHarbor(village), true));
+			int perDay = CityFood.Eaten(served, 1f, pcs, npcs, dayLength, CityFood.BurnTime(served), CityFood.DietFor(CityKind.BaseOf(village), true));
 			int spice = ledger.Total(CitySpice.For(CityKind.BaseOf(village.Zdo)).Item);
 			CityFood.Diet next = ((perDay > 0) ? CityFood.NextDiet(ledger.Diet, servings, spice, perDay) : ledger.Diet);
 			if (next == ledger.Diet)
@@ -275,10 +275,10 @@ namespace VikingVillages
 				}
 				roled.Add(new KeyValuePair<Container, CityChests.Kept[]>(chest, keeps));
 			}
-			bool harbor = CityKind.IsHarbor(village);
+			CityKind city = CityKind.BaseOf(village);
 			foreach (CityProfessions.Profession maker in CityWorkOrders.Makers)
 			{
-				foreach (string made in CityWorkOrders.Makes(maker, harbor))
+				foreach (string made in CityWorkOrders.Makes(maker, city))
 				{
 					int room = SourceRoom(made, chests);
 					if (room != int.MaxValue)
@@ -288,7 +288,7 @@ namespace VikingVillages
 				}
 			}
 			CountHouseholdNeeds(village, chests, ledger);
-			foreach (CityDeliveries.Fetch fetch in CityDeliveries.Fetches(CityProfessions.Profession.Chef, harbor))
+			foreach (CityDeliveries.Fetch fetch in CityDeliveries.Fetches(CityProfessions.Profession.Chef, city))
 			{
 				ItemDrop.ItemData sample = RoomSample(fetch.Item);
 				if (sample == null || !byRole.TryGetValue(fetch.To, out Container to))
@@ -335,7 +335,7 @@ namespace VikingVillages
 		private static void CountHouseholdNeeds(Village village, List<Container> chests, CityLedger ledger)
 		{
 			float dayLength = ((EnvMan.instance != null) ? EnvMan.instance.m_dayLengthSec : 1800f);
-			bool harbor = CityKind.IsHarbor(village);
+			CityKind city = CityKind.BaseOf(village);
 			List<Container> destinations = chests.FindAll((Container chest) => CityDeliveries.IsDestination(CityChests.RoleNameOf(chest)));
 			List<Character> vikings = village.Vikings();
 			foreach (VillagePaths.House house in village.Houses)
@@ -371,7 +371,7 @@ namespace VikingVillages
 				foreach (string item in CityDeliveries.Sources.Keys)
 				{
 					CityProfessions.Profession deliverer = CityWorkOrders.Deliverer(item);
-					if (System.Array.IndexOf(CityDeliveries.Delivers(deliverer, harbor), item) < 0)
+					if (System.Array.IndexOf(CityDeliveries.Delivers(deliverer, city), item) < 0)
 					{
 						continue;
 					}

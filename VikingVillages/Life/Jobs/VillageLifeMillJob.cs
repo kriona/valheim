@@ -1042,13 +1042,13 @@ namespace VikingVillages
 			CityFood.Diet diet = CityFood.DietOf(village);
 			Recipe feast = CraftRecipe(CityFeasts.Of(village).Item);
 			float feasts = FeastsADay(count.PCs, count.NPCs, diet);
-			bool harbor = CityKind.IsHarbor(village);
+			CityKind kind = CityKind.BaseOf(village);
 			int total = Mathf.CeilToInt(feasts * AmountIn(feast, ingredient));
 			foreach (Recipe recipe in ObjectDB.instance.m_recipes)
 			{
 				ItemDrop baked = BakedFrom(recipe, oven);
 				string food = ((baked != null) ? baked.gameObject.name : null);
-				if (food == null || !CityFood.Makes(CityProfessions.Profession.Baker, food, harbor))
+				if (food == null || !CityFood.Makes(CityProfessions.Profession.Baker, food, kind))
 				{
 					continue;
 				}

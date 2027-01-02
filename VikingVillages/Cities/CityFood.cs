@@ -94,7 +94,7 @@ namespace VikingVillages
 
 		/// <summary>
 		/// What a harbor's chests and deliveries have in place of a Plains city's foods and healing mead, by the Plains
-		/// city's, or null for none (see ForHarbor)
+		/// city's, or null for none (see InPlaceOf)
 		/// </summary>
 		private static readonly Dictionary<string, string> HarborFoods = new Dictionary<string, string>
 		{
@@ -108,14 +108,16 @@ namespace VikingVillages
 		};
 
 		/// <summary>
-		/// Gets what a harbor's chests and deliveries have in place of an item a Plains city's have
+		/// Gets what a kind of city's chests and deliveries have in place of an item a Plains city's have
 		/// </summary>
 		/// <param name="item">The item's prefab name</param>
-		/// <returns>The harbor's food or mead in its place, the item itself when a harbor has it too, or null when it has
+		/// <param name="city">The kind of city (see CityKind.BaseOf), or null for a Plains city</param>
+		/// <returns>The city's food or mead in its place, the item itself when the city has it too, or null when it has
 		/// nothing in its place</returns>
-		internal static string ForHarbor(string item)
+		internal static string InPlaceOf(string item, CityKind city)
 		{
-			return((item != null && HarborFoods.TryGetValue(item, out string food)) ? food : item);
+			Dictionary<string, string> foods = ((city == CityKind.Harbor) ? HarborFoods : null);
+			return((item != null && foods != null && foods.TryGetValue(item, out string food)) ? food : item);
 		}
 
 		/// <summary>
@@ -161,21 +163,22 @@ namespace VikingVillages
 		/// and hare meat, leaving the fish and feasts to the vikings
 		/// </summary>
 		/// <param name="prefab">The food's prefab</param>
+		/// <param name="city">The kind of city (see CityKind.BaseOf)</param>
 		/// <returns>True when it is</returns>
-		internal static bool HealsDvergr(string prefab)
+		internal static bool HealsDvergr(string prefab, CityKind city)
 		{
-			return(prefab == CookedSeekerMeat || prefab == CookedHareMeat);
+			return(city == CityKind.Harbor && (prefab == CookedSeekerMeat || prefab == CookedHareMeat));
 		}
 
 		/// <summary>
 		/// Gets a kind of city's diet with its feasts or without them
 		/// </summary>
-		/// <param name="harbor">Whether the city is a harbor</param>
+		/// <param name="city">The kind of city (see CityKind.BaseOf), or null for a Plains city</param>
 		/// <param name="feasts">Whether it has feasts</param>
 		/// <returns>The diet</returns>
-		internal static Diet DietFor(bool harbor, bool feasts)
+		internal static Diet DietFor(CityKind city, bool feasts)
 		{
-			if (harbor)
+			if (city == CityKind.Harbor)
 			{
 				return(feasts ? Diet.HarborFeast : Diet.Harbor);
 			}
@@ -203,6 +206,16 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Gets the kind of city a diet is for
+		/// </summary>
+		/// <param name="diet">The diet</param>
+		/// <returns>The kind, one of CityKind.All</returns>
+		internal static CityKind CityOf(Diet diet)
+		{
+			return(OnHarborDiet(diet) ? CityKind.Harbor : CityKind.Plains);
+		}
+
+		/// <summary>
 		/// Gets the diet a city is on, from its ledger
 		/// </summary>
 		/// <param name="village">The city</param>
@@ -210,7 +223,7 @@ namespace VikingVillages
 		internal static Diet DietOf(Village village)
 		{
 			CityLedger ledger = CityLedger.LastCounted(village);
-			return((ledger != null) ? ledger.Diet : DietFor(CityKind.IsHarbor(village), true));
+			return((ledger != null) ? ledger.Diet : DietFor(CityKind.BaseOf(village), true));
 		}
 
 		/// <summary>
@@ -233,7 +246,7 @@ namespace VikingVillages
 		internal static Diet NextDiet(Diet diet, int servings, int spice, int perDay)
 		{
 			bool feasts = (OnFeasts(diet) ? (spice > 0 || servings >= FeastsOutDays * perDay) : (CityFeasts.ServingsIn(servings, spice) >= FeastsBackDays * perDay));
-			return(DietFor(OnHarborDiet(diet), feasts));
+			return(DietFor(CityOf(diet), feasts));
 		}
 
 		/// <summary>
@@ -281,11 +294,11 @@ namespace VikingVillages
 		/// Gets the cooked meat a kind of city stockpiles for an emergency, which those on the PC vikings' diet eat while
 		/// its food is very low (see Eats)
 		/// </summary>
-		/// <param name="harbor">Whether the city is a harbor</param>
+		/// <param name="city">The kind of city (see CityKind.BaseOf), or null for a Plains city</param>
 		/// <returns>The meat's prefab name</returns>
-		internal static string StockpiledMeat(bool harbor)
+		internal static string StockpiledMeat(CityKind city)
 		{
-			return(harbor ? CookedHareMeat : CookedDeerMeat);
+			return((city == CityKind.Harbor) ? CookedHareMeat : CookedDeerMeat);
 		}
 
 		/// <summary>
@@ -630,11 +643,11 @@ namespace VikingVillages
 		/// made for its feasts and mages (see CityChests.HarborRoles)
 		/// </summary>
 		/// <param name="prefab">The food's prefab</param>
-		/// <param name="harbor">Whether the city is a harbor</param>
+		/// <param name="city">The kind of city (see CityKind.BaseOf), or null for a Plains city</param>
 		/// <returns>True when it is</returns>
-		internal static bool BackupFood(string prefab, bool harbor)
+		internal static bool BackupFood(string prefab, CityKind city)
 		{
-			return(!(harbor && prefab == HarborSupplies.Carrot) && !CityChests.HasNamedHome(prefab, harbor));
+			return(!(city == CityKind.Harbor && prefab == HarborSupplies.Carrot) && !CityChests.HasNamedHome(prefab, city));
 		}
 
 		/// <summary>
@@ -648,15 +661,15 @@ namespace VikingVillages
 		/// <param name="ownFoodGone">Whether a viking on the PC vikings' diet has none of its own food to eat</param>
 		/// <param name="level">The city's food level</param>
 		/// <param name="diet">The city's diet</param>
-		/// <param name="harbor">Whether the city is a harbor</param>
+		/// <param name="city">The kind of city (see CityKind.BaseOf), or null for a Plains city</param>
 		/// <returns>True when it does</returns>
-		internal static bool Eats(string prefab, bool npc, bool ownFoodGone, Level level, Diet diet, bool harbor = false)
+		internal static bool Eats(string prefab, bool npc, bool ownFoodGone, Level level, Diet diet, CityKind city = null)
 		{
 			if (InDiet(prefab, npc, diet))
 			{
 				return(true);
 			}
-			return(!npc && ((ownFoodGone && prefab == Cloudberry) || (level != Level.Enough && BackupFood(prefab, harbor)) || (level == Level.VeryLow && prefab == StockpiledMeat(harbor))));
+			return(!npc && ((ownFoodGone && prefab == Cloudberry) || (level != Level.Enough && BackupFood(prefab, city)) || (level == Level.VeryLow && prefab == StockpiledMeat(city))));
 		}
 
 		/// <summary>
@@ -839,7 +852,7 @@ namespace VikingVillages
 		{
 			level = KeptLevel(known, was);
 			count = default;
-			bool harbor = (CityKind.BaseOf(village.Zdo) == CityKind.Harbor);
+			CityKind city = CityKind.BaseOf(village);
 			int feasts = (OnFeasts(diet) ? servings : 0);
 			int food = feasts - stockpile;
 			int pcFood = feasts;
@@ -852,13 +865,13 @@ namespace VikingVillages
 				foreach (ItemDrop.ItemData item in chest.GetInventory().GetAllItems())
 				{
 					string name = PrefabNames.Of(item.m_dropPrefab);
-					bool emergency = (level == Level.VeryLow && name == StockpiledMeat(harbor));
+					bool emergency = (level == Level.VeryLow && name == StockpiledMeat(city));
 					if (name != null && CityMeal(name, diet))
 					{
 						food += item.m_stack;
 						pcFood += ((emergency || InDiet(name, false, diet)) ? item.m_stack : 0);
 					}
-					else if (name != null && VikingFood.IsFood(item) && (emergency || BackupFood(name, harbor)))
+					else if (name != null && VikingFood.IsFood(item) && (emergency || BackupFood(name, city)))
 					{
 						pcFood += item.m_stack;
 					}
@@ -1072,16 +1085,16 @@ namespace VikingVillages
 		/// list is shared, so it's only read
 		/// </summary>
 		/// <param name="profession">The profession</param>
-		/// <param name="harbor">Whether its city is a harbor</param>
+		/// <param name="city">The kind of city (see CityKind.BaseOf), or null for a Plains city</param>
 		/// <returns>The foods' prefab names, none for a profession that makes none</returns>
-		internal static string[] Makes(CityProfessions.Profession profession, bool harbor = false)
+		internal static string[] Makes(CityProfessions.Profession profession, CityKind city = null)
 		{
 			switch (profession)
 			{
 				case CityProfessions.Profession.Chef:
-					return(harbor ? HarborChefFoods : ChefFoods);
+					return((city == CityKind.Harbor) ? HarborChefFoods : ChefFoods);
 				case CityProfessions.Profession.Baker:
-					return(harbor ? HarborBakerFoods : BakerFoods);
+					return((city == CityKind.Harbor) ? HarborBakerFoods : BakerFoods);
 				default:
 					return(NoFoods);
 			}
@@ -1112,11 +1125,11 @@ namespace VikingVillages
 		/// </summary>
 		/// <param name="profession">The profession</param>
 		/// <param name="food">The food's prefab name</param>
-		/// <param name="harbor">Whether its city is a harbor</param>
+		/// <param name="city">The kind of city (see CityKind.BaseOf), or null for a Plains city</param>
 		/// <returns>True when it is</returns>
-		internal static bool Makes(CityProfessions.Profession profession, string food, bool harbor = false)
+		internal static bool Makes(CityProfessions.Profession profession, string food, CityKind city = null)
 		{
-			return(System.Array.IndexOf(Makes(profession, harbor), food) >= 0);
+			return(System.Array.IndexOf(Makes(profession, city), food) >= 0);
 		}
 
 		/// <summary>
@@ -1128,13 +1141,13 @@ namespace VikingVillages
 		/// Checks whether some city profession makes a food (see Makes)
 		/// </summary>
 		/// <param name="food">The food's prefab name</param>
-		/// <param name="harbor">Whether the city is a harbor</param>
+		/// <param name="city">The kind of city (see CityKind.BaseOf), or null for a Plains city</param>
 		/// <returns>True when one does</returns>
-		internal static bool AnyMakes(string food, bool harbor = false)
+		internal static bool AnyMakes(string food, CityKind city = null)
 		{
 			foreach (CityProfessions.Profession profession in Professions)
 			{
-				if (Makes(profession, food, harbor))
+				if (Makes(profession, food, city))
 				{
 					return(true);
 				}
@@ -1149,11 +1162,11 @@ namespace VikingVillages
 		/// </summary>
 		/// <param name="city">Whether the village is a city</param>
 		/// <param name="meal">The meal's prefab name - for dough or an unbaked pie, what the oven bakes it into</param>
-		/// <param name="harbor">Whether the city is a harbor</param>
+		/// <param name="kind">The kind of city (see CityKind.BaseOf), or null for a Plains city</param>
 		/// <returns>True when they do</returns>
-		internal static bool HoldsBackFor(bool city, string meal, bool harbor = false)
+		internal static bool HoldsBackFor(bool city, string meal, CityKind kind = null)
 		{
-			return(!city || AnyMakes(meal, harbor));
+			return(!city || AnyMakes(meal, kind));
 		}
 
 		/// <summary>
@@ -1175,24 +1188,24 @@ namespace VikingVillages
 		/// <summary>
 		/// Gets the meat a city's Hunters bring home from a hunt for no meat by name, and the chest each is kept in
 		/// </summary>
-		/// <param name="harbor">Whether the city is a harbor</param>
+		/// <param name="city">The kind of city (see CityKind.BaseOf), or null for a Plains city</param>
 		/// <returns>Each meat's prefab name with its chest's role's name, only read</returns>
-		internal static KeyValuePair<string, string>[] Hunted(bool harbor)
+		internal static KeyValuePair<string, string>[] Hunted(CityKind city)
 		{
-			return(harbor ? HarborHunted : PlainsHunted);
+			return((city == CityKind.Harbor) ? HarborHunted : PlainsHunted);
 		}
 
 		/// <summary>
 		/// Works out how much of a meat a city wants - as much as its chest keeps
 		/// </summary>
 		/// <param name="meat">The meat with its chest's role's name (see Hunted)</param>
-		/// <param name="harbor">Whether the city is a harbor</param>
+		/// <param name="city">The kind of city (see CityKind.BaseOf), or null for a Plains city</param>
 		/// <param name="slots">How many slots the chest has</param>
 		/// <param name="maxStack">How many of the meat make a stack</param>
 		/// <returns>How much</returns>
-		internal static int MeatWanted(KeyValuePair<string, string> meat, bool harbor, int slots, int maxStack)
+		internal static int MeatWanted(KeyValuePair<string, string> meat, CityKind city, int slots, int maxStack)
 		{
-			CityChests.Kept[] keeps = CityChests.RoleFrom(meat.Value, harbor);
+			CityChests.Kept[] keeps = CityChests.RoleFrom(meat.Value, city);
 			CityChests.Kept kept = CityChests.KeptBy(keeps, new CityChests.Facts { Prefab = meat.Key, MaxStack = maxStack });
 			return((kept != null) ? CityChests.Limit(keeps, kept, slots, maxStack) : 0);
 		}
@@ -1214,14 +1227,14 @@ namespace VikingVillages
 		/// each lacks added up (see Hunted)
 		/// </summary>
 		/// <param name="chests">The city's chests</param>
-		/// <param name="harbor">Whether the city is a harbor</param>
+		/// <param name="city">The kind of city (see CityKind.BaseOf), or null for a Plains city</param>
 		/// <returns>How much less, or 0 when it has enough or no chest for it</returns>
-		internal static int LoxMeatShort(List<Container> chests, bool harbor)
+		internal static int LoxMeatShort(List<Container> chests, CityKind city)
 		{
 			int lacking = 0;
-			foreach (KeyValuePair<string, string> meat in Hunted(harbor))
+			foreach (KeyValuePair<string, string> meat in Hunted(city))
 			{
-				lacking += MeatShort(chests, meat, harbor);
+				lacking += MeatShort(chests, meat, city);
 			}
 			return(lacking);
 		}
@@ -1231,9 +1244,9 @@ namespace VikingVillages
 		/// </summary>
 		/// <param name="chests">The city's chests</param>
 		/// <param name="meat">The meat with its chest's role's name (see Hunted)</param>
-		/// <param name="harbor">Whether the city is a harbor</param>
+		/// <param name="city">The kind of city (see CityKind.BaseOf), or null for a Plains city</param>
 		/// <returns>How much less, or 0 when it has enough or no chest for it</returns>
-		private static int MeatShort(List<Container> chests, KeyValuePair<string, string> meat, bool harbor)
+		private static int MeatShort(List<Container> chests, KeyValuePair<string, string> meat, CityKind city)
 		{
 			Container store = chests.Find((Container chest) => CityChests.RoleNameOf(chest) == meat.Value);
 			if (store == null)
@@ -1247,7 +1260,7 @@ namespace VikingVillages
 				return(0);
 			}
 			Inventory inventory = store.GetInventory();
-			int wanted = MeatWanted(meat, harbor, inventory.m_width * inventory.m_height, Mathf.Max(1, drop.m_itemData.m_shared.m_maxStackSize));
+			int wanted = MeatWanted(meat, city, inventory.m_width * inventory.m_height, Mathf.Max(1, drop.m_itemData.m_shared.m_maxStackSize));
 			int held = 0;
 			foreach (Container chest in chests)
 			{

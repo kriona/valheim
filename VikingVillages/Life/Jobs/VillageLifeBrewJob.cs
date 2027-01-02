@@ -128,7 +128,7 @@ namespace VikingVillages
 			CityLedger ledger = CityLedger.Of(village);
 			int[] fermenting = CityBrewing.Fermenting(fermenters);
 			int[] perBase = CityBrewing.PerBase();
-			foreach (string mead in CityBrewing.MadeIn(CityKind.IsHarbor(village)))
+			foreach (string mead in CityBrewing.MadeIn(CityKind.BaseOf(village)))
 			{
 				int i = System.Array.IndexOf(CityBrewing.Meads, mead);
 				string meadBase = CityBrewing.Bases[i];

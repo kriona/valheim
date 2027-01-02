@@ -343,7 +343,7 @@ namespace VikingVillages
 			{
 				List<string> going = new List<string>();
 				int outOf = 0;
-				foreach (string item in CityDeliveries.Delivers(cook, CityKind.IsHarbor(village)))
+				foreach (string item in CityDeliveries.Delivers(cook, CityKind.BaseOf(village)))
 				{
 					CityWorkOrders.Order order = CityWorkOrders.Find(orders, CityWorkOrders.Kind.Deliver, item);
 					if (order == null || !CityDeliveries.GoesOut(item, diet))

@@ -224,7 +224,7 @@ namespace VikingVillages
 		private Job DeliveryFor(CityProfessions.Profession profession, bool helping, bool window, bool leftToHelpers, List<Container> chests, List<CityWorkOrders.Order> orders)
 		{
 			CityFood.Diet diet = CityFood.DietOf(village);
-			string[] items = System.Array.FindAll(CityDeliveries.Delivers(profession, CityKind.IsHarbor(village)),(string item) => CityDeliveries.GoesOut(item, diet));
+			string[] items = System.Array.FindAll(CityDeliveries.Delivers(profession, CityKind.BaseOf(village)), (string item) => CityDeliveries.GoesOut(item, diet));
 			bool handsOver = CityDeliveries.HandsOver(profession);
 			bool[] due = new bool[items.Length];
 			bool anyDue = false;
@@ -264,7 +264,7 @@ namespace VikingVillages
 			}
 			string why = ((window && !leftToHelpers) ? "end of work" : (urgent ? "a household out of it" : "a chest it's delivered from full"));
 			TestLog.Count("Delivery trips, by why", (helping ? "for the " + CityProfessions.Name(profession) + ", " : "") + why);
-			if (drops.Exists((DeliveryStop drop) => CityFood.BackupFood(drop.Item, CityKind.IsHarbor(village))))
+			if (drops.Exists((DeliveryStop drop) => CityFood.BackupFood(drop.Item, CityKind.BaseOf(village))))
 			{
 				TestLog.Count("City", "Delivery trips carrying backup food while the city is low on food");
 			}
@@ -615,7 +615,7 @@ namespace VikingVillages
 		private List<BackupStock> BackupStocks(List<Container> chests)
 		{
 			Dictionary<string, BackupStock> found = new Dictionary<string, BackupStock>();
-			bool harbor = (CityKind.BaseOf(village.Zdo) == CityKind.Harbor);
+			CityKind city = CityKind.BaseOf(village);
 			Vector3 here = transform.position;
 			List<Container> stores = chests.FindAll((Container chest) => CityChests.KeepsOf(chest) is CityChests.Kept[] keeps && CityChests.StoresBackupFood(keeps) && !Avoided(chest.m_nview.GetZDO().m_uid));
 			stores.Sort((Container a, Container b) => Vector3.Distance(a.transform.position, here).CompareTo(Vector3.Distance(b.transform.position, here)));
@@ -624,7 +624,7 @@ namespace VikingVillages
 				Dictionary<string, int> held = new Dictionary<string, int>();
 				foreach (ItemDrop.ItemData stored in chest.GetInventory().GetAllItems())
 				{
-					if (!VikingFood.IsFood(stored) || !CityFood.BackupFood(PrefabNames.Of(stored.m_dropPrefab), harbor))
+					if (!VikingFood.IsFood(stored) || !CityFood.BackupFood(PrefabNames.Of(stored.m_dropPrefab), city))
 					{
 						continue;
 					}
@@ -713,7 +713,7 @@ namespace VikingVillages
 		/// <returns>True when it is</returns>
 		private bool PCFood(string prefab)
 		{
-			return(prefab != null && (CityFood.InDiet(prefab, false, CityFood.DietOf(village)) || CityFood.BackupFood(prefab, CityKind.BaseOf(village.Zdo) == CityKind.Harbor)));
+			return(prefab != null && (CityFood.InDiet(prefab, false, CityFood.DietOf(village)) || CityFood.BackupFood(prefab, CityKind.BaseOf(village))));
 		}
 
 		/// <summary>
@@ -855,11 +855,11 @@ namespace VikingVillages
 			{
 				return(null);
 			}
-			bool harbor = CityKind.IsHarbor(village);
-			CityDeliveries.Fetch[] fetches = CityDeliveries.Fetches(CityProfessions.Of(nview.GetZDO()), harbor);
+			CityKind city = CityKind.BaseOf(village);
+			CityDeliveries.Fetch[] fetches = CityDeliveries.Fetches(CityProfessions.Of(nview.GetZDO()), city);
 			if (fetches.Length == 0)
 			{
-				fetches = CityDeliveries.Fetches(DayProfession(), harbor);
+				fetches = CityDeliveries.Fetches(DayProfession(), city);
 			}
 			if (fetches.Length == 0)
 			{
@@ -1045,7 +1045,7 @@ namespace VikingVillages
 			{
 				return;
 			}
-			CityDeliveries.Fetch[] fetches = CityDeliveries.Fetches(CityProfessions.Of(nview.GetZDO()), CityKind.IsHarbor(village));
+			CityDeliveries.Fetch[] fetches = CityDeliveries.Fetches(CityProfessions.Of(nview.GetZDO()), CityKind.BaseOf(village));
 			int index = System.Array.FindIndex(fetches, (CityDeliveries.Fetch candidate) => candidate.Item == missing);
 			if (index < 0 || CityWorkOrders.Find(CityWorkOrders.Of(village), CityWorkOrders.Kind.Fetch, missing) == null)
 			{
@@ -1352,7 +1352,7 @@ namespace VikingVillages
 				{
 					TestLog.Count("Food the Jarl delivered in their idle time", drop.Item, before - life.CarriedLootOf(drop.Item));
 				}
-				if (CityFood.BackupFood(drop.Item, CityKind.IsHarbor(life.village)))
+				if (CityFood.BackupFood(drop.Item, CityKind.BaseOf(life.village)))
 				{
 					TestLog.Count("City", "Backup food delivered while the city is low on food", before - life.CarriedLootOf(drop.Item));
 				}

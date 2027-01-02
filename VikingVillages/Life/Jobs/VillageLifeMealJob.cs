@@ -737,7 +737,7 @@ namespace VikingVillages
 			CookingStation oven = VillageOven();
 			List<Container> chests = UsableChests();
 			bool city = (village != null && village.IsCity());
-			bool harbor = CityKind.IsHarbor(village);
+			CityKind kind = CityKind.BaseOf(village);
 			bool logged = (TestLog.On || Player.m_debugMode);
 			foreach (Recipe recipe in ObjectDB.instance.m_recipes)
 			{
@@ -748,7 +748,7 @@ namespace VikingVillages
 				}
 				ItemDrop meal = ((baked != null) ? baked : recipe.m_item);
 				ItemDrop.ItemData.SharedData food = meal.m_itemData.m_shared;
-				if (!CityFood.HoldsBackFor(city, meal.gameObject.name, harbor) || !levels.TryGetValue(recipe.m_craftingStation.gameObject.name, out int level) || recipe.m_minStationLevel > level || Stored(recipe.m_item.gameObject.name, chests) >= MealKeepFor(village, food))
+				if (!CityFood.HoldsBackFor(city, meal.gameObject.name, kind) || !levels.TryGetValue(recipe.m_craftingStation.gameObject.name, out int level) || recipe.m_minStationLevel > level || Stored(recipe.m_item.gameObject.name, chests) >= MealKeepFor(village, food))
 				{
 					continue;
 				}

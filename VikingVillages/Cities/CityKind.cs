@@ -14,7 +14,7 @@ namespace VikingVillages
 	internal class CityKind
 	{
 		/// <summary>
-		/// On a city's anchor and ground markers, its kind's Id, unset for a Plains city
+		/// On a city's anchor, its ground markers and the chests it was built with, its kind's Id, unset for a Plains city
 		/// </summary>
 		public static readonly int KindKey = "kriona.VikingVillages.cityKind".GetStableHashCode();
 
@@ -239,13 +239,48 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Finds a kind by its blueprints' folder
+		/// </summary>
+		/// <param name="folder">The folder's name, in any case, or null for none</param>
+		/// <returns>The kind, the Plains city for a folder no kind has</returns>
+		internal static CityKind ByFolder(string folder)
+		{
+			return(System.Array.Find(All, (CityKind kind) => string.Equals(kind.Folder, folder, System.StringComparison.OrdinalIgnoreCase)) ?? Plains);
+		}
+
+		/// <summary>
+		/// Finds the kind of city of a biome
+		/// </summary>
+		/// <param name="biome">The biome, by VikingGear's order</param>
+		/// <returns>The kind, the Plains city for a biome with no city of its own</returns>
+		internal static CityKind ByBiome(int biome)
+		{
+			return(System.Array.Find(All, (CityKind kind) => kind.Biome == biome) ?? Plains);
+		}
+
+		/// <summary>
+		/// The one of All it is, without the places for added professions (see With)
+		/// </summary>
+		internal CityKind Base => ById(Id);
+
+		/// <summary>
 		/// Reads which of All a city is, for how it's built and where it stands
 		/// </summary>
-		/// <param name="zdo">The ZDO of its anchor or one of its ground markers</param>
+		/// <param name="zdo">The ZDO of its anchor, one of its ground markers or a chest it was built with, or null</param>
 		/// <returns>The kind</returns>
 		public static CityKind BaseOf(ZDO zdo)
 		{
 			return((zdo != null) ? ById(zdo.GetInt(KindKey)) : Plains);
+		}
+
+		/// <summary>
+		/// Reads which of All a village is
+		/// </summary>
+		/// <param name="village">The village, or null</param>
+		/// <returns>The kind, the Plains city for a village that isn't a city</returns>
+		public static CityKind BaseOf(Village village)
+		{
+			return((village != null && village.IsCity()) ? BaseOf(village.Zdo) : Plains);
 		}
 
 		/// <summary>
@@ -255,7 +290,7 @@ namespace VikingVillages
 		/// <returns>True when it is, false for any other city or village</returns>
 		public static bool IsHarbor(Village village)
 		{
-			return(village != null && village.IsCity() && BaseOf(village.Zdo) == Harbor);
+			return(BaseOf(village) == Harbor);
 		}
 
 		/// <summary>
@@ -307,7 +342,7 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Notes a city's kind on its anchor or a ground marker, leaving a Plains city's unset
+		/// Notes a city's kind on its anchor, a ground marker or a chest, leaving a Plains city's unset
 		/// </summary>
 		/// <param name="zdo">The ZDO, owned by this client</param>
 		internal void Note(ZDO zdo)

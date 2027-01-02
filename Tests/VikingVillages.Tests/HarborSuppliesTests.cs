@@ -145,9 +145,9 @@ namespace VikingVillages.Tests
 		[Fact]
 		public void AHarborKeepsItsCarrotsForTheFeasts()
 		{
-			Assert.False(CityFood.Eats(HarborSupplies.Carrot, false, false, CityFood.Level.VeryLow, CityFood.StartingDiet, true));
+			Assert.False(CityFood.Eats(HarborSupplies.Carrot, false, false, CityFood.Level.VeryLow, CityFood.StartingDiet, CityKind.Harbor));
 			Assert.True(CityFood.Eats(HarborSupplies.Carrot, false, false, CityFood.Level.VeryLow, CityFood.StartingDiet));
-			Assert.True(CityFood.BackupFood("Sausages", true));
+			Assert.True(CityFood.BackupFood("Sausages", CityKind.Harbor));
 		}
 
 		/// <summary>

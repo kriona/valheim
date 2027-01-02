@@ -757,7 +757,7 @@ namespace VikingVillages
 				if (sideMeal == null)
 				{
 					// With its stations empty, there's no food to stay near
-					sideMeal = life.FindMealWork(CityKind.IsHarbor(life.village) ? null : life.CookChestsNear(stations[0].transform.position));
+					sideMeal = life.FindMealWork((CityKind.BaseOf(life.village) != CityKind.Plains) ? null : life.CookChestsNear(stations[0].transform.position));
 					if (sideMeal == null)
 					{
 						mealAheadMissed = true;

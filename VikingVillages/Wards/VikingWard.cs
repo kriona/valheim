@@ -83,8 +83,8 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Gets the Viking ward a blueprint's ward is built as - one that looks like a Dvergr ward in a harbor's blueprint,
-		/// or in any for the game's Dvergr ward, and the usual one for any other ward
+		/// Gets the Viking ward a blueprint's ward is built as - one that looks like a Dvergr ward in the blueprint of a
+		/// city Dvergr live in, or in any for the game's Dvergr ward, and the usual one for any other ward
 		/// </summary>
 		/// <param name="prefabName">The blueprint's piece's prefab name</param>
 		/// <param name="city">The folder of the kind of city the blueprint is for, like Mistlands, or null for none</param>
@@ -99,7 +99,7 @@ namespace VikingVillages
 			{
 				return(prefabName);
 			}
-			return(string.Equals(city, CityKind.Harbor.Folder, System.StringComparison.OrdinalIgnoreCase) ? DvergrPrefabName : PrefabName);
+			return(CityKind.ByFolder(city).HasDvergr ? DvergrPrefabName : PrefabName);
 		}
 
 		/// <summary>

@@ -47,8 +47,9 @@ namespace VikingVillages.Tests
 		[InlineData(true)]
 		public void ChangesDietsWithinItsKind(bool harbor)
 		{
-			CityFood.Diet feasts = CityFood.DietFor(harbor, true);
-			CityFood.Diet none = CityFood.DietFor(harbor, false);
+			CityKind city = (harbor ? CityKind.Harbor : CityKind.Plains);
+			CityFood.Diet feasts = CityFood.DietFor(city, true);
+			CityFood.Diet none = CityFood.DietFor(city, false);
 			Assert.True(CityFood.OnFeasts(feasts));
 			Assert.False(CityFood.OnFeasts(none));
 			Assert.Equal(harbor, CityFood.OnHarborDiet(feasts));
@@ -85,7 +86,7 @@ namespace VikingVillages.Tests
 			{
 				Assert.False(CityFood.InDiet(CityFood.MisthareSupreme, false, diet));
 				Assert.False(CityFood.CityMeal(CityFood.MisthareSupreme, diet));
-				Assert.False(CityFood.Eats(CityFood.MisthareSupreme, false, false, CityFood.Level.VeryLow, diet, true));
+				Assert.False(CityFood.Eats(CityFood.MisthareSupreme, false, false, CityFood.Level.VeryLow, diet, CityKind.Harbor));
 				Assert.True(CityFood.InDiet("MeatPlatter", false, diet));
 			}
 			Assert.True(CityFood.InDiet(CityFood.MisthareSupreme, false, CityFood.Diet.Feast));
@@ -100,14 +101,14 @@ namespace VikingVillages.Tests
 		{
 			foreach (string food in new[] { CityFood.CookedSeekerMeat, CityFood.Porridge, CityFood.MisthareSupreme })
 			{
-				Assert.False(CityFood.BackupFood(food, true), food);
+				Assert.False(CityFood.BackupFood(food, CityKind.Harbor), food);
 			}
-			Assert.True(CityFood.BackupFood(CityFood.CookedSeekerMeat, false));
-			Assert.True(CityFood.BackupFood(CityFood.Porridge, false));
-			Assert.False(CityFood.BackupFood(CityFood.CookedHareMeat, true));
-			Assert.True(CityFood.BackupFood(CityFood.CookedHareMeat, false));
-			Assert.True(CityFood.BackupFood(CityFood.LoxPie, true));
-			Assert.False(CityFood.BackupFood(CityFood.LoxPie, false));
+			Assert.True(CityFood.BackupFood(CityFood.CookedSeekerMeat, CityKind.Plains));
+			Assert.True(CityFood.BackupFood(CityFood.Porridge, CityKind.Plains));
+			Assert.False(CityFood.BackupFood(CityFood.CookedHareMeat, CityKind.Harbor));
+			Assert.True(CityFood.BackupFood(CityFood.CookedHareMeat, CityKind.Plains));
+			Assert.True(CityFood.BackupFood(CityFood.LoxPie, CityKind.Harbor));
+			Assert.False(CityFood.BackupFood(CityFood.LoxPie, CityKind.Plains));
 		}
 
 		/// <summary>
@@ -117,16 +118,16 @@ namespace VikingVillages.Tests
 		[Fact]
 		public void CooksMakeTheFeastsFoods()
 		{
-			Assert.Equal(new[] { CityFeasts.HarborItem, CityFood.MisthareSupreme }, CityFood.Makes(CityProfessions.Profession.Baker, true));
-			Assert.False(CityFood.AnyMakes(CityFood.LoxPie, true));
+			Assert.Equal(new[] { CityFeasts.HarborItem, CityFood.MisthareSupreme }, CityFood.Makes(CityProfessions.Profession.Baker, CityKind.Harbor));
+			Assert.False(CityFood.AnyMakes(CityFood.LoxPie, CityKind.Harbor));
 			foreach (string food in new[] { CityFood.CookedSeekerMeat, CityFood.Porridge })
 			{
-				Assert.True(CityFood.Makes(CityProfessions.Profession.Chef, food, true), food);
+				Assert.True(CityFood.Makes(CityProfessions.Profession.Chef, food, CityKind.Harbor), food);
 				Assert.False(CityFood.AnyMakes(food), food);
 			}
 			Assert.False(CityFood.AnyMakes(CityFood.MisthareSupreme));
-			Assert.False(CityFood.HoldsBackFor(true, CityFood.LoxPie, true));
-			Assert.True(CityFood.HoldsBackFor(true, CityFood.Porridge, true));
+			Assert.False(CityFood.HoldsBackFor(true, CityFood.LoxPie, CityKind.Harbor));
+			Assert.True(CityFood.HoldsBackFor(true, CityFood.Porridge, CityKind.Harbor));
 			Assert.Equal(CityFood.MisthareSupreme, CityFood.Unbaked[CityFood.UnbakedMisthare]);
 		}
 
@@ -138,11 +139,11 @@ namespace VikingVillages.Tests
 		{
 			foreach (CityProfessions.Profession profession in new[] { CityProfessions.Profession.Chef, CityProfessions.Profession.Baker })
 			{
-				foreach (string food in CityFood.Makes(profession, true))
+				foreach (string food in CityFood.Makes(profession, CityKind.Harbor))
 				{
 					string role = CityDeliveries.MadeInto(food);
 					Assert.True(role != null, food + " has no chest");
-					Assert.True(CityChests.Room(CityChests.RoleFrom(role, true), Item(food, 10), 32, 0, 0, 0) > 0, food);
+					Assert.True(CityChests.Room(CityChests.RoleFrom(role, CityKind.Harbor), Item(food, 10), 32, 0, 0, 0) > 0, food);
 					Assert.True(CityWorkOrders.Made(food), food);
 				}
 			}
@@ -155,7 +156,7 @@ namespace VikingVillages.Tests
 		[Fact]
 		public void ChestKeepsTheFeastsAndWhatTheyTake()
 		{
-			CityChests.Kept[] role = CityChests.RoleFrom(CityFeasts.Chest, true);
+			CityChests.Kept[] role = CityChests.RoleFrom(CityFeasts.Chest, CityKind.Harbor);
 			Dictionary<string, int> stacks = new Dictionary<string, int> { { CityFeasts.HarborItem, 5 }, { CityFood.MisthareSupreme, 10 }, { CityFood.CookedSeekerMeat, 20 }, { CityFood.Porridge, 10 }, { ResourceBook.MistlandsSpice, 100 } };
 			Assert.Equal(stacks.Count, role.Length);
 			int slots = 0;
@@ -202,7 +203,7 @@ namespace VikingVillages.Tests
 					string name = CityChests.RoleName(building.Key, i);
 					foreach (string food in new[] { CityFood.MisthareSupreme, CityFood.Porridge })
 					{
-						bool kept = (CityChests.KeptBy(CityChests.RoleFrom(name, true), Item(food, 10, CityChests.Group.Food)) != null);
+						bool kept = (CityChests.KeptBy(CityChests.RoleFrom(name, CityKind.Harbor), Item(food, 10, CityChests.Group.Food)) != null);
 						Assert.True(kept == (name == CityFeasts.Chest || (food == CityFood.Porridge && name == HarborMageFood.Chest)), name + " " + food);
 					}
 				}
@@ -218,9 +219,9 @@ namespace VikingVillages.Tests
 		[Fact]
 		public void PlainsFeastFoodsStillHaveAPlace()
 		{
-			Assert.NotNull(CityChests.KeptBy(CityChests.RoleFrom("Cookhouse:2", true), Item(CityFood.LoxPie, 10, CityChests.Group.Food)));
+			Assert.NotNull(CityChests.KeptBy(CityChests.RoleFrom("Cookhouse:2", CityKind.Harbor), Item(CityFood.LoxPie, 10, CityChests.Group.Food)));
 			Assert.Null(CityChests.KeptBy(CityChests.RoleFrom("Cookhouse:2"), Item(CityFood.LoxPie, 10, CityChests.Group.Food)));
-			Assert.NotNull(CityChests.KeptBy(CityChests.RoleFrom("Storage_Hall:10", true), Item(ResourceBook.Spice, 100)));
+			Assert.NotNull(CityChests.KeptBy(CityChests.RoleFrom("Storage_Hall:10", CityKind.Harbor), Item(ResourceBook.Spice, 100)));
 		}
 
 		/// <summary>
@@ -230,7 +231,7 @@ namespace VikingVillages.Tests
 		[Fact]
 		public void UnbakedFoodWaitsWithTheWood()
 		{
-			CityChests.Kept[] wood = CityChests.RoleFrom("Bakery:4", true);
+			CityChests.Kept[] wood = CityChests.RoleFrom("Bakery:4", CityKind.Harbor);
 			Assert.True(CityChests.Misplaced(wood, Item("BreadDough", 10)));
 			Assert.False(CityChests.Misplaced(wood, Item(CityFood.UnbakedMisthare, 10)));
 			Assert.True(CityChests.Misplaced(wood, Item("LoxPieUncooked", 10)));
@@ -244,14 +245,14 @@ namespace VikingVillages.Tests
 		[Fact]
 		public void LooksUpHarborRolesOnce()
 		{
-			Assert.Same(CityChests.RoleFrom("Bakery:0", true), CityChests.RoleFrom("Bakery:0", true));
-			Assert.NotSame(CityChests.RoleFrom("Bakery:0"), CityChests.RoleFrom("Bakery:0", true));
-			Assert.False(CityChests.RoleFrom("Bakery:0")[0].Harbor);
-			Assert.Null(CityChests.RoleFrom("Bakery:7", true));
+			Assert.Same(CityChests.RoleFrom("Bakery:0", CityKind.Harbor), CityChests.RoleFrom("Bakery:0", CityKind.Harbor));
+			Assert.NotSame(CityChests.RoleFrom("Bakery:0"), CityChests.RoleFrom("Bakery:0", CityKind.Harbor));
+			Assert.Null(CityChests.RoleFrom("Bakery:0")[0].City);
+			Assert.Null(CityChests.RoleFrom("Bakery:7", CityKind.Harbor));
 			foreach (string role in CityChests.HarborRoles.Keys)
 			{
 				string[] parts = role.Split(':');
-				Assert.True(int.Parse(parts[1]) < ChestSigns.NamesFor(parts[0], true).Length, role);
+				Assert.True(int.Parse(parts[1]) < ChestSigns.NamesFor(parts[0], CityKind.Harbor).Length, role);
 			}
 		}
 

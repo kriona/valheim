@@ -68,11 +68,11 @@ namespace VikingVillages
 		/// Lists the meads a city's Brewer makes - a Plains city's medium healing and stamina meads and poison resistance
 		/// mead, or a harbor's major healing mead and medium stamina mead
 		/// </summary>
-		/// <param name="harbor">Whether the city is a harbor</param>
+		/// <param name="city">The kind of city (see CityKind.BaseOf)</param>
 		/// <returns>The meads' prefab names</returns>
-		internal static string[] MadeIn(bool harbor)
+		internal static string[] MadeIn(CityKind city)
 		{
-			return(harbor ? HarborMeads : PlainsMeads);
+			return((city == CityKind.Harbor) ? HarborMeads : PlainsMeads);
 		}
 
 		/// <summary>
@@ -89,11 +89,11 @@ namespace VikingVillages
 		/// Works out the mead base a new city's fermenter starts with - healing and stamina in turn
 		/// </summary>
 		/// <param name="index">The fermenter's place among the Brewery's, from 0</param>
-		/// <param name="harbor">Whether the city is a harbor</param>
+		/// <param name="city">The kind of city (see CityKind.BaseOf)</param>
 		/// <returns>The mead base's prefab name</returns>
-		internal static string StartBase(int index, bool harbor)
+		internal static string StartBase(int index, CityKind city)
 		{
-			return(BaseOf(MadeIn(harbor)[index % StartBases]));
+			return(BaseOf(MadeIn(city)[index % StartBases]));
 		}
 
 		/// <summary>
@@ -248,14 +248,14 @@ namespace VikingVillages
 		/// </summary>
 		/// <param name="zdo">The fermenter's ZDO</param>
 		/// <param name="index">Its place among the Brewery's, from 0</param>
-		/// <param name="harbor">Whether the city is a harbor</param>
-		internal static void Start(ZDO zdo, int index, bool harbor)
+		/// <param name="city">The kind of city (see CityKind.BaseOf)</param>
+		internal static void Start(ZDO zdo, int index, CityKind city)
 		{
 			if (ZNet.instance == null || EnvMan.instance == null)
 			{
 				return;
 			}
-			zdo.Set(ZDOVars.s_content, StartBase(index, harbor).GetStableHashCode());
+			zdo.Set(ZDOVars.s_content, StartBase(index, city).GetStableHashCode());
 			zdo.Set(ZDOVars.s_startTime, StartedAt(ZNet.instance.GetTime().Ticks, index));
 			zdo.Set(DaysKey, DaysFor(index, EnvMan.instance.GetDay()));
 		}

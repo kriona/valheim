@@ -184,14 +184,14 @@ namespace VikingVillages
 		/// Works out a village's biome, the one everything about it goes by - its vikings (see VikingCore.Generate), how
 		/// it's built and stocked, and its quests - the hardest within VillageFarmhouses.HardBiomeVikingReach of its farm,
 		/// or the farm's own, by its index into VikingGear's tables. A harbor's is always the Mistlands, whatever lies
-		/// under it
+		/// under it, and an Ashlands city's the Ashlands
 		/// </summary>
 		/// <param name="village">The village</param>
 		/// <returns>The index, from 0 for the Meadows</returns>
 		public static int VillageBiome(Village village)
 		{
-			CityKind city = CityKind.Of(village);
-			return((city != null && city.Id == CityKind.Harbor.Id) ? city.Biome : BiomeAt(village.Farm));
+			CityKind city = CityKind.BaseOf(village);
+			return((city != CityKind.Plains) ? city.Biome : BiomeAt(village.Farm));
 		}
 
 		/// <summary>
@@ -203,7 +203,7 @@ namespace VikingVillages
 		public static int BiomeOf(ZDO anchor)
 		{
 			CityKind city = CityKind.BaseOf(anchor);
-			return((city == CityKind.Harbor) ? city.Biome : BiomeAt(anchor.GetPosition()));
+			return((city != CityKind.Plains) ? city.Biome : BiomeAt(anchor.GetPosition()));
 		}
 
 		/// <summary>
