@@ -307,8 +307,8 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Lists every spot a plant grows in a plot's beds - rows a crop's spacing apart, one in four growing its seeds
-		/// for a crop grown from seeds, or the vine spots along the fence for a vine
+		/// Lists every spot a plant grows in a plot's beds - rows a crop's spacing apart, some growing its seeds for a
+		/// crop grown from seeds (see Crops.IsSeedSpot), or the vine spots along the fence for a vine
 		/// </summary>
 		/// <param name="plot">The plot</param>
 		/// <returns>The spots, none for a bed whose crop isn't known</returns>
@@ -345,7 +345,7 @@ namespace VikingVillages
 				bool seeds = (growth.SeedCost != null);
 				foreach (KeyValuePair<Vector2, Vector2Int> spot in Crops.RowSpots(BedSize, growth.Spacing))
 				{
-					spots.Add(new Spot { Position = ToWorld(plot, centers[bed] + spot.Key), Crop = growth.Crop.Key, Seed = seeds && Crops.IsSeedSpot(spot.Value.x, spot.Value.y) });
+					spots.Add(new Spot { Position = ToWorld(plot, centers[bed] + spot.Key), Crop = growth.Crop.Key, Seed = seeds && Crops.IsSeedSpot(growth.Crop, spot.Value.x, spot.Value.y) });
 				}
 			}
 			return(spots);

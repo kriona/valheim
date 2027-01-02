@@ -840,7 +840,7 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Adds a field's plants - its columns across and rows along at its crop's spacing, around its middle, on its
-		/// terrace - one in four growing seeds for a crop grown from seeds, the way a village's beds do (see
+		/// terrace - some growing seeds for a crop grown from seeds, the way a village's beds do (see
 		/// Crops.IsSeedSpot)
 		/// </summary>
 		/// <param name="field">The field</param>
@@ -855,7 +855,7 @@ namespace VikingVillages
 				for (int column = 0; column < field.Field.Columns; column++)
 				{
 					Vector3 local = new Vector3(startX + column * field.Spacing, 0f, startZ + row * field.Spacing);
-					Items.Add(new Item { Kind = ItemKind.Plant, Prefab = field.Field.Crop, Position = Place(local, field.Center, field.Yaw, field.Level), Rotation = Quaternion.identity, Building = -1, Seed = seeds && Crops.IsSeedSpot(column, row), Quarter = CityFields.QuarterOfRow(row, field.Field.Rows) });
+					Items.Add(new Item { Kind = ItemKind.Plant, Prefab = field.Field.Crop, Position = Place(local, field.Center, field.Yaw, field.Level), Rotation = Quaternion.identity, Building = -1, Seed = seeds && Crops.IsSeedSpot(crop, column, row), Quarter = CityFields.QuarterOfRow(row, field.Field.Rows) });
 				}
 			}
 		}

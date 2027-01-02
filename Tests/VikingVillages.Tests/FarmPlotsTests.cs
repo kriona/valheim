@@ -48,6 +48,8 @@ namespace VikingVillages.Tests
 					return(Barley());
 				case "Vineberry":
 					return(new Crops.Growth { Crop = Crops.Find("Vineberry"), Cost = "VineberrySeeds", CostAmount = 1, Spacing = 1f });
+				case "Kale":
+					return(new Crops.Growth { Crop = Crops.Find("Kale"), Cost = "KaleSeeds", CostAmount = 1, SeedCost = "KaleSeeds", SeedCostAmount = 1, Spacing = 0.95f });
 			}
 			return(null);
 		}
@@ -178,6 +180,24 @@ namespace VikingVillages.Tests
 			Assert.Equal(16, carrots.Count((FarmPlots.Spot spot) => spot.Seed));
 			Assert.Equal(36, barley.Count);
 			Assert.DoesNotContain(barley, (FarmPlots.Spot spot) => spot.Seed);
+		}
+
+		/// <summary>
+		/// Checks that a bed of a crop grown from seeds gives back what planting all of it again takes, at 3 seeds a seed
+		/// plant - carrot seeds for its carrots, and kale seeds for its kale and its seed plants
+		/// </summary>
+		/// <param name="crop">The crop</param>
+		[Theory]
+		[InlineData("Carrot")]
+		[InlineData("Kale")]
+		public void ABedGivesBackItsSeeds(string crop)
+		{
+			Crops.Growth growth = GrowthOf(crop);
+			List<FarmPlots.Spot> spots = FarmPlots.Spots(new FarmPlots.Plot { Beds = new List<string> { crop } }, GrowthOf);
+			int seedPlants = spots.Count((FarmPlots.Spot spot) => spot.Seed);
+			int taken = spots.Count((FarmPlots.Spot spot) => VillageLife.SpotCost(growth, spot.Seed, out int _) == growth.Cost);
+			Assert.True(seedPlants * 3 >= taken, seedPlants + " seed plants give " + seedPlants * 3 + " seeds, and planting again takes " + taken);
+			Assert.True(seedPlants < spots.Count / 2);
 		}
 
 		/// <summary>

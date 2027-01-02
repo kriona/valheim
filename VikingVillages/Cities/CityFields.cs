@@ -226,8 +226,8 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Lists a field's spots in a quarter as the vikings plant them, laid out as the city plants them (see
-		/// CityPlan.AddPlants) - each with the field's crop, one in four growing its seeds for a crop grown from seeds
-		/// (see Crops.IsSeedSpot)
+		/// CityPlan.AddPlants) - each with the field's crop, some growing its seeds for a crop grown from seeds (see
+		/// Crops.IsSeedSpot)
 		/// </summary>
 		/// <param name="field">The field</param>
 		/// <param name="quarter">The quarter</param>
@@ -236,6 +236,7 @@ namespace VikingVillages
 		internal static List<FarmPlots.Spot> PlantSpots(CityFarms.FieldRecord field, int quarter, bool seeds)
 		{
 			List<FarmPlots.Spot> spots = new List<FarmPlots.Spot>();
+			Crops.Crop crop = Crops.Find(field.Crop);
 			float startX = -(field.Columns - 1) * field.Spacing / 2f;
 			float startZ = -(field.Rows - 1) * field.Spacing / 2f;
 			for (int row = 0; row < field.Rows; row++)
@@ -247,7 +248,7 @@ namespace VikingVillages
 				for (int column = 0; column < field.Columns; column++)
 				{
 					Vector2 turned = CityLayout.Turn(new Vector2(startX + column * field.Spacing, startZ + row * field.Spacing), field.Yaw);
-					spots.Add(new FarmPlots.Spot { Position = new Vector3(field.Center.x + turned.x, field.Center.y, field.Center.z + turned.y), Crop = field.Crop, Seed = seeds && Crops.IsSeedSpot(column, row) });
+					spots.Add(new FarmPlots.Spot { Position = new Vector3(field.Center.x + turned.x, field.Center.y, field.Center.z + turned.y), Crop = field.Crop, Seed = seeds && Crops.IsSeedSpot(crop, column, row) });
 				}
 			}
 			return(spots);
@@ -296,8 +297,8 @@ namespace VikingVillages
 			if (!quarterSpots.TryGetValue(village.Zdo.m_uid, out List<FarmPlots.Spot>[] known))
 			{
 				known = SpotsByQuarter(cityFields, GrownFromSeeds);
-				quarterSpots[village.Zdo.m_uid] = known;
 				CityVines.AddTo(known, CityVines.Of(village));
+				quarterSpots[village.Zdo.m_uid] = known;
 			}
 			return(known);
 		}
@@ -401,7 +402,7 @@ namespace VikingVillages
 			int column = Mathf.Clamp(Mathf.RoundToInt((local.x - startX) / spacing), 0, field.Columns - 1);
 			int row = Mathf.Clamp(Mathf.RoundToInt((local.y - startZ) / spacing), 0, field.Rows - 1);
 			Vector2 turned = CityLayout.Turn(new Vector2(startX + column * field.Spacing, startZ + row * field.Spacing), field.Yaw);
-			spot = new FarmPlots.Spot { Position = new Vector3(field.Center.x + turned.x, field.Center.y, field.Center.z + turned.y), Crop = field.Crop, Seed = seeds && Crops.IsSeedSpot(column, row) };
+			spot = new FarmPlots.Spot { Position = new Vector3(field.Center.x + turned.x, field.Center.y, field.Center.z + turned.y), Crop = field.Crop, Seed = seeds && Crops.IsSeedSpot(Crops.Find(field.Crop), column, row) };
 			return(true);
 		}
 
@@ -589,7 +590,7 @@ namespace VikingVillages
 		{
 			fields.Clear();
 			quarterSpots.Clear();
-		}
 			CityVines.Forget();
+		}
 	}
 }

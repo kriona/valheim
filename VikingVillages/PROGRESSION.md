@@ -857,7 +857,7 @@ A village grows every crop of its own biome, and an easier biome's crop only whe
 | Plains | Barley and flax | Barley and flax |
 | Mistlands | Jotun puffs and magecaps | Jotun puffs and magecaps |
 | Ashlands | Vineberries | Vineberry seeds |
-| Deep North | Kale, oats and poteitr | Kale seeds and kale for the seed plants, oats and poteitr |
+| Deep North | Kale, oats and poteitr | Kale seeds, for the seed plants too, oat seeds and seed poteitr |
 
 From the Black Forest on, a village with no fields goes on up to two quests at once to feed itself, and from the Mountains on, it buys onions for onion soup (see [Villages That Grow Nothing](QUESTS.md#villages-that-grow-nothing)).
 

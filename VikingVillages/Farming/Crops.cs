@@ -10,16 +10,17 @@ namespace VikingVillages
 	/// </summary>
 	/// <remarks>
 	/// A crop like the carrot grows from seeds into a carrot, and from a carrot into a plant giving 3 seeds, so its
-	/// beds keep a share of their spots for seed plants (see IsSeedSpot). Barley, flax, oats, poteitr, jotun puffs and
-	/// magecap are planted from what they give. Vineberries grow on vines, which climb the field's fence (see
-	/// VineSpots)
+	/// beds keep a share of their spots for seed plants (see IsSeedSpot). Kale's seed plants grow from its seeds rather
+	/// than from kale, so its beds keep a bigger share. Barley, flax, oats, poteitr, jotun puffs and magecap are planted
+	/// from what they give. Vineberries grow on vines, which climb the field's fence (see VineSpots)
 	/// </remarks>
 	internal static class Crops
 	{
 		/// <summary>
 		/// A crop a village can grow - its name, the biome it comes from by VikingGear's order, the sapling it's planted
-		/// as, the sapling its seeds are planted as for a crop grown from seeds or null, and for a vine what its berries
-		/// are, since the vine isn't a pickable itself
+		/// as, the sapling its seeds are planted as for a crop grown from seeds or null, whether that one is planted from
+		/// the seeds too rather than from the crop, and for a vine what its berries are, since the vine isn't a pickable
+		/// itself
 		/// </summary>
 		internal sealed class Crop
 		{
@@ -27,6 +28,7 @@ namespace VikingVillages
 			public int Biome;
 			public string Sapling;
 			public string SeedSapling;
+			public bool SeedsFromSeeds;
 			public string VineYield;
 
 			/// <summary>
@@ -54,7 +56,7 @@ namespace VikingVillages
 			new Crop { Key = "JotunPuffs", Biome = ResourceBook.Mistlands, Sapling = "sapling_jotunpuffs" },
 			new Crop { Key = "Magecap", Biome = ResourceBook.Mistlands, Sapling = "sapling_magecap" },
 			new Crop { Key = "Vineberry", Biome = ResourceBook.AshLands, Sapling = "VineAsh_sapling", VineYield = "Vineberry" },
-			new Crop { Key = "Kale", Biome = ResourceBook.DeepNorth, Sapling = "sapling_Kale", SeedSapling = "sapling_seedkale" },
+			new Crop { Key = "Kale", Biome = ResourceBook.DeepNorth, Sapling = "sapling_Kale", SeedSapling = "sapling_seedkale", SeedsFromSeeds = true },
 			new Crop { Key = "Oats", Biome = ResourceBook.DeepNorth, Sapling = "sapling_oat" },
 			new Crop { Key = "Poteitr", Biome = ResourceBook.DeepNorth, Sapling = "sapling_poteitr" }
 		};
@@ -287,20 +289,20 @@ namespace VikingVillages
 		/// <param name="heat">Whether it stands the Ashlands' heat</param>
 		/// <param name="cold">Whether it stands the cold</param>
 		/// <param name="ground">The ground's biome</param>
+		/// <param name="shielded">Whether the ground is inside a dome, which no village has one of</param>
 		/// <returns>True when it grows there</returns>
 		internal static bool GrowsOn(Heightmap.Biome grows, bool heat, bool cold, Heightmap.Biome ground, bool shielded = false)
-		/// <param name="shielded">Whether the ground is inside a dome, which no village has one of</param>
 		{
 			if ((grows & ground) == 0)
 			{
 				return(false);
 			}
-			if (!heat && ground == Heightmap.Biome.AshLands)
-			{
 			if (shielded)
 			{
 				return(true);
 			}
+			if (!heat && ground == Heightmap.Biome.AshLands)
+			{
 				return(false);
 			}
 			return(cold || (ground != Heightmap.Biome.DeepNorth && ground != Heightmap.Biome.Mountain));
@@ -329,14 +331,20 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Checks whether a spot of a bed grows seed plants, for a crop grown from seeds - one in four, spread across the
-		/// rows
+		/// Checks whether a spot of a bed grows seed plants, for a crop grown from seeds - spread across the rows, as many
+		/// as give back the seeds the whole bed takes at 3 a seed plant: one in four, or one in three for a crop whose
+		/// seed plants take seeds themselves
 		/// </summary>
+		/// <param name="crop">The bed's crop, or null when it isn't known</param>
 		/// <param name="column">The spot's column</param>
 		/// <param name="row">Its row</param>
 		/// <returns>True when it does</returns>
-		internal static bool IsSeedSpot(int column, int row)
+		internal static bool IsSeedSpot(Crop crop, int column, int row)
 		{
+			if (crop != null && crop.SeedsFromSeeds)
+			{
+				return((column + row) % 3 == 0);
+			}
 			return((column + row * 2) % 4 == 0);
 		}
 
