@@ -135,6 +135,10 @@ namespace VikingVillages
 			start = PerfLog.Next(PerfLog.ModGroup, "CityNaming", start);
 			CityBuilder.Update();
 			start = PerfLog.Next(PerfLog.ModGroup, "CityBuilder", start);
+			CityOutpostSearch.Update();
+			start = PerfLog.Next(PerfLog.ModGroup, "CityOutpostSearch", start);
+			CityOutpostBuilder.Update();
+			start = PerfLog.Next(PerfLog.ModGroup, "CityOutpostBuilder", start);
 			CityRegrowth.Update();
 			start = PerfLog.Next(PerfLog.ModGroup, "CityRegrowth", start);
 			PortalVillageQueue.Update();

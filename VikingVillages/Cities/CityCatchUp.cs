@@ -232,7 +232,7 @@ namespace VikingVillages
 		/// Catches up a city gone since a time - moving the times its cooking stations, ovens and fires last ran at on by
 		/// how long it was gone, marking its vikings to start where their schedule has them, and moving its fields'
 		/// rotation on when the day's quarter was left unfinished (see CatchUpFields) - for every object within its
-		/// circle no player's game has loaded, writing it to the log
+		/// circle or at its farm in the Meadows no player's game has loaded, writing it to the log
 		/// </summary>
 		/// <param name="anchor">Its anchor</param>
 		/// <param name="from">When it stopped, in ticks</param>
@@ -248,6 +248,15 @@ namespace VikingVillages
 			{
 				ZDOMan.instance.FindObjects(zone, objects, visited);
 			}
+			// Its farm in the Meadows stops and runs with it, and a viking left there starts back in the city
+			Vector3 farm = CityOutpost.SiteOf(anchor);
+			if (farm != Vector3.zero)
+			{
+				foreach (Vector2s zone in AreaCircles.ZonesTouching(farm, CityOutpost.Reach, zoneSize))
+				{
+					ZDOMan.instance.FindObjects(zone, objects, visited);
+				}
+			}
 			long gone = now - from;
 			int vikings = 0;
 			int cooking = 0;
@@ -257,7 +266,7 @@ namespace VikingVillages
 			foreach (ZDO zdo in objects)
 			{
 				Vector3 position = zdo.GetPosition();
-				if (Utils.DistanceXZ(position, middle) > reach)
+				if (Utils.DistanceXZ(position, middle) > reach && !CityOutpost.IsAt(farm, position))
 				{
 					continue;
 				}

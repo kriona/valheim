@@ -94,6 +94,8 @@ namespace VikingVillages
 			VillageMapCommand.Forget();
 			VillageTourCommand.Forget();
 			CityBuilder.Forget();
+			CityOutpostSearch.Forget();
+			CityOutpostBuilder.Forget();
 			CalmWater.Forget();
 			HarborBiome.Forget();
 			CityPlanCheck.Forget();

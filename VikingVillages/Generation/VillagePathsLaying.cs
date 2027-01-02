@@ -859,7 +859,7 @@ namespace VikingVillages
 		/// Removes something the world grew, whether or not the game has made its object yet
 		/// </summary>
 		/// <param name="zdo">Its ZDO</param>
-		private static void RemoveWild(ZDO zdo)
+		internal static void RemoveWild(ZDO zdo)
 		{
 			ZNetView view = ZNetScene.instance.FindInstance(zdo);
 			if (view != null)

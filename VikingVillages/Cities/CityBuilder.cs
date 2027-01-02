@@ -1326,7 +1326,7 @@ namespace VikingVillages
 		/// </summary>
 		/// <param name="item">The plant</param>
 		/// <param name="position">Where it grows, on the ground</param>
-		private static void Plant(CityPlan.Item item, Vector3 position)
+		internal static void Plant(CityPlan.Item item, Vector3 position)
 		{
 			Crops.Crop crop = Crops.Find(item.Prefab);
 			GameObject prefab = ((crop != null) ? ZNetScene.instance.GetPrefab((item.Seed && crop.SeedSapling != null) ? crop.SeedSapling : crop.Sapling) : null);

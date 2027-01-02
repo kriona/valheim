@@ -451,23 +451,33 @@ namespace VikingVillages
 		private static readonly Dictionary<ZDOID, List<CityFarms.FieldRecord>> fields = new Dictionary<ZDOID, List<CityFarms.FieldRecord>>();
 
 		/// <summary>
-		/// Reads a city's fields from its anchor, once
+		/// How many bytes each city's fields took when they were read, which more fields change
+		/// </summary>
+		private static readonly Dictionary<ZDOID, int> fieldsLength = new Dictionary<ZDOID, int>();
+
+		/// <summary>
+		/// Reads a city's fields from its anchor, once and again when its farm in the Meadows adds to them (see
+		/// CityOutpost)
 		/// </summary>
 		/// <param name="village">The city</param>
 		/// <returns>Its fields, none before they're noted</returns>
 		private static List<CityFarms.FieldRecord> FieldsOf(Village village)
 		{
-			if (fields.TryGetValue(village.Zdo.m_uid, out List<CityFarms.FieldRecord> known))
+			ZDOID id = village.Zdo.m_uid;
+			byte[] bytes = village.Zdo.GetByteArray(CityFarms.FieldsKey);
+			if (fields.TryGetValue(id, out List<CityFarms.FieldRecord> known) && (bytes == null || (fieldsLength.TryGetValue(id, out int length) && length == bytes.Length)))
 			{
 				return(known);
 			}
-			byte[] bytes = village.Zdo.GetByteArray(CityFarms.FieldsKey);
 			if (bytes == null)
 			{
 				return(new List<CityFarms.FieldRecord>());
 			}
 			known = CityFarms.ReadFields(bytes);
-			fields[village.Zdo.m_uid] = known;
+			fields[id] = known;
+			fieldsLength[id] = bytes.Length;
+			quarterSpots.Remove(id);
+			VillageLife.ForgetReserve(id);
 			return(known);
 		}
 
@@ -589,6 +599,7 @@ namespace VikingVillages
 		internal static void Forget()
 		{
 			fields.Clear();
+			fieldsLength.Clear();
 			quarterSpots.Clear();
 			CityVines.Forget();
 		}

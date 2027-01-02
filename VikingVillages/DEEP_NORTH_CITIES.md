@@ -223,7 +223,7 @@ In the order to build it, on top of what an Ashlands city adds:
 4. **Hunts** for moose meat and seal blubber, each by how short it is (built): see the same place
 5. **Seasoning of the Gourd** (built): see [Buying Spice](QUESTS.md#buying-spice) in QUESTS.md
 6. **Loading through portals** in `Shared\Areas\`, with Loadstone's new setting (built)
-7. **The Meadows farm:** finding it a site in the Meadows, leveling the ground, and building its fields, portal and building
+7. **The Meadows farm** (built, but for its building): see [The Meadows Farm](LOGIC.md#the-meadows-farm) in LOGIC.md. Until the building has a blueprint, its chest stands on the 12x12 meters kept for it
 8. **Working away from the city:** fields, chests and chores all take a city to be one place around its plaza, so they have to learn of a second. The Farmer and Farm Guard also have to walk through the portal and back while both ends are loaded
 9. **Traders** (built): see [In a City](TRADER.md#in-a-city) in TRADER.md for what a Deep North trader brings, and [In a City](EVENTS.md#in-a-city-1) in EVENTS.md for when they come
 10. **The portal hub** with 2 portals and their signs

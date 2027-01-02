@@ -316,6 +316,16 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Forgets what a city holds back for its fields and the look at them under way, as its fields change
+		/// </summary>
+		/// <param name="id">The city's anchor's ZDO</param>
+		internal static void ForgetReserve(ZDOID id)
+		{
+			cityReserves.Remove(id);
+			fieldScans.Remove(id);
+		}
+
+		/// <summary>
 		/// Starts what's seen of a village's fields, with nothing seen yet
 		/// </summary>
 		/// <returns>What's seen</returns>
@@ -554,8 +564,8 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Gets what a city holds back to plant every spot of its fields with (see CountReserve), worked out once, since
-		/// its spots never change - callers only read it
+		/// Gets what a city holds back to plant every spot of its fields with (see CountReserve), worked out once until
+		/// its fields change (see ForgetReserve) - callers only read it
 		/// </summary>
 		/// <param name="id">The city's anchor's ZDO</param>
 		/// <param name="byQuarter">The city's spots, by quarter (see CityFields.QuarterSpots)</param>

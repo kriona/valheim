@@ -427,6 +427,15 @@ namespace VikingVillages
 			List<Vector3> setups = PortalVillageQueue.RunningFor(session);
 			// So does the village the player is coming near, until it's set up
 			setups.AddRange(VillageAhead.RunningFor(session, reference));
+			// And a city's farm in the Meadows for as long as the city does - a player at the farm doesn't run the city
+			foreach (ZDOID id in AnchorsOf(groupsReached))
+			{
+				Vector3 farm = CityOutpost.SiteOf(ZDOMan.instance.GetZDO(id));
+				if (farm != Vector3.zero)
+				{
+					setups.Add(farm);
+				}
+			}
 			if (setups.Count > 0)
 			{
 				centers = new List<Vector3>(centers);

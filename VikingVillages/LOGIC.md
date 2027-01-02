@@ -371,6 +371,14 @@ Large walled towns in the Plains, each home to 61 Vikings. [PLAINS_CITIES.md](PL
 - The rotation runs on the world's days, so a city no player reached for a while finds its ripe crops waiting for their quarter's day to come round again. When the day's quarter was left part harvested or planted - any of its spots empty - the rotation moves on with the days the city was gone as it runs again (see [The People](#the-people)), so the Farmers come back to the quarter they were working, rather than leaving its empty spots for 4 days and the rest of it for a whole round
 - An empty spot outside the day's quarter is planted again right away, after the day's quarter, while what's ripe there waits for its own day, except some barley while the city is low on food (see [Tend the Fields](JOBS.md#tend-the-fields) in JOBS.md)
 
+### The Meadows Farm
+
+- A Deep North city grows its crops on a farm in the Meadows, through a portal, as nothing it eats grows where it stands (see [DEEP_NORTH_CITIES.md](DEEP_NORTH_CITIES.md#the-meadows-farm)). `vv_cityfarm` gives any city one to try
+- The server picks its place, looking every 75 meters across the world for dry ground with the Meadows all around it that's within 2 meters of level, and takes the flattest that's free. It keeps 600 meters from the middle of the world, 400 from cities and other farms like it, 250 from villages, 150 from anything players built, and 30 past the edge of other locations
+- Its ground is cleared and leveled as one, then its fields are planted in step with the city's own 4-day rotation: 49 poteitr, 49 oats and 2 fields of 36 kale, each fenced with its gate on the path between them
+- The portal stands at one end of the path and the farm's chest at the other, in the middle of 12x12 meters kept for its building. The chest starts with 2 cultivators, a scythe and 50 of each crop's seeds
+- The farm runs whenever the city does, however far away it is, in the game of the player running the city. It works one way: being at the farm doesn't run the city
+
 ### The Portal Hub
 
 - The hub's 4 portals each lead to a village of its own biome - the Meadows, the Black Forest, the Swamp and the Mountains - found or made the way an Ashlands village's portal home is (see [Portals Home](#portals-home)). Each portal is named after the village it leads to, with a sign on the hub's portal naming the village on its other side, and one on the village's naming the city. With Light Color, the village's portal glows in the city's color too, and keeps it when the Vikings build it back. A portal whose biome has nowhere for a village is asked about again 10 minutes later, each search looking at new spots, up to 3 times while the world runs, and again each time the world is loaded
