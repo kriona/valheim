@@ -743,6 +743,23 @@ namespace VikingVillages
 		}
 
 		/// <summary>
+		/// Checks whether the Ashlands' heat would kill a crop planted at a spot now - one that doesn't stand it, on ground
+		/// outside every shield generator's dome
+		/// </summary>
+		/// <param name="spot">The spot</param>
+		/// <returns>True when it would, false when its ground isn't loaded to tell</returns>
+		public static bool TooHot(FarmPlots.Spot spot)
+		{
+			Heightmap ground = Heightmap.FindHeightmap(spot.Position);
+			if (ground == null || ground.GetBiome(spot.Position) != Heightmap.Biome.AshLands)
+			{
+				return(false);
+			}
+			Crops.Growth growth = Crops.GrowthOf(Crops.Find(spot.Crop));
+			return(growth != null && !Crops.GrowsOn(growth.Grows, growth.Heat, growth.Cold, Heightmap.Biome.AshLands, ShieldGenerator.IsInsideShield(spot.Position)));
+		}
+
+		/// <summary>
 		/// Checks whether anything of a crop grows at a spot of a field - a sapling, a grown plant or, for a vine, any of
 		/// it near enough
 		/// </summary>

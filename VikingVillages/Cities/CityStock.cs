@@ -551,8 +551,8 @@ namespace VikingVillages
 		/// place (see InCity), by their roles' names - its feasts, 3 stacks of vineberries, 2 of onions, 3 days of onion
 		/// soup for those outside the barracks with its whole stockpile of it, 3 days of cooked volture meat, the mages'
 		/// eitr food beside the Cookhouse's wood, all the sap, magecaps and jotun puffs it keeps and a few days of
-		/// fiddleheads and smoke puffs, a stack of each thing its stamina mead takes, and nothing in place of the lox meat
-		/// for pies
+		/// fiddleheads and smoke puffs, a stack each of onion and vineberry seeds with its farm tools, a stack of each thing
+		/// its stamina mead takes, and nothing in place of the lox meat for pies
 		/// </summary>
 		private static readonly Dictionary<string, Entry[]> AshlandsEntries = new Dictionary<string, Entry[]>(System.StringComparer.OrdinalIgnoreCase)
 		{
@@ -564,6 +564,7 @@ namespace VikingVillages
 			{ CityMageFood.Chest, new[] { N("Wood", 50), N(CityFood.BerryBroth, CityMageFood.StartingBroth), N(CityFood.MarinatedGreens, CityMageFood.StartingGreens) } },
 			{ CityChests.SapChest, new[] { N(SapExtractors.Sap, AshlandsSupplies.SapKept) } },
 			{ CityChests.MushroomChest, new[] { N(CityFood.Fiddlehead, 100), N(CityFood.SmokePuff, 50), N(QuestLoot.Magecap, AshlandsSupplies.MagecapsKept), N(QuestLoot.JotunPuffs, AshlandsSupplies.JotunPuffsKept) } },
+			{ CityChests.FarmingChest, new[] { S("OnionSeeds", 1), S(CityVines.Seeds, 1), N(VillageLife.CultivatorPrefab, CityTools.AshlandsTools), N(VillageLife.ScythePrefab, CityTools.AshlandsTools) } },
 			{ "Brewery:0", new[] { S(HarborSupplies.Honey, 1) } },
 			{ "Brewery:1", new[] { S("MushroomYellow", 1), S(CityCrafts.CrownIngredient, 1) } }
 		};

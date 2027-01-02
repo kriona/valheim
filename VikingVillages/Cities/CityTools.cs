@@ -22,6 +22,12 @@ namespace VikingVillages
 		internal const int KnivesPerFarm = 1;
 
 		/// <summary>
+		/// How many scythes and cultivators an Ashlands city keeps each of, having no Farmhouse - one for each of its 2
+		/// Farmers and one for the vikings helping in its field (see CityChests.FarmingChest)
+		/// </summary>
+		internal const int AshlandsTools = 3;
+
+		/// <summary>
 		/// The farm tools in the order the city's goal makes them when it's short of more than one - the scythe first,
 		/// which the harvest goes slowest without
 		/// </summary>
@@ -251,19 +257,36 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Lists the farm tools a city has fewer of than its Farmhouses keep between them, in the order of Tools
+		/// Gets how many of a farm tool a city keeps - what its Farmhouses keep between them, or an Ashlands city's own
+		/// </summary>
+		/// <param name="prefab">The tool's prefab name</param>
+		/// <param name="farms">How many farms the city has, each with its Farmhouse</param>
+		/// <param name="city">The kind of city (see CityKind.BaseOf), or null for a Plains city</param>
+		/// <returns>How many, or 0 for anything it keeps none of</returns>
+		internal static int Wanted(string prefab, int farms, CityKind city)
+		{
+			if (city == CityKind.Ashlands)
+			{
+				return((prefab == VillageLife.ScythePrefab || prefab == VillageLife.CultivatorPrefab) ? AshlandsTools : 0);
+			}
+			return(PerFarm(prefab) * farms);
+		}
+
+		/// <summary>
+		/// Lists the farm tools a city has fewer of than it keeps (see Wanted), in the order of Tools
 		/// </summary>
 		/// <param name="held">How many of each tool the city has, by its prefab name - in its chests and carried by its
 		/// vikings - a tool left out counting as none</param>
 		/// <param name="farms">How many farms the city has, each with its Farmhouse</param>
+		/// <param name="city">The kind of city (see CityKind.BaseOf), or null for a Plains city</param>
 		/// <returns>The tools' prefab names, none when it has enough of each</returns>
-		internal static List<string> Short(Dictionary<string, int> held, int farms)
+		internal static List<string> Short(Dictionary<string, int> held, int farms, CityKind city = null)
 		{
 			List<string> shortOf = new List<string>();
 			foreach (string tool in Tools)
 			{
 				int has = (held.TryGetValue(tool, out int count) ? count : 0);
-				if (has < PerFarm(tool) * farms)
+				if (has < Wanted(tool, farms, city))
 				{
 					shortOf.Add(tool);
 				}

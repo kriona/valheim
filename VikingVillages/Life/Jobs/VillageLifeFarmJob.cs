@@ -179,8 +179,8 @@ namespace VikingVillages
 		/// <summary>
 		/// Finds the spot of the village's fields a crop it harvests grows on, to plant it again right after - not a
 		/// vine's, which goes on growing, a spot the viking leaves to others (see LeavesSpot), one the Harvest Festival
-		/// leaves (see FestivalLeaves), or in a city one outside today's quarter while it keeps to today's (see
-		/// PlantsAnyQuarter)
+		/// leaves (see FestivalLeaves), one where the heat would kill it (see FarmFields.TooHot), or in a city one outside
+		/// today's quarter while it keeps to today's (see PlantsAnyQuarter)
 		/// </summary>
 		/// <param name="look">What was seen of the village's fields</param>
 		/// <param name="point">Where the crop stands</param>
@@ -218,7 +218,7 @@ namespace VikingVillages
 				return(false);
 			}
 			Crops.Crop crop = Crops.Find(spot.Crop);
-			return(crop != null && !crop.Vine && !LeavesSpot(spot, CityFieldWork.Works(TendsFlaxOnly(), false)) && !FestivalLeaves(spot.Position));
+			return(crop != null && !crop.Vine && !LeavesSpot(spot, CityFieldWork.Works(TendsFlaxOnly(), false)) && !FestivalLeaves(spot.Position) && !FarmFields.TooHot(spot));
 		}
 
 		/// <summary>
@@ -444,14 +444,15 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Notes a spot of a city's fields as one to plant when its ground is loaded and it needs planting (see
-		/// NoteNeedsPlanting) - with today's quarter's, or with those outside it
+		/// NoteNeedsPlanting) - with today's quarter's, or with those outside it. One where the heat would kill its crop
+		/// waits for a shield generator's dome (see FarmFields.TooHot)
 		/// </summary>
 		/// <param name="look">What's seen, added to</param>
 		/// <param name="spot">The spot</param>
 		/// <param name="today">Whether it's in today's quarter</param>
 		private static void LookAtCitySpot(FieldLook look, FarmPlots.Spot spot, bool today)
 		{
-			if (ZoneSystem.instance.IsZoneLoaded(spot.Position))
+			if (ZoneSystem.instance.IsZoneLoaded(spot.Position) && !FarmFields.TooHot(spot))
 			{
 				NoteNeedsPlanting(look, (today ? look.Empty : look.Other), spot);
 			}
@@ -1093,7 +1094,7 @@ namespace VikingVillages
 		/// <summary>
 		/// A pickable in a village's fields, with what stays the same about it - its ZNetView, where it stands, the prefab
 		/// name of what it gives, and in a city, its field's crop, its quarter of the field and the farm it's on, or null
-		/// and -1 in any other village
+		/// and -1 in any other village. Berries on a city's vine are in no quarter, -1 (see CityVines)
 		/// </summary>
 		private class FieldPickable
 		{
@@ -1192,12 +1193,18 @@ namespace VikingVillages
 			}
 			Vector3 point = pickable.transform.position;
 			int quarter = -1;
+			string gives = PrefabNames.Of(pickable.m_itemPrefab);
 			string crop = (rules.City ? CityFields.CropAt(rules.Fields, point, out quarter) : null);
-			if (rules.City ? quarter < 0 : !InFields(rules.Look, point, false))
+			if (rules.City && CityVines.Bears(CityVines.Of(village), gives, point))
+			{
+				crop = CityVines.Crop;
+				quarter = -1;
+			}
+			else if (rules.City ? quarter < 0 : !InFields(rules.Look, point, false))
 			{
 				return(null);
 			}
-			return(new FieldPickable { Pickable = pickable, View = pickable.m_nview, Point = point, Gives = PrefabNames.Of(pickable.m_itemPrefab), Crop = crop, Quarter = quarter, Farm = FarmOf(point) });
+			return(new FieldPickable { Pickable = pickable, View = pickable.m_nview, Point = point, Gives = gives, Crop = crop, Quarter = quarter, Farm = FarmOf(point) });
 		}
 
 		/// <summary>
@@ -2356,7 +2363,13 @@ namespace VikingVillages
 				}
 				if (!life.Reaches(harvest.gameObject))
 				{
-					bool there = life.Go(dt, harvest.transform.position, ItemReach, false);
+					// Berries high up a wall are picked from the ground below them
+					Vector3 below = harvest.transform.position;
+					if (harvest.GetComponent<Vine>() != null)
+					{
+						below.y = ZoneSystem.instance.GetGroundHeight(below);
+					}
+					bool there = life.Go(dt, below, ItemReach, false);
 					if (life.moveFailed || there)
 					{
 						bool walked = !life.moveFailed;

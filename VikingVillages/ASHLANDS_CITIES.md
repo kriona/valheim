@@ -105,7 +105,8 @@ Each mage also takes about 11 sap, 7.3 fiddleheads, 4 vineberries, 3.3 magecaps 
   - Hunts lean toward the prey whose meat the city is shorter of, since a village's mix would bring about 88 tails and 25 volture meat, 5 volture meat short
 - **2 Farmers**, a Viking and a Dvergr, who work inside the walls
   - **Onions:** a 15 by 15 meter field of 225 plants under the dome gives about 76 a day past those replanted, at the rate of a Plains city's fields
-  - **Vineberries:** about 50 spots bearing berries, at 3 from each every 200 minutes. The vines can climb the inside of the city's walls, so they take no room from its buildings
+  - **Vineberries:** about 50 vines bearing berries, at 3 from each every 200 minutes. They climb the inside of the city's walls, so they take no room from its buildings
+  - **Room for the vines:** about 150 meters of wall, with one planted every 3 meters within half a meter of it. The game lets only one vine in about that width bear berries at a time
 - **2 Foragers:** about 5 trips a week for fiddleheads, 3 from a plant, and 6 for smoke puffs, 1 from a plant. Each Forager makes about 7 trips a week. They collect no sap
 - **2 Chefs,** to cook about 89 pieces of meat a day and make the soup, medleys, broth and greens. A harbor cooks 68 pieces, which takes its one Chef nearly the whole day
 - **The Baker** makes the feasts
@@ -159,7 +160,7 @@ In the order to build it:
 
 1. **An Ashlands kind of city** (built): `CityKind.Ashlands`, with its professions, names and Watch
 2. **Diets and cooking** (built): see [An Ashlands City's Food](CITYFOOD.md#an-ashlands-citys-food) in CITYFOOD.md
-3. **Crops inside the walls:** onions under the dome, which `Crops.GrowsOn` takes no account of, and vines, which only villages plant today
+3. **Crops inside the walls** (built, but for where the layout puts them): see [In an Ashlands City](CITYFOOD.md#in-an-ashlands-city) in CITYFOOD.md
 4. **Foraging** for fiddleheads and smoke puffs (built): see [Hunting and Foraging for a City](QUESTS.md#hunting-and-foraging-for-a-city) in QUESTS.md
 5. **Hunts** for asksvin tails and volture meat, each by how short it is (built): see [Hunting and Foraging for a City](QUESTS.md#hunting-and-foraging-for-a-city) in QUESTS.md
 6. **Fiery spice** (built): see [Buying Spice](QUESTS.md#buying-spice) in QUESTS.md
@@ -194,7 +195,7 @@ For the mages, Sparkling Shroomshake (90 eitr) in place of the marinated greens 
 
 ## To Check
 
-- **Vines:** how many spots bearing berries one planted vine grows, which is partly chance, so it takes a test in the game. It says how many to plant
+- **Vines:** that one planted every 3 meters nearly always bears berries low enough to pick, which is partly chance, so it takes a test in the game
 - **Hunting:** that Hunters bring down as many prey a day in the Ashlands as in the Mistlands
 - **Healing:** 10 tails a day for the Dvergr is the harbor's guess. Ashlands PC Dvergr have 1,000 health against 350, so they may eat more
 - **Healing mead:** how many a day the city drinks

@@ -281,14 +281,15 @@ namespace VikingVillages
 		/// <summary>
 		/// Checks whether a crop grows on ground of a biome, the way Plant.UpdateHealth checks it - a biome it grows in,
 		/// and not the Ashlands unless it stands the heat, or the Mountains or the Deep North unless it stands the cold,
-		/// since a village has no shield generator to keep them off
+		/// but for ground inside a shield generator's dome, which keeps both off
 		/// </summary>
 		/// <param name="grows">The biomes it grows in</param>
 		/// <param name="heat">Whether it stands the Ashlands' heat</param>
 		/// <param name="cold">Whether it stands the cold</param>
 		/// <param name="ground">The ground's biome</param>
 		/// <returns>True when it grows there</returns>
-		internal static bool GrowsOn(Heightmap.Biome grows, bool heat, bool cold, Heightmap.Biome ground)
+		internal static bool GrowsOn(Heightmap.Biome grows, bool heat, bool cold, Heightmap.Biome ground, bool shielded = false)
+		/// <param name="shielded">Whether the ground is inside a dome, which no village has one of</param>
 		{
 			if ((grows & ground) == 0)
 			{
@@ -296,6 +297,10 @@ namespace VikingVillages
 			}
 			if (!heat && ground == Heightmap.Biome.AshLands)
 			{
+			if (shielded)
+			{
+				return(true);
+			}
 				return(false);
 			}
 			return(cold || (ground != Heightmap.Biome.DeepNorth && ground != Heightmap.Biome.Mountain));

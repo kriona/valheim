@@ -280,8 +280,8 @@ namespace VikingVillages
 		private static readonly Dictionary<ZDOID, List<FarmPlots.Spot>[]> quarterSpots = new Dictionary<ZDOID, List<FarmPlots.Spot>[]>();
 
 		/// <summary>
-		/// Gets a city's spots by quarter as the vikings plant them (see SpotsByQuarter), worked out once its fields are
-		/// noted on its anchor - callers only read them
+		/// Gets a city's spots by quarter as the vikings plant them (see SpotsByQuarter), its vines shared out among them
+		/// (see CityVines), worked out once its fields are noted on its anchor - callers only read them
 		/// </summary>
 		/// <param name="village">The city</param>
 		/// <returns>The spots, by quarter, or null for a village that isn't a city or a city whose fields aren't noted
@@ -297,6 +297,7 @@ namespace VikingVillages
 			{
 				known = SpotsByQuarter(cityFields, GrownFromSeeds);
 				quarterSpots[village.Zdo.m_uid] = known;
+				CityVines.AddTo(known, CityVines.Of(village));
 			}
 			return(known);
 		}
@@ -532,16 +533,17 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Checks whether what's ripe in a quarter of a city's field is harvested today (see WorkedToday)
+		/// Checks whether what's ripe in a quarter of a city's field is harvested today (see WorkedToday) - berries on its
+		/// vines always are
 		/// </summary>
 		/// <param name="crop">The field's crop</param>
-		/// <param name="quarter">The quarter</param>
+		/// <param name="quarter">The quarter, or -1 for a vine</param>
 		/// <param name="ready">Today's ready quarter, or -1 before the city's crops are planted, when any is</param>
 		/// <param name="foodLow">Whether the city is low on food</param>
 		/// <returns>True when it is</returns>
 		internal static bool HarvestedToday(string crop, int quarter, int ready, bool foodLow)
 		{
-			return(ready < 0 || WorkedToday(quarter, ready, true, crop, foodLow, false));
+			return(ready < 0 || quarter < 0 || WorkedToday(quarter, ready, true, crop, foodLow, false));
 		}
 
 		/// <summary>
@@ -581,12 +583,13 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Forgets the cities' fields and their spots as the world is left
+		/// Forgets the cities' fields, their spots and the cities' vines as the world is left
 		/// </summary>
 		internal static void Forget()
 		{
 			fields.Clear();
 			quarterSpots.Clear();
 		}
+			CityVines.Forget();
 	}
 }

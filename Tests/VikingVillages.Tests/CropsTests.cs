@@ -30,6 +30,8 @@ namespace VikingVillages.Tests
 			Assert.False(Crops.GrowsOn(Heightmap.Biome.Mountain, false, false, Heightmap.Biome.Mountain));
 			Assert.True(Crops.GrowsOn(Heightmap.Biome.Mountain, false, true, Heightmap.Biome.Mountain));
 			Assert.False(Crops.GrowsOn(CarrotBiomes, false, true, Heightmap.Biome.DeepNorth));
+			Assert.True(Crops.GrowsOn(CarrotBiomes, false, false, Heightmap.Biome.AshLands, true));
+			Assert.False(Crops.GrowsOn(CarrotBiomes, false, false, Heightmap.Biome.DeepNorth, true));
 		}
 
 		/// <summary>

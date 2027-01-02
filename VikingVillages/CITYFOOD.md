@@ -166,6 +166,7 @@ An Ashlands city's keep the same as a Plains city's, apart from these (`CityChes
 | Bakery:2 | 10 Ashlands feasts, 20 cooked asksvin tails, 20 Scorching Medleys and 40 fiery spice |
 | Bakery:3 and 6 | Nothing |
 | Bakery:4 | Wood |
+| Storage_Hall:12 | Onion and vineberry seeds, 3 cultivators and 3 scythes, as the city has no Farmhouse |
 | Brewery:0 | Honey |
 | Brewery:1 | 350 yellow mushrooms and 50 dandelions |
 | Smithy:5 | Asksvin hides |
@@ -211,6 +212,13 @@ Carried items and items on the ground are never in them.
 - Ripe crops outside today's quarter wait for their own day (`CityFields.WorkedToday`), except some barley while food is low. A crop takes 2.78 days to grow, so a spot planted more than about a day after its quarter's day isn't ripe on the next one and waits another 4 days
 - While food is low, ripe barley in the quarters beside today's is harvested too
 - 1 spot in 4 of an onion field is a seed spot, planted with an onion. The rest are planted with onion seeds (`Crops.IsSeedSpot`)
+
+### In an Ashlands City
+
+- The field of onions is inside the walls, and works by the same rotation
+- **The dome:** onions are only planted inside a shield generator's dome, where the heat can't kill them (`FarmFields.TooHot`). While it's down, their spots wait
+- **Vines** climb the walls, outside the rotation (`CityVines`). The Farmers pick their berries on any day, and plant a spot whose vine is gone with vineberry seeds
+- **On reinforced grausten,** the city's vines climb where yours can't, since the game only lets vines climb building pieces (`CityVines.WallFor`)
 
 ### Who Farms
 

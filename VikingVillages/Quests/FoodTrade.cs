@@ -623,8 +623,8 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Lists what a village grows and keeps - its crops, a city's from its own fields (see CityFields), and what its
-		/// livestock drops
+		/// Lists what a village grows and keeps - its crops, a city's from its own fields and vines (see CityFields and
+		/// CityVines), and what its livestock drops
 		/// </summary>
 		/// <param name="village">The village</param>
 		/// <returns>The prefab names</returns>
@@ -639,6 +639,10 @@ namespace VikingVillages
 			foreach (CityFarms.FieldRecord field in CityFields.Fields(village))
 			{
 				crops.Add(field.Crop);
+			}
+			if (CityVines.Of(village).Count > 0)
+			{
+				crops.Add(CityVines.Crop);
 			}
 			foreach (string crop in crops)
 			{

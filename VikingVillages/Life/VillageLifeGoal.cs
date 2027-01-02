@@ -820,10 +820,10 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Works out the next step toward one more farm tool for a city with fewer than its Farmhouses keep between them
-		/// (see CityTools) - the first in CityTools' order it can get, crafting it at its station, or before that
-		/// smelting, gathering or going on a quest for what it takes. The Smith puts it away in the Farmhouse short of it,
-		/// the only chest with room for it (see CityChests)
+		/// Works out the next step toward one more farm tool for a city with fewer than it keeps (see CityTools.Wanted) -
+		/// the first in CityTools' order it can get, crafting it at its station, or before that smelting, gathering or
+		/// going on a quest for what it takes. The Smith puts it away in the chest short of it, the only one with room for
+		/// it (see CityChests)
 		/// </summary>
 		/// <param name="village">The village</param>
 		/// <param name="book">Every way to get each item</param>
@@ -844,7 +844,7 @@ namespace VikingVillages
 			{
 				held[kept] = holdings.Count(kept);
 			}
-			foreach (string shortOf in CityTools.Short(held, plan.Farms.Count))
+			foreach (string shortOf in CityTools.Short(held, plan.Farms.Count, CityKind.BaseOf(village)))
 			{
 				PlanStep step = ResourcePlanner.OneMore(book, holdings, shortOf);
 				if (step.Kind != StepKind.Impossible)
