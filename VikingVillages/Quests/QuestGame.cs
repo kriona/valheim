@@ -87,7 +87,7 @@ namespace VikingVillages
 		/// <summary>
 		/// Gets the biome a quest is dangerous by - where it works: the biome a hunt or foraging works in, the trees'
 		/// biome for chopping trees, the boulders' for mining stone (see QuestTargets.StoneBiome), the biome of the village
-		/// food or barley is bought at (see FoodTrade.TradeBiome), and the camp's biome of the trader treasure is sold to or something is bought from -
+		/// food or barley is bought at (see FoodTrade.SellsIn), and the camp's biome of the trader treasure is sold to or something is bought from -
 		/// Haldor's, in the Black Forest, whatever the quest buys from him, and the Bog Witch's, in the Swamp - or for the
 		/// rest, which go to a place of their own biome, the hardest of the quest's and its item's easiest biomes
 		/// </summary>
@@ -110,7 +110,7 @@ namespace VikingVillages
 				case QuestKind.TradeFood:
 				case QuestKind.BuyBarley:
 				case QuestKind.BuySupplies:
-					return(FoodTrade.TradeBiome(kind, villageBiome));
+					return(FoodTrade.SellsIn(kind, roadBiome, villageBiome) ? roadBiome : FoodTrade.TradeBiome(kind, villageBiome));
 				case QuestKind.SellTreasure:
 				case QuestKind.SellExcess:
 				case QuestKind.BuyCirclet:

@@ -367,7 +367,7 @@ namespace VikingVillages
 		{
 			if (ResourceBook.BuysAtVillage(kind) && village != null)
 			{
-				return(FoodTrade.PartnerName(village, kind));
+				return(FoodTrade.PartnerName(village, kind, RouteBiome(village, kind, "")));
 			}
 			return(TraderOf(village));
 		}
@@ -2193,7 +2193,7 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Finds a quest trading for food at another village of the same biome - for as much food as it takes to leave
+		/// Finds a quest trading for food at another village (see FoodTrade.Villages) - for as much food as it takes to leave
 		/// the chests well stocked, that its coins and treasure, or its goods to spare, pay for (see
 		/// FoodTrade.BasketFor), when that's enough to be worth the trip (see FoodTrade.WorthTrip). A city
 		/// trades for its own meals instead (see MealsChoice)

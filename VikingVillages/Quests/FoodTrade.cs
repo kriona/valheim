@@ -6,9 +6,9 @@ using UnityEngine;
 namespace VikingVillages
 {
 	/// <summary>
-	/// Trading for food at another village of the same biome, and a city buying barley at a Plains village - which
-	/// villages there are to go to, what the food and the goods paid for it cost, what a village goes for and what it
-	/// brings home for its purse
+	/// Trading for food at another village of the same biome or an easier one, and a city buying barley at a Plains
+	/// village - which villages there are to go to, what the food and the goods paid for it cost, what a village goes for
+	/// and what it brings home for its purse
 	/// </summary>
 	/// <remarks>
 	/// The village they go to gives nothing up - none of its chests are touched, and its name is what the vikings talk
@@ -335,7 +335,7 @@ namespace VikingVillages
 
 		/// <summary>
 		/// Gets the biome a trip to buy at another village goes to - the Plains for a city's barley and a harbor's
-		/// supplies, where barley grows, and the village's own for trading for food
+		/// supplies, where barley grows, and for trading for food, the village's own, the hardest it goes to (see SellsIn)
 		/// </summary>
 		/// <param name="kind">The quest</param>
 		/// <param name="villageBiome">The village's biome, by VikingGear's order</param>
@@ -584,14 +584,42 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Lists the villages a village trades for food with, or buys barley from - those of a biome there are, that have
-		/// fields or pens of their own, or only fields for barley - from the server's ZDOs, so only on the server
+		/// Checks whether a trip to buy at another village can go to one of a biome - only to one of the trip's own biome
+		/// for barley and a harbor's supplies, and to one of an easier biome too trading for food
+		/// </summary>
+		/// <param name="kind">The quest</param>
+		/// <param name="biome">The other village's biome, by VikingGear's order</param>
+		/// <param name="villageBiome">The trading village's biome, by VikingGear's order</param>
+		/// <returns>True when it can</returns>
+		internal static bool SellsIn(QuestKind kind, int biome, int villageBiome)
+		{
+			int hardest = TradeBiome(kind, villageBiome);
+			return((kind == QuestKind.TradeFood) ? (biome >= 0 && biome <= hardest) : (biome == hardest));
+		}
+
+		/// <summary>
+		/// Checks whether a village has food to sell - one with fields, or trading for food, a Meadows village with pens
+		/// too, since no crop is the Meadows' own
+		/// </summary>
+		/// <param name="kind">The quest</param>
+		/// <param name="biome">The village's biome, by VikingGear's order</param>
+		/// <param name="fields">Whether it has fields</param>
+		/// <param name="pens">Whether it has pens</param>
+		/// <returns>True when it has</returns>
+		internal static bool HasFoodToSell(QuestKind kind, int biome, bool fields, bool pens)
+		{
+			return(fields || (kind == QuestKind.TradeFood && biome == ResourceBook.Meadows && pens));
+		}
+
+		/// <summary>
+		/// Lists the villages a village trades for food with, or buys barley from - those there are of the biomes the trip
+		/// can go to (see SellsIn) with food to sell (see HasFoodToSell) - from the server's ZDOs, so only on the server
 		/// </summary>
 		/// <param name="from">Where the trading village stands</param>
-		/// <param name="biome">The biome they're of, by VikingGear's order (see TradeBiome)</param>
-		/// <param name="fieldsOnly">Whether only villages with fields will do</param>
+		/// <param name="kind">The quest</param>
+		/// <param name="villageBiome">The trading village's biome, by VikingGear's order</param>
 		/// <returns>Where their farms stand, none when there are none, and the trip is to a village made up</returns>
-		public static List<Vector3> Villages(Vector3 from, int biome, bool fieldsOnly = false)
+		public static List<Vector3> Villages(Vector3 from, QuestKind kind, int villageBiome)
 		{
 			List<Vector3> found = new List<Vector3>();
 			if (ZDOMan.instance == null)
@@ -605,8 +633,8 @@ namespace VikingVillages
 				{
 					continue;
 				}
-				bool keeps = (generator.GetByteArray(FarmPlots.PlotsKey) != null || (!fieldsOnly && generator.GetByteArray(FarmPens.PensKey) != null));
-				if (keeps && VillageCooking.BiomeAt(farm) == biome)
+				int biome = VillageCooking.BiomeAt(farm);
+				if (SellsIn(kind, biome, villageBiome) && HasFoodToSell(kind, biome, generator.GetByteArray(FarmPlots.PlotsKey) != null, generator.GetByteArray(FarmPens.PensKey) != null))
 				{
 					found.Add(farm);
 				}
@@ -621,10 +649,12 @@ namespace VikingVillages
 		/// </summary>
 		/// <param name="village">The trading village</param>
 		/// <param name="kind">The quest (see TradeBiome)</param>
+		/// <param name="roadBiome">The biome the trip's road goes to, by VikingGear's order, or -1 when it isn't known</param>
 		/// <returns>The name</returns>
-		public static string PartnerName(Village village, QuestKind kind)
+		public static string PartnerName(Village village, QuestKind kind, int roadBiome)
 		{
-			int biome = TradeBiome(kind, VillageCooking.VillageBiome(village));
+			int villageBiome = VillageCooking.VillageBiome(village);
+			int biome = (SellsIn(kind, roadBiome, villageBiome) ? roadBiome : TradeBiome(kind, villageBiome));
 			string nearest = null;
 			float nearestDistance = float.MaxValue;
 			foreach (KeyValuePair<Vector3, string> planned in VillagePlannedNames.Planned())

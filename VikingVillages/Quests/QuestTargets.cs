@@ -142,7 +142,7 @@ namespace VikingVillages
 			{
 				// Trading for food and buying barley go only to villages there are, or else to one made up, with no place to
 				// go to - barley and a harbor's supplies only to a Plains village with fields
-				List<Vector3> villages = FoodTrade.Villages(from, FoodTrade.TradeBiome(kind, villageBiome), kind != QuestKind.TradeFood);
+				List<Vector3> villages = FoodTrade.Villages(from, kind, villageBiome);
 				places = NearestPlaces(new List<List<Vector3>> { villages }, FoodTrade.VillageChoices, from, ends);
 			}
 			else

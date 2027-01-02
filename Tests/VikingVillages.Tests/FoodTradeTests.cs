@@ -220,8 +220,38 @@ namespace VikingVillages.Tests
 		}
 
 		/// <summary>
+		/// Checks that trading for food goes to villages of the village's own biome and easier ones, never a harder one,
+		/// and buying barley and a harbor's supplies only to the Plains
+		/// </summary>
+		[Fact]
+		public void FoodIsTradedForInEasierBiomesToo()
+		{
+			Assert.True(FoodTrade.SellsIn(QuestKind.TradeFood, ResourceBook.Mountain, ResourceBook.Mountain));
+			Assert.True(FoodTrade.SellsIn(QuestKind.TradeFood, ResourceBook.BlackForest, ResourceBook.Mountain));
+			Assert.True(FoodTrade.SellsIn(QuestKind.TradeFood, ResourceBook.Meadows, ResourceBook.Mountain));
+			Assert.False(FoodTrade.SellsIn(QuestKind.TradeFood, ResourceBook.Plains, ResourceBook.Mountain));
+			Assert.False(FoodTrade.SellsIn(QuestKind.TradeFood, -1, ResourceBook.Mountain));
+			Assert.True(FoodTrade.SellsIn(QuestKind.BuyBarley, ResourceBook.Plains, ResourceBook.Mistlands));
+			Assert.False(FoodTrade.SellsIn(QuestKind.BuyBarley, ResourceBook.Meadows, ResourceBook.Mistlands));
+			Assert.False(FoodTrade.SellsIn(QuestKind.BuySupplies, ResourceBook.Meadows, ResourceBook.Mistlands));
+		}
+
+		/// <summary>
+		/// Checks that a village without fields sells no food, but for a Meadows village with pens
+		/// </summary>
+		[Fact]
+		public void OnlyVillagesThatGrowFoodSellIt()
+		{
+			Assert.True(FoodTrade.HasFoodToSell(QuestKind.TradeFood, ResourceBook.Mountain, true, false));
+			Assert.False(FoodTrade.HasFoodToSell(QuestKind.TradeFood, ResourceBook.Mountain, false, true));
+			Assert.True(FoodTrade.HasFoodToSell(QuestKind.TradeFood, ResourceBook.Meadows, false, true));
+			Assert.False(FoodTrade.HasFoodToSell(QuestKind.TradeFood, ResourceBook.Meadows, false, false));
+			Assert.False(FoodTrade.HasFoodToSell(QuestKind.BuyBarley, ResourceBook.Plains, false, true));
+		}
+
+		/// <summary>
 		/// Checks that buying barley is a trade at a Plains village, paid for there like trading for food, and that
-		/// trading for food stays in the village's own biome
+		/// trading for food goes no harder than the village's own biome, by the biome its road goes to once it's known
 		/// </summary>
 		[Fact]
 		public void BuyingBarleyIsATradeAtAPlainsVillage()
@@ -235,6 +265,8 @@ namespace VikingVillages.Tests
 			Assert.True(NPCQuests.Allows(QuestKind.BuyBarley));
 			Assert.Equal(ResourceBook.Plains, FoodTrade.TradeBiome(QuestKind.BuyBarley, ResourceBook.Mistlands));
 			Assert.Equal(ResourceBook.Swamp, FoodTrade.TradeBiome(QuestKind.TradeFood, ResourceBook.Swamp));
+			Assert.Equal(ResourceBook.Meadows, QuestGame.QuestBiomeOf(QuestKind.TradeFood, "", ResourceBook.Swamp, ResourceBook.Meadows, ResourceBook.Meadows));
+			Assert.Equal(ResourceBook.Swamp, QuestGame.QuestBiomeOf(QuestKind.TradeFood, "", ResourceBook.Swamp, -1, ResourceBook.Meadows));
 			Assert.False(VillageQuests.IsFoodQuest(QuestKind.BuyBarley, ""));
 		}
 	}
