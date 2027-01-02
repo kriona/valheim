@@ -126,7 +126,14 @@ namespace VikingVillages
 			"An asksvin has the tail I'm after at one end, {0}, and the teeth at the other. Mind which end you meet.",
 			"A volture sees you long before you see it, {0}. Look up now and then.",
 			"I bring back bones for the shield generators, {0}. The Charred never hand them over gladly.",
-			"I've been inside a charred fortress, {0}. The same walls as ours, and much worse company."
+			"I've been inside a charred fortress, {0}. The same walls as ours, and much worse company.",
+			"Snow as far as I can see, {0}. The moment something moves out there, I know about it.",
+			"The jotnar are bigger than our gate, {0}. We keep it shut, and we keep our bows strung.",
+			"A moose doesn't look fast, {0}. Then it's coming at you, and you think again.",
+			"Seals are easy to find, {0}. Keeping your footing on the ice is the hard part.",
+			"I've walked the halls of Mörkhalla, {0}. I still check behind me when I open a door.",
+			"The Elaking have lovely hair, {0}. They don't like parting with it.",
+			"I fight jotnar with the rest of them, {0}, and then I spend my days chasing boars off the kale."
 		};
 
 		/// <summary>

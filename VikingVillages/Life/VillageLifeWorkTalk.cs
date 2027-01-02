@@ -46,47 +46,50 @@ namespace VikingVillages
 				return(null);
 			}
 			CityProfessions.Profession work = leader.TalksOfWork();
-			return(LineMemory.Choose((leader.InAshlandsCity() ? AshlandsCitySpeech.TalksOf(work) : CityWorkSpeech.TalksOf(work)), VikingSpeech.FirstLine));
+			CityKind home = leader.HomeCity();
+			return(LineMemory.Choose(((home == CityKind.Ashlands) ? AshlandsCitySpeech.TalksOf(work) : ((home == CityKind.DeepNorth) ? DeepNorthCitySpeech.TalksOf(work) : CityWorkSpeech.TalksOf(work))), VikingSpeech.FirstLine));
 		}
 
 		/// <summary>
-		/// Checks whether the viking is one of an Ashlands city's own, at home in it
+		/// Gets the kind of city the viking is one of the people of, while it's at home in it
 		/// </summary>
-		/// <returns>True when it is</returns>
-		private bool InAshlandsCity()
+		/// <returns>The kind, without the places added for other mods' professions, or null when it isn't</returns>
+		private CityKind HomeCity()
 		{
-			return(AtHomeInCity() && CityKind.BaseOf(village) == CityKind.Ashlands);
+			return(AtHomeInCity() ? CityKind.BaseOf(village) : null);
 		}
 
 		/// <summary>
-		/// Picks a talk two of an Ashlands city's vikings have about living there, now and then (see
+		/// Picks a talk two of an Ashlands or Deep North city's vikings have about living there, now and then (see
 		/// AshlandsCitySpeech.TalkChance)
 		/// </summary>
 		/// <param name="leader">The viking that started the talk</param>
 		/// <param name="partner">The viking it talks to</param>
 		/// <returns>The talk's lines, or null for a talk about anything else</returns>
-		private static string[] AshlandsLifeTalk(VillageLife leader, VillageLife partner)
+		private static string[] CityLifeTalk(VillageLife leader, VillageLife partner)
 		{
-			if (Random.value >= AshlandsCitySpeech.TalkChance || !leader.InAshlandsCity() || !partner.AtHomeInCity())
+			CityKind home = leader.HomeCity();
+			if (Random.value >= AshlandsCitySpeech.TalkChance || (home != CityKind.Ashlands && home != CityKind.DeepNorth) || !partner.AtHomeInCity())
 			{
 				return(null);
 			}
-			return(LineMemory.Choose(AshlandsCitySpeech.LifeTalks, VikingSpeech.FirstLine));
+			return(LineMemory.Choose(((home == CityKind.DeepNorth) ? DeepNorthCitySpeech.LifeTalks : AshlandsCitySpeech.LifeTalks), VikingSpeech.FirstLine));
 		}
 
 		/// <summary>
-		/// Picks what one of an Ashlands city's vikings says to a player about living there, now and then (see
+		/// Picks what one of an Ashlands or Deep North city's vikings says to a player about living there, now and then (see
 		/// AshlandsCitySpeech.ChatChance)
 		/// </summary>
 		/// <param name="player">The player's name</param>
 		/// <returns>The line, or null when it says something else</returns>
-		private string AshlandsLifeAnswer(string player)
+		private string CityLifeAnswer(string player)
 		{
-			if (Random.value >= AshlandsCitySpeech.ChatChance || !InAshlandsCity())
+			CityKind home = HomeCity();
+			if (Random.value >= AshlandsCitySpeech.ChatChance || (home != CityKind.Ashlands && home != CityKind.DeepNorth))
 			{
 				return(null);
 			}
-			return(LineMemory.ChooseFor(humanoid, AshlandsCitySpeech.LifeChat)?.Replace("{0}", player));
+			return(LineMemory.ChooseFor(humanoid, ((home == CityKind.DeepNorth) ? DeepNorthCitySpeech.LifeChat : AshlandsCitySpeech.LifeChat))?.Replace("{0}", player));
 		}
 
 		/// <summary>
@@ -101,7 +104,8 @@ namespace VikingVillages
 				return(null);
 			}
 			CityProfessions.Profession work = TalksOfWork();
-			string line = LineMemory.ChooseFor(humanoid, (InAshlandsCity() ? AshlandsCitySpeech.ChatOf(work) : CityWorkSpeech.ChatOf(work)));
+			CityKind home = HomeCity();
+			string line = LineMemory.ChooseFor(humanoid, ((home == CityKind.Ashlands) ? AshlandsCitySpeech.ChatOf(work) : ((home == CityKind.DeepNorth) ? DeepNorthCitySpeech.ChatOf(work) : CityWorkSpeech.ChatOf(work))));
 			return((line != null) ? line.Replace("{0}", player) : null);
 		}
 	}

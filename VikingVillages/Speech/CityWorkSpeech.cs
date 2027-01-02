@@ -206,5 +206,42 @@ namespace VikingVillages
 		{
 			return(Talks.TryGetValue(profession, out string[][] talks) ? talks : null);
 		}
+
+		/// <summary>
+		/// Joins what's said of a work in any city that suits a kind of city with what's only said there
+		/// </summary>
+		/// <param name="anywhere">What's said in any city, or null</param>
+		/// <param name="here">What's only said there, by profession</param>
+		/// <param name="profession">The profession</param>
+		/// <param name="linesOf">Gets the lines of one of them</param>
+		/// <param name="notThere">The words that leave one out, for what that kind of city doesn't have</param>
+		/// <returns>All of them, or null when there are none</returns>
+		internal static T[] Joined<T>(T[] anywhere, Dictionary<Profession, T[]> here, Profession profession, System.Func<T, string[]> linesOf, string[] notThere)
+		{
+			List<T> all = new List<T>();
+			foreach (T said in anywhere ?? new T[0])
+			{
+				if (System.Array.TrueForAll(linesOf(said), (string line) => Suits(line, notThere)))
+				{
+					all.Add(said);
+				}
+			}
+			if (here.TryGetValue(profession, out T[] own))
+			{
+				all.AddRange(own);
+			}
+			return((all.Count > 0) ? all.ToArray() : null);
+		}
+
+		/// <summary>
+		/// Checks whether a line said in any city suits a kind of city
+		/// </summary>
+		/// <param name="line">The line</param>
+		/// <param name="notThere">The words for what that kind of city doesn't have</param>
+		/// <returns>False when it has one of them</returns>
+		private static bool Suits(string line, string[] notThere)
+		{
+			return(!System.Array.Exists(notThere, (string word) => line.IndexOf(word, System.StringComparison.OrdinalIgnoreCase) >= 0));
+		}
 	}
 }

@@ -600,7 +600,7 @@ namespace VikingVillages
 				() => SpouseAnswer(name),
 				() => JarlPraiseAnswer(name),
 				() => WorkAnswer(name),
-				() => AshlandsLifeAnswer(name),
+				() => CityLifeAnswer(name),
 				() => FallenSpeech.ChatAbout(humanoid, village, name),
 				() => VikingFriendSpeech.Chat(friends, name),
 				() => VikingFrozenSpeech.Chat(name, own),

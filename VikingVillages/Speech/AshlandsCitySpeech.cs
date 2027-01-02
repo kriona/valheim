@@ -142,7 +142,7 @@ namespace VikingVillages
 		/// <returns>The lines, or null for a profession with none</returns>
 		internal static string[] ChatOf(Profession profession)
 		{
-			return(Joined(CityWorkSpeech.ChatOf(profession), WorkChat, profession, (string line) => new[] { line }));
+			return(CityWorkSpeech.Joined(CityWorkSpeech.ChatOf(profession), WorkChat, profession, (string line) => new[] { line }, NotThere));
 		}
 
 		/// <summary>
@@ -152,42 +152,7 @@ namespace VikingVillages
 		/// <returns>The talks, or null for a profession with none</returns>
 		internal static string[][] TalksOf(Profession profession)
 		{
-			return(Joined(CityWorkSpeech.TalksOf(profession), WorkTalks, profession, (string[] talk) => talk));
-		}
-
-		/// <summary>
-		/// Joins what's said in any city that suits this one with what's only said here
-		/// </summary>
-		/// <param name="anywhere">What's said in any city, or null</param>
-		/// <param name="here">What's only said here, by profession</param>
-		/// <param name="profession">The profession</param>
-		/// <param name="linesOf">Gets the lines of one of them</param>
-		/// <returns>All of them, or null when there are none</returns>
-		private static T[] Joined<T>(T[] anywhere, Dictionary<Profession, T[]> here, Profession profession, System.Func<T, string[]> linesOf)
-		{
-			List<T> all = new List<T>();
-			foreach (T said in anywhere ?? new T[0])
-			{
-				if (System.Array.TrueForAll(linesOf(said), Suits))
-				{
-					all.Add(said);
-				}
-			}
-			if (here.TryGetValue(profession, out T[] own))
-			{
-				all.AddRange(own);
-			}
-			return((all.Count > 0) ? all.ToArray() : null);
-		}
-
-		/// <summary>
-		/// Checks whether a line said in any city suits this one
-		/// </summary>
-		/// <param name="line">The line</param>
-		/// <returns>False when it speaks of something the city doesn't have</returns>
-		internal static bool Suits(string line)
-		{
-			return(!System.Array.Exists(NotThere, (string word) => line.IndexOf(word, System.StringComparison.OrdinalIgnoreCase) >= 0));
+			return(CityWorkSpeech.Joined(CityWorkSpeech.TalksOf(profession), WorkTalks, profession, (string[] talk) => talk, NotThere));
 		}
 	}
 }
