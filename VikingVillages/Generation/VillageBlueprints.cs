@@ -650,6 +650,7 @@ namespace VikingVillages
 		{
 			float lowestFloor = float.MaxValue;
 			float lowestPiece = float.MaxValue;
+			float lowestClimb = float.MaxValue;
 			foreach (Part part in design.Parts)
 			{
 				lowestPiece = Mathf.Min(lowestPiece, part.Position.y);
@@ -657,8 +658,12 @@ namespace VikingVillages
 				{
 					lowestFloor = Mathf.Min(lowestFloor, part.Position.y);
 				}
+				if (BlueprintPlan.IsClimb(part.Prefab))
+				{
+					lowestClimb = Mathf.Min(lowestClimb, part.Position.y);
+				}
 			}
-			if (lowestFloor == float.MaxValue || !BlueprintPlan.IsRaised(lowestFloor, lowestPiece))
+			if (lowestFloor == float.MaxValue || !BlueprintPlan.IsRaised(lowestFloor, lowestPiece, lowestClimb))
 			{
 				return;
 			}

@@ -167,15 +167,29 @@ namespace VikingVillages
 		internal const float RaisedHeight = 1.5f;
 
 		/// <summary>
-		/// Checks whether a village design is raised - its lowest floor more than RaisedHeight above its lowest piece -
-		/// so it stands on its lowest piece rather than its floors (see VillageBlueprints.StandRaised)
+		/// Checks whether a village design is raised - its lowest floor more than RaisedHeight above its lowest piece, with
+		/// a way up to it - so it stands on its lowest piece rather than its floors (see VillageBlueprints.StandRaised).
+		/// One with no way up, like a cookhouse whose roof beams reach down past its floor, stands on its floor with the
+		/// rest in the ground
 		/// </summary>
 		/// <param name="lowestFloor">The height of its lowest floor's middle</param>
 		/// <param name="lowestPiece">The height of its lowest piece's middle</param>
+		/// <param name="lowestClimb">The height of its lowest ladder or stair's middle (see IsClimb), or float.MaxValue
+		/// with none</param>
 		/// <returns>True when it is</returns>
-		internal static bool IsRaised(float lowestFloor, float lowestPiece)
+		internal static bool IsRaised(float lowestFloor, float lowestPiece, float lowestClimb)
 		{
-			return(lowestFloor - lowestPiece > RaisedHeight);
+			return(lowestFloor - lowestPiece > RaisedHeight && lowestFloor - lowestClimb > GroundFloorReach);
+		}
+
+		/// <summary>
+		/// Checks whether a piece is a ladder or stair, by its name
+		/// </summary>
+		/// <param name="prefab">Its prefab name</param>
+		/// <returns>True when it is</returns>
+		internal static bool IsClimb(string prefab)
+		{
+			return(prefab.IndexOf("ladder", System.StringComparison.OrdinalIgnoreCase) >= 0 || prefab.IndexOf("stair", System.StringComparison.OrdinalIgnoreCase) >= 0);
 		}
 
 		/// <summary>

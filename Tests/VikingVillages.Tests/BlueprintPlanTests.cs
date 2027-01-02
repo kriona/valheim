@@ -373,6 +373,7 @@ namespace VikingVillages.Tests
 		[InlineData("Swamp_House_C_1", true)]
 		[InlineData("Swamp_Workbench_B_1", true)]
 		[InlineData("Swamp_Forge_A_1", true)]
+		[InlineData("Swamp_Cookhouse_A_1", false)]
 		[InlineData("Meadows_House_A_1", false)]
 		[InlineData("Meadows_House_B_1", false)]
 		[InlineData("Meadows_Workbench_C_1", false)]
@@ -560,13 +561,31 @@ namespace VikingVillages.Tests
 
 		/// <summary>
 		/// Checks that a design is raised only when its lowest floor stands more than RaisedHeight above its lowest piece
+		/// with a ladder or stair up to it
 		/// </summary>
 		[Fact]
 		public void FindsRaisedDesigns()
 		{
-			Assert.True(BlueprintPlan.IsRaised(2f, 0f));
-			Assert.False(BlueprintPlan.IsRaised(1f, 0f));
-			Assert.False(BlueprintPlan.IsRaised(0f, 0f));
+			Assert.True(BlueprintPlan.IsRaised(2f, 0f, 0f));
+			Assert.False(BlueprintPlan.IsRaised(1f, 0f, 0f));
+			Assert.False(BlueprintPlan.IsRaised(0f, 0f, 0f));
+			Assert.False(BlueprintPlan.IsRaised(2f, 0f, float.MaxValue));
+			Assert.False(BlueprintPlan.IsRaised(2f, 0f, 3f));
+		}
+
+		/// <summary>
+		/// Checks that ladders and stairs are told from other pieces
+		/// </summary>
+		/// <param name="prefab">The piece</param>
+		/// <param name="climb">Whether it's a ladder or stair</param>
+		[Theory]
+		[InlineData("wood_stepladder", true)]
+		[InlineData("wood_stair", true)]
+		[InlineData("wood_beam_67", false)]
+		[InlineData("wood_floor", false)]
+		public void KnowsLaddersAndStairs(string prefab, bool climb)
+		{
+			Assert.Equal(climb, BlueprintPlan.IsClimb(prefab));
 		}
 
 		/// <summary>
