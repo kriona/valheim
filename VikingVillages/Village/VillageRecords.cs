@@ -1398,7 +1398,7 @@ namespace VikingVillages
 			{
 				piece.m_placeEffect.Create(instance.transform.position, record.Rotation, instance.transform);
 			}
-			if (!VillagePortals.Restore(instance, village) && !CityGates.Restore(instance, village) && !CityChests.Restore(instance, village) && !CityPlayerHouse.RestorePortal(instance, village))
+			if (!VillagePortals.Restore(instance, village) && !CityGates.Restore(instance, village) && !CityChests.Restore(instance, village) && !CityHub.Restore(instance, village) && !CityPlayerHouse.RestorePortal(instance, village))
 			{
 				VillageSigns.Restore(instance, village, record.Position);
 			}

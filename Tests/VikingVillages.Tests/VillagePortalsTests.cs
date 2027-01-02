@@ -147,7 +147,7 @@ namespace VikingVillages.Tests
 
 		/// <summary>
 		/// Checks that a portal's sign hangs where one was hung by hand on a portal of its kind in a world save - the
-		/// portal's position and turn, and the sign's
+		/// portal's position and turn, and the sign's - facing the way the portal does, to be read from in front of it
 		/// </summary>
 		/// <param name="prefab">The portal's prefab</param>
 		/// <param name="portalX">Where the portal stands, across</param>
@@ -160,7 +160,7 @@ namespace VikingVillages.Tests
 		/// <param name="signYaw">Which way the sign faces, in degrees</param>
 		[Theory]
 		[InlineData(VillagePortals.StonePortal, 5404f, 52.061f, 7991f, 239f, 5402.183f, 53.776f, 7992.572f, 224.5f)]
-		[InlineData(VillagePortals.WoodPortal, -1728f, 32.569f, -256f, 241.5f, -1727.487f, 33.818f, -257.511f, 67.5f)]
+		[InlineData(VillagePortals.WoodPortal, -1728f, 32.569f, -256f, 241.5f, -1727.487f, 33.818f, -257.511f, 247.5f)]
 		public void HangsTheSignBesideThePortal(string prefab, float portalX, float portalY, float portalZ, float portalYaw, float signX, float signY, float signZ, float signYaw)
 		{
 			Assert.True(VillagePortals.PlaceSign(prefab, new Vector3(portalX, portalY, portalZ), Yaw(portalYaw), out Vector3 signAt, out Quaternion signRotation));
@@ -168,21 +168,6 @@ namespace VikingVillages.Tests
 			Assert.Equal(signY, signAt.y, 2);
 			Assert.Equal(signZ, signAt.z, 2);
 			Assert.Equal(1f, Mathf.Abs(Quaternion.Dot(Yaw(signYaw), signRotation)), 4);
-		}
-
-		/// <summary>
-		/// Checks that a sign turned round hangs where it otherwise would, facing the other way
-		/// </summary>
-		[Fact]
-		public void TurnsTheSignRoundWhereItHangs()
-		{
-			Quaternion portal = Yaw(90f);
-			Assert.True(VillagePortals.PlaceSign(VillagePortals.WoodPortal, Vector3.zero, portal, out Vector3 front, out Quaternion frontRotation));
-			Assert.True(VillagePortals.PlaceSign(VillagePortals.WoodPortal, Vector3.zero, portal, out Vector3 back, out Quaternion backRotation, true));
-			Assert.Equal(front.x, back.x, 3);
-			Assert.Equal(front.y, back.y, 3);
-			Assert.Equal(front.z, back.z, 3);
-			Assert.Equal(1f, Mathf.Abs(Quaternion.Dot(frontRotation * Yaw(180f), backRotation)), 4);
 		}
 
 		/// <summary>

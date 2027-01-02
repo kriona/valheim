@@ -105,6 +105,7 @@ namespace VikingVillages
 					return(false);
 				}
 			}
+			StandOnGround(link, generator);
 			if (!Name(generator, farm, request.Name, out string name))
 			{
 				return(false);
@@ -118,6 +119,27 @@ namespace VikingVillages
 			answer.Destination = farm;
 			answer.DestinationName = name;
 			return(true);
+		}
+
+		/// <summary>
+		/// Stands a portal waiting at a farm's middle on the ground there, at the height the farm was placed at
+		/// </summary>
+		/// <remarks>
+		/// It's put up before the farm's zone is generated, at the height the world's plan gives the spot, which can be
+		/// meters off the zone's ground near the edge of a biome, where the zone blends the heights of the biomes around it
+		/// </remarks>
+		/// <param name="link">The portal</param>
+		/// <param name="generator">The farm's generator</param>
+		private static void StandOnGround(ZDO link, ZDO generator)
+		{
+			Vector3 at = link.GetPosition();
+			float height = generator.GetPosition().y - VillagePortals.PortalSink;
+			if (!link.GetBool(VillagePortals.WaitingKey) || Mathf.Abs(at.y - height) < 0.01f || ZNetScene.instance.FindInstance(link) != null)
+			{
+				return;
+			}
+			link.SetOwner(ZDOMan.GetSessionID());
+			link.SetPosition(new Vector3(at.x, height, at.z));
 		}
 
 		/// <summary>
@@ -615,7 +637,8 @@ namespace VikingVillages
 		/// <summary>
 		/// Puts up the portal of the village a portal leads to at its farm's spot, waiting for its paths to be laid - a
 		/// wood portal named after the Ashlands or Deep North village, or with a number after the name when another
-		/// portal has it - saved without being shown, the way a zone's objects are as it's generated out of sight
+		/// portal has it, glowing in the city's color when it leads to one - saved without being shown, the way a zone's
+		/// objects are as it's generated out of sight
 		/// </summary>
 		/// <param name="farm">The farm's spot</param>
 		/// <param name="request">The question about the Ashlands or Deep North village</param>
@@ -654,6 +677,11 @@ namespace VikingVillages
 				zdo.Set(VillagePortals.OtherKey, request.Farm);
 				zdo.Set(VillagePortals.WaitingKey, true);
 				zdo.Set(VillagePortals.SignTextKey, request.Name);
+				ZDO city = (request.City ? ZDOMan.instance.GetZDO(request.Generator) : null);
+				if (city != null)
+				{
+					CityColors.Glow(instance, CityColors.Of(city).Portal);
+				}
 			}
 			Object.Destroy(instance);
 			return(zdo);

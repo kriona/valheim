@@ -609,8 +609,6 @@ namespace VikingVillages
 		{
 			List<ZDO> zdos = new List<ZDO>();
 			VillageRespawn.ZdosNear(house.Center, house.HalfSize + 2f, zdos);
-			// The game keeps portals apart from the zones' other ZDOs
-			zdos.AddRange(ZDOMan.instance.GetPortalList().FindAll((ZDO portal) => Village.InHouse(house, portal.GetPosition(), PortalPadding)));
 			return(zdos.FindAll((ZDO zdo) => IsPiece(zdo) && (Handed(zdo.GetPrefab()) || Lockable(PrefabOf(zdo)))));
 		}
 

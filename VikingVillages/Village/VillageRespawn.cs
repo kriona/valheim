@@ -900,7 +900,8 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Adds the ZDOs this client has in one zone to a list
+		/// Adds the ZDOs this client has in one zone to a list, portals among them, which the game keeps apart from the
+		/// zone's others (see ZDOMan.FindObjects)
 		/// </summary>
 		/// <param name="x">The zone's index east</param>
 		/// <param name="y">The zone's index north</param>
@@ -911,10 +912,15 @@ namespace VikingVillages
 			{
 				return;
 			}
-			uint sector = ZoneSystem.SectorToIndex(x, y).Sector;
+			ZoneSystem.SectorIndex index = ZoneSystem.SectorToIndex(x, y);
+			uint sector = index.Sector;
 			if (sector < ZDOMan.instance.m_objectsBySector.Length && ZDOMan.instance.m_objectsBySector[sector] != null)
 			{
 				found.AddRange(ZDOMan.instance.m_objectsBySector[sector]);
+			}
+			if (ZDOMan.instance.m_portalObjects.TryGetValue(index, out List<ZDO> portals))
+			{
+				found.AddRange(portals);
 			}
 		}
 

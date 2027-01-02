@@ -369,5 +369,19 @@ namespace VikingVillages
 				zdo.Set(ColorKey, color);
 			}
 		}
+
+		/// <summary>
+		/// Sets the glow of the portal in a village that leads to a city, for Light Color to show
+		/// </summary>
+		/// <param name="portal">The portal, owned by this client</param>
+		/// <param name="color">The city's portals' color, or "" or null to leave the portal its own</param>
+		internal static void Glow(GameObject portal, string color)
+		{
+			ZNetView view = portal.GetComponent<ZNetView>();
+			if (view != null && view.GetZDO() != null && !string.IsNullOrEmpty(color))
+			{
+				view.GetZDO().Set(ColorKey, color);
+			}
+		}
 	}
 }

@@ -59,7 +59,7 @@ Each kind of city picks its names and colors its own way (see [Name and Colors](
 
 - Its banners are that color, and every Viking wears a linen cape in it, as does every armor stand its blueprints put one on
 - Once you've met a Viking, their profession shows after their name, like "(Smith)" - in white for the Watch, yellow for the Merchant, as a wandering trader's mark is, and light blue for everyone else. Before then, NPC Vikings show "(Townsfolk)" after their name in place of "(Villager)", in the same light blue, and PC Vikings nothing. The Jarl, PC or NPC, always shows "(Jarl)" after theirs in pink - over their health bar, when you look at them and on markers from mods that show their name
-- With Light Color installed, its wards and portals glow in it, and its Dvergr pole lanterns - the plaza's, and those lighting each gate's road in to it - shine at 200% (see [Cities](LOGIC.md#cities)). Light Color is bundled with Viking Villages through `bundled-mods.txt`, as Flight of the Valkyrie is
+- With Light Color installed, its wards and portals glow in it, as do the portals in the villages its hub leads to, and its Dvergr pole lanterns - the plaza's, and those lighting each gate's road in to it - shine at 200% (see [Cities](LOGIC.md#cities)). Light Color is bundled with Viking Villages through `bundled-mods.txt`, as Flight of the Valkyrie is
 
 | Color | Portal | Ward |
 | --- | --- | --- |

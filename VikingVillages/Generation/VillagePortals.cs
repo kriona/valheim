@@ -99,12 +99,13 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Where the sign hangs on each portal, by the portal's prefab - beside the frame, partway up it
+		/// Where the sign hangs on each portal, by the portal's prefab - beside the frame, partway up it, read from in
+		/// front of the portal
 		/// </summary>
 		private static readonly Dictionary<string, SignPlace> SignPlaces = new Dictionary<string, SignPlace>
 		{
 			{ StonePortal, new SignPlace { Offset = new Vector3(2.283f, 1.716f, 0.748f), Turn = -14.5f } },
-			{ WoodPortal, new SignPlace { Offset = new Vector3(-1.573f, 1.249f, 0.270f), Turn = -174f } }
+			{ WoodPortal, new SignPlace { Offset = new Vector3(-1.573f, 1.249f, 0.270f), Turn = 6f } }
 		};
 
 		/// <summary>
@@ -120,13 +121,14 @@ namespace VikingVillages
 
 		/// <summary>
 		/// On a village's generator, once its portal is up - the portal's name, where the farm on its other side stands,
-		/// and what the sign on the portal says and where it stands, for the vikings to build them back as they
-		/// were (see Restore)
+		/// what the sign on the portal says and where it stands, and the color the portal glows when it leads to a city
+		/// (see CityColors.Glow), for the vikings to build them back as they were (see Restore)
 		/// </summary>
 		internal static readonly int LinkTagKey = "kriona.VikingVillages.villagePortalTag".GetStableHashCode();
 		private static readonly int LinkKey = "kriona.VikingVillages.villagePortalLink".GetStableHashCode();
 		private static readonly int LinkSignTextKey = "kriona.VikingVillages.villagePortalSignText".GetStableHashCode();
 		private static readonly int LinkSignAtKey = "kriona.VikingVillages.villagePortalSignAt".GetStableHashCode();
+		private static readonly int LinkColorKey = "kriona.VikingVillages.villagePortalColor".GetStableHashCode();
 
 		/// <summary>
 		/// How far from where a portal's sign stood a sign can stand and still be it, in meters
@@ -209,8 +211,9 @@ namespace VikingVillages
 
 		/// <summary>
 		/// The portal a village's paths are laid with - the prefab, its name, where the farm on its other side stands and
-		/// what its sign says, the portal already waiting at the farm's middle to put up in its place, if any, and whether
-		/// it goes up leading nowhere, to be joined once the server says where it leads
+		/// what its sign says, the color it glows (see CityColors.Glow), or null for its own, the portal already waiting at
+		/// the farm's middle to put up in its place, if any, and whether it goes up leading nowhere, to be joined once the
+		/// server says where it leads
 		/// </summary>
 		public class Plan
 		{
@@ -218,6 +221,7 @@ namespace VikingVillages
 			public string Tag;
 			public Vector3 Other;
 			public string SignText;
+			public string Color;
 			public ZDO Waiting;
 			public bool Pending;
 		}
@@ -449,7 +453,7 @@ namespace VikingVillages
 			ZDO waiting = FindWaiting(farm);
 			if (waiting != null)
 			{
-				plan = new Plan { Prefab = WoodPortal, Tag = waiting.GetString(ZDOVars.s_tag), Other = waiting.GetVec3(OtherKey, Nowhere), SignText = waiting.GetString(SignTextKey), Waiting = waiting };
+				plan = new Plan { Prefab = WoodPortal, Tag = waiting.GetString(ZDOVars.s_tag), Other = waiting.GetVec3(OtherKey, Nowhere), SignText = waiting.GetString(SignTextKey), Color = waiting.GetString(CityColors.ColorKey), Waiting = waiting };
 			}
 			return(true);
 		}
@@ -709,7 +713,7 @@ namespace VikingVillages
 		/// Puts a village's portal up where it goes, flattening the ground there first when it needs it, taking down the
 		/// portal waiting at the farm's middle in its place, and hangs a sign on it naming the village on its other side
 		/// - or, for one that leads nowhere until the server says where, notes on the generator that it waits to be joined
-		/// (see JoinHome). With no site found, a waiting portal stays where it is
+		/// (see JoinHome). With no site found, a waiting portal is put up at the farm's middle, where it waited
 		/// </summary>
 		/// <remarks>
 		/// The portal and its sign are the village's own, the same as the pieces it was generated with - they break into
@@ -724,7 +728,13 @@ namespace VikingVillages
 			if (site == null)
 			{
 				Plugin.Log.LogWarning("Found no open ground for the portal " + plan.Tag + " near " + Coords.Of(farm) + ((plan.Waiting != null) ? ", so it stays at the farm's middle" : ", so the village has none"));
-				return;
+				if (plan.Waiting == null)
+				{
+					return;
+				}
+				Vector3 middle = plan.Waiting.GetPosition();
+				middle.y = ZoneSystem.instance.GetGroundHeight(middle);
+				site = new Site { Spot = middle, Rotation = plan.Waiting.GetRotation() };
 			}
 			GameObject prefab = ZNetScene.instance.GetPrefab(plan.Prefab);
 			if (prefab == null)
@@ -741,19 +751,34 @@ namespace VikingVillages
 				TakeDown(plan.Waiting);
 			}
 			GameObject portal = Object.Instantiate(prefab, site.Spot - Vector3.up * PortalSink, site.Rotation);
-			Name(portal, plan.Tag, farm, plan.Other);
-			generator.Set(LinkTagKey, plan.Tag);
-			generator.Set(LinkKey, plan.Other);
-			generator.Set(LinkSignTextKey, plan.SignText ?? "");
-			if (PutSign(portal, plan.Prefab, plan.SignText, out Vector3 signAt))
-			{
-				generator.Set(LinkSignAtKey, signAt);
-			}
+			SetUp(portal, plan, generator, farm);
 			if (plan.Pending)
 			{
 				generator.Set(PendingKey, true);
 			}
 			Plugin.Log.LogInfo("Put up the portal " + plan.Tag + " at " + Coords.Of(site.Spot, "F1") + (site.Flatten ? " on ground flattened for it" : "") + " in the village at " + Coords.Of(farm) + (plan.Pending ? ", leading nowhere until the village on its other side is set up" : ", leading to the village at " + Coords.Of(plan.Other)) + ((site.Leg != null) ? ", with a path to the village's paths" : ""));
+		}
+
+		/// <summary>
+		/// Names and colors a village's portal where it stands and hangs its sign on it, noting them on the generator for
+		/// the vikings to build them back (see Restore)
+		/// </summary>
+		/// <param name="portal">The portal, owned by this client</param>
+		/// <param name="plan">What it's set up as</param>
+		/// <param name="generator">The farm's generator, owned by this client</param>
+		/// <param name="farm">Where the generator stands</param>
+		private static void SetUp(GameObject portal, Plan plan, ZDO generator, Vector3 farm)
+		{
+			Name(portal, plan.Tag, farm, plan.Other);
+			CityColors.Glow(portal, plan.Color);
+			generator.Set(LinkTagKey, plan.Tag);
+			generator.Set(LinkKey, plan.Other);
+			generator.Set(LinkSignTextKey, plan.SignText ?? "");
+			generator.Set(LinkColorKey, plan.Color ?? "");
+			if (PutSign(portal, plan.Prefab, plan.SignText, out Vector3 signAt))
+			{
+				generator.Set(LinkSignAtKey, signAt);
+			}
 		}
 
 		/// <summary>
@@ -781,13 +806,12 @@ namespace VikingVillages
 		/// <param name="portalPrefab">The portal's prefab</param>
 		/// <param name="text">The village's name</param>
 		/// <param name="placed">Where the sign stands</param>
-		/// <param name="back">Whether it's turned round where it hangs, to be read from the other side (see PlaceSign)</param>
 		/// <returns>False when no sign was put up</returns>
-		internal static bool PutSign(GameObject portal, string portalPrefab, string text, out Vector3 placed, bool back = false)
+		internal static bool PutSign(GameObject portal, string portalPrefab, string text, out Vector3 placed)
 		{
 			placed = Vector3.zero;
 			GameObject prefab = ZNetScene.instance.GetPrefab(SignPrefab);
-			if (prefab == null || string.IsNullOrEmpty(text) || !PlaceSign(portalPrefab, portal.transform.position, portal.transform.rotation, out placed, out Quaternion rotation, back))
+			if (prefab == null || string.IsNullOrEmpty(text) || !PlaceSign(portalPrefab, portal.transform.position, portal.transform.rotation, out placed, out Quaternion rotation))
 			{
 				return(false);
 			}
@@ -802,17 +826,32 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Works out where a portal's sign hangs and which way it faces, from SignPlaces - turned round where it hangs,
-		/// to be read from the other side, when asked
+		/// Checks whether a sign stands where a portal's hangs
+		/// </summary>
+		/// <param name="portal">The portal</param>
+		/// <param name="portalPrefab">The portal's prefab</param>
+		/// <returns>True when one does</returns>
+		internal static bool HasSign(GameObject portal, string portalPrefab)
+		{
+			if (!PlaceSign(portalPrefab, portal.transform.position, portal.transform.rotation, out Vector3 signAt, out Quaternion _))
+			{
+				return(false);
+			}
+			List<ZDO> zdos = new List<ZDO>();
+			VillageRespawn.ZdosNear(signAt, SignMatch, zdos);
+			return(zdos.Exists((ZDO zdo) => zdo.GetPrefab() == SignHash && Vector3.Distance(zdo.GetPosition(), signAt) <= SignMatch));
+		}
+
+		/// <summary>
+		/// Works out where a portal's sign hangs and which way it faces, from SignPlaces
 		/// </summary>
 		/// <param name="portalPrefab">The portal's prefab</param>
 		/// <param name="at">Where the portal stands</param>
 		/// <param name="rotation">Which way the portal faces</param>
 		/// <param name="signAt">Where the sign hangs</param>
 		/// <param name="signRotation">Which way the sign faces</param>
-		/// <param name="back">Whether it's turned round where it hangs</param>
 		/// <returns>False for a portal with no place for a sign</returns>
-		internal static bool PlaceSign(string portalPrefab, Vector3 at, Quaternion rotation, out Vector3 signAt, out Quaternion signRotation, bool back = false)
+		internal static bool PlaceSign(string portalPrefab, Vector3 at, Quaternion rotation, out Vector3 signAt, out Quaternion signRotation)
 		{
 			signAt = at;
 			signRotation = rotation;
@@ -820,10 +859,9 @@ namespace VikingVillages
 			{
 				return(false);
 			}
-			float turn = (back ? place.Turn + 180f : place.Turn);
 			signAt = at + rotation * place.Offset;
 			// A turn about the up axis, built by hand since Quaternion.AngleAxis calls into the engine
-			float half = turn * Mathf.Deg2Rad * 0.5f;
+			float half = place.Turn * Mathf.Deg2Rad * 0.5f;
 			signRotation = rotation * new Quaternion(0f, Mathf.Sin(half), 0f, Mathf.Cos(half));
 			return(true);
 		}
@@ -849,8 +887,8 @@ namespace VikingVillages
 		}
 
 		/// <summary>
-		/// Gives a portal or sign the vikings just built back what the village's own had - the portal its name and link
-		/// to the village on its other side, and the sign on it that village's name as it goes by now, or else the
+		/// Gives a portal or sign the vikings just built back what the village's own had - the portal its name, color and
+		/// link to the village on its other side, and the sign on it that village's name as it goes by now, or else the
 		/// name it had
 		/// </summary>
 		/// <param name="instance">The piece just built back</param>
@@ -871,6 +909,7 @@ namespace VikingVillages
 			if (instance.GetComponent<TeleportWorld>() != null)
 			{
 				Name(instance, tag, village.Farm, generator.GetVec3(LinkKey, Nowhere));
+				CityColors.Glow(instance, generator.GetString(LinkColorKey));
 				return(true);
 			}
 			ZNetView view = instance.GetComponent<ZNetView>();

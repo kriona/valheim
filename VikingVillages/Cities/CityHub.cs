@@ -200,8 +200,11 @@ namespace VikingVillages
 						portal.ClaimOwnership();
 						portal.GetZDO().Set(ZDOVars.s_tag, answer.Tag);
 						portal.GetZDO().Set(VillagePortals.SignTextKey, answer.DestinationName ?? "");
-						// The hub's portals face its middle, where each sign hangs, so it's turned round to be read from there
-						VillagePortals.PutSign(portal.gameObject, HubPortal, answer.DestinationName, out Vector3 _, true);
+						// A portal built back may have its sign still standing
+						if (!VillagePortals.HasSign(portal.gameObject, HubPortal))
+						{
+							VillagePortals.PutSign(portal.gameObject, HubPortal, answer.DestinationName, out Vector3 _);
+						}
 						Plugin.Log.LogInfo("City: the portal " + answer.Tag + " of the city at " + Coords.Of(anchor) + " leads to " + answer.DestinationName + " in the " + Biomes[index] + " at " + Coords.Of(answer.Destination));
 					}
 					else
@@ -311,6 +314,42 @@ namespace VikingVillages
 			}
 			VillageNames.TryAutoName(city, city.GetPosition());
 			KeepWaiting(portal, (VillageNames.At(city, out string name, out string _) && name.Length > 0) ? name : FallbackName, index);
+		}
+
+		/// <summary>
+		/// Gives a hub portal the vikings just built back the city's color and the name it goes by until it's joined, and
+		/// notes on the city's anchor that it isn't joined, so it's joined again to the village it led to (see Join)
+		/// </summary>
+		/// <param name="instance">The piece just built back, owned by this client</param>
+		/// <param name="village">Its village</param>
+		/// <returns>True when it was a city's hub portal</returns>
+		internal static bool Restore(GameObject instance, Village village)
+		{
+			ZNetView view = instance.GetComponent<ZNetView>();
+			if (village == null || village.Zdo == null || !village.IsCity() || view == null || view.GetZDO() == null || instance.GetComponent<TeleportWorld>() == null)
+			{
+				return(false);
+			}
+			ZDO city = village.Zdo;
+			CityPlan plan = CityBuilder.PlanOf(city);
+			if (plan == null)
+			{
+				return(false);
+			}
+			Vector3 at = instance.transform.position - city.GetPosition();
+			int index = PortalSpots(plan).FindIndex((Vector3 spot) => Utils.DistanceXZ(spot, at) <= PortalMatch);
+			if (index < 0 || index >= Biomes.Length)
+			{
+				return(false);
+			}
+			CityColors.Tint(instance, view.GetZDO(), CityColors.Of(city));
+			KeepWaiting(view, (VillageNames.At(city, out string name, out string _) && name.Length > 0) ? name : FallbackName, index);
+			if (!city.IsOwner())
+			{
+				city.SetOwner(ZDOMan.GetSessionID());
+			}
+			city.Set(DoneKey, city.GetInt(DoneKey) & ~(1 << index));
+			return(true);
 		}
 
 		/// <summary>
